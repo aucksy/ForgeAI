@@ -1696,24 +1696,38 @@ HEAD:apps/mobile/src/components/DangerLink.tsx > scripts/ci/fixtures/selector/Da
       choice label `'Removing…' : 'Remove demo data'` gives "Removing…" as the other variant of "Remove demo data";
       a word with one literal gives no note; a run with notes and no missing word exits 0.
 
-- [ ] 6.3 The tap lint reads choice labels and counts shared ids: scripts/ci/tap_lint.py (design A6.3); proof: new
-      cases in scripts/ci/test_tap_lint.py, red before, green after.
+- [ ] 6.3 The tap lint reads choice labels and counts shared ids: scripts/ci/tap_lint.py and
+      scripts/ci/button_names.py (design A6.3); proof: the NEW test file scripts/ci/test_tap_lint.py (it does not
+      exist at base 52bd83bdd; review input b), red before, green after, with its own ci.yml line (tasks header
+      rule; right after the `test_stale_flow_words.py` line); scripts/ci/test_r874_test_guards.py stays unchanged
+      and green.
       Spec: "The tap lint reads choice labels and counts shared ids" (scenarios "the "Remove demo data" tap", "a
       shared id", "still works: R-874"). Rows: F438 red 4 (counted under A1).
-      (a) `named_hit(line, labels)` [145]: before the label loop, when the tapped text equals one side of a choice
-          label (task 6.2 (b)(1) regex over apps/mobile/src, read once and cached) return [] (not refused, no id
-          advice).
+      (a) button_names.py `named_labels()` [512], additive: each value gains `"files": set()` of the repo paths
+          (`rel`) of the controls with those words (`e["files"].add(rel)` next to the ids and unnamed counts); the
+          existing keys `ids` and `unnamed` and the return type stay, so every caller still works. The
+          choice-label reader returns, per choice side, the set of repo files it sits in (`choice_sides(src_root)
+          -> dict[str, set[str]]`, task 6.2 (b)(1) regex over src_root, read once and cached). `named_hit(line,
+          labels)` [145]: inside the label loop, a label the tapped text hits is skipped (not refused, no id
+          advice) only when the text equals one side of a choice label AND that choice label sits in one of the
+          hit label's `files` (review find 12: the exemption is per file, never app-wide, so a common word such as
+          "Save" in a choice label elsewhere never loosens R-874 for a named control in another file).
       (b) New `shared_count(test_id: str, src_root: str = "apps/mobile/src") -> int`: the file that sets the
           literal `testID="<test_id>"` defines a component (its `export default function <Name>` or `export function
           <Name>` or `const <Name> =`); the count = JSX uses `<Name\b` in src_root files that pass no `testID=` of
           their own on that tag; 1 when no component is found. In `check_diff` [171], the refusal text `tap
           `id: "<id>"` instead` gains ` (<n> controls share this id)` when n is 2 or more.
       The choice-label reader takes `src_root` (default apps/mobile/src) so tests point it at a temp folder.
-      Cases: a temp flow tapping "Remove demo data", with a temp app file holding `{busy ? 'Removing…' : 'Remove
-      demo data'}` and a named control with those words, is not refused and gets no advice; with the DangerLink fixture and 4 temp files each using
-      `<DangerLink` without a testID, the refusal for danger-link-button reads `(4 controls share this id)`; a word
-      tap on a named control whose words are in no choice label is still refused, naming the control's id (R-874,
-      the existing case unchanged).
+      Cases (all in the new scripts/ci/test_tap_lint.py): a temp flow tapping "Remove demo data", with a temp app
+      file holding `{busy ? 'Removing…' : 'Remove demo data'}` and, in the SAME file, a named control with those
+      words, is not refused and gets no advice; a tap on "Save", where a named control `testID="save-button"` with
+      the words "Save" sits in file A and a choice label `{saving ? 'Saving…' : 'Save'}` sits only in file B, is
+      still refused naming save-button (R-874, review find 12); `named_labels()` on a temp tree gives each label
+      its `files` set and keeps `ids` and `unnamed` as before; with the DangerLink fixture and 4 temp files each
+      using `<DangerLink` without a testID, the refusal for danger-link-button reads `(4 controls share this id)`;
+      a word tap on a named control whose words are in no choice label is still refused, naming the control's id
+      (R-874). scripts/ci/test_r874_test_guards.py is not edited and stays green (run it once locally after the
+      change: `python -m unittest discover -s scripts/ci -p 'test_r874_test_guards.py'`).
       Live count proof, paste under this task: `python3 -c "import sys; sys.path.insert(0,'scripts/ci'); import
       tap_lint; print(tap_lint.shared_count('danger-link-button'))"` prints 4 (measured 18 Dec 2026: workout.tsx,
       session/active.tsx, CloudCard.tsx, DataCard.tsx).

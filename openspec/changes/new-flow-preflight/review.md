@@ -89,9 +89,10 @@ fixes it. Every new check names the old check it replaces ("a fix replaces or si
     "/tryout-samples/"`, one rule, pinned in a test), with test cases; design A6.1.
 
 12. **The tap-lint exemption is app-wide.** A common word such as "Save" in any choice label anywhere loosened R-874
-    for every named control. Fix in plan: task 6.3 (a) (exempt only when the choice label sits in the same file as
-    the matched named control; button_names.named_labels gains `files`, additive) and a case: "Save" on a named
-    control still refused; design A6.3.
+    for every named control. Fix in plan (done): task 6.3 (a) (exempt only when the choice label sits in one of the
+    matched control's files; button_names.named_labels gains a `files` set, additive) and cases: "Save" on a named
+    control still refused when its choice label is in another file, named_labels keeps `ids` and `unnamed`; design
+    A6.3.
 
 13. **"Runs first in the try-out" was printed for pushes that get no round.** Fix in plan (done): task 5.4 (b) rule
     (1) (that line only on a refs/heads/lab/ push; every other push prints "<step>: over 60 s here; land CI runs
@@ -115,9 +116,9 @@ a. **card_check reads every R-<n> in a subject that touches apps/.** Fix in plan
    not exist on main on 18 Dec, so new task 0.2 creates it) and new task 0.3 (card_check asks a card only for an id
    the commit claims: it passes when at least one named id has a card; replaces the every-id rule).
 
-b. **scripts/ci/test_tap_lint.py does not exist at base.** Fix in plan: task 6.3 and design A6.4 (a new file with its
-   own ci.yml line; the R-874 still-refused case is a new case there; test_r874_test_guards.py stays unchanged and
-   green).
+b. **scripts/ci/test_tap_lint.py does not exist at base.** Fix in plan (done): task 6.3 and design A6.4 (a NEW file
+   with its own ci.yml line; the R-874 still-refused case and the "Save" case are new cases there;
+   test_r874_test_guards.py stays unchanged and green, run once locally after the change).
 
 c. **features.json gives F-server-623 to two rows.** Fix in plan: task 7.5 (a) (the store-read row gets the next
    free F-server id, every file naming it is updated, and system_map.py refuses a duplicate id; replaces finding it

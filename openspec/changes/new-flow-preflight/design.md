@@ -946,7 +946,11 @@ on every flow in CI (the corpus read is today's).
 ### A6.3 The tap lint reads choice labels and counts shared ids (scripts/ci/tap_lint.py)
 
 - Its label source gains A6.2's choice labels: a word tap whose words are one side of a choice label is not refused
-  and gets no id advice ("Remove demo data", f1ea2111: today it advised tracker-tab-bar-remove-demo-data, F438 red 4).
+  and gets no id advice ("Remove demo data", f1ea2111: today it advised tracker-tab-bar-remove-demo-data, F438 red 4),
+  but only when that choice label sits in the same file as the named control the tap hits (review find 12: an
+  app-wide exemption let a common word such as "Save" in any choice label loosen R-874 for every named control).
+  `button_names.named_labels()` gains a `files` set per label (additive: `ids` and `unnamed` stay, every caller
+  works).
 - **Shared ids:** when it names an id, it counts the controls that render it: the file that sets the literal
   `testID` (for example DangerLink.tsx line 41 `testID="danger-link-button"`) defines a component; the count is the
   JSX uses `<ComponentName\b` in apps/mobile/src that pass no testID of their own. The line reads `<id> (<n>
@@ -963,8 +967,11 @@ on every flow in CI (the corpus read is today's).
   (TF-034: a help button's id removed in a fixture diff names every flow waiting for it); a removed word ("Add
   member"); a check inside `when:`; an iPhone flow; typed words ("zzz press") and an allow-list word pass; the
   upNext.ts siblings give 2 variants; a one-form word gives no note.
-- `test_tap_lint.py` gains: "Remove demo data" passes with no advice; danger-link-button reads "4 controls share this
-  id"; a fixed-word tap on a named control is still refused.
+- `test_tap_lint.py` is a NEW file (it does not exist at base; review input b) with its own ci.yml line: "Remove demo
+  data" passes with no advice when the choice label and the named control share a file; "Save" on a named control
+  stays refused when the only "Save" choice label sits in another file; danger-link-button reads "4 controls share
+  this id"; a fixed-word tap on a named control is still refused. test_r874_test_guards.py stays unchanged and
+  green.
 
 | Row | Min | With A6 |
 |---|---|---|
