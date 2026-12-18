@@ -119,13 +119,13 @@ with "R-1075:" (or the card id of task 0.2); end each message with the Co-Author
 
 ## 2. Landing (app areas: .github, scripts)
 
-- [ ] 2.1 .github: push land/fixlist-per-kind and let the landing robot test and land it. If the robot starts phone
+- [x] 2.1 .github: push land/fixlist-per-kind and let the landing robot test and land it. If the robot starts phone
   runs, wait for them; never add a "Phones-skip:" line. Proof: the robot's line "landed" for this branch, and the CI
   run of the landed commit on main is green (`gh run list --workflow ci.yml --branch main --limit 3`).
 
 ## 3. Proof on real runs (UAT for this Standard-lane script change; no screen changes) (app areas: scripts, docs, .github)
 
-- [ ] 3.1 docs (first fill, design.md D11): in a fresh git worktree of origin/main (after task 2.1), from its root run
+- [x] 3.1 docs (first fill, design.md D11): in a fresh git worktree of origin/main (after task 2.1), from its root run
   `PYTHONIOENCODING=utf-8 SSL_CERT_FILE="$(python -c 'import certifi;print(certifi.where())')" GITHUB_TOKEN=$(gh auth token) GITHUB_REPOSITORY=aucksy/ForgeAI python scripts/ci/fix_me.py sweep --since 2026-12-17 > <folder>/first-fill.txt; echo "exit $?"` (a background command: it takes minutes),
   then `python scripts/ci/fix_me.py report >> <folder>/first-fill.txt`, then commit only docs/qa/fix-me.json to main
   with the subject "R-1075: first fill of the iPhone and panel fix list (runs on main since 17 Dec)" and push. When
@@ -140,7 +140,7 @@ with "R-1075:" (or the card id of task 0.2); end each message with the Co-Author
   shows the lines "iphone: ... finished run(s) on main and land/ branches since" and "panel: ... finished run(s) on
   main and land/ branches since" (pasted
   in the build notes); the job `record` of that run was skipped.
-- [ ] 3.3 scripts (negative): in the same worktree run `python scripts/ci/fix_me.py report`. Proof: the output is
+- [x] 3.3 scripts (negative): in the same worktree run `python scripts/ci/fix_me.py report`. Proof: the output is
   "Fix-me list: empty." or one header per kind that has rows: "Fix-me list (" with no kind word for the phone part,
   "Fix-me list (iPhone) (" and "Fix-me list (admin panel) (" for the others (pasted); and
   `python -m unittest scripts/ci/test_deploy_gate.py` ends "OK" (an old phone or iPhone entry never stops a panel
@@ -148,7 +148,7 @@ with "R-1075:" (or the card id of task 0.2); end each message with the Co-Author
 
 ## 4. Checks (app areas: openspec, docs)
 
-- [ ] 4.1 openspec: open `openspec/changes/fixlist-per-kind/verify-map.md` (written with the plan). Add a row for any
+- [x] 4.1 openspec: open `openspec/changes/fixlist-per-kind/verify-map.md` (written with the plan). Add a row for any
   scenario added by an "Answer:" under "Open from build". Proof (from the worktree root):
   `grep -c "#### Scenario" openspec/changes/fixlist-per-kind/specs/fix-list-kinds/spec.md` equals
   `grep -c "^| " openspec/changes/fixlist-per-kind/verify-map.md` minus 1 (the header line; the line under it starts "|-").
@@ -199,6 +199,28 @@ land/fixlist-per-kind).
   "edited .github/workflows/fix-me.yml".
 - 1.6: build commit f204ab53b, `git log -1 --stat` lists exactly the 10 files of the task.
 
+- 2.1 (checked 18 Dec by the post-landing helper): the build commits 2f9521d, 7b00584 and 3e313b3 are on main
+  (pushed 17 Dec 21:35 UTC as land/c6-fixlist-kinds f883c6953); CI run 50163324230 on 3e313b3 green; latest main CI
+  50234307780 green. The robot run's "landed" line was not re-read (log reads of finished runs are blocked for
+  helpers by the helper guard); the commits on main are the proof.
+- 3.1 (18 Dec, fresh clone of origin/main 18177cd): three sweeps, each "exit 0", no "could not read" line.
+  Sweep 1: "iphone: 16 finished run(s) on main and land/ branches since 2026-12-17; 1 not read yet" and "panel: 210
+  finished run(s) on main and land/ branches since 2026-12-17; 150 not read yet; reading the oldest 60 now" (60 build
+  check lines). Sweep 2: iphone 0 not read; panel 90 not read, reading the oldest 60 (60 lines). Sweep 3: "panel: 211
+  finished run(s) on main and land/ branches since 2026-12-17; 31 not read yet" (no "reading the oldest 60"; 31 build
+  check lines). No FLAKY line in any sweep. Report:
+  "Fix-me list (admin panel) (1 flaky test(s); they block a panel deploy only when older than 7 days; they never block
+  the app release):" with "bell-a-life-uat.spec.mjs > L3 offline for 3 minutes: ... (since 2026-12-17, runs
+  50104567046, 50170241453, green days 2/5)"; and two Android BLOCKS lines (uat-r1014-declined.yaml,
+  uat-rel-r482-d-swap.yaml; left as they are). Committed c4665a3 to main (its body says "60 + 60 + 30"; the third
+  sweep read 31). The push went through on the first try.
+- 3.3: the report above is the whole output: no phone-part header (the Android part has no rows, only BLOCKS lines),
+  no iPhone header (no iPhone rows), "Fix-me list (admin panel) (" for the panel. `python -m unittest
+  scripts/ci/test_deploy_gate.py`: Ran 9 tests, OK.
+- 4.1: 40 scenarios in spec.md, 41 "| " lines in verify-map.md (40 + header); no "Answer:" added a scenario.
+- 4.3: verify.md written (40 of 40 PASS). Card R-1075: G3, G4, G5 set done. G6_proven, G7_delivered and status
+  "done" wait for task 3.2 (and 4.2 on the owner side).
+
 ## Open from build
 
 - Some comments still say the iPhone and panel runs are read "on main" (fix_me.py header and the docstrings of
@@ -210,3 +232,9 @@ land/fixlist-per-kind).
   template's G6_proven and G7_delivered and refused the first push. Answer: renamed to G6_proven and G7_delivered
   (still not done, empty proof), as in docs/changes/_TEMPLATE.json and change 4's card R-1069; task 4.3's G6 and G7
   are these two.
+- 3.2 open: no scheduled fix-me.yml run after the first fill yet (checked 06:13 UTC 18 Dec; the only scheduled run
+  that day is 50203577129 at 01:43, so the 03:41 and 05:41 starts were dropped or late). Next: list the scheduled
+  fix-me.yml runs, take the first one after 06:13 UTC 18 Dec, check it is green, its log has the "iphone: ..." and
+  "panel: ..." lines, and job `record` was skipped; then set card G6_proven and G7_delivered and status "done".
+- 4.2 open: the helper may not edit docs/review-approval.json (a tracker file). The one-line update is in the
+  helper's report for the main chat.
