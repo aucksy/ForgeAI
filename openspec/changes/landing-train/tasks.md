@@ -66,6 +66,11 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       photo: start check failed" in passed part I2: code 1, `/CAUGHT ERROR \(I2\)/`, and no "SERVER FALLBACK". R9 is
       the text in R8's format, NOT a copied log line: phone run 50219836127 (part I2) was still running and its log
       could not be read; replace R9 with the real line once that run ends.
+      Answer (part 10, 18 Dec 2026): R9 is now the real line, byte for byte, from run 50219836127 attempt 1,
+      job 154894305651 (1-history-routines), log line 641: `12-18 11:09:01.541 W/ReactNativeJS(23055):
+      '[ForgeErr] profile photo: start check failed', { [Error: Call to function
+      'NativeDatabase.prepareAsync' has been rejected.` Expectations unchanged; (e2) through the scan
+      script on a temp folder: code 1, CAUGHT ERROR (I2), no SERVER FALLBACK.
       (f) negative: R1 in part INV listed as failed: code 1, `/CAUGHT ERROR \(INV\)/`.
       (g) run 50056730557's shape: passed part UATGT holds R3, passed part UATT74 holds the 4 R4 lines: code 0,
       `/Server fallbacks: 5 \(the app moved to its next address\)/`, no "SERVER OR NETWORK DOWN".

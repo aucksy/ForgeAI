@@ -48,10 +48,9 @@ const R7 = String.raw`12-17 21:11:40.983 18853 18901 W ReactNativeJS: '[ForgeErr
 const R7B = R7.replace('21:11:40.983', '21:11:40.984');
 // R8: same job, part UATPICS ("database call rejected", stays a finding).
 const R8 = String.raw`12-17 19:03:48.924 W/ReactNativeJS(12858): '[ForgeErr] start/account', { [Error: Call to function 'NativeDatabase.prepareAsync' has been rejected.`;
-// R9 (coordinator addition, 18 Dec 2026; fault row TF-138, a real app bug): NOT copied from a log. Phone run
-// 50219836127 (owner profile, part I2) was still running when this was written, so its log could not be read;
-// this is the text "[ForgeErr] profile photo: start check failed" in R8's format. Replace it with the real line.
-const R9 = String.raw`12-17 19:03:48.924 W/ReactNativeJS(12858): '[ForgeErr] profile photo: start check failed'`;
+// R9 (coordinator addition, 18 Dec 2026; fault row TF-138, a real app bug): copied byte for byte 18 Dec 2026 from
+// phone run 50219836127 attempt 1, job 154894305651 (1-history-routines), part I2, log line 641.
+const R9 = String.raw`12-18 11:09:01.541 W/ReactNativeJS(23055): '[ForgeErr] profile photo: start check failed', { [Error: Call to function 'NativeDatabase.prepareAsync' has been rejected.`;
 
 const CANCELED = 'Fetch request has been canceled';
 // N1: R1 as a fallback that is not a canceled fetch (canceled fetches never count toward the outage limit).
