@@ -68,11 +68,20 @@ class EveryLintTakesFiles(unittest.TestCase):
         self.assertGreaterEqual(want, 2)
         env = {k: v for k, v in os.environ.items() if k != "LINT_FILES"}
         env["PYTHONIOENCODING"] = "utf-8"
+
+        def run(lint):
+            return subprocess.run([sys.executable, os.path.join("scripts", "ci", lint), "--files", UAT_H],
+                                  cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                  env=env, timeout=300)
+
+        # 4 at a time (the pre-push's own WORKERS): one after another they take over the pre-push's 120 s limit for
+        # a test run alone on a slow laptop.
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            results = dict(zip(LINTS, ex.map(run, LINTS)))
         for lint in LINTS:
             with self.subTest(lint=lint):
-                r = subprocess.run([sys.executable, os.path.join("scripts", "ci", lint), "--files", UAT_H],
-                                   cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                                   env=env, timeout=300)
+                r = results[lint]
                 out = r.stdout + r.stderr
                 self.assertEqual(r.returncode, 0, out[-2000:])
                 said = re.findall(r"checked (\d+) flow files \(--files\)", out)

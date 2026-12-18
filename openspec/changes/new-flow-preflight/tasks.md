@@ -1561,6 +1561,11 @@ boundary is "Set up Node".
           hidden name: tap `id: "body-part-start-empty"` instead
         real 0m7.257s
       PASS: under 15 s, 2 refused word taps.
+      Pre-push find: the first push was stopped because test_lint_files.py took over the 120 s alone-test limit
+      here (flow_scroll_lint.py alone 144 s even with --files: uncached Path.resolve / is_file and every route's
+      imports walked twice). Fix: flow_scroll_lint.py caches its pure helpers (resolve, the src path, words_of,
+      ids_of; same results): 24.5 s with --files, 37.7 s on every flow; test_flow_tools.py still OK; the test runs
+      the 7 lints 4 at a time: 27 s.
 
 - [x] 5.6 The risky-lines lint: new scripts/ci/risky_lines.py and scripts/ci/risky_lines_baseline.json, and a
       ci.yml check step (design A5.3); proof: new test scripts/ci/test_risky_lines.py, red before, green after.

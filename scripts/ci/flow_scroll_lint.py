@@ -43,6 +43,7 @@ Usage:
 """
 from __future__ import annotations
 
+import functools
 import json
 import os
 import re
@@ -82,6 +83,10 @@ DEPTH = 3
 IMPORT = re.compile(r"""(?:import|export)\s[^'"]*?from\s+['"]([^'"]+)['"]|require\(\s*['"]([^'"]+)['"]\s*\)""")
 
 
+# R-1099 12a A5.1: the pure path and word helpers below are cached per run. On Windows each Path.resolve / is_file is
+# slow, and every route walks the same imports twice (screens and words): uncached, one run took 144 s even with
+# --files, over the pre-push's limit. Same results, read once.
+@functools.lru_cache(maxsize=None)
 def resolve(spec: str, here: Path) -> Path | None:
     if spec.startswith("@/"):
         base = SRC / spec[2:]
@@ -108,6 +113,15 @@ def text_of(p: Path) -> str:
     return _text_cache[p]
 
 
+@functools.lru_cache(maxsize=None)
+def _src_rel(p: Path) -> str | None:
+    """p's path under the app's src folder (posix), or None when it is outside."""
+    try:
+        return p.resolve().relative_to(SRC.resolve()).as_posix()
+    except ValueError:
+        return None
+
+
 def reached(route: Path, depth: int = DEPTH) -> list[Path]:
     """The route file and the app files it imports, `depth` levels deep (never the shared ui kit)."""
     seen, frontier = [route], [route]
@@ -118,12 +132,8 @@ def reached(route: Path, depth: int = DEPTH) -> list[Path]:
                 p = resolve(m.group(1) or m.group(2), f)
                 if p is None or p in seen or p.suffix not in (".ts", ".tsx"):
                     continue
-                try:
-                    p.resolve().relative_to(SRC.resolve())
-                except ValueError:
-                    continue
-                r = p.resolve().relative_to(SRC.resolve()).as_posix()
-                if r.startswith(SKIP_DIRS):
+                r = _src_rel(p)
+                if r is None or r.startswith(SKIP_DIRS):
                     continue
                 seen.append(p)
                 nxt.append(p)
@@ -146,6 +156,7 @@ JSX_TEXT = re.compile(r">\s*([^<>{}\n][^<>{}]*?)\s*<")
 TESTID = re.compile(r"""testID=\{?\s*['"`]([^'"`$]+)['"`]""")
 
 
+@functools.lru_cache(maxsize=None)
 def words_of(f: Path) -> set[str]:
     """Every string, template piece and JSX text in an app file that looks like words on screen."""
     return words_in(text_of(f))
@@ -238,6 +249,7 @@ def looks_like_words(s: str) -> bool:
     return True
 
 
+@functools.lru_cache(maxsize=None)
 def ids_of(f: Path) -> set[str]:
     return ids_in(text_of(f))
 
