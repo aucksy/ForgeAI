@@ -198,6 +198,14 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
   without an account" on the welcome (a step F396 did not change; 1a changed the welcome); join group: see below.
   ios-r950 seconds from "Open ${LINK} RUNNING" to "Tap on (Optional) "^Open$" COMPLETED" (maestro.log):
   big iPhone 14.7 s (qa-plan link) and 6.1 s (gym link); small iPhone 9.9 s and 4.0 s. All under 20 s.
+  Join group (same run 50337649202): ios-r942 (both), ios-r866-new-person, ios-r866-verify, ios-r878 (small),
+  ios-r917 (small) and ios-r1023 (big) GREEN. ios-r917 big and ios-r1023 small RED, both AFTER the subflow did its
+  job (iOS asked "Open", the test tapped it, the question went away). Device logs: iOS then took 82 s (r1023 small:
+  tap 18:41:41, link to the app 18:43:05) and 97 s (r917 big: tap 17:18:18, link 17:19:55) to hand the gym link to
+  the app, while "trustd still busy after 8 minutes" ran on that simulator; the flows' own 80-90 s wait for the
+  gym screen ended 3 to 6 s before the app got the link. The app received the link both times: test timing on a
+  busy simulator (cause flow-timing), not a lost link and not this change's step. Not fixed here (a framework fix:
+  reported to the faulty-tests session for F406 change 12). Under "Open from build".
 
 ## 4. Android app side, in the cloud (apps/mobile/qa, scripts/ci)
 
@@ -426,3 +434,14 @@ proof/7.0-no-line-before.png: no line about gym links. Serves: "no promise befor
   openspec/specs and updates docs/system-map.
 
 ## Open from build
+
+- 3.5 (18-19 Dec 2026, build chat): 2 iPhone try-out reds outside F396's step: (1) ios-r917 big and ios-r1023 small:
+  iOS handed the gym link to the app 82-97 s after the "Open" tap on a busy simulator; the flows wait 80-90 s for
+  the gym screen after it. Needs a longer wait or a "simulator quiet" gate (faulty-tests plan, F406 change 12).
+  (2) ios-r899-plus: ios-sub-welcome.yaml found no "Use without an account" on the 1a welcome (1a changed the
+  welcome; for the 1a build chat). The robot's iPhone trials of 6.1 must pass before 3.5 is ticked.
+- 4.2: every u1023 run on this base stays red for 1a's own uat1a ("join-quiet" shown, 1a task 5.1 open); the F396
+  flows before it are green. 6.1 cannot land green until 1a fixes uat1a.
+- Waits for his words or the live server: 2.4 (green nightly after the deploy), 5.3 (after 6.4 and 6.6), 6.1 (a
+  land/ push needs his words; 1a lands first), 6.2 (his "release" for the panel deploy), 6.3 to 6.7 (live reads and
+  his phones), section 7 (after 6.7), 8.1 and 8.2 (verify and archive after the live proof).
