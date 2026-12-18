@@ -41,10 +41,10 @@ class PlannerKeys(unittest.TestCase):
 
 
 def _plan(changed=(), affected=(), pmap=None, callers=None, tools=(), ios_callers=None, trial_of=lambda n: None,
-          refuse=lambda p: None):
+          refuse=lambda p: None, pick_parts=None):
     import tryout_plan as P
     return P.plan(list(changed), list(affected), pmap or {}, callers or {}, list(tools), ios_callers or {}, trial_of,
-                  refuse=refuse)
+                  refuse=refuse, pick_parts=pick_parts)
 
 
 class Selection(unittest.TestCase):
@@ -113,6 +113,13 @@ class Selection(unittest.TestCase):
     def test_an_app_change_that_affects_old_flows(self):
         out = _plan(affected=["uat-old.yaml"], pmap={"uat-old.yaml": {"u1"}})
         self.assertEqual(out["android_flows"], ["apps/mobile/qa/uat-old.yaml"])
+
+    def test_a_part_that_leans_on_an_earlier_part(self):
+        # TF-027: part D checks the Treadmill Run part C logs, so C runs with D (flows_to_check.pick_parts).
+        out = _plan(changed=["apps/mobile/qa/phase3-d.yaml"], pmap={"phase3-d.yaml": {"d"}},
+                    pick_parts=flows_to_check.pick_parts)
+        self.assertIn("c", out["android_parts"])
+        self.assertIn("d", out["android_parts"])
 
     def test_iphone_flows_and_shared_steps(self):
         trial = {"ios-a.yaml": "ios-r1"}.get
