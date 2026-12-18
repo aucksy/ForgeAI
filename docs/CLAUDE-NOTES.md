@@ -7,6 +7,25 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-1099. 1b: land on the Workout tab after verify; remove the watch welcome screen; the 1a preview stall - 18 Dec 2026
+
+He said (main chat, 18 Dec 2026): "When are you giving me the preview link for the preview app? For 1A. I need a small
+change in the next set of fixes that you're doing for 1B. After the verification is complete, the user should not land
+on the Gym tab, but should land on the Workout tab. We can also remove the welcome screen which shows up if a watch is
+detected, because I can see that on the active workout screen there is a pop-up to install on the watch, and that is
+enough. If we can, I don't know, redesign that to look better, the card can show the watch on the right hand side, the
+same kind of watch that we are showing on the welcome screen that we are removing now."
+Then: "this finding that you have that the preview tool has been on the main since 9 a.m. and the 1A build chat is
+wrongly waiting on the test app, send this gap to the faulty test chat to add it to plan to figure out why this
+happened. And tell me how much time we wasted because of this."
+Done: (1) Read origin/main: preview.yml (F408) landed 08:54 IST and was proven 09:41 IST (run 50219300948), but the 1a
+build chat still wrote at 14:07 IST that it waits for it, and I repeated that wait to him without checking. Told the 1a
+chat to push to preview now (about 18:45 IST). Time lost: the 1a test app reaches him about 9 hours late (09:41 to
+18:45 IST); 0 builds lost. The gap went to the faulty-tests chat (local_16e560bc) for its plan; my part is in
+misses-log.md. (2) New rows F445 (after verify: Workout tab) and F446 (no watch welcome screen; the workout watch card
+gets a watch picture on the right), both in 1b. The planning chat folds them into desk-adds-missing-member with
+openspec-update-change; the new card look gets a picture for his yes before it is built.
+
 ## R-1098. Gym alerts (#108): iPhone alerts yes, no second ask, bell count with Group 3 - 18 Dec 2026
 
 He said (main chat, 18 Dec 2026): "In the terms and conditions screen, we are asking them to receive messages from the
@@ -89,6 +108,18 @@ Tracker #105 and F437 say DECIDED; the onboarding planning chat (local_2181c11d)
 (next group; QR as a backup) are still open.
 
 ## R-1084. F438: his yes (all A), 3 design notes, and the iPhone design rule - 18 Dec 2026
+
+After testing the part A preview (18 Dec 2026, in the build chat): "this preview build does not have the workout
+complete journey ... I won't be able to know unless the complete journey is experienced ... give me the final
+preview. ... the card about them coming from the other apps, heavy or strong. For my target audience, that card
+needs to go at the bottom after the routines." Done: part A spec workout-start (import offer at the bottom, new
+scenario), design D1 note and table; part B tasks 8.1/8.2 = one combined Preview on preview/pick-exercises-by-body-part
+and one land for both. The build chat built the move (c023ad8af) and builds part B on the same branch.
+
+Later (18 Dec 2026, after the part A preview link): I asked whether the Pick screen's greyed hint button "Pick
+exercises to start" gets the same fix as the card's "Next". He said: "Yes, same fix". Done: spec exercise-picking
+(new scenario "no pick yet"), proposal words, task 4.4 and design D10 now say a greyed, disabled "Start workout";
+the build chat builds it in the batch with his preview finds.
 He said (18 Dec ~08:25 IST, F438 chat): "Yes, go with all of the picks you have, that is A". Then 4 notes:
 1. The greyed-out "Pick a body part" button on the new-member card: "What that button gonna do, because once you have
    selected, there is a next button." Done: the button always reads "Next", greyed out until the first tap (the common

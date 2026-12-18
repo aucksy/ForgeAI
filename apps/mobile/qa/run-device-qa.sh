@@ -1426,6 +1426,10 @@ print(json.dumps({'p_key': key, 'p_base': 0, 'p_records': [{'k': 'member', 'id':
     # "Check in now" checks in with one tap. Quoted for the phone's shell (the ? in the link).
     # R-782 review: f1v = Find my gym (from the verify pop-up) answers with this gym; the Join screen must not
     # offer "Check in now". The QA stand-in answer is set first and cleared after.
+    # TF-129: INV-e's gym message pops up (R-501) and can stay over the screen top for minutes: open and close the
+    # notification shade, which turns a pop-up into a plain notification, before the check-in parts start.
+    adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true; sleep 2
+    adb shell cmd statusbar collapse >/dev/null 2>&1 || true
     for step in f1 f1v f2 f2b f2c f3; do
       case $step in
         f1|f2c) inv_open "https://forgeai.aakashpahuja.in/j/$ci_code" ;;
@@ -1437,7 +1441,8 @@ print(json.dumps({'p_key': key, 'p_base': 0, 'p_records': [{'k': 'member', 'id':
       free_maestro
       log "part INV-$step start (member_check_in probe: $CI_PROBE)"
       # 0048: F2 gives the desk's yes to the typed number as the test gym's owner (js/desk-approve.js).
-      maestro test -e CI_URL="$inv_url" -e CI_APIKEY="$inv_key" -e CI_OWNER_KEY="$ci_session" \
+      # TF-129: CODE too, so checkin-f1.yaml can open this gym's link again after it leaves a left-over gym.
+      maestro test -e CI_URL="$inv_url" -e CI_APIKEY="$inv_key" -e CI_OWNER_KEY="$ci_session" -e CODE="$ci_code" \
         --format junit --output "$OUT/part-inv-$step.xml" --test-output-dir "$OUT/part-inv-$step" "$QA_DIR/checkin-$step.yaml" \
         > "$OUT/part-inv-$step.log" 2>&1 || { status=1; adb exec-out screencap -p > "$OUT/inv-$step-failed.png"; log "PART INV-$step FAILED (part-inv-$step.log, inv-$step-failed.png)"; }
       [ "$step" = f1v ] && inv_open "'mettleup://qa-plan?find=off'"

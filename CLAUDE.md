@@ -53,10 +53,10 @@ His decisions go into the specs the same turn (openspec-update-change). openspec
   Every word a member, owner or visitor reads goes through the member-words skill.
 - No large-text tests (hard): no Android font scale 2.0 or iPhone largest Dynamic Type flows, checks, pictures or gate
   parts. His own phone's settings stay tested. At 100 active users, remind him and ask if they come back.
-- Time lost (hard): docs/TIME-LOST/time-lost-to-faulty-tests.md gets a row the same day for every test that went red
-  because the test or its setup was wrong (test, cause, runs, time), and ONLY those: real app bugs go to the tracker;
-  cloud and process delays go to other-time-lost.md (an entry every test or release day); monthly history from run
-  records; time_lost_guard.py checks it. HARD goal (17 Dec 2026): no cloud run ever goes red from a faulty test.
+- Time lost (hard): no cloud run ever goes red from a faulty test (HARD goal, 17 Dec 2026). A new or changed phone
+  flow first runs in a try-out round (lab/<topic>: all faults in one run; rounds per test counted apart, target 2),
+  then in the fence until 2 clean runs in a row. A machine counts faulty reds on every branch daily; time_lost_guard.py
+  holds each one's chat until its test-fault rows are on main, the gap register names it and he got a "Faulty red" line.
 - R-924: when he asks what to fix next, show the data problems first: R-808, R-861, R-844, R-829, R-850, A-08, then
   D-09, D-14, D-20. Build none until he says so.
 - Every deploy tells its users: an ADMIN_NEWS entry (apps/dashboard/src/crm/logic/whatsNew.ts) before a panel deploy,

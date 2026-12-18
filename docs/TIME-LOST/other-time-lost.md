@@ -222,3 +222,12 @@ re-arm does not cover this, so it goes to the weekly review.
 
 **Fix idea (for the planning chat, not built):** mark the two append-only logs `merge=union` in .gitattributes, so a
 rebase keeps both new rows by itself. Rows that edit an older line still need a hand merge.
+
+## 18 Dec 2026: 1a (onboarding-signup-fixes, R-1081) sat idle waiting for a preview tool that was already on main
+
+| What happened | Time lost | Cause | Waste? |
+|---|---|---|---|
+| The 1a build chat wrapped up at 08:37 UTC with "Next: when the preview build workflow is on main, push to preview/". preview.yml had been on main since 03:24 UTC (181a514a5). The chat waited until the main chat told it, then merged main into build/r1081-onboarding (51ccc080e) and pushed preview/onboarding-signup-fixes; the Preview run 50303770040 started at 13:20 UTC. | ~4 h 43 min (08:37 to 13:20 UTC) | Process: the chat wrote a "waits for X" line from memory and never re-checked origin/main before it stopped | Yes |
+| The merge took about 10 minutes: 4 files clashed (the 2 fault logs, the owner inbox, the system map), and main had given system map id F-server-623 to 2 other rows, so the 1a row moved to F-server-624. | ~10 min | Process: the branch was cut from land/r1081-iphone-testflight, not main | Partly |
+
+**Fix:** before a chat stops on a "waits for X" line, it checks X on origin/main (git log, git ls-tree) and writes what it read, with the time.

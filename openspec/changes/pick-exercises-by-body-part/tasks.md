@@ -64,7 +64,7 @@ file. Work in a fresh worktree of origin/main. Stage path-scoped; never `git add
 
 ## Workflow follow-up
 
-- Part B (`first-workout-to-routine`) ships in the same release; its build starts after this change's land/ push.
+- Part B (`first-workout-to-routine`) ships in the same release. His words, 18 Dec 2026: one final Preview with the whole journey. So part B is built on `preview/pick-exercises-by-body-part` on top of part A, and both land together (part B task 8.1, 8.2).
 - Archive with openspec-archive-change after verify.md is all PASS; the archive updates openspec/specs and
   docs/system-map.
 

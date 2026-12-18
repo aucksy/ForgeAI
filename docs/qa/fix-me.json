@@ -20,6 +20,24 @@
     "2026-12-18"
    ],
    "last_flaky_at": "2026-12-17T22:12:33Z"
+  },
+  {
+   "kind": "panel",
+   "flow": "r653-life-uat.spec.mjs > R-653 life: Forgot PIN on an unused login stays refused through turning, leaving, 10 minutes and a reload",
+   "part": null,
+   "area": null,
+   "first_seen": "2026-12-18",
+   "last_seen": "2026-12-18",
+   "runs": [
+    50264946971
+   ],
+   "sha": "4d3b81cb851e9af074c12eae70d469f314b434ce",
+   "why": "FLAKY r653-life-uat.spec.mjs > R-653 life: Forgot PIN on an unused login stays refused through turning, leaving, 10 minutes and a reload",
+   "group": null,
+   "green_dates": [
+    "2026-12-18"
+   ],
+   "last_flaky_at": "2026-12-18T09:18:50Z"
   }
  ],
  "protected_reds": [
@@ -711,6 +729,17 @@
    "sha": "46a2d81e507eb8850e7cb486e8be1f780c5895eb",
    "green_after": true,
    "why": "uat-rel-r1023-c-offline: UNKNOWN: wanted id '${FIND}': not on the saved screen, nor after scrolling; the screen shows nothing readable"
+  },
+  {
+   "kind": "iphone",
+   "flow": "ios-save-to-gallery.yaml",
+   "part": "ios-save-to-gallery",
+   "date": "2026-12-18",
+   "run": 50267464113,
+   "red_run": 50267464113,
+   "sha": "4d3b81cb851e9af074c12eae70d469f314b434ce",
+   "green_after": true,
+   "why": "FLAKY ios-save-to-gallery (group launch)"
   }
  ],
  "nights": [
@@ -730,7 +759,8 @@
   49760969607,
   49760994689,
   49954309278,
-  49954327954
+  49954327954,
+  50267790351
  ],
  "read": {
   "iphone": [
@@ -751,7 +781,8 @@
    "50161032353.2",
    "50201804781.1",
    "50203980061.1",
-   "50203982274.1"
+   "50203982274.1",
+   "50267464113.1"
   ],
   "panel": [
    "49937445087.1",
@@ -1011,7 +1042,19 @@
    "50257409121.1",
    "50257756260.1",
    "50258212524.1",
-   "50258482525.1"
+   "50258482525.1",
+   "50261980448.1",
+   "50264946971.1",
+   "50267350840.1",
+   "50268221318.1",
+   "50270253811.1",
+   "50280956118.1",
+   "50283342971.1",
+   "50284890239.1",
+   "50285472349.1",
+   "50285654963.1",
+   "50285797823.1",
+   "50286431639.1"
   ]
  }
 }
