@@ -220,6 +220,7 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_kept_app.py'
           python3 -m unittest discover -s scripts/ci -p 'test_cache_budget.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tool_pins.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_versions_note.py'
           python3 scripts/ci/selector_check.py --all
           python3 -m unittest discover -s scripts/ci -p 'test_r951_doing_now_labels.py'
 
