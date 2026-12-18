@@ -159,11 +159,19 @@ class IphoneBuildJob(unittest.TestCase):
 
 class OtherDownloaders(unittest.TestCase):
     def test_store_shots_and_watch_lock_take_any_kept_apk(self):
-        for f, n in (("store-shots.yml", 3), ("watch-lock.yml", 1)):
-            t = (WF / f).read_text(encoding="utf-8")
-            self.assertNotIn("name: qa-apk", t, f)
-            self.assertEqual(t.count("pattern: qa-apk*"), n, f)
-            self.assertEqual(t.count("merge-multiple: true"), n, f)
+        """Every qa-apk DOWNLOAD takes `pattern: qa-apk*` (a Device QA run now names its APK qa-apk-<key>).
+        store-shots.yml's own upload keeps `name: qa-apk` (an upload has no pattern): 2 downloads there, not the
+        plan's 3 (builder note under task 3.3)."""
+        for f, n in (("store-shots.yml", 2), ("watch-lock.yml", 1)):
+            wf = yaml.safe_load((WF / f).read_text(encoding="utf-8"))
+            downs = [s for job in wf["jobs"].values() for s in job.get("steps", [])
+                     if "actions/download-artifact" in str(s.get("uses", ""))
+                     and "qa-apk" in str((s.get("with") or {}).get("name", "")) + str((s.get("with") or {}).get("pattern", ""))]
+            self.assertEqual(len(downs), n, f)
+            for s in downs:
+                self.assertNotIn("name", s["with"], f)
+                self.assertEqual(s["with"]["pattern"], "qa-apk*", f)
+                self.assertIs(s["with"]["merge-multiple"], True, f)
 
 
 if __name__ == "__main__":

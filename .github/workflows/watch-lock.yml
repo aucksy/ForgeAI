@@ -39,7 +39,9 @@ jobs:
       - name: Get the QA phone app (qa-device run ${{ inputs.qa_run || '46428228247' }})
         uses: actions/download-artifact@v4
         with:
-          name: qa-apk
+          # R-1099 12a A3.2: a Device QA run names its APK qa-apk-<key>; any qa-apk* artifact of that run.
+          pattern: qa-apk*
+          merge-multiple: true
           run-id: ${{ inputs.qa_run || '46428228247' }}
           github-token: ${{ github.token }}
           path: qa-apk

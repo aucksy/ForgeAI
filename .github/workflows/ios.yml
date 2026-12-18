@@ -62,6 +62,10 @@ jobs:
     # 330, not 200 (10 Dec 2026, R-943): with R-899, R-917 and R-942 added, nightly 48387485482 passed 200 minutes
     # inside the R-899 step (steps 1-37 alone took about 200). GitHub allows 360 on its own Macs.
     timeout-minutes: 120
+    # R-1099 12a A3.2: reads the kept-app artifacts of other runs (kept_app.py, download-artifact with run-id).
+    permissions:
+      actions: read
+      contents: read
     outputs:
       groups: ${{ steps.groups.outputs.groups }}
       privacy_scan: ${{ steps.build_checks.outputs.privacy_scan }}
@@ -162,17 +166,48 @@ jobs:
           echo "APP_KEY=ios-app-$key" >> "$GITHUB_ENV"
           echo "app key $key ($img)"
 
+      # R-1099 12a A3.2: an app with the same key kept by ANY branch's run (artifact ios-app-<key>, 3 days) comes
+      # first; main's cache (saved on main only) after it. A cache alone is readable only from its branch and main.
+      - name: Find a kept app (R-1099)
+        id: kept_art
+        if: env.TRIAL == '1'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(python3 scripts/ci/kept_app.py find "$APP_KEY")
+          if [ -n "$run_id" ]; then
+            { echo "src=artifact"; echo "run_id=$run_id"; } >> "$GITHUB_OUTPUT"
+            echo "iPhone app reused from run $run_id (artifact $APP_KEY)" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "src=none" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Kept app from another run (R-1099)
+        if: env.TRIAL == '1' && steps.kept_art.outputs.src == 'artifact'
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.APP_KEY }}
+          run-id: ${{ steps.kept_art.outputs.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/keptdl
+
       - name: Kept app (R-874, trials only)
         id: kept_app
-        if: env.TRIAL == '1'
+        if: env.TRIAL == '1' && steps.kept_art.outputs.src != 'artifact'
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/appcache
           key: ${{ env.APP_KEY }}
 
       - name: Use the kept app (R-874)
-        if: env.TRIAL == '1' && steps.kept_app.outputs.cache-hit == 'true'
+        if: env.TRIAL == '1' && (steps.kept_app.outputs.cache-hit == 'true' || steps.kept_art.outputs.src == 'artifact')
         run: |
+          # R-1099: an artifact keeps the app as a tar (an artifact loses the app's run bit); unpack it where the
+          # cache restore puts the app.
+          if [ -f "$RUNNER_TEMP/keptdl/ios-app-kept.tgz" ]; then
+            mkdir -p "$RUNNER_TEMP/appcache"
+            tar -xzf "$RUNNER_TEMP/keptdl/ios-app-kept.tgz" -C "$RUNNER_TEMP/appcache"
+          fi
           APP=$(ls -d "$RUNNER_TEMP"/appcache/*.app | head -1)
           [ -n "$APP" ] || { echo "::error::the kept app is empty"; exit 1; }
           echo "APP=$APP" >> "$GITHUB_ENV"
@@ -314,14 +349,27 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/appcache"
           cp -R "$APP" "$RUNNER_TEMP/appcache/"
+          tar -czf "$RUNNER_TEMP/ios-app-kept.tgz" -C "$RUNNER_TEMP/appcache" .
 
+      # R-1099 12a A3.3: main's cache only (a branch's cache is read by that branch alone and filled the 10 GB);
+      # every branch keeps its app as a 3-day artifact named by the key instead (the next step).
       - name: Save the kept app (R-874)
-        if: env.APP_CACHED != '1'
+        if: env.APP_CACHED != '1' && github.ref == 'refs/heads/main'
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/appcache
           key: ${{ env.APP_KEY }}
+
+      - name: Keep the app for any branch (R-1099)
+        if: env.APP_CACHED != '1'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.APP_KEY }}
+          path: ${{ runner.temp }}/ios-app-kept.tgz
+          retention-days: 3
+          if-no-files-found: warn
 
       - name: Apple basics in the built app (R-716)
         id: apple_built
