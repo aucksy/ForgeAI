@@ -220,5 +220,39 @@ class Verdicts(unittest.TestCase):
         self.assertNotIn("PASSED", s)
 
 
+class LongWait(unittest.TestCase):
+    """Task 1.15 (a): a wait over 45 minutes for a machine warns and gets a summary line."""
+
+    def job(self, name, wait_min):
+        return {"name": name, "created_at": "2026-12-19T10:00:00Z",
+                "started_at": "2026-12-19T10:%02d:00Z" % wait_min if wait_min < 60 else "2026-12-19T11:00:00Z"}
+
+    def test_46_minutes_warns_44_does_not(self):
+        warn, lines = R.wait_lines([self.job("ios / build", 46), self.job("android-owner / device-qa (u1)", 44)])
+        self.assertEqual(warn, ["::warning::waiting over 45 minutes for a machine: ios / build"])
+        self.assertEqual(lines, ["waiting over 45 minutes for a machine: ios / build"])
+        self.assertEqual(R.wait_lines([self.job("a", 44), self.job("b", 45)]), ([], []))
+        self.assertEqual(R.wait_lines([{"name": "queued", "created_at": "2026-12-19T10:00:00Z", "started_at": None}]),
+                         ([], []))
+
+    def test_main_reads_the_jobs_file(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            jobs = os.path.join(tmp, "jobs.json")
+            with open(jobs, "w", encoding="utf-8") as f:
+                json.dump({"jobs": [self.job("ios / build", 46)]}, f)
+            summary = os.path.join(tmp, "s.md")
+            import contextlib
+            import io
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                R.main(["x", tmp, "--jobs", jobs, "--summary", summary])
+            self.assertIn("::warning::waiting over 45 minutes for a machine: ios / build", out.getvalue())
+            with open(summary, encoding="utf-8") as f:
+                self.assertIn("waiting over 45 minutes for a machine: ios / build", f.read())
+        finally:
+            shutil.rmtree(tmp)
+
+
 if __name__ == "__main__":
     unittest.main()
