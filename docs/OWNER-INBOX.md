@@ -16,7 +16,7 @@ Page: https://claude.ai/artifact/9dAdwmTA8rNXiw5BHX1SJT (private to your account
 
 | # | Decision | My pick |
 |---|---|---|
-| 110 | F446: build the new watch card look as drawn? | A: yes, as drawn |
+| 110 | F446: pick the watch card look (round 2 board coming) | my pick comes with the board |
 | 102 | MettleUp Plus: keep the 2 choices as built, and may I write the 3 wording drafts? | A: yes to both |
 | 78 | Turn on the Starter and Pro split now? | A: not yet, until the first gym pays |
 
@@ -929,6 +929,9 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 **Picture:** https://claude.ai/artifact/X9Ye1NKGhwQs54eD7v64DN (before and after of both watch cards, at your phone's width and text size, plus the screen that goes).
 
 **What changes:** the one-time "Install MettleUp on your watch" card at the top of your first workout keeps its words and buttons on the left, and gets a small watch on the right: the same watch the welcome screen showed, with a rest timer at 1:24. The Workout tab's other watch card gets the same look. The card line is now the shorter "See your rest timer and next set on your wrist." (it drops "heart rate"), so the card does not grow and the first set row does not move down. Android only: the iPhone app has no watch app.
+
+**YOUR REPLY (18 Dec 2026):** "What you have added is just way too simple. You can be more creative. And the placement is also asymmetrical. It doesn't look nice. Try again."
+**My answer (18 Dec 2026):** You are right: the watch sits top right with an empty gap under it, and the card has no balance. The planning chat is drawing round 2 with 3 different directions (balanced, richer, one bold idea). I bring you the new board here; the first board is not used.
 
 **Decide:** build the new watch card look as drawn?
 - A: yes, build it as drawn (recommended): it is your idea, it reuses the welcome screen's watch, and the card stays the same height.

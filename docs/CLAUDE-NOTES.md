@@ -7,6 +7,17 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-1100. F446 watch card board: "too simple ... asymmetrical ... Try again"; 1b build start - 18 Dec 2026
+
+He said (main chat, 18 Dec 2026, on board https://claude.ai/artifact/X9Ye1NKGhwQs54eD7v64DN): "What you have added is
+just way too simple. You can be more creative. And the placement is also asymmetrical. It doesn't look nice. Try again."
+Done: sent his words to the planning chat (local_2181c11d) for a round 2 board with 3 directions (balanced 2 columns
+with the watch centred; a richer card with a bigger watch, rest ring, next set and heart rate; one bold idea), dark and
+light, 360 dp, text size 1.3, both watch cards in place on the workout screen. Tracker #110 now waits for that board.
+Also (planning chat, his words): "Tell the main chat and Yes, start the 1b build now" (one test app with 1a + 1b). The
+app refused to start the build chat from a side session and from this chat while he is on Remote Control; asked him to
+say "start 1b" in this chat.
+
 ## R-1099. 1b: land on the Workout tab after verify; remove the watch welcome screen; the 1a preview stall - 18 Dec 2026
 
 He said (main chat, 18 Dec 2026): "When are you giving me the preview link for the preview app? For 1A. I need a small
