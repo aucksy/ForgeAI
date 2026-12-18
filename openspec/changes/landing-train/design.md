@@ -222,7 +222,7 @@ here they fired about 4% of the time.
 - New command `land.py rearm`, reading env `REARM_UNFINISHED` (a whole number, default 0):
   - no file -> the sweep did not finish (the self-test or the sweep failed). `n` = REARM_UNFINISHED + 1. When `n` is
     6 or more (critic finding 8): no dispatch; print `::warning::The landing robot did not finish 6 sweeps in a row;
-    re-arming stopped. Look at the step "Robot self-test (seconds)" or "Sweep" of run <GITHUB_RUN_ID>. A push to a
+    re-arming stopped. Look at the step "Robot self-test (seconds)" or "Land what is green" of run <GITHUB_RUN_ID>. A push to a
     land/ branch or the end of a test run wakes it again.` and write the same line to $GITHUB_STEP_SUMMARY; exit 0.
     Below 6: wanted, why "the sweep did not finish (<n> in a row)", dispatched with `unfinished` = n.
   - wanted -> dispatch land-rearm.yml on main with inputs `armed_by` = GITHUB_RUN_ID, `sleep_minutes` = 28 and

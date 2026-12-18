@@ -507,7 +507,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       or 0)` (a value that is not a whole number counts as 0). It reads the plan from `path or rearm_path()`. No file
       or unreadable JSON (the self-test or the sweep failed): `n = unfinished + 1`; when `n >= REARM_STOP_AT`: no
       start call; print `::warning::The landing robot did not finish 6 sweeps in a row; re-arming stopped. Look at
-      the step "Robot self-test (seconds)" or "Sweep" of run <run_id>. A push to a land/ branch or the end of a test
+      the step "Robot self-test (seconds)" or "Land what is green" of run <run_id>. A push to a land/ branch or the end of a test
       run wakes it again.` and append the same line to the file named by env GITHUB_STEP_SUMMARY when it is set;
       return 0. Below that the plan is `{"wanted": True, "why": f"the sweep did not finish ({n} in a row)"}` and the
       start carries `unfinished = n`. A plan read from the file carries `unfinished = 0`. Not wanted: print "No

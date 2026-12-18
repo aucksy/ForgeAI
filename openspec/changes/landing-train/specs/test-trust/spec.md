@@ -592,7 +592,7 @@ relies on.
 #### Scenario: the 6th sweep in a row that does not finish
 - **WHEN** a sweep does not finish and its `unfinished` input is 5 (so this is the 6th in a row)
 - **THEN** the robot arms nothing, and prints and writes to its run summary "::warning::The landing robot did not
-  finish 6 sweeps in a row; re-arming stopped. Look at the step "Robot self-test (seconds)" or "Sweep" of run <id>. A
+  finish 6 sweeps in a row; re-arming stopped. Look at the step "Robot self-test (seconds)" or "Land what is green" of run <id>. A
   push to a land/ branch or the end of a test run wakes it again."
 - **AND** a sweep that finishes arms with `unfinished` 0, so only 6 failures in a row stop it
 
