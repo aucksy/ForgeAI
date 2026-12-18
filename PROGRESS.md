@@ -16,6 +16,8 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   workout ever shows "Do your set, then tap this box."; the remembered empty workout's line reads "We added the
   exercises you did on <day>.". Android and iPhone (one code base). "Create “<name>”" on "Pick exercises" opens the
   new-exercise form after "Resume workout" too (it adds to the open workout; build fix 18 Dec, pickSafeCreate).
+  With no pick, the Pick screen's button reads "Start workout", greyed out and off, like the card's "Next" (his
+  "Yes, same fix", 18 Dec; was "Pick exercises to start"). Built on the laptop, in the next batch push.
   Preview app built 18 Dec (run 50278083057). Waits for: his "looks good", land/, CI, UAT, verify.
   What's new draft (task 7.3, his pick at release): "Pick body parts on the Workout tab, then tap the exercises you
   want. Common ones come first, with pictures." (107 characters; in whatsNew.ts as the DRAFT entry 0.86.0, hidden

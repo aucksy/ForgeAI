@@ -28,7 +28,7 @@ import { PickRow } from '@/tracker/components/PickRow';
 import { getAllTrackerExercises, type TrackerExercise } from '@/tracker/db/exerciseInfo';
 import { getHiddenExerciseIds } from '@/tracker/db/exerciseManage';
 import { buttonLabel } from '@/tracker/lib/narrowWindow';
-import { SEE_ALL_WORD, pickSections, readPickData } from '@/tracker/lib/pickScreenData';
+import { SEE_ALL_WORD, pickSections, pickStartLabel, readPickData } from '@/tracker/lib/pickScreenData';
 import { createOffer, didYouMean, filterExercises } from '@/tracker/services/exerciseSearch';
 import { pickSafeCreate, pickSafeStart } from '@/tracker/services/pickStart';
 import { askAboutOpenWorkout, openActiveWorkout } from '@/tracker/services/workoutStart';
@@ -180,7 +180,8 @@ export default function PickExercisesScreen() {
   const barEnd = usePinnedBarEnd();
   const { fontScale } = useWindowDimensions();
   const [barW, setBarW] = useState(0);
-  const long = n === 0 ? 'Pick exercises to start' : n === 1 ? 'Start workout (1 exercise)' : `Start workout (${n} exercises)`;
+  // F438 task 4.4 (his "Yes, same fix", 18 Dec 2026): no pick = a greyed, disabled "Start workout" (disabled below).
+  const long = pickStartLabel(n);
 
   const searchBox = (
     <View

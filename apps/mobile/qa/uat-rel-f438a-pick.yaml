@@ -5,7 +5,8 @@
 #                account, then steps a to k, n, o, q, p, t and m:
 #                (a) the full card: heading, 6 tiles, "Next" greyed out, "Start empty workout"
 #                (b) Chest twice (Next disabled again), then Chest and Arms, "Next"
-#                (c) the Chest section's 5 in order; "See all chest exercises"
+#                (c) a greyed "Start workout" that opens nothing (no pick yet); the Chest section's 5 in order;
+#                    "See all chest exercises"
 #                (d) Barbell Bench Press 1, Incline Dumbbell Press 2; untick 1 (the other is 1); Triceps Pushdown 2
 #                (e) the "Back" chip adds the Back section; untick "Arms" (Triceps Pushdown stays in the tray)
 #                (f) search "lat pull", pick Lat Pulldown (3), clear the search (picks kept)
@@ -246,6 +247,24 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: "^Pick exercises$"
           timeout: 20000
+      # in-view: the search box sits above the list and never scrolls
+      - assertVisible:
+          id: "pick-search"
+      # F438 task 4.4 (his "Yes, same fix", 18 Dec 2026): with no pick the button reads "Start workout", greyed out.
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "pick-start"
+      # in-view: sub-see-id just brought the button on screen
+      - assertVisible:
+          id: "pick-start"
+          enabled: false
+      # in-view: the same button, in the pinned bar under the list
+      - assertVisible: '^Start workout$'
+      # NEGATIVE: with no pick, "Start workout" opens nothing: no workout starts, the Pick screen stays.
+      - tapOn:
+          id: "pick-start"
+      - waitForAnimationToEnd
       # in-view: the search box sits above the list and never scrolls
       - assertVisible:
           id: "pick-search"

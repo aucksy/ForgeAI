@@ -1,7 +1,8 @@
 # iPhone, F438 part A (OpenSpec pick-exercises-by-body-part, task 6.2): steps a, b, d, g and h of the Android flow
 # apps/mobile/qa/uat-rel-f438a-pick.yaml on an empty app (a fresh install, the welcome with no account):
 #  (a) the full card: "Which body parts do you want to train?", the 6 tiles, "Next" and "Start empty workout"
-#  (b) Chest twice (no tick left), then Chest and Arms, "Next": "Pick exercises" with the Chest and Arms sections
+#  (b) Chest twice (no tick left), then Chest and Arms, "Next": "Pick exercises" with the Chest and Arms sections;
+#      with no pick its button reads "Start workout" and opens nothing
 #  (d) Barbell Bench Press 1, Incline Dumbbell Press 2; untick 1 (the other is 1); Triceps Pushdown 2
 #  (g) the screen's back control to the tab, "Next" again: the 2 picks kept
 #  (h) "Start workout (2 exercises)": the cards, the hint "Do your set, then tap this box."; tick set 1: the hint
@@ -81,6 +82,19 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Pick exercises$"
     timeout: 20000
+# F438 task 4.4 (his "Yes, same fix", 18 Dec 2026): with no pick the button reads "Start workout", greyed out.
+- runFlow:
+    file: ../../apps/mobile/qa/sub-see-id.yaml
+    env:
+      FIND: "pick-start"
+# in-view: sub-see-id just brought the button on screen
+- assertVisible: '^Start workout$'
+# NEGATIVE: with no pick, "Start workout" opens nothing: no workout starts, the Pick screen stays.
+- tapOn:
+    id: "pick-start"
+- waitForAnimationToEnd
+# in-view: the title is the top of the page, which did not move
+- assertVisible: "^Pick exercises$"
 - runFlow:
     file: ../../apps/mobile/qa/sub-see.yaml
     env:

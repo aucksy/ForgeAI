@@ -11,6 +11,16 @@ import { partExercises, type PartExercise } from './partExercises';
 /** How many exercises a section shows before "See all <part> exercises". */
 export const SECTION_FIRST = 5;
 
+/**
+ * F438 task 4.4 (owner, 18 Dec 2026: "Yes, same fix"): the words of the Pick screen's button. With no pick it reads
+ * "Start workout", greyed out and disabled by the screen (the same off look as the card's greyed "Next"); with picks
+ * it counts them. PURE.
+ */
+export function pickStartLabel(n: number): string {
+  if (!(n > 0)) return 'Start workout';
+  return n === 1 ? 'Start workout (1 exercise)' : `Start workout (${n} exercises)`;
+}
+
 /** The word in "See all <word> exercises". */
 export const SEE_ALL_WORD: Record<Part, string> = { chest: 'chest', back: 'back', shoulder: 'shoulder', arm: 'arm', leg: 'leg', core: 'core' };
 

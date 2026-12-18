@@ -165,7 +165,8 @@ the R-436 memory; the line becomes "We added the exercises you did on <day>." (n
 
 **D10. Words.** Every new member word is in the proposal and went through member-words (Gemini style pass, draft3).
 The slim row reads "Pick body parts for a different workout" (owner, 18 Dec 2026: a member with a next routine must see that body parts start a different workout, so they do not repeat their routine by hand; Gemini style pass draft5). The button under the tiles always reads "Next", greyed out until a tick (owner asked what "Pick a body part" did; a greyed "Next" is the common pattern). The help article lines are in task 7.2 and 7.2b (Gemini style pass,
-draft4: "check" removed from the Up next line).
+draft4: "check" removed from the Up next line). Owner, 18 Dec 2026 ("Yes, same fix"): the Pick screen's hint button "Pick exercises to start" became a greyed
+"Start workout", the same pattern as the card's greyed "Next".
 
 **D11. Design board needed.** A new card and a new screen. The board is redrawn from this plan after the critic
 review and labelled "change pick-exercises-by-body-part design".
