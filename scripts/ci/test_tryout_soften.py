@@ -81,7 +81,7 @@ class Wrap(unittest.TestCase):
         self.assertEqual(len(ws), 3)
         for w in ws:
             self.assertIs(w["optional"], True)
-            self.assertEqual(w["when"], {"true": "${output.tw <= 3}"})
+            self.assertEqual(w["when"], {True: "${output.tw <= 3}"})  # YAML reads `true:` as True
             self.assertEqual(w["commands"][-1], {"evalScript": "${output.tw = 0}"})
         self.assertEqual(ws[1]["commands"][0], {"tapOn": "Start"})  # S unchanged and strict
         self.assertEqual(got[0], {"evalScript": "${output.tw = (output.tw || 0) + 1}"})
@@ -132,7 +132,7 @@ class Wrap(unittest.TestCase):
         text, steps, _ = soften(src)
         got = steps_of(text)
         self.assertEqual(len(got), 3)
-        whens = [g["runFlow"]["when"]["true"] for g in got]
+        whens = [g["runFlow"]["when"][True] for g in got]
         self.assertEqual(whens, ["${STEP == 'main'}", "${STEP == 'offline'}", "${STEP == 'look'}"])
         for g in got:
             self.assertNotIn("optional", g["runFlow"])
