@@ -65,21 +65,33 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       (f) negative: R1 in part INV listed as failed: code 1, `/CAUGHT ERROR \(INV\)/`.
       (g) run 50056730557's shape: passed part UATGT holds R3, passed part UATT74 holds the 4 R4 lines: code 0,
       `/Server fallbacks: 5 \(the app moved to its next address\)/`, no "SERVER OR NETWORK DOWN".
-      (h) a 3rd event: passed parts P1, P2, P3 hold R1 with its time 09:28:37.985 replaced by 09:00:00.000, 09:00:10.000 and 09:00:20.000: code 1,
-      out matches `/SERVER OR NETWORK DOWN\? \(P3\): 3 server fallback events in this test piece \(at most 2
-      allowed\): 12-17 09:00:20\.000/`.
-      (i) no readable time: passed part P1 holds R1 at 09:00:00.000 plus 2 copies of R1 with the first 19 characters
-      removed (no time head): code 1, `/SERVER OR NETWORK DOWN\?/` (3 events).
-      (j) New Year: passed part P1 holds R1 with its head "12-17 09:28:37.985" replaced by "12-31 22:00:00.000", "12-31 23:59:58.000" and "01-01 00:00:02.000":
-      code 0 (2 events: the January line counts as the next year, 4 s after 23:59:58).
+      N1 below = R1 with "Fetch request has been canceled" replaced by "Network request failed" (a fallback that is
+      not a canceled fetch; critic 2 finding 4: canceled fetches never count toward the outage limit).
+      (h) a 3rd event (negative): passed parts P1, P2, P3 hold N1 with its time 09:28:37.985 replaced by
+      09:00:00.000, 09:00:10.000 and 09:00:20.000: code 1, out matches `/SERVER OR NETWORK DOWN\? \(P3\): 3 server
+      fallback events in this test piece \(at most 2 allowed\): 12-17 09:00:20\.000/`.
+      (h2) the same 3 parts and times with R1 (canceled fetches): code 0, no "SERVER OR NETWORK DOWN", out matches
+      `/Server fallbacks: 3 \(the app moved to its next address\); 3 canceled fetches \(not counted\); 0 counted
+      events \(at most 2\)/`.
+      (h3) the 8 real lines (critic 2 finding 4): passed part INV holds R1, UATR630SHORT holds R2, UATGT holds R3,
+      UATT74 holds the 4 R4 lines, UATR878D holds R5 (hours apart, about 5 events if counted): code 0, no "SERVER OR
+      NETWORK DOWN", out matches `/Server fallbacks: 8 \(the app moved to its next address\); 8 canceled fetches
+      \(not counted\); 0 counted events/`. Fails before the canceled rule (red "SERVER OR NETWORK DOWN?").
+      (i) no readable time: passed part P1 holds N1 at 09:00:00.000 plus 2 copies of N1 with the first 19
+      characters removed (no time head): code 1, `/SERVER OR NETWORK DOWN\?/` (3 events).
+      (j) New Year: passed part P1 holds N1 with its head "12-17 09:28:37.985" replaced by "12-31 22:00:00.000",
+      "12-31 23:59:58.000" and "01-01 00:00:02.000": code 0 (2 events: the January line counts as the next year, 4 s
+      after 23:59:58).
       (k) run 50036727912's shape: passed part UATF203 holds R6 twice (.983 and .984), passed part UATPICS holds R8,
       the folder's logcat.txt holds R7 twice (.983 and .984): code 1; out has 2 matches of
       `/EXCUSED IN ITS PART \(final logcat\): 12-17 21:11:40\.98[34] 18853 18901/`; the only findings are
       `CAUGHT ERROR (UATPICS)` (count the lines starting "[qa]   CAUGHT ERROR": exactly 1); no "SERVER OR NETWORK
       DOWN" (the 2 lines 1 ms apart and their 2 final copies are 1 event).
-      (k2) the final copies add no event: passed part UATF203 holds R6 at 21:11:40.983 and R6 with its time changed
-      to 21:20:00.000; logcat.txt holds R7 at both times: code 0, 2 matches of `/EXCUSED IN ITS PART \(final
-      logcat\)/`, no "SERVER OR NETWORK DOWN" (2 events; if the copies counted as their own events it would be 4).
+      (k2) the final copies add no event: R6 and R7 below each with "Fetch request has been canceled" replaced by
+      "Network request failed" (so they count): passed part UATF203 holds R6 at 21:11:40.983 and R6 with its time
+      changed to 21:20:00.000; logcat.txt holds R7 at both times: code 0, 2 matches of `/EXCUSED IN ITS PART \(final
+      logcat\)/`, `/2 counted events/`, no "SERVER OR NETWORK DOWN" (2 events; if the copies counted as their own
+      events it would be 4).
       (l) negative: logcat.txt holds R7 and no part log holds R6: code 1, `/CAUGHT ERROR \(final logcat\)/`.
       (m) negative: part UATF203 listed as failed holds R6, logcat.txt holds R7: code 1, both
       `/CAUGHT ERROR \(UATF203\)/` and `/CAUGHT ERROR \(final logcat\)/` (a failed part's line is never allowed, so
@@ -161,12 +173,16 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       year 2001 for a time starting "01-" when any kept time starts "12-"; an entry with no key, or whose time does
       not parse, is an event of its own; sort the timed entries by time; a gap over `FALLBACK_GAP_S` seconds from
       the previous entry starts a new event; the untimed events go after the timed ones, in list order;
-      (10) after the line loops: `events = fallback_events(fallbacks + copies)` (part entries first, so a copy
+      (10) after the line loops (critic 2 finding 4, decided 18 Dec 2026: a canceled fetch is allowed and listed but
+      never counted): `CANCELED_FETCH = "Fetch request has been canceled"` at module level next to
+      `FALLBACK_GAP_S`; `canceled = [e for e in fallbacks if CANCELED_FETCH in e[2]]`; `events =
+      fallback_events([e for e in fallbacks + copies if CANCELED_FETCH not in e[2]])` (part entries first, so a copy
       always joins its part's entry); when `len(events) > FALLBACK_EVENTS_MAX`, append the finding
       `f"SERVER OR NETWORK DOWN? ({e[0][0]}): {len(events)} server fallback events in this test piece (at most
       {FALLBACK_EVENTS_MAX} allowed): {e[0][2]}"` where `e = events[FALLBACK_EVENTS_MAX]`;
       (11) scan.txt lines, after the findings block or the clean line and before the "JS warnings" block: when
-      `fallbacks`: `[qa] Server fallbacks: <len(fallbacks)> (the app moved to its next address)`, then
+      `fallbacks`: `[qa] Server fallbacks: <len(fallbacks)> (the app moved to its next address); <len(canceled)>
+      canceled fetches (not counted); <len(events)> counted events (at most <FALLBACK_EVENTS_MAX>)`, then
       `[qa]   SERVER FALLBACK (<part>): <line>` for each of `fallbacks`, then `[qa]   EXCUSED IN ITS PART (final
       logcat): <line>` for each of `final_excused`; when there are none: `[qa] Server fallbacks: 0`, then the
       `final_excused` lines the same way (an excused expected line is still listed). Never cut these lists. The
@@ -304,7 +320,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       "test-flags-designed-app-line", "what": "The crash scan failed the app's own line for one of our two server
       addresses not answering and the app moving to the next address, in parts whose test passed (INV, UATR630SHORT,
       UATGT, UATT74, UATR878D, UATF203). The scan now allows that exact line in a passed part, at most 2 events per
-      test piece. Run 50012002281 is also TF-136 (flaky-fence, CLOUD) and run 49940420957 also TF-121 (APP_BUG,
+      test piece (canceled fetches listed, not counted). Run 50012002281 is also TF-136 (flaky-fence, CLOUD) and run 49940420957 also TF-121 (APP_BUG,
       U1014).", "fix": "<sha12 of commit 1.3>", "lock": "<sha12 of commit 1.1>", "line": "<the line of design.md F,
       JSON-escaped: each backslash doubled>"}`. Then run `python scripts/ci/test_faults.py minutes` (fills
       run_minutes from GitHub). Proof: `python scripts/ci/test_faults.py check --ref WORKTREE` prints "ok" (no
@@ -318,7 +334,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       `| TF-N | 2026-12-17 | phone: crash scan, server fallback line (INV, UATR630SHORT, UATGT, UATT74, UATR878D,
       UATF203; both phones) | test-flags-designed-app-line | The scan failed the app's designed "our server address
       ... failed (no answer)" line in parts that passed. Fixed in <sha12 of 1.3>: a passed part's exact fallback
-      line is allowed, at most 2 events a test piece. Runs 50012002281 (TF-136) and 49940420957 (TF-121) are
+      line is allowed, at most 2 events a test piece (canceled fetches listed, not counted). Runs 50012002281 (TF-136) and 49940420957 (TF-121) are
       counted under those rows. | 50036724269, 50036727912, 50056730557 | <M> |` where M = the whole minutes printed
       by `python -c "import sys; sys.path.insert(0, 'scripts/ci'); import test_faults as t;
       print(round(t.run_minutes([50036724269, 50036727912, 50056730557])))"`. Commit 3.3 to 3.5 as one commit
@@ -745,7 +761,8 @@ jobs:
       scripts/ci/cancel_run.py <run id> --who <your chat session id or owner> --why \"<reason>\". It writes who and
       why on the run's commit; the robot then waits for a new push or a re-run instead of starting the run again. A
       guard on his laptop refuses a plain gh run cancel of such a run."; "The crash scan allows the app's own
-      server-fallback line in a part that passed (at most 2 events a test piece) and lists each one under \"Server
+      server-fallback line in a part that passed (at most 2 events a test piece; a canceled fetch is listed but never
+      counted) and lists each one under \"Server
       fallbacks\" in scan.txt." Commit 7.1 to 7.4 as "landing-train E: one named cancel command; the robot reads who
       cancelled". Proof: test_cancel_run.py passes locally once; test_land.py in CI.
 
