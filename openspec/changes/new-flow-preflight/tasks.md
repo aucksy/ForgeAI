@@ -1652,4 +1652,109 @@ runs: push or start the run, write its id, end the turn, and read the finished r
       write the output under this task and stop there (a hook change needs the owner's yes).
       Rows: TF-150.
 
+## 8. Verify list (openspec/changes/new-flow-preflight/verify.md)
+
+Built after section 7. Every command below is git or Python and takes seconds; in Git Bash run `export
+MSYS_NO_PATHCONV=1` first so `git show <commit>:<path>` keeps its path.
+
+- [ ] 8.1 Every scenario of specs/test-trust/spec.md is named in tasks.md; proof: the count line below, pasted
+      under this task.
+      Command (build worktree): `python -c "import re; s = open('openspec/changes/new-flow-preflight/specs/test-trust/spec.md',
+      encoding='utf-8').read(); t = ' '.join(open('openspec/changes/new-flow-preflight/tasks.md',
+      encoding='utf-8').read().split()); n = [' '.join(x.split()) for x in re.findall(r'(?m)^#### Scenario:\s*(.+)$',
+      s)]; m = [x for x in n if x not in t]; print(len(n), 'scenarios,', len(m), 'unnamed'); print(*m, sep='\n')"`.
+      Measured on the plan (18 Dec 2026, after section 9 was written): `204 scenarios, 0 unnamed` (before sections
+      4 to 9: 121 of 204 unnamed). A scenario added later through openspec-update-change gets its task line in the
+      same commit, and this count runs again.
+
+- [ ] 8.2 The 10 "(today)" scenarios of specs/test-trust/spec.md, proven as the baseline at 52bd83bdd; proof: each
+      command's output and each named test case (green in task 7.1's CI run), pasted under this task.
+      Each verify.md row for these 10 reads `baseline at 52bd83bdd: <command and output>; <test file or run id>`.
+      Spec: "The phone-run dispatcher (today)":
+      (a) "a twin on the same commit": test_release_speed.py `test_a_twin_queued_or_running_on_the_same_commit_is_found`
+          (`git show 52bd83bdd:scripts/ci/test_release_speed.py | grep -c
+          "def test_a_twin_queued_or_running_on_the_same_commit_is_found"` prints 1).
+      (b) "an iPhone run today": `git show 52bd83bdd:scripts/ci/qa_dispatch.py | grep -c -- "--phone"` prints 0: the
+          dispatcher could not start ios.yml, so a hand start met no gate (gap type PHONE-PATH-UNGUARDED).
+      (c) "a run on another branch counts as a twin today": `git show 52bd83bdd:scripts/ci/qa_dispatch.py | sed -n
+          59,62p` prints `def twins(runs, sha, key):`, which matches `head_sha` and the run key only, and the same
+          lines piped to `grep -c head_branch` print 0; the twin cases of test_release_speed.py hold no branch.
+      Spec: "Pre-push picks its quick steps (today)":
+      (d) "a slow lint stays skipped for good": `git show 52bd83bdd:scripts/ci/prepush_fast.py | grep -n "left to land
+          CI: took"` prints line 316 (under `elif took > HEAVY_S:`, HEAVY_S = 60); test_prepush_fast.py
+          `test_code_push_skips_only_heavy`; F438 red 1.
+      (e) "a push that changes a file a step reads": `git show 52bd83bdd:scripts/ci/prepush_fast.py | grep -c
+          '"Test-fault log rows are valid (R-928)": ("docs/qa/test-faults.jsonl",)'` prints 1; test_prepush_fast.py
+          `test_a_step_runs_when_the_push_changes_what_it_reads`.
+      Spec: "Phone-test word and tap lints (today)":
+      (f) "the "Barbell Back Squat" line passes today": `git show 52bd83bdd:scripts/ci/stale_flow_words.py | grep -c
+          when_ind` prints 5 (the `when:` skip, [112-124]); test_stale_flow_words.py `test_positive_checks_only`
+          expects the `when:` words left out; pilot run 50285668965, step 41.
+      (g) "the wrong tap advice today": `git show 52bd83bdd:scripts/ci/tap_lint.py | grep -c -i choice` prints 0 (no
+          choice-label reading) and `git show 52bd83bdd:scripts/ci/tap_lint.py | grep -c "instead\" + (f\" (or"`
+          prints 1 (the id advice, [197]); F438 red 4; the after case is test_tap_lint.py's "Remove demo data" case
+          (task 6.3).
+      Spec: "Phone app builds and the Maestro install (today)":
+      (h) "a test-only change rebuilds the Android app": `git show 52bd83bdd:.github/workflows/qa-device.yml | grep
+          -n "retention-days: 3"` prints line 216 (the APK artifact, kept 3 days and never reused by key); pilot run
+          50285668965 built it again in 20.2 minutes.
+      (i) "a new branch cannot read another branch's iPhone app": `git show 52bd83bdd:.github/workflows/ios.yml |
+          grep -n "actions/cache/restore@v4"` prints line 162 (GitHub lets a branch read only its own and main's
+          caches); pilot run 50285749024 built it again in 31.5 minutes.
+      (j) "the cache is over its free size": the reading of 18 Dec 2026 in proposal.md (10.74 of 10 GB, 79 entries)
+          and a fresh read `gh api repos/aucksy/ForgeAI/actions/cache/usage --jq '.active_caches_size_in_bytes,
+          .active_caches_count'`, both pasted; the after is test_cache_budget.py (task 3.4).
+
+- [ ] 8.3 The carried MODIFIED scenarios are proven by their existing test cases in task 7.1's CI run; proof: each
+      case name below found by grep in its test file, and that file's ci.yml step green in task 7.1 (c).
+      These requirements come from the landing-train change (archived on main before 12a, task 0.1); 12a keeps
+      their tests. The verify agent runs `grep -n "def <case>" scripts/ci/<file>` for each case named here, and for
+      a scenario with no case named here it greps the scenario's key words in the same file and names the case it
+      reads in verify.md.
+      (a) "The robot works out the phone tests a land branch touches", in test_land.py: "A change to an app
+          screen" and "A change that reaches most screens" (`test_broad_or_many_parts_make_whole_runs`, and the
+          app-screen case the grep finds); "iPhone names that run alone" and "ios-r1014 runs alone"
+          (`test_iphone_items_alone_and_no_store_pictures`); "still works: a branch with no app or phone-test file"
+          (`test_plain_script_change_starts_nothing`); "still works: a release branch"
+          (`test_a_release_branch_needs_no_phones`).
+      (b) "Unprotected panel tests and iPhone flows get one second try; protected ones do not", in
+          test_test_trust.py: "An unprotected panel test fails once and then passes"
+          (`test_panel_project_retries_once_in_ci_only`); "A protected panel test fails once"
+          (`test_protected_project_never_retries`); "An unprotected iPhone flow fails once and then passes after a
+          reinstall", "A protected iPhone flow fails once" and "A unit test fails" (the cases the grep finds).
+      (c) "A red Android phone run on a land/ branch re-runs once by itself", in test_qa_label.py: "what counts as
+          a newer run on a land/ branch" (class `NewerRun`); "faulty-test rows only, on old flows"
+          (`test_b_a_wrong_test_red_on_land_reruns_once`); "UNKNOWN rows, or any mix with no app bug" and "no red
+          rows" (`test_rerun_decision`, rows "UNKNOWN only" and "CLOUD + WRONG TEST + UNKNOWN", and `should_rerun([],
+          ...)` False); "still works: an iPhone or journeys red on a land/ branch" (`test_d_not_for_iphone_or_journeys`,
+          `test_e_still_works_iphone_and_journeys_rerun_a_cloud_red`); "a later run for a newer change key"
+          (`test_h_not_when_a_newer_change_key_started`); "the other profile's run of the same key"
+          (`test_i_the_other_profile_of_the_same_key_is_not_newer`); "a job log that cannot be read"
+          (`test_j_an_unread_log_never_reruns`); "an app-bug row" (`test_a_an_app_bug_row_never_reruns`); "a
+          crash-scan app bug read from the job log" (`test_a_crash_scan_app_bug_label_is_read`); "a later attempt, a
+          newer run or a fork" (`test_f_not_a_fork`, `test_g_not_a_second_attempt`); "a red canary cancels the
+          round" (the case the grep finds in test_qa_label.py or test_land.py).
+      A scenario with no case in its file is a finding at the top of the verify report: the builder writes the case
+      (red first against a copy that breaks the rule, then green), and the verify agent reads it again.
+
+- [ ] 8.4 A fresh agent runs openspec-verify-change and writes openspec/changes/new-flow-preflight/verify.md; proof:
+      one PASS row per scenario with its proof, checked by the archive guard's own function below.
+      (a) The agent (high effort, never the build chat) gets only: the change folder, docs/system-map,
+          openspec/specs, the landed code on origin/main, and the run ids written under tasks 1.16, 1.17, 2.8, 3.7,
+          5.10, 7.1 and 7.3. Its brief says "nothing heavy on this laptop" and "a serious find goes at the top of the
+          report".
+      (b) verify.md holds one row per scenario of specs/test-trust/spec.md (204): `| <exact scenario title> |
+          built: <file> | proof: <test_*.py case, run id, .yml or .yaml file, or picture> | PASS |`. The archive guard
+          reads a proof only as a run id (8 or more digits), a picture file, a .yml or .yaml file, or a test_*.py
+          name, so every row names one of those.
+      (c) The 4 scenarios of "The iPhone start guard is switched on last" read `| <exact scenario title> | task 9.1
+          (the last task) proves this | | |` until task 9.1 writes their PASS rows. verify.md never holds the words
+          NOT BUILT, FAIL or PENDING (the archive guard refuses them); a scenario the agent cannot prove is a finding
+          at the top of its report, fixed by the builder and read again.
+      (d) Check: `python -c "import sys, os; sys.path.insert(0, os.path.expanduser('~/.claude/hooks')); import
+          openspec_guard as og; print(og.verify_problems('openspec/changes/new-flow-preflight'))"`. Before task 9.1
+          it prints `verify.md has no PASS row for 4 scenario(s), e.g. 'set IOS_GUARD = True and prove one blocked
+          hand-started iPhone run' (one row per scenario, with its exact title)`; after task 9.1 it prints an empty
+          line. Paste the output under this task.
+
 ## Open from build
