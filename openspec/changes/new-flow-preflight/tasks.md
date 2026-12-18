@@ -82,8 +82,9 @@ appId: com.mettleup.app
       (d) In apps/mobile/qa/run-device-qa.sh, right before the line `if qa_runs uh; then` that follows the comment
           `# UH: a past workout logged from Calendar and saved, edited and saved, deleted (uat-h.yaml).`, insert:
           `if qa_runs uh; then gate_flow tryoutprobe tryout-samples/probe-wrap.yaml || true; fi`
-      (e) Commit (b) to (d), push lab/probe-wrap, then start the run:
-          `gh workflow run qa-device.yml --ref lab/probe-wrap -f only=uh -f api=34 -f profile=default`.
+      (e) Commit (b) to (d), push lab/probe-wrap, then start the run through the dispatcher (the start guard
+          refuses `gh workflow run qa-device...`; review find 7):
+          `python scripts/ci/qa_dispatch.py --ref lab/probe-wrap --only uh --profile default` (api 34 is its default).
           The branch starts with lab/, so the time-lost hook skips the run (task 1.14 proves it).
       (f) When the run ends, download its qa-out artifact (`gh run download <id> -n qa-out-partial -D <scratch>`) and
           print each entry of the probe's commands json:
@@ -704,9 +705,18 @@ replay table: A3 saves minutes, it stops no faulty red).
           `kept`: `run_id=$(python3 scripts/ci/kept_app.py find "qa-apk-${{ steps.appkey.outputs.key }}")`; it
           writes `src=artifact` and `run_id=<that id>` to `$GITHUB_OUTPUT` when found, else `src=none` and
           `run_id=${{ github.run_id }}`). Then "Kept app from main's cache" (id `kcache`, `if: steps.kept.outputs.src
-          == 'none'`): `actions/cache/restore@v4`, key `qa-apk-<key>`, path `qa.apk`. Every later build step gets
-          `if: steps.kept.outputs.src == 'none' && steps.kcache.outputs.cache-hit != 'true'`. The job's `outputs:`
-          gain `app_key` (the key) and `app_run_id` (`steps.kept.outputs.run_id`). "Hand the APK to the shards"
+          == 'none'`): `actions/cache/restore@v4`, key `qa-apk-<key>`, path `qa.apk`. Then "Kept app from another
+          run" (id `kart`, `if: steps.kept.outputs.src == 'artifact'`): `actions/download-artifact@v4` with `name:
+          qa-apk-${{ steps.appkey.outputs.key }}`, `run-id: ${{ steps.kept.outputs.run_id }}`, `github-token: ${{
+          github.token }}` (it puts qa.apk and qa-build/permissions-check.txt in the workspace, as uploaded). Every
+          build step from "Set up Node" up to and including "Build an emulator APK (x86_64)" gets `if:
+          steps.kept.outputs.src == 'none' && steps.kcache.outputs.cache-hit != 'true'`. "Fingerprint the APK" (id
+          `hash`) and "Permission list of this build" get NO kept-app condition: they run on every path (built,
+          from main's cache, or from another run), so `sha256` is never empty and "Same APK as every other shard"
+          keeps passing (review find 2). The permission-list run line gains a first guard: `[ -f
+          qa-build/permissions-check.txt ] && { echo "permission list kept from the run that built this APK";
+          exit 0; }`. The job's `outputs:` keep `sha256` and gain `app_key` (the key) and `app_run_id`
+          (`steps.kept.outputs.run_id`). "Hand the APK to the shards"
           uploads `name: qa-apk-${{ steps.appkey.outputs.key }}` (retention 3 days, as today) with `if:
           steps.kept.outputs.src != 'artifact'`, and a new step `actions/cache/save@v4` (key `qa-apk-<key>`, path
           `qa.apk`) runs only `if: github.ref == 'refs/heads/main' && steps.kept.outputs.src == 'none' &&
@@ -728,7 +738,10 @@ replay table: A3 saves minutes, it stops no faulty red).
           env.APP_KEY }}`, `retention-days: 3`, on every branch, right after the save.
       test_kept_app.py: kept_app.py with a fake API response (2 live, 1 expired) prints the newest live run id;
       with none prints nothing and exits 0; qa-device.yml's build job holds the 2 new steps in that order, every
-      later build step holds the `src == 'none'` and cache-hit conditions, the outputs hold app_key and app_run_id; ios.yml's
+      build step from "Set up Node" to "Build an emulator APK (x86_64)" holds the `src == 'none'` and cache-hit
+      conditions, the steps "Fingerprint the APK" and "Permission list of this build" hold no `steps.kept` and no
+      `cache-hit` text (the hash step is never skipped), the step "Kept app from another run" holds `src ==
+      'artifact'` and `run-id`, the outputs hold sha256, app_key and app_run_id; ios.yml's
       cache save holds the main-only condition and the upload step exists; store-shots.yml and watch-lock.yml hold
       no `name: qa-apk` and hold `pattern: qa-apk*`.
 
@@ -803,13 +816,16 @@ replay table: A3 saves minutes, it stops no faulty red).
       Android app", "a test-only change reuses the iPhone app", "an app built on another branch"); "Maestro is
       pinned and every run records its versions" (scenario "versions in every run").
       The branch's first commit is the ci.yml ignore edit of task 1.2 (a), so its pushes start no ci.yml run.
-      Before section 1 exists, use dispatches: `gh workflow run qa-device.yml --ref lab/tryout-keptapp -f only=uh -f
-      api=34 -f profile=default` and `gh workflow run ios.yml --ref lab/tryout-keptapp -f only=ios-r942` (a trial
-      with no switch). Round 1 builds (no kept app) and uploads `qa-apk-<key>` and `ios-app-<key>`. Then commit a
-      comment-only change to apps/mobile/qa/uat-h.yaml and dispatch both again: the build job prints "APK reused
-      from run <round 1 id>" and its build steps are skipped (build minutes under 2 against about 20 and 31). Both
-      runs' summaries hold the "Versions:" line. Delete the branch after. Any other result: write it under "## Open
-      from build" and stop.
+      Before section 1 exists, start the runs by hand: Android through the dispatcher (the start guard refuses `gh
+      workflow run qa-device...`; review find 7): `python scripts/ci/qa_dispatch.py --ref lab/tryout-keptapp
+      --only uh --profile default`; iPhone with `gh workflow run ios.yml --ref lab/tryout-keptapp -f
+      only=ios-r942` (a trial with no switch; allowed until task 9.1 switches the iPhone start guard on). Round 1
+      builds (no kept app) and uploads `qa-apk-<key>` and `ios-app-<key>`. Then commit a comment-only change to
+      apps/mobile/qa/uat-h.yaml and start both again the same way: the build job prints "APK reused from run <round
+      1 id>" and its build steps are skipped (build minutes under 2 against about 20 and 31), its "Fingerprint the
+      APK" step prints a 64-hex sha256, and the device-qa job is green with "Same APK as every other shard"
+      printing the same sha256 as the build. Both runs' summaries hold the "Versions:" line. Delete the branch
+      after. Any other result: write it under "## Open from build" and stop.
 
 ## 4. A4 One gate before any shared run (scripts/ci, .github/workflows, apps/mobile/qa, openspec/config.yaml)
 

@@ -462,9 +462,12 @@ first) and prints the run id; the job then uses `actions/download-artifact@v4` w
 (`actions: read`). When none is found it tries `actions/cache/restore@v4` with `lookup-only` first. When both miss,
 the job builds as today and keeps the app both ways.
 
-- qa-device.yml `build:` gains first steps "App key" and "Find a kept app"; every build step gets `if: steps.kept.
-  outputs.found != 'true'`; the job outputs `app_key` and `app_run_id`. device-qa's "Get the APK built for this run"
-  (lines 240-244) downloads `qa-apk-<key>` from `app_run_id`; "Same APK as every other shard" (line 246) stays.
+- qa-device.yml `build:` gains first steps "App key" and "Find a kept app"; every step that builds (Set up Node to
+  the Gradle build) is skipped when a kept app is found; a kept app from another run is downloaded into the build job
+  itself, so "Fingerprint the APK" and "Permission list of this build" run on every path and `sha256` is never empty
+  (review find 2); the job outputs `sha256`, `app_key` and `app_run_id`. device-qa's "Get the APK built for this
+  run" (lines 240-244) downloads `qa-apk-<key>` from `app_run_id`; "Same APK as every other shard" (line 246) stays
+  unchanged and passes.
 - ios.yml keeps its cache restore (line 162) and adds the artifact lookup before it; its cache save (line 314) gets
   `if: github.ref == 'refs/heads/main'`, and an artifact upload `ios-app-<key>` runs on every branch.
 
