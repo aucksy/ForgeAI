@@ -326,6 +326,7 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_prepush_fast.py'
           python3 -m unittest discover -s scripts/ci -p 'test_test_trust.py'
           python3 -m unittest discover -s scripts/ci -p 'test_ios_flow_lint.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_live_links_check.py'
 
       # R-898 (owner, 4 Dec 2026: "optimize everything"): the release-speed scripts' tests, then on main the
       # release-ready count: the release run's own card rules against main's cards ("N cards block the next release:

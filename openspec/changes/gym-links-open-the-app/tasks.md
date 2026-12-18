@@ -108,7 +108,7 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
 
 ## 2. Live check (scripts/ci, .github)
 
-- [ ] 2.1 (scripts/ci) New scripts/ci/live_links_check.py, standard library only, exactly design D9: `HOSTS =
+- [x] 2.1 (scripts/ci) New scripts/ci/live_links_check.py, standard library only, exactly design D9: `HOSTS =
   ("app.mettleup.fit", "forgeai.aakashpahuja.in")`; `problems(fetch, skip_apple=False)` pure; problem lines exactly:
   `"<host>/.well-known/<file>: <content type>, not application/json"`, `"<host>/.well-known/<file>: HTTP <status>"`,
   `"<host>/.well-known/<file>: not JSON"`, `"<host>/.well-known/assetlinks.json: no com.mettleup.app"`,
@@ -119,20 +119,43 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
   problem: "HTTP 301") and a 20 s timeout. main(): `--skip-apple`; first prints the UTC date and time, then one line
   per read, `read <url>: HTTP <status>, <content type>` (the live-read record), then the problem lines; exit 1 if
   any, else prints "Live app-link files: OK" and exits 0.
-- [ ] 2.2 (scripts/ci) New scripts/ci/test_live_links_check.py (unittest, fake fetch, no network). Cases named after
+- [x] 2.2 (scripts/ci) New scripts/ci/test_live_links_check.py (unittest, fake fetch, no network). Cases named after
   the 4 scenarios of "The live files are checked every night" plus: a 301 answer is a problem; `skip_apple=True` gives
   no Apple line; a problem on forgeai.aakashpahuja.in only is caught (both hosts). Proof: green in the CI run of 6.1.
-- [ ] 2.3 (.github) ci.yml, step "Landing robot and pre-push self-tests (R-929)": add the line
+- [x] 2.3 (.github) ci.yml, step "Landing robot and pre-push self-tests (R-929)": add the line
   `python3 -m unittest discover -s scripts/ci -p 'test_live_links_check.py'` after the test_ios_flow_lint.py line.
 - [ ] 2.4 (.github) nightly.yml: add the job `live-links` exactly as design D10, after the job `start`.
   Proof: its first nightly run after 6.2 is green (write the run id under 6.4).
-- [ ] 2.5 (scripts/ci) Root-cause proof (gap LIVE-FILE-NEVER-READ): on the laptop run
+  Built 18 Dec 2026 (job added word for word); stays open until that green nightly run id is written.
+- [x] 2.5 (scripts/ci) Root-cause proof (gap LIVE-FILE-NEVER-READ): on the laptop run
   `python scripts/ci/live_links_check.py --skip-apple` against production BEFORE the deploy. It must print
   "app.mettleup.fit/.well-known/assetlinks.json: text/html, not application/json" and exit 1. Paste the output under
   this line. Also record today's answers for the negative scenario (planning read 18 Dec 2026 10:16 IST: 200
   text/html and 405): `curl -s -o /dev/null -w "%{http_code} %{content_type}\n" https://app.mettleup.fit/.well-known/security.txt`
   and `curl -s -o /dev/null -w "%{http_code}\n" -X POST https://app.mettleup.fit/.well-known/assetlinks.json`.
   Serves: "the live check flags today's server", "another well-known path is untouched (negative)" (before).
+  Live read, before the deploy (laptop, build chat):
+  ```
+  $ date; python scripts/ci/live_links_check.py --skip-apple; echo "exit $?"
+  18 Dec 2026 21:32:40 IST
+  Live app-link files, read 2026-12-18 16:02:41 UTC
+  read https://app.mettleup.fit/.well-known/assetlinks.json: HTTP 200, text/html
+  read https://app.mettleup.fit/.well-known/apple-app-site-association: HTTP 200, text/html
+  read https://forgeai.aakashpahuja.in/.well-known/assetlinks.json: HTTP 200, text/html
+  read https://forgeai.aakashpahuja.in/.well-known/apple-app-site-association: HTTP 200, text/html
+  app.mettleup.fit/.well-known/assetlinks.json: text/html, not application/json
+  app.mettleup.fit/.well-known/apple-app-site-association: text/html, not application/json
+  forgeai.aakashpahuja.in/.well-known/assetlinks.json: text/html, not application/json
+  forgeai.aakashpahuja.in/.well-known/apple-app-site-association: text/html, not application/json
+  exit 1
+  $ date; curl -s -o /dev/null -w "%{http_code} %{content_type}\n" https://app.mettleup.fit/.well-known/security.txt
+  18 Dec 2026 21:32:45 IST
+  200 text/html
+  $ curl -s -o /dev/null -w "%{http_code}\n" -X POST https://app.mettleup.fit/.well-known/assetlinks.json
+  405
+  ```
+  Note for 2.4: the nightly `live-links` job runs on main only. Between this change landing and its panel deploy it
+  goes red every night with the lines above. That red is the real live fault (not a faulty test): no test-fault row.
 
 ## 3. iPhone test flows (apps/mobile/qa, .maestro/ios, scripts/ci)
 

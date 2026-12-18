@@ -38,3 +38,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 scripts/ci/nightly.py start --ref main
+
+  live-links:
+    # F396 (R-1085): the 2 app-link files phones and stores fetch from the live panel (LIVE-FILE-NEVER-READ).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Live app-link files (Android and iPhone)
+        run: python3 scripts/ci/live_links_check.py
