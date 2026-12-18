@@ -51,6 +51,8 @@ def plan(workflow_file, branch, actor, run_id, failed, cancelled=False, attempt=
         out.append(("land.yml", {"after_run": str(run_id), "attempt": str(attempt)}))
     if workflow_file == "qa-device.yml" and (failed or not cancelled):  # fix-me reads only green or red runs
         out.append(("fix-me.yml", dict(ids)))
+    if workflow_file == "ios.yml" and (failed or not cancelled):  # landing-train H: the iPhone sweep at once
+        out.append(("fix-me.yml", dict(ids, sweep="true")))
     if workflow_file in PHONE_FILES and failed:
         out.append(("qa-cloud-retry.yml", dict(ids)))
     return out

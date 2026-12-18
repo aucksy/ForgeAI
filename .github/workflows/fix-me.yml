@@ -12,7 +12,7 @@ on:
   schedule:
     - cron: '41 */2 * * *'  # R-1075: job `sweep` only
   workflow_run:
-    workflows: ["Device QA (Android emulator)"]
+    workflows: ["Device QA (Android emulator)", "iPhone build (simulator)"]
     types: [completed]
   workflow_dispatch:
     inputs:
@@ -23,6 +23,10 @@ on:
         description: "R-1077: which try of that run told (GITHUB_RUN_ATTEMPT); a newer try going is left to its own end"
         required: false
         default: ""
+      sweep:
+        description: "landing-train H: 'true' runs the iPhone and panel sweep instead of the record (run_end.py starts it at the end of an iPhone run)"
+        required: false
+        default: "false"
 
 # R-1070 (critic find 8): no concurrency group. GitHub keeps only ONE waiting run per group, so a third phone run that
 # finished while one was recording cancelled the waiting one and its record was lost. Two jobs at once are safe: each
@@ -34,7 +38,10 @@ permissions:
 
 jobs:
   record:
-    if: github.event_name == 'workflow_dispatch' || contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion)
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.sweep != 'true') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Device QA (Android emulator)' &&
+       contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -78,18 +85,32 @@ jobs:
 
   # R-1075: the iPhone runs and the build checks on main of the last 3 days that the list has not read yet
   # (docs/qa/fix-me.json "read"), oldest first. A read that failed is named, the rest is kept, the job ends red,
-  # and the next sweep reads that run again.
+  # and the next sweep reads that run again; landing-train H: also at the end of each iPhone run
   sweep:
-    if: github.event_name == 'schedule'
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && inputs.sweep == 'true') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'iPhone build (simulator)' &&
+       contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Sweep the iPhone and panel runs onto the fix-me list
+      - name: Wait until the iPhone run has finished (landing-train H)
+        id: done
+        if: github.event_name != 'schedule'
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt || inputs.attempt }}
+        run: python3 scripts/ci/run_end.py wait "$RUN_ID" --max 900 --strict --ends success,failure --attempt "$ATTEMPT"
+      - name: Sweep the iPhone and panel runs onto the fix-me list
+        if: github.event_name == 'schedule' || steps.done.outputs.go == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id || '' }}
         run: |
           set -o pipefail
           git config user.name "github-actions[bot]"
@@ -98,7 +119,7 @@ jobs:
             git fetch -q origin main && git reset -q --hard origin/main
             # rc 0 = read; 3 = saved, but a run could not be read (named in the log; the next sweep tries it again).
             rc=0
-            python3 scripts/ci/fix_me.py sweep | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?
+            python3 scripts/ci/fix_me.py sweep ${RUN_ID:+--run "$RUN_ID"} | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?
             python3 scripts/ci/fix_me.py report >> "$GITHUB_STEP_SUMMARY" || true
             git diff --quiet -- docs/qa/fix-me.json && exit $rc
             git add docs/qa/fix-me.json

@@ -52,10 +52,20 @@ class Plan(unittest.TestCase):
         self.assertEqual(re_.plan("qa-device.yml", "main", BOT, 9, False, cancelled=True), [])
         self.assertEqual(re_.plan("qa-device.yml", "main", BOT, 9, True, cancelled=True), [self.F("9"), self.C("9")])
 
-    def test_iphone_and_journeys_runs_wake_the_robot_and_the_cloud_re_run_but_not_the_fix_list(self):
-        for f in ("ios.yml", "qa-journeys.yml"):
-            self.assertEqual(re_.plan(f, "land/x", BOT, 9, True), [self.L("9"), self.C("9")], f)
-            self.assertEqual(re_.plan(f, "land/x", BOT, 9, False), [self.L("9")], f)
+    def test_iphone_runs_wake_the_robot_the_fix_list_sweep_and_the_cloud_re_run(self):
+        # landing-train H: the end of each iPhone run starts the fix-me sweep at once
+        S = lambda r: ("fix-me.yml", {"run_id": r, "attempt": "1", "sweep": "true"})  # noqa: E731
+        self.assertEqual(re_.plan("ios.yml", "land/x", BOT, 9, True), [self.L("9"), S("9"), self.C("9")])
+        self.assertEqual(re_.plan("ios.yml", "land/x", BOT, 9, False), [self.L("9"), S("9")])
+        self.assertEqual(re_.plan("ios.yml", "main", BOT, 8, False), [S("8")])  # the nightly
+        # negative: a cancelled run starts no sweep
+        self.assertEqual(re_.plan("ios.yml", "land/x", BOT, 9, False, cancelled=True), [self.L("9")])
+        # negative: a person's run gets GitHub's own workflow_run event
+        self.assertEqual(re_.plan("ios.yml", "land/x", "aucksy", 9, True), [])
+
+    def test_journeys_runs_wake_the_robot_and_the_cloud_re_run_but_not_the_fix_list(self):
+        self.assertEqual(re_.plan("qa-journeys.yml", "land/x", BOT, 9, True), [self.L("9"), self.C("9")])
+        self.assertEqual(re_.plan("qa-journeys.yml", "land/x", BOT, 9, False), [self.L("9")])
 
     def test_a_robot_build_check_wakes_only_the_robot(self):
         self.assertEqual(re_.plan("ci.yml", "land/x", BOT, 5, True), [self.L("5")])

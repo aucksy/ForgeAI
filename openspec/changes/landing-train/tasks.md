@@ -862,7 +862,7 @@ jobs:
 
 ## 8. H: the fix-me sweep starts at the end of each iPhone run (scripts/ci/run_end.py, .github/workflows/fix-me.yml)
 
-- [ ] 8.1 [proof below] Test first, in scripts/ci/test_run_end.py (design.md H "Proof"): replace
+- [x] 8.1 [proof below] Test first, in scripts/ci/test_run_end.py (design.md H "Proof"): replace
       `test_iphone_and_journeys_runs_wake_the_robot_and_the_cloud_re_run_but_not_the_fix_list` with two tests.
       `test_iphone_runs_wake_the_robot_the_fix_list_sweep_and_the_cloud_re_run`, with
       `S = lambda r: ("fix-me.yml", {"run_id": r, "attempt": "1", "sweep": "true"})`: `plan("ios.yml", "land/x",
@@ -875,7 +875,7 @@ jobs:
       before): `python -m unittest discover -s scripts/ci -p test_run_end.py` with main's run_end.py gives a
       failure in the iPhone test (main returns `[L, C]` for the red iPhone run).
 
-- [ ] 8.2 [proof below] scripts/ci/run_end.py `plan`: right after the two lines
+- [x] 8.2 [proof below] scripts/ci/run_end.py `plan`: right after the two lines
       `if workflow_file == "qa-device.yml" and (failed or not cancelled):` and its `out.append(("fix-me.yml",
       dict(ids)))`, add:
       `    if workflow_file == "ios.yml" and (failed or not cancelled):  # landing-train H: the iPhone sweep at once`
@@ -883,7 +883,7 @@ jobs:
       Change nothing else (STARTED already holds fix-me.yml, so `test_it_never_starts_a_test_run` still passes).
       Proof: test_run_end.py passes locally (seconds).
 
-- [ ] 8.3 [proof below] .github/workflows/fix-me.yml (design.md H), six edits (5 and 6 from critic 2 finding 2,
+- [x] 8.3 [proof below] .github/workflows/fix-me.yml (design.md H), six edits (5 and 6 from critic 2 finding 2,
       answered 18 Dec 2026: the sweep lists only finished runs, and run_end.py starts it from inside the iPhone run
       before that run has finished):
       (1) under `workflow_dispatch: inputs:`, after `attempt:`, add the input
@@ -935,7 +935,7 @@ jobs:
       Proof: fails before (no sweep input, no wait step); `python -m unittest discover -s scripts/ci -p
       test_fix_me.py` passes locally after (seconds).
 
-- [ ] 8.4 [proof below] scripts/ci/fix_me.py (critic 2 finding 2): `sweep(since, path=LIST_PATH, must=None)`; `main`
+- [x] 8.4 [proof below] scripts/ci/fix_me.py (critic 2 finding 2): `sweep(since, path=LIST_PATH, must=None)`; `main`
       calls `sweep(a.since or days_ago(SWEEP_DAYS), a.file, must=int(a.run) if a.run else None)`. In the kind loop,
       for kind "iphone" only, when `must` is set and no run in `runs` has id == must: `r = pg.api(f"/repos/{pg.REPO}/
       actions/runs/{must}")` (phone_gate.api takes only the path; it keeps no memo); add r to `runs` when
@@ -954,7 +954,7 @@ jobs:
       9 on preview/x -> the "is on preview/x" line and return 0; (e) negative: no --run -> runs/9 is never fetched.
       Proof: fails before; `python -m unittest discover -s scripts/ci -p test_fix_me.py` passes locally (seconds).
 
-- [ ] 8.5 [scripts/ci/run_end.py] Commit 8.1 to 8.4 as "landing-train H: the end of each iPhone run starts the fix-me
+- [x] 8.5 [scripts/ci/run_end.py] Commit 8.1 to 8.4 as "landing-train H: the end of each iPhone run starts the fix-me
       sweep". Proof: test_run_end.py and test_fix_me.py pass in the branch's CI; after landing, the first robot
       iPhone run's end shows a fix-me.yml run with sweep "true" whose job `sweep` ran its wait step and job `record`
       was skipped, AND that run is RECORDED: the sweep's log says "iPhone run <id>: recorded" and docs/qa/fix-me.json
