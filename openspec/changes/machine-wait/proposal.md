@@ -15,17 +15,18 @@ be used to its fullest" (18 Dec 2026).
   work without you.
 
 **What changes for each role.**
-- You (owner): build checks end sooner, and fewer runs go red for no real reason. After the first busy day on 40
-  machines you get the real numbers: minutes per check, and the most machines in use at once.
+- You (owner): build checks end sooner, and fewer runs go red for no real reason. Before this change closes you get
+  the real numbers from the latest weekday: minutes per check, and the most machines in use at once (when that day
+  was quiet, again after the first busy one).
 - Members, gym owners, staff, trainers and HQ: nothing. No app screen, panel page, message or price changes.
 
 **Who sees what**
 
 | Who | What they see | What they can do |
 |---|---|---|
-| You (owner) | Checks that end sooner; one pictures download per check, as today; a short report of the real speed gain after one busy day | Read the report; nothing to approve |
+| You (owner) | Checks that end sooner; one pictures download per check, as today; a short report of the real speed gain before the change closes | Read the report; nothing to approve |
 | A chat or the landing robot pushing work | A push that would reuse a fault number already taken is stopped at once, with the one command that fixes it | Run that command and push again |
-| The phone test runs (Android) | When the test driver on the cloud phone dies before a test's first step, that test gets one more try, even in the two tests that never run twice | Nothing: it happens by itself |
+| The phone test runs (Android) | When the test driver on the cloud phone dies before a test's first step, that test gets one more try. In the two tests that never run twice, a death after a step gets no second try (it would repeat a phone-changing step): that run stays red and is labelled a cloud fault, never an app bug | Nothing: it happens by itself |
 | The iPhone test run | The share-picture tests get 45 minutes instead of 32, and the Mac's clock is always put back afterwards | Nothing: it happens by itself |
 | Members, gym owners, staff, trainers, HQ | Nothing changes | Nothing new |
 
@@ -36,7 +37,7 @@ be used to its fullest" (18 Dec 2026).
 | The last of the 3 admin-journey parts ends | You and the chats reading test pictures | One pictures download for the whole check | The check's downloads list on GitHub | Within about 1 minute of the last part's end (was a median 5 minutes more, up to 16) |
 | A push repeats a fault number another branch already used | The chat that pushed | "the fault log's numbers clash" with the fix command | The push itself stops with that line | At once (seconds) |
 | The phone driver dies before a test's first step | The landing robot and the fix list | The test's one more try, then its real result; a cloud fault, never "unknown" | The phone run's log and its labels | In the same run |
-| A busy day on 40 machines ends | You | Minutes per check and the most machines used at once, against today | The planning chat's report | The next day |
+| The latest weekday on 40 machines is measured, before verify | You | Minutes per check and the most machines used at once, against before | The build chat's final report | Once, before the change closes; again after the first busy weekday when that day was quiet |
 
 **Design board.** None needed: no screen changes. Before and after words a person reads in the build robot's own
 messages: the landing guide's line "...`journeys (3 of 3)` and `journeys-pictures`" becomes "...`journeys (3 of 3)`;
@@ -62,35 +63,37 @@ reason is in the design.
      4 minutes saved per check on 20 machines.
   2. When the phone driver dies before a test's first step, the test gets its one more try. Two false reds this
      week (15 and 17 Dec) missed that try because the driver's error words changed, and one was labelled "unknown"
-     and held pushes.
+     and held pushes. In the two never-run-twice tests a death after a step now gets no second try (a retry would
+     repeat a phone-changing step); that red is labelled a cloud fault, never an app bug.
   3. Fault numbers stop clashing between branches: 4 numbers are used for different faults on different branches
      today, because each chat counts from its own copy of the log.
   4. The iPhone share-picture tests hit their 32-minute limit 3 times in a month (the slowest normal run took 31.4
      minutes). They get 45. A stopped step also left the Mac's clock one day ahead for every later step; it is now
      always put back.
   5. Every limit sized for 20 machines is sized for 40 ("it should be used to its fullest"): side-by-side phone
-     re-runs per phone go from 3 to 6, the exercise-clip renders from 20 to 40, and the build check's machine
-     guard from 9 to 11.
+     re-runs per phone go from 3 to 6 and the build check's machine guard from 9 to 11. Exercise-clip renders
+     stay at 20 at once, half of the 40, so a clip batch never makes build checks wait (critic find 2).
 - **What we should not build:** a cap on phone machines (checks gain at most 3 minutes, phone runs lose about 110);
   folding the database and payment checks into the quick check (at most 1.4 minutes, and a red line would name the
   wrong job); more journeys parts or more phone shards now (the longest phone chain already sets the phone run's
   length, and the 40-machine numbers come first: measure, then plan).
-- **What it costs or risks:** a medium build of about a day, cloud checks only. Exercise-clip batches can now take
-  all 40 machines while they run; they are started by hand only. If two journeys parts end in the same second, both
-  may try to join the pictures: one wins, the other fails quietly, and the download is still complete.
-- **My recommendation:** build all five parts in this one change, then measure the real gain on the first busy day
-  on 40 machines and report it.
+- **What it costs or risks:** a medium build of about a day, cloud checks only. When two journeys parts end
+  together, the higher part number joins the pictures; only if GitHub shows a part's state more than a minute late
+  can both try, and then the second join fails quietly and the download is still complete. In the two
+  never-run-twice phone tests, a driver death after a step now stays red (labelled a cloud fault).
+- **My recommendation:** build all five parts in this one change, then measure the real gain on the latest weekday
+  before closing it, and again on the first busy weekday when that day was quiet.
 
 ## Agreed-behaviour lock
 
 | What he agreed | His words | When and where | Requirement in the specs |
 |---|---|---|---|
 | Builds go ahead without waiting for him | "Man, I need this testing framework ready as soon as possible, so you don't have to wait for me to start builds and all. Just do it. Just get it done." | 17 Dec 2026 18:29 IST, chat 934d14cf-54bc-4a3a-b0ea-42336fae3446 | Every requirement below; the build needs no further yes (Gate) |
-| No false reds | HARD goal: "no cloud run ever goes red from a faulty test" | 17 Dec 2026, MettleUp rules | A phone driver that dies before the first step gets its one more try; The iPhone share-picture step has room and puts the clock back |
+| No false reds | HARD goal: "no cloud run ever goes red from a faulty test" | 17 Dec 2026, MettleUp rules | A phone driver death before the first step gets its one more try; A one-try part runs a dead flow again only when it took no step; The iPhone share-picture step has room; The Mac clock always goes back after the share step |
 | Pay for GitHub Pro | "yeah I will pay" | 18 Dec 2026, relayed by the planning chat | Every limit sized for the account's machines fits 40 jobs and 5 Macs; The gain on 40 machines is measured |
-| Use the extra machines fully | "it should be used to its fullest" | 18 Dec 2026, relayed by the planning chat | Every limit sized for the account's machines fits 40 jobs and 5 Macs |
-| One pictures download per check, under its old name | Change faster-check (R-1068, 17 Dec 2026), requirement "Downloads keep their names" | openspec/changes/faster-check | The last journeys part joins the pictures (keeps both names) |
-| Two phone tests never run twice (they change the phone) | Rule R-1069 in the phone runner | Phone runner, Dec 2026 | A phone driver that dies before the first step gets its one more try (only when no step ran) |
+| Use the extra machines fully | "it should be used to its fullest" | 18 Dec 2026, relayed by the planning chat | Every limit sized for the account's machines fits 40 jobs and 5 Macs; Exercise clips keep half of the machines (so build checks never wait behind a clip batch) |
+| One pictures download per check, under its old name | Change faster-check (R-1068, 17 Dec 2026), requirement "Downloads keep their names" | openspec/changes/faster-check | The last journeys part joins the pictures; Exactly one journeys part joins; A finished build check offers one pictures and one traces download (today) |
+| Two phone tests never run twice (they change the phone) | Rule R-1069 in the phone runner | Phone runner, Dec 2026 | The two phone-changing parts run once (today); A one-try part runs a dead flow again only when it took no step (a death after a step stays red, labelled a cloud fault) |
 | The repository stays public | Planning chat, 18 Dec 2026 | Planning chat | Not a behaviour: recorded in the Mentor view |
 
 ## Root cause
@@ -137,23 +140,24 @@ reds cost re-runs and hold pushes. The owner wants builds to go ahead without hi
 - The fault log: a number may not repeat or clash with main; the next number reads main and every land branch; a
   new `renumber` command fixes a clash; a push that clashes is stopped.
 - The iPhone workflow: the share-picture step gets 45 minutes; a new always-run step puts the Mac clock back.
-- Limits sized for 20 machines are sized for 40: phone re-runs per phone 3 to 6, exercise clips 20 to 40, the
-  build-check machine guard 9 to 11, and the comments that name 20; the system map says "GitHub Pro: 40 jobs at
-  once, 5 Mac".
-- A small read-only tool measures one day's build-check minutes and the most jobs at once; it is run once on the
-  first busy day on 40 machines.
+- Limits sized for 20 machines are sized for 40: phone re-runs per phone 3 to 6, the build-check machine guard 9 to
+  11, and the comments and open specs that name 20 (exercise clips stay 20 at once: half of 40); the system map says
+  "GitHub Pro: 40 jobs at once, 5 Mac".
+- A small read-only tool measures one day's build-check minutes and the most jobs at once; it is run once before
+  verify, for the latest weekday.
 - The landing robot (follow-ups from change 8's verify): a renamed file counts under its old and its new
-  path in the robot's own-file list and in the phone planner; the "no merge base" case gets a test of its own (it
-  keeps the old hold rule).
+  path in the robot's own-file list (the modified requirement) and in the phone planner; the "no merge base" case
+  gets a test of its own (it keeps the old hold rule).
 
 ## Capabilities
 
 ### New Capabilities
-- `test-trust`: how the cloud checks earn trust: no false reds, no lost pictures, fault numbers that never clash, and
-  limits that fit the account. (openspec/specs has no test-trust spec yet; other open changes add to the same one.)
+- none.
 
 ### Modified Capabilities
-- none (openspec/specs/test-trust is not on main; every requirement here is ADDED with a new name).
+- `test-trust` (on main since R-1073 archived wait-guard into it): this change adds requirements for no false reds,
+  no lost pictures, fault numbers that never clash and limits that fit the account, and modifies "An overdue lock
+  holds only the branches it touches" (a renamed file counts under its old and its new path).
 
 ## Impact
 
@@ -161,13 +165,16 @@ reds cost re-runs and hold pushes. The owner wants builds to go ahead without hi
   `.github/workflows/ios.yml` (share step limit, a clock step, a comment), `.github/workflows/exercise-clips.yml`.
 - `scripts/ci/journeys_last.py` (new), `scripts/ci/machine_load.py` (new), `scripts/ci/test_faults.py`,
   `scripts/ci/prepush_fast.py`, `scripts/ci/qa_label.py`, `scripts/ci/phone_gate.py`,
-  `scripts/ci/release_preflight.py` (one docstring), `scripts/ci/qa_shards.py` (one comment).
-- `apps/mobile/qa/run-device-qa.sh` (the Maestro wrapper and the never-retry branch).
+  `scripts/ci/release_preflight.py` (one docstring and its scan_lines call), `scripts/ci/qa_shards.py` (one
+  comment).
+- `apps/mobile/qa/run-device-qa.sh` (the Maestro wrapper and the `local` lines of the two never-run-twice parts).
 - Tests: `scripts/ci/test_journeys_last.py` (new), `scripts/ci/test_machine_load.py` (new),
   `scripts/ci/test_cloud_checks_guard_main.py`, `scripts/ci/test_qa_label.py`, `scripts/ci/test_test_faults.py`,
   `scripts/ci/test_prepush_fast.py`, `scripts/ci/test_ios_flow_lint.py`, `scripts/ci/test_phone_gate.py`.
 - Docs: `docs/LANDING.md`, `docs/system-map/features.json` (rows F-server-602 and F-server-613),
-  `openspec/changes/faster-check/specs/test-trust/spec.md` (one scenario line names the removed job).
+  `openspec/changes/faster-check/specs/test-trust/spec.md` (one scenario line names the removed job; one scenario
+  names 9 machines and 20 jobs), `openspec/changes/release-gate-per-test/specs/test-trust/spec.md` (the re-run limit
+  and its scenario).
 - Robot follow-ups from change 8's verify: `scripts/ci/land.py` (two file lists) and `scripts/ci/test_land.py`.
 - Out of scope: the iPhone workflow's stale system-map row F-server-607 ("paused 5 Nov"); more journeys parts; more
   phone shards; a phone-machine cap; folding the database and payment checks; the old history notes that say "20
@@ -182,7 +189,7 @@ reds cost re-runs and hold pushes. The owner wants builds to go ahead without hi
 - Source: my find
 - Card: R-1090
 - Chat: 934d14cf-54bc-4a3a-b0ea-42336fae3446
-- Critic review: goldfish-critic, 18 Dec 2026, review.md: 2 A, 9 B, 4 C, each answered there; the plan fixes for every A and B are in progress (planning hand-over 6)
+- Critic review: goldfish-critic, 18 Dec 2026, review.md: 2 A, 9 B, 4 C, each answered there; every A and B fixed in the plan (planning hand-over 7)
 - Preview: no: no change to what a member sees or does in the Android app
 - Owner yes: "Man, I need this testing framework ready as soon as possible, so you don't have to wait for me to start builds and all. Just do it. Just get it done." (17 Dec 2026 18:29 IST, chat 934d14cf-54bc-4a3a-b0ea-42336fae3446; decision 39)
 - No new design: no screen changes; build-check and iPhone workflow steps, the phone-test runner, fault-log tools, machine limits and docs only

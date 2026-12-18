@@ -12,13 +12,13 @@ Measured from GitHub run records on 17-18 Dec 2026 (planning helpers 2 to 4):
 - A replay of 17 Dec on 40 machines: a check's median drops from 38.5 to 10.8 minutes. Without the pictures job, on
   20 machines: about 4 minutes saved per check.
 - Phone driver deaths on 15 and 17 Dec missed the wrapper's retry: newer Maestro prints "Device server died ..."
-  (TF-127: "Device server died during 'deviceInfo' on emulator-5554 (1104ms since last byte):
-  StatusRuntimeException: UNAVAILABLE"), not the exception's class name. The labeller called TF-127 UNKNOWN, which
-  held pushes.
+  (run 50126116294, part u775 flow b, 17 Dec, before any step: "Device server died during 'deviceInfo' on
+  emulator-5554 (1104ms since last byte): StatusRuntimeException: UNAVAILABLE"), not the exception's class name. The
+  labeller called that line UNKNOWN, which held pushes.
 - 4 fault numbers name different faults on different branches: each chat takes "highest number on my branch plus 1".
 - iPhone share step (ios.yml, id share_r858, limit 32 minutes): 40 share steps since 18 Nov; 36 ended by themselves
   (median 25.3, p90 30.0, slowest 31.4 minutes); 3 hit the limit (runs 48612814960 on 10 Dec, 48859246382 on
-  11 Dec, 50012009862 attempt 1 on 17 Dec = TF-125). A step stopped by its limit never reaches its own clock-back
+  11 Dec, 50012009862 attempt 1 on 17 Dec). A step stopped by its limit never reaches its own clock-back
   lines: the Mac clock stays 1 day ahead for every later step, and GitHub records the step's end 24 hours late.
 - GitHub Pro, paid by the owner (18 Dec 2026, "yeah I will pay"; "it should be used to its fullest"): 40 jobs at
   once, Macs stay 5. The repository stays public, so the minutes stay free.
@@ -37,17 +37,26 @@ machine). A removes the wait and keeps both download names.
 Rules (journeys_last.part_state, design C1):
 - The other parts are the run's jobs named exactly "journeys (<n> of 3)" with another n.
 - Fewer than 2 other parts found: "not" (nobody joins; the 3 part downloads stay).
+- Another part whose step "One set of UAT pictures (dashboard-uat-pictures)" (JOIN) has started, or has ended and
+  was not skipped, joins or joined: "not", even when that part has ended (read first, so a part that joined and
+  then ended is never joined again).
+- Another part that has ended otherwise counts as ended.
 - Another part has not ended and its step "Admin journeys - UAT pictures" has not started (status not in_progress
   or completed, or the step is not listed): "not" (that part ends later and joins).
-- Another part has not ended but its pictures upload has started: "wait" (it ends within seconds).
-- Every other part has ended: "last".
+- Another part is at its step "Is this the last journeys part?" (DECIDE, in_progress) at the same time: the higher
+  part number joins. So "not" when that part's number is higher; a lower part answers "not" and counts as ended.
+- Another part whose JOIN step ended skipped answered "not": it counts as ended.
+- Any other part that has not ended (between the start of its pictures upload and its decision, or just decided):
+  "wait" (it decides within seconds).
+- Every other part has ended or counts as ended: "last".
 - traces: only with "last", when this part's own status (JOB_STATUS) is failure or another part's job or any of its
   steps has the conclusion failure. This keeps the old rule "the traces join runs when a journeys part failed".
-- On "wait" the step reads the job list again every 10 seconds, at most 6 more times; still "wait" after 60 seconds:
-  it joins anyway (give_up). Two parts may then both join: the merge action makes dashboard-uat-pictures and
-  deletes the part downloads; the other join finds no part downloads (the merged name has no "-<n>", so the pattern
-  dashboard-uat-pictures-* does not match it) or meets a name clash, and fails quietly under continue-on-error. The
-  download is complete because every part's pictures were uploaded before its own decision step.
+- On "wait" the step reads the job list again every 10 seconds, at most 6 more times; still "wait" after 60
+  seconds: it joins anyway (give_up). The other part, when it reaches its decision, sees this part's JOIN and
+  answers "not". Both join only when GitHub shows a step more than 60 seconds late; the second merge then finds no
+  part downloads (the merged name has no "-<n>", so dashboard-uat-pictures-* does not match it) and fails quietly
+  under continue-on-error. The download is complete because every part's pictures were uploaded before its own
+  decision step.
 - The job list: GET repos/{repo}/actions/runs/{run_id}/jobs?filter=latest&per_page=100&page=<n> with the job's own
   token (env GH_TOKEN), pages until a page holds fewer than 100 jobs, at most 5. The journeys job gets
   `permissions: {actions: read, contents: read}`; the merge action uses the runner's own artifact token.
@@ -60,18 +69,23 @@ Rules (journeys_last.part_state, design C1):
 
 - The wrapper's console words gain "Device server died" and "Failed to bind to address"; its report words gain
   "Device server died". The assertion words that stop a retry stay as they are.
-- NO_RETRY parts (R-1069) change the phone, so a second run after a step could meet a changed phone. upart() sets
-  QA_ONE_TRY_PART to the part's name while such a part runs. In that part the wrapper runs a dead flow again only
-  when the flow took no step: no commands*.json under its --test-output-dir holds `"status" : "COMPLETED"` or
-  `"WARNED"`. A call with no --test-output-dir has no proof, so it does not run again. Every other part keeps
-  today's rule.
+- NO_RETRY parts (R-1069) change the phone, so a second run after a step could meet a changed phone. part_u731 and
+  part_u775 each declare QA_ONE_TRY_PART as a local set to their own name, so the rule holds through upart and when
+  a whole run's uat chain calls them straight (C4). In such a part the wrapper runs a dead flow again only when the
+  flow took no step: no commands*.json under its --test-output-dir holds `"status" : "COMPLETED"` or `"WARNED"`. A
+  call with no --test-output-dir has no proof, so it does not run again. Every other part keeps today's rule.
+- The trade-off (critic find 7, decision 39): today the wrapper retries a driver death in every flow, the two
+  one-try parts included, even after a step. Now a death after a step, or with no step record, is not retried in
+  those two parts: a retry would repeat a phone-changing step on a changed phone (the reason for R-1069) and could
+  give a false red or a false green. That red is labelled the cloud fault "Maestro's phone driver died or did not
+  start", never an app bug. The 17 Dec death came before any step, so it is retried.
 - Log words, one-try retry: "Maestro's phone driver died before the flow took a step (<file>); this one-try part runs
   the flow once more because nothing on the phone changed". One-try, no retry: "Maestro's phone driver died in
   one-try part <name> after the flow took a step, or with no step record to read (<file>); it is not run again".
   Other parts keep today's line.
-- The labeller's driver rule gains "Device server died", so a TF-127 line with no step record is the cloud fault
-  "Maestro's phone driver died or did not start", never UNKNOWN. "Failed to bind" is already a cloud fault (the port
-  rule).
+- The labeller's driver rule gains "Device server died", so the 17 Dec line (run 50126116294) with no step record is
+  the cloud fault "Maestro's phone driver died or did not start", never UNKNOWN. "Failed to bind" is already a cloud
+  fault (the port rule).
 - Family fix (the gap type is a repeat, so the stage changes): one test reads the wrapper's text and the labeller's
   driver rule and checks that both name DeviceServerDiedException, MaestroDriverStartupException and "Device server
   died". A new driver word added to one side only turns that test red.
@@ -86,7 +100,8 @@ Rules (journeys_last.part_state, design C1):
   ends "run python3 scripts/ci/test_faults.py renumber". With --ref origin/main only the first kind can show.
 - The push hook (prepush_fast.py): after the overdue-unknown hold found nothing, a push to land/ or main whose files
   include docs/qa/test-faults.jsonl is stopped while the pushed log has an id problem against main's log (main's
-  rows are already read there).
+  rows are already read there). id_clash starts with unknown_hold's branch guard, so a push to any other branch goes
+  on.
 - Not a ci.yml step: CI's checkout of a land branch has no other branches, and a fetch there would also run inside
   the laptop's push hook. CI keeps the one-file unique test (R-928).
 - `renumber` (worktree log against origin/main): a line byte-equal to a line of main's log is main's and keeps its
@@ -119,13 +134,15 @@ Rules (journeys_last.part_state, design C1):
 | scripts/ci/release_preflight.py docstring | "up to 3" | "up to phone_gate.RERUN_RUNS (6)" | names the source |
 | scripts/ci/test_phone_gate.py pack test | default limit | k=3 passed in its 3 calls; new test for 6 | the old cases stay proven |
 | scripts/ci/test_cloud_checks_guard_main.py | at most 9 machines | at most 11 | 18 for two phone runs + 2 checks of 11 = 40 |
-| .github/workflows/exercise-clips.yml | max-parallel 20, comment "up to 20" | 40 | started by hand only |
+| .github/workflows/exercise-clips.yml line 3 comment | "(up to 20 at once)" | max-parallel stays 20; the comment says why | half of GitHub Pro's 40, so build checks keep the rest (critic find 2) |
 | scripts/ci/qa_shards.py comment | "a public repo runs 20 at once" | GitHub Pro 40, and why more shards would not help | shard 1 is the floor |
 | .github/workflows/ios.yml comment (about line 51) | "the free plan runs 5 Macs at once" | "GitHub Pro also runs 5 Macs at once" | Macs stay 5 |
 | docs/system-map/features.json F-server-602, F-server-613 | | name and entries | the next plan's impact scan |
 
-Unchanged, with the reason: .github/workflows/fix-me.yml line 28 (it counts records, not machines); concurrency
-groups (one run per branch); the iPhone Mac groups (5 Macs); dated history notes that say "20 jobs"
+Unchanged, with the reason: exercise-clips.yml max-parallel 20 (critic find 2, Cloud wait); the system map's
+F-server-605 journey files ("up to 20 at once", "matrix capped at 20 at once": about clips, still true);
+.github/workflows/fix-me.yml line 28 (it counts records, not machines); concurrency groups (one run per branch); the
+iPhone Mac groups (5 Macs); dated history notes that say "20 jobs"
 (docs/OWNER-INBOX.md lines 2538 and 2560, designs/R-963.md line 11, docs/CLAUDE-NOTES.md line 454, the system map's
 _sources); the stale system-map row F-server-607 (out of scope). Not built (Mentor view): a phone-machine cap,
 folding the database and payment checks into the quick check, more journeys parts, more phone shards.
@@ -133,11 +150,11 @@ folding the database and payment checks into the quick check, more journeys part
 ### D6. The measurement
 
 scripts/ci/machine_load.py <YYYY-MM-DD> reads through `gh api` (GETs only, writes nothing): the runs created that UTC
-day, then each run's jobs (filter=all). It prints 3 lines (design C12). The build chat runs it, the day after each
-weekday (Monday to Friday, UTC) from the landing day on, until a day's peak is above 20; those 3 lines go to
-openspec/changes/machine-wait/pro-gain.md before verify. When 7 days after landing no weekday had a peak above 20,
-the last day's lines go under "Open from build" and the build stops (GitHub Pro may not be active yet; the planning
-chat asks the owner).
+day, then each run's jobs (filter=all). It prints 3 lines (design C12). Before verify, the build chat runs it once
+for the latest weekday (Monday to Friday, UTC) that has ended and writes its 3 lines to
+openspec/changes/machine-wait/pro-gain.md. When that day's peak is 20 or less (a quiet day, or GitHub Pro not active
+yet), pro-gain.md also says "The planning chat measures again on the first busy weekday." Verify and archive do not
+wait. The build chat's final report gives the owner the words of task 8.8.
 
 ### D7. One branch, one code commit
 
@@ -157,6 +174,46 @@ From change wait-guard's verify (17 Dec 2026), two suggestions the planning chat
   test or flow can miss the checks of its old place. Both get `--no-renames`: a rename then shows as the old path
   (deleted) and the new path (added), the form land.py already uses at about lines 681 and 724 (R-1076). The other
   `git diff --name-only` calls in land.py (main's changed files, cards, follow-ups) stay; task 7.3 records them.
+
+## Cloud wait (plan-shows-cloud-wait)
+
+Normal rule plan-shows-cloud-wait (owner yes, 18 Dec 2026, quality playbook section 1): a plan that adds, splits or
+resizes cloud jobs says which machines it holds, for how long, and the expected wait at the account's limits:
+40 jobs at once and 5 Macs (GitHub Pro).
+
+Measured from run records, 17 Dec 22:28 to 18 Dec 02:25 UTC (237 minutes, on 20 machines):
+- Phone test runs used 79% of the Linux machine-minutes (15.4 machines on average); the build check 19% (3.7). 20
+  or more jobs ran in 127 of the 237 minutes.
+- 14 full build checks of 11 jobs: start to end a median 40.8 minutes (24.2 to 48.7); their longest job a median
+  10.2. The pictures job waited a median 5.4 minutes (up to 15.8) for a machine, then ran 30 seconds.
+- Partial phone runs (runs 50162069896, 50134499480, 50203973213): at most 2 machines at once (the build, then
+  device-qa), 55 to 124 minutes, 24 to 74 machine-minutes each. There are 2 phone profiles (default, owner).
+- Exercise-clip batches (13 Nov, runs 43478713570 and 43471044057): 11 and 6 renders at once, each about 2.5
+  minutes; a batch took 3.2 minutes.
+
+Replay of the same window (first come, first served: scratchpad/c10work/sim.py on scratchpad/c10data/wide.json; a
+model, the measurement of task 8.8 proves it):
+
+| Machines | Build check | Check median (min) | Check p90 (min) | Whole phone run median (min) |
+|---|---|---|---|---|
+| 20 | as today | 30.7 | 39.0 | 62.0 (real runs: 114.4, 7 runs) |
+| 20 | no pictures job | 27.5 | 33.5 | |
+| 40 | as today | 10.8 | 11.3 | 53.6 (p90 73.8) |
+| 40 | no pictures job, database and payment checks folded in (not built) | 10.3 | 11.0 | |
+
+What this change holds, for how long, and the wait it adds:
+
+| Part | Machines held | For how long | Wait at 40 jobs / 5 Macs |
+|---|---|---|---|
+| One build check | at most 9 at once today; the guard allows 11 | its longest job, a median 10.2 minutes | about 1 minute per check on a normal day (replay median 10.8 against the 10.2-minute longest job) |
+| The pictures join | none extra: it runs inside the last journeys part (a decision step of seconds, at most 3 minutes, and the merge) | seconds | saves the old job's median 5.4 minutes (up to 15.8) |
+| Phone re-runs at release time (RERUN_RUNS 6) | 1 machine per partial run once built (at most 2 at once); 2 profiles x 6 = 12; with two whole phone runs (18): 30 | 55 to 124 minutes each | 10 machines stay for build checks (one check uses at most 9); in the first minutes, when every partial run builds at once, up to 24 + 18 = 42 are wanted, so checks then wait a few minutes. Release time only (owner-started) |
+| Exercise clips (stay 20) | 20 at once | a full batch of about 128 clips: about 7 rounds of 2.5 minutes = 16 minutes | none for build checks: they keep the other 20 |
+| iPhone share step (45 minutes) | the same 1 Mac of 5 | at worst 13 Mac-minutes more, only in runs that hit the old 32-minute limit (3 of 40) | none for other Macs |
+| The clock step | the same Mac | seconds (at most 2 minutes) | none |
+| machine_load.py | no cloud machine (the laptop's gh reads) | once | none |
+
+Expected wait on a normal day at 40 jobs: about 1 minute per build check. Was: about 30 minutes on 20 machines.
 
 ## Code
 
@@ -184,8 +241,10 @@ import urllib.request
 
 PART = re.compile(r"^journeys \((\d+) of 3\)$")
 UPLOAD = "Admin journeys - UAT pictures"
+DECIDE = "Is this the last journeys part?"
+JOIN = "One set of UAT pictures (dashboard-uat-pictures)"
 POLL_SECONDS = 10
-POLLS = 6  # 6 more reads, 10 s apart: a part past the start of its pictures upload ends within seconds
+POLLS = 6  # 6 more reads, 10 s apart: a part past the start of its pictures upload decides within seconds
 
 
 def other_parts(jobs, shard):
@@ -198,25 +257,45 @@ def other_parts(jobs, shard):
     return out
 
 
+def step(job, name):
+    """The job's step called `name`, or None. PURE."""
+    return next((s for s in job.get("steps") or [] if s.get("name") == name), None)
+
+
 def part_state(jobs, shard, job_status, give_up=False):
     """("last" | "wait" | "not", traces). PURE.
 
-    "not": fewer than 2 other parts were found, or another part has not started its pictures upload (it ends later
-    and joins the pictures itself). "wait": every other part has ended or started its pictures upload, and one has
-    not ended. "last": every other part has ended, or give_up is True and the state was "wait".
-    traces is True only with "last", when this part's status is failure or another part or one of its steps failed.
+    For each other part, first: its JOIN step started, or ended and was not skipped: "not" (it joins or joined the
+    pictures), even when that part has ended. Then: a part that has ended counts as ended. A part that has not
+    started its pictures upload: "not" (it ends later and joins the pictures itself). A part at its DECIDE step:
+    the higher part number joins, so "not" when its number is higher; a lower one answers "not" and counts as
+    ended, as does a part whose JOIN step was skipped. Any other part that has not ended: "wait" (it decides within
+    seconds). Fewer than 2 other parts found: "not". "last": every other part has ended or counts as ended, or
+    give_up is True and the state was "wait". traces is True only with "last", when this part's status is failure
+    or another part or one of its steps failed.
     """
     others = other_parts(jobs, shard)
     if len(others) < 2:
         return "not", False
     state = "last"
-    for j in others.values():
+    for n, j in others.items():
+        join = step(j, JOIN)
+        if join is not None and (join.get("status") == "in_progress" or (
+                join.get("status") == "completed" and join.get("conclusion") != "skipped")):
+            return "not", False  # it joins, or joined, the pictures
         if j.get("status") == "completed":
             continue
-        up = next((s for s in j.get("steps") or [] if s.get("name") == UPLOAD), None)
+        up = step(j, UPLOAD)
         if up is None or up.get("status") not in ("in_progress", "completed"):
-            return "not", False
-        state = "wait"
+            return "not", False  # still testing: it ends later and joins the pictures itself
+        decide = step(j, DECIDE)
+        if decide is not None and decide.get("status") == "in_progress":
+            if n > int(shard):
+                return "not", False  # both at the decision step: the higher part number joins
+            continue  # the lower part answers "not"
+        if join is not None and join.get("status") == "completed":
+            continue  # its join was skipped: it answered "not"
+        state = "wait"  # between its upload and its decision: it decides within seconds
     if state == "wait" and not give_up:
         return "wait", False
     red = job_status == "failure" or any(
@@ -297,15 +376,23 @@ Tests: scripts/ci/test_journeys_last.py (new). It puts its own folder first on s
 scripts/ci do) and runs `import journeys_last as jl`. One class PartState with a helper
 
 ```python
-def job(n, status="completed", conclusion="success", upload="completed", step_conclusion="success"):
+def job(n, status="completed", conclusion="success", upload="completed", step_conclusion="success",
+        decide=None, join=None):
+    """decide, join: None (the step is not listed) or its status; join "skipped" = ended and skipped."""
+    steps = [{"name": "Admin journeys (phone, real forms)", "status": "completed", "conclusion": step_conclusion},
+             {"name": "Admin journeys - UAT pictures", "status": upload, "conclusion": None}]
+    if decide:
+        steps.append({"name": "Is this the last journeys part?", "status": decide,
+                      "conclusion": "success" if decide == "completed" else None})
+    if join:
+        steps.append({"name": "One set of UAT pictures (dashboard-uat-pictures)",
+                      "status": "completed" if join == "skipped" else join,
+                      "conclusion": {"skipped": "skipped", "completed": "success"}.get(join)})
     return {"name": f"journeys ({n} of 3)", "status": status,
-            "conclusion": conclusion if status == "completed" else None,
-            "steps": [{"name": "Admin journeys (phone, real forms)", "status": "completed",
-                       "conclusion": step_conclusion},
-                      {"name": "Admin journeys - UAT pictures", "status": upload, "conclusion": None}]}
+            "conclusion": conclusion if status == "completed" else None, "steps": steps}
 ```
 
-and these 11 tests (main gets env = {"SHARD": "3", "JOB_STATUS": "success", "GITHUB_REPOSITORY": "o/r",
+and these 15 tests (main gets env = {"SHARD": "3", "JOB_STATUS": "success", "GITHUB_REPOSITORY": "o/r",
 "GITHUB_RUN_ID": "1", "GITHUB_OUTPUT": <a file in a temp folder>}, a fake fetch, a sleep that records its argument,
 and out = a list's append):
 
@@ -322,6 +409,10 @@ and out = a list's append):
 | test_main_never_fails | fetch raises RuntimeError("boom") | returns 0; output file "last=false\ntraces=false\n"; the line holds "could not read the run's jobs" |
 | test_main_reads_every_page | page 1 answers 100 jobs {"name": "x"}, page 2 answers [job(1), job(2)] (fetch reads "page=<n>" from the path) | output file "last=true\ntraces=false\n" |
 | test_main_not_last | fetch answers [job(1), job(2, "in_progress", upload="queued"), job(3, "in_progress")] | output file "last=false\ntraces=false\n"; the line holds "is not the last to end" |
+| test_both_at_the_decision_step_the_higher_part_joins | [job(1), job(2, "in_progress", decide="in_progress"), job(3, "in_progress", decide="in_progress")], shard 2; then the same list with shard 3 | ("not", False); then ("last", False) |
+| test_a_part_whose_join_was_skipped_counts_as_ended | [job(1), job(2, "in_progress", decide="completed", join="skipped"), job(3, "in_progress")], shard 3 | ("last", False) |
+| test_a_joining_part_means_not | [job(1), job(2, "in_progress", decide="completed", join="in_progress"), job(3, "in_progress")], shard 3; then job 2 = job(2, decide="completed", join="completed") (ended after joining) | ("not", False) both |
+| test_a_part_that_just_decided_means_wait | [job(1), job(2, "in_progress", decide="completed"), job(3, "in_progress")], shard 3 | ("wait", False) |
 
 ### C2. .github/workflows/ci.yml (5 edits)
 
@@ -342,7 +433,7 @@ line 692), add this block. Its two `with:` blocks are the old journeys-pictures 
       # traces) into one download each, under the names the specs and people use: dashboard-uat-pictures and
       # admin-journeys-traces. The separate pictures job waited a median 5.4 min for a machine to run 30 s. Not a
       # check: a failed join leaves the part downloads in place. Each trace part keeps its own folder (its
-      # results.json would clash). Two parts that end in the same second may both join: one wins.
+      # results.json would clash). When two parts decide at once, the higher part number joins.
       - name: Is this the last journeys part?
         id: last
         if: ${{ !cancelled() }}
@@ -428,6 +519,8 @@ with:
             self.assertIs(st[name].get("continue-on-error"), True, name)
             self.assertEqual(st[name]["uses"], "actions/upload-artifact/merge@v4", name)
         self.assertNotIn("journeys-pictures", self.jobs["tell-robot"]["needs"])
+        import journeys_last as jl  # machine-wait: journeys_last.py finds the other parts' steps by these names
+        self.assertEqual([jl.UPLOAD, jl.DECIDE, jl.JOIN], order[1:4])
 ```
 
 3. The test test_one_run_uses_at_most_9_machines_at_once becomes:
@@ -442,7 +535,7 @@ with:
 and its last line `        self.assertLessEqual(n, 9, n)` becomes `        self.assertLessEqual(n, 11, n)`. Its other lines
 (the R-1077 comment, `small += ("tell-robot",)`, the count) stay.
 
-### C4. apps/mobile/qa/run-device-qa.sh (2 edits)
+### C4. apps/mobile/qa/run-device-qa.sh (3 edits)
 
 Block 1, in the function maestro() (about lines 144 to 152). Old text, exactly:
 
@@ -461,10 +554,11 @@ Block 1, in the function maestro() (about lines 144 to 152). Old text, exactly:
 New text:
 
 ```bash
-  # machine-wait (F406 change 10): newer Maestro says "Device server died" (TF-127, 17 Dec 2026), and "Failed to bind
-  # to address" is a busy driver port; both are driver deaths. In a NO_RETRY part (R-1069; upart sets
-  # QA_ONE_TRY_PART) the flow runs again only when it took no step: no commands*.json under --test-output-dir holds
-  # a COMPLETED or WARNED step. A call with no --test-output-dir there has no proof, so it does not run again.
+  # machine-wait (F406 change 10): newer Maestro says "Device server died" (run 50126116294, 17 Dec 2026), and
+  # "Failed to bind to address" is a busy driver port; both are driver deaths. part_u731 and part_u775 (R-1069: they
+  # never run twice) declare QA_ONE_TRY_PART as a local, so in them the flow runs again only when it took no step:
+  # no commands*.json under --test-output-dir holds a COMPLETED or WARNED step. A call with no --test-output-dir
+  # there has no proof, so it does not run again.
   if [ "$rc" -ne 0 ] \
      && { grep -q "DeviceServerDiedException\|MaestroDriverStartupException\|Device server died\|Failed to bind to address" "$said" 2>/dev/null \
           || { [ -n "$out" ] && grep -q "DeviceServerDiedException\|Device server died" "$out" 2>/dev/null; }; } \
@@ -485,21 +579,16 @@ New text:
   fi
 ```
 
-Block 2, in upart() inside `case " $NO_RETRY " in` (about line 5552). Old text, exactly (2 lines):
+Edits 2 and 3 (bash locals are seen by the functions a part calls, maestro() included, and end with the part, so
+the rule holds through upart and in a whole run's uat chain; never edit the chain lines `  part_u731` and
+`  part_u775`: scripts/ci/qa_shards.py reads them with `^\s*part_(u\w+)\s*$`):
+- the line right after `part_u775() {`: `  local rc=0` becomes
+  `  local rc=0 QA_ONE_TRY_PART=u775  # machine-wait: maestro() reads it (one-try rule, R-1069)`
+- the line right after `part_u731() {`: `  local rc=0 auto t0 h0 off i c1 c2 f` becomes
+  `  local rc=0 auto t0 h0 off i c1 c2 f QA_ONE_TRY_PART=u731  # machine-wait: maestro() reads it (one-try rule, R-1069)`
 
-```bash
-    prev=$status; status=0
-    "$fn"; rc=$?
-```
-
-New text:
-
-```bash
-    prev=$status; status=0
-    QA_ONE_TRY_PART=$n; "$fn"; rc=$?; QA_ONE_TRY_PART=""  # machine-wait: the maestro() one-try rule
-```
-
-After both edits `grep -c "QA_ONE_TRY_PART" apps/mobile/qa/run-device-qa.sh` prints 5.
+After the 3 edits `grep -c "QA_ONE_TRY_PART" apps/mobile/qa/run-device-qa.sh` prints 6 and
+`grep -cx "  part_u731\|  part_u775" apps/mobile/qa/run-device-qa.sh` prints 2.
 
 ### C5. scripts/ci/qa_label.py (1 line, about line 91, the driver rule)
 
@@ -507,34 +596,121 @@ Old: `     r"iOS driver not ready in time|DeviceServerDiedException|MaestroDrive
 
 New: `     r"iOS driver not ready in time|DeviceServerDiedException|Device server died|MaestroDriverStartupException|"`
 
-### C6. scripts/ci/test_qa_label.py (3 groups of tests)
+### C6. scripts/ci/test_qa_label.py (4 groups of tests)
 
-1. test_tf127_device_server_died_is_a_cloud_fault: a copy of the existing test that labels a console text holding
-   DeviceServerDiedException or MaestroDriverStartupException with no commands json (find it with
-   `grep -n "DeviceServerDiedException\|MaestroDriverStartupException" scripts/ci/test_qa_label.py`). In the copy the
-   console text is exactly `Device server died during 'deviceInfo' on emulator-5554 (1104ms since last byte):
-   StatusRuntimeException: UNAVAILABLE`, and it expects the same label kind and reason as the test it copies
-   ("Maestro's phone driver died or did not start", a cloud fault).
-2. test_every_driver_death_word_is_in_the_runner_and_the_labeller: read apps/mobile/qa/run-device-qa.sh (from the
-   repo root the file already uses), cut the text from "\nmaestro() {" to the first "\n}\n" after it, take the
-   regex of the rule whose label is "Maestro's phone driver died or did not start" from qa_label's rule list (lines
-   88 to 92), and for each word in ("DeviceServerDiedException", "MaestroDriverStartupException", "Device server
-   died") assert that the word is in the cut text and that `re.search(rule, word)` matches.
-3. class MaestroWrapperRetries: the same harness as scripts/ci/test_fix_me.py lines 345 to 369 (find it with
-   `grep -n "maestro() {" scripts/ci/test_fix_me.py`): cut maestro() from run-device-qa.sh, write a bash script in a
-   temp folder T with the stubs `log() { echo "LOG: $*"; }`, `exact_on() { :; }`, `free_maestro() { echo FREED; }`,
-   `qa_why() { WHY_START=0; }`, `RESETS=0`, `OUT="$T/out"`, `PATH="$T/bin:$PATH"`, the cut function, and one call;
-   T/bin/maestro is a fake (`#!/bin/bash`, appends a line to T/calls, prints T/said.txt, exits 1). Run it with bash
-   and QA_ONE_TRY_PART in its environment. Six cases:
+Add `import re` and `import subprocess` to the imports (alphabetical, next to the others).
 
-| Case | QA_ONE_TRY_PART | T/said.txt | The call and T/tod | Lines in T/calls | Output holds |
-|---|---|---|---|---|---|
-| test_device_server_died_is_retried | empty | the TF-127 line | `maestro test --test-output-dir "$T/tod" "$T/flow.yaml"`, T/tod empty | 2 | "FREED" and "freeing it and running the part once more" |
-| test_failed_to_bind_is_retried | empty | `Failed to bind to address 127.0.0.1:7001` | as above | 2 | "FREED" |
-| test_one_try_part_after_a_step_is_not_retried | u12 | the TF-127 line | as above; T/tod/commands-flow.json holds `{"metadata": {"status" : "COMPLETED"}}` | 1 | "it is not run again", no "FREED" |
-| test_one_try_part_before_any_step_is_retried | u12 | the TF-127 line | as above, T/tod empty | 2 | "this one-try part runs the flow once more because nothing on the phone changed" |
-| test_one_try_part_with_no_record_is_not_retried | u12 | the TF-127 line | `maestro test "$T/flow.yaml"` | 1 | "with no step record to read" |
-| test_a_real_failed_step_is_never_retried | empty | `Assertion is false: "Done" is visible` and on the next line `DeviceServerDiedException` | as in the first case | 1 | no "FREED" |
+1. In class CloudMachine, right after test_port_refused:
+
+```python
+    def test_device_server_died_17_dec_is_a_cloud_fault(self):
+        # machine-wait (F406 change 10): run 50126116294 (part u775 flow b, 17 Dec 2026): newer Maestro names the
+        # driver death in words, before any step ran
+        log = ("Device server died during 'deviceInfo' on emulator-5554 (1104ms since last byte): "
+               "StatusRuntimeException: UNAVAILABLE\n##[error]Process completed with exit code 1.\n")
+        got = qa_label.label_log(log)
+        self.assertEqual(got["label"], qa_label.CLOUD)
+        self.assertIn("Maestro's phone driver died or did not start", got["why"])
+```
+
+2. In class RetryList, after its existing test:
+
+```python
+    def test_every_driver_death_word_is_in_the_runner_and_the_labeller(self):
+        # machine-wait (F406 change 10), family fix: a driver word added to one side only turns this red
+        text = open(os.path.join(QA, "run-device-qa.sh"), encoding="utf-8").read()
+        i = text.index("\nmaestro() {")
+        wrapper = text[i:text.index("\n}\n", i)]
+        rule = dict(qa_label.CLOUD_RULES)["Maestro's phone driver died or did not start"]
+        for word in ("DeviceServerDiedException", "MaestroDriverStartupException", "Device server died"):
+            self.assertIn(word, wrapper, word)
+            self.assertTrue(re.search(rule, word), word)
+
+    def test_every_no_retry_part_names_itself(self):
+        # machine-wait (F406 change 10): the uat chain calls these parts straight, not through upart, so each part
+        # declares QA_ONE_TRY_PART on its own first `local` line; maestro() reads it
+        text = open(os.path.join(QA, "run-device-qa.sh"), encoding="utf-8").read()
+        no_retry = qa_label.script_no_retry(text)
+        self.assertTrue(no_retry)
+        for p in no_retry:
+            i = text.index(f"\npart_{p}() {{\n")
+            first_local = next(ln for ln in text[i + 1:].splitlines()[1:] if ln.strip().startswith("local "))
+            self.assertIn(f"QA_ONE_TRY_PART={p}", first_local, p)
+```
+
+3. A new class right after class RetryList:
+
+```python
+class MaestroWrapperRetries(unittest.TestCase):
+    """machine-wait (F406 change 10): maestro() from run-device-qa.sh, run by bash with a fake maestro that fails."""
+    DIED = ("Device server died during 'deviceInfo' on emulator-5554 (1104ms since last byte): "
+            "StatusRuntimeException: UNAVAILABLE")  # run 50126116294, 17 Dec 2026
+
+    def wrapper(self, said, one_try="", step=False, tod=True):
+        """(calls of the fake maestro, everything the script printed)."""
+        bash = shutil.which("bash")
+        if not bash:
+            self.skipTest("no bash on this machine (CI has it)")
+        t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, t, True)
+        text = open(os.path.join(QA, "run-device-qa.sh"), encoding="utf-8").read()
+        i = text.index("\nmaestro() {")
+        fn = text[i + 1:text.index("\n}\n", i) + 2]
+        os.makedirs(os.path.join(t, "bin"))
+        os.makedirs(os.path.join(t, "tod"))
+        files = {"said.txt": said + "\n",
+                 os.path.join("bin", "maestro"): '#!/bin/bash\necho call >> "$PWD/calls"\ncat "$PWD/said.txt"\nexit 1\n'}
+        if step:
+            files[os.path.join("tod", "commands-flow.json")] = '{"metadata": {"status" : "COMPLETED"}}\n'
+        call = 'maestro test --test-output-dir "$PWD/tod" "$PWD/flow.yaml"' if tod else 'maestro test "$PWD/flow.yaml"'
+        files["run.sh"] = "\n".join([
+            'log() { echo "LOG: $*"; }', "exact_on() { :; }", "free_maestro() { echo FREED; }",
+            "qa_why() { WHY_START=0; }", "RESETS=0", 'OUT="$PWD/out"', 'PATH="$PWD/bin:$PATH"', fn, call, ""])
+        for name, body in files.items():
+            with open(os.path.join(t, name), "w", encoding="utf-8", newline="\n") as f:
+                f.write(body)
+        os.chmod(os.path.join(t, "bin", "maestro"), 0o755)
+        r = subprocess.run([bash, "run.sh"], cwd=t, capture_output=True, text=True, timeout=60,
+                           env=dict(os.environ, QA_ONE_TRY_PART=one_try))
+        calls = os.path.join(t, "calls")
+        n = len(open(calls, encoding="utf-8").read().splitlines()) if os.path.exists(calls) else 0
+        return n, r.stdout + r.stderr
+
+    def test_device_server_died_is_retried(self):
+        n, said = self.wrapper(self.DIED)
+        self.assertEqual(n, 2, said)
+        self.assertIn("FREED", said)
+        self.assertIn("freeing it and running the part once more", said)
+
+    def test_failed_to_bind_is_retried(self):
+        n, said = self.wrapper("Failed to bind to address 127.0.0.1:7001")
+        self.assertEqual(n, 2, said)
+        self.assertIn("FREED", said)
+
+    def test_one_try_part_after_a_step_is_not_retried(self):
+        n, said = self.wrapper(self.DIED, one_try="u12", step=True)
+        self.assertEqual(n, 1, said)
+        self.assertIn("it is not run again", said)
+        self.assertNotIn("FREED", said)
+
+    def test_one_try_part_before_any_step_is_retried(self):
+        n, said = self.wrapper(self.DIED, one_try="u12")
+        self.assertEqual(n, 2, said)
+        self.assertIn("this one-try part runs the flow once more because nothing on the phone changed", said)
+
+    def test_one_try_part_with_no_record_is_not_retried(self):
+        n, said = self.wrapper(self.DIED, one_try="u12", tod=False)
+        self.assertEqual(n, 1, said)
+        self.assertIn("with no step record to read", said)
+
+    def test_a_real_failed_step_is_never_retried(self):
+        n, said = self.wrapper('Assertion is false: "Done" is visible\nDeviceServerDiedException')
+        self.assertEqual(n, 1, said)
+        self.assertNotIn("FREED", said)
+```
+
+(cwd and $PWD, not absolute paths: a Windows path's "C:" would break PATH in Git Bash; shutil.which avoids
+Windows' System32 bash.) Red before the code: 8 FAIL (all new tests but test_a_real_failed_step_is_never_retried).
 
 ### C7. scripts/ci/test_faults.py
 
@@ -755,10 +931,13 @@ Right after the end of the function unknown_hold (about line 175; before the nex
 
 ```python
 def id_clash(ref, main_rows, pushed_rows, files):
-    """None, or the refusal line when the pushed fault log's numbers clash with main's (machine-wait). PURE."""
-    if FAULT_LOG not in files:
-        return None
+    """None, or the refusal line when a push to land/ or main changes the fault log and its numbers clash with
+    main's (machine-wait). PURE."""
+    import land
     import test_faults as tf
+    branch = ref[len("refs/heads/"):] if ref.startswith("refs/heads/") else ref
+    if not (to_main(ref) or branch.startswith(land.LAND_PREFIX)) or FAULT_LOG not in files:
+        return None
     probs = tf.id_problems(pushed_rows, main_rows)
     if not probs:
         return None
@@ -832,6 +1011,9 @@ class IdClashesStopPushes(unittest.TestCase):
 
     def test_a_push_that_does_not_change_the_log_passes(self):
         self.assertIsNone(self.hold([self.B], files=("README.md",)))
+
+    def test_a_push_to_a_plan_branch_passes(self):
+        self.assertIsNone(pf.id_clash("refs/heads/plan/x", self.MAIN, [self.B], ["docs/qa/test-faults.jsonl"]))
 ```
 
 ### C10. .github/workflows/ios.yml and scripts/ci/test_ios_flow_lint.py
@@ -868,7 +1050,7 @@ test_ios_flow_lint.py, in class IosFlowSteps, 2 tests that read the same ios.yml
 ```python
     def test_the_share_step_has_45_minutes(self):
         # machine-wait (F406 change 10): 1.4 x the slowest finished share step (31.4 min over 36 runs since
-        # 18 Nov 2026), rounded up; 32 minutes stopped it 3 times in a month (TF-125)
+        # 18 Nov 2026), rounded up; 32 minutes stopped it 3 times in a month (the 3rd: run 50012009862 on 17 Dec)
         i = text.index("\n      - name: Share picture on iPhone (Maestro, R-858)\n")
         j = text.index("\n      - name: ", i + 1)
         self.assertIn("\n        timeout-minutes: 45\n", text[i:j])
@@ -923,8 +1105,8 @@ test_ios_flow_lint.py, in class IosFlowSteps, 2 tests that read the same ios.yml
         self.assertEqual(sorted(p for r in runs for p in r.split(",")), sorted(big))
 ```
 
-- .github/workflows/exercise-clips.yml line 3: `(up to 20 at once).` becomes `(up to 40 at once: GitHub Pro, 18 Dec
-  2026).`; line 66 `      max-parallel: 20` becomes `      max-parallel: 40`.
+- .github/workflows/exercise-clips.yml line 3: `(up to 20 at once).` becomes `(up to 20 at once: half of GitHub
+  Pro's 40, so build checks keep the rest).`; `max-parallel: 20` stays.
 - .github/workflows/ios.yml about line 51: `the free plan runs 5 Macs at once` becomes `GitHub Pro also runs 5 Macs at
   once` (the rest of the line stays).
 - docs/system-map/features.json: on the line with `"id":"F-server-602"` append `; GitHub Pro: 40 jobs at once, 5
@@ -1107,6 +1289,19 @@ and every line it rewrote; commit messages keep their old numbers.
 - The scenario "a code push runs every heavy job" in openspec/changes/faster-check/specs/test-trust/spec.md (and in
   openspec/specs/test-trust/spec.md once faster-check is archived) names the removed job: delete the text
   "journeys-pictures, " from its THEN line.
+- The limits in other open specs (critic find 5; in each file `grep -rl` finds; after an archive the text sits in
+  openspec/specs/test-trust/spec.md):
+- faster-check scenario "two build checks side by side fit the account", THEN line. Old:
+  `- **THEN** they need at most 9 machines, so two build checks fit in the 20 jobs GitHub runs at once for the account`
+  New (2 lines):
+  `- **THEN** they need at most 11 machines, so two build checks and two whole phone runs fit in the 40 jobs GitHub`
+  `  Pro runs at once for the account (machine-wait, 18 Dec 2026)`
+- release-gate-per-test requirement "The re-runs start side by side and the release waits for them": the text
+  `into at most 3 partial runs per phone (every A..R chain part in one run)` becomes
+  `into at most phone_gate.RERUN_RUNS (6) partial runs per phone (every A..R chain part in one run)`.
+- its scenario "three runs": `- **WHEN** the parts to re-run are c, j and u750` becomes
+  `- **WHEN** the parts to re-run are c, j and u750, packed with a limit of 3 runs per phone`.
+- The system map's F-server-605 journey files: unchanged (about clip renders, which stay 20).
 
 ### C14. scripts/ci/land.py and scripts/ci/test_land.py (change 8 follow-ups)
 
@@ -1137,14 +1332,15 @@ test_land.py, 3 tests:
 
 ## Files
 
-The code commit (task 7.1) changes exactly: .github/workflows/ci.yml, .github/workflows/ios.yml,
+The code commit (task 8.1) changes exactly: .github/workflows/ci.yml, .github/workflows/ios.yml,
 .github/workflows/exercise-clips.yml, apps/mobile/qa/run-device-qa.sh, scripts/ci/journeys_last.py (new),
 scripts/ci/machine_load.py (new), scripts/ci/test_journeys_last.py (new), scripts/ci/test_machine_load.py (new),
 scripts/ci/test_faults.py, scripts/ci/prepush_fast.py, scripts/ci/qa_label.py, scripts/ci/phone_gate.py,
 scripts/ci/release_preflight.py, scripts/ci/qa_shards.py, scripts/ci/test_cloud_checks_guard_main.py,
 scripts/ci/test_qa_label.py, scripts/ci/test_test_faults.py, scripts/ci/test_prepush_fast.py,
 scripts/ci/test_ios_flow_lint.py, scripts/ci/test_phone_gate.py, docs/LANDING.md, docs/system-map/features.json,
-docs/changes/R-<n>.json (new), openspec/changes/machine-wait/clashes.txt (new), the faster-check spec file of C13,
+docs/changes/R-<n>.json (new), openspec/changes/machine-wait/clashes.txt (new), the faster-check and
+release-gate-per-test spec files of C13 (or openspec/specs/test-trust/spec.md where they were archived),
 openspec/changes/machine-wait/.openspec.yaml when task 0.2 added it, and each file that holds a scan_lines call
 outside the tests (C7), plus scripts/ci/land.py and scripts/ci/test_land.py (C14).
 
@@ -1152,12 +1348,12 @@ outside the tests (C7), plus scripts/ci/land.py and scripts/ci/test_land.py (C14
 
 | Touched part | Also used by | Still-works scenario | Test or flow that proves it |
 |---|---|---|---|
-| ci.yml journeys job: permissions and 3 new steps | every code push's build check; the robot's CI gate; chats that read the pictures | still works: one set of pictures; still works: a cancelled run joins nothing | test_cloud_checks_guard_main.py test_downloads_keep_their_names and test_the_last_journeys_part_joins_the_pictures; the artifacts list of the land branch's CI run (task 7.4) |
-| ci.yml: journeys-pictures job removed, tell-robot needs | the robot's run-end trigger (land.yml) | still works: the robot is told after every job | test_run_end.py (tell-robot needs every other job of ci.yml); the land.yml run after the branch's CI run (task 7.6) |
-| ci.yml scope level "light" | docs-only pushes | still works: a light push skips the journeys | the existing scope tests in test_cloud_checks_guard_main.py; the first paperwork push's CI run on main (task 7.9) |
+| ci.yml journeys job: permissions and 3 new steps | every code push's build check; the robot's CI gate; chats that read the pictures | still works: one set of pictures; still works: a cancelled run joins nothing | test_cloud_checks_guard_main.py test_downloads_keep_their_names and test_the_last_journeys_part_joins_the_pictures; the artifacts list of the land branch's CI run (task 8.4) |
+| ci.yml: journeys-pictures job removed, tell-robot needs | the robot's run-end trigger (land.yml) | still works: the robot is told after every job | test_run_end.py (tell-robot needs every other job of ci.yml); the land.yml run after the branch's CI run (task 8.6) |
+| ci.yml scope level "light" | docs-only pushes | still works: a light push skips the journeys | the existing scope tests in test_cloud_checks_guard_main.py; the first paperwork push's CI run on main (task 8.8) |
 | run-device-qa.sh maestro() wrapper | every Android phone flow (qa-device.yml, the release gate, nightly) | still works: a real failed step is never retried | test_qa_label.py MaestroWrapperRetries.test_a_real_failed_step_is_never_retried |
-| run-device-qa.sh upart() NO_RETRY branch | the 2 never-run-twice parts | still works: a green one-try part runs once | the phone run of this commit (task 7.5); MaestroWrapperRetries.test_one_try_part_after_a_step_is_not_retried |
-| qa_label.py driver rule | the fix list, the push holds (unknown_hold), the release gate's labels | the labeller calls the 17 Dec line a cloud fault | test_qa_label.py test_tf127_device_server_died_is_a_cloud_fault and the existing label tests |
+| run-device-qa.sh part_u731 and part_u775 `local` lines | the 2 never-run-twice parts | still works: a green one-try part runs once | test_qa_label.py RetryList.test_every_no_retry_part_names_itself; the phone run of this commit (task 8.5) |
+| qa_label.py driver rule | the fix list, the push holds (unknown_hold), the release gate's labels | the labeller calls the 17 Dec line a cloud fault | test_qa_label.py test_device_server_died_17_dec_is_a_cloud_fault and the existing label tests |
 | test_faults.py scan, check, next number, renumber | the release preflight (fault report), the CI step R-928, chats | still works: the check of main's log | test_test_faults.py (every existing test) and FaultIds; `test_faults.py check --ref origin/main` prints "ok" |
 | prepush_fast.py id_clash | every chat's push to land/ or main | still works: the overdue-unknown hold; still works: a push that does not change the fault log | test_prepush_fast.py UnexplainedRedsStopPushes (unchanged) and IdClashesStopPushes |
 | ios.yml share step and the new clock step | the iPhone run: share pictures and every later step's date | still works: every share flow still runs | test_ios_flow_lint.py (existing tests and the 2 new ones); the ios.yml diff holds only the planned lines (task 4.2) |
@@ -1165,17 +1361,23 @@ outside the tests (C7), plus scripts/ci/land.py and scripts/ci/test_land.py (C14
 | phone_gate.RERUN_RUNS 3 to 6 | release_preflight's partial runs; the robot's phone re-runs | still works: the release check's partial runs | test_phone_gate.py (the pack test with k=3 and the new test); the release tests in CI |
 | land.py state() own-file list | the wait guard (owed_hold) on every land/ branch | still works: the robot's other rules | test_land.py (every existing test) and the 2 new state tests (C14) |
 | land.py phones_state() file list | the phone planner (phone tests before landing) | still works: a branch without phone files lands as before | test_land.py PhonesBeforeLanding.test_state_without_phone_files_lands_as_before and test_phones_state_lists_both_paths_of_a_renamed_flow |
-| exercise-clips.yml max-parallel 40 | clip batches started by hand | exercise clips | the 2-line diff (task 5.3) |
+| exercise-clips.yml line 3 comment (max-parallel stays 20) | clip batches started by hand | still works: exercise clips render 20 at once | the 1-line diff (task 5.3) |
 | features.json rows F-server-602, F-server-613 | the next plan's impact scan | (map) | json.load prints nothing (task 5.4) |
 | docs/LANDING.md and the faster-check spec scenario | chats reading how landing works; the archived test-trust spec | still works: one set of pictures | the grep proofs of tasks 1.5 and 3.5 |
+| faster-check and release-gate-per-test spec lines | the archived test-trust spec | the open specs say the new limits | the grep proof of task 5.5 |
 
 ## Who sees what
 
+User states (new, returning, signed out, unverified, verified, paused, request pending, plan expired, no gym,
+offline, slow network, app killed mid-step, second phone) do not apply: this change runs only on cloud machines in
+GitHub Actions (Linux machines, Macs, cloud Android phones and the iPhone simulator) and in the push hook of a chat's
+own copy of the code. No member, gym owner, staff, trainer or HQ screen, message or price changes.
+
 | Who | What they see | What they can do |
 |---|---|---|
-| Owner | Build checks that end sooner; one pictures download per check, as today; a short report of the real speed gain after one busy day | Read the report; nothing to approve |
+| Owner | Build checks that end sooner; one pictures download per check, as today; a short report of the real speed gain before the change closes | Read the report; nothing to approve |
 | A chat or the landing robot pushing work | A push that would reuse a fault number main holds for another fault stops at once, with the one command that fixes it | Run that command, commit and push again |
-| The Android phone test runs | When the test driver on the cloud phone dies before a test's first step, that test gets one more try, even in the two tests that never run twice | Nothing: it happens by itself |
+| The Android phone test runs | When the test driver on the cloud phone dies before a test's first step, that test gets one more try. In the two tests that never run twice, a death after a step gets no second try (it would repeat a phone-changing step): that run stays red and is labelled a cloud fault, never an app bug | Nothing: it happens by itself |
 | The iPhone test run | The share-picture tests get 45 minutes instead of 32, and the Mac's clock is always put back afterwards | Nothing: it happens by itself |
 | Members, gym owners, staff, trainers, HQ | Nothing changes | Nothing new |
 
@@ -1186,7 +1388,7 @@ outside the tests (C7), plus scripts/ci/land.py and scripts/ci/test_land.py (C14
 | The last of the 3 journeys parts ends | The owner and chats reading test pictures | One pictures download for the whole check | The check's downloads list on GitHub | Within about 60 seconds of the last part's end (before: a median 5.4 minutes more, up to 15.8) |
 | A push repeats a fault number main holds for another fault | The chat that pushed | "the fault log's numbers clash with main's" and the renumber command | The push itself stops with that line | At once (seconds) |
 | The phone driver dies before a test's first step | The landing robot and the fix list | The test's one more try, then its real result; a cloud fault, never "unknown" | The phone run's log and its labels | In the same run |
-| A busy day on 40 machines ends | The owner | Minutes per check and the most machines used at once, against before | The planning chat's report | The next day |
+| The latest weekday on 40 machines is measured, before verify | The owner | Minutes per check and the most machines used at once, against before | The build chat's final report | Once, before the change closes; again after the first busy weekday when that day was quiet |
 
 ## Source of truth and refresh
 
@@ -1209,12 +1411,18 @@ step's limit and the clock step are iPhone only. Machine limits: 40 jobs at once
 
 - GitHub's step status can lag a few seconds. If two parts both see the other as still testing, nobody joins and the
   check keeps 3 part downloads (nothing is lost). Accepted: rare, and visible in the part's line.
-- A re-run attempt may meet the first attempt's merged download name; that join fails quietly and the part download
-  stays (the old pictures job had the same limit).
-- Exercise-clip batches can take all 40 machines while they run; they are started by hand only.
+- A re-run of one part sees the first attempt's join and joins nothing; its new part download stays (the old
+  pictures job had a similar limit).
+- A part stopped by its 30-minute limit never runs its decision step; if it ended last, nobody joins and the 3 part
+  downloads stay (that part is red anyway; critic find 12).
+- If GitHub shows a part's decision step more than 60 seconds late, both parts may join: the second merge finds no
+  part downloads and fails quietly.
+- Exercise-clip batches keep 20 at once (half of 40): a full batch of about 128 clips holds 20 machines for about
+  16 minutes.
 - A one-try part whose flows share one test-output folder: an earlier flow's COMPLETED step blocks a later flow's
   retry. Safe side: no second run on a changed phone.
 - renumber rewrites the branch's added lines that name the old number; a line that meant main's fault changes too.
   Every rewritten line is printed so the chat can check it before committing.
-- 40 machines exist only once the owner's upgrade is active; until then the measurement waits (D6).
+- 40 machines exist only once the owner's upgrade is active; until then the peak stays at 20 and pro-gain.md says the
+  planning chat measures again (D6).
 - The 40-machine gain is a replay model until the measurement proves it.

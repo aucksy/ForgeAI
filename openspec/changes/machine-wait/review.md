@@ -37,7 +37,9 @@ Answer: accepted. part_state breaks the tie. For another part that has not ended
 its step "Is this the last journeys part?" in progress: the higher part number joins (the lower answers "not");
 that step completed: its join step "One set of UAT pictures (dashboard-uat-pictures)" started, or completed and not
 skipped, means it joins ("not"); completed and skipped means it ends without joining (counts as ended); not listed
-or queued means "wait". Four new pure tests; the spec scenario is rewritten.
+or queued means "wait". Four new pure tests; the spec scenario is rewritten. Planning hand-over 7 adds one rule: the
+join step is read for every other part first, ended or not, so a part that joined and then ended is never joined
+again.
 
 ### 4. B: the spec delta no longer fits main
 Find: test-trust now exists on main. The proposal still says it is not on main and lists it as new; the "(today)"
