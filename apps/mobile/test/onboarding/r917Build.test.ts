@@ -120,11 +120,14 @@ describe('R-917 the verify screen', () => {
 });
 
 describe('R-917 after the verify', () => {
-  it('found on the welcome: straight into the app, then the Gym tab once (no setup questions)', () => {
+  it('found on the welcome: straight into the app, then the Workout tab once (no setup questions); Skip for now: the Gym tab', () => {
     const api = read('onboarding/gymFirstApi.ts');
     expect(api).toContain('await finishStraightIn(firstNameOf(j.firstName), j.gymName)');
-    expect(api).toContain('landOnGym: true');
+    // R-1099 F445 (design W2): a verified welcome lands on the Workout tab with the verified card.
+    expect(api).toContain('landVerified: j.gymName');
     const layout = read('app/_layout.tsx');
+    expect(layout).toMatch(/const verifiedAt = takeLandVerified\(\);\s*if \(verifiedAt !== null\) \{\s*router\.replace\('\/workout'\);/);
+    // "Skip for now" (not verified) still opens the Gym tab once.
     // e93a2b6a8: a gym with a shop opens its tab on Shop, so the welcome asks for "My gym" first.
     expect(layout).toMatch(
       /const landed = takeLandOnGym\(\);\s*if \(landed\) \{\s*requestGymSection\('gym'\);\s*router\.replace\('\/shop'\);/,
@@ -176,7 +179,8 @@ describe('R-917 E: a member of another gym (F324)', () => {
   });
   it('after a join without a proof: the verify screen, never the old pop-up', () => {
     expect(invite).not.toContain('offerVerifyAfterJoin(');
-    expect(invite).toContain("'/verify-gym'");
+    // R-1099 F445 (design W3): the path is built by verifyPathAfterJoin ('/verify-gym', plus from=gym from the door).
+    expect(invite).toContain('router.replace(verifyPathAfterJoin({ checkIn: then === \'checkin\', fromDoor }) as never)');
   });
 });
 
@@ -196,10 +200,10 @@ describe('R-917 issue B: phone sign-in\'s straight-in join shows the switches an
 });
 
 describe('R-917 the Gym tab verify card (D)', () => {
-  it('NO_PHONE shows "Verify with WhatsApp", opening /verify-gym', () => {
+  it('NO_PHONE shows "Verify with WhatsApp", opening /verify-gym (R-1099 F445: from=gym, so found returns to the Gym tab)', () => {
     const card = read('shop/MembershipCard.tsx');
     expect(card).toContain("v.action === 'verify'");
-    expect(card).toContain("router.push('/verify-gym' as never)");
+    expect(card).toContain("router.push('/verify-gym?from=gym' as never)");
   });
 });
 
