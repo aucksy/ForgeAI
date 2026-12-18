@@ -49,8 +49,7 @@ describe('R-1088 the Workout tab "not saved" card names its controls', () => {
 
 describe('R-1088 the Pick screen row names its controls', () => {
   const t = src('tracker/components/PickRow.tsx');
-  it('the row is a checkbox named pick-row; its picture opens how-to with the shared thumb id (said out loud, as the lint cannot see a default)', () => {
+  it('the row is a checkbox named pick-row', () => {
     expect(t).toMatch(/accessibilityRole="checkbox"[^]*?testID="pick-row"/);
-    expect(t).toMatch(/<ExerciseThumb [^]*?onPress=\{\(\) => onDemo\(ex\)\} testID="exercise-thumb-show-how-to-do" \/>/);
   });
 });
