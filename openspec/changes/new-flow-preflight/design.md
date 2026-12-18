@@ -415,3 +415,96 @@ or the soft rewrite is broken). The bad unit sample has 2 failing cases; the lan
 - The import scanner can miss an import made by a computed string; vitest's own graph is the safety net for vitest
   tests, and node tests rarely build import paths.
 - Soft checks can list follow-on failures after a real one; the report lists them in order, so the first is the lead.
+
+## A3 Kept app and pinned tools
+
+Pilot minutes this part saves on a test-only round (tryout-pilot.md): Android build 20.2 of 73.3 minutes, iPhone build
+31.5 of 117.7, about 51 machine minutes a round.
+
+### A3.1 One key script for both phones
+
+- New `scripts/ci/app_key.py <android|ios> "<image string>"`, importing `app_input` and `key_of` from
+  ios_app_key.py (lines 25 and 44; that file stays, so nothing that calls it breaks).
+- **Android** = the app files (`app_input`: apps/mobile except qa/ and test/, packages/, the root package files,
+  scripts/patch-native.js, the exercise-pictures action and docs/exercise-library/repdb-match.json) + the whole
+  `build:` job of qa-device.yml (from its line `  build:`, line 132, up to the next job line `  device-qa:`, line
+  218), which holds the stand-in list (`qaStandIns`, line 184) + the image string `"$ImageOS $ImageVersion" + the
+  first line of java -version`. So a stand-in change moves the key (spec scenario).
+- **iPhone** = today's key (app files, ios.yml "Set up Node" line 176 to "Boot an iPhone simulator" line 439, image
+  and Xcode) + the trial's switches from ONE table. Today the rule lives twice: line 154 adds `+memberPlan` to the key
+  for ios-r950 and ios-r1014, and line 226 adds `memberPlan` to the build for the same two names; a third trial with a
+  switch could update one and miss the other. New: env `TRIAL_SWITCHES: "ios-r950:memberPlan ios-r1014:memberPlan"`
+  at the top of ios.yml and `scripts/ci/ios_switches.py "$ONLY"`, which prints the switch list. Line 154 becomes
+  `img="$img +$(python3 scripts/ci/ios_switches.py "$ONLY")"` and line 226 reads the same script. A unit test fails
+  when ios.yml names `memberPlan` (or any `qaStandIns` entry added by trial) in a run line outside that table.
+- Not covered, and they build as today: qa-journeys.yml and qa-conditions.yml (their own stand-in lists, lines 81 and
+  126).
+
+### A3.2 Finding a kept app from any branch
+
+An Actions cache is readable only from its own branch and from main, so a cache alone cannot carry preview/x's app to
+lab/x. The kept app therefore lives in two places:
+
+1. **An artifact named by key** on every branch: `qa-apk-<key>` (Android, about 40 MB, 3 days as today, line 216) and
+   `ios-app-<key>` (iPhone, about 45 MB, 3 days).
+2. **main's cache** under the same key (saved on main only).
+
+`scripts/ci/kept_app.py find <name>` asks `GET /repos/{repo}/actions/artifacts?name=<name>` (newest unexpired
+first) and prints the run id; the job then uses `actions/download-artifact@v4` with `run-id` and `github-token`
+(`actions: read`). When none is found it tries `actions/cache/restore@v4` with `lookup-only` first. When both miss,
+the job builds as today and keeps the app both ways.
+
+- qa-device.yml `build:` gains first steps "App key" and "Find a kept app"; every build step gets `if: steps.kept.
+  outputs.found != 'true'`; the job outputs `app_key` and `app_run_id`. device-qa's "Get the APK built for this run"
+  (lines 240-244) downloads `qa-apk-<key>` from `app_run_id`; "Same APK as every other shard" (line 246) stays.
+- ios.yml keeps its cache restore (line 162) and adds the artifact lookup before it; its cache save (line 314) gets
+  `if: github.ref == 'refs/heads/main'`, and an artifact upload `ios-app-<key>` runs on every branch.
+
+### A3.3 The cache stays under 10 GB
+
+Measured 18 Dec 2026 (`gh cache list`): 78 caches, 10.70 GB. setup-java Gradle caches 5.55 GB (3 of 1.85 GB: main,
+preview/main, preview/f408-proof; from preview.yml line 65 `cache: gradle`), ios-app 3.01 GB (67 entries), npm caches
+2.13 GB (Linux 1.22, macOS 0.91); 6.96 GB sits on branches other than main.
+
+- preview.yml: drop `cache: gradle` (line 65); add `actions/cache/restore@v4` for `~/.gradle/caches` and
+  `~/.gradle/wrapper` (key `gradle-<os>-<hash of the android gradle files>`, restore key `gradle-<os>-`) on every
+  branch, and `actions/cache/save@v4` only when `github.ref == 'refs/heads/main'`. main's copy is refreshed by the
+  preview build dispatched on main (it ran on 18 Dec 2026, run list).
+- ios.yml saves its app cache on main only (A3.2); branch apps live as 3-day artifacts.
+- land.yml, after a branch lands: delete every cache whose ref is that land/ branch (`gh cache list --ref
+  refs/heads/land/<x> --json id` then `gh cache delete <id>`, `actions: write`).
+- `scripts/ci/cache_budget.py` runs after every cache save: when the total is 9.5 GB or more, it deletes kept apps
+  (`ios-app-*`, `qa-apk-*`) oldest first until the total is under 9.5 GB; it never deletes main's newest Gradle or npm
+  cache. Unit test with a fake cache list.
+
+Expected after the build: about 1.85 GB Gradle + about 2 GB npm + a few main apps, well under 10 GB.
+
+### A3.4 Maestro pinned, versions recorded
+
+- Six workflows install the newest Maestro today: ios.yml 643, qa-conditions.yml 249, qa-device.yml 267,
+  qa-journeys.yml 115, store-shots.yml 80, watch-lock.yml 64. All six switch to one composite action
+  `.github/actions/install-maestro/action.yml`, the only place the version lives: `MAESTRO_VERSION=<pin> bash` on
+  the official install script, 3 tries as qa-device.yml 266-270, then `maestro --version` written to
+  `MAESTRO_VERSION_USED` in `$GITHUB_ENV`.
+- The pin is the newest release at build time (`gh api repos/mobile-dev-inc/maestro/releases/latest`), which is what
+  every run installs today, so pinning changes nothing on day one. A bump is a change of its own; the action is a lane
+  file (A1.10), so a bump runs the samples.
+- `test_tool_pins.py`: no workflow but the action holds `get.maestro.mobile.dev`; every workflow that runs `maestro`
+  uses the action; the pin is a plain x.y.z.
+- Every run and round writes `versions.json` and a summary line: Maestro (`maestro --version`); Android system image
+  (the `system-images;android-<api>;google_apis;x86_64` line with its revision from `sdkmanager --list_installed`,
+  qa-device.yml 280-301, plus `getprop ro.build.fingerprint`); iPhone runtime (identifier and build version of the
+  runtime ios.yml picks at lines 857-864, from `xcrun simctl list runtimes -j`) and Xcode. The result record (A1.8)
+  carries the same three, and a try-out counts only when all three match the shared run's.
+
+### A3 risks
+
+- The weekly runner image update moves both keys, so the first round after it builds again (as the iPhone key does
+  today).
+- A newer runtime picked by ios.yml stops older try-outs from counting; the gate then asks for a new round, which is
+  the intended, safe side.
+
+## A4-A6 (next helper)
+
+To be written: A4 one gate before any shared run, A5 push checks without holes, A6 selector and state check (including
+the variants file the A1.7 report reads: `{flow: {line: [variant words]}}`).
