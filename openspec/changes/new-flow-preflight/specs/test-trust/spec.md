@@ -149,6 +149,17 @@ it: its 3 to 5 most-used callers per screen first, then one whole run of that ph
   (the TF-071 case)
 - **THEN** the round runs a and c on the new app, though their files did not change
 
+#### Scenario: an app version change
+- **WHEN** the push changes the "version" line of apps/mobile/app.json (the TF-084 u198 case: 0.82.0 to 0.83.0 showed
+  the 0.83.0 What's new entry and pushed an older entry's link off the list)
+- **THEN** the change counts as a change to the What's new code, and the round runs every flow that reaches What's new
+  (DECIDED, testing chat, 19 Dec 2026, decision (10) A)
+
+#### Scenario: replays of the selection rows
+- **WHEN** the plan is replayed for a selection row (TF-027, TF-071, TF-084, TF-119, TF-120) with the head = the commit
+  that made the row's fault and the base = that commit's parent (one fault commit per flow when a row names several)
+- **THEN** the plan names the row's flow (DECIDED, testing chat, 19 Dec 2026, decision (8))
+
 #### Scenario: a test-only change
 - **WHEN** the push changes only flow files
 - **THEN** the round runs only those flows (and the callers of any changed shared step) on the kept app
@@ -176,6 +187,12 @@ both phones SHALL run on both.
 #### Scenario: a part that leans on an earlier part
 - **WHEN** the tried flow's part reads data an earlier part makes (the TF-027 case)
 - **THEN** that earlier part runs first in the same round
+
+#### Scenario: another branch's red flow in the same part
+- **WHEN** an Android try-out runs a part, and a flow in that part that the branch did not change or affect goes red
+- **THEN** that flow still runs (so seeds and earlier flows of the part make the start state), but its red does not stop
+  the part and is not judged; the branch's own flows still run and are judged (DECIDED, testing chat, 19 Dec 2026,
+  decisions (9) and (11) A; the iPhone already skips such flows)
 
 #### Scenario: an iPhone flow runs alone with what it leans on
 - **WHEN** .maestro/ios/f438a-pick.yaml is tried
