@@ -413,7 +413,8 @@ describe('U1014 negative: nothing made up keeps the server answer, unchanged', (
   - 18 Dec 2026: the first trial 50161032353 (head 13a7848f1) proved nothing. Attempt 1: GitHub never gave the check
     job a Mac (cloud, other-time-lost.md). Attempt 2: red on both sizes in section 4, because the test tapped "Start
     again" just as the card changed on purpose at 20 s: a faulty test, TF-128, fixed in 51c5bf733 (the flow now
-    waits for the changed card). A new trial on the head with the fix follows.
+    waits for the changed card). New trial on the head with the fix (d213cda11): run 50201804781 (only=ios-r917,
+    started 18 Dec 01:31 UTC; not read yet). The landing robot also runs ios-r917 in its own iPhone batch.
 
 ## 5. Docs, map, release block, land and verify
 
