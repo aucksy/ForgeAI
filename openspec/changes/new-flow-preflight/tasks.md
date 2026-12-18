@@ -1424,7 +1424,11 @@ boundary is "Set up Node".
           self-test files and every file or folder they open. The step "Build-check scope guard (R-887)" [355]
           lists `scripts/ci/qa_label_fixtures/` and every `fixtures/` folder under scripts/ci (`find scripts/ci
           -type d -name "fixtures*"`). The step "Phone-test words still in the app (TF-031)" [195] lists the test
-          folders `apps/mobile/test/` and `scripts/ci/` (TF-133: an old line quoted in a test).
+          folders `apps/mobile/test/` and `scripts/ci/` (TF-133: an old line quoted in a test). The steps "Flows
+          and journeys that check what you changed (R-895)" [253] and "Stale-test guards (R-1050)" [406] list
+          `apps/mobile/src/ apps/dashboard/src/ apps/mobile/test/ apps/dashboard/e2e/ apps/mobile/qa/ .maestro/`
+          plus their own scripts and allow-list files (review input f: a pinned app line changed in the same branch
+          was caught only in CI; task 5.11 (c)).
       (b) The 4 paths in prepush_fast.py `READS` [274-279] and the 2 in `NAMED_NOT_READ` [282-287] each appear in
           their step's new READS list (NAMED_NOT_READ's "docs/" for the scope guard becomes its fixture folders and
           the docs files its READ_BY_CODE list names).
@@ -1619,6 +1623,39 @@ boundary is "Set up Node".
           origin --delete lab/tryout-checks`.
       Cases: qa-tryout.yml has job `checks`; android-app, ios and code each need it; checks uploads
       `tryout-checks`; the syntax step is the first run step after the installs.
+
+- [ ] 5.11 The checks chats met only in CI run before the push and after a merge of main (design A5.1 "Words,
+      What's new and pinned lines"; review inputs d and f); proof: new cases in scripts/ci/test_prepush_fast.py, red
+      before, green after. Replaces: finding these in land CI (F438 runs 50310099753, 50330925246 and 50334907888,
+      about 15 minutes each).
+      Spec: "Every quick check declares what it reads and runs before the push" (scenarios "a docs file a guard
+      reads", "nothing left out silently"). Rows: F438 runs 50310099753, 50330925246, 50334907888.
+      (a) Help articles: when the push changes deploy/panel/helpArticles.js or deploy/panel/helpArticles.test.mjs,
+          prepush_fast.py runs `node --test deploy/panel/helpArticles.test.mjs` (plain node, no npm install; the
+          node path prepush already finds); a failure is a problem line like any step; with no node it prints
+          `help-article test: land CI runs it (node not found)`.
+      (b) What's new: when the push changes apps/mobile/src/lib/whatsNew.ts, it runs `python3 -m unittest discover
+          -s scripts/ci -p 'test_release_notes_check.py'` (ci.yml "Release notes scripts" [384]) and `python3
+          scripts/ci/release_notes_check.py "<expo.version of apps/mobile/app.json>"
+          apps/mobile/src/lib/whatsNew.ts`, the non-strict form release-apk.yml uses for a manual run [115] (the
+          stability flag and the line caps are read there; ci.yml runs only the self-test).
+      (c) Pinned app lines and changed words (input f): the ci.yml steps "Flows and journeys that check what you
+          changed (R-895)" [253] and "Stale-test guards (R-1050)" [406] run on the pushed diff with `BEFORE` = the
+          push's base. Task 5.3 gives each a READS list holding apps/mobile/src/, apps/dashboard/src/,
+          apps/mobile/test/, apps/dashboard/e2e/, apps/mobile/qa/, .maestro/ and its own scripts and allow-list
+          files, so task 5.4 rule (1) runs them whenever a push changes an app or test line. When either step sits
+          after "Install JS dependencies" (outside the quick list), prepush_fast.py runs its python lines directly
+          (`flows_to_check.py --gate --base <base> --head <sha>`, `changed_words_guard.py --base <base>`,
+          `fixed_dates_guard.py --base <base>`) under the same rule.
+      (d) After a merge of main: new scripts/githooks/post-merge (mode 100755, LF endings, same first line as
+          scripts/githooks/pre-push) whose only command is `python3 scripts/ci/prepush_fast.py --after-merge ||
+          true`. New flag `--after-merge`: runs (a) to (c) on `ORIG_HEAD..HEAD`, prints each problem, and always
+          exits 0 (a merge is never blocked; the next push is).
+      Cases: a push changing deploy/panel/helpArticles.js plans exactly the `node --test` line; a push changing
+      whatsNew.ts plans the two release-notes lines with app.json's version; a push changing
+      apps/mobile/src/x.tsx runs the R-895 and R-1050 lines with the push's base; a push changing only docs/a.md
+      plans none of them; `--after-merge` with a failing fake check prints its lines and exits 0;
+      scripts/githooks/post-merge exists, is mode 100755 in `git ls-files -s` and holds the exact line.
 
 ## 6. A6 Selector and state check (scripts/ci, .github/workflows/ci.yml)
 

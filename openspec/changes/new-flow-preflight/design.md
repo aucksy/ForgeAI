@@ -797,6 +797,12 @@ only (seconds, against today's 60 to 163 s whole-run times measured on this lapt
   push prints `<step>: self-tests not run here (no script changed); land CI runs them`. Pattern test (18 Dec 2026):
   it matches 41 of the 48 `unittest` lines in the check job; the other 7 carry extra flags or `-s` paths and always
   run.
+- **Words, What's new and pinned lines (review inputs d and f):** a push that changes the help articles runs
+  `node --test deploy/panel/helpArticles.test.mjs` (plain node, no npm install); one that changes the member What's
+  new runs release_notes_check.py the way release-apk.yml does; the R-895 and R-1050 guard steps (changed words, a
+  pinned app line) declare apps/mobile/src/ and the test folders in their READS, so any app-line change runs them on
+  the pushed diff. A new post-merge hook runs the same checks after a merge of main and never blocks. Replaces:
+  finding them in land CI (F438 runs 50310099753, 50330925246, 50334907888). Task 5.11.
 - **The try-out runs the slow ones first** (no list to carry: it runs every step the diff touches, slow or not).
   qa-tryout.yml's new first job `checks` (ubuntu-latest, about 2 minutes) runs `maestro check-syntax` (A5.2) and every check step whose
   READS the round's diff touches (the same picker, `prepush_fast.py --ci-steps --base <base>`, no timeout). The phone

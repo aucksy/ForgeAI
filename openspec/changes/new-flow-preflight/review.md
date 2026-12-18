@@ -128,13 +128,14 @@ c. **features.json gives F-server-623 to two rows.** Fix in plan (done): task 7.
    hand in a merge). Also found: gym-links-open-the-app task 7.3 names "row F-server-623 (its switch line)" for
    JOIN_LINK_PLAY, which matches neither row (both have switch "none"); left for that change.
 
-d. **Chat reports: help-article words and the What's new stability flag were found in CI.** Fix in plan: new task
-   5.11 and design A5.1 (a plain node and Python run before the push and after a merge of main; replaces finding them
-   in land CI).
+d. **Chat reports: help-article words and the What's new stability flag were found in CI.** Fix in plan (done): new
+   task 5.11 (a) and (b) and design A5.1 (`node --test deploy/panel/helpArticles.test.mjs` and release_notes_check.py
+   before the push, and after a merge of main through the new post-merge hook, task 5.11 (d); replaces finding them
+   in land CI, F438 runs 50310099753 and 50330925246).
 
 f. **Chat report (3rd of its kind, F438 CI run 50334907888, about 15 min): a test pinned an exact app line, the app
    line changed in the same branch, and the stale-test / changed-words guard (R-895 / R-1050 family, plain Python,
-   no packages) caught it only in CI.** Fix in plan: new task 5.11 also runs that guard on the pushed diff before
+   no packages) caught it only in CI.** Fix in plan (done): new task 5.11 (c) also runs that guard on the pushed diff before
    the push (and after a merge of main), and task 5.3 gives its step a READS list holding apps/mobile/src/ and the
    test folders, so task 5.4 rule (1) runs it whenever a push changes an app line. Replaces: finding a pinned stale
    line in CI.
