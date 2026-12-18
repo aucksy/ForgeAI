@@ -7,6 +7,29 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-1092. His F396 yes, the onboarding switch, the live-server proof rule, and the 1a faulty tests - 18 Dec 2026
+
+**His words (main intake chat, 18 Dec 2026):** "First of all, I want the faulty test situation logged in the file
+that is called time lost because of faulty test in the docs folder, and then also share the details of it to this
+chat called faulty tests root cause and a framework, and I'll talk to it about it." / "Okay, so okay, I approve the
+F396 plan, trusting your decisions there." / On when 1a's Android QR-to-Play switch goes on: "it's part of onboarding
+journey, isn't it? And I told you that is my first priority. The onboarding journey on both phone needs to be
+perfected so I can start onboarding real gym members. So you don't have to ask me when it does go on. It is the
+priority. So anything that has to do, with getting the onboarding journey out, we are doing all of it." / On the
+proposed rule: "Okay, pick it as a normal rule, but if it has costed us time and money, then I just want to ensure
+that normal rule will be followed."
+
+**What I did:**
+- The 3 faulty tests of the 1a build (branch build/r1081-onboarding, numbered TF-123..125 there) are now on main as
+  TF-132, TF-133, TF-134 in docs/TIME-LOST/time-lost-to-faulty-tests.md and docs/qa/test-faults.jsonl (main already
+  had a different TF-123; TF-126..131 are taken on other branches). The 1a build chat drops its own 3 rows when it
+  takes main, so they land once.
+- Sent the details to the chat "Faulty tests: root cause and a framework to end them".
+- F396 (gym-links-open-the-app): his yes passed to the planning chat for its Gate. The switch timing is ours to
+  decide inside the onboarding work; no more asks to him on onboarding timing.
+- Rule live-server-proof (normal): openspec/config.yaml (a tasks rule and the archive rule), the quality playbook,
+  and D:/Brain/How I Like Things/live-server-proof.md.
+
 **17 Dec 2026 evening: HIS ANSWERS to #105 questions 2 and 3 (intake chat), quoted exactly:** "Yeah, let's close the money gap
 after the onboarding journey, but let's not start it alongside it. I want to ensure that we will have enough limit left to close
 the onboarding journey first, but right after it, this gotta be something we pick up next" and "Yeah, I agree. QR can be a backup
