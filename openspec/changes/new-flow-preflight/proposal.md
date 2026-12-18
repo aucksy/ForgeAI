@@ -549,7 +549,7 @@ None. Members, owners, staff, trainers and HQ see nothing new and lose nothing.
 - Source: my find (F406 replay of 55 faulty reds, F438 part A, try-out pilot; 18 Dec 2026)
 - Card: R-1099 (12b to 12d stay under R-1099)
 - Split: this folder carries 12a only; 12b fence-and-shared-steps, 12c faulty-red-measure and 12d rules-checked-by-machine get their own folders, in that order
-- Critic review: pending (goldfish-critic after specs, design and tasks)
+- Critic review: done 18 Dec 2026, review.md; plan fixed
 - Preview: no: no change to what a member sees or does in the Android app
 - Owner yes: "Yes, go" (2026-12-18 13:36 UTC, chat 934d14cf)
 - No new design: test tools only; no screen, card or words users read change

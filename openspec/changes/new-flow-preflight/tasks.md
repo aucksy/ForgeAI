@@ -42,7 +42,7 @@ PyYAML note for every workflow test: `yaml.safe_load` reads the key `on:` as the
 - [ ] 0.2 The card: docs/changes/R-1099.json does not exist on main (checked 18 Dec 2026), so create it by copying
       docs/changes/_TEMPLATE.json and setting exactly: `"id": "R-1099"`, `"title": "A new or changed test proves
       itself in a try-out before any shared run (12a)"`, `"lane": "full"`, `"family": "a new or changed test met its
-      first run inside a shared run"`, `"approved_by": "\"Yes, go.\" (2026-12-18 13:36 UTC)"`, `"status":
+      first run inside a shared run"`, `"approved_by": "\"Yes, go\" (2026-12-18 13:36 UTC)"`, `"status":
       "active"`, `"screens": []`, `"neighbour_screens": []`, every other key as in the template. Commit it alone
       (subject `R-1099 12a card`). Proof, pasted under this task: `python scripts/ci/card_check.py --base "$(git
       merge-base origin/main HEAD)" --head HEAD` run locally (git and Python only, seconds) exits 0.
@@ -2158,3 +2158,7 @@ backed up, edited in place and never committed.
   sits in a flow folder (task 5.10 copies it into tryout-samples only on the throw-away branch lab/tryout-checks).
 - (5) Design A4.3's hold placement would still let the robot start phone items. Answer: follow task 4.8: it empties
   `phones["items"]` when the branch is held (land.py starts items even when a branch is held [1013]).
+- (6) Review input e (18 Dec 2026): the database tests in supabase/tests have no try-out path, because there is no
+  local database and no lab/ round can run them, so a new or changed database test still meets its first run in a
+  shared run. Not in 12a's scope; question for 12b: give supabase/tests a try-out path (for example a throw-away
+  database in the round), or keep them outside the gate and say so in the spec.

@@ -287,11 +287,9 @@ designed optional steps or the shared pause. A run with warnings SHALL never rea
 ### Requirement: Try-out results are kept by exact versions
 
 Each round SHALL record, per test and phone profile, its verdict keyed by git's file ids of the test and every
-sub-flow or source file it runs, the branch's change key (the patch id of its own code diff) and the Maestro version,
-with the app key, system image and runtime versions kept for information, where the gates read it in seconds without
-downloading pictures. A result SHALL count only for those exact file ids, the same non-empty change key and the same
-Maestro version; the app key, image and runtime SHALL never be compared, because a gate off a GitHub machine cannot
-work them out.
+sub-flow or source file it runs, the branch's change key and the Maestro version, where the gates read it in seconds
+without downloading pictures. A result SHALL count only for those exact file ids, the same non-empty change key and
+the same Maestro version.
 
 #### Scenario: the same file on another branch
 - **WHEN** lab/x's round was clean for flow file id B with change key C, and land/x holds B with change key C
@@ -775,10 +773,9 @@ False.
 ### Requirement: Every quick check declares what it reads and runs before the push
 
 Each ci.yml check step's script SHALL declare the paths it reads, and a test SHALL pin that every step has one. A
-push that changes a declared path SHALL run that step before the push on just the changed files (flow lints with
---files). A step still over 60 seconds on them SHALL say where it runs instead: the try-out on a lab/ push, land CI
-on any other push. A step whose declared paths the push does not change SHALL not run before the push and SHALL say
-that land CI runs it. No step SHALL be skipped silently or for its past time alone.
+push that changes a declared path SHALL run that step before the push on just the changed files. A step over 60
+seconds on them SHALL say where it runs instead; a step whose paths the push does not change SHALL not run and SHALL
+say that land CI runs it. No step SHALL be skipped silently.
 
 #### Scenario: the tap lint before the F438 push
 - **WHEN** a push changes a flow and the tap lint once took over 60 s here
@@ -813,11 +810,9 @@ that land CI runs it. No step SHALL be skipped silently or for its past time alo
 
 ### Requirement: maestro check-syntax replaces the home-made parse step
 
-ci.yml SHALL run a flow syntax check with no Maestro and no Java (scripts/ci/flow_syntax.py, Python engine) on the
-changed Android and iPhone flow files in place of the "Phone-test files parse" step, and every try-out round SHALL run
-the syntax check first, using `maestro check-syntax` there only when it is proven at the pinned version. Before the
-push the Python check SHALL run; a Maestro check SHALL run only when the laptop has the pinned Maestro, otherwise the
-push SHALL say that the try-out runs it.
+ci.yml SHALL run a flow syntax check with no Maestro and no Java on the changed Android and iPhone flow files in place
+of the "Phone-test files parse" step, and the same check SHALL run before the push. Every try-out round SHALL run the
+syntax check first, with `maestro check-syntax` there only when it is proven at the pinned version.
 
 #### Scenario: a flow file that does not parse
 - **WHEN** a pushed flow file does not parse (the TF-014 case)
