@@ -124,7 +124,7 @@ it: its 3 to 5 most-used callers per screen first, then one whole run of that ph
 
 #### Scenario: a new Android flow
 - **WHEN** a chat pushes lab/f438 with a new apps/mobile/qa/uat-x.yaml
-- **THEN** qa-tryout.yml runs uat-x in a round named "Try-out (f438)", and no ci.yml run starts for that push
+- **THEN** qa-tryout.yml runs uat-x in a round named "Try-out (lab/f438)", and no ci.yml run starts for that push
 
 #### Scenario: a changed flow
 - **WHEN** the push changes three steps of an existing flow
@@ -200,10 +200,10 @@ both phones SHALL run on both.
 
 ### Requirement: A try-out softens steps only in its own copy, in sections
 
-In the runner's temporary copy only, a try-out SHALL make each step of the tried flow optional (its sub-flow calls
-too) and record which steps it changed; a sub-flow's own steps only when that sub-flow is new or changed (decision
-D3). A section SHALL end after 3 warnings in a row; the next SHALL start from its own known screen, by the flow's
-`# section:` marks or else its top-level blocks. Retries SHALL be off (QA_RETRY=0, QA_NO_RESET=1).
+In the runner's temporary copy only, a try-out SHALL wrap each step of the tried flow (its sub-flow calls too) in an
+optional block, so the step keeps its strict wait, and record which steps it changed; a sub-flow's own steps only
+when that sub-flow is new or changed (D3). A section SHALL end after 3 warnings in a row; the next SHALL start from
+its own known screen (see the section scenarios). Retries SHALL be off (QA_RETRY=0, QA_NO_RESET=1).
 
 #### Scenario: one missed step no longer wrecks the rest
 - **WHEN** the pilot's fault (c) leaves the first workout unfinished
@@ -225,15 +225,18 @@ D3). A section SHALL end after 3 warnings in a row; the next SHALL start from it
 
 #### Scenario: a flow with no section marks
 - **WHEN** a tried flow has no `# section:` line
-- **THEN** each top-level block of the flow is a section
+- **THEN** each dash-line header (`# ---------- <name>`) whose first step opens a known screen (launchApp, openLink,
+  stopApp, or a runFlow of sub-back-to-tabs.yaml) starts a section; a header whose first step is not a known start
+  does not split, and a flow with no such header is one section
 
 #### Scenario: iPhone sections
 - **WHEN** an iPhone flow is tried
 - **THEN** the same softening, the 3-warning end and the section starts apply
 
 #### Scenario: a step Maestro cannot soften
-- **WHEN** a runScript step fails or the phone drops in the middle of a section
-- **THEN** that section ends with the fault named, and the next section starts from its own screen
+- **WHEN** a runScript or evalScript step fails, or the phone drops, in the middle of a section
+- **THEN** the flow stops there, the report names that step and lists the sections not tried, and the round never
+  reads "clean"
 
 #### Scenario: no second try inside a round
 - **WHEN** a part goes red in a round
@@ -268,9 +271,9 @@ designed optional steps or the shared pause. A run with warnings SHALL never rea
 - **THEN** the fault line names both words
 
 #### Scenario: a slow screen
-- **WHEN** a softened 7-second look warned and the design's slow-screen test shows the target came within the strict
-  17 seconds
-- **THEN** the line reads "slow screen", it does not count as a fault, and the strict shared run decides
+- **WHEN** a softened look's target appears after 7 seconds but within 17 seconds
+- **THEN** the look passes as in a strict run, because the step keeps its strict wait inside the wrapper, and no fault
+  is counted
 
 #### Scenario: few pictures
 - **WHEN** a round finds 4 faults

@@ -1,0 +1,334 @@
+# Design: a new or changed test proves itself in a try-out first (12a, new-flow-preflight)
+
+## Context
+
+The proposal (12a, parts A1 to A6) and the delta spec (specs/test-trust/spec.md) say WHAT. This file says HOW, so a
+medium-effort builder needs no decision. Build order (proposal): A5, A6, A3, A1, A2, then A4. This file holds A1 to
+A3; A4 to A6 follow in the next part of this file.
+
+**Archive order.** `openspec validate new-flow-preflight --strict` passes with one expected INFO: "Archive would
+refuse ... MODIFIED ... not found". The MODIFIED requirement "A red Android phone run on a land/ branch re-runs once
+by itself" lives in landing-train's delta, not yet in openspec/specs. landing-train must be archived before 12a.
+
+**Spec refinements made with this design (18 Dec 2026).** Three scenario edits in "A try-out softens steps only in its
+own copy, in sections", all from the evidence below: (1) a step is softened by wrapping it, so it keeps its strict
+17-second wait, and "a slow screen" now simply passes; (2) a flow with no `# section:` marks splits at its dash-line
+headers whose first step opens a known screen, not at "its top-level blocks" (the proposal's words: the F438 flow's
+real steps all sit inside 3 top-level `runFlow: when:` blocks, so top-level blocks would give 3 sections, one per run);
+(3) a failed runScript or evalScript stops the flow, and the report lists the sections not tried. A fourth, in "A lab/
+push starts a try-out round": the round's name reads "Try-out (lab/f438)", because a GitHub run name cannot cut the
+"lab/" prefix (A1.1).
+
+**Evidence read for this design** (pilot run 50285668965, branch try/pilot-f438, artifact qa-out-partial, 4
+commands.json files):
+
+| Fact | Where | What it decides |
+|---|---|---|
+| A step made `optional: true` that fails is written WARNED with NO error message: 0 of 170 WARNED entries carry `error` | part-uatf438a/.../uat-rel-f438a-pick/commands.json | wrap, never mark the step optional: the report needs "what it wanted" |
+| Every FAILED entry carries `error.message` and SCREEN_HIERARCHY + SCREENSHOT artifacts (68 of 68) | same file | the report reads the failed inner step |
+| An optional lookup gives up after about 7 s: the optional "^Skip$" tap WARNED after 7081 ms | same file, sequence 58 | a strict step inside the wrapper keeps its 17 s |
+| Entries are in start order, a parent before its children, child depth = parent depth + 1 (sequence 322 runFlow depth 2, then 323 its scroll at depth 3) | same file | how the report finds a wrapper's inner failure |
+| No entry carries a `label` (the pilot flow set none) | same file | "Maestro writes label into commands.json" is UNPROVEN: the lane's bad sample proves it first (A1.10) |
+| Real error first lines have 3 shapes: `Assertion is false: "<regex>" is visible` (37), `No visible element found: "<regex>"` (24), `Assertion is false: id: <id> is visible` (9). No real line reads "Element not found" (that text exists only in a hand-made test fixture, scripts/ci/test_fix_me.py line 122) | the 4 pilot files + scripts/ci/qa_label_fixtures/ua2 | the report's regexes (A1.7) |
+| Maestro's version is printed nowhere in the run log (only "Welcome to Maestro!") | run log | A3 records it |
+
+## Goals / Non-Goals
+
+Goals: every new, changed or affected test runs once in a try-out round before any shared run, the round names every
+fault in one pass, and a test-only change skips the app build. Non-goals: the gate that refuses shared runs (A4), the
+push checks (A5), the selector check (A6), the fence (12b), fault counting (12c).
+
+## A1 Try-out lane for phone tests
+
+### A1.1 Trigger, name and what ignores it
+
+- New `.github/workflows/qa-tryout.yml`: `on: push: branches: ['lab/**']` plus `workflow_dispatch` (input `ref`, for
+  the samples). `run-name: ${{ format('Try-out ({0})', github.ref_name) }}`, so a round reads "Try-out (lab/f438)"
+  (GitHub expressions have no way to cut the "lab/" prefix; the spec scenario was corrected to match). It holds none of
+  "Device QA (", "(partial" or "iPhone trial"; a unit test pins the three forbidden strings.
+- `concurrency: group: tryout-${{ github.ref }}`, `cancel-in-progress: true`: a newer push to the same lab/ branch stops
+  the older round (its result would be for an old version).
+- ci.yml line 11 `branches: ['**']` becomes `branches: ['**', '!lab/**', '!try/**']` (one key; GitHub refuses
+  `branches` and `branches-ignore` together). ci.yml is the only workflow that runs on every branch (grep of
+  `branches:` in .github/workflows: ci.yml 11, land.yml 18 land/**, preview.yml 13 preview/**, system-map.yml 27
+  main and land/**).
+- Jobs: `plan` -> `android-app` -> `android-owner` and `android-default` (side by side) ; `ios` ; `code` (A2) ;
+  `report` (always, needs all). `permissions: contents: read, actions: read` for every job but `report`, which also
+  gets `contents: write` (A1.8).
+
+### A1.2 The plan: which tests a round runs (scripts/ci/tryout_plan.py, new)
+
+Base = `git merge-base origin/main HEAD`. The script prints JSON `{android_parts, android_flows, ios_trials,
+ios_flows, whole_android, whole_ios_sub, code: {...} (A2), refused: [...], changed_steps: {flow: [lines]}}`.
+
+1. **New and changed flows:** `git diff --name-status base..HEAD` for `apps/mobile/qa/*.yaml` and
+   `.maestro/ios/*.yaml` (A or M).
+2. **Affected flows:** `flows_to_check.py --base <base> --head HEAD --json`. Its JSON (line 996) gains two keys,
+   additive: `"flows": sorted(rep["flows"])` and `"specs": rep["specs"]` (A2). Every flow in `flows` is tried.
+3. **A changed shared step** (a flow file that other flows run, `callers_of`, line 155): stage 1 = its 3 to 5
+   most-used callers per screen: rank callers by how many `runFlow` lines name the sub-flow, group them by their first
+   part in `part_map()` (a part = one screen area), take the top caller of each group in rank order until 5, and fill
+   to 3 from the next-ranked callers when fewer than 3 groups exist; ties by file name. Stage 2 = one whole run of that
+   phone in try-out mode, started by the report job only when stage 1 reads "clean" (a red stage 1 already names the
+   fault, and the whole run would repeat it). iPhone stage 2 = every other iPhone flow that runs it (spec scenario).
+4. **A phone-test tool edit** (`land.is_phone_tool`, land.py line 352; PHONE_TOOLS line 347): `whole_android = true`.
+5. **Parts:** Android flows map to parts with `part_map()`; the runner's `only` already pulls in the parts a part
+   leans on (run-device-qa.sh 365-387, CHAIN/ALONE in flows_to_check.py 62-63). iPhone: A1.4.
+6. **Changed steps:** for each changed flow, `git diff -U0 base..HEAD -- <flow>` hunk lines, mapped to steps in
+   A1.5's manifest (a step is changed when its line range overlaps a changed line).
+7. **Refusals** (A1.9): a test version with 3 rounds today is dropped with the spec's words; the round still runs the
+   rest.
+
+### A1.3 Android: the real part, both profiles, the softened copy
+
+qa-tryout.yml calls qa-device.yml three times with `uses: ./.github/workflows/qa-device.yml` and `secrets: inherit`:
+
+- `android-app` with `build_only: true`: runs plan and build only (device-qa gets `if: ${{ !inputs.build_only }}`);
+  the build finds the kept app by key or builds it (A3) and uploads `qa-apk-<key>`. Only this call uploads the APK:
+  upload-artifact v4 refuses two artifacts with one name in one run, and the two profile calls share the run.
+- `android-owner` and `android-default` (`needs: android-app`), with `only`, `profile: owner|default`, `api: '34'`,
+  `tryout: true`, `tryout_flows` (comma list), `app_key`. Their build job sees the kept app and skips.
+
+qa-device.yml changes (all keyed on `inputs.tryout`, so a normal run is unchanged):
+
+- `workflow_call` (line 65, today with no inputs) gains inputs `only, profile, api, tryout (boolean), tryout_flows,
+  build_only (boolean), app_key`.
+- Concurrency (line 81): a partial group is `qa-device-partial-<run_id>`, the same for both profile calls of one
+  round, so the second would wait (`cancel-in-progress: false`). In try-out the group is
+  `format('qa-tryout-{0}-{1}', github.run_id, inputs.profile)`.
+- Every artifact name the device-qa and report jobs upload gains `-tryout-<profile>` in try-out (same one-name rule);
+  try-out artifacts get `retention-days: 7` (spec: kept 7 days).
+- New step "Try-out copy" before "Run the workout QA" (line 303), only in try-out: `python3 scripts/ci/tryout_soften.py
+  --flows "$TRYOUT_FLOWS" --base <base> --out "$RUNNER_TEMP/tryout"` builds the copy (A1.5) and writes
+  `QA_RUNNER=$RUNNER_TEMP/tryout/apps/mobile/qa/run-device-qa.sh`, `QA_RETRY=0`, `QA_NO_RESET=1` to `$GITHUB_ENV`
+  (both switches exist: run-device-qa.sh lines 171 and 5586).
+- Line 313 `bash apps/mobile/qa/run-device-qa.sh` becomes `bash "${QA_RUNNER:-apps/mobile/qa/run-device-qa.sh}"`.
+- The copy's layout: the runner sets `QA_DIR` from its own folder (line 9) and reads 4 places above it: line 202
+  `$QA_DIR/../../../scripts/ci/qa_label.py`, lines 1255-1393 apps/mobile/app.json, line 3831
+  apps/mobile/src/shop/staffDoor.ts, line 5705 scripts/ci/qa_label_selftest. So the copy is
+  `$RUNNER_TEMP/tryout/apps/mobile/qa/` (the whole qa folder, tried flows softened) with symlinks
+  `tryout/scripts`, `tryout/apps/mobile/app.json` and `tryout/apps/mobile/src` to the workspace. New unit test
+  `test_tryout_copy.py`: greps every `$QA_DIR/..` in the runner, resolves it against the copy layout, and fails naming
+  any target the copy does not cover.
+- The report job runs `qa_label.py ... --tryout` in try-out: one line "Try-out round: no fault-log row is asked for"
+  and no fault suggestions (impact row "qa_label.py: try-out verdict line"). tell-robot already skips a called run
+  (line 453 checks `github.workflow_ref` for qa-device.yml; a called run carries qa-tryout.yml's ref).
+
+### A1.4 iPhone: the flow-path input
+
+- ios.yml gains `workflow_call` with inputs `only` and `tryout_flows`, and passes them as env `ONLY` and
+  `TRYOUT_FLOWS`. The dispatch input `only` keeps its meaning.
+- **Filter in the existing wrapper** `$RUNNER_TEMP/mwrap/maestro` (ios.yml 718-789, which already finds the flow name):
+  when `TRYOUT_FLOWS` is set, a flow that is neither tried nor leaned on prints `try-out: skipped <flow>` and exits 0;
+  a tried flow runs from the softened copy (the wrapper swaps the flow argument to `$RUNNER_TEMP/tryout/<same repo
+  path>`). Each trial step keeps its own set-up and sizes (for example R-1023's step makes a test gym and runs the big
+  then the small iPhone at content size large).
+- **Which trial:** a flow with a trial name (`ios_trial_name`, flows_to_check.py line 291) runs in that trial; a flow
+  with none runs in a new trial name `ios-tryout` (group "tryout", trial only, never in a whole run): its generic step
+  runs each tried flow on the big and the small iPhone with `-e TAG=big|small`, and first makes a test gym the way
+  R-1023's step does (`gym_create_online`, `-e CODE=...`) when the flow holds `${CODE}`. One ios.yml call per round:
+  `only=<trial names>,ios-tryout`.
+- **Lean-on is explicit:** IOS_NEEDS (flows_to_check.py line 288), the R-1060 rule (lines 309-311), and a new header
+  line `# needs: <file>.yaml` in a flow. A flow with none runs alone.
+- iPhone flows live in `.maestro/ios` AND `apps/mobile/qa` (ios-r942, ios-r951, ios-r1023 and others): the copy holds
+  both folders at their repo paths.
+- ios.yml's tell-robot (line 2341) already checks `github.workflow_ref` for ios.yml, so a called run never tells the
+  robot. The "still works" scenario for the 21 trial names holds because nothing changes when `TRYOUT_FLOWS` is empty.
+
+### A1.5 The softener (scripts/ci/tryout_soften.py, new)
+
+Reads each tried flow with `yaml.compose_all` (PyYAML node `start_mark.line` gives each step's line; a flow file is 2
+documents, config then steps) and the raw text for comment lines (sections, A1.6). Writes the softened copy and
+`tryout-manifest.json`. Git is never touched (spec: "git stays as pushed").
+
+**The wrap.** Each softened step S becomes:
+
+```yaml
+- evalScript: ${output.tw = (output.tw || 0) + 1}
+- runFlow:
+    when:
+      true: ${output.tw <= 3}
+    label: "T12 <S's own label, or its first 40 characters>"
+    optional: true
+    commands:
+      - <S, unchanged and strict>
+      - evalScript: ${output.tw = 0}
+```
+
+S keeps its strict 17-second lookup inside; the wrapper turns its failure into a warning, and the inner FAILED entry
+keeps the message and the pictures (evidence table). `tw` counts warnings in a row: 3 warnings give tw = 3, the 4th
+step makes tw = 4 and is SKIPPED, fast, until the next section start sets tw = 0 (A1.6). `output` is shared by the
+flow and its sub-flows, so a softened sub-flow uses the same count.
+
+**What is wrapped and what is not:**
+
+| Step | Treatment | Why |
+|---|---|---|
+| any command step | wrapped | the rule |
+| a step already `optional: true` | left as is, never counted | designed optional (Skip, the Allow pop-ups) |
+| `evalScript`, `runScript` | left strict | a script error stops the flow; spec "a step Maestro cannot soften" |
+| `repeat`, `retry` | wrapped whole; inner steps strict | their own loop logic stays intact |
+| inline `runFlow` with `commands:` and no `file:` (a container) | kept with its `when:`; its commands softened one by one | the F438 flow's steps sit in 3 top-level `runFlow: when: ${STEP == 'main'|'offline'|'look'}` blocks |
+| `runFlow` with `file:` | wrapped as one step (D3) | its file is softened in the copy only when new or changed |
+
+**Labels.** T numbers run 1..n in file order per flow file; a softened sub-flow's labels read `<file> T<n>`. If S has
+its own `label:`, it stays on S and the wrapper reads `T<n> <that label>`.
+
+**Manifest** per flow file: each T label with its line, section number and name, the step's text (first 80
+characters), `changed: true|false` (A1.2 item 6), and the `when:` of the container it sits in.
+
+**Path check.** Every `runFlow` file path in the copy must resolve inside the copy; otherwise the round reads "not
+tried (the softener could not find <path>)".
+
+### A1.6 Sections and the 3-warning stop
+
+- A section starts at a `# section: <name>` comment line (regex `^\s*# section: (.+)$`).
+- A flow with no such line splits at its dash-line headers (regex `^\s*# -{10,} (.+)$`) whose first following step
+  opens a known screen: `launchApp`, `openLink`, `stopApp`, or a `runFlow` of `sub-back-to-tabs.yaml` (used by 86 of
+  519 flows). A header whose first step is anything else does not split; a flow with no such header is one section.
+- At each section start the softener inserts `- evalScript: ${output.tw = 0}` right before the section's first step.
+  Each top-level `runFlow: when: ${STEP == ...}` block runs in its own maestro call (the runner calls the flow once per
+  STEP), so its count starts at 0 anyway.
+
+**Test record (18 Dec 2026, scratch probe on the real F438 flow at f1ea2111, 1131 lines).** The header regex matched
+19 lines (37, 142, 190, 239, 308, 352, 382, 406, 453, 510, 529, 717, 742, 831, 911, 970, 1017, 1041, 1086). The
+first-step rule splits at 3 of them: line 37 (an empty app; runFlow sub-back-to-tabs), line 510 ("(i) the tab: the
+full card, no Up next"; runFlow sub-back-to-tabs) and line 1017 ("(m) the female figure"; openLink). So fault (c) at
+line 239 ends section 1 after 3 warnings and steps (i) to (t) run from the tab, as the spec's first scenario asks.
+Lines 1041 and 1086 sit at depth 0 before the `offline` and `look` blocks, which run as their own maestro calls. No
+flow in apps/mobile/qa or .maestro/ios has a `# section:` line today (grep: 0 files), so the mark regex was tested on
+hand lines only: `# section: (i) the tab` (at column 0 and indented) matches; `#section: x`, `# sections: x` and
+`  - tapOn: "# section: x"` do not. Header hand lines: `# ---------- x` matches; 9 dashes, dashes with no name, and
+`  - assertVisible: "# ---------- x"` do not. The builder copies these cases into `test_tryout_soften.py`, with the
+f1ea2111 flow as a fixture.
+
+### A1.7 The report (scripts/ci/tryout_report.py, new)
+
+Inputs: every `commands*.json` under the round's qa-out folders (found as `qa_label.find_commands` does, line 161),
+`tryout-manifest.json`, and A6's variants file when present. Output: `tryout-report.md` (the run summary), and the
+result records (A1.8).
+
+**Reading commands.json.** Entries are a flat list in start order with `metadata.depth`; an entry's children are the
+following entries with a larger depth, up to the next entry at its own depth or less. A wrapper is a
+`runFlowCommand` whose `label` starts with `T<digits>` (or `<file> T<digits>`).
+
+| Wrapper status | Meaning |
+|---|---|
+| COMPLETED | the step passed |
+| WARNED | a fault; the deepest FAILED child that has `error.message` says what it wanted; that child's SCREEN_HIERARCHY and SCREENSHOT say what the screen showed |
+| SKIPPED | not run: 3 warnings in a row before it in its section |
+| absent, and its container ran | "not reached" (the flow stopped) |
+
+An entry at depth 0 that is FAILED and is not a wrapper means the flow stopped there (an unwrapped script, the phone
+dropped): the report names that step and lists the sections not tried (spec edit 3).
+
+**What the step wanted** (first line of `error.message`):
+
+```python
+WANT_PATTERNS = [
+    ("look",     r'^Assertion is false: "(?P<want>.*)" is (?P<neg>not )?visible$'),
+    ("look-id",  r'^Assertion is false: id: (?P<want>\S+) is (?P<neg>not )?visible$'),
+    ("find",     r'^No visible element found: "(?P<want>.*)"$'),
+    ("find-id",  r'^No visible element found: id: (?P<want>\S+)$'),
+    ("old-find", r'^Element not found: (?P<want>.+)$'),
+]
+```
+
+A line that matches none is still a fault; the report prints the raw first line ("(Maestro gave no message)" when
+empty). A fault is never dropped for lack of a match.
+
+**Regex test record (18 Dec 2026).** Script `test_fault_regex.py` (scratch) ran the patterns over every FAILED entry's
+message in the pilot's 4 commands.json files and the ua2 fixture: 70 real messages, all matched (look 37, find 24,
+look-id 9), 0 unmatched. Real lines tested include `No visible element found: "^Triceps Pushdown, .*"`, `Assertion is
+false: "^Triceps Pushdown, .*, number 2$" is visible` and `Assertion is false: id: body-part-chest is visible`. Hand
+lines: `Element not found: Text matching regex: Done` -> old-find; a 2-line message (`...is visible\n
+DeviceServerDiedException`) -> look, first line only; `... is not visible` -> look with "not"; `No visible element
+found: id: body-part-chest` -> find-id; an empty message and an unknown text -> raw. The 30 distinct real lines are
+kept in `evidence/maestro-error-lines.txt`; the builder's `test_tryout_report.py` asserts every line in that file
+matches a non-raw pattern.
+
+**What the screen showed.** From the failed child's SCREEN_HIERARCHY JSON: every node's `text`, `accessibilityText`
+and `hintText` (non-empty). The line shows the screen's title (the visible text nearest the top), the 3 texts closest
+to the wanted words (difflib ratio on lower case, with regex marks `^ $ . * ( ) [ ] ? + | \` removed), and, when A6's
+variants file lists variants for that step's word, the variant the screen shows ("saw Done: New routine; Up next is
+one of 2 variants"). Fault line format:
+
+`T41 (j) a routine, started twice, line 598: wanted "Up next: .*" visible; the screen showed "Done: New routine" (title "Workout"); pictures: T41.png, before-T41.png`
+
+**Counting.** N counts a warning only when the wrapper before it in the same section passed: a warning right after a
+warning is listed under it as "then failed after it" (most likely a follow-on), not as a new fault. Pictures: the
+failed step's screenshot and the newest earlier screenshot of the same flow run (at most 2 per fault, spec "few
+pictures"); screen trees of failed steps only.
+
+**Verdicts per flow and phone profile:**
+
+- "clean": commands.json found for every maestro call of the flow, every manifest T label whose container ran appears
+  COMPLETED, none WARNED or SKIPPED, no stop.
+- "N faults found, first at step T<n> (<section name>), line <l>".
+- "not tried (machine)": no commands.json for a call (emulator never booted, Mac lost).
+- "not tried (report found no softened steps)": commands.json exists but holds no T label (the false-green guard).
+- "not tried (an earlier part it leans on went red: <part>)".
+
+The run summary leads with one line per flow and profile; the word "PASSED" never appears (spec: green with warnings is
+not a pass). "Slow screen" is no longer a verdict: the strict wait inside the wrapper covers it (spec edit 1).
+
+### A1.8 Results kept by exact versions (scripts/ci/tryout_results.py, new)
+
+- **Store:** an orphan branch `tryout-results`, one file per round `results/<YYYY-MM-DD>/<run_id>-<attempt>.json` (a
+  list of records), so two rounds never edit one file. The report job adds its file and pushes with 3 tries of
+  `git pull --rebase`. A push made with GITHUB_TOKEN starts no workflow, and no workflow runs on that branch. Records
+  older than 30 days are deleted by the same push.
+- **Record:** `test` (repo path), `kind` (android|ios|unit|worker|journey), `profile` or iPhone size, `verdict`,
+  `faults`, `first_step`, `file_ids` (git blob id of the test and of every sub-flow or source file it runs, from
+  `git rev-parse HEAD:<path>`; sub-flows from `sub_flows`, flows_to_check.py line 142), `app_key`, `maestro`,
+  `image`, `runtime` (A3), `branch`, `sha`, `run_id`, `round`, `minutes` {build, setup, tests, wait}, `date`.
+- **Lookup** (A4's gates import it): `tryout_results.py lookup --test <path> --file-ids <json> --app-key <K>
+  --versions <json>` runs `git fetch --depth=1 origin tryout-results` and reads the JSON files: seconds, no pictures.
+  A record counts only when every file id, the app key and the three versions are equal (spec: same file on another
+  branch counts; a changed sub-flow, app or version does not).
+
+### A1.9 Counted apart, cheap, private and watched
+
+- **Never a faulty red:** the run name starts "Try-out"; test_faults.py and time_lost_guard.py skip any run whose name
+  starts "Try-out" (one line each, plus a unit test each). qa_label prints no fault-log suggestion in try-out (A1.3).
+- **Round number:** 1 + the records with the same `test` on the same `branch`. Minutes per record come from the jobs
+  API (build, set-up, tests, wait = `started_at - created_at`).
+- **3 rounds a day:** tryout_plan.py counts today's records (UTC date) with the same test and the same file id; at 3 it
+  drops the test with "3 rounds today for this version: read the whole test against the app, change it, then try
+  again".
+- **45-minute wait:** the report job reads each job's `created_at` and `started_at`; a wait over 45 minutes writes
+  `::warning::` and the summary line "waiting over 45 minutes for a machine: <job>".
+- **Masking:** before any upload, `tryout_mask.py <dir>` rewrites screen-tree JSON: phone numbers matching
+  `(?<![\d.:/-])(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?![\d.:/-])` and emails matching
+  `[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}` become "[masked phone]" / "[masked email]",
+  unless the value is a known test value (every phone and email literal in apps/mobile/qa/**, .maestro/** and
+  scripts/ci/qa_*). The report says how many were masked. Test record (18 Dec 2026): over the pilot's 175 real screen
+  trees the patterns matched 0 values (no false hit on bounds `[0,0][1080,2400]`, timestamps, weights or gym ids);
+  hand lines `+91 98765 43210`, `9876543210` and `qa+owner@mettleup.fit` matched. Copy both into `test_tryout_mask.py`.
+- **Only test gyms:** try-out parts make gyms only through the existing marked-test-gym path (QA_GYM_KEY, inherited);
+  the plan job fails the round early with "not tried (no test-gym key)" when the key is empty and a tried flow makes a
+  gym. The nightly qa_gyms.py clean-up removes them.
+
+### A1.10 The lane proves itself (samples)
+
+- Samples: `apps/mobile/qa/tryout-samples/good.yaml` and `bad.yaml`, `.maestro/ios/tryout-samples/good.yaml` and
+  `bad.yaml` (sub-folders, so no `*.yaml` glob of the whole run picks them; the builder checks every flow lint and the
+  R-932 whole-run check, ci.yml line 185, and pins it in a test). Each bad sample plants 2 faults in 2 sections (a look
+  for words the app never shows; a tap on an id that does not exist), so it also proves the section reset.
+- Lane files: qa-tryout.yml, scripts/ci/tryout_*.py, the sample folders, and any diff line of qa-device.yml or ios.yml
+  that contains "tryout" (tryout_plan.py checks `git diff -U0`). A push that touches one runs the samples on the kept
+  app; the round fails unless each good sample reads "clean" and each bad one reads "2 faults found" naming both
+  planted steps.
+- **First build task, before anything else in A1:** run the bad Android sample once and confirm from its commands.json
+  that (1) the wrapper's `label` is written, (2) `optional`, `when` and `label` together work on an inline `runFlow`,
+  and (3) `when: true: ${output.tw <= 3}` skips the 4th step. If (1) fails, the wrapper's first inner command becomes
+  `evalScript: ${output.tstep = 'T12'}` and the report keys on that script text instead; a wrapper that never ran is
+  then found by its missing marker. Record the result in tasks.md.
+
+### A1 risks
+
+- The pinned Maestro could treat `optional` on runFlow differently from the pilot's version: the samples run on every
+  lane change and on every Maestro bump (A3).
+- 2 extra commands per step (the counter) add entries, not time (an evalScript takes milliseconds).
+- A header split assumes the known start really resets the screen; sub-back-to-tabs is the shared reset used by 86
+  flows, so it is the safest start there is.
