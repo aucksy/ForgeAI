@@ -765,7 +765,9 @@ jobs:
       Change nothing else (STARTED already holds fix-me.yml, so `test_it_never_starts_a_test_run` still passes).
       Proof: test_run_end.py passes locally (seconds).
 
-- [ ] 8.3 [proof below] .github/workflows/fix-me.yml (design.md H), four edits:
+- [ ] 8.3 [proof below] .github/workflows/fix-me.yml (design.md H), six edits (5 and 6 from critic 2 finding 2,
+      decided 18 Dec 2026: the sweep lists only finished runs, and run_end.py starts it from inside the iPhone run
+      before that run has finished):
       (1) under `workflow_dispatch: inputs:`, after `attempt:`, add the input
       `sweep:` with `description: "landing-train H: 'true' runs the iPhone and panel sweep instead of the record
       (run_end.py starts it at the end of an iPhone run)"`, `required: false`, `default: "false"`;
@@ -782,7 +784,20 @@ jobs:
       `      (github.event_name == 'workflow_dispatch' && inputs.sweep == 'true') ||`
       `      (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'iPhone build (simulator)' &&`
       `       contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion))`
-      and the comment line above job `sweep` gains "; landing-train H: also at the end of each iPhone run". The
+      and the comment line above job `sweep` gains "; landing-train H: also at the end of each iPhone run";
+      (5) in job `sweep`, right after the checkout step, the same wait step the record job has:
+      `      - name: Wait until the iPhone run has finished (landing-train H)`
+      `        id: done`
+      `        if: github.event_name != 'schedule'`
+      `        env:`
+      `          GITHUB_TOKEN: ${{ github.token }}`
+      `          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}`
+      `          ATTEMPT: ${{ github.event.workflow_run.run_attempt || inputs.attempt }}`
+      `        run: python3 scripts/ci/run_end.py wait "$RUN_ID" --max 900 --strict --ends success,failure --attempt "$ATTEMPT"`
+      (6) the step "Sweep the iPhone and panel runs onto the fix-me list" gains `if: github.event_name ==
+      'schedule' || steps.done.outputs.go == 'true'` and the env line `RUN_ID: ${{ github.event.workflow_run.id ||
+      inputs.run_id || '' }}`, and its command becomes `python3 scripts/ci/fix_me.py sweep ${RUN_ID:+--run
+      "$RUN_ID"} | tee -a "$GITHUB_STEP_SUMMARY" || rc=$?` (the timer sweep passes no run). The rest of the
       sweep's steps, the record's steps, the cron and the "no concurrency group" note stay as they are.
       Tests in scripts/ci/test_fix_me.py: in `test_the_sweep_job_runs_every_two_hours_and_ends_red_when_a_read_failed`
       replace `self.assertIn("if: github.event_name == 'schedule'", job)` with
@@ -795,14 +810,37 @@ jobs:
       "inputs.sweep != 'true'" and "github.event.workflow_run.name == 'Device QA (Android emulator)'"; the file
       holds `workflows: ["Device QA (Android emulator)", "iPhone build (simulator)"]` and, in the 8 lines after
       "      sweep:", `default: "false"`; negative: `rec` does not hold "iPhone build (simulator)" (an iPhone run
-      never starts a record of an Android run); negative: `job` does not hold "Device QA (Android emulator)".
-      Proof: fails before (no sweep input); `python -m unittest discover -s scripts/ci -p test_fix_me.py` passes
-      locally after (seconds).
+      never starts a record of an Android run); negative: `job` does not hold "Device QA (Android emulator)"; `job`
+      holds "Wait until the iPhone run has finished (landing-train H)", `run_end.py wait "$RUN_ID" --max 900
+      --strict --ends success,failure`, "steps.done.outputs.go == 'true'" and `${RUN_ID:+--run "$RUN_ID"}`;
+      negative: the wait step's text holds "if: github.event_name != 'schedule'" (the timer sweep never waits).
+      Proof: fails before (no sweep input, no wait step); `python -m unittest discover -s scripts/ci -p
+      test_fix_me.py` passes locally after (seconds).
 
-- [ ] 8.4 [scripts/ci/run_end.py] Commit 8.1 to 8.3 as "landing-train H: the end of each iPhone run starts the fix-me
+- [ ] 8.4 [proof below] scripts/ci/fix_me.py (critic 2 finding 2): `sweep(since, path=LIST_PATH, must=None)`; `main`
+      calls `sweep(a.since or days_ago(SWEEP_DAYS), a.file, must=int(a.run) if a.run else None)`. In the kind loop,
+      for kind "iphone" only, when `must` is set and no run in `runs` has id == must: `r = pg.api(f"/repos/{pg.REPO}/
+      actions/runs/{must}")` (phone_gate.api takes only the path; it keeps no memo); add r to `runs` when
+      its status is "completed" and `branch_read(r)` is True. The `todo` sort key becomes `lambda r: (r.get("id")
+      != must, r.get("created_at") or "")` so the told run is read first and never cut by SWEEP_MAX. After the kind
+      loop, when must is set: the list's `read.iphone` holds a key starting with `f"{must}."` -> said gets
+      `f"iPhone run {must}: recorded"`; r is on another branch -> `f"iPhone run {must} is on {branch}: the list reads
+      only main and land/ branches"` (not red); else -> `f"could not read iphone run {must}: it was not recorded
+      (not finished or not readable); the next sweep tries again"` (starts with "could not read", so main returns 3
+      and the job ends red). Tests in scripts/ci/test_fix_me.py with the fakes of
+      test_the_sweep_reads_each_kind_oldest_first_and_names_a_run_it_cannot_read: (a) the told run 9 is missing from
+      the finished list but GET runs/9 answers completed on land/x -> it is recorded, "iPhone run 9: recorded" is
+      said and read.iphone holds "9.1" (fails before: sweep takes no must and never reads run 9); (b) the told run
+      among more than SWEEP_MAX older unread runs -> it is read first; (c) negative: GET runs/9 answers in_progress
+      -> the "could not read iphone run 9" line and `main(["sweep", "--run", "9", ...])` returns 3; (d) negative: run
+      9 on preview/x -> the "is on preview/x" line and return 0; (e) negative: no --run -> runs/9 is never fetched.
+      Proof: fails before; `python -m unittest discover -s scripts/ci -p test_fix_me.py` passes locally (seconds).
+
+- [ ] 8.5 [scripts/ci/run_end.py] Commit 8.1 to 8.4 as "landing-train H: the end of each iPhone run starts the fix-me
       sweep". Proof: test_run_end.py and test_fix_me.py pass in the branch's CI; after landing, the first robot
-      iPhone run's end shows a fix-me.yml run with sweep "true" whose job `sweep` ran and job `record` was skipped
-      (run ids in verify.md, task 11.1).
+      iPhone run's end shows a fix-me.yml run with sweep "true" whose job `sweep` ran its wait step and job `record`
+      was skipped, AND that run is RECORDED: the sweep's log says "iPhone run <id>: recorded" and docs/qa/fix-me.json
+      on main holds "<id>.<try>" under read.iphone (run ids and the line in verify.md, task 11.1).
 
 ## 9. The cancel guard on his laptop (outside the repo; his yes "yes go with A", 18 Dec 2026)
 
