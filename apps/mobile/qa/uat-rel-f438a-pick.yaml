@@ -356,11 +356,12 @@ appId: com.mettleup.app
       - assertVisible: '^Start workout \(2 exercises\)$'
       - takeScreenshot: rel-f438a-d3-triceps-2
       # ---------------------------------------------------------------- (e) add Back, remove Arms
+      # Run 50256013604: after "See all chest exercises" the list is about 50 rows; 30 s up ran out mid-list.
       - scrollUntilVisible:
           element: 'Tap each exercise you want to do\.'
           direction: UP
           centerElement: true
-          timeout: 30000
+          timeout: 90000
       - tapOn:
           text: "^Back$"
           above:
@@ -370,11 +371,12 @@ appId: com.mettleup.app
           env:
             FIND: '^Lat Pulldown, .*'
       - takeScreenshot: rel-f438a-e1-back-section
+      # Run 50256013604: after "See all chest exercises" the list is about 50 rows; 30 s up ran out mid-list.
       - scrollUntilVisible:
           element: 'Tap each exercise you want to do\.'
           direction: UP
           centerElement: true
-          timeout: 30000
+          timeout: 90000
       - tapOn:
           text: "^Arms$"
           above:
@@ -489,6 +491,12 @@ appId: com.mettleup.app
           env:
             FIND: 'Lat Pulldown set 3 weight, .*'
       - takeScreenshot: rel-f438a-h2-three-cards
+      # Run 50256013604 (try 1): sub-type only looks down, and set 1 of the first card is above Lat Pulldown.
+      - scrollUntilVisible:
+          element: 'Incline Dumbbell Press set 1 weight, .*'
+          direction: UP
+          centerElement: true
+          timeout: 30000
       - runFlow:
           file: sub-type.yaml
           env:
