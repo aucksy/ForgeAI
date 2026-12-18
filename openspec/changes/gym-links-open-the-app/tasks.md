@@ -211,6 +211,14 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
   `- tapOn:` / `text: "^Not now$"` / `optional: true`.
   Serves: "Android, new member, https join link (his F396 case, Android side)", "Android, member, https check-in
   link" (the check-in screen opens; a fresh phone sees "Join this gym", the member path is today's code).
+  Build decision (18 Dec 2026, owner away; a plan gap): a phone that is NOT set up keeps a check-in link for after
+  setup (apps/mobile/src/app/_layout.tsx, the welcome effect: "a check-in poster scanned before setup opens 'Check in
+  at <gym>' after it"), so the planned second half (check-in link on the fresh phone, right after the join link)
+  could never see "Check in at <gym>". Split in two flows: uat-f396-https-links.yaml = the steps above up to picture
+  01 (join link on the fresh phone); new uat-f396-https-checkin.yaml = launchApp, the https /c/ link, "^Check in at
+  ${TGYM}$", "^Check in$|^Join this gym$", no address bar, picture f396-02-https-checkin, "Not now". It runs on the
+  phone that has just joined the gym (after uatr1023a), which is the spec's "Android, member, https check-in link"
+  state. It never taps "Check in".
 - [ ] 4.2 (apps/mobile/qa, scripts/ci) apps/mobile/qa/run-device-qa.sh, function part_u1023: after the uatr1023c3
   line, inside the same `if qa_gym shop; then` block, add exactly:
   ```
@@ -225,6 +233,9 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
   read (the app's own screen, no browser), and f396-app-links.txt shows app.mettleup.fit and forgeai.aakashpahuja.in
   under the user's enabled selection. If the flow lands in Chrome, read f396-app-links.txt first: a selection that
   did not hold is a WRONG_TEST row, not an app bug.
+  Built as planned, plus (4.1 decision): after uatr1023a the links are approved and uatf396c runs; f396-app-links.txt
+  gets one block per approval; the failure line names uatr1023a-c3, uat1a, uatf396c, uatf396; the f396-*.png pictures
+  are copied into uat-release (as 1a's pictures are).
 
 ## 5. Docs, map, fault log (docs, scripts/ci)
 

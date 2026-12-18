@@ -1,0 +1,24 @@
+# F396 (R-1085): the Android app opens an https check-in link on "Check in at <gym>", on a phone that is set up and
+# has just joined the gym (part_u1023 runs it right after uatr1023a, with the links approved by adb; the live server
+# is proven apart, tasks 6.3 to 6.5). TCODE, TGYM, SHOT passed by the script; no `env:` default (trap 22).
+# It never taps "Check in" (no visit row); "Not now" closes the screen.
+appId: com.mettleup.app
+---
+- launchApp
+- openLink:
+    link: "https://app.mettleup.fit/c/${TCODE}"
+# in-view: the check-in screen's heading at its top names the gym
+- extendedWaitUntil:
+    visible: "^Check in at ${TGYM}$"
+    timeout: 60000
+# a member sees "Check in"; a phone the gym does not know yet sees "Join this gym" (CheckInScreen.tsx)
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Check in$|^Join this gym$"
+# NEGATIVE: no browser address bar with the link
+- assertNotVisible: ".*app\\.mettleup\\.fit/c/.*"
+- takeScreenshot: ${SHOT}-02-https-checkin
+- tapOn:
+    text: "^Not now$"
+    optional: true

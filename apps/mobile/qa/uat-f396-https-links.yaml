@@ -1,0 +1,28 @@
+# F396 (R-1085): the Android app opens an https gym link on the gym (the run approves the links with adb first,
+# part_u1023; the live server is proven apart, tasks 6.3 to 6.5). TCODE, TGYM, SHOT passed by the script; no `env:`
+# default (trap 22).
+# A fresh phone (welcome not done) keeps a check-in link for after setup (app/_layout.tsx), so the https CHECK-IN link
+# is proven on a set-up phone by uat-f396-https-checkin.yaml (build decision, tasks.md 4.1).
+# "app already open": the app is open on its first screen when the https link arrives.
+appId: com.mettleup.app
+---
+- launchApp
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week|Sign in to join.*"
+    timeout: 60000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- openLink:
+    link: "https://app.mettleup.fit/j/${TCODE}"
+# in-view: the sign-in screen's heading names the gym from the https link (a web page cannot show it)
+- extendedWaitUntil:
+    visible: "^Sign in to join ${TGYM}$"
+    timeout: 60000
+# NEGATIVE: no browser address bar with the link
+- assertNotVisible: ".*app\\.mettleup\\.fit/j/.*"
+- takeScreenshot: ${SHOT}-01-https-join
