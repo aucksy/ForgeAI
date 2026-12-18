@@ -16,8 +16,11 @@ Laptop rule: nothing heavy. Locally run at most one small test file at a time (`
 scripts/ci -p '<one file>'`, seconds) or one of the cheap replay commands written in a task (git and Python only).
 Builds, phone runs and the full suites run in GitHub Actions. Commit with `git commit -F <file>` (message file
 without a byte-order mark), author simpleapps108@gmail.com, ending `Co-Authored-By: Claude Opus 5.5
-<noreply@anthropic.com>`. Stage by path, never `git add -A`. Commit each new test file before the code it tests
-(the test is red first: ModuleNotFoundError or a failed case), then the code (green).
+<noreply@anthropic.com>`. Every commit SUBJECT names R-1099 and no other id (`R-1099 12a <part>: <what>`); other ids
+(F406, F438, TF-..., R-874, R-895 and the like) go in the body only, because scripts/ci/card_check.py asks a card for
+every R-<n> in the subject of a commit that touches apps/ (review input a). Stage by path, never `git add -A`. Commit
+each new test file before the code it tests (the test is red first: ModuleNotFoundError or a failed case), then the
+code (green).
 
 Every new `scripts/ci/test_*.py` file gets its own line in .github/workflows/ci.yml, right after the line
 `python3 -m unittest discover -s scripts/ci -p 'test_stale_flow_words.py'` [198], in the same form:
@@ -33,7 +36,32 @@ PyYAML note for every workflow test: `yaml.safe_load` reads the key `on:` as the
       `git diff --stat origin/plan/c12-new-flow-preflight -- openspec/changes/new-flow-preflight` prints nothing, and
       `git merge-base --is-ancestor 52bd83bdd HEAD` exits 0.
       landing-train must be archived on main before 12a is archived (design Context, "Archive order"); building may
-      start before that.
+      start before that. From here on every commit subject names R-1099 only; other ids go in the body (tasks
+      header "Commit"; review input a).
+
+- [ ] 0.2 The card: docs/changes/R-1099.json does not exist on main (checked 18 Dec 2026), so create it by copying
+      docs/changes/_TEMPLATE.json and setting exactly: `"id": "R-1099"`, `"title": "A new or changed test proves
+      itself in a try-out before any shared run (12a)"`, `"lane": "full"`, `"family": "a new or changed test met its
+      first run inside a shared run"`, `"approved_by": "\"Yes, go.\" (2026-12-18 13:36 UTC)"`, `"status":
+      "active"`, `"screens": []`, `"neighbour_screens": []`, every other key as in the template. Commit it alone
+      (subject `R-1099 12a card`). Proof, pasted under this task: `python scripts/ci/card_check.py --base "$(git
+      merge-base origin/main HEAD)" --head HEAD` run locally (git and Python only, seconds) exits 0.
+
+- [ ] 0.3 card_check asks a card only for an id the commit claims (review input a): scripts/ci/card_check.py
+      `commits_needing_cards` [581]; proof: scripts/ci/test_card_check.py updated in the SAME commit, red before
+      (the new cases), green after.
+      Change: after `ids = ...` from the subject, a commit passes when at least one of its ids has a card
+      (`any(f"R-{n}" in cards for n in ids)`); only when none has a card, it gets today's line `commit <sha> names
+      R-<n> and changes app files (e.g. <file>) but docs/changes/R-<n>.json does not exist` for each id. This
+      replaces the every-id rule (a subject that also named an old row id failed although its own card exists).
+      The docstring gains "a commit passes when at least one id in its subject has a card (12a input a)". The
+      no-id line and the `_claimed_by` path stay unchanged; `release_code_ids` is unchanged (an id with no card has
+      no card to judge).
+      test_card_check.py, class `Commits`: new case "R-1099 R-874: x" changing apps/mobile/x.ts with cards
+      {"R-1099"} gives []; new case "R-2001 R-2002: x" with no cards gives 2 lines naming R-2001 and R-2002; the
+      existing cases (`test_new_id_with_app_files_needs_card`, `test_app_change_with_no_id_or_old_id_fails`,
+      `test_id_only_in_body_does_not_count`, `test_docs_tooling_and_carded_pass`) stay unchanged and green. Run it
+      once locally: `python -m unittest discover -s scripts/ci -p 'test_card_check.py'`.
 
 ## 1. A1 Try-out lane for phone tests (.github/workflows, scripts/ci, apps/mobile/qa, .maestro/ios)
 

@@ -111,10 +111,11 @@ fixes it. Every new check names the old check it replaces ("a fix replaces or si
 
 ## Inputs from the chat
 
-a. **card_check reads every R-<n> in a subject that touches apps/.** Fix in plan: the tasks.md header "Commit"
-   paragraph and task 0.1 (subjects name R-1099 only, other ids in the body; the card docs/changes/R-1099.json does
-   not exist on main on 18 Dec, so new task 0.2 creates it) and new task 0.3 (card_check asks a card only for an id
-   the commit claims: it passes when at least one named id has a card; replaces the every-id rule).
+a. **card_check reads every R-<n> in a subject that touches apps/.** Fix in plan (done): the tasks.md header
+   "Commit" paragraph and task 0.1 (subjects name R-1099 only, other ids in the body; the card docs/changes/R-1099.json
+   does not exist on main on 18 Dec, so new task 0.2 creates it from _TEMPLATE.json, lane full, approved_by "Yes,
+   go." 2026-12-18 13:36 UTC, and runs card_check.py locally) and new task 0.3 (`commits_needing_cards` passes when
+   at least one named id has a card; test_card_check.py updated in the same commit; replaces the every-id rule).
 
 b. **scripts/ci/test_tap_lint.py does not exist at base.** Fix in plan (done): task 6.3 and design A6.4 (a NEW file
    with its own ci.yml line; the R-874 still-refused case and the "Save" case are new cases there;
