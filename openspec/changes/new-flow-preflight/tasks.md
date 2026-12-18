@@ -1155,4 +1155,258 @@ with no network.
       only=(whole run) profile=default api=34 is queued or running on <sha12>` or the exit-3 twin line, never a
       REFUSED (try-out), (faulty version) or (Preview) line. Paste the output under this task.
 
+## 5. A5 Push checks without holes (.github/workflows, scripts/ci, apps/mobile/qa)
+
+Built FIRST of the six parts. Tasks 5.1 to 5.8 are built in order at the start of the build. Two tasks wait for
+files later sections make: 5.9 is built right after task 3.5 (it uses .github/actions/install-maestro), and 5.10
+right after task 2.8 (it adds a job to .github/workflows/qa-tryout.yml). "The check job" = ci.yml's job `check:`
+[108]; "its quick steps" = its 28 `- name:` steps before `- name: Set up Node` [431], the steps prepush_fast.py
+reads (`check_steps_before_node`). Design A5.1 says "up to Install JS dependencies": no step has that name; the
+boundary is "Set up Node".
+
+- [ ] 5.1 First A5 task, proof that `maestro check-syntax` exists at the pin: probe branch lab/probe-syntax with a
+      throw-away .github/workflows/probe-syntax.yml (proof: the probe run's log lines, recorded here).
+      Spec: "maestro check-syntax replaces the home-made parse step" (scenario "a flow file that does not parse").
+      Rows: TF-014.
+      (a) The pin: `gh api repos/mobile-dev-inc/maestro/releases/latest --jq .tag_name`, strip a leading "cli-" or
+          "v"; write the x.y.z and the date under this task. Task 3.5 (b) uses this same version (not a newer one):
+          it is the version the syntax check was proven on.
+      (b) Branch lab/probe-syntax from the build branch (never merged; deleted at the end of this task). Commit 1:
+          ci.yml `branches: ['**']` [11] becomes `branches: ['**', '!lab/**', '!try/**']` (the task 1.2 (a) edit),
+          so the push starts no ci.yml run. Commit 2: new file scripts/ci/fixtures/flow_syntax/bad-syntax.yaml
+          (a fixture, outside every flow folder, so no lint and no whole run reads it), exactly these 5 lines (line
+          5 has one space too many; PyYAML says "line 5 mapping values are not allowed here", checked 18 Dec 2026):
+          `# Try-out sample (12a A5.2): one bad indent on line 5. Never in a whole run.`, `appId:
+          com.mettleup.app`, `---`, `- launchApp`, `  - assertVisible: "Tryout sample words"`. Commit 3: new file
+          .github/workflows/probe-syntax.yml: `on: push: branches: ['lab/probe-syntax']`, one job on
+          `ubuntu-latest` with `actions/checkout@v4`, `actions/setup-java@v4` (`distribution: temurin`,
+          `java-version: '17'`) and one run step: the 3-try install loop of task 3.5 (a) with
+          `MAESTRO_VERSION=<the pin>`, then `maestro --version; maestro --help 2>&1 | tail -40; maestro
+          check-syntax scripts/ci/fixtures/flow_syntax/bad-syntax.yaml; echo "exit $?"; maestro check-syntax
+          apps/mobile/qa/uat-h.yaml; echo "exit $?"` (the step ends `|| true` on each check so all lines print).
+      (c) Push, end the turn, and read the finished run: `gh run view <id> --log | grep -E "exit [0-9]|check-syntax|
+          ^[0-9]+\.[0-9]+\.[0-9]+"`. Write under this task: "Probe result (<date time>): run <id>: Maestro <x.y.z>;
+          check-syntax listed in --help yes|no; bad-syntax.yaml exit <n> naming line <l>; uat-h.yaml exit <n>".
+      (d) check-syntax is PROVEN when --help lists it, bad-syntax.yaml exits non-zero with a message naming the
+          file, and uat-h.yaml exits 0. Then tasks 5.2 to 5.10 use `maestro check-syntax <files>` wherever they say
+          "the syntax check". When it is not proven, the syntax check is `python3 scripts/ci/flow_syntax.py --files
+          <files>` (task 5.2), and the first bullet under "## Open from build" (already answered) applies.
+      (e) Commit the same fixture file (commit 2) on the build branch too; the ci.yml edit and the probe workflow
+          stay only on the probe branch. Delete it: `git push origin --delete lab/probe-syntax`.
+
+- [ ] 5.2 The syntax check command and its fallback, scripts/ci/flow_syntax.py (design A5.2); proof: new test
+      scripts/ci/test_flow_syntax.py, red before, green after (written in both cases of task 5.1).
+      Spec: "maestro check-syntax replaces the home-made parse step" (scenarios "a flow file that does not parse",
+      "still works: flows that parse"). Rows: TF-014.
+      flow_syntax.py is written in both cases: with check-syntax proven it is the wrapper every caller uses
+      (`--engine maestro`, the default then: it runs `maestro check-syntax` on each file and prints `<file>:
+      <first line of maestro's message>` for each failure); without it, the default is `--engine python`:
+      (a) PyYAML `yaml.compose_all` per file; a parse error prints `<file>:<line>: <problem>` (line =
+          `problem_mark.line + 1`).
+      (b) Every step's first key is in `KNOWN_COMMANDS`, a sorted tuple pasted into the script: the output of
+          `python -c "import glob,yaml; s=set(); [s.update(k for st in (d or []) if isinstance(d,list) for k in
+          ([st] if isinstance(st,str) else list(st)[:1])) for p in glob.glob('apps/mobile/qa/**/*.yaml',
+          recursive=True)+glob.glob('.maestro/**/*.yaml', recursive=True) for d in yaml.safe_load_all(open(p,
+          encoding='utf-8'))]; print(sorted(s))"` run at build time on main's flows (all of them run green today).
+          An unknown key prints `<file>:<line>: unknown command "<key>" (not used by any flow on main; when it is a
+          real Maestro command, add it to KNOWN_COMMANDS with a link to its Maestro docs page)`.
+      (c) Every `runFlow:` with a `file:` (or a plain string) resolves to an existing file relative to the flow's
+          folder; else `<file>:<line>: runFlow file not found: <path>`.
+      Both engines: exit 1 when any file failed, else 0, and print `syntax check: <n> files, <m> faults`.
+      test_flow_syntax.py (python engine; the maestro engine is proven by the round in task 5.10):
+      scripts/ci/fixtures/flow_syntax/bad-syntax.yaml gives exit 1 and a line starting
+      `scripts/ci/fixtures/flow_syntax/bad-syntax.yaml:5:`;
+      apps/mobile/qa/uat-h.yaml gives exit 0; a temp flow with `- tapOnn: "x"` gives the unknown-command line; a
+      temp flow with `- runFlow: missing.yaml` gives the not-found line.
+
+- [ ] 5.3 Each quick step declares what it reads: `env: READS:` on every run step of .github/workflows/ci.yml's
+      check job before "Set up Node" (design A5.1); proof: new test scripts/ci/test_step_reads.py, red before,
+      green after.
+      Spec: "Every quick check declares what it reads and runs before the push" (scenarios "a new step with no
+      declared paths", "a docs file a guard reads"). Rows: TF-024, TF-038, TF-133.
+      (a) For each of the 28 steps, read its run block's scripts (and the `test_*.py` files its unittest lines name)
+          for `open(`, `glob(`, `rglob(`, `read_text(`, `Path(`, `git show` and module-level path constants; write
+          `READS: "<paths>"` (space-separated repo paths; a folder ends in `/`; `*` only in the last part) under
+          the step's `env:` (create `env:` when the step has none). Each list holds the step's own scripts, its
+          self-test files and every file or folder they open. The step "Build-check scope guard (R-887)" [355]
+          lists `scripts/ci/qa_label_fixtures/` and every `fixtures/` folder under scripts/ci (`find scripts/ci
+          -type d -name "fixtures*"`). The step "Phone-test words still in the app (TF-031)" [195] lists the test
+          folders `apps/mobile/test/` and `scripts/ci/` (TF-133: an old line quoted in a test).
+      (b) The 4 paths in prepush_fast.py `READS` [274-279] and the 2 in `NAMED_NOT_READ` [282-287] each appear in
+          their step's new READS list (NAMED_NOT_READ's "docs/" for the scope guard becomes its fixture folders and
+          the docs files its READ_BY_CODE list names).
+      test_step_reads.py: for every run step of the check job before "Set up Node", `READS` is a non-empty string;
+      every path in it exists at HEAD (a folder exists; a glob matches at least one file); the assert message names
+      the step. A case on a temp copy of ci.yml with one new step and no READS fails naming that step.
+
+- [ ] 5.4 One rule for every quick step before the push: scripts/ci/prepush_fast.py (design A5.1); proof: new
+      cases in scripts/ci/test_prepush_fast.py, red before, green after.
+      Spec: "Every quick check declares what it reads and runs before the push" (scenarios "the tap lint before the
+      F438 push", "a docs file a guard reads", "a step still slow on the changed files", "nothing left out
+      silently", "still works: a push that changes nothing a step reads"). Rows: TF-005, F438 red 1.
+      (a) Delete `READS` [274], `NAMED_NOT_READ` [282], `READS_CAP_S` [290] and the `took > HEAVY_S` "left to land
+          CI" branch of `pick_steps` [303]; `reads_changed(name, files)` now reads the step's `env.READS` from ci.yml
+          (`covers(step_reads(step), files)`, with `*` in the last part matched by fnmatch). HEAVY_S stays 60 for
+          rule (2).
+      (b) New rule per step: (1) the push changes a path in its READS -> it runs before the push with env
+          `LINT_FILES` = the push's changed `apps/mobile/qa/**/*.yaml` and `.maestro/**/*.yaml` files
+          (space-joined) and a 60-second timeout; on timeout print `<step>: runs first in the try-out (over 60 s
+          here)`. (2) The push changes no path in its READS -> run it when its last time here was 60 s or less,
+          else print `<step>: not run here (it reads nothing this push changes); land CI runs it`. Every step not
+          run prints exactly one line naming where it runs. The overdue-row hold and the 2-day label hold stay
+          before the steps, unchanged.
+      (c) In rule (1), when the push changes no file under scripts/ci/, `script_for` [131] drops each run line
+          matching `^\s*python3 -m unittest discover -s scripts/ci -p '([^']+)'\s*$` and the push prints
+          `<step>: self-tests not run here (no script changed); land CI runs them`.
+      (d) New flag `--ci-steps --base <sha>`: runs every quick step whose READS the diff `<base>..HEAD` touches (no
+          timeout, no time rule) with LINT_FILES set, prints one line per step `<step>: passed|failed`, exits 1 when
+          any failed. Task 5.10's try-out `checks` job uses it.
+      (e) The syntax check before the push: when the push changes a flow file, run the syntax check (task 5.1 (d))
+          on those files; with the maestro engine and `maestro --version` not printing the pin, print
+          `check-syntax: the try-out runs it (no Maestro <pin> on this laptop)` instead. With the python engine it
+          always runs (Python only).
+      Cases: a push changing apps/mobile/qa/x.yaml runs the tap lint step (READS covers apps/mobile/qa/) even when
+      its last time was 79 s, with LINT_FILES = "apps/mobile/qa/x.yaml"; a step that sleeps past 60 s prints the
+      exact "runs first in the try-out" line; a push changing only docs/a.md prints one line for every step not
+      run; a push changing scripts/ci/fixtures/x.json runs the scope guard; a push changing nothing in any READS
+      picks the same steps as before this change for the same times (still works); the self-test drop prints the
+      exact line.
+
+- [ ] 5.5 Just the changed flows: `--files` for the 7 flow lints through new scripts/ci/lint_files.py (design A5.1
+      "Just the changed files"); proof: new test scripts/ci/test_lint_files.py and the timed replay below.
+      Spec: "Every quick check declares what it reads and runs before the push" (scenario "the tap lint before the
+      F438 push"). Rows: TF-026, F438 red 1.
+      (a) lint_files.py: `pick(argv: list) -> list | None` returns the paths after `--files` (up to the next
+          `--` flag), else the split of env `LINT_FILES` when non-empty, else None (None = every flow, today's
+          behaviour); `with_subflows(paths) -> list` adds every file their `runFlow` steps run (recursive, once
+          each).
+      (b) scripts/ci/flow_scroll_lint.py, flow_direction_lint.py, flow_fault_lint.py, whole_run_flows.py,
+          stale_flow_words.py, alarm_wait_lint.py and tap_lint.py: where each builds its list of flow files (its
+          `glob(` over apps/mobile/qa or .maestro), keep only `with_subflows(pick(argv))` when pick is not None, and
+          print `checked <n> flow files (--files)` once. whole_run_flows.py with --files checks only that each named
+          flow is in the whole run. tap_lint.py with --files diffs only those files. ci.yml sets no LINT_FILES, so
+          CI still lints every flow.
+      test_lint_files.py: pick on `["--files", "a.yaml", "b.yaml", "--x"]` gives the 2 files; LINT_FILES "a.yaml"
+      gives ["a.yaml"]; neither gives None; with_subflows on a temp flow running one sub-flow gives 2 files; for
+      each of the 7 lints, `python3 scripts/ci/<lint> --files apps/mobile/qa/uat-h.yaml` exits 0 and prints
+      `checked <n> flow files (--files)` with n = 1 + uat-h.yaml's sub-flows.
+      Replay (F438 red 1, paste the output here): `c=$(git log --diff-filter=A --format=%h --
+      apps/mobile/qa/uat-rel-f438a-pick.yaml | tail -1); time LINT_FILES=apps/mobile/qa/uat-rel-f438a-pick.yaml
+      python3 scripts/ci/tap_lint.py --base $c~1 --head $c`. Expected: under 15 s, and 2 refused word taps.
+
+- [ ] 5.6 The risky-lines lint: new scripts/ci/risky_lines.py and scripts/ci/risky_lines_baseline.json, and a
+      ci.yml check step (design A5.3); proof: new test scripts/ci/test_risky_lines.py, red before, green after.
+      Spec: "A lint refuses risky test lines" (all 7 scenarios: "a test that reads the live fix-me list", "a repeat
+      with no limit", "an AI assert", "an optional assert", "a paid machine", "iPhone flows too", "still works:
+      lines already on main"). Rows: TF-140, TF-122.
+      (a) `risky_lines.py [--base <sha>] [--all]`: files = the A or M files of `git diff --name-status
+          <base>..HEAD` (with --all: every file). The 5 rules exactly as design A5.3's table (the regexes and the
+          allowed `runs-on` values ubuntu-latest, ubuntu-24.04, macos-26, macos-15, or an expression whose quoted
+          literals are all allowed); test files = `scripts/ci/test_*.py`, `apps/*/test/**`,
+          `deploy/**/*.test.mjs`, `apps/dashboard/e2e/**`; flows = `apps/mobile/qa/**/*.yaml` and
+          `.maestro/**/*.yaml`. The "assigned then read" form: a name assigned a live path on one line and passed to
+          a read call on a later line of the same file.
+      (b) Refusal lines: `<file>:<line>: <rule>: <what to do>`; the live-data rule says `copy it to
+          scripts/ci/fixtures/<name> and read the copy (as test_ci_scope.py does)`; the paid-machine rule says
+          `paid machine: use ubuntu-latest, ubuntu-24.04, macos-26 or macos-15`.
+      (c) Baseline: `python3 scripts/ci/risky_lines.py --all --write-baseline` writes
+          `{rule: ["<path>:<line text>"]}`; on 18 Dec 2026 it holds test_asc_beta.py's join-form line and
+          apps/mobile/qa/uat-rel-f198-dots.yaml's optional assert (line 431), plus any "assigned then read" hit in
+          test_fix_me.py and test_prepush_fast.py. A line in the baseline is never refused; a run whose findings
+          hold a line the baseline lacks fails; `--write-baseline` refuses to add lines when the file exists
+          (`baseline may only shrink`).
+      (d) ci.yml: a check-job step "Risky test lines (12a A5.3)" after "Phone-test words still in the app
+          (TF-031)" running the self-test line for test_risky_lines.py and `python3 scripts/ci/risky_lines.py
+          --base "$(git merge-base origin/main HEAD)"`, with READS `scripts/ci/ apps/mobile/qa/ .maestro/
+          apps/mobile/test/ apps/dashboard/e2e/ deploy/ .github/workflows/`.
+      test_risky_lines.py: `json.load(open(os.path.join(ROOT, "docs/qa/fix-me.json")))` in a new test file is
+      refused naming the fixture folder; `readFileSync('docs/qa/test-faults.jsonl', 'utf8')` is refused; `FIX =
+      "docs/qa/fix-me.json"` alone passes; `repeat:` with `while:` and no `times:` is refused; `- assertWithAI:`
+      is refused; `optional: true` on an assertVisible is refused, and passes with `# why: the banner shows only on
+      Mondays` on the line above; `runs-on: macos-15-xlarge` and `runs-on: ubuntu-latest-4-cores` are refused;
+      `${{ inputs.mac || 'macos-26' }}` passes; the same flow rules in a .maestro/ios file are refused; `--all` on
+      main with the baseline gives exit 0.
+
+- [ ] 5.7 A changed flow cannot weaken itself: new scripts/ci/flow_weaken.py and a ci.yml check step (design
+      A5.4); proof: new test scripts/ci/test_flow_weaken.py, red before, green after.
+      Spec: "A changed flow cannot weaken itself silently" (all 6 scenarios: "a deleted check", "an added optional
+      or when", "a widened word", "a weakening with its reason", "iPhone flows too", "still works: a new flow or a
+      stronger flow"). Rows: none of its own (stops the next F438-style silent weakening).
+      (a) `flow_weaken.py --base <sha> [files...]` (files default: the changed flows under apps/mobile/qa and
+          .maestro/ios in `<base>..HEAD`). A flow with no copy at base passes. Each version is composed with PyYAML;
+          its checks = steps assertVisible, assertNotVisible, assertTrue and extendedWaitUntil (visible or
+          notVisible) with their text or id, `optional`, and whether they sit under a `when:` container. Pairing in
+          file order per command: by text with `difflib.SequenceMatcher(None, a, b).ratio() >= 0.6`, the rest by
+          order.
+      (b) Refused, each printed as `<file>:<line>: <rule>`: `fewer checks than main (<n> -> <m>)`; `check gains
+          optional: true`; `check moved under a when:`; `looked-for words widened to .*` (more `.*` than base, or
+          the whole text `.*`). A line `# removed-check: <why>` within the 3 lines above the place (for a deleted
+          check: the place in the new file where it stood, from the diff hunk) allows that one finding.
+      (c) ci.yml: a check-job step "A changed flow cannot weaken itself (12a A5.4)" right after the risky-lines
+          step, running the self-test line for test_flow_weaken.py and `python3 scripts/ci/flow_weaken.py --base
+          "$(git merge-base origin/main HEAD)"`, READS `scripts/ci/flow_weaken.py scripts/ci/test_flow_weaken.py
+          apps/mobile/qa/ .maestro/`.
+      test_flow_weaken.py (temp git repo, base and head versions of one flow): drop an assertVisible -> refused;
+      add `optional: true` -> refused; wrap a check in `when:` -> refused; `"Up next: Bench Press"` -> `".*"` ->
+      refused; the same with `# removed-check: the card is gone from this screen` above -> passes; a new flow and a
+      flow that only adds checks -> pass; the same 4 refused cases in a .maestro/ios file -> refused.
+
+- [ ] 5.8 Replays of A5 (design A5.5) through scripts/ci/test_prepush_fast.py, test_risky_lines.py and the round of
+      task 5.10; proof: each row's case or run, listed here.
+      Spec: "Every quick check declares what it reads and runs before the push" (scenario "the tap lint before the
+      F438 push"); "maestro check-syntax replaces the home-made parse step" (scenario "a flow file that does not
+      parse"). Rows: TF-005 and F438 red 1 (task 5.5 replay: tap lint on the one flow before the push), TF-014 (task
+      5.10 round: "1 fault found", no phone job), TF-024 and TF-038 (task 5.4 case: a fixture change runs the scope
+      guard), TF-026 (task 5.5: `LINT_FILES=<the TF-026 flow> python3 scripts/ci/flow_scroll_lint.py` names its 2
+      bare checks; the flow is the one the TF-026 row in docs/qa/test-faults.jsonl names), TF-133 (task 5.3: the
+      changed-words step's READS holds the test folders, so a test change runs it), TF-140 and TF-122 (task 5.6
+      fix-me cases). Write each row with its case name or run id under this task.
+
+- [ ] 5.9 ci.yml syntax step (built right after task 3.5): .github/workflows/ci.yml loses "Phone-test files parse"
+      and gains "Phone-test files check (maestro check-syntax)" (design A5.2); proof: new cases in
+      scripts/ci/test_step_reads.py and the land/ CI run of task 7.2.
+      Spec: "maestro check-syntax replaces the home-made parse step" (scenarios "the old step is gone", "still
+      works: flows that parse"). Rows: TF-014.
+      (a) Delete the step `- name: Phone-test files parse` [146] with its whole run block.
+      (b) In its place, a step `- name: Phone-test files check (maestro check-syntax)` with the same `if:`, `env:
+          READS: "apps/mobile/qa/ .maestro/ scripts/ci/flow_syntax.py"`. With the maestro engine (task 5.1 (d)) a
+          `uses: ./.github/actions/install-maestro` step goes right before it (Java comes from a
+          `actions/setup-java@v4` step with temurin 17 placed before that); with the python engine neither is
+          added. Run block: `files=$(git diff --name-only "$(git merge-base origin/main HEAD)" HEAD --
+          'apps/mobile/qa/*.yaml' '.maestro/*.yaml' 2>/dev/null)`; when the merge-base fails, files = every flow;
+          then `python3 scripts/ci/flow_syntax.py --files $files` (skipped with a printed `syntax check: no flow
+          changed` when files is empty).
+      (c) prepush_fast.py: the new step is in `LEFT_OUT` with the reason `needs Maestro and Java; the pre-push runs
+          the syntax check itself (task 5.4 (e))`.
+      Cases: ci.yml has no step named "Phone-test files parse"; the new step exists with its READS; the self-test
+      file test_flow_syntax.py has its ci.yml line.
+
+- [ ] 5.10 The try-out runs the checks first, proof by a real round on lab/tryout-checks and new cases in
+      scripts/ci/test_tryout_workflow.py: .github/workflows/qa-tryout.yml job `checks` (built right after task
+      2.8; design A5.1 last bullet, A5.2, A6.2 "variants file").
+      Spec: "Every quick check declares what it reads and runs before the push" (scenario "a step still slow on the
+      changed files"); "maestro check-syntax replaces the home-made parse step" (scenarios "a flow file that does
+      not parse", "still works: flows that parse"). Rows: TF-014.
+      (a) New first job `checks` (`needs: plan`, ubuntu-latest, `timeout-minutes: 15`): checkout `fetch-depth: 0`;
+          setup-java temurin 17 and `uses: ./.github/actions/install-maestro` (maestro engine only); `pip install
+          pyyaml`; then the steps in this order, each `id:`-named and `continue-on-error: false`: the syntax check
+          on the round's flows (plan keys android_flows and ios_flows, plus the tryout-samples files when
+          lane_changed); `python3 scripts/ci/prepush_fast.py --ci-steps --base "$(git merge-base origin/main
+          HEAD)"`; `python3 scripts/ci/flow_weaken.py --base ...`; `python3 scripts/ci/risky_lines.py --base ...`;
+          `python3 scripts/ci/selector_check.py --base ... --variants variants.json` (task 6.1); upload
+          `variants.json` and `checks.txt` (every step's output, tee'd) as artifact `tryout-checks`.
+      (b) Jobs `android-app`, `ios` and `code` gain `checks` in their `needs:`; a red `checks` job ends the round
+          before any phone (their `if:` requires `needs.checks.result == 'success'`). `report` (if: always())
+          downloads `tryout-checks`; tryout_report.py reads checks.txt: each failed step's lines are faults, and
+          the round reads `<n> fault(s) found` with the file and line first.
+      (c) Round proof on the throw-away branch lab/tryout-checks (never merged): commit 1 copies
+          scripts/ci/fixtures/flow_syntax/bad-syntax.yaml to apps/mobile/qa/tryout-samples/bad-syntax.yaml (a new
+          flow, so the plan tries it). Expected, written under this task: run id; job `checks` red naming
+          `bad-syntax.yaml` line 5; report "1 fault found"; jobs android-owner, android-default and ios skipped.
+          Commit 2 deletes that copy and adds one comment line to apps/mobile/qa/uat-h.yaml: `checks` green and the
+          round goes on to the phones (still works: flows that parse). Both run ids under this task; then `git push
+          origin --delete lab/tryout-checks`.
+      Cases: qa-tryout.yml has job `checks`; android-app, ios and code each need it; checks uploads
+      `tryout-checks`; the syntax step is the first run step after the installs.
+
 ## Open from build
