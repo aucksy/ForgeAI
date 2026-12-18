@@ -186,6 +186,7 @@ Together these 4 causes are 60 of the 83 hours.
 |---|---|---|---|---|---|---|
 | TF-149 | 2026-12-18 | check, mobile, mobile-zones, panel, database (CI run 50327001641) | The test still expected the old code, and one test skipped a setup step | The review fixes changed code that older tests still pinned (r1014Declined type, r978OneForm line, d24Freshness allow-list, an unused Hinglish line, 2 quiet catches, the HQ help names limit), and the new 0167 database test changed gym plan columns without the HQ switch (ERROR: HQ_ONLY). The app was right. Fixed in dd66ab5fa. Planned fail-first run 50326278991 (TF-150) is not counted: it was red on purpose. | 1 | 11.6 |
 | TF-151 | 2026-12-18 | database (CI run 50330170654) | The test expected the wrong form of a value | Two new 0167 review checks joined booleans with concat_ws (it writes t or f) but expected the word true. The app was right. Fixed in 67728e710. | 1 | 12.0 |
+| TF-152 | 2026-12-18 | mobile, mobile-zones (CI run 50343057353, combined preview 1a + 1b + F438) | The test flagged a box the app was designed to have | 1a's name-box scan read F438's new routine-name box as a person's name box, because its test name ends in "-name". Each change was green alone; the clash came only when they were joined. The app was right. Fixed in 512e7f4f1: the scan skips routine, folder and exercise name boxes. | 1 | 10.3 |
 
 ## Cases with no cause found yet
 
