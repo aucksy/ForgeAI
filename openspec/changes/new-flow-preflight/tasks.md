@@ -931,7 +931,7 @@ replay table: A3 saves minutes, it stops no faulty red).
       continue-on-error; preview.yml's build job gained `permissions: contents: write, actions: write` (the
       top-level `contents: write` plus actions). Open: the live proof above, after this change lands on main.
 
-- [ ] 3.5 Maestro pinned: new .github/actions/install-maestro/action.yml used by 6 workflows (design A3.4); proof:
+- [x] 3.5 Maestro pinned: new .github/actions/install-maestro/action.yml used by 6 workflows (design A3.4); proof:
       new test scripts/ci/test_tool_pins.py.
       Spec: "Maestro is pinned and every run records its versions" (scenarios "one version everywhere", "a version
       bump"); "The try-out lane proves itself on every change to it" (scenario "the samples on a lane change").
@@ -950,6 +950,21 @@ replay table: A3 saves minutes, it stops no faulty red).
       test_tool_pins.py: no file under .github/workflows holds `get.maestro.mobile.dev`; every workflow that runs
       `maestro ` in a run line uses `./.github/actions/install-maestro`; the action's default matches
       `^\d+\.\d+\.\d+$`.
+      **Built 19 Dec 2026:** pin 2.14.0 (task 5.1's proved version, release cli-2.14.0; written 19 Dec 2026). Red at
+      1091203c8 (5 of 6 failed: no action, 6 workflows curl the installer), green after: test_tool_pins.py 7 tests OK
+      (about 1 s). ci.yml line after `test_cache_budget.py`; that step's READS gained qa-conditions.yml,
+      qa-journeys.yml, the action and the 3 emulator shell scripts. Builder notes, no decision: (1) only ios.yml runs
+      `maestro ` in a run line; the 5 Android workflows run it inside apps/mobile/qa/*.sh or scripts/ci/*.sh through
+      the emulator runner's `script:`, so the test also reads `with: script:` and the repo shell scripts it names
+      (it finds exactly the 6). (2) ios.yml keeps its R-963 wrapper as the step "Install Maestro" (id `maestro`, read
+      by every flow's `if:` and the step-time line); the pinned install is a new step before it, "Install Maestro
+      (pinned)" (id `maestro_get`, continue-on-error as before), and the wrapper step first fails when Maestro is
+      missing, so `steps.maestro.outcome` still means "Maestro ready"; its own `.maestro/bin` PATH line is dropped
+      (the action's covers it), the `mbin` line stays (written later, so the wrapper stays first on PATH).
+      (3) qa-device.yml and qa-journeys.yml keep id `maestro_install` (their result step reads its outcome); the
+      action waits 10 s between tries (task text) instead of their 20 s. (4) The action's install step is outside
+      both app keys' build sections, so no app rebuilds. (5) Added a 7th case: scripts/ci/flow_syntax.py MAESTRO_PIN
+      equals the action's default, so a bump cannot leave the pre-push syntax check on the old version.
 
 - [ ] 3.6 Versions recorded in every run, proof by the new test scripts/ci/test_versions_note.py and task 3.7's
       run summaries: .github/workflows/qa-device.yml, .github/workflows/ios.yml, new scripts/ci/versions_note.py

@@ -329,15 +329,10 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       # R-884 (T-05): 3 tries with a pause, like the emulator below (a bad download is the cloud, not the app).
+      # R-1099 12a A3.4: the pinned Maestro; the action keeps the 3 tries and puts it on PATH.
       - name: Install Maestro
         id: maestro_install
-        run: |
-          for i in 1 2 3; do
-            curl -fLs "https://get.maestro.mobile.dev" | bash && [ -x "$HOME/.maestro/bin/maestro" ] && break
-            echo "Maestro download failed (try $i); waiting 20 s"; sleep 20
-          done
-          [ -x "$HOME/.maestro/bin/maestro" ] || { echo "::error::CLOUD MACHINE: the Maestro download failed 3 times"; exit 1; }
-          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+        uses: ./.github/actions/install-maestro
 
       # R-375 (6 Nov 2026): the emulator runner downloads the emulator itself and gave up on one bad
       # download ("Error on ZipFile unknown archive", run 42099510423 shard 2-gym-backup). Install it here
