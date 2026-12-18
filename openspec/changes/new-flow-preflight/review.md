@@ -70,9 +70,10 @@ fixes it. Every new check names the old check it replaces ("a fix replaces or si
    typecheck = the tree id of the app folder; a typecheck entry is never in `missing`, because the push's own ci.yml
    type check is its record; a test case), design A4.1 and A4.4. Replaces: the try-out wait for type checks.
 
-9. **(suspected) land/release-* could be held by the gate** when app.json counts as broad. Fix in plan: task 4.3
-   (`prepush` returns [] for refs/heads/land/release-*), task 4.8 (a) (no hold when `is_release_branch`) and a robot
-   test case each; design A4.3. Same rule as land.py `needs_phones` today.
+9. **(suspected) land/release-* could be held by the gate** when app.json counts as broad. Fix in plan (done): task
+   4.3 (`prepush` returns [] for refs/heads/land/release-*, a test case), task 4.8 (a) (no hold when
+   `land.is_release_branch(branch)`, a test case); design A4.3 "Release branches". Same rule as land.py
+   `needs_phones` today.
 
 10. **Maestro in ci.yml makes get.maestro.mobile.dev a single point of failure for every build check.** Fix in plan:
     task 5.9 (b) (ci.yml always uses `--engine python`; `maestro check-syntax` runs only in the try-out `checks` job,

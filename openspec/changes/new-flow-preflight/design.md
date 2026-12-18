@@ -593,6 +593,8 @@ gate and starts nothing. New exit codes go into the docstring (lines 14-19).
   `code` when the tip says "Fixes red:" (today `phones_state` returns early for it, line 619; a red-main fix that
   changes a test is refused like any other, spec scenario). A branch that touches no test gets `needed() == []` and
   lands as before.
+- **Release branches:** land/release-* is never held and its push never gated (`land.is_release_branch`, review find
+  9): the version bump lands while landing is paused, the same rule as `needs_phones` (land.py line 365) today.
 - The robot's own starts (`dispatch()`, line 803) are not routed through qa_dispatch.py; the hold above is the robot's
   gate, checked before `start_phones`.
 - **Green-CI rule ignores try-outs:** `verdict(runs)` (line 96) and `branch_runs()` (line 600) drop `is_tryout(r)`

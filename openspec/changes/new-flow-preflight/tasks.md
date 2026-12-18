@@ -1054,8 +1054,10 @@ with no network.
       matches land.PHONES_SKIP_RE or land.FIXES_RED_RE, else `all`, and returns the first held line (names joined
       with ", "); an error returns `held: cannot read try-out results: <error>`. `prepush(base, sha, ref) -> list`:
       no gate (`[]`) unless ref is `refs/heads/main`, `refs/heads/land/...` (scope `all`) or
-      `refs/heads/preview/...` (scope `code`); a store error returns `[]` after printing `could not read try-out
-      results; the robot checks again`.
+      `refs/heads/preview/...` (scope `code`); a ref `refs/heads/land/release-*` returns `[]` before any plan
+      (`land.is_release_branch(ref[len("refs/heads/"):])`, review find 9: the version bump lands while landing is
+      paused, the same rule as land.py `needs_phones` [365]); a store error returns `[]` after printing `could not
+      read try-out results; the robot checks again`.
       Test cases (records built in the test): a plan with new flow uat-rel-f438a-pick.yaml in part uf438a and no
       record gives exactly `REFUSED (try-out): uf438a has no clean try-out for this version. Push this branch to
       lab/x and wait for 'clean'.` for ref land/x; clean records on owner and default give no line; a clean record
@@ -1071,7 +1073,8 @@ with no network.
       clean try-out: <file>`; preview_ok is True for `Preview yes: "looks good" (2026-12-19 10:00)` and `- Preview
       yes: "ok" (2026-12-19 10:00)`, False for `` `Preview yes: "<his words>" (<date time>)` here.``, for `- [ ]
       8.2 After his "looks good": ... writes `Preview yes: ...`` and for a bare `Preview yes:`; prepush with a
-      raised store error returns [] and prints the exact words.
+      raised store error returns [] and prints the exact words; prepush for ref `refs/heads/land/release-1.4.0`
+      whose diff changes apps/mobile/app.json and a flow with no record returns [] and never calls `plan_for`.
 
 - [ ] 4.4 Faulty versions: new scripts/ci/faulty_versions.py, scripts/ci/test_faults.py row field, scripts/ci/qa_label.py
       row suggestion, .github/workflows/qa-device.yml and ios.yml calls (design A4.5); proof: new test
@@ -1215,9 +1218,11 @@ with no network.
       the try-out keep working" (scenarios "still works: the landing robot", "still works: the robot's phone items
       after clean try-outs"). Rows: TF-031 (A4.11).
       (a) In `def state(...)` [858], right after the line `phones = phones_state(branch, head, main_sha, deadline)`
-          [881], add: `th = tryout_gate.robot_hold(git("merge-base", main_sha, head, check=False), head,
-          git("log", "-1", "--format=%B", head, check=False))` and `if th: phones = {**phones, "items": [],
-          "tryout_hold": th}` (so `start_phones_safely` [1018] has no item to start).
+          [881], add: `th = None if is_release_branch(branch) else tryout_gate.robot_hold(git("merge-base",
+          main_sha, head, check=False), head, git("log", "-1", "--format=%B", head, check=False))` and `if th:
+          phones = {**phones, "items": [], "tryout_hold": th}` (so `start_phones_safely` [1018] has no item to
+          start). No hold on land/release-* (review find 9: the version bump lands while landing is paused; the
+          same rule as `needs_phones` [365]).
       (b) In the block `if action in ("land", "rebase", "rebase_land"):`, right after `hold = owed_hold(...)` and
           before `if hold:`, add `if not hold and phones and phones.get("tryout_hold"): hold =
           phones["tryout_hold"]`; the existing `if hold: action = "held"` then holds the branch and the log line is
@@ -1237,7 +1242,8 @@ with no network.
       -> not held, no strict whole run item (the task 1.18 record releases the hold); tip "Fixes red: 123" with a changed unit test and no record -> held
       naming the test; tip "Phones-skip: needs the new server function" with a new flow -> not held; only
       scripts/ and docs/ files -> not held; a robot rebase with the same change key and a record from before the
-      rebase -> not held.
+      rebase -> not held; branch land/release-1.4.0 changing apps/mobile/app.json and a flow with no record -> not
+      held and `robot_hold` never called (find 9).
 
 - [ ] 4.9 The pre-push hook: scripts/ci/prepush_fast.py calls the gate (design A4.4); proof: 3 new cases in
       scripts/ci/test_prepush_fast.py.
