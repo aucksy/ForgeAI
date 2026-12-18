@@ -1,0 +1,5 @@
+# Try-out sample (12a A5.2): one bad indent on line 5. Never in a whole run.
+appId: com.mettleup.app
+---
+- launchApp
+  - assertVisible: "Tryout sample words"
