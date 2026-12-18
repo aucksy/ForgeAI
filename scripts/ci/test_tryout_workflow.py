@@ -100,5 +100,121 @@ class BuildCheckIgnoresLab(unittest.TestCase):
             self.assertFalse(branch_matches(self.push["branches"], b), b)
 
 
+SUFFIX = ("${{ inputs.tryout && format('-tryout-{0}{1}', inputs.profile, inputs.only == '' && '-whole' || '') "
+          "|| '' }}")
+
+
+def main_text(name):
+    """The workflow as it is on origin/main (the still-works baseline); None when git cannot read it."""
+    import subprocess
+    r = subprocess.run(["git", "show", f"origin/main:.github/workflows/{name}"], cwd=ROOT, capture_output=True,
+                       text=True, encoding="utf-8", errors="replace")
+    return r.stdout if r.returncode == 0 and r.stdout else None
+
+
+def inner(expr):
+    """`${{ X }}` -> X."""
+    expr = expr.strip()
+    assert expr.startswith("${{") and expr.endswith("}}"), expr
+    return expr[3:-2].strip()
+
+
+class DeviceQaTryoutInputs(unittest.TestCase):
+    """Task 1.6 (design A1.3): qa-device.yml takes the try-out inputs; with them empty it is today's run."""
+
+    def setUp(self):
+        self.wf = load("qa-device.yml")
+        self.text = text("qa-device.yml")
+        self.jobs = self.wf["jobs"]
+
+    def _steps(self, job):
+        return self.jobs[job]["steps"]
+
+    def _step(self, job, name):
+        return next(s for s in self._steps(job) if s.get("name") == name)
+
+    def test_the_seven_inputs(self):
+        ins = on(self.wf)["workflow_call"]["inputs"]
+        want = {"only": "string", "profile": "string", "api": "string", "tryout": "boolean",
+                "tryout_flows": "string", "build_only": "boolean", "app_key": "string"}
+        self.assertEqual(set(ins), set(want))
+        for k, t in want.items():
+            self.assertEqual(ins[k]["type"], t, k)
+            self.assertIs(ins[k]["required"], False, k)
+            self.assertEqual(ins[k]["default"], False if t == "boolean" else "", k)
+
+    def test_build_only_skips_the_phones_and_the_report(self):
+        for j in ("device-qa", "report"):
+            self.assertIn("!inputs.build_only", self.jobs[j]["if"], j)
+        # the report keeps its own condition
+        self.assertIn("always() && needs.plan.result == 'success'", self.jobs["report"]["if"])
+
+    def test_run_line_holds_the_runner_default(self):
+        script = self._step("device-qa", "Run the workout QA on an emulator")["with"]["script"]
+        self.assertIn('bash "${QA_RUNNER:-apps/mobile/qa/run-device-qa.sh}" "$GITHUB_WORKSPACE/qa.apk"', script)
+        self.assertNotIn("bash apps/mobile/qa/run-device-qa.sh", script)
+
+    def test_try_out_copy_step_right_before_the_run(self):
+        names = [s.get("name") for s in self._steps("device-qa")]
+        i = names.index("Try-out copy")
+        self.assertEqual(names[i + 1], "Run the workout QA on an emulator")
+        st = self._steps("device-qa")[i]
+        self.assertEqual(st["if"], "${{ inputs.tryout }}")
+        self.assertEqual(st["env"]["TRYOUT_FLOWS"], "${{ inputs.tryout_flows }}")
+        for want in ('python3 scripts/ci/tryout_soften.py --flows "$TRYOUT_FLOWS"',
+                     '--base "$(git merge-base origin/main HEAD)"', '--out "$RUNNER_TEMP/tryout"',
+                     "QA_RUNNER=$RUNNER_TEMP/tryout/apps/mobile/qa/run-device-qa.sh", "QA_RETRY=0", "QA_NO_RESET=1",
+                     "$GITHUB_ENV"):
+            self.assertIn(want, st["run"], want)
+
+    def test_every_upload_carries_the_try_out_suffix_and_7_days(self):
+        n = 0
+        for j in ("device-qa", "report"):
+            for s in self._steps(j):
+                if str(s.get("uses", "")).startswith("actions/upload-artifact"):
+                    n += 1
+                    self.assertTrue(s["with"]["name"].endswith(SUFFIX), (j, s["with"]["name"]))
+                    rd = str(s["with"]["retention-days"])
+                    self.assertRegex(rd, r"^\$\{\{ inputs\.tryout && 7 \|\| \d+ \}\}$", (j, rd))
+        self.assertEqual(n, 3)
+
+    def test_each_call_reports_only_its_own_results(self):
+        # Open from build (12): the two profile calls (and task 1.18's whole calls) share one run.
+        dl = self._step("report", "Get every shard's evidence")
+        self.assertEqual(dl["with"]["pattern"], "qa-out-*" + SUFFIX)
+        gather = self._step("report", "Gather it as qa-out/<shard>/")
+        self.assertEqual(gather["env"]["SUFFIX"], SUFFIX)
+        self.assertIn('n="${n%"$SUFFIX"}"', gather["run"])
+
+    def test_labeller_gets_tryout_in_a_round(self):
+        run = self._step("report", "Why the round failed")["run"]
+        self.assertIn("${{ inputs.tryout && '--tryout' || '' }}", run)
+
+    def test_concurrency_try_out_group_and_today_unchanged(self):
+        g = inner(self.wf["concurrency"]["group"])
+        head = "inputs.tryout && format('qa-tryout-{0}-{1}', github.run_id, inputs.profile) || ("
+        self.assertTrue(g.startswith(head), g)
+        self.assertTrue(g.endswith(")"), g)
+        today = g[len(head):-1]
+        base = main_text("qa-device.yml")
+        if base is None:
+            self.skipTest("origin/main not readable")
+        self.assertEqual(today, inner(yaml.safe_load(base)["concurrency"]["group"]))
+
+    def test_run_name_unchanged(self):
+        base = main_text("qa-device.yml")
+        if base is None:
+            self.skipTest("origin/main not readable")
+        self.assertEqual(self.wf["run-name"], yaml.safe_load(base)["run-name"])
+
+    def test_try_out_profiles_are_owner_or_default_only(self):
+        # Hard rule: no large-text profile (font 2.0); owner is font 1.3, default 1.0.
+        for j, body in load("qa-tryout.yml")["jobs"].items():
+            if "qa-device.yml" in str(body.get("uses", "")):
+                self.assertIn(body.get("with", {}).get("profile"), ("owner", "default"), j)
+        prof = on(self.wf)["workflow_dispatch"]["inputs"]["profile"]["options"]
+        self.assertEqual(prof, ["default", "owner"])
+
+
 if __name__ == "__main__":
     unittest.main()
