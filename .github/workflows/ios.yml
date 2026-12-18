@@ -740,6 +740,15 @@ jobs:
           chmod +x "$RUNNER_TEMP/mbin/maestro"
           echo "$RUNNER_TEMP/mbin" >> "$GITHUB_PATH"
 
+      # R-1099 12a A3.4: the versions this run used (Maestro, runner image + Xcode, the newest iOS runtime, as the
+      # small-iPhone steps pick it) go into ios-out/versions.json and the summary; a blank never stops the run.
+      - name: Versions of this run
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          rt=$(xcrun simctl list runtimes -j | python3 scripts/ci/versions_note.py --ios-runtime || true)
+          python3 scripts/ci/versions_note.py --maestro "${MAESTRO_VERSION_USED:-}" --image "$ImageOS $ImageVersion" --image "$(xcodebuild -version | head -1)" --runtime "$rt" --out "$OUT/versions.json"
+
       # R-874: after every flow, the screen it ended on as Maestro's view tree (ios-out/trees/<flow>-end.json, or
       # <flow>-failed.json when it failed), so the next test is written from what is really on screen. 180 s limit
       # each. TREE_HIDE (one value a line) is blanked out first: gym codes, keys, test numbers.

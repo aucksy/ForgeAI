@@ -981,6 +981,21 @@ replay table: A3 saves minutes, it stops no faulty red).
       image = `"$ImageOS $ImageVersion"` plus `xcodebuild -version | head -1`; same file and line. The result
       record (task 1.13) reads versions.json. Test cases: the 3 keys always present (empty string when unknown);
       the summary line's exact form.
+      **Built 19 Dec 2026 (left open for task 3.7's live summaries):** red at a67c5b76d (ModuleNotFoundError
+      versions_note), green after: test_versions_note.py 8 tests OK (about 1 s): the 3 keys always present, image
+      parts joined with " | " and spaces collapsed, the exact summary line, the file and summary written, no
+      arguments still writes 3 empty keys (exit 0), the newest available iOS runtime pick, and both workflows wire it.
+      ci.yml line after `test_tool_pins.py` (READS already holds scripts/ci/, qa-device.yml and ios.yml). Builder
+      notes, no decision: (1) Android: "Install the Android emulator (3 tries)" writes QA_IMAGE_LINE (the
+      `--list_installed` line of the image it installed) to GITHUB_ENV; the emulator runner's `script:` became 2
+      lines, the first `versions_note.py ... --image "${QA_IMAGE_LINE:-}" --image "$(adb shell getprop
+      ro.build.fingerprint)" --runtime "" --out qa-out/versions.json || true` (right after boot; qa-out is uploaded
+      as qa-out-<shard>), then today's run-device-qa.sh line unchanged. (2) iPhone: new step "Versions of this run"
+      right after "Install Maestro" (id maestro), `if: !cancelled()`, continue-on-error; the runtime is printed by
+      `versions_note.py --ios-runtime` from `xcrun simctl list runtimes -j` (identifier + build version, the same
+      newest-available pick as the small-iPhone steps); file `$OUT/versions.json` (ios-out, uploaded). (3) The
+      result record reading versions.json is task 1.13's part (section 1, not built yet). Open: the "Versions:" line
+      in task 3.7's Android and iPhone run summaries.
 
 - [ ] 3.7 Proof rounds for the kept app: branch lab/tryout-keptapp; proof: 2 run ids each for Android and iPhone,
       with build minutes, written under this task.
