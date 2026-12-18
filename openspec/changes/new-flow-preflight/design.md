@@ -4,7 +4,7 @@
 
 The proposal (12a, parts A1 to A6) and the delta spec (specs/test-trust/spec.md) say WHAT. This file says HOW, so a
 medium-effort builder needs no decision. Build order (proposal): A5, A6, A3, A1, A2, then A4. This file holds A1 to
-A3; A4 to A6 follow in the next part of this file.
+A6, then the replay table.
 
 **Archive order.** `openspec validate new-flow-preflight --strict` passes with one expected INFO: "Archive would
 refuse ... MODIFIED ... not found". The MODIFIED requirement "A red Android phone run on a land/ branch re-runs once
@@ -18,7 +18,8 @@ real steps all sit inside 3 top-level `runFlow: when:` blocks, so top-level bloc
 (3) a failed runScript or evalScript stops the flow, and the report lists the sections not tried. A fourth, in "A lab/
 push starts a try-out round": the round's name reads "Try-out (lab/f438)", because a GitHub run name cannot cut the
 "lab/" prefix (A1.1). A fifth, in "A lint refuses risky test lines": ubuntu-24.04 joins the free machines, because 15
-`runs-on` lines on main use it and it is a free GitHub machine, not a paid one (A5.3).
+`runs-on` lines on main use it and it is a free GitHub machine, not a paid one (A5.3). A sixth, in "The tap lint reads choice labels and counts shared ids": danger-link-button is shared by
+4 controls, not 5 (A6.3, counted at f1ea2111 and on main).
 
 **Evidence read for this design** (pilot run 50285668965, branch try/pilot-f438, artifact qa-out-partial, 4
 commands.json files):
@@ -36,8 +37,8 @@ commands.json files):
 ## Goals / Non-Goals
 
 Goals: every new, changed or affected test runs once in a try-out round before any shared run, the round names every
-fault in one pass, and a test-only change skips the app build. Non-goals: the gate that refuses shared runs (A4), the
-push checks (A5), the selector check (A6), the fence (12b), fault counting (12c).
+fault in one pass, and a test-only change skips the app build. Non-goals: the fence (12b), fault counting (12c), chat
+rules checked by a machine (12d).
 
 ## A1 Try-out lane for phone tests
 
@@ -603,7 +604,7 @@ part UAT13 ...". So a row's words cannot name the test; the record names it by p
   matches; upper-case hex, a space in the path and a 7-character blob do not). qa_label's row suggestion fills it;
   for a ci.yml unit test red the chat runs `faulty_versions.py blob <path> --sha <sha>` to print the token.
   test_faults.py's row check (R-928) accepts the field and checks its format. `faulty()` reads both sources.
-- **Family:** `selector_check.py --uses <word or id>` (A6.5) lists every other flow that looks for it; the refusal
+- **Family:** `selector_check.py --uses <word or id>` (A6.1) lists every other flow that looks for it; the refusal
   prints them so the family is fixed together.
 - **Cleared:** a new blob of the same path has no faulty record; it needs its own clean round (A4.1), then runs.
 - An APP BUG label records nothing (spec scenario).
@@ -846,7 +847,108 @@ on them and baselines any hit. iPhone flows under .maestro/ are read the same wa
 - `--files` mode could miss a cross-flow rule (for example "every flow is in the whole run"); CI still runs every
   lint on every flow, so the pre-push is the early check, never the only one.
 
-## A6 (next part)
+## A6 Selector and state check
 
-To be written: A6 selector and state check (including the variants file the A1.7 report reads: `{flow: {line:
-[variant words]}}`).
+**Replaces:** stale_flow_words.py's word-only search, its skip of `when:` blocks (lines 112-124) and its alias part
+(the catalog's search aliases in its corpus); the hand "state at each step" read from the STATE-BLIND-READ fix; the
+tap lint's wrong "tap this id instead" advice. **Time:** seconds on the changed flows before the push; under a minute
+on every flow in CI (the corpus read is today's).
+
+### A6.1 One check (scripts/ci/selector_check.py, new; stale_flow_words.py folds into it)
+
+- **Which flows** (`--uses <word or id>` prints the flows that look for one word or id; A4.5 uses it): new and changed flows (Android and .maestro/ios), plus every flow that uses a word or test id the
+  push removed: words and ids found in `-` lines of `git diff -U0 base..HEAD -- apps/mobile/src packages` string
+  literals and `testID=` values, then grep of every flow for them (spec "a removed test id": changed or not).
+- **What is read:** every text and `id:` a step looks for (stale_flow_words.py's `checked_texts`, line 89), now
+  including steps inside `when:` blocks (the `when_ind` skip goes). Optional steps stay skipped (designed optional).
+- **Words:** today's corpus (`read_corpus`, line 371: app source, assets, packages, qa fixtures, planted test data,
+  words the flow types itself with `inputText`) minus the exercise catalog's search aliases. Allow list:
+  stale-flow-words-allowlist.json, kept.
+- **Test ids:** every `id:` must be a `testID` value in apps/mobile/src (literal, or the fixed part of a template).
+- **Exercise names:** flow_names_check.py (the ready 45-line script, side-session notes of chat 6683bc8f) folds in as
+  `names()`, with only its patterns that name an exercise for sure: `<Name>, <gear word>` (gear one of Barbell,
+  Dumbbell, Machine, Cable, Bodyweight, Other), `<Name> set <n>`, `Show how to do <Name>`, `Remove <Name>, number`.
+  The name must be a catalog `"name"` in apps/mobile/src/tracker/catalog/catalogData.ts and the gear word its
+  `equipment`.
+- **Pattern test (18 Dec 2026):** on apps/mobile/qa/uat-rel-f438a-pick.yaml at 5dff7fce0 the names rule flags line
+  1093 `Barbell Back Squat` and no other line (spec scenario). Over the 535 flows on main, the script as it stands
+  gives 86 hits: 55 from `<Name>, .*` (shop and photo rows such as "QA Towel, .*", "Progress photo"), 11 from `Add
+  <Name>` ("Add RPE for .*Bench Press set 1"), 19 `<Name> set <n>` hits for "QA Bench Twin" (a custom exercise
+  uat-g.yaml types itself, so the typed-words rule passes it) and 1 `Equipment, Bodyweight` (a filter row, phase2-c
+  line 423). So `, .*` and `Add <Name>` are dropped, typed words pass, and "Equipment" goes on the allow list: 0 hits
+  on main, the F438 line still flagged.
+- **Refusal:** `<flow>:<line>: looks for "<word or id>", which the app no longer has` (+ "removed by this push in
+  <file>" when the diff removed it). Runs in ci.yml's check job (replacing "Phone-test words still in the app
+  (TF-031)"; its READS: apps/mobile/src, packages, the flow folders, the catalog), before the push on the changed and
+  affected flows, and in the try-out `checks` job.
+
+### A6.2 Variants: words the app picks by state
+
+- For each looked-for word, the check finds the app literal it comes from, then its **siblings**: (a) the other side
+  of a choice label, regex `\?\s*(['"`])([^'"`\n]{1,60})\1\s*:\s*(['"`])([^'"`\n]{1,60})\3`; (b) other literals for
+  the same object key within 60 lines (`^\s*(\w+):\s*(['"`])...`) of the same shape (both with a `${...}` part, or both
+  without), each with its condition: the nearest `if (...)`, `case ...:` or `else` above it within 15 lines.
+- **Pattern test (18 Dec 2026):** (a) finds 824 choice labels in 1,028 app files, among them DataCard.tsx line 369
+  `'Removing…' : 'Remove demo data'`; (b) on upNext.ts for "Up next: Full Body A" finds the key `title` with 4
+  siblings: "Editing a workout" (`i.editing`), "Workout in progress" (`i.open`), "Done: " (`t?.status ===
+  'doneToday'`, line 132) and "Up next: " (line 144). The shape rule keeps 2: "Up next: ${...}" and "Done: ${...}"
+  (spec "one of 2 variants").
+- **Output:** a note per step, never a refusal: `<flow>:<line>: "Up next" is one of 2 variants: "Done: " when
+  t?.status === 'doneToday' (upNext.ts line 132)`. A word with one form writes no note. The check passes when it
+  finds only notes.
+- **The variants file** (what A1.7 reads): `variants.json`, `{flow path: {line: [variant words]}}`, for example
+  `{"apps/mobile/qa/uat-rel-f438a-pick.yaml": {"598": ["Up next: ", "Done: "]}}`. The try-out's `checks` job writes
+  it for the round's flows and hands it to the report job as an artifact; the report line then says which variant
+  the screen showed ("saw Done: New routine; Up next is one of 2 variants").
+
+### A6.3 The tap lint reads choice labels and counts shared ids (scripts/ci/tap_lint.py)
+
+- Its label source gains A6.2's choice labels: a word tap whose words are one side of a choice label is not refused
+  and gets no id advice ("Remove demo data", f1ea2111: today it advised tracker-tab-bar-remove-demo-data, F438 red 4).
+- **Shared ids:** when it names an id, it counts the controls that render it: the file that sets the literal
+  `testID` (for example DangerLink.tsx line 41 `testID="danger-link-button"`) defines a component; the count is the
+  JSX uses `<ComponentName\b` in apps/mobile/src that pass no testID of their own. The line reads `<id> (<n>
+  controls share this id)`. **Measured 18 Dec 2026:** 4 `<DangerLink` uses at f1ea2111 and on main (workout.tsx,
+  session/active.tsx, CloudCard.tsx, DataCard.tsx), not the spec's 5; the builder's test pins the computed count on a
+  fixture, and the spec scenario's number is corrected to 4 with this design (spec edit 6). 13 of 575 testID values
+  are set at 2 or more sites.
+- **Still works (R-874):** a word tap on a named control whose words are in no choice label is still refused, naming
+  the control's id.
+
+### A6.4 Tests and replays
+
+- `test_selector_check.py`: the F438 line at 5dff7fce0 (fixture copy of the flow and the catalog); a removed id
+  (TF-034: a help button's id removed in a fixture diff names every flow waiting for it); a removed word ("Add
+  member"); a check inside `when:`; an iPhone flow; typed words ("zzz press") and an allow-list word pass; the
+  upNext.ts siblings give 2 variants; a one-form word gives no note.
+- `test_tap_lint.py` gains: "Remove demo data" passes with no advice; danger-link-button reads "4 controls share this
+  id"; a fixed-word tap on a named control is still refused.
+
+| Row | Min | With A6 |
+|---|---|---|
+| TF-034 | 238.1 | the push that removed the help button's id names every flow waiting for it, before the push |
+| F438 red 7 (counted under A1) | 54 | the note lists "Done: " as the other variant; the try-out line says the screen showed it |
+| F438 red 4 (counted under A1) | 40 | the tap lint stops advising the Workout-tab id |
+| F438 (r), "Barbell Back Squat" | part of red 7's round | flagged at line 1093 before the push |
+
+### A6 risks
+
+- The sibling rule reads source text, not the running app; a label built far from its siblings (over 60 lines) gets
+  no note. A note is advice only, and the try-out still shows what the screen said.
+- Dropping the catalog aliases can flag a flow that searched by an alias on purpose; such a line goes on the allow
+  list with its reason (12 or more characters, today's rule).
+
+## Replay table (12a)
+
+Each TF row is counted once, under the earliest part that stops it (proposal, "Replay"). A4 is the gate that makes
+the A1 and A2 rounds happen before any shared run, so it carries no row of its own.
+
+| Part | Rows | Hours | Rows |
+|---|---|---|---|
+| A1 try-out lane, phones | 16 | 37.7 | TF-027, TF-031, TF-033, TF-070, TF-088, TF-101, TF-114, TF-119, TF-120, TF-071, TF-084, F438 reds 2 to 6 (red 7, 54 min, is the proposal's extra row: A1 and A6) |
+| A2 try-out lane, code | 16 | 21.8 | TF-003, TF-004, TF-012, TF-020, TF-023, TF-025, TF-063, TF-066, TF-123, TF-132, TF-134, TF-016, TF-028, TF-060, TF-081, TF-094 |
+| A3 kept app and pins | 0 | 0 | saves about 51 machine minutes a round |
+| A4 one gate | 0 | 0 | the gate for every row above; also stops the second try of 50275887354 (about 25 min) and the G8 preview runs (about 9 h) |
+| A5 push checks | 9 | 11.0 | TF-005, TF-014, TF-024, TF-026, TF-038, TF-133, TF-140, TF-122, F438 red 1 |
+| A6 selector check | 1 | 4.0 | TF-034 |
+| **12a** | **42** | **74.5** | of 55 rows, 111.0 h: **67% cover** (12b 15.2 h, already built 21.3 h) |

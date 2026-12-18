@@ -944,7 +944,7 @@ whose words are in no choice label SHALL still be refused (R-874).
 
 #### Scenario: a shared id
 - **WHEN** the lint names danger-link-button
-- **THEN** it says "5 controls share this id"
+- **THEN** it says "4 controls share this id"
 
 #### Scenario: still works: R-874
 - **WHEN** a flow taps the fixed words of a named control
