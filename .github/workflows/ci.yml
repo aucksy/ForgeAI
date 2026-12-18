@@ -211,6 +211,7 @@ jobs:
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_stale_flow_words.py'
           python3 -m unittest discover -s scripts/ci -p 'test_selector_check.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tap_lint.py'
           python3 -m unittest discover -s scripts/ci -p 'test_flow_syntax.py'
           python3 -m unittest discover -s scripts/ci -p 'test_step_reads.py'
           python3 -m unittest discover -s scripts/ci -p 'test_lint_files.py'
