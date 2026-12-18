@@ -4,8 +4,11 @@
 
 A red phone run must mean a real bug, and a waiting branch must not depend on a timer that does not fire. This
 change lets the app's normal "server did not answer" line pass in a part that passed, names known faulty lines,
-re-runs a land/ branch's red that has no app-bug row once by itself, wakes the landing robot while work waits, and
-records who cancelled a robot phone run and why. Requirements whose names end in "(today)" write down how the robot,
+re-runs a land/ branch's red Android phone run (qa-device.yml) that has no app-bug row once by itself, wakes the
+landing robot while work waits (and when a release pause ends), lets iPhone runs start the fix-me list when they end,
+and records who cancelled a robot phone run and why. No rule of this change relies on the outage alarm
+(watch.yml): its repair (F442) is in his backlog by his words ("Put the outage alarm to backlog. We'll think about
+it."), and this change neither builds it nor depends on it. Requirements whose names end in "(today)" write down how the robot,
 the scan, the labeller and the fault log work now, in words that stay true after this change.
 
 User states (new, returning, signed out, unverified, verified, paused, request pending, plan expired, no gym, offline,
@@ -211,7 +214,13 @@ expected-error rule SHALL be checked first.
 ### Requirement: A 3rd fallback event fails the test piece
 The crash scan SHALL allow at most 2 server fallback events in one test piece (one job). Allowed lines 5 s or less
 apart SHALL be one event, and a line with no readable time SHALL be an event of its own. A 3rd event SHALL fail the
-piece with a "SERVER OR NETWORK DOWN?" finding.
+piece with a "SERVER OR NETWORK DOWN?" finding. This cap, the passed-part rule and the final-log rule SHALL be the
+allow rule's whole safety: none of them relies on the outage alarm (watch.yml) firing.
+
+#### Scenario: the outage alarm stays silent
+- **WHEN** our servers stop answering for a whole test piece and the outage alarm does not fire
+- **THEN** the piece's 3rd fallback event still fails it with "SERVER OR NETWORK DOWN?", and no test, task or proof of
+  this change reads or waits for the outage alarm
 
 #### Scenario: run 50056730557 (land/start-as-new-member, default phone, 4-workout)
 - **WHEN** part UATGT holds 1 allowed line and part UATT74 holds 4 within 0.5 s, from both addresses and "Supabase's
@@ -232,10 +241,20 @@ piece with a "SERVER OR NETWORK DOWN?" finding.
 - **THEN** January counts as the next year, so the lines are 4 s apart and make one event
 
 ### Requirement: The final phone log excuses only what a part excused
-In the final phone log, the crash scan SHALL excuse a line only when the same text, without its time head, was
-excused in a part's own log (an expected offline line or an allowed fallback), and SHALL show it as "EXCUSED IN ITS
-PART (final logcat): <line>". Every other final-log line SHALL still fail. A crash, native crash or ANR SHALL never be
-excused.
+In the final phone log, the crash scan SHALL excuse a line only when a part's own log excused the same entry (an
+expected offline line or an allowed fallback): the same time, the same process id and the same text after the head.
+It SHALL show such a line as "EXCUSED IN ITS PART (final logcat): <line>", and a copy of an allowed fallback line
+SHALL count as a server fallback event. Every other final-log line SHALL still fail. A crash, native crash or ANR
+SHALL never be excused.
+
+#### Scenario: the two head forms
+- **WHEN** the part's line has the head "12-17 21:11:40.983 W/ReactNativeJS(18853)" and the final log's copy has the
+  head "12-17 21:11:40.983 18853 18901 W ReactNativeJS"
+- **THEN** both give the same time, process id 18853 and text, so the final copy is excused
+
+#### Scenario: a final-log line with no time or process id
+- **WHEN** a final-log error line has no readable time or process id
+- **THEN** it is never excused and stays a finding
 
 #### Scenario: run 50036727912 (F408, owner phone, 8-uat-e)
 - **WHEN** part UATF203 passed with 2 allowed fallback lines and the final phone log repeats both
@@ -249,6 +268,20 @@ excused.
 #### Scenario: a final-log line that no part excused
 - **WHEN** the final phone log holds an error line that no part's log excused
 - **THEN** it still fails
+
+#### Scenario: the same text at another time
+- **WHEN** a passed part excused a fallback line at 21:11:40.983 and the final phone log holds the same text at
+  21:11:45.000 (the same process)
+- **THEN** the final copy fails as "CAUGHT ERROR (final logcat)", because no part excused that entry
+
+#### Scenario: the same text from another process
+- **WHEN** a passed part excused a fallback line of process 18853 and the final phone log holds the same text at the
+  same time from process 19999
+- **THEN** the final copy fails as "CAUGHT ERROR (final logcat)"
+
+#### Scenario: the final copies count as events
+- **WHEN** a passed part holds 2 allowed fallback lines 1 ms apart and the final phone log repeats both
+- **THEN** the scan counts 1 event (the copies join their part's event), and the piece is not red for server events
 
 #### Scenario: a fallback line from a part that failed
 - **WHEN** a failed part kept a fallback line as a finding and the final phone log repeats it
@@ -289,9 +322,26 @@ fails the run): <flow>: <why>". It SHALL never make a red row or an UNKNOWN row 
 - **THEN** the labeller labels it as before
 
 ### Requirement: Known faulty lines are named
-A WRONG_TEST or CHECKER fault row MAY carry a "line" pattern, which SHALL be a valid Python pattern. The red labeller
-SHALL match every red row's why against these patterns in fault-log order, and on the first match SHALL label the row
-WRONG TEST with "known faulty test: TF-<n>: <old why>".
+A WRONG_TEST or CHECKER fault row MAY carry a "line" pattern. The red labeller SHALL relabel only rows whose why
+starts with "CAUGHT ERROR", matching them against the line patterns of MAIN's fault log (never the branch's own copy)
+in file order; on the first match the row SHALL become WRONG TEST with "known faulty test: TF-<n>: <old why>". Any
+other row SHALL never be relabelled. A line pattern that is too broad SHALL be refused by the fault-log check and
+skipped by the labeller.
+
+#### Scenario: how main's fault log is read
+- **WHEN** the labeller needs the fault rows
+- **THEN** it runs a shallow fetch of main and git show of origin/main's docs/qa/test-faults.jsonl, once per run
+
+#### Scenario: the too-broad rules
+- **WHEN** the fault-log check or the labeller reads a line pattern
+- **THEN** it refuses it when it does not compile ("line must be a valid Python pattern"), does not start with
+  `CAUGHT ERROR` ("line must start with CAUGHT ERROR: only caught-error rows can be relabelled"), holds fewer than 20
+  plain characters once `.*?`, `.+?`, `.*`, `.+`, `\S+`, `\S*`, `\w+` and `[^)]*` are removed ("line is too broad: at
+  least 20 plain characters"), or matches any line of scripts/ci/fixtures/real_app_errors.txt ("line also matches a
+  real app error: <that line>")
+- **AND** that file keeps at least 6 real rows in the labeller's why form: a CRASH (FATAL EXCEPTION), a NATIVE CRASH
+  (Fatal signal 11), an ANR, a JS TypeError CAUGHT ERROR, F408's "database call rejected" CAUGHT ERROR line, and a
+  CAUGHT ERROR whose server address is not ours
 
 #### Scenario: a fallback hint in a part that failed
 - **WHEN** a failed part keeps the exact fallback line as a "CAUGHT ERROR" finding
@@ -302,23 +352,48 @@ WRONG TEST with "known faulty test: TF-<n>: <old why>".
 - **WHEN** a red row's why matches no fault row's line
 - **THEN** the row keeps its label
 
+#### Scenario: a crash or an ANR is never relabelled
+- **WHEN** a fault row's line would match an "APP CRASH", "NATIVE CRASH" or "ANR" row's why
+- **THEN** that row keeps APP BUG, because only "CAUGHT ERROR (" rows are read
+
+#### Scenario: a branch adds its own line
+- **WHEN** a land/ branch adds a fault row with a line to its own docs/qa/test-faults.jsonl
+- **THEN** the labeller of that branch's runs does not use it until it is on main
+
+#### Scenario: main's fault log cannot be read
+- **WHEN** the labeller cannot read main's fault log (the fetch or git show fails, or the file is broken)
+- **THEN** no row is relabelled, every row keeps its label, and the summary says "Known faulty lines: main's fault log
+  could not be read; no row was relabelled."
+
 #### Scenario: the re-run robot reads the same lines
 - **WHEN** the re-run robot labels a red job from its log
-- **THEN** it reads the same fault log as the run itself (its checkout holds docs/qa), so its table names the same
-  known faulty rows
+- **THEN** it reads main's fault log with the same git show, which works in its sparse checkout of scripts/ci (its
+  checkout step does not change), so its table names the same known faulty rows as the run's own labeller
 
 #### Scenario: a pattern that does not compile
 - **WHEN** a fault row's line is not a valid Python pattern
 - **THEN** the fault-log check reports "line must be a valid Python pattern"
 
+#### Scenario: a pattern that is too broad
+- **WHEN** a fault row's line is `.*`, or `CAUGHT ERROR .*`, or a pattern that matches F408's "database call
+  rejected" line in scripts/ci/fixtures/real_app_errors.txt
+- **THEN** the fault-log check reports the matching problem ("line must start with CAUGHT ERROR: ...", "line is too
+  broad: at least 20 plain characters" or "line also matches a real app error: <that line>"), and the labeller skips
+  that row's line
+
 ### Requirement: A server-down finding says what to do next
 The red labeller SHALL label a "SERVER OR NETWORK DOWN?" finding UNKNOWN, and its why SHALL end with the next step:
-"; check app.mettleup.fit and the outage alarm, then re-run: gh run rerun <id> --failed".
+"; check app.mettleup.fit, then re-run: gh run rerun <id> --failed". The step SHALL not send anyone to the outage
+alarm.
 
 #### Scenario: a 3rd fallback event
 - **WHEN** a piece is red with a "SERVER OR NETWORK DOWN?" finding
-- **THEN** the labeller's row is UNKNOWN, and its why ends with the step to look at app.mettleup.fit and the outage
-  alarm, then re-run the failed jobs with gh run rerun <id> --failed
+- **THEN** the labeller's row is UNKNOWN, and its why ends with "; check app.mettleup.fit, then re-run: gh run rerun
+  <id> --failed"
+
+#### Scenario: no outage alarm in the step
+- **WHEN** the labeller writes that row
+- **THEN** its why does not hold the words "outage alarm"
 
 ### Requirement: One fault row covers the 17 Dec server-fallback reds
 The fault log SHALL carry one WRONG_TEST row for the whole server-fallback class, dated 2026-12-17, workflow
@@ -341,6 +416,8 @@ lock the commit of the allow rule's tests.
   `CAUGHT ERROR \([^)]*\): .*'\[ForgeErr\] our server address https://(app\.mettleup\.fit|forgeai\.aakashpahuja\.in)/sb failed \(no answer`
 - **THEN** it compiles, it matches the fallback findings of runs 50012002281, 50036724269, 50036727912 and
   50056730557, and it never matches a "SERVER OR NETWORK DOWN?" row
+- **AND** it passes the too-broad check: it starts with `CAUGHT ERROR \(`, is over 40 characters, and matches none of
+  the real app-fault sample lines
 
 #### Scenario: the row comes after the allow rule
 - **WHEN** the row is committed
@@ -358,23 +435,60 @@ lock the commit of the allow rule's tests.
 - **THEN** the "database call rejected" line (UATR438B in run 49940420957, UATPICS in 50036727912, P2A in 50056730557)
   is not part of it; it stays red and has its own tracker row as a possible app bug
 
-### Requirement: A red phone run on a land/ branch re-runs once by itself
-The re-run robot SHALL re-run the failed jobs of a red phone run on a land/ branch once, starting within 900 s of the
-red, when no red row is APP BUG, the run is attempt 1 and ended in failure, no newer run of that workflow is on the
-branch, and the run comes from this repo. An APP BUG red SHALL never re-run by itself, on any branch. This widens
-R-884.
+### Requirement: A red Android phone run on a land/ branch re-runs once by itself
+The re-run robot SHALL re-run the failed jobs of a red Android phone run (qa-device.yml) on a land/ branch once,
+within 900 s of the red, when no red row is APP BUG, every red job's log was read, the run is attempt 1, ended in
+failure, has no newer run, and comes from this repo. An APP BUG red SHALL never re-run by itself. iPhone runs and
+journeys SHALL keep today's rule (a re-run only when every red row is CLOUD MACHINE).
+
+#### Scenario: what counts as a newer run on a land/ branch
+- **WHEN** another run of the same workflow on the same land/ branch was created after the red run
+- **THEN** it is newer when its "[land <key>]" change key differs from the red run's, or when its title without the
+  "[land <key>]" tail equals the red run's (same profile, same parts); on other branches the check stays as today (a
+  later run with the same title), and a run list that cannot be read counts as newer
 
 #### Scenario: faulty-test rows only
-- **WHEN** attempt 1 of a phone run on land/x ends in failure and every red row is WRONG TEST
+- **WHEN** attempt 1 of a qa-device.yml run on land/x ends in failure and every red row is WRONG TEST
 - **THEN** the re-run robot re-runs its failed jobs once, starting within 900 s of the red
 
 #### Scenario: UNKNOWN rows, or any mix with no app bug
-- **WHEN** the red rows are UNKNOWN, CLOUD MACHINE, or any mix of CLOUD MACHINE, WRONG TEST and UNKNOWN
+- **WHEN** the red rows of a qa-device.yml run on land/x are UNKNOWN, CLOUD MACHINE, or any mix of CLOUD MACHINE,
+  WRONG TEST and UNKNOWN
 - **THEN** the re-run robot re-runs the failed jobs once
 
 #### Scenario: no red rows
-- **WHEN** attempt 1 ended in failure and the labeller gave no red row
+- **WHEN** attempt 1 of a qa-device.yml run on land/x ended in failure and the labeller gave no red row
 - **THEN** the re-run robot re-runs the failed jobs once
+
+#### Scenario: still works: an iPhone or journeys red on a land/ branch
+- **WHEN** an ios.yml or qa-journeys.yml run on land/x ends red with a WRONG TEST or UNKNOWN row
+- **THEN** the re-run robot does not re-run it, and its reason reads "a red job is not the cloud machine (only Android
+  phone runs on land/ branches re-run other reds)"
+- **AND** when every red row of that run is CLOUD MACHINE it re-runs once, as today
+
+#### Scenario: a later run for a newer change key
+- **WHEN** a qa-device.yml run titled "... [land k1]" on land/x ends red with only WRONG TEST rows, and a qa-device.yml
+  run titled "... [land k2]" on land/x was created after it
+- **THEN** the re-run robot does not re-run it, with the reason "a newer run started (a later run of the same kind, or
+  one for a newer change key)", so a re-run never takes the concurrency group's waiting place from the newer push's
+  run
+
+#### Scenario: the other profile's run of the same key
+- **WHEN** a default-profile qa-device.yml run "Device QA (Android emulator) [land k1]" on land/x ends red with only
+  WRONG TEST rows, and "Device QA (owner phone, api 34) [land k1]" was created after it
+- **THEN** the owner run is not newer, and the re-run robot re-runs the red run once
+
+#### Scenario: a job log that cannot be read
+- **WHEN** GitHub refuses or breaks the download of a red job's log
+- **THEN** the job's row reads UNKNOWN "log could not be read: no automatic re-run", the re-run robot does not re-run
+  the run, on any branch, and its reason reads "log could not be read: no automatic re-run"
+
+#### Scenario: a red canary cancels the round
+- **WHEN** the canary piece of a qa-device.yml run on land/x is red (not only from the cloud machine) and stops the
+  round, so the run ends "cancelled"
+- **THEN** nothing re-runs it by itself; when the re-run robot reads it, its reason is "the run was not 'failure'
+  (cancelled? a red canary stops its round: re-run it by hand)"; the landing robot reports the item red with its run,
+  and a person re-runs it with gh run rerun <id> --failed
 
 #### Scenario: an app-bug row
 - **WHEN** any red row is APP BUG, on land/x, main or any other branch
@@ -436,8 +550,11 @@ reasons SHALL state the rule for land/ branches and for other branches.
 
 #### Scenario: the reasons say the rule
 - **WHEN** the re-run robot does not re-run a red
-- **THEN** its "No re-run" reason names the rule that stopped it: an APP BUG row, a later attempt, a newer run, a fork,
-  or a row that is not CLOUD MACHINE on a branch that is not a land/ branch
+- **THEN** its "No re-run" reason is the first that holds, in this order: "log could not be read: no automatic
+  re-run"; "an APP BUG row: a crash that passes once is still a bug"; "not the first attempt"; "a newer run started (a
+  later run of the same kind, or one for a newer change key)"; "the run was not 'failure' (cancelled? a red canary
+  stops its round: re-run it by hand)"; "not this repository's own dispatch, schedule or push"; "a red job is not the
+  cloud machine (only Android phone runs on land/ branches re-run other reds)"; "no red job"
 
 ### Requirement: The robot wakes itself while work waits
 When a sweep ends, or does not finish, and a land/ branch waits for something the robot can move on by itself, the
@@ -462,9 +579,38 @@ relies on.
 - **WHEN** the only thing a branch waits for is a phone item cancelled with a name
 - **THEN** the robot arms no sweep for it, because only a new push or a person's re-run moves it on
 
+#### Scenario: a branch whose state cannot be read
+- **WHEN** a sweep logs "<branch>: could not read its state (...)" for a land/ branch
+- **THEN** the robot arms the next sweep with the why "<branch>: its state could not be read"
+
 #### Scenario: a sweep that does not finish
-- **WHEN** a sweep stops before it writes what waits
-- **THEN** the robot arms the next sweep anyway, with the reason "the sweep did not finish"
+- **WHEN** a sweep stops before it writes what waits (the self-test or the sweep failed), and fewer than 5 robot runs
+  before it in the re-arm chain did not finish
+- **THEN** the robot arms the next sweep anyway, with the reason "the sweep did not finish (<n> in a row)", and passes
+  n on as the `unfinished` input (land.yml to land-rearm.yml and back)
+
+#### Scenario: the 6th sweep in a row that does not finish
+- **WHEN** a sweep does not finish and its `unfinished` input is 5 (so this is the 6th in a row)
+- **THEN** the robot arms nothing, and prints and writes to its run summary "::warning::The landing robot did not
+  finish 6 sweeps in a row; re-arming stopped. Look at the step "Robot self-test (seconds)" or "Sweep" of run <id>. A
+  push to a land/ branch or the end of a test run wakes it again."
+- **AND** a sweep that finishes arms with `unfinished` 0, so only 6 failures in a row stop it
+
+#### Scenario: the release pause ends
+- **WHEN** docs/LAND-PAUSED.md is deleted on main by a push from a chat or his laptop
+- **THEN** land-rearm.yml starts at once from its push trigger (no sleep), starts the landing robot, and the waiting
+  land/ branches move on within minutes
+- **AND** while the file is on main, a paused branch arms nothing (the push that deletes the file wakes the robot)
+
+#### Scenario: the pause file is added
+- **WHEN** docs/LAND-PAUSED.md is added on main
+- **THEN** land-rearm.yml starts one sweep, which logs "Landing paused" and lands nothing but land/release-*, as today
+
+#### Scenario: a pause file deleted with the workflow's own key
+- **WHEN** a GitHub workflow deletes docs/LAND-PAUSED.md with its own key (GITHUB_TOKEN)
+- **THEN** GitHub raises no push event, so land-rearm.yml does not start; the robot wakes at the next run end (a
+  tell-robot job or a push to a land/ branch) or at the 15-minute timer, which may be late; this limit is known and
+  accepted, because the release flow deletes the file from the laptop
 
 #### Scenario: a newer arm
 - **WHEN** a re-arm run waits and a newer sweep arms again
@@ -480,10 +626,67 @@ relies on.
 
 #### Scenario: a day of live proof
 - **WHEN** the sweep-gap count reads one UTC day of robot runs
-- **THEN** it prints PASS only when the longest gap from an arming run's end to the next robot run's start is 32 minutes
-  or less (30, plus 2 for start-up)
-- **AND** when it fails, the fallback is a Cloudflare timer, which needs a GitHub key from him through the key box and
-  his separate yes
+- **THEN** it counts every robot run that left work waiting (its "Arm the next sweep (land-train D)" step log holds
+  neither "No re-arm: nothing waits" nor "re-arming stopped", or cannot be read), whether or not a re-arm run started,
+  and prints PASS only when every gap from such a run's end to the next robot run's start is 32 minutes or less (30,
+  plus 2 for start-up)
+- **AND** when it fails, it prints the run ids of the longest gap and the fallback: a Cloudflare timer, which needs a
+  GitHub key from him through the key box and his separate yes
+
+#### Scenario: the proof catches a robot that slept
+- **WHEN** a robot run's log says "::warning::Re-arm not started" and the next robot run starts 50 minutes after it
+  ended
+- **THEN** the sweep-gap count prints FAIL for that gap (the old count skipped runs whose re-arm never started)
+
+#### Scenario: the proof skips runs with nothing waiting
+- **WHEN** a robot run's log says "No re-arm: nothing waits that the robot can move on by itself." and the next robot
+  run starts 3 hours later
+- **THEN** that gap is not counted
+
+### Requirement: A part's name in the scan is its whole name
+The crash scan SHALL name a part log's part the way the part results do: the first folder of the log's path, without
+its "part-" start, upper-cased (part-br-welcome/... is "BR-WELCOME", as part-br-welcome.xml is). It SHALL never cut
+the name at the first "-".
+
+#### Scenario: part-br-welcome
+- **WHEN** part-br-welcome.xml passed, part-br.xml failed, and part-br-welcome's own log holds the exact fallback line
+- **THEN** the scan shows "SERVER FALLBACK (BR-WELCOME): <line>" and adds no finding
+
+#### Scenario: a failed part with a dash in its name
+- **WHEN** part-br-welcome.xml failed and its own log holds the exact fallback line
+- **THEN** the scan writes "CAUGHT ERROR (BR-WELCOME): <line>"
+
+#### Scenario: still works: one-word part names
+- **WHEN** a part log sits under part-inv/
+- **THEN** its part is "INV", as before
+
+### Requirement: An iPhone run's end starts the fix-me sweep
+When an iPhone run (ios.yml) ends green or red, the fix-me list's sweep SHALL start, the same two ways an Android
+phone run's end starts the fix-me record: a run the workflow key started (robot, nightly, release round) through its
+tell-robot job (scripts/ci/run_end.py starts fix-me.yml with sweep "true"), and a run a person started through
+fix-me.yml's workflow_run trigger on "iPhone build (simulator)". The 2-hour timer SHALL stay as a net.
+
+#### Scenario: a robot iPhone run ends red
+- **WHEN** a robot-started ios.yml run ends red
+- **THEN** its tell-robot job starts land.yml (on a land/ branch), qa-cloud-retry.yml and fix-me.yml with run_id,
+  attempt and sweep "true", and fix-me.yml runs its sweep job, not its record job
+
+#### Scenario: a person's iPhone run ends green
+- **WHEN** a person-started ios.yml run on main ends green
+- **THEN** fix-me.yml's workflow_run trigger runs its sweep job, and tell-robot starts nothing (no run gets it twice)
+
+#### Scenario: a cancelled iPhone run
+- **WHEN** an ios.yml run is cancelled with no failed job
+- **THEN** no fix-me sweep starts for it (the sweep reads only green or red runs)
+
+#### Scenario: still works: Android runs start the record
+- **WHEN** a qa-device.yml run ends green or red
+- **THEN** fix-me.yml runs its record job, as today (a dispatch with no sweep input, or the workflow_run from "Device
+  QA (Android emulator)"), and the 2-hour timer still runs the sweep job
+
+#### Scenario: still works: journeys runs
+- **WHEN** a qa-journeys.yml run ends
+- **THEN** fix-me.yml is not started, as today
 
 ### Requirement: One named cancel command
 One command, scripts/ci/cancel_run.py, SHALL cancel a robot phone run, and only when given who ("owner" or a chat
@@ -570,7 +773,13 @@ instead. It is built switched on, with his yes "yes go with A" (18 Dec 2026).
 ### Requirement: Every robot decision this change touches has a decision table
 The landing robot's tests SHALL carry a table of every decision this change touches (the cancelled-run result, the
 re-run line, the re-arm) against every phone verdict, and the re-run robot's tests a table of every red-label mix
-against branch kind, attempt, newer run and repo. Each cell SHALL name its expected result and have one unit test.
+against branch kind and workflow, attempt, newer run, unread log, cancelled run and repo, as in design.md "Decision
+tables". Each cell SHALL name its expected result and have one unit test.
+
+#### Scenario: the newer-run cells
+- **WHEN** the re-run table is read
+- **THEN** "newer run: later, same kind" and "newer run: later, different change key" are "no" for land/ qa-device.yml,
+  and "later run of the other profile, same key" is "re-run (not newer)", each with its own test
 
 #### Scenario: rebase while the phone tests run
 - **WHEN** main moves while a branch's phone items still run
@@ -580,7 +789,8 @@ against branch kind, attempt, newer run and repo. Each cell SHALL name its expec
 #### Scenario: the phone verdicts
 - **WHEN** the robot's table is read
 - **THEN** its verdicts are passed, going, missing, red, re-running (attempt 2 or later), cancelled with a name,
-  cancelled with no name (first and second time), stale key, and no phone tests
+  cancelled with no name (first and second time), stale key, and no phone tests, and its re-arm rows add a state that
+  could not be read, the pause file on main, and a sweep that did not finish (under 6 in a row, and the 6th)
 
 #### Scenario: each cell has its test
 - **WHEN** the tables are read against the tests
@@ -705,4 +915,5 @@ machine-wait change's rules (F406 change 10) and the outage alarm SHALL work as 
 
 #### Scenario: still works: the outage alarm and the panel timers
 - **WHEN** the app's servers stop answering
-- **THEN** the outage alarm and the panel timers watch for it as before; the phone tests do not take over that job
+- **THEN** the outage alarm (watch.yml) and the panel timers run as before, untouched by this change; no rule, test or
+  proof of this change relies on the outage alarm firing, and its repair (F442) stays in his backlog
