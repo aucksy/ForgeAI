@@ -231,8 +231,7 @@ section 2 start at apps/mobile/. A test "fails before" means: written first, pus
   - L5 Read: `select platform, count(*) from member_push_tokens where gym_id = '<CC>' group by 1`. Pass: android 1 or
     more.
   A miss is a finding: fix it before 5.5. Proof: each read with its date and time, and the pictures.
-- [ ] 6.7 docs: tell the main chat the items that wait for his yes (E24 the Android permission ask for gym notices;
-  E26 iPhone notifications as a new row; E27 reply counts on the bell, and any gym message path 6.1 finds with no
-  note). Proof: the message line here.
+- [ ] 6.7 docs: if 6.1 finds a gym message path that makes no note, tell the main chat (a fix outside 0167 needs his
+  yes). E26 (iPhone, F444) and E27 (bell count, Group 3) are already decided (#108). Proof: the line here.
 
 ## Open from build

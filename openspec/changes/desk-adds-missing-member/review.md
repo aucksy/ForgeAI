@@ -151,3 +151,7 @@ PhoneLinksCard, alertInbox, Hinglish, demo data, the 0950 test.
 - B3 Fixed: E22 runs only when `browserPushSupport() === 'yes'`; the shell is `CrmApp.tsx`; test 6.2 (h).
 - B4 Answered: trainers' devices get the desk_ask push with the first-name line, as their bell (E28).
 - B5 Fixed: L1 joins `gym_web_push` by `sub_id`; L2 and L3 need his pictures because `sent` is written before the send.
+- Correction (18 Dec 2026, main chat, from origin/main): A3's "Android never asks permission for gym notices" was
+  wrong. GymFirstJoin.tsx:193, gymFirstApi.ts:397, InviteScreen.tsx:191 and GymSettings.tsx:125,167 call
+  `ensureAlertPermission` after the join or when "Messages from my gym" turns on. No second ask (his words, #108).
+  Fixed in: design live reads and E24; tasks 6.7.

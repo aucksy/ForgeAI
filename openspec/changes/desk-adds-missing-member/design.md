@@ -309,8 +309,11 @@ Live reads (18 Dec 2026 about 13:40 IST, Supabase SQL editor in his personal Chr
   (0054:40, on delete cascade). Task 6.1 reads it.
 - `member_push_tokens`: 1,214 Android addresses, 0 iPhone, 0 at Crispy Curves. The app already saves the address at
   start, on return to the front, after joining a gym and when "Messages from my gym" turns on (pushToken.ts:125-134),
-  only when notifications are allowed, the switch is on and the terms are accepted (pushToken.ts:76-80). Nothing in
-  src/shop asks Android for notification permission; only the workout alerts ask (workoutAlerts.ts:392,522).
+  only when notifications are allowed, the switch is on and the terms are accepted (pushToken.ts:76-80). Android
+  already asks once to allow notifications right after the join when "Messages from my gym" is on (on by default):
+  GymFirstJoin.tsx:193, gymFirstApi.ts:397, InviteScreen.tsx:191, and GymSettings.tsx:125,167 when the switch turns
+  on (all call `ensureAlertPermission`, which is Android-only: workoutAlerts.ts:50-55,515-526). Correction, 18 Dec:
+  an earlier draft said Android never asks; that was wrong.
 - The iPhone app saves no push address at all (pushToken.ts:33,123; noticeTaskSync.ts:20,52; no `aps-environment`).
 
 Decisions:
@@ -334,19 +337,19 @@ Decisions:
   `PUSH_WORDS.off`, button `PUSH_WORDS.turnOn`). The never-asked case stays as it is today. Existing words only.
 - E24 The member's Android phone: one new save point (F436). After the terms tick finishes and unpauses saves
   (termsTickRun.ts:203, `setTermsPaused(false)`), the app runs the push save once. The other save points already
-  exist. The missing Android permission ask for gym notices is a new system prompt: it goes to the main chat for his
-  yes with E26, not into 1b. Until then a member whose phone never allowed notifications is told in the app at the
-  next open (E13, unchanged).
+  exist. No second permission ask: Android already asks once after the join (see the live reads); his words, 18 Dec
+  2026: "Tell me if a second permission is required, because we have these toggles enabled by default" (#108, R-1098).
+  A member who said no to that ask is told in the app at the next open (E13, unchanged).
 - E25 The desk's notes reach the member. The asking member has a live `gym_members` row (E1 answers NO_GYM without
   one; E3 closes the request on leave). The 0167 test proves a `desk_added` note after a number fix and the declined
   note after "Close as not a member", and none for a member who left. A red declined case means: stop and report.
 - E26 iPhone: no change in 1b. His yes covered "iPhone gets no pushes today"; the iPhone member is told in the app at
-  the next open. The wider find (no iPhone member gets any gym notification; 0 iPhone addresses live) goes to the main
-  chat as a new tracker row: Apple notification setup in his Apple account and a new permission prompt, so his yes.
+  the next open. The wider find (no iPhone member gets any gym notification; 0 iPhone addresses live) is decided: his
+  yes (A), 18 Dec 2026 (#108, R-1098): F444, its own change right after 1b (openspec/changes/iphone-gym-alerts).
 - E27 The 17 Dec reply and the bell (F436, rest). Task 6.1 reads which path the reply took. If a gym message path
   makes no note, the fix is a database change outside 0167: the build stops and reports to the main chat. The member
   app's bell counts gym announcements only; reply counts show on the Gym tab badge and the "Message your gym" row
-  (ShopScreen.tsx:187,289; TrackerTabBar.tsx:266; GymTalkRow.tsx:100). Counting replies on the bell is a design
-  change for his yes; 1b leaves the bell as it is.
+  (ShopScreen.tsx:187,289; TrackerTabBar.tsx:266; GymTalkRow.tsx:100). Counting replies on the bell: his yes (A),
+  18 Dec 2026 (#108, R-1098), built with Group 3 (requests and alerts), not in 1b; 1b leaves the bell as it is.
 - E28 Trainers: the desk_ask alert has audience 'all' (as online_join), so a trainer's device with alerts on gets the
   push with the same first-name line as their bell (P10); a tap opens the bell, with no card and no number.
