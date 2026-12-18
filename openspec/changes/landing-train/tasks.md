@@ -198,7 +198,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       Server fallbacks: 2 (the app moved to its next address)" and "[qa]   SERVER FALLBACK (INV): y" gives no row
       for those two lines. Proof: fails before (no row for the DOWN line).
 
-- [ ] 2.3 The too-broad rules, shared by the fault-log check and the labeller (design.md C.4 to C.6, critic finding
+- [ ] 2.3 [proof below] The too-broad rules, shared by the fault-log check and the labeller (design.md C.4 to C.6, critic finding
       6). (1) New file scripts/ci/fixtures/real_app_errors.txt (UTF-8, no byte-order mark), exactly these 6 lines in
       the labeller's why form (the first three in Android's own log formats; the last three are the real lines R8 and
       R1 above with their label heads):
@@ -226,7 +226,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       ERROR (UATPICS): ..." message; `(` gives exactly ["line must be a valid Python pattern"]; the fixture file has
       6 non-empty lines and its 6th line holds "example.invalid". Proof: fails before (no line_problems).
 
-- [ ] 2.4 Known faulty lines in scripts/ci/qa_label.py (design.md C.4 to C.6): add `ROOT =
+- [ ] 2.4 [proof below] Known faulty lines in scripts/ci/qa_label.py (design.md C.4 to C.6): add `ROOT =
       os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))`, a module value `_FAULT_ROWS =
       "unread"` (the cache), and `def main_fault_rows():` that returns the cache when it is not "unread"; else runs
       `subprocess.run(["git", "fetch", "--quiet", "--depth=1", "origin", "main:refs/remotes/origin/main"], cwd=ROOT,
@@ -342,54 +342,94 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
 
 ## 5. G: one re-run by itself on land/ branches (qa_label.py, qa-cloud-retry.yml, land.py)
 
-- [ ] 5.1 scripts/ci/qa_label.py `should_rerun(labels, attempt, conclusion, newer, branch="")`: returns False
-      unless `attempt == 1 and conclusion == "failure" and not newer`; then, when `branch.startswith("land/")`:
-      `APP_BUG not in labels` (an empty list re-runs); else `bool(labels) and all(l == CLOUD for l in labels)`
-      (as now). Docstring: "T-05 and landing-train G: re-run a finished run's failed jobs once. land/ branches: when
-      no red job is an app bug. Other branches: only when every red job is the cloud machine." Test in
-      scripts/ci/test_qa_label.py, class `RerunTable`: one `subTest` per cell (the rows "attempt 2", "newer run" and
-      "conclusion cancelled" use labels [CLOUD MACHINE]) of design.md's re-run table (10 rows x
-      2 columns; branch "land/x" and "main"), named "<row> / <column>", asserting the cell's re-run or no; the fork
-      row is tested through `cloud_retry` in 5.2. The old test_rerun_decision stays and passes (its calls have no
-      branch). Proof: fails before (the land/ cells with WRONG TEST, UNKNOWN or no labels return False).
+- [ ] 5.1 [proof below] scripts/ci/qa_label.py `should_rerun(labels, attempt, conclusion, newer, branch="",
+      workflow="", unread=False)` (design.md G1): returns False unless `attempt == 1 and conclusion == "failure" and
+      not newer and not unread`; then, when `branch.startswith("land/") and workflow == "qa-device.yml"`: `APP_BUG
+      not in labels` (an empty list re-runs); else `bool(labels) and all(l == CLOUD for l in labels)` (as now).
+      Docstring: "T-05 and landing-train G: re-run a finished run's failed jobs once. An Android phone run
+      (qa-device.yml) on a land/ branch: when no red job is an app bug. iPhone, journeys and other branches: only
+      when every red job is the cloud machine. Never with an unread log." Add a pure `def newer_run(run, others):`
+      (design.md G1b): `key = lambda r: (LAND_KEY.search(r.get("display_title") or "") or [None, None])[1]` with
+      `LAND_KEY = re.compile(r" \[land ([0-9a-f]{12})\]$")`, `bare = lambda r: LAND_KEY.sub("",
+      r.get("display_title") or "")`; for each `o` in others with `o["id"] != run["id"]` and `o.get("created_at",
+      "") > run.get("created_at", "")`: on a land/ branch (`run.get("head_branch", "").startswith("land/")`) it is
+      newer when `key(o) != key(run) or bare(o) == bare(run)`; on other branches when `o.get("display_title") ==
+      run.get("display_title")` (as now). Tests in scripts/ci/test_qa_label.py: class `RerunTable`, one `subTest`
+      per cell of design.md's re-run table, named "<row> / <column>", the columns being (branch "land/x", workflow
+      "qa-device.yml"), (branch "land/x", workflow "ios.yml" and again "qa-journeys.yml") and (branch "main",
+      workflow "qa-device.yml"); rows: none = []; CLOUD only = [CLOUD]; WRONG TEST only; UNKNOWN only; CLOUD +
+      WRONG TEST + UNKNOWN; any APP BUG = [APP_BUG, WRONG_TEST]; log not read = [UNKNOWN] with unread=True; attempt
+      2, both newer rows (newer=True) and conclusion "cancelled" with [CLOUD]; the other-profile row = [WRONG_TEST]
+      with newer=False, land/x qa-device.yml column only (its "not applicable" cells have no subTest); the fork row is
+      tested through `cloud_retry` in 5.2. Class `NewerRun`: on land/x with keys k1 = "aaaaaaaaaaaa", k2 =
+      "bbbbbbbbbbbb": a later "Device QA (Android emulator) [land k1]" for a red run of the same title -> True; a
+      later "Device QA (Android emulator) [land k2]" -> True; negative: a later "Device QA (owner phone, api 34)
+      [land k1]" -> False; negative: an earlier run with k2 -> False; on main: a later run of the same title -> True,
+      a later run of another title -> False. The old test_rerun_decision stays and passes (its calls have no branch).
+      Proof: fails before (no newer_run; the land/ qa-device.yml cells with WRONG TEST, UNKNOWN or no labels return
+      False).
 
-- [ ] 5.2 scripts/ci/qa_label.py `cloud_retry`: pass `run.get("head_branch", "")` as `branch`; the reasons become, in
-      this order (first that holds): `APP_BUG` in labels: "an APP BUG row: a crash that passes once is still a bug";
-      attempt not 1: "not the first attempt"; newer: "a newer run of the same kind started"; conclusion not
-      "failure": "the run was not 'failure' (cancelled?)"; not own: "not this repository's own dispatch, schedule or
-      push"; on a branch that is not land/ with rows: "a red job is not the cloud machine (other branches re-run
-      only cloud-machine reds)"; else "no red job". The started line on a land/ branch is the text of design.md G3
-      ("**Re-run started** (land/ branch: no red job is an app bug). ..."); on other branches the started line stays
-      as now. Tests in scripts/ci/test_qa_label.py with `qa_label.api` and `qa_label.job_log` replaced by fakes
-      (unittest.mock.patch; the fake api answers the run, its jobs and `{"workflow_runs": []}` for the newer-run read;
-      the red job is `{"id": 1, "name": "device-qa (8-uat-e)", "conclusion": "failure", "steps": [{"name": "Set up
-      job", "conclusion": "success"}, {"name": "Run the phone test", "conclusion": "failure"}]}`): (a) a land/x run, attempt 1, failure, own (event workflow_dispatch, head_repository
-      aucksy/ForgeAI), one red job whose log is L1 plus the error line: `cloud_retry` returns False, the printed text
-      holds "No re-run: an APP BUG row: a crash that passes once is still a bug." and no POST was made; (b) the same
-      with the WRONG TEST log of 4.1 (b): returns True, one POST to ".../rerun-failed-jobs", text holds
-      "**Re-run started** (land/ branch: no red job is an app bug)"; (c) negative: the same WRONG TEST log on
-      branch main: False, "a red job is not the cloud machine (other branches re-run only cloud-machine reds)";
-      (d) negative: fork (head_repository other/ForgeAI) on land/x: False, "not this repository's own dispatch,
-      schedule or push"; (e) negative: run_attempt 2 on land/x: False, "not the first attempt". Proof: fails before.
+- [ ] 5.2 [proof below] scripts/ci/qa_label.py `job_log` and `cloud_retry` (design.md G1a, G1b, G3): `job_log`
+      returns None (not "") when the log cannot be read; `label_job` keeps working with None (it already reads
+      `log_text or ""`). In `cloud_retry`: for each red job `text = job_log(...)`; when text is None, the job's row
+      is `row(UNKNOWN, j.get("name", "job"), "log could not be read: no automatic re-run")` with `job` set, and
+      `unread = True`; else `label_job(j, text)` as now. The newer read becomes `newer = newer_run(run,
+      others.get("workflow_runs", []))` (a read error still sets newer True). `go = own and should_rerun(labels,
+      run.get("run_attempt", 1), run.get("conclusion"), newer, branch=run.get("head_branch", ""),
+      workflow=os.path.basename(run.get("path", "")), unread=unread)`. The markdown call gets `{"rows": rows,
+      "fault_log_unread": _FAULT_ROWS is None}`. The "No re-run" reason is the first that holds, in this
+      order: unread: "log could not be read: no automatic re-run"; APP_BUG in labels: "an APP BUG row: a crash that
+      passes once is still a bug"; attempt not 1: "not the first attempt"; newer: "a newer run started (a later run
+      of the same kind, or one for a newer change key)"; conclusion not "failure": "the run was not 'failure'
+      (cancelled? a red canary stops its round: re-run it by hand)"; not own: "not this repository's own dispatch,
+      schedule or push"; rows present: "a red job is not the cloud machine (only Android phone runs on land/ branches
+      re-run other reds)"; else "no red job". The started line on a land/ branch for qa-device.yml is design.md G3's
+      text exactly: "**Re-run started** (land/ branch: no red job is an app bug). Only the failed and cancelled jobs
+      run again; green jobs and the build are kept. Attempt 1 stays red in the record; a part that turns green is
+      listed as flaky."; everywhere else the started line stays as now. Tests in scripts/ci/test_qa_label.py class
+      `CloudRetry` with `qa_label.api` and `qa_label.job_log` replaced by fakes (unittest.mock.patch; the fake api
+      answers the run, its jobs and `{"workflow_runs": <a list per case>}` for the newer-run read, and records
+      POSTs; the run is `{"id": 7, "run_attempt": 1, "conclusion": "failure", "event": "workflow_dispatch",
+      "head_repository": {"full_name": "aucksy/ForgeAI"}, "head_branch": "land/x", "path":
+      ".github/workflows/qa-device.yml", "display_title": "Device QA (Android emulator) [land aaaaaaaaaaaa]",
+      "created_at": "2026-12-18T10:00:00Z", "workflow_id": 1}` changed per case; the red job is `{"id": 1, "name":
+      "device-qa (8-uat-e)", "conclusion": "failure", "steps": [{"name": "Set up job", "conclusion": "success"},
+      {"name": "Run the phone test", "conclusion": "failure"}]}`): (a) its log is L1 plus the error line: returns
+      False, the printed text holds "No re-run: an APP BUG row: a crash that passes once is still a bug." and no POST
+      was made; (b) the WRONG TEST log of 4.1 (b): True, one POST to ".../rerun-failed-jobs", the text holds
+      "**Re-run started** (land/ branch: no red job is an app bug)"; (c) negative: (b) on branch main: False, "a red
+      job is not the cloud machine (only Android phone runs on land/ branches re-run other reds)"; (d) negative: (b)
+      with path ".github/workflows/ios.yml", and again with ".github/workflows/qa-journeys.yml": False, the same
+      reason; (e) still works: (d) with the red job's `"steps": []` (label_job reads that as CLOUD MACHINE "no runner
+      picked the job (no step ran)"): True;
+      (f) negative: fork (head_repository other/ForgeAI): False, "not this repository's own dispatch, schedule or
+      push"; (g) negative: run_attempt 2: False, "not the first attempt"; (h) negative: the newer-run list holds a
+      run created 10:05 titled "... [land bbbbbbbbbbbb]": False, "a newer run started (a later run of the same kind,
+      or one for a newer change key)"; (i) the list holds "Device QA (owner phone, api 34) [land aaaaaaaaaaaa]" at
+      10:05: True; (j) negative: job_log returns None: False, the text holds "log could not be read: no automatic
+      re-run" twice (row and reason), on land/x and on main; (k) negative: conclusion "cancelled": False, "the run was
+      not 'failure' (cancelled? a red canary stops its round: re-run it by hand)". Proof: fails before.
 
-- [ ] 5.3 [proof below] .github/workflows/qa-cloud-retry.yml: (1) replace the comment lines from the one starting "# R-884
-      (TEST-SYSTEM-REVIEW T-05" through the one ending "= no re-run, nothing hidden." with these words (keep
-      the "# Never:" lines and the workflow_call lines after them as they are):
+- [ ] 5.3 [proof below] .github/workflows/qa-cloud-retry.yml (design.md G4, G6): replace the comment lines from the
+      one starting "# R-884 (TEST-SYSTEM-REVIEW T-05" through the one ending "= no re-run, nothing hidden." with
+      these words (keep the "# Never:" lines and the workflow_call lines after them as they are):
       "# R-884 (TEST-SYSTEM-REVIEW T-05, owner 4 Dec 2026: \"I just don't want time wasted in incorrect test
       cases\"), widened by landing-train (F406 change 11, R-1091, 18 Dec 2026). Every red job is labelled from its
       own log by scripts/ci/qa_label.py (APP BUG, WRONG TEST, CLOUD MACHINE or UNKNOWN). Then its failed jobs run
-      once more by themselves: on a land/ branch when no red job is an APP BUG; on any other branch only when every
-      red job is the cloud machine (no runner, the emulator did not boot, a download failed, \"iOS driver not ready
-      in time\", a refused port). An app bug never re-runs, on any branch: a crash that passes once is still a bug.
-      Nothing hidden: attempt 1 stays red in the run record, and a part that turns green is listed as flaky in the
-      fix list. Green jobs and the app build are kept (GitHub's \"re-run failed jobs\"; cancelled pieces of a
-      fail-fast round run again too)." (as comment lines of at most 118 characters, each starting "# ");
-      (2) G6: the checkout step's `sparse-checkout: scripts/ci` becomes a block with two lines `scripts/ci` and
-      `docs/qa` (`sparse-checkout-cone-mode: true` stays). No trigger, `if:`, permission or timeout changes. Test in
+      once more by themselves: for an Android phone run (qa-device.yml) on a land/ branch when no red job is an APP
+      BUG; for iPhone runs, cross-role journeys and every other branch only when every red job is the cloud machine
+      (no runner, the emulator did not boot, a download failed, \"iOS driver not ready in time\", a refused port).
+      An app bug never re-runs, on any branch: a crash that passes once is still a bug. An unread log never
+      re-runs. Nothing hidden: attempt 1 stays red in the run record, and every Android red-then-green goes on the
+      fix-me list as flaky. Green jobs and the app build are kept (GitHub's \"re-run failed jobs\"; cancelled pieces
+      of a fail-fast round run again too)." (as comment lines of at most 118 characters, each starting "# "). The
+      checkout step stays as it is (`sparse-checkout: scripts/ci`): `known_faulty` reads main's fault log with git
+      show, which works in that checkout. No trigger, `if:`, permission or timeout changes. Test in
       scripts/ci/test_qa_label.py `test_the_retry_workflow_states_the_rules`: the comment lines (each with its
-      leading "# " removed, joined with single spaces) hold "on a land/ branch
-      when no red job is an APP BUG", "An app bug never re-runs, on any branch", "Nothing hidden", a line equal to
-      "            docs/qa", "types: [completed]" and "timeout-minutes: 15". Proof: fails before (no such words).
+      leading "# " removed, joined with single spaces) hold "for an Android phone run (qa-device.yml) on a land/
+      branch when no red job is an APP BUG", "An app bug never re-runs, on any branch", "An unread log never
+      re-runs", "every Android red-then-green goes on the fix-me list"; the file holds "sparse-checkout: scripts/ci",
+      "types: [completed]" and "timeout-minutes: 15". Proof: fails before (no such words).
 
 - [ ] 5.4 scripts/ci/land.py `phone_line`: in the bits loop, when `res == "wait"` and `run` and
       `(run.get("run_attempt") or 1) > 1`: login = `(run.get("triggering_actor") or {}).get("login") or "unknown"`;
@@ -413,73 +453,110 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       st.get("landed")`, else "rebased, CI started"; "phones_wait" -> "phone tests going or due" when
       `st["phones"].get("later")` or any item result is "wait", "missing" or "retry", else None; "land" -> "main moved
       while landing" when `st.get("land_failed")`, else None; anything else -> None. Add
-      `def rearm_plan(waits):` (PURE) -> `{"wanted": bool(waits), "why": "; ".join(f"{b}: {w}" for b, w in waits),
-      "sleep_minutes": REARM_SLEEP_MIN}`; `def rearm_path(env=os.environ):` -> `os.path.join(env.get("RUNNER_TEMP")
-      or tempfile.gettempdir(), "land-rearm.json")`; `def sweep_event(env):` (PURE) -> "schedule" when
-      `env.get("REARM_RUN")`, else `env.get("GITHUB_EVENT_NAME", "")`. Tests in scripts/ci/test_land.py class
-      `RobotTable`: one `subTest` per cell of design.md's robot table (11 verdict rows x the 3 action columns "CI
-      pass, main inside" = base "land", "CI pass, main moved by code" = base "rebase", "CI going" = base "wait"),
-      named "<verdict> / <column>": build the item results for the row (passed = ("pass", run); going = ("wait",
-      attempt-1 run); missing = ("missing", None); red = ("fail", failure run); re-running bot or person = ("wait",
-      attempt-2 run with that triggering_actor); cancelled with a name = ("cancelled", run); no name first =
-      ("retry", run); no name second = ("fail", cancelled run); stale key = ("missing", None); no phone tests = no
-      items), action = `gate_phones(base, phones_verdict(results))`, assert the cell's action, and assert
-      `wait_reason(action, st) is not None` equals the row's Re-arm column for that cell. The Re-arm column is for the
-      first two columns; every "CI going" cell has action "wait" and re-arms ("CI or main's check is going").
-      Negatives inside the table: the "cancelled with a name" row's phones_wait cell re-arms nothing; the "red" and
-      "cancelled twice" rows' phones_red cells never re-arm. Plus
-      `sweep_event({"REARM_RUN": "5", "GITHUB_EVENT_NAME": "workflow_dispatch"}) == "schedule"` and
-      `sweep_event({"GITHUB_EVENT_NAME": "push"}) == "push"`. Proof: fails before (no such functions).
+      `def note_wait(waits, b, a, st):` (PURE apart from appending) -> appends `(b, wait_reason(a, st))` to waits
+      when that is not None. `def rearm_plan(waits):` (PURE) -> `{"wanted": bool(waits), "why": "; ".join(f"{b}:
+      {w}" for b, w in waits), "sleep_minutes": REARM_SLEEP_MIN}`; `def rearm_path(env=os.environ):` ->
+      `os.path.join(env.get("RUNNER_TEMP") or tempfile.gettempdir(), "land-rearm.json")`; `def
+      write_rearm(waits):` writes `json.dumps(rearm_plan(waits))` to `rearm_path()`; `def sweep_event(env):` (PURE)
+      -> "schedule" when `env.get("REARM_RUN")`, else `env.get("GITHUB_EVENT_NAME", "")` (so `parked()` treats a
+      re-arm run like a timer run, design.md D). Tests in scripts/ci/test_land.py class `RobotTable`: one `subTest`
+      per cell of the 11 phone-verdict rows of design.md's robot table (passed, going, missing, red, re-running bot,
+      re-running person, cancelled with a name, cancelled with no name first, second, stale key, no phone tests) x
+      the 3 action columns ("CI pass, main inside" = base "land", "CI pass, main moved by code" = base "rebase", "CI
+      going" = base "wait"), named "<verdict> / <column>": build the item results for the row (passed = ("pass",
+      run); going = ("wait", attempt-1 run); missing = ("missing", None); red = ("fail", failure run); re-running bot
+      or person = ("wait", attempt-2 run with that triggering_actor); cancelled with a name = ("cancelled", run); no
+      name first = ("retry", run); no name second = ("fail", cancelled run); stale key = ("missing", None); no phone
+      tests = no items), action = `gate_phones(base, phones_verdict(results))`, assert the cell's action, and assert
+      that `note_wait` adds a wait exactly when the row's Re-arm column says so for that cell. The Re-arm column is
+      for the first two columns; every "CI going" cell has action "wait" and re-arms ("CI or main's check is
+      going"). Negatives inside the table: the "cancelled with a name" row's phones_wait cell re-arms nothing; the
+      "red" and "cancelled twice" rows' phones_red cells never re-arm. The table's other 4 rows are tested where
+      they live: "paused" -> `wait_reason("paused", st) is None` here (negative); "state could not be read" in 6.2
+      (c); "sweep did not finish" under 6 and the 6th in 6.3. Plus `sweep_event({"REARM_RUN": "5",
+      "GITHUB_EVENT_NAME": "workflow_dispatch"}) == "schedule"` and `sweep_event({"GITHUB_EVENT_NAME": "push"}) ==
+      "push"`. Proof: fails before (no such functions).
 
 - [ ] 6.2 scripts/ci/land.py `sweep` and the action functions: `do_rebase` sets `st["conflict"] = True` in its CONFLICT
       branch, `st["deleted"] = True` in its "already on main; branch deleted" branch and `st["landed"] = True` in its
       land_now success branch; `do_land` sets `st["land_failed"] = True` in its "main moved while landing" branch. In
-      `sweep`: `event = sweep_event(os.environ)`; `waits = []` next to `states, parked_list = [], []`; in the
-      `if dry or a in ("wait", "paused", "held", "phones_wait"):` branch, before its `continue`, and after the
-      `if a == "land": ... elif a == "phones_red":` chain inside the try: `w = wait_reason(a, st)` and
-      `waits.append((b, w))` when w; a function `def finish_rearm(waits, dry):` that does nothing when dry, else
-      writes `json.dumps(rearm_plan(waits))` to `rearm_path()`; call it in the LandError branch before
-      `api_line(lines)` and before the final `api_line(lines)`. Tests in scripts/ci/test_land.py class `SweepRearm`
-      (reuse the fakes of test_sweep_starts_missing_items_and_names_phones_red; set RUNNER_TEMP to a temp
-      folder): (a) one branch waiting on CI writes `{"wanted": true, "why": "land/x: CI or
-      main's check is going", "sleep_minutes": 28}`; (b) negative: `wait_reason("rebase", st)` is None for st with
-      "conflict", "deleted" or "landed" set to True; (c) negative: a dry sweep (`sweep(dry=True)`) writes no file; (d) a LandError still writes the
-      file before it is raised. Proof: fails before.
+      `sweep` (design.md D, critic finding 11): `event = os.environ.get("GITHUB_EVENT_NAME", "")` becomes `event =
+      sweep_event(os.environ)`; `waits = []` next to `states, parked_list = [], []`; in the states loop's `except
+      Exception as e:` branch, after its "could not read its state" line, add `if not dry: waits.append((b, "its
+      state could not be read"))`. In the action loop, the line right after `a, b = after_move(st["action"],
+      start_main, main_sha), st["branch"]` opens `try:`; the rest of the loop body (the `ph = st.get("phones")` lines,
+      the phone-start block, the `if dry or a in ("wait", "paused", "held", "phones_wait"):` branch with its
+      `continue`, and the existing `try: ... except LandError` block) moves one level in, inside it; its `finally:`
+      runs `if not dry: note_wait(waits, b, a, st)`. In the `except LandError` block, right after its
+      `write_summary(lines)` and before `raise`, add `if not dry: write_rearm(waits)`; after the action loop, right
+      before the last `write_summary(lines)`, add `if not dry: write_rearm(waits)`. These are the only two calls. (A
+      finally runs after the except block's body, so the branch whose action raised is noted after the file was
+      written; the branches before it are in the file.) Tests in scripts/ci/test_land.py class `SweepRearm` (reuse
+      the fakes of test_sweep_starts_missing_items_and_names_phones_red; set RUNNER_TEMP to a temp folder): (a) one
+      branch waiting on CI writes `{"wanted": true, "why": "land/x: CI or main's check is going", "sleep_minutes":
+      28}`; (b) negative: `wait_reason("rebase", st)` is None for st with "conflict", "deleted" or "landed" set to
+      True, and `wait_reason("land", {})` is None; (c) a branch whose `state()` raises writes `"why": "land/y: its
+      state could not be read"`; (d) negative: a dry sweep (`sweep(dry=True)`) writes no file; (e) two branches, the
+      first (the older, so the loop reaches it first) waiting on CI and the second's action raising LandError: the file exists when the error leaves `sweep`
+      and holds "land/x: CI or main's check is going"; (f) negative: one branch that is red writes `{"wanted":
+      false, "why": "", "sleep_minutes": 28}`. Proof: fails before.
 
-- [ ] 6.3 scripts/ci/land.py command `rearm`: in `main`, `if cmd == "rearm": return rearm()`; `def rearm(path=None,
-      now=None, run_id=None, start=None):` reads the plan from `path or rearm_path()` (no file or unreadable JSON:
-      `{"wanted": True, "why": "the sweep did not finish", "sleep_minutes": REARM_SLEEP_MIN}`); not wanted: prints
-      "No re-arm: nothing waits that the robot can move on by itself." and returns 0; wanted: calls `(start or
-      dispatch)("land-rearm.yml", "main", {"armed_by": str(run_id or os.environ.get("GITHUB_RUN_ID", "")),
-      "sleep_minutes": str(REARM_SLEEP_MIN)})`; on `urllib.error.URLError` or `OSError` prints `::warning::Re-arm not
-      started: <error>. The next run end or the timer still wakes the robot.` and returns 0; on success prints
-      `Next sweep armed for <HH:MM> UTC (re-arm by run <run id>: <why>)` with HH:MM = (now in UTC) + 28 minutes, and
-      returns 0. The module docstring's command list gains the line "  rearm                    land.yml's last step:
-      start land-rearm.yml when a sweep left work the robot can move on by itself". Tests in scripts/ci/test_land.py
-      class `RearmCommand` (fake start, fixed now 2026-12-18 10:05 UTC, run id 99): wanted file -> one start call
-      with inputs {"armed_by": "99", "sleep_minutes": "28"} and the printed line "Next sweep armed for 10:33 UTC
-      (re-arm by run 99: land/x: ci.yml started)"; no file -> one start, why "the sweep did not finish"; negative:
-      not wanted -> no start call and the "No re-arm" line; negative: start raises URLError -> "::warning::Re-arm not
-      started" and return 0. Proof: fails before ("unknown command rearm").
+- [ ] 6.3 [proof below] scripts/ci/land.py command `rearm` (design.md D): in `main`, `if cmd == "rearm": return
+      rearm()`; `REARM_STOP_AT = 6`; `def rearm(path=None, now=None, run_id=None, start=None, env=os.environ):`
+      with `run_id = str(run_id or env.get("GITHUB_RUN_ID", ""))` and `unfinished = int(env.get("REARM_UNFINISHED")
+      or 0)` (a value that is not a whole number counts as 0). It reads the plan from `path or rearm_path()`. No file
+      or unreadable JSON (the self-test or the sweep failed): `n = unfinished + 1`; when `n >= REARM_STOP_AT`: no
+      start call; print `::warning::The landing robot did not finish 6 sweeps in a row; re-arming stopped. Look at
+      the step "Robot self-test (seconds)" or "Sweep" of run <run_id>. A push to a land/ branch or the end of a test
+      run wakes it again.` and append the same line to the file named by env GITHUB_STEP_SUMMARY when it is set;
+      return 0. Below that the plan is `{"wanted": True, "why": f"the sweep did not finish ({n} in a row)"}` and the
+      start carries `unfinished = n`. A plan read from the file carries `unfinished = 0`. Not wanted: print "No
+      re-arm: nothing waits that the robot can move on by itself." and return 0. Wanted: call `(start or
+      dispatch)("land-rearm.yml", "main", {"armed_by": run_id, "sleep_minutes": str(REARM_SLEEP_MIN),
+      "unfinished": str(<0 or n>)})`; on `urllib.error.URLError` or `OSError` print `::warning::Re-arm not started:
+      <error>. The next run end or the timer still wakes the robot.` and return 0; on success print `Next sweep armed
+      for <HH:MM> UTC (re-arm by run <run_id>: <why>)` with HH:MM = (now in UTC) + 28 minutes, and return 0. The
+      module docstring's command list gains the line "  rearm                    land.yml's last step: start
+      land-rearm.yml when a sweep left work the robot can move on by itself". Tests in scripts/ci/test_land.py class
+      `RearmCommand` (fake start, fixed now 2026-12-18 10:05 UTC, env {"GITHUB_RUN_ID": "99"} plus what the case
+      says): wanted file "land/x: ci.yml started" -> one start call with inputs {"armed_by": "99", "sleep_minutes":
+      "28", "unfinished": "0"} and the printed line "Next sweep armed for 10:33 UTC (re-arm by run 99: land/x: ci.yml
+      started)"; no file, REARM_UNFINISHED unset -> one start with unfinished "1", why "the sweep did not finish (1
+      in a row)"; no file, REARM_UNFINISHED "4" -> one start with unfinished "5"; negative: no file, REARM_UNFINISHED
+      "5" -> no start call, the printed "::warning::The landing robot did not finish 6 sweeps in a row; re-arming
+      stopped." line, and the same line in a temp GITHUB_STEP_SUMMARY file; a wanted file with REARM_UNFINISHED "5"
+      -> one start with unfinished "0" (a finished sweep resets the count); negative: not wanted -> no start call
+      and the "No re-arm" line; negative: start raises URLError -> "::warning::Re-arm not started" and return 0.
+      Proof: fails before ("unknown command rearm").
 
 - [ ] 6.4 [proof below] .github/workflows/land.yml: (1) under `name:` add `run-name: ${{ inputs.rearm_run && format('Land robot
       (re-arm {0})', inputs.rearm_run) || inputs.after_run && format('Land robot (told by run {0})', inputs.after_run)
       || 'Land robot' }}`; (2) a workflow_dispatch input `rearm_run:` with description "landing-train D: the re-arm
-      run that started this robot (land-rearm.yml)", `required: false`, `default: ""`; (3) on the "Land what is
-      green" step's env add `REARM_RUN: ${{ inputs.rearm_run }}`; (4) a last step:
-      "- name: Arm the next sweep (land-train D)" with `if: ${{ always() && inputs.dry != 'true' }}`,
-      `continue-on-error: true`, env `GITHUB_TOKEN: ${{ github.token }}`, run `python3 scripts/ci/land.py rearm`;
-      (5) a header comment line "# landing-train (F406 change 11, R-1091): every sweep that leaves work the robot can
-      move on arms one next sweep 28 minutes later (land-rearm.yml); the timer below stays a last net." Triggers,
-      concurrency (group land, cancel-in-progress false), permissions and `timeout-minutes: 30` stay. Test in
+      run that started this robot (land-rearm.yml)", `required: false`, `default: ""`, and an input `unfinished:`
+      with description "landing-train D: how many robot runs in a row before this one did not finish their sweep
+      (6 stops re-arming)", `required: false`, `default: "0"`; (3) on the "Land what is green" step's env add
+      `REARM_RUN: ${{ inputs.rearm_run }}`; (4) a last step: "- name: Arm the next sweep (land-train D)" with `if:
+      ${{ always() && inputs.dry != 'true' }}`, `continue-on-error: true`, env `GITHUB_TOKEN: ${{ github.token }}`
+      and `REARM_UNFINISHED: ${{ inputs.unfinished || '0' }}`, run `python3 scripts/ci/land.py rearm`; (5) a header
+      comment line "# landing-train (F406 change 11, R-1091): every sweep that leaves work the robot can move on arms
+      one next sweep 28 minutes later (land-rearm.yml); the timer below stays a last net." Triggers, concurrency
+      (group land, cancel-in-progress false), permissions and `timeout-minutes: 30` stay. Test in
       scripts/ci/test_land.py class `RearmWorkflows`: land.yml text holds "Arm the next sweep (land-train D)",
       "always() && inputs.dry != 'true'", "python3 scripts/ci/land.py rearm", "REARM_RUN: ${{ inputs.rearm_run }}",
-      "group: land", "cancel-in-progress: false" and "timeout-minutes: 30". Proof: fails before; test_flows_gate.py's
+      "REARM_UNFINISHED: ${{ inputs.unfinished || '0' }}", "group: land", "cancel-in-progress: false" and
+      "timeout-minutes: 30"; parsed with yaml (the self-test step installs pyyaml), its workflow_dispatch inputs hold
+      rearm_run and unfinished, and its `on` keys (pyyaml reads the key `on` as True: use `doc.get("on",
+      doc.get(True))`) are still exactly push, workflow_run, schedule and workflow_dispatch, with no `paths` under
+      push. Proof: fails before; test_flows_gate.py's
       test_land_yml_starts_on_pushes_and_phone_runs still passes.
 
-- [ ] 6.5 New .github/workflows/land-rearm.yml with exactly this content (the RearmWorkflows test also reads it: it
-      holds "group: land-rearm", "cancel-in-progress: true", "timeout-minutes: 40",
-      "gh workflow run land.yml --ref main -f rearm_run=" and "actions: write"):
+- [ ] 6.5 [proof below] New .github/workflows/land-rearm.yml with exactly this content (design.md D, critic finding
+      9). Proof: the RearmWorkflows test also reads it: it holds "group: land-rearm", "cancel-in-progress: true",
+      "timeout-minutes: 40", "gh workflow run land.yml --ref main -f rearm_run=", "-f unfinished=", "actions: write",
+      "if: github.event_name == 'workflow_dispatch'" and "Land robot re-arm (pause file changed)"; parsed with yaml,
+      its push trigger has branches [main] and paths [docs/LAND-PAUSED.md], and its dispatch inputs are armed_by,
+      sleep_minutes and unfinished. The pause-file name matches land.py's PAUSE_FILE (assert
+      `land.PAUSE_FILE == "docs/LAND-PAUSED.md"` in the same test).
 
 ```yaml
 name: Land robot re-arm
@@ -488,6 +565,8 @@ name: Land robot re-arm
 # the time (24 of about 600 due, counted 18 Dec 2026). A sweep that leaves work the robot can move on by itself
 # (scripts/ci/land.py rearm) starts this run; it sleeps, then starts the robot again. A newer arm replaces an older
 # one (the group below), so one armed sweep waits at a time. land.yml's own concurrency keeps one robot run going.
+# A push that adds or deletes docs/LAND-PAUSED.md on main starts it too, with no sleep: deleting the pause file wakes
+# the robot at once. (A push made with a workflow's own key raises no push event; the timer stays the net then.)
 on:
   workflow_dispatch:
     inputs:
@@ -498,8 +577,15 @@ on:
         description: "Minutes to wait before the next sweep (1 to 28)"
         required: false
         default: "28"
+      unfinished:
+        description: "How many robot runs in a row did not finish their sweep (passed back to land.yml)"
+        required: false
+        default: "0"
+  push:
+    branches: [main]
+    paths: [docs/LAND-PAUSED.md]
 
-run-name: Land robot re-arm (armed by run ${{ inputs.armed_by }})
+run-name: ${{ github.event_name == 'push' && 'Land robot re-arm (pause file changed)' || format('Land robot re-arm (armed by run {0})', inputs.armed_by) }}
 
 concurrency:
   group: land-rearm
@@ -515,6 +601,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - name: Sleep until the next sweep is due
+        if: github.event_name == 'workflow_dispatch'
         env:
           SLEEP_MINUTES: ${{ inputs.sleep_minutes }}
         run: |
@@ -528,7 +615,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh workflow run land.yml --ref main -f rearm_run="$GITHUB_RUN_ID"
+          UNFINISHED: ${{ inputs.unfinished || '0' }}
+        run: gh workflow run land.yml --ref main -f rearm_run="$GITHUB_RUN_ID" -f unfinished="$UNFINISHED"
 ```
 
 - [ ] 6.6 New scripts/ci/sweep_gaps.py `<YYYY-MM-DD>` (GETs only, through `gh api`): lists land.yml and land-rearm.yml
