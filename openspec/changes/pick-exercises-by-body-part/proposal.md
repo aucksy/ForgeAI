@@ -51,7 +51,7 @@ after the critic review, with the theme-coloured body pictures and the change-bo
 **Words members read (new):** "Which body parts do you want to train?" · tiles "Chest", "Back", "Shoulders", "Arms",
 "Legs", "Core" · "Next" (greyed out until a body part is ticked) · "Pick body parts for a different workout" (the slim row under Up next) · "Start empty workout" (link, as today) ·
 "Pick exercises" · "Search exercises" · "Tap each exercise you want to do." · "See all chest exercises" ·
-"Pick exercises to start" (button before a pick) · "Start workout (4 exercises)" / "Start workout (1 exercise)" ·
+"Start workout" (greyed out and disabled before a pick; his yes 18 Dec 2026) · "Start workout (4 exercises)" / "Start workout (1 exercise)" ·
 "Do your set, then tap this box." Your heading example had "today"; the app's word rule bans "Today" for workouts,
 so it reads "Which body parts do you want to train?".
 

@@ -126,7 +126,7 @@ file. Work in a fresh worktree of origin/main. Stage path-scoped; never `git add
   again. Proof: scenarios "search and pick", "clear the search", "create from search" in UAT 6.1; still works "add
   exercises mid-workout" (whole run).
 - [ ] 4.4 The tray and the button in the pinned bar: with picks, a horizontal row of 40 dp pictures with their
-  numbers (a tap unticks); the button "Pick exercises to start" (disabled, no pick), "Start workout (1 exercise)",
+  numbers (a tap unticks); the button "Start workout" (greyed out, `disabled`, the same off look as the card's "Next", no pick; his yes 18 Dec 2026), "Start workout (1 exercise)",
   "Start workout (<n> exercises)". The button runs `runGuarded(startingRef, safeStart, () =>
   setStartError(START_FAILED))` (`src/lib/guardedAction.ts`) and shows its `loading` state while it runs. `safeStart`:
   `await useActiveWorkout.getState().hydrate()`; if a workout is open, `await askAboutOpenWorkout({ startLabel:

@@ -62,9 +62,13 @@ the order of the workout.
 
 ### Requirement: The picks tray and the start button
 With one or more picks, a tray SHALL show above the button: each pick as a small picture with its number, in order. A
-tap on a picture in the tray SHALL untick that pick. The button at the bottom SHALL read "Pick exercises to start"
-and be disabled with no pick, "Start workout (1 exercise)" with one, and "Start workout (n exercises)" with more. The
+tap on a picture in the tray SHALL untick that pick. The button at the bottom SHALL read "Start workout",
+greyed out and disabled, with no pick (his yes 18 Dec 2026, the same pattern as "Next" on the card), "Start workout (1 exercise)" with one, and "Start workout (n exercises)" with more. The
 tray and the button SHALL stay in place while the list scrolls.
+
+#### Scenario: no pick yet
+- **WHEN** the member opens "Pick exercises" and nothing is ticked
+- **THEN** the button at the bottom reads "Start workout", greyed out and disabled, and no tray shows
 
 #### Scenario: start with picks
 - **WHEN** the member picked 4 exercises and taps "Start workout (4 exercises)"

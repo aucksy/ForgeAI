@@ -89,6 +89,11 @@ Tracker #105 and F437 say DECIDED; the onboarding planning chat (local_2181c11d)
 (next group; QR as a backup) are still open.
 
 ## R-1084. F438: his yes (all A), 3 design notes, and the iPhone design rule - 18 Dec 2026
+
+Later (18 Dec 2026, after the part A preview link): I asked whether the Pick screen's greyed hint button "Pick
+exercises to start" gets the same fix as the card's "Next". He said: "Yes, same fix". Done: spec exercise-picking
+(new scenario "no pick yet"), proposal words, task 4.4 and design D10 now say a greyed, disabled "Start workout";
+the build chat builds it in the batch with his preview finds.
 He said (18 Dec ~08:25 IST, F438 chat): "Yes, go with all of the picks you have, that is A". Then 4 notes:
 1. The greyed-out "Pick a body part" button on the new-member card: "What that button gonna do, because once you have
    selected, there is a next button." Done: the button always reads "Next", greyed out until the first tap (the common
