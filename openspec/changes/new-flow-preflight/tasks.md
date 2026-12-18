@@ -747,8 +747,9 @@ replay table: A3 saves minutes, it stops no faulty red).
           "$HOME/.maestro/bin/maestro" ] && break; sleep 10; done`, then `echo "$HOME/.maestro/bin" >>
           "$GITHUB_PATH"`, then `echo "MAESTRO_VERSION_USED=$("$HOME/.maestro/bin/maestro" --version | tail -1)" >>
           "$GITHUB_ENV"`.
-      (b) The pin: at build time run `gh api repos/mobile-dev-inc/maestro/releases/latest --jq .tag_name`, strip a
-          leading "cli-" or "v", and write that x.y.z as the default. Write the value and the date under this task.
+      (b) The pin: use the version task 5.1 (a) wrote (task 5.1 is built before this task and proved `maestro
+          check-syntax` on that x.y.z); write it as the default, never a newer release. Write the value and the date
+          under this task.
       (c) Replace the install step in each of the 6 workflows with `uses: ./.github/actions/install-maestro` (each
           after its checkout step): ios.yml [643], qa-conditions.yml [249], qa-device.yml [267], qa-journeys.yml
           [115], store-shots.yml [80], watch-lock.yml [64]; keep each workflow's own PATH line only when the action's
@@ -1757,4 +1758,91 @@ MSYS_NO_PATHCONV=1` first so `git show <commit>:<path>` keeps its path.
           hand-started iPhone run' (one row per scenario, with its exact title)`; after task 9.1 it prints an empty
           line. Paste the output under this task.
 
+## 9. Last step (~/.claude/hooks/qa_dispatch_guard.py)
+
+Built after section 8, as the last task of this change (design A4.10). The hook file sits outside the repo: it is
+backed up, edited in place and never committed.
+
+- [ ] 9.1 LAST task: switch the iPhone start guard on in ~/.claude/hooks/qa_dispatch_guard.py; proof: selftest 40/40
+      ok, one refused hand start of ios.yml, one iPhone run id started through scripts/ci/qa_dispatch.py.
+      Spec: "The iPhone start guard is switched on last" (all 4 scenarios: "set IOS_GUARD = True and prove one
+      blocked hand-started iPhone run", "an iPhone run through the dispatcher passes the guard", "the guard stays
+      off before the dispatcher can start iPhone runs", "still works: Android hand starts are refused as today").
+      Rows: H2 (faulty-test audit section 7), ios-r1060-door-light (design A4.11, the hand start now refused).
+      Owner yes, quoted under this task before the edit: "Yes, go" (18 Dec 2026 13:36 UTC, testing chat 934d14cf;
+      the 6-part design, R1-R5, H1, H2). It covers both hook edits below, the refusal words included (testing chat,
+      18 Dec 2026).
+      (a) Precondition (scenario "the guard stays off before the dispatcher can start iPhone runs"): `git fetch
+          origin main`, then `git show origin/main:scripts/ci/qa_dispatch.py | grep -c -- "--phone"` prints 1 or
+          more, and `grep -n "^IOS_GUARD" ~/.claude/hooks/qa_dispatch_guard.py` prints `29:IOS_GUARD = False  # H2,
+          18 Dec 2026: OFF until qa_dispatch.py can start iPhone runs (change 12); then set True`. Paste both. When
+          the count is 0, stop here: IOS_GUARD stays False, and write `precondition not met: <output>` under this
+          task. Today's selftest (`python ~/.claude/hooks/qa_dispatch_guard.py --selftest | tail -1`) prints `10 of
+          40 failed`: its 10 iPhone cases are written for the switch on (measured 18 Dec 2026); paste only that
+          last line, never the lines above it.
+      (b) Back up: `cp ~/.claude/hooks/qa_dispatch_guard.py ~/.claude/hooks/qa_dispatch_guard.py.bak-<yyyy-mm-dd>-12a`.
+      (c) Edit 1, line 29 [29]: `IOS_GUARD = False` becomes `IOS_GUARD = True`; the rest of the line stays.
+      (d) Edit 2, the refusal names the iPhone command (design A4.10 step 3):
+          (1) In `REASON` [58-62], the text `(python scripts/ci/qa_dispatch.py --ref <branch> --only <parts>)`
+              becomes `({cmd})`.
+          (2) Right after the `RERUN_REASON = (...)` block, the line that ends `"A known-wrong flow is never re-run
+              before it and its family are fixed.")` [67], add one blank line and then:
+              `CMD = {"iPhone ios.yml": "python scripts/ci/qa_dispatch.py --phone ios --ref <branch> --only
+              <names>",` / `       "Android qa-device.yml": "python scripts/ci/qa_dispatch.py --ref <branch> --only
+              <parts>"}`, two blank lines, then `def reason(wf: str) -> str:` / `    return REASON.format(cmd=CMD[wf],
+              wf=wf)`.
+          (3) In `blocked()` the two calls `REASON.format(wf=` [145] and [151] become `reason(wf=` (exactly two
+              places; the new function's own line keeps `REASON.format(cmd=`). Nothing else in the file changes.
+      (e) Selftest: `python ~/.claude/hooks/qa_dispatch_guard.py --selftest | tail -1` prints `40/40 ok`. Words
+          check: `python -c "import sys, os; sys.path.insert(0, os.path.expanduser('~/.claude/hooks')); import
+          qa_dispatch_guard as g; print(g.blocked('gh workflow run ios.yml --ref main -f only=ios-gate-qr')); print(g.blocked('gh workflow run qa-device.yml --ref main')); print(repr(g.blocked('python scripts/ci/qa_dispatch.py --phone ios --ref main --only ios-gate-qr')))"`:
+          line 1 starts `R-927 PHONE-RUN GUARD: start a phone run (iPhone ios.yml) only through
+          scripts/ci/qa_dispatch.py (python scripts/ci/qa_dispatch.py --phone ios --ref <branch> --only <names>)`;
+          line 2 starts `R-927 PHONE-RUN GUARD: start a phone run (Android qa-device.yml) only through
+          scripts/ci/qa_dispatch.py (python scripts/ci/qa_dispatch.py --ref <branch> --only <parts>)` (scenario
+          "still works: Android hand starts are refused as today"; the selftest also keeps its fail-open and
+          no-phone-run cases); line 3 is `''`. Measured 18 Dec 2026 on a scratch copy with edits 1 and 2: 40/40 ok
+          and these three lines. Paste the outputs.
+      (f) One blocked hand start (scenario "set IOS_GUARD = True and prove one blocked hand-started iPhone run"):
+          write the UTC time (`date -u +%Y-%m-%dT%H:%M:%SZ`), then run exactly `gh workflow run ios.yml --ref main -f
+          only=ios-gate-qr` in the chat's Bash tool. Expected: the tool refuses it with (e)'s line 1. Then `gh api
+          "repos/aucksy/ForgeAI/actions/workflows/ios.yml/runs?per_page=5" -q '.workflow_runs[].created_at'` lists no
+          time after the written time. Paste both outputs. When the command is not refused, write the run id it
+          started under this task and stop there: the guard is not on.
+      (g) The pass (scenario "an iPhone run through the dispatcher passes the guard"): `python
+          scripts/ci/qa_dispatch.py --phone ios --ref main --only ios-gate-qr` passes the hook and prints a STARTED
+          line with a run id; write it under this task and end the turn (never wait; a plain script in the main
+          chat watches it, about 10 minutes with the kept app).
+      (h) Never run `gh workflow run qa-device.yml` live; the Android refusal is proven by (e).
+      (i) The 4 PASS rows, written into openspec/changes/new-flow-preflight/verify.md in place of task 8.4 (c)'s
+          4 rows (each names a proof the archive guard reads):
+          `| set IOS_GUARD = True and prove one blocked hand-started iPhone run | built: qa_dispatch_guard.py line
+          29 | proof: gh workflow run ios.yml refused at <UTC time>; no ios.yml run after it | PASS |`;
+          `| an iPhone run through the dispatcher passes the guard | built: qa_dispatch.py --phone ios | proof: run
+          <id> started through scripts/ci/qa_dispatch.py | PASS |`;
+          `| the guard stays off before the dispatcher can start iPhone runs | built: IOS_GUARD = False until this
+          task | proof: precondition count <n> on origin/main; ios.yml hand starts passed before the switch | PASS |`;
+          `| still works: Android hand starts are refused as today | built: unchanged Android words | proof: selftest
+          40/40 ok, qa-device.yml refusal line from (e) | PASS |`.
+          Then task 8.4 (d)'s check prints an empty line; paste it.
+      Rollback: set line 29 back to `IOS_GUARD = False`, or copy the (b) backup over the hook.
+      After this task: openspec-archive-change (landing-train archived on main first, task 0.1).
+
 ## Open from build
+
+- (1) Task 5.1 (d): `maestro check-syntax` is not proven at the pin. Answer: the syntax check is the Python engine of
+  scripts/ci/flow_syntax.py (`python3 scripts/ci/flow_syntax.py --files <files>`, task 5.2) wherever tasks 5.2 to
+  5.10 say "the syntax check"; the spec requirement "maestro check-syntax replaces the home-made parse step" is
+  renamed "A flow syntax check replaces the home-made parse step" through openspec-update-change (its scenarios
+  stay); the ci.yml step is named "Phone-test files check (flow syntax)"; nothing else changes.
+- (2) Design A4.10 step 3 says the hook's refusal names `qa_dispatch.py --phone ios`, but today's words name only `--ref <branch> --only <parts>`. Answer:
+  task 9.1 (d) changes the refusal so an iPhone refusal names `python scripts/ci/qa_dispatch.py --phone ios --ref
+  <branch> --only <names>` and an Android refusal keeps today's words; the owner's "Yes, go" to H2 (18 Dec 2026
+  13:36 UTC) covers it (testing chat, 18 Dec 2026); the selftest stays 40/40 ok (measured on a scratch copy).
+- (3) Design A5.1 names a step "Install JS dependencies" that ci.yml does not have. Answer: the boundary is the
+  step "Set up Node"; read "Install JS dependencies" as "Set up Node" wherever design A5.1 uses it.
+- (4) Design A5.2 puts the bad-syntax sample under apps/mobile/qa/tryout-samples. Answer: tasks 5.1 and 5.10 are
+  right: it is the fixture scripts/ci/fixtures/flow_syntax/bad-syntax.yaml, because a flow that cannot parse never
+  sits in a flow folder (task 5.10 copies it into tryout-samples only on the throw-away branch lab/tryout-checks).
+- (5) Design A4.3's hold placement would still let the robot start phone items. Answer: follow task 4.8: it empties
+  `phones["items"]` when the branch is held (land.py starts items even when a branch is held [1013]).
