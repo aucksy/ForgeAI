@@ -1,0 +1,102 @@
+# Tasks: iphone-gym-alerts (F444)
+
+A medium-effort builder follows these with no decision. Read proposal.md "Decisions" questions and design.md D1-D13
+first. Paths under apps/mobile/ start at apps/mobile/. "Test first" means: written first, pushed, red in CI, then the
+fix. Nothing heavy on this laptop: tests run in GitHub Actions.
+
+## 0. Start
+
+- [ ] 0.1 Gate: proposal.md has "Owner yes" with his words; questions 1 and 2 answered. If question 1 is B or
+  question 2 is B, stop and ask the main chat for the changed tasks.
+- [ ] 0.2 1b (desk-adds-missing-member) has landed on main. Fresh worktree of origin/main.
+- [ ] 0.3 Card `docs/changes/R-1098.json` (or the build row the main chat names) with the gates as the other cards.
+
+## 1. Gym server (deploy/hq)
+
+- [ ] 1.1 Probe first (D1). `.github/workflows/apns-probe.yml` (workflow_dispatch only): writes a 10-line Worker that
+  does `fetch('https://api.sandbox.push.apple.com/3/device/' + '0'.repeat(64), {method:'POST', headers:{'apns-topic':
+  'com.mettleup.app','apns-push-type':'alert'}, body:'{"aps":{}}'})` and returns `status + ' ' + text`; runs
+  `npx wrangler dev --remote` with the existing Cloudflare secret (nothing is deployed), curls it once, prints the
+  answer. Pass: Apple's own answer (403 with `MissingProviderToken`, or 400 with a reason). Fail (a connection or
+  protocol error): stop and report to the main chat (question 1, B). Proof: run id and the printed answer.
+- [ ] 1.2 `deploy/hq/apns.js`: `isApnsAddress(t)` (D2), `apnsToken(env, now)` (D4, cached 40 min),
+  `toApns(message)` (D3), `sendApns(env, address, message, {fetchImpl, now})` returning `{ok}` / `{dead:true}` /
+  `{failed:true, status, reason}` (D5, one retry on 403 token reasons).
+- [ ] 1.3 push.js: where each address is sent, Apple addresses go to `sendApns`, the rest as today; dead Apple
+  addresses join the same `dead` list for `hq_push_drop`; with `APNS_KEY_P8` or `APNS_KEY_ID` missing, Apple addresses
+  are skipped and their notes stay open (D5).
+- [ ] 1.4 Test first `deploy/hq/apns.test.mjs`: shape routing (64 hex -> Apple; a Google address -> Google); the token
+  header and claims, and its signature verifies with the public key of a P-256 key made in the test; `toApns` keeps
+  title, line, tag (cut to 64 bytes), and the `body` dictionary; 200 -> ok; 410 -> dead; 400 BadDeviceToken -> dead;
+  403 ExpiredProviderToken -> one new token, one retry; 429 -> failed; missing secrets -> Apple skipped, Android sent.
+  push.test.mjs Android cases unchanged and green. Proof: red then green run ids.
+
+## 2. Member app (apps/mobile)
+
+- [ ] 2.1 `src/tracker/services/workoutAlerts.ts`: `ensureGymNoticePermission()` (D6), sharing the iPhone once-per-run
+  flag with `ensureRestAlertPermission()`; then the push save. Replace `ensureAlertPermission()` at
+  `src/onboarding/components/GymFirstJoin.tsx:193`, `src/onboarding/gymFirstApi.ts:397`,
+  `src/shop/InviteScreen.tsx:191`, `src/components/settings/GymSettings.tsx:125,167`.
+- [ ] 2.2 `src/shop/pushToken.ts` (D7): load expo-notifications on iPhone, drop the 2 Android gates, Android channel
+  setup stays Android-only, save with the platform; "allowed" on iPhone = `iphoneAlertPermission().granted === true`.
+- [ ] 2.3 Open-app banner (D8) in the iPhone handler (workoutAlerts.ts:275-292) and the tap route reader (D9) in
+  `src/tracker/phone/WorkoutPresenceHost.tsx` (accepts the `body` dictionary and the `body` string).
+- [ ] 2.4 Tests first: `test/shop/pushTokenIphone.test.ts` (iPhone saves 'ios' when allowed + switch on + terms; not
+  allowed -> no save; Android still 'android'); `test/tracker/gymNoticeAsk.test.ts` (Android -> ensureAlertPermission;
+  iPhone -> one ask per run, none when already asked by rest alerts, save after); open-app handler shows gym notes on
+  iPhone and still shows rest alerts; route reader both shapes. If an import breaks test collection, add it to the
+  alias list in vitest.config.ts. Proof: red then green run ids.
+
+## 3. iPhone build, notice, words, key tool
+
+- [ ] 3.1 `.github/workflows/ios-release.yml`: remove the R-900 step (lines 104-115). `app.json`: expo-notifications
+  plugin option `"mode": "production"`. Proof: the next signed run's export shows `aps-environment` production (only
+  after his App ID step; until then, do not run the signed job).
+- [ ] 3.2 Notice (D10): `docs/legal/privacy.body.html` line 95, the Apple processors row, "What changed"; the Hindi
+  notice the same; `docs/legal/data-flows.json` "member-push-token". If 1b's notice update has not shipped, put the
+  lines into it (no second date move); else move "Last updated" and TERMS_AGREED_VERSION to the deploy day. Keep
+  test/shop/termsReask.test.ts green. Proof: run id.
+- [ ] 3.3 Words: member What's new and ADMIN_NEWS (`apps/dashboard/src/crm/logic/whatsNew.ts`) exactly as design
+  "Words"; help article `deploy/panel/helpArticles.js` 'member-messages' (or the article on replies) gets the "help article on
+  replies" line from design "Words", word for word Proof: commit.
+- [ ] 3.4 Key tool (D12, only with his yes on question 2 A): `D:/Brain/tools/keys/key-drop.ps1` "Pick a file" for
+  multi-line keys; keys.json entries `APNS_KEY_P8` (file, forgeai-hq secret) and `APNS_KEY_ID` (line, forgeai-hq
+  secret); HQ folder fixed. Dry run with a made-up file to a test secret name, then delete that test secret. Proof:
+  the dry run output.
+
+## 4. Tests and UAT (Full lane)
+
+- [ ] 4.1 Regression: Android u1023 and the join flows (the ask shows once); push.test.mjs; ios-rest-alert flows.
+  Proof: run ids.
+- [ ] 4.2 Every UAT type (Full): allow, don't allow, allowed before (rest alert), switch on later, switch off, leave
+  gym, app open banner, app closed tap, Monday and 1st of the month, his phone settings. Proof: run ids, pictures.
+- [ ] 4.3 iPhone flow `apps/mobile/qa/ios-f444-gym-push.yaml`, its step in ios.yml beside the R-858 step: join the QA
+  gym with messages on -> Apple's pop-up -> Allow; then `xcrun simctl push` an Apple-shaped gym reply (from `toApns`
+  of a sample message) while the app is open -> banner shows; again with the app in the background -> tap -> the
+  conversation opens. Pictures at each step, read. Proof: run id.
+- [ ] 4.4 Fresh-eyes review (fresh-eyes-screens): iPhone member, moment "my gym replied and I want to see it".
+  Pictures: the pop-up, the banner, the opened conversation. Proof: the report.
+
+## 5. Live, preview and proof (all after his "release"; rule live-server-proof)
+
+- [ ] 5.1 (only he: his Apple account) He ticks Push Notifications on the App ID and makes the key (owner summary);
+  the key goes in through the "Add a key" box. Proof: `wrangler secret list` for forgeai-hq shows both names.
+- [ ] 5.2 HQ Worker deploy (first, D13). Live read: none yet (no iPhone address). Proof: the deploy run id.
+- [ ] 5.3 TestFlight build (ios-release.yml). Proof: run id and the export's `aps-environment` production line.
+- [ ] 5.4 Timed live journeys on his iPhone (only he has it; they go in his "what to try" list). The build chat reads
+  each answer in the Supabase SQL editor (his personal Chrome window) and writes the date, time and answer here:
+  - L1 He opens his gym with "Messages from my gym" on and taps Allow. Read: `select platform, count(*) from
+    member_push_tokens where gym_id = '7990a942-57f3-4154-bbaf-935bab0aa342' group by 1`. Pass: ios 1 or more.
+  - L2 The owner replies to his iPhone member's message. Read: `select kind, created_at, done_at, why_done from
+    member_push_notes where gym_id = '7990a942-57f3-4154-bbaf-935bab0aa342' and created_at > now() - interval '1 hour'
+    order by created_at desc limit 3`. Pass: `gym_reply` `sent` within 120 s, AND his picture of the iPhone pop-up
+    (`sent` is written before the send).
+  - L3 He taps the pop-up. Pass: his picture of the opened conversation.
+  - L4 Android regression: the owner replies to his Android member. Same read and picture.
+  A miss is a finding: fix it before 5.6. Proof: each read with its date and time, and the pictures.
+- [ ] 5.5 docs: system map rows in `docs/system-map/features.json` (member pop-ups: iPhone path), `wi` F444,
+  `sources` ["openspec/changes/iphone-gym-alerts"]. Proof: the row.
+- [ ] 5.6 openspec: a fresh agent runs openspec-verify-change and writes verify.md, one row per scenario title, with
+  proof and PASS; the live scenarios quote 5.4's dated reads.
+
+## Open from build
