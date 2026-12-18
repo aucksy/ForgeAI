@@ -93,10 +93,20 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       logcat\)/`, `/2 counted events/`, no "SERVER OR NETWORK DOWN" (2 events; if the copies counted as their own
       events it would be 4).
       (l) negative: logcat.txt holds R7 and no part log holds R6: code 1, `/CAUGHT ERROR \(final logcat\)/`.
-      (m) negative: part UATF203 listed as failed holds R6, logcat.txt holds R7: code 1, both
-      `/CAUGHT ERROR \(UATF203\)/` and `/CAUGHT ERROR \(final logcat\)/` (a failed part's line is never allowed, so
-      its key is not in fallback_keys; the findings' de-duplication keeps both, because the part log and the final
-      logcat print the head in different forms).
+      (m) a failed part's fallback line and its final copy (third check fix 1, 18 Dec 2026): part UATF203 listed as
+      failed holds R6 (.983), logcat.txt holds R7 (.983): code 1, both `/CAUGHT ERROR \(UATF203\): 12-17
+      21:11:40\.983/` and `/CAUGHT ERROR \(final logcat, copy of UATF203\): 12-17 21:11:40\.983 18853 18901/`, and
+      no line matches `/CAUGHT ERROR \(final logcat\): /` (a failed part's line is never allowed, so its key is not
+      in fallback_keys; the final copy with the same time, process id and text is marked as that part's copy, so
+      the labeller makes it the INFO row of task 2.2). Fails before (the copy prints "(final logcat)").
+      (m2) negative, the copy at another time: as (m), but logcat.txt holds R7 with its time changed to
+      21:11:45.000: code 1, `/CAUGHT ERROR \(final logcat\): 12-17 21:11:45\.000/`, no "copy of" anywhere in out.
+      (m3) negative, the copy from another process: as (m), but R7's "18853 18901" changed to "19999 18901": code 1,
+      `/CAUGHT ERROR \(final logcat\): /`, no "copy of" anywhere in out.
+      (m4) negative, not a fallback line: part UATPICS listed as failed holds R8, logcat.txt holds R8 in the
+      threadtime form ("12-17 19:03:48.924 12858 12900 W ReactNativeJS: " + R8's text from "'[ForgeErr]" on): code
+      1, `/CAUGHT ERROR \(final logcat\): 12-17 19:03:48\.924/`, no "copy of" anywhere in out (only SERVER FALLBACK
+      lines are marked as copies).
       (n) negative: passed part UATF203 holds R6, logcat.txt holds R7 and the two CRASH lines of
       qaExpectedErrors.test.ts: code 1, `/APP CRASH \(final logcat\)/`.
       (o) run 49940420957's shape: expected-errors.txt "U1014\tstart-up failed", part U1014's log holds the BOOT line
@@ -151,22 +161,29 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       (5) in `scan`: before the `for path in logs:` loop read `results = dict(parts(out))` and `timeline =
       read(os.path.join(out, "timeline.txt"))` once and set `fallbacks = []` (tuples (part, key, line), one per
       SERVER FALLBACK line), `copies = []` (tuples ("final logcat", key, line), the excused final copies of allowed
-      fallback lines), `fallback_keys = set()`, `excused_keys = set()`, `final_excused = []` (no `allowed` set: see
-      (7));
+      fallback lines), `fallback_keys = set()`, `excused_keys = set()`, `final_excused = []`, `failed_fallback = {}`
+      (key -> the failed part's name, third check fix 1) (no `allowed` set: see (7)); inside `for l in
+      text.splitlines():` the first statement is `here = where`, and every `findings.append` and `warns.append` in
+      the checks below (NATIVE CRASH to JS warning) uses `here` in place of `where`;
       (6) in the EXPECTED branch, before its `continue`: `k = entry_key(l)`; when k, `excused_keys.add(k)`;
       (7) right after the EXPECTED branch, before `if any(p.search(l) for p in NATIVE_CRASH):`, add: when
       `path != final and erring and SERVER_FALLBACK.search(l) and part_result(out, where, results, timeline) ==
       "passed"`: `k = entry_key(l)`, append `(where, k, l.strip())` to `fallbacks`, add k to `fallback_keys` when k
       is not None, `continue`. Every allowed line must itself match SERVER_FALLBACK: there is NO head clause and no
       `allowed` set (critic 2 finding 8, answered 18 Dec 2026), so a different [ForgeErr] line with the same
-      millisecond, process id and tag is never let through. In a failed part the line falls through and stays
-      "CAUGHT ERROR (<part>): <line>";
+      millisecond, process id and tag is never let through. In a failed part (`path != final and erring and
+      SERVER_FALLBACK.search(l)` and the part result is not "passed"): `k = entry_key(l)`; when k is not None,
+      `failed_fallback.setdefault(k, where)`; no `continue`: the line falls through and stays "CAUGHT ERROR
+      (<part>): <line>";
       (8) also before the NATIVE_CRASH check: when `path == final and erring and not any(p.search(l) for p in
       NATIVE_CRASH) and not ANR.search(l)`: `k = entry_key(l)`; when `k is not None and k in fallback_keys`: append
       `l.strip()` to `final_excused` and `("final logcat", k, l.strip())` to `copies`, `continue`; when `k is not
-      None and k in excused_keys`: append `l.strip()` to `final_excused`, `continue`. Any other final line (no key,
-      or a key no part allowed or excused) goes on to the checks below and stays a finding as now. java_crash blocks
-      are found before the line loop and are never excused;
+      None and k in excused_keys`: append `l.strip()` to `final_excused`, `continue`; when `k is not None and k in
+      failed_fallback`: `here = f"final logcat, copy of {failed_fallback[k]}"` and go on to the checks below (it
+      stays a finding, printed "CAUGHT ERROR (final logcat, copy of <part>): <line>"; the final log is read last, so
+      every part's key is known by then). Any other final line (no key, or a key no part allowed, excused or failed
+      with a fallback line) goes on to the checks below and stays a finding as now, "(final logcat)". java_crash
+      blocks are found before the line loop and are never excused;
       (9) a pure function `def fallback_events(entries):` (entries = tuples (part, key, line)) returns a list of
       events, each a list of entries: first keep one entry per key in list order (an entry whose key is None is
       always kept); time of an entry = `datetime.datetime.strptime("2000-" + key[0], "%Y-%m-%d %H:%M:%S.%f")`, with
@@ -228,12 +245,17 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       scan", short("INFO: server fallback line in a failed part (not the cause): " + fm.group(2), 300))` to `info`
       (the list of 2.1) and `continue`; never to `rows`, so it is never WRONG TEST, never a time-lost row and never
       in the labels `should_rerun` reads. (After C a passed part never reports this line, so a part-named one is
-      from a failed part; a "(final logcat)" one stays an APP BUG row, as design.md C says.) Tests in
+      from a failed part; task 1.3 (8) marks the final-log copy of a failed part's line "(final logcat, copy of
+      <part>)", whose group(1) is not "final logcat", so it is an INFO row too (third check fix 1, 18 Dec 2026); a
+      plain "(final logcat)" one has no matching failed part and stays an APP BUG row, as design.md C says.) Tests in
       scripts/ci/test_qa_label.py class `FallbackInFailedPart`: a scan.txt with "[qa] CRASH / ANR / JS-ERROR SCAN: 1
       finding(s)" and "[qa]   CAUGHT ERROR (UATF203): " + R6 -> `rows == []`, one info row whose why starts "INFO:
       server fallback line in a failed part (not the cause): 12-17 21:11:40.983", and the markdown holds
-      "**INFO** (information only, never fails the run): crash scan: INFO: server fallback"; negative: the same line
-      as "CAUGHT ERROR (final logcat): " + R7 -> one APP BUG row, no info row; negative: "CAUGHT ERROR (UATPICS): "
+      "**INFO** (information only, never fails the run): crash scan: INFO: server fallback"; the final copy:
+      "[qa]   CAUGHT ERROR (final logcat, copy of UATF203): " + R7 -> `rows == []`, one info row whose why starts "INFO:
+      server fallback line in a failed part (not the cause): 12-17 21:11:40.983 18853 18901" (fails before: an APP
+      BUG row); both lines in one scan.txt -> `rows == []`, two info rows; negative, no matching failed part: the
+      same line as "CAUGHT ERROR (final logcat): " + R7 -> one APP BUG row, no info row; negative: "CAUGHT ERROR (UATPICS): "
       + R8 -> one APP BUG row (not a fallback line); a lock against drift: load apps/mobile/qa/qa_report.py
       with `importlib.util.spec_from_file_location` from ROOT (add `ROOT =
       os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))` to qa_label.py here) and assert `qa_report.SERVER_FALLBACK.pattern ==
@@ -906,14 +928,18 @@ jobs:
 
 - [ ] 9.1 [proof below] New C:\Users\Aakash Pahuja\.claude\hooks\cancel_guard.py (PreToolUse, Bash and PowerShell), same shape as
       qa_dispatch_guard.py (reads the hook JSON on stdin, prints the deny JSON with "permissionDecision": "deny"),
-      exactly as design.md E: split the command on `;`, `&&`, `||`, `|` and new lines; a statement passes as the
-      named cancel ONLY when its parsed words say so (critic 2 finding 9, answered 18 Dec 2026): `words = [w.strip("'\"") for w in
-      shlex.split(stmt, comments=True, posix=False)]` (posix=False keeps Windows backslashes; a ValueError -> not
-      the named cancel); drop one leading "&" word; the
-      first word's file name, lower-cased with any ".exe" removed, is python, python3 or py; the first later word
-      that does not start with "-" has its backslashes turned to "/" and equals or ends with
-      "scripts/ci/cancel_run.py". A comment, an echo, a string or any other program naming cancel_run.py never
-      counts. A statement with `gh run cancel <x>` or `actions/runs/<x>/cancel` or
+      exactly as design.md E: first collect the inner commands: while the command holds `$(...)` with no "(" or ")"
+      inside, or a backtick pair `` `...` ``, add the inside text to a list of extra commands and replace that
+      `$(...)` or backtick pair in the command with a space (so nested ones open from the inside out); then split
+      the command and each extra command with `re.split(r"&&|\|\||[;&|\n]", ...)` (so a single `&` splits too) and
+      drop empty statements. Every statement holding a cancel is checked on its own (third check fix 4, 18 Dec
+      2026): a named-cancel statement passes only itself and never lets another statement's cancel through. A
+      statement passes as the named cancel ONLY when its parsed words say so (critic 2 finding 9, answered 18 Dec
+      2026): `words = [w.strip("'\"") for w in shlex.split(stmt, comments=True, posix=False)]` (posix=False keeps
+      Windows backslashes; a ValueError -> not the named cancel); the first word's file name, lower-cased, is
+      exactly one of python, python3, py or python.exe; the first later word that does not start with "-" has its
+      backslashes turned to "/" and equals or ends with "scripts/ci/cancel_run.py". A comment, an echo, a string
+      or any other program naming cancel_run.py never counts. A statement with `gh run cancel <x>` or `actions/runs/<x>/cancel` or
       `actions/runs/<x>/force-cancel` is judged: `-R` or `--repo` naming a repo other than aucksy/ForgeAI, or a REST
       path `repos/<owner>/<name>/` other than aucksy/ForgeAI -> allow; x not all digits (missing, `$x`, `$env:X`)
       -> deny; else `gh api repos/aucksy/ForgeAI/actions/runs/<x>` with a 15 s timeout: timeout or other failure ->
@@ -924,7 +950,10 @@ jobs:
       and the same with `py`, `python3` and `& python.exe scripts\ci\cancel_run.py 123 ...` allowed; negatives
       (123 a land/ qa-device run): `gh run cancel 123 # cancel_run.py` denied, `echo cancel_run.py; gh run cancel
       123` denied, `gh run cancel 123 cancel_run.py` denied, `node scripts/ci/cancel_run.py; gh run cancel 123`
-      denied (the critic's cases: a "statement holds cancel_run.py" rule lets each one pass); a main ci.yml run allowed; `-R
+      denied (the critic's cases: a "statement holds cancel_run.py" rule lets each one pass); third check fix 4
+      negatives (each fails before: the single `&` and the inner command are not split out):
+      `python scripts/ci/cancel_run.py 1 --who a --why b & gh run cancel 123` denied, `echo $(gh run cancel 123)`
+      denied, ``echo `gh run cancel 123` `` denied; a main ci.yml run allowed; `-R
       other/repo` allowed; `gh run cancel $id` denied; a lookup timeout denied; "git status; gh run cancel 123" with
       123 a land/ ios.yml run denied. Test file C:\Users\Aakash Pahuja\.claude\hooks\test_cancel_guard.py runs the
       same cases with unittest. Proof: `python "C:\Users\Aakash Pahuja\.claude\hooks\cancel_guard.py" --selftest`
