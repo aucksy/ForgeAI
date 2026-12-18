@@ -22,6 +22,16 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   What's new draft (task 7.3, his pick at release): "Pick body parts on the Workout tab, then tap the exercises you
   want. Common ones come first, with pictures." (107 characters; in whatsNew.ts as the DRAFT entry 0.86.0, hidden
   until app.json reaches that version; the Gemini style pass is still owed, the main chat sends the final words).
+- F438 B MEMBER APP (first-workout-to-routine, on preview/pick-exercises-by-body-part with part A): a workout not
+  started from a routine, with a new set of exercises and fewer than 4 own routines, gets "Save as routine and finish"
+  and "Just finish" on the Finish sheet (name box: the body parts, "Chest & Arms"); the summary shows "Saved as a
+  routine" with "Rename", or after "Just finish" with no own routines "Will you do these exercises again?"; the
+  Routines section says "You did these exercises on <day>." until the routine is started once, and a member with no
+  own routines sees "<Weekday>’s workout" with "Do it again" / "Save as routine"; the "Make your first routine" card
+  is no longer drawn (his pick A, 18 Dec). Android and iPhone. 39 flow taps accept "Just finish"
+  (scripts/qa/f438_finish_taps.py). Built on the laptop, in the next Preview batch. Waits for: UAT flows (tasks 6.x),
+  preview, his "looks good", land/, CI, verify. What's new draft: "When you finish a workout, you can save it as a
+  routine. Next time, start the same exercises in one tap."
 
 ### 0.79.0, phone + watch (APPROVED: his "release", 15 Nov 2026 ~22:20 IST, R-592; 16 Nov: "Take best decisions
 yourself to release whatever is pending", R-594b). What's new written (apps/mobile/src/lib/whatsNew.ts, entry 0.79.0

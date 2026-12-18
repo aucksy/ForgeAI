@@ -212,6 +212,8 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStabi
     lines: [
       // R-1088 (F438 part A): the body-part card and "Pick exercises" on the Workout tab, Android and iPhone.
       { text: 'Pick body parts on the Workout tab, then tap the exercises you want. Common ones come first, with pictures.' },
+      // R-1088 (F438 part B, task 7.3): "Save as routine and finish" on the Finish sheet, Android and iPhone.
+      { text: 'When you finish a workout, you can save it as a routine. Next time, start the same exercises in one tap.' },
     ],
   },
   {
