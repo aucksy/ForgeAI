@@ -29,14 +29,14 @@ Runs read:
 | A protected iPhone flow fails once | `ios.yml` flows env `IOS_NO_RETRY` (line 406); wrapper matches name with and without `ios-` and prints "is on the do-not-retry list" | 49861271417 launch 153843350785 (ios-rest-alert-denied, no second try, job red) and plus attempt 2 153704094170 (plus-life, no second try, job red); test_ios_flow_lint.py `test_ios_yml_keeps_the_do_not_retry_list` | PASS |
 | A unit test fails | No retry in `apps/mobile/vitest.config.ts` or the CI vitest call (grep "retry": none); design decision 10 keeps unit tests at one run | Config read; CI 49940175395 unit steps run once | PASS |
 | A flow fails in a whole run | `ios.yml` step "Verdict (every flow)" (lines 2214-2298), `if: always()`: a flow step with outcome failure writes "- FAILED: <flow> (step <id>), log <log>" to the summary and exits 1; row `gate_qr|ios-gate-qr|maestro-gateqr.log` present; all 23 flow step ids and 10 setup ids exist | 49861271417 launch 153843350785 and plus 153704094170: jobs red and named the flow and log. ios-gate-qr itself did not fail in any run (see Gaps: the scenario text) | PASS |
-| The flows never ran | Verdict step: a setup step (`maestro` = "Install Maestro", and 9 others) with outcome failure prints "Setup step(s) failed: <ids>. The flows after them did not run." and each flow of the group not success prints "- DID NOT RUN"; exits 1 | Code read only; no run had a failed setup step. Not proven | NOT PROVEN |
+| The flows never ran | Verdict step: a setup step (`maestro` = "Install Maestro", and 9 others) with outcome failure prints "Setup step(s) failed: <ids>. The flows after them did not run." and each flow of the group not success prints "- DID NOT RUN"; exits 1 | G6 trial 18 Dec 2026: iPhone trial 50236211739 (throwaway branch trial/g6-flows-never-ran, "Install Maestro" made to exit 1, only=ios-first-screens), job 154951525492 "checks (launch)": Verdict printed "Setup step(s) failed: maestro. The flows after them did not run." and "- DID NOT RUN: ios-first-screens (step first_screens, skipped), log maestro.log", exit 1, job red. Branch deleted | PASS |
 | An unexplained red is 2 days old | `scripts/ci/test_faults.py` `overdue_unknowns`; `scripts/ci/prepush_fast.py` `unknown_hold` called in `check_push` after the fetch of origin/main, reading the fault log from `refs/remotes/origin/main`; exact refusal text | test_prepush_fast.py `UnexplainedRedsStopPushes.test_refused` (row dated 2026-12-17, today 2026-12-19, land/ and main); test_test_faults.py `test_two_days_ago_is_overdue_yesterday_is_not` | PASS |
 | The push settles the row | `unknown_hold` returns None when `docs/qa/test-faults.jsonl` is in the pushed files | test_prepush_fast.py `test_allowed_when_the_fault_log_changes` | PASS |
 | An unexplained red is 1 day old | `overdue_unknowns` counts only rows dated 2+ days before today | test_test_faults.py `test_two_days_ago_is_overdue_yesterday_is_not` (TF-102 dated 18th not overdue on 19th); test_prepush_fast.py `test_allowed_when_nothing_is_overdue` | PASS |
 | An old unexplained red from before the change | `UNKNOWN_RULE_START = "2026-12-17"` | test_test_faults.py `test_before_the_rule_never_overdue` | PASS |
 | Still works: a push with nothing overdue | `check_push` continues to the quick steps when `unknown_hold` is None; a broken fault log never traps the push (ValueError caught) | test_prepush_fast.py `test_allowed_when_nothing_is_overdue`, `test_allowed_for_other_branches`, `test_allowed_when_exempt`, and the 24 older cases still pass (29 OK) | PASS |
 | Test Lab without its setup | `.github/workflows/test-lab.yml` job `robo` `if: (...) && vars.TEST_LAB_READY == 'true'`; "Not set up yet" step and every `HAS_KEY` removed; permissions contents read, actions write | Test Lab dispatch 49861281182: robo skipped | PASS |
-| Test Lab runs but cannot test | `test-lab.yml` step "Not tested" (`if: always()` and code not 0 or 10): "Not tested: <code and meaning>" to the summary (15, 18, 19, empty, other), `gh run cancel`, `sleep 60`, `exit 1`; `docs/uat/TEST-LAB-SETUP.md` gains the TEST_LAB_READY step | Code read only; cannot run until TEST_LAB_READY is set (by design). Not proven | NOT PROVEN |
+| Test Lab runs but cannot test | `test-lab.yml` step "Not tested" (`if: always()` and code not 0 or 10): "Not tested: <code and meaning>" to the summary (15, 18, 19, empty, other), `gh run cancel`, `sleep 60`, `exit 1`; `docs/uat/TEST-LAB-SETUP.md` gains the TEST_LAB_READY step | G6 trials 18 Dec 2026 (TEST_LAB_READY true). (a) Gcloud code: run 50241950553 (throwaway branch trial/g6-testlab-not-tested gives gcloud a text file), job 154956409493: "Matrix ... failed during validation", summary "Not tested: 1: gcloud stopped with this code", "Request to cancel workflow ... submitted", step exit 1, run cancelled: PASS. (b) No result code: run 50236215987 on main (tag v0.0.0-g6-missing-apk), job 154937758959: "Which release" failed ("release not found"), Report "stopped (code )", but step "Not tested" was SKIPPED: no "Not tested" line, no cancel; the run ended red only because the earlier step failed. Cause: in a GitHub expression a missing step output is null, and null compared with '0' turns both to the number 0, so `steps.run.outputs.code != '0'` is false. Codes 15, 18, 19 not run (Google decides them; same case branch as (a)) | FAIL (real bug, empty-code case) |
 | An iPhone flow uses airplane mode | `scripts/ci/test_ios_flow_lint.py`: setAirplaneMode, toggleAirplaneMode, `- back`, `pressKey: back` (any case) in `apps/mobile/qa/ios-*.yaml` and `.maestro/ios/*.yaml`, naming file:line and step | test_ios_flow_lint.py `test_sample_bad_flow_fails`, `test_todays_ios_flows_pass` (local OK; CI 49940175395) | PASS |
 | Still works: a branch whose panel tests pass the first time lands as before | `scripts/ci/land.py` not changed by this change (its later edits are R-1067); CI stays green when nothing retries | CI 49940175395 green with 453 passed and 0 second tries; test_land.py 58 OK. The robot's own landing is task 6.5 (after this verify) | PASS |
 | Still works: laptop runs keep 0 retries | `panel` retries are `process.env.CI ? 1 : 0`; `apps/dashboard/e2e-live/live.config.mjs` keeps `retries: 0` | test_test_trust.py `test_panel_project_retries_once_in_ci_only`, `test_live_journeys_keep_0_retries` | PASS |
@@ -44,7 +44,7 @@ Runs read:
 | Still works: the landing robot's owed-lock hold works as before | `test_faults.overdue()` unchanged (92bb66212 only adds `overdue_unknowns`); land.py not touched by this change | test_test_faults.py 27 OK; test_land.py `OwedLocks...` cases (58 OK) | PASS |
 | Still works: the Android release build is not touched | `.github/workflows/release-apk.yml` not in 92bb66212 or any later branch commit; test-lab.yml skipped while TEST_LAB_READY is not true | `git log origin/main~1..HEAD -- .github/workflows/release-apk.yml`: none; Test Lab 49861281182 skipped | PASS |
 
-Count: 18 PASS, 0 FAIL, 2 NOT PROVEN (built, read in the code, never run). Row "An unprotected iPhone flow fails once
+Count (18 Dec 2026, after the G6 trials): 19 PASS, 1 FAIL, 0 NOT PROVEN. Before the trials: 18 PASS, 0 FAIL, 2 NOT PROVEN. Row "An unprotected iPhone flow fails once
 and then passes after a reinstall" moved from NOT PROVEN to PASS by task 6.4a (run 49966409343).
 
 ## Tasks
@@ -60,9 +60,12 @@ plus-life cloud red in `docs/TIME-LOST/other-time-lost.md`.
    land/flaky-fence with a throwaway unprotected flow that fails on its first try only (for example it fails when a
    marker file is absent and writes the marker), then read FLAKY in the log, the try1 folder listing and the Verdict
    count.
-2. NOT PROVEN, "The flows never ran": the setup-failure branch of the Verdict has not run. Low risk (simple shell).
+2. CLOSED by iPhone trial 50236211739 (18 Dec 2026). Was: NOT PROVEN, "The flows never ran": the setup-failure branch of the Verdict has not run. Low risk (simple shell).
    Proof: a trial where a setup step is made to fail (or accept the code read and say so in the archive).
-3. NOT PROVEN, Test Lab "Not tested": cannot run until the owner sets TEST_LAB_READY (by design). Proof comes with the
+3. FAIL (18 Dec 2026, run 50236215987), Test Lab "Not tested" with no result code: the step is skipped (see the row).
+   Fix for a follow-up change (code, via land/): make the step's condition `always() && (steps.run.outcome != 'success'
+   || (steps.run.outputs.code != '0' && steps.run.outputs.code != '10'))`, then re-run trial (b) (dispatch on main with a
+   tag that has no release). The gcloud-code case passed (run 50241950553). Was: NOT PROVEN, Test Lab "Not tested": cannot run until the owner sets TEST_LAB_READY (by design). Proof comes with the
    first real Test Lab run.
 4. FIXED in the 6.4a commit (the WHEN line now says ios-gate-qr gets one try). Was: WARNING, spec wording: scenario "A flow fails in a whole run" says ios-gate-qr fails "on both tries", but
    ios-gate-qr matches `*gate*` in IOS_NO_RETRY and gets no second try. The code is right; fix the scenario text (for
@@ -79,7 +82,7 @@ plus-life cloud red in `docs/TIME-LOST/other-time-lost.md`.
 8. WARNING, fault-log fix id: TF-119 in `docs/qa/test-faults.jsonl` (and tasks.md 6.2) names fix commit `9610b07ec`,
    which is not on land/flaky-fence (rewritten); the same change is on the branch as `704564d2d` (no difference in
    `apps/mobile/qa`). Once the branch lands, the named commit will not be on main. Point the row at the commit that
-   lands.
+   lands. DONE 18 Dec 2026: TF-119 and TF-120 now name 9ff3b0185 (the commit that landed); they named fc2c4ebc7.
 
 ## Next step: the trial that closes G6 (added 18 Dec 2026, after landing)
 
@@ -96,3 +99,11 @@ cut from main, never landed.
    other than 0 or 10. Proof: the summary shows "Not tested: <code and meaning>", the run cancels, and the step exits 1.
 
 When both runs are read, write their run ids in the rows above, change NOT PROVEN to PASS, and fill G6 on the card.
+
+### Result of the trials (18 Dec 2026)
+
+1. "The flows never ran": PASS, iPhone trial 50236211739. Branch trial/g6-flows-never-ran deleted.
+2. Test Lab "Not tested": gcloud-code case PASS (run 50241950553, cancelled as designed; branch
+   trial/g6-testlab-not-tested deleted). No-result-code case FAIL (run 50236215987): a real bug in the step's condition
+   (gap 3). G6 stays open until the follow-up fix lands and trial (b) is re-run and passes (the "Not tested" line shows
+   and the run cancels). No member, release or tag was touched.
