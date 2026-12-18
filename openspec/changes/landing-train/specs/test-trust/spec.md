@@ -205,17 +205,24 @@ expected-error rule SHALL be checked first.
 
 #### Scenario: the fallback line in a part that failed
 - **WHEN** a failed part's log holds the exact fallback line
-- **THEN** the line stays a "CAUGHT ERROR" finding, as a hint for that failure
+- **THEN** the scan keeps the line in that part's findings, and the labeller writes it as its own row kind: "INFO:
+  server fallback line in a failed part (not the cause): <line>"
+- **AND** that row is never WRONG TEST, never makes a time-lost row and is never a reason to re-run; the part's own
+  failure keeps its own label and decides the red
+
+#### Scenario: negative: a failed part with a different caught error
+- **WHEN** a failed part's log holds a "CAUGHT ERROR" line that is not the exact fallback line
+- **THEN** the labeller never writes it as the INFO fallback row kind; it keeps its own label
 
 #### Scenario: iPhone runs
 - **WHEN** an iPhone run ends
 - **THEN** nothing changes for it: its simulator-log check reads only crashes
 
 ### Requirement: A 3rd fallback event fails the test piece
-The crash scan SHALL allow at most 2 server fallback events in one test piece (one job). Allowed lines 5 s or less
-apart SHALL be one event, and a line with no readable time SHALL be an event of its own. A 3rd event SHALL fail the
-piece with a "SERVER OR NETWORK DOWN?" finding. This cap, the passed-part rule and the final-log rule SHALL be the
-allow rule's whole safety: none of them relies on the outage alarm (watch.yml) firing.
+The crash scan SHALL fail a test piece (one job) on its 3rd counted server fallback event with a "SERVER OR NETWORK
+DOWN?" finding. An allowed line that ends "Fetch request has been canceled" SHALL never count (the count line lists
+it). Other allowed lines 5 s or less apart SHALL be one event; a line with no readable time SHALL be one of its own.
+The cap SHALL never rely on the outage alarm (watch.yml) firing.
 
 #### Scenario: the outage alarm stays silent
 - **WHEN** our servers stop answering for a whole test piece and the outage alarm does not fire
@@ -225,10 +232,22 @@ allow rule's whole safety: none of them relies on the outage alarm (watch.yml) f
 #### Scenario: run 50056730557 (land/start-as-new-member, default phone, 4-workout)
 - **WHEN** part UATGT holds 1 allowed line and part UATT74 holds 4 within 0.5 s, from both addresses and "Supabase's
   own"
-- **THEN** the scan counts 2 events and the piece is clean
+- **THEN** every one of those lines ends "Fetch request has been canceled", so the scan counts 0 events and the piece
+  is clean
+
+#### Scenario: the 8 real fallback lines of 17 Dec
+- **WHEN** the scan's test reads all 8 real allowed fallback lines kept from the 17 Dec runs (each ends "Fetch request
+  has been canceled")
+- **THEN** it counts 0 events, the piece is clean, and the count line lists all 8 as canceled lines
+
+#### Scenario: negative: 3 events that were not canceled
+- **WHEN** a piece's passed parts hold 3 allowed fallback lines that do not end "Fetch request has been canceled",
+  each more than 5 s from the next
+- **THEN** the scan counts 3 events and the piece is red with "SERVER OR NETWORK DOWN?"
 
 #### Scenario: a 3rd event
-- **WHEN** a piece's passed parts hold allowed lines in 3 groups, each more than 5 s from the next
+- **WHEN** a piece's passed parts hold allowed lines that do not end "Fetch request has been canceled" in 3 groups,
+  each more than 5 s from the next
 - **THEN** the scan writes "SERVER OR NETWORK DOWN? (<part of the 3rd event>): <n> server fallback events in this test
   piece (at most 2 allowed): <first line of the 3rd event>" and the piece is red
 
@@ -241,11 +260,10 @@ allow rule's whole safety: none of them relies on the outage alarm (watch.yml) f
 - **THEN** January counts as the next year, so the lines are 4 s apart and make one event
 
 ### Requirement: The final phone log excuses only what a part excused
-In the final phone log, the crash scan SHALL excuse a line only when a part's own log excused the same entry (an
-expected offline line or an allowed fallback): the same time, the same process id and the same text after the head.
-It SHALL show such a line as "EXCUSED IN ITS PART (final logcat): <line>", and a copy of an allowed fallback line
-SHALL count as a server fallback event. Every other final-log line SHALL still fail. A crash, native crash or ANR
-SHALL never be excused.
+In the final phone log, the crash scan SHALL excuse a line only when a part's own log excused the same entry (same
+time, process id and text after the head) and the line itself matches the rule that part used; a matching head alone
+SHALL never excuse it. An excused line SHALL show as "EXCUSED IN ITS PART (final logcat): <line>", and a fallback copy
+SHALL join its part's event. Every other line SHALL fail; a crash, native crash or ANR SHALL never be excused.
 
 #### Scenario: the two head forms
 - **WHEN** the part's line has the head "12-17 21:11:40.983 W/ReactNativeJS(18853)" and the final log's copy has the
@@ -279,13 +297,21 @@ SHALL never be excused.
   same time from process 19999
 - **THEN** the final copy fails as "CAUGHT ERROR (final logcat)"
 
+#### Scenario: negative: a different error in the same millisecond
+- **WHEN** a passed part excused a fallback line at 12-17 21:11:40.983 from process 18853 with tag ReactNativeJS, and
+  the final phone log holds a different [ForgeErr] line with the same time, process id and tag
+- **THEN** the different line is not excused, because it does not itself match the fallback pattern; it fails as
+  "CAUGHT ERROR (final logcat)"
+
 #### Scenario: the final copies count as events
-- **WHEN** a passed part holds 2 allowed fallback lines 1 ms apart and the final phone log repeats both
+- **WHEN** a passed part holds 2 allowed fallback lines 1 ms apart that do not end "Fetch request has been canceled",
+  and the final phone log repeats both
 - **THEN** the scan counts 1 event (the copies join their part's event), and the piece is not red for server events
 
 #### Scenario: a fallback line from a part that failed
 - **WHEN** a failed part kept a fallback line as a finding and the final phone log repeats it
-- **THEN** the final copy fails too
+- **THEN** the final copy fails too, and the labeller writes it as the same "INFO: server fallback line in a failed
+  part (not the cause)" row kind, never WRONG TEST and never a reason to re-run
 
 #### Scenario: a crash in the final log
 - **WHEN** the final phone log holds a crash, a native crash or an ANR
@@ -300,6 +326,13 @@ Every excused line SHALL stay in scan.txt and the run summary. After its finding
 - **WHEN** a piece's scan allows 2 fallback lines
 - **THEN** scan.txt and the run summary list both, and scan.txt says "[qa] Server fallbacks: 2 (the app moved to its
   next address)"
+
+#### Scenario: canceled lines in the count line
+- **WHEN** a piece's scan allows 8 fallback lines and all 8 end "Fetch request has been canceled"
+- **THEN** scan.txt says "[qa] Server fallbacks: 8 (the app moved to its next address); 8 ended "Fetch request has
+  been canceled" and do not count; counted events: 0"
+- **AND** negative: when none of the allowed lines ends that way, the count line names 0 canceled lines and the
+  counted events equal the events the scan found
 
 #### Scenario: no allowed line
 - **WHEN** a piece's scan allows no fallback line
@@ -322,15 +355,21 @@ fails the run): <flow>: <why>". It SHALL never make a red row or an UNKNOWN row 
 - **THEN** the labeller labels it as before
 
 ### Requirement: Known faulty lines are named
-A WRONG_TEST or CHECKER fault row MAY carry a "line" pattern. The red labeller SHALL relabel only rows whose why
-starts with "CAUGHT ERROR", matching them against the line patterns of MAIN's fault log (never the branch's own copy)
-in file order; on the first match the row SHALL become WRONG TEST with "known faulty test: TF-<n>: <old why>". Any
-other row SHALL never be relabelled. A line pattern that is too broad SHALL be refused by the fault-log check and
-skipped by the labeller.
+A WRONG_TEST or CHECKER fault row MAY carry a "line" pattern. The red labeller SHALL relabel only "CAUGHT ERROR" rows
+not from a failed part, matching them in file order against the line patterns of MAIN's fault log (never the
+branch's copy); the first match SHALL make the row WRONG TEST with "known faulty test: TF-<n>: <old why>". No other
+row SHALL be relabelled. A too-broad pattern SHALL be refused by the fault-log check and skipped by the labeller.
 
 #### Scenario: how main's fault log is read
 - **WHEN** the labeller needs the fault rows
-- **THEN** it runs a shallow fetch of main and git show of origin/main's docs/qa/test-faults.jsonl, once per run
+- **THEN** it runs `git fetch --no-tags --depth=1 origin main` (in a full clone the same fetch without --depth) into
+  FETCH_HEAD and reads `git show FETCH_HEAD:docs/qa/test-faults.jsonl`, once per run
+- **AND** it never writes refs/remotes/origin/main and never turns a full clone shallow
+
+#### Scenario: negative: the fetch of main is refused
+- **WHEN** the fetch of main fails or FETCH_HEAD holds no docs/qa/test-faults.jsonl
+- **THEN** the labeller takes the "main's fault log cannot be read" path below; it never falls back to the branch's own
+  copy or to a stale origin/main
 
 #### Scenario: the too-broad rules
 - **WHEN** the fault-log check or the labeller reads a line pattern
@@ -345,8 +384,13 @@ skipped by the labeller.
 
 #### Scenario: a fallback hint in a part that failed
 - **WHEN** a failed part keeps the exact fallback line as a "CAUGHT ERROR" finding
-- **THEN** that finding's row reads "known faulty test: TF-<n>: <old why>", with the server-fallback fault row's id
+- **THEN** the labeller skips that row (it never reads "known faulty test: TF-<n>"); the row reads "INFO: server
+  fallback line in a failed part (not the cause): <line>", with no time-lost row and no re-run
 - **AND** the part's own failure keeps its own label
+
+#### Scenario: negative: a matching row from a part that passed
+- **WHEN** a "CAUGHT ERROR" finding of a part that passed matches a fault row's line
+- **THEN** the labeller relabels it as before; only rows from failed parts are skipped
 
 #### Scenario: a red that matches no known line
 - **WHEN** a red row's why matches no fault row's line
@@ -367,7 +411,7 @@ skipped by the labeller.
 
 #### Scenario: the re-run robot reads the same lines
 - **WHEN** the re-run robot labels a red job from its log
-- **THEN** it reads main's fault log with the same git show, which works in its sparse checkout of scripts/ci (its
+- **THEN** it reads main's fault log with the same fetch into FETCH_HEAD and git show, which works in its sparse checkout of scripts/ci (its
   checkout step does not change), so its table names the same known faulty rows as the run's own labeller
 
 #### Scenario: a pattern that does not compile
@@ -584,17 +628,37 @@ relies on.
 - **THEN** the robot arms the next sweep with the why "<branch>: its state could not be read"
 
 #### Scenario: a sweep that does not finish
-- **WHEN** a sweep stops before it writes what waits (the self-test or the sweep failed), and fewer than 5 robot runs
-  before it in the re-arm chain did not finish
-- **THEN** the robot arms the next sweep anyway, with the reason "the sweep did not finish (<n> in a row)", and passes
-  n on as the `unfinished` input (land.yml to land-rearm.yml and back)
+- **WHEN** a sweep stops before it writes what waits (the self-test or the sweep failed), and fewer than 5 of the
+  land.yml runs just before it in a row have a summary that says "did not finish"
+- **THEN** the robot arms the next sweep anyway, with the reason "the sweep did not finish (<n> in a row)", and writes
+  "did not finish" in its own run summary
+
+#### Scenario: a robot error on one branch
+- **WHEN** the sweep hits a robot error (its own code fails) while it works through the land/ branches
+- **THEN** it saves NO wait file, so the arm step never reads "nothing waits" from a sweep that stopped part-way
+  (younger branches it never reached still wait)
+- **AND** the run counts as "did not finish": the robot re-arms, counts it, and stops after 6 in a row with the warning
+  below
+
+#### Scenario: negative: a robot error never reads as nothing waits
+- **WHEN** a sweep ends in a robot error after it noted an older branch and before it reached a younger one
+- **THEN** the arm step never logs "No re-arm: nothing waits that the robot can move on by itself.", and the next
+  sweep still starts within 30 minutes
+
+#### Scenario: the count is worked out from earlier robot runs
+- **WHEN** the arm step of a sweep that did not finish counts how many did not finish in a row
+- **THEN** it reads the most recent land.yml runs, newest first, and counts those whose summary says "did not finish"
+  until the first that does not; it takes no input, so the count is the same whatever woke the sweep
+- **AND** negative: a wake from a push, a run end or the timer between failing sweeps never sets the count back to 0;
+  only a land.yml run that finishes ends the row
 
 #### Scenario: the 6th sweep in a row that does not finish
-- **WHEN** a sweep does not finish and its `unfinished` input is 5 (so this is the 6th in a row)
+- **WHEN** a sweep does not finish and the 5 land.yml runs just before it say "did not finish" (so this is the 6th in a
+  row)
 - **THEN** the robot arms nothing, and prints and writes to its run summary "::warning::The landing robot did not
   finish 6 sweeps in a row; re-arming stopped. Look at the step "Robot self-test (seconds)" or "Land what is green" of run <id>. A
   push to a land/ branch or the end of a test run wakes it again."
-- **AND** a sweep that finishes arms with `unfinished` 0, so only 6 failures in a row stop it
+- **AND** a sweep that finishes ends the row, so only 6 land.yml runs in a row that did not finish stop it
 
 #### Scenario: the release pause ends
 - **WHEN** docs/LAND-PAUSED.md is deleted on main by a push from a chat or his laptop
@@ -643,6 +707,12 @@ relies on.
   run starts 3 hours later
 - **THEN** that gap is not counted
 
+#### Scenario: negative: the proof never skips a run that ended in error
+- **WHEN** a robot run ended in error (a robot error or a failed self-test) and the next robot run starts 50 minutes
+  after it ended
+- **THEN** the sweep-gap count counts that gap and prints FAIL, whatever the run's log says; a run that ended in error
+  is never skipped as "nothing waits"
+
 ### Requirement: A part's name in the scan is its whole name
 The crash scan SHALL name a part log's part the way the part results do: the first folder of the log's path, without
 its "part-" start, upper-cased (part-br-welcome/... is "BR-WELCOME", as part-br-welcome.xml is). It SHALL never cut
@@ -670,6 +740,17 @@ fix-me.yml's workflow_run trigger on "iPhone build (simulator)". The 2-hour time
 - **WHEN** a robot-started ios.yml run ends red
 - **THEN** its tell-robot job starts land.yml (on a land/ branch), qa-cloud-retry.yml and fix-me.yml with run_id,
   attempt and sweep "true", and fix-me.yml runs its sweep job, not its record job
+
+#### Scenario: the sweep records the run that started it
+- **WHEN** fix-me.yml's sweep job starts for an iPhone run (by tell-robot or by workflow_run)
+- **THEN** it gets that run's id, first waits for that run to show as finished (the same wait step the record job
+  has), and the fix-me list then holds that run as recorded
+- **AND** proof checks the run is RECORDED in the fix-me list, not only that the sweep ran
+
+#### Scenario: negative: the starting run is not finished yet
+- **WHEN** the sweep job starts while GitHub still lists the iPhone run as in progress
+- **THEN** the sweep waits for it instead of reading only finished runs and missing it; if the wait runs out, the job
+  says the run was not recorded and is not green on a sweep that left it out
 
 #### Scenario: a person's iPhone run ends green
 - **WHEN** a person-started ios.yml run on main ends green
@@ -754,8 +835,19 @@ instead. It is built switched on, with his yes "yes go with A" (18 Dec 2026).
 - **THEN** the guard refuses it the same way
 
 #### Scenario: the cancel command itself
-- **WHEN** a statement runs scripts/ci/cancel_run.py
+- **WHEN** a statement's program (its first command word) is python or py and the script it runs is
+  scripts/ci/cancel_run.py
 - **THEN** the guard lets it through
+- **AND** the guard reads the command words; the name cancel_run.py anywhere else (a comment, an echo, an argument)
+  never counts
+
+#### Scenario: negative: the name in a comment
+- **WHEN** a chat runs `gh run cancel 1 # cancel_run.py` for a robot phone run of a land/ branch
+- **THEN** the guard refuses it and names the cancel command
+
+#### Scenario: negative: the name in an echo
+- **WHEN** a chat runs `echo cancel_run.py; gh run cancel 1` for a robot phone run of a land/ branch
+- **THEN** the guard refuses the gh run cancel statement and names the cancel command
 
 #### Scenario: other runs
 - **WHEN** the run is not on a land/ branch, is of another workflow, is not found, or the command names another repo
