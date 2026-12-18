@@ -16,7 +16,7 @@ Page: https://claude.ai/artifact/9dAdwmTA8rNXiw5BHX1SJT (private to your account
 
 | # | Decision | My pick |
 |---|---|---|
-| 110 | F446: which watch card look do we build (round 2 board)? | A: C with the watch on the right |
+| 110 | F446: build the trimmed design B (board coming)? | A: yes, as redrawn |
 | 102 | MettleUp Plus: keep the 2 choices as built, and may I write the 3 wording drafts? | A: yes to both |
 | 78 | Turn on the Starter and Pro split now? | A: not yet, until the first gym pays |
 
@@ -935,8 +935,11 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 
 **Round 2 (18 Dec 2026), same link:** 3 looks, each on the workout start card and the Workout tab card, dark and light, in place with the first set row. A Balanced: watch on the right, centred on the full card height on a soft glow, "Install" and "Not now" under the words (start card +63 dp). B Rich: a big watch on an orange glow showing the rest ring, next set and heart rate, words and one wide button centred (+202 dp; sets 2 and 3 drop out of view on a short screen). C Mirror: the watch face shows this workout's real next set ("SET 1, 60 × 10"; on the tab "NEXT, Pull A"), watch and words side by side, 2 equal buttons "Not now" and "Install on watch" (+65 dp). C puts the watch on the LEFT; you first asked for the right.
 
-**Decide:** which watch card look do we build?
-- A: C, with the watch moved to the right side as you first asked (recommended): it shows your real next set, the 2 buttons are equal, and the first set row still shows.
+**YOUR REPLY (18 Dec 2026):** "I actually like the design B. The only problem is that it's just taking too much space. I feel like you remove all the extra text, just keep the button that says install metal upon your watch, and then not now. And just show me that design B only and nothing else."
+**My answer (18 Dec 2026):** Design B it is, without the title and the text line: the big watch, one wide "Install MettleUp on your watch" button and "Not now". The planning chat redraws the board with only that design and says how much room it takes. I bring it to you for a last yes.
+
+**Decide:** build the trimmed design B (board coming)?
+- A: yes, build it as redrawn (recommended).
 - B: tell me what to change first.
 
 ---

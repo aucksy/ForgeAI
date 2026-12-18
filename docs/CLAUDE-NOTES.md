@@ -7,6 +7,17 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-1101. Start 1b; watch card: design B without the text - 18 Dec 2026
+
+He said (main chat, 18 Dec 2026): "Yes, you can start one B, and I actually like the design B. The only problem is that
+it's just taking too much space. I feel like you remove all the extra text, just keep the button that says install
+metal upon your watch, and then not now. And just show me that design B only and nothing else."
+Done: started the 1b build chat (local_8f19be78, build-1b-desk) from the planning chat's brief: base
+build/r1081-onboarding, one Preview app with 1a + 1b on preview/onboarding-1a-1b, long cloud tests held until his
+"looks good", tasks 7.9-7.10 held until the Gate line Owner yes (F446 card look). Sent his words to the planning chat:
+redraw the board with only design B, no title or body line, one full-width "Install MettleUp on your watch" button and
+"Not now", the after-tap line kept (feedback), heights stated. Tracker #110 waits for that board.
+
 ## R-1100. F446 watch card board: "too simple ... asymmetrical ... Try again"; 1b build start - 18 Dec 2026
 
 He said (main chat, 18 Dec 2026, on board https://claude.ai/artifact/X9Ye1NKGhwQs54eD7v64DN): "What you have added is
