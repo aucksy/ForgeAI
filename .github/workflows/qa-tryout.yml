@@ -118,6 +118,69 @@ jobs:
       app_key: ${{ needs.android-app.outputs.app_key }}
     secrets: inherit
 
+  # Stage 2 (A1.2 step 3 and 4; task 1.18 a): a changed Android shared step or a phone-test tool edit gets one whole
+  # Android run in try-out mode in the same round, only when stage 1 reads clean (a red stage 1 already names the
+  # fault). No stage-1 flows (a tool edit alone) = straight to stage 2.
+  stage1:
+    needs: [plan, android-owner, android-default]
+    if: ${{ !cancelled() && needs.plan.outputs.whole_android == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      clean: ${{ steps.v.outputs.clean }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Stage 1 results, owner
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: '*-tryout-owner'
+          path: qa-stage1
+      - name: Stage 1 results, default
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: '*-tryout-default'
+          path: qa-stage1
+      - name: Stage 1 verdict
+        id: v
+        run: |
+          mkdir -p qa-stage1
+          if [ '${{ needs.plan.outputs.android_flows }}' = '[]' ]; then echo clean=true >> "$GITHUB_OUTPUT"; else python3 scripts/ci/tryout_report.py --verdict-only qa-stage1 >> "$GITHUB_OUTPUT"; fi
+
+  android-whole-owner:
+    needs: [plan, android-app, stage1]
+    if: ${{ !cancelled() && needs.stage1.outputs.clean == 'true' && needs.android-app.result == 'success' }}
+    permissions:
+      actions: write
+      contents: write
+    uses: ./.github/workflows/qa-device.yml
+    with:
+      only: ''
+      profile: owner
+      api: '34'
+      tryout: true
+      tryout_flows: ${{ needs.plan.outputs.android_tryout_flows }}
+      app_key: ${{ needs.android-app.outputs.app_key }}
+    secrets: inherit
+
+  android-whole-default:
+    needs: [plan, android-app, stage1]
+    if: ${{ !cancelled() && needs.stage1.outputs.clean == 'true' && needs.android-app.result == 'success' }}
+    permissions:
+      actions: write
+      contents: write
+    uses: ./.github/workflows/qa-device.yml
+    with:
+      only: ''
+      profile: default
+      api: '34'
+      tryout: true
+      tryout_flows: ${{ needs.plan.outputs.android_tryout_flows }}
+      app_key: ${{ needs.android-app.outputs.app_key }}
+    secrets: inherit
+
   # One ios.yml call per round (task 1.10 c): the trials, and the tried flows plus the other iPhone flows that run a
   # changed iPhone shared step (stage 2 on the iPhone).
   ios:
@@ -140,7 +203,8 @@ jobs:
 
   # A round stopped by a newer push writes no record (cancelled); every other round reports, red or green.
   report:
-    needs: [plan, android-app, android-owner, android-default, ios, code]
+    needs: [plan, android-app, android-owner, android-default, stage1, android-whole-owner, android-whole-default, ios,
+            code]
     if: ${{ !cancelled() }}
     permissions:
       contents: write
@@ -152,12 +216,26 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Android results
+      # Stage 1 (the tried flows) and stage 2 (the whole run, `-whole`) are read apart: the whole run's report judges
+      # an unsoftened flow strict (task 1.18 b) and becomes one whole-android record per profile (task 1.18 c).
+      - name: Android results, owner
         uses: actions/download-artifact@v4
         continue-on-error: true
         with:
-          pattern: 'qa-out-*-tryout-*'
+          pattern: 'qa-out-*-tryout-owner'
           path: round
+      - name: Android results, default
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: 'qa-out-*-tryout-default'
+          path: round
+      - name: Android whole-run results
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: 'qa-out-*-tryout-*-whole'
+          path: round-whole
       - name: iPhone results
         uses: actions/download-artifact@v4
         continue-on-error: true
@@ -168,14 +246,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           LANE_CHANGED: ${{ needs.plan.outputs.lane_changed }}
+          WHOLE_ANDROID: ${{ needs.plan.outputs.whole_android }}
+          WHOLE_FILES: ${{ needs.plan.outputs.whole_files }}
         run: |
-          mkdir -p round
+          mkdir -p round round-whole
           LANE=""; [ "$LANE_CHANGED" = true ] && LANE="--lane"
           gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100" > jobs.json || echo '{"jobs": []}' > jobs.json
           python3 scripts/ci/tryout_mask.py round
           rc=0
           python3 scripts/ci/tryout_report.py round --summary "$GITHUB_STEP_SUMMARY" --json records.json --jobs jobs.json $LANE || rc=$?
           [ -f records.json ] || echo '[]' > records.json
+          echo '[]' > whole.json
+          if [ "$WHOLE_ANDROID" = true ] && [ -n "$(ls -A round-whole)" ]; then
+            python3 scripts/ci/tryout_mask.py round-whole
+            python3 scripts/ci/tryout_report.py round-whole --whole --summary "$GITHUB_STEP_SUMMARY" --json whole.json || rc=$?
+          fi
           python3 scripts/ci/tryout_results.py add --records records.json --run-id "${{ github.run_id }}" \
-            --attempt "${{ github.run_attempt }}" --branch "${{ github.ref_name }}" --sha "${{ github.sha }}" --jobs jobs.json
+            --attempt "${{ github.run_attempt }}" --branch "${{ github.ref_name }}" --sha "${{ github.sha }}" --jobs jobs.json \
+            --whole-android "${WHOLE_ANDROID:-false}" --whole whole.json --whole-files "${WHOLE_FILES:-[]}"
           exit $rc
