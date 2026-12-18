@@ -487,18 +487,21 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       start_main, main_sha), st["branch"]` opens `try:`; the rest of the loop body (the `ph = st.get("phones")` lines,
       the phone-start block, the `if dry or a in ("wait", "paused", "held", "phones_wait"):` branch with its
       `continue`, and the existing `try: ... except LandError` block) moves one level in, inside it; its `finally:`
-      runs `if not dry: note_wait(waits, b, a, st)`. In the `except LandError` block, right after its
-      `write_summary(lines)` and before `raise`, add `if not dry: write_rearm(waits)`; after the action loop, right
-      before the last `write_summary(lines)`, add `if not dry: write_rearm(waits)`. These are the only two calls. (A
-      finally runs after the except block's body, so the branch whose action raised is noted after the file was
-      written; the branches before it are in the file.) Tests in scripts/ci/test_land.py class `SweepRearm` (reuse
+      runs `if not dry: note_wait(waits, b, a, st)`. After the action loop, right before the last
+      `write_summary(lines)`, add `if not dry: write_rearm(waits)`. This is the ONLY call: the `except LandError`
+      block gets no call (critic 2 finding 1, decided 18 Dec 2026). A robot error therefore leaves NO wait file, so
+      the next step counts that run as "did not finish" (6.3): it re-arms, counts, and stops after 6 with the
+      warning; it never reads a half-made file that says "nothing waits" while younger branches were never reached.
+      Tests in scripts/ci/test_land.py class `SweepRearm` (reuse
       the fakes of test_sweep_starts_missing_items_and_names_phones_red; set RUNNER_TEMP to a temp folder): (a) one
       branch waiting on CI writes `{"wanted": true, "why": "land/x: CI or main's check is going", "sleep_minutes":
       28}`; (b) negative: `wait_reason("rebase", st)` is None for st with "conflict", "deleted" or "landed" set to
       True, and `wait_reason("land", {})` is None; (c) a branch whose `state()` raises writes `"why": "land/y: its
       state could not be read"`; (d) negative: a dry sweep (`sweep(dry=True)`) writes no file; (e) two branches, the
-      first (the older, so the loop reaches it first) waiting on CI and the second's action raising LandError: the file exists when the error leaves `sweep`
-      and holds "land/x: CI or main's check is going"; (f) negative: one branch that is red writes `{"wanted":
+      first (the older, so the loop reaches it first) waiting on CI and the second's action raising LandError: when
+      the error leaves `sweep`, NO file exists at `rearm_path()` (fails before this rule if the except block writes
+      one); then `rearm(start=fake, gh=lambda path: <no earlier runs>)` on that missing file makes one start call
+      whose why is "the sweep did not finish (1 in a row)" (a robot error re-arms, it never sleeps); (f) negative: one branch that is red writes `{"wanted":
       false, "why": "", "sleep_minutes": 28}`. Proof: fails before.
 
 - [ ] 6.3 [proof below] scripts/ci/land.py command `rearm` (design.md D): in `main`, `if cmd == "rearm": return
@@ -630,11 +633,13 @@ jobs:
       GET the job log `/repos/aucksy/ForgeAI/actions/jobs/<job id>/logs` (any error -> log None) and cut it with
       PURE `step_log(text)`: the lines from the first line holding "##[group]Run python3 scripts/ci/land.py rearm"
       up to (not including) the next line holding "##[group]Run ", or None when that line is missing;
-      (4) PURE `gaps(runs, now)` where each run is `{"id", "start", "end", "log"}` (start and end = the land job's
-      `started_at` and `completed_at` as UTC datetimes; runs sorted by start; the list holds both days' kept runs,
-      only the day's runs have a log read): a day run "left work waiting" unless its log holds "No re-arm: nothing
-      waits" or "re-arming stopped" (a None log counts as waiting; a log with "::warning::Re-arm not started" counts
-      as waiting); for each waiting run, gap = the start of the first kept run whose start is at or after its end,
+      (4) PURE `gaps(runs, now)` where each run is `{"id", "start", "end", "log", "failed"}` (start and end = the
+      land job's `started_at` and `completed_at` as UTC datetimes; failed = True when the land job's conclusion is
+      "failure" or its step "Land what is green" has a conclusion other than "success"; runs sorted by start; the
+      list holds both days' kept runs, only the day's runs have a log read): a day run "left work waiting" when it
+      failed (a run that ended in error is NEVER skipped, whatever its log says: critic 2 finding 1), and otherwise
+      unless its log holds "No re-arm: nothing waits" or "re-arming stopped" (a None log counts as waiting; a log
+      with "::warning::Re-arm not started" counts as waiting); for each waiting run, gap = the start of the first kept run whose start is at or after its end,
       minus its end, in whole minutes rounded up; with no such run, gap = `now` minus its end and the line says
       "no next robot run yet". It returns `[(run id, end, next id or None, next start or None, minutes)]`.
       Output: one line per waiting run `<id> ended <HH:MM:SS> next robot <next id> at <HH:MM:SS>: <m> min`, then
@@ -654,7 +659,11 @@ jobs:
       without it (so that run counts as waiting); (g) `land_job`: a job with conclusion "skipped" -> None; the
       re-arm step "skipped" (dry) -> None; a job with no re-arm step -> None; a normal job -> the job; (h) a waiting
       run with no next run and `now` 20 minutes after its end -> "no next robot run yet", 20 min, PASS; (i) a day
-      with only skipped runs -> exit 2. Proof: fails before (no module); passes locally (`python -m unittest
+      with only skipped runs -> exit 2; (j) spec "a run that ended in error is never skipped": a run with failed
+      True whose log holds "No re-arm: nothing waits that the robot can move on by itself." and the next run 3 hours
+      later -> it is printed as waiting and the result is FAIL naming both run ids, exit 1 (fails if the "No re-arm"
+      skip is checked before failed); (k) negative: the same run with failed False -> skipped, as in (c). Proof:
+      fails before (no module); passes locally (`python -m unittest
       discover -s scripts/ci -p test_sweep_gaps.py`, seconds).
 
 - [ ] 6.7 [scripts/ci/land.py] Commit 6.1 to 6.6 as "landing-train D: the landing robot arms its own next sweep while work waits". Proof:
