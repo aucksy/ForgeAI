@@ -751,8 +751,7 @@ export const ALL_HELP_ARTICLES = [
       '4. Tap "Start routine" to begin. ' +
       'Tap a routine to see it; "Edit routine" changes it. ' +
       'If you follow a plan or start most workouts from a routine, the Up next card at the top of the Workout tab shows your next routine. Tap "See exercises" to see its exercises before you tap "Start". ' +
-      'The ⋯ menu on a routine can share it, move it to a folder, or delete it. ' +
-      'A routine is a saved list of exercises that you can start again in one tap. When you tap "Finish workout" on a workout that did not start from a routine, you may see "Save as routine and finish". Tap it to save the workout and keep its exercises as a routine. Your routines are in "My routines", under "Routines" on the Workout tab.',
+      'The ⋯ menu on a routine can share it, move it to a folder, or delete it.',
     screens: [
       'apps/mobile/src/app/routines/[id].tsx',
       'apps/mobile/src/app/routines/view/[id].tsx',
@@ -760,6 +759,14 @@ export const ALL_HELP_ARTICLES = [
       'apps/mobile/src/app/routines/first.tsx',
       'apps/mobile/src/app/today.tsx',
     ],
+  },
+  {
+    // F438 part B (R-1088): its own article, because the routines article went over 120 words with it (CI 18 Dec).
+    id: 'save-workout-as-routine',
+    who: 'member',
+    title: 'Save a workout as a routine',
+    text:
+      'A routine is a saved list of exercises that you can start again in one tap. When you tap "Finish workout" on a workout that did not start from a routine, you may see "Save as routine and finish". Tap it to save the workout and keep its exercises as a routine. Your routines are in "My routines", under "Routines" on the Workout tab.',
   },
   {
     id: 'find-a-plan',
