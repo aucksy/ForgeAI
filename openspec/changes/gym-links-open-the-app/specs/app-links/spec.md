@@ -163,12 +163,20 @@ Android and iPhone. A member without the app gets today's page (or 1a's store re
 SHALL stay "off" until all 3 hold (question 1, pick A): (a) the full live check passes; (b) the first Android release
 made after this change's panel deploy has been on Google Play production for 7 days, and a real Android phone that got
 it as a normal update opened the app from the gym QR; (c) a live read of a gym's /j/ page still shows today's web page
-with its "Join" button. This change does not gate 1a's iPhone TestFlight link (the owner decided it inside 1a on 17 Dec
-2026).
+with its "Join" button. 1a's iPhone TestFlight link waits only for Apple's copy on both hosts (task 6.4).
 
 #### Scenario: switch held before proof
 - **WHEN** any of (a), (b) or (c) is not yet written as PASS in this change's tasks.md (task 6.7)
 - **THEN** JOIN_LINK_PLAY stays "off" on main, and the reason is written next to it in wrangler.jsonc
+
+#### Scenario: iPhone TestFlight link waits for Apple's copy
+- **WHEN** Apple's copy is not yet live for both hosts
+- **THEN** 1a's IPHONE_TEST_URL stays "" (1a build note 16); when task 6.4 passes, its go line is written under 1a's
+  build note 16, so every iPhone that installs from TestFlight after that day reads the file at install
+
+#### Scenario: still works: a new iPhone member scans the QR again inside the app
+- **WHEN** a new iPhone member taps "Scan the gym's QR again" on "Find your gym" (R-1060 D15)
+- **THEN** the app's own scanner opens and finds the gym, with or without the link files
 
 #### Scenario: Android, app installed, not re-verified, switch off
 - **WHEN** an Android phone installed the app before the files went live, has not updated, and opens a gym link in

@@ -199,7 +199,10 @@ A serious find goes at the top of your report. Fixes from the 2 reviews are in r
   requirement (a) in part.
 - [ ] 6.4 (deploy/panel) 1 day after the deploy: `python scripts/ci/live_links_check.py` (with Apple, both hosts) -> OK.
   Paste it, and the first green nightly `live-links` run id. If Apple still answers 404 after 3 days, write it under
-  "Open from build" and stop. Serves: requirement (a).
+  "Open from build" and stop. Then, in openspec/changes/onboarding-signup-fixes/tasks.md, directly under its build
+  note 16, add: "Go for 4.3 (gym-links-open-the-app task 6.4, <date>): Apple's copy is live for both hosts. 4.2 and
+  the Android switch: see gym-links-open-the-app tasks 6.7 and section 7." Serves: requirement (a), "iPhone
+  TestFlight link waits for Apple's copy".
 - [ ] 6.5 (all) His Android phone (only him: the phone is his). Wait for the first Android release made after 6.2 (it
   needs his "release", like every release) to reach his phone as a NORMAL Google Play update. Never uninstall or
   reinstall: his workouts live on the phone. Then: (1) scan the Crispy Curves join QR with the phone camera: the app

@@ -109,7 +109,7 @@ Tracker row: F396 (build row R-1085). Change id: gym-links-open-the-app. Group 1
 | L1 | A member who scans the gym QR on an iPhone lands on the gym's own sign-in screen every time | F396 target line, docs/OWNER-INBOX.md (16 Dec 2026, his "add it to backlog") | spec app-links: iPhone with the app |
 | L2 | Onboarding the same on both phones, as far as each platform allows | "I want the onboarding journey perfected on both the phones and made as same as possible as the platform allow" (17 Dec 2026, this chat) | both phones in every requirement |
 | L3 | The QR and the WhatsApp link skip the web page: they open the app, or the store | R-1013, his "Yes to all", member onboarding prototype v2.2 point 1 (6 Dec 2026), docs/changes/R-1013.json | spec app-links: installed app opens; 1a keeps the store part |
-| L4 | iPhone QR goes to the TestFlight public link for now | his decision 17 Dec 2026 (1a question 1, "whatever it takes, let's do it") | unchanged; not gated by this change (decided inside 1a) |
+| L4 | iPhone QR goes to the TestFlight public link for now | his decision 17 Dec 2026 (1a question 1, "whatever it takes, let's do it") | unchanged; it goes live 1 day after this fix is live (Apple's copy, task 6.4), so new iPhone members' camera scans open the app |
 | L5 | Android QR in Chrome goes straight to Google Play | 1a question 3, his "Yes, build 1a" (17 Dec 2026 21:01 IST) | unchanged; held by Q1 until the Android update reaches members (task 6.7) |
 | L6 | iPhone TestFlight 0.85.0 stays held until F396 is understood | docs/CLAUDE-NOTES.md 16 Dec 2026 | the TF-116 cause is now proven; the hold's reason is recorded in tasks 5.1 and 6.7 |
 

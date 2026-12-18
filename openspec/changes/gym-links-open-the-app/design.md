@@ -151,7 +151,12 @@ job `live-links` (D10).
 7. Only after step 6: 1a's Android switch (deploy/panel/wrangler.jsonc `"JOIN_LINK_PLAY": "off"` to `"on"`, on main
    after 1a has landed) may go, with his yes for that panel deploy (question 1, my pick A). The ADMIN_NEWS line and the
    2 help sentences (D12) ship in the same panel deploy.
-This change does not gate 1a's iPhone TestFlight link: the owner decided it on 17 Dec 2026 inside 1a.
+1a's iPhone TestFlight link (1a task 4.3, IPHONE_TEST_URL; 1a build note 16 holds it until this change says go)
+waits only for step 3. An iPhone reads Apple's copy when the app is installed, so every member who installs from
+TestFlight after step 3 has working camera gym links from the first day; one who installed before would wait up to
+a week. Task 6.4 writes the go line. The owner's TestFlight decision (17 Dec 2026) is unchanged; only its day follows
+step 3, about 1 day after this change's deploy. (A new iPhone member's "Scan the gym's QR again" uses the app's own
+scanner, find-gym.tsx, so it never needs the link files.)
 
 **D12. Owner words** (member-words with Gemini, re-run 18 Dec 2026; phone kinds left out, so no deviceFix is needed;
 "Check in" is the button's exact label, apps/mobile/src/shop/CheckInScreen.tsx:265). They ship only at D11 step 7.

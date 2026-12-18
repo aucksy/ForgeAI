@@ -39,8 +39,9 @@ does now.
 
 - **S1 TestFlight link breaks the store note.** NOT A FINDING: the owner overruled that note on 17 Dec 2026 ("whatever
   it takes, let's do it"; 1a question 1 decided). The reviewer read main, where 1a's owner decision has not landed
-  yet (it rides on build/r1081-onboarding, commits d6f35c100, f5c1439c8). This change no longer gates the TestFlight
-  link at all; 1a's own task does.
+  yet (it rides on build/r1081-onboarding, commits d6f35c100, f5c1439c8). Re-check at extra high (18 Dec 2026): 1a build
+  note 16 holds the TestFlight link until this change says go, so task 6.4 now writes that go line (Apple's copy
+  live on both hosts, about 1 day after the deploy); the link no longer waits for the Android 7-day rule.
 - **S2 Same as critic S1.** FIXED as above.
 - **A1 The owner line would be false for members not updated.** FIXED: the line goes out only after (b) of D11, and it
   says "with the latest app".
