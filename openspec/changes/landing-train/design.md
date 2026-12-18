@@ -140,6 +140,8 @@ reported apart and never fails the run (pytest xfail: https://docs.pytest.org/en
   a JS TypeError CAUGHT ERROR, F408's "database call rejected" CAUGHT ERROR line, and a CAUGHT ERROR whose server
   address is not ours (`our server address https://example.invalid/sb failed (no answer)`). The TF-138 line passes
   all four checks (test); `.*`, `CAUGHT ERROR .*` and a pattern matching the F408 line are refused (tests).
+- Review fix 1 (part 10, 18 Dec 2026): `known_faulty` runs only in `label_dir`, no longer in `label_job`; a job log
+  is read by the labels its run printed (a second APP BUG line in the same job is never hidden).
 
 ### F. The fault row (docs/qa/test-faults.jsonl, scripts/ci/test_faults.py)
 

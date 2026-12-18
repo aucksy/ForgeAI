@@ -1022,6 +1022,10 @@ jobs:
       waits, the named-cancel reading, the guard, and H (run_end.py's iPhone line and fix-me.yml's two job
       conditions and sweep input). Fixes go in as new commits on land/landing-train. Proof: the
       review's findings and their fix commits are listed in PROGRESS.md.
+      Answer (review fix 1, SERIOUS): label_job no longer runs known_faulty. The run's own label_dir already
+      applied main's fault log and printed its labels; a job log's first APP BUG line was being relabelled WRONG TEST
+      even when a second, real app bug sat in the same job, so the robot re-ran it. Test: test_qa_label.py
+      JobLogLabelLines `test_a_job_log_keeps_the_labels_the_run_printed` (red before: WRONG TEST).
 
 - [ ] 10.4 After landing: run `python scripts/ci/sweep_gaps.py <the first full UTC day after landing>` on the
       laptop (GETs only). Proof: PASS with the longest gap, written in verify.md; on FAIL, write the fallback line

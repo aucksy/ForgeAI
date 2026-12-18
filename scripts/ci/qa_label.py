@@ -472,9 +472,9 @@ def label_job(job, log_text):
     r = label_log(log_text or "", failed_step=bad.get("name") if bad else None)
     if r["label"] == UNKNOWN and bad and SETUP_STEP.search(bad.get("name", "")):
         r = row(CLOUD, bad["name"], "setup step '%s' failed before any test ran" % bad["name"])
-    if (r.get("why") or "").startswith("CAUGHT ERROR"):
-        # landing-train C.6 (a job log does not say which parts failed)
-        known_faulty([r], main_fault_rows() or [])
+    # landing-train part 10 review fix 1: no known_faulty here. The run's own label_dir already applied main's fault
+    # log and printed its labels; a job log holds only the first APP BUG line, so relabelling it could hide a second,
+    # real app bug in the same job (and re-run it).
     r["job"] = job.get("name", "")
     return r
 

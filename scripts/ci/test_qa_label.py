@@ -133,6 +133,34 @@ class JobLogLabelLines(unittest.TestCase):
         self.assertEqual(got["label"], qa_label.WRONG_TEST)
         self.assertEqual(got["flow"], "crash scan")
 
+    def test_a_job_log_keeps_the_labels_the_run_printed(self):
+        # landing-train part 10 review fix 1 (SERIOUS): the run printed two APP BUG crash-scan labels, a known-faulty
+        # CAUGHT ERROR first, then a real JS ERROR. label_job must not run known_faulty again on the first one and
+        # call the whole job WRONG TEST (that re-ran a job holding a real app bug).
+        log = ("2026-12-17T21:20:00.0000000Z [label] APP BUG crash scan: CAUGHT ERROR (UATF203): " + R6 + "\n"
+               "2026-12-17T21:20:00.1000000Z [label] APP BUG crash scan: JS ERROR (UATF203): 12-17 21:12:00.000 "
+               "E/ReactNativeJS(18853): TypeError: undefined is not an object (evaluating 'x.y')\n" + self.ERR)
+        job = {"name": "device-qa (8-uat-e)", "conclusion": "failure",
+               "steps": [{"name": "Set up job", "conclusion": "success"},
+                         {"name": "Run the phone test", "conclusion": "failure"}]}
+        old = qa_label._FAULT_ROWS
+        qa_label._FAULT_ROWS = [TF138]
+        try:
+            got = qa_label.label_job(job, log)
+        finally:
+            qa_label._FAULT_ROWS = old
+        self.assertEqual(got["label"], qa_label.APP_BUG, got)
+        self.assertNotIn("known faulty test", got["why"])
+        self.assertFalse(qa_label.should_rerun([got["label"]], 1, "failure", False, "land/x", "qa-device.yml"))
+
+    def test_still_works_a_printed_wrong_test_label_in_a_job(self):
+        # negative: a label the run itself printed as WRONG TEST stays WRONG TEST through label_job
+        line = self.L1.replace("[label] APP BUG crash scan:", "[label] WRONG TEST crash scan: known faulty test: TF-138:")
+        job = {"name": "device-qa (8-uat-e)", "conclusion": "failure",
+               "steps": [{"name": "Run the phone test", "conclusion": "failure"}]}
+        got = qa_label.label_job(job, line + "\n" + self.ERR)
+        self.assertEqual(got["label"], qa_label.WRONG_TEST)
+
     def test_still_works_a_one_word_flow_label(self):
         got = qa_label.label_log("2026-12-17T10:00:00.0000000Z [label] UNKNOWN uat-a2: wanted text 'x'\n" + self.ERR)
         self.assertEqual(got["label"], qa_label.UNKNOWN)
