@@ -337,7 +337,9 @@ jobs:
           # R-1044: the nightly release tests: never cancel a running whole run, never repeat a tested commit.
           python3 -m unittest discover -s scripts/ci -p 'test_nightly.py'
           # R-1050: the fix-me list, the release scope (area map) and the nightly-green gate path.
-          python3 -m unittest discover -s scripts/ci -p 'test_fix_me.py' && python3 -m unittest discover -s scripts/ci -p 'test_phone_gate.py'
+          # TF-140: one test command per line ("a && b" hid a red test_fix_me.py in a green step under bash -e).
+          python3 -m unittest discover -s scripts/ci -p 'test_fix_me.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_phone_gate.py'
           # R-1070: the qa-labels reader the fix-me list stands on (downloads, the strict read).
           python3 -m unittest discover -s scripts/ci -p 'test_qa_label.py'
           # R-929: also on land/ branches, whose commit is the one the robot puts on main (no CI runs on main then).

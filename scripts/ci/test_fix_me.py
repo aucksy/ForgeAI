@@ -137,8 +137,24 @@ class FixMeList(unittest.TestCase):
     def test_the_committed_list_is_valid(self):
         d = fm.load()
         self.assertIsInstance(d["entries"], list)
-        for e in d["entries"]:
-            self.assertFalse(rs.is_protected_flow(e["flow"], CFG), e["flow"])
+        self.assertEqual(fm.list_problems(d, CFG), [])
+
+    def test_a_panel_entry_is_valid_but_a_protected_phone_entry_is_not(self):
+        """R-1075 (TF-140): a panel test name matches no area of the phone map, which reads as protected; design D3
+        keeps panel entries out of that check. The phone rule (design D2) still catches a protected flow."""
+        panel = {"kind": "panel", "flow": "bell-a-life-uat.spec.mjs > L3 offline for 3 minutes", "area": None}
+        self.assertTrue(rs.is_protected_flow(panel["flow"], CFG))  # why the old check went red
+        self.assertEqual(fm.list_problems({"entries": [panel], "protected_reds": []}, CFG), [])
+        protected = "uat-rel-r957.yaml"  # a protected android flow (it sits in the committed protected_reds)
+        self.assertTrue(rs.is_protected_flow(protected, CFG))
+        for kind in ("android", "iphone"):
+            bad = {"entries": [{"kind": kind, "flow": protected}], "protected_reds": []}
+            self.assertEqual(len(fm.list_problems(bad, CFG)), 1, kind)
+        self.assertEqual(len(fm.list_problems({"entries": [{"flow": protected}], "protected_reds": []}, CFG)), 1)
+        self.assertEqual(len(fm.list_problems({"entries": [{"kind": "panel", "flow": "no-title.spec.mjs"}],
+                                               "protected_reds": []}, CFG)), 1)
+        self.assertEqual(len(fm.list_problems({"entries": [], "protected_reds": [{"kind": "panel", "flow": "x > y"}]},
+                                              CFG)), 1)
 
 
 REAL_LABELS = {  # run 49652586959 (15 Dec 2026, default phone, green): its qa-labels as the report job saved them
@@ -387,6 +403,29 @@ class RealLabels(unittest.TestCase):
             self.assertIn("rc=2", r.stdout, r.stderr)
         ci = open(os.path.join(fm.ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8").read()
         self.assertIn("-p 'test_qa_label.py'", ci, "the qa-labels reader's tests run on every push, before landing")
+
+    def test_no_workflow_joins_a_test_command_with_and(self):
+        """TF-140: in GitHub's "bash -e" step shell a failing command on the left of "&&" (not the last line) does not
+        stop the step, so "unittest A && unittest B" let test_fix_me.py go red inside a green step on main."""
+        import re
+        import shutil
+        import subprocess
+        wf = os.path.join(fm.ROOT, ".github", "workflows")
+        runner = re.compile(r"(unittest|pytest|vitest|npm (run )?test|playwright test)\b.*&&")
+        bad = []
+        for name in sorted(os.listdir(wf)):
+            if not name.endswith((".yml", ".yaml")):
+                continue
+            with open(os.path.join(wf, name), encoding="utf-8") as f:
+                for i, line in enumerate(f, 1):
+                    if runner.search(line.split(" #", 1)[0]):
+                        bad.append(f"{name}:{i}: {line.strip()}")
+        self.assertEqual(bad, [], "put each test command on its own line")
+        bash = shutil.which("bash")
+        if bash:  # the reason, shown: the step goes on when the left side fails
+            r = subprocess.run([bash, "-e", "-c", "false && true\necho reached"], capture_output=True, text=True,
+                               timeout=30)
+            self.assertIn("reached", r.stdout)
 
 
 def screens_cfg(*globs):

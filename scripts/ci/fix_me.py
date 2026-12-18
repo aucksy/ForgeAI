@@ -523,6 +523,28 @@ def kind_of(item):
     return item.get("kind") or "android"
 
 
+def list_problems(data, cfg):
+    """PURE. Why a fix-me list breaks the R-1075 rules (empty = valid). Design D2: an android or iphone entry is never
+    a protected flow (those go to protected_reds). Design D3: a panel entry is keyed "<file> > <title>" and is never
+    judged by the phone area map (a panel test name matches no area, which the map reads as protected), and a panel
+    test never goes to protected_reds (Playwright's protected project has no second try)."""
+    import release_scope as rs
+    out = []
+    for e in data.get("entries", []):
+        k = kind_of(e)
+        if k not in KINDS:
+            out.append(f"entry {e.get('flow')!r} has an unknown kind {k!r}")
+        elif k == "panel":
+            if " > " not in (e.get("flow") or ""):
+                out.append(f"panel entry {e.get('flow')!r} is not keyed '<file> > <title>'")
+        elif rs.is_protected_flow(e.get("flow") or "", cfg):
+            out.append(f"{k} entry {e.get('flow')!r} is a protected flow (it belongs in protected_reds)")
+    for r in data.get("protected_reds", []):
+        if kind_of(r) not in KINDS or kind_of(r) == "panel":
+            out.append(f"protected red {r.get('flow')!r} has kind {kind_of(r)!r} (only android or iphone)")
+    return out
+
+
 def run_kind(run):
     """PURE. The kind a finished run records: android (qa-device.yml), iphone (ios.yml), panel (ci.yml); None for any
     other workflow. A run with no workflow path is android (before R-1075 only phone-test runs were recorded)."""
