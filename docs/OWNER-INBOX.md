@@ -16,6 +16,9 @@ Page: https://claude.ai/artifact/9dAdwmTA8rNXiw5BHX1SJT (private to your account
 
 | # | Decision | My pick |
 |---|---|---|
+| 109 | F444 iPhone gym pop-ups: your yes on the plan, and how pop-ups leave our server | A: yes; our server sends to Apple |
+| 109 | F444: add a "Pick a file" button to your "Add a key" box for Apple's key file? | A: yes |
+| 109 | F444: tell gym owners 7 days ahead that Apple carries pop-ups, with no new agreement tap? | B: tell them, no re-agree |
 | 102 | MettleUp Plus: keep the 2 choices as built, and may I write the 3 wording drafts? | A: yes to both |
 | 78 | Turn on the Starter and Pro split now? | A: not yet, until the first gym pays |
 
@@ -842,7 +845,7 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 | F435 Gym membership first, Shop second | Backlog | Your ask, 17 Dec 2026 (R-1080 #16): "can be backlogged". Group 6 (backlog). | When the gym's Shop is on, the membership part comes first and the Shop second. |
 | F436 Member gets no alert for a gym message, and the bell shows no count | Planned | [Fix] Your test, 17 Dec 2026 (R-1080 #18): your reply to a member's feedback reached the Gym tab but sent no alert, and the bell showed no count. Moved to Group 1 (onboarding, part 1b) on 18 Dec 2026 (R-1097): 1b tells the member "{gym} added your number" with this same alert. The bell count part goes to Group 3 (your yes, #108 question 3, 18 Dec 2026). | A gym message or reply sends an alert to the member's phone (Android and iPhone), and the bell shows how many are unread. |
 | F437 After a half-done sign-up, the Gym tab shows one join card, and the old returning-member path goes | Planned | [Fix] Your test, 17 Dec 2026 (R-1080 #21, screenshot): two cards, "Join Crispy Curves" and "Join your gym". Group 1 (onboarding). **DECIDED (17 Dec 2026):** your words "Yes, remove it" (#105). | The Gym tab shows only the gym the member started with, and carries on from the step they left. "Used MettleUp before? Bring back your workouts" goes; Google sign-in brings the workouts back. 17 Dec 2026: planned in openspec/changes/onboarding-signup-fixes (R-1081) with a critic review; waiting for your yes on its owner summary. |
-| F444 iPhone members get gym alerts | Planned | [Fix] SERIOUS, found 18 Dec 2026 while planning 1b (live read: 0 iPhone alert addresses at any gym, 1,214 Android). Your yes, 18 Dec 2026 (#108, question 1 A). Group 1 (onboarding), a small change right after 1b. | The iPhone app saves its alert address and shows the phone's own "Allow notifications" pop-up right after the member joins, when "Messages from my gym" is on, as Android does. Then "the desk added you", replies and request answers reach iPhones. Needs one Apple alert key from your Apple account, added through the Add a key box. |
+| F444 iPhone members get gym alerts | Waiting for you | [Fix] Plan ready 18 Dec 2026 (openspec/changes/iphone-gym-alerts), waiting for your yes and 3 answers (#109). SERIOUS, found 18 Dec 2026 while planning 1b (live read: 0 iPhone alert addresses at any gym, 1,214 Android). Your yes, 18 Dec 2026 (#108, question 1 A). Group 1 (onboarding), a small change right after 1b. | The iPhone app saves its alert address and shows the phone's own "Allow notifications" pop-up right after the member joins, when "Messages from my gym" is on, as Android does. Then "the desk added you", replies and request answers reach iPhones. Needs one Apple alert key from your Apple account, added through the Add a key box. |
 | F441 The "Start again" button moves under the member's finger on the WhatsApp waiting screen | Planned | [Fix] Found 18 Dec 2026 by the testing chat while it fixed a faulty iPhone test (R-1096). You said: backlog it for now. After a member comes back from WhatsApp, the waiting screen shows a new card after 20 seconds, and "Start again" moves lower. A member who taps at that moment can hit the wrong thing. | "Start again" stays in the same place on both waiting cards, so a tap at second 20 still hits it. Same on Android and iPhone. |
 | F443 Profile photo start-up check fails: the database refuses the request while the app starts | Planned | [Fix] Confirmed bug, your words 18 Dec 2026: "It's a confirmed backlog bug." Found by the testing chat in cloud phone runs: the app logs "profile photo: start check failed" because the database refused the request during start-up. Seen 3 times (twice on 17 Dec, once on 18 Dec; fault row TF-138). No member report yet (0 users). It turns test runs red and may have slowed the early phone builds (F408). What a member sees is not yet known. | Find why the database refuses the profile photo request at start-up (likely the request goes out before sign-in is ready), make the app wait for sign-in or retry once, and log the cause. Proof: the failing phone test passes 3 runs in a row on Android and iPhone. |
 
@@ -917,6 +920,25 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 | F279 Research TLA+ for finding logic bugs | Idea | Your list, 27 Nov 2026 (O-35): research. | Find out whether TLA+ (a way to prove logic correct) would catch real bugs for its cost. |
 
 ---
+
+## 109. F444 iPhone gym pop-ups: the plan is ready, your yes and 3 answers — 18 Dec 2026
+**Chat:** MettleUp main chat (921653ba); plan by the onboarding planning chat (94e9afeb), openspec/changes/iphone-gym-alerts
+**Status:** WAITING FOR YOU
+**Why you see this:** you said yes to iPhone gym alerts (#108). The plan is written and reviewed (2 reviewers; 2 serious and 13 smaller finds, all fixed). It needs your yes before the build, plus 3 answers.
+
+**What changes:** an iPhone member who joins a gym sees Apple's "Allow notifications" pop-up once, at the same moment Android asks today. Then gym replies, offers and "the desk added you" reach their iPhone. The "Messages from my gym" switch now shows on iPhone too (it was hidden and off, so no iPhone member could ever turn pop-ups on). iPhone members who joined before keep it off until they turn it on. Android: no change. Cost: Rs 0. One iPhone release (TestFlight first) and one gym server update.
+
+**Decide:** 1. Your yes on the plan, and how iPhone pop-ups leave our server.
+- A: yes; our gym server sends them straight to Apple: free, no new company, the message text stays with us. The first build step proves Apple accepts it; if not, the build stops and asks you about B (recommended).
+- B: Expo's push service sends them: free, but Expo holds your Apple key, sees every message and needs a new account.
+
+**Decide:** 2. Apple's key file has 6 lines; the "Add a key" box takes one line.
+- A: I add a "Pick a file" button to the box, so you pick the downloaded file and it goes unchanged to the secret store. About 30 minutes; a change to your key tool (recommended).
+- B: you copy the middle lines by hand into one line. Easy to get wrong; a wrong key fails only at the first pop-up.
+
+**Decide:** 3. The owners' data agreement lists the companies that carry gym messages (today only Google) and promises to tell owners before a new one is added. Apple now carries iPhone pop-ups.
+- A: every owner agrees again in the admin app, plus one database change you name.
+- B: tell owners in the admin app at least 7 days before the App Store update, and add Apple to the list with a date. No new tap, no database change (recommended): it keeps the promise as written.
 
 ## 108. Gym alerts: iPhone gets none, Android never asks, and the bell count — 18 Dec 2026
 **Chat:** MettleUp main chat (921653ba); found by the onboarding planning chat (94e9afeb) while adding F434 and F436 to 1b
