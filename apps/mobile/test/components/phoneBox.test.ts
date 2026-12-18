@@ -50,7 +50,10 @@ function namingProps(props: string): string {
 
 // A person's first, last or full name (not a routine, folder or exercise name).
 const PERSON_NAME = /first ?name|last ?name|full ?name|your name|first and last|"Name"|firstLabel|lastLabel|firstHint|lastHint|\.nameLabel|\.nameHint|\.namePlaceholder|-name"|-first"|-last"/i;
-const isNameBox = (b: Box): boolean => PERSON_NAME.test(namingProps(b.props));
+// A routine, folder or exercise name box is never a person's name, even when its testID ends in "-name" (F438's
+// "finish-routine-name" on the workout summary; run 50343057353).
+const NOT_PERSON = /routine|folder|exercise/i;
+const isNameBox = (b: Box): boolean => PERSON_NAME.test(namingProps(b.props)) && !NOT_PERSON.test(namingProps(b.props));
 
 // A phone box: the phone keypad, the helper, or a label naming a phone or mobile number (the name box on the
 // phone sign-in screen, testID "welcome-phone-name", is a name box, not a phone box).
