@@ -176,6 +176,13 @@ export default function FinishScreen() {
     };
   }, [id]);
 
+  // #50: the finished workout is copied to the member's MettleUp account when signed in (a no-op otherwise).
+  // R-320: that account is the one backup; the automatic Google Drive backup after each workout is gone.
+  // F438 part B dropped this by mistake (found by the 1b chat, 18 Dec 2026); f438FinishCopy.test.ts keeps it.
+  useEffect(() => {
+    if (data) copySoon('finished a workout', 1500);
+  }, [data]);
+
   // Make the routine from this workout (the held save, the ask card's "Save as routine", "Try again"). The save runs
   // even when the screen closes meanwhile; only the card's update waits for the screen.
   const runSave = (name: string, fillId: string | null, showBusy: boolean) => {
@@ -186,6 +193,7 @@ export default function FinishScreen() {
     saveFirstRoutine(data, used, fillId ?? undefined).then(
       (routineId) => {
         savingFirst.current = false;
+        copySoon('saved a routine', 1500);
         if (mounted.current) setRoutineCard({ mode: 'saved', name: used, routineId, retry: false, fillId: null });
       },
       (e: unknown) => {
