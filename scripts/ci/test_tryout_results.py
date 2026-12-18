@@ -185,6 +185,44 @@ class RoundNumber(Repo):
         self.assertEqual(T.minutes_from_jobs(jobs), {"build": 19.0, "setup": 5.0, "tests": 16.0, "wait": 5.0})
 
 
+class WholeAndroid(Repo):
+    """Task 1.18 (c): one whole-android record per profile whose whole run ran, keyed on the plan's whole_files."""
+
+    WHOLE = ["apps/mobile/qa/run-device-qa.sh"]
+
+    def whole(self, verdict_b="clean", faults_b=0, line_b=""):
+        return [dict(self.rec("apps/mobile/qa/uat-x.yaml", "owner"), first_line=""),
+                dict(self.rec("apps/mobile/qa/uat-b.yaml", "owner", verdict_b), faults=faults_b, first_line=line_b)]
+
+    def test_clean_whole_owner_writes_one_record(self):
+        T.add([self.rec()], run_id=401, attempt=1, branch="lab/x", sha=self.sha, date="2026-12-19", root=self.root,
+              whole_android=True, whole=self.whole(), whole_files=self.WHOLE)
+        recs = [r for r in T.day_records("2026-12-19", root=self.root) if r["test"] == "whole-android"]
+        self.assertEqual(len(recs), 1)
+        r = recs[0]
+        self.assertEqual((r["kind"], r["profile"], r["verdict"], r["faults"]), ("whole-android", "owner", "clean", 0))
+        self.assertEqual(r["file_ids"], T.file_ids("whole-android", "whole-android", self.sha, self.WHOLE,
+                                                   root=self.root))
+
+    def test_faults_are_summed_and_the_first_named(self):
+        recs = T.whole_records(self.whole("1 fault found, first at step x (strict), line 4", 1, "x, line 4: no"),
+                               self.WHOLE, self.sha, root=self.root) + \
+            T.whole_records([dict(self.rec("apps/mobile/qa/uat-c.yaml", "default", "2 faults found, first ..."),
+                                  faults=2, first_line="T1, line 3: wanted")], self.WHOLE, self.sha, root=self.root)
+        got = {(r["profile"], r["verdict"], r["faults"]) for r in recs}
+        self.assertEqual(got, {("owner", "1 fault found, first at apps/mobile/qa/uat-b.yaml: x, line 4: no", 1),
+                               ("default", "2 faults found, first at apps/mobile/qa/uat-c.yaml: T1, line 3: wanted",
+                                2)})
+
+    def test_stage2_absent_writes_none(self):
+        T.add([self.rec()], run_id=402, attempt=1, branch="lab/x", sha=self.sha, date="2026-12-19", root=self.root,
+              whole_android=True, whole=[], whole_files=self.WHOLE)
+        T.add([self.rec()], run_id=403, attempt=1, branch="lab/x", sha=self.sha, date="2026-12-19", root=self.root,
+              whole_android=False, whole=self.whole(), whole_files=self.WHOLE)
+        recs = [r for r in T.day_records("2026-12-19", root=self.root) if r["test"] == "whole-android"]
+        self.assertEqual(recs, [])
+
+
 class PlanWiring(unittest.TestCase):
     def test_plan_main_reads_today_and_the_change_key(self):
         with open(os.path.join(HERE, "tryout_plan.py"), encoding="utf-8") as f:

@@ -282,5 +282,46 @@ class LaneJobs(unittest.TestCase):
             self.assertNotIn("tryout-samples", f.read())
 
 
+class Stage2(unittest.TestCase):
+    """Task 1.18 (a): stage 1's verdict, then the whole Android run in try-out mode on owner and default."""
+
+    def setUp(self):
+        self.jobs = load("qa-tryout.yml")["jobs"]
+
+    def test_stage1(self):
+        s = self.jobs["stage1"]
+        self.assertEqual(s["needs"], ["plan", "android-owner", "android-default"])
+        self.assertEqual(s["if"], "${{ !cancelled() && needs.plan.outputs.whole_android == 'true' }}")
+        self.assertEqual(s["runs-on"], "ubuntu-latest")
+        self.assertEqual(s["outputs"], {"clean": "${{ steps.v.outputs.clean }}"})
+        pats = [st["with"]["pattern"] for st in s["steps"]
+                if str(st.get("uses", "")).startswith("actions/download-artifact@v4")]
+        self.assertEqual(pats, ["*-tryout-owner", "*-tryout-default"])
+        v = [st for st in s["steps"] if st.get("id") == "v"][0]["run"]
+        self.assertIn("python3 scripts/ci/tryout_report.py --verdict-only qa-stage1 >> \"$GITHUB_OUTPUT\"", v)
+        self.assertIn("echo clean=true >> \"$GITHUB_OUTPUT\"", v)
+        self.assertIn("needs.plan.outputs.android_flows }}' = '[]'", v)
+
+    def test_whole_calls(self):
+        for prof in ("owner", "default"):
+            j = self.jobs["android-whole-" + prof]
+            self.assertEqual(j["needs"], ["plan", "android-app", "stage1"])
+            self.assertEqual(j["if"], "${{ !cancelled() && needs.stage1.outputs.clean == 'true' && "
+                                      "needs.android-app.result == 'success' }}")
+            self.assertEqual(j["uses"], "./.github/workflows/qa-device.yml")
+            self.assertEqual(j["secrets"], "inherit")
+            w = j["with"]
+            self.assertEqual((w["only"], w["profile"], w["api"], w["tryout"]), ("", prof, "34", True))
+            self.assertEqual(w["tryout_flows"], "${{ needs.plan.outputs.android_tryout_flows }}")
+            self.assertEqual(w["app_key"], self.jobs["android-owner"]["with"]["app_key"])
+            self.assertEqual(j["permissions"], {"actions": "write", "contents": "write"})
+
+    def test_report_needs_the_three(self):
+        for k in ("stage1", "android-whole-owner", "android-whole-default"):
+            self.assertIn(k, self.jobs["report"]["needs"])
+        run = "\n".join(str(s.get("run", "")) for s in self.jobs["report"]["steps"])
+        self.assertIn("--whole", run)
+
+
 if __name__ == "__main__":
     unittest.main()
