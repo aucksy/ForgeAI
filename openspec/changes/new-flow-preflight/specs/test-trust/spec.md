@@ -200,10 +200,10 @@ both phones SHALL run on both.
 
 ### Requirement: A try-out softens steps only in its own copy, in sections
 
-Only in the runner's temporary copy, never in git, a try-out SHALL make every step optional, sub-flows too, and
-record the step numbers it changed. A section SHALL end after 3 warnings in a row, and the next SHALL start from its
-own known screen (relaunch plus its deep link or tab), from the flow's `# section:` marks or else its top-level
-blocks. Retries SHALL be off (QA_RETRY=0, QA_NO_RESET=1).
+In the runner's temporary copy only, a try-out SHALL make each step of the tried flow optional (its sub-flow calls
+too) and record which steps it changed; a sub-flow's own steps only when that sub-flow is new or changed (decision
+D3). A section SHALL end after 3 warnings in a row; the next SHALL start from its own known screen, by the flow's
+`# section:` marks or else its top-level blocks. Retries SHALL be off (QA_RETRY=0, QA_NO_RESET=1).
 
 #### Scenario: one missed step no longer wrecks the rest
 - **WHEN** the pilot's fault (c) leaves the first workout unfinished
@@ -213,6 +213,15 @@ blocks. Retries SHALL be off (QA_RETRY=0, QA_NO_RESET=1).
 #### Scenario: git stays as pushed
 - **WHEN** a round ends
 - **THEN** the branch's flow files are byte for byte as pushed, with no `optional: true` added in git
+
+#### Scenario: an unchanged shared sub-flow stays strict inside
+- **WHEN** a new flow calls the unchanged apps/mobile/qa/sub-see.yaml and the screen never shows the word it looks for
+- **THEN** sub-see's inner look still waits its full 17 seconds and fails, the calling runFlow step warns, and the
+  report names that calling step as the fault; sub-see.yaml's own steps are not made optional
+
+#### Scenario: a changed shared sub-flow is softened inside
+- **WHEN** the push changes apps/mobile/qa/sub-see.yaml and a caller is tried
+- **THEN** sub-see's own steps are optional in the copy too, and each inner fault is named on its own line
 
 #### Scenario: a flow with no section marks
 - **WHEN** a tried flow has no `# section:` line
@@ -561,10 +570,10 @@ code tests its build check runs.
 
 ### Requirement: A test version that went red as a test fault is not run again
 
-A test version whose shared run went red as a test fault (a WRONG TEST label, or a test-fault row in
-docs/qa/test-faults.jsonl naming that run) SHALL be refused by the dispatcher, the robot, the pre-push hook and the
-cloud re-run until its file changes and the new version has a clean try-out. The refusal SHALL name every other test
-that uses the same removed word or test id, so the family is fixed together.
+A test version new or changed at the red run's commit (decision D2) whose shared run went red as a test fault (a
+WRONG TEST label, or a docs/qa/test-faults.jsonl row naming that run) SHALL be refused by the dispatcher, the robot,
+the pre-push hook and the cloud re-run until its file changes and has a clean try-out. The refusal SHALL name every
+other test using the same removed word or test id. Old main tests and the nightly SHALL never be refused by it.
 
 #### Scenario: F438 red 7 again
 - **WHEN** a chat dispatches uf438a at the version that went red at step (j2) in run 50275887354
@@ -591,11 +600,17 @@ that uses the same removed word or test id, so the family is fixed together.
 - **WHEN** the red is labelled APP BUG
 - **THEN** the test version is not refused; the app gets fixed
 
+#### Scenario: still works: an old main flow's wrong-test red
+- **WHEN** a flow unchanged since main goes red labelled WRONG TEST in a shared run or the nightly
+- **THEN** no faulty version is recorded for it, the next dispatch and the next nightly run it as today, and the red
+  still gets its fault-log and time-lost rows
+
 ### Requirement: No automatic second try for a new or changed test
 
 The Android runner's part retry SHALL be off for a part that runs a new or changed flow, printing "NO RETRY <U>: new
-or changed flow". qa-cloud-retry.yml SHALL not re-run a run on lab/ or try/, a run whose red part or iPhone group
-runs a new or changed flow, or a run with a red labelled WRONG TEST, and SHALL say why in its log.
+or changed flow". qa-cloud-retry.yml SHALL not re-run a run on lab/ or try/, or a run whose red part or iPhone group
+runs a new or changed flow (whatever its label, so a test fault wrongly labelled a cloud fault is covered too), and
+SHALL say why in its log. A WRONG TEST red on an old flow SHALL keep the landing robot's rule (re-run once on land/).
 
 #### Scenario: the F438 automatic second try
 - **WHEN** the F438 Android run 50275887354 on preview/pick-exercises-by-body-part goes red in its new part uf438a
@@ -609,9 +624,13 @@ runs a new or changed flow, or a run with a red labelled WRONG TEST, and SHALL s
 - **WHEN** a new iPhone flow fails in its group
 - **THEN** the job does not run it again, and the cloud re-run skips the run
 
-#### Scenario: a wrong-test red
-- **WHEN** a red run's rows include WRONG TEST
-- **THEN** the cloud re-run starts nothing and says "no re-run: a test fault"
+#### Scenario: a wrong-test red on a new or changed flow
+- **WHEN** a red run's WRONG TEST row is on a part or iPhone group that runs a new or changed flow
+- **THEN** the cloud re-run starts nothing and says "no re-run: the red part runs a new or changed flow"
+
+#### Scenario: a test fault labelled a cloud fault on a new flow
+- **WHEN** run 50275887354's red part uf438a, which runs a new flow, is labelled CLOUD MACHINE (TF-148)
+- **THEN** the cloud re-run starts nothing, because the part runs a new or changed flow
 
 #### Scenario: a try-out round
 - **WHEN** a qa-tryout.yml round ends red
@@ -624,6 +643,10 @@ runs a new or changed flow, or a run with a red labelled WRONG TEST, and SHALL s
 #### Scenario: still works: old flows keep their tries
 - **WHEN** a part that runs only old flows fails once in a shared run
 - **THEN** the runner gives it its second try as today
+
+#### Scenario: still works: an old flow's wrong-test red on land/
+- **WHEN** a qa-device.yml run on land/x is red only with WRONG TEST rows on parts that run old flows
+- **THEN** the re-run robot re-runs its failed jobs once, as the landing robot's rule says
 
 ### Requirement: Every gate ignores try-out runs
 
@@ -1041,3 +1064,84 @@ red. Protected panel specs, IOS_NO_RETRY flows, new or changed iPhone flows and 
 #### Scenario: A unit test fails
 - **WHEN** a vitest unit test fails
 - **THEN** it runs once only and the build check is red
+
+### Requirement: A red Android phone run on a land/ branch re-runs once by itself
+The re-run robot SHALL re-run the failed jobs of a red Android phone run (qa-device.yml) on a land/ branch once,
+within 900 s of the red, when no red row is APP BUG, no red part runs a new or changed flow, every red job's log was
+read, the run is attempt 1, ended in failure, has no newer run, and comes from this repo. An APP BUG red SHALL never
+re-run by itself, and a red part that runs a new or changed flow SHALL never re-run by itself, whatever its label
+(change 12a, decision D1: a WRONG TEST red on a new or changed flow is not re-run). iPhone runs and journeys SHALL
+keep today's rule (a re-run only when every red row is CLOUD MACHINE and no red group runs a new or changed flow).
+
+#### Scenario: what counts as a newer run on a land/ branch
+- **WHEN** another run of the same workflow on the same land/ branch was created after the red run
+- **THEN** it is newer when its "[land <key>]" change key differs from the red run's, or when its title without the
+  "[land <key>]" tail equals the red run's (same profile, same parts); on other branches the check stays as today (a
+  later run with the same title), and a run list that cannot be read counts as newer
+
+#### Scenario: faulty-test rows only, on old flows
+- **WHEN** attempt 1 of a qa-device.yml run on land/x ends in failure, every red row is WRONG TEST and no red part runs
+  a new or changed flow
+- **THEN** the re-run robot re-runs its failed jobs once, starting within 900 s of the red
+
+#### Scenario: a faulty-test row on a new or changed flow
+- **WHEN** attempt 1 of a qa-device.yml run on land/x ends in failure and a WRONG TEST row is on a part that runs a new
+  or changed flow
+- **THEN** the re-run robot does not re-run it, and its reason reads "no re-run: the red part runs a new or changed
+  flow"
+
+#### Scenario: UNKNOWN rows, or any mix with no app bug
+- **WHEN** the red rows of a qa-device.yml run on land/x are UNKNOWN, CLOUD MACHINE, or any mix of CLOUD MACHINE,
+  WRONG TEST and UNKNOWN, and no red part runs a new or changed flow
+- **THEN** the re-run robot re-runs the failed jobs once
+
+#### Scenario: no red rows
+- **WHEN** attempt 1 of a qa-device.yml run on land/x ended in failure, the labeller gave no red row, and no red part
+  runs a new or changed flow
+- **THEN** the re-run robot re-runs the failed jobs once
+
+#### Scenario: still works: an iPhone or journeys red on a land/ branch
+- **WHEN** an ios.yml or qa-journeys.yml run on land/x ends red with a WRONG TEST or UNKNOWN row
+- **THEN** the re-run robot does not re-run it, and its reason reads "a red job is not the cloud machine (only Android
+  phone runs on land/ branches re-run other reds)"
+- **AND** when every red row of that run is CLOUD MACHINE and no red group runs a new or changed flow, it re-runs once,
+  as today
+
+#### Scenario: a later run for a newer change key
+- **WHEN** a qa-device.yml run titled "... [land k1]" on land/x ends red with only WRONG TEST rows on old flows, and a
+  qa-device.yml run titled "... [land k2]" on land/x was created after it
+- **THEN** the re-run robot does not re-run it, with the reason "a newer run started (a later run of the same kind, or
+  one for a newer change key)", so a re-run never takes the concurrency group's waiting place from the newer push's
+  run
+
+#### Scenario: the other profile's run of the same key
+- **WHEN** a default-profile qa-device.yml run "Device QA (Android emulator) [land k1]" on land/x ends red with only
+  WRONG TEST rows on old flows, and "Device QA (owner phone, api 34) [land k1]" was created after it
+- **THEN** the owner run is not newer, and the re-run robot re-runs the red run once
+
+#### Scenario: a job log that cannot be read
+- **WHEN** GitHub refuses or breaks the download of a red job's log
+- **THEN** the job's row reads UNKNOWN "log could not be read: no automatic re-run", the re-run robot does not re-run
+  the run, on any branch, and its reason reads "log could not be read: no automatic re-run"
+
+#### Scenario: a red canary cancels the round
+- **WHEN** the canary piece of a qa-device.yml run on land/x is red (not only from the cloud machine) and stops the
+  round, so the run ends "cancelled"
+- **THEN** nothing re-runs it by itself; when the re-run robot reads it, its reason is "the run was not 'failure'
+  (cancelled? a red canary stops its round: re-run it by hand)"; the landing robot reports the item red with its run,
+  and a person re-runs it with gh run rerun <id> --failed
+
+#### Scenario: an app-bug row
+- **WHEN** any red row is APP BUG, on land/x, main or any other branch
+- **THEN** the re-run robot does not re-run, and its reason says a crash that passes once is still a bug
+
+#### Scenario: a crash-scan app bug read from the job log
+- **WHEN** a red job's log holds the piece's own label line "[label] APP BUG crash scan: CAUGHT ERROR (UATPICS):
+  ... '[ForgeErr] start/account' NativeDatabase.prepareAsync rejected" (a label whose flow name has a space)
+- **THEN** the re-run robot labels that job APP BUG and does not re-run (today the job-log reader skips label lines
+  whose flow name has a space)
+
+#### Scenario: a later attempt, a newer run or a fork
+- **WHEN** the red run is attempt 2 or later, a newer run of the same workflow is on the branch, or the run comes from
+  a fork
+- **THEN** the re-run robot does not re-run and gives the reason
