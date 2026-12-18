@@ -1,0 +1,27 @@
+{
+  "texts": {
+    "Equipment": "a filter row title in the exercise picker (phase2-c line 423)",
+    "^Albums$": "inside a when: block; found by 12a A6.1 on 18 Dec 2026",
+    "(?i)^collections$|^albums$": "inside a when: block; found by 12a A6.1 on 18 Dec 2026",
+    "Dips": "a seed exercise name (apps/mobile/src/db/seed/exercises.ts line 300), not a catalog name; found by 12a A6.1 on 18 Dec 2026",
+    "Add RPE for Dips": "the RPE button label 'Add RPE for <exercise> set <n>' of the seed exercise Dips; found by 12a A6.1 on 18 Dec 2026",
+    "Add RPE for Air Squat": "the RPE button label 'Add RPE for <exercise> set <n>'; Air Squat is a catalog name; found by 12a A6.1 on 18 Dec 2026",
+    "Hip Thrust Machine drop": "a drop-set row label '<exercise> drop set <n>'; Hip Thrust Machine is a catalog name; found by 12a A6.1 on 18 Dec 2026",
+    "Lateral Raise drop": "a drop-set row label '<exercise> drop set <n>'; Lateral Raise is a catalog name; found by 12a A6.1 on 18 Dec 2026",
+    "Single-Arm Overhead Dumbbell Extension drop": "a drop-set row label '<exercise> drop set <n>'; the exercise is a catalog name; found by 12a A6.1 on 18 Dec 2026"
+  },
+  "ids": {
+    "join-quiet": "testID built in apps/mobile/src/onboarding/components/JoinQuiet.tsx:293; found by 12a A6.1 on 18 Dec 2026",
+    "join-quiet-offline": "testID built in apps/mobile/src/onboarding/components/JoinQuiet.tsx:241; found by 12a A6.1 on 18 Dec 2026",
+    "bar-chart": "testID built in apps/mobile/src/components/charts/BarChart.tsx:313; found by 12a A6.1 on 18 Dec 2026",
+    "wa-check-slow": "testID built in apps/mobile/src/onboarding/components/WaCheckWaiting.tsx:103; found by 12a A6.1 on 18 Dec 2026",
+    "gym-talk-unread": "testID built in apps/mobile/src/shop/GymTalkRow.tsx:31; found by 12a A6.1 on 18 Dec 2026",
+    "new-dot-tab-profile": "testID built in apps/mobile/src/lib/newDots.ts:206; found by 12a A6.1 on 18 Dec 2026",
+    "new-dot-row-health": "testID built in apps/mobile/src/lib/newDots.ts:206; found by 12a A6.1 on 18 Dec 2026",
+    "new-dot-gear": "testID built in apps/mobile/src/lib/newDots.ts:206; found by 12a A6.1 on 18 Dec 2026",
+    "new-dot-row-plates": "testID built in apps/mobile/src/lib/newDots.ts:206; found by 12a A6.1 on 18 Dec 2026",
+    "new-dot-row-look": "testID built in apps/mobile/src/lib/newDots.ts:206; found by 12a A6.1 on 18 Dec 2026",
+    "new-dot-row-ask-ai": "testID built in apps/mobile/src/lib/newDots.ts:206; found by 12a A6.1 on 18 Dec 2026",
+    "new-dot-page-health": "testID built in apps/mobile/src/lib/newDots.ts:206; found by 12a A6.1 on 18 Dec 2026"
+  }
+}

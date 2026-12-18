@@ -1755,7 +1755,7 @@ scripts/ci/fixtures/selector/uat-rel-f438a-pick.yaml`, `git show
 HEAD:apps/mobile/src/tracker/lib/upNext.ts > scripts/ci/fixtures/selector/upNext.ts` and `git show
 HEAD:apps/mobile/src/components/DangerLink.tsx > scripts/ci/fixtures/selector/DangerLink.tsx`.
 
-- [ ] 6.1 One selector check: new scripts/ci/selector_check.py built on scripts/ci/stale_flow_words.py (design A6.1);
+- [x] 6.1 One selector check: new scripts/ci/selector_check.py built on scripts/ci/stale_flow_words.py (design A6.1);
       proof: new test scripts/ci/test_selector_check.py, red before, green after.
       Spec: "Every word and test id a flow uses is still in the app" (all 6 scenarios: "the "Barbell Back Squat"
       line", "a removed test id", "a removed word", "steps inside a when block", "an iPhone flow", "still works:
@@ -1827,8 +1827,32 @@ HEAD:apps/mobile/src/components/DangerLink.tsx > scripts/ci/fixtures/selector/Da
       `SKIP_PATH == "/tryout-samples/"`, and a temp flow at apps/mobile/qa/tryout-samples/x.yaml looking for a
       missing id and a missing word is not refused by `--all`; `--all` on the build branch exits 0 (still
       works).
+      **Built 18 Dec 2026:** red at 8abce596b (ModuleNotFoundError selector_check), green after: test_selector_check.py
+      25 tests OK in 19.5 s locally; test_stale_flow_words.py OK (its `when:` case now expects "A condition" read).
+      `python scripts/ci/selector_check.py --all` -> `selector check: 527 flows, 0 missing, 1717 variant notes`, exit 0.
+      Before the allow list it found 93 lines; for the fresh-eyes review (task 7.4), the lines added to
+      scripts/ci/stale-flow-words-allowlist.json:
+      - texts, `inside a when: block; found by 12a A6.1 on 18 Dec 2026`: "^Albums$" (backup-m-photos:66, phase3-d:666
+        and 728, uat-rel-f146-share-gym:202 and 253, uat-rel-r634-g-photos-kept:50), "(?i)^collections$|^albums$"
+        (ios-save-to-gallery:162): the phone's own photo picker.
+      - texts, exercise-name rule false alarms (the design's "0 hits on main" did not hold on this base): "Dips" (a seed
+        exercise, apps/mobile/src/db/seed/exercises.ts line 300, not a catalog name; uat-rel-r454-c-dip-first), "Add
+        RPE for Dips", "Add RPE for Air Squat" (the RPE button `Add RPE for <exercise> set <n>` read by the `<Name> set
+        <n>` pattern), "Hip Thrust Machine drop", "Lateral Raise drop", "Single-Arm Overhead Dumbbell Extension drop"
+        (drop-set rows `<exercise> drop set <n>`), and the planned "Equipment".
+      - ids, `testID built in <file>:<line>`: join-quiet and join-quiet-offline (JoinQuiet.tsx 293, 241), bar-chart
+        (BarChart.tsx 313), wa-check-slow (WaCheckWaiting.tsx 103), gym-talk-unread (GymTalkRow.tsx 31, a default
+        prop), new-dot-tab-profile, -row-health, -gear, -row-plates, -row-look, -row-ask-ai, -page-health
+        (newDots.ts 206, `dotTestId()`).
+      Builder notes: a Maestro id is a regex, so any id holding a regex mark (not only `.*`) passes when it fullmatches
+      a literal testID (`(routines|view)-start-routine`, `import-bring-my-routines-in(-2)?`, `welcome-main|sign-first`
+      were 16 of the 93); ids inside negative checks (`assertNotVisible`, `notVisible`) and optional steps are not
+      read, like the words; a `when:` block's own `visible:` condition is read as a looked-for word (spec "steps
+      inside a when block"). ci.yml step "Phone-test words still in the app (TF-031)": test_selector_check.py line
+      added, `stale_flow_words.py` replaced by `selector_check.py --all`, READS gains .maestro/ios/ and the 3 named
+      files (test_step_reads.py OK).
 
-- [ ] 6.2 Variants: words the app picks by state, in scripts/ci/selector_check.py `--variants` (design A6.2); proof:
+- [x] 6.2 Variants: words the app picks by state, in scripts/ci/selector_check.py `--variants` (design A6.2); proof:
       new cases in scripts/ci/test_selector_check.py and the F438 note below.
       Spec: "Words the app picks by state show their variants" (scenarios "F438 red 7", "a word with one form", "a
       note never fails the check"). Rows: F438 red 7 (counted under A1; the note and the try-out line).
@@ -1849,6 +1873,12 @@ HEAD:apps/mobile/src/components/DangerLink.tsx > scripts/ci/fixtures/selector/Da
       "Done: " when t?.status === 'doneToday' (upNext.ts line <n>)` with n the line of `Done: ` in the fixture; a
       choice label `'Removing…' : 'Remove demo data'` gives "Removing…" as the other variant of "Remove demo data";
       a word with one literal gives no note; a run with notes and no missing word exits 0.
+      **Built 18 Dec 2026** in the same commit as 6.1 (cases in test_selector_check.py class Variants, red at
+      8abce596b): "Up next: Full Body A" gives ["Up next: ", "Done: "] with `t?.status === 'doneToday'`; the note line
+      and `{"apps/mobile/qa/n.yaml": {"3": ["Up next: ", "Done: "]}}` match; the choice label gives "Removing…"; one form
+      gives no note; `run()` with notes and no missing word exits 0. Builder notes: an object-key sibling with no
+      `if`/`case`/`else` above it within 15 lines is a data list (exercises.ts, programs.ts), not a word picked by
+      state, so it gives no note; a sibling with no words or the same words is dropped. On --all: 1717 notes.
 
 - [ ] 6.3 The tap lint reads choice labels and counts shared ids: scripts/ci/tap_lint.py and
       scripts/ci/button_names.py (design A6.3); proof: the NEW test file scripts/ci/test_tap_lint.py (it does not
