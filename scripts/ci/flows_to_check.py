@@ -334,6 +334,33 @@ def ios_trial_name(flow: str) -> str | None:
     return None
 
 
+NEEDS_LINE = re.compile(r"^# needs: (\S+\.yaml)$")
+
+
+def ios_needs_lines(text: str) -> list[str]:
+    """R-1099 12a A1.4: the `# needs: <file>.yaml` header lines of a flow (column 0, exact form)."""
+    return [m.group(1) for m in (NEEDS_LINE.match(ln) for ln in text.splitlines()) if m]
+
+
+def ios_lean_on(flow: str, text: str | None = None, with_names=()) -> list[str]:
+    """R-1099 12a A1.4 (task 1.10 d): the flow files an iPhone flow leans on in a try-out round: IOS_NEEDS, the R-1060
+    rule (ios-r862-help after ios-gate-qr needs ios-share-r858; `with_names` = the other trial names of the round) and
+    every `# needs:` header line. A flow with none runs alone. `text` None = read the flow file."""
+    name = flow.replace("\\", "/").rsplit("/", 1)[-1]
+    trial = ios_trial_name(name)
+    out: list[str] = []
+    if trial in IOS_NEEDS:
+        out += IOS_TRIAL[IOS_NEEDS[trial]]
+    names = {trial, *with_names, IOS_NEEDS.get(trial)}
+    if trial == "ios-r862-help" and "ios-gate-qr" in names:
+        out += IOS_TRIAL["ios-share-r858"]
+    if text is None:
+        p = Path(flow)
+        text = p.read_text(encoding="utf-8") if p.is_file() else ""
+    out += ios_needs_lines(text)
+    return sorted(set(out))
+
+
 def ios_list(hits) -> list[str]:
     """The ios.yml `only=` names that run every hit flow (directly or through a sub-flow)."""
     want = set()

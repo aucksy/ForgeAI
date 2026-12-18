@@ -14,6 +14,18 @@ run-name: ${{ format('{0}{1}', inputs.only && format('iPhone trial only={0}', in
 on:
   schedule:
     - cron: '17 3 * * *'
+  # R-1099 12a A1.4 (task 1.10): qa-tryout.yml calls this file once per round with the trial names (`only`, ending
+  # ios-tryout) and the tried flows (`tryout_flows`, repo paths, comma separated). Empty tryout_flows = today's run.
+  workflow_call:
+    inputs:
+      only:
+        type: string
+        required: false
+        default: ""
+      tryout_flows:
+        type: string
+        required: false
+        default: ""
   workflow_dispatch:
     # R-874 (owner, 3 Dec 2026: test runs kept failing because the test was wrong, ~100 min each): a TRIAL runs only
     # the named flows, with the app kept from an earlier build of the same app files (about 10 min). Empty = the
@@ -77,7 +89,9 @@ jobs:
       EXPO_NO_TELEMETRY: 1
       OUT: ${{ github.workspace }}/ios-out
       TRIAL: ${{ inputs.only && '1' || '0' }}
-      ONLY_RAW: ${{ inputs.only }}
+      ONLY_RAW: ${{ inputs.only || github.event.inputs.only }}
+      # R-1099 12a A1.4: the tried flows of a try-out round (empty in every other run).
+      TRYOUT_FLOWS: ${{ inputs.tryout_flows }}
       # 3 Dec 2026 (run 47122703945): Maestro's iPhone driver can take minutes to start on a simulator still settling
       # after boot (the R-866 small iPhone: "iOS driver not ready in time"). Whole runs had no limit set; trials did.
       MAESTRO_DRIVER_STARTUP_TIMEOUT: 420000  # R-956: 5 -> 7 min
@@ -88,12 +102,17 @@ jobs:
       # R-874: a trial checks its names first; ios-r783-cards reads the member ios-gate-qr makes.
       - name: Trial names (R-874)
         if: env.TRIAL == '1'
+        env:
+          TRYOUT_FLOWS: ${{ inputs.tryout_flows }}
         run: |
           TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950 ios-r1014 ios-r791 ios-r998 ios-r985 ios-r1023"
           only=$(printf '%s' "$ONLY_RAW" | tr -d ' ')
           bad=0
           [ -n "$only" ] || bad=1
           for n in $(printf '%s' "$only" | tr ',' ' '); do
+            # R-1099 12a A1.4: ios-tryout (the try-out flows with no trial name) only inside a round; a hand dispatch
+            # naming it is refused (it is not in TRIAL_NAMES).
+            if [ "$n" = ios-tryout ] && [ -n "${TRYOUT_FLOWS:-}" ]; then echo "ok      $n (try-out)"; continue; fi
             case " $TRIAL_NAMES " in
               *" $n "*) echo "ok      $n" ;;
               *) echo "::error::'$n' is not a trial name. Trial names: $TRIAL_NAMES"; bad=1 ;;
@@ -135,8 +154,10 @@ jobs:
               ("gym", ["ios-gate-qr", "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera"]),
               ("plus", ["ios-r899-plus"]),
               ("join", ["ios-r917", "ios-r942", "ios-r951", "ios-r998", "ios-r866", "ios-r950", "ios-r1014", "ios-r1023"]),
+              # R-1099 12a A1.4: a try-out round's flows with no trial name (trial only, never in a whole run).
+              ("tryout", ["ios-tryout"]),
           ]
-          trial_only = {"ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023"}
+          trial_only = {"ios-tryout", "ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023"}
           trial = os.environ.get("TRIAL") == "1"
           asked = [n for n in os.environ.get("ONLY", "").split(",") if n]
           out = []
@@ -457,7 +478,9 @@ jobs:
       EXPO_NO_TELEMETRY: 1
       OUT: ${{ github.workspace }}/ios-out
       TRIAL: ${{ inputs.only && '1' || '0' }}
-      ONLY_RAW: ${{ inputs.only }}
+      ONLY_RAW: ${{ inputs.only || github.event.inputs.only }}
+      # R-1099 12a A1.4: the tried flows of a try-out round (empty in every other run).
+      TRYOUT_FLOWS: ${{ inputs.tryout_flows }}
       # R-963: this group's names (whole run: all its names but the trial-only ones; trial: the ones asked for).
       MINE: ${{ matrix.flows }}
       ONLY: ${{ matrix.flows }}
@@ -749,6 +772,33 @@ jobs:
           rt=$(xcrun simctl list runtimes -j | python3 scripts/ci/versions_note.py --ios-runtime || true)
           python3 scripts/ci/versions_note.py --maestro "${MAESTRO_VERSION_USED:-}" --image "$ImageOS $ImageVersion" --image "$(xcodebuild -version | head -1)" --runtime "$rt" --out "$OUT/versions.json"
 
+      # R-1099 12a A1.4 (task 1.10): in a try-out round (tried flows given) the tried flows run from a softened copy
+      # (scripts/ci/tryout_soften.py; git keeps them as pushed) and TRYOUT_KEEP lists the flows they lean on (IOS_NEEDS,
+      # the R-1060 rule and `# needs:` header lines, flows_to_check.ios_lean_on). The maestro wrapper below skips every
+      # other flow. The checkout is one commit deep, so main is fetched first for the merge base.
+      - name: Try-out copy (R-1099)
+        id: tryout_copy
+        if: env.TRYOUT_FLOWS != ''
+        run: |
+          python3 -m pip install --quiet --break-system-packages pyyaml || python3 -m pip install --quiet pyyaml
+          git fetch --quiet --filter=blob:none --unshallow origin +refs/heads/main:refs/remotes/origin/main 2>/dev/null \
+            || git fetch --quiet --filter=blob:none origin +refs/heads/main:refs/remotes/origin/main
+          mkdir -p "$OUT"
+          python3 scripts/ci/tryout_soften.py --flows "$TRYOUT_FLOWS" --base "$(git merge-base origin/main HEAD)" --out "$RUNNER_TEMP/tryout" --manifest "$OUT/tryout-manifest.json"
+          python3 - <<'PY'
+          import os, sys
+          sys.path.insert(0, "scripts/ci")
+          import flows_to_check as F
+          tried = [f for f in os.environ["TRYOUT_FLOWS"].replace(",", " ").split() if f]
+          names = {F.ios_trial_name(f.rsplit("/", 1)[-1]) for f in tried} - {None}
+          keep = set()
+          for f in tried:
+              keep |= set(F.ios_lean_on(f, with_names=names))
+          print("try-out: tried " + " ".join(tried) + "; leaned on: " + (" ".join(sorted(keep)) or "none"))
+          with open(os.environ["GITHUB_ENV"], "a") as fh:
+              fh.write("TRYOUT_KEEP= " + " ".join(sorted(keep)) + " \n")
+          PY
+
       # R-874: after every flow, the screen it ended on as Maestro's view tree (ios-out/trees/<flow>-end.json, or
       # <flow>-failed.json when it failed), so the next test is written from what is really on screen. 180 s limit
       # each. TREE_HIDE (one value a line) is blanked out first: gym codes, keys, test numbers.
@@ -808,6 +858,23 @@ jobs:
             prev="$a"
           done
           name=$(basename "${flow%.yaml}"); name=${name%.yml}
+          # R-1099 12a A1.4 (task 1.10): in a try-out round a tried flow runs from the softened copy at the same repo
+          # path, a flow a tried flow leans on (TRYOUT_KEEP) runs as it is, and every other flow is skipped (exit 0).
+          if [ -n "${TRYOUT_FLOWS:-}" ] && [ -n "$flow" ]; then
+            rel=${flow#"$GITHUB_WORKSPACE"/}; rel=${rel#./}
+            case ",$(printf '%s' "$TRYOUT_FLOWS" | tr -d ' ')," in
+              *",$rel,"*)
+                new=()
+                for a in "$@"; do if [ "$a" = "$flow" ]; then new+=("$RUNNER_TEMP/tryout/$rel"); else new+=("$a"); fi; done
+                set -- "${new[@]}"
+                echo "try-out: $rel runs from the softened copy" ;;
+              *)
+                case " ${TRYOUT_KEEP:-} " in
+                  *" $(basename "$rel") "*) echo "try-out: $rel runs as it is (a tried flow leans on it)" ;;
+                  *) echo "try-out: skipped $rel"; exit 0 ;;
+                esac ;;
+            esac
+          fi
           marker=$(mktemp); sleep 1
           log=$(mktemp)
           "$REAL" "$@" > "$log" 2>&1; rc=$?
@@ -2056,6 +2123,83 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b || true
           exit $bad
 
+      # R-1099 12a A1.4 (task 1.10 c): the try-out round's tried iPhone flows that have no trial name (trial name
+      # ios-tryout, group "tryout", never in a whole run). Each runs on the big and then the small iPhone with -e TAG,
+      # from the softened copy (the maestro wrapper swaps the path). A flow that holds ${CODE} gets a fresh marked test
+      # gym first, made the way the R-1023 step makes one.
+      - name: Try-out flows on the big and small iPhone (R-1099)
+        id: tryout_run
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-tryout,')
+        continue-on-error: true
+        timeout-minutes: 90
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          mine=$(python3 - <<'PY'
+          import os, sys
+          sys.path.insert(0, os.path.join(os.environ["GITHUB_WORKSPACE"], "scripts", "ci"))
+          import flows_to_check as F
+          tried = [f for f in os.environ.get("TRYOUT_FLOWS", "").replace(",", " ").split() if f]
+          print(" ".join(f for f in tried if F.ios_trial_name(f.rsplit("/", 1)[-1]) is None))
+          PY
+          )
+          [ -n "$mine" ] || { echo "try-out: no tried flow without a trial name"; exit 0; }
+          echo "try-out flows: $mine"
+          code=""
+          for f in $mine; do grep -qF '${CODE}' "$GITHUB_WORKSPACE/$f" && code=need; done
+          if [ "$code" = need ]; then
+            cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
+            url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
+            key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
+            g=$(curl -s -X POST "$url/rest/v1/rpc/gym_create_online" -H "apikey: $key" -H "Content-Type: application/json" \
+              -d '{"p_gym_name":"QA Invite Gym","p_name":"QA Owner","p_phone":"9876500011"}')
+            sess=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('sessionKey',''))" 2>/dev/null || true)
+            [ -n "$sess" ] && echo "::add-mask::$sess"
+            code=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('joinCode',''))" 2>/dev/null || true)
+            [ -n "$code" ] || { echo "::error::could not make the try-out test gym: $(printf '%s' "$g" | head -c 120)"; exit 1; }
+            echo "try-out test gym $code"
+          fi
+          rt=$(xcrun simctl list runtimes -j | python3 -c "
+          import json, sys
+          rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
+          rs.sort(key=lambda r: [int(x) for x in r['version'].split('.')])
+          print(rs[-1]['identifier'] if rs else '')")
+          SMALL=""
+          for t in "iPhone SE (3rd generation)" "iPhone 16e" "iPhone 13 mini" "iPhone SE (2nd generation)"; do
+            SMALL=$(xcrun simctl create "Tryout small" "$t" "$rt" 2>/dev/null) && { echo "small iPhone: $t ($rt)"; break; }
+            SMALL=""
+          done
+          [ -n "$SMALL" ] || { echo "::error::no small iPhone simulator could be made"; exit 1; }
+          bad=0
+          set +e
+          run_one() {  # $1 device, $2 tag, $3 flow (repo path), then the -e TAG option
+            dev=$1; tag=$2; f=$3; shift 3
+            n=$(basename "$f" .yaml)
+            extra=()
+            grep -qF '${CODE}' "$GITHUB_WORKSPACE/$f" && extra=(-e CODE="$code")
+            maestro --device "$dev" test "${extra[@]}" "$@" "$GITHUB_WORKSPACE/$f" \
+              --test-output-dir "$OUT/maestro-tryout-$n-$tag" --debug-output "$OUT/maestro-tryout-$n-$tag" > "$OUT/maestro-tryout-$n-$tag.log" 2>&1
+            if [ $? -eq 0 ]; then echo "ok      $n ($tag)"; else echo "::error::try-out $n ($tag) stopped, see maestro-tryout-$n-$tag.log"; bad=1; fi
+            tail -25 "$OUT/maestro-tryout-$n-$tag.log"
+          }
+          xcrun simctl ui "$UDID" content_size large || true
+          for f in $mine; do run_one "$UDID" big "$f" -e TAG=big; done
+          pkill -f "maestro-driver-ios" 2>/dev/null || true
+          xcrun simctl terminate "$UDID" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
+          xcrun simctl shutdown "$UDID" 2>/dev/null || true
+          xcrun simctl boot "$SMALL"
+          xcrun simctl bootstatus "$SMALL" -b
+          xcrun simctl ui "$SMALL" appearance light || true
+          xcrun simctl ui "$SMALL" content_size large || true
+          xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+          xcrun simctl install "$SMALL" "$APP"
+          for f in $mine; do run_one "$SMALL" small "$f" -e TAG=small; done
+          set -e
+          xcrun simctl shutdown "$SMALL" || true
+          xcrun simctl boot "$UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$UDID" -b || true
+          exit $bad
+
       # R-998 (F335, 12 Dec 2026): a returning member's way back on iPhone, ios-r998-returning.yaml: the phone sign-in
       # screen's "Used Google on your old phone? Bring your workouts from a backup file" (iPhone only: no Google there,
       # R-715), the Bring screen it opens, Home and back, a left-edge swipe, and Back to the phone screen. No server call.
@@ -2284,6 +2428,7 @@ jobs:
           O_R998: ${{ steps.r998.outcome }}
           O_R985: ${{ steps.r985.outcome }}
           O_R1023: ${{ steps.r1023.outcome }}
+          O_TRYOUT: ${{ steps.tryout_run.outcome }}
           O_R899: ${{ steps.r899_plus.outcome }}
           O_STORE: ${{ steps.store_shots.outcome }}
         run: |
@@ -2291,7 +2436,7 @@ jobs:
           for pair in "ios-first-screens:$O_FIRST" "ios-full-workout:$O_WORKOUT" "ios-save-to-gallery:$O_GALLERY" \
                       "ios-rest-alert:$O_REST" "ios-gate-qr:$O_GATE" "ios-share-r858:$O_SHARE" \
                       "ios-r783-cards:$O_R783" "ios-r862-help:$O_R862" "ios-r878-camera:$O_R878" "ios-r866:$O_R866" \
-                      "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" "ios-r950:$O_R950" "ios-r1014:$O_R1014" "ios-r791:$O_R791" "ios-r998:$O_R998" "ios-r985:$O_R985" "ios-r1023:$O_R1023" \
+                      "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" "ios-r950:$O_R950" "ios-r1014:$O_R1014" "ios-r791:$O_R791" "ios-r998:$O_R998" "ios-r985:$O_R985" "ios-r1023:$O_R1023" "ios-tryout:$O_TRYOUT" \
                       "ios-r899-plus:$O_R899" "ios-store-shots:$O_STORE"; do
             n=${pair%%:*}; o=${pair#*:}
             [ "$n" = ios-full-workout ] && [ "$o" = success ] && [ "$O_R731" != success ] && o="sizes run: ${O_R731:-did not run}"
@@ -2340,6 +2485,7 @@ jobs:
           F_R950: ${{ steps.r950.outcome }}
           F_R1014: ${{ steps.r1014.outcome }}
           F_R1023: ${{ steps.r1023.outcome }}
+          F_TRYOUT: ${{ steps.tryout_run.outcome }}
           F_R998: ${{ steps.r998.outcome }}
           F_R866: ${{ steps.r866.outcome }}
         run: |
@@ -2375,6 +2521,7 @@ jobs:
                    "r950|ios-r950|maestro-r950-*.log|$F_R950" \
                    "r1014|ios-r1014|maestro-r1014-*.log|$F_R1014" \
                    "r1023|ios-r1023|maestro-r1023-*.log|$F_R1023" \
+                   "tryout_run|ios-tryout|maestro-tryout-*.log|$F_TRYOUT" \
                    "r998|ios-r998|maestro-r998-*.log|$F_R998" \
                    "r866|ios-r866|maestro-r866-*.log, maestro-r878-*-small.log|$F_R866"; do
               IFS='|' read -r sid flow log outcome <<< "$row"

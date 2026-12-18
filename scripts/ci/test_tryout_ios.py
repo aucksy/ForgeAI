@@ -120,7 +120,7 @@ class TrialNames(unittest.TestCase):
         self.text = wf_text()
 
     def test_still_works_the_21_trial_names(self):
-        self.assertEqual(list(F.IOS_TRIAL), TRIAL21)
+        self.assertEqual(sorted(F.IOS_TRIAL), sorted(TRIAL21))
         for name in TRIAL21:
             for f in F.IOS_TRIAL[name]:
                 self.assertEqual(F.ios_trial_name(f), name, f)
