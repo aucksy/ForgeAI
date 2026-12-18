@@ -1894,8 +1894,10 @@ runs: push or start the run, write its id, end the turn, and read the finished r
           (before `--counts`, `--check` and the write). New case in scripts/ci/test_system_map.py (class `Links` or
           a new class `OneIdPerRow`): two rows with "F-server-1" and one with "F-server-2" give ["F-server-1"]; rows
           with distinct ids give []; and `duplicate_ids(json.load(open("docs/system-map/features.json")))` on the
-          build branch gives [] after the renumbering. Commit the test case first (red: the function is missing),
-          then the function and the renumbering together (subject `R-1099 12a map: one id per row`). Replaces:
+          build branch gives [] after the renumbering. This part is code, so it is built on land/new-flow-preflight
+          BEFORE task 7.1's push and lands with the build (never straight to main): commit the test case first (red:
+          the function is missing), then the function and the renumbering together (subject `R-1099 12a map: one id
+          per row`); its ci.yml line already exists (`test_system_map.py`). Replaces:
           finding a shared id by hand in a merge (docs/TIME-LOST/other-time-lost.md, the 10-minute merge row).
           Proof: `python -c "import json; print(len(json.load(open('docs/system-map/features.json',
           encoding='utf-8'))))"` prints the same row count as before the edit, and `python -c "import sys, os;
