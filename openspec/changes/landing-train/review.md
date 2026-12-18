@@ -124,3 +124,85 @@ main; the plan names each place by its quoted text.
 
 - Batching, the rebase hold, E (named cancel and guard), the fault row's run list and the Hand-over 5 flag answers
   stand as written.
+
+## Second review (18 Dec)
+
+A second goldfish-critic read the plan at commit dda308030. All 9 findings were decided by the testing chat the
+same day. The proposal is updated here; design.md, the spec and tasks.md are updated by parallel helpers.
+
+### 1. SERIOUS: a robot error saved a wait file before failing
+
+- Finding: on a robot error the wait file is saved before the failing branch is noted; younger branches are never
+  reached; the re-arm then sees "nothing waits" and sleeps; the 6.6 proof skips "nothing waits" runs; a repeated
+  error resets the count.
+- Answer: on a robot error save no wait file. The run counts as "did not finish": re-arm, count, stop after 6 with
+  the warning. Update test 6.2(e), the robot decision table and the 6.6 proof (a run that ended in an error is never
+  skipped).
+- Covered: proposal D.2 and the "Other side" row "A robot sweep ends in an error"; design D, spec and tasks 6.2/6.6
+  (other helpers).
+
+### 2. Part H sweep can miss the iPhone run that started it
+
+- Finding: fix_me.py lists only finished runs, and the sweep job has no wait step (the record job has one).
+- Answer: pass the run id to the sweep and add the same wait step; task 8.4's proof checks the run is recorded, not
+  only that the sweep ran.
+- Covered: proposal "Out of scope" (the fix list's sweep for iPhone runs starts with the run's id); design H and
+  task 8.4 (other helpers).
+
+### 3. TF-138 relabels failed-part rows as WRONG TEST
+
+- Finding: the known-faulty match relabels rows from failed parts, where the fallback line is not the cause.
+- Answer: known_faulty skips rows from failed parts. A fallback line in a failed part is its own row kind, "INFO:
+  server fallback line in a failed part (not the cause)": never WRONG TEST, never a time-lost row, never a reason to
+  re-run.
+- Covered: proposal C.1(b), C.5, C.7 and the "Other side" row "A failed part also logged the fallback line"; spec,
+  design C and tasks (other helpers).
+
+### 4. The 2-event limit has no headroom
+
+- Finding: all 8 real lines end "Fetch request has been canceled", so the limit sits at the real level.
+- Answer: those lines are allowed but do not count toward the outage limit (they are listed in the count line). Test
+  with all 8 real lines (0 counted events) and a negative case of 3 other events (red "SERVER OR NETWORK DOWN?").
+- Covered: proposal "Risks and guards", C.1(c), "Other side" 3rd-event row; spec, design C and tasks (other helpers).
+
+### 5. Proposal disagrees with the spec
+
+- Finding: the proposal said any red that is not an app bug re-runs (spec: Android qa-device.yml only); it said
+  "check the outage alarm" (F442 is in his backlog); design G6 said "add docs/qa" (G6 is no checkout change; it reads
+  main with git).
+- Answer: the automatic re-run is for Android qa-device.yml reds on land/ branches only; iPhone runs and journeys
+  keep today's rule. Remove "check the outage alarm". Fix design G6.
+- Covered: proposal Mentor view, Owner summary ("What changes", "Who sees what", "Other side", before and after
+  words, Cost, Proven?), G heading and G.2/G.4/G.9, cloud-wait row, lock 14, Out of scope, Capabilities, impact row
+  for the re-run robot, Gate; C.6 no longer names the outage alarm; the outage-alarm lines now say F442 is in his
+  backlog and nothing here relies on it. Design G6: other helper.
+
+### 6. The failure count travels only along the re-arm chain
+
+- Finding: other wakes reset the count to 0.
+- Answer: work the count out from previous robot runs: count the consecutive most recent land.yml runs whose summary
+  says "did not finish"; no input needed.
+- Covered: proposal D.2; design D, spec and tasks (other helpers).
+
+### 7. The main-branch fetch can be refused or make the clone shallow
+
+- Finding: `git fetch --depth=1 origin main:refs/remotes/origin/main` (no +) can be refused and may make a full clone
+  shallow.
+- Answer: `git fetch --no-tags --depth=1 origin main` into FETCH_HEAD, read with
+  `git show FETCH_HEAD:docs/qa/test-faults.jsonl`; in a full clone fetch without --depth.
+- Covered: design and tasks (other helpers); the proposal names no fetch command.
+
+### 8. The head match lets a different error through
+
+- Finding: `head in allowed` lets a different [ForgeErr] line with the same millisecond, pid and tag through.
+- Answer: every allowed line must itself match the fallback pattern; drop the head clause; add a negative test with
+  a same-millisecond different error.
+- Covered: proposal C.2 and C.7; design C, spec and tasks (other helpers).
+
+### 9. The cancel guard passes any text naming cancel_run.py
+
+- Finding: any statement containing "cancel_run.py" passes the guard.
+- Answer: allow only when the command's program is python or py running scripts/ci/cancel_run.py (parse the command
+  words; a comment or echo never counts); negative tests "gh run cancel 1 # cancel_run.py" and
+  "echo cancel_run.py; gh run cancel 1".
+- Covered: proposal E.3 and the impact row for cancels; design E, spec and tasks (other helpers).

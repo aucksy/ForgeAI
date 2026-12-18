@@ -11,8 +11,8 @@
   machines are no longer the brake: jobs waited for a machine under 15 minutes in all, all day. The brake is the wait
   for a person to re-run a red. Checking ready branches together (decision A) would make the median landing 7 to 10
   hours instead of about 1 hour. Holding the rebase while phone tests run (decision B) saves about 13 machine-hours a
-  day but lands F408 20 to 40 minutes later. Both are dropped. A red that is not an app bug now re-runs once by
-  itself (decision G).
+  day but lands F408 20 to 40 minutes later. Both are dropped. A red Android phone run on a land/ branch that is not
+  an app bug now re-runs once by itself (decision G). iPhone runs and journeys keep today's rule.
 - **Who gains?** Every change now lands through the robot, so every future change gains. Members see nothing.
 - **Simpler way?** This is now the simple way: five small fixes in one push. The exact allow rule, the once-only
   re-run, the self-wake, the named cancel, and the missing fault row.
@@ -22,7 +22,8 @@
   still a bug).
 - **Risks and guards:**
   - The allow rule could hide a real outage. Guard: exact text, only our two addresses, only "no answer", only in
-    parts that passed, at most 2 events per test piece. A 3rd event fails the piece.
+    parts that passed, at most 2 events per test piece. A 3rd event fails the piece. Lines that end "Fetch request
+    has been canceled" are allowed but never counted toward the 2 (all 8 real 17 Dec lines end that way).
   - The re-run could let a flaky test or a rare real bug through. Guard: an app-bug red never re-runs by itself; a
     run re-runs by itself once at most; the first red stays in the record; the fix list lists every red that turned
     green (cloud-machine pieces left out); a faulty-test red still gets its time-lost row; the release gate's whole
@@ -33,8 +34,8 @@
     reads its full design first.
 - **Serious find in the same family:** GitHub's timers in this repo fire about 4% of the time. The robot's timer
   started 24 runs ever (about 600 were due). The outage alarm started 6 of 180 due on 17-18 Dec. This change stops
-  the robot needing its timer. The outage alarm still needs one, and it guards members. My recommendation: a linked
-  change next that runs the outage check from a timer that fires (Cloudflare's).
+  the robot needing its timer. The outage alarm still needs one, and it guards members. Its repair (F442) is in his
+  backlog by his choice; no rule of this change relies on the outage alarm firing.
 - **What it saves (estimate from the run records and the replay, not proven yet):** the allow rule removes the
   fallback reds (on 17 Dec, 4 red jobs on 3 branches and 1 helped: 8 to 24 hours of phone machine time). The
   self-wake removes sleeps like F408's 1 h 31 m, which the replay leaves out. The once-only re-run is worth at most
@@ -63,20 +64,23 @@ hours for someone to re-run them, and a sleeping robot caused most of it, not th
   an app bug.
 
 **What changes:**
-- For you: test builds and releases reach you sooner. A phone run goes red only for a real problem. A red that is
-  not an app bug runs once more by itself within 15 minutes; if it then passes, it is listed as flaky on the fix
-  list. Every cancelled robot phone run shows who cancelled it and why.
-- For build chats: a red that is not an app bug re-runs once by itself; an app-bug red waits for a fix. The robot
-  wakes itself while a branch waits. A robot phone run is cancelled only with the named cancel command.
+- For you: test builds and releases reach you sooner. A phone run goes red only for a real problem. A red Android
+  phone test run that is not an app bug runs once more by itself within 15 minutes; if it then passes, it is listed
+  as flaky on the fix list. iPhone runs and journey runs keep today's rule: they re-run by themselves only when a
+  cloud machine failed. Every cancelled robot phone run shows who cancelled it and why.
+- For build chats: a red Android phone test run that is not an app bug re-runs once by itself; an app-bug red waits
+  for a fix. The robot wakes itself while a branch waits, and stops with a warning after 6 sweeps in a row that did
+  not finish. A robot phone run is cancelled only with the named cancel command.
 - Members, gym owners, staff, trainers and HQ: nothing changes in any app.
 
 **Who sees what**
 
 | Who | What they see | What they can do |
 |---|---|---|
-| You | Fewer false red runs. A "server fallbacks" count on each phone run. A red that is not an app bug re-runs once by itself; one that then passes is listed as flaky on the fix list. The name and reason on every cancelled robot phone run. | Nothing new. A cancel on the GitHub website still works; the robot logs it as "cancelled with no name given" so it stands out. |
+| You | Fewer false red runs. A "server fallbacks" count on each phone run. A red Android phone test run that is not an app bug re-runs once by itself (iPhone and journey runs: as today); one that then passes is listed as flaky on the fix list. The name and reason on every cancelled robot phone run. | Nothing new. A cancel on the GitHub website still works; the robot logs it as "cancelled with no name given" so it stands out. |
 | Build chat, branch waiting for its phone tests | The robot's waiting line, as now, and "Next sweep armed for (time)". | Cancel a robot phone run only with the named cancel command. |
-| Build chat, branch with a red phone run that is not an app bug | "Re-running its red jobs by itself (attempt 2)". | Nothing. If the re-run is red too, fix and push. |
+| Build chat, branch with a red Android phone test run (qa-device.yml) that is not an app bug | "Re-running its red jobs by itself (attempt 2)". | Nothing. If the re-run is red too, fix and push. |
+| Build chat, branch with a red iPhone or journey run | The red and its label, as now. A re-run by itself only when every red row is a cloud-machine fault, as now. | Fix and push, or re-run by hand, as now. |
 | Build chat, branch with an app-bug red | The red and its "app bug" label, as now. No re-run by itself. | Fix and push. A hand re-run still works, as now. |
 | Members, gym owners, staff, trainers, HQ | Nothing changes. | Nothing changes. |
 
@@ -84,11 +88,13 @@ hours for someone to re-run them, and a sleeping robot caused most of it, not th
 
 | When this happens | Who must know | What they see | How they are told | How fast |
 |---|---|---|---|---|
-| A phone run of a branch waiting to land ends red, and no red is an app bug | The branch's build chat; the robot | "Re-running its red jobs by itself (attempt 2)" | The run's own page and the robot log | The re-run starts within 900 s of the red |
+| An Android phone test run (qa-device.yml) of a branch waiting to land ends red, and no red is an app bug | The branch's build chat; the robot | "Re-running its red jobs by itself (attempt 2)" | The run's own page and the robot log | The re-run starts within 900 s of the red |
 | That re-run passes | You; the branch's build chat | The part listed as flaky on the fix list; the branch goes on to land | Fix list and robot log | Robot: the run's end wakes it. Fix list: at its next run |
 | A red is labelled an app bug | The branch's build chat | The red and its label; no re-run | Phone-run summary, red label and robot log | At run end |
 | A test part logs the normal fallback line and passes | Whoever reads the run | Part green; "Server fallbacks: 1" | Phone-run summary | At run end |
-| A test piece logs a 3rd fallback event | Whoever reads the run | Piece red: "Server or network down?", with what to check next | Phone-run summary and red label | At run end |
+| A test piece logs a 3rd counted fallback event ("Fetch request has been canceled" lines are listed, not counted) | Whoever reads the run | Piece red: "Server or network down?", with what to check next | Phone-run summary and red label | At run end |
+| A failed part also logged the fallback line | Whoever reads the run | An extra row "INFO: server fallback line in a failed part (not the cause)"; never WRONG TEST, never a time-lost row, never a reason to re-run | Phone-run summary | At run end |
+| A robot sweep ends in an error | The robot; the branch's build chat | The sweep counts as "did not finish"; the next sweep is armed; after 6 in a row the robot stops with a warning | Robot log | Within 1,800 s |
 | A robot phone run is cancelled with the named command | The robot; the branch's build chat | Who cancelled it and why | The cancel's record and the robot log | Record within 60 s; robot log at its next sweep |
 | A plain cancel is tried | The chat that tried | A refusal that names the cancel command | Guard message on this laptop | At once |
 | A branch waits and nothing will wake the robot | The robot | "Next sweep armed for (time)" | Robot log | Within 1,800 s |
@@ -98,16 +104,16 @@ hours for someone to re-run them, and a sleeping robot caused most of it, not th
   says "Server fallbacks: 1 (the app moved to its next address)."
 - Test report, before: a red "UNKNOWN ... the screen shows nothing readable" row for an information-only check.
   After: "INFO (information only, never fails the run)".
-- Robot, before: a red phone run waits until someone re-runs it. After: "(branch item): re-running its red jobs by
-  itself (attempt 2)".
+- Robot, before: a red Android phone test run waits until someone re-runs it. After: "(branch item): re-running its
+  red jobs by itself (attempt 2)". iPhone and journey runs: no change.
 - Robot, before: nothing says when it will look again. After: "Next sweep armed for (time) UTC".
 
-**Cost:** no money, no new service, no key. The robot holds at most one waiting job to wake itself. A red that is
-not an app bug costs one more phone run, started at once instead of hours later.
+**Cost:** no money, no new service, no key. The robot holds at most one waiting job to wake itself. A red Android
+phone test run that is not an app bug costs one more phone run, started at once instead of hours later.
 
 **Proven?** Not yet. Each fix gets a test built from the real 17 Dec lines and runs. It fails before the fix and
-passes after, with a wrong-case test beside it. Then a live proof on GitHub: a forced red that is not an app bug
-re-runs once by itself within 15 minutes, a forced app-bug red does not, a named cancel shows its record, and the
+passes after, with a wrong-case test beside it. Then a live proof on GitHub: a forced Android phone red that is not
+an app bug re-runs once by itself within 15 minutes, a forced app-bug red does not, a named cancel shows its record, and the
 robot wakes itself with nothing running.
 
 **Your answer (18 Dec 2026): "yes go with A".** This was option A of the cancel-guard question, not the dropped
@@ -224,22 +230,29 @@ rebase while phone tests run) were dropped, and G was added (see Gate).
    - (a) Exact text: our server address `https://app.mettleup.fit/sb` or `https://forgeai.aakashpahuja.in/sb` failed
      `(no answer)` or `(no answer in 10 s)`, and the next target is the other address or "Supabase's own", "for 10
      minutes". "answer (n) without the gym server's stamp" still fails (a real Worker or Cloudflare fault).
-   - (b) It is in the log of a part that passed. In a failed part it stays a finding, as a hint for the failure.
-   - (c) At most 2 fallback events per test piece; lines within 5 s of each other are one event. A 3rd event fails
-     the piece as "Server or network down?".
+   - (b) It is in the log of a part that passed. In a failed part it is its own row kind, "INFO: server fallback
+     line in a failed part (not the cause)": never WRONG TEST, never a time-lost row, never a reason to re-run.
+   - (c) At most 2 counted fallback events per test piece; lines within 5 s of each other are one event. A 3rd
+     counted event fails the piece as "Server or network down?". Lines ending "Fetch request has been canceled" are
+     allowed but not counted; the count line lists them. Test: the 8 real 17 Dec lines give 0 counted events; 3
+     other events red the piece.
 2. The final phone log: a line is excused only when the same text (without the time head) was already excused in a
-   part's own log (an expected offline line or an allowed fallback). Every other final-log line still fails. Crashes,
+   part's own log (an expected offline line or an allowed fallback), and the line itself matches that excuse's
+   pattern (so a different error with the same time head never slips through). Every other final-log line still
+   fails. Crashes,
    native crashes and ANRs are never excused.
 3. Every excused line stays in scan.txt and the run summary, with a count: "Server fallbacks: n".
 4. The labeller (scripts/ci/qa_label.py) skips info-only folders (info-*). They show as INFO, never red.
 5. Root-cause fix for G4: the labeller matches a red's evidence line against the fault log's known faulty lines and
-   says "known faulty test: TF-(n)".
-6. The labeller labels a "Server or network down?" finding UNKNOWN and says what to do next: check app.mettleup.fit
-   and the outage alarm, then re-run the failed jobs.
+   says "known faulty test: TF-(n)". Rows from failed parts' fallback lines are skipped by this match (they are
+   the INFO row kind in C.1(b)).
+6. The labeller labels a "Server or network down?" finding UNKNOWN and says what to do next: check
+   app.mettleup.fit, then re-run the failed jobs.
 7. Unit tests from the 6 real cases in the research table, plus wrong-case tests: the stamp line fails; an unknown
-   address fails; the "database call rejected" line fails; a 3rd event fails; a fallback in a failed part stays a
-   finding. The existing expected-error test keeps passing; only its header and the scan's own description change.
-- The real outage watch stays where it is (the outage alarm and the panel timers), not in the phone test.
+   address fails; the "database call rejected" line fails; a 3rd counted event fails; a fallback in a failed part
+   shows as the INFO row kind; a different error in the same millisecond is not excused. The existing expected-error test keeps passing; only its header and the scan's own description change.
+- The real outage watch stays where it is (the outage alarm and the panel timers), not in the phone test. No rule
+  here relies on the outage alarm firing; its repair (F442) is in his backlog.
 - iPhone: the simulator-log check reads only crashes, so the iPhone runs need no change.
 
 **F. The missing fault row (in the same push, right after C's commits).**
@@ -265,15 +278,17 @@ rebase while phone tests run) were dropped, and G was added (see Gate).
    17 Dec: UATR438B on land/flaky-fence 49940420957, UATPICS on F408 50036727912, P2A on land/start-as-new-member
    50056730557) as a possible app bug. It is not excused and not fixed here.
 
-**G. A red phone run on a land/ branch re-runs once by itself (widens R-884).**
+**G. A red Android phone test run (qa-device.yml) on a land/ branch re-runs once by itself (widens R-884).**
 1. Now (R-884, his words on 4 Dec 2026: "I just don't want time wasted in incorrect test cases"): the re-run robot
    (qa-cloud-retry.yml) re-runs a red run's failed jobs once, only when every red row is CLOUD MACHINE. It starts
    when the run ends or from the tell-robot job (change 7b, R-1077). Any other red waits for a person.
-2. New, for runs on land/ branches: it re-runs the failed jobs once when no red row is APP BUG (every red row is
-   CLOUD MACHINE, WRONG TEST or UNKNOWN), the run is attempt 1 and ended in failure, no newer run of the same workflow
-   exists on that branch, and the run comes from this repo. The re-run starts within 15 minutes of the red.
+2. New, only for Android phone test runs (qa-device.yml) on land/ branches: it re-runs the failed jobs once when no
+   red row is APP BUG (every red row is CLOUD MACHINE, WRONG TEST or UNKNOWN), the run is attempt 1 and ended in
+   failure, no newer run of the same workflow exists on that branch, and the run comes from this repo. The re-run
+   starts within 15 minutes of the red.
 3. An app-bug red never re-runs by itself, on any branch: a crash that passes once is still a bug.
-4. Other branches keep the rule as it is now (cloud-machine reds only).
+4. iPhone runs (ios.yml), journeys (qa-journeys.yml) and every run on other branches keep the rule as it is now
+   (cloud-machine reds only).
 5. Nothing is hidden: attempt 1 stays red in the record; the fix list already lists a part that is red and then
    green after a re-run as flaky (cloud-machine pieces left out); a faulty-test red still gets its time-lost row the
    same day.
@@ -281,14 +296,16 @@ rebase while phone tests run) were dropped, and G was added (see Gate).
    attempt 2 or later and still going.
 7. The re-run robot's "No re-run" reasons and its header say the new rule.
 8. Release runs are never seen by the re-run robot (they run inside the release workflow): unchanged.
-9. Tests: a decision table of every red-label mix against branch kind, attempt, newer run and repo, one unit test
+9. Tests: a decision table of every red-label mix against workflow, branch kind, attempt, newer run and repo, one unit test
    per cell (G1's stage fix).
 
 **D. Robot wake-up, free first.**
 1. Keep: every workflow end wakes the robot (change 7b; every robot-started run ends with the tell-robot job, R-1077).
 2. Add a self-re-arm: when a sweep ends and any land/ branch waits for something the robot can move on by itself,
-   the robot makes sure one next sweep starts within 30 minutes. A sweep that does not finish re-arms too. One armed
-   sweep at a time. A newer wake replaces it. Never two robot runs at once.
+   the robot makes sure one next sweep starts within 30 minutes. A sweep that does not finish re-arms too. A sweep
+   that ends in a robot error saves no wait file and counts as "did not finish". The robot works out how many
+   sweeps in a row did not finish from its previous runs' summaries (no input passed along) and stops with a warning
+   after 6. The live proof never skips a sweep that ended in an error. One armed sweep at a time. A newer wake replaces it. Never two robot runs at once.
 3. The GitHub timer stays as a last net. No plan relies on it (G2's stage fix).
 4. Live proof for a day: every waiting branch gets a sweep at least every 30 minutes (counted from run records, with
    2 minutes allowed for start-up). If not, the fallback is a Cloudflare timer. That needs a GitHub key from him
@@ -300,7 +317,8 @@ rebase while phone tests run) were dropped, and G was added (see Gate).
 2. The robot reads that record. A named cancel is not a red, and it is logged with its reason. A cancel with no
    record (for example on the GitHub website) is logged as "cancelled with no name given".
 3. A guard on his laptop refuses a plain cancel (gh run cancel, or the REST cancel call) of those runs and names the
-   command. It is built switched on: his yes by name, "yes go with A" (18 Dec 2026; his rule 9: a new hook changes
+   command. Only a command whose program is python (or py) running scripts/ci/cancel_run.py counts as the named
+   cancel; the name in a comment or an echo never does. It is built switched on: his yes by name, "yes go with A" (18 Dec 2026; his rule 9: a new hook changes
    how Claude works).
 
 ## Industry practice
@@ -325,7 +343,7 @@ Run records of 17-18 Dec (UTC) at the 20-job limit, then a replay of the same jo
 | Re-checks after the phones passed, because main moved | run 8 (1 h 26 m), a 42 m gap, run 9 (11 m): 2 h 19 m | Unchanged: a branch is re-checked when main moves, as now; any robot sleep between checks is capped at 30 m |
 | Robot asleep with the branch green | 1 h 31 m (23:43 to 01:14) | minutes: the run's end wakes it; the self-re-arm caps it at 30 m |
 | Waiting for a machine | robot job 33 m; phone plan job 35 m; phone report job 1 h; phone parts 1 to 2 h after their build | under 15 minutes in all, all day (replay) |
-| Waiting for someone to re-run a red | F408's two red phone parts waited for a hand re-run; only cloud-machine reds re-run by themselves now | a red with no app-bug row re-runs within 15 minutes. At most 3 h 17 m on F408 (10 h 09 m to 6 h 52 m, replay); an app-bug red still waits for a fix or a hand re-run |
+| Waiting for someone to re-run a red | F408's two red phone parts waited for a hand re-run; only cloud-machine reds re-run by themselves now | a red Android phone test run with no app-bug row re-runs within 15 minutes (iPhone and journey reds: as now). At most 3 h 17 m on F408 (10 h 09 m to 6 h 52 m, replay); an app-bug red still waits for a fix or a hand re-run |
 | Red re-runs from the fallback line | 4 red jobs on 3 branches (and 1 helped), each a 2 to 6 h re-run: 8 to 24 h of phone machine time | 0, unless a test piece logs a 3rd fallback event (then it is a real outage signal) |
 | A cancelled run with no name | 45 m of run lost, plus 28 m before the re-run | a cancel still costs its run, but it has a name and a reason; a plain cancel is refused |
 | Mac jobs (iPhone runs) | no Mac wait in these records | all 5 Macs busy at the peak; machine waits under 15 minutes in all (replay) |
@@ -419,7 +437,8 @@ and re-runs. They measure different things and are not compared here; each numbe
 13. His F406 yes (16 Dec 2026, about 22:30 IST, CLAUDE-NOTES line 139): "I just do not want to say that a cloud test
     run failed because of a faulty test ever again. That is the goal." Decisions C, F and G.
 14. R-884 (his words, 4 Dec 2026): "I just don't want time wasted in incorrect test cases." The re-run robot re-runs
-    only cloud-machine reds now; decision G widens it for land/ branches to every red with no app-bug row.
+    only cloud-machine reds now; decision G widens it for Android phone test runs (qa-device.yml) on land/ branches
+    to every red with no app-bug row. iPhone runs and journeys keep today's rule.
 
 15. R-1050 (his release-speed change, Dec 2026): the automatic fix-me list of flaky tests. A part red and then green
     after a re-run, by a person or by the re-run robot, is listed flaky (spec "still works: the fix list").
@@ -450,10 +469,11 @@ them with the project-tracker skill.
   batching if queue wait returns.
 - The "database call rejected" line: it stays red and gets its own tracker row (a possible app bug).
 - A re-run by itself of a red with an app-bug row, on any branch.
-- Widening the re-run rule on branches that are not land/ branches.
+- Widening the re-run rule on branches that are not land/ branches, or for iPhone runs and journeys.
 - A Cloudflare timer for the robot: only if the free self-wake fails in live runs (it needs a GitHub key from him).
-- The other GitHub timers that rarely fire (the outage alarm, the fix list's 2-hour sweep, the 6-hour store read,
-  the Monday system-map rebuild, nightly): a linked change, outage alarm first.
+- The outage alarm's rare timer: its repair (F442) is in his backlog.
+- The other GitHub timers that rarely fire (the 6-hour store read, the Monday system-map rebuild, nightly). The fix
+  list's sweep is covered for iPhone runs: each iPhone run's end starts it with the run's id (design part H).
 - Machine waits, job counts per run, partial re-run caps, the Device-server-died retry, fault-id renumbering:
   change 10.
 - Any change to the member app, gym panel, HQ or database.
@@ -471,7 +491,7 @@ None.
 ### Modified Capabilities
 - `test-trust`: the phone-test scan allows the app's exact server fallback line in passed parts (at most 2 events per
   piece) and excuses repeated lines in the final phone log only when a part excused them. The labeller shows
-  info-only checks as INFO and names known faulty lines. A red phone run on a land/ branch with no app-bug row
+  info-only checks as INFO and names known faulty lines. A red Android phone test run on a land/ branch with no app-bug row
   re-runs once by itself. The landing robot wakes itself when work waits and records every named cancel. One fault
   row covers the 17 Dec server-fallback reds.
 
@@ -491,7 +511,7 @@ impact scan runs in the design step):
 | Scan callers (uat-wp4b.sh, run-device-qa.sh) | Every phone run | still works: they call the scan as before; scan.txt gains one count line | one phone run on the push |
 | Check scope (ci_scope.py QA_READ_BY_CODE; ci.yml test jobs) | Which pushes run which tests | still works: a change to the scan or the labeller still runs their tests; the new test file is named in the scope comment | the push's own CI |
 | Red labeller (qa_label.py) and its callers (qa-device.yml, ios.yml, qa-journeys.yml, qa-cloud-retry.yml) | Everyone who reads a red run | still works: real reds keep their labels ("APP BUG crash scan" and the rest) for every caller; the count line is never read as a finding | qa_label unit tests |
-| Re-run robot (qa-cloud-retry.yml and its re-run rule) | Every red phone run on every branch | still works: on other branches only cloud-machine reds re-run, once; release runs are never seen; an app-bug red never re-runs | the re-run rule's decision-table tests; one forced red on a test land/ branch |
+| Re-run robot (qa-cloud-retry.yml and its re-run rule) | Every red phone run on every branch | still works: on other branches, and for iPhone runs and journeys on every branch, only cloud-machine reds re-run, once; release runs are never seen; an app-bug red never re-runs | the re-run rule's decision-table tests; one forced red on a test land/ branch |
 | Fix list of flaky tests (fix-me.yml, fix_me.py) | Android release, TestFlight upload and panel deploy checks | still works: a part that is red and then green after a re-run is listed as flaky, now also after re-runs the robot starts; cloud-machine pieces stay left out | existing fix_me tests |
 | Code checks (ci.yml) | Every push; robot-started runs | still works: the same jobs run; every robot-started run still ends with the tell-robot job | J-F-server-602-01 |
 | Robot wake paths (tell-robot, the workflow-end wake from change 7b, the timer, land.yml concurrency) and the robot workflow's shape (test_flows_gate.py) | Every sweep | still works: one robot run at a time; every wake still starts a sweep; the same triggers and the 30-minute limit | test_flows_gate.py; a day of live robot runs counted (sweep gaps) |
@@ -502,8 +522,8 @@ impact scan runs in the design step):
 | Nightly run (nightly.py) | The nightly checks | still works: it starts and reports as before | its first run after the push |
 | Pre-push fast check (prepush_fast.py, direct checks) | Every push from a chat | still works: it runs the direct checks for the changed files, the new test file included | its own tests |
 | Change 10 rules (at most 3 partial re-runs per phone; Device-server-died retry; fault-id renumber after a rebase) | All phone runs | still works: they apply as before; the design reads change 10 to see whether its cap counts G's re-run | change 10's tests run again |
-| Cancels (gh run cancel by chats; the GitHub website) and the cloud-checks guard (test_cloud_checks_guard_main.py) | Him and build chats | still works: he can still cancel on the website (logged "cancelled with no name given"); the existing guard's refusals and allows stay the same | guard hook tests; one live named cancel |
-| Outage alarm (watch.yml) and the panel timers | The real outage watch the allow rule leans on | still works: unchanged here (its timer rarely fires: linked follow-up) | none here; the linked change |
+| Cancels (gh run cancel by chats; the GitHub website) and the cloud-checks guard (test_cloud_checks_guard_main.py) | Him and build chats | still works: he can still cancel on the website (logged "cancelled with no name given"); the existing guard's refusals and allows stay the same | guard hook tests (negative: "gh run cancel 1 # cancel_run.py" and "echo cancel_run.py; gh run cancel 1" are refused); one live named cancel |
+| Outage alarm (watch.yml) and the panel timers | The real outage watch, outside the phone test | still works: unchanged here; no rule, test or proof of this change relies on it firing (its repair, F442, is in his backlog) | none here |
 
 Files: scripts/ci/land.py and test_land.py, .github/workflows/land.yml and a new land-rearm.yml,
 apps/mobile/qa/qa_report.py and its tests (the qaExpectedErrors.test.ts header and a new qaServerFallback.test.ts),
@@ -521,14 +541,14 @@ adds them.
 - The 17 Dec reds should have had their rows that day; G4 records why they did not.
 - Change 10 (machine wait) changes the same files. Whichever lands second builds on top of the other. The design reads
   change 10's full design before the tasks are written.
-- Linked follow-up (not this change): the GitHub-timer family, outage alarm first.
+- Not this change: the outage alarm's timer (F442, in his backlog).
 
 ## Gate
 
 Lane: Standard (CI and test tools; no money, member data, login, workout logging, notifications, watch sync or app upgrade; the release gate's whole phone run on both profiles stays the final proof)
 Chat: local_153621e5-bc1c-4403-a324-863b23bb5158 (F406 planning chat; this proposal written by its helpers, revised 18 Dec 2026 for the decision change)
 Source: my find (F408 took 17 h to land, 17-18 Dec 2026)
-Critic review: pending (goldfish-critic, after design and tasks)
+Critic review: two goldfish-critic reviews in review.md; the second (18 Dec 2026, 9 findings) is answered there and in the plan. G is narrowed by it: Android phone test runs (qa-device.yml) on land/ branches only; iPhone runs and journeys keep today's rule.
 Preview: no: CI and test tools only; nothing a member sees or does in the Android app changes
 No new design: no new screen, card, pop-up or page; only robot and test-report words change (before and after words in the owner summary)
 Owner yes: "Man, I need this testing framework ready as soon as possible, so you don't have to wait for me to start builds and all. Just do it. Just get it done." (17 Dec 2026 18:29 IST, chat 934d14cf-54bc-4a3a-b0ea-42336fae3446)
