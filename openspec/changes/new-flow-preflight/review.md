@@ -75,9 +75,11 @@ fixes it. Every new check names the old check it replaces ("a fix replaces or si
    `land.is_release_branch(branch)`, a test case); design A4.3 "Release branches". Same rule as land.py
    `needs_phones` today.
 
-10. **Maestro in ci.yml makes get.maestro.mobile.dev a single point of failure for every build check.** Fix in plan:
-    task 5.9 (b) (ci.yml always uses `--engine python`; `maestro check-syntax` runs only in the try-out `checks` job,
-    task 5.10); design A5.2.
+10. **Maestro in ci.yml makes get.maestro.mobile.dev a single point of failure for every build check.** Fix in plan
+    (done): task 5.9 (b) and (c) (ci.yml always uses `flow_syntax.py --engine python`, no Maestro and no Java; the
+    step is named "Phone-test files check (flow syntax)"; a case pins no install-maestro in ci.yml), task 5.10 (a)
+    (`maestro check-syntax` runs only in the try-out `checks` job, when proven at the pin); design A5.2; spec
+    requirement text.
 
 11. **(suspected) The selector check knows only `testID=` literals.** Other id forms, system ids and the planted bad
     samples would fail `--all`. Fix in plan: task 6.1 (d) (the id forms that count, listed; system ids skipped) and new

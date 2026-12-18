@@ -1528,23 +1528,25 @@ boundary is "Set up Node".
       fix-me cases). Write each row with its case name or run id under this task.
 
 - [ ] 5.9 ci.yml syntax step (built right after task 3.5): .github/workflows/ci.yml loses "Phone-test files parse"
-      and gains "Phone-test files check (maestro check-syntax)" (design A5.2); proof: new cases in
+      and gains "Phone-test files check (flow syntax)" (design A5.2); proof: new cases in
       scripts/ci/test_step_reads.py and the land/ CI run of task 7.2.
       Spec: "maestro check-syntax replaces the home-made parse step" (scenarios "the old step is gone", "still
       works: flows that parse"). Rows: TF-014.
       (a) Delete the step `- name: Phone-test files parse` [146] with its whole run block.
-      (b) In its place, a step `- name: Phone-test files check (maestro check-syntax)` with the same `if:`, `env:
-          READS: "apps/mobile/qa/ .maestro/ scripts/ci/flow_syntax.py"`. With the maestro engine (task 5.1 (d)) a
-          `uses: ./.github/actions/install-maestro` step goes right before it (Java comes from a
-          `actions/setup-java@v4` step with temurin 17 placed before that); with the python engine neither is
-          added. Run block: `files=$(git diff --name-only "$(git merge-base origin/main HEAD)" HEAD --
+      (b) In its place, a step `- name: Phone-test files check (flow syntax)` with the same `if:`, `env: READS:
+          "apps/mobile/qa/ .maestro/ scripts/ci/flow_syntax.py"`. ci.yml ALWAYS uses the Python engine, whatever
+          task 5.1 found (review find 10: installing Maestro in ci.yml would make get.maestro.mobile.dev and a Java
+          download a single point of failure for every build check): no `install-maestro` and no `setup-java` step
+          is added for it. Run block: `files=$(git diff --name-only "$(git merge-base origin/main HEAD)" HEAD --
           'apps/mobile/qa/*.yaml' '.maestro/*.yaml' 2>/dev/null)`; when the merge-base fails, files = every flow;
-          then `python3 scripts/ci/flow_syntax.py --files $files` (skipped with a printed `syntax check: no flow
-          changed` when files is empty).
-      (c) prepush_fast.py: the new step is in `LEFT_OUT` with the reason `needs Maestro and Java; the pre-push runs
-          the syntax check itself (task 5.4 (e))`.
-      Cases: ci.yml has no step named "Phone-test files parse"; the new step exists with its READS; the self-test
-      file test_flow_syntax.py has its ci.yml line.
+          then `python3 scripts/ci/flow_syntax.py --engine python --files $files` (skipped with a printed `syntax
+          check: no flow changed` when files is empty). `maestro check-syntax` runs only in the try-out's `checks`
+          job (task 5.10).
+      (c) prepush_fast.py: the new step is in `LEFT_OUT` with the reason `the pre-push runs the syntax check itself
+          (task 5.4 (e))`.
+      Cases: ci.yml has no step named "Phone-test files parse"; the new step exists with its READS and its run
+      block holds `flow_syntax.py --engine python`; no line of ci.yml holds `install-maestro`, `maestro
+      check-syntax` or `get.maestro.mobile.dev`; the self-test file test_flow_syntax.py has its ci.yml line.
 
 - [ ] 5.10 The try-out runs the checks first, proof by a real round on lab/tryout-checks and new cases in
       scripts/ci/test_tryout_workflow.py: .github/workflows/qa-tryout.yml job `checks` (built right after task
@@ -1556,7 +1558,9 @@ boundary is "Set up Node".
           setup-java temurin 17 and `uses: ./.github/actions/install-maestro` (maestro engine only); `pip install
           pyyaml`; then the steps in this order, each `id:`-named and `continue-on-error: false`: the syntax check
           on the round's flows (plan keys android_flows and ios_flows, plus the tryout-samples files when
-          lane_changed); `python3 scripts/ci/prepush_fast.py --ci-steps --base "$(git merge-base origin/main
+          lane_changed): `python3 scripts/ci/flow_syntax.py --engine maestro --files ...` when task 5.1 proved
+          `maestro check-syntax` at the pin, else `--engine python` (this job is the only place `maestro
+          check-syntax` ever runs, review find 10); `python3 scripts/ci/prepush_fast.py --ci-steps --base "$(git merge-base origin/main
           HEAD)"`; `python3 scripts/ci/flow_weaken.py --base ...`; `python3 scripts/ci/risky_lines.py --base ...`;
           `python3 scripts/ci/selector_check.py --base ... --variants variants.json` (task 6.1); upload
           `variants.json` and `checks.txt` (every step's output, tee'd) as artifact `tryout-checks`.

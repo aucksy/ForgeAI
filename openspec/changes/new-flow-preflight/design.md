@@ -810,10 +810,13 @@ only (seconds, against today's 60 to 163 s whole-run times measured on this lapt
 - **Fallback (only if unproven):** `scripts/ci/flow_syntax.py --files <paths>`: PyYAML `compose_all` with the error
   line; every step's command key is in Maestro's command list (pinned in the script from the pinned version's docs);
   every `runFlow: file:` resolves. Same outputs, same places.
-- **ci.yml:** "Phone-test files parse" (line 146) is removed. A new step "Phone-test files check (maestro
-  check-syntax)" installs Maestro through `.github/actions/install-maestro` and runs check-syntax on the changed
-  Android and iPhone flow files (`git diff --name-only $BASE..HEAD -- apps/mobile/qa/*.yaml .maestro/`; every flow
-  when the base is unknown). The step is not a quick pre-push step (it needs Java); its READS names the flow folders.
+- **ci.yml:** "Phone-test files parse" (line 146) is removed. A new step "Phone-test files check (flow syntax)" runs
+  `scripts/ci/flow_syntax.py --engine python` (PyYAML only: no Maestro, no Java) on the changed Android and iPhone
+  flow files (`git diff --name-only $BASE..HEAD -- apps/mobile/qa/*.yaml .maestro/`; every flow when the base is
+  unknown), whatever the first A5 task found (review find 10: installing Maestro in ci.yml would make
+  get.maestro.mobile.dev a single point of failure for every build check). Its READS names the flow folders; the
+  pre-push runs the same check itself, so the step is left out of the pre-push list. `maestro check-syntax` runs only
+  in the try-out's `checks` job, and only when the first A5 task proved it at the pin.
 - **Before the push:** prepush runs check-syntax on the pushed flows when `maestro --version` prints the pin (about
   2 s per file); otherwise it prints `check-syntax: the try-out runs it (no Maestro <pin> on this laptop)`. Today the
   laptop has no Maestro, so the try-out's `checks` job is where it runs (spec: "otherwise the push SHALL say that the

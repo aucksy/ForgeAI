@@ -806,9 +806,11 @@ step SHALL be skipped silently or for its past time alone.
 
 ### Requirement: maestro check-syntax replaces the home-made parse step
 
-ci.yml SHALL run `maestro check-syntax` on the changed Android and iPhone flow files in place of the "Phone-test
-files parse" step, and every try-out round SHALL run it first. Before the push it SHALL run when the laptop has the
-pinned Maestro; otherwise the push SHALL say that the try-out runs it.
+ci.yml SHALL run a flow syntax check with no Maestro and no Java (scripts/ci/flow_syntax.py, Python engine) on the
+changed Android and iPhone flow files in place of the "Phone-test files parse" step, and every try-out round SHALL run
+the syntax check first, using `maestro check-syntax` there only when it is proven at the pinned version. Before the
+push the Python check SHALL run; a Maestro check SHALL run only when the laptop has the pinned Maestro, otherwise the
+push SHALL say that the try-out runs it.
 
 #### Scenario: a flow file that does not parse
 - **WHEN** a pushed flow file does not parse (the TF-014 case)
