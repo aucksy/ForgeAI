@@ -1,0 +1,61 @@
+name: Land robot re-arm
+
+# landing-train (F406 change 11, R-1091, 18 Dec 2026): GitHub's 15-minute timer for the landing robot fired about 4% of
+# the time (24 of about 600 due, counted 18 Dec 2026). A sweep that leaves work the robot can move on by itself
+# (scripts/ci/land.py rearm) starts this run; it sleeps, then starts the robot again. A newer arm replaces an older
+# one (the group below), so one armed sweep waits at a time. land.yml's own concurrency keeps one robot run going.
+# A push that adds or deletes docs/LAND-PAUSED.md on main starts it too, with no sleep: deleting the pause file wakes
+# the robot at once. (A push made with a workflow's own key raises no push event; the timer stays the net then.)
+# armed_by is optional: land.py starts this run with no inputs when a landed commit changes the pause file, and a
+# push has none either; an empty armed_by reads "pause file removed" in the step log and summary.
+on:
+  workflow_dispatch:
+    inputs:
+      armed_by:
+        description: "The land.yml run that armed this sweep (empty = the pause file was removed)"
+        required: false
+        default: ""
+      sleep_minutes:
+        description: "Minutes to wait before the next sweep (1 to 28)"
+        required: false
+        default: "28"
+  push:
+    branches: [main]
+    paths: [docs/LAND-PAUSED.md]
+
+run-name: ${{ github.event_name == 'push' && 'Land robot re-arm (pause file changed)' || format('Land robot re-arm (armed by run {0})', inputs.armed_by) }}
+
+concurrency:
+  group: land-rearm
+  cancel-in-progress: true
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  rearm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Sleep until the next sweep is due
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          SLEEP_MINUTES: ${{ inputs.sleep_minutes }}
+        run: |
+          m="$SLEEP_MINUTES"
+          case "$m" in ''|*[!0-9]*) m=28;; esac
+          [ "$m" -lt 1 ] && m=1
+          [ "$m" -gt 28 ] && m=28
+          echo "Sleeping $m minutes, then starting the landing robot"
+          sleep $((m * 60))
+      - name: Start the landing robot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ARMED_BY: ${{ inputs.armed_by }}
+        run: |
+          if [ -n "$ARMED_BY" ]; then why="armed by run $ARMED_BY"; else why="pause file removed"; fi
+          echo "Starting the landing robot ($why)"
+          gh workflow run land.yml --ref main -f rearm_run="$GITHUB_RUN_ID"
+          echo "Landing robot started ($why)." >> "$GITHUB_STEP_SUMMARY"

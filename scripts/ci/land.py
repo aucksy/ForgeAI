@@ -38,6 +38,7 @@ Every run looks at EVERY land/ branch, so a run that GitHub drops from the one-a
 
 Commands:
   sweep                    land.yml: act on every land/ branch (needs GITHUB_TOKEN, GITHUB_REPOSITORY, a full clone)
+  rearm                    land.yml's last step: start land-rearm.yml when a sweep left work the robot can move on by itself
   status [branch]          what the robot would do now; read-only (a plain script for helpers; no model needed)
   direct-check --base B --head H
                            the laptop hook (red_main_guard.py) asks this before a push straight to main: exit 0 = only
@@ -53,7 +54,9 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
+from datetime import datetime, timedelta, timezone
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -69,6 +72,8 @@ APP_JSON = "apps/mobile/app.json"
 MAX_RETRIES = 2
 KICK_AFTER_S = 600
 STUCK_AFTER_S = 24 * 3600
+REARM_STOP_AT = 6  # landing-train D: this many unfinished sweeps in a row stop the re-arming (critic finding 8)
+REARM_SLEEP_MIN = 28  # landing-train D: a sweep that leaves work waiting arms the next one this much later
 RED = ("failure", "timed_out", "startup_failure")
 # Inputs land.py gives a push-on-main workflow it starts after a landing ({before}/{after} are filled in).
 KNOWN_INPUTS = {"qa-autostart.yml": {"before": "{before}", "after": "{after}", "live": "true"}}
@@ -413,6 +418,42 @@ def after_move(action, start_main, main_now):
     Once this run has moved main (it landed a branch), a later "rebase and land at once" would put two changes on
     main that were never tested together: it becomes a plain rebase, so the branch is tested with the new main."""
     return "rebase" if action == "rebase_land" and main_now != start_main else action
+
+
+def wait_reason(a, st):
+    """PURE. landing-train D (design.md D): why a branch whose final action is `a` waits on something the robot can
+    move on by itself (so the sweep arms its next run), or None (red, phones_red, held, paused: a person moves them)."""
+    if a == "wait":
+        return "CI or main's check is going"
+    if a in ("kick", "retry"):
+        return "ci.yml started"
+    if a in ("rebase", "rebase_land"):
+        return None if (st.get("conflict") or st.get("deleted") or st.get("landed")) else "rebased, CI started"
+    if a == "phones_wait":
+        ph = st.get("phones") or {}
+        if ph.get("later") or any(r in ("wait", "missing", "retry") for r, _ in (ph.get("results") or {}).values()):
+            return "phone tests going or due"
+        return None  # only items cancelled with a name: a person moves them
+    if a == "land":
+        return "main moved while landing" if st.get("land_failed") else None
+    return None
+
+
+def note_wait(waits, b, a, st):
+    """PURE apart from appending: records branch b's wait (design.md D), when it has one."""
+    w = wait_reason(a, st)
+    if w is not None:
+        waits.append((b, w))
+
+
+def rearm_plan(waits):
+    """PURE. The plan land.py rearm reads after the sweep."""
+    return {"wanted": bool(waits), "why": "; ".join(f"{b}: {w}" for b, w in waits), "sleep_minutes": REARM_SLEEP_MIN}
+
+
+def sweep_event(env):
+    """PURE. A re-arm run (REARM_RUN set) reads like a timer run, so parked() lets it read the parked branches."""
+    return "schedule" if env.get("REARM_RUN") else env.get("GITHUB_EVENT_NAME", "")
 
 
 def stale_runs(runs, key):
@@ -786,6 +827,7 @@ def do_land(st, main_sha, lines):
     b, sha = st["branch"], st["head"]
     if not git_ok("push", "origin", f"{sha}:refs/heads/main"):
         say(lines, f"- {b}: main moved while landing; it is rebased on the next run")
+        st["land_failed"] = True  # landing-train D: wait_reason re-arms
         return main_sha
     say(lines, f"- **{b}: LANDED** main {main_sha[:12]} -> {sha[:12]} (the commit CI passed on)")
     start_followups(main_sha, sha, lines)
@@ -801,12 +843,14 @@ def do_rebase(st, main_sha, lines, land_now):
         git_ok("rebase", "--abort")
         say(lines, f"- **{b}: CONFLICT** rebasing onto main {main_sha[:12]}; nothing landed, branch kept. Its owner: "
                    f"git fetch; git rebase origin/main; fix; git push --force-with-lease origin HEAD:{b}")
+        st["conflict"] = True  # landing-train D: a person moves it, no re-arm
         return main_sha
     new = git("rev-parse", "HEAD")
     if new != main_sha:
         new = follow_rebase(git("merge-base", main_sha, head, check=False) or main_sha, head, new, main_sha)
     if new == main_sha:
         say(lines, f"- {b}: everything in it is already on main; branch deleted")
+        st["deleted"] = True  # landing-train D: nothing left to wait for
         delete_branch(b, head)
         return main_sha
     if not git_ok("push", f"--force-with-lease=refs/heads/{b}:{head}", "origin", f"{new}:refs/heads/{b}"):
@@ -820,6 +864,7 @@ def do_rebase(st, main_sha, lines, land_now):
         say(lines, f"- **{b}: LANDED** {new[:12]} (CI passed on {head[:12]}; main had moved only by paperwork, "
                    "which no test reads); ci.yml started on main for this commit")
         dispatch(CI_FILE, "main")
+        st["landed"] = True  # landing-train D: nothing left to wait for
         start_followups(main_sha, new, lines)
         delete_branch(b, new)
         return new
@@ -833,7 +878,7 @@ def sweep(dry=False, only=None):
     lines = []
     _GET_MEMO.clear()
     API.update(calls=0, left=None)
-    event = os.environ.get("GITHUB_EVENT_NAME", "")
+    event = sweep_event(os.environ)  # landing-train D: a re-arm run reads parked branches like a timer run
     git("fetch", "--quiet", "origin", "+refs/heads/main:refs/remotes/origin/main")
     main_sha = git("rev-parse", "refs/remotes/origin/main")
     start_main = main_sha  # R-1076: after_move() compares with it
@@ -847,6 +892,7 @@ def sweep(dry=False, only=None):
     budget = {"journeys": False}
     deadline = time.time() + PLAN_BUDGET_S
     states, parked_list = [], []
+    waits = []  # landing-train D: (branch, why) for every branch that waits on something the robot moves by itself
     for b, head in found:
         try:
             low = API["left"] is not None and API["left"] < PARK_BELOW_LEFT  # known after the first branch's reads
@@ -856,6 +902,8 @@ def sweep(dry=False, only=None):
             states.append(state(b, head, main_sha, paused, now, deadline))
         except Exception as e:  # one broken branch never stops the others
             say(lines, f"- {b}: could not read its state ({type(e).__name__}: {e})")
+            if not dry:
+                waits.append((b, "its state could not be read"))
     if parked_list:
         say(lines, f"Parked (no push for {PARK_AFTER_S // 3600} h and {API['left']} GitHub API calls left this hour; "
                    "the next timer run reads them): " + ", ".join(parked_list))
@@ -864,51 +912,57 @@ def sweep(dry=False, only=None):
         say(lines, "**Stuck over 24 h:** " + ", ".join(s["branch"] for s in stuck))
     for st in sorted(states, key=lambda s: -s["age"]):
         a, b = after_move(st["action"], start_main, main_sha), st["branch"]
-        ph = st.get("phones")
-        if ph and ph.get("skip"):
-            say(lines, f"  {b}: phone tests skipped: {ph['skip']}")
-        if ph and ph["key"] and ph["items"] and not dry and not paused:
-            low = api_budget_low()
-            if low:
-                say(lines, f"  {b}: phone runs start at a later robot run: GitHub API budget low "
-                           f"({API['left']} calls left this hour)")
-            start_phones_safely(st, lines, budget, start=not low)
-        if dry or a in ("wait", "paused", "held", "phones_wait"):
-            extra = f" ({st['hold']})" if st.get("hold") else ""
-            if st["red_run"]:
-                extra += f" (red run {st['red_run']['id']}: {st['red_run'].get('html_url', '')})"
-            if ph:
-                extra += " " + phone_line(ph)
-            say(lines, f"- {b}: {a} (CI {st['verdict']} on {st['head'][:12]}){extra}")
-            continue
         try:
-            if a == "land":
-                main_sha = do_land(st, main_sha, lines)
-            elif a in ("rebase", "rebase_land"):
-                main_sha = do_rebase(st, main_sha, lines, land_now=(a == "rebase_land"))
-            elif a in ("kick", "retry"):
-                dispatch(CI_FILE, b)
-                say(lines, f"- {b}: {'no CI run 10 min after the push' if a == 'kick' else 'CI was cancelled'}; "
-                           f"ci.yml started on it")
-            elif a == "red":
-                rr = st["red_run"]
-                jobs = ", ".join(failed_jobs(rr["id"])) if rr else "only cancelled runs"
-                say(lines, f"- **{b}: RED** on {st['head'][:12]}; main untouched, branch kept for its owner. "
-                           + (f"Run {rr['id']} ({rr.get('html_url', '')}), failed: {jobs}" if rr else jobs))
-            elif a == "phones_red":
-                bad = [(it["id"], st["phones"]["results"][it["id"]][1]) for it in st["phones"]["items"]
-                       if st["phones"]["results"][it["id"]][0] == "fail"]
-                txt = "; ".join(f"{i}: run {r['id']} ({r.get('html_url', '')})"
-                                + ("" if r.get("conclusion") in RED else ", cancelled twice") for i, r in bad)
-                say(lines, f"- **{b}: PHONES RED** on {st['head'][:12]} (change key {st['phones']['key']}); main "
-                           f"untouched, branch kept for its owner. {txt}. Fix the app or the test and push; a runner "
-                           "fault with no file change: gh run rerun <id> --failed")
-        except LandError as e:
-            say(lines, f"- **{b}: ROBOT ERROR** {e}")
-            api_line(lines)
-            write_summary(lines)
-            raise
+            ph = st.get("phones")
+            if ph and ph.get("skip"):
+                say(lines, f"  {b}: phone tests skipped: {ph['skip']}")
+            if ph and ph["key"] and ph["items"] and not dry and not paused:
+                low = api_budget_low()
+                if low:
+                    say(lines, f"  {b}: phone runs start at a later robot run: GitHub API budget low "
+                               f"({API['left']} calls left this hour)")
+                start_phones_safely(st, lines, budget, start=not low)
+            if dry or a in ("wait", "paused", "held", "phones_wait"):
+                extra = f" ({st['hold']})" if st.get("hold") else ""
+                if st["red_run"]:
+                    extra += f" (red run {st['red_run']['id']}: {st['red_run'].get('html_url', '')})"
+                if ph:
+                    extra += " " + phone_line(ph)
+                say(lines, f"- {b}: {a} (CI {st['verdict']} on {st['head'][:12]}){extra}")
+                continue
+            try:
+                if a == "land":
+                    main_sha = do_land(st, main_sha, lines)
+                elif a in ("rebase", "rebase_land"):
+                    main_sha = do_rebase(st, main_sha, lines, land_now=(a == "rebase_land"))
+                elif a in ("kick", "retry"):
+                    dispatch(CI_FILE, b)
+                    say(lines, f"- {b}: {'no CI run 10 min after the push' if a == 'kick' else 'CI was cancelled'}; "
+                               f"ci.yml started on it")
+                elif a == "red":
+                    rr = st["red_run"]
+                    jobs = ", ".join(failed_jobs(rr["id"])) if rr else "only cancelled runs"
+                    say(lines, f"- **{b}: RED** on {st['head'][:12]}; main untouched, branch kept for its owner. "
+                               + (f"Run {rr['id']} ({rr.get('html_url', '')}), failed: {jobs}" if rr else jobs))
+                elif a == "phones_red":
+                    bad = [(it["id"], st["phones"]["results"][it["id"]][1]) for it in st["phones"]["items"]
+                           if st["phones"]["results"][it["id"]][0] == "fail"]
+                    txt = "; ".join(f"{i}: run {r['id']} ({r.get('html_url', '')})"
+                                    + ("" if r.get("conclusion") in RED else ", cancelled twice") for i, r in bad)
+                    say(lines, f"- **{b}: PHONES RED** on {st['head'][:12]} (change key {st['phones']['key']}); main "
+                               f"untouched, branch kept for its owner. {txt}. Fix the app or the test and push; a "
+                               "runner fault with no file change: gh run rerun <id> --failed")
+            except LandError as e:
+                say(lines, f"- **{b}: ROBOT ERROR** {e}")
+                api_line(lines)
+                write_summary(lines)
+                raise
+        finally:  # landing-train D: runs after continue, a normal end and a rising LandError
+            if not dry:
+                note_wait(waits, b, a, st)
     api_line(lines)
+    if not dry:
+        write_rearm(waits)  # landing-train D: the only call; a robot error leaves no file ("did not finish")
     write_summary(lines)
     return lines
 
@@ -923,6 +977,104 @@ def write_summary(lines):
     if p:
         with open(p, "a", encoding="utf-8") as f:
             f.write("### Landing robot (R-929)\n\n" + "\n".join(lines) + "\n")
+
+
+def rearm_path(env=os.environ):
+    """landing-train D: where the sweep leaves its plan for the step "Arm the next sweep (land-train D)"."""
+    return os.path.join(env.get("RUNNER_TEMP") or tempfile.gettempdir(), "land-rearm.json")
+
+
+def write_rearm(waits):
+    with open(rearm_path(), "w", encoding="utf-8") as f:
+        f.write(json.dumps(rearm_plan(waits)))
+
+
+# ------------------------------------------------------------------------------------------------- rearm
+ARM_STEP = "Arm the next sweep (land-train D)"
+SWEEP_STEP = "Land what is green"
+
+
+def land_job(jobs):
+    """PURE. landing-train D: the robot job of one land.yml run that armed (or tried to arm) its next sweep: the job
+    named "land" that was not skipped and whose step ARM_STEP ran. None for dry sweeps, skipped workflow_run starts
+    and runs from before landing-train."""
+    for j in jobs or []:
+        if j.get("name") != "land" or j.get("conclusion") == "skipped":
+            continue
+        if any(st.get("name") == ARM_STEP and st.get("conclusion") != "skipped" for st in j.get("steps") or []):
+            return j
+    return None
+
+
+def sweep_finished(job):
+    """PURE. True when the job's step "Land what is green" succeeded (not failed, skipped after a failed self-test,
+    or cancelled). GitHub's API returns no step summary, so this reads the step's result."""
+    return any(st.get("name") == SWEEP_STEP and st.get("conclusion") == "success" for st in job.get("steps") or [])
+
+
+def unfinished_before(run_id, gh=None):
+    """The number of land.yml runs right before this one whose sweep did not finish, newest first, up to REARM_STOP_AT
+    (critic 2 finding 6: read from GitHub's run list, so every wake keeps the count, not only a re-arm chain)."""
+    gh = gh or api
+    k = 0
+    try:
+        runs = gh("/repos/aucksy/ForgeAI/actions/workflows/land.yml/runs?status=completed&per_page=20")
+        for r in runs.get("workflow_runs", []):
+            if str(r.get("id")) == str(run_id):
+                continue
+            j = land_job(gh(f"/repos/aucksy/ForgeAI/actions/runs/{r.get('id')}/jobs").get("jobs", []))
+            if j is None:
+                continue  # a dry sweep or a skipped start: it neither counts nor breaks the chain
+            if sweep_finished(j):
+                break
+            k += 1
+            if k >= REARM_STOP_AT:
+                break
+    except Exception as e:
+        print(f"::warning::Could not read earlier robot runs: {e}; counted {k} so far.", flush=True)
+    return k
+
+
+def rearm(path=None, now=None, run_id=None, start=None, gh=None, env=os.environ):
+    """landing-train D (design.md D), land.yml's last step: arm one next sweep 28 minutes later while work waits."""
+    run_id = str(run_id or env.get("GITHUB_RUN_ID", ""))
+    summary = env.get("GITHUB_STEP_SUMMARY")
+
+    def tell(line):
+        print(line, flush=True)
+        if summary:
+            with open(summary, "a", encoding="utf-8") as f:
+                f.write(line + "\n")
+
+    try:
+        with open(path or rearm_path(), encoding="utf-8") as f:
+            plan = json.loads(f.read())
+        if not isinstance(plan, dict):
+            plan = None
+    except (OSError, ValueError):
+        plan = None
+    if plan is not None:
+        tell("Sweep finished: yes")
+    else:  # the self-test failed, the sweep failed, or a robot error: the sweep did not finish
+        n = unfinished_before(run_id, gh) + 1
+        tell(f"Sweep finished: no (did not finish {n} in a row)")
+        if n >= REARM_STOP_AT:
+            tell(f"::warning::The landing robot did not finish {REARM_STOP_AT} sweeps in a row; re-arming stopped. "
+                 f'Look at the step "Robot self-test (seconds)" or "Land what is green" of run {run_id}. A push to a '
+                 "land/ branch or the end of a test run wakes it again.")
+            return 0
+        plan = {"wanted": True, "why": f"the sweep did not finish ({n} in a row)"}
+    if not plan.get("wanted"):
+        print("No re-arm: nothing waits that the robot can move on by itself.", flush=True)
+        return 0
+    try:
+        (start or dispatch)("land-rearm.yml", "main", {"armed_by": run_id, "sleep_minutes": str(REARM_SLEEP_MIN)})
+    except (urllib.error.URLError, OSError) as e:
+        print(f"::warning::Re-arm not started: {e}. The next run end or the timer still wakes the robot.", flush=True)
+        return 0
+    at = (now or datetime.now(timezone.utc)).astimezone(timezone.utc) + timedelta(minutes=REARM_SLEEP_MIN)
+    print(f"Next sweep armed for {at:%H:%M} UTC (re-arm by run {run_id}: {plan.get('why', '')})", flush=True)
+    return 0
 
 
 # ------------------------------------------------------------------------------------------------- direct-check
@@ -966,6 +1118,8 @@ def main(argv):
     if cmd == "sweep":
         sweep()
         return 0
+    if cmd == "rearm":
+        return rearm()
     if cmd == "status":
         sweep(dry=True, only=argv[1] if len(argv) > 1 else None)
         return 0

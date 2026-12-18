@@ -538,7 +538,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
 
 ## 6. D: the robot wakes itself (scripts/ci/land.py, .github/workflows/land.yml, new land-rearm.yml)
 
-- [ ] 6.1 scripts/ci/land.py, pure parts: add `REARM_SLEEP_MIN = 28` near `STUCK_AFTER_S`; add
+- [x] 6.1 scripts/ci/land.py, pure parts: add `REARM_SLEEP_MIN = 28` near `STUCK_AFTER_S`; add
       `def wait_reason(a, st):` (PURE) returning: "wait" -> "CI or main's check is going"; "kick" or "retry" ->
       "ci.yml started"; "rebase" or "rebase_land" -> None when `st.get("conflict") or st.get("deleted") or
       st.get("landed")`, else "rebased, CI started"; "phones_wait" -> "phone tests going or due" when
@@ -568,7 +568,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       "GITHUB_EVENT_NAME": "workflow_dispatch"}) == "schedule"` and `sweep_event({"GITHUB_EVENT_NAME": "push"}) ==
       "push"`. Proof: fails before (no such functions).
 
-- [ ] 6.2 scripts/ci/land.py `sweep` and the action functions: `do_rebase` sets `st["conflict"] = True` in its CONFLICT
+- [x] 6.2 scripts/ci/land.py `sweep` and the action functions: `do_rebase` sets `st["conflict"] = True` in its CONFLICT
       branch, `st["deleted"] = True` in its "already on main; branch deleted" branch and `st["landed"] = True` in its
       land_now success branch; `do_land` sets `st["land_failed"] = True` in its "main moved while landing" branch. In
       `sweep` (design.md D, critic finding 11): `event = os.environ.get("GITHUB_EVENT_NAME", "")` becomes `event =
@@ -595,7 +595,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       whose why is "the sweep did not finish (1 in a row)" (a robot error re-arms, it never sleeps); (f) negative: one branch that is red writes `{"wanted":
       false, "why": "", "sleep_minutes": 28}`. Proof: fails before.
 
-- [ ] 6.3 [proof below] scripts/ci/land.py command `rearm` (design.md D): in `main`, `if cmd == "rearm": return
+- [x] 6.3 [proof below] scripts/ci/land.py command `rearm` (design.md D): in `main`, `if cmd == "rearm": return
       rearm()`; `REARM_STOP_AT = 6`. The count of earlier unfinished runs comes from GitHub's list of earlier
       land.yml runs, never from an input (critic 2 finding 6, answered 18 Dec 2026: any wake, not only a re-arm
       chain, keeps the count). Add PURE `def land_job(jobs):` -> the job named "land" whose conclusion is not
@@ -644,7 +644,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       `sweep_finished` each get a direct subTest table (skipped job, skipped re-arm step, missing re-arm step, normal;
       Land step success, failure, skipped, cancelled). Proof: fails before ("unknown command rearm").
 
-- [ ] 6.4 [proof below] .github/workflows/land.yml: (1) under `name:` add `run-name: ${{ inputs.rearm_run && format('Land robot
+- [x] 6.4 [proof below] .github/workflows/land.yml: (1) under `name:` add `run-name: ${{ inputs.rearm_run && format('Land robot
       (re-arm {0})', inputs.rearm_run) || inputs.after_run && format('Land robot (told by run {0})', inputs.after_run)
       || 'Land robot' }}`; (2) a workflow_dispatch input `rearm_run:` with description "landing-train D: the re-arm
       run that started this robot (land-rearm.yml)", `required: false`, `default: ""` (no count input: the count
@@ -664,7 +664,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       push. Proof: fails before; test_flows_gate.py's
       test_land_yml_starts_on_pushes_and_phone_runs still passes.
 
-- [ ] 6.5 [proof below] New .github/workflows/land-rearm.yml with exactly this content (design.md D, critic finding
+- [x] 6.5 [proof below] New .github/workflows/land-rearm.yml with exactly this content (design.md D, critic finding
       9). Proof: the RearmWorkflows test also reads it: it holds "group: land-rearm", "cancel-in-progress: true",
       "timeout-minutes: 40", "gh workflow run land.yml --ref main -f rearm_run=", "actions: write",
       "if: github.event_name == 'workflow_dispatch'" and "Land robot re-arm (pause file changed)"; negative:
@@ -745,7 +745,7 @@ jobs:
           echo "Landing robot started ($why)." >> "$GITHUB_STEP_SUMMARY"
 ```
 
-- [ ] 6.6 New scripts/ci/sweep_gaps.py `<YYYY-MM-DD>` (design.md D "Proof"; GETs only, through `gh api`, never a
+- [x] 6.6 New scripts/ci/sweep_gaps.py `<YYYY-MM-DD>` (design.md D "Proof"; GETs only, through `gh api`, never a
       write): (1) list land.yml runs created that UTC day and the next UTC day
       (`/repos/aucksy/ForgeAI/actions/workflows/land.yml/runs?created=<day>&per_page=100`, all pages; the next day
       is read only to find the next start after the day's last runs); (2) for each run, GET
@@ -790,7 +790,7 @@ jobs:
       fails before (no module); passes locally (`python -m unittest
       discover -s scripts/ci -p test_sweep_gaps.py`, seconds).
 
-- [ ] 6.7 [scripts/ci/land.py] Commit 6.1 to 6.6 as "landing-train D: the landing robot arms its own next sweep while work waits". Proof:
+- [x] 6.7 [scripts/ci/land.py] Commit 6.1 to 6.6 as "landing-train D: the landing robot arms its own next sweep while work waits". Proof:
       test_land.py and test_sweep_gaps.py pass in the branch's CI; the land.yml self-test step runs test_land.py.
 
 ## 7. E: one named cancel (scripts/ci/cancel_run.py, scripts/ci/land.py)

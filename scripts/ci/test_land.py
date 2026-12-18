@@ -17,6 +17,23 @@ import land  # noqa: E402
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 WF = os.path.join(ROOT, ".github", "workflows")
 
+# landing-train D: land.yml runs this self-test in the same job as the sweep, and a test sweep writes land-rearm.json
+# to RUNNER_TEMP. Left in the job's own RUNNER_TEMP, that file would make a sweep that later fails (or a self-test
+# that fails) read as "Sweep finished: yes", so every test here writes to a folder of its own.
+_JOB_RUNNER_TEMP = os.environ.get("RUNNER_TEMP")
+
+
+def setUpModule():
+    import tempfile
+    os.environ["RUNNER_TEMP"] = tempfile.mkdtemp()
+
+
+def tearDownModule():
+    if _JOB_RUNNER_TEMP is None:
+        os.environ.pop("RUNNER_TEMP", None)
+    else:
+        os.environ["RUNNER_TEMP"] = _JOB_RUNNER_TEMP
+
 
 def run(status="completed", conclusion="success", event="push"):
     return {"status": status, "conclusion": conclusion, "event": event, "id": 1}
@@ -923,6 +940,450 @@ class FasterCheckRobot(unittest.TestCase):
             text = "\n".join(land.sweep())
         self.assertEqual(sp.call_args.kwargs, {"start": False})  # old runs are still cancelled (plan review C6)
         self.assertIn("GitHub API budget low (5 calls left this hour)", text)
+
+
+def _rrun(n, attempt=1, status="completed", conclusion="success", actor=None):
+    r = {"id": n, "run_attempt": attempt, "status": status, "conclusion": conclusion}
+    if actor:
+        r["triggering_actor"] = {"login": actor}
+    return r
+
+
+# landing-train D: design.md's robot table, phone verdict rows x the 3 action columns. Each cell: (action, re-arms).
+ROBOT_TABLE = {
+    "passed": ({"a": ("pass", _rrun(1))},
+               [("land", False), ("rebase", True), ("wait", True)]),
+    "going": ({"a": ("wait", _rrun(2, 1, "in_progress", None))},
+              [("phones_wait", True), ("rebase", True), ("wait", True)]),
+    "missing": ({"a": ("missing", None)},
+                [("phones_wait", True), ("rebase", True), ("wait", True)]),
+    "red": ({"a": ("fail", _rrun(3, 1, "completed", "failure"))},
+            [("phones_red", False), ("phones_red", False), ("wait", True)]),
+    "re-running bot": ({"a": ("wait", _rrun(4, 2, "in_progress", None, "github-actions[bot]"))},
+                       [("phones_wait", True), ("rebase", True), ("wait", True)]),
+    "re-running person": ({"a": ("wait", _rrun(5, 2, "in_progress", None, "aucksy"))},
+                          [("phones_wait", True), ("rebase", True), ("wait", True)]),
+    "cancelled with a name": ({"a": ("cancelled", _rrun(6, 1, "completed", "cancelled"))},
+                              [("phones_wait", False), ("rebase", True), ("wait", True)]),
+    "cancelled with no name first": ({"a": ("retry", _rrun(7, 1, "completed", "cancelled"))},
+                                     [("phones_wait", True), ("rebase", True), ("wait", True)]),
+    "cancelled with no name second": ({"a": ("fail", _rrun(8, 1, "completed", "cancelled"))},
+                                      [("phones_red", False), ("phones_red", False), ("wait", True)]),
+    "stale key": ({"a": ("missing", None)},
+                  [("phones_wait", True), ("rebase", True), ("wait", True)]),
+    "no phone tests": ({},
+                       [("land", False), ("rebase", True), ("wait", True)]),
+}
+ROBOT_COLUMNS = (("CI pass, main inside", "land"), ("CI pass, main moved by code", "rebase"), ("CI going", "wait"))
+
+
+class RobotTable(unittest.TestCase):
+    """landing-train D (design.md "Decision tables", robot): one subTest per cell; the action and whether it re-arms."""
+
+    def test_every_cell(self):
+        self.assertEqual(len(ROBOT_TABLE), 11)
+        for row, (results, cells) in ROBOT_TABLE.items():
+            for (col, base), (want, rearms) in zip(ROBOT_COLUMNS, cells):
+                with self.subTest(f"{row} / {col}"):
+                    a = land.gate_phones(base, land.phones_verdict(results))
+                    self.assertEqual(a, want)
+                    st = {"branch": "land/x", "phones": {"key": K, "items": [{"id": i} for i in results],
+                                                         "results": results}}
+                    waits = []
+                    land.note_wait(waits, "land/x", a, st)
+                    self.assertEqual(bool(waits), rearms, waits)
+                    if base == "wait":
+                        self.assertEqual(waits, [("land/x", "CI or main's check is going")])
+
+    def test_reasons(self):
+        self.assertEqual(land.wait_reason("kick", {}), "ci.yml started")
+        self.assertEqual(land.wait_reason("retry", {}), "ci.yml started")
+        self.assertEqual(land.wait_reason("rebase", {}), "rebased, CI started")
+        self.assertEqual(land.wait_reason("rebase_land", {}), "rebased, CI started")
+        self.assertEqual(land.wait_reason("land", {"land_failed": True}), "main moved while landing")
+        self.assertEqual(land.wait_reason("phones_wait", {"phones": {"later": True, "results": {}}}),
+                         "phone tests going or due")
+        self.assertEqual(land.wait_reason("phones_wait", {"phones": {"results": {"a": ("missing", None)}}}),
+                         "phone tests going or due")
+
+    def test_paused_held_and_red_never_rearm(self):
+        for a in ("paused", "held", "red", "phones_red"):
+            with self.subTest(a):
+                self.assertIsNone(land.wait_reason(a, {}))
+        waits = []
+        land.note_wait(waits, "land/x", "paused", {})
+        self.assertEqual(waits, [])
+
+    def test_rearm_plan(self):
+        self.assertEqual(land.rearm_plan([("land/x", "ci.yml started"), ("land/y", "CI or main's check is going")]),
+                         {"wanted": True, "why": "land/x: ci.yml started; land/y: CI or main's check is going",
+                          "sleep_minutes": 28})
+        self.assertEqual(land.rearm_plan([]), {"wanted": False, "why": "", "sleep_minutes": 28})
+
+    def test_a_rearm_run_reads_like_a_timer_run(self):
+        self.assertEqual(land.sweep_event({"REARM_RUN": "5", "GITHUB_EVENT_NAME": "workflow_dispatch"}), "schedule")
+        self.assertEqual(land.sweep_event({"GITHUB_EVENT_NAME": "push"}), "push")
+        self.assertEqual(land.sweep_event({"REARM_RUN": "", "GITHUB_EVENT_NAME": "push"}), "push")
+
+
+
+class SelfTestFolder(unittest.TestCase):
+    """landing-train D (build find): no test sweep writes land-rearm.json into the land.yml job's RUNNER_TEMP."""
+
+    def test_sweep_tests_write_to_a_folder_of_their_own(self):
+        self.assertTrue(os.environ.get("RUNNER_TEMP"))
+        self.assertNotEqual(os.environ["RUNNER_TEMP"], _JOB_RUNNER_TEMP)
+
+
+def _st(b, action, age, **kw):
+    return {"branch": b, "head": "h" * 40, "verdict": "pass", "action": action, "age": age, "retries": 0,
+            "red_run": None, "hold": None, "phones": None, **kw}
+
+
+class SweepRearm(unittest.TestCase):
+    """landing-train D (task 6.2): the sweep leaves a wait file only when it finished; dry sweeps leave none."""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.mkdtemp()
+        env = mock.patch.dict(os.environ, {"RUNNER_TEMP": self.tmp, "GITHUB_RUN_ID": "99"})
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("GITHUB_STEP_SUMMARY", None)
+        os.environ.pop("REARM_RUN", None)
+
+    def go(self, states, dry=False, do_land=None):
+        """states: {branch: st or an exception to raise from state()}; the older branch (bigger age) comes first."""
+        def fake_state(b, *a, **k):
+            v = states[b]
+            if isinstance(v, Exception):
+                raise v
+            return v
+        patches = [mock.patch.object(land, "git", lambda *a, **k: "m" * 40 if "rev-parse" in a else ""),
+                   mock.patch.object(land, "git_ok", lambda *a, **k: False),
+                   mock.patch.object(land, "branches", lambda *a, **k: [(b, "h" * 40) for b in states]),
+                   mock.patch.object(land, "write_summary", lambda *a, **k: None),
+                   mock.patch.object(land, "api", lambda *a, **k: {"workflow_runs": []}),
+                   mock.patch.object(land, "dispatch", mock.Mock()),
+                   mock.patch.object(land, "state", fake_state)]
+        if do_land:
+            patches.append(mock.patch.object(land, "do_land", do_land))
+        for pt in patches:
+            pt.start()
+            self.addCleanup(pt.stop)
+        return land.sweep(dry=dry)
+
+    def plan(self):
+        with open(land.rearm_path(), encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_a_a_branch_waiting_on_ci_arms(self):
+        self.go({"land/x": _st("land/x", "wait", 10)})
+        self.assertEqual(self.plan(), {"wanted": True, "why": "land/x: CI or main's check is going",
+                                       "sleep_minutes": 28})
+
+    def test_b_a_conflict_a_deleted_or_a_landed_rebase_waits_on_nothing(self):
+        for k in ("conflict", "deleted", "landed"):
+            with self.subTest(k):
+                self.assertIsNone(land.wait_reason("rebase", {k: True}))
+        self.assertIsNone(land.wait_reason("land", {}))
+
+    def test_c_a_state_that_could_not_be_read_arms(self):
+        self.go({"land/y": RuntimeError("no answer")})
+        self.assertEqual(self.plan(), {"wanted": True, "why": "land/y: its state could not be read",
+                                       "sleep_minutes": 28})
+
+    def test_d_a_dry_sweep_writes_no_file(self):
+        self.go({"land/x": _st("land/x", "wait", 10), "land/y": RuntimeError("no answer")}, dry=True)
+        self.assertFalse(os.path.exists(land.rearm_path()))
+
+    def test_e_a_robot_error_leaves_no_file_and_rearm_counts_it(self):
+        import io
+        from contextlib import redirect_stdout
+
+        def boom(st, main_sha, lines):
+            raise land.LandError("git push failed")
+        with self.assertRaises(land.LandError):
+            self.go({"land/x": _st("land/x", "wait", 100), "land/y": _st("land/y", "land", 10)}, do_land=boom)
+        self.assertFalse(os.path.exists(land.rearm_path()))
+        start = mock.Mock()
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(land.rearm(start=start, gh=lambda path: {"workflow_runs": []}), 0)
+        self.assertEqual(start.call_count, 1)
+        self.assertIn("re-arm by run 99: the sweep did not finish (1 in a row)", out.getvalue())
+
+    def test_f_a_red_branch_arms_nothing(self):
+        self.go({"land/x": _st("land/x", "red", 10)})
+        self.assertEqual(self.plan(), {"wanted": False, "why": "", "sleep_minutes": 28})
+
+    def test_the_action_functions_mark_their_outcome(self):
+        lines = []
+        st = _st("land/x", "land", 10)
+        with mock.patch.object(land, "git_ok", lambda *a, **k: False):
+            land.do_land(st, "m" * 40, lines)
+        self.assertTrue(st["land_failed"])
+        self.assertEqual(land.wait_reason("land", st), "main moved while landing")
+        st = _st("land/x", "rebase", 10)
+        with mock.patch.object(land, "git", lambda *a, **k: ""), \
+                mock.patch.object(land, "git_ok", lambda *a, **k: True), \
+                mock.patch.object(land.subprocess, "run", lambda *a, **k: mock.Mock(returncode=1)):
+            land.do_rebase(st, "m" * 40, lines, land_now=False)
+        self.assertTrue(st["conflict"])
+        self.assertIsNone(land.wait_reason("rebase", st))
+
+
+
+ARM = "Arm the next sweep (land-train D)"
+
+
+def _job(kind):
+    """One earlier land.yml run's jobs: finished | unfinished | dry | skipped job."""
+    if kind == "skipped job":
+        return [{"name": "land", "conclusion": "skipped", "steps": []}]
+    land_step = "success" if kind in ("finished", "dry") else "failure"
+    arm = "skipped" if kind == "dry" else "success"
+    return [{"name": "land", "conclusion": "success" if land_step == "success" else "failure",
+             "steps": [{"name": "Robot self-test (seconds)", "conclusion": "success"},
+                       {"name": "Land what is green", "conclusion": land_step},
+                       {"name": ARM, "conclusion": arm}]}]
+
+
+class FakeGh:
+    """GitHub's list of earlier land.yml runs, newest first, and each run's jobs."""
+
+    def __init__(self, kinds, ids=None, list_error=None):
+        self.ids = ids or [98 - i for i in range(len(kinds))]
+        self.kinds = dict(zip(self.ids, kinds))
+        self.list_error = list_error
+        self.calls = []
+
+    def __call__(self, path):
+        self.calls.append(path)
+        if path == "/repos/aucksy/ForgeAI/actions/workflows/land.yml/runs?status=completed&per_page=20":
+            if self.list_error:
+                raise self.list_error
+            return {"workflow_runs": [{"id": i, "event": ("push", "schedule")[n % 2]} for n, i in enumerate(self.ids)]}
+        for i, kind in self.kinds.items():
+            if path == f"/repos/aucksy/ForgeAI/actions/runs/{i}/jobs":
+                return {"jobs": _job(kind)}
+        raise AssertionError(path)
+
+
+class RearmCommand(unittest.TestCase):
+    """landing-train D (task 6.3): land.py rearm."""
+
+    def setUp(self):
+        import tempfile
+        from datetime import datetime, timezone
+        self.tmp = tempfile.mkdtemp()
+        self.now = datetime(2026, 12, 18, 10, 5, tzinfo=timezone.utc)
+        self.summary = os.path.join(self.tmp, "summary.md")
+
+    def go(self, plan=None, gh=None, start=None, raw=None, summary=False):
+        """plan: dict written as the wait file; None = no file. Returns (start mock, printed text, return code)."""
+        import io
+        from contextlib import redirect_stdout
+        path = os.path.join(self.tmp, "land-rearm.json")
+        if plan is not None or raw is not None:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(raw if raw is not None else json.dumps(plan))
+        start = start or mock.Mock()
+        env = {"GITHUB_RUN_ID": "99", **({"GITHUB_STEP_SUMMARY": self.summary} if summary else {})}
+        out = io.StringIO()
+        with redirect_stdout(out):
+            rc = land.rearm(path=path, now=self.now, start=start, gh=gh, env=env)
+        return start, out.getvalue(), rc
+
+    def never(self, path):
+        raise AssertionError("gh read " + path)
+
+    def test_a_wanted_file_arms_one_sweep(self):
+        start, out, rc = self.go({"wanted": True, "why": "land/x: ci.yml started", "sleep_minutes": 28}, gh=self.never)
+        start.assert_called_once_with("land-rearm.yml", "main", {"armed_by": "99", "sleep_minutes": "28"})
+        self.assertIn("Next sweep armed for 10:33 UTC (re-arm by run 99: land/x: ci.yml started)", out)
+        self.assertIn("Sweep finished: yes", out)
+        self.assertEqual(rc, 0)
+
+    def test_no_file_after_a_finished_sweep_is_one_in_a_row(self):
+        start, out, _ = self.go(gh=FakeGh(["finished"]))
+        self.assertEqual(start.call_count, 1)
+        self.assertIn("(re-arm by run 99: the sweep did not finish (1 in a row))", out)
+        self.assertIn("Sweep finished: no (did not finish 1 in a row)", out)
+
+    def test_unreadable_json_counts_as_no_file(self):
+        start, out, _ = self.go(raw="{not json", gh=FakeGh(["finished"]))
+        self.assertEqual(start.call_count, 1)
+        self.assertIn("the sweep did not finish (1 in a row)", out)
+
+    def test_the_count_reads_earlier_runs_whatever_woke_them(self):
+        gh = FakeGh(["unfinished"] * 4 + ["finished"])  # their events are push and schedule, not a re-arm chain
+        start, out, _ = self.go(gh=gh)
+        self.assertEqual(start.call_count, 1)
+        self.assertIn("the sweep did not finish (5 in a row)", out)
+        self.assertEqual(land.unfinished_before("99", gh), 4)
+
+    def test_the_6th_unfinished_in_a_row_stops_rearming(self):
+        gh = FakeGh(["unfinished", "dry", "unfinished", "skipped job", "unfinished", "unfinished", "unfinished"])
+        self.assertEqual(land.unfinished_before("99", gh), 5)
+        start, out, rc = self.go(gh=gh, summary=True)
+        start.assert_not_called()
+        stop = "::warning::The landing robot did not finish 6 sweeps in a row; re-arming stopped."
+        self.assertIn(stop, out)
+        self.assertIn('Look at the step "Robot self-test (seconds)" or "Land what is green" of run 99.', out)
+        with open(self.summary, encoding="utf-8") as f:
+            self.assertIn(stop, f.read())
+        self.assertEqual(rc, 0)
+
+    def test_a_finished_sweep_resets_the_count(self):
+        start, out, _ = self.go({"wanted": True, "why": "land/x: ci.yml started", "sleep_minutes": 28},
+                                gh=self.never)
+        self.assertEqual(start.call_count, 1)
+
+    def test_runs_that_cannot_be_read_still_rearm(self):
+        import urllib.error
+        start, out, _ = self.go(gh=FakeGh([], list_error=urllib.error.URLError("no answer")))
+        self.assertIn("::warning::Could not read earlier robot runs", out)
+        self.assertIn("the sweep did not finish (1 in a row)", out)
+        self.assertEqual(start.call_count, 1)
+
+    def test_this_run_is_not_counted(self):
+        gh = FakeGh(["unfinished", "finished"], ids=[99, 98])
+        self.assertEqual(land.unfinished_before("99", gh), 0)
+        start, out, _ = self.go(gh=gh)
+        self.assertIn("the sweep did not finish (1 in a row)", out)
+
+    def test_not_wanted_arms_nothing(self):
+        start, out, rc = self.go({"wanted": False, "why": "", "sleep_minutes": 28}, gh=self.never)
+        start.assert_not_called()
+        self.assertIn("No re-arm: nothing waits that the robot can move on by itself.", out)
+        self.assertEqual(rc, 0)
+
+    def test_a_refused_start_warns_and_ends_well(self):
+        import urllib.error
+        start = mock.Mock(side_effect=urllib.error.URLError("refused"))
+        _, out, rc = self.go({"wanted": True, "why": "land/x: ci.yml started", "sleep_minutes": 28}, start=start,
+                             gh=self.never)
+        self.assertIn("::warning::Re-arm not started", out)
+        self.assertNotIn("Next sweep armed", out)
+        self.assertEqual(rc, 0)
+
+    def test_the_command_is_known(self):
+        with mock.patch.object(land, "rearm", lambda: 0):
+            self.assertEqual(land.main(["rearm"]), 0)
+        self.assertIn("  rearm                    land.yml's last step: start land-rearm.yml when a sweep left work",
+                      land.__doc__)
+
+    def test_land_job(self):
+        normal = _job("finished")[0]
+        for name, jobs, want in (("skipped job", _job("skipped job"), None),
+                                 ("skipped re-arm step", _job("dry"), None),
+                                 ("missing re-arm step", [{**normal, "steps": normal["steps"][:2]}], None),
+                                 ("normal", [{"name": "tell-robot", "conclusion": "success", "steps": []}, normal],
+                                  normal)):
+            with self.subTest(name):
+                self.assertEqual(land.land_job(jobs), want)
+
+    def test_sweep_finished(self):
+        for c, want in (("success", True), ("failure", False), ("skipped", False), ("cancelled", False)):
+            with self.subTest(c):
+                self.assertEqual(land.sweep_finished({"steps": [{"name": "Land what is green", "conclusion": c}]}),
+                                 want)
+
+
+
+class RearmWorkflows(unittest.TestCase):
+    """landing-train D (tasks 6.4 and 6.5): land.yml arms its next sweep; land-rearm.yml sleeps, then starts it."""
+
+    def read(self, name):
+        with open(os.path.join(WF, name), encoding="utf-8") as f:
+            return f.read()
+
+    def test_land_yml_arms_its_next_sweep(self):
+        import yaml
+        t = self.read("land.yml")
+        for s in ("Arm the next sweep (land-train D)", "always() && inputs.dry != 'true'",
+                  "python3 scripts/ci/land.py rearm", "REARM_RUN: ${{ inputs.rearm_run }}", "group: land",
+                  "cancel-in-progress: false", "timeout-minutes: 30"):
+            self.assertIn(s, t)
+        self.assertNotIn("REARM_UNFINISHED", t)
+        self.assertNotIn("unfinished", t)
+        doc = yaml.safe_load(t)
+        on = doc.get("on", doc.get(True))
+        self.assertIn("rearm_run", on["workflow_dispatch"]["inputs"])
+        self.assertEqual(set(on), {"push", "workflow_run", "schedule", "workflow_dispatch"})
+        self.assertNotIn("paths", on["push"])
+
+    def test_land_rearm_yml_sleeps_then_starts_the_robot(self):
+        import yaml
+        t = self.read("land-rearm.yml")
+        for s in ("group: land-rearm", "cancel-in-progress: true", "timeout-minutes: 40",
+                  "gh workflow run land.yml --ref main -f rearm_run=", "actions: write",
+                  "if: github.event_name == 'workflow_dispatch'", "Land robot re-arm (pause file changed)"):
+            self.assertIn(s, t)
+        self.assertNotIn("unfinished", t)
+        doc = yaml.safe_load(t)
+        on = doc.get("on", doc.get(True))
+        self.assertEqual(on["push"]["branches"], ["main"])
+        self.assertEqual(on["push"]["paths"], ["docs/LAND-PAUSED.md"])
+        self.assertEqual(set(on["workflow_dispatch"]["inputs"]), {"armed_by", "sleep_minutes"})
+        self.assertEqual(land.PAUSE_FILE, "docs/LAND-PAUSED.md")
+
+    # Task 6.5 answer: armed_by is optional with default "" (a run with no input = the pause file was removed), so the
+    # family guard above passes as it is and a landed pause-file change starts land-rearm.yml with no inputs.
+    def test_land_rearm_armed_by_is_optional_and_empty_means_pause_file_removed(self):
+        import yaml
+        doc = yaml.safe_load(self.read("land-rearm.yml"))
+        on = doc.get("on", doc.get(True))
+        armed_by = on["workflow_dispatch"]["inputs"]["armed_by"]
+        self.assertFalse(armed_by.get("required"))
+        self.assertEqual(armed_by.get("default"), "")
+        w = [w for w in land.push_on_main_workflows(WF) if w["file"] == "land-rearm.yml"]
+        self.assertEqual(len(w), 1)
+        self.assertEqual(w[0]["required_inputs"], [])
+        out = land.followups([land.PAUSE_FILE], "a" * 40, "b" * 40, WF)
+        self.assertIn(("land-rearm.yml", {}), out)
+
+    def _run_start_step(self, armed_by):
+        """Runs the step "Start the landing robot" with a fake gh; returns (log, summary, gh calls)."""
+        import shutil
+        import subprocess
+        import tempfile
+        import yaml
+        bash = shutil.which("bash")
+        if not bash:
+            self.skipTest("no bash")
+        doc = yaml.safe_load(self.read("land-rearm.yml"))
+        step = [s for s in doc["jobs"]["rearm"]["steps"] if s["name"] == "Start the landing robot"][0]
+        self.assertEqual(step["env"]["ARMED_BY"], "${{ inputs.armed_by }}")
+        tmp = tempfile.mkdtemp()
+        fake = os.path.join(tmp, "gh")
+        with open(fake, "w", newline="\n") as f:
+            f.write('#!/bin/sh\necho "gh $*" >> "$GH_CALLS"\n')
+        os.chmod(fake, 0o755)
+        env = dict(os.environ, ARMED_BY=armed_by, GITHUB_RUN_ID="777", PATH=tmp + os.pathsep + os.environ["PATH"],
+                   GITHUB_STEP_SUMMARY=os.path.join(tmp, "summary.md"), GH_CALLS=os.path.join(tmp, "calls.txt"))
+        p = subprocess.run([bash, "-e", "-c", step["run"]], env=env, capture_output=True, text=True, timeout=30)
+        self.assertEqual(p.returncode, 0, p.stderr)
+
+        def text(name):
+            path = os.path.join(tmp, name)
+            return open(path, encoding="utf-8").read() if os.path.exists(path) else ""
+        return p.stdout, text("summary.md"), text("calls.txt")
+
+    def test_land_rearm_empty_armed_by_reads_pause_file_removed(self):
+        log, summary, calls = self._run_start_step("")
+        self.assertIn("pause file removed", log)
+        self.assertIn("pause file removed", summary)
+        self.assertNotIn("armed by run", log + summary)
+        self.assertIn("gh workflow run land.yml --ref main -f rearm_run=777", calls)
+
+    def test_land_rearm_given_armed_by_names_the_arming_run(self):
+        log, summary, calls = self._run_start_step("123")
+        self.assertIn("armed by run 123", log)
+        self.assertIn("armed by run 123", summary)
+        self.assertNotIn("pause file removed", log + summary)
+        self.assertIn("gh workflow run land.yml --ref main -f rearm_run=777", calls)
 
 
 if __name__ == "__main__":
