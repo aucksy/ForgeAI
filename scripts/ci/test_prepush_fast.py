@@ -353,5 +353,86 @@ class PushChecksWithoutHoles(unittest.TestCase):
         self.assertEqual(pf.syntax_plan(["apps/mobile/qa/x.yaml"], "python", "", "2.14.0"), ("run", "python"))
 
 
+class ChecksMetOnlyInCi(unittest.TestCase):
+    """R-1099 12a A5.1 "Words, What's new and pinned lines" (F438 runs 50310099753, 50330925246, 50334907888): the
+    help-article test, the What's new check and the pinned-line guards run before the push and after a merge of main."""
+    R895 = "Flows and journeys that check what you changed (R-895)"
+    R1050 = "Stale-test guards (R-1050)"
+
+    def plan(self, files, node="node", quick=None):
+        quick = [s["name"] for s in pf.quick_steps()] if quick is None else quick
+        return pf.extra_plan(files, node, "9.9.9", quick, B, A)
+
+    def test_a_help_article_push_plans_exactly_the_node_test(self):
+        for f in ("deploy/panel/helpArticles.js", "deploy/panel/helpArticles.test.mjs"):
+            self.assertEqual(self.plan([f]), (["node --test deploy/panel/helpArticles.test.mjs"], []))
+        self.assertEqual(self.plan(["deploy/panel/helpArticles.js"], node=""),
+                         ([], ["help-article test: land CI runs it (node not found)"]))
+
+    def test_a_whats_new_push_plans_the_two_release_notes_lines_with_app_json_version(self):
+        import json
+        with open(os.path.join(ROOT, "apps", "mobile", "app.json"), encoding="utf-8") as f:
+            version = json.load(f)["expo"]["version"]
+        self.assertEqual(pf.app_version(ROOT), version)
+        cmds, notes = pf.extra_plan(["apps/mobile/src/lib/whatsNew.ts"], "node", pf.app_version(ROOT),
+                                    [s["name"] for s in pf.quick_steps()], B, A)
+        self.assertEqual(cmds, ["python3 -m unittest discover -s scripts/ci -p 'test_release_notes_check.py'",
+                                f'python3 scripts/ci/release_notes_check.py "{version}" apps/mobile/src/lib/whatsNew.ts'])
+        self.assertEqual(notes, [])
+
+    def test_an_app_push_runs_the_r895_and_r1050_lines_with_the_push_base(self):
+        files = ["apps/mobile/src/x.tsx"]
+        todo, _, _ = pf.pick_steps(pf.quick_steps(), node="node", files=files)
+        names = [s["name"] for s in todo]
+        for name in (self.R895, self.R1050):
+            self.assertIn(name, names)
+            text = pf.script_for(next(s for s in todo if s["name"] == name), A, B, "refs/heads/land/x", "S", "py")
+            self.assertIn(f"export BEFORE='{B}'", text)
+        # A step that moved after "Install JS dependencies" still runs: its python lines, directly.
+        cmds, _ = self.plan(files, quick=[])
+        self.assertEqual(cmds, [f"python3 scripts/ci/flows_to_check.py --gate --base {B} --head {A}",
+                                f"python3 scripts/ci/changed_words_guard.py --base {B}",
+                                f"python3 scripts/ci/fixed_dates_guard.py --base {B}"])
+        self.assertEqual(self.plan(files), ([], []))  # quick steps here: run as steps, not twice
+
+    def test_a_docs_only_push_plans_none_of_them(self):
+        self.assertEqual(self.plan(["docs/a.md"]), ([], []))
+        self.assertEqual(self.plan(["docs/a.md"], quick=[]), ([], []))
+        todo, _, _ = pf.pick_steps(pf.quick_steps(), node="node", files=["docs/a.md"])
+        self.assertFalse({self.R895, self.R1050} & {s["name"] for s in todo})
+
+    def test_after_merge_prints_a_failing_check_and_exits_0(self):
+        import contextlib
+        import io
+        fake = 'python3 -c "import sys; print(\'fake check failed here\'); sys.exit(1)"'
+        real = pf.extra_plan
+        pf.extra_plan = lambda *a, **k: ([fake], ["a note line"])
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf):
+                rc = pf.after_merge(ROOT, ["deploy/panel/helpArticles.js"], sys.executable, "", B, A)
+        finally:
+            pf.extra_plan = real
+        out = buf.getvalue()
+        self.assertEqual(rc, 0)
+        self.assertIn("fake check failed here", out)
+        self.assertIn("a note line", out)
+
+    def test_the_post_merge_hook(self):
+        import subprocess
+        p = os.path.join(ROOT, "scripts", "githooks", "post-merge")
+        with open(p, "rb") as f:
+            raw = f.read()
+        with open(os.path.join(ROOT, "scripts", "githooks", "pre-push"), "rb") as f:
+            first = f.read().split(b"\n", 1)[0]
+        self.assertEqual(raw.split(b"\n", 1)[0], first)
+        self.assertNotIn(b"\r", raw)
+        cmds = [ln for ln in raw.decode("utf-8").splitlines()[1:] if ln.strip() and not ln.lstrip().startswith("#")]
+        self.assertEqual(cmds, ["python3 scripts/ci/prepush_fast.py --after-merge || true"])
+        ls = subprocess.run(["git", "ls-files", "-s", "scripts/githooks/post-merge"], cwd=ROOT, capture_output=True,
+                            text=True).stdout
+        self.assertTrue(ls.startswith("100755 "), ls)
+
+
 if __name__ == "__main__":
     unittest.main()
