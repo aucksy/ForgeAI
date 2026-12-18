@@ -614,7 +614,7 @@ appId: com.mettleup.app
       a job named "build" or ".../ build"; tests = the rest of the other jobs) and `add --jobs <jobs api json file>`
       (builder's reading of "minutes from the jobs API"; the report job of task 1.16 (b) passes the file).
 
-- [ ] 1.15 Cheap and watched, and the lane-file rule (design A1.9, A1.10): scripts/ci/tryout_plan.py and
+- [x] 1.15 Cheap and watched, and the lane-file rule (design A1.9, A1.10): scripts/ci/tryout_plan.py and
       scripts/ci/tryout_report.py; proof: new cases in scripts/ci/test_tryout_plan.py and
       scripts/ci/test_tryout_report.py.
       Spec: "Try-out rounds stay cheap, private and watched" (scenarios "a long wait for a Mac", "a fourth round of
@@ -632,6 +632,14 @@ appId: com.mettleup.app
       Test cases: a 46-minute wait gives the warning line, a 44-minute wait none; an empty key with a `${CODE}` flow
       gives the exact words; each lane path gives `lane_changed` true; a diff touching only apps/mobile/src gives
       false.
+      Built (19 Dec 2026): red first (commit 2e7db35f1: test_tryout_plan 6 errors, test_tryout_report 1 failure and
+      1 error), then green locally (25 and 16 OK). (a) tryout_report.py `wait_lines(jobs)` and `--jobs <file>` (else
+      the jobs API through `gh api --paginate`, from GITHUB_REPOSITORY and GITHUB_RUN_ID): a job not started yet is
+      not judged. (b) tryout_plan.py `gym_refusal(key, texts)` with `flow_texts(path)` (the flow and every flow it
+      runs, so sub-join-gym.yaml's `${CODE}` counts for its callers); `main()` reads `QA_GYM_KEY` from its
+      environment, so task 1.16 (b)'s plan job must set `QA_GYM_KEY: ${{ secrets.QA_GYM_KEY }}`; refused tests are
+      also printed to stderr. (c) `lane_changed(paths, workflow_diff_u0)`; when true `main()` adds SAMPLES (the four
+      sample paths) to the changed flows and sets `lane_changed` in the plan.
 
 - [ ] 1.16 Wire the lane and run the sample flows (proof: a real round's run id on lab/tryout-lane):
       .github/workflows/qa-tryout.yml jobs and the four sample flows (design A1.3, A1.10).
