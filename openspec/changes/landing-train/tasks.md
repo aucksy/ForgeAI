@@ -1,0 +1,599 @@
+# Tasks: landing-train (F406 change 11, R-1091)
+
+Read first: design.md (the rules), specs/test-trust/spec.md (the scenarios). Every place in the code is named by its
+quoted text (line numbers move); the anchors were read on main 80d80194b (18 Dec 2026). Lane: Standard for C, F and
+G2; Full-lane care for G, D and E (they rule what lands on main): every test named below is written, and the
+fresh-eyes review in part 9 reads all of it.
+
+Laptop rule: nothing heavy. Locally run at most one small test file at a time (python -m unittest on one file, or the
+scan script on a temp folder). Everything else runs in GitHub Actions on the land/ branch. Commit with
+`git commit -F <file>` (message file written without a byte-order mark), author simpleapps108@gmail.com, ending
+with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Stage by path, never `git add -A`.
+
+Real log lines used by the tests (copied 18 Dec 2026 from the job logs; the label prefix "[label] APP BUG crash scan:
+CAUGHT ERROR (<PART>): " removed). Copy them byte for byte, backslash included:
+
+```
+R1  run 50012002281 job 154171467394 part INV:
+12-17 09:28:37.985 W/ReactNativeJS( 9241): '[ForgeErr] our server address https://app.mettleup.fit/sb failed (no answer); https://forgeai.aakashpahuja.in/sb for 10 minutes', { [Error: fetch failed: Fetch request has been canceled] cause: undefined }
+R2  run 50036724269 job 154285266420 part UATR630SHORT:
+12-17 14:55:42.059 W/ReactNativeJS(18853): '[ForgeErr] our server address https://forgeai.aakashpahuja.in/sb failed (no answer); https://app.mettleup.fit/sb for 10 minutes', { [Error: fetch failed: Fetch request has been canceled] cause: undefined }
+R3  run 50056730557 job 154408049569 part UATGT:
+12-17 17:53:50.984 W/ReactNativeJS(16717): '[ForgeErr] our server address https://app.mettleup.fit/sb failed (no answer); https://forgeai.aakashpahuja.in/sb for 10 minutes', { [Error: fetch failed: Fetch request has been canceled] cause: undefined }
+R4  same job, part UATT74 (4 lines, times 18:05:19.451, .550, .567, .901; only the time differs):
+12-17 18:05:19.451 W/ReactNativeJS(22365): '[ForgeErr] our server address https://forgeai.aakashpahuja.in/sb failed (no answer); Supabase\'s own for 10 minutes', { [Error: fetch failed: Fetch request has been canceled] cause: undefined }
+R5  run 50056730557 job 154408049595 part UATR878D:
+12-17 18:20:41.163 W/ReactNativeJS( 3031): '[ForgeErr] our server address https://app.mettleup.fit/sb failed (no answer); https://forgeai.aakashpahuja.in/sb for 10 minutes', { [Error: fetch failed: Fetch request has been canceled] cause: undefined }
+R6  run 50036727912 job 154285743726 part UATF203 (2 lines, times 21:11:40.983 and 21:11:40.984):
+12-17 21:11:40.983 W/ReactNativeJS(18853): '[ForgeErr] our server address https://app.mettleup.fit/sb failed (no answer); https://forgeai.aakashpahuja.in/sb for 10 minutes', { [Error: fetch failed: Fetch request has been canceled] cause: undefined }
+R7  same job, final logcat copy of R6 (threadtime form; also at .984):
+12-17 21:11:40.983 18853 18901 W ReactNativeJS: '[ForgeErr] our server address https://app.mettleup.fit/sb failed (no answer); https://forgeai.aakashpahuja.in/sb for 10 minutes', { [Error: fetch failed: Fetch request has been canceled] cause: undefined }
+R8  same job, part UATPICS ("database call rejected", stays a finding):
+12-17 19:03:48.924 W/ReactNativeJS(12858): '[ForgeErr] start/account', { [Error: Call to function 'NativeDatabase.prepareAsync' has been rejected.
+L1  the whole F408 label line as GitHub's job log holds it (log line 1493 of job 154285743726):
+2026-12-17T15:42:48.9908757Z [label] APP BUG crash scan: CAUGHT ERROR (UATPICS): 12-17 19:03:48.924 W/ReactNativeJS(12858): '[ForgeErr] start/account', { [Error: Call to function 'NativeDatabase.prepareAsync' has been rejected.
+```
+
+## 0. Start
+
+- [ ] 0.1 [proof below] Make a fresh worktree of origin/main on branch land/landing-train (never D:\Apps\ForgeAI\Codebase); copy this
+      change folder openspec/changes/landing-train/ from plan/c11-landing-train into it unchanged. Proof:
+      `git merge-base --is-ancestor 42f602a53 HEAD` exits 0 (change 10 is inside) and `git diff --stat
+      origin/plan/c11-landing-train -- openspec/changes/landing-train` prints nothing.
+
+## 1. C: the allow rule in the crash scan (apps/mobile/qa/qa_report.py)
+
+Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) first, then commit 1.3 (code, the fix).
+
+- [ ] 1.1 Write apps/mobile/test/lib/qaServerFallback.test.ts (vitest, same harness as
+      apps/mobile/test/lib/qaExpectedErrors.test.ts: copy its `findPython`, `SCRIPT` and `scan` helpers; the `scan`
+      helper here also takes `passed: string[]` and `failed: string[]` and writes `part-<name lower case>.xml` in the
+      folder root with `<testsuites><testsuite failures="0"/></testsuites>` for passed and `failures="1"` for failed;
+      `describe.runIf(PY != null)`). One `it` per case, each test's name quoting its spec scenario. Use the real
+      lines R1 to R8 above as constants. Cases and exact expectations (code = exit status, out = stdout):
+      (a) part INV passed, its log `part-inv/x/device-logcat.txt` holds R1: code 0; out matches
+      `/SERVER FALLBACK \(INV\): 12-17 09:28:37\.985/`, `/scan: clean/` and
+      `/\[qa\] Server fallbacks: 1 \(the app moved to its next address\)/`.
+      (b) the other wordings, one passed part each: R2 (from forgeai to app.mettleup.fit); R1 with "(no answer)"
+      changed to "(no answer in 10 s)"; R4 (with the backslash); R4 with `Supabase\'s` changed to `Supabase's`:
+      each code 0.
+      (c) negative: R1 with "(no answer)" changed to "(answer 503 without the gym server's stamp)" in a passed part:
+      code 1, out matches `/CAUGHT ERROR \(INV\)/`.
+      (d) negative: R1 with both addresses changed to https://example.com/sb in a passed part: code 1,
+      `/CAUGHT ERROR \(INV\)/`.
+      (e) negative: R8 in passed part UATPICS: code 1, `/CAUGHT ERROR \(UATPICS\)/`, and no "SERVER FALLBACK".
+      (f) negative: R1 in part INV listed as failed: code 1, `/CAUGHT ERROR \(INV\)/`.
+      (g) run 50056730557's shape: passed part UATGT holds R3, passed part UATT74 holds the 4 R4 lines: code 0,
+      `/Server fallbacks: 5 \(the app moved to its next address\)/`, no "SERVER OR NETWORK DOWN".
+      (h) a 3rd event: passed parts P1, P2, P3 hold R1 with its time 09:28:37.985 replaced by 09:00:00.000, 09:00:10.000 and 09:00:20.000: code 1,
+      out matches `/SERVER OR NETWORK DOWN\? \(P3\): 3 server fallback events in this test piece \(at most 2
+      allowed\): 12-17 09:00:20\.000/`.
+      (i) no readable time: passed part P1 holds R1 at 09:00:00.000 plus 2 copies of R1 with the first 19 characters
+      removed (no time head): code 1, `/SERVER OR NETWORK DOWN\?/` (3 events).
+      (j) New Year: passed part P1 holds R1 with its head "12-17 09:28:37.985" replaced by "12-31 22:00:00.000", "12-31 23:59:58.000" and "01-01 00:00:02.000":
+      code 0 (2 events: the January line counts as the next year, 4 s after 23:59:58).
+      (k) run 50036727912's shape: passed part UATF203 holds R6 twice (.983 and .984), passed part UATPICS holds R8,
+      the folder's logcat.txt holds R7 twice (.983 and .984): code 1; out has 2 matches of
+      `/EXCUSED IN ITS PART \(final logcat\): 12-17 21:11:40\.98[34] 18853 18901/`; the only findings are
+      `CAUGHT ERROR (UATPICS)` (count the lines starting "[qa]   CAUGHT ERROR": exactly 1).
+      (l) negative: logcat.txt holds R7 and no part log holds R6: code 1, `/CAUGHT ERROR \(final logcat\)/`.
+      (m) negative: part UATF203 listed as failed holds R6, logcat.txt holds R7: code 1, both
+      `/CAUGHT ERROR \(UATF203\)/` and `/CAUGHT ERROR \(final logcat\)/` (the two copies keep different keys after
+      de-duplication, because the part log and the final logcat print the head in different forms).
+      (n) negative: passed part UATF203 holds R6, logcat.txt holds R7 and the two CRASH lines of
+      qaExpectedErrors.test.ts: code 1, `/APP CRASH \(final logcat\)/`.
+      (o) run 49940420957's shape: expected-errors.txt "U1014\tstart-up failed", part U1014's log holds the BOOT line
+      of qaExpectedErrors.test.ts, logcat.txt repeats BOOT in the same threadtime form: code 0, out matches
+      `/EXCUSED IN ITS PART \(final logcat\)/`, no `(final logcat)` finding.
+      (p) no fallback line anywhere (one passed part with a plain info line): out has the line `[qa] Server
+      fallbacks: 0`.
+      (q) order: in (a), the index of "scan: clean" < the index of "Server fallbacks: 1" < the index of
+      "SERVER FALLBACK (INV)".
+      Proof (fails before): with main's qa_report.py, run case (a) by hand: make the temp folder, then
+      `python apps/mobile/qa/qa_report.py scan <folder>`; it prints "CAUGHT ERROR (INV)" and exits 1. Record that
+      output in the commit message.
+
+- [ ] 1.2 Edit scripts/ci/ci_scope.py: the comment on the line `"apps/mobile/qa/qa_report.py",  #
+      lib/qaExpectedErrors.test.ts` becomes `# lib/qaExpectedErrors.test.ts, lib/qaServerFallback.test.ts`. Commit
+      1.1 and 1.2 together as "landing-train C: tests for the server-fallback allow rule (lock)". Proof: CI's
+      check-scope test (scripts/ci/test_ci_scope.py) stays green on the branch.
+
+- [ ] 1.3 [proof below] Edit apps/mobile/qa/qa_report.py (the fix), exactly as design.md "C. The exact allow rule":
+      (1) next to `JS_SWALLOWED = re.compile(...)` add `OUR_SB`, `SERVER_FALLBACK` (the regex text of design.md,
+      character for character), `FALLBACK_EVENTS_MAX = 2`, `FALLBACK_GAP_S = 5`;
+      (2) move `result_of` out of `summary` to module level as `def part_result(out, part, results=None,
+      timeline=None):` (results default `dict(parts(out))`, timeline default `read(os.path.join(out,
+      "timeline.txt"))`); `summary` calls `part_result(out, p, results, timeline)` in both places;
+      (3) in `scan`: before the `for path in logs:` loop read `results` and `timeline` once and set `fallbacks = []`
+      (tuples part, time text, line), `excused_texts = set()`, `final_excused = []`; inside the loop set
+      `allowed = set()` next to `excused = set()`; a helper `def body_of(l):` returns the text after
+      `ENTRY_HEAD.match(l)` stripped, or `l.strip()` when there is no head;
+      (4) in the EXPECTED branch add `excused_texts.add(body_of(l))` before its `continue`;
+      (5) right after the EXPECTED branch, before `if any(p.search(l) for p in NATIVE_CRASH):`, add: when
+      `path != final and erring and (SERVER_FALLBACK.search(l) or (head and head.group(1) in allowed)) and
+      part_result(out, where, results, timeline) == "passed"`: add the head to `allowed` (when there is a head),
+      append `(where, l[:18], l.strip())` to `fallbacks`, add `body_of(l)` to `excused_texts`, `continue`;
+      (6) also before the NATIVE_CRASH check: when `path == final and erring and not any(p.search(l) for p in
+      NATIVE_CRASH) and not ANR.search(l) and body_of(l) in excused_texts`: append `l.strip()` to `final_excused`,
+      `continue` (java_crash blocks are found before the line loop and are never excused);
+      (7) a pure function `def fallback_events(fallbacks):` returns a list of events (each a list of the tuples):
+      time = `datetime.strptime("2000-" + t, "%Y-%m-%d %H:%M:%S.%f")` for the 18-character head, year 2001 for
+      a "01-" head when any head starts with "12-"; a head that does not parse is an event of its own; sort the
+      timed ones; a gap over `FALLBACK_GAP_S` seconds starts a new event; untimed events go after the timed ones;
+      (8) after the line loops: when `len(events) > FALLBACK_EVENTS_MAX`, append the finding
+      `f"SERVER OR NETWORK DOWN? ({e[0][0]}): {len(events)} server fallback events in this test piece (at most
+      {FALLBACK_EVENTS_MAX} allowed): {e[0][2]}"` where `e = events[FALLBACK_EVENTS_MAX]`;
+      (9) scan.txt lines, after the findings block or the clean line and before the "JS warnings" block: when
+      `fallbacks`: `[qa] Server fallbacks: <len(fallbacks)> (the app moved to its next address)`, then
+      `[qa]   SERVER FALLBACK (<part>): <line>` for each, then `[qa]   EXCUSED IN ITS PART (final logcat):
+      <line>` for each of `final_excused`; when there are none: `[qa] Server fallbacks: 0`, then the
+      `final_excused` lines the same way (an excused expected line is still listed). Never cut these lists.
+      (10) the `expected_errors` docstring: "anywhere else (another part, the final logcat) the same line still
+      fails" becomes "anywhere else (another part, the final logcat) the same line still fails, unless the same
+      text was excused in a part's own log"; in apps/mobile/test/lib/qaExpectedErrors.test.ts the header line
+      " *   - the same line in another part, or in the final logcat, still fails the run;" becomes
+      " *   - the same line in another part, or in the final logcat, still fails the run, unless the same text was
+      excused in a part's own log;" (the test's own final-logcat case has no part log, so it still fails: keep it
+      unchanged). Commit as "landing-train C: the scan allows the app's server fallback line in a passed part
+      (fix)". Proof: case (a) by hand now exits 0 and prints "SERVER FALLBACK (INV)"; CI runs both test files.
+
+## 2. C.4 to C.6: the labeller (scripts/ci/qa_label.py)
+
+- [ ] 2.1 INFO rows in scripts/ci/qa_label.py: in `label_dir`'s flow loop, after `flow = ...` and before
+      `label_flow`, when `rel.split("/")[0].startswith("info-")`: build the row the same way, put it in
+      `info` (a new list) instead of `rows`, add the flow and the folder to `labelled`, `continue`. `label_dir`
+      returns `{"rows": rows, "info": info, "flaky": flaky, "resets": resets}`. `markdown` adds, after the rows
+      table or "No red flow or check.", one line per info row: `**INFO** (information only, never fails the run):
+      <flow>: <why>`. `report` gathers `d.get("info", [])` from each labels.json into `res["info"]` (with
+      `shard`). Tests in scripts/ci/test_qa_label.py: a folder with `info-w3l1f/real-workout-w3-line/commands-x.json`
+      made by `shutil.copytree(UA2, os.path.join(tmp, "info-w3l1f"))` (the UA2 fixture the existing
+      test_dir_labels_every_failed_flow_and_reads_flaky_lines copies) gives `rows == []`, `len(info) == 1`, and the
+      markdown holds "**INFO** (information only, never fails the run): "; negative: the same copy under `part-ua2/`
+      gives one red row and no info row (as before). Proof: the test fails before (rows has an UNKNOWN row).
+
+- [ ] 2.2 SERVER OR NETWORK DOWN in scripts/ci/qa_label.py: `SCAN_FIND` gains `SERVER OR NETWORK DOWN\?` in its
+      alternation; in `label_dir`'s scan loop a match whose text starts with "SERVER OR NETWORK DOWN?" makes
+      `row(UNKNOWN, "crash scan", <text> + "; check app.mettleup.fit and the outage alarm, then re-run: gh run rerun
+      <id> --failed")` (the `<id>` stays as written). Test in scripts/ci/test_qa_label.py: a scan.txt with
+      "[qa] CRASH / ANR / JS-ERROR SCAN: 1 finding(s)" and "[qa]   SERVER OR NETWORK DOWN? (P3): 3 server fallback
+      events in this test piece (at most 2 allowed): x" gives one UNKNOWN row whose why ends with "then re-run: gh
+      run rerun <id> --failed"; negative: a scan.txt that also holds "[qa] Server fallbacks: 2 (the app moved to its
+      next address)" and "[qa]   SERVER FALLBACK (INV): y" gives no row for those two lines. Proof: fails before (no
+      row for the DOWN line).
+
+- [ ] 2.3 Known faulty lines in scripts/ci/qa_label.py: add `ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
+      os.path.abspath(__file__))))`, `FAULT_LOG = os.path.join(ROOT, "docs", "qa", "test-faults.jsonl")`, a cached
+      `def fault_rows():` (missing or broken file, or a broken line: those rows are left out) and
+      `def known_faulty(rows, log_rows):` exactly as design.md C.4 to C.6 (first WRONG_TEST or CHECKER row in file
+      order with a "line" that compiles and `re.search`es the row's why; the row becomes `WRONG TEST`, why
+      `known faulty test: <id>: <old why>`; a pattern that does not compile is skipped). Call
+      `known_faulty(rows, fault_rows())` at the end of `label_dir` (before its sort) and on the row in `label_job`
+      (before `r["job"] = ...`). Tests in scripts/ci/test_qa_label.py with a log_rows list given directly: the why
+      "CAUGHT ERROR (UATF203): " + R6 with the row line of design.md F becomes WRONG TEST "known faulty test:
+      TF-138: CAUGHT ERROR (UATF203): ..."; negatives: the why "SERVER OR NETWORK DOWN? (P3): 3 server fallback
+      events ...: " + R1 keeps UNKNOWN; "CAUGHT ERROR (UATPICS): " + R8 keeps APP BUG; a row whose line is "(" is
+      skipped with no error; a CLOUD row with a matching line is ignored. Proof: fails before (no known_faulty).
+
+- [ ] 2.4 [scripts/ci/qa_label.py] Commit 2.1 to 2.3 as "landing-train C.4-C.6: INFO rows, server-down rows, known faulty lines". Proof: run
+      `python -m unittest discover -s scripts/ci -p test_qa_label.py` locally once (seconds); CI runs it again.
+
+## 3. F: the fault row (docs/qa/test-faults.jsonl, scripts/ci/test_faults.py)
+
+- [ ] 3.1 scripts/ci/test_faults.py: add to `CAUSES` the key `"test-flags-designed-app-line"` with the text "a
+      phone-test scan rule failed a line the app writes by design (the server fallback); lock: the exact allow line
+      and its test" (one entry, same style as its neighbours), and add the key to `TEST_CAUSES`. In `row_problems`,
+      after the run_minutes check: when `"line" in r`, try `re.compile(r["line"])`; on `re.error` append "line must
+      be a valid Python pattern". Tests in scripts/ci/test_test_faults.py: a WRONG_TEST row with cause
+      test-flags-designed-app-line, a fix sha, a lock sha and a line that compiles has no problems; negative: the
+      same row with line "(" has exactly the problem "line must be a valid Python pattern"; negative: a row with an
+      unknown cause still reports the cause problem. Proof: fails before (cause unknown). Commit as "landing-train F:
+      a cause for a scan rule that fails a designed app line; line patterns must compile".
+
+- [ ] 3.2 [proof below, scripts/ci/test_faults.py] Work out the new id at this moment: `git fetch origin`, then
+      `python -c "import sys; sys.path.insert(0, 'scripts/ci'); import test_faults as t; print(t.next_number(t.taken_rows()))"`
+      (main and every land/ branch). It printed 138 on 18 Dec 2026; use the number it prints now, written TF-<n>
+      (call it TF-N below). Proof: the printed number is in the commit message of 3.4.
+
+- [ ] 3.3 [proof below, scripts/ci/test_faults.py] TF-119 and TF-120 fix commit: read main first with
+      `git show origin/main:docs/qa/test-faults.jsonl | grep -E '"id": "TF-1(19|20)"'`. When both rows still say
+      `"fix": "fc2c4ebc7"` (a commit that is not on main; flaky-fence landed as the squash 9ff3b0185), change both to
+      `"fix": "9ff3b0185"` in docs/qa/test-faults.jsonl, nothing else on those rows. When main already shows another
+      value, leave both rows untouched and write "TF-119/TF-120 already repointed on main" in the 3.4 commit
+      message. Proof: `python scripts/ci/test_faults.py check --ref WORKTREE` prints "ok" after 3.4.
+
+- [ ] 3.4 Add the row to the end of docs/qa/test-faults.jsonl (one line, keys in this order): `{"id": "TF-N", "date":
+      "2026-12-17", "workflow": "qa-device.yml", "signature": "Android device QA crash scan: CAUGHT ERROR '[ForgeErr]
+      our server address ... failed (no answer)' in parts that passed (the app's designed server fallback)", "runs":
+      [49940420957, 50012002281, 50036724269, 50036727912, 50056730557], "verdict": "WRONG_TEST", "cause":
+      "test-flags-designed-app-line", "what": "The crash scan failed the app's own line for one of our two server
+      addresses not answering and the app moving to the next address, in parts whose test passed (INV, UATR630SHORT,
+      UATGT, UATT74, UATR878D, UATF203). The scan now allows that exact line in a passed part, at most 2 events per
+      test piece. Run 50012002281 is also TF-136 (flaky-fence, CLOUD) and run 49940420957 also TF-121 (APP_BUG,
+      U1014).", "fix": "<sha12 of commit 1.3>", "lock": "<sha12 of commit 1.1>", "line": "<the line of design.md F,
+      JSON-escaped: each backslash doubled>"}`. Then run `python scripts/ci/test_faults.py minutes` (fills
+      run_minutes from GitHub). Proof: `python scripts/ci/test_faults.py check --ref WORKTREE` prints "ok" (no
+      BAD ROW, no id clash), and `python -c "import json,re; r=json.loads(open('docs/qa/test-faults.jsonl',
+      encoding='utf-8').read().splitlines()[-1]); print(bool(re.search(r['line'], 'CAUGHT ERROR (UATF203): ' +
+      open('r6.txt', encoding='utf-8').read().strip())))"` prints True, with r6.txt holding line R6 (a temp file
+      outside the repo).
+
+- [ ] 3.5 Add the time-lost row to docs/TIME-LOST/time-lost-to-faulty-tests.md, as the last row of the table under
+      "## Every faulty-test case" (header "| Row | Date | Test | Cause | What happened | Red runs | Minutes |"):
+      `| TF-N | 2026-12-17 | phone: crash scan, server fallback line (INV, UATR630SHORT, UATGT, UATT74, UATR878D,
+      UATF203; both phones) | test-flags-designed-app-line | The scan failed the app's designed "our server address
+      ... failed (no answer)" line in parts that passed. Fixed in <sha12 of 1.3>: a passed part's exact fallback
+      line is allowed, at most 2 events a test piece. Runs 50012002281 (TF-136) and 49940420957 (TF-121) are
+      counted under those rows. | 50036724269, 50036727912, 50056730557 | <M> |` where M = the whole minutes printed
+      by `python -c "import sys; sys.path.insert(0, 'scripts/ci'); import test_faults as t;
+      print(round(t.run_minutes([50036724269, 50036727912, 50056730557])))"`. Commit 3.3 to 3.5 as one commit
+      "landing-train F: TF-N, one row for the 17 Dec server-fallback reds" (body: the id from 3.2, the 3.3 outcome).
+      Proof: the time-lost hook (~/.claude/hooks/time_lost_guard.py) passes on the next chat turn, and
+      `python scripts/ci/test_faults.py check --ref WORKTREE` prints "ok".
+
+## 4. G2: the re-run robot reads crash-scan labels (scripts/ci/qa_label.py) - BEFORE part 5
+
+- [ ] 4.1 Test first, in scripts/ci/test_qa_label.py, class `JobLogLabelLines`:
+      (a) `qa_label.label_log(L1 + "\n2026-12-17T15:42:48.3605931Z ##[error]The process '/usr/bin/sh' failed with
+      exit code 1\n")` returns label "APP BUG", flow "crash scan", and a why that holds "NativeDatabase.prepareAsync";
+      (b) negative: the same with "[label] APP BUG crash scan:" changed to "[label] WRONG TEST crash scan: known
+      faulty test: TF-138:" returns label "WRONG TEST" and flow "crash scan" (not APP BUG);
+      (c) still works: "2026-12-17T10:00:00.0000000Z [label] UNKNOWN uat-a2: wanted text 'x'" plus the same error
+      line returns UNKNOWN with flow "uat-a2";
+      (d) still works: "[qa] WHY u401: WRONG TEST: tapped too early" plus the error line returns WRONG TEST, flow
+      "u401";
+      (e) the existing test_the_job_log_shows_the_part_failed stays as it is.
+      Proof (fails before): run `python -m unittest discover -s scripts/ci -p test_qa_label.py` with main's
+      qa_label.py: (a) fails (today the label line is skipped, the log falls to UNKNOWN or CLOUD).
+
+- [ ] 4.2 Edit scripts/ci/qa_label.py `label_log`: in the "labels the run already wrote" loop, the pattern
+      `r"\[label\] (APP BUG|WRONG TEST|CLOUD MACHINE|UNKNOWN) (\S+): (.*)"` becomes
+      `r"\[label\] (APP BUG|WRONG TEST|CLOUD MACHINE|UNKNOWN) (.+?): (.*)"`; the `[qa] WHY` pattern stays. Commit
+      4.1 and 4.2 as "landing-train G2: the job-log reader reads crash-scan labels (flow names with a space)". Proof:
+      the same unittest run passes, all 4.1 cases included.
+
+## 5. G: one re-run by itself on land/ branches (qa_label.py, qa-cloud-retry.yml, land.py)
+
+- [ ] 5.1 scripts/ci/qa_label.py `should_rerun(labels, attempt, conclusion, newer, branch="")`: returns False
+      unless `attempt == 1 and conclusion == "failure" and not newer`; then, when `branch.startswith("land/")`:
+      `APP_BUG not in labels` (an empty list re-runs); else `bool(labels) and all(l == CLOUD for l in labels)`
+      (as now). Docstring: "T-05 and landing-train G: re-run a finished run's failed jobs once. land/ branches: when
+      no red job is an app bug. Other branches: only when every red job is the cloud machine." Test in
+      scripts/ci/test_qa_label.py, class `RerunTable`: one `subTest` per cell (the rows "attempt 2", "newer run" and
+      "conclusion cancelled" use labels [CLOUD MACHINE]) of design.md's re-run table (10 rows x
+      2 columns; branch "land/x" and "main"), named "<row> / <column>", asserting the cell's re-run or no; the fork
+      row is tested through `cloud_retry` in 5.2. The old test_rerun_decision stays and passes (its calls have no
+      branch). Proof: fails before (the land/ cells with WRONG TEST, UNKNOWN or no labels return False).
+
+- [ ] 5.2 scripts/ci/qa_label.py `cloud_retry`: pass `run.get("head_branch", "")` as `branch`; the reasons become, in
+      this order (first that holds): `APP_BUG` in labels: "an APP BUG row: a crash that passes once is still a bug";
+      attempt not 1: "not the first attempt"; newer: "a newer run of the same kind started"; conclusion not
+      "failure": "the run was not 'failure' (cancelled?)"; not own: "not this repository's own dispatch, schedule or
+      push"; on a branch that is not land/ with rows: "a red job is not the cloud machine (other branches re-run
+      only cloud-machine reds)"; else "no red job". The started line on a land/ branch is the text of design.md G3
+      ("**Re-run started** (land/ branch: no red job is an app bug). ..."); on other branches the started line stays
+      as now. Tests in scripts/ci/test_qa_label.py with `qa_label.api` and `qa_label.job_log` replaced by fakes
+      (unittest.mock.patch; the fake api answers the run, its jobs and `{"workflow_runs": []}` for the newer-run read;
+      the red job is `{"id": 1, "name": "device-qa (8-uat-e)", "conclusion": "failure", "steps": [{"name": "Set up
+      job", "conclusion": "success"}, {"name": "Run the phone test", "conclusion": "failure"}]}`): (a) a land/x run, attempt 1, failure, own (event workflow_dispatch, head_repository
+      aucksy/ForgeAI), one red job whose log is L1 plus the error line: `cloud_retry` returns False, the printed text
+      holds "No re-run: an APP BUG row: a crash that passes once is still a bug." and no POST was made; (b) the same
+      with the WRONG TEST log of 4.1 (b): returns True, one POST to ".../rerun-failed-jobs", text holds
+      "**Re-run started** (land/ branch: no red job is an app bug)"; (c) negative: the same WRONG TEST log on
+      branch main: False, "a red job is not the cloud machine (other branches re-run only cloud-machine reds)";
+      (d) negative: fork (head_repository other/ForgeAI) on land/x: False, "not this repository's own dispatch,
+      schedule or push"; (e) negative: run_attempt 2 on land/x: False, "not the first attempt". Proof: fails before.
+
+- [ ] 5.3 [proof below] .github/workflows/qa-cloud-retry.yml: (1) replace the comment lines from the one starting "# R-884
+      (TEST-SYSTEM-REVIEW T-05" through the one ending "= no re-run, nothing hidden." with these words (keep
+      the "# Never:" lines and the workflow_call lines after them as they are):
+      "# R-884 (TEST-SYSTEM-REVIEW T-05, owner 4 Dec 2026: \"I just don't want time wasted in incorrect test
+      cases\"), widened by landing-train (F406 change 11, R-1091, 18 Dec 2026). Every red job is labelled from its
+      own log by scripts/ci/qa_label.py (APP BUG, WRONG TEST, CLOUD MACHINE or UNKNOWN). Then its failed jobs run
+      once more by themselves: on a land/ branch when no red job is an APP BUG; on any other branch only when every
+      red job is the cloud machine (no runner, the emulator did not boot, a download failed, \"iOS driver not ready
+      in time\", a refused port). An app bug never re-runs, on any branch: a crash that passes once is still a bug.
+      Nothing hidden: attempt 1 stays red in the run record, and a part that turns green is listed as flaky in the
+      fix list. Green jobs and the app build are kept (GitHub's \"re-run failed jobs\"; cancelled pieces of a
+      fail-fast round run again too)." (as comment lines of at most 118 characters, each starting "# ");
+      (2) G6: the checkout step's `sparse-checkout: scripts/ci` becomes a block with two lines `scripts/ci` and
+      `docs/qa` (`sparse-checkout-cone-mode: true` stays). No trigger, `if:`, permission or timeout changes. Test in
+      scripts/ci/test_qa_label.py `test_the_retry_workflow_states_the_rules`: the comment lines (each with its
+      leading "# " removed, joined with single spaces) hold "on a land/ branch
+      when no red job is an APP BUG", "An app bug never re-runs, on any branch", "Nothing hidden", a line equal to
+      "            docs/qa", "types: [completed]" and "timeout-minutes: 15". Proof: fails before (no such words).
+
+- [ ] 5.4 scripts/ci/land.py `phone_line`: in the bits loop, when `res == "wait"` and `run` and
+      `(run.get("run_attempt") or 1) > 1`: login = `(run.get("triggering_actor") or {}).get("login") or "unknown"`;
+      the bit is `f"{it['id']}: re-running its red jobs by itself (attempt {n}) (run {run['id']})"` when login is
+      "github-actions[bot]", else `f"{it['id']}: re-running its red jobs (attempt {n}, started by {login}) (run
+      {run['id']})"`. Tests in scripts/ci/test_land.py class `RerunLine`: a going attempt-2 run with
+      triggering_actor github-actions[bot] gives "a: re-running its red jobs by itself (attempt 2) (run 7)"; with
+      aucksy gives "a: re-running its red jobs (attempt 2, started by aucksy) (run 7)" and never "by itself";
+      negative: a going attempt-1 run gives the old "a wait (run 7)"; still works: a passed attempt-2 run still
+      shows "FLAKY: passed on re-run attempt 2". Proof: fails before.
+
+- [ ] 5.5 [proof below] Commit 5.1 to 5.4 as "landing-train G: a land/ branch's red with no app-bug row re-runs once by itself".
+      Proof: `python -m unittest discover -s scripts/ci -p test_qa_label.py` passes locally; test_land.py runs in
+      CI (and in land.yml's own self-test step).
+
+## 6. D: the robot wakes itself (scripts/ci/land.py, .github/workflows/land.yml, new land-rearm.yml)
+
+- [ ] 6.1 scripts/ci/land.py, pure parts: add `REARM_SLEEP_MIN = 28` near `STUCK_AFTER_S`; add
+      `def wait_reason(a, st):` (PURE) returning: "wait" -> "CI or main's check is going"; "kick" or "retry" ->
+      "ci.yml started"; "rebase" or "rebase_land" -> None when `st.get("conflict") or st.get("deleted") or
+      st.get("landed")`, else "rebased, CI started"; "phones_wait" -> "phone tests going or due" when
+      `st["phones"].get("later")` or any item result is "wait", "missing" or "retry", else None; "land" -> "main moved
+      while landing" when `st.get("land_failed")`, else None; anything else -> None. Add
+      `def rearm_plan(waits):` (PURE) -> `{"wanted": bool(waits), "why": "; ".join(f"{b}: {w}" for b, w in waits),
+      "sleep_minutes": REARM_SLEEP_MIN}`; `def rearm_path(env=os.environ):` -> `os.path.join(env.get("RUNNER_TEMP")
+      or tempfile.gettempdir(), "land-rearm.json")`; `def sweep_event(env):` (PURE) -> "schedule" when
+      `env.get("REARM_RUN")`, else `env.get("GITHUB_EVENT_NAME", "")`. Tests in scripts/ci/test_land.py class
+      `RobotTable`: one `subTest` per cell of design.md's robot table (11 verdict rows x the 3 action columns "CI
+      pass, main inside" = base "land", "CI pass, main moved by code" = base "rebase", "CI going" = base "wait"),
+      named "<verdict> / <column>": build the item results for the row (passed = ("pass", run); going = ("wait",
+      attempt-1 run); missing = ("missing", None); red = ("fail", failure run); re-running bot or person = ("wait",
+      attempt-2 run with that triggering_actor); cancelled with a name = ("cancelled", run); no name first =
+      ("retry", run); no name second = ("fail", cancelled run); stale key = ("missing", None); no phone tests = no
+      items), action = `gate_phones(base, phones_verdict(results))`, assert the cell's action, and assert
+      `wait_reason(action, st) is not None` equals the row's Re-arm column for that cell. The Re-arm column is for the
+      first two columns; every "CI going" cell has action "wait" and re-arms ("CI or main's check is going").
+      Negatives inside the table: the "cancelled with a name" row's phones_wait cell re-arms nothing; the "red" and
+      "cancelled twice" rows' phones_red cells never re-arm. Plus
+      `sweep_event({"REARM_RUN": "5", "GITHUB_EVENT_NAME": "workflow_dispatch"}) == "schedule"` and
+      `sweep_event({"GITHUB_EVENT_NAME": "push"}) == "push"`. Proof: fails before (no such functions).
+
+- [ ] 6.2 scripts/ci/land.py `sweep` and the action functions: `do_rebase` sets `st["conflict"] = True` in its CONFLICT
+      branch, `st["deleted"] = True` in its "already on main; branch deleted" branch and `st["landed"] = True` in its
+      land_now success branch; `do_land` sets `st["land_failed"] = True` in its "main moved while landing" branch. In
+      `sweep`: `event = sweep_event(os.environ)`; `waits = []` next to `states, parked_list = [], []`; in the
+      `if dry or a in ("wait", "paused", "held", "phones_wait"):` branch, before its `continue`, and after the
+      `if a == "land": ... elif a == "phones_red":` chain inside the try: `w = wait_reason(a, st)` and
+      `waits.append((b, w))` when w; a function `def finish_rearm(waits, dry):` that does nothing when dry, else
+      writes `json.dumps(rearm_plan(waits))` to `rearm_path()`; call it in the LandError branch before
+      `api_line(lines)` and before the final `api_line(lines)`. Tests in scripts/ci/test_land.py class `SweepRearm`
+      (reuse the fakes of test_sweep_starts_missing_items_and_names_phones_red; set RUNNER_TEMP to a temp
+      folder): (a) one branch waiting on CI writes `{"wanted": true, "why": "land/x: CI or
+      main's check is going", "sleep_minutes": 28}`; (b) negative: `wait_reason("rebase", st)` is None for st with
+      "conflict", "deleted" or "landed" set to True; (c) negative: a dry sweep (`sweep(dry=True)`) writes no file; (d) a LandError still writes the
+      file before it is raised. Proof: fails before.
+
+- [ ] 6.3 scripts/ci/land.py command `rearm`: in `main`, `if cmd == "rearm": return rearm()`; `def rearm(path=None,
+      now=None, run_id=None, start=None):` reads the plan from `path or rearm_path()` (no file or unreadable JSON:
+      `{"wanted": True, "why": "the sweep did not finish", "sleep_minutes": REARM_SLEEP_MIN}`); not wanted: prints
+      "No re-arm: nothing waits that the robot can move on by itself." and returns 0; wanted: calls `(start or
+      dispatch)("land-rearm.yml", "main", {"armed_by": str(run_id or os.environ.get("GITHUB_RUN_ID", "")),
+      "sleep_minutes": str(REARM_SLEEP_MIN)})`; on `urllib.error.URLError` or `OSError` prints `::warning::Re-arm not
+      started: <error>. The next run end or the timer still wakes the robot.` and returns 0; on success prints
+      `Next sweep armed for <HH:MM> UTC (re-arm by run <run id>: <why>)` with HH:MM = (now in UTC) + 28 minutes, and
+      returns 0. The module docstring's command list gains the line "  rearm                    land.yml's last step:
+      start land-rearm.yml when a sweep left work the robot can move on by itself". Tests in scripts/ci/test_land.py
+      class `RearmCommand` (fake start, fixed now 2026-12-18 10:05 UTC, run id 99): wanted file -> one start call
+      with inputs {"armed_by": "99", "sleep_minutes": "28"} and the printed line "Next sweep armed for 10:33 UTC
+      (re-arm by run 99: land/x: ci.yml started)"; no file -> one start, why "the sweep did not finish"; negative:
+      not wanted -> no start call and the "No re-arm" line; negative: start raises URLError -> "::warning::Re-arm not
+      started" and return 0. Proof: fails before ("unknown command rearm").
+
+- [ ] 6.4 [proof below] .github/workflows/land.yml: (1) under `name:` add `run-name: ${{ inputs.rearm_run && format('Land robot
+      (re-arm {0})', inputs.rearm_run) || inputs.after_run && format('Land robot (told by run {0})', inputs.after_run)
+      || 'Land robot' }}`; (2) a workflow_dispatch input `rearm_run:` with description "landing-train D: the re-arm
+      run that started this robot (land-rearm.yml)", `required: false`, `default: ""`; (3) on the "Land what is
+      green" step's env add `REARM_RUN: ${{ inputs.rearm_run }}`; (4) a last step:
+      "- name: Arm the next sweep (land-train D)" with `if: ${{ always() && inputs.dry != 'true' }}`,
+      `continue-on-error: true`, env `GITHUB_TOKEN: ${{ github.token }}`, run `python3 scripts/ci/land.py rearm`;
+      (5) a header comment line "# landing-train (F406 change 11, R-1091): every sweep that leaves work the robot can
+      move on arms one next sweep 28 minutes later (land-rearm.yml); the timer below stays a last net." Triggers,
+      concurrency (group land, cancel-in-progress false), permissions and `timeout-minutes: 30` stay. Test in
+      scripts/ci/test_land.py class `RearmWorkflows`: land.yml text holds "Arm the next sweep (land-train D)",
+      "always() && inputs.dry != 'true'", "python3 scripts/ci/land.py rearm", "REARM_RUN: ${{ inputs.rearm_run }}",
+      "group: land", "cancel-in-progress: false" and "timeout-minutes: 30". Proof: fails before; test_flows_gate.py's
+      test_land_yml_starts_on_pushes_and_phone_runs still passes.
+
+- [ ] 6.5 New .github/workflows/land-rearm.yml with exactly this content (the RearmWorkflows test also reads it: it
+      holds "group: land-rearm", "cancel-in-progress: true", "timeout-minutes: 40",
+      "gh workflow run land.yml --ref main -f rearm_run=" and "actions: write"):
+
+```yaml
+name: Land robot re-arm
+
+# landing-train (F406 change 11, R-1091, 18 Dec 2026): GitHub's 15-minute timer for the landing robot fired about 4% of
+# the time (24 of about 600 due, counted 18 Dec 2026). A sweep that leaves work the robot can move on by itself
+# (scripts/ci/land.py rearm) starts this run; it sleeps, then starts the robot again. A newer arm replaces an older
+# one (the group below), so one armed sweep waits at a time. land.yml's own concurrency keeps one robot run going.
+on:
+  workflow_dispatch:
+    inputs:
+      armed_by:
+        description: "The land.yml run that armed this sweep"
+        required: true
+      sleep_minutes:
+        description: "Minutes to wait before the next sweep (1 to 28)"
+        required: false
+        default: "28"
+
+run-name: Land robot re-arm (armed by run ${{ inputs.armed_by }})
+
+concurrency:
+  group: land-rearm
+  cancel-in-progress: true
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  rearm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Sleep until the next sweep is due
+        env:
+          SLEEP_MINUTES: ${{ inputs.sleep_minutes }}
+        run: |
+          m="$SLEEP_MINUTES"
+          case "$m" in ''|*[!0-9]*) m=28;; esac
+          [ "$m" -lt 1 ] && m=1
+          [ "$m" -gt 28 ] && m=28
+          echo "Sleeping $m minutes, then starting the landing robot"
+          sleep $((m * 60))
+      - name: Start the landing robot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run land.yml --ref main -f rearm_run="$GITHUB_RUN_ID"
+```
+
+- [ ] 6.6 New scripts/ci/sweep_gaps.py `<YYYY-MM-DD>` (GETs only, through `gh api`): lists land.yml and land-rearm.yml
+      runs created that UTC day (`/repos/aucksy/ForgeAI/actions/workflows/<file>/runs?created=<day>&per_page=100`,
+      all pages); for each land.yml run R that a land-rearm run names in its display_title "Land robot re-arm (armed
+      by run <R id>)" and whose land-rearm run was created no later than R's `updated_at` + 2 minutes, the gap =
+      the next land.yml run's `run_started_at` after R's `updated_at` minus R's `updated_at`; prints one line per
+      arming run `<R id> ended <HH:MM:SS> next robot <id> at <HH:MM:SS>: <m> min`, then `Longest gap: <m> min` and
+      `PASS` when it is 32 or less, else `FAIL: the GitHub re-arm did not keep the robot awake; the fallback is a
+      Cloudflare timer, which needs a GitHub key through the key box and his separate yes.`; exit 0 on PASS, 1 on
+      FAIL, 2 when the day has no arming run ("no arming run that day"). A pure `gaps(robot_runs, rearm_runs)` holds
+      the sums. Test scripts/ci/test_sweep_gaps.py: 3 robot runs and 2 rearm runs made up by hand give the right
+      longest gap and PASS; negative: a 40-minute gap gives FAIL; negative: a rearm run created 5 minutes after its
+      robot's end is not counted. Proof: fails before (no module).
+
+- [ ] 6.7 [scripts/ci/land.py] Commit 6.1 to 6.6 as "landing-train D: the landing robot arms its own next sweep while work waits". Proof:
+      test_land.py and test_sweep_gaps.py pass in the branch's CI; the land.yml self-test step runs test_land.py.
+
+## 7. E: one named cancel (scripts/ci/cancel_run.py, scripts/ci/land.py)
+
+- [ ] 7.1 New scripts/ci/cancel_run.py exactly as design.md E: `python scripts/ci/cancel_run.py <run id> --who <owner
+      | chat session id> --why <reason>`; who must match `owner` or `^(local_)?[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`;
+      why 3 to 200 characters, no "@", no run of 10 or more digits. A wrong who prints "--who must be owner or your
+      chat session id (for example local_00000000-0000-0000-0000-000000000000)." and a wrong why prints "--why must
+      be 3 to 200 characters, with no @ and no number of 10 or more digits (no email or phone number)."; both exit 2
+      and call nothing. It reads the run with `gh api repos/aucksy/ForgeAI/actions/runs/<id>`; a completed run prints
+      "Run <id> has already finished (<conclusion>); nothing to cancel." and exits 0 with no write. Otherwise it POSTs
+      `gh api -X POST repos/aucksy/ForgeAI/commits/<head_sha>/comments -f body=<text>` where text is the 5 lines
+      "Robot record: cancelled run <id> attempt <run_attempt>", "Who: <who>", "Why: <why>", "Workflow: <path>",
+      "Branch: <head_branch>"; then `gh api -X POST repos/aucksy/ForgeAI/actions/runs/<id>/cancel`; then prints
+      "Cancelled run <id> attempt <n> (<workflow file name> on <branch>). Recorded on commit <sha12>." and exits 0. A
+      failed comment POST prints "Could not write the record on <sha12>: <error>. Nothing was cancelled." and exits
+      1; a failed cancel after the record prints "Recorded on commit <sha12>, but GitHub refused the cancel:
+      <error>" and exits 1. `main(argv, gh=None)` takes a fake for tests. Test scripts/ci/test_cancel_run.py: a
+      running run -> the comment call comes before the cancel call, and the printed line; a finished run -> no
+      write; negatives: who "bob", why "ab", why "mail me at a@b.c", why "call 9876543210" each exit 2 with no gh
+      call; a refused comment -> no cancel call, exit 1. Proof: fails before (no module).
+
+- [ ] 7.2 scripts/ci/land.py: add `def record_in(comments, run_id, attempt):` (PURE): the first comment whose body's
+      first line is exactly `Robot record: cancelled run <run_id> attempt <attempt>` gives `(who, why)` from its
+      "Who: " and "Why: " lines, else None; `def cancel_record(run):` calls `api(f"/repos/{REPO}/commits/
+      {run['head_sha']}/comments?per_page=100")` (memoized like every GET; URLError or OSError -> None) and returns
+      `record_in(..., run["id"], run.get("run_attempt") or 1)`. `item_result(item, runs, red_ids=(), named=None)`:
+      pass, wait and fail as now; then for only-cancelled runs: when the newest run's id is in named ->
+      ("cancelled", newest); else count only runs not in named (1 -> "retry", 2 or more -> "fail"). In
+      `phones_state`'s `read`: also build `named = {run id: (who, why)}` for cancelled runs of this key whose id is
+      not in red_ids and whose `cancel_record` is not None, pass it to item_result, return it with the results; the
+      returned state gains `"named": named`. `phones_verdict` docstring: "a named cancel ("cancelled") is a wait".
+      Tests in scripts/ci/test_land.py class `NamedCancel`: record_in finds the record for run 5 attempt 1; negative:
+      a record for attempt 1 when attempt 2 is the cancelled one -> None; item_result with the newest run cancelled
+      and named -> "cancelled"; negative: unnamed once -> "retry", unnamed twice -> "fail"; a named run plus an older
+      unnamed one -> "cancelled"; a failed job (red_ids) wins over a record -> "fail"; phones_verdict of a
+      "cancelled" item -> "wait". Proof: fails before.
+
+- [ ] 7.3 scripts/ci/land.py `phone_line`: an item whose result is "cancelled" shows
+      `f"{it['id']}: cancelled by {who}: {why}. It starts again after a new push, or re-run it: gh run rerun {run['id']}"`
+      (who and why from `ph.get("named", {})`); an item whose result is "retry" or "fail" and whose run's conclusion
+      is "cancelled" gets " cancelled with no name given" after its bit. `start_phones` stays as it is (it starts only
+      missing and retry). Tests in scripts/ci/test_land.py class `NamedCancel`: the named line for run 5 with who
+      "owner" and why "wrong key, pushing a fix"; the unnamed suffix; negative: a "fail" item with conclusion
+      "failure" has no suffix; start_phones with a "cancelled" item makes no dispatch call. Proof: fails before.
+
+- [ ] 7.4 [proof below] docs/LANDING.md: a new section at the end, "## Landing train (F406 change 11, 18 Dec 2026)", with 4 bullets:
+      "A phone run on a land/ branch that ends red with no APP BUG row re-runs its failed jobs once by itself, within
+      15 minutes; an app bug never re-runs. Attempt 1 stays red in the record, and a part that turns green is listed
+      flaky."; "While work waits, every robot run arms the next one 28 minutes later (land-rearm.yml), so a waiting
+      branch is looked at at least every 30 minutes."; "Cancel a robot phone run only with python
+      scripts/ci/cancel_run.py <run id> --who <your chat session id or owner> --why \"<reason>\". It writes who and
+      why on the run's commit; the robot then waits for a new push or a re-run instead of starting the run again. A
+      guard on his laptop refuses a plain gh run cancel of such a run."; "The crash scan allows the app's own
+      server-fallback line in a part that passed (at most 2 events a test piece) and lists each one under \"Server
+      fallbacks\" in scan.txt." Commit 7.1 to 7.4 as "landing-train E: one named cancel command; the robot reads who
+      cancelled". Proof: test_cancel_run.py passes locally once; test_land.py in CI.
+
+## 8. The cancel guard on his laptop (outside the repo; his yes "yes go with A", 18 Dec 2026)
+
+- [ ] 8.1 [proof below] New C:\Users\Aakash Pahuja\.claude\hooks\cancel_guard.py (PreToolUse, Bash and PowerShell), same shape as
+      qa_dispatch_guard.py (reads the hook JSON on stdin, prints the deny JSON with "permissionDecision": "deny"),
+      exactly as design.md E: split the command on `;`, `&&`, `||`, `|` and new lines; a statement holding
+      "cancel_run.py" passes; a statement with `gh run cancel <x>` or `actions/runs/<x>/cancel` or
+      `actions/runs/<x>/force-cancel` is judged: `-R` or `--repo` naming a repo other than aucksy/ForgeAI, or a REST
+      path `repos/<owner>/<name>/` other than aucksy/ForgeAI -> allow; x not all digits (missing, `$x`, `$env:X`)
+      -> deny; else `gh api repos/aucksy/ForgeAI/actions/runs/<x>` with a 15 s timeout: timeout or other failure ->
+      deny; "Not Found" or HTTP 404 -> allow; deny when the run's `path` ends with qa-device.yml, ios.yml or
+      qa-journeys.yml and its `head_branch` starts with "land/", else allow. Deny text: the exact CANCEL GUARD text of
+      design.md E. `--selftest` with a fake lookup covers: a land/ qa-device run denied; the same through
+      `.../actions/runs/123/force-cancel` denied; cancel_run.py allowed; a main ci.yml run allowed; `-R
+      other/repo` allowed; `gh run cancel $id` denied; a lookup timeout denied; "git status; gh run cancel 123" with
+      123 a land/ ios.yml run denied. Test file C:\Users\Aakash Pahuja\.claude\hooks\test_cancel_guard.py runs the
+      same cases with unittest. Proof: `python "C:\Users\Aakash Pahuja\.claude\hooks\cancel_guard.py" --selftest`
+      prints all PASS; the test file passes; it fails before (no file).
+
+- [ ] 8.2 [proof below] C:\Users\Aakash Pahuja\.claude\settings.json: in the PreToolUse group whose matcher is "Bash|PowerShell" and
+      that holds release_tag_guard.py, red_main_guard.py and qa_dispatch_guard.py, add after qa_dispatch_guard.py:
+      `{"type": "command", "command": "\"C:\\Users\\Aakash Pahuja\\AppData\\Local\\Programs\\Python\\Python312\\python.exe\" \"C:\\Users\\Aakash Pahuja\\.claude\\hooks\\cancel_guard.py\"", "timeout": 25}`.
+      Proof (live, both kinds): `gh run cancel <the id of a finished qa-device.yml run on a land/ branch>` is refused
+      with the CANCEL GUARD text; `gh run cancel <the id of a finished ci.yml run on main>` is let through (GitHub
+      answers that the run is already completed); the three neighbour guards still fire on their own selftests
+      (`python <guard> --selftest` for qa_dispatch_guard.py; test_release_tag_guard.py and test_red_main_guard.py
+      pass). Not in the repo: no commit in aucksy/ForgeAI; list both files in PROGRESS.md.
+
+## 9. Push, checks and proof
+
+- [ ] 9.1 Push land/landing-train (`git push origin HEAD:land/landing-train`, never --no-verify). Proof: the pre-push
+      fast check runs the direct checks of the changed files (qaServerFallback.test.ts, test_qa_label.py,
+      test_land.py, test_test_faults.py, test_cancel_run.py, test_sweep_gaps.py) and passes; the branch's ci.yml
+      run id is written in PROGRESS.md.
+
+- [ ] 9.2 [proof below, apps/mobile/qa/qa_report.py] Read the branch's robot phone runs when they end (the robot starts them: the change touches
+      apps/mobile/qa/). Proof per run id: every piece's scan.txt has a "[qa] Server fallbacks:" line; no "CAUGHT
+      ERROR" finding holds "our server address" in a passed part; any red is labelled with evidence (global rule
+      20). A faulty-test red gets its fault row and time-lost row the same day.
+
+- [ ] 9.3 A fresh-eyes review by a fresh helper (high effort) of the whole diff against design.md and the spec: the
+      allow rule's regex, the event count, the final-log rule, G2's pattern, the re-run reasons, the re-arm
+      waits, the named-cancel reading and the guard. Fixes go in as new commits on land/landing-train. Proof: the
+      review's findings and their fix commits are listed in PROGRESS.md.
+
+- [ ] 9.4 After landing: run `python scripts/ci/sweep_gaps.py <the first full UTC day after landing>` on the
+      laptop (GETs only). Proof: PASS with the longest gap, written in verify.md; on FAIL, write the fallback line
+      in the tracker's "Waiting for you" (a GitHub key through the key box and his separate yes) and stop.
+
+- [ ] 9.5 [proof below] Tracker (project-tracker skill): R-1091's row moves to built with the land/landing-train run ids; a new row
+      for the "database call rejected" line ('[ForgeErr] start/account' NativeDatabase.prepareAsync rejected: UATR438B
+      in run 49940420957, UATPICS in 50036727912, P2A in 50056730557) as a possible app bug, if no row for it exists
+      yet (search the tracker for "prepareAsync" first). Proof: the tracker page shows both rows (picture in the
+      report).
+
+- [ ] 9.6 [proof below] PROGRESS.md: one entry for landing-train (what changed for him in plain words first: fewer false reds,
+      a red with no app bug re-runs itself, the robot no longer sleeps, every cancel has a name; then the commits,
+      run ids, TF-N, the guard files). No What's new, ADMIN_NEWS or help article: no member, owner or visitor sees
+      anything new. Proof: the CI run on the PROGRESS.md commit is green (docs go straight to main).
+
+## 10. Verify and archive
+
+- [ ] 10.1 A fresh agent runs openspec-verify-change: verify.md names every scenario of specs/test-trust/spec.md with
+      built, proof (test name, run id or picture) and PASS; G's live re-run, the named-cancel live record and a
+      sweep_gaps day are PASS only with a real run id, else NOT PROVEN with the next chance named. Proof: verify.md.
+
+- [ ] 10.2 [proof below, openspec/specs/test-trust/spec.md] openspec-archive-change: before archiving, compare every "(today)" requirement name of this spec with
+      openspec/specs/test-trust/spec.md and the open changes phones-before-landing and robot-starts-after-phones;
+      drop from this change a requirement already in the main spec with the same rule; add system-map rows for the
+      landing robot, the crash scan (apps/mobile/qa/qa_report.py), the labeller and the fault log
+      (docs/qa/test-faults.jsonl, apps/mobile/test/lib/qaExpectedErrors.test.ts) in docs/system-map; fix the two
+      F-server-623 rows in docs/system-map/features.json. Proof: `openspec validate --strict` after archive and the
+      system map review on the archive commit.
+
+## Open from build
+
+- What if `next_number(taken_rows())` prints a number other than 138? Answer: use the number it prints (task 3.2);
+  the robot's renumber (machine-wait) fixes a later clash on rebase, and `check --ref WORKTREE` must print "ok".
+- What if main already moved TF-119 and TF-120 to 9ff3b0185 or any other commit? Answer: leave both rows as main has
+  them and say so in the 3.4 commit message (task 3.3).
+- What if the pre-push fast check does not list qaServerFallback.test.ts as a direct check? Answer: CI's mobile
+  test job runs it anyway; write that line in PROGRESS.md and go on.
+- What if a land/ phone run of this branch is red only from a faulty test? Answer: once part 5 is on the branch the
+  re-run robot re-runs it once by itself; still add its fault row and time-lost row that day (task 9.2).

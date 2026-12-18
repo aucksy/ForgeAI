@@ -275,6 +275,9 @@ Robot (land.py), phone verdict against the robot's action:
 | stale key | cancelled by the robot, item missing for the new key | rebase, as now | wait | yes |
 | no phone tests | land | rebase | wait | only "rebase" or "wait" rows |
 
+The Re-arm column is for the first two columns. Every "CI going" cell's action is "wait", and a "wait" always re-arms
+("CI or main's check is going"); the end of ci.yml wakes the robot too, so the arm is only a net.
+
 Re-run robot (qa_label.should_rerun), attempt 1, conclusion failure, no newer run, own repo, unless the row says:
 
 | Red labels | land/ branch | other branch |
