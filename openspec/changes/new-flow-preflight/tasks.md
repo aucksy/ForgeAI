@@ -480,7 +480,7 @@ appId: com.mettleup.app
       "Try-out flows on the big and small iPhone (R-1099)" is ios-tryout's, and it is a row of "Trial flows passed"
       and "Verdict (every flow)". The first real round is task 1.16 (c).
 
-- [ ] 1.11 Masking (design A1.9): new scripts/ci/tryout_mask.py `<dir>`; proof: new test
+- [x] 1.11 Masking (design A1.9): new scripts/ci/tryout_mask.py `<dir>`; proof: new test
       scripts/ci/test_tryout_mask.py.
       Spec: "Try-out rounds stay cheap, private and watched" (scenarios "a real number in a screen tree", "only test
       gyms"). Rows: none (privacy rule).
@@ -491,6 +491,9 @@ appId: com.mettleup.app
       values`. Test cases: `+91 98765 43210`, `9876543210` and `qa+owner@mettleup.fit` (when not a test literal) are
       masked; bounds `[0,0][1080,2400]`, a time `12:30:45`, a weight `62.5` and a gym id
       `7990a942-57f3-4154-bbaf-935bab0aa342` are not; a phone literal copied from a qa flow is kept.
+      Built (19 Dec 2026): scripts/ci/test_tryout_mask.py, 6 cases, red first (commit e51256ab7,
+      ModuleNotFoundError), green locally (6 OK). Known values compare a phone by its last 10 digits and an email in
+      lower case; "+91 98765 43210" is itself a qa-flow literal, so the masked case runs with no known values.
 
 - [ ] 1.12 The report (design A1.7): new scripts/ci/tryout_report.py; proof: new test
       scripts/ci/test_tryout_report.py.
