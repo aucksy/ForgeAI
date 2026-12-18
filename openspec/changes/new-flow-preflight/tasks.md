@@ -774,7 +774,7 @@ Built third (after sections 5 and 6), before section 1. Pilot minutes it saves o
 20.2 of 73.3 minutes, iPhone build 31.5 of 117.7 (about 51 machine minutes a round). Replayed rows: none (design
 replay table: A3 saves minutes, it stops no faulty red).
 
-- [ ] 3.1 One key script for both phones: new scripts/ci/app_key.py (design A3.1); proof: new test
+- [x] 3.1 One key script for both phones: new scripts/ci/app_key.py (design A3.1); proof: new test
       scripts/ci/test_app_key.py, red before, green after.
       Spec: "Each phone's app key covers everything that builds that app" (scenarios "a test-only change reuses the
       Android app", "a test-only change reuses the iPhone app", "a stand-in list change rebuilds the Android app",
@@ -790,6 +790,12 @@ replay table: A3 saves minutes, it stops no faulty red).
       apps/mobile/test/ keeps the Android key; a change under apps/mobile/src/ moves it; adding a name to the
       `qaStandIns` list inside the section moves it; another image string moves it; for `ios`, app_key.py and
       ios_app_key.py print the same key for the same input.
+      **Built 19 Dec 2026:** red at cc2ca18d2 (ModuleNotFoundError app_key), green after: test_app_key.py 10 tests
+      OK (11.6 s; it runs both scripts once on the real repo and they print the same iPhone key). ios_app_key.py is
+      not edited. ci.yml line added after `test_lint_files.py` in the same quick step, whose READS gained
+      .github/workflows/qa-device.yml and .github/workflows/ios.yml (test_step_reads.py OK). Builder note: `key_for()`
+      filters by `app_input` itself, so the pure tests pass whole file dicts; an unknown phone raises ValueError and
+      the script exits 2.
 
 - [ ] 3.2 Trial switches in one table: new scripts/ci/ios_switches.py and .github/workflows/ios.yml (design A3.1);
       proof: new test scripts/ci/test_ios_switches.py.
