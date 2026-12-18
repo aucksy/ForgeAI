@@ -624,6 +624,169 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       TF-060: the journey of that row in `code.journeys`; TF-081 and TF-094: J4 in `code.journeys` (design A2.1). A
       row whose test or journey is absent: write it under "## Open from build" and stop.
 
+## 3. A3 Kept app and pinned tools (.github/workflows, .github/actions, scripts/ci)
+
+Built third (after sections 5 and 6), before section 1. Pilot minutes it saves on a test-only round: Android build
+20.2 of 73.3 minutes, iPhone build 31.5 of 117.7 (about 51 machine minutes a round). Replayed rows: none (design
+replay table: A3 saves minutes, it stops no faulty red).
+
+- [ ] 3.1 One key script for both phones: new scripts/ci/app_key.py (design A3.1); proof: new test
+      scripts/ci/test_app_key.py, red before, green after.
+      Spec: "Each phone's app key covers everything that builds that app" (scenarios "a test-only change reuses the
+      Android app", "a test-only change reuses the iPhone app", "a stand-in list change rebuilds the Android app",
+      "an app change").
+      `python3 scripts/ci/app_key.py <android|ios> "<image string>"` prints the key. It imports `app_input`,
+      `key_of` and `build_section` from scripts/ci/ios_app_key.py (that file and its callers stay unchanged, so
+      scripts/ci/test_r874_test_guards.py stays green). `android`: files = `git ls-files` filtered by `app_input`
+      (the same gathering as ios_app_key.py's `main`); workflow section = the text of
+      .github/workflows/qa-device.yml from the line `  build:` up to (not including) the line `  device-qa:` (it
+      holds the `qaStandIns` list); image = the argument. The job passes `"$ImageOS $ImageVersion $(java -version
+      2>&1 | head -1)"`. `ios`: exactly what ios_app_key.py prints for the same argument.
+      Test cases (pure, on hand-made file dicts and section texts): a change under apps/mobile/qa/ or
+      apps/mobile/test/ keeps the Android key; a change under apps/mobile/src/ moves it; adding a name to the
+      `qaStandIns` list inside the section moves it; another image string moves it; for `ios`, app_key.py and
+      ios_app_key.py print the same key for the same input.
+
+- [ ] 3.2 Trial switches in one table: new scripts/ci/ios_switches.py and .github/workflows/ios.yml (design A3.1);
+      proof: new test scripts/ci/test_ios_switches.py.
+      Spec: "Each phone's app key covers everything that builds that app" (scenario "a trial switch change rebuilds
+      the iPhone app"); "Each flow runs in its real place on every phone it has" (scenario "still works: the 21
+      iPhone trial names").
+      (a) ios.yml top-level `env:` gains `TRIAL_SWITCHES: "ios-r950:memberPlan ios-r1014:memberPlan"`.
+      (b) `python3 scripts/ci/ios_switches.py "$ONLY"` splits ONLY on commas and spaces, drops empty names, and
+          prints the switches of the named trials from TRIAL_SWITCHES, sorted, unique, joined by ",", or nothing.
+      (c) ios.yml [154] `case "${ONLY:-}" in *,ios-r950,*|*,ios-r1014,*) img="$img +memberPlan" ;; esac` becomes
+          `sw=$(python3 scripts/ci/ios_switches.py "${ONLY:-}"); [ -n "$sw" ] && img="$img +$sw"` (a trial with no
+          switch keeps today's key exactly).
+      (d) ios.yml [226]: the `qaStandIns` line's `+ (['memberPlan'] if (',ios-r950,' in o ...)` part becomes `+ [s
+          for s in os.environ.get('TRIAL_SW', '').split(',') if s]`, and that step's run first does `export
+          TRIAL_SW="$(python3 scripts/ci/ios_switches.py "${ONLY:-}")"`.
+      Test cases: "ios-r950" gives "memberPlan"; ",ios-r950,ios-r1014," gives "memberPlan"; "ios-r942" gives
+      nothing; "" gives nothing; ios.yml has no `memberPlan` and no other stand-in name from TRIAL_SWITCHES on a
+      non-comment line outside the TRIAL_SWITCHES line; for each of the 21 trial names the key's image part equals
+      what today's `case` line gives (still works).
+
+- [ ] 3.3 Finding a kept app from any branch: new scripts/ci/kept_app.py, .github/workflows/qa-device.yml `build`,
+      .github/workflows/ios.yml `build` (design A3.2); proof: new test scripts/ci/test_kept_app.py.
+      Spec: "Each phone's app key covers everything that builds that app" (scenarios "an app built on another
+      branch", "no kept app", "a test-only change reuses the Android app", "a test-only change reuses the iPhone
+      app").
+      (a) `python3 scripts/ci/kept_app.py find <artifact name>` calls `GET
+          /repos/{GITHUB_REPOSITORY}/actions/artifacts?name=<name>&per_page=20` with GITHUB_TOKEN, skips expired
+          artifacts, and prints the `workflow_run.id` of the newest one (by `created_at`), or nothing; exit 0 both
+          ways.
+      (b) qa-device.yml `build:` gains two first steps after checkout: "App key" (`echo "key=$(python3
+          scripts/ci/app_key.py android "$ImageOS $ImageVersion $(java -version 2>&1 | head -1)")" >>
+          "$GITHUB_OUTPUT"`, id `appkey`; when `inputs.app_key` is set it is used as is) and "Find a kept app" (id
+          `kept`: `run_id=$(python3 scripts/ci/kept_app.py find "qa-apk-${{ steps.appkey.outputs.key }}")`; it
+          writes `src=artifact` and `run_id=<that id>` to `$GITHUB_OUTPUT` when found, else `src=none` and
+          `run_id=${{ github.run_id }}`). Then "Kept app from main's cache" (id `kcache`, `if: steps.kept.outputs.src
+          == 'none'`): `actions/cache/restore@v4`, key `qa-apk-<key>`, path `qa.apk`. Every later build step gets
+          `if: steps.kept.outputs.src == 'none' && steps.kcache.outputs.cache-hit != 'true'`. The job's `outputs:`
+          gain `app_key` (the key) and `app_run_id` (`steps.kept.outputs.run_id`). "Hand the APK to the shards"
+          uploads `name: qa-apk-${{ steps.appkey.outputs.key }}` (retention 3 days, as today) with `if:
+          steps.kept.outputs.src != 'artifact'`, and a new step `actions/cache/save@v4` (key `qa-apk-<key>`, path
+          `qa.apk`) runs only `if: github.ref == 'refs/heads/main' && steps.kept.outputs.src == 'none' &&
+          steps.kcache.outputs.cache-hit != 'true'`. When src is artifact, the "Find a kept app" step writes the
+          summary line `APK reused from run <run_id> (artifact qa-apk-<key>)`.
+      (c) device-qa "Get the APK built for this run": `name: qa-apk-${{ needs.build.outputs.app_key }}`, `run-id:
+          ${{ needs.build.outputs.app_run_id }}`, `github-token: ${{ github.token }}`; the device-qa job gets
+          `permissions: actions: read` added to what it has. "Same APK as every other shard" stays unchanged.
+      (d) Impact found while planning (not in design A3.2): .github/workflows/store-shots.yml (3 steps) and
+          .github/workflows/watch-lock.yml (1 step) download `name: qa-apk` from an earlier Device QA run. Each
+          becomes `pattern: qa-apk*` with `merge-multiple: true` (same path as today), so a run id from a Device QA
+          run that built still works; a Device QA run that reused an app holds none, and its summary line above
+          names the run to pass instead.
+      (e) ios.yml: before the cache restore [162], a step "Find a kept app" runs `kept_app.py find "$APP_KEY"`
+          (APP_KEY is already `ios-app-<key>`, [156]) and, when found, downloads it with
+          `actions/download-artifact@v4` (`run-id`, `github-token`) into the path the cache restore fills, and sets
+          the same output the cache restore's hit sets, so the build steps skip as on a cache hit; the cache save
+          [314] gets `if: github.ref == 'refs/heads/main'`; a new `actions/upload-artifact@v4` step `name: ${{
+          env.APP_KEY }}`, `retention-days: 3`, on every branch, right after the save.
+      test_kept_app.py: kept_app.py with a fake API response (2 live, 1 expired) prints the newest live run id;
+      with none prints nothing and exits 0; qa-device.yml's build job holds the 2 new steps in that order, every
+      later build step holds the `src == 'none'` and cache-hit conditions, the outputs hold app_key and app_run_id; ios.yml's
+      cache save holds the main-only condition and the upload step exists; store-shots.yml and watch-lock.yml hold
+      no `name: qa-apk` and hold `pattern: qa-apk*`.
+
+- [ ] 3.4 The cache stays under 10 GB, proof by the new test scripts/ci/test_cache_budget.py:
+      .github/workflows/preview.yml, .github/workflows/land.yml and new scripts/ci/cache_budget.py (design A3.3).
+      Spec: "The shared cache stays under 10 GB" (scenarios "a branch lands", "a Gradle cache on a branch", "the
+      budget is reached", "after the build", "still works: main's Gradle cache").
+      (a) preview.yml: delete `cache: gradle` [65]; add `actions/cache/restore@v4` before the Gradle build with
+          paths `~/.gradle/caches` and `~/.gradle/wrapper`, key `gradle-${{ runner.os }}-${{
+          hashFiles('apps/mobile/android/**/*.gradle*', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties')
+          }}`, restore-keys `gradle-${{ runner.os }}-`; after the build, `actions/cache/save@v4` with the same key
+          and paths, `if: github.ref == 'refs/heads/main'`, then `python3 scripts/ci/cache_budget.py` (env GH_TOKEN,
+          the job gets `actions: write`).
+      (b) ios.yml: after its main-only cache save (task 3.3 e), `python3 scripts/ci/cache_budget.py` with
+          `actions: write`.
+      (c) land.yml job `land`: a new step after "Land what is green": `python3 scripts/ci/cache_budget.py
+          --drop-landed` (land.yml already has `actions: write`).
+      (d) cache_budget.py: reads `gh cache list --limit 1000 --json id,key,ref,sizeInBytes,createdAt`. Pure
+          `to_delete(caches, limit=9.5e9) -> list[id]`: when the total is at least 9.5 GB, the kept apps (`key`
+          starting `ios-app-` or `qa-apk-`) oldest first until the total is under 9.5 GB; never the newest `gradle-`
+          cache on refs/heads/main and never a `setup-node` npm cache on refs/heads/main. Pure `landed(caches,
+          heads) -> list[id]` for `--drop-landed`: every cache whose ref is `refs/heads/land/<x>` where land/<x> is
+          not in `git ls-remote --heads origin 'land/*'`, or its head is an ancestor of origin/main. Deletes with `gh
+          cache delete <id>` and prints `cache: <total GB> GB after deleting <n>`.
+      Test cases with a fake list: 10.7 GB with 67 `ios-app-` entries deletes the oldest kept apps until under 9.5
+      GB and never main's newest gradle cache; 8 GB deletes nothing; a cache on refs/heads/land/x whose branch is
+      gone is in `landed`, one on refs/heads/land/y still open is not; preview.yml holds no `cache: gradle` and its
+      save step holds the main-only condition.
+      Live proof after this change lands (his normal rule on live proof): the first preview.yml run on main after
+      landing; quote its "Cache saved" line, then `gh cache list --ref refs/heads/main --key gradle-` and the total
+      of `gh cache list --limit 1000 --json sizeInBytes` (under 10 GB), each with its date and time, under this task.
+
+- [ ] 3.5 Maestro pinned: new .github/actions/install-maestro/action.yml used by 6 workflows (design A3.4); proof:
+      new test scripts/ci/test_tool_pins.py.
+      Spec: "Maestro is pinned and every run records its versions" (scenarios "one version everywhere", "a version
+      bump"); "The try-out lane proves itself on every change to it" (scenario "the samples on a lane change").
+      (a) action.yml (composite): input `version` with default = the pin; steps: `for i in 1 2 3; do curl -fLs
+          "https://get.maestro.mobile.dev" | MAESTRO_VERSION="${{ inputs.version }}" bash && [ -x
+          "$HOME/.maestro/bin/maestro" ] && break; sleep 10; done`, then `echo "$HOME/.maestro/bin" >>
+          "$GITHUB_PATH"`, then `echo "MAESTRO_VERSION_USED=$("$HOME/.maestro/bin/maestro" --version | tail -1)" >>
+          "$GITHUB_ENV"`.
+      (b) The pin: at build time run `gh api repos/mobile-dev-inc/maestro/releases/latest --jq .tag_name`, strip a
+          leading "cli-" or "v", and write that x.y.z as the default. Write the value and the date under this task.
+      (c) Replace the install step in each of the 6 workflows with `uses: ./.github/actions/install-maestro` (each
+          after its checkout step): ios.yml [643], qa-conditions.yml [249], qa-device.yml [267], qa-journeys.yml
+          [115], store-shots.yml [80], watch-lock.yml [64]; keep each workflow's own PATH line only when the action's
+          PATH line does not cover it.
+      test_tool_pins.py: no file under .github/workflows holds `get.maestro.mobile.dev`; every workflow that runs
+      `maestro ` in a run line uses `./.github/actions/install-maestro`; the action's default matches
+      `^\d+\.\d+\.\d+$`.
+
+- [ ] 3.6 Versions recorded in every run, proof by the new test scripts/ci/test_versions_note.py and task 3.7's
+      run summaries: .github/workflows/qa-device.yml, .github/workflows/ios.yml, new scripts/ci/versions_note.py
+      (design A3.4).
+      Spec: "Maestro is pinned and every run records its versions" (scenarios "a system image moves", "versions in
+      every run"); "Try-out results are kept by exact versions" (scenario "other versions").
+      `python3 scripts/ci/versions_note.py --maestro "$MAESTRO_VERSION_USED" --image "<image line>" --runtime
+      "<runtime>" --out versions.json` writes `{"maestro": ..., "image": ..., "runtime": ...}` and appends one
+      summary line `Versions: Maestro <m>; image <i>; runtime <r>` to `$GITHUB_STEP_SUMMARY`. qa-device.yml
+      device-qa: image = the `system-images;android-<api>;google_apis;x86_64` line with its revision from
+      `sdkmanager --list_installed` plus `adb shell getprop ro.build.fingerprint`, runtime = ""; it runs right
+      after the emulator boots, and versions.json goes into the qa-out artifact. ios.yml flows: runtime = the
+      identifier and build version of the runtime the job picks [857-864] from `xcrun simctl list runtimes -j`,
+      image = `"$ImageOS $ImageVersion"` plus `xcodebuild -version | head -1`; same file and line. The result
+      record (task 1.13) reads versions.json. Test cases: the 3 keys always present (empty string when unknown);
+      the summary line's exact form.
+
+- [ ] 3.7 Proof rounds for the kept app: branch lab/tryout-keptapp; proof: 2 run ids each for Android and iPhone,
+      with build minutes, written under this task.
+      Spec: "Each phone's app key covers everything that builds that app" (scenarios "a test-only change reuses the
+      Android app", "a test-only change reuses the iPhone app", "an app built on another branch"); "Maestro is
+      pinned and every run records its versions" (scenario "versions in every run").
+      The branch's first commit is the ci.yml ignore edit of task 1.2 (a), so its pushes start no ci.yml run.
+      Before section 1 exists, use dispatches: `gh workflow run qa-device.yml --ref lab/tryout-keptapp -f only=uh -f
+      api=34 -f profile=default` and `gh workflow run ios.yml --ref lab/tryout-keptapp -f only=ios-r942` (a trial
+      with no switch). Round 1 builds (no kept app) and uploads `qa-apk-<key>` and `ios-app-<key>`. Then commit a
+      comment-only change to apps/mobile/qa/uat-h.yaml and dispatch both again: the build job prints "APK reused
+      from run <round 1 id>" and its build steps are skipped (build minutes under 2 against about 20 and 31). Both
+      runs' summaries hold the "Versions:" line. Delete the branch after. Any other result: write it under "## Open
+      from build" and stop.
+
 ## A4-A6 (next helper)
 
 The next planning helper writes sections 4 (A4), 5 (A5) and 6 (A6) here, then the closing tasks (land/ push and
