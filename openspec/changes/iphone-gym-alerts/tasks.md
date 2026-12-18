@@ -41,6 +41,9 @@ fix. Nothing heavy on this laptop: tests run in GitHub Actions.
   setup stays Android-only, save with the platform; "allowed" on iPhone = `iphoneAlertPermission().granted === true`.
 - [ ] 2.3 Open-app banner (D8) in the iPhone handler (workoutAlerts.ts:275-292) and the tap route reader (D9) in
   `src/tracker/services/workoutAlerts.ts:645-648` (design R9) (accepts the `body` dictionary and the `body` string).
+  Since change 1b (desk-adds-missing-member, W5) the tap passes `(route, data)` and `noteKindFromTap(data)`
+  (src/shop/pushPlan.ts) reads the note kind: make it read the iPhone `body` dictionary too, so a tap on 'joined' or
+  'desk_added' opens the Workout tab with the "membership is verified" card on iPhone as on Android (F445).
 - [ ] 2.4 Tests first: `test/shop/pushTokenIphone.test.ts` (iPhone saves 'ios' when allowed + switch on + terms; not
   allowed -> no save; Android still 'android'); `test/tracker/gymNoticeAsk.test.ts` (Android -> ensureAlertPermission;
   iPhone -> one ask per run, none when already asked by rest alerts, save after); open-app handler shows gym notes on

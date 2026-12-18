@@ -16,6 +16,7 @@ Page: https://claude.ai/artifact/9dAdwmTA8rNXiw5BHX1SJT (private to your account
 
 | # | Decision | My pick |
 |---|---|---|
+| 110 | F446: build the new watch card look as drawn? | A: yes, as drawn |
 | 102 | MettleUp Plus: keep the 2 choices as built, and may I write the 3 wording drafts? | A: yes to both |
 | 78 | Turn on the Starter and Pro split now? | A: not yet, until the first gym pays |
 
@@ -917,6 +918,21 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 | F277 A 20 to 30 second promo video | Planned | Your list, 27 Nov 2026 (O-30). | A short lifestyle video about what the app does for you, for the Play listing and ads. |
 | F278 Link with calorie apps like Lose It | Idea | Your list, 27 Nov 2026 (O-33): research. | Research whether protein intake and sleep can come in from calorie apps. |
 | F279 Research TLA+ for finding logic bugs | Idea | Your list, 27 Nov 2026 (O-35): research. | Find out whether TLA+ (a way to prove logic correct) would catch real bugs for its cost. |
+
+---
+
+## 110. F446 the new watch card look: your yes on the picture — 18 Dec 2026
+**Chat:** MettleUp main chat (921653ba); plan by the onboarding planning chat, openspec/changes/desk-adds-missing-member (1b)
+**Status:** WAITING FOR YOU
+**Why you see this:** you asked (R-1099) to remove the "We found your watch" welcome screen and to give the workout's watch card a watch picture on the right. The removal and "Workout tab after verify" (F445) are in the 1b plan already. The new card look is a changed design, so it needs your yes on its picture before it is built.
+
+**Picture:** https://claude.ai/artifact/X9Ye1NKGhwQs54eD7v64DN (before and after of both watch cards, at your phone's width and text size, plus the screen that goes).
+
+**What changes:** the one-time "Install MettleUp on your watch" card at the top of your first workout keeps its words and buttons on the left, and gets a small watch on the right: the same watch the welcome screen showed, with a rest timer at 1:24. The Workout tab's other watch card gets the same look. The card line is now the shorter "See your rest timer and next set on your wrist." (it drops "heart rate"), so the card does not grow and the first set row does not move down. Android only: the iPhone app has no watch app.
+
+**Decide:** build the new watch card look as drawn?
+- A: yes, build it as drawn (recommended): it is your idea, it reuses the welcome screen's watch, and the card stays the same height.
+- B: tell me what to change first.
 
 ---
 
