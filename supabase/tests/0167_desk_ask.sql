@@ -316,7 +316,7 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t167_is('28b0151',
     concat_ws('/', position('gym_member_signins' in pg_get_functiondef('public.gym_member_under18_delete(text)'::regprocedure)) > 0,
               position('_member_merged_forget' in pg_get_functiondef('public.gym_member_under18_delete(text)'::regprocedure)) > 0),
-    'true/true');
+    't/t');  -- concat_ws writes a boolean as t or f
 
   -- 28c. Review (18 Dec): asking again after proving a different number shows the desk the number proved now.
   m22 := pg_temp.t167_member(g, 't167-k22', 'Neha Joshi', '9001167022');
@@ -338,7 +338,7 @@ begin
   update public.gym_members set left_at = now(), left_reason = 'merged', merged_into = m24 where member_id = m23;
   select * into e from public.crm_records where gym_id = g and kind = 'enquiry' and id = e.id;
   checks := checks + 1; fails := fails || pg_temp.t167_is('28dmerged',
-    concat_ws('/', e.data->>'status', e.data->'deskAsk'->>'appMember' = m24::text), 'open/true');
+    concat_ws('/', e.data->>'status', e.data->'deskAsk'->>'appMember' = m24::text), 'open/t');
 
   -- 29-30. Every alert kind and every note kind (old and new) still inserts, and none was dropped by the rebuild.
   select array_agg(m[1]) into kinds from regexp_matches(
