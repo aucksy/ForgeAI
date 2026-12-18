@@ -1,0 +1,95 @@
+{
+  "id": "R-1091",
+  "title": "Landing train: no false reds, no waiting for re-runs, no sleeping robot, no unnamed cancels",
+  "lane": "standard",
+  "family": "TEST-FLAGS-DESIGNED-APP-LINE, RED-LABELLED-BY-GUESS, ACTOR-STATE-PAIR-UNDECIDED, PLATFORM-TIMER-NOT-MEASURED (F406 change 11)",
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "phone-test crash scan, red labeller, fault-log tools, landing robot, fix-me sweep and a cancel guard; no app code",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "openspec/changes/landing-train",
+    "F406"
+  ],
+  "approved_by": "",
+  "status": "active",
+  "session_id": "",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/fix-me.yml",
+    ".github/workflows/land-rearm.yml",
+    ".github/workflows/land.yml",
+    ".github/workflows/qa-cloud-retry.yml",
+    "apps/mobile/qa/qa_report.py",
+    "apps/mobile/test/lib/qaExpectedErrors.test.ts",
+    "apps/mobile/test/lib/qaServerFallback.test.ts",
+    "docs/LANDING.md",
+    "docs/TIME-LOST/time-lost-to-faulty-tests.md",
+    "docs/qa/test-faults.jsonl",
+    "openspec/changes/landing-train/.openspec.yaml",
+    "openspec/changes/landing-train/design.md",
+    "openspec/changes/landing-train/proposal.md",
+    "openspec/changes/landing-train/review.md",
+    "openspec/changes/landing-train/specs/test-trust/spec.md",
+    "openspec/changes/landing-train/tasks.md",
+    "scripts/ci/cancel_run.py",
+    "scripts/ci/ci_scope.py",
+    "scripts/ci/fix_me.py",
+    "scripts/ci/fixtures/real_app_errors.txt",
+    "scripts/ci/land.py",
+    "scripts/ci/qa_label.py",
+    "scripts/ci/run_end.py",
+    "scripts/ci/sweep_gaps.py",
+    "scripts/ci/test_cancel_run.py",
+    "scripts/ci/test_faults.py",
+    "scripts/ci/test_fix_me.py",
+    "scripts/ci/test_land.py",
+    "scripts/ci/test_qa_label.py",
+    "scripts/ci/test_run_end.py",
+    "scripts/ci/test_sweep_gaps.py",
+    "scripts/ci/test_test_faults.py",
+    "docs/changes/R-1091.json"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/landing-train/proposal.md (Gap type sections)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/landing-train/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/landing-train/review.md (goldfish-critic)"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
