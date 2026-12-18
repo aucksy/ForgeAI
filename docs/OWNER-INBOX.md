@@ -920,7 +920,7 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 
 ## 109. F444 iPhone gym pop-ups: the plan is ready, your yes and 3 answers — 18 Dec 2026
 **Chat:** MettleUp main chat (921653ba); plan by the onboarding planning chat (94e9afeb), openspec/changes/iphone-gym-alerts
-**Status:** WAITING FOR YOU (Apple setup only; the plan is decided)
+**Status:** WAITING FOR YOU (only the key file into the "Add a key" box, once F444 builds its "Pick a file" button)
 **Why you see this:** you said yes to iPhone gym alerts (#108). The plan is written and reviewed (2 reviewers; 2 serious and 13 smaller finds, all fixed). It needs your yes before the build, plus 3 answers.
 
 **What changes:** an iPhone member who joins a gym sees Apple's "Allow notifications" pop-up once, at the same moment Android asks today. Then gym replies, offers and "the desk added you" reach their iPhone. The "Messages from my gym" switch now shows on iPhone too (it was hidden and off, so no iPhone member could ever turn pop-ups on). iPhone members who joined before keep it off until they turn it on. Android: no change. Cost: Rs 0. One iPhone release (TestFlight first) and one gym server update.
@@ -931,7 +931,9 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 - 3. B: owners are told in the admin app at least 7 days before the App Store update, and Apple is added to the agreement's list with a date. No new agreement tap, no database change.
 
 **Your task:** (only you: your Apple account) On the Apple Developer website, open Certificates, Identifiers & Profiles, then Identifiers, then com.mettleup.app. Tick "Push Notifications", then Save. You can do this now.
+**TASK DONE (18 Dec 2026)** Push Notifications ticked and saved on com.mettleup.app (checked again after saving).
 **Your task:** (only you: your Apple account) In the same place, open Keys and press "+". Name it "MettleUp push". Tick "Apple Push Notifications service (APNs)". If Apple asks, choose "Sandbox & Production" and "Team Scoped (All Topics)". Press Continue, Register, then Download. Apple lets you download the file only once: keep it safe. Write down the 10-letter Key ID. You can do this now.
+**TASK DONE (18 Dec 2026)** Key "MettleUp push" made, Key ID 8PFVL4Y2F8 (not secret), Sandbox & Production, Team Scoped; you downloaded the file once and keep it safe.
 **Your task:** (only you: the key file) Add the key file and its Key ID through the "Add a key" box, with its new "Pick a file" button. The build chat tells you when that button is ready.
 
 ## 108. Gym alerts: iPhone gets none, Android never asks, and the bell count — 18 Dec 2026
