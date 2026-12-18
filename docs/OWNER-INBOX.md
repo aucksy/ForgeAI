@@ -16,7 +16,7 @@ Page: https://claude.ai/artifact/9dAdwmTA8rNXiw5BHX1SJT (private to your account
 
 | # | Decision | My pick |
 |---|---|---|
-| 110 | F446: pick the watch card look (round 2 board coming) | my pick comes with the board |
+| 110 | F446: which watch card look do we build (round 2 board)? | A: C with the watch on the right |
 | 102 | MettleUp Plus: keep the 2 choices as built, and may I write the 3 wording drafts? | A: yes to both |
 | 78 | Turn on the Starter and Pro split now? | A: not yet, until the first gym pays |
 
@@ -933,8 +933,10 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 **YOUR REPLY (18 Dec 2026):** "What you have added is just way too simple. You can be more creative. And the placement is also asymmetrical. It doesn't look nice. Try again."
 **My answer (18 Dec 2026):** You are right: the watch sits top right with an empty gap under it, and the card has no balance. The planning chat is drawing round 2 with 3 different directions (balanced, richer, one bold idea). I bring you the new board here; the first board is not used.
 
-**Decide:** build the new watch card look as drawn?
-- A: yes, build it as drawn (recommended): it is your idea, it reuses the welcome screen's watch, and the card stays the same height.
+**Round 2 (18 Dec 2026), same link:** 3 looks, each on the workout start card and the Workout tab card, dark and light, in place with the first set row. A Balanced: watch on the right, centred on the full card height on a soft glow, "Install" and "Not now" under the words (start card +63 dp). B Rich: a big watch on an orange glow showing the rest ring, next set and heart rate, words and one wide button centred (+202 dp; sets 2 and 3 drop out of view on a short screen). C Mirror: the watch face shows this workout's real next set ("SET 1, 60 × 10"; on the tab "NEXT, Pull A"), watch and words side by side, 2 equal buttons "Not now" and "Install on watch" (+65 dp). C puts the watch on the LEFT; you first asked for the right.
+
+**Decide:** which watch card look do we build?
+- A: C, with the watch moved to the right side as you first asked (recommended): it shows your real next set, the 2 buttons are equal, and the first set row still shows.
 - B: tell me what to change first.
 
 ---
