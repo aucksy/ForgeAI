@@ -20,6 +20,7 @@ import { uuid } from '@/lib/uuid';
 import { COARSE_OF } from '@/tracker/catalog/muscles';
 import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
 import { LAST_EMPTY_KEY, parseRemembered, serializeRemembered, type RememberedWorkout } from '@/tracker/services/emptyWorkoutMemory';
+import { ROUTINE_FROM_KEY, parseSavedFrom, serializeSavedFrom } from '@/tracker/services/routineFromWorkout';
 
 import type { LocalItem, MergeApply, MergePlan, QueueOp, ScanPlan, StateRow } from './copyPlan';
 import {
@@ -28,6 +29,9 @@ import {
   measurementId,
   packEmptyWorkout,
   unpackEmptyWorkout,
+  ROUTINE_FROM_ID,
+  packRoutineFrom,
+  unpackRoutineFrom,
   packBodyWeight,
   packExercise,
   packFolder,
@@ -111,6 +115,17 @@ function emptyWorkoutItem(remembered: RememberedWorkout | null, refs: ReadonlyMa
   return kept.length > 0 ? item('p', EMPTY_WORKOUT_ID, packEmptyWorkout(kept), remembered.at) : null;
 }
 
+/**
+ * F438 part B (design D5): the phone's 'p:rfrom' item: every routine saved from a workout, with the workout's day,
+ * sorted by routine id (a stable hash); null for none. Ids whose routine is gone stay (a restore may bring it back).
+ */
+function routineFromItem(map: Record<string, string>): LocalItem | null {
+  const rows = Object.keys(map)
+    .sort()
+    .map((ref) => ({ ref, dateISO: map[ref] }));
+  return rows.length > 0 ? item('p', ROUTINE_FROM_ID, packRoutineFrom(rows)) : null;
+}
+
 /** Everything the member keeps, packed (pack.ts). Demo data is the caller's to refuse. */
 export async function readLocalItems(db: Tx = getDb()): Promise<LocalItem[]> {
   const refs = await refMap(db);
@@ -166,6 +181,11 @@ export async function readLocalItems(db: Tx = getDb()): Promise<LocalItem[]> {
   const lastEmpty = await db.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', [LAST_EMPTY_KEY]);
   const emptyItem = emptyWorkoutItem(parseRemembered(lastEmpty?.value), refs);
   if (emptyItem) out.push(emptyItem);
+
+  // F438 part B: the routines saved from a workout ("You did these exercises on Monday.").
+  const routineFrom = await db.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', [ROUTINE_FROM_KEY]);
+  const fromItem = routineFromItem(parseSavedFrom(routineFrom?.value));
+  if (fromItem) out.push(fromItem);
 
   for (const b of await db.getAllAsync<{ date_iso: string; weight_kg: number }>('SELECT date_iso, weight_kg FROM body_weight')) {
     out.push(item('b', b.date_iso, packBodyWeight(b.weight_kg)));
@@ -563,6 +583,7 @@ async function applyOne(
     }
     case 'p': {
       if (a.id === EMPTY_WORKOUT_ID) return applyEmptyWorkout(tx, a, sameAs, localHash);
+      if (a.id === ROUTINE_FROM_ID) return applyRoutineFrom(tx, a, localHash);
       const rows = unpackPrefs(a.data);
       if (!rows) return 'skip';
       for (const p of rows) {
@@ -656,6 +677,36 @@ async function applyEmptyWorkout(tx: Tx, a: MergeApply, sameAs: Map<string, stri
   if (parsed.items.length < refs.length) {
     console.warn(`[cloud copy] the last empty workout: ${parsed.items.length} of ${refs.length} exercises are on this phone; the copy keeps all ${refs.length}`);
   }
+  return 'ok';
+}
+
+/**
+ * F438 part B (design D5): the routines saved from a workout come back into this phone's map (merged: an id already
+ * here keeps the copy's day). A routine this phone does not have is dropped. Nothing matched: 'skip', and the phone
+ * keeps what it had. Like applyEmptyWorkout, the state row carries the PHONE's hash, so the next scan does not send
+ * a shorter list over the server's.
+ */
+async function applyRoutineFrom(tx: Tx, a: MergeApply, localHash: Map<string, string>): Promise<'ok' | 'skip'> {
+  const rows = unpackRoutineFrom(a.data);
+  if (!rows) return 'skip';
+  const kept: Record<string, string> = {};
+  for (const r of rows) {
+    const day = await tx.getFirstAsync<{ id: string }>('SELECT id FROM plan_days WHERE id = ?', [r.ref]);
+    if (day) kept[r.ref] = r.dateISO;
+  }
+  if (Object.keys(kept).length === 0) {
+    console.warn(`[cloud copy] routines saved from a workout: none of the ${rows.length} is on this phone: left out`);
+    return 'skip';
+  }
+  const had = await tx.getFirstAsync<{ value: string }>('SELECT value FROM meta WHERE key = ?', [ROUTINE_FROM_KEY]);
+  const map = { ...parseSavedFrom(had?.value), ...kept };
+  await tx.runAsync(
+    `INSERT INTO meta(key, value) VALUES(?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    [ROUTINE_FROM_KEY, serializeSavedFrom(map)],
+  );
+  const mine = routineFromItem(map);
+  if (mine) localHash.set(`p:${ROUTINE_FROM_ID}`, mine.hash);
   return 'ok';
 }
 

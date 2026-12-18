@@ -23,7 +23,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { applyInTransaction, forgetCopiedState, readLocalItems } from '@/cloud/copyLocal';
 import type { LocalItem, MergeApply, MergePlan } from '@/cloud/copyPlan';
-import { EMPTY_WORKOUT_ID, packHash, parseRef, unpackPrefs, unpackProfile, unpackWorkout } from '@/cloud/pack';
+import { EMPTY_WORKOUT_ID, ROUTINE_FROM_ID, packHash, parseRef, unpackPrefs, unpackProfile, unpackWorkout } from '@/cloud/pack';
 import { RERUN_AFTER_RESTORE } from '@/cloud/snapshot';
 import { getDb } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
@@ -71,6 +71,12 @@ export function planAdd(items: readonly BackupItem[], local: readonly LocalItem[
     // R-436: the last empty workout comes in only when this phone has none of its own.
     if (kind === 'p' && id === EMPTY_WORKOUT_ID) {
       if (!here.has(`p:${id}`)) out.apply.push(it);
+      continue;
+    }
+    // F438 part B: the routines saved from a workout always come in; the apply merges them into this phone's map
+    // and drops the routines this phone does not have.
+    if (kind === 'p' && id === ROUTINE_FROM_ID) {
+      out.apply.push(it);
       continue;
     }
     if (kind === 'p') {
