@@ -505,60 +505,80 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       false, "why": "", "sleep_minutes": 28}`. Proof: fails before.
 
 - [ ] 6.3 [proof below] scripts/ci/land.py command `rearm` (design.md D): in `main`, `if cmd == "rearm": return
-      rearm()`; `REARM_STOP_AT = 6`; `def rearm(path=None, now=None, run_id=None, start=None, env=os.environ):`
-      with `run_id = str(run_id or env.get("GITHUB_RUN_ID", ""))` and `unfinished = int(env.get("REARM_UNFINISHED")
-      or 0)` (a value that is not a whole number counts as 0). It reads the plan from `path or rearm_path()`. No file
-      or unreadable JSON (the self-test or the sweep failed): `n = unfinished + 1`; when `n >= REARM_STOP_AT`: no
+      rearm()`; `REARM_STOP_AT = 6`. The count of earlier unfinished runs comes from GitHub's list of earlier
+      land.yml runs, never from an input (critic 2 finding 6, decided 18 Dec 2026: any wake, not only a re-arm
+      chain, keeps the count). Add PURE `def land_job(jobs):` -> the job named "land" whose conclusion is not
+      "skipped" and whose steps hold "Arm the next sweep (land-train D)" with a conclusion other than "skipped", else
+      None (drops dry sweeps and skipped workflow_run starts); PURE `def sweep_finished(job):` -> True when the job's
+      step named "Land what is green" has conclusion "success", else False (failed, skipped because the self-test
+      failed, or cancelled); and `def unfinished_before(run_id, gh=None):` (gh defaults to `api`) -> GET
+      `/repos/aucksy/ForgeAI/actions/workflows/land.yml/runs?status=completed&per_page=20` (newest first), and for
+      each run whose id is not run_id: GET `/repos/aucksy/ForgeAI/actions/runs/<id>/jobs`, `j = land_job(jobs)`;
+      None -> go on to the next run (it neither counts nor breaks the chain); `sweep_finished(j)` -> stop; else
+      count it; stop once the count reaches REARM_STOP_AT. Any exception from gh -> print `::warning::Could not read
+      earlier robot runs: <error>; counted <k> so far.` and return k. (GitHub's API does not return step summaries,
+      so the count reads the same fact the summary line shows, the "Land what is green" step's result.) `def
+      rearm(path=None, now=None, run_id=None, start=None, gh=None, env=os.environ):` with `run_id = str(run_id or
+      env.get("GITHUB_RUN_ID", ""))`. It reads the plan from `path or rearm_path()`. A file that reads as a plan: print
+      and append to GITHUB_STEP_SUMMARY (when set) "Sweep finished: yes", and do NOT call `unfinished_before`. No
+      file or unreadable JSON (the self-test failed, the sweep failed, or a robot error): `n = unfinished_before(run_id,
+      gh) + 1`; print and append to the summary `Sweep finished: no (did not finish <n> in a row)`; when `n >=
+      REARM_STOP_AT`: no
       start call; print `::warning::The landing robot did not finish 6 sweeps in a row; re-arming stopped. Look at
       the step "Robot self-test (seconds)" or "Land what is green" of run <run_id>. A push to a land/ branch or the end of a test
       run wakes it again.` and append the same line to the file named by env GITHUB_STEP_SUMMARY when it is set;
-      return 0. Below that the plan is `{"wanted": True, "why": f"the sweep did not finish ({n} in a row)"}` and the
-      start carries `unfinished = n`. A plan read from the file carries `unfinished = 0`. Not wanted: print "No
-      re-arm: nothing waits that the robot can move on by itself." and return 0. Wanted: call `(start or
-      dispatch)("land-rearm.yml", "main", {"armed_by": run_id, "sleep_minutes": str(REARM_SLEEP_MIN),
-      "unfinished": str(<0 or n>)})`; on `urllib.error.URLError` or `OSError` print `::warning::Re-arm not started:
+      return 0. Below that the plan is `{"wanted": True, "why": f"the sweep did not finish ({n} in a row)"}`. Not
+      wanted: print "No re-arm: nothing waits that the robot can move on by itself." and return 0. Wanted: call
+      `(start or dispatch)("land-rearm.yml", "main", {"armed_by": run_id, "sleep_minutes": str(REARM_SLEEP_MIN)})`; on `urllib.error.URLError` or `OSError` print `::warning::Re-arm not started:
       <error>. The next run end or the timer still wakes the robot.` and return 0; on success print `Next sweep armed
       for <HH:MM> UTC (re-arm by run <run_id>: <why>)` with HH:MM = (now in UTC) + 28 minutes, and return 0. The
       module docstring's command list gains the line "  rearm                    land.yml's last step: start
       land-rearm.yml when a sweep left work the robot can move on by itself". Tests in scripts/ci/test_land.py class
-      `RearmCommand` (fake start, fixed now 2026-12-18 10:05 UTC, env {"GITHUB_RUN_ID": "99"} plus what the case
-      says): wanted file "land/x: ci.yml started" -> one start call with inputs {"armed_by": "99", "sleep_minutes":
-      "28", "unfinished": "0"} and the printed line "Next sweep armed for 10:33 UTC (re-arm by run 99: land/x: ci.yml
-      started)"; no file, REARM_UNFINISHED unset -> one start with unfinished "1", why "the sweep did not finish (1
-      in a row)"; no file, REARM_UNFINISHED "4" -> one start with unfinished "5"; negative: no file, REARM_UNFINISHED
-      "5" -> no start call, the printed "::warning::The landing robot did not finish 6 sweeps in a row; re-arming
-      stopped." line, and the same line in a temp GITHUB_STEP_SUMMARY file; a wanted file with REARM_UNFINISHED "5"
-      -> one start with unfinished "0" (a finished sweep resets the count); negative: not wanted -> no start call
-      and the "No re-arm" line; negative: start raises URLError -> "::warning::Re-arm not started" and return 0.
-      Proof: fails before ("unknown command rearm").
+      `RearmCommand` (fake start, fake gh that answers the runs list and each run's jobs from a made-up list of
+      earlier runs, newest first, each "finished" (Land what is green success), "unfinished" (failure), "dry" (re-arm
+      step skipped) or "skipped job"; fixed now 2026-12-18 10:05 UTC, env {"GITHUB_RUN_ID": "99"}): wanted file
+      "land/x: ci.yml started" -> one start call with inputs exactly {"armed_by": "99", "sleep_minutes": "28"}, the
+      printed line "Next sweep armed for 10:33 UTC (re-arm by run 99: land/x: ci.yml started)", "Sweep finished: yes",
+      and gh never called; no file, earlier runs [finished] -> one start, why "the sweep did not finish (1 in a row)";
+      no file, earlier runs [unfinished x4, finished] -> why "(5 in a row)"; the chain is not a re-arm chain: the
+      fake runs' events are push and schedule, and the count still reads 4 (fails before: an input-carried count
+      resets to 0 on any other wake); negative: no file, earlier runs [unfinished, dry, unfinished, skipped job,
+      unfinished, unfinished, unfinished] -> 5 counted (dry and skipped job pass through), n = 6 -> no start call,
+      the printed "::warning::The landing robot did not finish 6 sweeps in a row; re-arming stopped." line, and the
+      same line in a temp GITHUB_STEP_SUMMARY file; a wanted file after 5 unfinished earlier runs -> one start (a
+      finished sweep resets the count) and gh never called; negative: no file and gh raises URLError on the list ->
+      the "::warning::Could not read earlier robot runs" line, n = 1, one start; negative: the current run's id 99
+      in the list as unfinished is not counted; negative: not wanted -> no start call and the "No re-arm" line;
+      negative: start raises URLError -> "::warning::Re-arm not started" and return 0. `land_job` and
+      `sweep_finished` each get a direct subTest table (skipped job, skipped re-arm step, missing re-arm step, normal;
+      Land step success, failure, skipped, cancelled). Proof: fails before ("unknown command rearm").
 
 - [ ] 6.4 [proof below] .github/workflows/land.yml: (1) under `name:` add `run-name: ${{ inputs.rearm_run && format('Land robot
       (re-arm {0})', inputs.rearm_run) || inputs.after_run && format('Land robot (told by run {0})', inputs.after_run)
       || 'Land robot' }}`; (2) a workflow_dispatch input `rearm_run:` with description "landing-train D: the re-arm
-      run that started this robot (land-rearm.yml)", `required: false`, `default: ""`, and an input `unfinished:`
-      with description "landing-train D: how many robot runs in a row before this one did not finish their sweep
-      (6 stops re-arming)", `required: false`, `default: "0"`; (3) on the "Land what is green" step's env add
+      run that started this robot (land-rearm.yml)", `required: false`, `default: ""` (no count input: the count
+      is read from earlier runs, 6.3); (3) on the "Land what is green" step's env add
       `REARM_RUN: ${{ inputs.rearm_run }}`; (4) a last step: "- name: Arm the next sweep (land-train D)" with `if:
-      ${{ always() && inputs.dry != 'true' }}`, `continue-on-error: true`, env `GITHUB_TOKEN: ${{ github.token }}`
-      and `REARM_UNFINISHED: ${{ inputs.unfinished || '0' }}`, run `python3 scripts/ci/land.py rearm`; (5) a header
+      ${{ always() && inputs.dry != 'true' }}`, `continue-on-error: true`, env `GITHUB_TOKEN: ${{ github.token }}`,
+      run `python3 scripts/ci/land.py rearm` (permissions `actions: write` already lets it read runs and jobs); (5) a header
       comment line "# landing-train (F406 change 11, R-1091): every sweep that leaves work the robot can move on arms
       one next sweep 28 minutes later (land-rearm.yml); the timer below stays a last net." Triggers, concurrency
       (group land, cancel-in-progress false), permissions and `timeout-minutes: 30` stay. Test in
       scripts/ci/test_land.py class `RearmWorkflows`: land.yml text holds "Arm the next sweep (land-train D)",
       "always() && inputs.dry != 'true'", "python3 scripts/ci/land.py rearm", "REARM_RUN: ${{ inputs.rearm_run }}",
-      "REARM_UNFINISHED: ${{ inputs.unfinished || '0' }}", "group: land", "cancel-in-progress: false" and
-      "timeout-minutes: 30"; parsed with yaml (the self-test step installs pyyaml), its workflow_dispatch inputs hold
-      rearm_run and unfinished, and its `on` keys (pyyaml reads the key `on` as True: use `doc.get("on",
+      "group: land", "cancel-in-progress: false" and "timeout-minutes: 30"; negative: neither "REARM_UNFINISHED" nor
+      "unfinished" appears in land.yml; parsed with yaml (the self-test step installs pyyaml), its workflow_dispatch
+      inputs hold rearm_run, and its `on` keys (pyyaml reads the key `on` as True: use `doc.get("on",
       doc.get(True))`) are still exactly push, workflow_run, schedule and workflow_dispatch, with no `paths` under
       push. Proof: fails before; test_flows_gate.py's
       test_land_yml_starts_on_pushes_and_phone_runs still passes.
 
 - [ ] 6.5 [proof below] New .github/workflows/land-rearm.yml with exactly this content (design.md D, critic finding
       9). Proof: the RearmWorkflows test also reads it: it holds "group: land-rearm", "cancel-in-progress: true",
-      "timeout-minutes: 40", "gh workflow run land.yml --ref main -f rearm_run=", "-f unfinished=", "actions: write",
-      "if: github.event_name == 'workflow_dispatch'" and "Land robot re-arm (pause file changed)"; parsed with yaml,
-      its push trigger has branches [main] and paths [docs/LAND-PAUSED.md], and its dispatch inputs are armed_by,
-      sleep_minutes and unfinished. The pause-file name matches land.py's PAUSE_FILE (assert
+      "timeout-minutes: 40", "gh workflow run land.yml --ref main -f rearm_run=", "actions: write",
+      "if: github.event_name == 'workflow_dispatch'" and "Land robot re-arm (pause file changed)"; negative:
+      "unfinished" does not appear in it; parsed with yaml, its push trigger has branches [main] and paths
+      [docs/LAND-PAUSED.md], and its dispatch inputs are exactly armed_by and sleep_minutes. The pause-file name matches land.py's PAUSE_FILE (assert
       `land.PAUSE_FILE == "docs/LAND-PAUSED.md"` in the same test).
 
 ```yaml
@@ -580,10 +600,6 @@ on:
         description: "Minutes to wait before the next sweep (1 to 28)"
         required: false
         default: "28"
-      unfinished:
-        description: "How many robot runs in a row did not finish their sweep (passed back to land.yml)"
-        required: false
-        default: "0"
   push:
     branches: [main]
     paths: [docs/LAND-PAUSED.md]
@@ -618,17 +634,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          UNFINISHED: ${{ inputs.unfinished || '0' }}
-        run: gh workflow run land.yml --ref main -f rearm_run="$GITHUB_RUN_ID" -f unfinished="$UNFINISHED"
+        run: gh workflow run land.yml --ref main -f rearm_run="$GITHUB_RUN_ID"
 ```
 
 - [ ] 6.6 New scripts/ci/sweep_gaps.py `<YYYY-MM-DD>` (design.md D "Proof"; GETs only, through `gh api`, never a
       write): (1) list land.yml runs created that UTC day and the next UTC day
       (`/repos/aucksy/ForgeAI/actions/workflows/land.yml/runs?created=<day>&per_page=100`, all pages; the next day
       is read only to find the next start after the day's last runs); (2) for each run, GET
-      `/repos/aucksy/ForgeAI/actions/runs/<id>/jobs` and keep it only through PURE `land_job(jobs)`: the job named
-      "land" whose conclusion is not "skipped" and whose steps hold "Arm the next sweep (land-train D)" with a
-      conclusion other than "skipped", else None (this drops dry sweeps, workflow_run starts from other branches
+      `/repos/aucksy/ForgeAI/actions/runs/<id>/jobs` and keep it only through `land_job(jobs)` and set failed with
+      `not sweep_finished(job)`, both imported from land.py (6.3: `from land import land_job, sweep_finished`; the
+      script sits in scripts/ci beside land.py): the job named "land" whose conclusion is not "skipped" and whose
+      steps hold "Arm the next sweep (land-train D)" with a conclusion other than "skipped", else None (this drops dry sweeps, workflow_run starts from other branches
       whose job is skipped, and runs from before landing that have no such step); (3) for each kept run of the day,
       GET the job log `/repos/aucksy/ForgeAI/actions/jobs/<job id>/logs` (any error -> log None) and cut it with
       PURE `step_log(text)`: the lines from the first line holding "##[group]Run python3 scripts/ci/land.py rearm"
