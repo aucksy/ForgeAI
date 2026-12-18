@@ -220,6 +220,25 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       gh run rerun <id> --failed" and does not hold "outage alarm"; negative: a scan.txt that also holds "[qa]
       Server fallbacks: 2 (the app moved to its next address)" and "[qa]   SERVER FALLBACK (INV): y" gives no row
       for those two lines. Proof: fails before (no row for the DOWN line).
+      Fallback line in a failed part (critic 2 finding 3, decided 18 Dec 2026), same file: add `OUR_SB` and
+      `SERVER_FALLBACK` near SCAN_FIND, character for character the same regex text as design.md C gives
+      qa_report.py (a copy: qa_label cannot import apps/mobile/qa); in `label_dir`'s scan loop, before the APP_BUG
+      append: `why = l.replace("[qa]", "").strip()`; when `fm := re.match(r"CAUGHT ERROR \(([^)]*)\): (.*)", why)`
+      and `fm.group(1) != "final logcat"` and `SERVER_FALLBACK.search(fm.group(2))`: append `row(UNKNOWN, "crash
+      scan", short("INFO: server fallback line in a failed part (not the cause): " + fm.group(2), 300))` to `info`
+      (the list of 2.1) and `continue`; never to `rows`, so it is never WRONG TEST, never a time-lost row and never
+      in the labels `should_rerun` reads. (After C a passed part never reports this line, so a part-named one is
+      from a failed part; a "(final logcat)" one stays an APP BUG row, as design.md C says.) Tests in
+      scripts/ci/test_qa_label.py class `FallbackInFailedPart`: a scan.txt with "[qa] CRASH / ANR / JS-ERROR SCAN: 1
+      finding(s)" and "[qa]   CAUGHT ERROR (UATF203): " + R6 -> `rows == []`, one info row whose why starts "INFO:
+      server fallback line in a failed part (not the cause): 12-17 21:11:40.983", and the markdown holds
+      "**INFO** (information only, never fails the run): crash scan: INFO: server fallback"; negative: the same line
+      as "CAUGHT ERROR (final logcat): " + R7 -> one APP BUG row, no info row; negative: "CAUGHT ERROR (UATPICS): "
+      + R8 -> one APP BUG row (not a fallback line); a lock against drift: load apps/mobile/qa/qa_report.py
+      with `importlib.util.spec_from_file_location` from ROOT (add `ROOT =
+      os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))` to qa_label.py here) and assert `qa_report.SERVER_FALLBACK.pattern ==
+      qa_label.SERVER_FALLBACK.pattern`. Proof: fails
+      before (the R6 row is an APP BUG row).
 
 - [ ] 2.3 [proof below] The too-broad rules, shared by the fault-log check and the labeller (design.md C.4 to C.6, critic finding
       6). (1) New file scripts/ci/fixtures/real_app_errors.txt (UTF-8, no byte-order mark), exactly these 6 lines in
@@ -249,8 +268,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       ERROR (UATPICS): ..." message; `(` gives exactly ["line must be a valid Python pattern"]; the fixture file has
       6 non-empty lines and its 6th line holds "example.invalid". Proof: fails before (no line_problems).
 
-- [ ] 2.4 [proof below] Known faulty lines in scripts/ci/qa_label.py (design.md C.4 to C.6): add `ROOT =
-      os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))`, a module value `_FAULT_ROWS =
+- [ ] 2.4 [proof below] Known faulty lines in scripts/ci/qa_label.py (design.md C.4 to C.6): use ROOT (added in 2.2), add a module value `_FAULT_ROWS =
       "unread"` (the cache), and `def main_fault_rows():` that returns the cache when it is not "unread"; else runs
       `subprocess.run(["git", "rev-parse", "--is-shallow-repository"], cwd=ROOT, capture_output=True, text=True,
       timeout=30)`; then `subprocess.run(["git", "fetch", "--quiet", "--no-tags"] + (["--depth=1"] if <that output,
@@ -261,15 +279,20 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       exit of the fetch or the show, an `OSError` or `subprocess.SubprocessError`, or any non-empty line that
       is not JSON gives None; else the list of parsed rows. It stores the answer in `_FAULT_ROWS` and returns it
       (read once a run). Never the branch's own docs/qa/test-faults.jsonl. Add `FAULT_LOG_UNREAD = "Known faulty
-      lines: main's fault log could not be read; no row was relabelled."` and `def known_faulty(rows, log_rows):`
-      (`import test_faults` inside it): for each row whose why starts with "CAUGHT ERROR", the first fault row in
+      lines: main's fault log could not be read; no row was relabelled."` and `def known_faulty(rows, log_rows, failed_parts=()):`
+      (`import test_faults` inside it): for each row whose why starts with "CAUGHT ERROR" and whose part (the text in
+      `re.match(r"CAUGHT ERROR \(([^)]*)\)", why)`) is NOT in failed_parts (critic 2 finding 3: a failed part's row is
+      skipped, never WRONG TEST, never a time-lost row, never a reason to re-run), the first fault row in
       list order whose "verdict" is WRONG_TEST or CHECKER, that has a "line", whose `test_faults.line_problems(line)`
       is empty, and with `re.search(line, row["why"])`, turns the row into label WRONG TEST, why `short("known faulty
       test: " + id + ": " + old why, 300)`; every other row is untouched (CRASH, NATIVE CRASH, ANR, SERVER OR
       NETWORK DOWN and all non-scan rows). Returns rows. Calls, read lazily (main's log is fetched only when some row's
       why starts with "CAUGHT ERROR"): at the end of `label_dir` before its sort, `log_rows = main_fault_rows()`,
-      `known_faulty(rows, log_rows or [])`, and the returned dict gains `"fault_log_unread": log_rows is None`
-      (False when no row needed it); in `label_job` before `r["job"] = ...` the same for `[r]`. `markdown` adds, after
+      `failed = {w[len("part-"):].upper() for w in (r.get("where") or "" for r in rows) if w.startswith("part-")} |
+      {os.path.basename(p)[len("part-"):-len(".xml")].upper() for p in glob.glob(os.path.join(root, "part-*.xml")) if
+      re.search(r'failures="[1-9]', read_text(p))}`, `known_faulty(rows, log_rows or [], failed)`, and the returned dict gains `"fault_log_unread": log_rows is None`
+      (False when no row needed it); in `label_job` before `r["job"] = ...` the same for `[r]` with no failed_parts (a job log does not say
+      which parts failed). `markdown` adds, after
       the INFO lines, `FAULT_LOG_UNREAD` on its own line when `res.get("fault_log_unread")`; `report` sets
       `res["fault_log_unread"] = True` when any labels.json holds it true. Tests in scripts/ci/test_qa_label.py: a
       `setUpModule()` that sets `qa_label._FAULT_ROWS = []` (no test reaches git; the two main_fault_rows tests set it
@@ -278,7 +301,13 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       "known faulty test: TF-138: CAUGHT ERROR (UATF203): ..."; negatives: the why "SERVER OR NETWORK DOWN? (P3): 3
       server fallback events ...: " + R1 keeps UNKNOWN; an "APP CRASH (UATA1): ..." why with a fault row whose line
       is `APP CRASH.*` keeps APP BUG; "CAUGHT ERROR (UATPICS): " + R8 keeps APP BUG; a fault row whose line is `.*`
-      or `(` is skipped with no error; a CLOUD verdict row with the matching line is ignored; `main_fault_rows` with
+      or `(` is skipped with no error; a CLOUD verdict row with the matching line is ignored; failed parts (critic 2
+      finding 3): the TF-138 case with `failed_parts={"UATF203"}` keeps APP BUG and its why unchanged (fails before:
+      no failed_parts), and with `failed_parts={"INV"}` still becomes WRONG TEST (negative: only the named part is
+      skipped); through `label_dir`: a folder with part-uatf203.xml holding `failures="1"`, scan.txt holding "[qa]
+      CRASH / ANR / JS-ERROR SCAN: 1 finding(s)" and "[qa]   CAUGHT ERROR (UATF203): " + R6, and `_FAULT_ROWS` set
+      to the TF-138 row -> no WRONG TEST row and no "known faulty test" text in rows, one INFO row (2.2);
+      `main_fault_rows` with
       `subprocess.run` patched to return exit 1 gives None, and `markdown({"rows": [], "fault_log_unread": True})`
       holds FAULT_LOG_UNREAD; patched to return one TF row line gives that row. The fetch commands (record the
       patched calls): with rev-parse answering "true" the fetch is exactly `["git", "fetch", "--quiet", "--no-tags",
