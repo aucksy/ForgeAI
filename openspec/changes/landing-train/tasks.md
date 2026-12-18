@@ -1026,6 +1026,10 @@ jobs:
       applied main's fault log and printed its labels; a job log's first APP BUG line was being relabelled WRONG TEST
       even when a second, real app bug sat in the same job, so the robot re-ran it. Test: test_qa_label.py
       JobLogLabelLines `test_a_job_log_keeps_the_labels_the_run_printed` (red before: WRONG TEST).
+      Answer (review fix 2): qa_report.py skips a canceled line from the outage count ONLY when it says "(no
+      answer)" (`not_counted`); a "(no answer in 10 s)" line always counts. Tests: qaServerFallback.test.ts (h4) 3
+      timed-out canceled lines fail the piece, (h5) a canceled "(no answer)" line next to 2 of them is not counted
+      (both red before; the same cases run through the scan script on temp folders: FAIL before, PASS after).
 
 - [ ] 10.4 After landing: run `python scripts/ci/sweep_gaps.py <the first full UTC day after landing>` on the
       laptop (GETs only). Proof: PASS with the longest gap, written in verify.md; on FAIL, write the fallback line

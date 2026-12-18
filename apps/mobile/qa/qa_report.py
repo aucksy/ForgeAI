@@ -57,12 +57,19 @@ JS_SWALLOWED = re.compile(r"ReactNativeJS.*\[ForgeErr\]")
 # <ours>/sb failed (no answer); <next> for 10 minutes") is the app working as built: it moved to its next address.
 # In a part that PASSED it is allowed by its exact wording between our own two addresses (never by its tag or head),
 # listed and counted in scan.txt; in a failed part it stays a finding. More than FALLBACK_EVENTS_MAX events (lines
-# more than FALLBACK_GAP_S seconds apart start a new one) fail the piece. A canceled fetch never counts.
+# more than FALLBACK_GAP_S seconds apart start a new one) fail the piece. A canceled "(no answer)" fetch never counts.
 OUR_SB = r"https://(?:app\.mettleup\.fit|forgeai\.aakashpahuja\.in)/sb"
 SERVER_FALLBACK = re.compile(r"ReactNativeJS.*'\[ForgeErr\] our server address " + OUR_SB + r" failed \(no answer(?: in 10 s)?\); (?:" + OUR_SB + r"|Supabase\\?'s own) for 10 minutes'")
 FALLBACK_EVENTS_MAX = 2
 FALLBACK_GAP_S = 5
 CANCELED_FETCH = "Fetch request has been canceled"
+# Review fix 2 (part 10): only a canceled line that says "(no answer)" is not counted; "(no answer in 10 s)" is the
+# app's own 10-second timeout, so that line always counts, canceled or not.
+NOT_COUNTED = re.compile(r"failed \(no answer\);.*" + re.escape(CANCELED_FETCH))
+
+
+def not_counted(line):
+    return bool(NOT_COUNTED.search(line))
 # The head every line of ONE log call shares: "10-09 16:35:29.286  1234  1250 E Tag" (threadtime)
 # or "10-09 16:35:29.286 E/Tag( 123)" (time).
 ENTRY_HEAD = re.compile(r"^(\d\d-\d\d \d\d:\d\d:\d\d\.\d+\s+(?:\d+\s+\d+\s+[VDIWEF] [^:]*|[VDIWEF]/[^(]*\(\s*\d+\)))")
@@ -234,8 +241,8 @@ def scan(out):
                 warns.append(f"JS warning ({here}): {l.strip()}")
     # Canceled fetches are allowed and listed but never counted; part entries come first, so a final copy always
     # joins its part's entry and never adds an event.
-    canceled = [e for e in fallbacks if CANCELED_FETCH in e[2]]
-    events = fallback_events([e for e in fallbacks + copies if CANCELED_FETCH not in e[2]])
+    canceled = [e for e in fallbacks if not_counted(e[2])]
+    events = fallback_events([e for e in fallbacks + copies if not not_counted(e[2])])
     if len(events) > FALLBACK_EVENTS_MAX:
         e = events[FALLBACK_EVENTS_MAX]
         findings.append(f"SERVER OR NETWORK DOWN? ({e[0][0]}): {len(events)} server fallback events in this test piece "

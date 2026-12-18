@@ -99,6 +99,8 @@ reported apart and never fails the run (pytest xfail: https://docs.pytest.org/en
   of 180 due on 17-18 Dec); fixing it (F442) is in his backlog by his words "Put the outage alarm to backlog. We'll
   think about it." This change does not build it.
 - iPhone runs: unchanged (the simulator check reads only crashes).
+- Review fix 2 (part 10, 18 Dec 2026): only a canceled line that says "(no answer)" is skipped from the count; a
+  "(no answer in 10 s)" line (the app's own timeout) always counts, canceled or not.
 
 ### C.4 to C.6. The labeller (scripts/ci/qa_label.py)
 

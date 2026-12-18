@@ -6,7 +6,7 @@
  *   - only the exact fallback wording between our own two addresses is allowed, never by its tag or head;
  *   - in a part that failed, the same line stays a finding;
  *   - the final logcat excuses a line only when a part's own log excused the same moment (time, process id, text);
- *   - more than 2 fallback events (canceled fetches never count) fail the piece as "SERVER OR NETWORK DOWN?".
+ *   - more than 2 fallback events (canceled "(no answer)" fetches never count) fail the piece as "SERVER OR NETWORK DOWN?".
  * Runs the real script with python when this machine has one (CI's ubuntu does).
  * Spec: openspec/changes/landing-train/specs/test-trust/spec.md.
  */
@@ -191,6 +191,44 @@ describe.runIf(PY != null)('qa_report scan: the app\'s server fallback line', ()
     expect(r.out).toMatch(
       /Server fallbacks: 3 \(the app moved to its next address\); 3 canceled fetches \(not counted\); 0 counted events \(at most 2\)/,
     );
+  });
+
+  // landing-train part 10 review fix 2: a canceled fetch is skipped from the count ONLY when the line says
+  // "(no answer)". "(no answer in 10 s)" is the app's own 10-second timeout, so it always counts.
+  it('(h4) "a canceled line that timed out": (no answer in 10 s) always counts, 3 events fail the piece', () => {
+    const T = R1.replace('(no answer)', '(no answer in 10 s)');
+    const r = scan(
+      {
+        [log('P1')]: at(T, '12-17 09:00:00.000'),
+        [log('P2')]: at(T, '12-17 09:00:10.000'),
+        [log('P3')]: at(T, '12-17 09:00:20.000'),
+      },
+      '',
+      ['P1', 'P2', 'P3'],
+      [],
+    );
+    expect(r.code).toBe(1);
+    expect(r.out).toMatch(
+      /SERVER OR NETWORK DOWN\? \(P3\): 3 server fallback events in this test piece \(at most 2 allowed\)/,
+    );
+    expect(r.out).toMatch(/Server fallbacks: 3 \(the app moved to its next address\); 0 canceled fetches \(not counted\); 3 counted events/);
+  });
+
+  it('(h5) "negative: a canceled (no answer) line": still not counted next to timed-out lines', () => {
+    const T = R1.replace('(no answer)', '(no answer in 10 s)');
+    const r = scan(
+      {
+        [log('P1')]: at(T, '12-17 09:00:00.000'),
+        [log('P2')]: at(T, '12-17 09:00:10.000'),
+        [log('P3')]: at(R1, '12-17 09:00:20.000'),
+      },
+      '',
+      ['P1', 'P2', 'P3'],
+      [],
+    );
+    expect(r.code).toBe(0);
+    expect(r.out).not.toContain('SERVER OR NETWORK DOWN');
+    expect(r.out).toMatch(/Server fallbacks: 3 \(the app moved to its next address\); 1 canceled fetches \(not counted\); 2 counted events/);
   });
 
   it('(h3) "the 8 real fallback lines of 17 Dec": all canceled, 0 counted events, passes', () => {
