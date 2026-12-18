@@ -1,0 +1,224 @@
+"""The try-out report (R-1099 12a A1.7; task 1.12; F438 reds 2 to 7, TF-031, TF-088).
+
+A round's commands*.json files and the softener's manifest give one verdict per flow and phone profile and one text
+line per fault: what the step wanted, what the screen showed, and at most 2 pictures. A warning right after a warning
+in the same section is a follow-on, not a new fault. The word "PASSED" never appears. Seconds, no network.
+"""
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+FIX = os.path.join(HERE, "tryout_fixtures")
+sys.path.insert(0, HERE)
+
+import tryout_report as R  # noqa: E402
+
+LINES = os.path.join(ROOT, "openspec", "changes", "new-flow-preflight", "evidence", "maestro-error-lines.txt")
+PROBE = "apps/mobile/qa/tryout-samples/probe-wrap.yaml"
+
+
+def load(name):
+    with open(os.path.join(FIX, name), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def wrapper(label, status, depth=0, shot=None):
+    md = {"status": status, "depth": depth}
+    if shot:
+        md["artifacts"] = [{"type": "SCREENSHOT", "path": shot}]
+    return {"command": {"runFlowCommand": {"label": label, "optional": True, "commands": []}}, "metadata": md}
+
+
+def step(kind, status, depth=1, message=None, tree=None, shot=None, optional=False):
+    md = {"status": status, "depth": depth}
+    if message is not None:
+        md["error"] = {"message": message}
+    arts = []
+    if tree:
+        arts.append({"type": "SCREEN_HIERARCHY", "path": tree})
+    if shot:
+        arts.append({"type": "SCREENSHOT", "path": shot})
+    if arts:
+        md["artifacts"] = arts
+    return {"command": {kind: {"optional": optional}}, "metadata": md}
+
+
+def manifest(flow, steps, tried=None):
+    return {"tried": [flow] if tried is None else tried,
+            "flows": {flow: {"steps": steps, "sections": []}}}
+
+
+def mstep(label, line, section=1, name="start", when=None):
+    return {"label": label, "line": line, "end_line": line, "section": section, "section_name": name,
+            "text": label, "changed": True, "when": when}
+
+
+class Round:
+    """A temp round folder: qa-out-1-tryout-owner/<flow stem>/commands-(<stem>).json per call."""
+
+    def __init__(self):
+        self.d = tempfile.mkdtemp()
+
+    def add(self, stem, cmds, profile="owner", files=None):
+        sub = os.path.join(self.d, f"qa-out-1-tryout-{profile}", stem)
+        os.makedirs(sub, exist_ok=True)
+        with open(os.path.join(sub, f"commands-({stem}).json"), "w", encoding="utf-8") as f:
+            json.dump(cmds, f)
+        for rel, data in (files or {}).items():
+            p = os.path.join(sub, rel)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(data, f)
+        return sub
+
+    def close(self):
+        shutil.rmtree(self.d, ignore_errors=True)
+
+
+class Want(unittest.TestCase):
+    def test_every_real_maestro_line_matches_a_pattern(self):
+        with open(LINES, encoding="utf-8") as f:
+            lines = [ln.rstrip("\n") for ln in f if ln.strip() and not ln.startswith("#")]
+        self.assertGreaterEqual(len(lines), 25)
+        for ln in lines:
+            self.assertNotEqual(R.parse_want(ln)[0], "raw", ln)
+
+    def test_hand_lines(self):
+        self.assertEqual(R.parse_want("Element not found: Text matching regex: Done")[:2],
+                         ("old-find", "Text matching regex: Done"))
+        k, w, neg = R.parse_want('Assertion is false: "Done" is visible\nDeviceServerDiedException')
+        self.assertEqual((k, w, neg), ("look", "Done", False))
+        self.assertEqual(R.parse_want('Assertion is false: "Up next" is not visible'), ("look", "Up next", True))
+        self.assertEqual(R.parse_want("No visible element found: id: body-part-chest")[:2],
+                         ("find-id", "body-part-chest"))
+        self.assertEqual(R.parse_want("")[0], "raw")
+        self.assertEqual(R.parse_want("Something new went wrong")[0], "raw")
+
+    def test_raw_words(self):
+        self.assertEqual(R.want_text(""), "(Maestro gave no message)")
+        self.assertIn("Something new went wrong", R.want_text("Something new went wrong"))
+        self.assertEqual(R.want_text('Assertion is false: "Up next: .*" is visible'), 'wanted "Up next: .*" visible')
+
+
+class Probe(unittest.TestCase):
+    def setUp(self):
+        self.r = Round()
+        self.r.add("probe-wrap", load("probe-commands.json"))
+        self.out = R.report(self.r.d, load("probe-manifest.json"))
+        self.text = "\n".join(self.out["lines"])
+
+    def tearDown(self):
+        self.r.close()
+
+    def test_two_faults_first_at_t2(self):
+        v = self.out["verdicts"][(PROBE, "owner")]
+        self.assertTrue(v.startswith("2 faults found, first at step T2 (one), line 5"), v)
+
+    def test_follow_ons_and_skipped_are_listed_not_counted(self):
+        self.assertEqual(self.text.count("then failed after it"), 2)
+        self.assertIn("T3 probe words the app never shows", self.text)
+        self.assertIn("T4 probe words the app never shows", self.text)
+        self.assertRegex(self.text, r"T5 probe words the app never shows.*skipped")
+        self.assertIn("T6 tap a missing id, line 10: wanted Id matching regex: tryout-probe-no-such-id", self.text)
+
+    def test_never_passed(self):
+        self.assertNotIn("PASSED", self.text)
+        self.assertNotIn("PASSED", json.dumps(self.out["records"]))
+
+
+class Verdicts(unittest.TestCase):
+    def setUp(self):
+        self.r = Round()
+
+    def tearDown(self):
+        self.r.close()
+
+    def test_designed_optional_step_is_not_a_fault(self):
+        flow = "apps/mobile/qa/uat-x.yaml"
+        self.r.add("uat-x", [wrapper("T1 launchApp", "COMPLETED"), step("launchAppCommand", "COMPLETED"),
+                             step("tapOnElement", "WARNED", depth=0, message="No visible element found: \"Skip\"",
+                                  optional=True)])
+        out = R.report(self.r.d, manifest(flow, [mstep("T1 launchApp", 3)]))
+        self.assertEqual(out["verdicts"][(flow, "owner")], "clean")
+
+    def test_no_commands_is_a_machine_fault(self):
+        flow = "apps/mobile/qa/uat-x.yaml"
+        os.makedirs(os.path.join(self.r.d, "qa-out-1-tryout-owner"))
+        out = R.report(self.r.d, manifest(flow, [mstep("T1 launchApp", 3)]))
+        self.assertEqual(out["verdicts"][(flow, "owner")], "not tried (machine)")
+
+    def test_no_t_label_is_not_tried(self):
+        flow = "apps/mobile/qa/uat-x.yaml"
+        self.r.add("uat-x", [step("launchAppCommand", "COMPLETED", depth=0)])
+        out = R.report(self.r.d, manifest(flow, [mstep("T1 launchApp", 3)]))
+        self.assertEqual(out["verdicts"][(flow, "owner")], "not tried (report found no softened steps)")
+
+    def test_untried_flow_is_not_judged(self):
+        flow, other = "apps/mobile/qa/uat-x.yaml", "apps/mobile/qa/gate-demo.yaml"
+        self.r.add("uat-x", [wrapper("T1 launchApp", "COMPLETED"), step("launchAppCommand", "COMPLETED")])
+        self.r.add("gate-demo", [step("tapOnElement", "FAILED", depth=0, message="No visible element found: \"Go\"")])
+        out = R.report(self.r.d, manifest(flow, [mstep("T1 launchApp", 3)]))
+        self.assertEqual(out["verdicts"][(flow, "owner")], "clean")
+        self.assertEqual(out["verdicts"][(other, "owner")], "not judged (not this branch's flow)")
+
+    def test_a_depth0_failure_stops_the_flow(self):
+        flow = "apps/mobile/qa/uat-x.yaml"
+        steps = [mstep("T1 launchApp", 3, 1, "one"), mstep("T2 tap Go", 5, 2, "two")]
+        self.r.add("uat-x", [wrapper("T1 launchApp", "COMPLETED"), step("launchAppCommand", "COMPLETED"),
+                             step("evalScriptCommand", "FAILED", depth=0, message="ReferenceError: x")])
+        out = R.report(self.r.d, manifest(flow, steps))
+        text = "\n".join(out["lines"])
+        self.assertTrue(out["verdicts"][(flow, "owner")].startswith("1 fault found"))
+        self.assertIn("the flow stopped", text)
+        self.assertIn("sections not tried: two", text)
+
+    def test_fault_line_format_and_variants(self):
+        flow = "apps/mobile/qa/uat-x.yaml"
+        tree = {"attributes": {"text": "", "bounds": "[0,0][1080,2400]"}, "children": [
+            {"attributes": {"text": "Workout", "bounds": "[0,80][1080,160]"}},
+            {"attributes": {"text": "Done: New routine", "bounds": "[0,600][1080,700]"}},
+            {"attributes": {"accessibilityText": "", "hintText": "", "bounds": "[0,900][1080,950]"}}]}
+        cmds = [wrapper("T40 open it", "COMPLETED", shot="screenshots/step-1.png"), step("tapOnElement", "COMPLETED"),
+                wrapper("T41 (j) a routine, started twice", "WARNED"),
+                step("assertConditionCommand", "FAILED", message='Assertion is false: "Up next: .*" is visible',
+                     tree="screen-hierarchy/step-3.json", shot="screenshots/step-3.png")]
+        self.r.add("uat-x", cmds, files={"screen-hierarchy/step-3.json": tree})
+        steps = [mstep("T40 open it", 590, 1, "(j)"), mstep("T41 (j) a routine, started twice", 598, 1, "(j)")]
+        out = R.report(self.r.d, manifest(flow, steps))
+        self.assertIn('T41 (j) a routine, started twice, line 598: wanted "Up next: .*" visible; the screen showed '
+                      '"Done: New routine" (title "Workout"); pictures: T41.png, before-T41.png', out["lines"])
+        out = R.report(self.r.d, manifest(flow, steps), variants={flow: {"598": ["Up next", "Done"]}})
+        self.assertIn("Up next is one of 2 variants", "\n".join(out["lines"]))
+
+    def test_records_per_flow_and_profile(self):
+        flow = "apps/mobile/qa/uat-x.yaml"
+        for prof in ("owner", "default"):
+            self.r.add("uat-x", [wrapper("T1 launchApp", "COMPLETED"), step("launchAppCommand", "COMPLETED")],
+                       profile=prof)
+        out = R.report(self.r.d, manifest(flow, [mstep("T1 launchApp", 3)]))
+        recs = sorted((r["test"], r["profile"], r["verdict"]) for r in out["records"])
+        self.assertEqual(recs, [(flow, "default", "clean"), (flow, "owner", "clean")])
+
+    def test_main_writes_the_summary(self):
+        self.r.add("probe-wrap", load("probe-commands.json"))
+        with open(os.path.join(self.r.d, "tryout-manifest.json"), "w", encoding="utf-8") as f:
+            json.dump(load("probe-manifest.json"), f)
+        summ = os.path.join(self.r.d, "summary.md")
+        import io
+        from contextlib import redirect_stdout
+        with redirect_stdout(io.StringIO()):
+            rc = R.main(["tryout_report.py", self.r.d, "--summary", summ])
+        self.assertEqual(rc, 0)
+        with open(summ, encoding="utf-8") as f:
+            s = f.read()
+        self.assertIn("2 faults found, first at step T2 (one)", s)
+        self.assertNotIn("PASSED", s)
+
+
+if __name__ == "__main__":
+    unittest.main()
