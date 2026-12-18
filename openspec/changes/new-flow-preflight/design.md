@@ -332,3 +332,86 @@ not a pass). "Slow screen" is no longer a verdict: the strict wait inside the wr
 - 2 extra commands per step (the counter) add entries, not time (an evalScript takes milliseconds).
 - A header split assumes the known start really resets the screen; sub-back-to-tabs is the shared reset used by 86
   flows, so it is the safest start there is.
+
+## A2 Try-out lane for code tests
+
+### A2.1 What runs
+
+The same lab/ push; qa-tryout.yml job `code` (ubuntu-latest), and job `journeys` when a cross-role journey is reached.
+tryout_plan.py's `code` key holds:
+
+| Kind | Picked when | Command (per touched app) |
+|---|---|---|
+| Type check | any changed file under the app (apps/mobile, apps/dashboard) | `npm run typecheck` (ci.yml 505, 577); tsc lists every error |
+| Unit tests (vitest) | a new or changed test file (UNIT_DIRS and UNIT_FILE, flows_to_check.py 729-730), or a test that reaches a changed source file (A2.2) | `npx vitest run <files> --retry=0 --reporter=json --outputFile=<f>`; apps/mobile runs 3 times, like ci.yml 507, 537, 544: no TZ, TZ=Asia/Kolkata, TZ=America/New_York |
+| Worker tests (node) | the same rule over the globs of ci.yml 591 and 596 (deploy/panel, scripts/watch, scripts/backup, deploy/hq, apps/hq/test) | `node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=<f> <files>` |
+| Panel journeys (Playwright, faked server) | a changed `apps/dashboard/e2e/*.spec.mjs`, or a spec that `flows_to_check.py --json` names under its new `specs` key (words of a changed panel file, lines 466-480) | build as ci.yml 663-668, then the soft copy (A2.3), then `npx playwright test <files> --retries=0 --reporter=json` (the CLI flag wins over the config's one retry) |
+| Cross-role journeys | `journeys_reached` (flows_to_check.py 608; the TF-081 and TF-094 cases were journey J4 in qa-journeys.yml) | A2.4 |
+
+Nothing else runs: a test that is not new, not changed and reaches no changed file is skipped (spec scenario). A
+test-only change runs that file and its app's type check.
+
+### A2.2 Which tests reach a changed source file
+
+- `scripts/ci/tryout_imports.py` (new) walks each test's imports: static `import ... from '<p>'`, `export ... from
+  '<p>'`, `require('<p>')` and `import('<p>')` with a literal string. It resolves relative paths (trying `.ts`, `.tsx`,
+  `.js`, `.mjs`, `/index.*`) and the app's aliases (`compilerOptions.paths` in the app's tsconfig.json and
+  `resolve.alias` in its vitest.config.ts); packages under node_modules are not followed. It walks transitively and
+  returns the repo files a test reaches.
+- vitest's own graph runs too: `npx vitest related --run <changed sources> --reporter=json` per vitest app. The tests
+  that run = the union of both lists, so a template-string import the scanner misses still runs.
+- **Result key** (spec "a code test's result"): the test file's blob id, the blob ids of the changed files (against
+  the merge base with main) it reaches by the scanner, and the app key of its app (A3). A test that only vitest's graph
+  found keys on every changed file of its app: stricter, never looser. land/x and lab/x share the diff against main,
+  so they compute the same key.
+
+### A2.3 Every panel check soft, in the job's checkout only
+
+`scripts/ci/tryout_soft_specs.py <files>` rewrites only the chosen spec files in the job's own checkout (the job has
+`contents: read`, so nothing can be pushed): `(?<![\w.$])expect\((?!\s*\))` becomes `expect.soft(`, and `expect.poll(`
+becomes `expect.configure({ soft: true }).poll(`. A soft check records its failure and the test goes on, so one run
+lists every failing check; a failing action (a click on a missing button) still ends that test, and the report says
+"stopped at <action>". Checks inside shared helpers (apps/dashboard/e2e/support.mjs, for example `expectFitsPhone`)
+stay hard.
+
+**Test record (18 Dec 2026, scratch probe).** Over the 131 real spec files in apps/dashboard/e2e and e2e-live the
+pattern made 5,213 rewrites; none produced `expect.soft.soft` or `expect.soft.poll`; the 18 existing `expect.soft(`,
+the 117 `expect.poll(` and the 4 `expect.objectContaining(` were left untouched by the first pattern (a dot before or
+after `expect` blocks it). The builder copies these counts into `test_tryout_soft_specs.py` as a check that the
+rewrite count equals the count of `expect(` call sites, with three hand lines: `await expect(page).toHaveURL(x)` ->
+soft; `expect.poll(() => n)` -> configured soft poll; `const expected = expect()` -> unchanged. Whether a configured
+expect has `.poll` at the repo's Playwright version is proven by the panel sample (A2.6) before any other A2 task.
+
+### A2.4 Cross-role journeys, soft
+
+- qa-journeys.yml's `workflow_call` (line 26, no inputs today) gains inputs `only` (for example "J4") and `soft`
+  (boolean), passed as env `XJ_ONLY` and `XJ_SOFT`.
+- run-journeys.sh line 57 `JOURNEYS="J1 J2 J3 J4 J5 J6"` becomes `JOURNEYS="${XJ_ONLY:-J1 J2 J3 J4 J5 J6}"` (commas
+  turned to spaces).
+- `step()` (lines 68-93): with `XJ_SOFT=1` a failed step is logged FAILED and added to a new list `JSOFT[$j]`, but
+  `JFAIL[$j]` is not set, so the journey's later steps still run and each logs "(after a failed step)". The skip of a
+  journey that leans on a failed journey (line 94 onward) reads `JSOFT` as well as `JFAIL`. Admin steps get the A2.3
+  soft copy of their e2e-live specs.
+- A called run carries the caller's name ("Try-out ..."), so the nightly start and journeys_last.py never count it.
+
+### A2.5 One report, counted apart
+
+tryout_report.py `--code <dir>` adds a "Code tests" part: every type error (file:line and message), every failing
+vitest and node case (file, test name, the first line of the message, and the time zone it failed in), every failing
+soft check (spec, test, check, message), and every failed journey step. The verdict per test is "clean", "N failing"
+or "not tried (machine)" (npm ci or the build failed). Records go to the same store (A1.8) with `kind` typecheck, unit,
+worker, panel or journey; the round number and minutes rules of A1.9 apply.
+
+### A2.6 The lane proves itself
+
+Samples kept outside every CI glob: `scripts/ci/tryout_samples/unit/good.sample.ts` and `bad.sample.ts` (run with
+`npx vitest run --root ../../scripts/ci/tryout_samples --config ../../scripts/ci/tryout_samples/vitest.samples.config.ts`
+from apps/mobile; the config includes `**/*.sample.ts` only), and `scripts/ci/tryout_samples/panel/good.sample.mjs`
+and `bad.sample.mjs` (2 planted failing checks in ONE test, one of them an `expect.poll`, so the report must list both
+or the soft rewrite is broken). The bad unit sample has 2 failing cases; the lane fails unless the report names both.
+
+### A2 risks
+
+- The import scanner can miss an import made by a computed string; vitest's own graph is the safety net for vitest
+  tests, and node tests rarely build import paths.
+- Soft checks can list follow-on failures after a real one; the report lists them in order, so the first is the lead.
