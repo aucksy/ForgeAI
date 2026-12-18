@@ -822,7 +822,7 @@ replay table: A3 saves minutes, it stops no faulty red).
       the table from ios.yml; line 226's text sits inside the iPhone key's build section, so the first iPhone run
       after this lands builds once (a new key), as any edit there does.
 
-- [ ] 3.3 Finding a kept app from any branch: new scripts/ci/kept_app.py, .github/workflows/qa-device.yml `build`,
+- [x] 3.3 Finding a kept app from any branch: new scripts/ci/kept_app.py, .github/workflows/qa-device.yml `build`,
       .github/workflows/ios.yml `build` (design A3.2); proof: new test scripts/ci/test_kept_app.py.
       Spec: "Each phone's app key covers everything that builds that app" (scenarios "an app built on another
       branch", "no kept app", "a test-only change reuses the Android app", "a test-only change reuses the iPhone
@@ -876,6 +876,20 @@ replay table: A3 saves minutes, it stops no faulty red).
       'artifact'` and `run-id`, the outputs hold sha256, app_key and app_run_id; ios.yml's
       cache save holds the main-only condition and the upload step exists; store-shots.yml and watch-lock.yml hold
       no `name: qa-apk` and hold `pattern: qa-apk*`.
+      **Built 19 Dec 2026:** red at 925fb12d8 (ModuleNotFoundError kept_app), green after: test_kept_app.py 13
+      tests OK (0.28 s), including test_the_hash_step_is_never_skipped (critic find 2 is fixed in the plan: the kept
+      app is downloaded into the build job, so "Fingerprint the APK" and "Permission list of this build" have no
+      `if:` and always run). test_step_reads.py OK; ci.yml line after `test_ios_switches.py`, READS gained
+      store-shots.yml and watch-lock.yml. Builder notes, no decision: (1) store-shots.yml has 2 qa-apk DOWNLOADS,
+      not 3; its third `name: qa-apk` is its own upload, which has no `pattern:` and stays; the test checks every
+      qa-apk download (2 + 1) instead of "no `name: qa-apk`" (test edited in the green commit). (2) Both build jobs
+      gained `permissions: actions: read, contents: read` (download-artifact with run-id needs actions: read; no
+      step in either job uses the token for anything else; no workflow calls them with `uses:`). device-qa already
+      has `actions: write`, which covers read, so (c)'s `actions: read` is not added twice. (3) `inputs.app_key` does
+      not exist until task 1 adds it; the App key step reads it through env GIVEN_KEY (empty until then). (4) The
+      iPhone artifact holds a tar of the app (`ios-app-kept.tgz`; an artifact loses the app's run bit, as the R-963
+      hand-over already handles), unpacked into the cache restore's folder by "Use the kept app", whose `if:` also
+      takes `steps.kept_art.outputs.src == 'artifact'`; the lookup runs for trials only, as the cache restore does.
 
 - [ ] 3.4 The cache stays under 10 GB, proof by the new test scripts/ci/test_cache_budget.py:
       .github/workflows/preview.yml, .github/workflows/land.yml and new scripts/ci/cache_budget.py (design A3.3).
