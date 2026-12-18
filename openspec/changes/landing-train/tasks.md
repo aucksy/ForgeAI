@@ -241,6 +241,10 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       gh run rerun <id> --failed" and does not hold "outage alarm"; negative: a scan.txt that also holds "[qa]
       Server fallbacks: 2 (the app moved to its next address)" and "[qa]   SERVER FALLBACK (INV): y" gives no row
       for those two lines. Proof: fails before (no row for the DOWN line).
+      Answer (build blocker, 18 Dec 2026): SCAN_FIND's trailing `\b` cannot match after "DOWN?" ("?" then a space
+      is no word boundary), so the trailing `\b` becomes `(?!\w)`; every existing alternative ends in a word
+      character, so they match exactly as before. Extra test: the real "SERVER OR NETWORK DOWN? (P3): ..." line
+      matches SCAN_FIND, and an existing phrase followed by a letter ("CAUGHT ERRORS") still does not.
       Fallback line in a failed part (critic 2 finding 3, answered 18 Dec 2026), same file: add `OUR_SB` and
       `SERVER_FALLBACK` near SCAN_FIND, character for character the same regex text as design.md C gives
       qa_report.py (a copy: qa_label cannot import apps/mobile/qa); in `label_dir`'s scan loop, before the APP_BUG

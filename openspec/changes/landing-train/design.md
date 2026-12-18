@@ -115,7 +115,9 @@ reported apart and never fails the run (pytest xfail: https://docs.pytest.org/en
   BUG. Task 2.2 tests both.
 - SCAN_FIND gains `SERVER OR NETWORK DOWN\?`. Such a row is UNKNOWN (not APP BUG), and its why ends with
   `; check app.mettleup.fit, then re-run: gh run rerun <id> --failed` (`<id>` stays literal: the
-  piece does not know its run id; the robot's red line names it).
+  piece does not know its run id; the robot's red line names it). SCAN_FIND's trailing `\b` becomes `(?!\w)`
+  (build answer, 18 Dec 2026): `\b` never matches after the "?" of "DOWN?" when a space follows; every existing
+  alternative ends in a word character, so for them `(?!\w)` behaves exactly like `\b`.
 - Known faulty lines (critic finding 6): a new function `known_faulty(rows, log_rows)` called at the end of
   `label_dir` and of `label_job`, before sorting. It touches only rows whose why starts with "CAUGHT ERROR"; a CRASH,
   NATIVE CRASH, ANR or any other row is never relabelled, and rows from failed parts are skipped (critic 2 finding 3:
