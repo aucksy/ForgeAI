@@ -544,7 +544,7 @@ None. Members, owners, staff, trainers and HQ see nothing new and lose nothing.
 
 ## Gate
 
-- Lane: Standard
+- Lane: Full (decided 18 Dec 2026 by the testing chat: it changes every shared run's gate and the robot; matches the card and the tasks header)
 - Chat: local_153621e5-bc1c-4403-a324-863b23bb5158
 - Source: my find (F406 replay of 55 faulty reds, F438 part A, try-out pilot; 18 Dec 2026)
 - Card: R-1099 (12b to 12d stay under R-1099)
