@@ -3,7 +3,7 @@
 Read first: design.md (the rules), specs/test-trust/spec.md (the scenarios). Every place in the code is named by its
 quoted text (line numbers move); the anchors were read on main 80d80194b (18 Dec 2026). Lane: Standard for C, F and
 G2; Full-lane care for G, D and E (they rule what lands on main): every test named below is written, and the
-fresh-eyes review in part 9 reads all of it.
+fresh-eyes review in part 10 reads all of it.
 
 Laptop rule: nothing heavy. Locally run at most one small test file at a time (python -m unittest on one file, or the
 scan script on a temp folder). Everything else runs in GitHub Actions on the land/ branch. Commit with
@@ -716,9 +716,71 @@ jobs:
       fallbacks\" in scan.txt." Commit 7.1 to 7.4 as "landing-train E: one named cancel command; the robot reads who
       cancelled". Proof: test_cancel_run.py passes locally once; test_land.py in CI.
 
-## 8. The cancel guard on his laptop (outside the repo; his yes "yes go with A", 18 Dec 2026)
+## 8. H: the fix-me sweep starts at the end of each iPhone run (scripts/ci/run_end.py, .github/workflows/fix-me.yml)
 
-- [ ] 8.1 [proof below] New C:\Users\Aakash Pahuja\.claude\hooks\cancel_guard.py (PreToolUse, Bash and PowerShell), same shape as
+- [ ] 8.1 [proof below] Test first, in scripts/ci/test_run_end.py (design.md H "Proof"): replace
+      `test_iphone_and_journeys_runs_wake_the_robot_and_the_cloud_re_run_but_not_the_fix_list` with two tests.
+      `test_iphone_runs_wake_the_robot_the_fix_list_sweep_and_the_cloud_re_run`, with
+      `S = lambda r: ("fix-me.yml", {"run_id": r, "attempt": "1", "sweep": "true"})`: `plan("ios.yml", "land/x",
+      BOT, 9, True)` == `[self.L("9"), S("9"), self.C("9")]`; `plan("ios.yml", "land/x", BOT, 9, False)` ==
+      `[self.L("9"), S("9")]`; `plan("ios.yml", "main", BOT, 8, False)` == `[S("8")]` (the nightly); negative:
+      `plan("ios.yml", "land/x", BOT, 9, False, cancelled=True)` == `[self.L("9")]` (a cancelled run starts no
+      sweep); negative: `plan("ios.yml", "land/x", "aucksy", 9, True)` == `[]` (a person's run gets GitHub's own
+      workflow_run event). `test_journeys_runs_wake_the_robot_and_the_cloud_re_run_but_not_the_fix_list`: the two
+      old qa-journeys.yml lines unchanged (`[self.L("9"), self.C("9")]` red, `[self.L("9")]` green). Proof (fails
+      before): `python -m unittest discover -s scripts/ci -p test_run_end.py` with main's run_end.py gives a
+      failure in the iPhone test (main returns `[L, C]` for the red iPhone run).
+
+- [ ] 8.2 [proof below] scripts/ci/run_end.py `plan`: right after the two lines
+      `if workflow_file == "qa-device.yml" and (failed or not cancelled):` and its `out.append(("fix-me.yml",
+      dict(ids)))`, add:
+      `    if workflow_file == "ios.yml" and (failed or not cancelled):  # landing-train H: the iPhone sweep at once`
+      `        out.append(("fix-me.yml", dict(ids, sweep="true")))`.
+      Change nothing else (STARTED already holds fix-me.yml, so `test_it_never_starts_a_test_run` still passes).
+      Proof: test_run_end.py passes locally (seconds).
+
+- [ ] 8.3 [proof below] .github/workflows/fix-me.yml (design.md H), four edits:
+      (1) under `workflow_dispatch: inputs:`, after `attempt:`, add the input
+      `sweep:` with `description: "landing-train H: 'true' runs the iPhone and panel sweep instead of the record
+      (run_end.py starts it at the end of an iPhone run)"`, `required: false`, `default: "false"`;
+      (2) the `workflow_run:` list becomes exactly `workflows: ["Device QA (Android emulator)", "iPhone build
+      (simulator)"]`;
+      (3) job `record`'s `if:` becomes exactly these lines:
+      `    if: >-`
+      `      (github.event_name == 'workflow_dispatch' && inputs.sweep != 'true') ||`
+      `      (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Device QA (Android emulator)' &&`
+      `       contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion))`
+      (4) job `sweep`'s `if:` becomes exactly these lines:
+      `    if: >-`
+      `      github.event_name == 'schedule' ||`
+      `      (github.event_name == 'workflow_dispatch' && inputs.sweep == 'true') ||`
+      `      (github.event_name == 'workflow_run' && github.event.workflow_run.name == 'iPhone build (simulator)' &&`
+      `       contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion))`
+      and the comment line above job `sweep` gains "; landing-train H: also at the end of each iPhone run". The
+      sweep's steps, the record's steps, the cron and the "no concurrency group" note stay as they are.
+      Tests in scripts/ci/test_fix_me.py: in `test_the_sweep_job_runs_every_two_hours_and_ends_red_when_a_read_failed`
+      replace `self.assertIn("if: github.event_name == 'schedule'", job)` with
+      `self.assertIn("github.event_name == 'schedule' ||", job)` and replace the `rec` assertion's text
+      `"github.event_name == 'workflow_dispatch' || contains("` with
+      `"(github.event_name == 'workflow_dispatch' && inputs.sweep != 'true') ||"`; add
+      `test_an_iphone_run_end_starts_the_sweep_and_never_the_record` (reads fix-me.yml as text; `rec` = the text
+      from "  record:" to "\n  sweep:\n", `job` = the text from "\n  sweep:\n"): `job` holds
+      "inputs.sweep == 'true'" and "github.event.workflow_run.name == 'iPhone build (simulator)'"; `rec` holds
+      "inputs.sweep != 'true'" and "github.event.workflow_run.name == 'Device QA (Android emulator)'"; the file
+      holds `workflows: ["Device QA (Android emulator)", "iPhone build (simulator)"]` and, in the 8 lines after
+      "      sweep:", `default: "false"`; negative: `rec` does not hold "iPhone build (simulator)" (an iPhone run
+      never starts a record of an Android run); negative: `job` does not hold "Device QA (Android emulator)".
+      Proof: fails before (no sweep input); `python -m unittest discover -s scripts/ci -p test_fix_me.py` passes
+      locally after (seconds).
+
+- [ ] 8.4 [scripts/ci/run_end.py] Commit 8.1 to 8.3 as "landing-train H: the end of each iPhone run starts the fix-me
+      sweep". Proof: test_run_end.py and test_fix_me.py pass in the branch's CI; after landing, the first robot
+      iPhone run's end shows a fix-me.yml run with sweep "true" whose job `sweep` ran and job `record` was skipped
+      (run ids in verify.md, task 11.1).
+
+## 9. The cancel guard on his laptop (outside the repo; his yes "yes go with A", 18 Dec 2026)
+
+- [ ] 9.1 [proof below] New C:\Users\Aakash Pahuja\.claude\hooks\cancel_guard.py (PreToolUse, Bash and PowerShell), same shape as
       qa_dispatch_guard.py (reads the hook JSON on stdin, prints the deny JSON with "permissionDecision": "deny"),
       exactly as design.md E: split the command on `;`, `&&`, `||`, `|` and new lines; a statement holding
       "cancel_run.py" passes; a statement with `gh run cancel <x>` or `actions/runs/<x>/cancel` or
@@ -734,7 +796,7 @@ jobs:
       same cases with unittest. Proof: `python "C:\Users\Aakash Pahuja\.claude\hooks\cancel_guard.py" --selftest`
       prints all PASS; the test file passes; it fails before (no file).
 
-- [ ] 8.2 [proof below] C:\Users\Aakash Pahuja\.claude\settings.json: in the PreToolUse group whose matcher is "Bash|PowerShell" and
+- [ ] 9.2 [proof below] C:\Users\Aakash Pahuja\.claude\settings.json: in the PreToolUse group whose matcher is "Bash|PowerShell" and
       that holds release_tag_guard.py, red_main_guard.py and qa_dispatch_guard.py, add after qa_dispatch_guard.py:
       `{"type": "command", "command": "\"C:\\Users\\Aakash Pahuja\\AppData\\Local\\Programs\\Python\\Python312\\python.exe\" \"C:\\Users\\Aakash Pahuja\\.claude\\hooks\\cancel_guard.py\"", "timeout": 25}`.
       Proof (live, both kinds): `gh run cancel <the id of a finished qa-device.yml run on a land/ branch>` is refused
@@ -743,45 +805,45 @@ jobs:
       (`python <guard> --selftest` for qa_dispatch_guard.py; test_release_tag_guard.py and test_red_main_guard.py
       pass). Not in the repo: no commit in aucksy/ForgeAI; list both files in PROGRESS.md.
 
-## 9. Push, checks and proof
+## 10. Push, checks and proof
 
-- [ ] 9.1 Push land/landing-train (`git push origin HEAD:land/landing-train`, never --no-verify). Proof: the pre-push
+- [ ] 10.1 Push land/landing-train (`git push origin HEAD:land/landing-train`, never --no-verify). Proof: the pre-push
       fast check runs the direct checks of the changed files (qaServerFallback.test.ts, test_qa_label.py,
       test_land.py, test_test_faults.py, test_cancel_run.py, test_sweep_gaps.py) and passes; the branch's ci.yml
       run id is written in PROGRESS.md.
 
-- [ ] 9.2 [proof below, apps/mobile/qa/qa_report.py] Read the branch's robot phone runs when they end (the robot starts them: the change touches
+- [ ] 10.2 [proof below, apps/mobile/qa/qa_report.py] Read the branch's robot phone runs when they end (the robot starts them: the change touches
       apps/mobile/qa/). Proof per run id: every piece's scan.txt has a "[qa] Server fallbacks:" line; no "CAUGHT
       ERROR" finding holds "our server address" in a passed part; any red is labelled with evidence (global rule
       20). A faulty-test red gets its fault row and time-lost row the same day.
 
-- [ ] 9.3 A fresh-eyes review by a fresh helper (high effort) of the whole diff against design.md and the spec: the
+- [ ] 10.3 A fresh-eyes review by a fresh helper (high effort) of the whole diff against design.md and the spec: the
       allow rule's regex, the event count, the final-log rule, G2's pattern, the re-run reasons, the re-arm
       waits, the named-cancel reading and the guard. Fixes go in as new commits on land/landing-train. Proof: the
       review's findings and their fix commits are listed in PROGRESS.md.
 
-- [ ] 9.4 After landing: run `python scripts/ci/sweep_gaps.py <the first full UTC day after landing>` on the
+- [ ] 10.4 After landing: run `python scripts/ci/sweep_gaps.py <the first full UTC day after landing>` on the
       laptop (GETs only). Proof: PASS with the longest gap, written in verify.md; on FAIL, write the fallback line
       in the tracker's "Waiting for you" (a GitHub key through the key box and his separate yes) and stop.
 
-- [ ] 9.5 [proof below] Tracker (project-tracker skill): R-1091's row moves to built with the land/landing-train run ids; a new row
+- [ ] 10.5 [proof below] Tracker (project-tracker skill): R-1091's row moves to built with the land/landing-train run ids; a new row
       for the "database call rejected" line ('[ForgeErr] start/account' NativeDatabase.prepareAsync rejected: UATR438B
       in run 49940420957, UATPICS in 50036727912, P2A in 50056730557) as a possible app bug, if no row for it exists
       yet (search the tracker for "prepareAsync" first). Proof: the tracker page shows both rows (picture in the
       report).
 
-- [ ] 9.6 [proof below] PROGRESS.md: one entry for landing-train (what changed for him in plain words first: fewer false reds,
+- [ ] 10.6 [proof below] PROGRESS.md: one entry for landing-train (what changed for him in plain words first: fewer false reds,
       a red with no app bug re-runs itself, the robot no longer sleeps, every cancel has a name; then the commits,
       run ids, TF-N, the guard files). No What's new, ADMIN_NEWS or help article: no member, owner or visitor sees
       anything new. Proof: the CI run on the PROGRESS.md commit is green (docs go straight to main).
 
-## 10. Verify and archive
+## 11. Verify and archive
 
-- [ ] 10.1 A fresh agent runs openspec-verify-change: verify.md names every scenario of specs/test-trust/spec.md with
+- [ ] 11.1 A fresh agent runs openspec-verify-change: verify.md names every scenario of specs/test-trust/spec.md with
       built, proof (test name, run id or picture) and PASS; G's live re-run, the named-cancel live record and a
       sweep_gaps day are PASS only with a real run id, else NOT PROVEN with the next chance named. Proof: verify.md.
 
-- [ ] 10.2 [proof below, openspec/specs/test-trust/spec.md] openspec-archive-change: before archiving, compare every "(today)" requirement name of this spec with
+- [ ] 11.2 [proof below, openspec/specs/test-trust/spec.md] openspec-archive-change: before archiving, compare every "(today)" requirement name of this spec with
       openspec/specs/test-trust/spec.md and the open changes phones-before-landing and robot-starts-after-phones;
       drop from this change a requirement already in the main spec with the same rule; add system-map rows for the
       landing robot, the crash scan (apps/mobile/qa/qa_report.py), the labeller and the fault log
@@ -798,4 +860,4 @@ jobs:
 - What if the pre-push fast check does not list qaServerFallback.test.ts as a direct check? Answer: CI's mobile
   test job runs it anyway; write that line in PROGRESS.md and go on.
 - What if a land/ phone run of this branch is red only from a faulty test? Answer: once part 5 is on the branch the
-  re-run robot re-runs it once by itself; still add its fault row and time-lost row that day (task 9.2).
+  re-run robot re-runs it once by itself; still add its fault row and time-lost row that day (task 10.2).
