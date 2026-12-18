@@ -22,10 +22,10 @@ appId: com.mettleup.app
     timeout: 120000
 - stopApp
 # The gym's link opens the closed app (the iPhone may ask "Open in MettleUp?").
-- openLink: "forgeai://j/${CODE}"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "forgeai://j/${CODE}"
 # ================================================================ 1. the sign-in screen first
 # in-view: the top of the sign-in screen as the link opens the app (F382: or its offline card)
 - extendedWaitUntil:

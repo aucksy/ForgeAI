@@ -68,10 +68,10 @@ appId: com.mettleup.app
     optional: true
 - takeScreenshot: ios-96-${TAG}-code-box
 # ---------------------------------------------------------------- progress photos
-- openLink: "forgeai://photos"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "forgeai://photos"
 - scrollUntilVisible:
     element: "Add a photo"
     timeout: 20000
@@ -133,10 +133,10 @@ appId: com.mettleup.app
     timeout: 5000
 - takeScreenshot: ios-97-${TAG}-life-upright
 # ---------------------------------------------------------------- the profile photo
-- openLink: "forgeai://edit-profile"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "forgeai://edit-profile"
 - scrollUntilVisible:
     element: "^(Add a photo|Change your photo)$"
     direction: UP

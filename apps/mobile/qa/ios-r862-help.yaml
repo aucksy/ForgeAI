@@ -34,7 +34,10 @@ appId: com.mettleup.app
 # (CODE) and the member joins it first.
 - runFlow:
     file: ios-sub-join-gym.yaml
-- openLink: "forgeai://settings/feedback"
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "forgeai://settings/feedback"
 # in-view: the help page opens at its top; the line sits right above Send, under the message box.
 - extendedWaitUntil:
     visible: ".*When you send, Claude, an AI from Anthropic.*"
@@ -48,7 +51,10 @@ appId: com.mettleup.app
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: ios-71-settings-help-keyboard
-- openLink: "forgeai://settings/gym-sees"
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "forgeai://settings/gym-sees"
 # in-view: the What my gym can see page opens at its top with its title.
 - extendedWaitUntil:
     visible: "^What my gym can see$"

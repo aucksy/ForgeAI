@@ -64,10 +64,10 @@ appId: com.mettleup.app
 - assertNotVisible: ".*MettleUp Plus feature.*"
 - takeScreenshot: ios-40-after-welcome-no-connect-screen
 # R-1060 (D24): the page is gone on both phones; its old link lands on the Gym tab door (no page, no dead end).
-- openLink: "mettleup://connect-gym"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "mettleup://connect-gym"
 # in-view: the door's title at the top of the Gym tab the link redirects to
 - extendedWaitUntil:
     visible: "^Join your gym$"
@@ -96,20 +96,20 @@ appId: com.mettleup.app
       id: "find-gym-go"
     direction: DOWN
     timeout: 10000
-- openLink: "mettleup://shop"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "mettleup://shop"
 # in-view: the door's title at the top of the Gym tab
 - extendedWaitUntil:
     visible: "^Join your gym$"
     timeout: 20000
 # R-1060 (G1, iPhone with a lost gym code): Find my gym opened for that case adds Scan the QR code again, Type a gym
 # code and Skip under the number box. Skip lands on the Gym tab door (never a dead end).
-- openLink: "mettleup://find-gym?from=iphonecode"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "mettleup://find-gym?from=iphonecode"
 # in-view: the Find my gym screen's own top (its number box is the first field)
 - extendedWaitUntil:
     visible:
@@ -208,10 +208,10 @@ appId: com.mettleup.app
     notVisible: "^Verify your gym membership$"
     timeout: 20000
 # R-781: the gate's Join link again, now in that gym: "Check in now" checks in.
-- openLink: "forgeai://j/${CODE}"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "forgeai://j/${CODE}"
 # in-view: the top of the Join page as it opens
 - extendedWaitUntil:
     visible: "You're already in QA Check-in Gym[.]"

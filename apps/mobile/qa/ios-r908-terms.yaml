@@ -20,10 +20,10 @@ appId: com.mettleup.app
     visible: "^Profile.*"
     timeout: 60000
     optional: true
-- openLink: "mettleup://terms-changed"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "mettleup://terms-changed"
 # in-view: the sheet opens at its top, where its title is
 - extendedWaitUntil:
     visible: "^We've updated our terms$"

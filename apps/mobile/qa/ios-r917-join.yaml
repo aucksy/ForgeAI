@@ -26,10 +26,10 @@ appId: com.mettleup.app
     timeout: 120000
 - stopApp
 # The gym's link opens the closed app (the iPhone may ask "Open in MettleUp?").
-- openLink: "forgeai://j/${CODE}"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "forgeai://j/${CODE}"
 # ================================================================ 1. the Quiet join screen
 - runFlow: ios-sub-welcome-quiet.yaml
 - assertNotVisible: "(?i).*join now, verify later.*"

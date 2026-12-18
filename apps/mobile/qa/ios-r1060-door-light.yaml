@@ -56,14 +56,14 @@ appId: com.mettleup.app
     visible: "Start empty workout|Up next: .*|^Join your gym$"
     timeout: 60000
 # The QA stand-in answer lives in memory only, so it is set after the start above.
-- openLink: "mettleup://qa-plan?find=none"
-- tapOn:
-    text: "^Open$"
-    optional: true
-- openLink: "mettleup://shop"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "mettleup://qa-plan?find=none"
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "mettleup://shop"
 # 1. The door.
 # in-view: the door's title at the top of the Gym tab
 - extendedWaitUntil:
@@ -144,10 +144,10 @@ appId: com.mettleup.app
     visible: "^Join your gym$"
     timeout: 20000
 # 4. Find my gym for an iPhone that lost its gym code.
-- openLink: "mettleup://find-gym?from=iphonecode"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "mettleup://find-gym?from=iphonecode"
 # in-view: the Find my gym screen's own top (its number box is the first field)
 - extendedWaitUntil:
     visible:

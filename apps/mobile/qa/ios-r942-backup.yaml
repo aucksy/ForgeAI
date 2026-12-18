@@ -23,10 +23,10 @@ appId: com.mettleup.app
 # iPhone reads the card title and body as one line ("<title>, <body>"), so the title check allows a tail.
 # in-view: the card is the first thing on Home, above the fold even at the largest text
 - assertNotVisible: "^Your workouts are not being backed up(, .*)?$"
-- openLink: "mettleup://qa-backup?lost=1"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "mettleup://qa-backup?lost=1"
 # in-view: the card is the first thing on Home
 - extendedWaitUntil:
     visible: "^Your workouts are not being backed up(, .*)?$"
@@ -60,10 +60,10 @@ appId: com.mettleup.app
     id: "backup-stopped-not-now"
 - assertNotVisible: "^Your workouts are not being backed up(, .*)?$"
 - takeScreenshot: ios-r942-03-not-now-${TAG}
-- openLink: "mettleup://qa-backup?lost=1"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "mettleup://qa-backup?lost=1"
 # in-view: the card is the first thing on Home
 - extendedWaitUntil:
     visible: "^Your workouts are not being backed up(, .*)?$"
@@ -83,7 +83,7 @@ appId: com.mettleup.app
 # No Google sign-in on iPhone (R-715), so the words name only the number.
 - assertNotVisible: ".*Google account you used.*"
 - takeScreenshot: ios-r942-04-sign-in-again-${TAG}
-- openLink: "mettleup://qa-backup?lost=0"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "mettleup://qa-backup?lost=0"

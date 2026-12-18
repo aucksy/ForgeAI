@@ -17,10 +17,10 @@ appId: com.mettleup.app
     visible: "^Skip$|^Other ways to start$|Get stronger every week"
     timeout: 60000
 - runFlow: ../../apps/mobile/qa/ios-sub-welcome.yaml
-- openLink: "mettleup://plus"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ../../apps/mobile/qa/ios-sub-open-link.yaml
+    env:
+      LINK: "mettleup://plus"
 # in-view: the top of the page just opened
 - extendedWaitUntil:
     # Run 47550851199: at the largest text the page top is "Your plan" and the Basic card (see plus-sub-open-plan.yaml).

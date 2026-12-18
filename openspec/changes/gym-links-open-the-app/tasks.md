@@ -159,8 +159,8 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
 
 ## 3. iPhone test flows (apps/mobile/qa, .maestro/ios, scripts/ci)
 
-- [ ] 3.1 (apps/mobile/qa) New apps/mobile/qa/ios-sub-open-link.yaml, exactly design D6.
-- [ ] 3.2 (apps/mobile/qa) Replace each custom-scheme openLink (1-line `- openLink: "forgeai://..."` and 2-line
+- [x] 3.1 (apps/mobile/qa) New apps/mobile/qa/ios-sub-open-link.yaml, exactly design D6.
+- [x] 3.2 (apps/mobile/qa) Replace each custom-scheme openLink (1-line `- openLink: "forgeai://..."` and 2-line
   `- openLink:` / `link: "forgeai://..."`, also `mettleup://`) with the subflow (design D6) and remove the optional
   "^Open$" tapOn that directly follows it, if one does. The 34 lines on 18 Dec 2026 main (re-found in 0.5):
   ios-gate-qr.yaml 67, 99, 109, 211; ios-r1014-declined.yaml 25, 33, 62, 119, 171; ios-r1023-join.yaml 25;
@@ -169,9 +169,14 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
   ios-r917-join.yaml 29; ios-r942-backup.yaml 26, 63, 86; ios-r950-not-on-list.yaml 23, 31; ios-sub-join-gym.yaml 11, 19, 45.
   Any extra line 1a added: the same. In ios-r950-not-on-list.yaml also delete the `extendedWaitUntil: "^__never__$"`
   3-second pause after the first link (the subflow replaces it). Change nothing else in these flows.
-- [ ] 3.3 (.maestro/ios) .maestro/ios/plus-restore.yaml line 20 and .maestro/ios/plus-sub-open-plan.yaml line 8: the
+  Built 18 Dec 2026: 34 lines in 13 apps/mobile/qa files (block form `- runFlow:` / `file:` / `env:` / `LINK:`, the
+  repo's own style; same meaning as design D6's one-line form). 1a added no line.
+- [x] 3.3 (.maestro/ios) .maestro/ios/plus-restore.yaml line 20 and .maestro/ios/plus-sub-open-plan.yaml line 8: the
   same, with `file: ../../apps/mobile/qa/ios-sub-open-link.yaml`.
-- [ ] 3.4 (scripts/ci) scripts/ci/test_ios_flow_lint.py: add the check of design D7 (both forms; also reading
+  Build decision: plus-sub-open-plan.yaml had its own "wait 10 s for Open, then tap it" block (run 47615156005)
+  right after the link, not a directly following tap. The subflow does the same with 45 s, so that block is removed
+  too (left in, it would add a 10 s empty wait on every run).
+- [x] 3.4 (scripts/ci) scripts/ci/test_ios_flow_lint.py: add the check of design D7 (both forms; also reading
   .maestro/ios/*.yaml), a test that the subflow file itself is allowed, a sample with one bare
   `- openLink: "forgeai://j/AB12CD"` (a problem), one 2-line `- openLink:` / `    link: "mettleup://qa-plan"` (a
   problem) and one inside a comment (not a problem). Commit the check before 3.2 and 3.3 and paste its count (36

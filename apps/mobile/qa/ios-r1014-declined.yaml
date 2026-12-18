@@ -22,18 +22,18 @@ appId: com.mettleup.app
     visible: "^Skip$|Get stronger every week"
     timeout: 120000
 # The test answer first (the app is open, so the link reaches it), then the gym's link.
-- openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
 - extendedWaitUntil:
     visible: "^__never__$"
     timeout: 3000
     optional: true
-- openLink: "forgeai://j/${CODE}"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "forgeai://j/${CODE}"
 # R-1059 (D1, D21): the Quiet join screen on the iPhone too (ios-sub-welcome-quiet.yaml); the join waits for the
 # WhatsApp proof, which the made-up answer above stands in for.
 - runFlow: ios-sub-welcome-quiet.yaml
@@ -59,10 +59,10 @@ appId: com.mettleup.app
 - assertNotVisible: "^Your number is not on the list$"
 - takeScreenshot: ios-r1014-${TAG}-01-gym-tab
 # ================================================================ declined
-- openLink: "mettleup://qa-plan?mship=declined"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "mettleup://qa-plan?mship=declined"
 # in-view: the top of the Gym tab, as the link brings the app back
 - extendedWaitUntil:
     visible: "^My gym$"
@@ -116,10 +116,10 @@ appId: com.mettleup.app
 - assertNotVisible: ".*different number.*"
 - takeScreenshot: ios-r1014-${TAG}-04-home-back
 # ================================================================ no plan yet: Become a member
-- openLink: "mettleup://qa-plan?mship=noplan"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "mettleup://qa-plan?mship=noplan"
 # in-view: the top of the Gym tab, as the link brings the app back
 - extendedWaitUntil:
     visible: "^My gym$"
@@ -168,7 +168,7 @@ appId: com.mettleup.app
     env:
       FIND: "^No plan yet$"
 # Leave the test answer off for whatever runs next on this simulator.
-- openLink: "mettleup://qa-plan?mship=off"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "mettleup://qa-plan?mship=off"

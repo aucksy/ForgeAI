@@ -19,17 +19,17 @@ appId: com.mettleup.app
     timeout: 120000
 - stopApp
 # The invite link opens the closed app (the iPhone may ask "Open in MettleUp?").
-- openLink: "forgeai://j/${CODE}"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "forgeai://j/${CODE}"
 - runFlow: ios-sub-welcome-quiet.yaml
 - takeScreenshot: ios-80-link-opens-fresh-app
 # The made-up WhatsApp answer (the app is open on the welcome, which takes the link without leaving the screen).
-- openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
 # in-view: the Quiet join screen the link left in front
 - extendedWaitUntil:
     visible:
@@ -69,17 +69,17 @@ appId: com.mettleup.app
 - assertNotVisible: "^Build muscle$"
 - assertNotVisible: "^Your number is not on the list$"
 - takeScreenshot: ios-83-joined
-- openLink: "mettleup://qa-plan?find=off"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "mettleup://qa-plan?find=off"
 - waitForAnimationToEnd:
     timeout: 3000
 # The same link again: the person is in the gym now.
-- openLink: "forgeai://j/${CODE}"
-- tapOn:
-    text: "^Open$"
-    optional: true
+- runFlow:
+    file: ios-sub-open-link.yaml
+    env:
+      LINK: "forgeai://j/${CODE}"
 # in-view: the top of the Join page as it opens
 - extendedWaitUntil:
     visible: "You're already in QA Invite Gym[.]"
