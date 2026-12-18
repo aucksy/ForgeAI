@@ -1007,10 +1007,12 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: "^Pick exercises$"
           timeout: 20000
-      - runFlow:
-          file: sub-see.yaml
-          env:
-            FIND: '^Plank, .*'
+      # below: with no part ticked the screen lists all 6 sections; Core is the last one (about 35 rows down), past
+      # the reach of sub-see's 15-second look (the same miss as run 50220827553).
+      - scrollUntilVisible:
+          element: '^Plank, .*'
+          centerElement: true
+          timeout: 60000
       - tapOn: '^Plank, .*'
       - tapOn:
           id: "pick-start"
