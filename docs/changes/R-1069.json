@@ -9,7 +9,7 @@
     "docs/TIME-LOST/rca-2026-12-16.md part C"
   ],
   "approved_by": "",
-  "status": "active",
+  "status": "done",
   "session_id": "57770703-8780-44b6-9006-ae1f525e0729",
   "dark": false,
   "file_boundary": [
@@ -64,16 +64,16 @@
       "evidence": "CI 50062160760 green on 56741ad33; landed 79a327b3b by land run 50119215832; ci.yml 50121671577 green on main for 79a327b3b"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "fresh verifier 18 Dec 2026 (verify.md): no serious find; 3 warnings, 2 suggestions"
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "verify.md PASS 43 FAIL 0; nightly round 50184139090 on the new runner: 77 'PASSED on its first try' lines, no FAIL FAST, red piece 2-gym-backup ran to its end"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "on main: e34ff3e49 and 79a327b3b (land run 50119215832); ci.yml 50121671577 green"
     }
   },
   "escapes": []
