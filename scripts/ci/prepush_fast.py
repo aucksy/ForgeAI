@@ -185,6 +185,21 @@ def unknown_hold(ref, main_rows, files, tip_message, today):
     return f"Unexplained test reds: {', '.join(late)}. Write a verdict in docs/qa/test-faults.jsonl first."
 
 
+def id_clash(ref, main_rows, pushed_rows, files):
+    """None, or the refusal line when a push to land/ or main changes the fault log and its numbers clash with
+    main's (machine-wait). PURE."""
+    import land
+    import test_faults as tf
+    branch = ref[len("refs/heads/"):] if ref.startswith("refs/heads/") else ref
+    if not (to_main(ref) or branch.startswith(land.LAND_PREFIX)) or FAULT_LOG not in files:
+        return None
+    probs = tf.id_problems(pushed_rows, main_rows)
+    if not probs:
+        return None
+    return (f"prepush_fast: the push of {ref} is stopped: the fault log's numbers clash with main's.\n  "
+            + "\n  ".join(probs))
+
+
 PY_TEST = re.compile(r"^scripts/(.*/)?test_[^/]+\.py$")
 NODE_TEST = re.compile(r"^(deploy|scripts|apps/hq/test)/.*\.test\.mjs$")
 VITEST = re.compile(r"^apps/(mobile|dashboard)/.*\.test\.tsx?$")
@@ -512,6 +527,8 @@ def check_push(p, python, node, fetch=True):
         main_rows = tf.load(git("show", f"refs/remotes/origin/main:{FAULT_LOG}"))
         today = time.strftime("%Y-%m-%d", time.gmtime())
         hold = unknown_hold(ref, main_rows, files, git("log", "-1", "--format=%B", sha), today)
+        if not hold and FAULT_LOG in files:  # machine-wait: a number main holds for another fault stops the push
+            hold = id_clash(ref, main_rows, tf.load(git("show", f"{sha}:{FAULT_LOG}")), files)
     except ValueError as e:  # a broken fault log is the check job's to report; it never traps the push here
         hold = None
         print(f"  (could not read {FAULT_LOG} on origin/main: {e})")

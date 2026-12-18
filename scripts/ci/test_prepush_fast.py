@@ -184,6 +184,36 @@ class UnexplainedRedsStopPushes(unittest.TestCase):
         self.assertIsNone(self.hold(tip="Fixes red: 123456789"))
 
 
+class IdClashesStopPushes(unittest.TestCase):
+    """machine-wait (F406 change 10): a pushed fault log that reuses a number main holds for another fault stops."""
+    MAIN = [{"id": "TF-123", "date": "2026-12-15", "signature": "main fault A", "runs": [1]}]
+    B = {"id": "TF-123", "date": "2026-12-17", "signature": "branch fault B", "runs": [2]}
+
+    def hold(self, pushed, files=("docs/qa/test-faults.jsonl",)):
+        return pf.id_clash("refs/heads/land/x", self.MAIN, pushed, list(files))
+
+    def test_a_rebased_log_with_main_s_number_twice_stops(self):
+        h = self.hold(self.MAIN + [self.B])
+        self.assertIn("the fault log's numbers clash with main's", h)
+        self.assertIn("TF-123 is used by 2 rows", h)
+        self.assertIn("run python3 scripts/ci/test_faults.py renumber", h)
+
+    def test_an_unrebased_row_with_main_s_number_stops(self):
+        self.assertIn("TF-123 on this branch is another fault than TF-123 on main", self.hold([self.B]))
+
+    def test_an_edited_main_row_passes(self):
+        self.assertIsNone(self.hold([dict(self.MAIN[0], lock="abc1234")]))
+
+    def test_a_new_number_passes(self):
+        self.assertIsNone(self.hold(self.MAIN + [dict(self.B, id="TF-124")]))
+
+    def test_a_push_that_does_not_change_the_log_passes(self):
+        self.assertIsNone(self.hold([self.B], files=("README.md",)))
+
+    def test_a_push_to_a_plan_branch_passes(self):
+        self.assertIsNone(pf.id_clash("refs/heads/plan/x", self.MAIN, [self.B], ["docs/qa/test-faults.jsonl"]))
+
+
 class Wiring(unittest.TestCase):
     def test_the_git_hook_calls_prepush_fast(self):
         p = os.path.join(ROOT, "scripts", "githooks", "pre-push")

@@ -12,7 +12,9 @@ Run: python3 -m unittest discover -s scripts/ci -p 'test_qa_label.py'   (seconds
 """
 import json
 import os
+import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -183,6 +185,15 @@ class CloudMachine(unittest.TestCase):
     def test_port_refused(self):
         log = "Failed to bind to address 0.0.0.0/0.0.0.0:7001\n##[error]Process completed with exit code 1.\n"
         self.assertEqual(qa_label.label_log(log)["label"], qa_label.CLOUD)
+
+    def test_device_server_died_17_dec_is_a_cloud_fault(self):
+        # machine-wait (F406 change 10): run 50126116294 (part u775 flow b, 17 Dec 2026): newer Maestro names the
+        # driver death in words, before any step ran
+        log = ("Device server died during 'deviceInfo' on emulator-5554 (1104ms since last byte): "
+               "StatusRuntimeException: UNAVAILABLE\n##[error]Process completed with exit code 1.\n")
+        got = qa_label.label_log(log)
+        self.assertEqual(got["label"], qa_label.CLOUD)
+        self.assertIn("Maestro's phone driver died or did not start", got["why"])
 
 
 class AppBug(unittest.TestCase):
@@ -418,6 +429,95 @@ class RetryList(unittest.TestCase):
         self.assertTrue(risky, "the scan found no part at all: the scan is broken")
         self.assertEqual(sorted(set(risky) - set(no_retry)), [],
                          "these u-parts change the phone in shell code; add them to NO_RETRY in run-device-qa.sh")
+
+    def test_every_driver_death_word_is_in_the_runner_and_the_labeller(self):
+        # machine-wait (F406 change 10), family fix: a driver word added to one side only turns this red
+        text = open(os.path.join(QA, "run-device-qa.sh"), encoding="utf-8").read()
+        i = text.index("\nmaestro() {")
+        wrapper = text[i:text.index("\n}\n", i)]
+        rule = dict(qa_label.CLOUD_RULES)["Maestro's phone driver died or did not start"]
+        for word in ("DeviceServerDiedException", "MaestroDriverStartupException", "Device server died"):
+            self.assertIn(word, wrapper, word)
+            self.assertTrue(re.search(rule, word), word)
+
+    def test_every_no_retry_part_names_itself(self):
+        # machine-wait (F406 change 10): the uat chain calls these parts straight, not through upart, so each part
+        # declares QA_ONE_TRY_PART on its own first `local` line; maestro() reads it
+        text = open(os.path.join(QA, "run-device-qa.sh"), encoding="utf-8").read()
+        no_retry = qa_label.script_no_retry(text)
+        self.assertTrue(no_retry)
+        for p in no_retry:
+            i = text.index(f"\npart_{p}() {{\n")
+            first_local = next(ln for ln in text[i + 1:].splitlines()[1:] if ln.strip().startswith("local "))
+            self.assertIn(f"QA_ONE_TRY_PART={p}", first_local, p)
+
+
+class MaestroWrapperRetries(unittest.TestCase):
+    """machine-wait (F406 change 10): maestro() from run-device-qa.sh, run by bash with a fake maestro that fails."""
+    DIED = ("Device server died during 'deviceInfo' on emulator-5554 (1104ms since last byte): "
+            "StatusRuntimeException: UNAVAILABLE")  # run 50126116294, 17 Dec 2026
+
+    def wrapper(self, said, one_try="", step=False, tod=True):
+        """(calls of the fake maestro, everything the script printed)."""
+        bash = shutil.which("bash")
+        if not bash:
+            self.skipTest("no bash on this machine (CI has it)")
+        t = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, t, True)
+        text = open(os.path.join(QA, "run-device-qa.sh"), encoding="utf-8").read()
+        i = text.index("\nmaestro() {")
+        fn = text[i + 1:text.index("\n}\n", i) + 2]
+        os.makedirs(os.path.join(t, "bin"))
+        os.makedirs(os.path.join(t, "tod"))
+        files = {"said.txt": said + "\n",
+                 os.path.join("bin", "maestro"): '#!/bin/bash\necho call >> "$PWD/calls"\ncat "$PWD/said.txt"\nexit 1\n'}
+        if step:
+            files[os.path.join("tod", "commands-flow.json")] = '{"metadata": {"status" : "COMPLETED"}}\n'
+        call = 'maestro test --test-output-dir "$PWD/tod" "$PWD/flow.yaml"' if tod else 'maestro test "$PWD/flow.yaml"'
+        files["run.sh"] = "\n".join([
+            'log() { echo "LOG: $*"; }', "exact_on() { :; }", "free_maestro() { echo FREED; }",
+            "qa_why() { WHY_START=0; }", "RESETS=0", 'OUT="$PWD/out"', 'PATH="$PWD/bin:$PATH"', fn, call, ""])
+        for name, body in files.items():
+            with open(os.path.join(t, name), "w", encoding="utf-8", newline="\n") as f:
+                f.write(body)
+        os.chmod(os.path.join(t, "bin", "maestro"), 0o755)
+        r = subprocess.run([bash, "run.sh"], cwd=t, capture_output=True, text=True, timeout=60,
+                           env=dict(os.environ, QA_ONE_TRY_PART=one_try))
+        calls = os.path.join(t, "calls")
+        n = len(open(calls, encoding="utf-8").read().splitlines()) if os.path.exists(calls) else 0
+        return n, r.stdout + r.stderr
+
+    def test_device_server_died_is_retried(self):
+        n, said = self.wrapper(self.DIED)
+        self.assertEqual(n, 2, said)
+        self.assertIn("FREED", said)
+        self.assertIn("freeing it and running the part once more", said)
+
+    def test_failed_to_bind_is_retried(self):
+        n, said = self.wrapper("Failed to bind to address 127.0.0.1:7001")
+        self.assertEqual(n, 2, said)
+        self.assertIn("FREED", said)
+
+    def test_one_try_part_after_a_step_is_not_retried(self):
+        n, said = self.wrapper(self.DIED, one_try="u12", step=True)
+        self.assertEqual(n, 1, said)
+        self.assertIn("it is not run again", said)
+        self.assertNotIn("FREED", said)
+
+    def test_one_try_part_before_any_step_is_retried(self):
+        n, said = self.wrapper(self.DIED, one_try="u12")
+        self.assertEqual(n, 2, said)
+        self.assertIn("this one-try part runs the flow once more because nothing on the phone changed", said)
+
+    def test_one_try_part_with_no_record_is_not_retried(self):
+        n, said = self.wrapper(self.DIED, one_try="u12", tod=False)
+        self.assertEqual(n, 1, said)
+        self.assertIn("with no step record to read", said)
+
+    def test_a_real_failed_step_is_never_retried(self):
+        n, said = self.wrapper('Assertion is false: "Done" is visible\nDeviceServerDiedException')
+        self.assertEqual(n, 1, said)
+        self.assertNotIn("FREED", said)
 
 
 if __name__ == "__main__":

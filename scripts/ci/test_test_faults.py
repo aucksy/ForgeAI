@@ -6,7 +6,11 @@ Run: python3 -m unittest discover -s scripts/ci -p 'test_test_faults.py'
 """
 import json
 import os
+import shutil
+import stat
+import subprocess
 import sys
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -262,6 +266,136 @@ class CommittedLog(unittest.TestCase):
             self.skipTest("no git history here (CI's shallow checkout)")
         with open(LOG, encoding="utf-8") as f:
             self.assertEqual(tf.lock_commit_problems(tf.load(f.read())), [])
+
+
+# machine-wait (F406 change 10): rows for class FaultIds
+A = {"id": "TF-123", "date": "2026-12-15", "workflow": "ci.yml", "signature": "main fault A", "runs": [1],
+     "verdict": "WRONG_TEST", "what": "a", "lock": "owed:R-1"}
+B = dict(A, date="2026-12-17", signature="branch fault B", runs=[2], what="b", lock="owed:R-2")
+C = dict(A, id="TF-124", date="2026-12-16", signature="land fault C", runs=[3])
+
+
+def rmtree(path):
+    """Remove a temp git repo (git's object files are read-only on Windows)."""
+    for d, _, names in os.walk(path):
+        for n in names:
+            os.chmod(os.path.join(d, n), stat.S_IREAD | stat.S_IWRITE)
+    shutil.rmtree(path, True)
+
+
+class FaultIds(unittest.TestCase):
+    """machine-wait (F406 change 10, design D3): fault numbers never clash across branches. The next number reads main
+    and every land/ branch, check names a clash, renumber gives a clashing row a free number. Each repo test makes a
+    temp git repo: "main" (log [A]), "land" (land/other: log [A, C]) and the branch "mine" from main's commit."""
+
+    def git(self, *args):
+        return subprocess.run(["git", *args], cwd=self.root, capture_output=True, text=True, encoding="utf-8",
+                              check=True).stdout.strip()
+
+    def write(self, name, text):
+        path = os.path.join(self.root, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+
+    def read(self, name):
+        with open(os.path.join(self.root, name), encoding="utf-8", newline="") as f:
+            return f.read()
+
+    def log(self, rows):
+        self.write(tf.LOG_PATH, "".join(json.dumps(r) + "\n" for r in rows))
+
+    def commit(self, msg):
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", msg)
+
+    def repo(self, land=False):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(rmtree, self.root)
+        self.git("init", "-q")
+        self.git("config", "user.email", "t@example.com")
+        self.git("config", "user.name", "t")
+        self.git("config", "core.autocrlf", "false")
+        self.log([A])
+        self.write("docs/main.md", "main: TF-123 is fault A\n")
+        self.commit("main")
+        main = self.git("rev-parse", "HEAD")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        if land:
+            self.git("checkout", "-q", "-b", "other")
+            self.log([A, C])
+            self.commit("land")
+            self.git("update-ref", "refs/remotes/origin/land/other", "HEAD")
+        self.git("checkout", "-q", "-b", "mine", main)
+
+    def renumber(self):
+        said = []
+        n = tf.renumber(root=self.root, out=said.append)
+        return n, said
+
+    def test_id_problems_names_each_clash(self):
+        both = tf.id_problems([A, B], [A])
+        self.assertEqual(len(both), 2, both)
+        self.assertIn("TF-123 is used by 2 rows in the fault log: run python3 scripts/ci/test_faults.py renumber", both)
+        self.assertTrue(any(p.startswith("TF-123 on this branch is another fault than TF-123 on main (main fault A)")
+                            for p in both), both)
+        one = tf.id_problems([B], [A])
+        self.assertEqual(len(one), 1, one)
+        self.assertTrue(one[0].startswith("TF-123 on this branch is another fault than TF-123 on main (main fault A)"),
+                        one)
+        self.assertEqual(tf.id_problems([dict(A, lock="abc1234")], [A]), [])
+        self.assertEqual(tf.id_problems([dict(B, runs=[9], date=A["date"], signature=A["signature"])], [A]), [])
+
+    def test_next_number_reads_every_list(self):
+        self.assertEqual(tf.next_number([{"id": "TF-009"}], [A], [C, {"id": "x"}]), 125)
+        self.assertEqual(tf.next_number(), 1)
+
+    def test_taken_rows_reads_main_and_land_branches(self):
+        self.repo(land=True)
+        self.assertEqual({r["id"] for r in tf.taken_rows(root=self.root)}, {"TF-123", "TF-124"})
+
+    def test_renumber_after_a_rebase(self):
+        self.repo(land=True)
+        self.log([A, B])
+        self.write("docs/mine.md", "B is TF-123\n")
+        self.commit("mine")
+        n, said = self.renumber()
+        self.assertEqual(n, 1, said)
+        rows = tf.load(self.read(tf.LOG_PATH))
+        self.assertEqual([r["id"] for r in rows], ["TF-123", "TF-125"])
+        self.assertEqual(rows[1]["signature"], "branch fault B")
+        self.assertEqual(self.read("docs/mine.md"), "B is TF-125\n")
+        self.assertEqual(self.read("docs/main.md"), "main: TF-123 is fault A\n")
+        self.assertTrue(any("renumbered TF-123 -> TF-125" in s for s in said), said)
+        self.assertEqual(self.renumber(), (0, ["nothing to renumber"]))
+
+    def test_an_edited_main_row_is_not_renumbered(self):
+        self.repo()
+        self.log([dict(A, lock="abc1234")])
+        self.commit("mine")
+        before = self.read(tf.LOG_PATH)
+        self.assertEqual(self.renumber(), (0, ["nothing to renumber"]))
+        self.assertEqual(self.read(tf.LOG_PATH), before)
+
+    def test_two_branch_rows_with_one_number(self):
+        self.repo()
+        self.log([A, dict(B, id="TF-130"), dict(C, id="TF-130")])
+        self.write("docs/mine.md", "see TF-130\n")
+        self.commit("mine")
+        n, said = self.renumber()
+        self.assertEqual(n, 1, said)
+        self.assertEqual([r["id"] for r in tf.load(self.read(tf.LOG_PATH))], ["TF-123", "TF-130", "TF-131"])
+        self.assertEqual(self.read("docs/mine.md"), "see TF-130\n")
+        self.assertTrue(any("were not changed" in s for s in said), said)
+
+    def test_renumber_stops_on_a_merge_marker(self):
+        self.repo()
+        text = "<<<<<<< HEAD\n" + self.read(tf.LOG_PATH)
+        self.write(tf.LOG_PATH, text)
+        n, said = self.renumber()
+        self.assertEqual(n, -1, said)
+        self.assertTrue(any("is not a fault row" in s for s in said), said)
+        self.assertEqual(self.read(tf.LOG_PATH), text)
 
 
 if __name__ == "__main__":

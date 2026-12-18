@@ -108,7 +108,8 @@ PHONE_KINDS = ("default", "owner")
 
 
 def partial_runs(report: dict, kind: str) -> list[str]:
-    """PURE. R-1069: the partial runs one phone needs ("only1;only2": up to 3, side by side); [] = one whole run."""
+    """PURE. R-1069: the partial runs one phone needs ("only1;only2": up to phone_gate.RERUN_RUNS (6), side by
+    side); [] = one whole run."""
     return [x for x in str((report.get("partial") or {}).get(kind) or "").split(";") if x]
 
 
@@ -183,7 +184,7 @@ def fault_log_check(tf=None, since=None, rows=None) -> tuple[bool, list[str], li
             import test_faults as tf
         since = since or tf.last_tag_time()
         rows = tf.log_rows("origin/main") if rows is None else rows
-        ok, lines = tf.scan_lines(since, rows)
+        ok, lines = tf.scan_lines(since, rows, tf.taken_rows())
         bad = [f"BAD ROW {r.get('id')}: {p}" for r in rows for p in tf.row_problems(r)]
         ok, lines = ok and not bad, lines + bad
     except Exception as e:  # noqa: BLE001 a broken fault-log check must stop a release, loudly

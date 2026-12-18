@@ -88,7 +88,7 @@ CLOUD_RULES = [
      r"no devices/emulators found|device '\S+' not found|device still connecting|Simulator.*(failed to boot|timed out)|"
      r"Unable to boot device"),
     ("Maestro's phone driver died or did not start",
-     r"iOS driver not ready in time|DeviceServerDiedException|MaestroDriverStartupException|"
+     r"iOS driver not ready in time|DeviceServerDiedException|Device server died|MaestroDriverStartupException|"
      r"did not start up in time|Unable to launch XCUITest|xctrunner.*(crash|terminated)"),
     ("a port was refused or busy",
      r"Failed to bind|EADDRINUSE|address already in use|Connection refused|port \d+ is (already )?in use"),

@@ -464,14 +464,24 @@ class RoundParts(unittest.TestCase):
 
     def test_reruns_pack_into_at_most_three_runs_side_by_side(self):
         self.assertEqual(pg.pack_runs([]), [])
-        self.assertEqual(pg.pack_runs(["j", "c", "u750"]), ["c,j", "u750"])
-        runs = pg.pack_runs(["uatc", "u725", "u344", "u701", "u942", "w"])
+        self.assertEqual(pg.pack_runs(["j", "c", "u750"], k=3), ["c,j", "u750"])
+        runs = pg.pack_runs(["uatc", "u725", "u344", "u701", "u942", "w"], k=3)
         self.assertEqual(len(runs), 3)
         self.assertEqual(runs[0], "uatc")  # the longest part opens the first run
         self.assertEqual(sorted(p for r in runs for p in r.split(",")), sorted(["uatc", "u725", "u344", "u701", "u942", "w"]))
         big = ["uatc", "u725", "u344", "u788", "u792", "u366", "u952", "u673", "u576", "u782", "u194", "u454", "u891"]
         self.assertIsNone(pg.pack_runs(big, k=1), "one run over 240 min: a whole round instead")
-        self.assertIsNotNone(pg.pack_runs(big), "three runs of ~116 min")
+        self.assertIsNotNone(pg.pack_runs(big, k=3), "three runs of ~116 min")
+
+    def test_github_pro_allows_six_reruns_per_phone(self):
+        # machine-wait (F406 change 10): GitHub Pro runs 40 jobs at once (18 Dec 2026); 6 re-runs per phone keep
+        # the share of the account that 3 of 20 had
+        self.assertEqual(pg.RERUN_RUNS, 6)
+        big = ["uatc", "u725", "u344", "u788", "u792", "u366", "u952", "u673", "u576", "u782", "u194", "u454", "u891"]
+        runs = pg.pack_runs(big)
+        self.assertIsNotNone(runs)
+        self.assertTrue(1 <= len(runs) <= 6, runs)
+        self.assertEqual(sorted(p for r in runs for p in r.split(",")), sorted(big))
 
 
 class IosRound(unittest.TestCase):
@@ -1198,7 +1208,7 @@ class NightlyLane(unittest.TestCase):
         self.assertFalse(ok)
         self.assertTrue(any("round 2 on main is red" in b for b in pg.NIGHT_BLOCK), pg.NIGHT_BLOCK)
         runs = self.asked()
-        self.assertLessEqual(len(runs), 3)
+        self.assertLessEqual(len(runs), pg.RERUN_RUNS)  # machine-wait: the per-phone limit, 6
         self.assertEqual({p for r in runs for p in r.split(",")},
                          (set(SHARD1.split()) | set(SHARD2.split()) | set(SHARD3.split()) | {"ulook"}) - rs.RETIRED_PARTS)
         self.assertNotIn("w", {p for r in runs for p in r.split(",")}, "piece 4 passed: it counts from the round")

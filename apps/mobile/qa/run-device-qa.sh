@@ -141,14 +141,28 @@ maestro() {
   else
     command maestro "$@"; rc=$?
   fi
+  # machine-wait (F406 change 10): newer Maestro says "Device server died" (run 50126116294, 17 Dec 2026), and
+  # "Failed to bind to address" is a busy driver port; both are driver deaths. part_u731 and part_u775 (R-1069: they
+  # never run twice) declare QA_ONE_TRY_PART as a local, so in them the flow runs again only when it took no step:
+  # no commands*.json under --test-output-dir holds a COMPLETED or WARNED step. A call with no --test-output-dir
+  # there has no proof, so it does not run again.
   if [ "$rc" -ne 0 ] \
-     && { grep -q "DeviceServerDiedException\|MaestroDriverStartupException" "$said" 2>/dev/null \
-          || { [ -n "$out" ] && grep -q "DeviceServerDiedException" "$out" 2>/dev/null; }; } \
+     && { grep -q "DeviceServerDiedException\|MaestroDriverStartupException\|Device server died\|Failed to bind to address" "$said" 2>/dev/null \
+          || { [ -n "$out" ] && grep -q "DeviceServerDiedException\|Device server died" "$out" 2>/dev/null; }; } \
      && ! grep -q "Assertion is false\|Element not found\|No visible element" "$said" 2>/dev/null \
      && ! { [ -n "$out" ] && grep -q "Assertion is false\|Element not found" "$out" 2>/dev/null; }; then
-    log "Maestro's phone driver died or did not start before the flow ran ($(basename "${out:-maestro}")); freeing it and running the part once more"
-    free_maestro
-    command maestro "$@"; rc=$?
+    if [ -n "${QA_ONE_TRY_PART:-}" ] \
+       && { [ -z "$tod" ] || grep -rqsE '"status" *: *"(COMPLETED|WARNED)"' --include='commands*.json' "$tod"; }; then
+      log "Maestro's phone driver died in one-try part $QA_ONE_TRY_PART after the flow took a step, or with no step record to read ($(basename "${out:-maestro}")); it is not run again"
+    else
+      if [ -n "${QA_ONE_TRY_PART:-}" ]; then
+        log "Maestro's phone driver died before the flow took a step ($(basename "${out:-maestro}")); this one-try part runs the flow once more because nothing on the phone changed"
+      else
+        log "Maestro's phone driver died or did not start before the flow ran ($(basename "${out:-maestro}")); freeing it and running the part once more"
+      fi
+      free_maestro
+      command maestro "$@"; rc=$?
+    fi
   fi
   # R-884 (T-01, T-02): a red flow says why, next to its FAILED line; a part that did not even start on the
   # home tabs gets the app opened again and one more go (counted: START-STATE RESET).
@@ -4883,7 +4897,7 @@ r775_round() {
   return $rc
 }
 part_u775() {
-  local rc=0
+  local rc=0 QA_ONE_TRY_PART=u775  # machine-wait: maestro() reads it (one-try rule, R-1069)
   mkdir -p "$OUT/feel" "$OUT/uat-release"
   gate_flow u775_seed gate-demo.yaml || { status=1; return 1; }
   # Android 13+: a fresh install has no notification permission until asked; a member who said Allow is the case here.
@@ -4958,7 +4972,7 @@ r731_clock() { grep -oE 'text="[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?"' "$1" 2>/dev/nul
 r919_words() { grep -oE 'workout timer stopped after [0-9]+( h)?( [0-9]+ min| min)?' "$1" 2>/dev/null | head -1; }
 r919_title_at() { grep -oE 'text="Workout paused"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' "$1" 2>/dev/null | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr '[],' '   ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
 part_u731() {
-  local rc=0 auto t0 h0 off i c1 c2 f
+  local rc=0 auto t0 h0 off i c1 c2 f QA_ONE_TRY_PART=u731  # machine-wait: maestro() reads it (one-try rule, R-1069)
   mkdir -p "$OUT/feel" "$OUT/uat-release"
   gate_flow u731_a1 uat-a1.yaml || { status=1; return 1; }
   adb shell input keyevent KEYCODE_HOME

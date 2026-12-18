@@ -45,7 +45,8 @@ SHARDS = [
     ("6-uat-c", "none"),
     # R-1050 (owner, 13 Dec 2026: "release process 100 times faster without ... compromising the accuracy"):
     # 6 shards of ~190 min became 9 of ~130 min. Same parts, same order inside a shard, nothing skipped: only
-    # more emulators at the same time (11 jobs with canary + affected; a public repo runs 20 at once, free).
+    # more emulators at the same time (11 jobs with canary + affected; GitHub Pro runs 40 at once, 18 Dec 2026).
+    # More shards would not end a whole run sooner: shard 1, the A..R chain, is the floor (machine-wait).
     ("7-uat-d", "none"),
     ("8-uat-e", "none"),
     ("9-uat-f", "none"),

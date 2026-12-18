@@ -76,8 +76,8 @@ Release branches (land/release-*) and branches without app or phone-test files l
 ## Faster build check (R-1068, 17 Dec 2026)
 
 - The build check runs as parallel jobs: `check` (quick lints), `mobile`, `mobile-zones`, `panel`, `journeys (1 of 3)`
-  to `journeys (3 of 3)` and `journeys-pictures`. It takes about 8 to 10 minutes. A RED line from the robot names the
-  job.
+  to `journeys (3 of 3)`; the last part to end joins their pictures into one download. It takes about 8 to 10
+  minutes. A RED line from the robot names the job.
 - On a land/ branch a newer push stops the older build check of that branch. Push again freely; only the newest
   commit can land.
 - On a land/ branch with no "Phones-skip:" or "Fixes red:" line, no "Journeys-checked:" line is needed: the build
@@ -89,3 +89,11 @@ Release branches (land/release-*) and branches without app or phone-test files l
 - The robot reports its GitHub API calls. Under 300 calls left in the hour, a branch with no push for 3 days is
   "parked": only the robot's timer runs (set to every 15 minutes) read it. Under 100 calls left, the robot starts no
   phone run until a later run; it still cancels phone runs that test an older push.
+
+## A clash in the fault log's numbers (machine-wait, 18 Dec 2026)
+
+Each fault in docs/qa/test-faults.jsonl has its own number, and a new number is 1 more than the highest on main
+and on every land/ branch. A push whose fault log uses a number main holds for another fault stops with "the fault
+log's numbers clash with main's". A rebase conflict in docs/qa/test-faults.jsonl:
+keep both sides' lines, finish the rebase, run python3 scripts/ci/test_faults.py renumber, commit, push. renumber
+prints every number it changed and every line it rewrote; commit messages keep their old numbers.

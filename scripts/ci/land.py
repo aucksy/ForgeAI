@@ -491,7 +491,8 @@ def phones_state(branch, head, main_sha, deadline=None):
     """The phone tests of one branch: key, items, each item's result, the verdict and the old-key runs to cancel."""
     none = {"key": None, "items": [], "results": {}, "verdict": "pass", "stale": []}
     mb = git("merge-base", main_sha, head, check=False)
-    paths = git("diff", "--name-only", mb, head, check=False).splitlines() if mb else []
+    # machine-wait (change 8 verify): --no-renames, so a renamed file counts under its old and its new path
+    paths = git("diff", "--no-renames", "--name-only", mb, head, check=False).splitlines() if mb else []
     if not mb or not needs_phones(branch, paths):
         return none
     tip = git("log", "-1", "--format=%B", head, check=False)
@@ -743,7 +744,8 @@ def state(branch, head, main_sha, paused, now, deadline=None):
         import test_faults as tf
         own_base = git("merge-base", main_sha, head, check=False)
         try:  # wait-guard: the branch's own files; not known (None) holds as before
-            own = git("diff", "--name-only", own_base, head).splitlines() if own_base else None
+            # machine-wait (change 8 verify): --no-renames, so a renamed file counts under its old and its new path
+            own = git("diff", "--no-renames", "--name-only", own_base, head).splitlines() if own_base else None
         except LandError:
             own = None
         hold = owed_hold(log_at(main_sha), log_at(head), branch, git("log", "-1", "--format=%B", head, check=False),

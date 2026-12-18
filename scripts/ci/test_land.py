@@ -347,19 +347,22 @@ class OwedLocksHoldOnlyWhatTheyTouch(unittest.TestCase):
         self.assertIsNone(land.owed_hold([self.row()], [self.row()], "land/release-0.86.0", "m", self.LATE, p))
         self.assertIsNone(land.owed_hold([self.row()], [self.row()], "land/x", "f\n\nFixes red: 4812345", self.LATE, p))
 
-    def state_paths(self, diff_fails):
-        """The files state() hands to owed_hold (the last argument), with git and the robot's reads faked."""
+    def state_paths(self, diff_fails, merge_base="b" * 40, own_files=lambda a: "apps/mobile/qa/u.yaml\ndocs/x.md"):
+        """The files state() hands to owed_hold (the last argument), with git and the robot's reads faked.
+        merge_base: what `git merge-base` answers ("" = no merge base); own_files(args): what the branch's own-files
+        `git diff --name-only` call answers for those arguments."""
         from unittest import mock
         seen = {}
 
         def fake_git(*a, **k):
             if a and a[0] == "merge-base" and "--is-ancestor" not in a:
-                return "b" * 40
-            if a == ("diff", "--name-only", "b" * 40, "h" * 40):
+                return merge_base
+            b = tuple(x for x in a if x != "--no-renames")  # machine-wait: the same call with or without it
+            if b == ("diff", "--name-only", "b" * 40, "h" * 40):
                 if diff_fails:
                     raise land.LandError("git diff failed")
-                return "apps/mobile/qa/u.yaml\ndocs/x.md"
-            if a[:2] == ("diff", "--name-only"):
+                return own_files(a)
+            if b[:2] == ("diff", "--name-only"):
                 return "apps/mobile/qa/u.yaml\ndocs/x.md"
             return "1700000000" if "--format=%ct" in a else ""
 
@@ -380,6 +383,16 @@ class OwedLocksHoldOnlyWhatTheyTouch(unittest.TestCase):
 
     def test_state_hands_the_branch_own_files_to_the_hold(self):
         self.assertEqual(self.state_paths(False), ["apps/mobile/qa/u.yaml", "docs/x.md"])
+
+    def test_state_with_no_merge_base_keeps_the_old_rule(self):
+        # machine-wait (change 8 verify): no merge base, no own-file list, so every overdue lock holds (the old rule)
+        self.assertIsNone(self.state_paths(False, merge_base=""))
+
+    def test_state_lists_both_paths_of_a_renamed_file(self):
+        # machine-wait (change 8 verify): --no-renames, so a renamed file counts under its old and its new path
+        def renamed(a):
+            return "tests/old_test.py\ntests/new_test.py" if "--no-renames" in a else "tests/new_test.py"
+        self.assertEqual(self.state_paths(False, own_files=renamed), ["tests/old_test.py", "tests/new_test.py"])
 
     def test_a_failed_file_list_holds_as_the_old_rule(self):
         self.assertIsNone(self.state_paths(True))
@@ -581,6 +594,29 @@ class PhonesBeforeLanding(unittest.TestCase):
             st = self._with(self._state_patches(ph, green),
                             lambda: land.state("land/x", "h" * 40, "m" * 40, False, 1700000600))
             self.assertEqual(st["action"], action)
+
+    def test_phones_state_lists_both_paths_of_a_renamed_flow(self):
+        # machine-wait (change 8 verify): phones_state's file list uses --no-renames, so a renamed phone flow counts
+        # under its old and its new path; the fake git records every "diff" call
+        from unittest import mock
+        diffs = []
+
+        def fake_git(*a, **k):
+            if a and a[0] == "merge-base":
+                return "m" * 40
+            if a and a[0] == "diff":
+                diffs.append(a)
+                return ("apps/mobile/qa/old-flow.yaml\napps/mobile/qa/new-flow.yaml" if "--no-renames" in a
+                        else "apps/mobile/qa/new-flow.yaml")
+            return ""
+        needs = mock.Mock(return_value=False)
+        with mock.patch.object(land, "git", fake_git), mock.patch.object(land, "needs_phones", needs):
+            ph = land.phones_state("land/x", "h" * 40, "m" * 40)
+        self.assertEqual(ph["verdict"], "pass")
+        self.assertEqual(len(diffs), 1, diffs)
+        self.assertIn("--name-only", diffs[0])
+        self.assertIn("--no-renames", diffs[0])
+        needs.assert_called_once_with("land/x", ["apps/mobile/qa/old-flow.yaml", "apps/mobile/qa/new-flow.yaml"])
 
     def test_state_without_phone_files_lands_as_before(self):
         green = [{"status": "completed", "conclusion": "success", "event": "push"}]
