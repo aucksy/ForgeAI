@@ -158,7 +158,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       `path != final and erring and SERVER_FALLBACK.search(l) and part_result(out, where, results, timeline) ==
       "passed"`: `k = entry_key(l)`, append `(where, k, l.strip())` to `fallbacks`, add k to `fallback_keys` when k
       is not None, `continue`. Every allowed line must itself match SERVER_FALLBACK: there is NO head clause and no
-      `allowed` set (critic 2 finding 8, decided 18 Dec 2026), so a different [ForgeErr] line with the same
+      `allowed` set (critic 2 finding 8, answered 18 Dec 2026), so a different [ForgeErr] line with the same
       millisecond, process id and tag is never let through. In a failed part the line falls through and stays
       "CAUGHT ERROR (<part>): <line>";
       (8) also before the NATIVE_CRASH check: when `path == final and erring and not any(p.search(l) for p in
@@ -173,7 +173,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       year 2001 for a time starting "01-" when any kept time starts "12-"; an entry with no key, or whose time does
       not parse, is an event of its own; sort the timed entries by time; a gap over `FALLBACK_GAP_S` seconds from
       the previous entry starts a new event; the untimed events go after the timed ones, in list order;
-      (10) after the line loops (critic 2 finding 4, decided 18 Dec 2026: a canceled fetch is allowed and listed but
+      (10) after the line loops (critic 2 finding 4, answered 18 Dec 2026: a canceled fetch is allowed and listed but
       never counted): `CANCELED_FETCH = "Fetch request has been canceled"` at module level next to
       `FALLBACK_GAP_S`; `canceled = [e for e in fallbacks if CANCELED_FETCH in e[2]]`; `events =
       fallback_events([e for e in fallbacks + copies if CANCELED_FETCH not in e[2]])` (part entries first, so a copy
@@ -220,7 +220,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       gh run rerun <id> --failed" and does not hold "outage alarm"; negative: a scan.txt that also holds "[qa]
       Server fallbacks: 2 (the app moved to its next address)" and "[qa]   SERVER FALLBACK (INV): y" gives no row
       for those two lines. Proof: fails before (no row for the DOWN line).
-      Fallback line in a failed part (critic 2 finding 3, decided 18 Dec 2026), same file: add `OUR_SB` and
+      Fallback line in a failed part (critic 2 finding 3, answered 18 Dec 2026), same file: add `OUR_SB` and
       `SERVER_FALLBACK` near SCAN_FIND, character for character the same regex text as design.md C gives
       qa_report.py (a copy: qa_label cannot import apps/mobile/qa); in `label_dir`'s scan loop, before the APP_BUG
       append: `why = l.replace("[qa]", "").strip()`; when `fm := re.match(r"CAUGHT ERROR \(([^)]*)\): (.*)", why)`
@@ -273,7 +273,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       `subprocess.run(["git", "rev-parse", "--is-shallow-repository"], cwd=ROOT, capture_output=True, text=True,
       timeout=30)`; then `subprocess.run(["git", "fetch", "--quiet", "--no-tags"] + (["--depth=1"] if <that output,
       stripped, is "true"> else []) + ["origin", "main"], cwd=ROOT, capture_output=True, text=True, timeout=120)`
-      (critic 2 finding 7, decided 18 Dec 2026: main lands in FETCH_HEAD, no ref is written, so the fetch is never
+      (critic 2 finding 7, answered 18 Dec 2026: main lands in FETCH_HEAD, no ref is written, so the fetch is never
       refused as a non-fast-forward, and a full clone is never made shallow), then `subprocess.run(["git", "show",
       "FETCH_HEAD:docs/qa/test-faults.jsonl"], cwd=ROOT, capture_output=True, text=True, timeout=60)`; a non-zero
       exit of the fetch or the show, an `OSError` or `subprocess.SubprocessError`, or any non-empty line that
@@ -548,7 +548,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       `continue`, and the existing `try: ... except LandError` block) moves one level in, inside it; its `finally:`
       runs `if not dry: note_wait(waits, b, a, st)`. After the action loop, right before the last
       `write_summary(lines)`, add `if not dry: write_rearm(waits)`. This is the ONLY call: the `except LandError`
-      block gets no call (critic 2 finding 1, decided 18 Dec 2026). A robot error therefore leaves NO wait file, so
+      block gets no call (critic 2 finding 1, answered 18 Dec 2026). A robot error therefore leaves NO wait file, so
       the next step counts that run as "did not finish" (6.3): it re-arms, counts, and stops after 6 with the
       warning; it never reads a half-made file that says "nothing waits" while younger branches were never reached.
       Tests in scripts/ci/test_land.py class `SweepRearm` (reuse
@@ -565,7 +565,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
 
 - [ ] 6.3 [proof below] scripts/ci/land.py command `rearm` (design.md D): in `main`, `if cmd == "rearm": return
       rearm()`; `REARM_STOP_AT = 6`. The count of earlier unfinished runs comes from GitHub's list of earlier
-      land.yml runs, never from an input (critic 2 finding 6, decided 18 Dec 2026: any wake, not only a re-arm
+      land.yml runs, never from an input (critic 2 finding 6, answered 18 Dec 2026: any wake, not only a re-arm
       chain, keeps the count). Add PURE `def land_job(jobs):` -> the job named "land" whose conclusion is not
       "skipped" and whose steps hold "Arm the next sweep (land-train D)" with a conclusion other than "skipped", else
       None (drops dry sweeps and skipped workflow_run starts); PURE `def sweep_finished(job):` -> True when the job's
@@ -826,7 +826,7 @@ jobs:
       Proof: test_run_end.py passes locally (seconds).
 
 - [ ] 8.3 [proof below] .github/workflows/fix-me.yml (design.md H), six edits (5 and 6 from critic 2 finding 2,
-      decided 18 Dec 2026: the sweep lists only finished runs, and run_end.py starts it from inside the iPhone run
+      answered 18 Dec 2026: the sweep lists only finished runs, and run_end.py starts it from inside the iPhone run
       before that run has finished):
       (1) under `workflow_dispatch: inputs:`, after `attempt:`, add the input
       `sweep:` with `description: "landing-train H: 'true' runs the iPhone and panel sweep instead of the record
@@ -907,7 +907,7 @@ jobs:
 - [ ] 9.1 [proof below] New C:\Users\Aakash Pahuja\.claude\hooks\cancel_guard.py (PreToolUse, Bash and PowerShell), same shape as
       qa_dispatch_guard.py (reads the hook JSON on stdin, prints the deny JSON with "permissionDecision": "deny"),
       exactly as design.md E: split the command on `;`, `&&`, `||`, `|` and new lines; a statement passes as the
-      named cancel ONLY when its parsed words say so (critic 2 finding 9, decided 18 Dec 2026): `words = [w.strip("'\"") for w in
+      named cancel ONLY when its parsed words say so (critic 2 finding 9, answered 18 Dec 2026): `words = [w.strip("'\"") for w in
       shlex.split(stmt, comments=True, posix=False)]` (posix=False keeps Windows backslashes; a ValueError -> not
       the named cancel); drop one leading "&" word; the
       first word's file name, lower-cased with any ".exe" removed, is python, python3 or py; the first later word
