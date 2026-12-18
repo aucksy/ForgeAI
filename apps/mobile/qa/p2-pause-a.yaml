@@ -13,6 +13,11 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Workout$"
     index: 0
+# F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
+- scrollUntilVisible:
+    element: "Start empty workout|Resume workout"
+    timeout: 15000
+    optional: true
 - extendedWaitUntil:
     visible: "Start empty workout|Resume workout"
     timeout: 30000

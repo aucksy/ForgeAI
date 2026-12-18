@@ -320,7 +320,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p0 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u791 utour feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u791 utour feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2300,6 +2300,7 @@ part_uat() {
   part_u791
   part_u438
   part_u444
+  part_uf438a
   part_u439
   part_u436
   part_u454
@@ -3459,6 +3460,27 @@ part_u438() {
 part_u444() {
   gate_flow u444_seed gate-demo.yaml || { status=1; return 1; }
   uat_flow uatr444 uat-rel-r444-empty-workout.yaml || { status=1; return 1; }
+}
+# F438 part A (OpenSpec pick-exercises-by-body-part, tasks 6.1 and 6.5): a new member picks body parts on the
+# Workout tab, then exercises on "Pick exercises" (order, untick, chips, search, Back, start, the first-set hint),
+# the card after routine workouts (Up next on top, the slim row) and back, the remembered empty workout, create
+# from search, an open workout, the female figure; then offline (airplane mode) and the light look with a blue gym.
+# From a fresh install with the demo, removed in the flow. Also runs alone with only=uf438a. Pictures rel-f438a-*.png.
+part_uf438a() {
+  local rc=0 was
+  gate_flow uf438a_seed gate-demo.yaml || { status=1; return 1; }
+  uat_flow uatf438a uat-rel-f438a-pick.yaml -e STEP=main || { status=1; return 1; }
+  adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 1
+  log "UAT F438A offline: airplane_mode_on=$(adb shell settings get global airplane_mode_on | tr -d '\r')"
+  uat_flow uatf438ar uat-rel-f438a-pick.yaml -e STEP=offline || rc=1
+  adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 0
+  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
+  log "UAT F438A look: phone night mode was '$was'; setting it to light"
+  adb shell cmd uimode night no >/dev/null 2>&1 || true
+  uat_flow uatf438al uat-rel-f438a-pick.yaml -e STEP=look || rc=1
+  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
+  [ "$rc" = 0 ] || status=1
+  return $rc
 }
 # R-439 (owner, 10 Nov 2026: Air Squat set 2 suggested 66 after 66, last time 65 then 40). From a fresh install
 # with the demo: flow a turns effort (RPE) on and logs yesterday's Air Squat 65, 40 and Goblet Squat 20 x 8,
@@ -5625,6 +5647,7 @@ qa_runs u1023 && ! qa_runs uat && { upart u1023 part_u1023; }
 qa_runs u791 && ! qa_runs uat && { upart u791 part_u791; }
 qa_runs u438 && ! qa_runs uat && { upart u438 part_u438; }
 qa_runs u444 && ! qa_runs uat && { upart u444 part_u444; }
+qa_runs uf438a && ! qa_runs uat && { upart uf438a part_uf438a; }
 qa_runs u439 && ! qa_runs uat && { upart u439 part_u439; }
 qa_runs u436 && ! qa_runs uat && { upart u436 part_u436; }
 qa_runs u454 && ! qa_runs uat && { upart u454 part_u454; }

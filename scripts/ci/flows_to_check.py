@@ -272,7 +272,7 @@ IOS_TRIAL = {
     "ios-r862-help": ["ios-r862-help.yaml", "ios-r862-life.yaml", "ios-r862-life-turn.yaml"],
     "ios-r878-camera": ["ios-r878-camera.yaml", "ios-r878-camera-b.yaml"],
     "ios-r899-plus": ["plus-monthly.yaml", "plus-yearly.yaml", "plus-lifetime.yaml", "plus-restore.yaml",
-                      "plus-life.yaml"],
+                      "plus-life.yaml", "f438a-pick.yaml"],
     "ios-r917": ["ios-r917-join.yaml"],
     "ios-r942": ["ios-r942-backup.yaml"],
     "ios-r951": ["ios-r951-active.yaml"],
