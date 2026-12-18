@@ -1827,7 +1827,7 @@ HEAD:apps/mobile/src/components/DangerLink.tsx > scripts/ci/fixtures/selector/Da
       `SKIP_PATH == "/tryout-samples/"`, and a temp flow at apps/mobile/qa/tryout-samples/x.yaml looking for a
       missing id and a missing word is not refused by `--all`; `--all` on the build branch exits 0 (still
       works).
-      **Built 18 Dec 2026:** red at 8abce596b (ModuleNotFoundError selector_check), green after: test_selector_check.py
+      **Built 18 Dec 2026:** red at ea08bd0b7 (ModuleNotFoundError selector_check), green after: test_selector_check.py
       25 tests OK in 19.5 s locally; test_stale_flow_words.py OK (its `when:` case now expects "A condition" read).
       `python scripts/ci/selector_check.py --all` -> `selector check: 527 flows, 0 missing, 1717 variant notes`, exit 0.
       Before the allow list it found 93 lines; for the fresh-eyes review (task 7.4), the lines added to
@@ -1874,7 +1874,7 @@ HEAD:apps/mobile/src/components/DangerLink.tsx > scripts/ci/fixtures/selector/Da
       choice label `'Removing…' : 'Remove demo data'` gives "Removing…" as the other variant of "Remove demo data";
       a word with one literal gives no note; a run with notes and no missing word exits 0.
       **Built 18 Dec 2026** in the same commit as 6.1 (cases in test_selector_check.py class Variants, red at
-      8abce596b): "Up next: Full Body A" gives ["Up next: ", "Done: "] with `t?.status === 'doneToday'`; the note line
+      ea08bd0b7): "Up next: Full Body A" gives ["Up next: ", "Done: "] with `t?.status === 'doneToday'`; the note line
       and `{"apps/mobile/qa/n.yaml": {"3": ["Up next: ", "Done: "]}}` match; the choice label gives "Removing…"; one form
       gives no note; `run()` with notes and no missing word exits 0. Builder notes: an object-key sibling with no
       `if`/`case`/`else` above it within 15 lines is a data list (exercises.ts, programs.ts), not a word picked by
@@ -1915,7 +1915,7 @@ HEAD:apps/mobile/src/components/DangerLink.tsx > scripts/ci/fixtures/selector/Da
       Live count proof, paste under this task: `python3 -c "import sys; sys.path.insert(0,'scripts/ci'); import
       tap_lint; print(tap_lint.shared_count('danger-link-button'))"` prints 4 (measured 18 Dec 2026: workout.tsx,
       session/active.tsx, CloudCard.tsx, DataCard.tsx).
-      **Built 18 Dec 2026:** red at c453df186 (10 errors: no `choice_sides`, `named_labels(root)`, `shared_count`),
+      **Built 18 Dec 2026:** red at ecf5ba310 (10 errors: no `choice_sides`, `named_labels(root)`, `shared_count`),
       green after: test_tap_lint.py 6 tests OK (0.24 s); test_r874_test_guards.py (not edited) OK;
       test_r874_button_names.py OK. Live count proof: `python3 -c "import sys; sys.path.insert(0,'scripts/ci'); import
       tap_lint; print(tap_lint.shared_count('danger-link-button'))"` printed `4`. `choice_sides()` finds 792 sides.
