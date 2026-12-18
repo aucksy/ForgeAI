@@ -138,7 +138,7 @@ appId: com.mettleup.app
           (design A1.10 fallback). Tasks 1.8 and 1.12 then follow their "Probe fallback" lines. Optional, when or the
           skip shows "no": write the probe result under "## Open from build" and stop.
 
-- [ ] 1.2 Trigger and name: new .github/workflows/qa-tryout.yml and the ci.yml ignore line; proof: new test
+- [x] 1.2 Trigger and name: new .github/workflows/qa-tryout.yml and the ci.yml ignore line; proof: new test
       scripts/ci/test_tryout_workflow.py, red before (no file), green after.
       Spec: "A lab/ push starts a try-out round for the phone tests it touches" (scenarios "a lab/ push makes no build
       check the robot could count", "a new Android flow"); "The runs around the try-out keep working" (scenario
@@ -174,6 +174,14 @@ appId: com.mettleup.app
           `actions: read` to a called job asking `actions: write` fails with that line; granting `actions: write`
           passes; the real files pass (release-apk.yml -> play-upload.yml stays green). Replaces: finding the
           refusal in the first real round (review find 1).
+      Proof (19 Dec 2026): test_tryout_workflow.py before qa-tryout.yml and the ci.yml line: "Ran 9 tests ... FAILED
+      (failures=2, errors=6)" (commit 88b518055); after: "Ran 10 tests ... OK". test_called_rights.py: "Ran 4 tests ... OK"
+      (its temp case shows a caller granting actions: read to a called job asking actions: write fails with the named line;
+      the real files pass, release-apk.yml -> play-upload.yml included). Build note: until task 1.16 the calling jobs are
+      shells with no `uses:`, so the "only report writes" case names the 6 calling jobs of 1.2 (b) and a second case pins
+      their `actions: write, contents: write`; a caller that sets no permissions at all gets the repository's default token,
+      which the test cannot read, so it is not judged. Both new test files have their ci.yml line; the step's READS gains
+      .github/workflows/qa-tryout.yml, .github/workflows/ci.yml and .github/workflows/.
 
 - [ ] 1.3 Planner keys, additive: scripts/ci/flows_to_check.py `--json` gains "flows" and "specs"; proof: a new
       case in scripts/ci/test_tryout_plan.py plus the existing test_flow_tools.py and test_flows_gate.py unchanged

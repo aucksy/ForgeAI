@@ -8,7 +8,7 @@ name: CI
 # and it is the workspace that handles money.
 on:
   push:
-    branches: ['**']
+    branches: ['**', '!lab/**', '!try/**'] # R-1099 12a A1.1: a lab/ or try/ push is a try-out round, never a build check
     tags-ignore: ['v*'] # v* tags are covered by release-apk.yml, which runs the same checks
   pull_request:
   workflow_dispatch:
@@ -207,9 +207,11 @@ jobs:
       - name: Phone-test words still in the app (TF-031)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/ apps/mobile/test/ apps/mobile/qa/ .maestro/ios/ apps/mobile/src/ apps/mobile/assets/ apps/mobile/plugins/ apps/mobile/modules/ packages/ supabase/functions/ scripts/ci/selector_check.py scripts/ci/stale-flow-words-allowlist.json apps/mobile/src/tracker/catalog/catalogData.ts .github/workflows/qa-device.yml .github/workflows/ios.yml .github/workflows/store-shots.yml .github/workflows/watch-lock.yml .github/workflows/preview.yml .github/workflows/land.yml .github/workflows/qa-conditions.yml .github/workflows/qa-journeys.yml .github/actions/install-maestro/action.yml apps/mobile/qa/run-conditions.sh apps/mobile/qa/run-store-shots.sh scripts/ci/watch_lock_phone.sh"
+          READS: "scripts/ci/ apps/mobile/test/ apps/mobile/qa/ .maestro/ios/ apps/mobile/src/ apps/mobile/assets/ apps/mobile/plugins/ apps/mobile/modules/ packages/ supabase/functions/ scripts/ci/selector_check.py scripts/ci/stale-flow-words-allowlist.json apps/mobile/src/tracker/catalog/catalogData.ts .github/workflows/qa-device.yml .github/workflows/ios.yml .github/workflows/store-shots.yml .github/workflows/watch-lock.yml .github/workflows/preview.yml .github/workflows/land.yml .github/workflows/qa-conditions.yml .github/workflows/qa-journeys.yml .github/actions/install-maestro/action.yml .github/workflows/qa-tryout.yml .github/workflows/ci.yml .github/workflows/ apps/mobile/qa/run-conditions.sh apps/mobile/qa/run-store-shots.sh scripts/ci/watch_lock_phone.sh"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_stale_flow_words.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_workflow.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_called_rights.py'
           python3 -m unittest discover -s scripts/ci -p 'test_selector_check.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tap_lint.py'
           python3 -m unittest discover -s scripts/ci -p 'test_flow_syntax.py'

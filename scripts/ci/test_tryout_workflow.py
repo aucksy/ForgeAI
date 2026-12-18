@@ -25,6 +25,9 @@ def text(name):
         return f.read()
 
 
+CALLERS = ("android-app", "android-owner", "android-default", "ios", "android-whole-owner", "android-whole-default")
+
+
 def on(wf):
     return wf.get("on", wf.get(True))
 
@@ -63,9 +66,18 @@ class Trigger(unittest.TestCase):
         self.assertEqual(self.wf["jobs"]["report"]["if"], "${{ !cancelled() }}")
 
     def test_only_report_writes_among_jobs_that_call_nothing(self):
+        # The calling jobs (task 1.2 b) hold `uses:` from task 1.16 on; until then they are shells, so they are named.
         writers = [j for j, body in self.wf["jobs"].items()
-                   if "uses" not in body and (body.get("permissions") or {}).get("contents") == "write"]
+                   if "uses" not in body and j not in CALLERS
+                   and (body.get("permissions") or {}).get("contents") == "write"]
         self.assertEqual(writers, ["report"])
+
+    def test_every_calling_job_grants_what_the_called_jobs_ask(self):
+        jobs = self.wf["jobs"]
+        callers = [j for j in jobs if j in CALLERS or "uses" in jobs[j]]
+        self.assertTrue(callers)
+        for j in callers:
+            self.assertEqual(jobs[j].get("permissions"), {"actions": "write", "contents": "write"}, j)
 
     def test_top_level_rights_are_read_only(self):
         self.assertEqual(self.wf["permissions"], {"contents": "read", "actions": "read"})
