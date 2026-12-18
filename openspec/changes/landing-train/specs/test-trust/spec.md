@@ -336,8 +336,8 @@ Every excused line SHALL stay in scan.txt and the run summary. After its finding
 
 #### Scenario: canceled lines in the count line
 - **WHEN** a piece's scan allows 8 fallback lines and all 8 contain "Fetch request has been canceled"
-- **THEN** scan.txt says "[qa] Server fallbacks: 8 (the app moved to its next address); 8 ended "Fetch request has
-  been canceled" and do not count; counted events: 0"
+- **THEN** scan.txt says "[qa] Server fallbacks: 8 (the app moved to its next address); 8 canceled fetches (not
+  counted); 0 counted events (at most 2)"
 - **AND** negative: when none of the allowed lines ends that way, the count line names 0 canceled lines and the
   counted events equal the events the scan found
 
