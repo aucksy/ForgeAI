@@ -36,7 +36,7 @@ He said (18 Dec ~08:25 IST, F438 chat): "Yes, go with all of the picks you have,
    routine, or the member follows a plan; having routines alone does not move it.
 4. Rule change: "iPhone designs are only needed when there's something major changing, and only that design will be
    shown part of the whole package ... same goes for prototypes". Exact edits drafted in tracker #107; waiting for his
-   yes (rule 9). Not applied yet.
+   yes (rule 9). He said "Yes, make them" (18 Dec ~09:05 IST): edits made, 14 iPhone copies removed from the board.
 Gates: Owner yes line written in both proposals. Board version 1797562966-32b1. Build starts in a fresh chat.
 
 ## R-1083. F438 first routine: body parts first, save it as a routine at Finish - 17 Dec 2026

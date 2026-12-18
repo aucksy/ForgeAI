@@ -16,7 +16,6 @@ Page: https://claude.ai/artifact/9dAdwmTA8rNXiw5BHX1SJT (private to your account
 
 | # | Decision | My pick |
 |---|---|---|
-| 107 | Change the iPhone design rule: show an iPhone screen only when it differs a lot? | A: yes, 3 edits, and remove the 14 iPhone copies on the F438 board |
 | 102 | MettleUp Plus: keep the 2 choices as built, and may I write the 3 wording drafts? | A: yes to both |
 | 78 | Turn on the Starter and Pro split now? | A: not yet, until the first gym pays |
 
@@ -29,7 +28,6 @@ Done, built and "Not doing" items have no rating. The page sorts by these (Best 
 
 | Item | Impact | Effort |
 |---|---|---|
-| #107 | Medium | Low |
 | #103 | High | Low |
 | #102 | Medium | Low |
 | Feature: Plus page and "Find my gym" page closed while Plus is off | Low | Low |
@@ -918,7 +916,7 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 
 ## 107. Change the iPhone design rule: show an iPhone screen only when it differs a lot — 18 Dec 2026
 **Chat:** F438 first routine brainstorm (7b8d92ef)
-**Status:** WAITING FOR YOU
+**Status:** DECIDED
 **Why you see this:** you asked (18 Dec) that design boards and prototypes stop showing a full iPhone copy. Rules on how I work change only after your yes on the exact words. Today the rule says "show the iPhone design separately where it differs", and I still drew 14 iPhone copies for F438 that differ only in the top edge and the bottom bar.
 
 **The 3 exact edits (the rule stays a hard rule):**
@@ -928,9 +926,7 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 
 **What does not change:** every change is still built and tested on both Android and iPhone, and your yes on a design still counts for both.
 
-**Decide:** Make these 3 edits, and remove the 14 iPhone copies from the F438 design board?
-- A: Yes, make the 3 edits and remove the 14 iPhone copies. (recommended)
-- B: Change the words first (say which edit and how).
+**DECIDED (18 Dec 2026):** your words "Yes, make them". The 3 edits are made, and the 14 iPhone copies are gone from the F438 design board.
 
 ## 106. First routine from the first workout (F438): the plan is ready, your yes and 4 answers — 17 Dec 2026
 **Chat:** F438 first routine brainstorm (7b8d92ef)
