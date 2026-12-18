@@ -49,6 +49,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lint_files  # noqa: E402  (R-1099 12a A5.1: --files / LINT_FILES = just the changed flows)
+
 try:
     import yaml
 except ImportError:  # the release gate imports flows_to_check (which imports this) without pyyaml; it reads no yaml
@@ -515,13 +518,13 @@ def flow_findings(path: Path, words, ids, lower, pinned) -> list[Finding]:
     return out
 
 
-def all_findings(conf=None):
+def all_findings(conf=None, argv=None):
     conf = conf if conf is not None else load_screens_file()
     words, ids = scrolling_words(conf)
     lower = {w.lower(): w for w in words}
     pinned = [str(p) for p in conf.get("pinned") or []]
     per: dict[str, list[Finding]] = {}
-    for p in sorted(QA.glob("*.yaml")):
+    for p in lint_files.keep(sorted(QA.glob("*.yaml")), argv):
         if p.name == SCREENS.name:
             continue
         per[p.name] = flow_findings(p, words, ids, lower, pinned)
@@ -606,7 +609,7 @@ def main(argv):
     if want != have:
         errs.append(f"{rel(SCREENS)} is out of date with the app's pages: run "
                     f"python3 scripts/ci/flow_scroll_lint.py --write-screens and commit it")
-    per = all_findings(hand)
+    per = all_findings(hand, None if "--update" in argv else argv)
     if "--list" in argv:
         only = [a for a in argv[1:] if not a.startswith("--")]
         for name, fs in per.items():
@@ -641,6 +644,8 @@ def main(argv):
             for f in checks[name]:
                 errs.append("    " + f.text())
     for name, allowed in base.items():
+        if lint_files.active(argv) and name not in per:
+            continue  # --files: a flow not read this time is not "fewer"
         if counts.get(name, 0) < allowed:
             lower_now.append(f"{name}: {allowed} -> {counts.get(name, 0)}")
     if lower_now:

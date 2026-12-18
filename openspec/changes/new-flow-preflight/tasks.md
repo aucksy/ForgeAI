@@ -1522,7 +1522,7 @@ boundary is "Set up Node".
       default engine (maestro, proven in task 5.1) with its MAESTRO_PIN 2.14.0, so on this laptop (no Maestro) it
       prints the try-out line; `--ci-steps --base HEAD` runs nothing and exits 0.
 
-- [ ] 5.5 Just the changed flows: `--files` for the 7 flow lints through new scripts/ci/lint_files.py (design A5.1
+- [x] 5.5 Just the changed flows: `--files` for the 7 flow lints through new scripts/ci/lint_files.py (design A5.1
       "Just the changed files"); proof: new test scripts/ci/test_lint_files.py and the timed replay below.
       Spec: "Every quick check declares what it reads and runs before the push" (scenario "the tap lint before the
       F438 push"). Rows: TF-026, F438 red 1.
@@ -1543,6 +1543,24 @@ boundary is "Set up Node".
       Replay (F438 red 1, paste the output here): `c=$(git log --diff-filter=A --format=%h --
       apps/mobile/qa/uat-rel-f438a-pick.yaml | tail -1); time LINT_FILES=apps/mobile/qa/uat-rel-f438a-pick.yaml
       python3 scripts/ci/tap_lint.py --base $c~1 --head $c`. Expected: under 15 s, and 2 refused word taps.
+      Done 18 Dec 2026: new scripts/ci/lint_files.py (pick, with_subflows, keep); the 7 lints cut their flow list
+      through keep(); baseline updates (--update, --write-baseline) never cut; tap_lint with --files skips the
+      all-flow ratchet (a new position tap in a picked flow is still refused by the diff) and diffs the picked
+      paths from git; scroll lint skips "fewer than baseline" for unread flows; stale_flow_words skips the
+      "allow-list entry unused" check under --files; whole_run_flows keeps only the picked flows' allow entries.
+      ci.yml: test_lint_files.py line after test_step_reads.py; scripts/ci/lint_files.py added to the READS of the
+      5 lint steps. test_lint_files.py red first (ModuleNotFoundError, commit 9b15c8557), then 6/6 OK locally.
+      Replay: F438's flow is not on this branch's history (only on origin/try/pilot-f438), so `git log -- <file>`
+      finds no commit here; c = f78d2c54d from `git log --all`. In this worktree (app labels of main): 1 refused
+      word tap, 2.9 s, the same 1 as the full lint without LINT_FILES (5.1 s). In a throw-away worktree at
+      f78d2c54d with the new lint_files.py and tap_lint.py copied in (F438's own app labels):
+        checked 16 flow files (--files)
+        ::error::uat-rel-f438a-pick.yaml: '- tapOn: "^Remove demo data$"' taps by words a control that has a
+          hidden name: tap `id: "tracker-tab-bar-remove-demo-data"` instead
+        ::error::uat-rel-f438a-pick.yaml: '- tapOn: "Start empty workout"' taps by words a control that has a
+          hidden name: tap `id: "body-part-start-empty"` instead
+        real 0m7.257s
+      PASS: under 15 s, 2 refused word taps.
 
 - [ ] 5.6 The risky-lines lint: new scripts/ci/risky_lines.py and scripts/ci/risky_lines_baseline.json, and a
       ci.yml check step (design A5.3); proof: new test scripts/ci/test_risky_lines.py, red before, green after.
@@ -1656,7 +1674,7 @@ boundary is "Set up Node".
       (c) Round proof on the throw-away branch lab/tryout-checks (never merged): commit 1 copies
           scripts/ci/fixtures/flow_syntax/bad-syntax.yaml to apps/mobile/qa/tryout-samples/bad-syntax.yaml (a new
           flow, so the plan tries it). Expected, written under this task: run id; job `checks` red naming
-          `bad-syntax.yaml` line 5; report "1 fault found"; jobs android-owner, android-default and ios skipped.
+          `bad-syntax.yaml` line 4 (Maestro) / line 5 (PyYAML) (probe run 50345143065: Maestro 2.14.0 names line 4); report "1 fault found"; jobs android-owner, android-default and ios skipped.
           Commit 2 deletes that copy and adds one comment line to apps/mobile/qa/uat-h.yaml: `checks` green and the
           round goes on to the phones (still works: flows that parse). Both run ids under this task; then `git push
           origin --delete lab/tryout-checks`.

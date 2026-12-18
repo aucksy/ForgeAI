@@ -34,6 +34,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lint_files  # noqa: E402  (R-1099 12a A5.1: --files / LINT_FILES = just the changed flows)
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 QA = ROOT / "apps" / "mobile" / "qa"
@@ -416,6 +419,10 @@ def main(argv: list[str]) -> int:
     import whole_run_flows  # noqa: E402
 
     names = sorted(whole_run_flows.whole_run_flows())
+    picked = lint_files.active(argv)
+    if picked:  # --files: check only the named flows and their sub-flows; the corpus still reads every flow
+        mine = {p.name for p in lint_files.keep(sorted(QA.glob("*.yaml")), argv)}
+        names = [n for n in names if n in mine]
     flows = {n: (QA / n).read_text(encoding="utf-8", errors="replace") for n in names}
     every = [p.read_text(encoding="utf-8", errors="replace") for p in QA.glob("*.yaml")]
     corpus = read_corpus(every)
@@ -424,7 +431,7 @@ def main(argv: list[str]) -> int:
     for t, why in allow.items():
         if len((why or "").strip()) < MIN_REASON:
             bad.append(f"allow-list: {t!r} needs a reason of {MIN_REASON}+ characters")
-        if t not in used:
+        if t not in used and not picked:
             bad.append(f"allow-list: {t!r} is not a stale-looking text of any whole-run flow any more: remove it")
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")

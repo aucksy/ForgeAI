@@ -165,7 +165,7 @@ jobs:
       - name: Phone-test scroll lint
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/flow_scroll_lint.py scripts/ci/flow_direction_lint.py scripts/ci/flows_to_check.py scripts/ci/test_flow_tools.py scripts/ci/test_flow_direction_lint.py scripts/ci/test_qa_system_ui.py scripts/ci/flow-scroll-baseline.json scripts/ci/flow-direction-baseline.json apps/mobile/qa/ apps/mobile/src/"
+          READS: "scripts/ci/lint_files.py scripts/ci/flow_scroll_lint.py scripts/ci/flow_direction_lint.py scripts/ci/flows_to_check.py scripts/ci/test_flow_tools.py scripts/ci/test_flow_direction_lint.py scripts/ci/test_qa_system_ui.py scripts/ci/flow-scroll-baseline.json scripts/ci/flow-direction-baseline.json apps/mobile/qa/ apps/mobile/src/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_flow_tools.py'
           python3 scripts/ci/flow_scroll_lint.py
@@ -182,7 +182,7 @@ jobs:
       - name: Phone-test fault lint
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/flow_fault_lint.py scripts/ci/test_flow_fault_lint.py apps/mobile/qa/ apps/mobile/src/"
+          READS: "scripts/ci/lint_files.py scripts/ci/flow_fault_lint.py scripts/ci/test_flow_fault_lint.py apps/mobile/qa/ apps/mobile/src/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_flow_fault_lint.py'
           python3 scripts/ci/flow_fault_lint.py
@@ -193,7 +193,7 @@ jobs:
       - name: Every phone flow is in the whole run (R-932)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/whole_run_flows.py scripts/ci/qa_shards.py scripts/ci/test_qa_shards.py scripts/ci/test_whole_run_flows.py scripts/ci/whole-run-allowlist.json apps/mobile/qa/"
+          READS: "scripts/ci/lint_files.py scripts/ci/whole_run_flows.py scripts/ci/qa_shards.py scripts/ci/test_qa_shards.py scripts/ci/test_whole_run_flows.py scripts/ci/whole-run-allowlist.json apps/mobile/qa/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_qa_shards.py'
           python3 -m unittest discover -s scripts/ci -p 'test_whole_run_flows.py'
@@ -220,7 +220,7 @@ jobs:
       - name: Phone-test alarm-wait lint
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/alarm_wait_lint.py scripts/ci/test_alarm_wait_lint.py scripts/ci/test_workflow_missing_output.py apps/mobile/qa/ apps/mobile/modules/ .github/workflows/"
+          READS: "scripts/ci/lint_files.py scripts/ci/alarm_wait_lint.py scripts/ci/test_alarm_wait_lint.py scripts/ci/test_workflow_missing_output.py apps/mobile/qa/ apps/mobile/modules/ .github/workflows/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_alarm_wait_lint.py'
           python3 scripts/ci/alarm_wait_lint.py
@@ -233,7 +233,7 @@ jobs:
       - name: Phone-test tap lint (R-874)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/tap_lint.py scripts/ci/button_names.py scripts/ci/store_sample_guard.py scripts/ci/card_check.py scripts/ci/flows_to_check.py scripts/ci/ios_app_key.py scripts/ci/test_r874_* scripts/ci/test_r902_* scripts/ci/tap-point-baseline.json scripts/ci/button-names-baseline.json scripts/ci/test-name-exempt.txt apps/mobile/qa/ .maestro/ apps/mobile/src/ apps/mobile/test/ apps/mobile/android/wear/src/ apps/mobile/app.json apps/dashboard/src/ apps/dashboard/e2e/ .github/workflows/"
+          READS: "scripts/ci/lint_files.py scripts/ci/tap_lint.py scripts/ci/button_names.py scripts/ci/store_sample_guard.py scripts/ci/card_check.py scripts/ci/flows_to_check.py scripts/ci/ios_app_key.py scripts/ci/test_r874_* scripts/ci/test_r902_* scripts/ci/tap-point-baseline.json scripts/ci/button-names-baseline.json scripts/ci/test-name-exempt.txt apps/mobile/qa/ .maestro/ apps/mobile/src/ apps/mobile/test/ apps/mobile/android/wear/src/ apps/mobile/app.json apps/dashboard/src/ apps/dashboard/e2e/ .github/workflows/"
           BEFORE: ${{ steps.range.outputs.base || github.event.before }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_r874_*.py'
