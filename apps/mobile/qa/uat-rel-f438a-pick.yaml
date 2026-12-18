@@ -1153,10 +1153,12 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: "^Pick exercises$"
           timeout: 20000
+      # The catalog name is "Barbell Squat" (catalogData key barbell_back_squat); "Barbell Back Squat" is only an alias
+      # (pilot run 50285668965, step 41; every exercise name in this flow is now checked against the catalog).
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: '^Barbell Back Squat, Barbell$'
+            FIND: '^Barbell Squat, Barbell$'
       - takeScreenshot: rel-f438a-r2-offline-pick
       - tapOn: "^Go back$"
       - extendedWaitUntil:
