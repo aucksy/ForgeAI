@@ -261,7 +261,7 @@ appId: com.mettleup.app
       of vanishing; refused entries are {"test", "why"}; changed_steps in the output = {flow path: [changed line
       numbers]} (design A1.2 "{flow: [lines]}"); the softener maps them to T labels with `changed_steps(...)`.
 
-- [ ] 1.5 Replays of the selection rows through tryout_plan.py: TF-027, TF-071, TF-084, TF-119, TF-120; proof: the
+- [x] 1.5 Replays of the selection rows through tryout_plan.py: TF-027, TF-071, TF-084, TF-119, TF-120; proof: the
       replay record written under this task (row, run, base, head, the flow the plan printed).
       Spec: "A lab/ push starts a try-out round ..." (scenarios "a changed iPhone shared step", "an app change that
       affects old flows"); "Each flow runs in its real place on every phone it has" (scenario "a part that leans on an
@@ -311,6 +311,15 @@ appId: com.mettleup.app
       - TF-120: F 704564d2d (the In use close step waits 5 s), 3 files: ios_flows hold ios-rest-alert,
         ios-rest-alert-open, ios-rest-alert-closed (the 3 red flows) and the step; whole_ios_sub holds
         sub-ios-rest-short.yaml; whole_android true; refused only store-b.yaml: present.
+      Version rule (DECIDED, testing chat, 19 Dec 2026, "## Open from build" (10) A): a change to the "version" line of
+      apps/mobile/app.json counts as a change to the What's new code: flows_to_check.py `report` adds every flow that
+      reaches What's new (`reaches_whats_new`: its steps or sub-flows name "What's new" (not the iPhone's "What's new
+      in Photos"), or open mettleup://qa-update or mettleup://settings/news) with the reason "the app version changed
+      ...". Test first: test_tryout_plan.py VersionLine (commit fa92a2bf7 red, then the code green: 19 tests OK, 39 s).
+      Replay record 3 (19 Dec 2026, `replay-full.sh TF-084a 6e8e9a617 2026-12-12T20:44:47Z 6e8e9a617~1`, land.py and
+      ci_scope.py copied): TF-084 u198: F 6e8e9a617, 2 files: android_parts [u198, u336, u401, u438], android_flows
+      hold uat-rel-f198-dots.yaml (and the r336, r401, r438, r440, r723, r867 What's new flows): present. All 5 rows
+      present: TICKED.
 
 - [ ] 1.6 qa-device.yml try-out inputs (design A1.3); proof: new cases in scripts/ci/test_tryout_workflow.py.
       Spec: "Each flow runs in its real place on every phone it has" (scenarios "Android on both profiles", "a part
@@ -380,14 +389,17 @@ appId: com.mettleup.app
       and the exact words above. Fixture: `git show f1ea21116:apps/mobile/qa/uat-rel-f438a-pick.yaml >
       scripts/ci/tryout_fixtures/f438a-pick-f1ea2111.yaml` (1131 lines; the fixtures folder is outside every flow
       glob).
-      (g) DECIDED (testing chat, 19 Dec 2026, "## Open from build" (9)): the copy's runner mirrors the iPhone skip of
-      task 1.10 (b), so a red flow from another branch in the same part cannot hide this branch's flows: in a try-out
-      round, a flow the branch did not change or affect does not stop the part; the branch's own flows (the
-      `--flows` list) still run and are judged. Where: `gate_flow` and `uat_flow` in the copy's run-device-qa.sh
-      (the A..R chain parts call maestro directly and stay whole and strict). HOW is open: read "## Open from build"
-      (11) first. Test case in scripts/ci/test_tryout_soften.py: a copy built with `--flows` naming one flow of a
-      two-flow part; the copy's runner, with the other flow red, still runs the named flow (its log holds no "already
-      failed on this try" line for it).
+      (g) DECIDED (testing chat, 19 Dec 2026, "## Open from build" (9) and (11) A): a red flow from another branch in
+      the same part cannot hide this branch's flows. In an Android try-out round an untried flow (not in the
+      `--flows` list) still runs, so seeds (gate-demo.yaml, uat-rel-1-seed.yaml) and earlier flows of the part make
+      the start state, but its red never sets `status`: the copy's runner logs `try-out: red, not this branch's
+      flow: <flow>` and goes on, the part is not stopped and that flow is not judged. The branch's own flows (the
+      `--flows` list) run and are judged as usual. Where: `gate_flow` and `uat_flow` in the copy's run-device-qa.sh,
+      through a `TRYOUT_FLOWS=` line (the tried flow file names, space-separated) the copy builder writes into the
+      copy's runner (the A..R chain parts call maestro directly and stay whole and strict). Test case in
+      scripts/ci/test_tryout_soften.py: a copy built with `--flows` naming one flow of a two-flow part; the copy's
+      runner, with the other (untried) flow red, still runs the named flow (its log holds the `try-out: red, not this
+      branch's flow:` line for the untried flow and no "already failed on this try" line).
 
 - [ ] 1.9 Sections and the 3-warning stop (design A1.6) in scripts/ci/tryout_soften.py; proof: section cases in
       scripts/ci/test_tryout_soften.py.
@@ -2518,6 +2530,10 @@ backed up, edited in place and never committed.
   a release commit, which gets the whole run anyway, so TF-084 u198 is caught there, and task 1.5's expected list
   names it as the one known miss. Builder's pick: A, because TF-071 and TF-084 are the same fault twice and both came
   in through What's new.
+  DECIDED (testing chat, 19 Dec 2026; the owner delegated decisions): option A. A change to the app's version line
+  (apps/mobile/app.json "version") counts as a change to the What's new code, so every test that reaches What's new
+  runs. Built in task 1.5 (flows_to_check.py `version_changed` and `reaches_whats_new`, test first); TF-084 u198 re-run
+  present (replay record 3 under task 1.5); task 1.5 ticked.
 - (11) Found while writing (9) into task 1.8 (19 Dec 2026): inside a part, Android flows lean on earlier flows of
   the same part with no lean-on list: 47 `gate_flow <name>_seed gate-demo.yaml` calls and one uat-rel-1-seed.yaml
   call make the start state, and multi-flow parts chain (for example uat-rel-r917-a-welcome-join.yaml before
@@ -2529,7 +2545,12 @@ backed up, edited in place and never committed.
   made; costs the untried flows' run time. (B) skip untried flows except seeds (gate-demo.yaml,
   uat-rel-1-seed.yaml) and except every flow listed before a tried flow in the same `if qa_runs <part>` block;
   cheaper, but needs the runner's blocks parsed. Builder's pick: A (same promise, no parsing, no false reds).
+  DECIDED (testing chat, 19 Dec 2026; the owner delegated decisions): option A. In an Android try-out round, untried
+  tests still run (so set-up and chained tests keep the screen right), but their failure never stops the part and is
+  never judged; the branch's own tests are judged. Task 1.8 (g) and its test case now say so.
 - (12) Found reading task 1.6 (19 Dec 2026), a clear bug the build of 1.6 fixes: the report job gathers
   `pattern: qa-out-*`, so with the two profile calls (and task 1.18's whole calls) in one round, each call's
   report would gather every call's shards. In try-out the download pattern becomes `qa-out-*` + the same suffix as
   the upload names, and the gather step strips that suffix from each folder name.
+  DECIDED (testing chat, 19 Dec 2026; the owner delegated decisions): fix it as the builder said, while building task
+  1.6: each call's report job collects only the results named for its own call.
