@@ -552,7 +552,8 @@ Every gate calls this one module, so the three can never disagree.
   (land.py `change_key`, line 563: the patch id of the branch's own code diff) is added to the A1.8 record by A4, so a
   clean rebase keeps the try-outs (spec "a clean rebase keeps the try-outs") and new branch code drops them. App key,
   image and runtime stay on the record for information only (review find 4: they cannot be worked out off a
-  runner).
+  runner). A type check entry is never missing (review find 8): the push's own ci.yml type check is its record (its
+  ids are the app folder's tree id), so an app change or a Preview build never waits for a lab/ round for it.
 - `faulty(entries)`: A4.5. Returns `(test, run_id, family)` for every entry whose exact blob went red as a test fault.
 - **Versions** at gate time: only the Maestro pin in `.github/actions/install-maestro/action.yml` at head (A3.4).
   The `versions/latest-android.json` and `versions/latest-ios.json` copies that every SHARED run's report job writes
@@ -605,7 +606,8 @@ Preview yes, A4.8); lab/, try/ and any other ref: no gate. A push to main is pap
 its `needed()` is empty. A refusal prints the lines and returns 1. The docstring's item 2 lock sentence is replaced by
 "Lock for new-test-not-run-alone: tryout_gate refuses a land/, preview/ or main push whose new, changed or affected
 test has no clean try-out (12a A4)." test_prepush_fast.py gains 3 cases: land/ refused, preview/ with a new flow
-passes, preview/ with a new unit test refused.
+passes, preview/ with a new unit test refused. A type check is never asked for (A4.1, review find 8): a preview/ push
+that changes only app code and no test goes through, and its own ci.yml run type-checks it.
 
 ### A4.5 Faulty versions
 

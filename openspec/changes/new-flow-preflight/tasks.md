@@ -1017,14 +1017,17 @@ with no network.
       side in its `sides`, a record with `test == entry["test"]`, `verdict == "clean"`, `profile == side` (code: any
       profile) passes `tryout_results.matches(rec, ids_of(entry), change_key, m)`, with m = `maestro` for kinds
       "android" and "ios" and "" for the code kinds (code records carry maestro ""); returns the entries that are
-      not clean. No app key, image or runtime is read (review find 4).
+      not clean. No app key, image or runtime is read (review find 4). An entry of kind "typecheck" is never
+      returned (review find 8): the push's own ci.yml type check is its record, so a type check never waits for a
+      lab/ round; its `ids_of` (the app folder's tree id) is still defined for `faulty()`.
       `ids_of(entry)` (built by `check()` for one base and head) = `tryout_results.file_ids(k, entry["test"], head,
       extra)` (task 1.13, the same function the writer calls), with k = "whole-android" when `entry["test"] ==
       "whole-android"`, else `entry["kind"]`; extra = the plan's `whole_files` for whole-android; for kinds "unit",
       "worker" and "panel" `tryout_imports.result_key(entry["test"], tryout_imports.reached(entry["test"], <the
       head worktree>), <files changed base..head>, "", False)["changed"]` (vitest_only False: the gate's entries
       come from the scanner's plan); for "journey" the files under apps/ changed base..head, as task 1.13 says;
-      None for "android", "ios" and "typecheck".
+      None for "android", "ios" and "typecheck" (typecheck ids = `[git rev-parse <head>:<app folder>]`, the tree
+      id).
       `faulty(entries, faulty_records, fault_rows, ids_of) -> list[tuple]`: `(name, run_id, words)` for each
       entry whose own blob (`ids_of(entry)[0][:12]`) equals a faulty record's `blob` for the same `test`, or a
       `tests` token `<test>@<blob>` in a docs/qa/test-faults.jsonl row (run id from the row's run field).
@@ -1061,8 +1064,9 @@ with no network.
       record gives a refusal naming the test file; a record whose app key, image and runtime differ but whose file
       ids, non-empty change key and Maestro pin equal passes; a record with another Maestro pin gives the refusal;
       a change key of "" on the push gives the refusal even with an equal-looking record; `ids_of` of the
-      whole-android entry equals `file_ids("whole-android", "whole-android", head, whole_files)`; an empty plan
-      gives `([], 0)`; robot_hold on a tip "Phones-skip: needs the new server function" with
+      whole-android entry equals `file_ids("whole-android", "whole-android", head, whole_files)`; a plan whose only
+      code entry is `code.typecheck: ["apps/mobile"]`, with no record at all, gives `([], 0)` (find 8); an empty
+      plan gives `([], 0)`; robot_hold on a tip "Phones-skip: needs the new server function" with
       a new flow and a clean unit test gives None; the same tip with a new unit test and no record gives `held: no
       clean try-out: <file>`; preview_ok is True for `Preview yes: "looks good" (2026-12-19 10:00)` and `- Preview
       yes: "ok" (2026-12-19 10:00)`, False for `` `Preview yes: "<his words>" (<date time>)` here.``, for `- [ ]

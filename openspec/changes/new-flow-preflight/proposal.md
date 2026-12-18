@@ -89,6 +89,8 @@ already built and holding. About 17 h of it must be proven by a replay in the de
 | One iPhone try-out round | 118 minutes in the pilot (app rebuilt, 6 unrelated checks dragged in) | about 18 minutes |
 | The F438 tests | 7 faulty reds, about 474 minutes | 2 to 3 rounds, about 85 to 110 minutes, 0 faulty reds |
 | A quick-check fault | up to 212 minutes of red build checks | seconds, before the push |
+| An app change that touches old phone tests | lands straight away; a wrong old test shows up as a red shared run | waits about 10 to 45 minutes for a lab/ try-out round first; the robot then reruns those parts (about 25 Android and 18 iPhone machine minutes) |
+| A Preview build (a preview/ push) | builds straight away | waits only for its code tests' try-out, about 5 to 10 minutes; the type check needs none |
 
 **What changes for each role.** You: fewer "the test was wrong" reds, a daily count, and a "Faulty red" line in the
 same turn if one still happens. Claude chats: a new test goes to a try-out first; a shared run without a clean

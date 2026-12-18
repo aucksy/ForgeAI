@@ -64,9 +64,11 @@ fixes it. Every new check names the old check it replaces ("a fix replaces or si
    keeps `gh workflow run ios.yml` (the iPhone guard is off until task 9.1), said in the task.
 
 8. **Every app change and Preview build waits for a lab/ round; `ids_of` was undefined for the type check.** Fix in
-   plan: proposal owner summary (new rows for the added minutes), task 4.3 (`ids_of` for typecheck = the tree id of
-   the app folder; a typecheck entry is never in `missing`, because the push's own ci.yml type check is its record),
-   design A4.1 and A4.4. Replaces: the try-out wait for type checks.
+   plan (done): proposal owner summary "Expected minutes" (two new rows: an app change touching old phone tests
+   waits about 10 to 45 minutes for a lab/ round and the robot reruns those parts, about 25 Android and 18 iPhone
+   machine minutes; a preview/ push waits only for its code tests, about 5 to 10 minutes), task 4.3 (`ids_of` for
+   typecheck = the tree id of the app folder; a typecheck entry is never in `missing`, because the push's own ci.yml
+   type check is its record; a test case), design A4.1 and A4.4. Replaces: the try-out wait for type checks.
 
 9. **(suspected) land/release-* could be held by the gate** when app.json counts as broad. Fix in plan: task 4.3
    (`prepush` returns [] for refs/heads/land/release-*), task 4.8 (a) (no hold when `is_release_branch`) and a robot
