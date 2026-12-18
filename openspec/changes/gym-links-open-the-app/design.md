@@ -249,3 +249,40 @@ No new request kind: the app runs today's join and check-in code; only the way i
 ## Design call
 
 No new design: no screen, card, pop-up or layout changes. The opened screens are today's join and check-in screens.
+
+
+## Spec preamble (app-links, moved here 18 Dec 2026 for openspec --strict)
+
+# app-links
+
+How a gym's https link (the join QR and invite link /j/CODE, the check-in QR /c/CODE) reaches the installed MettleUp
+app on Android and iPhone, and what the live server must answer for the phones to trust those links.
+
+States that apply: app installed or not; Android phone that verified the links (installed or updated after the files
+went live) or not yet; iPhone with the app, and an iPhone whose owner once chose "Open in Safari"; link opened from
+the phone camera, from WhatsApp, or inside an in-app browser (Instagram, Facebook); member new (signed out), signed in
+with no gym, already a member of this gym, member of another gym; offline; app closed or already open. Not apply:
+paused, request pending and plan expired (the opened screens handle those exactly as today; this change only opens
+them); second phone (each phone verifies on its own, covered by "not yet verified").
+
+
+## Spec detail moved for --strict (18 Dec 2026; the requirement texts point here, unchanged in meaning)
+
+The panel serves the link files as data:
+The panel Worker SHALL answer GET and HEAD on /.well-known/assetlinks.json and /.well-known/apple-app-site-association
+itself, before any host redirect or static file, on every host: status 200, no redirect, Content-Type
+application/json, Cache-Control public, max-age=3600, X-Content-Type-Options nosniff, body the file from
+deploy/panel/wellKnown.js. The Android file names com.mettleup.app with the release key fingerprint and Google Play's
+app signing key fingerprint, and no other package (the old com.forgeai.app was retired on 5 Dec 2026). The iPhone
+file names
+6LR22K4WZ9.com.mettleup.app with the paths /j/* and /c/*.
+
+The Android store switch waits for the live proof:
+1a's Android switch (deploy/panel/wrangler.jsonc JOIN_LINK_PLAY, the gym QR in Android Chrome goes to Google Play)
+SHALL stay "off" until all 3 hold: (a) the full live check passes; (b) the first Android version that reached Google
+Play on or after this change's panel deploy day has been on production for 7 days, or Play Console shows at least 90%
+of active Android phones on it or later (whichever comes first), and a real Android phone that got it as a normal
+update opened the app from the gym QR; (c) a live read of a gym's /j/ page still shows today's web page with its
+"Join" button. Decided by Claude on 18 Dec 2026 under the owner's standing instruction ("So you don't have to ask me
+when it does go on. It is the priority."): option A, because B would send members who have the app but have not
+updated to the Play page, where "Open" loses the gym. 1a's iPhone TestFlight link waits only for Apple's copy on both hosts (task 6.4).

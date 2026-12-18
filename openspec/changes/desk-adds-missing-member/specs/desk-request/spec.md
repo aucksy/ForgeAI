@@ -1,13 +1,7 @@
-# desk-request
-
-User states that apply: adult not on the list (fresh proof, old proof), under 18, request sent, desk added (plan sold,
-number fixed, added without a plan), declined, offline, app killed while waiting, notifications off ("Messages from my
-gym" off), signed out (no gym link: not reachable). Roles: member, owner, desk, trainer.
-
 ## ADDED Requirements
 
 ### Requirement: Not on the list (today)
-After a WhatsApp proof, a member whose number is not on the gym's list sees "Your number is not on the list" with
+After a WhatsApp proof, a member whose number is not on the gym's list SHALL see "Your number is not on the list" with
 "Become a member" when the gym takes members online, and "Skip for now". Her proven number waits 30 days as pending.
 
 #### Scenario: still works: Become a member
@@ -19,7 +13,7 @@ After a WhatsApp proof, a member whose number is not on the gym's list sees "You
 - THEN the card shows "Contact the front desk" (or "Call the front desk") as today, and nothing is sent or kept
 
 ### Requirement: The member asks the desk from the app
-An adult member taps "Ask the desk to add me". Her name and verified number go to the gym's panel as one request. No
+When an adult member taps "Ask the desk to add me", her name and verified number SHALL go to the gym's panel as one request. No
 WhatsApp opens. A repeat tap never makes a second request or a second alert within 24 hours.
 
 #### Scenario: request sent (owner's case F425)
@@ -55,7 +49,7 @@ WhatsApp opens. A repeat tap never makes a second request or a second alert with
 - THEN the same request is kept (one row), and the desk gets at most one alert per 24 hours
 
 ### Requirement: The desk sees the request and adds or fixes in one place
-Owner and desk see "Members not on your list" on Today and an alert in the bell: "{first} says they are a member, but their
+Owner and desk SHALL see "Members not on your list" on Today and an alert in the bell: "{first} says they are a member, but their
 number is not on your list. Open "Today" to see the request." Each row has "Add as member" and "Close as not a member", and "Same
 person?" lines when the list has the same name with another number.
 
@@ -104,8 +98,7 @@ person?" lines when the list has the same name with another number.
 - THEN the row shows "We could not save your change. Please try again." and stays
 
 ### Requirement: The member is let in and told
-When the desk sells her first plan, or changes a list record's number to hers, the server links her app and sends one
-note. The app shows her membership at the next read (app to front, Gym tab, Try again) with no second WhatsApp step.
+When the desk sells her first plan, or changes a list record's number to hers, the server SHALL link her app and send one note. The app shows her membership at the next read (app to front, Gym tab, Try again) with no second WhatsApp step.
 
 #### Scenario: desk sold a plan (owner's case F400)
 - WHEN the desk adds Sita and sells "Monthly" from today
@@ -132,7 +125,7 @@ note. The app shows her membership at the next read (app to front, Gym tab, Try 
 - THEN Sita's phone gets "Crispy Curves could not find your membership. Open the app to see what to do next." and the app shows "Crispy Curves could not find your membership" with "If you are already a member, talk to the front desk. If you are new to {gym}, tap "Become a member". (When the gym takes no members online: only the first sentence.)" and its buttons
 
 ### Requirement: Try again asks the server fresh
-"Try again" shows "Trying again…" and reads the server again each time (link, then membership). In -> the app moves on.
+"Try again" shows "Trying again…" and SHALL read the server again each time (link, then membership). In -> the app moves on.
 Not yet -> "The desk has not replied yet. You will see it here as soon as they do."
 
 #### Scenario: Try again after the desk sold the plan (owner's case F400)
@@ -148,7 +141,7 @@ Not yet -> "The desk has not replied yet. You will see it here as soon as they d
 - THEN the offline line shows, and the next tap reads again
 
 ### Requirement: Back goes to the step before, and the Gym tab shows one waiting card
-Android Back or iPhone swipe-back on "Your number is not on the list" or "Request sent" goes to the number step with
+Android Back or iPhone swipe-back on "Your number is not on the list" or "Request sent" SHALL go to the number step with
 the tried number in the box, never straight into the app. While a request waits, the Gym tab shows one card "Your
 request is with {gym}" with "Try again" and "Use a different number".
 
@@ -177,7 +170,7 @@ request is with {gym}" with "Try again" and "Use a different number".
 - THEN nothing else happens (no link, no note)
 
 ### Requirement: Alerts reach the phones (F434, F436)
-The desk's alert reaches every admin device that has alerts on, the phone included, and the desk's note reaches the
+The desk's alert SHALL reach every admin device that has alerts on, the phone included, and the desk's note reaches the
 member's Android phone. The admin app saves its alert address again by itself and says when this device's alerts are
 off. Proof of what the live server does is a dated live read after the deploy.
 

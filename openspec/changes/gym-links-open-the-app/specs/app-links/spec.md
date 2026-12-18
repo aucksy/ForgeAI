@@ -1,15 +1,3 @@
-# app-links
-
-How a gym's https link (the join QR and invite link /j/CODE, the check-in QR /c/CODE) reaches the installed MettleUp
-app on Android and iPhone, and what the live server must answer for the phones to trust those links.
-
-States that apply: app installed or not; Android phone that verified the links (installed or updated after the files
-went live) or not yet; iPhone with the app, and an iPhone whose owner once chose "Open in Safari"; link opened from
-the phone camera, from WhatsApp, or inside an in-app browser (Instagram, Facebook); member new (signed out), signed in
-with no gym, already a member of this gym, member of another gym; offline; app closed or already open. Not apply:
-paused, request pending and plan expired (the opened screens handle those exactly as today; this change only opens
-them); second phone (each phone verifies on its own, covered by "not yet verified").
-
 ## ADDED Requirements
 
 ### Requirement: The apps claim the gym links (today)
@@ -23,7 +11,7 @@ associated domains (applinks:). The app routes /j/CODE to the join screen and /c
   prefixes /j/* and /c/*
 
 ### Requirement: Today the live server sends the link files as a web page (today)
-Until this change, GET /.well-known/assetlinks.json and GET /.well-known/apple-app-site-association on app.mettleup.fit
+The live check SHALL flag that, until this change, GET /.well-known/assetlinks.json and GET /.well-known/apple-app-site-association on app.mettleup.fit
 answer 200 text/html (the panel's index.html), so Google's checker reports "Wrong content type" and Apple's copy is
 missing (404). A member with the app who opens a gym link gets the web page; on Android the page's "Join" button
 opens the app (one more tap); on iPhone the page has no way into the app.
@@ -33,13 +21,10 @@ opens the app (one more tap); on iPhone the page has no way into the app.
 - **THEN** it prints "app.mettleup.fit/.well-known/assetlinks.json: text/html, not application/json" and exits 1
 
 ### Requirement: The panel serves the link files as data
-The panel Worker SHALL answer GET and HEAD on /.well-known/assetlinks.json and /.well-known/apple-app-site-association
-itself, before any host redirect or static file, on every host: status 200, no redirect, Content-Type
-application/json, Cache-Control public, max-age=3600, X-Content-Type-Options nosniff, body the file from
-deploy/panel/wellKnown.js. The Android file names com.mettleup.app with the release key fingerprint and Google Play's
-app signing key fingerprint, and no other package (the old com.forgeai.app was retired on 5 Dec 2026). The iPhone
-file names
-6LR22K4WZ9.com.mettleup.app with the paths /j/* and /c/*.
+The panel Worker SHALL answer GET and HEAD on /.well-known/assetlinks.json and
+/.well-known/apple-app-site-association itself, before any host redirect or static file, on every host: status 200,
+no redirect, Content-Type application/json, body the file from deploy/panel/wellKnown.js. Headers and file contents:
+design.md "Spec detail moved for --strict".
 
 #### Scenario: Android file on the app host
 - **WHEN** GET https://app.mettleup.fit/.well-known/assetlinks.json
@@ -161,14 +146,10 @@ Android and iPhone. A member without the app gets today's page (or 1a's store re
 - **THEN** "Find your gym" with "Scan the gym's QR again" shows, as today (R-1060 D15)
 
 ### Requirement: The Android store switch waits for the live proof
-1a's Android switch (deploy/panel/wrangler.jsonc JOIN_LINK_PLAY, the gym QR in Android Chrome goes to Google Play)
-SHALL stay "off" until all 3 hold: (a) the full live check passes; (b) the first Android version that reached Google
-Play on or after this change's panel deploy day has been on production for 7 days, or Play Console shows at least 90%
-of active Android phones on it or later (whichever comes first), and a real Android phone that got it as a normal
-update opened the app from the gym QR; (c) a live read of a gym's /j/ page still shows today's web page with its
-"Join" button. Decided by Claude on 18 Dec 2026 under the owner's standing instruction ("So you don't have to ask me
-when it does go on. It is the priority."): option A, because B would send members who have the app but have not
-updated to the Play page, where "Open" loses the gym. 1a's iPhone TestFlight link waits only for Apple's copy on both hosts (task 6.4).
+1a's Android switch (JOIN_LINK_PLAY in deploy/panel/wrangler.jsonc) SHALL stay "off" until all 3 hold: (a) the full
+live check passes; (b) the update-reach rule of design D11 holds; (c) a live read of a gym's /j/ page still shows
+today's web page with its "Join" button. 1a's iPhone TestFlight link waits only for Apple's copy on both hosts (task
+6.4). The full rule and its reason: design.md "Spec detail moved for --strict".
 
 #### Scenario: switch held before proof
 - **WHEN** any of (a), (b) or (c) is not yet written as PASS in this change's tasks.md (task 6.7)

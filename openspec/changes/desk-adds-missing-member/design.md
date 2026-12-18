@@ -353,3 +353,12 @@ Decisions:
   18 Dec 2026 (#108, R-1098), built with Group 3 (requests and alerts), not in 1b; 1b leaves the bell as it is.
 - E28 Trainers: the desk_ask alert has audience 'all' (as online_join), so a trainer's device with alerts on gets the
   push with the same first-name line as their bell (P10); a tap opens the bell, with no card and no number.
+
+
+## Spec preamble (desk-request, moved here 18 Dec 2026 for openspec --strict)
+
+# desk-request
+
+User states that apply: adult not on the list (fresh proof, old proof), under 18, request sent, desk added (plan sold,
+number fixed, added without a plan), declined, offline, app killed while waiting, notifications off ("Messages from my
+gym" off), signed out (no gym link: not reachable). Roles: member, owner, desk, trainer.
