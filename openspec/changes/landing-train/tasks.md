@@ -367,19 +367,19 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       a row with an unknown cause still reports the cause problem. Proof: fails before (cause unknown). Commit as
       "landing-train F: a cause for a scan rule that fails a designed app line; line patterns are checked".
 
-- [ ] 3.2 [proof below, scripts/ci/test_faults.py] Work out the new id at this moment: `git fetch origin`, then
+- [x] 3.2 [proof below, scripts/ci/test_faults.py] Work out the new id at this moment: `git fetch origin`, then
       `python -c "import sys; sys.path.insert(0, 'scripts/ci'); import test_faults as t; print(t.next_number(t.taken_rows()))"`
       (main and every land/ branch). It printed 138 on 18 Dec 2026; use the number it prints now, written TF-<n>
       (call it TF-N below). Proof: the printed number is in the commit message of 3.4.
 
-- [ ] 3.3 [proof below, scripts/ci/test_faults.py] TF-119 and TF-120 fix commit: read main first with
+- [x] 3.3 [proof below, scripts/ci/test_faults.py] TF-119 and TF-120 fix commit: read main first with
       `git show origin/main:docs/qa/test-faults.jsonl | grep -E '"id": "TF-1(19|20)"'`. When both rows still say
       `"fix": "fc2c4ebc7"` (a commit that is not on main; flaky-fence landed as the squash 9ff3b0185), change both to
       `"fix": "9ff3b0185"` in docs/qa/test-faults.jsonl, nothing else on those rows. When main already shows another
       value, leave both rows untouched and write "TF-119/TF-120 already repointed on main" in the 3.4 commit
       message. Proof: `python scripts/ci/test_faults.py check --ref WORKTREE` prints "ok" after 3.4.
 
-- [ ] 3.4 Add the row to the end of docs/qa/test-faults.jsonl (one line, keys in this order): `{"id": "TF-N", "date":
+- [x] 3.4 Add the row to the end of docs/qa/test-faults.jsonl (one line, keys in this order): `{"id": "TF-N", "date":
       "2026-12-17", "workflow": "qa-device.yml", "signature": "Android device QA crash scan: CAUGHT ERROR '[ForgeErr]
       our server address ... failed (no answer)' in parts that passed (the app's designed server fallback)", "runs":
       [49940420957, 50012002281, 50036724269, 50036727912, 50056730557], "verdict": "WRONG_TEST", "cause":
@@ -394,8 +394,10 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       encoding='utf-8').read().splitlines()[-1]); print(bool(re.search(r['line'], 'CAUGHT ERROR (UATF203): ' +
       open('r6.txt', encoding='utf-8').read().strip())))"` prints True, with r6.txt holding line R6 (a temp file
       outside the repo).
+      Answer: fill only the new row (run_minutes 1019.2 set on TF-139 alone; `minutes` has no id option and would
+      rewrite all 121 rows; the other 120 rows unchanged).
 
-- [ ] 3.5 Add the time-lost row to docs/TIME-LOST/time-lost-to-faulty-tests.md, as the last row of the table under
+- [x] 3.5 Add the time-lost row to docs/TIME-LOST/time-lost-to-faulty-tests.md, as the last row of the table under
       "## Every faulty-test case" (header "| Row | Date | Test | Cause | What happened | Red runs | Minutes |"):
       `| TF-N | 2026-12-17 | phone: crash scan, server fallback line (INV, UATR630SHORT, UATGT, UATT74, UATR878D,
       UATF203; both phones) | test-flags-designed-app-line | The scan failed the app's designed "our server address
