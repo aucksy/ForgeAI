@@ -962,7 +962,7 @@ jobs:
 
 ## 9. The cancel guard on his laptop (outside the repo; his yes "yes go with A", 18 Dec 2026)
 
-- [ ] 9.1 [proof below] New C:\Users\Aakash Pahuja\.claude\hooks\cancel_guard.py (PreToolUse, Bash and PowerShell), same shape as
+- [x] 9.1 [proof below] New C:\Users\Aakash Pahuja\.claude\hooks\cancel_guard.py (PreToolUse, Bash and PowerShell), same shape as
       qa_dispatch_guard.py (reads the hook JSON on stdin, prints the deny JSON with "permissionDecision": "deny"),
       exactly as design.md E: first collect the inner commands: while the command holds `$(...)` with no "(" or ")"
       inside, or a backtick pair `` `...` ``, add the inside text to a list of extra commands and replace that
@@ -995,7 +995,7 @@ jobs:
       same cases with unittest. Proof: `python "C:\Users\Aakash Pahuja\.claude\hooks\cancel_guard.py" --selftest`
       prints all PASS; the test file passes; it fails before (no file).
 
-- [ ] 9.2 [proof below] C:\Users\Aakash Pahuja\.claude\settings.json: in the PreToolUse group whose matcher is "Bash|PowerShell" and
+- [x] 9.2 [proof below] C:\Users\Aakash Pahuja\.claude\settings.json: in the PreToolUse group whose matcher is "Bash|PowerShell" and
       that holds release_tag_guard.py, red_main_guard.py and qa_dispatch_guard.py, add after qa_dispatch_guard.py:
       `{"type": "command", "command": "\"C:\\Users\\Aakash Pahuja\\AppData\\Local\\Programs\\Python\\Python312\\python.exe\" \"C:\\Users\\Aakash Pahuja\\.claude\\hooks\\cancel_guard.py\"", "timeout": 25}`.
       Proof (live, both kinds): `gh run cancel <the id of a finished qa-device.yml run on a land/ branch>` is refused

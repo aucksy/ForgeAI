@@ -138,6 +138,10 @@ dated 16 Nov, 6 lines, 493 of 500 Play characters, R-597); the release commit on
   - gyms.mettleup.fit (a84f3498, waits for an admin-site deploy): footer Privacy / Terms / Data agreement / contact@mettleup.fit (member page's .foot-bar); "Trainers see each member's weekly progress (members can turn it off)" ticked (F109 in 0.70.0); footnote no longer says workouts never leave the phone. UAT: e2e/gyms-site-uat.spec.mjs (390 + 1280 px, CI artifact dashboard-uat-pictures).
   - Play (a84f3498): public/delete-account.html (Play account-deletion page; /delete-account kept on mettleup.fit + gyms by hosts.js) and docs/launch/PLAY-DATA-SAFETY-2026-11-03.md (Data safety rows, FULL5 store line, terms 7/9 and privacy trainer-summary gaps). Wording = owner's yes; not submitted.
   - docs/LAUNCH-PLAN.md statuses refreshed 4 Nov (1ccf03a8).
+- landing-train part 9 (R-1091, his yes "yes go with A", 18 Dec 2026): the cancel guard is ON on his laptop, outside
+  the repo: C:\Users\Aakash Pahuja\.claude\hooks\cancel_guard.py (tests: test_cancel_guard.py in the same folder) and
+  its PreToolUse entry (Bash|PowerShell, after qa_dispatch_guard.py, 25 s) in C:\Users\Aakash Pahuja\.claude\settings.json.
+  A land/ phone run is cancelled only with python scripts/ci/cancel_run.py <run id> --who <who> --why "<reason>".
 
 ## History
 The old Done list, the B2B2C build diary (July to December) and the early lessons moved to
