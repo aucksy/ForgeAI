@@ -148,3 +148,9 @@ No phone test ran in these four runs: each one died in the cloud APK build, befo
 | What happened | Time lost | Cause | Waste? |
 |---|---|---|---|
 | The landing robot's default-phone whole run 50126116294 (land/gym-card-offline-line, shard 6-uat-c, 17 Dec 18:50 to 20:48 UTC): Maestro's driver on the cloud phone could not start for U775 flow b ("Failed to bind to address"), 250 ms in, before any step. Fail-fast stopped the shard, so U721, U198 and U404 never ran; the report job then waited until 21:38 UTC. Label TF-127 (CLOUD). The failed jobs of this run and of the owner-phone run 50126119201 were re-run at 21:58 UTC (attempt 2, same commit). | About 2 h of shard time to run again; the robot's landing waits for it | Cloud: the phone-test driver did not start (the same kind as TF-109; the runner's retry does not know this wording) | Yes |
+
+## 18 Dec 2026 (night): no Mac for the iPhone trial of gym-card-offline-line (R-1078)
+
+| What happened | Time lost | Cause | Waste? |
+|---|---|---|---|
+| iPhone trial 50161032353 (only=ios-r917, land/gym-card-offline-line 13a7848f1), attempt 1, 17 Dec 21:24 to 22:10 UTC: the iPhone app build passed (21:33 to 21:54 UTC), then GitHub never gave the check job a Mac. The job waited 15 min with no machine and was cancelled ("The job was not acquired by Runner of type hosted even after multiple attempts"; GitHub's notice said macOS arm64 runners had longer queues). No test ran. The run was started again as attempt 2; its red is the faulty test TF-128 (time-lost-to-faulty-tests.md). | About 46 min | Cloud: no Mac runner was free | Yes |

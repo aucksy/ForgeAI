@@ -356,7 +356,7 @@ describe('U1014 negative: nothing made up keeps the server answer, unchanged', (
   erasePhoneCleanUp.test.ts, r917EraseForgetsGym.test.ts). A red test: label it with evidence (app bug or faulty
   test) under "Open from build" and stop.
   - Built 18 Dec 2026: land CI run 50122667044 on 13a7848f1 green: unit tests in 3 time zones (623 files passed, 1 skipped; u1014OfflineLine.test.ts 10 tests green in each), typecheck and lint green, dashboard tests green. Every regression test named here ran in that suite and passed. Earlier reds on this branch: 50087854602 (plan defect, task 2.3 import chain) and 50104567046 (plan defect, task 4.1 test import); both fixed under "Open from build".
-- [ ] 4.5 UAT, owner phone, 3 runs started together (the fault failed about half the time, so one pass proves
+- [x] 4.5 UAT, owner phone, 3 runs started together (the fault failed about half the time, so one pass proves
   nothing). Start phone runs only through scripts/ci/qa_dispatch.py (the phone-run guard refuses any other way; it
   also refuses two runs with the same parts on one commit, so each run names different parts):
   `python scripts/ci/qa_dispatch.py --ref land/gym-card-offline-line --only u1014,u917 --profile owner --api 34`,
@@ -366,21 +366,54 @@ describe('U1014 negative: nothing made up keeps the server answer, unchanged', (
   rel-r1014-4-offline-kept.png shows the declined card ("<gym> could not accept your request") and a line starting
   "No internet. As of"; rel-r1014-1-declined.png shows no "No internet" line (negative). Write the 3 run ids and
   what the pictures show here.
-- [ ] 4.6 UAT, default phone, 3 runs started together: the same script with `--profile default` and the parts
+  - Built 18 Dec 2026 (head 13a7848f1): owner runs 50134499480 (u1014,ugym,u1023: 30 of 30 parts passed),
+    50159253005 (u1014: 6 of 6) and 50162069896 (u1014,u917: 19 of 19), all green. In each, stage uatr1014o started
+    once and passed on its first try: no retry, fail or start-state reset line, no try1 folder, no flaky.jsonl, labels
+    and flaky lists empty. rel-r1014-4-offline-kept.png (airplane icon): the declined card "QA Test Gym could not
+    accept your request" with "No internet. As of 02:36 today." (his settings, wraps fine), "No internet. As of 03:06
+    today." and "No internet. As of 03:47 today." (on the last two runs each time is the last online read), between
+    the test-build line and "Call the front desk"; nothing cut or overlapping. rel-r1014-1-declined.png (online): the
+    same card, no "No internet" line. Not counted: 50134425346 and 50134461383 (same head) and the restart
+    50159198329 died in the cloud APK build before any test (other-time-lost.md, 18 Dec); 50162069896 replaced them.
+- [x] 4.6 UAT, default phone, 3 runs started together: the same script with `--profile default` and the parts
   `u1014,u917`, `u1014` and `u1014,ugym`; same proof and pictures; the 3 run ids here.
-- [ ] 4.7 UAT stop rule for uat-r1014-declined.yaml: any offline-stage retry or failure in the 6 runs of 4.5 and 4.6 means the fix is not proven: write the run
+  - Built 18 Dec 2026 (head 13a7848f1): default runs 50134536673 (u1014,u917: 19 of 19), 50134577452 (u1014: 6 of 6)
+    and 50134616924 (u1014,ugym: 25 of 25), all green; stage uatr1014o passed on its first try in each, no retry.
+    rel-r1014-4-offline-kept.png (airplane icon): "QA Test Gym could not accept your request" with "No internet. As
+    of 20:42 today.", "No internet. As of 20:27 today." and "No internet. As of 21:05 today."; rel-r1014-1-declined.png:
+    no "No internet" line in any of the 3.
+- [x] 4.7 UAT stop rule for uat-r1014-declined.yaml: any offline-stage retry or failure in the 6 runs of 4.5 and 4.6 means the fix is not proven: write the run
   ids and the failing step under "Open from build" and stop (proof: the uat run log).
-- [ ] 4.8 UAT regression, read from the runs of 4.5 and 4.6 (no extra run): part u917 green in both u917 runs (the
+  - Checked 18 Dec 2026: not triggered. In all 6 runs of 4.5 and 4.6 stage uatr1014o started once and passed. The
+    "(try 2)" on the line "back online after offline part" is the script's network poll after the stage
+    (run-device-qa.sh), not a test retry. No app crash, native crash or ANR in the 2 later owner runs (dropbox.txt
+    empty).
+- [x] 4.8 UAT regression, read from the runs of 4.5 and 4.6 (no extra run): part u917 green in both u917 runs (the
   found stand-in); part ugym green in both ugym runs, with uat8 (the Workout tab's "Your plan ends on <day>. Renew at
   the front desk.") and uat14 (the pass stand-in after make-pass) pictures read; part u1023 green in the owner run
   (made-up "found" join, then MettleUp Plus and the lock in the same session). Proof: the run ids and pictures named
   here. Serves "still works: the Workout tab plan-ends card", "Pass stand-in build" and "still works: MettleUp Plus
   follows the kept plan".
-- [ ] 4.9 iPhone UAT: `gh workflow run ios.yml --ref land/gym-card-offline-line -f only=ios-r1014` (it runs alone; the
+  - Built 18 Dec 2026: u917 green in both u917 runs: owner 50162069896 and default 50134536673 (all 13 U917/R966
+    parts in each). ugym green in both ugym runs: default 50134616924, uat8 "Your plan ends on Monday, 21 Dec. Renew at
+    the front desk." (its setup line ENDS=Monday, 21 Dec); owner 50134499480, uat8 "Your plan ends on Tuesday,
+    22 Dec. ..." (ENDS=Tuesday, 22 Dec: the owner phone is on India time); uat14 shows the "FITPASS member" card in
+    both. u1023 green in owner run 50134499480 (flows a, b, c1, c2 and c3 passed).
+- [x] 4.9 iPhone UAT: `gh workflow run ios.yml --ref land/gym-card-offline-line -f only=ios-r1014` (it runs alone; the
   workflow refuses it with other trials). Proof: the trial green and its declined and no-plan pictures read; run id
   here. Serves "U1014 on iPhone".
+  - Built 18 Dec 2026: the landing robot's trial 50126127629 (only=ios-r1014, head 13a7848f1, key 05710092669a) green
+    on both iPhone sizes; its logs have no FAILED or retry line. Pictures read (big dark, small light): the declined
+    card "QA Invite Gym could not accept your request", "Talk to the front desk if this is a mistake. You can still
+    log your workouts in the app.", the test-build line and "Call the front desk", with no "No internet" line
+    (online); the no-plan card "No plan yet", "QA Invite Gym has no plan for you on record. Ask the desk.", "Become a
+    member" and "Call the front desk". The later commits change no app code (only the ios-r917 test and notes).
 - [ ] 4.10 iPhone UAT, second trial after 4.9 finished: `gh workflow run ios.yml --ref land/gym-card-offline-line -f only=ios-r917`.
   Proof: the trial green (the found stand-in on iPhone) with its pictures read; run id here. Serves "U1014 on iPhone".
+  - 18 Dec 2026: the first trial 50161032353 (head 13a7848f1) proved nothing. Attempt 1: GitHub never gave the check
+    job a Mac (cloud, other-time-lost.md). Attempt 2: red on both sizes in section 4, because the test tapped "Start
+    again" just as the card changed on purpose at 20 s: a faulty test, TF-128, fixed in 51c5bf733 (the flow now
+    waits for the changed card). A new trial on the head with the fix follows.
 
 ## 5. Docs, map, release block, land and verify
 
