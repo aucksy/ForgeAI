@@ -82,8 +82,11 @@ fixes it. Every new check names the old check it replaces ("a fix replaces or si
     requirement text.
 
 11. **(suspected) The selector check knows only `testID=` literals.** Other id forms, system ids and the planted bad
-    samples would fail `--all`. Fix in plan: task 6.1 (d) (the id forms that count, listed; system ids skipped) and new
-    (i) (every path holding `/tryout-samples/` skipped by one rule), with test cases; design A6.1.
+    samples would fail `--all`. Fix in plan (done): task 6.1 (d) (the flow's `id:` read with PyYAML; the id forms
+    that count: `testID="x"`, `testID='x'`, `testID={"x"}`, `` testID={`x`} ``, a template's fixed start as a prefix;
+    system ids `^(android:id/|com\.android\.|com\.google\.android\.|android\.)` or holding `:id/` skipped; an id
+    built from a variable goes on the allow list's new `"ids"` map, task 6.1 (h)) and new (i) (`SKIP_PATH =
+    "/tryout-samples/"`, one rule, pinned in a test), with test cases; design A6.1.
 
 12. **The tap-lint exemption is app-wide.** A common word such as "Save" in any choice label anywhere loosened R-874
     for every named control. Fix in plan: task 6.3 (a) (exempt only when the choice label sits in the same file as

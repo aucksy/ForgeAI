@@ -1622,11 +1622,20 @@ HEAD:apps/mobile/src/components/DangerLink.tsx > scripts/ci/fixtures/selector/Da
           `"aliases":\s*\[[^\]]*\],?`) before it joins the corpus. Allow list: scripts/ci/stale-flow-words-allowlist.json
           (`load_allow` [390] format `{"texts": {"<text>": "<reason of 12 or more characters>"}}`, created when
           absent) gains `"Equipment": "a filter row title in the exercise picker (phase2-c line 423)"`.
-      (d) Test ids: every `id:` a step looks for must match a `testID` in apps/mobile/src: a literal
-          (`testID=["']([^"']+)["']` or `testID=\{\s*["']([^"']+)["']\s*\}`) equal to it, or a template
-          (``testID=\{`([^`$]*)\$\{``) whose fixed start is a prefix of it; an id holding `.*` passes when
-          `re.fullmatch(id, literal)` is true for one literal or its text before `.*` starts with a template's
-          fixed start.
+      (d) Test ids (review find 11). Flow side: each flow is read with PyYAML (`yaml.safe_load_all`), never a
+          regex: every string value of a key `id` at any depth of a step is collected (`tapOn: {id: x}`,
+          `scrollUntilVisible: {element: {id: x}}`, steps inside `when:` blocks and `commands:` lists), with its
+          line from `yaml.compose_all` marks. System ids are skipped: an id matching
+          `^(android:id/|com\.android\.|com\.google\.android\.|android\.)` or holding `:id/`. App side, the id
+          forms that count, read from every .ts and .tsx file under apps/mobile/src and packages: literals
+          `testID="x"` and `testID='x'` (`testID=["']([^"']+)["']`), `testID={"x"}` and `testID={'x'}`
+          (`testID=\{\s*["']([^"']+)["']\s*\}`), `` testID={`x`} `` with no `${` (``testID=\{\s*`([^`$]+)`\s*\}``),
+          and a template `` testID={`<start>${...`} `` (``testID=\{\s*`([^`$]*)\$\{``) whose non-empty fixed start
+          counts as a prefix. A flow id passes when it equals a literal or starts with a template's fixed start; an
+          id holding `.*` passes when `re.fullmatch(id, literal)` is true for one literal or its text before `.*`
+          starts with a template's fixed start. An id built any other way (a variable or a function result) is
+          added by (h) to the allow list's new `"ids"` map (same format as `"texts"`), read by a new
+          `load_allow_ids()` in selector_check.py (`.get("ids") or {}`; `load_allow` stays unchanged).
       (e) Exercise names, function `names(flow_text) -> list[(line, name, gear)]`: copy the patterns of the ready
           script C:\Users\Aakash Pahuja\AppData\Roaming\Claude\side-session-notes\local_6683bc8f-aba5-4fa7-bb01-0b7df186bef9\flow_names_check.py
           and keep only `<Name>, <gear>` (gear one of Barbell, Dumbbell, Machine, Cable, Bodyweight, Other), `<Name>
@@ -1644,15 +1653,26 @@ HEAD:apps/mobile/src/components/DangerLink.tsx > scripts/ci/fixtures/selector/Da
           apps/mobile/src/tracker/catalog/catalogData.ts`.
       (h) Main stays green: run `python3 scripts/ci/selector_check.py --all` on the build branch before pushing;
           expected exit 0. A word it now finds inside a `when:` block goes on the allow list with the reason
-          `inside a when: block; found by 12a A6.1 on <date>`, and each such line is listed under this task for the
-          fresh-eyes review (task 7.4).
+          `inside a when: block; found by 12a A6.1 on <date>`; an id whose testID is built from a variable or a
+          function goes under `"ids"` with the reason `testID built in <file>:<line>; found by 12a A6.1 on <date>`;
+          each such line is listed under this task for the fresh-eyes review (task 7.4).
+      (i) Planted samples are never checked: one rule, `SKIP_PATH = "/tryout-samples/"`, drops every flow whose
+          repo path (forward slashes) holds it, in `--all`, in the changed and affected flows and in `--uses`
+          (review find 11: the try-out lane's planted bad samples, task 1.16, must fail only inside a round, so
+          they would turn `--all` and the `checks` job red).
       test_selector_check.py: the F438 fixture flow with the fixture catalog flags line 1093 "Barbell Back Squat"
       and no other line; a fixture diff that removes `testID="help-button"` from a temp app file names every temp
       flow with `id: "help-button"`, changed or not (TF-034); a diff removing the words "Add member" names the flow
       that looks for them; a missing word inside a `when:` block is refused; a .maestro/ios temp flow with a
       missing word is refused; "zzz press" typed by `inputText` in the same flow passes; an allow-list text passes;
-      `--uses "Up next"` on two temp flows prints only the one that looks for it; `--all` on the build branch exits
-      0 (still works).
+      `--uses "Up next"` on two temp flows prints only the one that looks for it; each of the 4 literal forms
+      (`testID="a"`, `testID='b'`, `testID={"c"}`, `` testID={`d`} ``) makes `id: a` to `id: d` pass, and a template
+      `` testID={`row-${i}`} `` makes `id: "row-3"` pass while `id: "rowx"` is refused; `id: "android:id/button1"`,
+      `id: "com.android.systemui:id/clock"` and `id: "com.google.android.apps.x"` are skipped; an id nested in
+      `scrollUntilVisible: {element: {id: x}}` is read; an id listed under the allow list's `"ids"` passes;
+      `SKIP_PATH == "/tryout-samples/"`, and a temp flow at apps/mobile/qa/tryout-samples/x.yaml looking for a
+      missing id and a missing word is not refused by `--all`; `--all` on the build branch exits 0 (still
+      works).
 
 - [ ] 6.2 Variants: words the app picks by state, in scripts/ci/selector_check.py `--variants` (design A6.2); proof:
       new cases in scripts/ci/test_selector_check.py and the F438 note below.

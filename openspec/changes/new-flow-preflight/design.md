@@ -901,7 +901,12 @@ on every flow in CI (the corpus read is today's).
 - **Words:** today's corpus (`read_corpus`, line 371: app source, assets, packages, qa fixtures, planted test data,
   words the flow types itself with `inputText`) minus the exercise catalog's search aliases. Allow list:
   stale-flow-words-allowlist.json, kept.
-- **Test ids:** every `id:` must be a `testID` value in apps/mobile/src (literal, or the fixed part of a template).
+- **Test ids:** every `id:` a step looks for (read with PyYAML at any depth of the step, never a regex) must be a
+  `testID` value in apps/mobile/src or packages. The forms that count (review find 11): `testID="x"`, `testID='x'`,
+  `testID={"x"}`, `` testID={`x`} `` (no `${`), and the fixed start of a template `` testID={`x-${...}`} `` as a prefix.
+  System ids (`^(android:id/|com\.android\.|com\.google\.android\.|android\.)` or holding `:id/`) are skipped;
+  an id built from a variable goes on the allow list's `"ids"` map with its reason. Every flow under a path holding
+  `/tryout-samples/` is skipped by one rule (the try-out lane's planted bad samples), pinned in a test.
 - **Exercise names:** flow_names_check.py (the ready 45-line script, side-session notes of chat 6683bc8f) folds in as
   `names()`, with only its patterns that name an exercise for sure: `<Name>, <gear word>` (gear one of Barbell,
   Dumbbell, Machine, Cable, Bodyweight, Other), `<Name> set <n>`, `Show how to do <Name>`, `Remove <Name>, number`.
