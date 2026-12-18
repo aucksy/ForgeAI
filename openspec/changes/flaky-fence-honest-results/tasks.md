@@ -69,7 +69,8 @@ Build at medium effort in a fresh chat that reads only this folder (hard rule pl
   a cloud fault (R-731 small iPhone: Maestro's driver did not start, simulator "Waiting on System App"). CI run
   49948154155 started on the proof branch and had finished (success) before it was seen, so it was not cancelled.
   proof/ios-second-try deleted (remote and local).
-- [ ] 6.5 After verify, the landing robot lands land/flaky-fence; read the robot's run (run id) and the first main CI after it.
+- [x] 6.5 After verify, the landing robot lands land/flaky-fence; read the robot's run (run id) and the first main CI after it.
+  Done 18 Dec 2026: robot run 50230720270 landed main 3e774dd16 -> 9ff3b0185 (one squashed commit; own fault ids TF-119 to 121 and TF-135 to 137, renumbered from TF-123 to 125 because main's TF-123 is another fault). Pre-land CI 50229302279 green on 9ff3b0185. Phones for change key c8ea848635e1: Android default 50012002281 (green on re-run 2, TF-136, cloud), Android owner 50012005385 (green), iPhone 50012009862 (green on re-run 4, TF-137, cloud). First main CI after it: 50231443147 on 0575734cf, green.
 
 ## Open from build
 
