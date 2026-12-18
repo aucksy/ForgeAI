@@ -797,7 +797,7 @@ replay table: A3 saves minutes, it stops no faulty red).
       filters by `app_input` itself, so the pure tests pass whole file dicts; an unknown phone raises ValueError and
       the script exits 2.
 
-- [ ] 3.2 Trial switches in one table: new scripts/ci/ios_switches.py and .github/workflows/ios.yml (design A3.1);
+- [x] 3.2 Trial switches in one table: new scripts/ci/ios_switches.py and .github/workflows/ios.yml (design A3.1);
       proof: new test scripts/ci/test_ios_switches.py.
       Spec: "Each phone's app key covers everything that builds that app" (scenario "a trial switch change rebuilds
       the iPhone app"); "Each flow runs in its real place on every phone it has" (scenario "still works: the 21
@@ -815,6 +815,12 @@ replay table: A3 saves minutes, it stops no faulty red).
       nothing; "" gives nothing; ios.yml has no `memberPlan` and no other stand-in name from TRIAL_SWITCHES on a
       non-comment line outside the TRIAL_SWITCHES line; for each of the 21 trial names the key's image part equals
       what today's `case` line gives (still works).
+      **Built 19 Dec 2026:** red at edf32f576 (ModuleNotFoundError ios_switches), green after: test_ios_switches.py
+      10 tests OK (0.19 s): the 4 named cases, the table is ios.yml's top-level env, no `memberPlan` on a non-comment
+      line outside it, the 21 TRIAL_NAMES keep today's image part, and both ios.yml lines read the script. ci.yml line
+      added after `test_app_key.py`. Builder notes: without the TRIAL_SWITCHES env (a laptop run) the script reads
+      the table from ios.yml; line 226's text sits inside the iPhone key's build section, so the first iPhone run
+      after this lands builds once (a new key), as any edit there does.
 
 - [ ] 3.3 Finding a kept app from any branch: new scripts/ci/kept_app.py, .github/workflows/qa-device.yml `build`,
       .github/workflows/ios.yml `build` (design A3.2); proof: new test scripts/ci/test_kept_app.py.

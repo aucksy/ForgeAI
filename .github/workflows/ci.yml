@@ -216,6 +216,7 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_step_reads.py'
           python3 -m unittest discover -s scripts/ci -p 'test_lint_files.py'
           python3 -m unittest discover -s scripts/ci -p 'test_app_key.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_ios_switches.py'
           python3 scripts/ci/selector_check.py --all
           python3 -m unittest discover -s scripts/ci -p 'test_r951_doing_now_labels.py'
 
