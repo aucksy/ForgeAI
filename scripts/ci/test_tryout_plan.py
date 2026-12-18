@@ -274,6 +274,20 @@ class LaneChanged(unittest.TestCase):
         self.assertFalse(P.lane_changed(["apps/mobile/src/screens/Home.tsx", "apps/mobile/src/lib/a.ts"], ""))
         self.assertFalse(P.lane_changed(["scripts/ci/test_tryout_plan.py", "scripts/ci/land.py"], ""))
 
+    def test_the_samples_run_in_part_uh_and_the_ios_tryout_trial(self):
+        import tryout_plan as P
+        out = _plan(changed=list(P.SAMPLES), pmap={"uat-h.yaml": {"uh"}},
+                    pick_parts=lambda hits, pmap: sorted({p for n in hits for p in pmap.get(n, ())}))
+        self.assertEqual(out["android_flows"], ["apps/mobile/qa/tryout-samples/bad.yaml",
+                                                "apps/mobile/qa/tryout-samples/good.yaml"])
+        self.assertEqual(out["android_parts"], ["uh"])  # an empty `only` would start a whole run
+        self.assertEqual(out["ios_flows"], [".maestro/ios/tryout-samples/bad.yaml",
+                                            ".maestro/ios/tryout-samples/good.yaml"])
+        self.assertEqual(out["ios_trials"], ["ios-tryout"])
+        out = _plan(changed=list(P.SAMPLES) + ["apps/mobile/qa/uat-x.yaml"], pmap={"uat-x.yaml": {"u9"}},
+                    pick_parts=lambda hits, pmap: sorted({p for n in hits for p in pmap.get(n, ())}))
+        self.assertEqual(out["android_parts"], ["u9"])  # the list is not empty: uh is not added
+
     def test_the_samples_join_the_round(self):
         import tryout_plan as P
         self.assertEqual(P.SAMPLES, ["apps/mobile/qa/tryout-samples/good.yaml", "apps/mobile/qa/tryout-samples/bad.yaml",

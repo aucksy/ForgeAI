@@ -216,5 +216,69 @@ class DeviceQaTryoutInputs(unittest.TestCase):
         self.assertEqual(prof, ["default", "owner"])
 
 
+class LaneJobs(unittest.TestCase):
+    """Task 1.16 (a) and (b): the round's jobs and the samples' place."""
+
+    def setUp(self):
+        self.jobs = load("qa-tryout.yml")["jobs"]
+
+    def run_text(self, job):
+        return "\n".join(str(s.get("run", "")) for s in self.jobs[job].get("steps", []))
+
+    def test_plan_job(self):
+        p = self.jobs["plan"]
+        co = [s for s in p["steps"] if str(s.get("uses", "")).startswith("actions/checkout")][0]
+        self.assertEqual(co["with"]["fetch-depth"], 0)
+        self.assertIn("python3 scripts/ci/tryout_plan.py > plan.json", self.run_text("plan"))
+        for k in ("android_parts", "android_flows", "ios_trials", "ios_flows", "whole_android", "whole_files",
+                  "whole_ios_sub", "lane_changed"):
+            self.assertIn(k, p["outputs"], k)
+        self.assertEqual(p["env"]["QA_GYM_KEY"], "${{ secrets.QA_GYM_KEY }}")
+
+    def test_android_calls(self):
+        app = self.jobs["android-app"]
+        self.assertEqual(app["uses"], "./.github/workflows/qa-device.yml")
+        self.assertIs(app["with"]["build_only"], True)
+        self.assertEqual(app["secrets"], "inherit")
+        self.assertIn("whole_android", app["if"])
+        self.assertIn("android_flows", app["if"])
+        for prof in ("owner", "default"):
+            j = self.jobs["android-" + prof]
+            self.assertEqual(j["uses"], "./.github/workflows/qa-device.yml")
+            self.assertEqual(j["secrets"], "inherit")
+            w = j["with"]
+            self.assertEqual((w["profile"], w["api"], w["tryout"]), (prof, "34", True))
+            for k in ("only", "tryout_flows", "app_key"):
+                self.assertIn(k, w)
+            self.assertIn("android_flows", j["if"])
+            self.assertEqual(j["permissions"], {"actions": "write", "contents": "write"})
+
+    def test_ios_call(self):
+        j = self.jobs["ios"]
+        self.assertEqual(j["uses"], "./.github/workflows/ios.yml")
+        self.assertIn("ios_trials", j["with"]["only"])
+        self.assertIn("ios_flows", j["with"]["tryout_flows"])
+        self.assertIn("whole_ios_sub", j["with"]["tryout_flows"])
+        self.assertEqual(j["permissions"], {"actions": "write", "contents": "write"})
+
+    def test_report_job(self):
+        run = self.run_text("report")
+        for cmd in ("python3 scripts/ci/tryout_mask.py", "python3 scripts/ci/tryout_report.py",
+                    "python3 scripts/ci/tryout_results.py add", "$GITHUB_STEP_SUMMARY", "--lane"):
+            self.assertIn(cmd, run)
+        self.assertLess(run.index("tryout_mask.py"), run.index("tryout_report.py"))
+        dl = [s for s in self.jobs["report"]["steps"] if str(s.get("uses", "")).startswith("actions/download-artifact")]
+        self.assertTrue(dl)
+
+    def test_no_whole_run_glob_lists_a_sample(self):
+        import sys
+        sys.path.insert(0, HERE)
+        import whole_run_flows as W
+        listed = W.all_flows() + list(W.whole_run_flows()) if hasattr(W, "whole_run_flows") else W.all_flows()
+        self.assertFalse([n for n in listed if "tryout-samples" in n or n in ("good.yaml", "bad.yaml")])
+        with open(os.path.join(HERE, "qa_shards.py"), encoding="utf-8") as f:
+            self.assertNotIn("tryout-samples", f.read())
+
+
 if __name__ == "__main__":
     unittest.main()
