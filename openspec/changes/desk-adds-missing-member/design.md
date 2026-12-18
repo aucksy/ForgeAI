@@ -275,7 +275,7 @@ code, kind, time). The panel: its store, refreshed on focus and on a new alert.
 
 ## Android and iPhone differences
 
-None in behaviour. Push notes arrive through FCM on Android and APNs on iPhone (existing 0054 sender).
+None in behaviour. Push notes arrive through FCM on Android; iPhone gets none until iphone-gym-alerts (F444; corrected 18 Dec 2026).
 
 ## Design call
 
@@ -283,3 +283,82 @@ Design board NEEDED (review, critic B): the "You already have {name}…" sub-row
 the old-record line and the offline state make the panel's "Members not on your list" card a new card (config.yaml:53).
 The member cards reuse "Request sent" and "Waiting for {gym} to confirm" (no new member design). The board is made with
 the product-ux design method before the owner's yes; the build follows the board.
+
+## Alerts reach the phones (F434, F436; added 18 Dec 2026, R-1097)
+
+Why here: 1b tells the desk through the bell and the admin phone (E15) and the member through an Android push (E13).
+His test on 17 Dec 2026 showed both paths fail (R-1080 #15 and #18). 1b is not done until they arrive. The main chat
+decided the scope add under his 18 Dec words ("anything that has to do with getting the onboarding journey out, we are
+doing all of it"). It adds no screen, no money step and no new live database change.
+
+Live reads (18 Dec 2026 about 13:40 IST, Supabase SQL editor in his personal Chrome, counts and times only):
+- F434: the Crispy Curves online_join alert of 17 Dec was made at 19:07:39 IST; `sent_at` 19:07:56, `sent_how`
+  instant, urgent, audience all; first read 19:08:04. `gym_web_push` holds 2 rows for the owner, both on
+  fcm.googleapis.com (Android and desktop Chrome both use it, so the rows cannot be told apart by address), both made
+  15 Nov and never saved again, both sign-ins live. The phone's sign-in was last seen 14 Dec 10:22.
+- What the reads do NOT prove (critic A1): `sent_at` is written before the Worker sends (0076:192). The Worker drops a
+  row only on 404 or 410 (webpush.js:137); a 401 or 403 (key changed), a 5xx, or the run's budget running out
+  (panelPush.js:136-139) lose the push and keep the row. So the loss may be on the server or on the phone. The Worker's
+  `[panel-push]` log line for 17 Dec 13:37 UTC would tell; it was not read (Cloudflare was signed out in his window on
+  18 Dec, and its logs expire after a few days). The fix below covers each cause the log could show: a changed key
+  (E22 key check), a lost or stale address (E22), a phone that blocks the site (E23). L1 and L2 prove the result.
+- F436: no `gym_reply` note exists for 17 Dec at any gym, and none at Crispy Curves since 10 Dec (only one `joined`
+  note, closed `no-phone`, 13 Dec). `owner_talk_reply` refuses when the member has no live `gym_members` row, before
+  `_push_note` runs (0069:334-336), so a saved reply means the note was made. Why it is gone is not proven: the reply
+  may have gone through another path (a workout question), or her row was deleted later and the note with it
+  (0054:40, on delete cascade). Task 6.1 reads it.
+- `member_push_tokens`: 1,214 Android addresses, 0 iPhone, 0 at Crispy Curves. The app already saves the address at
+  start, on return to the front, after joining a gym and when "Messages from my gym" turns on (pushToken.ts:125-134),
+  only when notifications are allowed, the switch is on and the terms are accepted (pushToken.ts:76-80). Android
+  already asks once to allow notifications right after the join when "Messages from my gym" is on (on by default):
+  GymFirstJoin.tsx:193, gymFirstApi.ts:397, InviteScreen.tsx:191, and GymSettings.tsx:125,167 when the switch turns
+  on (all call `ensureAlertPermission`, which is Android-only: workoutAlerts.ts:50-55,515-526). Correction, 18 Dec:
+  an earlier draft said Android never asks; that was wrong.
+- The iPhone app saves no push address at all (pushToken.ts:33,123; noticeTaskSync.ts:20,52; no `aps-environment`).
+
+Decisions:
+- E22 The admin device keeps its alert address (F434). apps/dashboard `src/crm/logic/pushKeepAlive.ts` (hook
+  `usePushKeepAlive`), called once from `CrmApp.tsx` on start and when the app comes to the front. It runs only when
+  `browserPushSupport() === 'yes'` (webPushApi.ts:66-78) and only on a device where THIS sign-in turned alerts on: a
+  localStorage marker `mu.push.on` = { sign-in key hash, gym id, endpoint }, set by every successful turn-on (the
+  alerts card switch and the "Needs you" turn-on) and removed by "Turn off on this device" (webPushApi.ts:136-142) and
+  by sign-out (AuthProvider.tsx:140-149). With no marker, or a marker for another sign-in or another gym (a branch
+  switch signs in with a new key, BranchProvider.tsx:157), it does nothing, so a person who turned alerts off keeps
+  them off, and an address is never moved to another gym (0076:33,96-98). With the marker and permission 'granted':
+  it reads `pushManager.getSubscription()`; if there is none, or its key differs from the key the turn-on already
+  fetches (`/api/push/web-key`), it unsubscribes and subscribes fresh. Then it does one `owner_web_push_on` read
+  (webPushApi.ts:99-108); when the server has no row for this address and sign-in, or the address changed, it saves
+  through the existing save call and updates the marker. It is quiet: no prompt, no message; a failure tries again at
+  the next start. If the existing save call cannot save for this sign-in, the build stops and reports (a database
+  change needs his yes naming it).
+- E23 "Needs you" says when a device that was on is now off (F434). The hook keeps its last result in a small store
+  that `NeedsYou.tsx` reads. The card shows (even with nothing else waiting, NeedsYou.tsx:531-532) when the marker is
+  set and either permission is now 'denied' (line `PUSH_WORDS.blocked`) or the save failed at 2 starts in a row (line
+  `PUSH_WORDS.off`, button `PUSH_WORDS.turnOn`). The never-asked case stays as it is today. Existing words only.
+- E24 The member's Android phone: one new save point (F436). After the terms tick finishes and unpauses saves
+  (termsTickRun.ts:203, `setTermsPaused(false)`), the app runs the push save once. The other save points already
+  exist. No second permission ask: Android already asks once after the join (see the live reads); his words, 18 Dec
+  2026: "Tell me if a second permission is required, because we have these toggles enabled by default" (#108, R-1098).
+  A member who said no to that ask is told in the app at the next open (E13, unchanged).
+- E25 The desk's notes reach the member. The asking member has a live `gym_members` row (E1 answers NO_GYM without
+  one; E3 closes the request on leave). The 0167 test proves a `desk_added` note after a number fix and the declined
+  note after "Close as not a member", and none for a member who left. A red declined case means: stop and report.
+- E26 iPhone: no change in 1b. His yes covered "iPhone gets no pushes today"; the iPhone member is told in the app at
+  the next open. The wider find (no iPhone member gets any gym notification; 0 iPhone addresses live) is decided: his
+  yes (A), 18 Dec 2026 (#108, R-1098): F444, its own change right after 1b (openspec/changes/iphone-gym-alerts).
+- E27 The 17 Dec reply and the bell (F436, rest). Task 6.1 reads which path the reply took. If a gym message path
+  makes no note, the fix is a database change outside 0167: the build stops and reports to the main chat. The member
+  app's bell counts gym announcements only; reply counts show on the Gym tab badge and the "Message your gym" row
+  (ShopScreen.tsx:187,289; TrackerTabBar.tsx:266; GymTalkRow.tsx:100). Counting replies on the bell: his yes (A),
+  18 Dec 2026 (#108, R-1098), built with Group 3 (requests and alerts), not in 1b; 1b leaves the bell as it is.
+- E28 Trainers: the desk_ask alert has audience 'all' (as online_join), so a trainer's device with alerts on gets the
+  push with the same first-name line as their bell (P10); a tap opens the bell, with no card and no number.
+
+
+## Spec preamble (desk-request, moved here 18 Dec 2026 for openspec --strict)
+
+# desk-request
+
+User states that apply: adult not on the list (fresh proof, old proof), under 18, request sent, desk added (plan sold,
+number fixed, added without a plan), declined, offline, app killed while waiting, notifications off ("Messages from my
+gym" off), signed out (no gym link: not reachable). Roles: member, owner, desk, trainer.

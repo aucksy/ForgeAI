@@ -18,6 +18,12 @@ PAY = "uat-rel-f79-pay.yaml"      # money: protected
 VERIFY = "uat-rel-r448-3-verify.yaml"  # TF-091/092: always protected
 
 
+def setUpModule():
+    # landing-train C.6: label_job (through fix_me.py) never reaches git for main's fault log in a test
+    import qa_label
+    qa_label._FAULT_ROWS = []
+
+
 class FixMeList(unittest.TestCase):
     def test_red_then_green_unprotected_flow_joins_the_list_once(self):
         d = fm.blank()
@@ -137,8 +143,24 @@ class FixMeList(unittest.TestCase):
     def test_the_committed_list_is_valid(self):
         d = fm.load()
         self.assertIsInstance(d["entries"], list)
-        for e in d["entries"]:
-            self.assertFalse(rs.is_protected_flow(e["flow"], CFG), e["flow"])
+        self.assertEqual(fm.list_problems(d, CFG), [])
+
+    def test_a_panel_entry_is_valid_but_a_protected_phone_entry_is_not(self):
+        """R-1075 (TF-140): a panel test name matches no area of the phone map, which reads as protected; design D3
+        keeps panel entries out of that check. The phone rule (design D2) still catches a protected flow."""
+        panel = {"kind": "panel", "flow": "bell-a-life-uat.spec.mjs > L3 offline for 3 minutes", "area": None}
+        self.assertTrue(rs.is_protected_flow(panel["flow"], CFG))  # why the old check went red
+        self.assertEqual(fm.list_problems({"entries": [panel], "protected_reds": []}, CFG), [])
+        protected = "uat-rel-r957.yaml"  # a protected android flow (it sits in the committed protected_reds)
+        self.assertTrue(rs.is_protected_flow(protected, CFG))
+        for kind in ("android", "iphone"):
+            bad = {"entries": [{"kind": kind, "flow": protected}], "protected_reds": []}
+            self.assertEqual(len(fm.list_problems(bad, CFG)), 1, kind)
+        self.assertEqual(len(fm.list_problems({"entries": [{"flow": protected}], "protected_reds": []}, CFG)), 1)
+        self.assertEqual(len(fm.list_problems({"entries": [{"kind": "panel", "flow": "no-title.spec.mjs"}],
+                                               "protected_reds": []}, CFG)), 1)
+        self.assertEqual(len(fm.list_problems({"entries": [], "protected_reds": [{"kind": "panel", "flow": "x > y"}]},
+                                              CFG)), 1)
 
 
 REAL_LABELS = {  # run 49652586959 (15 Dec 2026, default phone, green): its qa-labels as the report job saved them
@@ -387,6 +409,29 @@ class RealLabels(unittest.TestCase):
             self.assertIn("rc=2", r.stdout, r.stderr)
         ci = open(os.path.join(fm.ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8").read()
         self.assertIn("-p 'test_qa_label.py'", ci, "the qa-labels reader's tests run on every push, before landing")
+
+    def test_no_workflow_joins_a_test_command_with_and(self):
+        """TF-140: in GitHub's "bash -e" step shell a failing command on the left of "&&" (not the last line) does not
+        stop the step, so "unittest A && unittest B" let test_fix_me.py go red inside a green step on main."""
+        import re
+        import shutil
+        import subprocess
+        wf = os.path.join(fm.ROOT, ".github", "workflows")
+        runner = re.compile(r"(unittest|pytest|vitest|npm (run )?test|playwright test)\b.*&&")
+        bad = []
+        for name in sorted(os.listdir(wf)):
+            if not name.endswith((".yml", ".yaml")):
+                continue
+            with open(os.path.join(wf, name), encoding="utf-8") as f:
+                for i, line in enumerate(f, 1):
+                    if runner.search(line.split(" #", 1)[0]):
+                        bad.append(f"{name}:{i}: {line.strip()}")
+        self.assertEqual(bad, [], "put each test command on its own line")
+        bash = shutil.which("bash")
+        if bash:  # the reason, shown: the step goes on when the left side fails
+            r = subprocess.run([bash, "-e", "-c", "false && true\necho reached"], capture_output=True, text=True,
+                               timeout=30)
+            self.assertIn("reached", r.stdout)
 
 
 def screens_cfg(*globs):
@@ -868,12 +913,91 @@ class KindRecords(unittest.TestCase):
             fm.main(["sweep", "--since", "2026-12-19", "--file", path])
         self.assertTrue(asked and all("created=%3E%3D2026-12-19" in a for a in asked), asked)
 
+    def told_sweep(self, ios_list, told, argv_run="9"):
+        """landing-train H (task 8.4): the sweep fakes of the test above, plus GET runs/<id> answering `told`. The
+        fake record writes the run's key under read.<kind>, as the real one does."""
+        asked = []
+
+        class Pg:
+            REPO, TOKEN = "o/r", "t"
+
+            @staticmethod
+            def api(path):
+                asked.append(path)
+                if "/actions/runs/" in path:
+                    return told
+                return {"workflow_runs": ios_list if "/workflows/ios.yml/" in path else []}
+
+        saved = (fm._gh, fm.record_other)
+        self.addCleanup(lambda: (setattr(fm, "_gh", saved[0]), setattr(fm, "record_other", saved[1])))
+        fm._gh = lambda: Pg
+        seen = []
+
+        def rec(pg, run, kind, cfg, path):
+            seen.append((kind, run["id"]))
+            data = fm.load(path)
+            data.setdefault("read", {}).setdefault(kind, []).append(fm.run_key(run))
+            fm.save(data, path)
+            return [f"read {run['id']}"]
+
+        fm.record_other = rec
+        path = os.path.join(tempfile.mkdtemp(), "fix-me.json")
+        fm.save(fm.blank(), path)
+        import contextlib
+        import io
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = fm.main(["sweep", "--since", "2026-12-17", "--file", path]
+                         + (["--run", argv_run] if argv_run else []))
+        return rc, out.getvalue(), seen, asked, path
+
+    def test_the_told_iphone_run_missing_from_the_finished_list_is_read_and_recorded(self):
+        told = dict(self.IOS_RUN, id=9, head_branch="land/x", event="workflow_dispatch",
+                    created_at="2026-12-17T09:00:00Z")
+        rc, out, seen, asked, path = self.told_sweep([dict(self.IOS_RUN, id=41)], told)
+        self.assertEqual(rc, 0, out)
+        self.assertIn(("iphone", 9), seen)
+        self.assertIn("iPhone run 9: recorded", out)
+        self.assertIn("9.1", fm.load(path)["read"]["iphone"])
+        self.assertIn("/repos/o/r/actions/runs/9", asked)
+
+    def test_the_told_iphone_run_is_read_first_and_never_cut_by_sweep_max(self):
+        older = [dict(self.IOS_RUN, id=100 + i, created_at=f"2026-12-17T0{i % 9}:{i % 60:02d}:00Z")
+                 for i in range(fm.SWEEP_MAX + 5)]
+        told = dict(self.IOS_RUN, id=9, created_at="2026-12-17T23:00:00Z")
+        rc, out, seen, asked, path = self.told_sweep(older + [told], told)
+        self.assertEqual(seen[0], ("iphone", 9))
+        self.assertEqual(len(seen), fm.SWEEP_MAX)
+        self.assertIn("iPhone run 9: recorded", out)
+        self.assertNotIn("/repos/o/r/actions/runs/9", asked, "a run in the finished list is not fetched again")
+
+    def test_a_told_iphone_run_not_finished_ends_the_sweep_red(self):
+        told = dict(self.IOS_RUN, id=9, status="in_progress", conclusion=None)
+        rc, out, seen, asked, path = self.told_sweep([], told)
+        self.assertEqual(rc, 3)
+        self.assertNotIn(("iphone", 9), seen)
+        self.assertIn("could not read iphone run 9: it was not recorded (not finished or not readable); the next "
+                      "sweep tries again", out)
+
+    def test_a_told_iphone_run_on_another_branch_is_named_and_not_red(self):
+        told = dict(self.IOS_RUN, id=9, head_branch="preview/x")
+        rc, out, seen, asked, path = self.told_sweep([], told)
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn(("iphone", 9), seen)
+        self.assertIn("iPhone run 9 is on preview/x: the list reads only main and land/ branches", out)
+
+    def test_the_timer_sweep_never_fetches_a_told_run(self):
+        rc, out, seen, asked, path = self.told_sweep([dict(self.IOS_RUN, id=41)], {}, argv_run=None)
+        self.assertEqual(rc, 0, out)
+        self.assertFalse([a for a in asked if "/actions/runs/" in a], asked)
+        self.assertNotIn("iPhone run 9", out)
+
     def test_the_sweep_job_runs_every_two_hours_and_ends_red_when_a_read_failed(self):
         with open(os.path.join(fm.ROOT, ".github", "workflows", "fix-me.yml"), encoding="utf-8") as f:
             wf = f.read()
         self.assertIn("cron: '41 */2 * * *'", wf)
         job = wf[wf.index("\n  sweep:\n"):]
-        self.assertIn("if: github.event_name == 'schedule'", job)
+        self.assertIn("github.event_name == 'schedule' ||", job)
         self.assertLess(job.index("set -o pipefail"), job.index("fix_me.py sweep"))
         line = next(l.strip() for l in job.splitlines() if "fix_me.py sweep" in l)
         self.assertTrue(line.endswith("|| rc=$?"), line)
@@ -883,10 +1007,38 @@ class KindRecords(unittest.TestCase):
                         "a push that lost the race reads main again and sweeps again")
         self.assertNotIn("\nconcurrency:", wf)
         rec = wf[wf.index("  record:"):wf.index("\n  sweep:\n")]
-        self.assertIn("github.event_name == 'workflow_dispatch' || contains(", rec, "a schedule never starts the record job")
+        self.assertIn("(github.event_name == 'workflow_dispatch' && inputs.sweep != 'true') ||", rec,
+                      "a schedule never starts the record job")
         import ci_scope
         self.assertTrue(ci_scope.is_paper("docs/qa/fix-me.json"),
                         "the sweep's push to main is paperwork: the landing robot never re-tests a land/ branch for it")
+
+    def test_an_iphone_run_end_starts_the_sweep_and_never_the_record(self):
+        # landing-train H: run_end.py starts fix-me.yml with sweep "true" at the end of each iPhone run
+        with open(os.path.join(fm.ROOT, ".github", "workflows", "fix-me.yml"), encoding="utf-8") as f:
+            wf = f.read()
+        rec = wf[wf.index("  record:"):wf.index("\n  sweep:\n")]
+        job = wf[wf.index("\n  sweep:\n"):]
+        self.assertIn("inputs.sweep == 'true'", job)
+        self.assertIn("github.event.workflow_run.name == 'iPhone build (simulator)'", job)
+        self.assertIn("inputs.sweep != 'true'", rec)
+        self.assertIn("github.event.workflow_run.name == 'Device QA (Android emulator)'", rec)
+        self.assertIn('workflows: ["Device QA (Android emulator)", "iPhone build (simulator)"]', wf)
+        lines = wf.splitlines()
+        i = lines.index("      sweep:")
+        self.assertIn('default: "false"', "\n".join(lines[i + 1:i + 9]))
+        # negative: an iPhone run never starts a record of an Android run
+        self.assertNotIn("iPhone build (simulator)", rec)
+        # negative: the sweep job never answers an Android run's end
+        self.assertNotIn("Device QA (Android emulator)", job)
+        self.assertIn("Wait until the iPhone run has finished (landing-train H)", job)
+        self.assertIn('run_end.py wait "$RUN_ID" --max 900 --strict --ends success,failure', job)
+        self.assertIn("steps.done.outputs.go == 'true'", job)
+        self.assertIn('${RUN_ID:+--run "$RUN_ID"}', job)
+        # negative: the timer sweep never waits
+        wait = job[job.index("Wait until the iPhone run has finished (landing-train H)"):]
+        wait = wait[:wait.index("\n      - name:")]
+        self.assertIn("if: github.event_name != 'schedule'", wait)
 
 
 class ReleaseScope(unittest.TestCase):

@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+  <!-- F408: the MettleUp Preview test app never restores old test data, so a reinstall or a cleared app is a fresh phone. -->
+  <application android:allowBackup="false" tools:replace="android:allowBackup"/>
+</manifest>

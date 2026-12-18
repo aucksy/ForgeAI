@@ -132,6 +132,11 @@ section 2 start at apps/mobile/. A test "fails before" means: written first, pus
 - [ ] 3.7 docs and public: privacy notice per design E17 (English and Hindi, the "what goes to your gym" row, the keep
   rows, the "What changed" line), the public copy rebuilt by its usual script, `docs/legal/data-flows.json` entry
   (line 875). Ships with the panel deploy. Proof: the notice test (if any) green and the diff.
+  Date and re-ask (decided 17 Dec 2026, build 1a task 3.4 answer; re-checked at extra high 18 Dec 2026): this change
+  moves "Last updated" in the English and Hindi notices to its deploy day and sets `TERMS_AGREED_VERSION`
+  (apps/mobile/src/shop/joinTerms.ts) to the same date, with a new line in its history comment (test/shop/termsReask.test.ts
+  ties the two). Members are asked to tick once. The "What changed" line names both the desk request (E17) and the
+  TestFlight lines that 1a added without a new date.
 
 ## 4. Tests and UAT (Full lane)
 
@@ -177,5 +182,56 @@ section 2 start at apps/mobile/. A test "fails before" means: written first, pus
   `wi` F425 / F400 / F426, `sources` ["openspec/changes/desk-adds-missing-member"]. Proof: one row per F number.
 - [ ] 5.5 openspec: a fresh agent (not the builder) runs openspec-verify-change and writes verify.md, one row per
   scenario title, with proof and PASS. Proof: verify.md.
+
+## 6. Alerts reach the phones (F434, F436; design E22-E28)
+
+- [ ] 6.1 Live read before (Crispy Curves, gym id 7990a942-57f3-4154-bbaf-935bab0aa342; his standing yes for direct
+  reads; write "direct read" next to it), in the Supabase SQL editor in his personal Chrome window. (a) The gym's
+  messages of 17 Dec: `select created_at, from_gym from gym_talk_messages where gym_id = '<CC>' and created_at::date =
+  '2026-12-17'` (check the column names in 0069 first; read no message text). (b) For the member of that thread:
+  whether her `gym_members` row still exists, and her `member_push_notes` of any kind since 15 Dec with `why_done`.
+  (c) If the reply was to a workout question, name that path's function and whether it calls `_push_note`. Write the
+  time and the answers here. If a gym message path makes no note, stop and report to the main chat (E27).
+- [ ] 6.2 apps/dashboard E22: `src/crm/logic/pushKeepAlive.ts` (hook `usePushKeepAlive`), called from `CrmApp.tsx` on
+  start and on return to the front; marker `mu.push.on` set in the turn-on paths and removed in "Turn off on this
+  device" and sign-out. Test first `test/crm/pushKeepAlive.test.ts`: (a) marker, allowed, server has no row -> one save;
+  (b) marker, same address on the server -> no save call, one `owner_web_push_on` read; (c) address changed -> one
+  save, marker updated; (d) subscription made with an old key -> unsubscribe, subscribe, save; (e) no marker (turned
+  off, or never on) -> nothing; (f) marker of another sign-in or another gym (branch switch) -> nothing; (g)
+  'default' or 'denied' -> no save, no prompt; (h) `browserPushSupport()` not 'yes' -> nothing, no throw; (i) save
+  fails -> no message, one save at the next start. Proof: red then green run ids.
+- [ ] 6.3 apps/dashboard E23: `NeedsYou.tsx` shows the alerts line when the marker is set and permission is 'denied'
+  (`PUSH_WORDS.blocked`) or 2 starts in a row failed (`PUSH_WORDS.off` + `PUSH_WORDS.turnOn`), also when nothing else
+  waits. Test: both cases show it; alerts on hides it; no marker hides it. A changed button needs a used test name
+  (button-name lint). Proof: run id.
+- [ ] 6.4 apps/mobile E24: after the terms tick unpauses saves (`src/shop/termsTickRun.ts`, the
+  `setTermsPaused(false)` branch at line 203), call the push save once. Test first
+  `test/shop/pushTokenAfterTerms.test.ts`: tick done + allowed + switch on -> one save; tick done + not allowed -> no
+  save; iPhone -> no save. Proof: red then green run ids.
+- [ ] 6.5 supabase E25: the 0167 test adds: a number fix makes a `desk_added` note after the link; "Close as not a
+  member" makes the declined note; a member who left gets none. A red declined case: stop and report. Proof: CI
+  supabase job green.
+- [ ] 6.6 Timed live journeys (rule live-server-proof), after the panel deploy and the app release, on his phones (only
+  he has them; they go in the 5.2 "what to try" list). He ticks the new terms on his Android member phone first. The
+  build chat reads each answer in the Supabase SQL editor and writes the date, time and answer here:
+  - L1 He opens the new admin app on his Android phone, then taps "Send a test alert" there. Read right after the tap:
+    `select a.created_at, a.sent_at, a.shown_at, w.updated_at from gym_alerts a join gym_web_push w on w.sub_id =
+    a.sub_id where a.gym_id = '<CC>' and a.kind = 'test_alert' order by a.created_at desc limit 1`. Pass: `shown_at`
+    within 120 s of `created_at`, and `w.updated_at` is the phone's app open (E22 saved it).
+  - L2 His member phone taps "Ask the desk to add me". Read: `select created_at, sent_at, sent_how from gym_alerts
+    where gym_id = '<CC>' and kind = 'desk_ask' order by created_at desc limit 1`. Pass: `sent_at` within 70 s, AND his
+    picture of the Android admin phone's notification with its time (`sent_at` is written before the send, 0076:192,
+    so the picture is the proof of arrival).
+  - L3 The desk updates the number on his Android member's record, then closes a second test request as not a member.
+    Read: `select kind, created_at, done_at, why_done from member_push_notes where gym_id = '<CC>' and created_at >
+    now() - interval '1 hour' order by created_at desc limit 5`. Pass: both notes `sent` within 120 s, AND his picture
+    of each Android notification (`sent` is written before the send, 0054:214).
+  - L4 The owner replies to his Android member's message. Same read. Pass: `gym_reply` `sent` within 120 s, and his
+    picture.
+  - L5 Read: `select platform, count(*) from member_push_tokens where gym_id = '<CC>' group by 1`. Pass: android 1 or
+    more.
+  A miss is a finding: fix it before 5.5. Proof: each read with its date and time, and the pictures.
+- [ ] 6.7 docs: if 6.1 finds a gym message path that makes no note, tell the main chat (a fix outside 0167 needs his
+  yes). E26 (iPhone, F444) and E27 (bell count, Group 3) are already decided (#108). Proof: the line here.
 
 ## Open from build

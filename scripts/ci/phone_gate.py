@@ -739,7 +739,8 @@ def release_scope_of(base, sha):
 # plain-green base, the reds-after-base loop and the T-13 path (R-885).
 SKIPPED_NAME = re.compile(r"\[qa\] PART (\S+) SKIPPED \(partial run\)")
 FLAKY_NAME = re.compile(r"\[qa\] FLAKY ([A-Za-z0-9_-]+):")
-RERUN_RUNS = 3  # partial runs per phone at once: each builds the app, and the account runs 20 jobs at once
+# GitHub Pro runs 40 jobs at once (18 Dec 2026): 6 partial runs per phone keep the share 3 of 20 had
+RERUN_RUNS = 6  # partial runs per phone at once: each builds the app
 RUN_MINUTES_MAX = 240  # one re-run longer than this (a piece stops at 330 min) = a whole round is quicker
 # Minutes per part, to pack the re-runs: qa_shards.PART_MINUTES; for the whole run's own parts the shard times (the
 # A..R chain ~128 min over its 22 parts, run from part A; shard 2's seven parts ~57 min; W 16 min).

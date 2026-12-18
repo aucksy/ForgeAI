@@ -523,6 +523,28 @@ def kind_of(item):
     return item.get("kind") or "android"
 
 
+def list_problems(data, cfg):
+    """PURE. Why a fix-me list breaks the R-1075 rules (empty = valid). Design D2: an android or iphone entry is never
+    a protected flow (those go to protected_reds). Design D3: a panel entry is keyed "<file> > <title>" and is never
+    judged by the phone area map (a panel test name matches no area, which the map reads as protected), and a panel
+    test never goes to protected_reds (Playwright's protected project has no second try)."""
+    import release_scope as rs
+    out = []
+    for e in data.get("entries", []):
+        k = kind_of(e)
+        if k not in KINDS:
+            out.append(f"entry {e.get('flow')!r} has an unknown kind {k!r}")
+        elif k == "panel":
+            if " > " not in (e.get("flow") or ""):
+                out.append(f"panel entry {e.get('flow')!r} is not keyed '<file> > <title>'")
+        elif rs.is_protected_flow(e.get("flow") or "", cfg):
+            out.append(f"{k} entry {e.get('flow')!r} is a protected flow (it belongs in protected_reds)")
+    for r in data.get("protected_reds", []):
+        if kind_of(r) not in KINDS or kind_of(r) == "panel":
+            out.append(f"protected red {r.get('flow')!r} has kind {kind_of(r)!r} (only android or iphone)")
+    return out
+
+
 def run_kind(run):
     """PURE. The kind a finished run records: android (qa-device.yml), iphone (ios.yml), panel (ci.yml); None for any
     other workflow. A run with no workflow path is android (before R-1075 only phone-test runs were recorded)."""
@@ -726,16 +748,19 @@ def record_other(pg, run, kind, cfg, path=LIST_PATH):
     return said
 
 
-def sweep(since, path=LIST_PATH):
+def sweep(since, path=LIST_PATH, must=None):
     """R-1075: record every finished iPhone run (ios.yml) and build check (ci.yml) on main or a land/ branch created
     since `since` (YYYY-MM-DD, never before SWEEP_FIRST_DAY) that the list has not read yet (per run and try), oldest
     first. A run it cannot read is named, kept under "unread" (every report shows it) and tried again by the next
-    sweep. fix-me.yml runs it every 2 hours."""
+    sweep. fix-me.yml runs it every 2 hours. landing-train H: `must` = the iPhone run whose end started this sweep;
+    it is read first (fetched when the finished list does not hold it yet) and the sweep says whether it was
+    recorded ("could not read ..." when not: the job ends red)."""
     import release_scope as rs
     pg = _gh()
     cfg = rs.load_areas()
     said = []
     since = max(since, SWEEP_FIRST_DAY)
+    told = None
     for kind, wf in (("iphone", IOS_WORKFLOW), ("panel", CI_WORKFLOW)):
         runs, page = [], 1
         while True:
@@ -746,8 +771,14 @@ def sweep(since, path=LIST_PATH):
             if len(got) < 100:
                 break
             page += 1
+        if kind == "iphone" and must is not None and not any(r.get("id") == must for r in runs):
+            # phone_gate.api takes only the path; it keeps no memo
+            told = pg.api(f"/repos/{pg.REPO}/actions/runs/{must}")
+            if told.get("status") == "completed" and branch_read(told):
+                runs.append(told)
         read = set(load(path).get("read", {}).get(kind, []))
-        todo = sorted((r for r in runs if run_key(r) not in read), key=lambda r: r.get("created_at") or "")
+        todo = sorted((r for r in runs if run_key(r) not in read),
+                      key=lambda r: (r.get("id") != must, r.get("created_at") or ""))
         said.append(f"{kind}: {len(runs)} finished run(s) on main and land/ branches since {since}; {len(todo)} not "
                     "read yet" + (f"; reading the oldest {SWEEP_MAX} now" if len(todo) > SWEEP_MAX else ""))
         todo = todo[:SWEEP_MAX]
@@ -759,6 +790,15 @@ def sweep(since, path=LIST_PATH):
                 data.setdefault("unread", {}).setdefault(kind, {})[run_key(r)] = str(e)[:200]
                 save(data, path)
                 said.append(f"could not read {kind} run {r.get('id')}: nothing recorded for it ({e})")
+    if must is not None:
+        if any(k.startswith(f"{must}.") for k in load(path).get("read", {}).get("iphone", [])):
+            said.append(f"iPhone run {must}: recorded")
+        elif told is not None and not branch_read(told):
+            said.append(f"iPhone run {must} is on {told.get('head_branch')}: the list reads only main and land/ "
+                        "branches")
+        else:
+            said.append(f"could not read iphone run {must}: it was not recorded (not finished or not readable); the "
+                        "next sweep tries again")
     return said
 
 
@@ -779,7 +819,8 @@ def main(argv=None):
         # R-1070 (critic find 1): a read that failed ends the job red and names the run; never a quiet green.
         try:
             lines = (record(int(a.run), a.file) if a.cmd == "record" else backfill(a.since, a.file)
-                     if a.cmd == "backfill" else sweep(a.since or days_ago(SWEEP_DAYS), a.file))
+                     if a.cmd == "backfill" else sweep(a.since or days_ago(SWEEP_DAYS), a.file,
+                                                       must=int(a.run) if a.run else None))
         except RuntimeError as e:
             print(f"::error::{e}. Nothing was recorded; run this job again when GitHub answers.")
             return 2

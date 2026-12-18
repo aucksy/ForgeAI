@@ -35,9 +35,9 @@
     "G0_family": {"done": true, "evidence": "proposal.md Mentor view and design.md D2"},
     "G1_design": {"done": true, "evidence": "openspec/changes/fixlist-per-kind/design.md"},
     "G2_goldfish": {"done": true, "evidence": "openspec/changes/fixlist-per-kind/review.md (goldfish-critic, 17 Dec 2026)"},
-    "G3_tests_first": {"done": false, "evidence": ""},
-    "G4_build": {"done": false, "evidence": ""},
-    "G5_review": {"done": false, "evidence": ""},
+    "G3_tests_first": {"done": true, "evidence": "tasks.md 1.2: red before (71 tests failures=8 errors=22; 106 failures=2 errors=1; 9 failures=1 errors=4), green after in 1.3"},
+    "G4_build": {"done": true, "evidence": "landed on main 2f9521d and 3e313b3 (tasks 1.6, 2.1); CI run 50163324230 green"},
+    "G5_review": {"done": true, "evidence": "openspec/changes/fixlist-per-kind/verify.md (helper that did not build it, 18 Dec 2026): 40 of 40 PASS"},
     "G6_proven": {"done": false, "evidence": ""},
     "G7_delivered": {"done": false, "evidence": ""}
   }

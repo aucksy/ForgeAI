@@ -207,6 +207,8 @@ jobs:
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_alarm_wait_lint.py'
           python3 scripts/ci/alarm_wait_lint.py
+          # R-1066: a workflow if that compares a step output with '0' also checks the step ran (missing = '0').
+          python3 -m unittest discover -s scripts/ci -p 'test_workflow_missing_output.py'
 
       # R-874 (owner, 3 Dec 2026: test runs kept failing because the TEST was wrong): a new or changed flow line that
       # taps by position fails here; the count of position taps may only go down (scripts/ci/tap-point-baseline.json);
@@ -319,6 +321,8 @@ jobs:
         run: |
           python3 -m pip install --quiet pyyaml || true
           python3 -m unittest discover -s scripts/ci -p 'test_land.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_sweep_gaps.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_cancel_run.py'
           python3 -m unittest discover -s scripts/ci -p 'test_prepush_fast.py'
           python3 -m unittest discover -s scripts/ci -p 'test_test_trust.py'
           python3 -m unittest discover -s scripts/ci -p 'test_ios_flow_lint.py'
@@ -335,7 +339,9 @@ jobs:
           # R-1044: the nightly release tests: never cancel a running whole run, never repeat a tested commit.
           python3 -m unittest discover -s scripts/ci -p 'test_nightly.py'
           # R-1050: the fix-me list, the release scope (area map) and the nightly-green gate path.
-          python3 -m unittest discover -s scripts/ci -p 'test_fix_me.py' && python3 -m unittest discover -s scripts/ci -p 'test_phone_gate.py'
+          # TF-140: one test command per line ("a && b" hid a red test_fix_me.py in a green step under bash -e).
+          python3 -m unittest discover -s scripts/ci -p 'test_fix_me.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_phone_gate.py'
           # R-1070: the qa-labels reader the fix-me list stands on (downloads, the strict read).
           python3 -m unittest discover -s scripts/ci -p 'test_qa_label.py'
           # R-929: also on land/ branches, whose commit is the one the robot puts on main (no CI runs on main then).
@@ -354,6 +360,8 @@ jobs:
           python3 scripts/ci/ci_scope.py --guard
           # R-994 (test-typecheck TF-004, doc-list-missing-row TF-019/039/058): main moves only past the typecheck and the list tests
           python3 -m unittest discover -s scripts/ci -p 'test_cloud_checks_guard_main.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_journeys_last.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_machine_load.py'
 
       # R-887 (T-06, T-08): browser tests move the page clock only through support.mjs (it waits for the page's reads
       # to land first), and the count of bare visible-checks per test file may only go down (use see()). Seconds.
@@ -626,6 +634,9 @@ jobs:
     needs: [scope, inherit]
     if: ${{ !cancelled() && (needs.scope.outputs.level != 'light' || (needs.inherit.result == 'success' && needs.inherit.outputs.ok != 'true')) }}
     name: journeys (${{ matrix.shard }} of 3)
+    permissions:
+      actions: read  # machine-wait: journeys_last.py reads the run's job list
+      contents: read
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -690,17 +701,23 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
           include-hidden-files: true
-
-  # F406 part 3: the 3 parts' pictures (and, after a failure, traces) become one download each, under the names the
-  # specs and people use: dashboard-uat-pictures and admin-journeys-traces. Not a check: a failed merge leaves the
-  # 3 part downloads in place. Each trace part keeps its own folder (its results.json would clash).
-  journeys-pictures:
-    needs: journeys
-    if: ${{ !cancelled() && needs.journeys.result != 'skipped' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
+      # machine-wait (F406 change 10): the part that ends last joins the 3 parts' pictures (and, after a failure,
+      # traces) into one download each, under the names the specs and people use: dashboard-uat-pictures and
+      # admin-journeys-traces. The separate pictures job waited a median 5.4 min for a machine to run 30 s. Not a
+      # check: a failed join leaves the part downloads in place. Each trace part keeps its own folder (its
+      # results.json would clash). When two parts decide at once, the higher part number joins.
+      - name: Is this the last journeys part?
+        id: last
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHARD: ${{ matrix.shard }}
+          JOB_STATUS: ${{ job.status }}
+        run: python3 scripts/ci/journeys_last.py
       - name: One set of UAT pictures (dashboard-uat-pictures)
+        if: ${{ !cancelled() && steps.last.outputs.last == 'true' }}
         continue-on-error: true
         uses: actions/upload-artifact/merge@v4
         with:
@@ -710,7 +727,7 @@ jobs:
           include-hidden-files: true
           delete-merged: true
       - name: One set of failure traces (admin-journeys-traces)
-        if: needs.journeys.result == 'failure'
+        if: ${{ !cancelled() && steps.last.outputs.traces == 'true' }}
         continue-on-error: true
         uses: actions/upload-artifact/merge@v4
         with:
@@ -800,7 +817,7 @@ jobs:
   # GitHub's own events; a person's run re-run by the workflow key is told too), never for a timer run, and it never
   # turns the run red (continue-on-error on the job; tell keeps inside about 90 s). Its needs list every other job of this file (scripts/ci/test_run_end.py checks it).
   tell-robot:
-    needs: [scope, inherit, check, mobile, mobile-zones, panel, journeys, journeys-pictures, database, razorpay-test-mode]
+    needs: [scope, inherit, check, mobile, mobile-zones, panel, journeys, database, razorpay-test-mode]
     if: ${{ always() && github.event_name != 'schedule' && (github.actor == 'github-actions[bot]' || github.triggering_actor == 'github-actions[bot]') && contains(github.workflow_ref, '/.github/workflows/ci.yml@') }}
     continue-on-error: true
     runs-on: ubuntu-latest

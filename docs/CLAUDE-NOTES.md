@@ -7,6 +7,72 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-1098. Gym alerts (#108): iPhone alerts yes, no second ask, bell count with Group 3 - 18 Dec 2026
+
+He said (main chat, 18 Dec 2026): "In the terms and conditions screen, we are asking them to receive messages from the
+gym. So do we really have to ask them again? Yeah, I'll go with both of your picks, except for the second number. Tell
+me if a second permission is required, because we have these toggles enabled by default, and I do remember that when
+the person does, at some point I'd remember there the default Android pop-up also pops up to allow notifications."
+Done: read the code on origin/main. He is right: after the join (GymFirstJoin.tsx and gymFirstApi.ts), when the
+"Messages from my gym" switch is on (on by default), the app calls ensureAlertPermission(), which shows Android's own
+pop-up once (if Android still can). So no second question. The planning chat's claim "the Android app never asks
+members to allow gym alerts" was wrong; it was told. Tracker #108 DECIDED: 1 A (new row F444, iPhone gym alerts, Group 1
+right after 1b, same switch then the iPhone pop-up), 2 no new ask, 3 A (bell count, Group 3, noted on F436).
+Then (F438 chat 7b8d92ef, 18 Dec 2026 13:55 IST), on the F444 plan (#109): "F444: all my picks". Done: Owner yes and
+DECIDED lines in openspec/changes/iphone-gym-alerts (proposal Gate, design R13, task 6.6): 1 A (our server sends to
+Apple), 2 A ("Pick a file" in his key box), 3 B (tell owners 7 days ahead, no re-accept, no migration). #109 DECIDED
+with his 3 Apple setup tasks; row F444 Planned (after 1b). The main chat that owns the onboarding queue was told.
+
+## R-1097. His yes on part 1b, and the root cause of my "Needs you: nothing now" miss - 18 Dec 2026
+
+He said (main chat, 18 Dec 2026, 12:41 IST): "So there is a new rule in the framework. If there is a time lost for any
+miss or mistake, it gets reported and it gets looked into, and then the framework to be updated to ensure it never
+happens again. So what is your RCA on this miss? and Yes all 3 picks"
+Done: his yes is in the Gate of openspec/changes/desk-adds-missing-member (question 1 A names live database changes
+0167, and 0153 and 0161 if not live; question 2 A, owner only; question 3 A, the board as drawn). Tracker rows F400,
+F425 and F426 say so. The rule he named is his existing hard rule log-every-improvement-chance (18 Dec 2026); no new
+rule saved. Root cause and the fix that waits for his yes: D:/Brain/Dev-Framework/misses-log.md (18 Dec entry) and
+docs/TIME-LOST/other-time-lost.md (18 Dec entry).
+Then he asked (same turn): "There were 24 issues that I shared in one go, and I asked you to collate everything that is
+related to onboarding. So I just wanted to double check that you have indeed planned everything that is related to
+onboarding in this 1A and 1B and have not missed out on anything."
+Checked all 24 against 1a, 1b and F396: 12 notes are in them (1a: #2 #3 #4 #5 pop-up #9 #14 #19 #20 #21; 1b: #6 #7 #8;
+F396 adds the "already has the app" path of #19). Gap found: 1b tells the desk (bell and admin phone) and the member
+(Android push) through the same alerts that #15 (F434) and #18 (F436) say do not arrive. Decided by me under his 18 Dec
+words ("anything that has to do with getting the onboarding journey out, we are doing all of it"): F434 and F436 move
+from Group 3 into Group 1, part 1b. It finishes what his 1b yes approved (the desk and the member are told), with no
+new screen. The planning chat adds them to 1b (openspec-update-change, critic on the delta). Left where he put them: #11
+#12 #13 pay to join (Group 2, his 17 Dec order), #5 logo as app icon F424 and #10 crop F428 and #16 F435 (backlog, his
+words), #17 location (Group 4), #22-24 pause plan (Group 3), #1 routine save (Group 5).
+
+## R-1096. "Start again" moves on the waiting screen: backlog it; testing decisions only for this work - 18 Dec 2026
+
+He said (main chat, 18 Dec 2026): "This start again issue, backlog it for now. And no, I don't want all testing decisions to be Claude's as a hard rule. I only meant the current work that we are doing to optimize the testing framework. Only during current work, take all the right decisions to achieve the goal that I've shared. In future, I will have to test the new framework."
+Done: F441 added to the feature backlog (Planned, not picked up). No rule saved: during the F406 testing-framework work, Claude and the testing chat make every testing decision; after it, testing questions may go to him again. He will test the new framework himself. Same day: he paid for GitHub Pro (40 jobs at once, Mac stays 5), the repo stays public, a normal rule plan-shows-cloud-wait was saved, and F442 (outage alarm runs only a few times a day) was added as serious.
+
+## R-1092. His F396 yes, the onboarding switch, the live-server proof rule, and the 1a faulty tests - 18 Dec 2026
+
+**His words (main intake chat, 18 Dec 2026):** "First of all, I want the faulty test situation logged in the file
+that is called time lost because of faulty test in the docs folder, and then also share the details of it to this
+chat called faulty tests root cause and a framework, and I'll talk to it about it." / "Okay, so okay, I approve the
+F396 plan, trusting your decisions there." / On when 1a's Android QR-to-Play switch goes on: "it's part of onboarding
+journey, isn't it? And I told you that is my first priority. The onboarding journey on both phone needs to be
+perfected so I can start onboarding real gym members. So you don't have to ask me when it does go on. It is the
+priority. So anything that has to do, with getting the onboarding journey out, we are doing all of it." / On the
+proposed rule: "Okay, pick it as a normal rule, but if it has costed us time and money, then I just want to ensure
+that normal rule will be followed."
+
+**What I did:**
+- The 3 faulty tests of the 1a build (branch build/r1081-onboarding, numbered TF-123..125 there) are now on main as
+  TF-132, TF-133, TF-134 in docs/TIME-LOST/time-lost-to-faulty-tests.md and docs/qa/test-faults.jsonl (main already
+  had a different TF-123; TF-126..131 are taken on other branches). The 1a build chat drops its own 3 rows when it
+  takes main, so they land once.
+- Sent the details to the chat "Faulty tests: root cause and a framework to end them".
+- F396 (gym-links-open-the-app): his yes passed to the planning chat for its Gate. The switch timing is ours to
+  decide inside the onboarding work; no more asks to him on onboarding timing.
+- Rule live-server-proof (normal): openspec/config.yaml (a tasks rule and the archive rule), the quality playbook,
+  and D:/Brain/How I Like Things/live-server-proof.md.
+
 **17 Dec 2026 evening: HIS ANSWERS to #105 questions 2 and 3 (intake chat), quoted exactly:** "Yeah, let's close the money gap
 after the onboarding journey, but let's not start it alongside it. I want to ensure that we will have enough limit left to close
 the onboarding journey first, but right after it, this gotta be something we pick up next" and "Yeah, I agree. QR can be a backup
@@ -36,7 +102,7 @@ He said (18 Dec ~08:25 IST, F438 chat): "Yes, go with all of the picks you have,
    routine, or the member follows a plan; having routines alone does not move it.
 4. Rule change: "iPhone designs are only needed when there's something major changing, and only that design will be
    shown part of the whole package ... same goes for prototypes". Exact edits drafted in tracker #107; waiting for his
-   yes (rule 9). Not applied yet.
+   yes (rule 9). He said "Yes, make them" (18 Dec ~09:05 IST): edits made, 14 iPhone copies removed from the board.
 Gates: Owner yes line written in both proposals. Board version 1797562966-32b1. Build starts in a fresh chat.
 
 ## R-1083. F438 first routine: body parts first, save it as a routine at Finish - 17 Dec 2026

@@ -48,7 +48,7 @@ jobs:
   # R-963 (owner, 10 Dec 2026: "make them faster without paying anything" ... "Yes, build it"): the run was ONE job on
   # one Mac, every check in a row (trial 48426537054: 282 min; a stuck Plus step held every check behind it). Now job
   # `build` makes the app once and hands it on as a file (artifact iphone-app, 1 day); job `flows` runs the check
-  # groups side by side, each on its own free Mac (public repo; the free plan runs 5 Macs at once). The checks, their
+  # groups side by side, each on its own free Mac (public repo; GitHub Pro also runs 5 Macs at once). The checks, their
   # words and their pass rules are unchanged. Design: docs/designs/R-963.md.
   build:
     runs-on: ${{ inputs.mac || 'macos-26' }}
@@ -1135,7 +1135,7 @@ jobs:
         id: share_r858
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-share-r858,')
         continue-on-error: true
-        timeout-minutes: 32
+        timeout-minutes: 45
         working-directory: ${{ env.OUT }}/shots
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
@@ -1148,7 +1148,7 @@ jobs:
           if [ $rc -eq 0 ]; then
             echo "simulator clock before: $(xcrun simctl spawn "$UDID" date)"
             sudo systemsetup -setusingnetworktime off >/dev/null 2>&1
-            sudo date -u "$(date -u -v+1d +%m%d%H%M%Y.%S)"
+            sudo date -u "$(date -u -v+1d +%m%d%H%M%Y.%S)" && touch "$RUNNER_TEMP/r858-clock-ahead"
             echo "simulator clock one day on: $(xcrun simctl spawn "$UDID" date)"
             maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-share-r858-b.yaml" \
               --test-output-dir "$OUT/maestro-r858" --debug-output "$OUT/maestro-r858" > "$OUT/maestro-r858-b.log" 2>&1
@@ -1178,6 +1178,7 @@ jobs:
             fi
             sudo date -u "$(date -u -v-1d +%m%d%H%M%Y.%S)"
             sudo systemsetup -setusingnetworktime on >/dev/null 2>&1
+            rm -f "$RUNNER_TEMP/r858-clock-ahead"
             echo "clock back: $(date -u)"
           fi
           set -e
@@ -1186,6 +1187,22 @@ jobs:
           ls -la "$OUT/shots" | grep "ios-5" || true
           if [ $rc -ne 0 ]; then echo "::error::the R-858 share picture flows failed (exit $rc), see maestro-r858-*.log"; fi
           exit $rc
+
+      - name: Put the Mac clock back after the share step (R-858)
+        if: always() && steps.share_r858.outcome != 'skipped'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          # machine-wait (F406 change 10): a share step stopped by its limit never reaches its own clock-back lines,
+          # and every later step then ran one day ahead. The marker exists only while the clock is ahead.
+          if [ -f "$RUNNER_TEMP/r858-clock-ahead" ]; then
+            sudo date -u "$(date -u -v-1d +%m%d%H%M%Y.%S)"
+            sudo systemsetup -setusingnetworktime on >/dev/null 2>&1
+            rm -f "$RUNNER_TEMP/r858-clock-ahead"
+            echo "clock put back: $(date -u)"
+          else
+            echo "the share step left the clock as it was"
+          fi
 
       # R-783 G5 (3 Dec 2026): pictures of the cards R-783 made solid white (Your gym, What my gym can see, this
       # month's report), with the member the gate QR flow put in a gym. Pictures only: it never fails the run.

@@ -152,7 +152,7 @@ class FasterCheck(unittest.TestCase):
         self.assertEqual(inherit["Take its built dashboard"]["with"]["name"], "dashboard-dist")
         part = self.steps("journeys")["Admin journeys - UAT pictures"]["with"]["name"]
         self.assertEqual(part, "dashboard-uat-pictures-${{ matrix.shard }}")
-        merged = {s.get("name"): s for s in self.jobs["journeys-pictures"]["steps"]}
+        merged = self.steps("journeys")  # machine-wait: the last journeys part joins them
         m = merged["One set of UAT pictures (dashboard-uat-pictures)"]["with"]
         self.assertEqual((m["name"], m["pattern"]), ("dashboard-uat-pictures", "dashboard-uat-pictures-*"))
         tr = merged["One set of failure traces (admin-journeys-traces)"]["with"]
@@ -160,19 +160,46 @@ class FasterCheck(unittest.TestCase):
         for w in (m, tr):  # the parts' folders start with a dot (.results): without this the merge keeps nothing
             self.assertIs(w.get("include-hidden-files"), True, w["name"])
         self.assertIs(tr.get("separate-directories"), True, "each part's results.json keeps its own folder")
-        self.assertTrue(self.jobs["journeys-pictures"]["if"].startswith("${{ !cancelled()"), "a cancelled run stops")
+        for name in ("Is this the last journeys part?", "One set of UAT pictures (dashboard-uat-pictures)",
+                     "One set of failure traces (admin-journeys-traces)"):
+            self.assertTrue(merged[name]["if"].startswith("${{ !cancelled()"), f"a cancelled run stops: {name}")
+
+    def test_the_last_journeys_part_joins_the_pictures(self):
+        # machine-wait (F406 change 10): the separate pictures job waited a median 5.4 min for a machine to run 30 s
+        self.assertNotIn("journeys-pictures", self.jobs)
+        job = self.jobs["journeys"]
+        self.assertEqual(job.get("permissions"), {"actions": "read", "contents": "read"})
+        order = ["Admin journeys - traces of a failure", "Admin journeys - UAT pictures",
+                 "Is this the last journeys part?", "One set of UAT pictures (dashboard-uat-pictures)",
+                 "One set of failure traces (admin-journeys-traces)"]
+        self.assertEqual([s.get("name") for s in job["steps"] if s.get("name") in order], order)
+        st = self.steps("journeys")
+        last = st["Is this the last journeys part?"]
+        self.assertEqual(last.get("id"), "last")
+        self.assertIs(last.get("continue-on-error"), True)
+        self.assertEqual(last.get("timeout-minutes"), 3)
+        self.assertIn("scripts/ci/journeys_last.py", last["run"])
+        self.assertIn("steps.last.outputs.last == 'true'", st[order[3]]["if"])
+        self.assertIn("steps.last.outputs.traces == 'true'", st[order[4]]["if"])
+        for name in order[3:]:
+            self.assertIs(st[name].get("continue-on-error"), True, name)
+            self.assertEqual(st[name]["uses"], "actions/upload-artifact/merge@v4", name)
+        self.assertNotIn("journeys-pictures", self.jobs["tell-robot"]["needs"])
+        import journeys_last as jl  # machine-wait: journeys_last.py finds the other parts' steps by these names
+        self.assertEqual([jl.UPLOAD, jl.DECIDE, jl.JOIN], order[1:4])
 
     def test_the_deploy_takes_only_a_build_whose_panel_checks_passed(self):
         self.assertEqual(self.steps("panel")["Keep the built dashboard for the deploy"]["if"], "success()")
 
-    def test_one_run_uses_at_most_9_machines_at_once(self):
-        # GitHub runs at most 20 jobs at once for the whole account (plan review B4): two runs side by side still fit.
-        small = ("scope", "inherit", "journeys-pictures")  # seconds long, before or after the others
+    def test_one_run_uses_at_most_11_machines_at_once(self):
+        # GitHub Pro runs 40 jobs at once (18 Dec 2026): two whole phone runs take 18, so two build checks side by
+        # side fit at 11 each.
+        small = ("scope", "inherit")  # seconds long, before or after the others
         # R-1077: tell-robot needs every other job, so it starts only after all of them have ended (seconds long).
         small += ("tell-robot",)
         n = sum(len(j.get("strategy", {}).get("matrix", {}).get("shard", [1])) for k, j in self.jobs.items()
                 if k not in small)
-        self.assertLessEqual(n, 9, n)
+        self.assertLessEqual(n, 11, n)
 
     def test_only_a_land_branch_stops_its_own_older_run(self):
         c = self.ci["concurrency"]

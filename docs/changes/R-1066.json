@@ -29,7 +29,10 @@
     "scripts/ci/test_ios_flow_lint.py",
     "scripts/ci/test_prepush_fast.py",
     "scripts/ci/test_test_faults.py",
-    "scripts/ci/test_test_trust.py"
+    "scripts/ci/test_test_trust.py",
+    "apps/mobile/qa/sub-ios-inuse-close.yaml",
+    "apps/mobile/qa/ios-rest-alert-denied.yaml",
+    "apps/mobile/qa/sub-inuse-close.yaml"
   ],
   "screens": [],
   "neighbour_screens": [],
@@ -55,12 +58,12 @@
       "evidence": "review.md (goldfish-critic, 16 Dec 2026)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "scripts/ci/test_test_trust.py (6), scripts/ci/test_ios_flow_lint.py (3), UnexplainedRedsExpire in scripts/ci/test_test_faults.py (4), UnexplainedRedsStopPushes in scripts/ci/test_prepush_fast.py (5); all run in ci.yml check job"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI run 49861256399 green on land/flaky-fence (commit 92bb66212)"
     },
     "G5_review": {
       "done": false,

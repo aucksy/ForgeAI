@@ -30,6 +30,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+REAL_APP_ERRORS = os.path.join(HERE, "fixtures", "real_app_errors.txt")
 LOG_PATH = "docs/qa/test-faults.jsonl"
 LOG_START = "2026-12-05T18:30:00Z"  # 6 Dec 2026 00:00 IST
 
@@ -58,6 +59,8 @@ CAUSES = {
     "whole-run-cancelled": "a new whole run cancelled a running one that only needed a partial re-run",
     "test-reads-live-data": "a unit test read a live data file of the repo (docs/qa/fix-me.json) that a later commit "
                             "filled with real data; lock: the test module reads an empty copy instead (setUpModule)",
+    "test-flags-designed-app-line": "a phone-test scan rule failed a line the app writes by design (the server "
+                                    "fallback); lock: the exact allow line and its test",
     "inherited-red": "red only because main was already red from an earlier incident (same failure)",
     "cloud-machine": "the cloud emulator, simulator or runner failed (no app or test fault)",
     "unknown": "not found yet: look again before the next release",
@@ -140,6 +143,53 @@ def row_problems(r):
             p.append("'n/a: app bug' is a lock only on an APP_BUG row (R-993): build the lock or write owed:R-<card>")
     if "run_minutes" in r and not isinstance(r["run_minutes"], (int, float)):
         p.append("run_minutes must be a number (filled by: test_faults.py minutes)")
+    if "line" in r:
+        p.extend(line_problems(r["line"]))
+    return p
+
+
+# landing-train C.6: a row's "line" relabels a matching CAUGHT ERROR scan row as WRONG TEST (qa_label.known_faulty),
+# so a pattern that is broken, too broad or matches a real app error is refused here and skipped there.
+_REAL_LINES = None
+_BROAD_TOKENS = (".*?", ".+?", ".*", ".+", "\\S+", "\\S*", "\\w+", "[^)]*")
+_PATTERN_CHARS = "\\()[]{}|^$.?*+"
+
+
+def _real_lines():
+    """The non-empty lines of REAL_APP_ERRORS (read once), or None when the file is missing."""
+    global _REAL_LINES
+    if _REAL_LINES is None:
+        try:
+            with open(REAL_APP_ERRORS, encoding="utf-8") as f:
+                _REAL_LINES = [l for l in f.read().splitlines() if l.strip()]
+        except OSError:
+            return None
+    return _REAL_LINES
+
+
+def line_problems(line, real=None):
+    """PURE but for the cached fixture read. Why a fault row's "line" pattern is refused (empty = fine)."""
+    try:
+        re.compile(line)
+    except re.error:
+        return ["line must be a valid Python pattern"]
+    p = []
+    if not line.startswith("CAUGHT ERROR"):
+        p.append("line must start with CAUGHT ERROR: only caught-error rows can be relabelled")
+    plain = line
+    for t in _BROAD_TOKENS:
+        plain = plain.replace(t, "")
+    plain = "".join(c for c in plain if c not in _PATTERN_CHARS)
+    if len(plain) < 20:
+        p.append("line is too broad: at least 20 plain characters")
+    if real is None:
+        real = _real_lines()
+        if real is None:
+            p.append("fixtures/real_app_errors.txt is missing")
+            return p
+    hit = next((x for x in real if re.search(line, x)), None)
+    if hit is not None:
+        p.append("line also matches a real app error: " + hit)
     return p
 
 
@@ -184,7 +234,7 @@ TESTS_AREA = re.compile(r"^(apps/|deploy/|packages/|supabase/)|(\.test|\.spec)\.
 PHONE_WORKFLOWS = ("qa-device.yml", "qa-journeys.yml", "ios.yml", "ios-release.yml")
 TEST_CAUSES = ("flow-scroll", "flow-timing", "part-leans-on-earlier-part", "new-test-not-run-alone",
                "fixture-fixed-date", "test-expects-old-words", "test-missing-native-stub", "test-typecheck",
-               "outside-service-blip")
+               "outside-service-blip", "test-flags-designed-app-line")
 CHECK_CAUSES = ("checker-reads-system-ui", "checker-wrong-rule", "whole-run-cancelled")
 AREA_NAMES = {"phone": "app code or phone tests (apps/mobile/src/, apps/dashboard/src/, apps/dashboard/e2e-live/, "
                        "apps/mobile/qa/, .maestro/)",
@@ -406,7 +456,185 @@ def run_minutes(run_ids):
     return round(total, 1)
 
 
-def scan_lines(since, rows):
+# machine-wait (F406 change 10): fault numbers never clash across branches. Each chat took "the highest number on
+# my branch plus 1", so 4 numbers named different faults on different branches (18 Dec 2026).
+RENUMBER = "run python3 scripts/ci/test_faults.py renumber"
+TF_REF = r"(?<![A-Za-z0-9])TF-{}(?!\d)"
+
+
+def git_out(root, *args):
+    """stdout of one git command run in `root` (raises on failure)."""
+    return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8",
+                          check=True).stdout
+
+
+def tf_number(rid):
+    """The number in "TF-<n>", or None. PURE."""
+    m = re.fullmatch(r"TF-(\d+)", str(rid or ""))
+    return int(m.group(1)) if m else None
+
+
+def same_fault(a, b):
+    """True when two rows are one fault: they share a run id, or have the same date and signature. PURE."""
+    if set(a.get("runs") or []) & set(b.get("runs") or []):
+        return True
+    return a.get("date") == b.get("date") and a.get("signature") == b.get("signature")
+
+
+def next_number(*row_lists):
+    """1 + the highest TF number in any of the row lists (1 when there is none). PURE."""
+    nums = [tf_number(r.get("id")) for rows in row_lists for r in rows]
+    return 1 + max([n for n in nums if n is not None] or [0])
+
+
+def id_problems(rows, main_rows):
+    """Lines for clashing fault numbers: a number on 2+ rows, or one main holds for another fault. PURE."""
+    out, count = [], {}
+    for r in rows:
+        count[r.get("id")] = count.get(r.get("id"), 0) + 1
+    for rid in sorted((k for k, n in count.items() if n > 1), key=str):
+        out.append(f"{rid} is used by {count[rid]} rows in the fault log: {RENUMBER}")
+    main_by_id = {m.get("id"): m for m in main_rows}
+    named = set()
+    for r in rows:
+        rid, m = r.get("id"), main_by_id.get(r.get("id"))
+        if m is not None and not same_fault(r, m) and rid not in named:
+            named.add(rid)
+            out.append(f"{rid} on this branch is another fault than {rid} on main "
+                       f"({str(m.get('signature', ''))[:80]}): {RENUMBER}")
+    return out
+
+
+def rows_at(ref, root=ROOT):
+    """The fault log's rows at a git ref; [] when the ref has no readable log."""
+    try:
+        return load(git_out(root, "show", f"{ref}:{LOG_PATH}"))
+    except Exception:  # noqa: BLE001 a branch without a readable log takes no numbers
+        return []
+
+
+def land_refs(root=ROOT):
+    """Every refs/remotes/origin/land/* ref; [] when git cannot list them."""
+    try:
+        return git_out(root, "for-each-ref", "--format=%(refname)", "refs/remotes/origin/land/").split()
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def taken_rows(root=ROOT):
+    """The rows on origin/main and on every origin/land/* branch: their numbers are taken."""
+    out = rows_at("refs/remotes/origin/main", root)
+    for ref in land_refs(root):
+        out += rows_at(ref, root)
+    return out
+
+
+def rewrite_added_lines(root, pairs, out=print):
+    """Rewrite each (old, new) number in the lines this branch added to its other changed files. Returns the count."""
+    if not pairs:
+        return 0
+    base = git_out(root, "merge-base", "HEAD", "refs/remotes/origin/main").strip()
+    done = 0
+    for name in git_out(root, "diff", "--name-only", base).splitlines():
+        full = os.path.join(root, name)
+        if not name or name == LOG_PATH or not os.path.isfile(full):
+            continue
+        added = set()
+        for h in re.finditer(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", git_out(root, "diff", "-U0", base, "--", name),
+                             re.M):
+            start = int(h.group(1))
+            added.update(range(start, start + int(h.group(2) or 1)))
+        if not added:
+            continue
+        try:
+            with open(full, encoding="utf-8", newline="") as f:
+                text = f.read().splitlines(keepends=True)
+        except UnicodeDecodeError:
+            continue
+        changed = False
+        for k in sorted(added):
+            if k - 1 >= len(text):
+                continue
+            line = text[k - 1]
+            for old, new in pairs:
+                line = re.sub(TF_REF.format(re.escape(old[3:])), new, line)
+            if line != text[k - 1]:
+                out(f"  rewrote {name} line {k}: {text[k - 1].strip()[:80]}")
+                text[k - 1] = line
+                changed = True
+                done += 1
+        if changed:
+            with open(full, "w", encoding="utf-8", newline="") as f:
+                f.write("".join(text))
+    return done
+
+
+def renumber(root=ROOT, out=print):
+    """Give each fault row whose number clashes a new number (machine-wait). Returns how many rows changed; -1 when
+    the log has a line that is not a row (nothing is written then). The rules are in design D3."""
+    path = os.path.join(root, LOG_PATH)
+    with open(path, encoding="utf-8", newline="") as f:
+        lines = f.read().splitlines(keepends=True)
+    rows = []
+    for i, line in enumerate(lines, 1):
+        if not line.strip():
+            rows.append(None)
+            continue
+        try:
+            rows.append(json.loads(line))
+        except ValueError:
+            out(f"line {i} of {LOG_PATH} is not a fault row (a merge marker?): fix the file first; nothing was changed")
+            return -1
+    main_text = git_out(root, "show", f"refs/remotes/origin/main:{LOG_PATH}")
+    main_lines = {x.rstrip("\r\n") for x in main_text.splitlines() if x.strip()}
+    main_rows = load(main_text)
+    main_by_id = {m.get("id"): m for m in main_rows}
+    is_main = [r is not None and lines[i].rstrip("\r\n") in main_lines for i, r in enumerate(rows)]
+    held = {r.get("id") for i, r in enumerate(rows) if is_main[i]}
+    nxt = next_number([r for r in rows if r], main_rows, taken_rows(root))
+    changes, rewritten = [], set()  # (old, new, line index, rewrite references)
+    for i, r in enumerate(rows):
+        if r is None or is_main[i]:
+            continue
+        rid, m = r.get("id"), main_by_id.get(r.get("id"))
+        if m is not None and not same_fault(r, m):
+            changes.append((rid, f"TF-{nxt:03d}", i, rid not in rewritten))
+            rewritten.add(rid)
+            nxt += 1
+        elif rid in held:
+            if m is not None:
+                out(f"{rid}: this branch's line and main's line are one fault; keep one of the two lines by hand")
+                continue
+            changes.append((rid, f"TF-{nxt:03d}", i, False))
+            nxt += 1
+        else:
+            held.add(rid)
+    if not changes:
+        out("nothing to renumber")
+        return 0
+    for old, new, i, refs in sorted(changes, key=lambda c: c[3]):  # own-number changes first, then rewrites
+        sig = str(rows[i].get("signature", ""))[:60]
+        if refs:
+            for j, line in enumerate(lines):
+                if rows[j] is not None and not is_main[j]:
+                    fixed = re.sub(TF_REF.format(re.escape(old[3:])), new, line)
+                    if fixed != line and j != i:
+                        out(f"  rewrote {LOG_PATH} line {j + 1}")
+                    lines[j] = fixed
+            out(f"renumbered {old} -> {new} ({sig}): main holds {old} for another fault")
+        else:
+            lines[i] = re.sub(r'("id"\s*:\s*")' + re.escape(old) + '"', lambda mm: mm.group(1) + new + '"', lines[i],
+                              count=1)
+            out(f"renumbered {old} -> {new} ({sig}); references to {old} were not changed: they could mean the "
+                f"first {old} row or this one, so fix them by hand")
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write("".join(lines))
+    rewrite_added_lines(root, [(o, n) for o, n, _, refs in changes if refs], out)
+    out("Commit messages that name an old number keep it: git history is not rewritten. Now commit and push.")
+    return len(changes)
+
+
+def scan_lines(since, rows, taken=()):
     """(ok, lines). ok False when unsorted incidents exist or the runs cannot be read."""
     try:
         runs = fetch_runs(since)
@@ -418,7 +646,7 @@ def scan_lines(since, rows):
     cancelled = sum(1 for r in runs if r.get("conclusion") == "cancelled")
     lines = [f"checked {len(runs)} guarding runs since {since}: {len(incs)} red incidents, {len(left)} unsorted, "
              f"{cancelled} cancelled runs"]
-    nxt = 1 + max([int(r["id"][3:]) for r in rows if str(r.get("id", "")).startswith("TF-")] or [0])
+    nxt = next_number(rows, taken)  # machine-wait: numbers on main and on every land/ branch are taken too
     for i in left:
         lines.append(f"UNSORTED: {i['workflow']} {i['date']} runs {i['runs']} ({i['sha']} {i['title'][:60]}) "
                      f"failed: {i['signature'][:200]}")
@@ -445,16 +673,26 @@ def main(argv=None):
     except Exception:  # noqa: BLE001
         pass
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["scan", "report", "check", "overdue", "weekly", "minutes"])
+    ap.add_argument("cmd", choices=["scan", "report", "check", "overdue", "weekly", "minutes", "renumber"])
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--since")
     ap.add_argument("--days", type=int, default=30)
     ap.add_argument("--ref", default="origin/main")
     a = ap.parse_args(argv)
     rows = log_rows(a.ref) if a.ref != "WORKTREE" else load(open(os.path.join(ROOT, LOG_PATH), encoding="utf-8").read())
+    if a.cmd == "renumber":  # machine-wait: fault numbers that clash with main's get new ones
+        try:
+            n = renumber()
+        except subprocess.CalledProcessError as e:
+            print(f"renumber could not run git ({' '.join(str(x) for x in e.cmd[:3])}): run git fetch origin, then "
+                  f"try again")
+            return 1
+        return 1 if n < 0 else 0
     if a.cmd == "check":
         bad = [(r.get("id"), p) for r in rows for p in row_problems(r)]
         bad += [("lock", p) for p in lock_commit_problems(rows)]
+        main_rows = rows if a.ref == "origin/main" else rows_at("refs/remotes/origin/main")
+        bad += [("id", p) for p in id_problems(rows, main_rows)]  # machine-wait: numbers that clash
         for rid, p in bad:
             print(f"BAD ROW {rid}: {p}")
         print("ok" if not bad else f"{len(bad)} problems")
@@ -498,7 +736,7 @@ def main(argv=None):
         for l in report(rows, days=a.days, lock_dates=lock_dates(rows)):
             print(l)
         return 0
-    ok, lines = scan_lines(a.since or last_tag_time(), rows)
+    ok, lines = scan_lines(a.since or last_tag_time(), rows, taken_rows())
     for l in lines:
         print(l)
     return 0 if ok else 1

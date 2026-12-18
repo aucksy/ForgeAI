@@ -16,7 +16,7 @@ run in some job, under the same name and with the same command.
 #### Scenario: a code push runs every heavy job
 - **WHEN** a push changes a file under apps/
 - **THEN** the CI run has the jobs check, mobile, mobile-zones, panel, journeys (1 of 3) to journeys (3 of 3),
-  journeys-pictures, database and razorpay-test-mode, and each heavy job runs its steps
+  database and razorpay-test-mode, and each heavy job runs its steps
 
 #### Scenario: still works: a light push inherits as before
 - **WHEN** a push changes only docs/ and the branch's last full push run passed
@@ -39,7 +39,8 @@ run in some job, under the same name and with the same command.
 
 #### Scenario: two build checks side by side fit the account
 - **WHEN** test_cloud_checks_guard_main.py counts the jobs of one build check that run at the same time
-- **THEN** they need at most 9 machines, so two build checks fit in the 20 jobs GitHub runs at once for the account
+- **THEN** they need at most 11 machines, so two build checks and two whole phone runs fit in the 40 jobs GitHub
+  Pro runs at once for the account (machine-wait, 18 Dec 2026)
 
 ### Requirement: A newer push stops only its own branch's older check
 
