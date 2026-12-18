@@ -414,15 +414,23 @@ and re-runs. They measure different things and are not compared here; each numbe
 11. Decision 39 (planning chat, 18 Dec 2026, under item 1): A batched landing; B no rebase while phone tests run; C
     exact allow rule; D free wake first; E one named cancel command; F missing fault rows first.
 12. Decision change (coordinator, 18 Dec 2026, from the 40-job replay): A and B dropped; G added; one push. F is one
-    new faulty-test row for the whole fallback class (5 runs); the land/flaky-fence rows (TF-121, TF-124) are never
-    touched.
+    new faulty-test row for the whole fallback class (5 runs); the land/flaky-fence rows (TF-121, and TF-124, which
+    is TF-136 since that change landed on 18 Dec 2026) are never touched.
 13. His F406 yes (16 Dec 2026, about 22:30 IST, CLAUDE-NOTES line 139): "I just do not want to say that a cloud test
     run failed because of a faulty test ever again. That is the goal." Decisions C, F and G.
 14. R-884 (his words, 4 Dec 2026): "I just don't want time wasted in incorrect test cases." The re-run robot re-runs
     only cloud-machine reds now; decision G widens it for land/ branches to every red with no app-bug row.
 
-Searched in the specs step (18 Dec 2026): CLAUDE-NOTES (status notes only, besides item 13). Not searched yet: the
-tracker row's questions and the old change cards in docs/changes (left for the design step).
+15. R-1050 (his release-speed change, Dec 2026): the automatic fix-me list of flaky tests. A part red and then green
+    after a re-run, by a person or by the re-run robot, is listed flaky (spec "still works: the fix list").
+16. R-956 (Dec 2026): an iPhone run whose app does not start gets one longer start-up wait and one retry inside the
+    run, before any red. G does not touch it (spec "still works: the iPhone start-up retry").
+
+Searched in the specs step (18 Dec 2026): CLAUDE-NOTES (status notes only, besides item 13). Searched in the tasks
+step (18 Dec 2026): the change cards in docs/changes on main (R-884, R-1050, R-956 hold rules this change touches;
+R-791, R-891, R-898, R-943, R-978, R-999, R-1023 only name them). Not searchable from a plan helper: R-1091's
+questions on the tracker page (only on the tracker artifact; no copy in the repo or D:/Brain). The critic step reads
+them with the project-tracker skill.
 
 ## Roles and surfaces
 

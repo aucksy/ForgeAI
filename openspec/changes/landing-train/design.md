@@ -119,6 +119,11 @@ flaky, never hidden (Trunk pass-on-retry: https://docs.trunk.io/flaky-tests/dete
 - G5. land.py `phone_line`: an item whose result is "wait" with run_attempt 2 or more shows `<id>: re-running its red
   jobs by itself (attempt <n>) (run <run id>)` when the run's `triggering_actor.login` is `github-actions[bot]`, else
   `<id>: re-running its red jobs (attempt <n>, started by <login>) (run <run id>)` (critic flag 3, changed).
+- G6 (impact scan, tasks step): qa-cloud-retry.yml checks out only scripts/ci (sparse). Its `label_job` would then
+  read no fault log, so `known_faulty` would do nothing there and the re-run robot's table could differ from the run's
+  own. The sparse checkout gains docs/qa (cone mode keeps both folders). Labels for G do not change from this (a WRONG
+  TEST and an APP BUG crash-scan row are read from the piece's own "[label]" lines, already marked by the piece);
+  only the summary's words match the run's.
 - Timing: the red run's end starts qa-cloud-retry (workflow_run, or the tell-robot job for robot-started runs); its
   wait step allows 300 s; the job is limited to 15 minutes. So the re-run starts within 900 s of the red.
 - Change 10's limit: phone_gate.RERUN_RUNS (now 6) packs the release gate's partial re-runs into new runs. G uses
@@ -295,7 +300,18 @@ The proposal's impact table stands (20 rows, each with its still-works scenario 
 | land.py phone_line words | the robot log every build chat reads | still works: pass, wait, fail and FLAKY words unchanged | test_land.py phone_line cases |
 | ~/.claude/settings.json PreToolUse Bash|PowerShell list | release_tag_guard, red_main_guard, qa_dispatch_guard | still works: the three guards run as before | cancel_guard.py --selftest; one denied and one allowed live command |
 
-The impact scan (D:/Brain/tools/openspec/impact_scan.py) was not run in this step; the tasks step runs it first.
+Impact scan (D:/Brain/tools/openspec/impact_scan.py, run in the tasks step on 18 Dec 2026 against main 80d80194b, on
+qa_report.py, qa_label.py, land.py, test_faults.py, land.yml, qa-cloud-retry.yml, test-faults.jsonl and
+qaExpectedErrors.test.ts). Finds and what the plan does with each:
+
+| Find | Still works / action | Proof |
+|---|---|---|
+| qa_report.py, test-faults.jsonl and qaExpectedErrors.test.ts are not in the system map | archive adds them to the landing-robot and crash-scan rows (archive note) | archive diff of docs/system-map |
+| qa_report.py is called by run-device-qa.sh and uat-wp4b.sh | already a still-works scenario ("the scan's callers") | qaServerFallback.test.ts and the land/ branch's own phone runs |
+| qa-cloud-retry.yml reads only scripts/ci (sparse) | G6: add docs/qa; still works: the re-run robot reads the same known faulty lines | test_qa_label.py checks the workflow text |
+| the fault log is read by land.py (owed locks, lock remap), prepush_fast.py (number clash), release_preflight.py, nightly.py, changed_words_guard.py, fixed_dates_guard.py and the time-lost hook | still works: none of them rejects a row with a new "line" field (each reads fields by name; checked 18 Dec 2026) | test_land.py, test_prepush_fast.py and test_test_faults.py stay green on the branch's CI |
+| test_faults.py and qa-cloud-retry.yml are named by no test (the scan matches file names) | test_test_faults.py tests test_faults.py; the new G4 text test names qa-cloud-retry.yml | the branch's CI |
+| land.py and land.yml reach 192 test files through F-server-602 | those are app tests the code checks run; land.py's own rules sit in test_land.py and test_flows_gate.py | the branch's CI |
 
 ## Who sees what
 

@@ -302,6 +302,11 @@ WRONG TEST with "known faulty test: TF-<n>: <old why>".
 - **WHEN** a red row's why matches no fault row's line
 - **THEN** the row keeps its label
 
+#### Scenario: the re-run robot reads the same lines
+- **WHEN** the re-run robot labels a red job from its log
+- **THEN** it reads the same fault log as the run itself (its checkout holds docs/qa), so its table names the same
+  known faulty rows
+
 #### Scenario: a pattern that does not compile
 - **WHEN** a fault row's line is not a valid Python pattern
 - **THEN** the fault-log check reports "line must be a valid Python pattern"
@@ -345,8 +350,8 @@ lock the commit of the allow rule's tests.
 #### Scenario: the flaky-fence rows stay as they are
 - **WHEN** the new row is added
 - **THEN** TF-121 and TF-136 (the flaky-fence row first written as TF-124, renumbered when that change landed on
-  18 Dec 2026) are not touched, and the flaky-fence change's owner chat is told that run 50012002281 is in both
-  TF-136 and the new row
+  18 Dec 2026) are not touched, and the new row's "what" says that run 50012002281 is also in TF-136 and run
+  49940420957 also in TF-121, so the flaky-fence change's readers see the shared runs
 
 #### Scenario: the database call rejected line is not in the row
 - **WHEN** the row is added
@@ -656,6 +661,12 @@ for every phone run, the release gate's runs included.
 - **WHEN** the new fault row is in
 - **THEN** the time-lost guard passes, fault ids stay unique, and the land/flaky-fence rows are not touched
 
+#### Scenario: still works: readers of the fault log
+- **WHEN** the landing robot (owed locks, lock ids after a rebase), the pre-push number-clash check, the release
+  pre-flight, the nightly report, the old-words and fixed-dates guards or the time-lost hook read a fault log that
+  holds a row with a "line" field
+- **THEN** each reads it as before and none reports a problem for that field
+
 #### Scenario: still works: the pre-push fast check
 - **WHEN** a chat pushes a change to the scan or the labeller
 - **THEN** the fast check runs the direct checks for the changed files, the new test file included
@@ -686,6 +697,11 @@ machine-wait change's rules (F406 change 10) and the outage alarm SHALL work as 
 - **WHEN** a phone run needs partial re-runs, meets the device-server-died retry, or a rebase needs a fault-id
   renumber
 - **THEN** the cap of 3 partial re-runs per phone, that retry and that renumber apply as before
+
+#### Scenario: still works: the iPhone start-up retry
+- **WHEN** an iPhone run's app does not start in time
+- **THEN** the run's own longer wait and single retry (R-956) happen inside the run as before, and only a red that is
+  left after them reaches the re-run robot
 
 #### Scenario: still works: the outage alarm and the panel timers
 - **WHEN** the app's servers stop answering
