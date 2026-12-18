@@ -547,8 +547,6 @@ export default function WorkoutScreen() {
           {/* F59 "Muscles ready today" + F60 Quick workout: switched off (owner, 5 Nov 2026, R-372). The code stays
               (tracker/components/ReadyCard.tsx, app/ready.tsx, app/quick.tsx) but nothing opens it. */}
 
-          {importOffer ? <SwitcherCard onPick={openImport} /> : null}
-
           <WorkoutRoutines
             up={{
               folderId: fullCard ? null : upFolderId,
@@ -563,6 +561,10 @@ export default function WorkoutScreen() {
             onPickNext={onPickNext}
             onChanged={() => setTick((t) => t + 1)}
           />
+
+          {/* F438 (owner, 18 Dec 2026, Preview test): "Coming from Hevy or Strong?" sits at the bottom, after the
+              routines; most new members start fresh, so the body-part card and the routines come first. */}
+          {importOffer ? <SwitcherCard onPick={openImport} /> : null}
         </View>
         <BubbleRoom />
       </Screen>
