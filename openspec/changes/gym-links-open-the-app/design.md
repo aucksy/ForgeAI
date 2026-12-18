@@ -29,8 +29,12 @@ iphone-screens artifact, maestro-r950-big/.../logs (device-simulator.log, maestr
   text/html".
 - Apple: `https://app-site-association.cdn-apple.com/a/v1/app.mettleup.fit` -> 404 "Not Found".
 - Why: deploy/panel/wrangler.jsonc serves apps/dashboard/dist as static files with not_found_handling
-  "single-page-application". The hidden ".well-known" folder never reaches the live static files, so the path falls
-  to index.html. The iPhone file exists only as docs/ios/apple-app-site-association.json and was never served.
+  "single-page-application". The Android file WAS live once (PROGRESS history, 14 Oct 2026: "Google's checker accepts
+  it"). The panel deploy now takes the built site from a CI copy, and actions/upload-artifact v4 leaves hidden
+  folders such as ".well-known" out unless `include-hidden-files: true` is set; .github/workflows/ci.yml:96-99 and
+  603-606 do not set it (the uploads at 673-720 do). So the path falls to index.html. The iPhone file exists only as
+  docs/ios/apple-app-site-association.json and was never served. Serving both from the Worker (D1) does not depend on
+  any copy step.
 - The apps are ready: apps/mobile/app.json has Android intentFilters (autoVerify, https, app.mettleup.fit and
   forgeai.aakashpahuja.in, /j/ and /c/) and iOS associatedDomains (applinks: the same 2 hosts);
   .github/workflows/ios-release.yml fails a build that loses the associated-domains entitlement. expo-router maps
@@ -49,19 +53,23 @@ others is harmless and keeps one rule).
 same status and headers, no body. Paths matched exactly: `/.well-known/assetlinks.json` and
 `/.well-known/apple-app-site-association` (no ".json" on the Apple one; Apple asks for that exact name).
 
-**D3. The Android file.** Same 2 entries as today's repo file (com.mettleup.app and the old com.forgeai.app, relation
-`delegate_permission/common.handle_all_urls`). com.mettleup.app's fingerprint list = today's release key
+**D3. The Android file.** One entry: com.mettleup.app, relation `delegate_permission/common.handle_all_urls`. The old
+com.forgeai.app entry is left out (the owner retired the old app on 5 Dec 2026, apps/dashboard/public/join.html:23-24;
+its links never worked, because the file was not live). com.mettleup.app's fingerprint list = today's release key
 `B2:B0:C2:11:5C:A2:13:62:D4:EB:50:C0:70:97:5C:74:8E:2E:9B:37:93:DC:87:32:53:17:43:B5:2D:85:75:B2` (GitHub APK and
 upload key, docs/RELEASE-SIGNING.md) PLUS Google Play's "App signing key certificate" SHA-256 from Play Console
 (App integrity page). Phones that installed from Play carry Google's signature; without its fingerprint they never
-verify. If Play's value equals B2:B0..., the list keeps one entry. com.forgeai.app keeps only B2:B0... (unchanged).
+verify. If Play's value equals B2:B0..., the list keeps one entry. The builder reads Play's value from Play Console
+(simpleapps108 Chrome window, MettleUp, Test and release, App integrity, App signing, "SHA-256 certificate
+fingerprint"); it is a public value, safe to commit.
 
 **D4. The iPhone file.** `{"applinks":{"details":[{"appIDs":["6LR22K4WZ9.com.mettleup.app"],"components":[{"/":"/j/*","comment":"Join a gym (same as the Android app link pathPrefix /j/)"},{"/":"/c/*","comment":"Check in at a gym (same as the Android app link pathPrefix /c/)"}]}]}}`
 (today's docs/ios copy, word for word). Team id 6LR22K4WZ9 = docs/ios/APP-STORE-SETUP.md and ios-release.yml.
 
 **D5. One source.** wellKnown.js is the only copy. apps/dashboard/public/.well-known/assetlinks.json and
-docs/ios/apple-app-site-association.json are deleted. deploy/panel/hosts.test.mjs (line 222) and
-apps/mobile/test/lib/r716AppleBasics.test.ts read the module instead.
+docs/ios/apple-app-site-association.json are deleted. deploy/panel/hosts.test.mjs (lines 222-226 today read the deleted file and expect
+`['com.forgeai.app', 'com.mettleup.app']`) and apps/mobile/test/lib/r716AppleBasics.test.ts read the module instead.
+hosts.test.mjs lines 31, 45 and 58 list `/.well-known/assetlinks.json` among paths that must keep working: they stay.
 
 **D6. The iPhone test step.** New subflow apps/mobile/qa/ios-sub-open-link.yaml, env LINK:
 ```yaml
@@ -90,22 +98,27 @@ becomes `- runFlow: {file: ios-sub-open-link.yaml, env: {LINK: "<the same link>"
 removed. iOS asked for both links in run 49709860963, so the 45 s wait normally ends within 1 s; task 3.5 measures it.
 
 **D7. The lint.** scripts/ci/test_ios_flow_lint.py gets a second check: in apps/mobile/qa/ios-*.yaml and
-.maestro/ios/*.yaml, a non-comment line matching `^\s*-?\s*openLink:\s*["']?(forgeai|mettleup)://` is a problem,
+.maestro/ios/*.yaml, a non-comment line matching `^\s*-?\s*openLink:\s*["']?(forgeai|mettleup)://` (the 1-line form)
+or `^\s*link:\s*["']?(forgeai|mettleup)://` (the 2-line form, `- openLink:` then `link: "..."`) is a problem,
 except in apps/mobile/qa/ios-sub-open-link.yaml. Message: `<file>:<line>: open custom links through
 ios-sub-open-link.yaml (it waits for the iPhone's "Open" question; TF-116)`.
 
-**D8. Android proof in the cloud.** Maestro's `openLink` with `autoVerify: true` approves the app's links on the
-emulator, so the flow proves the APP side (an https gym link opens the right screen) without the live server. The
-LIVE side is proven by the live reads (D9) and the owner's phone.
+**D8. Android proof in the cloud.** Maestro's `autoVerify` is not reliable on API 34, so the run approves the links
+itself before the flow: `adb shell pm set-app-links-user-selection --user cur --package com.mettleup.app true all`,
+then saves `adb shell pm get-app-links com.mettleup.app` to the run's output as proof. The flow opens the https link
+and asserts the app's own screen (a web page cannot show it). This proves the APP side (an https gym or check-in link
+opens the right screen) without the live server. The LIVE side is proven by the live reads (D9) and the owner's
+phones (tasks 6.5, 6.6).
 
 **D9. The live check.** scripts/ci/live_links_check.py (new, standard library only). `problems(fetch)` is pure:
-`fetch(url) -> (status, content_type, body_text)` (no redirects followed). For host in app.mettleup.fit and
+`fetch(url) -> (status, content_type, body_text)` (no redirects followed). HOSTS = ("app.mettleup.fit",
+"forgeai.aakashpahuja.in"), the 2 hosts in apps/mobile/app.json. For each host in HOSTS and
 forgeai.aakashpahuja.in: both paths must answer 200, a content type starting with application/json, and parse as JSON;
 the Android file must hold com.mettleup.app; the iPhone file must hold appID 6LR22K4WZ9.com.mettleup.app. Then, for
-each fingerprint of com.mettleup.app in the LIVE Android file, Google's
-`https://digitalassetlinks.googleapis.com/v1/statements:check?source.web.site=https://app.mettleup.fit&relation=delegate_permission/common.handle_all_urls&target.android_app.package_name=com.mettleup.app&target.android_app.certificate.sha256_fingerprint=<fp>`
-must answer JSON with `"linked": true`. Then Apple's `https://app-site-association.cdn-apple.com/a/v1/app.mettleup.fit`
-must answer 200 JSON holding the appID. Each problem is one plain line, for example
+each host in HOSTS and each fingerprint of com.mettleup.app in that host's LIVE Android file, Google's
+`https://digitalassetlinks.googleapis.com/v1/statements:check?source.web.site=https://<host>&relation=delegate_permission/common.handle_all_urls&target.android_app.package_name=com.mettleup.app&target.android_app.certificate.sha256_fingerprint=<fp>`
+must answer JSON with `"linked": true`. Then, for each host in HOSTS, Apple's
+`https://app-site-association.cdn-apple.com/a/v1/<host>` must answer 200 JSON holding the appID. Each problem is one plain line, for example
 `app.mettleup.fit/.well-known/assetlinks.json: text/html, not application/json`. main() prints the lines and exits 1
 when any; prints "Live app-link files: OK" and exits 0 when none. `--skip-apple` leaves out the Apple step (used only
 in task 6.3, the day of the deploy, before Apple's copy refreshes). Runs in .github/workflows/nightly.yml as a new
@@ -123,19 +136,37 @@ job `live-links` (D10).
         run: python3 scripts/ci/live_links_check.py
 ```
 
-**D11. Order of going live.** (1) This change lands and the panel deploys with his yes. (2) Same day: live check with
-`--skip-apple`, then Google's check. (3) Next day: the full live check (Apple's copy). (4) His phone checks (tasks
-6.5 and 6.6). (5) Only then: 1a task 4.2 (JOIN_LINK_PLAY on) and 1a task 4.3 (the TestFlight link) may go (question 1, my
-pick A); (6) the ADMIN_NEWS line and the help sentence go in with the next panel deploy after (4).
+**D11. Order of going live.**
+1. This change lands (land/ branch, CI green) and the panel deploys with his yes (deploy_gate.py).
+2. Same day: `python scripts/ci/live_links_check.py --skip-apple` passes (both hosts, Google's check included).
+3. Next day: the full live check passes (Apple's copy, both hosts).
+4. iPhone proof (task 6.6): his iPhone updates or installs the TestFlight app after step 3; the camera QR and a
+   WhatsApp tap open the app on the gym.
+5. Android proof (task 6.5): the first Android release made after step 1 (it needs his "release", like every
+   release) reaches his phone as a normal Play update (never a reinstall: his workouts live on the phone). Then the
+   camera QR, a WhatsApp tap and a Google Lens scan open the app on the gym.
+6. Hold check (task 6.7): that Android release has been on Google Play production for 7 days, AND a live read of
+   https://app.mettleup.fit/j/<QA gym code> still answers today's join web page with its "Join" button (what a phone
+   that has not updated sees while 1a's switch is off).
+7. Only after step 6: 1a's Android switch (deploy/panel/wrangler.jsonc `"JOIN_LINK_PLAY": "off"` to `"on"`, on main
+   after 1a has landed) may go, with his yes for that panel deploy (question 1, my pick A). The ADMIN_NEWS line and the
+   2 help sentences (D12) ship in the same panel deploy.
+This change does not gate 1a's iPhone TestFlight link: the owner decided it on 17 Dec 2026 inside 1a.
 
-**D12. Owner words** (member-words with Gemini, 18 Dec 2026; phone kinds left out, so no deviceFix is needed):
-- ADMIN_NEWS, new entry `id: '<deploy day YYYY-MM-DD>'`, one line, no `feature` flag:
-  "When a member who already has the MettleUp app scans your join QR poster or taps your invite link, the app now
-  opens straight on your gym's join screen. Before, their phone opened a web page first. Your poster and link stay
-  the same, so you do not need to print the poster again."
+**D12. Owner words** (member-words with Gemini, re-run 18 Dec 2026; phone kinds left out, so no deviceFix is needed;
+"Check in" is the button's exact label, apps/mobile/src/shop/CheckInScreen.tsx:265). They ship only at D11 step 7.
+- ADMIN_NEWS (apps/dashboard/src/crm/logic/whatsNew.ts), new entry `id: '<deploy day YYYY-MM-DD>'`, one line, no
+  `feature` flag:
+  "When a member with the latest MettleUp app scans your join poster or taps your invite link, the app opens straight on your gym's join screen. Your poster and link stay the same, so you do not need to print a new one."
+  If task 6.5 shows that a WhatsApp tap opens WhatsApp's own browser instead of the app, drop " or taps your invite
+  link" from the line.
 - deploy/panel/helpArticles.js, article id 'invite-poster-and-gym-code', insert after
   `'Members scan the poster with their phone camera, get the MettleUp app, and tap Join. ' +` the line
-  `'If a member already has the app on their phone, scanning the poster opens the app straight on your gym\'s join screen. ' +`
+  `'If a member already has the latest app, scanning the poster opens it straight on your gym\'s join screen. ' +`
+- deploy/panel/helpArticles.js, article id 'check-in-at-the-desk', insert after
+  `'A member scans it with the MettleUp app. The app finds them by their mobile number, so that number must be in your Members list. ' +`
+  the line `'When a member with the latest MettleUp app scans your check-in poster with their phone camera, the app opens straight on the check-in screen where they tap "Check in". ' +`
+- No "Before, ... a web page" sentence: we do not announce a past gap as news (goldfish-promises A3).
 
 ## Impact map
 
@@ -145,26 +176,31 @@ pick A); (6) the ADMIN_NEWS line and the help sentence go in with the next panel
 | /.well-known/* other paths | static files | still works: another /.well-known/ path falls through to today's answer | wellKnown.test.mjs (negative) |
 | /j/CODE gym page and redirects (appLink.js, join.html; 1a's store redirects) | members without the app; link previews | still works: the gym link without the app | appLink.test.mjs (unchanged, runs again) |
 | /c/CODE check-in page (checkin.html) | members without the app | still works: the check-in link without the app | hosts.test.mjs and the panel crawl (unchanged) |
-| App join route j/[code].tsx (InviteScreen) | Android and iPhone | an https gym link opens "Sign in to join {gym}" | new uat-f396-https-join.yaml (Android, cloud); his iPhone check |
-| App check-in route c/[code].tsx (CheckInScreen) | Android and iPhone | an https check-in link opens "Check in at {gym}" | new uat-f396-https-checkin.yaml (Android, cloud); his phone check |
+| App join route j/[code].tsx (InviteScreen) | Android and iPhone | an https gym link opens "Sign in to join {gym}" | new uat-f396-https-links.yaml (Android, cloud); his phone checks (6.5, 6.6) |
+| App check-in route c/[code].tsx (CheckInScreen) | Android and iPhone | an https check-in link opens "Check in at {gym}" | new uat-f396-https-links.yaml (Android, cloud); his phone check (6.5) |
 | Install referrer after a Play install (R-782, installReferrer.ts) | Android new installs | still works: a new member from Play gets the gym | the u1023 part and its flows (unchanged, run again) |
 | iPhone code-lost path (R-1060 D15, find-gym iphonecode) | iPhone new installs from TestFlight | still works: a new iPhone member finds the gym | ios-gate-qr.yaml, ios-r1060-door-light.yaml (run again, through the new subflow) |
 | r716AppleBasics.test.ts (hosts and paths agree) | iPhone build settings | still works: app.json hosts and the link files agree | the updated test |
 | hosts.test.mjs line 222 (Android file fingerprints) | Android signing | still works: the file names the release key | the updated test |
 | 36 openLink lines in 15 iPhone flows | every iPhone trial and the iPhone part of releases | still works: every iPhone flow passes | ios.yml trial run of all 15 flows (task 3.5) |
 | docs/ios/PARITY.yaml verified-links | the parity check in CI | parity: done on both phones with the live proof | the parity check (ci.yml) |
-| 1a tasks 4.2, 4.3 (link switches) | Android Chrome QR, iPhone QR | the switches go live only after this proof | 1a's tasks.md gate line (task 6.7) |
-| Old ForgeAI app (com.forgeai.app) | phones still on the old package | still works: its entry stays | wellKnown.test.mjs |
+| 1a's Android switch (deploy/panel/wrangler.jsonc JOIN_LINK_PLAY) | Android Chrome QR | it goes on only after task 6.7 (tasks section 7) | task 6.7 PASS lines; the wrangler.jsonc comment |
+| Old ForgeAI app (com.forgeai.app) | none (retired 5 Dec 2026) | its entry is left out; the old app opens no gym links (it never did) | wellKnown.test.mjs asserts one package |
+| Panel words that already say the camera opens the app: apps/dashboard/src/crm/ui/NewGymReady.tsx:103, apps/dashboard/src/crm/lang/hinglish.ts:254, apps/dashboard/src/crm/shop/CheckInQrScreen.tsx:125, apps/dashboard/src/crm/shop/checkin.ts:28, apps/dashboard/src/crm/logic/whatsNew.ts:357 | owners, desk | they become true with this change; no edit | the live proofs (tasks 6.5, 6.6) |
+| Join web page "Become a member" (join.html) | members without the app | members WITH the app skip the page; in the app "Become a member" stays for a member not on the gym's list | the R-950 and 1a flows (run again) |
+| Remote check-in by a forwarded https check-in link | members | same as the forgeai:// link today: the app checks the member by number; the desk sees every visit with the "App" tag | CheckInScreen tests (unchanged) |
 
 ## Who sees what
 
 | Person, state | What they see | What they can do |
 |---|---|---|
 | Member with the app, Android, phone verified the links (installed or updated after the deploy) | Camera QR or WhatsApp tap opens the app on the gym | Join, or carry on as a member |
-| Member with the app, Android, not updated since before the deploy | The web page, as today (Android checks links at install or update) | Tap the page's "Join", as today |
-| Member with the app, iPhone | Camera QR shows "Open in MettleUp"; WhatsApp tap opens the app on the gym | Join, or carry on |
+| Member with the app, Android, not updated since before the deploy, 1a switch off | The web page, as today (Android checks links at install or update) | Tap the page's "Join", as today |
+| Member with the app, Android, not updated, IF 1a's switch were on | Google Play; Play's "Open" opens the app without the gym | This is why the switch waits for D11 step 6 |
+| Member with the app, iPhone, app installed or updated after Apple's copy has the file | Camera QR shows "Open in MettleUp"; WhatsApp tap opens the app on the gym | Join, or carry on |
+| Member with the app, iPhone, app installed before Apple's copy had the file | The web page, as today, until the iPhone re-reads Apple's copy (next app update, or within about a week) | Tap the page's button, as today |
 | Member with the app, iPhone, once chose "Open in Safari" for our links | The web page (iOS remembers that choice) | Tap the page's button; long-press a link and pick "Open in MettleUp" to undo |
-| Member without the app | Today's page; after 1a: Google Play (Android Chrome) or TestFlight (iPhone) | Install |
+| Member without the app | Today's page; after 1a: TestFlight (iPhone); Google Play (Android Chrome) after task 6.7 | Install |
 | Member in Instagram's or Facebook's own browser | The web page | Tap the page's button |
 | Member already joined to this gym | The app on their gym (InviteScreen's member state, as today) | Nothing extra |
 | Member joined to another gym | The app's switch-gym join screen (as today) | Switch, or keep their gym |
@@ -183,14 +219,15 @@ No new request kind: the app runs today's join and check-in code; only the way i
 ## Source of truth and refresh
 
 - The link files: deploy/panel/wellKnown.js, served by the Worker. Google re-reads within about 10 minutes (maxAge
-  600 s on its checker); Android phones verify at install or update; Apple's copy refreshes about once a day and iPhones
-  read Apple's copy at install, update and about once a week.
+  600 s on its checker). Android phones verify at install or update.
+- iPhone timing (the one statement this change uses): Apple's copy picks up the file within about a day. Each iPhone
+  reads Apple's copy when the app is installed or updated, and about once a week after that.
 - Gym data on the opened screen: today's gym preview call (InviteScreen, CheckInScreen), fresh on every open.
 
 ## Android and iPhone differences
 
-- Android verifies per phone at install or update; until then that phone keeps the web page. iPhone reads Apple's
-  copy, so it works for every iPhone with the app within about a day.
+- Android verifies per phone at install or update; until then that phone keeps the web page. iPhone: see the iPhone
+  timing statement above (install, update, or about once a week).
 - iPhone's camera shows an "Open in MettleUp" button for the QR; Android's camera opens the app directly.
 - Both: in-app browsers such as Instagram keep the web page.
 

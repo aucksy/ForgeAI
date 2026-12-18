@@ -37,7 +37,8 @@ The panel Worker SHALL answer GET and HEAD on /.well-known/assetlinks.json and /
 itself, before any host redirect or static file, on every host: status 200, no redirect, Content-Type
 application/json, Cache-Control public, max-age=3600, X-Content-Type-Options nosniff, body the file from
 deploy/panel/wellKnown.js. The Android file names com.mettleup.app with the release key fingerprint and Google Play's
-app signing key fingerprint, and com.forgeai.app with the release key. The iPhone file names
+app signing key fingerprint, and no other package (the old com.forgeai.app was retired on 5 Dec 2026). The iPhone
+file names
 6LR22K4WZ9.com.mettleup.app with the paths /j/* and /c/*.
 
 #### Scenario: Android file on the app host
@@ -62,14 +63,15 @@ app signing key fingerprint, and com.forgeai.app with the release key. The iPhon
 - **WHEN** GET https://app.mettleup.fit/.well-known/security.txt or a POST to /.well-known/assetlinks.json
 - **THEN** the Worker answers exactly as before this change (wellKnownResponse returns null)
 
-#### Scenario: still works: the old ForgeAI app
-- **WHEN** a phone with the old com.forgeai.app checks the Android file
-- **THEN** its entry with the release key is still there
+#### Scenario: the old ForgeAI app is left out
+- **WHEN** wellKnown.test.mjs reads the Android file
+- **THEN** it names exactly one package, com.mettleup.app (the old com.forgeai.app opened no gym links before either,
+  because the file was not live)
 
 ### Requirement: The live files are checked every night
 scripts/ci/live_links_check.py SHALL read both files on app.mettleup.fit and forgeai.aakashpahuja.in, Google's
-statements:check for every com.mettleup.app fingerprint in the live Android file, and Apple's copy for
-app.mettleup.fit, and fail with one plain line per problem. It runs in nightly.yml (job live-links).
+statements:check for every com.mettleup.app fingerprint in each host's live Android file, and Apple's copy for both
+hosts, and fail with one plain line per problem. It runs in nightly.yml (job live-links).
 
 #### Scenario: a web page instead of data is caught
 - **WHEN** a fake fetch answers the Android file with text/html
@@ -101,7 +103,8 @@ Android and iPhone. A member without the app gets today's page (or 1a's store re
 - **THEN** the app shows "Check in at {gym}"
 
 #### Scenario: iPhone, new member, camera QR (his F396 case)
-- **WHEN** an iPhone with the TestFlight app scans the gym's join QR with the camera after Apple's copy is live
+- **WHEN** an iPhone whose TestFlight app was installed or updated after Apple's copy has the file scans the gym's
+  join QR with the camera
 - **THEN** the camera offers "Open in MettleUp", and the app opens on "Sign in to join {gym}"
 
 #### Scenario: iPhone, WhatsApp tap
@@ -129,13 +132,23 @@ Android and iPhone. A member without the app gets today's page (or 1a's store re
 - **WHEN** an Android phone installed the app before the files went live and has not updated since
 - **THEN** the gym link opens today's web page, whose "Join" button still opens the app (no dead end)
 
+#### Scenario: iPhone, app installed before Apple's copy had the file
+- **WHEN** an iPhone had the app before Apple's copy had the file, and has not updated the app since
+- **THEN** the gym link opens today's web page, until the iPhone re-reads Apple's copy (next app update, or within
+  about a week); no dead end, the page's button still works
+
+#### Scenario: still works: "Become a member" for a member not on the list
+- **WHEN** a member with the app opens a gym link, is not on the gym's list, and reaches the app's not-on-list screen
+- **THEN** the app's "Become a member" still shows there, as today (the web page's copy of it is skipped, owner yes
+  R-1013, 6 Dec 2026)
+
 #### Scenario: in-app browser keeps the page
 - **WHEN** Instagram's own browser opens /j/{code}
 - **THEN** the web page shows, as today (Instagram blocks app links), with its button
 
 #### Scenario: still works: no app installed
 - **WHEN** a phone without the app opens /j/{code}
-- **THEN** the answer is exactly today's (or 1a's redirect once 1a's switches are live)
+- **THEN** the answer is exactly today's (or 1a's store redirect once 1a's switch is on)
 
 #### Scenario: still works: install referrer after a Play install
 - **WHEN** an Android member installs from Google Play with the gym in the install referrer
@@ -145,13 +158,27 @@ Android and iPhone. A member without the app gets today's page (or 1a's store re
 - **WHEN** an iPhone member installs from TestFlight and opens the app
 - **THEN** "Find your gym" with "Scan the gym's QR again" shows, as today (R-1060 D15)
 
-### Requirement: The store switches wait for the live proof
-1a's JOIN_LINK_PLAY "on" (Android Chrome QR to Google Play) and IPHONE_TEST_URL (iPhone QR to TestFlight) SHALL go
-live only after this change's live check passes and a real phone opened the app from a gym QR (question 1, pick A).
+### Requirement: The Android store switch waits for the live proof
+1a's Android switch (deploy/panel/wrangler.jsonc JOIN_LINK_PLAY, the gym QR in Android Chrome goes to Google Play)
+SHALL stay "off" until all 3 hold (question 1, pick A): (a) the full live check passes; (b) the first Android release
+made after this change's panel deploy has been on Google Play production for 7 days, and a real Android phone that got
+it as a normal update opened the app from the gym QR; (c) a live read of a gym's /j/ page still shows today's web page
+with its "Join" button. This change does not gate 1a's iPhone TestFlight link (the owner decided it inside 1a on 17 Dec
+2026).
 
 #### Scenario: switch held before proof
-- **WHEN** the live check has not yet passed, or no real phone proof is written in tasks.md
-- **THEN** 1a's tasks 4.2 and 4.3 do not deploy, and the reason is written on them
+- **WHEN** any of (a), (b) or (c) is not yet written as PASS in this change's tasks.md (task 6.7)
+- **THEN** JOIN_LINK_PLAY stays "off" on main, and the reason is written next to it in wrangler.jsonc
+
+#### Scenario: Android, app installed, not re-verified, switch off
+- **WHEN** an Android phone installed the app before the files went live, has not updated, and opens a gym link in
+  Chrome while the switch is off
+- **THEN** today's web page shows with its working "Join" button (no store page, no lost gym)
+
+#### Scenario: Android, app installed, not re-verified, switch on (why it waits)
+- **WHEN** the same phone opens the gym link after the switch is on
+- **THEN** Chrome goes to Google Play, and Play's "Open" opens the app WITHOUT the gym; (b) makes this rare by
+  waiting until most phones have updated
 
 #### Scenario: other side: the desk sees the join as today
 - **WHEN** a member joins from the app that a gym link opened
@@ -162,12 +189,14 @@ live only after this change's live check passes and a real phone opened the app 
 - **THEN** the visit shows in the register with the "App" tag in under 10 s, as today
 
 ### Requirement: Owners are told only after the proof
-The ADMIN_NEWS line and the help sentence (design D12) SHALL ship only in a panel deploy after the real-phone proof.
+The ADMIN_NEWS line and the 2 help sentences (design D12) SHALL ship only in the panel deploy of design D11 step 7,
+after (a), (b) and (c) above.
 
 #### Scenario: no promise before proof
 - **WHEN** the panel deploys this change
 - **THEN** ADMIN_NEWS has no line about gym links yet
 
 #### Scenario: the line after proof
-- **WHEN** the real-phone proof is written in tasks.md and the next panel deploys
-- **THEN** "What's new" shows the D12 line, and the help article shows the D12 sentence
+- **WHEN** (a), (b) and (c) are written as PASS in tasks.md and the D11 step 7 panel deploy goes out
+- **THEN** "What's new" shows the D12 line, the join poster help article and the check-in help article each show
+  their D12 sentence

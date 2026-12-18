@@ -21,16 +21,17 @@ Tracker row: F396 (build row R-1085). Change id: gym-links-open-the-app. Group 1
    application/json' but found text/html". Apple has no copy of the iPhone file at all.
 3. Today a member with the app who scans the gym QR gets a web page first. On Android, one more tap ("Join") opens
    the app. On iPhone there is no way into the app from that page.
-4. SERIOUS for change 1a: when 1a's two link switches go live (Android QR straight to Google Play, iPhone QR to the
-   TestFlight link), a member who ALREADY has the app and scans the gym QR goes to the store page. The store's
-   "Open" button opens the app WITHOUT the gym. Nothing is live yet, so no member is hurt today.
+4. SERIOUS for change 1a: when 1a's Android switch goes live (the gym QR in Chrome goes straight to Google Play), a
+   member who ALREADY has the app, on a phone that has not re-checked the links, goes to the store page. The store's
+   "Open" button opens the app WITHOUT the gym. Android re-checks the links only when the app installs or updates.
+   The switch is back to "off" on the 1a branch (18 Dec), so no member is hurt today.
 
 **My view, in 3 lines.**
 1. Fix the real cause: the panel server sends the 2 link files itself, as data, on every address. No app release is
    needed: the apps already ask for these links.
 2. Then a gym QR or invite link opens the app straight on the gym, on Android and iPhone, the standard way most apps
    use for their links. The check-in QR does the same.
-3. Hold 1a's two link switches until this is live and proven on a real phone. Fix the faulty iPhone tests as one
+3. Keep 1a's Android switch off until this is live AND the next Android app update has reached members. Fix the faulty iPhone tests as one
    family (36 places), and add a nightly check of the live files so this can never go quiet again.
 
 **What changes for each person.**
@@ -41,8 +42,9 @@ Tracker row: F396 (build row R-1085). Change id: gym-links-open-the-app. Group 1
 - A member without the app: no change. Today's page, or after 1a, the store.
 - Gym owner and desk: no change on any screen. The same poster and link. After a real-phone proof, the panel's
   "What's new" gets one line (words below).
-- Android needs each phone to check the link once. It happens when the app is installed or updated. iPhone gets
-  Apple's copy within about a day.
+- Android needs each phone to check the link once. It happens when the app is installed or updated, so it reaches
+  members with the next Android app update. iPhone reads Apple's copy when the app is installed or updated, and about
+  once a week after that.
 
 **Who sees what** (from design.md)
 
@@ -51,7 +53,7 @@ Tracker row: F396 (build row R-1085). Change id: gym-links-open-the-app. Group 1
 | Member with the app, scans the join QR (camera) | The app opens on "Sign in to join {gym}" or their gym | Join or carry on |
 | Member with the app, taps the invite link in WhatsApp | The app opens on the gym | Same |
 | Member with the app, scans the check-in QR (camera) | The app opens on the check-in | Check in |
-| Member without the app | Today's page; after 1a: Google Play or TestFlight | Install, then join |
+| Member without the app | Today's page; after 1a: TestFlight (iPhone); Google Play (Android Chrome) after task 6.7 | Install, then join |
 | Member in Instagram's own browser | The web page (Instagram blocks app links) | Tap the page's button |
 | Gym owner, desk | Nothing new on screen; later one "What's new" line | Nothing to do |
 
@@ -63,25 +65,25 @@ Tracker row: F396 (build row R-1085). Change id: gym-links-open-the-app. Group 1
 | Member checks in from the opened app | The desk | The visit in the register with the "App" tag, as today | The register | Under 10 s, as today |
 
 **Words that change** (no new screen, no design board).
-- Panel "What's new" (added only after the real-phone proof): "When a member who already has the MettleUp app scans
-  your join QR poster or taps your invite link, the app now opens straight on your gym's join screen. Before, their
-  phone opened a web page first. Your poster and link stay the same, so you do not need to print the poster again."
-- Help article "Put up the join poster so members join in the app", one new sentence after "Members scan the poster
-  with their phone camera, get the MettleUp app, and tap Join.": "If a member already has the app on their phone,
-  scanning the poster opens the app straight on your gym's join screen."
+- Panel "What's new" (only after the next Android update has reached members): "When a member with the latest MettleUp app scans your join poster or taps your invite link, the app opens straight on your gym's join screen. Your poster and link stay the same, so you do not need to print a new one."
+- Help article "Put up the join poster so members join in the app", after "Members scan the poster with their phone
+  camera, get the MettleUp app, and tap Join.": "If a member already has the latest app, scanning the poster opens it straight on your gym's join screen."
+- Help article on check-in, after "A member scans it with the MettleUp app.": "When a member with the latest MettleUp app scans your check-in poster with their phone camera, the app opens straight on the check-in screen where they tap "Check in"."
 
-**Questions (1).**
-1. 1a's two link switches (Android QR straight to Google Play; iPhone QR to the TestFlight link) are built and wait
-   for your "release". If they go live before this fix, a member who already has the app and scans the gym QR lands
-   on the store page, and the store's "Open" button opens the app without the gym. Option A: hold both switches
-   until this fix is live and a real phone proves it (about 1 extra day for Android; iPhone already waits for
-   F396). Option B: let them go live first; members who already have the app lose the gym on a QR scan until this
-   fix is live. My pick: A, because those members are exactly the ones who come back to scan at the desk.
-
-**Your yes also covers 1 change to how I plan** (global rule 9): one new line in openspec/config.yaml, under
-"verify": "A behaviour that lives on a live server (a file phones or stores fetch, a Worker setting) is proven only by
-a live read (curl, or the vendor's own checker) with its date; a test of the repo copy is not proof." Reason: this
-gap hid for a month because every test read the repo copy.
+**Questions (2).**
+1. 1a's Android switch: the gym QR, opened in Chrome on an Android phone, goes straight to Google Play (your 17 Dec
+   pick). A member who already has the app, on a phone that has not re-checked the links, would land on the Play page,
+   and Play's "Open" opens the app without the gym. Option A: keep the switch off until this fix is live, the next
+   Android app update (made after the fix) has been on Google Play for 7 days, and a phone that did not update still
+   gets today's page with its working "Join". Cost: Android QR-to-Play goes live about 1 to 2 weeks later. Option B:
+   switch it on as soon as this fix is live; members who have not updated lose the gym on a QR scan until they
+   update. My pick: A, because members who come back to scan at the desk are exactly the ones who have the app.
+2. A new planning rule (it changes how I work, so it needs your yes, global rule 9). One line in
+   openspec/config.yaml, under "verify": "A behaviour that lives on a live server (a file phones or stores fetch, a
+   Worker setting) is proven only by a live read (curl, or the vendor's own checker) with its date; a test of the repo
+   copy is not proof." Why now: this gap hid for weeks because every test read the repo copy. Option A: add it as a
+   normal rule. Option B: no rule; only this change's nightly check guards these 2 files. My pick: A. If you say yes,
+   tell me: hard rule, normal rule, or only this task?
 
 ## Mentor view
 
@@ -107,25 +109,27 @@ gap hid for a month because every test read the repo copy.
 | L1 | A member who scans the gym QR on an iPhone lands on the gym's own sign-in screen every time | F396 target line, docs/OWNER-INBOX.md (16 Dec 2026, his "add it to backlog") | spec app-links: iPhone with the app |
 | L2 | Onboarding the same on both phones, as far as each platform allows | "I want the onboarding journey perfected on both the phones and made as same as possible as the platform allow" (17 Dec 2026, this chat) | both phones in every requirement |
 | L3 | The QR and the WhatsApp link skip the web page: they open the app, or the store | R-1013, his "Yes to all", member onboarding prototype v2.2 point 1 (6 Dec 2026), docs/changes/R-1013.json | spec app-links: installed app opens; 1a keeps the store part |
-| L4 | iPhone QR goes to the TestFlight public link for now | his decision 17 Dec 2026 (1a question 1, "whatever it takes, let's do it") | unchanged; held by Q1 until proof |
-| L5 | Android QR in Chrome goes straight to Google Play | 1a question 3, his "Yes, build 1a" (17 Dec 2026 21:01 IST) | unchanged; held by Q1 until proof |
+| L4 | iPhone QR goes to the TestFlight public link for now | his decision 17 Dec 2026 (1a question 1, "whatever it takes, let's do it") | unchanged; not gated by this change (decided inside 1a) |
+| L5 | Android QR in Chrome goes straight to Google Play | 1a question 3, his "Yes, build 1a" (17 Dec 2026 21:01 IST) | unchanged; held by Q1 until the Android update reaches members (task 6.7) |
 | L6 | iPhone TestFlight 0.85.0 stays held until F396 is understood | docs/CLAUDE-NOTES.md 16 Dec 2026 | the TF-116 cause is now proven; the hold's reason is recorded in tasks 5.1 and 6.7 |
 
 ## Root cause
 
-**Gap 1: the app-link files were never live (reached members on Android since R-579, 15 Nov 2026).**
+**Gap 1: the app-link files stopped being live (date unknown; Google accepted the Android file on 14 Oct 2026).**
 - What happened: a member with the app who opened a gym link got the web page, not the app. Nobody reported it; I
-  found it on 18 Dec 2026 while checking F396. docs/ios/PARITY.yaml marks Android "verified links: done".
+  found it on 18 Dec 2026 while checking F396. docs/ios/PARITY.yaml marks Android "verified links: done". The most
+  likely cause: the panel deploy moved to the CI copy of the built site, and actions/upload-artifact v4 leaves hidden
+  folders such as ".well-known" out unless include-hidden-files is set (.github/workflows/ci.yml:92-100, 601-607).
 - Stage that should have caught it: verify (R-579, R-1013 and R-716 were closed with proof) and tests.
 - Why it missed: tool blind. hosts.test.mjs reads apps/dashboard/public/.well-known/assetlinks.json from the repo;
   r716AppleBasics.test.ts reads docs/ios/apple-app-site-association.json from the repo. No test or verify step read
-  the live address, and the Worker's static files never included the hidden ".well-known" folder (the live site
-  answers that path with the panel's web page). Why no live read: no rule says a behaviour that lives on a server
+  the live address, so the day the hidden folder fell out of the deploy, nothing noticed (the live site answers that
+  path with the panel's web page). Why no live read: no rule says a behaviour that lives on a server
   needs a live read as proof. Process cause: no rule.
 - Gap type: LIVE-FILE-NEVER-READ (new): a file the outside world fetches from our server was proven only by tests of
   the repo copy. The register has no such type (closest: SWITCH-OFF-IN-TESTED-BUILD, a different stage).
 - Fix to the stage: (1) tests: scripts/ci/live_links_check.py runs in nightly.yml and reads both files on both
-  hosts plus Google's checker; red with plain words. (2) verify: the config.yaml line in the owner summary (his yes).
+  hosts plus Google's checker; red with plain words. (2) verify: the config.yaml line of question 2 (his yes).
 - Proof the fixed stage flags it: task 2.5 runs live_links_check.py against production BEFORE the deploy; it must
   print "app.mettleup.fit/.well-known/assetlinks.json: text/html, not application/json" and exit 1.
 
@@ -141,12 +145,15 @@ gap hid for a month because every test read the repo copy.
   /.well-known/assetlinks.json and /.well-known/apple-app-site-association itself, first, on every host, as JSON.
   The 2 repo copies (apps/dashboard/public/.well-known/assetlinks.json, docs/ios/apple-app-site-association.json)
   are deleted; their tests read the module.
-- The Android file adds Google Play's app signing key fingerprint (read from Play Console), keeping today's key.
+- The Android file adds Google Play's app signing key fingerprint (read from Play Console), keeps today's key, and
+  drops the retired old ForgeAI app (com.forgeai.app).
 - apps/mobile/qa: one shared iPhone step ios-sub-open-link.yaml; the 36 custom-scheme openLink lines in 15 iPhone
   flows use it. A new Android flow opens the https gym and check-in links in the app.
 - scripts/ci: the iPhone flow lint gets the openLink rule; live_links_check.py (nightly).
 - docs: PARITY.yaml "verified-links" becomes done on both phones after the live proof; the system map; the fault log
-  (TF-116) and the time-lost file; after the real-phone proof, the ADMIN_NEWS line and the help sentence.
+  (TF-116) and the time-lost file.
+- After the hold check (task 6.7), one more commit and panel deploy: the ADMIN_NEWS line, 2 help sentences, and 1a's
+  Android switch JOIN_LINK_PLAY on (tasks section 7).
 
 ## Roles and surfaces
 
@@ -160,18 +167,23 @@ no change except the later "What's new" line and help sentence); HQ: none. Surfa
 - Instagram, Facebook and other in-app browsers: they block app links for every app; the web page stays.
 - TF-117 (ios-r998 on the big iPhone, a blank saved screen): a different symptom; it stays on the fault log.
 - An "Open in the app" banner on the web pages.
-- The old ForgeAI package (com.forgeai.app): its entry stays in the Android file, unchanged.
 
 ## Removals
 
-Nothing a user sees goes away. The 2 deleted files were never served to anyone (the live site answered those paths
-with the panel's web page); their content moves into wellKnown.js.
+- Members who have the app no longer see the gym's join web page (its "Become a member" link) when they open a gym
+  link: the app opens instead. Covered by his yes to "the QR and the WhatsApp link skip the web page. They open the
+  app" (R-1013, 6 Dec 2026, lock L3). In the app, "Become a member" stays for a member who is not on the gym's list.
+- The Android file no longer lists the old ForgeAI app (com.forgeai.app), retired by the owner on 5 Dec 2026
+  (join.html:23-24). Its links never worked anyway (the file was not live).
+- The 2 deleted repo files were not served; their content moves into wellKnown.js.
 
 ## Linked changes, in order
 
-1. onboarding-signup-fixes (1a): built; its tasks 4.2 and 4.3 (the link switches) wait for this change's tasks 6.3 to 6.7
-   (question 1).
-2. gym-links-open-the-app (this change): about 30 tasks, one panel deploy, no app release.
+1. onboarding-signup-fixes (1a): built on build/r1081-onboarding; it lands FIRST. Its Android switch JOIN_LINK_PLAY
+   stays "off" (commit 6e573d5fe) until this change's task 6.7 passes; tasks section 7 turns it on (question 1). This change's build starts
+   only after 1a has landed (they edit some of the same test files).
+2. gym-links-open-the-app (this change): about 35 tasks, 2 panel deploys (the fix; later the owner words and the
+   switch), no app release of its own (the Android proof rides on the next normal release).
 3. desk-adds-missing-member (1b): after 1a lands.
 
 ## Gate
@@ -179,7 +191,10 @@ with the panel's web page); their content moves into wellKnown.js.
 - Lane: Full (member onboarding and sign-in journey; both phones)
 - Chat: 94e9afeb-3149-4288-9c1e-fd6b5d98ef55 (side session local of "MetalUp onboarding and routine issues")
 - Source: my find (while checking F396; F396 itself came from the iPhone trial, TF-116)
-- Critic review: pending
+- Critic review: goldfish-critic and goldfish-promises, 18 Dec 2026; every finding fixed or answered in review.md
 - Preview: no: no app code changes; the Preview app has its own package name, so gym links can never open it
-- No new design: no screen, card or layout changes; the only new words are the 2 owner lines above
+- No new design: no screen, card or layout changes; the only new words are the 3 owner lines above
+- Owners told after proof: the What's new line and the 2 help sentences ship in the panel deploy after the Android
+  update has reached members (design D11), not in this change's first commit, because before that they are not true
+  for most members (exception to "help article in the change's commit", with this reason)
 - Owner yes: pending

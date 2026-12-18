@@ -9,7 +9,12 @@ question came 17.6 s late on the big iPhone). The iPhone flow lint refuses a bar
 
 #### Scenario: the lint catches today's flows
 - **WHEN** scripts/ci/test_ios_flow_lint.py runs on the tree before this change
-- **THEN** it lists 36 lines in 15 files, each "open custom links through ios-sub-open-link.yaml"
+- **THEN** it lists 36 lines in 15 files on 18 Dec 2026 main (task 0.5 re-counts after 1a lands), each "open custom
+  links through ios-sub-open-link.yaml"
+
+#### Scenario: the lint catches the 2-line form
+- **WHEN** a flow has `- openLink:` and on the next line `link: "mettleup://qa-plan"`
+- **THEN** the lint names the `link:` line as a problem
 
 #### Scenario: the lint passes after the change
 - **WHEN** every custom-scheme openLink goes through the subflow
