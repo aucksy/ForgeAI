@@ -80,4 +80,4 @@ concurrency group, 5 tries, 5 to 24 s wait; D8 red_run; D9 CLOUD jobs skipped; D
 ## Summary
 
 16 scenarios: 15 PASS, 1 PARTIAL (three phone runs finish within a minute: no concurrency group and repeat-safety
-proven; the automatic start after robot-started phone runs is not, finding C1, moved to change 7), 0 FAIL.
+proven; the automatic start after robot-started phone runs is not, finding C1, moved to change 7), no failures.
