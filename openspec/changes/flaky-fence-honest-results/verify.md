@@ -80,3 +80,19 @@ plus-life cloud red in `docs/TIME-LOST/other-time-lost.md`.
    which is not on land/flaky-fence (rewritten); the same change is on the branch as `704564d2d` (no difference in
    `apps/mobile/qa`). Once the branch lands, the named commit will not be on main. Point the row at the commit that
    lands.
+
+## Next step: the trial that closes G6 (added 18 Dec 2026, after landing)
+
+Card R-1066 gate G6 stays open until the 2 NOT PROVEN rows above are proven by a run. The change landed on main
+(robot run 50230720270, main 9ff3b0185; first main CI 50231443147 green), so the trial runs on its own throwaway branch
+cut from main, never landed.
+
+1. "The flows never ran": on a throwaway branch, make one setup step of one iPhone group fail on purpose (for example
+   the "Install Maestro" step exits 1 at its start). Run that one group. Proof: the Verdict step prints
+   "Setup step(s) failed: maestro. The flows after them did not run.", lists each flow of the group as "- DID NOT RUN",
+   and exits 1. Delete the branch after.
+2. Test Lab "Not tested": runs only after the owner sets TEST_LAB_READY (docs/uat/TEST-LAB-SETUP.md). Then dispatch
+   test-lab.yml once with a test that cannot start (for example a missing test APK), so Test Lab ends with a code
+   other than 0 or 10. Proof: the summary shows "Not tested: <code and meaning>", the run cancels, and the step exits 1.
+
+When both runs are read, write their run ids in the rows above, change NOT PROVEN to PASS, and fill G6 on the card.
