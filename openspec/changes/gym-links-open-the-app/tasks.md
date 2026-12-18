@@ -5,10 +5,20 @@ Actions; locally at most one small test file. Commit with `git commit -F <file>`
 stage path-scoped (never `git add -A`). Every commit subject that touches apps/ or deploy/ starts "R-1085". Lane Full.
 A serious find goes at the top of your report. Fixes from the 2 reviews are in review.md (already folded in here).
 
+Live reads (rule live-server-proof, his normal rule, 18 Dec 2026; openspec/config.yaml): every scenario about what
+the live server does is proven only by reading the live server after the deploy. Each live read written in this
+file has 3 parts: the exact command or URL, the date and time (IST, from `date`), and what came back (status,
+Content-Type, Location if any, and the body line that matters). A test of our own copy is never that proof.
+verify.md quotes each live read. The map before section 8 says which scenario uses which read.
+<CC> below = the Crispy Curves gym code (his test gym, standing yes): the panel, Crispy Curves, More, "Invite
+members", the 6-letter code. UA_ANDROID = `Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36`.
+UA_IPHONE = `Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1`.
+UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36 Instagram 300.0.0.0`.
+
 ## 0. Before the build
 
-- [ ] 0.1 (all) Confirm the Gate in proposal.md holds `Owner yes:` with his words, and question 1's answer. No yes =
-  stop and report.
+- [ ] 0.1 (all) Confirm the Gate in proposal.md holds `Owner yes:` with his words (it does: 18 Dec 2026 10:06 IST),
+  and read proposal.md "Decisions" (the Android switch timing is decided; never ask him about it).
 - [ ] 0.2 (all) Confirm change 1a (openspec/changes/onboarding-signup-fixes, branch build/r1081-onboarding) has LANDED
   on origin/main (`git log origin/main --oneline | grep R-1081`). Not landed = stop and report: both changes edit
   ios-r1023-join.yaml, ios-r866-new-person.yaml, ios-r917-join.yaml, ios-sub-welcome-quiet.yaml, run-device-qa.sh and
@@ -88,8 +98,9 @@ A serious find goes at the top of your report. Fixes from the 2 reviews are in r
   `"Google does not link it: <host> com.mettleup.app <fingerprint>"`,
   `"Apple's copy for <host>: <HTTP status, or 'no appID'>"`.
   Google and Apple are asked for BOTH hosts. The real fetch uses urllib with redirects NOT followed (a 3xx is a
-  problem: "HTTP 301") and a 20 s timeout. main(): `--skip-apple`; prints the lines; exit 1 if any, else prints
-  "Live app-link files: OK" and exits 0.
+  problem: "HTTP 301") and a 20 s timeout. main(): `--skip-apple`; first prints the UTC date and time, then one line
+  per read, `read <url>: HTTP <status>, <content type>` (the live-read record), then the problem lines; exit 1 if
+  any, else prints "Live app-link files: OK" and exits 0.
 - [ ] 2.2 (scripts/ci) New scripts/ci/test_live_links_check.py (unittest, fake fetch, no network). Cases named after
   the 4 scenarios of "The live files are checked every night" plus: a 301 answer is a problem; `skip_apple=True` gives
   no Apple line; a problem on forgeai.aakashpahuja.in only is caught (both hosts). Proof: green in the CI run of 6.1.
@@ -100,7 +111,10 @@ A serious find goes at the top of your report. Fixes from the 2 reviews are in r
 - [ ] 2.5 (scripts/ci) Root-cause proof (gap LIVE-FILE-NEVER-READ): on the laptop run
   `python scripts/ci/live_links_check.py --skip-apple` against production BEFORE the deploy. It must print
   "app.mettleup.fit/.well-known/assetlinks.json: text/html, not application/json" and exit 1. Paste the output under
-  this line. Serves: "the live check flags today's server".
+  this line. Also record today's answers for the negative scenario (planning read 18 Dec 2026 10:16 IST: 200
+  text/html and 405): `curl -s -o /dev/null -w "%{http_code} %{content_type}\n" https://app.mettleup.fit/.well-known/security.txt`
+  and `curl -s -o /dev/null -w "%{http_code}\n" -X POST https://app.mettleup.fit/.well-known/assetlinks.json`.
+  Serves: "the live check flags today's server", "another well-known path is untouched (negative)" (before).
 
 ## 3. iPhone test flows (apps/mobile/qa, .maestro/ios, scripts/ci)
 
@@ -191,40 +205,71 @@ A serious find goes at the top of your report. Fixes from the 2 reviews are in r
 - [ ] 6.1 (all) Push to `land/f396-gym-links`; `python scripts/ci/land.py status land/f396-gym-links`; read the CI run
   and the robot's phone runs (Android both profiles, iPhone trials). Write the run ids under this line and in the
   card's G4 and G6. Every red run gets its fault-log row the same day.
-- [ ] 6.2 (deploy/panel) After it lands: the panel deploys only through its normal deploy gate
-  (`python scripts/ci/deploy_gate.py`, card gates G0 to G6 done) with his yes naming this deploy (global rule 10).
-  No ADMIN_NEWS line and no help sentence in this deploy (design D11, D12). Write the deploy time here.
-- [ ] 6.3 (deploy/panel) Within 1 hour of the deploy: `python scripts/ci/live_links_check.py --skip-apple` -> "Live
-  app-link files: OK". Paste the output. Serves: "Android file on the app host", "iPhone file on the old host",
-  requirement (a) in part.
-- [ ] 6.4 (deploy/panel) 1 day after the deploy: `python scripts/ci/live_links_check.py` (with Apple, both hosts) -> OK.
-  Paste it, and the first green nightly `live-links` run id. If Apple still answers 404 after 3 days, write it under
-  "Open from build" and stop. Then, in openspec/changes/onboarding-signup-fixes/tasks.md, directly under its build
-  note 16, add: "Go for 4.3 (gym-links-open-the-app task 6.4, <date>): Apple's copy is live for both hosts. 4.2 and
-  the Android switch: see gym-links-open-the-app tasks 6.7 and section 7." Serves: requirement (a), "iPhone
-  TestFlight link waits for Apple's copy".
-- [ ] 6.5 (all) His Android phone (only him: the phone is his). Wait for the first Android release made after 6.2 (it
-  needs his "release", like every release) to reach his phone as a NORMAL Google Play update. Never uninstall or
-  reinstall: his workouts live on the phone. Then: (1) scan the Crispy Curves join QR with the phone camera: the app
-  opens on Crispy Curves; (2) tap the Crispy Curves invite link in WhatsApp: the app opens on the gym (if WhatsApp
-  opens its own browser instead, write that: D12 then drops "or taps your invite link"); (3) scan the join QR with
-  Google Lens: the app opens on the gym; (4) scan the check-in QR with the camera: the app opens on "Check in at
-  Crispy Curves". Write his words and the date for each. Serves: "Android, new member, https join link" (real
-  phone), requirement (b) in part.
+- [ ] 6.2 (deploy/panel) After it lands: the panel deploys with his next "release" (global rule 10; never ask him to
+  release; the main chat lists this deploy on the Release approval tab), through `python scripts/ci/deploy_gate.py`
+  (card gates G0 to G6 done). If that "release" also carries 1a's Android upload to Google Play, this panel deploy goes
+  FIRST, the same day (design D11 step 5). No ADMIN_NEWS line and no help sentence in this deploy. Write the deploy
+  time (IST) here.
+- [ ] 6.3 (deploy/panel) Within 1 hour of the deploy, the live reads (paste each with `date` before it):
+  (r1) `curl -sS -D - https://app.mettleup.fit/.well-known/assetlinks.json` -> 200, `content-type: application/json`,
+  body: one entry, com.mettleup.app, both fingerprints, no com.forgeai.app;
+  (r2) `curl -sS -D - https://forgeai.aakashpahuja.in/.well-known/apple-app-site-association` -> 200 JSON, no
+  `location:` header, appIDs ["6LR22K4WZ9.com.mettleup.app"], /j/* and /c/*;
+  (r3) `curl -sS -D - -o /dev/null https://www.mettleup.fit/.well-known/apple-app-site-association` -> 200, JSON
+  content type, no `location:`;
+  (r4) `curl -sSI https://app.mettleup.fit/.well-known/assetlinks.json` -> 200, the same headers, `content-length: 0`
+  or no body;
+  (r5) the 2 commands of task 2.5 again -> the same answers as before the deploy (200 text/html; 405);
+  (r6) `curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" -A "$UA_ANDROID" https://app.mettleup.fit/j/<CC>` ->
+  `200` and no redirect (switch off: the gym page), and `curl -s -A "$UA_ANDROID" https://app.mettleup.fit/j/<CC> | grep -c 'id="open"'` -> 1 (the page's "Join in the app"
+  button; its label is set by the page's script, apps/dashboard/public/join.html:85);
+  (r7) the same with "$UA_IPHONE" -> 200, no redirect (the coming-soon page) while 1a's IPHONE_TEST_URL is "";
+  (r8) the same with "$UA_INSTAGRAM" -> 200, no redirect (the gym page);
+  (r9) `python scripts/ci/live_links_check.py --skip-apple` -> its read lines and "Live app-link files: OK".
+- [ ] 6.4 (deploy/panel) 1 day after the deploy: (r10) `python scripts/ci/live_links_check.py` (with Apple, both
+  hosts) -> its read lines (Google's statements:check per host and fingerprint, Apple's
+  https://app-site-association.cdn-apple.com/a/v1/<host> per host) and "Live app-link files: OK". Paste it with the
+  date and time, and the first green nightly `live-links` run id with its read lines. If Apple still answers 404 after
+  3 days, write it under "Open from build" and stop. Then, in openspec/changes/onboarding-signup-fixes/tasks.md,
+  directly under its build note 16, add: "Go for 4.3 (gym-links-open-the-app task 6.4, <date>): Apple's copy is live
+  for both hosts. 4.2 and the Android switch: see gym-links-open-the-app tasks 6.7 and section 7." Serves: requirement
+  (a), "iPhone TestFlight link waits for Apple's copy".
+- [ ] 6.5 (all) His Android phone (only him: the phone is his). Wait for the counting update (design D11 step 5: the
+  first Android version that reaches Google Play on or after the 6.2 deploy day; 1a's own release when 6.2 went first)
+  to reach his phone as a NORMAL Google Play update. Never uninstall or reinstall: his workouts live on the phone.
+  Then, with the date and time of each and his words (a phone screenshot if he sends one): (1) scan the Crispy Curves
+  join QR with the phone camera: the app opens on Crispy Curves; (2) tap the Crispy Curves invite link in WhatsApp: the
+  app opens on the gym (if WhatsApp opens its own browser instead, write that: D12 then drops "or taps your invite
+  link"); (3) scan the join QR with Google Lens: the app opens on the gym; (4) scan the check-in QR with the camera: the
+  app opens on "Check in at Crispy Curves"; (5) he taps "Check in" there (a real visit at his own test gym); then the
+  builder opens the live panel in his personal Chrome window, Crispy Curves, Visits, and writes the visit row's time,
+  its "App" tag and the seconds from his tap (expected under 10). Serves: "Android, new member, https join link" and
+  "Android, member, https check-in link" (real phone), "other side: the desk sees the check-in as today",
+  requirement (b) in part.
 - [ ] 6.6 (all) The iPhone check (only him: an iPhone in hand). After 6.4, update or install the TestFlight app on
-  the iPhone (an iPhone reads Apple's copy at install or update). Then: scan the Crispy Curves join QR with the
-  camera: "Open in MettleUp", then the app on the gym; tap the invite link in WhatsApp: the app, not Safari. Write
-  the result and date. Serves: "iPhone, new member, camera QR (his F396 case)", "iPhone, WhatsApp tap".
-- [ ] 6.7 (all) Hold check for 1a's Android switch (requirement "The Android store switch waits for the live proof").
-  Write PASS lines here for: (a) 6.4 OK <date>; (b) the 6.5 release has been on Google Play production for 7 days
-  <first production date> and 6.5 passed; (c) `curl -s https://app.mettleup.fit/j/<the QA shop gym code>` today
-  answers the join web page with its "Join" button (paste the matching line). Until all 3 are PASS, deploy/panel/
-  wrangler.jsonc keeps `"JOIN_LINK_PLAY": "off"` with its comment saying it waits for gym-links-open-the-app task 6.7.
+  the iPhone (an iPhone reads Apple's copy at install or update). Then, with the date and time of each: scan the
+  Crispy Curves join QR with the camera: "Open in MettleUp", then the app on the gym; tap the invite link in WhatsApp:
+  the app, not Safari. If the iPhone's person is not yet a Crispy Curves member, they go on: sign in, tap "Join and
+  verify with WhatsApp", send the message; the builder then opens the live panel (Crispy Curves, Today) and writes the
+  join's time and the seconds from the send (expected under 10). If they are already a member, write "join other side:
+  not at hand" under "Open from build" (the planning chat gives the next step). Serves: "iPhone, new member, camera QR
+  (his F396 case)", "iPhone, WhatsApp tap", "other side: the desk sees the join as today".
+- [ ] 6.7 (all) Hold check for 1a's Android switch (requirement "The Android store switch waits for the live proof";
+  decided, never asked). Write PASS lines here for: (a) 6.4 OK <date>; (b) the counting update's first production day
+  <date>, and either 7 days have passed <date> or (r11) Play Console (simpleapps108 Chrome window, MettleUp,
+  Statistics, active devices by app version) shows at least 90% of active Android phones on it or later <date time,
+  the percent, a picture to openspec/changes/gym-links-open-the-app/proof/6.7-play-versions.png>, whichever comes
+  first; and 6.5 passed; (c) (r12) task 6.3's (r6) read again today -> 200, no redirect, the button found. Until all 3 are
+  PASS, deploy/panel/wrangler.jsonc keeps `"JOIN_LINK_PLAY": "off"` with its comment saying it waits for
+  gym-links-open-the-app task 6.7. Serves: "switch held before proof", "1a's own release re-checks the phones",
+  "Android, app installed, not re-verified, switch off".
 
 ## 7. After the hold check: owners told, Android switch on (apps/dashboard, deploy/panel)
 
 All 3 in ONE commit "R-1085 gym links open the app: owners told, Android QR to Play on", through a land/ branch, and
-ONE panel deploy with his yes naming it (design D11 step 7). Only after 6.7 is all PASS.
+ONE panel deploy with his next "release" (design D11 step 7). Only after 6.7 is all PASS. Before it, (r13): open the
+live panel's What's new (his personal Chrome window, Crispy Curves) and save a picture with the date and time to
+proof/7.0-no-line-before.png: no line about gym links. Serves: "no promise before proof".
 - [ ] 7.1 (apps/dashboard) apps/dashboard/src/crm/logic/whatsNew.ts: a new ADMIN_NEWS entry at the top, id = that
   deploy day, one line with the exact D12 text (minus " or taps your invite link" if 6.5 (2) failed), no `feature`,
   no `deviceFix`, comment "F396 (R-1085): gym links open the installed app; proof: tasks 6.5 and 6.6. Words:
@@ -233,15 +278,68 @@ ONE panel deploy with his yes naming it (design D11 step 7). Only after 6.7 is a
   'check-in-at-the-desk', at the exact places D12 names. The help article tests run in CI.
 - [ ] 7.3 (deploy/panel) deploy/panel/wrangler.jsonc: `"JOIN_LINK_PLAY": "on"`; its comment says "on since <date>:
   gym-links-open-the-app task 6.7 PASS". Update docs/system-map row F-server-623 (its switch line) in the same commit.
-  Serves: "the line after proof". Proof: CI green; pictures of the panel's What's new and both help articles after
-  the deploy; a live `curl -sI https://app.mettleup.fit/j/<QA code>` with an Android Chrome user agent answers the
-  Play redirect.
+- [ ] 7.4 (all) Within 1 hour of that deploy, the live reads (date and time with each): (r14) the live panel's What's
+  new shows the D12 line (picture proof/7.4-whats-new.png); (r15) the live panel's "Help and feedback" (Crispy Curves)
+  asked "If a member already has the app, what happens when they scan our join poster?" and "... our check-in
+  poster?": paste both replies (each must say the app opens on the join screen / the check-in screen); (r16)
+  `curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" -A "$UA_ANDROID" https://app.mettleup.fit/j/<CC>` -> 302 to
+  `https://play.google.com/store/apps/details?id=com.mettleup.app&referrer=gym%3D<CC>`; (r17) the same with
+  "$UA_INSTAGRAM" -> 200, no redirect. Serves: "the line after proof", "Android, app installed, not re-verified,
+  switch on (why it waits)" (the redirect it describes), "in-app browser keeps the page".
+
+## Scenario to proof map (for the builder and verify.md)
+
+| Scenario (exact title) | Proof |
+|---|---|
+| still works: the app's link list matches the hosts | r716AppleBasics.test.ts (1.3), CI run of 6.1 |
+| the live check flags today's server | live read, task 2.5 |
+| Android file on the app host | wellKnown.test.mjs (a); live read r1 |
+| iPhone file on the old host | wellKnown.test.mjs (b); live read r2 |
+| a redirect host never redirects these paths | wellKnown.test.mjs (c); live read r3 |
+| HEAD answers without a body | wellKnown.test.mjs (d); live read r4 |
+| another well-known path is untouched (negative) | wellKnown.test.mjs (e); live reads 2.5 (before) and r5 (after) |
+| the old ForgeAI app is left out | wellKnown.test.mjs (f); live read r1 body |
+| a web page instead of data is caught | test_live_links_check.py (2.2) |
+| Google does not link a fingerprint | test_live_links_check.py (2.2) |
+| Apple has no copy | test_live_links_check.py (2.2) |
+| all good | test_live_links_check.py (2.2); live read r10 |
+| Android, new member, https join link (his F396 case, Android side) | uat-f396-https-links.yaml picture 01 (4.1, 4.2); his phone 6.5 (1)-(3) |
+| Android, member, https check-in link | uat-f396-https-links.yaml picture 02; his phone 6.5 (4) |
+| iPhone, new member, camera QR (his F396 case) | task 6.6 |
+| iPhone, WhatsApp tap | task 6.6 |
+| app already open | uat-f396-https-links.yaml: the app is open on the welcome screen when the https link arrives (4.1) |
+| member of this gym | part INV invite-b.yaml (run again in 6.1) |
+| member of another gym | part INV invite-c.yaml (run again in 6.1) |
+| offline | part u1023 uat-rel-r1023-c-offline.yaml (run again in 6.1) |
+| Android phone not yet verified | live reads r6 and r12 (the gym page with "Join") |
+| iPhone, app installed before Apple's copy had the file | live read r7 (Safari's answer before 1a's TestFlight link) |
+| still works: "Become a member" for a member not on the list | the R-950 and 1a not-on-list flows (run again in 6.1) |
+| in-app browser keeps the page | live reads r8 and r17 |
+| still works: no app installed | live read r6 |
+| still works: install referrer after a Play install | part u1023 flows and the installReferrer tests (run again in 6.1) |
+| still works: iPhone code lost after a TestFlight install | ios-gate-qr.yaml, ios-r1060-door-light.yaml (3.5) |
+| switch held before proof | task 6.7 PASS lines; live read r12 |
+| 1a's own release re-checks the phones | task 6.5 (the counting update is the one his phone installed) and 6.7 (b) |
+| iPhone TestFlight link waits for Apple's copy | live read r10; the go line of 6.4 |
+| still works: a new iPhone member scans the QR again inside the app | ios-r1060-door-light.yaml (3.5) |
+| Android, app installed, not re-verified, switch off | live reads r6 and r12 |
+| Android, app installed, not re-verified, switch on (why it waits) | live read r16 (the Play redirect it describes) |
+| other side: the desk sees the join as today | task 6.6 (live panel, Today) |
+| other side: the desk sees the check-in as today | task 6.5 (5) (live panel, Visits) |
+| no promise before proof | live read r13 |
+| the line after proof | live reads r14 and r15 |
+| the lint catches today's flows | test_ios_flow_lint.py, the count in the 3.4 commit message |
+| the lint catches the 2-line form | test_ios_flow_lint.py (3.4) |
+| the lint passes after the change | test_ios_flow_lint.py green in the CI run of 6.1 |
+| the subflow file itself is allowed (negative) | test_ios_flow_lint.py (3.4) |
+| still works: every iPhone trial | the robot's iPhone trials (3.5, 6.1) |
 
 ## 8. Verify and archive
 
 - [ ] 8.1 (openspec) A fresh agent (not the builder) runs openspec-verify-change for gym-links-open-the-app and writes
-  verify.md: one row per scenario title in specs/app-links/spec.md and specs/test-trust/spec.md, with built, proof
-  (run id, test name, picture, or the live check output) and PASS. No proof = FAIL.
+  verify.md: one row per scenario title in specs/app-links/spec.md and specs/test-trust/spec.md (the map above), with
+  built, proof (run id, test name, picture) and PASS. A live-server scenario quotes its live read: the exact command
+  or URL, the date and time, and what came back. No proof = FAIL.
 - [ ] 8.2 (openspec) After verify.md is all PASS: openspec-archive-change; the archive adds the app-links spec to
   openspec/specs and updates docs/system-map.
 

@@ -136,21 +136,31 @@ job `live-links` (D10).
         run: python3 scripts/ci/live_links_check.py
 ```
 
-**D11. Order of going live.**
-1. This change lands (land/ branch, CI green) and the panel deploys with his yes (deploy_gate.py).
+**D11. Order of going live** (Android timing decided by Claude on 18 Dec 2026 under his standing instruction, 10:06
+IST: "So you don't have to ask me when it does go on. It is the priority."; option A, made as fast as it can safely
+be; logged in proposal.md "Decisions").
+1. This change lands (land/ branch, CI green). Its panel deploy goes out with his next "release" (global rule 10: his
+   18 Dec words removed the timing question, not the release word), through deploy_gate.py. The main chat lists this
+   deploy on the tracker's Release approval tab so that "release" covers it.
 2. Same day: `python scripts/ci/live_links_check.py --skip-apple` passes (both hosts, Google's check included).
 3. Next day: the full live check passes (Apple's copy, both hosts).
-4. iPhone proof (task 6.6): his iPhone updates or installs the TestFlight app after step 3; the camera QR and a
-   WhatsApp tap open the app on the gym.
-5. Android proof (task 6.5): the first Android release made after step 1 (it needs his "release", like every
-   release) reaches his phone as a normal Play update (never a reinstall: his workouts live on the phone). Then the
-   camera QR, a WhatsApp tap and a Google Lens scan open the app on the gym.
-6. Hold check (task 6.7): that Android release has been on Google Play production for 7 days, AND a live read of
-   https://app.mettleup.fit/j/<QA gym code> still answers today's join web page with its "Join" button (what a phone
-   that has not updated sees while 1a's switch is off).
+4. iPhone proof (task 6.6): the TestFlight app is updated or installed after step 3; the camera QR and a WhatsApp tap
+   open the app on the gym.
+5. Android proof (task 6.5). Android re-checks the links at ANY install or update, whatever the app version. So the
+   counting update is the first Android version that reaches Google Play (open testing or production) on or after the
+   deploy day of step 1. When step 1 goes out in the same "release" as 1a, or before 1a's Android upload, 1a's own
+   release is that update: no extra release cycle. Step 1 goes first in that release (panel, then the Android
+   upload). If 1a's Android release went out before step 1, 1a is not held; the counting update is then the next
+   Android release. His phone gets it as a normal Play update (never a reinstall: his workouts live on the phone).
+   Then the camera QR, a WhatsApp tap and a Google Lens scan open the app on the gym.
+6. Hold check (task 6.7): the counting update has been on Google Play production for 7 days, OR Play Console
+   (simpleapps108 Chrome window, MettleUp, Statistics, active devices by app version) shows at least 90% of active
+   Android phones on it or a later version, whichever comes first; AND a live read of the gym's /j/ page with an
+   Android Chrome user agent still answers today's join web page with its "Join" button. Expected: about 10 days
+   after the 1a release is uploaded (3 days open testing, then up to 7 days production).
 7. Only after step 6: 1a's Android switch (deploy/panel/wrangler.jsonc `"JOIN_LINK_PLAY": "off"` to `"on"`, on main
-   after 1a has landed) may go, with his yes for that panel deploy (question 1, my pick A). The ADMIN_NEWS line and the
-   2 help sentences (D12) ship in the same panel deploy.
+   after 1a has landed) goes on, with the ADMIN_NEWS line and the 2 help sentences (D12), in one panel deploy that
+   goes out with his next "release". No question to him about the timing.
 1a's iPhone TestFlight link (1a task 4.3, IPHONE_TEST_URL; 1a build note 16 holds it until this change says go)
 waits only for step 3. An iPhone reads Apple's copy when the app is installed, so every member who installs from
 TestFlight after step 3 has working camera gym links from the first day; one who installed before would wait up to

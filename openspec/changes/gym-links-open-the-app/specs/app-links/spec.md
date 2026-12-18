@@ -134,8 +134,10 @@ Android and iPhone. A member without the app gets today's page (or 1a's store re
 
 #### Scenario: iPhone, app installed before Apple's copy had the file
 - **WHEN** an iPhone had the app before Apple's copy had the file, and has not updated the app since
-- **THEN** the gym link opens today's web page, until the iPhone re-reads Apple's copy (next app update, or within
-  about a week); no dead end, the page's button still works
+- **THEN** until the iPhone re-reads Apple's copy (next app update, or within about a week) the gym link opens Safari:
+  before 1a's TestFlight link is on, today's "coming soon" page; after it, the TestFlight page, whose "Open" opens the
+  app without the gym, and the member scans the poster with the app's own scanner (Gym tab). Few phones: only iPhones
+  that had the TestFlight app before task 6.4 (today the owner's test group)
 
 #### Scenario: still works: "Become a member" for a member not on the list
 - **WHEN** a member with the app opens a gym link, is not on the gym's list, and reaches the app's not-on-list screen
@@ -160,14 +162,22 @@ Android and iPhone. A member without the app gets today's page (or 1a's store re
 
 ### Requirement: The Android store switch waits for the live proof
 1a's Android switch (deploy/panel/wrangler.jsonc JOIN_LINK_PLAY, the gym QR in Android Chrome goes to Google Play)
-SHALL stay "off" until all 3 hold (question 1, pick A): (a) the full live check passes; (b) the first Android release
-made after this change's panel deploy has been on Google Play production for 7 days, and a real Android phone that got
-it as a normal update opened the app from the gym QR; (c) a live read of a gym's /j/ page still shows today's web page
-with its "Join" button. 1a's iPhone TestFlight link waits only for Apple's copy on both hosts (task 6.4).
+SHALL stay "off" until all 3 hold: (a) the full live check passes; (b) the first Android version that reached Google
+Play on or after this change's panel deploy day has been on production for 7 days, or Play Console shows at least 90%
+of active Android phones on it or later (whichever comes first), and a real Android phone that got it as a normal
+update opened the app from the gym QR; (c) a live read of a gym's /j/ page still shows today's web page with its
+"Join" button. Decided by Claude on 18 Dec 2026 under the owner's standing instruction ("So you don't have to ask me
+when it does go on. It is the priority."): option A, because B would send members who have the app but have not
+updated to the Play page, where "Open" loses the gym. 1a's iPhone TestFlight link waits only for Apple's copy on both hosts (task 6.4).
 
 #### Scenario: switch held before proof
 - **WHEN** any of (a), (b) or (c) is not yet written as PASS in this change's tasks.md (task 6.7)
 - **THEN** JOIN_LINK_PLAY stays "off" on main, and the reason is written next to it in wrangler.jsonc
+
+#### Scenario: 1a's own release re-checks the phones
+- **WHEN** this change's panel deploy is live before 1a's Android release reaches Google Play
+- **THEN** every phone that installs 1a's release as an update re-checks the links against the live files, and the
+  7-day count of (b) starts at that release's production day (no extra release cycle)
 
 #### Scenario: iPhone TestFlight link waits for Apple's copy
 - **WHEN** Apple's copy is not yet live for both hosts
