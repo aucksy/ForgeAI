@@ -119,8 +119,8 @@ export function clearPushMarker(s?: KeyValueStore): void {
   const st = storeOf(s);
   try {
     st?.removeItem(PUSH_MARKER_KEY);
-  } catch {
-    // quiet
+  } catch (e) {
+    console.warn('[web push] could not clear the alerts marker', e);
   }
   changed();
 }
@@ -276,7 +276,10 @@ const BROWSER: KeepAliveEnv = {
   webKey: async () => {
     const res = await fetch('/api/push/web-key', { headers: { Accept: 'application/json' } });
     if (!res.ok) return null;
-    const body = (await res.json().catch(() => null)) as { key?: unknown } | null;
+    const body = (await res.json().catch((e: unknown) => {
+      console.warn('[web push] the web key answer was not JSON', e);
+      return null;
+    })) as { key?: unknown } | null;
     return typeof body?.key === 'string' ? body.key : null;
   },
   current: async () => {

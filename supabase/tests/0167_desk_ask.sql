@@ -64,9 +64,11 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t167_is('1noproof', public.member_ask_desk('t167-k0')->>'error', 'NO_PROOF');
 
   -- 2. A gym on the basic plan takes no new members: GYM_CLOSED, nothing kept (the plan switch is put back after).
+  perform set_config('forgeai.hq', 'on', true);  -- the plan columns move only as HQ (0030), as 0062's test does
   update public.gyms set trial_starts_at = now() - interval '200 days', trial_ends_at = now() - interval '110 days',
                          plan = 'pro', billing = 'monthly', paid_until = now() - interval '20 days'
    where gym_id = gb;
+  perform set_config('forgeai.hq', 'off', true);
   mb := pg_temp.t167_member(gb, 't167-kb', 'Basic Member', '9001167002');
   select value into gate from public.app_config where key = 'plan_gate';
   update public.app_config set value = '{"on": true}'::jsonb where key = 'plan_gate';

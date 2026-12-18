@@ -240,6 +240,7 @@ export const ALL_HELP_ARTICLES = [
   {
     // R-1082 (1b desk-adds-missing-member, F425): the "Members not on your list" card on Today (DeskAskCard.tsx).
     id: 'member-not-on-your-list',
+    unreleased: 'R-1082 1b: the card arrives with the panel deploy after 0167 is live; delete this line in that deploy (and keep the admin help names under the 9,000-character limit in deploy/hq/english.test.mjs).',
     who: 'owner',
     title: 'A member says their number is not on your list',
     text:

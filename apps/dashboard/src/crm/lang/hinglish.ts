@@ -885,7 +885,6 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     '{name} ka number {old} se {new} karna hai? Phir woh aapke member ki tarah app use kar payenge. {old} unke notes mein rahega.',
   'Close this request? We will tell {first} that you could not find their membership.':
     'Yeh request band karni hai? Hum {first} ko batayenge ki aapko unki membership nahi mili.',
-  'Number changed from {old} on {date} after a request from the member app.': 'Member app se request aane par {date} ko number {old} se badla.',
   'Someone else already handled this request.': 'Kisi aur ne yeh request pehle hi dekh li hai.',
   'You are offline. These buttons work when you are back online.': 'Aap offline hain. Online aane par yeh buttons chalenge.',
   'We could not save your change. Please try again.': 'Aapka badlav save nahi hua. Phir try karo.',
