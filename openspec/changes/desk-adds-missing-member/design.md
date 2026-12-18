@@ -380,7 +380,9 @@ Code facts (origin/main 3498fa4a8):
   255): those are NOT verified.
 - G4 A join with a Find my gym proof already lands on the Workout tab (InviteScreen.tsx:208-209). Unchanged.
 - G5 Change 1a (build/r1081-onboarding) adds `from=door` on the join screen (opened from the Gym tab's
-  remembered-gym card, `fromDoor`) and changes none of the landing lines above.
+  remembered-gym card, `fromDoor`), and `showBackupNoteOnce()` in the join screen's `toGym` and in `onFound` (critic
+  S1). It moves no landing line. In back mode, a number found at several gyms ends in `finishOnGymTab` (sets
+  `landOnGym`), not in `onFound` (critic A1).
 - G6 Note taps: `listenForAlertTaps` (tracker/services/workoutAlerts.ts:641-672) passes only `data.route`;
   `openWorkout` (tracker/components/WorkoutPresenceHost.tsx:47-90) opens '/shop' as the Gym tab (R-86: gym
   reminders use it too). The live 0147 'joined' note and 1b's 'desk_added' note both send '/shop'. The tap data
@@ -410,14 +412,19 @@ Decisions (W = F445, X = F446):
 - W1 The rule, both phones: a verify that completes lands on the Workout tab. A verify started from a Gym tab card
   (the "Verify your membership" card, or 1a's remembered-gym card) goes back to the Gym tab. Exits that are NOT a
   verify ("Skip for now", "Verify later", Back) keep today's place: "Skip for now" after a not-on-list answer still
-  opens the Gym tab, where the request card is (R-1059 B1; his words cover a completed verify only). With several gyms,
-  "Pick your gym" still comes first, on top of the Workout tab (main chat (d)).
+  opens the Gym tab, where the request card is (R-1059 B1; his words cover a completed verify only). "Back to the Gym
+  tab" covers only those 2 Gym tab verify cards. Joins with a Find my gym proof (the Gym tab door's Find my gym,
+  Connect your gym, the several-gyms pick) keep today's Workout tab (G4) and now also get the card (critic B1). Several
+  gyms in back mode is not a finished verify (G5): "Pick your gym" opens on top of the Gym tab as today; the pick's
+  join is a Find my gym proof join, so it ends on the Workout tab with the card (main chat (d)). A verify the phone
+  closed and the app restores at start-up (`_layout.tsx:476`) no longer knows where it started: it follows the
+  default (Workout tab, card) (critic B2; rare).
 - W2 Welcome. `GymFirst` state gains `landVerified: string | null` (the gym's name; default null). `onFound` sets
   `landVerified: j.gymName` where it set `landOnGym: true`, and clears it where it cleared `landOnGym`. New
   `takeLandVerified(): string | null` (once, like `takeLandOnGym`). `finishOnGymTab` keeps `landOnGym` (unchanged).
   `_layout.tsx` reads `const verifiedAt = takeLandVerified();` before `takeLandOnGym()`. When set:
-  `router.replace('/workout')`; then if `backPickWaiting()` -> `router.push(BACK_PICK_PATH)` and no note (the pick's
-  join is its own answer); else `showVerifiedNote(verifiedAt)`. The `landed` branch is unchanged. The guard before
+  `router.replace('/workout')` and `showVerifiedNote(verifiedAt)`. The `landed` branch (with its several-gyms pick) is
+  unchanged. `onFound` keeps 1a's `showBackupNoteOnce()`. The guard before
   the "just welcomed" branch becomes `!landed && !verifiedAt && !code && !checkIn`.
 - W3 The app's verify screen. `leave(found)`: found -> `to = next` (afterJoinPath: '/workout' or the check-in); the
   line that turns '/workout' into '/shop' goes. Param `from=gym` -> found opens the Gym tab as today
@@ -425,28 +432,40 @@ Decisions (W = F445, X = F446):
   `showVerifiedNote(link.gymName)`. MembershipCard.tsx:164 pushes `'/verify-gym?from=gym'`. The join screen passes
   `from=gym` on to '/verify-gym' when `fromDoor` (1a) is true, keeping `then=checkin`. "Verify later" is unchanged.
 - W4 The join screen's held join. Found (line 288) calls a new `toVerified()`: `clearJoined()`, `clearPendingGym()`;
-  `fromDoor` -> `toGym()` (Gym tab, as today); else `to = afterJoinPath(code, params.then)`: the check-in ->
-  `router.replace(to)`; '/workout' -> `router.replace('/workout')` and `showVerifiedNote(<the gym's name>)`. `later`,
+  `showBackupNoteOnce()` (1a, as `toGym` does); `fromDoor` -> `toGym()` (Gym tab, as today); else `to =
+  afterJoinPath(code, params.then)`: the check-in -> `router.replace(to)`; '/workout' -> `router.replace('/workout')`
+  and `showVerifiedNote(held?.gymName ?? link?.gymName ?? '')` (critic B4). The Find my gym proof exits
+  (InviteScreen.tsx:195-199 and 208-209) call `showVerifiedNote` too when they end on '/workout' (B1). `later`,
   `stayOld` and the other `toGym()` callers are unchanged (not verified).
 - W5 Note taps. `listenForAlertTaps` calls `onRoute(route, data)` (a second argument; the one caller is
   WorkoutPresenceHost). New PURE `noteKindFromTap(data): string | null` in shop/pushPlan.ts: the same walk as
   `pushFromData`, returns the first `push` string matching `^[a-z_]{1,30}$`. `openWorkout`: route '/shop' AND kind
   'joined' or 'desk_added' -> `router.navigate('/workout')` and `showVerifiedNote(<the gym link's name>)` (no gym
-  link: the Gym tab as today). Every other '/shop' tap opens the Gym tab (R-86). The server routes stay '/shop' (0147
+  link: the Gym tab as today). A tap that starts a closed app first waits for the gym store's first read from the
+  phone (the same ready signal shop/shopSource.ts:40-45 waits for), at most 2 s, then decides (critic A3). Every
+  other '/shop' tap opens the Gym tab (R-86). The server routes stay '/shop' (0147
   is live; 0167 sends '/shop' as planned), so an older app opens the Gym tab, where the plan shows: right for it.
-- W6 Next open. When the app becomes 'ready' or comes to the front, and the kept membership answer for this gym
-  (`readKeptMembership(link.memberId)`) has `deskAsk`, the app runs `apiDeskRead` once (at most once a minute; a new
-  module shop/deskAskFront.ts, started from `_layout.tsx` next to the ready effects). 'in' -> `keepMembership` with
-  the fresh answer and `showVerifiedNote(link.gymName)`; the app stays where it is (it opens on the Workout tab:
-  app/index.tsx). Offline or another answer: nothing; the next front tries again. This is how the iPhone member,
-  who gets no note until F444, learns it at the next open.
+- W6 Next open (rewritten after critic A2: 3 other readers save a fresh answer first and wipe `deskAsk`). The card
+  follows the kept answer: `keepMembership(memberId, answer, opts?)` (shop/membershipKept.ts; additive optional
+  third argument `{ quiet?: boolean }`) reads the answer it replaces; when that one had `deskAsk` and the new one is a
+  membership (the member is linked), it calls `showVerifiedNote(<the gym link's name>)` unless `quiet`. Every reader
+  saves through it (syncGymReminders, PlanEndsCard, MembershipCard, the read below), so whichever reads first shows
+  the card. MembershipCard passes `quiet: true` (W9). Plus one front read: when the app becomes 'ready' or comes to
+  the front and the kept answer has `deskAsk`, shop/deskAskFront.ts runs `apiDeskRead` once (at most once a minute)
+  and keeps the answer. Offline: nothing; the next front tries again. The app stays where it is (it opens on the
+  Workout tab: app/index.tsx). This is how the iPhone member, who gets no note until F444, learns it at the next
+  open.
 - W7 The verified card. In-memory store shop/verifiedNote.ts: `useVerifiedNote` `{ gymName: string | null }`,
-  `showVerifiedNote(gym)`, `clearVerifiedNote()`; never saved (an app restart drops it: one-time); never in demo. New
+  `showVerifiedNote(gym)`, `clearVerifiedNote()`; never saved (an app restart drops it: one-time); never in demo;
+  at most once per app run per gym (a memory set), so W5 and W6 never show it twice (critic A3). New
   notice kind 'verified' in lib/workoutNotices.ts: in `NOTICE_ORDER` right after 'link', and in `NEVER_WAIT`. New
   shop/VerifiedNoteCard.tsx with StraightInNoteCard's look: the line (testID `workout-verified-note`), the links
   "See your membership" (testID `workout-verified-see`: clear, `requestGymSection('gym')`, `router.navigate('/shop')`)
   and "Got it" (testID `workout-verified-close`: clear, `onDone`). Drawn in app/(tabs)/workout.tsx right after the
-  'link' notice: `<VerifiedNoteCard hidden={notice !== 'verified'} onWant={want('verified')} onDone={noticeClosed} />`.
+  'link' notice: `<VerifiedNoteCard hidden={notice !== 'verified'} onWant={want('verified')} onDone={verifiedClosed} />`,
+  where `verifiedClosed` re-picks the notice WITHOUT `restNoticesToday` (critic B3: closing a fact must not hold the
+  watch, backup and safekeep cards back a day). After it, the welcome's "We set you up as…" card ('setupGuess') may
+  show next: accepted, both are one-time facts.
 - W8 Words (member-words with Gemini, 18 Dec 2026; table below). The 'desk_added' note becomes "{gym} added your number
   to their member list. Your membership is verified." (it said "Open the app to see your membership.", but its tap
   now opens the Workout tab: main chat (e)). 0147's 'joined' words stay (live, and "Welcome! You are a member now.
@@ -468,7 +487,10 @@ Decisions (W = F445, X = F446):
   test/tracker/watchStartAndIntro.test.ts (its start-card part stays); r917GymFirst.test.ts:158-161 becomes "the
   welcome is drawn with no intro gate"; delete welcomeUat.test.ts:73-77 and its import; delete the BEAT_CARD
   expectation and import in r957TotalEverywhere.test.ts; r704-erase-later-fixes.test.ts:55-57 checks WelcomeScreen
-  only; backupCoverage.ts drops `intro_seen`.
+  only; backupCoverage.ts drops `intro_seen`. CI lists (critic A5): scripts/ci/whole-run-allowlist.json drops
+  "tour-first-run.yaml" (line 66; whole_run_flows.py fails on a listed flow that is gone); apps/mobile/qa/
+  run-device-qa.sh drops `utour` from GATE_PARTS (line 337) and the UTOUR lines (5691-5692). The words check of the
+  deleted intro test block (watchStartAndIntro.test.ts:83-91) moves to the new card test (critic C2).
 - X3 The drawing moves (no visible change). New components/WatchPicture.tsx exports `WatchPicture({ height, full })`:
   IntroSlides' `WatchArt` watch body with `k = height / 300`, its colours (WATCH_BAND, WATCH_CASE, WATCH_CROWN,
   WATCH_FACE, WATCH_TRACK) and the face words (REST, 1:24, Next: 60 kg × 9, 128). `full` (default false) draws all the
@@ -486,7 +508,9 @@ Decisions (W = F445, X = F446):
 - X5 Proof on the cloud phone. New QA-build stand-in 'watchCard' (tracker/services/qaWatch.ts): the link
   `mettleup://qa-watch?watch=missing|installed|none` sets the watch state that `readWatchState` and
   `readWatchStateQuick` answer in QA builds only (store and release builds carry no stand-in). It replaces
-  'watchIntro' in `qaStandIns`. It lets a flow photograph both cards.
+  'watchIntro' in `qaStandIns`. It lets a flow photograph both cards. The link must work after setup too (the old
+  qa-intro link was read only on the welcome, `_layout.tsx:415`; after setup it would show "That link didn't work"):
+  handle it where the set-up app reads its other qa links (critic C1).
 - X6 iPhone: no watch app, so no watch card and no intro on iPhone today; no change there (parity line). The removal
   runs on iPhone too (shared code): its first open loses only the meta read.
 

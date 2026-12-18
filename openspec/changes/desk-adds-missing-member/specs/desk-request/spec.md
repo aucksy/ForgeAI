@@ -223,11 +223,19 @@ When a member's gym membership becomes verified, the app SHALL open the Workout 
 
 #### Scenario: Got it
 - WHEN Sita taps "Got it"
-- THEN the card is gone, and the next Workout tab notice (if any) shows
+- THEN the card is gone, the next Workout tab notice (if any) shows, and no other card is held back a day
 
 #### Scenario: several gyms
 - WHEN the welcome-back verify finds her number at 2 gyms
-- THEN "Pick your gym" shows first, on top of the Workout tab, and Back returns to the Workout tab
+- THEN "Pick your gym" shows on top of the Gym tab, as today, and after she picks one the app opens on the Workout tab with the card
+
+#### Scenario: verified through Find my gym
+- WHEN Sita finds her gym with "Find my gym" and joins it
+- THEN the app opens on the Workout tab, as today, and now shows the card
+
+#### Scenario: backups were off
+- WHEN her backup sign-in failed during the welcome and she then verifies
+- THEN the Workout tab shows the card, and the note that her backups are off still shows once
 
 #### Scenario: verified after a join on the gym's link
 - WHEN Sita joins Crispy Curves on its link inside the app and then verifies
@@ -241,9 +249,13 @@ When a member's gym membership becomes verified, the app SHALL open the Workout 
 - WHEN the desk updates her record's number and Sita taps "Crispy Curves added your number to their member list. Your membership is verified." on her Android phone
 - THEN the app opens on the Workout tab with the card
 
+#### Scenario: she taps the note while the app is closed
+- WHEN the app is not running and Sita taps that note
+- THEN the app starts, waits for her gym to load (at most 2 seconds), and opens on the Workout tab with the card, shown once
+
 #### Scenario: the desk added her, next open
 - WHEN the desk sold her plan while the app was closed (or she uses an iPhone, which gets no note) and Sita opens the app
-- THEN the app opens on the Workout tab and, after its read, the card shows
+- THEN the app opens on the Workout tab and, after the first read of her membership (whichever part of the app reads first), the card shows
 
 #### Scenario: next open with no internet
 - WHEN Sita opens the app offline while her request waits
