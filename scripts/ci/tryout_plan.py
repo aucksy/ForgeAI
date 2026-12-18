@@ -203,7 +203,10 @@ def plan(changed: list[str], affected: list[str], pmap: dict[str, set[str]], cal
         else:
             trials.add("ios-tryout")
     if pick_parts is not None:
-        parts = set(pick_parts({p.rsplit("/", 1)[1]: [] for p in kept_android}, pmap))
+        parts = set(pick_parts({p.rsplit("/", 1)[1]: [] for p in kept_android if "/" not in p[len(QA_DIR):]},
+                               pmap))
+    if not parts and any(p.startswith(QA_DIR + "tryout-samples/") for p in kept_android):
+        parts = {"uh"}  # task 1.16 (a): the copy's runner hosts the samples in part uh; an empty `only` = whole run
     whole = bool(whole_files)
     return {"android_parts": sorted(parts), "android_flows": kept_android, "ios_trials": sorted(trials),
             "ios_flows": kept_ios, "whole_android": whole, "whole_files": sorted(whole_files) if whole else [],

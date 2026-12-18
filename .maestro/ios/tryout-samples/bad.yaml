@@ -1,0 +1,9 @@
+appId: com.mettleup.app
+---
+# section: one
+- launchApp
+- assertVisible: "Tryout sample words the app never shows"
+# section: two
+- launchApp
+- tapOn:
+    id: "tryout-sample-no-such-id"
