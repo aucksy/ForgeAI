@@ -1,0 +1,19 @@
+{
+ "tried": ["apps/mobile/qa/tryout-samples/probe-wrap.yaml"],
+ "flows": {
+  "apps/mobile/qa/tryout-samples/probe-wrap.yaml": {
+   "steps": [
+    {"label": "T1 launchApp", "line": 4, "end_line": 4, "section": 1, "section_name": "one", "text": "launchApp", "changed": true, "when": null},
+    {"label": "T2 probe words the app never shows", "line": 5, "end_line": 5, "section": 1, "section_name": "one", "text": "assertVisible: \"Tryout probe words the app never shows\"", "changed": true, "when": null},
+    {"label": "T3 probe words the app never shows", "line": 6, "end_line": 6, "section": 1, "section_name": "one", "text": "assertVisible: \"Tryout probe words the app never shows\"", "changed": true, "when": null},
+    {"label": "T4 probe words the app never shows", "line": 7, "end_line": 7, "section": 1, "section_name": "one", "text": "assertVisible: \"Tryout probe words the app never shows\"", "changed": true, "when": null},
+    {"label": "T5 probe words the app never shows", "line": 8, "end_line": 8, "section": 1, "section_name": "one", "text": "assertVisible: \"Tryout probe words the app never shows\"", "changed": true, "when": null},
+    {"label": "T6 tap a missing id", "line": 10, "end_line": 11, "section": 2, "section_name": "two", "text": "tapOn: id: \"tryout-probe-no-such-id\"", "changed": true, "when": null}
+   ],
+   "sections": [
+    {"n": 1, "name": "one", "line": 3},
+    {"n": 2, "name": "two", "line": 9}
+   ]
+  }
+ }
+}
