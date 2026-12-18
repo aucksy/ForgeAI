@@ -530,7 +530,7 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: 'Which body parts do you want to train\?'
-      - assertNotVisible: 'Up next: .*'
+      - assertNotVisible: 'Up next: .*|Done: .*'
       - runFlow:
           file: sub-see-id.yaml
           env:
@@ -631,7 +631,7 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: 'Which body parts do you want to train\?'
-      - assertNotVisible: 'Up next: .*'
+      - assertNotVisible: 'Up next: .*|Done: .*'
       - takeScreenshot: rel-f438a-j1-one-routine-full-card
       # The second start, from the routine's card in the Routines list (its folder opened when shut).
       # below: the Routines list sits under the body-part card
@@ -681,16 +681,18 @@ appId: com.mettleup.app
       - tapOn:
           text: "^Workout$"
           index: 0
-      # 2 of the previous 3 from a routine: Up next on top, the slim row under it (scenario "member moves to routines")
+      # 2 of the previous 3 from a routine: Up next on top, the slim row under it (scenario "member moves to routines").
+      # Run 50275887354: the routine was done the same day, so the card reads "Done: New routine", not "Up next: ..."
+      # (upNext.ts doneToday); every check of this card takes both titles (the negatives too: topCard hides both).
       - scrollUntilVisible:
-          element: 'Up next: .*'
+          element: 'Up next: .*|Done: .*'
           direction: UP
           timeout: 20000
           optional: true
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Up next: .*'
+            FIND: 'Up next: .*|Done: .*'
       - takeScreenshot: rel-f438a-j2-up-next-on-top
       - runFlow:
           file: sub-see.yaml
@@ -920,7 +922,7 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: 'Which body parts do you want to train\?'
-      - assertNotVisible: 'Up next: .*'
+      - assertNotVisible: 'Up next: .*|Done: .*'
       - takeScreenshot: rel-f438a-n2-full-card-back
       # ---------------------------------------------------------------- (p) create from search
       - runFlow:
