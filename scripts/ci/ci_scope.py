@@ -83,7 +83,7 @@ QA_READ_BY_CODE = (
     "apps/mobile/qa/uat-bk.yaml",  # backup/qaFixture.test.ts
     "apps/mobile/qa/welcome-gym.yaml",  # onboarding/welcomeGym.test.ts
     "apps/mobile/qa/run-device-qa.sh",  # onboarding/welcomeGym.test.ts, shop/ug4MissingServerFails.test.ts
-    "apps/mobile/qa/qa_report.py",  # lib/qaExpectedErrors.test.ts
+    "apps/mobile/qa/qa_report.py",  # lib/qaExpectedErrors.test.ts, lib/qaServerFallback.test.ts
     "apps/mobile/qa/r637_targets.py",  # tracker/r637Round3.test.ts
     "apps/mobile/qa/notif.py",  # tracker/batch3ReviewFixes.test.ts, tracker/watchBridge.test.ts
     "apps/mobile/qa/run-conditions.sh",  # tracker/r637FeelReview2.test.ts, r637Round3.test.ts

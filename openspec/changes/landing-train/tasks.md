@@ -45,7 +45,7 @@ L1  the whole F408 label line as GitHub's job log holds it (log line 1493 of job
 
 Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) first, then commit 1.3 (code, the fix).
 
-- [ ] 1.1 Write apps/mobile/test/lib/qaServerFallback.test.ts (vitest, same harness as
+- [x] 1.1 Write apps/mobile/test/lib/qaServerFallback.test.ts (vitest, same harness as
       apps/mobile/test/lib/qaExpectedErrors.test.ts: copy its `findPython`, `SCRIPT` and `scan` helpers; the `scan`
       helper here also takes `passed: string[]` and `failed: string[]` and writes `part-<name lower case>.xml` in the
       folder root with `<testsuites><testsuite failures="0"/></testsuites>` for passed and `failures="1"` for failed;
@@ -62,6 +62,10 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       (d) negative: R1 with both addresses changed to https://example.com/sb in a passed part: code 1,
       `/CAUGHT ERROR \(INV\)/`.
       (e) negative: R8 in passed part UATPICS: code 1, `/CAUGHT ERROR \(UATPICS\)/`, and no "SERVER FALLBACK".
+      (e2) negative (coordinator addition, 18 Dec 2026; fault row TF-138, a real app bug): R9 "[ForgeErr] profile
+      photo: start check failed" in passed part I2: code 1, `/CAUGHT ERROR \(I2\)/`, and no "SERVER FALLBACK". R9 is
+      the text in R8's format, NOT a copied log line: phone run 50219836127 (part I2) was still running and its log
+      could not be read; replace R9 with the real line once that run ends.
       (f) negative: R1 in part INV listed as failed: code 1, `/CAUGHT ERROR \(INV\)/`.
       (g) run 50056730557's shape: passed part UATGT holds R3, passed part UATT74 holds the 4 R4 lines: code 0,
       `/Server fallbacks: 5 \(the app moved to its next address\)/`, no "SERVER OR NETWORK DOWN".
@@ -136,7 +140,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       `python apps/mobile/qa/qa_report.py scan <folder>`; it prints "CAUGHT ERROR (INV)" and exits 1. Record that
       output in the commit message.
 
-- [ ] 1.2 Edit scripts/ci/ci_scope.py: the comment on the line `"apps/mobile/qa/qa_report.py",  #
+- [x] 1.2 Edit scripts/ci/ci_scope.py: the comment on the line `"apps/mobile/qa/qa_report.py",  #
       lib/qaExpectedErrors.test.ts` becomes `# lib/qaExpectedErrors.test.ts, lib/qaServerFallback.test.ts`. Commit
       1.1 and 1.2 together as "landing-train C: tests for the server-fallback allow rule (lock)". Proof: CI's
       check-scope test (scripts/ci/test_ci_scope.py) stays green on the branch.
