@@ -45,7 +45,12 @@ right after 1b (desk-adds-missing-member).
    down the 10-letter Key ID on that page.
 3. (only you: the key file) Put the key file and its Key ID in through the "Add a key" box (question 2).
 
-**Questions (2), each with my pick.**
+**One more change the reviews found.** On iPhone today, "Messages from my gym" is hidden and saved off, in the join
+box, on the terms sheet and in Settings. So no iPhone member could ever turn pop-ups on. This change shows that
+switch on iPhone exactly as on Android: ON at the join, and in Settings, then Reminders. iPhone members who joined
+before keep it OFF until they turn it on themselves. The switch's words now also name offers, as Apple requires.
+
+**Questions (3), each with my pick.**
 1. How do iPhone pop-ups leave our server? This comes up now because Apple needs a different sender from Google.
    - A: our gym server sends them straight to Apple. Free. No new company. The message text stays with us. The first
      build step proves it works before anything else is built.
@@ -59,6 +64,14 @@ right after 1b (desk-adds-missing-member).
    - B: you open the file in Notepad, copy only its middle lines into one line, and paste that. No tool change, but
      easy to get wrong, and a wrong key fails only when the first pop-up is sent.
    - My pick: A. It is safer, and the next multi-line key (any Apple or Google key file) uses it too.
+
+3. Do gym owners have to agree to their data agreement again? This comes up now because the agreement lists the
+   companies that carry gym messages (today only Google), and it promises owners "We tell you in the admin app before
+   we add a new company that sees your records." Apple now carries pop-ups to iPhones.
+   - A: every owner agrees again in the admin app, as in December. Needs one small database change that you name.
+   - B: we tell owners in the admin app at least 7 days before the App Store update, and add Apple to the list with a
+     date. No new agreement tap and no database change.
+   - My pick: B. It keeps the promise exactly as written, and owners are not stopped again.
 
 **What it costs.** No money. The build is one app release (TestFlight first) and one update of the gym server. The
 "Add a key" change is about 30 minutes.

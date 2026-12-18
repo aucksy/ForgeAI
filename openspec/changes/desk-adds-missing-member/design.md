@@ -275,7 +275,7 @@ code, kind, time). The panel: its store, refreshed on focus and on a new alert.
 
 ## Android and iPhone differences
 
-None in behaviour. Push notes arrive through FCM on Android and APNs on iPhone (existing 0054 sender).
+None in behaviour. Push notes arrive through FCM on Android; iPhone gets none until iphone-gym-alerts (F444; corrected 18 Dec 2026).
 
 ## Design call
 

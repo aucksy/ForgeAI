@@ -148,3 +148,69 @@ opens; Apple delivers the pop-up.
 
 Android: Google's service, data message built into a pop-up by the app, background catch-up job. iPhone: Apple's
 service, Apple shows the pop-up from `aps.alert`, no background job. Same moments for the ask, same words.
+
+## Decisions added or changed after review (18 Dec 2026; these win over D1-D13 where they differ)
+
+- R1 The switch on iPhone (both critics, SERIOUS): today iPhone hides "Messages from my gym" and saves it OFF
+  (termsReask.ts:173 `shownFeatures`, 181-187 `choiceToSave`; all 3 join paths and app/terms-changed.tsx:43,95 use
+  it), and Settings hides the "Reminders" row on iPhone (settingsLines.ts:101). Change: `shownFeatures` drops the
+  iPhone filter for 'messages', so the join boxes show it ON at start on both phones (as the notice promises, privacy
+  line 103). The terms-changed sheet starts each shown switch at the member's saved value, so an iPhone member already
+  in a gym starts OFF and turns it on only by choice (never on silently). Settings shows the "Reminders" row on iPhone;
+  on iPhone that page shows only `GymMessagesSwitch` and the existing `NOT_ON_IPHONE_YET` line (gym and workout
+  reminders stay Android-only: shop/gymReminders.ts:80). Help and in-app pointers to Settings, then Reminders, stay
+  true on both phones.
+- R2 Address clean-up on iPhone (critic A1): `startPushTokenSync` runs on iPhone too (noticeTaskSync.ts:52-56 split:
+  the background task stays Android-only; the token sync, which removes the address when the switch turns off, runs
+  on both). `getReady` (pushToken.ts:54-61) registers the background push task on Android only.
+- R3 Lost, not left (critic A2): the sender marks a note done before it sends (0054:214; 0038:219-224). With no Apple
+  key, a 429 or a 5xx, that iPhone pop-up is lost and logged `[push] apple <status> <reason>`; the member sees the
+  message in the app at the next open. Android is never held back. This replaces D5's "left for the next run".
+- R4 Never send an Apple address to Google (critic A3, promises A2): every send path routes by address shape: member
+  notes and gym notices (push.js) and help replies (deploy/hq/api.js:413 `sendOne`). The Google path skips a 64-hex
+  address and never drops it on Google's 400 (push.js:220). The HQ Worker with this change goes live before any app
+  build that saves 'ios' addresses, and never rolls back past it.
+- R5 Reminders are not pop-ups (critic A4): GymSettings.tsx:167 is the "Reminders from my gym" switch: it keeps
+  `ensureAlertPermission()`. Only GymSettings.tsx:125 (messages) moves to `ensureGymNoticePermission()`. L2 means every
+  pop-up the gym server sends.
+- R6 Said no (critic A5): the "Notifications are off" hint under the switch (GymSettings.tsx:113,134) reads
+  `iphoneAlertPermission()` on iPhone. After a member allows notifications later in iPhone Settings, the address is
+  saved at the next return to the app (existing front save).
+- R7 1b (critic A6): this change updates 1b's test `pushTokenAfterTerms` case "iPhone -> no save" to "iPhone -> one
+  save". "1b has shipped" (D10, task 3.2) means: 1b's terms version is in an app build released to members.
+- R8 A bad key never starves Android (critic A7): each Apple retry counts in the run's call budget (push.js:363,441);
+  after a second token 403 in a run, Apple sends stop for that run.
+- R9 Quiet during a workout (critic B): as Android (shop/gymPopup.ts:53), a gym banner during a live workout has no
+  sound. Paths: WorkoutPresenceHost is in tracker/components/; the tap route reader is workoutAlerts.ts:645-648.
+- R10 Probe (critic B): pass needs Apple's JSON `reason` and an `apns-id` header; a wrangler sign-in or permission
+  error means "the probe could not run" (report it), not "Apple failed". Question 1 B (Expo) would also need a
+  database change (Expo addresses fail 0038:122).
+- R11 Apple token: `iat` is aligned to 40-minute windows (floor(now / 2400) * 2400), so every Worker copy uses the same
+  window and Apple sees at most one new token per 40 minutes. A `TooManyProviderTokenUpdates` answer is logged and
+  shown in the live journey.
+- R12 Proofs (critic B): the HQ Worker is deployed by hand (deploy/hq/wrangler.jsonc:3); proof is the `wrangler
+  deploy` version id. The entitlement proof prints the EXPORTED app's entitlements (`codesign -d --entitlements :-`
+  on the app inside the exported .ipa), a new step after export in ios-release.yml. The key tool sets secrets with
+  `wrangler secret put <NAME> --name forgeai-hq` (no folder; replaces D12's folder choice).
+- R13 Owners' data agreement (promises S2): docs/legal/data-agreement.body.html:14 names only Google Firebase as a
+  carrier, and :21 promises "We tell you in the admin app before we add a new company that sees your records."
+  Question 3 (his): A re-accept (Version, TERMS_VERSION and `updatedTermsWords` in apps/dashboard/src/crm/auth/
+  terms.ts:25,70, a `_terms_versions` migration, as R-861 did; a live database change he names) or B tell first (an
+  ADMIN_NEWS line and a dated line in the agreement's carrier list at least 7 days before the App Store build with
+  this change; no re-accept, no database change). My pick: B, because it keeps the promise as written with no owner
+  friction.
+- R14 Notice and promises (promises A1-A6, B1-B4): data-flows.json row `gym-popups-fcm` (668-687) adds
+  api.push.apple.com and api.sandbox.push.apple.com, `deploy/hq/apns.js` in `in`, platform "server, Android, iPhone",
+  Apple's hold (up to 6 hours if the phone is off) and the `APNS_*` secrets; row `member-push-token` "what" becomes
+  "The code that lets the gym's pop-ups reach this phone". privacy.body.html:302 drops "(Android)"; the Apple row
+  (:185, Hindi :185) "What it gets" adds "the code for this iPhone; the pop-up text"; line 103's "Notifications"
+  becomes "Reminders". The re-ask sheet's "What changed" list (termsReask.ts:137-149) gets the "What changed" line of
+  D10. Run `scripts/legal_pages.py` to rebuild apps/dashboard/public/privacy.html and data-agreement.html. Help ids:
+  `answer-member-messages` and `answer-member-questions` (helpArticles.js:356,371). App Store docs:
+  docs/ios/APP-STORE-LISTING.md:143 (review notes: gym messages), :180 (Device ID: push address for gym pop-ups);
+  docs/ios/APP-STORE-SETUP.md:11 (Push capability); docs/ios/PARITY.yaml:209-213 (gym push done on iPhone).
+- R15 Consent words name offers (promises A5, Apple App Review 4.5.4; member-words with Gemini, facts fixed by hand):
+  joinSharing.ts:92 becomes "Messages: news and offers from your gym, like new opening hours, a holiday or a discount,
+  and the gym's replies to you pop up on your phone."; termsReask.ts:125 becomes "When "Messages" is on and your phone
+  allows notifications, your gym's news and offers, like new opening hours, a holiday or a discount, and its replies
+  to you pop up on your phone." Same words on Android and iPhone. The off switch is R1.

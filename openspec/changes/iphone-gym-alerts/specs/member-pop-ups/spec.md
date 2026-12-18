@@ -23,8 +23,16 @@ gym" on, or when that switch turns on in Gym settings, and never twice in one ap
 - THEN no second pop-up shows, and the address is saved as 'ios'
 
 #### Scenario: said no
-- WHEN the member taps "Don't Allow"
-- THEN no address is saved, nothing pops up later, and the app shows gym messages when it opens, as today
+- WHEN the member taps "Don't Allow", or Apple can no longer ask
+- THEN no address is saved, the "Notifications are off" hint shows under the switch, and the app shows gym messages when it opens
+
+#### Scenario: allowed later in iPhone Settings
+- WHEN the member allows notifications in iPhone Settings and returns to the app
+- THEN the address is saved at that return
+
+#### Scenario: iPhone member already in a gym
+- WHEN an iPhone member who joined before this update opens Settings, then Reminders, or the terms sheet
+- THEN "Messages from my gym" shows, starting OFF, and turning it on asks Apple's pop-up once
 
 #### Scenario: switch turned on later
 - WHEN the member turns "Messages from my gym" on in Gym settings
@@ -51,8 +59,12 @@ same title and line.
 - THEN the server makes a new token and tries once more
 
 #### Scenario: the Apple key is missing on the server
-- WHEN the server has no Apple key
-- THEN it skips iPhone addresses, leaves their notes for a later run, and sends Android pop-ups as before
+- WHEN the server has no Apple key, or Apple answers 429 or 5xx
+- THEN that iPhone pop-up is lost and logged, the member sees the message in the app at the next open, and Android pop-ups go as before
+
+#### Scenario: an Apple address never goes to Google
+- WHEN any Google send path (member notes, gym notices, help replies) meets an iPhone address
+- THEN it does not send it and does not drop it, and the help reply goes to Apple
 
 #### Scenario: still works: Android pop-ups
 - WHEN the gym replies to an Android member
@@ -64,7 +76,7 @@ Android.
 
 #### Scenario: app open
 - WHEN a gym pop-up arrives while the iPhone app is open
-- THEN it shows as a banner with sound, and no app badge
+- THEN it shows as a banner with sound (no sound during a live workout, as Android), and no app badge
 
 #### Scenario: tap opens the right screen
 - WHEN the member taps a gym reply pop-up

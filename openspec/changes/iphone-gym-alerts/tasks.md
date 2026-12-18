@@ -36,11 +36,11 @@ fix. Nothing heavy on this laptop: tests run in GitHub Actions.
 - [ ] 2.1 `src/tracker/services/workoutAlerts.ts`: `ensureGymNoticePermission()` (D6), sharing the iPhone once-per-run
   flag with `ensureRestAlertPermission()`; then the push save. Replace `ensureAlertPermission()` at
   `src/onboarding/components/GymFirstJoin.tsx:193`, `src/onboarding/gymFirstApi.ts:397`,
-  `src/shop/InviteScreen.tsx:191`, `src/components/settings/GymSettings.tsx:125,167`.
+  `src/shop/InviteScreen.tsx:191`, `src/components/settings/GymSettings.tsx:125` (not :167, the reminders switch: R5).
 - [ ] 2.2 `src/shop/pushToken.ts` (D7): load expo-notifications on iPhone, drop the 2 Android gates, Android channel
   setup stays Android-only, save with the platform; "allowed" on iPhone = `iphoneAlertPermission().granted === true`.
 - [ ] 2.3 Open-app banner (D8) in the iPhone handler (workoutAlerts.ts:275-292) and the tap route reader (D9) in
-  `src/tracker/phone/WorkoutPresenceHost.tsx` (accepts the `body` dictionary and the `body` string).
+  `src/tracker/services/workoutAlerts.ts:645-648` (design R9) (accepts the `body` dictionary and the `body` string).
 - [ ] 2.4 Tests first: `test/shop/pushTokenIphone.test.ts` (iPhone saves 'ios' when allowed + switch on + terms; not
   allowed -> no save; Android still 'android'); `test/tracker/gymNoticeAsk.test.ts` (Android -> ensureAlertPermission;
   iPhone -> one ask per run, none when already asked by rest alerts, save after); open-app handler shows gym notes on
@@ -81,7 +81,7 @@ fix. Nothing heavy on this laptop: tests run in GitHub Actions.
 
 - [ ] 5.1 (only he: his Apple account) He ticks Push Notifications on the App ID and makes the key (owner summary);
   the key goes in through the "Add a key" box. Proof: `wrangler secret list` for forgeai-hq shows both names.
-- [ ] 5.2 HQ Worker deploy (first, D13). Live read: none yet (no iPhone address). Proof: the deploy run id.
+- [ ] 5.2 HQ Worker deploy (first, D13). Live read: none yet (no iPhone address). Proof: the `wrangler deploy` version id (R12).
 - [ ] 5.3 TestFlight build (ios-release.yml). Proof: run id and the export's `aps-environment` production line.
 - [ ] 5.4 Timed live journeys on his iPhone (only he has it; they go in his "what to try" list). The build chat reads
   each answer in the Supabase SQL editor (his personal Chrome window) and writes the date, time and answer here:
@@ -100,3 +100,22 @@ fix. Nothing heavy on this laptop: tests run in GitHub Actions.
   proof and PASS; the live scenarios quote 5.4's dated reads.
 
 ## Open from build
+
+## 6. Review fixes (18 Dec 2026; design R1-R15; do these with the section they touch)
+
+- [ ] 6.1 R1 (with section 2): `src/shop/termsReask.ts` `shownFeatures` without the iPhone 'messages' filter; the
+  terms-changed sheet starts from saved values; `src/components/settings/settingsLines.ts:101` shows "Reminders" on
+  iPhone; `src/app/settings/notifications.tsx` on iPhone shows only `GymMessagesSwitch` and `NOT_ON_IPHONE_YET`. Flip
+  `test/shop/termsSheetOnce.test.ts:194`; tests: iPhone join box shows Messages ON; terms sheet on iPhone starts OFF for
+  a member saved OFF; Settings on iPhone lists Reminders; the page shows only the messages switch. Proof: run ids.
+- [ ] 6.2 R2, R5, R6, R9 (with section 2): noticeTaskSync split; `getReady` Android-only task; GymSettings.tsx:125 only;
+  the iPhone off hint; no sound during a live workout. Tests for each. Proof: run ids.
+- [ ] 6.3 R3, R4, R8, R11 (with section 1): `deploy/hq/api.js` `sendOne` routes by shape; the Google path skips and never
+  drops a 64-hex address; retries counted; Apple stops after a second token 403; aligned `iat`. Tests in
+  apns.test.mjs and push.test.mjs (Google path given a 64-hex address -> not sent, not dropped; help reply to an
+  iPhone -> Apple). Proof: run ids.
+- [ ] 6.4 R7: update 1b's `test/shop/pushTokenAfterTerms.test.ts` iPhone case. Proof: run id.
+- [ ] 6.5 R10, R12 (with 1.1, 3.1, 5.2, 5.3): probe pass rule; the exported-app entitlement step; the deploy version id.
+- [ ] 6.6 R13: build the agreement part as his question 3 answer says (A: migration only with his yes naming it).
+- [ ] 6.7 R14, R15 (with 3.2, 3.3): every line named in R14 and R15, word for word; `python scripts/legal_pages.py`;
+  data-flows test green. Proof: run id.
