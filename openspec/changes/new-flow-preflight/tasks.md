@@ -44,15 +44,17 @@ PyYAML note for every workflow test: `yaml.safe_load` reads the key `on:` as the
       HEAD` exits 1 on any main worktree; the plan's code base is main 6a3e96cc9 (`git merge-base 52bd83bdd
       origin/main`), and `git merge-base --is-ancestor 6a3e96cc9 HEAD` exits 0.
 
-- [ ] 0.2 The card: docs/changes/R-1099.json does not exist on main (checked 18 Dec 2026), so create it by copying
+- [x] 0.2 The card: docs/changes/R-1099.json does not exist on main (checked 18 Dec 2026), so create it by copying
       docs/changes/_TEMPLATE.json and setting exactly: `"id": "R-1099"`, `"title": "A new or changed test proves
       itself in a try-out before any shared run (12a)"`, `"lane": "full"`, `"family": "a new or changed test met its
       first run inside a shared run"`, `"approved_by": "\"Yes, go\" (2026-12-18 13:36 UTC)"`, `"status":
       "active"`, `"screens": []`, `"neighbour_screens": []`, every other key as in the template. Commit it alone
       (subject `R-1099 12a card`). Proof, pasted under this task: `python scripts/ci/card_check.py --base "$(git
       merge-base origin/main HEAD)" --head HEAD` run locally (git and Python only, seconds) exits 0.
+      Proof (18 Dec 2026): card committed alone in commit e71a310fe "R-1099 12a card"; card_check printed "No Gaps card
+      check: 303 card(s), 248 open, 0 problem(s)." and exited 0.
 
-- [ ] 0.3 card_check asks a card only for an id the commit claims (review input a): scripts/ci/card_check.py
+- [x] 0.3 card_check asks a card only for an id the commit claims (review input a): scripts/ci/card_check.py
       `commits_needing_cards` [581]; proof: scripts/ci/test_card_check.py updated in the SAME commit, red before
       (the new cases), green after.
       Change: after `ids = ...` from the subject, a commit passes when at least one of its ids has a card
@@ -67,6 +69,8 @@ PyYAML note for every workflow test: `yaml.safe_load` reads the key `on:` as the
       existing cases (`test_new_id_with_app_files_needs_card`, `test_app_change_with_no_id_or_old_id_fails`,
       `test_id_only_in_body_does_not_count`, `test_docs_tooling_and_carded_pass`) stay unchanged and green. Run it
       once locally: `python -m unittest discover -s scripts/ci -p 'test_card_check.py'`.
+      Proof (18 Dec 2026): with the 2 new cases and the old code: "Ran 89 tests ... FAILED (failures=1)"
+      (test_one_carded_id_in_the_subject_is_enough); with the change: "Ran 89 tests ... OK".
 
 ## 1. A1 Try-out lane for phone tests (.github/workflows, scripts/ci, apps/mobile/qa, .maestro/ios)
 
