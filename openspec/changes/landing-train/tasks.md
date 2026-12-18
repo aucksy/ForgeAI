@@ -906,15 +906,25 @@ jobs:
 
 - [ ] 9.1 [proof below] New C:\Users\Aakash Pahuja\.claude\hooks\cancel_guard.py (PreToolUse, Bash and PowerShell), same shape as
       qa_dispatch_guard.py (reads the hook JSON on stdin, prints the deny JSON with "permissionDecision": "deny"),
-      exactly as design.md E: split the command on `;`, `&&`, `||`, `|` and new lines; a statement holding
-      "cancel_run.py" passes; a statement with `gh run cancel <x>` or `actions/runs/<x>/cancel` or
+      exactly as design.md E: split the command on `;`, `&&`, `||`, `|` and new lines; a statement passes as the
+      named cancel ONLY when its parsed words say so (critic 2 finding 9, decided 18 Dec 2026): `words = [w.strip("'\"") for w in
+      shlex.split(stmt, comments=True, posix=False)]` (posix=False keeps Windows backslashes; a ValueError -> not
+      the named cancel); drop one leading "&" word; the
+      first word's file name, lower-cased with any ".exe" removed, is python, python3 or py; the first later word
+      that does not start with "-" has its backslashes turned to "/" and equals or ends with
+      "scripts/ci/cancel_run.py". A comment, an echo, a string or any other program naming cancel_run.py never
+      counts. A statement with `gh run cancel <x>` or `actions/runs/<x>/cancel` or
       `actions/runs/<x>/force-cancel` is judged: `-R` or `--repo` naming a repo other than aucksy/ForgeAI, or a REST
       path `repos/<owner>/<name>/` other than aucksy/ForgeAI -> allow; x not all digits (missing, `$x`, `$env:X`)
       -> deny; else `gh api repos/aucksy/ForgeAI/actions/runs/<x>` with a 15 s timeout: timeout or other failure ->
       deny; "Not Found" or HTTP 404 -> allow; deny when the run's `path` ends with qa-device.yml, ios.yml or
       qa-journeys.yml and its `head_branch` starts with "land/", else allow. Deny text: the exact CANCEL GUARD text of
       design.md E. `--selftest` with a fake lookup covers: a land/ qa-device run denied; the same through
-      `.../actions/runs/123/force-cancel` denied; cancel_run.py allowed; a main ci.yml run allowed; `-R
+      `.../actions/runs/123/force-cancel` denied; `python scripts/ci/cancel_run.py 123 --who x --why y` allowed,
+      and the same with `py`, `python3` and `& python.exe scripts\ci\cancel_run.py 123 ...` allowed; negatives
+      (123 a land/ qa-device run): `gh run cancel 123 # cancel_run.py` denied, `echo cancel_run.py; gh run cancel
+      123` denied, `gh run cancel 123 cancel_run.py` denied, `node scripts/ci/cancel_run.py; gh run cancel 123`
+      denied (the critic's cases: a "statement holds cancel_run.py" rule lets each one pass); a main ci.yml run allowed; `-R
       other/repo` allowed; `gh run cancel $id` denied; a lookup timeout denied; "git status; gh run cancel 123" with
       123 a land/ ios.yml run denied. Test file C:\Users\Aakash Pahuja\.claude\hooks\test_cancel_guard.py runs the
       same cases with unittest. Proof: `python "C:\Users\Aakash Pahuja\.claude\hooks\cancel_guard.py" --selftest`
