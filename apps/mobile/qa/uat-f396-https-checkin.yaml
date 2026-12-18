@@ -4,7 +4,10 @@
 # It never taps "Check in" (no visit row); "Not now" closes the screen.
 appId: com.mettleup.app
 ---
-- launchApp
+# Never restart the app here: uatr1023a's set-up state (the QA stand-in sign-in and answers) lives in memory and a
+# restart drops it (try-out run 50336962175: a plain launchApp brought back "Sign in to join <gym>").
+- launchApp:
+    stopApp: false
 - openLink:
     link: "https://app.mettleup.fit/c/${TCODE}"
 # in-view: the check-in screen's heading at its top names the gym
