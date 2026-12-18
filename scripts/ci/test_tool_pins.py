@@ -91,6 +91,14 @@ class Pins(unittest.TestCase):
         # Task 5.1 proved `maestro check-syntax` on 2.14.0 (probe run 50345143065); a bump is a change of its own.
         self.assertEqual(str(load(ACTION)["inputs"]["version"]["default"]), "2.14.0")
 
+    def test_the_syntax_check_pin_matches_the_action(self):
+        # flow_syntax.py runs `maestro check-syntax` only when the installed version equals its MAESTRO_PIN; a bump
+        # in the action alone would silently switch the pre-push check to the Python engine.
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import flow_syntax
+        self.assertEqual(flow_syntax.MAESTRO_PIN, str(load(ACTION)["inputs"]["version"]["default"]))
+
     def test_the_pattern_tells_a_run_from_a_path(self):
         self.assertTrue(RUNS_MAESTRO.search('maestro test qa/a.yaml'))
         self.assertTrue(RUNS_MAESTRO.search('x=$(maestro --version)'))

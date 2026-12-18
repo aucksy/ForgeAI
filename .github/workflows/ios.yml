@@ -699,11 +699,18 @@ jobs:
       # R-963: every Maestro run stops itself after MAESTRO_FLOW_LIMIT_S (35 min; R-917 sizes take 18-24 min on a slow Mac): one stuck flow (the Plus step sat 100+
       # min on 10 Dec, trial 48468637136) fails with its own line instead of eating its step's whole limit. The wrapper
       # is first on PATH; it starts Maestro in its own process group so the Java and driver children stop with it.
+      # R-1099 12a A3.4: the pinned Maestro (one version everywhere; the action puts it on PATH). The step below keeps
+      # the id `maestro` that every flow step's `if:` reads, and fails when this install failed.
+      - name: Install Maestro (pinned)
+        id: maestro_get
+        continue-on-error: true
+        uses: ./.github/actions/install-maestro
+
       - name: Install Maestro
         id: maestro
         continue-on-error: true
         run: |
-          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          [ -x "$HOME/.maestro/bin/maestro" ] || { echo "::error::Maestro is not installed (the pinned install failed)"; exit 1; }
           mkdir -p "$RUNNER_TEMP/mbin"
           # R-963 review A1: the wrapper EXECs perl (same process), so an outer limit still reaches Maestro: TERM/INT/HUP
           # (GNU timeout) stop Maestro's own process group too, instead of killing only the wrapper and leaving Maestro
@@ -731,7 +738,6 @@ jobs:
           ' "$lim" "$HOME/.maestro/bin/maestro" "$@"
           SH
           chmod +x "$RUNNER_TEMP/mbin/maestro"
-          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
           echo "$RUNNER_TEMP/mbin" >> "$GITHUB_PATH"
 
       # R-874: after every flow, the screen it ended on as Maestro's view tree (ios-out/trees/<flow>-end.json, or
