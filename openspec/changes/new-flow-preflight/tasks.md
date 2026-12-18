@@ -107,18 +107,35 @@ appId: com.mettleup.app
       "still works: the build check on shared branches"). Rows: TF-031 (the round runs before any shared run).
       (a) ci.yml: `branches: ['**']` [11] becomes `branches: ['**', '!lab/**', '!try/**']` (one key; GitHub refuses
           `branches` with `branches-ignore`).
-      (b) qa-tryout.yml top: `name: Try-out`; `on: push: branches: ['lab/**']` and `workflow_dispatch:` with input
-          `ref` (string, required false, default ""); `run-name: ${{ format('Try-out ({0})', github.ref_name) }}`;
-          `concurrency: group: tryout-${{ github.ref }}` with `cancel-in-progress: true`; top-level `permissions:
-          contents: read, actions: read`. Jobs, in this order: `plan`, `android-app` (needs plan), `android-owner`
-          and `android-default` (both need android-app), `ios` (needs plan), `code` (needs plan), `report` (needs
-          all, `if: always()`, `permissions: contents: write, actions: read`). This task writes the job shells with
-          `runs-on: ubuntu-latest` and one `run: echo "<job> (filled by task 1.16)"` step each; task 1.16 fills them.
+      (b) qa-tryout.yml top: `name: Try-out`; `on: push: branches: ['lab/**']` and no other trigger (no
+          `workflow_dispatch`: a dispatch on main would make a red "Try-out" run on main; review find 14);
+          `run-name: ${{ format('Try-out ({0})', github.ref_name) }}`; `concurrency: group: tryout-${{ github.ref
+          }}` with `cancel-in-progress: true`; top-level `permissions: contents: read, actions: read`. Jobs, in this
+          order: `plan`, `android-app` (needs plan), `android-owner` and `android-default` (both need android-app),
+          `ios` (needs plan), `code` (needs plan), `report` (needs all, `if: ${{ !cancelled() }}`, so a round
+          stopped by a newer push writes no record; `permissions: contents: write, actions: read`). Every job that
+          calls a workflow (`android-app`, `android-owner`, `android-default`, `ios`, and task 1.18's
+          `android-whole-owner` and `android-whole-default`) gets its own `permissions: actions: write, contents:
+          write`: GitHub refuses a called job that asks more than its caller grants, and the called jobs ask
+          `actions: write` (qa-device.yml device-qa and tell-robot, ios.yml tell-robot, task 3.4 (b)) and `contents:
+          write` (task 4.4 (e)). This task writes the job shells with `runs-on: ubuntu-latest` and one `run: echo
+          "<job> (filled by task 1.16)"` step each; task 1.16 fills them.
       (c) test_tryout_workflow.py cases: run-name holds "Try-out ({0})" and none of "Device QA (", "(partial",
-          "iPhone trial"; ci.yml push branches equal `['**', '!lab/**', '!try/**']`; ci.yml has no
-          `branches-ignore`; the group starts "tryout-" and cancel-in-progress is true; only `report` has
+          "iPhone trial"; the `on:` keys are exactly `["push"]`; ci.yml push branches equal `['**', '!lab/**',
+          '!try/**']`; ci.yml has no `branches-ignore`; the group starts "tryout-" and cancel-in-progress is true;
+          `report`'s `if:` is `${{ !cancelled() }}`; of the jobs that hold no `uses:`, only `report` has
           `contents: write`; a branch matcher written with fnmatch (`**` = any characters) says main, land/x and
           preview/x still match ci.yml and lab/x and try/x do not.
+      (d) New test scripts/ci/test_called_rights.py (its own ci.yml line, header rule), red before qa-tryout.yml
+          grants the rights, green after. For every workflow under .github/workflows, every job with `uses:
+          ./.github/workflows/<x>.yml`: granted = that job's `permissions:` (else the caller's top-level
+          `permissions:`); for every job of `<x>.yml`, asked = its own `permissions:` (else `<x>.yml`'s top-level
+          `permissions:`; neither = asks nothing). Levels none < read < write; `read-all` / `write-all` set every
+          scope. The test fails naming `<caller> job <j> -> <x>.yml job <k>: asks <scope>: <level>, granted
+          <level>` for any scope asked above what is granted. Cases on temp workflow texts: a caller granting
+          `actions: read` to a called job asking `actions: write` fails with that line; granting `actions: write`
+          passes; the real files pass (release-apk.yml -> play-upload.yml stays green). Replaces: finding the
+          refusal in the first real round (review find 1).
 
 - [ ] 1.3 Planner keys, additive: scripts/ci/flows_to_check.py `--json` gains "flows" and "specs"; proof: a new
       case in scripts/ci/test_tryout_plan.py plus the existing test_flow_tools.py and test_flows_gate.py unchanged
@@ -273,14 +290,20 @@ appId: com.mettleup.app
       (c) A new trial name `ios-tryout` (group "tryout", trial only, never in a whole run) whose step runs each tried
           flow with no trial name on the big and then the small iPhone with `-e TAG=big` and `-e TAG=small`, and
           first makes a test gym the way the R-1023 step does (`gym_create_online`, `-e CODE=...`) when the flow
-          holds `${CODE}`. One ios.yml call per round: `only=<trial names>,ios-tryout`.
+          holds `${CODE}`. One ios.yml call per round: `only=<trial names>,ios-tryout`. `ios-tryout` is NOT added
+          to `TRIAL_NAMES="..."` in the step "Trial names (R-874)" [82] (that list stays the 21 names
+          test_r874_test_guards.py pins); instead that step's loop gains, as its first line, `if [ "$n" =
+          ios-tryout ] && [ -n "${TRYOUT_FLOWS:-}" ]; then echo "ok      $n (try-out)"; continue; fi`, and the step
+          gets env `TRYOUT_FLOWS: ${{ inputs.tryout_flows }}`. So a hand dispatch naming ios-tryout is still refused.
       (d) flows_to_check.py: a flow's lean-on list = IOS_NEEDS [288] + the R-1060 rule [309-311] + every
           `# needs: <file>.yaml` header line in the flow (regex `^# needs: (\S+\.yaml)$`).
       (e) ios.yml's tell-robot already holds `contains(github.workflow_ref, '/.github/workflows/ios.yml')` [2341];
           the test pins it.
       Test cases: the wrapper text holds `try-out: skipped`; a flow with a `# needs: ios-gate-qr.yaml` line gets
       ios-gate-qr in its lean-on list; ios_trial_name gives the same result as on origin/main for each of the 21
-      trial names (still works); `ios-tryout` is in no whole-run list; tell-robot holds the workflow_ref guard.
+      trial names (still works); `ios-tryout` is in no whole-run list; `ios-tryout` is not in the
+      `TRIAL_NAMES="..."` value and that value still holds exactly 21 names; the name-check step holds the
+      `ios-tryout` line with the `TRYOUT_FLOWS` condition; tell-robot holds the workflow_ref guard.
 
 - [ ] 1.11 Masking (design A1.9): new scripts/ci/tryout_mask.py `<dir>`; proof: new test
       scripts/ci/test_tryout_mask.py.
@@ -959,9 +982,20 @@ with no network.
           record --labels qa-labels/labels.json --sha "$GITHUB_SHA" --run "$GITHUB_RUN_ID"`; the job gets
           `contents: write`. ios.yml: the same step right after the step that runs `python3 scripts/ci/qa_label.py
           dir "$OUT" --platform ios ... --json "$OUT/labels.json"` [2139] with `--labels "$OUT/labels.json"`, the
-          same `if:` on its try-out input, `contents: write` on that job. Both jobs also run `python3
-          scripts/ci/tryout_results.py latest --phone android|ios --file <the versions.json of task 3.6>` when not a
-          try-out (the "latest" copy of design A4.1).
+          same `if:` on its try-out input (`inputs.tryout_flows == ''`), `contents: write` on that job. Both jobs
+          also run, in the same step after the record line, `python3 scripts/ci/tryout_results.py latest --phone
+          android|ios --file <the versions.json of task 3.6>` (kept for information only: the gate no longer
+          compares image or runtime, task 4.2 (b)).
+          These steps must never turn a shared run red (review find 5). Each of the two steps gets
+          `continue-on-error: true` and its run block is exactly:
+          `git fetch --no-tags --quiet --unshallow origin || git fetch --no-tags --quiet origin` (the report
+          checkout is shallow, so merge-base would fail), then `git fetch --no-tags --quiet origin
+          +refs/heads/main:refs/remotes/origin/main`, then the record line, then the latest line only when the
+          versions.json file exists (`[ -f <file> ] && ...`), each line ending `|| echo "::warning::Could not record
+          faulty versions or the latest versions (this run's result is unchanged)."`.
+          New case in scripts/ci/test_tryout_workflow.py: in qa-device.yml and in ios.yml the step "Record faulty
+          versions" has `continue-on-error: true`, its run holds `--unshallow`, `refs/heads/main:refs/remotes/origin/main`
+          and `::warning::`, and its `if:` holds the try-out condition.
       test_faulty_versions.py (a temp git repo with a local bare remote): a WRONG TEST label on part uf438a whose
       flow was added on the branch records one faulty record with its blob; the same label with the flow unchanged
       since main records nothing (still works: an old main flow); an APP BUG label records nothing; `--tryout`

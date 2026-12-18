@@ -44,8 +44,9 @@ rules checked by a machine (12d).
 
 ### A1.1 Trigger, name and what ignores it
 
-- New `.github/workflows/qa-tryout.yml`: `on: push: branches: ['lab/**']` plus `workflow_dispatch` (input `ref`, for
-  the samples). `run-name: ${{ format('Try-out ({0})', github.ref_name) }}`, so a round reads "Try-out (lab/f438)"
+- New `.github/workflows/qa-tryout.yml`: `on: push: branches: ['lab/**']` only (review find 14: a dispatch input
+  was unused, and a dispatch on main would make a red "Try-out" run on main; the samples run on a lab/ push).
+  `run-name: ${{ format('Try-out ({0})', github.ref_name) }}`, so a round reads "Try-out (lab/f438)"
   (GitHub expressions have no way to cut the "lab/" prefix; the spec scenario was corrected to match). It holds none of
   "Device QA (", "(partial" or "iPhone trial"; a unit test pins the three forbidden strings.
 - `concurrency: group: tryout-${{ github.ref }}`, `cancel-in-progress: true`: a newer push to the same lab/ branch stops
@@ -55,8 +56,13 @@ rules checked by a machine (12d).
   `branches:` in .github/workflows: ci.yml 11, land.yml 18 land/**, preview.yml 13 preview/**, system-map.yml 27
   main and land/**).
 - Jobs: `plan` -> `android-app` -> `android-owner` and `android-default` (side by side) ; `ios` ; `code` (A2) ;
-  `report` (always, needs all). `permissions: contents: read, actions: read` for every job but `report`, which also
-  gets `contents: write` (A1.8).
+  `report` (`if: ${{ !cancelled() }}`, needs all: a round stopped by a newer push writes no record).
+  Top-level `permissions: contents: read, actions: read`; `report` also gets `contents: write` (A1.8). Every job
+  that calls qa-device.yml or ios.yml grants `actions: write, contents: write`, because GitHub refuses a called job
+  that asks more than its caller grants (qa-device.yml device-qa and tell-robot ask `actions: write`; A4.5 gives the
+  report and label jobs `contents: write`). A unit test (`test_called_rights.py`) reads every `uses:
+  ./.github/workflows/...` caller in every workflow and fails when a called job asks more than its caller grants
+  (review find 1).
 
 ### A1.2 The plan: which tests a round runs (scripts/ci/tryout_plan.py, new)
 
@@ -598,7 +604,9 @@ part UAT13 ...". So a row's words cannot name the test; the record names it by p
   For each red part or iPhone flow labelled WRONG TEST, it records each flow of that part that was new or changed at
   that commit against `merge-base(origin/main, sha)` (decision D2). On main that diff is empty, so an old main flow's
   wrong-test red records nothing (spec "still works"). Never in try-out (`--tryout`). Both jobs get `contents: write`
-  for this one push (3 tries of `git pull --rebase`, as A1.8).
+  for this one push (3 tries of `git pull --rebase`, as A1.8). The step never turns a shared run red (review find
+  5): `continue-on-error: true`, a `::warning::` line on any failure, an explicit unshallow and fetch of main before
+  the merge-base, and the "latest" copy only when versions.json exists; a workflow test pins all of it.
 - **Written from the row:** a test-fault row gains an optional field `"tests": ["<path>@<12 hex blob>"]`
   (regex `^(?P<path>[^@\s]+)@(?P<blob>[0-9a-f]{12})$`; probe: `apps/mobile/qa/uat-rel-f438a-pick.yaml@1bece62b2a3c`
   matches; upper-case hex, a space in the path and a 7-character blob do not). qa_label's row suggestion fills it;
