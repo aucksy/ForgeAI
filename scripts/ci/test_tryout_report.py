@@ -295,5 +295,85 @@ class LaneCheck(unittest.TestCase):
             shutil.rmtree(tmp)
 
 
+class Stage2(unittest.TestCase):
+    """Task 1.18 (b): stage 1's one-line verdict, and the strict reading of an unsoftened flow in a whole run."""
+
+    def setUp(self):
+        self.r = Round()
+
+    def tearDown(self):
+        self.r.close()
+
+    def verdict_only(self):
+        import io
+        from contextlib import redirect_stdout
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = R.main(["tryout_report.py", "--verdict-only", self.r.d])
+        return rc, buf.getvalue()
+
+    def two_flows(self, bad=False):
+        flows = ["apps/mobile/qa/uat-a.yaml", "apps/mobile/qa/uat-b.yaml"]
+        with open(os.path.join(self.r.d, "tryout-manifest.json"), "w", encoding="utf-8") as f:
+            json.dump({"tried": flows, "flows": {fl: {"steps": [mstep("T1 launchApp", 3, 1, "one"),
+                                                                mstep("T2 tap Go", 5, 2, "two")]}
+                                                 for fl in flows}}, f)
+        self.r.add("uat-a", [wrapper("T1 launchApp", "COMPLETED"), step("launchAppCommand", "COMPLETED"),
+                             wrapper("T2 tap Go", "COMPLETED"), step("tapOnElement", "COMPLETED")])
+        if bad:
+            self.r.add("uat-b", [wrapper("T1 launchApp", "WARNED"),
+                                 step("assertConditionCommand", "FAILED", message='Assertion is false: "A" is visible'),
+                                 wrapper("T2 tap Go", "WARNED"),
+                                 step("tapOnElement", "FAILED", message='Element not found: Text matching regex: B')])
+        else:
+            self.r.add("uat-b", [wrapper("T1 launchApp", "COMPLETED"), step("launchAppCommand", "COMPLETED"),
+                                 wrapper("T2 tap Go", "COMPLETED"), step("tapOnElement", "COMPLETED")])
+
+    def test_verdict_only_clean(self):
+        self.two_flows()
+        self.assertEqual(self.verdict_only(), (0, "clean=true\n"))
+
+    def test_verdict_only_two_faults(self):
+        self.two_flows(bad=True)
+        self.assertEqual(self.verdict_only(), (0, "clean=false\n"))
+
+    def test_verdict_only_machine_is_false(self):
+        self.two_flows()
+        shutil.rmtree(os.path.join(self.r.d, "qa-out-1-tryout-owner", "uat-b"))
+        self.assertEqual(self.verdict_only(), (0, "clean=false\n"))
+
+    def whole(self, cmds):
+        sub = os.path.join(self.r.d, "qa-out-1-tryout-owner-whole", "uat-y")
+        os.makedirs(sub)
+        with open(os.path.join(sub, "commands-(uat-y).json"), "w", encoding="utf-8") as f:
+            json.dump(cmds, f)
+        p = os.path.join(self.r.d, "apps", "mobile", "qa", "uat-y.yaml")
+        os.makedirs(os.path.dirname(p))
+        with open(p, "w", encoding="utf-8") as f:
+            f.write('appId: com.mettleup.app\n---\n- launchApp\n- assertVisible: "Up next"\n')
+        return R.report(self.r.d, {"tried": [], "flows": {}}, whole=True, root=self.r.d)
+
+    def test_whole_unlabelled_clean(self):
+        out = self.whole([step("launchAppCommand", "COMPLETED", depth=0),
+                          step("assertConditionCommand", "COMPLETED", depth=0)])
+        self.assertEqual(out["verdicts"][("apps/mobile/qa/uat-y.yaml", "owner")], "clean")
+
+    def test_whole_unlabelled_strict_fault(self):
+        out = self.whole([step("launchAppCommand", "COMPLETED", depth=0),
+                          step("assertConditionCommand", "FAILED", depth=0,
+                               message='Assertion is false: "Up next" is visible')])
+        self.assertEqual(out["verdicts"][("apps/mobile/qa/uat-y.yaml", "owner")],
+                         '1 fault found, first at step assertVisible: "Up next" (strict), line 4')
+        rec = [r for r in out["records"] if r["test"] == "apps/mobile/qa/uat-y.yaml"][0]
+        self.assertEqual((rec["faults"], rec["profile"]), (1, "owner"))
+
+    def test_without_whole_an_unlabelled_flow_is_not_judged(self):
+        out = self.whole([step("assertConditionCommand", "FAILED", depth=0,
+                               message='Assertion is false: "Up next" is visible')])
+        out = R.report(self.r.d, {"tried": [], "flows": {}})
+        self.assertEqual(out["verdicts"][("apps/mobile/qa/uat-y.yaml", "owner")],
+                         "not judged (not this branch's flow)")
+
+
 if __name__ == "__main__":
     unittest.main()
