@@ -1,0 +1,102 @@
+"""iPhone trial switches in one table (R-1099 12a A3.1, task 3.2). Seconds, no network.
+
+Spec "Each phone's app key covers everything that builds that app" (a trial switch change rebuilds the iPhone app) and
+"still works: the 21 iPhone trial names" (each trial's key keeps today's image part).
+"""
+import os
+import re
+import sys
+import unittest
+from pathlib import Path
+
+import yaml
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+IOS = ROOT / ".github" / "workflows" / "ios.yml"
+sys.path.insert(0, str(HERE))
+import ios_switches as S  # noqa: E402
+
+TABLE = "ios-r950:memberPlan ios-r1014:memberPlan"
+
+
+def today_case(only: str) -> str:
+    """What ios.yml's old line gave: case "${ONLY:-}" in *,ios-r950,*|*,ios-r1014,*) img="$img +memberPlan" ;; esac"""
+    return " +memberPlan" if (",ios-r950," in only or ",ios-r1014," in only) else ""
+
+
+def new_image_part(only: str) -> str:
+    sw = S.switches(only, TABLE)
+    return f" +{sw}" if sw else ""
+
+
+class Switches(unittest.TestCase):
+    def test_one_trial(self):
+        self.assertEqual(S.switches("ios-r950", TABLE), "memberPlan")
+
+    def test_both_trials_with_commas(self):
+        self.assertEqual(S.switches(",ios-r950,ios-r1014,", TABLE), "memberPlan")
+
+    def test_a_trial_with_no_switch_and_empty(self):
+        self.assertEqual(S.switches("ios-r942", TABLE), "")
+        self.assertEqual(S.switches("", TABLE), "")
+        self.assertEqual(S.switches(" , ", TABLE), "")
+
+    def test_two_switches_are_sorted_and_unique(self):
+        self.assertEqual(S.switches("b a", "a:zeta b:alpha b:zeta"), "alpha,zeta")
+
+    def test_the_script_prints_the_table_from_the_env(self):
+        old = os.environ.get("TRIAL_SWITCHES")
+        os.environ["TRIAL_SWITCHES"] = "x:one"
+        try:
+            self.assertEqual(S.switches("x"), "one")
+        finally:
+            if old is None:
+                del os.environ["TRIAL_SWITCHES"]
+            else:
+                os.environ["TRIAL_SWITCHES"] = old
+
+    def test_without_the_env_it_reads_the_table_in_ios_yml(self):
+        old = os.environ.pop("TRIAL_SWITCHES", None)
+        try:
+            self.assertEqual(S.switches(",ios-r1014,"), "memberPlan")
+        finally:
+            if old is not None:
+                os.environ["TRIAL_SWITCHES"] = old
+
+
+class Workflow(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.text = IOS.read_text(encoding="utf-8")
+        cls.wf = yaml.safe_load(cls.text)
+
+    def test_the_table_is_the_top_level_env(self):
+        self.assertEqual(self.wf["env"]["TRIAL_SWITCHES"], TABLE)
+
+    def test_no_switch_name_outside_the_table(self):
+        names = {pair.split(":", 1)[1] for pair in TABLE.split()}
+        for n, line in enumerate(self.text.splitlines(), 1):
+            s = line.strip()
+            if not s or s.startswith("#") or s.startswith("TRIAL_SWITCHES:"):
+                continue
+            for name in names:
+                self.assertNotRegex(line, r"(?<![\w.])" + re.escape(name) + r"(?![\w.])", f"ios.yml line {n}")
+
+    def test_the_key_and_the_build_read_the_script(self):
+        self.assertIn('sw=$(python3 scripts/ci/ios_switches.py "${ONLY:-}"); [ -n "$sw" ] && img="$img +$sw"',
+                      self.text)
+        self.assertIn('export TRIAL_SW="$(python3 scripts/ci/ios_switches.py "${ONLY:-}")"', self.text)
+        self.assertIn("[s for s in os.environ.get('TRIAL_SW', '').split(',') if s]", self.text)
+
+    def test_still_works_the_21_trial_names_keep_todays_image_part(self):
+        m = re.search(r'TRIAL_NAMES="([^"]+)"', self.text)
+        trials = m.group(1).split()
+        self.assertEqual(len(trials), 21)
+        for t in trials:
+            self.assertEqual(new_image_part(f",{t},"), today_case(f",{t},"), t)
+        self.assertEqual(new_image_part(""), today_case(""))
+
+
+if __name__ == "__main__":
+    unittest.main()
