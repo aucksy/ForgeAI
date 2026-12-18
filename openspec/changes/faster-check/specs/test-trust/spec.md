@@ -33,8 +33,9 @@ run in some job, under the same name and with the same command.
 
 #### Scenario: the check is fast
 - **WHEN** the CI run of a code push ends
-- **THEN** it took at most 13 minutes from start to end (was 12; planning chat decision, 17 Dec 2026) (about 8 to 10 expected, an estimate until task 6.1
-  measures it), against 35 to 39 minutes before
+- **THEN** each job's own time, with free machines, is at most 13 minutes (was "13 minutes from start to end"; planning
+  chat decision, 18 Dec 2026, after verify: the start-to-end time also holds the wait for a free machine), against 35 to
+  39 minutes before for the one build check job
 
 #### Scenario: two build checks side by side fit the account
 - **WHEN** test_cloud_checks_guard_main.py counts the jobs of one build check that run at the same time

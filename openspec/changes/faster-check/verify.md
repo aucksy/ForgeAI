@@ -6,23 +6,23 @@ task or card was changed. Local proof: `python -m unittest discover -s scripts/c
 
 ## Summary
 
-**27 scenarios: 26 PASS, 1 FAIL.**
+**27 scenarios: 27 PASS** (1 after a plan decision, below).
 
-**FAIL: "the check is fast" (at most 13 minutes from start to end).** The one agreed measurement passed: CI run
-50163350157 (land/faster-check) took 12 min 7 s. But the code runs since the landing did not hold it:
+**"the check is fast": PASS after a plan decision.** The verify first marked it FAIL: the scenario said "at most 13
+minutes from start to end", and the code runs since the landing took longer. The planning chat (decision, 18 Dec 2026)
+chose option A: the scenario now says "each job's own time, with free machines, is at most 13 minutes". That is what
+task 6.1 measured: CI run 50163350157 took 12 min 7 s, and each job's own time is 0.3 to 11 min.
+
+In plain words: the start-to-end time of a build check is still 24 to 46 minutes today, because jobs wait for a free
+machine. The account runs at most 20 jobs at once, shared with other land/ branches, phone runs and robot re-checks (at
+02:10 UTC on 18 Dec, 17 runs were queued and 4 running). This wait is a separate problem. The F406 testing chat
+(local_16e560bc) owns it.
 
 | Run | What | Start to end | Last heavy job done | Why longer |
 |---|---|---|---|---|
 | 50173138139 | robot re-check of 51c364543 on main | 33 min (22:28:41 to 23:01:52) | 22:45:47 (17 min) | `journeys-pictures` (a 30 s merge) waited 15.5 min for a machine |
 | 50184124600 | robot re-check of bfc37491f on main | 24 min (23:33:17 to 23:57:27) | 23:57:07 | journeys (1 of 3) waited 14 min, journeys (2 of 3) 10 min for a machine |
 | 50174556865 | land/faster-proof (task 6.2) | 46 min (22:36:31 to 23:22:34) | 23:19:22 | most jobs waited 10 to 33 min for a machine |
-
-Each job's own time stays at 0.3 to 11 min, so the split works. The extra time is waiting for a free machine: the
-account's 20-jobs-at-once limit is shared with other land/ branches, phone runs and robot re-checks (at 02:10 UTC on 18
-Dec, 17 runs were queued and 4 running). The scenario as written ("the CI run of a code push ... at most 13 minutes")
-is a promise the busy account does not keep today. For the plan owner to decide (not changed here): A) reword the
-scenario to the jobs' own time on free machines (the 6.1 measurement), or B) keep the wall-clock promise and reduce
-machine waits (for example fold the `journeys-pictures` merge, which needs a fresh machine for 30 s at the very end).
 
 **Warnings (no scenario fails on them):**
 - Tasks 0.1, 0.2, 1.1, 1.2, 2.1, 2.3, 3.1, 4.1 and 5.1 to 5.4 are still unticked in tasks.md, but each is done
@@ -44,7 +44,7 @@ machine waits (for example fold the `journeys-pictures` merge, which needs a fre
 | still works: a light push inherits as before | ci.yml: heavy jobs run only when `scope.level != 'light'` or `inherit.ok != 'true'`; `inherit` carries `dashboard-dist` | Run 50174101733 (72c2907d9, notes only): check and inherit success, mobile, mobile-zones, panel, journeys, journeys-pictures, database, razorpay all "skipped"; its downloads list `dashboard-dist` | PASS |
 | a red test in one journeys part makes the run red | ci.yml journeys matrix (`fail-fast` off, each part its own job); land.py RED line names failed jobs | Run 50174556865: "failure", only "journeys (3 of 3)" red (1 failed: zz-faster-proof.spec.mjs), every other part and job green; robot run 50183873982: "land/faster-proof: RED** on 597697f32f03 ... failed: journeys (3 of 3)" | PASS |
 | no step was lost in the split | `scripts/ci/test_cloud_checks_guard_main.py`: `OLD_CHECK_STEPS`, `QUICK_TESTS`, tests `test_every_old_check_step_still_runs_in_some_job`, `test_every_quick_test_file_still_runs_in_check` | Run 50163350157, step "Build-check scope guard (R-887)": "Ran 14 tests ... OK" | PASS |
-| the check is fast | ci.yml split (above) | 50163350157: 12 min 7 s (PASS once, task 6.1); 50173138139: 33 min; 50184124600: 24 min; 50174556865: 46 min, all from machine waits (table above) | FAIL |
+| the check is fast | ci.yml split (above) | 50163350157: 12 min 7 s (PASS once, task 6.1); 50173138139: 33 min; 50184124600: 24 min; 50174556865: 46 min, all from machine waits (table above); scenario reworded to each job's own time (planning chat, 18 Dec 2026) | PASS |
 | two build checks side by side fit the account | test_cloud_checks_guard_main.py `test_one_run_uses_at_most_9_machines_at_once` | Same 14 tests OK in 50163350157 | PASS |
 | two quick pushes to a land branch | ci.yml top-level `concurrency`: group `ci-<ref>` with `cancel-in-progress: true` for refs/heads/land/ | Run 50174539347 (commit A, land/faster-proof) "cancelled" after 8 s; run 50174556865 (commit B, pushed 6 s later) ran to its end | PASS |
 | still works: main keeps every run | ci.yml: every other ref gets group `ci-run-<run_id>` (its own); guard test `test_only_a_land_branch_stops_its_own_older_run` | Main pushes 72c2907d9 (22:33:59) and c6d049fa3 (22:35:34): runs 50174101733 and 50174388536 both ran to "success" | PASS |
