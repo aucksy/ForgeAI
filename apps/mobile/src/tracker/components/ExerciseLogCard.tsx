@@ -133,6 +133,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   compact = false,
   wrapHandle,
   canDrag = false,
+  firstSetHint = false,
 }: {
   exercise: DraftExercise;
   /** Distinct superset groups in the whole workout (kept for callers; the chooser reads the store). */
@@ -146,6 +147,8 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
   wrapHandle?: DragWrap;
   /** Two exercises or more: the bar at the top of the card says press, hold and drag (owner). */
   canDrag?: boolean;
+  /** F438: the member's very first workout: the first set row points at its tick box (lib/firstSetHint.ts). */
+  firstSetHint?: boolean;
 }) {
   const addSet = useActiveWorkout((s) => s.addSet);
   const removeExercise = useActiveWorkout((s) => s.removeExercise);
@@ -1032,7 +1035,7 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
           </View>
         </View>
 
-        {rows.map((r) => (
+        {rows.map((r, i) => (
           <Fragment key={r.set.key}>
           <SetRow
             exKey={exercise.key}
@@ -1049,6 +1052,31 @@ export const ExerciseLogCard = memo(function ExerciseLogCard({
             exName={exercise.name}
             spoken={r.spoken}
           />
+          {/* F438: in the member's very first workout, a callout under the first set points up at its tick box. */}
+          {firstSetHint && i === 0 ? (
+            <View
+              testID="first-set-hint"
+              accessibilityLiveRegion="polite"
+              style={{ alignItems: 'flex-end', paddingRight: rowLayout.padX, marginTop: 2, marginBottom: space.xs }}
+            >
+              <View
+                style={{
+                  width: 0,
+                  height: 0,
+                  marginRight: Math.max(0, rowLayout.checkW / 2 - 7),
+                  borderLeftWidth: 7,
+                  borderRightWidth: 7,
+                  borderBottomWidth: 8,
+                  borderLeftColor: 'transparent',
+                  borderRightColor: 'transparent',
+                  borderBottomColor: color.accent,
+                }}
+              />
+              <View style={{ maxWidth: '90%', backgroundColor: color.accent, borderRadius: radius.md, paddingHorizontal: space.sm, paddingVertical: space.xs }}>
+                <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.onAccent }}>Do your set, then tap this box.</Text>
+              </View>
+            </View>
+          ) : null}
           {/* R-638: no rest after this set, because its drop set is next; say so where the rest would show. */}
           {dropNextKeys !== '' && dropNextKeys.split('|').includes(r.set.key) ? (
             <Text

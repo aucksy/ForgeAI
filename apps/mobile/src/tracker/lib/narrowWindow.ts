@@ -31,6 +31,8 @@ const SHORT: Readonly<Record<string, string>> = {
   'Add exercise': 'Exercise',
   // R-705 (19g): the picker's button before anything is picked; it stays off until one is, then reads "Add 3".
   'Pick exercises to add': 'Add',
+  // F438 part B: the Finish sheet's main button with the save choice.
+  'Save as routine and finish': 'Save routine and finish',
 };
 
 /**

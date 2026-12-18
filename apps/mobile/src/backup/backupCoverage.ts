@@ -7,12 +7,18 @@
  * in neither list — so a new setting can't be added and forgotten by the backup.
  */
 
-/** `meta` table keys a backup carries (besides SETTINGS_KEYS.meta). R-436: last_empty_workout_v1 rides in the packed 'p' item 'empty'. */
-export const META_IN_BACKUP: readonly string[] = ['hidden_exercises', 'importOriginalStarts', 'import_clock_real_v1', 'routine_import_marks', 'strength_standard', 'balance_check', 'last_empty_workout_v1'];
+/**
+ * `meta` table keys a backup carries (besides SETTINGS_KEYS.meta). R-436: last_empty_workout_v1 rides in the packed 'p'
+ * item 'empty'. F438 part B: routine_from_workout_v1 rides in the packed 'p' item 'rfrom'.
+ */
+export const META_IN_BACKUP: readonly string[] = ['hidden_exercises', 'importOriginalStarts', 'import_clock_real_v1', 'routine_import_marks', 'strength_standard', 'balance_check', 'last_empty_workout_v1', 'routine_from_workout_v1'];
 
 /** `meta` keys left out, and why. */
 export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   demo_data: 'demo flag',
+  // F438 part B: the summary or the Workout tab takes it once, minutes after Finish; a backup made in between has the
+  // workout, and the member can still save it from the workout's menu.
+  routine_save_pending_v1: '"Save as routine and finish" waiting for the summary (taken once, right after Finish)',
   machineTipHidden: 'gym busy-machine tips hidden with "Not now" (30 days; a new phone may show one again)',
   demo_until: 'demo flag',
   // R-942: the Home card's Not now belongs to this phone, like the lost sign-in it is about.

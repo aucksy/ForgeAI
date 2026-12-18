@@ -43,10 +43,11 @@ import { SheetRow, TrackerSheet } from '@/tracker/components/TrackerSheet';
 import { PAUSE_WORDS, type PauseState } from '@/tracker/services/workoutPause';
 import { getRoutine } from '@/tracker/db/routineRepo';
 import { autoSpanText, COUNT_IT, defaultWorkoutName, editLeftOutText, idlePauseNote, untickedSavedCounts } from '@/tracker/services/finishCheck';
-import { PREFILL_LINE, showPrefillLine, START_BLANK, START_BLANK_A11Y } from '@/tracker/services/emptyWorkoutMemory';
+import { prefillLine, readRemembered, showPrefillLine, START_BLANK, START_BLANK_A11Y } from '@/tracker/services/emptyWorkoutMemory';
 import { copiedText } from '@/tracker/services/setEntry';
 import { bounceEmptyWorkout } from '@/tracker/services/workoutStart';
-import { holdRoutineOffer, routineUpdateOffer } from '@/tracker/services/routineOffer';
+import { holdRoutineOffer, holdRoutineSave, routineUpdateOffer } from '@/tracker/services/routineOffer';
+import { finishSaveChoice, type FinishSaveChoice } from '@/tracker/services/finishSaveChoice';
 import { holdTargetsMet, workoutTargetsMet } from '@/tracker/services/targetsMet';
 import { ensureRestAlertPermission } from '@/tracker/services/workoutAlerts';
 import { phoneUses24Hour } from '@/tracker/services/restCard';
@@ -56,6 +57,9 @@ import { goBack } from '@/lib/goBack';
 import { draftToRichSets, hasWorkingSet, withoutUntickedSaved } from '@/tracker/services/draftSets';
 import { resumeExerciseKey } from '@/tracker/lib/resumeExercise';
 import { isCorrecting, useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
+import { showsFirstSetHint } from '@/tracker/lib/firstSetHint';
+import { getWorkoutCounts } from '@/tracker/services/upNextService';
+import { todayISO } from '@/lib/date';
 import { useRestTimer } from '@/tracker/store/restTimerStore';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 import { usePlateSetupFor } from '@/tracker/store/plateSetupStore';
@@ -143,6 +147,20 @@ export default function ActiveWorkoutScreen() {
   // R-436: the "Start blank" line (emptyWorkoutMemory.showPrefillLine).
   const prefillShown = useActiveWorkout((s) => showPrefillLine(s));
   const clearEmptyPrefill = useActiveWorkout((s) => s.clearEmptyPrefill);
+  // F438 (owner pick A): the line names the day of the remembered workout ("We added the exercises you did on Monday.").
+  const [prefillAt, setPrefillAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (!prefillShown) return undefined;
+    let alive = true;
+    readRemembered()
+      .then((w) => {
+        if (alive && w) setPrefillAt(w.at);
+      })
+      .catch((e: unknown) => console.warn('[ForgeErr] remembered workout: its day could not be read', e));
+    return () => {
+      alive = false;
+    };
+  }, [prefillShown]);
   const pauseNote = pausedAuto && pausedAt != null ? idlePauseNote(pausedAt, Date.now(), phoneUses24Hour()) : PAUSE_WORDS.note;
   const pauseWorkout = useActiveWorkout((s) => s.pauseWorkout);
   const resumeWorkout = useActiveWorkout((s) => s.resumeWorkout);
@@ -185,6 +203,10 @@ export default function ActiveWorkoutScreen() {
 
   // Phase 2 (LW-02): Finish opens a calm sheet first; nothing is saved until it says so.
   const [finishOpen, setFinishOpen] = useState(false);
+  // F438 part B (design D11): the save choice and the routine's name, worked out on the Finish tap before the sheet
+  // opens and fixed while it is open.
+  const [saveOffer, setSaveOffer] = useState<FinishSaveChoice>({ saveChoice: false, defaultName: null });
+  const opening = useRef(false);
   // LW-10: the routine's own name is the workout's default name — also on a Repeat of a
   // routine's workout (13 Oct 2026 audit, A5: it asked a name there).
   const [routineName, setRoutineName] = useState<string | null>(null);
@@ -242,7 +264,7 @@ export default function ActiveWorkoutScreen() {
     if (known) {
       // R-436/R-444 (0.77.0 UAT pictures rel-r444-11, rel-r436-a1): the remembered empty-workout cards land
       // just after the screen opens; they are not the member's own add, so the list stays at the top with
-      // "We added the exercises from your last empty workout." in view (it scrolled to the last card).
+      // "We added the exercises you did on <day>." in view (it scrolled to the last card).
       const pre = new Set(useActiveWorkout.getState().emptyPrefill ?? []);
       const added = keys.filter((k) => !known.has(k) && !pre.has(k));
       if (added.length > 0) scrollToNew.current = added[added.length - 1];
@@ -564,6 +586,27 @@ export default function ActiveWorkoutScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [groupsKey],
   );
+  // F438 (D9): the member's very first workout (no finished workout before) shows "Do your set, then tap this box."
+  // on the first set of the first card, until any set is ticked (then not again in this workout). Read once.
+  const [finishedTotal, setFinishedTotal] = useState<number | null>(null);
+  useEffect(() => {
+    if (isCorrecting(useActiveWorkout.getState())) return undefined;
+    let alive = true;
+    getWorkoutCounts(todayISO())
+      .then((c) => {
+        if (alive) setFinishedTotal(c.total);
+      })
+      .catch((e: unknown) => console.warn('[ForgeErr] first-set hint: the workout count could not be read', e));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const anyTicked = useActiveWorkout((s) => s.exercises.some((e) => e.sets.some((x) => x.done)));
+  const hintGone = useRef(false);
+  if (anyTicked) hintGone.current = true;
+  const firstSetHint = !hintGone.current && showsFirstSetHint({ finishedTotal, correcting: isEditing, anyTicked });
+  const firstKey = exercises[0]?.key ?? null;
+
   const renderCard = useCallback(
     (item: { id: string; ex: (typeof exercises)[number] }, wrap: DragWrap) => (
       <ExerciseLogCard
@@ -573,9 +616,10 @@ export default function ActiveWorkoutScreen() {
         compact={dragKey != null}
         wrapHandle={wrap}
         canDrag={exercises.length > 1}
+        firstSetHint={firstSetHint && item.ex.key === firstKey}
       />
     ),
-    [existingGroups, targets, dragKey, exercises.length],
+    [existingGroups, targets, dragKey, exercises.length, firstSetHint, firstKey],
   );
 
   const onDiscard = (): void => {
@@ -688,14 +732,37 @@ export default function ActiveWorkoutScreen() {
     }
   };
 
+  const openFinish = async (): Promise<void> => {
+    if (opening.current) return;
+    opening.current = true;
+    try {
+      const d = useActiveWorkout.getState();
+      // A slow (over 300 ms) or failed read opens the sheet as today (finishSaveChoice logs "[finish] save choice").
+      const offer = await finishSaveChoice({
+        routineId: d.routineId,
+        planDayId: d.planDayId,
+        editing: isEditing,
+        workoutName: d.workoutName,
+        startedAt: d.startedAt ?? Date.now(),
+        exercises: d.exercises,
+      });
+      setSaveOffer(offer);
+      setFinishOpen(true); // LW-02: ask first, save on the sheet
+    } finally {
+      opening.current = false;
+    }
+  };
+
   const onPrimary = (): void => {
     if (isEditing) void onSaveEdits();
-    else if (canFinish && !committing) setFinishOpen(true); // LW-02: ask first, save on the sheet
+    else if (canFinish && !committing) void openFinish();
   };
 
   // A Repeat starts with its source's name (it has no routine of its own on screen).
   const defaultName = defaultWorkoutName(routineName ?? workoutName, startedAt ?? Date.now());
   const finishing = useRef(false);
+  // F438 part B: with the save choice the Name box holds the routine's name ("Chest & Arms").
+  const sheetName = saveOffer.saveChoice && saveOffer.defaultName ? saveOffer.defaultName : defaultName;
 
   const onFinish = async (choice: FinishChoice): Promise<void> => {
     // A double tap never saves twice (the store also guards with `committing`).
@@ -718,13 +785,16 @@ export default function ActiveWorkoutScreen() {
     }
     leaving.current = true;
     try {
+      const savedName = choice.name.trim() ? choice.name : sheetName;
       const id = await finish(choice.note.trim() ? choice.note.trim() : null, {
         keepUnticked: choice.keepUnticked,
         endedAt: choice.endedAt,
-        name: choice.name.trim() ? choice.name : defaultName,
+        name: savedName,
       });
       if (id) {
         if (offer) holdRoutineOffer(id, offer);
+        // F438 part B (design D4): the summary makes the routine, after the workout is saved.
+        if (choice.saveRoutine) await holdRoutineSave(id, savedName.trim());
         holdTargetsMet(id, met);
         setFinishOpen(false);
         router.replace({ pathname: '/session/finish', params: { id } });
@@ -923,7 +993,7 @@ export default function ActiveWorkoutScreen() {
 
           {/* R-436: pre-filled from the last empty workout — one line and a way back to blank,
               until the first tick. */}
-          {prefillShown && !isEditing ? (
+          {prefillShown && !isEditing && prefillAt != null ? (
             <View
               testID="empty-prefill-line"
               style={{
@@ -936,7 +1006,7 @@ export default function ActiveWorkoutScreen() {
                 borderColor: color.border,
               }}
             >
-              <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>{PREFILL_LINE}</Text>
+              <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>{prefillLine(prefillAt, Date.now())}</Text>
               <GhostButton label={START_BLANK} accessibilityLabel={START_BLANK_A11Y} onPress={clearEmptyPrefill} />
             </View>
           ) : null}
@@ -1073,9 +1143,10 @@ export default function ActiveWorkoutScreen() {
           exercises={exercises}
           startedAt={startedAt}
           pause={pause}
-          defaultName={defaultName}
+          defaultName={sheetName}
           // A routine's workout keeps the routine's name: no Name box (owner, 13 Oct 2026).
           askName={!routineName}
+          saveChoice={saveOffer.saveChoice}
           defaultRestSec={defaultRestSec}
           saving={committing}
           onFinish={(choice) => void onFinish(choice)}

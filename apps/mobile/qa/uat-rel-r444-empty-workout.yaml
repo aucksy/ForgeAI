@@ -49,7 +49,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'We added the exercises from your last empty workout\.'
+      FIND: 'We added the exercises you did on .*\.'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -62,7 +62,7 @@ appId: com.mettleup.app
       FIND: 'Start blank'
 - tapOn: "Start blank"
 - extendedWaitUntil:
-    notVisible: "We added the exercises from your last empty workout\\."
+    notVisible: "We added the exercises you did on .*\\."
     timeout: 10000
 - assertNotVisible: "Dumbbell Preacher Curl set 1 weight, .*"
 - takeScreenshot: rel-r444-12-start-blank

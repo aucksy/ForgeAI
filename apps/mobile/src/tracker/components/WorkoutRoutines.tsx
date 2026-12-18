@@ -72,14 +72,19 @@ import {
   type RoutineAction,
   type UpNextRef,
 } from '../lib/workoutTab';
-import { countRoutines } from '../lib/firstRoutine';
 import { moveEasyWeek, setEasyWeeks, type PlanNow } from '../services/planState';
 import { syncGymPlans } from '../services/gymPlansSync';
+import { getSessionSummary } from '../services/finishSummary';
+import { takePendingRoutineSave } from '../services/routineOffer';
+import { pruneSavedFrom, readSavedFrom, savedFromLine, writeSavedFrom } from '../services/routineFromWorkout';
+import { saveFirstRoutine } from '../services/saveFirstRoutine';
+import { startedRoutineIds } from '../db/startKinds';
 import { forgetWorkoutFolders, getWorkoutFolders } from '../services/workoutFolders';
 import { askAboutOpenWorkout, openActiveWorkout } from '../services/workoutStart';
 import { useActiveWorkout } from '../store/activeWorkoutStore';
 import { useFolderOpen } from '../store/folderOpenStore';
-import { FirstRoutineCard } from './FirstRoutineCard';
+import { BodyPartCard } from './BodyPartCard';
+import { NotSavedCard } from './NotSavedCard';
 import { FolderPickerSheet } from './FolderPickerSheet';
 import { NameSheet } from './NameSheet';
 import { ShareRoutineSheet } from './ShareRoutineSheet';
@@ -161,6 +166,7 @@ function RoutineCard({
   onStart,
   onMore,
   canDrag = false,
+  fromLine = null,
 }: {
   r: RoutineFull;
   tag: 'Next' | null;
@@ -170,6 +176,8 @@ function RoutineCard({
   onMore: () => void;
   /** Two routines or more in the folder: the bar at the top says press, hold and drag. */
   canDrag?: boolean;
+  /** F438 part B: "You did these exercises on Monday." for a routine saved from a workout, until started once. */
+  fromLine?: string | null;
 }) {
   const empty = r.exercises.length === 0;
   return (
@@ -191,6 +199,9 @@ function RoutineCard({
           <Text numberOfLines={1} style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }}>
             {exerciseLine(r)}
           </Text>
+          {fromLine ? (
+            <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary }}>{fromLine}</Text>
+          ) : null}
         </Pressable>
         <MoreButton label={`More for ${r.name}`} onPress={onMore} />
       </View>
@@ -227,6 +238,8 @@ export function WorkoutRoutines({
   refreshKey,
   startGuard,
   onStartEmpty,
+  cardSize,
+  onPickNext,
   onChanged,
 }: {
   /** Where Up next comes from — for the "Following" / "Up next" and "Next" tags. */
@@ -240,6 +253,10 @@ export function WorkoutRoutines({
   /** The tab's one start guard: Up next's Start and a routine's Start never run together. */
   startGuard: MutableRefObject<boolean>;
   onStartEmpty: () => void;
+  /** F438: the body-part card's size (full on top for members who pick by body part; slim under Up next; null until the reads answer: nothing drawn). */
+  cardSize: 'full' | 'slim' | null;
+  /** F438: "Next" on the body-part card (opens Pick exercises). */
+  onPickNext: () => void;
   /** Something that can change Up next was saved (follow, delete, a move…): read it again. */
   onChanged: () => void;
 }) {
@@ -263,8 +280,11 @@ export function WorkoutRoutines({
   const [naming, setNaming] = useState<{ mode: 'new' } | { mode: 'rename'; folder: Folder } | null>(null);
   const [picking, setPicking] = useState(false);
   const [sharing, setSharing] = useState<{ folder: string | null; routines: RoutineFull[] } | null>(null);
-  // F186: the guided first routine's card is up (it takes the place of the empty line).
+  // F438 part B (task 4.2): the "Monday’s workout" card is up (it takes the place of the empty line). F186's guided
+  // first-routine card is no longer drawn here (owner question 1, pick A, 18 Dec 2026; its code stays).
   const [guideOn, setGuideOn] = useState(false);
+  // F438 part B (task 4.1): routine id -> the day of the workout it was saved from, until it is started once.
+  const [savedFrom, setSavedFrom] = useState<Record<string, string>>({});
 
   const reload = useCallback(() => {
     let alive = true;
@@ -289,6 +309,43 @@ export function WorkoutRoutines({
   }, [refreshKey]);
 
   useFocusEffect(reload);
+
+  // F438 part B (tasks 4.1, design D4, D5): on each open, a save held from "Save as routine and finish" whose summary
+  // never opened (the app was closed) is made now, once, with no card; then the "saved from a workout" days are read
+  // and the routines started since are dropped from them.
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      void (async () => {
+        const held = await takePendingRoutineSave();
+        if (held) {
+          try {
+            const data = await getSessionSummary(held.sessionId);
+            if (data) {
+              await saveFirstRoutine(data, held.name);
+              if (alive) {
+                forgetWorkoutFolders();
+                onChanged();
+              }
+            }
+          } catch (e) {
+            console.warn('[routines] pending save', e);
+          }
+        }
+        const map = await readSavedFrom();
+        const ids = Object.keys(map);
+        const started = ids.length > 0 ? await startedRoutineIds(ids) : [];
+        const kept = pruneSavedFrom(map, started);
+        if (Object.keys(kept).length !== ids.length) await writeSavedFrom(kept);
+        if (alive) setSavedFrom(kept);
+      })().catch((e: unknown) => console.warn('[routines] could not read the saved-from days', e));
+      return () => {
+        alive = false;
+      };
+      // refreshKey: the tab asks for a fresh read; onChanged is the tab's stable callback.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [refreshKey]),
+  );
   // Still failed: read again when the app is back in front, or after the next save.
   useRereadWhenFailed(folders == null && loadFailed, reload);
 
@@ -517,7 +574,7 @@ export function WorkoutRoutines({
 
   return (
     <View style={{ gap: space.lg }}>
-      {!active ? <TileButton label="Start empty workout" icon="plus" onPress={onStartEmpty} /> : null}
+      {!active && cardSize ? <BodyPartCard size={cardSize} onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginTop: space.xs }}>
         <WholeWordsText accessibilityRole="header" style={{ flexShrink: 1, fontFamily: type.display, fontSize: type.size.h2, color: color.ink }}>
@@ -539,8 +596,8 @@ export function WorkoutRoutines({
 
       {buttons}
 
-      {/* F186: no routines yet: the guided first routine (folder, routine, exercises, save). */}
-      <FirstRoutineCard routineCount={folders ? countRoutines(folders) : null} onShows={setGuideOn} />
+      {/* F438 part B: no routines of their own and a workout not saved: "Monday’s workout", Do it again / Save as routine. */}
+      <NotSavedCard active={active} refreshKey={refreshKey} onStartEmpty={onStartEmpty} onSaved={changed} onOpenPlus={openPlan} onShows={setGuideOn} />
 
       {folders == null && loadFailed ? (
         <LoadError what="your routines" onRetry={reload} />
@@ -628,6 +685,7 @@ export function WorkoutRoutines({
                           onStart={() => onStartRoutine(r)}
                           onMore={() => setRoutineFor({ folder: f, routine: r })}
                           canDrag={f.routines.length > 1}
+                          fromLine={savedFrom[r.id] ? savedFromLine(savedFrom[r.id], todayISO()) : null}
                         />
                       )}
                     />

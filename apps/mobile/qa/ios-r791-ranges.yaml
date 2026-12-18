@@ -30,6 +30,11 @@ appId: com.mettleup.app
     timeout: 60000
 - tapOn: "(?i)^load demo$"
 # in-view: the Workout tab just opened at its top.
+# F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
+- scrollUntilVisible:
+    element: "Start empty workout"
+    timeout: 15000
+    optional: true
 - extendedWaitUntil:
     visible: "Start empty workout"
     timeout: 90000

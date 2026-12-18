@@ -9,6 +9,10 @@
  *    and become habit (owner, 13 Oct 2026: a name box on every finish read as renaming the
  *    routine). It can still be renamed later from the workout's page — and an optional note.
  * "Finish workout" saves; "Keep going", ×, back or a tap outside closes it and changes nothing.
+ *
+ * F438 part B (design D3): with `saveChoice` (a new set of exercises, not from a routine, worked out on the Finish
+ * tap) the Name box holds the routine's name, a line says what a routine is for, and the footer reads
+ * "Save as routine and finish" (sends saveRoutine true), "Just finish" (false) and "Keep going".
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, TextInput, useWindowDimensions, View } from 'react-native';
@@ -41,7 +45,14 @@ export interface FinishChoice {
   endedAt: number | null;
   name: string;
   note: string;
+  /** F438 part B: "Save as routine and finish" (true); "Just finish" and "Finish workout" send false. */
+  saveRoutine: boolean;
 }
+
+/** F438 part B: the line under the Name box when the sheet offers the save. */
+export const SAVE_CHOICE_LINE = 'Save these exercises as a routine to start them in one tap next time.';
+export const SAVE_AND_FINISH = 'Save as routine and finish';
+export const JUST_FINISH = 'Just finish';
 
 export interface FinishSheetProps {
   visible: boolean;
@@ -61,6 +72,8 @@ export interface FinishSheetProps {
   /** Forgotten Finish: the time the app paused itself, which the member may still count. */
   autoSpan?: { from: number; to: number } | null;
   onCountAutoPause?: () => void;
+  /** F438 part B: offer "Save as routine and finish". Read when the sheet opens; fixed while it is open. */
+  saveChoice?: boolean;
 }
 
 /** One-of-many choice with a radio circle (DESIGN-LANGUAGE: Choices). 48 dp. */
@@ -133,6 +146,7 @@ export function FinishSheet({
   onClose,
   autoSpan,
   onCountAutoPause,
+  saveChoice = false,
 }: FinishSheetProps) {
   // Everything below is decided when the sheet opens, so the numbers stand still while it's up.
   const [openedAt, setOpenedAt] = useState(() => Date.now());
@@ -192,6 +206,12 @@ export function FinishSheet({
   const tight = tightWindow(winH, fontScale);
   const keepGoing = <GhostButton label="Keep going" onPress={onClose} />;
   const facts = overviewLine(overview, durationMs);
+  const send = (saveRoutine: boolean): void => onFinish({ keepUnticked, endedAt, name, note, saveRoutine });
+  // F438 part B: "Just finish" is today's plain finish (testID finish-save), so every test flow still finishes.
+  const justFinish = (
+    <GhostButton label={JUST_FINISH} testID="finish-save" disabled={nothing || saving} onPress={() => send(false)} />
+  );
+  const saveLong = nothing ? 'Tick a set to finish' : SAVE_AND_FINISH;
 
   return (
     <Sheet
@@ -202,15 +222,28 @@ export function FinishSheet({
       closeLabel="Keep going"
       footer={
         <View style={{ gap: space.sm }} onLayout={(e) => setFootW(Math.round(e.nativeEvent.layout.width))}>
-          <PrimaryButton
-            label={buttonLabel(finishLong, footW, fontScale)}
-            testID="finish-save"
-            accessibilityLabel={finishLong}
-            icon="check"
-            loading={saving}
-            disabled={nothing || saving}
-            onPress={() => onFinish({ keepUnticked, endedAt, name, note })}
-          />
+          {saveChoice ? (
+            <PrimaryButton
+              label={buttonLabel(saveLong, footW, fontScale)}
+              testID="finish-save-routine"
+              accessibilityLabel={saveLong}
+              icon="check"
+              loading={saving}
+              disabled={nothing || saving}
+              onPress={() => send(true)}
+            />
+          ) : (
+            <PrimaryButton
+              label={buttonLabel(finishLong, footW, fontScale)}
+              testID="finish-save"
+              accessibilityLabel={finishLong}
+              icon="check"
+              loading={saving}
+              disabled={nothing || saving}
+              onPress={() => send(false)}
+            />
+          )}
+          {saveChoice && !tight ? justFinish : null}
           {tight ? null : keepGoing}
         </View>
       }
@@ -252,6 +285,9 @@ export function FinishSheet({
           accessibilityLabel="Workout name"
           style={[field(), { fontFamily: type.bodySemi }]}
         />
+        {saveChoice ? (
+          <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary }}>{SAVE_CHOICE_LINE}</Text>
+        ) : null}
       </View>
       ) : null}
       <View style={{ gap: space.xs, marginBottom: space.sm }}>
@@ -267,6 +303,7 @@ export function FinishSheet({
           style={[field(), { textAlignVertical: 'top' }]}
         />
       </View>
+      {tight && saveChoice ? justFinish : null}
       {tight ? keepGoing : null}
     </Sheet>
   );

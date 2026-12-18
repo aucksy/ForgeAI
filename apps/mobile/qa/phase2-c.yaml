@@ -328,7 +328,7 @@ appId: com.mettleup.app
 - takeScreenshot: 28b-finish-sheet-save-them
 # The sheet's own button: the one above its "Keep going" (the screen's button sits behind it).
 - tapOn:
-    text: "Finish workout"
+    text: "Finish workout|Just finish"
     above:
       text: "Keep going"
 - extendedWaitUntil:

@@ -3,7 +3,18 @@
  * unchanged, packing is stable (same rows, same text, same hash), and a typical workout stays in the
  * size class the free-plan math in 0032's header counts on.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// F438 part B: the 'rfrom' apply runs on a stand-in transaction (no database here).
+vi.mock('@/db', () => ({
+  getDb: () => {
+    throw new Error('no db in unit tests');
+  },
+  getMeta: async () => null,
+  setMeta: async () => undefined,
+}));
+
+import { applyInTransaction } from '@/cloud/copyLocal';
 
 import {
   exerciseRef,
@@ -15,8 +26,10 @@ import {
   packHash,
   packPrefs,
   packProfile,
+  packRoutineFrom,
   packWorkout,
   parseRef,
+  ROUTINE_FROM_ID,
   splitMeasurementId,
   trimEnd,
   unpackBodyWeight,
@@ -24,6 +37,7 @@ import {
   unpackFolder,
   unpackPrefs,
   unpackProfile,
+  unpackRoutineFrom,
   unpackWorkout,
   type SetRow,
   type WorkoutRow,
@@ -176,5 +190,60 @@ describe('helpers', () => {
   it('trailing empty places are dropped, inner ones kept', () => {
     expect(trimEnd([1, null, 2, null, undefined])).toEqual([1, null, 2]);
     expect(trimEnd([null])).toEqual([]);
+  });
+});
+
+describe("F438 part B: the 'rfrom' item (routines saved from a workout)", () => {
+  const rows = [
+    { ref: 'routine-a', dateISO: '2026-12-14' },
+    { ref: 'routine-b', dateISO: '2025-11-03' },
+  ];
+
+  it('restored backup: a map of 2 routines packs and unpacks to the same map', () => {
+    expect(unpackRoutineFrom(packRoutineFrom(rows))).toEqual(rows);
+    expect(JSON.parse(packRoutineFrom(rows))).toEqual([1, [20261214, 'routine-a'], [20251103, 'routine-b']]);
+  });
+
+  it("every packed row starts with a number, so an older app's \"Add to what's here\" keeps none of them", () => {
+    // 0.76.0's planAdd row filter for a 'p' item: it keeps rows whose first value is a string.
+    const oldAddRows = (data: unknown[]) => data.filter((r) => Array.isArray(r) && typeof r[0] === 'string');
+    const packed = JSON.parse(packRoutineFrom(rows)) as unknown[];
+    expect(packed.slice(1).every((r) => Array.isArray(r) && typeof r[0] === 'number')).toBe(true);
+    expect(oldAddRows(packed)).toEqual([]);
+    expect(unpackPrefs(packRoutineFrom(rows))).toBeNull();
+  });
+
+  it('negative: refuses a wrong version or a row that does not start with a number', () => {
+    expect(unpackRoutineFrom(JSON.stringify([2, [20261214, 'routine-a']]))).toBeNull();
+    expect(unpackRoutineFrom(JSON.stringify([1, ['routine-a', 20261214]]))).toBeNull();
+    expect(unpackRoutineFrom('not json')).toBeNull();
+  });
+
+  it('negative: an unknown routine ref is dropped on apply', async () => {
+    const meta = new Map<string, string>();
+    const tx = {
+      getFirstAsync: async (sql: string, args: unknown[] = []) => {
+        if (sql.includes('FROM plan_days')) return args[0] === 'routine-a' ? { id: 'routine-a' } : null;
+        if (sql.includes('FROM meta')) {
+          const v = meta.get(String(args[0]));
+          return v == null ? null : { value: v };
+        }
+        return null;
+      },
+      getAllAsync: async () => [],
+      runAsync: async (sql: string, args: unknown[] = []) => {
+        if (sql.includes('INTO meta')) meta.set(String(args[0]), String(args[1]));
+        return { changes: 1, lastInsertRowId: 0 };
+      },
+    };
+    const res = await applyInTransaction(tx as never, {
+      apply: [{ kind: 'p', id: ROUTINE_FROM_ID, data: packRoutineFrom(rows), editedAt: 0 }],
+      remove: [],
+      remember: [],
+      serverDeletes: [],
+      keptLocal: 0,
+    } as never);
+    expect(res.skipped).toEqual([]);
+    expect(JSON.parse(meta.get('routine_from_workout_v1') ?? '{}')).toEqual({ v: 1, r: { 'routine-a': '2026-12-14' } });
   });
 });

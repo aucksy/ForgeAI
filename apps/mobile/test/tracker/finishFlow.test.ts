@@ -7,6 +7,9 @@
  *  - LW-23 mid-workout counts are ticked working sets only;
  *  - L-06 "about a giant panda" is only said when it is true.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/db', () => ({
@@ -263,5 +266,39 @@ describe('L-06 the fun comparison is true', () => {
       expect(w, c).toBeDefined();
       expect(Math.abs(kg - times * w) / (times * w), `${kg} kg → ${c}`).toBeLessThanOrEqual(0.25);
     }
+  });
+});
+
+describe('F438 part B: the save choice in the Finish sheet (task 2.1)', () => {
+  const sheet = readFileSync(join(__dirname, '..', '..', 'src/tracker/components/FinishSheet.tsx'), 'utf8');
+
+  it('every finish sends saveRoutine: true from "Save as routine and finish", false from the others', () => {
+    expect(sheet).toMatch(/const send = \(saveRoutine: boolean\): void => onFinish\(\{ keepUnticked, endedAt, name, note, saveRoutine \}\)/);
+    expect(sheet).toMatch(/testID="finish-save-routine"[\s\S]{0,300}onPress=\{\(\) => send\(true\)\}/);
+    expect(sheet).toMatch(/label=\{JUST_FINISH\} testID="finish-save" disabled=\{nothing \|\| saving\} onPress=\{\(\) => send\(false\)\}/);
+    // Only one place sends true.
+    expect(sheet.match(/send\(true\)/g)?.length).toBe(1);
+  });
+
+  it('with saveChoice: both labels, the line under the Name box, and both finish buttons off while saving', () => {
+    expect(sheet).toContain("export const SAVE_AND_FINISH = 'Save as routine and finish';");
+    expect(sheet).toContain("export const JUST_FINISH = 'Just finish';");
+    expect(sheet).toContain("export const SAVE_CHOICE_LINE = 'Save these exercises as a routine to start them in one tap next time.';");
+    expect(sheet).toMatch(/\{saveChoice \? \(\s*<Text[^>]*>\{SAVE_CHOICE_LINE\}<\/Text>/);
+    expect(sheet).toMatch(/label=\{buttonLabel\(saveLong, footW, fontScale\)\}\s+testID="finish-save-routine"[\s\S]{0,300}disabled=\{nothing \|\| saving\}/);
+    // "Just finish" sits under the main button, or (tight) ends the part that scrolls, before "Keep going".
+    expect(sheet).toMatch(/\{saveChoice && !tight \? justFinish : null\}\s*\{tight \? null : keepGoing\}/);
+    expect(sheet).toMatch(/\{tight && saveChoice \? justFinish : null\}\s*\{tight \? keepGoing : null\}/);
+  });
+
+  it('still works: finish a routine workout: without saveChoice only "Finish workout" (testID finish-save) shows', () => {
+    expect(sheet).toMatch(/saveChoice = false,/);
+    expect(sheet).toMatch(/\) : \(\s*<PrimaryButton\s+label=\{buttonLabel\(finishLong, footW, fontScale\)\}\s+testID="finish-save"/);
+    expect(sheet).toContain("const finishLong = nothing ? 'Tick a set to finish' : 'Finish workout';");
+  });
+
+  it('narrow screen: the main button takes the short words through buttonLabel', async () => {
+    const { buttonLabel } = await import('@/tracker/lib/narrowWindow');
+    expect(buttonLabel('Save as routine and finish', 300, 1.3)).toBe('Save routine and finish');
   });
 });

@@ -49,7 +49,7 @@ appId: com.mettleup.app
     text: "Leave them out"
     optional: true
 - tapOn:
-    text: "^Finish workout$"
+    text: "^(Finish workout|Just finish)$"
     above:
       text: "Keep going"
 # in-view: the top of a pop-up or page just opened.

@@ -416,11 +416,14 @@ def stale_hits(old_words: list[str], removed_code: str, tests: dict[str, str], c
             hit = None
             if olds and is_words(s):
                 if n in olds_text:
+                    # Only PART of an old text: a tiny piece (". Start", "Next") is common words, not proof the
+                    # check wants the old text; it counts at MIN_CODE_PIN characters or two words.
+                    part_ok = len(n) >= MIN_CODE_PIN or len(re.findall(r"[a-z]{2,}", n)) >= 2
                     # R-1099 (18 Dec 2026, F446 removed a whole screen of words): ONE word that the app still has
                     # ("Target", "Mark", "Next") proves nothing about a removed sentence that holds it.
                     # A lone number with a unit ("60 kg × 7") is run-time data, not words.
                     if len(re.findall(r"[a-z]+", n)) > 1 or (gone(n) and re.search(r"[a-z]{4,}", n)):
-                        hit = next((o for o, on in olds if n in on and gone(on)), None)
+                        hit = next((o for o, on in olds if n in on and (n == on or part_ok) and gone(on)), None)
                 else:
                     # A removed number with a unit ("1,500 kg", "60 kg × 9") inside a longer check is run-time data
                     # the check computes, not the removed words: old text needs a word of 4+ letters here.

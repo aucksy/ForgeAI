@@ -93,6 +93,11 @@ appId: com.mettleup.app
           timeout: 10000
 - openLink: "mettleup://qa-plan?find=off"
 # in-view: the top of the tab the app lands on after the join
+# F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
+- scrollUntilVisible:
+    element: "Up next: .*|Done: .*|Workout in progress|Start empty workout|^Gym$"
+    timeout: 15000
+    optional: true
 - extendedWaitUntil:
     visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout|^Gym$"
     timeout: 20000
