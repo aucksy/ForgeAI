@@ -38,7 +38,7 @@ Owner picks: the Gate's "Owner yes" line names his answers to the 2 questions. T
 
 ## 5. Test flows that finish a workout (apps/mobile/qa, .maestro)
 
-- [ ] 5.1 Write `scripts/qa/f438_finish_taps.py`: in every `apps/mobile/qa/*.yaml` and `.maestro/**/*.yaml`, a `tapOn` whose text is `"Finish workout"` and that has `above:` with `"Keep going"`, or that comes after an `extendedWaitUntil` for `'Finish workout\?'` in the same file before any other `tapOn`, gets the text `"Finish workout|Just finish"`; a `tapOn` with `id: "finish-save"` stays (it is "Just finish" now). Also list every flow that taps "Done" on a summary of an app with 0 own routines and add `scrollUntilVisible` for "Done" before that tap. Run it once; commit the flows and the script. Proof: the script's `--check` mode finds no sheet tap left without "Just finish"; scenario "still works: test flows that finish a workout" in the whole qa run.
+- [x] 5.1 Write `scripts/qa/f438_finish_taps.py`: in every `apps/mobile/qa/*.yaml` and `.maestro/**/*.yaml`, a `tapOn` whose text is `"Finish workout"` and that has `above:` with `"Keep going"`, or that comes after an `extendedWaitUntil` for `'Finish workout\?'` in the same file before any other `tapOn`, gets the text `"Finish workout|Just finish"`; a `tapOn` with `id: "finish-save"` stays (it is "Just finish" now). Also list every flow that taps "Done" on a summary of an app with 0 own routines and add `scrollUntilVisible` for "Done" before that tap. Run it once; commit the flows and the script. Proof: the script's `--check` mode finds no sheet tap left without "Just finish"; scenario "still works: test flows that finish a workout" in the whole qa run.
 
 ## 6. UAT on both platforms (apps/mobile/qa, .maestro, .github)
 

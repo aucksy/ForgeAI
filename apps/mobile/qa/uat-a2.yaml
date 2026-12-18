@@ -111,7 +111,7 @@ appId: com.mettleup.app
     visible: '^\d+ exercises? · \d+ sets? · \d+ min$'
     timeout: 5000
 - tapOn:
-    text: "^Finish workout$"
+    text: "^(Finish workout|Just finish)$"
     above:
       text: "Keep going"
 - extendedWaitUntil:
