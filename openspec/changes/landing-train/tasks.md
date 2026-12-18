@@ -705,10 +705,11 @@ jobs:
       "failure" has no suffix; start_phones with a "cancelled" item makes no dispatch call. Proof: fails before.
 
 - [ ] 7.4 [proof below] docs/LANDING.md: a new section at the end, "## Landing train (F406 change 11, 18 Dec 2026)", with 4 bullets:
-      "A phone run on a land/ branch that ends red with no APP BUG row re-runs its failed jobs once by itself, within
-      15 minutes; an app bug never re-runs. Attempt 1 stays red in the record, and a part that turns green is listed
-      flaky."; "While work waits, every robot run arms the next one 28 minutes later (land-rearm.yml), so a waiting
-      branch is looked at at least every 30 minutes."; "Cancel a robot phone run only with python
+      "An Android phone run (qa-device.yml) on a land/ branch that ends red with no APP BUG row re-runs its failed
+      jobs once by itself, within 15 minutes; an app bug never re-runs, and iPhone and journeys runs keep the old rule
+      (they re-run only when every red is a cloud machine fault). Attempt 1 stays red in the record, and a part that turns green is listed flaky."; "While work waits,
+      every robot run arms the next one 28 minutes later (land-rearm.yml), so a waiting branch is looked at at least
+      every 30 minutes. Deleting docs/LAND-PAUSED.md on main wakes the robot at once."; "Cancel a robot phone run only with python
       scripts/ci/cancel_run.py <run id> --who <your chat session id or owner> --why \"<reason>\". It writes who and
       why on the run's commit; the robot then waits for a new push or a re-run instead of starting the run again. A
       guard on his laptop refuses a plain gh run cancel of such a run."; "The crash scan allows the app's own
@@ -809,7 +810,8 @@ jobs:
 
 - [ ] 10.1 Push land/landing-train (`git push origin HEAD:land/landing-train`, never --no-verify). Proof: the pre-push
       fast check runs the direct checks of the changed files (qaServerFallback.test.ts, test_qa_label.py,
-      test_land.py, test_test_faults.py, test_cancel_run.py, test_sweep_gaps.py) and passes; the branch's ci.yml
+      test_land.py, test_test_faults.py, test_cancel_run.py, test_sweep_gaps.py, test_run_end.py, test_fix_me.py)
+      and passes; the branch's ci.yml
       run id is written in PROGRESS.md.
 
 - [ ] 10.2 [proof below, apps/mobile/qa/qa_report.py] Read the branch's robot phone runs when they end (the robot starts them: the change touches
@@ -819,7 +821,8 @@ jobs:
 
 - [ ] 10.3 A fresh-eyes review by a fresh helper (high effort) of the whole diff against design.md and the spec: the
       allow rule's regex, the event count, the final-log rule, G2's pattern, the re-run reasons, the re-arm
-      waits, the named-cancel reading and the guard. Fixes go in as new commits on land/landing-train. Proof: the
+      waits, the named-cancel reading, the guard, and H (run_end.py's iPhone line and fix-me.yml's two job
+      conditions and sweep input). Fixes go in as new commits on land/landing-train. Proof: the
       review's findings and their fix commits are listed in PROGRESS.md.
 
 - [ ] 10.4 After landing: run `python scripts/ci/sweep_gaps.py <the first full UTC day after landing>` on the
@@ -833,7 +836,8 @@ jobs:
       report).
 
 - [ ] 10.6 [proof below] PROGRESS.md: one entry for landing-train (what changed for him in plain words first: fewer false reds,
-      a red with no app bug re-runs itself, the robot no longer sleeps, every cancel has a name; then the commits,
+      a red with no app bug re-runs itself, the robot no longer sleeps, every cancel has a name, the iPhone fix-me
+      list updates at the end of each iPhone run instead of waiting for its 2-hour timer; then the commits,
       run ids, TF-N, the guard files). No What's new, ADMIN_NEWS or help article: no member, owner or visitor sees
       anything new. Proof: the CI run on the PROGRESS.md commit is green (docs go straight to main).
 
