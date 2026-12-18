@@ -139,9 +139,15 @@ Build note 15: What waits, and for what (18 Dec 2026):
   link: after his "release". 5.5: the two gap rows have their red-before proof; the phone proof of
   LATE-DATA-IGNORED (uat-1a-signup with the late name) comes with 5.1.
 
-Build note 16: HOLD on 4.2 and 4.3 (planning chat local_2181c11d, 18 Dec 2026): do not deploy JOIN_LINK_PLAY "on"
-  (4.2) or the TestFlight link (4.3), even after a "release", until change gym-links-open-the-app (R-1085) writes
-  its go line here (its task 6.7). Reason: the live panel serves /.well-known/assetlinks.json and
-  apple-app-site-association as text/html, so App Links and universal links never verify; a member who has the app,
-  scans the gym QR and taps "Open" in Play or TestFlight gets the app WITHOUT the gym. wrangler.jsonc on this branch
-  already says "on" (4.1): the hold is on the deploy, not on the landing.
+Build note 16: (rewritten 18 Dec 2026, planning chat local_2181c11d after an extra-high re-check; F396 plan on main
+  ff646d4e0, openspec/changes/gym-links-open-the-app.) Why: the live panel serves /.well-known/assetlinks.json and
+  apple-app-site-association as text/html, so App Links and universal links never verify; with the Play or
+  TestFlight link on, a member who has the app, scans the gym QR and taps "Open" gets the app WITHOUT the gym.
+  4.2 is NOT held: it is 1a's whole panel deploy (privacy notice, join-online words, sign-in words) and goes with his
+  "release" yes like any panel deploy. JOIN_LINK_PLAY is "off" on this branch (6e573d5fe), so 4.2 turns no switch
+  on; its curl proof now expects the gym page (200, no Play Location) for the Android Chrome user agent.
+  JOIN_LINK_PLAY "on" is gym-links-open-the-app's job: its tasks section 7, after its task 6.7 (live check passes,
+  the next Android release 7 days on Play production, the join page still works).
+  4.3 (IPHONE_TEST_URL) waits only for gym-links-open-the-app task 6.4 (Apple's copy of the link file live for both
+  hosts, about 1 day after that change deploys); 6.4 writes "Go for 4.3 ..." directly under this note. 4.3's words
+  "with the F396 fix" mean "after that go line": the F396 fix has no app code, so no iPhone build carries it.

@@ -68,6 +68,6 @@ iPhone link is set only when a build with this change has passed Apple's beta re
 - WHEN an Android member who is not on the gym's list taps "Become a member" in the app
 - THEN the gym's join page opens with her verified number handed over (R-950), as today
 
-#### Scenario: the live switch is on
-- WHEN the panel Worker is deployed after task 4.0 passed
-- THEN the live setting JOIN_LINK_PLAY reads "on" (read from the live Worker with curl, not a test copy)
+#### Scenario: the live switch stays off in 1a
+- WHEN the panel Worker is deployed with 1a (task 4.2)
+- THEN the live setting JOIN_LINK_PLAY reads "off", so an Android Chrome scan of /j/<CODE> gets the gym page (read from the live Worker with curl, not a test copy); gym-links-open-the-app tasks section 7 turns it "on" after its task 6.7
