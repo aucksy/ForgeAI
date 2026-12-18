@@ -207,6 +207,8 @@ jobs:
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_alarm_wait_lint.py'
           python3 scripts/ci/alarm_wait_lint.py
+          # R-1066: a workflow if that compares a step output with '0' also checks the step ran (missing = '0').
+          python3 -m unittest discover -s scripts/ci -p 'test_workflow_missing_output.py'
 
       # R-874 (owner, 3 Dec 2026: test runs kept failing because the TEST was wrong): a new or changed flow line that
       # taps by position fails here; the count of position taps may only go down (scripts/ci/tap-point-baseline.json);
