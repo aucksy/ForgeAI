@@ -363,6 +363,9 @@ jobs:
             done
             [ "$ok" = 1 ] || { echo "::error::CLOUD MACHINE: the download of $pkg failed 3 times"; exit 1; }
           done
+          # R-1099 12a A3.4: the system image line with its revision, for this run's versions.json.
+          line=$("$sdk" --list_installed 2>/dev/null | grep -F "$img " | head -1 || true)
+          echo "QA_IMAGE_LINE=$line" >> "$GITHUB_ENV"
 
       - name: Run the workout QA on an emulator
         id: qa
@@ -374,7 +377,11 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: QA_ONLY="${{ matrix.only }}" QA_SHARD="${{ matrix.parts }}" QA_EXTRA="${{ matrix.extra }}" QA_PROFILE="${{ inputs.profile || 'default' }}" QA_ENV="${{ inputs.env }}" bash apps/mobile/qa/run-device-qa.sh "$GITHUB_WORKSPACE/qa.apk"
+          # R-1099 12a A3.4: the versions this shard ran on (Maestro, system image + build fingerprint) go into
+          # qa-out/versions.json and the summary, right after the emulator boots; a blank never stops the run.
+          script: |
+            python3 scripts/ci/versions_note.py --maestro "$MAESTRO_VERSION_USED" --image "${QA_IMAGE_LINE:-}" --image "$(adb shell getprop ro.build.fingerprint)" --runtime "" --out qa-out/versions.json || true
+            QA_ONLY="${{ matrix.only }}" QA_SHARD="${{ matrix.parts }}" QA_EXTRA="${{ matrix.extra }}" QA_PROFILE="${{ inputs.profile || 'default' }}" QA_ENV="${{ inputs.env }}" bash apps/mobile/qa/run-device-qa.sh "$GITHUB_WORKSPACE/qa.apk"
 
       # R-884 (T-01): every red flow of this piece labelled by the piece itself (APP BUG / WRONG TEST / CLOUD
       # MACHINE / UNKNOWN, each with its proof line), at the top of its summary and in qa-out/labels.json
