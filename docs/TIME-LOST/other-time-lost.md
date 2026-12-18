@@ -212,3 +212,7 @@ re-arm does not cover this, so it goes to the weekly review.
 | Two pushes were refused on the laptop (the phone-shard test, then a merge commit with no card id). | About 10 minutes | Process: the checks worked as meant | No |
 
 **Fix:** the faulty-tests chat (F406 change 12, his yes 18 Dec 2026 16:22 IST) also weighs a check that refuses a phone run on a preview/ branch before his "looks good"; plans put the Preview task before any phone proof.
+| Test fix R-1089 (land/tf129-popup-cover): both phone runs were green by about 13:30 IST (owner run 50219836127 passed on its re-run), but main had new rows at the end of docs/qa/test-faults.jsonl and docs/TIME-LOST/time-lost-to-faulty-tests.md. The robot cannot rebase a conflict, so it kept saying "rebase" until my watcher timed out at 16:48. Second time today on this branch. I rebased by hand to c1802e125. | ~3 h | Process: two branches that each add a row to the same end of a log file always conflict; the robot does not merge them | Yes |
+
+**Fix idea (for the planning chat, not built):** mark the two append-only logs `merge=union` in .gitattributes, so a
+rebase keeps both new rows by itself. Rows that edit an older line still need a hand merge.
