@@ -254,7 +254,7 @@ describe.runIf(PY != null)('qa_report scan: the app\'s server fallback line', ()
     expect(r.code).toBe(1);
     expect(count(r.out, /EXCUSED IN ITS PART \(final logcat\): 12-17 21:11:40\.98[34] 18853 18901/)).toBe(2);
     expect(r.out).toMatch(/CAUGHT ERROR \(UATPICS\)/);
-    expect(r.out.split('\n').filter((l) => l.startsWith('[qa]   CAUGHT ERROR')).length).toBe(1);
+    expect(r.out.split(/\r?\n/).filter((l) => l.startsWith('[qa]   CAUGHT ERROR')).length).toBe(1);
     expect(r.out).not.toContain('SERVER OR NETWORK DOWN');
   });
 
@@ -337,7 +337,7 @@ describe.runIf(PY != null)('qa_report scan: the app\'s server fallback line', ()
 
   it('(p) "no allowed line": the count line says 0', () => {
     const r = scan({ [log('INV')]: '12-17 09:28:37.985 I/ReactNativeJS( 9241): the app started' }, '', ['INV'], []);
-    expect(r.out.split('\n')).toContain('[qa] Server fallbacks: 0');
+    expect(r.out.split(/\r?\n/)).toContain('[qa] Server fallbacks: 0');
   });
 
   it('(q) "2 allowed lines": the clean line, then the count line, then the allowed lines', () => {

@@ -3,7 +3,7 @@
  * errors a part MAKES ON PURPOSE (a damaged database for the start-up error screen, a held write
  * lock and a full phone for a refused Finish). It must stay as strict as before everywhere else:
  *   - only a line in the injecting part's OWN log, matching that part's pattern, is "expected";
- *   - the same line in another part, or in the final logcat, still fails the run;
+ *   - the same line in another part, or in the final logcat, still fails the run, unless a part's own log excused the same moment (same time, process id and text);
  *   - any other error in the injecting part still fails it;
  *   - a crash is never excused.
  * Runs the real script with python when this machine has one (CI's ubuntu does).

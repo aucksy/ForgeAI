@@ -145,7 +145,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       1.1 and 1.2 together as "landing-train C: tests for the server-fallback allow rule (lock)". Proof: CI's
       check-scope test (scripts/ci/test_ci_scope.py) stays green on the branch.
 
-- [ ] 1.3 [proof below] Edit apps/mobile/qa/qa_report.py (the fix), exactly as design.md "C. The exact allow rule":
+- [x] 1.3 [proof below] Edit apps/mobile/qa/qa_report.py (the fix), exactly as design.md "C. The exact allow rule":
       (1) next to `JS_SWALLOWED = re.compile(...)` add `OUR_SB`, `SERVER_FALLBACK` (the regex text of design.md,
       character for character), `FALLBACK_EVENTS_MAX = 2`, `FALLBACK_GAP_S = 5`, and `import datetime` with the
       other imports;

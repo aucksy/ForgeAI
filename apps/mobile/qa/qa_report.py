@@ -10,6 +10,7 @@ Usage: qa_report.py <check> <qa-out dir>
   summary   writes a Markdown summary (parts run / passed / failed, skipped steps, scan result,
             rest-alert timing, permission check) to $GITHUB_STEP_SUMMARY and summary.md.
 """
+import datetime
 import glob
 import json
 import os
@@ -52,6 +53,16 @@ SWALLOWED = re.compile(r"\s[WEF][/ ]\s*(ForgeErr|ForgeHealth)\s*[(:]")
 # The app's JavaScript logs a caught error as console.warn('[ForgeErr] ...'), which reaches logcat as
 # "W ReactNativeJS: '[ForgeErr] ..." — a JS warning line, so it needs its own failing rule.
 JS_SWALLOWED = re.compile(r"ReactNativeJS.*\[ForgeErr\]")
+# landing-train C (F406 change 11, R-1091, 18 Dec 2026): the app's own server fallback line ("our server address
+# <ours>/sb failed (no answer); <next> for 10 minutes") is the app working as built: it moved to its next address.
+# In a part that PASSED it is allowed by its exact wording between our own two addresses (never by its tag or head),
+# listed and counted in scan.txt; in a failed part it stays a finding. More than FALLBACK_EVENTS_MAX events (lines
+# more than FALLBACK_GAP_S seconds apart start a new one) fail the piece. A canceled fetch never counts.
+OUR_SB = r"https://(?:app\.mettleup\.fit|forgeai\.aakashpahuja\.in)/sb"
+SERVER_FALLBACK = re.compile(r"ReactNativeJS.*'\[ForgeErr\] our server address " + OUR_SB + r" failed \(no answer(?: in 10 s)?\); (?:" + OUR_SB + r"|Supabase\\?'s own) for 10 minutes'")
+FALLBACK_EVENTS_MAX = 2
+FALLBACK_GAP_S = 5
+CANCELED_FETCH = "Fetch request has been canceled"
 # The head every line of ONE log call shares: "10-09 16:35:29.286  1234  1250 E Tag" (threadtime)
 # or "10-09 16:35:29.286 E/Tag( 123)" (time).
 ENTRY_HEAD = re.compile(r"^(\d\d-\d\d \d\d:\d\d:\d\d\.\d+\s+(?:\d+\s+\d+\s+[VDIWEF] [^:]*|[VDIWEF]/[^(]*\(\s*\d+\)))")
@@ -67,8 +78,57 @@ def read(path):
 
 def part_of(path, out):
     rel = os.path.relpath(path, out).replace("\\", "/")
-    m = re.match(r"part-([a-z0-9]+)", rel)
-    return m.group(1).upper() if m else rel
+    # The same name parts() gives: part-br-welcome/... is "BR-WELCOME", as part-br-welcome.xml is.
+    first = rel.split("/")[0]
+    return first[len("part-"):].upper() if first.startswith("part-") else rel
+
+
+def entry_key(l):
+    """(time, process id, text) of a logcat line, or None when it has no head. Both head forms give the same key:
+    "12-17 21:11:40.983 W/ReactNativeJS(18853): msg" and "12-17 21:11:40.983 18853 18901 W ReactNativeJS: msg"."""
+    head = ENTRY_HEAD.match(l)
+    if not head:
+        return None
+    time = re.match(r"\d\d-\d\d \d\d:\d\d:\d\d\.\d+", l).group(0)
+    pid = re.search(r"\d+", head.group(1)[len(time):]).group(0)
+    text = l[head.end():].strip()
+    return (time, pid, text)
+
+
+def fallback_events(entries):
+    """Groups allowed fallback entries (part, key, line) into events: one entry per key (an entry with no key is
+    always kept), sorted by time; a gap over FALLBACK_GAP_S seconds from the previous entry starts a new event. An
+    entry with no key or no readable time is an event of its own, after the timed ones, in list order."""
+    kept, seen = [], set()
+    for e in entries:
+        if e[1] is None:
+            kept.append(e)
+        elif e[1] not in seen:
+            seen.add(e[1])
+            kept.append(e)
+    new_year = any(e[1] is not None and e[1][0].startswith("12-") for e in kept)
+    timed, untimed = [], []
+    for e in kept:
+        t = None
+        if e[1] is not None:
+            year = "2001-" if new_year and e[1][0].startswith("01-") else "2000-"
+            try:
+                t = datetime.datetime.strptime(year + e[1][0], "%Y-%m-%d %H:%M:%S.%f")
+            except ValueError:
+                t = None
+        if t is None:
+            untimed.append([e])
+        else:
+            timed.append((t, e))
+    timed.sort(key=lambda x: x[0])
+    events, prev = [], None
+    for t, e in timed:
+        if prev is None or (t - prev).total_seconds() > FALLBACK_GAP_S:
+            events.append([e])
+        else:
+            events[-1].append(e)
+        prev = t
+    return events + untimed
 
 
 def java_crash(text):
@@ -86,7 +146,7 @@ def expected_errors(out):
     held write lock, a full phone; run-device-qa.sh / uat-wp4b.sh). expected-errors.txt holds
     "<PART>\\t<regex>" lines. Only an error/caught-error LINE in that part's OWN log that matches
     its regex is listed as expected; anywhere else (another part, the final logcat) the same line
-    still fails, and crashes / ANRs are never excused. The part itself checks the line appeared."""
+    still fails, unless a part's own log excused the same moment (same time, process id and text), and crashes / ANRs are never excused. The part itself checks the line appeared."""
     rules = {}
     for line in read(os.path.join(out, "expected-errors.txt")).splitlines():
         if "\t" not in line:
@@ -106,6 +166,14 @@ def scan(out):
     final = os.path.join(out, "logcat.txt")
     if os.path.exists(final):
         logs.append(final)
+    results = dict(parts(out))
+    timeline = read(os.path.join(out, "timeline.txt"))
+    fallbacks = []  # (part, key, line): one per SERVER FALLBACK line
+    copies = []  # ("final logcat", key, line): the excused final copies of allowed fallback lines
+    fallback_keys = set()
+    excused_keys = set()
+    final_excused = []
+    failed_fallback = {}  # key -> the failed part's name
     for path in logs:
         where = part_of(path, out) if path != final else "final logcat"
         made = expected.get(where, []) if path != final else []
@@ -116,27 +184,62 @@ def scan(out):
         for block in java_crash(text):
             findings.append(f"APP CRASH ({where}):\n{block}")
         for l in text.splitlines():
+            here = where
             head = ENTRY_HEAD.match(l)
             erring = JS_ERROR.search(l) or SWALLOWED.search(l) or JS_SWALLOWED.search(l)
             if erring and made and (any(r.search(l) for r in made) or (head and head.group(1) in excused)):
                 if head:
                     excused.add(head.group(1))
                 warns.append(f"EXPECTED: the error part {where} made on purpose ({where}): {l.strip()}")
+                k = entry_key(l)
+                if k:
+                    excused_keys.add(k)
                 continue
+            # The app's server fallback line: allowed in a part that passed (the line itself must match; no head
+            # clause, so a different [ForgeErr] line at the same moment is never let through).
+            if path != final and erring and SERVER_FALLBACK.search(l):
+                k = entry_key(l)
+                if part_result(out, where, results, timeline) == "passed":
+                    fallbacks.append((where, k, l.strip()))
+                    if k is not None:
+                        fallback_keys.add(k)
+                    continue
+                if k is not None:
+                    failed_fallback.setdefault(k, where)
+            # The final logcat (read last) excuses only the moment a part's own log excused (time, pid, text).
+            if path == final and erring and not any(p.search(l) for p in NATIVE_CRASH) and not ANR.search(l):
+                k = entry_key(l)
+                if k is not None and k in fallback_keys:
+                    final_excused.append(l.strip())
+                    copies.append(("final logcat", k, l.strip()))
+                    continue
+                if k is not None and k in excused_keys:
+                    final_excused.append(l.strip())
+                    continue
+                if k is not None and k in failed_fallback:
+                    here = f"final logcat, copy of {failed_fallback[k]}"
             if any(p.search(l) for p in NATIVE_CRASH):
-                findings.append(f"NATIVE CRASH ({where}): {l.strip()}")
+                findings.append(f"NATIVE CRASH ({here}): {l.strip()}")
             elif ANR.search(l):
-                findings.append(f"ANR ({where}): {l.strip()}")
+                findings.append(f"ANR ({here}): {l.strip()}")
             elif RN_NATIVE_NOISE.search(l):
-                warns.append(f"React Native bookkeeping, not an app error ({where}): {l.strip()}")
+                warns.append(f"React Native bookkeeping, not an app error ({here}): {l.strip()}")
             elif JS_ERROR.search(l):
-                findings.append(f"JS ERROR ({where}): {l.strip()}")
+                findings.append(f"JS ERROR ({here}): {l.strip()}")
             elif SWALLOWED.search(l) or JS_SWALLOWED.search(l):
-                findings.append(f"CAUGHT ERROR ({where}): {l.strip()}")
+                findings.append(f"CAUGHT ERROR ({here}): {l.strip()}")
             elif JS_ANY.search(l) and UNHANDLED.search(l):
-                findings.append(f"UNHANDLED JS ERROR ({where}): {l.strip()}")
+                findings.append(f"UNHANDLED JS ERROR ({here}): {l.strip()}")
             elif JS_WARN.search(l):
-                warns.append(f"JS warning ({where}): {l.strip()}")
+                warns.append(f"JS warning ({here}): {l.strip()}")
+    # Canceled fetches are allowed and listed but never counted; part entries come first, so a final copy always
+    # joins its part's entry and never adds an event.
+    canceled = [e for e in fallbacks if CANCELED_FETCH in e[2]]
+    events = fallback_events([e for e in fallbacks + copies if CANCELED_FETCH not in e[2]])
+    if len(events) > FALLBACK_EVENTS_MAX:
+        e = events[FALLBACK_EVENTS_MAX]
+        findings.append(f"SERVER OR NETWORK DOWN? ({e[0][0]}): {len(events)} server fallback events in this test piece "
+                        f"(at most {FALLBACK_EVENTS_MAX} allowed): {e[0][2]}")
     # Android's dropbox keeps crash/ANR reports even after Maestro clears logcat.
     drop = read(os.path.join(out, "dropbox.txt"))
     for entry in re.split(r"\n(?=\d{4}-\d\d-\d\d \d\d:\d\d:\d\d )", drop):
@@ -160,6 +263,14 @@ def scan(out):
         lines += ["[qa]   " + f for f in uniq[:40]]
     else:
         lines.append("[qa] crash / ANR / JS-error scan: clean")
+    # Every allowed line in full, never cut.
+    if fallbacks:
+        lines.append(f"[qa] Server fallbacks: {len(fallbacks)} (the app moved to its next address); {len(canceled)} "
+                     f"canceled fetches (not counted); {len(events)} counted events (at most {FALLBACK_EVENTS_MAX})")
+        lines += [f"[qa]   SERVER FALLBACK ({p}): {l}" for p, _, l in fallbacks]
+    else:
+        lines.append("[qa] Server fallbacks: 0")
+    lines += [f"[qa]   EXCUSED IN ITS PART (final logcat): {l}" for l in final_excused]
     if warns:
         lines.append(f"[qa] JS warnings (not failing): {len(warns)}")
         lines += ["[qa]   " + w for w in warns[:20]]
@@ -252,33 +363,39 @@ def parts(out):
     return res
 
 
+# Part P2 runs as two flows (part-p2a.xml, part-p2b.xml) and has no part-p2.xml of its own: it
+# showed "no result file" in runs where both halves passed (30 Oct 2026). Such a part takes its
+# halves' result, and a "P2 PAUSE FAILED" line between them fails it too. A part counts as passed
+# only when this returns exactly "passed" (used by summary and by scan's server fallback rule).
+def part_result(out, part, results=None, timeline=None):
+    if results is None:
+        results = dict(parts(out))
+    if timeline is None:
+        timeline = read(os.path.join(out, "timeline.txt"))
+    P = part.upper()
+    if P in results:
+        r = results[P]
+    else:
+        halves = [v for k, v in results.items() if re.fullmatch(re.escape(P) + "[A-Z]", k)]
+        if not halves:
+            return "no result file (did not finish)"
+        r = "failed" if "failed" in halves else "passed"
+    if f"PART {P} FAILED" in timeline or re.search(rf"\[qa\] {re.escape(P)} \w+ FAILED", timeline):
+        r = "failed"
+    return r
+
+
 def summary(out):
     timeline = read(os.path.join(out, "timeline.txt"))
     started = re.findall(r"part (\w+) start", timeline)
     results = dict(parts(out))
 
-    # Part P2 runs as two flows (part-p2a.xml, part-p2b.xml) and has no part-p2.xml of its own: it
-    # showed "no result file" in runs where both halves passed (30 Oct 2026). Such a part takes its
-    # halves' result, and a "P2 PAUSE FAILED" line between them fails it too.
-    def result_of(p):
-        P = p.upper()
-        if P in results:
-            r = results[P]
-        else:
-            halves = [v for k, v in results.items() if re.fullmatch(re.escape(P) + "[A-Z]", k)]
-            if not halves:
-                return "no result file (did not finish)"
-            r = "failed" if "failed" in halves else "passed"
-        if f"PART {P} FAILED" in timeline or re.search(rf"\[qa\] {re.escape(P)} \w+ FAILED", timeline):
-            r = "failed"
-        return r
-
     md = ["## Cloud phone test", ""]
     md.append("| Part | Result |")
     md.append("|---|---|")
     for p in started:
-        md.append(f"| {p} | {result_of(p)} |")
-    n_pass = sum(1 for p in started if result_of(p) == "passed")
+        md.append(f"| {p} | {part_result(out, p, results, timeline)} |")
+    n_pass = sum(1 for p in started if part_result(out, p, results, timeline) == "passed")
     md += ["", f"**Parts run:** {len(started)} · **passed:** {n_pass} · **failed:** {len(started) - n_pass}", ""]
 
     side = [l for l in timeline.splitlines() if re.search(
