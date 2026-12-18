@@ -1,0 +1,115 @@
+# Review: new-flow-preflight (12a, R-1099)
+
+Fresh goldfish-critic, 18 Dec 2026, given the change folder, docs/system-map, openspec/specs and the code at plan base
+52bd83bdd. 6 serious finds, 9 more, and 3 inputs from the chat. Each find below names the plan section that now
+fixes it. Every new check names the old check it replaces ("a fix replaces or simplifies an old check").
+
+## Serious
+
+1. **Called workflows ask for more rights than the caller gives, so every round fails at start.** qa-tryout.yml gave
+   its callers only `contents: read, actions: read`, but the called qa-device.yml jobs ask `actions: write`
+   (device-qa and tell-robot), task 4.4 (e) adds `contents: write` (qa-device.yml report, ios.yml flows), and task
+   3.4 (b) adds `actions: write` to ios.yml. GitHub refuses a called job that asks more than its caller grants.
+   Fix in plan: task 1.2 (b) and (c) (each calling job grants `actions: write, contents: write`; top level stays
+   read), new test file scripts/ci/test_called_rights.py (task 1.2 (d)) that reads every `uses:
+   ./.github/workflows/<x>.yml` caller in every workflow and fails when a called job asks more than its caller
+   grants; design A1.1. Replaces: finding the refusal in the first real round.
+
+2. **A kept app skips "Fingerprint the APK", so every shard's "Same APK" step fails.** Task 3.3 (b) put the kept-app
+   condition on every later build step, including the fingerprint, so `sha256` is empty and the shard check exits 1
+   in every qa-device run; the permission-list file the shards copy is also missing on a kept app. Fix in plan: task
+   3.3 (b) (the fingerprint and the permission list run on every path, after the APK is found, restored or built;
+   both files travel in the qa-apk artifact) and (c); test_kept_app.py pins "the hash step has no kept-app
+   condition"; task 3.7 now expects the device-qa job green. Replaces: nothing (the shard check stays unchanged).
+
+3. **A shared step or phone-test tool change is held forever.** Task 1.4 set `whole_android`, but task 1.16 (b) never
+   passed it on, no task started stage 2, the report job could not start runs, nothing wrote the "whole-android"
+   record the gate needs, and task 4.8 (c) removed the robot's strict whole run. Fix in plan: task 1.4 (whole_android
+   also for a changed Android shared sub-flow; new output `whole_files`), new task 1.18 (jobs `stage1`,
+   `android-whole-owner`, `android-whole-default` in the same round: an empty `only` with `tryout: true` after stage 1
+   reads clean; the report writes the `whole-android` record keyed on the blobs of `whole_files`), task 1.6 (d)
+   (artifact names apart for the whole calls), task 4.3 (`ids_of` for whole-android), task 4.8 test case (the record
+   releases the hold); design A1.2 step 3. iPhone stage 2 runs in the one ios.yml call of the round (task 1.16 (b)).
+   Replaces: the robot's strict whole Android run for a tool edit (task 4.8 (c)).
+
+4. **The gate's app key cannot be worked out off a runner.** The Android key uses `$ImageOS`, `$ImageVersion` and the
+   Java line, which exist only on a GitHub machine, and "latest" image files flip during GitHub's image rollouts.
+   Fix in plan: task 4.2 (b) (`matches` = file ids, a non-empty change_key and the Maestro pin; app key, image and
+   runtime stay on the record for information), task 4.3 (`missing` signature without `app_key_of`; `ids_of` written
+   out for every kind), task 4.4 (e) (the "latest" copy kept for information only), task 1.13 (one `file_ids`
+   function both sides call); design A4.1 and A1.8. Replaces: the app-key and image comparison in the gate.
+
+5. **Two new pushes in every shared report job can turn shared runs red.** Task 4.4 (e) pushes to tryout-results from
+   every qa-device report and the ios.yml label step with no guard; a race, a missing versions.json or a shallow
+   merge-base fails the job. Fix in plan: task 4.4 (e) (`continue-on-error: true`, a `::warning::` line, an explicit
+   unshallow and fetch of main first) and a new case in test_tryout_workflow.py pinning all three on both steps.
+
+6. **Rounds and the daily cap count records, not rounds.** Each round writes 2 records per test (owner and default,
+   big and small), so the cap stops after 2 rounds, rounds read 1, 3, 5 and the goal measure doubles; the cap keyed on
+   the test file alone locks an unchanged, correct flow out for the day after 3 app fixes while the gate refuses
+   land/ (deadlock); the report's `if: always()` writes records for cancelled rounds. Fix in plan: task 1.4
+   (`refusal` counts distinct run ids with a fault verdict for the same test, file ids and change key), task 1.13
+   (`day_records`), task 1.14 (d) (round = 1 + distinct earlier run ids), task 1.2 (b) (report `if: ${{ !cancelled()
+   }}`); design A1.9; spec scenario "a fourth round of the same version". Replaces: the record-count rule.
+
+## Other finds
+
+7. **The start guard refuses `gh workflow run qa-device...`.** Tasks 1.1 (e) and 3.7 would stop there. Fix in plan:
+   both use `python scripts/ci/qa_dispatch.py --ref lab/<x> --only uh --profile default`; the iPhone dispatch in 3.7
+   keeps `gh workflow run ios.yml` (the iPhone guard is off until task 9.1), said in the task.
+
+8. **Every app change and Preview build waits for a lab/ round; `ids_of` was undefined for the type check.** Fix in
+   plan: proposal owner summary (new rows for the added minutes), task 4.3 (`ids_of` for typecheck = the tree id of
+   the app folder; a typecheck entry is never in `missing`, because the push's own ci.yml type check is its record),
+   design A4.1 and A4.4. Replaces: the try-out wait for type checks.
+
+9. **(suspected) land/release-* could be held by the gate** when app.json counts as broad. Fix in plan: task 4.3
+   (`prepush` returns [] for refs/heads/land/release-*), task 4.8 (a) (no hold when `is_release_branch`) and a robot
+   test case each; design A4.3. Same rule as land.py `needs_phones` today.
+
+10. **Maestro in ci.yml makes get.maestro.mobile.dev a single point of failure for every build check.** Fix in plan:
+    task 5.9 (b) (ci.yml always uses `--engine python`; `maestro check-syntax` runs only in the try-out `checks` job,
+    task 5.10); design A5.2.
+
+11. **(suspected) The selector check knows only `testID=` literals.** Other id forms, system ids and the planted bad
+    samples would fail `--all`. Fix in plan: task 6.1 (d) (the id forms that count, listed; system ids skipped) and new
+    (i) (every path holding `/tryout-samples/` skipped by one rule), with test cases; design A6.1.
+
+12. **The tap-lint exemption is app-wide.** A common word such as "Save" in any choice label anywhere loosened R-874
+    for every named control. Fix in plan: task 6.3 (a) (exempt only when the choice label sits in the same file as
+    the matched named control; button_names.named_labels gains `files`, additive) and a case: "Save" on a named
+    control still refused; design A6.3.
+
+13. **"Runs first in the try-out" was printed for pushes that get no round.** Fix in plan: task 5.4 (b) rule (1)
+    (that line only on a lab/ push; every other push prints "over 60 s here; land CI runs it"); spec scenario "a step
+    still slow on the changed files".
+
+14. **Nits on the try-out workflow.** The `workflow_dispatch` input `ref` was unused, and a dispatch on main gave a red
+    "Try-out" run on main: the trigger is dropped (task 1.2 (b), design A1.1). `ios-tryout` is NOT in ios.yml's
+    TRIAL_NAMES; the name check accepts it only in a try-out call, pinned in test_tryout_ios.py (task 1.10 (c)).
+
+15. **The pre-push time rule ran unchanged-input steps.** Rule (2) of task 5.4 is dropped (simpler): a step whose
+    READS the push does not touch is not run and prints its "land CI runs it" line; HEAVY_S, SLOW_S and READS_CAP_S
+    go. Spec scenario "still works: a push that changes nothing a step reads" updated.
+
+## Inputs from the chat
+
+a. **card_check reads every R-<n> in a subject that touches apps/.** Fix in plan: the tasks.md header "Commit"
+   paragraph and task 0.1 (subjects name R-1099 only, other ids in the body; the card docs/changes/R-1099.json does
+   not exist on main on 18 Dec, so new task 0.2 creates it) and new task 0.3 (card_check asks a card only for an id
+   the commit claims: it passes when at least one named id has a card; replaces the every-id rule).
+
+b. **scripts/ci/test_tap_lint.py does not exist at base.** Fix in plan: task 6.3 and design A6.4 (a new file with its
+   own ci.yml line; the R-874 still-refused case is a new case there; test_r874_test_guards.py stays unchanged and
+   green).
+
+c. **features.json gives F-server-623 to two rows.** Fix in plan: task 7.5 (a) (the store-read row gets the next
+   free F-server id, every file naming it is updated, and system_map.py refuses a duplicate id; replaces finding it
+   by hand in a merge).
+
+d. **Chat reports: help-article words and the What's new stability flag were found in CI.** Fix in plan: new task
+   5.11 and design A5.1 (a plain node and Python run before the push and after a merge of main; replaces finding them
+   in land CI).
+
+e. **Database tests (supabase/tests) have no try-out path** (no local database). Not in 12a's scope: added under
+   tasks.md "## Open from build" as a question for 12b.
