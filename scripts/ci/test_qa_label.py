@@ -537,6 +537,39 @@ class DirAndReport(unittest.TestCase):
         self.assertFalse(qa_label.should_rerun([], attempt=1, conclusion="failure", newer=False))
 
 
+class TryoutReport(unittest.TestCase):
+    """R-1099 12a A1.3/A1.9 (task 1.14 b): report --tryout asks for no fault-log row; without it nothing moves."""
+
+    def run_report(self, root, *extra):
+        out = io.StringIO()
+        env = {k: v for k, v in os.environ.items() if k not in ("GITHUB_TOKEN", "GITHUB_REPOSITORY", "RUN_ID",
+                                                                "GITHUB_RUN_ID")}
+        with unittest.mock.patch.dict(os.environ, env, clear=True), contextlib.redirect_stdout(out):
+            rc = qa_label.main(["report", root, *extra])
+        return rc, out.getvalue()
+
+    def test_same_fixture_with_and_without_tryout(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            shutil.copytree(UA2, os.path.join(tmp, "shard", "part-ua2"))
+            res = qa_label.label_dir(os.path.join(tmp, "shard"))
+            with open(os.path.join(tmp, "shard", qa_label.LABELS_JSON), "w", encoding="utf-8") as f:
+                json.dump(res, f)
+            want = qa_label.markdown(qa_label.report(tmp),
+                                     title="Why the round failed (R-884): every red flow of every shard") + "\n"
+            rc, plain = self.run_report(tmp)
+            self.assertEqual(rc, 0)
+            self.assertEqual(plain, want, "without --tryout the output is byte for byte as before")
+            self.assertNotIn("Try-out round", plain)
+            rc, tried = self.run_report(tmp, "--tryout")
+            self.assertEqual(rc, 0)
+            self.assertEqual(tried.count("Try-out round: no fault-log row is asked for"), 1)
+            self.assertNotIn(qa_label.FAULT_LOG_UNREAD, tried)
+            self.assertNotIn("known faulty test", tried)
+        finally:
+            shutil.rmtree(tmp)
+
+
 class RerunTable(unittest.TestCase):
     """landing-train G1: one subTest per cell of design.md's re-run table ("Decision tables", re-run robot)."""
     LAND_QA = ("land/x", "qa-device.yml")

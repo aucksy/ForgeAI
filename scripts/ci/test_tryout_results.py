@@ -152,6 +152,39 @@ class Store(Repo):
         self.assertTrue(all(r["date"] == "2026-12-19" for r in recs))
 
 
+class RoundNumber(Repo):
+    """R-1099 12a A1.9 (task 1.14 d): round = 1 + DISTINCT earlier run ids of the same test on the same branch."""
+
+    def test_two_records_a_round_count_as_one_round(self):
+        both = [self.rec(profile="owner"), self.rec(profile="default")]
+        self.add(201, recs=both)
+        self.add(202, recs=both)
+        self.add(301, branch="lab/other", recs=[self.rec(profile="owner")])
+        recs = T.day_records("2026-12-19", root=self.root)
+        rounds = sorted((r["branch"], r["run_id"], r["profile"], r["round"]) for r in recs)
+        self.assertEqual(rounds, [("lab/other", 301, "owner", 1),
+                                  ("lab/x", 201, "default", 1), ("lab/x", 201, "owner", 1),
+                                  ("lab/x", 202, "default", 2), ("lab/x", 202, "owner", 2)])
+
+    def test_build_records_counts_distinct_run_ids(self):
+        earlier = [{"test": "t", "branch": "lab/x", "run_id": 1}, {"test": "t", "branch": "lab/x", "run_id": 1},
+                   {"test": "t", "branch": "lab/y", "run_id": 2}, {"test": "u", "branch": "lab/x", "run_id": 3}]
+        recs = T.build_records([{"test": "t", "file_ids": ["a"]}], run_id=9, branch="lab/x", sha=self.sha,
+                               date="2026-12-19", root=self.root, earlier=earlier)
+        self.assertEqual(recs[0]["round"], 2)
+
+    def test_minutes_from_jobs(self):
+        jobs = [{"name": "android-app / build", "created_at": "2026-12-19T10:00:00Z",
+                 "started_at": "2026-12-19T10:02:00Z", "completed_at": "2026-12-19T10:22:00Z",
+                 "steps": [{"name": "Set up job", "started_at": "2026-12-19T10:02:00Z",
+                            "completed_at": "2026-12-19T10:03:00Z"}]},
+                {"name": "android-owner / device-qa (uh)", "created_at": "2026-12-19T10:22:00Z",
+                 "started_at": "2026-12-19T10:25:00Z", "completed_at": "2026-12-19T10:45:00Z",
+                 "steps": [{"name": "Set up job", "started_at": "2026-12-19T10:25:00Z",
+                            "completed_at": "2026-12-19T10:29:00Z"}]}]
+        self.assertEqual(T.minutes_from_jobs(jobs), {"build": 19.0, "setup": 5.0, "tests": 16.0, "wait": 5.0})
+
+
 class PlanWiring(unittest.TestCase):
     def test_plan_main_reads_today_and_the_change_key(self):
         with open(os.path.join(HERE, "tryout_plan.py"), encoding="utf-8") as f:

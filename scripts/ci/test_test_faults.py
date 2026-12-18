@@ -41,6 +41,12 @@ class Guarding(unittest.TestCase):
         self.assertTrue(tf.guards(run(5, wf="ios-release.yml", branch="v0.82.0")))
         self.assertFalse(tf.guards(run(6, branch="feature-x")))
 
+    def test_a_try_out_round_is_never_a_guard(self):
+        # R-1099 12a A1.9 (task 1.14 a): a try-out round is counted apart, even on main; a shared run still counts.
+        self.assertFalse(tf.guards(run(7, wf="qa-device.yml", title="Try-out (lab/x)")))
+        self.assertFalse(tf.guards(run(8, wf="ios.yml", title="Try-out (lab/x)")))
+        self.assertTrue(tf.guards(run(9, wf="qa-device.yml", title="Device QA (owner phone, api 34)")))
+
 
 class Grouping(unittest.TestCase):
     def test_same_signature_in_a_row_is_one_incident(self):
