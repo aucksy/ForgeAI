@@ -46,7 +46,8 @@ import { autoSpanText, COUNT_IT, defaultWorkoutName, editLeftOutText, idlePauseN
 import { prefillLine, readRemembered, showPrefillLine, START_BLANK, START_BLANK_A11Y } from '@/tracker/services/emptyWorkoutMemory';
 import { copiedText } from '@/tracker/services/setEntry';
 import { bounceEmptyWorkout } from '@/tracker/services/workoutStart';
-import { holdRoutineOffer, routineUpdateOffer } from '@/tracker/services/routineOffer';
+import { holdRoutineOffer, holdRoutineSave, routineUpdateOffer } from '@/tracker/services/routineOffer';
+import { finishSaveChoice, type FinishSaveChoice } from '@/tracker/services/finishSaveChoice';
 import { holdTargetsMet, workoutTargetsMet } from '@/tracker/services/targetsMet';
 import { ensureRestAlertPermission } from '@/tracker/services/workoutAlerts';
 import { phoneUses24Hour } from '@/tracker/services/restCard';
@@ -202,6 +203,10 @@ export default function ActiveWorkoutScreen() {
 
   // Phase 2 (LW-02): Finish opens a calm sheet first; nothing is saved until it says so.
   const [finishOpen, setFinishOpen] = useState(false);
+  // F438 part B (design D11): the save choice and the routine's name, worked out on the Finish tap before the sheet
+  // opens and fixed while it is open.
+  const [saveOffer, setSaveOffer] = useState<FinishSaveChoice>({ saveChoice: false, defaultName: null });
+  const opening = useRef(false);
   // LW-10: the routine's own name is the workout's default name — also on a Repeat of a
   // routine's workout (13 Oct 2026 audit, A5: it asked a name there).
   const [routineName, setRoutineName] = useState<string | null>(null);
@@ -727,14 +732,37 @@ export default function ActiveWorkoutScreen() {
     }
   };
 
+  const openFinish = async (): Promise<void> => {
+    if (opening.current) return;
+    opening.current = true;
+    try {
+      const d = useActiveWorkout.getState();
+      // A slow (over 300 ms) or failed read opens the sheet as today (finishSaveChoice logs "[finish] save choice").
+      const offer = await finishSaveChoice({
+        routineId: d.routineId,
+        planDayId: d.planDayId,
+        editing: isEditing,
+        workoutName: d.workoutName,
+        startedAt: d.startedAt ?? Date.now(),
+        exercises: d.exercises,
+      });
+      setSaveOffer(offer);
+      setFinishOpen(true); // LW-02: ask first, save on the sheet
+    } finally {
+      opening.current = false;
+    }
+  };
+
   const onPrimary = (): void => {
     if (isEditing) void onSaveEdits();
-    else if (canFinish && !committing) setFinishOpen(true); // LW-02: ask first, save on the sheet
+    else if (canFinish && !committing) void openFinish();
   };
 
   // A Repeat starts with its source's name (it has no routine of its own on screen).
   const defaultName = defaultWorkoutName(routineName ?? workoutName, startedAt ?? Date.now());
   const finishing = useRef(false);
+  // F438 part B: with the save choice the Name box holds the routine's name ("Chest & Arms").
+  const sheetName = saveOffer.saveChoice && saveOffer.defaultName ? saveOffer.defaultName : defaultName;
 
   const onFinish = async (choice: FinishChoice): Promise<void> => {
     // A double tap never saves twice (the store also guards with `committing`).
@@ -757,13 +785,16 @@ export default function ActiveWorkoutScreen() {
     }
     leaving.current = true;
     try {
+      const savedName = choice.name.trim() ? choice.name : sheetName;
       const id = await finish(choice.note.trim() ? choice.note.trim() : null, {
         keepUnticked: choice.keepUnticked,
         endedAt: choice.endedAt,
-        name: choice.name.trim() ? choice.name : defaultName,
+        name: savedName,
       });
       if (id) {
         if (offer) holdRoutineOffer(id, offer);
+        // F438 part B (design D4): the summary makes the routine, after the workout is saved.
+        if (choice.saveRoutine) await holdRoutineSave(id, savedName.trim());
         holdTargetsMet(id, met);
         setFinishOpen(false);
         router.replace({ pathname: '/session/finish', params: { id } });
@@ -1112,9 +1143,10 @@ export default function ActiveWorkoutScreen() {
           exercises={exercises}
           startedAt={startedAt}
           pause={pause}
-          defaultName={defaultName}
+          defaultName={sheetName}
           // A routine's workout keeps the routine's name: no Name box (owner, 13 Oct 2026).
           askName={!routineName}
+          saveChoice={saveOffer.saveChoice}
           defaultRestSec={defaultRestSec}
           saving={committing}
           onFinish={(choice) => void onFinish(choice)}
