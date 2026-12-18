@@ -1,9 +1,3 @@
-# member-pop-ups
-
-User states covered: iPhone member who allows, says no, allowed rest alerts before, turns "Messages from my gym" on
-later, switches it off, leaves the gym, app open, app closed, address gone; Android member (unchanged); gym owner,
-staff and trainer (the other side); key missing on the server.
-
 ## ADDED Requirements
 
 ### Requirement: The iPhone asks once, at the same moment as Android
