@@ -23,7 +23,7 @@ Usage:
        --summary FILE                                 also write the report as Markdown (job summary)
        --parts                                        print only the `only` list (one line; empty = none)
        --ios                                          print only the iPhone trial list (ios.yml `only`, R-874)
-       --json                                         print the plan for the landing robot: {"parts", "broad", "ios", "journeys"} (R-1067)
+       --json                                         print the plan for the landing robot: {"parts", "broad", "ios", "journeys", "flows", "specs"} (R-1067; flows, specs: 12a)
        --files a b c                                  use these changed files instead of git (tests)
        --gate                                         R-895: FAIL when a flow, spec or unit test checks words or
                                                       lines this push changed and was not updated; a journey that
@@ -994,7 +994,8 @@ def main(argv):
         return 1 if problems else 0
     if "--json" in args:  # R-1067: the landing robot's plan for a land branch
         print(json.dumps({"parts": rep["parts"], "broad": rep["broad"], "ios": rep["ios"],
-                          "journeys": sorted(journeys_reached(rep["files"], rep["flows"]))}))
+                          "journeys": sorted(journeys_reached(rep["files"], rep["flows"])),
+                          "flows": sorted(rep["flows"]), "specs": sorted(rep["specs"])}))  # R-1099 12a: try-out plan
         return 0
     if "--ios" in args:
         print(",".join(rep["ios"]))
