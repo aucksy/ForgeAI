@@ -671,6 +671,15 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       "unfinished" does not appear in it; parsed with yaml, its push trigger has branches [main] and paths
       [docs/LAND-PAUSED.md], and its dispatch inputs are exactly armed_by and sleep_minutes. The pause-file name matches land.py's PAUSE_FILE (assert
       `land.PAUSE_FILE == "docs/LAND-PAUSED.md"` in the same test).
+      Answer: armed_by optional, default empty = pause file removed (owner-chat decision (B), 18 Dec 2026; the
+      required input broke the family guard Followups.test_every_push_on_main_workflow_is_handled, which stays as it
+      is and must pass). land.py's followups then start land-rearm.yml with no inputs when a landed commit changes the
+      pause file. The step "Start the landing robot" prints and writes to its summary "pause file removed" for an
+      empty armed_by, else "armed by run <armed_by>". Tests: test_land.py RearmWorkflows
+      test_land_rearm_armed_by_is_optional_and_empty_means_pause_file_removed (required false, default "", no
+      required inputs, followups of the pause file give ("land-rearm.yml", {})),
+      test_land_rearm_empty_armed_by_reads_pause_file_removed (the step run in bash with a fake gh) and the negative
+      test_land_rearm_given_armed_by_names_the_arming_run.
 
 ```yaml
 name: Land robot re-arm
@@ -681,12 +690,15 @@ name: Land robot re-arm
 # one (the group below), so one armed sweep waits at a time. land.yml's own concurrency keeps one robot run going.
 # A push that adds or deletes docs/LAND-PAUSED.md on main starts it too, with no sleep: deleting the pause file wakes
 # the robot at once. (A push made with a workflow's own key raises no push event; the timer stays the net then.)
+# armed_by is optional: land.py starts this run with no inputs when a landed commit changes the pause file, and a
+# push has none either; an empty armed_by reads "pause file removed" in the step log and summary.
 on:
   workflow_dispatch:
     inputs:
       armed_by:
-        description: "The land.yml run that armed this sweep"
-        required: true
+        description: "The land.yml run that armed this sweep (empty = the pause file was removed)"
+        required: false
+        default: ""
       sleep_minutes:
         description: "Minutes to wait before the next sweep (1 to 28)"
         required: false
@@ -725,7 +737,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh workflow run land.yml --ref main -f rearm_run="$GITHUB_RUN_ID"
+          ARMED_BY: ${{ inputs.armed_by }}
+        run: |
+          if [ -n "$ARMED_BY" ]; then why="armed by run $ARMED_BY"; else why="pause file removed"; fi
+          echo "Starting the landing robot ($why)"
+          gh workflow run land.yml --ref main -f rearm_run="$GITHUB_RUN_ID"
+          echo "Landing robot started ($why)." >> "$GITHUB_STEP_SUMMARY"
 ```
 
 - [ ] 6.6 New scripts/ci/sweep_gaps.py `<YYYY-MM-DD>` (design.md D "Proof"; GETs only, through `gh api`, never a

@@ -286,6 +286,14 @@ here they fired about 4% of the time.
   release flow's own runs then wake the robot, and the 15-minute timer stays as a net. land.yml's own triggers stay
   as they are (land.yml's `push` filter covers land/** only, and a paths filter there would also filter those
   pushes).
+  Answer: armed_by optional, default empty = pause file removed (owner-chat decision (B), 18 Dec 2026, found at
+  build task 6.5). A required armed_by broke the family guard (test_land.py
+  Followups.test_every_push_on_main_workflow_is_handled: every workflow a push on main starts must be startable by
+  land.py with inputs it knows), and land.py's followups would stop with an error when a landed commit changes the
+  pause file. With armed_by `required: false`, `default: ""`, the guard passes unchanged and followups start
+  land-rearm.yml with no inputs (a dispatch, so it sleeps the default 28 minutes before it starts the robot). Step 2
+  gets env ARMED_BY = inputs.armed_by and prints, then writes to $GITHUB_STEP_SUMMARY, "pause file removed" when it
+  is empty (a push, or that followup start), else "armed by run <armed_by>".
 - Proof (critic finding 7): scripts/ci/sweep_gaps.py <YYYY-MM-DD> reads the land.yml runs of that UTC day (GETs
   only) and the log of each run's step "Arm the next sweep (land-train D)". A run "left work waiting" unless that log
   holds `No re-arm: nothing waits` or the stop warning `re-arming stopped`; a log that cannot be read counts as
