@@ -384,6 +384,8 @@ This personal repository has no audit log, so the record is ours.
   text: `CANCEL GUARD (landing-train, his yes 18 Dec 2026): cancel a robot phone run only with python
   scripts/ci/cancel_run.py <run id> --who <your chat session id or owner> --why "<reason>". It records who and why on
   the run's commit, so the robot and the build chats can read it.` `--selftest` uses a fake lookup.
+- Review fix 3 (part 10, 18 Dec 2026): a record counts only when its comment's author login is github-actions[bot]
+  or aucksy; a record from anyone else is ignored (the cancel is unnamed).
 
 ## Answers to the critic flags of Hand-over 5
 

@@ -368,11 +368,19 @@ def phone_items(plan, key):
     return items
 
 
+# part 10 review fix 3: only these logins may name a cancel (cancel_run.py runs as github-actions[bot] in a workflow
+# and as aucksy on his laptop); a record from anyone else is ignored and the cancel counts as unnamed.
+RECORD_LOGINS = ("github-actions[bot]", "aucksy")
+
+
 def record_in(comments, run_id, attempt):
-    """PURE. landing-train E: (who, why) from the first commit comment whose first line is exactly "Robot record:
-    cancelled run <run_id> attempt <attempt>" (written by scripts/ci/cancel_run.py before it cancels), else None."""
+    """PURE. landing-train E: (who, why) from the first commit comment by RECORD_LOGINS whose first line is exactly
+    "Robot record: cancelled run <run_id> attempt <attempt>" (written by scripts/ci/cancel_run.py before it cancels),
+    else None."""
     head = f"Robot record: cancelled run {run_id} attempt {attempt}"
     for c in comments or []:
+        if ((c.get("user") or {}).get("login") or "") not in RECORD_LOGINS:
+            continue
         lines = (c.get("body") or "").splitlines()
         if lines and lines[0] == head:
             who = next((l[len("Who: "):] for l in lines[1:] if l.startswith("Who: ")), "")

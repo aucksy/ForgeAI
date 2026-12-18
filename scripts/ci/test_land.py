@@ -1394,9 +1394,9 @@ class RearmWorkflows(unittest.TestCase):
         self.assertIn("gh workflow run land.yml --ref main -f rearm_run=777", calls)
 
 
-def _rec(run_id, attempt, who="owner", why="wrong key, pushing a fix"):
+def _rec(run_id, attempt, who="owner", why="wrong key, pushing a fix", login="aucksy"):
     return {"body": f"Robot record: cancelled run {run_id} attempt {attempt}\nWho: {who}\nWhy: {why}\n"
-                    "Workflow: .github/workflows/qa-device.yml\nBranch: land/x"}
+                    "Workflow: .github/workflows/qa-device.yml\nBranch: land/x", "user": {"login": login}}
 
 
 class NamedCancel(unittest.TestCase):
@@ -1417,6 +1417,18 @@ class NamedCancel(unittest.TestCase):
         self.assertIsNone(land.record_in([_rec(5, 1)], 5, 2))
         self.assertIsNone(land.record_in([{"body": "x Robot record: cancelled run 5 attempt 1"}], 5, 1))
         self.assertIsNone(land.record_in([_rec(55, 1)], 5, 1))
+
+    def test_record_in_a_record_from_anyone_else_is_ignored(self):
+        # part 10 review fix 3: only github-actions[bot] (cancel_run.py in a workflow) or aucksy (his laptop) may name
+        # a cancel; anyone who can comment on a commit could otherwise stop the robot re-starting a phone run
+        self.assertIsNone(land.record_in([_rec(5, 1, login="someone-else")], 5, 1))
+        self.assertIsNone(land.record_in([{"body": _rec(5, 1)["body"]}], 5, 1))
+        self.assertEqual(land.record_in([_rec(5, 1, "x", "y", login="someone-else"), _rec(5, 1)], 5, 1),
+                         ("owner", "wrong key, pushing a fix"))
+
+    def test_record_in_still_works_for_the_bot_and_the_owner(self):
+        self.assertEqual(land.record_in([_rec(5, 1, login="github-actions[bot]")], 5, 1), ("owner", "wrong key, pushing a fix"))
+        self.assertEqual(land.record_in([_rec(5, 1, login="aucksy")], 5, 1), ("owner", "wrong key, pushing a fix"))
 
     def test_cancel_record_reads_the_commit_comments_and_a_network_error_is_none(self):
         import urllib.error

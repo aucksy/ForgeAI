@@ -1030,6 +1030,10 @@ jobs:
       answer)" (`not_counted`); a "(no answer in 10 s)" line always counts. Tests: qaServerFallback.test.ts (h4) 3
       timed-out canceled lines fail the piece, (h5) a canceled "(no answer)" line next to 2 of them is not counted
       (both red before; the same cases run through the scan script on temp folders: FAIL before, PASS after).
+      Answer (review fix 3): land.py `record_in` (so `cancel_record`) reads a "Robot record: cancelled" comment only
+      from github-actions[bot] or aucksy (`RECORD_LOGINS`); anyone else's is ignored and the cancel stays unnamed.
+      Tests: test_land.py NamedCancel `test_record_in_a_record_from_anyone_else_is_ignored` (red before) and
+      `test_record_in_still_works_for_the_bot_and_the_owner`.
 
 - [ ] 10.4 After landing: run `python scripts/ci/sweep_gaps.py <the first full UTC day after landing>` on the
       laptop (GETs only). Proof: PASS with the longest gap, written in verify.md; on FAIL, write the fallback line
