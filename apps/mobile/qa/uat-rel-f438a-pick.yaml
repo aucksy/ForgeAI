@@ -1033,6 +1033,49 @@ appId: com.mettleup.app
       # Nothing replaced: the open workout has no Plank card.
       - assertNotVisible: 'Plank set 1.*'
       - takeScreenshot: rel-f438a-t2-resumed-not-replaced
+      # (t3) F438 build fix (18 Dec 2026, "a tap must never do nothing"): with the same workout still open,
+      # "Create" answered with "Resume workout" opens the new-exercise form for the open workout. Before the fix,
+      # Resume opened the workout and the form never came.
+      - runFlow: sub-back-to-tabs.yaml
+      - openLink: "mettleup://session/pick"
+      # in-view: the title is the top of the page just opened
+      - extendedWaitUntil:
+          visible: "^Pick exercises$"
+          timeout: 20000
+      - tapOn:
+          id: "pick-search"
+      - inputText: " zzz curl"
+      - hideKeyboard
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "pick-create"
+      - tapOn:
+          id: "pick-create"
+      # in-view: the question is a pop-up over the screen
+      - extendedWaitUntil:
+          visible: "^A workout is already open$"
+          timeout: 15000
+      - tapOn: "^Resume workout$"
+      # in-view: the title is the top of the form just opened over the workout
+      - extendedWaitUntil:
+          visible: "^New exercise$"
+          timeout: 30000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'zzz curl'
+      - takeScreenshot: rel-f438a-t3-create-after-resume-form
+      - tapOn:
+          id: "new-close"
+      - extendedWaitUntil:
+          visible: "Add exercise"
+          timeout: 20000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Add exercise'
       - runFlow: sub-back-to-tabs.yaml
       - runFlow: sub-workout-fresh.yaml
       # ---------------------------------------------------------------- (m) the female figure

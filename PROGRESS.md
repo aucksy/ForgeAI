@@ -14,8 +14,9 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   starts the workout with 3 sets each; members who start 2 of their previous 3 workouts from a routine, follow a plan
   or have a trainer plan keep "Up next" on top with the slim row "Pick body parts for a different workout"; a first
   workout ever shows "Do your set, then tap this box."; the remembered empty workout's line reads "We added the
-  exercises you did on <day>.". Android and iPhone (one code base). Waits for: the preview build (preview.yml is not
-  on main), his "looks good", land/, CI, UAT, verify.
+  exercises you did on <day>.". Android and iPhone (one code base). "Create “<name>”" on "Pick exercises" opens the
+  new-exercise form after "Resume workout" too (it adds to the open workout; build fix 18 Dec, pickSafeCreate).
+  Preview app built 18 Dec (run 50278083057). Waits for: his "looks good", land/, CI, UAT, verify.
   What's new draft (task 7.3, his pick at release): "Pick the body parts you want to train on the Workout tab, then
   tap the exercises you want. The most common ones come first, with pictures." (138 characters: over the app's
   120-character line limit, so it is not in whatsNew.ts yet; see the change's "Open from build").

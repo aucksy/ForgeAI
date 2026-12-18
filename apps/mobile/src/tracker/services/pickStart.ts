@@ -28,3 +28,16 @@ export async function pickSafeStart(s: PickStartSteps): Promise<'resumed' | 'sta
   s.clearPicks();
   return 'started';
 }
+
+/**
+ * F438 build fix (parent chat item 2, 18 Dec 2026: "A tap must never do nothing"): "Create “<name>”" on "Pick
+ * exercises" starts as "Start workout" does, then ALWAYS opens the new-exercise form: after a start (Save adds the
+ * new exercise to the new workout, design D8) and after "Resume workout" too (Save adds it to the open workout;
+ * nothing is replaced and the picks stay). Before, Resume opened the workout and the form never came.
+ * A failed start throws before the form opens (the caller shows "Couldn't start the workout. Try again.").
+ */
+export async function pickSafeCreate(s: PickStartSteps & { openForm: () => void }): Promise<'resumed' | 'started'> {
+  const how = await pickSafeStart(s);
+  s.openForm();
+  return how;
+}

@@ -30,7 +30,7 @@ import { getHiddenExerciseIds } from '@/tracker/db/exerciseManage';
 import { buttonLabel } from '@/tracker/lib/narrowWindow';
 import { SEE_ALL_WORD, pickSections, readPickData } from '@/tracker/lib/pickScreenData';
 import { createOffer, didYouMean, filterExercises } from '@/tracker/services/exerciseSearch';
-import { pickSafeStart } from '@/tracker/services/pickStart';
+import { pickSafeCreate, pickSafeStart } from '@/tracker/services/pickStart';
 import { askAboutOpenWorkout, openActiveWorkout } from '@/tracker/services/workoutStart';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import { useExerciseList } from '@/tracker/store/exerciseListStore';
@@ -158,14 +158,18 @@ export default function PickExercisesScreen() {
   };
 
   // D8: "Create" starts the workout with the picks, then opens the new-exercise form for it (Save adds it there).
+  // F438 build fix (18 Dec 2026): after "Resume workout" the form opens too, for the open workout (pickSafeCreate).
   const onCreate = (typed: string): void => {
     setStartError(null);
     void runGuarded(
       startingRef,
       async () => {
-        const how = await pickSafeStart(steps);
-        if (how !== 'started') return undefined;
-        navigateOnce(nav, () => router.push(`/library/new?for=workout&name=${encodeURIComponent(typed.trim())}`));
+        await pickSafeCreate({
+          ...steps,
+          openForm: () => {
+            navigateOnce(nav, () => router.push(`/library/new?for=workout&name=${encodeURIComponent(typed.trim())}`));
+          },
+        });
         return 'left' as const;
       },
       () => setStartError(START_FAILED),
