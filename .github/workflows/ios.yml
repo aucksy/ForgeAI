@@ -362,13 +362,6 @@ jobs:
           path: ${{ runner.temp }}/appcache
           key: ${{ env.APP_KEY }}
 
-      - name: Cache under 10 GB (R-1099)
-        if: env.APP_CACHED != '1' && github.ref == 'refs/heads/main'
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/ci/cache_budget.py
-
       - name: Keep the app for any branch (R-1099)
         if: env.APP_CACHED != '1'
         continue-on-error: true
@@ -378,6 +371,13 @@ jobs:
           path: ${{ runner.temp }}/ios-app-kept.tgz
           retention-days: 3
           if-no-files-found: warn
+
+      - name: Cache under 10 GB (R-1099)
+        if: env.APP_CACHED != '1' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/cache_budget.py
 
       - name: Apple basics in the built app (R-716)
         id: apple_built
