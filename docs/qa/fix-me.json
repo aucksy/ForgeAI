@@ -700,6 +700,17 @@
    "run": 49954327954,
    "sha": "1c72898a2eacfd31ed81ab2e71350809da3af58d",
    "green_after": false
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r1023-c-offline.yaml",
+   "part": "u1023",
+   "date": "2026-12-18",
+   "run": 50219836127,
+   "red_run": 50219836127,
+   "sha": "46a2d81e507eb8850e7cb486e8be1f780c5895eb",
+   "green_after": true,
+   "why": "uat-rel-r1023-c-offline: UNKNOWN: wanted id '${FIND}': not on the saved screen, nor after scrolling; the screen shows nothing readable"
   }
  ],
  "nights": [
