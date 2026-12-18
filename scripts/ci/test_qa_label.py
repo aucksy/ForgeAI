@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -43,6 +44,16 @@ R8 = ("12-17 19:03:48.924 W/ReactNativeJS(12858): '[ForgeErr] start/account', { 
 SCAN_HEAD = "[qa] CRASH / ANR / JS-ERROR SCAN: 1 finding(s)\n"
 DOWN_LINE = ("[qa]   SERVER OR NETWORK DOWN? (P3): 3 server fallback events in this test piece (at most 2 allowed): x")
 RERUN_TAIL = "; check app.mettleup.fit, then re-run: gh run rerun <id> --failed"
+
+
+TF_LINE = (r"CAUGHT ERROR \([^)]*\): .*'\[ForgeErr\] our server address "
+           r"https://(app\.mettleup\.fit|forgeai\.aakashpahuja\.in)/sb failed \(no answer")  # design.md F
+TF138 = {"id": "TF-138", "verdict": "WRONG_TEST", "line": TF_LINE}
+
+
+def setUpModule():
+    # landing-train C.6: no test reaches git for main's fault log (the main_fault_rows tests set "unread" themselves)
+    qa_label._FAULT_ROWS = []
 
 
 def label_scan(text):
@@ -537,6 +548,119 @@ class FallbackInFailedPart(unittest.TestCase):
         qa_report = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(qa_report)
         self.assertEqual(qa_report.SERVER_FALLBACK.pattern, qa_label.SERVER_FALLBACK.pattern)
+
+
+class KnownFaulty(unittest.TestCase):
+    """landing-train C.6: a CAUGHT ERROR row that main's fault log names as a faulty test becomes WRONG TEST."""
+
+    R6_WHY = "CAUGHT ERROR (UATF203): " + R6
+
+    def one(self, label, why, log_rows, failed_parts=()):
+        return qa_label.known_faulty([qa_label.row(label, "crash scan", why)], log_rows, failed_parts)[0]
+
+    def test_a_known_faulty_line_becomes_wrong_test(self):
+        r = self.one(qa_label.APP_BUG, self.R6_WHY, [TF138])
+        self.assertEqual(r["label"], qa_label.WRONG_TEST)
+        self.assertTrue(r["why"].startswith("known faulty test: TF-138: CAUGHT ERROR (UATF203): "), r["why"])
+
+    def test_a_server_down_row_keeps_unknown(self):
+        why = ("SERVER OR NETWORK DOWN? (P3): 3 server fallback events in this test piece (at most 2 allowed): " + R1)
+        r = self.one(qa_label.UNKNOWN, why, [TF138])
+        self.assertEqual((r["label"], r["why"]), (qa_label.UNKNOWN, qa_label.short(why, 300)))
+
+    def test_a_crash_is_never_relabelled(self):
+        why = "APP CRASH (UATA1): 10-17 18:00:06.000  1234  1234 E AndroidRuntime: FATAL EXCEPTION: main"
+        r = self.one(qa_label.APP_BUG, why, [{"id": "TF-900", "verdict": "WRONG_TEST", "line": "APP CRASH.*"}])
+        self.assertEqual(r["label"], qa_label.APP_BUG)
+
+    def test_the_f408_line_keeps_app_bug(self):
+        r = self.one(qa_label.APP_BUG, "CAUGHT ERROR (UATPICS): " + R8, [TF138])
+        self.assertEqual(r["label"], qa_label.APP_BUG)
+
+    def test_a_broken_or_too_broad_line_is_skipped(self):
+        for line in (".*", "("):
+            r = self.one(qa_label.APP_BUG, self.R6_WHY, [{"id": "TF-901", "verdict": "WRONG_TEST", "line": line}])
+            self.assertEqual(r["label"], qa_label.APP_BUG, line)
+
+    def test_a_cloud_row_is_ignored(self):
+        r = self.one(qa_label.APP_BUG, self.R6_WHY, [dict(TF138, verdict="CLOUD")])
+        self.assertEqual(r["label"], qa_label.APP_BUG)
+
+    def test_a_failed_parts_row_is_skipped(self):
+        r = self.one(qa_label.APP_BUG, self.R6_WHY, [TF138], failed_parts={"UATF203"})
+        self.assertEqual((r["label"], r["why"]), (qa_label.APP_BUG, self.R6_WHY))
+        # negative: only the named part is skipped
+        r = self.one(qa_label.APP_BUG, self.R6_WHY, [TF138], failed_parts={"INV"})
+        self.assertEqual(r["label"], qa_label.WRONG_TEST)
+
+    def test_through_label_dir_a_failed_part_is_info_not_wrong_test(self):
+        tmp = tempfile.mkdtemp()
+        old = qa_label._FAULT_ROWS
+        try:
+            with open(os.path.join(tmp, "part-uatf203.xml"), "w", encoding="utf-8") as f:
+                f.write('<testsuite name="UATF203" tests="1" failures="1"></testsuite>\n')
+            with open(os.path.join(tmp, "scan.txt"), "w", encoding="utf-8") as f:
+                f.write(SCAN_HEAD + "[qa]   CAUGHT ERROR (UATF203): " + R6 + "\n")
+            qa_label._FAULT_ROWS = [TF138]
+            res = qa_label.label_dir(tmp)
+            self.assertFalse([r for r in res["rows"] if r["label"] == qa_label.WRONG_TEST])
+            self.assertNotIn("known faulty test", json.dumps(res["rows"]))
+            self.assertEqual(len(res["info"]), 1)
+        finally:
+            qa_label._FAULT_ROWS = old
+            shutil.rmtree(tmp)
+
+
+class MainFaultRows(unittest.TestCase):
+    """landing-train C.6: main's fault log comes from FETCH_HEAD, read once; any failure = None (nothing relabelled)."""
+
+    def setUp(self):
+        self.old = qa_label._FAULT_ROWS
+        qa_label._FAULT_ROWS = "unread"
+
+    def tearDown(self):
+        qa_label._FAULT_ROWS = self.old
+
+    def fake(self, shallow="false", code=0, out=""):
+        calls = []
+
+        def run(args, **kw):
+            calls.append(list(args))
+            if args[:2] == ["git", "rev-parse"]:
+                return subprocess.CompletedProcess(args, 0, shallow + "\n", "")
+            return subprocess.CompletedProcess(args, code, out, "")
+        return calls, run
+
+    def test_a_failed_git_gives_none_and_the_summary_says_so(self):
+        calls, run = self.fake(code=1)
+        with unittest.mock.patch.object(qa_label.subprocess, "run", run):
+            self.assertIsNone(qa_label.main_fault_rows())
+        self.assertIn(qa_label.FAULT_LOG_UNREAD, qa_label.markdown({"rows": [], "fault_log_unread": True}))
+        self.assertNotIn(qa_label.FAULT_LOG_UNREAD, qa_label.markdown({"rows": []}))
+
+    def test_one_row_is_read(self):
+        calls, run = self.fake(out=json.dumps(TF138) + "\n")
+        with unittest.mock.patch.object(qa_label.subprocess, "run", run):
+            self.assertEqual(qa_label.main_fault_rows(), [TF138])
+            self.assertEqual(qa_label.main_fault_rows(), [TF138])
+        self.assertEqual(len(calls), 3)  # read once a run
+
+    def test_a_broken_line_gives_none(self):
+        calls, run = self.fake(out=json.dumps(TF138) + "\nnot json\n")
+        with unittest.mock.patch.object(qa_label.subprocess, "run", run):
+            self.assertIsNone(qa_label.main_fault_rows())
+
+    def test_the_fetch_commands(self):
+        for shallow, depth in (("true", ["--depth=1"]), ("false", [])):
+            qa_label._FAULT_ROWS = "unread"
+            calls, run = self.fake(shallow=shallow)
+            with unittest.mock.patch.object(qa_label.subprocess, "run", run):
+                qa_label.main_fault_rows()
+            self.assertEqual(calls[0], ["git", "rev-parse", "--is-shallow-repository"])
+            self.assertEqual(calls[1], ["git", "fetch", "--quiet", "--no-tags"] + depth + ["origin", "main"])
+            self.assertEqual(calls[2], ["git", "show", "FETCH_HEAD:docs/qa/test-faults.jsonl"])
+            # negative: no ref is written, so no fetch is ever refused
+            self.assertFalse([a for c in calls for a in c if "refs/remotes/origin/main" in a or a.startswith("+")])
 
 
 class RetryList(unittest.TestCase):

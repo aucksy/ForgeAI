@@ -472,6 +472,9 @@ def label_job(job, log_text):
     r = label_log(log_text or "", failed_step=bad.get("name") if bad else None)
     if r["label"] == UNKNOWN and bad and SETUP_STEP.search(bad.get("name", "")):
         r = row(CLOUD, bad["name"], "setup step '%s' failed before any test ran" % bad["name"])
+    if (r.get("why") or "").startswith("CAUGHT ERROR"):
+        # landing-train C.6 (a job log does not say which parts failed)
+        known_faulty([r], main_fault_rows() or [])
     r["job"] = job.get("name", "")
     return r
 
@@ -485,6 +488,55 @@ SCAN_FIND = re.compile(r"(APP CRASH|NATIVE CRASH|ANR|UNHANDLED JS ERROR|JS ERROR
 # A copy of apps/mobile/qa/qa_report.py's pattern (qa_label cannot import apps/mobile/qa); a test locks them equal.
 OUR_SB = r"https://(?:app\.mettleup\.fit|forgeai\.aakashpahuja\.in)/sb"
 SERVER_FALLBACK = re.compile(r"ReactNativeJS.*'\[ForgeErr\] our server address " + OUR_SB + r" failed \(no answer(?: in 10 s)?\); (?:" + OUR_SB + r"|Supabase\\?'s own) for 10 minutes'")
+
+# landing-train C.6: known faulty lines come from MAIN's fault log (never the branch's: a branch could add a line
+# that hides its own bug). Read once a run; None = could not be read (nothing is relabelled, the summary says so).
+_FAULT_ROWS = "unread"
+FAULT_LOG_UNREAD = "Known faulty lines: main's fault log could not be read; no row was relabelled."
+
+
+def main_fault_rows():
+    """main's docs/qa/test-faults.jsonl rows via FETCH_HEAD (no ref written, so no fetch is refused), or None."""
+    global _FAULT_ROWS
+    if _FAULT_ROWS != "unread":
+        return _FAULT_ROWS
+    out = None
+    try:
+        sh = subprocess.run(["git", "rev-parse", "--is-shallow-repository"], cwd=ROOT, capture_output=True,
+                            text=True, timeout=30)
+        f = subprocess.run(["git", "fetch", "--quiet", "--no-tags"] + (["--depth=1"] if sh.stdout.strip() == "true" else [])
+                           + ["origin", "main"], cwd=ROOT, capture_output=True, text=True, timeout=120)
+        if f.returncode == 0:
+            s = subprocess.run(["git", "show", "FETCH_HEAD:docs/qa/test-faults.jsonl"], cwd=ROOT, capture_output=True,
+                               text=True, timeout=60)
+            if s.returncode == 0:
+                out = [json.loads(l) for l in s.stdout.splitlines() if l.strip()]
+    except (OSError, subprocess.SubprocessError, ValueError):
+        out = None
+    _FAULT_ROWS = out
+    return out
+
+
+def known_faulty(rows, log_rows, failed_parts=()):
+    """A CAUGHT ERROR row (not from a failed part) that a WRONG_TEST or CHECKER fault row's line matches becomes
+    WRONG TEST. Every other row (crashes, ANRs, server-down rows, non-scan rows) is untouched."""
+    import test_faults
+    for r in rows:
+        why = r.get("why") or ""
+        if not why.startswith("CAUGHT ERROR"):
+            continue
+        pm = re.match(r"CAUGHT ERROR \(([^)]*)\)", why)
+        if pm and pm.group(1) in failed_parts:
+            continue
+        for f in log_rows:
+            line = f.get("line")
+            if f.get("verdict") not in ("WRONG_TEST", "CHECKER") or not line or test_faults.line_problems(line):
+                continue
+            if re.search(line, why):
+                r["label"] = WRONG_TEST
+                r["why"] = short("known faulty test: " + str(f.get("id", "")) + ": " + why, 300)
+                break
+    return rows
 
 
 def label_dir(root, steps=(), platform="android"):
@@ -574,8 +626,17 @@ def label_dir(root, steps=(), platform="android"):
         last = next((l.split("[qa] ", 1)[-1] for l in reversed(timeline) if l.strip()), "no timeline")
         rows.append(row(UNKNOWN, "test", "the test step failed but no red flow or FAILED line was found "
                                          "(stopped by the time limit?); the timeline's last line: " + last))
+    # landing-train C.6: known faulty lines (main's log is fetched only when a CAUGHT ERROR row needs it)
+    unread = False
+    if any((r.get("why") or "").startswith("CAUGHT ERROR") for r in rows):
+        log_rows = main_fault_rows()
+        failed = {w[len("part-"):].upper() for w in (r.get("where") or "" for r in rows) if w.startswith("part-")} | \
+                 {os.path.basename(p)[len("part-"):-len(".xml")].upper() for p in glob.glob(os.path.join(root, "part-*.xml"))
+                  if re.search(r'failures="[1-9]', read_text(p))}
+        known_faulty(rows, log_rows or [], failed)
+        unread = log_rows is None
     rows.sort(key=lambda r: ORDER.index(r["label"]))
-    return {"rows": rows, "info": info, "flaky": flaky, "resets": resets}
+    return {"rows": rows, "info": info, "flaky": flaky, "resets": resets, "fault_log_unread": unread}
 
 
 def markdown(res, title="Why it failed (R-884: labelled by the run itself)"):
@@ -594,6 +655,8 @@ def markdown(res, title="Why it failed (R-884: labelled by the run itself)"):
         out.append("No red flow or check.")
     for r in res.get("info", []):
         out.append("**INFO** (information only, never fails the run): %s: %s" % (r.get("flow", ""), r["why"]))
+    if res.get("fault_log_unread"):
+        out.append(FAULT_LOG_UNREAD)
     if res.get("flaky"):
         out += ["", "**Flaky (failed once, passed when the whole part ran again; not a blocker):** " +
                 ", ".join("%s (%s)" % (f.get("part"), short(f.get("first", ""), 90)) for f in res["flaky"])]
@@ -752,6 +815,8 @@ def report(root, token=None, repo=None, run_id=None, workflow=None):
             f["shard"] = shard
             res["flaky"].append(f)
         res["resets"] += d.get("resets", 0)
+        if d.get("fault_log_unread"):
+            res["fault_log_unread"] = True
         res["shards"][shard] = len(d.get("rows", []))
     if token and repo and run_id:
         try:

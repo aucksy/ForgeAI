@@ -298,7 +298,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       ERROR (UATPICS): ..." message; `(` gives exactly ["line must be a valid Python pattern"]; the fixture file has
       6 non-empty lines and its 6th line holds "example.invalid". Proof: fails before (no line_problems).
 
-- [ ] 2.4 [proof below] Known faulty lines in scripts/ci/qa_label.py (design.md C.4 to C.6): use ROOT (added in 2.2), add a module value `_FAULT_ROWS =
+- [x] 2.4 [proof below] Known faulty lines in scripts/ci/qa_label.py (design.md C.4 to C.6): use ROOT (added in 2.2), add a module value `_FAULT_ROWS =
       "unread"` (the cache), and `def main_fault_rows():` that returns the cache when it is not "unread"; else runs
       `subprocess.run(["git", "rev-parse", "--is-shallow-repository"], cwd=ROOT, capture_output=True, text=True,
       timeout=30)`; then `subprocess.run(["git", "fetch", "--quiet", "--no-tags"] + (["--depth=1"] if <that output,
