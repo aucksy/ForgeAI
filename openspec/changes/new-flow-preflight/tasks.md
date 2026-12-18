@@ -1366,13 +1366,14 @@ right after task 2.8 (it adds a job to .github/workflows/qa-tryout.yml). "The ch
 reads (`check_steps_before_node`). Design A5.1 says "up to Install JS dependencies": no step has that name; the
 boundary is "Set up Node".
 
-- [ ] 5.1 First A5 task, proof that `maestro check-syntax` exists at the pin: probe branch lab/probe-syntax with a
+- [x] 5.1 First A5 task, proof that `maestro check-syntax` exists at the pin: probe branch lab/probe-syntax with a
       throw-away .github/workflows/probe-syntax.yml (proof: the probe run's log lines, recorded here).
       Spec: "maestro check-syntax replaces the home-made parse step" (scenario "a flow file that does not parse").
       Rows: TF-014.
       (a) The pin: `gh api repos/mobile-dev-inc/maestro/releases/latest --jq .tag_name`, strip a leading "cli-" or
           "v"; write the x.y.z and the date under this task. Task 3.5 (b) uses this same version (not a newer one):
           it is the version the syntax check was proven on.
+          Pin: 2.14.0 (release cli-2.14.0, published 2026-12-14; read 18 Dec 2026).
       (b) Branch lab/probe-syntax from the build branch (never merged; deleted at the end of this task). Commit 1:
           ci.yml `branches: ['**']` [11] becomes `branches: ['**', '!lab/**', '!try/**']` (the task 1.2 (a) edit),
           so the push starts no ci.yml run. Commit 2: new file scripts/ci/fixtures/flow_syntax/bad-syntax.yaml
@@ -1389,14 +1390,21 @@ boundary is "Set up Node".
       (c) Push, end the turn, and read the finished run: `gh run view <id> --log | grep -E "exit [0-9]|check-syntax|
           ^[0-9]+\.[0-9]+\.[0-9]+"`. Write under this task: "Probe result (<date time>): run <id>: Maestro <x.y.z>;
           check-syntax listed in --help yes|no; bad-syntax.yaml exit <n> naming line <l>; uat-h.yaml exit <n>".
+          Probe result (18 Dec 2026 17:05 UTC): run 50345143065: Maestro 2.14.0; check-syntax listed in --help yes
+          ("check-syntax  Check the syntax of Maestro flow files and report every problem found"); bad-syntax.yaml
+          exit 1 naming line 4 ("scripts/ci/fixtures/flow_syntax/bad-syntax.yaml:4:3: error: Invalid Command:
+          launchApp - assertVisible [invalid-command]"; Maestro reads the bad indent as part of step 4, PyYAML
+          names line 5); uat-h.yaml exit 0 ("Checked 1 file: 0 with errors, 0 errors."). PROVEN. Note for task
+          5.10 (c): with the maestro engine the round names bad-syntax.yaml line 4, not 5.
       (d) check-syntax is PROVEN when --help lists it, bad-syntax.yaml exits non-zero with a message naming the
           file, and uat-h.yaml exits 0. Then tasks 5.2 to 5.10 use `maestro check-syntax <files>` wherever they say
           "the syntax check". When it is not proven, the syntax check is `python3 scripts/ci/flow_syntax.py --files
           <files>` (task 5.2), and the first bullet under "## Open from build" (already answered) applies.
       (e) Commit the same fixture file (commit 2) on the build branch too; the ci.yml edit and the probe workflow
           stay only on the probe branch. Delete it: `git push origin --delete lab/probe-syntax`.
+          Done 18 Dec 2026: fixture committed on land/c12a-a5; lab/probe-syntax deleted after the run.
 
-- [ ] 5.2 The syntax check command and its fallback, scripts/ci/flow_syntax.py (design A5.2); proof: new test
+- [x] 5.2 The syntax check command and its fallback, scripts/ci/flow_syntax.py (design A5.2); proof: new test
       scripts/ci/test_flow_syntax.py, red before, green after (written in both cases of task 5.1).
       Spec: "maestro check-syntax replaces the home-made parse step" (scenarios "a flow file that does not parse",
       "still works: flows that parse"). Rows: TF-014.
@@ -1420,6 +1428,9 @@ boundary is "Set up Node".
       `scripts/ci/fixtures/flow_syntax/bad-syntax.yaml:5:`;
       apps/mobile/qa/uat-h.yaml gives exit 0; a temp flow with `- tapOnn: "x"` gives the unknown-command line; a
       temp flow with `- runFlow: missing.yaml` gives the not-found line.
+      Proof (18 Dec 2026): test_flow_syntax.py red first (ModuleNotFoundError, its own commit), then 6 tests OK.
+      Default engine `maestro` (task 5.1 proved it). Python engine on every flow on main (`find apps/mobile/qa
+      .maestro -name '*.yaml'`): "syntax check: 527 files, 0 faults".
 
 - [ ] 5.3 Each quick step declares what it reads: `env: READS:` on every run step of .github/workflows/ci.yml's
       check job before "Set up Node" (design A5.1); proof: new test scripts/ci/test_step_reads.py, red before,

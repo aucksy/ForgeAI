@@ -196,6 +196,7 @@ jobs:
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_stale_flow_words.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_flow_syntax.py'
           python3 scripts/ci/stale_flow_words.py
           python3 -m unittest discover -s scripts/ci -p 'test_r951_doing_now_labels.py'
 
