@@ -121,9 +121,12 @@ b. **scripts/ci/test_tap_lint.py does not exist at base.** Fix in plan (done): t
    with its own ci.yml line; the R-874 still-refused case and the "Save" case are new cases there;
    test_r874_test_guards.py stays unchanged and green, run once locally after the change).
 
-c. **features.json gives F-server-623 to two rows.** Fix in plan: task 7.5 (a) (the store-read row gets the next
-   free F-server id, every file naming it is updated, and system_map.py refuses a duplicate id; replaces finding it
-   by hand in a merge).
+c. **features.json gives F-server-623 to two rows.** Fix in plan (done): task 7.5 (a) (checked on main 18 Dec: the
+   highest F-server id is 623 and 624 is free, so the store-read row becomes F-server-624 unless landing-train fixed
+   it first; the files naming the store read are listed, history notes in docs/TIME-LOST kept; system_map.py `main`
+   refuses a duplicate id through new `duplicate_ids()` with a case in test_system_map.py; replaces finding it by
+   hand in a merge). Also found: gym-links-open-the-app task 7.3 names "row F-server-623 (its switch line)" for
+   JOIN_LINK_PLAY, which matches neither row (both have switch "none"); left for that change.
 
 d. **Chat reports: help-article words and the What's new stability flag were found in CI.** Fix in plan: new task
    5.11 and design A5.1 (a plain node and Python run before the push and after a merge of main; replaces finding them

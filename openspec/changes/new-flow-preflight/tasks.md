@@ -1868,6 +1868,35 @@ runs: push or start the run, write its id, end the turn, and read the finished r
           "scripts/ci/tryout_runs.py", "scripts/ci/tryout_gate.py", "scripts/ci/tryout_imports.py",
           "scripts/ci/tryout_soft_specs.py". (phone_gate.py today sits only in a row whose id F-server-623 is shared
           by two rows, so a look-up by id lands on the store read; the F-server-613 entry fixes that.)
+          One id per row (review input c): first run `git grep -c '"id":"F-server-623"' origin/main --
+          docs/system-map/features.json`. When it prints 2 (on 18 Dec 2026 the fix-list row and the store-read row
+          "Store read every 6 hours: what phone version Google Play holds ..." both held F-server-623), the
+          store-read row gets the next free F-server id: the highest F-server number on main plus 1 (on 18 Dec the
+          highest was 623, so F-server-624; confirm with `git grep -h -o '"id":"F-server-[0-9]*"' origin/main --
+          docs/system-map/features.json | sort -t- -k3 -n | tail -1` and check 624 is absent), edited in place on
+          that row's line only. Then every file that names the STORE-READ row by its old id gets the new id; on 18 Dec
+          `git grep -l F-server-623 origin/main` gave 7 files: docs/system-map/features.json (the row itself);
+          openspec/changes/archive/2026-12-18-store-truth-api/tasks.md line "1.3: F-server-623 (highest was 622 ...)"
+          (the store read: append ` (renumbered F-server-624 by 12a task 7.5, <date>)`, the archived text otherwise
+          kept); openspec/changes/landing-train/tasks.md task 11.2 and design.md "Archive note" ("fix the two
+          F-server-623 rows": append ` (done by 12a task 7.5: the store read is F-server-624)`); NOT edited:
+          openspec/changes/fixlist-per-kind/tasks.md (it names the fix-list row, which keeps 623),
+          docs/TIME-LOST/other-time-lost.md (a history note), and openspec/changes/gym-links-open-the-app/tasks.md
+          task 7.3 (its "row F-server-623 (its switch line)" for JOIN_LINK_PLAY matches neither row: both have
+          `"switch":"none"`; write it under "## Open from build" for that change's owner). Run the grep again at
+          build time; a new file that names the store read by F-server-623 is edited the same way. When the grep
+          prints 1 (landing-train task 11.2 already fixed the rows on main), skip the renumbering and keep only the
+          check below.
+          The check, so it never happens again: scripts/ci/system_map.py gains the pure function
+          `duplicate_ids(rows: list[dict]) -> list[str]` (the sorted ids found on 2 or more rows; rows with no "id"
+          ignored); in `main()` [620], right after `gaps, features = make(root)`, each duplicate prints
+          `docs/system-map/features.json: id <id> is on <n> rows; give each row its own id` and main returns 1
+          (before `--counts`, `--check` and the write). New case in scripts/ci/test_system_map.py (class `Links` or
+          a new class `OneIdPerRow`): two rows with "F-server-1" and one with "F-server-2" give ["F-server-1"]; rows
+          with distinct ids give []; and `duplicate_ids(json.load(open("docs/system-map/features.json")))` on the
+          build branch gives [] after the renumbering. Commit the test case first (red: the function is missing),
+          then the function and the renumbering together (subject `R-1099 12a map: one id per row`). Replaces:
+          finding a shared id by hand in a merge (docs/TIME-LOST/other-time-lost.md, the 10-minute merge row).
           Proof: `python -c "import json; print(len(json.load(open('docs/system-map/features.json',
           encoding='utf-8'))))"` prints the same row count as before the edit, and `python -c "import sys, os;
           sys.path.insert(0, os.path.expanduser('~/.claude/hooks')); import openspec_guard as og;
