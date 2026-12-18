@@ -187,3 +187,18 @@ back-button report (F426). 12:41, his yes: "Yes all 3 picks".
 every Gate on origin/main with "Owner yes: (waiting)". If the reply's "Needs you" leaves one out, the reply is
 stopped once and the list is shown. Proof: on main d86f87d50 the read prints desk-adds-missing-member; after R-1097 it
 prints none.
+
+## 18 Dec 2026: GitHub left queued jobs without a machine for about 4.5 hours (land/gym-card-offline-line)
+
+Cloud delay, not a faulty test. Robot phone runs 50203975581 and 50203977802 and iPhone builds 50203980061 and
+50203982274 were all queued from 01:46 UTC. CI 50213339700 sat queued for 5 hours until it was cancelled and started
+again at about 07:00 UTC. GitHub status showed no incident, and only 12 of the 40 jobs were running. One cancelled
+check also waited 68 minutes for a machine for its last job.
+
+| What | Time lost | Cause |
+|---|---|---|
+| Robot phone runs and iPhone builds for land/gym-card-offline-line | about 4.5 hours | Queued jobs were never given a machine; a GitHub-side stall |
+| CI 50213339700 | about 5 hours, until cancelled and restarted | Same stall |
+
+**Fix next time:** a plain CI run stuck in the queue is cancelled and started again after 60 minutes. Change 11's robot
+re-arm does not cover this, so it goes to the weekly review.
