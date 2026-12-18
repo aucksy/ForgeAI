@@ -74,7 +74,7 @@ most of it, not the code.
 | A test part logs the normal fallback line and passes | Whoever reads the run | Part green; "Server fallbacks: 1" | Phone-run summary | At run end |
 | A test piece logs a 3rd fallback event | Whoever reads the run | Piece red: "Server or network down?" | Phone-run summary and red label | At run end |
 | A robot phone run is cancelled with the named command | The robot; the branch's build chat | "Cancelled by (who): (why)" | The cancel's record and the robot log | Within 60 s |
-| A plain cancel is tried (after your yes) | The chat that tried | A refusal that names the cancel command | Guard message on this laptop | At once |
+| A plain cancel is tried | The chat that tried | A refusal that names the cancel command | Guard message on this laptop | At once |
 | A branch waits and nothing will wake the robot | The robot | "Next sweep armed for (time)" | Robot log | Within 1,800 s |
 
 **Before and after words (no new design):**
@@ -91,14 +91,10 @@ most of it, not the code.
 passes after, with a wrong-case test beside it. Then a live proof on GitHub: a batch of test branches lands, a forced
 red splits, a named cancel shows its record, and the robot wakes itself with nothing running.
 
-**One question:**
-1. **A cancel guard on this laptop.** What it is: a check that refuses a plain cancel of a robot phone run and points
-   the chat to the named cancel command, which records who cancelled and why. Why now: on 17 Dec someone cancelled
-   the owner-phone run of the preview-builds change at 19:44 with no name. The re-run cost about 1 h 13 m, and nobody
-   can tell who did it. Option A: add the guard. It changes how Claude chats work, so it needs your yes by name. It
-   costs nothing. Option B: no guard. The named command still exists, but a chat can still cancel without a record.
-   My pick: A, because the command alone does not stop the next silent cancel. It is built either way and stays
-   switched off until your yes.
+**Your answer (18 Dec 2026): "yes go with A".** The cancel guard on this laptop is built switched on. It refuses a
+plain cancel of a robot phone run and points the chat to the named cancel command, which records who cancelled and
+why. (The question was: on 17 Dec someone cancelled the owner-phone run of the preview-builds change at 19:44 with no
+name; the re-run cost about 1 h 13 m. Option A added the guard; option B kept only the command.)
 
 ## Why
 
@@ -256,8 +252,8 @@ Two land/ pushes, each lands on its own (see "Delivery order"). Letters follow d
 2. The robot reads that record. A named cancel is not a red, and it is logged with its reason. A cancel with no
    record (for example on the GitHub website) is logged as "cancelled with no name given".
 3. A guard on his laptop refuses a plain cancel (gh run cancel, or the REST cancel call) of those runs and names the
-   command. It is built behind a switch and turned on only after his yes (his rule 9: a new hook changes how Claude
-   works).
+   command. It is built switched on: his yes by name, "yes go with A" (18 Dec 2026; his rule 9: a new hook changes
+   how Claude works).
 
 ### Push 2
 
@@ -315,7 +311,8 @@ replays these jobs at 40 jobs and 5 Macs at once.
    app bugs go to the tracker. Decision F; the "database call rejected" line goes to the tracker.
 5. "No cloud run ever goes red from a faulty test" (his hard goal, 17 Dec 2026). Decision C.
 6. Nothing heavy on his laptop (his global rule 15). The clash check runs inside the robot's cloud run.
-7. Changes to how Claude works (hooks) need his yes by name (his global rule 9). The cancel guard waits for his yes.
+7. Changes to how Claude works (hooks) need his yes by name (his global rule 9). The cancel guard has it: "yes go
+   with A" (18 Dec 2026, relayed by the planning chat).
 8. His goals, in order: quality, faster releases, fewest tokens; keep the framework simple (F406 brief). Small fixes
    first; one batch at a time.
 9. Normal rules for this plan (F406): name the industry practice with a source link; show the cloud wait from run
@@ -335,7 +332,7 @@ landing-robot rows.
 - **Roles not touched:** member, gym owner, staff, trainer, HQ admin.
 - **Surfaces touched:** GitHub Actions (the robot, code checks, Android phone runs on both profiles, journeys, iPhone
   runs, watch checks when touched), the phone-test scan and labeller, the fault log and time-lost files, the tracker
-  (R-1091 and the possible-app-bug row), a hook on his laptop (the cancel guard, after his yes), docs/system-map (a
+  (R-1091 and the possible-app-bug row), a hook on his laptop (the cancel guard, his yes 18 Dec 2026), docs/system-map (a
   landing-robot row).
 - **Surfaces not touched:** the member app (Android, iPhone, Wear OS, Apple Watch), the gym panel, HQ, Supabase,
   messages, the website and join links.
@@ -394,14 +391,14 @@ Impact map (from the system map's landing-robot rows and the research note; the 
 
 Files: scripts/ci/land.py and test_land.py, .github/workflows/land.yml, apps/mobile/qa/qa_report.py and its tests,
 scripts/ci/qa_label.py and its tests, run-device-qa.sh (only if the final-log excuse needs the part logs), a new
-cancel command under scripts/ci, a guard hook on his laptop (behind his yes), the fault log and docs/TIME-LOST files,
+cancel command under scripts/ci, a guard hook on his laptop (switched on: his yes), the fault log and docs/TIME-LOST files,
 docs/system-map. The landing robot has no system-map row of its own (it shows only as entries of F-server-602), and
 the crash scan and labeller are not in the map; the archive step adds them.
 
 ## Delivery order
 
 - About 33 tasks in two land/ pushes. Each lands on its own:
-  1. Push 1: F (first, the same day), C, B, D, E (the guard switched off until his yes).
+  1. Push 1: F (first, the same day), C, B, D, E (the guard switched on: his yes, 18 Dec 2026).
   2. Push 2: A, built after push 1 lands.
 - Change 10 (machine wait) changes the same files. Whichever lands second builds on top of the other. The design reads
   change 10's full design before the tasks are written.
@@ -417,5 +414,5 @@ Preview: no: CI and test tools only; nothing a member sees or does in the Androi
 No new design: no new screen, card, pop-up or page; only robot and test-report words change (before and after words in the owner summary)
 Owner yes: "Man, I need this testing framework ready as soon as possible, so you don't have to wait for me to start builds and all. Just do it. Just get it done." (17 Dec 2026 18:29 IST, chat 934d14cf-54bc-4a3a-b0ea-42336fae3446)
 Decision 39 (planning chat, 18 Dec 2026, under that yes): A batched landing; B no rebase while phone tests run; C exact allow rule for the server fallback line; D free wake first; E one named cancel command; F missing fault rows first.
-Waits for his yes by name: the cancel guard on his laptop (built behind a switch, off until his yes)
+Owner yes (cancel guard on his laptop, his rule 9): "yes go with A" (18 Dec 2026; relayed to the plan helper by the planning chat, whose transcript holds the time). Built switched on.
 Card: R-1091 (next free after R-1090, checked across all 64 origin branches and their commit messages, 18 Dec 2026)
