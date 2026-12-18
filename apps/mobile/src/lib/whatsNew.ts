@@ -209,6 +209,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStabi
     // pass is still owed (it timed out 4 times), and the main chat sends the final words before the release.
     version: '0.86.0',
     date: '18 Dec 2026',
+    stability: true,
     lines: [
       // R-1088 (F438 part A): the body-part card and "Pick exercises" on the Workout tab, Android and iPhone.
       { text: 'Pick body parts on the Workout tab, then tap the exercises you want. Common ones come first, with pictures.' },

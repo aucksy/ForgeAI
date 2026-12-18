@@ -191,7 +191,11 @@ export async function takeRoutineSave(sessionId: string): Promise<RoutineSaveHol
     if (!held || held.sessionId !== sessionId) return null;
     await clearRoutineSaveKey();
     return held;
-  }).catch(() => null);
+  }).catch((e: unknown) => {
+    // Memory still answers when it has the save; a read failure here only loses the after-a-restart copy.
+    console.warn('[finish] could not read the routine save kept on the phone', e);
+    return null;
+  });
   if (inMemory !== undefined) return { sessionId, name: inMemory };
   if (!fromKey || takenSave.has(sessionId)) return null;
   takenSave.add(sessionId);
@@ -207,5 +211,8 @@ export async function takePendingRoutineSave(): Promise<RoutineSaveHold | null> 
     if (takenSave.has(held.sessionId) || pendingSave.has(held.sessionId)) return null;
     takenSave.add(held.sessionId);
     return held;
-  }).catch(() => null);
+  }).catch((e: unknown) => {
+    console.warn('[routines] could not read the routine save kept on the phone', e);
+    return null;
+  });
 }

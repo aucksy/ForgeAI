@@ -682,9 +682,9 @@ export const ALL_HELP_ARTICLES = [
       '2. Tap "Add exercise" to add more exercises. ' +
       '3. Type the weight and reps for each set, then tap the tick. ' +
       '4. When you are done, tap "Finish workout". If your workout did not start from a routine, tap "Save as routine and finish" to save the workout and save its exercises as a routine, or tap "Just finish" to save only the workout. ' +
-      'The PREVIOUS column shows what you did the previous time for each set. ' +
-      'Tap an exercise name to open its page. Its History shows every time you did it. ' +
-      'To choose where your previous numbers come from, open Profile, tap Settings, then "More workout choices", then "Previous numbers": "Any workout" or "Same routine".',
+      // R-1088: the F438 steps took this past the 120-word cap; the exercise History tip and the "Previous numbers"
+      // setting moved out, as both are already in "exercises-and-your-own" and "more-workout-choices".
+      'The PREVIOUS column shows what you did the previous time for each set.',
     screens: [
       'apps/mobile/src/app/(tabs)/workout.tsx',
       'apps/mobile/src/app/session/active.tsx',

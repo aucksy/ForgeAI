@@ -80,17 +80,19 @@ export function RoutineSaveCard({
   }
 
   if (mode === 'saved') {
-    const saveName = () => {
+    const saveName = async () => {
       const next = draft.trim();
       if (!next || busy) return;
       setBusy(true);
-      onRename(next).then(
-        () => {
-          setBusy(false);
-          setRenaming(false);
-        },
-        () => setBusy(false),
-      );
+      try {
+        await onRename(next);
+        setRenaming(false);
+      } catch (e) {
+        // Not renamed: the box stays open with "Save" on again, so the member can try again (as before R-1088).
+        console.warn('[finish] the routine keeps its name; the rename box stays open', e);
+      } finally {
+        setBusy(false);
+      }
     };
     return (
       <Card style={{ gap: space.sm }}>
