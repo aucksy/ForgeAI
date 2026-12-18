@@ -70,11 +70,11 @@
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "verify.md, PASS 22 FAIL 0 NOT PROVEN 3 (3.1b person re-run, 3.1c cancelled run, 3.3 nightly; trials in verify.md)"
     },
     "G7_delivered": {
       "done": false,
-      "evidence": ""
+      "evidence": "landed ed447855c (land.yml 50199397785); proof branch landed 562567857 (land.yml 50222034862); 3.1 phone runs 50203970378 and 50203973213, fix-me 50212365609 and 50212572360, land.yml 50212569937; 3.2 qa-cloud-retry 50201574463; 3.3 open"
     }
   },
   "escapes": []

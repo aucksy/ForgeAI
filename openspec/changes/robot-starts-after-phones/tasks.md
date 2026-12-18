@@ -65,7 +65,7 @@ Serves: every scenario of specs/test-trust/spec.md.
 
 ## 3. UAT after the landing (app areas: .github, apps/mobile/qa)
 
-- [ ] 3.1 apps/mobile/qa: proof branch. From a fresh origin/main (it now holds this change), add one comment line at
+- [x] 3.1 apps/mobile/qa: proof branch. From a fresh origin/main (it now holds this change), add one comment line at
   the end of `apps/mobile/qa/p1-plates.yaml`: `# R-1077: when the robot's run of this part ends, it wakes the robot,
   the fix list and (when red) the cloud re-run.` Commit (`R-1077 proof: a robot phone run tells the helpers`) and
   push `land/c7b-proof`. The robot starts its phone part. Proof (write each run id): (a) that qa-device.yml run's last
@@ -86,7 +86,7 @@ Serves: every scenario of specs/test-trust/spec.md.
   tell-robot summary lists "started land.yml" and no fix-me.yml start (a cancelled run with no failed job); the robot
   then starts the part again or reports it. Delete the branch afterwards (`git push origin --delete
   land/c7b-proof-2`) if the robot has not landed it. Serves: A cancelled run gets no fix list.
-- [ ] 3.2 .github: the cloud re-run gate, by hand: `gh workflow run qa-cloud-retry.yml --ref main -f run_id=<the
+- [x] 3.2 .github: the cloud re-run gate, by hand: `gh workflow run qa-cloud-retry.yml --ref main -f run_id=<the
   green run of 3.1>`. Proof: its log has "run <id> has finished (success)" and "run <id> ended success: nothing to
   read (this job reads only failure)", the label step is skipped, and the run is green. When a robot phone run fails
   in the 7 days after the landing, write its tell-robot line "started qa-cloud-retry.yml ..." and the re-run's
@@ -106,11 +106,11 @@ Serves: every scenario of specs/test-trust/spec.md.
 
 - [ ] 4.1 docs: fill the card: G3 the fail-before line of 1.2; G4 the CI run of 2.1; G5 "no screen: no picture
   review"; G6 "verify.md, PASS N FAIL 0"; G7 the landed commit and the runs of 3.1 to 3.3. status "done" after 4.2.
-- [ ] 4.2 openspec: a fresh agent (not the builder) runs openspec-verify-change and writes
+- [x] 4.2 openspec: a fresh agent (not the builder) runs openspec-verify-change and writes
   `openspec/changes/robot-starts-after-phones/verify.md`: one row per scenario of specs/test-trust/spec.md, with the
   exact title, "built", the proof (run id, log line or test name from tasks 1 to 3) and PASS. Push verify.md and the
   card straight to main (paperwork).
-- [ ] 4.3 docs: system map: in `docs/system-map/features.json` (one long line per row), find the text
+- [x] 4.3 docs: system map: in `docs/system-map/features.json` (one long line per row), find the text
   `".github/workflows/qa-device.yml:272",".github/workflows/qa-autostart.yml:16"]` (once, row F-server-613) and
   replace it with `".github/workflows/qa-device.yml:272",".github/workflows/qa-autostart.yml:16",".github/workflows/fix-me.yml:1",".github/workflows/qa-cloud-retry.yml:1"]`,
   in the same commit as verify.md (4.2). The System map workflow
@@ -137,3 +137,11 @@ Serves: every scenario of specs/test-trust/spec.md.
 - 3.1 started: land/c7b-proof pushed at 01:26 UTC 18 Dec 2026 (ff2148dc6, the one comment line in apps/mobile/qa/p1-plates.yaml). Its CI run 50201190412 (push) and the robot's land.yml run 50201190348 (push) were queued at 01:27 UTC.
 - 3.2 started: `gh workflow run qa-cloud-retry.yml --ref main -f run_id=50126116294` at 01:29 UTC 18 Dec 2026 (run 50201574463). 50126116294 is a green robot phone run ("Device QA (Android emulator) [land 05710092669a]", land/gym-card-offline-line, actor github-actions[bot]); it stands in for the green run of 3.1, which did not exist yet. The scenario asks for any green run. Its log lines go here when it ends. The 7-day window for a red robot run ends 25 Dec 2026.
 - 3.4: `gh run view 50175945137 --json jobs --jq '.jobs[]|select(.name=="tell-robot")|.conclusion'` printed "skipped" (the push in 2.1, a person's run). No v* tag has been released since the landing; the tag case stays proven by test_the_release_check_on_a_tag_starts_nothing (Wiring).
+- 3.1 (finish helper, 18 Dec 2026 06:15 UTC): (a) the robot's phone runs of land/c7b-proof (974a6d321b58, partial p1): 50203970378 (default) and 50203973213 (owner), both success, tell-robot green; summary lines "started land.yml on main with {"after_run": "50203970378", "attempt": "1"}" and "started fix-me.yml on main with {"attempt": "1", "run_id": "50203970378"}" (same for 50203973213). (b) fix-me.yml workflow_dispatch 50212365609 "run 50203970378 has finished (success)" and 50212572360 "run 50203973213 has finished (success)"; both "0 red row(s)", the list did not change, so no commit (the "nothing to change" case). (c) land.yml workflow_dispatch 50212569937 started 02:50:52 (the owner run's tell-robot ended 02:50:54): "run 50203973213 has finished (success)", then "land/c7b-proof: wait (CI wait on ff2148dc6f9d) phones ...: android-default pass, android-owner pass" (the branch's CI was still going); `**land/c7b-proof: LANDED** 562567857821` came in land.yml 50222034862 at 04:07 UTC. The check of main it started, CI 50222321339, told land.yml ("after_run": "50222321339"). CI 50199718813 (main ed447855c) told land.yml; land.yml 50215874089 "run 50199718813 has finished (success)". Robot CI of the land branch 50219140849 told land.yml only. Person's push CI 50201190412: tell-robot skipped (3.4 again).
+- 3.1b open: no person has re-run a robot run since the landing; the finish helper's brief allows phone runs only through qa_dispatch.py (it cannot re-run). Try numbers do travel live: 50220827553 try 2 told "attempt": "2". Trial in verify.md.
+- 3.1c open: no robot phone run was cancelled since the landing; the finish helper may not cancel a robot phone run. Test test_a_cancelled_run_gets_no_fix_list. Trial in verify.md.
+- 3.2: 50201574463 "run 50126116294 has finished (success)", "run 50126116294 ended success: nothing to read (this job reads only failure)", label step skipped, green. No red robot run by 18 Dec 2026 06:15 UTC; tests Plan and Wiring are the proof (the 7-day window runs to 25 Dec). Live on a person's run: 50220827553 try 2 (re-run by the key) told qa-cloud-retry 50228394324: "No re-run: not the first attempt."
+- 3.3 open: no nightly qa-device.yml run on main since the landing; the first starts about 23:33 UTC 18 Dec. Trial in verify.md.
+- 4.2: verify.md by the finish helper (not the builder): 22 PASS, 0 FAIL, 3 NOT PROVEN (3.1b, 3.1c, 3.3). Observation: GitHub did raise a workflow_run for a key-started try 2 of a person's run (50220827553), so fix-me ran twice for it (50228392074, 50228405217); harmless, fix_me.record keeps a run once.
+- 4.3: features.json row F-server-613 gains fix-me.yml:1 and qa-cloud-retry.yml:1 in the verify.md commit (R-1090, 42f602a53, had rewritten the row, so the plan's anchor text was gone: the two paths went at the end of the row's file list, after "scripts/ci/qa_label.py:90"); the system-map.yml run proof is read after its next run.
+- 4.1 open: G6 and G7 stay done false until 3.1b, 3.1c and 3.3 have run ids; status stays active.
