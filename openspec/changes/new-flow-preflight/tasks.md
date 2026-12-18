@@ -266,11 +266,12 @@ appId: com.mettleup.app
       Spec: "A lab/ push starts a try-out round ..." (scenarios "a changed iPhone shared step", "an app change that
       affects old flows"); "Each flow runs in its real place on every phone it has" (scenario "a part that leans on an
       earlier part").
-      For each row: read its run id from docs/qa/test-faults.jsonl (`"id": "TF-0xx"`, key "runs"); read the run's
-      head sha and created time: `gh api repos/aucksy/ForgeAI/actions/runs/<run> --jq '.head_sha+" "+.created_at'`;
-      M=`git rev-list -1 --first-parent --before="<created_at>" origin/main`; B=`git merge-base $M <sha>`; make a
-      temp worktree of <sha> in the scratch folder, copy the built scripts/ci/tryout_plan.py and
-      scripts/ci/flows_to_check.py into it, and run there `python scripts/ci/tryout_plan.py --base $B --head <sha>
+      For each row (DECIDED, testing chat, 19 Dec 2026, "## Open from build" (8)): find the commit F that made the
+      row's fault (from the row's "what" in docs/qa/test-faults.jsonl and `git log`; a row naming several flows has
+      one F per flow); the head is F and the base is B=F~1; make a
+      temp worktree of F in the scratch folder, copy the built scripts/ci/tryout_plan.py and
+      scripts/ci/flows_to_check.py into it (and land.py and ci_scope.py for heads whose land.py has no
+      `is_phone_tool`), and run there `python scripts/ci/tryout_plan.py --base $B --head <F>
       --no-history` (`--no-history` skips the result lookups). Expected: the flow named in the row's "what" is in
       android_flows or ios_flows (TF-119 and TF-120: in whole_ios_sub or the stage-1 callers; TF-027: its part and
       the earlier part it leans on both in android_parts). Remove the temp worktree after each row. A row whose flow
@@ -294,6 +295,22 @@ appId: com.mettleup.app
         of apps/mobile/qa on the iPhone"); the replay then gives whole_ios_sub [ios-full-workout, ios-rest-alert-denied,
         ios-store-b, ios-store-c, step-ios-tick-set, sub-ios-rest-short] (TF-120's sub-ios-rest-short.yaml present),
         whole_android true with whole_files [sub-inuse-close.yaml] (the Android shared step), refused only store-b.yaml.
+      Replay record 2 (19 Dec 2026, base = the parent of the fault commit F, head = F, per decision (8); same copies).
+      NOT TICKED: TF-084's u198 flow is absent; see "## Open from build" (10).
+      - TF-027: F 5a5b4a9c3 (R-872), 3 files: android_flows [phase3-d, uat-bk, uat-rel-r872-strip], android_parts
+        [a, b, c, d, ubk, ugym]: phase3-d with c and the parts before it: present.
+      - TF-071: F dc8d4809e (R-966 0.83.0 What's new lines), 1 file: 79 android_parts with u198: present.
+      - TF-084 (4 flows, one F each): u454: F 19db1c7fe (R-952/R-955 move-up words), 19 files, u454 in android_parts:
+        present. u1014: F 5bc136754 (R-1014 adds part u1014), 13 files, u1014 present. u709: F 797f53066 (R-985
+        PlateCalcSheet.tsx), u709 present. u198: F 6e8e9a617 (R-966 "version 0.83.0" in apps/mobile/app.json; the
+        What's new list shows entries up to the app's version, whatsNew.ts `!isNewer(e.version, current)`), 2 files:
+        the plan names nothing (empty android_parts): ABSENT.
+      - TF-119: F 4b8cb8ee4 (R-720 adds ios-rest-alert-denied.yaml, which calls the In use close step with its 2 s
+        look), 3 files: ios_trials [ios-rest-alert], ios_flows [ios-rest-alert-denied.yaml]: present. (The step's own
+        first commit 9ecbf7e3d predates the flow: the plan there names ios-full-workout and the step.)
+      - TF-120: F 704564d2d (the In use close step waits 5 s), 3 files: ios_flows hold ios-rest-alert,
+        ios-rest-alert-open, ios-rest-alert-closed (the 3 red flows) and the step; whole_ios_sub holds
+        sub-ios-rest-short.yaml; whole_android true; refused only store-b.yaml: present.
 
 - [ ] 1.6 qa-device.yml try-out inputs (design A1.3); proof: new cases in scripts/ci/test_tryout_workflow.py.
       Spec: "Each flow runs in its real place on every phone it has" (scenarios "Android on both profiles", "a part
@@ -363,6 +380,14 @@ appId: com.mettleup.app
       and the exact words above. Fixture: `git show f1ea21116:apps/mobile/qa/uat-rel-f438a-pick.yaml >
       scripts/ci/tryout_fixtures/f438a-pick-f1ea2111.yaml` (1131 lines; the fixtures folder is outside every flow
       glob).
+      (g) DECIDED (testing chat, 19 Dec 2026, "## Open from build" (9)): the copy's runner mirrors the iPhone skip of
+      task 1.10 (b), so a red flow from another branch in the same part cannot hide this branch's flows: in a try-out
+      round, a flow the branch did not change or affect does not stop the part; the branch's own flows (the
+      `--flows` list) still run and are judged. Where: `gate_flow` and `uat_flow` in the copy's run-device-qa.sh
+      (the A..R chain parts call maestro directly and stay whole and strict). HOW is open: read "## Open from build"
+      (11) first. Test case in scripts/ci/test_tryout_soften.py: a copy built with `--flows` naming one flow of a
+      two-flow part; the copy's runner, with the other flow red, still runs the named flow (its log holds no "already
+      failed on this try" line for it).
 
 - [ ] 1.9 Sections and the 3-warning stop (design A1.6) in scripts/ci/tryout_soften.py; proof: section cases in
       scripts/ci/test_tryout_soften.py.
@@ -2462,6 +2487,10 @@ backed up, edited in place and never committed.
   planning: may task 1.5 use, per row, the base "the parent of the commit that made the fault" (TF-027 5a5b4a9c3~1,
   TF-071 dc8d4809e~1, TF-084 and TF-119 still to find), or is the recipe changed another way? The build stopped
   here, as task 1.5 says; tasks 1.6 to 1.18 are not started.
+  DECIDED (testing chat, 19 Dec 2026; the owner delegated decisions): yes. Task 1.5's base, per replayed row, is the
+  parent of the commit that made the fault (found from the row in docs/qa/test-faults.jsonl and git log), and the
+  head is that commit; a row naming several flows gets one fault commit per flow. Task 1.5's text now says so. The
+  re-run (replay record 2 under task 1.5) found TF-084's u198 absent: see (10).
 - (9) Input from the F396 chat (19 Dec 2026), not folded in because no task's text allows it without a new decision:
   a red flow in a part hides every later flow of that part (uatf396 never ran behind another chat's red uat1a).
   On Android a try-out round runs whole parts (`only=<parts>`), and inside the copy only the tried flows are
@@ -2473,3 +2502,34 @@ backed up, edited in place and never committed.
   `uat_part` call whose flow is neither tried nor leaned on, printing `try-out: skipped <flow>`), so another
   branch's red flow can never hide this branch's flow? Builder's pick: yes, mirror task 1.10 (b) in the copy's
   runner; "leaned on" = the parts flows_to_check.pick_parts adds (CHAIN) run whole, strict.
+  DECIDED (testing chat, 19 Dec 2026; the owner delegated decisions): yes, mirror the iPhone skip of task 1.10 (b) in
+  the Android copy's runner, so a red flow from another branch in the same part cannot hide this branch's flows: in a
+  try-out round, a flow the branch did not change or affect does not stop the part; the branch's own flows still run
+  and are judged. Task 1.8 (g) now says so, with its test case. See (11) before building it.
+- (10) Task 1.5 replay record 2 (19 Dec 2026): TF-084's u198 sub-fault is ABSENT. Its fault commit on main is
+  6e8e9a617 (R-966, apps/mobile/app.json "version" 0.82.0 to 0.83.0): the What's new list shows only entries up to
+  the app's version (apps/mobile/src/lib/whatsNew.ts, `!isNewer(e.version, current)`), so the bump showed the 0.83.0
+  entry, which pushed 0.80.0's link off and broke u198's blind Back. flows_to_check.py maps no flow to app.json, so
+  the plan for 6e8e9a617~1..6e8e9a617 is empty. (The other 3 TF-084 flows and the other 4 rows are present.) Stopped
+  here, as task 1.5 says; tasks 1.6 to 1.18 not started. Question for planning: (A) a change to the "version" line of
+  apps/mobile/app.json counts, in flows_to_check.py, as a change to apps/mobile/src/lib/whatsNew.ts (every flow that
+  reaches What's new is affected), with a test case and this row re-run; costs one small planner rule, and a
+  version bump on a lab/ branch then tries the What's new flows. (B) accept the gap: a version bump happens only in
+  a release commit, which gets the whole run anyway, so TF-084 u198 is caught there, and task 1.5's expected list
+  names it as the one known miss. Builder's pick: A, because TF-071 and TF-084 are the same fault twice and both came
+  in through What's new.
+- (11) Found while writing (9) into task 1.8 (19 Dec 2026): inside a part, Android flows lean on earlier flows of
+  the same part with no lean-on list: 47 `gate_flow <name>_seed gate-demo.yaml` calls and one uat-rel-1-seed.yaml
+  call make the start state, and multi-flow parts chain (for example uat-rel-r917-a-welcome-join.yaml before
+  uat-rel-r917-life.yaml). The A..R chain parts call maestro directly, not through `gate_flow`/`uat_flow`, so they
+  already run whole and strict. A pure skip (return 0, as on the iPhone) of an untried seed or earlier flow would
+  make the tried flow start from the wrong state and go red for a test-order reason. Question for planning: (A) in a
+  try-out round, an untried flow still runs, but its red never sets `status` (the runner logs `try-out: red, not
+  this branch's flow: <flow>`; the report lists it apart), so it cannot stop the part and every start state is
+  made; costs the untried flows' run time. (B) skip untried flows except seeds (gate-demo.yaml,
+  uat-rel-1-seed.yaml) and except every flow listed before a tried flow in the same `if qa_runs <part>` block;
+  cheaper, but needs the runner's blocks parsed. Builder's pick: A (same promise, no parsing, no false reds).
+- (12) Found reading task 1.6 (19 Dec 2026), a clear bug the build of 1.6 fixes: the report job gathers
+  `pattern: qa-out-*`, so with the two profile calls (and task 1.18's whole calls) in one round, each call's
+  report would gather every call's shards. In try-out the download pattern becomes `qa-out-*` + the same suffix as
+  the upload names, and the gather step strips that suffix from each folder name.
