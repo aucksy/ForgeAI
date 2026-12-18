@@ -117,5 +117,6 @@ fix. Nothing heavy on this laptop: tests run in GitHub Actions.
 - [ ] 6.4 R7: update 1b's `test/shop/pushTokenAfterTerms.test.ts` iPhone case. Proof: run id.
 - [ ] 6.5 R10, R12 (with 1.1, 3.1, 5.2, 5.3): probe pass rule; the exported-app entitlement step; the deploy version id.
 - [ ] 6.6 R13: build the agreement part as his question 3 answer says (A: migration only with his yes naming it).
+  DECIDED 18 Dec 2026: B. Build the ADMIN_NEWS line and the dated Apple line in the carrier list only; no migration.
 - [ ] 6.7 R14, R15 (with 3.2, 3.3): every line named in R14 and R15, word for word; `python scripts/legal_pages.py`;
   data-flows test green. Proof: run id.

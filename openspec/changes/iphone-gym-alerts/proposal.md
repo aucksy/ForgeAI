@@ -50,7 +50,7 @@ box, on the terms sheet and in Settings. So no iPhone member could ever turn pop
 switch on iPhone exactly as on Android: ON at the join, and in Settings, then Reminders. iPhone members who joined
 before keep it OFF until they turn it on themselves. The switch's words now also name offers, as Apple requires.
 
-**Questions (3), each with my pick.**
+**Questions (3), each with my pick. DECIDED 18 Dec 2026: 1 A, 2 A, 3 B (all my picks).**
 1. How do iPhone pop-ups leave our server? This comes up now because Apple needs a different sender from Google.
    - A: our gym server sends them straight to Apple. Free. No new company. The message text stays with us. The first
      build step proves it works before anything else is built.
@@ -139,4 +139,4 @@ The privacy notice update is shared with 1b (L4).
 - Preview: yes: it changes what an iPhone member sees (the iPhone preview is the TestFlight build)
 - Critic review: review.md
 - Design board: none (no new screen; Apple's own pop-up and the existing banner)
-- Owner yes: (waiting)
+- Owner yes: "F444: all my picks" (18 Dec 2026 13:55 IST)

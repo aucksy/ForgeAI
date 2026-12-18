@@ -18,6 +18,10 @@ Done: read the code on origin/main. He is right: after the join (GymFirstJoin.ts
 pop-up once (if Android still can). So no second question. The planning chat's claim "the Android app never asks
 members to allow gym alerts" was wrong; it was told. Tracker #108 DECIDED: 1 A (new row F444, iPhone gym alerts, Group 1
 right after 1b, same switch then the iPhone pop-up), 2 no new ask, 3 A (bell count, Group 3, noted on F436).
+Then (F438 chat 7b8d92ef, 18 Dec 2026 13:55 IST), on the F444 plan (#109): "F444: all my picks". Done: Owner yes and
+DECIDED lines in openspec/changes/iphone-gym-alerts (proposal Gate, design R13, task 6.6): 1 A (our server sends to
+Apple), 2 A ("Pick a file" in his key box), 3 B (tell owners 7 days ahead, no re-accept, no migration). #109 DECIDED
+with his 3 Apple setup tasks; row F444 Planned (after 1b). The main chat that owns the onboarding queue was told.
 
 ## R-1097. His yes on part 1b, and the root cause of my "Needs you: nothing now" miss - 18 Dec 2026
 

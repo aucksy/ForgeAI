@@ -198,7 +198,7 @@ service, Apple shows the pop-up from `aps.alert`, no background job. Same moment
   terms.ts:25,70, a `_terms_versions` migration, as R-861 did; a live database change he names) or B tell first (an
   ADMIN_NEWS line and a dated line in the agreement's carrier list at least 7 days before the App Store build with
   this change; no re-accept, no database change). My pick: B, because it keeps the promise as written with no owner
-  friction.
+  friction. DECIDED 18 Dec 2026 (his words "F444: all my picks"): B. No re-accept, no migration.
 - R14 Notice and promises (promises A1-A6, B1-B4): data-flows.json row `gym-popups-fcm` (668-687) adds
   api.push.apple.com and api.sandbox.push.apple.com, `deploy/hq/apns.js` in `in`, platform "server, Android, iPhone",
   Apple's hold (up to 6 hours if the phone is off) and the `APNS_*` secrets; row `member-push-token` "what" becomes
