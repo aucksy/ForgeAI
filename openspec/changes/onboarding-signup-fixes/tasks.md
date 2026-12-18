@@ -138,3 +138,10 @@ Build note 15: What waits, and for what (18 Dec 2026):
   6.2 land: after his "Preview yes". 6.4 verify.md: a fresh agent after 6.2. 4.2 deploy, 4.3 and 4.4 TestFlight
   link: after his "release". 5.5: the two gap rows have their red-before proof; the phone proof of
   LATE-DATA-IGNORED (uat-1a-signup with the late name) comes with 5.1.
+
+Build note 16: HOLD on 4.2 and 4.3 (planning chat local_2181c11d, 18 Dec 2026): do not deploy JOIN_LINK_PLAY "on"
+  (4.2) or the TestFlight link (4.3), even after a "release", until change gym-links-open-the-app (R-1085) writes
+  its go line here (its task 6.7). Reason: the live panel serves /.well-known/assetlinks.json and
+  apple-app-site-association as text/html, so App Links and universal links never verify; a member who has the app,
+  scans the gym QR and taps "Open" in Play or TestFlight gets the app WITHOUT the gym. wrangler.jsonc on this branch
+  already says "on" (4.1): the hold is on the deploy, not on the landing.
