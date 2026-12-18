@@ -102,6 +102,9 @@ SCAN_PATHS = ("apps", "deploy", "packages", "supabase", "tools", "scripts", ".gi
 SCAN_SKIP = re.compile(r"(^|/)node_modules/|\.gitignore$|^apps/mobile/qa/|\.md$|^scripts/.*\.py$|^scripts/(.*/)?[\w-]*(fixtures|selftest)/|\.(png|jpe?g|webp|gif|mp4|zip|ttf|woff2?)$")
 # Lines that only look like they name a docs path: a fake phone folder in a unit test, never a repo file.
 NOT_A_REPO_PATH = re.compile(r"file:///|documentDirectory|['\"]docs/['\"]")
+# R-1099 12a A5.1: a ci.yml `READS:` line declares what a quick step of the check job reads. Quick steps run on every
+# push, light or full, so the paths it names are not read by a heavy step.
+QUICK_READS = re.compile(r"^\s*READS:\s")
 
 
 # ---------------------------------------------------------------------------------------------------- the sorting
@@ -194,6 +197,8 @@ def refs_in_line(path, line):
     """The repo paths one code line names (not in a comment). PURE."""
     code = strip_comment(line)
     if not code or NOT_A_REPO_PATH.search(code):
+        return set()
+    if path == ".github/workflows/ci.yml" and QUICK_READS.match(code):
         return set()
     out = set()
     for m in DOCS_LIT.finditer(code):

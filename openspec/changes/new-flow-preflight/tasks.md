@@ -1432,7 +1432,7 @@ boundary is "Set up Node".
       Default engine `maestro` (task 5.1 proved it). Python engine on every flow on main (`find apps/mobile/qa
       .maestro -name '*.yaml'`): "syntax check: 527 files, 0 faults".
 
-- [ ] 5.3 Each quick step declares what it reads: `env: READS:` on every run step of .github/workflows/ci.yml's
+- [x] 5.3 Each quick step declares what it reads: `env: READS:` on every run step of .github/workflows/ci.yml's
       check job before "Set up Node" (design A5.1); proof: new test scripts/ci/test_step_reads.py, red before,
       green after.
       Spec: "Every quick check declares what it reads and runs before the push" (scenarios "a new step with no
@@ -1455,6 +1455,16 @@ boundary is "Set up Node".
       test_step_reads.py: for every run step of the check job before "Set up Node", `READS` is a non-empty string;
       every path in it exists at HEAD (a folder exists; a glob matches at least one file); the assert message names
       the step. A case on a temp copy of ci.yml with one new step and no READS fails naming that step.
+      Proof (18 Dec 2026): test_step_reads.py red first in its own commit (2 failures: no step had READS), then 3
+      tests OK. 26 run steps before "Set up Node" each got READS (the plan's "28" counts the `- name:` lines; 26 of
+      them have a run block). Each list was derived from the step's scripts (read calls and path constants), its
+      self-tests and their direct local imports. Three build notes: (1) docs/LAND-PAUSED.md (NAMED_NOT_READ) is not
+      in the Release-speed step's READS because it does not exist at HEAD (written only while a release runs; the
+      step's tests make their own temp repos), and the test requires every path to exist; (2) ci_scope.py's guard
+      read the docs paths in the new READS lines as heavy-step reads (7 errors on a trial commit), so a ci.yml
+      `READS:` line is now skipped there (QUICK_READS, new case in test_ci_scope.py; guard: "52 named paths read, 0
+      not covered"); (3) the node step "Help library covers every screen" also got READS (help_coverage.mjs, the help
+      articles, the screen folders), or the new rule of task 5.4 would never run it before the push.
 
 - [ ] 5.4 One rule for every quick step before the push: scripts/ci/prepush_fast.py (design A5.1); proof: new
       cases in scripts/ci/test_prepush_fast.py, red before, green after.
