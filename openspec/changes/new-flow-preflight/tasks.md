@@ -183,7 +183,7 @@ appId: com.mettleup.app
       which the test cannot read, so it is not judged. Both new test files have their ci.yml line; the step's READS gains
       .github/workflows/qa-tryout.yml, .github/workflows/ci.yml and .github/workflows/.
 
-- [ ] 1.3 Planner keys, additive: scripts/ci/flows_to_check.py `--json` gains "flows" and "specs"; proof: a new
+- [x] 1.3 Planner keys, additive: scripts/ci/flows_to_check.py `--json` gains "flows" and "specs"; proof: a new
       case in scripts/ci/test_tryout_plan.py plus the existing test_flow_tools.py and test_flows_gate.py unchanged
       and green.
       Spec: "The runs around the try-out keep working" (scenario "still works: the phone planner"); "A lab/ push
@@ -193,6 +193,13 @@ appId: com.mettleup.app
       that `def report(base, head, files)` returns [397-483]; the JSON lists their keys, the repo paths). Change nothing else in that
       print. New test case: for a temp
       report dict, the printed JSON holds every key it held before, with the same values, plus the 2 new keys.
+      Proof (19 Dec 2026): test_tryout_plan.py class PlannerKeys red before the change ("KeyError: 'flows'", commit of
+      the test alone), "Ran 1 test ... OK" after; test_flow_tools.py OK. test_flows_gate.py: its case
+      `test_json_prints_the_plan` pinned the exact key set {"parts", "broad", "ios", "journeys"}, so "unchanged" could not
+      stay green with an additive key; that one line now names the 6 keys (the robot's 4 stay, with the same values; the
+      new case checks them) and test_flows_gate.py ran "Ran 50 tests" with only that case failing before the line change,
+      and that case "OK" after. The usage line of flows_to_check.py names the 2 new keys. Note: "flows" lists file names
+      (the report's keys, iPhone-only flows filtered out as before), not repo paths; tryout_plan.py maps them to paths.
 
 - [ ] 1.4 The plan script: new scripts/ci/tryout_plan.py (design A1.2); proof: scripts/ci/test_tryout_plan.py,
       red before, green after.
