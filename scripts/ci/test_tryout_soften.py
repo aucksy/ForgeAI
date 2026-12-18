@@ -338,5 +338,52 @@ class Manifest(unittest.TestCase):
             repo.close()
 
 
+class SamplesHosted(unittest.TestCase):
+    """Task 1.16 (a): with lane_changed (the samples tried) the COPY's runner runs both Android samples in part uh."""
+
+    LINES = "gate_flow tryoutgood tryout-samples/good.yaml || true\ngate_flow tryoutbad tryout-samples/bad.yaml || true\n"
+
+    def test_the_copy_runs_the_samples_and_the_repo_runner_is_unchanged(self):
+        import tryout_soften as S
+        with open(os.path.join(ROOT, "apps", "mobile", "qa", "run-device-qa.sh"), encoding="utf-8") as f:
+            real = f.read()
+        samples = {"apps/mobile/qa/tryout-samples/good.yaml": flow("- launchApp"),
+                   "apps/mobile/qa/tryout-samples/bad.yaml": flow("- launchApp")}
+        repo = TempRepo({"apps/mobile/qa/run-device-qa.sh": real, **samples})
+        try:
+            S.build(sorted(samples), [], repo.out, root=repo.root, link=False)
+            copy = repo.read("apps/mobile/qa/run-device-qa.sh")
+            anchor = ("# UH: a past workout logged from Calendar and saved, edited and saved, deleted (uat-h.yaml).\n"
+                      + self.LINES + "if qa_runs uh; then\n")
+            self.assertEqual(copy.count(anchor), 1)
+            with open(os.path.join(repo.root, "apps", "mobile", "qa", "run-device-qa.sh"), encoding="utf-8") as f:
+                self.assertEqual(f.read(), real)
+        finally:
+            repo.close()
+        # without the samples tried, the copy holds no sample line
+        repo = TempRepo({"apps/mobile/qa/run-device-qa.sh": real, "apps/mobile/qa/uat-a.yaml": flow("- back")})
+        try:
+            S.build(["apps/mobile/qa/uat-a.yaml"], [], repo.out, root=repo.root, link=False)
+            self.assertNotIn("tryout-samples/", repo.read("apps/mobile/qa/run-device-qa.sh"))
+        finally:
+            repo.close()
+
+    def test_the_real_samples(self):
+        good = os.path.join(ROOT, "apps", "mobile", "qa", "tryout-samples", "good.yaml")
+        bad = os.path.join(ROOT, "apps", "mobile", "qa", "tryout-samples", "bad.yaml")
+        for base in ("apps/mobile/qa/tryout-samples", ".maestro/ios/tryout-samples"):
+            with open(os.path.join(ROOT, base, "good.yaml"), encoding="utf-8") as f:
+                g = f.read()
+            with open(os.path.join(ROOT, base, "bad.yaml"), encoding="utf-8") as f:
+                b = f.read()
+            self.assertEqual(list(yaml.safe_load_all(g))[0], {"appId": "com.mettleup.app"})
+            self.assertEqual(steps_of(g), ["launchApp", {"assertNotVisible": "Tryout sample words the app never shows"}])
+            self.assertEqual(steps_of(b), ["launchApp", {"assertVisible": "Tryout sample words the app never shows"},
+                                           "launchApp", {"tapOn": {"id": "tryout-sample-no-such-id"}}])
+            self.assertEqual(re.findall(r"^# section: (\w+)$", b, re.M), ["one", "two"])
+            self.assertLess(b.index("# section: one"), b.index("- launchApp"))
+        self.assertTrue(os.path.isfile(good) and os.path.isfile(bad))
+
+
 if __name__ == "__main__":
     unittest.main()

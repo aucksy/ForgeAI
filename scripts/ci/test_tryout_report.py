@@ -254,5 +254,46 @@ class LongWait(unittest.TestCase):
             shutil.rmtree(tmp)
 
 
+class LaneCheck(unittest.TestCase):
+    """Task 1.16 (b): with lane_changed, the round fails when a sample's verdict differs from the expected one."""
+
+    def recs(self, bad_verdict="2 faults found, first at step T2 (one)", bad_faults=2):
+        out = []
+        for base, profiles in (("apps/mobile/qa/tryout-samples/", ("owner", "default")),
+                               (".maestro/ios/tryout-samples/", ("big", "small"))):
+            for pr in profiles:
+                out.append({"test": base + "good.yaml", "profile": pr, "verdict": "clean", "faults": 0})
+                out.append({"test": base + "bad.yaml", "profile": pr, "verdict": bad_verdict, "faults": bad_faults})
+        return out
+
+    def test_expected_verdicts_pass(self):
+        self.assertEqual(R.lane_check(self.recs()), [])
+
+    def test_a_bad_sample_read_clean_fails_naming_it(self):
+        errs = R.lane_check(self.recs(bad_verdict="clean", bad_faults=0))
+        self.assertEqual(len(errs), 4)
+        self.assertTrue(all("bad.yaml" in e for e in errs))
+
+    def test_a_missing_sample_fails(self):
+        errs = R.lane_check([r for r in self.recs() if r["profile"] != "small"])
+        self.assertEqual(sorted(errs), sorted(
+            ["lane check: .maestro/ios/tryout-samples/good.yaml (small): no verdict, expected clean",
+             "lane check: .maestro/ios/tryout-samples/bad.yaml (small): no verdict, expected 2 faults found"]))
+
+    def test_manifests_of_every_call_are_merged(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            for d, tried in (("qa-out-1-tryout-owner", ["apps/mobile/qa/a.yaml"]),
+                             ("iphone-screens-x", [".maestro/ios/b.yaml"])):
+                os.makedirs(os.path.join(tmp, d))
+                with open(os.path.join(tmp, d, "tryout-manifest.json"), "w", encoding="utf-8") as f:
+                    json.dump({"tried": tried, "flows": {tried[0]: {"steps": [], "sections": []}}}, f)
+            m = R.merged_manifest(tmp)
+            self.assertEqual(sorted(m["tried"]), [".maestro/ios/b.yaml", "apps/mobile/qa/a.yaml"])
+            self.assertEqual(sorted(m["flows"]), [".maestro/ios/b.yaml", "apps/mobile/qa/a.yaml"])
+        finally:
+            shutil.rmtree(tmp)
+
+
 if __name__ == "__main__":
     unittest.main()
