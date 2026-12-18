@@ -1508,6 +1508,50 @@ class NamedCancel(unittest.TestCase):
         self.assertIn("a fail (run 5) cancelled with no name given",
                       land.phone_line(self.ph("fail", {"id": 5, "conclusion": "cancelled"})))
 
+    def test_a_run_its_red_canary_stopped_says_so_and_is_red(self):
+        # decided fix (18 Dec 2026): qa-device.yml's "A red canary stops the round" cancels its own run; the run has
+        # a failed canary job, so it is red and never "cancelled with no name given"
+        ph = {**self.ph("fail", {"id": 5, "conclusion": "cancelled"}), "canary": {5}}
+        line = land.phone_line(ph)
+        self.assertIn("a fail (run 5) stopped by its red canary", line)
+        self.assertNotIn("no name given", line)
+
+    def test_a_real_nameless_cancel_keeps_the_old_words_when_another_run_had_a_red_canary(self):
+        ph = {**self.ph("retry", {"id": 5, "conclusion": "cancelled"}), "canary": {6}}
+        line = land.phone_line(ph)
+        self.assertIn("a retry (run 5) cancelled with no name given", line)
+        self.assertNotIn("red canary", line)
+
+    def test_phones_state_finds_the_red_canary_from_the_runs_jobs(self):
+        it, owner = land.phone_items(PLAN_AC, K)
+        canary_run = self.cancelled(3, "2026-12-18T08:00:00Z")
+        other_red = {**self.cancelled(4, "2026-12-18T09:00:00Z"), "display_title": owner["title"]}
+        nameless = {**self.cancelled(5, "2026-12-18T10:00:00Z"), "display_title": owner["title"]}
+        runs = [canary_run, other_red, nameless]
+        jobs = {3: ["device-qa (0-canary)"], 4: ["device-qa (2-uat)"]}
+
+        def fake_git(*a, **k):
+            if "merge-base" in a:
+                return "m" * 40
+            if "--name-only" in a:
+                return "apps/mobile/src/app/settings/about.tsx"
+            return ""
+        with mock.patch.object(land, "git", fake_git), \
+                mock.patch.object(land, "phone_plan", lambda *a, **k: PLAN_AC), \
+                mock.patch.object(land, "change_key", lambda *a, **k: K), \
+                mock.patch.object(land, "branch_runs", lambda b, wf, alone=False: runs if wf == it["workflow"] else []), \
+                mock.patch.object(land, "workflow_runs", lambda wf: []), \
+                mock.patch.object(land, "failed_jobs", lambda rid: jobs.get(rid, [])), \
+                mock.patch.object(land, "cancel_record", lambda run: None):
+            ph = land.phones_state("land/x", "h" * 40, "m" * 40)
+        self.assertEqual(ph["canary"], {3})
+        self.assertEqual(ph["results"][it["id"]], ("fail", canary_run))
+        self.assertEqual(ph["results"][owner["id"]], ("fail", other_red))
+        self.assertEqual(ph["verdict"], "fail")
+        line = land.phone_line(ph)
+        self.assertIn(f"{it['id']} fail (run 3) stopped by its red canary", line)
+        self.assertIn(f"{owner['id']} fail (run 4) cancelled with no name given", line)
+
     def test_a_red_run_has_no_cancel_words(self):
         line = land.phone_line(self.ph("fail", {"id": 5, "conclusion": "failure"}))
         self.assertIn("a fail (run 5)", line)

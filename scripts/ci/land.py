@@ -507,7 +507,9 @@ def phone_line(ph):
             continue
         bits.append(f"{it['id']} {res}" + (f" (run {run['id']})" if run else "")
                     + (f" FLAKY: passed on re-run attempt {run['run_attempt']}" if flaky else "")
-                    + (" cancelled with no name given" if res in ("retry", "fail") and run
+                    + (" stopped by its red canary" if res == "fail" and run
+                       and run.get("id") in ph.get("canary", ()) else
+                       " cancelled with no name given" if res in ("retry", "fail") and run
                        and run.get("conclusion") == "cancelled" else ""))
     if ph.get("skip"):
         return f"phones skipped: {ph['skip']}"
@@ -588,7 +590,11 @@ def phones_state(branch, head, main_sha, deadline=None):
     def read(runs):
         mine = [r for rs in runs.values() for r in rs if r.get("conclusion") == "cancelled"
                 and (r.get("display_title") or "").endswith(f"[land {key}]")]
-        red_ids = {r["id"] for r in mine if failed_jobs(r["id"])}
+        fails = {r["id"]: failed_jobs(r["id"]) for r in mine}
+        red_ids = {rid for rid, js in fails.items() if js}
+        # decided fix (18 Dec 2026): a run whose failed jobs include its canary was cancelled by that red canary
+        # (qa-device.yml "A red canary stops the round"); it is red and its line says so, never "no name given"
+        canary = {rid for rid, js in fails.items() if any("canary" in j for j in js)}
         # landing-train E: who cancelled (cancel_run.py's record on the run's commit); a red canary is red, not named
         named = {}
         for r in mine:
@@ -596,18 +602,18 @@ def phones_state(branch, head, main_sha, deadline=None):
                 rec = cancel_record(r)
                 if rec is not None:
                     named[r["id"]] = rec
-        return {i["id"]: item_result(i, runs[i["workflow"]], red_ids, named) for i in items}, named
+        return {i["id"]: item_result(i, runs[i["workflow"]], red_ids, named) for i in items}, named, canary
 
-    results, named = read(runs)
+    results, named, canary = read(runs)
     # R-1068 (plan review C3): an item read as missing or cancelled once is about to be started, and the shared list
     # holds only the 100 newest runs of a workflow; so first ask GitHub for this branch's own runs of that workflow.
     again = {i["workflow"] for i in items if results[i["id"]][0] in ("missing", "retry")}
     if again:
         runs.update({wf: branch_runs(branch, wf, alone=True) for wf in again})
-        results, named = read(runs)
+        results, named, canary = read(runs)
     stale = [r for rs in runs.values() for r in stale_runs(rs, key)]
     return {"key": key, "items": items, "results": results, "verdict": phones_verdict(results), "stale": stale,
-            "named": named}
+            "named": named, "canary": canary}
 
 
 def journeys_busy():

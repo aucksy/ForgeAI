@@ -363,6 +363,8 @@ This personal repository has no audit log, so the record is ours.
   restarted.
 - Log words: `<item>: cancelled by <who>: <why>. It starts again after a new push, or re-run it: gh run rerun <id>`;
   an unnamed cancel's item adds `cancelled with no name given` to its phone_line bit.
+- A run its own red canary cancelled (a failed job named "canary") is red and adds `stopped by its red canary`
+  instead (decided fix, 18 Dec 2026; tasks.md 7.3 Answer).
 - Guard ~/.claude/hooks/cancel_guard.py (PreToolUse on Bash|PowerShell, timeout 25 s), built ON with his yes "yes go
   with A" (18 Dec 2026). It splits the command on `;`, `&&`, `||`, `|`, a single `&` and new lines, also
   takes the text inside each `$(...)` and backticks as statements of their own, drops each statement's `#` comment,

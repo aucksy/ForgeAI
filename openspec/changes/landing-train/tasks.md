@@ -840,6 +840,11 @@ jobs:
       missing and retry). Tests in scripts/ci/test_land.py class `NamedCancel`: the named line for run 5 with who
       "owner" and why "wrong key, pushing a fix"; the unnamed suffix; negative: a "fail" item with conclusion
       "failure" has no suffix; start_phones with a "cancelled" item makes no dispatch call. Proof: fails before.
+      Answer (decided fix, 18 Dec 2026): a cancelled run with a failed job whose name holds "canary" (qa-device.yml
+      "A red canary stops the round" cancels its own run) is red ("fail") and its bit says " stopped by its red
+      canary", never " cancelled with no name given"; `phones_state` returns `"canary"` = those run ids (read from
+      `failed_jobs`). Tests in NamedCancel: the canary-stopped line (failed before); a real nameless cancel keeps the
+      old words (passed before, still works); phones_state finds the canary from the run's jobs (failed before).
 
 - [x] 7.4 [proof below] docs/LANDING.md: a new section at the end, "## Landing train (F406 change 11, 18 Dec 2026)", with 4 bullets:
       "An Android phone run (qa-device.yml) on a land/ branch that ends red with no APP BUG row re-runs its failed
