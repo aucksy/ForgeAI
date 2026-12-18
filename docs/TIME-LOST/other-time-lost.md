@@ -202,3 +202,22 @@ check also waited 68 minutes for a machine for its last job.
 
 **Fix next time:** a plain CI run stuck in the queue is cancelled and started again after 60 minutes. Change 11's robot
 re-arm does not cover this, so it goes to the weekly review.
+
+## 18 Dec 2026: F438 part A (card R-1088), preview/pick-exercises-by-body-part
+
+| What happened | Time lost | Cause | Waste? |
+|---|---|---|---|
+| The build ran its new phone parts in the cloud before the owner had the Preview app: Android part UF438A 4 times (50220827553, 50238638523, 50256013604, 50275887354) and the iPhone Plus trial group 3 times (50220842660, 50238655996, 50256032958). His rule preview-before-long-tests (17 Dec) says his "looks good" starts the long cloud tests. | About 10 hours of phone-run time (591 minutes in 7 finished runs; the GitHub robot started a second attempt of 50275887354 at 11:20 UTC), 6 of those runs red from faulty tests (counted in time-lost-to-faulty-tests.md) | Process: the plan put the phone proofs (tasks 6.1, 6.2) before the Preview (task 8.1); preview.yml reached main at 03:35 UTC, after the branch was cut; nothing refuses a phone run on a preview/ branch before his "looks good" | Yes |
+| The Preview app could build only after main was merged into the branch (5dff7fce0). | About 15 minutes | Process: the branch was cut from a main without preview.yml | Partly |
+| Two pushes were refused on the laptop (the phone-shard test, then a merge commit with no card id). | About 10 minutes | Process: the checks worked as meant | No |
+
+**Fix:** the faulty-tests chat (F406 change 12, his yes 18 Dec 2026 16:22 IST) also weighs a check that refuses a phone run on a preview/ branch before his "looks good"; plans put the Preview task before any phone proof.
+
+## 18 Dec 2026: test fix R-1089 (land/tf129-popup-cover) waited on log-file conflicts
+
+| What happened | Time lost | Cause | Waste? |
+|---|---|---|---|
+| Test fix R-1089 (land/tf129-popup-cover): both phone runs were green by about 13:30 IST (owner run 50219836127 passed on its re-run), but main had new rows at the end of docs/qa/test-faults.jsonl and docs/TIME-LOST/time-lost-to-faulty-tests.md. The robot cannot rebase a conflict, so it kept saying "rebase" until my watcher timed out at 16:48. Second time today on this branch. I rebased by hand to c1802e125. | ~3 h | Process: two branches that each add a row to the same end of a log file always conflict; the robot does not merge them | Yes |
+
+**Fix idea (for the planning chat, not built):** mark the two append-only logs `merge=union` in .gitattributes, so a
+rebase keeps both new rows by itself. Rows that edit an older line still need a hand merge.
