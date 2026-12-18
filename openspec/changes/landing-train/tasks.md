@@ -619,18 +619,43 @@ jobs:
         run: gh workflow run land.yml --ref main -f rearm_run="$GITHUB_RUN_ID" -f unfinished="$UNFINISHED"
 ```
 
-- [ ] 6.6 New scripts/ci/sweep_gaps.py `<YYYY-MM-DD>` (GETs only, through `gh api`): lists land.yml and land-rearm.yml
-      runs created that UTC day (`/repos/aucksy/ForgeAI/actions/workflows/<file>/runs?created=<day>&per_page=100`,
-      all pages); for each land.yml run R that a land-rearm run names in its display_title "Land robot re-arm (armed
-      by run <R id>)" and whose land-rearm run was created no later than R's `updated_at` + 2 minutes, the gap =
-      the next land.yml run's `run_started_at` after R's `updated_at` minus R's `updated_at`; prints one line per
-      arming run `<R id> ended <HH:MM:SS> next robot <id> at <HH:MM:SS>: <m> min`, then `Longest gap: <m> min` and
-      `PASS` when it is 32 or less, else `FAIL: the GitHub re-arm did not keep the robot awake; the fallback is a
-      Cloudflare timer, which needs a GitHub key through the key box and his separate yes.`; exit 0 on PASS, 1 on
-      FAIL, 2 when the day has no arming run ("no arming run that day"). A pure `gaps(robot_runs, rearm_runs)` holds
-      the sums. Test scripts/ci/test_sweep_gaps.py: 3 robot runs and 2 rearm runs made up by hand give the right
-      longest gap and PASS; negative: a 40-minute gap gives FAIL; negative: a rearm run created 5 minutes after its
-      robot's end is not counted. Proof: fails before (no module).
+- [ ] 6.6 New scripts/ci/sweep_gaps.py `<YYYY-MM-DD>` (design.md D "Proof"; GETs only, through `gh api`, never a
+      write): (1) list land.yml runs created that UTC day and the next UTC day
+      (`/repos/aucksy/ForgeAI/actions/workflows/land.yml/runs?created=<day>&per_page=100`, all pages; the next day
+      is read only to find the next start after the day's last runs); (2) for each run, GET
+      `/repos/aucksy/ForgeAI/actions/runs/<id>/jobs` and keep it only through PURE `land_job(jobs)`: the job named
+      "land" whose conclusion is not "skipped" and whose steps hold "Arm the next sweep (land-train D)" with a
+      conclusion other than "skipped", else None (this drops dry sweeps, workflow_run starts from other branches
+      whose job is skipped, and runs from before landing that have no such step); (3) for each kept run of the day,
+      GET the job log `/repos/aucksy/ForgeAI/actions/jobs/<job id>/logs` (any error -> log None) and cut it with
+      PURE `step_log(text)`: the lines from the first line holding "##[group]Run python3 scripts/ci/land.py rearm"
+      up to (not including) the next line holding "##[group]Run ", or None when that line is missing;
+      (4) PURE `gaps(runs, now)` where each run is `{"id", "start", "end", "log"}` (start and end = the land job's
+      `started_at` and `completed_at` as UTC datetimes; runs sorted by start; the list holds both days' kept runs,
+      only the day's runs have a log read): a day run "left work waiting" unless its log holds "No re-arm: nothing
+      waits" or "re-arming stopped" (a None log counts as waiting; a log with "::warning::Re-arm not started" counts
+      as waiting); for each waiting run, gap = the start of the first kept run whose start is at or after its end,
+      minus its end, in whole minutes rounded up; with no such run, gap = `now` minus its end and the line says
+      "no next robot run yet". It returns `[(run id, end, next id or None, next start or None, minutes)]`.
+      Output: one line per waiting run `<id> ended <HH:MM:SS> next robot <next id> at <HH:MM:SS>: <m> min`, then
+      `Longest gap: <m> min (run <id> to run <next id>)`, then `PASS` when the longest is 32 or less and exit 0,
+      else `FAIL: run <id> ended <HH:MM:SS> and the next robot run <next id> started <m> min later. The GitHub re-arm
+      did not keep the robot awake; the fallback is a Cloudflare timer, which needs a GitHub key through the key box
+      and his separate yes.` and exit 1; a day with no waiting run prints "No robot run left work waiting that
+      day." and exits 2. `main(argv, gh=None, now=None)` takes fakes for tests. Test scripts/ci/test_sweep_gaps.py
+      (made-up runs, no network): (a) 4 waiting runs with gaps 28, 30, 31 and the last to a next-day run at 29 ->
+      "Longest gap: 31 min" and PASS, exit 0; (b) spec "the proof catches a robot that slept": a run whose log holds
+      "::warning::Re-arm not started: <urlopen error>" and the next run starts 50 minutes after its end -> FAIL
+      naming both run ids, exit 1; (c) spec "the proof skips runs with nothing waiting": a run whose log holds "No
+      re-arm: nothing waits that the robot can move on by itself." and the next run 3 hours later, beside one
+      waiting run with a 29-minute gap -> PASS, the 3-hour gap not printed; (d) a log holding "re-arming stopped"
+      is not counted; (e) negative: a None log with a 40-minute gap -> FAIL; (f) `step_log` of a job log where "No
+      re-arm: nothing waits" sits in the "Land what is green" section and not in the re-arm section returns text
+      without it (so that run counts as waiting); (g) `land_job`: a job with conclusion "skipped" -> None; the
+      re-arm step "skipped" (dry) -> None; a job with no re-arm step -> None; a normal job -> the job; (h) a waiting
+      run with no next run and `now` 20 minutes after its end -> "no next robot run yet", 20 min, PASS; (i) a day
+      with only skipped runs -> exit 2. Proof: fails before (no module); passes locally (`python -m unittest
+      discover -s scripts/ci -p test_sweep_gaps.py`, seconds).
 
 - [ ] 6.7 [scripts/ci/land.py] Commit 6.1 to 6.6 as "landing-train D: the landing robot arms its own next sweep while work waits". Proof:
       test_land.py and test_sweep_gaps.py pass in the branch's CI; the land.yml self-test step runs test_land.py.
