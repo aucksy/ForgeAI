@@ -416,7 +416,10 @@ def stale_hits(old_words: list[str], removed_code: str, tests: dict[str, str], c
             hit = None
             if olds and is_words(s):
                 if n in olds_text:
-                    hit = next((o for o, on in olds if n in on and gone(on)), None)
+                    # Only PART of an old text: a tiny piece (". Start", "Next") is common words, not proof the
+                    # check wants the old text; it counts at MIN_CODE_PIN characters or two words.
+                    part_ok = len(n) >= MIN_CODE_PIN or len(re.findall(r"[a-z]{2,}", n)) >= 2
+                    hit = next((o for o, on in olds if n in on and (n == on or part_ok) and gone(on)), None)
                 else:
                     hit = next((o for o, on in olds if on in n and gone(on)), None)
                 # A piece of a regex touches removed words: the WHOLE regex decides (its short piece may still be
