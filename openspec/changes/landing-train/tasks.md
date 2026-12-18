@@ -346,7 +346,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       call holds "refs/remotes/origin/main" or an argument starting with "+". Proof: fails before (no
       known_faulty).
 
-- [ ] 2.5 [scripts/ci/qa_label.py] Commit 2.1 to 2.4 as "landing-train C.4-C.6: INFO rows, server-down rows, known
+- [x] 2.5 [scripts/ci/qa_label.py] Commit 2.1 to 2.4 as "landing-train C.4-C.6: INFO rows, server-down rows, known
       faulty lines and the too-broad rules". Also add `qa_label._FAULT_ROWS = []` in a `setUpModule()` (add one, or
       add the line to the one there; `import qa_label` inside it) of
       scripts/ci/test_fix_me.py (it calls `label_job` through fix_me.py). Proof: run `python -m unittest discover -s

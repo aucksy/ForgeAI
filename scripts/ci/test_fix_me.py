@@ -18,6 +18,12 @@ PAY = "uat-rel-f79-pay.yaml"      # money: protected
 VERIFY = "uat-rel-r448-3-verify.yaml"  # TF-091/092: always protected
 
 
+def setUpModule():
+    # landing-train C.6: label_job (through fix_me.py) never reaches git for main's fault log in a test
+    import qa_label
+    qa_label._FAULT_ROWS = []
+
+
 class FixMeList(unittest.TestCase):
     def test_red_then_green_unprotected_flow_joins_the_list_once(self):
         d = fm.blank()
