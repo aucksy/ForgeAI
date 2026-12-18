@@ -55,8 +55,8 @@
       "evidence": ""
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "landed 18 Dec 2026: main 1a9a74403 + f2fce7294 (robot run 50289590170, LANDED 61a06e9e4114); phone runs 50219834176, 50219836127"
     },
     "G5_review": {
       "done": false,

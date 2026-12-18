@@ -8,7 +8,7 @@ Area: apps/mobile (apps/mobile/qa phone-test flows only) and docs/ (fault log, t
 - [x] 1.3 Lints, run once each on the laptop (seconds): flow_scroll_lint.py, flow_direction_lint.py, flow_fault_lint.py, alarm_wait_lint.py, stale_flow_words.py, tap_lint.py --base origin/main --head HEAD. Proof: each exits 0.
 - [x] 1.4 Commit 1.1 to 1.2 as "R-1089 TF-129: phone tests get past the gym message pop-up and a gym left over from an earlier part".
 - [x] 2.1 docs/qa/test-faults.jsonl: add the TF-129 row (next free id across origin/main and every origin/land/* branch: TF-123 to TF-128 are taken), runs [50184139090], verdict WRONG_TEST, cause flow-timing, fix and lock = the 1.4 commit. docs/TIME-LOST/time-lost-to-faulty-tests.md: the TF-129 row in "Every faulty-test case". Proof: `python scripts/ci/test_faults.py check` (or the module's own check) passes.
-- [ ] 3.1 Push land/tf129-popup-cover; the landing robot runs the phone flows that check the changed flows and lands it. Proof: the robot's LANDED line and the phone run ids.
+- [x] 3.1 Push land/tf129-popup-cover; the landing robot runs the phone flows that check the changed flows and lands it. Proof: the robot's LANDED line and the phone run ids. DONE 18 Dec 2026: robot run 50289590170 "land/tf129-popup-cover: LANDED 61a06e9e4114 (CI passed on 1ea6f24421a8)"; main commits 1a9a74403 (fix) and f2fce7294 (logs). Phone runs: android-default 50219834176 pass; android-owner 50219836127 pass on re-run attempt 2 (attempt 1 red only on the crash scan: the profile photo app error, TF-138, tracker row F443).
 - [ ] 3.2 The next whole round runs INV-e and INV-f1 to INV-f3 green, or a red there is labelled with evidence. Proof: the run id and the PART lines.
 
 ## Build notes
