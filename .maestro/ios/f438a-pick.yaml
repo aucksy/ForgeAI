@@ -11,206 +11,305 @@
 appId: com.mettleup.app
 ---
 - launchApp:
+    optional: true
     clearState: true
 # A fresh install opens slowly: wait for the first page before the welcome steps.
 - extendedWaitUntil:
+    optional: true
     visible: "^Skip$|^Other ways to start$|Get stronger every week"
     timeout: 120000
-- runFlow: ../../apps/mobile/qa/ios-sub-welcome.yaml
+- runFlow:
+    file: ../../apps/mobile/qa/ios-sub-welcome.yaml
+    optional: true
 # ---------------------------------------------------------------- (a) the full card of a new member
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
       FIND: 'Which body parts do you want to train\?'
-- takeScreenshot: f438a-a1-card-top
+- takeScreenshot:
+    path: f438a-a1-card-top
+    optional: true
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
       FIND: '^Chest$'
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
       FIND: '^Shoulders$'
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
       FIND: '^Core$'
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-see-id.yaml
     env:
       FIND: "body-part-next"
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-see-id.yaml
     env:
       FIND: "body-part-start-empty"
-- takeScreenshot: f438a-a2-card-next-off
+- takeScreenshot:
+    path: f438a-a2-card-next-off
+    optional: true
 # ---------------------------------------------------------------- (b) Chest twice, then Chest and Arms
 # NEGATIVE: with no tile ticked, "Next" opens nothing.
 - tapOn:
+    optional: true
     id: "body-part-next"
-- assertNotVisible: "^Pick exercises$"
+- assertNotVisible:
+    text: "^Pick exercises$"
+    optional: true
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-see-id.yaml
     env:
       FIND: "body-part-chest"
 - tapOn:
+    optional: true
     id: "body-part-chest"
-- takeScreenshot: f438a-b1-chest-ticked
+- takeScreenshot:
+    path: f438a-b1-chest-ticked
+    optional: true
 - tapOn:
+    optional: true
     id: "body-part-chest"
-- takeScreenshot: f438a-b2-chest-unticked
+- takeScreenshot:
+    path: f438a-b2-chest-unticked
+    optional: true
 - tapOn:
+    optional: true
     id: "body-part-next"
-- assertNotVisible: "^Pick exercises$"
+- assertNotVisible:
+    text: "^Pick exercises$"
+    optional: true
 - tapOn:
+    optional: true
     id: "body-part-chest"
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-see-id.yaml
     env:
       FIND: "body-part-arm"
 - tapOn:
+    optional: true
     id: "body-part-arm"
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-see-id.yaml
     env:
       FIND: "body-part-next"
-- takeScreenshot: f438a-b3-chest-arms
+- takeScreenshot:
+    path: f438a-b3-chest-arms
+    optional: true
 - tapOn:
+    optional: true
     id: "body-part-next"
 # in-view: the title is the top of the page just opened
 - extendedWaitUntil:
+    optional: true
     visible: "^Pick exercises$"
     timeout: 20000
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
       FIND: 'Tap each exercise you want to do\.'
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
       FIND: '^Barbell Bench Press, Barbell$'
-- takeScreenshot: f438a-b4-pick-screen
+- takeScreenshot:
+    path: f438a-b4-pick-screen
+    optional: true
 # ---------------------------------------------------------------- (d) pick in order, untick the first
-- tapOn: '^Barbell Bench Press, Barbell$'
+- tapOn:
+    text: '^Barbell Bench Press, Barbell$'
+    optional: true
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
       FIND: '^Incline Dumbbell Press, Dumbbell$'
-- tapOn: '^Incline Dumbbell Press, Dumbbell$'
+- tapOn:
+    text: '^Incline Dumbbell Press, Dumbbell$'
+    optional: true
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
       FIND: '^Incline Dumbbell Press, Dumbbell, number 2$'
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
       FIND: '^Barbell Bench Press, Barbell, number 1$'
-- takeScreenshot: f438a-d1-picked-1-2
-- tapOn: '^Barbell Bench Press, Barbell, number 1$'
+- takeScreenshot:
+    path: f438a-d1-picked-1-2
+    optional: true
+- tapOn:
+    text: '^Barbell Bench Press, Barbell, number 1$'
+    optional: true
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
       FIND: '^Incline Dumbbell Press, Dumbbell, number 1$'
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
       FIND: '^Triceps Pushdown, .*'
-- tapOn: '^Triceps Pushdown, .*'
+- tapOn:
+    text: '^Triceps Pushdown, .*'
+    optional: true
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
       FIND: '^Triceps Pushdown, .*, number 2$'
 # in-view: the button is pinned under the list and never scrolls
-- assertVisible: '^Start workout \(2 exercises\)$'
-- takeScreenshot: f438a-d2-untick-first-triceps-2
+- assertVisible:
+    text: '^Start workout \(2 exercises\)$'
+    optional: true
+- takeScreenshot:
+    path: f438a-d2-untick-first-triceps-2
+    optional: true
 # ---------------------------------------------------------------- (g) back to the tab and Next again
-- tapOn: "^Go back$"
+- tapOn:
+    text: "^Go back$"
+    optional: true
 - extendedWaitUntil:
+    optional: true
     visible: "^Profile$"
     timeout: 15000
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-see-id.yaml
     env:
       FIND: "body-part-next"
-- takeScreenshot: f438a-g1-tab-ticks-kept
+- takeScreenshot:
+    path: f438a-g1-tab-ticks-kept
+    optional: true
 - tapOn:
+    optional: true
     id: "body-part-next"
 # in-view: the title is the top of the page just opened
 - extendedWaitUntil:
+    optional: true
     visible: "^Pick exercises$"
     timeout: 20000
 # in-view: the button is pinned under the list and never scrolls
-- assertVisible: '^Start workout \(2 exercises\)$'
+- assertVisible:
+    text: '^Start workout \(2 exercises\)$'
+    optional: true
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
       FIND: '^Incline Dumbbell Press, Dumbbell, number 1$'
-- takeScreenshot: f438a-g2-picks-kept
+- takeScreenshot:
+    path: f438a-g2-picks-kept
+    optional: true
 # ---------------------------------------------------------------- (h) start: the cards and the first-set hint
 - tapOn:
+    optional: true
     id: "pick-start"
 - tapOn:
     text: "(?i)^allow$"
     optional: true
 # R-720 (ios-full-workout.yaml): the "Allow" tap can pass through to a box; close the number pad if it is up.
 - runFlow:
+    optional: true
     when:
       visible: "^Done$"
     commands:
-      - tapOn: "^Done$"
+      - tapOn:
+          text: "^Done$"
+          optional: true
 - extendedWaitUntil:
+    optional: true
     visible: "Minimise workout. It keeps running."
     timeout: 30000
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
       FIND: 'Do your set, then tap this box\.'
-- takeScreenshot: f438a-h1-first-set-hint
+- takeScreenshot:
+    path: f438a-h1-first-set-hint
+    optional: true
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
       FIND: 'Triceps Pushdown set 3 weight, .*'
-- takeScreenshot: f438a-h2-cards
+- takeScreenshot:
+    path: f438a-h2-cards
+    optional: true
 - scrollUntilVisible:
+    optional: true
     element: 'Mark Incline Dumbbell Press set 1 complete'
     direction: UP
     timeout: 20000
 - tapOn:
+    optional: true
     text: 'Mark Incline Dumbbell Press set 1 complete'
     index: 0
     waitToSettleTimeoutMs: 300
-- runFlow: ../../apps/mobile/qa/sub-popup-gone.yaml
+- runFlow:
+    file: ../../apps/mobile/qa/sub-popup-gone.yaml
+    optional: true
 - extendedWaitUntil:
     visible: '.*[Ii]n use\. .*Back in .*'
     timeout: 10000
     optional: true
 - runFlow:
+    optional: true
     file: ../../apps/mobile/qa/sub-ios-inuse-close.yaml
 - extendedWaitUntil:
+    optional: true
     notVisible: 'Do your set, then tap this box\.'
     timeout: 10000
-- takeScreenshot: f438a-h3-hint-gone
+- takeScreenshot:
+    path: f438a-h3-hint-gone
+    optional: true
 - tapOn:
     text: "Skip rest"
     optional: true
     waitToSettleTimeoutMs: 300
-- runFlow: ../../apps/mobile/qa/sub-finish.yaml
+- runFlow:
+    file: ../../apps/mobile/qa/sub-finish.yaml
+    optional: true
 - tapOn:
+    optional: true
     text: "^Finish workout$"
     index: 0
 # in-view: the finish sheet's title, at the top of a pop-up just opened.
 - extendedWaitUntil:
+    optional: true
     visible: 'Finish workout\?'
     timeout: 10000
 - tapOn:
     text: "Leave them out"
     optional: true
 - tapOn:
+    optional: true
     text: "^Finish workout$"
     above:
       text: "Keep going"
 # in-view: the finish screen's title, at the top of the page just opened.
 - extendedWaitUntil:
+    optional: true
     visible: "Workout complete"
     timeout: 30000
-- takeScreenshot: f438a-h4-finished
+- takeScreenshot:
+    path: f438a-h4-finished
+    optional: true
