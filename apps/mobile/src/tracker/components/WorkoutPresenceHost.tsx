@@ -10,6 +10,7 @@ import { useEffect } from 'react';
 import { alertTapPath } from '@/lib/alertRoute';
 import { requestGymSection } from '@/shop/gymSectionRequest';
 import { NOTICE_ROUTE } from '@/shop/noticeAlerts';
+import { shopTapLanding } from '@/shop/verifiedNote';
 
 import { phoneWorkoutLive, startPhoneSync } from '../phone/phoneSync';
 import { listenForShares } from '../phone/sharedImport';
@@ -44,16 +45,24 @@ export function WorkoutPresenceHost() {
     });
     void useActiveWorkout.getState().hydrate().catch(() => undefined);
 
-    const openWorkout = (route: string): void => {
+    const openWorkout = (route: string, data?: unknown): void => {
       // v0.27.0: a workout reminder opens the Workout tab.
       if (route === '/workout') {
         setTimeout(() => router.navigate('/workout'), 300);
         return;
       }
       // R-86: a gym reminder opens the gym's tab (its "My gym" part: the offer card and My membership).
+      // R-1099 F445 (design W5): the "you are a member now" notes ('joined', 'desk_added') open the Workout tab with
+      // "Your {gym} membership is verified." (shop/verifiedNote.shopTapLanding; a cold start waits for the gym link).
       if (route === '/shop') {
-        requestGymSection('gym');
-        setTimeout(() => router.navigate('/shop'), 300);
+        void shopTapLanding(data).then((to) => {
+          if (to === 'workout') {
+            setTimeout(() => router.navigate('/workout'), 300);
+            return;
+          }
+          requestGymSection('gym');
+          setTimeout(() => router.navigate('/shop'), 300);
+        });
         return;
       }
       // A gym notice that popped up on the phone opens the Gym inbox.

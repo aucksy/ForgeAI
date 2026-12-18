@@ -18,10 +18,5 @@ appId: com.mettleup.app
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: rel-r957-00-welcome-example
-# The welcome screens show only while the app has never stored its seen mark; a cloud phone can open straight on the
-# sign-in screen (run 48468168717). The words are checked only when the example card is on screen.
-- runFlow:
-    when:
-      visible: "^Skip$"
-    commands:
-      - assertVisible: '.*Total of all sets 1,500 kg.*'
+# R-1099 F446 (18 Dec 2026): the welcome slides with the example card are gone; a fresh install must not show them.
+- assertNotVisible: '.*Total of all sets 1,500 kg.*'

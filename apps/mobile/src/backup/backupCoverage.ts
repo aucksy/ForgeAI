@@ -72,7 +72,6 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   qa_watch_tap: 'QA builds only: the made-up answer to "Update on watch" (R-438)',
   first_routine_guide: 'one-off "Make your first routine" card (F186; a restored phone with routines never shows it anyway)',
   welcome_resume: 'half-done setup answers, cleared at Start training (R-267; a restored phone is already set up)',
-  intro_seen: 'the intro screens before the welcome were seen on this phone (R-248)',
   auto_backup_owed: 'a Drive backup this phone still owed after a workout (R-282; retired by R-320, no longer written; may linger on old phones)',
   straight_in_note: 'one-off Workout tab note after a found member went straight in (R-587; about the setup on this phone)',
   gym_added_you: '"A gym added you" card: the last check, its gyms and the "Not now" of each gym (F239; asked again on each phone)',

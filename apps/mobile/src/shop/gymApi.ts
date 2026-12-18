@@ -22,7 +22,7 @@ import { machineBusyFromRow, type MachineBusyAnswer, type PushWorkout } from './
 import { boardFromRow, type Board, type BoardDay } from './leaderboard';
 import { mateBoardFrom, mateProfileFrom, type MateBoard, type MateProfile, type MateShare } from './mateProfile';
 import type { GymHours } from '@forgeai/theme';
-import { membershipFromRow, type MembershipAnswer } from './membership';
+import { deskReadOf, membershipFromRow, type DeskRead, type MembershipAnswer } from './membership';
 import { inboxFromRows, type InboxMessage } from './inbox';
 import { offerErrorOf, offersFromRow, type OffersAnswer } from './offer';
 import { askAnswerFromRow, planRequestsFromRow, type PlanRequest, type PlanRequestsAnswer } from './planRequest';
@@ -33,7 +33,7 @@ import { talkChoicesFrom, talkSentFrom, talkThreadsFrom, talkUnreadFrom, type Ta
 import { friendInviteFrom, type FriendInvite } from './bringFriend';
 import { staffDoorFromRow, type StaffDoorAnswer } from './staffDoor';
 import { claimAnswerFrom, findAnswerFrom, type ClaimAnswer, type FindAnswer } from './findGym';
-import { joinTicketFrom, notOnListFrom, relinkedFrom, type JoinTicketAnswer, type NotOnListAnswer } from './frontDesk';
+import { askDeskFrom, joinTicketFrom, notOnListFrom, relinkedFrom, type AskDeskAnswer, type JoinTicketAnswer, type NotOnListAnswer } from './frontDesk';
 import { matchesFromFoundGyms, signInAnswerFrom, type SignInAnswer } from '@/onboarding/phoneSignIn';
 import { addedAnswerFrom, addedClaimFrom, missingFunction, type AddedAnswer, type ClaimAnswer as AddedClaimAnswer } from './gymAddedYou';
 import { gymJoinDayFrom, type RecentWorkout } from './trainerRecent';
@@ -801,6 +801,36 @@ export async function apiRelink(key: string): Promise<boolean> {
     return false;
   }
   return relinkedFrom(r.data);
+}
+
+/**
+ * 1b (0167 member_ask_desk, design E1, E8): "Ask the desk to add me". Sends her name and verified (pending) number to
+ * the gym's panel as one request; a repeat keeps the same request. `linked`: the list has her number now.
+ */
+export async function apiAskDesk(key: string): Promise<AskDeskAnswer> {
+  const r = await call('member_ask_desk', { p_key: key }, WRITE_MS);
+  if (!r.ok) {
+    console.warn('[gym] the desk request failed', r.error.kind);
+    return { ok: false, problem: r.error.kind === 'offline' || r.error.kind === 'timeout' ? 'OFFLINE' : 'OTHER' };
+  }
+  return askDeskFrom(r.data);
+}
+
+/**
+ * 1b (design E7, F400): a fresh read of her desk request: member_relink, then (when not linked) member_membership. The
+ * relink links her when the desk added her number; the membership read finds her when the desk sold her first plan
+ * (that links her and deletes her pending number, so the relink alone said "no"). 'offline' = no answer to trust
+ * (no signal, or an answer that could not be read); a server without member_membership = 'notSent'. Never throws.
+ */
+export async function apiDeskRead(key: string): Promise<DeskRead> {
+  const rl = await call('member_relink', { p_key: key }, WRITE_MS);
+  if (!rl.ok && (rl.error.kind === 'offline' || rl.error.kind === 'timeout')) return 'offline';
+  if (rl.ok && relinkedFrom(rl.data)) return 'in';
+  const m = await apiMembership(key);
+  if (m.ok) return deskReadOf(m.data);
+  if ('missing' in m) return 'notSent';
+  if (m.error.kind !== 'offline' && m.error.kind !== 'timeout') console.warn('[gym] the desk request read failed', m.error.kind);
+  return 'offline';
 }
 
 /**

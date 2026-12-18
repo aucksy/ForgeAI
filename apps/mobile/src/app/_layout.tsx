@@ -33,7 +33,6 @@ import { phoneAfterLookChange } from '@/tracker/phone/phoneSync';
 import { photoBackupAtStart } from '@/tracker/services/photoBackup';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import { BootErrorScreen } from '@/onboarding/components/BootErrorScreen';
-import { IntroGate } from '@/onboarding/components/IntroSlides';
 import { WelcomeScreen } from '@/onboarding/components/WelcomeScreen';
 import { RestoreSignIn } from '@/onboarding/components/RestoreSignIn';
 import { gateDue, gatedStatus, type RestoreGateState } from '@/onboarding/restoreGate';
@@ -44,7 +43,7 @@ import { isAccountBuild } from '@/cloud/config';
 import { hasQaGoogleStandIn } from '@/cloud/qaGoogle';
 import { applyQaSignInLink } from '@/onboarding/phoneSignInApi';
 import { keepQaGoogle, qaGoogleFromUrl } from '@/cloud/qaGoogle';
-import { applyQaIntroLink } from '@/onboarding/qaIntro';
+import { applyQaWatchLink } from '@/tracker/services/qaWatch';
 import { useOnboarding, type BootStatus } from '@/onboarding/store/onboardingStore';
 import { refreshGymIfDue, refreshGymNow } from '@/shop/gymActions';
 import { requestGymSection } from '@/shop/gymSectionRequest';
@@ -63,7 +62,8 @@ import { claimStartupSheets, resetStartupSheets } from '@/shop/termsTickRun';
 import { useAccount } from '@/store/accountStore';
 import { keepGymCodeFromPlay, qaReferrerFromUrl, REFERRER_READ_KEY } from '@/shop/installReferrer';
 import { gymFirstStart } from '@/onboarding/gymFirst';
-import { appCheckWaiting, applyQaFindLink, noteFinding, takeLandOnGym } from '@/onboarding/gymFirstApi';
+import { appCheckWaiting, applyQaFindLink, noteFinding, takeLandOnGym, takeLandVerified } from '@/onboarding/gymFirstApi';
+import { showVerifiedNote } from '@/shop/verifiedNote';
 import { inviteCodeFromUrl, peekPendingInvite, restorePendingLinks, setPendingCheckIn, setPendingInvite, takePendingCheckIn, takePendingInvite } from '@/shop/pendingInvite';
 import { phoneNative } from '@/tracker/phone/native';
 
@@ -306,6 +306,22 @@ export default function RootLayout() {
   useEffect(() => {
     if (ready && status === 'ready') startGymAddedYou();
   }, [ready, status]);
+  // R-1099 F445 (design W6): her desk request waits: one fresh read at the start and at each return to the front (at
+  // most once a minute); the desk added her -> the Workout tab's verified card.
+  useEffect(() => {
+    if (!(ready && status === 'ready') || useOnboarding.getState().demo) return;
+    let stop: (() => void) | null = null;
+    let live = true;
+    void import('@/shop/deskAskFront')
+      .then((m) => {
+        if (live) stop = m.startDeskAskFront();
+      })
+      .catch((e: unknown) => console.warn('[ForgeErr] desk request: could not start the front read', e));
+    return () => {
+      live = false;
+      stop?.();
+    };
+  }, [ready, status]);
   // R-764: work that could not be sent (a Health Connect removal, a help rating, a records rebuild) is tried again
   // at start, back in the app and when the internet returns; a gym conversation read in the app lowers its pop-up mark.
   useEffect(() => {
@@ -415,8 +431,8 @@ export default function RootLayout() {
     if (status !== 'welcome') return;
     const keep = (url: string | null) => {
       // F203, QA builds only: mettleup://qa-signin switches "Continue with phone number" on for this run.
-      // R-587, QA builds only: mettleup://qa-intro?watch=... stands in for Wear OS on the welcome's watch screen.
-      if (applyQaIntroLink(url)) return;
+      // F446, QA builds only: mettleup://qa-watch?watch=... stands in for Wear OS (the watch cards; app/qa-watch after setup).
+      if (applyQaWatchLink(url, Constants.expoConfig?.extra)) return;
       // R-1011, QA builds only: mettleup://qa-google?answer=ok|cancel|error sets SignFirst's made-up Google answer.
       if (keepQaGoogle(qaGoogleFromUrl(url), Constants.expoConfig?.extra)) return;
       if (applyQaSignInLink(url)) return;
@@ -455,8 +471,16 @@ export default function RootLayout() {
       // C6-7: a link saved before the app was closed during setup comes back first (never throws).
       void restorePendingLinks().then(() => {
         if (!live) return;
-        // R-917: verified on the welcome and straight in: the Gym tab with the plan, once.
-        // A gym with a shop opens its tab on Shop: ask for "My gym", where the plan (or the verify card) is.
+        // R-1099 F445 (design W2): verified on the welcome and straight in: the Workout tab with "Your {gym} membership
+        // is verified.", once. A several-gyms pick waiting goes on top (its join then lands with the card itself).
+        const verifiedAt = takeLandVerified();
+        if (verifiedAt !== null) {
+          router.replace('/workout');
+          if (backPickWaiting()) router.push(BACK_PICK_PATH as never);
+          else showVerifiedNote(verifiedAt);
+        }
+        // "Skip for now" after the proof joined but the number was not on the list (not verified): the Gym tab, once,
+        // where the request card is. A gym with a shop opens its tab on Shop: ask for "My gym".
         const landed = takeLandOnGym();
         if (landed) {
           requestGymSection('gym');
@@ -481,7 +505,8 @@ export default function RootLayout() {
         const justWelcomed = takeWelcomeDone();
         const codeLost = takeIphoneCodeLost();
         const importing = takeImportChosen();
-        if (!landed && !code && !checkIn) {
+        // Review of 1b: `verifiedAt === null`, as the branch above (an empty gym name is still a verified landing).
+        if (!landed && verifiedAt === null && !code && !checkIn) {
           if (codeLost) router.push(findGymPath('iphonecode') as never);
           else if (justWelcomed) {
             const path = afterSetupPath({ inGym: Boolean(useGymShop.getState().link), importing });
@@ -553,9 +578,8 @@ function RootFrame({ ready, status, gate, upView }: { ready: boolean; status: Bo
       <GestureHandlerRootView style={{ flex: 1, backgroundColor: color.bg }}>
         <StatusBar style={bar} />
         <KeyboardRoom>{status === 'welcome' ? (
-            <IntroGate>
-              <WelcomeScreen />
-            </IntroGate>
+            // F446 (R-1099): no watch welcome screen and no wait for the watch: the welcome shows at once.
+            <WelcomeScreen />
           ) : (
             <BootErrorScreen />
           )}</KeyboardRoom>

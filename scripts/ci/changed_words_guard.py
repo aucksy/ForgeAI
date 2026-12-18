@@ -416,9 +416,15 @@ def stale_hits(old_words: list[str], removed_code: str, tests: dict[str, str], c
             hit = None
             if olds and is_words(s):
                 if n in olds_text:
-                    hit = next((o for o, on in olds if n in on and gone(on)), None)
+                    # R-1099 (18 Dec 2026, F446 removed a whole screen of words): ONE word that the app still has
+                    # ("Target", "Mark", "Next") proves nothing about a removed sentence that holds it.
+                    # A lone number with a unit ("60 kg × 7") is run-time data, not words.
+                    if len(re.findall(r"[a-z]+", n)) > 1 or (gone(n) and re.search(r"[a-z]{4,}", n)):
+                        hit = next((o for o, on in olds if n in on and gone(on)), None)
                 else:
-                    hit = next((o for o, on in olds if on in n and gone(on)), None)
+                    # A removed number with a unit ("1,500 kg", "60 kg × 9") inside a longer check is run-time data
+                    # the check computes, not the removed words: old text needs a word of 4+ letters here.
+                    hit = next((o for o, on in olds if on in n and gone(on) and re.search(r"[a-z]{4,}", on)), None)
                 # A piece of a regex touches removed words: the WHOLE regex decides (its short piece may still be
                 # in the app elsewhere while the regex matches nothing the app says now). Plain text: the text.
                 if hit is not None and not gone(n) and (rx is None or alive(rx)):

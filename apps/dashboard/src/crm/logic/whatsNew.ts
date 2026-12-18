@@ -904,6 +904,17 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-1082 (1b desk-adds-missing-member, F425; tasks.md 3.6, words final in the change, review P13): moves to the top
+    // of ADMIN_NEWS, with `id` = the deploy day, in the commit of the panel deploy that ships the "Members not on your
+    // list" card on Today (after migration 0167 is live). Words: member-words.
+    id: 'pending-desk-asks',
+    lines: [
+      {
+        text: 'Members whose number is not on your list can now ask you from the app. Add them or fix their number from “Today”.',
+      },
+    ],
+  },
+  {
     // R-999 (F332, 11 Dec 2026): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0154 is live. If gym
     // web pages are still switched off then (pending-gym-web-pages), it waits for that entry instead. Words: member-words.
     id: 'pending-plan-lists',

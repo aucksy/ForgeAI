@@ -125,7 +125,7 @@ import { JoinQuiet } from './JoinQuiet';
 import { JOIN_QUIET_WORDS, quietJoinShown, quietStartName, welcomeJoinView } from '../joinQuiet';
 import { firstScreen, isOffline } from '../signFirst';
 import { GYM_FIRST_WORDS } from '../gymFirst';
-import { backTryAnother, clearJoined, dropBackFind, dropHeldJoin, joinBackFound, restartVerify, resumeHeld, resumeJoined, showBackupNoteOnce, useGymFirst } from '../gymFirstApi';
+import { backToNumber, backTryAnother, clearJoined, dropBackFind,dropHeldJoin, joinBackFound, restartVerify, resumeHeld, resumeJoined, showBackupNoteOnce, useGymFirst } from '../gymFirstApi';
 import { backPressAction, type BackStep } from '@/shop/comeBack';
 import { numberTakenButtons } from '../numberTaken';
 import { NumberTaken } from './NumberTaken';
@@ -786,6 +786,8 @@ export function WelcomeScreen() {
   const backMovesOn = (step: BackStep, onLater: () => void): boolean => {
     const a = backPressAction({ where: 'joinW', step });
     if (a === 'startAgain') restartVerify();
+    // 1b (design E10, F426): the not-on-list card goes back to the number step, never into the app.
+    else if (a === 'form') backToNumber();
     else if (a === 'later' || a === 'skip' || a === 'continue') onLater();
     return true;
   };

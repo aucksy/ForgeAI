@@ -9,17 +9,23 @@
 import Constants from 'expo-constants';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { AppState, Linking, Text, View } from 'react-native';
+import { AppState, Linking, Pressable, Text, View } from 'react-native';
 
 import { Card, PrimaryButton } from '@/components/ui';
+import { JoinGymCard } from '@/components/settings/JoinGymCard';
 import { NamedGhost } from './VerifyMembership';
+import { TextLink } from '@/onboarding/components/WelcomeParts';
 import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
+import { pendingGymWords } from '@/onboarding/pendingGym';
+import { tryAnotherNumber } from '@/onboarding/gymFirstApi';
 import { clockTime, todayISO } from '@/lib/date';
 import { color, space, type } from '@/theme/tokens';
 
 import { qaFoundStandIn } from './findGymApi';
 import { deskLink, deskMessage, FRONT_DESK_WORDS, type Desk, type DeskWhy } from './frontDesk';
-import { apiMembership, apiRelink } from './gymApi';
+import { COME_BACK_WORDS } from './comeBack';
+import { DESK_DECLINED_WORDS, deskAskLines, deskAskWaiting, deskDeclinedButtons, deskTryAgainStep } from './deskAskCard';
+import { apiDeskRead, apiMembership, apiRelink } from './gymApi';
 import { refreshGymReminders } from './gymReminders';
 import { GymReportPanel } from './GymReportPanel';
 import { hasQaPassStandIn, keptLine, membershipView, staleAfterVerify, withQaFoundStandIn, withQaPassStandIn, type MembershipAnswer, type MembershipTone } from './membership';
@@ -67,13 +73,22 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
   const [comeBacks, setComeBacks] = useState(0);
   // R-966 G2: a pull, a come-back and the tab focus can overlap; only the newest read is drawn.
   const latest = useRef(newestOnly());
+  // 1b (design E9, E12): the desk-request card's "Try again" (one at a time) and the line its answer shows; an answer
+  // that changes the card ('in', declined, closed) reads the card again, counted like a pull.
+  const [tries, setTries] = useState(0);
+  const [deskReading, setDeskReading] = useState(false);
+  const [deskLine, setDeskLine] = useState<string | null>(null);
+  const deskBusy = useRef(false);
+  // 1b (E11 build): "Join a different gym" under the closed-request card opens the join card there (as the door does).
+  const [otherOpen, setOtherOpen] = useState(false);
   // R-966 G5: a pull or a come-back is a re-check, not a new visit: what shows stays up while it re-reads.
-  const asked = useRef({ refreshKey, comeBacks });
+  const asked = useRef({ refreshKey, comeBacks, tries });
   // Another gym (or a rejoin) on a screen that stays open: never keep the last member's plan.
   const [forMember, setForMember] = useState(link.memberId);
   if (forMember !== link.memberId) {
     setForMember(link.memberId);
     setShown(null);
+    setOtherOpen(false);
   }
   // D9: the Gym part waits for the first answer (an answer, a kept copy, hidden or failed all count).
   const [answered, setAnswered] = useState(false);
@@ -82,8 +97,10 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
   useFocusEffect(
     useCallback(() => {
       let live = true;
-      const recheck = asked.current.refreshKey !== refreshKey || asked.current.comeBacks !== comeBacks;
-      asked.current = { refreshKey, comeBacks };
+      const recheck = asked.current.refreshKey !== refreshKey || asked.current.comeBacks !== comeBacks || asked.current.tries !== tries;
+      asked.current = { refreshKey, comeBacks, tries };
+      // 1b: a fresh read replaces the last "Try again" line.
+      setDeskLine(null);
       // R-917: back from the verify screen, a "Verify your membership" from before never stays up (staleAfterVerify).
       // R-966 G5: not on a pull or a come-back (the card would blink off, and stay off with no signal).
       if (!recheck) setShown((s) => (s && staleAfterVerify(s.answer) ? null : s));
@@ -106,7 +123,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
         const noSignal = !r.ok && !('missing' in r) && (r.error.kind === 'offline' || r.error.kind === 'timeout');
         if (qaAnswer && !noSignal) {
           setShown({ answer: qaAnswer, keptAt: null });
-          void keepMembership(link.memberId, qaAnswer);
+          void keepMembership(link.memberId, qaAnswer, { quiet: true });
           return;
         }
         if (r.ok) {
@@ -120,7 +137,8 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
           );
           setShown({ answer, keptAt: null });
           // R-86: the gym reminders follow the plan (a renewal cancels "ends soon").
-          void keepMembership(link.memberId, answer).then(() => refreshGymReminders());
+          // R-1099 F445 (design W6, W9): read on the Gym tab itself, so no Workout tab card (quiet).
+          void keepMembership(link.memberId, answer, { quiet: true }).then(() => refreshGymReminders());
         } else if ('missing' in r) {
           setShown(null);
         } else if (keptOk && (r.error.kind === 'offline' || r.error.kind === 'timeout')) {
@@ -138,15 +156,44 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       return () => {
         live = false;
       };
-    }, [link.memberId, link.memberKey, refreshKey, comeBacks]),
+    }, [link.memberId, link.memberKey, refreshKey, comeBacks, tries]),
   );
   useFocusEffect(
     useCallback(() => watchComeBack(AppState, () => setComeBacks((n) => n + 1)), []),
   );
 
+  /**
+   * 1b (design E9, E12, W9): "Try again" on the desk-request card: one fresh read of her request (apiDeskRead; a second
+   * tap while it runs does nothing). In -> the card reads again and shows her plan here (no Workout tab card, W9);
+   * declined or closed -> the card reads again; not yet or offline -> its line in place of the waiting line.
+   */
+  const deskTryAgain = async (): Promise<void> => {
+    if (deskBusy.current) return;
+    deskBusy.current = true;
+    setDeskReading(true);
+    setDeskLine(null);
+    try {
+      const step = deskTryAgainStep(await apiDeskRead(link.memberKey));
+      if (step.reload) setTries((n) => n + 1);
+      else setDeskLine(step.line);
+    } finally {
+      deskBusy.current = false;
+      setDeskReading(false);
+    }
+  };
+  // 1b (design E12): "Use a different number": the verify screen at its number step; found there -> back to this tab.
+  const otherNumber = (): void => {
+    tryAnotherNumber();
+    router.push('/verify-gym?from=gym' as never);
+  };
+
   if (!shown) return null;
   const v = membershipView(shown.answer);
+  const deskWaiting = deskAskWaiting(shown.answer);
+  const declined = deskDeclinedButtons(shown.answer);
   return (
+    // 1b (design E12): the waiting card's test name sits on a wrapper (Card takes none); never folded away by Android.
+    <View testID={deskWaiting ? 'gym-desk-ask-card' : undefined} collapsable={false}>
     <Card style={{ gap: space.xs, marginBottom: space.md }}>
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.caption, color: color.accentBright, letterSpacing: 1.4, textTransform: 'uppercase' }}>
         My membership
@@ -156,7 +203,7 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       </WholeWordsText>
       {v.when ? <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: toneColor(v.tone) }}>{v.when}</Text> : null}
       <View style={{ gap: 2, marginTop: space.xs }}>
-        {v.lines.map((line) => (
+        {deskAskLines(shown.answer, v.lines, deskLine).map((line) => (
           <Text key={line} style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>
             {line}
           </Text>
@@ -170,7 +217,36 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       {/* R-872: the round help button no longer floats over this button: the tab bar keeps a clear strip for it. */}
       {v.action === 'verify' ? (
         <View style={{ marginTop: space.sm }}>
-          <PrimaryButton label={GYM_FIRST_WORDS.verifyButton} onPress={() => router.push('/verify-gym' as never)} testID="membership-verify" />
+          <PrimaryButton label={GYM_FIRST_WORDS.verifyButton} onPress={() => router.push('/verify-gym?from=gym' as never)} testID="membership-verify" />
+        </View>
+      ) : null}
+      {/* 1b (design E12, F426): her desk request waits: ONE card, with "Try again" and the small "Use a different number". */}
+      {deskWaiting ? (
+        <View style={{ marginTop: space.sm, gap: space.xs }}>
+          <PrimaryButton
+            label={deskReading ? COME_BACK_WORDS.tryingAgain : COME_BACK_WORDS.tryAgain}
+            disabled={deskReading}
+            onPress={() => void deskTryAgain()}
+            testID="gym-desk-ask-try-again"
+          />
+          <Pressable
+            onPress={otherNumber}
+            accessibilityRole="button"
+            accessibilityLabel={FRONT_DESK_WORDS.useAnother}
+            hitSlop={8}
+            style={{ minHeight: 48, justifyContent: 'center', alignSelf: 'center' }}
+            testID="gym-desk-ask-other-number"
+          >
+            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{FRONT_DESK_WORDS.useAnother}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {/* 1b (E11 build): the desk closed her request and the gym takes members online: "Become a member" opens the
+          verify screen (a fresh WhatsApp proof), whose closed view then opens the join page; the small line says so. */}
+      {declined.become ? (
+        <View style={{ marginTop: space.sm, gap: space.xs }}>
+          <PrimaryButton label={FRONT_DESK_WORDS.become} onPress={() => router.push('/verify-gym?from=gym' as never)} testID="gym-desk-declined-become" />
+          <Text style={{ fontFamily: type.body, fontSize: type.size.caption, color: color.inkMuted, textAlign: 'center' }}>{DESK_DECLINED_WORDS.verifyFirst}</Text>
         </View>
       ) : null}
       {/* F150: "Pause my plan" / "Renew my plan" - only for a member the gym's list knows, and only
@@ -192,6 +268,17 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       {shown.answer.ok && shown.keptAt == null ? <GymReportPanel link={link} /> : null}
       {/* F79 (R-328): fees the desk asked this member to pay online (hidden until the server has it). */}
       {shown.answer.ok && shown.keptAt == null ? <MembershipPayPanel link={link} /> : null}
+      {/* 1b (E11 build): never a dead end: "Join a different gym" (1a's words and test name) opens the join card below. */}
+      {declined.otherGym && !otherOpen ? (
+        <TextLink label={pendingGymWords(shown.answer.gymName).otherGym} onPress={() => setOtherOpen(true)} testID="gym-door-other-gym" />
+      ) : null}
     </Card>
+    {/* The join card: a code, the poster or Find my gym all open the join screen's "Switch to / Stay at" choice. */}
+    {declined.otherGym && otherOpen ? (
+      <View style={{ marginBottom: space.md }}>
+        <JoinGymCard scan />
+      </View>
+    ) : null}
+    </View>
   );
 }

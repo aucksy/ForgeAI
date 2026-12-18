@@ -863,6 +863,32 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '{total} to pay at the desk · Not paid yet': 'Desk par {total} dene hain · Abhi pay nahi kiya',
   'Make {name} a member': '{name} ko member banao',
   'Make member': 'Member banao',
+  // R-1082 (change 1b): Today's "Members not on your list" (a member asked the desk from the app). Design "Words".
+  'Members not on your list': 'Aapki list mein nahi hain',
+  'Says they are a member': 'Kehte hain ki member hain',
+  'Asked {time}': 'Poocha: {time}',
+  'Add as member': 'Member banao',
+  'Open record': 'Record kholo',
+  'Update number on this record': 'Is record ka number badlo',
+  'Close as not a member': 'Member nahi hai, band karo',
+  'Change number': 'Number badlo',
+  'Keep old number': 'Purana number rakho',
+  'Close request': 'Request band karo',
+  '{plan} until {date}': '{plan}, {date} tak',
+  '{plan} ended {date}': '{plan}, {date} ko khatam',
+  'Their number is on an old record: {name} · {plan}. Sell a plan to let them in.':
+    'Inka number ek purane record par hai: {name} · {plan}. Andar aane dene ke liye plan becho.',
+  'You already have {name} with number {number} ({plan}, member since {date}).':
+    'Aapke paas pehle se {name} hain, number {number} ke saath ({plan}, {date} se member).',
+  'This record is used in the app on another phone.': 'Yeh record doosre phone par app mein use ho raha hai.',
+  "Change {name}'s number from {old} to {new}? They can then use the app as your member. We keep {old} in their notes.":
+    '{name} ka number {old} se {new} karna hai? Phir woh aapke member ki tarah app use kar payenge. {old} unke notes mein rahega.',
+  'Close this request? We will tell {first} that you could not find their membership.':
+    'Yeh request band karni hai? Hum {first} ko batayenge ki aapko unki membership nahi mili.',
+  'Number changed from {old} on {date} after a request from the member app.': 'Member app se request aane par {date} ko number {old} se badla.',
+  'Someone else already handled this request.': 'Kisi aur ne yeh request pehle hi dekh li hai.',
+  'You are offline. These buttons work when you are back online.': 'Aap offline hain. Online aane par yeh buttons chalenge.',
+  'We could not save your change. Please try again.': 'Aapka badlav save nahi hua. Phir try karo.',
   // R-528: paid on the join page.
   '{total} paid online': '{total} online pay ho gaya',
   // Payment sweep (R-542): a test payment is never money; a paid amount that is not the plan's is asked first.
@@ -1770,6 +1796,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'They were already in Members. No new membership has been sold yet.': 'Woh pehle se Members mein the. Abhi tak koi nayi membership nahi bechi gayi.',
   'They are in Members now.': 'Woh ab Members mein hain.',
   'They were marked not interested.': 'Unhe interested nahi mark kiya gaya.',
+  'The desk could not find their membership.': 'Desk ko unki membership nahi mili.',
   'Their next call was moved to a later day.': 'Unki agli call aage ke din par rakhi gayi.',
   'The chat was marked done.': 'Chat ko done mark kiya gaya.',
   'The desk confirmed it is their number.': 'Desk ne pakka kiya ki yeh unka number hai.',

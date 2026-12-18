@@ -116,6 +116,11 @@ export async function claimIfJoined(link: GymLink | null): Promise<void> {
     }
     noteFoundGym(link.memberId, link.gymName || p.gym.gymName, p.gym.pass ? null : p.gym.endsOn);
     console.log('[find-gym] number linked after the join');
+    // R-1099 F445 (design W4, review of 1b): "Your {gym} membership is verified." only once the proof really linked
+    // her to THIS gym (a proof for another gym, or a refused link, shows nothing). The join screen no longer asks for
+    // it on its own: a waiting proof did not say for which gym. Loaded late, as membershipKept does.
+    const { showVerifiedNote } = await import('./verifiedNote');
+    showVerifiedNote(link.gymName || p.gym.gymName);
   } catch (e) {
     console.warn('[find-gym] number link after the join failed', e);
   }

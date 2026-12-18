@@ -6,12 +6,14 @@
  * arrives while the panel is open. PURE; the polling and the sound live in ui/NeedsYou.tsx.
  */
 
+import { hasSelfJoinBlock } from './selfJoin';
+
 /**
  * What can wait. R-506 (14 Nov 2026): 'trainer-question' (members' "Ask a trainer" questions waiting for a reply,
  * 0053 owner_question_count) and 'member-message' ("Message your gym" conversations waiting for a reply, 0069
  * owner_talk_count) are read by ui/NeedsYou.tsx too, so they show here and ring (they never did: TODO 0053).
  */
-export type NeedsKind = 'plan-request' | 'phone-link' | 'shop-order' | 'trainer-question' | 'member-message';
+export type NeedsKind = 'plan-request' | 'phone-link' | 'desk-ask' | 'shop-order' | 'trainer-question' | 'member-message';
 
 export interface NeedsItem {
   kind: NeedsKind;
@@ -24,6 +26,34 @@ export interface NeedsInput {
   shopOrders: readonly string[];
   questions?: readonly string[];
   messages?: readonly string[];
+  /** R-1097 1b: open desk requests ("Ask the desk to add me"), by enquiry id (openDeskAskIds). */
+  deskAsks?: readonly string[];
+}
+
+/** An enquiry as openDeskAskIds needs it (types.ts Enquiry; the block is read defensively, as selfJoinOf does). */
+export interface DeskAskEnquiryLike {
+  id: string;
+  status: string;
+  selfJoin?: unknown;
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * R-1097 1b (E15): the open desk requests "Needs you" counts: open enquiries with a readable `deskAsk` block (its
+ * time; the app member and name may already be tidied away, types.ts EnquiryDeskAsk). One with a "Become a member" request too is left out: the join request wins and
+ * Today shows it under "Joined online" (build answer B). PURE.
+ */
+export function openDeskAskIds(enquiries: readonly DeskAskEnquiryLike[] | null | undefined): string[] {
+  const out: string[] = [];
+  for (const e of enquiries ?? []) {
+    if (!isRecord(e) || e.status !== 'open' || typeof e.id !== 'string') continue;
+    if (hasSelfJoinBlock(e)) continue;
+    const ask = (e as unknown as { deskAsk?: unknown }).deskAsk;
+    if (!isRecord(ask) || typeof ask.at !== 'number' || !Number.isFinite(ask.at)) continue;
+    out.push(e.id);
+  }
+  return out;
 }
 
 export interface NeedsLine {
@@ -52,6 +82,7 @@ export function needsItems(input: NeedsInput): NeedsItem[] {
   return [
     ...input.planRequests.map((id) => ({ kind: 'plan-request' as const, id })),
     ...input.phoneLinks.map((id) => ({ kind: 'phone-link' as const, id })),
+    ...(input.deskAsks ?? []).map((id) => ({ kind: 'desk-ask' as const, id })),
     ...input.shopOrders.map((id) => ({ kind: 'shop-order' as const, id })),
     ...(input.questions ?? []).map((id) => ({ kind: 'trainer-question' as const, id })),
     ...(input.messages ?? []).map((id) => ({ kind: 'member-message' as const, id })),
@@ -75,6 +106,9 @@ export function needsLines(items: readonly NeedsItem[]): NeedsLine[] {
   if (plan) lines.push({ kind: 'plan-request', count: plan, text: `${plural(plan, 'plan request', 'plan requests')} from the app to approve`, to: '#needs-plan-requests' });
   const phone = count('phone-link');
   if (phone) lines.push({ kind: 'phone-link', count: phone, text: `${plural(phone, 'check-in number', 'check-in numbers')} to confirm`, to: '#needs-phone-links' });
+  // R-1097 1b (E15): Today's "Members not on your list" section (Today.tsx, id needs-desk-asks).
+  const desk = count('desk-ask');
+  if (desk) lines.push({ kind: 'desk-ask', count: desk, text: `${plural(desk, 'member', 'members')} not on your list asked to be added`, to: '#needs-desk-asks' });
   const shop = count('shop-order');
   if (shop) lines.push({ kind: 'shop-order', count: shop, text: `${plural(shop, 'new shop order', 'new shop orders')} to get ready`, to: '/shop' });
   const q = count('trainer-question');
@@ -112,6 +146,7 @@ export function arrivalLine(items: readonly NeedsItem[]): string {
   const k = items[0].kind;
   if (k === 'plan-request') return 'A member asked to pause or renew their plan.';
   if (k === 'phone-link') return 'A member typed their number at the check-in poster. Confirm it on Today.';
+  if (k === 'desk-ask') return 'Someone says they are your member, but their number is not on your list. Open Today to see the request.';
   if (k === 'shop-order') return 'A new shop order came in.';
   if (k === 'member-message') return 'A member sent your gym a message. Open Member messages to reply.';
   return 'A member asked a workout question. Open Member questions to reply.';

@@ -4,7 +4,7 @@
 # on the big iPhone and the small iPhone at the largest text, with a fresh ONLINE test gym the workflow made
 # ("QA Invite Gym"): CODE, TGYM. TAG = big | smallxl. Built from ios-r950-not-on-list.yaml.
 #  1. a clean install; mettleup://qa-plan?find=found (QA builds only) makes the WhatsApp answer "found"; R-1059 (D1,
-#     D21): the Quiet join screen, "Join and verify with WhatsApp", so the app opens on the gym's Gym tab
+#     D21): the Quiet join screen, "Join and verify with WhatsApp", so the app opens on the Workout tab's verified card (R-1099 F445); "See your membership" -> the Gym tab
 #  2. mettleup://qa-plan?mship=declined (QA builds only; the card says it is a test answer): "<gym> could not accept
 #     your request", the two kind lines, "Call the front desk" (the stand-in desk has no WhatsApp). NEGATIVE: no
 #     reason, no "different number", no "Verify your membership", no "Become a member". Home and back: the same card.
@@ -44,7 +44,8 @@ appId: com.mettleup.app
       FIRST: "Asha"
       LAST: "QA"
       PHONE: "9876501234"
-# found: "Opening <gym>..." then straight into the app, on the Gym tab
+# found: "Opening <gym>..." then straight into the app. R-1099 F445 (1b, design W1/W2): a verify on the welcome lands
+# on the Workout tab with "Your <gym> membership is verified."; its "See your membership" opens the Gym tab's "My gym".
 - extendedWaitUntil:
     notVisible:
       id: "brand-opening"
@@ -52,7 +53,19 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     notVisible: "^Verify your gym membership$"
     timeout: 30000
-# in-view: the Gym tab's own sub-tab, where the found member lands
+# in-view: the card is the first notice at the top of the Workout tab the app lands on
+- extendedWaitUntil:
+    visible:
+      id: "workout-verified-note"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your ${TGYM} membership is verified\\.$"
+- takeScreenshot: ios-r1014-${TAG}-00-verified-card
+- tapOn:
+    id: "workout-verified-see"
+# in-view: the Gym tab's own sub-tab, where "See your membership" lands
 - extendedWaitUntil:
     visible: "^My gym$"
     timeout: 30000

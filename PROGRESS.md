@@ -8,6 +8,11 @@ R-667 (D-01, 29 Nov 2026): a tag or an upload is NOT shipped. A version moves to
 docs/release/store-truth.json (the 6-hourly machine read of Google Play, store-truth.yml) shows it live; until then it
 stays here, marked "tagged, not live yet". A release run's last step prints what each Play track really holds.
 
+### Next phone release after 0.85.0 (What's new draft; nothing tagged)
+- R-1082/R-1099 1b desk-adds-missing-member (openspec/changes/desk-adds-missing-member, F445, task 7.12): after a
+  verify the app opens on the Workout tab with "Your {gym} membership is verified." (Android and iPhone).
+  What's new draft (member-words): 'After you verify your gym membership, the app now opens on the Workout tab, ready for your workout.'
+
 ### 0.79.0, phone + watch (APPROVED: his "release", 15 Nov 2026 ~22:20 IST, R-592; 16 Nov: "Take best decisions
 yourself to release whatever is pending", R-594b). What's new written (apps/mobile/src/lib/whatsNew.ts, entry 0.79.0
 dated 16 Nov, 6 lines, 493 of 500 Play characters, R-597); the release commit only sets app.json to 0.79.0.

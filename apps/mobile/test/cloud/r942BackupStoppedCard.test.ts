@@ -51,7 +51,8 @@ describe('the words are the approved board, word for word', () => {
 
 describe('its place on Home', () => {
   it('comes first after a tapped link, and never waits a day behind another closed notice', () => {
-    expect(NOTICE_ORDER.indexOf('backupStopped')).toBe(1);
+    // R-1099 F445: the verified card (an answer to the member's own verify) sits between the link and this one.
+    expect(NOTICE_ORDER.indexOf('backupStopped')).toBe(2);
     expect(pickNotice({ backupStopped: true, whatsNew: true, safekeep: true }, null, '2026-12-09')).toBe('backupStopped');
     expect(pickNotice({ backupStopped: true }, '2026-12-09', '2026-12-09')).toBe('backupStopped');
   });

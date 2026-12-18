@@ -5,7 +5,8 @@
  * watch app's capability "forgeai_watch_app", android/wear res/values/wear.xml) whether a watch is
  * connected and whether every connected watch has the MettleUp watch app. Then:
  *  - Workout tab: after the member's first finished workout, with a watch connected and the app
- *    missing, ONE card: "MettleUp works on your watch too" + "Install on watch" + "Not now". It goes
+ *    missing, ONE card (F446 look, components/WatchOfferCard.tsx: the watch picture, "Install MettleUp on your
+ *    watch" + "Not now"; after a tap the result line + "Got it"). It goes
  *    for good after "Not now", after the watch's Play Store opened, or once the app is seen on the
  *    watch (meta key `watch_install_card` = 'done', like lib/layoutHints.ts). No watch, no card.
  *  - Settings: a "Your watch" row that says "Installed" or "Install on watch" (left out with no
@@ -20,6 +21,7 @@
 import { getMeta, setMeta } from '@/db';
 import { enqueueWrite } from '@/db/writeQueue';
 
+import { qaWatchState } from './qaWatch';
 import { nativeInstallOnWatch, nativeWatchAppState } from './restCard';
 
 /** What Wear OS says: no watch, every watch has MettleUp, one lacks it, or it could not say. */
@@ -78,8 +80,7 @@ export function resultEndsCard(r: InstallResult): boolean {
 
 // ------------------------------------------------------------------ words (member-words skill)
 export const WATCH_WORDS = {
-  cardTitle: 'MettleUp works on your watch too', // member-words
-  cardBody: 'See your rest timer and next set on your wrist.', // member-words
+  cardTitle: 'MettleUp works on your watch too', // member-words (Settings > "Your watch" row)
   install: 'Install on watch', // member-words
   notNow: 'Not now', // member-words
   gotIt: 'Got it', // member-words
@@ -90,10 +91,36 @@ export const WATCH_WORDS = {
   noWatch: 'Your watch is not connected. Open Play Store on your watch and search MettleUp.', // member-words
   fallback: 'Open Play Store on your watch and search MettleUp.', // member-words
   opening: 'Opening on your watch…', // member-words
-  // R-248: the card at the first workout start (member-words + Gemini, 31 Oct 2026)
-  startTitle: 'Install MettleUp on your watch', // member-words
-  startBody: 'See your rest timer, next set and heart rate on your wrist while you train.', // member-words
+  // F446 "design B, short" (owner yes 18 Dec 2026 19:53 IST): both watch cards, no title and no body line.
+  installFull: 'Install MettleUp on your watch', // member-words (his words)
+  pictureLabel: 'MettleUp on your watch: rest timer, next set and heart rate', // member-words (screen reader)
 } as const;
+
+/** F446: the watch cards' picture words, the same in every state (picture words, not instructions). */
+export const WATCH_PICTURE = {
+  rest: 'REST',
+  time: '1:24',
+  nextLabel: 'NEXT SET',
+  next: '60 × 9',
+  heartLabel: 'HEART',
+  heart: '132',
+} as const;
+
+/** What the watch card's footer shows. `install` null = no Install button (after a tap, whatever the result). */
+export interface WatchOfferView {
+  /** The primary button's label, or null once Install was tapped. */
+  install: string | null;
+  /** The result line after a tap, or null before. */
+  note: string | null;
+  /** The text button that closes the card: "Not now" before a tap, "Got it" after. Always there. */
+  close: string;
+}
+
+/** F446 (X4): the footer before and after a tap on Install. The card ALWAYS has a way to close. PURE. */
+export function watchOfferView(busy: boolean, note: string | null): WatchOfferView {
+  if (note != null) return { install: null, note, close: WATCH_WORDS.gotIt };
+  return { install: busy ? WATCH_WORDS.opening : WATCH_WORDS.installFull, note: null, close: WATCH_WORDS.notNow };
+}
 
 /** The Settings row's grey line; null = leave the row out (no watch, or Wear OS cannot say). PURE. */
 export function watchRowLine(state: WatchState): string | null {
@@ -143,7 +170,9 @@ function within<T>(p: Promise<T>, ms: number, late: T, what: string): Promise<T>
 
 /** What Wear OS says now; 'unknown' with no native piece, an error or a timeout. Never throws. */
 export async function readWatchState(): Promise<WatchState> {
-  const raw = await within(nativeWatchAppState(), STATE_WAIT_MS, null, 'watch lookup');
+  // F446 (X5), QA builds only: mettleup://qa-watch stands in for Wear OS (null in a store build: the real answer).
+  const qa = qaWatchState();
+  const raw = qa ?? (await within(nativeWatchAppState(), STATE_WAIT_MS, null, 'watch lookup'));
   const s = parseWatchState(raw);
   if (raw != null && s === 'unknown') console.warn('[watch install] Wear OS could not say', raw);
   if (stateEndsCard(s)) markWatchCardDone().catch((e: unknown) => console.warn('[watch install] could not save the card mark', e));
@@ -232,10 +261,12 @@ export async function readStartCardMark(): Promise<string | null> {
 }
 
 /**
- * R-248 review: the watch state, or 'unknown' after [ms]. The start card and the intro screens wait
+ * R-248 review: the watch state, or 'unknown' after [ms]. The start card waits
  * only this long, so nothing pops in or changes after the member has started (the full wait is 10 s).
  */
 export function readWatchStateQuick(ms: number): Promise<WatchState> {
+  // F446 (X5), QA builds only: the stood-in answer at once, never the timeout's 'unknown'.
+  if (qaWatchState() != null) return readWatchState();
   return within(readWatchState(), ms, 'unknown', 'quick watch lookup');
 }
 

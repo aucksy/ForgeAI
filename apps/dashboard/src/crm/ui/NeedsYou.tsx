@@ -42,12 +42,15 @@ import {
   needsLines,
   newArrivals,
   NEEDS_WORDS as W,
+  openDeskAskIds,
   titleWithCount,
   type NeedsItem,
 } from '../logic/needsYou';
 import { getAlertInbox, getAlerts, markAlertOpenedOnServer, markAlertsReadOnServer, removeAlertOnServer } from '../shop/alertsApi';
 import { markOpened, markRead, markRemoved, recount, todayFromInbox, undoRemoved, type AlertInbox } from '../logic/alertInbox';
 import { turnOnPush } from '../shop/webPushApi';
+import { PUSH_WORDS } from '../logic/webPush';
+import { usePushLost } from '../logic/pushKeepAlive';
 import { getTalkCount } from '../shop/memberMessagesApi';
 import { listPhoneLinks, phoneLinkServer } from '../shop/phoneLinkApi';
 import { listPlanRequests, planRequestServer } from '../shop/planRequestApi';
@@ -169,6 +172,9 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
   const { orders, refreshOrders } = useShop();
   const ordersRef = useRef(refreshOrders);
   ordersRef.current = refreshOrders;
+  // R-593: what the panel knows about each alert's thing (logic/alertHandled.ts); R-1097 1b: the open desk requests.
+  const { snapshot, today } = useCrm();
+  const deskAsks = useMemo(() => openDeskAskIds(snapshot.enquiries), [snapshot.enquiries]);
   // The rows themselves (R-522: Today's two cards draw from these, so the lists are read once, here).
   const [planRows, setPlanRows] = useState<PlanRequestRow[] | null>(null);
   const [linkRows, setLinkRows] = useState<PhoneLinkRow[] | null>(null);
@@ -408,11 +414,12 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
       needsItems({
         planRequests: plan,
         phoneLinks: links,
+        deskAsks,
         shopOrders: shopIds,
         questions: countIds('q', questions),
         messages: countIds('m', messages),
       }),
-    [plan, links, shopIds, questions, messages],
+    [plan, links, deskAsks, shopIds, questions, messages],
   );
 
   // A new item rings once. What is there in the first 10 s after opening (the first answers from the
@@ -470,8 +477,6 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
     };
   }, [total]);
 
-  // R-593: what the panel knows about each alert's thing (logic/alertHandled.ts).
-  const { snapshot, today } = useCrm();
   const gymId = String(snapshot.gym.gymId);
   const factsVersion = useSyncExternalStore(subscribeAlertFacts, alertFactsVersion, alertFactsVersion);
   const facts = useMemo<Omit<AlertFacts, 'seenInfo'>>(() => {
@@ -528,8 +533,15 @@ export function NeedsYouCard() {
   const { session } = useAuth();
   const key = session?.online ? (session.ownerKey ?? null) : null;
   const [alerts, setAlerts] = useState<AlertState>(alertState);
+  // R-1097 1b (E23): a device where this sign-in turned alerts on, now blocked or failing to save (logic/pushKeepAlive).
+  const lost = usePushLost(key, session?.gymId ?? null);
+  const [lostBusy, setLostBusy] = useState(false);
+  const [lostNote, setLostNote] = useState<string | null>(null);
+  // Turned on again from here: say so once ("Alerts are on for this device.") instead of the card just vanishing.
+  const [lostOn, setLostOn] = useState(false);
   const lines = needsLines(items);
-  if (lines.length === 0) return null;
+  // E23: the line shows even when nothing else waits.
+  if (lines.length === 0 && !lost && !lostOn) return null;
 
   const open = (to: string) => {
     if (to.startsWith('#')) {
@@ -554,10 +566,29 @@ export function NeedsYouCard() {
     }
   };
 
+  // E23: "Turn on alerts on this device" again, the same call as the alerts card (it sets the marker anew on success).
+  const turnOnAgain = async () => {
+    if (!key) return;
+    setLostBusy(true);
+    setLostNote(null);
+    try {
+      const r = await turnOnPush(key);
+      setAlerts(alertState());
+      setLostOn(r === 'on');
+      if (r !== 'on' && r !== 'blocked') setLostNote(PUSH_WORDS.failed);
+    } catch (e) {
+      console.warn('[needs] alerts on this device not turned on again', e);
+      setLostNote(PUSH_WORDS.failed);
+    } finally {
+      setLostBusy(false);
+    }
+  };
+
   const small = { margin: 0, fontFamily: font.body, fontSize: 13, lineHeight: 1.5, color: color.inkSecondary } as const;
   return (
     <Card style={{ marginBottom: space.lg, borderColor: color.critical }}>
       <h2 style={{ margin: 0, fontFamily: font.display, fontSize: 18, color: color.ink }}>{W.title}</h2>
+      {lines.length > 0 ? (
       <ul style={{ listStyle: 'none', margin: `${space.sm}px 0 0`, padding: 0, display: 'grid', gap: space.xs }}>
         {lines.map((l) => (
           <li key={l.kind}>
@@ -584,7 +615,24 @@ export function NeedsYouCard() {
           </li>
         ))}
       </ul>
-      {alerts === 'default' ? (
+      ) : null}
+      {lost === 'blocked' ? (
+        <p style={{ ...small, marginTop: space.sm }} data-push-lost="blocked">
+          {PUSH_WORDS.blocked}
+        </p>
+      ) : lost === 'off' ? (
+        <div style={{ marginTop: space.sm, display: 'grid', gap: space.xs }} data-push-lost="off">
+          <p style={small}>{PUSH_WORDS.off}</p>
+          {lostNote ? <p style={small}>{lostNote}</p> : null}
+          <div>
+            <Button variant="ghost" data-testid="needs-push-turn-on" disabled={lostBusy} needsInternet onClick={() => turnOnAgain()}>
+              {PUSH_WORDS.turnOn}
+            </Button>
+          </div>
+        </div>
+      ) : lostOn ? (
+        <p style={{ ...small, marginTop: space.sm }}>{PUSH_WORDS.on}</p>
+      ) : alerts === 'default' ? (
         <div style={{ marginTop: space.sm, display: 'grid', gap: space.xs }}>
           <p style={small}>{W.alertsOff}</p>
           <div>

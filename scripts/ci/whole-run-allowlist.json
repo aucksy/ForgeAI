@@ -63,7 +63,6 @@
     "store-steps.yaml": "Play listing screenshot flow (apps/mobile/qa/run-store-shots.sh, store-shots.yml): makes store pictures on a seeded history, not a test; never part of a release (its own header).",
     "sub-ios-inuse-close.yaml": "iPhone sub-flow, called only by the iPhone flows (iOS simulator, .github/workflows/ios.yml); it drives the iPhone build and cannot run on the Android emulator.",
     "sub-ios-rest-short.yaml": "iPhone sub-flow, called only by the iPhone flows (iOS simulator, .github/workflows/ios.yml); it drives the iPhone build and cannot run on the Android emulator.",
-    "tour-first-run.yaml": "Picture tour of the first-launch screens (part utour, only=utour, owner 14 Nov 2026): not a test, pictures only.",
     "uat-rel-f59-ready.yaml": "Muscles ready / Quick workout UAT: the owner switched the feature off (R-372, 5 Nov 2026) and the runner no longer calls it. Back in the uat chain with the feature, or delete the flow.",
     "uat-rel-r458-staff-door.yaml": "Gym staff sign-in card UAT (part u458): the card is hidden (STAFF_DOOR_ON false, owner R-493, 14 Nov 2026) and the part skips itself. Back into part_uat and UAT_SPLIT when the card is switched on.",
     "watchlock-p1.yaml": "Watch lock test, phone half (watch-lock.yml, scripts/ci/watch_lock_phone.sh): the phone's watch sync is switched off and each step's watch data goes to the watch half; a phone and a watch cannot be paired in CI, so it cannot run in the phone-only whole run.",

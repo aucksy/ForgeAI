@@ -39,6 +39,26 @@ appId: com.mettleup.app
       LAST: "QA"
       PHONE: "9876500031"
 - runFlow: sub-after-join.yaml
+# R-1099 F445 (1b, design W4): a completed verify lands on the Workout tab with "Your QA UAT Gym membership is
+# verified.", the tab's ONE notice until closed: left open it would hide the "added you" card checked below and the
+# one flow d waits for. "Got it" closes it. Part u239 starts from the demo (gate-demo.yaml), where the card never
+# shows (verifiedNote.ts), so only when it shows.
+- extendedWaitUntil:
+    visible:
+      id: "workout-verified-note"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "workout-verified-note"
+    commands:
+      - tapOn:
+          id: "workout-verified-close"
+      - extendedWaitUntil:
+          notVisible:
+            id: "workout-verified-note"
+          timeout: 10000
 - openLink: "mettleup://qa-plan?find=off"
 - tapOn:
     text: "^Gym$"

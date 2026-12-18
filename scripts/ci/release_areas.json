@@ -251,6 +251,10 @@
         "apps/mobile/src/app/settings/watch.tsx",
         "apps/mobile/src/lib/watchDiag.ts",
         "apps/mobile/src/components/WatchInstallCard.tsx",
+        "apps/mobile/src/components/WatchOfferCard.tsx",
+        "apps/mobile/src/components/WatchPicture.tsx",
+        "apps/mobile/src/tracker/services/qaWatch.ts",
+        "apps/mobile/src/app/qa-watch.tsx",
         "apps/mobile/src/components/WatchUpdatePrompt.tsx",
         "apps/mobile/src/components/feedback/WatchLogSwitch.tsx"
       ],

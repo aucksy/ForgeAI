@@ -22,8 +22,23 @@ export async function readKeptMembership(memberId: string): Promise<{ answer: Me
   }
 }
 
-export async function keepMembership(memberId: string, answer: MembershipAnswer): Promise<void> {
+/**
+ * True when the answer kept before had her desk request waiting (1b, `deskAsk`) and the new one says she is a member:
+ * the desk added her. PURE.
+ */
+export function deskAddedHer(before: MembershipAnswer | null | undefined, now: MembershipAnswer): boolean {
+  return !!before && !before.ok && !!before.deskAsk && now.ok;
+}
+
+/**
+ * Keep the newest answer. R-1099 F445 (design W6, critic A2): every reader saves through here (syncGymReminders,
+ * PlanEndsCard, MembershipCard, shop/deskAskFront.ts), so whichever reads first after the desk added her shows the
+ * Workout tab's "Your {gym} membership is verified." card. `quiet` (MembershipCard, read on the Gym tab itself, W9):
+ * no card.
+ */
+export async function keepMembership(memberId: string, answer: MembershipAnswer, opts?: { quiet?: boolean }): Promise<void> {
   try {
+    const before = opts?.quiet ? null : await readKeptMembership(memberId);
     // Kept in the server's own shape, so the same reader checks it when it is read back. R-1014: every field
     // (waiting, declined, the desk), so the offline card says what the online one said.
     const raw = membershipToRow(answer);
@@ -31,6 +46,10 @@ export async function keepMembership(memberId: string, answer: MembershipAnswer)
     // F56 MettleUp Plus (R-461): a plan or pass on the gym's list gives every feature free.
     const { noteMembership } = await import('@/plan/memberPlanStore');
     noteMembership(memberId, answer);
+    if (deskAddedHer(before?.answer, answer)) {
+      const { showVerifiedNote } = await import('./verifiedNote');
+      showVerifiedNote(answer.gymName);
+    }
   } catch (e) {
     console.warn('[ForgeErr] membership: keeping the answer', e);
   }

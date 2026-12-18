@@ -49,6 +49,7 @@ import { inviteJoinView, inviteProgress, JOIN_VERIFIED_WORDS, laterPlan } from '
 import { showLaterNote } from '@/onboarding/laterNote';
 import { clearPendingGym, doorStartName, readPendingGym, savePendingGym, type PendingGym } from '@/onboarding/pendingGym';
 import { useGymShop } from './gymStore';
+import { showVerifiedNote, verifyPathAfterJoin } from './verifiedNote';
 import { takePendingInvite } from './pendingInvite';
 import { sendPendingTick } from './termsTickRun';
 import { leave, shopInputStyle } from './ShopParts';
@@ -193,7 +194,8 @@ export function InviteScreen() {
     // D7: the same tick as "Continue with Google": remembered, so a later sign-in does not ask again.
     if (!quiet) void saveTermsAgreed(true);
     // R-782: read before the join, which hands a waiting Find my gym proof in (that member needs no pop-up).
-    const hadProof = proofWaiting();
+    // Review of 1b: only a proof for THIS gym counts (a proof for gym A never skips the verify of gym B).
+    const hadProof = proofWaiting() && (foundForJoin()?.joinCode ?? '').toUpperCase() === String(code ?? '').toUpperCase();
     const joinName = quiet?.name ?? name;
     const words = await joinFromInvite(code, joinName);
     setBusy(false);
@@ -213,17 +215,24 @@ export function InviteScreen() {
       router.dismissAll();
       // replace, not navigate: if Connect your gym was the first page (the app opened on it), it goes too.
       router.replace('/workout');
+      // R-1099 F445 (design W1, W4, critic B1): the verified card comes from findGymApi.claimIfJoined, only once the
+      // Find my gym proof really linked her to THIS gym (review of 1b: a waiting proof may be for another gym).
       return null;
     }
     // R-917: not linked yet (no Find my gym proof handed in): "Verify your gym membership" next, once, never the old
     // pop-up. It goes on to where a join went before (the check-in poster's check-in, or the Workout tab).
+    // R-1099 F445 (design W3): opened from the Gym tab's remembered-gym card (`from=door`), a verify that completes
+    // goes back to the Gym tab (`from=gym`).
     if (!hadProof) {
       const then = Array.isArray(params.then) ? params.then[0] : params.then;
-      router.replace((then === 'checkin' ? '/verify-gym?then=checkin' : '/verify-gym') as never);
+      router.replace(verifyPathAfterJoin({ checkIn: then === 'checkin', fromDoor }) as never);
       return null;
     }
     // C6-16: opened from the check-in poster → straight back to the check-in, not the Shop.
-    router.replace(afterJoinPath(code, params.then));
+    const to = afterJoinPath(code, params.then);
+    router.replace(to);
+    // R-1099 F445 (design W4, critic B1): the verified card comes from findGymApi.claimIfJoined once the proof linked
+    // her to THIS gym (review of 1b), never from here.
     return null;
   };
 
@@ -254,6 +263,22 @@ export function InviteScreen() {
     if (to !== '/workout') return router.replace(to as never);
     requestGymSection('gym');
     router.replace('/shop');
+  };
+
+  /**
+   * R-1099 F445 (design W4): the held join was verified. Opened from the Gym tab's remembered-gym card (`fromDoor`):
+   * back to the Gym tab, as before. Else the check-in it came for, or the Workout tab with "Your {gym} membership is
+   * verified." (critic B4: the held join's gym name first).
+   */
+  const toVerified = (): void => {
+    if (fromDoor) return toGym();
+    const gymName = useGymFirst.getState().held?.gymName ?? useGymShop.getState().link?.gymName ?? '';
+    clearJoined();
+    void clearPendingGym();
+    showBackupNoteOnce();
+    const to = code ? afterJoinPath(code, params.then) : '/shop';
+    router.replace(to as never);
+    if (to === '/workout') showVerifiedNote(gymName);
   };
 
   /** "Verify later" (D1): never a join. The held join goes, the gym is remembered for the Gym tab door. */
@@ -307,8 +332,8 @@ export function InviteScreen() {
   );
 
   useEffect(() => {
-    if (heldHere && step === 'found') toGym();
-    // toGym only reads the route and the code.
+    if (heldHere && step === 'found') toVerified();
+    // toVerified only reads the route and the code.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [heldHere, step]);
 

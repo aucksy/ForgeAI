@@ -31,6 +31,7 @@ import { PlanEndsCard } from '@/shop/PlanEndsCard';
 import { GymAddedYouCard } from '@/shop/GymAddedYouCard';
 import { WatchInstallCard } from '@/components/WatchInstallCard';
 import { StraightInNoteCard } from '@/onboarding/components/StraightInNoteCard';
+import { VerifiedNoteCard } from '@/shop/VerifiedNoteCard';
 import { Card, GhostButton, Screen, askConfirm } from '@/components/ui';
 import { UndoBarSpot } from '@/components/UndoBarSpot';
 import { todayISO } from '@/lib/date';
@@ -152,6 +153,9 @@ export default function WorkoutScreen() {
     setRestDay(day);
     restNoticesToday(day).catch((e: unknown) => console.warn('[notices] could not save the rest day', e));
   }, []);
+  // R-1099 F445 (design W7, critic B3): closing "Your {gym} membership is verified." is closing a fact, not an offer:
+  // it never holds the watch, backup and safekeep cards back a day. The card's own want(false) re-picks the notice.
+  const verifiedClosed = useCallback(() => undefined, []);
   // Phone test run 38144864717: a read that failed even after its retries (Up next or the week's
   // count) — read again when the app is back in front or after the next save.
   const [readFailed, setReadFailed] = useState(false);
@@ -423,6 +427,8 @@ export default function WorkoutScreen() {
               </Card>
             </Pressable>
           ) : null}
+          {/* R-1099 F445: a verify that completed (or the desk's add): "Your {gym} membership is verified.", once. */}
+          <VerifiedNoteCard hidden={notice !== 'verified'} onWant={want('verified')} onDone={verifiedClosed} />
           {/* R-942: the account sign-in was lost, so the backup stopped: Sign in again, or Not now for 3 days. */}
           <BackupStoppedCard hidden={notice !== 'backupStopped'} onWant={want('backupStopped')} onDone={noticeClosed} />
           {/* R-587 review: straight into the gym: what the app picked for the member, and where to change it. */}

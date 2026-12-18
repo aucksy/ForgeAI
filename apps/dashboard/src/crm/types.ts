@@ -383,6 +383,12 @@ export interface Enquiry extends GymScoped {
    */
   declined?: EnquiryDeclined | null;
   /**
+   * R-1082 (change 1b, desk-adds-missing-member): set by the gym server (member_ask_desk) when a member whose verified
+   * number is not on the gym's list tapped "Ask the desk to add me" in the app. Absent on every enquiry the desk typed.
+   * Read it through logic/deskAsk.ts `deskAskOf`.
+   */
+  deskAsk?: EnquiryDeskAsk | null;
+  /**
    * R-653 (supabase 0123): set by the gym server on an enquiry a web form made ("Ask the gym", "Bring a friend", the
    * web page chat): the number was typed and nobody confirmed it. Never on Join online. Read it through
    * logic/numberNotChecked.ts `numberNotChecked`.
@@ -478,6 +484,21 @@ export interface EnquirySelfJoin {
    * amount is 0; the desk picks the plan when they join. They may visit from `startsOn` to `endsOn` (both included).
    */
   trial?: EnquirySelfJoinTrial | null;
+}
+
+/**
+ * R-1082: a member's request from the app to be added to the gym's list (design E1). `appMember` and `name` are removed
+ * by the nightly keep rule after 30 days (E18), so both may be missing.
+ */
+export interface EnquiryDeskAsk {
+  /** When she last asked (ms). */
+  at: number;
+  /** Her app entry (gym_members.member_id); null after the 30-day tidy. */
+  appMember: string | null;
+  /** Her name in the app; null after the 30-day tidy. */
+  name: string | null;
+  /** The list member that already has this number but whose plan ended too long ago to link (or null). */
+  oldRecord: string | null;
 }
 
 /** F210: a free trial picked on the "Become a member" page. */

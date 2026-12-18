@@ -106,6 +106,26 @@ export function pushFromData(raw: unknown): PushNotice | null {
 }
 
 /**
+ * R-1099 F445 (design W5, W10): the note kind a tapped notification carries (`push`, deploy/hq/push.js), with the same
+ * walk as pushFromData (the data map, its `body` / `dataString` JSON, content.data). The first `push` string of
+ * lowercase letters and underscores (1-30) wins; null when none. F444's iPhone tap reader uses it too. PURE.
+ */
+export function noteKindFromTap(raw: unknown): string | null {
+  const seen = new Set<unknown>();
+  const queue: unknown[] = [raw];
+  while (queue.length > 0) {
+    const r = asRecord(queue.shift());
+    if (!r || seen.has(r)) continue;
+    seen.add(r);
+    if (typeof r.push === 'string' && /^[a-z_]{1,30}$/.test(r.push)) return r.push;
+    for (const k of ['data', 'body', 'dataString', 'content', 'request', 'notification']) {
+      if (k in r) queue.push(r[k]);
+    }
+  }
+  return null;
+}
+
+/**
  * R-590: is this push one the library shows on "Messages from your gym" (deploy/hq/push.js CHANNEL_ID)? True for
  * every gym push, including a member's own notes (gym_reply, a pause answered, an order ready) and the MettleUp
  * team's reply, which pushFromData does not count. Same walk as pushFromData. PURE.

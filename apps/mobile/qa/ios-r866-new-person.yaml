@@ -5,8 +5,8 @@
 # WhatsApp does once the app is installed). R-1059 (D1, D21): the welcome opens on the Quiet join screen "Verify your
 # gym membership" (behind the sign-in screen's "Other ways to start" in this test build, ios-sub-welcome-quiet.yaml); the
 # person fills it and taps "Join and verify with WhatsApp". The join waits for the WhatsApp proof: the test build's
-# 'joinProof' stand-in (mettleup://qa-plan?find=found, said on screen) answers "found", so the app opens on the Gym
-# tab with no setup questions. A real App Store install cannot be done in the cloud (the iPhone app is not on the App
+# 'joinProof' stand-in (mettleup://qa-plan?find=found, said on screen) answers "found", so the app opens on the Workout
+# tab with "Your <gym> membership is verified." (R-1099 F445) and no setup questions. A real App Store install cannot be done in the cloud (the iPhone app is not on the App
 # Store yet): that part is the owner's 2-minute check on the R-866 card.
 # Pictures ios-80..84 (the evidence is reading them).
 appId: com.mettleup.app
@@ -60,11 +60,16 @@ appId: com.mettleup.app
           index: 0
 - waitForAnimationToEnd:
     timeout: 3000
-# The found member lands on the Gym tab: the gym's name, no setup questions (R-1059 B1).
+# R-1099 F445 (1b, design W1/W2): the found member lands on the Workout tab with "Your QA Invite Gym membership is
+# verified.", no setup questions (R-1059 B1).
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "workout-verified-note"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^QA Invite Gym$"
+      FIND: "^Your .* membership is verified\\.$"
 - assertNotVisible: 'Kilograms or pounds[?]'
 - assertNotVisible: "^Build muscle$"
 - assertNotVisible: "^Your number is not on the list$"

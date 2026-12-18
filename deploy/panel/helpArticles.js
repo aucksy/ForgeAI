@@ -238,6 +238,20 @@ export const ALL_HELP_ARTICLES = [
       'The request shows on Today under "Joined online". When they come in, tap "Make member": one form opens with their details, the plan they picked and the payment. Type what they paid and tap "Approve and make member". To say no, tap "Decline".',
   },
   {
+    // R-1082 (1b desk-adds-missing-member, F425): the "Members not on your list" card on Today (DeskAskCard.tsx).
+    id: 'member-not-on-your-list',
+    who: 'owner',
+    title: 'A member says their number is not on your list',
+    text:
+      'Members whose number is not on your list can tap "Ask the desk to add me" in the app. ' +
+      'Their name and verified number show on Today under "Members not on your list", and the bell tells you. ' +
+      '"Add as member" opens the Add member form, filled in. Pick their plan and save. ' +
+      'If someone with the same name has another number, the owner can tap "Update number on this record" to use the verified number. ' +
+      'If the number is on an old record, tap "Open record" and sell a plan there. ' +
+      'The member\'s app then shows their membership. ' +
+      '"Close as not a member" closes the request, and their app offers "Become a member".',
+  },
+  {
     id: 'join-pay-online-admin',
     // R-555: shown with its feature (the Worker's JOIN_PAY switch), held off until the owner's payment sweep passes.
     onlyWhen: 'JOIN_PAY',
@@ -567,6 +581,23 @@ export const ALL_HELP_ARTICLES = [
       'apps/mobile/src/app/connect-gym.tsx',
       'apps/mobile/src/app/verify-gym.tsx',
     ],
+  },
+  {
+    // R-1082 (1b desk-adds-missing-member): F425 "Ask the desk to add me" and F445 the Workout tab after the verify.
+    // Not in join-your-gym: that article is at the 120-word cap, and these lines are true only from the app release.
+    id: 'verify-or-ask-the-desk',
+    unreleased: 'R-1082 1b: Ask the desk to add me and the Workout tab landing arrive with the app release; delete this line in that release.',
+    who: 'member',
+    title: 'After you verify your gym membership, or if your number is not on the list',
+    text:
+      'After you verify your gym membership, the app opens on the Workout tab, ready for your workout. ' +
+      'A note at the top says your membership is verified, with "See your membership". ' +
+      'If you started on the Gym tab, you return there. ' +
+      'Not on the list? Tap "Ask the desk to add me". You will see it in the app as soon as the desk replies. ' +
+      'We send your name and verified number to your gym. ' +
+      'Until then, the Gym tab shows your request. Tap "Try again" to see if the desk added you. ' +
+      'If the desk cannot find your membership, the app says what to do next. ' +
+      'If you are under 18, talk to the front desk instead.',
   },
   {
     id: 'my-membership',
