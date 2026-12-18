@@ -111,5 +111,12 @@ d. **Chat reports: help-article words and the What's new stability flag were fou
    5.11 and design A5.1 (a plain node and Python run before the push and after a merge of main; replaces finding them
    in land CI).
 
+f. **Chat report (3rd of its kind, F438 CI run 50334907888, about 15 min): a test pinned an exact app line, the app
+   line changed in the same branch, and the stale-test / changed-words guard (R-895 / R-1050 family, plain Python,
+   no packages) caught it only in CI.** Fix in plan: new task 5.11 also runs that guard on the pushed diff before
+   the push (and after a merge of main), and task 5.3 gives its step a READS list holding apps/mobile/src/ and the
+   test folders, so task 5.4 rule (1) runs it whenever a push changes an app line. Replaces: finding a pinned stale
+   line in CI.
+
 e. **Database tests (supabase/tests) have no try-out path** (no local database). Not in 12a's scope: added under
    tasks.md "## Open from build" as a question for 12b.
