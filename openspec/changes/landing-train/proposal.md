@@ -259,7 +259,8 @@ rebase while phone tests run) were dropped, and G was added (see Gate).
    lock is the commit of C's tests, so it comes after both.
 3. One time-lost row for it, added in the same commit.
 4. The land/flaky-fence rows (TF-121, TF-124) are never touched. The flaky-fence change's owner chat is told that run
-   50012002281 is in both TF-124 and the new row.
+   50012002281 is in both TF-124 and the new row. (Design step, 18 Dec 2026: flaky-fence landed and its TF-124 is
+   TF-136 on main; main tops at TF-137 after change 10 landed. The rule is the same; the design names the new ids.)
 5. Raise one tracker row for the "database call rejected" line (NativeDatabase.prepareAsync rejected; 3 jobs on
    17 Dec: UATR438B on land/flaky-fence 49940420957, UATPICS on F408 50036727912, P2A on land/start-as-new-member
    50056730557) as a possible app bug. It is not excused and not fixed here.

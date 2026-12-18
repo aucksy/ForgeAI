@@ -324,7 +324,7 @@ lock the commit of the allow rule's tests.
 #### Scenario: the row's id
 - **WHEN** the row is added
 - **THEN** its id is one more than the highest fault id on main and on every land/ branch at that moment (main tops at
-  TF-134 on 18 Dec 2026)
+  TF-137 on 18 Dec 2026, after flaky-fence and change 10 landed)
 
 #### Scenario: the row's cause
 - **WHEN** the fault-log check reads the row
@@ -344,8 +344,9 @@ lock the commit of the allow rule's tests.
 
 #### Scenario: the flaky-fence rows stay as they are
 - **WHEN** the new row is added
-- **THEN** TF-121 and TF-124 are not touched, and the flaky-fence change's owner chat is told that run 50012002281 is
-  in both TF-124 and the new row
+- **THEN** TF-121 and TF-136 (the flaky-fence row first written as TF-124, renumbered when that change landed on
+  18 Dec 2026) are not touched, and the flaky-fence change's owner chat is told that run 50012002281 is in both
+  TF-136 and the new row
 
 #### Scenario: the database call rejected line is not in the row
 - **WHEN** the row is added
@@ -374,6 +375,12 @@ R-884.
 - **WHEN** any red row is APP BUG, on land/x, main or any other branch
 - **THEN** the re-run robot does not re-run, and its reason says a crash that passes once is still a bug
 
+#### Scenario: a crash-scan app bug read from the job log
+- **WHEN** a red job's log holds the piece's own label line "[label] APP BUG crash scan: CAUGHT ERROR (UATPICS):
+  ... '[ForgeErr] start/account' NativeDatabase.prepareAsync rejected" (a label whose flow name has a space)
+- **THEN** the re-run robot labels that job APP BUG and does not re-run (today the job-log reader skips label lines
+  whose flow name has a space)
+
 #### Scenario: a later attempt, a newer run or a fork
 - **WHEN** the red run is attempt 2 or later, a newer run of the same workflow is on the branch, or the run comes from
   a fork
@@ -399,13 +406,20 @@ still get its time-lost row the same day.
 
 ### Requirement: The robot shows a re-run while it goes
 While the newest run of a phone item is attempt 2 or later and still going, the landing robot SHALL wait and show
-"<item>: re-running its red jobs by itself (attempt <n>)". The re-run robot's header and its "No re-run" reasons SHALL
-state the rule for land/ branches and for other branches.
+"<item>: re-running its red jobs by itself (attempt <n>)" when GitHub's own bot started that attempt, or "<item>:
+re-running its red jobs (attempt <n>, started by <login>)" otherwise. The re-run robot's header and its "No re-run"
+reasons SHALL state the rule for land/ branches and for other branches.
 
 #### Scenario: a re-run is going
 - **WHEN** the newest run of a branch's phone item is attempt 2 and still going
 - **THEN** the robot waits, neither lands nor starts the item again, and shows "<item>: re-running its red jobs by
   itself (attempt 2)"
+
+#### Scenario: a person re-ran it
+- **WHEN** the newest run of a branch's phone item is attempt 2, still going, and its triggering actor is a person
+  (for example aucksy, after a named cancel)
+- **THEN** the robot waits and shows "<item>: re-running its red jobs (attempt 2, started by aucksy)", never "by
+  itself"
 
 #### Scenario: the re-run passes
 - **WHEN** that attempt 2 passes and the branch's other checks passed
