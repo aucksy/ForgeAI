@@ -248,10 +248,22 @@ def main(argv: list[str]) -> int:
     tools = sorted(p for p in paths if land.is_phone_tool(p))
     ios_qa = ios_names(pmap)
     ios_callers = {p: ios_callers_of(p, ios_qa) for p in changed}
-    refuse = lambda path: None  # noqa: E731  (task 1.13 wires today's records into `refusal`)
+    is_ios = lambda n: n in ios_qa or (n not in pmap and bool(F.ios_trial_name(n)))  # noqa: E731
+    # Task 1.13: today's records (UTC date) and the branch's change key feed `refusal`; --no-history skips the store.
+    import datetime as dt
+    import tryout_results as TR
+    today = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+    records = [] if "--no-history" in args else TR.day_records(today)
+    change = (land.change_key(base, head) or "") if records else ""
+    sha = git("rev-parse", head).strip()
+
+    def refuse(path):
+        if not records:
+            return None
+        kind = "ios" if path.startswith(IOS_DIR) or is_ios(path.rsplit("/", 1)[1]) else "android"
+        return refusal(path, TR.file_ids(kind, path, sha), change, records, today)
     out = plan(changed, affected, pmap, callers, tools, ios_callers, F.ios_trial_name,
-               ios_affected=list(fjson.get("ios") or []), refuse=refuse, pick_parts=F.pick_parts,
-               is_ios=lambda n: n in ios_qa or (n not in pmap and bool(F.ios_trial_name(n))))
+               ios_affected=list(fjson.get("ios") or []), refuse=refuse, pick_parts=F.pick_parts, is_ios=is_ios)
     steps = {}
     for path in changed:
         steps[path] = hunk_lines(git("diff", "-U0", f"{base}..{head}", "--", path))
