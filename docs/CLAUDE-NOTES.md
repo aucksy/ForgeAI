@@ -601,10 +601,3 @@ Objective by morning: Android v0.82.0 tagged + submitted to Play; iPhone v0.82.0
 Decision (mine, under that permission): iPhone goes to Apple AS IT STANDS (slice 1: no Plus, no buying, gym screens hidden, sign-in not required per docs/ios/APP-STORE-LISTING.md). R-881 slice 2 (gym journey on iPhone, OQ2 yes) = next version, not tonight.
 Runs: whole phone run 47667618700 (default, 0ec8436ad); journeys started on main. iPhone trial 47663984054. Usage 88% weekly (stop line 95%).
 Still only-him: passwords, captchas, 2FA codes, payments.
-
-## STATE 6 Dec 2026 ~20:15 IST main chat 7f322364 
-Chat compacts at 35% now; after it, read these notes before saying we never discussed or he never approved something.
-- Running helpers: R-872/R-910 helper (part D re-runs 47660842703 default, 47660859105 owner; TF-027 wrong test fixed); R-934 Screen.tsx bottom-bar fix on ~30 pages (owner unlocked Screen.tsx).
-- Done today: 0134 applied live (owner yes); R-917 switches stay ON; strip kept (owner yes); backlog row added (tracker page NOT yet republished: absorb + rebuild + publish owed).
-- Next: when R-934 and part D are green and main CI green -> ONE whole phone run via scripts/ci/qa_dispatch.py (api 34, default, now includes all ~231 flows, ~3 h/part) -> release_preflight -> lead a269a5b bumps on 4f08-child? NO: new run is on main tip, so bump on main tip, tag v0.82.0 quoting "Release android and complete IPhone work" (6 Dec ~08:20 IST) -> then swap in push-lock hook, land land/r929-fixes + trial 2.
-- Owner choices still open: R-915 red Remove/Archive stacking; R-911 gym-code removals; R-881 OQ2.
