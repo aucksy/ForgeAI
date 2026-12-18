@@ -360,7 +360,7 @@ appId: com.mettleup.app
       Proof: test_tryout_workflow.py class DeviceQaTryoutInputs, 10 cases (red at commit 6e4604bd4: 5 failures and
       3 errors; green after: 20 tests OK). The profile case is vacuous until task 1.16 fills the calling jobs.
 
-- [ ] 1.7 The copy layout: scripts/ci/tryout_soften.py `--out` writes `<out>/apps/mobile/qa/` (the whole qa folder),
+- [x] 1.7 The copy layout: scripts/ci/tryout_soften.py `--out` writes `<out>/apps/mobile/qa/` (the whole qa folder),
       `<out>/.maestro/ios/` (the whole folder) and the symlinks `<out>/scripts`, `<out>/apps/mobile/app.json`,
       `<out>/apps/mobile/src` to the workspace; proof: new test scripts/ci/test_tryout_copy.py.
       Spec: "A try-out softens steps only in its own copy, in sections" (scenario "git stays as pushed"). Rows: F438
@@ -370,8 +370,11 @@ appId: com.mettleup.app
       scripts/ci/qa_label.py, apps/mobile/app.json, apps/mobile/src/shop/staffDoor.ts, scripts/ci/qa_label_selftest);
       (b) runs the copy builder on a temp folder holding 2 flows and checks `git status --porcelain` of the repo is
       unchanged and the original flow files are byte for byte the same.
+      Built (19 Dec 2026): scripts/ci/tryout_soften.py `build` (COPIED, LINKED, `covered`); a link the OS refuses
+      (Windows without the symlink right) is copied instead. Proof: test_tryout_copy.py red at 698086d83, then 3 tests
+      OK (the runner reads exactly the 4 places named above, all covered).
 
-- [ ] 1.8 The wrap (design A1.5): scripts/ci/tryout_soften.py softens each tried flow and writes
+- [x] 1.8 The wrap (design A1.5): scripts/ci/tryout_soften.py softens each tried flow and writes
       tryout-manifest.json; proof: new test scripts/ci/test_tryout_soften.py.
       Spec: "A try-out softens steps only in its own copy, in sections" (scenarios "one missed step no longer wrecks
       the rest", "an unchanged shared sub-flow stays strict inside", "a changed shared sub-flow is softened inside",
@@ -398,6 +401,15 @@ appId: com.mettleup.app
       and the exact words above. Fixture: `git show f1ea21116:apps/mobile/qa/uat-rel-f438a-pick.yaml >
       scripts/ci/tryout_fixtures/f438a-pick-f1ea2111.yaml` (1131 lines; the fixtures folder is outside every flow
       glob).
+      Built (19 Dec 2026): tryout_soften.py `soften_text`, `build`, `patch_runner`, `main` (`--flows --base --out`,
+      plus `--manifest` (default qa-out/tryout-manifest.json, so the shard's qa-out upload carries it; also written to
+      <out>/tryout-manifest.json), `--root` and `--no-link` for tests). The manifest also lists `tried` (the --flows
+      list), so the report can tell a tried flow from an untried one. Every runFlow file reachable from a tried flow
+      is checked (paths holding `${` are skipped). YAML reads the wrapper's `true:` key as True; the manifest writes a
+      container's `when` with the key "true". Proof: test_tryout_soften.py red at 9ef4b8204 (20 errors), then 20
+      tests OK, including (g) run in bash on the real runner's gate_flow and uat_flow (untried b-red.yaml and
+      c-red.yaml log "try-out: red, not this branch's flow:", uat-a.yaml and uat-d.yaml still run, status stays 0;
+      control: today's runner logs "already failed on this try" and skips uat-a.yaml).
       (g) DECIDED (testing chat, 19 Dec 2026, "## Open from build" (9) and (11) A): a red flow from another branch in
       the same part cannot hide this branch's flows. In an Android try-out round an untried flow (not in the
       `--flows` list) still runs, so seeds (gate-demo.yaml, uat-rel-1-seed.yaml) and earlier flows of the part make
@@ -410,7 +422,7 @@ appId: com.mettleup.app
       runner, with the other (untried) flow red, still runs the named flow (its log holds the `try-out: red, not this
       branch's flow:` line for the untried flow and no "already failed on this try" line).
 
-- [ ] 1.9 Sections and the 3-warning stop (design A1.6) in scripts/ci/tryout_soften.py; proof: section cases in
+- [x] 1.9 Sections and the 3-warning stop (design A1.6) in scripts/ci/tryout_soften.py; proof: section cases in
       scripts/ci/test_tryout_soften.py.
       Spec: "A try-out softens steps only in its own copy, in sections" (scenarios "a flow with no section marks",
       "iPhone sections", "one missed step no longer wrecks the rest"). Rows: F438 reds 2 to 6.
@@ -423,6 +435,9 @@ appId: com.mettleup.app
       `#section: x`, `# sections: x` and `  - tapOn: "# section: x"` do not; header hand lines `# ---------- x`
       matches, 9 dashes, dashes with no name and `  - assertVisible: "# ---------- x"` do not; an iPhone flow from
       .maestro/ios with a `# section:` line gets the reset at that line.
+      Built (19 Dec 2026) in tryout_soften.py (MARK, HEADER, `header_lines`, the section starts of `soften_text`;
+      steps before the first split form section 1 "start"). Proof: test_tryout_soften.py class Sections, 6 cases OK
+      (19 header lines, splits at 37, 510 and 1017, the reset right before each section's first step at its indent).
 
 - [ ] 1.10 iPhone (design A1.4), proof by the new test scripts/ci/test_tryout_ios.py: .github/workflows/ios.yml
       `workflow_call` inputs, the wrapper filter, the `ios-tryout` trial and the `# needs:` header in
