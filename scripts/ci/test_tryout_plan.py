@@ -146,6 +146,45 @@ class Selection(unittest.TestCase):
         self.assertEqual(out["android_flows"], [])
 
 
+class VersionLine(unittest.TestCase):
+    """Task 1.5, decision (10) A (testing chat, 19 Dec 2026): a change to the version line of apps/mobile/app.json
+    counts as a change to the What's new code (the list shows entries up to the app's version), so every flow that
+    reaches What's new is affected. TF-084 u198: 6e8e9a617 moved 0.82.0 to 0.83.0 and the plan named nothing."""
+
+    @staticmethod
+    def _git(before, after):
+        real = flows_to_check.git
+
+        def fake(*a, **k):
+            if a[:1] == ("show",) and a[1].endswith(":apps/mobile/app.json"):
+                v = before if a[1].startswith("b:") else after
+                return json.dumps({"expo": {"name": "MettleUp", "version": v}})
+            return real(*a, **k)
+        return fake
+
+    @classmethod
+    def setUpClass(cls):
+        with mock.patch.object(flows_to_check, "git", cls._git("0.82.0", "0.83.0")):
+            cls.rep = flows_to_check.report("b", "h", ["apps/mobile/app.json"])
+
+    def test_a_version_bump_reaches_every_whats_new_flow(self):
+        rep = self.rep
+        for f in ("uat-rel-f198-dots.yaml", "uat-rel-r336-update.yaml", "uat-rel-r401-whats-new.yaml",
+                  "uat-rel-r867-real-news.yaml"):
+            self.assertIn(f, rep["flows"], f)
+            self.assertIn("app version", rep["flows"][f][0])
+        self.assertIn("u198", rep["parts"])
+        self.assertNotIn("ios-save-to-gallery.yaml", rep["flows"])  # "What's new in Photos" is the iPhone's own
+        self.assertIn("apps/mobile/app.json", rep["files"])
+
+    def test_another_app_json_change_reaches_none(self):
+        with mock.patch.object(flows_to_check, "git", self._git("0.83.0", "0.83.0")):
+            self.assertFalse(flows_to_check.version_changed("b", "h"))
+        with mock.patch.object(flows_to_check, "git", self._git("0.82.0", "0.83.0")):
+            self.assertTrue(flows_to_check.version_changed("b", "h"))
+        self.assertFalse(flows_to_check.version_changed("", "h"))
+
+
 def _rec(run, test="apps/mobile/qa/uat-x.yaml", ids=("a", "b"), key="k1", verdict="2 faults found, first at step T2",
          profile="owner", date="2026-12-19"):
     return {"test": test, "file_ids": list(ids), "change_key": key, "verdict": verdict, "run_id": run,
