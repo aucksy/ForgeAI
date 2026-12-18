@@ -215,6 +215,14 @@ appId: com.mettleup.app
     timeout: 10000
 - takeScreenshot: ios-r917-${TAG}-09-waiting-edge-swipe
 # ================================================================ 4. Start again, then Verify later -> the Gym tab
+# TF-128 (trial 50161032353): 20 s after the last come-back the card changes on purpose (R-658, "We have not got your
+# message yet") and "Start again" moves down. A tap aimed at the old look just before the change landed on empty space
+# after it. Wait for the settled look first (at most 20 s on top of the come-back above).
+# in-view: the check's card replaces the join screen in the same place
+- extendedWaitUntil:
+    visible:
+      id: "wa-check-slow"
+    timeout: 40000
 - runFlow:
     file: sub-see.yaml
     env:
