@@ -380,7 +380,7 @@ that run's log shows its own green end line and no red end line for it.
 
 ### Requirement: The re-runs start side by side and the release waits for them
 
-The check SHALL pack the parts to re-run into at most 3 partial runs per phone (every A..R chain part in one run), give
+The check SHALL pack the parts to re-run into at most phone_gate.RERUN_RUNS (6) partial runs per phone (every A..R chain part in one run), give
 them as "only1;only2" in its report, and ask for a whole round when one run would take over 240 minutes.
 release_preflight.py SHALL start one run per item; for "fix-me list", "owner recheck" and "re-check" it SHALL start
 nothing. While a blocked lane's partial runs are queued or running on the release commit, the check SHALL wait (up to
