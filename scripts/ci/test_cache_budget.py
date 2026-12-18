@@ -109,6 +109,15 @@ class Workflows(unittest.TestCase):
         drop = next(s for s in land if "cache_budget.py --drop-landed" in str(s.get("run", "")))
         self.assertGreater(land.index(drop), names.index("Land what is green"))
 
+    def test_the_land_step_is_never_red_before_the_script_reaches_main(self):
+        # Land robot run 50366271021 (18 Dec 2026) went red: the step checks out the robot's commit (main), which did
+        # not hold cache_budget.py yet. Until it lands, the step says so and passes.
+        land = yaml.safe_load((WF / "land.yml").read_text(encoding="utf-8"))["jobs"]["land"]["steps"]
+        run = next(s for s in land if "cache_budget.py --drop-landed" in str(s.get("run", "")))["run"]
+        guard = run.find("[ -f scripts/ci/cache_budget.py ] ||")
+        self.assertGreater(guard, run.find('git checkout --quiet --force --detach "$ROBOT_SHA"'))
+        self.assertLess(guard, run.find("python3 scripts/ci/cache_budget.py --drop-landed"))
+
 
 if __name__ == "__main__":
     unittest.main()
