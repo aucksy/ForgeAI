@@ -1,15 +1,11 @@
 # member-signup
 
-User states that apply: new, returning (with a gym link, and with no gym link), signed out, unverified, verified (from
-Find my gym), offline, slow network, app killed mid-step, the name arriving after the screen draws. Not apply: paused, plan expired,
-request pending (change 1b), second phone (no new rule here; a second phone signs in as today).
-
 ## ADDED Requirements
 
 ### Requirement: Sign-in first, then the join screen (today)
-After sign-in with Google (Android and iPhone) or Apple (iPhone), a member with a gym code sees the join screen (the
-Quiet list: gym logo, heading, lead line, Name and Phone rows, Additional benefits, "Join and verify with WhatsApp").
-Joining waits for the WhatsApp proof (L5).
+After sign-in with Google (Android and iPhone) or Apple (iPhone), a member with a gym code SHALL see the join screen
+(the Quiet list: gym logo, heading, lead line, Name and Phone rows, Additional benefits, "Join and verify with
+WhatsApp"). Joining waits for the WhatsApp proof (L5).
 
 #### Scenario: still works: verified join from Find my gym
 - WHEN a member reaches the join screen from Find my gym with a fresh proof for this gym
@@ -20,9 +16,9 @@ Joining waits for the WhatsApp proof (L5).
 - THEN the screen says "Welcome back, {first}" and "Verify with WhatsApp", as today
 
 ### Requirement: The name from sign-in is filled in, also when it arrives late
-The first and last name from the Google or Apple answer fill the join screen's Name row, also when the answer arrives
-after the screen has drawn (the real Google sign-in marks the account signed in first). A box the member has typed in
-is never overwritten. They stay after the gym preview loads and after "Not your gym?" and back.
+The first and last name from the Google or Apple answer SHALL fill the join screen's Name row, also when the answer
+arrives after the screen has drawn (the real Google sign-in marks the account signed in first). A box the member has
+typed in is never overwritten. They stay after the gym preview loads and after "Not your gym?" and back.
 
 #### Scenario: Google name fills the join screen (new member, Android)
 - WHEN a new member scans a gym QR, installs, and signs in with a Google account named "Sita Sharma"
@@ -49,10 +45,11 @@ is never overwritten. They stay after the gym preview loads and after "Not your 
 - THEN the account is still signed in, the join screen shows again, and the name comes from the account (Google name kept in the account profile) or the held join
 
 ### Requirement: The join screen heading says what verifying unlocks
-For a new member and for a returning member with a gym link, the join screen heading on Android is "Verify your gym
-membership to unlock MettleUp Plus" with the lead "{gym} members get MettleUp Plus free while their gym plan is active."
-On iPhone (payments off, verifying unlocks nothing, L8) the heading is "Verify your gym membership" with the lead "Link
-the app to {gym} with one WhatsApp message." The gym logo stays. All other rows and the button stay.
+For a new member and for a returning member with a gym link, the join screen heading on Android SHALL be "Verify
+your gym membership to unlock MettleUp Plus" with the lead "{gym} members get MettleUp Plus free while their gym plan
+is active." On iPhone (payments off, verifying unlocks nothing, L8) the heading SHALL be "Verify your gym membership"
+with the lead "Send one WhatsApp message to verify your number and link the app to {gym}." The gym logo stays. All
+other rows and the button stay.
 
 #### Scenario: Android heading (owner's case F399)
 - WHEN a member reaches the join screen for Crispy Curves on Android
@@ -67,11 +64,10 @@ the app to {gym} with one WhatsApp message." The gym logo stays. All other rows 
 - THEN the heading stays "Join {gym}"
 
 ### Requirement: WhatsApp opens with no flash of the send view
-When the app opens WhatsApp by itself, the waiting card shows "Opening WhatsApp…" with a spinner and a small "Start
-again" until the app leaves (goes to the background, or turns inactive behind the iPhone "Open in WhatsApp?" prompt).
-If the app is still active in front 4 seconds later, the send view shows (the message to send,
-"Open WhatsApp", "Start again"). Back from WhatsApp: "Verifying your number…" for 20 seconds, then "We have not got your
-message yet" with "Open WhatsApp again". This holds on every screen that runs the WhatsApp step.
+When the app opens WhatsApp by itself, the waiting card SHALL show "Opening WhatsApp…" with a spinner and a small
+"Start again" until the app leaves (goes to the background, or turns inactive behind the iPhone "Open in WhatsApp?"
+prompt). If the app is still active in front 4 seconds later, the send view shows (the message to send, "Open
+WhatsApp", "Start again"). This holds on every screen that runs the WhatsApp step.
 
 #### Scenario: no send view before WhatsApp opens (owner's case F422)
 - WHEN the member taps "Join and verify with WhatsApp" and WhatsApp opens within 4 seconds
@@ -89,10 +85,6 @@ message yet" with "Open WhatsApp again". This holds on every screen that runs th
 - WHEN iPhone shows "Open in WhatsApp?" and the member waits 6 seconds before tapping Open
 - THEN "Opening WhatsApp…" stays (the app is inactive, not in front) and the send view never flashes
 
-#### Scenario: back without sending
-- WHEN the member comes back from WhatsApp without sending
-- THEN "Verifying your number…" shows for 20 seconds, then "We have not got your message yet" and "Open WhatsApp again"
-
 #### Scenario: save failed keeps the send view
 - WHEN the phone refused to save the running step (R-972)
 - THEN WhatsApp is not opened by itself and the send view shows at once with its keep-MettleUp-open line
@@ -102,8 +94,9 @@ message yet" with "Open WhatsApp again". This holds on every screen that runs th
 - THEN each shows the same opening, verifying and slow views
 
 ### Requirement: The number step uses "verify" words everywhere
-Every line a member, owner, desk person or trainer reads on the number step says "verify", "verifying" or "verified",
-in English and Hinglish, in the member app, the join web page and the panel sign-in (L7). "Check in" stays for visits.
+Every line a member, owner, desk person or trainer reads on the number step SHALL say "verify", "verifying" or
+"verified", in English and Hinglish, in the member app, the join web page and the panel sign-in (L7). "Check in"
+stays for visits.
 
 #### Scenario: app waiting lines
 - WHEN the member is back from WhatsApp
@@ -122,8 +115,8 @@ in English and Hinglish, in the member app, the join web page and the panel sign
 - THEN no line uses the old word for checking about the number (a test greps the files named in design.md "Words")
 
 ### Requirement: No saving line after the WhatsApp step on the join path
-After the proof, the join path shows "Verifying your number…" until it moves on. A line about the backup shows only
-if signing in with the proof failed, once, after landing in the app.
+After the proof, the join path SHALL show "Verifying your number…" until it moves on. A line about the backup shows
+only if signing in with the proof failed, once, after landing in the app.
 
 #### Scenario: no saving line (owner's case F421)
 - WHEN the member's proof arrives on the join screen
@@ -142,8 +135,8 @@ if signing in with the proof failed, once, after landing in the app.
 - THEN Settings still shows its saving line while it saves
 
 ### Requirement: Name and phone boxes offer the phone's saved details
-Every phone box in the member app asks for a phone number by its autofill hint (Android "tel", iPhone
-telephoneNumber). Every first, last and full name box asks for that name. The 10-digit rule stays (L11).
+Every phone box in the member app SHALL ask for a phone number by its autofill hint (Android "tel", iPhone
+telephoneNumber). Every first, last and full name box SHALL ask for that name. The 10-digit rule stays (L11).
 
 #### Scenario: every name and phone box carries its hint
 - WHEN the app's source is scanned
@@ -158,8 +151,8 @@ telephoneNumber). Every first, last and full name box asks for that name. The 10
 - THEN the box keeps "9876543210"
 
 ### Requirement: "Used MettleUp before?" is gone from the welcome
-The welcome shows no "Used MettleUp before? Bring back your workouts" link (L9; owner yes "Yes, remove it", 17 Dec 2026). Google and Apple sign-in bring workouts
-back (L12).
+The welcome SHALL NOT show the "Used MettleUp before? Bring back your workouts" link (L9; owner yes "Yes, remove it",
+17 Dec 2026). Google and Apple sign-in bring workouts back (L12).
 
 #### Scenario: no returning link
 - WHEN a signed-out member opens the app (store build or QA build)
@@ -172,3 +165,11 @@ back (L12).
 #### Scenario: still works: an old phone-number account signs in
 - WHEN a member whose old account is a phone-number account taps the restore screen's phone button
 - THEN the phone sign-in opens and the account comes back (privacy notice promise), as today
+
+### Requirement: Back from WhatsApp, the app says it is verifying
+Back from WhatsApp, the app SHALL show "Verifying your number…" for 20 seconds, then "We have not got your message
+yet" with "Open WhatsApp again", on every screen that runs the WhatsApp step.
+
+#### Scenario: back without sending
+- WHEN the member comes back from WhatsApp without sending
+- THEN "Verifying your number…" shows for 20 seconds, then "We have not got your message yet" and "Open WhatsApp again"

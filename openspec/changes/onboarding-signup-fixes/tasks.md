@@ -91,7 +91,7 @@ Build note 6: 1.12: the two new help sentences push "Join your gym in the app" t
 Build note 7: Spec wording to fix before verify (no code change): gym-join-link "wrong code" says any phone gets 404, but design
   D12 sends an iPhone to TestFlight before the gym lookup (the tests pin D12); member-signup's requirement text gives
   the old iPhone lead ("Link the app to {gym} with one WhatsApp message.") while its scenario and design D3 give
-  "Send one WhatsApp message to verify your number and link the app to {gym}." (built).
+  "Send one WhatsApp message to verify your number and link the app to {gym}." (built). Fixed 18 Dec 2026 in the strict spec pass (openspec validate --strict: valid).
 
 Build note 8: 3.2 signin.ts line 514 now reads "a WhatsApp verify is not enough" (the plan's literal swap); better English is
   "a WhatsApp verification". Panel line, owner-facing.

@@ -1,18 +1,12 @@
 # gym-join-link
 
-States that apply: Android real browser (Chrome, and Chrome tabs opened by Google Lens or the Google app), Android
-in-app browser (a web view: user agent with "; wv)", e.g. WhatsApp, Instagram), iPhone/iPad, computer, link preview bot,
-wrong code, app installed (Android App Link), Play production not ready. Not apply: member account states (the link
-runs before the app).
-
 ## ADDED Requirements
 
 ### Requirement: The gym link by phone kind
-/j/{code} (the gym QR and the invite link) sends Android Chrome to Google Play with the gym in the install referrer,
-sends every iPhone to the TestFlight public link (owner decision, 17 Dec 2026) until the App Store address is set,
-keeps today's gym page for Android in-app browsers, the QR page for a computer, and the preview page for a link
-preview bot (L1, L2). The Android switch turns on only when the public Play production app is 0.83.0 or newer. The
-iPhone link is set only when a build with this change has passed Apple's beta review.
+/j/{code} (the gym QR and the invite link) SHALL send Android Chrome to Google Play with the gym in the install
+referrer when JOIN_LINK_PLAY is on, and every iPhone to the TestFlight public link (owner decision, 17 Dec 2026) when
+IPHONE_TEST_URL is set and the App Store address is not. It SHALL keep today's gym page for Android in-app browsers,
+the QR page for a computer, and the preview page for a link preview bot (L1, L2).
 
 #### Scenario: Android browser goes to Play (owner's case F398)
 - WHEN an Android phone opens /j/CRISPY in Chrome (the camera's QR scan) and the switch is on
@@ -27,10 +21,6 @@ iPhone link is set only when a build with this change has passed Apple's beta re
   and the App Store address is empty
 - THEN the answer is a 302 to https://testflight.apple.com/join/g6kf32E3; /app does the same
 
-#### Scenario: iPhone before the test build is approved
-- WHEN IPHONE_TEST_URL is empty (task 4.3 has not found an APPROVED build with this change)
-- THEN an iPhone gets today's gym page ("Become a member" on the web, and the front desk line)
-
 #### Scenario: a wrong TestFlight address is ignored
 - WHEN IPHONE_TEST_URL holds anything but https://testflight.apple.com/join/<letters and digits>
 - THEN an iPhone gets today's gym page, never a 302 to that address
@@ -44,16 +34,9 @@ iPhone link is set only when a build with this change has passed Apple's beta re
 - THEN after the setup steps the app opens "Find your gym" with "Scan the gym's QR again" and "Type a gym code"
   (R-1060 D15; the gym code cannot ride through an iPhone install)
 
-#### Scenario: the TestFlight link has room
-- WHEN task 4.3 reads the link's tester limit
-- THEN it is the limit he chose in question 1 (1,000 for A); with 5, the change records "iPhone link limited to 5"
-
-#### Scenario: Play production not ready
-- WHEN task 4.0 reads that Play production is not "Available on Google Play" with 0.83.0 or newer
-- THEN the switch stays "off", Android Chrome keeps today's page, and the change records "4.1 waits"
-
 #### Scenario: wrong code
-- WHEN any phone opens /j/ with a code no gym has
+- WHEN any phone opens /j/ with a code no gym has, and no phone-kind link applies (design D12: Android Chrome with
+  JOIN_LINK_PLAY on, or an iPhone with IPHONE_TEST_URL set, goes to the store before the gym lookup)
 - THEN the gym page answers "not found" (404), as today
 
 #### Scenario: still works: link previews in WhatsApp
@@ -67,6 +50,23 @@ iPhone link is set only when a build with this change has passed Apple's beta re
 #### Scenario: still works: Become a member from the app
 - WHEN an Android member who is not on the gym's list taps "Become a member" in the app
 - THEN the gym's join page opens with her verified number handed over (R-950), as today
+
+### Requirement: The gym link switches turn on only after their checks
+JOIN_LINK_PLAY SHALL stay "off" in 1a; the change gym-links-open-the-app turns it on (its tasks section 7, after its
+task 6.7). IPHONE_TEST_URL SHALL be set only when an iPhone build with this change has passed Apple's beta review and
+gym-links-open-the-app task 6.4 has written its go line (task 4.3).
+
+#### Scenario: iPhone before the test build is approved
+- WHEN IPHONE_TEST_URL is empty (task 4.3 has not found an APPROVED build with this change)
+- THEN an iPhone gets today's gym page ("Become a member" on the web, and the front desk line)
+
+#### Scenario: the TestFlight link has room
+- WHEN task 4.3 reads the link's tester limit
+- THEN it is the limit he chose in question 1 (1,000 for A); with 5, the change records "iPhone link limited to 5"
+
+#### Scenario: Play production not ready
+- WHEN task 4.0 reads that Play production is not "Available on Google Play" with 0.83.0 or newer
+- THEN the switch stays "off", Android Chrome keeps today's page, and the change records "4.1 waits"
 
 #### Scenario: the live switch stays off in 1a
 - WHEN the panel Worker is deployed with 1a (task 4.2)

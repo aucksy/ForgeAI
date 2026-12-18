@@ -218,3 +218,9 @@ iPhone heading and lead use the EVERY words of D3 (no unlock claim, L8). Android
 gym kept; iPhone QR scans go to the TestFlight link, and after install the member gets "Find your gym" (R-1060 D15) (Apple has no
 install referrer); Android in-app browsers keep today's gym page (D12).
 `importantForAutofill` is Android only (ignored on iPhone); `textContentType` is iPhone only.
+
+## User states per spec (moved from the spec files, 18 Dec 2026, for openspec validate --strict)
+
+- member-signup: User states that apply: new, returning (with a gym link, and with no gym link), signed out, unverified, verified (from Find my gym), offline, slow network, app killed mid-step, the name arriving after the screen draws. Not apply: paused, plan expired, request pending (change 1b), second phone (no new rule here; a second phone signs in as today).
+- gym-tab-door: User states that apply: no gym, gym remembered after "Verify later" or Back (half-done sign-up), in a gym (verified, not verified, plan expired), offline, slow network, app killed mid-step. Not apply: request pending (change 1b adds it).
+- gym-join-link: States that apply: Android real browser (Chrome, and Chrome tabs opened by Google Lens or the Google app), Android in-app browser (a web view: user agent with "; wv)", e.g. WhatsApp, Instagram), iPhone/iPad, computer, link preview bot, wrong code, app installed (Android App Link), Play production not ready. Not apply: member account states (the link runs before the app).

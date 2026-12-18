@@ -1,13 +1,11 @@
 # gym-tab-door
 
-User states that apply: no gym, gym remembered after "Verify later" or Back (half-done sign-up), in a gym (verified,
-not verified, plan expired), offline, slow network, app killed mid-step. Not apply: request pending (change 1b adds it).
-
 ## ADDED Requirements
 
 ### Requirement: The Gym tab with no gym (today)
-With no gym, the Gym tab shows the "Gym added you" card when a gym added this number (F239), the join card ("Verify
-with my phone number", "Scan the QR code at your gym", "Type a gym code"), the perks and "Recommend MettleUp to my gym".
+With no gym, the Gym tab SHALL show the "Gym added you" card when a gym added this number (F239), the join card
+("Verify with my phone number", "Scan the QR code at your gym", "Type a gym code"), the perks and "Recommend MettleUp
+to my gym".
 
 #### Scenario: still works: Gym added you card
 - WHEN a gym added this member's number
@@ -18,9 +16,9 @@ with my phone number", "Scan the QR code at your gym", "Type a gym code"), the p
 - THEN the gym's join screen opens
 
 ### Requirement: After a half-done sign-up, only the started gym shows
-When a gym is remembered (the member left the join screen with Back or "Verify later"), the Gym tab shows only that
-gym's card ("Join {gym}", "Verify your number with WhatsApp to join {gym}.", "Verify with WhatsApp") and a text link
-"Join a different gym". The join card, perks and Recommend show only after that link (L9, his yes 17 Dec 2026).
+When a gym is remembered (the member left the join screen with Back or "Verify later"), the Gym tab SHALL show only
+that gym's card ("Join {gym}", "Verify your number with WhatsApp to join {gym}.", "Verify with WhatsApp") and a text
+link "Join a different gym". The join card, perks and Recommend show only after that link (L9, his yes 17 Dec 2026).
 
 #### Scenario: one card (owner's case F437)
 - WHEN the member left the Crispy Curves join screen and opens the Gym tab
@@ -43,10 +41,10 @@ gym's card ("Join {gym}", "Verify your number with WhatsApp to join {gym}.", "Ve
 - THEN the remembered card does not show and the normal no-gym tab shows
 
 ### Requirement: The Gym section loads once, then shows all cards
-In a gym, each time the Gym part draws, it shows one row "Loading your gym…" with a spinner until the membership,
-busy, tip, offer and bring-a-friend cards, the opening hours, "Message your gym" and the Diet plan row have their first
-answer (a part that is switched off or has no read counts at once), or 4 seconds pass. Then all show at once. A pull to
-refresh keeps them on screen. Hidden parts are hidden from screen readers too.
+In a gym, each time the Gym part draws, it SHALL show one row "Loading your gym…" with a spinner until the
+membership, busy, tip, offer and bring-a-friend cards, the opening hours, "Message your gym" and the Diet plan row have
+their first answer (a part that is switched off or has no read counts at once), or 4 seconds pass. Then all show at
+once. A pull to refresh keeps them on screen. Hidden parts are hidden from screen readers too.
 
 #### Scenario: no card replaces another (owner's case F433)
 - WHEN a member who has not verified opens the Gym tab
@@ -73,10 +71,10 @@ refresh keeps them on screen. Hidden parts are hidden from screen readers too.
 - THEN the membership card reads again and links the number, as today
 
 ### Requirement: The gym logo offer comes after the first finished workout
-The pop-up that offers the gym's logo for the home screen never shows during sign-up or right after joining. It shows
-once per gym, after the first workout finished since this phone joined that gym (on the phone or the watch), when the
-member leaves the workout summary or the app next comes to the front, if this phone can add it and it was never
-offered. Settings, Your gym keeps "Add to your home screen" (L10).
+The pop-up that offers the gym's logo for the home screen SHALL NOT show during sign-up or right after joining. It
+SHALL show once per gym, after the first workout finished since this phone joined that gym (on the phone or the
+watch), when the member leaves the workout summary or the app next comes to the front, if this phone can add it and
+it was never offered. Settings, Your gym keeps "Add to your home screen" (L10).
 
 #### Scenario: no pop-up during sign-up (owner's case F423)
 - WHEN a member verifies with WhatsApp and joins a gym
