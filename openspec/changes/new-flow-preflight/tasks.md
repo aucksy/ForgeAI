@@ -1522,4 +1522,134 @@ HEAD:apps/mobile/src/components/DangerLink.tsx > scripts/ci/fixtures/selector/Da
       red 7 (task 6.2 upNext case), F438 red 4 (task 6.3 Remove demo data case), F438 (r) "Barbell Back Squat" (task
       6.1 line 1093 case).
 
+## 7. Closing (.github/workflows/ci.yml, docs/system-map, PROGRESS.md, docs/TIME-LOST)
+
+Built after every task of sections 1 to 6 is ticked; section 8 follows, and task 9.1 is the last task of all. Cloud
+runs: push or start the run, write its id, end the turn, and read the finished run in a later turn.
+
+- [ ] 7.1 Push the build to land/new-flow-preflight and record its ci.yml run id; proof: the run id and its finished
+      conclusion, written under this task.
+      Spec: every scenario of sections 1 to 6 through the test files they name (all run in this CI run). Rows: none
+      of their own.
+      (a) Before the push: task 7.2's count prints no line that starts with 0, and `git status --short` lists only
+          paths named in sections 0 to 6 (a stray package-lock.json or forgeai-apk/ file is reverted, never staged).
+      (b) `git push origin land/new-flow-preflight` (the pre-push hook runs scripts/ci/prepush_fast.py). Then `gh run
+          list --workflow ci.yml --branch land/new-flow-preflight -L 1 --json databaseId,headSha,createdAt` and
+          write `CI run <id> on <sha12>, started <UTC time>` under this task. End the turn; never wait for the run in
+          the foreground.
+      (c) In a later turn: `gh run view <id> --json conclusion --jq .conclusion` and `gh run view <id> --json jobs
+          --jq '.jobs[].steps[] | select(.name | test("R-929|R-898")) | "\(.name): \(.conclusion)"'`. Write `CI run
+          <id>: <conclusion>` and the two step lines under this task: "Landing robot and pre-push self-tests
+          (R-929)" (test_land.py, test_test_trust.py) and "Release-speed scripts and the release-ready count
+          (R-898)" (test_release_speed.py, test_phone_gate.py, test_qa_label.py), both `success`.
+      (d) A red step: read only that step's log (`gh run view <id> --log-failed | tail -80`), label it with evidence
+          (app bug, faulty test, or cloud machine), write its row (task 7.5 (c)), fix it in a new commit (the test
+          first), push again and write the new run id here. The landing robot lands the branch on main only after a
+          green run; write the landing commit here (`git log origin/main --oneline -1 --
+          openspec/changes/new-flow-preflight`).
+
+- [ ] 7.2 Every new scripts/ci/test_*.py file has its own ci.yml line; proof: the count below, pasted under this
+      task (run before task 7.1's push).
+      Command (Git Bash, build worktree): `for f in $(git diff --name-only --diff-filter=A origin/main...HEAD --
+      'scripts/ci/test_*.py'); do n=$(basename "$f"); echo "$(grep -c -- "-p '$n'" .github/workflows/ci.yml) $n";
+      done`. Every printed line starts with 1. A line that starts with 0 gets its line in .github/workflows/ci.yml
+      (the form and place in this file's header: right after the `test_stale_flow_words.py` line) in a new commit
+      before the push; a line that starts with 2 or more loses its extra copies.
+      On the plan (18 Dec 2026) tasks.md names 31 new test files, among them scripts/ci/test_tap_lint.py (task 6.3:
+      the file is new at 52bd83bdd; today's R-874 tap-lint cases live in scripts/ci/test_r874_test_guards.py and
+      stay there). A count other than 31 is written under this task with the file names it lists.
+
+- [ ] 7.3 UAT by lane (Full-lane care) on the real runs; proof: one table of run ids under this task, each run read
+      finished, and the outputs of the live checks (b) to (e).
+      Spec: "The runs around the try-out keep working" (scenarios "still works: the release check", "still works:
+      members, owners, staff, trainers and HQ", "still works: the nightly"); "No shared run of a test without a
+      clean try-out" (scenario "a new Android flow without a try-out", live on a real land/ branch).
+      (a) The real rounds: copy every run id the build wrote under tasks 1.16, 1.17, 2.8, 3.7 and 5.10 into one
+          table under this task: `| Task | Branch | Run id | Expected (the task's own words) | Seen | PASS, or the
+          red's label |`. Read each run finished (`gh run view <id> --json conclusion,jobs`); each "Seen" cell quotes
+          the report line or the job result its task names. A run still going: end the turn and read it later.
+      (b) Live exit 7 on a real land/ branch, after task 7.1's landing (main's land.py and qa_dispatch.py then hold
+          the gate): from origin/main make branch land/tryout-gate-proof with one commit that adds this first line
+          to apps/mobile/qa/uat-h.yaml: `# 12a task 7.3 live gate proof: never lands; the branch is deleted after
+          the proof.` (a changed flow version with no clean try-out; every ci.yml lint passes on a comment line).
+          Push it and end the turn. Then, in a later turn: `python scripts/ci/qa_dispatch.py --ref
+          land/tryout-gate-proof --check; echo "exit $?"` prints a line starting `REFUSED (try-out): ` and `exit 7`;
+          the landing robot's next land.yml run logs the hold (`gh run view <id> --log | grep -c "held: no clean
+          try-out"` prints 1 or more); and `gh run list --workflow qa-device.yml --branch land/tryout-gate-proof -L
+          5` lists no run. Paste the three outputs, then `git push origin --delete land/tryout-gate-proof`.
+      (c) Still works, the nightly: the first nightly.yml run created after the landing time (`gh run list
+          --workflow nightly.yml -L 3 --json databaseId,createdAt,conclusion`); `gh run view <id> --log | grep -c
+          "REFUSED"` prints 0 and `gh run view <id> --log | grep -c "STARTED"` prints 1 or more. Paste both counts.
+      (d) Still works, members, owners, staff, trainers and HQ: right after task 7.1's push, `git diff --stat
+          origin/main...land/new-flow-preflight -- apps/mobile/src apps/dashboard/src apps/hq deploy supabase`
+          prints nothing. Paste the empty output with the command.
+      (e) Still works, the release check: scripts/ci/phone_gate.py has no `--help` and calls GitHub as soon as it
+          starts, so it is never run bare on this laptop. The proof is task 7.1 (c)'s step "Release-speed scripts
+          and the release-ready count (R-898)" green (test_release_speed.py and test_phone_gate.py unchanged except
+          task 4.1's new cases) and task 4.1's case that the release-commit runs count exactly as before.
+
+- [ ] 7.4 Fresh-eyes review of the whole change by a fresh helper; proof: its findings written under this task, a
+      serious find at the top.
+      (a) The helper (worker type, high effort) gets only: the change folder openspec/changes/new-flow-preflight,
+          `git diff --stat origin/main...land/new-flow-preflight` first and then the diff file by file, docs/system-map
+          (the CI rows of task 7.5), and the run ids of tasks 7.1 and 7.3. Its brief says "nothing heavy on this
+          laptop" and "a serious find goes at the top of the report".
+      (b) It reads every new script against its design part, every workflow change, the allow-list lines listed
+          under task 6.1 (h), and these known points: tasks 5.9 and 5.10 are built out of section order on purpose
+          (5.9 needs task 3.5's .github/actions/install-maestro, 5.10 needs task 2.8's qa-tryout.yml); design A4.3's
+          hold placement would not have stopped the phone items, so task 4.8 empties `phones["items"]` (land.py
+          starts items even when a branch is held [1013]); the hook selftest of ~/.claude/hooks/qa_dispatch_guard.py
+          prints "10 of 40 failed" until task 9.1, by design (its 10 iPhone cases are written for the switch on).
+      (c) Each finding gets a fix commit (a test first, the same lane) or a written reason under this task. Then
+          `git status --short` and revert every file the helper changed that it did not author (package-lock.json
+          first); stage by path.
+
+- [ ] 7.5 Paperwork the same day: docs/system-map/features.json, PROGRESS.md and docs/TIME-LOST; proof: the map
+      check below prints [] and the time-lost rows below are found by grep.
+      Docs and notes go straight to main after task 7.1's landing (`git pull --rebase origin main` first).
+      (a) docs/system-map/features.json (one JSON object per line; edit each row's line in place and keep its other
+          keys and order). Append plain paths (no line numbers) to the "entry" list of the row with "id":
+          "F-server-602" (Checks on every push): "scripts/ci/flow_syntax.py", "scripts/ci/lint_files.py",
+          "scripts/ci/risky_lines.py", "scripts/ci/flow_weaken.py", "scripts/ci/selector_check.py",
+          "scripts/ci/stale_flow_words.py", "scripts/ci/tap_lint.py", "docs/TIME-LOST/time-lost-to-faulty-tests.md",
+          "docs/TIME-LOST/other-time-lost.md". Append to the row with "id": "F-server-613" (Phone test on a cloud
+          Android emulator, the release gate): ".github/workflows/qa-tryout.yml",
+          ".github/actions/install-maestro/action.yml", ".github/workflows/watch-lock.yml",
+          "scripts/ci/qa_dispatch.py", "scripts/ci/nightly.py", "scripts/ci/phone_gate.py",
+          "scripts/ci/ios_app_key.py", "scripts/ci/app_key.py", "scripts/ci/ios_switches.py", "scripts/ci/kept_app.py",
+          "scripts/ci/cache_budget.py", "scripts/ci/versions_note.py", "scripts/ci/faulty_versions.py",
+          "scripts/ci/new_flows.py", "scripts/ci/tryout_plan.py", "scripts/ci/tryout_soften.py",
+          "scripts/ci/tryout_mask.py", "scripts/ci/tryout_report.py", "scripts/ci/tryout_results.py",
+          "scripts/ci/tryout_runs.py", "scripts/ci/tryout_gate.py", "scripts/ci/tryout_imports.py",
+          "scripts/ci/tryout_soft_specs.py". (phone_gate.py today sits only in a row whose id F-server-623 is shared
+          by two rows, so a look-up by id lands on the store read; the F-server-613 entry fixes that.)
+          Proof: `python -c "import json; print(len(json.load(open('docs/system-map/features.json',
+          encoding='utf-8'))))"` prints the same row count as before the edit, and `python -c "import sys, os;
+          sys.path.insert(0, os.path.expanduser('~/.claude/hooks')); import openspec_guard as og;
+          print(og.map_gaps('.', 'openspec/changes/new-flow-preflight'))"` prints [] (on 18 Dec 2026 it printed
+          ['.github/workflows/watch-lock.yml']; after the next System map job run, a newly listed file under scripts/ci/
+          that a ci.yml check step runs goes to F-server-602, and any other newly listed file to F-server-613).
+      (b) PROGRESS.md, under "## Waiting for release (R-266: tag only when the owner says "release")": one line
+          `- 12a new-flow-preflight (R-1099, F406), landed <sha12> on <date>: test tools only, live on main since the
+          landing; nothing members, owners, staff, trainers or HQ see; no app release needed.`
+      (c) docs/TIME-LOST, the same day as each red: every red from a faulty test or its setup during the build gets
+          a row in docs/TIME-LOST/time-lost-to-faulty-tests.md (test, cause, runs, time); cloud and process delays
+          get an entry in docs/TIME-LOST/other-time-lost.md for each build day; a real app bug goes to the tracker
+          instead. Try-out runs on lab/ and planned fail-first runs on red/ are counted apart, never rows (task 1.14,
+          task 7.6). Proof: `grep -c "<run id>" docs/TIME-LOST/time-lost-to-faulty-tests.md` prints 1 for each
+          faulty red written under tasks 7.1 to 7.3, and `grep -c "<yyyy-mm-dd>" docs/TIME-LOST/other-time-lost.md`
+          prints 1 or more for each build day.
+
+- [ ] 7.6 Planned fail-first runs never count as faulty reds (proof: one case run): ~/.claude/hooks/time_lost_guard.py
+      skips red/ branches as it skips lab/; the case below prints ['skip', 'skip', 'red'], pasted under this task.
+      The testing chat made this one-line hook change on 18 Dec 2026 (1b report; planned fail-first run
+      50326278991, TF-150 on main); this task only checks it and changes nothing. The hook has no `--selftest`, so
+      the case calls its pure function `run_state`: `python -c "import sys, os; sys.path.insert(0,
+      os.path.expanduser('~/.claude/hooks')); import time_lost_guard as t; b = dict(status='completed',
+      created='2026-12-19T00:00:00Z', wf='ci.yml', conclusion='failure'); print([t.run_state(dict(b, branch=x)) for
+      x in ('red/x', 'lab/x', 'land/x')])"` prints `['skip', 'skip', 'red']` (measured 18 Dec 2026). Any other
+      output means the line `if (run.get("branch") or "").startswith(("lab/", "red/"))` in `run_state` is gone:
+      write the output under this task and stop there (a hook change needs the owner's yes).
+      Rows: TF-150.
+
 ## Open from build
