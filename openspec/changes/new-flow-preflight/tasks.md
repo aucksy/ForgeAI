@@ -1562,7 +1562,7 @@ boundary is "Set up Node".
         real 0m7.257s
       PASS: under 15 s, 2 refused word taps.
 
-- [ ] 5.6 The risky-lines lint: new scripts/ci/risky_lines.py and scripts/ci/risky_lines_baseline.json, and a
+- [x] 5.6 The risky-lines lint: new scripts/ci/risky_lines.py and scripts/ci/risky_lines_baseline.json, and a
       ci.yml check step (design A5.3); proof: new test scripts/ci/test_risky_lines.py, red before, green after.
       Spec: "A lint refuses risky test lines" (all 7 scenarios: "a test that reads the live fix-me list", "a repeat
       with no limit", "an AI assert", "an optional assert", "a paid machine", "iPhone flows too", "still works:
@@ -1594,6 +1594,16 @@ boundary is "Set up Node".
       Mondays` on the line above; `runs-on: macos-15-xlarge` and `runs-on: ubuntu-latest-4-cores` are refused;
       `${{ inputs.mac || 'macos-26' }}` passes; the same flow rules in a .maestro/ios file are refused; `--all` on
       main with the baseline gives exit 0.
+      Done 18 Dec 2026: scripts/ci/risky_lines.py, scripts/ci/risky_lines_baseline.json (7 lines), ci.yml step
+      "Risky test lines (12a A5.3)" after the TF-031 step. test_risky_lines.py red first (ModuleNotFoundError,
+      commit 813b771d5), then 17/17 OK locally (8.5 s). `--all`: 1703 files, 7 known, 0 new. Baseline as written by
+      `--all --write-baseline`: test_asc_beta.py's join-form line; uat-rel-f198-dots.yaml line 431
+      (`- assertVisible:`); "assigned then read": no hit in test_fix_me.py or test_prepush_fast.py (they name the
+      path but never read it); hits found instead in scripts/ci/test_test_faults.py (`with open(LOG` on the live
+      docs/qa/test-faults.jsonl) and 4 lines of scripts/ci/test_faults.py (the faults tool, matched by the
+      test_*.py pattern; reads LOG_PATH through `git show` and open), all lines already on main, so baselined.
+      The test's own hand lines name the live folder through a variable, so the lint's own test is not baselined.
+      An empty or unknown --base (a shallow checkout with no origin/main) reads every file: slower, never weaker.
 
 - [ ] 5.7 A changed flow cannot weaken itself: new scripts/ci/flow_weaken.py and a ci.yml check step (design
       A5.4); proof: new test scripts/ci/test_flow_weaken.py, red before, green after.

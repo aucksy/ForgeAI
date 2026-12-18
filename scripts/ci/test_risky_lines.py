@@ -22,6 +22,8 @@ TEST = "scripts/ci/test_new_thing.py"
 FLOW = "apps/mobile/qa/uat-new.yaml"
 IOS = ".maestro/ios/uat-new.yaml"
 WF = ".github/workflows/new.yml"
+# The hand lines name the live folder through D, so this file's own source holds no live path.
+D = "docs"
 
 
 def rules(path, text):
@@ -30,7 +32,7 @@ def rules(path, text):
 
 class LiveData(unittest.TestCase):
     def test_open_of_a_live_file_is_refused_naming_the_fixture_folder(self):
-        line = 'data = json.load(open(os.path.join(ROOT, "docs/qa/fix-me.json")))\n'
+        line = f'data = json.load(open(os.path.join(ROOT, "{D}/qa/fix-me.json")))\n'
         self.assertEqual(rules(TEST, line), [rl.LIVE_DATA])
         msg = rl.refusal(TEST, 1, rl.LIVE_DATA, line)
         self.assertIn("scripts/ci/fixtures/", msg)
@@ -38,23 +40,23 @@ class LiveData(unittest.TestCase):
         self.assertTrue(msg.startswith(f"{TEST}:1: "))
 
     def test_read_file_sync_is_refused(self):
-        line = "const rows = readFileSync('docs/qa/test-faults.jsonl', 'utf8');\n"
+        line = f"const rows = readFileSync('{D}/qa/test-faults.jsonl', 'utf8');\n"
         self.assertEqual(rules("apps/mobile/test/x.test.ts", line), [rl.LIVE_DATA])
 
     def test_the_path_alone_passes(self):
-        self.assertEqual(rules(TEST, 'FIX = "docs/qa/fix-me.json"\n'), [])
+        self.assertEqual(rules(TEST, f'FIX = "{D}/qa/fix-me.json"\n'), [])
 
     def test_assigned_then_read_is_refused_on_the_read_line(self):
-        text = 'FIX = "docs/qa/fix-me.json"\n\n\ndef test_x():\n    with open(FIX) as f:\n        f.read()\n'
+        text = f'FIX = "{D}/qa/fix-me.json"\n\n\ndef test_x():\n    with open(FIX) as f:\n        f.read()\n'
         got = rl.findings(TEST, text)
         self.assertEqual([(r, n) for r, n, _ in got], [(rl.LIVE_DATA, 5)])
 
     def test_join_form_is_refused(self):
-        line = '    with open(os.path.join(root, "docs", "release", "x.txt"), encoding="utf-8") as f:\n'
+        line = f'    with open(os.path.join(root, "{D}", "release", "x.txt"), encoding="utf-8") as f:\n'
         self.assertEqual(rules(TEST, line), [rl.LIVE_DATA])
 
     def test_a_non_test_file_is_not_read(self):
-        self.assertEqual(rules("scripts/ci/land.py", 'json.load(open("docs/qa/fix-me.json"))\n'), [])
+        self.assertEqual(rules("scripts/ci/land.py", f'json.load(open("{D}/qa/fix-me.json"))\n'), [])
 
 
 class Flows(unittest.TestCase):
