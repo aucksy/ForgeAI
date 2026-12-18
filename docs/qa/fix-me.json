@@ -21,43 +21,11 @@
    "why": "uat-rel-r439-b-same-set: UNKNOWN: wanted text '${EX} set ${N} reps': not on the saved screen (no after-failure look); the screen shows '2 sets', '8.5', '40 reps', '\u2014', 'Add set'"
   },
   {
-   "flow": "uat-r1014-declined.yaml",
-   "part": null,
-   "date": "2026-12-13",
-   "run": 49051917125,
-   "sha": "0ad65eafb7bb6bf009f7da7e266b7e007bc53d86",
-   "green_after": false
-  },
-  {
    "flow": "uat-rel-r951.yaml",
    "part": null,
    "date": "2026-12-13",
    "run": 49051917125,
    "sha": "0ad65eafb7bb6bf009f7da7e266b7e007bc53d86",
-   "green_after": false
-  },
-  {
-   "flow": "uat-r1014-declined.yaml",
-   "part": null,
-   "date": "2026-12-13",
-   "run": 49055792454,
-   "sha": "0ad65eafb7bb6bf009f7da7e266b7e007bc53d86",
-   "green_after": false
-  },
-  {
-   "flow": "uat-r1014-declined.yaml",
-   "part": null,
-   "date": "2026-12-13",
-   "run": 49055794410,
-   "sha": "0ad65eafb7bb6bf009f7da7e266b7e007bc53d86",
-   "green_after": false
-  },
-  {
-   "flow": "uat-r1014-declined.yaml",
-   "part": null,
-   "date": "2026-12-13",
-   "run": 49062045374,
-   "sha": "01026c1a79bf198df0f52378c40eff04732b44e5",
    "green_after": false
   },
   {
@@ -85,14 +53,6 @@
    "sha": "01026c1a79bf198df0f52378c40eff04732b44e5",
    "green_after": true,
    "why": "uat-rel-r891-c-still: UNKNOWN: no Maestro step record (the flow may not have started): 1/1 Flow Failed"
-  },
-  {
-   "flow": "uat-r1014-declined.yaml",
-   "part": null,
-   "date": "2026-12-13",
-   "run": 49062047107,
-   "sha": "01026c1a79bf198df0f52378c40eff04732b44e5",
-   "green_after": false
   },
   {
    "flow": "uat-rel-r750-life-b.yaml",
@@ -147,16 +107,6 @@
    "sha": "b7423742129fb3f4d95d42e4f2997f20741fc99b",
    "green_after": true,
    "why": "uat-rel-r750-big-text: UNKNOWN: wanted text '^Your Overhead Press .*: .*': not on the saved screen (no after-failure look); the screen shows 'WORKOUT DURATION', 'TOTAL OF ALL SETS', 'Previous 945 kg \u00b7"
-  },
-  {
-   "flow": "uat-r1014-declined.yaml",
-   "part": "u1014",
-   "date": "2026-12-13",
-   "run": 49112342583,
-   "red_run": 49112342583,
-   "sha": "b7423742129fb3f4d95d42e4f2997f20741fc99b",
-   "green_after": true,
-   "why": "uat-r1014-declined: UNKNOWN: wanted text '^No internet\\..*': not on the saved screen, nor after scrolling; the screen shows 'QA Test Gym', 'Pay at the desk', 'Shop', 'My gym', 'Ranking'"
   },
   {
    "flow": "uat-rel-r482-d-swap.yaml",
@@ -637,24 +587,6 @@
    "run": 49760994689,
    "sha": "1d24a66b17c2e3f8c0c99d3613ad0a8111a5ae67",
    "green_after": false
-  },
-  {
-   "flow": "uat-r1014-declined.yaml",
-   "part": null,
-   "date": "2026-12-17",
-   "run": 49940420957,
-   "sha": "7a7839b4aaaac6b036986cbdabe87696b4b53532",
-   "green_after": false
-  },
-  {
-   "flow": "uat-r1014-declined.yaml",
-   "part": "u1014",
-   "date": "2026-12-17",
-   "run": 49940423977,
-   "red_run": 49940423977,
-   "sha": "7a7839b4aaaac6b036986cbdabe87696b4b53532",
-   "green_after": true,
-   "why": "uat-r1014-declined: UNKNOWN: wanted text '^No internet\\..*': not on the saved screen, nor after scrolling; the screen shows 'QA Test Gym', 'Pay at the desk', 'Shop', 'My gym', 'Ranking'"
   },
   {
    "flow": "p1-plates.yaml",

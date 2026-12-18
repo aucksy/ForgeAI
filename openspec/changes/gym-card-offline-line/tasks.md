@@ -231,9 +231,15 @@ export function membershipForThisBuild(server: MembershipAnswer, link: Pick<GymL
 
 ## 3. iPhone (apps/mobile)
 
-- [ ] 3.1 iPhone parity in docs/ios/PARITY.yaml (proof: the 4.9 and 4.10 trials): no iPhone-only file changes; every file in section 2 is shared TypeScript in apps/mobile/src, and
+- [x] 3.1 iPhone parity in docs/ios/PARITY.yaml (proof: the 4.9 and 4.10 trials): no iPhone-only file changes; every file in section 2 is shared TypeScript in apps/mobile/src, and
   docs/ios/PARITY.yaml needs no row (no journey added or removed). Write "shared code, no parity row" in verify.md
   (proof: the land/ CI typecheck in 4.4 and the iPhone trials in 4.9 and 4.10).
+  - Checked 18 Dec 2026: `git diff --stat origin/main...land/gym-card-offline-line` lists no iPhone-only file: the app code is 9 shared TypeScript files in apps/mobile/src (planSync.ts, MembershipCard.tsx,
+    PlanEndsCard.tsx, findGymApi.ts, findGymQa.ts, gymReminders.ts, membership.ts, membershipQa.ts,
+    membershipThisBuild.ts); the only iPhone file is the test flow apps/mobile/qa/ios-r917-join.yaml (TF-128 fix);
+    docs/ios/PARITY.yaml is unchanged and needs no row. Typecheck green in land CI 50122667044 (4.4); iPhone trials
+    green on both sizes: 50126127629 (4.9) and 50201804781 (4.10). The line "shared code, no parity row" goes in
+    verify.md (task 5.7).
 
 ## 4. Tests and UAT
 
@@ -408,13 +414,20 @@ describe('U1014 negative: nothing made up keeps the server answer, unchanged', (
     log your workouts in the app.", the test-build line and "Call the front desk", with no "No internet" line
     (online); the no-plan card "No plan yet", "QA Invite Gym has no plan for you on record. Ask the desk.", "Become a
     member" and "Call the front desk". The later commits change no app code (only the ios-r917 test and notes).
-- [ ] 4.10 iPhone UAT, second trial after 4.9 finished: `gh workflow run ios.yml --ref land/gym-card-offline-line -f only=ios-r917`.
+- [x] 4.10 iPhone UAT, second trial after 4.9 finished: `gh workflow run ios.yml --ref land/gym-card-offline-line -f only=ios-r917`.
   Proof: the trial green (the found stand-in on iPhone) with its pictures read; run id here. Serves "U1014 on iPhone".
   - 18 Dec 2026: the first trial 50161032353 (head 13a7848f1) proved nothing. Attempt 1: GitHub never gave the check
     job a Mac (cloud, other-time-lost.md). Attempt 2: red on both sizes in section 4, because the test tapped "Start
     again" just as the card changed on purpose at 20 s: a faulty test, TF-128, fixed in 51c5bf733 (the flow now
     waits for the changed card). New trial on the head with the fix (d213cda11): run 50201804781 (only=ios-r917,
-    started 18 Dec 01:31 UTC; not read yet). The landing robot also runs ios-r917 in its own iPhone batch.
+    started 18 Dec 01:31 UTC). The landing robot also runs ios-r917 in its own iPhone batch.
+  - Built 18 Dec 2026: run 50201804781 (only=ios-r917, head d213cda11) green: jobs build, checks (join) and screens
+    all success. At 02:51 UTC the land robot rebased this branch onto main (d213cda11 is now 2aa3c88d2, the TF-128
+    fix 51c5bf733 is now 46fec72f7); main brought no app code change (no file in apps/mobile/src). Step "R-917 gym join on the small and big iPhone" passed with "ok ios-r917-join (big)" (iPhone 17
+    Pro Max) and "ok ios-r917-join (small)" (iPhone SE 3rd gen); verdict "Every flow ran and passed (second tries:
+    0 FLAKY lines)"; join flows are on the no-retry list, so each size passed on its one try. Read from the job list
+    and the job log only; the pictures were not downloaded (the build chat's brief, 18 Dec: the job list is enough
+    here). Every step of the flow is a Maestro check, and all passed on both sizes.
 
 ## 5. Docs, map, release block, land and verify
 
@@ -427,16 +440,30 @@ describe('U1014 negative: nothing made up keeps the server answer, unchanged', (
   different number is written as printed (proof: the impact scan in 4.2 run again no longer prints "NOT IN THE MAP"
   for either file).
   - Built: the three numbers printed 61, 38 and 15 as planned; the scan re-run maps membershipQa.ts and membershipThisBuild.ts to F-phone-313 (no "NOT IN THE MAP").
-- [ ] 5.2 docs/qa/fix-me.json (proof: fix_me.py report): only after all 6 runs of 4.5 and 4.6 passed on the first try, remove every `protected_reds` row
+- [x] 5.2 docs/qa/fix-me.json (proof: fix_me.py report): only after all 6 runs of 4.5 and 4.6 passed on the first try, remove every `protected_reds` row
   whose `"flow"` is `"uat-r1014-declined.yaml"` with
   `python -c "import json;p='docs/qa/fix-me.json';d=json.load(open(p,encoding='utf-8'));d['protected_reds']=[r for r in d['protected_reds'] if r.get('flow')!='uat-r1014-declined.yaml'];open(p,'w',encoding='utf-8',newline='\n').write(json.dumps(d,indent=1)+'\n')"`,
   then run `python scripts/ci/fix_me.py report` (proof: its output has no line naming uat-r1014-declined; commit
   message names the cause, this change and the 6 run ids of 4.5 and 4.6).
-- [ ] 5.3 docs/OWNER-INBOX.md (proof: the row names the 6 run ids): in the F410 row, set the status to "Live in the next build" and add the 6 phone run
+  - Built 18 Dec 2026: the command removed all 8 uat-r1014-declined rows (13 Dec: 49051917125, 49055792454,
+    49055794410, 49062045374, 49062047107, 49112342583; 17 Dec: 49940420957, 49940423977); protected_reds 82 -> 74.
+    `python scripts/ci/fix_me.py report` printed "Fix-me list: empty." and one block that is not this change
+    ("protected flow uat-rel-r482-d-swap.yaml was red then green 2 times in 7 days (runs 49088208127,
+    49112342583)"); no line names uat-r1014-declined. On the robot's rebase onto main (086933cda) the file equals main's
+    copy minus those 8 rows, and the report prints the same two lines.
+- [x] 5.3 docs/OWNER-INBOX.md (proof: the row names the 6 run ids): in the F410 row, set the status to "Live in the next build" and add the 6 phone run
   ids of 4.5 and 4.6 (proof: the row text; no What's new, help article or panel news, because no member, owner or
   visitor sees a change).
-- [ ] 5.4 PROGRESS.md: add one line to the waiting list: "gym-card-offline-line: test builds keep the same My
+  - Built 18 Dec 2026: F410 status "Next release" (the tracker's word for built and waiting for the next release;
+    the build chat's brief named it). Details add: built 18 Dec, the "no internet" step passed on its first try in
+    all 6 cloud phone runs (his settings 50134499480, 50159253005, 50162069896; default 50134536673, 50134577452,
+    50134616924), the iPhone checks passed on both sizes, and the old failures leave the release check's list. No
+    What's new, help article or panel news.
+- [x] 5.4 PROGRESS.md: add one line to the waiting list: "gym-card-offline-line: test builds keep the same My
   membership answer in every save (U1014 offline step); store builds unchanged" with the land/ run id (proof: the line).
+  - Built 18 Dec 2026: new block "### Next phone release after 0.85.0 (nothing tagged)" at the top of "## Waiting
+    for release" (0.85.0 is the newest tag and is inside this branch's base), with the line and land CI run
+    50122667044.
 - [ ] 5.5 Push sections 5.1 to 5.4 (staged by path) to `land/gym-card-offline-line` and read the ci.yml result (proof:
   the run id, green).
 - [ ] 5.6 Fresh-eyes review: a fresh helper (worker, high effort) reads the diff of `land/gym-card-offline-line`
@@ -457,4 +484,4 @@ describe('U1014 negative: nothing made up keeps the server answer, unchanged', (
 - Phone runs on 13a7848f1 (18 Dec 2026, build chat 934d14cf), first pass; the pictures and the "first try, no retry" check of stage uatr1014o are NOT read yet:
   - owner: 50134499480 (u1014,ugym,u1023) green; 50134425346 (u1014,u917) and 50134461383 (u1014) red at the cloud before any test: the APK build step could not install NDK 27.1.12297006 ("Archive is not a ZIP archive"), the same cloud fault as the robot's owner run 50126119201. Cloud delay (other-time-lost.md), not a test fault. Started again: 50159198329 (u1014,u917) and 50159253005 (u1014).
   - default: 50134536673 (u1014,u917), 50134577452 (u1014), 50134616924 (u1014,ugym) all green.
-  - iPhone (the landing robot's runs on its land commit 05710092669a): ios-r1014 50126127629 green (task 4.9 candidate, pictures not read). Batch 50126122604 (ios-gate-qr, ios-r783-cards, ios-r899-plus, ios-r917) red: checks (join) and checks (plus) failed, the verdict names ios-r899-plus (step r899_plus); checks (gym) cancelled. Whether ios-r917 itself passed is not read yet. Answer:
+  - iPhone (the landing robot's runs on its land commit 05710092669a): ios-r1014 50126127629 green (task 4.9 candidate, pictures not read). Batch 50126122604 (ios-gate-qr, ios-r783-cards, ios-r899-plus, ios-r917) red: checks (join) and checks (plus) failed, the verdict names ios-r899-plus (step r899_plus); checks (gym) cancelled. Whether ios-r917 itself passed is not read yet. Answer: labelled TF-126 (UNKNOWN, docs/qa/test-faults.jsonl). The Plus red (ios-r899-plus, plus-life): a suspected app bug, not proven, and not this change (it touches no Plus, Plan page or navigation code): iOS ended the app while it was in the background. If it happens again it gets its own app bug card on the tracker; nothing to do in this change. The join red in the same batch (ios-r917): small iPhone only (slow simulator start, first welcome step), the big iPhone passed; ios-r917 alone then went red on the faulty test TF-128 (fixed in 51c5bf733, 46fec72f7 after the robot's rebase) and passed on both sizes in run 50201804781 (task 4.10). (build chat brief, 18 Dec 2026)
