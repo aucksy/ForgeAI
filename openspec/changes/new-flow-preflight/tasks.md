@@ -439,7 +439,7 @@ appId: com.mettleup.app
       steps before the first split form section 1 "start"). Proof: test_tryout_soften.py class Sections, 6 cases OK
       (19 header lines, splits at 37, 510 and 1017, the reset right before each section's first step at its indent).
 
-- [ ] 1.10 iPhone (design A1.4), proof by the new test scripts/ci/test_tryout_ios.py: .github/workflows/ios.yml
+- [x] 1.10 iPhone (design A1.4), proof by the new test scripts/ci/test_tryout_ios.py: .github/workflows/ios.yml
       `workflow_call` inputs, the wrapper filter, the `ios-tryout` trial and the `# needs:` header in
       scripts/ci/flows_to_check.py.
       Spec: "Each flow runs in its real place on every phone it has" (scenarios "an iPhone flow runs alone with what
@@ -470,6 +470,15 @@ appId: com.mettleup.app
       trial names (still works); `ios-tryout` is in no whole-run list; `ios-tryout` is not in the
       `TRIAL_NAMES="..."` value and that value still holds exactly 21 names; the name-check step holds the
       `ios-tryout` line with the `TRYOUT_FLOWS` condition; tell-robot holds the workflow_ref guard.
+      Built (19 Dec 2026): scripts/ci/test_tryout_ios.py, 18 cases, red first (commit fb6655839: 7 failures, 8
+      errors), green locally (18 OK); test_r874_test_guards.py (33), test_called_rights.py, test_ios_switches.py,
+      test_run_end.py and test_workflow_missing_output.py still OK. The raw input already had its own env name
+      `ONLY_RAW` (the name check writes `ONLY=,<names>,` to GITHUB_ENV, and the flows job's `ONLY` is the matrix
+      group), so (a) is built as `ONLY_RAW: ${{ inputs.only || github.event.inputs.only }}` in both jobs, with
+      `TRYOUT_FLOWS` beside it. The flows job's new step "Try-out copy (R-1099)" builds the copy
+      (`--manifest "$OUT/tryout-manifest.json"`) and writes `TRYOUT_KEEP` (flows_to_check.ios_lean_on); the step
+      "Try-out flows on the big and small iPhone (R-1099)" is ios-tryout's, and it is a row of "Trial flows passed"
+      and "Verdict (every flow)". The first real round is task 1.16 (c).
 
 - [ ] 1.11 Masking (design A1.9): new scripts/ci/tryout_mask.py `<dir>`; proof: new test
       scripts/ci/test_tryout_mask.py.
