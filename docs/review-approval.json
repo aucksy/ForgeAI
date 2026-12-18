@@ -458,6 +458,49 @@
     "The database step 0167 is not live: the safety check stopped my click. Nothing changed in the database."
    ],
    "status": "19 Dec ~04:00 IST: built and tested in the cloud; the combined test app is being built. Nothing is released, deployed or sent to members."
+  },
+  {
+   "num": 120,
+   "title": "Gym QR links open the installed app (F396): what I decided while you slept",
+   "ui": false,
+   "before": "A member who already has MettleUp scans the gym's join or check-in QR, or taps the invite link, and gets a web page instead of the app. The live server sends the 2 small files that phones use to trust our links as a web page, so no phone trusts them.",
+   "problem": "Your words, 18 Dec 2026 10:06 IST: \"Okay, so okay, I approve the F396 plan, trusting your decisions there.\" At night (relayed): \"if there are any decisions to be taken, you will have to take them.\"",
+   "fix": "Built on the branch build/f396-links (on top of 1a), not live. The gym panel server now answers the 2 link files itself, as data, on every address. A nightly check reads the live files and asks Google and Apple. The iPhone tests now wait up to 45 seconds for the iPhone's \"Open in MettleUp?\" question (the cause of the false alarm TF-116). New Android cloud tests prove an https gym link opens \"Sign in to join <gym>\" and an https check-in link opens \"Check in at <gym>\" in the app; both pass on the default phone and on your phone settings. Cloud checks pass (run 50348380714). Nothing is live until your next \"release\" deploys the panel.",
+   "decisions": [
+    {
+     "date": "18 Dec 2026",
+     "text": "Built on top of 1a's branch, not on main, because 1a has not landed and both change the same iPhone tests (the main chat's instruction)."
+    },
+    {
+     "date": "18 Dec 2026",
+     "text": "Play Console shows 3 signing keys: Google Play's key in use, Google Play's previous key, and our own release key. The Android link file lists all 3, so phones that installed at any time trust the links. The new post-quantum key is left out."
+    },
+    {
+     "date": "18 Dec 2026",
+     "text": "The Android check-in link test runs on a phone that has just joined the gym. A brand-new phone keeps a check-in link until setup is done, so the planned test on a new phone could never pass."
+    },
+    {
+     "date": "18 Dec 2026",
+     "text": "One Plus test had its own 10-second wait for \"Open\"; I removed it because the new shared step does the same wait."
+    },
+    {
+     "date": "18 Dec 2026",
+     "text": "The nightly live-link check will show red every night between this change landing and the panel deploy. That red is the real live fault, not a test fault."
+    },
+    {
+     "date": "18 Dec 2026",
+     "text": "The What's new line for gym owners and the 2 help sentences wait, as planned, until members' phones have the update (about 10 days after the deploy)."
+    }
+   ],
+   "html": "",
+   "imgs": [],
+   "links": [],
+   "needs_yes": "",
+   "reviewed": false,
+   "serious": [
+    "Today every member who has the app and scans a gym QR gets a web page, on Android and iPhone (proven by reading the live server, 18 Dec 21:32 IST). The fix waits for your next \"release\" of the gym panel."
+   ],
+   "status": "19 Dec ~01:30 IST: built and tried in the cloud on build/f396-links. Waits for 1a to land first, then your \"release\" for the panel deploy, then live checks and a check on your own phones."
   }
  ],
  "order_html": "<p>Claude ranked all 368 open problems by how often members meet them, on 30 Nov at 10:43. Phone first, then watch, then the rest. Rare problems come last.</p><p><b>Being fixed now (met every workout):</b></p><ol><li>The rest time button must look like a button.</li><li>Show the \"i\" only where it explains something.</li><li>Shorter text behind the \"i\".</li><li>Completed sets do not repeat the same line.</li><li>The \"i\" shows that it is open.</li></ol><p><b>Next:</b> drag an exercise and the list scrolls; a new exercise in a routine shows your last numbers; the suggestion box says each thing once; one clear line on the finish screen after a weak day; the same number gets the same answer on every screen.</p><p class=\"note\">iPhone: 264 fixes come free from shared code, 28 must be rebuilt, 76 need a check on the iPhone.</p>",
