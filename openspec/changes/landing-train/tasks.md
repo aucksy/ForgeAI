@@ -412,7 +412,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
 
 ## 4. G2: the re-run robot reads crash-scan labels (scripts/ci/qa_label.py) - BEFORE part 5
 
-- [ ] 4.1 Test first, in scripts/ci/test_qa_label.py, class `JobLogLabelLines`:
+- [x] 4.1 Test first, in scripts/ci/test_qa_label.py, class `JobLogLabelLines`:
       (a) `qa_label.label_log(L1 + "\n2026-12-17T15:42:48.3605931Z ##[error]The process '/usr/bin/sh' failed with
       exit code 1\n")` returns label "APP BUG", flow "crash scan", and a why that holds "NativeDatabase.prepareAsync";
       (b) negative: the same with "[label] APP BUG crash scan:" changed to "[label] WRONG TEST crash scan: known
@@ -425,7 +425,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       Proof (fails before): run `python -m unittest discover -s scripts/ci -p test_qa_label.py` with main's
       qa_label.py: (a) fails (today the label line is skipped, the log falls to UNKNOWN or CLOUD).
 
-- [ ] 4.2 Edit scripts/ci/qa_label.py `label_log`: in the "labels the run already wrote" loop, the pattern
+- [x] 4.2 Edit scripts/ci/qa_label.py `label_log`: in the "labels the run already wrote" loop, the pattern
       `r"\[label\] (APP BUG|WRONG TEST|CLOUD MACHINE|UNKNOWN) (\S+): (.*)"` becomes
       `r"\[label\] (APP BUG|WRONG TEST|CLOUD MACHINE|UNKNOWN) (.+?): (.*)"`; the `[qa] WHY` pattern stays. Commit
       4.1 and 4.2 as "landing-train G2: the job-log reader reads crash-scan labels (flow names with a space)". Proof:

@@ -111,6 +111,37 @@ class Ua2(unittest.TestCase):
         self.assertTrue(qa_label.nothing_done_before(cmds, failed))
 
 
+class JobLogLabelLines(unittest.TestCase):
+    # landing-train G2: the job-log reader reads crash-scan labels (flow names with a space). L1 is the whole F408
+    # label line as GitHub's job log holds it (log line 1493 of job 154285743726), copied 18 Dec 2026.
+    L1 = ("2026-12-17T15:42:48.9908757Z [label] APP BUG crash scan: CAUGHT ERROR (UATPICS): 12-17 19:03:48.924 "
+          "W/ReactNativeJS(12858): '[ForgeErr] start/account', { [Error: Call to function "
+          "'NativeDatabase.prepareAsync' has been rejected.")
+    ERR = "2026-12-17T15:42:48.3605931Z ##[error]The process '/usr/bin/sh' failed with exit code 1\n"
+
+    def test_a_crash_scan_app_bug_label_is_read(self):
+        got = qa_label.label_log(self.L1 + "\n" + self.ERR)
+        self.assertEqual(got["label"], qa_label.APP_BUG)
+        self.assertEqual(got["flow"], "crash scan")
+        self.assertIn("NativeDatabase.prepareAsync", got["why"])
+
+    def test_a_crash_scan_wrong_test_label_is_not_an_app_bug(self):
+        line = self.L1.replace("[label] APP BUG crash scan:", "[label] WRONG TEST crash scan: known faulty test: TF-138:")
+        got = qa_label.label_log(line + "\n" + self.ERR)
+        self.assertEqual(got["label"], qa_label.WRONG_TEST)
+        self.assertEqual(got["flow"], "crash scan")
+
+    def test_still_works_a_one_word_flow_label(self):
+        got = qa_label.label_log("2026-12-17T10:00:00.0000000Z [label] UNKNOWN uat-a2: wanted text 'x'\n" + self.ERR)
+        self.assertEqual(got["label"], qa_label.UNKNOWN)
+        self.assertEqual(got["flow"], "uat-a2")
+
+    def test_still_works_a_qa_why_line(self):
+        got = qa_label.label_log("[qa] WHY u401: WRONG TEST: tapped too early\n" + self.ERR)
+        self.assertEqual(got["label"], qa_label.WRONG_TEST)
+        self.assertEqual(got["flow"], "u401")
+
+
 class KeyStaysOnGitHub(unittest.TestCase):
     """R-1070 (F406 part 5): GitHub sends a download on to its file store; the key must not go there (it answers
     401, and the fix-me list stayed empty from 13 to 17 Dec 2026)."""

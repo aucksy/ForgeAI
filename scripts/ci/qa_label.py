@@ -429,7 +429,7 @@ def label_log(text, failed_step=None):
     said = []
     for l in lines:
         m = re.search(r"\[qa\] WHY (\S+): (APP BUG|WRONG TEST|CLOUD MACHINE|UNKNOWN): (.*)", l) or \
-            re.search(r"\[label\] (APP BUG|WRONG TEST|CLOUD MACHINE|UNKNOWN) (\S+): (.*)", l)
+            re.search(r"\[label\] (APP BUG|WRONG TEST|CLOUD MACHINE|UNKNOWN) (.+?): (.*)", l)
         if m:
             g = m.groups()
             said.append((g[1], g[0], g[2]) if g[0] not in ORDER else (g[0], g[1], g[2]))
