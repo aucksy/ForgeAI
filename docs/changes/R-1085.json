@@ -1,0 +1,109 @@
+{
+  "id": "R-1085",
+  "title": "A gym link opens the installed app on the gym (Android and iPhone)",
+  "lane": "full",
+  "family": "LIVE-FILE-NEVER-READ: the app-link files were never read live; plus TF-116 flow-timing",
+  "findings": [
+    "openspec/changes/gym-links-open-the-app",
+    "F396",
+    "TF-116"
+  ],
+  "approved_by": "\"Okay, so okay, I approve the F396 plan, trusting your decisions there.\" (18 Dec 2026 10:06 IST, main intake chat local_3a80703d)",
+  "status": "active",
+  "session_id": "fbf0b25f-1db5-432b-ac1d-f3e87db3d40c",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/nightly.yml",
+    ".maestro/ios/plus-restore.yaml",
+    ".maestro/ios/plus-sub-open-plan.yaml",
+    "apps/dashboard/public/.well-known/assetlinks.json",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/mobile/qa/ios-gate-qr.yaml",
+    "apps/mobile/qa/ios-r1014-declined.yaml",
+    "apps/mobile/qa/ios-r1023-join.yaml",
+    "apps/mobile/qa/ios-r1060-door-light.yaml",
+    "apps/mobile/qa/ios-r783-cards.yaml",
+    "apps/mobile/qa/ios-r862-help.yaml",
+    "apps/mobile/qa/ios-r866-new-person.yaml",
+    "apps/mobile/qa/ios-r878-camera-b.yaml",
+    "apps/mobile/qa/ios-r908-terms.yaml",
+    "apps/mobile/qa/ios-r917-join.yaml",
+    "apps/mobile/qa/ios-r942-backup.yaml",
+    "apps/mobile/qa/ios-r950-not-on-list.yaml",
+    "apps/mobile/qa/ios-sub-join-gym.yaml",
+    "apps/mobile/qa/ios-sub-open-link.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/uat-f396-https-links.yaml",
+    "apps/mobile/test/lib/r716AppleBasics.test.ts",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/hosts.test.mjs",
+    "deploy/panel/wellKnown.js",
+    "deploy/panel/wellKnown.test.mjs",
+    "deploy/panel/worker.js",
+    "deploy/panel/wrangler.jsonc",
+    "docs/TIME-LOST/time-lost-to-faulty-tests.md",
+    "docs/changes/R-1085.json",
+    "docs/ios/PARITY.yaml",
+    "docs/ios/apple-app-site-association.json",
+    "docs/qa/test-faults.jsonl",
+    "docs/system-map/features.json",
+    "openspec/changes/gym-links-open-the-app",
+    "openspec/changes/onboarding-signup-fixes/tasks.md",
+    "scripts/ci/ci_scope.py",
+    "scripts/ci/live_links_check.py",
+    "scripts/ci/qa_shards.py",
+    "scripts/ci/test_ios_flow_lint.py",
+    "scripts/ci/test_live_links_check.py"
+  ],
+  "screens": [],
+  "neighbour_screens": [
+    "Sign in to join <gym>",
+    "Check in at <gym>"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "flows",
+    "why": "iPhone flows wait for the Open question; iPhone link file served",
+    "parity": "verified-links",
+    "real_iphone": [
+      "task 6.6"
+    ]
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/gym-links-open-the-app/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/gym-links-open-the-app/review.md (18 Dec 2026)"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

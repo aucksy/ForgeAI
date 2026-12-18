@@ -17,13 +17,17 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
 
 ## 0. Before the build
 
-- [ ] 0.1 (all) Confirm the Gate in proposal.md holds `Owner yes:` with his words (it does: 18 Dec 2026 10:06 IST),
+- [x] 0.1 (all) Confirm the Gate in proposal.md holds `Owner yes:` with his words (it does: 18 Dec 2026 10:06 IST),
   and read proposal.md "Decisions" (the Android switch timing is decided; never ask him about it).
-- [ ] 0.2 (all) Confirm change 1a (openspec/changes/onboarding-signup-fixes, branch build/r1081-onboarding) has LANDED
+- [x] 0.2 (all) Confirm change 1a (openspec/changes/onboarding-signup-fixes, branch build/r1081-onboarding) has LANDED
   on origin/main (`git log origin/main --oneline | grep R-1081`). Not landed = stop and report: both changes edit
   ios-r1023-join.yaml, ios-r866-new-person.yaml, ios-r917-join.yaml, ios-sub-welcome-quiet.yaml, run-device-qa.sh and
   uat-rel-r1023-a-join.yaml. Then make a fresh worktree of origin/main for this build.
-- [ ] 0.3 (docs) New card docs/changes/R-1085.json, same keys as docs/changes/R-1077.json: id "R-1085", title "A gym
+  Build note (18 Dec 2026 21:30 IST, build chat): 1a had NOT landed (fa735e489 not on origin/main). The main chat
+  (local_3a80703d, owner away: "if there are any decisions to be taken, you will have to take them") told this build
+  to branch `build/f396-links` from `origin/build/r1081-onboarding`, so F396 sits on top of 1a and the shared flows
+  merge once. Done that way; the 0.5 count and every line in 3.2 were re-found on that base.
+- [x] 0.3 (docs) New card docs/changes/R-1085.json, same keys as docs/changes/R-1077.json: id "R-1085", title "A gym
   link opens the installed app on the gym (Android and iPhone)", lane "full", family "LIVE-FILE-NEVER-READ: the
   app-link files were never read live; plus TF-116 flow-timing", findings ["openspec/changes/gym-links-open-the-app",
   "F396", "TF-116"], approved_by = his words and date from the Gate, status "active", session_id = this build chat's
@@ -34,12 +38,24 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
   "evidence": "proposal.md Root cause"}`, G1_design (design.md) and G2_goldfish (review.md, 18 Dec 2026), escapes [].
   G3 = 1.4 and 3.4 fail before; G4 = the CI run of 6.1 green; G5 = "pictures of 4.1 read (no changed screen)";
   G6 = the robot's Android and iPhone runs of 6.1 green; G7 = tasks 6.3 to 6.7. Fill each gate as it passes.
-- [ ] 0.4 (deploy/panel) Read Play Console in the simpleapps108 Chrome window: MettleUp (com.mettleup.app) -> Test and
+- [x] 0.4 (deploy/panel) Read Play Console in the simpleapps108 Chrome window: MettleUp (com.mettleup.app) -> Test and
   release -> App integrity -> App signing -> "App signing key certificate" -> SHA-256 certificate fingerprint. Write
   it on this line as `Play app signing SHA-256: <value>` (a public value) and save a picture to
   openspec/changes/gym-links-open-the-app/proof/0.4-play-signing.png. Serves: "Android file on the app host".
-- [ ] 0.5 (apps/mobile/qa) Re-grep the iPhone link lines on the fresh main: `grep -n "openLink\|link: \"\(forgeai\|mettleup\)://" apps/mobile/qa/ios-*.yaml .maestro/ios/*.yaml`.
+  Play app signing SHA-256: 55:97:BA:38:CA:29:A1:88:37:06:9E:A1:49:70:64:07:93:54:BC:3A:9F:63:9D:58:41:C1:A3:F9:AC:0A:0C:2F
+  (read 18 Dec 2026 21:25 IST, simpleapps108 Chrome window, each value taken with Play's own "Copy" button).
+  Build decision (owner away): the page shows MORE than the plan expected. The app signing key "In use" is a
+  quantum-ready upgraded key (classical 55:97..., post-quantum 77:B1:6A:DE:...); "Previous app signing keys" holds
+  27:AF:2C:F0:B8:02:7C:E0:8E:81:A4:A2:DF:B2:56:C7:54:43:5D:0B:FE:20:5B:A9:54:C2:3E:15:05:00:C2:B2 (first used 24 Oct
+  2026), and Play's own "Digital Asset Links JSON" snippet on that page names only 27:AF... The upload key is
+  B2:B0... (our release key, as planned). A phone keeps the signature it installed with, so the file lists all 3
+  classical keys: B2:B0 (release), 55:97 (Play now), 27:AF (Play before). The post-quantum key is left out (Android
+  App Links check the classical certificate). wellKnown.js adds PLAY_PREVIOUS_SIGNING_SHA256; the tests check all 3.
+  Picture: proof/0.4-play-signing.png (Play's Digital Asset Links snippet).
+- [x] 0.5 (apps/mobile/qa) Re-grep the iPhone link lines on the fresh main: `grep -n "openLink\|link: \"\(forgeai\|mettleup\)://" apps/mobile/qa/ios-*.yaml .maestro/ios/*.yaml`.
   Write the new count under this line. Task 3.2's list is from 18 Dec main; the lint (3.4) is the final judge.
+  Count on build/f396-links (1a base), 18 Dec 2026 21:30 IST: 36 lines in 15 files, the same lines as task 3.2 lists
+  (34 in apps/mobile/qa, 2 in .maestro/ios). 1a added none.
 
 ## 1. Panel Worker (deploy/panel)
 
