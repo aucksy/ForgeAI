@@ -17,9 +17,9 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   exercises you did on <day>.". Android and iPhone (one code base). "Create “<name>”" on "Pick exercises" opens the
   new-exercise form after "Resume workout" too (it adds to the open workout; build fix 18 Dec, pickSafeCreate).
   Preview app built 18 Dec (run 50278083057). Waits for: his "looks good", land/, CI, UAT, verify.
-  What's new draft (task 7.3, his pick at release): "Pick the body parts you want to train on the Workout tab, then
-  tap the exercises you want. The most common ones come first, with pictures." (138 characters: over the app's
-  120-character line limit, so it is not in whatsNew.ts yet; see the change's "Open from build").
+  What's new draft (task 7.3, his pick at release): "Pick body parts on the Workout tab, then tap the exercises you
+  want. Common ones come first, with pictures." (107 characters; in whatsNew.ts as the DRAFT entry 0.86.0, hidden
+  until app.json reaches that version; the Gemini style pass is still owed, the main chat sends the final words).
 
 ### 0.79.0, phone + watch (APPROVED: his "release", 15 Nov 2026 ~22:20 IST, R-592; 16 Nov: "Take best decisions
 yourself to release whatever is pending", R-594b). What's new written (apps/mobile/src/lib/whatsNew.ts, entry 0.79.0

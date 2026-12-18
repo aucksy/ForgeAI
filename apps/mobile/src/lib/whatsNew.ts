@@ -203,6 +203,18 @@ export function entryHeading(e: Pick<WhatsNewEntry, 'version' | 'date'>): string
  */
 export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStability([
   {
+    // DRAFT for the next release (F438 part A, task 7.3; not released: app.json is still 0.85.0, so no build shows
+    // it yet). The releaser sets the real version and date when the owner's release yes is quoted, and the owner
+    // picks the top 5 lines then. Line by the main chat, 18 Dec 2026 (member-words, 107 letters); the Gemini style
+    // pass is still owed (it timed out 4 times), and the main chat sends the final words before the release.
+    version: '0.86.0',
+    date: '18 Dec 2026',
+    lines: [
+      // R-1088 (F438 part A): the body-part card and "Pick exercises" on the Workout tab, Android and iPhone.
+      { text: 'Pick body parts on the Workout tab, then tap the exercises you want. Common ones come first, with pictures.' },
+    ],
+  },
+  {
     // 0.85.0 (R-1057 onboarding night build). The owner set these notes himself (15 Dec 2026): "Release notes: Use
     // this only: 1. Optimized app sign in and connect gym membership flow 2. stability improvements". Only the
     // capital letters and the full stop were added. Same line on Android and iPhone. No watch code changed.
