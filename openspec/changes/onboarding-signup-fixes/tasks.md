@@ -151,3 +151,10 @@ Build note 16: (rewritten 18 Dec 2026, planning chat local_2181c11d after an ext
   4.3 (IPHONE_TEST_URL) waits only for gym-links-open-the-app task 6.4 (Apple's copy of the link file live for both
   hosts, about 1 day after that change deploys); 6.4 writes "Go for 4.3 ..." directly under this note. 4.3's words
   "with the F396 fix" mean "after that go line": the F396 fix has no app code, so no iPhone build carries it.
+
+Build note 17: Fault rows on merge (top chat local_3a80703d, 18 Dec 2026): main has this branch's 3 faulty-test rows
+  renumbered (e9cc58db9): TF-132 pendingGymDoor, TF-133 noReturningLink, TF-134 r974OneCheckPerTap; main's TF-123 is
+  F408's previewApp test. When main is merged into this branch (before 6.2): in docs/TIME-LOST/time-lost-to-faulty-tests.md
+  and docs/qa/test-faults.jsonl keep main's version and drop this branch's TF-123..125 rows; change nothing else there.
+  Main's openspec/config.yaml also says a live-server scenario is proven only by a dated read of the live server
+  (4.2's curl read, gym-join-link "the live switch stays off in 1a").
