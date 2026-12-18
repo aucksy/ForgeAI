@@ -232,7 +232,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       markdown holds "**INFO** (information only, never fails the run): "; negative: the same copy under `part-ua2/`
       gives one red row and no info row (as before). Proof: the test fails before (rows has an UNKNOWN row).
 
-- [ ] 2.2 SERVER OR NETWORK DOWN in scripts/ci/qa_label.py: `SCAN_FIND` gains `SERVER OR NETWORK DOWN\?` in its
+- [x] 2.2 SERVER OR NETWORK DOWN in scripts/ci/qa_label.py: `SCAN_FIND` gains `SERVER OR NETWORK DOWN\?` in its
       alternation; in `label_dir`'s scan loop a match whose text starts with "SERVER OR NETWORK DOWN?" makes
       `row(UNKNOWN, "crash scan", <text> + "; check app.mettleup.fit, then re-run: gh run rerun <id> --failed")`
       (the `<id>` stays as written). Test in scripts/ci/test_qa_label.py: a scan.txt with "[qa] CRASH / ANR /

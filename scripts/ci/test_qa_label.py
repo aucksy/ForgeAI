@@ -28,6 +28,33 @@ UA2 = os.path.join(FIX, "ua2", "part-ua2")
 ROOT = os.path.dirname(os.path.dirname(HERE))
 QA = os.path.join(ROOT, "apps", "mobile", "qa")
 
+# landing-train: real log lines copied 18 Dec 2026 (tasks.md header, R1 R6 R7 R8), byte for byte.
+R1 = ("12-17 09:28:37.985 W/ReactNativeJS( 9241): '[ForgeErr] our server address https://app.mettleup.fit/sb failed "
+      "(no answer); https://forgeai.aakashpahuja.in/sb for 10 minutes', { [Error: fetch failed: Fetch request has been "
+      "canceled] cause: undefined }")
+R6 = ("12-17 21:11:40.983 W/ReactNativeJS(18853): '[ForgeErr] our server address https://app.mettleup.fit/sb failed "
+      "(no answer); https://forgeai.aakashpahuja.in/sb for 10 minutes', { [Error: fetch failed: Fetch request has been "
+      "canceled] cause: undefined }")
+R7 = ("12-17 21:11:40.983 18853 18901 W ReactNativeJS: '[ForgeErr] our server address https://app.mettleup.fit/sb "
+      "failed (no answer); https://forgeai.aakashpahuja.in/sb for 10 minutes', { [Error: fetch failed: Fetch request "
+      "has been canceled] cause: undefined }")
+R8 = ("12-17 19:03:48.924 W/ReactNativeJS(12858): '[ForgeErr] start/account', { [Error: Call to function "
+      "'NativeDatabase.prepareAsync' has been rejected.")
+SCAN_HEAD = "[qa] CRASH / ANR / JS-ERROR SCAN: 1 finding(s)\n"
+DOWN_LINE = ("[qa]   SERVER OR NETWORK DOWN? (P3): 3 server fallback events in this test piece (at most 2 allowed): x")
+RERUN_TAIL = "; check app.mettleup.fit, then re-run: gh run rerun <id> --failed"
+
+
+def label_scan(text):
+    """label_dir on a temp folder holding only scan.txt = text."""
+    tmp = tempfile.mkdtemp()
+    try:
+        with open(os.path.join(tmp, "scan.txt"), "w", encoding="utf-8") as f:
+            f.write(text)
+        return qa_label.label_dir(tmp)
+    finally:
+        shutil.rmtree(tmp)
+
 
 def read(name):
     with open(os.path.join(FIX, name), encoding="utf-8") as f:
@@ -436,6 +463,80 @@ class DirAndReport(unittest.TestCase):
         self.assertFalse(qa_label.should_rerun([C], attempt=1, conclusion="failure", newer=True))
         self.assertFalse(qa_label.should_rerun([C], attempt=1, conclusion="cancelled", newer=False))
         self.assertFalse(qa_label.should_rerun([], attempt=1, conclusion="failure", newer=False))
+
+
+class ServerDown(unittest.TestCase):
+    """landing-train C.5: a "SERVER OR NETWORK DOWN?" scan finding is UNKNOWN with the re-run hint, never APP BUG."""
+
+    def test_a_down_line_is_one_unknown_row_with_the_rerun_hint(self):
+        rows = label_scan(SCAN_HEAD + DOWN_LINE + "\n")["rows"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["label"], qa_label.UNKNOWN)
+        self.assertEqual(rows[0]["flow"], "crash scan")
+        self.assertTrue(rows[0]["why"].endswith(RERUN_TAIL), rows[0]["why"])
+        self.assertNotIn("outage alarm", rows[0]["why"])
+
+    def test_the_fallback_count_and_allowed_lines_give_no_row(self):
+        res = label_scan(SCAN_HEAD + DOWN_LINE + "\n"
+                         "[qa] Server fallbacks: 2 (the app moved to its next address)\n"
+                         "[qa]   SERVER FALLBACK (INV): y\n")
+        self.assertEqual(len(res["rows"]), 1)
+        self.assertTrue(res["rows"][0]["why"].startswith("SERVER OR NETWORK DOWN?"))
+        self.assertEqual(res["info"], [])
+
+    def test_scan_find_ends_with_no_word_character_next(self):
+        # build answer 18 Dec 2026: the trailing \b became (?!\w); "\b" never matched after "DOWN?" + space.
+        m = qa_label.SCAN_FIND.search(DOWN_LINE)
+        self.assertIsNotNone(m)
+        self.assertEqual(m.group(1), "SERVER OR NETWORK DOWN?")
+        # negative: an existing phrase followed by a letter still does not match (as with \b)
+        self.assertIsNone(qa_label.SCAN_FIND.search("[qa]   CAUGHT ERRORS were none"))
+        self.assertIsNotNone(qa_label.SCAN_FIND.search("[qa]   CAUGHT ERROR (UATPICS): " + R8))
+
+
+class FallbackInFailedPart(unittest.TestCase):
+    """landing-train C.4 (critic 2 finding 3): a fallback line from a failed part is an INFO row, never a red row."""
+
+    INFO_HEAD = "INFO: server fallback line in a failed part (not the cause): "
+
+    def test_a_failed_parts_fallback_line_is_info(self):
+        res = label_scan(SCAN_HEAD + "[qa]   CAUGHT ERROR (UATF203): " + R6 + "\n")
+        self.assertEqual(res["rows"], [])
+        self.assertEqual(len(res["info"]), 1)
+        self.assertTrue(res["info"][0]["why"].startswith(self.INFO_HEAD + "12-17 21:11:40.983"), res["info"][0]["why"])
+        self.assertIn("**INFO** (information only, never fails the run): crash scan: INFO: server fallback",
+                      qa_label.markdown(res))
+
+    def test_the_final_logcat_copy_of_a_failed_part_is_info(self):
+        res = label_scan(SCAN_HEAD + "[qa]   CAUGHT ERROR (final logcat, copy of UATF203): " + R7 + "\n")
+        self.assertEqual(res["rows"], [])
+        self.assertEqual(len(res["info"]), 1)
+        self.assertTrue(res["info"][0]["why"].startswith(self.INFO_HEAD + "12-17 21:11:40.983 18853 18901"),
+                        res["info"][0]["why"])
+
+    def test_both_lines_give_two_info_rows(self):
+        res = label_scan(SCAN_HEAD + "[qa]   CAUGHT ERROR (UATF203): " + R6 + "\n"
+                         "[qa]   CAUGHT ERROR (final logcat, copy of UATF203): " + R7 + "\n")
+        self.assertEqual(res["rows"], [])
+        self.assertEqual(len(res["info"]), 2)
+
+    def test_a_plain_final_logcat_fallback_line_stays_an_app_bug(self):
+        res = label_scan(SCAN_HEAD + "[qa]   CAUGHT ERROR (final logcat): " + R7 + "\n")
+        self.assertEqual([r["label"] for r in res["rows"]], [qa_label.APP_BUG])
+        self.assertEqual(res["info"], [])
+
+    def test_the_f408_line_stays_an_app_bug(self):
+        res = label_scan(SCAN_HEAD + "[qa]   CAUGHT ERROR (UATPICS): " + R8 + "\n")
+        self.assertEqual([r["label"] for r in res["rows"]], [qa_label.APP_BUG])
+        self.assertEqual(res["info"], [])
+
+    def test_the_copy_of_the_pattern_matches_qa_report(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "qa_report_copy", os.path.join(qa_label.ROOT, "apps", "mobile", "qa", "qa_report.py"))
+        qa_report = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(qa_report)
+        self.assertEqual(qa_report.SERVER_FALLBACK.pattern, qa_label.SERVER_FALLBACK.pattern)
 
 
 class RetryList(unittest.TestCase):

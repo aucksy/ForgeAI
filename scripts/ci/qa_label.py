@@ -478,7 +478,13 @@ def label_job(job, log_text):
 
 # ------------------------------------------------------------------ a folder of evidence
 
-SCAN_FIND = re.compile(r"(APP CRASH|NATIVE CRASH|ANR|UNHANDLED JS ERROR|JS ERROR|CAUGHT ERROR|DROPBOX REPORT|MAESTRO CRASH/ANR REPORT)\b(.*)")
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# (?!\w), not \b: "\b" never matches after the "?" of "DOWN?" when a space follows; every other alternative ends
+# in a word character, so for them (?!\w) is exactly \b (landing-train build answer, 18 Dec 2026).
+SCAN_FIND = re.compile(r"(APP CRASH|NATIVE CRASH|ANR|UNHANDLED JS ERROR|JS ERROR|CAUGHT ERROR|DROPBOX REPORT|MAESTRO CRASH/ANR REPORT|SERVER OR NETWORK DOWN\?)(?!\w)(.*)")
+# A copy of apps/mobile/qa/qa_report.py's pattern (qa_label cannot import apps/mobile/qa); a test locks them equal.
+OUR_SB = r"https://(?:app\.mettleup\.fit|forgeai\.aakashpahuja\.in)/sb"
+SERVER_FALLBACK = re.compile(r"ReactNativeJS.*'\[ForgeErr\] our server address " + OUR_SB + r" failed \(no answer(?: in 10 s)?\); (?:" + OUR_SB + r"|Supabase\\?'s own) for 10 minutes'")
 
 
 def label_dir(root, steps=(), platform="android"):
@@ -528,7 +534,17 @@ def label_dir(root, steps=(), platform="android"):
             continue
         m = SCAN_FIND.search(l) if "CRASH / ANR / JS-ERROR SCAN" in section else None
         if m:
-            rows.append(row(APP_BUG, "crash scan", l.replace("[qa]", "").strip()))
+            why = l.replace("[qa]", "").strip()
+            if why.startswith("SERVER OR NETWORK DOWN?"):
+                # landing-train C.5: maybe our server was down; never an app bug (<id> stays literal)
+                rows.append(row(UNKNOWN, "crash scan", why + "; check app.mettleup.fit, then re-run: gh run rerun <id> --failed"))
+                continue
+            fm = re.match(r"CAUGHT ERROR \(([^)]*)\): (.*)", why)
+            if fm and fm.group(1) != "final logcat" and SERVER_FALLBACK.search(fm.group(2)):
+                # landing-train C.4: a failed part's fallback line is information, never the cause
+                info.append(row(UNKNOWN, "crash scan", short("INFO: server fallback line in a failed part (not the cause): " + fm.group(2), 300)))
+                continue
+            rows.append(row(APP_BUG, "crash scan", why))
     sim = read_text(os.path.join(root, "simulator.log"))
     for why, pat in CRASH_RULES[:1]:
         for m in re.finditer(pat, sim):
