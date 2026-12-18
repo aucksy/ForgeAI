@@ -84,10 +84,12 @@ class Reading(unittest.TestCase):
 
     def test_positive_checks_only(self):
         got = [t for _, t in s.checked_texts(self.FLOW)]
-        self.assertEqual(sorted(got), sorted(["Gone words here", "Old button", "Wait", "Far row", "It's here"]))
+        # R-1099 12a A6.1: a `when:` condition is read now (it was skipped before).
+        self.assertEqual(sorted(got), sorted(["Gone words here", "Old button", "Wait", "Far row", "It's here",
+                                              "A condition"]))
 
     def test_findings_and_allow_list(self):
-        corpus = s.corpus_words(["Old button Wait Far row It's here"])
+        corpus = s.corpus_words(["Old button Wait Far row It's here A condition"])
         bad, used = s.findings({"f.yaml": self.FLOW}, corpus, {})
         self.assertEqual(len(bad), 1)
         self.assertIn("f.yaml:3", bad[0])

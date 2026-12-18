@@ -202,16 +202,19 @@ jobs:
       # TF-031 (7 Dec 2026, whole run 47667618700): a whole-run flow that looks FOR words the app no longer has stops
       # its emulator at the first red and hides every flow after it. Every positive text check of a whole-run flow
       # must find its words in the app's sources (or the test data the scripts plant). Seconds.
+      # R-1099 12a A6.1 (TF-034, F438): selector_check.py --all checks every flow (Android and iPhone): words (inside
+      # when: blocks too, catalog aliases left out), test ids and exercise names; under a minute.
       - name: Phone-test words still in the app (TF-031)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/ apps/mobile/test/ apps/mobile/qa/ apps/mobile/src/ apps/mobile/assets/ apps/mobile/plugins/ apps/mobile/modules/ packages/ supabase/functions/"
+          READS: "scripts/ci/ apps/mobile/test/ apps/mobile/qa/ .maestro/ios/ apps/mobile/src/ apps/mobile/assets/ apps/mobile/plugins/ apps/mobile/modules/ packages/ supabase/functions/ scripts/ci/selector_check.py scripts/ci/stale-flow-words-allowlist.json apps/mobile/src/tracker/catalog/catalogData.ts"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_stale_flow_words.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_selector_check.py'
           python3 -m unittest discover -s scripts/ci -p 'test_flow_syntax.py'
           python3 -m unittest discover -s scripts/ci -p 'test_step_reads.py'
           python3 -m unittest discover -s scripts/ci -p 'test_lint_files.py'
-          python3 scripts/ci/stale_flow_words.py
+          python3 scripts/ci/selector_check.py --all
           python3 -m unittest discover -s scripts/ci -p 'test_r951_doing_now_labels.py'
 
       # R-1099 12a A5.3 (TF-140, TF-122): a new or changed test line that reads a live docs data file, a repeat with
