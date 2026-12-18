@@ -35,6 +35,13 @@ sys.path.insert(0, HERE)
 QA_DIR = "apps/mobile/qa/"
 IOS_DIR = ".maestro/ios/"
 REFUSAL = "3 rounds today for this version: read the whole test against the app, change it, then try again"
+NO_GYM_KEY = "not tried (no test-gym key)"
+# A1.10 / task 1.15 (c): the lane's own files; a change to one runs the samples in the round.
+LANE_FILES = (".github/workflows/qa-tryout.yml", ".github/actions/install-maestro/action.yml")
+LANE_DIRS = ("apps/mobile/qa/tryout-samples/", ".maestro/ios/tryout-samples/", "scripts/ci/tryout_samples/")
+LANE_TRYOUT_LINE = (".github/workflows/qa-device.yml", ".github/workflows/ios.yml")
+SAMPLES = ["apps/mobile/qa/tryout-samples/good.yaml", "apps/mobile/qa/tryout-samples/bad.yaml",
+           ".maestro/ios/tryout-samples/good.yaml", ".maestro/ios/tryout-samples/bad.yaml"]
 
 
 # ------------------------------------------------------------------ pure parts
@@ -103,6 +110,29 @@ def refusal(test: str, file_ids: list[str], change_key: str, records: list[dict]
             if r.get("date", "")[:10] == today and r.get("test") == test and list(r.get("file_ids") or []) ==
             list(file_ids) and (r.get("change_key") or "") == (change_key or "") and is_fault(r.get("verdict", ""))}
     return REFUSAL if len(runs) >= 3 else None
+
+
+def gym_refusal(key: str, texts: list[str]) -> str | None:
+    """PURE (task 1.15 b). With QA_GYM_KEY empty, a tried flow that makes a test gym (it or a sub-flow it runs holds
+    `${CODE}`, e.g. sub-join-gym.yaml) is left out with NO_GYM_KEY."""
+    if key:
+        return None
+    return NO_GYM_KEY if any("${CODE}" in t for t in texts) else None
+
+
+def lane_changed(paths: list[str], workflow_diff_u0: str) -> bool:
+    """PURE (task 1.15 c). True when the diff touches a lane file (qa-tryout.yml, scripts/ci/tryout_*.py, the sample
+    folders, scripts/ci/tryout_samples/, the install-maestro action) or a `git diff -U0` line of qa-device.yml or
+    ios.yml (workflow_diff_u0) that holds "tryout"."""
+    for p in paths:
+        if p in LANE_FILES or p.startswith(LANE_DIRS):
+            return True
+        if p.startswith("scripts/ci/tryout_") and p.endswith(".py") and "/" not in p[len("scripts/ci/"):]:
+            return True
+    for ln in (workflow_diff_u0 or "").splitlines():
+        if ln[:1] in "+-" and not ln.startswith(("+++", "---")) and "tryout" in ln:
+            return True
+    return False
 
 
 def plan(changed: list[str], affected: list[str], pmap: dict[str, set[str]], callers: dict[str, dict[str, int]],
@@ -215,6 +245,35 @@ def ios_callers_of(path: str, ios_qa: set[str] = frozenset()) -> list[str]:
     return out
 
 
+def flow_texts(path: str, rev: str | None = None) -> list[str]:
+    """The flow's text and the text of every flow it runs (runFlow / file:, followed), from the working tree, or from
+    `rev` when given."""
+    import tryout_results as TR
+    root = TR.ROOT
+
+    def read(p):
+        if rev:
+            return git("show", f"{rev}:{p}")
+        try:
+            with open(os.path.join(root, p), encoding="utf-8", errors="replace") as f:
+                return f.read()
+        except OSError:
+            return ""
+    out, seen, todo = [], {path}, [path]
+    while todo:
+        p = todo.pop(0)
+        text = read(p)
+        out.append(text)
+        for m in TR.RUNFLOW.finditer(text):
+            if "${" in m.group(1):
+                continue
+            rel = os.path.normpath(os.path.join(os.path.dirname(p), m.group(1))).replace(os.sep, "/")
+            if rel not in seen:
+                seen.add(rel)
+                todo.append(rel)
+    return out
+
+
 def main(argv: list[str]) -> int:
     import flows_to_check as F
     import land
@@ -231,6 +290,9 @@ def main(argv: list[str]) -> int:
     name_status = git("diff", "--name-status", f"{base}..{head}")
     paths = [ln.split("\t")[-1] for ln in name_status.splitlines() if "\t" in ln]
     changed = new_and_changed(name_status)
+    lane = lane_changed(paths, git("diff", "-U0", f"{base}..{head}", "--", *LANE_TRYOUT_LINE))
+    if lane:  # A1.10: the samples join the round (the copy's runner hosts the Android ones, task 1.16 a)
+        changed = sorted(set(changed) | set(SAMPLES))
     r = subprocess.run([sys.executable, os.path.join(HERE, "flows_to_check.py"), "--base", base, "--head", head,
                         "--json"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     lines = [ln for ln in (r.stdout or "").splitlines() if ln.startswith("{")]
@@ -257,7 +319,12 @@ def main(argv: list[str]) -> int:
     change = (land.change_key(base, head) or "") if records else ""
     sha = git("rev-parse", head).strip()
 
+    gym_key = os.environ.get("QA_GYM_KEY", "")
+
     def refuse(path):
+        why = gym_refusal(gym_key, flow_texts(path))
+        if why:
+            return why
         if not records:
             return None
         kind = "ios" if path.startswith(IOS_DIR) or is_ios(path.rsplit("/", 1)[1]) else "android"
@@ -268,6 +335,9 @@ def main(argv: list[str]) -> int:
     for path in changed:
         steps[path] = hunk_lines(git("diff", "-U0", f"{base}..{head}", "--", path))
     out["changed_steps"] = steps
+    out["lane_changed"] = lane
+    for r in out["refused"]:
+        print(f"{r['test']}: {r['why']}", file=sys.stderr)
     print(json.dumps(out))
     return 0
 

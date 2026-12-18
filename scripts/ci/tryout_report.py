@@ -2,7 +2,7 @@
 """The try-out report (R-1099 12a A1.7; task 1.12; F438 reds 2 to 7, TF-031, TF-088).
 
     python3 scripts/ci/tryout_report.py <round dir> [--manifest <tryout-manifest.json>] [--variants <json>]
-        [--summary <md>] [--json <records.json>] [--pictures <dir>]
+        [--summary <md>] [--json <records.json>] [--pictures <dir>] [--jobs <jobs api json>]
 
 Reads every commands*.json under the round's folders and the softener's manifest (default: the first
 tryout-manifest.json under the round dir). Prints one verdict per flow and phone profile, and one text line per fault:
@@ -34,6 +34,45 @@ TSTEP = re.compile(r"output\.tstep\s*=\s*['\"](?P<label>[^'\"]+)['\"]")
 MARKS = re.compile(r"[\^$.*()\[\]?+|\\]")
 BOUNDS = re.compile(r"\[(-?\d+),(-?\d+)\]")
 STOP_WORDS = "skipped (3 warnings in a row before it)"
+LONG_WAIT_MIN = 45
+LONG_WAIT = "waiting over 45 minutes for a machine: "
+
+
+def _when(s):
+    import datetime as dt
+    return dt.datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+
+
+def wait_lines(jobs: list[dict]) -> tuple[list[str], list[str]]:
+    """Task 1.15 (a), A1.9: each job's wait = started_at - created_at (the jobs API); over 45 minutes gives a
+    `::warning::` line and a summary line naming the job. A job not started yet is not judged."""
+    warn, lines = [], []
+    for j in jobs:
+        if not (j.get("created_at") and j.get("started_at")):
+            continue
+        if (_when(j["started_at"]) - _when(j["created_at"])).total_seconds() > LONG_WAIT_MIN * 60:
+            lines.append(LONG_WAIT + str(j.get("name", "")))
+            warn.append("::warning::" + lines[-1])
+    return warn, lines
+
+
+def read_jobs(path: str | None) -> list[dict]:
+    """The round's jobs: `--jobs <file>` (the answer of `gh api repos/<repo>/actions/runs/<id>/jobs`), else that call
+    itself when GITHUB_REPOSITORY and GITHUB_RUN_ID are set; [] when neither works."""
+    data = None
+    if path:
+        data = _load(path)
+    elif os.environ.get("GITHUB_REPOSITORY") and os.environ.get("GITHUB_RUN_ID"):
+        import subprocess
+        r = subprocess.run(["gh", "api", "--paginate", "repos/%s/actions/runs/%s/jobs?per_page=100" % (
+            os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_RUN_ID"])], capture_output=True, text=True)
+        try:
+            data = json.loads(r.stdout) if r.returncode == 0 else None
+        except ValueError:
+            data = None
+    if isinstance(data, dict):
+        data = data.get("jobs")
+    return [j for j in data if isinstance(j, dict)] if isinstance(data, list) else []
 
 
 # ---------- what the step wanted ----------
@@ -403,7 +442,7 @@ def main(argv: list[str]) -> int:
     def opt(name):
         return args[args.index(name) + 1] if name in args and args.index(name) + 1 < len(args) else None
 
-    vals = {opt(n) for n in ("--manifest", "--variants", "--summary", "--json", "--pictures")}
+    vals = {opt(n) for n in ("--manifest", "--variants", "--summary", "--json", "--pictures", "--jobs")}
     dirs = [a for a in args if not a.startswith("--") and a not in vals]
     if not dirs:
         print(__doc__.split("\n\n")[1])
@@ -418,9 +457,12 @@ def main(argv: list[str]) -> int:
     out = report(rd, manifest, variants)
     text = "\n".join(out["lines"]) + "\n"
     print(text)
+    warn, waits = wait_lines(read_jobs(opt("--jobs")))
+    for w in warn:
+        print(w)
     if opt("--summary"):
         with open(opt("--summary"), "a", encoding="utf-8") as f:
-            f.write("```\n" + text + "```\n")
+            f.write("```\n" + text + "```\n" + "".join(w + "\n" for w in waits))
     if opt("--json"):
         with open(opt("--json"), "w", encoding="utf-8") as f:
             json.dump(out["records"], f, indent=1)
