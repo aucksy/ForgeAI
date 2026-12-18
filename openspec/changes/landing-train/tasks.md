@@ -220,7 +220,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
 
 ## 2. C.4 to C.6: the labeller (scripts/ci/qa_label.py)
 
-- [ ] 2.1 INFO rows in scripts/ci/qa_label.py: in `label_dir`'s flow loop, after `flow = ...` and before
+- [x] 2.1 INFO rows in scripts/ci/qa_label.py: in `label_dir`'s flow loop, after `flow = ...` and before
       `label_flow`, when `rel.split("/")[0].startswith("info-")`: build the row the same way, put it in
       `info` (a new list) instead of `rows`, add the flow and the folder to `labelled`, `continue`. `label_dir`
       returns `{"rows": rows, "info": info, "flaky": flaky, "resets": resets}`. `markdown` adds, after the rows

@@ -482,7 +482,7 @@ SCAN_FIND = re.compile(r"(APP CRASH|NATIVE CRASH|ANR|UNHANDLED JS ERROR|JS ERROR
 
 
 def label_dir(root, steps=(), platform="android"):
-    rows, labelled = [], set()
+    rows, info, labelled = [], [], set()
     steps = [s.split("=", 1) for s in steps if "=" in s]
     for name, outcome in steps:
         if outcome == "failure" and name != "test":
@@ -504,6 +504,15 @@ def label_dir(root, steps=(), platform="android"):
         flow = os.path.basename(os.path.dirname(p))
         part_dir = os.path.join(root, rel.split("/")[0])
         fallback = os.path.join(root, "trees", flow + "-failed.json")
+        if rel.split("/")[0].startswith("info-"):
+            # landing-train C.4: an info-* part is information only, never a red row
+            r = label_flow(p, tree_fallback=fallback if os.path.isfile(fallback) else None, stop=part_dir)
+            r["where"] = rel.split("/")[0]
+            r["why"] = short(r["why"], 300)
+            info.append(r)
+            labelled.add(flow)
+            labelled.add(rel.split("/")[0])
+            continue
         r = label_flow(p, tree_fallback=fallback if os.path.isfile(fallback) else None, stop=part_dir)
         r["where"] = rel.split("/")[0]
         r["why"] = short(r["why"], 300)
@@ -550,7 +559,7 @@ def label_dir(root, steps=(), platform="android"):
         rows.append(row(UNKNOWN, "test", "the test step failed but no red flow or FAILED line was found "
                                          "(stopped by the time limit?); the timeline's last line: " + last))
     rows.sort(key=lambda r: ORDER.index(r["label"]))
-    return {"rows": rows, "flaky": flaky, "resets": resets}
+    return {"rows": rows, "info": info, "flaky": flaky, "resets": resets}
 
 
 def markdown(res, title="Why it failed (R-884: labelled by the run itself)"):
@@ -567,6 +576,8 @@ def markdown(res, title="Why it failed (R-884: labelled by the run itself)"):
         out += ["", "Count: " + ", ".join("%s %d" % (k, counts[k]) for k in ORDER if k in counts)]
     else:
         out.append("No red flow or check.")
+    for r in res.get("info", []):
+        out.append("**INFO** (information only, never fails the run): %s: %s" % (r.get("flow", ""), r["why"]))
     if res.get("flaky"):
         out += ["", "**Flaky (failed once, passed when the whole part ran again; not a blocker):** " +
                 ", ".join("%s (%s)" % (f.get("part"), short(f.get("first", ""), 90)) for f in res["flaky"])]
@@ -708,7 +719,7 @@ def labels_of_run(repo, run_id, token, strict=False):
 
 
 def report(root, token=None, repo=None, run_id=None, workflow=None):
-    res = {"rows": [], "flaky": [], "resets": 0, "shards": {}}
+    res = {"rows": [], "info": [], "flaky": [], "resets": 0, "shards": {}}
     for p in sorted(glob.glob(os.path.join(root, "*", LABELS_JSON))):
         shard = os.path.basename(os.path.dirname(p))
         try:
@@ -718,6 +729,9 @@ def report(root, token=None, repo=None, run_id=None, workflow=None):
         for r in d.get("rows", []):
             r["shard"] = shard
             res["rows"].append(r)
+        for r in d.get("info", []):
+            r["shard"] = shard
+            res["info"].append(r)
         for f in d.get("flaky", []):
             f["shard"] = shard
             res["flaky"].append(f)

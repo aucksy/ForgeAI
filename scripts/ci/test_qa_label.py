@@ -375,6 +375,27 @@ class DirAndReport(unittest.TestCase):
         finally:
             shutil.rmtree(tmp)
 
+    def test_an_info_part_is_never_a_red_row(self):
+        # landing-train C.4: a failed flow under an info-* folder is information only, never a red row.
+        tmp = tempfile.mkdtemp()
+        try:
+            shutil.copytree(UA2, os.path.join(tmp, "info-w3l1f"))
+            res = qa_label.label_dir(tmp)
+            self.assertEqual(res["rows"], [])
+            self.assertEqual(len(res["info"]), 1)
+            self.assertIn("**INFO** (information only, never fails the run): ", qa_label.markdown(res))
+        finally:
+            shutil.rmtree(tmp)
+        # negative: the same flow under part-ua2/ is still one red row and no info row
+        tmp = tempfile.mkdtemp()
+        try:
+            shutil.copytree(UA2, os.path.join(tmp, "part-ua2"))
+            res = qa_label.label_dir(tmp)
+            self.assertEqual(len(res["rows"]), 1)
+            self.assertEqual(res["info"], [])
+        finally:
+            shutil.rmtree(tmp)
+
     def test_a_clean_crash_scan_is_no_app_bug(self):
         # Run 47260622636 (lbl, default): "[qa] crash / ANR / JS-error scan: clean" was labelled APP BUG.
         tmp = tempfile.mkdtemp()
