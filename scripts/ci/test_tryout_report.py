@@ -315,19 +315,22 @@ class Stage2(unittest.TestCase):
     def two_flows(self, bad=False):
         flows = ["apps/mobile/qa/uat-a.yaml", "apps/mobile/qa/uat-b.yaml"]
         with open(os.path.join(self.r.d, "tryout-manifest.json"), "w", encoding="utf-8") as f:
-            json.dump({"tried": flows, "flows": {fl: {"steps": [mstep("T1 launchApp", 3, 1, "one"),
-                                                                mstep("T2 tap Go", 5, 2, "two")]}
+            # Each flow's own step words (the report finds a flow by its labels first).
+            json.dump({"tried": flows, "flows": {fl: {"steps": [mstep(f"T1 launchApp {fl[-6]}", 3, 1, "one"),
+                                                                mstep(f"T2 tap Go {fl[-6]}", 5, 2, "two")]}
                                                  for fl in flows}}, f)
-        self.r.add("uat-a", [wrapper("T1 launchApp", "COMPLETED"), step("launchAppCommand", "COMPLETED"),
-                             wrapper("T2 tap Go", "COMPLETED"), step("tapOnElement", "COMPLETED")])
+        x = "a"
+        self.r.add("uat-a", [wrapper(f"T1 launchApp {x}", "COMPLETED"), step("launchAppCommand", "COMPLETED"),
+                             wrapper(f"T2 tap Go {x}", "COMPLETED"), step("tapOnElement", "COMPLETED")])
+        x = "b"
         if bad:
-            self.r.add("uat-b", [wrapper("T1 launchApp", "WARNED"),
+            self.r.add("uat-b", [wrapper(f"T1 launchApp {x}", "WARNED"),
                                  step("assertConditionCommand", "FAILED", message='Assertion is false: "A" is visible'),
-                                 wrapper("T2 tap Go", "WARNED"),
+                                 wrapper(f"T2 tap Go {x}", "WARNED"),
                                  step("tapOnElement", "FAILED", message='Element not found: Text matching regex: B')])
         else:
-            self.r.add("uat-b", [wrapper("T1 launchApp", "COMPLETED"), step("launchAppCommand", "COMPLETED"),
-                                 wrapper("T2 tap Go", "COMPLETED"), step("tapOnElement", "COMPLETED")])
+            self.r.add("uat-b", [wrapper(f"T1 launchApp {x}", "COMPLETED"), step("launchAppCommand", "COMPLETED"),
+                                 wrapper(f"T2 tap Go {x}", "COMPLETED"), step("tapOnElement", "COMPLETED")])
 
     def test_verdict_only_clean(self):
         self.two_flows()

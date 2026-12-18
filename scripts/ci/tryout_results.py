@@ -7,6 +7,7 @@ of records), so two rounds never edit one file. A push made with the workflow ke
     python3 scripts/ci/tryout_results.py add --records <report json> --run-id <id> --attempt <n> --branch <b>
         --sha <sha> [--date YYYY-MM-DD] [--app-key K] [--maestro V] [--image I] [--runtime R]
         [--minutes <json> | --jobs <jobs api json file>]
+        [--whole-android true|false --whole <whole report json> --whole-files <json list>]   (task 1.18 c)
     python3 scripts/ci/tryout_results.py lookup --test <path> --file-ids <json> --app-key <K> --versions <json>
 
 `add` writes the round's file, deletes record files older than 30 days, commits and pushes (up to 3 tries of
@@ -198,10 +199,38 @@ def build_records(recs: list[dict], *, run_id, branch, sha, date, app_key="", ma
     return out
 
 
+def whole_records(whole: list[dict], whole_files, sha, root: str = ROOT) -> list[dict]:
+    """Task 1.18 (c): one `whole-android` record per profile of the whole run's report records (`tryout_report.py
+    --whole`): "clean" when every flow reads "clean", else `<N> faults found, first at <flow>: <its first fault
+    line>` (N = the sum; a flow not clean with no counted fault, such as "not tried (machine)", counts 1). Keyed on the
+    blobs of the plan's whole_files. No records for a profile (stage 2 not run) = no record."""
+    ids = file_ids("whole-android", "whole-android", sha, whole_files, root=root)
+    by_prof: dict[str, list[dict]] = {}
+    for r in whole:
+        by_prof.setdefault(r.get("profile", ""), []).append(r)
+    out = []
+    for prof in sorted(by_prof):
+        rs = by_prof[prof]
+        bad = [r for r in rs if r.get("verdict") != "clean"]
+        if not bad:
+            verdict, n, first = "clean", 0, ""
+        else:
+            n = sum(max(int(r.get("faults") or 0), 1) for r in bad)
+            f = bad[0]
+            word = "fault" if n == 1 else "faults"
+            verdict = f"{n} {word} found, first at {f['test']}: {f.get('first_line') or f.get('verdict', '')}"
+            first = f["test"]
+        out.append({"test": "whole-android", "kind": "whole-android", "profile": prof, "verdict": verdict,
+                    "faults": n, "first_step": first, "file_ids": ids})
+    return out
+
+
 def add(recs: list[dict], *, run_id, attempt, branch, sha, date=None, root: str = ROOT, app_key="", maestro="",
-        image="", runtime="", minutes=None) -> str:
+        image="", runtime="", minutes=None, whole_android=False, whole=None, whole_files=None) -> str:
     """Write results/<date>/<run_id>-<attempt>.json on the tryout-results branch and push it. Returns the path."""
     date = date or dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+    if whole_android and whole:
+        recs = list(recs) + whole_records(whole, whole_files, sha, root=root)
     have = fetch(root, depth=None)
     earlier = _read_files(root, "results/") if have else []
     records = build_records(recs, run_id=run_id, branch=branch, sha=sha, date=date, app_key=app_key,
@@ -274,13 +303,19 @@ def main(argv: list[str]) -> int:
         return 0
     with open(opt("--records"), encoding="utf-8") as f:
         recs = json.load(f)
-    if not recs:
+    whole = []
+    if opt("--whole") and os.path.isfile(opt("--whole")):
+        with open(opt("--whole"), encoding="utf-8") as f:
+            whole = json.load(f)
+    whole_android = opt("--whole-android", "false") == "true"
+    if not recs and not (whole_android and whole):
         print("try-out results: no records to keep")
         return 0
     rel = add(recs, run_id=opt("--run-id"), attempt=opt("--attempt", "1"), branch=opt("--branch", ""),
               sha=opt("--sha", ""), date=opt("--date"), app_key=opt("--app-key", ""), maestro=opt("--maestro", ""),
               image=opt("--image", ""), runtime=opt("--runtime", ""),
-              minutes=(json.loads(opt("--minutes")) if opt("--minutes") else _jobs_minutes(opt("--jobs"))))
+              minutes=(json.loads(opt("--minutes")) if opt("--minutes") else _jobs_minutes(opt("--jobs"))),
+              whole_android=whole_android, whole=whole, whole_files=json.loads(opt("--whole-files", "[]")))
     print(f"try-out results: {len(recs)} records in {rel}")
     return 0
 

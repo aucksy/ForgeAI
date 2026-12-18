@@ -4,6 +4,9 @@
     python3 scripts/ci/tryout_report.py <round dir> [--manifest <tryout-manifest.json>] [--variants <json>]
         [--summary <md>] [--json <records.json>] [--pictures <dir>] [--jobs <jobs api json>]
         [--lane]   (a lane change: the four samples must read as expected, else exit 1)
+        [--whole]  (a whole run in try-out mode, task 1.18 b: a flow with no T label is judged strict)
+    python3 scripts/ci/tryout_report.py --verdict-only <dir>
+        (stage 1, task 1.18 b: prints exactly clean=true when every judged flow on every profile reads "clean")
 
 Reads every commands*.json under the round's folders and the softener's manifest (default: the first
 tryout-manifest.json under the round dir). Prints one verdict per flow and phone profile, and one text line per fault:
@@ -21,6 +24,8 @@ import os
 import re
 import shutil
 import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 WANT_PATTERNS = [
     ("look", r'^Assertion is false: "(?P<want>.*)" is (?P<neg>not )?visible$'),
@@ -345,6 +350,38 @@ class Judge:
         return f"{max(n, 1)} fault found, first at step {f['short']} ({f['section_name']}), line {f['line']}", lines
 
 
+# ---------- a whole run: an unsoftened flow judged strict (task 1.18 b) ----------
+
+def strict_step(flow: str, kind: str, want: str, root: str) -> tuple[str, str]:
+    """The flow file's line that holds the failed step: (its text, its line number); else (the command, "?")."""
+    try:
+        with open(os.path.join(root, flow), encoding="utf-8") as f:
+            rows = f.read().splitlines()
+    except OSError:
+        rows = []
+    keys = [k for k in (want, MARKS.sub("", want).strip()) if k]
+    for key in keys:
+        for n, row in enumerate(rows, 1):
+            if key in row:
+                return row.strip().lstrip("-").strip(), str(n)
+    return kind or "a step", "?"
+
+
+def judge_strict(flow: str, got: list, root: str) -> tuple[str, list[str], int]:
+    """No depth-0 FAILED entry = "clean"; else 1 fault at the first one (the flow stopped there)."""
+    for _, cmds in got:
+        for i, c in enumerate(cmds):
+            if _md(c).get("status") == "FAILED" and _depth(c) == 0:
+                kids = [j for j in [i, *children(cmds, i)] if _md(cmds[j]).get("status") == "FAILED"]
+                j = max(kids, key=lambda k: (_depth(cmds[k]), k))
+                msg = (_md(cmds[j]).get("error") or {}).get("message", "")
+                _, want, _ = parse_want(msg)
+                text, line = strict_step(flow, _kind(c).replace("Command", ""), want, root)
+                return (f"1 fault found, first at step {text} (strict), line {line}",
+                        [f"{text}, line {line}: {want_text(msg)}"], 1)
+    return "clean", [], 0
+
+
 # ---------- the round ----------
 
 def _load(p):
@@ -361,7 +398,8 @@ def _stem(path: str) -> str:
     return m.group(1) if m else ""
 
 
-def report(round_dir: str, manifest: dict, variants: dict | None = None) -> dict:
+def report(round_dir: str, manifest: dict, variants: dict | None = None, whole: bool = False,
+           root: str = ROOT) -> dict:
     tried = list(manifest.get("tried") or [])
     mflows = manifest.get("flows") or {}
     by_label = {}
@@ -407,6 +445,14 @@ def report(round_dir: str, manifest: dict, variants: dict | None = None) -> dict
                 keys.append((t, pr))
     for flow, pr in sorted(set(keys)):
         lines.append("")
+        if flow not in tried and whole:
+            v, body, n = judge_strict(flow, groups.get((flow, pr)) or [], root)
+            verdicts[(flow, pr)] = v
+            lines.append(f"{flow} ({pr}): {v}")
+            lines += body
+            records.append({"test": flow, "kind": "android", "profile": pr, "verdict": v, "faults": n,
+                            "first_step": "", "first_line": body[0] if body else ""})
+            continue
         if flow not in tried:
             v = "not judged (not this branch's flow)"
             verdicts[(flow, pr)] = v
@@ -433,7 +479,7 @@ def report(round_dir: str, manifest: dict, variants: dict | None = None) -> dict
             first = judge.faults[0]["short"]
         records.append({"test": flow, "kind": "ios" if pr in ("big", "small") else "android", "profile": pr,
                         "verdict": v, "faults": int(v.split(" ", 1)[0]) if v[:1].isdigit() else 0,
-                        "first_step": first})
+                        "first_step": first, "first_line": body[0] if body else ""})
     return {"verdicts": verdicts, "lines": lines, "records": records, "pictures": pictures}
 
 
@@ -461,6 +507,14 @@ def lane_check(records: list[dict]) -> list[str]:
     return errs
 
 
+def verdict_only(round_dir: str) -> str:
+    """Stage 1 (task 1.18 b): `clean=true` only when every judged flow verdict of every profile reads "clean";
+    "not tried (machine)" and no judged verdict at all are false. A flow the branch did not try is not judged."""
+    vs = [v for v in report(round_dir, merged_manifest(round_dir))["verdicts"].values()
+          if not v.startswith("not judged")]
+    return "clean=true" if vs and all(v == "clean" for v in vs) else "clean=false"
+
+
 def merged_manifest(round_dir: str) -> dict:
     """Every call's tryout-manifest.json under the round (Android owner, default, iPhone) as one: tried and flows."""
     out = {"tried": [], "flows": {}}
@@ -480,8 +534,12 @@ def main(argv: list[str]) -> int:
     def opt(name):
         return args[args.index(name) + 1] if name in args and args.index(name) + 1 < len(args) else None
 
-    vals = {opt(n) for n in ("--manifest", "--variants", "--summary", "--json", "--pictures", "--jobs")}
+    vals = {opt(n) for n in ("--manifest", "--variants", "--summary", "--json", "--pictures", "--jobs",
+                             "--verdict-only")}
     dirs = [a for a in args if not a.startswith("--") and a not in vals]
+    if opt("--verdict-only"):
+        print(verdict_only(opt("--verdict-only")))
+        return 0
     if not dirs:
         print(__doc__.split("\n\n")[1])
         return 2
@@ -490,7 +548,7 @@ def main(argv: list[str]) -> int:
     if not isinstance(manifest, dict):
         manifest = {"tried": [], "flows": {}}
     variants = _load(opt("--variants")) if opt("--variants") else None
-    out = report(rd, manifest, variants)
+    out = report(rd, manifest, variants, whole="--whole" in args)
     text = "\n".join(out["lines"]) + "\n"
     print(text)
     warn, waits = wait_lines(read_jobs(opt("--jobs")))
