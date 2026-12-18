@@ -60,8 +60,10 @@ add the canary parts to the parts that must pass again.
 
 A piece that failed by itself on its first try, with a readable log, SHALL re-run every part except a part with its
 own green end line ("PART <U> PASSED on its first try" or "FLAKY <U>:") and no red end line ("PART <U> FAILED
-TWICE", "NO RETRY <U>:"). A piece SHALL re-run ALL its parts when it was cancelled or timed out, has no job, ran again
-after a re-run, or its log cannot be read. A red or unknown part of the A..R chain SHALL bring the whole chain. A
+TWICE", "NO RETRY <U>:"). A piece SHALL re-run ALL its parts when it was cancelled or timed out (also a cancelled or
+skipped job that GitHub kept no log for), has no job, or ran again after a re-run. When a FAILED piece's log cannot be
+read, the release check SHALL name its round as unreadable, block the release ("re-check") and start nothing: a lost
+log must never hide a real red (build find, 18 Dec 2026). A red or unknown part of the A..R chain SHALL bring the whole chain. A
 piece that failed while every one of its parts shows its own green end line SHALL re-run all its parts. A piece whose
 log does not show "status outside the u-parts: 0" (something outside its u-parts failed, such as the crash scan after
 them, or the round is older than this change) SHALL re-run all its parts. A u-part whose function the runner cannot
