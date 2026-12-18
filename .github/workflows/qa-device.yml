@@ -96,6 +96,10 @@ on:
         type: string
         required: false
         default: ""
+    # R-1099 12a A1.3 (task 1.16): the build_only call hands its app key to the profile calls of the same round.
+    outputs:
+      app_key:
+        value: ${{ jobs.build.outputs.app_key }}
 
 # Audit v2 (16 Oct 2026): a release needs a WHOLE run (no `only`) on API 34 on BOTH phones
 # (scripts/ci/phone_gate.py): profile default ("Device QA (Android emulator ...)", the phone every

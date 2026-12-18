@@ -3,6 +3,7 @@
 
     python3 scripts/ci/tryout_report.py <round dir> [--manifest <tryout-manifest.json>] [--variants <json>]
         [--summary <md>] [--json <records.json>] [--pictures <dir>] [--jobs <jobs api json>]
+        [--lane]   (a lane change: the four samples must read as expected, else exit 1)
 
 Reads every commands*.json under the round's folders and the softener's manifest (default: the first
 tryout-manifest.json under the round dir). Prints one verdict per flow and phone profile, and one text line per fault:
@@ -436,6 +437,43 @@ def report(round_dir: str, manifest: dict, variants: dict | None = None) -> dict
     return {"verdicts": verdicts, "lines": lines, "records": records, "pictures": pictures}
 
 
+SAMPLE_EXPECT = {"good.yaml": "clean", "bad.yaml": "2 faults found"}
+SAMPLE_PROFILES = {"apps/mobile/qa/tryout-samples/": ("owner", "default"),
+                   ".maestro/ios/tryout-samples/": ("big", "small")}
+
+
+def lane_check(records: list[dict]) -> list[str]:
+    """Task 1.16 (b), A1.10: on a lane change each good sample reads "clean" and each bad one "2 faults found" (its 2
+    planted faults), on every profile; returns one line per sample that differs (empty = the lane proved itself)."""
+    got = {(r.get("test"), r.get("profile")): r for r in records}
+    errs = []
+    for base, profiles in SAMPLE_PROFILES.items():
+        for pr in profiles:
+            for name, want in SAMPLE_EXPECT.items():
+                r = got.get((base + name, pr))
+                if r is None:
+                    errs.append(f"lane check: {base}{name} ({pr}): no verdict, expected {want}")
+                    continue
+                v = str(r.get("verdict", ""))
+                ok = v == "clean" if want == "clean" else (v.startswith(want) and int(r.get("faults") or 0) == 2)
+                if not ok:
+                    errs.append(f"lane check: {base}{name} ({pr}): read '{v}', expected {want}")
+    return errs
+
+
+def merged_manifest(round_dir: str) -> dict:
+    """Every call's tryout-manifest.json under the round (Android owner, default, iPhone) as one: tried and flows."""
+    out = {"tried": [], "flows": {}}
+    for p in sorted(glob.glob(os.path.join(round_dir, "**", "tryout-manifest.json"), recursive=True)):
+        m = _load(p)
+        if not isinstance(m, dict):
+            continue
+        out["tried"] += [t for t in m.get("tried") or [] if t not in out["tried"]]
+        for k, v in (m.get("flows") or {}).items():
+            out["flows"].setdefault(k, v)
+    return out
+
+
 def main(argv: list[str]) -> int:
     args = argv[1:]
 
@@ -448,9 +486,7 @@ def main(argv: list[str]) -> int:
         print(__doc__.split("\n\n")[1])
         return 2
     rd = dirs[0]
-    mpath = opt("--manifest") or next(iter(sorted(glob.glob(os.path.join(rd, "**", "tryout-manifest.json"),
-                                                         recursive=True))), None)
-    manifest = _load(mpath) if mpath else None
+    manifest = _load(opt("--manifest")) if opt("--manifest") else merged_manifest(rd)
     if not isinstance(manifest, dict):
         manifest = {"tried": [], "flows": {}}
     variants = _load(opt("--variants")) if opt("--variants") else None
@@ -471,6 +507,15 @@ def main(argv: list[str]) -> int:
         for src, name in out["pictures"]:
             if os.path.isfile(src):
                 shutil.copy2(src, os.path.join(opt("--pictures"), name))
+    if "--lane" in args:
+        errs = lane_check(out["records"])
+        for e in errs:
+            print("::error::" + e)
+        if opt("--summary"):
+            with open(opt("--summary"), "a", encoding="utf-8") as f:
+                f.write("".join(e + "\n" for e in errs) or "lane check: every sample read as expected\n")
+        if errs:
+            return 1
     return 0
 
 

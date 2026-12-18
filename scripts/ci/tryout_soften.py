@@ -308,6 +308,21 @@ def patch_runner(text: str, mine: list[str]) -> str:
     return text
 
 
+UH_COMMENT = "# UH: a past workout logged from Calendar and saved, edited and saved, deleted (uat-h.yaml).\n"
+UH_IF = "if qa_runs uh; then\n"
+SAMPLE_LINES = ("gate_flow tryoutgood tryout-samples/good.yaml || true\n"
+                "gate_flow tryoutbad tryout-samples/bad.yaml || true\n")
+
+
+def host_samples(text: str) -> str:
+    """Task 1.16 (a): the samples belong to no part; the COPY's runner runs them in part uh, right before
+    `if qa_runs uh; then` after the UH comment (only when the lane changed, i.e. the samples are tried)."""
+    anchor = UH_COMMENT + UH_IF
+    if anchor not in text:
+        raise NotFound("the runner's UH comment and `if qa_runs uh; then` line")
+    return text.replace(anchor, UH_COMMENT + SAMPLE_LINES + UH_IF, 1)
+
+
 def build(flows: list[str], changed: list[str], out: str, root: str = ROOT, changed_lines: dict | None = None,
           link: bool = True) -> dict:
     """Write the copy under `out` and return the manifest. Raises NotFound for a runFlow file the copy lacks."""
@@ -352,8 +367,11 @@ def build(flows: list[str], changed: list[str], out: str, root: str = ROOT, chan
         with open(runner, encoding="utf-8") as f:
             text = f.read()
         mine = [p[len(QA):] for p in flows if p.startswith(QA)]
+        text = patch_runner(text, mine)
+        if any(m.startswith("tryout-samples/") for m in mine):
+            text = host_samples(text)
         with open(runner, "w", encoding="utf-8", newline="\n") as f:
-            f.write(patch_runner(text, mine))
+            f.write(text)
     with open(os.path.join(out, "tryout-manifest.json"), "w", encoding="utf-8") as f:
         json.dump(man, f, indent=1)
     return man

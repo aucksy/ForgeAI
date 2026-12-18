@@ -256,9 +256,11 @@ class LaneJobs(unittest.TestCase):
     def test_ios_call(self):
         j = self.jobs["ios"]
         self.assertEqual(j["uses"], "./.github/workflows/ios.yml")
-        self.assertIn("ios_trials", j["with"]["only"])
-        self.assertIn("ios_flows", j["with"]["tryout_flows"])
-        self.assertIn("whole_ios_sub", j["with"]["tryout_flows"])
+        self.assertEqual(j["with"]["only"], "${{ needs.plan.outputs.ios_only }}")
+        self.assertEqual(j["with"]["tryout_flows"], "${{ needs.plan.outputs.ios_tryout_flows }}")
+        plan = self.run_text("plan")
+        self.assertIn('print("ios_only=" + ",".join(p["ios_trials"]))', plan)
+        self.assertIn('print("ios_tryout_flows=" + ",".join(p["ios_flows"] + p["whole_ios_sub"]))', plan)
         self.assertEqual(j["permissions"], {"actions": "write", "contents": "write"})
 
     def test_report_job(self):
