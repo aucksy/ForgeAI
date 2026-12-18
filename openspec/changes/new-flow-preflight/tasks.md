@@ -1700,7 +1700,7 @@ boundary is "Set up Node".
       Cases: qa-tryout.yml has job `checks`; android-app, ios and code each need it; checks uploads
       `tryout-checks`; the syntax step is the first run step after the installs.
 
-- [ ] 5.11 The checks chats met only in CI run before the push and after a merge of main (design A5.1 "Words,
+- [x] 5.11 The checks chats met only in CI run before the push and after a merge of main (design A5.1 "Words,
       What's new and pinned lines"; review inputs d and f); proof: new cases in scripts/ci/test_prepush_fast.py, red
       before, green after. Replaces: finding these in land CI (F438 runs 50310099753, 50330925246 and 50334907888,
       about 15 minutes each).
@@ -1732,6 +1732,14 @@ boundary is "Set up Node".
       apps/mobile/src/x.tsx runs the R-895 and R-1050 lines with the push's base; a push changing only docs/a.md
       plans none of them; `--after-merge` with a failing fake check prints its lines and exits 0;
       scripts/githooks/post-merge exists, is mode 100755 in `git ls-files -s` and holds the exact line.
+      Done 18 Dec 2026: prepush_fast.py gains app_version(), extra_plan() (pure: the plan lines), run_extra()
+      (runs them after the quick steps, inside the clean-result cache) and after_merge() / `--after-merge`; new
+      scripts/githooks/post-merge (100755, LF, `#!/bin/sh`). (c): on this tree both "Flows and journeys that check
+      what you changed (R-895)" and "Stale-test guards (R-1050)" sit BEFORE "Set up Node", so they already run as
+      quick steps with BEFORE = the push's base (case proves `export BEFORE='<base>'`); extra_plan adds their python
+      lines only for a step not in the quick list (and always in --after-merge, where no quick step runs).
+      6 new cases in test_prepush_fast.py red first (6 errors, commit 6ab6a7990), then 47/47 OK locally (9.8 s).
+      Live try: `python scripts/ci/prepush_fast.py --after-merge` here: 22 files, the R-895 line ran ok, exit 0.
 
 ## 6. A6 Selector and state check (scripts/ci, .github/workflows/ci.yml)
 

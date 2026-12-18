@@ -22,6 +22,13 @@ never wired to anything. This is the lock:
      (`|| true`) are dropped, and so are a step's self-test lines when the push changes no script under scripts/ci/.
      A dirty tree or a pushed commit that is not HEAD runs in a throw-away worktree. A clean result is remembered per
      (tree, base, these scripts) in the git folder. A push that changes a flow file runs the flow syntax check.
+  3b. R-1099 12a A5.1 "Words, What's new and pinned lines" (F438 runs 50310099753, 50330925246, 50334907888, each
+     found only in land CI): a push changing deploy/panel/helpArticles.js or its test runs `node --test` on the
+     help-article test; a push changing apps/mobile/src/lib/whatsNew.ts runs the release-notes self-test and
+     release_notes_check.py (non-strict) with app.json's version; the R-895 and R-1050 guards run as quick steps, or,
+     if one ever moves after "Install JS dependencies", as their python lines with the push's base (extra_plan()).
+     After a merge of main, scripts/githooks/post-merge runs the same on ORIG_HEAD..HEAD (--after-merge: prints each
+     problem, never blocks; the next push does).
   4. Every new or changed test file of the push runs alone: python test files always, node --test and ONE vitest
      file (owner's laptop rule: one small test file, one worker) when node and node_modules are there; the rest is
      named, and land CI runs it before main moves.
@@ -323,6 +330,86 @@ def self_tests_line(name):
 def lint_files(files):
     """PURE. The changed flow files, space-joined, for LINT_FILES."""
     return " ".join(f for f in files if FLOW_FILE.match(f))
+
+
+HELP_FILES = ("deploy/panel/helpArticles.js", "deploy/panel/helpArticles.test.mjs")
+HELP_TEST = "deploy/panel/helpArticles.test.mjs"
+WHATS_NEW = "apps/mobile/src/lib/whatsNew.ts"
+R895 = "Flows and journeys that check what you changed (R-895)"
+R1050 = "Stale-test guards (R-1050)"
+
+
+def app_version(work=ROOT):
+    """expo.version of apps/mobile/app.json ("" when it cannot be read)."""
+    try:
+        with open(os.path.join(work, "apps", "mobile", "app.json"), encoding="utf-8") as f:
+            return str(json.load(f)["expo"]["version"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return ""
+
+
+def extra_plan(files, node, version, quick_names, base, sha, path=CI):
+    """(command lines, notes) for the checks chats met only in CI (R-1099 12a A5.1 "Words, What's new and pinned
+    lines"). PURE apart from reading ci.yml's READS. quick_names = the steps run as quick steps (R-895 and R-1050 run
+    there when they are quick; here only when they are not)."""
+    files = list(files)
+    cmds, notes = [], []
+    if any(f in HELP_FILES for f in files):
+        if node:
+            cmds.append(f"node --test {HELP_TEST}")
+        else:
+            notes.append("help-article test: land CI runs it (node not found)")
+    if WHATS_NEW in files:
+        cmds.append("python3 -m unittest discover -s scripts/ci -p 'test_release_notes_check.py'")
+        cmds.append(f'python3 scripts/ci/release_notes_check.py "{version}" {WHATS_NEW}')
+    if R895 not in quick_names and reads_changed(R895, files, path):
+        cmds.append(f"python3 scripts/ci/flows_to_check.py --gate --base {base} --head {sha}")
+    if R1050 not in quick_names and reads_changed(R1050, files, path):
+        cmds.append(f"python3 scripts/ci/changed_words_guard.py --base {base}")
+        cmds.append(f"python3 scripts/ci/fixed_dates_guard.py --base {base}")
+    return cmds, notes
+
+
+def run_extra(work, files, python, node, base, sha, quick_names=None):
+    """Run extra_plan()'s lines in `work`: problem strings (notes and passes are printed)."""
+    import shlex
+    ci = os.path.join(work, ".github", "workflows", "ci.yml")
+    if quick_names is None:
+        quick_names = [s["name"] for s in quick_steps(ci)]
+    cmds, notes = extra_plan(files, node, app_version(work), quick_names, base, sha, ci)
+    for n in notes:
+        print(f"  {n}", flush=True)
+    problems = []
+    env = clean_env(node)
+    for c in cmds:
+        argv = shlex.split(c)
+        argv[0] = {"python3": python, "node": node}.get(argv[0], argv[0])
+        rc, out = run_capture(argv, work, env, TEST_TIMEOUT)
+        if rc is None:
+            print(f"  {c}: over {TEST_TIMEOUT} s here; land CI runs it", flush=True)
+            continue
+        print(f"  {'ok ' if rc == 0 else 'RED'}  {c}", flush=True)
+        if rc != 0:
+            problems.append(f"{c} (land CI would fail on it):\n      " + "\n      ".join(out.strip().splitlines()[-25:]))
+    return problems
+
+
+def after_merge(work, files, python, node, base, sha):
+    """--after-merge: the checks of extra_plan() (with R-895 and R-1050 run directly) on a merge's ORIG_HEAD..HEAD.
+    Prints each problem and always returns 0: a merge is never blocked; the next push is."""
+    print(f"prepush_fast --after-merge (R-1099 12a): {len(files)} changed file(s) in the merge", flush=True)
+    try:
+        problems = run_extra(work, files, python, node, base, sha, quick_names=[])
+    except Exception as e:  # noqa: BLE001 a merge must never be trapped by this hook
+        print(f"  could not run the after-merge checks: {type(e).__name__}: {e}")
+        return 0
+    for p in problems:
+        print(f"- {p}")
+    if problems:
+        print("prepush_fast --after-merge: the merge brought in the problems above; the next push stops on them.")
+    else:
+        print("prepush_fast --after-merge: clean", flush=True)
+    return 0
 
 
 def pick_steps(steps, node, files=()):
@@ -630,6 +717,7 @@ def check_push(p, python, node, fetch=True):
         else:
             problems, skipped = run_steps(work, sha, base, ref, python, node, files)
             problems += run_syntax(work, files, python)
+            problems += run_extra(work, files, python, node, base, sha)
         aprob, left = run_alone(work, files, python, node)
         problems += aprob
         if left:
@@ -668,6 +756,15 @@ def main(argv=None):
             print(f"left   {n}: {why}")
         return 0
     python = python_with_yaml()
+    if "--after-merge" in argv:
+        if not python:
+            print("prepush_fast --after-merge: this Python has no pyyaml; checks not run (the next push runs them)")
+            return 0
+        if not git("rev-parse", "--verify", "--quiet", "ORIG_HEAD"):
+            print("prepush_fast --after-merge: no ORIG_HEAD; nothing to check")
+            return 0
+        files = [f for f in git("diff", "--name-only", "--diff-filter=AMR", "ORIG_HEAD..HEAD").splitlines() if f]
+        return after_merge(ROOT, files, python, find_node(), git("rev-parse", "ORIG_HEAD"), git("rev-parse", "HEAD"))
     if "--ci-steps" in argv:
         return ci_steps(argv[argv.index("--base") + 1], python or sys.executable, find_node())
     if not python:
