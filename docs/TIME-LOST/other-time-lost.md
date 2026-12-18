@@ -2,6 +2,16 @@
 
 Delays that were not a faulty test: cloud machines, release paperwork, process mistakes. Faulty tests have their own file: `time-lost-to-faulty-tests.md`. This file was `running-log.md` until 15 Dec 2026.
 
+
+## 2026-12-18: F438 day summary (main chat 7b8d92ef)
+- Red or stuck runs: Device QA 50275887354, second try started by the robot on an old, wrong phone test; stopped at
+  17:14 IST (about 25 min used; the build chat asked him instead of stopping it, about 18 min lost). Combined preview
+  CI 50310099753 red: 1 What's new list test (r875QaRealNews) plus code-style ratchets, from part B's new draft line.
+- Cause: process (a re-run nobody stopped; a new What's new line without its old list test updated). Gemini style
+  check timed out 4 times (about 8 min).
+- Real bugs: none he could see; "Create" after "Resume workout" did nothing (fixed in the batch).
+- Next time: any chat stops a preview run it knows will fail (the GitHub stop command); a new What's new line updates
+  its list test in the same commit. Fuller entries for the day are further down.
 ## Release 0.85.0: cloud and process learnings (moved here 16 Dec 2026)
 
 These were first written in the faulty-tests file. On 16 Dec 2026 the owner said that file holds only faulty tests and wrong test setup, so they live here.
