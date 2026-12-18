@@ -120,6 +120,15 @@ on other branches, 17 Dec).
   already a member, talk to the front desk. If you are new to {gym}, tap "Become a member"." (when the gym takes no
   members online: only the first sentence), and buttons "Become a member" (when open) and the desk's WhatsApp or call
   button (`_desk_contact`), as R-1014 does for a declined join.
+  E11 addendum (main chat UX decision, 18 Dec 2026, from the build; reason: every dead end offers a next step). On the
+  Gym tab card for a declined request (`deskAskDeclined`), the app reads whether the gym takes members online with
+  one quiet gym preview read (`apiPreview`), and keeps the last answer for offline use.
+  - It takes members online: the full E11 line, "Become a member", and "Join a different gym" (1a's link).
+  - It does not take members online, or the read fails: only the first sentence; the desk button the under-18 path
+    uses ("Contact the front desk" for WhatsApp, "Call the front desk" for a call), with the desk contact from the
+    declined answer; and "Join a different gym". When no desk contact is known: no desk button, and "Join a different
+    gym" stays, so the card is never a dead end.
+  - One test per case: online, not online, read failed, and no desk contact.
 - E12 Gym tab (F426): while the answer says `deskAsk`, the Gym tab shows ONE card, testID `gym-desk-ask-card`: title
   "Your request is with the {gym} desk", line "We sent your name and number to the desk. You will see it here as soon
   as they reply.", button "Try again" (E9), small "Use a different number" (`tryAnotherNumber`). No other verify card

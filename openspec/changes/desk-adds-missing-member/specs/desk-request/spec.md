@@ -124,6 +124,22 @@ When the desk sells her first plan, or changes a list record's number to hers, t
 - WHEN the desk closes the request
 - THEN Sita's phone gets "Crispy Curves could not find your membership. Open the app to see what to do next." and the app shows "Crispy Curves could not find your membership" with "If you are already a member, talk to the front desk. If you are new to {gym}, tap "Become a member". (When the gym takes no members online: only the first sentence.)" and its buttons
 
+#### Scenario: declined, the gym takes members online
+- WHEN the desk closed her request and the gym preview read says the gym takes members online
+- THEN the Gym tab card shows the full line, "Become a member" and "Join a different gym"
+
+#### Scenario: declined, the gym does not take members online
+- WHEN the desk closed her request and the gym takes no members online
+- THEN the Gym tab card shows only the first sentence, the front desk button ("Contact the front desk" or "Call the front desk") and "Join a different gym"
+
+#### Scenario: declined, the gym read failed
+- WHEN the desk closed her request and the gym preview read fails with no answer kept from before
+- THEN the Gym tab card shows what it shows for a gym that takes no members online
+
+#### Scenario: declined, no desk contact known
+- WHEN the desk closed her request and the app has no desk contact for the gym
+- THEN the card shows no desk button, and "Join a different gym" stays, so she always has a next step
+
 ### Requirement: Try again asks the server fresh
 "Try again" shows "Trying again…" and SHALL read the server again each time (link, then membership). In -> the app moves on.
 Not yet -> "The desk has not replied yet. You will see it here as soon as they do."
