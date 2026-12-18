@@ -1880,7 +1880,7 @@ HEAD:apps/mobile/src/components/DangerLink.tsx > scripts/ci/fixtures/selector/Da
       `if`/`case`/`else` above it within 15 lines is a data list (exercises.ts, programs.ts), not a word picked by
       state, so it gives no note; a sibling with no words or the same words is dropped. On --all: 1717 notes.
 
-- [ ] 6.3 The tap lint reads choice labels and counts shared ids: scripts/ci/tap_lint.py and
+- [x] 6.3 The tap lint reads choice labels and counts shared ids: scripts/ci/tap_lint.py and
       scripts/ci/button_names.py (design A6.3); proof: the NEW test file scripts/ci/test_tap_lint.py (it does not
       exist at base 52bd83bdd; review input b), red before, green after, with its own ci.yml line (tasks header
       rule; right after the `test_stale_flow_words.py` line); scripts/ci/test_r874_test_guards.py stays unchanged
@@ -1915,6 +1915,15 @@ HEAD:apps/mobile/src/components/DangerLink.tsx > scripts/ci/fixtures/selector/Da
       Live count proof, paste under this task: `python3 -c "import sys; sys.path.insert(0,'scripts/ci'); import
       tap_lint; print(tap_lint.shared_count('danger-link-button'))"` prints 4 (measured 18 Dec 2026: workout.tsx,
       session/active.tsx, CloudCard.tsx, DataCard.tsx).
+      **Built 18 Dec 2026:** red at c453df186 (10 errors: no `choice_sides`, `named_labels(root)`, `shared_count`),
+      green after: test_tap_lint.py 6 tests OK (0.24 s); test_r874_test_guards.py (not edited) OK;
+      test_r874_button_names.py OK. Live count proof: `python3 -c "import sys; sys.path.insert(0,'scripts/ci'); import
+      tap_lint; print(tap_lint.shared_count('danger-link-button'))"` printed `4`. `choice_sides()` finds 792 sides.
+      Builder notes: `named_labels(root=ROOT)` and `app_files(root=ROOT)` gained an optional root (additive, for the
+      temp-tree tests); the component is the FIRST `export default function`, else `export function`, else `const
+      X =` in the file (DangerLink.tsx: DangerLink, not PlainLink, so 4 and not 5); a tap text with `^...$` is
+      compared to the choice sides without its anchors. Open: see Open from build (7): the live F438 red 4 tap is
+      still advised, because the named control and the choice label sit in different files.
 
 - [ ] 6.4 Replays of A6 (design A6.4) through scripts/ci/test_selector_check.py and test_tap_lint.py; proof: each
       row's case named here and written under this task.
@@ -1922,6 +1931,13 @@ HEAD:apps/mobile/src/components/DangerLink.tsx > scripts/ci/fixtures/selector/Da
       picks by state show their variants" (scenario "F438 red 7"). Rows: TF-034 (task 6.1 removed-id case), F438
       red 7 (task 6.2 upNext case), F438 red 4 (task 6.3 Remove demo data case), F438 (r) "Barbell Back Squat" (task
       6.1 line 1093 case).
+      **Written 18 Dec 2026 (left open for F438 red 4):** TF-034: test_selector_check.Removed.
+      test_removed_id_names_every_flow_waiting_for_it (both flows named, "removed by this push in ..."), PASS. F438
+      red 7: test_selector_check.Variants.test_up_next_has_two_variants and test_note_line, PASS. F438 (r):
+      test_selector_check.F438Names.test_line_1093_and_no_other, PASS. F438 red 4:
+      test_tap_lint.ChoiceLabels.test_remove_demo_data_is_not_refused_and_gets_no_advice PASS on its same-file
+      fixture, but the live replay does NOT: on this base `named_hit('- tapOn: "Remove demo data"', named_labels(),
+      choice_sides())` still returns ['tracker-tab-bar-remove-demo-data']; see Open from build (7).
 
 ## 7. Closing (.github/workflows/ci.yml, docs/system-map, PROGRESS.md, docs/TIME-LOST)
 
@@ -2281,3 +2297,13 @@ backed up, edited in place and never committed.
   local database and no lab/ round can run them, so a new or changed database test still meets its first run in a
   shared run. Not in 12a's scope; question for 12b: give supabase/tests a try-out path (for example a throw-away
   database in the round), or keep them outside the gate and say so in the spec.
+- (7) Task 6.3 vs the real F438 red 4 case (found by the build, 18 Dec 2026). The per-file rule (review find 12) does
+  not clear the real tap: the named control with the words "Remove demo data" is TrackerTabBar.tsx line 243
+  (`tracker-tab-bar-remove-demo-data`), while the choice label `removing ? 'Removing…' : 'Remove demo data'` is the
+  `label` of a PlainLink in DataCard.tsx line 369 (it renders `danger-link-button`). The two never share a file, so
+  the lint still advises the Workout-tab id, the exact F438 red 4 advice. Built as written; needs a planning
+  decision. Builder's pick: count a choice label that is a tap control's label or its words as an UNNAMED control
+  with those words, in button_names.named_labels() (`unnamed += 1` for each side), so today's R-874 rule ("not
+  refused when an unnamed control shares the words") clears "Remove demo data", and "Save" stays refused unless a
+  real tap control shows "Save" through a choice label (then a words tap truly is ambiguous). Task 6.4 stays open
+  until this is decided.

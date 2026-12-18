@@ -459,13 +459,13 @@ def check_changes(files: dict[str, str], added: dict[str, set[int]], corpus: str
 
 
 # ---------------------------------------------------------------------------------------------- whole-tree counts
-def app_files() -> list[Path]:
+def app_files(root: Path = ROOT) -> list[Path]:
     out = []
     for d in ("apps/mobile/src", "apps/mobile/app", "apps/dashboard/src", "apps/mobile/android/wear/src/main"):
-        base = ROOT / d
+        base = root / d
         if base.is_dir():
             for p in base.rglob("*"):
-                if p.is_file() and app_of(p.relative_to(ROOT).as_posix()):
+                if p.is_file() and app_of(p.relative_to(root).as_posix()):
                     out.append(p)
     return sorted(out)
 
@@ -509,18 +509,21 @@ def count_all(spec_corpus: str | None = None) -> dict[str, int]:
     return c
 
 
-def named_labels() -> dict[str, dict]:
-    """Phone words -> {'ids': names of controls with these words, 'unnamed': controls with them and no name}.
-    tap_lint.py refuses a new tap by words only when EVERY phone control with those words has a name."""
+def named_labels(root: Path = ROOT) -> dict[str, dict]:
+    """Phone words -> {'ids': names of controls with these words, 'unnamed': controls with them and no name,
+    'files': repo paths of the controls with these words (R-1099 12a A6.3, additive)}.
+    tap_lint.py refuses a new tap by words only when EVERY phone control with those words has a name.
+    root: the repo root (tests point it at a temp tree)."""
     out: dict[str, dict] = {}
-    for p in app_files():
-        rel = p.relative_to(ROOT).as_posix()
+    for p in app_files(root):
+        rel = p.relative_to(root).as_posix()
         if app_of(rel) != "phone":
             continue
         for k in controls(rel, p.read_text(encoding="utf-8", errors="replace")):
             if k.get("not_a_control") or not k["label"]:
                 continue
-            e = out.setdefault(k["label"], {"ids": set(), "unnamed": 0})
+            e = out.setdefault(k["label"], {"ids": set(), "unnamed": 0, "files": set()})
+            e["files"].add(rel)
             if k["name"] in (None, "{expr}"):
                 e["unnamed"] += 1
             else:
