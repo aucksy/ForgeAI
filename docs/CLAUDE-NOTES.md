@@ -7,6 +7,18 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-1098. Gym alerts (#108): iPhone alerts yes, no second ask, bell count with Group 3 - 18 Dec 2026
+
+He said (main chat, 18 Dec 2026): "In the terms and conditions screen, we are asking them to receive messages from the
+gym. So do we really have to ask them again? Yeah, I'll go with both of your picks, except for the second number. Tell
+me if a second permission is required, because we have these toggles enabled by default, and I do remember that when
+the person does, at some point I'd remember there the default Android pop-up also pops up to allow notifications."
+Done: read the code on origin/main. He is right: after the join (GymFirstJoin.tsx and gymFirstApi.ts), when the
+"Messages from my gym" switch is on (on by default), the app calls ensureAlertPermission(), which shows Android's own
+pop-up once (if Android still can). So no second question. The planning chat's claim "the Android app never asks
+members to allow gym alerts" was wrong; it was told. Tracker #108 DECIDED: 1 A (new row F444, iPhone gym alerts, Group 1
+right after 1b, same switch then the iPhone pop-up), 2 no new ask, 3 A (bell count, Group 3, noted on F436).
+
 ## R-1097. His yes on part 1b, and the root cause of my "Needs you: nothing now" miss - 18 Dec 2026
 
 He said (main chat, 18 Dec 2026, 12:41 IST): "So there is a new rule in the framework. If there is a time lost for any

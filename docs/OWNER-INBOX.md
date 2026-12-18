@@ -16,9 +16,6 @@ Page: https://claude.ai/artifact/9dAdwmTA8rNXiw5BHX1SJT (private to your account
 
 | # | Decision | My pick |
 |---|---|---|
-| 108 | Gym alerts on iPhone: add them to onboarding now (after 1b)? | A: yes, now |
-| 108 | Ask members once, right after they join, to allow gym alerts? | A: yes, both phones |
-| 108 | Count unread gym replies on the bell at the top? | A: yes, with Group 3 |
 | 102 | MettleUp Plus: keep the 2 choices as built, and may I write the 3 wording drafts? | A: yes to both |
 | 78 | Turn on the Starter and Pro split now? | A: not yet, until the first gym pays |
 
@@ -843,8 +840,9 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 | F433 Gym tab loads in pieces (QR check-in first, then Verify membership replaces it) | Planned | [Fix] Your test, 17 Dec 2026 (R-1080 #14). Group 1 (onboarding). | The Gym tab shows one calm loading state, then the right cards all at once. No card shows and then gets replaced. 17 Dec 2026: planned in openspec/changes/onboarding-signup-fixes (R-1081) with a critic review; waiting for your yes on its owner summary. |
 | F434 Admin app on an Android phone gets no alert for a new join | Planned | [Fix] Your test, 17 Dec 2026 (R-1080 #15): a Become a member from an iPhone reached the Windows admin app but not your Android phone. Moved to Group 1 (onboarding, part 1b) on 18 Dec 2026 (R-1097): 1b tells the desk with this same alert, so 1b is not done until it reaches the phone. | Every admin alert that reaches the computer also reaches the admin app on the phone. A test proves both. |
 | F435 Gym membership first, Shop second | Backlog | Your ask, 17 Dec 2026 (R-1080 #16): "can be backlogged". Group 6 (backlog). | When the gym's Shop is on, the membership part comes first and the Shop second. |
-| F436 Member gets no alert for a gym message, and the bell shows no count | Planned | [Fix] Your test, 17 Dec 2026 (R-1080 #18): your reply to a member's feedback reached the Gym tab but sent no alert, and the bell showed no count. Moved to Group 1 (onboarding, part 1b) on 18 Dec 2026 (R-1097): 1b tells the member "{gym} added your number" with this same alert. | A gym message or reply sends an alert to the member's phone (Android and iPhone), and the bell shows how many are unread. |
+| F436 Member gets no alert for a gym message, and the bell shows no count | Planned | [Fix] Your test, 17 Dec 2026 (R-1080 #18): your reply to a member's feedback reached the Gym tab but sent no alert, and the bell showed no count. Moved to Group 1 (onboarding, part 1b) on 18 Dec 2026 (R-1097): 1b tells the member "{gym} added your number" with this same alert. The bell count part goes to Group 3 (your yes, #108 question 3, 18 Dec 2026). | A gym message or reply sends an alert to the member's phone (Android and iPhone), and the bell shows how many are unread. |
 | F437 After a half-done sign-up, the Gym tab shows one join card, and the old returning-member path goes | Planned | [Fix] Your test, 17 Dec 2026 (R-1080 #21, screenshot): two cards, "Join Crispy Curves" and "Join your gym". Group 1 (onboarding). **DECIDED (17 Dec 2026):** your words "Yes, remove it" (#105). | The Gym tab shows only the gym the member started with, and carries on from the step they left. "Used MettleUp before? Bring back your workouts" goes; Google sign-in brings the workouts back. 17 Dec 2026: planned in openspec/changes/onboarding-signup-fixes (R-1081) with a critic review; waiting for your yes on its owner summary. |
+| F444 iPhone members get gym alerts | Planned | [Fix] SERIOUS, found 18 Dec 2026 while planning 1b (live read: 0 iPhone alert addresses at any gym, 1,214 Android). Your yes, 18 Dec 2026 (#108, question 1 A). Group 1 (onboarding), a small change right after 1b. | The iPhone app saves its alert address and shows the phone's own "Allow notifications" pop-up right after the member joins, when "Messages from my gym" is on, as Android does. Then "the desk added you", replies and request answers reach iPhones. Needs one Apple alert key from your Apple account, added through the Add a key box. |
 | F441 The "Start again" button moves under the member's finger on the WhatsApp waiting screen | Planned | [Fix] Found 18 Dec 2026 by the testing chat while it fixed a faulty iPhone test (R-1096). You said: backlog it for now. After a member comes back from WhatsApp, the waiting screen shows a new card after 20 seconds, and "Start again" moves lower. A member who taps at that moment can hit the wrong thing. | "Start again" stays in the same place on both waiting cards, so a tap at second 20 still hits it. Same on Android and iPhone. |
 | F443 Profile photo start-up check fails: the database refuses the request while the app starts | Planned | [Fix] Confirmed bug, your words 18 Dec 2026: "It's a confirmed backlog bug." Found by the testing chat in cloud phone runs: the app logs "profile photo: start check failed" because the database refused the request during start-up. Seen 3 times (twice on 17 Dec, once on 18 Dec; fault row TF-138). No member report yet (0 users). It turns test runs red and may have slowed the early phone builds (F408). What a member sees is not yet known. | Find why the database refuses the profile photo request at start-up (likely the request goes out before sign-in is ready), make the app wait for sign-in or retry once, and log the cause. Proof: the failing phone test passes 3 runs in a row on Android and iPhone. |
 
@@ -922,22 +920,15 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 
 ## 108. Gym alerts: iPhone gets none, Android never asks, and the bell count — 18 Dec 2026
 **Chat:** MettleUp main chat (921653ba); found by the onboarding planning chat (94e9afeb) while adding F434 and F436 to 1b
-**Status:** WAITING FOR YOU
+**Status:** DECIDED
 **Why you see this:** the 1b plan now fixes the alerts on the Android admin app and the Android member app (F434, F436). While checking, the planning chat found 3 more things. Each one needs your call.
 
 **SERIOUS (proven by a live read on 18 Dec 2026):** no iPhone member gets any gym alert. The iPhone app never saves the address that alerts need, so 0 iPhones can get one. Today only TestFlight testers use the iPhone app. After 1a, every iPhone member who scans the gym QR is affected. They never hear "the desk added you", a reply or a request answer, unless they open the app.
 
-**Decide:** 1. iPhone gym alerts. It needs one Apple alert key from your Apple account, put in through the Add a key box, and one "Allow alerts?" question on the iPhone.
-- A: add it to onboarding now, as a small change right after 1b (recommended): your goal is the same onboarding on both phones.
-- B: wait until the App Store launch.
-
-**Decide:** 2. The Android app asks to allow alerts only for workout timers, never for gym messages.
-- A: ask once, right after the member's gym membership is verified, on both phones, with "Allow" and "Not now" (recommended): that is when gym alerts start to matter.
-- B: no question; the member turns it on in Settings.
-
-**Decide:** 3. Today a gym reply shows a count on the Gym tab and on the "Message your gym" row, not on the bell at the top.
-- A: the bell also counts unread gym replies, built with Group 3 (requests and alerts), not in 1b (recommended): you looked at the bell first, and members will too.
-- B: keep the count on the Gym tab only.
+**DECIDED (18 Dec 2026):** your words: "Yeah, I'll go with both of your picks, except for the second number. Tell me if a second permission is required, because we have these toggles enabled by default".
+- 1. A: iPhone gym alerts join onboarding as a small change right after 1b (row F444).
+- 2. No second question. You were right: the code already shows the phone's own "Allow notifications" pop-up right after the member joins, when the "Messages from my gym" switch is on (it is on by default). iPhone gets the same, after the same switch, in F444. Only a member who taps "Don't allow" twice is not asked again by Android; Settings still turns it on.
+- 3. A: the bell at the top also counts unread gym replies, built with Group 3 (requests and alerts), not in 1b.
 
 ## 107. Change the iPhone design rule: show an iPhone screen only when it differs a lot — 18 Dec 2026
 **Chat:** F438 first routine brainstorm (7b8d92ef)
