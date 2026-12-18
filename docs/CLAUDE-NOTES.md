@@ -7,6 +7,18 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-1102. Yes to the short design B watch card; the card must always close - 18 Dec 2026
+
+He said (main chat, 18 Dec 2026, about 19:53 IST): "Yes, you can build it, but I hope there is a way that it will get
+removed. What happens if they tap on install MATLAB and the watch app, for some reason on the watch they're not able to
+install it? How will they remove that card?"
+Done: checked the code and the board. Today's app keeps a "Got it" button after a tap on Install (WatchStartCard,
+WatchInstallCard), and "Not now" or "Got it" ends the card for good; the start card shows once only; Settings > Your
+watch still offers Install. But the board's after-tap frames had dropped the button: a real gap he caught. Told the
+planning chat: Gate line Owner yes (F446 card look) with his words; after any tap the card shows the result line and
+"Got it"; a scenario for "the watch could not install"; redraw the 2 tapped frames; tell the 1b build chat. #110
+DECIDED.
+
 ## R-1101. Start 1b; watch card: design B without the text - 18 Dec 2026
 
 He said (main chat, 18 Dec 2026): "Yes, you can start one B, and I actually like the design B. The only problem is that

@@ -16,7 +16,6 @@ Page: https://claude.ai/artifact/9dAdwmTA8rNXiw5BHX1SJT (private to your account
 
 | # | Decision | My pick |
 |---|---|---|
-| 110 | F446: build the trimmed design B (board coming)? | A: yes, as redrawn |
 | 102 | MettleUp Plus: keep the 2 choices as built, and may I write the 3 wording drafts? | A: yes to both |
 | 78 | Turn on the Starter and Pro split now? | A: not yet, until the first gym pays |
 
@@ -923,7 +922,7 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 
 ## 110. F446 the new watch card look: your yes on the picture — 18 Dec 2026
 **Chat:** MettleUp main chat (921653ba); plan by the onboarding planning chat, openspec/changes/desk-adds-missing-member (1b)
-**Status:** WAITING FOR YOU
+**Status:** DECIDED
 **Why you see this:** you asked (R-1099) to remove the "We found your watch" welcome screen and to give the workout's watch card a watch picture on the right. The removal and "Workout tab after verify" (F445) are in the 1b plan already. The new card look is a changed design, so it needs your yes on its picture before it is built.
 
 **Picture:** https://claude.ai/artifact/X9Ye1NKGhwQs54eD7v64DN (before and after of both watch cards, at your phone's width and text size, plus the screen that goes).
@@ -938,9 +937,7 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 **YOUR REPLY (18 Dec 2026):** "I actually like the design B. The only problem is that it's just taking too much space. I feel like you remove all the extra text, just keep the button that says install metal upon your watch, and then not now. And just show me that design B only and nothing else."
 **My answer (18 Dec 2026):** Design B it is, without the title and the text line: the big watch, one wide "Install MettleUp on your watch" button and "Not now". The planning chat redraws the board with only that design and says how much room it takes. I bring it to you for a last yes.
 
-**Decide:** build the trimmed design B (board coming)?
-- A: yes, build it as redrawn (recommended).
-- B: tell me what to change first.
+**DECIDED (18 Dec 2026, 19:53 IST):** your words: "Yes, you can build it, but I hope there is a way that it will get removed. What happens if they tap on install MATLAB and the watch app, for some reason on the watch they're not able to install it? How will they remove that card?" The short design B is built in 1b. After any tap on Install, the card shows what happened and a "Got it" button that closes it for good (the first board had dropped that button; it is fixed). "Not now" also closes it for good. The workout card shows only once. Settings > Your watch still offers Install later.
 
 ---
 
