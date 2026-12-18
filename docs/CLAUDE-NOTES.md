@@ -22,6 +22,23 @@ Bring back your workouts" goes from the welcome screen, and after a half-done si
 Tracker #105 and F437 say DECIDED; the onboarding planning chat (local_2181c11d) was told to put it in the specs. Questions 2 and 3
 (next group; QR as a backup) are still open.
 
+## R-1084. F438: his yes (all A), 3 design notes, and the iPhone design rule - 18 Dec 2026
+He said (18 Dec ~08:25 IST, F438 chat): "Yes, go with all of the picks you have, that is A". Then 4 notes:
+1. The greyed-out "Pick a body part" button on the new-member card: "What that button gonna do, because once you have
+   selected, there is a next button." Done: the button always reads "Next", greyed out until the first tap (the common
+   pattern). Specs, tasks, design, board updated.
+2. The drawings must follow the colour the gym picks in the panel; ideally the exact colour. Already so in the plan:
+   the lit muscles use `color.accent`, the same colour as every button (board 15 shows a blue gym). Written into D5.
+3. When "Up next" is on top, the body-part row must say the member is doing something DIFFERENT from the next routine,
+   so they do not repeat it by hand; "you can decide what that phrase should be". Done: the slim row reads
+   "Pick body parts for a different workout" (Gemini style pass draft5). His reading "as soon as there are two
+   routines, Up next comes back" was corrected: Up next goes on top when 2 of the previous 3 workouts started from a
+   routine, or the member follows a plan; having routines alone does not move it.
+4. Rule change: "iPhone designs are only needed when there's something major changing, and only that design will be
+   shown part of the whole package ... same goes for prototypes". Exact edits drafted in tracker #107; waiting for his
+   yes (rule 9). Not applied yet.
+Gates: Owner yes line written in both proposals. Board version 1797562966-32b1. Build starts in a fresh chat.
+
 ## R-1083. F438 first routine: body parts first, save it as a routine at Finish - 17 Dec 2026
 He said (17 Dec, F438 brainstorm chat, in order): members who log a first workout should get their first routine
 from it; buttons "Save as routine and finish" / "Just finish", the routine auto-saved in a folder; one final design.

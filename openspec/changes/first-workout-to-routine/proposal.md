@@ -52,7 +52,7 @@ on the Workout tab." · "Will you do these exercises again?" · "Not now" · "Yo
 
 **Time and money.** About 2 days of build and checks for part B. Rs 0.
 
-**Questions (each with my pick).**
+**Questions (each with my pick). DECIDED 18 Dec 2026: A for both.**
 1. The "Make your first routine" card on the Workout tab teaches routines in 4 steps. After this change, every new
    member gets a routine from their first workout, so the card would almost never show. A (my pick): stop showing
    it; its code stays, so it can come back. B: keep it, but show it only after a first workout and only when there is
@@ -118,5 +118,6 @@ Lane: Full
 Chat: 7b8d92ef-fd93-48f7-90dc-a3f4be129f29
 Source: new work
 Critic review: done 17 Dec 2026 (review.md; promises.md in pick-exercises-by-body-part; every fix applied)
+Owner yes: "Yes, go with all of the picks you have, that is A" (18 Dec 2026 08:25 IST)
 Preview: yes: it changes the Finish sheet, the summary and the Routines section
-Design board: https://claude.ai/artifact/Sfi12ftceLsEXnVcdkF6gw (slug cfdbff49-6285-4d30-ad42-dc6dcb8ec2e0, version 1797529438-6542, page "Final design (plan F438)", redrawn 17 Dec 2026 after the critic review)
+Design board: https://claude.ai/artifact/Sfi12ftceLsEXnVcdkF6gw (slug cfdbff49-6285-4d30-ad42-dc6dcb8ec2e0, version 1797562966-32b1, page "Final design (plan F438)", redrawn 17 Dec 2026 after the critic review and 18 Dec 2026 for his 3 notes)

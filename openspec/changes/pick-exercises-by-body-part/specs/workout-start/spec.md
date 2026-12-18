@@ -49,7 +49,7 @@ branded gym). Under the tiles SHALL be one button and the link "Start empty work
 
 #### Scenario: new member sees the full card first
 - **WHEN** a member with no workouts and no routines opens the Workout tab for the first time after sign-up
-- **THEN** the full body-part card shows with the heading "Which body parts do you want to train?", the 6 tiles, the disabled button "Pick a body part" and the link "Start empty workout", and no other start card shows
+- **THEN** the full body-part card shows with the heading "Which body parts do you want to train?", the 6 tiles, the greyed-out button "Next" (disabled until a tile is ticked) and the link "Start empty workout", and no other start card shows
 
 #### Scenario: returning member who picks by body part sees the same full card
 - **WHEN** a member without a followed plan, who started fewer than 2 of their previous 3 finished workouts from a routine, opens the Workout tab
@@ -57,7 +57,7 @@ branded gym). Under the tiles SHALL be one button and the link "Start empty work
 
 #### Scenario: gym colour reaches the drawings
 - **WHEN** a member of a gym with its own colour opens the Workout tab
-- **THEN** the lit muscles in the 6 tiles use the gym's accent colour, the same colour as the app's buttons
+- **THEN** the lit muscles in the 6 tiles use exactly the gym's accent colour, the same colour as the app's buttons
 
 #### Scenario: female figure
 - **WHEN** a member chose the female figure in Profile, "Body figure"
@@ -107,13 +107,13 @@ worked out again each time the tab comes into view, from data on the phone only.
 
 ### Requirement: Slim card for members who start from routines
 A member who starts from routines SHALL see the Up next card on top exactly as today, and the body-part card in its
-slim size under it: one row with a small body drawing, the heading "Which body parts do you want to train?" and a
-down arrow, and under that row the link "Start empty workout". A tap on the row SHALL open the full card in place. It
+slim size under it: one row with a small body drawing, the line "Pick body parts for a different workout" and a
+down arrow, and under that row the link "Start empty workout". A tap on the row SHALL open the full card in place, with that line as its heading. It
 stays open while the app stays open and is slim again at the next app open.
 
 #### Scenario: slim row with the link
 - **WHEN** a member who starts from routines opens the Workout tab
-- **THEN** the slim row and the "Start empty workout" link show under the Up next card
+- **THEN** the slim row reads "Pick body parts for a different workout", and it and the "Start empty workout" link show under the Up next card
 
 ### Requirement: Full card hides the routine suggestion
 Every member who does not start from routines SHALL see the full card on top, and the Up next card SHALL NOT show a
@@ -125,8 +125,8 @@ routine ("Up next: <routine>" or "Done: <name>"). It still shows "Resume workout
 
 ### Requirement: Picking body parts on the card
 A tap on a tile SHALL tick it (a check mark and an accent border) and a second tap SHALL untick it. One or more tiles
-can be ticked. With no tile ticked, the button SHALL read "Pick a body part" and be disabled. With one or more
-ticked, it SHALL read "Next" and open "Pick exercises" with those parts. Each tap SHALL give a light tap feel and an
+can be ticked. The button SHALL read "Next". With no tile ticked, it SHALL be greyed out and disabled. With one or more
+ticked, it SHALL be active and open "Pick exercises" with those parts. Each tap SHALL give a light tap feel and an
 at-once visual change.
 
 #### Scenario: one body part
@@ -139,7 +139,7 @@ at-once visual change.
 
 #### Scenario: untick the only part
 - **WHEN** the member taps "Chest" twice
-- **THEN** no tile is ticked and the button reads "Pick a body part" and is disabled
+- **THEN** no tile is ticked and "Next" is greyed out and disabled again
 
 ### Requirement: Ticks are kept until a workout starts
 The ticks SHALL stay while the app stays open, so a member who comes back from "Pick exercises" finds them. They

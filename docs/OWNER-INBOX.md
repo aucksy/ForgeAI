@@ -16,7 +16,7 @@ Page: https://claude.ai/artifact/9dAdwmTA8rNXiw5BHX1SJT (private to your account
 
 | # | Decision | My pick |
 |---|---|---|
-| 106 | First routine from the first workout (F438): build both parts with my 4 picks? | A: yes, with my 4 picks |
+| 107 | Change the iPhone design rule: show an iPhone screen only when it differs a lot? | A: yes, 3 edits, and remove the 14 iPhone copies on the F438 board |
 | 102 | MettleUp Plus: keep the 2 choices as built, and may I write the 3 wording drafts? | A: yes to both |
 | 78 | Turn on the Starter and Pro split now? | A: not yet, until the first gym pays |
 
@@ -29,7 +29,7 @@ Done, built and "Not doing" items have no rating. The page sorts by these (Best 
 
 | Item | Impact | Effort |
 |---|---|---|
-| #106 | High | Medium |
+| #107 | Medium | Low |
 | #103 | High | Low |
 | #102 | Medium | Low |
 | Feature: Plus page and "Find my gym" page closed while Plus is off | Low | Low |
@@ -506,7 +506,7 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 | F393 A reminder when you forget to tap "Finish workout" | Idea | Your idea, 14 Dec 2026 (R-1054): "If they finish all their sets and it has been more than, for example, 10 minutes and they have not finished it, then let us send them a notification." Parked by you the same day: "not urgent". The first design (a bar right after the last set) was dropped, because members may want to look at other exercises first. Card R-1054 holds the notes. | When every set is ticked and about 10 minutes pass without "Finish workout", the phone sends one notification: you forgot to finish your workout. Tapping it opens the Finish screen, where you can also change the workout length. Today the app only pauses the timer after 1 hour with no sets (F15). |
 | F394 The welcome-back screen can spin forever if your account does not load | Idea | Code review of R-1054, 15 Dec 2026 (finding B, not seen by a member yet). | When you sign in again and the app cannot load your account, the welcome-back screen keeps its spinner with no time limit. Fix: after about 15 seconds, show "We could not load your account" with "Try again" and "Other ways to start", on Android and iPhone. |
 | F420 Making a routine: a "Save" button, not only "Start" | Planned | [Fix] Your test, 17 Dec 2026 (R-1080 #1), seen on iPhone, maybe on Android too. Group 5 (routine save). | When you make a new routine, the main button saves it to your routines. You can still start it after it is saved. Checked on Android and iPhone. |
-| F438 First routine from the first workout: pick body parts, then save it as a routine at Finish | Waiting for you | Your idea, 17 Dec 2026 (R-1080). Plan ready 17 Dec: 2 OpenSpec changes (pick-exercises-by-body-part, first-workout-to-routine), reviewed by 2 fresh critics, every gap fixed. Waits on your yes and 4 answers in #106. Design board: https://claude.ai/artifact/Sfi12ftceLsEXnVcdkF6gw | The Workout tab asks "Which body parts do you want to train?" from the first open. The member taps body parts, then exercises (most common first), and starts. At Finish they tap "Save as routine and finish" or "Just finish". Members who mostly start from routines or follow a plan see "Up next" on top and the body parts as one slim row. |
+| F438 First routine from the first workout: pick body parts, then save it as a routine at Finish | Planned | Your idea, 17 Dec 2026 (R-1080). Plan ready 17 Dec: 2 OpenSpec changes (pick-exercises-by-body-part, first-workout-to-routine), reviewed by 2 fresh critics, every gap fixed. Your yes, all 4 picks A, 18 Dec (#106); building now, preview build first. The row under "Up next" says "Pick body parts for a different workout"; "Next" stays grey until the first tap. Design board: https://claude.ai/artifact/Sfi12ftceLsEXnVcdkF6gw | The Workout tab asks "Which body parts do you want to train?" from the first open. The member taps body parts, then exercises (most common first), and starts. At Finish they tap "Save as routine and finish" or "Just finish". Members who mostly start from routines or follow a plan see "Up next" on top and the body parts as one slim row. |
 | F16 Plate calculator, your gym's plates and bars | Live | Shows which plates to load, using only the plates and bars your gym really has. |
 | F17 Targets (progressive overload) | Live | Each exercise suggests the next weight and reps from your history, using your weight-jump and rep-range settings. |
 | F18 Kg to beat per exercise | Live | Start screen shows "1,125 kg to beat · +15%" and the planned weight × reps for each set. |
@@ -916,9 +916,25 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 
 ---
 
-## 106. First routine from the first workout (F438): the plan is ready, your yes and 4 answers — 17 Dec 2026
+## 107. Change the iPhone design rule: show an iPhone screen only when it differs a lot — 18 Dec 2026
 **Chat:** F438 first routine brainstorm (7b8d92ef)
 **Status:** WAITING FOR YOU
+**Why you see this:** you asked (18 Dec) that design boards and prototypes stop showing a full iPhone copy. Rules on how I work change only after your yes on the exact words. Today the rule says "show the iPhone design separately where it differs", and I still drew 14 iPhone copies for F438 that differ only in the top edge and the bottom bar.
+
+**The 3 exact edits (the rule stays a hard rule):**
+1. Design playbook (D:/Brain/Playbooks/product-ux.md), "app pictures copy the real screen": "Light and dark; show the iPhone design separately where it differs." becomes "Light and dark. Boards and prototypes show Android. Add an iPhone screen only where something major differs on iPhone (a different control, layout or step), and show only that screen."
+2. MettleUp plan rules (openspec/config.yaml), the design line: "iPhone shown where it differs" becomes "Android only, plus an iPhone screen only where something major differs on iPhone (only that screen)".
+3. The rule note (no-fix-without-the-no-gaps-framework): "Where the iPhone looks or works differently, show the iPhone design separately." becomes "Boards and prototypes show Android. Add an iPhone screen only where something major differs on iPhone, and show only that screen." Your words of 18 Dec go into its history.
+
+**What does not change:** every change is still built and tested on both Android and iPhone, and your yes on a design still counts for both.
+
+**Decide:** Make these 3 edits, and remove the 14 iPhone copies from the F438 design board?
+- A: Yes, make the 3 edits and remove the 14 iPhone copies. (recommended)
+- B: Change the words first (say which edit and how).
+
+## 106. First routine from the first workout (F438): the plan is ready, your yes and 4 answers — 17 Dec 2026
+**Chat:** F438 first routine brainstorm (7b8d92ef)
+**Status:** DECIDED
 **Why you see this:** you asked (17 Dec) for new members to pick body parts, then exercises, and to save their first workout as a routine. The plan is written, checked by 2 fresh reviewers, and every gap they found is fixed. Nothing is built yet. Design board: https://claude.ai/artifact/Sfi12ftceLsEXnVcdkF6gw (page "Final design (plan F438)").
 
 **What members get:** the Workout tab asks "Which body parts do you want to train?" from the very first open. They tap body parts, tap "Next", tap exercises (most common first), and start. At Finish they choose "Save as routine and finish" or "Just finish". The saved routine shows "You did these exercises on Monday." Members who start most workouts from routines, follow a plan, or have a gym trainer's plan see "Up next" on top and the body parts as one slim row.
@@ -929,9 +945,10 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
 3. The "Make your first routine" card on the Workout tab would almost never show after this change. A (my pick): stop showing it; its code stays, so it can come back. B: keep it, but show it only after a first workout and only when there is nothing to save. A gives a new member one way to start, not two.
 4. Money: in the free month and on Plus there is no routine limit, so a member could save 8 routines from Finish and then meet the free limit of 4 on day 31 (nothing is deleted). A (my pick): offer "Save as routine and finish" only while the member has fewer than 4 routines of their own, for everyone; "New routine" still works. B: offer it to Plus and free-month members always, and to Basic members below 4.
 
-**Decide:** Build F438 (both parts, Android and iPhone) with my 4 picks?
-- A: Yes, build both parts with my 4 picks. A preview build comes to you first. (recommended)
-- B: Change a pick first (say which number and which letter).
+**DECIDED (18 Dec 2026, 08:25 IST):** your words "Yes, go with all of the picks you have, that is A". All 4 picks are A. The build starts now in a fresh chat; a preview build comes to you first.
+
+**YOUR REPLY (18 Dec 2026):** 3 design notes: (1) what does the grey "Pick a body part" button do; (2) the drawings must follow the gym's colour, ideally exactly; (3) when "Up next" is on top, the body-part row must say it is a different workout from the next routine.
+**My answer (18 Dec 2026):** (1) It did nothing; it was only a hint. Now the button always says "Next" and stays grey until the first tap. (2) Already so: the lit muscles use the exact colour the gym picks, the same colour as every button. Board 15 shows a blue gym. (3) The row under "Up next" now says "Pick body parts for a different workout". One correction: "Up next" goes on top when 2 of the previous 3 workouts started from a routine, or the member follows a plan. Having 2 routines alone does not move it. The plan and the design board are updated.
 
 ## 105. Your 24 test notes: grouped, and 3 decisions before the fixes start — 17 Dec 2026
 **Chat:** MettleUp test notes intake (17 Dec)

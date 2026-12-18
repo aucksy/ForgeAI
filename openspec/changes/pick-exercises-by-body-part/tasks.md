@@ -67,9 +67,9 @@ file. Work in a fresh worktree of origin/main. Stage path-scoped; never `git add
   PART_ORDER, each tile = `BodyPartArt` (72 dp) over the label ("Chest", "Back", "Shoulders", "Arms", "Legs",
   "Core"); a tap calls `tap()` from `src/lib/haptics.ts` and `togglePart`; a ticked tile has a 2 dp `color.accent`
   border, `accentTint(0.1)` fill and a small check badge; `accessibilityRole="checkbox"`,
-  `accessibilityState={{ checked }}`. Under the grid one full-width button: "Pick a body part" disabled with no
-  tick, "Next" with one or more (calls `onNext`); under it the text link "Start empty workout" (calls
-  `onStartEmpty`). Slim: one pressable row (small `BodyPartArt` of Chest, 28 dp; the same heading; a down arrow
+  `accessibilityState={{ checked }}`. Under the grid one full-width button "Next": greyed out (`disabled`, the board's off look) with no
+  tick, active with one or more (calls `onNext`); under it the text link "Start empty workout" (calls
+  `onStartEmpty`). Slim: one pressable row (small `BodyPartArt` of Chest, 28 dp; the line "Pick body parts for a different workout", which stays as the heading when open; a down arrow
   icon), `accessibilityRole="button"`, `accessibilityState={{ expanded }}`; a tap opens the full card in place (local
   state, starts closed each time the component mounts) and the arrow turns up; under the row the link "Start empty
   workout". Proof: scenarios "new member sees the full card first", "slim row opens the full card", "untick the
@@ -155,7 +155,7 @@ file. Work in a fresh worktree of origin/main. Stage path-scoped; never `git add
 - [ ] 6.1 Android UAT: add `apps/mobile/qa/uat-rel-f438a-pick.yaml` and a part `part_uf438a` in
   `apps/mobile/qa/run-device-qa.sh` (copy the `part_u444` pattern; add `uf438a` to `GATE_PARTS`). Start: gate-demo,
   then "Remove demo data" as `uat-rel-r704-b-erase.yaml` does (an empty app = a new member). Steps, each with a
-  picture `rel-f438a-*.png` read by you: (a) the full card shows the heading, 6 tiles, disabled "Pick a body part",
+  picture `rel-f438a-*.png` read by you: (a) the full card shows the heading, 6 tiles, greyed-out "Next",
   "Start empty workout"; (b) tap Chest twice (button disabled again), then Chest and Arms, "Next"; (c) Chest section
   lists the 5 in order; "See all chest exercises"; (d) tap Barbell Bench Press, Incline Dumbbell Press (1, 2), untick
   1 (the other shows 1), pick Triceps Pushdown; (e) tap the "Back" chip (section appears), untick "Arms" (Triceps
@@ -163,7 +163,7 @@ file. Work in a fresh worktree of origin/main. Stage path-scoped; never `git add
   ticked; "Next" again: picks kept; (h) "Start workout (3 exercises)": 3 cards, 3 sets each, the hint "Do your set,
   then tap this box."; tick set 1: the hint goes; finish; (i) the tab shows the full card, no "Up next" routine card;
   (j) seed 2 routine workouts (start a routine from its card twice and finish) and the tab shows "Up next" on top and
-  the slim row; tap it: the full card opens; (k) "Start empty workout" link opens the remembered empty workout;
+  the slim row reading "Pick body parts for a different workout"; tap it: the full card opens; (k) "Start empty workout" link opens the remembered empty workout;
   (l) light look and a blue gym (the `ulook` part's switch) pictures of the card; (m) female figure (Profile, "Body
   figure") picture. Steps (a), (b), (i), (j) also prove the scenarios "six tiles in order", "the card sits above
   the Routines heading", "the screen opens from Next", "slim row with the link" and "no routine suggestion above the

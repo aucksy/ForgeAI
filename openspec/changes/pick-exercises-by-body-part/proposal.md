@@ -49,7 +49,7 @@ updates when a finished workout syncs, as today.
 after the critic review, with the theme-coloured body pictures and the change-body-parts journey).
 
 **Words members read (new):** "Which body parts do you want to train?" · tiles "Chest", "Back", "Shoulders", "Arms",
-"Legs", "Core" · "Pick a body part" (button before a pick) · "Next" · "Start empty workout" (link, as today) ·
+"Legs", "Core" · "Next" (greyed out until a body part is ticked) · "Pick body parts for a different workout" (the slim row under Up next) · "Start empty workout" (link, as today) ·
 "Pick exercises" · "Search exercises" · "Tap each exercise you want to do." · "See all chest exercises" ·
 "Pick exercises to start" (button before a pick) · "Start workout (4 exercises)" / "Start workout (1 exercise)" ·
 "Do your set, then tap this box." Your heading example had "today"; the app's word rule bans "Today" for workouts,
@@ -57,7 +57,7 @@ so it reads "Which body parts do you want to train?".
 
 **Time and money.** About 2 days of build and checks for part A. Rs 0.
 
-**Questions (each with my pick).**
+**Questions (each with my pick). DECIDED 18 Dec 2026: A for both.**
 1. When does the body-part card get smaller? A (my pick): it follows what the member does. When 2 of their previous
    3 workouts started from a routine, or they follow a plan or have a gym trainer's plan, "Up next" stays on top and
    the card becomes one slim row; when they go back to body parts, the full card comes back. B: it gets smaller once
@@ -132,5 +132,6 @@ Lane: Full
 Chat: 7b8d92ef-fd93-48f7-90dc-a3f4be129f29
 Source: new work
 Critic review: done 17 Dec 2026 (review.md, promises.md; every fix applied)
+Owner yes: "Yes, go with all of the picks you have, that is A" (18 Dec 2026 08:25 IST)
 Preview: yes: it changes what a member sees and does on the Workout tab
-Design board: https://claude.ai/artifact/Sfi12ftceLsEXnVcdkF6gw (slug cfdbff49-6285-4d30-ad42-dc6dcb8ec2e0, version 1797529438-6542, page "Final design (plan F438)", redrawn 17 Dec 2026 after the critic review)
+Design board: https://claude.ai/artifact/Sfi12ftceLsEXnVcdkF6gw (slug cfdbff49-6285-4d30-ad42-dc6dcb8ec2e0, version 1797562966-32b1, page "Final design (plan F438)", redrawn 17 Dec 2026 after the critic review and 18 Dec 2026 for his 3 notes)
