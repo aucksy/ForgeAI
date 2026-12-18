@@ -125,20 +125,23 @@ When the desk sells her first plan, or changes a list record's number to hers, t
 - THEN Sita's phone gets "Crispy Curves could not find your membership. Open the app to see what to do next." and the app shows "Crispy Curves could not find your membership" with "If you are already a member, talk to the front desk. If you are new to {gym}, tap "Become a member". (When the gym takes no members online: only the first sentence.)" and its buttons
 
 #### Scenario: declined, the gym takes members online
-- WHEN the desk closed her request and the gym preview read says the gym takes members online
-- THEN the Gym tab card shows the full line, "Become a member" and "Join a different gym"
+- WHEN the desk closed her request and the declined answer says `joinOpen` true
+- THEN the Gym tab card shows the full line, "Become a member" with the line "First, verify your number with WhatsApp." under it, and "Join a different gym"
+- AND "Become a member" opens Verify, whose declined view offers the join button
 
 #### Scenario: declined, the gym does not take members online
-- WHEN the desk closed her request and the gym takes no members online
-- THEN the Gym tab card shows only the first sentence, the front desk button ("Contact the front desk" or "Call the front desk") and "Join a different gym"
+- WHEN the desk closed her request and the declined answer says `joinOpen` false
+- THEN the Gym tab card shows only the first sentence, the front desk button when a desk number is known, and "Join a different gym", and no "Become a member"
 
-#### Scenario: declined, the gym read failed
-- WHEN the desk closed her request and the gym preview read fails with no answer kept from before
-- THEN the Gym tab card shows what it shows for a gym that takes no members online
+#### Scenario: declined, the read failed
+- WHEN the desk closed her request and the read fails with no answer kept from before
+- THEN the card shows what it shows for `joinOpen` false
+- AND when an answer was kept from before, the card uses that answer
 
-#### Scenario: declined, no desk contact known
-- WHEN the desk closed her request and the app has no desk contact for the gym
-- THEN the card shows no desk button, and "Join a different gym" stays, so she always has a next step
+#### Scenario: declined, no desk number and the gym takes no members online
+- WHEN the desk closed her request, no desk number is known and `joinOpen` is false
+- THEN the card shows the first sentence and "Join a different gym", so she always has a next step
+- AND "Join a different gym" opens the join card under it, and nothing changes until she taps "Switch to"
 
 ### Requirement: Try again asks the server fresh
 "Try again" shows "Trying again…" and SHALL read the server again each time (link, then membership). In -> the app moves on.

@@ -120,15 +120,21 @@ on other branches, 17 Dec).
   already a member, talk to the front desk. If you are new to {gym}, tap "Become a member"." (when the gym takes no
   members online: only the first sentence), and buttons "Become a member" (when open) and the desk's WhatsApp or call
   button (`_desk_contact`), as R-1014 does for a declined join.
-  E11 addendum (main chat UX decision, 18 Dec 2026, from the build; reason: every dead end offers a next step). On the
-  Gym tab card for a declined request (`deskAskDeclined`), the app reads whether the gym takes members online with
-  one quiet gym preview read (`apiPreview`), and keeps the last answer for offline use.
-  - It takes members online: the full E11 line, "Become a member", and "Join a different gym" (1a's link).
-  - It does not take members online, or the read fails: only the first sentence; the desk button the under-18 path
-    uses ("Contact the front desk" for WhatsApp, "Call the front desk" for a call), with the desk contact from the
-    declined answer; and "Join a different gym". When no desk contact is known: no desk button, and "Join a different
-    gym" stays, so the card is never a dead end.
-  - One test per case: online, not online, read failed, and no desk contact.
+  E11 addendum (main chat UX decisions, 18 Dec 2026, "A1 B1 C1", from the build; reason: every dead end offers a next
+  step; the first version did not fit the code: the gym preview has no "takes members online" field, "Become a
+  member" needs a WhatsApp proof under 15 minutes, and a linked member had no "Join a different gym").
+  - A1: 0167's declined answer gains one read-only field `joinOpen` (= not `_self_join_closed(g)`). Additive; no other
+    field changes. The phone keeps the last answer for offline use. 0167 is not live yet; its Gate yes covers it
+    (review.md "Build change to 0167").
+  - B1: `joinOpen` true: "Become a member" opens Verify (`/verify-gym?from=gym`), whose declined view then offers
+    the working join button; under it on the Gym tab a small line: "First, verify your number with WhatsApp."
+    `joinOpen` false: only the first sentence, and no "Become a member".
+  - C1: "Join a different gym" opens the existing join card (`JoinGymCard`) under the declined card; nothing moves
+    without her "Switch to" yes.
+  - The desk button shows as today when a desk number is known.
+  - A failed read with no kept answer counts as `joinOpen` false; a kept answer wins.
+  - One test per case: joinOpen true; joinOpen false; read failed with no kept answer; no desk number and joinOpen
+    false (the first sentence and "Join a different gym": never a dead end).
 - E12 Gym tab (F426): while the answer says `deskAsk`, the Gym tab shows ONE card, testID `gym-desk-ask-card`: title
   "Your request is with the {gym} desk", line "We sent your name and number to the desk. You will see it here as soon
   as they reply.", button "Try again" (E9), small "Use a different number" (`tryAnotherNumber`). No other verify card

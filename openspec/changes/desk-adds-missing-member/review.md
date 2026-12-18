@@ -186,3 +186,8 @@ Board check (product-ux method): made with the Design type from the app's own co
 text size 1.3, looked at in Chrome. Fixed before sending: the watch strap was invisible on the card colour (border
 0.08 -> 0.18); a sticky claimed the start card gets shorter, but as drawn it is the same height (the first set row
 stays where it is), so the sticky now says that.
+
+## Build change to 0167 (18 Dec 2026)
+| Change | Why | Scope check |
+|---|---|---|
+| 0167's declined answer gains one read-only field `joinOpen` (= not `_self_join_closed(g)`) | E11 addendum A1 (main chat, "A1 B1 C1"): the Gym tab card needs to know if the gym takes members online, and the gym preview has no such field | Additive and read-only; no table, no write, no other field changes. 0167 is not live yet; the owner's Gate yes names 0167 ("Yes all 3 picks", 18 Dec 2026 12:41 IST), so this stays inside that yes. The owner is told in the next report. |
