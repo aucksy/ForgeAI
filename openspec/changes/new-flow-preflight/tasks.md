@@ -9,6 +9,9 @@ Build order (proposal and design Context): A5, A6, A3, A1, A2, then A4. The sect
 (1 = A1, 2 = A2, 3 = A3; 4 to 6 = A4 to A6, written by the next planning helper), so build section 5, then 6, then 3,
 then 1, then 2, then 4. Inside a section, build the tasks in their order.
 
+Cloud runs: push or start the run, end the turn, and read the finished run in a later turn; never wait for a run in
+the foreground.
+
 Laptop rule: nothing heavy. Locally run at most one small test file at a time (`python -m unittest discover -s
 scripts/ci -p '<one file>'`, seconds) or one of the cheap replay commands written in a task (git and Python only).
 Builds, phone runs and the full suites run in GitHub Actions. Commit with `git commit -F <file>` (message file
@@ -123,8 +126,9 @@ appId: com.mettleup.app
       Spec: "The runs around the try-out keep working" (scenario "still works: the phone planner"); "A lab/ push
       starts a try-out round ..." (scenario "an app change that affects old flows"). Rows: TF-071, TF-084.
       In the `print(json.dumps({"parts": rep["parts"], "broad": rep["broad"], "ios": rep["ios"], ...` call [996] add
-      the keys `"flows": sorted(rep["flows"])` and `"specs": rep["specs"]` (A2 fills "specs"; when rep has no
-      "specs" key yet, use `rep.get("specs", [])`). Change nothing else in that print. New test case: for a temp
+      the keys `"flows": sorted(rep["flows"])` and `"specs": sorted(rep["specs"])` (both are dicts in the report
+      that `def report(base, head, files)` returns [397-483]; the JSON lists their keys, the repo paths). Change nothing else in that
+      print. New test case: for a temp
       report dict, the printed JSON holds every key it held before, with the same values, plus the 2 new keys.
 
 - [ ] 1.4 The plan script: new scripts/ci/tryout_plan.py (design A1.2); proof: scripts/ci/test_tryout_plan.py,
@@ -434,6 +438,191 @@ appId: com.mettleup.app
       (a), (a2), (c) and (r), each with the words it wanted and what the screen showed; the summary holds no
       "PASSED"; no fault-log row is asked for. Write the run id and the four fault lines under this task, then delete
       the branch. A different count: write the report under "## Open from build" and stop.
+
+## 2. A2 Try-out lane for code tests (.github/workflows, scripts/ci, apps/mobile/qa)
+
+Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing here runs npm on the laptop.
+
+- [ ] 2.1 First A2 task, soft-check probe on lab/probe-soft (proof: the probe run's JSON report, recorded here): a
+      configured soft `expect.poll` keeps a Playwright test going at the repo's Playwright version (design A2.3,
+      A2.6).
+      Spec: "A try-out round runs the code tests a change touches" (scenario "many failures in one round"). Rows:
+      TF-081, TF-094 (a journey with 2 wrong checks shows both in one round).
+      (a) Branch lab/probe-soft from the build branch (never merged; deleted at the end of this task). The ci.yml
+          ignore line of task 1.2 is already on it, so the push starts no ci.yml run.
+      (b) New scripts/ci/tryout_samples/panel/bad.sample.mjs, exactly one test with two planted failing checks
+          already in their soft form (task 2.5 makes this rewrite; here it is written by hand):
+          `import { test, expect } from '@playwright/test';` then `test('two planted checks', async () => {
+          expect.soft(1, 'planted check one').toBe(2); await expect.configure({ soft: true }).poll(() => 1, {
+          message: 'planted check two', timeout: 1000 }).toBe(2); });`
+          and scripts/ci/tryout_samples/panel/playwright.samples.config.mjs: `export default { testDir: '.',
+          testMatch: '*.sample.mjs', retries: 1 };` (retries 1 on purpose: the CLI flag below must win).
+      (c) New .github/workflows/probe-soft.yml on that branch only: `on: push: branches: ['lab/probe-soft']`; one job
+          on ubuntu-latest: checkout, actions/setup-node with the Node version ci.yml's `panel` job uses, `npm ci` in
+          apps/dashboard, then in apps/dashboard `npx playwright test --config
+          ../../scripts/ci/tryout_samples/panel/playwright.samples.config.mjs --retries=0 --reporter=json >
+          probe.json || true`, then `cat probe.json`. No browser is installed: the test uses no page.
+      (d) Push, end the turn, and read the finished run's log in a later turn (never wait in the foreground).
+          Expected: the one test has `"retry": 0` in its single result, and its `errors` list holds 2 entries,
+          "planted check one" and "planted check two".
+      (e) Write under this task: "Soft probe result (<date time>): run <id>: errors 2|1|0; retries 0 yes|no". Delete
+          the branch: `git push origin --delete lab/probe-soft`. Errors 2 and retries 0: go on with 2.2. Any other
+          result: write it under "## Open from build" and stop.
+
+- [ ] 2.2 The code plan: scripts/ci/tryout_plan.py fills the `code` key (design A2.1); proof: new cases in
+      scripts/ci/test_tryout_plan.py.
+      Spec: "A try-out round runs the code tests a change touches" (scenarios "a new unit test never run alone", "a
+      type error in a new test", "new Worker tests", "an app change that affects old unit tests", "a panel journey
+      whose screen changed", "a test-only change", "an untouched code test does not run"). Rows: TF-003, TF-004,
+      TF-012, TF-020, TF-023, TF-025, TF-063, TF-066, TF-123, TF-132, TF-134 (each was a new or changed test never
+      run alone).
+      The key, exactly: `"code": {"typecheck": [<app>...], "unit": {<app>: [<test file>...]}, "unit_changed_src":
+      {<app>: [<source file>...]}, "worker": [<test file>...], "panel": [<spec file>...], "journeys": [<J name>...]}`
+      with app in `apps/mobile`, `apps/dashboard`.
+      `typecheck`: every app with any changed file under it. `unit`: new or changed test files (UNIT_DIRS and
+      UNIT_FILE in scripts/ci/flows_to_check.py [729-730]) plus every test file that reaches a changed source file
+      (task 2.3's scanner), grouped by app. `unit_changed_src`: the changed non-test source files per app (the code
+      job passes them to `vitest related`). `worker`: new or changed files, or files reaching a changed file, that
+      match the globs of ci.yml's two `node --test` lines (`deploy/panel/*.test.mjs scripts/watch/*.test.mjs
+      scripts/backup/*.test.mjs` [591] and `deploy/hq/*.test.mjs apps/hq/test/*.test.mjs` [596]). `panel`: changed
+      `apps/dashboard/e2e/*.spec.mjs` files plus the "specs" list of `flows_to_check.py --json` (task 1.3).
+      `journeys`: the "journeys" list of the same JSON.
+      Test cases on hand-made inputs: a new apps/mobile/test/x.test.ts gives unit {apps/mobile: [it]} and typecheck
+      [apps/mobile]; a changed deploy/panel/a.test.mjs gives worker [it]; a changed source file reached by 2 tests
+      gives both; a test-only change gives that test and its app's typecheck only; a test that is not new, not
+      changed and reaches no changed file is absent; a "specs" entry lands in panel and a "journeys" entry in
+      journeys.
+
+- [ ] 2.3 The import scanner: new scripts/ci/tryout_imports.py (design A2.2); proof: new test
+      scripts/ci/test_tryout_imports.py.
+      Spec: "A try-out round runs the code tests a change touches" (scenario "an app change that affects old unit
+      tests"); "Try-out results are kept by exact versions" (scenario "a code test's result"). Rows: TF-016, TF-028.
+      `reached(test_path, repo_root) -> set[str]`: reads static `import ... from '<p>'`, `export ... from '<p>'`,
+      `require('<p>')` and `import('<p>')` with a literal string; resolves relative paths trying `.ts`, `.tsx`, `.js`,
+      `.mjs`, then `/index.ts`, `/index.tsx`, `/index.js`, `/index.mjs`; resolves aliases from the app's
+      tsconfig.json `compilerOptions.paths` and from `resolve.alias` in its vitest.config.ts (read as text with the
+      regex `['"]([^'"]+)['"]\s*:\s*(?:path\.resolve\([^)]*['"]([^'"]+)['"]\)|['"]([^'"]+)['"])`); never follows a
+      package under node_modules; walks transitively; returns repo paths.
+      `result_key(test, reached, changed, app_key, vitest_only) -> dict` = `{"test": <blob>, "changed":
+      {<path>: <blob>} of the changed files it reaches, "app_key": app_key}`; with `vitest_only` true, "changed"
+      holds every changed file of the test's app (stricter, never looser).
+      Test cases on a temp tree: each of the 4 import forms; `./a` resolving to a.ts and `./dir` to dir/index.ts; a
+      tsconfig alias `@/x` and a vitest alias; a node_modules import not followed; A imports B imports C gives
+      {B, C}; a template-string import is not found; result_key of the same inputs gives the same dict for branch
+      names lab/x and land/x (the key holds no branch).
+
+- [ ] 2.4 Code-test results (design A2.2 "Result key", A2.5): scripts/ci/tryout_results.py records for kinds
+      typecheck, unit, worker, panel and journey; proof: new cases in scripts/ci/test_tryout_results.py.
+      Spec: "Try-out results are kept by exact versions" (scenario "a code test's result"); "Try-out reds are
+      counted apart" (scenario "the next round"). Rows: none of its own (A4's gate reads it).
+      A code record's `file_ids` = `result_key(...)["changed"]` plus the test's own blob; `app_key` = the app's key
+      from scripts/ci/app_key.py (task 3.1) for apps/mobile; for apps/dashboard and the Worker tests it is the blob
+      ids of the app folder's package-lock.json and tsconfig.json joined by ","; `maestro`, `image` and `runtime` are
+      "" for code kinds. Test cases: a unit record matches a lookup with the same ids from another branch; a changed
+      reached source blob gives no match; round 2 of the same test reads "round 2".
+
+- [ ] 2.5 Every panel check soft in the job's checkout: new scripts/ci/tryout_soft_specs.py `<files>` (design A2.3);
+      proof: new test scripts/ci/test_tryout_soft_specs.py.
+      Spec: "A try-out round runs the code tests a change touches" (scenarios "many failures in one round", "a panel
+      journey whose screen changed"). Rows: TF-060, TF-081, TF-094.
+      Rewrites only the files given, in place: `(?<![\w.$])expect\((?!\s*\))` becomes `expect.soft(`, and
+      `expect.poll(` becomes `expect.configure({ soft: true }).poll(`. Prints `soft checks: <n> rewrites in <m>
+      files`. Never touches apps/dashboard/e2e/support.mjs or any file not named.
+      Test cases: `await expect(page).toHaveURL(x)` becomes soft; `expect.poll(() => n)` becomes the configured soft
+      poll; `const expected = expect()` is unchanged; `expect.soft(` and `expect.objectContaining(` are unchanged;
+      over every spec file under apps/dashboard/e2e and apps/dashboard/e2e-live (copied to a temp folder) the
+      rewrite count equals the count of the regex's matches, and no output holds `expect.soft.soft` or
+      `expect.soft.poll`. Write the measured counts under this task (design's 18 Dec record: 131 files, 5,213
+      rewrites, 18 `expect.soft(`, 117 `expect.poll(`, 4 `expect.objectContaining(`).
+
+- [ ] 2.6 Cross-role journeys soft, proof by the new test scripts/ci/test_tryout_journeys.py:
+      .github/workflows/qa-journeys.yml inputs and apps/mobile/qa/run-journeys.sh (design A2.4).
+      Spec: "A try-out round runs the code tests a change touches" (scenario "a panel journey whose screen
+      changed"); "The runs around the try-out keep working" (scenario "still works: the nightly"). Rows: TF-060,
+      TF-081, TF-094.
+      (a) qa-journeys.yml `workflow_call:` [26] gains inputs `only` (string, default "") and `soft` (boolean,
+          default false), passed to the run step as env `XJ_ONLY: ${{ inputs.only }}` and `XJ_SOFT: ${{ inputs.soft
+          && '1' || '' }}`.
+      (b) run-journeys.sh: `JOURNEYS="J1 J2 J3 J4 J5 J6"` [57] becomes `JOURNEYS="${XJ_ONLY:-J1 J2 J3 J4 J5 J6}"`
+          followed by `JOURNEYS="${JOURNEYS//,/ }"`; after `declare -A JFAIL=()` [62] add `declare -A JSOFT=()`. In
+          `step()` [68-93]: when `XJ_SOFT` is 1, a failed step logs FAILED, appends to `JSOFT[$j]` and does not set
+          `JFAIL[$j]`; while `JSOFT[$j]` is set, every later step of that journey logs its line with " (after a failed
+          step)" at the end. The blocked-journey rule (`[ -n "${JFAIL[$j]:-}" ] || JFAIL[$j]="step $n (blocked:
+          $why)"` [98] and the checks before it) reads `JSOFT` as well as `JFAIL`. With XJ_SOFT empty the script
+          behaves exactly as today.
+      (c) The admin steps of a soft run use the task 2.5 rewrite of their e2e-live specs: in run-journeys.sh, when
+          XJ_SOFT is 1, run `python3 "$QA_DIR/../../../scripts/ci/tryout_soft_specs.py" <each e2e-live spec the
+          journeys run>` once before the first journey.
+      test_tryout_journeys.py (runs bash): extracts `step()` from the script, stubs `log` and the step command, and
+      checks: with XJ_SOFT=1 a failing step then a passing step logs FAILED then the second step with "(after a
+      failed step)" and JFAIL stays empty; with XJ_SOFT empty the second step is SKIPPED as today; XJ_ONLY="J4"
+      gives JOURNEYS "J4"; XJ_ONLY="J2,J4" gives "J2 J4".
+
+- [ ] 2.7 The code report (design A2.5): scripts/ci/tryout_report.py `--code <dir>`; proof: new cases in
+      scripts/ci/test_tryout_report.py with fixtures in scripts/ci/tryout_fixtures/code/.
+      Spec: "A try-out round runs the code tests a change touches" (scenarios "a type error in a new test", "many
+      failures in one round", "new Worker tests"); "The try-out report names every fault in text first" (scenario
+      "green with warnings is not a pass"). Rows: TF-004, TF-012, TF-063.
+      Adds a "Code tests" part to tryout-report.md: every type error (`file:line` and message, from tsc's text
+      output), every failing vitest case (file, test name, first line of the message, and the time zone of the run:
+      "no TZ", "Asia/Kolkata" or "America/New_York"), every failing node test case (from its junit file), every
+      failing soft check (spec, test, check, message, from the Playwright JSON), every failed journey step (from
+      the journey log lines holding FAILED), and "stopped at <action>" for a test that ended on a failed action.
+      Verdicts per test, exactly: "clean", "<N> failing", "not tried (machine)" (npm ci or the build failed). Never
+      "PASSED". Fixtures (hand-made, small): a tsc output with 2 errors; a vitest JSON with 2 failing cases in one
+      file; a junit file with 3 failing node cases; a Playwright JSON with one test holding 2 soft errors; a journey
+      log with one FAILED step and one "(after a failed step)" line. Each gives every item named, and the counts 2,
+      2, 3, 2, 1.
+
+- [ ] 2.8 Wire jobs `code` and `journeys` in .github/workflows/qa-tryout.yml and run the code samples (proof: a
+      real round's run id on lab/tryout-code; design A2.1, A2.6).
+      Spec: "A try-out round runs the code tests a change touches" (every scenario); "The try-out lane proves itself
+      on every change to it" (scenario "the samples on a lane change"). Rows: TF-003, TF-004, TF-012, TF-020,
+      TF-023, TF-025, TF-063, TF-066, TF-123, TF-132, TF-134.
+      (a) Samples outside every CI glob: scripts/ci/tryout_samples/unit/good.sample.ts (one passing case) and
+          bad.sample.ts (2 failing cases: `expect(1).toBe(2)` named "planted case one" and `expect('a').toBe('b')`
+          named "planted case two"), with scripts/ci/tryout_samples/vitest.samples.config.ts including
+          `**/*.sample.ts` only; scripts/ci/tryout_samples/panel/good.sample.mjs (one passing check) and the
+          bad.sample.mjs of task 2.1 written in the NORMAL form (`expect(1, 'planted check one').toBe(2)` and `await
+          expect.poll(...)`), so the lane's own rewrite (task 2.5) must make both soft. In
+          playwright.samples.config.mjs delete `retries: 1` (keep testDir and testMatch).
+      (b) Job `code` (needs plan, `if:` the code key is non-empty or lane_changed): checkout with `fetch-depth: 0`;
+          for each app in typecheck or unit, the same setup and `npm ci` steps as ci.yml's `mobile` job (apps/mobile)
+          or `panel` job (apps/dashboard); `npm run typecheck > tsc-<app>.txt || true`; `npx vitest related --run
+          <unit_changed_src> --reporter=json --outputFile=related.json`; `npx vitest run <unit files and related
+          files> --retry=0 --reporter=json --outputFile=vitest-<tz>.json` three times in apps/mobile (no TZ,
+          `TZ=Asia/Kolkata`, `TZ=America/New_York`) and once in apps/dashboard; `node --test
+          --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit
+          --test-reporter-destination=node-junit.xml <worker files>`; for panel specs, the build steps of ci.yml's
+          `journeys` job (from "Build (dashboard/CRM)" [663] to the step before its test run), then `python3
+          scripts/ci/tryout_soft_specs.py <panel files>`, then `npx playwright test <panel files> --retries=0
+          --reporter=json > pw.json`. When lane_changed: also the unit samples (`npx vitest run --root
+          ../../scripts/ci/tryout_samples --config ../../scripts/ci/tryout_samples/vitest.samples.config.ts` from
+          apps/mobile) and the panel samples (soft rewrite, then the samples config with `--retries=0`). Every
+          command ends `|| true`; the job uploads all outputs as artifact `tryout-code` (retention 7 days).
+      (c) Job `journeys` (needs plan, `if:` the journeys list is non-empty) = `uses:
+          ./.github/workflows/qa-journeys.yml` with `only: <the list joined by ",">`, `soft: true`, `secrets:
+          inherit`.
+      (d) The report job also downloads `tryout-code` and runs `tryout_report.py --code`; with lane_changed it fails
+          unless good samples read "clean", bad.sample.ts reads "2 failing" naming both planted cases and
+          bad.sample.mjs reads "2 failing" naming both planted checks in one test.
+      (e) Push lab/tryout-code with the samples changed. Proof written under this task: run id and the four sample
+          verdicts above. Then a second push of the same branch adds a new test
+          apps/mobile/test/tryout-proof.test.ts holding one type error and one failing case: the round lists the type
+          error (file:line) and the failing case in one report (scenarios "a new unit test never run alone", "a type
+          error in a new test"). Remove that file in the next commit, then delete the branch.
+
+- [ ] 2.9 Replays of the code selection rows through tryout_plan.py: TF-016, TF-028, TF-060, TF-081, TF-094; proof:
+      the replay record written under this task (row, run, base, head, the test or journey the plan printed).
+      Spec: "A try-out round runs the code tests a change touches" (scenarios "an app change that affects old unit
+      tests", "a panel journey whose screen changed").
+      The same method as task 1.5 (run id from docs/qa/test-faults.jsonl, head sha and created time from `gh api
+      repos/aucksy/ForgeAI/actions/runs/<run> --jq '.head_sha+" "+.created_at'`, base from main at that time, a temp
+      worktree of the sha with the built scripts/ci/tryout_plan.py, scripts/ci/tryout_imports.py and
+      scripts/ci/flows_to_check.py copied in, `python scripts/ci/tryout_plan.py --base $B --head <sha>
+      --no-history`). Expected: TF-016 and TF-028: the unit test named in the row's "what" is in `code.unit`;
+      TF-060: the journey of that row in `code.journeys`; TF-081 and TF-094: J4 in `code.journeys` (design A2.1). A
+      row whose test or journey is absent: write it under "## Open from build" and stop.
 
 ## A4-A6 (next helper)
 
