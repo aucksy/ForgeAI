@@ -252,10 +252,13 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
 - [ ] 2.4 [proof below] Known faulty lines in scripts/ci/qa_label.py (design.md C.4 to C.6): add `ROOT =
       os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))`, a module value `_FAULT_ROWS =
       "unread"` (the cache), and `def main_fault_rows():` that returns the cache when it is not "unread"; else runs
-      `subprocess.run(["git", "fetch", "--quiet", "--depth=1", "origin", "main:refs/remotes/origin/main"], cwd=ROOT,
-      capture_output=True, text=True, timeout=120)`, then `subprocess.run(["git", "show",
-      "refs/remotes/origin/main:docs/qa/test-faults.jsonl"], cwd=ROOT, capture_output=True, text=True,
-      timeout=60)`; a non-zero exit of either, an `OSError` or `subprocess.SubprocessError`, or any non-empty line that
+      `subprocess.run(["git", "rev-parse", "--is-shallow-repository"], cwd=ROOT, capture_output=True, text=True,
+      timeout=30)`; then `subprocess.run(["git", "fetch", "--quiet", "--no-tags"] + (["--depth=1"] if <that output,
+      stripped, is "true"> else []) + ["origin", "main"], cwd=ROOT, capture_output=True, text=True, timeout=120)`
+      (critic 2 finding 7, decided 18 Dec 2026: main lands in FETCH_HEAD, no ref is written, so the fetch is never
+      refused as a non-fast-forward, and a full clone is never made shallow), then `subprocess.run(["git", "show",
+      "FETCH_HEAD:docs/qa/test-faults.jsonl"], cwd=ROOT, capture_output=True, text=True, timeout=60)`; a non-zero
+      exit of the fetch or the show, an `OSError` or `subprocess.SubprocessError`, or any non-empty line that
       is not JSON gives None; else the list of parsed rows. It stores the answer in `_FAULT_ROWS` and returns it
       (read once a run). Never the branch's own docs/qa/test-faults.jsonl. Add `FAULT_LOG_UNREAD = "Known faulty
       lines: main's fault log could not be read; no row was relabelled."` and `def known_faulty(rows, log_rows):`
@@ -277,7 +280,11 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
       is `APP CRASH.*` keeps APP BUG; "CAUGHT ERROR (UATPICS): " + R8 keeps APP BUG; a fault row whose line is `.*`
       or `(` is skipped with no error; a CLOUD verdict row with the matching line is ignored; `main_fault_rows` with
       `subprocess.run` patched to return exit 1 gives None, and `markdown({"rows": [], "fault_log_unread": True})`
-      holds FAULT_LOG_UNREAD; patched to return one TF row line gives that row. Proof: fails before (no
+      holds FAULT_LOG_UNREAD; patched to return one TF row line gives that row. The fetch commands (record the
+      patched calls): with rev-parse answering "true" the fetch is exactly `["git", "fetch", "--quiet", "--no-tags",
+      "--depth=1", "origin", "main"]`; with "false" it is the same without "--depth=1" (negative: a full clone is
+      never fetched with --depth); the show reads "FETCH_HEAD:docs/qa/test-faults.jsonl"; negative: no recorded
+      call holds "refs/remotes/origin/main" or an argument starting with "+". Proof: fails before (no
       known_faulty).
 
 - [ ] 2.5 [scripts/ci/qa_label.py] Commit 2.1 to 2.4 as "landing-train C.4-C.6: INFO rows, server-down rows, known
