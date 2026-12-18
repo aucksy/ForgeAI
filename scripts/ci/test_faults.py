@@ -59,6 +59,8 @@ CAUSES = {
     "whole-run-cancelled": "a new whole run cancelled a running one that only needed a partial re-run",
     "test-reads-live-data": "a unit test read a live data file of the repo (docs/qa/fix-me.json) that a later commit "
                             "filled with real data; lock: the test module reads an empty copy instead (setUpModule)",
+    "test-flags-designed-app-line": "a phone-test scan rule failed a line the app writes by design (the server "
+                                    "fallback); lock: the exact allow line and its test",
     "inherited-red": "red only because main was already red from an earlier incident (same failure)",
     "cloud-machine": "the cloud emulator, simulator or runner failed (no app or test fault)",
     "unknown": "not found yet: look again before the next release",
@@ -141,6 +143,8 @@ def row_problems(r):
             p.append("'n/a: app bug' is a lock only on an APP_BUG row (R-993): build the lock or write owed:R-<card>")
     if "run_minutes" in r and not isinstance(r["run_minutes"], (int, float)):
         p.append("run_minutes must be a number (filled by: test_faults.py minutes)")
+    if "line" in r:
+        p.extend(line_problems(r["line"]))
     return p
 
 
@@ -230,7 +234,7 @@ TESTS_AREA = re.compile(r"^(apps/|deploy/|packages/|supabase/)|(\.test|\.spec)\.
 PHONE_WORKFLOWS = ("qa-device.yml", "qa-journeys.yml", "ios.yml", "ios-release.yml")
 TEST_CAUSES = ("flow-scroll", "flow-timing", "part-leans-on-earlier-part", "new-test-not-run-alone",
                "fixture-fixed-date", "test-expects-old-words", "test-missing-native-stub", "test-typecheck",
-               "outside-service-blip")
+               "outside-service-blip", "test-flags-designed-app-line")
 CHECK_CAUSES = ("checker-reads-system-ui", "checker-wrong-rule", "whole-run-cancelled")
 AREA_NAMES = {"phone": "app code or phone tests (apps/mobile/src/, apps/dashboard/src/, apps/dashboard/e2e-live/, "
                        "apps/mobile/qa/, .maestro/)",

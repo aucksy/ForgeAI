@@ -355,7 +355,7 @@ Commit order matters for the fault row (part 3): commit 1.1 (tests, the lock) fi
 
 ## 3. F: the fault row (docs/qa/test-faults.jsonl, scripts/ci/test_faults.py)
 
-- [ ] 3.1 scripts/ci/test_faults.py: add to `CAUSES` the key `"test-flags-designed-app-line"` with the text "a
+- [x] 3.1 scripts/ci/test_faults.py: add to `CAUSES` the key `"test-flags-designed-app-line"` with the text "a
       phone-test scan rule failed a line the app writes by design (the server fallback); lock: the exact allow line
       and its test" (one entry, same style as its neighbours), and add the key to `TEST_CAUSES`. In `row_problems`,
       after the run_minutes check: when `"line" in r`, extend the problems with `line_problems(r["line"])` (task

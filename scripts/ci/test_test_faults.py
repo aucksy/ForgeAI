@@ -444,6 +444,24 @@ class LineProblems(unittest.TestCase):
     def test_a_broken_pattern_is_one_message(self):
         self.assertEqual(tf.line_problems("("), ["line must be a valid Python pattern"])
 
+    def test_a_row_with_the_designed_line_cause_and_the_tf_line_passes(self):
+        r = dict(row(138, cause="test-flags-designed-app-line", fix="abc1234", lock="def5678"), line=TF_LINE)
+        self.assertEqual(tf.row_problems(r), [])
+        self.assertIn("test-flags-designed-app-line", tf.TEST_CAUSES)
+
+    def test_a_rows_bad_line_is_reported(self):
+        r = row(138, cause="test-flags-designed-app-line", fix="abc1234", lock="def5678")
+        self.assertEqual(tf.row_problems(dict(r, line="(")), ["line must be a valid Python pattern"])
+        self.assertIn("line must start with CAUGHT ERROR: only caught-error rows can be relabelled",
+                      tf.row_problems(dict(r, line=".*")))
+        self.assertIn("line is too broad: at least 20 plain characters", tf.row_problems(dict(r, line="CAUGHT ERROR .*")))
+        p = tf.row_problems(dict(r, line=F408_LINE))
+        self.assertTrue(any(x.startswith("line also matches a real app error: CAUGHT ERROR (UATPICS): ") for x in p), p)
+
+    def test_an_unknown_cause_is_still_reported(self):
+        p = tf.row_problems(dict(row(138, cause="no-such-cause"), line=TF_LINE))
+        self.assertIn("cause must be a key of CAUSES in scripts/ci/test_faults.py (add a new kind there, with its lock)", p)
+
     def test_a_missing_fixture_file_never_lets_a_pattern_through(self):
         old_path, old_cache = tf.REAL_APP_ERRORS, tf._REAL_LINES
         try:
