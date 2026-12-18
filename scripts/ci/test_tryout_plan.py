@@ -41,10 +41,10 @@ class PlannerKeys(unittest.TestCase):
 
 
 def _plan(changed=(), affected=(), pmap=None, callers=None, tools=(), ios_callers=None, trial_of=lambda n: None,
-          refuse=lambda p: None, pick_parts=None):
+          refuse=lambda p: None, pick_parts=None, is_ios=None):
     import tryout_plan as P
     return P.plan(list(changed), list(affected), pmap or {}, callers or {}, list(tools), ios_callers or {}, trial_of,
-                  refuse=refuse, pick_parts=pick_parts)
+                  refuse=refuse, pick_parts=pick_parts, is_ios=is_ios)
 
 
 class Selection(unittest.TestCase):
@@ -120,6 +120,21 @@ class Selection(unittest.TestCase):
                     pick_parts=flows_to_check.pick_parts)
         self.assertIn("c", out["android_parts"])
         self.assertIn("d", out["android_parts"])
+
+    def test_an_iphone_shared_step_in_the_android_folder(self):
+        # TF-120 replay (task 1.5): sub-ios-inuse-close.yaml sits in apps/mobile/qa and only iPhone flows run it;
+        # the first plan read it and its callers as Android flows with no part.
+        ios_names = {"sub-ios-x.yaml", "ios-a.yaml"}
+        out = _plan(changed=["apps/mobile/qa/sub-ios-x.yaml"], affected=["ios-a.yaml"],
+                    callers={"sub-ios-x.yaml": {"ios-a.yaml": 1}},
+                    ios_callers={"apps/mobile/qa/sub-ios-x.yaml": ["apps/mobile/qa/ios-a.yaml"]},
+                    trial_of={"ios-a.yaml": "ios-r1"}.get, is_ios=lambda n: n in ios_names)
+        self.assertFalse(out["whole_android"])
+        self.assertEqual(out["refused"], [])
+        self.assertEqual(out["android_flows"], [])
+        self.assertEqual(out["ios_flows"], ["apps/mobile/qa/sub-ios-x.yaml"])
+        self.assertEqual(out["whole_ios_sub"], ["apps/mobile/qa/ios-a.yaml"])
+        self.assertIn("ios-r1", out["ios_trials"])
 
     def test_iphone_flows_and_shared_steps(self):
         trial = {"ios-a.yaml": "ios-r1"}.get
