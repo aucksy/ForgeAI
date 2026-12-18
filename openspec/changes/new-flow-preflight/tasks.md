@@ -971,7 +971,7 @@ replay table: A3 saves minutes, it stops no faulty red).
       both app keys' build sections, so no app rebuilds. (5) Added a 7th case: scripts/ci/flow_syntax.py MAESTRO_PIN
       equals the action's default, so a bump cannot leave the pre-push syntax check on the old version.
 
-- [ ] 3.6 Versions recorded in every run, proof by the new test scripts/ci/test_versions_note.py and task 3.7's
+- [x] 3.6 Versions recorded in every run, proof by the new test scripts/ci/test_versions_note.py and task 3.7's
       run summaries: .github/workflows/qa-device.yml, .github/workflows/ios.yml, new scripts/ci/versions_note.py
       (design A3.4).
       Spec: "Maestro is pinned and every run records its versions" (scenarios "a system image moves", "versions in
@@ -1002,7 +1002,7 @@ replay table: A3 saves minutes, it stops no faulty red).
       result record reading versions.json is task 1.13's part (section 1, not built yet). Open: the "Versions:" line
       in task 3.7's Android and iPhone run summaries.
 
-- [ ] 3.7 Proof rounds for the kept app: branch lab/tryout-keptapp; proof: 2 run ids each for Android and iPhone,
+- [x] 3.7 Proof rounds for the kept app: branch lab/tryout-keptapp; proof: 2 run ids each for Android and iPhone,
       with build minutes, written under this task.
       Spec: "Each phone's app key covers everything that builds that app" (scenarios "a test-only change reuses the
       Android app", "a test-only change reuses the iPhone app", "an app built on another branch"); "Maestro is
@@ -1018,6 +1018,7 @@ replay table: A3 saves minutes, it stops no faulty red).
       APK" step prints a 64-hex sha256, and the device-qa job is green with "Same APK as every other shard"
       printing the same sha256 as the build. Both runs' summaries hold the "Versions:" line. Delete the branch
       after. Any other result: write it under "## Open from build" and stop.
+  PROOF (testing chat, 19 Dec 2026): Android round 1 Device QA 50368993197 build 20.6 min (built, saved qa-apk-07daacde...); round 2 50380126448 on a comment-only flow change: "APK reused from run 50368993197", build 24 s, device-qa green (same-APK check passed in every shard; 3.3 live shard proof). iPhone round 1 50369019034 build 55 min, run 91 min; round 2 50384990823: "iPhone app reused from run 50369019034 (artifact ios-app-92834654...)", build 52 s, run 25 min. Both summaries show "Versions: Maestro 2.14.0; image ...; runtime ..." (3.6 proof). Note: the iPhone image moved between rounds (20261207 -> 20261215) and the app was still reused, as find 4's fix intends.
 
 ## 4. A4 One gate before any shared run (scripts/ci, .github/workflows, apps/mobile/qa, openspec/config.yaml)
 
