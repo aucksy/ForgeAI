@@ -16,7 +16,7 @@ CI runs on the branch. The robot (`.github/workflows/land.yml`, rules in `script
 Check a branch (plain script, no waiting helper needed): `python scripts/ci/land.py status land/<short-topic>`.
 After the robot rebased your branch, `git pull --rebase` before pushing to it again.
 
-**Paperwork** may still go straight to main: `docs/**` (not the docs code reads), `*.md`, cards in `docs/changes/`
+**Paperwork** may still go straight to main: `docs/**` (not the docs code reads), `openspec/**` (plans, R-1076), `*.md`, cards in `docs/changes/`
 (they must pass the card check), and the release bump (only the `"version"` line of `apps/mobile/app.json`).
 v* tags are pushed as before.
 
@@ -36,9 +36,14 @@ or changed test file alone. Turn it on once per clone: `git config core.hooksPat
 checkout on the laptop has it; every worktree of it shares it). Never push with `--no-verify`.
 
 **Owed locks expire (R-993, owner 11 Dec 2026):** every row of `docs/qa/test-faults.jsonl` whose lock is `owed:` is
-due 7 days after its date (rows from before 11 Dec: 7 days after 11 Dec). Once one is overdue, the robot holds every
-other land branch ("held: ... TF-nnn ...") until a branch builds an overdue lock (the check, plus its commit as the
-row's lock). Release branches and a tip that says `Fixes red: <run>` still land. See what is due:
+due 7 days after its date (rows from before 11 Dec: 7 days after 11 Dec). Once one is overdue, the robot holds each
+land branch whose own files touch that lock's area ("held: ... TF-nnn ..."; wait-guard, 17 Dec 2026): a phone test
+fault holds branches that change app code or phone tests (apps/mobile/src/, apps/dashboard/src/,
+apps/dashboard/e2e-live/, apps/mobile/qa/, .maestro/); another test fault, branches that change apps/, deploy/,
+packages/, supabase/ or a .test/.spec file; a card fault, branches that change docs/changes/; a checker fault,
+branches that change checks; any other cause, every branch. It holds them until a branch builds that lock (the
+check, plus its commit as the row's lock). Release branches and a tip that says `Fixes red: <run>` still land. See
+what is due:
 `python scripts/ci/test_faults.py report` (each OWED line shows its due day) or `test_faults.py overdue`.
 
 ## Phone tests before landing (R-1067, 16 Dec 2026)
@@ -67,3 +72,20 @@ runs and starts new ones. What you do:
   same branch, so a hand trial and the robot's trial cancel each other.
 
 Release branches (land/release-*) and branches without app or phone-test files land as before.
+
+## Faster build check (R-1068, 17 Dec 2026)
+
+- The build check runs as parallel jobs: `check` (quick lints), `mobile`, `mobile-zones`, `panel`, `journeys (1 of 3)`
+  to `journeys (3 of 3)` and `journeys-pictures`. It takes about 8 to 10 minutes. A RED line from the robot names the
+  job.
+- On a land/ branch a newer push stops the older build check of that branch. Push again freely; only the newest
+  commit can land.
+- On a land/ branch with no "Phones-skip:" or "Fixes red:" line, no "Journeys-checked:" line is needed: the build
+  check lists the journeys a change reaches, and the robot runs them on the branch before it lands (phone tests
+  before landing, above). A release branch, a skip line or a direct push to main still needs the journey updated or
+  a "Journeys-checked:" line.
+- The pre-push check always runs a quick step when the push changes a file that step reads (the fault log, the
+  tracker, the cards, the fixed-dates allow list), however long it took on the laptop before, up to 2 minutes.
+- The robot reports its GitHub API calls. Under 300 calls left in the hour, a branch with no push for 3 days is
+  "parked": only the robot's timer runs (set to every 15 minutes) read it. Under 100 calls left, the robot starts no
+  phone run until a later run; it still cancels phone runs that test an older push.

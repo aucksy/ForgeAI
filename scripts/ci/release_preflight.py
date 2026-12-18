@@ -104,16 +104,26 @@ def cert_env(env) -> None:
             pass
 
 
+PHONE_KINDS = ("default", "owner")
+
+
+def partial_runs(report: dict, kind: str) -> list[str]:
+    """PURE. R-1069: the partial runs one phone needs ("only1;only2": up to 3, side by side); [] = one whole run."""
+    return [x for x in str((report.get("partial") or {}).get(kind) or "").split(";") if x]
+
+
 def dispatch_plan(report: dict) -> list[tuple]:
-    """R-898. PURE. What to start for a phone-gate report: ("ci",), ("qa", only, profile), ("journeys",)."""
+    """R-898, R-1069. PURE. What to start for a phone-gate report: ("ci",), ("qa", only, profile) once per partial
+    run (or once with only "" for a whole run), ("journeys",). Other kinds (the fix-me list, the owner recheck) need a
+    fix, not a run: nothing starts for them."""
     out = []
     if report.get("ci") == "none":
         out.append(("ci",))
     for kind in report.get("missing") or []:
         if kind == "journeys":
             out.append(("journeys",))
-        else:
-            out.append(("qa", (report.get("partial") or {}).get(kind, ""), kind))
+        elif kind in PHONE_KINDS:
+            out += [("qa", only, kind) for only in partial_runs(report, kind)] or [("qa", "", kind)]
     return out
 
 
@@ -130,10 +140,12 @@ def missing_lines(report: dict) -> list[str]:
     for kind in report.get("missing") or []:
         if kind == "journeys":
             out.append("cross-role journeys (qa-journeys.yml): no green run covering this commit")
+        elif kind in PHONE_KINDS:
+            runs = partial_runs(report, kind)
+            out += ([f"phone run, profile {kind}: a green partial run with only={only}" for only in runs] or
+                    [f"phone run, profile {kind}: a green whole run on API 34 covering this commit"])
         else:
-            parts = (report.get("partial") or {}).get(kind)
-            out.append(f"phone run, profile {kind}: " + (f"a green partial run with only={parts}" if parts else
-                                                          "a green whole run on API 34 covering this commit"))
+            out.append(f"{kind}: needs a fix first (the release check's summary says what)")
     return out
 
 

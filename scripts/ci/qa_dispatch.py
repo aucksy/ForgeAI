@@ -144,7 +144,7 @@ def main(argv=None):
         print(f"REFUSED (R-927): a new whole run would cancel run {v['id']} ({v.get('status')}) on "
               f"{str(v.get('head_sha'))[:12]}, and only paperwork or phone-test files changed since: "
               f"{v.get('html_url')}. Let it finish. For a test-only fix re-run just the fixed or red parts as a "
-              f"partial (--only <parts>) on the new commit; the release gate accepts that (R-375, T-13). "
+              f"partial (--only <parts>) on the new commit; the release gate accepts that (R-375, R-1069). "
               f"Only if a whole run is truly needed: --whole-because '<reason>'.")
         return 4
     if v:

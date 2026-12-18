@@ -81,7 +81,7 @@ preview marker (no update offer, own Drive folder), blue icon with no themed lay
   folder. A lost key only means the preview must be uninstalled and installed again.
 - D17 Known limits (in the guide): sign-in is Google only (phone-number sign-in is off, as in the store app); MettleUp
   Plus buying does not work (no Google Play); a preview crash report carries the live version number; an older link
-  after a newer one does not install (uninstall first); the cloud copy is shared by account, so use test accounts.
+  after a newer one does not install (uninstall first); the cloud copy is shared by account, so use an account nobody trains with in the real app (owner, 17 Dec 2026: the phone owner's own account is fine; "Start as a new member" (F395) resets it).
 
 ## Impact map
 

@@ -130,5 +130,24 @@ each plan push counted as code: the robot rebased every waiting branch and ran i
 **Fix:** (1) from 03:30 IST I push nothing to main until change 2 (R-1067) lands; my plans then go in one batch.
 (2) Lasting fix, queued as its own small change: the robot treats openspec/ as paperwork. No test or build step
 reads openspec/ (checked 17 Dec: `git grep openspec` in scripts, .github, apps tests, packages and deploy finds
-nothing), so a plan push would land at once instead of starting a build check on every waiting branch.
+nothing), so a plan push would land at once instead of starting a build check on every waiting branch. Planned as OpenSpec change plans-are-paperwork (card R-1076, 17 Dec 2026); it also lets the robot look past fix-me list saves, which start no build check.
 (3) The robot crash: change 2's tasks 6.1a-6.1b (planned 17 Dec 05:40 IST, main 90259bb90). The robot prints GitHub's reason, one branch never stops it, and the fix goes straight to main through the emergency door of docs/LANDING.md, because the robot cannot land anything while it crashes. Lesson for every robot change: its plan names the branches already waiting (cut before the change) as a user state, and its proof runs `land.py status` on them before it lands.
+
+## 17-18 Dec 2026: the preview test app (F408, card R-1071) took 17 hours to land
+
+**The clock (UTC):** my last push to land/preview-phone-builds at 10:28 on 17 Dec (fed3c13c8). The robot landed it at
+03:35 on 18 Dec (main 067902a97 -> 654f3f73b). Every build check (ci.yml) on the branch after that push was green:
+10 runs, from 50031684105 to 50216878887. No test was faulty. The time went to the cloud and to the process.
+
+| What happened | Time lost | Cause | Waste? |
+|---|---|---|---|
+| The two phone runs (50036724269 emulator, 50036727912 owner phone) were started at 10:57, but most test jobs only got a machine between 13:00 and 14:05. | ~2 h | Cloud: the phone queue was full of other branches' whole phone rounds | Partly |
+| One job in each run went red: owner 8-uat-e (UATF203) and emulator 4-workout (UATR630SHORT). In both, the app logged "our server address ... failed (no answer)" while the flow was meant to be online, so the crash scan counted it. The emulator job also saw a blank screen. Main's own phone run (49954327954) and other branches were red the same day. `gh run rerun --failed` passed both (emulator attempt 2 at 21:34, owner attempt 3 at 23:06). | ~4 h 30 min (red at 15:32 and 16:49, green at 21:34 and 23:06) | Cloud: the emulator's network dropped; a slow emulator | Yes |
+| My background watcher looked for a red run created after the watcher started. These runs were created at 10:57, so it missed the red, and I found it only at 18:56. | ~2 h 10 min of the row above | Process: my watcher's filter was wrong (fixed: it now reads each run's own state) | Yes |
+| The owner-phone rerun (attempt 2) was cancelled at 19:42 in the middle of part U709. No robot run says it cancelled it, so the whole run was cancelled from outside. | ~30 min | Process: unknown (maybe a session that cleans up old-commit runs; this run tests an older commit with the same change key) | Yes |
+| Main moved by code 9 times while the branch waited, so the robot rebased it and ran the build check again each time (runs 50048124274 to 50216878887; 11 min to 2 h 12 min each). | ~8 h 45 min of build-check time, queue waits included; the landing waited for the last one | Process: one landing at a time; every code landing restarts the others | Partly |
+| The build check on c99bb221e was green at 23:43, but no robot run started until I started one by hand at 01:14. Its timer (every 15 min) did not run between 23:31 and 01:14, and a build check that the robot starts never wakes the robot. | ~1 h 30 min | Process: GitHub's schedule did not run; the robot's own runs start no workflow | Yes |
+
+**Fix:** (1) My watchers read each run's own state, not when it was created. (2) A builder whose branch is green and
+sees no robot run for 20 minutes starts one: `gh workflow run land.yml --ref main`. (3) The planning chat decides
+whether the robot's missed timer and the cancelled run need their own tracker row.

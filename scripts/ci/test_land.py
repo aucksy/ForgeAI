@@ -5,6 +5,8 @@ real .github/workflows folder for the family guard.
 Run: python3 -m unittest discover -s scripts/ci -p 'test_land.py'   (ci.yml and land.yml run it)
 """
 import os
+import json
+import time
 import sys
 import unittest
 
@@ -208,7 +210,7 @@ class OneBranchNeverStopsTheRobot(unittest.TestCase):
         self.assertFalse(land.start_phones_safely({"branch": "land/x"}, lines, {"journeys": False}))
         self.assertTrue(any("land/x: the phone tests could not start" in l for l in lines), lines)
         src = inspect.getsource(land.sweep)
-        self.assertIn("start_phones_safely(st, lines, budget)", src)
+        self.assertIn("start_phones_safely(st, lines, budget, start=not low)", src)
         self.assertNotIn("            start_phones(st, lines, budget)", src)
 
 
@@ -260,6 +262,127 @@ class OwedLocksHoldLanding(unittest.TestCase):
     def test_release_and_red_main_fixes_are_never_held(self):
         self.assertIsNone(land.owed_hold([frow(1)], [frow(1)], "land/release-0.84.0", "m", self.LATE))
         self.assertIsNone(land.owed_hold([frow(1)], [frow(1)], "land/x", "fix\n\nFixes red: 4812345", self.LATE))
+
+
+class OwedLocksHoldOnlyWhatTheyTouch(unittest.TestCase):
+    """wait-guard (R-1073, F406, 17 Dec 2026): an overdue lock holds only a land branch whose own files touch the area
+    its fault comes back through. On 19 Dec 2026 the old rule would have held every waiting branch for TF-070/071."""
+    LATE = "2026-12-19"
+    PHONE_FILES = ("apps/mobile/src/app/a.tsx", "apps/dashboard/src/x.tsx", "apps/dashboard/e2e-live/support.mjs",
+                   "apps/mobile/qa/uat-x.yaml", ".maestro/ios/ios-x.yaml", "apps/mobile/qa/run-device-qa.sh")
+    OTHER_FILES = (["scripts/ci/land.py", "scripts/ci/test_land.py"], [".github/workflows/ci.yml"],
+                   ["deploy/panel/worker.js"], ["docs/x.md", "docs/changes/R-1.json"], ["openspec/changes/x/tasks.md"],
+                   [])
+
+    def row(self, i=1, cause="flow-scroll", workflow="qa-device.yml"):
+        return dict(frow(i, cause=cause), workflow=workflow)
+
+    def hold(self, rows, paths, branch_rows=None):
+        return land.owed_hold(rows, rows if branch_rows is None else branch_rows, "land/x", "m", self.LATE, paths)
+
+    def test_a_phone_test_lock_holds_a_branch_that_changes_app_code_or_phone_tests(self):
+        for p in self.PHONE_FILES:
+            why = self.hold([self.row()], ["docs/x.md", p])
+            self.assertIn("TF-001", why or "", p)
+            self.assertIn("app code or phone tests", why)
+            self.assertIn("2026-12-18", why)
+
+    def test_a_phone_test_lock_lets_other_work_land(self):
+        for paths in self.OTHER_FILES:
+            self.assertIsNone(self.hold([self.row()], paths), paths)
+
+    def test_the_phone_area_covers_every_folder_the_robot_runs_phone_tests_for(self):
+        import test_faults as tf
+        for d in land.PHONE_DIRS:
+            self.assertTrue(tf.in_area("phone", d + "x.yaml"), d)
+
+    def test_an_iphone_row_holds_both_phone_test_folders(self):
+        r = self.row(cause="flow-timing", workflow="ios.yml")  # TF-119: its fix changed the iPhone and Android twins
+        self.assertIsNotNone(self.hold([r], ["apps/mobile/qa/sub-inuse-close.yaml"]))
+        self.assertIsNotNone(self.hold([r], [".maestro/ios/sub-ios-inuse-close.yaml"]))
+
+    def test_a_unit_test_lock_holds_branches_that_change_app_server_or_test_code(self):
+        r = self.row(cause="fixture-fixed-date", workflow="ci.yml")  # TF-097: pay.js read the clock, its test a date
+        for p in ("deploy/panel/payBudget.test.mjs", "deploy/panel/pay.js", "apps/mobile/src/a.ts",
+                  "apps/mobile/test/x.test.ts", "supabase/migrations/1.sql", "packages/x/y.ts", "tools/x.test.mjs"):
+            self.assertIsNotNone(self.hold([r], [p]), p)
+        for paths in (["scripts/ci/land.py", "scripts/ci/test_land.py"], [".github/workflows/ci.yml"], ["docs/x.md"],
+                      ["openspec/changes/x/a.md"]):
+            self.assertIsNone(self.hold([r], paths), paths)
+
+    def test_a_card_lock_holds_branches_that_change_a_card(self):
+        r = self.row(cause="card-paperwork", workflow="ios-release.yml")  # TF-099, TF-100
+        self.assertIsNotNone(self.hold([r], ["docs/changes/R-1.json"]))
+        self.assertIsNone(self.hold([r], ["scripts/ci/x.py"]))
+        self.assertIsNone(self.hold([r], ["apps/mobile/src/a.ts"]))
+
+    def test_a_checker_lock_holds_branches_that_change_checks(self):
+        r = self.row(cause="checker-wrong-rule", workflow="ci.yml")
+        for p in ("scripts/ci/tap_lint.py", ".github/workflows/ci.yml", "apps/mobile/qa/r705_narrow.py"):
+            self.assertIsNotNone(self.hold([r], [p]), p)
+        for paths in (["apps/mobile/src/a.ts"], ["docs/qa/test-faults.jsonl"], ["docs/x.md"]):
+            self.assertIsNone(self.hold([r], paths), paths)
+
+    def test_a_cause_with_no_area_still_holds_every_branch(self):
+        for cause in ("lint-not-run-before-push", "doc-list-missing-row", "app-bug", "unknown"):
+            self.assertIsNotNone(self.hold([self.row(cause=cause, workflow="ci.yml")], ["docs/notes.md"]), cause)
+
+    def test_files_not_known_hold_as_the_old_rule(self):
+        self.assertIsNotNone(land.owed_hold([self.row()], [self.row()], "land/x", "m", self.LATE, None))
+        self.assertIsNotNone(land.owed_hold([self.row()], [self.row()], "land/x", "m", self.LATE))
+
+    def test_only_the_rows_that_touch_the_branch_are_named(self):
+        rows = [self.row(1), self.row(2, cause="card-paperwork", workflow="ios-release.yml")]
+        why = self.hold(rows, ["apps/mobile/qa/u.yaml"])
+        self.assertIn("TF-001", why)
+        self.assertNotIn("TF-002", why)
+        self.assertIn("1 fault-log lock", why)
+
+    def test_building_any_overdue_lock_still_lands(self):
+        rows = [self.row(1), self.row(2)]
+        self.assertIsNone(self.hold(rows, ["apps/mobile/qa/u.yaml"], [dict(rows[0], lock="abc1234"), rows[1]]))
+
+    def test_release_branches_and_red_main_fixes_still_land(self):
+        p = ["apps/mobile/qa/u.yaml"]
+        self.assertIsNone(land.owed_hold([self.row()], [self.row()], "land/release-0.86.0", "m", self.LATE, p))
+        self.assertIsNone(land.owed_hold([self.row()], [self.row()], "land/x", "f\n\nFixes red: 4812345", self.LATE, p))
+
+    def state_paths(self, diff_fails):
+        """The files state() hands to owed_hold (the last argument), with git and the robot's reads faked."""
+        from unittest import mock
+        seen = {}
+
+        def fake_git(*a, **k):
+            if a and a[0] == "merge-base" and "--is-ancestor" not in a:
+                return "b" * 40
+            if a == ("diff", "--name-only", "b" * 40, "h" * 40):
+                if diff_fails:
+                    raise land.LandError("git diff failed")
+                return "apps/mobile/qa/u.yaml\ndocs/x.md"
+            if a[:2] == ("diff", "--name-only"):
+                return "apps/mobile/qa/u.yaml\ndocs/x.md"
+            return "1700000000" if "--format=%ct" in a else ""
+
+        def fake_hold(*a, **k):
+            seen["args"] = a
+            return "held: test"
+
+        green = [{"status": "completed", "conclusion": "success", "event": "push"}]
+        none = {"key": None, "items": [], "results": {}, "verdict": "pass", "stale": []}
+        with mock.patch.object(land, "git", fake_git), mock.patch.object(land, "git_ok", lambda *a, **k: True), \
+                mock.patch.object(land, "ci_runs", lambda *a, **k: green), \
+                mock.patch.object(land, "log_at", lambda *a, **k: []), \
+                mock.patch.object(land, "owed_hold", fake_hold), \
+                mock.patch.object(land, "phones_state", mock.Mock(return_value=none)):
+            st = land.state("land/x", "h" * 40, "m" * 40, False, 1700000600)
+        self.assertEqual(st["action"], "held")
+        return seen["args"][-1]
+
+    def test_state_hands_the_branch_own_files_to_the_hold(self):
+        self.assertEqual(self.state_paths(False), ["apps/mobile/qa/u.yaml", "docs/x.md"])
+
+    def test_a_failed_file_list_holds_as_the_old_rule(self):
+        self.assertIsNone(self.state_paths(True))
 
 
 
@@ -576,6 +699,169 @@ class JourneysBusy(unittest.TestCase):
             land.start_phones(_jb_st("land/b"), lines, {"journeys": False})
         disp.assert_called_once()
         self.assertEqual(disp.call_args[0][1], "land/b")
+
+
+class FasterCheckRobot(unittest.TestCase):
+    """F406 part 3 (faster-check, R-1068): the robot stays inside GitHub's API budget."""
+
+    def tearDown(self):  # plan review C8: no memo or count leaks into the next test
+        land._GET_MEMO.clear()
+        land.API.update(calls=0, left=None)
+
+    def fake_urlopen(self, lists, left="900"):
+        from unittest import mock
+        seen = []
+
+        class Resp:
+            def __init__(self, url):
+                self.url, self.headers = url, {"X-RateLimit-Remaining": left}
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self):
+                body = next((v for k, v in lists.items() if k in self.url), {})
+                return json.dumps(body).encode()
+
+        def opener(req, timeout=30):
+            seen.append(req.full_url)
+            return Resp(req.full_url)
+        land._GET_MEMO.clear()
+        land.API.update(calls=0, left=None)
+        return mock.patch.object(land.urllib.request, "urlopen", opener), seen
+
+    def test_a_get_is_read_once_per_robot_run_and_a_write_clears_it(self):
+        p, seen = self.fake_urlopen({"/x": {"a": 1}})
+        with p:
+            self.assertEqual(land.api("/x"), {"a": 1})
+            land.api("/x")
+            self.assertEqual((land.API["calls"], land.API["left"]), (1, 900))
+            land.api("/y", {"k": 1})
+            land.api("/x")
+        self.assertEqual(land.API["calls"], 3)
+        self.assertEqual(len(seen), 3)
+
+    def test_one_runs_list_serves_every_branch(self):
+        runs = {"workflow_runs": [{"id": 1, "head_branch": "land/a"}, {"id": 2, "head_branch": "land/b"}]}
+        p, seen = self.fake_urlopen({"qa-device.yml/runs?per_page=100": runs})
+        with p:
+            self.assertEqual([r["id"] for r in land.branch_runs("land/a", land.QA_WF)], [1])
+            self.assertEqual([r["id"] for r in land.branch_runs("land/b", land.QA_WF)], [2])
+        self.assertEqual(len(seen), 1, seen)
+
+    def test_a_branch_missing_from_the_list_is_asked_for_alone(self):
+        p, seen = self.fake_urlopen({"runs?branch=land%2Fc": {"workflow_runs": [{"id": 9, "head_branch": "land/c"}]},
+                                     "runs?per_page=100": {"workflow_runs": [{"id": 1, "head_branch": "land/a"}]}})
+        with p:
+            self.assertEqual([r["id"] for r in land.branch_runs("land/c", land.QA_WF)], [9])
+        self.assertEqual(len(seen), 2)
+        self.assertIn("branch=land%2Fc", seen[1])
+
+    def test_a_branch_asked_for_alone_skips_the_shared_list(self):
+        p, seen = self.fake_urlopen({"runs?branch=land%2Fa": {"workflow_runs": [{"id": 7, "head_branch": "land/a"}]},
+                                     "runs?per_page=100": {"workflow_runs": [{"id": 1, "head_branch": "land/a"}]}})
+        with p:
+            self.assertEqual([r["id"] for r in land.branch_runs("land/a", land.QA_WF, alone=True)], [7])
+        self.assertEqual(len(seen), 1)
+
+    def test_an_item_to_start_is_checked_against_the_branchs_own_runs_first(self):
+        from unittest import mock
+        key = "k" * 12
+        it = {"id": "android-default", "workflow": land.QA_WF, "title": f"t [land {key}]", "inputs": {}}
+        mine = {"id": 7, "head_branch": "land/x", "display_title": it["title"], "status": "completed",
+                "conclusion": "success", "created_at": "2026-12-17T00:00:00Z"}
+        p, seen = self.fake_urlopen({"runs?branch=land%2Fx": {"workflow_runs": [mine]},
+                                     "runs?per_page=100": {"workflow_runs": [{"id": 1, "head_branch": "land/x",
+                                                                              "display_title": "other"}]}})
+
+        def fake_git(*a, **k):
+            if a[0] == "merge-base":
+                return "b" * 40
+            if a[0] == "diff":
+                return "apps/mobile/src/x.tsx"
+            return "R-1 x"
+        with p, mock.patch.object(land, "git", fake_git), mock.patch.object(land, "change_key", lambda *a: key), \
+                mock.patch.object(land, "phone_plan", lambda *a: {}), \
+                mock.patch.object(land, "phone_items", lambda *a: [it]):
+            ph = land.phones_state("land/x", "h" * 40, "m" * 40)
+        self.assertEqual(ph["results"]["android-default"][0], "pass")
+        self.assertTrue(any("branch=land%2Fx" in u for u in seen), seen)
+
+    def test_the_journeys_check_reads_github_fresh(self):
+        p, seen = self.fake_urlopen({"qa-journeys.yml/runs?per_page=30": {"workflow_runs": [{"status": "completed"}]}})
+        with p:
+            land.journeys_busy()
+            land.journeys_busy()
+        self.assertEqual(len(seen), 2)
+
+    def test_parked_branches(self):
+        old, low = land.PARK_AFTER_S, land.PARK_BELOW_LEFT - 1
+        self.assertTrue(land.parked("land/x", old, "workflow_run", low))
+        self.assertTrue(land.parked("land/x", old, "push", low))
+        self.assertFalse(land.parked("land/x", old, "workflow_run", land.PARK_BELOW_LEFT))  # calls to spare
+        self.assertFalse(land.parked("land/x", old, "workflow_run", None))  # nothing read yet
+        self.assertFalse(land.parked("land/x", old, "schedule", low))  # the timer reads every branch
+        self.assertFalse(land.parked("land/release-0.86.0", old * 3, "push", low))  # a release branch never waits
+        self.assertFalse(land.parked("land/x", old - 1, "push", low))
+
+    def test_low_budget(self):
+        for left, low in ((None, False), (land.LOW_API_LEFT, False), (land.LOW_API_LEFT - 1, True), (0, True)):
+            land.API["left"] = left
+            self.assertIs(land.api_budget_low(), low, left)
+        land.API["left"] = None
+
+    def test_sweep_parks_an_old_branch_only_on_a_low_budget_and_never_on_the_timer(self):
+        from unittest import mock
+
+        def fake_git(*a, **k):
+            if "rev-parse" in a:
+                return "m" * 40
+            if "--format=%ct" in a:
+                return str(int(time.time()) - 4 * 86400)
+            return ""
+        for event, left, parks in (("workflow_run", 50, True), ("schedule", 50, False), ("workflow_run", 900, False)):
+            read = []
+
+            def st(b, *a, **k):
+                read.append(b)
+                land.API["left"] = left  # the first branch's reads tell how many calls are left
+                return {"branch": b, "head": "h" * 40, "verdict": "fail", "action": "red", "age": 4 * 86400,
+                        "retries": 0, "red_run": None, "hold": None, "phones": None}
+            with mock.patch.dict(os.environ, {"GITHUB_EVENT_NAME": event}), \
+                    mock.patch.object(land, "git", fake_git), mock.patch.object(land, "git_ok", lambda *a, **k: False), \
+                    mock.patch.object(land, "branches", lambda *a, **k: [("land/a", "h" * 40), ("land/old", "h" * 40)]), \
+                    mock.patch.object(land, "write_summary", lambda *a, **k: None), \
+                    mock.patch.object(land, "failed_jobs", lambda *a, **k: []), \
+                    mock.patch.object(land, "state", st):
+                text = "\n".join(land.sweep())
+            self.assertEqual(read, ["land/a"] if parks else ["land/a", "land/old"], (event, left))
+            self.assertEqual("Parked (no push for 72 h" in text, parks, text)
+            self.assertIn("GitHub API: 0 calls in this robot run", text)
+
+    def test_low_budget_starts_no_phone_run_but_still_cancels_old_ones(self):
+        from unittest import mock
+        it = {"id": "android-default", "workflow": "qa-device.yml", "title": "t", "inputs": {}}
+        st = {"branch": "land/x", "head": "h" * 40, "verdict": "pass", "action": "phones_wait", "age": 10, "retries": 0,
+              "red_run": None, "hold": None,
+              "phones": {"key": "k" * 12, "items": [it], "results": {"android-default": ("missing", None)},
+                         "verdict": "wait", "stale": []}}
+        sp = mock.Mock()
+
+        def fake_api(*a, **k):
+            land.API["left"] = 5
+            return {}
+        with mock.patch.object(land, "git", lambda *a, **k: "m" * 40 if "rev-parse" in a else ""), \
+                mock.patch.object(land, "git_ok", lambda *a, **k: False), \
+                mock.patch.object(land, "branches", lambda *a, **k: [("land/x", "h" * 40)]), \
+                mock.patch.object(land, "write_summary", lambda *a, **k: None), \
+                mock.patch.object(land, "state", lambda *a, **k: (fake_api(), st)[1]), \
+                mock.patch.object(land, "start_phones", sp):
+            text = "\n".join(land.sweep())
+        self.assertEqual(sp.call_args.kwargs, {"start": False})  # old runs are still cancelled (plan review C6)
+        self.assertIn("GitHub API budget low (5 calls left this hour)", text)
 
 
 if __name__ == "__main__":

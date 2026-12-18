@@ -1,6 +1,6 @@
 {
 "_note": "Made by scripts/ci/system_map.py (OpenSpec change keep-system-map-current) in .github/workflows/system-map.yml, every Monday, on demand and after map edits. Never edit by hand. files[path] = an app code file no features.json entry list names: status linked (how: sources = rows naming it in their file# sources; uses = the nearest mapped files that use it, hops steps up; database = mapped database changes sharing a function or the rarest shared table) or needs-person (why). gone[path] = a file an entry list names that is no longer in the code. GAPS.md is the same list for people.",
-"counts": {"app_files": 1799, "gone": 1, "in_map": 1406, "linked": 333, "needs_person": 60},
+"counts": {"app_files": 1800, "gone": 1, "in_map": 1409, "linked": 333, "needs_person": 58},
 "areas": {
   "Member app": {"files": 1029, "in_map": 846, "linked": 174, "needs_person": 9},
   "Member app build plugins": {"files": 2, "in_map": 0, "linked": 0, "needs_person": 2},
@@ -17,11 +17,10 @@
   "Database changes (Supabase)": {"files": 146, "in_map": 91, "linked": 45, "needs_person": 10},
   "Server functions (Supabase)": {"files": 6, "in_map": 0, "linked": 6, "needs_person": 0},
   "Shared code": {"files": 12, "in_map": 0, "linked": 12, "needs_person": 0},
-  "Build and test robots": {"files": 36, "in_map": 23, "linked": 0, "needs_person": 13}
+  "Build and test robots": {"files": 37, "in_map": 26, "linked": 0, "needs_person": 11}
 },
 "files": {
   ".github/actions/exercise-pictures/action.yml": {"area": "Build and test robots", "status": "needs-person", "why": "build or test robot: a script cannot tell its features"},
-  ".github/workflows/fix-me.yml": {"area": "Build and test robots", "status": "needs-person", "why": "build or test robot: a script cannot tell its features"},
   ".github/workflows/ios-beta-review.yml": {"area": "Build and test robots", "status": "needs-person", "why": "build or test robot: a script cannot tell its features"},
   ".github/workflows/ios-key-check.yml": {"area": "Build and test robots", "status": "needs-person", "why": "build or test robot: a script cannot tell its features"},
   ".github/workflows/ios-release.yml": {"area": "Build and test robots", "status": "needs-person", "why": "build or test robot: a script cannot tell its features"},
@@ -29,7 +28,6 @@
   ".github/workflows/qa-cloud-retry.yml": {"area": "Build and test robots", "status": "needs-person", "why": "build or test robot: a script cannot tell its features"},
   ".github/workflows/red-flows.yml": {"area": "Build and test robots", "status": "needs-person", "why": "build or test robot: a script cannot tell its features"},
   ".github/workflows/share-previews.yml": {"area": "Build and test robots", "status": "needs-person", "why": "build or test robot: a script cannot tell its features"},
-  ".github/workflows/store-truth.yml": {"area": "Build and test robots", "status": "needs-person", "why": "build or test robot: a script cannot tell its features"},
   ".github/workflows/watch-feel.yml": {"area": "Build and test robots", "status": "needs-person", "why": "build or test robot: a script cannot tell its features"},
   ".github/workflows/watch-lock.yml": {"area": "Build and test robots", "status": "needs-person", "why": "build or test robot: a script cannot tell its features"},
   ".github/workflows/whatsapp-test-reply.yml": {"area": "Build and test robots", "status": "needs-person", "why": "build or test robot: a script cannot tell its features"},

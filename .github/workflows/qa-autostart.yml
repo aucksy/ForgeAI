@@ -53,7 +53,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Seconds: the gate's own tests (T-13 on the real 0.81.0 run) and this file's decision table.
+      # Seconds: the gate's own tests (R-1069 on the real 0.81.0 round) and this file's decision table.
       - name: Self-tests (release gate + this dispatcher)
         run: |
           python3 -m pip install --quiet pyyaml || true

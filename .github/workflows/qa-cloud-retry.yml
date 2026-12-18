@@ -18,24 +18,36 @@ on:
       - "Cross-role journeys (phone + admin app + server)"
       - "iPhone build (simulator)"
     types: [completed]
+  # R-1077: a run the workflow key started raises no workflow_run event; its own last job (tell-robot) starts
+  # this instead, with the run's id. qa_label.py cloud-retry checks the same conditions as the job's `if` below.
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'A finished phone, iPhone or journeys run whose red jobs may be the cloud machine'
+        required: true
+      attempt:
+        description: "R-1077: which try of that run told (GITHUB_RUN_ATTEMPT); a newer try going is left to its own end"
+        required: false
+        default: ""
 
 permissions:
   actions: write
   contents: read
 
 concurrency:
-  group: qa-cloud-retry-${{ github.event.workflow_run.id }}
+  group: qa-cloud-retry-${{ github.event.workflow_run.id || inputs.run_id }}
   cancel-in-progress: false
 
 jobs:
   rerun:
     if: >-
+      github.event_name == 'workflow_dispatch' || (
       github.event.workflow_run.conclusion == 'failure'
       && github.event.workflow_run.run_attempt == 1
       && github.event.workflow_run.head_repository.full_name == github.repository
-      && contains(fromJSON('["workflow_dispatch", "schedule", "push"]'), github.event.workflow_run.event)
+      && contains(fromJSON('["workflow_dispatch", "schedule", "push"]'), github.event.workflow_run.event))
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Checkout (the labeller only)
         uses: actions/checkout@v4
@@ -43,8 +55,18 @@ jobs:
           sparse-checkout: scripts/ci
           sparse-checkout-cone-mode: true
 
-      - name: Label every red job; re-run once when all of them are the cloud machine
+      # R-1077: a started run (workflow_dispatch) is announced while it is still finishing: wait for its end.
+      - name: Wait until the run has finished (R-1077)
+        id: done
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt || inputs.attempt }}
+        run: python3 scripts/ci/run_end.py wait "$RUN_ID" --max 300 --strict --ends failure --attempt "$ATTEMPT"
+
+      - name: Label every red job; re-run once when all of them are the cloud machine
+        if: steps.done.outputs.go == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
         run: python3 scripts/ci/qa_label.py cloud-retry

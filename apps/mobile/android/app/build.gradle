@@ -83,6 +83,13 @@ def enableMinifyInReleaseBuilds = (findProperty('android.enableMinifyInReleaseBu
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+/**
+ * F408 (17 Dec 2026): -PmettleupPreview=true builds "MettleUp Preview" (com.mettleup.app.preview), the owner's test app
+ * for his test phones (.github/workflows/preview.yml only). Same code; its own id, name, blue icon and no Android
+ * backup; preview.yml re-signs it with the preview key. Without the property nothing here changes.
+ */
+def mettleupPreview = (findProperty('mettleupPreview') ?: 'false').toBoolean()
+
 android {
     ndkVersion rootProject.ext.ndkVersion
 
@@ -125,6 +132,9 @@ android {
             // Signing the release key in here would make every installed copy refuse the update.
             // See docs/RELEASE-SIGNING.md and .github/workflows/release-apk.yml.
             signingConfig signingConfigs.debug
+            if (mettleupPreview) {
+                applicationIdSuffix '.preview'
+            }
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
             shrinkResources enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds
@@ -132,6 +142,10 @@ android {
             def enablePngCrunchInRelease = findProperty('android.enablePngCrunchInReleaseBuilds') ?: 'true'
             crunchPngs enablePngCrunchInRelease.toBoolean()
         }
+    }
+    if (mettleupPreview) {
+        sourceSets.release.res.srcDir 'src/preview/res'
+        sourceSets.release.manifest.srcFile 'src/preview/AndroidManifest.xml'
     }
     packagingOptions {
         jniLibs {

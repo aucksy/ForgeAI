@@ -1,5 +1,17 @@
 #!/usr/bin/env python3
-"""The fix-me list of flaky phone tests (R-1050, owner 13 Dec 2026, plan part C).
+"""The fix-me list of flaky tests (R-1050, owner 13 Dec 2026, plan part C; one list per kind: R-1075, 17 Dec 2026).
+
+R-1075 (openspec/changes/fixlist-per-kind): every entry and protected red has a "kind": android (the phone tests,
+qa-device.yml; a row with no kind is android), iphone (the iPhone flows, ios.yml) or panel (the admin panel tests,
+ci.yml). Each release check reads only its own kind: the Android release (phone_gate.py) android, the TestFlight
+upload (phone_gate.py --ios) iphone, the admin panel deploy (deploy_gate.py panel) panel. A flaky panel test never
+blocks the app release. iPhone and panel runs are read on main only, by `sweep` (fix-me.yml, every 2 hours):
+  iphone  a "FLAKY <flow>" line of a group job (the second-try wrapper). A protected flow (release_areas.json, as on
+          Android) goes to protected_reds (red then green twice in 7 days blocks TestFlight); any other to entries.
+  panel   a "FLAKY <file> > <title>" line of a job that ran the admin journeys (playwright_flaky.py). Only
+          unprotected panel tests get a second try, so it always goes to entries.
+  An iPhone or panel entry leaves after 5 days with a green run that ran it (its iPhone group, or every admin
+  journeys job, passed on its first attempt) after its last FLAKY run; older than 7 days it blocks its own check.
 
 A flow that is red and then green on the SAME commit (the runner's own second try, qa-out/flaky.jsonl; a later run on
 that commit; or a run made green by "Re-run failed jobs") is flaky. This file keeps docs/qa/fix-me.json:
@@ -18,6 +30,8 @@ that commit; or a run made green by "Re-run failed jobs") is flaky. This file ke
 
   python3 scripts/ci/fix_me.py record --run ID [--api]      add what the finished qa-device run shows (CI: fix-me.yml)
   python3 scripts/ci/fix_me.py backfill --since YYYY-MM-DD   record every finished run since that day, oldest first
+  python3 scripts/ci/fix_me.py sweep [--since YYYY-MM-DD]    record the iPhone and panel runs on main not read yet
+                                                             (default: the last 3 days; CI: fix-me.yml every 2 h)
   python3 scripts/ci/fix_me.py report                        the list and what blocks, as plain lines
   python3 scripts/ci/fix_me.py check                         exit 1 when something on the list blocks a release
 Self-test: python3 -m unittest discover -s scripts/ci -p 'test_fix_me.py'
@@ -43,9 +57,11 @@ PROTECTED_REPEAT_BLOCK = 2
 YAML_REF = re.compile(r"([A-Za-z0-9_.-]+\.yaml)")
 LEAD_NAME = re.compile(r"^\s*([A-Za-z0-9_.-]+):")
 CLOUD = "CLOUD MACHINE"
-EMPTY = {"_about": "Flaky phone-test flows (R-1050). Written by scripts/ci/fix_me.py from finished qa-device runs; "
-                   "read by scripts/ci/phone_gate.py. Do not edit by hand except to remove a fixed entry.",
-         "entries": [], "protected_reds": [], "nights": []}
+EMPTY = {"_about": "Flaky tests by kind (R-1050, R-1075): android (phone tests, qa-device.yml), iphone (ios.yml) and "
+                   "panel (admin panel tests, ci.yml). Written by scripts/ci/fix_me.py; read by "
+                   "scripts/ci/phone_gate.py (android; --ios: iphone) and scripts/ci/deploy_gate.py panel (panel). "
+                   "Do not edit by hand except to remove a fixed entry.",
+         "entries": [], "protected_reds": [], "nights": [], "read": {}}
 
 sys.path.insert(0, HERE)
 
@@ -99,29 +115,41 @@ def days_between(a, b):
         return 0
 
 
-def add_flaky(data, flow, part, run, date, sha, cfg, why="", red_run=None):
+def add_flaky(data, flow, part, run, date, sha, cfg, why="", red_run=None, kind="android", group=None, at=""):
     """PURE (mutates data). Red then green on the same commit. Returns 'protected', 'added' or 'updated'.
     red_run: the earlier run that was red, when it is not `run` itself. One red run counts once, however many green
-    runs on its commit read it again (R-1070 critic find 5)."""
+    runs on its commit read it again (R-1070 critic find 5).
+    R-1075: kind android (default), iphone or panel; a row matches only rows of its own kind. Android and iPhone
+    flows are protected by the same area map (release_areas.json); a panel test with a second try never is
+    (Playwright's "protected" project never retries). An iPhone or panel entry keeps its group (iPhone), the start
+    time of its last FLAKY run (`at`) and the days it ran green since (green_dates); a new FLAKY clears them."""
     import release_scope as rs
     key = flow or f"part {part}"
     red = red_run or run
-    if rs.is_protected_flow(key if flow else "", cfg):
+    if kind != "panel" and rs.is_protected_flow(key if flow else "", cfg):
         reds = data.setdefault("protected_reds", [])
-        if any(r["flow"] == key and (r.get("red_run") or r["run"]) == red and r.get("green_after") for r in reds):
+        if any(kind_of(r) == kind and r["flow"] == key and (r.get("red_run") or r["run"]) == red
+               and r.get("green_after") for r in reds):
             return "protected"
-        reds.append({"flow": key, "part": part, "date": date, "run": run, "red_run": red, "sha": sha,
+        reds.append({"kind": kind, "flow": key, "part": part, "date": date, "run": run, "red_run": red, "sha": sha,
                      "green_after": True, "why": why[:200]})
         return "protected"
     for e in data.setdefault("entries", []):
-        if e["flow"] == key:
+        if kind_of(e) == kind and e["flow"] == key:
             if run not in e["runs"]:
                 e["runs"].append(run)
+                if kind != "android":  # a new FLAKY run clears the green days; the same run read again does not
+                    e["green_dates"] = []
+                    e["last_flaky_at"] = max(e.get("last_flaky_at") or "", at)
             e["last_seen"] = date
             return "updated"
-    data["entries"].append({"flow": key, "part": part, "area": rs.flow_area(key, cfg), "first_seen": date,
-                            "last_seen": date, "runs": [run], "sha": sha, "why": why[:200], "green_nights": 0,
-                            "red_nights": 0})
+    e = {"kind": kind, "flow": key, "part": part, "area": None if kind == "panel" else rs.flow_area(key, cfg),
+         "first_seen": date, "last_seen": date, "runs": [run], "sha": sha, "why": why[:200]}
+    if kind == "android":
+        e.update(green_nights=0, red_nights=0)
+    else:
+        e.update(group=group, green_dates=[], last_flaky_at=at)
+    data["entries"].append(e)
     return "added"
 
 
@@ -149,7 +177,7 @@ def night(data, run, date, red_flows, lane="default", ran=None, pmap=None):
     del nights[:-40]
     ran = None if ran is None else {p.lower() for p in ran}
     gone = []
-    for e in list(data.get("entries", [])):
+    for e in [x for x in data.get("entries", []) if kind_of(x) == "android"]:  # R-1075: phone nights count phone rows
         lanes = e.setdefault("lane_red", {})
         parts = {p.lower() for p in (pmap or {}).get(e["flow"], set())} | ({e["part"].lower()} if e.get("part") else set())
         if e["flow"] in red_flows:
@@ -186,43 +214,79 @@ def ran_parts(pg, run_id):
         return None
 
 
-def blockers(data, today):
-    """PURE. Why the list blocks a release (empty = it does not)."""
+def blockers(data, today, kind=None):
+    """PURE. Why the list blocks a release (empty = it does not). R-1075: kind = only that kind's entries and
+    protected reds (each release check reads its own kind); None = every kind (fix_me.py check)."""
     out = []
     for e in data.get("entries", []):
+        k = kind_of(e)
+        if kind and k != kind:
+            continue
         age = days_between(e.get("first_seen"), today)
         if age > MAX_AGE_DAYS:
-            out.append(f"fix-me {e['flow']} has been flaky for {age} days (more than {MAX_AGE_DAYS}): fix the test")
+            out.append(f"fix-me {LABEL.get(k, k + ' ')}{e['flow']} has been flaky for {age} days (more than "
+                       f"{MAX_AGE_DAYS}): fix the test")
         if e.get("red_nights", 0) >= RED_NIGHTS_BLOCK:
             out.append(f"fix-me {e['flow']} was red {e['red_nights']} nights in a row: treat it as a real bug")
     by = {}
     for r in data.get("protected_reds", []):
+        k = kind_of(r)
+        if kind and k != kind:
+            continue
         if r.get("green_after") and 0 <= days_between(r.get("date"), today) <= PROTECTED_REPEAT_DAYS:
-            by.setdefault(r["flow"], []).append(r["run"])
-    for f, runs in sorted(by.items()):
+            by.setdefault((k, r["flow"]), []).append(r["run"])
+    for (k, f), runs in sorted(by.items()):
         if len(runs) >= PROTECTED_REPEAT_BLOCK:
-            out.append(f"protected flow {f} was red then green {len(runs)} times in {PROTECTED_REPEAT_DAYS} days "
+            out.append(f"protected {LABEL.get(k, k + ' ')}flow {f} was red then green {len(runs)} times in "
+                       f"{PROTECTED_REPEAT_DAYS} days "
                        f"(runs {', '.join(str(r) for r in runs[:5])}): find the cause before releasing")
     return out
 
 
-def listed(data):
-    """PURE. flow -> entry for the fix-me flows (protected flows are never here)."""
-    return {e["flow"]: e for e in data.get("entries", [])}
+def listed(data, kind="android"):
+    """PURE. flow -> entry for the fix-me flows of one kind (protected flows are never here). R-1075: the Android
+    release asks for android only."""
+    return {e["flow"]: e for e in data.get("entries", []) if kind_of(e) == kind}
 
 
-def report_lines(data, today):
+def report_lines(data, today, kind=None):
+    """PURE. The list and what blocks, as plain lines. R-1075: kind = that kind only; None = every kind. For iPhone
+    and panel it also shows the protected reds of the last 7 days and the runs the sweep could not read."""
     out = []
-    es = data.get("entries", [])
-    if es:
-        out.append(f"Fix-me list ({len(es)} flaky flow(s); they do not block, they still run every night):")
+    for k in ([kind] if kind else KINDS):
+        es = [e for e in data.get("entries", []) if kind_of(e) == k]
+        name = f" ({LABEL[k].strip()})" if LABEL[k] else ""
+        if es:
+            out.append(f"Fix-me list{name} ({len(es)} {NOUN[k]}; {HEAD[k]}):")
         for e in es:
-            out.append(f"  {e['flow']} (part {e.get('part') or '?'}, area {e.get('area') or 'none'}, since "
-                       f"{e.get('first_seen')}, runs {', '.join(str(r) for r in e.get('runs', [])[:4])}, green nights "
-                       f"{e.get('green_nights', 0)}/{GREEN_NIGHTS_TO_LEAVE})")
-    else:
-        out.append("Fix-me list: empty.")
-    for b in blockers(data, today):
+            if k == "android":
+                out.append(f"  {e['flow']} (part {e.get('part') or '?'}, area {e.get('area') or 'none'}, since "
+                           f"{e.get('first_seen')}, runs {', '.join(str(r) for r in e.get('runs', [])[:4])}, green "
+                           f"nights {e.get('green_nights', 0)}/{GREEN_NIGHTS_TO_LEAVE})")
+            else:
+                out.append(f"  {e['flow']} (" + (f"group {e['group']}, " if e.get("group") else "")
+                           + f"since {e.get('first_seen')}, runs {', '.join(str(r) for r in e.get('runs', [])[:4])}, "
+                           f"green days {len(e.get('green_dates') or [])}/{GREEN_DAYS_TO_LEAVE})")
+        if k == "android":
+            continue
+        reds = {}
+        for r in data.get("protected_reds", []):
+            if kind_of(r) == k and r.get("green_after") and 0 <= days_between(r.get("date"), today) <= PROTECTED_REPEAT_DAYS:
+                reds.setdefault(r["flow"], []).append(r["run"])
+        if reds:
+            out.append(f"Protected {LABEL[k].strip()} flows red then green in the last {PROTECTED_REPEAT_DAYS} days "
+                       f"({PROTECTED_REPEAT_BLOCK} times blocks):")
+            for f, runs in sorted(reds.items()):
+                out.append(f"  {f}: {len(runs)} time(s), runs {', '.join(str(x) for x in runs[:4])}")
+        unread = (data.get("unread") or {}).get(k) or {}
+        if unread:
+            out.append(f"Not read{name}: {len(unread)} run(s) the sweep could not read; read them again with "
+                       "fix_me.py sweep --since <their day>:")
+            for key, why in sorted(unread.items()):
+                out.append(f"  run {key}: {why}")
+    if not out:
+        out.append(f"Fix-me list ({LABEL[kind].strip()}): empty." if kind and LABEL.get(kind) else "Fix-me list: empty.")
+    for b in blockers(data, today, kind):
         out.append("BLOCKS: " + b)
     return out
 
@@ -285,6 +349,7 @@ def load(path=LIST_PATH):
 
 
 def save(data, path=LIST_PATH):
+    data["_about"] = EMPTY["_about"]  # R-1075: the file says which kinds it holds and who reads each
     with open(path, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=1)
         f.write("\n")
@@ -327,11 +392,15 @@ def attempt_red_rows(pg, run_id, attempt):
 
 
 def record(run_id, path=LIST_PATH):
-    """Read a finished qa-device run and update the list. Returns plain lines for the log."""
+    """Read a finished run and update the list. Returns plain lines for the log. R-1075: an iPhone run (ios.yml)
+    or a build check (ci.yml) goes to record_other (main only); a phone-test run (qa-device.yml) is read here."""
     import release_scope as rs
     pg = _gh()
     cfg = rs.load_areas()
     run = pg.api(f"/repos/{pg.REPO}/actions/runs/{run_id}")
+    kind = run_kind(run)
+    if kind != "android":
+        return record_other(pg, run, kind, cfg, path)
     data = load(path)
     date = (run.get("created_at") or today_ist())[:10]
     sha = run.get("head_sha", "")
@@ -410,19 +479,307 @@ def backfill(since, path=LIST_PATH):
     return said
 
 
+# ---------------------------------------------------------------- R-1075: one list, three kinds (fixlist-per-kind)
+# Owner, 16 Dec 2026: "I just do not want to say that a cloud test run failed because of a faulty test ever again".
+# Each entry and protected red has a kind; each release check reads only its own (blockers(kind), report_lines(kind)).
+# The iPhone and panel runs are read on main and land/ branches, by `sweep` (fix-me.yml, every 2 hours): GitHub raises
+# no workflow_run event for a run the workflow key started, and the robot's iPhone trials run only on land/ branches.
+
+KINDS = ("android", "iphone", "panel")
+LABEL = {"android": "", "iphone": "iPhone ", "panel": "admin panel "}
+NOUN = {"android": "flaky flow(s)", "iphone": "flaky flow(s)", "panel": "flaky test(s)"}
+HEAD = {"android": "they do not block, they still run every night",
+        "iphone": "they block TestFlight only when older than 7 days; protected iPhone flows are never listed here",
+        "panel": "they block a panel deploy only when older than 7 days; they never block the app release"}
+WORKFLOW_KIND = {"qa-device.yml": "android", "ios.yml": "iphone", "ci.yml": "panel"}
+IOS_WORKFLOW = "ios.yml"
+CI_WORKFLOW = "ci.yml"
+GREEN_DAYS_TO_LEAVE = 5
+SWEEP_DAYS = 3
+# At most this many runs of each kind per sweep, oldest first (the rest the next sweep): a sweep stays far inside its
+# 20-minute job limit (69 runs took 7.5 minutes on a laptop, 17 Dec 2026) and pushes what it read (critic C7).
+SWEEP_MAX = 60
+# The first day the sweep reads: ios.yml printed no second-try lines before 16 Dec 2026 23:05 IST (17:35 UTC), so
+# an older iPhone run cannot be read (run 49818635680: no verdict count). The query day is a UTC day.
+SWEEP_FIRST_DAY = "2026-12-17"
+READ_KEEP = 1000
+# Said under every iPhone or panel block (critic A2: the stop line needs a way out).
+FIX_STEPS = ("What to do: fix the test. When the fix is on main, delete its row from docs/qa/fix-me.json on main in a "
+             "commit that names the fix (or wait for 5 green days), then run this check again.")
+STAMP = re.compile(r"^\d{4}-\d\d-\d\dT[\d:.]+Z ")
+# ios.yml's second-try wrapper: `echo "FLAKY $name"` (name = the flow file without .yaml); the group's verdict prints
+# those lines again and, when every flow passed, "Every flow ran and passed (second tries: N FLAKY lines)".
+IOS_FLAKY = re.compile(r"^FLAKY ([A-Za-z0-9_.-]+)$")
+IOS_SECOND_TRIES = re.compile(r"^Every flow ran and passed \(second tries: (\d+) FLAKY lines\)$")
+# ci.yml: the job that runs this step runs the admin journeys; playwright_flaky.py prints in the same job
+# "::warning::FLAKY <file> > <title> passed on its second try" (in the log "##[warning]FLAKY ...") and the count.
+PANEL_STEP = "Admin journeys (phone, real forms)"
+PANEL_FLAKY = re.compile(r"##\[warning\]FLAKY (.+) passed on its second try$")
+PANEL_COUNT = re.compile(r"^Panel tests that passed on the second try: (\d+)$")
+
+
+def kind_of(item):
+    """PURE. The kind of an entry or a protected red: android when it has none (every row written before R-1075)."""
+    return item.get("kind") or "android"
+
+
+def run_kind(run):
+    """PURE. The kind a finished run records: android (qa-device.yml), iphone (ios.yml), panel (ci.yml); None for any
+    other workflow. A run with no workflow path is android (before R-1075 only phone-test runs were recorded)."""
+    name = (run.get("path") or "").rsplit("/", 1)[-1]
+    return WORKFLOW_KIND.get(name) if name else "android"
+
+
+def branch_read(run):
+    """PURE. True for a run the iPhone and panel lists read: on main or a land/ branch (the robot tests there the exact
+    commit that lands, and its iPhone trials run only there); never a pull request, preview/ or any other branch."""
+    b = run.get("head_branch") or ""
+    return run.get("event") != "pull_request" and (b == "main" or b.startswith("land/"))
+
+
+def run_key(run):
+    """PURE. "<run id>.<try>": a run re-run with "Re-run failed jobs" is read again for its new FLAKY lines."""
+    return f"{run.get('id')}.{run.get('run_attempt') or 1}"
+
+
+def green_run(data, kind, date, at, ran_green):
+    """PURE (mutates). One finished iPhone or panel run on main: each entry of `kind` that ran green in it
+    (ran_green(entry)) and was not flaky in it gets `date` as a green day, but only when the run started (`at`) after
+    the entry's last FLAKY run. GREEN_DAYS_TO_LEAVE green days: the entry leaves. Returns the flows that left."""
+    gone = []
+    for e in [x for x in data.get("entries", []) if kind_of(x) == kind]:
+        if not ran_green(e) or at <= (e.get("last_flaky_at") or ""):
+            continue
+        days = e.setdefault("green_dates", [])
+        if date not in days:
+            days.append(date)
+        if len(days) >= GREEN_DAYS_TO_LEAVE:
+            data["entries"].remove(e)
+            gone.append(e["flow"])
+    return gone
+
+
+def ios_flaky_names(log):
+    """PURE. The flows a group job's log printed as "FLAKY <name>" (ios.yml's second-try wrapper), once each."""
+    out = []
+    for raw in (log or "").splitlines():
+        m = IOS_FLAKY.match(STAMP.sub("", raw.strip()))
+        if m and m.group(1) not in out:
+            out.append(m.group(1))
+    return out
+
+
+def ios_second_tries(log):
+    """PURE. N of the verdict line "Every flow ran and passed (second tries: N FLAKY lines)", or None."""
+    for raw in (log or "").splitlines():
+        m = IOS_SECOND_TRIES.match(STAMP.sub("", raw.strip()))
+        if m:
+            return int(m.group(1))
+    return None
+
+
+def panel_step(job):
+    """PURE. The conclusion of a job's admin journeys step; None when the job has no such step."""
+    for s in job.get("steps") or []:
+        if s.get("name") == PANEL_STEP:
+            return s.get("conclusion")
+    return None
+
+
+def panel_flaky_tests(log):
+    """PURE. (the tests a job's log names as FLAKY, once each; how many FLAKY lines it has; the count line's N or
+    None) for one job that ran the admin journeys."""
+    keys, lines, count = [], 0, None
+    for raw in (log or "").splitlines():
+        line = STAMP.sub("", raw.strip())
+        m = PANEL_FLAKY.search(line)
+        if m:
+            lines += 1
+            if m.group(1) not in keys:
+                keys.append(m.group(1))
+        c = PANEL_COUNT.match(line)
+        if c:
+            count = int(c.group(1))
+    return keys, lines, count
+
+
+def job_text(pg, job, rid):
+    """The log of one job; a log it cannot read raises RuntimeError naming the run (never "nothing was flaky")."""
+    try:
+        return pg.job_log(job["id"])
+    except Exception as e:  # noqa: BLE001 R-1070 lesson: a reader that cannot read must say so
+        raise RuntimeError(f"could not read the log of job '{job.get('name')}' of run {rid}: {type(e).__name__}: {e}")
+
+
+def ios_record(pg, run, jobs, data, cfg):
+    """One finished iPhone run on main (whole run or trial). Each "FLAKY <name>" of a group job is recorded as kind
+    iphone (protected by the same area map as Android: protected_reds, else entries). Each entry whose group passed on
+    its first attempt in this run, with no FLAKY for it, gets a green day. Returns plain lines."""
+    import flows_to_check as ftc
+    rid, at, sha = run["id"], run.get("created_at") or "", run.get("head_sha", "")
+    date = at[:10] or today_ist()
+    by = {j.get("name"): j for j in jobs}
+    build = by.get("build") or {}
+    if build.get("conclusion") != "success":
+        return [f"iPhone run {rid}: its build job did not pass, so no flow ran"]
+    groups = pg.ios_groups_from_log(job_text(pg, build, rid))
+    if not groups:
+        raise RuntimeError(f"iPhone run {rid}: its build job's log shows no check groups (the 'Check groups' lines)")
+    said, ok = [], set()
+    for g, names in groups.items():
+        j = by.get(f"checks ({g})") or {}
+        c = j.get("conclusion")
+        if c not in ("success", "failure", "cancelled", "timed_out"):
+            said.append(f"iPhone run {rid}: group {g} " + (f"ended '{c}'" if c else "has no job") + ": not read")
+            continue
+        if c in ("cancelled", "timed_out") and not j.get("steps"):
+            # No Mac took the job (run 49818635680, 16 Dec 2026: 4 of 5 groups): it has no log and ran no flow.
+            said.append(f"iPhone run {rid}: group {g} was {c} before it started (no log): not read")
+            continue
+        log = job_text(pg, j, rid)
+        flaky = ios_flaky_names(log)
+        if c == "success":
+            n = ios_second_tries(log)
+            if n is None or n != len(flaky):
+                raise RuntimeError(f"iPhone run {rid}: group {g} passed, but its verdict line says {n} second tries "
+                                   f"and its log shows {len(flaky)} FLAKY name(s): the reader no longer fits ios.yml")
+            if int(j.get("run_attempt") or 1) == 1:
+                ok.add(g)
+        for name in flaky:
+            flow = name + ".yaml"
+            what = add_flaky(data, flow, ftc.ios_trial_name(flow), rid, date, sha, cfg, f"FLAKY {name} (group {g})",
+                             None, "iphone", g, at)
+            said.append(f"iPhone {flow}: {what}")
+
+    def ran_green(e):
+        part = e.get("part")
+        g = next((x for x, ns in groups.items() if part in ns), None) if part else e.get("group")
+        return g in ok
+
+    gone = green_run(data, "iphone", date, at, ran_green)
+    said.append(f"iPhone run {rid}: groups green on their first try: {', '.join(sorted(ok)) or 'none'}; left the "
+                f"list after {GREEN_DAYS_TO_LEAVE} green days: {', '.join(gone) or 'none'}")
+    return said
+
+
+def panel_record(pg, run, jobs, data, cfg):
+    """One finished build check (ci.yml) on main. Each FLAKY panel test of a job that ran the admin journeys is recorded
+    as kind panel. When every such job's admin journeys passed on its first attempt, every other panel entry gets a
+    green day. A light run (no admin journeys) is read and changes nothing. Returns plain lines."""
+    rid, at, sha = run["id"], run.get("created_at") or "", run.get("head_sha", "")
+    date = at[:10] or today_ist()
+    pj = [j for j in jobs if panel_step(j) is not None]
+    ran = [j for j in pj if panel_step(j) in ("success", "failure")]
+    if not ran:
+        return [f"build check {rid}: no admin journeys ran to the end (a light run, or they were cancelled)"]
+    said, flaky = [], []
+    for j in ran:
+        keys, lines, count = panel_flaky_tests(job_text(pg, j, rid))
+        if count is None:
+            if panel_step(j) == "success":
+                raise RuntimeError(f"build check {rid}: job '{j.get('name')}' passed its admin journeys but printed no "
+                                   "'Panel tests that passed on the second try' line: the reader no longer fits ci.yml")
+            said.append(f"build check {rid}: job '{j.get('name')}' has no panel report (its admin journeys failed "
+                        "before the report)")
+        elif count != lines:
+            raise RuntimeError(f"build check {rid}: job '{j.get('name')}' says {count} second-try pass(es) but its log "
+                               f"shows {lines} FLAKY line(s): the reader no longer fits playwright_flaky.py")
+        flaky += [k for k in keys if k not in flaky]
+    for k in flaky:
+        what = add_flaky(data, k, None, rid, date, sha, cfg, "FLAKY " + k, None, "panel", None, at)
+        said.append(f"panel {k}: {what}")
+    green = len(ran) == len(pj) and all(panel_step(j) == "success" and int(j.get("run_attempt") or 1) == 1 for j in pj)
+    gone = green_run(data, "panel", date, at, lambda e: True) if green else []
+    said.append(f"build check {rid}: admin journeys " + ("green on their first try" if green else
+                "not all green on their first try (no green day)") + f" in {len(ran)} job(s); left the list after "
+                f"{GREEN_DAYS_TO_LEAVE} green days: {', '.join(gone) or 'none'}")
+    return said
+
+
+def record_other(pg, run, kind, cfg, path=LIST_PATH):
+    """R-1075. Record one finished iPhone run (kind iphone) or build check (kind panel) on main, once (data['read']).
+    Raises RuntimeError naming the run when it cannot read what it needs: nothing is saved, and the next sweep reads
+    the run again."""
+    rid = run.get("id")
+    if kind is None:
+        return [f"run {rid} ({run.get('path') or '?'}) is not a phone, iPhone or build-check run: nothing recorded"]
+    if not branch_read(run):
+        return [f"{kind} run {rid} is on {run.get('head_branch')} ({run.get('event')}): the iPhone and panel lists read "
+                "main and land/ branches only"]
+    if run.get("status") != "completed":
+        return [f"{kind} run {rid} has not finished: nothing recorded"]
+    data = load(path)
+    key = run_key(run)
+    read = data.setdefault("read", {}).setdefault(kind, [])
+    if key in read:
+        return [f"{kind} run {key}: already read"]
+    try:
+        jobs = pg.run_jobs(rid)
+        said = (ios_record if kind == "iphone" else panel_record)(pg, run, jobs, data, cfg)
+    except RuntimeError:
+        raise
+    except Exception as e:  # noqa: BLE001 a read that failed names the run; never "nothing was flaky"
+        raise RuntimeError(f"could not read {kind} run {rid}: {type(e).__name__}: {e}")
+    data["read"][kind] = (read + [key])[-READ_KEEP:]
+    (data.get("unread") or {}).get(kind, {}).pop(key, None)
+    save(data, path)
+    return said
+
+
+def sweep(since, path=LIST_PATH):
+    """R-1075: record every finished iPhone run (ios.yml) and build check (ci.yml) on main or a land/ branch created
+    since `since` (YYYY-MM-DD, never before SWEEP_FIRST_DAY) that the list has not read yet (per run and try), oldest
+    first. A run it cannot read is named, kept under "unread" (every report shows it) and tried again by the next
+    sweep. fix-me.yml runs it every 2 hours."""
+    import release_scope as rs
+    pg = _gh()
+    cfg = rs.load_areas()
+    said = []
+    since = max(since, SWEEP_FIRST_DAY)
+    for kind, wf in (("iphone", IOS_WORKFLOW), ("panel", CI_WORKFLOW)):
+        runs, page = [], 1
+        while True:
+            d = pg.api(f"/repos/{pg.REPO}/actions/workflows/{wf}/runs?status=completed"
+                       f"&created=%3E%3D{since}&per_page=100&page={page}")
+            got = d.get("workflow_runs", [])
+            runs += [r for r in got if branch_read(r)]
+            if len(got) < 100:
+                break
+            page += 1
+        read = set(load(path).get("read", {}).get(kind, []))
+        todo = sorted((r for r in runs if run_key(r) not in read), key=lambda r: r.get("created_at") or "")
+        said.append(f"{kind}: {len(runs)} finished run(s) on main and land/ branches since {since}; {len(todo)} not "
+                    "read yet" + (f"; reading the oldest {SWEEP_MAX} now" if len(todo) > SWEEP_MAX else ""))
+        todo = todo[:SWEEP_MAX]
+        for r in todo:
+            try:
+                said += record_other(pg, r, kind, cfg, path)
+            except RuntimeError as e:
+                data = load(path)
+                data.setdefault("unread", {}).setdefault(kind, {})[run_key(r)] = str(e)[:200]
+                save(data, path)
+                said.append(f"could not read {kind} run {r.get('id')}: nothing recorded for it ({e})")
+    return said
+
+
+def days_ago(n):
+    return (dt.date.fromisoformat(today_ist()) - dt.timedelta(days=n)).isoformat()
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["record", "backfill", "report", "check"])
+    ap.add_argument("cmd", choices=["record", "backfill", "sweep", "report", "check"])
     ap.add_argument("--run")
     ap.add_argument("--since")
     ap.add_argument("--file", default=LIST_PATH)
     a = ap.parse_args(argv)
-    if a.cmd in ("record", "backfill"):
-        if not (a.run if a.cmd == "record" else a.since):
+    if a.cmd in ("record", "backfill", "sweep"):
+        if a.cmd != "sweep" and not (a.run if a.cmd == "record" else a.since):
             raise SystemExit("record needs --run, backfill needs --since")
         # R-1070 (critic find 1): a read that failed ends the job red and names the run; never a quiet green.
         try:
-            lines = record(int(a.run), a.file) if a.cmd == "record" else backfill(a.since, a.file)
+            lines = (record(int(a.run), a.file) if a.cmd == "record" else backfill(a.since, a.file)
+                     if a.cmd == "backfill" else sweep(a.since or days_ago(SWEEP_DAYS), a.file))
         except RuntimeError as e:
             print(f"::error::{e}. Nothing was recorded; run this job again when GitHub answers.")
             return 2

@@ -4,6 +4,7 @@
 Run: python3 -m unittest discover -s scripts/ci -p 'test_ci_scope.py'   (ci.yml runs it)
 """
 import os
+import re
 import sys
 import unittest
 
@@ -167,6 +168,145 @@ class Inherit(unittest.TestCase):
         f2 = Fake({"/actions/runs/7": {"id": 7, "status": "in_progress"}})
         ok, why = cs.inherit("7", fetch=f2, sleep=lambda s: None, now=lambda: next(clock))
         self.assertFalse(ok, why)
+
+
+class PlansArePaperwork(unittest.TestCase):
+    """R-1076 (openspec/changes/plans-are-paperwork): plans are paperwork, and the guard watches the plan folder."""
+
+    def test_a_plan_push_is_paper(self):
+        for n in ("openspec/changes/plans-are-paperwork/proposal.md", "openspec/changes/x/.openspec.yaml",
+                  "openspec/config.yaml", "openspec/specs/test-trust/spec.md"):
+            self.assertEqual(cs.kind(n), "paper", n)
+        self.assertEqual(cs.classify(files("openspec/changes/x/tasks.md", "docs/changes/R-1076.json", "PROGRESS.md"))[0],
+                         "paper")
+
+    def test_a_plan_with_code_is_full(self):
+        self.assertEqual(cs.classify(files("openspec/changes/x/tasks.md", "scripts/ci/ci_scope.py"))[0], "full")
+        self.assertEqual(cs.classify([{"filename": "openspec/x.ts", "status": "renamed",
+                                       "previous_filename": "apps/mobile/src/x.ts"}])[0], "full")
+
+    def test_a_look_alike_folder_is_not_a_plan(self):
+        for n in ("openspecs/a.md", "apps/openspec/a.ts", "apps/mobile/src/openspec.ts"):
+            self.assertEqual(cs.kind(n), "full", n)
+
+    def test_the_guard_asks_git_for_the_plan_folder(self):
+        self.assertTrue(re.search(cs.GREP, "const p = join(ROOT, 'openspec', 'changes')"))
+        self.assertTrue(re.search(cs.GREP, "readFileSync('openspec/config.yaml')"))
+
+    def test_a_code_line_that_reads_a_plan_is_a_read(self):
+        self.assertIn("openspec/changes/x/tasks.md", cs.refs_in_line(
+            "apps/dashboard/test/a.test.ts", "const t = readFileSync(resolve(ROOT, 'openspec/changes/x/tasks.md'), 'utf8');"))
+        self.assertIn("openspec/", cs.refs_in_line("apps/mobile/test/b.test.ts", "walk(join(ROOT, 'openspec'))"))
+        self.assertIn("openspec/", cs.refs_in_line("deploy/panel/x.mjs", 'join(ROOT, "openspec", "specs", name)'))
+        self.assertIn("openspec/config.yaml", cs.refs_in_line("tools/x.sh", "cat ../../openspec/config.yaml"))
+
+    def test_a_comment_that_names_a_plan_is_not_a_read(self):
+        self.assertEqual(cs.refs_in_line("apps/x.ts", "// see openspec/changes/plans-are-paperwork"), set())
+        self.assertEqual(cs.refs_in_line("apps/x.ts", " * R-1076 (openspec/changes/x) explains why"), set())
+        self.assertEqual(cs.refs_in_line("tools/x.sh", "# openspec/changes/x/tasks.md"), set())
+        # critic B7: a note at the end of a code line cites a plan; it is not a read
+        self.assertEqual(cs.refs_in_line(".github/workflows/x.yml", "  timeout-minutes: 5  # R-1 (openspec/changes/x)"), set())
+        self.assertEqual(cs.refs_in_line("apps/x.ts", "const a = 1; // see openspec/changes/x/tasks.md"), set())
+        self.assertEqual(cs.refs_in_line("apps/x.tsx", "  {/* R-1: openspec/changes/x */}"), set())
+        self.assertEqual(cs.refs_in_line("tools/x.py", "x = 'openspec'  # a"), {"openspec/"})  # the read is before the note
+        self.assertEqual(cs.refs_in_line("tools/x.sh", "cat openspec/config.yaml # print the rules"), {"openspec/config.yaml"})
+        self.assertIn("openspec/", cs.refs_in_line("apps/x.test.ts", "glob.sync('openspec/**/*.md')"))  # a glob is no note
+
+    def test_a_plan_read_by_code_and_not_listed_fails_the_guard(self):
+        tracked = ["openspec/changes/x/tasks.md", "openspec/config.yaml", "apps/x.ts"]
+        self.assertEqual(cs.uncovered({"openspec/changes/x/tasks.md", "openspec/"}, tracked),
+                         {"openspec/changes/x/tasks.md", "openspec/"})
+        self.assertEqual(cs.uncovered({"openspec/changes/gone.md"}, tracked), set())  # no such file: no read
+
+    def test_every_top_level_folder_is_sorted(self):
+        tracked = [".github/workflows/ci.yml", "apps/mobile/src/a.ts", "docs/a.md", "openspec/config.yaml",
+                   "README.md", ".gitattributes"]
+        self.assertEqual(cs.unsorted_dirs(tracked), [])
+        self.assertEqual(cs.unsorted_dirs(tracked + ["newfolder/a.py", "newfolder/b/c.py"]), ["newfolder/"])
+        self.assertTrue(set(cs.PAPER_DIRS).isdisjoint(cs.CODE_DIRS))
+
+    def test_the_top_level_folders_of_17_dec_are_sorted(self):
+        # git ls-tree -d --name-only origin/main on 17 Dec 2026 (89f52bfc3)
+        tops = (".claude-plugin", ".github", ".maestro", "apps", "branding", "deploy", "docs", "marketing", "openspec",
+                "packages", "plugins", "scripts", "supabase", "tools")
+        self.assertEqual(cs.unsorted_dirs([t + "/x" for t in tops]), [])
+
+    def test_a_plan_push_after_a_robot_landing_borrows_the_robots_check(self):
+        # critic B1: the robot's own full check of a landed commit (workflow_dispatch on main) is borrowed like a push run
+        plan = {"status": "ahead", "files": files("openspec/changes/x/tasks.md")}
+        f = Fake({"/compare/before...sha": plan, "/compare/landed...sha": plan,
+                  "/actions/workflows/ci.yml/runs": {"workflow_runs": [
+                      {"id": 210, "head_sha": "merge", "event": "pull_request"},
+                      {"id": 200, "head_sha": "landed", "event": "workflow_dispatch"}]},
+                  "/actions/runs/200/jobs": {"jobs": [job("check")]}})
+        level, why, target = cs.decide("push", "before", "sha", "main", "250", fetch=f, sleep=lambda s: None)
+        self.assertEqual((level, target), ("light", "200"), why)
+        self.assertFalse(any("event=push" in p for p in f.asked))
+        self.assertFalse(any(p.startswith("/actions/runs/210") for p in f.asked))  # a pull request run is never read
+
+    def test_a_pull_request_run_is_never_borrowed(self):
+        plan = {"status": "ahead", "files": files("openspec/changes/x/tasks.md")}
+        f = Fake({"/compare/before...sha": plan, "/compare/merge...sha": plan,
+                  "/actions/workflows/ci.yml/runs": {"workflow_runs": [{"id": 200, "head_sha": "merge", "event": "pull_request"}]},
+                  "/actions/runs/200/jobs": {"jobs": [job("check")]}})
+        self.assertEqual(cs.decide("push", "before", "sha", "main", "250", fetch=f, sleep=lambda s: None)[0], "full")
+
+
+class PaperDriftLands(unittest.TestCase):
+    """R-1076: main moved only by paperwork (plans, notes, the fix-me list) never makes a green waiting branch test again.
+    A fix-me list save with no build check of its own (a GITHUB_TOKEN push) is as green as the commit below it."""
+
+    def setUp(self):
+        import land
+        self.land = land
+
+    def test_a_fix_list_save_with_no_check_is_green_when_the_commit_below_passed(self):
+        runs = {"tip": [], "mid": [{"status": "completed", "conclusion": "cancelled"}],
+                "code": [{"status": "completed", "conclusion": "success"}]}
+        self.assertEqual(self.land.main_check("tip", runs.get, {"tip": "mid", "mid": "code"}.get), "pass")
+
+    def test_only_the_fix_list_is_looked_past(self):
+        w = self.land.walk_past
+        self.assertTrue(w(["docs/qa/fix-me.json"]))
+        self.assertFalse(w(["docs/release/store-truth.json"]))  # critic B3: the store-claims check reads it
+        self.assertFalse(w(["docs/qa/fix-me.json", "apps/mobile/src/x.ts"]))
+        self.assertFalse(w([]))
+
+    def test_any_other_commit_with_no_check_is_not_green(self):
+        self.assertEqual(self.land.main_check("tip", {"tip": [], "code": []}.get, {"tip": "code"}.get), "no")
+        self.assertEqual(self.land.main_check("tip", {"tip": []}.get, {}.get), "no")
+
+    def test_a_running_check_is_waited_for(self):
+        self.assertEqual(self.land.main_check("tip", {"tip": [{"status": "in_progress"}]}.get, {}.get), "wait")
+        self.assertEqual(self.land.main_check("tip", {"tip": [], "code": [{"status": "queued"}]}.get,
+                                              {"tip": "code"}.get), "wait")
+
+    def test_a_red_check_is_not_green(self):
+        self.assertEqual(self.land.main_check("tip", {"tip": [], "code": [{"status": "completed", "conclusion": "failure"}]}.get,
+                                              {"tip": "code"}.get), "no")
+
+    def test_the_walk_ends(self):
+        asked = []
+        self.assertEqual(self.land.main_check("c0", lambda s: asked.append(s) or [], lambda s: s + "^"), "no")
+        self.assertEqual(len(asked), self.land.MAX_PAPER_WALK)
+
+    def test_the_robot_waits_for_main_instead_of_testing_again(self):
+        h = self.land.hold_for_main
+        self.assertEqual(h("rebase", "wait"), "wait")
+        self.assertEqual(h("rebase", "no"), "rebase")  # main red or unknown: test again
+        self.assertEqual(h("rebase", None), "rebase")  # code drift: test again
+        self.assertEqual(h("phones_red", "wait"), "phones_red")  # critic C3: red phones still show
+        self.assertEqual(h("rebase_land", "pass"), "rebase_land")
+        d = self.land.decide
+        self.assertEqual(d("pass", False, True, True, False, 0, 0), "rebase_land")
+        self.assertEqual(d("pass", False, True, False, False, 0, 0), "rebase")
+
+    def test_a_second_branch_never_lands_untested_on_a_main_this_run_moved(self):
+        a = self.land.after_move  # critic A1
+        self.assertEqual(a("rebase_land", "m1", "m1"), "rebase_land")
+        self.assertEqual(a("rebase_land", "m1", "m2"), "rebase")
+        self.assertEqual(a("land", "m1", "m2"), "land")  # a fast-forward push fails by itself when main moved
+        self.assertEqual(a("wait", "m1", "m2"), "wait")
 
 
 if __name__ == "__main__":

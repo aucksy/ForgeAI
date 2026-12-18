@@ -233,5 +233,42 @@ class Wiring(unittest.TestCase):
             self.assertIn("test_prepush_fast.py", f.read())
 
 
+class ReadsWhatThePushChanges(unittest.TestCase):
+    """F406 part 3 (R-1068): a step runs before the push when the push changes a file it reads, whatever its time."""
+    NAME = "Test-fault log rows are valid (R-928)"
+
+    def test_a_step_runs_when_the_push_changes_what_it_reads(self):
+        steps = [{"name": self.NAME, "needs": "python"}]
+        slow = {self.NAME: pf.HEAVY_S + 1}
+        todo, notes, _ = pf.pick_steps(steps, slow, paper=True, node="node", files=["docs/qa/test-faults.jsonl"])
+        self.assertEqual([s["name"] for s in todo], [self.NAME])
+        todo, notes, _ = pf.pick_steps(steps, slow, paper=True, node="node", files=["docs/CLAUDE-NOTES.md"])
+        self.assertEqual(todo, [])
+        self.assertTrue(pf.reads_changed("No Gaps card check", ["docs/changes/R-1068.json"]))
+        self.assertFalse(pf.reads_changed("No Gaps card check", ["docs/changesX.md"]))
+
+    def test_every_reads_name_is_a_quick_step(self):
+        names = {s["name"] for s in pf.quick_steps()}
+        for n in pf.READS:
+            self.assertIn(n, names, f"READS names {n!r}, which is not a quick step of ci.yml's check job")
+
+    def test_a_step_that_reads_a_change_but_runs_long_is_left_to_land_ci_with_a_note(self):
+        steps = [{"name": self.NAME, "needs": "python"}]
+        todo, notes, _ = pf.pick_steps(steps, {self.NAME: pf.READS_CAP_S + 1}, paper=True, node="node",
+                                       files=["docs/qa/test-faults.jsonl"])
+        self.assertEqual(todo, [])
+        self.assertIn("reads a file this push changes", notes[0][1])
+
+    def test_every_docs_file_a_quick_step_script_names_is_in_reads_or_named_not_read(self):
+        import re
+        lit = re.compile(r"""["'](docs/[\w./-]*)["']""")
+        for s in pf.quick_steps():
+            for m in sorted(set(re.findall(r"scripts/(?:ci/)?[\w./-]+\.(?:py|mjs)", s.get("run", "")))):
+                with open(os.path.join(ROOT, m), encoding="utf-8", errors="replace") as f:
+                    for p in lit.findall(f.read()):
+                        ok = pf.covers(pf.READS.get(s["name"], ()) + pf.NAMED_NOT_READ.get(s["name"], ()), [p])
+                        self.assertTrue(ok, f"{m} (step {s['name']!r}) names {p}: add it to READS or NAMED_NOT_READ")
+
+
 if __name__ == "__main__":
     unittest.main()

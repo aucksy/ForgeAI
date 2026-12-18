@@ -16,11 +16,15 @@ UAT work package 6 (17 Oct 2026): the cross-role journeys (qa-journeys.yml: memb
 live server, one business story per journey) must have passed too, by the same rules below. They
 joined the gate once two runs in a row were green: 38971884985 and 38975863786 on fb94a13.
 
+R-1069 (owner, 16 Dec 2026, F406 part 4) comes first: each phone lane starts from its NEWEST finished whole round
+on an ancestor, green or red; its red parts and the parts the changes since it touch must pass in partial runs on
+the release commit (nightly_lane). The paths below still count when that path does not apply.
+
 Each phone passes when ONE of these is true:
   1. A qa-device.yml run of that kind with conclusion "success" exists for the tagged commit itself.
   2. One passed on a recent first-parent ANCESTOR (up to MAX_WALK commits back),
      AND the ancestor -> tag diff touches ONLY things that never change the installed app:
-       - PROGRESS.md, CONTEXT.md, anything under docs/
+       - PROGRESS.md, CONTEXT.md, anything under docs/, notes/ or openspec/ (plans, R-1076)
        - unit tests (apps/mobile/test/**), the CI scripts (scripts/ci/**) and the journey tests
          (apps/dashboard/e2e-live/**: Playwright code that drives the admin app; never in the APK)
        - apps/mobile/app.json, where every changed line is the "version" line
@@ -29,11 +33,7 @@ Each phone passes when ONE of these is true:
      scripts, never in the APK) may change too, when a PARTIAL run on API 34 on the same phone passed on
      the release commit itself (the fixed parts, rerun). The journeys accept such a change only when no
      file they use changed (xj-*, run-journeys*, the shared sub-* flows).
-     T-13 (R-885, owner 4 Dec 2026: "I just don't want time wasted in incorrect test cases"): when no GREEN whole
-     run covers the commit, a FAILED whole run on such an ancestor counts too, when it failed ONLY on flows the
-     phone-test-only change after it fixed, and green partial runs on the release commit re-ran every red and
-     cancelled piece of it (one partial per piece, all its parts, same phone, API 34, no env row, no part skipped).
-     See t13_cover().
+     (T-13, R-885, the red-round path here, was folded into R-1069 on 17 Dec 2026: see nightly_lane().)
   3. A MANUAL run (workflow_dispatch) with the input skip_phone_gate=true. Tag pushes never skip.
 
 AND (14 Oct 2026) the build check (ci.yml: typecheck + unit tests + silent-catch ratchet) must have
@@ -82,7 +82,10 @@ PAPERWORK_FILES = {"PROGRESS.md", "CONTEXT.md", "CLAUDE.md"}  # CLAUDE.md: worki
 # None of these is built into the APK: notes, unit tests (vitest only), the CI check scripts and the
 # journey tests (Playwright for the admin app). R-407: HQ (the owner's own web panel, apps/hq + its Worker
 # deploy/hq) is never built into the APK either.
-PAPERWORK_DIRS = ("docs/", "apps/mobile/test/", "scripts/ci/", "apps/dashboard/e2e-live/", "apps/hq/", "deploy/hq/")
+# R-1076 (openspec/changes/plans-are-paperwork): plans (openspec/) and notes (notes/) are never built into anything
+# either; every ci_scope.PAPER_DIRS folder is here (test_phone_gate.PlansArePaperwork).
+PAPERWORK_DIRS = ("docs/", "notes/", "openspec/", "apps/mobile/test/", "scripts/ci/", "apps/dashboard/e2e-live/",
+                  "apps/hq/", "deploy/hq/")
 MAX_WALK = 25  # 13 Dec 2026 (owner blanket OK to change the gate): notes and card pushes after a run must not force a new run; every file in between is still checked
 QA_DIR = "apps/mobile/qa/"
 # R-375: what the release run says when a phone-test fix still needs its partial run (kind -> text).
@@ -150,6 +153,19 @@ def api_bytes(path):
 def job_log(job_id):
     """The whole log of one job of a run, as text."""
     return api_text(f"/repos/{REPO}/actions/jobs/{job_id}/logs")
+
+
+def job_log_or_none(job):
+    """The log of one job, or None when the job was cancelled or skipped and GitHub has no log for it (HTTP 404:
+    a job cancelled before a runner took it never writes one). Build find, 17 Dec 2026 (iPhone runs 50024339001 and
+    49818635680): reading such a job raised and blocked the check for good. A missing piece log already means every
+    part of that piece runs again (piece_red_parts, report_red_parts). Any other unreadable log still raises."""
+    try:
+        return job_log(job["id"])
+    except urllib.error.HTTPError as e:
+        if e.code == 404 and job.get("conclusion") in ("cancelled", "skipped"):
+            return None
+        raise
 
 
 def summary(ok, headline):
@@ -360,7 +376,8 @@ _CI_ANCESTOR = {}
 
 def ci_ancestor(sha):
     """R-898. (commit, run) of a green build check on the nearest first-parent ancestor that has one, when
-    everything after it is build paperwork (docs/, PROGRESS.md, CONTEXT.md, the app.json version line); else None.
+    everything after it is build paperwork (docs/, notes/, openspec/, PROGRESS.md, CONTEXT.md, the app.json version
+    line); else None.
     A red or running build check on that ancestor stops the walk (it does not cover)."""
     if sha in _CI_ANCESTOR:
         return _CI_ANCESTOR[sha]
@@ -457,8 +474,8 @@ def is_paperwork_path(name):
 
 
 def is_build_paperwork_path(name):
-    """R-898: what the build check (ci.yml) never needs to see again: notes and cards only."""
-    return name in PAPERWORK_FILES or name.startswith("docs/")
+    """R-898: what the build check (ci.yml) never needs to see again: notes, cards and (R-1076) plans."""
+    return name in PAPERWORK_FILES or name.startswith(("docs/", "notes/", "openspec/"))
 
 
 def running_runs(sha, kind):
@@ -484,16 +501,12 @@ def write_report(sha):
             json.dump({"sha": sha, **REPORT}, f)
 
 
-# ------------------------------------------------------------------ T-13 (R-885): finish a red round
+# ------------------------------------------------------------------ reading a whole round's pieces and logs
 
 PIECE = re.compile(r"^device-qa \((.+)\)$")
 FAIL_FAST = "[qa] FAIL FAST"
 FAILED_WORD = re.compile(r"\bFAILED\b")
 RETRY_SUMMARY = re.compile(r"\bFAILED TWICE \(the first try is kept in try1/\)")
-YAML_REF = re.compile(r"([A-Za-z0-9_.-]+\.yaml)")
-SKIPPED_PART = re.compile(r"\[qa\] PART \S+ SKIPPED \(partial run\)")
-
-
 def matrix_from_plan_log(text):
     """PURE. The pieces of a whole run ([{shard, parts, only, extra}, ...]) as its plan job printed them
     (qa-device.yml 'Plan the shards': cat matrix.json), or None."""
@@ -537,197 +550,25 @@ def failed_lines(text):
     return out
 
 
-def t13_pieces(jobs, matrix):
-    """PURE. (reason it cannot count or None, {shard: conclusion} of the pieces that did not pass) for the latest
-    attempt's jobs of a failed whole run. Strict: plan and build passed, every piece of the run's own matrix has a
-    job, each passed, failed or was cancelled (fail-fast), and at least one failed."""
-    if not matrix:
-        return "its plan job's log does not show the run's pieces", {}
-    by = {j.get("name"): j for j in jobs}
-    for name in ("plan", "build"):
-        if (by.get(name) or {}).get("conclusion") != "success":
-            return f"job {name} did not pass", {}
-    red = {}
-    for e in matrix:
-        shard = e.get("shard")
-        job = by.get(f"device-qa ({shard})")
-        if not job:
-            return f"piece {shard} has no job", {}
-        c = job.get("conclusion")
-        if c not in ("success", "failure", "cancelled"):
-            return f"piece {shard} ended '{c}'", {}
-        if c != "success":
-            red[shard] = c
-    if "failure" not in red.values():
-        return "no piece failed", {}
-    return None, red
-
-
-def removed_flows(paper, exists, allowed=None):
-    """PURE (13 Dec 2026, owner: no large-text tests). Phone-test flows the change deleted: a deleted flow never
-    runs again, so its old failure is explained by the change (the parts it was in still re-run green).
-    R-1050 (plan review A10): ONLY when the deletion is on record (`allowed`: names listed in
-    docs/qa/large-text-removed.json deleted_files); deleting any other red flow explains nothing.
-    allowed=None reads that record (removal_record())."""
-    allowed = removal_record() if allowed is None else allowed
-    return {p.rsplit("/", 1)[-1] for p in paper
-            if p.startswith(QA_DIR) and p.endswith(".yaml") and not exists(p) and p.rsplit("/", 1)[-1] in allowed}
-
-
 REMOVED_RECORD = "docs/qa/large-text-removed.json"
-def removal_record(root=None):
-    """The flow names whose deletion is on record: ONLY docs/qa/large-text-removed.json deleted_files[].path
-    (G5 review: most change cards mention some .yaml file, so 'a card names it' would explain away almost any red).
-    Unreadable record = nothing is on record."""
-    root = root or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    try:
-        with open(os.path.join(root, REMOVED_RECORD), encoding="utf-8") as f:
-            data = json.load(f)
-    except (OSError, ValueError):
-        return set()
-    return {str(d.get("path") or "").rsplit("/", 1)[-1] for d in data.get("deleted_files") or []
-            if isinstance(d, dict) and str(d.get("path") or "").endswith(".yaml")}
-
-
-def t13_failures(red, logs, reached):
-    """PURE. Problems (empty = none) with the failures of the red pieces: every FAILED line, in failed AND
-    cancelled pieces, must name a flow the phone-test change reaches (the changed flow itself, or one that runs it
-    as a sub-flow), and a failed piece must have at least one such line (else it is a runner fault)."""
-    out = []
-    for shard, concl in sorted(red.items()):
-        if shard not in logs:
-            out.append(f"the log of piece {shard} could not be read")
-            continue
-        fl = failed_lines(logs[shard])
-        if concl == "failure" and not fl:
-            out.append(f"piece {shard} failed without a FAILED line (an emulator or runner fault)")
-        for line in fl:
-            m = YAML_REF.search(line)
-            if not m:
-                out.append(f"piece {shard}: '{line[:90]}' names no flow")
-            elif m.group(1) not in reached:
-                out.append(f"piece {shard}: {m.group(1)} failed but the phone-test change did not touch it")
-    return out
-
-
-def t13_ok_partial(run):
-    """PURE. A partial run that may stand in for a piece: same API 34 phone as named, no env row, no skipped part."""
+def usable_partial(run):
+    """PURE. A partial run that may count: same API 34 phone as named, no env row, no skipped part (R-1069 reads
+    the skipped parts from its log instead: proved_parts)."""
     t = run.get("display_title") or ""
     return ", env " not in t and not run.get("skipped")
-
-
-FAILED_PART = re.compile(r"\[qa\] PART ([A-Za-z0-9_-]+) FAILED TWICE")
-
-
-def t13_rerun_parts(entry, log):
-    """PURE. The parts of one red piece a partial run must re-run (owner, 13 Dec 2026: "I do not want to run the
-    whole test ... change this"): the first part that failed twice and every part after it in the piece's own order
-    (fail-fast skipped those). Parts before it passed in the whole run. No readable failed part = the whole piece."""
-    order = []
-    for key in ("parts", "only", "extra"):
-        for x in str(entry.get(key) or "").replace(",", " ").split():
-            if x != "none" and x not in order:
-                order.append(x)
-    failed = {m.group(1).lower() for m in FAILED_PART.finditer(log or "")}
-    for i, part in enumerate(order):
-        if part.lower() in failed:
-            return set(order[i:])
-    return set(order)
-
-
-def t13_left(need, partials):
-    """PURE. The pieces ({shard: parts}) that no ONE usable green partial run fully re-ran, sorted. One run per
-    piece, so its parts run in their own order on one emulator, as in the whole run."""
-    sets = [partial_parts(r.get("display_title")) for r in partials if t13_ok_partial(r)]
-    return sorted(shard for shard, parts in need.items() if not any(parts <= s for s in sets))
-
-
-def failed_whole_runs(sha, kind):
-    """Whole qa-device.yml runs of this phone on `sha` that FAILED, newest first."""
-    data = api(f"/repos/{REPO}/actions/workflows/{QA_WORKFLOW}/runs?head_sha={sha}&status=failure&per_page=50")
-    return [r for r in data.get("workflow_runs", []) if r.get("conclusion") == "failure" and r.get("head_sha") == sha
-            and not journey_run(r.get("display_title")) and run_kind(r.get("display_title")) == kind]
 
 
 def run_jobs(run_id):
     return api(f"/repos/{REPO}/actions/runs/{run_id}/jobs?filter=latest&per_page=100").get("jobs", [])
 
 
-def t13_cover(cur, sha, kind, run):
-    """T-13 (R-885). (cur, run) when the FAILED whole run `run` on ancestor `cur` is finished by partial runs on
-    `sha`, else None (and PARTIAL_NEEDED says which runs to start, when only those are missing)."""
-    rid = run.get("id")
-    say(f"{kind}: whole run {rid} on {cur[:12]} failed; T-13: checking whether a phone-test fix explains it")
-    paper = only_paperwork(cur, sha)
-    if not isinstance(paper, list):
-        say(f"{kind}: T-13 does not apply: " + ("nothing in the phone test changed after it" if paper
-                                                 else "more than notes and phone-test files changed after it"))
-        return None
-    try:
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-        import flows_to_check as ftc
-        reached = set(ftc.flows_reached(list(paper))) | removed_flows(paper, os.path.exists)
-        jobs = run_jobs(rid)
-        plan = next((j for j in jobs if j.get("name") == "plan"), None)
-        matrix = matrix_from_plan_log(job_log(plan["id"])) if plan else None
-        bad, red = t13_pieces(jobs, matrix)
-        if bad:
-            say(f"{kind}: T-13 does not apply to run {rid}: {bad}")
-            return None
-        logs = {}
-        for j in jobs:
-            m = PIECE.match(j.get("name") or "")
-            if m and m.group(1) in red:
-                logs[m.group(1)] = job_log(j["id"])
-    except Exception as e:  # noqa: BLE001 strict: anything unreadable means the old rule (a whole run) applies
-        say(f"{kind}: T-13 could not read run {rid} ({e}); a whole run is needed")
-        return None
-    problems = t13_failures(red, logs, reached)
-    if problems:
-        say(f"{kind}: T-13 does not apply to run {rid}: " + "; ".join(problems[:5]))
-        return None
-    pieces = {e["shard"]: (t13_rerun_parts(e, logs.get(e["shard"])) if red.get(e["shard"]) == "failure"
-                           else piece_parts(e)) for e in matrix if e.get("shard") in red}
-    partials = green_partials(sha, kind)
-    for p in partials:
-        try:
-            text = "".join(job_log(j["id"]) for j in run_jobs(p["id"]) if (j.get("name") or "").startswith("device-qa"))
-        except Exception as e:  # noqa: BLE001 an unreadable partial proves nothing
-            say(f"{kind}: could not read partial run {p.get('id')} ({e}); it does not count")
-            text = None
-        p["skipped"] = text is None or bool(SKIPPED_PART.search(text))
-    usable = [p for p in partials if t13_ok_partial(p)]
-    left = t13_left(pieces, partials)
-    need = parts_needed(paper)
-    flows_left = unproven(need, usable) if need else []
-    if need is None:
-        say(f"{kind}: T-13 needs the map of changed flows to parts, which could not be read")
-        return None
-    if left or flows_left:
-        runs = [",".join(sorted(pieces[s], key=_part_order)) for s in left]
-        runs += sorted({min(need[f]) for f in flows_left})
-        PARTIAL_NEEDED[kind] = (f"T-13: the whole run {rid} on {cur[:12]} failed only on flows the phone-test fix changed "
-                                f"({', '.join(sorted(reached)[:5])}); finish it with green partial runs of '{QA_WORKFLOW}' on "
-                                f"{sha[:12]}, `profile` = {kind}, api 34, one run per line (they may run side by side): "
-                                + "; ".join(f"`only` = {r}" for r in runs))
-        say(f"{kind}: T-13: still to re-run on this commit: pieces {', '.join(left) or 'none'}; changed flows "
-            f"{', '.join(flows_left) or 'none'}")
-        return None
-    say(f"{kind}: T-13: whole run {rid} on {cur[:12]} failed only on flows the phone-test fix changed, and green "
-        f"partial runs on this commit re-ran its red and cancelled pieces ({', '.join(sorted(red))}) and the changed "
-        f"flows: it counts")
-    return cur, run
-
-
 # ------------------------------------------------------------------ R-1050: nightly-green commit + the changed parts
 # Owner, 13 Dec 2026 ("Yes, build it"): (1) release from the last NIGHTLY-GREEN commit plus tests for the changes
 # after it; (2) a red nightly blocks the next release until fixed; (3) a flaky test in a protected area retries once on
 # a fresh phone, then blocks. Plan review (A3-A8) made it strict:
-#   - per lane (default phone, owner phone, journeys) the base is the newest WHOLE run on main, green on its first
-#     attempt (a run made green by "Re-run failed jobs" is red then green, never plain green), on an ancestor;
-#   - every finished whole run of that lane on main after the base that is red needs, on the release commit, a green
-#     partial run (same phone) of the parts of exactly its red flows (journeys: a green journeys run); flows on the
-#     fix-me list outside the protected areas are reported, not required; an unreadable red run blocks;
+#   - (R-1069, 17 Dec 2026: the base per lane is now its NEWEST finished whole round, green or red, and its red
+#     parts must pass again on the release commit: see the R-1069 section below. Flows on the fix-me list outside
+#     the protected areas are still reported, not required.)
 #   - the changes base..release (release_scope.py, area map release_areas.json) must be covered by green partial runs
 #     on the release commit for BOTH phones; shared or native code, a file off the map, a common file, a flow no part
 #     runs = this path does not apply (a whole run is needed, the older paths below still count);
@@ -773,35 +614,6 @@ def plain_green(run):
     return run.get("conclusion") == "success" and int(run.get("run_attempt") or 1) == 1
 
 
-def nightly_base(runs, sha, anc):
-    """PURE. (base run or None, [runs after it that are red, or green only after a re-run]) among the FINISHED runs of
-    one lane (newest first) on ancestors of `sha`. Cancelled and running runs say nothing."""
-    reds = []
-    for r in runs:
-        if r.get("status") != "completed" or r.get("conclusion") not in ("success",) + RED_END:
-            continue
-        if not anc(r.get("head_sha"), sha):
-            continue
-        if plain_green(r):
-            return r, reds
-        reds.append(r)
-    return None, reds
-
-
-def need_from_reds(red_flows, pmap, fixme, cfg):
-    """PURE. (parts to re-run, fix-me flows only reported) for a red nightly's red flows. A flow on the fix-me list
-    outside the protected areas does not need fixing for the release; a protected flow always does. A red flow no part
-    runs is '?<flow>', which no partial run can cover (the gate blocks)."""
-    import release_scope as rs
-    parts, reported = set(), []
-    for f in sorted(red_flows):
-        if f in fixme and not rs.is_protected_flow(f, cfg):
-            reported.append(f)
-            continue
-        parts |= set(pmap.get(f) or {f"?{f}"})
-    return parts - rs.RETIRED_PARTS, reported
-
-
 def first_try(run):
     """PURE. The run ended on its first attempt (no "Re-run failed jobs")."""
     return int(run.get("run_attempt") or 1) == 1
@@ -814,11 +626,13 @@ def covered_by(parts, partials, strict=()):
     strict = {p.lower() for p in strict}
     ran, ran_first = set(), set()
     for r in partials:
-        if t13_ok_partial(r):
-            got = {p.lower() for p in partial_parts(r.get("display_title"))}
+        if usable_partial(r):
+            # R-1069: the parts the run PROVED when the gate read its log (the chain parts the runner ran first,
+            # minus a part it skipped), else the parts its name lists.
+            got = {p.lower() for p in (r["proved"] if "proved" in r else partial_parts(r.get("display_title")))}
             ran |= got
             if first_try(r):
-                ran_first |= got
+                ran_first |= got - {p.lower() for p in r.get("flaky", ())}
     return sorted(p for p in parts if p.lower() not in (ran_first if p.lower() in strict else ran))
 
 
@@ -913,52 +727,422 @@ def release_scope_of(base, sha):
     return _SCOPE[(base, sha)]
 
 
-def failed_partials(sha, kind):
-    data = api(f"/repos/{REPO}/actions/workflows/{QA_WORKFLOW}/runs?head_sha={sha}&status=failure&per_page=50")
-    return [r for r in data.get("workflow_runs", []) if r.get("conclusion") == "failure" and r.get("head_sha") == sha
-            and partial_kind(r.get("display_title")) == kind]
+# ------------------------------------------------------------------ R-1069: each part's newest result (F406 part 4)
+# Owner, 16 Dec 2026: "Everything should be optimized to take least amount of time during these cloud runs and these
+# testing without compromising the accuracy." A phone lane starts from its NEWEST finished whole round on an ancestor,
+# green or red (R-1050 took the newest round green on its first try: 8 of 37 rounds since 26 Nov, so it was often days
+# old and the changes after it needed a whole new round). Whole rounds run every part to its end (qa-device.yml no
+# longer sets QA_FAILFAST), so a u-part's own green end line in a red piece's log says it passed (piece_red_parts);
+# every other part of a red piece, a red chain part's whole chain, and the canary after a cancelled round run again.
+# Those parts, and the parts the changes since the round touch (release_scope), must pass in partial runs on the
+# release commit, at most RERUN_RUNS side by side per phone; every other part counts from the round. Replaces the
+# plain-green base, the reds-after-base loop and the T-13 path (R-885).
+SKIPPED_NAME = re.compile(r"\[qa\] PART (\S+) SKIPPED \(partial run\)")
+FLAKY_NAME = re.compile(r"\[qa\] FLAKY ([A-Za-z0-9_-]+):")
+RERUN_RUNS = 3  # partial runs per phone at once: each builds the app, and the account runs 20 jobs at once
+RUN_MINUTES_MAX = 240  # one re-run longer than this (a piece stops at 330 min) = a whole round is quicker
+# Minutes per part, to pack the re-runs: qa_shards.PART_MINUTES; for the whole run's own parts the shard times (the
+# A..R chain ~128 min over its 22 parts, run from part A; shard 2's seven parts ~57 min; W 16 min).
+CHAIN_MINUTES = 128.0
+OLD_MINUTES = {"w": 16.0, **{p: 57.0 / 7 for p in "br inv invf p0 m uh ur".split()}}
+UNKNOWN_MINUTES = 10.0
+
+
+def round_order(run):
+    """PURE. Sort key, newest code first: the round's commit time, then when the round was made."""
+    return ((run.get("head_commit") or {}).get("timestamp") or "", run.get("created_at") or "")
+
+
+# run-device-qa.sh upart() ends every u-part with one line of its own: green "PART <U> PASSED on its first try"
+# (R-1069) or "FLAKY <U>:", red "PART <U> FAILED TWICE" or "NO RETRY <U>:". A part with no green end did not pass:
+# it crashed, or it is a NO_RETRY part, or it is not a u-part, or the round is older than R-1069 (critic 5, 6).
+UPART_GREEN = re.compile(r"\[qa\] (?:PART ([A-Za-z0-9_-]+) PASSED on its first try|FLAKY ([A-Za-z0-9_-]+):)")
+UPART_RED = re.compile(r"\[qa\] (?:PART ([A-Za-z0-9_-]+) FAILED TWICE|NO RETRY ([A-Za-z0-9_-]+):)")
+UPART_CALL = re.compile(r"\bupart (\w+) ")  # the parts the runner runs through upart() (upart_names)
+# A1 (critic round 2, 17 Dec 2026): upart() leaves the run's own status as it was when a u-part ends red (the part goes
+# on UPART_REDS instead), so the runner's last lines say whether anything OUTSIDE the u-parts failed: the start-up (the
+# owner phone's font scale), an old part, a fixture, the run's gyms, the end-of-run crash scan. A green end line of a
+# red piece is proof only when that line says 0; no such line = the runner did not finish (no crash scan ran).
+OUTSIDE_LINE = re.compile(r"\[qa\] status outside the u-parts: (\d+)")
+NOT_FOUND = re.compile(r"\[qa\] COMMAND NOT FOUND")  # critic round 3: the runner could not find a command or function
+# D5 (owner, 17 Dec 2026: "let's ensure that's not happening"): a round whose report job failed re-runs the parts that
+# job's log names, not a whole round. The report job (qa-device.yml `report`) fails on its own for: more than 2
+# start-state resets in the round ("N start-state resets in this round (more than 2)": every part of each piece with a
+# "START-STATE RESET n:" line runs again), a part no piece ran ("SHARD CHECK FAILED: parts never run: X Y"), and a
+# piece whose evidence is wrong ("SHARD CHECK FAILED: shard S ..."; a piece that did not pass is left to
+# piece_red_parts). "A shard failed" only repeats the red pieces; "shard check: every shard finished green" says its
+# own checks passed (a later upload failed). Any other cause, or resets with no part check in the log (older rounds:
+# that step ran only when the reset step passed), = only a whole round can tell.
+# A2 (critic round 2): the job log also prints each step's script, so "A shard failed (see its summary)" is in the
+# log whenever that step started; only the part check's own output (CHECK_OK or a CHECK_LINE) says it ran. B2: when a
+# report step before the check failed (the evidence did not arrive), or no piece's shard-done.txt arrived, the check's
+# lines name every part: that is no cause, so only a whole round (or "Re-run failed jobs" on the round) can tell.
+REPORT_JOB = "report"
+REPORT_LOG = "@report"  # round_reader's key for the report job's log (no piece is named with an "@")
+REPORT_STEPS = "@report-steps"  # round_reader's key for {step name: conclusion} of the report job (jobs API)
+EVIDENCE_STEPS = ("Checkout", "Get every shard's evidence", "Gather it as qa-out/<shard>/")
+RESET_STEP = "At most 2 start-state resets in the round"
+# Critic round 3: the report steps that may fail and still name their cause in the log (the part check's own lines;
+# an upload after the checks); the reset step only with its own count line (RESETS_RED). Any other failed step = None.
+MAY_FAIL_STEPS = ("Every shard green, every part run", "Upload the labels", "Upload all the evidence in one download")
+RESETS_RED = re.compile(r"\d+ start-state resets in this round \(more than 2\)")
+RESET_LINE = re.compile(r"\[qa\] START-STATE RESET \d+:")
+CHECK_LINE = re.compile(r"SHARD CHECK FAILED: (.*?)\s*$", re.M)
+NEVER_RAN = re.compile(r"^parts never run: (.+)$")
+SHARD_BAD = re.compile(r"^shard (\S+) ")
+NO_DONE = re.compile(r"^shard (\S+) has no shard-done\.txt")
+CHECK_OK = "shard check: every shard finished green and ran every part"
+
+
+def round_pieces(jobs, matrix):
+    """PURE. (why the round says nothing, or None; {shard: (conclusion, ran again)}) from a finished whole round's
+    latest jobs. Only a plan or build job that did not pass (or no readable plan) says nothing (critic 4). A piece
+    with no job, or that ended another way, is "unknown": all its parts run again. 'ran again' = its latest job is a
+    later attempt: its first try was red (plan review A8: red then green is never plain green)."""
+    if not matrix:
+        return "its plan job's log does not show the round's pieces", {}
+    by = {j.get("name"): j for j in jobs}
+    for name in ("plan", "build"):
+        if (by.get(name) or {}).get("conclusion") != "success":
+            return f"job {name} did not pass", {}
+    out = {}
+    for e in matrix:
+        job = by.get(f"device-qa ({e.get('shard')})") or {}
+        c = job.get("conclusion")
+        out[e.get("shard")] = (c if c in ("success", "failure", "cancelled", "timed_out") else "unknown",
+                               int(job.get("run_attempt") or 1) > 1)
+    return None, out
+
+
+def piece_red_parts(listed, concl, again, log):
+    """PURE. The parts of one piece to run again. None when it passed on its first try. Else EVERY part of it, except
+    a part with its own green end line and no red one, in a piece that failed by itself on its first try with a
+    readable log. A runner check with no FAILED word still makes its u-part red, so a green end line is a real pass
+    (critic 5, 6: the qa-labels rows cannot say this)."""
+    held = {p.lower() for p in listed}
+    if concl == "success" and not again:
+        return set()
+    if concl != "failure" or again or log is None:
+        return held
+    # A1 (critic round 2): the runner finished and nothing outside its u-parts failed (a crash scan finding, the
+    # profile, a fixture), else no green end line is proof: every part runs again.
+    if OUTSIDE_LINE.findall(log) != ["0"] or NOT_FOUND.search(log):
+        return held
+    green = {(m.group(1) or m.group(2)).lower() for m in UPART_GREEN.finditer(log)}
+    red = {(m.group(1) or m.group(2)).lower() for m in UPART_RED.finditer(log)}
+    # D3 (self-review 17, 17 Dec 2026): a piece that failed while every part shows its own green end failed outside
+    # its parts (more than 2 start-state resets on its phone: the runner sets status=1): every part runs again.
+    return (held - (green - red)) or held
+
+
+def report_red_parts(log, pieces, matrix, logs):
+    """PURE. D5: the parts a round's failed report job names, or None when only a whole round can tell: no log; a
+    report step before the part check did not pass, or no piece's evidence arrived (B2: the check then names every
+    part, which is no cause); no line of the part check itself (A2: the log also prints the step's script, so "A shard
+    failed" proves nothing); a failed report step the log does not explain (critic round 3); a cause this check does
+    not know. A piece that did not pass is left to piece_red_parts.
+    logs: {shard: log} of the pieces (round_reader reads them all when the round had resets), plus REPORT_STEPS."""
+    if log is None:
+        return None
+    steps = logs.get(REPORT_STEPS)
+    if steps is not None and any(steps.get(s) != "success" for s in EVIDENCE_STEPS):
+        return None
+    for s, c in (steps or {}).items():  # critic round 3: a failed step the log does not explain
+        if c not in ("success", "skipped") and s not in MAY_FAIL_STEPS and not (
+                s == RESET_STEP and RESETS_RED.search(log)):
+            return None
+    by = {e.get("shard"): e for e in matrix}
+    lines = [m.group(1) for m in CHECK_LINE.finditer(log)]
+    if CHECK_OK not in log and not lines:
+        return None
+    # B2: no shard's evidence arrived (the 0- pieces, canary and affected, are no shards of the check: critic round 3)
+    held = {s for s, e in by.items() if piece_parts(e) - {"none"} and not str(s).startswith("0-")}
+    if held and held <= {m.group(1) for m in map(NO_DONE.match, lines) if m}:
+        return None
+    need = set()
+    for line in lines:
+        never, bad = NEVER_RAN.match(line), SHARD_BAD.match(line)
+        if never:
+            need |= {p.lower() for p in never.group(1).split()}
+        elif bad and bad.group(1) in by:
+            if pieces.get(bad.group(1)) == ("success", False):
+                need |= piece_parts(by[bad.group(1)])
+        else:
+            return None
+    if RESETS_RED.search(log):
+        for e in matrix:
+            plog = logs.get(e.get("shard"))
+            if plog is None or RESET_LINE.search(plog):
+                need |= piece_parts(e)
+    return {p.lower() for p in need} - {"none"}
+
+
+def round_red_parts(run, pieces, matrix, logs):
+    """PURE. The parts a finished round needs again, or None when only a whole round can tell. When its report job
+    failed (round_reader keeps that job's log under REPORT_LOG), the parts that log names are added (D5, owner 17 Dec
+    2026); a cause it does not know = None. A round that is not green with no red piece and no failed report job =
+    None (critic 1). A red or unknown part of the A..R chain brings the whole chain (later chain parts ran on its broken
+    state, critic 2)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import flows_to_check as ftc
+    need, explained = set(), False
+    for e in matrix:
+        c, again = pieces.get(e.get("shard"), ("unknown", False))
+        need |= piece_red_parts(sorted(piece_parts(e)), c, again, logs.get(e.get("shard")))
+    if REPORT_LOG in logs:
+        rep = report_red_parts(logs[REPORT_LOG], pieces, matrix, logs)
+        if rep is None:
+            return None
+        need |= rep
+        explained = True
+    if not need and not explained and run.get("conclusion") != "success":
+        return None
+    if need & set(ftc.CHAIN):
+        need |= set(ftc.CHAIN)
+    return need
+
+
+def newest_round(runs, sha, anc, read):
+    """(base round or None, (pieces, matrix, logs) / None when plain green / the error text when it could not be
+    read, the canary parts stopped rounds add, notes) for one phone lane. The base is the newest round (round_order)
+    on an ancestor of `sha` that ended green, red or timed out and whose plan and build jobs passed. Every cancelled
+    round newer than the base adds the canary parts (its red canary may have stopped it; critic 3). read(run) ->
+    (jobs, matrix, {shard: log})."""
+    import qa_shards
+    notes, canary = [], set()
+    for r in sorted(runs, key=round_order, reverse=True):
+        c = r.get("conclusion")
+        if r.get("status") != "completed" or c not in ("success", "cancelled") + RED_END:
+            continue
+        if not anc(r.get("head_sha"), sha):
+            continue
+        if c == "cancelled":
+            canary |= set(qa_shards.CANARY.split())
+            notes.append(f"round {r.get('id')} was cancelled: {qa_shards.CANARY} must pass again")
+            continue
+        if plain_green(r):
+            return r, None, canary, notes
+        try:
+            jobs, matrix, logs = read(r)
+        except Exception as e:  # noqa: BLE001 the newest round cannot be skipped unread: the gate blocks, naming it
+            return r, f"{type(e).__name__}: {e}", canary, notes
+        why, pieces = round_pieces(jobs, matrix)
+        if why:
+            notes.append(f"round {r.get('id')}: {why}")
+            continue
+        return r, (pieces, matrix, logs), canary, notes
+    return None, None, canary, notes
+
+
+_ROUNDS = {}
+
+
+def round_reader(run):
+    """(jobs, matrix, {shard: log}) of a finished whole round: the logs of its pieces that did not pass; when its
+    report job failed, that job's log (key REPORT_LOG), its steps' conclusions (key REPORT_STEPS) and, when that log
+    says the round had more than 2 start-state resets, the logs of its other pieces too (D5). An unreadable log raises:
+    the gate names the round as unreadable and starts nothing ("re-check", critic 9). Read once per run attempt (B5:
+    the release check's wait reads again every PHONE_POLL_SECONDS for hours; a finished attempt never changes, and
+    "Re-run failed jobs" makes a new attempt, read afresh)."""
+    key = (run.get("id"), int(run.get("run_attempt") or 1))
+    if key not in _ROUNDS:
+        _ROUNDS[key] = _read_round(run)
+    return _ROUNDS[key]
+
+
+def _read_round(run):
+    jobs = run_jobs(run["id"])
+    plan = next((j for j in jobs if j.get("name") == "plan"), None)
+    matrix = matrix_from_plan_log(job_log(plan["id"])) if plan else None
+    logs = {}
+    for j in jobs:
+        m = PIECE.match(j.get("name") or "")
+        if m and (j.get("conclusion") != "success" or int(j.get("run_attempt") or 1) > 1):
+            logs[m.group(1)] = job_log_or_none(j)
+    rep = next((j for j in jobs if j.get("name") == REPORT_JOB), None)
+    if run.get("conclusion") != "success" and rep and rep.get("conclusion") == "failure":
+        logs[REPORT_LOG] = job_log(rep["id"])
+        logs[REPORT_STEPS] = {s.get("name"): s.get("conclusion") for s in rep.get("steps") or []}
+        if RESETS_RED.search(logs[REPORT_LOG]):
+            for j in jobs:
+                m = PIECE.match(j.get("name") or "")
+                if m and m.group(1) not in logs:
+                    logs[m.group(1)] = job_log_or_none(j)
+    elif run.get("conclusion") != "success" and (rep or {}).get("conclusion") != "success":
+        # Critic round 3: a report job that timed out, was cancelled or is missing ran no part check this gate can
+        # trust: an empty log names no cause (report_red_parts), so only a whole round can tell.
+        logs[REPORT_LOG] = ""
+        logs[REPORT_STEPS] = {s.get("name"): s.get("conclusion") for s in (rep or {}).get("steps") or []}
+    return jobs, matrix, logs
+
+
+def ran_parts(named, log, uparts=()):
+    """PURE. The parts a GREEN partial run proved: the parts its name lists, plus every A..R chain part the runner
+    ran first for a named chain part that cannot start alone (run-device-qa.sh: only=r runs A ... R; the same lists as
+    flows_to_check CHAIN / ALONE, checked equal by test_flow_tools.py), minus the parts it skipped ("[qa] PART BR
+    SKIPPED (partial run)": a server function missing), minus a u-part (`uparts`, upart_names) with no green end
+    line of its own in the log (A3, critic round 2: a deleted or moved call line runs nothing and the run stays
+    green). An unreadable log (None), or a skipped name that is not one of those parts, proves nothing."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import flows_to_check as ftc
+    if log is None or NOT_FOUND.search(log):  # critic round 3: a command the runner could not find proves nothing
+        return set()
+    out = {p.lower() for p in named}
+    for p in list(out):
+        if p in ftc.CHAIN and p not in ftc.ALONE:
+            out |= set(ftc.CHAIN[:ftc.CHAIN.index(p)])
+    for m in SKIPPED_NAME.finditer(log):
+        s = m.group(1).lower().replace("-", "")
+        if s not in out:
+            return set()
+        out.discard(s)
+    green = {(m.group(1) or m.group(2)).lower() for m in UPART_GREEN.finditer(log)}
+    red = {(m.group(1) or m.group(2)).lower() for m in UPART_RED.finditer(log)}
+    return {p for p in out if p not in uparts or (p in green and p not in red)}
+
+
+def upart_names(text=None):
+    """The parts the runner runs through upart() (lower case): the checkout's run-device-qa.sh unless `text`."""
+    if text is None:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import flows_to_check as ftc
+        text = (ftc.QA / "run-device-qa.sh").read_text(encoding="utf-8")
+    return {n.lower() for n in UPART_CALL.findall(text)}
+
+
+_PROVED = {}
+
+
+def proved_parts(run):
+    """(the parts a green partial run proved: ran_parts over its device-qa job logs; the parts that passed only on the
+    runner's own second try: "FLAKY <U>:"), read once per run."""
+    rid = run.get("id")
+    if rid not in _PROVED:
+        try:
+            log = "".join(job_log(j["id"]) for j in run_jobs(rid) if (j.get("name") or "").startswith("device-qa"))
+            ups = upart_names()
+        except Exception as e:  # noqa: BLE001 an unreadable partial (or runner) proves nothing
+            say(f"could not read partial run {rid} ({e}); it proves nothing")
+            log, ups = None, ()
+        _PROVED[rid] = (ran_parts(partial_parts(run.get("display_title")), log, ups),
+                        {m.group(1).lower() for m in FLAKY_NAME.finditer(log or "")})
+    return _PROVED[rid]
+
+
+def pack_runs(parts, k=RERUN_RUNS):
+    """PURE. The `only` lists that run these parts soonest, at most k side by side: every A..R chain part in ONE run
+    (the runner runs the chain from part A up to the last one named), then every other part, longest first, onto the
+    run that ends first. None when one run would take over RUN_MINUTES_MAX: a whole round is quicker then."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import flows_to_check as ftc
+    import qa_shards
+
+    def minutes(p):
+        return qa_shards.PART_MINUTES.get(p) or OLD_MINUTES.get(p) or UNKNOWN_MINUTES
+
+    parts = sorted({p.lower() for p in parts}, key=_part_order)
+    if not parts:
+        return []
+    runs = []  # [minutes, [parts]]
+    chain = [p for p in parts if p in ftc.CHAIN]
+    if chain:
+        last = max(ftc.CHAIN.index(p) for p in chain)
+        runs.append([CHAIN_MINUTES * (last + 1) / len(ftc.CHAIN), chain])
+    for p in sorted((p for p in parts if p not in ftc.CHAIN), key=lambda p: (-minutes(p), _part_order(p))):
+        if len(runs) < k:
+            runs.append([minutes(p), [p]])
+        else:
+            low = min(runs, key=lambda r: r[0])
+            low[0] += minutes(p)
+            low[1].append(p)
+    if max(r[0] for r in runs) > RUN_MINUTES_MAX:
+        return None
+    return [",".join(sorted(r[1], key=_part_order)) for r in runs]
+def journeys_lane(sha):
+    """R-1050, R-1069. The newest finished journeys run on an ancestor (round_order): green on its first try = the
+    base. Red, green only after a re-run, or changes since it that reach the journeys = a green journeys run is needed
+    on the release commit (or a paperwork-only commit just before it); a red one not fixed goes to NIGHT_BLOCK."""
+    done = [r for r in lane_runs("journeys") if r.get("status") == "completed"
+            and r.get("conclusion") in ("success",) + RED_END]
+    base = next((r for r in sorted(done, key=round_order, reverse=True) if is_ancestor(r.get("head_sha"), sha)), None)
+    if not base:
+        return False, "journeys: no finished journeys run on main covers this commit"
+    red = not plain_green(base)
+    say(f"journeys: newest finished run {base['id']} on {base['head_sha'][:12]}: " + ("red" if red else "green"))
+    sc = release_scope_of(base["head_sha"], sha)
+    if not red and not sc["journeys"]:
+        return True, base
+    js = near(green_runs, sha, "journeys")
+    if js:
+        return True, js[0]
+    if red:
+        NIGHT_BLOCK.append(f"journeys: run {base['id']} on main is red; a green journeys run on {sha[:12]} fixes it")
+    return False, "journeys: " + ("; ".join(sc["journeys"][:3]) or f"run {base['id']} is red") + ": run them on this commit"
 
 
 def nightly_lane(sha, lane, fixme, cfg):
-    """R-1050. (True, run) when this lane is covered by its nightly-green base and the release's partial runs, else
-    (False, why). Adds unfixed red nightlies to NIGHT_BLOCK."""
+    """R-1050, R-1069. (True, run) when this lane covers the release commit, else (False, why). Red parts of the
+    lane's newest finished round not passed again on the release commit go to NIGHT_BLOCK (they block every path).
+    REPORT['partial'][lane] = the partial runs to start ("only1;only2", at most RERUN_RUNS), "" = a whole round."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import flows_to_check as ftc
-    base, reds = nightly_base(lane_runs(lane), sha, is_ancestor)
-    if not base:
-        return False, f"{lane}: no whole run on main green on its first attempt covers this commit"
-    say(f"{lane}: nightly-green base {base['head_sha'][:12]}: run {base['id']} ({base.get('html_url')})")
-    sc = release_scope_of(base["head_sha"], sha)
+    import release_scope as rs
     if lane == "journeys":
-        if reds or sc["journeys"]:
-            js = near(green_runs, sha, "journeys")
-            if reds and not js:
-                NIGHT_BLOCK.append(f"journeys: red run {reds[0]['id']} on main after the nightly-green base; a green "
-                                   f"journeys run on {sha[:12]} fixes it")
-            if not js:
-                return False, "journeys: " + ("; ".join(sc["journeys"][:3]) or "red nightly") + ": run them on this commit"
-            return True, js[0]
-        return True, base
+        return journeys_lane(sha)
+    base, info, canary, notes = newest_round(lane_runs(lane), sha, is_ancestor, round_reader)
+    for n in notes[:6]:
+        say(f"{lane}: passed over {n}")
+    if not base:
+        return False, f"{lane}: no finished whole round on main covers this commit"
+    if isinstance(info, str):
+        UNREAD.append(lane)
+        NIGHT_BLOCK.append(f"{lane}: round {base['id']} ({base.get('html_url')}) on main could not be read ({info}); "
+                           "run the release check again")
+        return False, f"{lane}: round {base['id']} could not be read"
     pmap = ftc.part_map()
-    need, reported = set(), []
-    for r in reds:
-        rf = run_red_flows(r)
-        if rf is None:
-            NIGHT_BLOCK.append(f"{lane}: red run {r['id']} ({r.get('html_url')}) on main after the nightly-green base; "
-                               f"its red flows could not be read")
-            continue
-        p, rep = need_from_reds(rf, pmap, fixme, cfg)
-        reported += rep
-        say(f"{lane}: red run {r['id']} after the base: flows {', '.join(sorted(rf)[:8]) or 'none (machine only)'}")
-        need |= p
-    if reported:
-        say(f"{lane}: red only on fix-me flows (reported, not required): {', '.join(sorted(set(reported)))}")
+    red = set()
+    if info:
+        red = round_red_parts(base, *info)
+    whole_round = red is None
+    red = ((red or set()) | canary) - rs.RETIRED_PARTS
+    known = set(ftc.expected_order())
+    gone = sorted(p for p in red if known and p not in known)
+    if gone:
+        say(f"{lane}: red parts this commit no longer has (not needed): {', '.join(gone)}")
+        red -= set(gone)
+    say(f"{lane}: newest finished round {base['id']} on {base['head_sha'][:12]} ({base.get('html_url')}): "
+        + ("red outside its pieces (its report job names no cause this check knows, or the pieces' evidence did not "
+           "reach it): only a whole round can tell; "
+           f"'Re-run failed jobs' on round {base['id']} re-runs only that job (about 5 minutes) and may clear it"
+           if whole_round else
+           "red parts " + ",".join(sorted(red, key=_part_order)) if red else "nothing red"))
+    sc = release_scope_of(base["head_sha"], sha)
+    rn = sc.get("runner")  # D15 (owner 17 Dec 2026): each check says how the test-runner edits since the base count
+    say(f"{lane}: test-runner edits since {base['head_sha'][:12]}: " + (
+        f"{rn['part_only']} in named parts ({', '.join(rn['parts']) or 'none'}), {rn['shared_n']} in shared lines, "
+        f"{rn['comments']} comments only" + (f"; shared: {'; '.join(rn['shared'][:3])}" if rn["shared"] else "")
+        if rn else "none"))
     partials = near(green_partials, sha, lane)
+    for p in partials:
+        p["proved"], p["flaky"] = proved_parts(p)
     strict = protected_parts(pmap, cfg)
-    red_left = covered_by(need, partials, strict)
-    if red_left:
-        NIGHT_BLOCK.append(f"{lane}: the red nightly flows need a green partial run on {sha[:12]} (profile {lane}) "
-                           f"of parts {','.join(sorted(red_left))}")
+    touched_fixme = [f for f in sc["flows"] if f in fixme]
+    want = set(sc["parts"]) | red | {p for f in touched_fixme for p in pmap.get(f, set())}
+    left = covered_by(want, partials, strict)
+    runs = None if sc["whole"] or whole_round else pack_runs(left)
+    REPORT["partial"][lane] = ";".join(runs or [])
+    todo = ("green partial runs on " + sha[:12] + f" (profile {lane}), side by side: "
+            + "; ".join(f"`only` = {x}" for x in runs) if runs else f"a green whole round on {sha[:12]} (profile {lane})")
+    red_left = covered_by(red, partials, strict)
+    if whole_round:
+        NIGHT_BLOCK.append(f"{lane}: round {base['id']} on main is red outside its pieces (its report job names no "
+                           f"cause this check knows, or the evidence did not reach it); {todo} fixes it ('Re-run failed "
+                           f"jobs' on round {base['id']} re-runs only its failed jobs, its report job in about 5 "
+                           "minutes, and may clear it)")
+    elif red_left:
+        why = (f"round {base['id']} on main is red in parts {','.join(red_left)}" if set(red_left) - canary else
+               f"a newer round on main was cancelled, so its canary parts {','.join(red_left)} must pass again")
+        NIGHT_BLOCK.append(f"{lane}: {why}; {todo} fix it")
     # G5 review: one retry then block is checked BEFORE anything can return (also when a whole run is needed).
     twice = protected_repeat(red_attempts(near(failed_partials, sha, lane), partials), cfg)
     if twice:
@@ -966,48 +1150,77 @@ def nightly_lane(sha, lane, fixme, cfg):
         return False, f"{lane}: protected flow(s) red twice on this commit: {', '.join(twice)}"
     if sc["whole"]:
         return False, f"{lane}: the changes since {base['head_sha'][:12]} need a whole run: " + "; ".join(sc["whole"][:4])
-    touched_fixme = [f for f in sc["flows"] if f in fixme]
-    want = set(sc["parts"]) | need | {p for f in touched_fixme for p in pmap.get(f, set())}
-    left = covered_by(want, partials, strict)
+    if whole_round:
+        return False, f"{lane}: round {base['id']} is red outside its pieces (its report job): a whole round is needed"
     if left:
-        REPORT["partial"][lane] = ",".join(sorted(left, key=_part_order))
-        PARTIAL_NEEDED[lane] = (f"R-1050: run '{QA_WORKFLOW}' on {sha[:12]} with `profile` = {lane}, `only` = "
-                                f"{REPORT['partial'][lane]} (the parts the changes since the nightly-green "
-                                f"{base['head_sha'][:12]} touch, and any red nightly flows)")
+        PARTIAL_NEEDED[lane] = (f"R-1069: run '{QA_WORKFLOW}' on {sha[:12]}: {todo} (the red parts of round "
+                                f"{base['id']} and the parts the changes since {base['head_sha'][:12]} touch)")
         return False, f"{lane}: no green partial run on this commit ran {', '.join(left[:8])}"
-    say(f"{lane}: the changes since {base['head_sha'][:12]} touch parts {', '.join(sorted(want)) or 'none'}"
+    say(f"{lane}: the changes since {base['head_sha'][:12]} touch parts {', '.join(sorted(sc['parts'])) or 'none'}"
         f" (areas {', '.join(sc['areas']) or 'none'}; protected {', '.join(sc['protected']) or 'none'}); "
-        + ("green partial runs on this commit ran them" if want else "nothing to re-run"))
+        + ("green partial runs on this commit ran them and the red parts" if want else "nothing to re-run"))
     return True, base
 
 
+NIGHT_LANES = []  # the lanes that did not cover the release commit (the report names them: release_preflight starts
+# their runs); a lane whose newest round could not be read is "re-check", which starts nothing (critic 9)
+UNREAD = []
+
+
 def nightly_path(sha):
-    """R-1050. True when every nightly lane covers the release commit. Fills NIGHT_BLOCK / FIXME_BLOCK."""
+    """R-1050. True when every nightly lane covers the release commit. Fills NIGHT_BLOCK / FIXME_BLOCK / NIGHT_LANES."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import fix_me
     import release_scope as rs
     NIGHT_BLOCK.clear()
     FIXME_BLOCK.clear()
+    NIGHT_LANES.clear()
+    UNREAD.clear()
     data = fix_me.load()
-    for l in fix_me.report_lines(data, fix_me.today_ist()):
+    # R-1075: the Android release reads only the android part of the fix list (iPhone: ios_gate; panel: deploy_gate).
+    for l in fix_me.report_lines(data, fix_me.today_ist(), "android"):
         say(l)
-    FIXME_BLOCK.extend(fix_me.blockers(data, fix_me.today_ist()))
+    FIXME_BLOCK.extend(fix_me.blockers(data, fix_me.today_ist(), "android"))
     cfg = rs.load_areas()
-    fixme = fix_me.listed(data)
+    fixme = fix_me.listed(data, "android")
     ok = True
     for lane in NIGHTLY_LANES:
         good, what = nightly_lane(sha, lane, fixme, cfg)
         if not good:
             say(f"R-1050 path: {what}")
+            NIGHT_LANES.append("re-check" if lane in UNREAD else lane)
             ok = False
     return ok and not NIGHT_BLOCK and not FIXME_BLOCK
 
 
-def ios_gate(sha):
-    """R-1050 (plan review A4), before TestFlight: an iPhone whole run (ios.yml) green on its first attempt on an
-    ancestor on main, and no finished iPhone whole run red after it. Exit 0 = pass."""
+def ios_fixme_blocks():
+    """R-1075: the iPhone part of the fix list (kind iphone): its lines are printed and its blockers stop the
+    TestFlight upload (an iPhone entry older than 7 days; a protected iPhone flow red then green twice in 7 days).
+    The Android and panel parts never block TestFlight."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import fix_me
+    data = fix_me.load()
+    today = fix_me.today_ist()
+    for l in fix_me.report_lines(data, today, "iphone"):
+        if not l.startswith("BLOCKS: "):  # each block is said once, as the error line below
+            say("iPhone: " + l)
+    out = fix_me.blockers(data, today, "iphone")
+    for b in out:
+        say("::error::iPhone: " + b)
+    if out:
+        say("iPhone: " + fix_me.FIX_STEPS)
+    return out
+
+
+def ios_gate(sha):
+    """R-1050, R-1069, before TestFlight: the newest finished iPhone whole run (ios.yml) on an ancestor on main, red
+    or green (was: green on its first try, and any red after it blocked: "fix it first"). Its red names, and every
+    name the changes since it reach, need an iPhone trial green on its first try on the release commit (or a
+    paperwork-only commit just before it); shared or native code needs a whole iPhone run there. Exit 0 = pass."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import flows_to_check as ftc
     import nightly
+    blocks = ios_fixme_blocks()  # R-1075: printed first; they block whatever the runs below say
     runs = []
     for page in range(1, LANE_PAGES + 1):
         got = api(f"/repos/{REPO}/actions/workflows/{nightly.IOS_WORKFLOW}/runs?branch=main&per_page=100&page={page}"
@@ -1015,21 +1228,110 @@ def ios_gate(sha):
         runs += [r for r in got if nightly.lane_of(r) == "iphone"]
         if len(got) < 100:
             break
-    runs.sort(key=lambda r: r.get("created_at") or "", reverse=True)
-    base, reds = nightly_base(runs, sha, is_ancestor)
+    base, red, notes = ios_round(runs, sha, is_ancestor, ios_reader)
+    for n in notes[:6]:
+        say(f"iPhone: passed over {n}")
     if not base:
-        say(f"::error::iPhone: no whole run on main green on its first attempt covers {sha[:12]}")
+        say(f"::error::iPhone: no finished iPhone whole run on main covers {sha[:12]}")
         return 1
-    if reds:
-        say(f"::error::iPhone: whole run {reds[0]['id']} on main after the green run {base['id']} is red: fix it first")
+    if isinstance(red, str):
+        say(f"::error::iPhone: whole run {base['id']} on main could not be read ({red}); run the check again")
         return 1
-    say(f"iPhone: whole run {base['id']} green on {base['head_sha'][:12]}, nothing red after it")
+    red = set(red) | {ftc.IOS_NEEDS[n] for n in red if n in ftc.IOS_NEEDS}
+    say(f"iPhone: newest finished whole run {base['id']} on {base['head_sha'][:12]}: "
+        + ("red names " + ", ".join(sorted(red)) if red else "nothing red"))
     # G5 review: no unchecked code to TestFlight. What changed after that run decides what must run again.
     heads = paperwork_heads(sha)
     sc = release_scope_of(base["head_sha"], sha)
-    ok, why = ios_cover(sc, heads, runs, ios_trials(heads))
+    ok, why = ios_cover(sc, heads, runs, ios_trials(heads), red)
     say(("" if ok else "::error::") + why)
-    return 0 if ok else 1
+    return 0 if ok and not blocks else 1
+
+
+IOS_GROUP_LINE = re.compile(r"^([a-z0-9-]+) ,([A-Za-z0-9,_-]*),\s*$")
+STAMP = re.compile(r"^\d{4}-\d\d-\d\dT[\d:.]+Z ")
+
+
+def ios_groups_from_log(text):
+    """PURE. {group: [names]} as the build job's "Check groups (R-963)" step printed them ("gym ,ios-gate-qr,...,")."""
+    out = {}
+    for raw in (text or "").splitlines():
+        m = IOS_GROUP_LINE.match(STAMP.sub("", raw.strip()))
+        if m:
+            out[m.group(1)] = [n for n in m.group(2).split(",") if n]
+    return out
+
+
+def ios_round_red(jobs, groups, logs):
+    """PURE. (why the run says nothing, or None; the names to run again) for a finished iPhone whole run. It says
+    nothing when its build job did not pass (the 15-minute set-up failures) or a group has no job or ended another
+    way. A group that did not pass, or ran again, needs ALL its names (1 to 5 names; critic 11: a name can miss its
+    verdict line when an earlier step it leans on failed)."""
+    by = {j.get("name"): j for j in jobs}
+    if (by.get("build") or {}).get("conclusion") != "success":
+        return "its build job did not pass", set()
+    if not groups:
+        return "its build job's log does not show the check groups", set()
+    need = set()
+    for g, names in groups.items():
+        job = by.get(f"checks ({g})") or {}
+        c = job.get("conclusion")
+        if c not in ("success", "failure", "cancelled", "timed_out"):
+            return f"group {g} " + (f"ended '{c}'" if c else "has no job"), set()
+        again = int(job.get("run_attempt") or 1) > 1
+        if c == "success" and not again:
+            continue
+        need |= set(names)  # critic 11: a name can fail to run without a verdict line, so the whole group
+    return None, need
+
+
+def ios_round(runs, sha, anc, read):
+    """(base run or None, red names / the error text when it could not be read, notes): the newest iPhone whole run
+    (round_order) on an ancestor of `sha` that ended green, red or timed out and says something (ios_round_red).
+    read(run) -> (jobs, groups, {group: log})."""
+    notes = []
+    for r in sorted(runs, key=round_order, reverse=True):
+        if r.get("status") != "completed" or r.get("conclusion") not in ("success",) + RED_END:
+            continue
+        if not anc(r.get("head_sha"), sha):
+            continue
+        if plain_green(r):
+            return r, set(), notes
+        try:
+            jobs, groups, logs = read(r)
+        except Exception as e:  # noqa: BLE001 the newest run cannot be skipped unread: the gate blocks, naming it
+            return r, f"{type(e).__name__}: {e}", notes
+        why, red = ios_round_red(jobs, groups, logs)
+        if why:
+            notes.append(f"run {r.get('id')}: {why}")
+            continue
+        return r, red, notes
+    return None, set(), notes
+
+
+def ios_reader(run):
+    """(jobs, groups, {group: log}) of a finished iPhone whole run: the logs of its groups that did not pass."""
+    jobs = run_jobs(run["id"])
+    build = next((j for j in jobs if j.get("name") == "build"), None)
+    # Build find (17 Dec 2026, run 50024339001): a build job that did not pass may have no log at all (cancelled
+    # early: HTTP 404). Such a run says nothing (ios_round_red), so its log is never read; reading it blocked the
+    # check for good.
+    ok = bool(build) and build.get("conclusion") == "success"
+    groups = ios_groups_from_log(job_log(build["id"])) if ok else {}
+    if not ok:
+        return jobs, groups, {}
+    logs = {}
+    for j in jobs:
+        m = re.match(r"^checks \((.+)\)$", j.get("name") or "")
+        if m and j.get("conclusion") != "success":
+            logs[m.group(1)] = job_log_or_none(j)
+    return jobs, groups, logs
+
+
+def failed_partials(sha, kind):
+    data = api(f"/repos/{REPO}/actions/workflows/{QA_WORKFLOW}/runs?head_sha={sha}&status=failure&per_page=50")
+    return [r for r in data.get("workflow_runs", []) if r.get("conclusion") == "failure" and r.get("head_sha") == sha
+            and partial_kind(r.get("display_title")) == kind]
 
 
 # R-1067: a trial the landing robot started ends with " [land <key>]"; the names never include it.
@@ -1047,11 +1349,11 @@ def ios_trials(heads):
     return out
 
 
-def ios_cover(sc, heads, whole_runs, trials):
+def ios_cover(sc, heads, whole_runs, trials, red=()):
     """PURE. (ok, why) for the iPhone. Shared or native code, a file off the map, or an iPhone flow no trial name
     runs (sc['ios_whole']) needs an iPhone whole run green on its first attempt on the release commit or a
-    paperwork-only commit just before it; otherwise every trial name the changes reach (sc['ios']) needs a trial
-    run green on its first attempt there."""
+    paperwork-only commit just before it; otherwise every trial name the changes reach (sc['ios']) and every red name
+    of the base run (`red`, R-1069) needs a trial run green on its first attempt there."""
     if sc.get("ios_whole"):
         w = [r for r in whole_runs if r.get("head_sha") in heads and plain_green(r)]
         if w:
@@ -1063,11 +1365,12 @@ def ios_cover(sc, heads, whole_runs, trials):
         m = IOS_TRIAL_TITLE.match(r.get("display_title") or "")
         if m and r.get("status") == "completed" and plain_green(r):
             ran |= set(m.group(1).replace(",", " ").split())
-    left = sorted(set(sc.get("ios") or []) - ran)
+    want = set(sc.get("ios") or []) | set(red)
+    left = sorted(want - ran)
     if left:
         return False, (f"iPhone: no iPhone trial green on its first try on {heads[0][:12]} ran {', '.join(left)}: run "
                        f"ios.yml with `only` = {','.join(left)}")
-    return True, ("iPhone: trial runs on this commit ran " + ", ".join(sorted(sc.get("ios") or [])) if sc.get("ios")
+    return True, ("iPhone: trial runs on this commit ran " + ", ".join(sorted(want)) if want
                   else "iPhone: the changes reach no iPhone flow")
 
 
@@ -1174,7 +1477,8 @@ def main():
 def gate(sha):
     if not (ci_runs(sha) or ci_ancestor(sha)):
         ci_dispatch(sha)  # R-898: start the build check now, so it runs while the phone runs are waited for
-    # R-1050: the nightly-green path first; a red nightly not fixed and the fix-me list's blockers stop every path.
+    # R-1050, R-1069: the newest-round path first; a red round not fixed and the fix-me list's blockers stop every
+    # path.
     PARTIAL_NEEDED.clear()
     REPORT["partial"] = {}
     why = owner_recheck(sha)
@@ -1185,19 +1489,29 @@ def gate(sha):
         REPORT["missing"] = ["owner recheck"]
         summary(False, "**Blocked.** " + msg)
         return 1
-    if nightly_path(sha):
+    passed = nightly_path(sha)
+    deadline = time.time() + PHONE_WAIT_SECONDS
+    while (not passed and NIGHT_BLOCK and not FIXME_BLOCK and time.time() < deadline
+           and any(running_runs(sha, lane) for lane in NIGHT_LANES if lane in NIGHTLY_LANES)):
+        say(f"R-1069: partial runs are still going on {sha[:12]}; looking again in {PHONE_POLL_SECONDS} s")
+        time.sleep(PHONE_POLL_SECONDS)
+        PARTIAL_NEEDED.clear()
+        REPORT["partial"] = {}
+        passed = nightly_path(sha)
+    if passed:
         if not ci_ok(sha):
-            summary(False, "**Blocked.** The nightly-green path passed, but the build check did not pass on this commit.")
+            summary(False, "**Blocked.** The newest-round path passed, but the build check did not pass on this commit.")
             return 1
-        summary(True, "Phone test **passed** (R-1050): the newest nightly whole runs (default phone, owner phone, "
-                      "journeys) are green on an ancestor, and green partial runs on this commit ran every part the "
-                      "changes after them touch. Build check passed too.")
+        summary(True, "Phone test **passed** (R-1069): the newest finished whole rounds (default phone, owner "
+                      "phone) and journeys run on an ancestor count, and green partial runs on this commit ran their "
+                      "red parts and every part the changes after them touch. Build check passed too.")
         return 0
     if NIGHT_BLOCK or FIXME_BLOCK:
-        msg = "R-1050: " + "; ".join(NIGHT_BLOCK + FIXME_BLOCK)
+        msg = "R-1069: " + "; ".join(NIGHT_BLOCK + FIXME_BLOCK)
         print("::error::" + msg, flush=True)
         lines.append(msg)
-        REPORT["missing"] = ["nightly"]
+        # R-1069: name the lanes, so release_preflight starts their runs ("fix-me list" starts nothing: it needs a fix).
+        REPORT["missing"] = list(NIGHT_LANES) + (["fix-me list"] if FIXME_BLOCK else [])
         summary(False, "**Blocked.** " + msg)
         return 1
     nightly_partial = dict(REPORT["partial"])
@@ -1251,7 +1565,7 @@ def gate(sha):
             parts.append(f"Or, quicker: {PARTIAL_NEEDED[k]}.")
     for k, v in nightly_needed.items():
         if v != PARTIAL_NEEDED.get(k):
-            parts.append(f"Or (R-1050, nightly-green path): {v}.")
+            parts.append(f"Or (R-1069, newest-round path): {v}.")
         REPORT["partial"].setdefault(k, nightly_partial.get(k, ""))
     msg = " ".join(parts) + " Then re-run this release."
     print("::error::" + msg, flush=True)
@@ -1280,12 +1594,6 @@ def cover(sha, kind):
         prun = green_runs(cur, kind)
         if not prun:
             say(f"{kind}: no passing phone test on {cur[:12]} ({step} back)")
-            if kind in PHONES:
-                red = failed_whole_runs(cur, kind)
-                if red:
-                    found = t13_cover(cur, sha, kind, red[0])
-                    if found:
-                        return found
             continue
         r = prun[0]
         say(f"{kind}: phone test passed on {cur[:12]} ({step} back): run {r['id']} ({r['html_url']}); checking the diff")

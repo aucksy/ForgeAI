@@ -1,0 +1,74 @@
+{
+  "id": "R-1076",
+  "title": "Plans are paperwork: a plan push never re-tests waiting changes",
+  "lane": "standard",
+  "family": "NEW-FOLDER-UNSORTED: openspec/ was code to every paperwork list (F406 change 7a)",
+  "findings": [
+    "openspec/changes/plans-are-paperwork",
+    "F406"
+  ],
+  "approved_by": "",
+  "status": "done",
+  "session_id": "5d3e1b9a-34c0-4ea0-a861-70bfbfb4716e",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/land.yml",
+    "docs/LANDING.md",
+    "docs/TIME-LOST/other-time-lost.md",
+    "docs/changes/R-1076.json",
+    "openspec/changes/plans-are-paperwork/.openspec.yaml",
+    "openspec/changes/plans-are-paperwork/tasks.md",
+    "openspec/changes/plans-are-paperwork/verify.md",
+    "scripts/ci/ci_scope.py",
+    "scripts/ci/land.py",
+    "scripts/ci/phone_gate.py",
+    "scripts/ci/release_scope.py",
+    "scripts/ci/test_ci_scope.py",
+    "scripts/ci/test_phone_gate.py"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "CI scripts only; no app code",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/plans-are-paperwork/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/plans-are-paperwork/review.md (goldfish-critic, 17 Dec 2026)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Before the code edit (tests only, 17 Dec 2026): test_ci_scope 'FAILED (failures=5, errors=11)'; test_phone_gate.PlansArePaperwork 'FAILED (failures=4)'. After: 37 tests OK; PlansArePaperwork OK; guard 52 read, 0 not covered, 0 folders unsorted."
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "CI run 50042666698 green on land/c7a-paperwork f2468b09e; guard '0 top-level folders in neither list (R-1076)'"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "no screen: no picture review"
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "verify.md, PASS 32 FAIL 0 (fresh verifier, 17 Dec 2026; 3.4 and 3.5 live windows open, proven by tests)"
+    },
+    "G7_delivered": {
+      "done": true,
+      "evidence": "LANDED f2468b09e by land.yml run 50053364427; plan pushes A fae8b31ac (ci 50057001007, land 50077942934) and B 64be90a41 (ci 50078171431 light, land 50082163118)"
+    }
+  },
+  "escapes": []
+}

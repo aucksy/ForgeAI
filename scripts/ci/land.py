@@ -9,8 +9,10 @@ every branch); .github/workflows/land.yml runs this script after every CI run an
   green, main inside the branch       -> main is fast-forwarded to that exact commit (no merge commit, no force),
                                          the workflows a push to main would have started are started, branch deleted
   green, main moved on by paperwork    -> rebase, land at once, then ci.yml is started on main for the landed commit
-    only (ci_scope.is_paper) and main's  (the R-887 rule: paperwork is never read by a test)
-    tip is green
+    only (ci_scope.is_paper: notes,      (the R-887 rule: paperwork is never read by a test). R-1076: a fix-me list
+    plans) and main's tip is green       save with no check of its own counts as the commit below it; while main's
+                                         check runs the robot waits (land.yml starts again when it passes); once
+                                         this run has moved main, a later branch is rebased and tested instead
   green, main moved on by code         -> rebase onto main, push the branch, start ci.yml on it (a GITHUB_TOKEN push
                                          starts no workflow), land on the next green
   red                                  -> main untouched, the branch stays for its owner; the summary says why
@@ -19,8 +21,10 @@ every branch); .github/workflows/land.yml runs this script after every CI run an
   rebase conflict                      -> stop, say so, branch kept
   docs/LAND-PAUSED.md on main          -> nothing lands but land/release-* (a release between his approval and the
                                          tag: only its version bump lands)
-  a fault-log lock owed past 7 days    -> held (R-993): only a branch that builds an overdue lock, a release branch or
-                                         a "Fixes red:" tip lands (owed_hold)
+  a fault-log lock owed past 7 days    -> held (R-993) when the branch's own files touch the lock's area (app code
+                                         or phone tests; app or server code or JS test files; cards; checks; every
+                                         file for other causes; wait-guard); a branch that builds an overdue lock, a
+                                         release branch or a "Fixes red:" tip lands (owed_hold, test_faults.lock_area)
   phone tests (R-1067)                 -> a branch whose own diff touches apps/mobile/src, apps/dashboard/src,
                                          apps/mobile/qa or .maestro/ios: flows_to_check.py --json (from main, on the
                                          branch's files) names its Android parts (both phones; a whole run when broad
@@ -228,14 +232,19 @@ def emergency_reason(message):
 
 
 # R-993 (owner, 11 Dec 2026, "go with all 5 of your picks"): a fault-log lock may stay owed 7 days at most; after that
-# the robot lands nothing else until it is built. A branch that builds one of the overdue locks (its log gives that row
-# a lock commit) still lands, and so do release branches and red-main fixes ("Fixes red: <run>" on the tip).
+# the robot holds the branches it touches until it is built. wait-guard (R-1073, F406 decision 39, 17 Dec 2026): an
+# overdue lock holds only a branch whose own files touch its area (test_faults.lock_area: app code or phone tests;
+# app or server code or JS test files; cards; checks; every file for other causes), so the work that builds locks
+# keeps landing.
+# A branch that builds one of the overdue locks (its log gives that row a lock commit) still lands, and so do release
+# branches and red-main fixes ("Fixes red: <run>" on the tip).
 FAULT_LOG = "docs/qa/test-faults.jsonl"
 FIXES_RED_RE = re.compile(r"(?i)Fixes red:\s*#?\d+")
 
 
-def owed_hold(main_rows, branch_rows, branch, tip_message, today):
-    """None, or why this branch is held. PURE."""
+def owed_hold(main_rows, branch_rows, branch, tip_message, today, paths=None):
+    """None, or why this branch is held. PURE. paths: the branch's own changed files (merge-base..head); None (not
+    known) holds for every overdue lock, as before wait-guard."""
     import test_faults as tf
     late = tf.overdue(main_rows, today)
     if not late or is_release_branch(branch) or FIXES_RED_RE.search(tip_message or ""):
@@ -243,10 +252,16 @@ def owed_hold(main_rows, branch_rows, branch, tip_message, today):
     built = {r.get("id") for r in branch_rows if tf.SHA_RE.match(str(r.get("lock", "")))}
     if any(r["id"] in built for r in late):
         return None
-    names = "; ".join(f"{r['id']} ({r['cause']}, owed by {r['lock'][5:]}, due {tf.owed_due(r)})" for r in late[:6])
-    return (f"held: {len(late)} fault-log lock(s) owed past 7 days: {names}{' ...' if len(late) > 6 else ''}. "
-            "Build one (the check, then its commit as the row's lock in docs/qa/test-faults.jsonl) on this branch or "
-            "on its own land branch; this branch lands once none is overdue.")
+    if paths is not None:
+        late = [r for r in late if tf.holds(r, paths)]
+        if not late:
+            return None
+    names = "; ".join(f"{r['id']} ({r['cause']}, owed by {r['lock'][5:]}, due {tf.owed_due(r)}, holds branches that "
+                      f"change {tf.AREA_NAMES[tf.lock_area(r)]})" for r in late[:6])
+    return (f"held: {len(late)} fault-log lock(s) owed past 7 days touch this branch: {names}"
+            f"{' ...' if len(late) > 6 else ''}. Build one (the check, then its commit as the row's lock in "
+            "docs/qa/test-faults.jsonl) on this branch or on its own land branch; this branch lands once none that "
+            "touches it is overdue.")
 
 
 def remap_locks(text, mapping):
@@ -386,6 +401,20 @@ def gate_phones(action, phones):
     return action
 
 
+def hold_for_main(action, main_state):
+    """PURE. R-1076: main moved only by paperwork and main's build check is still going ('wait'): wait for it (land.yml
+    starts again when it passes) instead of testing the branch again. Runs after gate_phones, so red phones still
+    show as phones_red."""
+    return "wait" if action == "rebase" and main_state == "wait" else action
+
+
+def after_move(action, start_main, main_now):
+    """PURE. R-1076 (critic A1): every action was worked out against main as it was when this robot run started.
+    Once this run has moved main (it landed a branch), a later "rebase and land at once" would put two changes on
+    main that were never tested together: it becomes a plain rebase, so the branch is tested with the new main."""
+    return "rebase" if action == "rebase_land" and main_now != start_main else action
+
+
 def stale_runs(runs, key):
     """PURE. Runs of another change key still queued or running on the branch: they test an older push."""
     out = []
@@ -443,7 +472,17 @@ def phone_plan(mb, head):
         git("worktree", "remove", "--force", wt, check=False)
 
 
-def branch_runs(branch, workflow):
+def workflow_runs(workflow):
+    """The 100 newest runs of one workflow: one API call per robot run, shared by every branch (the GET memo)."""
+    return api(f"/repos/{REPO}/actions/workflows/{workflow}/runs?per_page=100").get("workflow_runs", [])
+
+
+def branch_runs(branch, workflow, alone=False):
+    """This branch's runs of one workflow, from the 100 newest runs of that workflow. A branch with none there, or
+    alone=True, is asked for on its own (its runs are older than the newest 100, or it has none yet)."""
+    mine = [] if alone else [r for r in workflow_runs(workflow) if r.get("head_branch") == branch]
+    if mine:
+        return mine
     q = urllib.parse.quote(branch, safe="")
     return api(f"/repos/{REPO}/actions/workflows/{workflow}/runs?branch={q}&per_page=100").get("workflow_runs", [])
 
@@ -465,25 +504,41 @@ def phones_state(branch, head, main_sha, deadline=None):
     if deadline and time.time() > deadline:
         return {**none, "key": key, "verdict": "wait", "later": True}
     items = phone_items(phone_plan(mb, head), key)
-    runs = {wf: branch_runs(branch, wf) for wf in (QA_WF, IOS_WF, JOURNEYS_WF)}
-    red_ids = {r["id"] for rs in runs.values() for r in rs if r.get("conclusion") == "cancelled"
-               and (r.get("display_title") or "").endswith(f"[land {key}]") and failed_jobs(r["id"])}
-    results = {i["id"]: item_result(i, runs[i["workflow"]], red_ids) for i in items}
+    used = {i["workflow"] for i in items}
+    runs = {wf: branch_runs(branch, wf) if wf in used else [r for r in workflow_runs(wf) if r.get("head_branch") == branch]
+            for wf in (QA_WF, IOS_WF, JOURNEYS_WF)}
+
+    def read(runs):
+        red_ids = {r["id"] for rs in runs.values() for r in rs if r.get("conclusion") == "cancelled"
+                   and (r.get("display_title") or "").endswith(f"[land {key}]") and failed_jobs(r["id"])}
+        return {i["id"]: item_result(i, runs[i["workflow"]], red_ids) for i in items}
+
+    results = read(runs)
+    # R-1068 (plan review C3): an item read as missing or cancelled once is about to be started, and the shared list
+    # holds only the 100 newest runs of a workflow; so first ask GitHub for this branch's own runs of that workflow.
+    again = {i["workflow"] for i in items if results[i["id"]][0] in ("missing", "retry")}
+    if again:
+        runs.update({wf: branch_runs(branch, wf, alone=True) for wf in again})
+        results = read(runs)
     stale = [r for rs in runs.values() for r in stale_runs(rs, key)]
     return {"key": key, "items": items, "results": results, "verdict": phones_verdict(results), "stale": stale}
 
 
 def journeys_busy():
-    rs = api(f"/repos/{REPO}/actions/workflows/{JOURNEYS_WF}/runs?per_page=30").get("workflow_runs", [])
+    # R-1068 (plan review C4): read fresh; another robot run may have started a journeys run a moment ago
+    rs = api(f"/repos/{REPO}/actions/workflows/{JOURNEYS_WF}/runs?per_page=30", fresh=True).get("workflow_runs", [])
     return any(r.get("status") != "completed" for r in rs)
 
 
-def start_phones(st, lines, budget):
-    """Cancel old-key runs, then start every missing or cancelled-once item; one journeys start per robot run."""
+def start_phones(st, lines, budget, start=True):
+    """Cancel old-key runs, then (start=True) start every missing or cancelled-once item; one journeys start per robot
+    run. start=False (the API budget is low, R-1068): cancel only."""
     ph, b = st["phones"], st["branch"]
     for r in ph["stale"]:
         api(f"/repos/{REPO}/actions/runs/{r['id']}/cancel", {})
         say(lines, f"  {b}: cancelled run {r['id']} ({r.get('display_title')}): it tests an older push")
+    if not start:
+        return
     for it in ph["items"]:
         if ph["results"][it["id"]][0] not in ("missing", "retry"):
             continue
@@ -496,11 +551,11 @@ def start_phones(st, lines, budget):
         say(lines, f"  {b}: started {it['workflow']} \"{it['title']}\"")
 
 
-def start_phones_safely(st, lines, budget):
+def start_phones_safely(st, lines, budget, start=True):
     """R-1067 task 6.2: start one branch's phone runs. An error is that branch's alone: said, never raised, so one
     branch whose phone start fails never stops the robot for every other land/ branch."""
     try:
-        start_phones(st, lines, budget)
+        start_phones(st, lines, budget, start=start)
         return True
     except Exception as e:  # noqa: BLE001
         msg = f"{st['branch']}: the phone tests could not start ({type(e).__name__}: {e})"
@@ -524,22 +579,69 @@ def git_ok(*args):
 REPO = os.environ.get("GITHUB_REPOSITORY", "aucksy/ForgeAI")
 
 
-def api(path, body=None, method=None):
+# F406 part 3 (faster-check, R-1068): GitHub gives this robot's token about 1,000 API calls an hour for the whole repo,
+# and a robot run starts at every push to a land/ branch and at the end of every build check and phone run. So one
+# robot run reads each GET once (the memo, emptied at the start of every sweep and after any write), counts its calls,
+# keeps the "left this hour" number GitHub sends, and starts no phone run when that number is low.
+API = {"calls": 0, "left": None}
+_GET_MEMO = {}
+LOW_API_LEFT = 100  # under this many calls left this hour a robot run starts no phone run (landing goes on)
+PARK_BELOW_LEFT = 300  # under this many calls left, a land branch with no push for 3 days waits for a timer run
+PARK_AFTER_S = 72 * 3600
+
+
+def api(path, body=None, method=None, fresh=False):
+    """fresh=True: read GitHub again even when this robot run read the same list before (a run another robot run
+    may have just started)."""
+    m = method or ("POST" if body is not None else "GET")
+    if m == "GET" and not fresh and path in _GET_MEMO:
+        return _GET_MEMO[path]
+    if m != "GET":
+        _GET_MEMO.clear()  # a write can change what the next read says
     tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or ""
-    req = urllib.request.Request("https://api.github.com" + path, method=method or ("POST" if body is not None else "GET"),
+    req = urllib.request.Request("https://api.github.com" + path, method=m,
                                  data=None if body is None else json.dumps(body).encode(),
                                  headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
                                           "User-Agent": "land-robot", **({"Authorization": f"Bearer {tok}"} if tok else {})})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
+            API["calls"] += 1
+            left = str((getattr(r, "headers", None) or {}).get("X-RateLimit-Remaining") or "")
+            if left.isdigit():
+                API["left"] = int(left)
             raw = r.read()
-            return json.loads(raw) if raw else {}
+            out = json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
-        # R-1067 task 6.2: GitHub's answer says WHY it refused (a 422 names the input or the ref)
+        # R-1067 task 6.2: GitHub's answer says WHY it refused (a 422 names the input or the ref); it still costs a call
+        API["calls"] += 1
         body = (e.read() or b"").decode("utf-8", "replace")[:500]
         print(f"::error::GitHub {e.code} on {req.get_method()} {path.split('?')[0]}: {body}", flush=True)
         e.msg = f"{e.msg}: {body}"
         raise
+    if m == "GET":
+        _GET_MEMO[path] = out
+    return out
+
+
+def api_budget_low():
+    """True when GitHub said fewer than LOW_API_LEFT calls are left this hour."""
+    return API["left"] is not None and API["left"] < LOW_API_LEFT
+
+
+def parked(branch, age_s, event, left):
+    """PURE. Only when GitHub says fewer than PARK_BELOW_LEFT calls are left this hour: a land branch with no push for
+    PARK_AFTER_S is read only by the timer's robot runs (event "schedule"), so the robot runs that every push, build
+    check and phone run start keep their calls for the branches people are working on. With calls to spare nothing is
+    parked, because GitHub may drop or delay a timer run (plan review B1). A release branch is never parked."""
+    return (event != "schedule" and left is not None and left < PARK_BELOW_LEFT and not is_release_branch(branch)
+            and age_s >= PARK_AFTER_S)
+
+
+def head_age(branch, head, now):
+    """Seconds since the branch tip's commit (a robot rebase makes a new commit, so it counts as fresh). Read only
+    when the budget is low (it fetches the branch)."""
+    git("fetch", "--quiet", "origin", f"+refs/heads/{branch}:refs/remotes/origin/{branch}")
+    return now - int(git("log", "-1", "--format=%ct", head) or now)
 
 
 def ci_runs(sha):
@@ -558,6 +660,47 @@ def dispatch(workflow, ref, inputs=None):
     api(f"/repos/{REPO}/actions/workflows/{workflow}/dispatches", {"ref": ref, "inputs": inputs or {}})
 
 
+# R-1076 (plans-are-paperwork): a commit with no build check of its own that the robot may look past to the commit
+# below it. Only the fix-me list: fix-me.yml writes it with scripts/ci/fix_me.py and pushes it with the workflow key,
+# which starts no check. Not docs/release/store-truth.json: the store-claims check on every push reads it.
+WALK_PAST = ("docs/qa/fix-me.json",)
+MAX_PAPER_WALK = 25
+_MAIN_CHECK = {}
+
+
+def walk_past(files):
+    """PURE. R-1076: True when a commit's files are all ones the robot may look past (WALK_PAST)."""
+    return bool(files) and all(f in WALK_PAST for f in files)
+
+
+def fix_list_parent(sha):
+    """R-1076. The first parent of `sha` when that commit only saves the fix-me list, else None."""
+    parent = git("rev-parse", "-q", "--verify", f"{sha}^", check=False)
+    if not parent:
+        return None
+    files = git("diff", "--no-renames", "--name-only", parent, sha, check=False).split()
+    return parent if walk_past(files) else None
+
+
+def main_check(main_sha, runs_of=None, parent_of=None):
+    """R-1076. 'pass' | 'wait' | 'no': the build check of main's tip. A tip with no check (or only cancelled ones)
+    that only saves the fix-me list is as green as the commit below it. The walk stops at a verdict, at any other
+    commit with no verdict ('no') or after MAX_PAPER_WALK commits ('no')."""
+    runs_of = runs_of or ci_runs
+    parent_of = parent_of or fix_list_parent
+    sha = main_sha
+    for _ in range(MAX_PAPER_WALK):
+        v = verdict(runs_of(sha))
+        if v in ("pass", "wait"):
+            return v
+        if v not in ("none", "cancelled"):
+            return "no"
+        sha = parent_of(sha)
+        if not sha:
+            return "no"
+    return "no"
+
+
 # ------------------------------------------------------------------------------------------------- the sweep
 def branches():
     out = git("ls-remote", "--heads", "origin", f"refs/heads/{LAND_PREFIX}*")
@@ -574,12 +717,17 @@ def state(branch, head, main_sha, paused, now, deadline=None):
     v = verdict(runs)
     retries = sum(1 for r in runs if r.get("event") == "workflow_dispatch")
     inside = git_ok("merge-base", "--is-ancestor", main_sha, head)
-    paper, green = False, False
+    paper, green, mc = False, False, None
     if not inside:
         mb = git("merge-base", main_sha, head, check=False)
-        moved = git("diff", "--name-only", mb, main_sha, check=False).split() if mb else []
+        # R-1076: --no-renames, so a file moved from code into docs/ shows its old (code) name too
+        moved = git("diff", "--no-renames", "--name-only", mb, main_sha, check=False).split() if mb else []
         paper = bool(mb) and bool(moved) and all(ci_scope.is_paper(p) for p in moved)
-        green = paper and verdict(ci_runs(main_sha)) == "pass"
+        if paper:  # R-1076: main's check, looking below a fix-me list save that has no check of its own
+            if main_sha not in _MAIN_CHECK:
+                _MAIN_CHECK[main_sha] = main_check(main_sha)
+            mc = _MAIN_CHECK[main_sha]
+            green = mc == "pass"
     age = now - int(git("log", "-1", "--format=%ct", head) or now)
     action = decide(verdict=v, main_inside=inside, paper_drift=paper, main_green=green,
                     paused=paused and not is_release_branch(branch),
@@ -588,12 +736,18 @@ def state(branch, head, main_sha, paused, now, deadline=None):
     if v in ("wait", "pass") and action != "paused":
         phones = phones_state(branch, head, main_sha, deadline)
         action = gate_phones(action, phones["verdict"])
+    action = hold_for_main(action, mc)  # R-1076
     red_run = next((r for r in runs if r.get("conclusion") in RED), None)
     hold = None
     if action in ("land", "rebase", "rebase_land"):
         import test_faults as tf
+        own_base = git("merge-base", main_sha, head, check=False)
+        try:  # wait-guard: the branch's own files; not known (None) holds as before
+            own = git("diff", "--name-only", own_base, head).splitlines() if own_base else None
+        except LandError:
+            own = None
         hold = owed_hold(log_at(main_sha), log_at(head), branch, git("log", "-1", "--format=%B", head, check=False),
-                         tf.today_ist())
+                         tf.today_ist(), own)
         if hold:
             action = "held"
     return {"branch": branch, "head": head, "verdict": v, "action": action, "age": age, "retries": retries,
@@ -667,8 +821,12 @@ def do_rebase(st, main_sha, lines, land_now):
 
 def sweep(dry=False, only=None):
     lines = []
+    _GET_MEMO.clear()
+    API.update(calls=0, left=None)
+    event = os.environ.get("GITHUB_EVENT_NAME", "")
     git("fetch", "--quiet", "origin", "+refs/heads/main:refs/remotes/origin/main")
     main_sha = git("rev-parse", "refs/remotes/origin/main")
+    start_main = main_sha  # R-1076: after_move() compares with it
     paused = git_ok("cat-file", "-e", f"{main_sha}:{PAUSE_FILE}")
     if paused:
         say(lines, f"**Landing paused**: {PAUSE_FILE} is on main (a release is between approval and its tag).")
@@ -678,22 +836,33 @@ def sweep(dry=False, only=None):
     now = int(time.time())
     budget = {"journeys": False}
     deadline = time.time() + PLAN_BUDGET_S
-    states = []
+    states, parked_list = [], []
     for b, head in found:
         try:
+            low = API["left"] is not None and API["left"] < PARK_BELOW_LEFT  # known after the first branch's reads
+            if only is None and low and parked(b, head_age(b, head, now), event, API["left"]):
+                parked_list.append(b)
+                continue
             states.append(state(b, head, main_sha, paused, now, deadline))
         except Exception as e:  # one broken branch never stops the others
             say(lines, f"- {b}: could not read its state ({type(e).__name__}: {e})")
+    if parked_list:
+        say(lines, f"Parked (no push for {PARK_AFTER_S // 3600} h and {API['left']} GitHub API calls left this hour; "
+                   "the next timer run reads them): " + ", ".join(parked_list))
     stuck = [s for s in states if s["action"] in ("red", "phones_red", "phones_wait") and s["age"] >= STUCK_AFTER_S]
     if stuck:
         say(lines, "**Stuck over 24 h:** " + ", ".join(s["branch"] for s in stuck))
     for st in sorted(states, key=lambda s: -s["age"]):
-        a, b = st["action"], st["branch"]
+        a, b = after_move(st["action"], start_main, main_sha), st["branch"]
         ph = st.get("phones")
         if ph and ph.get("skip"):
             say(lines, f"  {b}: phone tests skipped: {ph['skip']}")
         if ph and ph["key"] and ph["items"] and not dry and not paused:
-            start_phones_safely(st, lines, budget)
+            low = api_budget_low()
+            if low:
+                say(lines, f"  {b}: phone runs start at a later robot run: GitHub API budget low "
+                           f"({API['left']} calls left this hour)")
+            start_phones_safely(st, lines, budget, start=not low)
         if dry or a in ("wait", "paused", "held", "phones_wait"):
             extra = f" ({st['hold']})" if st.get("hold") else ""
             if st["red_run"]:
@@ -726,10 +895,17 @@ def sweep(dry=False, only=None):
                            "fault with no file change: gh run rerun <id> --failed")
         except LandError as e:
             say(lines, f"- **{b}: ROBOT ERROR** {e}")
+            api_line(lines)
             write_summary(lines)
             raise
+    api_line(lines)
     write_summary(lines)
     return lines
+
+
+def api_line(lines):
+    say(lines, f"GitHub API: {API['calls']} calls in this robot run"
+               + (f", {API['left']} left this hour" if API["left"] is not None else ""))
 
 
 def write_summary(lines):
@@ -758,7 +934,7 @@ def direct_check(base, head):
                        + ", ".join(names[:8]) + (" ..." if len(names) > 8 else "")
                        + "\nPush it to a land branch instead (the robot fast-forwards main after CI is green):\n"
                        "  git push origin HEAD:land/<short-topic>\nCheck it later with: python scripts/ci/land.py "
-                       "status land/<short-topic>\nPaperwork may still go direct: docs/**, *.md, cards, the "
+                       "status land/<short-topic>\nPaperwork may still go direct: docs/**, openspec/** (plans), *.md, cards, the "
                        "app.json version line. Real emergency only: a line 'Direct to main because: <reason>' in EVERY "
                        "code commit of the push.")
     touched_cards = [p for p in git("diff", "--name-only", base, head).split() if p.startswith("docs/changes/")]

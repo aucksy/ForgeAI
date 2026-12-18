@@ -1,0 +1,69 @@
+{
+  "id": "R-1074",
+  "title": "The store check reads Play's own release list when the Play page shows no version",
+  "lane": "standard",
+  "family": "CHECK-ON-ONE-SCRAPED-SOURCE: the store read had no way on when the public page lost its version (F406 change 9)",
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "a cloud check of Google Play only; no app code",
+    "parity": "",
+    "real_iphone": []
+  },
+  "findings": [
+    "openspec/changes/store-truth-api",
+    "F406"
+  ],
+  "approved_by": "",
+  "status": "done",
+  "session_id": "f4a10903-c9b3-4dae-8ca4-19756620cac0",
+  "dark": false,
+  "file_boundary": [
+    "openspec/changes/store-truth-api/.openspec.yaml",
+    "openspec/changes/store-truth-api/tasks.md",
+    "openspec/changes/store-truth-api/verify.md",
+    "docs/changes/R-1074.json",
+    "docs/system-map/features.json",
+    "scripts/ci/store_truth.py",
+    "scripts/ci/test_store_truth.py",
+    ".github/workflows/store-truth.yml"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/store-truth-api/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/store-truth-api/review.md (goldfish-critic, 17 Dec 2026)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "task 1.1: test_store_truth ApiOnly/ApiOnlyTracker/ReadRun before the code: FAILED (failures=9, errors=11) of 26"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "build commit 4bbd36b85 (62 tests OK; branch ci.yml run 50135139308 green)"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "no screens: review.md and verify.md"
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "store-truth.yml run 50152244764 green (api only, 0.81.0 proven, 0.84.0 production); main ci.yml run 50153256088 Live claims step green; openspec/changes/store-truth-api/verify.md 24/24 PASS"
+    },
+    "G7_delivered": {
+      "done": true,
+      "evidence": "on main: 4bbd36b85 (landed by land.yml run 50150969456 as 02bc78739)"
+    }
+  },
+  "escapes": []
+}

@@ -4,8 +4,8 @@
 Owner, 4 Dec 2026: "I just don't want time wasted in incorrect test cases ... whatever works to save time."
 843 notes-only pushes ran the full build check (13,753 machine minutes). This script sorts a push into:
 
-  paper  only paperwork changed: docs/** , a *.md file at the top of the repo, notes/** , and none of them is a
-         file that a heavy step reads (READ_BY_CODE).
+  paper  only paperwork changed: docs/** , openspec/** (plans, R-1076), a *.md file at the top of the repo,
+         notes/** , and none of them is a file that a heavy step reads (READ_BY_CODE).
   flows  paperwork plus phone-test files (apps/mobile/qa/**) that no app test reads (QA_READ_BY_CODE). The phone
          lints in the cheap part of ci.yml still check them; the app's type check and unit tests have nothing new.
   full   anything else, and every case of doubt: a pull request, a manual run, a new branch, a force-push, 300 or
@@ -25,9 +25,11 @@ So a notes push can never paint a red code commit green for the release gate (sc
 conclusion on the release commit; a light run still going reads as "wait") or for a deploy (get_dist reads the panel
 copy of the deployed commit).
 
-  --guard   reads the whole tree: every docs/ path, apps/mobile/qa/ path and top-level *.md name that code a heavy
-            step runs writes out (not in a comment) must be in READ_BY_CODE / QA_READ_BY_CODE. A new reader that is
-            not listed fails here (the T-14 risk: "the help library check reads notes; it failed rightly 29 times").
+  --guard   reads the whole tree: every docs/ path, openspec/ path (R-1076), apps/mobile/qa/ path and top-level
+            *.md name that code a heavy step runs writes out (not in a comment) must be in READ_BY_CODE /
+            QA_READ_BY_CODE. A new reader that is not listed fails here (the T-14 risk: "the help library check
+            reads notes; it failed rightly 29 times"). R-1076: every top-level folder of the repo must be in
+            PAPER_DIRS or CODE_DIRS, so a new folder is sorted the day it is added.
   --inherit RUN   the inherit job: waits for RUN; writes ok=true|false to $GITHUB_OUTPUT.
   (none)    the scope job: needs GITHUB_EVENT_NAME, BEFORE, SHA, GITHUB_REF_NAME, GITHUB_RUN_ID, GITHUB_REPOSITORY,
             GITHUB_TOKEN; writes `level` (full|light) and `target` to $GITHUB_OUTPUT and a line to the run summary.
@@ -51,7 +53,15 @@ MAX_FILES = 300
 MAX_WAIT_S = 45 * 60
 POLL_S = 30
 
-PAPER_DIRS = ("docs/", "notes/")
+# R-1076 (openspec/changes/plans-are-paperwork): openspec/ holds plans (OpenSpec changes and rules). No test, build
+# or deploy step reads them (the guard proves it), so a plan push never re-tests the waiting land/ branches.
+# scripts/ci/phone_gate.py (PAPERWORK_DIRS, is_build_paperwork_path) and scripts/ci/release_scope.py
+# (NOTES_AND_PLANS) must call every folder here paperwork too: test_phone_gate.PlansArePaperwork checks it.
+PAPER_DIRS = ("docs/", "notes/", "openspec/")
+# R-1076: every other top-level folder is code (any doubt is code). The guard fails on a top-level folder that is in
+# neither list (gap type NEW-FOLDER-UNSORTED).
+CODE_DIRS = (".claude-plugin/", ".github/", ".maestro/", "apps/", "branding/", "deploy/", "marketing/", "packages/",
+             "plugins/", "scripts/", "supabase/", "tools/")
 QA_DIR = "apps/mobile/qa/"
 
 # Paperwork that a heavy step (npm tests, builds, the crawl, the browser journeys, the database job) reads. Found by
@@ -163,6 +173,14 @@ QA_JOIN = re.compile(r"""['"]qa['"]\s*,\s*['"]([\w.*-]+)['"]""")
 DOCS_JOIN = re.compile(r"""['"]docs['"]\s*,\s*['"]([\w.*-]+)['"](?:\s*,\s*['"]([\w.*-]+)['"])?""")
 QA_LIT = re.compile(r"(?<![\w.-])(?:apps/mobile/|(?:\.\./)+|\./)?(qa/[\w./*-]+)")
 ROOT_MD = re.compile(r"(?<![\w./-])([A-Z][\w-]*\.md)\b")
+# R-1076: a plan file written out (openspec/changes/x/tasks.md), or the plan folder's bare name in quotes (a walk or a
+# join over it): either one reads plans. A note at the end of a line (' # ...', ' // ...', '{/* ... */}') is not
+# a read: house style cites plans there.
+PLAN_LIT = re.compile(r"(?<![\w.-])(?:\.\./|\./)*(openspec/[\w./*-]*)")
+BARE_PLAN = re.compile(r"""(['"])openspec\1""")
+PLAN_NOTE = re.compile(r"\s(?:#|//)\s.*$|(?:^|[\s{])/\*.*?\*/")
+# What --guard asks git grep for (a line must hold one of these to be read at all).
+GREP = r"docs|openspec|qa/|[A-Z][A-Za-z0-9_-]*\.md"
 
 
 def strip_comment(line):
@@ -187,6 +205,11 @@ def refs_in_line(path, line):
         out.add(p.split("*")[0])
     if BARE_DOCS.search(code):  # the whole docs folder by name (a walk over it): every docs file is read
         out.add("docs/")
+    plan_code = PLAN_NOTE.sub("", code)  # R-1076
+    for m in PLAN_LIT.finditer(plan_code):
+        out.add(m.group(1).split("*")[0].rstrip("."))
+    if BARE_PLAN.search(plan_code):  # the plan folder by name: every plan file is read
+        out.add("openspec/")
     if path.startswith("apps/mobile/"):
         for m in QA_LIT.finditer(code):
             out.add("apps/mobile/" + m.group(1).split("*")[0])
@@ -209,8 +232,15 @@ def uncovered(refs, tracked):
     return bad
 
 
+def unsorted_dirs(tracked):
+    """PURE. R-1076: the top-level folders of the repo (from every tracked path) that are in neither PAPER_DIRS nor
+    CODE_DIRS, sorted."""
+    tops = {p.split("/", 1)[0] + "/" for p in tracked if "/" in p}
+    return sorted(t for t in tops if t not in PAPER_DIRS and t not in CODE_DIRS)
+
+
 def guard(rev="HEAD"):
-    out = subprocess.run(["git", "grep", "-I", "-n", "-E", r"docs|qa/|[A-Z][A-Za-z0-9_-]*\.md", rev, "--", *SCAN_PATHS],
+    out = subprocess.run(["git", "grep", "-I", "-n", "-E", GREP, rev, "--", *SCAN_PATHS],
                          capture_output=True, text=True, encoding="utf-8", errors="replace")
     if out.returncode not in (0, 1):
         print(out.stderr)
@@ -231,7 +261,16 @@ def guard(rev="HEAD"):
         print(f"::error::{r} is read by {sorted(set(found[r]))[:3]} but a push changing only it would skip the heavy "
               f"checks. Add it to READ_BY_CODE / QA_READ_BY_CODE in scripts/ci/ci_scope.py.")
     print(f"ci_scope guard: {len(found)} named paths read, {len(bad)} not covered")
-    return 1 if bad else 0
+    if any(r.startswith("openspec/") for r in bad):
+        print("::error::R-1076: a line above names a plan (openspec/). If it only cites the plan (a test title, a "
+              "message), cite its card number (R-...) instead. List a plan in READ_BY_CODE only when code truly "
+              "reads it: then every push that changes it runs the full check.")
+    loose = unsorted_dirs(tracked)
+    for d in loose:
+        print(f"::error::{d} is a top-level folder in neither PAPER_DIRS nor CODE_DIRS in scripts/ci/ci_scope.py. Add "
+              f"it to CODE_DIRS (any doubt is code), or to PAPER_DIRS only when no test, build or deploy step reads it.")
+    print(f"ci_scope guard: {len(loose)} top-level folders in neither list (R-1076)")
+    return 1 if bad or loose else 0
 
 
 # ---------------------------------------------------------------------------------------------------- CI mode
@@ -255,10 +294,14 @@ def decide(event, before, sha, branch, run_id, fetch=api, sleep=time.sleep):
     level, why = classify(cmp.get("files") or [])
     if level == "full":
         return level, why, ""
-    runs = fetch(f"/actions/workflows/{CI_WORKFLOW}/runs?branch={urllib.parse.quote(branch, safe='')}&event=push&per_page=50").get("workflow_runs", [])
+    # R-1076: a full run started by hand or by the landing robot (workflow_dispatch: the robot's check of a commit it
+    # landed on main) counts like a push run; a pull request run tests a merge commit, never this branch's code.
+    runs = fetch(f"/actions/workflows/{CI_WORKFLOW}/runs?branch={urllib.parse.quote(branch, safe='')}&per_page=50").get("workflow_runs", [])
     for r in sorted(runs, key=lambda r: r.get("id", 0), reverse=True):
         if r.get("id", 0) >= int(run_id or 0) or r.get("head_sha") == sha:
             continue  # this run, a later push, or another run of this commit
+        if r.get("event", "push") not in ("push", "workflow_dispatch"):
+            continue
         for _ in range(20):
             k = run_kind(fetch(f"/actions/runs/{r['id']}/jobs?per_page=50").get("jobs", []))
             if k != "unknown":

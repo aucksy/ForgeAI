@@ -8,21 +8,32 @@ name: Land (main moves only to a tested commit)
 # scripts/ci/land.py, scripts/ci/test_land.py. How to use it: docs/LANDING.md.
 # GITHUB_TOKEN only (no key). Its pushes start no workflow, so land.py starts CI and the push-on-main workflows itself.
 # R-1067: a push to a land/ branch and the end of its phone runs start the robot at once; it starts and waits for the phone tests the branch touches (scripts/ci/land.py, docs/LANDING.md).
+# R-1077: a run the robot's own key started raises no workflow_run event, so that run's last job (tell-robot,
+# scripts/ci/run_end.py) starts this robot by workflow_dispatch with after_run. Many starts at once are safe: the
+# group below keeps one running and one waiting robot run, and every run reads every land/ branch.
 on:
   push:
     branches: ['land/**']
   workflow_run:
     workflows: ["CI", "Device QA (Android emulator)", "iPhone build (simulator)", "Cross-role journeys (phone + admin app + server)"]
     types: [completed]
-  # A safety sweep: a run GitHub dropped from the queue below, or a lost CI event, is picked up within 30 minutes.
+  # A safety sweep: a run GitHub dropped from the queue below, or a lost CI event, is picked up at the next timer run, set to every 15 minutes (R-1068; it also reads the parked branches).
   schedule:
-    - cron: '7,37 * * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
     inputs:
       dry:
         description: "true = only print what the robot would do (land.py status)"
         required: false
         default: "false"
+      after_run:
+        description: "R-1077: the run whose end started this robot (its tell-robot job); the robot waits until it has finished"
+        required: false
+        default: ""
+      attempt:
+        description: "R-1077: which try of that run told (GITHUB_RUN_ATTEMPT); a newer try going is left to its own end"
+        required: false
+        default: ""
 
 # One landing at a time; a running landing is never cut. (GitHub keeps one waiting run per group; every run looks at
 # ALL land/ branches, so a dropped waiting run loses nothing.)
@@ -36,9 +47,13 @@ permissions:
 
 jobs:
   land:
+    # R-1076: also when main's own build check passes, so a branch that waits for it (main moved only by paperwork)
+    # lands at once instead of at the next timer run.
     if: >-
       github.event_name != 'workflow_run' ||
-      (startsWith(github.event.workflow_run.head_branch, 'land/') &&
+      ((startsWith(github.event.workflow_run.head_branch, 'land/') ||
+        (github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.name == 'CI' &&
+         github.event.workflow_run.conclusion == 'success')) &&
        github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -49,10 +64,19 @@ jobs:
           ref: main
           fetch-depth: 0
 
+      - name: Wait for the run that started this robot (R-1077)
+        if: ${{ inputs.after_run != '' && inputs.after_run != null }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          AFTER_RUN: ${{ inputs.after_run }}
+          ATTEMPT: ${{ inputs.attempt }}
+        run: python3 scripts/ci/run_end.py wait "$AFTER_RUN" --max 300 --attempt "$ATTEMPT"
+
       - name: Robot self-test (seconds)
         run: |
           python3 -m pip install --quiet pyyaml
           python3 -m unittest discover -s scripts/ci -p 'test_land.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_ci_scope.py'  # R-1076: the paperwork rules it uses
 
       - name: Land what is green
         env:
