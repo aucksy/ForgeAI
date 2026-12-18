@@ -386,14 +386,18 @@ appId: com.mettleup.app
       + s) for s in sorted(flows_to_check.sub_flows(<test's file name>))]`; kind "ios": `[rev(test)]` + `rev` of
       every `runFlow` `file:` value of the flow, resolved against the flow's folder and walked the same way, sorted
       by path; kind "whole-android": `[rev(p) for p in sorted(extra)]` (extra = the plan's `whole_files`); kinds
-      "unit", "worker", "panel", "journey": `[rev(test)]` + the blobs of `extra` (task 2.3's
-      `result_key(...)["changed"]`, a dict) sorted by path; kind "typecheck": `[rev(test)]` with test = the app
-      folder (git prints the folder's tree id). New `day_records(day: str) -> list[dict]`: after the shallow fetch
+      "unit", "worker", "panel": `[rev(test)]` + the blobs of `extra` (task 2.3's `result_key(...)["changed"]`, a
+      dict) sorted by path; kind "journey" (test = the J name, which has no blob): `[rev("apps/mobile/qa/
+      run-journeys.sh")]` + the blobs of `extra` sorted by path, extra = every file under apps/ changed against the
+      merge base with main (the import scanner cannot follow a journey: stricter, never looser); kind "typecheck":
+      `[rev(test)]` with test = the app folder (git prints the folder's tree id). New `day_records(day: str) -> list[dict]`: after the shallow fetch
       below, every record in `results/<day>/*.json`; in this task wire tryout_plan.py `main()` to pass
       `day_records(<UTC date>)` and the change key to `refusal` (task 1.4), skipped with `--no-history`.
       `lookup --test <path> --file-ids <json> --app-key <K> --versions <json>` runs
       `git fetch --depth=1 origin tryout-results` and prints the newest matching record as JSON, or nothing; a record
-      matches only when every file id, the app key and all three versions (maestro, image, runtime) are equal.
+      matches only when every file id, the app key and all three versions (maestro, image, runtime) are equal. (Task
+      4.2 (b) later narrows this to file ids, a non-empty change key and the Maestro pin, and rewrites the lookup
+      case below in the same commit; review find 4.)
       Test cases (a temp git repo with a local bare remote): a record from branch lab/x matches a lookup from land/x
       with the same ids; a changed sub-flow blob, app key or runtime gives no match; two rounds write two files and
       never edit one; a 31-day-old file is deleted by the next `add`; `file_ids` on a temp repo: a flow with one
@@ -616,7 +620,9 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       typecheck, unit, worker, panel and journey; proof: new cases in scripts/ci/test_tryout_results.py.
       Spec: "Try-out results are kept by exact versions" (scenario "a code test's result"); "Try-out reds are
       counted apart" (scenario "the next round"). Rows: none of its own (A4's gate reads it).
-      A code record's `file_ids` = `result_key(...)["changed"]` plus the test's own blob; `app_key` = the app's key
+      A code record's `file_ids` = `tryout_results.file_ids(<kind>, <test>, sha, extra)` (task 1.13), extra =
+      `result_key(...)["changed"]` for unit, worker and panel, and for a journey the changed apps/ files task 1.13
+      names (task 4.2 (a) adds `change_key` to every record later); `app_key` (information only) = the app's key
       from scripts/ci/app_key.py (task 3.1) for apps/mobile; for apps/dashboard and the Worker tests it is the blob
       ids of the app folder's package-lock.json and tsconfig.json joined by ","; `maestro`, `image` and `runtime` are
       "" for code kinds. Test cases: a unit record matches a lookup with the same ids from another branch; a changed
@@ -959,12 +965,17 @@ with no network.
       is not run again" (scenario "the fixed version"). Rows: F438 red 7 and TF-148 (read by task 4.4).
       (a) Record key `change_key` added after `app_key` in the exact key list of task 1.13; `add` fills it with
           `land.change_key(base, sha)` [563] (base = `git merge-base origin/main <sha>`), "" when that call fails.
-      (b) New pure function `matches(rec: dict, file_ids: list, app_key: str, change_key: str, versions: dict) ->
-          bool`: True when `rec["file_ids"] == file_ids` and `rec["maestro"], rec["image"], rec["runtime"]` equal
-          `versions["maestro"], versions["image"], versions["runtime"]` and (`rec["app_key"] == app_key` or
-          (`change_key` and `rec.get("change_key") == change_key`)). `lookup` uses it and gains `--change-key`
-          (default ""). New function `load_records(kind: str | None = None) -> list[dict]` (one shallow fetch of the
-          store, then every `results/**/*.json` and `faulty/*.json` read; `kind` filters on the record's `kind`).
+      (b) New pure function `matches(rec: dict, file_ids: list, change_key: str, maestro: str) -> bool`: True
+          exactly when `rec["file_ids"] == file_ids`, `change_key != ""`, `rec.get("change_key") == change_key` and
+          `rec["maestro"] == maestro`. The record's `app_key`, `image` and `runtime` stay in the record for
+          information only and are never compared (review find 4: the Android app key uses `$ImageOS`,
+          `$ImageVersion` and the Java line, which exist only on a GitHub machine, and "latest" image files flip
+          during GitHub's image rollouts, so a gate off a runner cannot work them out). `lookup` uses it: its
+          `--app-key` and `--versions` options are replaced by `--change-key` (default "") and `--maestro` (default
+          ""), and task 1.13's lookup case "a changed sub-flow blob, app key or runtime gives no match" becomes "a
+          changed sub-flow blob, change key or Maestro version gives no match" in the same commit. New function
+          `load_records(kind: str | None = None) -> list[dict]` (one shallow fetch of the store, then every
+          `results/**/*.json` and `faulty/*.json` read; `kind` filters on the record's `kind`).
       (c) New sub-command `faulty-add --test <path> --blob <12 hex> --run <id> --words <text>` writes
           `faulty/<run_id>-<12 hex of the test path's sha1>.json` = `{"kind": "faulty", "test", "blob", "run_id",
           "label": "WRONG TEST", "tf": "", "words", "date"}`; never deleted by the 30-day clean-up.
@@ -976,8 +987,10 @@ with no network.
           "active", "conditions": {"ref_name": {"include": ["refs/heads/tryout-results"], "exclude": []}},
           "rules": [{"type": "deletion"}]}`. Proof: `gh api repos/aucksy/ForgeAI/rulesets --jq '.[].name'` prints
           "tryout-results kept"; paste it under this task.
-      Test cases: a record with a different app key but the same non-empty change_key matches (clean rebase); an
-      empty change_key on both sides and a different app key does not match; a different `image` does not match;
+      Test cases for `matches`: equal file ids, the same non-empty change_key and the same Maestro, with a
+      different `app_key`, `image` and `runtime`, matches (clean rebase; another runner image); change_key "" on
+      both sides with every other field equal (app key included) does not match; a different change_key does not
+      match; a different `maestro` does not match; one different file id does not match. Other cases:
       `faulty-add` then `load_records("faulty")` returns that record; `latest` then `latest_versions("android")`
       returns the file; a 31-day-old faulty file survives the clean-up.
 
@@ -1000,10 +1013,18 @@ with no network.
       `android:<parts comma-joined>` keeps Android entries whose name is in the parts (empty list = every Android
       entry); `ios:<names>` keeps iPhone entries (all of them; the trial-to-flow mapping is the plan's job);
       `code` keeps the 5 code kinds; `all` keeps everything.
-      `missing(entries, records, ids_of, app_key_of, change_key, versions_of) -> list[dict]`: an entry is clean
-      when, for every side in its `sides`, a record with `test == entry["test"]`, `verdict == "clean"`, `profile ==
-      side` (code: any profile) passes `tryout_results.matches(rec, ids_of(entry), app_key_of(entry), change_key,
-      versions_of(entry))`; returns the entries that are not clean.
+      `missing(entries, records, ids_of, change_key, maestro) -> list[dict]`: an entry is clean when, for every
+      side in its `sides`, a record with `test == entry["test"]`, `verdict == "clean"`, `profile == side` (code: any
+      profile) passes `tryout_results.matches(rec, ids_of(entry), change_key, m)`, with m = `maestro` for kinds
+      "android" and "ios" and "" for the code kinds (code records carry maestro ""); returns the entries that are
+      not clean. No app key, image or runtime is read (review find 4).
+      `ids_of(entry)` (built by `check()` for one base and head) = `tryout_results.file_ids(k, entry["test"], head,
+      extra)` (task 1.13, the same function the writer calls), with k = "whole-android" when `entry["test"] ==
+      "whole-android"`, else `entry["kind"]`; extra = the plan's `whole_files` for whole-android; for kinds "unit",
+      "worker" and "panel" `tryout_imports.result_key(entry["test"], tryout_imports.reached(entry["test"], <the
+      head worktree>), <files changed base..head>, "", False)["changed"]` (vitest_only False: the gate's entries
+      come from the scanner's plan); for "journey" the files under apps/ changed base..head, as task 1.13 says;
+      None for "android", "ios" and "typecheck".
       `faulty(entries, faulty_records, fault_rows, ids_of) -> list[tuple]`: `(name, run_id, words)` for each
       entry whose own blob (`ids_of(entry)[0][:12]`) equals a faulty record's `blob` for the same `test`, or a
       `tests` token `<test>@<blob>` in a docs/qa/test-faults.jsonl row (run id from the row's run field).
@@ -1020,11 +1041,12 @@ with no network.
       copy both patterns from ~/.claude/hooks/openspec_guard.py (search `Preview yes` there, lines 884-885) with a
       comment `# copied from openspec_guard.py (12a A4.8); keep the two the same`.
       Glue (not pure; covered by tasks 4.5, 4.7 to 4.9): `plan_for(base, head)` runs `tryout_plan.plan(base, head)`
-      inside a throw-away worktree of head, made and removed the way land.py `phone_plan` [580] does; `versions(kind,
-      head)` = Maestro from `git show <head>:.github/actions/install-maestro/action.yml` (the `default:` of the
-      version input) and image and runtime from `tryout_results.latest_versions("android"|"ios")`, all three "" for
-      code kinds; `check(base, head, scope) -> (lines, exit)` = faulty first (exit 8, one refusal per hit), then
-      missing (exit 7, one try-out refusal per entry), else `([], 0)`; any store or git error -> `(["cannot read
+      inside a throw-away worktree of head, made and removed the way land.py `phone_plan` [580] does; `versions(head)
+      -> str` = only the Maestro pin, from `git show <head>:.github/actions/install-maestro/action.yml` (the
+      `default:` of the version input); image and runtime are not read (`latest_versions` stays in the store for
+      information only); `check(base, head, scope) -> (lines, exit)` with change_key = `land.change_key(base, head)
+      or ""` = faulty first (exit 8, one refusal per hit), then `missing(entries, records, ids_of, change_key,
+      versions(head))` (exit 7, one try-out refusal per entry), else `([], 0)`; any store or git error -> `(["cannot read
       try-out results: <error>"], 1)`. `robot_hold(base, head, tip) -> str | None` uses scope `code` when the tip
       matches land.PHONES_SKIP_RE or land.FIXES_RED_RE, else `all`, and returns the first held line (names joined
       with ", "); an error returns `held: cannot read try-out results: <error>`. `prepush(base, sha, ref) -> list`:
@@ -1036,8 +1058,11 @@ with no network.
       lab/x and wait for 'clean'.` for ref land/x; clean records on owner and default give no line; a clean record
       on owner only gives the refusal; `whole_android` true with clean records for its 5 callers only gives the
       "whole Android run in try-out mode" entry; an iPhone changed flow names its file; a new unit test with no
-      record gives a refusal naming the test file; a record whose app key differs but whose change key equals
-      passes; an empty plan gives `([], 0)`; robot_hold on a tip "Phones-skip: needs the new server function" with
+      record gives a refusal naming the test file; a record whose app key, image and runtime differ but whose file
+      ids, non-empty change key and Maestro pin equal passes; a record with another Maestro pin gives the refusal;
+      a change key of "" on the push gives the refusal even with an equal-looking record; `ids_of` of the
+      whole-android entry equals `file_ids("whole-android", "whole-android", head, whole_files)`; an empty plan
+      gives `([], 0)`; robot_hold on a tip "Phones-skip: needs the new server function" with
       a new flow and a clean unit test gives None; the same tip with a new unit test and no record gives `held: no
       clean try-out: <file>`; preview_ok is True for `Preview yes: "looks good" (2026-12-19 10:00)` and `- Preview
       yes: "ok" (2026-12-19 10:00)`, False for `` `Preview yes: "<his words>" (<date time>)` here.``, for `- [ ]

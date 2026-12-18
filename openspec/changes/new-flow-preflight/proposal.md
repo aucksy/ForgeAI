@@ -195,11 +195,11 @@ Build order inside 12a: A5, A6, A3, A1, A2, then A4 last, so nothing is refused 
    under 10 GB: Gradle caches on main only, a branch's caches deleted after it lands, kept apps by key with the
    oldest dropped first. Maestro is pinned to one version in every phone workflow and bumped only in its own change;
    each run records the Maestro, system image and runtime versions, and a try-out counts only for shared runs on the
-   same versions. **Replaces:** qa-device.yml's build on every run; the iPhone key that misses the switch list; the
+   same Maestro version (image and runtime are kept for information). **Replaces:** qa-device.yml's build on every run; the iPhone key that misses the switch list; the
    two "install the newest Maestro" lines. Saves about 51 machine minutes a round (pilot: Android 20.2, iPhone 31.5).
 4. **A4 One gate before any shared run.** The dispatcher (Android and iPhone), the landing robot and the pre-push
    hook (pushes to land/, preview/ and main) refuse a shared run, a branch or a push when a new, changed or affected
-   test has no clean try-out for its exact file versions and app key. A test version that went red as a test fault
+   test has no clean try-out for its exact file versions and change key. A test version that went red as a test fault
    in a shared run is refused again until its file changes and it has a new clean try-out; the selector check (A6)
    names every other test with the same removed word or name, so the family is fixed together. No automatic second
    try for a part with a new or changed flow (the runner's part retry is off for it; qa-cloud-retry skips it and

@@ -34,10 +34,15 @@ fixes it. Every new check names the old check it replaces ("a fix replaces or si
 
 4. **The gate's app key cannot be worked out off a runner.** The Android key uses `$ImageOS`, `$ImageVersion` and the
    Java line, which exist only on a GitHub machine, and "latest" image files flip during GitHub's image rollouts.
-   Fix in plan: task 4.2 (b) (`matches` = file ids, a non-empty change_key and the Maestro pin; app key, image and
-   runtime stay on the record for information), task 4.3 (`missing` signature without `app_key_of`; `ids_of` written
-   out for every kind), task 4.4 (e) (the "latest" copy kept for information only), task 1.13 (one `file_ids`
-   function both sides call); design A4.1 and A1.8. Replaces: the app-key and image comparison in the gate.
+   Fix in plan (done): task 4.2 (b) (`matches(rec, file_ids, change_key, maestro)` = equal file ids, a non-empty
+   equal change_key and the Maestro pin; app key, image and runtime stay on the record for information; `lookup`
+   takes `--change-key` and `--maestro`; its cases rewritten), task 4.3 (`missing(entries, records, ids_of,
+   change_key, maestro)`; `ids_of` written out for every kind through `tryout_results.file_ids`; `versions(head)`
+   = the Maestro pin only), task 4.4 (e) (the "latest" copy kept for information only), tasks 1.13 and 2.4 (one
+   `file_ids` function both sides call; a journey keyed on run-journeys.sh and the changed apps/ files); design
+   A4.1, A1.8 and A3 risks; spec "Try-out results are kept by exact versions" and "Maestro is pinned" (a moved
+   image keeps the round counting), the A4 scenarios say "change key"; proposal A3 and A4 lines. Replaces: the
+   app-key and image comparison in the gate.
 
 5. **Two new pushes in every shared report job can turn shared runs red.** Task 4.4 (e) pushes to tryout-results from
    every qa-device report and the ios.yml label step with no guard; a race, a missing versions.json or a shallow

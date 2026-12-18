@@ -293,12 +293,16 @@ not a pass). "Slow screen" is no longer a verdict: the strict wait inside the wr
   older than 30 days are deleted by the same push.
 - **Record:** `test` (repo path), `kind` (android|ios|unit|worker|journey), `profile` or iPhone size, `verdict`,
   `faults`, `first_step`, `file_ids` (git blob id of the test and of every sub-flow or source file it runs, from
-  `git rev-parse HEAD:<path>`; sub-flows from `sub_flows`, flows_to_check.py line 142), `app_key`, `maestro`,
-  `image`, `runtime` (A3), `branch`, `sha`, `run_id`, `round`, `minutes` {build, setup, tests, wait}, `date`.
-- **Lookup** (A4's gates import it): `tryout_results.py lookup --test <path> --file-ids <json> --app-key <K>
-  --versions <json>` runs `git fetch --depth=1 origin tryout-results` and reads the JSON files: seconds, no pictures.
-  A record counts only when every file id, the app key and the three versions are equal (spec: same file on another
-  branch counts; a changed sub-flow, app or version does not).
+  `git rev-parse HEAD:<path>`; sub-flows from `sub_flows`, flows_to_check.py line 142), `change_key` (added by A4),
+  `maestro`, and for information only `app_key`, `image`, `runtime` (A3), then `branch`, `sha`, `run_id`, `round`,
+  `minutes` {build, setup, tests, wait}, `date`. `file_ids` comes from ONE function, `tryout_results.file_ids(kind,
+  test, sha, extra)`, that the writer and every gate call (task 1.13).
+- **Lookup** (A4's gates import it): `tryout_results.py lookup --test <path> --file-ids <json> --change-key <C>
+  --maestro <pin>` runs `git fetch --depth=1 origin tryout-results` and reads the JSON files: seconds, no pictures.
+  A record counts only when every file id is equal, the change key is non-empty and equal, and the Maestro version
+  equals the pin (`tryout_results.matches`, task 4.2 (b)); app key, image and runtime are never compared, because the
+  Android app key uses `$ImageOS`, `$ImageVersion` and the Java line, which exist only on a GitHub machine (review
+  find 4). Spec: the same file on another branch counts; a changed sub-flow, branch code or Maestro version does not.
 
 ### A1.9 Counted apart, cheap, private and watched
 
@@ -520,8 +524,9 @@ Expected after the build: about 1.85 GB Gradle + about 2 GB npm + a few main app
 
 - The weekly runner image update moves both keys, so the first round after it builds again (as the iPhone key does
   today).
-- A newer runtime picked by ios.yml stops older try-outs from counting; the gate then asks for a new round, which is
-  the intended, safe side.
+- A newer runtime picked by ios.yml or a new runner image does not stop older try-outs from counting (review find 4:
+  a gate off a GitHub machine cannot work out the image, and GitHub's image rollouts flip between machines); both
+  stay on every record and summary for information, and a fault they cause shows in that shared run's own record.
 
 ## A4 One gate before any shared run
 
@@ -536,21 +541,23 @@ Every gate calls this one module, so the three can never disagree.
 
 - `needed(base, head, scope)`: imports `tryout_plan.plan(base, head)` (A1.2, made importable: `main()` only prints
   it) run in a throw-away worktree of head, as land.py `phone_plan` does (line 580). Returns one entry per test the
-  shared thing would run that is new, changed or affected: `{test, kind, profile_or_size, file_ids, app_key,
-  change_key, needs_whole}`. `scope` narrows it: `android:<parts>` (the dispatch's `--only`; empty = every Android
+  shared thing would run that is new, changed or affected: `{name, test, kind, sides, needs_whole}`; its file ids
+  come from `ids_of(entry)` = `tryout_results.file_ids(...)` (task 4.3), the one function the writer also calls. `scope` narrows it: `android:<parts>` (the dispatch's `--only`; empty = every Android
   test), `ios:<trial names>`, `code` (unit, worker, typecheck, panel and journey tests only), `all`. A changed shared
   step adds one entry `test = "whole Android run in try-out mode"` (or the iPhone callers) with `needs_whole: true`.
-- `missing(entries, versions)`: for each entry, `tryout_results.lookup` (A1.8). Clean means: Android, a "clean"
-  record on BOTH profiles; iPhone, on BOTH sizes; code tests, one "clean" record (its three time zones run inside one
-  round). A record counts when its file ids and the three versions are equal AND (its app key is equal OR its
-  `change_key` is equal and not empty). The `change_key` field (land.py `change_key`, line 563) is added to the A1.8
-  record by A4, so a clean rebase that moves the app key keeps the try-outs (spec "a clean rebase keeps the
-  try-outs").
+- `missing(entries, records, ids_of, change_key, maestro)`: for each entry, `tryout_results.matches` (A1.8). Clean
+  means: Android, a "clean" record on BOTH profiles; iPhone, on BOTH sizes; code tests, one "clean" record (its three
+  time zones run inside one round). A record counts when its file ids are equal, the push's `change_key` is not empty
+  and equals the record's, and its Maestro version equals the pin ("" for code kinds). The `change_key` field
+  (land.py `change_key`, line 563: the patch id of the branch's own code diff) is added to the A1.8 record by A4, so a
+  clean rebase keeps the try-outs (spec "a clean rebase keeps the try-outs") and new branch code drops them. App key,
+  image and runtime stay on the record for information only (review find 4: they cannot be worked out off a
+  runner).
 - `faulty(entries)`: A4.5. Returns `(test, run_id, family)` for every entry whose exact blob went red as a test fault.
-- **Versions** at gate time: Maestro = the pin in `.github/actions/install-maestro/action.yml` at head (A3.4); image
-  and runtime = the newest `versions/latest-android.json` and `versions/latest-ios.json` in the tryout-results store,
-  which every SHARED run's report job overwrites (A3.4 writes versions.json; A4 adds the copy). After the weekly
-  image update the first shared run moves "latest", and the gate asks for a new round (A3 risks: the safe side).
+- **Versions** at gate time: only the Maestro pin in `.github/actions/install-maestro/action.yml` at head (A3.4).
+  The `versions/latest-android.json` and `versions/latest-ios.json` copies that every SHARED run's report job writes
+  stay in the store for information only; the gate never reads them (GitHub's image rollouts flip "latest" between
+  machines, review find 4).
 - **Fail open, backed up:** when the store cannot be fetched in 20 s, the pre-push prints "could not read try-out
   results; the robot checks again" and lets the push through; the robot and the dispatcher fail closed (exit 1,
   "cannot read try-out results: <error>"), so the robot backs up the push check (spec scenario).

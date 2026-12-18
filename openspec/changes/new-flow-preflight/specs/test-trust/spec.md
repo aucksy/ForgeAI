@@ -287,12 +287,14 @@ designed optional steps or the shared pause. A run with warnings SHALL never rea
 ### Requirement: Try-out results are kept by exact versions
 
 Each round SHALL record, per test and phone profile, its verdict keyed by git's file ids of the test and every
-sub-flow or source file it runs, the app-code key and the Maestro version, with the system image and runtime
-versions, where the gates read it in seconds without downloading pictures. A result SHALL count only for those exact
-ids and versions.
+sub-flow or source file it runs, the branch's change key (the patch id of its own code diff) and the Maestro version,
+with the app key, system image and runtime versions kept for information, where the gates read it in seconds without
+downloading pictures. A result SHALL count only for those exact file ids, the same non-empty change key and the same
+Maestro version; the app key, image and runtime SHALL never be compared, because a gate off a GitHub machine cannot
+work them out.
 
 #### Scenario: the same file on another branch
-- **WHEN** lab/x's round was clean for flow file id B on app key K, and land/x holds B with app key K
+- **WHEN** lab/x's round was clean for flow file id B with change key C, and land/x holds B with change key C
 - **THEN** the gate finds that clean result for land/x
 
 #### Scenario: a changed sub-flow
@@ -300,12 +302,13 @@ ids and versions.
 - **THEN** the round no longer counts for any flow that runs sub-see
 
 #### Scenario: a changed app
-- **WHEN** the app key changes after the round
+- **WHEN** the branch's own app code changes after the round (its change key moves)
 - **THEN** the round no longer counts for the flows it tried
 
 #### Scenario: other versions
-- **WHEN** a shared run would use another Maestro, system image or iPhone runtime version than the round
-- **THEN** the round does not count for that shared run
+- **WHEN** a shared run would use another Maestro version than the round
+- **THEN** the round does not count for that shared run, while another system image or iPhone runtime alone keeps it
+  counting (both stay on the record for information)
 
 #### Scenario: a code test's result
 - **WHEN** a round of a unit test was clean
@@ -482,7 +485,7 @@ reached.
 
 Every phone workflow (qa-device.yml, ios.yml, qa-tryout.yml) SHALL install one pinned Maestro version, changed only
 in a change of its own. Every phone run and round SHALL record its Maestro, system image and runtime versions, and a
-try-out SHALL count only for a shared run on the same versions.
+try-out SHALL count only for a shared run on the same Maestro version (image and runtime are for information).
 
 #### Scenario: one version everywhere
 - **WHEN** the unit test reads every phone workflow
@@ -495,7 +498,8 @@ try-out SHALL count only for a shared run on the same versions.
 
 #### Scenario: a system image moves
 - **WHEN** the Android system image revision moves after a round
-- **THEN** that round no longer counts, and the gate asks for a new round
+- **THEN** that round still counts (GitHub's image rollouts flip between machines), and the new revision is on the
+  next run's record and summary
 
 #### Scenario: versions in every run
 - **WHEN** any Android or iPhone run or round ends
@@ -514,7 +518,7 @@ code tests its build check runs.
   branch to lab/<topic> and wait for 'clean'."
 
 #### Scenario: a new flow with a clean try-out
-- **WHEN** the same version has a clean round on both profiles and the same app key
+- **WHEN** the same version has a clean round on both profiles and the same change key
 - **THEN** the run starts as today
 
 #### Scenario: a changed iPhone flow without a try-out
@@ -527,12 +531,12 @@ code tests its build check runs.
   phone item
 
 #### Scenario: an app change that affects old flows
-- **WHEN** a push to land/x changes a screen's words, flows a and c are affected, and neither has a clean round on the
-  new app key
+- **WHEN** a push to land/x changes a screen's words, flows a and c are affected, and neither has a clean round for
+  the new change key
 - **THEN** the pre-push hook refuses the push and names a and c
 
 #### Scenario: a test-only change with clean rounds
-- **WHEN** only flows changed and each has a clean round on the same app key
+- **WHEN** only flows changed and each has a clean round for the same change key
 - **THEN** the push, the robot and the dispatcher let it through
 
 #### Scenario: a new unit test without a try-out
