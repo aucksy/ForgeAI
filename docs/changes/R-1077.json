@@ -65,8 +65,8 @@
       "evidence": "CI run 50175945137 green on land/c7b-robot-starts e6dd46772 (a person's push): check job 'Ran 24 tests' OK for test_run_end; tell-robot skipped; ci_scope guard '52 named paths read, 0 not covered'"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "no screen: no picture review"
     },
     "G6_proven": {
       "done": false,
