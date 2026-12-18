@@ -70,8 +70,8 @@ person?" lines when the list has the same name with another number.
 - THEN the row leaves Today and the member is told (see the member requirement)
 
 #### Scenario: trainer
-- WHEN a trainer opens the bell
-- THEN the alert shows the first name only, and Today shows no "Members not on your list" card and no number to them
+- WHEN a trainer (a staff login with the Trainer tick) opens the bell
+- THEN the alert shows the first name only, and Today shows the "Members not on your list" card as it does to every staff login, the same as "Add member"
 
 #### Scenario: the number is on an old record
 - WHEN the number is on a record whose last plan ended over 12 months ago

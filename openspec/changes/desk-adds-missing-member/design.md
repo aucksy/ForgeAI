@@ -133,8 +133,9 @@ on other branches, 17 Dec).
   The member words promise the app ("You will see it here"), never a push.
 - E14 Panel, Today (F425): new card `apps/dashboard/src/crm/ui/DeskAskCard.tsx` right below `<JoinedOnlineCard />` in
   `ui/screens/Today.tsx`. Hidden when no open enquiry has a `deskAsk` block. Enquiries that also have a `selfJoin`
-  block are skipped (they stay in "Joined online"). Owner and desk only: the same permission the Members screen's "Add member" button checks (JoinedOnlineCard has none
-  of its own); trainers never see the card or the number. Title "Members not on your list". One
+  block are skipped (they stay in "Joined online"). Owner and staff see it, as they see "Add member" (build answer A, 18 Dec 2026: the panel has only owner and staff
+  logins, signin.ts:16; "Add member" has no extra check, Members.tsx:106/364; a trainer is a staff login with the
+  Trainer tick and already sees member numbers on Members, so hiding the card would protect nothing). Title "Members not on your list". One
   row per request, newest first:
   - "{name} · {number} · Says they are a member" and "Asked {relative time}" (logic/dates relative words).
   - Without `oldRecord`: "Add as member": `MakeMemberFlow` with the enquiry (the usual Add member form, filled in, then
@@ -256,7 +257,7 @@ on other branches, 17 Dec).
 | Member, declined | "{gym} could not find your membership" | Become a member, contact the desk |
 | Owner | Today "Members not on your list" card, bell alert, news line after a number change | Add as member, Open record, Update number on this record, Close as not a member |
 | Desk | Today card, bell alert | Add as member, Open record, Close as not a member (no number change: question 2) |
-| Trainer | the bell alert (first name only, 'all' audience as online_join) | nothing: the card and the number are hidden |
+| Trainer (a staff login with the Trainer tick) | the bell alert (first name only, 'all' audience as online_join) | the card, as every staff login (build answer A) |
 
 ## Other side
 
@@ -354,7 +355,7 @@ Decisions:
   (ShopScreen.tsx:187,289; TrackerTabBar.tsx:266; GymTalkRow.tsx:100). Counting replies on the bell: his yes (A),
   18 Dec 2026 (#108, R-1098), built with Group 3 (requests and alerts), not in 1b; 1b leaves the bell as it is.
 - E28 Trainers: the desk_ask alert has audience 'all' (as online_join), so a trainer's device with alerts on gets the
-  push with the same first-name line as their bell (P10); a tap opens the bell, with no card and no number.
+  push with the same first-name line as their bell (P10); a tap opens the bell; Today shows the card to them as to every staff login (build answer A, 18 Dec 2026).
 
 ## Workout tab after verify (F445) and no watch welcome screen (F446); added 18 Dec 2026, R-1099
 

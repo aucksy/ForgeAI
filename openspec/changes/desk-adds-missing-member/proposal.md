@@ -167,7 +167,7 @@ watch cards, qa-device.yml stand-ins, 6 tests.
 - Chat: local_2181c11d (planning side session of local_3a80703d)
 - Preview: yes: it changes what a member sees in the Android app
 - Critic review: review.md (goldfish-critic and goldfish-promises, 17 Dec 2026); every SERIOUS and A finding fixed
-- Design board: https://claude.ai/artifact/3yDjr1m4UaSSwgJ8FFYYqE (made 17 Dec 2026, task 1.0; critic, review.md B);
+- Design board: https://claude.ai/artifact/3yDjr1m4UaSSwgJ8FFYYqE (slug 180bc769-1c0a-4ee3-b09d-e74140989001; made 17 Dec 2026, task 1.0; critic, review.md B; F446 board slug f4239b8b-548c-4cd9-aa4d-356f74e71d91);
   his pick A: build it as drawn (owner summary question 3)
 - Owner yes: "Yes all 3 picks" (18 Dec 2026 12:41 IST, main intake chat 921653ba-8587-4894-9656-43eb1ba03ee1). It
   covers: question 1 A, his yes naming the live database changes 0167, and 0153 and 0161 if the build reads they are
