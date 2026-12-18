@@ -14,10 +14,14 @@ never wired to anything. This is the lock:
      its first run on a land branch, where a red stops nothing but that branch.
   3. Every quick step of ci.yml's check job, READ FROM ci.yml (so a new quick lint is run here the day it is added):
      each step before "Set up Node" with a run block (left_out() names the few that are not, with the reason), and
-     the node-only steps between "Set up Node" and "Install JS dependencies" when node is found. Run on the pushed
-     commit with the same range CI uses (base = where it left origin/main). Lines that need the network (git fetch,
-     pip install) or cannot fail (`|| true`) are dropped. A dirty tree or a pushed commit that is not HEAD runs in a
-     throw-away worktree. A clean result is remembered per (tree, base, these scripts) in the git folder.
+     the node-only steps between "Set up Node" and "Install JS dependencies" when node is found. R-1099 12a A5.1: a
+     step runs here only when the push changes a path in its `env: READS:` (with LINT_FILES = the push's changed
+     flow files, and a STEP_TIMEOUT limit); every other step prints one line saying land CI runs it. Its past time
+     here never decides (the times file is kept for information only). Run on the pushed commit with the same range
+     CI uses (base = where it left origin/main). Lines that need the network (git fetch, pip install) or cannot fail
+     (`|| true`) are dropped, and so are a step's self-test lines when the push changes no script under scripts/ci/.
+     A dirty tree or a pushed commit that is not HEAD runs in a throw-away worktree. A clean result is remembered per
+     (tree, base, these scripts) in the git folder. A push that changes a flow file runs the flow syntax check.
   4. Every new or changed test file of the push runs alone: python test files always, node --test and ONE vitest
      file (owner's laptop rule: one small test file, one worker) when node and node_modules are there; the rest is
      named, and land CI runs it before main moves.
@@ -26,6 +30,8 @@ Exit 0 = push, 1 = a check failed (each printed), 2 = refused direct push to mai
 lets the push through (a broken hook must never trap work), and says so loudly.
 
 Run by hand: python scripts/ci/prepush_fast.py --sha HEAD --ref refs/heads/land/x   (or --plan to list the steps)
+The try-out's checks job: python3 scripts/ci/prepush_fast.py --ci-steps --base <sha>   (every step whose READS the
+diff <sha>..HEAD touches, no time limit; one line per step: passed|failed; exit 1 when any failed)
 Self-test: python3 -m unittest discover -s scripts/ci -p 'test_prepush_fast.py'
 """
 from __future__ import annotations
@@ -39,12 +45,15 @@ import subprocess
 import sys
 import tempfile
 import time
+from fnmatch import fnmatch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 CI = os.path.join(ROOT, ".github", "workflows", "ci.yml")
 ZERO = "0" * 40
-STEP_TIMEOUT = 300
+# R-1099 12a A5.1: a step that reads what the push changes runs here for up to this many seconds; a slower one is
+# left to the try-out (lab/ pushes) or land CI, with one line saying so.
+STEP_TIMEOUT = 60
 TEST_TIMEOUT = 120
 # Steps of the check job before "Set up Node" that are not run here, with the reason (the self-test needs one).
 LEFT_OUT = {
@@ -128,16 +137,21 @@ def expand(text, ctx):
     return EXPR.sub(one, text or "")
 
 
-def script_for(step, sha, base, ref, summary, python):
-    """The bash text for one step. PURE."""
+def script_for(step, sha, base, ref, summary, python, lint="", drop_self_tests=False):
+    """The bash text for one step. PURE. `lint` = LINT_FILES; drop_self_tests drops the step's
+    `python3 -m unittest discover -s scripts/ci -p '<file>'` lines (a push that changes no script)."""
     ctx = {"sha": sha, "base": base, "ref": ref}
     lines = []
     for k, v in (step.get("env") or {}).items():
         lines.append(f"export {k}='{expand(str(v), ctx)}'")
+    lines.append(f"export LINT_FILES='{lint}'")
     lines.append(f"export GITHUB_STEP_SUMMARY='{summary}' GITHUB_SHA='{sha}' GITHUB_REF='{ref}'")
     lines.append("set -eo pipefail")  # GitHub's own bash flags for a run step
     body = expand(step["run"], ctx)
     for ln in body.splitlines():
+        if drop_self_tests and SELF_TEST.match(ln):
+            lines.append(re.match(r"\s*", ln).group(0) + ":  # self-test left to land CI: " + ln.strip()[:60])
+            continue
         if DROP.search(ln):
             lines.append(re.match(r"\s*", ln).group(0) + ":  # dropped before push: " + ln.strip()[:60])
             continue
@@ -260,62 +274,66 @@ def posix(p):
     return p
 
 
-SLOW_S = 30
-# R-997: a step that took over HEAVY_S seconds here last time is left to land CI on every push (owner rule: nothing
-# heavy runs on this laptop). Code pushes go to land/<topic>, where a red stops only that branch. A skip does not
-# refresh the time, so a heavy step stays skipped; a new step has no time yet and runs (and is measured) once.
-HEAVY_S = 60
 WORKERS = 4
-
-
-# F406 part 3 (faster-check, R-1068): a step always runs before the push when the push changes a file it reads, whatever
-# its time here, so a notes push never reaches main past the check that reads it (16 Dec 2026: a wrong fault-log row
-# did, inside a step the laptop leaves to land CI). Keys are ci.yml step names (test_prepush_fast.py pins them).
-READS = {
-    "Test-fault log rows are valid (R-928)": ("docs/qa/test-faults.jsonl",),
-    "Live claims match the store": ("docs/OWNER-INBOX.md", "docs/release/store-truth.json"),
-    "No Gaps card check": ("docs/changes/",),
-    "Stale-test guards (R-1050)": ("docs/qa/fixed-dates-allow.json",),
-}
-# Paperwork a quick step's own script names but whose change cannot turn that step red. With READS this covers every
-# docs/ path those scripts name (test_prepush_fast.py checks it, so a new one is a choice: READS or here, with why).
-NAMED_NOT_READ = {
-    # ci_scope.py's READ_BY_CODE list: the guard reads the code that opens these files, not the files.
-    "Build-check scope guard (R-887)": ("docs/",),
-    # release.py writes and reads the landing pause file only while a release runs; this step runs its tests.
-    "Release-speed scripts and the release-ready count (R-898)": ("docs/LAND-PAUSED.md",),
-}
-# A step that reads a changed file still runs whatever its time here, up to this many seconds; a slower one is left to
-# land CI with a note, so a stuck step never holds a push for minutes (plan review B8).
-READS_CAP_S = 120
+# A changed flow file: LINT_FILES for the flow lints (R-1099 12a A5.1 "just the changed files").
+FLOW_FILE = re.compile(r"^(apps/mobile/qa|\.maestro)/.*\.yaml$")
+SELF_TEST = re.compile(r"^\s*python3 -m unittest discover -s scripts/ci -p '([^']+)'\s*$")
 
 
 def covers(paths, files):
-    """PURE. True when one of `files` is one of `paths` (a path ending in / covers its whole folder)."""
-    return any(f == r or (r.endswith("/") and f.startswith(r)) for f in files for r in paths)
+    """PURE. True when one of `files` is one of `paths` (a path ending in / covers its whole folder; `*` in the last
+    part matches like a shell glob)."""
+    def one(f, r):
+        if r.endswith("/"):
+            return f.startswith(r)
+        if "*" in r:
+            return fnmatch(f, r) and f.count("/") == r.count("/")
+        return f == r
+    return any(one(f, r) for f in files for r in paths)
 
 
-def reads_changed(name, files):
-    """PURE. True when `files` (the push's changed paths) holds a file the step `name` reads (READS)."""
-    return covers(READS.get(name, ()), files)
+def step_reads(step, path=CI):
+    """The paths a quick step declares in ci.yml (`env: READS:`). A step dict without env is looked up by name."""
+    env = step.get("env")
+    if env is None:
+        env = next((s.get("env") for s in check_steps(path) if s.get("name") == step.get("name")), None)
+    return str((env or {}).get("READS") or "").split()
 
 
-def pick_steps(steps, times, paper, node, files=()):
-    """(steps to run, [(name, why) skipped and printed], [names skipped for no node]). PURE."""
+def reads_changed(name, files, path=CI):
+    """True when `files` (the push's changed paths) holds a path the step `name` (or step dict) declares in READS."""
+    step = name if isinstance(name, dict) else {"name": name}
+    return covers(step_reads(step, path), files)
+
+
+def not_run_line(name):
+    return f"{name}: not run here (it reads nothing this push changes); land CI runs it"
+
+
+def timeout_line(name, ref):
+    if ref.startswith("refs/heads/lab/"):
+        return f"{name}: runs first in the try-out (over {STEP_TIMEOUT} s here)"
+    return f"{name}: over {STEP_TIMEOUT} s here; land CI runs it"
+
+
+def self_tests_line(name):
+    return f"{name}: self-tests not run here (no script changed); land CI runs them"
+
+
+def lint_files(files):
+    """PURE. The changed flow files, space-joined, for LINT_FILES."""
+    return " ".join(f for f in files if FLOW_FILE.match(f))
+
+
+def pick_steps(steps, node, files=()):
+    """(steps to run, [(name, line)] not run, [lines] skipped for no node). R-1099 12a A5.1: a step runs when the push
+    changes a path in its READS, whatever its past time; every other step gets one line naming where it runs."""
     todo, notes, no_node = [], [], []
     for s in steps:
-        took = times.get(s["name"], 0)
-        if s["needs"] == "node" and not node:
-            no_node.append(f"{s['name']} (node not found)")
-        elif reads_changed(s["name"], files) and took <= READS_CAP_S:
-            todo.append(s)  # the push changes what it reads: never left to land CI for its time alone
-        elif reads_changed(s["name"], files):
-            notes.append((s["name"], f"left to land CI: it reads a file this push changes, but took {took:.0f} s here "
-                                     f"last time (over {READS_CAP_S} s)"))
-        elif took > HEAVY_S:
-            notes.append((s["name"], f"left to land CI: took {took:.0f} s here last time"))
-        elif paper and took > SLOW_S:
-            notes.append((s["name"], "paperwork only; it reads no paperwork"))
+        if not reads_changed(s, files):
+            notes.append((s["name"], not_run_line(s["name"])))
+        elif s["needs"] == "node" and not node:
+            no_node.append(f"{s['name']}: node not found here; land CI runs it")
         else:
             todo.append(s)
     return todo, notes, no_node
@@ -381,36 +399,46 @@ def run_capture(cmd, cwd, env, timeout):
         return None, ""
 
 
-def run_steps(work, sha, base, ref, python, node, files=()):
-    """Every quick step, WORKERS at a time (each is its own small python process). Steps that took over HEAVY_S
-    seconds last time are left to land CI, and on a paperwork-only push steps over SLOW_S too (both named)."""
+def run_steps(work, sha, base, ref, python, node, files=(), timeout=None):
+    """The quick steps whose READS this push changes, WORKERS at a time (each its own small python process). R-1099
+    12a A5.1: every other step prints one line naming where it runs; a step over the time limit is left to the
+    try-out (lab/) or land CI. Each run step's time is written to the times file, for information only."""
     from concurrent.futures import ThreadPoolExecutor
+    timeout = STEP_TIMEOUT if timeout is None else timeout
+    files = list(files)
     problems, skipped = [], []
     bash = find_bash()
     times = load_times()
-    paper = paper_only(list(files))
     fd, summary = tempfile.mkstemp(prefix="prepush-summary-", suffix=".md")
     os.close(fd)
     env = clean_env(node)
-    todo, notes, no_node = pick_steps(quick_steps(os.path.join(work, ".github", "workflows", "ci.yml")), times,
-                                      paper, node, list(files))
+    ci = os.path.join(work, ".github", "workflows", "ci.yml")
+    todo, notes, no_node = pick_steps(quick_steps(ci), node, files)
+    for name, why in left_out(ci):
+        print(f"  {name}: left out here ({why}); land CI runs it", flush=True)
+    for _, line in notes:
+        print(f"  {line}", flush=True)
+    for line in no_node:
+        print(f"  {line}", flush=True)
     skipped.extend(no_node)
-    for name, why in notes:
-        print(f"  skip        {name} ({why})", flush=True)
+    lint = lint_files(files)
+    no_script = not any(f.startswith("scripts/ci/") for f in files)
 
     def one(s):
-        text = script_for(s, sha, base, ref, posix(summary), posix(python))
+        text = script_for(s, sha, base, ref, posix(summary), posix(python), lint=lint, drop_self_tests=no_script)
         t0 = time.time()
-        rc, out = run_capture([bash, "-c", text], work, env, STEP_TIMEOUT)
-        return s, (None if rc is None else (rc, out)), time.time() - t0
+        rc, out = run_capture([bash, "-c", text], work, env, timeout)
+        return s, text, (None if rc is None else (rc, out)), time.time() - t0
 
     try:
         with ThreadPoolExecutor(max_workers=WORKERS) as ex:
-            for s, r, took in ex.map(one, todo):
+            for s, text, r, took in ex.map(one, todo):
                 times[s["name"]] = round(took, 1)
+                if no_script and "# self-test left to land CI" in text:
+                    print(f"  {self_tests_line(s['name'])}", flush=True)
                 if r is None:
-                    print(f"  RED {took:5.1f}s  {s['name']} (over {STEP_TIMEOUT} s)", flush=True)
-                    problems.append(f"{s['name']}: took over {STEP_TIMEOUT} s on this laptop")
+                    print(f"  {timeout_line(s['name'], ref)}", flush=True)
+                    skipped.append(s["name"])
                     continue
                 rc, out = r
                 print(f"  {'ok ' if rc == 0 else 'RED'} {took:5.1f}s  {s['name']}", flush=True)
@@ -428,6 +456,55 @@ def run_steps(work, sha, base, ref, python, node, files=()):
         except OSError:
             pass
     return problems, skipped
+
+
+def syntax_plan(flows, engine, maestro_version, pin):
+    """PURE. ("run", engine) or ("note", line) for the flow syntax check before the push (R-1099 12a A5.2)."""
+    if not flows:
+        return None
+    if engine == "maestro" and pin not in (maestro_version or ""):
+        return ("note", f"check-syntax: the try-out runs it (no Maestro {pin} on this laptop)")
+    return ("run", engine)
+
+
+def run_syntax(work, files, python):
+    """The flow syntax check on the push's changed flows: problem lines (printed notes otherwise)."""
+    sys.path.insert(0, HERE)
+    import flow_syntax
+    flows = [f for f in files if FLOW_FILE.match(f)]
+    version = ""
+    if flow_syntax.DEFAULT_ENGINE == "maestro" and shutil.which("maestro"):
+        rc, version = run_capture(["maestro", "--version"], work, clean_env(), 30)
+    plan = syntax_plan(flows, flow_syntax.DEFAULT_ENGINE, version, flow_syntax.MAESTRO_PIN)
+    if plan is None:
+        return []
+    if plan[0] == "note":
+        print(f"  {plan[1]}", flush=True)
+        return []
+    rc, out = run_capture([python, os.path.join(work, "scripts", "ci", "flow_syntax.py"), "--engine", plan[1],
+                           "--files", *flows], work, clean_env(), 120)
+    print(f"  {'ok ' if rc == 0 else 'RED'}  flow syntax check ({len(flows)} files)", flush=True)
+    return [] if rc == 0 else ["flow syntax check:\n      " + "\n      ".join((out or "").strip().splitlines()[-25:])]
+
+
+def ci_steps(base, python, node="", work=ROOT):
+    """--ci-steps: every quick step whose READS the diff base..HEAD touches, no time limit, LINT_FILES set. One line
+    per step (passed|failed, the failed step's output under it). Returns 1 when any failed."""
+    files = [f for f in git("diff", "--name-only", "--diff-filter=AMR", f"{base}..HEAD", cwd=work).splitlines() if f]
+    sha = git("rev-parse", "HEAD", cwd=work)
+    ref = os.environ.get("GITHUB_REF", "refs/heads/lab/ci-steps")
+    todo, _, _ = pick_steps(quick_steps(os.path.join(work, ".github", "workflows", "ci.yml")), node or "node", files)
+    bash, env, lint, worst = find_bash(), clean_env(node), lint_files(files), 0
+    fd, summary = tempfile.mkstemp(prefix="ci-steps-summary-", suffix=".md")
+    os.close(fd)
+    for s in todo:
+        rc, out = run_capture([bash, "-c", script_for(s, sha, base, ref, posix(summary), posix(python), lint=lint)],
+                              work, env, None)
+        print(f"{s['name']}: {'passed' if rc == 0 else 'failed'}", flush=True)
+        if rc != 0:
+            worst = 1
+            print("\n".join("    " + ln for ln in (out or "").strip().splitlines()[-40:]), flush=True)
+    return worst
 
 
 def run_alone(work, files, python, node):
@@ -552,10 +629,9 @@ def check_push(p, python, node, fetch=True):
             print("  quick checks: already clean for this exact tree and range")
         else:
             problems, skipped = run_steps(work, sha, base, ref, python, node, files)
+            problems += run_syntax(work, files, python)
         aprob, left = run_alone(work, files, python, node)
         problems += aprob
-        if skipped:
-            print("  not run here (land CI runs them): " + "; ".join(skipped))
         if left:
             print("  new or changed tests not run alone here (land CI runs them before main moves): " + ", ".join(left))
         if problems:
@@ -592,6 +668,8 @@ def main(argv=None):
             print(f"left   {n}: {why}")
         return 0
     python = python_with_yaml()
+    if "--ci-steps" in argv:
+        return ci_steps(argv[argv.index("--base") + 1], python or sys.executable, find_node())
     if not python:
         print("prepush_fast (R-993): this Python has no pyyaml; run: python -m pip install pyyaml (the push is stopped)")
         return 1

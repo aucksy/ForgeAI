@@ -29,8 +29,10 @@ KNOWN_COMMANDS = (
 )
 
 # Task 5.1 proved `maestro check-syntax` at the pin 2.14.0 (probe run 50345143065, 18 Dec 2026), so the Maestro
-# engine is the default; ci.yml and the pre-push always pass `--engine python` (review find 10: no Maestro in ci.yml).
+# engine is the default (the pre-push uses it when this laptop has Maestro at the pin); ci.yml always passes
+# `--engine python` (review find 10: no Maestro in ci.yml).
 DEFAULT_ENGINE = "maestro"
+MAESTRO_PIN = "2.14.0"  # the version task 5.1 proved check-syntax on (task 3.5 pins the same)
 # Lines Maestro prints on a first run that are not about the file.
 MAESTRO_NOISE = ("Welcome to Maestro", "Anonymous analytics")
 

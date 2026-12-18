@@ -1466,7 +1466,7 @@ boundary is "Set up Node".
       not covered"); (3) the node step "Help library covers every screen" also got READS (help_coverage.mjs, the help
       articles, the screen folders), or the new rule of task 5.4 would never run it before the push.
 
-- [ ] 5.4 One rule for every quick step before the push: scripts/ci/prepush_fast.py (design A5.1); proof: new
+- [x] 5.4 One rule for every quick step before the push: scripts/ci/prepush_fast.py (design A5.1); proof: new
       cases in scripts/ci/test_prepush_fast.py, red before, green after.
       Spec: "Every quick check declares what it reads and runs before the push" (scenarios "the tap lint before the
       F438 push", "a docs file a guard reads", "a step still slow on the changed files", "a step still slow on a
@@ -1512,6 +1512,15 @@ boundary is "Set up Node".
       changing nothing in any READS runs no step, prints one "land CI runs it" line per step and still fires the
       overdue-row hold (still works); `pick_steps` has no `times` parameter, and after a run prepush-times.json
       holds the run step's new time; the self-test drop prints the exact line.
+      Proof (18 Dec 2026): new class PushChecksWithoutHoles (9 cases: tap lint on a flow push with a 79 s time
+      and LINT_FILES; scope guard on scripts/ci/fixtures/x.json; one line per step on docs/a.md; no step and the
+      overdue hold still fires; the lab/ and land/ timeout lines (a 1 s limit on `sleep 5`); the times file after
+      a run; the self-test drop line; the syntax-check plan). Against the old prepush_fast.py: FAILED (failures=1,
+      errors=9); with the change: Ran 41 tests OK. The deleted cases are the ones this task names. Build notes: a
+      step left out of the quick list (LEFT_OUT or continue-on-error) also prints one line
+      (`<step>: left out here (<why>); land CI runs it`); the pre-push's flow syntax check uses flow_syntax.py's
+      default engine (maestro, proven in task 5.1) with its MAESTRO_PIN 2.14.0, so on this laptop (no Maestro) it
+      prints the try-out line; `--ci-steps --base HEAD` runs nothing and exits 0.
 
 - [ ] 5.5 Just the changed flows: `--files` for the 7 flow lints through new scripts/ci/lint_files.py (design A5.1
       "Just the changed files"); proof: new test scripts/ci/test_lint_files.py and the timed replay below.

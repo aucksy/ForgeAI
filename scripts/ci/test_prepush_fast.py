@@ -128,36 +128,6 @@ class HookEnvironment(unittest.TestCase):
         self.assertTrue(pf.is_python_test("scripts/ci/test_x.py", "import unittest\nclass A(unittest.TestCase): pass"))
 
 
-class HeavyStepsGoToLandCi(unittest.TestCase):
-    """R-997: a step over HEAVY_S seconds last time is never run on the laptop; paperwork also skips over SLOW_S."""
-    S = [{"name": "heavy", "needs": "python"}, {"name": "slow", "needs": "python"},
-         {"name": "quick", "needs": "python"}, {"name": "new", "needs": "python"}, {"name": "js", "needs": "node"}]
-    T = {"heavy": pf.HEAVY_S + 1, "slow": pf.SLOW_S + 1, "quick": 2.0, "js": 1.0}
-
-    def names(self, todo):
-        return [s["name"] for s in todo]
-
-    def test_code_push_skips_only_heavy(self):
-        todo, notes, no_node = pf.pick_steps(self.S, self.T, paper=False, node="node")
-        self.assertEqual(self.names(todo), ["slow", "quick", "new", "js"])
-        self.assertEqual([n for n, _ in notes], ["heavy"])
-        self.assertIn("land CI", notes[0][1])
-        self.assertEqual(no_node, [])
-
-    def test_paper_push_skips_slow_too(self):
-        todo, notes, _ = pf.pick_steps(self.S, self.T, paper=True, node="node")
-        self.assertEqual(self.names(todo), ["quick", "new", "js"])
-        self.assertEqual([n for n, _ in notes], ["heavy", "slow"])
-
-    def test_no_node(self):
-        todo, _, no_node = pf.pick_steps(self.S, self.T, paper=False, node="")
-        self.assertNotIn("js", self.names(todo))
-        self.assertEqual(no_node, ["js (node not found)"])
-
-    def test_heavy_limit_stays_below_step_timeout(self):
-        self.assertLess(pf.HEAVY_S, pf.STEP_TIMEOUT)
-
-
 class UnexplainedRedsStopPushes(unittest.TestCase):
     """F406 part 1: an UNKNOWN fault-log row 2+ days old stops pushes to main and land/ until its verdict is written."""
     ROWS = [{"id": "TF-201", "date": "2026-12-17", "verdict": "UNKNOWN"}]
@@ -269,35 +239,118 @@ class ReadsWhatThePushChanges(unittest.TestCase):
 
     def test_a_step_runs_when_the_push_changes_what_it_reads(self):
         steps = [{"name": self.NAME, "needs": "python"}]
-        slow = {self.NAME: pf.HEAVY_S + 1}
-        todo, notes, _ = pf.pick_steps(steps, slow, paper=True, node="node", files=["docs/qa/test-faults.jsonl"])
+        todo, notes, _ = pf.pick_steps(steps, node="node", files=["docs/qa/test-faults.jsonl"])
         self.assertEqual([s["name"] for s in todo], [self.NAME])
-        todo, notes, _ = pf.pick_steps(steps, slow, paper=True, node="node", files=["docs/CLAUDE-NOTES.md"])
+        todo, notes, _ = pf.pick_steps(steps, node="node", files=["docs/CLAUDE-NOTES.md"])
         self.assertEqual(todo, [])
         self.assertTrue(pf.reads_changed("No Gaps card check", ["docs/changes/R-1068.json"]))
         self.assertFalse(pf.reads_changed("No Gaps card check", ["docs/changesX.md"]))
 
-    def test_every_reads_name_is_a_quick_step(self):
-        names = {s["name"] for s in pf.quick_steps()}
-        for n in pf.READS:
-            self.assertIn(n, names, f"READS names {n!r}, which is not a quick step of ci.yml's check job")
 
-    def test_a_step_that_reads_a_change_but_runs_long_is_left_to_land_ci_with_a_note(self):
-        steps = [{"name": self.NAME, "needs": "python"}]
-        todo, notes, _ = pf.pick_steps(steps, {self.NAME: pf.READS_CAP_S + 1}, paper=True, node="node",
-                                       files=["docs/qa/test-faults.jsonl"])
+class PushChecksWithoutHoles(unittest.TestCase):
+    """R-1099 12a A5.1 (TF-005, TF-024, TF-038, F438 red 1): a step runs when the push changes a path in its READS,
+    never skipped for its past time; every step not run prints one line naming where it runs."""
+    TAP = "Phone-test tap lint (R-874)"
+    SCOPE = "Build-check scope guard (R-887)"
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.mkdtemp(prefix="prepush-test-")
+        self._times_path = pf.times_path
+        pf.times_path = lambda: os.path.join(self.tmp, "prepush-times.json")
+
+    def tearDown(self):
+        import shutil
+        pf.times_path = self._times_path
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def work_with(self, run, reads="a.txt"):
+        """A throw-away work folder whose ci.yml has one quick step."""
+        d = os.path.join(self.tmp, "work")
+        os.makedirs(os.path.join(d, ".github", "workflows"))
+        import json
+        ci = {"jobs": {"check": {"steps": [{"name": "Slow one", "env": {"READS": reads}, "run": run},
+                                           {"name": "Set up Node", "uses": "x"}]}}}
+        with open(os.path.join(d, ".github", "workflows", "ci.yml"), "w", encoding="utf-8") as f:
+            json.dump(ci, f)  # JSON is YAML
+        return d
+
+    def run_steps(self, work, ref, files, timeout=None):
+        import contextlib
+        import io
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            problems, skipped = pf.run_steps(work, A, B, ref, sys.executable, "", files, timeout=timeout)
+        return problems, skipped, [ln.strip() for ln in buf.getvalue().splitlines()]
+
+    def test_a_flow_push_runs_the_tap_lint_with_its_flow(self):
+        import inspect
+        self.assertNotIn("times", inspect.signature(pf.pick_steps).parameters)
+        with open(pf.times_path(), "w", encoding="utf-8") as f:
+            f.write('{"%s": 79.0}' % self.TAP)  # its last time here was 79 s: no longer a reason to skip it
+        todo, notes, _ = pf.pick_steps(pf.quick_steps(), node="", files=["apps/mobile/qa/x.yaml"])
+        self.assertIn(self.TAP, [s["name"] for s in todo])
+        step = next(s for s in todo if s["name"] == self.TAP)
+        text = pf.script_for(step, A, B, "refs/heads/land/x", "S", "py", lint=pf.lint_files(["apps/mobile/qa/x.yaml"]))
+        self.assertIn("export LINT_FILES='apps/mobile/qa/x.yaml'", text)
+        self.assertEqual(pf.lint_files(["apps/mobile/qa/x.yaml", "docs/a.md", ".maestro/ios/y.yaml"]),
+                         "apps/mobile/qa/x.yaml .maestro/ios/y.yaml")
+
+    def test_a_fixture_change_runs_the_scope_guard(self):
+        todo, _, _ = pf.pick_steps(pf.quick_steps(), node="", files=["scripts/ci/fixtures/x.json"])
+        self.assertIn(self.SCOPE, [s["name"] for s in todo])
+
+    def test_a_docs_only_push_prints_one_line_per_step_not_run(self):
+        steps = pf.quick_steps()
+        todo, notes, no_node = pf.pick_steps(steps, node="", files=["docs/a.md"])
         self.assertEqual(todo, [])
-        self.assertIn("reads a file this push changes", notes[0][1])
+        self.assertEqual(no_node, [])
+        self.assertEqual(sorted(n for n, _ in notes), sorted(s["name"] for s in steps))
+        for name, line in notes:
+            self.assertEqual(line, f"{name}: not run here (it reads nothing this push changes); land CI runs it")
 
-    def test_every_docs_file_a_quick_step_script_names_is_in_reads_or_named_not_read(self):
-        import re
-        lit = re.compile(r"""["'](docs/[\w./-]*)["']""")
-        for s in pf.quick_steps():
-            for m in sorted(set(re.findall(r"scripts/(?:ci/)?[\w./-]+\.(?:py|mjs)", s.get("run", "")))):
-                with open(os.path.join(ROOT, m), encoding="utf-8", errors="replace") as f:
-                    for p in lit.findall(f.read()):
-                        ok = pf.covers(pf.READS.get(s["name"], ()) + pf.NAMED_NOT_READ.get(s["name"], ()), [p])
-                        self.assertTrue(ok, f"{m} (step {s['name']!r}) names {p}: add it to READS or NAMED_NOT_READ")
+    def test_nothing_read_runs_no_step_and_the_overdue_hold_still_fires(self):
+        todo, notes, _ = pf.pick_steps(pf.quick_steps(), node="node", files=["docs/a.md"])
+        self.assertEqual(todo, [])
+        self.assertTrue(all(line.endswith("land CI runs it") for _, line in notes))
+        rows = [{"id": "TF-201", "date": "2026-12-17", "verdict": "UNKNOWN"}]
+        self.assertIsNotNone(pf.unknown_hold("refs/heads/land/x", rows, ["docs/a.md"], "x", "2026-12-19"))
+
+    def test_a_slow_step_on_a_lab_push_runs_first_in_the_try_out(self):
+        work = self.work_with("sleep 5")
+        _, skipped, lines = self.run_steps(work, "refs/heads/lab/x", ["a.txt"], timeout=1)
+        self.assertIn(f"Slow one: runs first in the try-out (over {pf.STEP_TIMEOUT} s here)", lines)
+        self.assertEqual(skipped, ["Slow one"])
+
+    def test_a_slow_step_on_a_land_push_is_left_to_land_ci(self):
+        work = self.work_with("sleep 5")
+        _, _, lines = self.run_steps(work, "refs/heads/land/x", ["a.txt"], timeout=1)
+        self.assertIn(f"Slow one: over {pf.STEP_TIMEOUT} s here; land CI runs it", lines)
+
+    def test_a_run_step_writes_its_new_time(self):
+        import json
+        work = self.work_with("true")
+        problems, _, _ = self.run_steps(work, "refs/heads/land/x", ["a.txt"])
+        self.assertEqual(problems, [])
+        with open(pf.times_path(), encoding="utf-8") as f:
+            self.assertIn("Slow one", json.load(f))
+
+    def test_self_tests_are_dropped_when_no_script_changed(self):
+        work = self.work_with("python3 -m unittest discover -s scripts/ci -p 'test_nothing_here.py'\ntrue")
+        problems, _, lines = self.run_steps(work, "refs/heads/land/x", ["a.txt"])
+        self.assertEqual(problems, [])
+        self.assertIn("Slow one: self-tests not run here (no script changed); land CI runs them", lines)
+        step = {"name": "x", "run": "python3 -m unittest discover -s scripts/ci -p 'test_a.py'\necho hi"}
+        text = pf.script_for(step, A, B, "refs/heads/land/x", "S", "py", drop_self_tests=True)
+        self.assertFalse([ln for ln in text.splitlines() if "-m unittest" in ln and not ln.lstrip().startswith(":")])
+        self.assertIn("echo hi", text)
+
+    def test_the_syntax_check_before_the_push(self):
+        self.assertIsNone(pf.syntax_plan([], "maestro", "", "2.14.0"))
+        self.assertEqual(pf.syntax_plan(["apps/mobile/qa/x.yaml"], "maestro", "", "2.14.0"),
+                         ("note", "check-syntax: the try-out runs it (no Maestro 2.14.0 on this laptop)"))
+        self.assertEqual(pf.syntax_plan(["apps/mobile/qa/x.yaml"], "maestro", "2.14.0", "2.14.0"), ("run", "maestro"))
+        self.assertEqual(pf.syntax_plan(["apps/mobile/qa/x.yaml"], "python", "", "2.14.0"), ("run", "python"))
 
 
 if __name__ == "__main__":
