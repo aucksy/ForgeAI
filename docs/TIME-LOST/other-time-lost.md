@@ -162,3 +162,12 @@ nothing), so a plan push would land at once instead of starting a build check on
 **Fix:** (1) My watchers read each run's own state, not when it was created. (2) A builder whose branch is green and
 sees no robot run for 20 minutes starts one: `gh workflow run land.yml --ref main`. (3) The planning chat decides
 whether the robot's missed timer and the cancelled run need their own tracker row.
+
+## 18 Dec 2026: archive of release-gate-per-test (card R-1069), land/archive-release-gate-per-test
+
+| What happened | Time lost | Cause | Waste? |
+|---|---|---|---|
+| The build check on b3ff020d6 (run 50219481635) went red in the "database" job only: "failed to bind host port 0.0.0.0:54322/tcp: address already in use", 3 tries, then "R-920: supabase start failed 3 times on a busy port". The branch changes only notes and specs, so no test was faulty. I ran `gh run rerun 50219481635 --failed`. | ~1 h (red at 03:49, found when my watcher timed out) | Cloud: the runner already had port 54322 in use | Yes |
+| My older watcher only printed the robot status when it timed out, so I saw the red late. | part of the row above | Process: the watcher waited for main, not for a red run | Yes |
+
+**Fix:** my watchers now also stop on a red `land.py status` line, not only on a landing.
