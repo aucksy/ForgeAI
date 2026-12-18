@@ -194,3 +194,21 @@ watch cards, qa-device.yml stand-ins, 6 tests.
 - Build note (18 Dec 2026, build chat, main chat's E11 pick A1 B1 C1): 0167 grew by one read-only field. The
   "declined" answer of member_membership now also says joinOpen (does the gym take members online). It reads the gym
   row only; it writes nothing and shows no member data. Same file, same yes naming 0167.
+- Build decisions (19 Dec 2026 night, build chat, under his relayed words "if there are any decisions to be taken,
+  you will have to take them. Even the design decisions... I can review them in the morning."; listed for his review
+  on the tracker's Release approval tab, item 119):
+  1. Declined card A1 B1 C1 as built; its small line reads "First, verify your number with WhatsApp." while the
+     number is not verified.
+  2. The owner help article member-not-on-your-list stays `unreleased` until the panel deploy.
+  3. Two member What's new lines for 0.86.0 (the desk ask; the Workout tab after the verify).
+  4. "Update number" shows only when the member's number is known (no wrong number can be saved).
+  5. 0167's under-18 removal keeps 0151's two steps (sign-in link; merged entries). A reviewer caught the gap in the
+     draft; fixed before any live run.
+  6. One combined preview 1a + 1b + F438 (preview/onboarding-1a-1b); session/finish.tsx keeps F438's routine save
+     and 1a's cloud copy after a finished workout.
+  7. Left as follow-ups: Hinglish "Poocha: today"; keep-alive mark for phones with push already on; two members
+     sharing one number see one waiting request; "Checked on WhatsApp." words.
+  8. UAT flows uat-1b-desk, ios-1b-desk, uat-f446-watch wait for his "looks good"; the pending-phone seed needs a
+     new QA database helper, which needs his yes.
+  9. 0167 is NOT live: the confirm click was stopped by the auto-mode safety check (19 Dec ~03:25 IST). Nothing ran.
+     It needs his explicit yes in chat. The preview works without it except the desk ask itself.
