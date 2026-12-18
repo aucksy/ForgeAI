@@ -171,3 +171,19 @@ whether the robot's missed timer and the cancelled run need their own tracker ro
 | My older watcher only printed the robot status when it timed out, so I saw the red late. | part of the row above | Process: the watcher waited for main, not for a red run | Yes |
 
 **Fix:** my watchers now also stop on a red `land.py status` line, not only on a landing.
+
+## 18 Dec 2026: part 1b waited 16 hours for an owner yes nobody showed him (card R-1097)
+
+**The clock (IST):** 17 Dec 20:26, the main chat told him plan 1b (desk-adds-missing-member, F400, F425, F426) needs
+his answers. Its 3 questions and design board were then ready, with "Owner yes: (waiting)" in its Gate. 6 later
+replies (18 Dec 00:43 to 12:34) said "Needs you: Nothing now". 18 Dec 12:38, he asked what happened to his
+back-button report (F426). 12:41, his yes: "Yes all 3 picks".
+
+| What | Time lost | Cause |
+|---|---|---|
+| His yes on 1b came about 16 hours later than it could have | 0 build hours so far: 1b builds after 1a lands and after F396, and 1a has not landed. His time: about 5 minutes to remember and ask. One extra turn of the main chat (about 250k tokens of context). | Process: "Needs you" was written from the newest side-session note, not from a live read of every open Gate. The 3 tracker rows said "waiting for your yes" only in their Details text, with status Planned and no Decide entry, so his "Waiting for you" list did not show it. No check compared "Needs you" with the open Gates. |
+
+**Fix (waits for his yes, a hook change):** the existing "Needs you" check (needs_you_guard, a Stop hook) also reads
+every Gate on origin/main with "Owner yes: (waiting)". If the reply's "Needs you" leaves one out, the reply is
+stopped once and the list is shown. Proof: on main d86f87d50 the read prints desk-adds-missing-member; after R-1097 it
+prints none.

@@ -7,6 +7,17 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-1097. His yes on part 1b, and the root cause of my "Needs you: nothing now" miss - 18 Dec 2026
+
+He said (main chat, 18 Dec 2026, 12:41 IST): "So there is a new rule in the framework. If there is a time lost for any
+miss or mistake, it gets reported and it gets looked into, and then the framework to be updated to ensure it never
+happens again. So what is your RCA on this miss? and Yes all 3 picks"
+Done: his yes is in the Gate of openspec/changes/desk-adds-missing-member (question 1 A names live database changes
+0167, and 0153 and 0161 if not live; question 2 A, owner only; question 3 A, the board as drawn). Tracker rows F400,
+F425 and F426 say so. The rule he named is his existing hard rule log-every-improvement-chance (18 Dec 2026); no new
+rule saved. Root cause and the fix that waits for his yes: D:/Brain/Dev-Framework/misses-log.md (18 Dec entry) and
+docs/TIME-LOST/other-time-lost.md (18 Dec entry).
+
 ## R-1096. "Start again" moves on the waiting screen: backlog it; testing decisions only for this work - 18 Dec 2026
 
 He said (main chat, 18 Dec 2026): "This start again issue, backlog it for now. And no, I don't want all testing decisions to be Claude's as a hard rule. I only meant the current work that we are doing to optimize the testing framework. Only during current work, take all the right decisions to achieve the goal that I've shared. In future, I will have to test the new framework."
