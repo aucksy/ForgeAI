@@ -1,0 +1,45 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { afterSetupPath } from '../../src/onboarding/connectGym';
+
+/**
+ * R-1103 #1 and #9 (owner, 19 Dec 2026, combined Preview 1a + 1b + F438): "After Sign in process or skipping the sign
+ * in process still landing to GYM section and not workout section. It actually lands on workout session briefly and
+ * then switches to GYM" and "someone skips the journey, then it's going to the gym and asking them to verify with
+ * WhatsApp, whereas we are actually letting them skip and start the workout."
+ * Rule: every way out of the welcome (verified, skip, verify later, start training) and the in-app join's skip and
+ * verify later land on the Workout tab. Only a verify started from a Gym tab card goes back to the Gym tab.
+ */
+const src = (rel: string): string => readFileSync(path.resolve(__dirname, '../../src', rel), 'utf8');
+const between = (s: string, a: string, b: string): string => s.slice(s.indexOf(a), s.indexOf(b, s.indexOf(a)));
+
+describe('R-1103 #1/#9: the app lands on the Workout tab', () => {
+  it('welcome skip / verify later (landOnGym): no jump to the Gym tab (old code: requestGymSection + /shop)', () => {
+    const branch = between(src('app/_layout.tsx'), 'const landed = takeLandOnGym();', 'const code = takePendingInvite();');
+    expect(branch).not.toContain("router.replace('/shop')");
+    expect(branch).not.toContain("requestGymSection('gym')");
+  });
+
+  it('Start training lands on Workout with or without a gym (old code: no gym -> /shop)', () => {
+    expect(afterSetupPath({ inGym: false })).toBe('/workout');
+    expect(afterSetupPath({ inGym: true })).toBe('/workout');
+    expect(afterSetupPath({ inGym: false, importing: true })).toBe('/workout');
+  });
+
+  it('in-app join: "Skip for now" after the proof joined lands on Workout or the check-in (old code: the Gym tab)', () => {
+    const toGym = between(src('shop/InviteScreen.tsx'), 'const toGym = ', 'const toVerified = ');
+    expect(toGym).toMatch(/if \(fromDoor\) \{\s*requestGymSection\('gym'\);\s*return router\.replace\('\/shop'\);\s*\}/);
+    expect(toGym).toContain("router.replace((code ? afterJoinPath(code, params.then) : '/workout') as never);");
+  });
+
+  it('in-app join: "Verify later" lands on Workout; from the Gym tab card it goes back there (negative)', () => {
+    const later = between(src('shop/InviteScreen.tsx'), 'const laterWith = ', 'const stayOld = ');
+    expect(later).toContain("router.replace((fromDoor ? '/shop' : '/workout') as never);");
+    expect(later).not.toContain("router.replace('/shop');");
+  });
+
+  it('the verified landing is unchanged: Workout with the verified card', () => {
+    expect(src('app/_layout.tsx')).toMatch(/if \(verifiedAt !== null\) \{\s*router\.replace\('\/workout'\);/);
+  });
+});

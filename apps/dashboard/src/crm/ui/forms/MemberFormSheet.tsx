@@ -38,6 +38,7 @@ import { useBranches } from '../../branches/context';
 import { useAuth, useCan } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
 import { formTitle, mainButton, numberOnList, ONE_FORM_WORDS, type FormMode } from '../../logic/oneForm';
+import { billMoneyFor } from '../../logic/memberFormPlan';
 import { formatINR } from '../../logic/money';
 import { noPlansWords, SalePaymentFields, SalePlanFields, useSale } from './SellMembershipSheet';
 import { navigate } from '../router';
@@ -127,7 +128,8 @@ export function MemberFormSheet({
   const [ask, setAsk] = useState<{ member: Member; answer: 'open' | 'no' } | null>(null);
   const [noPlan, setNoPlan] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const sale = useSale({ memberId: linked?.id ?? savedMember?.id ?? null, initialPlanId: oneForm?.planId, initialStartsOn: oneForm?.startsOn });
+  // R-1097 (owner, 19 Dec 2026): no plan is picked for them unless the member picked one (a "Become a member" request).
+  const sale = useSale({ memberId: linked?.id ?? savedMember?.id ?? null, initialPlanId: oneForm?.planId, initialStartsOn: oneForm?.startsOn, pickFirst: false });
   // Money can be taken here only when the gym sells plans: only then is an offline receipt series claimed (review
   // SHOULD 5: opening a form that takes no money claims none).
   const sells = !editing && sale.plans.length > 0;
@@ -453,6 +455,11 @@ export function MemberFormSheet({
       setPassError(t('Pick or type the pass company.'));
       return;
     }
+    // R-1097: no plan is picked for them, so Next on Plan asks for one (or "No plan now").
+    if (k === 'plan' && withSale && !sale.plan) {
+      sale.setProblem({ field: 'plan', message: t('Pick a plan first.') });
+      return;
+    }
     if (k === 'payment' && withSale && !sale.check()) return;
     go(nextStep(k));
   };
@@ -660,7 +667,9 @@ export function MemberFormSheet({
       ? t('Comes with a pass: {company}', { company: normalizePassCompany(passCompany) ?? '—' })
       : withSale && sale.plan
         ? t('{plan}, from {day}', { plan: sale.plan.name, day: formatDay(sale.startsOn) })
-        : t(ONE_FORM_WORDS.noPlan);
+        : withSale
+          ? null // R-1097: no plan picked yet (not "No plan now", which the desk chooses).
+          : t(ONE_FORM_WORDS.noPlan);
   const paidP = withSale ? (sale.collectP ?? 0) : 0;
   const payLine = !withSale
     ? null
@@ -703,6 +712,7 @@ export function MemberFormSheet({
       phone={phoneShown}
       sale={sale}
       withSale={withSale}
+      money={billMoneyFor(step, { withSale, planPicked: Boolean(sale.plan) })}
       note={locked ? t('Paid online. The plan and the amount are as they paid.') : pass || noPlan ? t('No plan now, so nothing to pay.') : null}
     />
   );
@@ -861,7 +871,7 @@ export function MemberFormSheet({
               <div style={{ border: `1px solid ${color.border}`, borderRadius: 14, overflow: 'hidden' }}>
                 <CheckRow testId="r978-check-number" label={t('Number')} value={phoneShown || '—'} onChange={() => go('number')} />
                 <CheckRow testId="r978-check-name" label={t('Name')} value={form.fullName.trim() || '—'} onChange={() => go('name')} />
-                <CheckRow testId="r978-check-plan" label={t('Plan')} value={planLine} onChange={() => go('plan')} />
+                <CheckRow testId="r978-check-plan" label={t('Plan')} value={planLine ?? '—'} onChange={() => go('plan')} />
                 {withSale && payLine ? <CheckRow testId="r978-check-payment" label={t('Payment')} value={payLine} onChange={() => go('payment')} /> : null}
               </div>
               <button type="button" data-testid="r978-more-details" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)} style={moreButton}>

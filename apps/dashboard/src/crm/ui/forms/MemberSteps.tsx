@@ -199,7 +199,11 @@ export function StepHead({ n, total, title, line }: { n: number; total: number; 
 }
 
 /** The live bill: who, then plan price, joining fee, discount, total, and what is paid or still due. */
-export function JourneyBill({ name, phone, sale, withSale, note }: { name: string; phone: string; sale: Sale; withSale: boolean; note?: string | null }) {
+/**
+ * The bill beside the steps. `money` (R-1097, logic/memberFormPlan.ts billMoneyFor): 'none' hides the money box (the
+ * Number and Name steps); 'pick' shows only its note; absent or 'numbers' shows the picked plan's numbers.
+ */
+export function JourneyBill({ name, phone, sale, withSale, note, money }: { name: string; phone: string; sale: Sale; withSale: boolean; note?: string | null; money?: 'none' | 'pick' | 'numbers' }) {
   const plan = sale.plan;
   const feeP = sale.joiningP ?? sale.defaults?.joiningFeeP ?? 0;
   const priceP = sale.baseP ?? plan?.priceP ?? null;
@@ -222,8 +226,9 @@ export function JourneyBill({ name, phone, sale, withSale, note }: { name: strin
           {phone ? <small style={{ display: 'block', fontSize: 12, color: color.inkSecondary }}>{phone}</small> : null}
         </span>
       </div>
+      {money === 'none' ? null : (
       <div style={{ display: 'grid', gap: space.sm, padding: space.md, borderRadius: 12, background: color.surfaceSunken, border: `1px solid ${color.border}` }}>
-        {!withSale || !plan || priceP === null ? (
+        {money === 'pick' || !withSale || !plan || priceP === null ? (
           <span style={{ fontFamily: font.body, fontSize: 13, color: color.inkMuted }}>{note ?? t('Pick a plan to see the bill.')}</span>
         ) : (
           <>
@@ -234,7 +239,8 @@ export function JourneyBill({ name, phone, sale, withSale, note }: { name: strin
           </>
         )}
       </div>
-      {withSale && plan && sale.totalP !== null && sale.totalP > 0 ? (
+      )}
+      {(money === undefined || money === 'numbers') && withSale && plan && sale.totalP !== null && sale.totalP > 0 ? (
         sale.upiWaiting ? (
           <BillLine tone="due" label={t('Waiting for UPI')} value={formatINR(paidP)} />
         ) : sale.balanceP !== null && sale.balanceP > 0 ? (

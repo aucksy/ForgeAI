@@ -129,10 +129,11 @@ describe('(c) _layout.tsx: the verified landing', () => {
     expect(layout).toContain('if (!landed && verifiedAt === null && !code && !checkIn) {');
     expect(layout).not.toContain('!verifiedAt');
   });
-  it('(g) the welcome\'s several-gyms pick still runs in the landOnGym branch (the Gym tab)', () => {
-    expect(layout).toMatch(
-      /const landed = takeLandOnGym\(\);\s*if \(landed\) \{\s*requestGymSection\('gym'\);\s*router\.replace\('\/shop'\);[\s\S]{0,400}if \(backPickWaiting\(\)\) router\.push\(BACK_PICK_PATH as never\);/,
-    );
+  it('(g) R-1103 #1/#9: a skip stays on the Workout tab; the several-gyms pick still opens on top', () => {
+    expect(layout).toMatch(/const landed = takeLandOnGym\(\);\s*if \(landed\) \{[\s\S]{0,200}if \(backPickWaiting\(\)\) router\.push\(BACK_PICK_PATH as never\);\s*\}/);
+    const branch = layout.slice(layout.indexOf('const landed = takeLandOnGym();'), layout.indexOf('const code = takePendingInvite();'));
+    expect(branch).not.toContain("router.replace('/shop')");
+    expect(branch).not.toContain("requestGymSection('gym')");
   });
   it('the desk request\'s front read starts when the app is ready (W6)', () => {
     expect(layout).toMatch(/import\('@\/shop\/deskAskFront'\)[\s\S]{0,120}startDeskAskFront\(\)/);

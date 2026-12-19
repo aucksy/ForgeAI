@@ -53,8 +53,8 @@ appId: com.mettleup.app
       FIND: "verify-membership-skip"
 - tapOn:
     id: verify-membership-skip
-# R-1059 (B1): the made-up proof joined, so "Skip for now" opens the app on the Gym tab: no setup questions, no
-# "Skip backup?" (signed in), no name box.
+# R-1059 (B1), changed by R-1103 #9: the made-up proof joined, so "Skip for now" opens the app on the Workout tab (no
+# setup questions, no "Skip backup?", no name box, no verify ask); the Gym tab then shows the gym.
 - extendedWaitUntil:
     notVisible:
       id: verify-membership
@@ -70,6 +70,13 @@ appId: com.mettleup.app
       - tapOn:
           text: "^Not now$"
           index: 0
+- extendedWaitUntil:
+    visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
+    timeout: 30000
+- assertNotVisible: "Verify with WhatsApp"
+- tapOn:
+    text: "^Gym$"
+    index: 0
 - runFlow:
     file: sub-see.yaml
     env:

@@ -179,6 +179,14 @@ appId: com.mettleup.app
       - tapOn:
           text: "^Not now$"
           index: 0
+# R-1103 #9 (owner, 19 Dec 2026): "Skip for now" lands on the Workout tab, no verify ask; then the Gym tab.
+- extendedWaitUntil:
+    visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
+    timeout: 30000
+- assertNotVisible: "Verify with WhatsApp"
+- tapOn:
+    text: "^Gym$"
+    index: 0
 - runFlow:
     file: sub-see.yaml
     env:

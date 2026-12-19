@@ -212,3 +212,10 @@ watch cards, qa-device.yml stand-ins, 6 tests.
      new QA database helper, which needs his yes.
   9. 0167 is NOT live: the confirm click was stopped by the auto-mode safety check (19 Dec ~03:25 IST). Nothing ran.
      It needs his explicit yes in chat. The preview works without it except the desk ask itself.
+- Owner yes (0167 live): "yes, run 0167 live" (19 Dec 2026, morning IST, main chat local_3a80703d, relayed to the build
+  chat). My Run click was stopped again by the auto-mode safety check; he clicked Run himself in the Supabase SQL editor
+  (his personal Chrome, project hdxzqbdiokjklnypfisq, 19 Dec 2026 ~07:45 IST): "Success. No rows returned".
+  Read-only proof (catalog only, no member rows, ~07:50 IST): member_ask_desk 1; _join_waiting(gym, phone, member)
+  has joinOpen; member_membership has deskAsk; gym_member_under18_delete calls _r1082_forget and
+  _member_merged_forget; the 3 triggers exist; anon may call member_ask_desk; _r1082_forget is closed to users.
+  0167 is LIVE (docs/release/live-db.json).

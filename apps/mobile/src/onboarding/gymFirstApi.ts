@@ -32,7 +32,7 @@ import { afterMembershipRead, shownNumber, verifyNumber, type VerifyStep } from 
 import { comeBackView, deskComeBack, LEFT_KEY, makeLeftMark, type ComeBackNote, type LeftMark } from '@/shop/comeBack';
 import { useAccount } from '@/store/accountStore';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
-import { ensureAlertPermission } from '@/tracker/services/workoutAlerts';
+import { askGymMessages } from '@/shop/gymMessagesAsk';
 
 import { GYM_FIRST_WORDS, parseCheck, parseJoined, signInAfterVerify, verifyOutcome, watchProofSignIn, type JoinedGym } from './gymFirst';
 import { heldNextStep, parseHeldJoin, type HeldJoin } from './joinQuiet';
@@ -435,9 +435,8 @@ async function joinHeldNow(): Promise<string | null> {
     takePendingInvite();
     void sendPendingTick();
     void dropHiddenMachines();
-    if (saved.messages) {
-      void ensureAlertPermission().catch((e: unknown) => console.warn('[ForgeErr] gym notices: asking for notifications', e));
-    }
+    // F450 / R-1103 #4: no notification question straight after a join (it came right after the WhatsApp verify);
+    // it waits for a sent request or the first finished workout (shop/gymMessagesAsk.ts).
     return null;
   } catch (e) {
     console.warn('[gym-first] the held join failed', e);
@@ -839,10 +838,15 @@ export async function askDesk(): Promise<void> {
       // The desk had added her number meanwhile: straight in.
       if (r.linked) return void (await onFound());
       // Her "Joined online" request still waits (review P7): that card, nothing new was sent.
-      if (r.joinWaiting) return useGymFirst.setState({ comeBack: 'sent' });
+      if (r.joinWaiting) {
+        useGymFirst.setState({ comeBack: 'sent' });
+        return void askGymMessages('request');
+      }
       // The mark first (it clears comeBack), then the asked view: the Gym tab and a come-back know a request waits.
       noteLeft('desk');
       useGymFirst.setState({ comeBack: 'asked' });
+      // F450: "You will see it here as soon as they reply": the moment the phone's notification question helps.
+      void askGymMessages('request');
       return;
     }
     switch (r.problem) {
@@ -968,6 +972,8 @@ export async function readComeBack(): Promise<void> {
     const view = comeBackView(m.ok ? m.data : 'error' in m && m.error.kind === 'offline' ? 'offline' : null);
     if (view === 'found') return void (await onFound());
     useGymFirst.setState({ comeBack: view === 'sent' ? 'sent' : view === 'offline' ? 'offline' : 'gaveUp' });
+    // F450: her join request arrived ("The front desk confirms your membership soon"): ask now, so the reply reaches her.
+    if (view === 'sent') void askGymMessages('request');
   } finally {
     comeBackReading = false;
     useGymFirst.setState({ reading: false });

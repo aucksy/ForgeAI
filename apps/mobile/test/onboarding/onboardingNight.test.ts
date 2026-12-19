@@ -139,7 +139,8 @@ describe('item 6: "Start training" lands by afterSetupPath; an iPhone with a los
     expect(c.takeIphoneCodeLost()).toBe(true);
     expect(c.takeIphoneCodeLost()).toBe(false);
     expect(c.findGymPath('iphonecode')).toBe('/find-gym?from=iphonecode');
-    expect(c.afterSetupPath({ inGym: false })).toBe('/shop');
+    // R-1103 #1: every way out of the welcome lands on the Workout tab, with or without a gym.
+    expect(c.afterSetupPath({ inGym: false })).toBe('/workout');
   });
   it('wiring: the sign-in findGym answer marks it; the layout routes it; no Connect your gym call', () => {
     const w = src('onboarding/components/WelcomeScreen.tsx');

@@ -37,13 +37,17 @@ export function gymDoorLine(iphone: boolean, iphonePaymentsLive: boolean): strin
 }
 
 /**
- * R-1060 (D16, D25): where "Start training" lands: no gym -> the Gym tab door; in a gym -> the Workout tab. PURE.
+ * R-1060 (D16, D25), changed by R-1103 #1 (owner, 19 Dec 2026: "After Sign in process or skipping the sign in process
+ * still landing to GYM section and not workout section"): "Start training" always lands on the Workout tab, with or
+ * without a gym. The Gym tab door stays one tap away in the tab bar. PURE.
  * `importing`: the welcome picked "From Hevy" or "From Strong" (test builds' "Bring workouts", D20). Its promise is that
  * the import opens after Start training (U-M2); the import opens on the Workout tab, so she stays there (whole run
  * 49411933271: the move to the Gym tab closed the import that had just opened).
  */
 export function afterSetupPath({ inGym, importing = false }: { inGym: boolean; importing?: boolean }): string {
-  return inGym || importing ? '/workout' : '/shop';
+  void inGym;
+  void importing;
+  return '/workout';
 }
 
 /** R-1060: Find my gym; 'iphonecode' = an iPhone that scanned a gym QR but lost the code at install (P, D15). PURE. */

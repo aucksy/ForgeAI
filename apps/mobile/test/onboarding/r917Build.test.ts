@@ -127,11 +127,9 @@ describe('R-917 after the verify', () => {
     expect(api).toContain('landVerified: j.gymName');
     const layout = read('app/_layout.tsx');
     expect(layout).toMatch(/const verifiedAt = takeLandVerified\(\);\s*if \(verifiedAt !== null\) \{\s*router\.replace\('\/workout'\);/);
-    // "Skip for now" (not verified) still opens the Gym tab once.
-    // e93a2b6a8: a gym with a shop opens its tab on Shop, so the welcome asks for "My gym" first.
-    expect(layout).toMatch(
-      /const landed = takeLandOnGym\(\);\s*if \(landed\) \{\s*requestGymSection\('gym'\);\s*router\.replace\('\/shop'\);/,
-    );
+    // R-1103 #1/#9 (owner, 19 Dec 2026): "Skip for now" (not verified) stays on the Workout tab; no Gym tab jump.
+    expect(layout).toMatch(/const landed = takeLandOnGym\(\);\s*if \(landed\) \{/);
+    expect(layout).not.toMatch(/const landed = takeLandOnGym\(\);\s*if \(landed\) \{\s*requestGymSection\('gym'\);/);
   });
   it('"Verify later" / "Continue to the app": "Skip backup?" when not signed in, then 2 steps (name known)', () => {
     const w = read('onboarding/components/WelcomeScreen.tsx');

@@ -479,14 +479,13 @@ export default function RootLayout() {
           if (backPickWaiting()) router.push(BACK_PICK_PATH as never);
           else showVerifiedNote(verifiedAt);
         }
-        // "Skip for now" after the proof joined but the number was not on the list (not verified): the Gym tab, once,
-        // where the request card is. A gym with a shop opens its tab on Shop: ask for "My gym".
+        // "Skip for now" / "Verify later" on the welcome: the app stays on the Workout tab (R-1103 #1 and #9, owner 19 Dec
+        // 2026: every way out of the welcome lands on Workout, with no jump to the Gym tab and no verify ask; the Gym
+        // tab keeps the request card for when she opens it).
         const landed = takeLandOnGym();
         if (landed) {
-          requestGymSection('gym');
-          router.replace('/shop');
-          // Final-merge item 5: back mode found her number at several gyms: "Pick your gym" on top of the Gym tab,
-          // with the list already found (no second WhatsApp). Back there returns to the Gym tab.
+          // Final-merge item 5: back mode found her number at several gyms: "Pick your gym" on top, with the list
+          // already found (no second WhatsApp).
           if (backPickWaiting()) router.push(BACK_PICK_PATH as never);
         }
         const code = takePendingInvite();

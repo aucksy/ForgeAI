@@ -41,6 +41,10 @@ export const COME_BACK_WORDS = {
   // 1b (design E9 and "Words", final; it replaces the R-1055 line): the app promises itself, never a push (review P6).
   deskNotYet: 'The desk has not replied yet. You will see it here as soon as they do.',
   tryingAgain: 'Trying again…',
+  // R-1103 #5 (owner, 19 Dec 2026): a SENT desk request is waiting, nothing failed. "Try again" there read as a failure
+  // ("I went to the try again screen"), so the waiting views say Refresh; "Try again" stays for real failures (offline).
+  refresh: 'Refresh',
+  refreshing: 'Refreshing…',
   verifying: 'Verifying…',
 } as const;
 

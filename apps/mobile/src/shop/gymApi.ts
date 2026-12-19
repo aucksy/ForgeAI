@@ -8,6 +8,7 @@
  * unit tests alias those packages to throwing stubs.
  */
 import { getSupabase } from '@/cloud/client';
+import { reportCaught } from '@/lib/reportCaught';
 import { OnceBook, onceHash } from '@/lib/onceId';
 
 import { classifyRpcError, gymNowFromMe, linkFromJoin, orderFromRow, ordersFromRows, previewFromRow, productsFromRows, type GymError, type GymNow, type GymPreview } from './gym';
@@ -33,7 +34,7 @@ import { talkChoicesFrom, talkSentFrom, talkThreadsFrom, talkUnreadFrom, type Ta
 import { friendInviteFrom, type FriendInvite } from './bringFriend';
 import { staffDoorFromRow, type StaffDoorAnswer } from './staffDoor';
 import { claimAnswerFrom, findAnswerFrom, type ClaimAnswer, type FindAnswer } from './findGym';
-import { askDeskFrom, joinTicketFrom, notOnListFrom, relinkedFrom, type AskDeskAnswer, type JoinTicketAnswer, type NotOnListAnswer } from './frontDesk';
+import { askDeskFrom, askDeskShape, joinTicketFrom, notOnListFrom, relinkedFrom, type AskDeskAnswer, type JoinTicketAnswer, type NotOnListAnswer } from './frontDesk';
 import { matchesFromFoundGyms, signInAnswerFrom, type SignInAnswer } from '@/onboarding/phoneSignIn';
 import { addedAnswerFrom, addedClaimFrom, missingFunction, type AddedAnswer, type ClaimAnswer as AddedClaimAnswer } from './gymAddedYou';
 import { gymJoinDayFrom, type RecentWorkout } from './trainerRecent';
@@ -810,10 +811,13 @@ export async function apiRelink(key: string): Promise<boolean> {
 export async function apiAskDesk(key: string): Promise<AskDeskAnswer> {
   const r = await call('member_ask_desk', { p_key: key }, WRITE_MS);
   if (!r.ok) {
-    console.warn('[gym] the desk request failed', r.error.kind);
+    // R-1103 #5 (lesson a-try-again-message-must-log-the-error): every failure is recorded with its kind, never data.
+    reportCaught('gym-tab/desk-ask-call', new Error(`member_ask_desk ${r.error.kind}`));
     return { ok: false, problem: r.error.kind === 'offline' || r.error.kind === 'timeout' ? 'OFFLINE' : 'OTHER' };
   }
-  return askDeskFrom(r.data);
+  const a = askDeskFrom(r.data);
+  if (!a.ok && a.problem === 'OTHER') reportCaught('gym-tab/desk-ask-answer', new Error(`member_ask_desk answer ${askDeskShape(r.data)}`));
+  return a;
 }
 
 /**
