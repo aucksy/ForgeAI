@@ -142,6 +142,20 @@ class Shards(unittest.TestCase):
         m = qa_shards.matrix("uf, uk", "")["include"]
         self.assertEqual(m, [{"shard": "partial", "parts": "", "only": "uf uk", "extra": ""}])
 
+    def test_partial_run_also_runs_the_old_tests_of_the_changed_screens(self):
+        # R-1099 (owner, 19 Dec 2026, TF-155: an OLD flow still expected the Gym tab after the landing moved, and only
+        # the new part was run): a partial run adds, next to it, every part that uses what the branch changed.
+        m = qa_shards.matrix("uf", "", affected="u401,uf,u917")["include"]
+        self.assertEqual(m, [{"shard": "partial", "parts": "", "only": "uf", "extra": ""},
+                             {"shard": "0-affected", "parts": "", "only": "u401 u917", "extra": ""}])
+        many = ",".join(qa_shards.expected()[: qa_shards.AFFECTED_MAX + 3])
+        aff = [r for r in qa_shards.matrix("uf", "", affected=many)["include"] if r["shard"] == "0-affected"]
+        self.assertEqual(len(aff), 1, "a partial run runs EVERY affected part, not only the first AFFECTED_MAX")
+
+    def test_noaffected_token_runs_only_the_named_parts(self):
+        m = qa_shards.matrix("uf noaffected", "", affected="u401")["include"]
+        self.assertEqual(m, [{"shard": "partial", "parts": "", "only": "uf", "extra": ""}])
+
     def test_check_passes_only_when_every_shard_finished_green(self):
         with tempfile.TemporaryDirectory() as root:
             ex = qa_shards.shard_extras("")  # R-932: every whole run carries its split parts

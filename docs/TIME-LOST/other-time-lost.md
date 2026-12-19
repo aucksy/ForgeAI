@@ -4,6 +4,19 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 19 Dec 2026: F438 Preview proof (fresh checker, lab/f438-proof, R-1088)
+- Try-out round 1, run 50460965042 (owner profile, about 73 min), both parts red from test faults, app right:
+  (1) my new flow uat-lab-f438-proof.yaml typed into the second exercise while the rest screen ("BENCH IN USE") still
+  covered the list after the first tick (expected the Incline Barbell Press box, the rest screen showed); my test
+  wrong. Fixed in 28d76d29f (sub-uat-rest-clear.yaml after every tick). (2) uat-rel-f438a-pick.yaml (p) tapped id
+  "new-close"; the New exercise form's X is "new-close-2" (expected the form to close, it stayed). Fixed in 28d76d29f
+  (id "new-close(-2)?"). Step (q)'s demo Close is TF-156, already logged; this round carried its fix and got past it.
+- Round 2, run 50468503074 (about 66 min): every flow passed (uf438a 3 steps, ulabf438proof), but the run went red
+  from the crash scan: "[ForgeErr] the exercise list was empty at start-up: 402 exercises added" in both gate-demo
+  seeds (fresh installs). Same line in round 1. Not an F438 flow fault; it is the start-up exercise check on the
+  preview 1a + 1b build logging an error on every fresh install. Sent to the faulty-tests chat.
+- Rounds: 2 per test (target 2). Gap types: REST-SCREEN-COVERS-LIST (new flow skipped the shared rest clear),
+  STALE-TEST-ID (new-close). Next time: a new flow that ticks sets copies sub-uat-r358 (rest clear after each tick).
 ## 18-19 Dec 2026: F396 build (R-1085, branch build/f396-links)
 - Try-out round 1 on lab/f396-links, runs 50336962175 and 50336997266, about 25 min each: my new flow used a plain launchApp, which restarts the app and drops the QA set-up (my test wrong, app right; try-out round, not a guarding run). Fixed in 17e000b1e; round 3 green for both F396 flows.
 - Round 2 (50348594863, 50348626788): uatf396 never ran because it sat behind 1a's red uat1a in the same part. Moved it earlier (c67ded4e5). uatf396c needed 3 rounds against the target of 2.
@@ -280,3 +293,14 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 ## 19 Dec 2026: testing chat, from the F438 main chat (3 CI reds, about 45 min, real code bugs)
 - 50443675439 and 50444882755: Phone-test tap lint (R-874), button and test names. Main has run this step at push since 0ff36ed69, but preview/pick-exercises-by-body-part lacked that commit (STALE-PUSH-CHECKS, the 3rd branch today). 50442440067: hard-coded colours (apps/mobile/test/theme/noModuleColours.test.ts), which no push step runs yet.
 - Fix: 12a A5 rest (push checks read the step list from origin/main when it is newer; a fast test-file push step that runs noModuleColours.test.ts on .tsx changes). Now: merge origin/main into the branch.
+
+## 19 Dec 2026: F438 build chat, try-out rounds 2 to 4 of part ulabpick (about 128 min, test faults, no app fault)
+- Runs on lab/f438-picker, owner profile: 50444776220 (about 54 min), 50451408285 (about 43 min), 50456195148 (about 31 min). Target 2 rounds per test; ulabpick took 4 (with 50443063623 above).
+- Cause 1, all 3 runs (and 50443063623): ulabpick was not in ALONE_PARTS in apps/mobile/qa/run-device-qa.sh, so the "only" check logged "UNKNOWN PART 'ulabpick' in only" and set the run red at the start, though the part still ran. Gap type PART-NOT-REGISTERED (new). Fixed on the lab branch in 0f5c15ca2. Fix for every part: 12a A4, qa_dispatch.py refuses an only= part that is in no part list at the dispatched branch.
+- Cause 2, runs 50444776220 and 50451408285: state (iii) tapped the Chest tile after coming back to the Workout tab, which kept its old scroll position. The tile sat about 90% under the top edge, so the tap hit the status bar and "Next" stayed greyed. Gap type TAP-TARGET-MOSTLY-HIDDEN (new). Fixed on the lab branch in 41cc70e6b (drag to the top first). Fix for every flow: 12b shared "see then tap" step (target at least 50% visible; scroll a tab to the top on return) and 12a A6 check.
+- Result, judged by steps and pictures: all 4 states listed exercises in "Add exercise" (states i, ii and iv in 50444776220; state iii in 50456195148, lab-picker-iii-4-picker-LISTED.png). His find #2 did not come back on this build.
+
+## 19 Dec 2026 - F438 lab ulabtab (routines-first pictures), my own runner typo (F438 build chat)
+- Runs on lab/f438-routines-first, owner profile: 50472007128 (about 36 min, text 1.3) and 50474855941 (text 1.0, started before the fault was seen; stops at the same line). Round 1 of target 2.
+- Cause: the new runner part's helper `lab_tab_shots` read its optional 2nd word as "$2"; the runner runs with unset words as errors, so the call with one word stopped the whole run ("line 3516: $2: unbound variable") after the first picture. Gap type RUNNER-SCRIPT-NOT-RUN-LOCALLY (bash -n checks only the syntax; no local run of a new part). Fixed in 843c469d5 ("${2:-}").
+- Re-run: 50475988189 (text 1.0, the set he sees) and 50476003295 (text 1.3 check).

@@ -228,13 +228,34 @@ def route_of(path: str) -> str | None:
 NEGATIVE_KEYS = ("notVisible", "assertNotVisible")
 
 
+_DOCS: dict[str, list] = {}
+
+
+def load_docs(path: Path) -> list:
+    """The YAML documents of a flow, parsed ONCE per run (R-1099, 19 Dec 2026: the gate parsed 526 flows 7,717 times,
+    about 45-100 s on the laptop, so the push check skipped it as "over 60 s"). C parser when pyyaml has it. Callers
+    only read the result. Raises like yaml does on a bad file (cached as the error, re-raised each time)."""
+    key = str(path)
+    if key not in _DOCS:
+        import yaml
+        loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+        try:
+            _DOCS[key] = list(yaml.load_all(path.read_text(encoding="utf-8"), Loader=loader))
+        except Exception as e:  # noqa: BLE001
+            _DOCS[key] = e
+    got = _DOCS[key]
+    if isinstance(got, Exception):
+        raise got
+    return got
+
+
 def flow_strings(path: Path, positive: bool = False) -> list[str]:
     """Every selector text, FIND value and copyTextFrom target in a flow (and the raw text for ids/links).
     positive=True (R-895 words gate): only what the flow expects to SEE, never a 'must not show' check."""
     import yaml
     out = []
     try:
-        docs = list(yaml.safe_load_all(path.read_text(encoding="utf-8")))
+        docs = load_docs(path)
     except Exception:  # quiet: an unparsable flow is the CI parse step's job; its raw text is still searched
         return out
 
@@ -328,7 +349,7 @@ def runflow_calls(path: Path) -> list[tuple[str, dict]]:
     import yaml
     out = []
     try:
-        docs = list(yaml.safe_load_all(path.read_text(encoding="utf-8")))
+        docs = load_docs(path)
     except Exception:  # quiet: an unparsable flow is the CI parse step's job
         docs = []
 

@@ -47,7 +47,7 @@ Commands:
                            paperwork (or every code commit says "Direct to main because: <reason>"), exit 2 = refused,
                            with the reason on stdout
 
-Tests: scripts/ci/test_land.py.
+Tests: scripts/ci/test_land.py. First fast-forward trial: land/r929-trial2 (R-929 G6).
 """
 from __future__ import annotations
 
@@ -66,6 +66,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ci_scope  # noqa: E402
+import behind_main  # noqa: E402  R-1099: a branch behind main in its tests is rebased first
 
 CI_FILE = "ci.yml"
 LAND_PREFIX = "land/"
@@ -107,10 +108,14 @@ def verdict(runs):
     return "cancelled"
 
 
-def decide(verdict, main_inside, paper_drift, main_green, paused, retries, head_age_s):
-    """What the robot does with one land branch. PURE."""
+def decide(verdict, main_inside, paper_drift, main_green, paused, retries, head_age_s, stale_checks=False):
+    """What the robot does with one land branch. PURE. stale_checks (R-1099, owner 19 Dec 2026: old tests ran on old
+    branches): main changed a test or check file after the branch was cut, so its CI verdict and its phone runs would
+    use OLD tests: bring main in first, whatever the verdict."""
     if paused:
         return "paused"
+    if stale_checks and not main_inside:
+        return "rebase"
     if verdict == "wait":
         return "wait"
     if verdict == "none":
@@ -862,6 +867,7 @@ def state(branch, head, main_sha, paused, now, deadline=None):
     retries = sum(1 for r in runs if r.get("event") == "workflow_dispatch")
     inside = git_ok("merge-base", "--is-ancestor", main_sha, head)
     paper, green, mc = False, False, None
+    stale = [] if inside else behind_main.behind_files(lambda *a: git(*a, check=False), head, main_sha)  # R-1099
     if not inside:
         mb = git("merge-base", main_sha, head, check=False)
         # R-1076: --no-renames, so a file moved from code into docs/ shows its old (code) name too
@@ -875,9 +881,9 @@ def state(branch, head, main_sha, paused, now, deadline=None):
     age = now - int(git("log", "-1", "--format=%ct", head) or now)
     action = decide(verdict=v, main_inside=inside, paper_drift=paper, main_green=green,
                     paused=paused and not is_release_branch(branch),
-                    retries=retries, head_age_s=age)
+                    retries=retries, head_age_s=age, stale_checks=bool(stale) and not is_release_branch(branch))
     phones = None
-    if v in ("wait", "pass") and action != "paused":
+    if v in ("wait", "pass") and action != "paused" and not (stale and action == "rebase"):
         phones = phones_state(branch, head, main_sha, deadline)
         action = gate_phones(action, phones["verdict"])
     action = hold_for_main(action, mc)  # R-1076
@@ -896,7 +902,7 @@ def state(branch, head, main_sha, paused, now, deadline=None):
         if hold:
             action = "held"
     return {"branch": branch, "head": head, "verdict": v, "action": action, "age": age, "retries": retries,
-            "red_run": red_run, "hold": hold, "phones": phones}
+            "red_run": red_run, "hold": hold, "phones": phones, "stale": stale}
 
 
 def say(lines, text):
@@ -963,6 +969,11 @@ def do_rebase(st, main_sha, lines, land_now):
         delete_branch(b, new)
         return new
     dispatch(CI_FILE, b)
+    if st.get("stale"):
+        say(lines, f"- {b}: main changed {len(st['stale'])} test or check file(s) after it was made "
+                   f"({', '.join(st['stale'][:4])}); rebased to {new[:12]} and CI started on it, so it runs main's "
+                   "newest tests (R-1099)")
+        return main_sha
     say(lines, f"- {b}: green on {head[:12]}, but main moved on (code); rebased to {new[:12]} and CI started on it, "
                "so it is tested together with current main before it lands")
     return main_sha

@@ -48,6 +48,46 @@ class DerivedFromCi(unittest.TestCase):
             pf.expand("x ${{ secrets.KEY }}", {"sha": A, "base": B, "ref": "refs/heads/main"})
 
 
+class MustRun(unittest.TestCase):
+    """R-1099 (owner, 19 Dec 2026, TF-163: "planning continuously and fixing nothing"): the check that compares tests
+    with the changed code is never skipped before a push for being slow."""
+
+    def test_the_tests_versus_code_check_is_a_must_run_quick_step(self):
+        names = {s["name"] for s in pf.quick_steps()}
+        for name in pf.MUST_RUN:
+            self.assertIn(name, names)
+        self.assertTrue(any("R-895" in n for n in pf.MUST_RUN))
+        self.assertIn("Phone-test scroll lint", pf.MUST_RUN)  # TF-166
+
+
+    def test_a_slow_must_run_step_stops_the_push(self):
+        name = next(iter(pf.MUST_RUN))
+        kind, text = pf.on_timeout(name, "refs/heads/land/x")
+        self.assertEqual(kind, "problem")
+        self.assertIn("did not finish", text)
+
+    def test_other_slow_steps_are_left_to_ci(self):
+        kind, text = pf.on_timeout("iPhone flow lint", "refs/heads/land/x")
+        self.assertEqual(kind, "skip")
+        self.assertIn("land CI runs it", text)
+
+
+class SameRangeAsCi(unittest.TestCase):
+    """R-1099 (F438, CI 50490143107, 19 Dec 2026): on lab/f438-routines-first the laptop ran the R-895 gate on
+    merge-base..head, where an OLD commit's "Journeys-checked: J1 J5 J6" line covered the new word; CI read only the
+    push (github.event.before..head) and went red. The laptop now fills BEFORE exactly as ci.yml does."""
+    Z = "0" * 40
+
+    def test_land_branch_reads_from_the_merge_base(self):
+        self.assertEqual(pf.ci_before("refs/heads/land/x", "a" * 40, "m" * 40, "p" * 40), "m" * 40)
+
+    def test_other_branch_reads_only_this_push(self):
+        self.assertEqual(pf.ci_before("refs/heads/lab/f438", "a" * 40, "m" * 40, "p" * 40), "a" * 40)
+
+    def test_new_other_branch_reads_the_last_commit(self):
+        self.assertEqual(pf.ci_before("refs/heads/lab/new", self.Z, "m" * 40, "p" * 40), "p" * 40)
+
+
 class Script(unittest.TestCase):
     def test_network_and_cannot_fail_lines_are_dropped(self):
         s = {"name": "x", "run": "python3 -m pip install --quiet pyyaml\ngit fetch --quiet origin x || true\n"
