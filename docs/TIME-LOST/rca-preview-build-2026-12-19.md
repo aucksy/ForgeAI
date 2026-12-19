@@ -55,7 +55,12 @@ Repeats: SWITCH-OFF-IN-TESTED-BUILD, CONTROL-UNTESTED and WAIT-NEVER-RECHECKED w
      neighbours of every app plan.
    - Cost: about 20 to 30 more minutes before the link (about 45 in all, against 15 now). The whole 2-hour run still
      comes after his look. About 100k to 150k tokens for one high-effort agent per Preview.
-2. **The "what to try" list is made from PASS rows only.** A script builds the Preview message from verify.md. A free
+2. **The "what to try" list is made from PASS rows only.** This covers phone steps too. A step we tell him to do
+   on his phone (a setting, a scan) runs first on the cloud emulator the same way: the same app and the same way
+   in, such as a camera scan rather than a test command. If it has not run, it is sent as "untested, try it".
+   This came from the F396 chat on #3: the step was never run; the likely cause is a scanner that opens its own
+   browser tab; and the web "Join in the app" button never opens the Preview app.
+   A script builds the Preview message from verify.md. A free
    "should work" line about a live part is refused. Replaces the hand-written list.
 3. **One picture review that reads the board and the numbers.** The reviewer gets three things for each changed
    screen: the built picture, the agreed board picture next to it, and the state line (who, which step, which
