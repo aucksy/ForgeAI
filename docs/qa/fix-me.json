@@ -793,6 +793,17 @@
    "run": 50476281025,
    "sha": "f344f85cf2e994a393159a1042f8c9bfc75de0af",
    "green_after": false
+  },
+  {
+   "kind": "android",
+   "flow": "real-workout-w1.yaml",
+   "part": null,
+   "date": "2026-12-19",
+   "run": 50461916241,
+   "red_run": 50461916241,
+   "sha": "586981c3a83064ce6d17e1e72fae73170abeb4ae",
+   "green_after": true,
+   "why": "[qa] PART W1 FAILED (real-workout-w1.yaml: part-w1.log, w1-failed.png)"
   }
  ],
  "nights": [
