@@ -694,6 +694,21 @@ appId: com.mettleup.app
       (a), (a2), (c) and (r), each with the words it wanted and what the screen showed; the summary holds no
       "PASSED"; no fault-log row is asked for. Write the run id and the four fault lines under this task, then delete
       the branch. A different count: write the report under "## Open from build" and stop.
+      NOT TICKED (19 Dec 2026): the push of lab/replay-f438a was refused before it left the laptop: the selector check
+      (A6) finds 53 places where the restored flows look for what the app no longer has ("body-part-next",
+      "body-part-chest", "pick-start" and others): F438's app code is not on main. See "## Open from build" (13).
+      Offline proof (13), run 19 Dec 2026 in a detached worktree of f1ea21116 with this branch's scripts/ci copied in:
+      `tryout_plan.py --base f78d2c54d --head f1ea21116 --no-history` (the parent as base) names neither flow: that
+      commit only edits scripts/ci/qa_shards.py (whole_android true, whole_files [qa_shards.py]), because the flows
+      were added in the parent f78d2c54d itself. With the F438 branch's real base (merge-base with main, 8028a8b34):
+      android_flows holds apps/mobile/qa/uat-rel-f438a-pick.yaml, android_parts holds uf438a, ios_flows holds
+      .maestro/ios/f438a-pick.yaml, changed_steps 1131 lines and 216 lines. `tryout_soften.py --flows
+      "apps/mobile/qa/uat-rel-f438a-pick.yaml,.maestro/ios/f438a-pick.yaml" --base 8028a8b34 --head f1ea21116`:
+      "2 tried flows, 3 softened files, 440 softened steps" (355 Android steps, 71 iPhone steps, 14 in
+      ios-sub-welcome.yaml). The steps of the four faults are wrapped: (a) the full card, line 142: T35 runFlow line 148
+      (the heading's sub-see), T37 line 153, T38 line 157; (a2) "Lat Pulldown" look: T100 runFlow lines 362-365; (c) the
+      Chest section, line 239: T63 extendedWaitUntil lines 241-243, T64 assertVisible line 245; (r) "Barbell Back
+      Squat": T332 runFlow lines 1071-1074 (section "(m) the female figure"). The live round waits for F438 on main.
 
 - [ ] 1.18 Stage 2: the whole Android run in try-out mode and its record (design A1.2 step 3 and 4; review find 3);
       proof: new cases in scripts/ci/test_tryout_workflow.py, scripts/ci/test_tryout_report.py and
@@ -2623,3 +2638,17 @@ backed up, edited in place and never committed.
   the upload names, and the gather step strips that suffix from each folder name.
   DECIDED (testing chat, 19 Dec 2026; the owner delegated decisions): fix it as the builder said, while building task
   1.6: each call's report job collects only the results named for its own call.
+- (13) Task 1.17 (19 Dec 2026): the restored F438 flows need F438's app code, which is not on main yet; the
+  selector check refused the replay push (53 selectors the app no longer has).
+  DECIDED (testing chat, 19 Dec 2026): 1.17's live replay waits until F438 (pick-exercises-by-body-part) lands on
+  main; until then 1.17 is proven offline: run tryout_plan.py + tryout_soften.py against commit f1ea21116 (head) and
+  its parent (base) and show the plan names uat-rel-f438a-pick and the ios flow, and the softener wraps the steps of
+  faults (a), (a2), (c), (r). Done offline, written under task 1.17 (the parent as base names neither flow, since
+  the parent added them; the F438 branch's real base 8028a8b34 names both).
+- (14) Found building task 1.18 (19 Dec 2026), a clear bug fixed by the builder: while the lane files differ from
+  main (every branch made from this change), tryout_plan.py sets lane_changed and adds the four samples to every
+  round, so stage 1 always read bad.yaml's 2 planted faults (clean=false) and stage 2 could never run; the whole
+  calls also soften the samples, so every whole-android record would read "2 faults found, first at bad.yaml".
+  Builder's fix: `--verdict-only` and `whole_records` leave tryout-samples/ flows out (the lane check, --lane,
+  still judges them); a round whose only tried flows are samples is clean for stage 1; no manifest at all is
+  clean=false. Tests: test_tryout_report (2 cases), test_tryout_results (1 case), red first.
