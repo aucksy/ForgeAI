@@ -9,10 +9,11 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
 import { applyQaCoach } from '@/ai/qaCoach';
-import { applyQaPlan, isQaJoinProofBuild } from '@/plan/memberPlanStore';
+import { applyQaPlan, isQaJoinProofBuild, isQaPlanBuild } from '@/plan/memberPlanStore';
 import { useChat } from '@/store/chatStore';
 import { setQaFind } from '@/shop/findGymApi';
 import { setQaDesk, setQaMembership } from '@/shop/membershipQa';
+import { seedQaRoutines } from '@/tracker/services/qaRoutines';
 
 export default function QaPlan() {
   const router = useRouter();
@@ -32,6 +33,14 @@ export default function QaPlan() {
           router.replace('/coach');
         })
         .catch((e) => console.warn('[QA] coach delete cards not written', e));
+      return;
+    }
+    // F438 lab (R-1103 #13): routines=N writes N real-looking routines for the Workout tab pictures (QA builds only).
+    if (p.routines && isQaPlanBuild()) {
+      void seedQaRoutines(Number(p.routines), Number(p.from ?? 0))
+        .then((n) => console.log(`[QA] routines written: ${n}`))
+        .catch((e) => console.warn('[QA] routines not written', e))
+        .finally(() => router.replace('/workout'));
       return;
     }
     if (applyQaPlan(p)) {

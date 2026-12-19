@@ -75,7 +75,7 @@ import {
 import { moveEasyWeek, setEasyWeeks, type PlanNow } from '../services/planState';
 import { syncGymPlans } from '../services/gymPlansSync';
 import { countRoutines } from '../lib/firstRoutine';
-import { withRoutines } from '../lib/bodyPartCard';
+import { ROUTINES_FIRST_CAP, routinesLayout, withRoutines } from '../lib/bodyPartCard';
 import { getSessionSummary } from '../services/finishSummary';
 import { takePendingRoutineSave } from '../services/routineOffer';
 import { pruneSavedFrom, readSavedFrom, savedFromLine, writeSavedFrom } from '../services/routineFromWorkout';
@@ -157,6 +157,47 @@ function MoreButton({ label, onPress }: { label: string; onPress: () => void }) 
     >
       <Glyph name="more" size={22} color={color.inkSecondary} />
     </Pressable>
+  );
+}
+
+/**
+ * F438 (owner direction 19 Dec 2026, R-1103 #13, LAB ONLY until his yes on real pictures): a member with 2 saved
+ * routines or more sees them first, as short rows (name, exercises, Start), at most 3 until "See all" is tapped.
+ */
+function CompactRoutine({ r, first, onOpen, onStart }: { r: RoutineFull; first: boolean; onOpen: () => void; onStart: () => void }) {
+  const empty = r.exercises.length === 0;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: space.md, paddingRight: space.sm, paddingVertical: space.xs, borderTopWidth: first ? 0 : 1, borderTopColor: color.border }}>
+      <Pressable
+        onPress={onOpen}
+        accessibilityRole="button"
+        accessibilityLabel={routineA11y(r, null)}
+        accessibilityHint="Shows the routine"
+        style={({ pressed }) => ({ flex: 1, minHeight: 52, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
+        testID="workout-compact-open"
+      >
+        <Text numberOfLines={1} style={{ fontFamily: type.heading, fontSize: type.size.body, color: color.ink }}>{r.name}</Text>
+        <Text numberOfLines={1} style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }}>{exerciseLine(r)}</Text>
+      </Pressable>
+      <Pressable
+        onPress={onStart}
+        accessibilityRole="button"
+        accessibilityLabel={empty ? `Add exercises to ${r.name}` : `Start routine ${r.name}`}
+        style={({ pressed }) => ({
+          minHeight: 44,
+          paddingHorizontal: space.md,
+          borderRadius: radius.pill,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: pressed ? color.accentSoft : empty ? 'transparent' : accentTint(0.1),
+          borderWidth: 1,
+          borderColor: empty ? color.borderStrong : color.accent,
+        })}
+        testID="workout-compact-start"
+      >
+        <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: empty ? color.ink : color.accentBright }}>{empty ? 'Add' : 'Start'}</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -273,6 +314,8 @@ export function WorkoutRoutines({
   const setOpen = useFolderOpen((s) => s.setOpen);
 
   const [folders, setFolders] = useState<Folder[] | null>(null);
+  // F438 lab: the short routine list shows every routine after "See all".
+  const [showAll, setShowAll] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [startError, setStartError] = useState<{ id: string; message: string } | null>(null);
   const [folderFor, setFolderFor] = useState<Folder | null>(null);
@@ -575,16 +618,40 @@ export function WorkoutRoutines({
   const easyFollowed = easyFolder?.following === true;
 
   const bodySize = withRoutines(cardSize, folders ? countRoutines(folders) : null, folders == null && loadFailed);
+  // F438 lab (owner direction 19 Dec 2026): 2 saved routines or more -> routines first, body parts in one closed row.
+  const allRoutines = folders ? folders.flatMap((f) => f.routines) : [];
+  // F438 plan B (owner, 19 Dec 2026: "its the plan we finalized"; "we are mixing two different journeys"): one WHOLE
+  // Routines section (heading, routine rows, the link, New routine and Find a plan; the folders only after the link).
+  // "Train by body part" is one closed row: above it with 1 routine, after the whole section with 2 or more.
+  const layout = routinesLayout(bodySize, allRoutines.length, active);
+  const tidy = layout !== 'none';
+  const shownRoutines = showAll ? allRoutines : allRoutines.slice(0, ROUTINES_FIRST_CAP);
 
   return (
     <View style={{ gap: space.lg }}>
       {/* F438 (owner yes 19 Dec 2026, R-1103 #13): with 1 saved routine or more, the short card, so the first routine shows. */}
-      {!active && bodySize ? <BodyPartCard size={bodySize} onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
+      {!active && bodySize && !tidy ? <BodyPartCard size={bodySize} onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
+      {layout === 'bodyFirst' ? <BodyPartCard size="closed" onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginTop: space.xs }}>
         <WholeWordsText accessibilityRole="header" style={{ flexShrink: 1, fontFamily: type.display, fontSize: type.size.h2, color: color.ink }}>
           Routines
         </WholeWordsText>
+        {tidy ? (
+          <Pressable
+            onPress={() => {
+              tap();
+              setShowAll((v) => !v);
+            }}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showAll }}
+            accessibilityLabel={showAll ? 'Show less' : allRoutines.length > ROUTINES_FIRST_CAP ? `See all ${allRoutines.length} routines` : 'See folders'}
+            style={({ pressed }) => ({ minHeight: 48, marginLeft: 'auto', justifyContent: 'center', paddingHorizontal: space.xs, opacity: pressed ? 0.6 : 1 })}
+            testID="workout-compact-see-all"
+          >
+            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accentBright }}>{showAll ? 'Show less' : allRoutines.length > ROUTINES_FIRST_CAP ? `See all ${allRoutines.length}` : 'See folders'}</Text>
+          </Pressable>
+        ) : null}
         <Pressable
           onPress={() => {
             tap();
@@ -599,12 +666,21 @@ export function WorkoutRoutines({
         </Pressable>
       </View>
 
+      {tidy && !showAll ? (
+        <View style={{ backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, overflow: 'hidden' }}>
+          {shownRoutines.map((r, i) => (
+            <CompactRoutine key={r.id} r={r} first={i === 0} onOpen={() => router.push(`/routines/view/${r.id}`)} onStart={() => onStartRoutine(r)} />
+          ))}
+        </View>
+      ) : null}
+      {tidy ? <InlineError message={startError ? startError.message : null} /> : null}
+
       {buttons}
 
       {/* F438 part B: no routines of their own and a workout not saved: "Monday’s workout", Do it again / Save as routine. */}
       <NotSavedCard active={active} refreshKey={refreshKey} onStartEmpty={onStartEmpty} onSaved={changed} onOpenPlus={openPlan} onShows={setGuideOn} />
 
-      {folders == null && loadFailed ? (
+      {tidy && !showAll ? null : folders == null && loadFailed ? (
         <LoadError what="your routines" onRetry={reload} />
       ) : folders == null ? (
         <View style={{ gap: space.md }}>
@@ -701,6 +777,7 @@ export function WorkoutRoutines({
           })}
         </View>
       )}
+      {layout === 'routinesFirst' ? <BodyPartCard size="closed" onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
 
       {/* a folder's ⋯ */}
       <TrackerSheet visible={folderFor != null} title={folderFor?.name ?? ''} subtitle={folderFor ? countWord(folderFor.routines.length, 'routine') : undefined} onClose={() => setFolderFor(null)}>

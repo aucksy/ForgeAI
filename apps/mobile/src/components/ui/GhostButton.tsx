@@ -16,13 +16,15 @@ export interface GhostButtonProps {
   testID?: string;
   /** F438 part B: dimmed and not pressable (the Finish sheet's "Just finish" while it saves). Default: enabled. */
   disabled?: boolean;
+  /** F438 (19 Dec 2026): a half-width button keeps its words on one line (they shrink a little to fit). Default: off. */
+  oneLine?: boolean;
 }
 
 /**
  * Quiet secondary action: transparent surface + hairline pill.
  * Phase 7: at least 50 dp tall, and grows (never clips) when the label wraps at large text.
  */
-export function GhostButton({ label, onPress, icon, accessibilityLabel, testID, disabled }: GhostButtonProps) {
+export function GhostButton({ label, onPress, icon, accessibilityLabel, testID, disabled, oneLine = false }: GhostButtonProps) {
   return (
     <PressScale
       onPress={onPress}
@@ -40,12 +42,17 @@ export function GhostButton({ label, onPress, icon, accessibilityLabel, testID, 
         alignItems: 'center',
         justifyContent: 'center',
         gap: space.sm,
-        paddingHorizontal: space.xl,
+        paddingHorizontal: oneLine ? space.lg : space.xl,
         opacity: disabled ? 0.45 : 1,
       }}
     >
       {icon ? <Icon name={icon} size={18} color={color.accent} /> : null}
-      <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink, textAlign: 'center', flexShrink: 1 }}>
+      <Text
+        numberOfLines={oneLine ? 1 : undefined}
+        adjustsFontSizeToFit={oneLine}
+        minimumFontScale={oneLine ? 0.8 : undefined}
+        style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink, textAlign: 'center', flexShrink: 1 }}
+      >
         {label}
       </Text>
     </PressScale>
