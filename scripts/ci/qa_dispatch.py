@@ -17,7 +17,12 @@ changed since its commit (re-run the fixed parts as a partial instead; --whole-b
 --nightly (R-1044, the nightly start in scripts/ci/nightly.py): never cancel anything and never repeat a finished run:
 5 = a whole run of this phone is queued or running on the branch at another commit (the nightly yields to it),
 6 = a whole run of this phone already finished on this commit (nothing new to test since).
-Token: GITHUB_TOKEN, else `git credential fill`. Self-test: test_release_speed.py.
+7 = R-1099 (owner, 19 Dec 2026: "why was the old test cases used?"): the branch is behind main in its test or check
+files, or behind the branch it was made from (a lab/ branch cut from preview/ before a fix landed there): it would
+test OLD tests or OLD code. The refusal gives the merge commands. --behind-ok '<reason>' overrides.
+A partial run also runs, next to the named parts, every part that uses what the branch changed (qa-device.yml);
+--no-affected '<reason>' (a re-run of one fixed part) runs only the named parts.
+Token: GITHUB_TOKEN, else `git credential fill`. Self-test: test_release_speed.py, test_behind_main.py.
 """
 from __future__ import annotations
 
@@ -90,6 +95,31 @@ def cancel_refusal(victims, paper):
     return None
 
 
+def behind_stop(ref, head, behind_ok="", git=None):
+    """R-1099. The refusal text when `ref` (a branch) is behind main in its test or check files or behind the branch
+    it was made from; None when it is up to date, is main, a tag or a release branch, or --behind-ok gives a reason.
+    A failed git read allows the run (printed): never block a needed run on a broken check."""
+    import behind_main as bm
+    if ref == "main" or bm.is_release(ref) or behind_ok:
+        if behind_ok:
+            print(f"WARNING (R-1099): behind check skipped: {behind_ok}")
+        return None
+    g = git or bm.run_git
+    try:
+        g("fetch", "--quiet", "origin")
+        branches = bm.remote_branches(g)
+        if ref not in dict(branches):
+            return None  # a tag or a commit: nothing to compare
+        if dict(branches)[ref] != head:
+            print(f"warning: origin/{ref} here is {dict(branches)[ref][:12]}, GitHub says {head[:12]}; checking GitHub's")
+        stale = bm.behind_files(g, head)
+        gaps = bm.source_gaps(g, ref, [(n, head if n == ref else s) for n, s in branches])
+    except Exception as e:  # noqa: BLE001
+        print(f"warning: behind check could not run ({type(e).__name__}: {e}); allowing")
+        return None
+    return bm.refusal(ref, stale, gaps)
+
+
 def main(argv=None):
     import phone_gate as pg
     import release_preflight as rp
@@ -103,6 +133,8 @@ def main(argv=None):
     ap.add_argument("--extra", default="")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--whole-because", default="", help="R-927: reason to start a whole run that cancels a running one")
+    ap.add_argument("--behind-ok", default="", help="R-1099: reason to run a branch that is behind main or its source")
+    ap.add_argument("--no-affected", default="", help="R-1099: reason to run only the named parts")
     ap.add_argument("--nightly", action="store_true", help="R-1044: never cancel a running whole run; skip a commit "
                                                            "whose whole run already finished")
     a = ap.parse_args(argv)
@@ -116,6 +148,13 @@ def main(argv=None):
     if a.sha and not head.startswith(a.sha):
         print(f"ERROR: {a.ref} is at {head[:12]}, not {a.sha[:12]}: a dispatch runs the ref's head")
         return 1
+    stop = behind_stop(a.ref, head, a.behind_ok)
+    if stop:
+        print(stop)
+        return 7
+    if a.no_affected and a.only:
+        a.only = f"{a.only} noaffected"
+        print(f"Only the named parts run (--no-affected: {a.no_affected})")
     key = want_key(a.only, a.profile, a.api, a.env)
     runs = pg.api(f"/repos/{pg.REPO}/actions/workflows/{pg.QA_WORKFLOW}/runs?head_sha={head}&per_page=100")
     same = twins(runs.get("workflow_runs", []), head, key)
