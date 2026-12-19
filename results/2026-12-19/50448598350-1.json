@@ -1,0 +1,264 @@
+[
+ {
+  "test": ".maestro/ios/tryout-samples/bad.yaml",
+  "kind": "ios",
+  "profile": "big",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "9625f100fab037658a534494c44b9a7e9798dea4"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-lane",
+  "sha": "c53664bb16b7daa636f3e0a15f684dd4dda4a6d0",
+  "run_id": 50448598350,
+  "round": 2,
+  "minutes": {
+   "build": 1.9,
+   "setup": 1.0,
+   "tests": 2575.9,
+   "wait": 5.7
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": ".maestro/ios/tryout-samples/bad.yaml",
+  "kind": "ios",
+  "profile": "small",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "9625f100fab037658a534494c44b9a7e9798dea4"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-lane",
+  "sha": "c53664bb16b7daa636f3e0a15f684dd4dda4a6d0",
+  "run_id": 50448598350,
+  "round": 2,
+  "minutes": {
+   "build": 1.9,
+   "setup": 1.0,
+   "tests": 2575.9,
+   "wait": 5.7
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": ".maestro/ios/tryout-samples/good.yaml",
+  "kind": "ios",
+  "profile": "big",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "7dc38e83a88de3c196fd78e5a6cf5dc998ff418b"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-lane",
+  "sha": "c53664bb16b7daa636f3e0a15f684dd4dda4a6d0",
+  "run_id": 50448598350,
+  "round": 2,
+  "minutes": {
+   "build": 1.9,
+   "setup": 1.0,
+   "tests": 2575.9,
+   "wait": 5.7
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": ".maestro/ios/tryout-samples/good.yaml",
+  "kind": "ios",
+  "profile": "small",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "7dc38e83a88de3c196fd78e5a6cf5dc998ff418b"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-lane",
+  "sha": "c53664bb16b7daa636f3e0a15f684dd4dda4a6d0",
+  "run_id": 50448598350,
+  "round": 2,
+  "minutes": {
+   "build": 1.9,
+   "setup": 1.0,
+   "tests": 2575.9,
+   "wait": 5.7
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": "apps/mobile/qa/tryout-samples/bad.yaml",
+  "kind": "android",
+  "profile": "default",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "9625f100fab037658a534494c44b9a7e9798dea4"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-lane",
+  "sha": "c53664bb16b7daa636f3e0a15f684dd4dda4a6d0",
+  "run_id": 50448598350,
+  "round": 3,
+  "minutes": {
+   "build": 1.9,
+   "setup": 1.0,
+   "tests": 2575.9,
+   "wait": 5.7
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": "apps/mobile/qa/tryout-samples/bad.yaml",
+  "kind": "android",
+  "profile": "owner",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "9625f100fab037658a534494c44b9a7e9798dea4"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-lane",
+  "sha": "c53664bb16b7daa636f3e0a15f684dd4dda4a6d0",
+  "run_id": 50448598350,
+  "round": 3,
+  "minutes": {
+   "build": 1.9,
+   "setup": 1.0,
+   "tests": 2575.9,
+   "wait": 5.7
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": "apps/mobile/qa/tryout-samples/good.yaml",
+  "kind": "android",
+  "profile": "default",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "7dc38e83a88de3c196fd78e5a6cf5dc998ff418b"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-lane",
+  "sha": "c53664bb16b7daa636f3e0a15f684dd4dda4a6d0",
+  "run_id": 50448598350,
+  "round": 3,
+  "minutes": {
+   "build": 1.9,
+   "setup": 1.0,
+   "tests": 2575.9,
+   "wait": 5.7
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": "apps/mobile/qa/tryout-samples/good.yaml",
+  "kind": "android",
+  "profile": "owner",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "7dc38e83a88de3c196fd78e5a6cf5dc998ff418b"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-lane",
+  "sha": "c53664bb16b7daa636f3e0a15f684dd4dda4a6d0",
+  "run_id": 50448598350,
+  "round": 3,
+  "minutes": {
+   "build": 1.9,
+   "setup": 1.0,
+   "tests": 2575.9,
+   "wait": 5.7
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": "whole-android",
+  "kind": "whole-android",
+  "profile": "default",
+  "verdict": "3 faults found, first at qa-out-4-workout-tryout-default-whole/info-w3l1f/2026-12-19_080600/real-workout-w3-line/commands.json: assertCondition, line ?: Maestro said \"Assertion is false: \"2,100 kg lifted \u00b7 4 sets\", id: live-total is visible\"",
+  "faults": 3,
+  "first_step": "qa-out-4-workout-tryout-default-whole/info-w3l1f/2026-12-19_080600/real-workout-w3-line/commands.json",
+  "file_ids": [
+   "7ad37e31b1a2c77ea935c6c51805e6defd87ecf9",
+   "0000442689f347ded2ae82f53ec8ee6bdab61c30"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-lane",
+  "sha": "c53664bb16b7daa636f3e0a15f684dd4dda4a6d0",
+  "run_id": 50448598350,
+  "round": 2,
+  "minutes": {
+   "build": 1.9,
+   "setup": 1.0,
+   "tests": 2575.9,
+   "wait": 5.7
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": "whole-android",
+  "kind": "whole-android",
+  "profile": "owner",
+  "verdict": "7 faults found, first at qa-out-2-gym-backup-tryout-owner-whole/part-uatr1014o/2026-12-19_073434/uat-r1014-declined/commands.json: runFlow, line ?: wanted \"^No internet\\..*\" visible",
+  "faults": 7,
+  "first_step": "qa-out-2-gym-backup-tryout-owner-whole/part-uatr1014o/2026-12-19_073434/uat-r1014-declined/commands.json",
+  "file_ids": [
+   "7ad37e31b1a2c77ea935c6c51805e6defd87ecf9",
+   "0000442689f347ded2ae82f53ec8ee6bdab61c30"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-lane",
+  "sha": "c53664bb16b7daa636f3e0a15f684dd4dda4a6d0",
+  "run_id": 50448598350,
+  "round": 2,
+  "minutes": {
+   "build": 1.9,
+   "setup": 1.0,
+   "tests": 2575.9,
+   "wait": 5.7
+  },
+  "date": "2026-12-19"
+ }
+]
