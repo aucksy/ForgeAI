@@ -140,3 +140,8 @@ The privacy notice update is shared with 1b (L4).
 - Critic review: review.md
 - Design board: none (no new screen; Apple's own pop-up and the existing banner)
 - Owner yes: "F444: all my picks" (18 Dec 2026 13:55 IST)
+
+- Ask moment changed (19 Dec 2026, R-1103 #4, 1b F450): his test found the "Allow notifications" question right
+  after the verify. 1b removes the 3 join asks; `askGymMessages()` (src/shop/gymMessagesAsk.ts) asks after a desk or join request
+  is sent, or after the first finished workout; the Gym settings switch stays. The iPhone follows the same moments (spec "The iPhone asks once", task
+  2.1, design D6). This is the change of #108 item 2 that his words ask for.

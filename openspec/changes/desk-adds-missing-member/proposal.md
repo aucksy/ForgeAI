@@ -164,7 +164,7 @@ watch cards, qa-device.yml stand-ins, 6 tests.
 
 - Lane: Full (member data, login, notifications)
 - Source: his test (0.85.0, 16 and 17 Dec 2026)
-- Chat: local_2181c11d (planning side session of local_3a80703d)
+- Chat: local_2181c11d (planning side session of local_3a80703d); build chat b19a457a-091d-4b66-91fd-26e3eccc4c10 (build-1b, 18 Dec 2026)
 - Preview: yes: it changes what a member sees in the Android app
 - Critic review: review.md (goldfish-critic and goldfish-promises, 17 Dec 2026); every SERIOUS and A finding fixed
 - Design board: https://claude.ai/artifact/3yDjr1m4UaSSwgJ8FFYYqE (slug 180bc769-1c0a-4ee3-b09d-e74140989001; made 17 Dec 2026, task 1.0; critic, review.md B; F446 board slug f4239b8b-548c-4cd9-aa4d-356f74e71d91);
@@ -185,9 +185,41 @@ watch cards, qa-device.yml stand-ins, 6 tests.
   card look is a changed design: before/after board https://claude.ai/artifact/X9Ye1NKGhwQs54eD7v64DN (made 18 Dec 2026: before and after of both watch cards at 360 dp and text size 1.3, plus the screen that goes); tasks 7.9-7.10 are built only after the line
   Owner yes (F446 card look): "<his words>" (<date time>) is here. Design W1-W10, X1-X6; tasks section 7. Critic
   review of this part: review.md "Delta R-1099".
+- Scope add (19 Dec 2026, R-1103): his combined-Preview finds #1/#9, #4, #5, #6, #12 (built, tasks 8.1-8.6) and #7
+  part 1 (F453, the photo on the name step, tasks 8.7-8.8), routed to 1b by the main chat. His words are the yes for
+  each fix and for the removal of the "remove the MettleUp icon" page ("They can do it themselves"). No new screen, no
+  money step, no new live database change. Critic review of this part: review.md "Delta R-1103".
 - Owner yes (F446 card look): "Yes, you can build it, but I hope there is a way that it will get removed." (18 Dec 2026
   19:53 IST, main intake chat). The look he approved is "design B, short" on the board https://claude.ai/artifact/X9Ye1NKGhwQs54eD7v64DN
   (round 2 of 18 Dec 2026; he picked B and said: "remove all the extra text, just keep the button that says install
   MettleUp on your watch, and then not now"). His condition: the card must always have a way to close. After any tap on
   Install the card shows the result line and a "Got it" button that closes it for good (design X4). Tasks 7.9-7.10 may
   now be built.
+- Build note (18 Dec 2026, build chat, main chat's E11 pick A1 B1 C1): 0167 grew by one read-only field. The
+  "declined" answer of member_membership now also says joinOpen (does the gym take members online). It reads the gym
+  row only; it writes nothing and shows no member data. Same file, same yes naming 0167.
+- Build decisions (19 Dec 2026 night, build chat, under his relayed words "if there are any decisions to be taken,
+  you will have to take them. Even the design decisions... I can review them in the morning."; listed for his review
+  on the tracker's Release approval tab, item 119):
+  1. Declined card A1 B1 C1 as built; its small line reads "First, verify your number with WhatsApp." while the
+     number is not verified.
+  2. The owner help article member-not-on-your-list stays `unreleased` until the panel deploy.
+  3. Two member What's new lines for 0.86.0 (the desk ask; the Workout tab after the verify).
+  4. "Update number" shows only when the member's number is known (no wrong number can be saved).
+  5. 0167's under-18 removal keeps 0151's two steps (sign-in link; merged entries). A reviewer caught the gap in the
+     draft; fixed before any live run.
+  6. One combined preview 1a + 1b + F438 (preview/onboarding-1a-1b); session/finish.tsx keeps F438's routine save
+     and 1a's cloud copy after a finished workout.
+  7. Left as follow-ups: Hinglish "Poocha: today"; keep-alive mark for phones with push already on; two members
+     sharing one number see one waiting request; "Checked on WhatsApp." words.
+  8. UAT flows uat-1b-desk, ios-1b-desk, uat-f446-watch wait for his "looks good"; the pending-phone seed needs a
+     new QA database helper, which needs his yes.
+  9. 0167 is NOT live: the confirm click was stopped by the auto-mode safety check (19 Dec ~03:25 IST). Nothing ran.
+     It needs his explicit yes in chat. The preview works without it except the desk ask itself.
+- Owner yes (0167 live): "yes, run 0167 live" (19 Dec 2026, morning IST, main chat local_3a80703d, relayed to the build
+  chat). My Run click was stopped again by the auto-mode safety check; he clicked Run himself in the Supabase SQL editor
+  (his personal Chrome, project hdxzqbdiokjklnypfisq, 19 Dec 2026 ~07:45 IST): "Success. No rows returned".
+  Read-only proof (catalog only, no member rows, ~07:50 IST): member_ask_desk 1; _join_waiting(gym, phone, member)
+  has joinOpen; member_membership has deskAsk; gym_member_under18_delete calls _r1082_forget and
+  _member_merged_forget; the 3 triggers exist; anon may call member_ask_desk; _r1082_forget is closed to users.
+  0167 is LIVE (docs/release/live-db.json).

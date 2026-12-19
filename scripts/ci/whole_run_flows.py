@@ -32,6 +32,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lint_files  # noqa: E402  (R-1099 12a A5.1: --files / LINT_FILES = just the changed flows)
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 QA = ROOT / "apps" / "mobile" / "qa"
@@ -240,6 +243,10 @@ def problems(flows: list[str], reached: set[str], allow: dict[str, str]) -> list
 
 def main() -> int:
     flows, reached, allow = all_flows(), whole_run_flows(), load_allowlist()
+    if lint_files.active(sys.argv[1:]):
+        # --files: only that each named flow (and its sub-flows) is in the whole run or allow-listed.
+        flows = sorted(p.name for p in lint_files.keep(sorted(QA.glob("*.yaml")), sys.argv[1:]))
+        allow = {f: why for f, why in allow.items() if f in flows}
     bad = problems(flows, reached, allow)
     for p in bad:
         print("WHOLE RUN GAP: " + p)

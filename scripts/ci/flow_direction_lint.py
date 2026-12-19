@@ -30,6 +30,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lint_files  # noqa: E402  (R-1099 12a A5.1: --files / LINT_FILES = just the changed flows)
+
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -126,9 +129,9 @@ def findings_in(text: str, name: str = "flow.yaml") -> list[tuple[str, int, str]
     return out
 
 
-def all_findings() -> list[tuple[str, int, str]]:
+def all_findings(argv=None) -> list[tuple[str, int, str]]:
     out = []
-    for p in sorted(QA.glob("*.yaml")):
+    for p in lint_files.keep(sorted(QA.glob("*.yaml")), argv):
         out.extend(findings_in(p.read_text(encoding="utf-8", errors="replace"), p.name))
     return out
 
@@ -146,7 +149,7 @@ def over_baseline(now: dict[str, int], base: dict[str, int]) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    found = all_findings()
+    found = all_findings(None if "--update" in argv else argv)
     now = counts(found)
     if "--list" in argv:
         for f, line, what in found:

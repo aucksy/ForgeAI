@@ -1,15 +1,17 @@
 ## ADDED Requirements
 
 ### Requirement: The iPhone asks once, at the same moment as Android
-The iPhone app SHALL show Apple's "Allow notifications" pop-up once, right after a gym join with "Messages from my
-gym" on, or when that switch turns on in Gym settings, and never twice in one app run.
+The iPhone app SHALL show Apple's "Allow notifications" pop-up at the same moments as Android (1b F450): once, right
+after a desk request or a join request is sent, or after the first finished workout in a gym, with "Messages from my
+gym" on, or when that switch turns on in Gym settings, and never twice in one app run. A join or a verify asks
+nothing.
 
-#### Scenario: iPhone join with messages on (owner's case F444)
-- WHEN an iPhone member joins a gym with "Messages from my gym" on, and Apple can still ask
+#### Scenario: iPhone desk request with messages on (owner's case F444)
+- WHEN an iPhone member sends "Ask the desk to add me" with "Messages from my gym" on, and Apple can still ask
 - THEN Apple's pop-up shows once, and after "Allow" the app saves the phone's address as 'ios'
 
 #### Scenario: messages off
-- WHEN an iPhone member joins with "Messages from my gym" off
+- WHEN an iPhone member joins or sends a desk request with "Messages from my gym" off
 - THEN no pop-up shows and no address is saved
 
 #### Scenario: allowed before for a workout
@@ -33,8 +35,8 @@ gym" on, or when that switch turns on in Gym settings, and never twice in one ap
 - THEN Apple's pop-up shows if Apple can still ask, and the address is saved after "Allow"
 
 #### Scenario: still works: Android asks once
-- WHEN an Android member joins with "Messages from my gym" on
-- THEN Android's own pop-up shows once, as today, and the address is saved as 'android'
+- WHEN an Android member sends a desk request with "Messages from my gym" on
+- THEN Android's own pop-up shows once, as 1b F450 says, and the address is saved as 'android'
 
 ### Requirement: The server sends gym pop-ups to iPhones through Apple
 The gym server SHALL send every member pop-up kind that Android gets to an iPhone address through Apple, with the

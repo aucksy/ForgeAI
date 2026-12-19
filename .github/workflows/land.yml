@@ -71,6 +71,11 @@ jobs:
           ref: main
           fetch-depth: 0
 
+      # c11-rearm-fix: the commit this job's scripts come from. The sweep checks out waiting branches (rebases); every
+      # later step that runs scripts/ci/*.py checks this commit out first, so it never runs a branch's older script.
+      - name: Note the robot's own commit
+        run: echo "ROBOT_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
       - name: Wait for the run that started this robot (R-1077)
         if: ${{ inputs.after_run != '' && inputs.after_run != null }}
         env:
@@ -96,8 +101,10 @@ jobs:
           if [ "$DRY" = "true" ]; then python3 scripts/ci/land.py status; else python3 scripts/ci/land.py sweep; fi
 
       - name: Arm the next sweep (land-train D)
+        # c11-rearm-fix: no continue-on-error; a failure here (e.g. "unknown command rearm") turns the run red.
         if: ${{ always() && inputs.dry != 'true' }}
-        continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python3 scripts/ci/land.py rearm
+        run: |
+          git checkout --quiet --force --detach "$ROBOT_SHA"
+          python3 scripts/ci/land.py rearm

@@ -144,7 +144,8 @@ When the desk sells her first plan, or changes a list record's number to hers, t
 - AND "Join a different gym" opens the join card under it, and nothing changes until she taps "Switch to"
 
 ### Requirement: Try again asks the server fresh
-"Try again" shows "Trying again…" and SHALL read the server again each time (link, then membership). In -> the app moves on.
+On a SENT request (the welcome's "Request sent" card and the Gym tab's waiting card) the button SHALL say "Refresh" ("Refreshing…" while it reads): nothing failed, so it never says "Try again" there (R-1103 #5). "Try again" stays for real failures (offline).
+The button SHALL read the server again each time (link, then membership). In -> the app moves on.
 Not yet -> "The desk has not replied yet. You will see it here as soon as they do."
 
 #### Scenario: Try again after the desk sold the plan (owner's case F400)
@@ -230,7 +231,7 @@ off. Proof of what the live server does is a dated live read after the deploy.
 - THEN no note is made for them
 
 ### Requirement: A finished verify opens the Workout tab (F445)
-When a member's gym membership becomes verified, the app SHALL open the Workout tab with a one-time card "Your {gym} membership is verified." and the links "See your membership" (the Gym tab) and "Got it", on both phones. A verify started from a Gym tab card SHALL return to the Gym tab. Exits that are not a verify keep today's place.
+When a member's gym membership becomes verified, the app SHALL open the Workout tab with a one-time card "Your {gym} membership is verified." and the links "See your membership" (the Gym tab) and "Got it", on both phones. A verify started from a Gym tab card SHALL return to the Gym tab. Every other welcome or in-app join exit SHALL land on the Workout tab with no Gym tab jump and no verify ask (R-1103 #1, #9).
 
 #### Scenario: verified on the welcome (owner's case F445)
 - WHEN Sita verifies her number on the welcome and the Crispy Curves list has it
@@ -280,17 +281,21 @@ When a member's gym membership becomes verified, the app SHALL open the Workout 
 - WHEN Sita opens the app offline while her request waits
 - THEN no card shows and nothing breaks; the next time the app comes to the front it reads again
 
-#### Scenario: Try again on the welcome's Request sent card
-- WHEN the desk added her and Sita taps "Try again" on the welcome
+#### Scenario: Refresh on the welcome's Request sent card
+- WHEN the desk added her and Sita taps "Refresh" on the welcome
 - THEN the app opens on the Workout tab with the card
 
-#### Scenario: Try again on the Gym tab card
-- WHEN the desk added her and Sita taps "Try again" on the Gym tab's "Your request is with the Crispy Curves desk" card
+#### Scenario: Refresh on the Gym tab card
+- WHEN the desk added her and Sita taps "Refresh" on the Gym tab's "Your request is with the Crispy Curves desk" card
 - THEN she stays on the Gym tab and sees her plan; no card shows on the Workout tab
 
-#### Scenario: still works: Skip for now opens the Gym tab
+#### Scenario: Skip for now lands on the Workout tab (owner's case R-1103 #9)
 - WHEN her number is not on the list and Sita taps "Skip for now" on the welcome
-- THEN the app opens the Gym tab with her request card, as today (R-1059 B1)
+- THEN the app opens on the Workout tab and stays there, with no Gym tab in between and no "Verify with WhatsApp" ask; the Gym tab keeps her request card for when she opens it (replaces R-1059 B1)
+
+#### Scenario: Verify later in the app's own join lands on the Workout tab
+- WHEN Sita scans a gym QR in the app and taps "Verify later" (or "Skip for now" after the proof joined)
+- THEN the app opens on the Workout tab; when she started from the Gym tab's remembered-gym card, she goes back to the Gym tab
 
 #### Scenario: still works: a gym reminder tap opens the Gym tab
 - WHEN Sita taps a "Your plan ends soon" reminder from her gym
@@ -300,9 +305,9 @@ When a member's gym membership becomes verified, the app SHALL open the Workout 
 - WHEN Sita joins on the check-in poster and verifies
 - THEN the check-in opens, as today
 
-#### Scenario: still works: no gym after the welcome
+#### Scenario: no gym after the welcome (owner's case R-1103 #1)
 - WHEN a new member finishes the welcome with no gym
-- THEN the Gym tab door opens, as today (R-1060)
+- THEN the Workout tab opens; the Gym tab door is one tap away in the tab bar (replaces R-1060 D16)
 
 ### Requirement: No watch welcome screen, one watch offer look (F446)
 The app SHALL show the welcome at first open with no "We found your watch" screen and no wait for the watch. Both watch offers SHALL stay, in the approved look "design B, short", and each card SHALL always have a button that closes it.
@@ -351,3 +356,97 @@ The app SHALL show the welcome at first open with no "We found your watch" scree
 #### Scenario: still works: erase all data
 - WHEN the member erases all data
 - THEN the welcome shows at once with the erased bar
+
+### Requirement: The notification question waits for a moment that helps (F450)
+The phone's "Allow notifications" question SHALL NOT show over the welcome or straight after a join or a WhatsApp verify. It SHALL show when the app has just said it will tell her (a desk request or a join request was sent), or else after her first finished workout in a gym (once per install, after the gym icon offer). Only while "Messages from my gym" is on. Turning that switch on in Settings still asks (R-1103 #4, owner 19 Dec 2026).
+
+#### Scenario: verify finished (owner's case R-1103 #4)
+- WHEN Sita finishes the WhatsApp verify and joins Crispy Curves
+- THEN no "Allow notifications" question shows
+
+#### Scenario: desk request sent
+- WHEN Sita taps "Ask the desk to add me" and the request is sent
+- THEN the "Request sent" card shows and Android asks "Allow MettleUp to send you notifications?" once; her answer saves the push address
+
+#### Scenario: first finished workout
+- WHEN Sita finishes her first workout in a gym and the gym icon offer has had its turn
+- THEN Android asks once; a later workout never asks again
+
+#### Scenario: still works: the Settings switch
+- WHEN Sita turns "Messages from my gym" on in Settings
+- THEN Android asks, as today
+
+#### Scenario: a member who never asks the desk and never works out (F450)
+- WHEN Sita has "Messages from my gym" on but Android has not asked yet, and she taps "Notifications are off for MettleUp" in Gym settings
+- THEN Android asks once; if Android can no longer ask, the phone settings open, as today
+
+#### Scenario: the reason shows before the question (F450)
+- WHEN Sita's desk request is sent
+- THEN "Request sent to Crispy Curves" has drawn before Android's question shows
+
+### Requirement: A failed desk request is recorded (R-1103 #5)
+Every failure of "Ask the desk to add me" (no answer, a refused call, an answer the app cannot read) SHALL send one caught-failure report with its kind and the answer's keys only, never her name, number or ids (lesson a-try-again-message-must-log-the-error).
+
+#### Scenario: the call fails
+- WHEN the server call fails
+- THEN the phone log shows "[ForgeErr] gym-tab/desk-ask-call: member_ask_desk <kind>" and the card shows its failure line
+
+#### Scenario: the panel sees the request only after the panel update
+- WHEN Sita's request is made on the live server before the 1b panel update is live
+- THEN the request and the gym alert exist on the server, but the live panel hides the new alert kind; after the panel deploy the bell and "Today" show it
+
+### Requirement: The gym icon pop-up closes once the icon is added (R-1103 #12)
+After Android adds the gym's icon to the home screen, the pop-up SHALL close. It SHALL NOT show a second page about removing the MettleUp icon (owner, 19 Dec 2026: "They can do it themselves").
+
+#### Scenario: icon added
+- WHEN Sita taps "Add to home screen" and then Add on Android's question
+- THEN the pop-up closes; no "Last step: remove the MettleUp icon" page shows
+
+#### Scenario: icon not added
+- WHEN Sita taps Cancel on Android's question
+- THEN the pop-up says "Not added", as today
+
+### Requirement: Add member shows money only on the plan step (R-1103 #6)
+In every way into the panel's add-member pop-up, the bill's plan price, joining fee and total SHALL NOT show on steps 1 and 2. From the plan step on, it SHALL show only the plan really picked. The plan step SHALL start with a plan picked only when the member picked one in the app ("Become a member"); every other way in starts with no plan, and "Next" without a plan says "Pick a plan first." (owner, 19 Dec 2026).
+
+#### Scenario: added from the "joined the app" alert (owner's case)
+- WHEN the owner adds Sita from the "Sita joined the app" alert
+- THEN steps 1 and 2 show no money; the plan step has no plan picked and shows no numbers until the owner picks one
+
+#### Scenario: Become a member request
+- WHEN the owner opens Sita's "Become a member" request for Quarterly
+- THEN the plan step starts on Quarterly and the bill shows Quarterly's price and fee
+
+### Requirement: The photo row sits on the name step (F453)
+The add-member name step SHALL show "Photo (optional)" with "Take photo" (the camera sheet, which also offers "Upload
+a photo"). When the desk adds a person from a "Joined online" request with a photo, the photo SHALL show there and save
+with the member, unless the desk took or removed a photo first.
+
+#### Scenario: no photo yet (owner's case R-1103 #7)
+- WHEN the owner reaches the name step for a person with no photo
+- THEN "Photo (optional)" shows with "Take photo" under the name box
+
+#### Scenario: the person added a photo on the join page
+- WHEN the owner adds a person from their "Joined online" request, and they added a photo there
+- THEN the name step shows that photo with "Change photo" and "Remove", and the member is saved with it
+
+#### Scenario: the desk took a photo first
+- WHEN the owner takes a photo before the join photo has loaded
+- THEN the owner's photo stays, and the join photo never replaces it
+
+#### Scenario: the join photo cannot be read
+- WHEN the photo is older than 30 days, the server does not answer, or the gym keeps no photos
+- THEN the row shows "Take photo" (or no row when the gym keeps no photos), and nothing else is said
+
+#### Scenario: still works: the photo did not save
+- WHEN the member saves but the photo does not
+- THEN "{name} is added, but the photo was not saved." shows, as today
+
+### Requirement: The privacy notice says a join photo can become the member photo (F453)
+The privacy notice (English and Hindi) SHALL say that the photo added when joining stays as the member photo when the
+gym adds the person as a member, until the gym removes it.
+
+#### Scenario: the notice is read
+- WHEN a person reads the privacy notice after this ships
+- THEN the join photo's keep row and "What changed" say so
+

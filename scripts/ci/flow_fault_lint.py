@@ -49,6 +49,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lint_files  # noqa: E402  (R-1099 12a A5.1: --files / LINT_FILES = just the changed flows)
+
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -705,10 +708,10 @@ def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
     return out
 
 
-def all_faults(qa: Path = QA, src: Path = SRC) -> list[str]:
+def all_faults(qa: Path = QA, src: Path = SRC, argv=None) -> list[str]:
     out = []
     rows = merged_rows(src) if src.is_dir() else {}
-    for p in sorted(qa.glob("*.yaml")):
+    for p in lint_files.keep(sorted(qa.glob("*.yaml")), argv):
         if p.name in SKIP:
             continue
         body = p.read_text(encoding="utf-8")
@@ -725,7 +728,7 @@ def main(argv) -> int:
         sys.stdout.reconfigure(encoding="utf-8")
     except Exception:  # an old Python prints as before
         pass
-    found = all_faults()
+    found = all_faults(argv=argv)
     for f in found:
         print(f)
     if found:

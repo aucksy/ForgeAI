@@ -180,6 +180,15 @@ Together these 4 causes are 60 of the 83 hours.
 
 **By cause (8 reds, about 485 minutes of run time, no app bug among them; fault log TF-141 to TF-148):** a scroll too short or the wrong way on a long list, 3 (50220827553, 50220842660, 50256013604); a tap by the wrong name, 2 (50220775975, 50238638523); a step the app needs was missing, 1 (50238655996); words the app shows only in another state, 1 (50275887354); quick checks first run in the cloud, 1 (50218032865). Shared root: the new flows were not read against the app before their first cloud run, and each fix covered only the step that failed (gap type FIX-ONE-STEP-PER-RUN in D:/Brain/Dev-Framework/gap-register.md; the lasting fix is F406 change 12, new-flow-preflight).
 
+## 18 Dec 2026 1b build case (R-1082, build/r1097-desk)
+
+| Row | Date | Test | Cause | What happened | Red runs | Minutes |
+|---|---|---|---|---|---|---|
+| TF-149 | 2026-12-18 | check, mobile, mobile-zones, panel, database (CI run 50327001641) | The test still expected the old code, and one test skipped a setup step | The review fixes changed code that older tests still pinned (r1014Declined type, r978OneForm line, d24Freshness allow-list, an unused Hinglish line, 2 quiet catches, the HQ help names limit), and the new 0167 database test changed gym plan columns without the HQ switch (ERROR: HQ_ONLY). The app was right. Fixed in dd66ab5fa. Planned fail-first run 50326278991 (TF-150) is not counted: it was red on purpose. | 1 | 11.6 |
+| TF-151 | 2026-12-18 | database (CI run 50330170654) | The test expected the wrong form of a value | Two new 0167 review checks joined booleans with concat_ws (it writes t or f) but expected the word true. The app was right. Fixed in 67728e710. | 1 | 12.0 |
+| TF-152 | 2026-12-18 | mobile, mobile-zones (CI run 50343057353, combined preview 1a + 1b + F438) | The test flagged a box the app was designed to have | 1a's name-box scan read F438's new routine-name box as a person's name box, because its test name ends in "-name". Each change was green alone; the clash came only when they were joined. The app was right. Fixed in 512e7f4f1: the scan skips routine, folder and exercise name boxes. | 1 | 10.3 |
+| TF-153 | 2026-12-19 | check, journeys, mobile, mobile-zones (CI runs 50440868093 and 50441285451, 1b fixes for R-1103) | The test still expected the old code, and one setup step was missing | His find #6 stopped the add-member form picking the first plan, but 4 admin journeys still expected it; the 3 changed phone flows lacked the in-view mark the scroll check needs; a new crash-report import reached 5 gym test files that do not stub expo-constants. The app was right. Fixed in f92d9b560. The same runs also caught 2 real app gaps (a saved key name, a missing Hinglish line), not counted. | 2 | 29.7 |
+
 ## Cases with no cause found yet
 
 | Row | Date | Test | What happened | Red runs | Minutes |

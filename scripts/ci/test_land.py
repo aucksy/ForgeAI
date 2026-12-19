@@ -226,7 +226,7 @@ class OneBranchNeverStopsTheRobot(unittest.TestCase):
         lines = []
         self.assertFalse(land.start_phones_safely({"branch": "land/x"}, lines, {"journeys": False}))
         self.assertTrue(any("land/x: the phone tests could not start" in l for l in lines), lines)
-        src = inspect.getsource(land.sweep)
+        src = inspect.getsource(land._sweep)  # c11-rearm-fix: sweep() wraps _sweep()
         self.assertIn("start_phones_safely(st, lines, budget, start=not low)", src)
         self.assertNotIn("            start_phones(st, lines, budget)", src)
 
@@ -1352,6 +1352,86 @@ class RearmCommand(unittest.TestCase):
 
 
 
+class SweepEndsOnItsOwnCommit(unittest.TestCase):
+    """c11-rearm-fix (robot runs 50261980639 .. 50292322956): a sweep that rebased a waiting branch and landed nothing
+    left the job on that branch, so land.yml's next step ran the branch's older land.py ("unknown command rearm").
+    Real git in a temp folder (seconds): after the sweep, the work tree holds main's scripts/ci/land.py again."""
+
+    def g(self, *a, cwd=None):
+        import subprocess
+        r = subprocess.run(["git", *a], cwd=cwd or self.work, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout.strip()
+
+    def put(self, path, text, msg):
+        full = os.path.join(self.work, path)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        self.g("add", path)
+        self.g("commit", "--quiet", "-m", msg)
+        return self.g("rev-parse", "HEAD")
+
+    def setUp(self):
+        import shutil
+        import tempfile
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root, True)
+        ident = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t",
+                 "GIT_COMMITTER_EMAIL": "t@example.com", "GIT_CONFIG_NOSYSTEM": "1", "RUNNER_TEMP": root,
+                 "GITHUB_RUN_ID": "99", "HOME": root}
+        env = mock.patch.dict(os.environ, ident)
+        env.start()
+        self.addCleanup(env.stop)
+        os.environ.pop("GITHUB_STEP_SUMMARY", None)
+        os.environ.pop("REARM_RUN", None)
+        origin, self.work = os.path.join(root, "origin.git"), os.path.join(root, "work")
+        self.g("init", "--quiet", "--bare", origin, cwd=root)
+        self.g("init", "--quiet", self.work, cwd=root)
+        self.g("config", "core.autocrlf", "false")
+        self.g("remote", "add", "origin", origin)
+        self.base = self.put("scripts/ci/land.py", "OLD robot: no rearm\n", "base")
+        self.g("push", "--quiet", "origin", "HEAD:refs/heads/main")
+        cwd = os.getcwd()
+        os.chdir(self.work)
+        self.addCleanup(os.chdir, cwd)
+
+    def sweep_with(self, branch_head):
+        """main gets the NEW land.py; the waiting branch (made earlier, off the old main) is rebased, not landed."""
+        self.g("checkout", "--quiet", "--detach", self.base)
+        self.main = self.put("scripts/ci/land.py", "NEW robot: has rearm\n", "main: new robot")
+        self.g("push", "--quiet", "origin", "HEAD:refs/heads/main")
+        self.g("push", "--quiet", "origin", f"{branch_head}:refs/heads/land/x")
+        self.g("checkout", "--quiet", "--detach", self.main)  # what actions/checkout (ref: main) leaves
+        st = _st("land/x", "rebase", 10, head=branch_head)
+        with mock.patch.object(land, "state", lambda *a, **k: st), \
+                mock.patch.object(land, "write_summary", lambda *a, **k: None), \
+                mock.patch.object(land, "api", lambda *a, **k: {"workflow_runs": []}), \
+                mock.patch.object(land, "dispatch", mock.Mock()):
+            land.sweep()
+        with open(os.path.join(self.work, "scripts", "ci", "land.py"), encoding="utf-8") as f:
+            return st, f.read()
+
+    def test_a_conflict_leaves_main_checked_out(self):
+        self.g("checkout", "--quiet", "--detach", self.base)
+        head = self.put("scripts/ci/land.py", "BRANCH robot: older edit\n", "branch edits the robot")
+        st, text = self.sweep_with(head)
+        self.assertTrue(st.get("conflict"))
+        self.assertEqual(text, "NEW robot: has rearm\n")
+        self.assertEqual(self.g("rev-parse", "HEAD"), self.main)
+
+    def test_a_clean_rebase_that_did_not_land_leaves_main_checked_out(self):
+        self.g("checkout", "--quiet", "--detach", self.base)
+        head = self.put("docs/note.md", "x\n", "branch adds a note")
+        st, text = self.sweep_with(head)
+        self.assertFalse(st.get("conflict") or st.get("landed"))
+        moved = self.g("ls-remote", "origin", "refs/heads/land/x")[:40]
+        self.assertNotEqual(moved, head)  # it really was rebased and pushed
+        self.assertEqual(self.g("rev-parse", "refs/remotes/origin/main"), self.main)  # and nothing landed
+        self.assertEqual(text, "NEW robot: has rearm\n")
+        self.assertEqual(self.g("rev-parse", "HEAD"), self.main)
+
+
 class RearmWorkflows(unittest.TestCase):
     """landing-train D (tasks 6.4 and 6.5): land.yml arms its next sweep; land-rearm.yml sleeps, then starts it."""
 
@@ -1385,6 +1465,19 @@ class RearmWorkflows(unittest.TestCase):
             self.assertIn(s, t)
         self.assertNotIn("REARM_UNFINISHED", t)
         self.assertNotIn("unfinished", t)
+        # c11-rearm-fix: every step after the sweep that runs scripts/ci/*.py first checks out the robot's own commit
+        # (noted right after actions/checkout), and none of them soft-fails ("unknown command rearm" was hidden)
+        steps = yaml.safe_load(t)["jobs"]["land"]["steps"]
+        names = [st.get("name") for st in steps]
+        self.assertEqual(names.index("Note the robot's own commit"), 1)
+        self.assertIn("ROBOT_SHA=$(git rev-parse HEAD)", steps[1]["run"])
+        after = steps[names.index("Land what is green") + 1:]
+        self.assertTrue(after)
+        for st in after:
+            if "scripts/ci/" in st.get("run", ""):
+                first = st["run"].strip().splitlines()[0]
+                self.assertEqual(first, 'git checkout --quiet --force --detach "$ROBOT_SHA"', st.get("name"))
+                self.assertNotIn("continue-on-error", st, st.get("name"))
         doc = yaml.safe_load(t)
         on = doc.get("on", doc.get(True))
         self.assertIn("rearm_run", on["workflow_dispatch"]["inputs"])

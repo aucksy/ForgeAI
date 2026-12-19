@@ -7,6 +7,75 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-1105. Finish screen merge on every workout; short body-part card yes; welcome push came late - 19 Dec 2026
+
+He said (main chat, 19 Dec 2026, about 09:30 IST): "every workout, and yes to the short card ...Show me designs" and
+"Also check attached...I received this notification very late on preview app" (screenshot: lock screen 9:30, MettleUp
+Preview, "Welcome to Crispy Curves, SimpleApps! Your plan and the gym's news are in MettleUp.", Oppo Find X9s).
+Done: F438 chat told: one orange card on every finish screen; short body-part card for members with saved routines;
+his words into the specs and Gate; trim the board (H53MTK8VaJbFKM5rvsyGa6) to the chosen designs only. 1b chat told
+(#14): find the welcome trigger and send time, check FCM priority and channel (ColorOS holds normal-priority pushes),
+fix what is ours, prove the send time live.
+
+## R-1104. Yes to the 3 checking fixes; desk ask reaches his phone but not the desktop panel - 19 Dec 2026
+
+He said (main chat, 19 Dec 2026, morning IST): "yes to all 3 checking changes". He also said: "Also I just noticed that
+my admin app on phone for Crispy curves did have notification for 'add me to the list' tap but desktop had no
+notification even when I pressed refresh".
+Done: his yes went to the faulty-tests chat (rule edits: Preview proof by a fresh agent before any link, the "what to try"
+list from PASS rows only, one picture review in place of the separate fresh-eyes review). The detail on find #5 went to
+the 1b chat: the request reaches the gym and the owner's phone app, but the desktop panel shows nothing after a refresh,
+and the member's phone shows try-again although the request went through.
+
+## R-1103. His 10 finds in the combined Preview app (1a + 1b + F438) - 19 Dec 2026
+
+He said (main chat, 19 Dec 2026, morning IST), "Reporting these issues", verbatim:
+
+> 1. After Sign in process or skipping the sign in process still landing to GYM section and not workout section. It actually lands on workout session briefly and then switches to GYM
+>
+> 2. If I choose to create a routing directly without going thru the new body part selection journey then there are no exercises to be found to add. We made that and broke this and out framework did not find this issue - Improve framework to catch these type of issues. This is a very obvious connected journey.
+>
+> 3. scanned the Crispy Curves QR Code and it still went to the admin page to tap on Join in the app - WHAT THE FUCK ARE WE DOING - it was part of the plan to directly either go to google play or launch the installed app... are we not even verifying our own work here? against the plan? dont we have this as a stage in framework?
+>
+> 4. So I got the default Android system allow notifications pop up right after my Whats App verification was complete.
+>
+> 5. Okay, so I tapped on the new button that we have installed after the WhatsApp verification, which allows them to add them in the list. So we click on the button asked, what is the button? I forgot, but the button that let them basically send request to admin user that add me in the list, something like that. That I tapped and I went to the try again screen on the phone, but there is no notification coming on the admin panel. Again, this is a gap on how we are verifying our work. If there is a simple, straightforward requirement that is clearly documented, and I try the preview app and it's not working, that is a massive gap in our verification framework after build. After the build is complete, there has to be a check, and I hope it's already there, that you at least try that it's working. Okay, I am on the preview app and I just went to the app settings to make it the default app with that link, and yeah, trying again wouldn't do anything, of course, because I didn't get not a single notification. And I did get the notification about the person joining the app, but no notification about adding them in the database with the pre-filled name and number.
+>
+> 6. Okay, now an issue that I've seen before multiple times, I just forgot to tell you. The journey where admin user starts to add a member who sent the request from the app, either by become a member or any other way. The pop-up on the admin panel that lets the user add them, why there is a plan price or a joining fee on the right hand side if it was not even selected? Because right now I am manually adding the member from the notification that tells the admin user that someone joined in the app. So there is no, like, this is not a become a member journey, right? The price on the right hand side should only be shown when someone has actually selected a plan, and that too not on the step 1 and 2. It should be on the third stage of adding a member journey where the plan is to be selected. And if I'm not wrong, I also noticed when I tried become a member journey that it was probably showing the wrong plan, probably showing always, plan price to be 1200, joining fee to be 500, and total to be 1700. So this whole thing needs to be checked, and it should only be shown on the third stage, and the third stage should show something pre-selected only if the user on the app has pre-selected it. And this again is a gap in how we are testing our build. So ideally, when you're testing your build and you're taking your screenshots, you should have caught this. So improve the framework to ensure these things are caught in future.
+>
+> 7. So on this add a member journey, it seems that the stage or the step of taking the photograph is actually put inside the optional categories. It may be optional, but it should be probably I don't know, it should be shown on the check. No, not on the check. I'm confused. I mean, it just should not be hidden. I don't know. Maybe we do this. On the name screen. Yeah, maybe on the name stage we should have an optional take a photo so that the user knows that they need to take a photo. And I hope that for become a member journey we are taking the photograph already. Yes, I think we do. And that photograph automatically flows on the admin panel and then shown to the admin user. So yeah, if the photo is already there on the name stage, that'll be shown. Otherwise, it'll just ask to take a photograph. I want to build this feature where the admin user can take a photograph with their camera, or from there they can send a request in the app for the user to take the photograph from the app. I think that's really valuable. And they can, of course, using the same module, either take the photo or use it from the gallery.
+>
+> 8. Also, the receipt we are sending to the user, should we add the plan details that they have? I think it's gonna be, I don't know. You tell me if it's gonna be worth it.
+>
+> 9. Okay, so I do want to confirm that if the onboarding journey completes, then yes, it is landing to the workout screen, but it's kind of not polished. It seems like it's jumping screens, but it's so fast I can't see it. Maybe it's going to the gym first, then coming to workout. But if the journey is not complete, someone skips the journey, then it's going to the gym and asking them to verify with WhatsApp, whereas we are actually letting them skip and start the workout. So that needs to be looked into.
+>
+> 10. Also, it does not seem like the exercise completion screen is matching the designs that we finalized. The screen, especially after when someone taps on save as routine and finish, then the screen that is coming, that looks different. So look at what's existing, which you should have done, and then show me the final design, which you should have done.
+>
+> all these gaps that I'm sharing with you about the issues that I'm seeing that you did not verify before sharing with me, send these issues to the faulty test chat so that can fix the testing framework.
+
+Then, same morning, 3 more:
+> 11. "The completion screen, first telling me the kg lifted, which says your number to beat next time. And then in orange card, it is also giving us information about back done, your first workout, and then kg lifted. Can we not merge them both in orange color?"
+> 12. "after we're showing them the pop-up to add the gym logo on the screen, and they agree to tap it, there's another pop-up that's coming and asking them to remove that pop-up. They can do it themselves."
+> 13. "For a returning member, it is important that they are able to see both the sections, which body part they want to train for an empty workout, but also that, the routines that they're saved now, but I'm not able to see it. I have a big screen phone, the Oppo Find X9s, but then it should be visible on any kind of phone. So I don't know, do something about it."
+#11 and #13 went to the F438 chat (one board: merged orange card; Workout tab shows first routine and body-part start
+without scrolling on every phone size), #12 to the 1b chat.
+
+Done (main chat): routed each find. 1b build chat: #1 and #9 (landing jumps Gym then Workout; skip lands on Gym and
+asks to verify), #4 (Android notification ask right after verify), #5 ("Ask the desk to add me" fails with 0167 live,
+no panel alert), #6 (panel add-member shows plan price, joining fee and total on steps 1-2 and with no plan picked;
+always 1200 + 500 = 1700). F438 build chat: #2 (new routine without the body-part journey finds no exercises) and #10
+(finish screen after "Save as routine and finish" does not match the agreed board). F396 chat: #3 (QR opens the
+join page, not the app or Play). Planning chat: #7 (photo on the name step; owner takes a photo, picks from the
+gallery, or asks the member to add one in the app) and #8 (plan details on the receipt: my view yes) as new rows and
+plans. Faulty-tests chat: all 10 as verification gaps; more than 2 gaps in one test build, so rule 21 asks for a
+root-cause review of the whole framework. My own miss: I told him the panel would show the desk request and the QR
+would open the test app without checking that those parts were live.
+
+Planning chat state (94e9afeb, 19 Dec 2026; chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something):
+- Done on main: tracker rows F447-F458 (R-1103 #1-#13); 1b plan = build branch section 8 + critic tasks 8.7-8.11 (F453 photo step and its privacy lines);
+  F444 ask moments follow askGymMessages(); new plans receipt-shows-plan (F455, ready) and ask-member-for-photo (F454: board, his 3 answers, his yes on 0172 first).
+- No background runs. Next: fix F444 multi-line tasks before its build; F454 board when he picks it. Detail: side-session-notes planning-chat-state.md.
+
 ## R-1102. Yes to the short design B watch card; the card must always close - 18 Dec 2026
 
 He said (main chat, 18 Dec 2026, about 19:53 IST): "Yes, you can build it, but I hope there is a way that it will get

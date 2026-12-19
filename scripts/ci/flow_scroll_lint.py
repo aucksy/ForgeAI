@@ -43,11 +43,15 @@ Usage:
 """
 from __future__ import annotations
 
+import functools
 import json
 import os
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lint_files  # noqa: E402  (R-1099 12a A5.1: --files / LINT_FILES = just the changed flows)
 
 try:
     import yaml
@@ -79,6 +83,10 @@ DEPTH = 3
 IMPORT = re.compile(r"""(?:import|export)\s[^'"]*?from\s+['"]([^'"]+)['"]|require\(\s*['"]([^'"]+)['"]\s*\)""")
 
 
+# R-1099 12a A5.1: the pure path and word helpers below are cached per run. On Windows each Path.resolve / is_file is
+# slow, and every route walks the same imports twice (screens and words): uncached, one run took 144 s even with
+# --files, over the pre-push's limit. Same results, read once.
+@functools.lru_cache(maxsize=None)
 def resolve(spec: str, here: Path) -> Path | None:
     if spec.startswith("@/"):
         base = SRC / spec[2:]
@@ -105,6 +113,15 @@ def text_of(p: Path) -> str:
     return _text_cache[p]
 
 
+@functools.lru_cache(maxsize=None)
+def _src_rel(p: Path) -> str | None:
+    """p's path under the app's src folder (posix), or None when it is outside."""
+    try:
+        return p.resolve().relative_to(SRC.resolve()).as_posix()
+    except ValueError:
+        return None
+
+
 def reached(route: Path, depth: int = DEPTH) -> list[Path]:
     """The route file and the app files it imports, `depth` levels deep (never the shared ui kit)."""
     seen, frontier = [route], [route]
@@ -115,12 +132,8 @@ def reached(route: Path, depth: int = DEPTH) -> list[Path]:
                 p = resolve(m.group(1) or m.group(2), f)
                 if p is None or p in seen or p.suffix not in (".ts", ".tsx"):
                     continue
-                try:
-                    p.resolve().relative_to(SRC.resolve())
-                except ValueError:
-                    continue
-                r = p.resolve().relative_to(SRC.resolve()).as_posix()
-                if r.startswith(SKIP_DIRS):
+                r = _src_rel(p)
+                if r is None or r.startswith(SKIP_DIRS):
                     continue
                 seen.append(p)
                 nxt.append(p)
@@ -143,6 +156,7 @@ JSX_TEXT = re.compile(r">\s*([^<>{}\n][^<>{}]*?)\s*<")
 TESTID = re.compile(r"""testID=\{?\s*['"`]([^'"`$]+)['"`]""")
 
 
+@functools.lru_cache(maxsize=None)
 def words_of(f: Path) -> set[str]:
     """Every string, template piece and JSX text in an app file that looks like words on screen."""
     return words_in(text_of(f))
@@ -235,6 +249,7 @@ def looks_like_words(s: str) -> bool:
     return True
 
 
+@functools.lru_cache(maxsize=None)
 def ids_of(f: Path) -> set[str]:
     return ids_in(text_of(f))
 
@@ -515,13 +530,13 @@ def flow_findings(path: Path, words, ids, lower, pinned) -> list[Finding]:
     return out
 
 
-def all_findings(conf=None):
+def all_findings(conf=None, argv=None):
     conf = conf if conf is not None else load_screens_file()
     words, ids = scrolling_words(conf)
     lower = {w.lower(): w for w in words}
     pinned = [str(p) for p in conf.get("pinned") or []]
     per: dict[str, list[Finding]] = {}
-    for p in sorted(QA.glob("*.yaml")):
+    for p in lint_files.keep(sorted(QA.glob("*.yaml")), argv):
         if p.name == SCREENS.name:
             continue
         per[p.name] = flow_findings(p, words, ids, lower, pinned)
@@ -606,7 +621,7 @@ def main(argv):
     if want != have:
         errs.append(f"{rel(SCREENS)} is out of date with the app's pages: run "
                     f"python3 scripts/ci/flow_scroll_lint.py --write-screens and commit it")
-    per = all_findings(hand)
+    per = all_findings(hand, None if "--update" in argv else argv)
     if "--list" in argv:
         only = [a for a in argv[1:] if not a.startswith("--")]
         for name, fs in per.items():
@@ -641,6 +656,8 @@ def main(argv):
             for f in checks[name]:
                 errs.append("    " + f.text())
     for name, allowed in base.items():
+        if lint_files.active(argv) and name not in per:
+            continue  # --files: a flow not read this time is not "fewer"
         if counts.get(name, 0) < allowed:
             lower_now.append(f"{name}: {allowed} -> {counts.get(name, 0)}")
     if lower_now:

@@ -969,6 +969,19 @@ def do_rebase(st, main_sha, lines, land_now):
 
 
 def sweep(dry=False, only=None):
+    """c11-rearm-fix (robot runs 50261980639 .. 50292322956): do_rebase and start_followups check out other commits
+    (a waiting branch's head, the new main). The sweep always ends on the commit it started on, so land.yml's next
+    step runs the robot's own tested scripts, never a waiting branch's older land.py ("unknown command rearm")."""
+    home = git("rev-parse", "HEAD")
+    try:
+        return _sweep(dry, only)
+    finally:
+        if not git_ok("checkout", "--quiet", "--detach", home):
+            print(f"::warning::The sweep could not return to {home[:12]}; land.yml's next step checks it out itself.",
+                  flush=True)
+
+
+def _sweep(dry=False, only=None):
     lines = []
     _GET_MEMO.clear()
     API.update(calls=0, left=None)

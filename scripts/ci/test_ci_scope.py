@@ -74,6 +74,13 @@ class Guard(unittest.TestCase):
         self.assertEqual(cs.refs_in_line("apps/x.test.ts", "fs.files.set('file:///docs/forgeai-before-restore.json', x)"), set())
         self.assertEqual(cs.refs_in_line("apps/x.test.ts", "documentDirectory: 'docs/',"), set())
 
+    def test_a_quick_step_reads_declaration_is_not_a_read(self):
+        """R-1099 12a A5.1: ci.yml's `READS:` lines declare what a quick step reads (it runs on every push, light or
+        full), so the docs paths they name are not read by a heavy step."""
+        line = '          READS: "scripts/ci/card_check.py docs/changes/ docs/qa/test-faults.jsonl"'
+        self.assertEqual(cs.refs_in_line(".github/workflows/ci.yml", line), set())
+        self.assertIn("docs/changes/x.json", cs.refs_in_line(".github/workflows/ci.yml", "  run: cat docs/changes/x.json"))
+
     def test_uncovered(self):
         tracked = ["docs/CLAUDE-NOTES.md", "docs/legal/privacy.body.html", "apps/mobile/qa/uat-a2.yaml",
                    "apps/mobile/qa/fixtures/a.csv"]
