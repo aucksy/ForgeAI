@@ -66,7 +66,13 @@ Repeats: SWITCH-OFF-IN-TESTED-BUILD, CONTROL-UNTESTED and WAIT-NEVER-RECHECKED w
    screen: the built picture, the agreed board picture next to it, and the state line (who, which step, which
    plan). It answers 3 things: what differs from the board; each number against its label and the state; and the
    feel questions. Replaces the separate fresh-eyes picture review (one reviewer, not two).
-4. **Done 19 Dec (his yes "Yes, add both"):** the plan gate refuses an impact map whose named journey has no
+4. **A board that drops a part of today's screen needs a task.** This came from the F438 chat on #10: board 8 left
+   out the grey "Kg lifted today" card, and no task said "remove it", so the build kept it. In the design step, each
+   board frame is put next to a picture of today's screen. A part that is in today's picture but missing from the
+   frame must have a task line "remove <part>". Removing a part members see also needs his own yes (core rule 8).
+   The plan check fails without the task. This becomes part of the machine plan after 12a; until then the design
+   step does it by hand. The builder also builds from the board picture, not only from the task words.
+5. **Done 19 Dec (his yes "Yes, add both"):** the plan gate refuses an impact map whose named journey has no
    still-works check (NEIGHBOUR-NAMED-NO-CHECK).
 
 Rule edits these need (waiting for his yes on the exact text):
