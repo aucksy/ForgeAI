@@ -1,0 +1,64 @@
+[
+ {
+  "test": "apps/mobile/qa/uat-rel-r791-b-target.yaml",
+  "kind": "android",
+  "profile": "default",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "29c831c12015431b669c1453b26d78e3a27efb3e",
+   "5fe92df322d576857a42c879bb80cd0c5a7cf014",
+   "2e23c5a08c9583823091f67930a3feedba5abed5",
+   "2b5bc8b086642dbca6b3fe0fbc2e0c816921dc62",
+   "cfe4c3dfd0b683ea8d39b406c7bb539328b9f513",
+   "9895622f7cbf6631f77ff2bfe204449a53477391"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/r791-start-home",
+  "sha": "a5b123edfe79432e59427c68c913c11b8be89459",
+  "run_id": 50530347322,
+  "round": 1,
+  "minutes": {
+   "build": 0.8,
+   "setup": 0.2,
+   "tests": 43.6,
+   "wait": 7.3
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": "apps/mobile/qa/uat-rel-r791-b-target.yaml",
+  "kind": "android",
+  "profile": "owner",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "29c831c12015431b669c1453b26d78e3a27efb3e",
+   "5fe92df322d576857a42c879bb80cd0c5a7cf014",
+   "2e23c5a08c9583823091f67930a3feedba5abed5",
+   "2b5bc8b086642dbca6b3fe0fbc2e0c816921dc62",
+   "cfe4c3dfd0b683ea8d39b406c7bb539328b9f513",
+   "9895622f7cbf6631f77ff2bfe204449a53477391"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/r791-start-home",
+  "sha": "a5b123edfe79432e59427c68c913c11b8be89459",
+  "run_id": 50530347322,
+  "round": 1,
+  "minutes": {
+   "build": 0.8,
+   "setup": 0.2,
+   "tests": 43.6,
+   "wait": 7.3
+  },
+  "date": "2026-12-19"
+ }
+]
