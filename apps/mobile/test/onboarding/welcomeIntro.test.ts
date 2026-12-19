@@ -302,7 +302,8 @@ describe('fresh-eyes review fixes (R-587, 15 Nov 2026)', () => {
     // The Google restore sits under the phone form, inside the phone view, with no link in front of it.
     expect(google).toBeGreaterThan(phoneView);
     expect(google).toBeLessThan(nextView);
-    expect(screen).toContain('{googleShown && !phoneCameBack ? (\n                <WelcomeGoogle');
+    // R-1081: the phone view's parts now sit inside OneTermsBox (one 18+ box), so the indent is deeper.
+    expect(screen).toMatch(/\{googleShown && !phoneCameBack \? \(\s*<WelcomeGoogle/);
     expect(screen).not.toContain('returningOpen');
   });
   it('labels above the boxes; the hints are short examples', () => {
