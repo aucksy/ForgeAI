@@ -833,7 +833,7 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       file). The push also started a Try-out round (50532143799), because scripts/ci/tryout_samples/ is a lane
       folder; the builder cancelled its own round before any phone job. lab/probe-soft deleted on the remote.
 
-- [ ] 2.2 The code plan: scripts/ci/tryout_plan.py fills the `code` key (design A2.1); proof: new cases in
+- [x] 2.2 The code plan: scripts/ci/tryout_plan.py fills the `code` key (design A2.1); proof: new cases in
       scripts/ci/test_tryout_plan.py.
       Spec: "A try-out round runs the code tests a change touches" (scenarios "a new unit test never run alone", "a
       type error in a new test", "new Worker tests", "an app change that affects old unit tests", "a panel journey
@@ -856,8 +856,14 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       gives both; a test-only change gives that test and its app's typecheck only; a test that is not new, not
       changed and reaches no changed file is absent; a "specs" entry lands in panel and a "journeys" entry in
       journeys.
+      Built 20 Dec 2026: 8 CodePlan cases red first (1ecdc7d65), green after 7e274771c (pure `code_plan`), wired in
+      0fe0b7dec (`code_plan_of_repo` scans every unit and Worker test file with task 2.3's scanner). Build notes, no
+      decision: `unit` holds tests of apps/mobile and apps/dashboard only (deploy/ and apps/hq/test tests are Worker
+      tests when they match ci.yml's `node --test` globs, which never cross a folder); deleted files are not
+      "changed" (nothing can import them). Real replay: 5324450a2~1..5324450a2 (a whatsNew.ts change) gives
+      typecheck [apps/mobile], 12 unit tests, unit_changed_src [apps/mobile/src/lib/whatsNew.ts].
 
-- [ ] 2.3 The import scanner: new scripts/ci/tryout_imports.py (design A2.2); proof: new test
+- [x] 2.3 The import scanner: new scripts/ci/tryout_imports.py (design A2.2); proof: new test
       scripts/ci/test_tryout_imports.py.
       Spec: "A try-out round runs the code tests a change touches" (scenario "an app change that affects old unit
       tests"); "Try-out results are kept by exact versions" (scenario "a code test's result"). Rows: TF-016, TF-028.
@@ -874,6 +880,12 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       tsconfig alias `@/x` and a vitest alias; a node_modules import not followed; A imports B imports C gives
       {B, C}; a template-string import is not found; result_key of the same inputs gives the same dict for branch
       names lab/x and land/x (the key holds no branch).
+      Built 20 Dec 2026: 11 cases red first (66c6baa5a, ModuleNotFoundError), then one more case found on the real
+      repo (7e8b04349: apps/mobile/tsconfig.json holds "@/*" and "**/*.ts", which a plain /* */ strip read as one
+      comment, so the @/ alias was lost), green after 0fe0b7dec (12 OK, 0.4 s). Build notes, no decision: the
+      scanner also reads `import '<p>'` (a side-effect import) and the `{ find, replacement }` form is not read
+      (apps/mobile's @/ alias comes from tsconfig; its other vitest aliases are native stubs); `result_key` takes a
+      `blob` function (default `git hash-object`). All 892 test files scan in about 15 s on the laptop.
 
 - [ ] 2.4 Code-test results (design A2.2 "Result key", A2.5): scripts/ci/tryout_results.py records for kinds
       typecheck, unit, worker, panel and journey; proof: new cases in scripts/ci/test_tryout_results.py.
