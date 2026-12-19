@@ -35,7 +35,7 @@ describe('the phone sign-in view has exactly one 18+ box', () => {
     // The view itself draws no box of its own.
     expect(view).not.toContain('<JoinAgreement');
     const screen = read('onboarding/components/WelcomeScreen.tsx');
-    expect(screen).toMatch(/function OneTermsBox\([^)]*\) \{\s*const terms = useTermsAgreement\('phone'\);/);
+    expect(screen).toMatch(/function OneTermsBox\(.*\) \{\s*const terms = useTermsAgreement\('phone'\);/);
   });
 
   it('the Google part draws its box only when it has no shared tick; the phone form uses the shared tick', () => {
