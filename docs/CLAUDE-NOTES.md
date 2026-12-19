@@ -7,6 +7,17 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-1106. Test the iPhone app on his Android phone with iDroid - 19 Dec 2026
+
+He said (a separate chat, 19 Dec 2026): research iDroid (runs iOS on Android) and "figure out if we can make it
+possible" to install new iPhone builds on his Oppo Find X9s; then "Build the iDroid ipa".
+Found: iDroid (github.com/tiann/iDroid, GPL-3, from 9 Dec 2026) runs iOS 27.2.1 in an Android app; his phone meets
+every listed need (Dimensity 9500s, Immortalis-G925 is a tested GPU, 12 GB). It installs unsigned, unencrypted .ipa
+files only; the simulator build (ios.yml) cannot run there. No in-app purchase (no Apple ID), no server push, no watch.
+Done: .github/workflows/ios-idroid.yml (branch land/idroid-ipa): started by hand, builds a real-iPhone app with signing
+off and gives MettleUp.ipa as the run's file mettleup-idroid (3 days). Input test_links adds the QA stand-ins. Never
+uploads to Apple. Not a replacement for a real-iPhone check before an App Store release.
+
 ## R-1105. Finish screen merge on every workout; short body-part card yes; welcome push came late - 19 Dec 2026
 
 He said (main chat, 19 Dec 2026, about 09:30 IST): "every workout, and yes to the short card ...Show me designs" and
