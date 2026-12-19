@@ -545,7 +545,7 @@ export const ALL_HELP_ARTICLES = [
       'On the sign-in screen, tap "Forgot your PIN?" and confirm your number on WhatsApp. ' +
       'If your number is added to more than one gym, pick the gym: each gym has its own PIN. ' +
       'The new PIN signs you out on every other phone and computer, and the gym owners see a notice in the bell. ' +
-      'If nobody has signed in with your phone number in the last 90 days, you cannot reset your PIN by verifying with WhatsApp alone. Ask an owner of your gym to make you a sign-in code in "Staff & sign-in", or contact MettleUp help. ' +
+      'If nobody has signed in with your number in the last 90 days, verifying with WhatsApp alone cannot reset your PIN. Ask an owner of your gym to make you a sign-in code in "Staff & sign-in", or contact MettleUp help. ' +
       'No WhatsApp button on the sign-in screen? Where you are still signed in, make yourself a code and sign in with it.',
   },
   {
