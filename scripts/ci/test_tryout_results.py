@@ -337,5 +337,32 @@ class CodeRecords(Repo):
                             for r in recs), recs)
 
 
+class CodeInputs(unittest.TestCase):
+    """Task 2.8: the report's code records get their app and the changed files they are keyed on from the plan's code
+    key (`add --code-plan`), so a changed source file gives no match (task 2.4)."""
+
+    PLAN = {"typecheck": ["apps/mobile"], "unit": {"apps/mobile": ["apps/mobile/test/a.test.ts"]},
+            "unit_changed_src": {"apps/mobile": ["apps/mobile/src/a.ts"], "apps/dashboard": ["apps/dashboard/src/b.ts"]},
+            "worker": [], "panel": [], "journeys": ["J4"]}
+
+    def test_each_kind(self):
+        recs = [{"test": "apps/mobile", "kind": "typecheck"},
+                {"test": "apps/mobile/test/a.test.ts", "kind": "unit"},
+                {"test": "apps/dashboard/e2e/m.spec.mjs", "kind": "panel"},
+                {"test": "deploy/panel/w.test.mjs", "kind": "worker"},
+                {"test": "J4", "kind": "journey"}]
+        got = {r["test"]: (r["app"], r["changed"]) for r in T.code_inputs(recs, self.PLAN)}
+        both = ["apps/dashboard/src/b.ts", "apps/mobile/src/a.ts"]
+        self.assertEqual(got["apps/mobile"], ("apps/mobile", []))
+        self.assertEqual(got["apps/mobile/test/a.test.ts"], ("apps/mobile", ["apps/mobile/src/a.ts"]))
+        self.assertEqual(got["apps/dashboard/e2e/m.spec.mjs"], ("apps/dashboard", ["apps/dashboard/src/b.ts"]))
+        self.assertEqual(got["deploy/panel/w.test.mjs"], ("deploy/panel", both))
+        self.assertEqual(got["J4"], ("apps/mobile", both))
+
+    def test_phone_records_are_left_alone(self):
+        phone = {"test": "apps/mobile/qa/x.yaml", "kind": "android"}
+        self.assertEqual(T.split_code([phone]), ([phone], []))
+
+
 if __name__ == "__main__":
     unittest.main()

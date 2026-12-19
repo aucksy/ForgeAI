@@ -1,5 +1,7 @@
 {
- "config": {},
+ "config": {
+  "rootDir": "/home/runner/work/ForgeAI/ForgeAI/apps/dashboard/e2e"
+ },
  "suites": [
   {
    "title": "members.spec.mjs",

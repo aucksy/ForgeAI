@@ -330,5 +330,83 @@ class Stage2(unittest.TestCase):
         self.assertIn("--whole", run)
 
 
+class CodeJobs(unittest.TestCase):
+    """Task 2.8 (design A2.1, A2.6): the code tests and the journeys a change touches, soft, in the same round."""
+
+    def setUp(self):
+        self.wf = load("qa-tryout.yml")
+        self.jobs = self.wf["jobs"]
+        self.code = self.jobs["code"]
+        self.run = "\n".join(str(s.get("run", "")) for s in self.code["steps"])
+
+    def test_the_plan_hands_on_the_code_key(self):
+        outs = self.jobs["plan"]["outputs"]
+        for k in ("code", "code_any", "journeys_only"):
+            self.assertEqual(outs[k], "${{ steps.plan.outputs.%s }}" % k)
+        plan_run = "\n".join(str(s.get("run", "")) for s in self.jobs["plan"]["steps"])
+        self.assertIn('print("journeys_only=" + ",".join(p["code"].get("journeys") or []))', plan_run)
+
+    def test_code_runs_on_a_code_change_or_a_lane_change(self):
+        self.assertEqual(self.code["needs"], "plan")
+        self.assertEqual(self.code["if"], "${{ needs.plan.outputs.code_any == 'true' || "
+                                          "needs.plan.outputs.lane_changed == 'true' }}")
+        co = [s for s in self.code["steps"] if str(s.get("uses", "")).startswith("actions/checkout")][0]
+        self.assertEqual(co["with"]["fetch-depth"], 0)
+
+    def test_the_same_setup_as_the_build_check(self):
+        names = [s.get("name") for s in self.code["steps"]]
+        for n in ("Set up Node", "Install JS dependencies", "Exercise pictures (RepDB, fetched at build time)"):
+            self.assertIn(n, names)
+        node = [s for s in self.code["steps"] if s.get("name") == "Set up Node"][0]
+        self.assertEqual(node["with"]["node-version"], 22)
+
+    def test_every_test_kind_and_every_time_zone(self):
+        for cmd in ("npm run typecheck", "npx vitest related --run", "--reporter=json", "--retry=0",
+                    "TZ=Asia/Kolkata", "TZ=America/New_York", "vitest-notz.json", "vitest-Asia_Kolkata.json",
+                    "vitest-America_New_York.json", "node --test", "--test-reporter=junit",
+                    "--test-reporter-destination=", "npm run " + "build", "python3 scripts/ci/tryout_soft_specs.py",
+                    "npx playwright test", "--retries=0", "not-tried.txt"):
+            self.assertIn(cmd, self.run, cmd)
+        self.assertLess(self.run.index("tryout_soft_specs.py"), self.run.index("npx playwright test"))
+
+    def test_nothing_stops_the_job_early(self):
+        for line in self.run.splitlines():
+            ln = line.strip()
+            if ln.startswith(("npx ", "npm run", "node --test", "TZ=")):
+                self.assertTrue(ln.endswith("|| true"), ln)
+
+    def test_the_lane_samples(self):
+        for cmd in ("--root ../../scripts/ci/tryout_samples",
+                    "--config ../../scripts/ci/tryout_samples/vitest.samples.config.ts",
+                    "../../scripts/ci/tryout_samples/panel/playwright.samples.config.mjs"):
+            self.assertIn(cmd, self.run)
+        self.assertIn('[ "$LANE_CHANGED" = true ]', self.run)
+
+    def test_outputs_kept_seven_days(self):
+        up = [s for s in self.code["steps"] if str(s.get("uses", "")).startswith("actions/upload-artifact")][0]
+        self.assertEqual(up["with"]["name"], "tryout-code")
+        self.assertEqual(up["with"]["retention-days"], 7)
+        self.assertEqual(up.get("if"), "always()")
+
+    def test_journeys_soft_through_the_shared_workflow(self):
+        j = self.jobs["journeys"]
+        self.assertEqual(j["needs"], "plan")
+        self.assertEqual(j["if"], "${{ needs.plan.outputs.journeys_only != '' }}")
+        self.assertEqual(j["uses"], "./.github/workflows/qa-journeys.yml")
+        self.assertEqual(j["with"], {"only": "${{ needs.plan.outputs.journeys_only }}", "soft": True})
+        self.assertEqual(j["secrets"], "inherit")
+
+    def test_the_report_reads_the_code_part(self):
+        r = self.jobs["report"]
+        self.assertIn("code", r["needs"])
+        self.assertIn("journeys", r["needs"])
+        pats = [s["with"].get("pattern") or s["with"].get("name") for s in r["steps"]
+                if str(s.get("uses", "")).startswith("actions/download-artifact")]
+        self.assertIn("tryout-code", pats)
+        self.assertIn("qa-journeys", pats)
+        run = "\n".join(str(s.get("run", "")) for s in r["steps"])
+        self.assertIn("--code code", run)
+
+
 if __name__ == "__main__":
     unittest.main()

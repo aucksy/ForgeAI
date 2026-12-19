@@ -543,7 +543,7 @@ class CodeTests(unittest.TestCase):
         self.assertNotIn("join link opens the gym page", self.text)
 
     def test_soft_checks_spec_test_check_message(self):
-        r = self.by["members.spec.mjs"]
+        r = self.by["apps/dashboard/e2e/members.spec.mjs"]
         self.assertEqual((r["kind"], r["verdict"], r["faults"]), ("panel", "2 failing", 2))
         self.assertIn("Members > adds a member: the member count: expect(received).toBe(expected) // Object.is equality",
                       self.text)
@@ -632,3 +632,44 @@ class CodeVerdicts(unittest.TestCase):
         with open(recs, encoding="utf-8") as f:
             kinds = sorted({r["kind"] for r in json.load(f)})
         self.assertEqual(kinds, ["journey", "panel", "typecheck", "unit", "worker"])
+
+
+class CodeLaneCheck(unittest.TestCase):
+    """Task 2.8 (d), A2.6: on a lane change the code samples must read as planted."""
+
+    GOOD = [
+        {"test": "scripts/ci/tryout_samples/unit/good.sample.ts", "kind": "unit", "verdict": "clean", "faults": 0,
+         "lines": []},
+        {"test": "scripts/ci/tryout_samples/unit/bad.sample.ts", "kind": "unit", "verdict": "2 failing", "faults": 2,
+         "lines": ["bad sample planted case one (no TZ): AssertionError: expected 1 to be 2",
+                   "bad sample planted case two (no TZ): AssertionError: expected 'a' to be 'b'"]},
+        {"test": "good.sample.mjs", "kind": "panel", "verdict": "clean", "faults": 0, "lines": []},
+        {"test": "bad.sample.mjs", "kind": "panel", "verdict": "2 failing", "faults": 2,
+         "lines": ["two planted checks: planted check one: expect(received).toBe(expected)",
+                   "two planted checks: planted check two: expect(received).toBe(expected)"]},
+    ]
+
+    def test_expected_verdicts_pass(self):
+        self.assertEqual(R.code_lane_check(self.GOOD), [])
+
+    def test_a_missing_sample_fails(self):
+        errs = R.code_lane_check(self.GOOD[1:])
+        self.assertEqual(len(errs), 1)
+        self.assertIn("good.sample.ts", errs[0])
+
+    def test_a_planted_case_not_named_fails(self):
+        recs = json.loads(json.dumps(self.GOOD))
+        recs[1]["lines"] = recs[1]["lines"][:1] + ["something else"]
+        errs = R.code_lane_check(recs)
+        self.assertEqual(len(errs), 1)
+        self.assertIn("planted case two", errs[0])
+
+    def test_two_checks_must_be_in_one_test(self):
+        recs = json.loads(json.dumps(self.GOOD))
+        recs[3]["lines"] = ["test a: planted check one: x", "test b: planted check two: y"]
+        self.assertTrue(R.code_lane_check(recs))
+
+    def test_records_carry_their_lines(self):
+        out = R.code_report(CODE)
+        r = [x for x in out["records"] if x["test"] == "deploy/panel/worker.test.mjs"][0]
+        self.assertEqual(len(r["lines"]), 3)
