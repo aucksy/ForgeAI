@@ -1,0 +1,84 @@
+# Sub-flow (called with runFlow; not a part of its own). R-1088 lab try-out round (lab/f438-picker): from any tab,
+# the Workout tab at its top (a picture: is "My routines" with its first routine in view without scrolling?), then
+# "New routine" -> the editor -> "Add exercise", and pictures of what the picker lists. It RECORDS: an empty picker
+# ("No exercises found") never fails here; a picture named ...-EMPTY marks it. Then back to the tabs.
+# Pictures lab-picker-${SHOT}-*.png. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 3000
+# Slow drags toward the top of the page (content moves down), so the picture shows the tab as it first opens.
+- repeat:
+    times: 3
+    commands:
+      - swipe:
+          start: 50%, 30%
+          end: 50%, 80%
+          duration: 1500
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: lab-picker-${SHOT}-1-workout-top
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^New routine$"
+- takeScreenshot: lab-picker-${SHOT}-2-new-routine-button
+- tapOn: "^New routine$"
+# in-view: either the folder picker sheet or the top of the editor just opened.
+- extendedWaitUntil:
+    visible: 'Where should the routine go\?|^Edit routine$'
+    timeout: 15000
+- runFlow:
+    when:
+      visible: 'Where should the routine go\?'
+    commands:
+      # in-view: a sheet over the page
+      - tapOn:
+          text: "^My routines.*"
+          index: 0
+# in-view: the routine editor's title is the top of the page just opened.
+- extendedWaitUntil:
+    visible: "^Edit routine$"
+    timeout: 15000
+- takeScreenshot: lab-picker-${SHOT}-3-editor
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add exercise$"
+- tapOn: "^Add exercise$"
+# in-view: the search box is the top of the picker page just opened.
+- extendedWaitUntil:
+    visible: "Search exercises|Search"
+    timeout: 20000
+    optional: true
+# The list reads the phone's database; give it time, then record what it shows (empty or not).
+- extendedWaitUntil:
+    visible: "^Add .*|No exercises found|Couldn.t load.*"
+    timeout: 15000
+    optional: true
+- takeScreenshot: lab-picker-${SHOT}-4-picker
+- runFlow:
+    when:
+      visible: "No exercises found"
+    commands:
+      - takeScreenshot: lab-picker-${SHOT}-4-picker-EMPTY
+- runFlow:
+    when:
+      visible: "^Add .*"
+    commands:
+      - takeScreenshot: lab-picker-${SHOT}-4-picker-LISTED
+# A search, as a member would try next.
+- tapOn:
+    text: "Search exercises"
+    optional: true
+- inputText: "bench"
+- hideKeyboard:
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: lab-picker-${SHOT}-5-picker-search-bench
+- runFlow: sub-back-to-tabs.yaml

@@ -3506,6 +3506,19 @@ part_uf438a() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-1088 lab try-out round (lab/f438-picker): "New routine" -> "Add exercise" in 4 states (owner find 19 Dec 2026:
+# no exercises to add). Three fresh installs (STEP signin, skip, fresh); records, never stops on an empty picker.
+# Runs alone with only=ulabpick. Pictures lab-picker-*.png (copied into uat-release).
+part_ulabpick() {
+  local rc=0 s
+  for s in signin skip fresh; do
+    uat_flow ulabpick_$s uat-lab-f438-picker.yaml -e STEP=$s || rc=1
+  done
+  mkdir -p "$OUT/uat-release"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "lab-picker-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "lab-picker-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-439 (owner, 10 Nov 2026: Air Squat set 2 suggested 66 after 66, last time 65 then 40). From a fresh install
 # with the demo: flow a turns effort (RPE) on and logs yesterday's Air Squat 65, 40 and Goblet Squat 20 x 8,
 # 20 x 5, saved as a routine. The phone clock then moves one day on (the Target reads only workouts before
@@ -5545,7 +5558,7 @@ part_u701() {
 # an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
 # way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
 # The first try's evidence is kept under qa-out/try1/.
-NO_RETRY="u775 u731"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle)
+NO_RETRY="u775 u731 ulabpick"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle)
 PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
 PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
 phone_snapshot() {
@@ -5672,6 +5685,7 @@ qa_runs u791 && ! qa_runs uat && { upart u791 part_u791; }
 qa_runs u438 && ! qa_runs uat && { upart u438 part_u438; }
 qa_runs u444 && ! qa_runs uat && { upart u444 part_u444; }
 qa_runs uf438a && ! qa_runs uat && { upart uf438a part_uf438a; }
+qa_runs ulabpick && ! qa_runs uat && { upart ulabpick part_ulabpick; }
 qa_runs u439 && ! qa_runs uat && { upart u439 part_u439; }
 qa_runs u436 && ! qa_runs uat && { upart u436 part_u436; }
 qa_runs u454 && ! qa_runs uat && { upart u454 part_u454; }
