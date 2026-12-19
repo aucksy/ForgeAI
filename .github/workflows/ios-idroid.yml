@@ -1,0 +1,138 @@
+name: iPhone app file for iDroid (manual)
+
+# 19 Dec 2026 (owner: "Build the iDroid ipa"). Makes MettleUp.ipa, a real-iPhone build (not the simulator one), so the
+# owner can install it in iDroid (github.com/tiann/iDroid), which runs iOS 27.2.1 inside an Android app.
+# iDroid installs UNSIGNED, unencrypted .ipa files (it adds the ad hoc signature iOS needs itself), so no Apple key,
+# certificate or profile is used here. Started by hand only; it never uploads to Apple and never releases anything.
+# The file is a run artifact kept 3 days. Same setup as ios.yml's build job; only the build target (iphoneos) differs.
+on:
+  workflow_dispatch:
+    inputs:
+      test_links:
+        description: "yes = add the test-only sign-in stand-ins (as the simulator test build has), no = the app as the store gets it"
+        required: false
+        default: "no"
+        type: choice
+        options: ["no", "yes"]
+
+concurrency:
+  group: ios-idroid-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      CI: 1
+      EXPO_NO_TELEMETRY: 1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Tools on this runner
+        run: |
+          sw_vers
+          xcodebuild -version
+          pod --version
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: Exercise pictures (RepDB, fetched at build time)
+        uses: ./.github/actions/exercise-pictures
+
+      # The same stand-ins as ios.yml's test build (never memberPlan). Off unless the run asks for them.
+      - name: Test-only links (only when test_links is yes)
+        if: inputs.test_links == 'yes'
+        run: |
+          python3 - <<'PY'
+          import json
+          f = 'apps/mobile/app.json'
+          j = json.load(open(f, encoding='utf-8'))
+          j['expo'].setdefault('extra', {})['qaStandIns'] = ['backupStopped', 'googleSignIn', 'joinProof']
+          open(f, 'w', encoding='utf-8').write(json.dumps(j, indent=2, ensure_ascii=False) + chr(10))
+          print('qaStandIns', j['expo']['extra']['qaStandIns'])
+          PY
+
+      - name: Make the iPhone project (expo prebuild, CI only)
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform ios --clean --no-install
+
+      - name: CocoaPods
+        working-directory: apps/mobile/ios
+        run: pod install
+
+      # Release configuration: the JavaScript is bundled into the app, so it opens with no Metro server.
+      # -sdk iphoneos = a real-iPhone build (arm64). Signing is off; iDroid signs the app itself at install.
+      - name: Build for a real iPhone (unsigned)
+        working-directory: apps/mobile/ios
+        run: |
+          set -o pipefail
+          WS=$(ls -d *.xcworkspace | head -1)
+          SCHEME="${WS%.xcworkspace}"
+          echo "workspace $WS, scheme $SCHEME"
+          if ! xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
+               -sdk iphoneos -destination 'generic/platform=iOS' \
+               -derivedDataPath "$RUNNER_TEMP/dd" \
+               CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+               COMPILER_INDEX_STORE_ENABLE=NO \
+               build > "$RUNNER_TEMP/xcodebuild.log" 2>&1; then
+            grep -E "error:|\*\* BUILD FAILED" "$RUNNER_TEMP/xcodebuild.log" | head -60 || true
+            echo "----- last 150 lines -----"
+            tail -150 "$RUNNER_TEMP/xcodebuild.log"
+            exit 1
+          fi
+          tail -5 "$RUNNER_TEMP/xcodebuild.log"
+          APP=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Release-iphoneos/*.app | head -1)
+          [ -n "$APP" ] || { echo "::error::no .app in Release-iphoneos"; exit 1; }
+          echo "APP=$APP" >> "$GITHUB_ENV"
+
+      # A simulator app would not open in iDroid, so check the main program is an iPhone (not simulator) arm64 build
+      # and is not App Store encrypted (cryptid 0) before packing it.
+      - name: Check it is a real-iPhone app
+        run: |
+          set -euo pipefail
+          EXE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
+          BIN="$APP/$EXE"
+          lipo -archs "$BIN"
+          lipo -archs "$BIN" | grep -qw arm64 || { echo "::error::$EXE has no arm64 code"; exit 1; }
+          PLATFORM=$(xcrun vtool -show-build "$BIN" | awk '/platform/ {print $2; exit}')
+          echo "platform $PLATFORM"
+          [ "$PLATFORM" = "IOS" ] || { echo "::error::$EXE is built for $PLATFORM, not IOS"; exit 1; }
+          if otool -l "$BIN" | grep -q "cryptid 1"; then echo "::error::$EXE is encrypted"; exit 1; fi
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' -c 'Print :CFBundleShortVersionString' -c 'Print :MinimumOSVersion' "$APP/Info.plist"
+          du -sh "$APP"
+
+      # An .ipa is a zip with the app inside a folder named Payload.
+      - name: Pack MettleUp.ipa
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa"
+          zip -qry MettleUp.ipa Payload
+          ls -lh MettleUp.ipa
+          {
+            echo "### MettleUp.ipa for iDroid"
+            echo ""
+            echo "Commit \`${GITHUB_SHA::9}\`, test links: ${{ inputs.test_links }}."
+            echo "On the phone: download the **mettleup-idroid** file below, unzip it, then share MettleUp.ipa to iDroid (Install in iOS)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload MettleUp.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: mettleup-idroid
+          path: ${{ runner.temp }}/ipa/MettleUp.ipa
+          retention-days: 3
+          if-no-files-found: error
