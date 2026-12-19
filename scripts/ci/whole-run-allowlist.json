@@ -140,6 +140,7 @@
     "uat-rel-night-d-comeback.yaml": "Onboarding night build proof (R-1059 pictures, 15 Dec 2026): run only by part unight (only=unight, ALONE_PARTS) in light and dark for the prototype comparison; the same screens are proven in the whole run by parts u1023, u891 and u1011.",
     "uat-rel-night-g-found-join.yaml": "Onboarding night build proof (R-1059 pictures, 15 Dec 2026): run only by part unight (only=unight, ALONE_PARTS) in light and dark for the prototype comparison; the same screens are proven in the whole run by parts u1023, u891 and u1011.",
     "uat-rel-night-upgrade.yaml": "Onboarding night build proof (R-1059 pictures, 15 Dec 2026): run only by part unight (only=unight, ALONE_PARTS) in light and dark for the prototype comparison; the same screens are proven in the whole run by parts u1023, u891 and u1011.",
-    "sub-join-name-box.yaml": "R-1059 (D1): the old join form's name box step. The Quiet join screen replaced that form in every whole-run flow (sub-join-link-quiet.yaml, sub-join-quiet-form.yaml); only store-d.yaml (store pictures, not in the whole run) still calls it."
+    "sub-join-name-box.yaml": "R-1059 (D1): the old join form's name box step. The Quiet join screen replaced that form in every whole-run flow (sub-join-link-quiet.yaml, sub-join-quiet-form.yaml); only store-d.yaml (store pictures, not in the whole run) still calls it.",
+    "uat-lab-f438-proof.yaml": "F438 Preview proof try-out round only (branch lab/f438-proof, part ulabf438proof, only=ulabf438proof): pictures of the finish sheet, the one orange card and the short body-part card for the fresh-agent verify; the land run proves these screens in parts uf438a and uf438b."
   }
 }

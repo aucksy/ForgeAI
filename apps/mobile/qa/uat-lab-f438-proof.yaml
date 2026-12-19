@@ -1,0 +1,575 @@
+# F438 Preview proof (lab/f438-proof, part ulabf438proof, only=ulabf438proof): part B of OpenSpec changes
+# first-workout-to-routine (finish sheet "Save routine and finish", the one orange card on every finish screen, the
+# saved-routine card) and part A's short "Train by body part" card for a member with a saved routine.
+# Runs once (one try) after gate-demo; the demo is removed in the flow (an empty app = a new member).
+#  (a) "Use without an account"; the Workout tab of a new member (full card)
+#  (b) Chest -> Next -> Barbell Bench Press and Incline Barbell Press -> Start; set 1 each: 40 x 10 and 30 x 10
+#      (700 kg); Finish: the sheet with the save choice; "Save routine and finish"
+#  (c) the finish screen: the orange card ("Kg lifted", 700 kg, "Your first workout"), the saved-routine card;
+#      "Rename" to "Push day"
+#  (d) the Workout tab at the top: the short card AND the "Push day" routine card on one screen
+#  (e) "Push day" from its card: 45 x 10 and 30 x 10 (750 kg): the sheet has no save choice; "+50 kg more than previous"
+#  (f) "Push day" again: 50 x 10 and 35 x 10 (850 kg): "+100 kg more than previous", "Previous: 750 kg in ..."
+#  (g) "Push day" again, lighter: 40 x 10 and 30 x 10 (700 kg): the kind line, never red
+#  (h) a workout from "Start empty workout", "Discard workout": the tab with no open workout
+# Pictures rel-f438p-*.png (uat-release).
+appId: com.mettleup.app
+---
+# ---------------------------------------------------------------- an empty app: remove the demo
+- runFlow: sub-back-to-tabs.yaml
+- runFlow:
+    file: sub-settings-page.yaml
+    env:
+      PAGE: "Erase or start over"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Remove demo data$"
+# As uat-rel-f438a-pick.yaml (run 50238638523): the page's first "danger-link-button" is "Remove demo data".
+- tapOn:
+    id: "danger-link-button"
+    index: 0
+# in-view: the question is a pop-up and its title is at its top
+- extendedWaitUntil:
+    visible: 'Remove the demo\?'
+    timeout: 10000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Remove demo$'
+- tapOn: "^Remove demo$"
+- extendedWaitUntil:
+    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+    timeout: 90000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead'
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead"
+    timeout: 60000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead'
+- runFlow: sub-other-ways.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Use without an account$"
+- tapOn: "^Use without an account$"
+# in-view: the step label is the top of the page just opened
+- extendedWaitUntil:
+    visible: "Step 1 of 3"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Your name"
+    direction: UP
+    centerElement: true
+    timeout: 20000
+- tapOn: "Your name"
+- eraseText
+- inputText: "QA Member"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "onboard-next"
+    timeout: 20000
+- tapOn:
+    id: "onboard-next"
+# in-view: the question is the top of step 2 just opened
+- extendedWaitUntil:
+    visible: "Kilograms or pounds\\?"
+    timeout: 15000
+- tapOn: "^Kilograms$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Next$"
+- tapOn:
+    id: "onboard-next"
+# in-view: the step label is the top of step 3 just opened
+- extendedWaitUntil:
+    visible: "Step 3 of 3"
+    timeout: 15000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Build muscle'
+- tapOn: "Build muscle"
+# below: the levels sit under the goals on step 3
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Intermediate"
+- tapOn: "Intermediate"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Start training"
+- tapOn: "Start training"
+- runFlow: sub-connect-skip.yaml
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- tapOn:
+    text: "^Workout$"
+    index: 0
+# ---------------------------------------------------------------- (a) the Workout tab of a new member
+# in-view: the heading sits near the top of the Workout tab just opened (the page may still be loading)
+- extendedWaitUntil:
+    visible: 'Which body parts do you want to train\?'
+    timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Which body parts do you want to train\?'
+- takeScreenshot: rel-f438p-a1-tab-new-member
+# ---------------------------------------------------------------- (b) Chest, two exercises, the first workout
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "body-part-chest"
+- tapOn:
+    id: "body-part-chest"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "body-part-next"
+# in-view: sub-see-id just brought the button on screen
+- assertVisible:
+    id: "body-part-next"
+    enabled: true
+- tapOn:
+    id: "body-part-next"
+# in-view: the title is the top of the page just opened
+- extendedWaitUntil:
+    visible: "^Pick exercises$"
+    timeout: 20000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Barbell Bench Press, Barbell$'
+- tapOn: '^Barbell Bench Press, Barbell$'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Incline Barbell Press, Barbell$'
+- tapOn: '^Incline Barbell Press, Barbell$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Incline Barbell Press, Barbell, number 2$'
+- takeScreenshot: rel-f438p-b1-two-picked
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "pick-start"
+- tapOn:
+    id: "pick-start"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Barbell Bench Press set 1 weight, .*"
+    timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Barbell Bench Press set 1 weight, .*'
+- takeScreenshot: rel-f438p-b1b-first-workout
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Barbell Bench Press set 1 weight, .*"
+      VALUE: " 40"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Barbell Bench Press set 1 reps.*"
+      VALUE: " 10"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Barbell Bench Press set 1"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Incline Barbell Press set 1 weight, .*"
+      VALUE: " 30"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Incline Barbell Press set 1 reps.*"
+      VALUE: " 10"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Incline Barbell Press set 1"
+- runFlow: sub-uat-rest-clear.yaml
+# below: R-1047, Finish sits at the end of the workout list, under the cards
+- runFlow: sub-finish.yaml
+- tapOn:
+    text: "Finish workout"
+    index: 0
+# in-view: the finish sheet opens over the workout
+- extendedWaitUntil:
+    visible: 'Finish workout\?'
+    timeout: 10000
+- tapOn:
+    text: "Leave them out"
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Save these exercises as a routine to start them in one tap next time\.'
+- takeScreenshot: rel-f438p-b2-finish-sheet
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "finish-save-routine"
+- takeScreenshot: rel-f438p-b3-finish-sheet-buttons
+- tapOn:
+    id: "finish-save-routine"
+# ---------------------------------------------------------------- (c) the finish screen of the first workout
+- extendedWaitUntil:
+    visible: "Workout complete"
+    timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout complete'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-f438p-c1-finish-first-top
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Saved as a routine'
+- takeScreenshot: rel-f438p-c2-saved-routine-card
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "finish-routine-rename"
+- tapOn:
+    id: "finish-routine-rename"
+# in-view: the rename box replaces the name in place, with its keyboard
+- extendedWaitUntil:
+    visible:
+      id: "finish-routine-name"
+    timeout: 10000
+- tapOn:
+    id: "finish-routine-name"
+- eraseText
+- inputText: " Push day"
+- hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "finish-routine-rename-save"
+- tapOn:
+    id: "finish-routine-rename-save"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Push day$'
+- takeScreenshot: rel-f438p-c3-renamed
+- scrollUntilVisible:
+    element: "^Done$"
+    timeout: 15000
+- takeScreenshot: rel-f438p-c4-finish-first-bottom
+- tapOn: "^Done$"
+# ---------------------------------------------------------------- (d) the Workout tab with one saved routine
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+# The top of the tab first (two earlier rounds tapped a tile that sat under the top edge).
+- scrollUntilVisible:
+    element: "^Train by body part$|Which body parts do you want to train\\?"
+    direction: UP
+    timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Train by body part$|Which body parts do you want to train\?'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-f438p-d1-tab-one-routine-top
+# in-view: the point of the short card: the first routine card shows on the same screen as the card, no scroll
+- assertVisible: '^Train by body part$'
+- runFlow:
+    when:
+      visible: "^.* folder, 1 routine, shut.*"
+    commands:
+      - tapOn: "^.* folder, 1 routine, shut.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'You did these exercises on .*'
+- takeScreenshot: rel-f438p-d2-routine-card-line
+# ---------------------------------------------------------------- (e) Push day from its card, heavier
+# below: the routine card sits under the body-part card in the Routines section
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start routine Push day$"
+- tapOn: "^Start routine Push day$"
+- extendedWaitUntil:
+    visible: "Barbell Bench Press set 1 weight, .*"
+    timeout: 30000
+    optional: true  # then sub-type
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Barbell Bench Press set 1 weight, .*"
+      VALUE: " 45"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Barbell Bench Press set 1 reps.*"
+      VALUE: " 10"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Barbell Bench Press set 1"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Incline Barbell Press set 1 weight, .*"
+      VALUE: " 30"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Incline Barbell Press set 1 reps.*"
+      VALUE: " 10"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Incline Barbell Press set 1"
+- runFlow: sub-uat-rest-clear.yaml
+# below: R-1047, Finish sits at the end of the workout list, under the cards
+- runFlow: sub-finish.yaml
+- tapOn:
+    text: "Finish workout"
+    index: 0
+# in-view: the finish sheet opens over the workout
+- extendedWaitUntil:
+    visible: 'Finish workout\?'
+    timeout: 10000
+- tapOn:
+    text: "Leave them out"
+    optional: true
+- takeScreenshot: rel-f438p-e1-routine-sheet-no-choice
+# NEGATIVE: a workout started from a routine gets no save choice
+- assertNotVisible:
+    id: "finish-save-routine"
+- tapOn:
+    text: "Finish workout|Just finish"
+    above:
+      text: "Keep going"
+- extendedWaitUntil:
+    visible: "Update routine|Workout complete"
+    timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Update routine|Workout complete'
+- runFlow:
+    when:
+      visible: "Update routine"
+    commands:
+      - takeScreenshot: rel-f438p-e1b-update-routine-asked
+      - tapOn:
+          text: "Keep original"
+          below:
+            text: "Update routine"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout complete'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-f438p-e2-finish-second-top
+- scrollUntilVisible:
+    element: "^Done$"
+    timeout: 15000
+- takeScreenshot: rel-f438p-e3-finish-second-bottom
+- tapOn: "^Done$"
+# ---------------------------------------------------------------- (f) Push day again, heavier still
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- scrollUntilVisible:
+    element: "^Train by body part$|Which body parts do you want to train\\?|Up next: .*|Done: .*"
+    direction: UP
+    timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Train by body part$|Which body parts do you want to train\?|Up next: .*|Done: .*'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-f438p-f0-tab-after-one-routine-start
+# below: the routine card sits under the body-part card in the Routines section
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start routine Push day$"
+- tapOn: "^Start routine Push day$"
+- extendedWaitUntil:
+    visible: "Barbell Bench Press set 1 weight, .*"
+    timeout: 30000
+    optional: true  # then sub-type
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Barbell Bench Press set 1 weight, .*"
+      VALUE: " 50"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Barbell Bench Press set 1 reps.*"
+      VALUE: " 10"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Barbell Bench Press set 1"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Incline Barbell Press set 1 weight, .*"
+      VALUE: " 35"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Incline Barbell Press set 1 reps.*"
+      VALUE: " 10"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Incline Barbell Press set 1"
+- runFlow: sub-uat-r358-finish.yaml
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-f438p-f1-finish-third-top
+- scrollUntilVisible:
+    element: "^Done$"
+    timeout: 15000
+- takeScreenshot: rel-f438p-f2-finish-third-bottom
+- tapOn: "^Done$"
+# ---------------------------------------------------------------- (g) Push day again, a lighter day
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- scrollUntilVisible:
+    element: "^Train by body part$|Which body parts do you want to train\\?|Up next: .*|Done: .*"
+    direction: UP
+    timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Train by body part$|Which body parts do you want to train\?|Up next: .*|Done: .*'
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-f438p-g0-tab-after-two-routine-starts
+# below: the routine card sits under the body-part card in the Routines section
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start routine Push day$"
+- tapOn: "^Start routine Push day$"
+- extendedWaitUntil:
+    visible: "Barbell Bench Press set 1 weight, .*"
+    timeout: 30000
+    optional: true  # then sub-type
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Barbell Bench Press set 1 weight, .*"
+      VALUE: " 40"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Barbell Bench Press set 1 reps.*"
+      VALUE: " 10"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Barbell Bench Press set 1"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Incline Barbell Press set 1 weight, .*"
+      VALUE: " 30"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Incline Barbell Press set 1 reps.*"
+      VALUE: " 10"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Incline Barbell Press set 1"
+- runFlow: sub-uat-r358-finish.yaml
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-f438p-g1-finish-lighter-top
+- scrollUntilVisible:
+    element: "^Done$"
+    timeout: 15000
+- tapOn: "^Done$"
+# ---------------------------------------------------------------- (h) discard a workout
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start empty workout$"
+- tapOn: "^Start empty workout$"
+- extendedWaitUntil:
+    visible: "Barbell Bench Press set 1 weight, .*|Add exercise"
+    timeout: 30000
+    optional: true  # then sub-find
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Discard workout$"
+- tapOn: "^Discard workout$"
+# in-view: a confirm pop-up over the page; it does not scroll
+- extendedWaitUntil:
+    visible: 'Discard (this )?workout\?'
+    timeout: 10000
+- tapOn: "^Discard$"
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- scrollUntilVisible:
+    element: "^Train by body part$|Which body parts do you want to train\\?|Up next: .*|Done: .*"
+    direction: UP
+    timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Train by body part$|Which body parts do you want to train\?|Pick body parts for a different workout|Up next: .*|Done: .*'
+- takeScreenshot: rel-f438p-h1-tab-after-discard
+# in-view: the top of the tab; no open workout is left
+- assertNotVisible: 'Resume workout'

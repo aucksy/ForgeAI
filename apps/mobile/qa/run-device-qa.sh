@@ -355,7 +355,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight"
+ALONE_PARTS="u1051 unight ulabf438proof"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -3506,6 +3506,17 @@ part_uf438a() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# F438 Preview proof try-out round (lab/f438-proof): part B (finish sheet "Save routine and finish", one orange card
+# on every finish screen, the saved-routine card) and part A's short "Train by body part" card with a saved routine.
+# From a fresh install with the demo, removed in the flow; one try. Runs alone with only=ulabf438proof. Pictures
+# rel-f438p-*.png (uat-release).
+part_ulabf438proof() {
+  local rc=0 QA_ONE_TRY_PART=ulabf438proof  # one try (NO_RETRY): maestro() reads it (R-1069)
+  gate_flow ulabf438proof_seed gate-demo.yaml || { status=1; return 1; }
+  uat_flow ulabf438proof uat-lab-f438-proof.yaml || rc=1
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-439 (owner, 10 Nov 2026: Air Squat set 2 suggested 66 after 66, last time 65 then 40). From a fresh install
 # with the demo: flow a turns effort (RPE) on and logs yesterday's Air Squat 65, 40 and Goblet Squat 20 x 8,
 # 20 x 5, saved as a routine. The phone clock then moves one day on (the Target reads only workouts before
@@ -5545,7 +5556,7 @@ part_u701() {
 # an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
 # way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
 # The first try's evidence is kept under qa-out/try1/.
-NO_RETRY="u775 u731"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle)
+NO_RETRY="u775 u731 ulabf438proof"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle)
 PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
 PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
 phone_snapshot() {
@@ -5836,6 +5847,7 @@ part_unight() {
   return $rc
 }
 qa_runs unight && ! qa_runs uat && { upart unight part_unight; }
+qa_runs ulabf438proof && ! qa_runs uat && { upart ulabf438proof part_ulabf438proof; }
 
 # The u-parts run alone (a split round's shards 5 and 6, or `only`): their pictures in qa-out/uat-release/ too.
 ! qa_runs uat && [ -n "$(find "$OUT" -name 'rel-*.png' -print -quit 2>/dev/null)" ] && uat_gather

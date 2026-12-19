@@ -814,9 +814,10 @@ appId: com.mettleup.app
           visible: "^Close$"
           timeout: 15000
       - takeScreenshot: rel-f438a-q1-demo-open
+      # Run 50453860804: "Close" index 0 is the full-screen backdrop (exercise-demo-sheet-close, 0,0 to 1080,2400);
+      # its centre lies on the sheet, so the tap closed nothing. The sheet's own X is exercise-demo-sheet-close-2.
       - tapOn:
-          text: "^Close$"
-          index: 0
+          id: "exercise-demo-sheet-close-2"
       - extendedWaitUntil:
           notVisible: "^Close$"
           timeout: 10000
