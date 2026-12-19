@@ -50,13 +50,21 @@ design.md "Spec detail moved for --strict".
 
 #### Scenario: the old ForgeAI app is left out
 - **WHEN** wellKnown.test.mjs reads the Android file
-- **THEN** it names exactly one package, com.mettleup.app (the old com.forgeai.app opened no gym links before either,
-  because the file was not live)
+- **THEN** it names exactly 2 packages, com.mettleup.app and com.mettleup.app.preview, and never com.forgeai.app (the
+  old app opened no gym links before either, because the file was not live)
+
+#### Scenario: the Preview app opens the gym links too
+- **WHEN** wellKnown.test.mjs reads the Android file (owner ask 19 Dec 2026: "make it so that scanning the crispy
+  curves Gym QR code actually links and opens the preview app.")
+- **THEN** com.mettleup.app.preview has its own statement with exactly one fingerprint, the private preview key
+  05:E8:88:2B:...:71:CB:6A; the preview key is not in com.mettleup.app's list, and com.mettleup.app's list is the same
+  3 keys as before (negative)
 
 ### Requirement: The live files are checked every night
 scripts/ci/live_links_check.py SHALL read both files on app.mettleup.fit and forgeai.aakashpahuja.in, Google's
-statements:check for every com.mettleup.app fingerprint in each host's live Android file, and Apple's copy for both
-hosts, and fail with one plain line per problem. It runs in nightly.yml (job live-links).
+statements:check for every com.mettleup.app and com.mettleup.app.preview fingerprint in each host's live Android
+file, and Apple's copy for both hosts, and fail with one plain line per problem (a host file without the Preview app
+is a problem too). It runs in nightly.yml (job live-links).
 
 #### Scenario: a web page instead of data is caught
 - **WHEN** a fake fetch answers the Android file with text/html
@@ -69,6 +77,10 @@ hosts, and fail with one plain line per problem. It runs in nightly.yml (job liv
 #### Scenario: Apple has no copy
 - **WHEN** a fake Apple answer is 404
 - **THEN** problems() returns "Apple's copy for app.mettleup.fit: 404" (and nothing for Apple with --skip-apple)
+
+#### Scenario: the Preview app missing is caught
+- **WHEN** a fake live Android file names only com.mettleup.app
+- **THEN** problems() returns "app.mettleup.fit/.well-known/assetlinks.json: no com.mettleup.app.preview"
 
 #### Scenario: all good
 - **WHEN** every fake answer is right

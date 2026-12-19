@@ -17,10 +17,16 @@ import live_links_check as llc  # noqa: E402
 
 FP_RELEASE = "B2:B0:C2:11:5C:A2:13:62:D4:EB:50:C0:70:97:5C:74:8E:2E:9B:37:93:DC:87:32:53:17:43:B5:2D:85:75:B2"
 FP_PLAY = "55:97:BA:38:CA:29:A1:88:37:06:9E:A1:49:70:64:07:93:54:BC:3A:9F:63:9D:58:41:C1:A3:F9:AC:0A:0C:2F"
-ASSET_LINKS = json.dumps([{
+FP_PREVIEW = "05:E8:88:2B:5B:FD:DF:32:35:2E:F6:4E:AB:0B:E4:C2:3D:62:70:9D:C8:75:A3:7A:3A:F3:F8:C3:66:71:CB:6A"
+APP_STATEMENT = {
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {"namespace": "android_app", "package_name": "com.mettleup.app", "sha256_cert_fingerprints": [FP_RELEASE, FP_PLAY]},
-}])
+}
+PREVIEW_STATEMENT = {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {"namespace": "android_app", "package_name": "com.mettleup.app.preview", "sha256_cert_fingerprints": [FP_PREVIEW]},
+}
+ASSET_LINKS = json.dumps([APP_STATEMENT, PREVIEW_STATEMENT])
 AASA = json.dumps({"applinks": {"details": [{"appIDs": ["6LR22K4WZ9.com.mettleup.app"], "components": [{"/": "/j/*"}, {"/": "/c/*"}]}]}})
 JSON_CT = "application/json"
 HTML = (200, "text/html; charset=utf-8", "<!doctype html><html></html>")
@@ -32,8 +38,10 @@ def good_world() -> dict:
     for host in llc.HOSTS:
         w[llc.file_url(host, llc.ANDROID)] = (200, JSON_CT, ASSET_LINKS)
         w[llc.file_url(host, llc.IPHONE)] = (200, JSON_CT, AASA)
+        linked = (200, "application/json; charset=UTF-8", json.dumps({"linked": True, "maxAge": "600s"}))
         for fp in (FP_RELEASE, FP_PLAY):
-            w[llc.google_url(host, fp)] = (200, "application/json; charset=UTF-8", json.dumps({"linked": True, "maxAge": "600s"}))
+            w[llc.google_url(host, fp)] = linked
+        w[llc.google_url(host, FP_PREVIEW, llc.PREVIEW_PACKAGE)] = linked
         w[llc.apple_url(host)] = (200, JSON_CT, AASA)
     return w
 
@@ -96,7 +104,25 @@ class LiveLinksCheck(unittest.TestCase):
     def test_a_problem_on_the_old_host_only_is_caught(self):
         w = good_world()
         w[llc.file_url("forgeai.aakashpahuja.in", llc.ANDROID)] = (200, JSON_CT, json.dumps([]))
-        self.assertEqual(llc.problems(fetch_from(w)), ["forgeai.aakashpahuja.in/.well-known/assetlinks.json: no com.mettleup.app"])
+        self.assertEqual(llc.problems(fetch_from(w)), [
+            "forgeai.aakashpahuja.in/.well-known/assetlinks.json: no com.mettleup.app",
+            "forgeai.aakashpahuja.in/.well-known/assetlinks.json: no com.mettleup.app.preview",
+        ])
+
+    def test_the_preview_app_missing_is_caught(self):
+        w = good_world()
+        w[llc.file_url("app.mettleup.fit", llc.ANDROID)] = (200, JSON_CT, json.dumps([APP_STATEMENT]))
+        self.assertEqual(llc.problems(fetch_from(w)), ["app.mettleup.fit/.well-known/assetlinks.json: no com.mettleup.app.preview"])
+
+    def test_google_does_not_link_the_preview_app(self):
+        w = good_world()
+        w[llc.google_url("app.mettleup.fit", FP_PREVIEW, llc.PREVIEW_PACKAGE)] = (200, JSON_CT, json.dumps({}))
+        self.assertEqual(llc.problems(fetch_from(w)), [f"Google does not link it: app.mettleup.fit com.mettleup.app.preview {FP_PREVIEW}"])
+
+    def test_google_is_asked_about_the_right_app(self):
+        url = llc.google_url("app.mettleup.fit", FP_PREVIEW, llc.PREVIEW_PACKAGE)
+        self.assertIn("target.android_app.package_name=com.mettleup.app.preview", url)
+        self.assertIn("target.android_app.package_name=com.mettleup.app&", llc.google_url("app.mettleup.fit", FP_RELEASE))
 
     def test_not_json_and_failing_exit(self):
         w = good_world()

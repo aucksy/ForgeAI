@@ -9,6 +9,9 @@
 // keys"; read 18 Dec 2026): a phone keeps the signature it installed with until it updates.
 // iPhone (/.well-known/apple-app-site-association): Apple's copy of this file decides whether the camera and WhatsApp
 // open the app. Team id 6LR22K4WZ9 = docs/ios/APP-STORE-SETUP.md and ios-release.yml.
+// The MettleUp Preview app (com.mettleup.app.preview, the owner's test builds: preview.yml) has the same link filters
+// (same manifest), so it gets its own statement with only the private preview key (owner ask 19 Dec 2026: the Crispy
+// Curves QR opens the Preview app). That key lives only in GitHub secrets, so no one else can claim our links with it.
 // The old ForgeAI app (com.forgeai.app) is left out: the owner retired it on 5 Dec 2026, and its links never worked.
 
 /** Our own release key (GitHub APK, and the upload key Play receives): docs/RELEASE-SIGNING.md. */
@@ -18,6 +21,10 @@ export const PLAY_SIGNING_SHA256 = '55:97:BA:38:CA:29:A1:88:37:06:9E:A1:49:70:64
 /** Google Play's previous app signing key (first used 24 Oct 2026; Play's own Digital Asset Links snippet still names it). */
 export const PLAY_PREVIOUS_SIGNING_SHA256 = '27:AF:2C:F0:B8:02:7C:E0:8E:81:A4:A2:DF:B2:56:C7:54:43:5D:0B:FE:20:5B:A9:54:C2:3E:15:05:00:C2:B2';
 
+/** The private preview key the Preview app is signed with: openspec/changes/preview-phone-builds/design.md D4 and
+ * scripts/ci/preview_build.py PREVIEW_SHA256 (never the release key). */
+export const PREVIEW_KEY_SHA256 = '05:E8:88:2B:5B:FD:DF:32:35:2E:F6:4E:AB:0B:E4:C2:3D:62:70:9D:C8:75:A3:7A:3A:F3:F8:C3:66:71:CB:6A';
+
 export const ASSET_LINKS = [
   {
     relation: ['delegate_permission/common.handle_all_urls'],
@@ -25,6 +32,14 @@ export const ASSET_LINKS = [
       namespace: 'android_app',
       package_name: 'com.mettleup.app',
       sha256_cert_fingerprints: [...new Set([RELEASE_KEY_SHA256, PLAY_SIGNING_SHA256, PLAY_PREVIOUS_SIGNING_SHA256])],
+    },
+  },
+  {
+    relation: ['delegate_permission/common.handle_all_urls'],
+    target: {
+      namespace: 'android_app',
+      package_name: 'com.mettleup.app.preview',
+      sha256_cert_fingerprints: [PREVIEW_KEY_SHA256],
     },
   },
 ];

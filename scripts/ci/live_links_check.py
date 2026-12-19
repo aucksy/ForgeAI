@@ -8,8 +8,9 @@ panel Worker now answers both files itself (deploy/panel/wellKnown.js); this scr
 For each host in HOSTS (the 2 hosts in apps/mobile/app.json):
   - /.well-known/assetlinks.json and /.well-known/apple-app-site-association answer 200, a content type starting
     with application/json, and parse as JSON (redirects are NOT followed: a 3xx is a problem);
-  - the Android file names com.mettleup.app; the iPhone file names 6LR22K4WZ9.com.mettleup.app;
-  - Google's statements:check says "linked": true for each fingerprint of com.mettleup.app in that host's live file;
+  - the Android file names com.mettleup.app and the Preview app com.mettleup.app.preview (owner ask 19 Dec 2026); the
+    iPhone file names 6LR22K4WZ9.com.mettleup.app;
+  - Google's statements:check says "linked": true for each fingerprint of each of those 2 apps in that host's live file;
   - Apple's copy (app-site-association.cdn-apple.com) answers 200 JSON naming the appID (left out with --skip-apple,
     used only on the deploy day, before Apple's copy refreshes).
 Each problem is one plain line. Exit 1 when any, else "Live app-link files: OK" and exit 0.
@@ -30,6 +31,8 @@ from typing import Callable
 
 HOSTS = ("app.mettleup.fit", "forgeai.aakashpahuja.in")
 PACKAGE = "com.mettleup.app"
+PREVIEW_PACKAGE = "com.mettleup.app.preview"
+PACKAGES = (PACKAGE, PREVIEW_PACKAGE)
 APP_ID = "6LR22K4WZ9.com.mettleup.app"
 ANDROID = "assetlinks.json"
 IPHONE = "apple-app-site-association"
@@ -42,11 +45,11 @@ def file_url(host: str, name: str) -> str:
     return f"https://{host}/.well-known/{name}"
 
 
-def google_url(host: str, fingerprint: str) -> str:
+def google_url(host: str, fingerprint: str, package: str = PACKAGE) -> str:
     q = urllib.parse.urlencode({
         "source.web.site": f"https://{host}",
         "relation": RELATION,
-        "target.android_app.package_name": PACKAGE,
+        "target.android_app.package_name": package,
         "target.android_app.certificate.sha256_fingerprint": fingerprint,
     })
     return f"https://digitalassetlinks.googleapis.com/v1/statements:check?{q}"
@@ -80,13 +83,13 @@ def _read_file(fetch: Fetch, host: str, name: str, out: list[str]):
     return data
 
 
-def _fingerprints(links) -> list[str]:
+def _fingerprints(links, package: str = PACKAGE) -> list[str]:
     prints: list[str] = []
     if not isinstance(links, list):
         return prints
     for entry in links:
         target = entry.get("target", {}) if isinstance(entry, dict) else {}
-        if target.get("package_name") == PACKAGE:
+        if target.get("package_name") == package:
             for fp in target.get("sha256_cert_fingerprints", []) or []:
                 if fp not in prints:
                     prints.append(fp)
@@ -108,23 +111,26 @@ def _app_ids(aasa) -> list[str]:
 def problems(fetch: Fetch, skip_apple: bool = False) -> list[str]:
     """Every problem line, in a fixed order. fetch(url) -> (status, content_type, body_text); pure otherwise."""
     out: list[str] = []
-    prints_by_host: dict[str, list[str]] = {}
+    prints_by_host: dict[str, list[tuple[str, str]]] = {}
     for host in HOSTS:
         links = _read_file(fetch, host, ANDROID, out)
         if links is not None:
-            prints = _fingerprints(links)
-            if not prints:
-                out.append(f"{host}/.well-known/{ANDROID}: no {PACKAGE}")
-            prints_by_host[host] = prints
+            pairs: list[tuple[str, str]] = []
+            for package in PACKAGES:
+                prints = _fingerprints(links, package)
+                if not prints:
+                    out.append(f"{host}/.well-known/{ANDROID}: no {package}")
+                pairs += [(package, fp) for fp in prints]
+            prints_by_host[host] = pairs
         aasa = _read_file(fetch, host, IPHONE, out)
         if aasa is not None and APP_ID not in _app_ids(aasa):
             out.append(f"{host}/.well-known/{IPHONE}: no {APP_ID}")
     for host in HOSTS:
-        for fp in prints_by_host.get(host, []):
-            status, _ctype, body = fetch(google_url(host, fp))
+        for package, fp in prints_by_host.get(host, []):
+            status, _ctype, body = fetch(google_url(host, fp, package))
             data = _json(body) if status == 200 else None
             if not (isinstance(data, dict) and data.get("linked") is True):
-                out.append(f"Google does not link it: {host} {PACKAGE} {fp}")
+                out.append(f"Google does not link it: {host} {package} {fp}")
     if not skip_apple:
         for host in HOSTS:
             status, _ctype, body = fetch(apple_url(host))

@@ -17,6 +17,7 @@
     ".github/workflows/nightly.yml",
     ".maestro/ios/plus-restore.yaml",
     ".maestro/ios/plus-sub-open-plan.yaml",
+    "apps/dashboard/README.md",
     "apps/dashboard/public/.well-known/assetlinks.json",
     "apps/dashboard/src/crm/logic/whatsNew.ts",
     "apps/mobile/qa/ios-gate-qr.yaml",

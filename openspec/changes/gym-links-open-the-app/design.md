@@ -67,6 +67,14 @@ in use (classical 55:97:BA:38...) and a previous app signing key (27:AF:2C:F0...
 "Digital Asset Links JSON" snippet still names it). A phone keeps the signature it installed with until it updates,
 so the list holds 3 classical keys: B2:B0 (release), 55:97 (Play now), 27:AF (Play before). The post-quantum key is
 left out. wellKnown.js names them RELEASE_KEY_SHA256, PLAY_SIGNING_SHA256, PLAY_PREVIOUS_SIGNING_SHA256 (tasks 0.4).
+Added 19 Dec 2026 (owner ask, relayed by the 1b build chat: "make it so that scanning the crispy curves Gym QR code
+actually links and opens the preview app."): a second statement for the Preview app, com.mettleup.app.preview, with
+only PREVIEW_KEY_SHA256 `05:E8:88:2B:5B:FD:DF:32:35:2E:F6:4E:AB:0B:E4:C2:3D:62:70:9D:C8:75:A3:7A:3A:F3:F8:C3:66:71:CB:6A`
+(openspec/changes/preview-phone-builds/design.md D4; scripts/ci/preview_build.py PREVIEW_SHA256 checks every preview
+APK is signed with it). The Preview app is built from the same manifest, so it already has the /j/ and /c/ link
+filters. The key itself sits only in GitHub secrets, so no one else can claim our links with it. The real app's
+statement stays the same 3 keys. Members never have the Preview app, so they see no change. A phone with BOTH apps
+(only his) verifies both, and Android may ask which app opens the link; he picks the Preview app once.
 
 **D4. The iPhone file.** `{"applinks":{"details":[{"appIDs":["6LR22K4WZ9.com.mettleup.app"],"components":[{"/":"/j/*","comment":"Join a gym (same as the Android app link pathPrefix /j/)"},{"/":"/c/*","comment":"Check in at a gym (same as the Android app link pathPrefix /c/)"}]}]}}`
 (today's docs/ios copy, word for word). Team id 6LR22K4WZ9 = docs/ios/APP-STORE-SETUP.md and ios-release.yml.
@@ -206,7 +214,8 @@ scanner, find-gym.tsx, so it never needs the link files.)
 | 36 openLink lines in 15 iPhone flows | every iPhone trial and the iPhone part of releases | still works: every iPhone flow passes | ios.yml trial run of all 15 flows (task 3.5) |
 | docs/ios/PARITY.yaml verified-links | the parity check in CI | parity: done on both phones with the live proof | the parity check (ci.yml) |
 | 1a's Android switch (deploy/panel/wrangler.jsonc JOIN_LINK_PLAY) | Android Chrome QR | it goes on only after task 6.7 (tasks section 7) | task 6.7 PASS lines; the wrangler.jsonc comment |
-| Old ForgeAI app (com.forgeai.app) | none (retired 5 Dec 2026) | its entry is left out; the old app opens no gym links (it never did) | wellKnown.test.mjs asserts one package |
+| Old ForgeAI app (com.forgeai.app) | none (retired 5 Dec 2026) | its entry is left out; the old app opens no gym links (it never did) | wellKnown.test.mjs asserts the 2 packages |
+| MettleUp Preview app (com.mettleup.app.preview, preview.yml) | only him and testers | added 19 Dec: gym links open the Preview app after the deploy; the real app's keys unchanged | wellKnown.test.mjs, hosts.test.mjs, test_live_links_check.py; his phone (6.5) |
 | Panel words that already say the camera opens the app: apps/dashboard/src/crm/ui/NewGymReady.tsx:103, apps/dashboard/src/crm/lang/hinglish.ts:254, apps/dashboard/src/crm/shop/CheckInQrScreen.tsx:125, apps/dashboard/src/crm/shop/checkin.ts:28, apps/dashboard/src/crm/logic/whatsNew.ts:357 | owners, desk | they become true with this change; no edit | the live proofs (tasks 6.5, 6.6) |
 | Join web page "Become a member" (join.html) | members without the app | members WITH the app skip the page; in the app "Become a member" stays for a member not on the gym's list | the R-950 and 1a flows (run again) |
 | Remote check-in by a forwarded https check-in link | members | same as the forgeai:// link today: the app checks the member by number; the desk sees every visit with the "App" tag | CheckInScreen tests (unchanged) |
@@ -279,7 +288,8 @@ The panel Worker SHALL answer GET and HEAD on /.well-known/assetlinks.json and /
 itself, before any host redirect or static file, on every host: status 200, no redirect, Content-Type
 application/json, Cache-Control public, max-age=3600, X-Content-Type-Options nosniff, body the file from
 deploy/panel/wellKnown.js. The Android file names com.mettleup.app with the release key fingerprint and Google Play's
-app signing key fingerprint, and no other package (the old com.forgeai.app was retired on 5 Dec 2026). The iPhone
+app signing key fingerprints, and the Preview app com.mettleup.app.preview with only the private preview key, and no
+other package (the old com.forgeai.app was retired on 5 Dec 2026). The iPhone
 file names
 6LR22K4WZ9.com.mettleup.app with the paths /j/* and /c/*.
 

@@ -108,6 +108,15 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
   Built: committed with wellKnown.js (data only) in 73fcddf62, before worker.js asks it (a3195984d), so the reason
   for the failure is the text/html answer, not a missing file. CI run 50332834233: "Panel Worker tests" failed
   exactly (a), (b), (c), (d) and (g); (e) and (f) passed (546 pass, 5 fail). Written in G3.
+- [x] 1.5 (deploy/panel, scripts/ci, apps/dashboard) Added 19 Dec 2026 (owner ask via the 1b chat: the Crispy Curves QR
+  opens the Preview app). wellKnown.js: `PREVIEW_KEY_SHA256` and a second ASSET_LINKS statement for
+  com.mettleup.app.preview with only that key (design D3, added note); wellKnown.d.ts exports it. Tests:
+  wellKnown.test.mjs new case "the Preview app opens the gym links too" (with the
+  negative: the preview key is not in the real app's list, the real app keeps the same 3 keys) and (f) now expects
+  the 2 packages; hosts.test.mjs expects the 2 packages and the 4 keys. live_links_check.py checks both packages
+  (`PACKAGES`), asks Google per package, and says "no com.mettleup.app.preview" when the Preview app is missing;
+  test_live_links_check.py 3 new cases (12 pass on the laptop, one small file). apps/dashboard/README.md app-link
+  lines brought up to date. Proof: CI on build/f396-links (run id in G3).
 
 ## 2. Live check (scripts/ci, .github)
 
@@ -336,6 +345,11 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
   its "App" tag and the seconds from his tap (expected under 10). Serves: "Android, new member, https join link" and
   "Android, member, https check-in link" (real phone), "other side: the desk sees the check-in as today",
   requirement (b) in part.
+  (6) Added 19 Dec 2026 (owner ask): with the MettleUp Preview app on his phone, scan the Crispy Curves join QR: the
+  Preview app opens on Crispy Curves (no Play update is needed for this one: the Preview app already has the link
+  filters; Android re-checks links within about a day of the deploy, or at once after Preview app > Open by default >
+  Add links). If the phone asks which app opens the link (both apps on one phone), he picks the Preview app. Serves
+  "the Preview app opens the gym links too".
 - [ ] 6.6 (all) The iPhone check (only him: an iPhone in hand). After 6.4, update or install the TestFlight app on
   the iPhone (an iPhone reads Apple's copy at install or update). Then, with the date and time of each: scan the
   Crispy Curves join QR with the camera: "Open in MettleUp", then the app on the gym; tap the invite link in WhatsApp:

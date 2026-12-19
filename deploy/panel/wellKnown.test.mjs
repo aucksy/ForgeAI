@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { APPLE_APP_SITE_ASSOCIATION, ASSET_LINKS, PLAY_PREVIOUS_SIGNING_SHA256, PLAY_SIGNING_SHA256, RELEASE_KEY_SHA256, wellKnownResponse } from './wellKnown.js';
+import { APPLE_APP_SITE_ASSOCIATION, ASSET_LINKS, PLAY_PREVIOUS_SIGNING_SHA256, PLAY_SIGNING_SHA256, PREVIEW_KEY_SHA256, RELEASE_KEY_SHA256, wellKnownResponse } from './wellKnown.js';
 import worker from './worker.js';
 
 const env = { ASSETS: { fetch: async () => new Response('<!doctype html>', { headers: { 'Content-Type': 'text/html' } }) } };
@@ -67,8 +67,22 @@ test('another well-known path is untouched (negative)', () => {
   assert.equal(wellKnownResponse('/.well-known/assetlinks.json/', 'GET'), null);
 });
 
+test('the Preview app opens the gym links too', () => {
+  const preview = ASSET_LINKS.filter((s) => s.target.package_name === 'com.mettleup.app.preview');
+  assert.equal(preview.length, 1);
+  assert.deepEqual(preview[0].relation, ['delegate_permission/common.handle_all_urls']);
+  assert.deepEqual(preview[0].target.sha256_cert_fingerprints, [PREVIEW_KEY_SHA256]);
+  assert.equal(PREVIEW_KEY_SHA256, '05:E8:88:2B:5B:FD:DF:32:35:2E:F6:4E:AB:0B:E4:C2:3D:62:70:9D:C8:75:A3:7A:3A:F3:F8:C3:66:71:CB:6A');
+  // negative: the preview key never opens links in the real app, and the real app's keys stay the same 3
+  const app = ASSET_LINKS.find((s) => s.target.package_name === 'com.mettleup.app');
+  assert.equal(app.target.sha256_cert_fingerprints.includes(PREVIEW_KEY_SHA256), false);
+  assert.deepEqual(app.target.sha256_cert_fingerprints, [RELEASE_KEY_SHA256, PLAY_SIGNING_SHA256, PLAY_PREVIOUS_SIGNING_SHA256]);
+  assert.equal(preview[0].target.sha256_cert_fingerprints.includes(RELEASE_KEY_SHA256), false);
+});
+
 test('the old ForgeAI app is left out', () => {
-  assert.equal(ASSET_LINKS.length, 1);
+  assert.equal(ASSET_LINKS.length, 2);
+  assert.deepEqual(ASSET_LINKS.map((s) => s.target.package_name), ['com.mettleup.app', 'com.mettleup.app.preview']);
   assert.equal(JSON.stringify(ASSET_LINKS).includes('com.forgeai.app'), false);
   assert.equal(JSON.stringify(APPLE_APP_SITE_ASSOCIATION).includes('com.forgeai.app'), false);
 });
