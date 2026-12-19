@@ -15,7 +15,7 @@ import { joinGym } from '@/shop/gymActions';
 import { apiPhoneSignIn } from '@/shop/gymApi';
 import { useGymShop } from '@/shop/gymStore';
 import { applyJoinSharing, type SharingChoice } from '@/shop/joinSharing';
-import { peekPendingInvite } from '@/shop/pendingInvite';
+import { peekPendingInvite, takePendingInvite } from '@/shop/pendingInvite';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import { useAccount } from '@/store/accountStore';
 import { useSettings } from '@/store/settingsStore';
@@ -145,6 +145,10 @@ export async function goStraightIn(m: SignInMatch, firstName: string, proof: str
     applyJoinSharing(sharing, usePhonePrefs.getState());
     const words = await joinGym(m.joinCode, firstName);
     if (words) return { words };
+    // R-1103 lab round 2b: a join link for THIS gym opened the app (straightInHeld lets only the same gym through).
+    // The gym is joined now, so the link is used up, as the gym's join screens do (GymFirstJoin, InviteScreen); left
+    // waiting, the app opened it after setup and showed "You're already in <gym>" instead of the Workout tab.
+    if (!straightInHeld(m.joinCode)) takePendingInvite();
     void dropHiddenMachines();
     return await finishStraightIn(firstName, m.gymName);
   } catch (e) {

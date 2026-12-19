@@ -71,6 +71,15 @@ import { phoneNative } from '@/tracker/phone/native';
 let launchLinkRead = false;
 /** R-917 / R-912: Play's install referrer is asked once per run, at EVERY start (welcome or set up), not only the welcome. */
 let referrerAsked = false;
+/**
+ * R-1103 lab round 2b (the whole "stuck on the join link" family): the welcome showed in this run. Set on every
+ * switch to the welcome, taken once when the app opens. Unlike takeWelcomeDone (which phone sign-in, welcome back and
+ * a restore take for themselves), every way out of the welcome leaves it set, so the app always moves to the Workout
+ * tab and never stays on a join link screen the router opened at the start.
+ */
+let welcomeSeen = false;
+/** R-1103 lab round 2b: a join or check-in link reached the app (the router opened its screen); taken with welcomeSeen. */
+let linkOpened = false;
 
 /**
  * R-917 / R-912 (F324): read Play's install referrer at this start. On the welcome, a gym code is kept like a link (the
@@ -368,7 +377,10 @@ export default function RootLayout() {
   // R-908 G2: a new person on this phone (erase or "Delete and start fresh" lands on the welcome; or a sign-out) is
   // checked again by the start-up sheets.
   useEffect(() => {
-    if (status === 'welcome') resetStartupSheets();
+    if (status === 'welcome') {
+      resetStartupSheets();
+      welcomeSeen = true;
+    }
   }, [status]);
   useEffect(
     () =>
@@ -443,6 +455,7 @@ export default function RootLayout() {
       // QR self check-in: a check-in poster scanned before setup opens "Check in at <gym>" after it.
       const checkIn = checkInCodeFromUrl(url);
       if (checkIn) setPendingCheckIn(checkIn);
+      if (code || checkIn) linkOpened = true;
     };
     if (!launchLinkRead) {
       launchLinkRead = true;
@@ -488,6 +501,9 @@ export default function RootLayout() {
           // stayed on the screen the router opened at the start, which is the gym's join link when a QR or link opened
           // the app: "You're already in <gym>" instead of the Workout tab.
           router.replace('/workout');
+          // Lab round 2c (run 50473860743): no move to the Gym tab, but when she opens it, it shows "My gym" with
+          // her request or verify card, not the Shop a gym with products opens on (the old landing asked the same).
+          requestGymSection('gym');
           // Final-merge item 5: back mode found her number at several gyms: "Pick your gym" on top, with the list
           // already found (no second WhatsApp).
           if (backPickWaiting()) router.push(BACK_PICK_PATH as never);
@@ -506,16 +522,26 @@ export default function RootLayout() {
         // gym link waiting: an iPhone whose gym code was lost opens Find my gym ("Find your gym"); a member with no
         // gym lands on the Gym tab door; a member in a gym stays on the Workout tab. Both phones.
         const justWelcomed = takeWelcomeDone();
+        const fromWelcome = welcomeSeen;
+        const onLink = linkOpened;
+        welcomeSeen = false;
+        linkOpened = false;
         const codeLost = takeIphoneCodeLost();
         const importing = takeImportChosen();
         // Review of 1b: `verifiedAt === null`, as the branch above (an empty gym name is still a verified landing).
         if (!landed && verifiedAt === null && !code && !checkIn) {
           if (codeLost) router.push(findGymPath('iphonecode') as never);
-          else if (justWelcomed) {
+          else if (justWelcomed || fromWelcome) {
             const path = afterSetupPath({ inGym: Boolean(useGymShop.getState().link), importing });
             if (path === '/shop') {
               requestGymSection('gym');
               router.replace('/shop');
+            } else if (onLink) {
+              // R-1103 lab round 2b: an explicit move, as the two branches above, only when a QR or join link opened
+              // its screen under the welcome. Phone sign-in's straight-in, welcome back and a restore leave the welcome
+              // with no landing mark, and the router was still on that link's screen ("You're already in <gym>").
+              // With no link the app already opens on the Workout tab, so nothing moves (an import there stays open).
+              router.replace('/workout');
             }
           }
         }

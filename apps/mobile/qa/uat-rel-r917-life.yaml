@@ -220,10 +220,12 @@ appId: com.mettleup.app
       # D1: Verify later never joins and asks no setup questions; the Gym tab door remembers the gym.
       - assertNotVisible: "Kilograms or pounds\\?"
       # R-1103 #1: the welcome's Verify later lands on the Workout tab; the Gym tab (one tap) shows the door.
-      # in-view: the Workout tab just opened at its top, where these lines sit.
-      - extendedWaitUntil:
-          visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
-          timeout: 30000
+      # removed-check: an in-view wait here; F438's "Train by body part" card pushes these lines below the screen
+      # edge on his phone settings (lab round 2, run 50466841192), so the shared look scrolls to them.
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
       - assertNotVisible: "Verify with WhatsApp"
       - tapOn:
           text: "^Gym$"

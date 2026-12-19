@@ -18,7 +18,11 @@ describe('R-1103 #1/#9: the app lands on the Workout tab', () => {
   it('welcome skip / verify later (landOnGym): no jump to the Gym tab (old code: requestGymSection + /shop)', () => {
     const branch = between(src('app/_layout.tsx'), 'const landed = takeLandOnGym();', 'const code = takePendingInvite();');
     expect(branch).not.toContain("router.replace('/shop')");
-    expect(branch).not.toContain("requestGymSection('gym')");
+  });
+
+  it('welcome skip / verify later: the Gym tab, when she opens it, shows My gym with her request card (run 50473860743: it showed the Shop)', () => {
+    const branch = between(src('app/_layout.tsx'), 'const landed = takeLandOnGym();', 'const code = takePendingInvite();');
+    expect(branch).toMatch(/router\.replace\('\/workout'\);[\s\S]*?requestGymSection\('gym'\);/);
   });
 
   it('welcome skip / verify later (landOnGym) replaces to the Workout tab, so a join link that opened the app does not stay open (run 50458427235: "You\'re already in")', () => {
@@ -46,5 +50,32 @@ describe('R-1103 #1/#9: the app lands on the Workout tab', () => {
 
   it('the verified landing is unchanged: Workout with the verified card', () => {
     expect(src('app/_layout.tsx')).toMatch(/if \(verifiedAt !== null\) \{\s*router\.replace\('\/workout'\);/);
+  });
+});
+
+describe('R-1103 lab round 2b: the whole "stuck on the join link" family lands on the Workout tab', () => {
+  it('every way out of the welcome is remembered (welcomeSeen), not only "Start training" (takeWelcomeDone)', () => {
+    const l = src('app/_layout.tsx');
+    expect(l).toMatch(/if \(status === 'welcome'\) \{\s*resetStartupSheets\(\);\s*welcomeSeen = true;/);
+    expect(l).toMatch(/const fromWelcome = welcomeSeen;[\s\S]*?welcomeSeen = false;/);
+  });
+
+  it('phone sign-in, welcome back and a restore (no landing mark) replace to the Workout tab when a link opened the app', () => {
+    const l = src('app/_layout.tsx');
+    expect(l).toMatch(/if \(code \|\| checkIn\) linkOpened = true;/);
+    const tail = between(l, 'const justWelcomed = takeWelcomeDone();', '.catch((e: unknown)');
+    expect(tail).toMatch(/const onLink = linkOpened;[\s\S]*?linkOpened = false;/);
+    expect(tail).toMatch(/else if \(justWelcomed \|\| fromWelcome\) \{/);
+    expect(tail).toMatch(/\} else if \(onLink\) \{[\s\S]*?router\.replace\('\/workout'\);/);
+  });
+
+  it('phone sign-in straight-in uses up a join link for the same gym, so it never opens "You\'re already in" after setup', () => {
+    const go = between(src('onboarding/phoneSignInApi.ts'), 'export async function goStraightIn', 'export async function finishStraightIn');
+    expect(go).toMatch(/if \(words\) return \{ words \};\s*(\/\/.*\s*)*if \(!straightInHeld\(m\.joinCode\)\) takePendingInvite\(\);/);
+  });
+
+  it('negative: a join link for ANOTHER gym is still held (straightInHeld), not taken', () => {
+    const go = between(src('onboarding/phoneSignInApi.ts'), 'export async function goStraightIn', 'export async function finishStraightIn');
+    expect(go).not.toMatch(/^\s*takePendingInvite\(\);/m);
   });
 });
