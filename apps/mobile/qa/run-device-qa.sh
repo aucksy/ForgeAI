@@ -355,7 +355,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight"
+ALONE_PARTS="u1051 unight ulabpick"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
