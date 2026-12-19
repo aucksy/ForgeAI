@@ -270,3 +270,9 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 | The merge took about 10 minutes: 4 files clashed (the 2 fault logs, the owner inbox, the system map), and main had given system map id F-server-623 to 2 other rows, so the 1a row moved to F-server-624. | ~10 min | Process: the branch was cut from land/r1081-iphone-testflight, not main | Partly |
 
 **Fix:** before a chat stops on a "waits for X" line, it checks X on origin/main (git log, git ls-tree) and writes what it read, with the time.
+
+## 19 Dec 2026: testing chat, from the F438 chat's report (run 50443063623, about 15 min)
+- What: a phone run on lab/f438-picker (new part ulabpick, the 4 "New routine -> Add exercise" states for his find #2) went red in its setup self-tests before any app step ran: test_qa_label.RetryList.test_every_no_retry_part_names_itself, because the new part's registration in apps/mobile/qa/run-device-qa.sh had no QA_ONE_TRY_PART declaration. Re-run 50444776220.
+- Why the push did not stop it: that test reads apps/mobile/qa/run-device-qa.sh, but the ci.yml step that runs it ("Release-speed scripts and the release-ready count (R-898)") does not list that file in its READS, so the pre-push skipped it. The branch also lacks 0ff36ed69 (STALE-PUSH-CHECKS).
+- Gap type: READS-LIST-INCOMPLETE (new). Fix: 12a A5 rest: add run-device-qa.sh to that step's READS, and a lint that every repo file a quick step's tests open is in its READS. A lab/ round on the old runner is not a faulty red, but it counts as a try-out round for this test.
+- Not test faults: F438 CI reds 50442440067 (a hand-typed colour) and 50443675439 (a new unnamed control) were real bugs in the code, fixed in 25dcc816d and 72e3601cd.
