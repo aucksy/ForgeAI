@@ -490,6 +490,10 @@
     {
      "date": "18 Dec 2026",
      "text": "The What's new line for gym owners and the 2 help sentences wait, as planned, until members' phones have the update (about 10 days after the deploy)."
+    },
+    {
+     "date": "19 Dec 2026",
+     "text": "Your ask (via the 1b chat): the Crispy Curves QR opens the MettleUp Preview app too. Added: the Android link file now also names the Preview app, with only its private preview key. The real app is unchanged. Members never have the Preview app, so they see nothing new. On a phone with both apps, Android may ask once which app opens the link; pick the Preview app. It works only after the panel deploy."
     }
    ],
    "html": "",
