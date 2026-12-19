@@ -59,6 +59,24 @@
     "2026-12-19"
    ],
    "last_flaky_at": "2026-12-18T11:55:14Z"
+  },
+  {
+   "kind": "panel",
+   "flow": "r526-uat.spec.mjs > R526-4 phone: the bottom bar stays, the ring on More, More in the same groups, the page fits 390 px",
+   "part": null,
+   "area": null,
+   "first_seen": "2026-12-19",
+   "last_seen": "2026-12-19",
+   "runs": [
+    50492792087
+   ],
+   "sha": "2c570d3821c166f625d763984745e5a2221c1161",
+   "why": "FLAKY r526-uat.spec.mjs > R526-4 phone: the bottom bar stays, the ring on More, More in the same groups, the page fits 390 px",
+   "group": null,
+   "green_dates": [
+    "2026-12-19"
+   ],
+   "last_flaky_at": "2026-12-19T13:24:54Z"
   }
  ],
  "protected_reds": [
@@ -1228,7 +1246,21 @@
    "50476527469.1",
    "50477571445.1",
    "50477678715.1",
-   "50477769059.1"
+   "50477769059.1",
+   "50480395839.1",
+   "50481788006.1",
+   "50482970990.1",
+   "50484971110.1",
+   "50485532098.1",
+   "50488459093.1",
+   "50489425233.1",
+   "50489571705.1",
+   "50490305075.1",
+   "50491439096.1",
+   "50492625043.1",
+   "50492792087.1",
+   "50493555140.1",
+   "50493627152.1"
   ]
  }
 }
