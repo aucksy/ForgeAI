@@ -37,6 +37,7 @@ import { askDeskFrom, askDeskShape, joinTicketFrom, notOnListFrom, relinkedFrom,
 import { matchesFromFoundGyms, signInAnswerFrom, type SignInAnswer } from '@/onboarding/phoneSignIn';
 import { addedAnswerFrom, addedClaimFrom, missingFunction, type AddedAnswer, type ClaimAnswer as AddedClaimAnswer } from './gymAddedYou';
 import { gymJoinDayFrom, type RecentWorkout } from './trainerRecent';
+import { qaDeskAskAnswer, qaDeskReadAnswer } from './membershipQa';
 import type { GymLink, GymOrder, Product } from './types';
 
 /**
@@ -816,6 +817,9 @@ export async function apiRelink(key: string): Promise<boolean> {
  * the gym's panel as one request; a repeat keeps the same request. `linked`: the list has her number now.
  */
 export async function apiAskDesk(key: string): Promise<AskDeskAnswer> {
+  // R-1103 lab proof: QA builds only (qa-plan desk=sent), a made-up "sent"; never set in Preview or store builds.
+  const qa = qaDeskAskAnswer();
+  if (qa) return qa;
   const r = await call('member_ask_desk', { p_key: key }, WRITE_MS);
   if (!r.ok) {
     // R-1103 #5 (lesson a-try-again-message-must-log-the-error): every failure is recorded with its kind, never data.
@@ -834,6 +838,8 @@ export async function apiAskDesk(key: string): Promise<AskDeskAnswer> {
  * (no signal, or an answer that could not be read); a server without member_membership = 'notSent'. Never throws.
  */
 export async function apiDeskRead(key: string): Promise<DeskRead> {
+  const qa = qaDeskReadAnswer();
+  if (qa) return qa;
   const rl = await call('member_relink', { p_key: key }, WRITE_MS);
   if (!rl.ok && (rl.error.kind === 'offline' || rl.error.kind === 'timeout')) return 'offline';
   if (rl.ok && relinkedFrom(rl.data)) return 'in';

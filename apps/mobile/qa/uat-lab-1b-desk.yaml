@@ -1,0 +1,175 @@
+# R-1103 lab try-out round (branch lab/r1103-proof, part ulab1b, only=ulab1b): change 1b (desk-adds-missing-member),
+# rows 2b + 3a, and 7c on a brand-new member. Run with the run's shop gym (TCODE / TGYM) on a fresh install whose
+# notification permission is NOT granted (so Android's own question can show). QA stand-ins (QA builds only): Google
+# answered "ok", the WhatsApp verify answered "not on the list" (find=none), and desk=sent: "Ask the desk to add me"
+# answers a made-up "sent" and the desk read stays "waiting" (membershipQa.setQaDesk; the cloud phone has no real
+# WhatsApp proof, so the live server says NO_PROOF).
+#  1. sign in, join, "Join and verify with WhatsApp" -> "Your number is not on the list"; NEGATIVE: no Android
+#     notification question yet (not before the ask, not after the WhatsApp verify)
+#  2. "Ask the desk to add me" -> Android's "Allow ... notifications" question over "Request sent to TGYM" (3a)
+#  3. Allow -> "Request sent to TGYM" with "Refresh", NEGATIVE no "Try again" (2b); Refresh -> still sent, Refresh
+#  4. 7c: "Skip for now" -> Workout tab -> New routine -> Add exercise: the exercise list BEFORE any search
+# Pictures rel-1b-*.png (copied into uat-release). No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+      notifications: unset
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week|Sign in to join.*"
+    timeout: 60000
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma"
+- openLink: "mettleup://qa-plan?find=none&findGym=QA&findCode=${TCODE}&desk=sent"
+- openLink: "mettleup://j/${TCODE}"
+# in-view: the top of SignFirst as the gym's preview arrives
+- extendedWaitUntil:
+    visible: "^Sign in to join ${TGYM}$"
+    timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "I.m 18 or older.*"
+- tapOn: "I.m 18 or older.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Continue with Google$"
+- tapOn: "^Continue with Google$"
+# in-view: the join screen opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 60000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-phone"
+- tapOn:
+    id: "join-quiet-phone"
+- eraseText: 20
+- tapOn:
+    id: "join-quiet-phone"
+- eraseText: 20
+- inputText: "9876500013"
+- hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- tapOn:
+    id: "join-quiet-go"
+# ---------------------------------------------------------------- 1. the card, before the ask
+# in-view: the answer card replaces the join screen at its top
+- extendedWaitUntil:
+    visible: '^Your number is not on the list$'
+    timeout: 20000
+# NEGATIVE (3a): Android has not asked about notifications yet (not after the WhatsApp verify).
+# in-view: Android's question would cover the whole screen
+- assertNotVisible: '.*send you notifications.*'
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-ask-desk"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Ask the desk to add me$"
+- takeScreenshot: rel-1b-2b-01-before-ask
+# ---------------------------------------------------------------- 2. the ask: Android's question comes after "Request sent"
+- tapOn:
+    id: "verify-membership-ask-desk"
+# in-view: Android's question is a dialog over the app
+- extendedWaitUntil:
+    visible: '.*send you notifications.*'
+    timeout: 20000
+- takeScreenshot: rel-1b-3a-02-android-asks-over-request-sent
+- tapOn:
+    id: "com.android.permissioncontroller:id/permission_allow_button"
+# ---------------------------------------------------------------- 3. "Request sent to TGYM" with Refresh
+# in-view: the asked view replaces the card at its top
+- extendedWaitUntil:
+    visible:
+      id: "verify-membership-asked"
+    timeout: 20000
+# in-view: the title extendedWaitUntil just found
+- assertVisible: "^Request sent to ${TGYM}$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Refresh$"
+# NEGATIVE (2b, R-1103 #5): never "Try again" on a sent request.
+# in-view: the asked card is short; its one button is in view (sub-see above)
+- assertNotVisible: "^Try again$"
+- takeScreenshot: rel-1b-2b-03-request-sent-refresh
+- tapOn: "^Refresh$"
+# in-view: the same short card, read again in place (the button does not move)
+- extendedWaitUntil:
+    visible: "^Refresh$"
+    timeout: 20000
+# in-view: the same short card after its fresh read
+- assertVisible: "^Request sent to ${TGYM}$"
+# in-view: the same short card after its fresh read
+- assertNotVisible: "^Try again$"
+# NEGATIVE (3a): Android asks once, not again on Refresh.
+# in-view: Android's question would cover the whole screen
+- assertNotVisible: '.*send you notifications.*'
+- takeScreenshot: rel-1b-2b-04-after-refresh
+# ---------------------------------------------------------------- 4. 7c: New routine -> Add exercise, no search
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-skip"
+- tapOn:
+    id: "verify-membership-skip"
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 30000
+- takeScreenshot: rel-1b-2b-05-after-skip
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^New routine$"
+- tapOn: "^New routine$"
+# in-view: either the folder picker sheet or the top of the editor just opened.
+- extendedWaitUntil:
+    visible: 'Where should the routine go\?|^Edit routine$'
+    timeout: 15000
+- runFlow:
+    when:
+      visible: 'Where should the routine go\?'
+    commands:
+      - tapOn:
+          text: "^My routines.*"
+          index: 0
+# in-view: the routine editor's title is the top of the page just opened.
+- extendedWaitUntil:
+    visible: "^Edit routine$"
+    timeout: 15000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add exercise$"
+- tapOn: "^Add exercise$"
+# in-view: the search box is the top of the picker page just opened.
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+# 7c: the list shows with nothing typed (an exercise row, spoken "Add <exercise>").
+# in-view: the first rows sit under the search box at the top of the picker
+- extendedWaitUntil:
+    visible: "^Add (?!exercises?$).+"
+    timeout: 15000
+- assertNotVisible: "No exercises found"
+- takeScreenshot: rel-1b-7c-01-exercise-list-new-member

@@ -814,11 +814,13 @@ appId: com.mettleup.app
           visible: "^Close$"
           timeout: 15000
       - takeScreenshot: rel-f438a-q1-demo-open
+      # removed-check: two elements say "Close" (the full-screen backdrop and the X); tapping the first hit the
+      # backdrop's centre, which lies on the sheet, so nothing closed (run 50455645846). Tap the X by its test name.
       - tapOn:
-          text: "^Close$"
-          index: 0
+          id: "exercise-demo-sheet-close-2"
       - extendedWaitUntil:
-          notVisible: "^Close$"
+          notVisible:
+            id: "exercise-demo-sheet-close-2"
           timeout: 10000
       - runFlow:
           file: sub-see.yaml

@@ -355,7 +355,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight"
+ALONE_PARTS="u1051 unight ulab1b"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -3506,6 +3506,33 @@ part_uf438a() {
   [ "$rc" = 0 ] || status=1
   return $rc
 }
+# R-1103 lab try-out round (lab/r1103-proof): change 1b rows 2b + 3a (desk ask "Request sent" with Refresh, Android's
+# notification question right after it), 5 (#12 F457: the gym icon pop-up closes once added) and 7c (the exercise list
+# before any search). Two fresh installs; one try. Runs alone with only=ulab1b. Pictures rel-1b-*.png (uat-release).
+part_ulab1b() {
+  local rc=0 QA_ONE_TRY_PART=ulab1b  # one try (NO_RETRY): maestro() reads it (R-1069)
+  mkdir -p "$OUT/uat-release"
+  if qa_gym shop; then
+    uat_flow ulab1b_desk uat-lab-1b-desk.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1
+  else
+    log "ulab1b: no shop gym"; rc=1
+  fi
+  if qa_gym brand; then
+    uat_flow ulab1b_icon uat-lab-1b-icon.yaml -e BCODE="$BCODE" -e BGYM="$BGYM" || rc=1
+    adb shell dumpsys shortcut > "$OUT/uat-release/rel-1b-dumpsys-shortcut.txt" 2>/dev/null || true
+    if grep -A1 -E "ShortcutInfo \{id=gym, .*Pin" "$OUT/uat-release/rel-1b-dumpsys-shortcut.txt" | grep -q "packageName=$PKG"; then
+      log "ulab1b: Android holds the pinned \"gym\" shortcut"
+    else
+      log "PART ULAB1B: no pinned \"gym\" shortcut in dumpsys shortcut (uat-release/rel-1b-dumpsys-shortcut.txt)"; rc=1
+    fi
+  else
+    log "ulab1b: no brand gym"; rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-1b-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-1b-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "ulab1b: $(find "$OUT/uat-release" -name 'rel-1b-*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-439 (owner, 10 Nov 2026: Air Squat set 2 suggested 66 after 66, last time 65 then 40). From a fresh install
 # with the demo: flow a turns effort (RPE) on and logs yesterday's Air Squat 65, 40 and Goblet Squat 20 x 8,
 # 20 x 5, saved as a routine. The phone clock then moves one day on (the Target reads only workouts before
@@ -5545,7 +5572,7 @@ part_u701() {
 # an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
 # way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
 # The first try's evidence is kept under qa-out/try1/.
-NO_RETRY="u775 u731"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle)
+NO_RETRY="u775 u731 ulab1b"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle)
 PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
 PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
 phone_snapshot() {
@@ -5836,6 +5863,7 @@ part_unight() {
   return $rc
 }
 qa_runs unight && ! qa_runs uat && { upart unight part_unight; }
+qa_runs ulab1b && ! qa_runs uat && { upart ulab1b part_ulab1b; }
 
 # The u-parts run alone (a split round's shards 5 and 6, or `only`): their pictures in qa-out/uat-release/ too.
 ! qa_runs uat && [ -n "$(find "$OUT" -name 'rel-*.png' -print -quit 2>/dev/null)" ] && uat_gather

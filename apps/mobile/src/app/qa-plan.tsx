@@ -12,7 +12,7 @@ import { applyQaCoach } from '@/ai/qaCoach';
 import { applyQaPlan, isQaJoinProofBuild } from '@/plan/memberPlanStore';
 import { useChat } from '@/store/chatStore';
 import { setQaFind } from '@/shop/findGymApi';
-import { setQaMembership } from '@/shop/membershipQa';
+import { setQaDesk, setQaMembership } from '@/shop/membershipQa';
 
 export default function QaPlan() {
   const router = useRouter();
@@ -40,6 +40,8 @@ export default function QaPlan() {
       if (p.find) setQaFind(p);
       // R-1014: a made-up Gym tab answer (mship=declined|waiting|noplan|off) for the decline phone tests.
       if (p.mship) setQaMembership(p, true);
+      // R-1103 lab proof: a made-up "Request sent" for "Ask the desk to add me" (desk=sent|off).
+      if (p.desk) setQaDesk(p, true);
     } else if (p.find && isQaJoinProofBuild()) {
       // R-1059: the 'joinProof' stand-in: only the made-up WhatsApp answer, no plan pages.
       setQaFind(p);
