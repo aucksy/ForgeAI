@@ -54,26 +54,33 @@ free_maestro() {
 }
 
 # ---------------------------------------------------------------- journeys and their steps
-JOURNEYS="J1 J2 J3 J4 J5 J6"
+# R-1099 12a (A2.4): a try-out round names its journeys in XJ_ONLY ("J4" or "J2,J4"); empty = all six.
+JOURNEYS="${XJ_ONLY:-J1 J2 J3 J4 J5 J6}"
+JOURNEYS="${JOURNEYS//,/ }"
 declare -A JNAME=(
   [J1]="order chain" [J2]="cancel chain" [J3]="message chain"
   [J4]="check-in chain" [J5]="import to check-in" [J6]="branding chain"
 )
 declare -A JFAIL=()
+# XJ_SOFT=1 (a try-out round): a failed step is listed here and its journey goes on, so one round shows
+# every fault. A step that cannot run (blocked) still stops its journey (JFAIL).
+declare -A JSOFT=()
 declare -A JSTEPS=()
 
 # step <journey> <n> <who> <what> -- <command...>
 # Runs one hand-off. Its output goes to journeys/<J>.log; CHECK / COLOUR / NEW GYM lines also to the
 # timeline. A failed step fails its journey; the journey's later steps are then SKIPPED (said so).
+# With XJ_SOFT=1 the later steps still run, each line ending " (after a failed step)".
 step() {
-  local j=$1 n=$2 who=$3 what=$4
+  local j=$1 n=$2 who=$3 what=$4 after=""
   shift 5
   JSTEPS[$j]=$n
   if [ -n "${JFAIL[$j]:-}" ]; then
     log "$j step $n ($who: $what) SKIPPED: the journey already failed at ${JFAIL[$j]}"
     return 1
   fi
-  log "$j step $n ($who: $what) start"
+  [ -n "${JSOFT[$j]:-}" ] && after=" (after a failed step)"
+  log "$j step $n ($who: $what) start$after"
   local t=$(date +%s) tmp rc
   tmp=$(mktemp)
   "$@" > "$tmp" 2>&1
@@ -82,13 +89,17 @@ step() {
   grep -E '^(CHECK|COLOUR|NEW GYM|SIGNED|START-UP)' "$tmp" | while read -r l; do log "  $l"; done
   rm -f "$tmp"
   if [ $rc -eq 0 ]; then
-    log "$j step $n OK ($(( $(date +%s) - t ))s)"
+    log "$j step $n OK ($(( $(date +%s) - t ))s)$after"
     return 0
   fi
   status=1
-  JFAIL[$j]="step $n ($who: $what)"
+  if [ "${XJ_SOFT:-}" = 1 ]; then
+    JSOFT[$j]="${JSOFT[$j]:+${JSOFT[$j]}; }step $n ($who: $what)"
+  else
+    JFAIL[$j]="step $n ($who: $what)"
+  fi
   adb exec-out screencap -p > "$J_OUT/$j-step$n-failed.png" 2>/dev/null || true
-  log "$j step $n FAILED ($who: $what) after $(( $(date +%s) - t ))s: journeys/$j.log, journeys/$j-step$n-failed.png"
+  log "$j step $n FAILED ($who: $what) after $(( $(date +%s) - t ))s: journeys/$j.log, journeys/$j-step$n-failed.png$after"
   return 1
 }
 # The journey cannot go on because a step it leans on (in another journey) failed.
@@ -213,12 +224,16 @@ for j in J5 J6; do
   [ $GYM_B_OK = 1 ] || blocked "$j" 0 "gym B could not be made"
 done
 A=(CODE="$CODE_A" GYM="$GYM_A")
+# A try-out round (XJ_SOFT=1): every check of the admin steps soft (the task 2.5 rewrite), once.
+if [ "${XJ_SOFT:-}" = 1 ]; then
+  python3 "$QA_DIR/../../../scripts/ci/tryout_soft_specs.py" "$DASH_DIR"/e2e-live/*.live.mjs 2>&1 | tee -a "$OUT/timeline.txt"
+fi
 
 # ---------------------------------------------------------------- J1 order chain
 step J1 1 admin "adds $SHAKER (stock 3) and $TOWEL (stock 4)" -- admin XJ1a
 step J1 2 server "both products, as added" -- server A stock "$SHAKER" 3 ";" stock "$TOWEL" 4
 step J1 3 member "joins with the gym code, orders 2 $SHAKER" -- member xj-1-join-order "${A[@]}"
-JOINED_A=$([ -z "${JFAIL[J1]:-}" ] && echo 1 || echo 0)
+JOINED_A=$([ -z "${JFAIL[J1]:-}" ] && [ -z "${JSOFT[J1]:-}" ] && echo 1 || echo 0)
 step J1 4 server "the order: 2, ordered; stock 1; 1 app member" -- server A order "$SHAKER" ordered 2 - J1 ";" stock "$SHAKER" 1 ";" app-members 1
 step J1 5 admin "sees the order under New, taps Mark ready" -- admin XJ1b
 step J1 6 server "the order is ready" -- server A order "$SHAKER" ready 2
@@ -323,7 +338,8 @@ SECS=$(( $(date +%s) - T0 ))
   echo "| Journey | Result |"
   echo "|---|---|"
   for j in $JOURNEYS; do
-    if [ -n "${JFAIL[$j]:-}" ]; then r="FAILED at ${JFAIL[$j]}"; else r="PASS (${JSTEPS[$j]:-0} steps)"; fi
+    f="${JSOFT[$j]:-}${JSOFT[$j]:+${JFAIL[$j]:+; }}${JFAIL[$j]:-}"
+    if [ -n "$f" ]; then r="FAILED at $f"; else r="PASS (${JSTEPS[$j]:-0} steps)"; fi
     echo "| $j ${JNAME[$j]} | $r |"
   done
   echo

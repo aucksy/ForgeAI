@@ -922,7 +922,7 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       `expect.objectContaining(` (the 99 more rewrites than 18 Dec are checks added since). No `expect.soft.soft` or
       `expect.soft.poll` in any output. Build note: support.mjs is skipped even when named.
 
-- [ ] 2.6 Cross-role journeys soft, proof by the new test scripts/ci/test_tryout_journeys.py:
+- [x] 2.6 Cross-role journeys soft, proof by the new test scripts/ci/test_tryout_journeys.py:
       .github/workflows/qa-journeys.yml inputs and apps/mobile/qa/run-journeys.sh (design A2.4).
       Spec: "A try-out round runs the code tests a change touches" (scenario "a panel journey whose screen
       changed"); "The runs around the try-out keep working" (scenario "still works: the nightly"). Rows: TF-060,
@@ -944,6 +944,15 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       checks: with XJ_SOFT=1 a failing step then a passing step logs FAILED then the second step with "(after a
       failed step)" and JFAIL stays empty; with XJ_SOFT empty the second step is SKIPPED as today; XJ_ONLY="J4"
       gives JOURNEYS "J4"; XJ_ONLY="J2,J4" gives "J2 J4".
+      Built 20 Dec 2026: test red first (8 of 10 failing), green after (10 OK, about 2 s); test_flows_gate.py still
+      58 OK (the planner reads the script). Build choices (the safer side each time): a soft failure is kept in
+      JSOFT as "step <n> (<who>: <what>)", joined by "; "; a blocked journey still stops (blocked() sets JFAIL, so a
+      step that cannot run is SKIPPED, never run on a broken base); JOINED_A is 0 when J1 holds a soft failure, as
+      today when J1 failed; the summary prints "FAILED at <JSOFT>; <JFAIL>". The rewrite runs on
+      apps/dashboard/e2e-live/*.live.mjs (the 4 specs the admin steps run), after the gyms are made.
+      Open from build (not a blocker): `only` narrows the summary table, as the design writes, but every step of
+      all six journeys still runs (steps never read JOURNEYS, and J2-J6 lean on J1 step 3). A round therefore takes
+      the full journey time (about an hour); cutting the steps of unchosen journeys needs a plan decision.
 
 - [ ] 2.7 The code report (design A2.5): scripts/ci/tryout_report.py `--code <dir>`; proof: new cases in
       scripts/ci/test_tryout_report.py with fixtures in scripts/ci/tryout_fixtures/code/.

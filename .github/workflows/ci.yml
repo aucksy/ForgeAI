@@ -226,6 +226,7 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_results.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_imports.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_soft_specs.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_journeys.py'
           python3 -m unittest discover -s scripts/ci -p 'test_selector_check.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tap_lint.py'
           python3 -m unittest discover -s scripts/ci -p 'test_flow_syntax.py'
