@@ -194,6 +194,7 @@ Together these 4 causes are 60 of the 83 hours.
 | TF-157 | 2026-12-19 | Device QA part uf438a (run 50461420375, 1b test app lab) | A new test was not run before it was used | The F438 pick flow tapped the New exercise form's X by an old name (new-close); the form's X is new-close-2. The app was right. Fixed in 3a5c98bf7: tap new-close-2. | 1 | 60.7 |
 | TF-159 | 2026-12-19 | ci.yml on main (run 50461623733): the fault log's own unit test | A quick check was not run before the push | My fault-log commit listed one red run in two rows; the fault log's unit test refuses that. Fixed in 32622f997. | 1 | 3.3 |
 | TF-160 | 2026-12-19 | Device QA parts u1023, u917, unight (run 50466841192, 1b lab round 2) | A test looked for something off screen without scrolling | The app landed on the Workout tab as designed, but the new "Train by body part" card pushed the line the test waited for below the screen edge. The app was right. Fixed in 2a973d3ac: the tests scroll to it. | 1 | 71.4 |
+| TF-163 | 2026-12-19 | ci.yml on the combined test app (run 50486276645): two source-read unit tests | A test expected the old code | An older landing test still forbade a change made on purpose, and a new 1a test's pattern did not fit its own code. The app was right. Fixed in 3bc4d1dc5 and 5ba74431e. | 1 | 10.20 |
 
 ## Cases with no cause found yet
 
