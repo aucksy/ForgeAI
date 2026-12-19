@@ -267,9 +267,28 @@ def route_of(path: str) -> str | None:
 NEGATIVE_KEYS = ("notVisible", "assertNotVisible")
 
 
+_strings: dict = {}
+
+
 def flow_strings(path: Path, positive: bool = False) -> list[str]:
     """Every selector text, FIND value and copyTextFrom target in a flow (and the raw text for ids/links).
-    positive=True (R-895 words gate): only what the flow expects to SEE, never a 'must not show' check."""
+    positive=True (R-895 words gate): only what the flow expects to SEE, never a 'must not show' check.
+    Kept per file version: a shared step is read once, not once per caller (R-1099 12a: 7717 reads for 526 flows
+    took test_flows_gate.py past the 120 s pre-push limit)."""
+    try:
+        st = path.stat()
+        key = (str(path), st.st_mtime_ns, st.st_size, positive)
+    except OSError:
+        key = None
+    if key is not None and key in _strings:
+        return list(_strings[key])
+    out = _flow_strings(path, positive)
+    if key is not None:
+        _strings[key] = list(out)
+    return out
+
+
+def _flow_strings(path: Path, positive: bool = False) -> list[str]:
     import yaml
     out = []
     try:
