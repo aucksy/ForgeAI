@@ -15,6 +15,14 @@ to my gym".
 - WHEN the member taps "Type a gym code", types a 6-character code and taps Next
 - THEN the gym's join screen opens
 
+### Requirement: Leaving the join screen lands on the Workout tab
+Leaving the join screen with Back or "Verify later" SHALL land on the Workout tab, not jump to the Gym tab; the door
+shows when the member opens the Gym tab (owner decision R-1103 #1/#9, 19 Dec 2026, built in change 1b).
+
+#### Scenario: Verify later lands on Workout
+- WHEN the member taps Back on the join screen
+- THEN the Workout tab shows, with no setup questions; opening the Gym tab shows the door
+
 ### Requirement: After a half-done sign-up, only the started gym shows
 When a gym is remembered (the member left the join screen with Back or "Verify later"), the Gym tab SHALL show only
 that gym's card ("Join {gym}", "Verify your number with WhatsApp to join {gym}.", "Verify with WhatsApp") and a text

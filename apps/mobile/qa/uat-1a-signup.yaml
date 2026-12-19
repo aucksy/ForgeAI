@@ -18,7 +18,8 @@
 #     to be read: then only the negative step runs and picture 04b shows what was in front (NOT CERTAIN, below).
 #     Leaving and coming back is done the way uat-r658-wa-check.yaml does it (Home, then launchApp stopApp: false).
 #  5. Android Back on the waiting card = "Start again" (comeBack.backPressAction 'waiting'), back to the join screen;
-#     Back on the join screen = "Verify later" (D8): no join, the Gym tab door. With a remembered gym the door shows
+#     Back on the join screen = "Verify later" (D8): no join; the app lands on the Workout tab (owner, R-1103 #1/#9,
+#     19 Dec 2026, change 1b) and the Gym tab shows the door when opened. With a remembered gym the door shows
 #     only that gym's card (gym-door-pending-verify) and "Join a different gym" (gym-door-other-gym), not the plain
 #     join card (design D10, pendingGym.doorParts).
 #     NOT CERTAIN ON THE CLOUD PHONE: the remembered gym is kept under the signed-in ACCOUNT (pendingGym.ts, review
@@ -205,13 +206,23 @@ appId: com.mettleup.app
 - assertNotVisible:
     id: "wa-check-checking"
 - takeScreenshot: uat-1a-06-join-again
-# Back on the join screen = "Verify later" (D8): no join, no setup questions, the Gym tab door.
+# Back on the join screen = "Verify later" (D8): no join, no setup questions; it lands on the Workout tab and the
+# Gym tab shows the door when opened.
 - pressKey: Back
 - extendedWaitUntil:
     notVisible:
       id: "join-quiet"
     timeout: 15000
 - assertNotVisible: "Kilograms or pounds\\?"
+# R-1103 #1/#9 (owner, 19 Dec 2026; change 1b): "Verify later" lands on the Workout tab; the Gym tab keeps the door.
+# Without 1b the app still opens the Gym tab itself; tapping the tab again changes nothing (combined run 50486342414).
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 30000
+- tapOn:
+    text: "^Gym$"
+    index: 0
 # in-view: the Gym tab door opens at its top
 - extendedWaitUntil:
     visible: "^Join ${TGYM}$|^Join your gym$"
