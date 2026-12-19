@@ -35,6 +35,8 @@ Chat compacts at 40% now; after it, read these notes before saying we never disc
 
 **What I did:** Closed F448 (find #2) as "Not doing: Not a bug (his words)". Added backlog row F459 (Planned, after the Group 1 onboarding work, not built now).
 Day type today (checked on main 941f31594): a label on routines; the name of a workout with no own name; the coach note compares with the previous workout of the same type when the routine has no earlier one; the AI coach reads it; the backup keeps it. Not used by Up next, the exercise list, stats screens or the watch.
+**He added (19 Dec 2026, relayed by the main chat, verbatim):** "I actually do like the approach that we have in the add exercise section from the routine journey. You have two rows of pills. One let them select the body part or the muscle, and another let them select the type of equipment, whether it's dumbbells or barbell. I really love it. We want to use that in both the journeys, the empty workout and this. So put it in backlog for the new routine journey to be redesigned later"
+**What I did:** F459 now says: name box on top, then the same 2 pill rows (muscle, then equipment), then the exercise list. The empty-workout side is with the F438 chat (2 rows on Pick exercises now, for his yes on real pictures).
 My view in the row: drop the picker, fill the type in from the body parts picked. Removing the picker needs his yes in its own sentence when F459 is planned.
 Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
 
