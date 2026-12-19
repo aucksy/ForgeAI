@@ -185,6 +185,10 @@ watch cards, qa-device.yml stand-ins, 6 tests.
   card look is a changed design: before/after board https://claude.ai/artifact/X9Ye1NKGhwQs54eD7v64DN (made 18 Dec 2026: before and after of both watch cards at 360 dp and text size 1.3, plus the screen that goes); tasks 7.9-7.10 are built only after the line
   Owner yes (F446 card look): "<his words>" (<date time>) is here. Design W1-W10, X1-X6; tasks section 7. Critic
   review of this part: review.md "Delta R-1099".
+- Scope add (19 Dec 2026, R-1103): his combined-Preview finds #1/#9, #4, #5, #6, #12 (built, tasks 8.1-8.6) and #7
+  part 1 (F453, the photo on the name step, tasks 8.7-8.8), routed to 1b by the main chat. His words are the yes for
+  each fix and for the removal of the "remove the MettleUp icon" page ("They can do it themselves"). No new screen, no
+  money step, no new live database change. Critic review of this part: review.md "Delta R-1103".
 - Owner yes (F446 card look): "Yes, you can build it, but I hope there is a way that it will get removed." (18 Dec 2026
   19:53 IST, main intake chat). The look he approved is "design B, short" on the board https://claude.ai/artifact/X9Ye1NKGhwQs54eD7v64DN
   (round 2 of 18 Dec 2026; he picked B and said: "remove all the extra text, just keep the button that says install

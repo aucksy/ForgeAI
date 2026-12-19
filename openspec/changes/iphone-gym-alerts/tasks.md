@@ -35,12 +35,15 @@ fix. Nothing heavy on this laptop: tests run in GitHub Actions.
 
 - [ ] 2.1 `src/tracker/services/workoutAlerts.ts`: `ensureGymNoticePermission()` (D6), sharing the iPhone once-per-run
   flag with `ensureRestAlertPermission()`; then the push save. Replace `ensureAlertPermission()` at
-  `src/onboarding/components/GymFirstJoin.tsx:193`, `src/onboarding/gymFirstApi.ts:397`,
-  `src/shop/InviteScreen.tsx:191`, `src/components/settings/GymSettings.tsx:125` (not :167, the reminders switch: R5).
+  `askGymMessages()` in `src/shop/gymMessagesAsk.ts` (1b task 8.2; 1b removed the 3 join asks: F450),
+  and `src/components/settings/GymSettings.tsx:125` (not :167, the reminders switch: R5).
 - [ ] 2.2 `src/shop/pushToken.ts` (D7): load expo-notifications on iPhone, drop the 2 Android gates, Android channel
   setup stays Android-only, save with the platform; "allowed" on iPhone = `iphoneAlertPermission().granted === true`.
 - [ ] 2.3 Open-app banner (D8) in the iPhone handler (workoutAlerts.ts:275-292) and the tap route reader (D9) in
   `src/tracker/services/workoutAlerts.ts:645-648` (design R9) (accepts the `body` dictionary and the `body` string).
+  Since change 1b (desk-adds-missing-member, W5) the tap passes `(route, data)` and `noteKindFromTap(data)`
+  (src/shop/pushPlan.ts) reads the note kind: make it read the iPhone `body` dictionary too, so a tap on 'joined' or
+  'desk_added' opens the Workout tab with the "membership is verified" card on iPhone as on Android (F445).
 - [ ] 2.4 Tests first: `test/shop/pushTokenIphone.test.ts` (iPhone saves 'ios' when allowed + switch on + terms; not
   allowed -> no save; Android still 'android'); `test/tracker/gymNoticeAsk.test.ts` (Android -> ensureAlertPermission;
   iPhone -> one ask per run, none when already asked by rest alerts, save after); open-app handler shows gym notes on

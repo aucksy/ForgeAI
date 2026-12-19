@@ -62,7 +62,7 @@ shape the approach:
 
 | Role or state | Sees | Can do |
 | --- | --- | --- |
-| New member, first open after sign-up | Full card on top (heading, 6 tiles, greyed-out "Next", "Start empty workout"), import offer above it | Tick parts, "Next", or start empty |
+| New member, first open after sign-up | Full card on top (heading, 6 tiles, greyed-out "Next", "Start empty workout"), import offer at the bottom after the routines (his yes 18 Dec 2026) | Tick parts, "Next", or start empty |
 | Member who picks by body part (fewer than 2 of the previous 3 workouts from a routine), no plan | Full card on top; no "Up next: <routine>"; routines in the Routines section | Same as above, or start a routine from its card |
 | Member who started 2 of the previous 3 from a routine | "Up next: <routine>" on top as today; slim row; "Start empty workout" link | Start Up next; open the full card; start empty |
 | Plan follower | Up next as today; slim row and link in place of today's tile | Same as above |
@@ -106,6 +106,10 @@ One shared code base. Differences the builder must handle:
 tile inside `WorkoutRoutines` (same place, same hide-while-open rule), so the tab order and the notices above stay.
 Alternative: a new card in `workout.tsx` above the gym's workout of the day. Rejected: it would push the gym's own
 workout and the import offer down and break the order members know.
+Owner, 18 Dec 2026, after the part A preview: the "Coming from Hevy or Strong?" offer moves to the bottom of the tab,
+after the routines ("For my target audience, that card needs to go at the bottom after the routines"). When it shows
+does not change. Tab order: notices, the gym's workout of the day, the body-part card or Up next, the routines, then
+the import offer. Built in workout.tsx with test f438SwitcherBottom.test.ts.
 
 **D2. The size rule is one pure function over data the phone has.** `startsFromRoutines({ following,
 recentRoutineIds })` returns true when `following`, or when at least 2 of the newest 3 finished workouts have a

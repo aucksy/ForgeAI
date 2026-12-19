@@ -580,7 +580,8 @@ def disown_notes(commits, cards):
 
 def commits_needing_cards(commits, cards):
     """commits: [(sha, message, [files])]. Every commit that changes app files names a carded change id
-    (R-<START> or later) in its subject line, or a card claims it in its "commits" list. Returns problem lines."""
+    (R-<START> or later) in its subject line, or a card claims it in its "commits" list. A commit passes when at
+    least one id in its subject has a card (12a input a). Returns problem lines."""
     out = []
     claims = claimed_commits(cards)
     for sha, msg, files in commits:
@@ -594,6 +595,8 @@ def commits_needing_cards(commits, cards):
         if not ids:
             out.append(f"commit {sha[:8]} changes {len(app_files)} app file(s) (e.g. {app_files[0]}) but its "
                        f"subject names no change id R-{START} or later: open a card and name it")
+        if any(f"R-{n}" in cards for n in ids):
+            continue
         for n in ids:
             if f"R-{n}" not in cards:
                 out.append(f"commit {sha[:8]} names R-{n} and changes app files (e.g. {app_files[0]}) "

@@ -1,0 +1,32 @@
+# Every distinct first line of a FAILED step error.message: pilot run 50285668965 (4 commands.json, 69 errors)
+# and scripts/ci/qa_label_fixtures/ua2 (1 error). Fixture for the try-out report regex test (design.md A1.7).
+No visible element found: "^Triceps Pushdown, .*"
+Assertion is false: "^Triceps Pushdown, .*, number 2$" is visible
+Assertion is false: "^Lat Pulldown, .*" is visible
+Assertion is false: "^Lat Pulldown, [A-Za-z]+, number 3$" is visible
+Assertion is false: "Triceps Pushdown set 3 weight, .*" is visible
+No visible element found: "Incline Dumbbell Press set 1 weight, .*"
+No visible element found: "Incline Dumbbell Press set 1 reps.*"
+Assertion is false: "Skip rest|(.* )?[Ii]n use\. .*" is visible
+Assertion is false: "Which body parts do you want to train\?" is visible
+Assertion is false: id: body-part-chest is visible
+Assertion is false: "Dumbbell Pullover set 1 weight, .*" is visible
+No visible element found: "Dumbbell Pullover set 1 weight, .*"
+No visible element found: "Dumbbell Pullover set 1 reps.*"
+No visible element found: "Mark Dumbbell Pullover set 1 complete"
+Assertion is false: "Up next: .*" is visible
+Assertion is false: "^Pick body parts for a different workout$" is visible
+Assertion is false: id: body-part-start-empty is visible
+Assertion is false: id: body-part-slim is visible
+Assertion is false: id: body-part-next is visible
+Assertion is false: "Incline Dumbbell Press set 1 weight, .*" is visible
+Assertion is false: "We added the exercises you did on .*\." is visible
+Assertion is false: "^Barbell Bench Press, Barbell, number 1$" is visible
+Assertion is false: "Barbell Bench Press set 1 weight, .*" is visible
+No visible element found: "Barbell Bench Press set 1 weight, .*"
+No visible element found: "Barbell Bench Press set 1 reps.*"
+No visible element found: "Mark Barbell Bench Press set 1 complete"
+Assertion is false: "^Barbell Bench Press, Barbell$" is visible
+Assertion is false: ".*40( kg)? × 8.*" is visible
+Assertion is false: "^Barbell Back Squat, Barbell$" is visible
+Assertion is false: "Paused at .*: no sets for an hour\. Tick a set to carry on, or finish the workout\." is visible

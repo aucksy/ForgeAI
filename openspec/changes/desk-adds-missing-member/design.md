@@ -606,6 +606,25 @@ Other side: no panel change. The desk's actions reach the member as in "Other si
 place changes (note tap and next open: the Workout tab with the card).
 
 
+## Finds from the combined Preview app (R-1103, 19 Dec 2026)
+
+The build chat built #1/#9, #4, #5, #6 and #12 on build/r1097-desk (tasks 8.1-8.6, their tests named there). The
+planning chat's critic review (19 Dec 2026, review.md "Delta R-1103") added these, built as tasks 8.7-8.11:
+- P7 F453 (#7 part 1). The photo row moves from "More details" to the name step, under the name box. From a "Joined
+  online" request (RequestSheet in MemberSheet.tsx, which passes `enquiry.id`; plain enquiries never have a photo) the
+  form reads `owner_join_photo` once, as JoinPhoto.tsx does, turns it into a blob, and treats it as a desk photo
+  (saved by `saveMemberPhoto` after the member saves). It is set only while the form has no photo and the desk has not
+  touched the row, so a late read never replaces the desk's own photo. Part 2 (ask the member for a photo) is its own
+  change, ask-member-for-photo (F454).
+- P8 F453 privacy. Today the join photo is promised to go after 30 days (0148; data-flows "join-photo"). Kept as the
+  member photo, that promise changes: the notice, its Hindi copy and data-flows say so (legal words are mine).
+- P9 F450 gaps. A member who never asks the desk and never works out would never be asked: the Gym settings
+  "Notifications are off" row asks while Android can still ask. The 'request' ask waits one frame after the "Request
+  sent to {gym}" view so the reason is on screen first.
+- P10 F452. His words ("the third stage should show something pre-selected only if the user on the app has
+  pre-selected it") cover every way in, the walk-in Add member included, as built. The proof uses a real Become a
+  member request for a plan that is not the gym's first.
+
 ## Spec preamble (desk-request, moved here 18 Dec 2026 for openspec --strict)
 
 # desk-request
