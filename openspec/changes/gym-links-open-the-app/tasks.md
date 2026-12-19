@@ -311,7 +311,8 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
   time (IST) here.
 - [ ] 6.3 (deploy/panel) Within 1 hour of the deploy, the live reads (paste each with `date` before it):
   (r1) `curl -sS -D - https://app.mettleup.fit/.well-known/assetlinks.json` -> 200, `content-type: application/json`,
-  body: one entry, com.mettleup.app, both fingerprints, no com.forgeai.app;
+  body: 2 entries: com.mettleup.app with its 3 keys, and com.mettleup.app.preview with only the preview key
+  (task 1.5); no com.forgeai.app;
   (r2) `curl -sS -D - https://forgeai.aakashpahuja.in/.well-known/apple-app-site-association` -> 200 JSON, no
   `location:` header, appIDs ["6LR22K4WZ9.com.mettleup.app"], /j/* and /c/*;
   (r3) `curl -sS -D - -o /dev/null https://www.mettleup.fit/.well-known/apple-app-site-association` -> 200, JSON
@@ -448,6 +449,15 @@ proof/7.0-no-line-before.png: no line about gym links. Serves: "no promise befor
   openspec/specs and updates docs/system-map.
 
 ## Open from build
+- 19 Dec 2026, owner find #3 (Preview app, Crispy Curves QR opened the web join page although he set "Open by default
+  > Add link"). Live reads 19 Dec 03:41-03:44 UTC: the 4 link files answer 200 text/html (F396 not live, so no phone
+  verifies the links); https://app.mettleup.fit/j/3A9DE2 answers 200 "Join Crispy Curves on MettleUp" with its
+  "Join in the app" button (id="open"), for Android and iPhone; /c/3A9DE2 answers 200, no redirect. The page's button
+  targets package com.mettleup.app (the real app) with Play as fallback, never the Preview app. The manual "Add link"
+  approval is proven to open the app when the link reaches it as an open-link request (runs 50360344805, 50360377662,
+  real app, same manifest); a scanner that opens the link in its own browser tab never hands it to an app. Which
+  scanner he used is not known yet (asked through the main chat). Task 1.5 (CI 50434655990 green) lists the Preview
+  app, so after the deploy the Preview app is verified like the real app.
 
 - 3.5 (18-19 Dec 2026, build chat): 2 iPhone try-out reds outside F396's step: (1) ios-r917 big and ios-r1023 small:
   iOS handed the gym link to the app 82-97 s after the "Open" tap on a busy simulator; the flows wait 80-90 s for
