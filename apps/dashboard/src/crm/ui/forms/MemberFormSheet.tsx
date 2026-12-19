@@ -489,7 +489,7 @@ export function MemberFormSheet({
     }
     // R-1097: no plan is picked for them, so Next on Plan asks for one (or "No plan now").
     if (k === 'plan' && withSale && !sale.plan) {
-      sale.setProblem({ field: 'plan', message: t('Pick a plan first.') });
+      sale.setProblem({ field: 'plan', message: t('Tap a plan above, or tap “No plan now” to add them without a plan.') });
       return;
     }
     if (k === 'payment' && withSale && !sale.check()) return;

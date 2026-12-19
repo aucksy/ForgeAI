@@ -407,7 +407,7 @@ After Android adds the gym's icon to the home screen, the pop-up SHALL close. It
 - THEN the pop-up says "Not added", as today
 
 ### Requirement: Add member shows money only on the plan step (R-1103 #6)
-In every way into the panel's add-member pop-up, the bill's plan price, joining fee and total SHALL NOT show on steps 1 and 2. From the plan step on, it SHALL show only the plan really picked. The plan step SHALL start with a plan picked only when the member picked one in the app ("Become a member"); every other way in starts with no plan, and "Next" without a plan says "Pick a plan first." (owner, 19 Dec 2026).
+In every way into the panel's add-member pop-up, the bill's plan price, joining fee and total SHALL NOT show on steps 1 and 2. From the plan step on, it SHALL show only the plan really picked. The plan step SHALL start with a plan picked only when the member picked one in the app ("Become a member"); every other way in starts with no plan, and "Next" without a plan says "Tap a plan above, or tap “No plan now” to add them without a plan." (owner, 19 Dec 2026).
 
 #### Scenario: added from the "joined the app" alert (owner's case)
 - WHEN the owner adds Sita from the "Sita joined the app" alert
@@ -462,3 +462,17 @@ as no-phone. This holds for every member alert kind (one sender).
 #### Scenario: still works: no phone at all
 - WHEN a member's alert reaches 10 minutes old with no saved address
 - THEN it is closed as no-phone and never sent, as before
+
+### Requirement: A verified number is called verified, never checked (R-1103 proof)
+Every panel line about a number proven with WhatsApp SHALL say "verify" or "verified", never "check" or "checked" (hard words rule; "check in" is only for gym visits). The add-member hint is "This number is verified with WhatsApp."; the Invite screen and the free-trial card say "verify their phone number with WhatsApp"; the staff PIN help says "by verifying with WhatsApp alone".
+
+#### Scenario: a number from the member app
+- WHEN the owner taps "Add as member" on a desk request
+- THEN the phone box hint says "This number is verified with WhatsApp."
+
+### Requirement: "Update number on this record" is the main button when it shows (board)
+On the Today card "Members not on your list", when a row shows "Update number on this record", that button SHALL be the main (orange) button and "Add as member" a plain one, as the design board draws it (https://claude.ai/artifact/3yDjr1m4UaSSwgJ8FFYYqE). Every other row keeps "Add as member" as the main button.
+
+#### Scenario: same name, the record can take the number
+- WHEN the owner sees Sita's request and the list has an older Sita record the number can move to
+- THEN "Update number on this record" is orange and "Add as member" is plain

@@ -76,7 +76,7 @@ export function JoinTrialCard() {
       <div data-testid="join-trial-card">
         <SectionTitle>{t('Free trial for new people')}</SectionTitle>
         <p style={quiet}>
-          {t('People who open your "Become a member" link can try your gym free before they pick a plan. They check their number on WhatsApp, and you see them on Today under "Joined online".')}
+          {t('People who open your "Become a member" link can try your gym free before they pick a plan. They verify their phone number with WhatsApp, and you see them on Today under "Joined online".')}
         </p>
         <div style={{ marginTop: space.lg }}>
           <ChipToggle
