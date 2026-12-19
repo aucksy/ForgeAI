@@ -13,6 +13,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { Card, GhostButton, Icon, PrimaryButton } from '@/components/ui';
 import { color, radius, space, type } from '@/theme/tokens';
+import { tint } from '@/theme/tint';
 
 import { SAVE_FIRST_ROUTINE } from '../services/saveFirstRoutine';
 
@@ -99,7 +100,7 @@ export function RoutineSaveCard({
         {/* F438 (owner yes 19 Dec 2026, R-1103 #10): the look of agreed board 8: a tick in a green circle, a large
             title, then the name in a box with "Rename" beside it. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,163,12,0.16)' }}>
+          <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: tint(color.good, 0.16) }}>
             <Icon name="check" size={20} color={color.goodText} />
           </View>
           <Text accessibilityRole="header" style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>

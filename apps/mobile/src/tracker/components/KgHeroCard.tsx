@@ -14,6 +14,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { Card, Icon } from '@/components/ui';
 import { color, radius, space, type } from '@/theme/tokens';
+import { onEmberTint } from '@/theme/tint';
 
 import type { ExerciseDelta } from '../lib/workoutCompare';
 import type { KgHero } from '../services/kgHero';
@@ -124,5 +125,5 @@ export function KgHeroCard({
 
 /** F438: the kg part of the orange card, under a thin line that splits it from "<parts> done". */
 function EmberSection({ children }: { children: ReactNode }) {
-  return <View style={{ gap: space.sm, borderTopWidth: 1, borderTopColor: 'rgba(31,13,5,0.2)', paddingTop: space.md, marginTop: space.sm }}>{children}</View>;
+  return <View style={{ gap: space.sm, borderTopWidth: 1, borderTopColor: onEmberTint(0.2), paddingTop: space.md, marginTop: space.sm }}>{children}</View>;
 }
