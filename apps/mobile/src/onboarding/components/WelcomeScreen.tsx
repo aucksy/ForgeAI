@@ -47,7 +47,7 @@
  * known). With no code, the first button is "Join my gym", then "Other ways to start" (L9, D11: the old returning-member
  * link is gone). The flow's state lives in gymFirstApi.useGymFirst.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { anyCountryMobileInput } from '@forgeai/theme';
 import {
   AccessibilityInfo,
@@ -131,6 +131,7 @@ import { numberTakenButtons } from '../numberTaken';
 import { NumberTaken } from './NumberTaken';
 import { shownNumber } from '@/shop/verifyMembership';
 import { NamedGhost, VerifyMembership } from '@/shop/VerifyMembership';
+import { useTermsAgreement, type TermsAgreement } from '@/shop/useTermsAgreement';
 import { phoneBackupWords } from '@/cloud/ageRule';
 import { WholeWordsText } from '@/components/WholeWordsText';
 import { phoneBoxProps } from '@/components/phoneBox';
@@ -861,45 +862,55 @@ export function WelcomeScreen() {
                 }}
               />
               <SubHeading title={SIGN_IN.title} body={SIGN_IN.intro} />
-              <WelcomePhone
-                backupOnly={backupOnly}
-                initialName={draft.name}
-                onPicked={(m, first) => {
-                  // Exactly as a code typed on "Join my gym": kept, then the gym's join screen after setup.
-                  const checked = welcomeGymChecked(m.joinCode, { gymName: m.gymName });
-                  gym.keep(m.joinCode, checked.keep ? checked.line : null, m.gymName);
-                  if (!draft.name.trim() && first) patch({ name: first });
-                  // R-782 item 4: the name was typed on this screen, so step 1 (name and phone) is not asked again.
-                  beginSteps(Boolean(draft.name.trim() || first));
-                }}
-                onSetUp={(typedName) => {
-                  if (!draft.name.trim() && typedName) patch({ name: typedName });
-                  beginSteps(Boolean(draft.name.trim() || typedName));
-                }}
-                onSkip={() => {
-                  setBackupOnly(false);
-                  goView('main');
-                }}
-                onCameBack={setPhoneCameBack}
-                onBackupFile={backupFileLinkShown(driveRestoreHere()) ? () => {
-                  setBringBack('phone');
-                  goView('bring');
-                } : undefined}
-              />
-              {/* R-587 review (G2): a member on a new phone gets their workouts back from Google, as before; the phone
-                  number stays the main button. L9 (onboarding-signup-fixes D11): shown directly, no
-                  returning-member link in front of it. */}
-              {googleShown && !phoneCameBack ? (
-                <WelcomeGoogle
-                  small
-                  onName={(n) => (draft.name.trim() ? undefined : patch({ name: n }))}
-                  gymCodeWaiting={gymCodeWaiting != null}
-                  keptWorkouts={kept}
-                  onBusy={onGoogleBusy}
-                  onBeforeRestore={forgetSwitch}
-                  onContinue={backupOnly ? stepsAfterJoin : startSteps}
-                />
-              ) : null}
+              {/* R-1081 (1b lab run 50477761863): ONE 18+ box on the phone view. The phone form draws it; the Google part
+                  under it reads the same tick (OneTermsBox), so either button goes on once it is ticked. */}
+              <OneTermsBox>
+                {(terms) => (
+                  <>
+                    <WelcomePhone
+                      agreement={terms}
+                      backupOnly={backupOnly}
+                      initialName={draft.name}
+                      onPicked={(m, first) => {
+                        // Exactly as a code typed on "Join my gym": kept, then the gym's join screen after setup.
+                        const checked = welcomeGymChecked(m.joinCode, { gymName: m.gymName });
+                        gym.keep(m.joinCode, checked.keep ? checked.line : null, m.gymName);
+                        if (!draft.name.trim() && first) patch({ name: first });
+                        // R-782 item 4: the name was typed on this screen, so step 1 (name and phone) is not asked again.
+                        beginSteps(Boolean(draft.name.trim() || first));
+                      }}
+                      onSetUp={(typedName) => {
+                        if (!draft.name.trim() && typedName) patch({ name: typedName });
+                        beginSteps(Boolean(draft.name.trim() || typedName));
+                      }}
+                      onSkip={() => {
+                        setBackupOnly(false);
+                        goView('main');
+                      }}
+                      onCameBack={setPhoneCameBack}
+                      onBackupFile={backupFileLinkShown(driveRestoreHere()) ? () => {
+                        setBringBack('phone');
+                        goView('bring');
+                      } : undefined}
+                    />
+                    {/* R-587 review (G2): a member on a new phone gets their workouts back from Google, as before; the phone
+                        number stays the main button. L9 (onboarding-signup-fixes D11): shown directly, no
+                        returning-member link in front of it. */}
+                    {googleShown && !phoneCameBack ? (
+                      <WelcomeGoogle
+                        small
+                        agreement={terms}
+                        onName={(n) => (draft.name.trim() ? undefined : patch({ name: n }))}
+                        gymCodeWaiting={gymCodeWaiting != null}
+                        keptWorkouts={kept}
+                        onBusy={onGoogleBusy}
+                        onBeforeRestore={forgetSwitch}
+                        onContinue={backupOnly ? stepsAfterJoin : startSteps}
+                      />
+                    ) : null}
+                  </>
+                )}
+              </OneTermsBox>
             </Animated.View>
           ) : !started && view === 'gym' ? (
             <Animated.View key="gym" entering={FadeIn.duration(motion.base)} style={{ gap: space.xl }}>
@@ -1398,4 +1409,13 @@ export function WelcomeScreen() {
       />
     </Screen>
   );
+}
+
+/**
+ * R-1081 (1b lab run 50477761863): one 18+ tick for the phone view, made when the view opens (so a tick kept from
+ * earlier hides the box, as before) and shared by the phone form and the Google part under it.
+ */
+function OneTermsBox({ children }: { children: (terms: TermsAgreement) => ReactNode }) {
+  const terms = useTermsAgreement('phone');
+  return <>{children(terms)}</>;
 }

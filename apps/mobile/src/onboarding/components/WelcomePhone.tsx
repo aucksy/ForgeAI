@@ -38,7 +38,7 @@ import { JoinAgreement } from '@/shop/JoinAgreement';
 import { joinStartChoice, withSwitch, type SharingChoice } from '@/shop/joinSharing';
 import { FeatureSwitch, sheetText } from '@/shop/TermsSheetParts';
 import { choiceToSave, REASK_WORDS, shownFeatures } from '@/shop/termsReask';
-import { useTermsAgreement } from '@/shop/useTermsAgreement';
+import { useTermsAgreement, type TermsAgreement } from '@/shop/useTermsAgreement';
 import { useAccount } from '@/store/accountStore';
 import { useRestoreAsk } from '@/cloud/restoreAsk';
 import { color, radius, space, type } from '@/theme/tokens';
@@ -113,6 +113,7 @@ export function WelcomePhone({
   backupOnly = false,
   onBackupFile,
   onCameBack,
+  agreement: sharedAgreement,
 }: {
   /** The name the welcome already has (Google, or typed), so the box starts filled. */
   initialName: string;
@@ -134,6 +135,11 @@ export function WelcomePhone({
   onBackupFile?: () => void;
   /** R-998 feel review: told when the account brought something back, so the welcome hides its other ways back. */
   onCameBack?: (cameBack: boolean) => void;
+  /**
+   * R-1081 (1b lab run 50477761863): the 18+ tick this form shares with the Google part under it on the phone view, so
+   * the screen has ONE box and either button reads the same tick. Omitted = this form's own.
+   */
+  agreement?: TermsAgreement;
 }) {
   const [step, setStep] = useState<Step>({ kind: 'form' });
   const [phone, setPhone] = useState('');
@@ -153,7 +159,8 @@ export function WelcomePhone({
   }, [restored]);
   const asking = useRef(false);
   const plusOn = useMemberAccess().why !== 'off';
-  const agreement = useTermsAgreement('phone');
+  const ownAgreement = useTermsAgreement('phone');
+  const agreement = sharedAgreement ?? ownAgreement;
   // R-917 issue B: the switches start ON (owner, 18:35 IST); one not shown is never saved on.
   const features = phoneJoinFeatures(Platform.OS);
   const [sharing, setSharing] = useState<SharingChoice>(() => joinStartChoice({ trainers: true, machines: true, messages: Platform.OS !== 'ios' }));

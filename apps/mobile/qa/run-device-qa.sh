@@ -2783,7 +2783,11 @@ part_u1023() {
     # onboarding-signup-fixes task 5.1 (R-1081 "1a"): the late Google name fills the join screen, its Android heading,
     # "Opening WhatsApp…" first, Back to the Gym tab door, the Gym part shown all at once, the restore screen's phone
     # button. Same shop gym; its own fresh install. Pictures uat-1a-*.png (copied below into uat-release).
-    uat_flow uat1a uat-1a-signup.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1
+    # Its own made-up phone number for each try: the live server allows one number only a few tries a day, and a
+    # fixed number shared by every run went red (run 50473860743). 9000 + 6 digits from the clock (unique each day).
+    local p1a; p1a=$(printf '9000%06d' $(( $(date +%s) % 1000000 )))
+    log "uat1a phone number: $p1a"
+    uat_flow uat1a uat-1a-signup.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" || rc=1
     { find "$OUT" -path "$OUT/uat-release" -prune -o -name "uat-1a-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "uat-1a-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
     uat_flow uatr1023c1 uat-rel-r1023-c-offline.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e STEP=sign -e SHOT=rel-r1023-c || rc=1
     adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || true
