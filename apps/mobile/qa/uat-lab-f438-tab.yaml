@@ -211,6 +211,7 @@ appId: com.mettleup.app
             FIND: "^Train by body part$"
       - tapOn:
           id: "body-part-closed"
+      # removed-check: the empty routine page steps went (main chat, 19 Dec 2026: not a bug; that page is redesigned later)
       # in-view: the tiles open right under the row just tapped
       - extendedWaitUntil:
           visible: "^Chest$"
