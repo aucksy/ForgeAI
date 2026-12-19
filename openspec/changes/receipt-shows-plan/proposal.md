@@ -17,9 +17,12 @@ say the same thing.
 > Hi Sita, we received your ₹1,700 on 19 Dec 2026 (UPI). Receipt no. 2026-27/0042. Received by Ramesh. Thank you!
 
 **After:**
-> Hi Sita, we received your ₹1,700 on 19 Dec 2026 (UPI). Receipt no. 2026-27/0042. Received by Ramesh. Thank you!
+> Hi Sita, we received your ₹1,000 on 19 Dec 2026 (UPI). Receipt no. 2026-27/0042. Received by Ramesh.
 > Your plan: Monthly, 19 Dec 2026 to 18 Jan 2027.
-> Plan total: ₹1,700 (₹1,200 plan + ₹500 joining fee).
+> Plan total: ₹1,700 (₹1,200 for the plan + ₹500 joining fee).
+> ₹700 is still due on this plan.
+> Pay the rest by Fri, 26 Dec 2026.
+> Thank you!
 
 | Who | What they see | What they can do |
 | --- | --- | --- |
@@ -39,10 +42,12 @@ Questions: none. I decided this (main chat, 19 Dec 2026: "I decide this; it need
   receipt or ask the desk.
 - Simpler way: reuse the printed receipt's own lines (receiptDoc.ts), so the message and the printed receipt never
   disagree.
-- Do not build: the discount line (a discount is the gym's business; the printed receipt keeps it), a Hindi copy (the
-  receipt message has no Hindi copy today), and an automatic send (the desk still taps Send).
-- Risk: a wrong date or total on a money message. The test set covers part payments, no joining fee, a free
-  extension and a payment with no plan.
+- The discount and the pay-by day follow the printed receipt and the approved R-893 board (row 9), so both copies
+  agree. Do not build: a Hindi copy (the receipt message has none today) or an automatic send.
+- Risk: a wrong date or total on a money message. Today the message's "still due" is the member's whole debt, so
+  next to a plan total it would disagree with the printed receipt (critic SERIOUS 1). The message now says this
+  plan's due and other dues apart. Tests cover part payments, older dues, no UPI ID, discounts, extensions, PT packs,
+  cancelled and imported plans.
 
 ## Agreed-behaviour lock
 
@@ -51,17 +56,18 @@ Questions: none. I decided this (main chat, 19 Dec 2026: "I decide this; it need
 - A part payment's message says what is still due, with the UPI ID and pay link (launch audit, 3 Nov 2026): unchanged.
 - The printed receipt shows the dates as sold and each free extension on its own line (receiptDoc.ts): the message
   follows the same rule.
+- R-893 approved board (docs/designs/R-893.md row 9): the discount and the pay-by day in this message.
 
 ## What Changes
 
-- `receiptMessage()` gains an optional membership. When given, it adds "Your plan: {plan}, {from} to {to}." (dates as
-  sold), one line per free extension (the printed receipt's words), and "Plan total: {total} ({price} plan +
-  {fee} joining fee)." or "Plan total: {price}." with no joining fee.
-- The 2 callers (the Receipt screen and the "Saved" note after an add or a sale) pass the payment's membership.
+- `receiptMessage()` gains the payment's membership and the member's payments, and adds the lines of design D2-D9:
+  the plan (or PT pack, cancelled, imported), extensions, discount, plan total, this plan's due with the pay-by day,
+  and other dues. "₹X is still due." now shows even with no gym UPI ID.
+- The callers (the Receipt screen and the "Saved" step, which Approve on an online payment also uses) pass them.
 
 ## Out of scope
 
-The printed receipt, the online payment path, Hindi, the member app, the discount line.
+The printed receipt itself, Hindi, the member app.
 
 ## Removals (his yes needed first)
 
@@ -73,8 +79,9 @@ None. Nothing users see goes away.
 
 ## Impact
 
-apps/dashboard: src/crm/logic/whatsapp.ts, src/crm/logic/memberJourney.ts, src/crm/ui/screens/Receipt.tsx, and the
-tests that name receiptMessage. deploy/panel/helpArticles.js (the receipts article). No server, no database, no app
+apps/dashboard: src/crm/logic/whatsapp.ts, receiptDoc.ts (one export), memberJourney.ts, ui/JoinedNote.tsx,
+ui/screens/Receipt.tsx, whatsNew.ts, the tests that name receiptMessage, a new e2e. deploy/panel/helpArticles.js
+('money-and-receipts'). docs/system-map/AUDIT-REPORT.md (FN-L5-panel-screens-2-03). No server, no database, no app
 release.
 
 ## Gate
@@ -82,6 +89,7 @@ release.
 - Lane: Full (money: a message that states amounts)
 - Chat: local_2181c11d (planning side session of local_3a80703d)
 - Source: his test (combined Preview app, 19 Dec 2026, R-1103 #8)
-- Critic review: review.md (goldfish-critic, 19 Dec 2026)
+- Critic review: review.md (goldfish-critic, 19 Dec 2026): 1 SERIOUS, 2 A, 5 B, 3 C; all fixed in the plan
+- Wording owner: mine (main chat, 19 Dec 2026: "I decide this; it needs no question to him")
 - Preview: no: it changes only the admin panel, not the Android app
 - No new design: only the words of the WhatsApp receipt change; before and after words are in the owner summary
