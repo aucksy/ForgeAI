@@ -277,7 +277,6 @@ function keepPhotos(server, enquiryId) {
 }
 
 test.describe('Add member: the plan she picked, and her join photo (R-1103)', () => {
-  test.use({ viewport: { width: 1280, height: 900 } });
 
   test('F452 + F453: a Become a member request for the second plan starts on it with its photo; a walk-in starts with no plan', async ({ page }) => {
     const server = await openApp(page);
@@ -287,6 +286,9 @@ test.describe('Add member: the plan she picked, and her join photo (R-1103)', ()
     const eid = 'join-2d3e4f5a6b7c80919203a4b5c6d7e8f9';
     const saved = keepPhotos(server, eid);
     personAsksForQuarterly(server, { id: eid, name: 'Asha Verma', phone: '+919000088011' });
+    // The gym and plan setup uses the phone's bottom bar (support.mjs open()); the bill shows beside the steps only
+    // at computer width, so the form part runs there.
+    await page.setViewportSize({ width: 1280, height: 900 });
     await page.evaluate(() => {
       window.location.hash = '/enquiries';
     });

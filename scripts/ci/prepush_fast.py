@@ -382,8 +382,9 @@ def run_extra(work, files, python, node, base, sha, quick_names=None):
     problems = []
     env = clean_env(node)
     for c in cmds:
-        # TF-154 (19 Dec 2026): the help-article test imports help.js, which needs deploy/panel's packages; a laptop
-        # copy without them failed every push with ERR_MODULE_NOT_FOUND, a red that says nothing about the change.
+        # A worktree with no node_modules (19 Dec 2026): the help-article test imports help.js, which needs the
+        # panel's packages; there it failed every push with ERR_MODULE_NOT_FOUND, a red that says nothing
+        # about the change.
         if c == f"node --test {HELP_TEST}" and not any(os.path.isdir(os.path.join(work, *d, "node_modules", "@anthropic-ai"))
                                                       for d in (("deploy", "panel"), ())):
             print("  help-article test: land CI runs it (deploy/panel has no node_modules here)", flush=True)
