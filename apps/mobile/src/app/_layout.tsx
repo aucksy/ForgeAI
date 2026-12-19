@@ -501,6 +501,9 @@ export default function RootLayout() {
           // stayed on the screen the router opened at the start, which is the gym's join link when a QR or link opened
           // the app: "You're already in <gym>" instead of the Workout tab.
           router.replace('/workout');
+          // Lab round 2c (run 50473860743): no move to the Gym tab, but when she opens it, it shows "My gym" with
+          // her request or verify card, not the Shop a gym with products opens on (the old landing asked the same).
+          requestGymSection('gym');
           // Final-merge item 5: back mode found her number at several gyms: "Pick your gym" on top, with the list
           // already found (no second WhatsApp).
           if (backPickWaiting()) router.push(BACK_PICK_PATH as never);

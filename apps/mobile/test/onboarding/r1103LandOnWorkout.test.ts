@@ -18,7 +18,11 @@ describe('R-1103 #1/#9: the app lands on the Workout tab', () => {
   it('welcome skip / verify later (landOnGym): no jump to the Gym tab (old code: requestGymSection + /shop)', () => {
     const branch = between(src('app/_layout.tsx'), 'const landed = takeLandOnGym();', 'const code = takePendingInvite();');
     expect(branch).not.toContain("router.replace('/shop')");
-    expect(branch).not.toContain("requestGymSection('gym')");
+  });
+
+  it('welcome skip / verify later: the Gym tab, when she opens it, shows My gym with her request card (run 50473860743: it showed the Shop)', () => {
+    const branch = between(src('app/_layout.tsx'), 'const landed = takeLandOnGym();', 'const code = takePendingInvite();');
+    expect(branch).toMatch(/router\.replace\('\/workout'\);[\s\S]*?requestGymSection\('gym'\);/);
   });
 
   it('welcome skip / verify later (landOnGym) replaces to the Workout tab, so a join link that opened the app does not stay open (run 50458427235: "You\'re already in")', () => {
