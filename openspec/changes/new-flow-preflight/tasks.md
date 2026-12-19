@@ -904,7 +904,7 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       owner decision): apps/dashboard and the Worker folders have no package-lock.json of their own (npm workspaces
       keep one at the root), so their app key uses the root lock file's blob; a missing tsconfig.json gives "".
 
-- [ ] 2.5 Every panel check soft in the job's checkout: new scripts/ci/tryout_soft_specs.py `<files>` (design A2.3);
+- [x] 2.5 Every panel check soft in the job's checkout: new scripts/ci/tryout_soft_specs.py `<files>` (design A2.3);
       proof: new test scripts/ci/test_tryout_soft_specs.py.
       Spec: "A try-out round runs the code tests a change touches" (scenarios "many failures in one round", "a panel
       journey whose screen changed"). Rows: TF-060, TF-081, TF-094.
@@ -917,6 +917,10 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       rewrite count equals the count of the regex's matches, and no output holds `expect.soft.soft` or
       `expect.soft.poll`. Write the measured counts under this task (design's 18 Dec record: 131 files, 5,213
       rewrites, 18 `expect.soft(`, 117 `expect.poll(`, 4 `expect.objectContaining(`).
+      Built 20 Dec 2026: test red first (ModuleNotFoundError), green after (6 OK, about 11 s). Measured today: 131
+      spec files (support.mjs left out), 5,312 rewrites in 128 files, 18 `expect.soft(`, 117 `expect.poll(`, 4
+      `expect.objectContaining(` (the 99 more rewrites than 18 Dec are checks added since). No `expect.soft.soft` or
+      `expect.soft.poll` in any output. Build note: support.mjs is skipped even when named.
 
 - [ ] 2.6 Cross-role journeys soft, proof by the new test scripts/ci/test_tryout_journeys.py:
       .github/workflows/qa-journeys.yml inputs and apps/mobile/qa/run-journeys.sh (design A2.4).
