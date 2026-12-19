@@ -142,6 +142,7 @@
     "uat-rel-night-upgrade.yaml": "Onboarding night build proof (R-1059 pictures, 15 Dec 2026): run only by part unight (only=unight, ALONE_PARTS) in light and dark for the prototype comparison; the same screens are proven in the whole run by parts u1023, u891 and u1011.",
     "sub-join-name-box.yaml": "R-1059 (D1): the old join form's name box step. The Quiet join screen replaced that form in every whole-run flow (sub-join-link-quiet.yaml, sub-join-quiet-form.yaml); only store-d.yaml (store pictures, not in the whole run) still calls it.",
     "uat-lab-1b-desk.yaml": "R-1103 lab try-out round only (branch lab/r1103-proof, part ulab1b, only=ulab1b): change 1b proof pictures (desk ask, notification question, gym icon pop-up, exercise list) with QA stand-ins; the release run proves these screens in its own parts.",
-    "uat-lab-1b-icon.yaml": "R-1103 lab try-out round only (branch lab/r1103-proof, part ulab1b, only=ulab1b): change 1b proof pictures (desk ask, notification question, gym icon pop-up, exercise list) with QA stand-ins; the release run proves these screens in its own parts."
+    "uat-lab-1b-icon.yaml": "R-1103 lab try-out round only (branch lab/r1103-proof, part ulab1b, only=ulab1b): change 1b proof pictures (desk ask, notification question, gym icon pop-up, exercise list) with QA stand-ins; the release run proves these screens in its own parts.",
+    "uat-lab-1b-phone.yaml": "R-1103 lab try-out round 2b only (branch lab/r1103-proof, part ulab1b): phone sign-in straight in after a join link lands on the Workout tab, with the QA phone sign-in stand-in; it moves to a fence part after 2 clean runs."
   }
 }

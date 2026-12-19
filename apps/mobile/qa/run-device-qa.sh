@@ -3514,6 +3514,8 @@ part_ulab1b() {
   mkdir -p "$OUT/uat-release"
   if qa_gym shop; then
     uat_flow ulab1b_desk uat-lab-1b-desk.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1
+    # Round 2b: phone sign-in straight in after a join link lands on the Workout tab (the join-link family).
+    uat_flow ulab1b_phone uat-lab-1b-phone.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1
   else
     log "ulab1b: no shop gym"; rc=1
   fi

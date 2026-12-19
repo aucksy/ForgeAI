@@ -153,7 +153,7 @@ describe('R-908 G2 A1: a new person on the phone is checked again', () => {
   it('the layout resets on the welcome (erase, start fresh) and on a sign-out', () => {
     const layout = src('app/_layout.tsx');
     expect(layout).toContain('claimStartupSheets()');
-    expect(layout).toMatch(/status === 'welcome'\) resetStartupSheets\(\)/);
+    expect(layout).toMatch(/status === 'welcome'\) \{\s*resetStartupSheets\(\);/);
     expect(layout).toMatch(/prev\.account != null && s\.account == null\) resetStartupSheets\(\)/);
   });
 });
