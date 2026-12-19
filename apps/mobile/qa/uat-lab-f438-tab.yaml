@@ -202,6 +202,9 @@ appId: com.mettleup.app
       - waitForAnimationToEnd:
           timeout: 3000
       - takeScreenshot: lab-tab-${TAG}-open
+      # in-view: the page scrolls itself so the opened card's 2 buttons show (1b proof find, 20 Dec 2026)
+      - assertVisible:
+          id: "body-part-next"
       - tapOn:
           id: "body-part-closed"
 - runFlow:

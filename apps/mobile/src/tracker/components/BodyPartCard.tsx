@@ -8,16 +8,16 @@
  *    It starts closed each time the tab is drawn anew; "Start empty workout" stays under the row.
  * The ticks live in pickStore (kept while the app stays open; cleared when a workout starts from them).
  */
-import { useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { GhostButton, Icon, PrimaryButton } from '@/components/ui';
+import { GhostButton, Icon, PrimaryButton, ScreenReveal } from '@/components/ui';
 import { tap } from '@/lib/haptics';
 import { accentTint } from '@/theme/tint';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import type { BodyFigure } from '../catalog/bodyMapPaths';
-import { EMPTY_WORKOUT_SPOKEN, EMPTY_WORKOUT_WORD, nextLabel, nextSpoken } from '../lib/bodyPartCard';
+import { EMPTY_WORKOUT_SPOKEN, EMPTY_WORKOUT_WORD, nextLabel, nextSpoken, sharedTileWordSize } from '../lib/bodyPartCard';
 import { PART_LABEL, PART_ORDER, usePickStore, type Part } from '../store/pickStore';
 import { useTrackerPrefs } from '../store/trackerPrefsStore';
 import { BodyPartArt } from './BodyPartArt';
@@ -30,7 +30,7 @@ const SHORT_HINT = 'Tick one or more body parts, then tap Next.';
 // The small tiles' grid: 4 dp between tiles side by side (so each word has room), 8 dp between the 2 rows.
 const SMALL_GRID = { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.sm } as const;
 
-function Tile({ part, figure, checked, onPress, small = false, testID }: { part: Part; figure: BodyFigure; checked: boolean; onPress: (p: Part) => void; small?: boolean; testID: string }) {
+function Tile({ part, figure, checked, onPress, small = false, wordSize, testID }: { part: Part; figure: BodyFigure; checked: boolean; onPress: (p: Part) => void; small?: boolean; wordSize?: number; testID: string }) {
   return (
     <Pressable
       onPress={() => onPress(part)}
@@ -67,7 +67,7 @@ function Tile({ part, figure, checked, onPress, small = false, testID }: { part:
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.7}
-        style={{ flexShrink: 1, fontFamily: type.bodySemi, fontSize: small ? type.size.sub : type.size.body, color: color.ink }}
+        style={{ flexShrink: 1, fontFamily: type.bodySemi, fontSize: small ? (wordSize ?? type.size.sub) : type.size.body, color: color.ink }}
       >
         {PART_LABEL[part]}
       </Text>
@@ -114,6 +114,13 @@ export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 's
   const figure = useTrackerPrefs((s) => s.bodyFigure);
   // Slim: closed each time this card is drawn anew.
   const [open, setOpen] = useState(false);
+  const reveal = useContext(ScreenReveal);
+  const cardRef = useRef<View>(null);
+  const wantReveal = useRef(false);
+  // 1b proof find (20 Dec 2026): one word size for all 6 small tiles, set by the longest word (lib sharedTileWordSize).
+  const [gridW, setGridW] = useState(0);
+  const [wordW, setWordW] = useState(0);
+  const wordSize = sharedTileWordSize({ gridW, wordW, base: type.size.sub, gap: space.xs });
   const onTile = (p: Part): void => {
     tap();
     togglePart(p);
@@ -121,7 +128,23 @@ export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 's
   const full = size === 'full' || open;
   // One tile set and one link for every size, so each control is written (and named) once.
   const tileRow = (small: boolean) =>
-    PART_ORDER.map((p) => <Tile key={p} part={p} figure={figure} checked={parts.includes(p)} onPress={onTile} small={small} testID={`body-part-${p}`} />);
+    PART_ORDER.map((p) => <Tile key={p} part={p} figure={figure} checked={parts.includes(p)} onPress={onTile} small={small} wordSize={small ? wordSize : undefined} testID={`body-part-${p}`} />);
+  const longest = PART_ORDER.map((p) => PART_LABEL[p]).reduce((a, b) => (b.length > a.length ? b : a));
+  const smallGrid = (
+    <View style={SMALL_GRID} onLayout={(e) => setGridW(e.nativeEvent.layout.width)}>
+      {/* Not seen or read: measures the longest word at the normal small size. */}
+      <Text
+        numberOfLines={1}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        onLayout={(e) => setWordW(e.nativeEvent.layout.width)}
+        style={{ position: 'absolute', opacity: 0, fontFamily: type.bodySemi, fontSize: type.size.sub }}
+      >
+        {longest}
+      </Text>
+      {tileRow(true)}
+    </View>
+  );
   // Only the slim row, still closed, keeps the plain link under it.
   const startLink = <StartEmptyLink onPress={onStartEmpty} testID="body-part-start-empty" />;
   // F438 (owner, 19 Dec 2026: "why its not symmetrical"): every open card ends in 2 equal buttons side by side, the
@@ -150,11 +173,22 @@ export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 's
   if (size === 'closed') {
     // F438 lab (owner direction 19 Dec 2026): under the short routine list, one closed row; a tap opens the 6 small
     // tiles, the hint and the 2 buttons ("Empty workout", "Next").
+    // 1b proof find (20 Dec 2026): with 3 or more routines the row sits low, and the opened buttons fell below the
+    // screen's edge. Once the opened card is drawn, the page scrolls just enough to show all of it.
     return (
-      <View style={{ backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border }}>
+      <View
+        ref={cardRef}
+        onLayout={() => {
+          if (!wantReveal.current) return;
+          wantReveal.current = false;
+          reveal?.(cardRef.current);
+        }}
+        style={{ backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border }}
+      >
         <Pressable
           onPress={() => {
             tap();
+            wantReveal.current = !open;
             setOpen((o) => !o);
           }}
           accessibilityRole="button"
@@ -171,9 +205,7 @@ export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 's
         </Pressable>
         {open ? (
           <View style={{ paddingHorizontal: space.md, paddingBottom: space.sm, gap: space.sm }}>
-            <View style={SMALL_GRID}>
-              {tileRow(true)}
-            </View>
+            {smallGrid}
             {hint}
             {actions}
           </View>
@@ -193,9 +225,7 @@ export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 's
         <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
           {SHORT_HEADING}
         </Text>
-        <View style={SMALL_GRID}>
-          {tileRow(true)}
-        </View>
+        {smallGrid}
         {hint}
         {actions}
       </View>

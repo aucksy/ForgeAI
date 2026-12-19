@@ -1,11 +1,11 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { WholeWordsText } from '@/components/WholeWordsText';
-import { fixedPageGaps, pinnedBarEnd, screenEndRoom } from '@/lib/screenBottom';
+import { fixedPageGaps, pinnedBarEnd, revealScrollBy, screenEndRoom } from '@/lib/screenBottom';
 import { color, gradients, motion, space, type } from '@/theme/tokens';
 
 import { IconButton } from './IconButton';
@@ -35,6 +35,13 @@ export interface ScreenProps {
  * outside the navigator (the welcome flow) it stays false, so the page leaves the bar's room itself.
  */
 export const ScreenBottomHeld = createContext(false);
+
+/**
+ * F438 (1b proof find, 20 Dec 2026): a part that opens inside a scrolling page calls this with its own View, and the
+ * page scrolls down just enough that the whole opened part shows (lib/screenBottom.ts revealScrollBy). Null on a
+ * page that does not scroll.
+ */
+export const ScreenReveal = createContext<((node: View | null) => void) | null>(null);
 
 /**
  * R-934: the bottom bar's height this page must keep clear itself (Android navigation bar, iPhone home indicator):
@@ -154,12 +161,30 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
   );
 
   const padTop = insets.top + gaps.top;
+  const scrollRef = useRef<ScrollView>(null);
+  const frameRef = useRef<View>(null);
+  const offsetY = useRef(0);
+  const reveal = useCallback((node: View | null) => {
+    const frame = frameRef.current;
+    if (!node || !frame) return;
+    frame.measureInWindow((_fx, fy, _fw, fh) => {
+      node.measureInWindow((_x, y, _w, h) => {
+        const by = revealScrollBy({ boxTop: y, boxBottom: y + h, viewTop: fy + insets.top, viewBottom: fy + fh, margin: space.md });
+        if (by > 0) scrollRef.current?.scrollTo({ y: offsetY.current + by, animated: !reduced });
+      });
+    });
+  }, [insets.top, reduced]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: color.bg }}>
+    <View ref={frameRef} style={{ flex: 1, backgroundColor: color.bg }}>
       <Backdrop />
       {scroll ? (
         <ScrollView
+          ref={scrollRef}
+          onScroll={(e) => {
+            offsetY.current = e.nativeEvent.contentOffset.y;
+          }}
+          scrollEventThrottle={32}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
@@ -171,7 +196,9 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
         >
           {header}
           {/* R-934: this scroll's own end room already clears the bar, so nothing inside adds it again (BubbleRoom). */}
-          <ScreenBottomHeld.Provider value>{children}</ScreenBottomHeld.Provider>
+          <ScreenBottomHeld.Provider value>
+            <ScreenReveal.Provider value={reveal}>{children}</ScreenReveal.Provider>
+          </ScreenBottomHeld.Provider>
         </ScrollView>
       ) : (
         <View
