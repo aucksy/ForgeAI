@@ -243,6 +243,20 @@ appId: com.mettleup.app
       - waitForAnimationToEnd:
           timeout: 3000
       - takeScreenshot: lab-tab-${TAG}-folders-closed
+      # Run 50514276689: the next step (picktiles) expects the tab's top; this step had left it scrolled down.
+      - swipe:
+          direction: DOWN
+      - swipe:
+          direction: DOWN
+      # in-view: the tab's top, after two drags down
+      - extendedWaitUntil:
+          visible: "^Routines$"
+          timeout: 20000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Routines$'
 - runFlow:
     when:
       true: ${STEP == 'picktiles'}
@@ -274,6 +288,11 @@ appId: com.mettleup.app
       - waitForAnimationToEnd:
           timeout: 3000
       - takeScreenshot: lab-tab-pick-tiles-${TAG}
+      # Run 50514276689: with the closed row under 4 routines (plan B), Next can sit under the screen's edge.
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Next \\(2\\)$"
       - tapOn:
           id: "body-part-next"
       # in-view: "Pick exercises" opens at its top: search, then the two pill rows
