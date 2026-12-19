@@ -191,3 +191,20 @@ stays where it is), so the sticky now says that.
 | Change | Why | Scope check |
 |---|---|---|
 | 0167's declined answer gains one read-only field `joinOpen` (= not `_self_join_closed(g)`) | E11 addendum A1 (main chat, "A1 B1 C1"): the Gym tab card needs to know if the gym takes members online, and the gym preview has no such field | Additive and read-only; no table, no write, no other field changes. 0167 is not live yet; the owner's Gate yes names 0167 ("Yes all 3 picks", 18 Dec 2026 12:41 IST), so this stays inside that yes. The owner is told in the next report. |
+
+## Delta R-1103 (goldfish-critic, 19 Dec 2026)
+
+Reviewed the planning chat's first R-1103 draft (main 0ede52cb4). The build chat had already built 8.1-8.6 on
+build/r1097-desk, so the plan on main now copies the branch's text and adds only what the review found missing.
+- SERIOUS: a join photo kept as the member photo breaks the 30-day promise. Fix: task 8.8, design P8.
+- A: plan and build disagreed (F450 moments, F457 line). Fix: the branch's text is the plan; no "short line" toast.
+- A: frontDesk.ts was the wrong file; the default plan lives in SellMembershipSheet.tsx useSale; the photo enquiry id
+  comes from RequestSheet; route names (/shop) and testIDs were wrong; connectGym.ts and old tests were missed. Fix:
+  the branch's built tasks; 8.7 names RequestSheet.
+- A: #5's symptom was out of date (R-1104: the phone admin app got the alert; the desktop ran the live panel without
+  1b). Fix: the branch's 8.3 and its spec "the panel sees the request only after the panel update".
+- B: never-works-out members never asked (8.9); the question could cover the reason (8.9); push save after a grant is
+  done by the branch's syncPushToken; Settings logo words unchanged; walk-in default covered by his words (P10); proof
+  from a real join request (8.10); a late join photo replacing the desk photo (8.7).
+- C: ADMIN_NEWS names F452 and F453 (8.11).
+

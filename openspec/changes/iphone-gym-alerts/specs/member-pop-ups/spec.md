@@ -2,8 +2,9 @@
 
 ### Requirement: The iPhone asks once, at the same moment as Android
 The iPhone app SHALL show Apple's "Allow notifications" pop-up at the same moments as Android (1b F450): once, right
-after "Ask the desk to add me" sends with "Messages from my gym" on, or when that switch turns on in Gym settings,
-and never twice in one app run. A gym join or a verify asks nothing.
+after a desk request or a join request is sent, or after the first finished workout in a gym, with "Messages from my
+gym" on, or when that switch turns on in Gym settings, and never twice in one app run. A join or a verify asks
+nothing.
 
 #### Scenario: iPhone desk request with messages on (owner's case F444)
 - WHEN an iPhone member sends "Ask the desk to add me" with "Messages from my gym" on, and Apple can still ask
