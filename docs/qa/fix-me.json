@@ -869,6 +869,28 @@
    "sha": "ec5e801f3360b1e1b32333b03dfa9cf48d3c5c5b",
    "green_after": true,
    "why": "FLAKY ios-r942-backup (group join)"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-r1014-declined.yaml",
+   "part": "u1014",
+   "date": "2026-12-19",
+   "run": 50537273587,
+   "red_run": 50537273587,
+   "sha": "3bc73053dd2c8f0f448ac4c113c6461dcc29168e",
+   "green_after": true,
+   "why": "uat-r1014-declined: UNKNOWN: wanted text '^No internet\\..*': not on the saved screen, nor after scrolling; the screen shows 'QA Test Gym', 'Pay at the desk', 'Shop', 'My gym', 'Ranking'"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r1023-c-offline.yaml",
+   "part": "u1023",
+   "date": "2026-12-19",
+   "run": 50537273587,
+   "red_run": 50537273587,
+   "sha": "3bc73053dd2c8f0f448ac4c113c6461dcc29168e",
+   "green_after": true,
+   "why": "uat-rel-r1023-c-offline: UNKNOWN: wanted id 'join-quiet': not on the saved screen, nor after scrolling; the screen shows 'No internet. Try again when you're on...', 'Try again', 'Not your gym? Other w"
   }
  ],
  "nights": [
