@@ -47,7 +47,7 @@ export const PickRow = memo(function PickRow({
         borderColor: picked ? color.accent : color.border,
       })}
     >
-      <ExerciseThumb catalogKey={ex.catalogKey} name={ex.name} size={44} media={{ uri: ex.mediaUri, type: ex.mediaType }} onPress={() => onDemo(ex)} />
+      <ExerciseThumb catalogKey={ex.catalogKey} name={ex.name} size={44} media={{ uri: ex.mediaUri, type: ex.mediaType }} onPress={() => onDemo(ex)} testID="exercise-thumb-show-how-to-do" />
       <View style={{ flex: 1 }}>
         <Text numberOfLines={2} style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
           {ex.name}
