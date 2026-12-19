@@ -41,7 +41,7 @@ body parts do you want to train?" in every state.
 ### Requirement: Tiles of the full card
 The full card SHALL show 6 tiles in this order: Chest, Back, Shoulders, Arms, Legs, Core. Each tile SHALL show the
 member's "Body figure" (male or female) with that part's muscles in the app's accent colour (the gym's colour for a
-branded gym). Under the tiles SHALL be one button and the link "Start empty workout".
+branded gym). Under the tiles SHALL be one row of 2 equal buttons (requirement "Bottom row of the body-part card").
 
 #### Scenario: six tiles in order
 - **WHEN** the full card shows
@@ -108,8 +108,8 @@ worked out again each time the tab comes into view, from data on the phone only.
 ### Requirement: Slim card for members who start from routines
 A member who starts from routines SHALL see the Up next card on top exactly as today, and the body-part card in its
 slim size under it: one row with a small body drawing, the line "Pick body parts for a different workout" and a
-down arrow, and under that row the link "Start empty workout". A tap on the row SHALL open the full card in place, with that line as its heading. It
-stays open while the app stays open and is slim again at the next app open.
+down arrow, and, while the row is closed, the link "Start empty workout" under it. A tap on the row SHALL open the full card in place, with that line
+as its heading and the 2-button bottom row in place of the link. It stays open while the app stays open and is slim again at the next app open.
 
 #### Scenario: slim row with the link
 - **WHEN** a member who starts from routines opens the Workout tab
@@ -125,9 +125,10 @@ routine ("Up next: <routine>" or "Done: <name>"). It still shows "Resume workout
 
 ### Requirement: Picking body parts on the card
 A tap on a tile SHALL tick it (a check mark and an accent border) and a second tap SHALL untick it. One or more tiles
-can be ticked. The button SHALL read "Next". With no tile ticked, it SHALL be greyed out and disabled. With one or more
-ticked, it SHALL be active and open "Pick exercises" with those parts. Each tap SHALL give a light tap feel and an
-at-once visual change.
+can be ticked. With no tile ticked, the "Next" button SHALL read "Next" and be greyed out and disabled. With N tiles
+ticked, it SHALL read "Next (N)" (spoken "Next, N body parts") and open "Pick exercises" with those parts. Each tap SHALL
+give a light tap feel and an at-once visual change. A ticked tile SHALL keep its size (its 1 dp thicker border takes
+1 dp of its padding), so nothing under the tiles moves (main chat, 19 Dec 2026).
 
 #### Scenario: one body part
 - **WHEN** the member taps "Chest" and then "Next"
@@ -136,6 +137,10 @@ at-once visual change.
 #### Scenario: several body parts
 - **WHEN** the member taps "Chest" and "Arms" and then "Next"
 - **THEN** "Pick exercises" opens with a Chest section and an Arms section, in that order
+
+#### Scenario: Next counts the ticks
+- **WHEN** the member ticks Chest, then Arms
+- **THEN** the button reads "Next (1)", then "Next (2)", and the 2 buttons under the tiles do not move
 
 #### Scenario: untick the only part
 - **WHEN** the member taps "Chest" twice
@@ -154,11 +159,12 @@ SHALL clear when a workout starts from "Pick exercises".
 - **THEN** the card shows with no tile ticked (nothing is lost: no workout had started)
 
 ### Requirement: Start empty workout inside the card
-The link "Start empty workout" inside the body-part card SHALL do exactly what today's button does (R-436), with the
-same words.
+The left button "Empty workout" in the card's bottom row, and the link "Start empty workout" under the closed slim row,
+SHALL do exactly what today's button does (R-436). The button's spoken name SHALL stay "Start empty workout" and its
+test name `body-part-start-empty`, so screen readers and test flows find it by the old words.
 
 #### Scenario: link starts the remembered empty workout
-- **WHEN** a member taps "Start empty workout" in the full card or under the slim row
+- **WHEN** a member taps "Empty workout" in the card's bottom row or "Start empty workout" under the closed slim row
 - **THEN** the workout opens as in "still works: start empty workout with a remembered list"
 
 #### Scenario: still works: test flows that tap Start empty workout
@@ -214,22 +220,35 @@ started from "Pick exercises" SHALL be remembered the same way as an empty worko
 
 ### Requirement: Short body-part card for members with saved routines
 (Owner yes, 19 Dec 2026, his find R-1103 #13: "yes to the short card".) A member who has 1 saved routine of their own or
-more, and does not start from routines (2 of the previous 3), SHALL see a short card "Train by body part": 6 small
-tiles in 2 rows and "Start empty workout" in its top row; ticking a tile shows the "Next" button. The first routine
-card under "My routines" SHALL show without scrolling at 360 x 640 dp and at his phone's settings (360 dp, font 1.3).
+more, and does not start from routines (2 of the previous 3), SHALL see a short card: the title "Train by body part"
+alone on its line, 6 small tiles in 2 rows, the line "Tick one or more body parts, then tap Next.", then the 2-button
+bottom row. All 6 tile words SHALL show at the same size at 360 dp and text 1.0 (a 20 dp drawing, 4 dp between tiles
+side by side). With 1 saved routine, that routine's name SHALL show on the first screen at 360 x 800 dp, text 1.0; at
+360 x 640 dp or larger text it may sit lower (owner yes "Yes, merge it", 19 Dec 2026 20:02 IST, on real pictures).
 
-(Owner direction, 19 Dec 2026, his words relayed by the main chat, DESIGN WAITING FOR HIS LOCK-IN, not to be built
-before his yes: "If there is at least more than one routine, not just one, but more than one, then we keep the routines
+(Owner direction, 19 Dec 2026, his words relayed by the main chat; BUILT after his yes "Yes, merge it", 19 Dec 2026
+20:02 IST, on the real pictures: "If there is at least more than one routine, not just one, but more than one, then we keep the routines
 at the top, but the routines will not be expanded. They will be collapsed, but showing the name of the routine. Or maybe
 just the exercises without taking too much space. And then next can be the body part selector, also collapsed. ... if the
 user has just one routine, that is not what they will be using every single time. ... as soon as they have 2 routines,
-we can put routines on top, and then the body part selector in the way I explain it to you.") Proposed with it (main
-chat push-back): the compact list shows at most 3 routines, with "See all" for the rest, so the selector stays on the
-screen. Board frames: H53MTK8VaJbFKM5rvsyGa6, row "Workout tab: 2 routines or more".
+we can put routines on top, and then the body part selector in the way I explain it to you.") So a member with 2 saved
+routines or more, who would see the short card, SHALL see the routines first: at most 3 short rows (name, its
+exercises on one line, "Start"; "Add" for a routine with no exercises), "See all N" to show the rest ("Show fewer"
+hides them again), then "Train by body part" as one closed row with a small body drawing and a down arrow. A tap on
+that row SHALL open the 6 small tiles, the hint line and the 2-button bottom row. "New routine" and "Find a plan"
+follow. Board frames: H53MTK8VaJbFKM5rvsyGa6, sections "Body-part card: 2 equal buttons" and "Workout tab".
 
 #### Scenario: member with a saved routine
 - **WHEN** a member with 1 saved routine who trains by body part opens the Workout tab
 - **THEN** the short "Train by body part" card shows, and "My routines" with its first routine card is on the screen without scrolling
+
+#### Scenario: member with 2 saved routines or more
+- **WHEN** a member with 4 saved routines who trains by body part opens the Workout tab
+- **THEN** 3 routines show first as short rows with "Start", then "See all 4", then the closed row "Train by body part"
+
+#### Scenario: the closed row opens
+- **WHEN** that member taps "Train by body part"
+- **THEN** the 6 small tiles, the hint line and the 2 buttons "Empty workout" and "Next" show under it
 
 #### Scenario: still works: new member
 - **WHEN** a member with no routines opens the Workout tab
@@ -238,3 +257,23 @@ screen. Board frames: H53MTK8VaJbFKM5rvsyGa6, row "Workout tab: 2 routines or mo
 #### Scenario: still works: member who starts from routines
 - **WHEN** 2 of a member's previous 3 workouts started from a routine
 - **THEN** Up next stays on top and the body-part card is the slim row, as before
+
+### Requirement: Bottom row of the body-part card
+(Owner, 19 Dec 2026: "why its not symmetrical to Train by body part".) Every open body-part card (full, short, and the
+closed row once opened) SHALL end in one row of 2 buttons side by side, with the same width, the same height (50 dp)
+and the same round ends: left "Empty workout" (outline; spoken "Start empty workout"), right "Next" (filled accent;
+greyed out until a tile is ticked, then "Next (N)"). "Empty workout" SHALL stay active with no tile ticked: it needs no
+body part. Both words SHALL stay on one line at 360 dp up to text 1.3 (they shrink a little rather than wrap). The
+dimmed "Next" SHALL use the app's normal disabled look (main chat, 19 Dec 2026: keep it as it is).
+
+#### Scenario: nothing ticked
+- **WHEN** a new member opens the Workout tab
+- **THEN** the card ends in "Empty workout" and a greyed "Next", the same size, side by side
+
+#### Scenario: one part ticked
+- **WHEN** the member ticks Chest
+- **THEN** "Next (1)" lights up and "Empty workout" is unchanged
+
+#### Scenario: still works: empty workout with no tick
+- **WHEN** the member taps "Empty workout" with no tile ticked
+- **THEN** a workout opens, as "Start empty workout" did before
