@@ -1018,6 +1018,18 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
           apps/mobile/test/tryout-proof.test.ts holding one type error and one failing case: the round lists the type
           error (file:line) and the failing case in one report (scenarios "a new unit test never run alone", "a type
           error in a new test"). Remove that file in the next commit, then delete the branch.
+      Built 20 Dec 2026 (wiring only; (e) the real round is still open): CodeJobs cases in test_tryout_workflow.py,
+      CodeLaneCheck cases in test_tryout_report.py and CodeInputs cases in test_tryout_results.py, each red first,
+      green after. Build choices (the safer side each time): the plan job hands on `code` (JSON), `code_any` (any
+      code test other than journeys) and `journeys_only`; the code job runs on ubuntu-24.04 with Node 22 as ci.yml
+      does; a failed dependency install or pictures step writes every planned test to not-tried.txt ("not tried
+      (machine)"), and a failed panel build does the same for the panel specs; Playwright is installed only when
+      panel specs or the lane samples run. The report downloads `tryout-code` into code/ and `qa-journeys` into
+      code/journeys and runs `--code code`; `--lane` also runs the new code_lane_check (good samples "clean", each
+      bad sample "2 failing" naming both planted items, the panel ones in one test). Code records reach the store
+      through the new `tryout_results.py add --code-plan` (code_inputs: unit keyed on its app's changed sources,
+      panel on apps/dashboard's, worker and journey on every changed source, typecheck on the app folder), so a
+      changed source gives no match (task 2.4). Panel records are named by repo path (Playwright's config rootDir).
 
 - [ ] 2.9 Replays of the code selection rows through tryout_plan.py: TF-016, TF-028, TF-060, TF-081, TF-094; proof:
       the replay record written under this task (row, run, base, head, the test or journey the plan printed).
