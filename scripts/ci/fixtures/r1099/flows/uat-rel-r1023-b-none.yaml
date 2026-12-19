@@ -1,0 +1,80 @@
+# Sub-flow of uat-rel-r1023-a-join.yaml (R-1023 with the made-up answer "not on the list"): the Quiet list's join
+# was checked and the gym joined with the checked number, then R-950's card "Your number is not on the list" under
+# "Join <gym>" ("Become a member", 1b: "Ask the desk to add me" for an adult, "Skip for now"). NEGATIVE (1b): no
+# "Call/Contact the front desk" for an adult (under 18 only now).
+# NEGATIVE: no "Verify later"; no "Skip backup?" (the member is signed in). "Skip for now" -> (R-1059 B1) the Gym tab,
+# no setup questions. Called with TGYM and SHOT from the caller.
+# uat-rel-r917-not-on-list.yaml is not reused: its "Change" step expects the old R-917 form.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# in-view: the answer card replaces the Quiet list at the top
+- extendedWaitUntil:
+    visible: '^Your number is not on the list$'
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join ${TGYM}$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^New here\? Become a member\. Already a member\? Ask the desk to add this number\.$'
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-become"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-ask-desk"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Ask the desk to add me$"
+# in-view: the ask button sits right here, where the desk button was
+- assertNotVisible:
+    id: "verify-membership-desk"
+# in-view: the ask button sits right here, where the desk button was
+- assertNotVisible: "^Call the front desk$"
+# in-view: the ask button sits right here, where the desk button was
+- assertNotVisible: "^Contact the front desk$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Test build: no WhatsApp message\. This answer is made up\.'
+- assertNotVisible: "(?i).*verify later.*"
+- assertNotVisible:
+    id: "join-quiet-go"
+- takeScreenshot: ${SHOT}-6-not-on-list
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-skip"
+- tapOn:
+    id: verify-membership-skip
+# R-1059 (B1): the made-up proof joined, so "Skip for now" opens the app on the Gym tab: no setup questions, no
+# "Skip backup?" (signed in), no name box.
+- extendedWaitUntil:
+    notVisible:
+      id: verify-membership
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible:
+      id: "brand-opening"
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^${TGYM}$"
+- assertNotVisible: 'Kilograms or pounds[?]'
+- assertNotVisible: '^Skip backup.$'
+- assertNotVisible: 'e.g. Rahul Sharma'
+- takeScreenshot: ${SHOT}-7-gym-tab

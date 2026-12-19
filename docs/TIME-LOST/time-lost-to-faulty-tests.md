@@ -200,6 +200,7 @@ Together these 4 causes are 60 of the 83 hours.
 | TF-166 | 2026-12-19 | ci.yml check on 1a's branch (run 50488458132): the phone-test scroll lint | A quick check was not run before the push | TF-165's fix added a wait without the in-view line the scroll lint needs. The lint runs in seconds on the laptop. Fixed in effcb5c6d. | 1 | 9.6 |
 | TF-167 | 2026-12-19 | ci.yml on the combined test app (run 50489333267): the phone-test scroll lint | A quick check was not run before the push | 1b merged 1a's change into the test app and pushed without running the scroll lint on the merged code. Same fault as TF-166. The app build was green. Fixed by merging effcb5c6d (d658b3a90). | 1 | 10.0 |
 | TF-168 | 2026-12-19 | Device QA part u1023 on the combined test app (run 50486342414): 1a sign-up flow step 5 | A test expected the old landing | After Verify later the flow waited for the Gym tab door. The owner's R-1103 decision (19 Dec) lands every way out of the welcome on the Workout tab, and 1b built it. 1a's branch alone still jumps, so the flow passed there. The app was right. Fixed in e6a7c95ea: the flow taps the Gym tab first. | 2 | 15.5 |
+| TF-169 | 2026-12-20 | Device QA parts ulabtab and uf438a on the combined test app (run 50514276689) | A flow looked for something off screen | 1b's new folders step left the Workout tab scrolled, so the next lab step could not see Next (fixed in a18752427). F438's pick flow is behind its new pick screen (two pill rows); its fix is owed by the F438 chat. The app was right. | 2 | 11.0 |
 
 ## Cases with no cause found yet
 

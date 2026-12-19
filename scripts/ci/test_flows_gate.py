@@ -474,5 +474,102 @@ class FasterCheckJourneys(unittest.TestCase):
         self.assertIn("gate(base, head, rep, msgs, all_files, journeys=not robot)", src)
 
 
+# R-1099 (19 Dec 2026, TF-155 / TF-168): 5346e6704 moved every way out of sign-up from the Gym tab to the Workout tab;
+# phone flows that waited for the Gym tab's words right after sign-in, without tapping the Gym tab, went red in the
+# cloud (parts u917, u1023, unight). The fixtures are the real files: the push's -U0 diff of the 3 app files that moved
+# the landing, a diff of a file of the same push that moved none, and the flows as they were before the push.
+LANDING = Path(__file__).resolve().parent / "fixtures" / "r1099"
+TABS = ["coach", "profile", "progress", "shop", "workout"]
+TITLES = {"workout": "Workout", "shop": "Gym", "profile": "Profile"}
+
+
+def landing_sides(diff_name):
+    """path -> (removed lines, added lines) of a real -U0 diff, file by file (as flows_to_check.file_diff_sides)."""
+    out = {}
+    for part in (LANDING / diff_name).read_text(encoding="utf-8").split("diff --git ")[1:]:
+        path = part.split("\n", 1)[0].split(" b/", 1)[1].strip()
+        out[path] = F.diff_sides(part)
+    return out
+
+
+class LandingScreen(unittest.TestCase):
+    def setUp(self):
+        import landing_flows as LF
+        self.LF = LF
+        self.min_flows = LF.MIN_FLOWS
+        LF.MIN_FLOWS = 1  # the fixture keeps ONE real flow that opens the Gym tab and waits for "^My gym$"
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        for p in (LANDING / "flows").glob("*.yaml"):
+            (self.dir / p.name).write_text(p.read_text(encoding="utf-8"), encoding="utf-8")
+
+    def tearDown(self):
+        self.LF.MIN_FLOWS = self.min_flows
+        self.tmp.cleanup()
+
+    def flagged(self, diff_name="5346e6704-landing.diff"):
+        lines = F.landing_problems(landing_sides(diff_name), dirs=[self.dir], routes=TABS, titles=TITLES)
+        return {l.split(": ", 1)[1].split(" ", 1)[0] for l in lines}
+
+    def edit(self, name, old, new):
+        p = self.dir / name
+        text = p.read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        p.write_text(text.replace(old, new, 1), encoding="utf-8")
+        F._DOCS.pop(str(p), None)  # the gate parses each flow once per run
+
+    def test_the_real_5346_push_moves_the_landing_off_the_gym_tab(self):
+        old = self.LF.old_landing_tabs(landing_sides("5346e6704-landing.diff"), TABS)
+        self.assertEqual(sorted(old), ["shop"])
+        self.assertEqual(old["shop"], ["apps/mobile/src/app/_layout.tsx", "apps/mobile/src/onboarding/connectGym.ts",
+                                       "apps/mobile/src/shop/InviteScreen.tsx"])
+
+    def test_the_real_5346_push_flags_the_found_flow(self):
+        # TF-155: "^My gym$" straight after "Join and verify with WhatsApp", with no tap on the Gym tab. The other
+        # flows here are not flagged: uat-rel-r878-d-checkin.yaml taps the Gym tab before "^My gym$".
+        self.assertEqual(self.flagged(), {"uat-rel-r917-found.yaml"})
+
+    def test_a_flow_that_taps_the_gym_tab_first_is_not_flagged(self):
+        self.assertIn("uat-rel-r917-found.yaml", self.flagged())
+        self.edit("uat-rel-r917-found.yaml", "- runFlow:\n    file: sub-see.yaml\n    env:\n      FIND: \"^${TGYM}$\"",
+                  "- tapOn:\n    text: \"^Gym$\"\n    index: 0\n- runFlow:\n    file: sub-see.yaml\n    env:\n"
+                  "      FIND: \"^${TGYM}$\"")
+        got = self.flagged()
+        self.assertNotIn("uat-rel-r917-found.yaml", got)
+        # Its own tab tap now teaches "^${TGYM}$" as a Gym tab word: the none path waits for it after "Skip for now".
+        self.assertEqual(got, {"uat-rel-r1023-b-none.yaml"})
+
+    def test_the_still_right_line_lets_a_flow_pass(self):
+        self.edit("uat-rel-r917-found.yaml", "appId:", "# still right because:\nappId:")  # no reason = no pass
+        self.assertIn("uat-rel-r917-found.yaml", self.flagged())
+        self.edit("uat-rel-r917-found.yaml", "appId:", "# still right because: this build still opens the Gym tab\nappId:")
+        self.assertNotIn("uat-rel-r917-found.yaml", self.flagged())
+
+    def test_the_still_right_line_in_a_calling_flow_counts_too(self):
+        self.edit("uat-rel-r917-a-welcome-join.yaml", "appId:", "# Still right because: the found path is proven elsewhere\nappId:")
+        self.assertEqual(self.flagged(), set())
+
+    def test_a_push_that_moves_no_landing_flags_nothing(self):
+        self.assertTrue(self.flagged())  # the same flows ARE flagged by the landing push
+        self.assertEqual(self.LF.old_landing_tabs(landing_sides("5346e6704-no-landing.diff"), TABS), {})
+        self.assertEqual(self.flagged("5346e6704-no-landing.diff"), set())
+
+    def test_a_landing_moved_onto_a_tab_is_not_a_move_off_it(self):
+        sides = {"apps/mobile/src/x.ts": ("router.replace('/workout');", "router.replace('/shop');"),
+                 "apps/mobile/test/x.test.ts": ("router.replace('/shop');", "")}
+        self.assertEqual(self.LF.old_landing_tabs(sides, TABS), {"workout": ["apps/mobile/src/x.ts"]})
+        self.assertEqual(self.LF.old_landing_tabs({"apps/mobile/src/x.ts": ("// router.replace('/shop');", "")}, TABS), {})
+
+    def test_the_gate_fails_on_a_landing_problem(self):
+        lines = F.landing_problems(landing_sides("5346e6704-landing.diff"), dirs=[self.dir], routes=TABS, titles=TITLES)
+        self.assertTrue(lines)
+        got = F.gate("", "", {"files": [], "flows": {}}, [], [], jmap={}, steps={}, gone={}, fstr={}, spec_texts={},
+                     unit_texts={}, landing=lines)
+        self.assertEqual(got, lines)
+        self.assertTrue(all(l.startswith("a flow still waits for the screen the app used to land on (R-1099): ")
+                            for l in got))
+        self.assertIn("`# still right because: <reason>`", F.gate_text(got))
+
+
 if __name__ == "__main__":
     unittest.main()

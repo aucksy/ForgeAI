@@ -1,0 +1,61 @@
+# R-878 G6 (3 Dec 2026): the Gym tab's "Check in" row (a gym joined) opens the scanner on a phone with no back
+# camera (QA emulator -camera-back none). Before R-878 this crashed the app (CameraX). Now: the no-camera line
+# (ask the front desk to check you in), no camera question, and "Close the scanner" returns to the gym's home.
+# run-device-qa.sh made the run's shop gym (TCODE / TGYM) and switched the verify pop-up off (qa-plan find=off).
+# CODE and GYM are passed with -e; no `env:` default here (trap 22). Pictures rel-r878-d*.
+appId: com.mettleup.app
+---
+- runFlow:
+    file: sub-join-gym.yaml
+    env:
+      CODE: "${CODE}"
+      NAME: "QA Member"
+      GYM: "${GYM}"
+- runFlow:
+    when:
+      visible: '^Verify your gym membership$'
+    commands:
+      - back
+- runFlow:
+    file: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Gym$"
+    index: 0
+# The run's gym has a shop, so the Gym tab opens on its Shop section; "Check in" lives under "My gym"
+# (gymTab.ts gymSections). Run 47123191486 failed here: it searched the Shop list (test fault).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^My gym$'
+- tapOn: '^My gym$'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Check in$'
+- tapOn: "^Check in$"
+# in-view: the title of a page just opened
+- extendedWaitUntil:
+    visible: '^Scan the gym poster$'
+    timeout: 20000
+# in-view: the scanner fills the page under its title; its line is right there
+- extendedWaitUntil:
+    visible: '^Your phone camera is not working, so the scanner cannot start\. Ask the front desk to check you in instead\.$'
+    timeout: 15000
+- assertNotVisible: '^Allow camera$'
+# R-878 G5 (feel review rel-r878-d1): opened to CHECK IN by a member already in the gym, so the line ends at the
+# front desk: nothing about typing a code to join, and no "Type a gym code" button.
+- assertNotVisible: '.*to join.*'
+- assertNotVisible: '^Type a gym code$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Close the scanner$'
+- takeScreenshot: rel-r878-d1-checkin-no-camera
+- tapOn: '^Close the scanner$'
+# in-view: back on the gym's home, its Check in row where the member left it
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '^Check in$'
+- assertNotVisible: '^Scan the gym poster$'
+- takeScreenshot: rel-r878-d2-back-on-gym-home

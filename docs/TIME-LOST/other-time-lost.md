@@ -4,6 +4,25 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 20 Dec 2026: combined test app (1a + 1b + F438 plan B), build-1b chat (R-1082)
+- Red run qa-device 50514276689 (about 75 min, owner profile): faulty test, logged as TF-169 (flow-scroll). My new
+  lab step left the Workout tab scrolled, so the next lab step could not see Next (fixed a18752427); F438's pick flow
+  uf438a is behind its new pick screen (fix owed by the F438 chat). The app was right; See folders passed.
+- Real bug seen again: F443 "profile photo: start check failed" in unight (known, Planned on the tracker).
+- Process: 3 pushes to the combined branch each started a Preview build that would replace his test app file; I
+  cancelled all 3 (50513729934, 50514197707, 50528544131), a few minutes each. The main chat holds every rebuild
+  until the proof passes. Two pushes were first refused as behind main (R-1099) and once for a merge subject with no
+  card id; about 5 minutes.
+- Next time: a step added into a sequence ends where it started; a change that edits a screen re-runs every flow that
+  walks it before it goes into a combined app; a test-only push to a preview branch should not rebuild the owner's app
+  (proposed to the faulty-tests chat as a Preview workflow path filter).
+
+## 20 Dec 2026: F438 build chat (ca6a661a), away night (R-1088)
+- iPhone trial ios.yml 50512680114 on lab/f438-routines-first (670e1e1d4, plan B), about 105 min, red in 3 flows, none from F438 code: r731 small "Skip rest" not visible (red on main too, 50469340793); plus-life (Apple test store, after the Apple sign-in close); r985 small exercise search ("Barbell Bench Press" not visible after Hide Keyboard). f438a-pick passed. Sent to the faulty-tests chat; r985 re-run alone: 50524322520.
+- Combined round qa-device 50514276689 (preview/onboarding-1a-1b): uf438a failed twice at section (e), WRONG_TEST: since the two pill rows the body parts are pills in the list header and the flow tapped the word "Back" above the hint line. Cause: the pill-row change never re-ran uf438a (last run 17 Dec). Fixed in c3605042d (pills tapped by id); try-out round only=uf438a next. About 25 min.
+- Same round: ulabtab picktiles/pickgear/pickpart red from the 1b chat's new STEP=folders (left the tab scrolled); fixed by the 1b chat in a18752427.
+- Process: 2 option picture rounds (50504159128, 50504183025, about 45 min) for options the owner had already settled (plan B); logged in misses-log.md (ASKED-WHAT-PLAN-SETTLED).
+- Next time: a change to a screen re-runs every flow that taps that screen (here uf438a) in the same lab round.
 ## 19 Dec 2026: F438 Preview proof (fresh checker, lab/f438-proof, R-1088)
 - Try-out round 1, run 50460965042 (owner profile, about 73 min), both parts red from test faults, app right:
   (1) my new flow uat-lab-f438-proof.yaml typed into the second exercise while the rest screen ("BENCH IN USE") still
