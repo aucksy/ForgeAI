@@ -76,6 +76,8 @@ describe("R-1081 F422 (design D4): 'opening' while the app opens WhatsApp, never
     expect(opening).toContain('testID="wa-check-opening"');
     expect(opening).toContain('WA_CHECK_WORDS.opening');
     expect(opening).toContain('onStartAgain');
+    // R-874: the opening look's Start again has its own hidden test name.
+    expect(opening).toContain('testID="wa-check-opening-start-again"');
     expect(opening).not.toContain('PrimaryButton');
   });
 

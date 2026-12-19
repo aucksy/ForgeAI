@@ -106,7 +106,7 @@ export function WaCheckWaiting({ phase, start, title, body, error, openLabel, st
           <ActivityIndicator color={color.accent} />
           <Text style={{ ...heading, flex: 1 }}>{WA_CHECK_WORDS.opening}</Text>
         </View>
-        <GhostButton label={startAgainLabel} onPress={onStartAgain} />
+        <GhostButton label={startAgainLabel} onPress={onStartAgain} testID="wa-check-opening-start-again" />
       </>
     ) : phase === 'checking' ? (
       <>

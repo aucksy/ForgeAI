@@ -167,4 +167,4 @@ Build note 18: Two fixes from the 1b lab runs (19 Dec 2026, asked by the top cha
   (the phone form's and the Google part's); ticking the lower one and tapping Verify said "Please tick the box" (1b run
   50477761863, picture rel-1b-t5-after-sub-agree.png). Fix: the view makes one tick (OneTermsBox in WelcomeScreen.tsx),
   the phone form draws the one box, the Google part reads the same tick and draws none; "Continue with Google" stays
-  (D11). Test oneTermsBox.test.ts. u203's tick step needs no change. Both in one try-out round on lab/r1081-phone.
+  (D11). Test oneTermsBox.test.ts. u203's tick step needs no change. Both in one try-out round on lab/r1081-phone. (c) 19 Dec: try-out u203 PASSED (run 50481658456). uat1a then met the once-only sign-in ask after its restart (the QA stand-in makes no account; a real sign-in answers it): the flow taps Not now (5ba74431e, in-view line effcb5c6d); u1023 PASSED on its first try (run 50488527317). Open for 5.x: after the stand-in join, picture uat-1a-09 shows "Verify your membership" on My membership; confirm on the combined app that a real join shows the verified card.
