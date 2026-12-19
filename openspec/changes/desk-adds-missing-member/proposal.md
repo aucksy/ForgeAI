@@ -219,6 +219,9 @@ watch cards, qa-device.yml stand-ins, 6 tests.
 - Owner yes (0167 live): "yes, run 0167 live" (19 Dec 2026, morning IST, main chat local_3a80703d, relayed to the build
   chat). My Run click was stopped again by the auto-mode safety check; he clicked Run himself in the Supabase SQL editor
   (his personal Chrome, project hdxzqbdiokjklnypfisq, 19 Dec 2026 ~07:45 IST): "Success. No rows returned".
+- Owner yes (0168 live, R-1103 #14 real miss): "Yes" (19 Dec 2026, main chat local_3a80703d, relayed to the build chat),
+  to the main chat's question: "Change the live database so a member's first alerts are not lost? ... A. Yes (my pick).
+  The server keeps the alert and tries again for a few minutes, until the phone's address is saved."
   Read-only proof (catalog only, no member rows, ~07:50 IST): member_ask_desk 1; _join_waiting(gym, phone, member)
   has joinOpen; member_membership has deskAsk; gym_member_under18_delete calls _r1082_forget and
   _member_merged_forget; the 3 triggers exist; anon may call member_ask_desk; _r1082_forget is closed to users.

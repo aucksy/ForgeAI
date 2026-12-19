@@ -450,3 +450,15 @@ gym adds the person as a member, until the gym removes it.
 - WHEN a person reads the privacy notice after this ships
 - THEN the join photo's keep row and "What changed" say so
 
+### Requirement: A member's first alert waits for the phone's address (R-1103 #14)
+The server's member alert sender SHALL keep an alert for a member with no saved phone address open for up to 10
+minutes and send it at the first run after the address is saved. After 10 minutes with no address it SHALL close it
+as no-phone. This holds for every member alert kind (one sender).
+
+#### Scenario: the phone saves its address 46 seconds late (his 19 Dec case)
+- WHEN the desk adds a member and "you are on the list" is made before the phone has saved its address
+- THEN the alert stays open, and the sender sends it within a minute after the address is saved
+
+#### Scenario: still works: no phone at all
+- WHEN a member's alert reaches 10 minutes old with no saved address
+- THEN it is closed as no-phone and never sent, as before
