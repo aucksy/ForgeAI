@@ -20,6 +20,7 @@ import { useRestoreAsk } from '@/cloud/restoreAsk';
 import { applyQaPlan, isQaJoinProofBuild } from '@/plan/memberPlanStore';
 import { checkProblemWords, findProblemWords, firstNameOf, stateWords, whatsAppLink, type CheckStart, type FoundGym } from '@/shop/findGym';
 import { checkStatus, findGyms, noteQaFound, qaFindAnswer, setQaFind, startCheck } from '@/shop/findGymApi';
+import { setQaDesk } from '@/shop/membershipQa';
 import { deskLink, deskMessage, FRONT_DESK_WORDS, joinPageUrl, splitName, ticketErrorWords, type NotOnListAnswer } from '@/shop/frontDesk';
 import { apiAskDesk, apiClaimPhone, apiDeskRead, apiJoinTicket, apiMembership, apiNotOnList, apiPreview, apiRelink } from '@/shop/gymApi';
 import { joinFromInvite, joinGym } from '@/shop/gymActions';
@@ -1072,7 +1073,11 @@ export function applyQaFindLink(url: string | null | undefined): boolean {
       if (eq > 0) p[decodeURIComponent(part.slice(0, eq))] = decodeURIComponent(part.slice(eq + 1).replace(/\+/g, ' '));
     }
     // R-1059: the 'joinProof' stand-in reads only the made-up answer ('memberPlan' also the plan's test switch).
-    if ((applyQaPlan(p) || isQaJoinProofBuild()) && p.find) setQaFind(p);
+    const planBuild = applyQaPlan(p);
+    if ((planBuild || isQaJoinProofBuild()) && p.find) setQaFind(p);
+    // R-1103 lab proof (run 50458427235): desk=sent reached the welcome here, not app/qa-plan.tsx, so the made-up
+    // "Request sent" was never set and the live server said NO_PROOF. Same gate as qa-plan.tsx (a 'memberPlan' QA build).
+    if (p.desk) setQaDesk(p, planBuild);
     console.log(`[QA] gym-first find: ${p.find ?? 'none'}`);
     return true;
   } catch (e) {
