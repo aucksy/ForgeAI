@@ -7,6 +7,29 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## State (main chat, 19 Dec 2026 about 16:15 IST) - combined test app round 2
+
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- He sent 14 finds on the combined Preview app (R-1103..R-1105). They were routed to these chats: 1b local_8f19be78 (integrator, builds the
+  test app), F438 local_0dfe4c5f, F396 local_9d1bbf8e, planning local_2181c11d, faulty-tests local_16e560bc.
+- Live: 0167 (he clicked Run, 07:45) and 0168, the first push waits 10 min for the phone address (his "Yes", then "ran it"; read live 11:33).
+- His yeses today:
+  - "yes to all 3 checking changes" (Preview proof before any link, now a normal rule).
+  - Finish screen: one orange card on EVERY workout.
+  - The short body-part card.
+  - His own layout: with 2+ routines, routines go first as short rows, plus a collapsed "Train by body part" row, capped at 3 with "See all N".
+  - Text: normal size 1.0, dark mode.
+  - NEW HARD RULE: design-is-cloud-pictures-of-the-real-build (no drawn boards).
+- #2 (New routine had no exercises) is NOT a bug (his words, 16:10). The "Add exercise in the middle" fix is cancelled. A backlog row
+  "New routine screen works like the body-part pick screen" goes to the planning chat; removing Day type needs his own yes.
+- He said: stop passing other chats' questions or tasks to him. The main chat decides; only his calls go to him.
+- Waiting on:
+  - The F438 real dark pictures of routines-first (runs 50475988189, 50476003295), which go to him for his yes.
+  - 1b round 2c (50473860743).
+  - The 18+ box red (run 50469019191, u203 rerun 50476281025). Treat it as a SUSPECTED sign-up blocker until proven.
+  After those: the last test app build, then the link plus the PASS-only list to him.
+- The panel side (desktop bell, add-member price fix) needs the 1b panel deploy, which needs his "release". Never ask him to release.
+
 ## R-1105. Finish screen merge on every workout; short body-part card yes; welcome push came late - 19 Dec 2026
 
 He said (main chat, 19 Dec 2026, about 09:30 IST): "every workout, and yes to the short card ...Show me designs" and
