@@ -7,6 +7,16 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-1105. Finish screen merge on every workout; short body-part card yes; welcome push came late - 19 Dec 2026
+
+He said (main chat, 19 Dec 2026, about 09:30 IST): "every workout, and yes to the short card ...Show me designs" and
+"Also check attached...I received this notification very late on preview app" (screenshot: lock screen 9:30, MettleUp
+Preview, "Welcome to Crispy Curves, SimpleApps! Your plan and the gym's news are in MettleUp.", Oppo Find X9s).
+Done: F438 chat told: one orange card on every finish screen; short body-part card for members with saved routines;
+his words into the specs and Gate; trim the board (H53MTK8VaJbFKM5rvsyGa6) to the chosen designs only. 1b chat told
+(#14): find the welcome trigger and send time, check FCM priority and channel (ColorOS holds normal-priority pushes),
+fix what is ours, prove the send time live.
+
 ## R-1104. Yes to the 3 checking fixes; desk ask reaches his phone but not the desktop panel - 19 Dec 2026
 
 He said (main chat, 19 Dec 2026, morning IST): "yes to all 3 checking changes". He also said: "Also I just noticed that
