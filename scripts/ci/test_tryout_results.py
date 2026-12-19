@@ -273,5 +273,69 @@ class CountLine(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
+class CodeRecords(Repo):
+    """Task 2.4 (design A2.2 "Result key", A2.5): records for the code kinds, keyed by blobs, never by branch."""
+
+    NO_VERS = {"maestro": "", "image": "", "runtime": ""}
+
+    def setUp(self):
+        super().setUp()
+        write(self.root, "apps/mobile/test/a.test.ts", "import { a } from '../src/a';\n")
+        write(self.root, "apps/dashboard/tsconfig.json", "{}\n")
+        write(self.root, "package-lock.json", "{}\n")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-q", "-m", "two")
+        self.sha = git(self.root, "rev-parse", "HEAD")
+
+    def result(self, verdict="clean"):
+        return {"test": "apps/mobile/test/a.test.ts", "kind": "unit", "verdict": verdict, "faults": 0,
+                "first_step": "", "app": "apps/mobile", "changed": ["apps/mobile/src/a.ts"]}
+
+    def write_round(self, run_id, branch="lab/x"):
+        recs = T.code_records([self.result()], self.sha, root=self.root, mobile_key="MK")
+        return T.add(recs, run_id=run_id, attempt=1, branch=branch, sha=self.sha, date="2026-12-19", root=self.root,
+                     app_key="ROUND", maestro="2.0.10", image="img", runtime="android-34")
+
+    def ids(self):
+        return T.file_ids("unit", "apps/mobile/test/a.test.ts", self.sha, extra=["apps/mobile/src/a.ts"],
+                          root=self.root)
+
+    def test_a_unit_record_matches_a_lookup_from_another_branch(self):
+        self.write_round(501, branch="lab/x")
+        got = T.lookup("apps/mobile/test/a.test.ts", self.ids(), "MK", self.NO_VERS, root=self.root)
+        self.assertIsNotNone(got)
+        self.assertEqual((got["kind"], got["branch"], got["app_key"]), ("unit", "lab/x", "MK"))
+        self.assertEqual((got["maestro"], got["image"], got["runtime"]), ("", "", ""))
+
+    def test_a_changed_reached_source_blob_gives_no_match(self):
+        self.write_round(501)
+        write(self.root, "apps/mobile/src/a.ts", "export const a = 2\n")
+        git(self.root, "commit", "-qam", "change a")
+        self.sha = git(self.root, "rev-parse", "HEAD")
+        self.assertIsNone(T.lookup("apps/mobile/test/a.test.ts", self.ids(), "MK", self.NO_VERS, root=self.root))
+
+    def test_round_two_of_the_same_test_reads_round_2(self):
+        self.write_round(501)
+        self.write_round(502)
+        rounds = sorted((r["run_id"], r["round"]) for r in T.day_records("2026-12-19", root=self.root))
+        self.assertEqual(rounds, [(501, 1), (502, 2)])
+
+    def test_the_app_keys_of_the_code_kinds(self):
+        rev = lambda p: git(self.root, "rev-parse", f"{self.sha}:{p}")  # noqa: E731
+        self.assertEqual(T.code_app_key("apps/mobile", self.sha, root=self.root, mobile_key="MK"), "MK")
+        # apps/dashboard has no lock file of its own: the workspace root's lock installs it (task 2.4 build note).
+        self.assertEqual(T.code_app_key("apps/dashboard", self.sha, root=self.root),
+                         rev("package-lock.json") + "," + rev("apps/dashboard/tsconfig.json"))
+
+    def test_every_code_kind_gets_its_file_ids(self):
+        rs = [dict(self.result(), kind=k, test=t) for k, t in
+              (("typecheck", "apps/mobile"), ("worker", "apps/mobile/test/a.test.ts"),
+               ("panel", "apps/mobile/test/a.test.ts"), ("journey", "J-1"))]
+        recs = T.code_records(rs, self.sha, root=self.root, mobile_key="MK")
+        self.assertEqual([r["kind"] for r in recs], ["typecheck", "worker", "panel", "journey"])
+        self.assertTrue(all(r["file_ids"] and all(re.match(r"^[0-9a-f]{40}$", i) for i in r["file_ids"])
+                            for r in recs), recs)
+
+
 if __name__ == "__main__":
     unittest.main()
