@@ -359,6 +359,10 @@ appId: com.mettleup.app
       +refs/heads/main:refs/remotes/origin/main`, as ci.yml's push range) before `git merge-base origin/main HEAD`.
       Proof: test_tryout_workflow.py class DeviceQaTryoutInputs, 10 cases (red at commit 6e4604bd4: 5 failures and
       3 errors; green after: 20 tests OK). The profile case is vacuous until task 1.16 fills the calling jobs.
+      Filled (19 Dec 2026, tasks 1.16 and 1.18): five calls name a profile: android-owner and android-whole-owner
+      pass `profile: owner`, android-default and android-whole-default pass `profile: default`, and the second
+      owner call is the build-only android-app (`build_only: true`, `profile: owner`): it runs no phone, but every
+      qa-device.yml call names owner or default (test_tryout_workflow `test_try_out_profiles_are_owner_or_default_only`).
 
 - [x] 1.7 The copy layout: scripts/ci/tryout_soften.py `--out` writes `<out>/apps/mobile/qa/` (the whole qa folder),
       `<out>/.maestro/ios/` (the whole folder) and the symlinks `<out>/scripts`, `<out>/apps/mobile/app.json`,
@@ -682,6 +686,16 @@ appId: com.mettleup.app
           tryout_report.py that skips WARNED entries (the bad samples then read "clean"); the round must go red with
           the lane check naming bad.yaml. Revert that commit and push again. Proof = the red run id and the next
           green run id, written under this task.
+      Built (19 Dec 2026): round 50423205277 (6dd976908) credited the Android sample results to the iPhone sample
+      flows (both copies share step labels; a tie went to the first tried flow), so the lane check read the Android
+      samples "not tried (machine)"; round 50424036934's partial half shows the same (.maestro/ios/... (owner) and
+      (default) rows). Fixed in 3569d03f9: a result matches only flows of its own phone (owner, default: Android;
+      big, small: iPhone), a tie goes to the flow the result file is named after (test OwnPhone, 2 cases, red
+      before). The pre-push check then refused the negative push twice: test_flows_gate.py ran 127 s alone, past
+      its 120 s limit (flows_to_check read each shared step once per caller, 7717 YAML reads); fixed in 5ef4c03bb
+      (one read per file version, 87 s, same 50 cases). (d) negative round: 50448598350 on lab/tryout-lane
+      (c53664bb1 = land 5ef4c03bb + the negative commit, which also skips the new OwnPhone case). Its result and the
+      green round after the revert: see below when read.
 
 - [ ] 1.17 F438 replay round: branch lab/replay-f438a with apps/mobile/qa/uat-rel-f438a-pick.yaml and
       .maestro/ios/f438a-pick.yaml as they were at f1ea21116; proof: the round's run id and report lines.
@@ -710,7 +724,7 @@ appId: com.mettleup.app
       Chest section, line 239: T63 extendedWaitUntil lines 241-243, T64 assertVisible line 245; (r) "Barbell Back
       Squat": T332 runFlow lines 1071-1074 (section "(m) the female figure"). The live round waits for F438 on main.
 
-- [ ] 1.18 Stage 2: the whole Android run in try-out mode and its record (design A1.2 step 3 and 4; review find 3);
+- [x] 1.18 Stage 2: the whole Android run in try-out mode and its record (design A1.2 step 3 and 4; review find 3);
       proof: new cases in scripts/ci/test_tryout_workflow.py, scripts/ci/test_tryout_report.py and
       scripts/ci/test_tryout_results.py, and one real round on lab/tryout-whole.
       Spec: "A lab/ push starts a try-out round for the phone tests it touches" (scenarios "a changed Android shared
@@ -753,6 +767,26 @@ appId: com.mettleup.app
       each profile's whole run; the store holds 2 records with test "whole-android" whose file_ids equal the
       blob of that run-device-qa.sh. Then `git push origin --delete lab/tryout-whole`. Any other result: write it
       under "## Open from build" and stop.
+      Proof (19 Dec 2026), round 50424036934 on lab/tryout-whole (6a5177b51: one comment line in run-device-qa.sh).
+      Stage 1 read clean: its only stage-1 flows were the 2 Android lane samples, which --verdict-only leaves to the
+      lane check (Open from build (14)), so stage1 ran the verdict-only branch, not "no stage-1 flows" (15). Both
+      whole jobs ran, 10 shards each (0-canary plus the 9 shards of qa_shards.py; "4 shards" is the old layout, see
+      (15)). The summary has a whole verdict per flow for owner and for default (report --whole). The store's
+      results/2026-12-19/50424036934-1.json (tryout-results branch) holds 14 records, 2 of them whole-android:
+      owner "4 faults found", default "3 faults found"; both file_ids equal the blobs of the plan's whole_files at
+      6a5177b51: qa-device.yml 7ad37e31b, run-device-qa.sh 843928978, qa_label.py 0000442689 (the plan's whole_files
+      for this edit are those 3 files, not run-device-qa.sh alone). The faults, compared with strict whole runs
+      before calling them real: uat-rel-r791-b and -c (7-uat-d, both profiles; labeller: WRONG TEST start state,
+      flow a left "Edit routine" open, then the r791 life check "reopened" failed) were green on main's owner run
+      50411591019 and land's default run 50424046517: an intermittent test fault, not this change (a comment line);
+      uat-rel-r728-a (owner) also failed its first try on main's owner run 50411591019 and passed on the retry: an
+      intermittent test fault that a try-out round (no retry) shows; info-w3l1f (both profiles) is the runner's
+      information-only check, counted by a report bug fixed in 0f6f1183c (with the flow named by its folder, not by
+      the commands.json path, test WholeRealLayout red before). 9-uat-f owner went red only on the crash scan
+      (labeller APP BUG: CLIP_REDUCED "profile photo: start check failed", NativeDatabase.prepareAsync rejected;
+      not seen on main's owner run), no flow verdict. The round's report went red on the lane check only, from the
+      1.16 report bug (fixed 3569d03f9). The results line printed "12 records" for the 14 written (fixed 9a81d7f12:
+      "N records (M whole-android)", test CountLine red before). lab/tryout-whole deleted on the remote.
 
 ## 2. A2 Try-out lane for code tests (.github/workflows, scripts/ci, apps/mobile/qa)
 
@@ -2652,3 +2686,18 @@ backed up, edited in place and never committed.
   Builder's fix: `--verdict-only` and `whole_records` leave tryout-samples/ flows out (the lane check, --lane,
   still judges them); a round whose only tried flows are samples is clean for stage 1; no manifest at all is
   clean=false. Tests: test_tryout_report (2 cases), test_tryout_results (1 case), red first.
+- (15) Task 1.18 (d) proof round 50424036934 (19 Dec 2026): two expected lines did not hold. "stage1 prints
+  clean=true with no stage-1 flows": stage1 was clean, but through --verdict-only on the 2 Android lane samples.
+  "both whole jobs ran 4 shards each": each ran 10 (0-canary plus 9 shards).
+  Answer: neither is a fault of stage 2. While the lane files differ from main (every branch made from this change),
+  tryout_plan.py sets lane_changed and adds the samples to every round, so a tool edit alone still has stage-1 flows
+  (the samples) until the change is on main; (14) already makes those samples count as clean for stage 1. The shard
+  count is qa_shards.py's whole layout: 9 shards since R-1050 plus the canary (the "4 shards" text is the layout
+  before 12 Nov, docs/system-map/test-gate-cost.md), so the expected line was stale. After this change is on main,
+  a tool-edit-only round will show stage 1's "no stage-1 flows" branch and 10 whole shards per profile.
+- (16) Found reading round 50424036934 (19 Dec 2026), clear bugs fixed by the builder: the Android runner writes
+  <part>/<time>/<flow>/commands.json, while the report's tests used commands-(<flow>).json, so in a whole run every
+  file was judged as its own "flow" named by its path ("line ?"), and the runner's information-only check
+  info-w3l1f counted as a fault; the results line left the whole-android records out of its count; and
+  test_flows_gate.py passed the pre-push 120 s limit (127 s). Fixed in 0f6f1183c, 9a81d7f12 and 5ef4c03bb, each
+  test first (the last one: same 50 cases, now 87 s).
