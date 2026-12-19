@@ -777,6 +777,14 @@
    "run": 50411591019,
    "sha": "219830474db2e9ed7b2c0fd5ce5a8279eaee0a7a",
    "green_after": false
+  },
+  {
+   "flow": "real-workout-w1.yaml",
+   "part": null,
+   "date": "2026-12-19",
+   "run": 50461916241,
+   "sha": "586981c3a83064ce6d17e1e72fae73170abeb4ae",
+   "green_after": false
   }
  ],
  "nights": [
