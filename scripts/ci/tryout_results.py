@@ -313,12 +313,14 @@ def main(argv: list[str]) -> int:
     if not recs and not (whole_android and whole):
         print("try-out results: no records to keep")
         return 0
-    rel = add(recs, run_id=opt("--run-id"), attempt=opt("--attempt", "1"), branch=opt("--branch", ""),
+    # the whole-android records are made here, so the count line below names them too
+    extra = whole_records(whole, json.loads(opt("--whole-files", "[]")), opt("--sha", "")) \
+        if whole_android and whole else []
+    rel = add(list(recs) + extra, run_id=opt("--run-id"), attempt=opt("--attempt", "1"), branch=opt("--branch", ""),
               sha=opt("--sha", ""), date=opt("--date"), app_key=opt("--app-key", ""), maestro=opt("--maestro", ""),
               image=opt("--image", ""), runtime=opt("--runtime", ""),
-              minutes=(json.loads(opt("--minutes")) if opt("--minutes") else _jobs_minutes(opt("--jobs"))),
-              whole_android=whole_android, whole=whole, whole_files=json.loads(opt("--whole-files", "[]")))
-    print(f"try-out results: {len(recs)} records in {rel}")
+              minutes=(json.loads(opt("--minutes")) if opt("--minutes") else _jobs_minutes(opt("--jobs"))))
+    print(f"try-out results: {len(recs) + len(extra)} records ({len(extra)} whole-android) in {rel}")
     return 0
 
 

@@ -240,5 +240,38 @@ class PlanWiring(unittest.TestCase):
         self.assertNotRegex(src, re.compile(r"refuse = lambda path: None\s+# noqa: E731  \(task 1.13"))
 
 
+class CountLine(unittest.TestCase):
+    """The "N records" line counts the whole-android records too (round 50424036934 printed only the flow records)."""
+
+    def test_main_counts_the_whole_android_records(self):
+        import contextlib
+        import io
+        from unittest import mock
+        tmp = tempfile.mkdtemp()
+        try:
+            rec = {"test": "apps/mobile/qa/uat-x.yaml", "kind": "android", "profile": "owner", "verdict": "clean",
+                   "faults": 0, "first_step": ""}
+            for name, data in (("recs.json", [rec]), ("whole.json", [dict(rec, profile="default")])):
+                with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
+                    json.dump(data, f)
+            two = [{"test": "whole-android", "profile": "owner"}, {"test": "whole-android", "profile": "default"}]
+            seen = {}
+
+            def fake_add(recs, **kw):
+                seen["recs"] = recs
+                return "results/2026-12-19/1-1.json"
+
+            out = io.StringIO()
+            with mock.patch.object(T, "add", fake_add), mock.patch.object(T, "whole_records", lambda *a, **k: two), \
+                    contextlib.redirect_stdout(out):
+                T.main(["x", "add", "--records", os.path.join(tmp, "recs.json"), "--run-id", "1", "--whole",
+                        os.path.join(tmp, "whole.json"), "--whole-android", "true", "--whole-files", "[]"])
+            self.assertEqual(len(seen["recs"]), 3)
+            self.assertIn("try-out results: 3 records (2 whole-android) in results/2026-12-19/1-1.json",
+                          out.getvalue())
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
 if __name__ == "__main__":
     unittest.main()
