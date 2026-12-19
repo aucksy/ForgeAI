@@ -11,7 +11,7 @@
 #  4. "Join and verify with WhatsApp". Design D4 (waCheckPhase.ts): the card shows the opening look for 4,000 ms or
 #     while the app is away, and never the send look's big button in those first seconds.
 #     Test names: opening look = wa-check-opening; the send look's button = wa-check-waiting-open.
-#     No made-up answer here: the tap asks the live server for a code for a made-up number (+91 90000 01081), as
+#     No made-up answer here: the tap asks the live server for a code for a made-up number (P1A, below), as
 #     ios-r866-verify.yaml does; nothing is ever sent to that number.
 #     The app then opens wa.me: the cloud phone has no WhatsApp app, so a browser, an "Open with" picker or nothing
 #     comes up. When something opens over the app at once, the opening look may be in front for too short a moment
@@ -35,6 +35,9 @@
 # in step 5; whether "Loading your gym…" lasts long enough to be caught in step 6.
 # Ends on the restore screen's phone step with the stand-in sign-in marked lost; the next flow in part u1023
 # (uat-rel-r1023-c-offline.yaml STEP=sign) starts from a fresh install (clearState).
+# P1A = this try's own made-up number, 9000 + 6 digits from the clock (run-device-qa.sh, part u1023). The live
+# server allows a number only a few tries a day; one fixed number (9000001081) shared by every run went red on
+# "This number was tried too many times today" (run 50473860743, 18 Dec 2026). Nothing is ever sent to it.
 # No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -133,15 +136,15 @@ appId: com.mettleup.app
 - tapOn:
     id: "join-quiet-phone"
 - eraseText: 15
-- inputText: "9000001081"
+- inputText: "${P1A}"
 - runFlow:
     when:
-      notVisible: "^9000001081$"
+      notVisible: "^${P1A}$"
     commands:
       - tapOn:
           id: "join-quiet-phone"
       - eraseText: 15
-      - inputText: "9000001081"
+      - inputText: "${P1A}"
 - hideKeyboard
 - runFlow:
     file: sub-see-id.yaml
@@ -244,7 +247,7 @@ appId: com.mettleup.app
       CODE: "${TCODE}"
       FIRST: "Sita"
       LAST: "Sharma"
-      PHONE: "9000001081"
+      PHONE: "${P1A}"
 # Open the app afresh, so the Gym part draws for the first time in this run of the app (its wait starts then).
 - launchApp:
     stopApp: true
