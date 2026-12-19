@@ -192,6 +192,7 @@ Together these 4 causes are 60 of the 83 hours.
 | TF-155 | 2026-12-19 | Device QA parts unight, u1023, u917 (runs 50453876826, 50455661816, 50455645846, 1b test app) | A test expected the old screen | The found-member phone flow still waited for the Gym tab after a verified join; 1b lands the member on the Workout tab with the verified card, as designed. The app was right. Fixed in 451dd938b: the flow checks the card, then opens the Gym tab. | 3 | 118.8 |
 | TF-156 | 2026-12-19 | Device QA part uf438a (run 50459667111; run 50455645846 is counted in TF-155, 1b test app) | A new test was not run before it was used | The F438 pick flow tapped the first of two "Close" elements, the full-screen backdrop, whose centre lies on the demo sheet, so the demo never closed. The app was right. Fixed in 7413f5839: tap the X by its test name. | 1 | 16.3 |
 | TF-157 | 2026-12-19 | Device QA part uf438a (run 50461420375, 1b test app lab) | A new test was not run before it was used | The F438 pick flow tapped the New exercise form's X by an old name (new-close); the form's X is new-close-2. The app was right. Fixed in 3a5c98bf7: tap new-close-2. | 1 | 60.7 |
+| TF-159 | 2026-12-19 | ci.yml on main (run 50461623733): the fault log's own unit test | A quick check was not run before the push | My fault-log commit listed one red run in two rows; the fault log's unit test refuses that. Fixed in 32622f997. | 1 | 3.3 |
 
 ## Cases with no cause found yet
 
