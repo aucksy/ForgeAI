@@ -1,0 +1,21 @@
+# R-917 scenarios A and D on a NEW phone with the gym's code waiting. Run by part u917 (a, d, dk) and part u1014 with
+# the run's shop gym (TCODE / TGYM), FIND = found | none (the QA build's made-up WhatsApp answer, said on screen) and
+# SHOT = picture prefix.
+# R-1059 (15 Dec 2026, D1): the welcome's old gym-first join screen ("Your name", "Join gym", then "Verify your gym
+# membership") was removed in e08bbe465: a new phone with a code now signs in ("Sign in to join <gym>") and joins on
+# the Quiet join screen, which waits for the WhatsApp proof. uat-rel-r1023-a-join.yaml proves exactly that path with
+# the same TCODE / TGYM / FIND / SHOT, so this file only runs it (one path, one set of checks):
+#  FIND=found: "Opening <gym>…" -> the Gym tab with the stand-in plan, no setup questions (uat-rel-r917-found.yaml).
+#  FIND=none: "Your number is not on the list" under "Join <gym>", "Skip for now" -> the Gym tab, no setup questions
+#  (uat-rel-r1023-b-none.yaml). Both end with the phone in the gym and the number 9876500002 proved (made up), which
+#  uat-rel-r966-profile-number.yaml, uat-rel-r917-controls.yaml and part u1014 build on.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow:
+    file: uat-rel-r1023-a-join.yaml
+    env:
+      TCODE: "${TCODE}"
+      TGYM: "${TGYM}"
+      FIND: "${FIND}"
+      SHOT: "${SHOT}"

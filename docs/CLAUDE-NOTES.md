@@ -7,6 +7,12 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## State (main chat, 19 Dec 2026 night) - he is asleep, "take all decisions yourself"
+- Test app link sent (3d219bd2b, 14:55 UTC build): 33 PASS, 1 FAIL (1-routine card cut off at his settings), 11 untested, 2 need panel deploy. Faulty reds TF-167 (~10 min), TF-168 (~16 min), F438 lab 50490143107 (~11 min), all told to him.
+- His yes 19 Dec ~20:02 IST "Yes, merge it" (body-part card, 2 equal buttons). He then asked F438 for routines-section options and picked plan B (routines first, closed "Train by body part" card) in the F438 chat.
+- My decision (night): the 1b chat builds the combined Preview ONCE on 7443b1cee+ only after phone round 50514276689 is green and a fresh proof agent passes plan B (1 routine, 2+ routines, See folders, his settings). Then the morning link with PASS and "untested, try it" lists.
+- After his "looks good": 5.x long cloud tests, iPhone build. Panel deploy and F396 live wait for his "release".
+
 ## State (main chat, 19 Dec 2026 about 16:15 IST) - combined test app round 2
 
 Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
