@@ -217,6 +217,7 @@ appId: com.mettleup.app
           visible: "^Chest$"
           timeout: 10000
           optional: true  # then sub-see
+      # removed-check: the empty routine page steps went (main chat, 19 Dec 2026: not a bug, redesigned later)
       - runFlow:
           file: sub-see.yaml
           env:
@@ -257,16 +258,19 @@ appId: com.mettleup.app
       - tapOn:
           id: "pick-chip-back"
       # in-view: the list scrolls to the new Back section
+      # removed-check: the empty routine page steps went (main chat, 19 Dec 2026: not a bug, redesigned later)
       - extendedWaitUntil:
           visible: "^Back$"
           timeout: 10000
       - waitForAnimationToEnd:
           timeout: 3000
       - takeScreenshot: lab-tab-pick-back-${TAG}
+      # removed-check: the empty routine page steps went (main chat, 19 Dec 2026: not a bug, redesigned later)
       - runFlow:
           file: sub-see.yaml
           env:
             FIND: '^All equipment$'
       - waitForAnimationToEnd:
           timeout: 3000
+      # removed-check: the empty routine page steps went (main chat, 19 Dec 2026: not a bug, redesigned later)
       - takeScreenshot: lab-tab-pick-back-top-${TAG}
