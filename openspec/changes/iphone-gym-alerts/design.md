@@ -61,7 +61,7 @@
 - D6 The ask (L1): a new `ensureGymNoticePermission()` in workoutAlerts.ts. Android: calls `ensureAlertPermission()`
   (unchanged). iPhone: the same ask as `ensureRestAlertPermission()`'s iPhone branch (alerts and sound, no badge),
   sharing its once-per-run flag, so one app run never asks twice. After the ask, it calls the push save. The 5 call
-  sites (GymFirstJoin.tsx:193, gymFirstApi.ts:397, InviteScreen.tsx:191, GymSettings.tsx:125,167) call it instead of
+  sites (19 Dec 2026, 1b F450: the desk request ask in frontDesk.ts and GymSettings.tsx:125,167; the 3 join asks are gone) call it instead of
   `ensureAlertPermission()`. A member who allowed rest alerts before is not asked again; their address is saved.
 - D7 The address on iPhone: pushToken.ts loads expo-notifications on iPhone too (as `NI()` does), drops the 2 Android
   gates, keeps Android's channel setup Android-only, and saves with `apiSavePushToken(key, token, Platform.OS === 'ios'

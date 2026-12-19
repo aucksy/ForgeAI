@@ -606,6 +606,35 @@ Other side: no panel change. The desk's actions reach the member as in "Other si
 place changes (note tap and next open: the Workout tab with the card).
 
 
+## Finds from the combined Preview app (R-1103, added 19 Dec 2026)
+
+His test of the combined Preview app (1a + 1b) on 19 Dec 2026 found 12 things (docs/CLAUDE-NOTES.md R-1103). Six
+belong to 1b. The rows are F447, F450, F451, F452, F453 and F457 on the tracker.
+
+- P1 F447 landing (R-1103 #1, #9). Every welcome exit lands on the Workout tab. `finishOnGymTab` no longer picks the
+  Gym tab; the request card stays on the Gym tab. Cause of the jump to find in the build: a second `router.replace`
+  to the Gym tab after the first draw (the `landOnGym` flag read late). The fix sets the tab before the first draw.
+  R-1059 B1 was an engineering note, not his words; his 19 Dec words replace it. A verify from a Gym tab card and a
+  check-in poster join keep their place.
+- P2 F450 the notifications question (R-1103 #4). The 3 join call sites ask no more. The desk request asks right after
+  it sends, under "Your request is with {gym}". Everyone else is asked by the workout's rest alert ask (the first
+  workout) or the Gym settings switch. Why: the question then comes with a reason the member just read. This changes
+  #108 item 2 ("right after the member joins"). F444 (iPhone) follows the same moments (its Gate line, 19 Dec 2026).
+- P3 F457 (R-1103 #12). The "Last step: remove the MettleUp icon" sheet goes. After a pinned logo the sheet closes
+  and `tell()` shows "{gym} is on your home screen." The not-added and blocked states stay.
+- P4 F452 (R-1103 #6). The bill (`JourneyBill`) shows only on the plan step and after. `sale.plan` starts empty unless
+  the request carries the person's plan (the join page answer). Cause of the 1,200 + 500 to find in the build: the
+  sale's default plan is the gym's first plan.
+- P5 F453 (R-1103 #7, part 1). The photo row moves from "More details" to the name step, under the name box. From a
+  join request with a photo, the form reads it once (`owner_join_photo`, as `JoinPhoto.tsx`), turns it into a blob
+  and treats it as a desk photo (saved by `saveMemberPhoto` after the member saves). Part 2 (ask the member for a
+  photo) is its own change, ask-member-for-photo (F454).
+- P6 F451 (R-1103 #5). A bug against the requirement "The member asks the desk from the app". The build finds the
+  cause from the cloud phone log and the server answer and fixes it; no plan change.
+
+Who sees what for P1-P5: the member sees P1-P3 and P5's join photo only on the panel; the desk sees P4 and P5. Other
+side: P2's desk request still reaches the panel as before (requirement "The desk sees the request").
+
 ## Spec preamble (desk-request, moved here 18 Dec 2026 for openspec --strict)
 
 # desk-request

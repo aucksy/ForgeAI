@@ -288,9 +288,9 @@ When a member's gym membership becomes verified, the app SHALL open the Workout 
 - WHEN the desk added her and Sita taps "Try again" on the Gym tab's "Your request is with the Crispy Curves desk" card
 - THEN she stays on the Gym tab and sees her plan; no card shows on the Workout tab
 
-#### Scenario: still works: Skip for now opens the Gym tab
+#### Scenario: Skip for now opens the Workout tab (F447, R-1103 #9)
 - WHEN her number is not on the list and Sita taps "Skip for now" on the welcome
-- THEN the app opens the Gym tab with her request card, as today (R-1059 B1)
+- THEN the app opens the Workout tab with no other tab drawn first, and the Gym tab keeps her request card
 
 #### Scenario: still works: a gym reminder tap opens the Gym tab
 - WHEN Sita taps a "Your plan ends soon" reminder from her gym
@@ -300,9 +300,9 @@ When a member's gym membership becomes verified, the app SHALL open the Workout 
 - WHEN Sita joins on the check-in poster and verifies
 - THEN the check-in opens, as today
 
-#### Scenario: still works: no gym after the welcome
-- WHEN a new member finishes the welcome with no gym
-- THEN the Gym tab door opens, as today (R-1060)
+#### Scenario: no gym after the welcome (F447)
+- WHEN a new member finishes or skips the welcome with no gym
+- THEN the app opens the Workout tab, and the Gym tab shows its door when she opens it
 
 ### Requirement: No watch welcome screen, one watch offer look (F446)
 The app SHALL show the welcome at first open with no "We found your watch" screen and no wait for the watch. Both watch offers SHALL stay, in the approved look "design B, short", and each card SHALL always have a button that closes it.
@@ -351,3 +351,103 @@ The app SHALL show the welcome at first open with no "We found your watch" scree
 #### Scenario: still works: erase all data
 - WHEN the member erases all data
 - THEN the welcome shows at once with the erased bar
+
+### Requirement: Every welcome exit lands once on the Workout tab (F447)
+Every way out of the welcome (sign-in done or skipped, verify done, Skip for now, Verify later, no gym) SHALL open the
+Workout tab once, with no other tab drawn first. A verify started from a Gym tab card and a check-in poster join keep
+their own place. His words (R-1103 #1, #9) replace design note R-1059 B1.
+
+#### Scenario: sign-in skipped (owner's case F447)
+- WHEN Sita skips the sign-in on the welcome and finishes it
+- THEN the app opens the Workout tab, and no WhatsApp verify screen shows
+
+#### Scenario: no jump between tabs
+- WHEN any welcome exit runs
+- THEN the first tab the app draws after the welcome is the Workout tab, and the Gym tab is not drawn before it
+
+#### Scenario: still works: the Gym tab card still offers the verify
+- WHEN Sita skipped the verify and opens the Gym tab later
+- THEN the Gym tab shows "Verify your membership" (or her request card), as today
+
+### Requirement: The notifications question comes when the app promises to tell (F450)
+The app SHALL NOT show the phone's "Allow notifications" question at a gym join or a verify. With "Messages from my
+gym" on, it SHALL show it once, right after "Ask the desk to add me" sends. The workout's rest alert ask and the Gym
+settings switch stay as they are. After "Allow" at any ask, the app saves the push address in the same session.
+
+#### Scenario: verify done (owner's case F450)
+- WHEN Sita verifies her number with WhatsApp and her membership is found
+- THEN no "Allow notifications" question shows, and the Workout tab opens with the verified card
+
+#### Scenario: the desk request is sent
+- WHEN Sita taps "Ask the desk to add me", the request is sent, and Android can still ask
+- THEN "Your request is with {gym}" shows first, then the phone's question shows once
+
+#### Scenario: allowed at the first workout
+- WHEN Sita allows notifications at the workout's rest alert ask, with "Messages from my gym" on
+- THEN the app saves her push address in the same session
+
+#### Scenario: said no
+- WHEN Sita taps "Don't allow"
+- THEN nothing breaks, no address is saved, and the Gym tab shows gym messages when the app opens
+
+#### Scenario: still works: the Gym settings switch
+- WHEN Sita turns "Messages from my gym" on in Gym settings
+- THEN the phone's question shows if Android can still ask, as today
+
+### Requirement: Add member shows the bill only from the plan step (F452)
+The panel's add-member steps SHALL show the bill (plan price, joining fee, total) only on the plan step and the steps
+after it, and only once a plan is picked. A plan SHALL be picked for the desk only when the person picked one in the
+app or on the join page. The amounts SHALL be that plan's own.
+
+#### Scenario: added from a "joined the app" alert (owner's case F452)
+- WHEN the owner adds a person from the "joined MettleUp" alert, and the person picked no plan
+- THEN the number and name steps show no bill, and the plan step shows no plan picked with "Pick a plan to see the bill."
+
+#### Scenario: the person picked a plan on the join page
+- WHEN the owner adds a person who picked "Quarterly" on the join page
+- THEN the plan step shows "Quarterly" picked, and the bill shows that plan's price, its joining fee and their total
+
+#### Scenario: a plan with no joining fee
+- WHEN the picked plan has no joining fee
+- THEN the bill shows no joining fee row
+
+#### Scenario: still works: Sell membership
+- WHEN the owner sells a plan to a member who is on the list already
+- THEN the "Sell membership" sheet works as today
+
+### Requirement: The photo row sits on the name step (F453)
+The add-member name step SHALL show "Photo (optional)" with "Take photo" (the camera sheet, which also offers "Upload
+a photo"). When the desk adds a person from a join request that has a photo, the photo SHALL show there already and
+save with the member; the desk can change or remove it.
+
+#### Scenario: no photo yet (owner's case F453)
+- WHEN the owner reaches the name step for a person with no photo
+- THEN "Photo (optional)" shows with "Take photo" under the name box
+
+#### Scenario: the person added a photo on the join page
+- WHEN the owner adds a person from their join request, and they added a photo there
+- THEN the name step shows that photo with "Change photo" and "Remove", and the member is saved with it
+
+#### Scenario: the join photo cannot be read
+- WHEN the photo is older than 30 days, the server does not answer, or the gym keeps no photos
+- THEN the row shows "Take photo" (or no row when the gym keeps no photos), and nothing else is said
+
+#### Scenario: still works: the photo did not save
+- WHEN the member saves but the photo does not
+- THEN "{name} is added, but the photo was not saved." shows, as today
+
+### Requirement: No "remove the MettleUp icon" pop-up (F457)
+After Android adds the gym's logo, the app SHALL close the pop-up and show the short line "{gym} is on your home
+screen." It SHALL NOT show the steps to remove the MettleUp icon. His words (R-1103 #12) are the removal yes.
+
+#### Scenario: the logo is added (owner's case F457)
+- WHEN Sita taps "Add to home screen" and then Add on Android's question
+- THEN the pop-up closes, "Crispy Curves is on your home screen." shows for a moment, and no second pop-up shows
+
+#### Scenario: still works: not added or blocked
+- WHEN Sita taps Cancel on Android's question, or her phone blocks it
+- THEN "Not added" or "Your phone stopped it" shows, as today
+
+#### Scenario: still works: Settings adds the logo
+- WHEN Sita taps "Gym logo on my home screen" in Settings, then Your gym
+- THEN Android's question shows, and after Add the same short line shows

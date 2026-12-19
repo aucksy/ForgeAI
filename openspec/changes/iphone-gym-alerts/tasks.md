@@ -35,8 +35,8 @@ fix. Nothing heavy on this laptop: tests run in GitHub Actions.
 
 - [ ] 2.1 `src/tracker/services/workoutAlerts.ts`: `ensureGymNoticePermission()` (D6), sharing the iPhone once-per-run
   flag with `ensureRestAlertPermission()`; then the push save. Replace `ensureAlertPermission()` at
-  `src/onboarding/components/GymFirstJoin.tsx:193`, `src/onboarding/gymFirstApi.ts:397`,
-  `src/shop/InviteScreen.tsx:191`, `src/components/settings/GymSettings.tsx:125` (not :167, the reminders switch: R5).
+  the desk request ask that 1b task 8.2 adds in `src/shop/frontDesk.ts` (1b removed the 3 join asks: F450),
+  and `src/components/settings/GymSettings.tsx:125` (not :167, the reminders switch: R5).
 - [ ] 2.2 `src/shop/pushToken.ts` (D7): load expo-notifications on iPhone, drop the 2 Android gates, Android channel
   setup stays Android-only, save with the platform; "allowed" on iPhone = `iphoneAlertPermission().granted === true`.
 - [ ] 2.3 Open-app banner (D8) in the iPhone handler (workoutAlerts.ts:275-292) and the tap route reader (D9) in
