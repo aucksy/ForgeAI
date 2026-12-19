@@ -46,7 +46,7 @@ export function KgHeroCard({
   const linkColor = onEmber ? color.onEmber : color.accent;
   const body = (
     <>
-      <View accessible accessibilityRole="header" testID="kg-hero-big" accessibilityLabel={`${hero.label}: ${hero.big}. ${hero.line}${hero.lastLine && !lastLink ? ` ${hero.lastLine}.` : ''}`}>
+      <View accessible accessibilityRole="header" accessibilityLabel={`${hero.label}: ${hero.big}. ${hero.line}${hero.lastLine && !lastLink ? ` ${hero.lastLine}.` : ''}`}>
         <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: muted }}>{hero.label}</Text>
         <Text
           numberOfLines={1}

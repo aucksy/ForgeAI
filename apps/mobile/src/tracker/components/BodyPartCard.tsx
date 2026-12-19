@@ -27,14 +27,14 @@ const SLIM_LINE = 'Pick body parts for a different workout';
 const SHORT_HEADING = 'Train by body part';
 const SHORT_HINT = 'Tick one or more body parts, then tap Next.';
 
-function Tile({ part, figure, checked, onPress, small = false }: { part: Part; figure: BodyFigure; checked: boolean; onPress: (p: Part) => void; small?: boolean }) {
+function Tile({ part, figure, checked, onPress, small = false, testID }: { part: Part; figure: BodyFigure; checked: boolean; onPress: (p: Part) => void; small?: boolean; testID: string }) {
   return (
     <Pressable
       onPress={() => onPress(part)}
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
       accessibilityLabel={PART_LABEL[part]}
-      testID={`body-part-${part}`}
+      testID={testID}
       style={({ pressed }) => ({
         flexBasis: '30%',
         flexGrow: 1,
@@ -84,13 +84,13 @@ function Tile({ part, figure, checked, onPress, small = false }: { part: Part; f
   );
 }
 
-function StartEmptyLink({ onPress }: { onPress: () => void }) {
+function StartEmptyLink({ onPress, testID }: { onPress: () => void; testID: string }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel="Start empty workout"
-      testID="body-part-start-empty"
+      testID={testID}
       style={({ pressed }) => ({ minHeight: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
     >
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accentBright }}>Start empty workout</Text>
@@ -111,8 +111,8 @@ export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 's
   const full = size === 'full' || open;
   // One tile set and one link for every size, so each control is written (and named) once.
   const tileRow = (small: boolean) =>
-    PART_ORDER.map((p) => <Tile key={p} part={p} figure={figure} checked={parts.includes(p)} onPress={onTile} small={small} />);
-  const startLink = <StartEmptyLink onPress={onStartEmpty} />;
+    PART_ORDER.map((p) => <Tile key={p} part={p} figure={figure} checked={parts.includes(p)} onPress={onTile} small={small} testID={`body-part-${p}`} />);
+  const startLink = <StartEmptyLink onPress={onStartEmpty} testID="body-part-start-empty" />;
 
   if (size === 'short') {
     // F438 (owner yes 19 Dec 2026, board H53MTK8VaJbFKM5rvsyGa6): heading and "Start empty workout" on one row, 6 small
