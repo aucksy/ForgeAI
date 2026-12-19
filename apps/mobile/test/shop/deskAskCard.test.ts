@@ -44,9 +44,10 @@ describe('E12 Gym tab while her desk request waits (owner case F426)', () => {
     expect(v.tone).toBe('none');
   });
 
-  it('the buttons\' words are final: Try again, Trying again…, Use a different number', () => {
-    expect(COME_BACK_WORDS.tryAgain).toBe('Try again');
-    expect(COME_BACK_WORDS.tryingAgain).toBe('Trying again…');
+  it('the buttons\' words are final: Refresh, Refreshing…, Use a different number (R-1103 #5)', () => {
+    // Owner, 19 Dec 2026: "I went to the try again screen" on a request that WAS sent. A waiting request says Refresh.
+    expect(COME_BACK_WORDS.refresh).toBe('Refresh');
+    expect(COME_BACK_WORDS.refreshing).toBe('Refreshing…');
     expect(FRONT_DESK_WORDS.useAnother).toBe('Use a different number');
   });
 
@@ -168,9 +169,10 @@ describe('MembershipCard.tsx (source: no screen renderer in these tests)', () =>
     expect(c).toMatch(/\{deskWaiting \? \(\s*<View/);
   });
 
-  it('Try again reads the request (apiDeskRead), says "Trying again…" and is off while it runs; a second tap does nothing', () => {
+  it('Refresh reads the request (apiDeskRead), says "Refreshing…" and is off while it runs; a second tap does nothing', () => {
     expect(c).toContain('deskTryAgainStep(await apiDeskRead(link.memberKey))');
-    expect(c).toContain('label={deskReading ? COME_BACK_WORDS.tryingAgain : COME_BACK_WORDS.tryAgain}');
+    expect(c).toContain('label={deskReading ? COME_BACK_WORDS.refreshing : COME_BACK_WORDS.refresh}');
+    expect(c).not.toContain('COME_BACK_WORDS.tryAgain');
     expect(c).toContain('disabled={deskReading}');
     expect(c).toMatch(/if \(deskBusy\.current\) return;/);
   });

@@ -114,12 +114,16 @@ describe('Back on the card (design E10, F426)', () => {
 
 describe('the screens draw it (source checks; both phones share this code)', () => {
   const src = (rel: string): string => readFileSync(path.resolve(__dirname, '../../src', rel), 'utf8');
-  it('the card: the ask button, its busy label, the small line; Try again says "Trying again…" while it reads', () => {
+  it('the card: the ask button, its busy label, the small line; the sent request says Refresh ("Refreshing…" while it reads)', () => {
     const v = src('shop/VerifyMembership.tsx');
     expect(v).toContain('testID="verify-membership-ask-desk"');
     expect(v).toContain('const askLabel = asking ? FRONT_DESK_WORDS.sending : FRONT_DESK_WORDS.askDesk;');
     expect(v).toContain('FRONT_DESK_WORDS.askWhat(gymName)');
-    expect(v).toContain('label={reading ? COME_BACK_WORDS.tryingAgain : COME_BACK_WORDS.tryAgain}');
+    // R-1103 #5: a SENT request is waiting, nothing failed: Refresh, never Try again (old line read as a failure).
+    expect(v).toContain('label={reading ? COME_BACK_WORDS.refreshing : COME_BACK_WORDS.refresh}');
+    expect(v).not.toContain('label={reading ? COME_BACK_WORDS.tryingAgain : COME_BACK_WORDS.tryAgain}');
+    // Negative: the offline card (a real failure) keeps Try again.
+    expect(v).toContain('label={reading || asking ? COME_BACK_WORDS.tryingAgain : COME_BACK_WORDS.tryAgain}');
     expect(v).toContain('disabled={reading}');
     expect(v).toContain('show={notOnListShow({');
   });

@@ -1,15 +1,15 @@
 /**
  * R-77 (owner, 22 Oct 2026), changed by onboarding-signup-fixes D7 (F423): after the first workout finished
  * since this phone first saw the gym link (phone or watch; never during sign-up or right after joining) — and
- * once the gym's welcome opening has gone — a pop-up offers the gym's logo for the home screen (Android asks before adding it), then
- * shows how to take the ForgeAI icon off the home screen (Android never lets an app remove its own
- * icon: gymIconWords.ts). Offered once per gym ("Not now" too); Settings → Your gym keeps "Add to
+ * once the gym's welcome opening has gone — a pop-up offers the gym's logo for the home screen (Android asks before adding it).
+ * Once the icon is on the home screen the pop-up closes: no second page about the MettleUp icon (R-1103 #12, owner 19 Dec
+ * 2026: "They can do it themselves"). Offered once per gym ("Not now" too); Settings → Your gym keeps "Add to
  * your home screen". Lives beside the opening in the root layout, outside the re-drawn screens, so
  * the join's re-draw never loses it.
  *
- * Review fixes: Android's "asked" only means its question was shown, so the remove step comes only
- * once the gym's icon is really pinned (checked when the app comes back from Android's question) —
- * a member who tapped Cancel is never told to take the ForgeAI icon off. And when the gym lets this
+ * Review fixes: Android's "asked" only means its question was shown, so the pop-up closes only once
+ * the gym's icon is really pinned (checked when the app comes back from Android's question); a member
+ * who tapped Cancel sees "Not added". And when the gym lets this
  * phone go (the tab disappears), the member is told why.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -30,6 +30,7 @@ import {
   shortcutOffered,
 } from './gymShortcut';
 import { GYM_ICON_WORDS as W, UNLINKED_TITLE } from './gymIconWords';
+import { askGymMessages } from './gymMessagesAsk';
 import { shouldOfferGymIcon } from './gymIconOfferRule';
 import { useGymShop } from './gymStore';
 import { useVerifyPrompt } from './verifyPrompt';
@@ -39,8 +40,8 @@ import { lastFinishedAt, linkSeenAt, useWorkoutDone } from './workoutDone';
 /** After the opening goes, wait this long (the screens settle) before the pop-up comes up. */
 const AFTER_OPENING_MS = 500;
 
-/** add: the offer · confirm: Android's question is up · remove: pinned, take ForgeAI's off · notAdded · blocked: the phone stopped the question (R-780). */
-type Step = 'add' | 'confirm' | 'remove' | 'notAdded' | 'blocked';
+/** add: the offer · confirm: Android's question is up · notAdded · blocked: the phone stopped the question (R-780). Pinned: the sheet closes (R-1103 #12). */
+type Step = 'add' | 'confirm' | 'notAdded' | 'blocked';
 
 export function GymIconOfferHost() {
   const [queued, setQueued] = useState<GymLink | null>(null);
@@ -78,8 +79,9 @@ export function GymIconOfferHost() {
       if (!shouldOfferGymIcon({ linkSeen: seen, lastFinished: last })) return;
       const now = useGymShop.getState().link;
       if (!now || now.joinCode !== linkCode) return;
-      // Already offered for this gym: nothing queued, so the verify prompt is not held for nothing.
-      if (await shortcutOffered(linkCode)) return;
+      // Already offered for this gym: nothing queued, so the verify prompt is not held for nothing. F450: the first
+      // finished workout is the notification question's moment (once per install; askGymMessages keeps the mark).
+      if (await shortcutOffered(linkCode)) return void askGymMessages('workout');
       if (live && !offerBusy.current) setQueued(now);
     })().catch((e: unknown) => console.warn('[ForgeErr] gym icon: look for a finished workout', e));
     return () => {
@@ -123,6 +125,7 @@ export function GymIconOfferHost() {
       if (useGymTheme.getState().opening) return;
       if (!canAddGymShortcut(queued)) {
         setQueued(null);
+        void askGymMessages('workout');
         return;
       }
       void shortcutOffered(queued.joinCode).then((done) => {
@@ -147,6 +150,12 @@ export function GymIconOfferHost() {
     return () => useVerifyPrompt.getState().hold(false);
   }, [queued, shown]);
 
+  /** The gym icon is on the home screen: the pop-up closes (R-1103 #12), then F450's after-workout question. */
+  const done = (): void => {
+    setShown(null);
+    void askGymMessages('workout');
+  };
+
   // Is the gym's icon on the home screen now? Asked without asking Android again (ask=false).
   const check = async (link: GymLink): Promise<void> => {
     if (checking.current) return;
@@ -154,7 +163,10 @@ export function GymIconOfferHost() {
     const r = await addGymShortcut(link, false);
     checking.current = false;
     if (useGymShop.getState().link?.joinCode !== link.joinCode) return;
-    setStep(r === 'updated' ? 'remove' : 'notAdded');
+    // R-1103 #12 (owner, 19 Dec 2026): the gym icon is on the home screen: the sheet closes. No second page about the
+    // MettleUp icon ("They can do it themselves").
+    if (r === 'updated') return void done();
+    setStep('notAdded');
   };
 
   // Back from Android's question (it covers the app): see whether the member added it.
@@ -172,6 +184,7 @@ export function GymIconOfferHost() {
     if (busy) return;
     void markShortcutOffered(shown.joinCode);
     setShown(null);
+    void askGymMessages('workout');
   };
   const add = async (): Promise<void> => {
     if (busy) return;
@@ -185,15 +198,11 @@ export function GymIconOfferHost() {
       // R-780: on Realme-type phones no question shows. Say so instead of waiting for it forever.
       const seen = await confirmPinAsked(shown, AppState);
       if (useGymShop.getState().link?.joinCode !== shown.joinCode) return;
-      if (seen === 'pinned') setStep('remove');
+      if (seen === 'pinned') return void done();
       else if (seen === 'blocked') setStep('blocked');
       return;
     }
-    if (r === 'updated') {
-      setWords(null);
-      setStep('remove');
-      return;
-    }
+    if (r === 'updated') return void done();
     setWords(gymShortcutWords(r, shown.gymName));
   };
 
@@ -201,9 +210,7 @@ export function GymIconOfferHost() {
   const title =
     step === 'add' || step === 'confirm'
       ? W.addTitle(shown.gymName)
-      : step === 'remove'
-        ? W.removeTitle
-        : step === 'blocked'
+      : step === 'blocked'
           ? W.blockedTitle
           : W.notAddedTitle;
   return (
@@ -233,7 +240,7 @@ export function GymIconOfferHost() {
             {busy ? null : <GhostButton label={W.tryAgain} onPress={() => void add()} />}
           </View>
         ) : (
-          <PrimaryButton label={step === 'remove' ? W.done : W.close} onPress={close} testID="gym-icon-offer-close" />
+          <PrimaryButton label={W.close} onPress={close} testID="gym-icon-offer-close" />
         )
       }
     >
@@ -246,16 +253,6 @@ export function GymIconOfferHost() {
         <Text style={body}>{W.confirmBody}</Text>
       ) : step === 'blocked' ? (
         <Text style={body}>{W.blockedBody(W.tryAgain)}</Text>
-      ) : step === 'remove' ? (
-        <View style={{ gap: space.sm }}>
-          {W.removeSteps.map((line, i) => (
-            <View key={line} style={{ flexDirection: 'row', gap: space.sm }}>
-              <Text style={{ ...body, fontFamily: type.bodySemi, color: color.accent, minWidth: 18 }}>{`${i + 1}.`}</Text>
-              <Text style={{ ...body, flex: 1, color: color.ink }}>{line}</Text>
-            </View>
-          ))}
-          <Text style={{ ...body, marginTop: space.xs }}>{W.removeNote}</Text>
-        </View>
       ) : (
         <Text style={body}>{W.notAddedBody}</Text>
       )}

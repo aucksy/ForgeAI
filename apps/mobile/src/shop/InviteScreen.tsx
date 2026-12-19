@@ -27,7 +27,6 @@ import { InlineError } from '@/components/ui/InlineError';
 import { getProfile } from '@/db/repos/userRepo';
 import { color, space, type } from '@/theme/tokens';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
-import { ensureAlertPermission } from '@/tracker/services/workoutAlerts';
 
 import { afterJoinPath, codeFromInvite, inviteStanding, previewErrorText, type GymPreview } from './gym';
 import { GymNotFoundCard } from './GymNotFoundCard';
@@ -205,10 +204,8 @@ export function InviteScreen() {
     void sendPendingTick();
     // R-917: busy machines is the new gym's own switch: saved off when that gym has it off.
     void dropHiddenMachines();
-    if (saved.messages) {
-      // Chosen by the member: the one moment the app may ask for notifications for the gym's messages.
-      void ensureAlertPermission().catch((e: unknown) => console.warn('[ForgeErr] gym notices: asking for notifications', e));
-    }
+    // F450 / R-1103 #4: no notification question straight after a join (it came right after the WhatsApp verify);
+    // it waits for a sent request or the first finished workout (shop/gymMessagesAsk.ts).
     // R-891: started on Connect your gym (phone number -> Find my gym -> here): those pages go, so Back from the
     // Workout tab never shows them again. Only now, after the join: Back from this screen before it still returns.
     if (joinClearsConnect(params.after) && router.canDismiss()) {
@@ -254,15 +251,19 @@ export function InviteScreen() {
   // J8 app bug: a join that already went through keeps the verify form after "Change" (inviteProgress).
   const progress = inviteProgress({ heldHere, step, switching, joined: held?.joined === true });
 
-  /** Found (or "Skip for now" after the proof joined): the Gym tab's "My gym", or the check-in it came for. */
+  /**
+   * "Skip for now" after the proof joined: the Workout tab (R-1103 #9, owner 19 Dec 2026: skip lets her train, so no
+   * Gym tab with a verify ask), or the check-in it came for. Opened from the Gym tab's card (`fromDoor`): back there.
+   */
   const toGym = (): void => {
     clearJoined();
     showBackupNoteOnce();
     void clearPendingGym();
-    const to = code ? afterJoinPath(code, params.then) : '/shop';
-    if (to !== '/workout') return router.replace(to as never);
-    requestGymSection('gym');
-    router.replace('/shop');
+    if (fromDoor) {
+      requestGymSection('gym');
+      return router.replace('/shop');
+    }
+    router.replace((code ? afterJoinPath(code, params.then) : '/workout') as never);
   };
 
   /**
@@ -294,7 +295,8 @@ export function InviteScreen() {
     if (plan.dropHeld) dropHeldJoin();
     void savePendingGym({ joinCode: plan.pending.code, gymName: plan.pending.gymName, first: plan.pending.first, last: plan.pending.last });
     showLaterNote(plan.toast);
-    router.replace('/shop');
+    // R-1103 #9: "Verify later" lands on the Workout tab (the Gym tab door remembers the gym); from the door: back there.
+    router.replace((fromDoor ? '/shop' : '/workout') as never);
   };
 
   /** R-1059 (D8, scenario E): Back or "Verify later" on a held switch: she stays at her old gym; nothing changes. */

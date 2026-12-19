@@ -131,6 +131,17 @@ export function askDeskFrom(raw: unknown): AskDeskAnswer {
   return r.joinWaiting === true ? { ok: true, linked: false, joinWaiting: true } : { ok: true, linked: false };
 }
 
+/**
+ * R-1103 #5: what an unreadable desk-request answer looked like, for the error report: its keys and its error code only
+ * (never names, numbers or ids). PURE.
+ */
+export function askDeskShape(raw: unknown): string {
+  const r = Array.isArray(raw) ? raw[0] : raw;
+  if (!isObj(r)) return raw === null ? 'null' : typeof raw;
+  const err = typeof r.error === 'string' ? ` error=${r.error.replace(/[^A-Z_]/g, '').slice(0, 24)}` : '';
+  return `keys=${Object.keys(r).sort().join(',').slice(0, 120)}${err}`;
+}
+
 export type DeskWhy = 'add' | 'renew' | 'declined' | 'join';
 
 /**

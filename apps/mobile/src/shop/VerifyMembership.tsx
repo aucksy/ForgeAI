@@ -266,8 +266,8 @@ function NotOnListCard({
       {show.become === 'verifyAgain' ? <PrimaryButton label={COME_BACK_WORDS.verifyAgain} onPress={tryAnotherNumber} testID="verify-membership-verify-again" /> : null}
     </>
   );
-  // 1b (E8, E9): her desk request was sent (or still waits). The title, the two lines (or the not-yet line), "Try
-  // again" (reads fresh; "Trying again…" while it runs), "Skip for now". Never "Become a member" or a second ask.
+  // 1b (E8, E9): her desk request was sent (or still waits). The title, the two lines (or the not-yet line), "Refresh"
+  // (reads fresh; "Refreshing…" while it runs; R-1103 #5: never "Try again" on a sent request), "Skip for now". Never "Become a member" or a second ask.
   if (show.view === 'asked') {
     return (
       <View style={{ gap: space.md }}>
@@ -281,7 +281,7 @@ function NotOnListCard({
             </Text>
           ))}
           <PrimaryButton
-            label={reading ? COME_BACK_WORDS.tryingAgain : COME_BACK_WORDS.tryAgain}
+            label={reading ? COME_BACK_WORDS.refreshing : COME_BACK_WORDS.refresh}
             disabled={reading}
             onPress={() => void readComeBack()}
             testID="verify-membership-try-again"

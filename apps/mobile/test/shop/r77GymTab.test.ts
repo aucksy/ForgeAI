@@ -59,21 +59,27 @@ describe('Release A: the Gym tab is always there, always "Gym"', () => {
     expect(read('src/app/_layout.tsx')).toMatch(/\{appOpen \? <GymIconOfferHost \/> : null\}/);
   });
 
-  it('the pop-up says plainly how to take the MettleUp icon off, and never to uninstall', () => {
+  it('R-1103 #12: once the gym icon is added the pop-up closes; no second page about the MettleUp icon', () => {
     expect(GYM_ICON_WORDS.addTitle('RAM Fitness Club')).toBe('Put RAM Fitness Club on your home screen');
-    expect(GYM_ICON_WORDS.removeSteps.join(' ')).toMatch(/Press and hold the MettleUp icon/);
-    expect(GYM_ICON_WORDS.removeNote).toMatch(/stays on your phone/);
-    expect(GYM_ICON_WORDS.removeNote).toMatch(/Don't tap Uninstall/);
-    const all = [GYM_ICON_WORDS.addTitle('X'), GYM_ICON_WORDS.addBody('X'), ...GYM_ICON_WORDS.removeSteps, GYM_ICON_WORDS.removeNote];
+    // Owner, 19 Dec 2026: "there's another pop-up ... asking them to remove that pop-up. They can do it themselves."
+    const words = GYM_ICON_WORDS as Record<string, unknown>;
+    for (const k of ['removeTitle', 'removeSteps', 'removeNote']) expect(words[k], k).toBeUndefined();
+    const offer = read('src/shop/GymIconOffer.tsx');
+    expect(offer).not.toMatch(/'remove'/);
+    expect(offer).toMatch(/if \(r === 'updated'\) return void done\(\);/);
+    expect(offer).toMatch(/if \(seen === 'pinned'\) return void done\(\);/);
+    // Negative: a member who tapped Cancel still hears "Not added".
+    expect(offer).toMatch(/setStep\('notAdded'\)/);
+    const all = [GYM_ICON_WORDS.addTitle('X'), GYM_ICON_WORDS.addBody('X'), GYM_ICON_WORDS.notAddedBody];
     for (const w of all) expect(w).not.toMatch(/\b(volume|PR|session)\b/i);
   });
 
-  it('review fix: the remove step comes only once the gym icon is really on the home screen', () => {
+  it('review fix: the pop-up closes only once the gym icon is really on the home screen', () => {
     const offer = read('src/shop/GymIconOffer.tsx');
     // "asked" = Android's question is up, not a yes: wait, then look (ask=false) when the app is back.
     expect(offer).toMatch(/if \(r === 'asked'\) \{[\s\S]*?setStep\('confirm'\)/);
     expect(offer).toMatch(/addGymShortcut\(link, false\)/);
-    expect(offer).toMatch(/setStep\(r === 'updated' \? 'remove' : 'notAdded'\)/);
+    expect(offer).toMatch(/if \(r === 'updated'\) return void done\(\);\s*setStep\('notAdded'\)/);
     expect(offer).toMatch(/if \(s === 'active'\) void check\(shown\)/);
     expect(GYM_ICON_WORDS.notAddedBody).toMatch(/Settings → Your gym/);
     // One "Not now" (the footer); the × says Close.

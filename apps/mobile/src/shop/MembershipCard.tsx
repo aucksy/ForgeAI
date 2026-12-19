@@ -220,11 +220,11 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
           <PrimaryButton label={GYM_FIRST_WORDS.verifyButton} onPress={() => router.push('/verify-gym?from=gym' as never)} testID="membership-verify" />
         </View>
       ) : null}
-      {/* 1b (design E12, F426): her desk request waits: ONE card, with "Try again" and the small "Use a different number". */}
+      {/* 1b (design E12, F426): her desk request waits: ONE card, with "Refresh" (R-1103 #5) and the small "Use a different number". */}
       {deskWaiting ? (
         <View style={{ marginTop: space.sm, gap: space.xs }}>
           <PrimaryButton
-            label={deskReading ? COME_BACK_WORDS.tryingAgain : COME_BACK_WORDS.tryAgain}
+            label={deskReading ? COME_BACK_WORDS.refreshing : COME_BACK_WORDS.refresh}
             disabled={deskReading}
             onPress={() => void deskTryAgain()}
             testID="gym-desk-ask-try-again"
