@@ -39,6 +39,11 @@ NO_GYM_KEY = "not tried (no test-gym key)"
 # A1.10 / task 1.15 (c): the lane's own files; a change to one runs the samples in the round.
 LANE_FILES = (".github/workflows/qa-tryout.yml", ".github/actions/install-maestro/action.yml")
 LANE_DIRS = ("apps/mobile/qa/tryout-samples/", ".maestro/ios/tryout-samples/", "scripts/ci/tryout_samples/")
+# ios.yml "Trial names (R-874)": these trials run alone (their test build differs). Round 50533747745 handed ios-r950
+# and ios-r1014 to ios.yml with 39 other trials and the check refused the whole list.
+RUN_ALONE = ("ios-r950", "ios-r1014")
+RUN_ALONE_WHY = ("not tried in this round: {t} runs alone (its test build differs); push its change on a lab/ branch "
+                 "of its own")
 LANE_TRYOUT_LINE = (".github/workflows/qa-device.yml", ".github/workflows/ios.yml")
 SAMPLES = ["apps/mobile/qa/tryout-samples/good.yaml", "apps/mobile/qa/tryout-samples/bad.yaml",
            ".maestro/ios/tryout-samples/good.yaml", ".maestro/ios/tryout-samples/bad.yaml"]
@@ -202,6 +207,7 @@ def plan(changed: list[str], affected: list[str], pmap: dict[str, set[str]], cal
             trials.add(t)
         else:
             trials.add("ios-tryout")
+    kept_ios, ios_sub = ios_trial_rules(trials, kept_ios, ios_sub, trial_of, refused)
     if pick_parts is not None:
         parts = set(pick_parts({p.rsplit("/", 1)[1]: [] for p in kept_android if "/" not in p[len(QA_DIR):]},
                                pmap))
@@ -212,6 +218,30 @@ def plan(changed: list[str], affected: list[str], pmap: dict[str, set[str]], cal
             "ios_flows": kept_ios, "whole_android": whole, "whole_files": sorted(whole_files) if whole else [],
             "whole_ios_sub": sorted(ios_sub), "code": {}, "refused": refused, "changed_steps": {},
             "lane_changed": False}
+
+
+def ios_trial_rules(trials: set, kept_ios: list, ios_sub, trial_of, refused: list):
+    """ios.yml's "Trial names (R-874)" rules, applied to the round's one trial list (changes `trials` and `refused`):
+    a RUN_ALONE trial runs only by itself, so with any other trial it is left to its own round and named in refused
+    (two run-alone trials and nothing else: the first by name stays); ios-r783-cards brings ios-gate-qr (it reads
+    that member); ios-r862-help with ios-gate-qr brings ios-share-r858 (its clean install). Returns the iPhone flows
+    and shared-step callers without the dropped trials' flows."""
+    alone = sorted(t for t in trials if t in RUN_ALONE)
+    others = trials - set(alone)
+    drop = alone if others else alone[1:]
+    for t in drop:
+        trials.discard(t)
+        refused.append({"test": t, "why": RUN_ALONE_WHY.format(t=t)})
+    if not drop:
+        if "ios-r783-cards" in trials:
+            trials.add("ios-gate-qr")
+        if "ios-r862-help" in trials and "ios-gate-qr" in trials:
+            trials.add("ios-share-r858")
+
+    def keep(path):
+        return trial_of(path.rsplit("/", 1)[1]) not in drop
+
+    return [p for p in kept_ios if keep(p)], {p for p in ios_sub if keep(p)}
 
 
 # ------------------------------------------------------------------ the code tests (A2.1, task 2.2)

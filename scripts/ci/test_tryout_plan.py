@@ -41,10 +41,10 @@ class PlannerKeys(unittest.TestCase):
 
 
 def _plan(changed=(), affected=(), pmap=None, callers=None, tools=(), ios_callers=None, trial_of=lambda n: None,
-          refuse=lambda p: None, pick_parts=None, is_ios=None):
+          refuse=lambda p: None, pick_parts=None, is_ios=None, ios_affected=()):
     import tryout_plan as P
     return P.plan(list(changed), list(affected), pmap or {}, callers or {}, list(tools), ios_callers or {}, trial_of,
-                  refuse=refuse, pick_parts=pick_parts, is_ios=is_ios)
+                  ios_affected=list(ios_affected), refuse=refuse, pick_parts=pick_parts, is_ios=is_ios)
 
 
 class Selection(unittest.TestCase):
@@ -357,3 +357,58 @@ class CodePlan(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+IOS_YML = os.path.join(os.path.dirname(os.path.dirname(HERE)), ".github", "workflows", "ios.yml")
+
+
+def ios_check_errors(trials):
+    """ios.yml's "Trial names (R-874)" rules on a trial list: a run-alone name must be the only name; ios-r783-cards
+    needs ios-gate-qr; ios-r862-help with ios-gate-qr needs ios-share-r858."""
+    import re
+    with open(IOS_YML, encoding="utf-8") as f:
+        alone = set(re.findall(r'\[ "\$only" = "(ios-[\w-]+)" \]', f.read()))
+    errs = [t for t in trials if t in alone and list(trials) != [t]]
+    if "ios-r783-cards" in trials and "ios-gate-qr" not in trials:
+        errs.append("ios-r783-cards")
+    if "ios-r862-help" in trials and "ios-gate-qr" in trials and "ios-share-r858" not in trials:
+        errs.append("ios-r862-help")
+    return errs
+
+
+class IosTrialRules(unittest.TestCase):
+    """Round 50533747745 (lab/f438-routines-first): the plan handed ios-r950 and ios-r1014 to ios.yml with 39 other
+    trials, and "Trial names (R-874)" refused the list. A run-alone trial goes to its own round, named in refused."""
+
+    def test_the_run_alone_list_matches_ios_yml(self):
+        import re
+        import tryout_plan as P
+        with open(IOS_YML, encoding="utf-8") as f:
+            self.assertEqual(set(P.RUN_ALONE), set(re.findall(r'\[ "\$only" = "(ios-[\w-]+)" \]', f.read())))
+
+    def test_r950_with_others_passes_the_check(self):
+        trial = {"ios-r950.yaml": "ios-r950", "ios-a.yaml": "ios-r1"}.get
+        out = _plan(changed=[".maestro/ios/ios-r950.yaml", ".maestro/ios/ios-a.yaml"], trial_of=trial,
+                    ios_affected=["ios-r1014", "ios-r2"])
+        self.assertEqual(ios_check_errors(out["ios_trials"]), [])
+        self.assertEqual(out["ios_trials"], ["ios-r1", "ios-r2"])
+        self.assertEqual(out["ios_flows"], [".maestro/ios/ios-a.yaml"])
+        why = {r["test"]: r["why"] for r in out["refused"]}
+        self.assertIn("ios-r950", why)
+        self.assertIn("ios-r1014", why)
+        self.assertIn("runs alone", why["ios-r950"])
+
+    def test_a_run_alone_trial_by_itself_still_runs(self):
+        out = _plan(changed=[".maestro/ios/ios-r950.yaml"], trial_of={"ios-r950.yaml": "ios-r950"}.get)
+        self.assertEqual(out["ios_trials"], ["ios-r950"])
+        self.assertEqual(out["refused"], [])
+
+    def test_two_run_alone_trials_keep_the_first(self):
+        out = _plan(ios_affected=["ios-r950", "ios-r1014"])
+        self.assertEqual(out["ios_trials"], ["ios-r1014"])
+        self.assertEqual([r["test"] for r in out["refused"]], ["ios-r950"])
+
+    def test_the_pair_rules(self):
+        out = _plan(ios_affected=["ios-r783-cards", "ios-r862-help"])
+        self.assertEqual(ios_check_errors(out["ios_trials"]), [])
+        self.assertEqual(out["ios_trials"], ["ios-gate-qr", "ios-r783-cards", "ios-r862-help", "ios-share-r858"])
