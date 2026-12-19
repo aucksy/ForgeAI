@@ -29,6 +29,23 @@ Chat compacts at 40% now; after it, read these notes before saying we never disc
   - The 18+ box red (run 50469019191, u203 rerun 50476281025). Treat it as a SUSPECTED sign-up blocker until proven.
   After those: the last test app build, then the link plus the PASS-only list to him.
 - The panel side (desktop bell, add-member price fix) needs the 1b panel deploy, which needs his "release". Never ask him to release.
+## State (main chat, 19 Dec 2026 evening) - before compaction
+
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Test app (preview/onboarding-1a-1b) is being rebuilt by the 1b chat (local_8f19be78): all 1a/1b fixes proven
+  (Skip for now -> Workout; Gym tab opens My gym; join-link family; one 18+ box from 1a 0a56d7b1c). Final phone round
+  50486342414 and build/CI 50489333267/50489333332 running; then a fresh proof agent writes the PASS list, then the link to him.
+- WAITING FOR HIS YES: F438 (local_0dfe4c5f) real-picture board H53MTK8VaJbFKM5rvsyGa6: routines first (2+ routines,
+  max 3 + See all), 2 pill rows on Pick exercises (body parts + equipment, tiles stay first). Plus his 19 Dec ask:
+  "Start empty workout" must not sit beside the title; the F438 chat is building a symmetric bottom row: [Start empty
+  workout (outline)] [Next (filled, greyed until a tick, with count)], title on one line; real pictures to follow.
+- #2 closed as not a bug (his words). Backlog F459: New routine screen = name box with grey example, muscle pills,
+  equipment pills, exercise list; Day type removal needs his yes.
+- Faulty reds since 18 Dec: 22 rows, about 826 run-min. The faulty-tests chat (local_16e560bc) now reads the log
+  itself. 12a (try-out lane) is expected on main 20 Dec, 12b about 22 Dec. Each chat sends each faulty red to it in
+  the same turn.
+- He said: the main chat decides; never pass other chats' questions or tasks to him. Designs = real cloud pictures (hard rule).
+
 ## R-1106. Find #2 is not a bug; new backlog idea: New routine like the body-part screen - 19 Dec 2026
 
 **He said (19 Dec 2026, about 16:10 IST, relayed by the main chat, verbatim):** "Okay, this is what happened. I was actually wrong. There is no bug, but because the new screens that we have created, which lets them tap on the body part and then they choose the exercise, got me thinking that in the routine section also we'll have something similar. So maybe I was in a hurry. I didn't read the data type section. I just felt like I have selected a body part and I should be able to see an exercise. So maybe I was tired when I was looking at it. But if you look at the screen, if I do click on add exercise, yes, it does then show me the list. So I'm sorry about that. But here's the thing. I feel like we can make this one similar to the body type selection screen. First of all, I don't understand why do we have this day type, push day, pull day, leg day. What impact does it have? Because I rename, like I put the name of the routine and I add exercise, then it just shows me the exercise. So why are we collecting push day, pull day, what not? Can we not have them basically tap on the body part and name the routine? So no, so they name the routine. We may have some, example routines already, like day one or push pull. I don't know how to show something pre-filled or something grayed out to give them. Yeah, so let's do this in the text box. When someone creates a new routine, let's give them the text box with grayed out text like push day 1 or something like that, and then they get the same screen. There is the smaller card that let them select the body part, and down there at the bottom is a list of exercise. So we got to redesign this new routine screen to also kind of squeeze these things: the name of the routine, then selection of the body part, and then the main portion of the screen should be occupied by the list of exercises. So I want you to actually put this in backlog. Don't do it right now, and then you can stop worrying about the issue I reported. That's not an issue anymore, so that's good to go."
