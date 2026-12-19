@@ -158,3 +158,13 @@ Build note 17: Fault rows on merge (top chat local_3a80703d, 18 Dec 2026): main 
   and docs/qa/test-faults.jsonl keep main's version and drop this branch's TF-123..125 rows; change nothing else there.
   Main's openspec/config.yaml also says a live-server scenario is proven only by a dated read of the live server
   (4.2's curl read, gym-join-link "the live switch stays off in 1a").
+
+Build note 18: Two fixes from the 1b lab runs (19 Dec 2026, asked by the top chat local_3a80703d):
+  (a) uat1a used one fixed made-up number (9000001081) on every run; the live server allows a number only a few tries
+  a day, so u1023 went red on "This number was tried too many times today" (run 50473860743). The app was right. Fix
+  e2adf0522: part u1023 gives each try its own number (P1A = 9000 + 6 clock digits). No live change.
+  (b) A real 1a bug (D11 put the Google part straight under the phone form): the phone sign-in view drew TWO 18+ boxes
+  (the phone form's and the Google part's); ticking the lower one and tapping Verify said "Please tick the box" (1b run
+  50477761863, picture rel-1b-t5-after-sub-agree.png). Fix: the view makes one tick (OneTermsBox in WelcomeScreen.tsx),
+  the phone form draws the one box, the Google part reads the same tick and draws none; "Continue with Google" stays
+  (D11). Test oneTermsBox.test.ts. u203's tick step needs no change. Both in one try-out round on lab/r1081-phone.
