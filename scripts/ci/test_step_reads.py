@@ -109,8 +109,11 @@ class FlowSyntaxStep(unittest.TestCase):
         self.assertEqual(s.get("if"), "${{ !cancelled() && steps.checkout.outcome == 'success' }}")
 
     def test_ci_never_installs_or_runs_maestro_for_it(self):
+        # A READS list may name .github/actions/install-maestro/action.yml (the tool-pin test reads it); only a line
+        # that is not a READS list counts (task 5.9 build note).
+        lines = [ln for ln in self.text.splitlines() if not ln.strip().startswith("READS:")]
         for word in ("install-maestro", "maestro check-syntax", "get.maestro.mobile.dev"):
-            self.assertNotIn(word, self.text, word)
+            self.assertEqual([ln for ln in lines if word in ln], [], word)
 
     def test_the_self_test_has_its_ci_line(self):
         self.assertIn("python3 -m unittest discover -s scripts/ci -p 'test_flow_syntax.py'", self.text)

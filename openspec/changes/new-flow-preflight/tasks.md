@@ -1964,6 +1964,13 @@ boundary is "Set up Node".
       Cases: ci.yml has no step named "Phone-test files parse"; the new step exists with its READS and its run
       block holds `flow_syntax.py --engine python`; no line of ci.yml holds `install-maestro`, `maestro
       check-syntax` or `get.maestro.mobile.dev`; the self-test file test_flow_syntax.py has its ci.yml line.
+      Built 20 Dec 2026 (helper, branch land/c12a-rest): tests first (dabecd2e1, 4 of 5 new cases red), then the
+      step. Build note, no decision: ci.yml already names .github/actions/install-maestro/action.yml inside the READS
+      list of "Phone-test words still in the app" (the tool-pin test reads it), so the "no install-maestro" case
+      counts every line except READS lists. Readers of the old name changed in the same commit:
+      test_prepush_fast.py (the step is left out; run_syntax runs it), test_cloud_checks_guard_main.py
+      (OLD_CHECK_STEPS), docs/system-map/_tools/e2_label.py and docs/system-map/journeys/F-server-602.json. Ticked
+      when task 7.2's land/ CI run is green.
 
 - [ ] 5.10 The try-out runs the checks first, proof by a real round on lab/tryout-checks and new cases in
       scripts/ci/test_tryout_workflow.py: .github/workflows/qa-tryout.yml job `checks` (built right after task
