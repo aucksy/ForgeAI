@@ -294,5 +294,66 @@ class LaneChanged(unittest.TestCase):
                                      ".maestro/ios/tryout-samples/good.yaml", ".maestro/ios/tryout-samples/bad.yaml"])
 
 
+class CodePlan(unittest.TestCase):
+    """Task 2.2 (design A2.1): the plan's `code` key, from hand-made inputs (TF-003, TF-004, TF-012, TF-020)."""
+
+    def cp(self, changed, reaches=None, fjson=None):
+        import tryout_plan as TP
+        return TP.code_plan(changed, reaches or {}, fjson or {})
+
+    def test_a_new_unit_test_runs_with_its_app_typecheck(self):
+        got = self.cp(["apps/mobile/test/x.test.ts"])
+        self.assertEqual(got["unit"], {"apps/mobile": ["apps/mobile/test/x.test.ts"]})
+        self.assertEqual(got["typecheck"], ["apps/mobile"])
+        self.assertEqual(got["unit_changed_src"], {})
+
+    def test_a_changed_worker_test(self):
+        got = self.cp(["deploy/panel/a.test.mjs"])
+        self.assertEqual(got["worker"], ["deploy/panel/a.test.mjs"])
+        self.assertEqual(got["unit"], {})
+        self.assertEqual(got["typecheck"], [])
+
+    def test_a_changed_source_file_reached_by_two_tests_gives_both(self):
+        src = "apps/mobile/src/lib/a.ts"
+        reaches = {"apps/mobile/test/one.test.ts": {src, "apps/mobile/src/b.ts"},
+                   "apps/mobile/test/two.test.tsx": {src}, "apps/mobile/test/far.test.ts": {"apps/mobile/src/c.ts"}}
+        got = self.cp([src], reaches)
+        self.assertEqual(got["unit"], {"apps/mobile": ["apps/mobile/test/one.test.ts",
+                                                       "apps/mobile/test/two.test.tsx"]})
+        self.assertEqual(got["unit_changed_src"], {"apps/mobile": [src]})
+        self.assertEqual(got["typecheck"], ["apps/mobile"])
+
+    def test_a_test_only_change_gives_that_test_and_its_typecheck_only(self):
+        reaches = {"apps/dashboard/test/a.test.ts": {"apps/dashboard/src/a.ts"},
+                   "apps/dashboard/test/b.test.ts": {"apps/dashboard/src/a.ts"}}
+        got = self.cp(["apps/dashboard/test/a.test.ts"], reaches)
+        self.assertEqual(got["unit"], {"apps/dashboard": ["apps/dashboard/test/a.test.ts"]})
+        self.assertEqual(got["typecheck"], ["apps/dashboard"])
+        self.assertEqual((got["worker"], got["panel"], got["journeys"]), ([], [], []))
+
+    def test_an_untouched_test_that_reaches_no_changed_file_is_absent(self):
+        reaches = {"apps/mobile/test/old.test.ts": {"apps/mobile/src/old.ts"},
+                   "deploy/hq/old.test.mjs": {"deploy/hq/worker.js"}}
+        got = self.cp(["apps/mobile/src/new.ts"], reaches)
+        self.assertEqual(got["unit"], {})
+        self.assertEqual(got["worker"], [])
+
+    def test_a_worker_test_reaching_a_changed_file(self):
+        reaches = {"deploy/panel/worker.test.mjs": {"deploy/panel/worker.js"},
+                   "deploy/panel/sub/deep.test.mjs": {"deploy/panel/worker.js"}}
+        got = self.cp(["deploy/panel/worker.js"], reaches)
+        self.assertEqual(got["worker"], ["deploy/panel/worker.test.mjs"])  # the node --test globs do not go deeper
+
+    def test_specs_and_journeys_from_the_planner_json(self):
+        got = self.cp(["apps/dashboard/e2e/new.spec.mjs"],
+                      fjson={"specs": ["apps/dashboard/e2e/old.spec.mjs"], "journeys": ["J-F-1-01"]})
+        self.assertEqual(got["panel"], ["apps/dashboard/e2e/new.spec.mjs", "apps/dashboard/e2e/old.spec.mjs"])
+        self.assertEqual(got["journeys"], ["J-F-1-01"])
+        self.assertEqual(got["typecheck"], ["apps/dashboard"])
+
+    def test_the_key_has_exactly_the_six_parts(self):
+        self.assertEqual(set(self.cp([])), {"typecheck", "unit", "unit_changed_src", "worker", "panel", "journeys"})
+
+
 if __name__ == "__main__":
     unittest.main()
