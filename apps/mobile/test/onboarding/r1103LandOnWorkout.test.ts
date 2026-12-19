@@ -21,6 +21,11 @@ describe('R-1103 #1/#9: the app lands on the Workout tab', () => {
     expect(branch).not.toContain("requestGymSection('gym')");
   });
 
+  it('welcome skip / verify later (landOnGym) replaces to the Workout tab, so a join link that opened the app does not stay open (run 50458427235: "You\'re already in")', () => {
+    const branch = between(src('app/_layout.tsx'), 'const landed = takeLandOnGym();', 'const code = takePendingInvite();');
+    expect(branch).toMatch(/if \(landed\) \{[\s\S]*?router\.replace\('\/workout'\);[\s\S]*?if \(backPickWaiting\(\)\)/);
+  });
+
   it('Start training lands on Workout with or without a gym (old code: no gym -> /shop)', () => {
     expect(afterSetupPath({ inGym: false })).toBe('/workout');
     expect(afterSetupPath({ inGym: true })).toBe('/workout');

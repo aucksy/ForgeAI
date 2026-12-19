@@ -484,6 +484,10 @@ export default function RootLayout() {
         // tab keeps the request card for when she opens it).
         const landed = takeLandOnGym();
         if (landed) {
+          // R-1103 lab round 2 (run 50458427235): an explicit replace, as the verified branch above. With none, the app
+          // stayed on the screen the router opened at the start, which is the gym's join link when a QR or link opened
+          // the app: "You're already in <gym>" instead of the Workout tab.
+          router.replace('/workout');
           // Final-merge item 5: back mode found her number at several gyms: "Pick your gym" on top, with the list
           // already found (no second WhatsApp).
           if (backPickWaiting()) router.push(BACK_PICK_PATH as never);
