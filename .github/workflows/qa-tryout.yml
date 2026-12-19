@@ -240,7 +240,7 @@ jobs:
         uses: actions/download-artifact@v4
         continue-on-error: true
         with:
-          pattern: 'iphone-screens-*'
+          pattern: 'iphone-screens*'
           path: round
       - name: Report, results and the lane check
         env:
