@@ -7,6 +7,16 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-1104. Yes to the 3 checking fixes; desk ask reaches his phone but not the desktop panel - 19 Dec 2026
+
+He said (main chat, 19 Dec 2026, morning IST): "yes to all 3 checking changes". He also said: "Also I just noticed that
+my admin app on phone for Crispy curves did have notification for 'add me to the list' tap but desktop had no
+notification even when I pressed refresh".
+Done: his yes went to the faulty-tests chat (rule edits: Preview proof by a fresh agent before any link, the "what to try"
+list from PASS rows only, one picture review in place of the separate fresh-eyes review). The detail on find #5 went to
+the 1b chat: the request reaches the gym and the owner's phone app, but the desktop panel shows nothing after a refresh,
+and the member's phone shows try-again although the request went through.
+
 ## R-1103. His 10 finds in the combined Preview app (1a + 1b + F438) - 19 Dec 2026
 
 He said (main chat, 19 Dec 2026, morning IST), "Reporting these issues", verbatim:
