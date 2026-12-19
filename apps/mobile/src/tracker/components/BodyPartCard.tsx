@@ -27,6 +27,8 @@ const SLIM_LINE = 'Pick body parts for a different workout';
 // F438 (owner yes 19 Dec 2026, R-1103 #13): the short card for members with saved routines.
 const SHORT_HEADING = 'Train by body part';
 const SHORT_HINT = 'Tick one or more body parts, then tap Next.';
+// The small tiles' grid: 4 dp between tiles side by side (so each word has room), 8 dp between the 2 rows.
+const SMALL_GRID = { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.sm } as const;
 
 function Tile({ part, figure, checked, onPress, small = false, testID }: { part: Part; figure: BodyFigure; checked: boolean; onPress: (p: Part) => void; small?: boolean; testID: string }) {
   return (
@@ -44,16 +46,21 @@ function Tile({ part, figure, checked, onPress, small = false, testID }: { part:
         flexDirection: small ? 'row' : 'column',
         justifyContent: 'center',
         minHeight: small ? 44 : undefined,
-        gap: space.xs,
-        paddingVertical: small ? space.xs : space.sm,
-        paddingHorizontal: space.xs,
+        // F438 (main chat, 19 Dec 2026): on the small tiles "Shoulders" (about 62 dp at 13 sp) shrank to fit 52 dp,
+        // so it looked smaller than the other 5 words. A 20 dp picture, 2 dp beside it and 2 dp side padding (with
+        // the narrower gap between small tiles below) give the word about 65 dp at 360 dp, so all 6 match.
+        gap: small ? 2 : space.xs,
+        // F438 (main chat, 19 Dec 2026): a ticked tile's border is 1 dp thicker; its padding is 1 dp less, so the
+        // tile keeps its size and nothing under it moves.
+        paddingVertical: (small ? space.xs : space.sm) - (checked ? 1 : 0),
+        paddingHorizontal: (small ? 2 : space.xs) - (checked ? 1 : 0),
         borderRadius: radius.md,
         borderWidth: checked ? 2 : 1,
         borderColor: checked ? color.accent : color.border,
         backgroundColor: checked ? accentTint(0.1) : pressed ? color.surfaceRaised : color.surfaceSunken,
       })}
     >
-      <BodyPartArt part={part} figure={figure} size={small ? 24 : 72} />
+      <BodyPartArt part={part} figure={figure} size={small ? 20 : 72} />
       {/* F438 UAT (run 50220827553): at 360 dp and font 1.3 "Shoulders" showed as "Should…"; the word now
           shrinks to fit its tile instead of being cut. */}
       <Text
@@ -164,7 +171,7 @@ export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 's
         </Pressable>
         {open ? (
           <View style={{ paddingHorizontal: space.md, paddingBottom: space.sm, gap: space.sm }}>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            <View style={SMALL_GRID}>
               {tileRow(true)}
             </View>
             {hint}
@@ -186,7 +193,7 @@ export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 's
         <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
           {SHORT_HEADING}
         </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+        <View style={SMALL_GRID}>
           {tileRow(true)}
         </View>
         {hint}
