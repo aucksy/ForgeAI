@@ -67,6 +67,14 @@ class Tree(unittest.TestCase):
         self.assertEqual(self.reached("apps/app/test/x.test.ts"),
                          {"apps/app/src/x.ts", "apps/app/src/lib/y.ts", "apps/app/src/flat.ts"})
 
+    def test_a_glob_in_a_tsconfig_string_is_not_a_comment(self):
+        # apps/mobile/tsconfig.json: "@/*" then "**/*.ts" read as /* ... */ dropped the paths (found on the real repo).
+        self.w("apps/app/tsconfig.json", '{\n  /* block */\n  "compilerOptions": {"paths": {"@/*": ["./src/*"]}},\n'
+               '  "include": ["**/*.ts"] // a comment\n}\n')
+        self.w("apps/app/src/x.ts")
+        self.w("apps/app/test/x.test.ts", "import * as x from '@/x';\n")
+        self.assertEqual(self.reached("apps/app/test/x.test.ts"), {"apps/app/src/x.ts"})
+
     def test_a_package_is_never_followed(self):
         self.w("apps/app/node_modules/pkg/index.js", "import '../../src/a';\n")
         self.w("node_modules/pkg/index.js")
