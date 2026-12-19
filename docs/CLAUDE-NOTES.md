@@ -71,6 +71,11 @@ plans. Faulty-tests chat: all 10 as verification gaps; more than 2 gaps in one t
 root-cause review of the whole framework. My own miss: I told him the panel would show the desk request and the QR
 would open the test app without checking that those parts were live.
 
+Planning chat state (94e9afeb, 19 Dec 2026; chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something):
+- Done on main: tracker rows F447-F458 (R-1103 #1-#13); 1b plan = build branch section 8 + critic tasks 8.7-8.11 (F453 photo step and its privacy lines);
+  F444 ask moments follow askGymMessages(); new plans receipt-shows-plan (F455, ready) and ask-member-for-photo (F454: board, his 3 answers, his yes on 0172 first).
+- No background runs. Next: fix F444 multi-line tasks before its build; F454 board when he picks it. Detail: side-session-notes planning-chat-state.md.
+
 ## R-1102. Yes to the short design B watch card; the card must always close - 18 Dec 2026
 
 He said (main chat, 18 Dec 2026, about 19:53 IST): "Yes, you can build it, but I hope there is a way that it will get
