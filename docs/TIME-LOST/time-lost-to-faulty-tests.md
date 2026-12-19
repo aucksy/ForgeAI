@@ -198,6 +198,7 @@ Together these 4 causes are 60 of the 83 hours.
 | TF-164 | 2026-12-19 | ci.yml on 1a's lab branch (run 50481643865): two source-read unit tests | A test expected the old code | 1a's new one-box test used a pattern that did not fit its own code, and an older test read the Google part at its old indent. The app was right. Fixed in 5ba74431e. | 1 | 9.7 |
 | TF-165 | 2026-12-19 | Device QA part u1023, 1a sign-up flow (run 50481658456) | A new test was not run before it was used | The new flow reached its step 6 for the first time. After a restart the app asked the test member to sign in once, because the test's stand-in Google sign-in makes no account; a real sign-in answers that ask. The app was right. Fixed in 5ba74431e: the flow taps Not now. Re-run 50488527317 green on its first try. | 1 | 37.2 |
 | TF-166 | 2026-12-19 | ci.yml check on 1a's branch (run 50488458132): the phone-test scroll lint | A quick check was not run before the push | TF-165's fix added a wait without the in-view line the scroll lint needs. The lint runs in seconds on the laptop. Fixed in effcb5c6d. | 1 | 9.6 |
+| TF-167 | 2026-12-19 | ci.yml on the combined test app (run 50489333267): the phone-test scroll lint | A quick check was not run before the push | 1b merged 1a's change into the test app and pushed without running the scroll lint on the merged code. Same fault as TF-166. The app build was green. Fixed by merging effcb5c6d (d658b3a90). | 1 | 10.0 |
 
 ## Cases with no cause found yet
 
