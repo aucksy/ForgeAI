@@ -199,7 +199,10 @@ class DeviceQaTryoutInputs(unittest.TestCase):
         base = main_text("qa-device.yml")
         if base is None:
             self.skipTest("origin/main not readable")
-        self.assertEqual(today, inner(yaml.safe_load(base)["concurrency"]["group"]))
+        main_g = inner(yaml.safe_load(base)["concurrency"]["group"])
+        if main_g.startswith(head) and main_g.endswith(")"):  # main has the try-out group too (12a on main, TF-170)
+            main_g = main_g[len(head):-1]
+        self.assertEqual(today, main_g)
 
     def test_run_name_unchanged(self):
         base = main_text("qa-device.yml")
