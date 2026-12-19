@@ -178,6 +178,7 @@ appId: com.mettleup.app
     when:
       true: ${STEP == 'open'}
     commands:
+      # below: the closed "Train by body part" row sits under the routines (a separate step from the shot above)
       - runFlow:
           file: sub-find.yaml
           env:
