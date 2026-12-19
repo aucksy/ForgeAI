@@ -32,3 +32,13 @@ export function withRoutines(size: 'full' | 'slim' | null, routines: number | nu
   if (routines == null) return readFailed ? 'full' : null;
   return routines > 0 ? 'short' : 'full';
 }
+/**
+ * F438 lab (owner direction 19 Dec 2026, R-1103 #13, waits for his yes on real pictures): with 2 saved routines or
+ * more, a member who gets the short card sees the routines FIRST as short rows (at most `ROUTINES_FIRST_CAP` until
+ * "See all"), then "Train by body part" as one closed row. 0 or 1 routine, the slim row and an open workout keep
+ * today's order. PURE.
+ */
+export const ROUTINES_FIRST_CAP = 3;
+export function routinesFirst(size: 'full' | 'short' | 'slim' | null, routines: number, active: boolean): boolean {
+  return !active && size === 'short' && routines >= 2;
+}

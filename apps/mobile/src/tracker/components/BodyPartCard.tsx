@@ -98,7 +98,7 @@ function StartEmptyLink({ onPress, testID }: { onPress: () => void; testID: stri
   );
 }
 
-export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 'short' | 'slim'; onNext: () => void; onStartEmpty: () => void }) {
+export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 'short' | 'slim' | 'closed'; onNext: () => void; onStartEmpty: () => void }) {
   const parts = usePickStore((s) => s.parts);
   const togglePart = usePickStore((s) => s.togglePart);
   const figure = useTrackerPrefs((s) => s.bodyFigure);
@@ -113,6 +113,45 @@ export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 's
   const tileRow = (small: boolean) =>
     PART_ORDER.map((p) => <Tile key={p} part={p} figure={figure} checked={parts.includes(p)} onPress={onTile} small={small} testID={`body-part-${p}`} />);
   const startLink = <StartEmptyLink onPress={onStartEmpty} testID="body-part-start-empty" />;
+
+  if (size === 'closed') {
+    // F438 lab (owner direction 19 Dec 2026): under the short routine list, one closed row; a tap opens the 6 small
+    // tiles, the hint (then Next) and "Start empty workout".
+    return (
+      <View style={{ backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border }}>
+        <Pressable
+          onPress={() => {
+            tap();
+            setOpen((o) => !o);
+          }}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          accessibilityLabel={SHORT_HEADING}
+          testID="body-part-closed"
+          style={({ pressed }) => ({ minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, opacity: pressed ? 0.7 : 1 })}
+        >
+          <BodyPartArt part="chest" figure={figure} size={28} />
+          <Text style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>{SHORT_HEADING}</Text>
+          <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
+            <Icon name="chevron-right" size={18} color={color.inkSecondary} />
+          </View>
+        </Pressable>
+        {open ? (
+          <View style={{ paddingHorizontal: space.md, paddingBottom: space.sm, gap: space.sm }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              {tileRow(true)}
+            </View>
+            {parts.length > 0 ? (
+              <PrimaryButton label="Next" onPress={onNext} testID="body-part-next" />
+            ) : (
+              <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary }}>{SHORT_HINT}</Text>
+            )}
+            {startLink}
+          </View>
+        ) : null}
+      </View>
+    );
+  }
 
   if (size === 'short') {
     // F438 (owner yes 19 Dec 2026, board H53MTK8VaJbFKM5rvsyGa6): heading and "Start empty workout" on one row, 6 small

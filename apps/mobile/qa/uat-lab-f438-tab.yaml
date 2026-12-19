@@ -1,0 +1,195 @@
+# F438 lab try-out (R-1103 #13, owner direction 19 Dec 2026; branch lab/f438-routines-first, part ulabtab,
+# only=ulabtab): REAL pictures of the Workout tab with the routines-first layout, in the phone's dark look at his
+# settings (the runner sets dark, font 1.3, 360 dp; and 360 x 640 for the small-phone pictures). Not a test: it
+# records pictures for his yes and is kept out of the whole run (whole-run-allowlist.json).
+#  STEP=setup  after gate-demo: remove the demo, the welcome with no account, the Workout tab
+#  STEP=add    QA link qa-plan?routines=N&from=FROM writes N real-looking routines (QA builds only)
+#  STEP=shot   the Workout tab from its top: picture lab-tab-${TAG}
+#  STEP=open   a tap on "Train by body part": picture lab-tab-${TAG}-open, then closed again
+# Pictures lab-tab-*.png. STEP is passed by the runner (-e STEP=...), no default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow:
+    when:
+      true: ${STEP == 'setup'}
+    commands:
+      # ---------------------------------------------------------------- an empty app: remove the demo
+      - runFlow: sub-back-to-tabs.yaml
+      - runFlow:
+          file: sub-settings-page.yaml
+          env:
+            PAGE: "Erase or start over"
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Remove demo data$"
+      # Run 50238638523: "tracker-tab-bar-remove-demo-data" is the Workout-tab bar's button, not this page's link.
+      # This page has two links with the hidden name "danger-link-button": "Remove demo data" first, then
+      # "Erase all data". The tap lint refuses the words here (it sees only the tab-bar button), so tap the first.
+      - tapOn:
+          id: "danger-link-button"
+          index: 0
+      # in-view: the question is a pop-up and its title is at its top
+      - extendedWaitUntil:
+          visible: 'Remove the demo\?'
+          timeout: 10000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Remove demo$'
+      - tapOn: "^Remove demo$"
+      # R-248: the intro screens come first after the demo goes. Skip them.
+      - extendedWaitUntil:
+          visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+          timeout: 90000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead'
+      - tapOn:
+          text: "^Skip$"
+          optional: true
+      - extendedWaitUntil:
+          visible: "Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead"
+          timeout: 60000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead'
+      # R-587: the other ways in sit under "Other ways to start".
+      - runFlow: sub-other-ways.yaml
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Use without an account$"
+      - tapOn: "^Use without an account$"
+      # in-view: the step label is the top of the page just opened
+      - extendedWaitUntil:
+          visible: "Step 1 of 3"
+          timeout: 15000
+      - scrollUntilVisible:
+          element: "Your name"
+          direction: UP
+          centerElement: true
+          timeout: 20000
+      - tapOn: "Your name"
+      - eraseText
+      - inputText: "QA Member"
+      - hideKeyboard
+      # As uat-d.yaml (run 47740051953): Next is found and tapped by its id, never its words (the keyboard's Next).
+      - scrollUntilVisible:
+          element:
+            id: "onboard-next"
+          timeout: 20000
+      - tapOn:
+          id: "onboard-next"
+      # in-view: the question is the top of step 2 just opened
+      - extendedWaitUntil:
+          visible: "Kilograms or pounds\\?"
+          timeout: 15000
+      - tapOn: "^Kilograms$"
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Next$"
+      - tapOn:
+          id: "onboard-next"
+      # in-view: the step label is the top of step 3 just opened
+      - extendedWaitUntil:
+          visible: "Step 3 of 3"
+          timeout: 15000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Build muscle'
+      - tapOn: "Build muscle"
+      # below: the levels sit under the goals on step 3
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "Intermediate"
+      - tapOn: "Intermediate"
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "Start training"
+      - tapOn: "Start training"
+      - runFlow: sub-connect-skip.yaml
+      - extendedWaitUntil:
+          visible: "^Profile$"
+          timeout: 60000
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      # in-view: the tab just opened shows its heading at the top
+      - extendedWaitUntil:
+          visible: "^Routines$"
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Routines$'
+- runFlow:
+    when:
+      true: ${STEP == 'add'}
+    commands:
+      - openLink: "mettleup://qa-plan?routines=${N}&from=${FROM}"
+      # in-view: qa-plan writes the routines, then opens the Workout tab at its top
+      - extendedWaitUntil:
+          visible: "^Routines$"
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Routines$'
+- runFlow:
+    when:
+      true: ${STEP == 'shot'}
+    commands:
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      - swipe:
+          direction: DOWN
+      - swipe:
+          direction: DOWN
+      # in-view: the tab's top, after two drags down
+      - extendedWaitUntil:
+          visible: "^Routines$"
+          timeout: 20000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Routines$'
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: lab-tab-${TAG}
+- runFlow:
+    when:
+      true: ${STEP == 'open'}
+    commands:
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Train by body part$"
+      - tapOn:
+          id: "body-part-closed"
+      # in-view: the tiles open right under the row just tapped
+      - extendedWaitUntil:
+          visible: "^Chest$"
+          timeout: 10000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Chest$'
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: lab-tab-${TAG}-open
+      - tapOn:
+          id: "body-part-closed"
