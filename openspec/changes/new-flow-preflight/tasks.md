@@ -954,7 +954,7 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       all six journeys still runs (steps never read JOURNEYS, and J2-J6 lean on J1 step 3). A round therefore takes
       the full journey time (about an hour); cutting the steps of unchosen journeys needs a plan decision.
 
-- [ ] 2.7 The code report (design A2.5): scripts/ci/tryout_report.py `--code <dir>`; proof: new cases in
+- [x] 2.7 The code report (design A2.5): scripts/ci/tryout_report.py `--code <dir>`; proof: new cases in
       scripts/ci/test_tryout_report.py with fixtures in scripts/ci/tryout_fixtures/code/.
       Spec: "A try-out round runs the code tests a change touches" (scenarios "a type error in a new test", "many
       failures in one round", "new Worker tests"); "The try-out report names every fault in text first" (scenario
@@ -969,6 +969,17 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       file; a junit file with 3 failing node cases; a Playwright JSON with one test holding 2 soft errors; a journey
       log with one FAILED step and one "(after a failed step)" line. Each gives every item named, and the counts 2,
       2, 3, 2, 1.
+      Built 20 Dec 2026: 13 new cases (CodeTests, CodeVerdicts) red first (12 errors, 1 failure), green after
+      (test_tryout_report.py 45 OK, under 1 s); the fixtures give 2, 2, 3, 2, 1. Build choices (the safer side each
+      time), for task 2.8 to follow: the code job names its outputs tsc-<app>.txt (app = mobile or dashboard; the
+      record's test is the app folder, as task 2.4's typecheck key wants), vitest-<tz>.json with tz notz,
+      Asia_Kolkata or America_New_York (the panel's run in a dashboard/ subfolder), *junit*.xml, pw*.json and the
+      journeys' timeline.txt; a test the job could not start is a line "<kind> <test>" in not-tried.txt, and an
+      output that cannot be read (no JSON, broken XML, "npm ERR!" in a tsc file with no error lines) reads "not tried
+      (machine)". One vitest case failing in several time zones is one case with every zone named; a vitest file
+      that did not load counts 1 ("the file did not load"); a BLOCKED journey step is listed and counted. Only the
+      last result of a Playwright test is read (the round runs with --retries=0). `--code` works with or without a
+      round folder and adds its records to `--json`.
 
 - [ ] 2.8 Wire jobs `code` and `journeys` in .github/workflows/qa-tryout.yml and run the code samples (proof: a
       real round's run id on lab/tryout-code; design A2.1, A2.6).
