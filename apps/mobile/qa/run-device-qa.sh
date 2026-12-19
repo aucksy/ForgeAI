@@ -3529,10 +3529,12 @@ part_ulabtab() {
     uat_flow ulabtab_full uat-lab-f438-tab.yaml -e STEP=fullcard -e TAG=800 || rc=1
     uat_flow ulabtab_add1 uat-lab-f438-tab.yaml -e STEP=add -e N=1 -e FROM=0 || rc=1
     lab_tab_shots one open
+    uat_flow ulabtab_onef uat-lab-f438-tab.yaml -e STEP=folders -e TAG=one-800 || rc=1  # R-1082 combined app: "See folders" / "See all 4" tapped
     uat_flow ulabtab_add2 uat-lab-f438-tab.yaml -e STEP=add -e N=1 -e FROM=1 || rc=1
     lab_tab_shots two
     uat_flow ulabtab_add4 uat-lab-f438-tab.yaml -e STEP=add -e N=2 -e FROM=2 || rc=1
     lab_tab_shots four open
+    uat_flow ulabtab_fourf uat-lab-f438-tab.yaml -e STEP=folders -e TAG=four-800 || rc=1  # R-1082 combined app: "See folders" / "See all 4" tapped
     # Owner, 19 Dec 2026 ("two rows of pills"): the tiles, then "Pick exercises" with both rows, Dumbbell, then Back.
     uat_flow ulabtab_ptiles uat-lab-f438-tab.yaml -e STEP=picktiles -e TAG=800 || rc=1
     uat_flow ulabtab_pgear uat-lab-f438-tab.yaml -e STEP=pickgear -e TAG=800 || rc=1

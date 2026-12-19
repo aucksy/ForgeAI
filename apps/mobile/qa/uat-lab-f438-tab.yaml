@@ -6,6 +6,8 @@
 #  STEP=add    QA link qa-plan?routines=N&from=FROM writes N real-looking routines (QA builds only)
 #  STEP=shot   the Workout tab from its top: picture lab-tab-${TAG}
 #  STEP=open   a tap on "Train by body part": picture lab-tab-${TAG}-open, then closed again
+#  STEP=folders  a tap on "See folders" / "See all N": folders, "Show less" (lab-tab-${TAG}-folders), then back
+#                 (lab-tab-${TAG}-folders-closed)
 #  STEP=fullcard   owner 19 Dec ("why its not symmetrical"): a new member's full card with nothing ticked, its
 #                   2 equal buttons at the bottom, "Next" greyed (lab-tab-full-none-${TAG}); Chest ticked: "Next (1)"
 #                   lit (lab-tab-full-one-${TAG}); Chest unticked again
@@ -202,6 +204,45 @@ appId: com.mettleup.app
       - takeScreenshot: lab-tab-${TAG}-open
       - tapOn:
           id: "body-part-closed"
+- runFlow:
+    when:
+      true: ${STEP == 'folders'}
+    commands:
+      # Combined test app (R-1082, F438 plan B): a tap on the Routines link ("See folders" with 1 to 3 routines,
+      # "See all N" with 4 or more) shows the folders, hides the short rows and turns the link into "Show less".
+      # below: the link sits in the Routines heading, which can be under the closed body-part row
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^(See folders|See all [0-9]+)$"
+      - tapOn:
+          id: "workout-compact-see-all"
+      # in-view: the link just tapped changes its own words in place
+      - extendedWaitUntil:
+          visible: "^Show less$"
+          timeout: 10000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Show less$'
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: lab-tab-${TAG}-folders
+      - tapOn:
+          id: "workout-compact-see-all"
+      # in-view: the same link reads "See folders" or "See all N" again
+      - extendedWaitUntil:
+          visible: "^(See folders|See all [0-9]+)$"
+          timeout: 10000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^(See folders|See all [0-9]+)$'
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: lab-tab-${TAG}-folders-closed
 - runFlow:
     when:
       true: ${STEP == 'picktiles'}
