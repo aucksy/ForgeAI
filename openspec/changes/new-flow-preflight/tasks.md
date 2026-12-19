@@ -645,7 +645,7 @@ appId: com.mettleup.app
       also printed to stderr. (c) `lane_changed(paths, workflow_diff_u0)`; when true `main()` adds SAMPLES (the four
       sample paths) to the changed flows and sets `lane_changed` in the plan.
 
-- [ ] 1.16 Wire the lane and run the sample flows (proof: a real round's run id on lab/tryout-lane):
+- [x] 1.16 Wire the lane and run the sample flows (proof: a real round's run id on lab/tryout-lane):
       .github/workflows/qa-tryout.yml jobs and the four sample flows (design A1.3, A1.10).
       Spec: "The try-out lane proves itself on every change to it" (scenarios "the samples on a lane change", "a lane
       change that hides a fault"); "Each flow runs in its real place on every phone it has" (scenario "Android on
@@ -696,6 +696,16 @@ appId: com.mettleup.app
       (one read per file version, 87 s, same 50 cases). (d) negative round: 50448598350 on lab/tryout-lane
       (c53664bb1 = land 5ef4c03bb + the negative commit, which also skips the new OwnPhone case). Its result and the
       green round after the revert: see below when read.
+      Proof (read 19 Dec 2026): (d) negative round 50448598350 (c53664bb1) red as required: its report job failed with
+      "lane check: <bad.yaml> (<phone>): read 'clean', expected 2 faults found" for owner, default, big and small.
+      (c) green round 50466515670 (e58b47740, the revert), run name "Try-out (lab/tryout-lane)": report job green
+      (lane check passed); good.yaml "clean" on owner, default, big and small; bad.yaml "2 faults found, first at
+      step T2 (one), line 5" on all four, naming both planted steps (T2 assertVisible, T4 tapOn
+      tryout-sample-no-such-id); `gh run list --branch lab/tryout-lane --workflow ci.yml` prints nothing. The whole
+      Android shards went red on 7-uat-d (both profiles) and 9-uat-f (owner); not part of the lane check. 7-uat-d:
+      flow r791-a ends on "Edit routine" and r791-b expects the home tabs; strict runs hide it with a START-STATE
+      RESET (timeline.txt of 50411591019 and 50424046517), try-out turns the reset off; fix on branch
+      land/r791-start-home (its own try-out round first).
 
 - [ ] 1.17 F438 replay round: branch lab/replay-f438a with apps/mobile/qa/uat-rel-f438a-pick.yaml and
       .maestro/ios/f438a-pick.yaml as they were at f1ea21116; proof: the round's run id and report lines.
