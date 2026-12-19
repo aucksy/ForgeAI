@@ -50,7 +50,8 @@
   "0150": "docs/CLAUDE-NOTES.md STATE 10 Dec ~12:30 IST: \"HIS 10 Dec yes: DB live steps for 950/914/0146 + 'Yes, run them' (0136/0139/0140) -> applied live: 0149 0136 0139 0140 0146 0147 0148 0150\"",
   "0167": "build-1b chat, 19 Dec 2026: owner yes \"yes, run 0167 live\" (morning IST, main chat local_3a80703d); he clicked Run in the Supabase SQL editor (personal Chrome) ~07:45 IST, \"Success. No rows returned\"; read-only catalog proof ~07:50 IST: member_ask_desk present, _join_waiting has joinOpen, member_membership has deskAsk, 3 r1082 triggers, under-18 removal calls _r1082_forget and _member_merged_forget. Written in openspec/changes/desk-adds-missing-member/proposal.md Gate (branch build/r1097-desk 555a08de8).",
   "0161": "Proved by 0167 applying cleanly on 19 Dec 2026: 0167 applies only after 0161 (its member_membership swap stops with an error otherwise), so 0161 is live too; the same read shows 0151's steps in the under-18 removal. Gate: openspec/changes/desk-adds-missing-member/proposal.md.",
-  "0151": "19 Dec 2026 read-only catalog read (build-1b chat, ~03:10 and ~07:50 IST): 0151's under-18 removal steps (_member_merged_forget, sign-in link) are on the live database."
+  "0151": "19 Dec 2026 read-only catalog read (build-1b chat, ~03:10 and ~07:50 IST): 0151's under-18 removal steps (_member_merged_forget, sign-in link) are on the live database.",
+  "0168": "His yes \"Yes\" and \"ran it\" (19 Dec 2026, main chat local_3a80703d; he clicked Run in the Supabase SQL editor). Live read 2026-12-19 06:03:09 UTC (11:33:09 IST): public.hq_push_direct_next has the 10-minute wait, anon cannot call it, service_role can. Recorded in openspec/changes/desk-adds-missing-member/proposal.md Gate (build/r1097-desk b31304bf0)."
  },
  "functions": {}
 }

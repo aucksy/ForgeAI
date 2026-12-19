@@ -256,7 +256,7 @@ export default function PickExercisesScreen() {
     <View style={{ gap: space.md, marginBottom: space.sm }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.sm, paddingVertical: space.xs }}>
         {PART_ORDER.map((p) => (
-          <Chip key={p} label={PART_LABEL[p]} selected={parts.includes(p)} role="checkbox" onPress={() => onChip(p)} />
+          <Chip key={p} label={PART_LABEL[p]} selected={parts.includes(p)} role="checkbox" onPress={() => onChip(p)} testID={`pick-chip-${p}`} />
         ))}
       </ScrollView>
       <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>Tap each exercise you want to do.</Text>
@@ -340,6 +340,7 @@ export default function PickExercisesScreen() {
                 onPress={() => onToggle(ex)}
                 accessibilityRole="button"
                 accessibilityLabel={`Remove ${ex.name}, number ${i + 1}`}
+                testID={`pick-tray-${i + 1}`}
                 style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
               >
                 <View pointerEvents="none">
