@@ -119,5 +119,6 @@ Chat: ca6a661a-212c-49ee-9eaa-7d38563af978 (build, 18 Dec 2026; plan chat 7b8d92
 Source: new work
 Critic review: done 17 Dec 2026 (review.md; promises.md in pick-exercises-by-body-part; every fix applied)
 Owner yes: "Yes, go with all of the picks you have, that is A" (18 Dec 2026 08:25 IST, plan chat 7b8d92ef-fd93-48f7-90dc-a3f4be129f29)
+Owner yes (finish screen, his finds R-1103 #10/#11): "every workout, and yes to the short card ...Show me designs" (19 Dec 2026 about 09:30 IST, relayed by main chat local_3a80703d). Pick A: ONE orange card on every workout (body parts done, "Your first workout" on the first, the kg once, its line, time and sets); the grey kg card goes; the saved card follows board 8. Board: https://claude.ai/artifact/H53MTK8VaJbFKM5rvsyGa6
 Preview: yes: it changes the Finish sheet, the summary and the Routines section
 Design board: https://claude.ai/artifact/Sfi12ftceLsEXnVcdkF6gw (slug cfdbff49-6285-4d30-ad42-dc6dcb8ec2e0, version 1797565110-3480, page "Final design (plan F438)", redrawn 17 Dec 2026 after the critic review and 18 Dec 2026 for his 3 notes)

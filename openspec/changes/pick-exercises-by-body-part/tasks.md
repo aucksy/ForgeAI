@@ -81,3 +81,10 @@ file. Work in a fresh worktree of origin/main. Stage path-scoped; never `git add
 - [ ] 9.7 edits: UAT 6.1 opens a finished picked workout from history, taps Edit, and asserts no first-set hint shows.
 - [ ] 9.8 What's new card after the update: none for a phone run: the card is drawn from whatsNew.ts, already checked by the What's new list test (length and words); the update path is tested at release.
 - [ ] 9.9 Next plans: none: the system-map rows F-phone-102, F-phone-234, F-phone-832 are notes for later plans, not a journey a member can take.
+
+## 10. Short body-part card for members with saved routines (owner yes 19 Dec 2026, R-1103 #13, board H53MTK8VaJbFKM5rvsyGa6)
+
+- [ ] 10.1 bodyPartCard.ts: cardSize(...) returns 'short' when the member has 1+ own routines and does not start from routines; unit tests for new member (full), 1 routine (short), routine starter (slim).
+- [ ] 10.2 workout.tsx reads the own-routine count with the start kinds and passes the size; WorkoutRoutines passes 'short' to BodyPartCard.
+- [ ] 10.3 BodyPartCard 'short': heading "Train by body part" with "Start empty workout" in the top row, 6 tiles 44 dp tall in 3 columns with 18-24 dp art, line "Tick one or more body parts, then tap Next."; when a tile is ticked the line becomes the "Next" button.
+- [ ] 10.4 Pictures at the owner profile and at 360 x 640: the first routine card shows without scrolling; read next to the board frames before any link.

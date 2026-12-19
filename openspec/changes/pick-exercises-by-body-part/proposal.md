@@ -133,5 +133,6 @@ Chat: ca6a661a-212c-49ee-9eaa-7d38563af978 (build, 18 Dec 2026; plan chat 7b8d92
 Source: new work
 Critic review: done 17 Dec 2026 (review.md, promises.md; every fix applied)
 Owner yes: "Yes, go with all of the picks you have, that is A" (18 Dec 2026 08:25 IST, plan chat 7b8d92ef-fd93-48f7-90dc-a3f4be129f29)
+Owner yes (Workout tab, his find R-1103 #13): "every workout, and yes to the short card ...Show me designs" (19 Dec 2026 about 09:30 IST, relayed by main chat local_3a80703d). A member with 1 saved routine or more sees the short "Train by body part" card, so the first routine shows without scrolling. Board: https://claude.ai/artifact/H53MTK8VaJbFKM5rvsyGa6
 Preview: yes: it changes what a member sees and does on the Workout tab
 Design board: https://claude.ai/artifact/Sfi12ftceLsEXnVcdkF6gw (slug cfdbff49-6285-4d30-ad42-dc6dcb8ec2e0, version 1797565110-3480, page "Final design (plan F438)", redrawn 17 Dec 2026 after the critic review and 18 Dec 2026 for his 3 notes)

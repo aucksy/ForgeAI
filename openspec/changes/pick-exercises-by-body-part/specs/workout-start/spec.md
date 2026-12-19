@@ -211,3 +211,21 @@ started from "Pick exercises" SHALL be remembered the same way as an empty worko
 #### Scenario: after a body-part workout
 - **WHEN** a member finished a Chest and Arms workout from "Pick exercises" on Monday and taps "Start empty workout" on Wednesday
 - **THEN** the workout opens with those exercises and the line "We added the exercises you did on Monday." with "Start blank"
+
+### Requirement: Short body-part card for members with saved routines
+(Owner yes, 19 Dec 2026, his find R-1103 #13: "yes to the short card".) A member who has 1 saved routine of their own or
+more, and does not start from routines (2 of the previous 3), SHALL see a short card "Train by body part": 6 small
+tiles in 2 rows and "Start empty workout" in its top row; ticking a tile shows the "Next" button. The first routine
+card under "My routines" SHALL show without scrolling at 360 x 640 dp and at his phone's settings (360 dp, font 1.3).
+
+#### Scenario: member with a saved routine
+- **WHEN** a member with 1 saved routine who trains by body part opens the Workout tab
+- **THEN** the short "Train by body part" card shows, and "My routines" with its first routine card is on the screen without scrolling
+
+#### Scenario: still works: new member
+- **WHEN** a member with no routines opens the Workout tab
+- **THEN** the full card "Which body parts do you want to train?" shows, as before
+
+#### Scenario: still works: member who starts from routines
+- **WHEN** 2 of a member's previous 3 workouts started from a routine
+- **THEN** Up next stays on top and the body-part card is the slim row, as before
