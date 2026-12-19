@@ -3511,7 +3511,8 @@ part_uf438a() {
 # Runs alone with only=ulabpick. Pictures lab-picker-*.png (copied into uat-release).
 part_ulabpick() {
   local rc=0 s QA_ONE_TRY_PART=ulabpick  # one try (NO_RETRY): maestro() reads it (R-1069)
-  for s in signin skip fresh; do
+  # Round 2 (run 50444776220 had signin and fresh green): only the skip state, for (iii).
+  for s in skip; do
     uat_flow ulabpick_$s uat-lab-f438-picker.yaml -e STEP=$s || rc=1
   done
   mkdir -p "$OUT/uat-release"

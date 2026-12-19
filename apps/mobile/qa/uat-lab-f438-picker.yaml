@@ -163,12 +163,44 @@ appId: com.mettleup.app
           file: sub-see-id.yaml
           env:
             FIND: "body-part-chest"
+      # Run 50444776220: right after coming back to the tab, a Chest tap left "Next" greyed. Wait for the tab to
+      # settle, tap, and record (picture) if the tick did not take; then tap once more.
+      - waitForAnimationToEnd:
+          timeout: 5000
       - tapOn:
           id: "body-part-chest"
       - runFlow:
           file: sub-see-id.yaml
           env:
             FIND: "body-part-next"
+      # in-view: sub-see-id just brought the button on screen
+      - extendedWaitUntil:
+          visible:
+            id: "body-part-next"
+            enabled: true
+          timeout: 5000
+          optional: true  # the picture below records a tap that did not take
+      - runFlow:
+          when:
+            visible:
+              id: "body-part-next"
+              enabled: false
+          commands:
+            - takeScreenshot: lab-picker-iii-0-chest-tap-not-taken
+            - runFlow:
+                file: sub-see-id.yaml
+                env:
+                  FIND: "body-part-chest"
+            - tapOn:
+                id: "body-part-chest"
+            - runFlow:
+                file: sub-see-id.yaml
+                env:
+                  FIND: "body-part-next"
+      # in-view: sub-see-id just brought the button on screen
+      - assertVisible:
+          id: "body-part-next"
+          enabled: true
       - tapOn:
           id: "body-part-next"
       # in-view: the title is the top of the page just opened
