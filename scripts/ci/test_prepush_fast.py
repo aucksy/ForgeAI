@@ -57,6 +57,8 @@ class MustRun(unittest.TestCase):
         for name in pf.MUST_RUN:
             self.assertIn(name, names)
         self.assertTrue(any("R-895" in n for n in pf.MUST_RUN))
+        self.assertIn("Phone-test scroll lint", pf.MUST_RUN)  # TF-166
+
 
     def test_a_slow_must_run_step_stops_the_push(self):
         name = next(iter(pf.MUST_RUN))
@@ -65,7 +67,7 @@ class MustRun(unittest.TestCase):
         self.assertIn("did not finish", text)
 
     def test_other_slow_steps_are_left_to_ci(self):
-        kind, text = pf.on_timeout("Phone-test tap lint (R-874)", "refs/heads/land/x")
+        kind, text = pf.on_timeout("iPhone flow lint", "refs/heads/land/x")
         self.assertEqual(kind, "skip")
         self.assertIn("land CI runs it", text)
 
