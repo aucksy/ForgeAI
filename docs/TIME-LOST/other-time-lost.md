@@ -4,6 +4,19 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 19 Dec 2026: F438 Preview proof (fresh checker, lab/f438-proof, R-1088)
+- Try-out round 1, run 50460965042 (owner profile, about 73 min), both parts red from test faults, app right:
+  (1) my new flow uat-lab-f438-proof.yaml typed into the second exercise while the rest screen ("BENCH IN USE") still
+  covered the list after the first tick (expected the Incline Barbell Press box, the rest screen showed); my test
+  wrong. Fixed in 28d76d29f (sub-uat-rest-clear.yaml after every tick). (2) uat-rel-f438a-pick.yaml (p) tapped id
+  "new-close"; the New exercise form's X is "new-close-2" (expected the form to close, it stayed). Fixed in 28d76d29f
+  (id "new-close(-2)?"). Step (q)'s demo Close is TF-156, already logged; this round carried its fix and got past it.
+- Round 2, run 50468503074 (about 66 min): every flow passed (uf438a 3 steps, ulabf438proof), but the run went red
+  from the crash scan: "[ForgeErr] the exercise list was empty at start-up: 402 exercises added" in both gate-demo
+  seeds (fresh installs). Same line in round 1. Not an F438 flow fault; it is the start-up exercise check on the
+  preview 1a + 1b build logging an error on every fresh install. Sent to the faulty-tests chat.
+- Rounds: 2 per test (target 2). Gap types: REST-SCREEN-COVERS-LIST (new flow skipped the shared rest clear),
+  STALE-TEST-ID (new-close). Next time: a new flow that ticks sets copies sub-uat-r358 (rest clear after each tick).
 ## 18-19 Dec 2026: F396 build (R-1085, branch build/f396-links)
 - Try-out round 1 on lab/f396-links, runs 50336962175 and 50336997266, about 25 min each: my new flow used a plain launchApp, which restarts the app and drops the QA set-up (my test wrong, app right; try-out round, not a guarding run). Fixed in 17e000b1e; round 3 green for both F396 flows.
 - Round 2 (50348594863, 50348626788): uatf396 never ran because it sat behind 1a's red uat1a in the same part. Moved it earlier (c67ded4e5). uatf396c needed 3 rounds against the target of 2.
