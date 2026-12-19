@@ -29,7 +29,10 @@ Usage:
                                                       lines this push changed and was not updated; a journey that
                                                       checks what changed FAILS too (update it or name it as
                                                       checked), except where the landing robot runs it before the
-                                                      push lands: then it is only listed (R-1068, robot_runs_journeys)
+                                                      push lands: then it is only listed (R-1068, robot_runs_journeys);
+                                                      and a push that moves where the app lands off a tab FAILS while a
+                                                      flow still waits for that tab's words right after sign-in
+                                                      without tapping the tab (R-1099, landing_flows.py)
 """
 from __future__ import annotations
 
@@ -820,10 +823,33 @@ def changed_sources(base: str, head: str, files: list[str]) -> dict[str, tuple[s
     return out
 
 
+LANDING_TAB = re.compile(r"^-.*['\"`]/(?:\(tabs\)/)?\w+['\"`?]", re.M)
+
+
+def landing_sides(base: str, head: str, files: list[str]) -> dict[str, tuple[str, str]]:
+    """R-1099: file_diff_sides of the member-app files, only when the push removed a line naming a route at all (one
+    git diff first, so a push that moves no screen costs one git call)."""
+    app = [f for f in files if f.startswith("apps/mobile/src/") and f.endswith((".ts", ".tsx"))]
+    if not app or not LANDING_TAB.search(git("diff", "-U0", f"{base}..{head}", "--", *app)):
+        return {}
+    return {f: file_diff_sides(base, head, f) for f in app}
+
+
+def landing_problems(sides: dict[str, tuple[str, str]], dirs=None, routes=None, titles=None) -> list[str]:
+    """R-1099 (TF-155, TF-168): a push that moves where the app lands (off a tab) fails while a flow, right after the
+    app starts or the member signs in, still waits for that tab's words without tapping the tab (landing_flows.py)."""
+    if not sides:
+        return []
+    import landing_flows  # here, not at the top: only the --gate mode needs it
+    return ["a flow still waits for the screen the app used to land on (R-1099): " + line for line in
+            landing_flows.check(ROOT, dirs or [QA, MAESTRO_IOS], sides, load_docs, routes, titles)]
+
+
 def gate(base: str, head: str, rep: dict, messages: list[str], all_files: list[str], jmap=None, steps=None,
-         gone=None, fstr=None, spec_texts=None, unit_texts=None, journeys=True) -> list[str]:
+         gone=None, fstr=None, spec_texts=None, unit_texts=None, journeys=True, landing=None) -> list[str]:
     """Problems that fail the push (empty = pass). journeys=False (the build check since F406 part 3, R-1068): a
-    journey the push reaches is no problem, because the landing robot runs it on the land branch before it lands."""
+    journey the push reaches is no problem, because the landing robot runs it on the land branch before it lands.
+    landing = the R-1099 landing-screen problems (landing_problems; read from git when None and there is a base)."""
     jmap = journey_map() if jmap is None else jmap
     steps = admin_steps() if steps is None else steps
     problems = []
@@ -858,6 +884,9 @@ def gate(base: str, head: str, rep: dict, messages: list[str], all_files: list[s
                                 for p in (ROOT / d).rglob("*") if p.suffix in (".ts", ".tsx") and p.is_file()) if changed else ""
         for line in source_pins(changed, unit_texts, everywhere):
             problems.append(f"this test still pins a line you changed (update it in the same push): {line}")
+    if landing is None:
+        landing = landing_problems(landing_sides(base, head, all_files)) if base else []
+    problems += landing
     return problems
 
 
@@ -891,6 +920,9 @@ def gate_text(problems: list[str], journeys=()) -> str:
         return "\n".join(out) + "\n"
     out += [f"- {p}" for p in problems]
     fix = "Fix: update those flows, specs, unit tests and journey steps in this push."
+    if any("(R-1099)" in p for p in problems):
+        fix += (" A flow that waits for the old landing screen: tap that tab first, or, when the flow still lands there "
+                "for a reason this check cannot see, add the line `# still right because: <reason>` to the flow.")
     js = sorted({p.split()[1] for p in problems if p.startswith("journey ")})
     if js:
         fix += (" For a journey whose words did not change but whose story might (the desk's Yes now checks the member "

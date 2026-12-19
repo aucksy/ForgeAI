@@ -1,0 +1,77 @@
+diff --git a/apps/mobile/src/shop/GymIconOffer.tsx b/apps/mobile/src/shop/GymIconOffer.tsx
+index 01a408988..227cf11af 100644
+--- a/apps/mobile/src/shop/GymIconOffer.tsx
++++ b/apps/mobile/src/shop/GymIconOffer.tsx
+@@ -4,3 +4,3 @@
+- * once the gym's welcome opening has gone — a pop-up offers the gym's logo for the home screen (Android asks before adding it), then
+- * shows how to take the ForgeAI icon off the home screen (Android never lets an app remove its own
+- * icon: gymIconWords.ts). Offered once per gym ("Not now" too); Settings → Your gym keeps "Add to
++ * once the gym's welcome opening has gone — a pop-up offers the gym's logo for the home screen (Android asks before adding it).
++ * Once the icon is on the home screen the pop-up closes: no second page about the MettleUp icon (R-1103 #12, owner 19 Dec
++ * 2026: "They can do it themselves"). Offered once per gym ("Not now" too); Settings → Your gym keeps "Add to
+@@ -10,3 +10,3 @@
+- * Review fixes: Android's "asked" only means its question was shown, so the remove step comes only
+- * once the gym's icon is really pinned (checked when the app comes back from Android's question) —
+- * a member who tapped Cancel is never told to take the ForgeAI icon off. And when the gym lets this
++ * Review fixes: Android's "asked" only means its question was shown, so the pop-up closes only once
++ * the gym's icon is really pinned (checked when the app comes back from Android's question); a member
++ * who tapped Cancel sees "Not added". And when the gym lets this
+@@ -32,0 +33 @@ import { GYM_ICON_WORDS as W, UNLINKED_TITLE } from './gymIconWords';
++import { askGymMessages } from './gymMessagesAsk';
+@@ -42,2 +43,2 @@ const AFTER_OPENING_MS = 500;
+-/** add: the offer · confirm: Android's question is up · remove: pinned, take ForgeAI's off · notAdded · blocked: the phone stopped the question (R-780). */
+-type Step = 'add' | 'confirm' | 'remove' | 'notAdded' | 'blocked';
++/** add: the offer · confirm: Android's question is up · notAdded · blocked: the phone stopped the question (R-780). Pinned: the sheet closes (R-1103 #12). */
++type Step = 'add' | 'confirm' | 'notAdded' | 'blocked';
+@@ -81,2 +82,3 @@ export function GymIconOfferHost() {
+-      // Already offered for this gym: nothing queued, so the verify prompt is not held for nothing.
+-      if (await shortcutOffered(linkCode)) return;
++      // Already offered for this gym: nothing queued, so the verify prompt is not held for nothing. F450: the first
++      // finished workout is the notification question's moment (once per install; askGymMessages keeps the mark).
++      if (await shortcutOffered(linkCode)) return void askGymMessages('workout');
+@@ -125,0 +128 @@ export function GymIconOfferHost() {
++        void askGymMessages('workout');
+@@ -149,0 +153,6 @@ export function GymIconOfferHost() {
++  /** The gym icon is on the home screen: the pop-up closes (R-1103 #12), then F450's after-workout question. */
++  const done = (): void => {
++    setShown(null);
++    void askGymMessages('workout');
++  };
++
+@@ -157 +166,4 @@ export function GymIconOfferHost() {
+-    setStep(r === 'updated' ? 'remove' : 'notAdded');
++    // R-1103 #12 (owner, 19 Dec 2026): the gym icon is on the home screen: the sheet closes. No second page about the
++    // MettleUp icon ("They can do it themselves").
++    if (r === 'updated') return void done();
++    setStep('notAdded');
+@@ -174,0 +187 @@ export function GymIconOfferHost() {
++    void askGymMessages('workout');
+@@ -188 +201 @@ export function GymIconOfferHost() {
+-      if (seen === 'pinned') setStep('remove');
++      if (seen === 'pinned') return void done();
+@@ -192,5 +205 @@ export function GymIconOfferHost() {
+-    if (r === 'updated') {
+-      setWords(null);
+-      setStep('remove');
+-      return;
+-    }
++    if (r === 'updated') return void done();
+@@ -204,3 +213 @@ export function GymIconOfferHost() {
+-      : step === 'remove'
+-        ? W.removeTitle
+-        : step === 'blocked'
++      : step === 'blocked'
+@@ -236 +243 @@ export function GymIconOfferHost() {
+-          <PrimaryButton label={step === 'remove' ? W.done : W.close} onPress={close} testID="gym-icon-offer-close" />
++          <PrimaryButton label={W.close} onPress={close} testID="gym-icon-offer-close" />
+@@ -249,10 +255,0 @@ export function GymIconOfferHost() {
+-      ) : step === 'remove' ? (
+-        <View style={{ gap: space.sm }}>
+-          {W.removeSteps.map((line, i) => (
+-            <View key={line} style={{ flexDirection: 'row', gap: space.sm }}>
+-              <Text style={{ ...body, fontFamily: type.bodySemi, color: color.accent, minWidth: 18 }}>{`${i + 1}.`}</Text>
+-              <Text style={{ ...body, flex: 1, color: color.ink }}>{line}</Text>
+-            </View>
+-          ))}
+-          <Text style={{ ...body, marginTop: space.xs }}>{W.removeNote}</Text>
+-        </View>

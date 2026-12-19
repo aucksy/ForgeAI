@@ -291,10 +291,12 @@ jobs:
       # naming it in "Journeys-checked: J4 run <id>"). Where the landing robot runs those journeys before the push
       # lands (a land/ branch with no "Phones-skip:" or "Fixes red:" line, not a release branch), they are listed
       # only (R-1067; F406 part 3, R-1068).
+      # R-1099 (TF-155, TF-168): a push that moves where the app lands off a tab FAILS while a flow still waits for that
+      # tab's words right after sign-in without tapping it (scripts/ci/landing_flows.py; escape "# still right because:").
       - name: Flows and journeys that check what you changed (R-895)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "apps/mobile/src/ apps/dashboard/src/ apps/mobile/test/ apps/dashboard/e2e/ apps/mobile/qa/ .maestro/ scripts/ci/flows_to_check.py scripts/ci/test_flows_gate.py scripts/ci/test_release_preflight.py scripts/ci/release_preflight.py scripts/ci/flow_scroll_lint.py scripts/ci/land.py scripts/ci/phone_gate.py scripts/ci/test_faults.py apps/dashboard/e2e-live/ apps/dashboard/test/ apps/hq/test/"
+          READS: "apps/mobile/src/ apps/dashboard/src/ apps/mobile/test/ apps/dashboard/e2e/ apps/mobile/qa/ .maestro/ scripts/ci/flows_to_check.py scripts/ci/landing_flows.py scripts/ci/fixtures/r1099/ scripts/ci/test_flows_gate.py scripts/ci/test_release_preflight.py scripts/ci/release_preflight.py scripts/ci/flow_scroll_lint.py scripts/ci/land.py scripts/ci/phone_gate.py scripts/ci/test_faults.py apps/dashboard/e2e-live/ apps/dashboard/test/ apps/hq/test/"
           BEFORE: ${{ steps.range.outputs.base || github.event.before }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_flows_gate.py'
