@@ -33,7 +33,7 @@ describe('F438 lab: routines first with 2 saved routines or more', () => {
   it('the tab shows at most 3 short rows, "See all", and the closed body-part row under them', () => {
     expect(ROUTINES_FIRST_CAP).toBe(3);
     const tab = read('tracker/components/WorkoutRoutines.tsx');
-    expect(tab).toContain('routinesFirst(bodySize, allRoutines.length, active)');
+    expect(tab).toContain('routinesLayout(bodySize, allRoutines.length, active)');
     expect(tab).toContain('testID="workout-compact-open"');
     expect(tab).toContain('testID="workout-compact-start"');
     expect(tab).toContain('testID="workout-compact-see-all"');

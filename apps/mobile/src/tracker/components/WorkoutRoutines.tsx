@@ -75,7 +75,7 @@ import {
 import { moveEasyWeek, setEasyWeeks, type PlanNow } from '../services/planState';
 import { syncGymPlans } from '../services/gymPlansSync';
 import { countRoutines } from '../lib/firstRoutine';
-import { ROUTINES_FIRST_CAP, routinesFirst, withRoutines } from '../lib/bodyPartCard';
+import { ROUTINES_FIRST_CAP, routinesLayout, withRoutines } from '../lib/bodyPartCard';
 import { getSessionSummary } from '../services/finishSummary';
 import { takePendingRoutineSave } from '../services/routineOffer';
 import { pruneSavedFrom, readSavedFrom, savedFromLine, writeSavedFrom } from '../services/routineFromWorkout';
@@ -86,7 +86,6 @@ import { askAboutOpenWorkout, openActiveWorkout } from '../services/workoutStart
 import { useActiveWorkout } from '../store/activeWorkoutStore';
 import { useFolderOpen } from '../store/folderOpenStore';
 import { BodyPartCard } from './BodyPartCard';
-import { useLabLayout } from '../store/labLayoutStore';
 import { NotSavedCard } from './NotSavedCard';
 import { FolderPickerSheet } from './FolderPickerSheet';
 import { NameSheet } from './NameSheet';
@@ -621,25 +620,24 @@ export function WorkoutRoutines({
   const bodySize = withRoutines(cardSize, folders ? countRoutines(folders) : null, folders == null && loadFailed);
   // F438 lab (owner direction 19 Dec 2026): 2 saved routines or more -> routines first, body parts in one closed row.
   const allRoutines = folders ? folders.flatMap((f) => f.routines) : [];
-  // F438 brainstorm (QA builds only, store/labLayoutStore.ts): one WHOLE Routines section (heading, routine rows,
-  // "See all", New routine and Find a plan; the folders only after "See all"), with the body-part card before it (a)
-  // or after it, closed (b). Members always get 'now'.
-  const lab = useLabLayout((st) => st.layout);
-  const tidy = lab !== 'now' && !active && bodySize === 'short' && allRoutines.length >= 1;
-  const bodyAfter = tidy && lab === 'b';
-  const compact = !tidy && routinesFirst(bodySize, allRoutines.length, active);
+  // F438 plan B (owner, 19 Dec 2026: "its the plan we finalized"; "we are mixing two different journeys"): one WHOLE
+  // Routines section (heading, routine rows, the link, New routine and Find a plan; the folders only after the link).
+  // "Train by body part" is one closed row: above it with 1 routine, after the whole section with 2 or more.
+  const layout = routinesLayout(bodySize, allRoutines.length, active);
+  const tidy = layout !== 'none';
   const shownRoutines = showAll ? allRoutines : allRoutines.slice(0, ROUTINES_FIRST_CAP);
 
   return (
     <View style={{ gap: space.lg }}>
       {/* F438 (owner yes 19 Dec 2026, R-1103 #13): with 1 saved routine or more, the short card, so the first routine shows. */}
-      {!active && bodySize && !compact && !bodyAfter ? <BodyPartCard size={bodySize} onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
+      {!active && bodySize && !tidy ? <BodyPartCard size={bodySize} onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
+      {layout === 'bodyFirst' ? <BodyPartCard size="closed" onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginTop: space.xs }}>
         <WholeWordsText accessibilityRole="header" style={{ flexShrink: 1, fontFamily: type.display, fontSize: type.size.h2, color: color.ink }}>
           Routines
         </WholeWordsText>
-        {(compact && allRoutines.length > ROUTINES_FIRST_CAP) || tidy ? (
+        {tidy ? (
           <Pressable
             onPress={() => {
               tap();
@@ -647,11 +645,11 @@ export function WorkoutRoutines({
             }}
             accessibilityRole="button"
             accessibilityState={{ expanded: showAll }}
-            accessibilityLabel={showAll ? 'Show fewer routines' : allRoutines.length > ROUTINES_FIRST_CAP ? `See all ${allRoutines.length} routines` : 'Show folders'}
+            accessibilityLabel={showAll ? 'Show less' : allRoutines.length > ROUTINES_FIRST_CAP ? `See all ${allRoutines.length} routines` : 'See folders'}
             style={({ pressed }) => ({ minHeight: 48, marginLeft: 'auto', justifyContent: 'center', paddingHorizontal: space.xs, opacity: pressed ? 0.6 : 1 })}
             testID="workout-compact-see-all"
           >
-            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accentBright }}>{showAll ? 'Show fewer' : allRoutines.length > ROUTINES_FIRST_CAP ? `See all ${allRoutines.length}` : 'Show folders'}</Text>
+            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accentBright }}>{showAll ? 'Show less' : allRoutines.length > ROUTINES_FIRST_CAP ? `See all ${allRoutines.length}` : 'See folders'}</Text>
           </Pressable>
         ) : null}
         <Pressable
@@ -668,15 +666,14 @@ export function WorkoutRoutines({
         </Pressable>
       </View>
 
-      {compact || (tidy && !showAll) ? (
+      {tidy && !showAll ? (
         <View style={{ backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, overflow: 'hidden' }}>
           {shownRoutines.map((r, i) => (
             <CompactRoutine key={r.id} r={r} first={i === 0} onOpen={() => router.push(`/routines/view/${r.id}`)} onStart={() => onStartRoutine(r)} />
           ))}
         </View>
       ) : null}
-      {compact || tidy ? <InlineError message={startError ? startError.message : null} /> : null}
-      {compact ? <BodyPartCard size="closed" onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
+      {tidy ? <InlineError message={startError ? startError.message : null} /> : null}
 
       {buttons}
 
@@ -698,8 +695,7 @@ export function WorkoutRoutines({
         <View style={{ gap: space.xs }}>
           {folders.map((f) => {
             const tag = folderTag(f, up);
-            // F438 lab: with the short list on top, folders below stay shut until the member opens one.
-            const open = compact ? saved[f.id] === true : isFolderOpen(saved, f, up, folders.length);
+            const open = isFolderOpen(saved, f, up, folders.length);
             return (
               <View key={f.id} style={{ gap: space.sm }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
@@ -781,7 +777,7 @@ export function WorkoutRoutines({
           })}
         </View>
       )}
-      {bodyAfter ? <BodyPartCard size="closed" onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
+      {layout === 'routinesFirst' ? <BodyPartCard size="closed" onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
 
       {/* a folder's ⋯ */}
       <TrackerSheet visible={folderFor != null} title={folderFor?.name ?? ''} subtitle={folderFor ? countWord(folderFor.routines.length, 'routine') : undefined} onClose={() => setFolderFor(null)}>

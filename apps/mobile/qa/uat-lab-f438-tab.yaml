@@ -6,8 +6,6 @@
 #  STEP=add    QA link qa-plan?routines=N&from=FROM writes N real-looking routines (QA builds only)
 #  STEP=shot   the Workout tab from its top: picture lab-tab-${TAG}
 #  STEP=open   a tap on "Train by body part": picture lab-tab-${TAG}-open, then closed again
-#  STEP=layout     owner 19 Dec ("we are mixing two different journeys"): QA link qa-plan?layout=${L} (a|b|now) picks
-#                   the Routines-section option the Workout tab draws (QA builds only); pictures come from STEP=shot
 #  STEP=fullcard   owner 19 Dec ("why its not symmetrical"): a new member's full card with nothing ticked, its
 #                   2 equal buttons at the bottom, "Next" greyed (lab-tab-full-none-${TAG}); Chest ticked: "Next (1)"
 #                   lit (lab-tab-full-one-${TAG}); Chest unticked again
@@ -183,7 +181,7 @@ appId: com.mettleup.app
     when:
       true: ${STEP == 'open'}
     commands:
-      # below: the closed "Train by body part" row sits under the routines (a separate step from the shot above)
+      # below: the closed "Train by body part" row (above the routines with 1, after them with 2 or more; plan B)
       - runFlow:
           file: sub-find.yaml
           env:
@@ -311,17 +309,3 @@ appId: com.mettleup.app
       - takeScreenshot: lab-tab-full-one-${TAG}
       - tapOn:
           id: "body-part-chest"
-- runFlow:
-    when:
-      true: ${STEP == 'layout'}
-    commands:
-      - openLink: "mettleup://qa-plan?layout=${L}"
-      # in-view: qa-plan sets the layout, then opens the Workout tab at its top
-      - extendedWaitUntil:
-          visible: "^Routines$"
-          timeout: 30000
-          optional: true  # then sub-see
-      - runFlow:
-          file: sub-see.yaml
-          env:
-            FIND: '^Routines$'

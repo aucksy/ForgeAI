@@ -228,7 +228,13 @@ settings (owner, 19 Dec 2026, on the board: "unless the user sees the saved rout
 concept ... if its visible the next time, they will connect the dots"). The Routines section SHALL stay whole (its
 heading, routine rows, "See all", New routine and Find a plan, and the folders) and SHALL NOT list a routine twice;
 "Train by body part" SHALL NOT sit inside it (owner, 19 Dec 2026: "we are mixing two different journeys here").
-OPEN: the layout that meets both is on the brainstorm board (options A and B), waiting for his pick.
+DECIDED, plan B (owner, 19 Dec 2026 21:03 IST, relayed by the main chat: "of course B - not sure why there was a need
+to ask.. its the plan we finalized"): with 1 saved routine, "Train by body part" SHALL show as the one closed row ON
+TOP (his order kept), then the whole Routines section. With 2 or more, the whole Routines section first, then the
+closed row. In both, the section is: the heading "Routines" with its link ("See all N" with 4 or more, "See folders"
+with 1 to 3, "Show less" after a tap; words checked by member-words and Gemini, 19 Dec 2026), the routines as short
+rows with "Start" (at most 3), then New routine and Find a plan. The folders show only after the link is tapped, and
+then the short rows hide, so no routine shows twice.
 
 (Owner direction, 19 Dec 2026, his words relayed by the main chat; BUILT after his yes "Yes, merge it", 19 Dec 2026
 20:02 IST, on the real pictures: "If there is at least more than one routine, not just one, but more than one, then we keep the routines
@@ -237,18 +243,26 @@ just the exercises without taking too much space. And then next can be the body 
 user has just one routine, that is not what they will be using every single time. ... as soon as they have 2 routines,
 we can put routines on top, and then the body part selector in the way I explain it to you.") So a member with 2 saved
 routines or more, who would see the short card, SHALL see the routines first: at most 3 short rows (name, its
-exercises on one line, "Start"; "Add" for a routine with no exercises), "See all N" to show the rest ("Show fewer"
-hides them again), then "Train by body part" as one closed row with a small body drawing and a down arrow. A tap on
-that row SHALL open the 6 small tiles, the hint line and the 2-button bottom row. "New routine" and "Find a plan"
-follow. Board frames: H53MTK8VaJbFKM5rvsyGa6, sections "Body-part card: 2 equal buttons" and "Workout tab".
+exercises on one line, "Start"; "Add" for a routine with no exercises), "See all N" to show the rest ("Show less"
+hides them again), "New routine" and "Find a plan", then "Train by body part" as one closed row with a small body
+drawing and a down arrow (plan B: after the whole section, never between the rows and the buttons). A tap on that
+row SHALL open the 6 small tiles, the hint line and the 2-button bottom row. Board frames: H53MTK8VaJbFKM5rvsyGa6, sections "Body-part card: 2 equal buttons" and "Workout tab".
 
 #### Scenario: member with a saved routine
 - **WHEN** a member with 1 saved routine who trains by body part opens the Workout tab
-- **THEN** the short "Train by body part" card shows, and "My routines" with its first routine card is on the screen without scrolling
+- **THEN** the closed row "Train by body part" shows on top, then "Routines" with the routine's name and its "Start", on the screen without scrolling at his phone settings (plan B)
+
+#### Scenario: 1 routine, the closed row opens
+- **WHEN** that member taps "Train by body part"
+- **THEN** the 6 small tiles, the hint line and the 2 buttons show under it, above "Routines"
 
 #### Scenario: member with 2 saved routines or more
 - **WHEN** a member with 4 saved routines who trains by body part opens the Workout tab
-- **THEN** 3 routines show first as short rows with "Start", then "See all 4", then the closed row "Train by body part"
+- **THEN** "Routines" with "See all 4" shows first, then 3 short rows with "Start", then "New routine" and "Find a plan", then the closed row "Train by body part"; no folder shows
+
+#### Scenario: the folders only after the link
+- **WHEN** a member with 2 saved routines taps "See folders"
+- **THEN** the folders (for example "My plan") show with their routines and menus, the short rows hide, and the link reads "Show less"
 
 #### Scenario: the closed row opens
 - **WHEN** that member taps "Train by body part"
