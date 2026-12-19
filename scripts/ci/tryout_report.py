@@ -598,12 +598,18 @@ def _tests_of(code_dir: str):
             get(os.path.relpath(p, code_dir).replace("\\", "/"), "panel")["machine"] = True
             continue
 
+        root_dir = str((data.get("config") or {}).get("rootDir") or "").replace("\\", "/").rstrip("/")
+
+        def spec_name(f):
+            # Playwright names a spec file from its testDir; the record's test is the repo path (tryout_results keys it)
+            return _repo_rel(f"{root_dir}/{f}" if root_dir and f and not f.startswith("/") else f)
+
         def walk(suite, path, spec_file):
             spec_file = suite.get("file") or spec_file
             title = suite.get("title") or ""
             here = path + ([title] if title and title != spec_file else [])
             for sp in suite.get("specs") or []:
-                t = get(_repo_rel(sp.get("file") or spec_file), "panel")
+                t = get(spec_name(sp.get("file") or spec_file), "panel")
                 tname = " > ".join(here + [sp.get("title") or "?"])
                 for test in sp.get("tests") or []:
                     for res in (test.get("results") or [])[-1:]:
@@ -665,8 +671,39 @@ def code_report(code_dir: str) -> dict:
         lines.append(f"{'typecheck ' if kind == 'typecheck' else ''}{name}: {v}")
         lines += ["  " + i for i in t["items"]]
         records.append({"test": name, "kind": t["kind"], "profile": "", "verdict": v, "faults": n,
-                        "first_step": "", "first_line": t["items"][0] if t["items"] else ""})
+                        "first_step": "", "first_line": t["items"][0] if t["items"] else "", "lines": t["items"]})
     return {"lines": lines, "records": records}
+
+
+CODE_SAMPLES = {"good.sample.ts": [], "bad.sample.ts": ["planted case one", "planted case two"],
+                "good.sample.mjs": [], "bad.sample.mjs": ["planted check one", "planted check two"]}
+
+
+def code_lane_check(records: list[dict]) -> list[str]:
+    """Task 2.8 (d), A2.6: on a lane change each good code sample reads "clean"; bad.sample.ts reads "2 failing"
+    naming both planted cases; bad.sample.mjs reads "2 failing" naming both planted checks in ONE test (the soft
+    rewrite kept the test going). One line per sample that differs (empty = the code lane proved itself)."""
+    errs = []
+    for name, planted in CODE_SAMPLES.items():
+        r = next((x for x in records if str(x.get("test", "")).replace("\\", "/").split("/")[-1] == name), None)
+        want = "2 failing" if planted else "clean"
+        if r is None:
+            errs.append(f"lane check: {name}: no verdict, expected {want}")
+            continue
+        v = str(r.get("verdict", ""))
+        if v != want:
+            errs.append(f"lane check: {name}: read '{v}', expected {want}")
+            continue
+        lines = [str(l) for l in r.get("lines") or []]
+        missing = [p for p in planted if not any(p in l for l in lines)]
+        if missing:
+            errs.append(f"lane check: {name}: does not name {', '.join(missing)}")
+            continue
+        if name.endswith(".mjs") and planted:
+            tests = {l.split(": ", 1)[0] for l in lines if any(p in l for p in planted)}
+            if len(tests) != 1:
+                errs.append(f"lane check: {name}: the planted checks are in {len(tests)} tests, expected one")
+    return errs
 
 
 SAMPLE_EXPECT = {"good.yaml": "clean", "bad.yaml": "2 faults found"}
@@ -746,10 +783,13 @@ def main(argv: list[str]) -> int:
         out = report(rd, manifest, variants, whole="--whole" in args)
     else:
         out = {"lines": [], "records": [], "pictures": [], "verdicts": {}}
+    code_errs = []
     if opt("--code"):
         code = code_report(opt("--code"))
         out["lines"] += ([""] if out["lines"] else []) + code["lines"]
         out["records"] += code["records"]
+        if "--lane" in args:
+            code_errs = code_lane_check(code["records"])
     text = "\n".join(out["lines"]) + "\n"
     print(text)
     warn, waits = wait_lines(read_jobs(opt("--jobs")))
@@ -767,7 +807,7 @@ def main(argv: list[str]) -> int:
             if os.path.isfile(src):
                 shutil.copy2(src, os.path.join(opt("--pictures"), name))
     if "--lane" in args:
-        errs = lane_check(out["records"])
+        errs = (lane_check(out["records"]) if dirs else []) + code_errs
         for e in errs:
             print("::error::" + e)
         if opt("--summary"):

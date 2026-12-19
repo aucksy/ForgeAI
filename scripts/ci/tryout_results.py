@@ -8,6 +8,7 @@ of records), so two rounds never edit one file. A push made with the workflow ke
         --sha <sha> [--date YYYY-MM-DD] [--app-key K] [--maestro V] [--image I] [--runtime R]
         [--minutes <json> | --jobs <jobs api json file>]
         [--whole-android true|false --whole <whole report json> --whole-files <json list>]   (task 1.18 c)
+        [--code-plan <the plan's code key, JSON>]   (task 2.8: code records keyed by code_records)
     python3 scripts/ci/tryout_results.py lookup --test <path> --file-ids <json> --app-key <K> --versions <json>
 
 `add` writes the round's file, deletes record files older than 30 days, commits and pushes (up to 3 tries of
@@ -237,6 +238,36 @@ def code_records(results: list[dict], sha: str, root: str = ROOT, mobile_key: st
     return out
 
 
+def split_code(recs: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(phone records, code records) of a report's records."""
+    return ([r for r in recs if r.get("kind") not in CODE_KINDS], [r for r in recs if r.get("kind") in CODE_KINDS])
+
+
+def code_inputs(recs: list[dict], plan: dict) -> list[dict]:
+    """Task 2.8: the report's code records -> code_records inputs, with `app` and `changed` from the plan's code key.
+    typecheck: the app folder, no changed files (its key is the app's tree); unit: the changed sources of its app
+    (with vitest every changed file of its app, task 2.4); panel: apps/dashboard's; worker and journey: every changed
+    source (a Worker test or journey can reach any app)."""
+    src = plan.get("unit_changed_src") or {}
+    every = sorted({f for v in src.values() for f in v})
+    out = []
+    for r in recs:
+        kind, test = r["kind"], r["test"]
+        if kind == "typecheck":
+            app, changed = test, []
+        elif kind == "panel":
+            app, changed = "apps/dashboard", list(src.get("apps/dashboard") or [])
+        elif kind == "unit":
+            app = "/".join(test.split("/")[:2])
+            changed = list(src.get(app) or [])
+        elif kind == "worker":
+            app, changed = test.rsplit("/", 1)[0] if "/" in test else test, every
+        else:
+            app, changed = "apps/mobile", every
+        out.append(dict(r, app=app, changed=changed))
+    return out
+
+
 def whole_records(whole: list[dict], whole_files, sha, root: str = ROOT) -> list[dict]:
     """Task 1.18 (c): one `whole-android` record per profile of the whole run's report records (`tryout_report.py
     --whole`): "clean" when every flow reads "clean", else `<N> faults found, first at <flow>: <its first fault
@@ -343,6 +374,10 @@ def main(argv: list[str]) -> int:
         return 0
     with open(opt("--records"), encoding="utf-8") as f:
         recs = json.load(f)
+    if opt("--code-plan"):
+        # task 2.8: code records keyed by their blobs and the changed files they reach (task 2.4)
+        phone, code = split_code(recs)
+        recs = phone + code_records(code_inputs(code, json.loads(opt("--code-plan") or "{}")), opt("--sha", ""))
     whole = []
     if opt("--whole") and os.path.isfile(opt("--whole")):
         with open(opt("--whole"), encoding="utf-8") as f:
