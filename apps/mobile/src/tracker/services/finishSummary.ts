@@ -199,12 +199,15 @@ export function withoutFirstWorkoutRecords<T extends Pick<SessionSummaryData, 'r
  */
 export function finishAnswer(
   data: Pick<SessionSummaryData, 'session' | 'setMeta' | 'totalVolumeKg' | 'workingSetCount' | 'durationSec' | 'records'>,
+  /** F438 (owner yes 19 Dec 2026, R-1103 #11): the orange card already shows the kg big, so the facts line leaves it out. */
+  opts: { kgShown?: boolean } = {},
 ): string {
   const parts: string[] = [];
   if (data.durationSec > 0) parts.push(durationText(data.durationSec * 1000));
   parts.push(countWord(data.workingSetCount, 'set'));
-  if (data.totalVolumeKg > 0) parts.push(`${fmtVol(data.totalVolumeKg)} lifted`);
-  else {
+  if (data.totalVolumeKg > 0) {
+    if (!opts.kgShown) parts.push(`${fmtVol(data.totalVolumeKg)} lifted`);
+  } else {
     const m = workoutDistanceM(data);
     if (m > 0) parts.push(fmtTotalDistance(m));
   }

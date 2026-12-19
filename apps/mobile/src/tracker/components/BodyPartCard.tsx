@@ -23,8 +23,11 @@ import { BodyPartArt } from './BodyPartArt';
 
 const HEADING = 'Which body parts do you want to train?';
 const SLIM_LINE = 'Pick body parts for a different workout';
+// F438 (owner yes 19 Dec 2026, R-1103 #13): the short card for members with saved routines.
+const SHORT_HEADING = 'Train by body part';
+const SHORT_HINT = 'Tick one or more body parts, then tap Next.';
 
-function Tile({ part, figure, checked, onPress }: { part: Part; figure: BodyFigure; checked: boolean; onPress: (p: Part) => void }) {
+function Tile({ part, figure, checked, onPress, small = false }: { part: Part; figure: BodyFigure; checked: boolean; onPress: (p: Part) => void; small?: boolean }) {
   return (
     <Pressable
       onPress={() => onPress(part)}
@@ -36,8 +39,12 @@ function Tile({ part, figure, checked, onPress }: { part: Part; figure: BodyFigu
         flexBasis: '30%',
         flexGrow: 1,
         alignItems: 'center',
+        // F438 short card: one row per tile (small picture beside the word), 44 dp tall.
+        flexDirection: small ? 'row' : 'column',
+        justifyContent: 'center',
+        minHeight: small ? 44 : undefined,
         gap: space.xs,
-        paddingVertical: space.sm,
+        paddingVertical: small ? space.xs : space.sm,
         paddingHorizontal: space.xs,
         borderRadius: radius.md,
         borderWidth: checked ? 2 : 1,
@@ -45,14 +52,14 @@ function Tile({ part, figure, checked, onPress }: { part: Part; figure: BodyFigu
         backgroundColor: checked ? accentTint(0.1) : pressed ? color.surfaceRaised : color.surfaceSunken,
       })}
     >
-      <BodyPartArt part={part} figure={figure} size={72} />
+      <BodyPartArt part={part} figure={figure} size={small ? 24 : 72} />
       {/* F438 UAT (run 50220827553): at 360 dp and font 1.3 "Shoulders" showed as "Should…"; the word now
           shrinks to fit its tile instead of being cut. */}
       <Text
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.7}
-        style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}
+        style={{ flexShrink: 1, fontFamily: type.bodySemi, fontSize: small ? type.size.sub : type.size.body, color: color.ink }}
       >
         {PART_LABEL[part]}
       </Text>
@@ -91,7 +98,7 @@ function StartEmptyLink({ onPress }: { onPress: () => void }) {
   );
 }
 
-export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 'slim'; onNext: () => void; onStartEmpty: () => void }) {
+export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 'short' | 'slim'; onNext: () => void; onStartEmpty: () => void }) {
   const parts = usePickStore((s) => s.parts);
   const togglePart = usePickStore((s) => s.togglePart);
   const figure = useTrackerPrefs((s) => s.bodyFigure);
@@ -102,6 +109,34 @@ export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 's
     togglePart(p);
   };
   const full = size === 'full' || open;
+
+  if (size === 'short') {
+    // F438 (owner yes 19 Dec 2026, board H53MTK8VaJbFKM5rvsyGa6): heading and "Start empty workout" on one row, 6 small
+    // tiles in 2 rows, and the hint until a tile is ticked; then the "Next" button takes the hint's place.
+    return (
+      <View
+        style={{ backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, padding: space.md, gap: space.sm }}
+        testID="body-part-short"
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <Text accessibilityRole="header" style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
+            {SHORT_HEADING}
+          </Text>
+          <StartEmptyLink onPress={onStartEmpty} />
+        </View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          {PART_ORDER.map((p) => (
+            <Tile key={p} part={p} figure={figure} checked={parts.includes(p)} onPress={onTile} small />
+          ))}
+        </View>
+        {parts.length > 0 ? (
+          <PrimaryButton label="Next" onPress={onNext} testID="body-part-next" />
+        ) : (
+          <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary }}>{SHORT_HINT}</Text>
+        )}
+      </View>
+    );
+  }
 
   const tiles = (
     <View style={{ gap: space.md }}>

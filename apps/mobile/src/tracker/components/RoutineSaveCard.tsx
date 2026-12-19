@@ -9,7 +9,7 @@
  * The screen owns the save; this card only draws and reports taps.
  */
 import { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { Card, GhostButton, Icon, PrimaryButton } from '@/components/ui';
 import { color, radius, space, type } from '@/theme/tokens';
@@ -96,9 +96,13 @@ export function RoutineSaveCard({
     };
     return (
       <Card style={{ gap: space.sm }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <Icon name="check" size={20} color={color.goodText} />
-          <Text accessibilityRole="header" style={{ flex: 1, fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
+        {/* F438 (owner yes 19 Dec 2026, R-1103 #10): the look of agreed board 8: a tick in a green circle, a large
+            title, then the name in a box with "Rename" beside it. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(12,163,12,0.16)' }}>
+            <Icon name="check" size={20} color={color.goodText} />
+          </View>
+          <Text accessibilityRole="header" style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
             {SAVE_FIRST_ROUTINE.savedTitle}
           </Text>
         </View>
@@ -120,21 +124,39 @@ export function RoutineSaveCard({
             <PrimaryButton label={SAVE_FIRST_ROUTINE.save} icon="check" onPress={() => void saveName()} disabled={!draft.trim() || busy} testID="finish-routine-rename-save" />
           </View>
         ) : (
-          <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }} testID="finish-routine-saved-name">
-            {name}
-          </Text>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space.sm,
+              borderRadius: radius.md,
+              borderWidth: 1,
+              borderColor: color.border,
+              backgroundColor: color.surfaceSunken,
+              paddingLeft: space.md,
+              paddingRight: space.xs,
+            }}
+          >
+            <Text style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.body, color: color.ink }} testID="finish-routine-saved-name">
+              {name}
+            </Text>
+            <Pressable
+              onPress={() => {
+                setDraft(name);
+                setRenaming(true);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`${SAVE_FIRST_ROUTINE.rename} ${name}`}
+              hitSlop={4}
+              style={({ pressed }) => ({ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.sm, opacity: pressed ? 0.6 : 1 })}
+              testID="finish-routine-rename"
+            >
+              <Icon name="edit" size={18} color={color.accentBright} />
+              <Text style={{ fontFamily: type.bodyBold, fontSize: type.size.body, color: color.accentBright }}>{SAVE_FIRST_ROUTINE.rename}</Text>
+            </Pressable>
+          </View>
         )}
         <ExerciseLines names={exercises} />
-        {renaming ? null : (
-          <GhostButton
-            label={SAVE_FIRST_ROUTINE.rename}
-            onPress={() => {
-              setDraft(name);
-              setRenaming(true);
-            }}
-            testID="finish-routine-rename"
-          />
-        )}
         <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary }}>{SAVE_FIRST_ROUTINE.savedLine}</Text>
       </Card>
     );

@@ -79,7 +79,7 @@ Owner picks: the Gate's "Owner yes" line names his answers to the 2 questions. T
 
 ## 10. One orange card on every workout (owner yes 19 Dec 2026, R-1103 #10/#11, board H53MTK8VaJbFKM5rvsyGa6)
 
-- [ ] 10.1 finish.tsx: stop drawing KgHeroCard above the HeroCard; draw its label, big kg, line, "Previous" link and "See each exercise" inside the orange HeroCard (dark text on orange, arrow icon for "up", no green); drop the kg from the HeroCard facts line (finishAnswer without kg) while the kg card shows; keep ShortDayLine and CompareNote rules as before.
-- [ ] 10.2 RoutineSaveCard saved mode: title row with the green tick in a circle (board 8), the name in a box with a "Rename" text button beside it (testIDs finish-routine-saved-name, finish-routine-rename kept), exercises, savedLine.
-- [ ] 10.3 Unit tests: the summary draws the kg once (no KgHeroCard element; HeroCard holds hero.big); a test that the facts line has no kg when the kg card shows; existing kgHero tests unchanged.
+- [x] 10.1 finish.tsx: stop drawing KgHeroCard above the HeroCard; draw its label, big kg, line, "Previous" link and "See each exercise" inside the orange HeroCard (dark text on orange, arrow icon for "up", no green); drop the kg from the HeroCard facts line (finishAnswer without kg) while the kg card shows; keep ShortDayLine and CompareNote rules as before.
+- [x] 10.2 RoutineSaveCard saved mode: title row with the green tick in a circle (board 8), the name in a box with a "Rename" text button beside it (testIDs finish-routine-saved-name, finish-routine-rename kept), exercises, savedLine.
+- [x] 10.3 Unit tests: the summary draws the kg once (no KgHeroCard element; HeroCard holds hero.big); a test that the facts line has no kg when the kg card shows; existing kgHero tests unchanged.
 - [ ] 10.4 Pictures at the owner profile (360 dp, font 1.3) of first workout, later workout and 360 x 640, read next to the board frames before any link.
