@@ -255,6 +255,7 @@ appId: com.mettleup.app
 # The QA Google stand-in signs no account in (step 5 note), so this fresh start shows the once-only R-1058 sign-in
 # ask (upgrade-sign-in, upgradeAsk.ts). A real Google sign-in sets that answer (account.ts UPGRADE_SEEN_KEY) and a
 # real member never meets it here. "Not now" = the app opens as before (run 50481658456 went red on it).
+# in-view: the tab bar is pinned at the bottom; the ask's "Not now" shows without scrolling (uat1a-failed.png, owner phone)
 - extendedWaitUntil:
     visible: "^Gym$|^Not now$"
     timeout: 45000
