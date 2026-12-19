@@ -65,7 +65,12 @@ TEST_TIMEOUT = 120
 # R-1099 (owner, 19 Dec 2026, TF-163: "planning continuously and fixing nothing"): steps NEVER left to CI for being
 # slow. The check that compares tests with the changed code gets this many seconds; if it still does not finish, the
 # push is stopped (it was "over 60 s here; land CI runs it", and old tests reached the cloud).
-MUST_RUN = {"Flows and journeys that check what you changed (R-895)": 600}
+MUST_RUN = {"Flows and journeys that check what you changed (R-895)": 600,
+            # TF-166 (1a, 19 Dec): the scroll lint was "over 60 s here" and its find reached CI; the words and tap
+            # lints are the same kind (a phone flow against the app): never left to CI either.
+            "Phone-test scroll lint": 600,
+            "Phone-test words still in the app (TF-031)": 600,
+            "Phone-test tap lint (R-874)": 600}
 # Steps of the check job before "Set up Node" that are not run here, with the reason (the self-test needs one).
 LEFT_OUT = {
     "Push range (R-929)": "this script works out the same range itself",
