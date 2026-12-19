@@ -11,15 +11,15 @@ carried in) is in 1b already (F453). This part is a new journey on both sides, s
 and your yes. It works on Android and iPhone.
 
 **What changes:**
-- Owner and staff: the member's page gets "Ask for a photo" under the photo. After the tap it says "Asked {first}
+- Owner and staff: the member's page gets "Ask for a photo" under the photo (trainers too: they take desk photos today). After the tap it says "Asked {first}
   for a photo on {day}." When the photo comes, the bell says "{first} added their photo." and the photo shows.
 - Member: an alert "{gym} asks for your photo", and a card on the Gym tab: "Add your photo for {gym}" with "Take
-  photo", "Choose from gallery" and "Not now". After sending: "Sent. {gym} can now see your photo."
+  photo", "Choose from gallery" and "Not now", and the line "{gym}'s team uses this photo to know you at the desk."
+  After sending: "Sent. {gym} can now see your photo."
 
 | Who | What they see | What they can do |
 | --- | --- | --- |
-| Owner, staff | "Ask for a photo" on a member's page (members who use the app only) | Ask; see when it was asked; see the photo when it comes |
-| Trainer | The photo once it is saved, as today | Nothing new |
+| Owner, staff (trainers included: they can take desk photos today) | "Ask for a photo" on a member's page (members who use the app only) | Ask; see when it was asked; see the photo when it comes; keep a desk photo or use the sent one |
 | Member who uses the app | The alert and the Gym tab card | Take a photo, choose one, or tap "Not now" |
 | Member without the app | Nothing; the desk sees "{first} does not use the app yet. Take the photo at the desk." | Nothing |
 
@@ -31,15 +31,17 @@ and your yes. It works on Android and iPhone.
 
 Design board: to make before your yes (a new card in the app and a new button on the panel).
 
-**Questions** (my pick first):
-1. Who can ask? A: owner and staff (my pick: the desk takes photos today). B: the owner only.
+**Questions** (my pick first; the review of 19 Dec 2026 cut 5 to 3):
+1. The desk already took a photo, and the member sends a new one. A: the desk photo stays until the desk taps "Use
+   this photo" (my pick: a member could otherwise send a friend's face and the friend trains on their plan). B: the
+   new photo replaces it at once.
 2. A member who does not use the app: A: no button, and the line "Take the photo at the desk." (my pick: small and
    honest). B: a WhatsApp message with a web page to upload the photo (bigger: a new web page).
-3. A photo already there: A: the new photo replaces it, and the desk can take another (my pick). B: the desk picks
-   between the old and the new photo.
-4. No answer: A: the card stays on the Gym tab until they send or tap "Not now"; no second alert (my pick). B: one
-   reminder alert after 3 days.
-5. Privacy line on the card: A: "Only {gym}'s staff see this photo." (my pick). B: no line.
+3. Asking again: A: an ask ends after 14 days; after "Not now" the desk can ask again in 7 days; no reminder alert (my
+   pick: no nagging). B: one reminder alert after 3 days.
+
+Privacy: the notice gets new lines for the photo (my words, your rule). Before the app release, the Play Store and
+App Store privacy forms need a "Photos" update in your accounts.
 
 ## Mentor view
 
@@ -49,7 +51,8 @@ Design board: to make before your yes (a new card in the app and a new button on
 - Simpler way: reuse the desk photo store (0043, gym_member_photos), the member alert path (0054,
   member_push_notes) and the app's own camera and gallery code (profilePhoto.ts). No new store.
 - Do not build: face checks, a web upload page (question 2 B), photo history.
-- Cost: one database change (needs your yes naming it), one app card, one panel button. About 25 tasks.
+- Cost: one database change (0172, needs your yes naming it), one app card, one panel control, privacy notice lines.
+  About 25 tasks.
 - Risk: member data (a face photo). The photo goes only to that gym's own store; the member sends it by their own tap.
 
 ## Agreed-behaviour lock
@@ -90,7 +93,7 @@ help), apps/mobile (Gym tab, shop/gymApi.ts, push note tap, a new shop/PhotoAskC
 - Lane: Full (member data, notifications)
 - Chat: local_2181c11d (planning side session of local_3a80703d)
 - Source: his test (combined Preview app, 19 Dec 2026, R-1103 #7 part 2)
-- Critic review: review.md (goldfish-critic, 19 Dec 2026)
+- Critic review: review.md (goldfish-critic, 19 Dec 2026): 2 SERIOUS, 9 A, 5 B, 3 C; all written into design D1-D16
 - Preview: yes: it adds a card members see in the Android app
 - Design board: to be made before his yes (new app card, new panel button)
 - Order: built after onboarding (1a, 1b, F396, F444); the iPhone alert needs F444
