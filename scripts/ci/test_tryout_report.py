@@ -500,3 +500,135 @@ class WholeRealLayout(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+CODE = os.path.join(FIX, "code")
+
+
+class CodeTests(unittest.TestCase):
+    """Task 2.7 (design A2.5): the "Code tests" part. Hand-made fixtures in tryout_fixtures/code/; rows TF-004,
+    TF-012, TF-063."""
+
+    def setUp(self):
+        self.out = R.code_report(CODE)
+        self.text = "\n".join(self.out["lines"])
+        self.by = {r["test"]: r for r in self.out["records"]}
+
+    def test_the_part_has_its_heading_and_never_passed(self):
+        self.assertEqual(self.out["lines"][0], "Code tests")
+        self.assertNotIn("PASSED", self.text)
+
+    def test_type_errors_file_line_and_message(self):
+        r = self.by["apps/mobile"]
+        self.assertEqual((r["kind"], r["verdict"], r["faults"]), ("typecheck", "2 failing", 2))
+        self.assertIn("apps/mobile/test/tryout-proof.test.ts:4: TS2322 Type 'string' is not assignable to type 'number'.", self.text)
+        self.assertIn("apps/mobile/src/services/plan.ts:12: TS2339 Property 'weeks' does not exist on type 'Plan'.", self.text)
+
+    def test_vitest_cases_with_the_time_zone(self):
+        r = self.by["apps/mobile/test/services/plan.test.ts"]
+        self.assertEqual((r["kind"], r["verdict"], r["faults"]), ("unit", "2 failing", 2))
+        self.assertIn("plan counts Monday as day one (no TZ): AssertionError: expected 2 to be 1 // Object.is equality",
+                      self.text)
+        self.assertIn("plan rolls over on the 1st (no TZ): AssertionError: expected '2026-12-31' to be '2027-01-01'",
+                      self.text)
+        self.assertNotIn("keeps the week", self.text)
+
+    def test_node_cases_from_junit(self):
+        r = self.by["deploy/panel/worker.test.mjs"]
+        self.assertEqual((r["kind"], r["verdict"], r["faults"]), ("worker", "3 failing", 3))
+        for name, first in (("help page lists every article", "Expected values to be strictly equal:"),
+                            ("the 10-minute cron sends the digest", "The expression evaluated to a falsy value:"),
+                            ("a phone code expires after 10 minutes", "Expected 'expired', got 'ok'")):
+            self.assertIn(f"{name}: {first}", self.text)
+        self.assertNotIn("join link opens the gym page", self.text)
+
+    def test_soft_checks_spec_test_check_message(self):
+        r = self.by["members.spec.mjs"]
+        self.assertEqual((r["kind"], r["verdict"], r["faults"]), ("panel", "2 failing", 2))
+        self.assertIn("Members > adds a member: the member count: expect(received).toBe(expected) // Object.is equality",
+                      self.text)
+        self.assertIn("Members > adds a member: the plan name:", self.text)
+        self.assertNotIn("\u001b", self.text)
+
+    def test_journey_steps_failed_only(self):
+        r = self.by["J4"]
+        self.assertEqual((r["kind"], r["verdict"], r["faults"]), ("journey", "1 failing", 1))
+        self.assertIn("J4 step 1 FAILED (admin: adds Kiran Desk with a mobile, sells Monthly)", self.text)
+        self.assertNotIn("J4 step 2", self.text)
+
+    def test_every_test_has_one_verdict_line(self):
+        heads = [l for l in self.out["lines"] if l.endswith(("clean", "failing", "not tried (machine)"))]
+        self.assertEqual(len(heads), 5, heads)
+
+
+class CodeVerdicts(unittest.TestCase):
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.d, True)
+
+    def put(self, rel, text):
+        p = os.path.join(self.d, rel)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def test_clean_outputs_read_clean(self):
+        self.put("tsc-dashboard.txt", "> tsc --noEmit\n")
+        self.put("dashboard/vitest-notz.json", json.dumps({"testResults": [
+            {"name": "/w/ForgeAI/apps/dashboard/test/a.test.ts", "status": "passed", "message": "",
+             "assertionResults": [{"fullName": "a", "status": "passed", "failureMessages": []}]}]}))
+        out = R.code_report(self.d)
+        vs = {r["test"]: r["verdict"] for r in out["records"]}
+        self.assertEqual(vs, {"apps/dashboard": "clean", "apps/dashboard/test/a.test.ts": "clean"})
+        self.assertIn("typecheck apps/dashboard: clean", out["lines"])
+
+    def test_the_same_case_in_three_time_zones_is_one_case(self):
+        res = {"testResults": [{"name": "/w/ForgeAI/apps/mobile/test/d.test.ts", "status": "failed", "message": "",
+                                "assertionResults": [{"fullName": "d day", "status": "failed",
+                                                      "failureMessages": ["Error: off by one\n at x"]}]}]}
+        for tz in ("notz", "Asia_Kolkata", "America_New_York"):
+            self.put(f"vitest-{tz}.json", json.dumps(res))
+        out = R.code_report(self.d)
+        r = out["records"][0]
+        self.assertEqual((r["verdict"], r["faults"]), ("1 failing", 1))
+        self.assertIn("d day (no TZ, Asia/Kolkata, America/New_York): Error: off by one", "\n".join(out["lines"]))
+
+    def test_a_file_that_failed_to_load(self):
+        self.put("vitest-notz.json", json.dumps({"testResults": [
+            {"name": "/w/ForgeAI/apps/mobile/test/new.test.ts", "status": "failed",
+             "message": "Failed to load url ./missing (resolved id: ./missing)\nmore", "assertionResults": []}]}))
+        out = R.code_report(self.d)
+        self.assertEqual(out["records"][0]["verdict"], "1 failing")
+        self.assertIn("the file did not load (no TZ): Failed to load url ./missing", "\n".join(out["lines"]))
+
+    def test_machine_faults(self):
+        self.put("pw.json", "npm ERR! could not install\n")
+        self.put("not-tried.txt", "typecheck apps/mobile\nnot-a-kind x\n")
+        out = R.code_report(self.d)
+        vs = {r["test"]: r["verdict"] for r in out["records"]}
+        self.assertEqual(vs, {"pw.json": "not tried (machine)", "apps/mobile": "not tried (machine)"})
+
+    def test_a_test_that_ended_on_a_failed_action(self):
+        self.put("pw.json", json.dumps({"suites": [{"title": "visits.spec.mjs", "file": "visits.spec.mjs", "specs": [
+            {"title": "tags App", "tests": [{"results": [{"status": "failed", "errors": [
+                {"message": "Error: the visit row\n\nexpect(received).toBe(expected)"},
+                {"message": "TimeoutError: locator.click: Timeout 5000ms exceeded.\nCall log:"}]}]}]}]}]}))
+        out = R.code_report(self.d)
+        text = "\n".join(out["lines"])
+        self.assertEqual(out["records"][0]["verdict"], "2 failing")
+        self.assertIn("tags App: stopped at locator.click: Timeout 5000ms exceeded.", text)
+
+    def test_main_adds_the_part_and_its_records(self):
+        summ = os.path.join(self.d, "summary.md")
+        recs = os.path.join(self.d, "records.json")
+        import io
+        from contextlib import redirect_stdout
+        with redirect_stdout(io.StringIO()) as buf:
+            rc = R.main(["tryout_report.py", "--code", CODE, "--summary", summ, "--json", recs])
+        self.assertEqual(rc, 0)
+        self.assertIn("Code tests", buf.getvalue())
+        with open(summ, encoding="utf-8") as f:
+            self.assertIn("deploy/panel/worker.test.mjs: 3 failing", f.read())
+        with open(recs, encoding="utf-8") as f:
+            kinds = sorted({r["kind"] for r in json.load(f)})
+        self.assertEqual(kinds, ["journey", "panel", "typecheck", "unit", "worker"])

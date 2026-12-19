@@ -1,0 +1,57 @@
+{
+ "config": {},
+ "suites": [
+  {
+   "title": "members.spec.mjs",
+   "file": "members.spec.mjs",
+   "specs": [],
+   "suites": [
+    {
+     "title": "Members",
+     "file": "members.spec.mjs",
+     "specs": [
+      {
+       "title": "adds a member",
+       "ok": false,
+       "file": "members.spec.mjs",
+       "tests": [
+        {
+         "results": [
+          {
+           "status": "failed",
+           "retry": 0,
+           "errors": [
+            {
+             "message": "Error: the member count\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).toBe(expected) // Object.is equality\n\nExpected: 2\nReceived: 1",
+             "location": {
+              "file": "/home/runner/work/ForgeAI/ForgeAI/apps/dashboard/e2e/members.spec.mjs",
+              "line": 9,
+              "column": 3
+             }
+            },
+            {
+             "message": "Error: the plan name\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).toBe(expected) // Object.is equality\n\nExpected: 2\nReceived: 1",
+             "location": {
+              "file": "/home/runner/work/ForgeAI/ForgeAI/apps/dashboard/e2e/members.spec.mjs",
+              "line": 9,
+              "column": 3
+             }
+            }
+           ]
+          }
+         ],
+         "status": "unexpected"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "errors": [],
+ "stats": {
+  "expected": 0,
+  "unexpected": 1
+ }
+}
