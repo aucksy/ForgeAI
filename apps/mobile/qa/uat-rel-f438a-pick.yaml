@@ -378,30 +378,30 @@ appId: com.mettleup.app
       - takeScreenshot: rel-f438a-d3-triceps-2
       # ---------------------------------------------------------------- (e) add Back, remove Arms
       # Run 50256013604: after "See all chest exercises" the list is about 50 rows; 30 s up ran out mid-list.
+      # Run 50514276689 (WRONG_TEST): the parts are now pills in the list's header row ("two rows of pills", owner
+      # 19 Dec 2026); a word tap above the hint line found nothing. The pill is found and tapped by its own id.
       - scrollUntilVisible:
-          element: 'Tap each exercise you want to do\.'
+          element:
+            id: "pick-chip-back"
           direction: UP
           centerElement: true
           timeout: 90000
       - tapOn:
-          text: "^Back$"
-          above:
-            text: 'Tap each exercise you want to do\.'
+          id: "pick-chip-back"
       - runFlow:
           file: sub-see.yaml
           env:
             FIND: '^Lat Pulldown, .*'
       - takeScreenshot: rel-f438a-e1-back-section
-      # Run 50256013604: after "See all chest exercises" the list is about 50 rows; 30 s up ran out mid-list.
+      # Run 50514276689 (WRONG_TEST): the Arms pill, by its id, as Back above.
       - scrollUntilVisible:
-          element: 'Tap each exercise you want to do\.'
+          element:
+            id: "pick-chip-arm"
           direction: UP
           centerElement: true
           timeout: 90000
       - tapOn:
-          text: "^Arms$"
-          above:
-            text: 'Tap each exercise you want to do\.'
+          id: "pick-chip-arm"
       # in-view: the tray is pinned above the button under the list
       - assertVisible: '^Remove Triceps Pushdown, number 2$'
       # in-view: the button is pinned under the list and never scrolls
