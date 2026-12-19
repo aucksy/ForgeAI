@@ -140,6 +140,8 @@
     "uat-rel-night-d-comeback.yaml": "Onboarding night build proof (R-1059 pictures, 15 Dec 2026): run only by part unight (only=unight, ALONE_PARTS) in light and dark for the prototype comparison; the same screens are proven in the whole run by parts u1023, u891 and u1011.",
     "uat-rel-night-g-found-join.yaml": "Onboarding night build proof (R-1059 pictures, 15 Dec 2026): run only by part unight (only=unight, ALONE_PARTS) in light and dark for the prototype comparison; the same screens are proven in the whole run by parts u1023, u891 and u1011.",
     "uat-rel-night-upgrade.yaml": "Onboarding night build proof (R-1059 pictures, 15 Dec 2026): run only by part unight (only=unight, ALONE_PARTS) in light and dark for the prototype comparison; the same screens are proven in the whole run by parts u1023, u891 and u1011.",
-    "sub-join-name-box.yaml": "R-1059 (D1): the old join form's name box step. The Quiet join screen replaced that form in every whole-run flow (sub-join-link-quiet.yaml, sub-join-quiet-form.yaml); only store-d.yaml (store pictures, not in the whole run) still calls it."
+    "sub-join-name-box.yaml": "R-1059 (D1): the old join form's name box step. The Quiet join screen replaced that form in every whole-run flow (sub-join-link-quiet.yaml, sub-join-quiet-form.yaml); only store-d.yaml (store pictures, not in the whole run) still calls it.",
+    "uat-lab-f438-picker.yaml": "R-1088 lab try-out round only (branch lab/f438-picker, part ulabpick, only=ulabpick): records the Add exercise picker in 4 states and never fails on an empty list, so it proves nothing in a release run.",
+    "sub-lab-picker-add.yaml": "R-1088 lab try-out round only (branch lab/f438-picker, part ulabpick, only=ulabpick): records the Add exercise picker in 4 states and never fails on an empty list, so it proves nothing in a release run."
   }
 }
