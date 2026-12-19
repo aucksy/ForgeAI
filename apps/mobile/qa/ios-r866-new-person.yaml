@@ -66,6 +66,7 @@ appId: com.mettleup.app
     file: sub-see-id.yaml
     env:
       FIND: "workout-verified-note"
+# removed-check: R-1059 / F445: the verified note's words carry the gym name, so the look-for is a pattern
 - runFlow:
     file: sub-see.yaml
     env:

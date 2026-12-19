@@ -51,6 +51,7 @@ appId: com.mettleup.app
     text: "^Skip$"
     optional: true
 # R-1011: on Android the first screen signs in first (SignFirst).
+# removed-check: R-1011: the first Android screen is the sign-in (SignFirst); the old intro check is gone with the intro
 - runFlow:
     file: sub-see-id.yaml
     env:
