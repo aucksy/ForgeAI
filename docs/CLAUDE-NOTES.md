@@ -33,6 +33,13 @@ He said (main chat, 19 Dec 2026, morning IST), "Reporting these issues", verbati
 >
 > all these gaps that I'm sharing with you about the issues that I'm seeing that you did not verify before sharing with me, send these issues to the faulty test chat so that can fix the testing framework.
 
+Then, same morning, 3 more:
+> 11. "The completion screen, first telling me the kg lifted, which says your number to beat next time. And then in orange card, it is also giving us information about back done, your first workout, and then kg lifted. Can we not merge them both in orange color?"
+> 12. "after we're showing them the pop-up to add the gym logo on the screen, and they agree to tap it, there's another pop-up that's coming and asking them to remove that pop-up. They can do it themselves."
+> 13. "For a returning member, it is important that they are able to see both the sections, which body part they want to train for an empty workout, but also that, the routines that they're saved now, but I'm not able to see it. I have a big screen phone, the Oppo Find X9s, but then it should be visible on any kind of phone. So I don't know, do something about it."
+#11 and #13 went to the F438 chat (one board: merged orange card; Workout tab shows first routine and body-part start
+without scrolling on every phone size), #12 to the 1b chat.
+
 Done (main chat): routed each find. 1b build chat: #1 and #9 (landing jumps Gym then Workout; skip lands on Gym and
 asks to verify), #4 (Android notification ask right after verify), #5 ("Ask the desk to add me" fails with 0167 live,
 no panel alert), #6 (panel add-member shows plan price, joining fee and total on steps 1-2 and with no plan picked;
