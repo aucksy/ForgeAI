@@ -136,6 +136,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
       // R-1082 (1b): the desk request card waits for 0167 and the panel deploy that ships it.
       'pending-desk-asks',
+      // R-1103 F452 + F453: Add member's plan price and photo step, with the same deploy.
+      'pending-add-member',
       // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.
       'pending-plan-lists',
       // R-950's phone step went out with the 10 Dec 2026 deploy.

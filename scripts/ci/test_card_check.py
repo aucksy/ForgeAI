@@ -170,6 +170,18 @@ class Commits(unittest.TestCase):
                    ("d" * 40, "R-630: build", ["apps/mobile/x.ts"])]
         self.assertEqual(cc.commits_needing_cards(commits, {"R-630": card()}), [])
 
+    def test_one_carded_id_in_the_subject_is_enough(self):
+        """12a input a: a subject that also names an old row id passes when one of its ids has a card."""
+        out = cc.commits_needing_cards([("a" * 40, "R-1099 R-874: x", ["apps/mobile/x.ts"])],
+                                       {"R-1099": card("R-1099")})
+        self.assertEqual(out, [])
+
+    def test_no_carded_id_names_every_id(self):
+        out = cc.commits_needing_cards([("a" * 40, "R-2001 R-2002: x", ["apps/mobile/x.ts"])], {})
+        self.assertEqual(len(out), 2)
+        self.assertIn("R-2001", out[0])
+        self.assertIn("R-2002", out[1])
+
 
 class Release(unittest.TestCase):
     def test_open_card_blocks_release_unless_proven_dark(self):

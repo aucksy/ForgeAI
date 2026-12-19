@@ -1,0 +1,13 @@
+{
+ "live-data": [
+  "scripts/ci/test_asc_beta.py:with open(os.path.join(root, \"docs\", \"release\", \"whats-new-0.83.0.txt\"), encoding=\"utf-8\") as f:",
+  "scripts/ci/test_faults.py:main_text = git_out(root, \"show\", f\"refs/remotes/origin/main:{LOG_PATH}\")",
+  "scripts/ci/test_faults.py:p = subprocess.run([\"git\", \"show\", f\"{ref}:{LOG_PATH}\"], cwd=ROOT, capture_output=True, text=True,",
+  "scripts/ci/test_faults.py:return load(git_out(root, \"show\", f\"{ref}:{LOG_PATH}\"))",
+  "scripts/ci/test_faults.py:rows = log_rows(a.ref) if a.ref != \"WORKTREE\" else load(open(os.path.join(ROOT, LOG_PATH), encoding=\"utf-8\").read())",
+  "scripts/ci/test_test_faults.py:with open(LOG, encoding=\"utf-8\") as f:"
+ ],
+ "optional-assert": [
+  "apps/mobile/qa/uat-rel-f198-dots.yaml:- assertVisible:"
+ ]
+}

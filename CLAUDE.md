@@ -1,8 +1,7 @@
 # MettleUp (formerly ForgeAI): project rules
 
-**MettleUp only:** these rules apply to MettleUp work (repo aucksy/ForgeAI). They load in every chat through
-~/.claude/CLAUDE.md (copy D:/Brain/MettleUp-CLAUDE.md, refreshed from GitHub main at each chat start). Status lives in
-CONTEXT.md (read first) and PROGRESS.md (search it); rules live only here and in ~/.claude/CLAUDE.md. Max 100 lines.
+**MettleUp only** (repo aucksy/ForgeAI): loads in every chat via ~/.claude/CLAUDE.md (copy D:/Brain/MettleUp-CLAUDE.md,
+refreshed from main). Status: CONTEXT.md (read first), PROGRESS.md (search). Rules: only here and globally. Max 100 lines.
 
 ## System map (full map: docs/system-map - read its rows before a plan, update them in the same push)
 - Member app: apps/mobile (Expo; Android com.mettleup.app, iPhone build via ios.yml, Wear OS in
@@ -28,8 +27,9 @@ Plain English starts the OpenSpec skills; fresh worktree of origin/main. Effort 
 4. Claude Design board only for a new screen or a big layout change (product-ux playbook method). He reads the one-
    page owner summary; his yes goes into the Gate as: Owner yes: "<his words>" (date time).
 5. openspec-apply-change in a fresh build chat given only the change folder; a Gate "Preview: yes" change goes to
-   preview/<id> first, reaches land/ only with his "Preview yes" line (normal rule); CI; UAT by lane; fresh-eyes review.
-6. A fresh agent runs openspec-verify-change: verify.md names every scenario with built, proof and PASS.
+   preview/<id> first, reaches land/ only with his "Preview yes" line (normal rule); CI; UAT by lane.
+6. Preview proof (normal, 19 Dec), before any link: a fresh high agent verifies on the built app + live test gym; each
+   scenario and neighbour: picture or dated live read, board beside it, numbers vs labels. Link lists PASS rows only.
 7. openspec-archive-change: openspec/specs and docs/system-map now say how the app works; the next plan reads them.
 His decisions go into the specs the same turn (openspec-update-change). openspec_guard refuses skipped steps.
 
@@ -87,7 +87,7 @@ flow in the qa-device "uat" part (real app, cloud emulator, exact words, picture
   and Actions secrets are his: never create, print or hardcode them, never make a keystore in a workflow. No expo
   prebuild unless a new native module truly needs autolinking.
 - In the same task, fix only the tracker rows it touches, found by number; rebuild the page only when he asks. Before
-  each release or deploy, a fresh-eyes review of every changed screen.
+  each release or deploy, the picture review (step 6) of every changed screen.
 
 ## Tests, environment and git
 - vitest: `npm test` from apps/mobile, in GitHub Actions only (locally at most one small test file); tests in

@@ -103,9 +103,10 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t54_is('5left', (select count(*) from public.member_push_notes where ref_id = o3)::text, '0');
   update public.gym_members set left_at = null where member_id = mc;
 
-  -- 6. A note for a member with no push address: closed as no-phone by the sender, never sent.
-  insert into public.member_push_notes(gym_id, member_id, kind, ref_id, tag, line, route)
-    values (gid, mc, 'order', gen_random_uuid(), 't54-nophone', 'Test line', '/shop/orders');
+  -- 6. A note for a member with no push address: closed as no-phone by the sender, never sent. 0168: only once it
+  --    is over 10 minutes old (a younger one waits for the phone's address; supabase/tests/0168_push_waits_for_phone.sql).
+  insert into public.member_push_notes(gym_id, member_id, kind, ref_id, tag, line, route, created_at)
+    values (gid, mc, 'order', gen_random_uuid(), 't54-nophone', 'Test line', '/shop/orders', now() - interval '11 minutes');
   -- 7. A note 7 hours old: closed as late.
   insert into public.member_push_notes(gym_id, member_id, kind, ref_id, tag, line, route, created_at)
     values (gid, ma, 'order', gen_random_uuid(), 't54-late', 'Late line', '/shop/orders', now() - interval '7 hours');

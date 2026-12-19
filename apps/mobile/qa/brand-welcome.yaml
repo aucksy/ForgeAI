@@ -79,6 +79,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Put .* on your home screen"
     timeout: 6000
+    # removed-check: F423 D7: the icon pop-up no longer comes after the join; this wait only gives it time, then asserts it is absent
     optional: true
 # in-view: the pop-up is a short sheet over the app; nothing to scroll to
 - assertNotVisible: "Put .* on your home screen"
@@ -145,6 +146,7 @@ appId: com.mettleup.app
     optional: true
 - takeScreenshot: br-w04a-settings-android-question
 - back
+# removed-check: F423 D7 / R-1103 #12: the icon pop-up after the join and its "remove the MettleUp icon" step are gone, so their checks went with them
 - runFlow:
     file: sub-see.yaml
     env:

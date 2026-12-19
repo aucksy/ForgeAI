@@ -25,8 +25,8 @@ export function gymMessagesAskNow(i: { moment: GymMessagesMoment; inGym: boolean
   return i.moment === 'request' ? true : !i.askedAfterWorkout;
 }
 
-/** Ask now if this moment is one that helps. Never throws. */
-export async function askGymMessages(moment: GymMessagesMoment): Promise<void> {
+/** Ask now if this moment is one that helps. Never throws. True when Android's question was asked for. */
+export async function askGymMessages(moment: GymMessagesMoment): Promise<boolean> {
   try {
     const askedAfterWorkout = moment === 'workout' ? (await AsyncStorage.getItem(ASKED_AFTER_WORKOUT_KEY)) === '1' : false;
     const ask = gymMessagesAskNow({
@@ -35,11 +35,13 @@ export async function askGymMessages(moment: GymMessagesMoment): Promise<void> {
       messagesOn: usePhonePrefs.getState().gymMessagesOn,
       askedAfterWorkout,
     });
-    if (!ask) return;
+    if (!ask) return false;
     if (moment === 'workout') await AsyncStorage.setItem(ASKED_AFTER_WORKOUT_KEY, '1');
     await ensureAlertPermission();
     await syncPushToken();
+    return true;
   } catch (e) {
     console.warn('[ForgeErr] gym messages: asking for notifications', e);
+    return false;
   }
 }

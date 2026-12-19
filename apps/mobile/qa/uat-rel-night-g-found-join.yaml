@@ -94,6 +94,7 @@ appId: com.mettleup.app
       platform: Android
     commands:
       # in-view: the join screen just opened at its top, where this heading is
+      # removed-check: R-1081 D3: the join heading differs on Android and iPhone, so each is checked under its own platform
       - extendedWaitUntil:
           visible: "^Verify your gym membership to unlock MettleUp Plus$"
           timeout: 30000

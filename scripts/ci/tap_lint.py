@@ -26,6 +26,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lint_files  # noqa: E402  (R-1099 12a A5.1: --files / LINT_FILES = just the changed flows)
+
 ROOT = Path(__file__).resolve().parents[2]
 QA = ROOT / "apps" / "mobile" / "qa"
 BASELINE = Path(__file__).resolve().parent / "tap-point-baseline.json"
@@ -215,14 +218,18 @@ def main(argv) -> int:
     def opt(n, d=None):
         return args[args.index(n) + 1] if n in args and args.index(n) + 1 < len(args) else d
 
-    now = count([p.read_text(encoding="utf-8") for p in sorted(QA.glob("*.yaml"))])
+    picked = "--write-baseline" not in args and lint_files.active(args)
+    mine = lint_files.keep(sorted(QA.glob("*.yaml")), args if picked else None)
+    now = count([p.read_text(encoding="utf-8") for p in mine])
     if "--write-baseline" in args:
         BASELINE.write_text(json.dumps(now, indent=2) + "\n", encoding="utf-8")
         print(f"baseline written: {now}")
         return 0
     base_count = load_baseline()
-    problems = ratchet(base_count, now)
-    if now["point"] < base_count.get("point", 0):
+    # --files: the ratchet counts every flow, so it is skipped; a new position tap in a picked flow is still
+    # refused by the diff below.
+    problems = [] if picked else ratchet(base_count, now)
+    if not picked and now["point"] < base_count.get("point", 0):
         print(f"position taps went down to {now['point']}: lower scripts/ci/tap-point-baseline.json "
               f"(tap_lint.py --write-baseline)")
     head = git("rev-parse", opt("--head", "HEAD")).strip()
@@ -231,7 +238,10 @@ def main(argv) -> int:
     ok_base = base and set(base) != {"0"} and git("cat-file", "-t", base).strip() == "commit"
     if ok_base:
         mb = git("merge-base", base, head).strip() or base
-        diff = git("diff", "-M", "-U0", f"{mb}..{head}", "--", "apps/mobile/qa/*.yaml")
+        # --files: the picked flows and their sub-flows, read from git (a picked flow need not be on disk).
+        spec = ([Path(p).relative_to(ROOT).as_posix() for p in lint_files.with_subflows(lint_files.pick(args))]
+                if picked else ["apps/mobile/qa/*.yaml"])
+        diff = git("diff", "-M", "-U0", f"{mb}..{head}", "--", *spec) if spec else ""
         ctx = {}
         for path, _, _ in _files_of_diff(diff):
             ctx[path] = git("show", f"{head}:{path}")

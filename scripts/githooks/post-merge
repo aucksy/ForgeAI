@@ -1,0 +1,5 @@
+#!/bin/sh
+# R-1099 12a A5.1 (review input f): after a merge of main, run the checks chats met only in CI (help-article test,
+# What's new check, pinned-line guards) on ORIG_HEAD..HEAD. It prints each problem and never blocks the merge; the
+# next push stops on them. Rules and tests: scripts/ci/prepush_fast.py (--after-merge).
+python3 scripts/ci/prepush_fast.py --after-merge || true
