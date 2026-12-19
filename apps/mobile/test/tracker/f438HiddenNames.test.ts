@@ -18,7 +18,8 @@ describe('R-1088 the summary routine card names its controls', () => {
   });
   it('the saved card: finish-routine-saved-name, finish-routine-rename, finish-routine-name, finish-routine-rename-save', () => {
     expect(t).toMatch(/testID="finish-routine-saved-name"[^]*?\{name\}/);
-    expect(t).toMatch(/label=\{SAVE_FIRST_ROUTINE\.rename\}[^]*?testID="finish-routine-rename"/);
+    // F438 (owner yes 19 Dec 2026, board 8): "Rename" is a text button beside the name, not a wide button.
+    expect(t).toMatch(/accessibilityLabel=\{`\$\{SAVE_FIRST_ROUTINE\.rename\} \$\{name\}`\}[^]*?testID="finish-routine-rename"/);
     expect(t).toMatch(/onSubmitEditing=\{\(\) => void saveName\(\)\}[^]*?testID="finish-routine-name"/);
     expect(t).toMatch(/<PrimaryButton label=\{SAVE_FIRST_ROUTINE\.save\} icon="check" onPress=\{\(\) => void saveName\(\)\} disabled=\{!draft\.trim\(\) \|\| busy\} testID="finish-routine-rename-save" \/>/);
   });

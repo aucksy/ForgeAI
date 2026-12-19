@@ -20,3 +20,15 @@ export function topCard(card: UpNextCard, fullCard: boolean): UpNextCard {
   }
   return card;
 }
+
+/**
+ * F438 (owner yes 19 Dec 2026, R-1103 #13: "yes to the short card"): a member with 1 saved routine or more who
+ * still gets the full card sees the SHORT card instead, so "My routines" and its first routine show without
+ * scrolling. While the routines are still loading nothing is drawn (no flash of the tall card); if they could not
+ * be read, the full card shows. Slim and nothing-yet pass through. PURE.
+ */
+export function withRoutines(size: 'full' | 'slim' | null, routines: number | null, readFailed = false): 'full' | 'short' | 'slim' | null {
+  if (size !== 'full') return size;
+  if (routines == null) return readFailed ? 'full' : null;
+  return routines > 0 ? 'short' : 'full';
+}

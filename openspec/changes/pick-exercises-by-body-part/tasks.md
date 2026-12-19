@@ -69,3 +69,22 @@ file. Work in a fresh worktree of origin/main. Stage path-scoped; never `git add
   docs/system-map.
 
 ## Open from build
+
+## 9. Still-works checks for the named neighbours (19 Dec 2026, his finds R-1103, faulty-tests chat list)
+
+- [ ] 9.1 routine editor: phone flow part uf438pick (lab/f438-picker) opens New routine -> Add exercise in 4 states (onboarding done, sign-in skipped, after a body-part workout saved as a routine, fresh install) and asserts an exercise row; picture read next to the state line.
+- [ ] 9.2 Library: the same part opens Profile -> Exercises and asserts the list shows exercises (same reader as the routine editor).
+- [ ] 9.3 finish: UAT 6.1 finishes a picked workout and reads the summary picture next to the agreed board (finish screen board H53MTK8VaJbFKM5rvsyGa6 after his yes).
+- [ ] 9.4 discard: UAT 6.1 starts a picked workout, taps Discard, and asserts the Workout tab shows the body-part card again with no open workout.
+- [ ] 9.5 the watch: none for the phone run: the watch reads the open workout the same way for any start (startPicked sets the same fields as startEmpty); proof is the existing activeWorkoutStore unit tests plus one watch picture in the Full-lane UAT if a watch emulator part exists, else marked "untested, try it" in the Preview message.
+- [ ] 9.6 share picture: UAT 6.1 opens Share as a picture on the summary of a picked workout and reads the body map in the picture.
+- [ ] 9.7 edits: UAT 6.1 opens a finished picked workout from history, taps Edit, and asserts no first-set hint shows.
+- [ ] 9.8 What's new card after the update: none for a phone run: the card is drawn from whatsNew.ts, already checked by the What's new list test (length and words); the update path is tested at release.
+- [ ] 9.9 Next plans: none: the system-map rows F-phone-102, F-phone-234, F-phone-832 are notes for later plans, not a journey a member can take.
+
+## 10. Short body-part card for members with saved routines (owner yes 19 Dec 2026, R-1103 #13, board H53MTK8VaJbFKM5rvsyGa6)
+
+- [x] 10.1 bodyPartCard.ts: cardSize(...) returns 'short' when the member has 1+ own routines and does not start from routines; unit tests for new member (full), 1 routine (short), routine starter (slim).
+- [x] 10.2 workout.tsx reads the own-routine count with the start kinds and passes the size; WorkoutRoutines passes 'short' to BodyPartCard. (Built: WorkoutRoutines counts the routines it already loads and calls withRoutines; no second read.)
+- [x] 10.3 BodyPartCard 'short': heading "Train by body part" with "Start empty workout" in the top row, 6 tiles 44 dp tall in 3 columns with 18-24 dp art, line "Tick one or more body parts, then tap Next."; when a tile is ticked the line becomes the "Next" button.
+- [ ] 10.4 Pictures at the owner profile and at 360 x 640: the first routine card shows without scrolling; read next to the board frames before any link.

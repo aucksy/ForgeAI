@@ -66,3 +66,20 @@ Owner picks: the Gate's "Owner yes" line names his answers to the 2 questions. T
 - Archive after verify.md is all PASS; the archive updates openspec/specs and docs/system-map.
 
 ## Open from build
+
+## 9. Still-works checks for the named neighbours (19 Dec 2026, his finds R-1103, faulty-tests chat list)
+
+- [ ] 9.1 target box: UAT 6.1 finishes a routine workout (not a first workout) and reads the target box picture under the summary.
+- [ ] 9.2 Members with 0 routines: phone part uf438pick state (iv) takes the Workout tab picture of a fresh member with no routines; read next to board 11 and the #13 board row.
+- [ ] 9.3 F186 guide: none for a phone run: FirstRoutineCard is no longer drawn (owner pick A, 18 Dec 2026); a unit test asserts WorkoutRoutines does not render it.
+- [ ] 9.4 no flow taps it: none: same as 9.3; the old flows that tapped the F186 card were removed or changed in task 6.
+- [ ] 9.5 "Add to what's here": a unit test restores a backup holding the routine_from_workout_v1 item onto a phone that has other routines and asserts both are kept (copyLocal applyRoutineFrom).
+- [ ] 9.6 Every button that uses buttonLabel: unit test in narrowWindow tests asserts each SHORT entry is used only where its long label is drawn; the 360 dp owner-profile pictures of the Finish sheet are read.
+- [ ] 9.7 Workout tab (routine_save_pending_v1): UAT 6.1 taps "Save as routine and finish", closes the app before the summary, reopens, and asserts the routine shows once under My routines.
+
+## 10. One orange card on every workout (owner yes 19 Dec 2026, R-1103 #10/#11, board H53MTK8VaJbFKM5rvsyGa6)
+
+- [x] 10.1 finish.tsx: stop drawing KgHeroCard above the HeroCard; draw its label, big kg, line, "Previous" link and "See each exercise" inside the orange HeroCard (dark text on orange, arrow icon for "up", no green); drop the kg from the HeroCard facts line (finishAnswer without kg) while the kg card shows; keep ShortDayLine and CompareNote rules as before.
+- [x] 10.2 RoutineSaveCard saved mode: title row with the green tick in a circle (board 8), the name in a box with a "Rename" text button beside it (testIDs finish-routine-saved-name, finish-routine-rename kept), exercises, savedLine.
+- [x] 10.3 Unit tests: the summary draws the kg once (no KgHeroCard element; HeroCard holds hero.big); a test that the facts line has no kg when the kg card shows; existing kgHero tests unchanged.
+- [ ] 10.4 Pictures at the owner profile (360 dp, font 1.3) of first workout, later workout and 360 x 640, read next to the board frames before any link.

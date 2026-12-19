@@ -40,7 +40,9 @@ export type IconName =
   | 'ruler'
   | 'route'
   | 'import'
-  | 'gauge';
+  | 'gauge'
+  // F438 (19 Dec 2026): "Rename" beside a saved routine's name (agreed board 8).
+  | 'edit';
 
 export interface IconProps {
   name: IconName;
@@ -57,6 +59,7 @@ interface IconDef {
 
 /** Hand-drawn Lucide-like stroke set. Zero-length `h.01` segments render as dots. */
 const ICONS: Record<IconName, IconDef> = {
+  edit: { p: ['M4 20h4L19 9l-4-4L4 16z', 'M13.5 6.5l4 4'] },
   home: {
     p: [
       'M3.5 10.3 12 3.2l8.5 7.1',

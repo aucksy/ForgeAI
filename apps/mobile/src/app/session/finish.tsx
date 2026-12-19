@@ -340,8 +340,8 @@ export default function FinishScreen() {
         </View>
       ) : data ? (
         <View style={{ gap: space.lg }}>
-          {/* R-147: kg lifted today against last time, the screen's headline. */}
-          {hero?.hero ? <KgHeroCard hero={hero.hero} exercises={heroCompared ? hero.exercises : undefined} cause={hero.cause} onOpenLast={openLast} /> : null}
+          {/* R-147: kg lifted against the previous workout, the screen's headline. F438 (owner yes 19 Dec 2026, R-1103
+              #10/#11, "every workout"): it now sits INSIDE the orange card below, so the kg shows once. */}
           {/* R-726 (F287): after a clearly lighter day, compared fairly, one steady card; with the sleep link on, last night's sleep under it. */}
           {hero?.hero ? (
             <ShortDayLine
@@ -378,11 +378,14 @@ export default function FinishScreen() {
                   {badgeLine}
                 </Text>
               ) : null}
+              {/* F438 (owner yes 19 Dec 2026, board H53MTK8VaJbFKM5rvsyGa6): the kg, its line, the previous workout and
+                  "See each exercise" inside the orange card, above time and sets. */}
+              {hero?.hero ? <KgHeroCard onEmber hero={hero.hero} exercises={heroCompared ? hero.exercises : undefined} cause={hero.cause} onOpenLast={openLast} /> : null}
               {/* UAT A-07 (30 Oct 2026): faded brown on orange was hard to read in sunlight; full strength now. */}
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.onEmber }}>
-                {finishAnswer(withoutFirstWorkoutRecords(data, milestone))}
+                {finishAnswer(withoutFirstWorkoutRecords(data, milestone), { kgShown: hero?.hero != null })}
               </Text>
-              {comparison ? (
+              {comparison && !hero?.hero ? (
                 <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.onEmber, marginTop: 2 }}>
                   That's about {comparison}.
                 </Text>

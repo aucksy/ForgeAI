@@ -74,6 +74,8 @@ import {
 } from '../lib/workoutTab';
 import { moveEasyWeek, setEasyWeeks, type PlanNow } from '../services/planState';
 import { syncGymPlans } from '../services/gymPlansSync';
+import { countRoutines } from '../lib/firstRoutine';
+import { withRoutines } from '../lib/bodyPartCard';
 import { getSessionSummary } from '../services/finishSummary';
 import { takePendingRoutineSave } from '../services/routineOffer';
 import { pruneSavedFrom, readSavedFrom, savedFromLine, writeSavedFrom } from '../services/routineFromWorkout';
@@ -572,9 +574,12 @@ export function WorkoutRoutines({
   const easyFolder = easyFor;
   const easyFollowed = easyFolder?.following === true;
 
+  const bodySize = withRoutines(cardSize, folders ? countRoutines(folders) : null, folders == null && loadFailed);
+
   return (
     <View style={{ gap: space.lg }}>
-      {!active && cardSize ? <BodyPartCard size={cardSize} onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
+      {/* F438 (owner yes 19 Dec 2026, R-1103 #13): with 1 saved routine or more, the short card, so the first routine shows. */}
+      {!active && bodySize ? <BodyPartCard size={bodySize} onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginTop: space.xs }}>
         <WholeWordsText accessibilityRole="header" style={{ flexShrink: 1, fontFamily: type.display, fontSize: type.size.h2, color: color.ink }}>

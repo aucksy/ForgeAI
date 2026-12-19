@@ -224,6 +224,13 @@ async function openAndUpgrade(): Promise<void> {
   // failure never blocks the app — it retries next launch. (Not an upgrade step: the app
   // works without it, and the exercise reads do not depend on it.)
   if (await hasMemberProfile().catch(() => false)) await syncExerciseCatalog().catch(() => false);
+  // R-1103 #2 (19 Dec 2026): an empty exercise list gets the bundled library, whatever way the member came in, so
+  // "New routine" -> "Add exercise" and every other picker has exercises. Never blocks start-up.
+  await enqueueWrite(async () => {
+    const [{ fillEmptyExerciseLibrary }, { getDb }] = await Promise.all([import('@/onboarding/db/catalog'), import('@/db')]);
+    const added = await fillEmptyExerciseLibrary(getDb());
+    if (added > 0) console.warn(`[ForgeErr] the exercise list was empty at start-up: ${added} exercises added`);
+  }).catch((e: unknown) => console.warn('[ForgeErr] empty exercise list fill (tries again next launch)', e));
 }
 
 export const useOnboarding = create<OnboardingState>()((set, get) => ({

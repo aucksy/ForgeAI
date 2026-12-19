@@ -28,6 +28,8 @@
 #  STEP=look     (l) the phone in its light look (runner) and a blue gym (QA link qa-look, nothing saved): the card
 # Not here: (s) a gym trainer plan that is not followed: no QA link puts a gym's plan routines on the phone (the
 # trainer plan reaches the phone only from a real gym's panel); proven by the bodyPartCard unit tests.
+# After (j) a routine exists, so the card is the short "Train by body part" card (owner yes 19 Dec 2026); the
+# heading checks after (j) accept both headings.
 # Pictures rel-f438a-*.png. STEP is passed by the runner (-e STEP=...), no default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -649,7 +651,7 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Which body parts do you want to train\?'
+            FIND: 'Which body parts do you want to train\?|^Train by body part$'
       - assertNotVisible: 'Up next: .*|Done: .*'
       - takeScreenshot: rel-f438a-j1-one-routine-full-card
       # The second start, from the routine's card in the Routines list (its folder opened when shut).
@@ -717,7 +719,7 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: '^Pick body parts for a different workout$'
-      - assertNotVisible: 'Which body parts do you want to train\?'
+      - assertNotVisible: 'Which body parts do you want to train\?|^Train by body part$'
       - runFlow:
           file: sub-see-id.yaml
           env:
@@ -933,14 +935,14 @@ appId: com.mettleup.app
           index: 0
       # 1 of the previous 3 from a routine: the full card is back (scenario "member goes back to body parts")
       - scrollUntilVisible:
-          element: 'Which body parts do you want to train\?'
+          element: 'Which body parts do you want to train\?|^Train by body part$'
           direction: UP
           timeout: 20000
           optional: true
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Which body parts do you want to train\?'
+            FIND: 'Which body parts do you want to train\?|^Train by body part$'
       - assertNotVisible: 'Up next: .*|Done: .*'
       - takeScreenshot: rel-f438a-n2-full-card-back
       # ---------------------------------------------------------------- (p) create from search
@@ -1117,7 +1119,7 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Which body parts do you want to train\?'
+            FIND: 'Which body parts do you want to train\?|^Train by body part$'
       - runFlow:
           file: sub-see-id.yaml
           env:
@@ -1135,7 +1137,7 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Which body parts do you want to train\?'
+            FIND: 'Which body parts do you want to train\?|^Train by body part$'
       - runFlow:
           file: sub-see-id.yaml
           env:
@@ -1186,7 +1188,7 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: 'Which body parts do you want to train\?'
+            FIND: 'Which body parts do you want to train\?|^Train by body part$'
       - takeScreenshot: rel-f438a-l1-light-blue-card
       - runFlow:
           file: sub-see-id.yaml
