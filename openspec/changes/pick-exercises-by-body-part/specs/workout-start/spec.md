@@ -218,6 +218,15 @@ more, and does not start from routines (2 of the previous 3), SHALL see a short 
 tiles in 2 rows and "Start empty workout" in its top row; ticking a tile shows the "Next" button. The first routine
 card under "My routines" SHALL show without scrolling at 360 x 640 dp and at his phone's settings (360 dp, font 1.3).
 
+(Owner direction, 19 Dec 2026, his words relayed by the main chat, DESIGN WAITING FOR HIS LOCK-IN, not to be built
+before his yes: "If there is at least more than one routine, not just one, but more than one, then we keep the routines
+at the top, but the routines will not be expanded. They will be collapsed, but showing the name of the routine. Or maybe
+just the exercises without taking too much space. And then next can be the body part selector, also collapsed. ... if the
+user has just one routine, that is not what they will be using every single time. ... as soon as they have 2 routines,
+we can put routines on top, and then the body part selector in the way I explain it to you.") Proposed with it (main
+chat push-back): the compact list shows at most 3 routines, with "See all" for the rest, so the selector stays on the
+screen. Board frames: H53MTK8VaJbFKM5rvsyGa6, row "Workout tab: 2 routines or more".
+
 #### Scenario: member with a saved routine
 - **WHEN** a member with 1 saved routine who trains by body part opens the Workout tab
 - **THEN** the short "Train by body part" card shows, and "My routines" with its first routine card is on the screen without scrolling
