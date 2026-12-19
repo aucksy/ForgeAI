@@ -334,7 +334,12 @@ UA_INSTAGRAM = `Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP1A; wv) AppleWeb
   directly under its build note 16, add: "Go for 4.3 (gym-links-open-the-app task 6.4, <date>): Apple's copy is live
   for both hosts. 4.2 and the Android switch: see gym-links-open-the-app tasks 6.7 and section 7." Serves: requirement
   (a), "iPhone TestFlight link waits for Apple's copy".
-- [ ] 6.5 (all) His Android phone (only him: the phone is his). Wait for the counting update (design D11 step 5: the
+- [ ] 6.5 (all) His Android phone (only him: the phone is his). Before any step of 6.5 or 6.6 goes to him (normal rule
+  preview-proof-before-link, his yes 19 Dec 2026; MettleUp rules step 6): a fresh high-effort agent, not the builder,
+  runs openspec-verify-change on the live system (the link files, a QR scan through the cloud phone's camera path, not
+  adb) and on the built app; each row has a picture or a dated live read; only PASS rows go to him, and every step not
+  run the same way goes as "untested, try it". Phone parts start through `python scripts/ci/qa_dispatch.py --ref
+  <branch> --only <parts>` until the 12a try-out lane is on main. Then: Wait for the counting update (design D11 step 5: the
   first Android version that reaches Google Play on or after the 6.2 deploy day; 1a's own release when 6.2 went first)
   to reach his phone as a NORMAL Google Play update. Never uninstall or reinstall: his workouts live on the phone.
   Then, with the date and time of each and his words (a phone screenshot if he sends one): (1) scan the Crispy Curves
