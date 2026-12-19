@@ -785,6 +785,14 @@
    "run": 50461916241,
    "sha": "586981c3a83064ce6d17e1e72fae73170abeb4ae",
    "green_after": false
+  },
+  {
+   "flow": "uat-rel-f203-phone-sign-in.yaml",
+   "part": null,
+   "date": "2026-12-19",
+   "run": 50476281025,
+   "sha": "f344f85cf2e994a393159a1042f8c9bfc75de0af",
+   "green_after": false
   }
  ],
  "nights": [
