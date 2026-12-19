@@ -761,6 +761,22 @@
    "sha": "4d3b81cb851e9af074c12eae70d469f314b434ce",
    "green_after": true,
    "why": "FLAKY ios-save-to-gallery (group launch)"
+  },
+  {
+   "flow": "uat-rel-5-finish.yaml",
+   "part": null,
+   "date": "2026-12-18",
+   "run": 50411591019,
+   "sha": "219830474db2e9ed7b2c0fd5ce5a8279eaee0a7a",
+   "green_after": false
+  },
+  {
+   "flow": "uat-rel-r728-a-progress.yaml",
+   "part": null,
+   "date": "2026-12-18",
+   "run": 50411591019,
+   "sha": "219830474db2e9ed7b2c0fd5ce5a8279eaee0a7a",
+   "green_after": false
   }
  ],
  "nights": [
@@ -782,7 +798,8 @@
   49954309278,
   49954327954,
   50267790351,
-  50411572886
+  50411572886,
+  50411591019
  ],
  "read": {
   "iphone": [
