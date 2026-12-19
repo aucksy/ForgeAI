@@ -42,6 +42,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Dumbbell Preacher Curl set 1 weight, .*"
     timeout: 20000
+# removed-check: F438: the empty-workout line now names its day ("We added the exercises you did on <day>."; no "last"), so the look-for is a pattern
 - runFlow:
     file: sub-see.yaml
     env:
@@ -65,6 +66,7 @@ appId: com.mettleup.app
       REPS: "8"
 - runFlow: sub-uat-r436-top.yaml
 - assertVisible: "More for Dumbbell Preacher Curl"
+# removed-check: F438: the empty-workout line now names its day ("We added the exercises you did on <day>."; no "last"), so the look-for is a pattern
 - assertNotVisible: "We added the exercises you did on .*\\."
 - assertNotVisible: "Start blank"
 - takeScreenshot: rel-r436-a2-first-tick-line-gone
@@ -83,6 +85,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Dumbbell Preacher Curl set 1 weight, .*"
     timeout: 20000
+# removed-check: F438: the empty-workout line now names its day ("We added the exercises you did on <day>."; no "last"), so the look-for is a pattern
 - runFlow:
     file: sub-see.yaml
     env:
@@ -97,6 +100,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Dumbbell Preacher Curl set 1 weight, .*"
     timeout: 20000
+# removed-check: F438: the empty-workout line now names its day ("We added the exercises you did on <day>."; no "last"), so the look-for is a pattern
 - runFlow:
     file: sub-see.yaml
     env:
@@ -131,6 +135,7 @@ appId: com.mettleup.app
     visible: "Dumbbell Preacher Curl set 1 weight, .*"
     timeout: 20000
 - runFlow: sub-uat-r436-top.yaml
+# removed-check: F438: the empty-workout line now names its day ("We added the exercises you did on <day>."; no "last"), so the look-for is a pattern
 - runFlow:
     file: sub-see.yaml
     env:
@@ -151,6 +156,7 @@ appId: com.mettleup.app
       REPS: "10"
 - runFlow: sub-uat-r436-top.yaml
 - assertVisible: "More for Dumbbell Preacher Curl"
+# removed-check: F438: the empty-workout line now names its day ("We added the exercises you did on <day>."; no "last"), so the look-for is a pattern
 - assertNotVisible: "We added the exercises you did on .*\\."
 - assertNotVisible: "Start blank"
 - takeScreenshot: rel-r436-a6-tick-on-prefilled-line-gone
@@ -191,6 +197,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Dumbbell Preacher Curl set 1 weight, .*"
     timeout: 30000
+# removed-check: F438: the empty-workout line now names its day ("We added the exercises you did on <day>."; no "last"), so the look-for is a pattern
 - assertNotVisible: "We added the exercises you did on .*\\."
 - runFlow:
     file: sub-uat-r439-add.yaml
@@ -220,6 +227,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Dumbbell Preacher Curl set 1 weight, .*"
     timeout: 20000
+# removed-check: F438: the empty-workout line now names its day ("We added the exercises you did on <day>."; no "last"), so the look-for is a pattern
 - runFlow:
     file: sub-see.yaml
     env:

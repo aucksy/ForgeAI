@@ -20,6 +20,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "Dumbbell Preacher Curl set 1 weight, .*"
     timeout: 20000
+# removed-check: F438: the empty-workout line now names its day ("We added the exercises you did on <day>."; no "last"), so the look-for is a pattern
 - runFlow:
     file: sub-see.yaml
     env:
