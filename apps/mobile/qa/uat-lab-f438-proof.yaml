@@ -199,6 +199,8 @@ appId: com.mettleup.app
     file: sub-uat-tick.yaml
     env:
       WHO: "Barbell Bench Press set 1"
+# Run 50460965042: a tick opens the rest screen ("BENCH IN USE") over the list; close it before the next box.
+- runFlow: sub-uat-rest-clear.yaml
 - runFlow:
     file: sub-type.yaml
     env:
@@ -213,7 +215,18 @@ appId: com.mettleup.app
     file: sub-uat-tick.yaml
     env:
       WHO: "Incline Barbell Press set 1"
+# Run 50460965042: a tick opens the rest screen ("BENCH IN USE") over the list; close it before the next box.
 - runFlow: sub-uat-rest-clear.yaml
+- scrollUntilVisible:
+    element: "Barbell Bench Press set 1 weight, .*"
+    direction: UP
+    timeout: 20000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Barbell Bench Press set 1 weight, .*'
+- takeScreenshot: rel-f438p-b1c-ticked-top
 # below: R-1047, Finish sits at the end of the workout list, under the cards
 - runFlow: sub-finish.yaml
 - tapOn:
@@ -342,6 +355,8 @@ appId: com.mettleup.app
     file: sub-uat-tick.yaml
     env:
       WHO: "Barbell Bench Press set 1"
+# Run 50460965042: a tick opens the rest screen ("BENCH IN USE") over the list; close it before the next box.
+- runFlow: sub-uat-rest-clear.yaml
 - runFlow:
     file: sub-type.yaml
     env:
@@ -356,6 +371,7 @@ appId: com.mettleup.app
     file: sub-uat-tick.yaml
     env:
       WHO: "Incline Barbell Press set 1"
+# Run 50460965042: a tick opens the rest screen ("BENCH IN USE") over the list; close it before the next box.
 - runFlow: sub-uat-rest-clear.yaml
 # below: R-1047, Finish sits at the end of the workout list, under the cards
 - runFlow: sub-finish.yaml
@@ -447,6 +463,8 @@ appId: com.mettleup.app
     file: sub-uat-tick.yaml
     env:
       WHO: "Barbell Bench Press set 1"
+# Run 50460965042: a tick opens the rest screen ("BENCH IN USE") over the list; close it before the next box.
+- runFlow: sub-uat-rest-clear.yaml
 - runFlow:
     file: sub-type.yaml
     env:
@@ -461,6 +479,7 @@ appId: com.mettleup.app
     file: sub-uat-tick.yaml
     env:
       WHO: "Incline Barbell Press set 1"
+# sub-uat-r358-finish.yaml closes the rest screen of this last tick itself.
 - runFlow: sub-uat-r358-finish.yaml
 - waitForAnimationToEnd:
     timeout: 3000
@@ -511,6 +530,8 @@ appId: com.mettleup.app
     file: sub-uat-tick.yaml
     env:
       WHO: "Barbell Bench Press set 1"
+# Run 50460965042: a tick opens the rest screen ("BENCH IN USE") over the list; close it before the next box.
+- runFlow: sub-uat-rest-clear.yaml
 - runFlow:
     file: sub-type.yaml
     env:
@@ -525,6 +546,7 @@ appId: com.mettleup.app
     file: sub-uat-tick.yaml
     env:
       WHO: "Incline Barbell Press set 1"
+# sub-uat-r358-finish.yaml closes the rest screen of this last tick itself.
 - runFlow: sub-uat-r358-finish.yaml
 - waitForAnimationToEnd:
     timeout: 3000

@@ -819,7 +819,8 @@ appId: com.mettleup.app
       - tapOn:
           id: "exercise-demo-sheet-close-2"
       - extendedWaitUntil:
-          notVisible: "^Close$"
+          notVisible:
+            id: "exercise-demo-sheet-close-2"
           timeout: 10000
       - runFlow:
           file: sub-see.yaml
@@ -993,7 +994,7 @@ appId: com.mettleup.app
             FIND: 'zzz press'
       - takeScreenshot: rel-f438a-p2-new-exercise-form
       - tapOn:
-          id: "new-close"
+          id: "new-close(-2)?"
       - extendedWaitUntil:
           visible: "Barbell Bench Press set 1 weight, .*"
           timeout: 20000
@@ -1091,7 +1092,7 @@ appId: com.mettleup.app
             FIND: 'zzz curl'
       - takeScreenshot: rel-f438a-t3-create-after-resume-form
       - tapOn:
-          id: "new-close"
+          id: "new-close(-2)?"
       - extendedWaitUntil:
           visible: "Add exercise"
           timeout: 20000
