@@ -214,6 +214,13 @@ class WholeAndroid(Repo):
                                ("default", "2 faults found, first at apps/mobile/qa/uat-c.yaml: T1, line 3: wanted",
                                 2)})
 
+    def test_lane_samples_do_not_count(self):
+        recs = T.whole_records(self.whole() + [dict(self.rec("apps/mobile/qa/tryout-samples/bad.yaml", "owner",
+                                                            "2 faults found, first at step T1 (one), line 4"),
+                                                   faults=2, first_line="T1, line 4: wanted")],
+                               self.WHOLE, self.sha, root=self.root)
+        self.assertEqual([(r["profile"], r["verdict"]) for r in recs], [("owner", "clean")])
+
     def test_stage2_absent_writes_none(self):
         T.add([self.rec()], run_id=402, attempt=1, branch="lab/x", sha=self.sha, date="2026-12-19", root=self.root,
               whole_android=True, whole=[], whole_files=self.WHOLE)
