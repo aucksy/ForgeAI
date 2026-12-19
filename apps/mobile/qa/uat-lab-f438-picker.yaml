@@ -163,10 +163,21 @@ appId: com.mettleup.app
           file: sub-see-id.yaml
           env:
             FIND: "body-part-chest"
-      # Run 50444776220: right after coming back to the tab, a Chest tap left "Next" greyed. Wait for the tab to
-      # settle, tap, and record (picture) if the tick did not take; then tap once more.
+      # Runs 50444776220 and 50451408285: the tab kept its scroll, so the Chest tile was 206 px tall at y 0 (under
+      # the status bar) and the tap hit the status bar. Drag the page to its top first (slow drags), then tap.
+      - repeat:
+          times: 3
+          commands:
+            - swipe:
+                start: 50%, 30%
+                end: 50%, 80%
+                duration: 1500
       - waitForAnimationToEnd:
           timeout: 5000
+      # in-view: the page is at its top, where the Chest tile sits whole under the heading
+      - extendedWaitUntil:
+          visible: 'Which body parts do you want to train\?'
+          timeout: 10000
       - tapOn:
           id: "body-part-chest"
       - runFlow:
@@ -187,10 +198,13 @@ appId: com.mettleup.app
               enabled: false
           commands:
             - takeScreenshot: lab-picker-iii-0-chest-tap-not-taken
-            - runFlow:
-                file: sub-see-id.yaml
-                env:
-                  FIND: "body-part-chest"
+            - repeat:
+                times: 3
+                commands:
+                  - swipe:
+                      start: 50%, 30%
+                      end: 50%, 80%
+                      duration: 1500
             - tapOn:
                 id: "body-part-chest"
             - runFlow:
