@@ -345,6 +345,31 @@ class Stage2(unittest.TestCase):
         shutil.rmtree(os.path.join(self.r.d, "qa-out-1-tryout-owner", "uat-b"))
         self.assertEqual(self.verdict_only(), (0, "clean=false\n"))
 
+    def test_verdict_only_leaves_the_samples_to_the_lane_check(self):
+        # A branch made from a lane change carries the samples into every round (lane_changed); bad.yaml's planted
+        # faults are judged by --lane, never by stage 1, else a tool edit could never reach stage 2.
+        self.two_flows()
+        good, bad = "apps/mobile/qa/tryout-samples/good.yaml", "apps/mobile/qa/tryout-samples/bad.yaml"
+        with open(os.path.join(self.r.d, "qa-out-1-tryout-owner", "tryout-manifest.json"), "w",
+                  encoding="utf-8") as f:
+            json.dump({"tried": [good, bad], "flows": {bad: {"steps": [mstep("T1 bad one", 3, 1, "one")]},
+                                                       good: {"steps": [mstep("T1 good one", 3, 1, "start")]}}}, f)
+        self.r.add("good", [wrapper("T1 good one", "COMPLETED"), step("launchAppCommand", "COMPLETED")])
+        self.r.add("bad", [wrapper("T1 bad one", "WARNED"),
+                           step("assertConditionCommand", "FAILED", message='Assertion is false: "X" is visible')])
+        self.assertEqual(self.verdict_only(), (0, "clean=true\n"))
+
+    def test_verdict_only_samples_alone_is_true_no_manifest_is_false(self):
+        self.assertEqual(self.verdict_only(), (0, "clean=false\n"))
+        bad = "apps/mobile/qa/tryout-samples/bad.yaml"
+        sub = os.path.join(self.r.d, "qa-out-1-tryout-owner")
+        os.makedirs(sub)
+        with open(os.path.join(sub, "tryout-manifest.json"), "w", encoding="utf-8") as f:
+            json.dump({"tried": [bad], "flows": {bad: {"steps": [mstep("T1 bad one", 3, 1, "one")]}}}, f)
+        self.r.add("bad", [wrapper("T1 bad one", "WARNED"),
+                           step("assertConditionCommand", "FAILED", message='Assertion is false: "X" is visible')])
+        self.assertEqual(self.verdict_only(), (0, "clean=true\n"))
+
     def whole(self, cmds):
         sub = os.path.join(self.r.d, "qa-out-1-tryout-owner-whole", "uat-y")
         os.makedirs(sub)
