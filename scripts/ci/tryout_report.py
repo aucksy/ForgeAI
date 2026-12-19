@@ -395,7 +395,15 @@ def _load(p):
 def _stem(path: str) -> str:
     b = os.path.basename(path)
     m = re.match(r"commands-\((.+)\)\.json$", b)
-    return m.group(1) if m else ""
+    if m:
+        return m.group(1)
+    # the Android runner writes <part>/<time>/<flow>/commands.json: the folder names the flow (round 50424036934)
+    return os.path.basename(os.path.dirname(path)) if b == "commands.json" else ""
+
+
+def _info_only(rel: str) -> bool:
+    """The runner's information-only checks (info-<name>: "never fails the run", run-device-qa.sh w_line_check)."""
+    return any(part.startswith("info-") for part in rel.replace("\\", "/").split("/")[:-1])
 
 
 def report(round_dir: str, manifest: dict, variants: dict | None = None, whole: bool = False,
@@ -411,6 +419,8 @@ def report(round_dir: str, manifest: dict, variants: dict | None = None, whole: 
     files = sorted(glob.glob(os.path.join(round_dir, "**", "commands*.json"), recursive=True))
     groups: dict[tuple[str, str], list[tuple[str, list]]] = {}
     for p in files:
+        if _info_only(os.path.relpath(p, round_dir)):
+            continue
         cmds = _load(p)
         if not isinstance(cmds, list):
             continue

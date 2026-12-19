@@ -459,5 +459,44 @@ class OwnPhone(unittest.TestCase):
         self.assertEqual(v.get((a, "owner")), "not tried (machine)")
 
 
+class WholeRealLayout(unittest.TestCase):
+    """Round 50424036934: a whole run writes <part>/<time>/<flow>/commands.json (no flow name in the file name), so
+    every file became its own "flow" named by its path, with "line ?"; and the runner's information-only check
+    folders (info-*, "never fails the run") were counted as faults."""
+
+    def setUp(self):
+        self.r = Round()
+        p = os.path.join(self.r.d, "apps", "mobile", "qa", "uat-y.yaml")
+        os.makedirs(os.path.dirname(p))
+        with open(p, "w", encoding="utf-8") as f:
+            f.write('appId: com.mettleup.app\n---\n- launchApp\n- assertVisible: "Up next"\n')
+
+    def tearDown(self):
+        self.r.close()
+
+    def put(self, part, flow, cmds):
+        sub = os.path.join(self.r.d, "qa-out-7-uat-d-tryout-owner-whole", part, "2026-12-19_031404", flow)
+        os.makedirs(sub)
+        with open(os.path.join(sub, "commands.json"), "w", encoding="utf-8") as f:
+            json.dump(cmds, f)
+
+    def test_the_flow_is_named_by_its_folder(self):
+        bad = [step("launchAppCommand", "COMPLETED", depth=0),
+               step("assertConditionCommand", "FAILED", depth=0, message='Assertion is false: "Up next" is visible')]
+        self.put("part-uaty", "uat-y", bad)
+        out = R.report(self.r.d, {"tried": [], "flows": {}}, whole=True, root=self.r.d)
+        self.assertEqual(out["verdicts"].get(("apps/mobile/qa/uat-y.yaml", "owner")),
+                         '1 fault found, first at step assertVisible: "Up next" (strict), line 4', out["verdicts"])
+
+    def test_an_information_only_check_is_not_judged(self):
+        self.put("info-w3l1f", "real-workout-w3-line",
+                 [step("assertConditionCommand", "FAILED", depth=0, message='Assertion is false: "x" is visible')])
+        self.put("part-uaty", "uat-y", [step("launchAppCommand", "COMPLETED", depth=0)])
+        out = R.report(self.r.d, {"tried": [], "flows": {}}, whole=True, root=self.r.d)
+        self.assertEqual(out["verdicts"].get(("apps/mobile/qa/uat-y.yaml", "owner")), "clean")
+        self.assertNotIn("apps/mobile/qa/real-workout-w3-line.yaml", [r["test"] for r in out["records"]])
+        self.assertTrue(all(r["verdict"] == "clean" for r in out["records"]), out["records"])
+
+
 if __name__ == "__main__":
     unittest.main()
