@@ -214,6 +214,54 @@ def plan(changed: list[str], affected: list[str], pmap: dict[str, set[str]], cal
             "lane_changed": False}
 
 
+# ------------------------------------------------------------------ the code tests (A2.1, task 2.2)
+
+CODE_APPS = ("apps/mobile", "apps/dashboard")
+UNIT_DIRS = ("apps/mobile/test/", "apps/dashboard/test/", "apps/dashboard/src/")  # flows_to_check UNIT_DIRS of the apps
+UNIT_FILE = re.compile(r"\.test\.(?:[cm]?[jt]sx?)$")  # flows_to_check.UNIT_FILE
+# The globs of ci.yml's two `node --test` lines (a * never crosses a /).
+WORKER_TEST = re.compile(r"^(?:deploy/panel|scripts/watch|scripts/backup|deploy/hq|apps/hq/test)/[^/]+\.test\.mjs$")
+PANEL_SPEC = re.compile(r"^apps/dashboard/e2e/[^/]+\.spec\.mjs$")
+SOURCE_FILE = re.compile(r"\.(?:[cm]?[jt]sx?)$")
+
+
+def app_of(path: str) -> str | None:
+    return next((a for a in CODE_APPS if path.startswith(a + "/")), None)
+
+
+def is_unit_test(path: str) -> bool:
+    return path.startswith(UNIT_DIRS) and bool(UNIT_FILE.search(path))
+
+
+def code_plan(changed: list[str], reaches: dict[str, set[str]], fjson: dict) -> dict:
+    """PURE. The `code` key: the code tests a round runs (design A2.1).
+
+    changed: the new, changed or renamed paths of the diff (any file); reaches: test path -> the repo paths it
+    imports, transitively (tryout_imports.reached); fjson: flows_to_check.py --json ("specs", "journeys")."""
+    changed_set = set(changed)
+    typecheck = sorted({a for a in (app_of(p) for p in changed) if a})
+    unit, src = {}, {}
+    worker = set()
+    for p in changed:
+        if is_unit_test(p):
+            unit.setdefault(app_of(p), set()).add(p)
+        elif WORKER_TEST.match(p):
+            worker.add(p)
+        elif app_of(p) and SOURCE_FILE.search(p) and not PANEL_SPEC.match(p) and "/e2e" not in p:
+            src.setdefault(app_of(p), set()).add(p)
+    for test, files in reaches.items():
+        if not (set(files) & changed_set):
+            continue
+        if is_unit_test(test) and app_of(test):
+            unit.setdefault(app_of(test), set()).add(test)
+        elif WORKER_TEST.match(test):
+            worker.add(test)
+    panel = {p for p in changed if PANEL_SPEC.match(p)} | set(fjson.get("specs") or [])
+    return {"typecheck": typecheck, "unit": {a: sorted(t) for a, t in sorted(unit.items())},
+            "unit_changed_src": {a: sorted(f) for a, f in sorted(src.items())}, "worker": sorted(worker),
+            "panel": sorted(panel), "journeys": sorted(fjson.get("journeys") or [])}
+
+
 # ------------------------------------------------------------------ git and the repo
 
 def git(*args: str) -> str:
