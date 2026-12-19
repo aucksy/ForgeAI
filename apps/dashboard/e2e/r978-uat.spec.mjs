@@ -120,7 +120,7 @@ for (const size of ['phone', 'computer']) {
       await expect(add.getByRole('radio', { name: 'Monthly' })).toHaveAttribute('aria-checked', 'false');
       await expect(add.getByTestId('sale-total')).toHaveCount(0);
       await tap(add.getByTestId('r978-next'));
-      await expect(add).toContainText('Pick a plan first.');
+      await expect(add).toContainText('Tap a plan above, or tap “No plan now” to add them without a plan.');
       await tap(add.getByRole('radio', { name: 'Monthly' }));
       await expect(add.getByRole('radio', { name: 'Monthly' })).toHaveAttribute('aria-checked', 'true');
       await tap(add.getByTestId('r978-next'));

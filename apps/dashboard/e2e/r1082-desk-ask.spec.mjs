@@ -2,7 +2,7 @@
 // A member whose verified number is not on the gym's list taps "Ask the desk to add me" in the app; the gym server keeps
 // it as an open enquiry with a `deskAsk` block (written here straight into the fake server, the way member_ask_desk
 // does). The owner, online, on a phone (390 x 844):
-//  - Neha (new number): "Add as member" opens Add member with the number filled in and "Checked on WhatsApp.";
+//  - Neha (new number): "Add as member" opens Add member with the number filled in and "This number is verified with WhatsApp.";
 //  - Sita (same name, another number, a plan running): "Update number on this record" asks first, then changes the
 //    number, keeps the old one in the notes and joins the request to that record;
 //  - Mohan (same name, added 200 days ago, no plan: the claim rule says no): "Open record" only;
@@ -121,7 +121,7 @@ test.describe('Members not on your list', () => {
     const add = sheet(page, 'Add member');
     await see(add.getByTestId('r978-step-body-number'));
     await expect(add.getByLabel('Mobile number')).toHaveValue(/90000\s?88002/);
-    await expect(add).toContainText('Checked on WhatsApp.');
+    await expect(add).toContainText('This number is verified with WhatsApp.');
     await shot(page, '2-add-member');
     await add.getByTestId('member-form-close').tap();
     await expect(add).toBeHidden();
@@ -235,7 +235,7 @@ test.describe('Members not on your list', () => {
 // writes it, for the gym's SECOND plan, with the photo she added on the join page. The owner, on a computer (the bill
 // sits beside the steps): the name step shows the photo row with her join photo; the plan step starts on her plan
 // with its own price and fee; the member is saved with that photo. Then a walk-in Members -> Add member starts with
-// no plan, and Next says "Pick a plan first.".
+// no plan, and Next says "Tap a plan above, or tap “No plan now” to add them without a plan.".
 const JOIN_JPEG = `/9j/${'QUJD'.repeat(60)}`;
 
 function planIdOf(server, name) {
@@ -335,7 +335,7 @@ test.describe('Add member: the plan she picked, and her join photo (R-1103)', ()
     await page.getByTestId('r995-saved').getByTestId('r995-saved-open-page').click();
     await see(page.getByRole('heading', { name: 'Asha Verma', exact: true }));
 
-    // F452 walk-in: Members -> Add member starts with no plan; Next without one says "Pick a plan first.".
+    // F452 walk-in: Members -> Add member starts with no plan; Next without one points to a plan or "No plan now".
     await page.evaluate(() => {
       window.location.hash = '/members';
     });
@@ -353,7 +353,7 @@ test.describe('Add member: the plan she picked, and her join photo (R-1103)', ()
     for (const t of await add.locator('[data-testid^="tile-sale-plan-"]').all()) await expect(t).toHaveAttribute('aria-checked', 'false');
     await expect(add.getByTestId('r978-bill')).not.toContainText('₹');
     await add.getByTestId('r978-next').click();
-    await expect(add).toContainText('Pick a plan first.');
+    await expect(add).toContainText('Tap a plan above, or tap “No plan now” to add them without a plan.');
     await see(add.getByTestId('r978-step-body-plan'));
     await shot(page, '10-walk-in-no-plan');
   });

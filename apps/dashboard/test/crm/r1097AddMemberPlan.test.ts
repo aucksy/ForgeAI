@@ -115,6 +115,6 @@ describe('R-1097 rule 3: the numbers come from the plan really picked', () => {
   it('Next on the Plan step with no plan picked asks for one instead of going on', () => {
     const form = SRC('ui/forms/MemberFormSheet.tsx');
     expect(form).toContain("if (k === 'plan' && withSale && !sale.plan) {");
-    expect(form).toContain("sale.setProblem({ field: 'plan', message: t('Pick a plan first.') });");
+    expect(form).toContain("sale.setProblem({ field: 'plan', message: t('Tap a plan above, or tap “No plan now” to add them without a plan.') });");
   });
 });

@@ -173,6 +173,9 @@ function DeskAskRows({
         {views.map((v) => {
           const { enquiry, ask } = v;
           const off = v.buttonsOff || busy;
+          // R-1103 (board 3yDjr1m4UaSSwgJ8FFYYqE): when "Update number on this record" shows, it is the main button and
+          // "Add as member" steps back to a plain one; every other row keeps "Add as member" as the main button.
+          const updateFirst = v.sameName.some((s) => s.action === 'update');
           return (
             <div key={enquiry.id} data-testid="desk-ask-row" style={{ display: 'flex', flexDirection: 'column', gap: space.sm, minWidth: 0 }}>
               <div style={{ fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink, overflowWrap: 'anywhere' }}>
@@ -201,7 +204,7 @@ function DeskAskRows({
                     <Row gap={space.sm}>
                       <Button
                         wrap
-                        variant="ghost"
+                        variant="primary"
                         needsInternet
                         disabled={off}
                         data-testid="desk-ask-update-number"
@@ -233,6 +236,7 @@ function DeskAskRows({
                 {v.showAdd ? (
                   <Button
                     wrap
+                    variant={updateFirst ? 'ghost' : 'primary'}
                     needsInternet
                     disabled={off}
                     data-testid="desk-ask-add"

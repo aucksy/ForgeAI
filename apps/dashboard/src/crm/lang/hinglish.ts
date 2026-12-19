@@ -837,8 +837,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Log phone ya computer par plan chunte hain aur aapko bhejte hain. Paise woh desk par dete hain.',
   'People see your fees, timings and photos on a phone or a computer, and ask to join. They pay at the desk.':
     'Log phone ya computer par aapki fees, timings aur photos dekhte hain, aur join karne ke liye poochte hain. Paise woh desk par dete hain.',
-  'People can open this link on a phone or a computer to ask to join your gym. They pick a plan, check their number on WhatsApp and send it to you. They pay at the desk, and you make them a member on Today.':
-    'Log yeh link phone ya computer par kholkar aapke gym mein join karne ke liye pooch sakte hain. Woh plan chunte hain, WhatsApp par apna number check karte hain aur aapko bhejte hain. Paise woh desk par dete hain, aur aap Today par unhe member banate hain.',
+  'People can open this link on a phone or a computer to ask to join your gym. They pick a plan, verify their phone number with WhatsApp and send the request to you. They pay at the desk, and you make them a member on Today.':
+    'Log yeh link phone ya computer par kholkar aapke gym mein join karne ke liye pooch sakte hain. Woh plan chunte hain, WhatsApp se apna phone number verify karte hain aur request aapko bhejte hain. Paise woh desk par dete hain, aur aap Today par unhe member banate hain.',
   'This is your gym’s one link. People can open it on a phone or a computer, see your fees, timings and photos, and tap “Become a member” to ask to join. They pay at the desk, and you make them a member on Today.':
     'Yeh aapke gym ka ek hi link hai. Log ise phone ya computer par kholkar aapki fees, timings aur photos dekh sakte hain, aur join karne ke liye “Become a member” dabate hain. Paise woh desk par dete hain, aur aap Today par unhe member banate hain.',
   'Put this link on your gym’s Google Maps listing. In Google Business Profile, open Edit profile and paste it as your website.':
@@ -1473,6 +1473,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Pick a plan for the money received.': 'Mile paise ke liye plan chuno.',
   'Pick a plan.': 'Plan chuno.',
   'Pick a plan first.': 'Pehle plan chuno.',
+  'Tap a plan above, or tap “No plan now” to add them without a plan.': 'Upar ek plan chuno, ya bina plan ke add karne ke liye “Abhi koi plan nahi” dabao.',
   'Pick the plan this money is for.': 'Yeh paise kis plan ke liye hain, woh chuno.',
   'The amount must be more than ₹0.': 'Amount ₹0 se zyada hona chahiye.',
   'The date cannot be in the future.': 'Date aage ki nahi ho sakti.',
@@ -1635,8 +1636,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Feedback aur complaints trainers ko kabhi nahi jaate, isliye yeh yahan nahi dikhte. Jo sawaal member ne sirf owner ya kisi aur trainer ko bheja hai, woh bhi yahan nahi dikhta.',
   // F210 (owner, 14 Nov 2026): a free trial on the "Become a member" link (Settings, and Today's "Joined online").
   'Free trial for new people': 'Naye logon ke liye free trial',
-  'People who open your "Become a member" link can try your gym free before they pick a plan. They check their number on WhatsApp, and you see them on Today under "Joined online".':
-    'Jo log aapka "Become a member" link kholte hain, woh plan chunne se pehle aapka gym free mein try kar sakte hain. Woh WhatsApp par apna number check karte hain, aur aap unhe Today par "Online join kiya" mein dekhenge.',
+  'People who open your "Become a member" link can try your gym free before they pick a plan. They verify their phone number with WhatsApp, and you see them on Today under "Joined online".':
+    'Jo log aapka "Become a member" link kholte hain, woh plan chunne se pehle aapka gym free mein try kar sakte hain. Woh WhatsApp se apna phone number verify karte hain, aur aap unhe Today par "Online join kiya" mein dekhenge.',
   'Free trial length': 'Free trial kitne din ka',
   Off: 'Band',
   'Saved. Free trials are off.': 'Save ho gaya. Free trial band hai.',
@@ -1884,7 +1885,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'No plan now': 'Abhi koi plan nahi',
   'They join with no plan. You can sell one later from their page.': 'Yeh bina plan ke judenge. Plan baad mein unke page se bech sakte hain.',
   'Pick a plan': 'Plan chunein',
-  'Checked on WhatsApp.': 'WhatsApp par check kiya hua.',
+  'This number is verified with WhatsApp.': 'Yeh number WhatsApp se verify ho chuka hai.',
   'This number is already on your list': 'Yeh number pehle se aapki list mein hai',
   '{phone} belongs to {name}. Families often share one phone.': '{phone} {name} ka number hai. Aksar parivaar ek hi phone share karte hain.',
   '{phone} belongs to {name}, who is archived, so they are hidden from the list. Families often share one phone.': '{phone} {name} ka number hai. Woh archived hain, isliye list mein nahi dikhte. Aksar parivaar ek hi phone share karte hain.',

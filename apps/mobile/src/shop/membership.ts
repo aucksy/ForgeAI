@@ -362,7 +362,7 @@ export function staleAfterVerify(a: MembershipAnswer): boolean {
 
 /** R-917, QA builds only: the stand-in plan's name and the line saying it is test data. */
 export const QA_FOUND_PLAN_NAME = 'Test plan (stand-in)';
-export const QA_FOUND_STAND_IN_NOTE = "Test build: a stand-in plan, because this build's WhatsApp check is made up and never reaches your gym's server.";
+export const QA_FOUND_STAND_IN_NOTE = "Test build: a stand-in plan, because this build does not really verify your number with WhatsApp and never reaches your gym's server.";
 
 /**
  * R-917, QA builds only: after a verify took the made-up "found" answer (findGymApi qaFoundStandIn), the gym's
