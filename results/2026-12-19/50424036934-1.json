@@ -1,0 +1,370 @@
+[
+ {
+  "test": ".maestro/ios/tryout-samples/bad.yaml",
+  "kind": "ios",
+  "profile": "big",
+  "verdict": "2 faults found, first at step T2 (one), line 5",
+  "faults": 2,
+  "first_step": "T2",
+  "file_ids": [
+   "9625f100fab037658a534494c44b9a7e9798dea4"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-whole",
+  "sha": "6a5177b51ef3c8a97b9a11b28033bafc5711ac6d",
+  "run_id": 50424036934,
+  "round": 1,
+  "minutes": {
+   "build": 20.9,
+   "setup": 1.2,
+   "tests": 2574.9,
+   "wait": 688.4
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": ".maestro/ios/tryout-samples/bad.yaml",
+  "kind": "android",
+  "profile": "default",
+  "verdict": "2 faults found, first at step T2 (one), line 5",
+  "faults": 2,
+  "first_step": "T2",
+  "file_ids": [
+   "9625f100fab037658a534494c44b9a7e9798dea4"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-whole",
+  "sha": "6a5177b51ef3c8a97b9a11b28033bafc5711ac6d",
+  "run_id": 50424036934,
+  "round": 1,
+  "minutes": {
+   "build": 20.9,
+   "setup": 1.2,
+   "tests": 2574.9,
+   "wait": 688.4
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": ".maestro/ios/tryout-samples/bad.yaml",
+  "kind": "android",
+  "profile": "owner",
+  "verdict": "2 faults found, first at step T2 (one), line 5",
+  "faults": 2,
+  "first_step": "T2",
+  "file_ids": [
+   "9625f100fab037658a534494c44b9a7e9798dea4"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-whole",
+  "sha": "6a5177b51ef3c8a97b9a11b28033bafc5711ac6d",
+  "run_id": 50424036934,
+  "round": 1,
+  "minutes": {
+   "build": 20.9,
+   "setup": 1.2,
+   "tests": 2574.9,
+   "wait": 688.4
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": ".maestro/ios/tryout-samples/bad.yaml",
+  "kind": "ios",
+  "profile": "small",
+  "verdict": "2 faults found, first at step T2 (one), line 5",
+  "faults": 2,
+  "first_step": "T2",
+  "file_ids": [
+   "9625f100fab037658a534494c44b9a7e9798dea4"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-whole",
+  "sha": "6a5177b51ef3c8a97b9a11b28033bafc5711ac6d",
+  "run_id": 50424036934,
+  "round": 1,
+  "minutes": {
+   "build": 20.9,
+   "setup": 1.2,
+   "tests": 2574.9,
+   "wait": 688.4
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": ".maestro/ios/tryout-samples/good.yaml",
+  "kind": "ios",
+  "profile": "big",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "7dc38e83a88de3c196fd78e5a6cf5dc998ff418b"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-whole",
+  "sha": "6a5177b51ef3c8a97b9a11b28033bafc5711ac6d",
+  "run_id": 50424036934,
+  "round": 1,
+  "minutes": {
+   "build": 20.9,
+   "setup": 1.2,
+   "tests": 2574.9,
+   "wait": 688.4
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": ".maestro/ios/tryout-samples/good.yaml",
+  "kind": "android",
+  "profile": "default",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "7dc38e83a88de3c196fd78e5a6cf5dc998ff418b"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-whole",
+  "sha": "6a5177b51ef3c8a97b9a11b28033bafc5711ac6d",
+  "run_id": 50424036934,
+  "round": 1,
+  "minutes": {
+   "build": 20.9,
+   "setup": 1.2,
+   "tests": 2574.9,
+   "wait": 688.4
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": ".maestro/ios/tryout-samples/good.yaml",
+  "kind": "android",
+  "profile": "owner",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "7dc38e83a88de3c196fd78e5a6cf5dc998ff418b"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-whole",
+  "sha": "6a5177b51ef3c8a97b9a11b28033bafc5711ac6d",
+  "run_id": 50424036934,
+  "round": 1,
+  "minutes": {
+   "build": 20.9,
+   "setup": 1.2,
+   "tests": 2574.9,
+   "wait": 688.4
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": ".maestro/ios/tryout-samples/good.yaml",
+  "kind": "ios",
+  "profile": "small",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "7dc38e83a88de3c196fd78e5a6cf5dc998ff418b"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-whole",
+  "sha": "6a5177b51ef3c8a97b9a11b28033bafc5711ac6d",
+  "run_id": 50424036934,
+  "round": 1,
+  "minutes": {
+   "build": 20.9,
+   "setup": 1.2,
+   "tests": 2574.9,
+   "wait": 688.4
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": "apps/mobile/qa/tryout-samples/bad.yaml",
+  "kind": "android",
+  "profile": "default",
+  "verdict": "not tried (machine)",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "9625f100fab037658a534494c44b9a7e9798dea4"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-whole",
+  "sha": "6a5177b51ef3c8a97b9a11b28033bafc5711ac6d",
+  "run_id": 50424036934,
+  "round": 1,
+  "minutes": {
+   "build": 20.9,
+   "setup": 1.2,
+   "tests": 2574.9,
+   "wait": 688.4
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": "apps/mobile/qa/tryout-samples/bad.yaml",
+  "kind": "android",
+  "profile": "owner",
+  "verdict": "not tried (machine)",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "9625f100fab037658a534494c44b9a7e9798dea4"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-whole",
+  "sha": "6a5177b51ef3c8a97b9a11b28033bafc5711ac6d",
+  "run_id": 50424036934,
+  "round": 1,
+  "minutes": {
+   "build": 20.9,
+   "setup": 1.2,
+   "tests": 2574.9,
+   "wait": 688.4
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": "apps/mobile/qa/tryout-samples/good.yaml",
+  "kind": "android",
+  "profile": "default",
+  "verdict": "not tried (machine)",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "7dc38e83a88de3c196fd78e5a6cf5dc998ff418b"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-whole",
+  "sha": "6a5177b51ef3c8a97b9a11b28033bafc5711ac6d",
+  "run_id": 50424036934,
+  "round": 1,
+  "minutes": {
+   "build": 20.9,
+   "setup": 1.2,
+   "tests": 2574.9,
+   "wait": 688.4
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": "apps/mobile/qa/tryout-samples/good.yaml",
+  "kind": "android",
+  "profile": "owner",
+  "verdict": "not tried (machine)",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "7dc38e83a88de3c196fd78e5a6cf5dc998ff418b"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-whole",
+  "sha": "6a5177b51ef3c8a97b9a11b28033bafc5711ac6d",
+  "run_id": 50424036934,
+  "round": 1,
+  "minutes": {
+   "build": 20.9,
+   "setup": 1.2,
+   "tests": 2574.9,
+   "wait": 688.4
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": "whole-android",
+  "kind": "whole-android",
+  "profile": "default",
+  "verdict": "3 faults found, first at qa-out-4-workout-tryout-default-whole/info-w3l1f/2026-12-19_044758/real-workout-w3-line/commands.json: assertCondition, line ?: Maestro said \"Assertion is false: \"2,100 kg lifted \u00b7 4 sets\", id: live-total is visible\"",
+  "faults": 3,
+  "first_step": "qa-out-4-workout-tryout-default-whole/info-w3l1f/2026-12-19_044758/real-workout-w3-line/commands.json",
+  "file_ids": [
+   "7ad37e31b1a2c77ea935c6c51805e6defd87ecf9",
+   "843928978edc7ac824aaf8b2bd3dc3507a40bc04",
+   "0000442689f347ded2ae82f53ec8ee6bdab61c30"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-whole",
+  "sha": "6a5177b51ef3c8a97b9a11b28033bafc5711ac6d",
+  "run_id": 50424036934,
+  "round": 1,
+  "minutes": {
+   "build": 20.9,
+   "setup": 1.2,
+   "tests": 2574.9,
+   "wait": 688.4
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": "whole-android",
+  "kind": "whole-android",
+  "profile": "owner",
+  "verdict": "4 faults found, first at qa-out-2-gym-backup-tryout-owner-whole/part-uatr728a/2026-12-19_034256/uat-rel-r728-a-progress/commands.json: runFlow, line ?: wanted \"Down from \\d+ at the end of \\w+: Deadlift is now part of the score, and body weight went up from 80 kg to 84 kg\\.\" on the screen",
+  "faults": 4,
+  "first_step": "qa-out-2-gym-backup-tryout-owner-whole/part-uatr728a/2026-12-19_034256/uat-rel-r728-a-progress/commands.json",
+  "file_ids": [
+   "7ad37e31b1a2c77ea935c6c51805e6defd87ecf9",
+   "843928978edc7ac824aaf8b2bd3dc3507a40bc04",
+   "0000442689f347ded2ae82f53ec8ee6bdab61c30"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-whole",
+  "sha": "6a5177b51ef3c8a97b9a11b28033bafc5711ac6d",
+  "run_id": 50424036934,
+  "round": 1,
+  "minutes": {
+   "build": 20.9,
+   "setup": 1.2,
+   "tests": 2574.9,
+   "wait": 688.4
+  },
+  "date": "2026-12-19"
+ }
+]
