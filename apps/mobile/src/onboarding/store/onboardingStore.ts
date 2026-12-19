@@ -229,7 +229,9 @@ async function openAndUpgrade(): Promise<void> {
   await enqueueWrite(async () => {
     const [{ fillEmptyExerciseLibrary }, { getDb }] = await Promise.all([import('@/onboarding/db/catalog'), import('@/db')]);
     const added = await fillEmptyExerciseLibrary(getDb());
-    if (added > 0) console.warn(`[ForgeErr] the exercise list was empty at start-up: ${added} exercises added`);
+    // Preview proof 19 Dec 2026: an info line, not [ForgeErr]: a fresh install starts with an empty list (the normal
+    // path), and the device QA robot labels every [ForgeErr] line an app bug.
+    if (added > 0) console.log(`[start] the exercise list was empty at start-up: ${added} exercises added`);
   }).catch((e: unknown) => console.warn('[ForgeErr] empty exercise list fill (tries again next launch)', e));
 }
 

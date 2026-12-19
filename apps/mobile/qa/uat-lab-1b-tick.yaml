@@ -1,0 +1,101 @@
+# R-1103 lab: is the 18+ box on the phone sign-in screen a sign-up blocker? (lab round 2b, run 50469019191: part
+# u203 tapped the box right after a scroll and Verify still said "Please tick the box".) Runs on his phone settings
+# (profile owner) and at text 1.0 (profile default). Its own fresh install, no gym, no server.
+#  A. the screen settled: a tap on the box's words ticks it; a second tap unticks it
+#  B. a tap on the box itself (its test name) ticks it and unticks it
+#  C. u203's own order: Verify with no tick -> "Please tick the box ..." -> sub-agree.yaml as it is -> is it ticked?
+# Pictures rel-1b-t*.png. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- tapOn:
+    text: "Wait"
+    optional: true
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week"
+    timeout: 90000
+    optional: true
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-google"
+- runFlow: sub-phone-by-google.yaml
+# ---------------------------------------------------------------- A. a settled tap on the words
+- scrollUntilVisible:
+    element:
+      id: "join-agreement-change"
+    centerElement: true
+    timeout: 20000
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: rel-1b-t1-box-empty
+# in-view: the box was just centred and the screen has settled
+- assertVisible:
+    id: "join-agreement-change"
+    checked: false
+- tapOn: "I.m 18 or older, and I agree to MettleUp.s terms and privacy notice"
+# in-view: the box was just tapped where it sits
+- extendedWaitUntil:
+    visible:
+      id: "join-agreement-change"
+      checked: true
+    timeout: 5000
+- takeScreenshot: rel-1b-t2-words-ticked
+- tapOn: "I.m 18 or older, and I agree to MettleUp.s terms and privacy notice"
+# in-view: the box was just tapped where it sits
+- extendedWaitUntil:
+    visible:
+      id: "join-agreement-change"
+      checked: false
+    timeout: 5000
+# ---------------------------------------------------------------- B. a tap on the box by its test name
+- tapOn:
+    id: "join-agreement-change"
+# in-view: the box was just tapped where it sits
+- extendedWaitUntil:
+    visible:
+      id: "join-agreement-change"
+      checked: true
+    timeout: 5000
+- takeScreenshot: rel-1b-t3-box-ticked
+- tapOn:
+    id: "join-agreement-change"
+# in-view: the box was just tapped where it sits
+- extendedWaitUntil:
+    visible:
+      id: "join-agreement-change"
+      checked: false
+    timeout: 5000
+# ---------------------------------------------------------------- C. u203's own order
+- tapOn:
+    id: "welcome-phone-number"
+- inputText: "9000000203"
+- hideKeyboard
+- tapOn:
+    id: "welcome-phone-name"
+- inputText: "Priya"
+- hideKeyboard
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Verify with WhatsApp$"
+- tapOn: "^Verify with WhatsApp$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Please tick the box to confirm .*"
+- takeScreenshot: rel-1b-t4-needs-tick
+- runFlow: sub-agree.yaml
+- takeScreenshot: rel-1b-t5-after-sub-agree
+# in-view: the box was just tapped where it sits
+- extendedWaitUntil:
+    visible:
+      id: "join-agreement-change"
+      checked: true
+    timeout: 5000

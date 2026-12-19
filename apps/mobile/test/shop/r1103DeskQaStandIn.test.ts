@@ -4,6 +4,8 @@
  * (mettleup://qa-plan?desk=sent, set through the same gate as setQaMembership) answers a made-up "sent" and keeps the
  * desk read "waiting". Off (and in any build that is not a QA build) the real server calls are made.
  */
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
@@ -63,5 +65,19 @@ describe('R-1103: the QA desk stand-in', () => {
     h.answers.push(ok({ error: 'NO_PROOF' }));
     expect(await apiAskDesk('key-a')).toEqual({ ok: false, problem: 'NO_PROOF' });
     expect(h.calls).toEqual(['member_ask_desk']);
+  });
+});
+
+describe('R-1103 round 2 (run 50458427235): the link read on the welcome sets the stand-in too', () => {
+  // The desk flow opens mettleup://qa-plan?...&desk=sent while the welcome shows; gymFirstApi.applyQaFindLink reads it
+  // there (not app/qa-plan.tsx), so desk=sent was dropped and the live server answered NO_PROOF ("verification has
+  // expired"). Same gate as qa-plan.tsx: only when applyQaPlan says this is a 'memberPlan' QA build.
+  const api = readFileSync(path.resolve(__dirname, '../../src/onboarding/gymFirstApi.ts'), 'utf8');
+  const fn = api.slice(api.indexOf('export function applyQaFindLink'), api.indexOf('export function applyQaFindLink') + 1500);
+  it('applyQaFindLink passes desk=... on with the QA-build answer of applyQaPlan', () => {
+    expect(fn).toContain('const planBuild = applyQaPlan(p);');
+    expect(fn).toContain('if (p.desk) setQaDesk(p, planBuild);');
+    // negative: the link reader stops before anything at all in a build that is not a QA build
+    expect(fn).toContain('!isQaJoinProofBuild()) return false;');
   });
 });
