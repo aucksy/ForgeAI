@@ -1,4 +1,4 @@
-name: iPhone app file for iDroid (manual)
+﻿name: iPhone app file for iDroid (manual)
 
 # 19 Dec 2026 (owner: "Build the iDroid ipa"). Makes MettleUp.ipa, a real-iPhone build (not the simulator one), so the
 # owner can install it in iDroid (github.com/tiann/iDroid), which runs iOS 27.2.1 inside an Android app.
@@ -6,6 +6,8 @@ name: iPhone app file for iDroid (manual)
 # certificate or profile is used here. Started by hand only; it never uploads to Apple and never releases anything.
 # The file is a run artifact kept 3 days. Same setup as ios.yml's build job; only the build target (iphoneos) differs.
 on:
+  push:
+    branches: ['try/idroid-ipa']
   workflow_dispatch:
     inputs:
       test_links:
