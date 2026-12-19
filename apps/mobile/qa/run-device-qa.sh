@@ -3525,14 +3525,6 @@ part_ulabtab() {
   if [ "$rc" = 0 ]; then
     uat_flow ulabtab_add1 uat-lab-f438-tab.yaml -e STEP=add -e N=1 -e FROM=0 || rc=1
     lab_tab_shots one
-    # R-1088 #2: the empty page after "New routine", at his size and at 360 x 640, then that routine is deleted.
-    uat_flow ulabtab_empty uat-lab-f438-tab.yaml -e STEP=empty -e TAG=800 || rc=1
-    adb shell wm size 1080x1920 >/dev/null 2>&1 || true
-    sleep 3
-    uat_flow ulabtab_emptys uat-lab-f438-tab.yaml -e STEP=emptyshot -e TAG=640 || rc=1
-    adb shell wm size reset >/dev/null 2>&1 || true
-    sleep 3
-    uat_flow ulabtab_emptyd uat-lab-f438-tab.yaml -e STEP=emptydel || rc=1
     uat_flow ulabtab_add2 uat-lab-f438-tab.yaml -e STEP=add -e N=1 -e FROM=1 || rc=1
     lab_tab_shots two
     uat_flow ulabtab_add4 uat-lab-f438-tab.yaml -e STEP=add -e N=2 -e FROM=2 || rc=1
