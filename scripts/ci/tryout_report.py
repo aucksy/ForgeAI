@@ -415,17 +415,23 @@ def report(round_dir: str, manifest: dict, variants: dict | None = None, whole: 
         if not isinstance(cmds, list):
             continue
         labels = {wrapper_label(cmds, i) for i in range(len(cmds))} - {None}
+        pr = profile_of(os.path.relpath(p, round_dir))
+        stem = _stem(p)
+        # Only flows of the result's own phone (owner, default: Android; big, small: iPhone): the Android and iPhone
+        # copies of a flow share step labels (round 50423205277 credited Android results to the iPhone samples).
+        own = [t for t in tried if pr == "phone" or is_ios(t) == (pr in ("big", "small"))]
+        named = {t for t in own if os.path.splitext(os.path.basename(t))[0] == stem}
         flow = None
         if labels:
-            best = max(tried, key=lambda t: len(labels & top_labels.get(t, set())), default=None)
+            # most shared labels first; a tie goes to the flow the result file is named after
+            best = max(own, key=lambda t: (len(labels & top_labels.get(t, set())), t in named), default=None)
             if best and labels & top_labels.get(best, set()):
                 flow = best
         if flow is None:
-            stem = _stem(p)
-            flow = next((t for t in tried if os.path.splitext(os.path.basename(t))[0] == stem), None)
+            flow = next((t for t in own if t in named), None)
             if flow is None:
                 flow = ("apps/mobile/qa/" + stem + ".yaml") if stem else os.path.relpath(p, round_dir)
-        groups.setdefault((flow, profile_of(os.path.relpath(p, round_dir))), []).append((p, cmds))
+        groups.setdefault((flow, pr), []).append((p, cmds))
 
     seen_profiles = set()
     for dirpath, dirnames, _ in os.walk(round_dir):

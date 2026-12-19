@@ -403,5 +403,61 @@ class Stage2(unittest.TestCase):
                          "not judged (not this branch's flow)")
 
 
+class OwnPhone(unittest.TestCase):
+    """Round 50423205277: the Android and iPhone copies of a sample share step labels, and a tie went to the first
+    tried flow, so the Android results were credited to the iPhone flows. A result matches only flows of its own
+    phone (owner, default: Android; big, small: iPhone), and a tie is broken by the result file's name."""
+
+    def setUp(self):
+        self.r = Round()
+
+    def tearDown(self):
+        self.r.close()
+
+    def add_ios(self, stem, cmds, size):
+        sub = os.path.join(self.r.d, "iphone-screens", f"maestro-tryout-{stem}-{size}")
+        os.makedirs(sub, exist_ok=True)
+        with open(os.path.join(sub, f"commands-({stem}).json"), "w", encoding="utf-8") as f:
+            json.dump(cmds, f)
+
+    def test_android_and_iphone_copies_with_the_same_labels(self):
+        andr, ios = "apps/mobile/qa/tryout-samples/bad.yaml", ".maestro/ios/tryout-samples/bad.yaml"
+        steps = [mstep("T1 launchApp", 3, 1, "one"), mstep("T2 assertVisible", 4, 1, "one")]
+        ok = [wrapper("T1 launchApp", "COMPLETED"), step("launchAppCommand", "COMPLETED"),
+              wrapper("T2 assertVisible", "COMPLETED"), step("assertConditionCommand", "COMPLETED")]
+        bad = [wrapper("T1 launchApp", "COMPLETED"), step("launchAppCommand", "COMPLETED"),
+               wrapper("T2 assertVisible", "WARNED"),
+               step("assertConditionCommand", "FAILED", message='Assertion is false: "Go" is visible')]
+        for tried in ([ios, andr], [andr, ios]):
+            r = Round()
+            self.r, old = r, self.r
+            try:
+                self.r.add("bad", ok, profile="owner")
+                self.r.add("bad", ok, profile="default")
+                self.add_ios("bad", bad, "big")
+                self.add_ios("bad", bad, "small")
+                m = {"tried": tried, "flows": {andr: {"steps": steps, "sections": []},
+                                               ios: {"steps": steps, "sections": []}}}
+                v = R.report(self.r.d, m)["verdicts"]
+                self.assertEqual(v.get((andr, "owner")), "clean", tried)
+                self.assertEqual(v.get((andr, "default")), "clean", tried)
+                self.assertTrue(v.get((ios, "big"), "").startswith("1 fault found"), (tried, v))
+                self.assertTrue(v.get((ios, "small"), "").startswith("1 fault found"), (tried, v))
+                self.assertNotIn((ios, "owner"), v)
+                self.assertNotIn((andr, "big"), v)
+            finally:
+                self.r = old
+                r.close()
+
+    def test_a_tie_on_one_phone_goes_by_the_file_name(self):
+        a, b = "apps/mobile/qa/uat-a.yaml", "apps/mobile/qa/uat-b.yaml"
+        steps = [mstep("T1 launchApp", 3)]
+        self.r.add("uat-b", [wrapper("T1 launchApp", "COMPLETED"), step("launchAppCommand", "COMPLETED")])
+        m = {"tried": [a, b], "flows": {a: {"steps": steps, "sections": []}, b: {"steps": steps, "sections": []}}}
+        v = R.report(self.r.d, m)["verdicts"]
+        self.assertEqual(v.get((b, "owner")), "clean")
+        self.assertEqual(v.get((a, "owner")), "not tried (machine)")
+
+
 if __name__ == "__main__":
     unittest.main()
