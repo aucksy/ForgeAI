@@ -887,7 +887,7 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       (apps/mobile's @/ alias comes from tsconfig; its other vitest aliases are native stubs); `result_key` takes a
       `blob` function (default `git hash-object`). All 892 test files scan in about 15 s on the laptop.
 
-- [ ] 2.4 Code-test results (design A2.2 "Result key", A2.5): scripts/ci/tryout_results.py records for kinds
+- [x] 2.4 Code-test results (design A2.2 "Result key", A2.5): scripts/ci/tryout_results.py records for kinds
       typecheck, unit, worker, panel and journey; proof: new cases in scripts/ci/test_tryout_results.py.
       Spec: "Try-out results are kept by exact versions" (scenario "a code test's result"); "Try-out reds are
       counted apart" (scenario "the next round"). Rows: none of its own (A4's gate reads it).
@@ -898,6 +898,11 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       ids of the app folder's package-lock.json and tsconfig.json joined by ","; `maestro`, `image` and `runtime` are
       "" for code kinds. Test cases: a unit record matches a lookup with the same ids from another branch; a changed
       reached source blob gives no match; round 2 of the same test reads "round 2".
+      Built 20 Dec 2026: 5 CodeRecords cases red first, green after (test_tryout_results.py OK). New
+      `code_records(results, sha, root, mobile_key)` and `code_app_key(app, sha, root, mobile_key)`; build_records
+      keeps a code record's own app key and writes "" for maestro, image and runtime. Build note (safer pick, no
+      owner decision): apps/dashboard and the Worker folders have no package-lock.json of their own (npm workspaces
+      keep one at the root), so their app key uses the root lock file's blob; a missing tsconfig.json gives "".
 
 - [ ] 2.5 Every panel check soft in the job's checkout: new scripts/ci/tryout_soft_specs.py `<files>` (design A2.3);
       proof: new test scripts/ci/test_tryout_soft_specs.py.

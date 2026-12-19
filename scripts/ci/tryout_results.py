@@ -190,12 +190,50 @@ def build_records(recs: list[dict], *, run_id, branch, sha, date, app_key="", ma
     for r in recs:
         kind = r.get("kind") or "android"
         ids = r.get("file_ids") or file_ids(kind, r["test"], sha, root=root)
+        code = kind in CODE_KINDS  # task 2.4: a code record has its own app key and no phone versions
         rec = {"test": r["test"], "kind": kind, "profile": r.get("profile", ""), "verdict": r.get("verdict", ""),
                "faults": int(r.get("faults") or 0), "first_step": r.get("first_step", ""), "file_ids": ids,
-               "app_key": app_key, "maestro": maestro, "image": image, "runtime": runtime, "branch": branch,
+               "app_key": r.get("app_key", "") if code else app_key, "maestro": "" if code else maestro,
+               "image": "" if code else image, "runtime": "" if code else runtime, "branch": branch,
                "sha": sha, "run_id": int(run_id), "round": round_number(earlier, r["test"], branch, run_id),
                "minutes": dict(minutes or {"build": 0, "setup": 0, "tests": 0, "wait": 0}), "date": date}
         out.append({k: rec[k] for k in KEYS})
+    return out
+
+
+CODE_KINDS = ("typecheck", "unit", "worker", "panel", "journey")
+
+
+def code_app_key(app: str, sha: str, root: str = ROOT, mobile_key: str = "") -> str:
+    """Task 2.4: information only. apps/mobile: the app key of scripts/ci/app_key.py (the code job passes it). Any
+    other app or Worker folder: the blob ids of its package-lock.json and tsconfig.json joined by ","; a folder with
+    no lock file of its own uses the workspace root's (npm workspaces have one lock), a missing tsconfig gives ""."""
+    if app == "apps/mobile":
+        return mobile_key
+
+    def rev(p):
+        r = _git(root, "rev-parse", f"{sha}:{p}")
+        return r.stdout.strip() if r.returncode == 0 else ""
+    lock = rev(f"{app}/package-lock.json") or rev("package-lock.json")
+    return f"{lock},{rev(app + '/tsconfig.json')}"
+
+
+def code_records(results: list[dict], sha: str, root: str = ROOT, mobile_key: str = "") -> list[dict]:
+    """Task 2.4: the code job's results -> record inputs for build_records/add. A result: {test, kind, verdict,
+    faults, first_step, app (apps/mobile, apps/dashboard or the Worker test's folder), changed: the changed files
+    it reaches (unit, worker, panel; with vitest only, every changed file of its app) or, for a journey, the changed
+    apps/ files}."""
+    out = []
+    for r in results:
+        kind = r["kind"]
+        if kind not in CODE_KINDS:
+            raise ValueError(f"not a code kind: {kind}")
+        extra = None if kind == "typecheck" else list(r.get("changed") or [])
+        app = r.get("app") or "/".join(r["test"].split("/")[:2])
+        out.append({"test": r["test"], "kind": kind, "profile": "", "verdict": r.get("verdict", ""),
+                    "faults": int(r.get("faults") or 0), "first_step": r.get("first_step", ""),
+                    "file_ids": file_ids(kind, r["test"], sha, extra, root=root),
+                    "app_key": code_app_key(app, sha, root=root, mobile_key=mobile_key)})
     return out
 
 
