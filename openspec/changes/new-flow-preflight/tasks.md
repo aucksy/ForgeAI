@@ -802,7 +802,7 @@ appId: com.mettleup.app
 
 Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing here runs npm on the laptop.
 
-- [ ] 2.1 First A2 task, soft-check probe on lab/probe-soft (proof: the probe run's JSON report, recorded here): a
+- [x] 2.1 First A2 task, soft-check probe on lab/probe-soft (proof: the probe run's JSON report, recorded here): a
       configured soft `expect.poll` keeps a Playwright test going at the repo's Playwright version (design A2.3,
       A2.6).
       Spec: "A try-out round runs the code tests a change touches" (scenario "many failures in one round"). Rows:
@@ -827,6 +827,11 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       (e) Write under this task: "Soft probe result (<date time>): run <id>: errors 2|1|0; retries 0 yes|no". Delete
           the branch: `git push origin --delete lab/probe-soft`. Errors 2 and retries 0: go on with 2.2. Any other
           result: write it under "## Open from build" and stop.
+      Soft probe result (2026-12-19 19:52 UTC): run 50532143816: errors 2; retries 0 yes (the one result has
+      `"retry": 0` and its `errors` list holds "planted check one" and "planted check two"; status "unexpected").
+      Build notes, no decision: `npm ci` ran at the workspace root, as ci.yml does (npm workspaces have one lock
+      file). The push also started a Try-out round (50532143799), because scripts/ci/tryout_samples/ is a lane
+      folder; the builder cancelled its own round before any phone job. lab/probe-soft deleted on the remote.
 
 - [ ] 2.2 The code plan: scripts/ci/tryout_plan.py fills the `code` key (design A2.1); proof: new cases in
       scripts/ci/test_tryout_plan.py.
