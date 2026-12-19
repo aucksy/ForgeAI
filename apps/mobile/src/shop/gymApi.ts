@@ -44,7 +44,7 @@ import type { GymLink, GymOrder, Product } from './types';
  * which unit tests of this file do not load), and a report can never break the request.
  */
 function reportDeskFailure(where: string, error: Error): void {
-  void import('@/lib/reportCaught').then((m) => m.reportCaught(where, error)).catch(() => undefined);
+  void import('@/lib/reportCaught').then((m) => m.reportCaught(where, error)).catch((e: unknown) => console.warn('[gym] the desk failure report could not load', e));
 }
 
 export type GymResult<T> = { ok: true; data: T } | { ok: false; error: GymError };
