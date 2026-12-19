@@ -77,6 +77,42 @@
     "2026-12-19"
    ],
    "last_flaky_at": "2026-12-19T13:24:54Z"
+  },
+  {
+   "kind": "panel",
+   "flow": "newdots-uat.spec.mjs > F198 before the day, the desk and the demo gym: no dots",
+   "part": null,
+   "area": null,
+   "first_seen": "2026-12-19",
+   "last_seen": "2026-12-19",
+   "runs": [
+    50533310226
+   ],
+   "sha": "2e4f69e3de0345d5526d993f97ab7665c738b625",
+   "why": "FLAKY newdots-uat.spec.mjs > F198 before the day, the desk and the demo gym: no dots",
+   "group": null,
+   "green_dates": [
+    "2026-12-19"
+   ],
+   "last_flaky_at": "2026-12-19T20:02:42Z"
+  },
+  {
+   "kind": "panel",
+   "flow": "r448-uat.spec.mjs > R448-3 Verify with WhatsApp: coming back to the page > phone: the message says to come back; back on the page \"Checking your number\u2026\" and no send look; 20 s later what to do",
+   "part": null,
+   "area": null,
+   "first_seen": "2026-12-19",
+   "last_seen": "2026-12-19",
+   "runs": [
+    50533310226
+   ],
+   "sha": "2e4f69e3de0345d5526d993f97ab7665c738b625",
+   "why": "FLAKY r448-uat.spec.mjs > R448-3 Verify with WhatsApp: coming back to the page > phone: the message says to come back; back on the page \"Checking your number\u2026\" and no send look; 20 s later what to do",
+   "group": null,
+   "green_dates": [
+    "2026-12-19"
+   ],
+   "last_flaky_at": "2026-12-19T20:02:42Z"
   }
  ],
  "protected_reds": [
@@ -868,7 +904,8 @@
    "50203982274.1",
    "50267464113.1",
    "50469340793.1",
-   "50521922802.1"
+   "50521922802.1",
+   "50521924333.1"
   ],
   "panel": [
    "49937445087.1",
@@ -1279,7 +1316,10 @@
    "50530085554.1",
    "50531143941.1",
    "50531330810.1",
-   "50533234865.1"
+   "50533234865.1",
+   "50533305842.1",
+   "50533310226.1",
+   "50534032021.1"
   ]
  }
 }
