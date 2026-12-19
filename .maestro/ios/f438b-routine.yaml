@@ -225,6 +225,7 @@ appId: com.mettleup.app
       FIND: '^Push day, .*'
 # in-view: the line is the last row of the card sub-see just brought on screen (read without failing: it sits inside
 # the card's labelled button; the picture is the proof)
+# why: try-out round 1 learns whether Maestro sees this line inside the labelled card; the picture is the proof
 - assertVisible:
     text: '^You did these exercises on [A-Z][a-z]+day\.$'
     optional: true
@@ -447,6 +448,7 @@ appId: com.mettleup.app
     env:
       FIND: '^Chest, .*'
 # in-view: the line is the last row of the card sub-see just brought on screen (read without failing, as in (c))
+# why: try-out round 1 learns whether Maestro sees this line inside the labelled card; the picture is the proof
 - assertVisible:
     text: '^You did these exercises on [A-Z][a-z]+day\.$'
     optional: true

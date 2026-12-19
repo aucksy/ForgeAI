@@ -263,6 +263,7 @@ appId: com.mettleup.app
       # The line sits inside the card's labelled button (its spoken name is "Push day, <exercises>"), so Maestro
       # may not see it as words of its own: read once here without failing, the picture is the proof.
       # in-view: the line is the last row of the card sub-see just brought on screen
+      # why: try-out round 1 learns whether Maestro sees this line inside the labelled card; the picture is the proof
       - assertVisible:
           text: '^You did these exercises on [A-Z][a-z]+day\.$'
           optional: true
@@ -782,6 +783,7 @@ appId: com.mettleup.app
             FIND: '^Chest, .*'
       # As (c): the line sits inside the card's labelled button; read without failing, the picture is the proof.
       # in-view: the line is the last row of the card sub-see just brought on screen
+      # why: try-out round 1 learns whether Maestro sees this line inside the labelled card; the picture is the proof
       - assertVisible:
           text: '^You did these exercises on [A-Z][a-z]+day\.$'
           optional: true
