@@ -220,6 +220,7 @@ appId: com.mettleup.app
       # D1: Verify later never joins and asks no setup questions; the Gym tab door remembers the gym.
       - assertNotVisible: "Kilograms or pounds\\?"
       # R-1103 #1: the welcome's Verify later lands on the Workout tab; the Gym tab (one tap) shows the door.
+      # in-view: the Workout tab just opened at its top, where these lines sit.
       - extendedWaitUntil:
           visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
           timeout: 30000

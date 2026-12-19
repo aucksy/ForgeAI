@@ -17,7 +17,7 @@ import { syncPushToken } from './pushToken';
 export type GymMessagesMoment = 'request' | 'workout';
 
 /** Set once the after-workout ask ran, so a later workout never asks again. */
-export const ASKED_AFTER_WORKOUT_KEY = 'gym-messages-asked-after-workout-v1';
+export const ASKED_AFTER_WORKOUT_KEY = 'forgeai-gym-messages-asked';
 
 /** Does this moment ask? PURE. */
 export function gymMessagesAskNow(i: { moment: GymMessagesMoment; inGym: boolean; messagesOn: boolean; askedAfterWorkout: boolean }): boolean {

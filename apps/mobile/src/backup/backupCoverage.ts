@@ -129,6 +129,7 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
   'forgeai-gym-share-since': 'R-551: the first day trainer sharing may cover on this phone (from the gym link)',
   'forgeai-gym-join-day': "F218: the member's start date from the gym's own list, for trainer sharing (asked again from the gym)",
   'forgeai-gym-notice-alerts': 'which gym notices already popped up on this phone (bookkeeping)',
+  'forgeai-gym-messages-asked': 'R-1103 #4 (F450): the gym-messages question was asked after the first finished workout (this phone only; asked again on a new phone)',
   'forgeai-gym-push-token': "this phone's push address, saved with the gym (each phone gets its own)",
   'forgeai-gym-leave-pending': 'gym leave in progress',
   'forgeai-gym-theme': 'the gym\'s branding (the gym sets it)',
