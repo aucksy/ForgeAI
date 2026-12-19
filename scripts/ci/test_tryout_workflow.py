@@ -271,6 +271,10 @@ class LaneJobs(unittest.TestCase):
         self.assertLess(run.index("tryout_mask.py"), run.index("tryout_report.py"))
         dl = [s for s in self.jobs["report"]["steps"] if str(s.get("uses", "")).startswith("actions/download-artifact")]
         self.assertTrue(dl)
+        # ios.yml's merged upload is named plain "iphone-screens" (round 50413087625 found none with "iphone-screens-*").
+        pats = [s["with"]["pattern"] for s in dl]
+        self.assertIn("iphone-screens*", pats)
+        self.assertNotIn("iphone-screens-*", pats)
 
     def test_no_whole_run_glob_lists_a_sample(self):
         import sys
