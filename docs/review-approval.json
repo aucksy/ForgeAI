@@ -452,10 +452,10 @@
    "html": "",
    "imgs": [],
    "links": [],
-   "needs_yes": "Say \"yes, run 0167 live\" so I can add the database step for the desk ask.",
+   "needs_yes": "",
    "reviewed": false,
    "serious": [
-    "The database step 0167 is not live: the safety check stopped my click. Nothing changed in the database."
+    "Fixed 19 Dec 2026 ~07:45 IST: you said \"yes, run 0167 live\" and clicked Run yourself. 0167 is live; a read-only check proved it. The desk ask now works in the test app."
    ],
    "status": "19 Dec ~04:00 IST: built and tested in the cloud; the combined test app is being built. Nothing is released, deployed or sent to members."
   },
