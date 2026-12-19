@@ -509,9 +509,17 @@ def lane_check(records: list[dict]) -> list[str]:
 
 def verdict_only(round_dir: str) -> str:
     """Stage 1 (task 1.18 b): `clean=true` only when every judged flow verdict of every profile reads "clean";
-    "not tried (machine)" and no judged verdict at all are false. A flow the branch did not try is not judged."""
-    vs = [v for v in report(round_dir, merged_manifest(round_dir))["verdicts"].values()
-          if not v.startswith("not judged")]
+    "not tried (machine)" and no judged verdict at all are false. A flow the branch did not try is not judged.
+    The lane samples (tryout-samples/) are left to the lane check (--lane): a branch made from a lane change carries
+    them into every round, and bad.yaml's planted faults must not keep stage 2 from running ("## Open from build"
+    (14)). A round whose only tried flows are samples is clean; no manifest at all is false."""
+    m = merged_manifest(round_dir)
+    if not m["tried"]:
+        return "clean=false"
+    own = [t for t in m["tried"] if "/tryout-samples/" not in t]
+    if not own:
+        return "clean=true"
+    vs = [v for (flow, _), v in report(round_dir, m)["verdicts"].items() if flow in own]
     return "clean=true" if vs and all(v == "clean" for v in vs) else "clean=false"
 
 

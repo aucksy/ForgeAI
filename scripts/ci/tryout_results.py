@@ -207,6 +207,8 @@ def whole_records(whole: list[dict], whole_files, sha, root: str = ROOT) -> list
     ids = file_ids("whole-android", "whole-android", sha, whole_files, root=root)
     by_prof: dict[str, list[dict]] = {}
     for r in whole:
+        if "/tryout-samples/" in str(r.get("test", "")):
+            continue  # the lane samples are judged by the lane check, never by a whole run ("Open from build" (14))
         by_prof.setdefault(r.get("profile", ""), []).append(r)
     out = []
     for prof in sorted(by_prof):
