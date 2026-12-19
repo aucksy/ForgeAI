@@ -64,14 +64,16 @@ function Tile({ part, figure, checked, onPress, small = false, testID }: { part:
         {PART_LABEL[part]}
       </Text>
       {checked ? (
+        // Lab round 3 (run 50479133785): on the small tiles the tick sat on the word ("Ches✓t"). There it now sits
+        // on the tile's corner, as the pick tray's number does; the big tiles keep it inside, above the word.
         <View
           style={{
             position: 'absolute',
-            top: space.xs,
-            right: space.xs,
-            width: 20,
-            height: 20,
-            borderRadius: 10,
+            top: small ? -6 : space.xs,
+            right: small ? -6 : space.xs,
+            width: small ? 18 : 20,
+            height: small ? 18 : 20,
+            borderRadius: small ? 9 : 10,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: color.accent,
