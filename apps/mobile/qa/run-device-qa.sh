@@ -3524,13 +3524,27 @@ part_ulabtab() {
   }
   if [ "$rc" = 0 ]; then
     # Owner, 19 Dec 2026 ("why its not symmetrical"): a new member's full card, nothing ticked, then Chest ticked.
+    # Owner, 19 Dec 2026 ("we are mixing two different journeys ... wana show me few options?"): after each routine
+    # count, the 2 Routines-section options (a: body parts first; b: routines first, body parts closed after them).
+    lab_opt_shots() {  # $1 = state tag (one|two|four); $2 = open: also option b with "Train by body part" opened
+      local L
+      for L in a b; do
+        uat_flow ulabtab_l$L$1 uat-lab-f438-tab.yaml -e STEP=layout -e L=$L || rc=1
+        uat_flow ulabtab_o$L$1 uat-lab-f438-tab.yaml -e STEP=shot -e TAG=opt-$L-$1-800 || rc=1
+        [ "$L" = b ] && [ "${2:-}" = open ] && { uat_flow ulabtab_o$L$1o uat-lab-f438-tab.yaml -e STEP=open -e TAG=opt-$L-$1-800 || rc=1; }
+      done
+      uat_flow ulabtab_ln$1 uat-lab-f438-tab.yaml -e STEP=layout -e L=now || rc=1
+    }
     uat_flow ulabtab_full uat-lab-f438-tab.yaml -e STEP=fullcard -e TAG=800 || rc=1
     uat_flow ulabtab_add1 uat-lab-f438-tab.yaml -e STEP=add -e N=1 -e FROM=0 || rc=1
     lab_tab_shots one
+    lab_opt_shots one
     uat_flow ulabtab_add2 uat-lab-f438-tab.yaml -e STEP=add -e N=1 -e FROM=1 || rc=1
     lab_tab_shots two
+    lab_opt_shots two
     uat_flow ulabtab_add4 uat-lab-f438-tab.yaml -e STEP=add -e N=2 -e FROM=2 || rc=1
     lab_tab_shots four open
+    lab_opt_shots four open
     # Owner, 19 Dec 2026 ("two rows of pills"): the tiles, then "Pick exercises" with both rows, Dumbbell, then Back.
     uat_flow ulabtab_ptiles uat-lab-f438-tab.yaml -e STEP=picktiles -e TAG=800 || rc=1
     uat_flow ulabtab_pgear uat-lab-f438-tab.yaml -e STEP=pickgear -e TAG=800 || rc=1

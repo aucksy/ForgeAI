@@ -223,8 +223,12 @@ started from "Pick exercises" SHALL be remembered the same way as an empty worko
 more, and does not start from routines (2 of the previous 3), SHALL see a short card: the title "Train by body part"
 alone on its line, 6 small tiles in 2 rows, the line "Tick one or more body parts, then tap Next.", then the 2-button
 bottom row. All 6 tile words SHALL show at the same size at 360 dp and text 1.0 (a 20 dp drawing, 4 dp between tiles
-side by side). With 1 saved routine, that routine's name SHALL show on the first screen at 360 x 800 dp, text 1.0; at
-360 x 640 dp or larger text it may sit lower (owner yes "Yes, merge it", 19 Dec 2026 20:02 IST, on real pictures).
+side by side). With 1 saved routine or more, the first routine's name and its Start SHALL show without scrolling at his phone
+settings (owner, 19 Dec 2026, on the board: "unless the user sees the saved routine, they will not understand the
+concept ... if its visible the next time, they will connect the dots"). The Routines section SHALL stay whole (its
+heading, routine rows, "See all", New routine and Find a plan, and the folders) and SHALL NOT list a routine twice;
+"Train by body part" SHALL NOT sit inside it (owner, 19 Dec 2026: "we are mixing two different journeys here").
+OPEN: the layout that meets both is on the brainstorm board (options A and B), waiting for his pick.
 
 (Owner direction, 19 Dec 2026, his words relayed by the main chat; BUILT after his yes "Yes, merge it", 19 Dec 2026
 20:02 IST, on the real pictures: "If there is at least more than one routine, not just one, but more than one, then we keep the routines

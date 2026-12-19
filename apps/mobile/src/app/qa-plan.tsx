@@ -14,6 +14,7 @@ import { useChat } from '@/store/chatStore';
 import { setQaFind } from '@/shop/findGymApi';
 import { setQaMembership } from '@/shop/membershipQa';
 import { seedQaRoutines } from '@/tracker/services/qaRoutines';
+import { useLabLayout } from '@/tracker/store/labLayoutStore';
 
 export default function QaPlan() {
   const router = useRouter();
@@ -33,6 +34,14 @@ export default function QaPlan() {
           router.replace('/coach');
         })
         .catch((e) => console.warn('[QA] coach delete cards not written', e));
+      return;
+    }
+    // F438 brainstorm (owner, 19 Dec 2026): layout=a|b|now picks the Routines-section option the Workout tab draws
+    // (QA builds only, store/labLayoutStore.ts).
+    if (p.layout && isQaPlanBuild()) {
+      useLabLayout.getState().set(p.layout === 'a' || p.layout === 'b' ? p.layout : 'now');
+      console.log(`[QA] Workout tab layout: ${p.layout}`);
+      router.replace('/workout');
       return;
     }
     // F438 lab (R-1103 #13): routines=N writes N real-looking routines for the Workout tab pictures (QA builds only).
