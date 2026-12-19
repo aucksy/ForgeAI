@@ -23,6 +23,7 @@ import {
   openSettings,
   personSteps,
   toCheck,
+  pickFirstPlan,
 } from './support.mjs';
 
 const STORE = 'forgeai-crm-v1';
@@ -60,6 +61,7 @@ test('J23a two tabs: the second tab\'s sale is not lost and takes the next recei
   await page.getByRole('button', { name: '+ Add member' }).first().tap();
   const add = sheet(page, 'Add member');
   await personSteps(add, { name: 'Deepa N', phone: '98290 44444' });
+  await pickFirstPlan(add); // R-1103 #6: the desk picks the plan
   await toCheck(add);
   await add.getByRole('button', { name: 'Add member' }).tap();
   await expect(add).toContainText('Deepa Nair already has this mobile number in Members.');

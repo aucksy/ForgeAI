@@ -15,9 +15,10 @@ describe('R-1103 #5: a failed desk request is recorded, never silent', () => {
   it('the call failure and an unreadable answer each send a caught report (old code: console.warn only)', () => {
     const api = src('shop/gymApi.ts');
     const fn = api.slice(api.indexOf('export async function apiAskDesk'), api.indexOf('export async function apiDeskRead'));
-    expect(fn).toContain("reportCaught('gym-tab/desk-ask-call', new Error(`member_ask_desk ${r.error.kind}`));");
-    expect(fn).toContain("if (!a.ok && a.problem === 'OTHER') reportCaught('gym-tab/desk-ask-answer'");
+    expect(fn).toContain("reportDeskFailure('gym-tab/desk-ask-call', new Error(`member_ask_desk ${r.error.kind}`));");
+    expect(fn).toContain("if (!a.ok && a.problem === 'OTHER') reportDeskFailure('gym-tab/desk-ask-answer'");
     expect(fn).not.toContain("console.warn('[gym] the desk request failed'");
+    expect(api).toContain("import('@/lib/reportCaught').then((m) => m.reportCaught(where, error))");
   });
 
   it('the report names only the answer\'s keys and error code, never her name, number or ids', () => {

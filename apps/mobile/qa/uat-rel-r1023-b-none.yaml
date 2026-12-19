@@ -70,6 +70,7 @@ appId: com.mettleup.app
       - tapOn:
           text: "^Not now$"
           index: 0
+# in-view: the Workout tab just opened at its top, where these lines sit.
 - extendedWaitUntil:
     visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
     timeout: 30000

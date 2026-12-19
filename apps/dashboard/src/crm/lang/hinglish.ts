@@ -1472,6 +1472,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Nobody is in this group right now.': 'Is group mein abhi koi nahi hai.',
   'Pick a plan for the money received.': 'Mile paise ke liye plan chuno.',
   'Pick a plan.': 'Plan chuno.',
+  'Pick a plan first.': 'Pehle plan chuno.',
   'Pick the plan this money is for.': 'Yeh paise kis plan ke liye hain, woh chuno.',
   'The amount must be more than ₹0.': 'Amount ₹0 se zyada hona chahiye.',
   'The date cannot be in the future.': 'Date aage ki nahi ho sakti.',

@@ -8,7 +8,6 @@
  * unit tests alias those packages to throwing stubs.
  */
 import { getSupabase } from '@/cloud/client';
-import { reportCaught } from '@/lib/reportCaught';
 import { OnceBook, onceHash } from '@/lib/onceId';
 
 import { classifyRpcError, gymNowFromMe, linkFromJoin, orderFromRow, ordersFromRows, previewFromRow, productsFromRows, type GymError, type GymNow, type GymPreview } from './gym';
@@ -39,6 +38,14 @@ import { matchesFromFoundGyms, signInAnswerFrom, type SignInAnswer } from '@/onb
 import { addedAnswerFrom, addedClaimFrom, missingFunction, type AddedAnswer, type ClaimAnswer as AddedClaimAnswer } from './gymAddedYou';
 import { gymJoinDayFrom, type RecentWorkout } from './trainerRecent';
 import type { GymLink, GymOrder, Product } from './types';
+
+/**
+ * R-1103 #5: a failed desk request is recorded. The crash reporter loads only on a failure (it reads expo-constants,
+ * which unit tests of this file do not load), and a report can never break the request.
+ */
+function reportDeskFailure(where: string, error: Error): void {
+  void import('@/lib/reportCaught').then((m) => m.reportCaught(where, error)).catch(() => undefined);
+}
 
 export type GymResult<T> = { ok: true; data: T } | { ok: false; error: GymError };
 
@@ -812,11 +819,11 @@ export async function apiAskDesk(key: string): Promise<AskDeskAnswer> {
   const r = await call('member_ask_desk', { p_key: key }, WRITE_MS);
   if (!r.ok) {
     // R-1103 #5 (lesson a-try-again-message-must-log-the-error): every failure is recorded with its kind, never data.
-    reportCaught('gym-tab/desk-ask-call', new Error(`member_ask_desk ${r.error.kind}`));
+    reportDeskFailure('gym-tab/desk-ask-call', new Error(`member_ask_desk ${r.error.kind}`));
     return { ok: false, problem: r.error.kind === 'offline' || r.error.kind === 'timeout' ? 'OFFLINE' : 'OTHER' };
   }
   const a = askDeskFrom(r.data);
-  if (!a.ok && a.problem === 'OTHER') reportCaught('gym-tab/desk-ask-answer', new Error(`member_ask_desk answer ${askDeskShape(r.data)}`));
+  if (!a.ok && a.problem === 'OTHER') reportDeskFailure('gym-tab/desk-ask-answer', new Error(`member_ask_desk answer ${askDeskShape(r.data)}`));
   return a;
 }
 
