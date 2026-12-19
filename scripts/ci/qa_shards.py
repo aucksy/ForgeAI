@@ -197,10 +197,19 @@ def shard_minutes(extra="", shards=SHARDS):
 
 
 def matrix(only, extra, shards=SHARDS, affected=""):
-    only = " ".join(only.replace(",", " ").split())
+    words = only.replace(",", " ").split()
+    no_aff = "noaffected" in words  # R-1099: a re-run of one fixed part only (qa_dispatch.py --no-affected '<why>')
+    only = " ".join(w for w in words if w != "noaffected")
     extra = " ".join(extra.replace(",", " ").split())
     if only:
-        return {"include": [{"shard": "partial", "parts": "", "only": only, "extra": extra}]}
+        # R-1099 (owner 19 Dec 2026, TF-155: an OLD flow still expected the Gym tab after the landing moved, and only
+        # the new part ran): next to the named parts, every part that uses what the branch changed, however many.
+        out = [{"shard": "partial", "parts": "", "only": only, "extra": extra}]
+        named = set(only.split())
+        aff = [p for p in affected.replace(",", " ").split() if p not in named] if not no_aff else []
+        if aff:
+            out.append({"shard": "0-affected", "parts": "", "only": " ".join(dict.fromkeys(aff)), "extra": ""})
+        return {"include": out}
     ex = shard_extras(extra, shards)
     out = [{"shard": "0-canary", "parts": "", "only": CANARY, "extra": ""}]
     aff = " ".join(affected.replace(",", " ").split())

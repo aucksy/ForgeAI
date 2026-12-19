@@ -24,8 +24,8 @@ Plain English starts the OpenSpec skills; fresh worktree of origin/main. Effort 
    docs/system-map, openspec/specs), "Who sees what"/"Other side" tables, WHEN/THEN per user state, handoffs,
    "still works" neighbours, tasks a medium builder follows with no decision (exact files, words, proof).
 3. goldfish-critic gets the change, the system map, openspec/specs and the code; save review.md; fix the plan.
-4. Claude Design board only for a new screen or a big layout change (product-ux playbook method). He reads the one-
-   page owner summary; his yes goes into the Gate as: Owner yes: "<his words>" (date time).
+4. Design (HARD, 19 Dec 2026): real cloud pictures of the actual build on lab/<row>-design, never drawn (product-ux 4,
+   360x800 dark text 1.0). He reads the owner summary; his yes goes in the Gate: Owner yes: "<his words>" (date time).
 5. openspec-apply-change in a fresh build chat given only the change folder; a Gate "Preview: yes" change goes to
    preview/<id> first, reaches land/ only with his "Preview yes" line (normal rule); CI; UAT by lane.
 6. Preview proof (normal, 19 Dec), before any link: a fresh high agent verifies on the built app + live test gym; each

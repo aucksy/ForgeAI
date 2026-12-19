@@ -62,6 +62,15 @@ ZERO = "0" * 40
 # left to the try-out (lab/ pushes) or land CI, with one line saying so.
 STEP_TIMEOUT = 60
 TEST_TIMEOUT = 120
+# R-1099 (owner, 19 Dec 2026, TF-163: "planning continuously and fixing nothing"): steps NEVER left to CI for being
+# slow. The check that compares tests with the changed code gets this many seconds; if it still does not finish, the
+# push is stopped (it was "over 60 s here; land CI runs it", and old tests reached the cloud).
+MUST_RUN = {"Flows and journeys that check what you changed (R-895)": 600,
+            # TF-166 (1a, 19 Dec): the scroll lint was "over 60 s here" and its find reached CI; the words and tap
+            # lints are the same kind (a phone flow against the app): never left to CI either.
+            "Phone-test scroll lint": 600,
+            "Phone-test words still in the app (TF-031)": 600,
+            "Phone-test tap lint (R-874)": 600}
 # Steps of the check job before "Set up Node" that are not run here, with the reason (the self-test needs one).
 LEFT_OUT = {
     "Push range (R-929)": "this script works out the same range itself",
@@ -317,6 +326,14 @@ def not_run_line(name):
     return f"{name}: not run here (it reads nothing this push changes); land CI runs it"
 
 
+def on_timeout(name, ref):
+    """('problem', text) for a MUST_RUN step that did not finish (the push stops), else ('skip', the CI line)."""
+    if name in MUST_RUN:
+        return "problem", (f"{name}: did not finish in {MUST_RUN[name]} s here, and this check is never left to CI "
+                           "(R-1099). Make it faster or push fewer changes at once.")
+    return "skip", timeout_line(name, ref)
+
+
 def timeout_line(name, ref):
     if ref.startswith("refs/heads/lab/"):
         return f"{name}: runs first in the try-out (over {STEP_TIMEOUT} s here)"
@@ -521,7 +538,7 @@ def run_steps(work, sha, base, ref, python, node, files=(), timeout=None):
     def one(s):
         text = script_for(s, sha, base, ref, posix(summary), posix(python), lint=lint, drop_self_tests=no_script)
         t0 = time.time()
-        rc, out = run_capture([bash, "-c", text], work, env, timeout)
+        rc, out = run_capture([bash, "-c", text], work, env, MUST_RUN.get(s["name"], timeout))
         return s, text, (None if rc is None else (rc, out)), time.time() - t0
 
     try:
@@ -531,8 +548,12 @@ def run_steps(work, sha, base, ref, python, node, files=(), timeout=None):
                 if no_script and "# self-test left to land CI" in text:
                     print(f"  {self_tests_line(s['name'])}", flush=True)
                 if r is None:
-                    print(f"  {timeout_line(s['name'], ref)}", flush=True)
-                    skipped.append(s["name"])
+                    kind, line = on_timeout(s["name"], ref)
+                    print(f"  {line}", flush=True)
+                    if kind == "problem":
+                        problems.append(line)
+                    else:
+                        skipped.append(s["name"])
                     continue
                 rc, out = r
                 print(f"  {'ok ' if rc == 0 else 'RED'} {took:5.1f}s  {s['name']}", flush=True)
@@ -671,6 +692,18 @@ def remember(key):
         json.dump(keys, f)
 
 
+def ci_before(ref, remote_sha, merge_base, parent):
+    """PURE. The base ci.yml's range steps read (`steps.range.outputs.base || github.event.before`), so the laptop
+    runs them on the SAME range as CI (R-1099, F438 CI 50490143107): a land/ branch -> the merge base with main (the
+    "Push range" step); any other branch -> the commit this push replaces; a new branch (before is all zeros) ->
+    the parent commit, as the steps' own `base=HEAD~1` fallback does."""
+    if ref.startswith("refs/heads/land/"):
+        return merge_base
+    if remote_sha and remote_sha != ZERO:
+        return remote_sha
+    return parent
+
+
 def check_push(p, python, node, fetch=True):
     sha, ref = p["sha"], p["ref"]
     print(f"prepush_fast (R-993): {ref[len('refs/heads/'):]} at {sha[:12]}", flush=True)
@@ -693,6 +726,9 @@ def check_push(p, python, node, fetch=True):
                       "Push to land/<topic> instead.")
             return 2
     files = [f for f in git("diff", "--name-only", "--diff-filter=AMR", f"{base}..{sha}").splitlines() if f]
+    before = ci_before(ref, p["remote_sha"], base, git("rev-parse", f"{sha}~1") or base)
+    if before != base and not git("rev-parse", "--verify", "--quiet", f"{before}^{{commit}}"):
+        before = base  # the replaced commit is not here (pushed from elsewhere): the wider range, as before
     try:
         import test_faults as tf
         main_rows = tf.load(git("show", f"refs/remotes/origin/main:{FAULT_LOG}"))
@@ -717,14 +753,14 @@ def check_push(p, python, node, fetch=True):
             return 0
         work = tmp
     try:
-        key = cache_key(sha, base, work, ref)
+        key = cache_key(sha, before, work, ref)
         problems, skipped = [], []
         if cached(key):
             print("  quick checks: already clean for this exact tree and range")
         else:
-            problems, skipped = run_steps(work, sha, base, ref, python, node, files)
+            problems, skipped = run_steps(work, sha, before, ref, python, node, files)
             problems += run_syntax(work, files, python)
-            problems += run_extra(work, files, python, node, base, sha)
+            problems += run_extra(work, files, python, node, before, sha)
         aprob, left = run_alone(work, files, python, node)
         problems += aprob
         if left:

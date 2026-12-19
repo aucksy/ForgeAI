@@ -103,17 +103,23 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      # The parts that use what changed since the last green whole run of this phone (a warning list,
-      # never a failure): they run first, next to the shards, as piece 0-affected.
-      - name: Flows to check since the last green whole run
-        if: ${{ inputs.only == '' || inputs.only == null }}
+      # The parts that use what changed, as piece 0-affected next to the shards. A whole run: since the last green
+      # whole run of this phone. A partial run (R-1099, owner 19 Dec 2026, TF-155: an old flow still expected the Gym
+      # tab after the landing moved, and only the new part ran): since the branch left main, so every OLD test of a
+      # changed screen runs too. The token "noaffected" in only (qa_dispatch.py --no-affected) skips it.
+      - name: Flows to check (what this branch or run changed)
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          ONLY: ${{ inputs.only }}
         run: |
           python3 -m pip install --quiet pyyaml || true
-          python3 scripts/ci/flows_to_check.py --base "green:${{ inputs.profile || 'default' }}" --summary "$GITHUB_STEP_SUMMARY" > /dev/null || true
-          python3 scripts/ci/flows_to_check.py --base "green:${{ inputs.profile || 'default' }}" --parts > affected.txt || true
+          base="green:${{ inputs.profile || 'default' }}"
+          if [ -n "$ONLY" ]; then
+            base=$(git merge-base origin/main HEAD 2>/dev/null || git rev-parse HEAD)
+          fi
+          python3 scripts/ci/flows_to_check.py --base "$base" --summary "$GITHUB_STEP_SUMMARY" > /dev/null || true
+          python3 scripts/ci/flows_to_check.py --base "$base" --parts > affected.txt || true
           echo "affected parts: $(cat affected.txt)"
       # R-884: the labeller that names every red flow of this run, and the shard split, test themselves first
       # (seconds, stdlib only, real lines from past runs in scripts/ci/qa_label_fixtures/).
@@ -426,7 +432,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           if [ -n "${{ inputs.only }}" ]; then
-            echo "Partial run: one piece; its own job decides the result."
+            echo "Partial run: the named parts and the parts that use what the branch changed (R-1099); their jobs decide the result."
             [ "${{ needs.device-qa.result }}" = "success" ]
           else
             python3 scripts/ci/qa_shards.py check qa-out "${{ inputs.extra }}" | tee qa-out/shard-check.txt
