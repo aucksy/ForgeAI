@@ -687,6 +687,18 @@ def remember(key):
         json.dump(keys, f)
 
 
+def ci_before(ref, remote_sha, merge_base, parent):
+    """PURE. The base ci.yml's range steps read (`steps.range.outputs.base || github.event.before`), so the laptop
+    runs them on the SAME range as CI (R-1099, F438 CI 50490143107): a land/ branch -> the merge base with main (the
+    "Push range" step); any other branch -> the commit this push replaces; a new branch (before is all zeros) ->
+    the parent commit, as the steps' own `base=HEAD~1` fallback does."""
+    if ref.startswith("refs/heads/land/"):
+        return merge_base
+    if remote_sha and remote_sha != ZERO:
+        return remote_sha
+    return parent
+
+
 def check_push(p, python, node, fetch=True):
     sha, ref = p["sha"], p["ref"]
     print(f"prepush_fast (R-993): {ref[len('refs/heads/'):]} at {sha[:12]}", flush=True)
@@ -709,6 +721,9 @@ def check_push(p, python, node, fetch=True):
                       "Push to land/<topic> instead.")
             return 2
     files = [f for f in git("diff", "--name-only", "--diff-filter=AMR", f"{base}..{sha}").splitlines() if f]
+    before = ci_before(ref, p["remote_sha"], base, git("rev-parse", f"{sha}~1") or base)
+    if before != base and not git("rev-parse", "--verify", "--quiet", f"{before}^{{commit}}"):
+        before = base  # the replaced commit is not here (pushed from elsewhere): the wider range, as before
     try:
         import test_faults as tf
         main_rows = tf.load(git("show", f"refs/remotes/origin/main:{FAULT_LOG}"))
@@ -733,14 +748,14 @@ def check_push(p, python, node, fetch=True):
             return 0
         work = tmp
     try:
-        key = cache_key(sha, base, work, ref)
+        key = cache_key(sha, before, work, ref)
         problems, skipped = [], []
         if cached(key):
             print("  quick checks: already clean for this exact tree and range")
         else:
-            problems, skipped = run_steps(work, sha, base, ref, python, node, files)
+            problems, skipped = run_steps(work, sha, before, ref, python, node, files)
             problems += run_syntax(work, files, python)
-            problems += run_extra(work, files, python, node, base, sha)
+            problems += run_extra(work, files, python, node, before, sha)
         aprob, left = run_alone(work, files, python, node)
         problems += aprob
         if left:
