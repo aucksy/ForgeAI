@@ -1,0 +1,106 @@
+[
+ {
+  "test": "apps/mobile/qa/tryout-samples/bad.yaml",
+  "kind": "android",
+  "profile": "default",
+  "verdict": "2 faults found, first at step T2 (one), line 5",
+  "faults": 2,
+  "first_step": "T2",
+  "file_ids": [
+   "9625f100fab037658a534494c44b9a7e9798dea4"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-lane",
+  "sha": "264db521a90dba9c17574b40c65fbed0fe465e1e",
+  "run_id": 50413087625,
+  "round": 1,
+  "minutes": {
+   "build": 36.6,
+   "setup": 0.4,
+   "tests": 62.7,
+   "wait": 1.7
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": "apps/mobile/qa/tryout-samples/bad.yaml",
+  "kind": "android",
+  "profile": "owner",
+  "verdict": "2 faults found, first at step T2 (one), line 5",
+  "faults": 2,
+  "first_step": "T2",
+  "file_ids": [
+   "9625f100fab037658a534494c44b9a7e9798dea4"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-lane",
+  "sha": "264db521a90dba9c17574b40c65fbed0fe465e1e",
+  "run_id": 50413087625,
+  "round": 1,
+  "minutes": {
+   "build": 36.6,
+   "setup": 0.4,
+   "tests": 62.7,
+   "wait": 1.7
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": "apps/mobile/qa/tryout-samples/good.yaml",
+  "kind": "android",
+  "profile": "default",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "7dc38e83a88de3c196fd78e5a6cf5dc998ff418b"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-lane",
+  "sha": "264db521a90dba9c17574b40c65fbed0fe465e1e",
+  "run_id": 50413087625,
+  "round": 1,
+  "minutes": {
+   "build": 36.6,
+   "setup": 0.4,
+   "tests": 62.7,
+   "wait": 1.7
+  },
+  "date": "2026-12-19"
+ },
+ {
+  "test": "apps/mobile/qa/tryout-samples/good.yaml",
+  "kind": "android",
+  "profile": "owner",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "7dc38e83a88de3c196fd78e5a6cf5dc998ff418b"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-lane",
+  "sha": "264db521a90dba9c17574b40c65fbed0fe465e1e",
+  "run_id": 50413087625,
+  "round": 1,
+  "minutes": {
+   "build": 36.6,
+   "setup": 0.4,
+   "tests": 62.7,
+   "wait": 1.7
+  },
+  "date": "2026-12-19"
+ }
+]
