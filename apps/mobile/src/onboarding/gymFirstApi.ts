@@ -817,6 +817,16 @@ export function contactDesk(): void {
 let deskAsking = false;
 
 /**
+ * F450 (R-1103, design P9): the phone's notification question waits one frame, so the "Request sent to {gym}" view
+ * (the reason for the question) has drawn before Android's question covers it.
+ */
+function askWhenDrawn(): void {
+  const ask = (): void => void askGymMessages('request');
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(ask);
+  else setTimeout(ask, 16);
+}
+
+/**
  * 1b (design E8, supabase 0167 member_ask_desk): "Ask the desk to add me" (adults). The server sends her name and the
  * verified number it kept as pending to the gym's panel as one request. One at a time (`asking`); an answer that
  * arrives after the screen was reset (Change, Back, Verify later) is dropped. Never throws.
@@ -840,13 +850,13 @@ export async function askDesk(): Promise<void> {
       // Her "Joined online" request still waits (review P7): that card, nothing new was sent.
       if (r.joinWaiting) {
         useGymFirst.setState({ comeBack: 'sent' });
-        return void askGymMessages('request');
+        return askWhenDrawn();
       }
       // The mark first (it clears comeBack), then the asked view: the Gym tab and a come-back know a request waits.
       noteLeft('desk');
       useGymFirst.setState({ comeBack: 'asked' });
       // F450: "You will see it here as soon as they reply": the moment the phone's notification question helps.
-      void askGymMessages('request');
+      askWhenDrawn();
       return;
     }
     switch (r.problem) {
@@ -973,7 +983,7 @@ export async function readComeBack(): Promise<void> {
     if (view === 'found') return void (await onFound());
     useGymFirst.setState({ comeBack: view === 'sent' ? 'sent' : view === 'offline' ? 'offline' : 'gaveUp' });
     // F450: her join request arrived ("The front desk confirms your membership soon"): ask now, so the reply reaches her.
-    if (view === 'sent') void askGymMessages('request');
+    if (view === 'sent') askWhenDrawn();
   } finally {
     comeBackReading = false;
     useGymFirst.setState({ reading: false });

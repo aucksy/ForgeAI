@@ -305,6 +305,8 @@ export function RequestSheet({
   return (
     <MemberFormSheet
       initial={memberPrefill(enquiry)}
+      // F453: the photo she added on the join page (if any) starts as the member photo on the name step.
+      enquiryId={enquiry.id}
       oneForm={{
         mode: 'request',
         intro,

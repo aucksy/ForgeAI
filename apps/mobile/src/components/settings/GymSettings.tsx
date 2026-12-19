@@ -26,7 +26,8 @@ import { NOTICE_BLOCKED_SUB, NOTICE_BLOCKED_TITLE, NOTICE_SWITCH_TITLE, noticeSw
 import { useBoardLive } from '@/shop/useBoardLive';
 import { useGymTheme } from '@/theme/gymTheme';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
-import { ensureAlertPermission, notificationsGranted } from '@/tracker/services/workoutAlerts';
+import { canAskForAlerts, ensureAlertPermission, notificationsGranted } from '@/tracker/services/workoutAlerts';
+import { askGymMessages } from '@/shop/gymMessagesAsk';
 import { isBranded } from '@forgeai/theme';
 import { color } from '@/theme/tokens';
 
@@ -126,6 +127,15 @@ export function GymMessagesSwitch({ gymName }: { gymName: string }) {
       .catch((e: unknown) => console.warn('[ForgeErr] gym notices: asking for notifications', e))
       .then(async () => setBlocked((await notificationsGranted()) === false));
   };
+  // F450 (R-1103, design P9): a member who never asks the desk and never works out was never asked. While Android
+  // can still ask, this row asks (and saves the push address); once it cannot, the phone's settings open, as before.
+  const turnOn = async (): Promise<void> => {
+    if ((await canAskForAlerts()) && (await askGymMessages('request'))) {
+      setBlocked((await notificationsGranted()) === false);
+      return;
+    }
+    await Linking.openSettings();
+  };
   return (
     <>
       <GlassCard style={{ backgroundColor: color.surface }}>
@@ -135,7 +145,8 @@ export function GymMessagesSwitch({ gymName }: { gymName: string }) {
         <LinkRow
           title={NOTICE_BLOCKED_TITLE}
           sub={NOTICE_BLOCKED_SUB}
-          onPress={() => void Linking.openSettings().catch((e: unknown) => console.warn('[ForgeErr] app settings did not open', e))}
+          testID="gym-messages-blocked"
+          onPress={() => void turnOn().catch((e: unknown) => console.warn('[ForgeErr] gym notices: turning notifications on', e))}
         />
       ) : null}
     </>

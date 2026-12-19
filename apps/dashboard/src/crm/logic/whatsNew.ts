@@ -915,6 +915,17 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     ],
   },
   {
+    // R-1082 1b, R-1103 F452 + F453 (tasks.md 8.11; plan id 'r1103-add-member', named 'pending-add-member' because
+    // waiting ids are /^pending-[a-z-]+$/): moves to the top of ADMIN_NEWS with the same panel deploy as
+    // 'pending-desk-asks'.
+    id: 'pending-add-member',
+    lines: [
+      {
+        text: 'Add member: the plan price shows only once you pick a plan, and the photo is on the name step.',
+      },
+    ],
+  },
+  {
     // R-999 (F332, 11 Dec 2026): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0154 is live. If gym
     // web pages are still switched off then (pending-gym-web-pages), it waits for that entry instead. Words: member-words.
     id: 'pending-plan-lists',

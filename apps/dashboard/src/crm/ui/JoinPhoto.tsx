@@ -16,6 +16,23 @@ export function joinPhotoSrc(answer: unknown): string | null {
   return `data:image/jpeg;base64,${photo}`;
 }
 
+/**
+ * F453: whether the join photo may become the add-member form's photo. Only while the form has no photo and the
+ * desk has not taken or removed one, so a late answer never replaces the desk's own photo. PURE.
+ */
+export function joinPhotoTakes(formHasPhoto: boolean, deskTouchedRow: boolean): boolean {
+  return !formHasPhoto && !deskTouchedRow;
+}
+
+/** F453: the join photo (a `joinPhotoSrc` address) as the JPEG the desk save sends. */
+export function joinPhotoBlob(src: string): Blob {
+  const b64 = src.slice(src.indexOf(',') + 1);
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: 'image/jpeg' });
+}
+
 export function JoinPhoto({ enquiryId, size = 44 }: { enquiryId: string; size?: number }) {
   const { session } = useAuth();
   const key = session?.online ? (session.ownerKey ?? null) : null;

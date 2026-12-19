@@ -526,6 +526,22 @@ export async function ensureAlertPermission(): Promise<void> {
 }
 
 /**
+ * F450 (R-1103): would `ensureAlertPermission` show Android's question now? Not asked yet in this app run, not
+ * granted, and Android will still show it. Never asks; false when unknown.
+ */
+export async function canAskForAlerts(): Promise<boolean> {
+  const n = N();
+  if (!n || askedThisRun) return false;
+  try {
+    const cur = await n.getPermissionsAsync();
+    return !cur.granted && cur.canAskAgain === true;
+  } catch (e) {
+    console.warn('[ForgeErr] notifications: reading whether Android can still ask', e);
+    return false;
+  }
+}
+
+/**
  * Phase 2 (RT-02): are notifications on for ForgeAI? Null = unknown (web, tests, no module).
  * Never asks — only reads.
  */

@@ -72,12 +72,13 @@ export function ChoiceRow<T extends string>({ options, value, onChange, label }:
 }
 
 /** A tappable row: title, a grey line, a value on the right and a chevron — 56 dp or taller. */
-export function LinkRow({ title, sub, value, onPress, leading, spoken, danger, dot }: { title: string; sub?: string; value?: string; onPress: () => void; leading?: ReactNode; spoken?: string; /** R-284: a row that removes something (Leave gym): red title. */ danger?: boolean; /** F198: a new feature waits behind this row: a small dot after the title. */ dot?: DotSpot }) {
+export function LinkRow({ title, sub, value, onPress, leading, spoken, danger, dot, testID }: { title: string; sub?: string; value?: string; onPress: () => void; leading?: ReactNode; spoken?: string; /** R-284: a row that removes something (Leave gym): red title. */ danger?: boolean; /** F198: a new feature waits behind this row: a small dot after the title. */ dot?: DotSpot; /** The row's hidden test name (R-874). */ testID?: string }) {
   const said = spoken ?? [title, sub, value].filter(Boolean).join(', ');
   const titleText = <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: danger ? color.criticalText : color.ink, flexShrink: 1 }}>{title}</Text>;
   return (
     <PressScale
       onPress={onPress}
+      testID={testID}
       scaleTo={0.98}
       accessibilityRole="button"
       accessibilityLabel={dot ? `${said}, ${NEW_DOT_SPOKEN}` : said}

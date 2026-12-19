@@ -230,3 +230,129 @@ test.describe('Members not on your list', () => {
     await shot(page, '7-bell-lands');
   });
 });
+
+// R-1103 F452 + F453 (tasks 8.7 and 8.10, design P7 and P10): a real "Become a member" request, as 0077 self_join_send
+// writes it, for the gym's SECOND plan, with the photo she added on the join page. The owner, on a computer (the bill
+// sits beside the steps): the name step shows the photo row with her join photo; the plan step starts on her plan
+// with its own price and fee; the member is saved with that photo. Then a walk-in Members -> Add member starts with
+// no plan, and Next says "Pick a plan first.".
+const JOIN_JPEG = `/9j/${'QUJD'.repeat(60)}`;
+
+function planIdOf(server, name) {
+  const r = [...server.records.values()].find((x) => x.k === 'plan' && !x.x && x.d.name === name);
+  if (!r) throw new Error(`no plan ${name}`);
+  return r.id;
+}
+
+/** What 0077 self_join_send writes for Quarterly (₹4,000 + ₹300 joining fee), paid at the desk. */
+function personAsksForQuarterly(server, { id, name, phone }) {
+  server.version += 1;
+  const at = NOW.getTime();
+  const block = {
+    v: 1, name, gender: 'female', planId: planIdOf(server, 'Quarterly'), planName: 'Quarterly', durationUnit: 'month', durationCount: 3,
+    priceP: 400000, joiningFeeP: 30000, totalP: 430000, startsOn: TODAY, pay: 'desk', paid: false,
+    phoneChecked: true, lang: 'en', consents: { adultAt: at, healthAt: at, wording: '2026-11-14' }, at,
+  };
+  const d = {
+    id, gymId: server.gym.gymId, name, phone, interest: 'Joined online: Quarterly. Pays at the desk.', followUpOn: TODAY,
+    status: 'open', memberId: null, source: null, selfJoin: block, createdAt: at, updatedAt: at,
+  };
+  server.records.set(`enquiry:${id}`, { k: 'enquiry', id, x: false, ver: server.version, d });
+}
+
+/** A gym server that keeps member photos (0043) and join photos (0148): the join photo only for `enquiryId`. */
+function keepPhotos(server, enquiryId) {
+  const saved = [];
+  const base = server.answer.bind(server);
+  server.answer = (fn, args) => {
+    if (fn === 'owner_member_photos') return [];
+    if (fn === 'owner_join_photo') return args.p_enquiry === enquiryId ? { photo: JOIN_JPEG } : { photo: null };
+    if (fn === 'owner_save_member_photo') {
+      saved.push(args);
+      return { memberId: args.p_member, jpeg: args.p_jpeg, updatedAt: Date.now() };
+    }
+    return base(fn, args);
+  };
+  return saved;
+}
+
+test.describe('Add member: the plan she picked, and her join photo (R-1103)', () => {
+  test.use({ viewport: { width: 1280, height: 900 } });
+
+  test('F452 + F453: a Become a member request for the second plan starts on it with its photo; a walk-in starts with no plan', async ({ page }) => {
+    const server = await openApp(page);
+    await startOnlineGym(page);
+    await addPlan(page, { name: 'Monthly', price: '1500', joining: '500', months: '1' });
+    await addPlan(page, { name: 'Quarterly', price: '4000', joining: '300', months: '3' });
+    const eid = 'join-2d3e4f5a6b7c80919203a4b5c6d7e8f9';
+    const saved = keepPhotos(server, eid);
+    personAsksForQuarterly(server, { id: eid, name: 'Asha Verma', phone: '+919000088011' });
+    await page.evaluate(() => {
+      window.location.hash = '/enquiries';
+    });
+    await page.reload();
+
+    await page.getByRole('main').getByRole('button', { name: 'Make Asha Verma a member' }).click({ timeout: 15_000 });
+    const req = sheet(page, 'Membership request');
+    await see(req.getByTestId('r978-step-body-number'));
+    await req.getByTestId('r978-next').click();
+
+    // F453: the photo row is on the name step, with the photo she added when joining.
+    await see(req.getByTestId('r978-step-body-name'));
+    await expect(req.getByLabel('Full name')).toHaveValue('Asha Verma');
+    await see(req.getByTestId('member-form-photo'));
+    await expect(req.getByTestId('member-form-photo')).toHaveText('Change photo', { timeout: 15_000 });
+    await see(req.getByTestId('member-form-photo-remove'));
+    await shot(page, '8-name-step-join-photo');
+    await req.getByTestId('r978-next').click();
+
+    // F452: the plan step starts on Quarterly (the gym's second plan) with its own price and fee.
+    await see(req.getByTestId('r978-step-body-plan'));
+    await expect(req.getByRole('radio', { name: /Quarterly/ })).toHaveAttribute('aria-checked', 'true');
+    await expect(req.getByRole('radio', { name: /Monthly/ })).toHaveAttribute('aria-checked', 'false');
+    const bill = req.getByTestId('r978-bill');
+    await expect(bill).toContainText('Plan price');
+    await expect(bill).toContainText('₹4,000');
+    await expect(bill).toContainText('Joining fee');
+    await expect(bill).toContainText('₹300');
+    await expect(bill).toContainText('₹4,300');
+    await expect(bill).not.toContainText('₹1,500');
+    await shot(page, '9-plan-step-quarterly');
+
+    // Saved: the member keeps the photo she added when joining.
+    await req.getByTestId('r978-next').click();
+    await see(req.getByRole('heading', { name: 'How much did they pay now?' }));
+    await req.getByLabel('Received now').fill('4300');
+    await req.getByTestId('tile-sale-paid-by-cash').click();
+    await req.getByTestId('r978-next').click();
+    await see(req.getByRole('heading', { name: 'Check and save' }));
+    await req.getByTestId('member-form-save').click();
+    await see(page.getByTestId('r995-saved'), { timeout: 15_000 });
+    await expect.poll(() => saved.length, { timeout: 15_000 }).toBe(1);
+    expect(saved[0].p_jpeg).toBe(JOIN_JPEG);
+    await page.getByTestId('r995-saved').getByTestId('r995-saved-open-page').click();
+    await see(page.getByRole('heading', { name: 'Asha Verma', exact: true }));
+
+    // F452 walk-in: Members -> Add member starts with no plan; Next without one says "Pick a plan first.".
+    await page.evaluate(() => {
+      window.location.hash = '/members';
+    });
+    await page.getByRole('button', { name: '+ Add member' }).first().click({ timeout: 15_000 });
+    const add = sheet(page, 'Add member');
+    await see(add.getByTestId('r978-step-body-number'));
+    await add.getByLabel('Mobile number').fill('98290 41188');
+    await add.getByTestId('r978-next').click();
+    await see(add.getByTestId('r978-step-body-name'));
+    await add.getByLabel('Full name').fill('Kiran Rao');
+    // F453: a walk-in has no join photo: the row offers "Take photo".
+    await expect(add.getByTestId('member-form-photo')).toHaveText('Take photo');
+    await add.getByTestId('r978-next').click();
+    await see(add.getByTestId('r978-step-body-plan'));
+    for (const t of await add.locator('[data-testid^="tile-sale-plan-"]').all()) await expect(t).toHaveAttribute('aria-checked', 'false');
+    await expect(add.getByTestId('r978-bill')).not.toContainText('₹');
+    await add.getByTestId('r978-next').click();
+    await expect(add).toContainText('Pick a plan first.');
+    await see(add.getByTestId('r978-step-body-plan'));
+    await shot(page, '10-walk-in-no-plan');
+  });
+});

@@ -70,10 +70,10 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Open the admin app (app.mettleup.fit). ' +
       '1. Tap Members, then "+ Add member". ' +
-      '2. Type their mobile number, then their name. ' +
-      '3. Pick a plan, or tap "No plan now". On "Payment", check "Total to pay" and type what they paid in "Received now". ' +
+      '2. Type their mobile number, then their name, with an optional photo under it. ' +
+      '3. Pick a plan, or tap "No plan now". On "Payment", type what they paid in "Received now". ' +
       '4. On "Check and save", tap "Change" on any part to fix it. Batch, email and other optional boxes are under "More details". ' +
-      '5. Tap the bottom button, such as "Add member and take ₹2,000". The member\'s page opens. ' +
+      '5. Tap the bottom button, such as "Add member and take ₹2,000". ' +
       'A number already on your list under another name asks "Is this the same person?" first. ' +
       'To find someone, type in "Search name or mobile number", or tap "Filter members" and pick Active, Expiring, Expired or "Has dues".',
     screens: ['apps/dashboard/src/crm/ui/screens/Members.tsx'],
