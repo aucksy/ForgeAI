@@ -276,3 +276,7 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - Why the push did not stop it: that test reads apps/mobile/qa/run-device-qa.sh, but the ci.yml step that runs it ("Release-speed scripts and the release-ready count (R-898)") does not list that file in its READS, so the pre-push skipped it. The branch also lacks 0ff36ed69 (STALE-PUSH-CHECKS).
 - Gap type: READS-LIST-INCOMPLETE (new). Fix: 12a A5 rest: add run-device-qa.sh to that step's READS, and a lint that every repo file a quick step's tests open is in its READS. A lab/ round on the old runner is not a faulty red, but it counts as a try-out round for this test.
 - Not test faults: F438 CI reds 50442440067 (a hand-typed colour) and 50443675439 (a new unnamed control) were real bugs in the code, fixed in 25dcc816d and 72e3601cd.
+
+## 19 Dec 2026: testing chat, from the F438 main chat (3 CI reds, about 45 min, real code bugs)
+- 50443675439 and 50444882755: Phone-test tap lint (R-874), button and test names. Main has run this step at push since 0ff36ed69, but preview/pick-exercises-by-body-part lacked that commit (STALE-PUSH-CHECKS, the 3rd branch today). 50442440067: hard-coded colours (apps/mobile/test/theme/noModuleColours.test.ts), which no push step runs yet.
+- Fix: 12a A5 rest (push checks read the step list from origin/main when it is newer; a fast test-file push step that runs noModuleColours.test.ts on .tsx changes). Now: merge origin/main into the branch.
