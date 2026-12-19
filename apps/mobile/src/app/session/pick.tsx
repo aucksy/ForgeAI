@@ -6,6 +6,10 @@
  * shows its number; the numbers are the workout's order. Typing replaces the sections with today's forgiving
  * search ("Did you mean" and "Create" when nothing matches). Pinned at the bottom: the tray of picks (a tap
  * unticks) and "Start workout (n exercises)".
+ * F438 lab (owner, 19 Dec 2026: "two rows of pills ... I really love it"): the routine "Add exercise" screen's two
+ * pill rows. Row 1 = the body parts ("All body parts", then the 6, ticked as on the tiles); row 2 = the equipment
+ * ("All equipment", Barbell, Dumbbell ...; one at a time), which keeps only that equipment in every section and in
+ * the search. A section with none of it says so and points to "All equipment".
  * Back keeps the ticks and picks (pickStore, in memory); they clear only after a workout started from them.
  * The pinned bar is add-exercise.tsx's pattern (Screen scroll={false}, ScreenBottomHeld, usePinnedBarEnd); the
  * root KeyboardRoom makes room for the keyboard.
@@ -28,7 +32,8 @@ import { PickRow } from '@/tracker/components/PickRow';
 import { getAllTrackerExercises, type TrackerExercise } from '@/tracker/db/exerciseInfo';
 import { getHiddenExerciseIds } from '@/tracker/db/exerciseManage';
 import { buttonLabel } from '@/tracker/lib/narrowWindow';
-import { SEE_ALL_WORD, pickSections, pickStartLabel, readPickData } from '@/tracker/lib/pickScreenData';
+import { GEAR_LABEL } from '@/tracker/components/ExercisePickerList';
+import { ALL_GEAR_WORD, ALL_PARTS_WORD, SEE_ALL_WORD, noGearLine, pickGears, pickSections, pickStartLabel, readPickData, type Gear } from '@/tracker/lib/pickScreenData';
 import { createOffer, didYouMean, filterExercises } from '@/tracker/services/exerciseSearch';
 import { pickSafeCreate, pickSafeStart } from '@/tracker/services/pickStart';
 import { askAboutOpenWorkout, openActiveWorkout } from '@/tracker/services/workoutStart';
@@ -52,6 +57,7 @@ export default function PickExercisesScreen() {
   const picks = usePickStore((s) => s.picks);
   const togglePart = usePickStore((s) => s.togglePart);
   const togglePick = usePickStore((s) => s.togglePick);
+  const clearParts = usePickStore((s) => s.clearParts);
 
   const [all, setAll] = useState<Row[]>([]);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
@@ -59,6 +65,7 @@ export default function PickExercisesScreen() {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState('');
+  const [gear, setGear] = useState<Gear | null>(null);
   const [expanded, setExpanded] = useState<Set<Part>>(new Set());
   const [demo, setDemo] = useState<Row | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
@@ -94,14 +101,15 @@ export default function PickExercisesScreen() {
 
   const searched = useDeferredValue(query);
   const searching = searched.trim() !== '';
-  const results = useMemo(() => (searching ? filterExercises(visible, { query: searched, muscle: null, equipment: null }) : []), [visible, searched, searching]);
+  const results = useMemo(() => (searching ? filterExercises(visible, { query: searched, muscle: null, equipment: gear }) : []), [visible, searched, searching, gear]);
+  const gears = useMemo(() => pickGears(all, hidden), [all, hidden]);
   const createName = searching && loaded ? createOffer(searched, all) : null;
   const suggestion = createName ? didYouMean(searched, results) : null;
 
   const sections = useMemo<Section[]>(() => {
     if (searching) return [{ key: 'search', part: null, data: results, more: false }];
-    return pickSections(all, hidden, parts, expanded).map((s) => ({ key: s.part, part: s.part, data: s.data, more: s.more }));
-  }, [searching, results, all, hidden, parts, expanded]);
+    return pickSections(all, hidden, parts, expanded, gear).map((s) => ({ key: s.part, part: s.part, data: s.data, more: s.more }));
+  }, [searching, results, all, hidden, parts, expanded, gear]);
 
   // Adding a part on this screen scrolls to its new section.
   const scrollTo = useRef<Part | null>(null);
@@ -117,6 +125,16 @@ export default function PickExercisesScreen() {
     tap();
     if (!parts.includes(p)) scrollTo.current = p;
     togglePart(p);
+  };
+
+  const onAllParts = (): void => {
+    tap();
+    clearParts();
+  };
+
+  const onGear = (g: Gear | null): void => {
+    tap();
+    setGear((cur) => (g == null || cur === g ? null : g));
   };
 
   const onToggle = useCallback(
@@ -254,11 +272,25 @@ export default function PickExercisesScreen() {
 
   const header = (
     <View style={{ gap: space.md, marginBottom: space.sm }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: space.sm, paddingVertical: space.xs }}>
+      {/* The routine "Add exercise" screen's two pill rows (ExercisePickerList): the same pills and spacing. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={pillRow()}>
+        <View style={{ marginRight: space.sm }}>
+          <Chip label={ALL_PARTS_WORD} selected={parts.length === 0} onPress={onAllParts} testID="pick-chip-all" />
+        </View>
         {PART_ORDER.map((p) => (
           <Chip key={p} label={PART_LABEL[p]} selected={parts.includes(p)} role="checkbox" onPress={() => onChip(p)} testID={`pick-chip-${p}`} />
         ))}
       </ScrollView>
+      {gears.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={pillRow()}>
+          <View style={{ marginRight: space.sm }}>
+            <Chip label={ALL_GEAR_WORD} selected={gear == null} onPress={() => onGear(null)} testID="pick-gear-all" />
+          </View>
+          {gears.map((g) => (
+            <Chip key={g} label={GEAR_LABEL[g]} selected={gear === g} onPress={() => onGear(g)} testID={`pick-gear-${g}`} />
+          ))}
+        </ScrollView>
+      ) : null}
       <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkSecondary }}>Tap each exercise you want to do.</Text>
     </View>
   );
@@ -314,6 +346,8 @@ export default function PickExercisesScreen() {
           >
             <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accentBright }}>{`See all ${SEE_ALL_WORD[section.part]} exercises`}</Text>
           </Pressable>
+        ) : section.part && section.data.length === 0 && gear ? (
+          <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, marginBottom: space.sm }}>{noGearLine(section.part)}</Text>
         ) : section.part == null ? (
           offers
         ) : null
@@ -387,6 +421,9 @@ export default function PickExercisesScreen() {
     </Screen>
   );
 }
+
+// The pill rows' spacing, as ExercisePickerList's rows (gap, end room), with room for the pressed scale.
+const pillRow = () => ({ gap: space.sm, paddingRight: space.md, paddingVertical: space.xs }) as const;
 
 // Read when drawn: gym branding repaints the tokens.
 const offerRow = () =>

@@ -6,6 +6,11 @@
 #  STEP=add    QA link qa-plan?routines=N&from=FROM writes N real-looking routines (QA builds only)
 #  STEP=shot   the Workout tab from its top: picture lab-tab-${TAG}
 #  STEP=open   a tap on "Train by body part": picture lab-tab-${TAG}-open, then closed again
+#  STEP=picktiles  owner 19 Dec ("two rows of pills"): the row opens, Chest and Arms ticked (lab-tab-pick-tiles-${TAG}),
+#                   Next opens "Pick exercises" with its two pill rows (lab-tab-pick-rows-${TAG})
+#  STEP=pickgear   a tap on Dumbbell: every section keeps only dumbbell exercises (lab-tab-pick-dumbbell-${TAG})
+#  STEP=pickpart   a tap on Back adds its section and scrolls to it (lab-tab-pick-back-${TAG}), then the top again
+#                   shows both rows lit (lab-tab-pick-back-top-${TAG})
 # Pictures lab-tab-*.png. STEP is passed by the runner (-e STEP=...), no default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -193,3 +198,74 @@ appId: com.mettleup.app
       - takeScreenshot: lab-tab-${TAG}-open
       - tapOn:
           id: "body-part-closed"
+- runFlow:
+    when:
+      true: ${STEP == 'picktiles'}
+    commands:
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Train by body part$"
+      - tapOn:
+          id: "body-part-closed"
+      # in-view: the tiles open right under the row just tapped
+      - extendedWaitUntil:
+          visible: "^Chest$"
+          timeout: 10000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Chest$'
+      - tapOn:
+          id: "body-part-chest"
+      - tapOn:
+          id: "body-part-arm"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: lab-tab-pick-tiles-${TAG}
+      - tapOn:
+          id: "body-part-next"
+      # in-view: "Pick exercises" opens at its top: search, then the two pill rows
+      - extendedWaitUntil:
+          visible: "^All equipment$"
+          timeout: 20000
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: lab-tab-pick-rows-${TAG}
+- runFlow:
+    when:
+      true: ${STEP == 'pickgear'}
+    commands:
+      - tapOn:
+          id: "pick-gear-dumbbell"
+      # in-view: the Dumbbell pill is lit at the top; the sections below now hold dumbbell exercises only
+      - extendedWaitUntil:
+          visible: "^Chest$"
+          timeout: 10000
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: lab-tab-pick-dumbbell-${TAG}
+- runFlow:
+    when:
+      true: ${STEP == 'pickpart'}
+    commands:
+      - tapOn:
+          id: "pick-chip-back"
+      # in-view: the list scrolls to the new Back section
+      - extendedWaitUntil:
+          visible: "^Back$"
+          timeout: 10000
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: lab-tab-pick-back-${TAG}
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^All equipment$'
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: lab-tab-pick-back-top-${TAG}

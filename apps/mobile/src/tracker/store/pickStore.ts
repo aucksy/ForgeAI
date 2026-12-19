@@ -27,6 +27,8 @@ interface PickState {
   picks: string[];
   togglePart: (p: Part) => void;
   togglePick: (id: string) => void;
+  /** F438 lab: the "All body parts" pill. The picks stay. */
+  clearParts: () => void;
   clear: () => void;
 }
 
@@ -39,5 +41,6 @@ export const usePickStore = create<PickState>((set) => ({
       return { parts: PART_ORDER.filter((x) => on.includes(x)) };
     }),
   togglePick: (id) => set((s) => ({ picks: s.picks.includes(id) ? s.picks.filter((x) => x !== id) : [...s.picks, id] })),
+  clearParts: () => set({ parts: [] }),
   clear: () => set({ parts: [], picks: [] }),
 }));

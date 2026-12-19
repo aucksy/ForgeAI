@@ -15,6 +15,8 @@ export interface PartExercise {
   name: string;
   muscles: MuscleMap;
   catalogKey?: string | null;
+  /** F438 lab (owner, 19 Dec 2026): the equipment row on "Pick exercises" narrows each section by it. */
+  equipment?: string;
 }
 
 /** The body part an exercise belongs to, or null (cardio, or no main muscle). */
