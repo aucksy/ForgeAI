@@ -8,7 +8,7 @@ name: CI
 # and it is the workspace that handles money.
 on:
   push:
-    branches: ['**']
+    branches: ['**', '!lab/**', '!try/**'] # R-1099 12a A1.1: a lab/ or try/ push is a try-out round, never a build check
     tags-ignore: ['v*'] # v* tags are covered by release-apk.yml, which runs the same checks
   pull_request:
   workflow_dispatch:
@@ -202,16 +202,35 @@ jobs:
       # TF-031 (7 Dec 2026, whole run 47667618700): a whole-run flow that looks FOR words the app no longer has stops
       # its emulator at the first red and hides every flow after it. Every positive text check of a whole-run flow
       # must find its words in the app's sources (or the test data the scripts plant). Seconds.
+      # R-1099 12a A6.1 (TF-034, F438): selector_check.py --all checks every flow (Android and iPhone): words (inside
+      # when: blocks too, catalog aliases left out), test ids and exercise names; under a minute.
       - name: Phone-test words still in the app (TF-031)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/ apps/mobile/test/ apps/mobile/qa/ apps/mobile/src/ apps/mobile/assets/ apps/mobile/plugins/ apps/mobile/modules/ packages/ supabase/functions/"
+          READS: "scripts/ci/ apps/mobile/test/ apps/mobile/qa/ .maestro/ios/ apps/mobile/src/ apps/mobile/app.json apps/mobile/assets/ apps/mobile/plugins/ apps/mobile/modules/ packages/ supabase/functions/ scripts/ci/selector_check.py scripts/ci/stale-flow-words-allowlist.json apps/mobile/src/tracker/catalog/catalogData.ts .github/workflows/qa-device.yml .github/workflows/ios.yml .github/workflows/store-shots.yml .github/workflows/watch-lock.yml .github/workflows/preview.yml .github/workflows/land.yml .github/workflows/qa-conditions.yml .github/workflows/qa-journeys.yml .github/actions/install-maestro/action.yml .github/workflows/qa-tryout.yml .github/workflows/ci.yml .github/workflows/ apps/mobile/qa/run-conditions.sh apps/mobile/qa/run-store-shots.sh scripts/ci/watch_lock_phone.sh"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_stale_flow_words.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_workflow.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_called_rights.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_plan.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_copy.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_soften.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_ios.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_mask.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_report.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_results.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_selector_check.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tap_lint.py'
           python3 -m unittest discover -s scripts/ci -p 'test_flow_syntax.py'
           python3 -m unittest discover -s scripts/ci -p 'test_step_reads.py'
           python3 -m unittest discover -s scripts/ci -p 'test_lint_files.py'
-          python3 scripts/ci/stale_flow_words.py
+          python3 -m unittest discover -s scripts/ci -p 'test_app_key.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_ios_switches.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_kept_app.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_cache_budget.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tool_pins.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_versions_note.py'
+          python3 scripts/ci/selector_check.py --all
           python3 -m unittest discover -s scripts/ci -p 'test_r951_doing_now_labels.py'
 
       # R-1099 12a A5.3 (TF-140, TF-122): a new or changed test line that reads a live docs data file, a repeat with

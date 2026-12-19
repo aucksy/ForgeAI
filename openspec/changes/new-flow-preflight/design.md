@@ -957,6 +957,12 @@ on every flow in CI (the corpus read is today's).
   app-wide exemption let a common word such as "Save" in any choice label loosen R-874 for every named control).
   `button_names.named_labels()` gains a `files` set per label (additive: `ids` and `unnamed` stay, every caller
   works).
+- **Tap controls with a choice label (Open from build (7), DECIDED by the testing chat 19 Dec 2026):** the per-file
+  rule alone did not clear the real F438 red 4 tap (the choice label is a PlainLink's `label` in DataCard.tsx, the
+  named control is in TrackerTabBar.tsx). So each side of a choice label that is a tap control's label or its words
+  counts as an UNNAMED control with those words in `named_labels()`; R-874's own rule ("not refused when an unnamed
+  control shares the words") then clears "Remove demo data", while "Save" stays refused unless a real tap control
+  shows "Save" through a choice label.
 - **Shared ids:** when it names an id, it counts the controls that render it: the file that sets the literal
   `testID` (for example DangerLink.tsx line 41 `testID="danger-link-button"`) defines a component; the count is the
   JSX uses `<ComponentName\b` in apps/mobile/src that pass no testID of their own. The line reads `<id> (<n>

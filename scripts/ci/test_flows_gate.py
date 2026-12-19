@@ -342,6 +342,7 @@ class PhonesBeforeLanding(unittest.TestCase):
             if line.strip() == "]":
                 break
             names.update(re.findall(r'"(ios-[a-z0-9-]+)"', line))
+        names.discard("ios-tryout")  # 12a task 1.10: try-out only, runs the tried flows; never a mapped trial
         self.assertEqual(names, set(F.IOS_TRIAL))
 
     def test_every_mapped_file_exists(self):
@@ -369,7 +370,8 @@ class PhonesBeforeLanding(unittest.TestCase):
                             "apps/mobile/qa/ios-gate-qr.yaml"], cwd=self.ROOT, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         plan = json.loads(r.stdout.strip().splitlines()[-1])
-        self.assertEqual(set(plan), {"parts", "broad", "ios", "journeys"})
+        # R-1099 12a task 1.3: "flows" and "specs" are added for the try-out plan; the robot's 4 keys stay.
+        self.assertEqual(set(plan), {"parts", "broad", "ios", "journeys", "flows", "specs"})
         self.assertIn("ios-gate-qr", plan["ios"])
 
     def test_flows_root_moves_the_root(self):

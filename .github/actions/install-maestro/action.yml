@@ -1,0 +1,26 @@
+# R-1099 12a A3.4 (task 3.5): the only place the Maestro version lives. Every workflow that runs Maestro (ios.yml,
+# qa-conditions.yml, qa-device.yml, qa-journeys.yml, store-shots.yml, watch-lock.yml) uses this action after its
+# checkout, so no run picks up a newer release by itself. A bump is a change of its own (this file is a lane file, so a
+# bump runs the samples). Pin 2.14.0: release cli-2.14.0, proved with `maestro check-syntax` by task 5.1 (probe run
+# 50345143065, 18 Dec 2026). scripts/ci/test_tool_pins.py keeps it so.
+name: Install Maestro (pinned)
+description: Installs the pinned Maestro CLI (3 tries), puts it on PATH and writes MAESTRO_VERSION_USED.
+inputs:
+  version:
+    description: Maestro CLI version (x.y.z)
+    required: false
+    default: "2.14.0"
+runs:
+  using: composite
+  steps:
+    # R-884 (T-05): 3 tries with a pause (a bad download is the cloud, not the app).
+    - name: Install Maestro ${{ inputs.version }}
+      shell: bash
+      run: |
+        for i in 1 2 3; do
+          curl -fLs "https://get.maestro.mobile.dev" | MAESTRO_VERSION="${{ inputs.version }}" bash && [ -x "$HOME/.maestro/bin/maestro" ] && break
+          echo "Maestro download failed (try $i); waiting 10 s"; sleep 10
+        done
+        [ -x "$HOME/.maestro/bin/maestro" ] || { echo "::error::CLOUD MACHINE: the Maestro download failed 3 times"; exit 1; }
+        echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+        echo "MAESTRO_VERSION_USED=$("$HOME/.maestro/bin/maestro" --version | tail -1)" >> "$GITHUB_ENV"

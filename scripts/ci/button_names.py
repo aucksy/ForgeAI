@@ -216,6 +216,28 @@ def _inner_words(text: str, el: dict) -> str | None:
     return m.group(1).strip() if m and m.group(1).strip() else None
 
 
+# R-1099 12a A6.3, Open from build (7): a label chosen by a condition, `{busy ? 'Removing…' : 'Remove demo data'}`.
+_CHOICE = r"""\{\s*[^{}?]*?\?\s*(['"`])([^'"`\n]{1,60})\1\s*:\s*(['"`])([^'"`\n]{1,60})\3\s*\}"""
+
+
+def _choice_words(text: str, el: dict) -> list[str]:
+    """The two sides of a choice label that is a tap control's label (accessibilityLabel, aria-label, label or
+    title = {c ? 'A' : 'B'}) or its words (right after the tag, or inside its first <Text>). Sides built from
+    ${...} are left out."""
+    sides = None
+    for name in ("accessibilityLabel", "aria-label", "label", "title"):
+        m = re.search(r"(?<![\w-])" + re.escape(name) + r"\s*=\s*" + _CHOICE, el["top"])
+        if m:
+            sides = (m.group(2), m.group(4))
+            break
+    if sides is None and not el["self"]:
+        rest = re.sub(r"^\s*(<Text\b[^>]*>)?", "", text[el["end"] + 1: el["end"] + 400])
+        m = re.match(r"\s*" + _CHOICE, rest)
+        if m:
+            sides = (m.group(2), m.group(4))
+    return [s for s in (sides or ()) if "${" not in s]
+
+
 def _accessible(el: dict) -> bool:
     a = el["top"]
     if re.search(r"(?<![\w-])accessible\s*=\s*\{\s*false\s*\}", a):
@@ -261,7 +283,8 @@ def controls(path: str, text: str, platform: str = "ios") -> list[dict]:
             inside = app == "phone" and platform == "ios" and any(_accessible(s) for s in stack)
             out.append({"app": app, "path": path, "line": el["line"], "end_line": el["end_line"], "tag": el["tag"],
                         "name": name, "label": label, "ios_hidden": inside and name is not None,
-                        "inside_accessible": inside, "start": el["start"], "end": el["end"], "attrs": a})
+                        "inside_accessible": inside, "start": el["start"], "end": el["end"], "attrs": a,
+                        "choice_labels": [] if label else _choice_words(text, el)})
         elif app == "phone" and platform == "ios" and name is not None and any(_accessible(s) for s in stack):
             out.append({"app": app, "path": path, "line": el["line"], "end_line": el["end_line"], "tag": el["tag"],
                         "name": name, "label": None, "ios_hidden": True, "not_a_control": True})
@@ -459,13 +482,13 @@ def check_changes(files: dict[str, str], added: dict[str, set[int]], corpus: str
 
 
 # ---------------------------------------------------------------------------------------------- whole-tree counts
-def app_files() -> list[Path]:
+def app_files(root: Path = ROOT) -> list[Path]:
     out = []
     for d in ("apps/mobile/src", "apps/mobile/app", "apps/dashboard/src", "apps/mobile/android/wear/src/main"):
-        base = ROOT / d
+        base = root / d
         if base.is_dir():
             for p in base.rglob("*"):
-                if p.is_file() and app_of(p.relative_to(ROOT).as_posix()):
+                if p.is_file() and app_of(p.relative_to(root).as_posix()):
                     out.append(p)
     return sorted(out)
 
@@ -509,18 +532,29 @@ def count_all(spec_corpus: str | None = None) -> dict[str, int]:
     return c
 
 
-def named_labels() -> dict[str, dict]:
-    """Phone words -> {'ids': names of controls with these words, 'unnamed': controls with them and no name}.
-    tap_lint.py refuses a new tap by words only when EVERY phone control with those words has a name."""
+def named_labels(root: Path = ROOT) -> dict[str, dict]:
+    """Phone words -> {'ids': names of controls with these words, 'unnamed': controls with them and no name,
+    'files': repo paths of the controls with these words (R-1099 12a A6.3, additive)}.
+    tap_lint.py refuses a new tap by words only when EVERY phone control with those words has a name.
+    root: the repo root (tests point it at a temp tree)."""
     out: dict[str, dict] = {}
-    for p in app_files():
-        rel = p.relative_to(ROOT).as_posix()
+    for p in app_files(root):
+        rel = p.relative_to(root).as_posix()
         if app_of(rel) != "phone":
             continue
         for k in controls(rel, p.read_text(encoding="utf-8", errors="replace")):
-            if k.get("not_a_control") or not k["label"]:
+            if k.get("not_a_control"):
                 continue
-            e = out.setdefault(k["label"], {"ids": set(), "unnamed": 0})
+            # Open from build (7), decided 19 Dec 2026: each side of a tap control's choice label counts as an
+            # UNNAMED control with those words, so R-874's "an unnamed control shares the words" rule clears it.
+            for side in k.get("choice_labels") or ():
+                e = out.setdefault(side, {"ids": set(), "unnamed": 0, "files": set()})
+                e["files"].add(rel)
+                e["unnamed"] += 1
+            if not k["label"]:
+                continue
+            e = out.setdefault(k["label"], {"ids": set(), "unnamed": 0, "files": set()})
+            e["files"].add(rel)
             if k["name"] in (None, "{expr}"):
                 e["unnamed"] += 1
             else:
