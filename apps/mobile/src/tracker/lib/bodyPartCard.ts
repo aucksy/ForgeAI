@@ -42,3 +42,21 @@ export const ROUTINES_FIRST_CAP = 3;
 export function routinesFirst(size: 'full' | 'short' | 'slim' | null, routines: number, active: boolean): boolean {
   return !active && size === 'short' && routines >= 2;
 }
+
+/**
+ * F438 (owner, 19 Dec 2026: "why its not symmetrical to Train by body part"): the card ends in 2 equal buttons side
+ * by side. Left, "Empty workout" (spoken "Start empty workout"): a workout with no exercises, at once, ticks or not.
+ * Right, "Next": greyed out until a tile is ticked, then it counts the ticked body parts. Member-words 19 Dec 2026
+ * ("Start empty" was refused: it cuts the word workout). PURE.
+ */
+export const EMPTY_WORKOUT_WORD = 'Empty workout';
+export const EMPTY_WORKOUT_SPOKEN = 'Start empty workout';
+
+export function nextLabel(ticked: number): string {
+  return ticked > 0 ? `Next (${ticked})` : 'Next';
+}
+
+export function nextSpoken(ticked: number): string {
+  if (!(ticked > 0)) return 'Next. Tick a body part first';
+  return ticked === 1 ? 'Next, 1 body part' : `Next, ${ticked} body parts`;
+}

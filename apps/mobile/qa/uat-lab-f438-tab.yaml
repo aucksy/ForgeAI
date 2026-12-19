@@ -6,6 +6,9 @@
 #  STEP=add    QA link qa-plan?routines=N&from=FROM writes N real-looking routines (QA builds only)
 #  STEP=shot   the Workout tab from its top: picture lab-tab-${TAG}
 #  STEP=open   a tap on "Train by body part": picture lab-tab-${TAG}-open, then closed again
+#  STEP=fullcard   owner 19 Dec ("why its not symmetrical"): a new member's full card with nothing ticked, its
+#                   2 equal buttons at the bottom, "Next" greyed (lab-tab-full-none-${TAG}); Chest ticked: "Next (1)"
+#                   lit (lab-tab-full-one-${TAG}); Chest unticked again
 #  STEP=picktiles  owner 19 Dec ("two rows of pills"): the row opens, Chest and Arms ticked (lab-tab-pick-tiles-${TAG}),
 #                   Next opens "Pick exercises" with its two pill rows (lab-tab-pick-rows-${TAG})
 #  STEP=pickgear   a tap on Dumbbell: every section keeps only dumbbell exercises (lab-tab-pick-dumbbell-${TAG})
@@ -275,3 +278,34 @@ appId: com.mettleup.app
           timeout: 3000
       # removed-check: the empty routine page steps went (main chat, 19 Dec 2026: not a bug, redesigned later)
       - takeScreenshot: lab-tab-pick-back-top-${TAG}
+- runFlow:
+    when:
+      true: ${STEP == 'fullcard'}
+    commands:
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-next"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: lab-tab-full-none-${TAG}
+      # The left button shows "Empty workout" but keeps the spoken name "Start empty workout", so the 40+ flows that
+      # tap "Start empty workout" still find it.
+      # in-view: it sits beside "Next", which sub-see-id just brought into view
+      - assertVisible:
+          id: "body-part-start-empty"
+          text: "Start empty workout"
+      - tapOn:
+          id: "body-part-chest"
+      # in-view: the button just under the tiles now counts the tick
+      - extendedWaitUntil:
+          visible: "Next \\(1\\)|Next, 1 body part"
+          timeout: 10000
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: lab-tab-full-one-${TAG}
+      - tapOn:
+          id: "body-part-chest"

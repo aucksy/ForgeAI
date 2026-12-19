@@ -1,8 +1,8 @@
 /**
  * F438 (part A, design D1): the body-part card on the Workout tab, where "Start empty workout" was.
  *  - Full: "Which body parts do you want to train?", 6 picture tiles (Chest, Back, Shoulders, Arms, Legs, Core;
- *    tick several), the "Next" button (greyed out until a tile is ticked; opens "Pick exercises"), and the link
- *    "Start empty workout" (R-436, exactly as before).
+ *    tick several), then 2 equal buttons side by side (owner, 19 Dec 2026): "Empty workout" (spoken "Start empty
+ *    workout", R-436's start) and "Next" (greyed out until a tile is ticked, then "Next (2)"; opens "Pick exercises").
  *  - Slim (members who start from routines, under Up next): one row "Pick body parts for a different workout"
  *    with a down arrow; a tap opens the full card in place (the row stays as its heading, the arrow turns up).
  *    It starts closed each time the tab is drawn anew; "Start empty workout" stays under the row.
@@ -11,12 +11,13 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { Icon, PrimaryButton } from '@/components/ui';
+import { GhostButton, Icon, PrimaryButton } from '@/components/ui';
 import { tap } from '@/lib/haptics';
 import { accentTint } from '@/theme/tint';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import type { BodyFigure } from '../catalog/bodyMapPaths';
+import { EMPTY_WORKOUT_SPOKEN, EMPTY_WORKOUT_WORD, nextLabel, nextSpoken } from '../lib/bodyPartCard';
 import { PART_LABEL, PART_ORDER, usePickStore, type Part } from '../store/pickStore';
 import { useTrackerPrefs } from '../store/trackerPrefsStore';
 import { BodyPartArt } from './BodyPartArt';
@@ -114,11 +115,34 @@ export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 's
   // One tile set and one link for every size, so each control is written (and named) once.
   const tileRow = (small: boolean) =>
     PART_ORDER.map((p) => <Tile key={p} part={p} figure={figure} checked={parts.includes(p)} onPress={onTile} small={small} testID={`body-part-${p}`} />);
+  // Only the slim row, still closed, keeps the plain link under it.
   const startLink = <StartEmptyLink onPress={onStartEmpty} testID="body-part-start-empty" />;
+  // F438 (owner, 19 Dec 2026: "why its not symmetrical"): every open card ends in 2 equal buttons side by side, the
+  // same height and the same round ends. Left: a workout with no exercises (no tick needed). Right: Next, greyed out
+  // until a tile is ticked, then counting the ticks.
+  const actions = (
+    <View style={{ flexDirection: 'row', gap: space.sm }}>
+      <View style={{ flex: 1 }}>
+        <GhostButton label={EMPTY_WORKOUT_WORD} accessibilityLabel={EMPTY_WORKOUT_SPOKEN} onPress={onStartEmpty} oneLine testID="body-part-start-empty" />
+      </View>
+      <View style={{ flex: 1 }}>
+        <PrimaryButton
+          label={nextLabel(parts.length)}
+          accessibilityLabel={nextSpoken(parts.length)}
+          disabled={parts.length === 0}
+          onPress={onNext}
+          oneLine
+          minHeight={50}
+          testID="body-part-next"
+        />
+      </View>
+    </View>
+  );
+  const hint = <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary }}>{SHORT_HINT}</Text>;
 
   if (size === 'closed') {
     // F438 lab (owner direction 19 Dec 2026): under the short routine list, one closed row; a tap opens the 6 small
-    // tiles, the hint (then Next) and "Start empty workout".
+    // tiles, the hint and the 2 buttons ("Empty workout", "Next").
     return (
       <View style={{ backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border }}>
         <Pressable
@@ -143,12 +167,8 @@ export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 's
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               {tileRow(true)}
             </View>
-            {parts.length > 0 ? (
-              <PrimaryButton label="Next" onPress={onNext} testID="body-part-next" />
-            ) : (
-              <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary }}>{SHORT_HINT}</Text>
-            )}
-            {startLink}
+            {hint}
+            {actions}
           </View>
         ) : null}
       </View>
@@ -156,27 +176,21 @@ export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 's
   }
 
   if (size === 'short') {
-    // F438 (owner yes 19 Dec 2026, board H53MTK8VaJbFKM5rvsyGa6): heading and "Start empty workout" on one row, 6 small
-    // tiles in 2 rows, and the hint until a tile is ticked; then the "Next" button takes the hint's place.
+    // F438 (owner yes 19 Dec 2026, board H53MTK8VaJbFKM5rvsyGa6; his "why its not symmetrical" the same day): the
+    // heading alone on one line, 6 small tiles in 2 rows, the hint, then the 2 equal buttons.
     return (
       <View
         style={{ backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, padding: space.md, gap: space.sm }}
         testID="body-part-short"
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <Text accessibilityRole="header" style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
-            {SHORT_HEADING}
-          </Text>
-          {startLink}
-        </View>
+        <Text accessibilityRole="header" style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
+          {SHORT_HEADING}
+        </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           {tileRow(true)}
         </View>
-        {parts.length > 0 ? (
-          <PrimaryButton label="Next" onPress={onNext} testID="body-part-next" />
-        ) : (
-          <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary }}>{SHORT_HINT}</Text>
-        )}
+        {hint}
+        {actions}
       </View>
     );
   }
@@ -186,7 +200,7 @@ export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 's
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         {tileRow(false)}
       </View>
-      <PrimaryButton label="Next" disabled={parts.length === 0} onPress={onNext} testID="body-part-next" />
+      {actions}
     </View>
   );
 
@@ -225,8 +239,7 @@ export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 's
             {HEADING}
           </Text>
         )}
-        {full ? tiles : null}
-        {startLink}
+        {full ? tiles : startLink}
       </View>
     </View>
   );
