@@ -325,6 +325,18 @@ def flow_texts(path: str, rev: str | None = None) -> list[str]:
     return out
 
 
+def code_plan_of_repo(name_status: str, fjson: dict) -> dict:
+    """Task 2.2/2.3: the `code` key for this diff; every unit and Worker test file is scanned (tryout_imports)."""
+    import tryout_imports
+    changed = [ln.split("\t")[-1] for ln in name_status.splitlines()
+               if "\t" in ln and ln.split("\t")[0][:1] in ("A", "M", "R")]
+    tests = [t for t in git("ls-files", "--", *UNIT_DIRS, "deploy/panel", "deploy/hq", "apps/hq/test",
+                            "scripts/watch", "scripts/backup").splitlines()
+             if is_unit_test(t) or WORKER_TEST.match(t)]
+    root = os.path.dirname(os.path.dirname(HERE))
+    return code_plan(changed, {t: tryout_imports.reached(t, root) for t in tests}, fjson)
+
+
 def main(argv: list[str]) -> int:
     import flows_to_check as F
     import land
@@ -387,6 +399,7 @@ def main(argv: list[str]) -> int:
         steps[path] = hunk_lines(git("diff", "-U0", f"{base}..{head}", "--", path))
     out["changed_steps"] = steps
     out["lane_changed"] = lane
+    out["code"] = code_plan_of_repo(name_status, fjson)
     for r in out["refused"]:
         print(f"{r['test']}: {r['why']}", file=sys.stderr)
     print(json.dumps(out))
