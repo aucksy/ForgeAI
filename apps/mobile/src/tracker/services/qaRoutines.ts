@@ -5,7 +5,7 @@
  */
 import type { DayType } from '@/types/models';
 
-import { createFolderWithRoutines, exerciseIdsByName, type NewRoutine } from '../db/folderRepo';
+import { createFolderWithRoutines, deleteFolder, exerciseIdsByName, listFolders, moveRoutine, type NewRoutine } from '../db/folderRepo';
 
 const SEED: { name: string; dayType: DayType; exercises: string[] }[] = [
   { name: 'Push Day', dayType: 'push', exercises: ['Barbell Bench Press', 'Incline Dumbbell Press', 'Overhead Press', 'Triceps Pushdown'] },
@@ -15,7 +15,7 @@ const SEED: { name: string; dayType: DayType; exercises: string[] }[] = [
   { name: 'Full Body', dayType: 'full', exercises: ['Deadlift', 'Barbell Squat', 'Barbell Bench Press', 'Seated Cable Row'] },
 ];
 
-/** Writes `count` seed routines, starting at seed `from` (0-4), into a folder "My plan". Returns how many. */
+/** Writes `count` seed routines, starting at seed `from` (0-4), into the one folder "My plan". Returns how many. */
 export async function seedQaRoutines(count: number, from = 0): Promise<number> {
   const start = Math.max(0, Math.min(SEED.length - 1, Math.floor(from) || 0));
   const pick = SEED.slice(start, start + Math.max(1, Math.floor(count) || 1));
@@ -29,6 +29,14 @@ export async function seedQaRoutines(count: number, from = 0): Promise<number> {
       .filter((id): id is string => typeof id === 'string')
       .map((exerciseId) => ({ exerciseId, sets: 3, repMin: 8, repMax: 12 })),
   }));
-  await createFolderWithRoutines('My plan', routines);
+  // One "My plan" folder for every call (lab round 2): a 2nd call moves its routines into the first folder,
+  // so the pictures never show two folders with the same name.
+  const first = (await listFolders()).find((f) => f.name === 'My plan');
+  const made = await createFolderWithRoutines('My plan', routines);
+  if (first) {
+    const fresh = (await listFolders()).find((f) => f.id === made);
+    for (const r of fresh?.routines ?? []) await moveRoutine(r.id, first.id);
+    await deleteFolder(made);
+  }
   return n;
 }

@@ -81,6 +81,10 @@ import { REP_RANGE_CHOICES } from '@/tracker/services/targetChoices';
 import { tell } from '@/lib/tell';
 import { BubbleRoom } from '@/components/BubbleRoom';
 
+/** R-1088 (member-words, 19 Dec 2026): a new routine's empty message names the routine, never "no exercises". */
+const ROUTINE_EMPTY_TITLE = 'This routine is empty';
+const ROUTINE_EMPTY_BODY = 'Pick one or more exercises to add to this routine.';
+
 const cap = (s: string): string => (s.length === 0 ? s : s.charAt(0).toUpperCase() + s.slice(1));
 const clamp = (n: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, n));
 
@@ -355,6 +359,12 @@ export default function RoutineEditorScreen() {
     });
   };
 
+  /** Opens the exercise list for this routine (keeps a pending rename first). */
+  const onAddExercise = (): void => {
+    commitName(); // persist a pending rename before we leave the field
+    router.push(`/routines/add-exercise?dayId=${id}`);
+  };
+
   /** RP-08: the copy goes where the member picks ("My routines" first, the plan last). */
   const onDuplicate = (): void => {
     void listFolders()
@@ -564,11 +574,31 @@ export default function RoutineEditorScreen() {
 
           {/* exercises */}
           {routine.exercises.length === 0 ? (
-            <EmptyState
-              icon="dumbbell"
-              title="No exercises yet"
-              body="Add exercises to build this routine."
-            />
+            // R-1088 (19 Dec 2026): a new routine opened with a big "No exercises yet" (read as "the app has no
+            // exercises") and its "Add exercise" button cut in half by the round Help button at the bottom edge.
+            // The empty message now names this routine and holds the button itself, high on the page.
+            <View
+              testID="routines-empty"
+              style={{
+                backgroundColor: color.surface,
+                borderRadius: radius.lg,
+                borderWidth: 1,
+                borderColor: color.border,
+                padding: space.lg,
+                gap: space.md,
+              }}
+            >
+              <Text
+                accessibilityRole="header"
+                style={{ fontFamily: type.heading, fontSize: type.size.h3, color: color.ink, textAlign: 'center' }}
+              >
+                {ROUTINE_EMPTY_TITLE}
+              </Text>
+              <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkMuted, textAlign: 'center' }}>
+                {ROUTINE_EMPTY_BODY}
+              </Text>
+              <PrimaryButton label="Add exercise" icon="plus" onPress={onAddExercise} testID="routines-empty-add-exercise" />
+            </View>
           ) : (
             <View style={{ gap: space.md }}>
               {routine.exercises.map((pe, index) => (
@@ -762,14 +792,10 @@ export default function RoutineEditorScreen() {
             </View>
           )}
 
-          <GhostButton
-            label="Add exercise"
-            icon="plus"
-            onPress={() => {
-              commitName(); // persist a pending rename before we leave the field
-              router.push(`/routines/add-exercise?dayId=${id}`);
-            }}
-          />
+          {/* R-1088: with no exercises, the empty message above holds this button. */}
+          {routine.exercises.length > 0 ? (
+            <GhostButton label="Add exercise" icon="plus" onPress={onAddExercise} testID="routines-add-exercise" />
+          ) : null}
 
           <View style={{ gap: space.md, marginTop: space.sm }}>
             <PrimaryButton

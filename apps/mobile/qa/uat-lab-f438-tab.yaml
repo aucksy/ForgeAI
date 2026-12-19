@@ -6,6 +6,9 @@
 #  STEP=add    QA link qa-plan?routines=N&from=FROM writes N real-looking routines (QA builds only)
 #  STEP=shot   the Workout tab from its top: picture lab-tab-${TAG}
 #  STEP=open   a tap on "Train by body part": picture lab-tab-${TAG}-open, then closed again
+#  STEP=empty  R-1088 #2: "New routine" opens an empty routine page: picture lab-tab-empty-${TAG} from its top
+#  STEP=emptyshot  the same page again (after the runner makes the screen 360 x 640): lab-tab-empty-${TAG}
+#  STEP=emptydel   the page's menu deletes that empty routine, so the next pictures keep their routine count
 # Pictures lab-tab-*.png. STEP is passed by the runner (-e STEP=...), no default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -193,3 +196,76 @@ appId: com.mettleup.app
       - takeScreenshot: lab-tab-${TAG}-open
       - tapOn:
           id: "body-part-closed"
+- runFlow:
+    when:
+      true: ${STEP == 'empty'}
+    commands:
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^New routine$"
+      - tapOn: "^New routine$"
+      # in-view: the new routine's page opens at its top; the empty message sits under the day type chips
+      - extendedWaitUntil:
+          visible: "^This routine is empty$"
+          timeout: 20000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^This routine is empty$'
+      # in-view: R-1088 #2, the point of the fix: the empty message's own button shows with no scroll
+      - assertVisible:
+          id: "routines-empty-add-exercise"
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: lab-tab-empty-${TAG}
+- runFlow:
+    when:
+      true: ${STEP == 'emptyshot'}
+    commands:
+      # in-view: the same page, drawn again at the new screen size
+      - extendedWaitUntil:
+          visible: "^This routine is empty$"
+          timeout: 20000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^This routine is empty$'
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - takeScreenshot: lab-tab-empty-${TAG}
+- runFlow:
+    when:
+      true: ${STEP == 'emptydel'}
+    commands:
+      - tapOn:
+          id: "routines-more-for-this-routine"
+      # in-view: the routine's menu opens as a sheet from the bottom
+      - extendedWaitUntil:
+          visible: "^Delete routine$"
+          timeout: 10000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Delete routine$'
+      - tapOn: "^Delete routine$"
+      # in-view: the question is a pop-up and its title is at its top
+      - extendedWaitUntil:
+          visible: 'Delete routine\?'
+          timeout: 10000
+      - tapOn: "^Delete$"
+      # in-view: the page closes back to the Workout tab at its top
+      - extendedWaitUntil:
+          visible: "^Routines$"
+          timeout: 20000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Routines$'
