@@ -3513,12 +3513,12 @@ part_ulabtab() {
   uat_flow ulabtab_setup uat-lab-f438-tab.yaml -e STEP=setup || rc=1
   lab_tab_shots() {  # $1 = tag; pictures at his size, then at 360 x 640
     uat_flow ulabtab_$1 uat-lab-f438-tab.yaml -e STEP=shot -e TAG=$1-800 || rc=1
-    [ "$2" = open ] && { uat_flow ulabtab_$1o uat-lab-f438-tab.yaml -e STEP=open -e TAG=$1-800 || rc=1; }
+    [ "${2:-}" = open ] && { uat_flow ulabtab_$1o uat-lab-f438-tab.yaml -e STEP=open -e TAG=$1-800 || rc=1; }
     adb shell wm size 1080x1920 >/dev/null 2>&1 || true
     log "LAB TAB $1 small: screen $(adb shell wm size | tr -d '\r' | tail -1), density $(adb shell wm density | tr -d '\r' | tail -1)"
     sleep 3
     uat_flow ulabtab_$1s uat-lab-f438-tab.yaml -e STEP=shot -e TAG=$1-640 || rc=1
-    [ "$2" = open ] && { uat_flow ulabtab_$1so uat-lab-f438-tab.yaml -e STEP=open -e TAG=$1-640 || rc=1; }
+    [ "${2:-}" = open ] && { uat_flow ulabtab_$1so uat-lab-f438-tab.yaml -e STEP=open -e TAG=$1-640 || rc=1; }
     adb shell wm size reset >/dev/null 2>&1 || true
     sleep 3
   }
