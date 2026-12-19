@@ -27,14 +27,14 @@ const SLIM_LINE = 'Pick body parts for a different workout';
 const SHORT_HEADING = 'Train by body part';
 const SHORT_HINT = 'Tick one or more body parts, then tap Next.';
 
-function Tile({ part, figure, checked, onPress, small = false }: { part: Part; figure: BodyFigure; checked: boolean; onPress: (p: Part) => void; small?: boolean }) {
+function Tile({ part, figure, checked, onPress, small = false, testID }: { part: Part; figure: BodyFigure; checked: boolean; onPress: (p: Part) => void; small?: boolean; testID: string }) {
   return (
     <Pressable
       onPress={() => onPress(part)}
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
       accessibilityLabel={PART_LABEL[part]}
-      testID={`body-part-${part}`}
+      testID={testID}
       style={({ pressed }) => ({
         flexBasis: '30%',
         flexGrow: 1,
@@ -84,13 +84,13 @@ function Tile({ part, figure, checked, onPress, small = false }: { part: Part; f
   );
 }
 
-function StartEmptyLink({ onPress }: { onPress: () => void }) {
+function StartEmptyLink({ onPress, testID }: { onPress: () => void; testID: string }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel="Start empty workout"
-      testID="body-part-start-empty"
+      testID={testID}
       style={({ pressed }) => ({ minHeight: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}
     >
       <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accentBright }}>Start empty workout</Text>
@@ -109,6 +109,10 @@ export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 's
     togglePart(p);
   };
   const full = size === 'full' || open;
+  // One tile set and one link for every size, so each control is written (and named) once.
+  const tileRow = (small: boolean) =>
+    PART_ORDER.map((p) => <Tile key={p} part={p} figure={figure} checked={parts.includes(p)} onPress={onTile} small={small} testID={`body-part-${p}`} />);
+  const startLink = <StartEmptyLink onPress={onStartEmpty} testID="body-part-start-empty" />;
 
   if (size === 'short') {
     // F438 (owner yes 19 Dec 2026, board H53MTK8VaJbFKM5rvsyGa6): heading and "Start empty workout" on one row, 6 small
@@ -122,12 +126,10 @@ export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 's
           <Text accessibilityRole="header" style={{ flex: 1, fontFamily: type.heading, fontSize: type.size.h3, color: color.ink }}>
             {SHORT_HEADING}
           </Text>
-          <StartEmptyLink onPress={onStartEmpty} />
+          {startLink}
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          {PART_ORDER.map((p) => (
-            <Tile key={p} part={p} figure={figure} checked={parts.includes(p)} onPress={onTile} small />
-          ))}
+          {tileRow(true)}
         </View>
         {parts.length > 0 ? (
           <PrimaryButton label="Next" onPress={onNext} testID="body-part-next" />
@@ -141,9 +143,7 @@ export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 's
   const tiles = (
     <View style={{ gap: space.md }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        {PART_ORDER.map((p) => (
-          <Tile key={p} part={p} figure={figure} checked={parts.includes(p)} onPress={onTile} />
-        ))}
+        {tileRow(false)}
       </View>
       <PrimaryButton label="Next" disabled={parts.length === 0} onPress={onNext} testID="body-part-next" />
     </View>
@@ -185,7 +185,7 @@ export function BodyPartCard({ size, onNext, onStartEmpty }: { size: 'full' | 's
           </Text>
         )}
         {full ? tiles : null}
-        <StartEmptyLink onPress={onStartEmpty} />
+        {startLink}
       </View>
     </View>
   );

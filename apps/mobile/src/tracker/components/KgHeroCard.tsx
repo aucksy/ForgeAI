@@ -53,7 +53,6 @@ export function KgHeroCard({
           adjustsFontSizeToFit
           minimumFontScale={0.6}
           style={{ fontFamily: type.displaySemi, fontSize: type.size.hero, color: ink, marginTop: 2 }}
-          testID="kg-hero-big"
         >
           {hero.big}
         </Text>
