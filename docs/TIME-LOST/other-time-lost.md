@@ -8,7 +8,10 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - Red CI 50672174237 (TF-188, PROCESS): my F438 merge took F438's whole GATE_PARTS line and brought back 'utour'
   (removed by 1a); 1a's test caught it. About 15 min of CI, no owner time. Fix 1c0b9d416. Stage fix: when a merge takes one
   side's list line, diff it against the other side's removals before committing.
-- No red phone run that day: lab runs 50655215015 and 50672288770 and iPhone 50655245448 passed. Real bug found by the
+- Red whole run 50655137858 (TF-189, WRONG_TEST, ~35 min): 6 old checks behind F438 and 1a changes (finish line
+  without kg, join-box words); 1 suspected small app fault (Keep going cut in a narrow split-screen window). Sent to
+  F438 and 1a. Stops next time: each change runs flows_to_check.py --parts for its diff in its own lab round.
+- Lab and iPhone runs: lab runs 50655215015 and 50672288770 and iPhone 50655245448 passed. Real bug found by the
   proof check, not by him: on Android the desk-ask card lost its first words after the notification question (fixed 73a6fe7ff).
 
 ## 21 Dec 2026: cloud slots full; journeys first, testing chat (R-1099)
