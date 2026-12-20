@@ -486,5 +486,60 @@ class LongScripts(unittest.TestCase):
         self.assertTrue(out.strip().endswith("END"), out[-400:])
 
 
+
+class TryoutGateBeforePush(unittest.TestCase):
+    """R-1099 12a A4.4 (task 4.9): a land/, preview/ or main push whose new, changed or affected test has no clean
+    try-out is stopped here (tryout_gate.prepush; the plan and the store are fakes)."""
+    SHA = "c" * 40
+
+    def push(self, ref, miss=(), scopes=None):
+        import contextlib
+        import io
+        from unittest import mock
+        import test_faults
+        import tryout_gate
+
+        def fake_git(*args, **kw):
+            if args[:1] == ("merge-base",):
+                return A
+            if args[:2] == ("rev-parse", "HEAD"):
+                return self.SHA
+            if args[:1] == ("diff",):
+                return "apps/mobile/qa/x.yaml"
+            return ""
+
+        def evaluate(base, head, scope, root=None):
+            if scopes is not None:
+                scopes.append(scope)
+            return [], [e for e in miss if scope == "all" or e["kind"] not in ("android", "ios")]
+        buf = io.StringIO()
+        with mock.patch.object(pf, "git", fake_git), mock.patch.object(pf, "unknown_hold", lambda *a: None), \
+                mock.patch.object(test_faults, "load", lambda *a, **k: []), \
+                mock.patch.object(pf, "cached", lambda k: True), mock.patch.object(pf, "cache_key", lambda *a, **k: "k"), \
+                mock.patch.object(pf, "run_alone", lambda *a: ([], [])), mock.patch.object(pf, "remember", lambda k: None), \
+                mock.patch.object(tryout_gate, "evaluate", evaluate), contextlib.redirect_stdout(buf):
+            code = pf.check_push({"sha": self.SHA, "ref": ref, "remote_sha": ZERO}, sys.executable, "", fetch=False)
+        return code, buf.getvalue()
+
+    FLOW = {"name": "uf438a", "test": "apps/mobile/qa/uat-rel-f438a-pick.yaml", "kind": "android"}
+    UNIT = {"name": "apps/mobile/test/a.test.ts", "test": "apps/mobile/test/a.test.ts", "kind": "unit"}
+
+    def test_a_land_push_with_a_new_flow_and_no_record_is_stopped(self):
+        code, out = self.push("refs/heads/land/x", [self.FLOW])
+        self.assertEqual(code, 1, out)
+        self.assertIn("REFUSED (try-out): uf438a has no clean try-out for this version. Push this branch to lab/x and "
+                      "wait for 'clean'.", out)
+
+    def test_a_preview_push_checks_code_only(self):
+        scopes = []
+        code, out = self.push("refs/heads/preview/x", [self.FLOW], scopes)
+        self.assertEqual((code, scopes), (0, ["code"]), out)
+
+    def test_a_preview_push_with_a_new_unit_test_and_no_record_is_stopped(self):
+        code, out = self.push("refs/heads/preview/x", [self.UNIT])
+        self.assertEqual(code, 1, out)
+        self.assertIn("REFUSED (try-out): apps/mobile/test/a.test.ts has no clean try-out", out)
+
+
 if __name__ == "__main__":
     unittest.main()
