@@ -41,6 +41,8 @@ export const ScreenBottomHeld = createContext(false);
  * page scrolls down just enough that the whole opened part shows (lib/screenBottom.ts revealScrollBy). Null on a
  * page that does not scroll.
  */
+/** F438: the longest a reveal waits for the page to take its new length. */
+export const REVEAL_WAIT_MS = 300;
 export const ScreenReveal = createContext<((node: View | null) => void) | null>(null);
 
 /**
@@ -164,9 +166,9 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
   const scrollRef = useRef<ScrollView>(null);
   const frameRef = useRef<View>(null);
   const offsetY = useRef(0);
-  const reveal = useCallback((node: View | null) => {
+  const revealNow = useCallback((node: View) => {
     const frame = frameRef.current;
-    if (!node || !frame) return;
+    if (!frame) return;
     frame.measureInWindow((_fx, fy, _fw, fh) => {
       node.measureInWindow((_x, y, _w, h) => {
         const by = revealScrollBy({ boxTop: y, boxBottom: y + h, viewTop: fy + insets.top, viewBottom: fy + fh, margin: space.md });
@@ -174,6 +176,22 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
       });
     });
   }, [insets.top, reduced]);
+  // F438 build (20 Dec 2026, phone run 50578950882, 7 routines): the opened card was the page's last box, and a
+  // scroll asked for at once was stopped at the page's OLD end (the page had not taken its new length yet), so the
+  // 2 buttons stayed cut. The scroll now waits for the new length (onContentSizeChange), or 300 ms at most.
+  const pendingReveal = useRef<{ node: View; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const runPendingReveal = useCallback(() => {
+    const p = pendingReveal.current;
+    if (!p) return;
+    pendingReveal.current = null;
+    clearTimeout(p.timer);
+    revealNow(p.node);
+  }, [revealNow]);
+  const reveal = useCallback((node: View | null) => {
+    if (!node) return;
+    if (pendingReveal.current) clearTimeout(pendingReveal.current.timer);
+    pendingReveal.current = { node, timer: setTimeout(runPendingReveal, REVEAL_WAIT_MS) };
+  }, [runPendingReveal]);
 
   return (
     <View ref={frameRef} style={{ flex: 1, backgroundColor: color.bg }}>
@@ -185,6 +203,7 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
             offsetY.current = e.nativeEvent.contentOffset.y;
           }}
           scrollEventThrottle={32}
+          onContentSizeChange={runPendingReveal}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
