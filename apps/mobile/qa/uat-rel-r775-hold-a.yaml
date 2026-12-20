@@ -9,6 +9,7 @@
 appId: com.mettleup.app
 ---
 - runFlow: xc-sub-back-to-tabs.yaml
+# still right because: sub-workout-fresh.yaml opens the closed "Train by body part" row before this "Start empty workout".
 - runFlow: sub-workout-fresh.yaml
 - runFlow:
     file: sub-see.yaml

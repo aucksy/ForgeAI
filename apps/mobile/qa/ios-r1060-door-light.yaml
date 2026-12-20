@@ -54,11 +54,11 @@ appId: com.mettleup.app
 # in-view: the top of the first page after the welcome
 # F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
 - scrollUntilVisible:
-    element: "Start empty workout|Up next: .*|^Join your gym$"
+    element: "Start empty workout|Train by body part|Up next: .*|^Join your gym$"
     timeout: 15000
     optional: true
 - extendedWaitUntil:
-    visible: "Start empty workout|Up next: .*|^Join your gym$"
+    visible: "Start empty workout|Train by body part|Up next: .*|^Join your gym$"
     timeout: 60000
 # The QA stand-in answer lives in memory only, so it is set after the start above.
 - openLink: "mettleup://qa-plan?find=none"

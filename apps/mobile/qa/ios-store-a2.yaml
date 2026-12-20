@@ -96,11 +96,11 @@ appId: com.mettleup.app
 # in-view: the Workout tab just opened at its top, where Up next sits.
 # F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
 - scrollUntilVisible:
-    element: 'Up next: Push Day.*|Start empty workout'
+    element: 'Up next: Push Day.*|Start empty workout|Train by body part'
     timeout: 15000
     optional: true
 - extendedWaitUntil:
-    visible: 'Up next: Push Day.*|Start empty workout'
+    visible: 'Up next: Push Day.*|Start empty workout|Train by body part'
     timeout: 90000
 # The Up next card's muscle tips (R-482) load a moment after the card, one muscle at a time: put each away,
 # as a member who trains them elsewhere would (store-a.yaml).

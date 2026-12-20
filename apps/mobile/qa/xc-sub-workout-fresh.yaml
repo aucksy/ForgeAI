@@ -14,6 +14,31 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 15000
     optional: true
+# F438 plan B (TF-174), as sub-open-body-row.yaml: with saved routines "Start empty workout" sits inside the closed
+# "Train by body part" row. Stop at whichever comes first (the button, an open workout or that row), then open a SHUT
+# row once. A no-op on an app without the row (xc-1-old-seed's released app).
+- runFlow:
+    when:
+      notVisible: "Start empty workout|Resume workout"
+    commands:
+      - scrollUntilVisible:
+          element: "Start empty workout|Resume workout|Train by body part"
+          centerElement: true
+          timeout: 15000
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: "body-part-closed"
+            notVisible:
+              id: "body-part-chest"
+          commands:
+            - tapOn:
+                id: "body-part-closed"
+            # in-view: the opened card scrolls itself so its 2 buttons show (F438 10.11)
+            - extendedWaitUntil:
+                visible: "Start empty workout"
+                timeout: 10000
 # 0.78.0 round (15 Nov 2026), as sub-workout-fresh.yaml since 4 Nov: cards above "Up next" (the "New in this
 # version" card after an update) can push the button below the edge.
 - runFlow:

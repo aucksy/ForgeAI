@@ -66,16 +66,16 @@ appId: com.mettleup.app
 # A join already lands on the Workout tab: wait for it first and tap the tab only when it is not there.
 # F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
 - scrollUntilVisible:
-    element: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
+    element: "Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part"
     timeout: 15000
     optional: true
 - extendedWaitUntil:
-    visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
+    visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part"
     timeout: 10000
     optional: true
 - runFlow:
     when:
-      notVisible: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
+      notVisible: "Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part"
     commands:
       - tapOn:
           text: "^Workout$"
@@ -83,14 +83,14 @@ appId: com.mettleup.app
           optional: true
 # F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
 - scrollUntilVisible:
-    element: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
+    element: "Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part"
     timeout: 15000
     optional: true
 - extendedWaitUntil:
-    visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
+    visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part"
     timeout: 30000
     optional: true  # then sub-see
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Up next: .*|Done: .*|Workout in progress|Start empty workout'
+      FIND: 'Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part'

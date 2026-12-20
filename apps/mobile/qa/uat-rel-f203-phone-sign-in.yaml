@@ -520,7 +520,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
+      FIND: "Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part"
 - assertNotVisible: "Step 1 of [23]"
 - assertNotVisible: "Gym code ${CODE}"
 - assertNotVisible: "^Join gym$"

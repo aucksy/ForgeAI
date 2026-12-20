@@ -8,6 +8,7 @@
 appId: com.mettleup.app
 ---
 - runFlow: gate-demo.yaml
+# still right because: sub-workout-fresh.yaml opens the closed "Train by body part" row before this "Start empty workout"; no done-card name is read.
 - runFlow: sub-workout-fresh.yaml
 - runFlow:
     file: sub-see.yaml

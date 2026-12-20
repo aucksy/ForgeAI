@@ -90,6 +90,7 @@ appId: com.mettleup.app
     timeout: 120000
 - runFlow: xc-sub-back-to-tabs.yaml
 - takeScreenshot: xc1-00-old-onboarded
+# still right because: its workouts start through xc-sub-bench.yaml and xc-sub-workout-fresh.yaml, which opens the closed "Train by body part" row; no done-card name is read.
 # ---------------------------------------------------------------- 2 workouts
 - runFlow:
     file: xc-sub-bench.yaml
