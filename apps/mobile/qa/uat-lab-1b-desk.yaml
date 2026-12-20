@@ -109,6 +109,12 @@ appId: com.mettleup.app
 # NEGATIVE (2b, R-1103 #5): never "Try again" on a sent request.
 # in-view: the asked card is short; its one button is in view (sub-see above)
 - assertNotVisible: "^Try again$"
+# 1b proof find (21 Dec 2026): Android's question brought the app back to the front, and that read swapped these
+# first words for the not-yet line before she read them. Only her tap on Refresh may show the not-yet line.
+# in-view: the asked card is short; its lines sit above Refresh (sub-see above)
+- assertVisible: "^We sent your name and number to the .* desk\\.$"
+# in-view: the same short card
+- assertNotVisible: "^The desk has not replied yet.*"
 - takeScreenshot: rel-1b-2b-03-request-sent-refresh
 - tapOn: "^Refresh$"
 # in-view: the same short card, read again in place (the button does not move)
@@ -119,6 +125,8 @@ appId: com.mettleup.app
 - assertVisible: "^Request sent to ${TGYM}$"
 # in-view: the same short card after its fresh read
 - assertNotVisible: "^Try again$"
+# in-view: the same short card after its fresh read: her tap answers with the not-yet line
+- assertVisible: "^The desk has not replied yet\\. You will see it here as soon as they do\\.$"
 # NEGATIVE (3a): Android asks once, not again on Refresh.
 # in-view: Android's question would cover the whole screen
 - assertNotVisible: '.*send you notifications.*'

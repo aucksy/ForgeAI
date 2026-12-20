@@ -252,7 +252,8 @@ describe('R-1055 rows 1-5 wired on the not-on-list card (source checks; both pho
     // NEGATIVE: a come-back never starts a WhatsApp check.
     expect(fn).not.toMatch(/startCheck|startVerify|openWhatsApp/);
     const v = src('shop/VerifyMembership.tsx');
-    expect(v).toContain('if (isComeBack(prev, next)) void readComeBack();');
+    // 1b proof find (21 Dec 2026): the app coming back by itself reads as 'appFront' (keeps the sent lines).
+    expect(v).toContain("if (isComeBack(prev, next)) void readComeBack('appFront');");
   });
   it('Request sent card: title, the two lines, Continue; no "Become a member" there (no double payment)', () => {
     const v = src('shop/VerifyMembership.tsx');

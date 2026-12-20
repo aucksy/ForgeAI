@@ -106,7 +106,8 @@ on other branches, 17 Dec).
 - E9 "Try again" (F400): label "Trying again…" and disabled while `apiDeskRead` runs; 'in' -> `onFound`; 'waiting' ->
   the line "The desk has not replied yet. You will see it here as soon as they do." (replaces
   COME_BACK_WORDS.deskNotYet); 'declined' -> E11; 'offline' -> COME_BACK_WORDS.offline. A second tap while busy does
-  nothing. Each tap reads again. 'notSent' (no request: closed, expired, or an old WhatsApp-flow mark) -> the
+  nothing. Each tap reads again. Only a tap shows the not-yet line: when the app comes back to the front by itself
+  (for example after Android's notification question) the read keeps the sent lines (1b proof find, 21 Dec 2026). 'notSent' (no request: closed, expired, or an old WhatsApp-flow mark) -> the
   not-on-list card again with "Ask the desk to add me" (review A5).
 - E10 Back (F426, review A8): in WelcomeScreen (the only screen that calls `backPressAction`, WelcomeScreen.tsx:781),
   `backPressAction` answers a new action 'form' for step 'notOnList' in hosts 'joinW' and 'back' (this covers the
