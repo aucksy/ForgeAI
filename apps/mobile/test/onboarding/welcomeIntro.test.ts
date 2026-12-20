@@ -87,10 +87,10 @@ describe('the approved words (design-welcome canvas, 15 Nov 2026), word for word
     expect(INTRO_SLIDES.beat).toEqual({
       key: 'beat',
       eyebrow: 'Consistent progress requires accurate tracking.',
-      title: 'Beat your last workout',
-      body: 'Log every set. Our own progression engine gives each set a target, a little above last time. Progressive overload, done for you.',
+      title: 'Beat your previous workout',
+      body: 'Log every set. Our own progression engine gives each set a target, a little above your previous workout. Progressive overload, done for you.',
     });
-    expect(BEAT_CARD.targetHead).toBe("TODAY'S TARGET");
+    expect(BEAT_CARD.targetHead).toBe('TARGET');
     expect(BEAT_CARD.previousHead).toBe('PREVIOUS');
     expect(BEAT_CARD.caption).toBe('A little more, week after week');
   });

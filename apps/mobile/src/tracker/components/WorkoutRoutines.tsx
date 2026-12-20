@@ -443,7 +443,7 @@ export function WorkoutRoutines({
         after(() => {
           void askConfirm({
             title: `Stop following '${f.name}'?`,
-            body: 'Up next then comes from the routine you did last. Following it again starts its weeks from that day.',
+            body: 'Up next then comes from the routine you did most recently. Following it again starts its weeks from that day.',
             confirmLabel: 'Stop following',
           }).then((ok) => {
             if (ok) unfollowFolder(f.id).then(changed, failed('Could not save'));

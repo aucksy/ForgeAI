@@ -71,10 +71,10 @@ describe('a welcome restore that brings no profile', () => {
 
 describe('first-run words', () => {
   it('R-587: the intro says what the owner approved on the canvas (15 Nov 2026), with no banned word', () => {
-    // The approved design's own words: "Beat your last workout" and "a little above last time" (R-587 replaces the
+    // The approved design's own words: "Beat your previous workout" and "a little above your previous workout" (R-1112: the owner words rule) (R-587 replaces the
     // 1 Nov 2026 UAT rule for these screens; the example card's column still reads PREVIOUS, as the set line does).
     for (const s of Object.values(INTRO_SLIDES)) expect(usesBannedWord(`${s.eyebrow} ${s.title} ${s.body}`), s.key).toBe(false);
-    expect(INTRO_SLIDES.beat.title).toBe('Beat your last workout');
+    expect(INTRO_SLIDES.beat.title).toBe('Beat your previous workout');
   });
   it('the step lines are whole sentences with no app-only word', () => {
     const src = read('onboarding/components/WelcomeScreen.tsx');

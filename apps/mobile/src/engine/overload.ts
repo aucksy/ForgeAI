@@ -66,7 +66,7 @@ export function computeOverloadTarget(input: {
       exercise.equipment === 'barbell'
         ? `First time on ${exercise.name} — start with the empty bar (20 kg) and own every rep.`
         : exercise.equipment === 'bodyweight'
-          ? `First time on ${exercise.name} — bodyweight only today, focus on clean controlled reps.`
+          ? `This is your first time on ${exercise.name} — use bodyweight only this workout and control every rep.`
           : `First time on ${exercise.name} — starting light at ${trimNum(startKg)} kg to groove the movement.`;
     return { ...base, last: null, targetWeightKg: startKg, reason, action: 'start' };
   }
@@ -90,7 +90,7 @@ export function computeOverloadTarget(input: {
     const repsList = lastSets.map((s) => s.reps).join(', ');
     const reason =
       lastS.topWeightKg <= 0
-        ? `You hit ${repsList} last session — time to add some load.`
+        ? `You hit ${repsList} in your previous workout — add some weight this workout.`
         : `You hit ${repsList} at ${trimNum(lastS.topWeightKg)} kg — time to move up.`;
     return { ...base, last, targetWeightKg: nextKg, reason, action: 'increase' };
   }
@@ -117,7 +117,7 @@ export function computeOverloadTarget(input: {
       ...base,
       last,
       targetWeightKg: dl,
-      reason: `Reps have slipped under ${target.repRangeMin} two sessions in a row — resetting to ${trimNum(dl)} kg to build back up stronger.`,
+      reason: `You did under ${target.repRangeMin} reps in 2 workouts in a row — the target is now ${trimNum(dl)} kg so you can build back up.`,
       action: 'deload',
     };
   }
@@ -157,7 +157,7 @@ export function computeOverloadTarget(input: {
       last,
       targetWeightKg: lastS.topWeightKg,
       targetRepsMin: Math.max(target.repRangeMin, chase),
-      reason: `Three sessions at ${trimNum(lastS.topWeightKg)} kg but the reps keep climbing — chase ${chase} today.`,
+      reason: `You did 3 workouts in a row at ${trimNum(lastS.topWeightKg)} kg and your reps went up — aim for ${chase} reps this workout.`,
       action: 'hold',
     };
   }
@@ -167,7 +167,7 @@ export function computeOverloadTarget(input: {
   const reason =
     lastS.topReps >= target.repRangeMax
       ? `Top set hit ${lastS.topReps} at ${trimNum(lastS.topWeightKg)} kg — bring every set to ${target.repRangeMax} and we add weight.`
-      : `Solid ${trimNum(lastS.topWeightKg)} kg × ${lastS.topReps} last time — same weight, push for ${chase} today.`;
+      : `You did a solid ${trimNum(lastS.topWeightKg)} kg × ${lastS.topReps} in your previous workout — keep the same weight and go for ${chase} reps this workout.`;
   return {
     ...base,
     last,

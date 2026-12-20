@@ -142,7 +142,7 @@ export function PhonePreview({
             {/* Up next */}
             <div style={{ marginTop: 14, background: p.color.surface, border: `1px solid ${alpha(p.color.accent, 0.45)}`, borderRadius: 18, padding: 14 }}>
               <div style={{ fontFamily: display, fontWeight: 600, fontSize: 15, fontStyle: italic }}>Up next: Push 1</div>
-              <div style={{ fontSize: 11, color: PHONE_INK.inkSecondary, marginTop: 3 }}>6 exercises · last done Mon</div>
+              <div style={{ fontSize: 11, color: PHONE_INK.inkSecondary, marginTop: 3 }}>6 exercises · previous: Mon</div>
               <div
                 style={{
                   marginTop: 12,

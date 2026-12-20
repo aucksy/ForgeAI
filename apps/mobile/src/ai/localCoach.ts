@@ -732,7 +732,7 @@ async function lastWorkoutReply(f: Flavour): Promise<LocalReply> {
   );
   const text = pick(
     f,
-    `Your last workout (${s.dateISO}, ${s.dayType}): ${countWord(s.exercises.length, 'exercise')}, ${countWord(setCount, 'set')}, ${cvol(s.totalVolumeKg)} lifted — ${names}.`,
+    `Your previous workout (${s.dateISO}, ${s.dayType}): ${countWord(s.exercises.length, 'exercise')}, ${countWord(setCount, 'set')}, ${cvol(s.totalVolumeKg)} lifted — ${names}.`,
     `Pichla workout (${s.dateISO}, ${s.dayType}): ${countWord(s.exercises.length, 'exercise')}, ${countWord(setCount, 'set')}, ${cvol(s.totalVolumeKg)} lifted — ${names}.`,
   );
   return {

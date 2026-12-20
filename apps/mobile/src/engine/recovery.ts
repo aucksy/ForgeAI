@@ -66,10 +66,10 @@ function buildNote(
   freshness: Freshness[],
 ): string {
   if (daysSince <= 0) {
-    return 'Session already banked today — food, water and sleep are the workout now.';
+    return 'Workout done — focus on food, water and sleep now.';
   }
   if (ratio !== null && ratio > 1.3) {
-    return `Volume is ${Math.round((ratio - 1) * 100)}% above your usual week — keep today sharp but short.`;
+    return `Weight lifted in the past 7 days is ${Math.round((ratio - 1) * 100)}% above your usual week — keep your next workout short and focused.`;
   }
   const stale = freshness.filter((m) => !m.fresh);
   switch (label) {
@@ -78,13 +78,13 @@ function buildNote(
     case 'good':
       return stale.length > 0
         ? `Recovery is on track — ${stale[0].muscleGroup} worked recently, so warm it up well.`
-        : 'Recovery is on track — attack the session as planned.';
+        : 'Recovery is on track — go ahead with your planned workout.';
     case 'moderate':
       return stale.length > 0
-        ? `Carrying some fatigue in ${listMuscles(stale)} — keep the intensity honest today.`
-        : 'Carrying a little fatigue — keep the intensity honest today.';
+        ? `A bit of tiredness in your ${listMuscles(stale)} — train at a steady effort in your next workout.`
+        : 'You are a little tired — train at a steady effort in your next workout.';
     default:
-      return 'Fatigue is high — a light session or full rest today will pay you back tomorrow.';
+      return 'Fatigue is high — take a light workout or a full rest day to recover.';
   }
 }
 
