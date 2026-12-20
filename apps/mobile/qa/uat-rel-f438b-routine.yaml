@@ -559,10 +559,14 @@ appId: com.mettleup.app
       - assertNotVisible:
           id: "first-routine-card-open"
       - takeScreenshot: rel-f438b-i1-new-member-no-guide
-      - runFlow:
-          file: sub-see-id.yaml
-          env:
-            FIND: "body-part-chest"
+      # Run 50523124479 try 1 (TF-033 type): a two-way look back up left the tile at the top edge, under the status
+      # bar (bounds y 0-243), and the tap hit the bar. Centre it while looking up.
+      - scrollUntilVisible:
+          element:
+            id: "body-part-chest"
+          direction: UP
+          centerElement: true
+          timeout: 20000
       - tapOn:
           id: "body-part-chest"
       - runFlow:
