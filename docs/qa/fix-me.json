@@ -976,6 +976,17 @@
    "sha": "248e3a690728faec0df6dcf742654106f97baf9d",
    "green_after": true,
    "why": "[qa] PART UATR1014O FAILED (uat-r1014-declined.yaml: part-uatr1014o.log, uatr1014o-failed.png, uatr1014o-hierarchy.json)"
+  },
+  {
+   "kind": "iphone",
+   "flow": "ios-full-workout.yaml",
+   "part": "ios-full-workout",
+   "date": "2026-12-20",
+   "run": 50607002039,
+   "red_run": 50607002039,
+   "sha": "1735ad35328c23ed5a3a383f65f38f0e20d97be9",
+   "green_after": true,
+   "why": "FLAKY ios-full-workout (group workout)"
   }
  ],
  "nights": [
@@ -1033,7 +1044,8 @@
    "50589018213.1",
    "50589605346.1",
    "50589613968.1",
-   "50589618818.1"
+   "50589618818.1",
+   "50607002039.1"
   ],
   "panel": [
    "49937445087.1",
@@ -1531,7 +1543,8 @@
    "50616992268.1",
    "50617306525.1",
    "50617428025.1",
-   "50621513483.1"
+   "50621513483.1",
+   "50621926797.1"
   ]
  }
 }
