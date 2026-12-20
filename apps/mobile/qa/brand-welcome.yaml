@@ -80,6 +80,7 @@ appId: com.mettleup.app
     visible: "Put .* on your home screen"
     timeout: 6000
     optional: true
+# removed-check: D7 (F423) moved the icon pop-up after the first finished workout; its words are checked in gymShortcut.test.ts
 # in-view: the pop-up is a short sheet over the app; nothing to scroll to
 - assertNotVisible: "Put .* on your home screen"
 - assertNotVisible: "^Add to home screen$"
@@ -140,6 +141,7 @@ appId: com.mettleup.app
     optional: true
 - takeScreenshot: br-w04a-settings-android-question
 - back
+# removed-check: 6 checks of the old step 3 pop-up went with D7 (F423); the Android question is still checked above
 - runFlow:
     file: sub-see.yaml
     env:

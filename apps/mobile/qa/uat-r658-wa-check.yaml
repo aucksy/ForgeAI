@@ -51,6 +51,7 @@ appId: com.mettleup.app
     text: "^Skip$"
     optional: true
 # R-1011: on Android the first screen signs in first (SignFirst).
+# removed-check: task 1.10 (L9) removed "Used MettleUp before? Bring back your workouts"; the phone screen opens by sub-phone-by-google.yaml
 - runFlow:
     file: sub-see-id.yaml
     env:
