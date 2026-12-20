@@ -992,7 +992,7 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       last result of a Playwright test is read (the round runs with --retries=0). `--code` works with or without a
       round folder and adds its records to `--json`.
 
-- [ ] 2.8 Wire jobs `code` and `journeys` in .github/workflows/qa-tryout.yml and run the code samples (proof: a
+- [x] 2.8 Wire jobs `code` and `journeys` in .github/workflows/qa-tryout.yml and run the code samples (proof: a
       real round's run id on lab/tryout-code; design A2.1, A2.6).
       Spec: "A try-out round runs the code tests a change touches" (every scenario); "The try-out lane proves itself
       on every change to it" (scenario "the samples on a lane change"). Rows: TF-003, TF-004, TF-012, TF-020,
@@ -1055,9 +1055,14 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       bad.sample.ts 2 failing, "planted case one" and "planted case two"; good.sample.mjs clean; bad.sample.mjs 2
       failing, "planted check one" and "planted check two" in one test ("two planted checks"). All four as expected.
       Round 3: run 50564772556 on 4cba78e2a, the push of apps/mobile/test/tryout-proof.test.ts (one type error
-      `const count: number = 'not a number'`, one failing case "planted failing case"). Still open: read that
-      round (the type error with file:line and the failing case in one report), then remove the file in the next
-      commit and delete lab/tryout-code.
+      `const count: number = 'not a number'`, one failing case "planted failing case"), green. Its report job's
+      step "Report, results and the lane check" printed, together: `apps/mobile/test/tryout-proof.test.ts:9: TS2322
+      Type 'string' is not assignable to type 'number'.` and `apps/mobile/test/tryout-proof.test.ts: 1 failing` with
+      `try-out proof planted failing case (no TZ, Asia/Kolkata, America/New_York): AssertionError: expected 'not a
+      number' to be 3` (scenarios "a new unit test never run alone" and "a type error in a new test" proven). The
+      removal commit (lab/tryout-code 2.8 "remove the planted proof test") was refused by the pre-push as behind
+      main; lab/tryout-code was then deleted, so the planted file left with the branch and never reached main.
+      The 3 run ids: 50557563678 (round 1), 50562214816 (round 2), 50564772556 (round 3).
 
 - [ ] 2.9 Replays of the code selection rows through tryout_plan.py: TF-016, TF-028, TF-060, TF-081, TF-094; proof:
       the replay record written under this task (row, run, base, head, the test or journey the plan printed).
@@ -1807,7 +1812,13 @@ with no network.
       error; NewFlowNoRetry 4 failures and 1 error, its still-works case already green; NewFlowsNoRetry 1 failure
       and 3 errors), green 5cbc767a9 (test_new_flows 5 OK, test_qa_label 92 OK, test_tryout_workflow 43 OK; also
       test_ios_switches, test_tryout_copy, test_tool_pins, test_tryout_ios OK; bash -n of run-device-qa.sh clean;
-      `qa_label.py no-retry-check` clean). Rebased on main as a7e74db28 (the 4.10 green). Build choices (the safer
+      `qa_label.py no-retry-check` clean). Rebased on main as a7e74db28 (the 4.10 green), later b6337506a (red) and
+      587ad3eff (green) after a second rebase. Two more commits came from the pre-push hook: 3f381c25d
+      (test_phone_gate RoundParts counted 3 red u-part ends; the new NO RETRY line is the 4th, and
+      phone_gate.UPART_RED already reads it as red) and ee659c82d (test_tryout_results.py took 105 s alone on
+      this laptop, over the hook's 120 s inside the hook: its starting repo is now built once and copied per case,
+      67 s, 37 OK, no case changed). The whole Android try-out round: run 50570535760 on lab/r1099-12a-gate
+      (ee659c82d; plan whole_android true, lane_changed true). Build choices (the safer
       side each time): new_flows.py prints an empty line on any error (the step never stops a phone run; today's
       tries stay); `--ios` asks tryout_plan.py `--no-history` for its ios_flows; a red job with `QA_NEW_PARTS:`
       set and no `PART <U> FAILED` line does not re-run; the last `QA_NEW_PARTS:` / `IOS_NEW_FLOWS:` line counts;
