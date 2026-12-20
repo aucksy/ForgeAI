@@ -76,3 +76,4 @@ hold).
 - 4.3: `python scripts/ci/test_faults.py check` printed ok.
 
 ## Open from build
+- [ ] 4.5 (proof: try-out round on lab/previous-held, then a phone round on main; crash scan clean) apps/mobile/qa/uat-f443-feedback-voice.yaml, run by part u878 after the photo flow: the feedback page's voice recorder is made, used and let go (page opened 3 times, a recording left mid-way, a force stop) with no F443 line. The QA emulator has no sound input (-noaudio), so the app's own "Couldn't turn your voice into text" note is allowed there.
