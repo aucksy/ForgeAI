@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { revealScrollBy } from '@/lib/screenBottom';
-import { sharedTileWordSize } from '@/tracker/lib/bodyPartCard';
+import { BIG_TILE_USED, sharedTileWordSize } from '@/tracker/lib/bodyPartCard';
 
 // F438, 1b proof find (20 Dec 2026): with 3 or more routines, the opened "Train by body part" card's hint and 2
 // buttons fell below the screen's edge at his settings (lab-tab-four-800-open.png). The page now scrolls to show them.
@@ -85,6 +85,50 @@ describe('the small tiles get the shared size', () => {
   const src = readFileSync(join(__dirname, '../../src/tracker/components/BodyPartCard.tsx'), 'utf8');
   it('both small grids (closed row and short card) use the one measured grid', () => {
     expect(src.match(/\{smallGrid\}/g)?.length).toBe(2);
-    expect(src).toContain('wordSize={small ? wordSize : undefined}');
+    expect(src).toContain('wordSize={small ? wordSize : bigWordSize}');
+  });
+});
+
+// Proof find 1221 (21 Dec 2026, lab run 50655215015, picture lab-tab-full-none-800): on the new member's FULL card
+// "Shoulders" still shrank alone. The 6 big words now share one size too.
+describe('the big tiles get one shared size', () => {
+  const src = readFileSync(join(__dirname, '../../src/tracker/components/BodyPartCard.tsx'), 'utf8');
+  // 360 dp: the card's tile row is 294 dp, tiles (294 - 16) / 3 = 92.7 dp, word room 92.7 - 12 = 80.7 dp.
+  const big = { gridW: 294, base: 15, gap: 8, used: BIG_TILE_USED };
+  it('keeps 15 when the longest word fits', () => {
+    expect(sharedTileWordSize({ ...big, wordW: 75 })).toBe(15);
+  });
+  it('his case: "Shoulders" wider than its room gives one smaller size, and the word then fits', () => {
+    const size = sharedTileWordSize({ ...big, wordW: 84 });
+    expect(size).toBeLessThan(15);
+    expect((84 * size) / 15).toBeLessThanOrEqual(80.7);
+  });
+  it('the big room is not the small room (the big tile has no picture beside the word)', () => {
+    expect(sharedTileWordSize({ ...big, wordW: 75 })).not.toBe(sharedTileWordSize({ gridW: 294, base: 15, gap: 8, wordW: 75 }));
+  });
+  it('the full card measures its own row and longest word, and every big tile takes that size', () => {
+    expect(src).toContain('setBigGridW(e.nativeEvent.layout.width)');
+    expect(src).toContain('setBigWordW(e.nativeEvent.layout.width)');
+    expect(src).toContain('used: BIG_TILE_USED');
+    expect(src).toContain('fontSize: wordSize ?? (small ? type.size.sub : type.size.body)');
+  });
+  it('negative: no tile keeps a fixed size of its own', () => {
+    expect(src).not.toContain(': type.size.body, color: color.ink }}\n      >\n        {PART_LABEL[part]}');
+    expect(src).not.toContain('wordSize={small ? wordSize : undefined}');
+  });
+});
+
+// Proof find 1221 (picture lab-tab-pick-rows-800): the Pick exercises chip rows stopped at the page margin and cut
+// the last chip ("Dumb"). They now run to the screen's edges.
+describe('Pick exercises chip rows reach the screen edges', () => {
+  const pick = readFileSync(join(__dirname, '../../src/app/session/pick.tsx'), 'utf8');
+  it('both rows widen past the page margin, and pad back so the first chip lines up', () => {
+    expect(pick.match(/style=\{pillRowEdge\(\)\} contentContainerStyle=\{pillRow\(\)\}/g)?.length).toBe(2);
+    expect(pick).toContain('const pillRowEdge = () => ({ marginHorizontal: -space.screenX })');
+    expect(pick).toContain('paddingHorizontal: space.screenX, paddingVertical: space.xs');
+  });
+  it('the list around them is edge to edge too, and its rows keep the page margin', () => {
+    expect(pick).toContain('style={{ marginHorizontal: -space.screenX }}');
+    expect(pick).toContain('contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xl + bubbleRoom }}');
   });
 });

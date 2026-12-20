@@ -83,9 +83,16 @@ export function nextSpoken(ticked: number): string {
  * (0 while not yet measured: the base size). The small tile: 3 per row with `gap` between, 2 dp padding and a 1 dp
  * border each side, a 20 dp picture and 2 dp beside it.
  */
-export function sharedTileWordSize(p: { gridW: number; wordW: number; base: number; gap: number }): number {
+export const SMALL_TILE_USED = 2 * 2 + 2 * 1 + 20 + 2;
+/**
+ * F438, proof find 1221 (21 Dec 2026): on the new member's FULL card "Shoulders" still shrank alone. The big tile
+ * puts the word under the picture: 4 dp padding and a 1 dp border each side, plus 2 dp kept free so the word never
+ * touches the edge and shrinks on its own.
+ */
+export const BIG_TILE_USED = 2 * 4 + 2 * 1 + 2;
+export function sharedTileWordSize(p: { gridW: number; wordW: number; base: number; gap: number; used?: number }): number {
   if (p.gridW <= 0 || p.wordW <= 0) return p.base;
-  const room = (p.gridW - 2 * p.gap) / 3 - 2 * 2 - 2 * 1 - 20 - 2;
+  const room = (p.gridW - 2 * p.gap) / 3 - (p.used ?? SMALL_TILE_USED);
   if (p.wordW <= room) return p.base;
   return Math.max(Math.floor(((p.base * room) / p.wordW) * 10) / 10, p.base * 0.7);
 }
