@@ -97,10 +97,10 @@ row without it.
 - **THEN** the add command refuses: "a flow fault names its sweep: --sweep <entry> or --sweep 'none: <reason>'"
 
 ### Requirement: A test app link waits for the changed screens' tests
-Before the test app build on a preview/ branch starts building, every Android flow that is new, changed or reads
-what the branch changed SHALL have a clean try-out record on both profiles, owner and default: at this change key, or
-from a lab run that the newest commit names on a line "Preview tried in: <run id>" with the same file ids. Otherwise
-the build SHALL stop before the app build and publish no link. There SHALL be no other escape line.
+The test app link of a preview/ branch SHALL be published only when every Android flow that reads what the branch
+changed has a clean try-out on owner and default (this change key, or a lab run named on a "Preview tried in:"
+line). The app build SHALL run at the same time as that try-out, and the link step SHALL wait for it (decision B,
+20 Dec 2026). The push SHALL first pass a check of seconds for forgotten old tests.
 
 #### Scenario: The F438 replay
 - **WHEN** the gate runs on the F438 branch diff before commit 2d41f2ca9
@@ -108,26 +108,41 @@ the build SHALL stop before the app build and publish no link. There SHALL be no
 
 #### Scenario: All changed screens tried
 - **WHEN** every such flow has a clean try-out record at this change key on owner and default
-- **THEN** the build goes on, publishes the link, and the summary says "Pass: every phone test that reads what this
-  branch changed has a clean try-out on this code (or no phone test reads it)."
+- **THEN** the job publishes the link, and the summary says "Pass: every phone test that reads what this branch
+  changed has a clean try-out on this code (or no phone test reads it)."
 
 #### Scenario: Nothing to try
 - **WHEN** no Android flow is new, changed or reads what the branch changed
-- **THEN** the build goes on and the summary prints the same pass line
+- **THEN** the job publishes the link and the summary prints the same pass line
 
 #### Scenario: The combined test app branch
 - **WHEN** a chat pushes preview/onboarding-1a-1b, whose flows were tried clean on the lab rounds of 1a and 1b, and
   its newest commit says "Preview tried in: <the 1a run id>, <the 1b run id>"
-- **THEN** the gate counts those records (same file ids, another change key) and the build goes on
+- **THEN** the gate counts those records (same file ids, another change key) and the job publishes the link
 
-#### Scenario: A refusal costs seconds
-- **WHEN** the gate refuses on a preview/ branch
-- **THEN** the job stops at the step right after "Self-tests (preview helpers)", before the app build
+#### Scenario: A forgotten old test is refused in seconds
+- **WHEN** a preview/ push leaves a flow that reads a changed file unchanged, untried and not named on a "Read and
+  still right:" line
+- **THEN** the push check refuses in seconds with "Update these phone tests or name them on a 'Read and still right:
+  <names>' line: <names>", and no cloud run starts
+
+#### Scenario: The link waits for the try-out
+- **WHEN** the app build ends before the try-out round of the same code ends
+- **THEN** the step right before the link step reads the try-out results every 5 minutes for up to 180 minutes, and
+  publishes the link as soon as every listed flow is clean
+
+#### Scenario: A red try-out stops the link
+- **WHEN** a listed flow has a red try-out record at this code while the step waits
+- **THEN** the step stops at once with "A phone test that reads what this branch changed failed its try-out: <names>.
+  No test app link." and publishes no link
+
+#### Scenario: The try-out does not finish
+- **WHEN** 180 minutes pass with a listed flow still untried
+- **THEN** the step stops with "No test app link: the try-out did not finish in 3 hours: <names>" and publishes no link
 
 #### Scenario: The try-out store cannot be read
 - **WHEN** the gate cannot fetch the try-out results
-- **THEN** the build stops before the app build and says "cannot read try-out results"; the push check lets the push
-  through and says so
+- **THEN** the link step stops and says "cannot read try-out results"; the push check lets the push through and says so
 
 ### Requirement: The flows check no longer fails on changed lines alone
 The build check's flows step SHALL fail only for a journey that checks what the push changed (where the landing robot

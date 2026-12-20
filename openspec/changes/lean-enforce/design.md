@@ -110,6 +110,17 @@ named yes for those. No change to 12b, 12c or 12d. No change to the release's wh
    first. Any non-zero exit fails the step: no build, no link. prepush() uses `preview_gate` for refs/heads/preview/
    (it fails open there, as today). Why a try-out record and not a shared run: shared phone runs on preview/ are
    refused before his Preview yes (12a exit 9).
+   **3b (20 Dec 2026, decision B, the testing chat's call under his delegation).** The build no longer waits for the
+   try-out. (i) Push check: `preview_push(base, sha, tip)` lists the flows `preview_gate` would refuse; each must be
+   changed in base..sha or named on a tip line `^Read and still right:\s*(.+)$` (names split on commas); else
+   prepush() refuses for refs/heads/preview/ with "Update these phone tests or name them on a 'Read and still right:
+   <names>' line: <names>" (fails open on an error, as today). (ii) CLI `preview --wait-min <m> --every <s>`: reads
+   the try-out store (fetch, then check) every <s> seconds until the pass line (exit 0), a red record at this change key
+   or from a named run for a listed flow (exit 10, "A phone test that reads what this branch changed failed its try-out:
+   <names>. No test app link."), or <m> minutes ("No test app link: the try-out did not finish in 3 hours: <names>",
+   exit 10). (iii) preview.yml runs `preview --wait-min 180 --every 300` in the step right BEFORE the step that makes
+   the link (the `preview_build.py link` line), not after "Self-tests". The chat starts its lab/ try-out round at the
+   same time as the preview/ push. Wait time = the longer of the build and the try-out, not their sum.
 4. **Flows check trimmed.** `gate()` drops the `stale_checks` and `source_pins` parts and their helpers' calls; the
    journeys and landing parts stay. The pass text becomes "Pass: no journey checks what this push changed without
    being updated or named, and no flow waits for a moved landing screen." ci.yml step "Phone flows to check" is
