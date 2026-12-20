@@ -908,6 +908,28 @@
    "sha": "f85d5148a7c2ac8a1fec4701915221b42d74488c",
    "green_after": true,
    "why": "uat-rel-r673-b-met-typed: UNKNOWN: wanted text '${FIND}': not on the saved screen, nor after scrolling; the screen shows 'Workout complete', 'Saved to your history.', 'Kg lifted', '2,810 kg', 'Lighter"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-r1014-declined.yaml",
+   "part": "u1014",
+   "date": "2026-12-19",
+   "run": 50550762470,
+   "red_run": 50550762470,
+   "sha": "f85d5148a7c2ac8a1fec4701915221b42d74488c",
+   "green_after": true,
+   "why": "uat-r1014-declined: UNKNOWN: wanted text '^No internet\\..*': not on the saved screen, nor after scrolling; the screen shows 'QA Test Gym', 'Pay at the desk', 'Shop', 'My gym', 'Ranking'"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r1023-c-offline.yaml",
+   "part": "u1023",
+   "date": "2026-12-19",
+   "run": 50550762470,
+   "red_run": 50550762470,
+   "sha": "f85d5148a7c2ac8a1fec4701915221b42d74488c",
+   "green_after": true,
+   "why": "uat-rel-r1023-c-offline: UNKNOWN: wanted id 'join-quiet': not on the saved screen, nor after scrolling; the screen shows 'No internet. Try again when you're on...', 'Try again', 'Not your gym? Other w"
   }
  ],
  "nights": [
@@ -931,7 +953,8 @@
   50267790351,
   50411572886,
   50411591019,
-  50550751173
+  50550751173,
+  50550762470
  ],
  "read": {
   "iphone": [
