@@ -9,6 +9,10 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
   lab step left the Workout tab scrolled, so the next lab step could not see Next (fixed a18752427); F438's pick flow
   uf438a is behind its new pick screen (fix owed by the F438 chat). The app was right; See folders passed.
 - Real bug seen again: F443 "profile photo: start check failed" in unight (known, Planned on the tracker).
+- Process (TF-174, qa-device 50528974433): my lab-only re-run did not use --no-affected, so it also ran the 99 parts the
+  branch touches on one phone until the 330-minute limit cancelled it (run 50514276689 did the same). No owner time; about
+  5.5 hours of cloud phone each. Fix: lab re-runs use qa_dispatch.py --no-affected '<why>'. That shard did find five old
+  checks that still want "Start empty workout" (F438 removed it); sent to the F438 chat.
 - Process: 3 pushes to the combined branch each started a Preview build that would replace his test app file; I
   cancelled all 3 (50513729934, 50514197707, 50528544131), a few minutes each. The main chat holds every rebuild
   until the proof passes. Two pushes were first refused as behind main (R-1099) and once for a merge subject with no
