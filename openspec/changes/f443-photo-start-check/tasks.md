@@ -50,7 +50,7 @@ hold).
   ...SharedObjectRegistry.kt`, and the test and typecheck jobs pass (serves "still works: database reads and writes
   at start-up and in a workout" and, through test/tracker/profileBackupR917.test.ts, "still works: the profile photo
   at start"). Proof: the CI run id.
-- [ ] 4.2 (proof: phone run ids) land/f443-photo-check: the landing robot's phone runs (Android default and owner phone, iPhone build): their install step prints
+- [x] 4.2 (proof: phone run ids; 20 Dec 2026: owner 50617042478 green, default 50617061527 green except the unrelated 2-gym-backup part, no F443 error line) land/f443-photo-check: the landing robot's phone runs (Android default and owner phone, iPhone build): their install step prints
   the patched line, they pass, and their crash scan has no "start check failed", "already released" or "doesn't
   contain valid id" line (serves "many reads at once right after a quick restart" through every part's force stop and
   relaunch, "still works: file and picker objects, audio, video and the photo shrink", "iPhone is unchanged"; part A
@@ -61,7 +61,7 @@ hold).
   line before it counts as gone"; TF-121 "what" gains "Its 5-uat-b crash-scan line was TF-138 (F443)."; docs/
   OWNER-INBOX.md F443 status Next release with the commit and the watching line; docs/system-map/features.json row
   F-phone-1612 sources gain "file#scripts/patch-native.js". Proof: `python scripts/ci/test_faults.py check` prints ok.
-- [ ] 4.4 (proof: verify.md) a fresh agent runs openspec-verify-change and writes verify.md, one row per scenario with its proof and
+- [x] 4.4 (proof: verify.md) a fresh agent runs openspec-verify-change and writes verify.md, one row per scenario with its proof and
   PASS (review).
 
 ## Build notes
