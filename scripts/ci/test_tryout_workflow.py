@@ -439,5 +439,50 @@ class RecordFaultyVersions(unittest.TestCase):
         self.check("ios.yml", "inputs.tryout_flows == ''")
 
 
+class NewFlowsNoRetry(unittest.TestCase):
+    """Task 4.10 (A4.6): the phone runs know their new or changed tests and never try them twice by themselves."""
+
+    def test_the_android_plan_hands_on_the_new_parts(self):
+        wf = load("qa-device.yml")
+        plan = wf["jobs"]["plan"]
+        self.assertEqual(plan["outputs"]["new_parts"], "${{ steps.newparts.outputs.list }}")
+        step = [s for s in plan["steps"] if s.get("id") == "newparts"]
+        self.assertEqual(len(step), 1)
+        self.assertIn("git fetch --no-tags origin main", step[0]["run"])
+        self.assertIn('echo "list=$(python3 scripts/ci/new_flows.py --android)" >> "$GITHUB_OUTPUT"', step[0]["run"])
+
+    def test_each_shard_gets_and_prints_the_new_parts(self):
+        job = load("qa-device.yml")["jobs"]["device-qa"]
+        self.assertEqual(job["env"]["QA_NEW_PARTS"], "${{ needs.plan.outputs.new_parts }}")
+        first = [s for s in job["steps"] if "run" in s][0]
+        self.assertIn('echo "QA_NEW_PARTS: $QA_NEW_PARTS"', first["run"])
+
+    def test_the_runner_holds_the_case_line_once(self):
+        with open(os.path.join(ROOT, "apps", "mobile", "qa", "run-device-qa.sh"), encoding="utf-8") as f:
+            sh = f.read()
+        line = ('case " ${QA_NEW_PARTS:-} " in *" $n "*) log "NO RETRY $up: new or changed flow"; UPART=""; '
+                'UPART_REDS="$UPART_REDS $n"; status=$prev; return 1 ;; esac')
+        self.assertEqual(sh.count(line), 1)
+        i = sh.index(line)
+        self.assertTrue(sh[i:].split("\n", 1)[1].lstrip().startswith(
+            'if [ "$UPART_APPBUG" = 1 ] || [ "${QA_RETRY:-1}" = 0 ]; then'))
+
+    def test_the_iphone_wrapper_holds_the_new_flows(self):
+        wf = load("ios.yml")
+        steps = wf["jobs"]["flows"]["steps"]
+        names = [s.get("name") for s in steps]
+        i = names.index("New or changed flows")
+        self.assertEqual(steps[i - 1].get("id"), "checkout")
+        run = steps[i]["run"]
+        self.assertIn("git fetch --no-tags --unshallow origin || git fetch --no-tags origin main", run)
+        self.assertIn('echo "IOS_NEW_FLOWS=$(python3 scripts/ci/new_flows.py --ios)" >> "$GITHUB_ENV"', run)
+        self.assertIn('echo "IOS_NEW_FLOWS: $(python3 scripts/ci/new_flows.py --ios)"', run)
+        t = text("ios.yml")
+        line = 'case " ${IOS_NEW_FLOWS:-} " in *" $name "*) echo "NO RETRY $name: new or changed flow"; protected=1 ;; esac'
+        self.assertEqual(t.count(line), 1)
+        before = t[:t.index(line)].rstrip().splitlines()[-1].strip()
+        self.assertEqual(before, "set +f")
+
+
 if __name__ == "__main__":
     unittest.main()

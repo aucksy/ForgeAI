@@ -1051,5 +1051,63 @@ class MaestroWrapperRetries(unittest.TestCase):
         self.assertNotIn("FREED", said)
 
 
+class NewFlowNoRetry(unittest.TestCase):
+    """R-1099 12a A4.6 (task 4.10): a new or changed test never gets the automatic second try (TF-148)."""
+    REPO = CloudRetry.REPO
+    go = CloudRetry.go
+    CLOUD_ROW = JobLogLabelLines.L1.replace("[label] APP BUG crash scan:",
+                                            "[label] CLOUD MACHINE crash scan: the emulator went away:")
+    NEW = "no re-run: the red part runs a new or changed flow"
+
+    def test_the_regex_takes_the_new_flow_lines_only(self):
+        rx = qa_label.NEW_FLOW_NO_RETRY
+        m = rx.search("2026-12-20T01:00:00.0000000Z [qa] NO RETRY UF438A: new or changed flow")
+        self.assertEqual(m.group(1), "UF438A")
+        self.assertEqual(rx.search("NO RETRY ios-r1023-quiet-join: new or changed flow").group(1),
+                         "ios-r1023-quiet-join")
+        self.assertIsNone(rx.search("[qa] NO RETRY UF438A: red on its only try (this part never runs twice)"))
+        self.assertIsNone(rx.search("[qa] NO RETRY U705: the first try showed an APP BUG (the WHY line above)"))
+
+    def test_a_tryout_run_never_reruns(self):
+        got, text, posts = self.go(self.CLOUD_ROW + "\n" + JobLogLabelLines.ERR, run={"head_branch": "lab/x"})
+        self.assertFalse(got)
+        self.assertIn("no re-run: a try-out run", text)
+        self.assertEqual(posts, [])
+
+    def test_a_cloud_row_on_a_new_part_never_reruns(self):
+        log = ("2026-12-20T01:00:00Z QA_NEW_PARTS: uf438a\n"
+               "2026-12-20T01:30:00Z [qa] PART UF438A FAILED at step 4\n" + self.CLOUD_ROW + "\n"
+               + JobLogLabelLines.ERR)
+        got, text, posts = self.go(log)
+        self.assertFalse(got)
+        self.assertIn(self.NEW, text)
+        self.assertEqual(posts, [])
+
+    def test_the_no_retry_line_alone_holds_it(self):
+        log = ("2026-12-20T01:30:00Z [qa] NO RETRY UF438A: new or changed flow\n" + self.CLOUD_ROW + "\n"
+               + JobLogLabelLines.ERR)
+        got, text, posts = self.go(log)
+        self.assertFalse(got)
+        self.assertIn(self.NEW, text)
+
+    def test_a_red_new_iphone_flow_never_reruns(self):
+        log = ("2026-12-20T01:00:00Z IOS_NEW_FLOWS: ios-r1023-quiet-join\n"
+               "2026-12-20T01:30:00Z FAILED TWICE ios-r1023-quiet-join\n" + self.CLOUD_ROW + "\n"
+               + JobLogLabelLines.ERR)
+        got, text, posts = self.go(log, run={"path": ".github/workflows/ios.yml"}, job={"steps": []})
+        self.assertFalse(got)
+        self.assertIn(self.NEW, text)
+
+    def test_still_works_an_old_parts_cloud_red_reruns(self):
+        for line in ("QA_NEW_PARTS:", "QA_NEW_PARTS: u999"):
+            with self.subTest(line):
+                log = ("2026-12-20T01:00:00Z " + line + "\n2026-12-20T01:30:00Z [qa] PART UF438A FAILED\n"
+                       + self.CLOUD_ROW + "\n" + JobLogLabelLines.ERR)
+                got, text, posts = self.go(log)
+                self.assertTrue(got, text)
+                self.assertEqual(len(posts), 1)
+                self.assertNotIn(self.NEW, text)
+
+
 if __name__ == "__main__":
     unittest.main()
