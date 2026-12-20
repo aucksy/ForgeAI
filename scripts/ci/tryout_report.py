@@ -318,9 +318,14 @@ class Judge:
         if not self.stop:
             ran_when = {json.dumps(self.by_label[lab][1].get("when"), sort_keys=True)
                         for lab in self.seen if lab in self.by_label}
-            for st in self.flow_steps:
+            # F438 try-out 50607538547 (20 Dec 2026): only steps AFTER the last step that ran are "not reached".
+            # A conditional step before it did not run because its condition was false there (a "Done" tap while
+            # the keyboard was down), even when the same condition ran elsewhere.
+            ran_at = [k for k, st in enumerate(self.flow_steps) if st["label"] in self.seen]
+            last_ran = max(ran_at) if ran_at else -1
+            for k, st in enumerate(self.flow_steps):
                 w = json.dumps(st.get("when"), sort_keys=True)
-                if st["label"] not in self.seen and w in ran_when:
+                if k > last_ran and st["label"] not in self.seen and w in ran_when:
                     not_reached.append(st)
         for f in self.faults:
             lines.append(f["text"])
