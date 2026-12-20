@@ -285,7 +285,8 @@ describe('F438 part B: the save choice in the Finish sheet (task 2.1)', () => {
     expect(sheet).toContain("export const JUST_FINISH = 'Just finish';");
     expect(sheet).toContain("export const SAVE_CHOICE_LINE = 'Save these exercises as a routine to start them in one tap next time.';");
     expect(sheet).toMatch(/\{saveChoice \? \(\s*<Text[^>]*>\{SAVE_CHOICE_LINE\}<\/Text>/);
-    expect(sheet).toMatch(/label=\{buttonLabel\(saveLong, footW, fontScale\)\}\s+testID="finish-save-routine"[\s\S]{0,300}disabled=\{nothing \|\| saving\}/);
+    // TF-189: a tight window shows SAVE_ROUTINE_TIGHT on one line (tf189FinishTight.test.ts).
+    expect(sheet).toMatch(/label=\{tight && !nothing \? SAVE_ROUTINE_TIGHT : buttonLabel\(saveLong, footW, fontScale\)\}\s+testID="finish-save-routine"[\s\S]{0,300}disabled=\{nothing \|\| saving\}/);
     // "Just finish" sits under the main button, or (tight) ends the part that scrolls, before "Keep going".
     expect(sheet).toMatch(/\{saveChoice && !tight \? justFinish : null\}\s*\{tight \? null : keepGoing\}/);
     expect(sheet).toMatch(/\{tight && saveChoice \? justFinish : null\}\s*\{tight \? keepGoing : null\}/);
