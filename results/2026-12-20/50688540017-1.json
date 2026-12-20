@@ -1,0 +1,28 @@
+[
+ {
+  "test": "apps/mobile",
+  "kind": "typecheck",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "be305b6562d4ed5a9c344ea16e4f213bf0646951"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tf191-r917",
+  "sha": "3f901ed7c7e5e7d0b1470c0589650cb5cf222756",
+  "run_id": 50688540017,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.1,
+   "tests": 1.6,
+   "wait": 0.4
+  },
+  "date": "2026-12-20"
+ }
+]
