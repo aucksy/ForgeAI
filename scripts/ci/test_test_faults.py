@@ -87,6 +87,15 @@ class Rows(unittest.TestCase):
     def test_a_cloud_row_needs_no_fix_commit(self):
         self.assertEqual(tf.row_problems(row(1, verdict="CLOUD", cause="cloud-machine", fix="", lock="none")), [])
 
+    def test_tests_tokens_are_path_at_12_hex(self):
+        """R-1099 12a A4.5 (task 4.4 c): the optional `tests` list names each faulty test version."""
+        ok = "apps/mobile/qa/uat-rel-f438a-pick.yaml@1bece62b2a3c"
+        self.assertEqual(tf.row_problems(dict(row(1), tests=[ok])), [])
+        for bad in ("apps/mobile/qa/uat-rel-f438a-pick.yaml@1BECE62B2A3C", "apps/mobile/qa/uat x.yaml@1bece62b2a3c",
+                    "apps/mobile/qa/uat-rel-f438a-pick.yaml@1bece62"):
+            self.assertEqual(tf.row_problems(dict(row(1), tests=[bad])), [f'tests: "{bad}" is not <path>@<12 hex blob>'])
+        self.assertEqual(tf.row_problems(row(1)), [])
+
 
 class Report(unittest.TestCase):
     def test_a_cause_seen_twice_is_tighten(self):

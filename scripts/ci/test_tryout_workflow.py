@@ -408,5 +408,33 @@ class CodeJobs(unittest.TestCase):
         self.assertIn("--code code", run)
 
 
+class RecordFaultyVersions(unittest.TestCase):
+    """Task 4.4 (e): the step that keeps faulty versions never turns a shared run red (review find 5)."""
+
+    def step(self, name):
+        wf = load(name)
+        for job in wf["jobs"].values():
+            for st in job.get("steps") or []:
+                if st.get("name") == "Record faulty versions":
+                    return job, st
+        self.fail(f"{name} has no step 'Record faulty versions'")
+
+    def check(self, name, tryout_if):
+        job, st = self.step(name)
+        self.assertIs(st.get("continue-on-error"), True, name)
+        run = st["run"]
+        for part in ("--unshallow", "refs/heads/main:refs/remotes/origin/main", "::warning::",
+                     "scripts/ci/faulty_versions.py record", "tryout_results.py latest --phone"):
+            self.assertIn(part, run, name)
+        self.assertIn(tryout_if, str(st.get("if")), name)
+        self.assertEqual((job.get("permissions") or {}).get("contents"), "write", name)
+
+    def test_qa_device(self):
+        self.check("qa-device.yml", "inputs.tryout != true")
+
+    def test_ios(self):
+        self.check("ios.yml", "inputs.tryout_flows == ''")
+
+
 if __name__ == "__main__":
     unittest.main()
