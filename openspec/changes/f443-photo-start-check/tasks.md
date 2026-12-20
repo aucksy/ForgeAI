@@ -67,7 +67,7 @@ hold).
 ## Build notes
 
 - Built in the planning chat (session 2299eb13), on the main chat's "fix it now" brief, after the critic review.
-- 1.1 to 1.2: commit 143604584. `node scripts/patch-native.js` on the laptop: "skip, not installed" twice, exit 0.
+- 1.1 to 1.2: commit a76f7c020. `node scripts/patch-native.js` on the laptop: "skip, not installed" twice, exit 0.
 - 2.1: the fixture is byte-identical to the Codebase copy (cmp).
 - 3.1 to 3.3, laptop proof in plain node (the same checker): the stock 56.0.27 file gives the 3 unlocked lines
   (BEFORE); the patched text gives none (AFTER); a second apply changes nothing; a changed file fails.
