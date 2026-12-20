@@ -20,6 +20,7 @@ message changes. The owner sees these changes in how work reaches him:
 
 | What | Before | After |
 |---|---|---|
+| A phone-tool branch after a rebase | A clean whole phone try-out stops counting after each main change, so a new 2.5-hour round, and the robot can loop | It still counts when main changed only files the branch did not change |
 | A plan that changes a screen | The plan may forget the phone tests that read that screen | The plan must hold a list of those phone tests, made by a script |
 | A fix to one test step | Other tests with the same weak step stay broken | A check finds every other test with the same step and refuses until each is fixed or explained |
 | A test app link for him | The link can come before the tests of the changed screens pass | No link until those tests pass on the same code |
@@ -43,14 +44,14 @@ message changes. The owner sees these changes in how work reaches him:
 
 | Action | Who must know | What they see | How they are told | How fast |
 |---|---|---|---|---|
-| A chat pushes a test app branch with untried changed screens | The chat | The build stops before the link, with the list of tests to try first | The run summary | When the build ends (about 25 minutes) |
+| A chat pushes a test app branch with untried changed screens | The chat | The build stops before the app build, with the list of tests to try first | The run summary | Seconds after the build starts |
 | A chat tries to land a framework change in the freeze | The chat | "Frozen until <date>" with the one exception | The robot log and the push check | At the push (seconds) and at the robot run (up to 30 minutes) |
 
 **Design:** no new screen. Only robot, check and run-summary words change. The before and after words are in the
 design (section "Words chats read").
 
-**Questions:** none. He approved all 6 picks. The plan chat decided every detail inside them (decisions 1 to 14 in
-the design).
+**Questions:** none. He approved all 6 picks. The plan chat decided every detail inside them (decisions 0 to 14 in
+the design). A fresh critic found 12 problems in the first plan; all are fixed (review.md).
 
 ## Mentor view
 
@@ -64,7 +65,7 @@ the design).
   changed lines. Remove the second paperwork system (cards). Make each remaining rule a machine refusal.
 - **What should we not build?** No new kind of test. No new dashboard. Not the next linked changes 12b, 12c and 12d
   (they wait for the weekly batch after the freeze; his pick Y6 A).
-- **What does it cost?** One build of about 26 tasks in the cloud. About 3 machine hours of runs. Risk: the release
+- **What does it cost?** One build of 29 tasks in the cloud. About 3 machine hours of runs. Risk: the release
   check moves from cards to plans. A mistake there could let an unproven change ship. The plan proves it with the
   real release range before the change lands.
 - **My recommendation:** build it as one change, at once, after the try-out gate lands. Then freeze.
@@ -96,6 +97,10 @@ Each line becomes a requirement in specs/test-trust/spec.md.
    try-out run on the same code; a push does not cancel a whole round older than 30 minutes.
 10. Hard rule log-every-improvement-chance (18 Dec 2026) and global rule 9: every hook, rule or playbook edit here
     is listed below for his yes; his yes of 20 Dec 2026 covers the ones each pick needs.
+11. The first part (testing chat, proven 20 Dec 2026): a clean whole Android try-out is keyed on the branch's own
+    changed files (its diff from the merge base) and stays valid across a rebase that brings in only files the branch
+    did not change, so the robot's own rebase cannot loop; the try-out refusal from a full ref names lab/<name>, not
+    lab/heads/land/<name>.
 
 ## Roles and surfaces
 
@@ -137,7 +142,9 @@ own. The fixed stages are the step sweep and the test app gate. Re-running them 
 
 ## Split
 
-One change, 26 tasks, at the testing chat's request (20 Dec 2026). It needs one landing, no release.
+One change, 29 tasks, at the testing chat's request (20 Dec 2026). It needs one landing, no release. The first part
+fixes the try-out gate itself, so it lands after the gate (12a); 12a still needs one clean whole round on both phones
+to land.
 
 ## Gate
 
@@ -145,7 +152,7 @@ One change, 26 tasks, at the testing chat's request (20 Dec 2026). It needs one 
 - Chat: ee940691-bcbc-4244-840b-0fc0d25a3c92 (plan chat, a side session of the testing chat 934d14cf-54bc-4a3a-b0ea-42336fae3446, app id local_16e560bc-e242-44c5-9d10-6a7e38271da7); the build chat writes its own id here
 - Source: new work (his lean review ask, 20 Dec 2026)
 - Rows: F406
-- Critic review: pending
+- Critic review: goldfish-critic, 20 Dec 2026, 12 finds (8 serious, 4 significant), all fixed in the plan (review.md)
 - Preview: no: nothing a member sees or does in the Android app changes
 - No new design: no new screen, card, pop-up or page; only robot, check and run-summary words change (listed in the design)
 - Owner yes: "Alright, go with all 6, but please, we have to ensure that the framework is properly enforced." (20 Dec 2026 05:39 UTC, testing chat 934d14cf-54bc-4a3a-b0ea-42336fae3446)

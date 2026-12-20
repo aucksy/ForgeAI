@@ -1,0 +1,23 @@
+# Review: lean-enforce (goldfish-critic, 20 Dec 2026)
+
+The critic read the plan as pushed in 2f3fc4f28, the system map, openspec/specs, main and the try-out gate branch
+(lab/r1099-12a-gate ee659c82d). It found 12 problems: 8 serious, 4 significant. Each one is fixed in the plan.
+
+| # | Find (proven or suspected) | Fix in the plan |
+|---|---|---|
+| 1 | Serious, proven: scripts/ci/release_scope.py already exists (R-1050 phone release scope; phone_gate.py and fix_me.py import it), so the planned `git mv` fails or overwrites it. | The new file is scripts/ci/plan_check.py (decision 12, tasks 3.1 to 3.4, impact map). |
+| 2 | Serious, proven: the sign covered id, fix and lock, which the robot (after a rebase), `renumber` and an owed lock rewrite, so the framework itself would make faulty reds. | The sign covers only date, workflow, signature, runs, verdict, cause, what, tests and sweep; `renumber` re-signs what it rewrites; 3 tests (decision 6, task 2.1, spec scenario "the robot rewrites fix and lock"). |
+| 3 | Serious: the release replay checked one direction only; card-era rows (R-1052 to R-1065) have no plan; a follow-up plan on an old row could block proven code. | Task 3.4 replays both ways and writes CARD_ERA_PASSED and CARD_ERA_END from the old check's own verdict; a plan judges only commits from on or after its created date; spec scenarios "A card-era row" and "A follow-up plan does not block proven code". |
+| 4 | Serious, proven: What's new ids were R only, so "// F454" counted as no id. | `row_ids(text, r_floor=0)` reads R and F ids; the text says "no row id (// R-<n> or // F<n>)" (decision 12, task 3.1). |
+| 5 | Serious, proven: the widened R_ID made findall return tuples; keep and delete lists left choices to the builder; ios_gate, release_ready and deploy_gate rewrites were not written. | `row_ids()` on finditer with the 630 floor; exact keep, change, delete and add lists; exact caller rewrites; real_iphone is replaced by each plan's verify.md (decision 12). |
+| 6 | Serious, proven: the freeze held feature work (UAT parts in run-device-qa.sh); an old TF number unlocked any branch; any branch could take the weekly name; a framework bug with no red run had no way through. | No apps/mobile/qa file is framework; the TF row must be added by the branch itself; one weekly batch per ISO week (isocalendar, 2026-W53) with a fixed subject; a 'Freeze exempt: "<his words>" (<date>)' line; new scenarios (decision 14, task 5.4). |
+| 7 | Serious, proven: the register holds about 94 rows in several shapes and tables, with names outside the map, so the rewrite would stop; the hooks changed before it. | Exact cell rule (4th cell of 7 or 8, else 3rd), all blank-line tables read, "+" takes the first name, 20 more names mapped, a fixed fallback; the rewrite runs before the hook edits (decision 13, task 8.3). |
+| 8 | Serious, proven: the plan guard's Rows rule would block chats already building, since the backfill reaches main only at landing. | The Rows and flows rules apply only to changes created on or after the landing date (LEAN_FROM), and every hook edit runs after the landing (tasks 8.4 to 8.6). |
+| 9 | Significant, suspected: adding a row to an archived plan's Rows line was a bypass. | A plan proves a commit only with a passing verify.md committed after that commit (`proven_by`), open or archived; spec scenario "A row added later to an old plan". |
+| 10 | Significant, suspected: the kept whole round was not defined after it ended, and the delta took main's changes. | Exact candidate (the newest other-key whole run, still going or green), the delta = files that differ between the two branch diffs, and tests for a finished kept run and a rebase in between (decision 10, task 5.2). |
+| 11 | Significant, suspected: a combined preview/ branch was always refused (its own key), the free-text escape was unchecked, and the step ran after the 20-minute build. | Records from lab runs named on "Preview tried in: <run id>" count with the same file ids; no free-text escape; the step runs right after "Self-tests (preview helpers)" (decision 3, tasks 4.4 and 4.5). |
+| 12 | Wording: deploy_gate's and ios_gate's `--cards-ref` and the iPhone workflows were not listed; the config.yaml task had no exact edit; the proposal said 26 tasks. | Task 3.2 lists every caller and workflow line; task 7.2 gives the exact edit; 29 tasks. |
+
+Added after the review (testing chat, 20 Dec 2026): part one, the whole try-out key across a rebase and the full-ref
+topic (decision 0, task 1.2). Found while planning it: the owner side of try-out run 50570535760 found 1 fault
+(uat-rel-r728-a-progress.yaml), so that round does not count by itself, before or after a rebase.

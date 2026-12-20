@@ -2,17 +2,52 @@
 
 ## ADDED Requirements
 
+### Requirement: A whole try-out stays valid across a rebase that brings in only files the branch did not change
+A clean whole Android try-out record SHALL count for a branch when its file ids (the blob ids of the phone-test tool
+files and shared sub-flows in the branch's own diff from its merge-base with main) and its Maestro version equal the
+gate's, whatever its change key. Every other try-out record SHALL still need its change key.
+
+#### Scenario: The 12a rebase
+- **WHEN** the whole records of a branch hold the blob ids of its 6 changed phone-tool files, clean on owner and
+  default, and a rebase onto a main that changed only other files (qa_shards.py, prepush_fast.py,
+  flow_fault_lint.py) gives the branch a new change key
+- **THEN** the try-out gate counts the records and asks no new whole round
+
+#### Scenario: Main changed a whole-run file of the branch
+- **WHEN** main changed scripts/ci/qa_dispatch.py, which the branch also changed, and the branch rebases
+- **THEN** the whole record no longer counts and the gate asks a new whole try-out
+
+#### Scenario: The robot's own rebase does not loop
+- **WHEN** the robot rebases a stale phone-tool branch onto a main that changed only files the branch did not change
+- **THEN** the robot's try-out hold clears with the old whole records and the branch lands without a new round
+
+#### Scenario: still works: a flow record needs its change key
+- **WHEN** a changed flow's only clean record is from an older change key
+- **THEN** it does not count, as before
+
+### Requirement: The try-out refusal names the lab branch from a full ref
+The try-out gate SHALL read a ref with or without "refs/heads/" in the same way.
+
+#### Scenario: A full ref
+- **WHEN** the dispatcher gets --ref refs/heads/land/r1099-12a-gate and the branch has no clean try-out
+- **THEN** the refusal says "Push this branch to lab/r1099-12a-gate and wait for 'clean'."
+
+#### Scenario: still works: main is not gated
+- **WHEN** the dispatcher gets --ref refs/heads/main
+- **THEN** no try-out gate runs, as for main
+
 ### Requirement: A plan lists the phone tests that read what it changes
-A plan whose tasks change files under apps/mobile/ or apps/dashboard/ SHALL hold the section "## Flows that read what
-this change touches" in tasks.md, made by `flows_to_check.py --plan --files <those files>` (its "Made by:" line
-kept). The plan guard SHALL refuse a code edit or commit of that change while the section is missing.
+A plan created on or after the day lean-enforce lands, whose tasks change files under apps/mobile/ or
+apps/dashboard/, SHALL hold the section "## Flows that read what this change touches" in tasks.md, made by
+`flows_to_check.py --plan --files <those files>` (its "Made by:" line kept). The plan guard SHALL refuse a code edit or
+commit of that change while the section is missing.
 
 #### Scenario: A screen change with flows that read it
 - **WHEN** a plan's tasks change apps/mobile/src/components/workout/BodyPartCard.tsx and the planner runs the script
 - **THEN** the section lists every Android and iPhone flow that reads that screen's words, ids or route, with its part
 
 #### Scenario: A plan without the section
-- **WHEN** a chat edits an app file for a change whose tasks.md has no "## Flows that read what this change touches"
+- **WHEN** a chat edits an app file for a new change whose tasks.md has no "## Flows that read what this change touches"
 - **THEN** the plan guard refuses and names the script command to run
 
 #### Scenario: A change that no flow reads
@@ -62,10 +97,10 @@ row without it.
 - **THEN** the add command refuses: "a flow fault names its sweep: --sweep <entry> or --sweep 'none: <reason>'"
 
 ### Requirement: A test app link waits for the changed screens' tests
-Before the test app build on a preview/ branch publishes its link, every Android flow that is new, changed or reads
-what the branch changed SHALL have a clean try-out record at this change key on both profiles, owner and default.
-Otherwise the build SHALL fail before the link. The newest commit's line "Preview parts: none: <reason of 4 or more
-words>" SHALL let it pass, and the summary SHALL print that line.
+Before the test app build on a preview/ branch starts building, every Android flow that is new, changed or reads
+what the branch changed SHALL have a clean try-out record on both profiles, owner and default: at this change key, or
+from a lab run that the newest commit names on a line "Preview tried in: <run id>" with the same file ids. Otherwise
+the build SHALL stop before the app build and publish no link. There SHALL be no other escape line.
 
 #### Scenario: The F438 replay
 - **WHEN** the gate runs on the F438 branch diff before commit 2d41f2ca9
@@ -73,21 +108,26 @@ words>" SHALL let it pass, and the summary SHALL print that line.
 
 #### Scenario: All changed screens tried
 - **WHEN** every such flow has a clean try-out record at this change key on owner and default
-- **THEN** the build publishes the link and the summary says "Every phone test that reads what this branch changed
-  has a clean try-out on this code."
+- **THEN** the build goes on, publishes the link, and the summary says "Pass: every phone test that reads what this
+  branch changed has a clean try-out on this code (or no phone test reads it)."
 
 #### Scenario: Nothing to try
 - **WHEN** no Android flow is new, changed or reads what the branch changed
-- **THEN** the build publishes the link and the summary says "none: no phone test reads what this branch changed"
+- **THEN** the build goes on and the summary prints the same pass line
+
+#### Scenario: The combined test app branch
+- **WHEN** a chat pushes preview/onboarding-1a-1b, whose flows were tried clean on the lab rounds of 1a and 1b, and
+  its newest commit says "Preview tried in: <the 1a run id>, <the 1b run id>"
+- **THEN** the gate counts those records (same file ids, another change key) and the build goes on
+
+#### Scenario: A refusal costs seconds
+- **WHEN** the gate refuses on a preview/ branch
+- **THEN** the job stops at the step right after "Self-tests (preview helpers)", before the app build
 
 #### Scenario: The try-out store cannot be read
 - **WHEN** the gate cannot fetch the try-out results
-- **THEN** the build fails before the link and says "cannot read try-out results"; the push check lets the push
+- **THEN** the build stops before the app build and says "cannot read try-out results"; the push check lets the push
   through and says so
-
-#### Scenario: still works: the combined test app branch
-- **WHEN** a chat pushes preview/onboarding-1a-1b
-- **THEN** the same gate runs on its diff from main
 
 ### Requirement: The flows check no longer fails on changed lines alone
 The build check's flows step SHALL fail only for a journey that checks what the push changed (where the landing robot
@@ -137,8 +177,9 @@ TRYOUT row as settled, and the lost-time page SHALL list TRYOUT rows apart from 
 
 ### Requirement: Fault rows are written only by the add command
 `test_faults.py add` SHALL write every new fault-log row: it reads the runs from GitHub and fills the date, workflow,
-failed-step signature, run minutes and next free number, then signs the row. The fault-log check SHALL refuse a row
-numbered above the last hand-written row without a valid sign.
+failed-step signature, runs, run minutes and next free number, then signs the fields that never change (date,
+workflow, signature, runs, verdict, cause, what, tests, sweep). The fault-log check SHALL refuse a row numbered above
+the last hand-written row without a valid sign.
 
 #### Scenario: A row added by the command
 - **WHEN** a chat runs the add command with a red run id, a verdict, a cause and the other fields
@@ -150,7 +191,11 @@ numbered above the last hand-written row without a valid sign.
 
 #### Scenario: A run that is not red
 - **WHEN** the add command gets a run id that ended green
-- **THEN** it refuses and names the run's result
+- **THEN** it refuses: "run <id> ended success: a fault row needs a red run"
+
+#### Scenario: still works: the robot rewrites fix and lock
+- **WHEN** the robot rewrites a signed row's fix and lock commit ids after a rebase, or `renumber` gives it a new id
+- **THEN** the check still passes the row
 
 #### Scenario: still works: the rows written before this change
 - **WHEN** the check reads the rows numbered up to the last hand-written row
@@ -170,14 +215,23 @@ every iPhone test it names has one on both iPhone sizes. Whole runs and journeys
 - **THEN** the robot starts the whole runs as before
 
 ### Requirement: A whole round older than 30 minutes finishes
-When a new push changes a branch's change key, the robot SHALL keep a whole Android run of the old key that started
-more than 30 minutes ago if the new push's own change touches 12 or fewer parts, is not broad and edits no
-phone-test tool. That run, if green, and a partial run of the new push's parts SHALL count as the whole item.
+When a new push changes a branch's change key, the robot SHALL keep the newest whole Android run of another key that
+is still going or green and started more than 30 minutes ago, if the files that differ between the two branch diffs
+touch 12 or fewer parts, are not broad and hold no phone-test tool. That run, if green, and a partial run of those
+parts SHALL count as the whole item. Files that only main changed SHALL not count as different.
 
 #### Scenario: A small fix during a long round
 - **WHEN** a whole owner-phone run started 76 minutes ago and the new push changes one flow of part u12
 - **THEN** the robot keeps the run, starts "Device QA (partial u12, api 34, profile owner) [land <new key>]", and lands
   when both are green
+
+#### Scenario: A kept run that has finished
+- **WHEN** the kept run ended green before the next robot run
+- **THEN** the next robot run counts the whole item as passed and starts no new whole run
+
+#### Scenario: A rebase in between
+- **WHEN** the robot rebased the branch onto a main that changed other files after the kept run started
+- **THEN** those main files are not in the difference, and the run stays kept
 
 #### Scenario: A young round
 - **WHEN** the old whole run started 10 minutes ago
@@ -198,32 +252,56 @@ its subject names a row (R-<n> with n of 630 or more, or F<n>) that a plan's pro
 
 #### Scenario: A row no plan lists
 - **WHEN** a commit "R-1200: fix" changes apps/mobile/src/ and no plan lists R-1200
-- **THEN** the build check fails and says to list the row on the plan's "Rows:" line
+- **THEN** the build check fails and says to list the row on its plan's Rows line
 
 #### Scenario: still works: paperwork commits
 - **WHEN** a commit changes only docs/, openspec/ or *.md files
 - **THEN** it needs no row, as before
 
 ### Requirement: A release refuses an unproven plan
-For every row named by an app commit that ships in a release (and every row its What's new names), each plan that
-lists the row SHALL be archived, or have a verify.md with at least one PASS row and no NOT BUILT, FAIL or PENDING row,
-or be proven switched off. Otherwise the release check SHALL refuse.
+For every app commit that ships in a release and every row its subject names, a plan that lists the row and was
+created on or before the commit's author date SHALL have a verify.md with a PASS row and no NOT BUILT, FAIL or PENDING
+row, committed after that commit, or the row SHALL be proven switched off. Otherwise the release check SHALL refuse.
+A row that this version's What's new names SHALL need the same proof.
 
 #### Scenario: A verified plan
-- **WHEN** a release ships commits naming F438 and both F438 plans are archived
-- **THEN** the release check passes them
+- **WHEN** a release ships commits naming F438 and the plan pick-exercises-by-body-part has a passing verify.md
+  committed after them
+- **THEN** the release check passes them and notes "Proven: F438 by pick-exercises-by-body-part/verify.md"
 
 #### Scenario: An unverified plan
 - **WHEN** a release ships a commit naming R-1091 and the landing-train plan has no verify.md
-- **THEN** the release check refuses: "R-1091: code is in this release but plan landing-train is not proven: no verify.md"
+- **THEN** the release check refuses: "R-1091: code in commit <sha9> is in this release but no plan that lists it has a
+  verify.md newer than that commit"
+
+#### Scenario: A row added later to an old plan
+- **WHEN** a chat adds R-1200 to the Rows line of an archived plan whose verify.md is older than the R-1200 commit
+- **THEN** the release check refuses R-1200
+
+#### Scenario: A follow-up plan does not block proven code
+- **WHEN** F438 has a second plan, not yet verified, created after the first plan's commits shipped proof
+- **THEN** the first plan's commits still pass on the first plan's verify.md
 
 #### Scenario: A row no plan lists
-- **WHEN** a release ships a commit naming a row that no plan lists
+- **WHEN** a release ships a commit from after this change naming a row that no plan lists
 - **THEN** the release check refuses and names the row
 
 #### Scenario: still works: the What's new names
 - **WHEN** a What's new line of this version has no row in the comment above it
-- **THEN** the release check refuses, as before
+- **THEN** the release check refuses, as before; a line with "// F454" above it names F454
+
+### Requirement: Card-era rows keep the card check's verdict
+A release commit from before the day this change was built SHALL pass for a row that the card check passed on that
+day (the card-era list in plan_check.py, made by the replay of the real release range).
+
+#### Scenario: A card-era row
+- **WHEN** a release ships a commit from before this change that names R-1060, a row with a card and no plan, and the
+  card check passed R-1060 on the replay day
+- **THEN** the release check passes it and notes "Card era: R-1060 passed the card check"
+
+#### Scenario: A card-era row the card check refused
+- **WHEN** a release ships a commit from before this change naming a row the card check refused on the replay day
+- **THEN** the release check judges it by its plans and refuses it without a passing verify.md
 
 ### Requirement: A switched-off feature keeps its switch-off proof
 A plan whose feature ships switched off SHALL hold the Gate line "Switch off: <platform> <path>:<line> <NAME> = false".
@@ -237,6 +315,10 @@ row's release commits changed reads NAME, and this version's What's new does not
 #### Scenario: The switch was turned on
 - **WHEN** the release commit has "NAME = true" at that line
 - **THEN** the release check refuses the row as not proven
+
+#### Scenario: A switched-off feature in the What's new
+- **WHEN** this version's What's new names a row whose plan ships switched off
+- **THEN** the release check refuses: "<row>: switched off, but this version's What's new announces it"
 
 ### Requirement: Cards and their checks are retired
 No check SHALL read or ask for a change card (docs/changes/*.json) after this change. The old card files SHALL stay
@@ -259,8 +341,13 @@ CLOUD or PAPERWORK. The plan guard and the lost-time hook SHALL count a register
 - **THEN** the plan guard counts it
 
 #### Scenario: A new type name
-- **WHEN** a chat adds a row whose Gap type is "TILE-HIDDEN"
+- **WHEN** a chat adds a row whose Gap type is "TILE-HIDDEN" or "CHECKER-WRONG"
 - **THEN** the plan guard and the lost-time hook do not count it and say which 6 names are allowed
+
+#### Scenario: The rewrite reads every row
+- **WHEN** the register holds rows with 8, 7, 6 or 5 cells, tables split by blank lines, and cells that join two
+  names with "+"
+- **THEN** the rewrite gives every row a family (a "+" cell takes its first name's family) and stops on none
 
 ### Requirement: The lost-time page is made from the fault log
 docs/TIME-LOST/time-lost-to-faulty-tests.md SHALL be the exact output of `time_lost_page.py --write` from the fault
@@ -274,26 +361,54 @@ log. The build check and the push check SHALL fail when the page differs.
 - **WHEN** a push edits the page by hand
 - **THEN** the check fails the same way
 
-### Requirement: Framework changes freeze for 7 days, then land once a week
-For 7 days from the freeze date in docs/qa/framework-freeze.json on main, the robot SHALL hold every land/ branch that
-changes a framework file, unless its newest commit says "Fixes faulty red: TF-<n>" for a WRONG_TEST or CHECKER row.
-After the freeze, it SHALL hold such a branch unless its name is land/framework-<yyyy>-w<ww> of the current ISO week.
+### Requirement: Framework changes freeze for 7 days
+For 7 days from the freeze date in docs/qa/framework-freeze.json on main, the robot and the push check SHALL hold
+every land/ branch that changes a framework file (a .py or .sh file under scripts/ci, scripts/githooks or
+scripts/audit, or a workflow file), unless its newest commit says "Fixes faulty red: TF-<n>" for a WRONG_TEST or
+CHECKER row that the branch itself adds, or holds a line 'Freeze exempt: "<his words>" (<date>)'.
 
 #### Scenario: In the freeze
 - **WHEN** land/new-lint changes scripts/ci/new_lint.py on day 3 of the freeze
-- **THEN** the robot holds it: "framework changes are frozen until <date>"
+- **THEN** the robot holds it: "held: framework changes are frozen until <date>"
 
 #### Scenario: A proven faulty test fix
-- **WHEN** the branch's newest commit says "Fixes faulty red: TF-180" and TF-180 is a WRONG_TEST row
+- **WHEN** the branch adds row TF-180 (WRONG_TEST) and its newest commit says "Fixes faulty red: TF-180"
 - **THEN** the robot does not hold it for the freeze
 
-#### Scenario: After the freeze
-- **WHEN** land/framework-2027-w01 changes scripts/ci/ in ISO week 2027-W01
+#### Scenario: An old fault row number
+- **WHEN** a branch's newest commit says "Fixes faulty red: TF-150" and TF-150 was already on main
+- **THEN** the robot holds it for the freeze
+
+#### Scenario: A framework bug with no red run
+- **WHEN** the newest commit holds 'Freeze exempt: "yes fix the robot landing bug now" (2026-12-23)'
+- **THEN** the robot does not hold it and its log prints that line
+
+#### Scenario: still works: a feature branch that registers a new UAT part
+- **WHEN** a feature branch adds apps/mobile/qa/uat-rel-f438a-pick.yaml and its part in apps/mobile/qa/run-device-qa.sh
 - **THEN** the robot does not hold it for the freeze
 
 #### Scenario: still works: a feature branch with data files
 - **WHEN** a feature branch changes apps/mobile/src/ and a baseline file under scripts/ci/fixtures/
 - **THEN** the robot does not hold it for the freeze
+
+### Requirement: After the freeze, framework changes land once a week
+After the freeze, the robot and the push check SHALL hold a land/ branch that changes a framework file unless it is
+land/framework-<yyyy>-w<ww> of the current ISO week, its newest commit subject starts with "Weekly framework batch
+<yyyy>-W<ww>", and no batch of that week has landed on main. The two freeze exceptions SHALL still apply.
+
+#### Scenario: After the freeze
+- **WHEN** land/framework-2027-w01 changes scripts/ci/ in ISO week 2027-W01 and its newest subject starts with
+  "Weekly framework batch 2027-W01"
+- **THEN** the robot does not hold it
+
+#### Scenario: Another branch name
+- **WHEN** land/new-lint changes scripts/ci/new_lint.py after the freeze
+- **THEN** the robot holds it: "held: framework changes land once a week on land/framework-<yyyy>-w<ww>"
+
+#### Scenario: A second batch in one week
+- **WHEN** main already has a commit whose subject starts with "Weekly framework batch 2027-W01" and another
+  land/framework-2027-w01 branch comes
+- **THEN** the robot holds it until the next week's branch
 
 ## MODIFIED Requirements
 
