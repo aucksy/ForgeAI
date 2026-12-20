@@ -35,6 +35,11 @@ def write(root, rel, text):
         f.write(text)
 
 
+def land_key(root, sha):
+    import land
+    return land.change_key(git(root, "merge-base", "origin/main", sha), sha, cwd=root) or ""
+
+
 class Repo(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -69,6 +74,14 @@ class Repo(unittest.TestCase):
         return T.add(recs or [self.rec()], run_id=run_id, attempt=1, branch=branch, sha=self.sha, date=date,
                      root=self.root, app_key=kw.get("app_key", "K1"), minutes={"build": 1, "setup": 2, "tests": 3,
                                                                                 "wait": 0}, **VERS)
+
+    def on_branch(self, text="export const a = 2\n"):
+        """A commit off origin/main that changes app code, so the round's change key is not empty (task 4.2 a)."""
+        write(self.root, "apps/mobile/src/a.ts", text)
+        git(self.root, "commit", "-qam", "branch code")
+        self.sha = git(self.root, "rev-parse", "HEAD")
+        import land
+        return land.change_key(git(self.root, "merge-base", "origin/main", self.sha), self.sha, cwd=self.root)
 
     def branch_files(self):
         git(self.root, "fetch", "-q", "origin", "+tryout-results:refs/remotes/origin/tryout-results")
@@ -112,23 +125,27 @@ class Store(Repo):
         self.add(101)
         recs = T.day_records("2026-12-19", root=self.root)
         self.assertEqual(list(recs[0].keys()), ["test", "kind", "profile", "verdict", "faults", "first_step",
-                                                "file_ids", "app_key", "maestro", "image", "runtime", "branch",
-                                                "sha", "run_id", "round", "minutes", "date"])
+                                                "file_ids", "app_key", "change_key", "maestro", "image", "runtime",
+                                                "branch", "sha", "run_id", "round", "minutes", "date"])
+        self.assertEqual(recs[0]["change_key"], "")  # a round on main's own commit: no code diff, no key
 
     def test_a_record_from_another_branch_matches(self):
+        key = self.on_branch()
         self.add(101, branch="lab/x")
         ids = T.file_ids("android", "apps/mobile/qa/uat-x.yaml", self.sha, root=self.root)
-        got = T.lookup("apps/mobile/qa/uat-x.yaml", ids, "K1", VERS, root=self.root)
+        got = T.lookup("apps/mobile/qa/uat-x.yaml", ids, key, VERS["maestro"], root=self.root)
         self.assertIsNotNone(got)
         self.assertEqual(got["branch"], "lab/x")  # looked up from land/x: the branch is never compared
+        self.assertEqual(got["change_key"], key)
 
-    def test_changed_sub_flow_app_key_or_runtime_does_not_match(self):
+    def test_changed_sub_flow_blob_change_key_or_maestro_version_does_not_match(self):
+        key = self.on_branch()
         self.add(101)
         ids = T.file_ids("android", "apps/mobile/qa/uat-x.yaml", self.sha, root=self.root)
-        self.assertIsNone(T.lookup("apps/mobile/qa/uat-x.yaml", [ids[0], "0" * 40], "K1", VERS, root=self.root))
-        self.assertIsNone(T.lookup("apps/mobile/qa/uat-x.yaml", ids, "K2", VERS, root=self.root))
-        self.assertIsNone(T.lookup("apps/mobile/qa/uat-x.yaml", ids, "K1", {**VERS, "runtime": "android-35"},
+        self.assertIsNone(T.lookup("apps/mobile/qa/uat-x.yaml", [ids[0], "0" * 40], key, VERS["maestro"],
                                    root=self.root))
+        self.assertIsNone(T.lookup("apps/mobile/qa/uat-x.yaml", ids, "0" * 12, VERS["maestro"], root=self.root))
+        self.assertIsNone(T.lookup("apps/mobile/qa/uat-x.yaml", ids, key, "2.0.11", root=self.root))
 
     def test_two_rounds_write_two_files(self):
         self.add(101)
@@ -302,7 +319,9 @@ class CodeRecords(Repo):
 
     def test_a_unit_record_matches_a_lookup_from_another_branch(self):
         self.write_round(501, branch="lab/x")
-        got = T.lookup("apps/mobile/test/a.test.ts", self.ids(), "MK", self.NO_VERS, root=self.root)
+        key = land_key(self.root, self.sha)
+        self.assertTrue(key)
+        got = T.lookup("apps/mobile/test/a.test.ts", self.ids(), key, "", root=self.root)
         self.assertIsNotNone(got)
         self.assertEqual((got["kind"], got["branch"], got["app_key"]), ("unit", "lab/x", "MK"))
         self.assertEqual((got["maestro"], got["image"], got["runtime"]), ("", "", ""))
@@ -312,7 +331,8 @@ class CodeRecords(Repo):
         write(self.root, "apps/mobile/src/a.ts", "export const a = 2\n")
         git(self.root, "commit", "-qam", "change a")
         self.sha = git(self.root, "rev-parse", "HEAD")
-        self.assertIsNone(T.lookup("apps/mobile/test/a.test.ts", self.ids(), "MK", self.NO_VERS, root=self.root))
+        self.assertIsNone(T.lookup("apps/mobile/test/a.test.ts", self.ids(), land_key(self.root, self.sha), "",
+                                   root=self.root))
 
     def test_round_two_of_the_same_test_reads_round_2(self):
         self.write_round(501)
@@ -362,6 +382,80 @@ class CodeInputs(unittest.TestCase):
     def test_phone_records_are_left_alone(self):
         phone = {"test": "apps/mobile/qa/x.yaml", "kind": "android"}
         self.assertEqual(T.split_code([phone]), ([phone], []))
+
+
+class Matches(unittest.TestCase):
+    """Task 4.2 (b): a record counts on its file ids, a non-empty change key and the Maestro pin; the app key, image
+    and runtime are information only (review find 4)."""
+
+    REC = {"test": "t", "file_ids": ["a", "b"], "app_key": "K1", "change_key": "c0ffee123456", "maestro": "2.0.10",
+           "image": "ubuntu24 20261201", "runtime": "android-34"}
+
+    def test_clean_rebase_or_another_runner_image_matches(self):
+        rec = dict(self.REC, app_key="K2", image="ubuntu24 20261215", runtime="android-35")
+        self.assertTrue(T.matches(rec, ["a", "b"], "c0ffee123456", "2.0.10"))
+
+    def test_an_empty_change_key_never_matches(self):
+        rec = dict(self.REC, change_key="")
+        self.assertFalse(T.matches(rec, ["a", "b"], "", "2.0.10"))
+
+    def test_another_change_key_does_not_match(self):
+        self.assertFalse(T.matches(self.REC, ["a", "b"], "0123456789ab", "2.0.10"))
+
+    def test_another_maestro_does_not_match(self):
+        self.assertFalse(T.matches(self.REC, ["a", "b"], "c0ffee123456", "2.0.11"))
+
+    def test_one_other_file_id_does_not_match(self):
+        self.assertFalse(T.matches(self.REC, ["a", "x"], "c0ffee123456", "2.0.10"))
+
+
+class FaultyAndLatest(Repo):
+    """Task 4.2 (c), (d): faulty versions and the latest versions in the store."""
+
+    def test_faulty_add_then_load_records(self):
+        T.faulty_add("apps/mobile/qa/uat-rel-f438a-pick.yaml", "1bece62b2a3c", 50275887354, "Up next",
+                     date="2026-12-19", root=self.root)
+        import hashlib
+        h = hashlib.sha1(b"apps/mobile/qa/uat-rel-f438a-pick.yaml").hexdigest()[:12]
+        self.assertEqual(self.branch_files(), [f"faulty/50275887354-{h}.json"])
+        recs = T.load_records("faulty", root=self.root)
+        self.assertEqual(recs, [{"kind": "faulty", "test": "apps/mobile/qa/uat-rel-f438a-pick.yaml",
+                                 "blob": "1bece62b2a3c", "run_id": 50275887354, "label": "WRONG TEST", "tf": "",
+                                 "words": "Up next", "date": "2026-12-19"}])
+
+    def test_load_records_reads_both_and_filters_on_kind(self):
+        self.add(101)
+        T.faulty_add("apps/mobile/qa/uat-x.yaml", "aaaaaaaaaaaa", 7, "", date="2026-12-19", root=self.root)
+        self.assertEqual(sorted(r["kind"] for r in T.load_records(root=self.root)), ["android", "faulty"])
+        self.assertEqual([r["kind"] for r in T.load_records("android", root=self.root)], ["android"])
+
+    def test_a_31_day_old_faulty_file_survives_the_clean_up(self):
+        T.faulty_add("apps/mobile/qa/uat-x.yaml", "aaaaaaaaaaaa", 7, "", date="2026-11-18", root=self.root)
+        self.add(90, date="2026-11-18")
+        self.add(101, date="2026-12-19")
+        files = self.branch_files()
+        self.assertEqual(len([f for f in files if f.startswith("faulty/")]), 1, files)
+        self.assertNotIn("results/2026-11-18/90-1.json", files)
+
+    def test_latest_then_latest_versions(self):
+        self.assertEqual(T.latest_versions("android", root=self.root), {"maestro": "", "image": "", "runtime": ""})
+        p = os.path.join(self.tmp, "versions.json")
+        with open(p, "w", encoding="utf-8") as f:
+            json.dump(VERS, f)
+        T.latest("android", p, root=self.root)
+        self.assertEqual(T.latest_versions("android", root=self.root), VERS)
+        self.assertIn("versions/latest-android.json", self.branch_files())
+
+    def test_command_line_faulty_add_and_latest(self):
+        from unittest import mock
+        seen = []
+        with mock.patch.object(T, "faulty_add", lambda *a, **k: seen.append(("f", a, k)) or "faulty/x.json"), \
+                mock.patch.object(T, "latest", lambda *a, **k: seen.append(("l", a, k)) or "versions/x.json"):
+            T.main(["x", "faulty-add", "--test", "apps/mobile/qa/u.yaml", "--blob", "1bece62b2a3c", "--run", "9",
+                    "--words", "Up next"])
+            T.main(["x", "latest", "--phone", "ios", "--file", "v.json"])
+        self.assertEqual(seen[0][1][:4], ("apps/mobile/qa/u.yaml", "1bece62b2a3c", "9", "Up next"))
+        self.assertEqual(seen[1][1][:2], ("ios", "v.json"))
 
 
 if __name__ == "__main__":
