@@ -23,7 +23,7 @@ website, a help article, the privacy page, and the Play store pictures and listi
 | Finish screen coach line | "5% more kg lifted than your last push workout" | "...than your previous push workout" |
 | Shared workout text | "... in the first workout, 99 kg in the last" | "... in the first workout, 99 kg in the newest one" |
 | Coach reasons (engine, owner yes x2) | "Solid 60 kg × 8 last time — same weight, push for 9 today." | "You did a solid 60 kg × 8 in your previous workout — keep the same weight and go for 9 reps this workout." |
-| Gym poster (panel) | "Beat your last workout." / "Know what you did last to beat it today." | "Beat your previous workout." / "See what you did in your previous workout, then beat it." |
+| Gym poster (panel) | "Beat your last workout." / "Know what you did last to beat it today." | "Beat your previous workout." / "Your previous numbers show on every set, so you know what to beat." |
 | Member website | "Beat your last workout." and 9 more lines | "Beat your previous workout." and the same fix on each line |
 | Play store pictures 1 and 3, listing text | "Beat your last workout", "Today vs your last workout" | "Beat your previous workout", "This workout vs your previous one" |
 
