@@ -57,6 +57,10 @@ free_maestro() {
 # R-1099 12a (A2.4): a try-out round names its journeys in XJ_ONLY ("J4" or "J2,J4"); empty = all six.
 JOURNEYS="${XJ_ONLY:-J1 J2 J3 J4 J5 J6}"
 JOURNEYS="${JOURNEYS//,/ }"
+# Task 2.6 decision (20 Dec 2026): J2-J6 lean on J1 step 3 (the phone joins gym A), so a list always runs J1, first.
+[ -n "${XJ_ONLY:-}" ] && [[ " $JOURNEYS " != *" J1 "* ]] && JOURNEYS="J1 $JOURNEYS"
+# A journey off the list does not run: its steps and blocks are left out (no log line, no fault). No list = all.
+chosen() { [ -z "${XJ_ONLY:-}" ] || [[ " $JOURNEYS " == *" $1 "* ]]; }
 declare -A JNAME=(
   [J1]="order chain" [J2]="cancel chain" [J3]="message chain"
   [J4]="check-in chain" [J5]="import to check-in" [J6]="branding chain"
@@ -74,6 +78,7 @@ declare -A JSTEPS=()
 step() {
   local j=$1 n=$2 who=$3 what=$4 after=""
   shift 5
+  chosen "$j" || return 0
   JSTEPS[$j]=$n
   if [ -n "${JFAIL[$j]:-}" ]; then
     log "$j step $n ($who: $what) SKIPPED: the journey already failed at ${JFAIL[$j]}"
@@ -105,6 +110,7 @@ step() {
 # The journey cannot go on because a step it leans on (in another journey) failed.
 blocked() {
   local j=$1 n=$2 why=$3
+  chosen "$j" || return 0
   status=1
   [ -n "${JFAIL[$j]:-}" ] || JFAIL[$j]="step $n (blocked: $why)"
   log "$j step $n BLOCKED: $why"
@@ -286,7 +292,9 @@ step J5 1 admin "imports a 2-row CSV" -- admin XJ5a
 step J5 2 server "2 roster members" -- server B roster 2
 # The phone moves from gym A to gym B: one phone step both journeys lean on (step 3 of each).
 IN_B=0
-if [ "${JOINED_A:-0}" != 1 ] || [ $GYM_B_OK != 1 ] || [ $SEED_OK != 1 ]; then
+if ! chosen J5 && ! chosen J6; then
+  log "J5+J6 step 3: not on this round's list"
+elif [ "${JOINED_A:-0}" != 1 ] || [ $GYM_B_OK != 1 ] || [ $SEED_OK != 1 ]; then
   blocked J5 3 "the phone is not in gym A (J1 step 3), or gym B could not be made"
   blocked J6 3 "the phone is not in gym A (J1 step 3), or gym B could not be made"
 else

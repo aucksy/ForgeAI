@@ -33,6 +33,11 @@ def function(name):
     return m.group(0)
 
 
+def journey_lines():
+    """The lines that set JOURNEYS (XJ_ONLY, commas, J1 always first with a list)."""
+    return [l for l in script_text().splitlines() if "JOURNEYS=" in l and not l.lstrip().startswith("#")]
+
+
 def run_bash(body, env_extra):
     with tempfile.TemporaryDirectory() as tmp:
         harness = "\n".join([
@@ -42,6 +47,8 @@ def run_bash(body, env_extra):
             'J_OUT="%s"' % tmp.replace("\\", "/"),
             'log() { echo "LOG $*"; }',
             "adb() { :; }",
+            *journey_lines(),
+            function("chosen"),
             function("step"),
             function("blocked"),
             body,
@@ -113,21 +120,56 @@ class Step(unittest.TestCase):
 @unittest.skipUnless(BASH, "bash is not on PATH")
 class Only(unittest.TestCase):
     def journeys(self, only):
-        lines = [l for l in script_text().splitlines() if l.startswith("JOURNEYS=")]
-        self.assertEqual(len(lines), 2, lines)
+        lines = journey_lines()
+        self.assertEqual(len(lines), 3, lines)
         env = {} if only is None else {"XJ_ONLY": only}
-        out = run_bash("\n".join(lines + ['echo "J=[$JOURNEYS]"']), env)
+        out = run_bash('echo "J=[$JOURNEYS]"', env)
         return re.search(r"J=\[(.*)\]", out).group(1)
 
     def test_every_journey_by_default(self):
         self.assertEqual(self.journeys(None), "J1 J2 J3 J4 J5 J6")
         self.assertEqual(self.journeys(""), "J1 J2 J3 J4 J5 J6")
 
-    def test_one_journey(self):
-        self.assertEqual(self.journeys("J4"), "J4")
+    # Task 2.6 decision (20 Dec 2026): J2-J6 lean on J1 step 3, so a list always holds J1, first.
+    def test_one_journey_brings_j1(self):
+        self.assertEqual(self.journeys("J4"), "J1 J4")
 
     def test_a_list_with_commas(self):
-        self.assertEqual(self.journeys("J2,J4"), "J2 J4")
+        self.assertEqual(self.journeys("J2,J4"), "J1 J2 J4")
+
+    def test_j1_named_once(self):
+        self.assertEqual(self.journeys("J1,J4"), "J1 J4")
+        self.assertEqual(self.journeys("J1"), "J1")
+
+    def test_an_unchosen_journey_does_not_run(self):
+        body = "\n".join([
+            'step J2 1 member "a" -- false || true',
+            'blocked J5 0 "gym B could not be made"',
+            'step J4 1 admin "b" -- true || true',
+            'echo "JFAIL2=${JFAIL[J2]:-} JFAIL5=${JFAIL[J5]:-}"',
+            'echo "status=$status"',
+        ])
+        out = run_bash(body, {"XJ_ONLY": "J4", "XJ_SOFT": "1"})
+        self.assertNotIn("J2 step 1", out)
+        self.assertNotIn("J5 step 0", out)
+        self.assertIn("J4 step 1 OK", out)
+        self.assertIn("JFAIL2= JFAIL5=\n", out + "\n")
+        self.assertIn("status=0", out)
+
+    def test_every_journey_runs_with_no_list(self):
+        body = "\n".join([
+            'step J7 1 admin "ai" -- true || true',
+            'step J2 1 member "a" -- true || true',
+        ])
+        out = run_bash(body, {})
+        self.assertIn("J7 step 1 OK", out)
+        self.assertIn("J2 step 1 OK", out)
+
+    def test_the_shared_gym_b_step_needs_j5_or_j6(self):
+        text = script_text()
+        shared = text.find('log "J5+J6 step 3 (member')
+        self.assertGreater(shared, 0)
+        self.assertIn("if ! chosen J5 && ! chosen J6; then", text[text.rfind("IN_B=0", 0, shared):shared])
 
 
 class Wiring(unittest.TestCase):
