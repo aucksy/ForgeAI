@@ -967,6 +967,16 @@ appId: com.mettleup.app
       - assertNotVisible: 'Up next: .*|Done: .*'
       - takeScreenshot: rel-f438a-n2-full-card-back
       # ---------------------------------------------------------------- (p) create from search
+      # F438 plan B (TF-176): with a saved routine the tab may draw "Train by body part" as a shut row.
+      - runFlow:
+          when:
+            visible:
+              id: "body-part-closed"
+            notVisible:
+              id: "body-part-chest"
+          commands:
+            - tapOn:
+                id: "body-part-closed"
       - runFlow:
           file: sub-see-id.yaml
           env:
@@ -1145,6 +1155,16 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: 'Which body parts do you want to train\?|^Train by body part$'
+      # F438 plan B (TF-176): with a saved routine the tab may draw "Train by body part" as a shut row.
+      - runFlow:
+          when:
+            visible:
+              id: "body-part-closed"
+            notVisible:
+              id: "body-part-chest"
+          commands:
+            - tapOn:
+                id: "body-part-closed"
       - runFlow:
           file: sub-see-id.yaml
           env:
@@ -1163,6 +1183,16 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: 'Which body parts do you want to train\?|^Train by body part$'
+      # F438 plan B (TF-176): with a saved routine the tab may draw "Train by body part" as a shut row.
+      - runFlow:
+          when:
+            visible:
+              id: "body-part-closed"
+            notVisible:
+              id: "body-part-chest"
+          commands:
+            - tapOn:
+                id: "body-part-closed"
       - runFlow:
           file: sub-see-id.yaml
           env:
@@ -1191,6 +1221,16 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: "^Profile$"
           timeout: 15000
+      # F438 plan B (TF-176): with a saved routine the tab may draw "Train by body part" as a shut row.
+      - runFlow:
+          when:
+            visible:
+              id: "body-part-closed"
+            notVisible:
+              id: "body-part-chest"
+          commands:
+            - tapOn:
+                id: "body-part-closed"
       - runFlow:
           file: sub-see-id.yaml
           env:
