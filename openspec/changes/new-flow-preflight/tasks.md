@@ -29,6 +29,14 @@ Every new `scripts/ci/test_*.py` file gets its own line in .github/workflows/ci.
 PyYAML note for every workflow test: `yaml.safe_load` reads the key `on:` as the boolean True, so a test reads
 `wf.get("on", wf.get(True))`.
 
+## Owner decision (20 Dec 2026): gate first
+
+Owner yes: "Yes, gate first" (20 Dec 2026, in the testing chat, after: the gate rule is simple; why does it need so much testing?).
+Order from now: (1) land the gate branch land/r1099-12a-gate (tasks 2.6, 2.9, 4.1-4.10) once its whole Android try-out is clean;
+(2) the 7.3 proofs: PASS (a try-out passes, the robot lands it) and REFUSE (the TF-174 BodyPartCard.tsx case is refused);
+(3) the next small change: preview/ and combined-branch pushes need the affected phone parts green, the plan-stage list of old tests,
+and the family sweep check; it replaces the R-895 changed-lines-only fail. Every other open task here is PAUSED until those are on main.
+
 ## 0. Start
 
 - [x] 0.1 Make a fresh worktree of origin/main on branch land/new-flow-preflight (never D:\Apps\ForgeAI\Codebase) and
