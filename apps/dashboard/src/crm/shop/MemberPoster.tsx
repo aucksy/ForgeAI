@@ -36,7 +36,7 @@ export function memberPosterWords(o: { gymName: string; joinCode: string; link: 
     gymName: o.gymName.trim() || 'Our gym',
     tagline: 'Free app for our members',
     headline: 'Beat your previous workout.',
-    sub: 'See what you did in your previous workout, then beat it.',
+    sub: 'Your previous numbers show on every set, so you know what to beat.',
     scan: 'Scan to join',
     steps: 'Scan · Get the app · Tap Join',
     perks,
