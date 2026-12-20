@@ -60,7 +60,7 @@ class Decide(unittest.TestCase):
 
     def test_partial_runs_add_up(self):
         runs = [run(13, "Device QA (partial a,b, api 34, profile owner)"),
-                run(14, "Device QA (partial u203 noaffected, api 34, profile default)")]
+                run(14, "Device QA (partial u203 noaffected, api 34, profile owner)")]
         code, line = self.check(["a", "b", "u203"], runs)
         self.assertEqual(code, 0, line)
         self.assertIn("runs 13, 14", line)
@@ -79,7 +79,19 @@ class Decide(unittest.TestCase):
                                 broad=["components/ui/Text.tsx (its words are in 40 flows)"])
         self.assertEqual(code, 10)
         self.assertIn("the whole round", line)
-        code, _ = self.check([], [run(20, "Device QA (Android emulator)")], broad=["x"])
+        code, _ = self.check([], [run(20, "Device QA (owner phone, api 34)")], broad=["x"])
+        self.assertEqual(code, 0)
+
+    def test_only_a_default_profile_green_run_is_refused(self):
+        # Main chat, 21 Dec: TF-111 and the cut-off "Keep going" failed only at his phone size. A green run on the
+        # default profile alone must not hand out a link.
+        runs = [run(22, "Device QA (Android emulator)"),
+                run(23, "Device QA (partial a, api 34, profile default)"),
+                run(24, "Device QA (partial whole run, api 35, profile default)")]
+        code, line = self.check(["a"], runs)
+        self.assertEqual(code, 10)
+        self.assertIn("owner", line)
+        code, _ = self.check(["a"], runs + [run(25, "Device QA (partial a, api 34, profile owner, env font=1.3)")])
         self.assertEqual(code, 0)
 
     def test_a_named_run_on_an_ancestor_with_the_same_app_counts(self):
@@ -135,7 +147,7 @@ class Main(unittest.TestCase):
                 p.stop()
 
     def test_ok_when_proven(self):
-        code, text = self.go({"parts": ["a"], "broad": []}, [run(40, "Device QA (Android emulator)")])
+        code, text = self.go({"parts": ["a"], "broad": []}, [run(40, "Device QA (owner phone, api 34) [land f70c296eb587]")])
         self.assertEqual(code, 0)
         self.assertIn("ok (1 parts proven by runs 40)", text)
 

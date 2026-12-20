@@ -6,7 +6,8 @@ waited for words ("kg lifted") that a merged change had removed, and a test app 
 check runs in preview.yml right before the link is published. It asks flows_to_check.py which Android phone-test
 parts read what this branch changed (base = merge-base of HEAD and origin/main), then looks for green proof:
 
-  - a completed, successful qa-device.yml run ("Device QA (Android emulator)") on the SAME head commit. A whole run
+  - a completed, successful qa-device.yml run on the OWNER phone profile ("Device QA (owner phone, ...)" or
+    "... profile owner ...") on the SAME head commit; a default-profile run proves nothing. A whole run
     (title without "(partial") covers every part; a partial run covers the parts in its title
     "Device QA (partial <parts>, api 34, ...)";
   - or a tip-commit line "Preview tried in: <run id>[, <run id>...]" naming green qa-device runs on an ANCESTOR of
@@ -70,6 +71,14 @@ def parts_of_title(title: str):
     return {p for p in re.split(r"[,\s]+", only) if p}
 
 
+def owner_profile(title: str) -> bool:
+    """True for a run on the owner phone profile (his Pixel width, large display size, his font scale).
+    Main chat, 21 Dec 2026: TF-111 and the cut-off "Keep going" failed only at his size, so a default-profile
+    green run proves nothing here."""
+    t = title or ""
+    return t.startswith("Device QA (owner phone") or "profile owner" in t
+
+
 def green(r: dict) -> bool:
     return (r.get("status") == "completed" and r.get("conclusion") == "success"
             and (r.get("path") or "").split("@")[0] == WORKFLOW)
@@ -110,7 +119,10 @@ def decide(head: str, parts: list[str], broad: list[str], runs: list[dict], trie
     proven: set[str] = set()
     by: list[str] = []
     for r in [x for x in runs if green(x) and x.get("head_sha") == head] + list(tried):
-        got = parts_of_title(r.get("display_title") or r.get("name") or "")
+        title = r.get("display_title") or r.get("name") or ""
+        if not owner_profile(title):
+            continue
+        got = parts_of_title(title)
         cover = set(need) if got is WHOLE else (set(need) & got) - {WHOLE_ROUND}
         new = cover - proven
         if new:
@@ -118,8 +130,8 @@ def decide(head: str, parts: list[str], broad: list[str], runs: list[dict], trie
             by.append(str(r.get("id")))
     missing = [p for p in need if p not in proven]
     if missing:
-        return 10, (f"No test app link: these phone test parts read what this branch changed and have no green run "
-                    f"on {head[:12]}: {', '.join(missing)}. Run them (python scripts/ci/qa_dispatch.py --ref "
+        return 10, (f"No test app link: these phone test parts read what this branch changed and have no green "
+                    f"owner-phone run on {head[:12]}: {', '.join(missing)}. Run them (python scripts/ci/qa_dispatch.py --ref "
                     f"<this branch> --only {','.join(p for p in missing if p != WHOLE_ROUND) or '(empty = whole run)'}"
                     f" --profile owner) or name green runs on a 'Preview tried in: <run ids>' line.")
     return 0, f"preview parts check: ok ({len(need)} parts proven by runs {', '.join(by)})"
