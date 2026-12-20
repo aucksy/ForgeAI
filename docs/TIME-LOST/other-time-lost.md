@@ -334,7 +334,7 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - Fix: rows fixed in 00d5891ac; always run `check --ref WORKTREE`. Fix to the stage (12d): the push check runs `test_faults.py check --ref WORKTREE` whenever docs/qa/test-faults.jsonl changes.
 
 ## 20 Dec 2026 - F438 plan B family: old checks not updated with an approved plan change (testing chat, from F438)
-- Run 50565299848 (partial c,e,i,link, owner, 2d41f2ca9, about 75 min): C (phase2-c) and E (phase3-e) want "(Morning|Afternoon|Evening|Night) workout done" but part B now names a body-part workout ("Back & Core done"); F (v0251-f) wants "Start empty workout", hidden by the closed "Train by body part" row. G and H1-H3C failed in the same chain (being checked).
-- Same family: TF-174 (run 50528974433, about 26.5 min) and TF-175 (run 50562368548, about 33 min). Family total so far: about 135 min.
+- Run 50565299848 (partial c,e,i,link, owner, 2d41f2ca9, 1 h 26 min, all lost; fault row TF-176, fix 9db9587fa): C (phase2-c) and E (phase3-e) want "(Morning|Afternoon|Evening|Night) workout done" but part B now names a body-part workout ("Back & Core done"); F (v0251-f) wants "Start empty workout", hidden by the closed "Train by body part" row. G and H1-H3C failed in the same chain (being checked).
+- Same family: TF-174 (run 50528974433, about 26.5 min) and TF-175 (run 50562368548, about 33 min). Family total: about 146 min.
 - Cause: an approved plan change (a hidden control, a new name made by unchanged words) shipped without updating every old check of that screen. The R-895 gate matches changed lines, not changed behaviour. Gap type PLAN-CHANGE-OLD-CHECKS-NOT-LISTED.
 - Fix to the stage: the 12a gate refuses a push that changes a screen until its old flows pass a try-out (on land/r1099-12a-gate, try-out round 50570535760); 12b adds a plan-stage list of every flow that reads the changed screen. Fault row follows when F438 sends the fix commit.
