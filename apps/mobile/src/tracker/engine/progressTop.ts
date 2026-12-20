@@ -363,7 +363,7 @@ export function strengthEmpty(hasBodyWeight: boolean): { title: string; body: st
 export function bodyWeightSub(inRange: number, last: { dateISO: string; weightKg: number } | null, units: UnitSystem, today: string): string | null {
   if (inRange > 0) return null;
   if (!last) return 'Log it';
-  return `Previous:${trimNum(kgToShown(last.weightKg, units))} ${weightUnitOf(units)} · ${dayText(last.dateISO, today)}`;
+  return `Previous: ${trimNum(kgToShown(last.weightKg, units))} ${weightUnitOf(units)} · ${dayText(last.dateISO, today)}`;
 }
 
 // ---------------------------------------------------------------- muscles (PG-28)
