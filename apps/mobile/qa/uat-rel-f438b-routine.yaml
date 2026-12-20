@@ -940,11 +940,13 @@ appId: com.mettleup.app
           index: 0
       # The member has 2 routines of their own here ("Chest" from (f), "Arms" from (g)); 2 more with "New
       # routine" make 4, Basic's limit (FREE_OWN_ROUTINES). An empty routine counts (routinesAdded 'new').
+      # The button by its id: the routine just made is also called "New routine" (run 50578890294, TF-177).
       - runFlow:
           file: sub-find.yaml
           env:
-            FIND: "^New routine$"
-      - tapOn: "^New routine$"
+            FIND: "^Find a plan$"
+      - tapOn:
+          id: "workout-new-routine"
       # in-view: either the folder picker sheet or the top of the editor just opened.
       - extendedWaitUntil:
           visible: 'Where should the routine go\?|^Edit routine$'
@@ -965,11 +967,13 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: "^Profile$"
           timeout: 15000
+      # The button by its id: the routine just made is also called "New routine" (run 50578890294, TF-177).
       - runFlow:
           file: sub-find.yaml
           env:
-            FIND: "^New routine$"
-      - tapOn: "^New routine$"
+            FIND: "^Find a plan$"
+      - tapOn:
+          id: "workout-new-routine"
       # in-view: either the folder picker sheet or the top of the editor just opened.
       - extendedWaitUntil:
           visible: 'Where should the routine go\?|^Edit routine$'

@@ -46,6 +46,9 @@ appId: com.mettleup.app
           timeout: 10000
       # The sheet's own button (the link behind it says "Discard workout").
       - tapOn: "^Discard$"
+      # F438 plan B (TF-177, run 50579675835): the tab draws anew with "Train by body part" shut
+      # again, so "Start empty workout" is hidden until the row opens.
+      - runFlow: sub-open-body-row.yaml
 - runFlow:
     file: sub-find.yaml
     env:

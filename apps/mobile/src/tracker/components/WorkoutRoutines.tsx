@@ -118,12 +118,13 @@ function FolderPlus({ size = 24, tint = color.ink }: { size?: number; tint?: str
 }
 
 /** Hevy's dark filled buttons ("+ Start Empty Workout", "New Routine", "Explore"). */
-function TileButton({ label, icon, onPress, a11y, half }: { label: string; icon: IconName; onPress: () => void; a11y?: string; half?: boolean }) {
+function TileButton({ label, icon, onPress, a11y, half, testID }: { label: string; icon: IconName; onPress: () => void; a11y?: string; half?: boolean; testID?: string }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={a11y ?? label}
+      testID={testID}
       style={({ pressed }) => ({
         // Side by side, the two share the row equally; stacked (or alone), each sizes to its label.
         ...(half ? { flexGrow: 1, flexBasis: 0 } : null),
@@ -625,7 +626,7 @@ export function WorkoutRoutines({
 
   const buttons = (
     <View style={{ flexDirection: stack ? 'column' : 'row', gap: space.md }}>
-      <TileButton half={!stack} label="New routine" icon="list" onPress={onNewRoutineButton} />
+      <TileButton half={!stack} label="New routine" icon="list" onPress={onNewRoutineButton} testID="workout-new-routine" />
       <TileButton half={!stack} label="Find a plan" icon="search" a11y="Find a plan" onPress={() => router.push('/programs')} />
     </View>
   );

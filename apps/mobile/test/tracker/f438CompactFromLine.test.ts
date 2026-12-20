@@ -29,4 +29,7 @@ describe('F438 part B: the short routine row shows the saved-from line', () => {
     expect(compact).toContain('{fromLine ? (');
     expect(savedFromLine('2026-12-20', '2026-12-21')).toMatch(/^You did these exercises on [A-Z][a-z]+day\.$/);
   });
+  it('the "New routine" button has its own id, apart from a routine called "New routine"', () => {
+    expect(tab).toContain('label="New routine" icon="list" onPress={onNewRoutineButton} testID="workout-new-routine"');
+  });
 });
