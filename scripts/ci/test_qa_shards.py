@@ -162,6 +162,17 @@ class Shards(unittest.TestCase):
         got = [w for r in rows for w in r["only"].split()]
         self.assertEqual(got, [p for p in dict.fromkeys(many) if p != "uf"], "every affected part runs once")
 
+    def test_many_named_parts_split_into_pieces_of_affected_max(self):
+        # R-1099 (F438 try-out 50607538547, 20 Dec 2026): the NAMED parts (about 80) stayed in one "partial" piece,
+        # ran 5 h 30 min on one emulator and were cancelled at the job limit. They split like the affected parts.
+        many = qa_shards.expected()[: qa_shards.AFFECTED_MAX * 2 + 3]
+        rows = [r for r in qa_shards.matrix(",".join(many), "mk", affected="")["include"]]
+        self.assertEqual([r["shard"] for r in rows], ["partial", "partial-2", "partial-3"])
+        self.assertTrue(all(len(r["only"].split()) <= qa_shards.AFFECTED_MAX for r in rows))
+        self.assertEqual([w for r in rows for w in r["only"].split()], list(dict.fromkeys(many)),
+                         "every named part runs once, in order")
+        self.assertEqual([r["extra"] for r in rows], ["mk", "", ""], "the extras run once, in the first piece")
+
     def test_noaffected_token_runs_only_the_named_parts(self):
         m = qa_shards.matrix("uf noaffected", "", affected="u401")["include"]
         self.assertEqual(m, [{"shard": "partial", "parts": "", "only": "uf", "extra": ""}])

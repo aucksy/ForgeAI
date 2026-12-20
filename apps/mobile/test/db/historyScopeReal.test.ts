@@ -156,7 +156,7 @@ describe('the three settings, on PREVIOUS, the Target and the carried note', () 
     expect(t.rule).not.toBe('R0');
     expect(t.otherRoutine).toBe(true);
     expect(t.pickWeight).toBeFalsy();
-    expect(t.reason).toMatch(/^New in this routine\. Last time in /);
+    expect(t.reason).toMatch(/^New in this routine\. Done before in /);
     // No box: under "Same routine" there is no last time in this routine to beat.
     expect((t as { lastSets?: unknown }).lastSets).toBeUndefined();
   });

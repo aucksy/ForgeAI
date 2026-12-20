@@ -52,10 +52,10 @@ describe('Profile → Exercises: done first, then yours, then the library', () =
     expect(rows.map((r) => r.key)).toEqual(['Curl', 'Squat']);
   });
 
-  it('a done custom exercise sits with Recent; "Last: 12 Oct", with the year only when not this year', () => {
+  it('a done custom exercise sits with Recent; "Previous: 12 Oct" (R-1111), with the year only when not this year', () => {
     expect(bandOf(ex('Zercher', true), last)).toBe('recent');
-    expect(lastDoneText({ dateISO: '2026-10-12', startedAt: 0 }, TODAY)).toBe('Last: 12 Oct');
-    expect(lastDoneText({ dateISO: '2025-03-02', startedAt: 0 }, TODAY)).toBe('Last: 2 Mar 2025');
+    expect(lastDoneText({ dateISO: '2026-10-12', startedAt: 0 }, TODAY)).toBe('Previous: 12 Oct');
+    expect(lastDoneText({ dateISO: '2025-03-02', startedAt: 0 }, TODAY)).toBe('Previous: 2 Mar 2025');
     expect(lastDoneText(undefined, TODAY)).toBeNull();
   });
 });
