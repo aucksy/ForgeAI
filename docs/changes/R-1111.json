@@ -16,6 +16,7 @@
     "apps/mobile/src/app/ready.tsx",
     "apps/mobile/src/app/stats.tsx",
     "apps/mobile/src/components/chat/cards/WorkoutPlanCard.tsx",
+    "apps/mobile/src/components/stats/parts.tsx",
     "apps/mobile/src/tracker/engine/progressTop.ts",
     "apps/mobile/src/tracker/engine/progression.ts",
     "apps/mobile/src/tracker/lib/exercisesView.ts",

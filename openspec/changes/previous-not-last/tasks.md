@@ -7,7 +7,7 @@ scripts/ci, .github/workflows, apps/mobile/qa or .maestro (testing chat hold).
 
 - [x] 1.1 (proof: test 2.1, test 2.2) apps/mobile/src/tracker/lib/exercisesView.ts and apps/mobile/src/tracker/engine/progressTop.ts: words 9 and 6 of design.md, and their doc comments; docs/system-map/features.json F-phone-1110 name says "Previous: date".
 - [x] 1.2 (proof: test 2.3) apps/mobile/src/tracker/engine/progression.ts fromOtherRoutine: words 7 and 8.
-- [x] 1.3 (proof: test 2.4) apps/mobile/src/app/ready.tsx, apps/mobile/src/app/stats.tsx, apps/mobile/src/components/chat/cards/WorkoutPlanCard.tsx: words 1, 3, 4, 5. Not MuscleSheet.tsx (design.md line 2).
+- [x] 1.3 (proof: test 2.4) apps/mobile/src/app/ready.tsx, apps/mobile/src/app/stats.tsx, apps/mobile/src/components/chat/cards/WorkoutPlanCard.tsx: words 1, 3, 4, 5. Not MuscleSheet.tsx (design.md line 2). The changed Statistics row gets a hidden test name (testID `stats-main-exercise-<id>`; LinkRow in apps/mobile/src/components/stats/parts.tsx gains an optional testID), because the pre-push tap lint (R-874 part 7) asks for one on a changed row.
 
 ## 2. Tests (vitest in GitHub Actions)
 

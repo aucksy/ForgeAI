@@ -269,7 +269,7 @@ export default function StatisticsScreen() {
         <StatHeading title="Main exercises" />
         <View style={{ gap: space.sm }}>
           {d.main.map((m) => (
-            <LinkRow key={m.exerciseId} title={m.name} sub={`Previous: ${tinyDateWithYear(m.lastISO, today)}`} value={timesText(m.times)} onPress={() => openExercise(m.exerciseId)} />
+            <LinkRow key={m.exerciseId} testID={`stats-main-exercise-${m.exerciseId}`} title={m.name} sub={`Previous: ${tinyDateWithYear(m.lastISO, today)}`} value={timesText(m.times)} onPress={() => openExercise(m.exerciseId)} />
           ))}
         </View>
 

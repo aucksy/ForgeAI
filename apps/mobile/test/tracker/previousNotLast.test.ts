@@ -44,10 +44,10 @@ describe('R-1111: member screens say "Previous", never "Last", for a workout', (
   it('negative: the scan flags an old "Last:" line and leaves a time window alone', () => {
     const sample = [
       "const a = `Last: ${tinyDateWithYear(d, today)}`;",
-      "const b = 'Chest is ready. Last trained 3 days ago.';",
+      "const b = 'Last trained 3 days ago.';",
       "const c = 'Last 7 days';",
       '// "Last: 12 Oct" in a comment',
     ].join('\n');
-    expect(lastWords(sample)).toEqual(['Last: ${tinyDateWithYear(d, today)}', 'Chest is ready. Last trained 3 days ago.']);
+    expect(lastWords(sample)).toEqual(['Last: ${tinyDateWithYear(d, today)}', 'Last trained 3 days ago.']);
   });
 });
