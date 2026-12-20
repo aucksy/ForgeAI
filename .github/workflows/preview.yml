@@ -36,9 +36,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # R-1099 / TF-189: the preview parts check needs origin/main and the branch's history
 
       - name: Self-tests (preview helpers)
-        run: python3 -m unittest discover -s scripts/ci -p 'test_preview_build.py'
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_preview_build.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_preview_parts_check.py'
 
       - name: Work out the names
         id: names
@@ -151,6 +155,15 @@ jobs:
           python3 scripts/ci/preview_build.py cert "$RUNNER_TEMP/certs.txt"
           python3 scripts/ci/preview_build.py config "$RUNNER_TEMP/app-config.json"
           cp "$APK" "$RUNNER_TEMP/$ASSET"
+
+      # R-1099 / TF-189: no test app link while an old phone test part that reads what this branch changed has no
+      # green run (preview/onboarding-1a-1b, run 50655137858: "kg lifted"). Standalone until lean-enforce 4.4/4.5
+      # lands, then removed. Exit 10 = refused; GitHub unreadable = passes with a warning (fail open).
+      - name: Preview parts check (old phone tests that read the change are green)
+        if: startsWith(github.ref, 'refs/heads/preview/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/preview_parts_check.py
 
       - name: Put it on the "preview" pre-release
         env:
