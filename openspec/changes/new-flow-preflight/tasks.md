@@ -1050,8 +1050,14 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       vitest.samples.config.ts"). Clear bug, fixed: the config path is "$GITHUB_WORKSPACE/scripts/ci/tryout_samples/
       vitest.samples.config.ts" (test_tryout_workflow.py test_the_lane_samples red first b5c80c902, green 279cfa9cd;
       on the gate branch these are f2d717627 and e076cf91a on land/r1099-12a-gate; cherry-picked onto
-      lab/tryout-code as e574adc2b and 914f25b75). Round 2 is the push of 914f25b75 (20 Dec 2026). Round 2 and the
-      tryout-proof.test.ts push are still open.
+      lab/tryout-code as e574adc2b and 914f25b75). Round 2: run 50562214816 on 914f25b75 (20 Dec 2026). Its
+      artifact tryout-code (read while the phone samples still ran): good.sample.ts clean (1 passing case);
+      bad.sample.ts 2 failing, "planted case one" and "planted case two"; good.sample.mjs clean; bad.sample.mjs 2
+      failing, "planted check one" and "planted check two" in one test ("two planted checks"). All four as expected.
+      Round 3: run 50564772556 on 4cba78e2a, the push of apps/mobile/test/tryout-proof.test.ts (one type error
+      `const count: number = 'not a number'`, one failing case "planted failing case"). Still open: read that
+      round (the type error with file:line and the failing case in one report), then remove the file in the next
+      commit and delete lab/tryout-code.
 
 - [ ] 2.9 Replays of the code selection rows through tryout_plan.py: TF-016, TF-028, TF-060, TF-081, TF-094; proof:
       the replay record written under this task (row, run, base, head, the test or journey the plan printed).
@@ -1797,6 +1803,20 @@ with no network.
       MACHINE re-runs as today. test_tryout_workflow.py: qa-device.yml's plan job has output `new_parts`, device-qa
       has env `QA_NEW_PARTS`, run-device-qa.sh holds the case line once, ios.yml holds `IOS_NEW_FLOWS` in the
       wrapper.
+      Built 20 Dec 2026 on land/r1099-12a-gate (not on main yet): red first 6b81b1d08 (test_new_flows.py import
+      error; NewFlowNoRetry 4 failures and 1 error, its still-works case already green; NewFlowsNoRetry 1 failure
+      and 3 errors), green 5cbc767a9 (test_new_flows 5 OK, test_qa_label 92 OK, test_tryout_workflow 43 OK; also
+      test_ios_switches, test_tryout_copy, test_tool_pins, test_tryout_ios OK; bash -n of run-device-qa.sh clean;
+      `qa_label.py no-retry-check` clean). Rebased on main as a7e74db28 (the 4.10 green). Build choices (the safer
+      side each time): new_flows.py prints an empty line on any error (the step never stops a phone run; today's
+      tries stay); `--ios` asks tryout_plan.py `--no-history` for its ios_flows; a red job with `QA_NEW_PARTS:`
+      set and no `PART <U> FAILED` line does not re-run; the last `QA_NEW_PARTS:` / `IOS_NEW_FLOWS:` line counts;
+      iPhone red flows are read from `FAILED TWICE <name>` and `::warning::<name> failed on its first try`; a
+      try-out run and a new-flow red print "no re-run: <reason>." after the usual heading and return False, the
+      same result as the other no-re-run reasons; the protected iPhone flow also prints the existing "on the
+      do-not-retry list" line after its own NO RETRY line. Landing: the gate branch's own pre-push gate refused it
+      (exit 7, "whole Android run in try-out mode has no clean try-out for this version"), as expected for a
+      change to qa-device.yml and ios.yml; the same commit went to lab/r1099-12a-gate for that round.
 
 - [ ] 4.11 Replays of A4 (design A4.11) with scripts/ci/qa_dispatch.py `--check`; proof: the test cases named
       here (written in tasks 4.3 to 4.10) and one live check.
@@ -2475,6 +2495,11 @@ runs: push or start the run, write its id, end the turn, and read the finished r
           starts, so it is never run bare on this laptop. The proof is task 7.1 (c)'s step "Release-speed scripts
           and the release-ready count (R-898)" green (test_release_speed.py and test_phone_gate.py unchanged except
           task 4.1's new cases) and task 4.1's case that the release-commit runs count exactly as before.
+      (f) The two whole-run proofs (coordinator, 20 Dec 2026). PASS: a small real flow change on a lab/ branch, its
+          clean pass saved in the try-out store, the gate accepts the matching land/ branch and the robot lands it.
+          REFUSE uses TF-174: a push that changes apps/mobile/src/tracker/components/BodyPartCard.tsx with no clean
+          try-out of the flows that use it (phase2-c.yaml taps "Start empty workout") must be refused (dispatcher
+          exit 10 or the robot's hold line). One Android profile is enough. Write both run ids here.
 
 - [ ] 7.4 Fresh-eyes review of the whole change by a fresh helper; proof: its findings written under this task, a
       serious find at the top.
