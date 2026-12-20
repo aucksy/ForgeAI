@@ -215,6 +215,14 @@ appId: com.mettleup.app
     timeout: 10000
 - takeScreenshot: ios-r917-${TAG}-09-waiting-edge-swipe
 # ================================================================ 4. Start again, then Verify later -> the Gym tab
+# TF-191: 20 s after the member comes back (waCheckPhase CHECK_MS), the card turns from "Verifying your number…" to
+# "We have not got your message yet" and "Start again" moves down about 190 pt. A tap aimed just before the turn hit
+# the button's old place (runs 50652157311 both sizes, 50557010326). Tap only after the card has turned.
+# in-view: the same card, in its "not got your message" state
+- extendedWaitUntil:
+    visible:
+      id: "wa-check-slow"
+    timeout: 45000
 - runFlow:
     file: sub-see.yaml
     env:
