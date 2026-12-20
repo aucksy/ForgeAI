@@ -9,16 +9,21 @@ of records), so two rounds never edit one file. A push made with the workflow ke
         [--minutes <json> | --jobs <jobs api json file>]
         [--whole-android true|false --whole <whole report json> --whole-files <json list>]   (task 1.18 c)
         [--code-plan <the plan's code key, JSON>]   (task 2.8: code records keyed by code_records)
-    python3 scripts/ci/tryout_results.py lookup --test <path> --file-ids <json> --app-key <K> --versions <json>
+    python3 scripts/ci/tryout_results.py lookup --test <path> --file-ids <json> [--change-key K] [--maestro V]
+    python3 scripts/ci/tryout_results.py faulty-add --test <path> --blob <12 hex> --run <id> --words <text>
+    python3 scripts/ci/tryout_results.py latest --phone android|ios --file versions.json
 
 `add` writes the round's file, deletes record files older than 30 days, commits and pushes (up to 3 tries of
-`git pull --rebase`). `lookup` fetches the branch one commit deep and prints the newest record whose file ids, app key
-and versions (maestro, image, runtime) are all equal, or nothing. `file_ids` is the ONE function the writer and every
-gate call, so the two never disagree.
+`git pull --rebase`). `lookup` fetches the branch one commit deep and prints the newest record that `matches` (file
+ids, a non-empty change key and the Maestro version equal; 12a task 4.2), or nothing. `faulty-add` keeps a test version
+that went red as a test fault (faulty/<run>-<path hash>.json, never cleaned up; 12a A4.5); `latest` keeps a shared
+run's versions.json as versions/latest-<phone>.json (information only). `file_ids` is the ONE function the writer and
+every gate call, so the two never disagree.
 """
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import os
 import posixpath
@@ -35,8 +40,9 @@ sys.path.insert(0, HERE)
 
 BRANCH = "tryout-results"
 REMOTE_REF = "refs/remotes/origin/tryout-results"
-KEYS = ["test", "kind", "profile", "verdict", "faults", "first_step", "file_ids", "app_key", "maestro", "image",
-        "runtime", "branch", "sha", "run_id", "round", "minutes", "date"]
+KEYS = ["test", "kind", "profile", "verdict", "faults", "first_step", "file_ids", "app_key", "change_key", "maestro",
+        "image", "runtime", "branch", "sha", "run_id", "round", "minutes", "date"]
+NO_VERSIONS = {"maestro": "", "image": "", "runtime": ""}
 KEEP_DAYS = 30
 RUNFLOW = re.compile(r"(?:file:|runFlow:)\s*['\"]?([^\s'\"]+\.ya?ml)")
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
@@ -127,6 +133,8 @@ def _read_files(root: str, prefix: str) -> list[dict]:
             data = json.loads(_git(root, "show", f"{REMOTE_REF}:{n}").stdout)
         except ValueError:
             continue
+        if isinstance(data, dict):
+            data = [data]  # a faulty/ file holds one record (task 4.2 c)
         out += [r for r in data if isinstance(r, dict)] if isinstance(data, list) else []
     return out
 
@@ -138,16 +146,28 @@ def day_records(day: str, root: str = ROOT) -> list[dict]:
     return _read_files(root, f"results/{day}/")
 
 
-def matches_versions(rec: dict, file_ids_: list[str], app_key: str, versions: dict) -> bool:
-    return (list(rec.get("file_ids") or []) == list(file_ids_) and rec.get("app_key") == app_key
-            and all(rec.get(k) == versions.get(k) for k in ("maestro", "image", "runtime")))
+def load_records(kind: str | None = None, root: str = ROOT) -> list[dict]:
+    """Task 4.2 (b): every record of the store (results/**/*.json and faulty/*.json) after one shallow fetch; `kind`
+    keeps only the records of that kind. Raises RuntimeError when the store cannot be fetched (the gates decide)."""
+    if not fetch(root):
+        raise RuntimeError(f"cannot fetch the {BRANCH} branch")
+    recs = _read_files(root, "results/") + _read_files(root, "faulty/")
+    return [r for r in recs if kind is None or r.get("kind") == kind]
 
 
-def lookup(test: str, file_ids_: list[str], app_key: str, versions: dict, root: str = ROOT) -> dict | None:
+def matches(rec: dict, file_ids: list, change_key: str, maestro: str) -> bool:
+    """PURE (task 4.2 b). A record counts for this push exactly when its file ids, a NON-EMPTY change key and the
+    Maestro version are equal. app_key, image and runtime stay on the record for information only (review find 4: they
+    cannot be worked out off a runner, and "latest" runner images flip during GitHub's rollouts)."""
+    return (list(rec.get("file_ids") or []) == list(file_ids) and change_key != ""
+            and rec.get("change_key") == change_key and rec.get("maestro") == maestro)
+
+
+def lookup(test: str, file_ids_: list[str], change_key: str = "", maestro: str = "", root: str = ROOT) -> dict | None:
     if not fetch(root):
         return None
     hits = [r for r in _read_files(root, "results/") if r.get("test") == test
-            and matches_versions(r, file_ids_, app_key, versions)]
+            and matches(r, file_ids_, change_key, maestro)]
     hits.sort(key=lambda r: (str(r.get("date")), int(r.get("run_id") or 0)))
     return hits[-1] if hits else None
 
@@ -186,7 +206,7 @@ def minutes_from_jobs(jobs: list[dict]) -> dict:
 
 
 def build_records(recs: list[dict], *, run_id, branch, sha, date, app_key="", maestro="", image="", runtime="",
-                  minutes=None, root: str = ROOT, earlier=()) -> list[dict]:
+                  minutes=None, root: str = ROOT, earlier=(), change_key="") -> list[dict]:
     out = []
     for r in recs:
         kind = r.get("kind") or "android"
@@ -194,7 +214,8 @@ def build_records(recs: list[dict], *, run_id, branch, sha, date, app_key="", ma
         code = kind in CODE_KINDS  # task 2.4: a code record has its own app key and no phone versions
         rec = {"test": r["test"], "kind": kind, "profile": r.get("profile", ""), "verdict": r.get("verdict", ""),
                "faults": int(r.get("faults") or 0), "first_step": r.get("first_step", ""), "file_ids": ids,
-               "app_key": r.get("app_key", "") if code else app_key, "maestro": "" if code else maestro,
+               "app_key": r.get("app_key", "") if code else app_key, "change_key": change_key or "",
+               "maestro": "" if code else maestro,
                "image": "" if code else image, "runtime": "" if code else runtime, "branch": branch,
                "sha": sha, "run_id": int(run_id), "round": round_number(earlier, r["test"], branch, run_id),
                "minutes": dict(minutes or {"build": 0, "setup": 0, "tests": 0, "wait": 0}), "date": date}
@@ -306,9 +327,61 @@ def add(recs: list[dict], *, run_id, attempt, branch, sha, date=None, root: str 
     earlier = _read_files(root, "results/") if have else []
     records = build_records(recs, run_id=run_id, branch=branch, sha=sha, date=date, app_key=app_key,
                             maestro=maestro, image=image, runtime=runtime, minutes=minutes, root=root,
-                            earlier=earlier)
+                            earlier=earlier, change_key=round_change_key(sha, root))
     rel = f"results/{date}/{run_id}-{attempt}.json"
     cut = (dt.date.fromisoformat(date) - dt.timedelta(days=KEEP_DAYS)).isoformat()
+    _push({rel: records}, f"try-out results {run_id}-{attempt} ({branch})", root, have=have, cut=cut)
+    return rel
+
+
+def round_change_key(sha: str, root: str = ROOT) -> str:
+    """Task 4.2 (a): land.change_key(base, sha) with base = git merge-base origin/main <sha>; "" when either fails."""
+    try:
+        import land
+        base = _git(root, "merge-base", "origin/main", sha).stdout.strip()
+        return (land.change_key(base, sha, cwd=root) or "") if base else ""
+    except Exception:  # noqa: BLE001 - a record without a key never matches; it must not stop the round's record
+        return ""
+
+
+def faulty_add(test: str, blob: str, run_id, words: str = "", date: str | None = None, root: str = ROOT) -> str:
+    """Task 4.2 (c): faulty/<run_id>-<12 hex of sha1(test path)>.json; never deleted by the 30-day clean-up."""
+    date = date or dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
+    rel = f"faulty/{run_id}-{hashlib.sha1(test.encode('utf-8')).hexdigest()[:12]}.json"
+    rec = {"kind": "faulty", "test": test, "blob": blob, "run_id": int(run_id), "label": "WRONG TEST", "tf": "",
+           "words": words or "", "date": date}
+    _push({rel: rec}, f"faulty version {test}@{blob} (run {run_id})", root, have=fetch(root, depth=None))
+    return rel
+
+
+def latest(phone: str, file: str, root: str = ROOT) -> str:
+    """Task 4.2 (d): copy a shared run's versions.json to versions/latest-<phone>.json (information only)."""
+    if phone not in ("android", "ios"):
+        raise ValueError(f"unknown phone {phone}")
+    with open(file, encoding="utf-8") as f:
+        data = json.load(f)
+    rel = f"versions/latest-{phone}.json"
+    _push({rel: data}, f"latest versions ({phone})", root, have=fetch(root, depth=None))
+    return rel
+
+
+def latest_versions(phone: str, root: str = ROOT) -> dict:
+    """Task 4.2 (d): versions/latest-<phone>.json, or empty versions when it is absent."""
+    if not fetch(root):
+        return dict(NO_VERSIONS)
+    r = _git(root, "show", f"{REMOTE_REF}:versions/latest-{phone}.json")
+    if r.returncode:
+        return dict(NO_VERSIONS)
+    try:
+        data = json.loads(r.stdout)
+    except ValueError:
+        return dict(NO_VERSIONS)
+    return data if isinstance(data, dict) else dict(NO_VERSIONS)
+
+
+def _push(files: dict, message: str, root: str, have: bool, cut: str | None = None) -> None:
+    """Write `files` (repo path -> JSON value) on the store branch, drop results/<day> folders older than `cut`,
+    commit and push (3 tries of `git pull --rebase`)."""
     wt = tempfile.mkdtemp(prefix="tryout-results-")
     shutil.rmtree(wt)
     try:
@@ -323,24 +396,24 @@ def add(recs: list[dict], *, run_id, attempt, branch, sha, date=None, root: str 
                 if n != ".git":
                     p = os.path.join(wt, n)
                     shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
-        os.makedirs(os.path.join(wt, "results", date), exist_ok=True)
-        with open(os.path.join(wt, rel), "w", encoding="utf-8", newline="\n") as f:
-            json.dump(records, f, indent=1)
-        _git(wt, "add", rel, check=True)
+        for rel, value in files.items():
+            os.makedirs(os.path.dirname(os.path.join(wt, rel)), exist_ok=True)
+            with open(os.path.join(wt, rel), "w", encoding="utf-8", newline="\n") as f:
+                json.dump(value, f, indent=1)
+            _git(wt, "add", rel, check=True)
         res = os.path.join(wt, "results")
-        for day in sorted(os.listdir(res)):
+        for day in sorted(os.listdir(res)) if cut and os.path.isdir(res) else []:
             if re.match(r"^\d{4}-\d{2}-\d{2}$", day) and day < cut:
                 _git(wt, "rm", "-rq", f"results/{day}", check=True)
         ident = ["-c", "user.name=github-actions[bot]",
                  "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com"]
-        _git(wt, *ident, "commit", "-q", "-m", f"try-out results {run_id}-{attempt} ({branch})", check=True)
+        _git(wt, *ident, "commit", "-q", "-m", message, check=True)
         for i in range(3):
             if _git(wt, "push", "-q", "origin", f"HEAD:refs/heads/{BRANCH}").returncode == 0:
                 break
             _git(wt, *ident, "pull", "-q", "--rebase", "origin", BRANCH)
         else:
             raise RuntimeError("could not push the try-out results after 3 tries")
-        return rel
     finally:
         _git(root, "worktree", "remove", "--force", wt)
         shutil.rmtree(wt, ignore_errors=True)
@@ -363,14 +436,19 @@ def main(argv: list[str]) -> int:
     def opt(name, default=None):
         return args[args.index(name) + 1] if name in args and args.index(name) + 1 < len(args) else default
 
-    if not args or args[0] not in ("add", "lookup"):
+    if not args or args[0] not in ("add", "lookup", "faulty-add", "latest"):
         print(__doc__.split("\n\n")[2])
         return 2
     if args[0] == "lookup":
-        rec = lookup(opt("--test"), json.loads(opt("--file-ids", "[]")), opt("--app-key", ""),
-                     json.loads(opt("--versions", "{}")))
+        rec = lookup(opt("--test"), json.loads(opt("--file-ids", "[]")), opt("--change-key", ""), opt("--maestro", ""))
         if rec:
             print(json.dumps(rec))
+        return 0
+    if args[0] == "faulty-add":
+        print("faulty version kept in " + faulty_add(opt("--test"), opt("--blob"), opt("--run"), opt("--words", "")))
+        return 0
+    if args[0] == "latest":
+        print("latest versions kept in " + latest(opt("--phone"), opt("--file")))
         return 0
     with open(opt("--records"), encoding="utf-8") as f:
         recs = json.load(f)
