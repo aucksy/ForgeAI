@@ -35,6 +35,7 @@ import urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import tryout_runs  # noqa: E402  R-1099 12a A4.7: a try-out run is never a twin
 
 RUNNING = ("queued", "in_progress", "waiting", "requested", "pending")
 
@@ -63,6 +64,7 @@ def want_key(only, profile, api="34", env=""):
 
 def twins(runs, sha, key):
     """PURE. Runs queued or running on `sha` whose key equals `key`."""
+    runs = tryout_runs.shared(runs)
     return [r for r in runs if r.get("head_sha") == sha and r.get("status") in RUNNING
             and run_key(r.get("display_title")) == key]
 
@@ -70,6 +72,7 @@ def twins(runs, sha, key):
 def would_cancel(runs, sha, key, branch):
     """PURE. R-927. For a WHOLE run request: whole runs with the same profile/api/env queued or running on `branch` at
     another commit. qa-device.yml's concurrency group (cancel-in-progress) cancels them when the new one starts."""
+    runs = tryout_runs.shared(runs)
     if key[0]:
         return []
     return [r for r in runs if r.get("status") in RUNNING and r.get("head_branch") == branch
@@ -79,6 +82,7 @@ def would_cancel(runs, sha, key, branch):
 def already_ran(runs, sha, key):
     """PURE. R-1044. Runs that FINISHED on `sha` with key `key` (any result but cancelled or skipped): the nightly
     start skips, since the same code was already tested and a second red would only repeat the first."""
+    runs = tryout_runs.shared(runs)
     return [r for r in runs if r.get("head_sha") == sha and r.get("status") == "completed"
             and r.get("conclusion") not in ("cancelled", "skipped") and run_key(r.get("display_title")) == key]
 

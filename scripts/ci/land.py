@@ -67,6 +67,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import ci_scope  # noqa: E402
 import behind_main  # noqa: E402  R-1099: a branch behind main in its tests is rebased first
+import tryout_runs  # noqa: E402  R-1099 12a A4.7: a try-out run is never a build check
 
 CI_FILE = "ci.yml"
 LAND_PREFIX = "land/"
@@ -96,6 +97,7 @@ class LandError(Exception):
 # ------------------------------------------------------------------------------------------------- pure rules
 def verdict(runs):
     """'pass' | 'fail' | 'wait' | 'none' | 'cancelled' for the CI runs of one commit (pull request runs ignored)."""
+    runs = tryout_runs.shared(runs)
     runs = [r for r in runs if r.get("event") != "pull_request"]
     if not runs:
         return "none"
@@ -607,9 +609,9 @@ def branch_runs(branch, workflow, alone=False):
     alone=True, is asked for on its own (its runs are older than the newest 100, or it has none yet)."""
     mine = [] if alone else [r for r in workflow_runs(workflow) if r.get("head_branch") == branch]
     if mine:
-        return mine
+        return tryout_runs.shared(mine)
     q = urllib.parse.quote(branch, safe="")
-    return api(f"/repos/{REPO}/actions/workflows/{workflow}/runs?branch={q}&per_page=100").get("workflow_runs", [])
+    return tryout_runs.shared(api(f"/repos/{REPO}/actions/workflows/{workflow}/runs?branch={q}&per_page=100").get("workflow_runs", []))
 
 
 def phones_state(branch, head, main_sha, deadline=None):

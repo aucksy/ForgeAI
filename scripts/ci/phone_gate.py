@@ -102,13 +102,17 @@ def say(msg):
 
 
 def api(path):
+    import tryout_runs  # R-1099 12a A4.7: a try-out run never counts in any gate
     req = urllib.request.Request(API + path)
     req.add_header("Accept", "application/vnd.github+json")
     req.add_header("X-GitHub-Api-Version", "2022-11-28")
     if TOKEN:
         req.add_header("Authorization", "Bearer " + TOKEN)
     with urllib.request.urlopen(req, timeout=60) as r:
-        return json.load(r)
+        out = json.load(r)
+    if isinstance(out, dict) and isinstance(out.get("workflow_runs"), list):
+        out["workflow_runs"] = tryout_runs.shared(out["workflow_runs"])
+    return out
 
 
 def api_post(path, body):

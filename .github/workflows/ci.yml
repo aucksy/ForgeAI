@@ -236,6 +236,7 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_ios_switches.py'
           python3 -m unittest discover -s scripts/ci -p 'test_kept_app.py'
           python3 -m unittest discover -s scripts/ci -p 'test_cache_budget.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_ignored.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tool_pins.py'
           python3 -m unittest discover -s scripts/ci -p 'test_versions_note.py'
           python3 scripts/ci/selector_check.py --all
