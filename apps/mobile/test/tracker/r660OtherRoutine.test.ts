@@ -40,21 +40,22 @@ describe('R-660 D: first time in this routine, done in another', () => {
     expect(t.action).not.toBe('start');
     expect(t.targetWeightKg).toBe(other.targetWeightKg);
     expect(t.setGoals).toEqual(other.setGoals);
-    expect(t.reason).toMatch(/^New in this routine\. Last time in Pull A:/);
+    expect(t.reason).toMatch(/^New in this routine\. Done before in Pull A:/);
+    expect(t.reason).not.toMatch(/\bLast\b/);
     expect(t.otherRoutine).toBe(true);
     expect(t.pickWeight).toBeFalsy();
   });
 
-  it('no routine name: "Last time in another workout"', () => {
+  it('no routine name: "Done before in another workout" (R-1111: never "Last")', () => {
     const t = fromOtherRoutine(other, { equipment: 'dumbbell', routine: null });
-    expect(t.reason).toMatch(/^New in this routine\. Last time in another workout/);
+    expect(t.reason).toMatch(/^New in this routine\. Done before in another workout:/);
   });
 
   it('a machine plans the reps only and asks for the weight', () => {
     const m = computeProgressionTarget({ exercise: ex({ id: 'legpress', name: 'Leg Press', equipment: 'machine' }), target: { targetSets: 3, repRangeMin: 8, repRangeMax: 12 }, history: [sess('2026-11-25', 120, [10, 10, 9])], todayISO: '2026-11-29' });
     const t = fromOtherRoutine(m, { equipment: 'machine', routine: 'Gym 2' });
     expect(t.pickWeight).toBe(true);
-    expect(t.reason).toMatch(/Machines differ, so pick the weight\./);
+    expect(t.reason).toMatch(/^New in this routine\. Done before in Gym 2\. Machines differ, so pick the weight\./);
     expect(t.setGoals.length).toBeGreaterThan(0);
     expect(targetFill(t)?.weightKg ?? 0).toBe(0);
   });

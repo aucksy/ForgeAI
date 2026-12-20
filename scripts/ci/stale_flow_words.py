@@ -447,6 +447,13 @@ def findings(flows: dict[str, str], corpus: str, allow: dict[str, str]) -> tuple
     return out, used
 
 
+def unused_entries(allow: dict[str, str], used: set[str], every_flow_text: list[str]) -> list[str]:
+    """PURE. Allow-list texts no flow needs any more. 1b push (20 Dec 2026): an entry this check did not use can still
+    be needed by selector_check.py --all, which reads EVERY flow (iPhone and lab flows too, not only the whole run's),
+    so an entry is dead only when no flow file holds it at all."""
+    return [t for t in allow if t not in used and not any(t in x for x in every_flow_text)]
+
+
 def main(argv: list[str]) -> int:
     sys.path.insert(0, str(HERE))
     import whole_run_flows  # noqa: E402
@@ -464,8 +471,11 @@ def main(argv: list[str]) -> int:
     for t, why in allow.items():
         if len((why or "").strip()) < MIN_REASON:
             bad.append(f"allow-list: {t!r} needs a reason of {MIN_REASON}+ characters")
-        if t not in used and not picked:
-            bad.append(f"allow-list: {t!r} is not a stale-looking text of any whole-run flow any more: remove it")
+    if not picked:
+        ios = ROOT / ".maestro" / "ios"
+        texts = every + [p.read_text(encoding="utf-8", errors="replace") for p in ios.rglob("*.yaml")]
+        for t in unused_entries(allow, used, texts):
+            bad.append(f"allow-list: {t!r} is in no phone-test flow any more: remove it")
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if "--list" in argv or bad:

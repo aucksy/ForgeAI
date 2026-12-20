@@ -1,0 +1,88 @@
+{
+  "id": "R-1111",
+  "title": "Member lines say \"Previous\", never \"Last\", for a workout (8 lines)",
+  "lane": "standard",
+  "family": "\"Last\" for a workout, exercise or set in member words (owner hard rule: \"Previous\"); found by scripts/ci/last_word_check.py (e9a1d8095)",
+  "findings": [
+    "openspec/changes/previous-not-last",
+    "main chat brief 20 Dec 2026",
+    "last_word_check.py 8 hits"
+  ],
+  "approved_by": "owner hard rule (MettleUp rules, Words): \"never 'Last' or 'Today' for workouts: 'Previous', 'Next', 'Done' or 'This workout'\"",
+  "status": "active",
+  "session_id": "2299eb13-2f11-4fe9-b60b-a66cfcb10721",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/app/ready.tsx",
+    "apps/mobile/src/app/stats.tsx",
+    "apps/mobile/src/components/chat/cards/WorkoutPlanCard.tsx",
+    "apps/mobile/src/components/stats/parts.tsx",
+    "apps/mobile/src/tracker/engine/progressTop.ts",
+    "apps/mobile/src/tracker/engine/progression.ts",
+    "apps/mobile/src/tracker/lib/exercisesView.ts",
+    "apps/mobile/test/db/historyScopeReal.test.ts",
+    "apps/mobile/test/tracker/phase5ProgressTop.test.ts",
+    "apps/mobile/test/tracker/previousNotLast.test.ts",
+    "apps/mobile/test/tracker/r660OtherRoutine.test.ts",
+    "apps/mobile/test/tracker/redesignR5.test.ts",
+    "docs/changes/R-1111.json",
+    "docs/system-map/features.json",
+    "openspec/changes/previous-not-last/design.md",
+    "openspec/changes/previous-not-last/proposal.md",
+    "openspec/changes/previous-not-last/review.md",
+    "openspec/changes/previous-not-last/specs/member-words/spec.md",
+    "openspec/changes/previous-not-last/tasks.md"
+  ],
+  "screens": [
+    "Statistics",
+    "Profile > Exercises",
+    "Progress body weight row",
+    "Workout target",
+    "Muscles ready (hidden)",
+    "Coach card (hidden)"
+  ],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "the words are in shared TypeScript; iPhone shows the same lines",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "last_word_check.py: 8 hits; MuscleSheet lowercase owed (design.md)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/previous-not-last/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md (goldfish-critic 20 Dec 2026: 2 A, 6 B, 4 C; all answered)"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

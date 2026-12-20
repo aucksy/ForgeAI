@@ -187,10 +187,10 @@ describe('PG-25: "Log it" only when there are truly no weigh-ins', () => {
   it('weigh-ins in range → the chart (no line)', () => {
     expect(bodyWeightSub(3, { dateISO: '2026-10-01', weightKg: 77.6 }, 'metric', TODAY)).toBeNull();
   });
-  it('older weigh-ins only → the last one', () => {
-    expect(bodyWeightSub(0, { dateISO: '2026-08-02', weightKg: 77.6 }, 'metric', TODAY)).toBe('Last: 77.6 kg · 2 Aug');
+  it('older weigh-ins only → the newest one, "Previous: ..." (R-1111)', () => {
+    expect(bodyWeightSub(0, { dateISO: '2026-08-02', weightKg: 77.6 }, 'metric', TODAY)).toBe('Previous: 77.6 kg · 2 Aug');
     setDisplayUnits('imperial');
-    expect(bodyWeightSub(0, { dateISO: '2025-08-02', weightKg: 77.6 }, 'imperial', TODAY)).toBe('Last: 171.1 lb · 2 Aug 2025');
+    expect(bodyWeightSub(0, { dateISO: '2025-08-02', weightKg: 77.6 }, 'imperial', TODAY)).toBe('Previous: 171.1 lb · 2 Aug 2025');
   });
   it('never weighed in → "Log it"', () => {
     expect(bodyWeightSub(0, null, 'metric', TODAY)).toBe('Log it');

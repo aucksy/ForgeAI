@@ -358,12 +358,12 @@ export function strengthEmpty(hasBodyWeight: boolean): { title: string; body: st
 
 /**
  * The body-weight row when the range has no chart: "Log it" only when there are truly no
- * weigh-ins; otherwise the last one ("Last: 77.6 kg · 2 Aug"). null when the range has weigh-ins.
+ * weigh-ins; otherwise the newest one ("Previous: 77.6 kg · 2 Aug"; R-1111: never "Last"). null when the range has weigh-ins.
  */
 export function bodyWeightSub(inRange: number, last: { dateISO: string; weightKg: number } | null, units: UnitSystem, today: string): string | null {
   if (inRange > 0) return null;
   if (!last) return 'Log it';
-  return `Last: ${trimNum(kgToShown(last.weightKg, units))} ${weightUnitOf(units)} · ${dayText(last.dateISO, today)}`;
+  return `Previous: ${trimNum(kgToShown(last.weightKg, units))} ${weightUnitOf(units)} · ${dayText(last.dateISO, today)}`;
 }
 
 // ---------------------------------------------------------------- muscles (PG-28)
