@@ -41,6 +41,19 @@ describe('the closed body-part row asks the page to show it when it opens', () =
     expect(screen).toContain('timer: setTimeout(runPendingReveal, REVEAL_WAIT_MS)');
     expect(screen).toContain('export const REVEAL_WAIT_MS = 300;');
   });
+  // Owner phone, try-out 50607538547 (link-1.png, text 1.3): the card grew in 2 steps and one scroll stopped short.
+  it('for 1 s after the opening, every new page length checks again (the reveal stays armed)', () => {
+    expect(screen).toContain('export const REVEAL_WINDOW_MS = 1000;');
+    expect(screen).toContain('until: Date.now() + REVEAL_WINDOW_MS');
+    const run = screen.slice(screen.indexOf('const runPendingReveal = useCallback'), screen.indexOf('}, [revealNow]);'));
+    expect(run).toContain('if (Date.now() > p.until)');
+    expect(run).toContain('revealNow(p.node);');
+  });
+  it('negative: a check inside the window does not disarm it; only the end of the window does', () => {
+    const run = screen.slice(screen.indexOf('const runPendingReveal = useCallback'), screen.indexOf('}, [revealNow]);'));
+    expect(run.match(/pendingReveal\.current = null;/g)?.length).toBe(1);
+    expect(run.indexOf('pendingReveal.current = null;')).toBeLessThan(run.indexOf('revealNow(p.node);'));
+  });
   it('negative: the reveal itself no longer scrolls at once', () => {
     const body = screen.slice(screen.indexOf('const reveal = useCallback'), screen.indexOf('}, [runPendingReveal]);'));
     expect(body).not.toContain('scrollTo(');

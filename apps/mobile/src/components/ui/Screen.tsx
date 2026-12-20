@@ -43,6 +43,8 @@ export const ScreenBottomHeld = createContext(false);
  */
 /** F438: the longest a reveal waits for the page to take its new length. */
 export const REVEAL_WAIT_MS = 300;
+/** F438: how long after an opening every new page length checks again that the opened part shows. */
+export const REVEAL_WINDOW_MS = 1000;
 export const ScreenReveal = createContext<((node: View | null) => void) | null>(null);
 
 /**
@@ -179,18 +181,23 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
   // F438 build (20 Dec 2026, phone run 50578950882, 7 routines): the opened card was the page's last box, and a
   // scroll asked for at once was stopped at the page's OLD end (the page had not taken its new length yet), so the
   // 2 buttons stayed cut. The scroll now waits for the new length (onContentSizeChange), or 300 ms at most.
-  const pendingReveal = useRef<{ node: View; timer: ReturnType<typeof setTimeout> } | null>(null);
+  // Owner phone, try-out 50607538547 (link-1.png, text 1.3): the card grows in more than one step (the hint wraps to a
+  // 2nd line later), so a single scroll at the first new length still stopped short by about 20 dp. For
+  // REVEAL_WINDOW_MS after the opening, every new length checks again; the check scrolls only by what is missing.
+  const pendingReveal = useRef<{ node: View; until: number; timer: ReturnType<typeof setTimeout> } | null>(null);
   const runPendingReveal = useCallback(() => {
     const p = pendingReveal.current;
     if (!p) return;
-    pendingReveal.current = null;
-    clearTimeout(p.timer);
+    if (Date.now() > p.until) {
+      pendingReveal.current = null;
+      return;
+    }
     revealNow(p.node);
   }, [revealNow]);
   const reveal = useCallback((node: View | null) => {
     if (!node) return;
     if (pendingReveal.current) clearTimeout(pendingReveal.current.timer);
-    pendingReveal.current = { node, timer: setTimeout(runPendingReveal, REVEAL_WAIT_MS) };
+    pendingReveal.current = { node, until: Date.now() + REVEAL_WINDOW_MS, timer: setTimeout(runPendingReveal, REVEAL_WAIT_MS) };
   }, [runPendingReveal]);
 
   return (
