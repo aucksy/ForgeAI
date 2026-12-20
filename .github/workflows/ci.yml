@@ -8,7 +8,7 @@ name: CI
 # and it is the workspace that handles money.
 on:
   push:
-    branches: ['**']
+    branches: ['**', '!lab/**', '!try/**'] # R-1099 12a A1.1: a lab/ or try/ push is a try-out round, never a build check
     tags-ignore: ['v*'] # v* tags are covered by release-apk.yml, which runs the same checks
   pull_request:
   workflow_dispatch:
@@ -128,6 +128,8 @@ jobs:
       - name: Push range (R-929)
         id: range
         if: ${{ steps.checkout.outcome == 'success' && startsWith(github.ref, 'refs/heads/land/') }}
+        env:
+          READS: ".github/workflows/ci.yml"
         run: |
           git fetch --quiet --depth=200 origin "${{ github.sha }}" +refs/heads/main:refs/remotes/origin/main || true
           mb=$(git merge-base origin/main "${{ github.sha }}" 2>/dev/null || true)
@@ -143,15 +145,22 @@ jobs:
       # for 11 releases. The count of silent catches may only go down; a new one fails here.
       # 15 Oct 2026: a phone-test file Maestro cannot parse wasted a 2-hour cloud run (a heredoc
       # ate a backslash). Every qa/*.yaml must parse before anything else runs.
-      - name: Phone-test files parse
+      # R-1099 12a A5.2 (TF-014): the flow syntax check replaces the home-made parse step; it reads the changed
+      # Android and iPhone flows with the Python engine of scripts/ci/flow_syntax.py (no Maestro install here, so
+      # its download is never a single point of failure; the Maestro engine runs only in the try-out checks job).
+      - name: Phone-test files check (flow syntax)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "apps/mobile/qa/ .maestro/ scripts/ci/flow_syntax.py"
         run: |
           python3 -m pip install --quiet pyyaml
-          python3 -c "import glob,yaml,sys; bad=[]
-          for p in glob.glob('apps/mobile/qa/*.yaml'):
-              try: list(yaml.safe_load_all(open(p, encoding='utf-8')))
-              except Exception as e: bad.append(f'{p}: {e}')
-          print(chr(10).join(bad) or 'all phone-test files parse'); sys.exit(1 if bad else 0)"
+          if base=$(git merge-base origin/main HEAD 2>/dev/null); then
+            files=$(git diff --name-only --diff-filter=AMR "$base" HEAD -- 'apps/mobile/qa/*.yaml' '.maestro/*.yaml' 2>/dev/null)
+          else
+            files=$(git ls-files 'apps/mobile/qa/*.yaml' '.maestro/*.yaml')
+          fi
+          if [ -z "$files" ]; then echo "syntax check: no flow changed"; exit 0; fi
+          python3 scripts/ci/flow_syntax.py --engine python --files $files
 
       # 12 Nov 2026 (0.77.0 lost hours to UATF61 and the update-screen flows): Maestro's assertVisible and
       # extendedWaitUntil never scroll, so a bare check on a page that scrolls fails the day the text sits
@@ -160,6 +169,8 @@ jobs:
       # down). Use the sub-flow sub-see.yaml, or mark a line `# in-view` when it must be seen unscrolled.
       - name: Phone-test scroll lint
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/lint_files.py scripts/ci/flow_scroll_lint.py scripts/ci/flow_direction_lint.py scripts/ci/flows_to_check.py scripts/ci/test_flow_tools.py scripts/ci/test_flow_direction_lint.py scripts/ci/test_qa_system_ui.py scripts/ci/flow-scroll-baseline.json scripts/ci/flow-direction-baseline.json apps/mobile/qa/ apps/mobile/src/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_flow_tools.py'
           python3 scripts/ci/flow_scroll_lint.py
@@ -175,6 +186,8 @@ jobs:
       # Each fails here now. Seconds.
       - name: Phone-test fault lint
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/lint_files.py scripts/ci/flow_fault_lint.py scripts/ci/test_flow_fault_lint.py apps/mobile/qa/ apps/mobile/src/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_flow_fault_lint.py'
           python3 scripts/ci/flow_fault_lint.py
@@ -184,6 +197,8 @@ jobs:
       # by a whole-run part (qa_shards.py) or be in scripts/ci/whole-run-allowlist.json with its reason. Seconds.
       - name: Every phone flow is in the whole run (R-932)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/lint_files.py scripts/ci/whole_run_flows.py scripts/ci/qa_shards.py scripts/ci/test_qa_shards.py scripts/ci/test_whole_run_flows.py scripts/ci/whole-run-allowlist.json apps/mobile/qa/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_qa_shards.py'
           python3 -m unittest discover -s scripts/ci -p 'test_whole_run_flows.py'
@@ -192,18 +207,69 @@ jobs:
       # TF-031 (7 Dec 2026, whole run 47667618700): a whole-run flow that looks FOR words the app no longer has stops
       # its emulator at the first red and hides every flow after it. Every positive text check of a whole-run flow
       # must find its words in the app's sources (or the test data the scripts plant). Seconds.
+      # R-1099 12a A6.1 (TF-034, F438): selector_check.py --all checks every flow (Android and iPhone): words (inside
+      # when: blocks too, catalog aliases left out), test ids and exercise names; under a minute.
       - name: Phone-test words still in the app (TF-031)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/ apps/mobile/test/ apps/mobile/qa/ .maestro/ios/ apps/mobile/src/ apps/mobile/app.json apps/mobile/assets/ apps/mobile/plugins/ apps/mobile/modules/ packages/ supabase/functions/ scripts/ci/selector_check.py scripts/ci/stale-flow-words-allowlist.json apps/mobile/src/tracker/catalog/catalogData.ts .github/workflows/qa-device.yml .github/workflows/ios.yml .github/workflows/store-shots.yml .github/workflows/watch-lock.yml .github/workflows/preview.yml .github/workflows/land.yml .github/workflows/qa-conditions.yml .github/workflows/qa-journeys.yml .github/actions/install-maestro/action.yml .github/workflows/qa-tryout.yml .github/workflows/ci.yml .github/workflows/ apps/mobile/qa/run-conditions.sh apps/mobile/qa/run-store-shots.sh scripts/ci/watch_lock_phone.sh"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_stale_flow_words.py'
-          python3 scripts/ci/stale_flow_words.py
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_workflow.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_called_rights.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_plan.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_copy.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_soften.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_ios.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_mask.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_report.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_results.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_imports.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_soft_specs.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_journeys.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_selector_check.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tap_lint.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_flow_syntax.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_step_reads.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_lint_files.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_app_key.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_ios_switches.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_kept_app.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_cache_budget.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tool_pins.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_versions_note.py'
+          python3 scripts/ci/selector_check.py --all
           python3 -m unittest discover -s scripts/ci -p 'test_r951_doing_now_labels.py'
+
+      # R-1099 12a A5.3 (TF-140, TF-122): a new or changed test line that reads a live docs data file, a repeat with
+      # no times, an AI assert, an optional assert with no "# why:" line, or a paid machine. Lines already on main sit
+      # in scripts/ci/risky_lines_baseline.json (may only shrink). Seconds.
+      - name: Risky test lines (12a A5.3)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/ apps/mobile/qa/ .maestro/ apps/mobile/test/ apps/dashboard/e2e/ deploy/ .github/workflows/"
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_risky_lines.py'
+          python3 scripts/ci/risky_lines.py --base "$(git merge-base origin/main HEAD)"
+
+      # R-1099 12a A5.4: a changed flow (Android or iPhone) cannot ask for less than on main: fewer checks, a check
+      # made optional or moved under a when:, or its words widened to .*, unless '# removed-check: <why>' sits within
+      # the 3 lines above the place. Seconds.
+      - name: A changed flow cannot weaken itself (12a A5.4)
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/flow_weaken.py scripts/ci/test_flow_weaken.py apps/mobile/qa/ .maestro/"
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_flow_weaken.py'
+          python3 scripts/ci/flow_weaken.py --base "$(git merge-base origin/main HEAD)"
 
       # R-896 (0.81.0: u731 looked 180 s for a card an inexact alarm pauses, which Android may run 30 min late):
       # every inexact alarm the app sets is listed with its window, and every phone-test look at what it drives
       # waits at least that long. A fixed short wait or a single look fails. Seconds.
       - name: Phone-test alarm-wait lint
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/lint_files.py scripts/ci/alarm_wait_lint.py scripts/ci/test_alarm_wait_lint.py scripts/ci/test_workflow_missing_output.py apps/mobile/qa/ apps/mobile/modules/ .github/workflows/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_alarm_wait_lint.py'
           python3 scripts/ci/alarm_wait_lint.py
@@ -216,6 +282,7 @@ jobs:
       - name: Phone-test tap lint (R-874)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
+          READS: "scripts/ci/lint_files.py scripts/ci/tap_lint.py scripts/ci/button_names.py scripts/ci/store_sample_guard.py scripts/ci/card_check.py scripts/ci/flows_to_check.py scripts/ci/ios_app_key.py scripts/ci/test_r874_* scripts/ci/test_r902_* scripts/ci/tap-point-baseline.json scripts/ci/button-names-baseline.json scripts/ci/test-name-exempt.txt apps/mobile/qa/ .maestro/ apps/mobile/src/ apps/mobile/test/ apps/mobile/android/wear/src/ apps/mobile/app.json apps/dashboard/src/ apps/dashboard/e2e/ .github/workflows/"
           BEFORE: ${{ steps.range.outputs.base || github.event.before }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_r874_*.py'
@@ -235,6 +302,7 @@ jobs:
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         continue-on-error: true
         env:
+          READS: "scripts/ci/flows_to_check.py scripts/ci/flow_scroll_lint.py scripts/ci/land.py scripts/ci/phone_gate.py apps/mobile/qa/ .maestro/ apps/mobile/src/ apps/mobile/test/ apps/dashboard/src/ apps/dashboard/e2e/ apps/dashboard/e2e-live/ apps/dashboard/test/ apps/hq/test/"
           BEFORE: ${{ steps.range.outputs.base || github.event.before }}
         run: |
           base="$BEFORE"
@@ -250,9 +318,12 @@ jobs:
       # naming it in "Journeys-checked: J4 run <id>"). Where the landing robot runs those journeys before the push
       # lands (a land/ branch with no "Phones-skip:" or "Fixes red:" line, not a release branch), they are listed
       # only (R-1067; F406 part 3, R-1068).
+      # R-1099 (TF-155, TF-168): a push that moves where the app lands off a tab FAILS while a flow still waits for that
+      # tab's words right after sign-in without tapping it (scripts/ci/landing_flows.py; escape "# still right because:").
       - name: Flows and journeys that check what you changed (R-895)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
+          READS: "apps/mobile/src/ apps/dashboard/src/ apps/mobile/test/ apps/dashboard/e2e/ apps/mobile/qa/ .maestro/ scripts/ci/flows_to_check.py scripts/ci/landing_flows.py scripts/ci/fixtures/r1099/ scripts/ci/test_flows_gate.py scripts/ci/test_release_preflight.py scripts/ci/release_preflight.py scripts/ci/flow_scroll_lint.py scripts/ci/land.py scripts/ci/phone_gate.py scripts/ci/test_faults.py apps/dashboard/e2e-live/ apps/dashboard/test/ apps/hq/test/"
           BEFORE: ${{ steps.range.outputs.base || github.event.before }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_flows_gate.py'
@@ -265,28 +336,38 @@ jobs:
 
       - name: Silent-catch ratchet
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/silent_catch_ratchet.py scripts/ci/silent-catch-baseline.json apps/mobile/src/ apps/mobile/modules/ apps/dashboard/src/"
         run: python3 scripts/ci/silent_catch_ratchet.py
 
       # R-702 (C-63): a save handler that turns busy on must turn it off (or leave the screen) on every return.
       # Named list in scripts/ci/busy-reset-baseline.json; a new pair fails. Seconds.
       - name: Busy-reset ratchet
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/busy_reset_ratchet.py scripts/ci/busy-reset-baseline.json apps/mobile/src/ apps/dashboard/src/"
         run: python3 scripts/ci/busy_reset_ratchet.py
 
       - name: Busy-reset ratchet tests
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/busy_reset_ratchet.py scripts/ci/test_busy_reset_ratchet.py"
         run: python3 -m unittest discover -s scripts/ci -p 'test_busy_reset_ratchet.py'
 
       # R-653 (C-01): every gym a test makes on the live server is MARKED as a test gym, and nothing (HQ, the night
       # job, the gym maker) recognises a test gym by its name. Seconds.
       - name: Test gyms go by their mark, never their name
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/test_test_gym_mark.py apps/mobile/qa/ apps/hq/public/logic.js supabase/migrations/"
         run: python3 -m unittest discover -s scripts/ci -p 'test_test_gym_mark.py'
 
       # System map upkeep (keep-system-map-current, 16 Dec 2026): the weekly gap list's own tests
       # (scripts/ci/system_map.py; the job is .github/workflows/system-map.yml). Seconds, sample files only.
       - name: System map gap list tests
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/system_map.py scripts/ci/test_system_map.py scripts/ci/land.py docs/system-map/"
         run: python3 -m unittest discover -s scripts/ci -p 'test_system_map.py'
 
       # No Gaps framework (owner, 27 Nov 2026: "Yes build this framework"). From R-630 every change that touches
@@ -295,6 +376,7 @@ jobs:
       - name: No Gaps card check
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
+          READS: "scripts/ci/card_check.py scripts/ci/test_card_check.py scripts/ci/ios_gate.py scripts/ci/test_ios_gate.py scripts/ci/deploy_gate.py scripts/ci/test_deploy_gate.py scripts/ci/fix_me.py scripts/ci/release_notes_check.py docs/changes/ apps/mobile/src/lib/whatsNew.ts"
           BEFORE: ${{ steps.range.outputs.base || github.event.before }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_card_check.py'
@@ -311,6 +393,8 @@ jobs:
       # a wrong row reached main inside a step the laptop leaves to land CI). Seconds.
       - name: Test-fault log rows are valid (R-928)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/test_faults.py scripts/ci/test_test_faults.py scripts/ci/fixtures/real_app_errors.txt docs/qa/test-faults.jsonl"
         run: python3 -m unittest discover -s scripts/ci -p 'test_test_faults.py'
 
       # R-929 / R-993 / F406: the landing robot's rules (and the guard that every workflow a push to main starts is
@@ -318,9 +402,12 @@ jobs:
       # file), the panel second try and the iPhone flow steps the simulator ignores. Seconds.
       - name: Landing robot and pre-push self-tests (R-929)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/behind_main.py scripts/ci/test_behind_main.py scripts/ci/qa_dispatch.py scripts/ci/land.py scripts/ci/test_land.py scripts/ci/sweep_gaps.py scripts/ci/test_sweep_gaps.py scripts/ci/cancel_run.py scripts/ci/test_cancel_run.py scripts/ci/prepush_fast.py scripts/ci/test_prepush_fast.py scripts/ci/test_test_trust.py scripts/ci/test_ios_flow_lint.py scripts/ci/phone_gate.py scripts/ci/playwright_flaky.py scripts/ci/test_faults.py scripts/ci/ci_scope.py scripts/githooks/ .gitattributes .github/workflows/ci.yml .github/workflows/ios.yml apps/dashboard/playwright.config.mjs apps/dashboard/e2e-live/live.config.mjs apps/mobile/qa/ .maestro/ios/"
         run: |
           python3 -m pip install --quiet pyyaml || true
           python3 -m unittest discover -s scripts/ci -p 'test_land.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_behind_main.py'
           python3 -m unittest discover -s scripts/ci -p 'test_sweep_gaps.py'
           python3 -m unittest discover -s scripts/ci -p 'test_cancel_run.py'
           python3 -m unittest discover -s scripts/ci -p 'test_prepush_fast.py'
@@ -332,6 +419,8 @@ jobs:
       # R-..."). A summary line only; it never fails the push (the release run is still the gate). Seconds.
       - name: Release-speed scripts and the release-ready count (R-898)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/release_ready.py scripts/ci/test_release_speed.py scripts/ci/test_release_cmd.py scripts/ci/test_nightly.py scripts/ci/test_fix_me.py scripts/ci/test_phone_gate.py scripts/ci/test_qa_label.py scripts/ci/card_check.py scripts/ci/card_fill.py scripts/ci/card_ready.py scripts/ci/ci_scope.py scripts/ci/fix_me.py scripts/ci/flows_to_check.py scripts/ci/nightly.py scripts/ci/phone_gate.py scripts/ci/playwright_flaky.py scripts/ci/precommit_fast.py scripts/ci/qa_dispatch.py scripts/ci/qa_label.py scripts/ci/red_flows.py scripts/ci/release_preflight.py scripts/ci/release_scope.py scripts/ci/qa_label_fixtures/ docs/qa/fix-me.json docs/changes/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_release_speed.py'
           # R-1050: the one release command (scripts/release.py), card readiness and card fill.
@@ -354,6 +443,8 @@ jobs:
       # step runs names must be on its read-by-code list, so a push changing it always gets the full check. Seconds.
       - name: Build-check scope guard (R-887)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/ci_scope.py scripts/ci/test_ci_scope.py scripts/ci/run_end.py scripts/ci/test_run_end.py scripts/ci/test_cloud_checks_guard_main.py scripts/ci/journeys_last.py scripts/ci/test_journeys_last.py scripts/ci/machine_load.py scripts/ci/test_machine_load.py scripts/ci/land.py scripts/ci/fixtures/ scripts/ci/qa_label_fixtures/ apps/ deploy/ packages/ supabase/ tools/ scripts/ .github/actions/ .github/workflows/ci.yml package.json docs/legal/ docs/diet-plans/ docs/exercise-library/ docs/ios/ docs/BACKUP-RESTORE.md docs/gym-page/PLAN.md docs/designs/R-637.md docs/designs/R-750-examples.md docs/system-map/findings.jsonl"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_ci_scope.py'
           python3 -m unittest discover -s scripts/ci -p 'test_run_end.py'  # R-1077: the run-end starts
@@ -367,6 +458,8 @@ jobs:
       # to land first), and the count of bare visible-checks per test file may only go down (use see()). Seconds.
       - name: Browser test lint (R-887)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/e2e_lint.py scripts/ci/test_e2e_lint.py apps/dashboard/e2e/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_e2e_lint.py'
           python3 scripts/ci/e2e_lint.py
@@ -375,11 +468,15 @@ jobs:
       # ios-release.yml, on made-up inputs (never the real key). Seconds.
       - name: Apple basics scripts
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/apple_basics.py scripts/ci/asc_key.py scripts/ci/test_apple_basics.py"
         run: python3 -m unittest discover -s scripts/ci -p 'test_apple_basics.py'
       # R-722 / R-723 (30 Nov 2026): the release-notes rules (5 lines + the stability flag, Play's 500, a watch
       # line when the watch changed), the watch's own news lines, and the feed / Play line caps. Seconds.
       - name: Release notes scripts
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/release_notes_check.py scripts/ci/test_release_notes_check.py scripts/ci/watch_news.py scripts/ci/test_watch_news.py scripts/ci/whats_new_json.py scripts/ci/test_whats_new_json.py scripts/ci/play_common.py scripts/ci/play_listing.py scripts/ci/play_upload.py scripts/ci/release_checks.py scripts/ci/test_play_scripts.py apps/mobile/src/lib/whatsNew.ts apps/mobile/android/wear/ .github/workflows/play-upload.yml"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_release_notes_check.py'
           python3 -m unittest discover -s scripts/ci -p 'test_watch_news.py'
@@ -390,6 +487,8 @@ jobs:
       # or a line in docs/ios/PARITY.yaml saying what iPhone does instead. Seconds; pyyaml is above.
       - name: iPhone parity gate
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/ios_parity.py scripts/ci/test_ios_parity.py docs/ios/PARITY.yaml apps/mobile/"
         # R-348: iPhone work is paused, so a gap only warns (it never blocks Android work). Remove
         # continue-on-error when iPhone work starts again.
         continue-on-error: true
@@ -406,6 +505,7 @@ jobs:
       - name: Stale-test guards (R-1050)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
+          READS: "apps/mobile/src/ apps/dashboard/src/ apps/mobile/test/ apps/dashboard/e2e/ apps/mobile/qa/ .maestro/ scripts/ci/changed_words_guard.py scripts/ci/fixed_dates_guard.py scripts/ci/test_changed_words_guard.py scripts/ci/test_fixed_dates_guard.py docs/qa/fixed-dates-allow.json apps/dashboard/ apps/hq/test/ deploy/ packages/"
           BEFORE: ${{ steps.range.outputs.base || github.event.before }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_changed_words_guard.py'
@@ -424,6 +524,8 @@ jobs:
       # the pre-push check runs it on every push that changes the tracker (F406 part 3, R-1068).
       - name: Live claims match the store
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/store_truth.py scripts/ci/test_store_truth.py scripts/ci/play_common.py scripts/ci/play_upload.py scripts/ci/release_checks.py docs/OWNER-INBOX.md docs/release/store-truth.json apps/mobile/src/lib/whatsNew.ts"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_store_truth.py'
           if [ -f scripts/ci/store_truth.py ]; then python3 scripts/ci/store_truth.py --check-claims; fi
@@ -443,6 +545,8 @@ jobs:
       # here, with the file to add. Reads the whole tree, so a rebase or an unrelated edit cannot fool it.
       - name: Help library covers every screen
         if: ${{ !cancelled() && steps.node.outcome == 'success' }}
+        env:
+          READS: "scripts/ci/help_coverage.mjs deploy/panel/helpArticles.js apps/mobile/src/app/ apps/dashboard/src/crm/"
         run: node scripts/ci/help_coverage.mjs
 
   # F406 part 3 (faster-check, R-1068, 17 Dec 2026; owner, 16 Dec: "Everything should be optimized to take least amount

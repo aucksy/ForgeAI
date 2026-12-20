@@ -7,6 +7,201 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## State (main chat, 19 Dec 2026 night) - he is asleep, "take all decisions yourself"
+- Test app link sent (3d219bd2b, 14:55 UTC build): 33 PASS, 1 FAIL (1-routine card cut off at his settings), 11 untested, 2 need panel deploy. Faulty reds TF-167 (~10 min), TF-168 (~16 min), F438 lab 50490143107 (~11 min), all told to him.
+- His yes 19 Dec ~20:02 IST "Yes, merge it" (body-part card, 2 equal buttons). He then asked F438 for routines-section options and picked plan B (routines first, closed "Train by body part" card) in the F438 chat.
+- My decision (night): the 1b chat builds the combined Preview ONCE on 7443b1cee+ only after phone round 50514276689 is green and a fresh proof agent passes plan B (1 routine, 2+ routines, See folders, his settings). Then the morning link with PASS and "untested, try it" lists.
+- After his "looks good": 5.x long cloud tests, iPhone build. Panel deploy and F396 live wait for his "release".
+
+## State (main chat, 19 Dec 2026 about 16:15 IST) - combined test app round 2
+
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- He sent 14 finds on the combined Preview app (R-1103..R-1105). They were routed to these chats: 1b local_8f19be78 (integrator, builds the
+  test app), F438 local_0dfe4c5f, F396 local_9d1bbf8e, planning local_2181c11d, faulty-tests local_16e560bc.
+- Live: 0167 (he clicked Run, 07:45) and 0168, the first push waits 10 min for the phone address (his "Yes", then "ran it"; read live 11:33).
+- His yeses today:
+  - "yes to all 3 checking changes" (Preview proof before any link, now a normal rule).
+  - Finish screen: one orange card on EVERY workout.
+  - The short body-part card.
+  - His own layout: with 2+ routines, routines go first as short rows, plus a collapsed "Train by body part" row, capped at 3 with "See all N".
+  - Text: normal size 1.0, dark mode.
+  - NEW HARD RULE: design-is-cloud-pictures-of-the-real-build (no drawn boards).
+- #2 (New routine had no exercises) is NOT a bug (his words, 16:10). The "Add exercise in the middle" fix is cancelled. A backlog row
+  "New routine screen works like the body-part pick screen" goes to the planning chat; removing Day type needs his own yes.
+- He said: stop passing other chats' questions or tasks to him. The main chat decides; only his calls go to him.
+- Waiting on:
+  - The F438 real dark pictures of routines-first (runs 50475988189, 50476003295), which go to him for his yes.
+  - 1b round 2c (50473860743).
+  - The 18+ box red (run 50469019191, u203 rerun 50476281025). Treat it as a SUSPECTED sign-up blocker until proven.
+  After those: the last test app build, then the link plus the PASS-only list to him.
+- The panel side (desktop bell, add-member price fix) needs the 1b panel deploy, which needs his "release". Never ask him to release.
+## State (main chat, 19 Dec 2026 evening) - before compaction
+
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Test app (preview/onboarding-1a-1b) is being rebuilt by the 1b chat (local_8f19be78): all 1a/1b fixes proven
+  (Skip for now -> Workout; Gym tab opens My gym; join-link family; one 18+ box from 1a 0a56d7b1c). Final phone round
+  50486342414 and build/CI 50489333267/50489333332 running; then a fresh proof agent writes the PASS list, then the link to him.
+- WAITING FOR HIS YES: F438 (local_0dfe4c5f) real-picture board H53MTK8VaJbFKM5rvsyGa6: routines first (2+ routines,
+  max 3 + See all), 2 pill rows on Pick exercises (body parts + equipment, tiles stay first). Plus his 19 Dec ask:
+  "Start empty workout" must not sit beside the title; the F438 chat is building a symmetric bottom row: [Start empty
+  workout (outline)] [Next (filled, greyed until a tick, with count)], title on one line; real pictures to follow.
+- #2 closed as not a bug (his words). Backlog F459: New routine screen = name box with grey example, muscle pills,
+  equipment pills, exercise list; Day type removal needs his yes.
+- Faulty reds since 18 Dec: 22 rows, about 826 run-min. The faulty-tests chat (local_16e560bc) now reads the log
+  itself. 12a (try-out lane) is expected on main 20 Dec, 12b about 22 Dec. Each chat sends each faulty red to it in
+  the same turn.
+- He said: the main chat decides; never pass other chats' questions or tasks to him. Designs = real cloud pictures (hard rule).
+
+## R-1107. Rattle language; workout maths checks go to the backlog as an idea - 20 Dec 2026
+
+**He said (20 Dec 2026):** asked what Anthropic's Rattle language is and how MettleUp can use it; then asked the cost, risk and benefit of automatic maths checks; then: "For now, just put this into the backlog as an idea to be explored later."
+**What I did:** Rattle (17 Dec 2026, research preview, unmaintained, for low-level code) does not fit MettleUp. Estimated the checks (small 150-250k tokens, full 300-450k, no app code change). Added F461 as Idea. Not built until he picks it.
+
+## R-1106. Find #2 is not a bug; new backlog idea: New routine like the body-part screen - 19 Dec 2026
+
+**He said (19 Dec 2026, about 16:10 IST, relayed by the main chat, verbatim):** "Okay, this is what happened. I was actually wrong. There is no bug, but because the new screens that we have created, which lets them tap on the body part and then they choose the exercise, got me thinking that in the routine section also we'll have something similar. So maybe I was in a hurry. I didn't read the data type section. I just felt like I have selected a body part and I should be able to see an exercise. So maybe I was tired when I was looking at it. But if you look at the screen, if I do click on add exercise, yes, it does then show me the list. So I'm sorry about that. But here's the thing. I feel like we can make this one similar to the body type selection screen. First of all, I don't understand why do we have this day type, push day, pull day, leg day. What impact does it have? Because I rename, like I put the name of the routine and I add exercise, then it just shows me the exercise. So why are we collecting push day, pull day, what not? Can we not have them basically tap on the body part and name the routine? So no, so they name the routine. We may have some, example routines already, like day one or push pull. I don't know how to show something pre-filled or something grayed out to give them. Yeah, so let's do this in the text box. When someone creates a new routine, let's give them the text box with grayed out text like push day 1 or something like that, and then they get the same screen. There is the smaller card that let them select the body part, and down there at the bottom is a list of exercise. So we got to redesign this new routine screen to also kind of squeeze these things: the name of the routine, then selection of the body part, and then the main portion of the screen should be occupied by the list of exercises. So I want you to actually put this in backlog. Don't do it right now, and then you can stop worrying about the issue I reported. That's not an issue anymore, so that's good to go."
+
+**What I did:** Closed F448 (find #2) as "Not doing: Not a bug (his words)". Added backlog row F459 (Planned, after the Group 1 onboarding work, not built now).
+Day type today (checked on main 941f31594): a label on routines; the name of a workout with no own name; the coach note compares with the previous workout of the same type when the routine has no earlier one; the AI coach reads it; the backup keeps it. Not used by Up next, the exercise list, stats screens or the watch.
+**He added (19 Dec 2026, relayed by the main chat, verbatim):** "I actually do like the approach that we have in the add exercise section from the routine journey. You have two rows of pills. One let them select the body part or the muscle, and another let them select the type of equipment, whether it's dumbbells or barbell. I really love it. We want to use that in both the journeys, the empty workout and this. So put it in backlog for the new routine journey to be redesigned later"
+**What I did:** F459 now says: name box on top, then the same 2 pill rows (muscle, then equipment), then the exercise list. The empty-workout side is with the F438 chat (2 rows on Pick exercises now, for his yes on real pictures).
+My view in the row: drop the picker, fill the type in from the body parts picked. Removing the picker needs his yes in its own sentence when F459 is planned.
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+
+## R-1105. Finish screen merge on every workout; short body-part card yes; welcome push came late - 19 Dec 2026
+
+He said (main chat, 19 Dec 2026, about 09:30 IST): "every workout, and yes to the short card ...Show me designs" and
+"Also check attached...I received this notification very late on preview app" (screenshot: lock screen 9:30, MettleUp
+Preview, "Welcome to Crispy Curves, SimpleApps! Your plan and the gym's news are in MettleUp.", Oppo Find X9s).
+Done: F438 chat told: one orange card on every finish screen; short body-part card for members with saved routines;
+his words into the specs and Gate; trim the board (H53MTK8VaJbFKM5rvsyGa6) to the chosen designs only. 1b chat told
+(#14): find the welcome trigger and send time, check FCM priority and channel (ColorOS holds normal-priority pushes),
+fix what is ours, prove the send time live.
+
+## R-1104. Yes to the 3 checking fixes; desk ask reaches his phone but not the desktop panel - 19 Dec 2026
+
+He said (main chat, 19 Dec 2026, morning IST): "yes to all 3 checking changes". He also said: "Also I just noticed that
+my admin app on phone for Crispy curves did have notification for 'add me to the list' tap but desktop had no
+notification even when I pressed refresh".
+Done: his yes went to the faulty-tests chat (rule edits: Preview proof by a fresh agent before any link, the "what to try"
+list from PASS rows only, one picture review in place of the separate fresh-eyes review). The detail on find #5 went to
+the 1b chat: the request reaches the gym and the owner's phone app, but the desktop panel shows nothing after a refresh,
+and the member's phone shows try-again although the request went through.
+
+## R-1103. His 10 finds in the combined Preview app (1a + 1b + F438) - 19 Dec 2026
+
+He said (main chat, 19 Dec 2026, morning IST), "Reporting these issues", verbatim:
+
+> 1. After Sign in process or skipping the sign in process still landing to GYM section and not workout section. It actually lands on workout session briefly and then switches to GYM
+>
+> 2. If I choose to create a routing directly without going thru the new body part selection journey then there are no exercises to be found to add. We made that and broke this and out framework did not find this issue - Improve framework to catch these type of issues. This is a very obvious connected journey.
+>
+> 3. scanned the Crispy Curves QR Code and it still went to the admin page to tap on Join in the app - WHAT THE FUCK ARE WE DOING - it was part of the plan to directly either go to google play or launch the installed app... are we not even verifying our own work here? against the plan? dont we have this as a stage in framework?
+>
+> 4. So I got the default Android system allow notifications pop up right after my Whats App verification was complete.
+>
+> 5. Okay, so I tapped on the new button that we have installed after the WhatsApp verification, which allows them to add them in the list. So we click on the button asked, what is the button? I forgot, but the button that let them basically send request to admin user that add me in the list, something like that. That I tapped and I went to the try again screen on the phone, but there is no notification coming on the admin panel. Again, this is a gap on how we are verifying our work. If there is a simple, straightforward requirement that is clearly documented, and I try the preview app and it's not working, that is a massive gap in our verification framework after build. After the build is complete, there has to be a check, and I hope it's already there, that you at least try that it's working. Okay, I am on the preview app and I just went to the app settings to make it the default app with that link, and yeah, trying again wouldn't do anything, of course, because I didn't get not a single notification. And I did get the notification about the person joining the app, but no notification about adding them in the database with the pre-filled name and number.
+>
+> 6. Okay, now an issue that I've seen before multiple times, I just forgot to tell you. The journey where admin user starts to add a member who sent the request from the app, either by become a member or any other way. The pop-up on the admin panel that lets the user add them, why there is a plan price or a joining fee on the right hand side if it was not even selected? Because right now I am manually adding the member from the notification that tells the admin user that someone joined in the app. So there is no, like, this is not a become a member journey, right? The price on the right hand side should only be shown when someone has actually selected a plan, and that too not on the step 1 and 2. It should be on the third stage of adding a member journey where the plan is to be selected. And if I'm not wrong, I also noticed when I tried become a member journey that it was probably showing the wrong plan, probably showing always, plan price to be 1200, joining fee to be 500, and total to be 1700. So this whole thing needs to be checked, and it should only be shown on the third stage, and the third stage should show something pre-selected only if the user on the app has pre-selected it. And this again is a gap in how we are testing our build. So ideally, when you're testing your build and you're taking your screenshots, you should have caught this. So improve the framework to ensure these things are caught in future.
+>
+> 7. So on this add a member journey, it seems that the stage or the step of taking the photograph is actually put inside the optional categories. It may be optional, but it should be probably I don't know, it should be shown on the check. No, not on the check. I'm confused. I mean, it just should not be hidden. I don't know. Maybe we do this. On the name screen. Yeah, maybe on the name stage we should have an optional take a photo so that the user knows that they need to take a photo. And I hope that for become a member journey we are taking the photograph already. Yes, I think we do. And that photograph automatically flows on the admin panel and then shown to the admin user. So yeah, if the photo is already there on the name stage, that'll be shown. Otherwise, it'll just ask to take a photograph. I want to build this feature where the admin user can take a photograph with their camera, or from there they can send a request in the app for the user to take the photograph from the app. I think that's really valuable. And they can, of course, using the same module, either take the photo or use it from the gallery.
+>
+> 8. Also, the receipt we are sending to the user, should we add the plan details that they have? I think it's gonna be, I don't know. You tell me if it's gonna be worth it.
+>
+> 9. Okay, so I do want to confirm that if the onboarding journey completes, then yes, it is landing to the workout screen, but it's kind of not polished. It seems like it's jumping screens, but it's so fast I can't see it. Maybe it's going to the gym first, then coming to workout. But if the journey is not complete, someone skips the journey, then it's going to the gym and asking them to verify with WhatsApp, whereas we are actually letting them skip and start the workout. So that needs to be looked into.
+>
+> 10. Also, it does not seem like the exercise completion screen is matching the designs that we finalized. The screen, especially after when someone taps on save as routine and finish, then the screen that is coming, that looks different. So look at what's existing, which you should have done, and then show me the final design, which you should have done.
+>
+> all these gaps that I'm sharing with you about the issues that I'm seeing that you did not verify before sharing with me, send these issues to the faulty test chat so that can fix the testing framework.
+
+Then, same morning, 3 more:
+> 11. "The completion screen, first telling me the kg lifted, which says your number to beat next time. And then in orange card, it is also giving us information about back done, your first workout, and then kg lifted. Can we not merge them both in orange color?"
+> 12. "after we're showing them the pop-up to add the gym logo on the screen, and they agree to tap it, there's another pop-up that's coming and asking them to remove that pop-up. They can do it themselves."
+> 13. "For a returning member, it is important that they are able to see both the sections, which body part they want to train for an empty workout, but also that, the routines that they're saved now, but I'm not able to see it. I have a big screen phone, the Oppo Find X9s, but then it should be visible on any kind of phone. So I don't know, do something about it."
+#11 and #13 went to the F438 chat (one board: merged orange card; Workout tab shows first routine and body-part start
+without scrolling on every phone size), #12 to the 1b chat.
+
+Done (main chat): routed each find. 1b build chat: #1 and #9 (landing jumps Gym then Workout; skip lands on Gym and
+asks to verify), #4 (Android notification ask right after verify), #5 ("Ask the desk to add me" fails with 0167 live,
+no panel alert), #6 (panel add-member shows plan price, joining fee and total on steps 1-2 and with no plan picked;
+always 1200 + 500 = 1700). F438 build chat: #2 (new routine without the body-part journey finds no exercises) and #10
+(finish screen after "Save as routine and finish" does not match the agreed board). F396 chat: #3 (QR opens the
+join page, not the app or Play). Planning chat: #7 (photo on the name step; owner takes a photo, picks from the
+gallery, or asks the member to add one in the app) and #8 (plan details on the receipt: my view yes) as new rows and
+plans. Faulty-tests chat: all 10 as verification gaps; more than 2 gaps in one test build, so rule 21 asks for a
+root-cause review of the whole framework. My own miss: I told him the panel would show the desk request and the QR
+would open the test app without checking that those parts were live.
+
+Planning chat state (94e9afeb, 19 Dec 2026; chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something):
+- Done on main: tracker rows F447-F458 (R-1103 #1-#13); 1b plan = build branch section 8 + critic tasks 8.7-8.11 (F453 photo step and its privacy lines);
+  F444 ask moments follow askGymMessages(); new plans receipt-shows-plan (F455, ready) and ask-member-for-photo (F454: board, his 3 answers, his yes on 0172 first).
+- No background runs. Next: fix F444 multi-line tasks before its build; F454 board when he picks it. Detail: side-session-notes planning-chat-state.md.
+
+## R-1102. Yes to the short design B watch card; the card must always close - 18 Dec 2026
+
+He said (main chat, 18 Dec 2026, about 19:53 IST): "Yes, you can build it, but I hope there is a way that it will get
+removed. What happens if they tap on install MATLAB and the watch app, for some reason on the watch they're not able to
+install it? How will they remove that card?"
+Done: checked the code and the board. Today's app keeps a "Got it" button after a tap on Install (WatchStartCard,
+WatchInstallCard), and "Not now" or "Got it" ends the card for good; the start card shows once only; Settings > Your
+watch still offers Install. But the board's after-tap frames had dropped the button: a real gap he caught. Told the
+planning chat: Gate line Owner yes (F446 card look) with his words; after any tap the card shows the result line and
+"Got it"; a scenario for "the watch could not install"; redraw the 2 tapped frames; tell the 1b build chat. #110
+DECIDED.
+
+State (main chat 921653ba, 18 Dec 2026 about 20:30 IST; chat compacts at 40% now; after it, read these notes before
+saying we never discussed or he never approved something):
+- 1a test app sent to him (releases/download/preview/mettleup-preview-onboarding-signup-fixes.apk). He then chose ONE
+  combined test app (1a + 1b), so his test waits for that. 1a build chat local_e82c923e idle; 5.x cloud runs held.
+- 1b build chat local_8f19be78 (build-1b-desk, branch build/r1097-desk from build/r1081-onboarding) is building; it
+  pushes the combined app to preview/onboarding-1a-1b and reports the link and one try list to the main chat.
+  Database part 0167 built; desk alert fix done; told to fix the "desk says no" dead end (Become a member / Contact
+  the front desk, plus Join a different gym), not accept it.
+- Planning chat local_2181c11d owns the 1a, F396, 1b and F444 plans; F445 and F446 are in 1b with his yes (Gate).
+- Faulty-tests chat local_16e560bc owns WAIT-NEVER-RECHECKED (the 9-hour 1a preview wait); it brings him the fix.
+- Next: relay the combined test app link and try list; then his "looks good" starts the long cloud tests.
+
+## R-1101. Start 1b; watch card: design B without the text - 18 Dec 2026
+
+He said (main chat, 18 Dec 2026): "Yes, you can start one B, and I actually like the design B. The only problem is that
+it's just taking too much space. I feel like you remove all the extra text, just keep the button that says install
+metal upon your watch, and then not now. And just show me that design B only and nothing else."
+Done: started the 1b build chat (local_8f19be78, build-1b-desk) from the planning chat's brief: base
+build/r1081-onboarding, one Preview app with 1a + 1b on preview/onboarding-1a-1b, long cloud tests held until his
+"looks good", tasks 7.9-7.10 held until the Gate line Owner yes (F446 card look). Sent his words to the planning chat:
+redraw the board with only design B, no title or body line, one full-width "Install MettleUp on your watch" button and
+"Not now", the after-tap line kept (feedback), heights stated. Tracker #110 waits for that board.
+
+## R-1100. F446 watch card board: "too simple ... asymmetrical ... Try again"; 1b build start - 18 Dec 2026
+
+He said (main chat, 18 Dec 2026, on board https://claude.ai/artifact/X9Ye1NKGhwQs54eD7v64DN): "What you have added is
+just way too simple. You can be more creative. And the placement is also asymmetrical. It doesn't look nice. Try again."
+Done: sent his words to the planning chat (local_2181c11d) for a round 2 board with 3 directions (balanced 2 columns
+with the watch centred; a richer card with a bigger watch, rest ring, next set and heart rate; one bold idea), dark and
+light, 360 dp, text size 1.3, both watch cards in place on the workout screen. Tracker #110 now waits for that board.
+Also (planning chat, his words): "Tell the main chat and Yes, start the 1b build now" (one test app with 1a + 1b). The
+app refused to start the build chat from a side session and from this chat while he is on Remote Control; asked him to
+say "start 1b" in this chat.
+
+## R-1099. 1b: land on the Workout tab after verify; remove the watch welcome screen; the 1a preview stall - 18 Dec 2026
+
+He said (main chat, 18 Dec 2026): "When are you giving me the preview link for the preview app? For 1A. I need a small
+change in the next set of fixes that you're doing for 1B. After the verification is complete, the user should not land
+on the Gym tab, but should land on the Workout tab. We can also remove the welcome screen which shows up if a watch is
+detected, because I can see that on the active workout screen there is a pop-up to install on the watch, and that is
+enough. If we can, I don't know, redesign that to look better, the card can show the watch on the right hand side, the
+same kind of watch that we are showing on the welcome screen that we are removing now."
+Then: "this finding that you have that the preview tool has been on the main since 9 a.m. and the 1A build chat is
+wrongly waiting on the test app, send this gap to the faulty test chat to add it to plan to figure out why this
+happened. And tell me how much time we wasted because of this."
+Done: (1) Read origin/main: preview.yml (F408) landed 08:54 IST and was proven 09:41 IST (run 50219300948), but the 1a
+build chat still wrote at 14:07 IST that it waits for it, and I repeated that wait to him without checking. Told the 1a
+chat to push to preview now (about 18:45 IST). Time lost: the 1a test app reaches him about 9 hours late (09:41 to
+18:45 IST); 0 builds lost. The gap went to the faulty-tests chat (local_16e560bc) for its plan; my part is in
+misses-log.md. (2) New rows F445 (after verify: Workout tab) and F446 (no watch welcome screen; the workout watch card
+gets a watch picture on the right), both in 1b. The planning chat folds them into desk-adds-missing-member with
+openspec-update-change; the new card look gets a picture for his yes before it is built.
+
 ## R-1098. Gym alerts (#108): iPhone alerts yes, no second ask, bell count with Group 3 - 18 Dec 2026
 
 He said (main chat, 18 Dec 2026): "In the terms and conditions screen, we are asking them to receive messages from the
@@ -89,6 +284,13 @@ Tracker #105 and F437 say DECIDED; the onboarding planning chat (local_2181c11d)
 (next group; QR as a backup) are still open.
 
 ## R-1084. F438: his yes (all A), 3 design notes, and the iPhone design rule - 18 Dec 2026
+
+After testing the part A preview (18 Dec 2026, in the build chat): "this preview build does not have the workout
+complete journey ... I won't be able to know unless the complete journey is experienced ... give me the final
+preview. ... the card about them coming from the other apps, heavy or strong. For my target audience, that card
+needs to go at the bottom after the routines." Done: part A spec workout-start (import offer at the bottom, new
+scenario), design D1 note and table; part B tasks 8.1/8.2 = one combined Preview on preview/pick-exercises-by-body-part
+and one land for both. The build chat built the move (c023ad8af) and builds part B on the same branch.
 
 Later (18 Dec 2026, after the part A preview link): I asked whether the Pick screen's greyed hint button "Pick
 exercises to start" gets the same fix as the card's "Next". He said: "Yes, same fix". Done: spec exercise-picking

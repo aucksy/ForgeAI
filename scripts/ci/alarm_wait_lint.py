@@ -23,6 +23,9 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lint_files  # noqa: E402  (R-1099 12a A5.1: --files / LINT_FILES = just the changed flows)
+
 ROOT = Path(__file__).resolve().parents[2]
 QA = ROOT / "apps" / "mobile" / "qa"
 MODULES = ROOT / "apps" / "mobile" / "modules"
@@ -185,11 +188,11 @@ def yaml_problems(path: Path, text: str | None = None) -> list[str]:
     return out
 
 
-def all_problems() -> list[str]:
+def all_problems(argv=None) -> list[str]:
     out = code_problems(code_alarms())
     for p in sorted(QA.glob("*.sh")):
         out += sh_problems(p)
-    for p in sorted(QA.glob("*.yaml")):
+    for p in lint_files.keep(sorted(QA.glob("*.yaml")), argv):
         out += yaml_problems(p)
     return out
 
@@ -199,7 +202,7 @@ def main() -> int:
         sys.stdout.reconfigure(encoding="utf-8")
     except Exception:  # quiet: an old Python without reconfigure prints as before
         pass
-    problems = all_problems()
+    problems = all_problems(sys.argv[1:])
     for p in problems:
         print(f"::error::{p}")
     print(f"Alarm-wait lint: {len(ALARMS)} inexact alarm(s) known, {len(problems)} problem(s).")

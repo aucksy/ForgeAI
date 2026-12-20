@@ -1,6 +1,6 @@
 # Proposal: "my membership is not found" goes to the desk (change 1b of Group 1)
 
-Tracker rows: F425, F400, F426. Built after change 1a (onboarding-signup-fixes) lands.
+Tracker rows: F425, F400, F426, F434, F436, F445, F446. Built after change 1a (onboarding-signup-fixes) lands.
 
 ## Owner summary
 
@@ -31,8 +31,8 @@ Tracker rows: F425, F400, F426. Built after change 1a (onboarding-signup-fixes) 
   If not yet: "The desk has not replied yet. You will see it here as soon as they do."
 - Back from that card goes to the step before (the number step, with their number in the box), never straight into the app.
 - The Gym tab shows one card, "Your request is with the {gym} desk", until the desk adds them. Then the app shows their plan
-  at the next open or "Try again". On Android a notification also says "{gym} added your number. Open the app to see
-  your membership." (iPhone gets no pushes today.)
+  at the next open or "Try again". On Android a notification also says "{gym} added your number to their member list.
+  Your membership is verified." (iPhone gets no pushes today.)
 
 **What changes for the desk and owner (admin panel).**
 - A new request on Today, "Members not on your list", with the member's name and verified number filled in, and an alert in the
@@ -43,6 +43,16 @@ Tracker rows: F425, F400, F426. Built after change 1a (onboarding-signup-fixes) 
   at once and told.
 - If the number is on an old record (plan ended over a year ago): "Open record" and "Sell a plan to let them in."
 - "Close as not a member": closes the request; the member's app says the desk could not find them and offers "Become a member".
+
+**Also in this change (your words, 18 Dec 2026, R-1099).**
+- F445: after the verify, the app opens on the Workout tab, not the Gym tab, on both phones. One short card on top says
+  "Your {gym} membership is verified." with "See your membership" (opens the Gym tab) and "Got it". The same happens
+  when the desk adds them (the alert tap, or the next app open). A member who started the verify from the Gym tab goes
+  back to the Gym tab. "Skip for now" (not verified) still opens the Gym tab, where their request card is.
+- F446: the "We found your watch" welcome screen goes (Android). The app opens faster (it no longer waits up to 2.5 s
+  for the watch). The watch offer stays: the card at the first workout start and the Workout tab card after the first
+  finished workout. Both cards get the small watch picture on the right (before/after board; built only after your
+  yes on it). iPhone: no watch app, so no change.
 
 **Who sees what and the other side:** design.md tables (both roles, how fast, how told).
 
@@ -133,6 +143,9 @@ migration) needs your yes naming it.
   replaced by "Ask the desk to add me" (his own ask, R-1080 #7). When the gym saved no desk number, today's line "Ask
   at the front desk." is replaced by the same button (the request needs no desk number).
 - Android Back on that card no longer goes into the app (his own ask, R-1080 #8).
+- The "We found your watch" welcome screen (Android, shown at first open when a watch is connected) is removed (his own
+  ask, 18 Dec 2026, R-1099 F446: "We can also remove the welcome screen which shows up if a watch is detected"). The
+  watch cards at the first workout start and on the Workout tab stay.
 
 ## Capabilities
 
@@ -142,16 +155,19 @@ migration) needs your yes naming it.
 
 supabase (one migration, its test, the security list), apps/mobile (shop/VerifyMembership.tsx, shop/frontDesk.ts,
 shop/comeBack.ts, onboarding/gymFirstApi.ts, shop/MembershipCard.tsx, shop/gymApi.ts, push note tap), apps/dashboard
-(Today card, bell and alert inbox, Hinglish, demo gym, help), deploy/panel (help article), docs/system-map.
+(Today card, bell and alert inbox, Hinglish, demo gym, help), deploy/panel (help article), docs/system-map. F445: app
+_layout.tsx, verify-gym.tsx, shop/InviteScreen.tsx, shop/MembershipCard.tsx, onboarding/gymFirstApi.ts, Workout tab
+notices, note taps. F446: the intro files go (IntroSlides, introSlides, qaIntro), components/WatchPicture.tsx, the 2
+watch cards, qa-device.yml stand-ins, 6 tests.
 
 ## Gate
 
 - Lane: Full (member data, login, notifications)
 - Source: his test (0.85.0, 16 and 17 Dec 2026)
-- Chat: local_2181c11d (planning side session of local_3a80703d)
+- Chat: local_2181c11d (planning side session of local_3a80703d); build chat b19a457a-091d-4b66-91fd-26e3eccc4c10 (build-1b, 18 Dec 2026)
 - Preview: yes: it changes what a member sees in the Android app
 - Critic review: review.md (goldfish-critic and goldfish-promises, 17 Dec 2026); every SERIOUS and A finding fixed
-- Design board: https://claude.ai/artifact/3yDjr1m4UaSSwgJ8FFYYqE (made 17 Dec 2026, task 1.0; critic, review.md B);
+- Design board: https://claude.ai/artifact/3yDjr1m4UaSSwgJ8FFYYqE (slug 180bc769-1c0a-4ee3-b09d-e74140989001; made 17 Dec 2026, task 1.0; critic, review.md B; F446 board slug f4239b8b-548c-4cd9-aa4d-356f74e71d91);
   his pick A: build it as drawn (owner summary question 3)
 - Owner yes: "Yes all 3 picks" (18 Dec 2026 12:41 IST, main intake chat 921653ba-8587-4894-9656-43eb1ba03ee1). It
   covers: question 1 A, his yes naming the live database changes 0167, and 0153 and 0161 if the build reads they are
@@ -162,3 +178,48 @@ shop/comeBack.ts, onboarding/gymFirstApi.ts, shop/MembershipCard.tsx, shop/gymAp
   phone gets the note) join 1b, decided by the main chat under his 18 Dec words ("anything that has to do with getting
   the onboarding journey out, we are doing all of it"). No new screen, no money step, no new live database change
   (0167 keeps its scope; design E22-E27, tasks section 6). Critic review of this part: review.md "Delta 18 Dec".
+- Scope add (18 Dec 2026, R-1099): F445 (the Workout tab after the verify) and F446 (no watch welcome screen; the
+  watch cards get the watch picture), decided by the main chat from his words of 18 Dec 2026 (CLAUDE-NOTES R-1099);
+  his removal yes is in those words. No money step, no new live database change (only the words of 0167's
+  'desk_added' note change before it goes live). F445 and the removal need no board (no new screen). The new watch
+  card look is a changed design: before/after board https://claude.ai/artifact/X9Ye1NKGhwQs54eD7v64DN (made 18 Dec 2026: before and after of both watch cards at 360 dp and text size 1.3, plus the screen that goes); tasks 7.9-7.10 are built only after the line
+  Owner yes (F446 card look): "<his words>" (<date time>) is here. Design W1-W10, X1-X6; tasks section 7. Critic
+  review of this part: review.md "Delta R-1099".
+- Scope add (19 Dec 2026, R-1103): his combined-Preview finds #1/#9, #4, #5, #6, #12 (built, tasks 8.1-8.6) and #7
+  part 1 (F453, the photo on the name step, tasks 8.7-8.8), routed to 1b by the main chat. His words are the yes for
+  each fix and for the removal of the "remove the MettleUp icon" page ("They can do it themselves"). No new screen, no
+  money step, no new live database change. Critic review of this part: review.md "Delta R-1103".
+- Owner yes (F446 card look): "Yes, you can build it, but I hope there is a way that it will get removed." (18 Dec 2026
+  19:53 IST, main intake chat). The look he approved is "design B, short" on the board https://claude.ai/artifact/X9Ye1NKGhwQs54eD7v64DN
+  (round 2 of 18 Dec 2026; he picked B and said: "remove all the extra text, just keep the button that says install
+  MettleUp on your watch, and then not now"). His condition: the card must always have a way to close. After any tap on
+  Install the card shows the result line and a "Got it" button that closes it for good (design X4). Tasks 7.9-7.10 may
+  now be built.
+- Build note (18 Dec 2026, build chat, main chat's E11 pick A1 B1 C1): 0167 grew by one read-only field. The
+  "declined" answer of member_membership now also says joinOpen (does the gym take members online). It reads the gym
+  row only; it writes nothing and shows no member data. Same file, same yes naming 0167.
+- Build decisions (19 Dec 2026 night, build chat, under his relayed words "if there are any decisions to be taken,
+  you will have to take them. Even the design decisions... I can review them in the morning."; listed for his review
+  on the tracker's Release approval tab, item 119):
+  1. Declined card A1 B1 C1 as built; its small line reads "First, verify your number with WhatsApp." while the
+     number is not verified.
+  2. The owner help article member-not-on-your-list stays `unreleased` until the panel deploy.
+  3. Two member What's new lines for 0.86.0 (the desk ask; the Workout tab after the verify).
+  4. "Update number" shows only when the member's number is known (no wrong number can be saved).
+  5. 0167's under-18 removal keeps 0151's two steps (sign-in link; merged entries). A reviewer caught the gap in the
+     draft; fixed before any live run.
+  6. One combined preview 1a + 1b + F438 (preview/onboarding-1a-1b); session/finish.tsx keeps F438's routine save
+     and 1a's cloud copy after a finished workout.
+  7. Left as follow-ups: Hinglish "Poocha: today"; keep-alive mark for phones with push already on; two members
+     sharing one number see one waiting request; "Checked on WhatsApp." words.
+  8. UAT flows uat-1b-desk, ios-1b-desk, uat-f446-watch wait for his "looks good"; the pending-phone seed needs a
+     new QA database helper, which needs his yes.
+  9. 0167 is NOT live: the confirm click was stopped by the auto-mode safety check (19 Dec ~03:25 IST). Nothing ran.
+     It needs his explicit yes in chat. The preview works without it except the desk ask itself.
+- Owner yes (0167 live): "yes, run 0167 live" (19 Dec 2026, morning IST, main chat local_3a80703d, relayed to the build
+  chat). My Run click was stopped again by the auto-mode safety check; he clicked Run himself in the Supabase SQL editor
+  (his personal Chrome, project hdxzqbdiokjklnypfisq, 19 Dec 2026 ~07:45 IST): "Success. No rows returned".
+  Read-only proof (catalog only, no member rows, ~07:50 IST): member_ask_desk 1; _join_waiting(gym, phone, member)
+  has joinOpen; member_membership has deskAsk; gym_member_under18_delete calls _r1082_forget and
+  _member_merged_forget; the 3 triggers exist; anon may call member_ask_desk; _r1082_forget is closed to users.
+  0167 is LIVE (docs/release/live-db.json).

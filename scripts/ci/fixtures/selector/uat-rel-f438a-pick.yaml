@@ -1,0 +1,1150 @@
+# F438 part A (OpenSpec pick-exercises-by-body-part, tasks 6.1 and 6.5): pick body parts on the Workout tab, then
+# exercises on "Pick exercises". Part uf438a (run-device-qa.sh) runs this file three times with STEP (the runner turns
+# airplane mode and the phone's light look on and off between; Maestro has no in-flow switch here):
+#  STEP=main     after gate-demo: Settings, "Remove demo data" (an empty app = a new member), the welcome with no
+#                account, then steps a to k, n, o, q, p, t and m:
+#                (a) the full card: heading, 6 tiles, "Next" greyed out, "Start empty workout"
+#                (b) Chest twice (Next disabled again), then Chest and Arms, "Next"
+#                (c) the Chest section's 5 in order; "See all chest exercises"
+#                (d) Barbell Bench Press 1, Incline Dumbbell Press 2; untick 1 (the other is 1); Triceps Pushdown 2
+#                (e) the "Back" chip adds the Back section; untick "Arms" (Triceps Pushdown stays in the tray)
+#                (f) search "lat pull", pick Lat Pulldown (3), clear the search (picks kept)
+#                (g) Back to the tab: Chest and Back ticked; "Next" again: the 3 picks kept
+#                (h) "Start workout (3 exercises)": 3 cards, 3 sets each, the hint "Do your set, then tap this box.";
+#                    tick set 1: the hint goes; finish
+#                (i) the tab: the full card, no "Up next" card
+#                (j) a routine made with "New routine" and started twice from it, each finished: "Up next" on top
+#                    and the slim row "Pick body parts for a different workout"; a tap opens the full card
+#                (k) the "Start empty workout" link opens the remembered workout (R-436 line); thrown away
+#                (n) 2 workouts in a row from "Pick exercises": the first keeps the slim row, the second brings the
+#                    full card back; (o) in the second, Barbell Bench Press shows the previous numbers (40 × 8);
+#                    (q) in the first, a picture opens the demo and closing it keeps the pick
+#                (p) search "zzz press": "Create “zzz press”" opens the workout and the new-exercise form
+#                (t) a workout is open (the "Start empty workout" link) and "Pick exercises" is opened over it by its
+#                    link: "Start workout" asks "A workout is already open"; "Resume workout" keeps the open one
+#                (m) Profile, "Body figure": Female; the tiles draw the female figure
+#  STEP=offline  (r) airplane mode on (runner): the card and "Next" work, "Pick exercises" lists the exercises
+#  STEP=look     (l) the phone in its light look (runner) and a blue gym (QA link qa-look, nothing saved): the card
+# Not here: (s) a gym trainer plan that is not followed: no QA link puts a gym's plan routines on the phone (the
+# trainer plan reaches the phone only from a real gym's panel); proven by the bodyPartCard unit tests.
+# Pictures rel-f438a-*.png. STEP is passed by the runner (-e STEP=...), no default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow:
+    when:
+      true: ${STEP == 'main'}
+    commands:
+      # ---------------------------------------------------------------- an empty app: remove the demo
+      - runFlow: sub-back-to-tabs.yaml
+      - runFlow:
+          file: sub-settings-page.yaml
+          env:
+            PAGE: "Erase or start over"
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Remove demo data$"
+      # Run 50238638523: "tracker-tab-bar-remove-demo-data" is the Workout-tab bar's button, not this page's link.
+      # This page has two links with the hidden name "danger-link-button": "Remove demo data" first, then
+      # "Erase all data". The tap lint refuses the words here (it sees only the tab-bar button), so tap the first.
+      - tapOn:
+          id: "danger-link-button"
+          index: 0
+      # in-view: the question is a pop-up and its title is at its top
+      - extendedWaitUntil:
+          visible: 'Remove the demo\?'
+          timeout: 10000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Remove demo$'
+      - tapOn: "^Remove demo$"
+      # R-248: the intro screens come first after the demo goes. Skip them.
+      - extendedWaitUntil:
+          visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
+          timeout: 90000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead'
+      - tapOn:
+          text: "^Skip$"
+          optional: true
+      - extendedWaitUntil:
+          visible: "Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead"
+          timeout: 60000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Your name|^Next$|Restore from a backup|Load demo data instead'
+      # R-587: the other ways in sit under "Other ways to start".
+      - runFlow: sub-other-ways.yaml
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Use without an account$"
+      - tapOn: "^Use without an account$"
+      # in-view: the step label is the top of the page just opened
+      - extendedWaitUntil:
+          visible: "Step 1 of 3"
+          timeout: 15000
+      - scrollUntilVisible:
+          element: "Your name"
+          direction: UP
+          centerElement: true
+          timeout: 20000
+      - tapOn: "Your name"
+      - eraseText
+      - inputText: "QA Member"
+      - hideKeyboard
+      # As uat-d.yaml (run 47740051953): Next is found and tapped by its id, never its words (the keyboard's Next).
+      - scrollUntilVisible:
+          element:
+            id: "onboard-next"
+          timeout: 20000
+      - tapOn:
+          id: "onboard-next"
+      # in-view: the question is the top of step 2 just opened
+      - extendedWaitUntil:
+          visible: "Kilograms or pounds\\?"
+          timeout: 15000
+      - tapOn: "^Kilograms$"
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Next$"
+      - tapOn:
+          id: "onboard-next"
+      # in-view: the step label is the top of step 3 just opened
+      - extendedWaitUntil:
+          visible: "Step 3 of 3"
+          timeout: 15000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Build muscle'
+      - tapOn: "Build muscle"
+      # below: the levels sit under the goals on step 3
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "Intermediate"
+      - tapOn: "Intermediate"
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "Start training"
+      - tapOn: "Start training"
+      - runFlow: sub-connect-skip.yaml
+      - extendedWaitUntil:
+          visible: "^Profile$"
+          timeout: 60000
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      # ---------------------------------------------------------------- (a) the full card of a new member
+      # in-view: the heading sits near the top of the Workout tab just opened (the page may still be loading)
+      - extendedWaitUntil:
+          visible: 'Which body parts do you want to train\?'
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Which body parts do you want to train\?'
+      - takeScreenshot: rel-f438a-a1-card-top
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Chest$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Back$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Shoulders$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Arms$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Legs$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Core$'
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-next"
+      # in-view: sub-see-id just brought the button on screen
+      - assertVisible:
+          id: "body-part-next"
+          enabled: false
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-start-empty"
+      - takeScreenshot: rel-f438a-a2-card-next-off
+      # ---------------------------------------------------------------- (b) Chest twice, then Chest and Arms
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-chest"
+      - tapOn:
+          id: "body-part-chest"
+      # in-view: a tile tap changes the tile in place and the card does not scroll
+      - assertVisible:
+          id: "body-part-chest"
+          checked: true
+      - tapOn:
+          id: "body-part-chest"
+      # in-view: a tile tap changes the tile in place and the card does not scroll
+      - assertVisible:
+          id: "body-part-chest"
+          checked: false
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-next"
+      # in-view: sub-see-id just brought the button on screen
+      - assertVisible:
+          id: "body-part-next"
+          enabled: false
+      - takeScreenshot: rel-f438a-b1-untick-only-part
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-chest"
+      - tapOn:
+          id: "body-part-chest"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-arm"
+      - tapOn:
+          id: "body-part-arm"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-next"
+      # in-view: sub-see-id just brought the button on screen
+      - assertVisible:
+          id: "body-part-next"
+          enabled: true
+      - takeScreenshot: rel-f438a-b2-chest-arms
+      - tapOn:
+          id: "body-part-next"
+      # ---------------------------------------------------------------- (c) Pick exercises: the Chest section
+      # in-view: the title is the top of the page just opened
+      - extendedWaitUntil:
+          visible: "^Pick exercises$"
+          timeout: 20000
+      # in-view: the search box sits above the list and never scrolls
+      - assertVisible:
+          id: "pick-search"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Tap each exercise you want to do\.'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Barbell Bench Press, Barbell$'
+      - takeScreenshot: rel-f438a-c1-pick-screen
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Dumbbell Bench Press, Dumbbell$'
+      # in-view: sub-see just brought this row on screen; this also checks it comes after Barbell Bench Press
+      - assertVisible:
+          text: '^Dumbbell Bench Press, Dumbbell$'
+          below:
+            text: '^Barbell Bench Press, Barbell$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Incline Dumbbell Press, Dumbbell$'
+      # in-view: sub-see just brought this row on screen; this also checks it comes after Dumbbell Bench Press
+      - assertVisible:
+          text: '^Incline Dumbbell Press, Dumbbell$'
+          below:
+            text: '^Dumbbell Bench Press, Dumbbell$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Incline Barbell Press, Barbell$'
+      # in-view: sub-see just brought this row on screen; this also checks it comes after Incline Dumbbell Press
+      - assertVisible:
+          text: '^Incline Barbell Press, Barbell$'
+          below:
+            text: '^Incline Dumbbell Press, Dumbbell$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Push-Up, Bodyweight$'
+      # in-view: sub-see just brought this row on screen; this also checks it comes after Incline Barbell Press
+      - assertVisible:
+          text: '^Push-Up, Bodyweight$'
+          below:
+            text: '^Incline Barbell Press, Barbell$'
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "pick-see-all-chest"
+      - takeScreenshot: rel-f438a-c2-chest-five
+      - tapOn:
+          id: "pick-see-all-chest"
+      - extendedWaitUntil:
+          notVisible:
+            id: "pick-see-all-chest"
+          timeout: 10000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Pec Deck Fly, .*'
+      - takeScreenshot: rel-f438a-c3-see-all-chest
+      # ---------------------------------------------------------------- (d) pick in order, untick the first
+      - scrollUntilVisible:
+          element: '^Barbell Bench Press, Barbell$'
+          direction: UP
+          centerElement: true
+          timeout: 20000
+      - tapOn: '^Barbell Bench Press, Barbell$'
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: '^Incline Dumbbell Press, Dumbbell$'
+      - tapOn: '^Incline Dumbbell Press, Dumbbell$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Incline Dumbbell Press, Dumbbell, number 2$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Barbell Bench Press, Barbell, number 1$'
+      - takeScreenshot: rel-f438a-d1-picked-1-2
+      - tapOn: '^Barbell Bench Press, Barbell, number 1$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Incline Dumbbell Press, Dumbbell, number 1$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Barbell Bench Press, Barbell$'
+      - takeScreenshot: rel-f438a-d2-untick-first
+      # below: the Arms section comes after the whole Chest list (47 rows after "See all", so the shared
+      # 15-second look is too short at 360 dp and font 1.3: run 50220827553)
+      - scrollUntilVisible:
+          element: '^Triceps Pushdown, .*'
+          centerElement: true
+          timeout: 90000
+      - tapOn: '^Triceps Pushdown, .*'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Triceps Pushdown, .*, number 2$'
+      # in-view: the button is pinned under the list and never scrolls
+      - assertVisible: '^Start workout \(2 exercises\)$'
+      - takeScreenshot: rel-f438a-d3-triceps-2
+      # ---------------------------------------------------------------- (e) add Back, remove Arms
+      # Run 50256013604: after "See all chest exercises" the list is about 50 rows; 30 s up ran out mid-list.
+      - scrollUntilVisible:
+          element: 'Tap each exercise you want to do\.'
+          direction: UP
+          centerElement: true
+          timeout: 90000
+      - tapOn:
+          text: "^Back$"
+          above:
+            text: 'Tap each exercise you want to do\.'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Lat Pulldown, .*'
+      - takeScreenshot: rel-f438a-e1-back-section
+      # Run 50256013604: after "See all chest exercises" the list is about 50 rows; 30 s up ran out mid-list.
+      - scrollUntilVisible:
+          element: 'Tap each exercise you want to do\.'
+          direction: UP
+          centerElement: true
+          timeout: 90000
+      - tapOn:
+          text: "^Arms$"
+          above:
+            text: 'Tap each exercise you want to do\.'
+      # in-view: the tray is pinned above the button under the list
+      - assertVisible: '^Remove Triceps Pushdown, number 2$'
+      # in-view: the button is pinned under the list and never scrolls
+      - assertVisible: '^Start workout \(2 exercises\)$'
+      - assertNotVisible: '^Triceps Pushdown, .*, number 2$'
+      - takeScreenshot: rel-f438a-e2-arms-off-tray-kept
+      # ---------------------------------------------------------------- (f) search, pick, clear
+      - tapOn:
+          id: "pick-search"
+      - inputText: " lat pull"
+      - hideKeyboard
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Lat Pulldown, [A-Za-z]+$'
+      - tapOn: '^Lat Pulldown, [A-Za-z]+$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Lat Pulldown, [A-Za-z]+, number 3$'
+      # in-view: the button is pinned under the list and never scrolls
+      - assertVisible: '^Start workout \(3 exercises\)$'
+      - takeScreenshot: rel-f438a-f1-search-pick
+      - tapOn:
+          id: "pick-clear-search"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Incline Dumbbell Press, Dumbbell, number 1$'
+      - takeScreenshot: rel-f438a-f2-search-cleared
+      # ---------------------------------------------------------------- (g) back to the tab and Next again
+      - tapOn: "^Go back$"
+      - extendedWaitUntil:
+          visible: "^Profile$"
+          timeout: 15000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-chest"
+      # in-view: sub-see-id just brought the tile on screen
+      - assertVisible:
+          id: "body-part-chest"
+          checked: true
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-back"
+      # in-view: sub-see-id just brought the tile on screen
+      - assertVisible:
+          id: "body-part-back"
+          checked: true
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-arm"
+      # in-view: sub-see-id just brought the tile on screen
+      - assertVisible:
+          id: "body-part-arm"
+          checked: false
+      - takeScreenshot: rel-f438a-g1-tab-ticks-follow-chips
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-next"
+      - tapOn:
+          id: "body-part-next"
+      # in-view: the title is the top of the page just opened
+      - extendedWaitUntil:
+          visible: "^Pick exercises$"
+          timeout: 20000
+      # in-view: the button is pinned under the list and never scrolls
+      - assertVisible: '^Start workout \(3 exercises\)$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Incline Dumbbell Press, Dumbbell, number 1$'
+      - takeScreenshot: rel-f438a-g2-picks-kept
+      # ---------------------------------------------------------------- (h) start: 3 cards, the first-set hint
+      - tapOn:
+          id: "pick-start"
+      - tapOn:
+          text: "(?i)^allow$"
+          optional: true
+      - extendedWaitUntil:
+          visible: "Incline Dumbbell Press set 1 weight, .*"
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Incline Dumbbell Press set 1 weight, .*'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Do your set, then tap this box\.'
+      - takeScreenshot: rel-f438a-h1-first-set-hint
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Incline Dumbbell Press set 3 weight, .*'
+      - assertNotVisible: 'Incline Dumbbell Press set 4 weight, .*'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Triceps Pushdown set 3 weight, .*'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Lat Pulldown set 3 weight, .*'
+      - takeScreenshot: rel-f438a-h2-three-cards
+      # Run 50256013604 (try 1): sub-type only looks down, and set 1 of the first card is above Lat Pulldown.
+      - scrollUntilVisible:
+          element: 'Incline Dumbbell Press set 1 weight, .*'
+          direction: UP
+          centerElement: true
+          timeout: 30000
+      - runFlow:
+          file: sub-type.yaml
+          env:
+            FIELD: "Incline Dumbbell Press set 1 weight, .*"
+            VALUE: " 20"
+      - runFlow:
+          file: sub-type.yaml
+          env:
+            FIELD: "Incline Dumbbell Press set 1 reps.*"
+            VALUE: " 10"
+      - runFlow:
+          file: sub-uat-tick.yaml
+          env:
+            WHO: "Incline Dumbbell Press set 1"
+      - extendedWaitUntil:
+          notVisible: 'Do your set, then tap this box\.'
+          timeout: 10000
+      - takeScreenshot: rel-f438a-h3-hint-gone
+      - runFlow: sub-uat-r358-finish.yaml
+      - takeScreenshot: rel-f438a-h4-finished
+      - scrollUntilVisible:
+          element: "^Done$"
+          timeout: 15000
+      - tapOn: "^Done$"
+      # ---------------------------------------------------------------- (i) the tab: the full card, no Up next
+      - runFlow: sub-back-to-tabs.yaml
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Which body parts do you want to train\?'
+      - assertNotVisible: 'Up next: .*'
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-chest"
+      # in-view: sub-see-id just brought the tile on screen; the ticks cleared when the workout started
+      - assertVisible:
+          id: "body-part-chest"
+          checked: false
+      - takeScreenshot: rel-f438a-i1-full-card-after-first
+      # ---------------------------------------------------------------- (j) a routine, started twice
+      # below: New routine sits in the Routines section under the body-part card
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^New routine$"
+      - tapOn: "^New routine$"
+      # in-view: either the folder picker sheet or the top of the editor just opened.
+      - extendedWaitUntil:
+          visible: 'Where should the routine go\?|^Edit routine$'
+          timeout: 10000
+      - runFlow:
+          when:
+            visible: 'Where should the routine go\?'
+          commands:
+            - tapOn:
+                text: "^My routines.*"
+                index: 0
+      # in-view: the routine editor's title is the top of the page just opened.
+      - extendedWaitUntil:
+          visible: "^Edit routine$"
+          timeout: 15000
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Add exercise$"
+      - tapOn: "^Add exercise$"
+      # in-view: the search box is the top of the picker page just opened.
+      - extendedWaitUntil:
+          visible: "Search exercises"
+          timeout: 20000
+      - tapOn: "Search exercises"
+      - inputText: " dumbbell pullover"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Add Dumbbell Pullover$"
+      - tapOn:
+          text: "^Add Dumbbell Pullover$"
+          index: 0
+      # in-view: the editor is back on top with the one exercise just added.
+      - extendedWaitUntil:
+          visible: "^Edit routine$"
+          timeout: 15000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "routines-start-routine"
+      - tapOn:
+          id: "routines-start-routine"
+      - tapOn:
+          text: "(?i)^allow$"
+          optional: true
+      - extendedWaitUntil:
+          visible: "Dumbbell Pullover set 1 weight, .*"
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Dumbbell Pullover set 1 weight, .*'
+      # No hint after the first finished workout (scenario "no hint later").
+      - assertNotVisible: 'Do your set, then tap this box\.'
+      - runFlow:
+          file: sub-type.yaml
+          env:
+            FIELD: "Dumbbell Pullover set 1 weight, .*"
+            VALUE: " 15"
+      - runFlow:
+          file: sub-type.yaml
+          env:
+            FIELD: "Dumbbell Pullover set 1 reps.*"
+            VALUE: " 10"
+      - runFlow:
+          file: sub-uat-tick.yaml
+          env:
+            WHO: "Dumbbell Pullover set 1"
+      - runFlow: sub-uat-r358-finish.yaml
+      - scrollUntilVisible:
+          element: "^Done$"
+          timeout: 15000
+      - tapOn: "^Done$"
+      - runFlow: sub-back-to-tabs.yaml
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      # 1 of the previous 3 from a routine: the full card stays (scenario "one routine workout does not move the card")
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Which body parts do you want to train\?'
+      - assertNotVisible: 'Up next: .*'
+      - takeScreenshot: rel-f438a-j1-one-routine-full-card
+      # The second start, from the routine's card in the Routines list (its folder opened when shut).
+      # below: the Routines list sits under the body-part card
+      - scrollUntilVisible:
+          element: "^Start routine New routine$|^.* folder, 1 routine, shut.*"
+          centerElement: true
+          timeout: 20000
+          optional: true
+      - runFlow:
+          when:
+            visible: "^.* folder, 1 routine, shut.*"
+          commands:
+            - tapOn: "^.* folder, 1 routine, shut.*"
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Start routine New routine$"
+      - tapOn: "^Start routine New routine$"
+      - extendedWaitUntil:
+          visible: "Dumbbell Pullover set 1 weight, .*"
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Dumbbell Pullover set 1 weight, .*'
+      - runFlow:
+          file: sub-type.yaml
+          env:
+            FIELD: "Dumbbell Pullover set 1 weight, .*"
+            VALUE: " 15"
+      - runFlow:
+          file: sub-type.yaml
+          env:
+            FIELD: "Dumbbell Pullover set 1 reps.*"
+            VALUE: " 10"
+      - runFlow:
+          file: sub-uat-tick.yaml
+          env:
+            WHO: "Dumbbell Pullover set 1"
+      - runFlow: sub-uat-r358-finish.yaml
+      - scrollUntilVisible:
+          element: "^Done$"
+          timeout: 15000
+      - tapOn: "^Done$"
+      - runFlow: sub-back-to-tabs.yaml
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      # 2 of the previous 3 from a routine: Up next on top, the slim row under it (scenario "member moves to routines")
+      - scrollUntilVisible:
+          element: 'Up next: .*'
+          direction: UP
+          timeout: 20000
+          optional: true
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Up next: .*'
+      - takeScreenshot: rel-f438a-j2-up-next-on-top
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Pick body parts for a different workout$'
+      - assertNotVisible: 'Which body parts do you want to train\?'
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-start-empty"
+      - takeScreenshot: rel-f438a-j3-slim-row
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-slim"
+      - tapOn:
+          id: "body-part-slim"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-chest"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-next"
+      - takeScreenshot: rel-f438a-j4-slim-opened
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-slim"
+      - tapOn:
+          id: "body-part-slim"
+      - extendedWaitUntil:
+          notVisible:
+            id: "body-part-next"
+          timeout: 10000
+      - takeScreenshot: rel-f438a-j5-slim-again
+      # ---------------------------------------------------------------- (k) the link starts the remembered workout
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-start-empty"
+      - tapOn:
+          id: "body-part-start-empty"
+      - tapOn:
+          text: "(?i)^allow$"
+          optional: true
+      - extendedWaitUntil:
+          visible: "Incline Dumbbell Press set 1 weight, .*"
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Incline Dumbbell Press set 1 weight, .*'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'We added the exercises you did on .*\.'
+      - takeScreenshot: rel-f438a-k1-link-remembered
+      - runFlow: sub-back-to-tabs.yaml
+      - runFlow: sub-workout-fresh.yaml
+      # ---------------------------------------------------------------- (n1) a workout from Pick exercises; (q) the demo
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-slim"
+      - tapOn:
+          id: "body-part-slim"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-chest"
+      - tapOn:
+          id: "body-part-chest"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-next"
+      - tapOn:
+          id: "body-part-next"
+      # in-view: the title is the top of the page just opened
+      - extendedWaitUntil:
+          visible: "^Pick exercises$"
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Barbell Bench Press, Barbell$'
+      - tapOn: '^Barbell Bench Press, Barbell$'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Show how to do Dumbbell Bench Press$'
+      - tapOn: '^Show how to do Dumbbell Bench Press$'
+      # in-view: the demo is a sheet over the screen; its Close button is on it
+      - extendedWaitUntil:
+          visible: "^Close$"
+          timeout: 15000
+      - takeScreenshot: rel-f438a-q1-demo-open
+      - tapOn:
+          text: "^Close$"
+          index: 0
+      - extendedWaitUntil:
+          notVisible: "^Close$"
+          timeout: 10000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Barbell Bench Press, Barbell, number 1$'
+      - assertNotVisible: '^Dumbbell Bench Press, Dumbbell, number .*'
+      - takeScreenshot: rel-f438a-q2-demo-closed-pick-kept
+      - tapOn:
+          id: "pick-start"
+      - extendedWaitUntil:
+          visible: "Barbell Bench Press set 1 weight, .*"
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Barbell Bench Press set 1 weight, .*'
+      - runFlow:
+          file: sub-type.yaml
+          env:
+            FIELD: "Barbell Bench Press set 1 weight, .*"
+            VALUE: " 40"
+      - runFlow:
+          file: sub-type.yaml
+          env:
+            FIELD: "Barbell Bench Press set 1 reps.*"
+            VALUE: " 8"
+      - runFlow:
+          file: sub-uat-tick.yaml
+          env:
+            WHO: "Barbell Bench Press set 1"
+      - runFlow: sub-uat-r358-finish.yaml
+      - scrollUntilVisible:
+          element: "^Done$"
+          timeout: 15000
+      - tapOn: "^Done$"
+      - runFlow: sub-back-to-tabs.yaml
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      # Still 2 of the previous 3 from a routine: the slim row stays.
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Pick body parts for a different workout$'
+      - takeScreenshot: rel-f438a-n1-one-pick-still-slim
+      # ---------------------------------------------------------------- (n2) the second in a row; (o) previous numbers
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-slim"
+      - tapOn:
+          id: "body-part-slim"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-chest"
+      - tapOn:
+          id: "body-part-chest"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-next"
+      - tapOn:
+          id: "body-part-next"
+      # in-view: the title is the top of the page just opened
+      - extendedWaitUntil:
+          visible: "^Pick exercises$"
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Barbell Bench Press, Barbell$'
+      - tapOn: '^Barbell Bench Press, Barbell$'
+      # in-view: the button is pinned under the list and never scrolls
+      - assertVisible: '^Start workout \(1 exercise\)$'
+      - tapOn:
+          id: "pick-start"
+      - extendedWaitUntil:
+          visible: "Barbell Bench Press set 1 weight, .*"
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Barbell Bench Press set 1 weight, .*'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '.*40( kg)? × 8.*'
+      - takeScreenshot: rel-f438a-o1-previous-numbers
+      - runFlow:
+          file: sub-type.yaml
+          env:
+            FIELD: "Barbell Bench Press set 1 weight, .*"
+            VALUE: " 40"
+      - runFlow:
+          file: sub-type.yaml
+          env:
+            FIELD: "Barbell Bench Press set 1 reps.*"
+            VALUE: " 8"
+      - runFlow:
+          file: sub-uat-tick.yaml
+          env:
+            WHO: "Barbell Bench Press set 1"
+      - runFlow: sub-uat-r358-finish.yaml
+      - scrollUntilVisible:
+          element: "^Done$"
+          timeout: 15000
+      - tapOn: "^Done$"
+      - runFlow: sub-back-to-tabs.yaml
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      # 1 of the previous 3 from a routine: the full card is back (scenario "member goes back to body parts")
+      - scrollUntilVisible:
+          element: 'Which body parts do you want to train\?'
+          direction: UP
+          timeout: 20000
+          optional: true
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Which body parts do you want to train\?'
+      - assertNotVisible: 'Up next: .*'
+      - takeScreenshot: rel-f438a-n2-full-card-back
+      # ---------------------------------------------------------------- (p) create from search
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-chest"
+      - tapOn:
+          id: "body-part-chest"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-next"
+      - tapOn:
+          id: "body-part-next"
+      # in-view: the title is the top of the page just opened
+      - extendedWaitUntil:
+          visible: "^Pick exercises$"
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Barbell Bench Press, Barbell$'
+      - tapOn: '^Barbell Bench Press, Barbell$'
+      - tapOn:
+          id: "pick-search"
+      - inputText: " zzz press"
+      - hideKeyboard
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "pick-create"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Create “zzz press”'
+      - takeScreenshot: rel-f438a-p1-create-offer
+      - tapOn:
+          id: "pick-create"
+      # in-view: the title is the top of the form just opened over the workout
+      - extendedWaitUntil:
+          visible: "^New exercise$"
+          timeout: 30000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'zzz press'
+      - takeScreenshot: rel-f438a-p2-new-exercise-form
+      - tapOn:
+          id: "new-close"
+      - extendedWaitUntil:
+          visible: "Barbell Bench Press set 1 weight, .*"
+          timeout: 20000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Barbell Bench Press set 1 weight, .*'
+      - takeScreenshot: rel-f438a-p3-workout-with-pick
+      - runFlow: sub-back-to-tabs.yaml
+      - runFlow: sub-workout-fresh.yaml
+      # ---------------------------------------------------------------- (t) a workout is already open
+      # The widget's keyed link cannot be made here (phase6-link.yaml); the same state: a workout open (the
+      # "Start empty workout" link), and "Pick exercises" opened over it by its own link.
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-start-empty"
+      - tapOn:
+          id: "body-part-start-empty"
+      - tapOn:
+          text: "(?i)^allow$"
+          optional: true
+      - extendedWaitUntil:
+          visible: "Add exercise"
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Add exercise'
+      - runFlow: sub-back-to-tabs.yaml
+      - openLink: "mettleup://session/pick"
+      # in-view: the title is the top of the page just opened
+      - extendedWaitUntil:
+          visible: "^Pick exercises$"
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Plank, .*'
+      - tapOn: '^Plank, .*'
+      - tapOn:
+          id: "pick-start"
+      # in-view: the question is a pop-up over the screen
+      - extendedWaitUntil:
+          visible: "^A workout is already open$"
+          timeout: 15000
+      - takeScreenshot: rel-f438a-t1-open-workout-question
+      - tapOn: "^Resume workout$"
+      - extendedWaitUntil:
+          visible: "Add exercise"
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Add exercise'
+      # Nothing replaced: the open workout has no Plank card.
+      - assertNotVisible: 'Plank set 1.*'
+      - takeScreenshot: rel-f438a-t2-resumed-not-replaced
+      - runFlow: sub-back-to-tabs.yaml
+      - runFlow: sub-workout-fresh.yaml
+      # ---------------------------------------------------------------- (m) the female figure
+      - openLink: "forgeai://edit-profile"
+      - scrollUntilVisible:
+          element: '(?i)body figure'
+          centerElement: true
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Female$'
+      - tapOn: "^Female$"
+      - runFlow: sub-back-to-tabs.yaml
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Which body parts do you want to train\?'
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-core"
+      - takeScreenshot: rel-f438a-m1-female-figure
+# ---------------------------------------------------------------- (r) offline: the runner turned airplane mode on
+- runFlow:
+    when:
+      true: ${STEP == 'offline'}
+    commands:
+      - runFlow: sub-back-to-tabs.yaml
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Which body parts do you want to train\?'
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-leg"
+      - tapOn:
+          id: "body-part-leg"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-next"
+      - takeScreenshot: rel-f438a-r1-offline-card
+      - tapOn:
+          id: "body-part-next"
+      # in-view: the title is the top of the page just opened
+      - extendedWaitUntil:
+          visible: "^Pick exercises$"
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Barbell Back Squat, Barbell$'
+      - takeScreenshot: rel-f438a-r2-offline-pick
+      - tapOn: "^Go back$"
+      - extendedWaitUntil:
+          visible: "^Profile$"
+          timeout: 15000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-leg"
+      - tapOn:
+          id: "body-part-leg"
+# ---------------------------------------------------------------- (l) the light look and a blue gym
+- runFlow:
+    when:
+      true: ${STEP == 'look'}
+    commands:
+      - runFlow: sub-back-to-tabs.yaml
+      - openLink: "mettleup://qa-look?accent=2563EB"
+      - extendedWaitUntil:
+          visible: "^Workout$"
+          timeout: 30000
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Which body parts do you want to train\?'
+      - takeScreenshot: rel-f438a-l1-light-blue-card
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-chest"
+      - tapOn:
+          id: "body-part-chest"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-next"
+      - takeScreenshot: rel-f438a-l2-light-blue-ticked
+      - tapOn:
+          id: "body-part-next"
+      # in-view: the title is the top of the page just opened
+      - extendedWaitUntil:
+          visible: "^Pick exercises$"
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Barbell Bench Press, Barbell$'
+      - tapOn: '^Barbell Bench Press, Barbell$'
+      - takeScreenshot: rel-f438a-l3-light-blue-pick
+      - tapOn: "^Go back$"
+      - openLink: "mettleup://qa-look?accent=none"
+      - extendedWaitUntil:
+          visible: "^Workout$"
+          timeout: 30000

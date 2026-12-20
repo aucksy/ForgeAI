@@ -36,6 +36,8 @@ export async function initDb(): Promise<SQLite.SQLiteDatabase> {
         // R-1051: always our own native link. Without this, expo-sqlite 56 hands back a database it
         // has cached for the same file, which can outlive the JS that used it (a reload, a quick
         // restart) and then fail its first read with "doesn't contain valid id".
+        // F443 (20 Dec 2026): the real cause of the stale link was expo-modules-core's unlocked read on Android,
+        // patched in scripts/patch-native.js; this own link and the one reopen at start stay as safety nets.
         const h = await SQLite.openDatabaseAsync(DB_NAME, { useNewConnection: true });
         // If the pragmas fail, this handle is already open — close it below.
         handle = h;

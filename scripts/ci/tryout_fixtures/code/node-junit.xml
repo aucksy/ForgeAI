@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+	<testsuite name="panel worker" tests="4" failures="3" skipped="0">
+		<testcase name="join link opens the gym page" time="0.01" classname="test" file="/home/runner/work/ForgeAI/ForgeAI/deploy/panel/worker.test.mjs"/>
+		<testcase name="help page lists every article" time="0.01" classname="test" file="/home/runner/work/ForgeAI/ForgeAI/deploy/panel/worker.test.mjs">
+			<failure type="testCodeFailure" message="Expected values to be strictly equal:&#10;&#10;12 !== 13&#10;">[Error [ERR_ASSERTION]: Expected values to be strictly equal]</failure>
+		</testcase>
+		<testcase name="the 10-minute cron sends the digest" time="0.02" classname="test" file="/home/runner/work/ForgeAI/ForgeAI/deploy/panel/worker.test.mjs">
+			<failure type="testCodeFailure" message="The expression evaluated to a falsy value:&#10;&#10;  assert.ok(sent)&#10;">[Error]</failure>
+		</testcase>
+		<testcase name="a phone code expires after 10 minutes" time="0.02" classname="test" file="/home/runner/work/ForgeAI/ForgeAI/deploy/panel/worker.test.mjs">
+			<failure type="testCodeFailure" message="Expected 'expired', got 'ok'">[Error]</failure>
+		</testcase>
+	</testsuite>
+</testsuites>

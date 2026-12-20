@@ -62,12 +62,16 @@ jobs:
         if: ${{ inputs.apk_run == '' }}
         uses: actions/download-artifact@v4
         with:
-          name: qa-apk
+          # R-1099 12a A3.2: a Device QA run names its APK qa-apk-<key>; any qa-apk* artifact of that run.
+          pattern: qa-apk*
+          merge-multiple: true
       - name: APK of an earlier run
         if: ${{ inputs.apk_run != '' }}
         uses: actions/download-artifact@v4
         with:
-          name: qa-apk
+          # R-1099 12a A3.2: a Device QA run names its APK qa-apk-<key>; any qa-apk* artifact of that run.
+          pattern: qa-apk*
+          merge-multiple: true
           run-id: ${{ inputs.apk_run }}
           github-token: ${{ github.token }}
       - name: Enable KVM
@@ -75,10 +79,9 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # R-1099 12a A3.4: the pinned Maestro (one version everywhere; the action puts it on PATH).
       - name: Install Maestro
-        run: |
-          curl -Ls "https://get.maestro.mobile.dev" | bash
-          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+        uses: ./.github/actions/install-maestro
       - name: Take the screens
         uses: reactivecircus/android-emulator-runner@v2
         with:

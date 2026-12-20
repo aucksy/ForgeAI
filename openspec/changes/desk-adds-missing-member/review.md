@@ -155,3 +155,56 @@ PhoneLinksCard, alertInbox, Hinglish, demo data, the 0950 test.
   wrong. GymFirstJoin.tsx:193, gymFirstApi.ts:397, InviteScreen.tsx:191 and GymSettings.tsx:125,167 call
   `ensureAlertPermission` after the join or when "Messages from my gym" turns on. No second ask (his words, #108).
   Fixed in: design live reads and E24; tasks 6.7.
+
+## Delta R-1099 (F445, F446; 18 Dec 2026)
+
+goldfish-critic, fresh, given the change, the system map and the code (it read change 1a from the wt-r1081 worktree).
+Every finding was checked against the code before the fix (r917Build.test.ts:126, whole-run-allowlist.json:66 and
+run-device-qa.sh:337/5692 read again).
+
+| # | Finding | Fixed in |
+|---|---|---|
+| S1 | The new Workout-tab exit would drop 1a's "backups are off" note (`showBackupNoteOnce()` in 1a's `toGym` and `onFound`) | design G5, W2, W4; task 7.1(f); spec "backups were off" |
+| A1 | Several gyms in back mode ends in `finishOnGymTab` (`landOnGym`), so the pick check in the verified branch was dead | W1, W2 (pick stays on the Gym tab as today; the pick's join lands on the Workout tab); spec "several gyms"; 7.1(g) |
+| A2 | The next-open card lost a race: syncGymReminders, PlanEndsCard and MembershipCard save a fresh answer first and wipe `deskAsk` | W6 rewritten: the card follows the change inside `keepMembership`; MembershipCard is quiet; task 7.6 tests each reader first |
+| A3 | A note tap that starts a closed app read the gym link before the store filled; W5 and W6 could show the card twice | W5 waits for the store's first read (at most 2 s); W7 once per run per gym; tasks 7.4, 7.5; spec "she taps the note while the app is closed" |
+| A4 | r917Build.test.ts:126 and :200 would go red | tasks 7.2, 7.3 update them in the same commit |
+| A5 | Deleting tour-first-run.yaml would turn CI red (whole-run allowlist, the utour part); the new flow had no part | X2; tasks 7.8 (edits and wider grep), 7.10 (part `uf446`) |
+| B1 | Find my gym proof joins land on the Workout tab with no card | W1, W4 (they get the card); spec "verified through Find my gym" |
+| B2 | A verify restored at start-up loses where it started | W1 (follows the default; rare; accepted) |
+| B3 | The card's "Got it" would hold other cards back a day; 17 `find=found` flows not listed | W7 (`verifiedClosed` without rest); task 7.11 (flows and parts u239, u917, uat) |
+| B4 | W4 left the gym name open | W4 (`held?.gymName ?? link?.gymName`) |
+| B5 | `from=gym` on /verify-gym for door joins is likely never reached (door joins exit through `toVerified`) | kept (harmless); 7.1(f) tests the `toVerified` exit |
+| C1 | The flow's "no watch screen" check cannot fail; the qa-watch link was read only on the welcome | X5, tasks 7.9, 7.10 |
+| C2 | Deleting the intro test drops the watch words check | X2, task 7.9 |
+| C3 | Words: no "check", "Last" or "Today" | none needed |
+
+Also added after this review: the CLAUDE.md "Time lost" rule of 18 Dec (a new or changed phone flow runs a try-out
+round on lab/<topic>, then the fence until 2 clean runs) in the section 7 header.
+
+Board check (product-ux method): made with the Design type from the app's own colours, fonts and words at 360 dp and
+text size 1.3, looked at in Chrome. Fixed before sending: the watch strap was invisible on the card colour (border
+0.08 -> 0.18); a sticky claimed the start card gets shorter, but as drawn it is the same height (the first set row
+stays where it is), so the sticky now says that.
+
+## Build change to 0167 (18 Dec 2026)
+| Change | Why | Scope check |
+|---|---|---|
+| 0167's declined answer gains one read-only field `joinOpen` (= not `_self_join_closed(g)`) | E11 addendum A1 (main chat, "A1 B1 C1"): the Gym tab card needs to know if the gym takes members online, and the gym preview has no such field | Additive and read-only; no table, no write, no other field changes. 0167 is not live yet; the owner's Gate yes names 0167 ("Yes all 3 picks", 18 Dec 2026 12:41 IST), so this stays inside that yes. The owner is told in the next report. |
+
+## Delta R-1103 (goldfish-critic, 19 Dec 2026)
+
+Reviewed the planning chat's first R-1103 draft (main 0ede52cb4). The build chat had already built 8.1-8.6 on
+build/r1097-desk, so the plan on main now copies the branch's text and adds only what the review found missing.
+- SERIOUS: a join photo kept as the member photo breaks the 30-day promise. Fix: task 8.8, design P8.
+- A: plan and build disagreed (F450 moments, F457 line). Fix: the branch's text is the plan; no "short line" toast.
+- A: frontDesk.ts was the wrong file; the default plan lives in SellMembershipSheet.tsx useSale; the photo enquiry id
+  comes from RequestSheet; route names (/shop) and testIDs were wrong; connectGym.ts and old tests were missed. Fix:
+  the branch's built tasks; 8.7 names RequestSheet.
+- A: #5's symptom was out of date (R-1104: the phone admin app got the alert; the desktop ran the live panel without
+  1b). Fix: the branch's 8.3 and its spec "the panel sees the request only after the panel update".
+- B: never-works-out members never asked (8.9); the question could cover the reason (8.9); push save after a grant is
+  done by the branch's syncPushToken; Settings logo words unchanged; walk-in default covered by his words (P10); proof
+  from a real join request (8.10); a late join photo replacing the desk photo (8.7).
+- C: ADMIN_NEWS names F452 and F453 (8.11).
+

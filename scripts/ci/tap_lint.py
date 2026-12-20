@@ -20,11 +20,15 @@ A missing or all-zero base (new branch, force push) = the ratchet alone.
 """
 from __future__ import annotations
 
+import functools
 import json
 import re
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import lint_files  # noqa: E402  (R-1099 12a A5.1: --files / LINT_FILES = just the changed flows)
 
 ROOT = Path(__file__).resolve().parents[2]
 QA = ROOT / "apps" / "mobile" / "qa"
@@ -142,9 +146,82 @@ def _files_of_diff(diff: str):
 TAP_TEXT = re.compile(r"^\s*(?:-\s+(?:tapOn|longPressOn|doubleTapOn)|text)\s*:\s*(\"[^\"]*\"|'[^']*'|[^#{]+?)\s*(?:#.*)?$")
 
 
-def named_hit(line: str, labels: dict | None) -> list[str]:
+# R-1099 12a A6.3: a label chosen by a condition, `{busy ? 'Removing…' : 'Remove demo data'}` (A6.2's regex).
+CHOICE = re.compile(r"""\?\s*(['"`])([^'"`\n]{1,60})\1\s*:\s*(['"`])([^'"`\n]{1,60})\3""")
+DEFAULT_SRC = "apps/mobile/src"
+
+
+def _src(src_root: str | None) -> Path:
+    p = Path(src_root or DEFAULT_SRC)
+    return p if p.is_absolute() else ROOT / p
+
+
+def _repo_root(src: Path) -> Path:
+    """The repo root a src folder sits in (apps/mobile/src -> 3 levels up), so paths match named_labels' files."""
+    return src.parents[2] if src.as_posix().endswith("apps/mobile/src") else src
+
+
+def _app_texts(src: Path) -> list[tuple[str, str]]:
+    root = _repo_root(src)
+    out = []
+    if src.is_dir():
+        for p in sorted(src.rglob("*")):
+            if p.is_file() and p.suffix in (".ts", ".tsx") and "node_modules" not in p.parts:
+                out.append((p.relative_to(root).as_posix(), p.read_text(encoding="utf-8", errors="replace")))
+    return out
+
+
+@functools.lru_cache(maxsize=8)
+def choice_sides(src_root: str = DEFAULT_SRC) -> dict[str, set[str]]:
+    """Each side of every choice label under src_root -> the repo files it sits in (read once, cached)."""
+    out: dict[str, set[str]] = {}
+    for rel, text in _app_texts(_src(src_root)):
+        for m in CHOICE.finditer(text):
+            for side in (m.group(2), m.group(4)):
+                if "${" not in side:
+                    out.setdefault(side, set()).add(rel)
+    return out
+
+
+@functools.lru_cache(maxsize=8)
+def _id_sites(src_root: str) -> tuple[tuple[str, str], ...]:
+    return tuple(_app_texts(_src(src_root)))
+
+
+def shared_count(test_id: str, src_root: str = DEFAULT_SRC) -> int:
+    """How many controls render test_id: the file that sets the literal testID="<test_id>" defines a component (its
+    `export default function <Name>`, else `export function <Name>`, else `const <Name> =`); the count is the JSX
+    uses `<Name` under src_root that pass no testID of their own. 1 when no component is found."""
+    files = _id_sites(str(src_root))
+    lit = f'testID="{test_id}"'
+    home = next((text for _, text in files if lit in text), None)
+    if home is None:
+        return 1
+    name = None
+    for rx in (r"export\s+default\s+function\s+([A-Z]\w*)", r"export\s+function\s+([A-Z]\w*)",
+               r"\bconst\s+([A-Z]\w*)\s*="):
+        m = re.search(rx, home)
+        if m:
+            name = m.group(1)
+            break
+    if not name:
+        return 1
+    import button_names  # the JSX tag reader (strings and braces skipped)
+
+    n = 0
+    for _, text in files:
+        for m in re.finditer(r"<" + re.escape(name) + r"\b", text):
+            end = button_names._tag_end(text, m.end())
+            if not re.search(r"(?<![\w.])testID\s*=", text[m.start():end + 1]):
+                n += 1
+    return max(n, 1)
+
+
+def named_hit(line: str, labels: dict | None, choices: dict | None = None) -> list[str]:
     """The hidden names of the controls a tap-by-words line hits, when EVERY phone control with those words has
-    one (labels: button_names.named_labels()). [] = not refused."""
+    one (labels: button_names.named_labels()). [] = not refused. choices (choice_sides()): a label the tapped
+    words hit is skipped when the words are one side of a choice label in the SAME file as that label's controls
+    (R-1099 12a A6.3; never app-wide, so a common word elsewhere never loosens R-874)."""
     if not labels:
         return []
     m = TAP_TEXT.match(line)
@@ -153,6 +230,8 @@ def named_hit(line: str, labels: dict | None) -> list[str]:
     t = m.group(1).strip().strip("\"'")
     if not t or "${" in t:
         return []
+    bare = t[1:] if t.startswith("^") else t
+    bare = bare[:-1] if bare.endswith("$") else bare
     ids: set[str] = set()
     for label, e in labels.items():
         hit = t == label
@@ -162,15 +241,19 @@ def named_hit(line: str, labels: dict | None) -> list[str]:
             except re.error:
                 hit = False
         if hit:
+            if choices and (choices.get(t, set()) | choices.get(bare, set())) & set(e.get("files") or ()):
+                continue
             if e["unnamed"] or not e["ids"]:
                 return []
             ids |= set(e["ids"])
     return sorted(ids)
 
 
-def check_diff(diff: str, context: dict | None = None, labels: dict | None = None) -> tuple[list[str], list[str]]:
+def check_diff(diff: str, context: dict | None = None, labels: dict | None = None, choices: dict | None = None,
+               src_root: str | None = None) -> tuple[list[str], list[str]]:
     """(refused lines, new taps by words) of a diff. context: path -> the file's new text (default: the
-    hunk's own lines). labels: words -> hidden names of the phone controls (refuses a tap by words there)."""
+    hunk's own lines). labels: words -> hidden names of the phone controls (refuses a tap by words there).
+    choices: choice_sides() (R-1099 12a A6.3); src_root: where shared_count() looks (default apps/mobile/src)."""
     bad, words = [], []
     for path, added, hunk in _files_of_diff(diff):
         if not (path.startswith("apps/mobile/qa/") and path.endswith(".yaml")):
@@ -191,10 +274,13 @@ def check_diff(diff: str, context: dict | None = None, labels: dict | None = Non
             if k == "point":
                 bad.append(f"{name}: a new or changed tap by position: '{a.strip()}' (tap by text, or by id)")
             elif k == "word":
-                ids = named_hit(a, labels)
+                ids = named_hit(a, labels, choices)
                 if ids:
+                    shared = shared_count(ids[0], src_root or DEFAULT_SRC)
                     bad.append(f"{name}: '{a.strip()}' taps by words a control that has a hidden name: tap "
-                               f"`id: \"{ids[0]}\"` instead" + (f" (or {', '.join(ids[1:])})" if len(ids) > 1 else ""))
+                               f"`id: \"{ids[0]}\"` instead"
+                               + (f" ({shared} controls share this id)" if shared >= 2 else "")
+                               + (f" (or {', '.join(ids[1:])})" if len(ids) > 1 else ""))
                 else:
                     words.append(f"{name}: {a.strip()}")
     return bad, words
@@ -215,14 +301,18 @@ def main(argv) -> int:
     def opt(n, d=None):
         return args[args.index(n) + 1] if n in args and args.index(n) + 1 < len(args) else d
 
-    now = count([p.read_text(encoding="utf-8") for p in sorted(QA.glob("*.yaml"))])
+    picked = "--write-baseline" not in args and lint_files.active(args)
+    mine = lint_files.keep(sorted(QA.glob("*.yaml")), args if picked else None)
+    now = count([p.read_text(encoding="utf-8") for p in mine])
     if "--write-baseline" in args:
         BASELINE.write_text(json.dumps(now, indent=2) + "\n", encoding="utf-8")
         print(f"baseline written: {now}")
         return 0
     base_count = load_baseline()
-    problems = ratchet(base_count, now)
-    if now["point"] < base_count.get("point", 0):
+    # --files: the ratchet counts every flow, so it is skipped; a new position tap in a picked flow is still
+    # refused by the diff below.
+    problems = [] if picked else ratchet(base_count, now)
+    if not picked and now["point"] < base_count.get("point", 0):
         print(f"position taps went down to {now['point']}: lower scripts/ci/tap-point-baseline.json "
               f"(tap_lint.py --write-baseline)")
     head = git("rev-parse", opt("--head", "HEAD")).strip()
@@ -231,7 +321,10 @@ def main(argv) -> int:
     ok_base = base and set(base) != {"0"} and git("cat-file", "-t", base).strip() == "commit"
     if ok_base:
         mb = git("merge-base", base, head).strip() or base
-        diff = git("diff", "-M", "-U0", f"{mb}..{head}", "--", "apps/mobile/qa/*.yaml")
+        # --files: the picked flows and their sub-flows, read from git (a picked flow need not be on disk).
+        spec = ([Path(p).relative_to(ROOT).as_posix() for p in lint_files.with_subflows(lint_files.pick(args))]
+                if picked else ["apps/mobile/qa/*.yaml"])
+        diff = git("diff", "-M", "-U0", f"{mb}..{head}", "--", *spec) if spec else ""
         ctx = {}
         for path, _, _ in _files_of_diff(diff):
             ctx[path] = git("show", f"{head}:{path}")
@@ -242,7 +335,7 @@ def main(argv) -> int:
         except Exception as e:  # the lint still runs; the reason is printed
             print(f"::warning::could not read the hidden names of the phone controls: {e}")
             labels = None
-        bad, words = check_diff(diff, ctx, labels)
+        bad, words = check_diff(diff, ctx, labels, choice_sides() if labels else None)
     else:
         print("no usable base commit: the ratchet alone")
     lines = [f"## Phone-test tap lint (R-874)", "",

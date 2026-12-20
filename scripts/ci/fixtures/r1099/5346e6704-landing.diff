@@ -1,0 +1,64 @@
+diff --git a/apps/mobile/src/app/_layout.tsx b/apps/mobile/src/app/_layout.tsx
+index 29f552ad4..61e69a8a6 100644
+--- a/apps/mobile/src/app/_layout.tsx
++++ b/apps/mobile/src/app/_layout.tsx
+@@ -482,2 +482,3 @@ export default function RootLayout() {
+-        // "Skip for now" after the proof joined but the number was not on the list (not verified): the Gym tab, once,
+-        // where the request card is. A gym with a shop opens its tab on Shop: ask for "My gym".
++        // "Skip for now" / "Verify later" on the welcome: the app stays on the Workout tab (R-1103 #1 and #9, owner 19 Dec
++        // 2026: every way out of the welcome lands on Workout, with no jump to the Gym tab and no verify ask; the Gym
++        // tab keeps the request card for when she opens it).
+@@ -486,4 +487,2 @@ export default function RootLayout() {
+-          requestGymSection('gym');
+-          router.replace('/shop');
+-          // Final-merge item 5: back mode found her number at several gyms: "Pick your gym" on top of the Gym tab,
+-          // with the list already found (no second WhatsApp). Back there returns to the Gym tab.
++          // Final-merge item 5: back mode found her number at several gyms: "Pick your gym" on top, with the list
++          // already found (no second WhatsApp).
+diff --git a/apps/mobile/src/onboarding/connectGym.ts b/apps/mobile/src/onboarding/connectGym.ts
+index 568dfa650..142ebc57c 100644
+--- a/apps/mobile/src/onboarding/connectGym.ts
++++ b/apps/mobile/src/onboarding/connectGym.ts
+@@ -40 +40,3 @@ export function gymDoorLine(iphone: boolean, iphonePaymentsLive: boolean): strin
+- * R-1060 (D16, D25): where "Start training" lands: no gym -> the Gym tab door; in a gym -> the Workout tab. PURE.
++ * R-1060 (D16, D25), changed by R-1103 #1 (owner, 19 Dec 2026: "After Sign in process or skipping the sign in process
++ * still landing to GYM section and not workout section"): "Start training" always lands on the Workout tab, with or
++ * without a gym. The Gym tab door stays one tap away in the tab bar. PURE.
+@@ -46 +48,3 @@ export function afterSetupPath({ inGym, importing = false }: { inGym: boolean; i
+-  return inGym || importing ? '/workout' : '/shop';
++  void inGym;
++  void importing;
++  return '/workout';
+diff --git a/apps/mobile/src/shop/InviteScreen.tsx b/apps/mobile/src/shop/InviteScreen.tsx
+index 2b7edb167..9e04f2aa0 100644
+--- a/apps/mobile/src/shop/InviteScreen.tsx
++++ b/apps/mobile/src/shop/InviteScreen.tsx
+@@ -30 +29,0 @@ import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
+-import { ensureAlertPermission } from '@/tracker/services/workoutAlerts';
+@@ -208,4 +207,2 @@ export function InviteScreen() {
+-    if (saved.messages) {
+-      // Chosen by the member: the one moment the app may ask for notifications for the gym's messages.
+-      void ensureAlertPermission().catch((e: unknown) => console.warn('[ForgeErr] gym notices: asking for notifications', e));
+-    }
++    // F450 / R-1103 #4: no notification question straight after a join (it came right after the WhatsApp verify);
++    // it waits for a sent request or the first finished workout (shop/gymMessagesAsk.ts).
+@@ -257 +254,4 @@ export function InviteScreen() {
+-  /** Found (or "Skip for now" after the proof joined): the Gym tab's "My gym", or the check-in it came for. */
++  /**
++   * "Skip for now" after the proof joined: the Workout tab (R-1103 #9, owner 19 Dec 2026: skip lets her train, so no
++   * Gym tab with a verify ask), or the check-in it came for. Opened from the Gym tab's card (`fromDoor`): back there.
++   */
+@@ -262,4 +262,5 @@ export function InviteScreen() {
+-    const to = code ? afterJoinPath(code, params.then) : '/shop';
+-    if (to !== '/workout') return router.replace(to as never);
+-    requestGymSection('gym');
+-    router.replace('/shop');
++    if (fromDoor) {
++      requestGymSection('gym');
++      return router.replace('/shop');
++    }
++    router.replace((code ? afterJoinPath(code, params.then) : '/workout') as never);
+@@ -297 +298,2 @@ export function InviteScreen() {
+-    router.replace('/shop');
++    // R-1103 #9: "Verify later" lands on the Workout tab (the Gym tab door remembers the gym); from the door: back there.
++    router.replace((fromDoor ? '/shop' : '/workout') as never);

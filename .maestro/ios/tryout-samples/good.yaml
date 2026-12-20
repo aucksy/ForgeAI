@@ -1,0 +1,4 @@
+appId: com.mettleup.app
+---
+- launchApp
+- assertNotVisible: "Tryout sample words the app never shows"

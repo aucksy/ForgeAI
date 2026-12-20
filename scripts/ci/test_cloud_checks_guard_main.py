@@ -33,7 +33,7 @@ HEAVY_IF = ("needs.scope.outputs.level != 'light' || (needs.inherit.result == 's
             "needs.inherit.outputs.ok != 'true')")
 # Every step the one `check` job had on 16 Dec 2026 (before faster-check split it). Each must still run in some job.
 OLD_CHECK_STEPS = (
-    "Checkout", "Push range (R-929)", "Phone-test files parse", "Phone-test scroll lint", "Phone-test fault lint",
+    "Checkout", "Push range (R-929)", "Phone-test files check (flow syntax)", "Phone-test scroll lint", "Phone-test fault lint",
     "Every phone flow is in the whole run (R-932)", "Phone-test words still in the app (TF-031)",
     "Phone-test alarm-wait lint", "Phone-test tap lint (R-874)", "Phone flows to check",
     "Flows and journeys that check what you changed (R-895)", "Silent-catch ratchet", "Busy-reset ratchet",

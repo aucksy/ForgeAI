@@ -155,6 +155,29 @@ class ReviewHoles(unittest.TestCase):
                  "export const t = 'Your first proper workout';")
         self.assertEqual(h, [])
 
+    REMOVED = ["  saved: 'Saved in My routines. Start it from the Workout tab next time.',",
+               "  ask: 'Do this again next time? Keep these exercises as a routine and start it in one tap.',"]
+
+    def test_tiny_regex_piece_inside_a_removed_sentence_is_not_old_text(self):
+        # F438 false alarm: ". Start" and "Next" are only tiny parts of the removed sentences; the rest of each
+        # regex is built in Kotlin, which the guard does not read, so the whole-regex rescue cannot save them.
+        h = hits(self.REMOVED, [],
+                 {"apps/mobile/qa/uat-k1.yaml":
+                      "- extendedWaitUntil:\n"
+                      "    visible: 'Workout: .+\\. \\d+ exercises?\\. .+: previous .+ × \\d+ · next .+\\. Start'\n"
+                      "- tapOn: 'Workout: .+\\. \\d+ exercises?\\. .+: previous .+ × \\d+ · next .+\\. Start'\n",
+                  "apps/mobile/qa/uat-rel-4-workout.yaml":
+                      "- assertVisible: 'Machine in use\\. (Previous .+\\. )?Next .+\\. Back in .*'\n"},
+                 "export const other = 'Nothing about routines here';")
+        self.assertEqual(h, [])
+
+    def test_long_piece_of_a_removed_sentence_is_still_old_text(self):
+        h = hits(self.REMOVED, [],
+                 {"apps/mobile/qa/uat-save.yaml": "- assertVisible: 'Saved in My routines\\. .+'\n"},
+                 "export const other = 'Nothing about routines here';")
+        self.assertEqual(len(h), 1, h)
+        self.assertIn("uat-save.yaml:1", h[0])
+
 
 class Allowed(unittest.TestCase):
     def test_negative_checks_of_old_words_pass(self):
