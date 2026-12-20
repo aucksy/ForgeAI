@@ -897,6 +897,17 @@
    "sha": "3bc73053dd2c8f0f448ac4c113c6461dcc29168e",
    "green_after": true,
    "why": "uat-rel-r1023-c-offline: UNKNOWN: wanted id 'join-quiet': not on the saved screen, nor after scrolling; the screen shows 'No internet. Try again when you're on...', 'Try again', 'Not your gym? Other w"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r673-b-met-typed.yaml",
+   "part": "u673",
+   "date": "2026-12-19",
+   "run": 50550751173,
+   "red_run": 50550751173,
+   "sha": "f85d5148a7c2ac8a1fec4701915221b42d74488c",
+   "green_after": true,
+   "why": "uat-rel-r673-b-met-typed: UNKNOWN: wanted text '${FIND}': not on the saved screen, nor after scrolling; the screen shows 'Workout complete', 'Saved to your history.', 'Kg lifted', '2,810 kg', 'Lighter"
   }
  ],
  "nights": [
@@ -919,7 +930,8 @@
   49954327954,
   50267790351,
   50411572886,
-  50411591019
+  50411591019,
+  50550751173
  ],
  "read": {
   "iphone": [
