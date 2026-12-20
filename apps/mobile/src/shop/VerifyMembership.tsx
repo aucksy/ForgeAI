@@ -78,7 +78,7 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
     if (!left) return;
     let prev: string = AppState.currentState;
     const sub = AppState.addEventListener('change', (next) => {
-      if (isComeBack(prev, next)) void readComeBack();
+      if (isComeBack(prev, next)) void readComeBack('appFront');
       prev = next;
     });
     return () => sub.remove();

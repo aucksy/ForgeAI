@@ -946,7 +946,12 @@ let comeBackReading = false;
  * at a time: after the join page, her membership (an open request = Request sent; a member = found; else the gave-up
  * line); after the desk, the relink (no proof needed; under 18 verifies the number again). Never a WhatsApp check.
  */
-export async function readComeBack(): Promise<void> {
+/**
+ * `how` (1b proof find, 21 Dec 2026): 'tap' = "Try again" / "Refresh" (the not-yet line answers her tap); 'appFront' =
+ * the app came back to the front by itself (for example after Android's notification question), which must not swap
+ * the card's first words "We sent your name and number..." for the not-yet line before she ever read them.
+ */
+export async function readComeBack(how: 'tap' | 'appFront' = 'tap'): Promise<void> {
   const s = useGymFirst.getState();
   const link = useGymShop.getState().link;
   // 1b: the ask itself found no signal (no mark was made): "Try again" asks again.
@@ -971,7 +976,7 @@ export async function readComeBack(): Promise<void> {
       // Review of 1b: an answer for an attempt she left (Back, Change, a new number) is dropped, as askDesk does.
       if (mine !== verifyRun || useGymFirst.getState().step !== 'notOnList') return;
       if (read === 'in') return void (await onFound());
-      if (read === 'waiting') return void useGymFirst.setState({ comeBack: 'deskWait', notYet: true });
+      if (read === 'waiting') return void useGymFirst.setState({ comeBack: 'deskWait', notYet: how === 'tap' || useGymFirst.getState().notYet });
       if (read === 'declined') return void useGymFirst.setState({ comeBack: 'declined', notYet: false });
       if (read === 'offline') return void useGymFirst.setState({ comeBack: 'offline', notYet: false });
       // 'notSent' (closed, expired, or an old WhatsApp-flow mark): the card again with "Ask the desk to add me" (A5).
