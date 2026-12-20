@@ -878,14 +878,59 @@ def report(root, token=None, repo=None, run_id=None, workflow=None):
     return res
 
 
+# R-1099 12a A4.6 (task 4.10): the lines a phone run prints for its new or changed tests (run-device-qa.sh, ios.yml)
+NEW_FLOW_NO_RETRY = re.compile(r"NO RETRY (\S+): new or changed flow")
+_NEW_PARTS_LINE = re.compile(r"QA_NEW_PARTS:[ \t]*(.*)$", re.M)
+_IOS_NEW_LINE = re.compile(r"IOS_NEW_FLOWS:[ \t]*(.*)$", re.M)
+_PART_FAILED = re.compile(r"PART (\S+) (?:\(try 1\) )?FAILED")
+_IOS_RED = re.compile(r"(?:FAILED TWICE (\S+)|::warning::(\S+) failed on its first try)")
+
+
+def red_runs_new_flow(text):
+    """PURE. True when a red job's log shows its red part or iPhone flow is new or changed on the branch.
+
+    Android: a `NO RETRY <part>: new or changed flow` line, or red parts (`PART <U> FAILED`; none -> the parts on
+    the job's `QA_NEW_PARTS:` line) that meet that line. iPhone: a red flow (`FAILED TWICE`, `failed on its first
+    try`) named on the job's `IOS_NEW_FLOWS:` line. The last such line of the log counts (a time stamp may lead).
+    """
+    if NEW_FLOW_NO_RETRY.search(text):
+        return True
+    m = _NEW_PARTS_LINE.findall(text)
+    new_parts = set((m[-1] if m else "").lower().split())
+    if new_parts:
+        red = {p.lower() for p in _PART_FAILED.findall(text)}
+        if not red or red & new_parts:
+            return True
+    m = _IOS_NEW_LINE.findall(text)
+    new_ios = set((m[-1] if m else "").split())
+    if new_ios:
+        red = {a or b for a, b in _IOS_RED.findall(text)}
+        if red & new_ios:
+            return True
+    return False
+
+
+def _no_rerun(run_id, run, why, summary):
+    """The no-re-run result of cloud_retry for a reason found before the rows are weighed: printed, False."""
+    text = ("### Cloud-fault re-run (R-884, T-05): run %s, attempt %s\n\n%s.\n"
+            % (run_id, run.get("run_attempt"), why))
+    print(text)
+    if summary:
+        open(summary, "a", encoding="utf-8").write(text)
+    return False
+
+
 def cloud_retry(repo, run_id, token, summary=None):
     run = api("/repos/%s/actions/runs/%s" % (repo, run_id), token)
+    import tryout_runs  # R-1099 12a A4.6: a try-out run never re-runs by itself
+    if tryout_runs.is_tryout(run):
+        return _no_rerun(run_id, run, "no re-run: a try-out run", summary)
     jobs = api("/repos/%s/actions/runs/%s/jobs?per_page=100" % (repo, run_id), token).get("jobs", [])
     red = [j for j in jobs if j.get("conclusion") in ("failure", "timed_out")]
     # qa-device.yml's report job is red only because a shard was: it is not a fault of its own
     if any(j.get("name") != "report" for j in red):
         red = [j for j in red if j.get("name") != "report"]
-    rows, unread = [], False
+    rows, unread, fresh = [], False, False
     for j in red:
         text = job_log(repo, j["id"], token)
         if text is None:
@@ -895,6 +940,9 @@ def cloud_retry(repo, run_id, token, summary=None):
             unread = True
         else:
             rows.append(label_job(j, text))
+            fresh = fresh or red_runs_new_flow(text)
+    if fresh:  # R-1099 12a A4.6 (TF-148): whatever the rows' labels
+        return _no_rerun(run_id, run, "no re-run: the red part runs a new or changed flow", summary)
     newer = False
     try:
         wf = run.get("workflow_id")

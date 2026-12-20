@@ -134,6 +134,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
+      new_parts: ${{ steps.newparts.outputs.list }}
     permissions:
       actions: read
       contents: read
@@ -160,6 +161,13 @@ jobs:
           python3 scripts/ci/flows_to_check.py --base "$base" --summary "$GITHUB_STEP_SUMMARY" > /dev/null || true
           python3 scripts/ci/flows_to_check.py --base "$base" --parts > affected.txt || true
           echo "affected parts: $(cat affected.txt)"
+      # R-1099 12a A4.6 (task 4.10): the parts that run a new or changed flow of this branch never get the
+      # automatic second try (run-device-qa.sh reads QA_NEW_PARTS; qa_label.py cloud_retry reads the printed line).
+      - name: New or changed flows
+        id: newparts
+        run: |
+          git fetch --no-tags origin main
+          echo "list=$(python3 scripts/ci/new_flows.py --android)" >> "$GITHUB_OUTPUT"
       # R-884: the labeller that names every red flow of this run, and the shard split, test themselves first
       # (seconds, stdlib only, real lines from past runs in scripts/ci/qa_label_fixtures/).
       - name: Self-tests of the labeller and the shards
@@ -347,6 +355,8 @@ jobs:
     permissions:
       actions: write
       contents: read
+    env:
+      QA_NEW_PARTS: ${{ needs.plan.outputs.new_parts }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -362,6 +372,7 @@ jobs:
       - name: Same APK as every other shard
         id: same_apk
         run: |
+          echo "QA_NEW_PARTS: $QA_NEW_PARTS"
           got=$(sha256sum qa.apk | cut -d' ' -f1)
           echo "APK sha256 $got (built: ${{ needs.build.outputs.sha256 }})"
           [ "$got" = "${{ needs.build.outputs.sha256 }}" ] || { echo "::error::This shard's APK is not the one built for this run."; exit 1; }

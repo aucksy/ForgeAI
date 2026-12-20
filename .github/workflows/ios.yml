@@ -499,6 +499,13 @@ jobs:
         id: checkout
         uses: actions/checkout@v4
 
+      # R-1099 12a A4.6 (task 4.10): a new or changed iPhone flow of this branch never gets the second try below.
+      - name: New or changed flows
+        run: |
+          git fetch --no-tags --unshallow origin || git fetch --no-tags origin main
+          echo "IOS_NEW_FLOWS=$(python3 scripts/ci/new_flows.py --ios)" >> "$GITHUB_ENV"
+          echo "IOS_NEW_FLOWS: $(python3 scripts/ci/new_flows.py --ios)"
+
       - name: Xcode 26 on a macos-15 runner (R-902)
         id: xcode
         if: inputs.mac == 'macos-15'
@@ -901,6 +908,7 @@ jobs:
               case "${name#ios-}" in $pat) protected=1 ;; esac
             done
             set +f
+            case " ${IOS_NEW_FLOWS:-} " in *" $name "*) echo "NO RETRY $name: new or changed flow"; protected=1 ;; esac
             bundle=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['expo']['ios']['bundleIdentifier'])" "$GITHUB_WORKSPACE/apps/mobile/app.json" 2>/dev/null)
             if [ $protected = 1 ]; then
               echo "$name is on the do-not-retry list (IOS_NO_RETRY): no second try"

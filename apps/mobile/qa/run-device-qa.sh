@@ -5583,6 +5583,7 @@ upart() {  # $1 = u-part name, $2 = its function (named on the line for flows_to
   [ "$rc" != 127 ] || { status=1; log "PART $up FAILED: its function $fn was not found (exit 127)"; }
   # R-1069: the release gate counts a u-part of a red piece only from this green end line (or FLAKY below)
   if [ "$status" = 0 ]; then log "PART $up PASSED on its first try"; UPART=""; status=$prev; return 0; fi
+  case " ${QA_NEW_PARTS:-} " in *" $n "*) log "NO RETRY $up: new or changed flow"; UPART=""; UPART_REDS="$UPART_REDS $n"; status=$prev; return 1 ;; esac
   if [ "$UPART_APPBUG" = 1 ] || [ "${QA_RETRY:-1}" = 0 ]; then
     [ "$UPART_APPBUG" = 1 ] && log "NO RETRY $up: the first try showed an APP BUG (the WHY line above)"
     UPART=""; UPART_REDS="$UPART_REDS $n"; status=$prev; return 1
