@@ -125,6 +125,11 @@ appId: com.mettleup.app
     text: "Skip rest"
     optional: true
     waitToSettleTimeoutMs: 300
+# Proof (F438 build, 20 Dec 2026): a tick now closes the number keyboard itself (SetRow onTick); this picture is taken
+# before anything else could close it.
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: f438b-a0-after-tick
 # iPhone (try-out 50579614474, picture step-833): the number keyboard stayed open after the tick, with no "Done"
 # above it, and covered "Finish workout"; the tap hit the keyboard. Close the keyboard first.
 - runFlow:

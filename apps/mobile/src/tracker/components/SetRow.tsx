@@ -37,7 +37,7 @@
  * The ✓ fires its haptic on finger-DOWN (house rule).
  */
 import { createContext, memo, useContext, useEffect, useRef, useState, type JSX, type RefObject } from 'react';
-import { AccessibilityInfo, Animated, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Animated, Keyboard, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import type { TextInput as TextInputType } from 'react-native';
 import { Swipeable } from 'react-native-gesture-handler';
 
@@ -354,6 +354,10 @@ export const SetRow = memo(function SetRow({
       return;
     }
     clearNote();
+    // F438 build (20 Dec 2026, iPhone try-out 50579614474; also on main): a tick ends the typing for this set. The
+    // number keyboard closed only by its own "Done", and when iPhone did not show one it stayed open over
+    // "Finish workout". A missing number (above) keeps the keyboard: the cursor goes to that box.
+    Keyboard.dismiss();
     if (wasDone) {
       setTypo(null);
       return;

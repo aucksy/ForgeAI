@@ -34,6 +34,18 @@ describe('the closed body-part row asks the page to show it when it opens', () =
   it('the scrolling page gives the reveal to its children', () => {
     expect(screen).toContain('<ScreenReveal.Provider value={reveal}>');
   });
+  // F438 build (20 Dec 2026, run 50578950882, 7 routines): the card was the page's last box and the scroll asked for at
+  // once stopped at the page's old end; the 2 buttons stayed cut. The scroll now waits for the page's new length.
+  it('the scroll waits for the page to take its new length (or 300 ms at most)', () => {
+    expect(screen).toContain('onContentSizeChange={runPendingReveal}');
+    expect(screen).toContain('timer: setTimeout(runPendingReveal, REVEAL_WAIT_MS)');
+    expect(screen).toContain('export const REVEAL_WAIT_MS = 300;');
+  });
+  it('negative: the reveal itself no longer scrolls at once', () => {
+    const body = screen.slice(screen.indexOf('const reveal = useCallback'), screen.indexOf('}, [runPendingReveal]);'));
+    expect(body).not.toContain('scrollTo(');
+    expect(body).not.toContain('measureInWindow');
+  });
 });
 
 // F438, 1b proof find 2 (20 Dec 2026): at his text size "Shoulders" shrank alone. All 6 small words now share one size.
