@@ -11,6 +11,13 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - No red phone run that day: lab runs 50655215015 and 50672288770 and iPhone 50655245448 passed. Real bug found by the
   proof check, not by him: on Android the desk-ask card lost its first words after the notification question (fixed 73a6fe7ff).
 
+## 21 Dec 2026: cloud slots full; journeys first, testing chat (R-1099)
+- Stuck runs: all 40 cloud job slots were full and phone rounds waited about 3 hours for a slot. Owner order: F438 and
+  onboarding (1a/1b) first. Named cancels (cancel_run.py): the 12a gate try-out 50659054698 (it would be thrown away
+  once 1a and F438 change the test runner), the words try-out 50660040539, and 2 waiting words iPhone trials
+  (50658326153, 50658324369). They re-run after the journey rounds. Cost: the 12a gate lands about 5 hours later.
+- Next time: a priority label on dispatch, so lower-priority rounds wait by themselves (weekly batch idea).
+
 ## 20 Dec 2026: one long phone job again (F438 try-out), testing chat (R-1099)
 - Process (my tool fault): F438 try-out 50607538547: both Android "partial" jobs ran 5 h 30 min (09:52 to 15:23 UTC)
   and the 330-minute job limit cancelled them. My split (83c8e0bd2) cut only the affected list into pieces of 12; the
