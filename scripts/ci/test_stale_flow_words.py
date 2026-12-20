@@ -98,6 +98,18 @@ class Reading(unittest.TestCase):
         self.assertEqual(used, {"Gone words here"})
 
 
+class UnusedEntries(unittest.TestCase):
+    # 1b push (20 Dec 2026): "Dips" was flagged "remove it" because no WHOLE-RUN flow needed it, but an iPhone flow
+    # did, and selector_check.py --all failed without it.
+    def test_an_entry_another_flow_holds_is_kept(self):
+        allow = {"Dips": "iPhone share flows", "Gone words": "old"}
+        flows = ["- assertVisible: 'Dips'\n", "- tapOn: 'Start'\n"]
+        self.assertEqual(s.unused_entries(allow, set(), flows), ["Gone words"])
+
+    def test_a_used_entry_is_kept(self):
+        self.assertEqual(s.unused_entries({"Dips": "why"}, {"Dips"}, []), [])
+
+
 class ShownText(unittest.TestCase):
     # R-1099 (TF-174, 20 Dec 2026): F438 removed "Start empty workout", but the words stayed in code comments and in
     # an old What's new note that names the button in quotes, so 5 old parts that look for it passed this check.
