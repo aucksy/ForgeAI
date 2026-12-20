@@ -1,0 +1,142 @@
+[
+ {
+  "test": "apps/mobile/qa/uat-f443-profile-photo.yaml",
+  "kind": "android",
+  "profile": "default",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "2476cef12baf6ab1b92b5ce66044bd1ff9a3b935",
+   "5fe92df322d576857a42c879bb80cd0c5a7cf014",
+   "2b5bc8b086642dbca6b3fe0fbc2e0c816921dc62"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f443-photo-flow",
+  "sha": "4f79650868c81f3096141dfd3c151fbbd4a8ad80",
+  "run_id": 50618007732,
+  "round": 1,
+  "minutes": {
+   "build": 21.4,
+   "setup": 0.5,
+   "tests": 39.7,
+   "wait": 23.0
+  },
+  "date": "2026-12-20"
+ },
+ {
+  "test": "apps/mobile/qa/uat-f443-profile-photo.yaml",
+  "kind": "android",
+  "profile": "owner",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "2476cef12baf6ab1b92b5ce66044bd1ff9a3b935",
+   "5fe92df322d576857a42c879bb80cd0c5a7cf014",
+   "2b5bc8b086642dbca6b3fe0fbc2e0c816921dc62"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f443-photo-flow",
+  "sha": "4f79650868c81f3096141dfd3c151fbbd4a8ad80",
+  "run_id": 50618007732,
+  "round": 1,
+  "minutes": {
+   "build": 21.4,
+   "setup": 0.5,
+   "tests": 39.7,
+   "wait": 23.0
+  },
+  "date": "2026-12-20"
+ },
+ {
+  "test": "apps/mobile/qa/uat-rel-r878-c-photos.yaml",
+  "kind": "android",
+  "profile": "default",
+  "verdict": "not tried (machine)",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "9b5062cacd979dae8099a7301888896af3c642a7",
+   "5fe92df322d576857a42c879bb80cd0c5a7cf014",
+   "2b5bc8b086642dbca6b3fe0fbc2e0c816921dc62",
+   "2476cef12baf6ab1b92b5ce66044bd1ff9a3b935"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f443-photo-flow",
+  "sha": "4f79650868c81f3096141dfd3c151fbbd4a8ad80",
+  "run_id": 50618007732,
+  "round": 1,
+  "minutes": {
+   "build": 21.4,
+   "setup": 0.5,
+   "tests": 39.7,
+   "wait": 23.0
+  },
+  "date": "2026-12-20"
+ },
+ {
+  "test": "apps/mobile/qa/uat-rel-r878-c-photos.yaml",
+  "kind": "android",
+  "profile": "owner",
+  "verdict": "not tried (machine)",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "9b5062cacd979dae8099a7301888896af3c642a7",
+   "5fe92df322d576857a42c879bb80cd0c5a7cf014",
+   "2b5bc8b086642dbca6b3fe0fbc2e0c816921dc62",
+   "2476cef12baf6ab1b92b5ce66044bd1ff9a3b935"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f443-photo-flow",
+  "sha": "4f79650868c81f3096141dfd3c151fbbd4a8ad80",
+  "run_id": 50618007732,
+  "round": 1,
+  "minutes": {
+   "build": 21.4,
+   "setup": 0.5,
+   "tests": 39.7,
+   "wait": 23.0
+  },
+  "date": "2026-12-20"
+ },
+ {
+  "test": "apps/mobile",
+  "kind": "typecheck",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "5ad5ca67c1e4bdef2c04dc0c299998e7bceca145"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f443-photo-flow",
+  "sha": "4f79650868c81f3096141dfd3c151fbbd4a8ad80",
+  "run_id": 50618007732,
+  "round": 1,
+  "minutes": {
+   "build": 21.4,
+   "setup": 0.5,
+   "tests": 39.7,
+   "wait": 23.0
+  },
+  "date": "2026-12-20"
+ }
+]
