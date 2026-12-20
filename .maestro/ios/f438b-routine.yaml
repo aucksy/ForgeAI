@@ -372,10 +372,12 @@ appId: com.mettleup.app
     file: ../../apps/mobile/qa/sub-see.yaml
     env:
       FIND: '^[A-Z][a-z]+day.s workout$'
-- runFlow:
-    file: ../../apps/mobile/qa/sub-see-id.yaml
-    env:
-      FIND: "workout-not-saved-again"
+# Same as "Save as routine" below (try-out 50607538547): the card's buttons can sit under the list's visible end.
+- scrollUntilVisible:
+    element:
+      id: "workout-not-saved-again"
+    centerElement: true
+    timeout: 20000
 - takeScreenshot: f438b-f2-tab-not-saved-card
 - tapOn:
     id: "workout-not-saved-again"
@@ -460,10 +462,14 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Profile$"
     timeout: 15000
-- runFlow:
-    file: ../../apps/mobile/qa/sub-see-id.yaml
-    env:
-      FIND: "workout-not-saved-save"
+# Try-out 50607538547 (plus, step-887 tree): "Save as routine" sat at 810-860 pt, below the list's visible end (about
+# 717 pt); the iPhone screen tree cannot show that the list hides it, so a 10% "visible" passed with no scroll and the
+# tap hit nothing (the card stayed, no "Chest" routine). Bring it to the middle of the screen first.
+- scrollUntilVisible:
+    element:
+      id: "workout-not-saved-save"
+    centerElement: true
+    timeout: 20000
 - tapOn:
     id: "workout-not-saved-save"
 - extendedWaitUntil:
