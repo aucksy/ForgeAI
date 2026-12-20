@@ -68,6 +68,10 @@ sys.path.insert(0, HERE)
 import ci_scope  # noqa: E402
 import behind_main  # noqa: E402  R-1099: a branch behind main in its tests is rebased first
 import tryout_runs  # noqa: E402  R-1099 12a A4.7: a try-out run is never a build check
+import tryout_gate  # noqa: E402  R-1099 12a A4.3: no landing without clean try-outs
+
+TRYOUT_ROOT = None  # the checkout the try-out gate reads (None = this repository)
+_TRYOUT_HOLD: dict = {}  # (merge base, head) -> the gate's hold line, once per robot run (it plans in a worktree)
 
 CI_FILE = "ci.yml"
 LAND_PREFIX = "land/"
@@ -379,7 +383,8 @@ def _whole(prof, title, key):
 
 def phone_items(plan, key, paths=()):
     """PURE. The runs a branch needs, from flows_to_check.py --json: each with its workflow, inputs and exact title.
-    paths = the branch's own files: a phone-tool edit with no Android item adds one whole default run (F406)."""
+    paths = the branch's own files: a phone-tool edit needs a clean whole Android try-out (12a A4.3), not a strict
+    whole run."""
     items = []
     parts, broad = plan.get("parts") or [], plan.get("broad") or []
     if broad or len(parts) > WHOLE_OVER:
@@ -391,8 +396,6 @@ def phone_items(plan, key, paths=()):
             items.append({"id": f"android-{prof}", "workflow": QA_WF,
                           "inputs": {"only": only, "api": "34", "profile": prof, "key": key},
                           "title": f"Device QA (partial {only}, api 34, profile {prof}) [land {key}]"})
-    elif any(is_phone_tool(p) for p in paths):
-        items.append(_whole(*WHOLE_DEFAULT, key))
     names = [n for n in plan.get("ios") or [] if n not in IOS_SKIP]
     rest = [n for n in names if n not in IOS_ALONE]
     for item_id, ns in ([("ios", rest)] if rest else []) + [(n, [n]) for n in IOS_ALONE if n in names]:
@@ -862,6 +865,18 @@ def branches():
     return res
 
 
+def tryout_hold(branch, head, main_sha):
+    """12a A4.3: the try-out gate's hold line for a land branch, or None. Never on land/release-* (review find 9: the
+    version bump lands while landing is paused, the same rule as needs_phones). The gate fails closed."""
+    if is_release_branch(branch):
+        return None
+    mb = git("merge-base", main_sha, head, check=False)
+    if (mb, head) not in _TRYOUT_HOLD:
+        _TRYOUT_HOLD[(mb, head)] = tryout_gate.robot_hold(mb, head, git("log", "-1", "--format=%B", head, check=False),
+                                                          root=TRYOUT_ROOT or tryout_gate.ROOT)
+    return _TRYOUT_HOLD[(mb, head)]
+
+
 def state(branch, head, main_sha, paused, now, deadline=None):
     git("fetch", "--quiet", "origin", f"+refs/heads/{branch}:refs/remotes/origin/{branch}")
     runs = ci_runs(head)
@@ -887,6 +902,9 @@ def state(branch, head, main_sha, paused, now, deadline=None):
     phones = None
     if v in ("wait", "pass") and action != "paused" and not (stale and action == "rebase"):
         phones = phones_state(branch, head, main_sha, deadline)
+        th = tryout_hold(branch, head, main_sha)
+        if th:  # 12a A4.3: no phone item starts while the branch waits for its try-outs
+            phones = {**phones, "items": [], "tryout_hold": th}
         action = gate_phones(action, phones["verdict"])
     action = hold_for_main(action, mc)  # R-1076
     red_run = next((r for r in runs if r.get("conclusion") in RED), None)
@@ -901,8 +919,12 @@ def state(branch, head, main_sha, paused, now, deadline=None):
             own = None
         hold = owed_hold(log_at(main_sha), log_at(head), branch, git("log", "-1", "--format=%B", head, check=False),
                          tf.today_ist(), own)
+        if not hold and phones and phones.get("tryout_hold"):
+            hold = phones["tryout_hold"]
         if hold:
             action = "held"
+    elif action == "phones_wait" and phones and phones.get("tryout_hold"):
+        hold, action = phones["tryout_hold"], "held"  # its items never start: say why instead of waiting on them
     return {"branch": branch, "head": head, "verdict": v, "action": action, "age": age, "retries": retries,
             "red_run": red_run, "hold": hold, "phones": phones, "stale": stale}
 

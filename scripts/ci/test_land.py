@@ -23,12 +23,19 @@ WF = os.path.join(ROOT, ".github", "workflows")
 _JOB_RUNNER_TEMP = os.environ.get("RUNNER_TEMP")
 
 
+_REAL_TRYOUT_HOLD = land.tryout_hold
+
+
 def setUpModule():
     import tempfile
     os.environ["RUNNER_TEMP"] = tempfile.mkdtemp()
+    # 12a A4.3: these cases are about the robot's other rules; the try-out hold has its own test (test_land_tryout.py),
+    # so here it never holds (it would plan in a worktree of a made-up head).
+    land.tryout_hold = lambda *a, **k: None
 
 
 def tearDownModule():
+    land.tryout_hold = _REAL_TRYOUT_HOLD
     if _JOB_RUNNER_TEMP is None:
         os.environ.pop("RUNNER_TEMP", None)
     else:
@@ -466,13 +473,12 @@ class PhonesBeforeLanding(unittest.TestCase):
         items = land.phone_items(self.EMPTY, K, paths) if land.needs_phones("land/x", paths) else []
         return items, land.phone_line({"key": K, "items": items, "results": {i["id"]: ("wait", None) for i in items}})
 
-    def test_phone_tool_edits_get_one_whole_android_run(self):
+    def test_phone_tool_edits_need_a_whole_try_out_not_a_strict_whole_run(self):
+        # 12a A4.3 (task 4.8 c): F406's strict whole run is replaced by the try-out gate's "whole Android run in
+        # try-out mode" entry (test_land_tryout.py holds the branch until that try-out is clean)
         for paths in (self.C10, self.C11, [".github/workflows/qa-device.yml"], ["scripts/ci/qa_label.py"]):
-            items, line = self.tool_line(paths)
-            self.assertEqual([(i["id"], i["workflow"], i["inputs"], i["title"]) for i in items],
-                             [("android-default", "qa-device.yml", {"api": "34", "profile": "default", "key": K},
-                               "Device QA (Android emulator) [land 0123456789ab]")], paths)
-            self.assertNotEqual(line, "phones: none needed", paths)
+            items, _line = self.tool_line(paths)
+            self.assertEqual(items, [], paths)
 
     def test_robot_or_docs_edits_still_need_no_phones(self):
         for paths in (["scripts/ci/land.py", "scripts/ci/test_land.py"], ["docs/LANDING.md"],
