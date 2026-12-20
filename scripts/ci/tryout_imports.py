@@ -6,6 +6,9 @@
 paths try `.ts`, `.tsx`, `.js`, `.mjs`, then the folder's index; aliases come from the app's tsconfig.json
 `compilerOptions.paths` and from the `resolve.alias` of its vitest.config.ts. A package (anything else) is never
 followed. A template-string import is not found (the code job then runs the app's tests the stricter way).
+A test file's own string that names a source file by path (`read('app/session/add-exercise.tsx')` for a
+readFileSync check, task 2.9 replay of TF-028) counts too, when it is a file next to the test, under the app
+folder or under its src/; such a read file is not followed (reading is not importing).
 
 `result_key(...)` is what a code test's result is kept by (design A2.2 "Result key"): the test's blob, the blobs of
 the changed files it reaches (with vitest_only: every changed file of its app) and the app key. No branch name.
@@ -26,6 +29,8 @@ IMPORT_RES = (
     re.compile(r"""\brequire\(\s*['"]([^'"]+)['"]\s*\)"""),
     re.compile(r"""\bimport\(\s*['"]([^'"]+)['"]\s*\)"""),
 )
+# A string literal that names a source file by path, e.g. 'app/session/add-exercise.tsx' (task 2.9, TF-028).
+PATH_STRING = re.compile(r"""['"`]([\w@$.\-/]+\.(?:tsx?|jsx?|mjs|cjs))['"`]""")
 VITEST_ALIAS = re.compile(r"""['"]([^'"]+)['"]\s*:\s*(?:path\.resolve\([^)]*['"]([^'"]+)['"]\)|['"]([^'"]+)['"])""")
 
 
@@ -154,7 +159,24 @@ def reached(test_path, repo_root):
                 continue
             seen.add(r)
             todo.append(r)
+    for r in read_by_path(start, app):
+        if r != start and r.startswith(root):
+            seen.add(r)
     return {_rel(root, p) for p in seen}
+
+
+def read_by_path(test_abs, app):
+    """The source files a test names by path in its own strings (next to the test, under the app or app/src)."""
+    out = []
+    for spec in PATH_STRING.findall(_read(test_abs)):
+        if spec.startswith(".") or "node_modules" in spec.split("/"):
+            continue  # a relative import is already followed; a package is never
+        for base in (os.path.dirname(test_abs), app, os.path.join(app, "src")):
+            p = os.path.normpath(os.path.join(base, spec))
+            if os.path.isfile(p):
+                out.append(os.path.abspath(p))
+                break
+    return out
 
 
 _ALIASES, _DIRECT = {}, {}  # per process: an app's aliases, and a file's direct imports (by file and app)
