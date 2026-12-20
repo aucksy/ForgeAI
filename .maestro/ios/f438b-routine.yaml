@@ -130,6 +130,9 @@ appId: com.mettleup.app
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: f438b-a0-after-tick
+# Try-out 50607538547 (step-283): the tick had not happened (weight "2031", reps empty: the keyboard covered the reps
+# box, so the tap on it hit a key), and the app kept the keyboard for the missing number, as designed. This names that.
+- assertVisible: 'Triceps Pushdown set 1 complete\. Tap to undo'
 # iPhone (try-out 50579614474, picture step-833; TF-183): the number keyboard stayed open after the tick and covered
 # "Finish workout". A tick now closes it (SetRow onTick). This CHECKS that, and never closes it for the app: an open
 # keyboard here is the app fault coming back: its "Delete" key is always in the iPhone screen tree (the layout id
