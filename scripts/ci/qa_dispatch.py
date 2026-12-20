@@ -27,6 +27,10 @@ test OLD tests or OLD code. The refusal gives the merge commands. --behind-ok '<
 branches, v* tags, and lab/ and try/ refs (those runs are try-outs themselves and never count in any gate).
 A partial run also runs, next to the named parts, every part that uses what the branch changed (qa-device.yml);
 --no-affected '<reason>' (a re-run of one fixed part) runs only the named parts.
+--phone ios (12a A4.9) starts ios.yml: --only = trial names (commas or spaces) checked against ios.yml's TRIAL_NAMES at
+head, empty = the whole iPhone run; ios-r950 and ios-r1014 run alone; --mac picks the Mac; --profile, --api, --env and
+--extra are Android only (exit 1). The same Preview (9) and try-out (8, 10) gates, then the twin (3) and the nightly
+(5, 6) checks with the iPhone run key (ios_key). The names go to ios.yml comma-joined (it deletes spaces from `only`).
 Token: GITHUB_TOKEN, else `git credential fill`. Self-test: test_release_speed.py, test_behind_main.py.
 """
 from __future__ import annotations
@@ -150,6 +154,98 @@ def gated(ref):
                 or tryout_runs.is_tryout({"head_branch": ref}))
 
 
+IOS_WORKFLOW = "ios.yml"
+IOS_ALONE = ("ios-r950", "ios-r1014")  # land.IOS_ALONE: ios.yml refuses them with other names
+
+
+def ios_key(title):
+    """PURE. The trial names of an ios.yml run name as a frozenset (empty = the whole run), or None."""
+    import phone_gate as pg
+    t = title or ""
+    if t.startswith("iPhone build (simulator)"):
+        return frozenset()
+    m = pg.IOS_TRIAL_TITLE.match(t)
+    return frozenset(n for n in re.split(r"[,\s]+", m.group(1)) if n) if m else None
+
+
+def _ios_runs(pg, query):
+    return tryout_runs.shared(pg.api(f"/repos/{pg.REPO}/actions/workflows/{IOS_WORKFLOW}/runs?{query}")
+                              .get("workflow_runs", []))
+
+
+def ios_main(a, head, pg):
+    """12a A4.9: start one ios.yml run through every gate (exit codes as main)."""
+    import base64
+    names = [n for n in re.split(r"[,\s]+", (a.only or "").strip()) if n]
+    try:
+        c = pg.api(f"/repos/{pg.REPO}/contents/.github/workflows/{IOS_WORKFLOW}?ref={head}")
+        yml = base64.b64decode(c.get("content") or "").decode("utf-8", "replace")
+    except Exception as e:  # noqa: BLE001
+        print(f"ERROR: cannot read {IOS_WORKFLOW} at {head[:12]}: {e}")
+        return 1
+    m = re.search(r'TRIAL_NAMES="([^"]+)"', yml)
+    allowed = set(m.group(1).split()) if m else set()
+    for n in names:
+        if n not in allowed:
+            print(f"ERROR: unknown iPhone name: {n} (ios.yml TRIAL_NAMES)")
+            return 1
+    if len(names) > 1:
+        for n in names:
+            if n in IOS_ALONE:
+                print(f"ERROR: {n} runs alone: start it in its own run")
+                return 1
+    pv = preview_stop(a.ref, head, pg)
+    if pv:
+        print(pv)
+        return 9
+    lines, code = gate_stop(a.ref, head, "ios:" + ",".join(names))
+    if code:
+        print("\n".join(lines))
+        return code
+    key = frozenset(names)
+    what = f"only={','.join(names) or '(whole run)'}"
+    runs = _ios_runs(pg, f"head_sha={head}&per_page=100")
+    same = [r for r in runs if r.get("head_sha") == head and r.get("status") in RUNNING
+            and ios_key(r.get("display_title")) == key]
+    if same:
+        r = same[0]
+        print(f"REFUSED: run {r['id']} ({r.get('status')}) already runs {what} on {head[:12]}: {r.get('html_url')}. "
+              f"Write that run id on the card; do not start another.")
+        return 3
+    if a.nightly and not names:
+        done = [r for r in runs if r.get("head_sha") == head and r.get("status") == "completed"
+                and r.get("conclusion") not in ("cancelled", "skipped") and ios_key(r.get("display_title")) == key]
+        if done:
+            r = done[0]
+            print(f"SKIPPED (nightly): run {r['id']} ({r.get('conclusion')}) already ran {what} on {head[:12]}: "
+                  f"{r.get('html_url')}")
+            return 6
+        busy = [r for r in _ios_runs(pg, f"branch={urllib.parse.quote(a.ref, safe='')}&per_page=50")
+                if r.get("status") in RUNNING and r.get("head_sha") != head and ios_key(r.get("display_title")) == key]
+        if busy:
+            r = busy[0]
+            print(f"SKIPPED (nightly): a whole iPhone run is still running: run {r['id']} on "
+                  f"{str(r.get('head_sha'))[:12]}: {r.get('html_url')}")
+            return 5
+    if a.check:
+        print(f"OK: no iPhone run with {what} is queued or running on {head[:12]}")
+        return 0
+    inputs = {"only": ",".join(names)}
+    if a.mac:
+        inputs["mac"] = a.mac
+    pg.api_post(f"/repos/{pg.REPO}/actions/workflows/{IOS_WORKFLOW}/dispatches", {"ref": a.ref, "inputs": inputs})
+    rid = ""
+    for _ in range(6):  # the new run shows up after a few seconds
+        time.sleep(5)
+        new = [r for r in _ios_runs(pg, f"head_sha={head}&per_page=20")
+               if r.get("head_sha") == head and r.get("status") in RUNNING and ios_key(r.get("display_title")) == key]
+        if new:
+            rid = new[0]["id"]
+            break
+    print(f"STARTED: {IOS_WORKFLOW} {what} on {a.ref} ({head[:12]})" + (f": run {rid}" if rid else ""))
+    return 0
+
+
 def preview_stop(ref, head, pg, away=AWAY):
     """12a A4.8: the refusal (exit 9) for a preview/ ref whose tasks.md at head holds no "Preview yes:" line, else
     None. A missing tasks.md counts as no line."""
@@ -194,12 +290,20 @@ def main(argv=None):
     ap.add_argument("--env", default="")
     ap.add_argument("--extra", default="")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--phone", default="android", choices=["android", "ios"], help="12a A4.9: ios starts ios.yml")
+    ap.add_argument("--mac", default="", help="12a A4.9: ios.yml's Mac (iPhone only)")
     ap.add_argument("--whole-because", default="", help="R-927: reason to start a whole run that cancels a running one")
     ap.add_argument("--behind-ok", default="", help="R-1099: reason to run a branch that is behind main or its source")
     ap.add_argument("--no-affected", default="", help="R-1099: reason to run only the named parts")
     ap.add_argument("--nightly", action="store_true", help="R-1044: never cancel a running whole run; skip a commit "
                                                            "whose whole run already finished")
     a = ap.parse_args(argv)
+    if a.phone == "ios":
+        for name, bad in (("profile", a.profile != "default"), ("api", str(a.api) != "34"), ("env", bool(a.env)),
+                          ("extra", bool(a.extra))):
+            if bad:
+                print(f"ERROR: --{name} is for Android runs only")
+                return 1
     rp.cert_env(os.environ)
     pg.TOKEN = pg.TOKEN or rp.token()
     pg.REPO = pg.REPO or rp.repo_of(rp.git("remote", "get-url", "origin"))
@@ -214,6 +318,8 @@ def main(argv=None):
     if stop:
         print(stop)
         return 7
+    if a.phone == "ios":
+        return ios_main(a, head, pg)
     pv = preview_stop(a.ref, head, pg)
     if pv:
         print(pv)
