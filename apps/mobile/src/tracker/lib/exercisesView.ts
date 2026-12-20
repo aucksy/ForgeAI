@@ -27,9 +27,9 @@ export const BAND_TITLE: Record<ExerciseBand, string> = {
 
 export type ExercisesRow<T> = { kind: 'band'; key: string; band: ExerciseBand } | { kind: 'exercise'; key: string; ex: T };
 
-/** "Last: 12 Oct" ("Last: 12 Oct 2025" in another year). PURE. */
+/** "Previous: 12 Oct" ("Previous: 12 Oct 2025" in another year; R-1111: never "Last" for a workout). PURE. */
 export function lastDoneText(last: LastDone | undefined, today?: string): string | null {
-  return last ? `Last: ${tinyDateWithYear(last.dateISO, today)}` : null;
+  return last ? `Previous: ${tinyDateWithYear(last.dateISO, today)}` : null;
 }
 
 /** The band an exercise sits in. PURE. */
