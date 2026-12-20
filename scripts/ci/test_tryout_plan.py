@@ -301,6 +301,27 @@ class CodePlan(unittest.TestCase):
         import tryout_plan as TP
         return TP.code_plan(changed, reaches or {}, fjson or {})
 
+    def test_a_journey_joins_when_its_admin_step_spec_is_in_the_panel_list(self):
+        # Task 2.9, "## Open from build" (17) pick A: TF-081 / TF-094 changed the Add member / Sell screens, the
+        # planner picked xj-checkin.live.mjs (J4's admin steps) as a panel spec, but J4 was not in code.journeys.
+        import tryout_plan as TP
+        spec = "apps/dashboard/e2e-live/xj-checkin.live.mjs"
+        js = {"J4": {spec}, "J5": {"apps/dashboard/e2e-live/xj-other.live.mjs"}}
+        got = TP.code_plan(["apps/dashboard/src/crm/x.tsx"], {}, {"specs": {spec: "Add member"}, "journeys": []}, js)
+        self.assertEqual(got["journeys"], ["J4"])
+        self.assertEqual(got["panel"], [spec])
+
+    def test_no_journey_joins_without_its_spec_in_the_panel_list(self):
+        import tryout_plan as TP
+        js = {"J4": {"apps/dashboard/e2e-live/xj-checkin.live.mjs"}}
+        got = TP.code_plan(["apps/dashboard/src/crm/x.tsx"], {}, {"specs": {}, "journeys": ["J1"]}, js)
+        self.assertEqual(got["journeys"], ["J1"])
+        self.assertEqual(TP.code_plan(["apps/mobile/src/a.ts"], {}, {})["journeys"], [])
+
+    def test_the_real_journey_spec_map_names_xj_checkin_for_j4(self):
+        import tryout_plan as TP
+        self.assertIn("apps/dashboard/e2e-live/xj-checkin.live.mjs", TP.journey_specs().get("J4", set()))
+
     def test_a_new_unit_test_runs_with_its_app_typecheck(self):
         got = self.cp(["apps/mobile/test/x.test.ts"])
         self.assertEqual(got["unit"], {"apps/mobile": ["apps/mobile/test/x.test.ts"]})
