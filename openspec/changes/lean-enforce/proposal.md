@@ -156,4 +156,6 @@ to land.
 - Preview: no: nothing a member sees or does in the Android app changes
 - No new design: no new screen, card, pop-up or page; only robot, check and run-summary words change (listed in the design)
 - Owner yes: "Alright, go with all 6, but please, we have to ensure that the framework is properly enforced." (20 Dec 2026 05:39 UTC, testing chat 934d14cf-54bc-4a3a-b0ea-42336fae3446)
-- Build starts: only after the try-out gate (change new-flow-preflight, 12a) is on main
+- Owner yes, part c (the preview/ phone-test gate, tasks 4.4 and 4.5): "Talk to Faulty Tests chat ..if it has not done it already then do it" (20 Dec 2026, relayed by the R-1103 chat local_3a80703d)
+- Test-framework decisions are the testing chat's (his words, 20 Dec 2026, relayed by local_3a80703d: "I will not take that decision. All the decisions for test framework is being taken by that faulty test app. So give it to that chat."). Decision B (task 4.5b) taken under it.
+- Build starts: only after the try-out gate (change new-flow-preflight, 12a) is on main; part c (tasks 4.4 and 4.5) is built early on a branch off land/r1099-12a-gate and lands right after 12a
