@@ -298,7 +298,7 @@ jobs:
           fi
           if [ "$LANE_CHANGED" = true ]; then
             cd apps/mobile
-            npx vitest run --root ../../scripts/ci/tryout_samples --config ../../scripts/ci/tryout_samples/vitest.samples.config.ts --retry=0 --reporter=json --outputFile="$O/samples/vitest-notz.json" || true
+            npx vitest run --root ../../scripts/ci/tryout_samples --config "$GITHUB_WORKSPACE/scripts/ci/tryout_samples/vitest.samples.config.ts" --retry=0 --reporter=json --outputFile="$O/samples/vitest-notz.json" || true
             cd "$GITHUB_WORKSPACE"
             python3 scripts/ci/tryout_soft_specs.py scripts/ci/tryout_samples/panel/good.sample.mjs scripts/ci/tryout_samples/panel/bad.sample.mjs
             cd apps/dashboard
