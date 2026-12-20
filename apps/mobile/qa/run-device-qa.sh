@@ -927,7 +927,13 @@ widget_link() {
   maestro test --format junit --output "$OUT/part-link$name.xml" --test-output-dir "$OUT/part-link$name" "$QA_DIR/phase6-link.yaml" \
     > "$OUT/part-link$name.log" 2>&1 || { status=1; log "PART LINK$(echo "$name" | tr '[:lower:]' '[:upper:]') FAILED"; bad="the Workout tab did not show, or an open workout did (part-link$name.log, link-$name.png)"; }
   # F438 10.12 (TF-181, run 50578950882): the row was opened in place (no scroll by the test): both buttons whole.
-  lab_buttons_whole "link$name" || bad="${bad:+$bad; }the opened body-part card's buttons are cut at the edge (TF-181)"
+  # Measure only after a pass: after a failure the after-failure look has scrolled, so the measure proves nothing
+  # (run 50606559596 said "whole" while the flow had failed on the cut buttons).
+  if [ -z "$bad" ]; then
+    lab_buttons_whole "link$name" || bad="the opened body-part card's buttons are cut at the edge (TF-181)"
+  else
+    log "BUTTONS link$name: not measured (the flow failed; the after-failure look scrolled the page)"
+  fi
   adb exec-out screencap -p > "$OUT/link-$name.png"
   adb shell dumpsys notification --noredact > "$after"
   if echo "$res" | grep -qiE "^Error|unable to resolve"; then
