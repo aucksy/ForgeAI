@@ -327,7 +327,10 @@ class RoundParts(unittest.TestCase):
         # Critic round 2: A1, the run's end says whether anything outside the u-parts failed (a red u-part keeps the
         # run's own status as it was); A3, a part function the runner cannot find is red, on each try.
         self.assertIn('log "status outside the u-parts: $status (red u-parts:${UPART_REDS:- none})"', runner)
-        self.assertEqual(runner.count('UPART_REDS="$UPART_REDS $n"; status=$prev'), 3)
+        # R-1099 12a 4.10: the 4th red end is "NO RETRY $up: new or changed flow" (UPART_RED reads it as red).
+        self.assertEqual(runner.count('UPART_REDS="$UPART_REDS $n"; status=$prev'), 4)
+        self.assertIn('log "NO RETRY $up: new or changed flow"', runner)
+        self.assertTrue(pg.UPART_RED.search("[qa] NO RETRY UF438A: new or changed flow"))
         self.assertEqual(runner.count('[ "$rc" != 127 ] || { status=1; log "PART $up FAILED: its function $fn was not '
                                       'found (exit 127)"; }'), 3)
         self.assertIn('log "PART $up PASSED on its first try (it never runs twice)"', runner)
