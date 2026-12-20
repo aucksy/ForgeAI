@@ -394,12 +394,31 @@ appId: com.mettleup.app
             FIND: '^Lat Pulldown, .*'
       - takeScreenshot: rel-f438a-e1-back-section
       # Run 50514276689 (WRONG_TEST): the Arms pill, by its id, as Back above.
+      # Run 50535194770 (WRONG_TEST): at his display size the sideways pill row ends after "Back", so "Arms" sits
+      # past the right edge and an up-down look never finds it. Bring the row back by the Back pill, then slide the
+      # row left from that pill (and once more from Shoulders if Arms is still hidden).
       - scrollUntilVisible:
           element:
-            id: "pick-chip-arm"
+            id: "pick-chip-back"
           direction: UP
           centerElement: true
           timeout: 90000
+      - swipe:
+          from:
+            id: "pick-chip-back"
+          direction: LEFT
+      - runFlow:
+          when:
+            notVisible:
+              id: "pick-chip-arm"
+          commands:
+            - swipe:
+                from:
+                  id: "pick-chip-shoulder"
+                direction: LEFT
+      # in-view: the two slides above bring the Arms pill into the row on screen
+      - assertVisible:
+          id: "pick-chip-arm"
       - tapOn:
           id: "pick-chip-arm"
       # in-view: the tray is pinned above the button under the list
