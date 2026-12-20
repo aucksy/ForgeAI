@@ -987,6 +987,14 @@
    "sha": "1735ad35328c23ed5a3a383f65f38f0e20d97be9",
    "green_after": true,
    "why": "FLAKY ios-full-workout (group workout)"
+  },
+  {
+   "flow": "uat-r1014-declined.yaml",
+   "part": null,
+   "date": "2026-12-20",
+   "run": 50617061527,
+   "sha": "f1e1148c72d92a2cf47564c71bdf5aa5cb877423",
+   "green_after": false
   }
  ],
  "nights": [
@@ -1011,7 +1019,8 @@
   50411572886,
   50411591019,
   50550751173,
-  50550762470
+  50550762470,
+  50617061527
  ],
  "read": {
   "iphone": [
