@@ -43,6 +43,8 @@ REMOTE_REF = "refs/remotes/origin/tryout-results"
 KEYS = ["test", "kind", "profile", "verdict", "faults", "first_step", "file_ids", "app_key", "change_key", "maestro",
         "image", "runtime", "branch", "sha", "run_id", "round", "minutes", "date"]
 NO_VERSIONS = {"maestro": "", "image": "", "runtime": ""}
+MAESTRO_ACTION = ".github/actions/install-maestro/action.yml"  # A3.4: the one place the Maestro version lives
+PIN_RE = re.compile(r"^\s*version:\s*$.*?^\s*default:\s*['\"]?([^'\"\s]+)", re.M | re.S)
 KEEP_DAYS = 30
 RUNFLOW = re.compile(r"(?:file:|runFlow:)\s*['\"]?([^\s'\"]+\.ya?ml)")
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
@@ -153,6 +155,24 @@ def load_records(kind: str | None = None, root: str = ROOT) -> list[dict]:
         raise RuntimeError(f"cannot fetch the {BRANCH} branch")
     recs = _read_files(root, "results/") + _read_files(root, "faulty/")
     return [r for r in recs if kind is None or r.get("kind") == kind]
+
+
+def maestro_pin(action_text: str) -> str:
+    """PURE (task 4.3 `versions`): the `default:` of the install-maestro action's version input; "" when absent."""
+    m = PIN_RE.search(action_text or "")
+    return m.group(1) if m else ""
+
+
+def maestro_pin_at(rev: str | None = None, root: str = ROOT) -> str:
+    """The Maestro pin at `rev` (git show), or in the working tree when rev is None. The try-out writer records it
+    on every phone record and the gate compares it (12a task 4.3), so both read the same line."""
+    if rev:
+        return maestro_pin(_git(root, "show", f"{rev}:{MAESTRO_ACTION}").stdout)
+    try:
+        with open(os.path.join(root, MAESTRO_ACTION), encoding="utf-8") as f:
+            return maestro_pin(f.read())
+    except OSError:
+        return ""
 
 
 def matches(rec: dict, file_ids: list, change_key: str, maestro: str) -> bool:
@@ -468,7 +488,10 @@ def main(argv: list[str]) -> int:
     extra = whole_records(whole, json.loads(opt("--whole-files", "[]")), opt("--sha", "")) \
         if whole_android and whole else []
     rel = add(list(recs) + extra, run_id=opt("--run-id"), attempt=opt("--attempt", "1"), branch=opt("--branch", ""),
-              sha=opt("--sha", ""), date=opt("--date"), app_key=opt("--app-key", ""), maestro=opt("--maestro", ""),
+              sha=opt("--sha", ""), date=opt("--date"), app_key=opt("--app-key", ""),
+              # 12a task 4.3: without --maestro, the pin at this checkout (the round ran with it), so the gate's
+              # compare of the Maestro version can match
+              maestro=opt("--maestro") or maestro_pin_at(),
               image=opt("--image", ""), runtime=opt("--runtime", ""),
               minutes=(json.loads(opt("--minutes")) if opt("--minutes") else _jobs_minutes(opt("--jobs"))))
     print(f"try-out results: {len(recs) + len(extra)} records ({len(extra)} whole-android) in {rel}")
