@@ -263,11 +263,21 @@ def is_unit_test(path: str) -> bool:
     return path.startswith(UNIT_DIRS) and bool(UNIT_FILE.search(path))
 
 
-def code_plan(changed: list[str], reaches: dict[str, set[str]], fjson: dict) -> dict:
+def journey_specs() -> dict[str, set[str]]:
+    """journey -> the live spec files of its admin steps (flows_to_check.journey_map + admin_steps)."""
+    import flows_to_check as F
+    steps = F.admin_steps()
+    return {j: {steps[s][0] for s in parts["admin"] if s in steps} for j, parts in F.journey_map().items()}
+
+
+def code_plan(changed: list[str], reaches: dict[str, set[str]], fjson: dict,
+              jspecs: dict[str, set[str]] | None = None) -> dict:
     """PURE. The `code` key: the code tests a round runs (design A2.1).
 
     changed: the new, changed or renamed paths of the diff (any file); reaches: test path -> the repo paths it
-    imports, transitively (tryout_imports.reached); fjson: flows_to_check.py --json ("specs", "journeys")."""
+    imports, transitively (tryout_imports.reached); fjson: flows_to_check.py --json ("specs", "journeys");
+    jspecs: journey -> its admin steps' live spec files (journey_specs). A journey whose admin step spec is in the
+    panel list joins the journeys (task 2.9, "## Open from build" (17) pick A: TF-081, TF-094)."""
     changed_set = set(changed)
     typecheck = sorted({a for a in (app_of(p) for p in changed) if a})
     unit, src = {}, {}
@@ -289,7 +299,8 @@ def code_plan(changed: list[str], reaches: dict[str, set[str]], fjson: dict) -> 
     panel = {p for p in changed if PANEL_SPEC.match(p)} | set(fjson.get("specs") or [])
     return {"typecheck": typecheck, "unit": {a: sorted(t) for a, t in sorted(unit.items())},
             "unit_changed_src": {a: sorted(f) for a, f in sorted(src.items())}, "worker": sorted(worker),
-            "panel": sorted(panel), "journeys": sorted(fjson.get("journeys") or [])}
+            "panel": sorted(panel),
+            "journeys": sorted(set(fjson.get("journeys") or []) | {j for j, s in (jspecs or {}).items() if s & panel})}
 
 
 # ------------------------------------------------------------------ git and the repo
@@ -364,7 +375,7 @@ def code_plan_of_repo(name_status: str, fjson: dict) -> dict:
                             "scripts/watch", "scripts/backup").splitlines()
              if is_unit_test(t) or WORKER_TEST.match(t)]
     root = os.path.dirname(os.path.dirname(HERE))
-    return code_plan(changed, {t: tryout_imports.reached(t, root) for t in tests}, fjson)
+    return code_plan(changed, {t: tryout_imports.reached(t, root) for t in tests}, fjson, journey_specs())
 
 
 def main(argv: list[str]) -> int:
