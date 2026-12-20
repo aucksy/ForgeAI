@@ -20,7 +20,6 @@
 #  STEP=offline  (g) airplane mode on (runner): Arms, Triceps Pushdown, "Save as routine and finish": the saved card
 #  STEP=limit    (h) day 31 (Basic): 2 more with "New routine" (4 own: Chest, Arms, 2 empty), then Chest and Arms
 #                    exercises: no choice, no pop-up; (h2) reset (the free month): the same finish, no choice
-#                    (sub-f438b-limit-finish.yaml)
 #  STEP=backup   (j) the tab's "Chest" and "Arms" rows with their line, then "Download my data", "Save the backup
 #                    file"; the runner copies the file into Downloads (qa-f438b-backup.zip)
 #  STEP=restore  (j) "Erase all data", the welcome's "Bring workouts", the file, "Restore": "Chest" and "Arms" still
@@ -999,17 +998,273 @@ appId: com.mettleup.app
           env:
             FIND: "^See all 4( routines)?$"
       - takeScreenshot: rel-f438b-h1-four-routines
+      - runFlow: sub-back-to-tabs.yaml
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      # 2 routines or more: "Train by body part" is one closed row after the Routines section (plan B); open it.
+      - runFlow: sub-open-body-row.yaml
       - runFlow:
-          file: sub-f438b-limit-finish.yaml
+          file: sub-see-id.yaml
           env:
-            SHOT: "rel-f438b-h2"
+            FIND: "body-part-chest"
+      - tapOn:
+          id: "body-part-chest"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-arm"
+      - tapOn:
+          id: "body-part-arm"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-next"
+      - tapOn:
+          id: "body-part-next"
+      # in-view: the title is the top of the page just opened
+      - extendedWaitUntil:
+          visible: "^Pick exercises$"
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Barbell Bench Press, Barbell$'
+      - tapOn: '^Barbell Bench Press, Barbell$'
+      # below: the Arms section comes after the Chest section's rows
+      - scrollUntilVisible:
+          element: '^Triceps Pushdown, .*'
+          centerElement: true
+          timeout: 60000
+      - tapOn: '^Triceps Pushdown, .*'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Triceps Pushdown, .*, number 2$'
+      - tapOn:
+          id: "pick-start"
+      - tapOn:
+          text: "(?i)^allow$"
+          optional: true
+      - extendedWaitUntil:
+          visible: "Barbell Bench Press set 1 weight, .*"
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Barbell Bench Press set 1 weight, .*'
+      - runFlow:
+          file: sub-type.yaml
+          env:
+            FIELD: "Barbell Bench Press set 1 weight, .*"
+            VALUE: " 40"
+      - runFlow:
+          file: sub-type.yaml
+          env:
+            FIELD: "Barbell Bench Press set 1 reps.*"
+            VALUE: " 8"
+      - runFlow:
+          file: sub-uat-tick.yaml
+          env:
+            WHO: "Barbell Bench Press set 1"
+      - runFlow: sub-uat-rest-clear.yaml
+      - runFlow:
+          file: sub-type.yaml
+          env:
+            FIELD: "Triceps Pushdown set 1 weight, .*"
+            VALUE: " 20"
+      - runFlow:
+          file: sub-type.yaml
+          env:
+            FIELD: "Triceps Pushdown set 1 reps.*"
+            VALUE: " 10"
+      - runFlow:
+          file: sub-uat-tick.yaml
+          env:
+            WHO: "Triceps Pushdown set 1"
+      - runFlow: sub-uat-rest-clear.yaml
+      - runFlow: sub-finish.yaml
+      - tapOn:
+          text: "Finish workout"
+          index: 0
+      # in-view: the finish sheet opens over the workout; its title is at its top
+      - extendedWaitUntil:
+          visible: 'Finish workout\?'
+          timeout: 10000
+      - tapOn:
+          text: "Leave them out"
+          optional: true
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "finish-save"
+      # in-view: sub-see-id just brought the sheet's one main button on screen
+      - assertVisible:
+          id: "finish-save"
+          text: '^Finish workout$'
+      # NEGATIVE: 4 routines of the member's own: no save choice, no line, no "Just finish" and no limit pop-up.
+      - assertNotVisible:
+          id: "finish-save-routine"
+      - assertNotVisible: '^Just finish$'
+      - assertNotVisible: 'Save these exercises as a routine.*'
+      - assertNotVisible: 'You have [0-9]+ routines? of your own'
+      - takeScreenshot: rel-f438b-h2-sheet
+      - tapOn:
+          id: "finish-save"
+      - extendedWaitUntil:
+          visible: "Workout complete"
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Workout complete'
+      # NEGATIVE: no routine was made, no offer and no limit pop-up on the summary.
+      - assertNotVisible: '^Saved as a routine$'
+      - assertNotVisible: 'Will you do these exercises again\?'
+      - assertNotVisible: 'You have [0-9]+ routines? of your own'
+      - takeScreenshot: rel-f438b-h2-summary
+      - scrollUntilVisible:
+          element: "^Done$"
+          timeout: 15000
+      - tapOn: "^Done$"
+      - runFlow: sub-back-to-tabs.yaml
       # ---------------------------------------------------------------- (h2) the free month, 4 own routines
       - openLink: "mettleup://qa-plan?reset=1"
       - runFlow: sub-back-to-tabs.yaml
+      - runFlow: sub-back-to-tabs.yaml
+      - tapOn:
+          text: "^Workout$"
+          index: 0
+      # 2 routines or more: "Train by body part" is one closed row after the Routines section (plan B); open it.
+      - runFlow: sub-open-body-row.yaml
       - runFlow:
-          file: sub-f438b-limit-finish.yaml
+          file: sub-see-id.yaml
           env:
-            SHOT: "rel-f438b-h3-free-month"
+            FIND: "body-part-chest"
+      - tapOn:
+          id: "body-part-chest"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-arm"
+      - tapOn:
+          id: "body-part-arm"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "body-part-next"
+      - tapOn:
+          id: "body-part-next"
+      # in-view: the title is the top of the page just opened
+      - extendedWaitUntil:
+          visible: "^Pick exercises$"
+          timeout: 20000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Barbell Bench Press, Barbell$'
+      - tapOn: '^Barbell Bench Press, Barbell$'
+      # below: the Arms section comes after the Chest section's rows
+      - scrollUntilVisible:
+          element: '^Triceps Pushdown, .*'
+          centerElement: true
+          timeout: 60000
+      - tapOn: '^Triceps Pushdown, .*'
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: '^Triceps Pushdown, .*, number 2$'
+      - tapOn:
+          id: "pick-start"
+      - tapOn:
+          text: "(?i)^allow$"
+          optional: true
+      - extendedWaitUntil:
+          visible: "Barbell Bench Press set 1 weight, .*"
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Barbell Bench Press set 1 weight, .*'
+      - runFlow:
+          file: sub-type.yaml
+          env:
+            FIELD: "Barbell Bench Press set 1 weight, .*"
+            VALUE: " 40"
+      - runFlow:
+          file: sub-type.yaml
+          env:
+            FIELD: "Barbell Bench Press set 1 reps.*"
+            VALUE: " 8"
+      - runFlow:
+          file: sub-uat-tick.yaml
+          env:
+            WHO: "Barbell Bench Press set 1"
+      - runFlow: sub-uat-rest-clear.yaml
+      - runFlow:
+          file: sub-type.yaml
+          env:
+            FIELD: "Triceps Pushdown set 1 weight, .*"
+            VALUE: " 20"
+      - runFlow:
+          file: sub-type.yaml
+          env:
+            FIELD: "Triceps Pushdown set 1 reps.*"
+            VALUE: " 10"
+      - runFlow:
+          file: sub-uat-tick.yaml
+          env:
+            WHO: "Triceps Pushdown set 1"
+      - runFlow: sub-uat-rest-clear.yaml
+      - runFlow: sub-finish.yaml
+      - tapOn:
+          text: "Finish workout"
+          index: 0
+      # in-view: the finish sheet opens over the workout; its title is at its top
+      - extendedWaitUntil:
+          visible: 'Finish workout\?'
+          timeout: 10000
+      - tapOn:
+          text: "Leave them out"
+          optional: true
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "finish-save"
+      # in-view: sub-see-id just brought the sheet's one main button on screen
+      - assertVisible:
+          id: "finish-save"
+          text: '^Finish workout$'
+      # NEGATIVE: 4 routines of the member's own: no save choice, no line, no "Just finish" and no limit pop-up.
+      - assertNotVisible:
+          id: "finish-save-routine"
+      - assertNotVisible: '^Just finish$'
+      - assertNotVisible: 'Save these exercises as a routine.*'
+      - assertNotVisible: 'You have [0-9]+ routines? of your own'
+      - takeScreenshot: rel-f438b-h3-free-month-sheet
+      - tapOn:
+          id: "finish-save"
+      - extendedWaitUntil:
+          visible: "Workout complete"
+          timeout: 30000
+          optional: true  # then sub-see
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: 'Workout complete'
+      # NEGATIVE: no routine was made, no offer and no limit pop-up on the summary.
+      - assertNotVisible: '^Saved as a routine$'
+      - assertNotVisible: 'Will you do these exercises again\?'
+      - assertNotVisible: 'You have [0-9]+ routines? of your own'
+      - takeScreenshot: rel-f438b-h3-free-month-summary
+      - scrollUntilVisible:
+          element: "^Done$"
+          timeout: 15000
+      - tapOn: "^Done$"
+      - runFlow: sub-back-to-tabs.yaml
 # ---------------------------------------------------------------- (j) back up: the lines before the file
 - runFlow:
     when:
@@ -1137,7 +1392,8 @@ appId: com.mettleup.app
           file: sub-find.yaml
           env:
             FIND: '^Choose backup file$'
-      - tapOn: "^Choose backup file$"
+      - tapOn:
+          id: "backup-file-panels-choose-backup-file"
       # in-view: Android's file picker opens over the app
       - extendedWaitUntil:
           visible: '(?i).*(recent|downloads|files|qa-f438b).*'
