@@ -79,7 +79,6 @@ export function LinkRow({ title, sub, value, onPress, leading, spoken, danger, d
     <PressScale
       testID={testID}
       onPress={onPress}
-      testID={testID}
       scaleTo={0.98}
       accessibilityRole="button"
       accessibilityLabel={dot ? `${said}, ${NEW_DOT_SPOKEN}` : said}
