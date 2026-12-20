@@ -4,6 +4,13 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 21 Dec 2026: combined test app (1a + 1b + F438), build-1b chat (R-1082)
+- Red CI 50672174237 (TF-188, PROCESS): my F438 merge took F438's whole GATE_PARTS line and brought back 'utour'
+  (removed by 1a); 1a's test caught it. About 15 min of CI, no owner time. Fix 1c0b9d416. Stage fix: when a merge takes one
+  side's list line, diff it against the other side's removals before committing.
+- No red phone run that day: lab runs 50655215015 and 50672288770 and iPhone 50655245448 passed. Real bug found by the
+  proof check, not by him: on Android the desk-ask card lost its first words after the notification question (fixed 73a6fe7ff).
+
 ## 20 Dec 2026: one long phone job again (F438 try-out), testing chat (R-1099)
 - Process (my tool fault): F438 try-out 50607538547: both Android "partial" jobs ran 5 h 30 min (09:52 to 15:23 UTC)
   and the 330-minute job limit cancelled them. My split (83c8e0bd2) cut only the affected list into pieces of 12; the
@@ -20,9 +27,6 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
   branch touches on one phone until the 330-minute limit cancelled it (run 50514276689 did the same). No owner time; about
   5.5 hours of cloud phone each. Fix: lab re-runs use qa_dispatch.py --no-affected '<why>'. That shard did find five old
   checks that still want "Start empty workout" (F438 removed it); sent to the F438 chat.
-- Process (TF-188, CI 50672174237, 21 Dec): my F438 merge took F438's whole GATE_PARTS line and brought back 'utour'
-  (removed by 1a); 1a's test caught it. About 15 min of CI, no owner time. Fix 1c0b9d416. Stage fix: when a merge takes one
-  side's list line, diff it against the other side's removals before committing.
 - Process: 3 pushes to the combined branch each started a Preview build that would replace his test app file; I
   cancelled all 3 (50513729934, 50514197707, 50528544131), a few minutes each. The main chat holds every rebuild
   until the proof passes. Two pushes were first refused as behind main (R-1099) and once for a merge subject with no
