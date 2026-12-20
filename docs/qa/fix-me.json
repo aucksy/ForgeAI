@@ -930,6 +930,17 @@
    "sha": "f85d5148a7c2ac8a1fec4701915221b42d74488c",
    "green_after": true,
    "why": "uat-rel-r1023-c-offline: UNKNOWN: wanted id 'join-quiet': not on the saved screen, nor after scrolling; the screen shows 'No internet. Try again when you're on...', 'Try again', 'Not your gym? Other w"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r1023-c-offline.yaml",
+   "part": "u1023",
+   "date": "2026-12-20",
+   "run": 50563340676,
+   "red_run": 50563340676,
+   "sha": "d597dae49e1029101db08b3e47f94b5d13d86d7d",
+   "green_after": true,
+   "why": "uat-rel-r1023-c-offline: UNKNOWN: wanted id 'join-quiet': not on the saved screen, nor after scrolling; the screen shows 'No internet. Try again when you're on...', 'Try again', 'Not your gym? Other w"
   }
  ],
  "nights": [

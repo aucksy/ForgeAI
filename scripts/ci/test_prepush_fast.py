@@ -475,5 +475,16 @@ class ChecksMetOnlyInCi(unittest.TestCase):
         self.assertTrue(ls.startswith("100755 "), ls)
 
 
+class LongScripts(unittest.TestCase):
+    # R-1099 (F438, 20 Dec 2026): Git for Windows' bash cuts a `bash -c` script past ~8,190 characters, so a push
+    # that changed ~65 flows was refused with "unexpected EOF while looking for matching `''" by the runner itself.
+    def test_a_12000_character_script_runs_whole(self):
+        text = "\n".join("echo 'line %04d %s'" % (i, "x" * 40) for i in range(240)) + "\necho END\n"
+        self.assertGreater(len(text), 12000)
+        rc, out = pf.run_script(pf.find_bash(), text, os.getcwd(), dict(os.environ), 120)
+        self.assertEqual(rc, 0, out[-400:])
+        self.assertTrue(out.strip().endswith("END"), out[-400:])
+
+
 if __name__ == "__main__":
     unittest.main()
