@@ -20,9 +20,10 @@ appId: com.mettleup.app
 # first screen); nothing open, so it shows. F438 plan B (TF-174): with saved routines it sits inside the closed
 # "Train by body part" row, which this opens first.
 - runFlow: sub-open-body-row.yaml
-- scrollUntilVisible:
-    element: "Start empty workout"
-    centerElement: true
+# in-view: the row just opened shows "Start empty workout" in place; no scroll, so the runner can measure that the
+# opened card's 2 buttons are whole (F438 10.12, TF-181). Without the row (no saved routines) it is already on screen.
+- extendedWaitUntil:
+    visible: "Start empty workout"
     timeout: 30000
 - assertNotVisible: "Workout in progress"
 - assertNotVisible: "Resume workout"

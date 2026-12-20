@@ -886,6 +886,33 @@ fi  # part i
 # (phase6-link.yaml) reads the screen: "Start empty workout", and no open workout's texts. Also
 # no "Workout in progress" notification may appear (notif.py no-ongoing, dumps before and after).
 # Part I2 starts the app afresh after this, so the screen it leaves does not matter.
+# F438 10.12 (TF-181): right after the row opens, before anything scrolls, both buttons must be WHOLE on screen.
+# A button cut at the list's edge reports a shorter box, so each must be at least 44 dp tall (both are 48-50 dp).
+lab_buttons_whole() {  # $1 = tag
+  local dump="$OUT/lab-buttons-$1.xml" dens
+  timeout 15 adb shell uiautomator dump /sdcard/lab-buttons.xml >/dev/null 2>&1; adb pull /sdcard/lab-buttons.xml "$dump" >/dev/null 2>&1
+  dens=$(adb shell wm density | tr -d '\r' | grep -oE '[0-9]+' | tail -1)
+  if python3 - "$dump" "${dens:-420}" <<'PYEOF'
+import re, sys
+xml = open(sys.argv[1], encoding='utf-8', errors='replace').read()
+dp = int(sys.argv[2]) / 160
+bad = []
+for rid in ('body-part-start-empty', 'body-part-next'):
+  m = re.search(r'resource-id="' + rid + r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+  if not m:
+      bad.append(rid + ' not on screen')
+      continue
+  h = (int(m.group(4)) - int(m.group(2))) / dp
+  print(f'{rid}: {h:.0f} dp tall')
+  if h < 44:
+      bad.append(f'{rid} cut at the edge ({h:.0f} dp of about 50)')
+if bad:
+  print('; '.join(bad))
+  sys.exit(1)
+PYEOF
+  then log "BUTTONS $1: both buttons whole after the row opened"
+  else log "BUTTONS $1 FAILED: the opened card's buttons are not whole on screen (F438 10.12, TF-181; $dump)"; return 1; fi
+}
 widget_link() {
   local name="$1" url="$2" before="$OUT/link-$1-notif-before.txt" after="$OUT/link-$1-notif-after.txt" res bad=""
   adb shell input keyevent KEYCODE_HOME
@@ -899,6 +926,8 @@ widget_link() {
   log "part link$name start"
   maestro test --format junit --output "$OUT/part-link$name.xml" --test-output-dir "$OUT/part-link$name" "$QA_DIR/phase6-link.yaml" \
     > "$OUT/part-link$name.log" 2>&1 || { status=1; log "PART LINK$(echo "$name" | tr '[:lower:]' '[:upper:]') FAILED"; bad="the Workout tab did not show, or an open workout did (part-link$name.log, link-$name.png)"; }
+  # F438 10.12 (TF-181, run 50578950882): the row was opened in place (no scroll by the test): both buttons whole.
+  lab_buttons_whole "link$name" || bad="${bad:+$bad; }the opened body-part card's buttons are cut at the edge (TF-181)"
   adb exec-out screencap -p > "$OUT/link-$name.png"
   adb shell dumpsys notification --noredact > "$after"
   if echo "$res" | grep -qiE "^Error|unable to resolve"; then
@@ -3550,33 +3579,6 @@ part_ulabtab() {
   log "LAB TAB: phone night mode was '$was'; set to dark: $(adb shell cmd uimode night | tr -d '\r')"
   gate_flow ulabtab_seed gate-demo.yaml || { adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1; status=1; return 1; }
   uat_flow ulabtab_setup uat-lab-f438-tab.yaml -e STEP=setup || rc=1
-  # F438 10.12 (TF-181): right after the row opens, before anything scrolls, both buttons must be WHOLE on screen.
-  # A button cut at the list's edge reports a shorter box, so each must be at least 44 dp tall (both are 48-50 dp).
-  lab_buttons_whole() {  # $1 = tag
-    local dump="$OUT/lab-buttons-$1.xml" dens
-    timeout 15 adb shell uiautomator dump /sdcard/lab-buttons.xml >/dev/null 2>&1; adb pull /sdcard/lab-buttons.xml "$dump" >/dev/null 2>&1
-    dens=$(adb shell wm density | tr -d '\r' | grep -oE '[0-9]+' | tail -1)
-    if python3 - "$dump" "${dens:-420}" <<'PYEOF'
-import re, sys
-xml = open(sys.argv[1], encoding='utf-8', errors='replace').read()
-dp = int(sys.argv[2]) / 160
-bad = []
-for rid in ('body-part-start-empty', 'body-part-next'):
-    m = re.search(r'resource-id="' + rid + r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
-    if not m:
-        bad.append(rid + ' not on screen')
-        continue
-    h = (int(m.group(4)) - int(m.group(2))) / dp
-    print(f'{rid}: {h:.0f} dp tall')
-    if h < 44:
-        bad.append(f'{rid} cut at the edge ({h:.0f} dp of about 50)')
-if bad:
-    print('; '.join(bad))
-    sys.exit(1)
-PYEOF
-    then log "LAB TAB $1: both buttons whole after the row opened"
-    else log "LAB TAB $1 FAILED: the opened card's buttons are not whole on screen (F438 10.12, TF-181; $dump)"; return 1; fi
-  }
   lab_tab_shots() {  # $1 = tag; pictures at his size, then at 360 x 640
     uat_flow ulabtab_$1 uat-lab-f438-tab.yaml -e STEP=shot -e TAG=$1-800 || rc=1
     [ "${2:-}" = open ] && { uat_flow ulabtab_$1o uat-lab-f438-tab.yaml -e STEP=open -e TAG=$1-800 || rc=1; lab_buttons_whole $1-800 || rc=1; uat_flow ulabtab_$1oc uat-lab-f438-tab.yaml -e STEP=close || rc=1; }
