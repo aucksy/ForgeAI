@@ -164,20 +164,36 @@ function MoreButton({ label, onPress }: { label: string; onPress: () => void }) 
  * F438 (owner direction 19 Dec 2026, R-1103 #13, LAB ONLY until his yes on real pictures): a member with 2 saved
  * routines or more sees them first, as short rows (name, exercises, Start), at most 3 until "See all" is tapped.
  */
-function CompactRoutine({ r, first, onOpen, onStart }: { r: RoutineFull; first: boolean; onOpen: () => void; onStart: () => void }) {
+function CompactRoutine({
+  r,
+  first,
+  onOpen,
+  onStart,
+  fromLine = null,
+}: {
+  r: RoutineFull;
+  first: boolean;
+  onOpen: () => void;
+  onStart: () => void;
+  /** F438 part B: "You did these exercises on Monday." for a routine saved from a workout, until started once. */
+  fromLine?: string | null;
+}) {
   const empty = r.exercises.length === 0;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: space.md, paddingRight: space.sm, paddingVertical: space.xs, borderTopWidth: first ? 0 : 1, borderTopColor: color.border }}>
       <Pressable
         onPress={onOpen}
         accessibilityRole="button"
-        accessibilityLabel={routineA11y(r, null)}
+        accessibilityLabel={fromLine ? `${routineA11y(r, null)}. ${fromLine}` : routineA11y(r, null)}
         accessibilityHint="Shows the routine"
         style={({ pressed }) => ({ flex: 1, minHeight: 52, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
         testID="workout-compact-open"
       >
         <Text numberOfLines={1} style={{ fontFamily: type.heading, fontSize: type.size.body, color: color.ink }}>{r.name}</Text>
         <Text numberOfLines={1} style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }}>{exerciseLine(r)}</Text>
+        {fromLine ? (
+          <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary }}>{fromLine}</Text>
+        ) : null}
       </Pressable>
       <Pressable
         onPress={onStart}
@@ -230,7 +246,7 @@ function RoutineCard({
         <Pressable
           onPress={onOpen}
           accessibilityRole="button"
-          accessibilityLabel={routineA11y(r, tag)}
+          accessibilityLabel={fromLine ? `${routineA11y(r, tag)}. ${fromLine}` : routineA11y(r, tag)}
           accessibilityHint="Shows the routine"
           style={{ flex: 1, minHeight: 48, justifyContent: 'center', gap: 2 }}
           testID="workout-routines-open"
@@ -669,7 +685,14 @@ export function WorkoutRoutines({
       {tidy && !showAll ? (
         <View style={{ backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, overflow: 'hidden' }}>
           {shownRoutines.map((r, i) => (
-            <CompactRoutine key={r.id} r={r} first={i === 0} onOpen={() => router.push(`/routines/view/${r.id}`)} onStart={() => onStartRoutine(r)} />
+            <CompactRoutine
+              key={r.id}
+              r={r}
+              first={i === 0}
+              onOpen={() => router.push(`/routines/view/${r.id}`)}
+              onStart={() => onStartRoutine(r)}
+              fromLine={savedFrom[r.id] ? savedFromLine(savedFrom[r.id], todayISO()) : null}
+            />
           ))}
         </View>
       ) : null}
