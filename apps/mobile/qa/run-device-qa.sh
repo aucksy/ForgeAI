@@ -3514,6 +3514,29 @@ part_uf438b() {
   log "UAT F438B offline: airplane_mode_on=$(adb shell settings get global airplane_mode_on | tr -d '\r')"
   uat_flow uatf438bo uat-rel-f438b-routine.yaml -e STEP=offline || rc=1
   adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 0
+  # (h) Basic (day 31) with 4 own routines and (h2) the free month: no save choice, no pop-up.
+  uat_flow uatf438bl uat-rel-f438b-routine.yaml -e STEP=limit || rc=1
+  # (j) "Download my data" writes mettleup-backup-<date>.zip into the app's cache (the share sheet is closed);
+  # it is copied into Downloads as qa-f438b-backup.zip, then the flow erases and restores it from the welcome.
+  uat_flow uatf438bk uat-rel-f438b-routine.yaml -e STEP=backup || rc=1
+  local bk
+  rm -f "$OUT/uf438b-backup.zip"
+  bk=$(adb shell "su 0 ls /data/data/$PKG/cache/" 2>/dev/null | tr -d '\r' | grep -m1 -oE 'mettleup-backup-[0-9-]+\.zip')
+  [ -n "$bk" ] && adb exec-out "su 0 cat /data/data/$PKG/cache/$bk" > "$OUT/uf438b-backup.zip" 2>/dev/null
+  if [ ! -s "$OUT/uf438b-backup.zip" ]; then
+    bk=$(adb shell run-as "$PKG" ls cache/ 2>/dev/null | tr -d '\r' | grep -m1 -oE 'mettleup-backup-[0-9-]+\.zip')
+    [ -n "$bk" ] && adb exec-out run-as "$PKG" cat "cache/$bk" > "$OUT/uf438b-backup.zip" 2>/dev/null
+  fi
+  if [ -s "$OUT/uf438b-backup.zip" ]; then
+    log "UAT F438B backup: $bk ($(wc -c < "$OUT/uf438b-backup.zip") bytes) copied to Downloads as qa-f438b-backup.zip"
+    push_fixture "$OUT/uf438b-backup.zip" /sdcard/Download/qa-f438b-backup.zip
+    adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
+    log "downloads: $(wait_media qa-f438b-backup 1 20 downloads) backup file for F438B (j)"
+    uat_flow uatf438br uat-rel-f438b-routine.yaml -e STEP=restore || rc=1
+  else
+    rc=1
+    log "UAT F438B FAILED: no mettleup-backup-*.zip readable in the app's cache after 'Save the backup file' (su and run-as)"
+  fi
   [ "$rc" = 0 ] || status=1
   return $rc
 }

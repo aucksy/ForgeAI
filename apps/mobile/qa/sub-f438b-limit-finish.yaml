@@ -1,0 +1,146 @@
+# Sub-flow (called with runFlow; not a part of its own): F438 part B steps (h) and (h2). On the tabs, with 4
+# routines of the member's own ("Chest", "Arms" and 2 empty "New routine"s): a new workout from "Train by body
+# part" with Barbell Bench Press and Triceps Pushdown (no own routine has exactly these two), a set ticked in each,
+# "Finish workout": the sheet has "Finish workout" only (no "Save as routine and finish", no "Just finish", no
+# save line) and no "You have 4 routines of your own" pop-up; the summary has no "Saved as a routine" and no
+# "Will you do these exercises again?". Pictures ${SHOT}-sheet and ${SHOT}-summary.
+#   - runFlow:
+#       file: sub-f438b-limit-finish.yaml
+#       env:
+#         SHOT: "rel-f438b-h2"
+# Words as the app has them (src/tracker/components/FinishSheet.tsx, src/plan/planWords.ts ownRoutinesHeading).
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+# 2 routines or more: "Train by body part" is one closed row after the Routines section (plan B); open it.
+- runFlow: sub-open-body-row.yaml
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "body-part-chest"
+- tapOn:
+    id: "body-part-chest"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "body-part-arm"
+- tapOn:
+    id: "body-part-arm"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "body-part-next"
+- tapOn:
+    id: "body-part-next"
+# in-view: the title is the top of the page just opened
+- extendedWaitUntil:
+    visible: "^Pick exercises$"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Barbell Bench Press, Barbell$'
+- tapOn: '^Barbell Bench Press, Barbell$'
+# below: the Arms section comes after the Chest section's rows
+- scrollUntilVisible:
+    element: '^Triceps Pushdown, .*'
+    centerElement: true
+    timeout: 60000
+- tapOn: '^Triceps Pushdown, .*'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Triceps Pushdown, .*, number 2$'
+- tapOn:
+    id: "pick-start"
+- tapOn:
+    text: "(?i)^allow$"
+    optional: true
+- extendedWaitUntil:
+    visible: "Barbell Bench Press set 1 weight, .*"
+    timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Barbell Bench Press set 1 weight, .*'
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Barbell Bench Press set 1 weight, .*"
+      VALUE: " 40"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Barbell Bench Press set 1 reps.*"
+      VALUE: " 8"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Barbell Bench Press set 1"
+- runFlow: sub-uat-rest-clear.yaml
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Triceps Pushdown set 1 weight, .*"
+      VALUE: " 20"
+- runFlow:
+    file: sub-type.yaml
+    env:
+      FIELD: "Triceps Pushdown set 1 reps.*"
+      VALUE: " 10"
+- runFlow:
+    file: sub-uat-tick.yaml
+    env:
+      WHO: "Triceps Pushdown set 1"
+- runFlow: sub-uat-rest-clear.yaml
+- runFlow: sub-finish.yaml
+- tapOn:
+    text: "Finish workout"
+    index: 0
+# in-view: the finish sheet opens over the workout; its title is at its top
+- extendedWaitUntil:
+    visible: 'Finish workout\?'
+    timeout: 10000
+- tapOn:
+    text: "Leave them out"
+    optional: true
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "finish-save"
+# in-view: sub-see-id just brought the sheet's one main button on screen
+- assertVisible:
+    id: "finish-save"
+    text: '^Finish workout$'
+# NEGATIVE: 4 routines of the member's own: no save choice, no line, no "Just finish" and no limit pop-up.
+- assertNotVisible:
+    id: "finish-save-routine"
+- assertNotVisible: '^Just finish$'
+- assertNotVisible: 'Save these exercises as a routine.*'
+- assertNotVisible: 'You have [0-9]+ routines? of your own'
+- takeScreenshot: ${SHOT}-sheet
+- tapOn:
+    id: "finish-save"
+- extendedWaitUntil:
+    visible: "Workout complete"
+    timeout: 30000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Workout complete'
+# NEGATIVE: no routine was made, no offer and no limit pop-up on the summary.
+- assertNotVisible: '^Saved as a routine$'
+- assertNotVisible: 'Will you do these exercises again\?'
+- assertNotVisible: 'You have [0-9]+ routines? of your own'
+- takeScreenshot: ${SHOT}-summary
+- scrollUntilVisible:
+    element: "^Done$"
+    timeout: 15000
+- tapOn: "^Done$"
+- runFlow: sub-back-to-tabs.yaml
