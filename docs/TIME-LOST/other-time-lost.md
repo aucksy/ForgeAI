@@ -343,3 +343,8 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - Run 50570535760 (lab/r1099-12a-gate, both phone sizes, about 2.5 h) was clean, but the land push was refused as behind main (main changed 8 test files). After the rebase, the gate refused its own branch: a phone-tool change is keyed on main's tools, so the clean round no longer counts and a new 2.5 h round runs.
 - Cause: design flaw in the 12a gate key (TRY-OUT-KEYED-ON-MAIN). Step that let it through: the 12a plan and its tests never tried a rebase onto a main that changed phone tools.
 - Fix: lean-enforce part 1 keys the whole-run try-out on the branch's own changed files. Meanwhile other chats hold phone-tool landings until the gate lands.
+
+## 20 Dec 2026 - F443 fix refused once by the card check (F443 build chat)
+- Run 50613850693 on land/f443-photo-check (ci.yml, job check, step "No Gaps card check"), about 9 min; fault row TF-186 (PROCESS, card-paperwork).
+- Cause: the fix commit's title named F443 and TF-138 but no R-<n> card, and no card existed. The laptop pre-push check printed clean because it does not run the card check. Gap type PREPUSH-MISSES-CARD-CHECK.
+- Fix: card R-1110, commits reworded (CI 50615143630 green, main 69ae73740). Fix to the stage (owed, testing chat): the pre-push check runs card_check.py on the pushed commits.

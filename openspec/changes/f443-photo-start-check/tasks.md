@@ -45,7 +45,7 @@ hold).
 
 ## 4. Land and prove
 
-- [ ] 4.1 (proof: the ci run id) land/f443-photo-check: commit 1.1 to 3.3 as "F443 TF-138: Android reads its live database links under a lock (expo-modules-core
+- [x] 4.1 (proof: the ci run id) land/f443-photo-check: commit 1.1 to 3.3 as "F443 TF-138: Android reads its live database links under a lock (expo-modules-core
   patch)"; push land/f443-photo-check; read the ci.yml run: "Install JS dependencies" prints `[patch-native] patched
   ...SharedObjectRegistry.kt`, and the test and typecheck jobs pass (serves "still works: database reads and writes
   at start-up and in a workout" and, through test/tracker/profileBackupR917.test.ts, "still works: the profile photo
@@ -67,10 +67,12 @@ hold).
 ## Build notes
 
 - Built in the planning chat (session 2299eb13), on the main chat's "fix it now" brief, after the critic review.
-- 1.1 to 1.2: commit a76f7c020. `node scripts/patch-native.js` on the laptop: "skip, not installed" twice, exit 0.
+- 1.1 to 1.2: main commit 69ae73740. `node scripts/patch-native.js` on the laptop: "skip, not installed" twice, exit 0.
 - 2.1: the fixture is byte-identical to the Codebase copy (cmp).
 - 3.1 to 3.3, laptop proof in plain node (the same checker): the stock 56.0.27 file gives the 3 unlocked lines
   (BEFORE); the patched text gives none (AFTER); a second apply changes nothing; a changed file fails.
+- 4.1: CI 50615143630 green on abc39af66 (install printed "[patch-native] patched ...SharedObjectRegistry.kt"; sharedObjectLock.test.ts 5 tests passed; 8295 tests passed). The first push (CI 50613850693) was red only on the card check: no R- card in the commit title (TF-186, PROCESS); card R-1110 added and the commits reworded. Robot: "land/f443-photo-check: LANDED c13dd7965f7f (CI passed on abc39af6686d)"; main 69ae73740 (fix), 6ca2b4c3a (rows).
+- 4.2: OPEN. The robot said "phones: none needed" (its phone scope does not count scripts/patch-native.js as app code), so no phone run proved it before landing. The proof now comes from the next robot and nightly phone rounds on main (watching, 10 rounds over 3 days).
 - 4.3: `python scripts/ci/test_faults.py check` printed ok.
 
 ## Open from build
