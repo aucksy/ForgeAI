@@ -132,10 +132,10 @@ appId: com.mettleup.app
 - takeScreenshot: f438b-a0-after-tick
 # iPhone (try-out 50579614474, picture step-833; TF-183): the number keyboard stayed open after the tick and covered
 # "Finish workout". A tick now closes it (SetRow onTick). This CHECKS that, and never closes it for the app: an open
-# keyboard here is the app fault coming back (the keyboard's own layout is "UIKeyboardLayoutStar ...").
+# keyboard here is the app fault coming back: its "Delete" key is always in the iPhone screen tree (the layout id
+# "UIKeyboardLayoutStar" only sometimes, so that check passed with the keyboard open, try-out 50597527237).
 - extendedWaitUntil:
-    notVisible:
-      id: "UIKeyboardLayoutStar.*"
+    notVisible: "^Delete$"
     timeout: 5000
 - runFlow: ../../apps/mobile/qa/sub-finish.yaml
 - tapOn:
@@ -315,10 +315,10 @@ appId: com.mettleup.app
     waitToSettleTimeoutMs: 300
 # iPhone (try-out 50579614474, picture step-833; TF-183): the number keyboard stayed open after the tick and covered
 # "Finish workout". A tick now closes it (SetRow onTick). This CHECKS that, and never closes it for the app: an open
-# keyboard here is the app fault coming back (the keyboard's own layout is "UIKeyboardLayoutStar ...").
+# keyboard here is the app fault coming back: its "Delete" key is always in the iPhone screen tree (the layout id
+# "UIKeyboardLayoutStar" only sometimes, so that check passed with the keyboard open, try-out 50597527237).
 - extendedWaitUntil:
-    notVisible:
-      id: "UIKeyboardLayoutStar.*"
+    notVisible: "^Delete$"
     timeout: 5000
 - runFlow: ../../apps/mobile/qa/sub-finish.yaml
 - tapOn:
@@ -422,10 +422,10 @@ appId: com.mettleup.app
     waitToSettleTimeoutMs: 300
 # iPhone (try-out 50579614474, picture step-833; TF-183): the number keyboard stayed open after the tick and covered
 # "Finish workout". A tick now closes it (SetRow onTick). This CHECKS that, and never closes it for the app: an open
-# keyboard here is the app fault coming back (the keyboard's own layout is "UIKeyboardLayoutStar ...").
+# keyboard here is the app fault coming back: its "Delete" key is always in the iPhone screen tree (the layout id
+# "UIKeyboardLayoutStar" only sometimes, so that check passed with the keyboard open, try-out 50597527237).
 - extendedWaitUntil:
-    notVisible:
-      id: "UIKeyboardLayoutStar.*"
+    notVisible: "^Delete$"
     timeout: 5000
 - runFlow: ../../apps/mobile/qa/sub-finish.yaml
 - tapOn:

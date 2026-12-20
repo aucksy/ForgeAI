@@ -12,10 +12,13 @@ describe('a tick closes the number keyboard', () => {
     expect(src).toContain("import { AccessibilityInfo, Animated, Keyboard, Pressable, Text, useWindowDimensions, View } from 'react-native';");
     expect(onTick.indexOf('Keyboard.dismiss();')).toBeGreaterThan(onTick.indexOf('clearNote();'));
     expect(onTick.indexOf('Keyboard.dismiss();')).toBeLessThan(onTick.indexOf('if (wasDone) {'));
+    // iPhone (try-out 50597527237): Keyboard.dismiss alone left the number keyboard open; the set's boxes blur too.
+    expect(onTick).toContain('for (const r of [wRef, rRef, tRef, dRef]) r.current?.blur();');
   });
   it('negative: a missing number keeps the keyboard, with the cursor in that box', () => {
     const missing = onTick.slice(onTick.indexOf('if (missing) {'), onTick.indexOf('clearNote();'));
     expect(missing).toContain('focusMissing(missing);');
     expect(missing).not.toContain('Keyboard.dismiss();');
+    expect(missing).not.toContain('.blur();');
   });
 });
