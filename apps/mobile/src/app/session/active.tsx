@@ -242,7 +242,7 @@ export default function ActiveWorkoutScreen() {
     if (known) {
       // R-436/R-444 (0.77.0 UAT pictures rel-r444-11, rel-r436-a1): the remembered empty-workout cards land
       // just after the screen opens; they are not the member's own add, so the list stays at the top with
-      // "We added the exercises from your last empty workout." in view (it scrolled to the last card).
+      // "We added the exercises from your previous empty workout." in view (it scrolled to the last card).
       const pre = new Set(useActiveWorkout.getState().emptyPrefill ?? []);
       const added = keys.filter((k) => !known.has(k) && !pre.has(k));
       if (added.length > 0) scrollToNew.current = added[added.length - 1];

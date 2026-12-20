@@ -27,3 +27,11 @@ scripts/ci, .github/workflows, apps/mobile/qa or .maestro (testing chat hold). B
 - [x] 3.2 (proof: picture review) the re-made store pictures 1 and 3 read: new words, no cut letters, the panorama joins; shots 2 and 4-8 came out pixel-identical. The phone screen inside shot 3 is the old 9 Nov capture ("Kg lifted today", "Last time: 4,692 kg"): owed with the next store pictures run.
 - [x] 3.3 (proof: picture review) a picture of the website hero at 360 wide (local static server, 20 Dec 2026): "Beat your / previous / workout." on 3 lines, nothing cut.
 - [ ] 3.4 (proof: picture review) Calendar rest-days tile and the coach card from the next phone round on main ("since previous workout" not shrunk below its neighbour); if no flow shows it, owed with the hold list.
+
+## 4. After the hold (20 Dec 2026: the testing chat lifted the hold on app code and phone flows)
+
+- [ ] 4.1 (proof: try-out round on lab/previous-held, then ci) apps/mobile/src/components/analytics/MuscleSheet.tsx subtitle "· last trained 3 days ago" -> "· trained 3 days ago" (same words as R-1111's muscle line "Trained 3 days ago."); apps/mobile/qa/phase3-d.yaml:245 checks '.* in the last 7 days · trained .*'.
+- [ ] 4.2 (proof: try-out round, then ci) apps/mobile/src/tracker/services/emptyWorkoutMemory.ts PREFILL_LINE "We added the exercises from your last empty workout." -> "We added the exercises from your previous empty workout."; flows uat-rel-r436-a-memory.yaml (8), uat-rel-r436-b-offline.yaml, uat-rel-r444-empty-workout.yaml (2), sub-start-blank.yaml and sub-uat-r436-top.yaml comments.
+- [ ] 4.3 (proof: ios-store-shots run, pictures read) apps/mobile/qa/tools/compose_app_store_shots.py frame 1: "Beat your / previous workout" / "Your previous weight and reps on every set." (the Android caption of shot 1). The file name 01-beat-your-last-workout stays (members never see it; ios.yml is still on hold).
+- [ ] 4.4 (proof: picture review) Android store shot 3: a new phone screen in branding/mettleup/store/raw/03.png from a phone round with the new words, then compose.py.
+- [ ] 4.5 (proof: ci, after the testing chat's guard fix is on main) the gym poster second line, design D1.

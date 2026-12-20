@@ -23,7 +23,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'We added the exercises from your last empty workout\.'
+      FIND: 'We added the exercises from your previous empty workout\.'
 - runFlow:
     file: sub-see.yaml
     env:

@@ -19,6 +19,7 @@ appId: com.mettleup.app
     visible:
       id: "feedback-composer-button"
     timeout: 20000
+# in-view: the line beside the microphone button at the top of the page
 - assertVisible: "^Speak$"
 - takeScreenshot: f443-v1-speak
 # ---------------------------------------------------------------- a voice note: start, then cancel (or the app's note)
@@ -73,6 +74,7 @@ appId: com.mettleup.app
     visible:
       id: "feedback-composer-button"
     timeout: 20000
+# in-view: the line beside the microphone button at the top of the page
 - assertVisible: "^Speak$"
 - takeScreenshot: f443-v3-after-restart
 - runFlow: sub-back-to-tabs.yaml

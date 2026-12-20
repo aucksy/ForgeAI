@@ -35,7 +35,7 @@ export interface RememberedWorkout {
 }
 
 /** What goes into the "Start blank" line's words (member-words: plain, no "session"). */
-export const PREFILL_LINE = 'We added the exercises from your last empty workout.';
+export const PREFILL_LINE = 'We added the exercises from your previous empty workout.';
 export const START_BLANK = 'Start blank';
 export const START_BLANK_A11Y = 'Remove these exercises and start with none';
 
