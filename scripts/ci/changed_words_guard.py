@@ -347,6 +347,22 @@ def windows(text: str, key_rx, back: int = 30) -> str:
     return "\n".join(ln if i in keep else "" for i, ln in enumerate(lines))
 
 
+def wanted_text(rx: str, old: str) -> bool:
+    """PURE. The regex check could have matched the old text: for one of its top-level alternatives (an inner (a|b)
+    group counts as a gap), its literal pieces are all in the old text, in order."""
+    o = norm(old)
+    for alt in top_alternatives(rx):
+        while True:
+            alt2 = re.sub(r"\((?:\?:)?[^()]*\|[^()]*\)", ".*", alt)
+            if alt2 == alt:
+                break
+            alt = alt2
+        pieces = [norm(p) for p in regex_pieces(alt) if norm(p)]
+        if re.search(".*".join(re.escape(p) for p in pieces), o):
+            return True
+    return False
+
+
 def stale_hits(old_words: list[str], removed_code: str, tests: dict[str, str], corpus) -> list[str]:
     """Lines 'file:line: still expects "<text>" (old text "<old>")'. corpus = all app source now, norm()-ed, or a
     function returning it (read only when some check touches old text, so a clean push stays fast)."""
@@ -430,6 +446,12 @@ def stale_hits(old_words: list[str], removed_code: str, tests: dict[str, str], c
                 # A piece of a regex touches removed words: the WHOLE regex decides (its short piece may still be
                 # in the app elsewhere while the regex matches nothing the app says now). Plain text: the text.
                 if hit is not None and not gone(n) and (rx is None or alive(rx)):
+                    hit = None
+                # R-1112 (F443 chat, 20 Dec 2026): a regex piece ("to beat") is also in the removed text, but the
+                # whole regex could never match that text (".*Total of all sets: ... to beat.*" vs a poster line
+                # with no "Total of all sets"): the check never wanted it. The piece is still in the app, so the
+                # check may still pass on a composed line (a template plus a title kept far apart in the source).
+                if hit is not None and rx is not None and not gone(n) and not wanted_text(rx, hit):
                     hit = None
             if hit is None and reads_source and len(n) >= MIN_CODE_PIN and n in code_now \
                     and not IDENT.match(s.strip()) and gone(n):

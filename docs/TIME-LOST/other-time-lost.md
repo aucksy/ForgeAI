@@ -4,6 +4,13 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 21 Dec 2026: combined test app (1a + 1b + F438), build-1b chat (R-1082)
+- Red CI 50672174237 (TF-188, PROCESS): my F438 merge took F438's whole GATE_PARTS line and brought back 'utour'
+  (removed by 1a); 1a's test caught it. About 15 min of CI, no owner time. Fix 1c0b9d416. Stage fix: when a merge takes one
+  side's list line, diff it against the other side's removals before committing.
+- No red phone run that day: lab runs 50655215015 and 50672288770 and iPhone 50655245448 passed. Real bug found by the
+  proof check, not by him: on Android the desk-ask card lost its first words after the notification question (fixed 73a6fe7ff).
+
 ## 20 Dec 2026: one long phone job again (F438 try-out), testing chat (R-1099)
 - Process (my tool fault): F438 try-out 50607538547: both Android "partial" jobs ran 5 h 30 min (09:52 to 15:23 UTC)
   and the 330-minute job limit cancelled them. My split (83c8e0bd2) cut only the affected list into pieces of 12; the
