@@ -953,6 +953,17 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       Open from build (not a blocker): `only` narrows the summary table, as the design writes, but every step of
       all six journeys still runs (steps never read JOURNEYS, and J2-J6 lean on J1 step 3). A round therefore takes
       the full journey time (about an hour); cutting the steps of unchosen journeys needs a plan decision.
+      DECIDED (build chat, 20 Dec 2026; the owner delegated decisions): a list always runs J1, first, and a journey
+      off the list does not run. Why this rule: J2-J6 lean on J1 step 3 (the phone joins gym A) and J5/J6 also on
+      the shared gym-B step, so `only` cannot leave J1 out; running all of J1 (10 steps, a few minutes) instead of
+      only its steps 1-3 keeps J1 whole and judged, so a blocked J2-J6 is always explained by a J1 line in the same
+      report, and it needs no per-step lean-on list. Built: run-journeys.sh puts J1 first when XJ_ONLY is set
+      (named once); `chosen <J>` (true with no list) gates `step()` and `blocked()` (an unchosen journey logs
+      nothing and never sets status); the shared J5+J6 step 3 runs only when J5 or J6 is chosen; J7 (the AI match)
+      runs only with no list. The seed and both gyms are still made (cheap, and the seed is every journey's start).
+      Proof: 5 new cases in scripts/ci/test_tryout_journeys.py (one-journey list brings J1, commas, J1 named once,
+      an unchosen journey neither runs nor fails, every journey with no list, the shared step's guard), red first
+      (11 failing), green after (14 OK, about 3 s).
 
 - [x] 2.7 The code report (design A2.5): scripts/ci/tryout_report.py `--code <dir>`; proof: new cases in
       scripts/ci/test_tryout_report.py with fixtures in scripts/ci/tryout_fixtures/code/.
@@ -1030,6 +1041,16 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       through the new `tryout_results.py add --code-plan` (code_inputs: unit keyed on its app's changed sources,
       panel on apps/dashboard's, worker and journey on every changed source, typecheck on the app folder), so a
       changed source gives no match (task 2.4). Panel records are named by repo path (Playwright's config rootDir).
+      Round 1 (20 Dec 2026, build chat): lab/tryout-code 79a37515d (one comment line in good.sample.ts), run
+      50557563678, red at "Report, results and the lane check": panel samples right (bad.sample.mjs "2 failing",
+      planted check one and two in one test; good.sample.mjs "clean"); phone samples right (bad.yaml 2 faults on
+      owner, default, big, small; good.yaml clean on all four); unit samples "no verdict": the code job ran
+      `npx vitest run --root ../../scripts/ci/tryout_samples --config ../../scripts/ci/tryout_samples/...`, and
+      vitest reads --config from --root ("Could not resolve .../scripts/scripts/ci/tryout_samples/
+      vitest.samples.config.ts"). Clear bug, fixed: the config path is "$GITHUB_WORKSPACE/scripts/ci/tryout_samples/
+      vitest.samples.config.ts" (test_tryout_workflow.py test_the_lane_samples red first b5c80c902, green 279cfa9cd
+      on land/r1099-12a-journeys-only; cherry-picked onto lab/tryout-code for round 2). Round 2 and the
+      tryout-proof.test.ts push are still open.
 
 - [ ] 2.9 Replays of the code selection rows through tryout_plan.py: TF-016, TF-028, TF-060, TF-081, TF-094; proof:
       the replay record written under this task (row, run, base, head, the test or journey the plan printed).
@@ -1048,6 +1069,24 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
 Built third (after sections 5 and 6), before section 1. Pilot minutes it saves on a test-only round: Android build
 20.2 of 73.3 minutes, iPhone build 31.5 of 117.7 (about 51 machine minutes a round). Replayed rows: none (design
 replay table: A3 saves minutes, it stops no faulty red).
+      Replay record (20 Dec 2026, build chat; base = the fault commit's parent, head = the fault commit, as task 1.5
+      after decision (8); the built tryout_plan.py, tryout_imports.py, flows_to_check.py, land.py, ci_scope.py,
+      tryout_results.py copied into a temp worktree of the head, missing modules copied too; --no-history):
+      - TF-016: F e8551c388 (R-698 coach note, progression.ts), 2 files: code.unit holds
+        apps/mobile/test/tracker/progression.test.ts (B2cap) and r698Repeats.test.ts: present.
+      - TF-028: F 24cbd55f9 (R-934 bottom bars; the run's own head), 23 files: r705NarrowWindow.test.ts and
+        exerciseFormChoices.test.ts ABSENT. Cause (clear bug, fixed): both read the changed screens by path
+        (readFileSync of 'app/session/add-exercise.tsx' and 'src/app/library/new.tsx'), which the import scanner did
+        not count. Fix: tryout_imports.reached also counts a test file's own string that names an existing source
+        file next to the test, under the app or under app/src (not followed further). test_tryout_imports.py 3 new
+        cases, 2 red first (fd16d1e0f), green after (99ab80c60). Re-run of TF-028 with the fix: still to do.
+      - TF-060: F 0bbc2f56d (R-946 admin Help box), 3 files: apps/dashboard/e2e/feedback.spec.mjs (which holds J30)
+        is in code.panel; code.journeys is empty. J30 is a panel e2e journey, not a cross-role journey, so the
+        panel spec is its place: present (read as the spec, not as code.journeys).
+      - TF-081: F f0652bdbe (R-978 member form becomes steps), 18 files: code.journeys ["J1", "J5"], J4 ABSENT
+        (xj-checkin.live.mjs, J4's admin spec, is in code.panel).
+      - TF-094: F bb554049f (R-995 Sell steps), 11 files: code.journeys [], J4 ABSENT.
+      Stopped here as the task says: see "## Open from build" (17).
 
 - [x] 3.1 One key script for both phones: new scripts/ci/app_key.py (design A3.1); proof: new test
       scripts/ci/test_app_key.py, red before, green after.
@@ -1210,6 +1249,10 @@ replay table: A3 saves minutes, it stops no faulty red).
       lands. Red at ba22951ca (new case test_the_land_step_is_never_red_before_the_script_reaches_main), green after:
       the step's run gains `[ -f scripts/ci/cache_budget.py ] || { echo ...; exit 0; }` after the checkout;
       test_cache_budget.py 8 tests OK, test_land.py OK. Faulty red for the TIME-LOST log (the main chat logs it).
+      Live proof still open (20 Dec 2026 00:16 UTC, build chat): no preview.yml run on main since cache_budget.py
+      landed (c0f6639ee, 19 Dec 19:30 UTC); preview.yml runs on main only by hand (workflow_dispatch), and a run
+      puts a new mettleup-preview-main.apk on the "preview" pre-release, so it is not started by a build helper.
+      Cache total now: 8.57 GB in 48 entries (`gh cache list --limit 1000`), no gradle- cache on main yet.
 
 - [x] 3.5 Maestro pinned: new .github/actions/install-maestro/action.yml used by 6 workflows (design A3.4); proof:
       new test scripts/ci/test_tool_pins.py.
@@ -1341,6 +1384,11 @@ with no network.
           <scratch>/runs.json` then `python -c "import json,sys; sys.path.insert(0,'scripts/ci'); import tryout_runs
           as t; r=json.load(open(sys.argv[1])); print(sum(map(t.is_tryout,r)), len(r))" <scratch>/runs.json`.
           Expected: a small first number (1 on 18 Dec 2026: the pilot) and 100.
+      Built 20 Dec 2026 (build chat, land/r1099-12a-journeys-only): test_tryout_ignored.py red first (99f7f6838,
+      ModuleNotFoundError; with the module but no wiring, the 4 gate cases fail by name), green after (53f1adddd, 7
+      OK); ci.yml line after test_cache_budget.py. try/ branches count as try-outs (task text names lab/ and try/).
+      (f) live: `48 100` (20 Dec 2026 00:18 UTC): 47 lab/ runs and 1 try/ run among the newest 100 qa-device.yml
+      runs (the try-out rounds of tasks 1.x dispatched on lab/ since 18 Dec). Ticked when its land/ CI is green.
 
 - [ ] 4.2 The store, extended (design A4.1 "Versions", A4.5 "Record"): scripts/ci/tryout_results.py gains
       `change_key`, faulty records and the latest-versions files; proof: new cases in
@@ -2776,3 +2824,11 @@ backed up, edited in place and never committed.
   info-w3l1f counted as a fault; the results line left the whole-android records out of its count; and
   test_flows_gate.py passed the pre-push 120 s limit (127 s). Fixed in 0f6f1183c, 9a81d7f12 and 5ef4c03bb, each
   test first (the last one: same 50 cases, now 87 s).
+- (17) Task 2.9 replays (20 Dec 2026, build chat): J4 is absent from code.journeys for TF-081 (F f0652bdbe, plan
+  journeys J1 and J5) and TF-094 (F bb554049f, plan journeys none), though both changed the Add member / Sell
+  screens J4 step 1 drives and xj-checkin.live.mjs is in code.panel. Question for planning: (A) a journey whose
+  admin step's live spec is in code.panel (here xj-checkin.live.mjs, steps XJ4a/b/c) is added to code.journeys,
+  so the journeys follow the panel specs flows_to_check already picks; costs one small planner rule and its test,
+  then TF-081/094 re-run. (B) map the panel source folders each journey's admin steps open (Add member, Sell,
+  Visits) in flows_to_check's journey map by hand. Builder's pick: A (no hand list to keep current; the panel
+  spec selection is already proven by TF-060). Not decided; 2.9 stays open.
