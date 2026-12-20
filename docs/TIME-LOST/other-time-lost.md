@@ -338,3 +338,8 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - Same family: TF-174 (run 50528974433, about 26.5 min) and TF-175 (run 50562368548, about 33 min). Family total: about 146 min.
 - Cause: an approved plan change (a hidden control, a new name made by unchanged words) shipped without updating every old check of that screen. The R-895 gate matches changed lines, not changed behaviour. Gap type PLAN-CHANGE-OLD-CHECKS-NOT-LISTED.
 - Fix to the stage: the 12a gate refuses a push that changes a screen until its old flows pass a try-out (on land/r1099-12a-gate, try-out round 50570535760); 12b adds a plan-stage list of every flow that reads the changed screen. Fault row follows when F438 sends the fix commit.
+
+## 20 Dec 2026 - 12a gate: a clean whole Android try-out lost after a rebase (testing chat, F406)
+- Run 50570535760 (lab/r1099-12a-gate, both phone sizes, about 2.5 h) was clean, but the land push was refused as behind main (main changed 8 test files). After the rebase, the gate refused its own branch: a phone-tool change is keyed on main's tools, so the clean round no longer counts and a new 2.5 h round runs.
+- Cause: design flaw in the 12a gate key (TRY-OUT-KEYED-ON-MAIN). Step that let it through: the 12a plan and its tests never tried a rebase onto a main that changed phone tools.
+- Fix: lean-enforce part 1 keys the whole-run try-out on the branch's own changed files. Meanwhile other chats hold phone-tool landings until the gate lands.

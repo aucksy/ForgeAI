@@ -36,6 +36,12 @@ apps/mobile/qa/*.yaml (and run-device-qa.sh for the last rule) and fails CI on:
                    Touchable with two or more <Text> inside. Match the start ('^A MettleUp backup.*'), or say why
                    this element is read alone in '# merged-ok: <reason>'.
 
+  saved-line-tap   (R-1099, UATR637, runs 49954309278 / 50559372884) a tap on anything but Undo while a timed
+                   "... saved" line (it shows 6 s, with Undo) may still be up: the line lifts what sits above it
+                   (the rest bar) and drops it when it goes, so a tap aimed with the line up lands on the empty gap
+                   while the app is right. Wait for the line to go first (extendedWaitUntil notVisible: <the same
+                   text>), or say why nothing moves in '# saved-ok: <reason>' (the waiver also ends the watch on
+                   that line).
 A waiver comment sits on the comment lines right above the command (or above the first swipe of a group) and must
 give a reason of at least three words.
 
@@ -695,6 +701,54 @@ def merged_labels(text: str, file: str, rows: dict[str, str]) -> list[str]:
     return out
 
 
+# ------------------------------------------------------------------ saved-line-tap
+
+SAVED_LINE = re.compile(r"(?<!\w)(?<!not )saved\$?$")  # "Rest 3:00 saved"; never a "Still not saved" heading
+
+
+def _seen_targets(c: Cmd):
+    """Texts a POSITIVE check of c finds (assertVisible, a wait for visible, sub-see / sub-find FIND)."""
+    if c.name == "assertVisible":
+        t = text_target(c.val)
+        if t:
+            yield t
+    if c.name == "extendedWaitUntil" and isinstance(c.val, dict):
+        t = text_target(c.val.get("visible"))
+        if t:
+            yield t
+    if c.name == "runFlow" and isinstance(c.val, dict) and isinstance(c.val.get("env"), dict):
+        if str(c.val.get("file", "")) in ("sub-see.yaml", "sub-find.yaml"):
+            t = c.val["env"].get("FIND")
+            if isinstance(t, str):
+                yield t
+
+
+def saved_line_taps(cmds, lines, file):
+    out, up = [], None
+    for c in cmds:
+        for t in _seen_targets(c):
+            if SAVED_LINE.search(t.strip()):
+                up = t
+        if up is None:
+            continue
+        if c.name == "extendedWaitUntil" and isinstance(c.val, dict) and text_target(c.val.get("notVisible")) == up:
+            up = None
+        elif c.name in ("assertNotVisible",) and text_target(c.val) == up:
+            up = None
+        elif c.name in ("tapOn", "longPressOn", "doubleTapOn"):
+            t = text_target(c.val) or ""
+            if "Undo" in t:
+                up = None
+            elif waived(lines, c.line, "saved-ok"):
+                up = None  # the waiver says this tap is safe; the flow has moved on (a sheet opens over the line)
+            else:
+                out.append(f"{file}:{c.line}: saved-line-tap: a tap while the timed line '{up}' may still be up; "
+                           f"when it goes the screen shifts and the tap can land on the gap. Put "
+                           f"'extendedWaitUntil: notVisible: {up}' first, or '# saved-ok: <why nothing moves>'")
+                up = None
+    return out
+
+
 # ------------------------------------------------------------------ all
 
 def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
@@ -705,6 +759,7 @@ def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
     out = loose_negatives(cmds, lines, file) + blind_swipes(cmds, lines, file) + neighbour_in_view(lines, file)
     out += second_records(cmds, lines, file)
     out += standin_in_flow(cmds, file)
+    out += saved_line_taps(cmds, lines, file)
     return out
 
 
@@ -736,7 +791,7 @@ def main(argv) -> int:
               f"release run red while the app was right (see the top of scripts/ci/flow_fault_lint.py).")
         return 1
     print("phone-test fault lint: 0 findings (loose-negative, blind-swipe, neighbour-in-view, second-record, "
-          "standin-restart, merged-label)")
+          "standin-restart, merged-label, saved-line-tap)")
     return 0
 
 
