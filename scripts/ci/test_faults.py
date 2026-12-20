@@ -148,7 +148,15 @@ def row_problems(r):
         p.append("run_minutes must be a number (filled by: test_faults.py minutes)")
     if "line" in r:
         p.extend(line_problems(r["line"]))
+    # R-1099 12a A4.5 (task 4.4 c): the optional `tests` list names each faulty test version, <path>@<12 hex blob>
+    # (faulty_versions.py blob prints one); the try-out gate refuses that version (tryout_gate.faulty).
+    if "tests" in r:
+        items = r["tests"] if isinstance(r["tests"], list) else [r["tests"]]
+        p.extend(f'tests: "{t}" is not <path>@<12 hex blob>' for t in items if not TESTS_TOKEN.match(str(t)))
     return p
+
+
+TESTS_TOKEN = re.compile(r"^(?P<path>[^@\s]+)@(?P<blob>[0-9a-f]{12})$")
 
 
 # landing-train C.6: a row's "line" relabels a matching CAUGHT ERROR scan row as WRONG TEST (qa_label.known_faulty),

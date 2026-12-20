@@ -463,6 +463,10 @@ jobs:
     needs: build
     name: checks (${{ matrix.group }})
     runs-on: ${{ inputs.mac || 'macos-26' }}
+    # 12a task 4.4: Record faulty versions pushes to the try-out store (contents: write); checkout reads.
+    permissions:
+      actions: read
+      contents: write
     # 200, not 120 (3 Dec 2026, R-874): with the R-858, R-862 and R-866 flows added the whole run passed 120 minutes
     # and run 47100274954 was cut off at the R-866 step. Each step keeps its own limit; this is only the job's ceiling.
     # R-963: each group is about 1/5 of the old run; 330 stays the ceiling of the longest group.
@@ -2360,6 +2364,20 @@ jobs:
           [ -d "$OUT" ] || exit 0
           python3 scripts/ci/qa_label.py dir "$OUT" --platform ios --summary "$GITHUB_STEP_SUMMARY" --json "$OUT/labels.json" \
             || echo "::warning::the labeller failed (it never fails the run)"
+
+      # R-1099 12a A4.5 (task 4.4 e): each new or changed test version that went red as a WRONG TEST is kept in the
+      # try-out store (the gate refuses it until it changes and has a clean round); never in a try-out, and it never
+      # turns this run red (review find 5). The latest versions are kept for information only.
+      - name: Record faulty versions
+        if: always() && inputs.tryout_flows == ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --no-tags --quiet --unshallow origin || git fetch --no-tags --quiet origin || echo "::warning::Could not record faulty versions or the latest versions (this run's result is unchanged)."
+          git fetch --no-tags --quiet origin +refs/heads/main:refs/remotes/origin/main || echo "::warning::Could not record faulty versions or the latest versions (this run's result is unchanged)."
+          python3 scripts/ci/faulty_versions.py record --labels "$OUT/labels.json" --sha "$GITHUB_SHA" --run "$GITHUB_RUN_ID" || echo "::warning::Could not record faulty versions or the latest versions (this run's result is unchanged)."
+          [ -f "$OUT/versions.json" ] && python3 scripts/ci/tryout_results.py latest --phone ios --file "$OUT/versions.json" || echo "::warning::Could not record faulty versions or the latest versions (this run's result is unchanged)."
 
       - name: Upload screenshots and logs
         if: always()

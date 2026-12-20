@@ -503,7 +503,7 @@ jobs:
     # R-884: reads this run's jobs (a shard that left no evidence) and the last 7 days' qa-labels (fix list).
     permissions:
       actions: read
-      contents: read
+      contents: write  # 12a task 4.4: Record faulty versions pushes to the try-out store
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -541,6 +541,20 @@ jobs:
           mkdir -p qa-labels
           python3 scripts/ci/qa_label.py report qa-out --summary "$GITHUB_STEP_SUMMARY" --json qa-labels/labels.json ${{ inputs.tryout && '--tryout' || '' }} \
             || echo "the labeller said: $?"
+
+      # R-1099 12a A4.5 (task 4.4 e): each new or changed test version that went red as a WRONG TEST is kept in the
+      # try-out store (the gate refuses it until it changes and has a clean round); never in a try-out, and it never
+      # turns this run red (review find 5). The latest versions are kept for information only.
+      - name: Record faulty versions
+        if: always() && inputs.tryout != true
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --no-tags --quiet --unshallow origin || git fetch --no-tags --quiet origin || echo "::warning::Could not record faulty versions or the latest versions (this run's result is unchanged)."
+          git fetch --no-tags --quiet origin +refs/heads/main:refs/remotes/origin/main || echo "::warning::Could not record faulty versions or the latest versions (this run's result is unchanged)."
+          python3 scripts/ci/faulty_versions.py record --labels qa-labels/labels.json --sha "$GITHUB_SHA" --run "$GITHUB_RUN_ID" || echo "::warning::Could not record faulty versions or the latest versions (this run's result is unchanged)."
+          [ -f "$(ls qa-out/*/versions.json 2>/dev/null | head -1)" ] && python3 scripts/ci/tryout_results.py latest --phone android --file "$(ls qa-out/*/versions.json 2>/dev/null | head -1)" || echo "::warning::Could not record faulty versions or the latest versions (this run's result is unchanged)."
 
       - name: Upload the labels
         if: always()
