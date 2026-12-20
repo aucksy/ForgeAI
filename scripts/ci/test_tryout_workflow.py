@@ -377,9 +377,12 @@ class CodeJobs(unittest.TestCase):
 
     def test_the_lane_samples(self):
         for cmd in ("--root ../../scripts/ci/tryout_samples",
-                    "--config ../../scripts/ci/tryout_samples/vitest.samples.config.ts",
+                    '--config "$GITHUB_WORKSPACE/scripts/ci/tryout_samples/vitest.samples.config.ts"',
                     "../../scripts/ci/tryout_samples/panel/playwright.samples.config.mjs"):
             self.assertIn(cmd, self.run)
+        # Round 50557563678 (task 2.8 e): vitest reads --config from --root, so the relative form named
+        # scripts/scripts/ci/... and the unit samples gave no verdict. The config path is absolute.
+        self.assertNotIn("--config ../../scripts/ci/tryout_samples/vitest.samples.config.ts", self.run)
         self.assertIn('[ "$LANE_CHANGED" = true ]', self.run)
 
     def test_outputs_kept_seven_days(self):
