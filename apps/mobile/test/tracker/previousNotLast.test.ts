@@ -37,6 +37,10 @@ describe('R-1111: member screens say "Previous", never "Last", for a workout', (
     expect(lastWords(src)).toEqual([]);
   });
 
+  it('each Statistics "Main exercises" row has its hidden test name stats-main-exercise-<id>', () => {
+    expect(read('src/app/stats.tsx')).toContain('testID={`stats-main-exercise-${m.exerciseId}`}');
+  });
+
   it('the coach card says "Previous: 8 reps" for a bodyweight move', () => {
     expect(read('src/components/chat/cards/WorkoutPlanCard.tsx')).toMatch(/`Previous: \$\{t\.last\.topReps\} /);
   });
