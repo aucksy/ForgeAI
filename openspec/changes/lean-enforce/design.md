@@ -120,7 +120,8 @@ named yes for those. No change to 12b, 12c or 12d. No change to the release's wh
    <names>. No test app link."), or <m> minutes ("No test app link: the try-out did not finish in 3 hours: <names>",
    exit 10). (iii) preview.yml runs `preview --wait-min 180 --every 300` in the step right BEFORE the step that makes
    the link (the `preview_build.py link` line), not after "Self-tests". The chat starts its lab/ try-out round at the
-   same time as the preview/ push. Wait time = the longer of the build and the try-out, not their sum.
+   same time as the preview/ push. Wait time = the longer of the build and the try-out, not their sum. The preview build job's `timeout-minutes` rises from 45 to 225 (the build plus the 180-minute wait); a
+   waiting job is an idle Linux machine, free on this public repo.
 4. **Flows check trimmed.** `gate()` drops the `stale_checks` and `source_pins` parts and their helpers' calls; the
    journeys and landing parts stay. The pass text becomes "Pass: no journey checks what this push changed without
    being updated or named, and no flow waits for a moved landing screen." ci.yml step "Phone flows to check" is
