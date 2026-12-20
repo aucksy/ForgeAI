@@ -10,8 +10,9 @@ never wired to anything. This is the lock:
   1. git runs scripts/githooks/pre-push (core.hooksPath=scripts/githooks; set once per clone, see docs/LANDING.md),
      which runs this with git's push lines on stdin.
   2. A push to main: land.py direct-check first (code goes to land/<topic>; only paperwork, or a commit that says
-     "Direct to main because: <reason>", goes straight to main). Lock for new-test-not-run-alone: a new test meets
-     its first run on a land branch, where a red stops nothing but that branch.
+     "Direct to main because: <reason>", goes straight to main). Lock for new-test-not-run-alone:
+     tryout_gate refuses a land/, preview/ or main push whose new, changed or affected test has no clean try-out (12a
+     A4).
   3. Every quick step of ci.yml's check job, READ FROM ci.yml (so a new quick lint is run here the day it is added):
      each step before "Set up Node" with a run block (left_out() names the few that are not, with the reason), and
      the node-only steps between "Set up Node" and "Install JS dependencies" when node is found. R-1099 12a A5.1: a
@@ -757,6 +758,11 @@ def check_push(p, python, node, fetch=True):
         print(f"  (could not read {FAULT_LOG} on origin/main: {e})")
     if hold:
         print(hold)
+        return 1
+    import tryout_gate  # 12a A4.4: no land/, preview/ or main push of a test without a clean try-out
+    refused = tryout_gate.prepush(base, sha, ref)
+    if refused:
+        print("\n".join(refused))
         return 1
     head = git("rev-parse", "HEAD")
     dirty = git("status", "--porcelain", "--untracked-files=no")
