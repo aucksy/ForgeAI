@@ -7,6 +7,7 @@ is on main after v0.78.0.
 R-667 (D-01, 29 Nov 2026): a tag or an upload is NOT shipped. A version moves to "## Done ... RELEASED" only when
 docs/release/store-truth.json (the 6-hourly machine read of Google Play, store-truth.yml) shows it live; until then it
 stays here, marked "tagged, not live yet". A release run's last step prints what each Play track really holds.
+- iPhone release blocker (20 Dec): set tick did not take in ios-rest-alert-closed (run 50267464113, TF-104 family); needs a proven verdict with a picture or a re-run before any iPhone release.
 
 ### 0.79.0, phone + watch (APPROVED: his "release", 15 Nov 2026 ~22:20 IST, R-592; 16 Nov: "Take best decisions
 yourself to release whatever is pending", R-594b). What's new written (apps/mobile/src/lib/whatsNew.ts, entry 0.79.0
