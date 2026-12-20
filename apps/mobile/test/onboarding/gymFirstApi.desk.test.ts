@@ -258,6 +258,21 @@ describe('Try again after the ask: a fresh read every tap (design E9, F400)', ()
     expect(useGymFirst.getState()).toMatchObject({ comeBack: 'deskWait', notYet: true, reading: false });
     expect(COME_BACK_WORDS.deskNotYet).toBe('The desk has not replied yet. You will see it here as soon as they do.');
   });
+  it("1b proof find (21 Dec 2026): the app coming back by itself keeps the first words; only a tap shows the not-yet line", async () => {
+    onCard({ left: 'desk' });
+    useGymFirst.setState({ comeBack: 'asked', notYet: false });
+    // Android's notification question closes: the app comes to the front and reads once.
+    await readComeBack('appFront');
+    expect(seen.reads).toBe(1);
+    expect(useGymFirst.getState()).toMatchObject({ comeBack: 'deskWait', notYet: false, reading: false });
+    // She taps "Refresh": now the not-yet line answers her tap.
+    await readComeBack('tap');
+    expect(useGymFirst.getState()).toMatchObject({ comeBack: 'deskWait', notYet: true });
+    // Negative: a later trip to the front after her tap does not take the not-yet line away.
+    await readComeBack('appFront');
+    expect(useGymFirst.getState().notYet).toBe(true);
+    expect(seen.reads).toBe(3);
+  });
   it('declined -> the declined view; offline -> the offline line', async () => {
     seen.read = 'declined' satisfies Read;
     onCard({ left: 'desk' });
