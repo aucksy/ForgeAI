@@ -385,6 +385,21 @@ def missing(pattern: str, corpus: str) -> list[str]:
     return best or []
 
 
+CODE_EXT = (".ts", ".tsx", ".js", ".jsx", ".kt", ".java", ".swift")
+
+
+def shown_text(name: str, txt: str) -> str:
+    """PURE. R-1099 (TF-174, 20 Dec 2026): the text of a source file that can reach a screen. Code comments are
+    never shown, and an old What's new note that names a button in quotes ('Tap "Start empty workout" ...') is no
+    proof the button is still there, so neither counts."""
+    if name.lower().endswith(CODE_EXT):
+        txt = re.sub(r"/\*[\s\S]*?\*/", " ", txt)
+        txt = re.sub(r"(?m)^\s*//.*$", " ", txt)
+    if name == "whatsNew.ts":
+        txt = re.sub(r'"[^"\n]{1,80}"', " ", txt)
+    return txt
+
+
 def read_corpus(flows_text: list[str]) -> str:
     texts: list[str] = []
     for d in CORPUS_DIRS:
@@ -396,7 +411,7 @@ def read_corpus(flows_text: list[str]) -> str:
                 if p.name == "catalogData.ts":
                     # R-1099 12a A6.1: the catalog's search aliases are never shown as names: they do not count.
                     txt = re.sub(r'"aliases":\s*\[[^\]]*\],?', "", txt)
-                texts.append(txt)
+                texts.append(shown_text(p.name, txt))
     # Test data the phone-test scripts plant (gym people, replies, files) is shown by the app, so it counts.
     for p in list(QA.glob("*.sh")) + list(QA.glob("*.py")):
         texts.append(p.read_text(encoding="utf-8", errors="replace"))

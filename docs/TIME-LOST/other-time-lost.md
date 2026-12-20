@@ -9,6 +9,10 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
   lab step left the Workout tab scrolled, so the next lab step could not see Next (fixed a18752427); F438's pick flow
   uf438a is behind its new pick screen (fix owed by the F438 chat). The app was right; See folders passed.
 - Real bug seen again: F443 "profile photo: start check failed" in unight (known, Planned on the tracker).
+- Process (TF-174, qa-device 50528974433): my lab-only re-run did not use --no-affected, so it also ran the 99 parts the
+  branch touches on one phone until the 330-minute limit cancelled it (run 50514276689 did the same). No owner time; about
+  5.5 hours of cloud phone each. Fix: lab re-runs use qa_dispatch.py --no-affected '<why>'. That shard did find five old
+  checks that still want "Start empty workout" (F438 removed it); sent to the F438 chat.
 - Process: 3 pushes to the combined branch each started a Preview build that would replace his test app file; I
   cancelled all 3 (50513729934, 50514197707, 50528544131), a few minutes each. The main chat holds every rebuild
   until the proof passes. Two pushes were first refused as behind main (R-1099) and once for a merge subject with no
@@ -323,3 +327,8 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - Runs on lab/f438-routines-first, owner profile: 50472007128 (about 36 min, text 1.3) and 50474855941 (text 1.0, started before the fault was seen; stops at the same line). Round 1 of target 2.
 - Cause: the new runner part's helper `lab_tab_shots` read its optional 2nd word as "$2"; the runner runs with unset words as errors, so the call with one word stopped the whole run ("line 3516: $2: unbound variable") after the first picture. Gap type RUNNER-SCRIPT-NOT-RUN-LOCALLY (bash -n checks only the syntax; no local run of a new part). Fixed in 843c469d5 ("${2:-}").
 - Re-run: 50475988189 (text 1.0, the set he sees) and 50476003295 (text 1.3 check).
+
+## 20 Dec 2026 - main CI red from my fault-log rows (testing chat, F406)
+- Run: 50563005933 on main (ci.yml, step "Test-fault log rows are valid (R-928)"); red about 1 h for every chat until 00d5891ac.
+- Cause: rows TF-170 to TF-173 had a cause not in CAUSES, no run id, and a fix that was not a commit. I ran `test_faults.py check` before the push, but it reads origin/main by default, not the working copy, so it printed ok. Gap type CHECKER-READS-WRONG-COPY.
+- Fix: rows fixed in 00d5891ac; always run `check --ref WORKTREE`. Fix to the stage (12d): the push check runs `test_faults.py check --ref WORKTREE` whenever docs/qa/test-faults.jsonl changes.

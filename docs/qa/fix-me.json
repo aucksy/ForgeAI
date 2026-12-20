@@ -18,7 +18,8 @@
    "green_dates": [
     "2026-12-17",
     "2026-12-18",
-    "2026-12-19"
+    "2026-12-19",
+    "2026-12-20"
    ],
    "last_flaky_at": "2026-12-17T22:12:33Z"
   },
@@ -37,7 +38,8 @@
    "group": null,
    "green_dates": [
     "2026-12-18",
-    "2026-12-19"
+    "2026-12-19",
+    "2026-12-20"
    ],
    "last_flaky_at": "2026-12-18T09:18:50Z"
   },
@@ -56,7 +58,8 @@
    "group": null,
    "green_dates": [
     "2026-12-18",
-    "2026-12-19"
+    "2026-12-19",
+    "2026-12-20"
    ],
    "last_flaky_at": "2026-12-18T11:55:14Z"
   },
@@ -74,7 +77,8 @@
    "why": "FLAKY r526-uat.spec.mjs > R526-4 phone: the bottom bar stays, the ring on More, More in the same groups, the page fits 390 px",
    "group": null,
    "green_dates": [
-    "2026-12-19"
+    "2026-12-19",
+    "2026-12-20"
    ],
    "last_flaky_at": "2026-12-19T13:24:54Z"
   },
@@ -86,15 +90,16 @@
    "first_seen": "2026-12-19",
    "last_seen": "2026-12-19",
    "runs": [
-    50533310226
+    50533310226,
+    50553516721
    ],
    "sha": "2e4f69e3de0345d5526d993f97ab7665c738b625",
    "why": "FLAKY newdots-uat.spec.mjs > F198 before the day, the desk and the demo gym: no dots",
    "group": null,
    "green_dates": [
-    "2026-12-19"
+    "2026-12-20"
    ],
-   "last_flaky_at": "2026-12-19T20:02:42Z"
+   "last_flaky_at": "2026-12-19T23:25:06Z"
   },
   {
    "kind": "panel",
@@ -110,7 +115,8 @@
    "why": "FLAKY r448-uat.spec.mjs > R448-3 Verify with WhatsApp: coming back to the page > phone: the message says to come back; back on the page \"Checking your number\u2026\" and no send look; 20 s later what to do",
    "group": null,
    "green_dates": [
-    "2026-12-19"
+    "2026-12-19",
+    "2026-12-20"
    ],
    "last_flaky_at": "2026-12-19T20:02:42Z"
   }
@@ -891,6 +897,39 @@
    "sha": "3bc73053dd2c8f0f448ac4c113c6461dcc29168e",
    "green_after": true,
    "why": "uat-rel-r1023-c-offline: UNKNOWN: wanted id 'join-quiet': not on the saved screen, nor after scrolling; the screen shows 'No internet. Try again when you're on...', 'Try again', 'Not your gym? Other w"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r673-b-met-typed.yaml",
+   "part": "u673",
+   "date": "2026-12-19",
+   "run": 50550751173,
+   "red_run": 50550751173,
+   "sha": "f85d5148a7c2ac8a1fec4701915221b42d74488c",
+   "green_after": true,
+   "why": "uat-rel-r673-b-met-typed: UNKNOWN: wanted text '${FIND}': not on the saved screen, nor after scrolling; the screen shows 'Workout complete', 'Saved to your history.', 'Kg lifted', '2,810 kg', 'Lighter"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-r1014-declined.yaml",
+   "part": "u1014",
+   "date": "2026-12-19",
+   "run": 50550762470,
+   "red_run": 50550762470,
+   "sha": "f85d5148a7c2ac8a1fec4701915221b42d74488c",
+   "green_after": true,
+   "why": "uat-r1014-declined: UNKNOWN: wanted text '^No internet\\..*': not on the saved screen, nor after scrolling; the screen shows 'QA Test Gym', 'Pay at the desk', 'Shop', 'My gym', 'Ranking'"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r1023-c-offline.yaml",
+   "part": "u1023",
+   "date": "2026-12-19",
+   "run": 50550762470,
+   "red_run": 50550762470,
+   "sha": "f85d5148a7c2ac8a1fec4701915221b42d74488c",
+   "green_after": true,
+   "why": "uat-rel-r1023-c-offline: UNKNOWN: wanted id 'join-quiet': not on the saved screen, nor after scrolling; the screen shows 'No internet. Try again when you're on...', 'Try again', 'Not your gym? Other w"
   }
  ],
  "nights": [
@@ -913,7 +952,9 @@
   49954327954,
   50267790351,
   50411572886,
-  50411591019
+  50411591019,
+  50550751173,
+  50550762470
  ],
  "read": {
   "iphone": [
@@ -939,7 +980,10 @@
    "50469340793.1",
    "50521922802.1",
    "50521924333.1",
-   "50521921255.1"
+   "50521921255.1",
+   "50557013528.1",
+   "50557012173.1",
+   "50557010326.1"
   ],
   "panel": [
    "49937445087.1",
@@ -1367,7 +1411,18 @@
    "50540067836.1",
    "50540072431.1",
    "50540539749.1",
-   "50540543666.1"
+   "50540543666.1",
+   "50553266699.1",
+   "50553516721.1",
+   "50556930399.1",
+   "50559291446.1",
+   "50561609671.1",
+   "50562931078.1",
+   "50563005933.1",
+   "50564019709.1",
+   "50564240707.1",
+   "50564304258.1",
+   "50564622222.1"
   ]
  }
 }

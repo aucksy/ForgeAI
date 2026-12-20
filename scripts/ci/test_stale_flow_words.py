@@ -98,5 +98,25 @@ class Reading(unittest.TestCase):
         self.assertEqual(used, {"Gone words here"})
 
 
+class ShownText(unittest.TestCase):
+    # R-1099 (TF-174, 20 Dec 2026): F438 removed "Start empty workout", but the words stayed in code comments and in
+    # an old What's new note that names the button in quotes, so 5 old parts that look for it passed this check.
+    def test_comments_do_not_count(self):
+        src = '/**\n * Below it, the old "+ Start empty workout" row\n */\n// Start empty workout went here\n<Text>Pick a body part</Text>\n'
+        c = s.corpus_words([s.shown_text("workout.tsx", src)])
+        self.assertFalse(s.present("start empty workout", c))
+        self.assertTrue(s.present("pick a body part", c))
+
+    def test_a_url_in_a_string_is_kept(self):
+        c = s.corpus_words([s.shown_text("a.ts", "const u = 'https://mettleup.fit'; const t = 'Open help';\n")])
+        self.assertTrue(s.present("open help", c))
+
+    def test_whats_new_quotes_of_old_buttons_do_not_count(self):
+        src = "      { text: 'Tap \"Start empty workout\" to get the exercises of your last one.' },\n"
+        c = s.corpus_words([s.shown_text("whatsNew.ts", src)])
+        self.assertFalse(s.present("start empty workout", c))
+        self.assertTrue(s.present("to get the exercises of your last one", c))
+
+
 if __name__ == "__main__":
     unittest.main()
