@@ -17,10 +17,13 @@ appId: com.mettleup.app
           centerElement: true
           timeout: 15000
           optional: true
+      # Only a SHUT row is tapped: an open row shows its tiles under it, and a tap would shut it.
       - runFlow:
           when:
             visible:
               id: "body-part-closed"
+            notVisible:
+              id: "body-part-chest"
           commands:
             - tapOn:
                 id: "body-part-closed"

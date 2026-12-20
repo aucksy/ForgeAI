@@ -1215,6 +1215,17 @@ appId: com.mettleup.app
           env:
             FIND: 'Which body parts do you want to train\?|^Train by body part$'
       - takeScreenshot: rel-f438a-l1-light-blue-card
+      # Run 50562368548 (WRONG_TEST): after (j) the member has 1 routine, so plan B draws the closed "Train by body
+      # part" row on a tab drawn anew; open it before the tiles are looked for.
+      - runFlow:
+          when:
+            visible:
+              id: "body-part-closed"
+            notVisible:
+              id: "body-part-chest"
+          commands:
+            - tapOn:
+                id: "body-part-closed"
       - runFlow:
           file: sub-see-id.yaml
           env:
