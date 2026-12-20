@@ -428,6 +428,23 @@ class Matches(unittest.TestCase):
     def test_another_maestro_does_not_match(self):
         self.assertFalse(T.matches(self.REC, ["a", "b"], "c0ffee123456", "2.0.11"))
 
+    # lean-enforce decision 0 (20 Dec 2026, run 50570535760): a whole Android record counts on the blobs of the
+    # branch's own changed tool files and the Maestro pin, so a rebase that brings in only other files keeps it
+    WHOLE = dict(REC, test="whole-android", kind="whole-android")
+
+    def test_a_whole_record_counts_across_a_rebase_with_a_new_change_key(self):
+        self.assertTrue(T.matches(self.WHOLE, ["a", "b"], "0123456789ab", "2.0.10"))
+
+    def test_a_whole_record_stops_counting_when_a_tool_file_of_the_branch_changed(self):
+        self.assertFalse(T.matches(self.WHOLE, ["a", "x"], "0123456789ab", "2.0.10"))
+
+    def test_a_whole_record_needs_its_file_ids_and_maestro(self):
+        self.assertFalse(T.matches(dict(self.WHOLE, file_ids=[]), [], "0123456789ab", "2.0.10"))
+        self.assertFalse(T.matches(self.WHOLE, ["a", "b"], "0123456789ab", "2.0.11"))
+
+    def test_a_flow_record_still_needs_its_change_key(self):
+        self.assertFalse(T.matches(dict(self.REC, kind="android"), ["a", "b"], "0123456789ab", "2.0.10"))
+
     def test_one_other_file_id_does_not_match(self):
         self.assertFalse(T.matches(self.REC, ["a", "x"], "c0ffee123456", "2.0.10"))
 

@@ -152,6 +152,20 @@ class Gate(unittest.TestCase):
         self.records += [self.rec("whole-android", "whole-android", p, wids) for p in ("owner", "default")]
         self.assertEqual(self.check(), ([], 0))
 
+    def test_rebase_keeps_whole_tryout_12a(self):
+        # lean-enforce decision 0, his case (run 50570535760, 20 Dec 2026): the whole records were made at an older
+        # change key (df74446f24f1); a rebase that brought in only other files kept the tool blobs, so they count
+        whole = ["apps/mobile/qa/sub-a.yaml"]
+        self.plan = plan(whole_android=True, whole_files=whole)
+        wids = self.ids("whole-android", "whole-android", whole)
+        self.records = [self.rec("whole-android", "whole-android", p, wids, change_key="df74446f24f1")
+                        for p in ("owner", "default")]
+        self.assertEqual(self.check(), ([], 0))
+        # main changed a whole-run file of the branch: its blob differs, so a new whole try-out is needed
+        self.records = [self.rec("whole-android", "whole-android", p, ["another blob"], change_key="df74446f24f1")
+                        for p in ("owner", "default")]
+        self.assertEqual(self.check(), ([TRY_OUT.format("whole Android run in try-out mode")], 7))
+
     def test_an_iphone_changed_flow_names_its_file(self):
         self.plan = plan(ios_trials=["ios-x"], ios_flows=[IOS])
         self.assertEqual(self.check(), ([TRY_OUT.format("ios-x.yaml")], 7))
@@ -295,6 +309,15 @@ class Words(unittest.TestCase):
                          "held: faulty version: uf438a went red as a test fault in run 5")
         self.assertEqual(G.topic_of("land/pick-x"), "pick-x")
         self.assertEqual(G.topic_of("preview/a/b"), "a/b")
+
+    def test_a_full_ref_names_its_lab_branch(self):
+        # lean-enforce decision 0 (b): the refusal said "lab/heads/land/r1099-12a-gate" for a full ref
+        self.assertEqual(G.short_ref("refs/heads/land/r1099-12a-gate"), "land/r1099-12a-gate")
+        self.assertEqual(G.short_ref("land/x"), "land/x")
+        self.assertEqual(G.topic_of("refs/heads/land/r1099-12a-gate"), "r1099-12a-gate")
+        line = G.refusal("try-out", "whole Android run in try-out mode", G.topic_of("refs/heads/land/r1099-12a-gate"))
+        self.assertIn("Push this branch to lab/r1099-12a-gate and wait", line)
+        self.assertNotIn("heads", line)
 
     def test_preview_ok(self):
         self.assertTrue(G.preview_ok('Preview yes: "looks good" (2026-12-19 10:00)', False))

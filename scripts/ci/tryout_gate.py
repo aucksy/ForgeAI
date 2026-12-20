@@ -163,8 +163,15 @@ def refusal(kind: str, name: str, topic: str = "", run: str = "", family: str = 
     raise ValueError(f"unknown refusal kind {kind}")
 
 
+def short_ref(ref: str) -> str:
+    """PURE (lean-enforce decision 0 b). The branch name of a full ref: refs/heads/land/x -> land/x."""
+    return ref[len("refs/heads/"):] if ref.startswith("refs/heads/") else ref
+
+
 def topic_of(ref: str) -> str:
-    """PURE. The text after the first `/` (land/pick-x -> pick-x); a ref with no `/` is its own topic."""
+    """PURE. The text after the first `/` of the branch name (land/pick-x and refs/heads/land/pick-x -> pick-x); a
+    name with no `/` is its own topic."""
+    ref = short_ref(ref)
     return ref.split("/", 1)[1] if "/" in ref else ref
 
 

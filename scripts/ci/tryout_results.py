@@ -178,7 +178,13 @@ def maestro_pin_at(rev: str | None = None, root: str = ROOT) -> str:
 def matches(rec: dict, file_ids: list, change_key: str, maestro: str) -> bool:
     """PURE (task 4.2 b). A record counts for this push exactly when its file ids, a NON-EMPTY change key and the
     Maestro version are equal. app_key, image and runtime stay on the record for information only (review find 4: they
-    cannot be worked out off a runner, and "latest" runner images flip during GitHub's rollouts)."""
+    cannot be worked out off a runner, and "latest" runner images flip during GitHub's rollouts).
+    lean-enforce decision 0 (20 Dec 2026, run 50570535760): a whole Android record counts on its file ids (the blobs of
+    the phone-tool files and shared sub-flows in the branch's own diff from its merge-base) and the Maestro pin, not on
+    the change key: a rebase that brings in only files the branch did not change keeps it (a rebase fix in any other
+    file of the branch gives a new change key), and a main change to one of those files changes its blob."""
+    if rec.get("kind") == "whole-android":
+        return bool(file_ids) and list(rec.get("file_ids") or []) == list(file_ids) and rec.get("maestro") == maestro
     return (list(rec.get("file_ids") or []) == list(file_ids) and change_key != ""
             and rec.get("change_key") == change_key and rec.get("maestro") == maestro)
 

@@ -186,6 +186,12 @@ class DispatchGates(unittest.TestCase):
         self.assertEqual(self.plan_calls, [])
         self.assertEqual(len(self.posts), 1)
 
+    def test_a_full_ref_reads_like_its_short_name(self):
+        # lean-enforce decision 0 (b): "refs/heads/main" is main, "refs/heads/lab/x" is a try-out
+        self.assertFalse(qd.gated("refs/heads/main"))
+        self.assertFalse(qd.gated("refs/heads/lab/x"))
+        self.assertTrue(qd.gated("refs/heads/land/x"))
+
     def test_a_lab_round_is_not_gated(self):
         code, out = self.run_main("--ref", "lab/x", "--only", "uf438a")
         self.assertEqual(code, 0, out)

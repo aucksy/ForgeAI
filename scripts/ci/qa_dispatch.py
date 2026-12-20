@@ -148,8 +148,11 @@ def _gate_git(root, *args):
 
 def gated(ref):
     """PURE. Whether a shared run on `ref` goes through the try-out gate: not main, a release branch, a v* tag, or a
-    lab/ or try/ ref (a try-out run itself, tryout_runs.is_tryout)."""
+    lab/ or try/ ref (a try-out run itself, tryout_runs.is_tryout). A full ref reads like its branch name
+    (lean-enforce decision 0 b: refs/heads/main is main)."""
     import land
+    import tryout_gate as tg
+    ref = tg.short_ref(ref)
     return not (ref == "main" or land.is_release_branch(ref) or re.match(r"^v\d", ref)
                 or tryout_runs.is_tryout({"head_branch": ref}))
 
@@ -249,10 +252,11 @@ def ios_main(a, head, pg):
 def preview_stop(ref, head, pg, away=AWAY):
     """12a A4.8: the refusal (exit 9) for a preview/ ref whose tasks.md at head holds no "Preview yes:" line, else
     None. A missing tasks.md counts as no line."""
+    import tryout_gate as tg
+    ref = tg.short_ref(ref)
     if not ref.startswith("preview/"):
         return None
     import base64
-    import tryout_gate as tg
     cid = tg.topic_of(ref)
     try:
         c = pg.api(f"/repos/{pg.REPO}/contents/openspec/changes/{urllib.parse.quote(cid)}/tasks.md?ref={head}")
@@ -265,6 +269,8 @@ def preview_stop(ref, head, pg, away=AWAY):
 def gate_stop(ref, head, scope, root=None):
     """12a A4.1/A4.5: (lines, exit) of the try-out gate for a shared run of `scope` on `ref` at `head`: ([], 0) when
     clean or not gated; 8 faulty version, 10 no clean try-out, 1 when git or the store cannot be read (fail closed)."""
+    import tryout_gate as tg
+    ref = tg.short_ref(ref)
     if not gated(ref):
         return [], 0
     import tryout_gate as tg
