@@ -37,6 +37,13 @@ appId: com.mettleup.app
       # The chip reads "Side shoulders · 4" (the line above it says "Tap a muscle for its sets"; run 46464272269).
       FIND: 'Side shoulders · 4'
 - takeScreenshot: rel-r728-01-charts-side-shoulder-note
+# TF-184 (run 50570535760, owner phone): at his display size the why line sits under the Strength score chart, far
+# below the side-shoulder chips. sub-find's 15 s look down stopped at the chart, just above the line, and then it
+# looked up. So walk down to the line first. Time limit 45 s: 3 times the 15 s that reached the chart.
+- scrollUntilVisible:
+    element: 'Down from \d+ at the end of \w+: Deadlift is now part of the score, and body weight went up from 80 kg to 84 kg\.'
+    direction: DOWN
+    timeout: 45000
 - runFlow:
     file: sub-find.yaml
     env:
