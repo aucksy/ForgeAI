@@ -18,7 +18,8 @@
    "green_dates": [
     "2026-12-17",
     "2026-12-18",
-    "2026-12-19"
+    "2026-12-19",
+    "2026-12-20"
    ],
    "last_flaky_at": "2026-12-17T22:12:33Z"
   },
@@ -37,7 +38,8 @@
    "group": null,
    "green_dates": [
     "2026-12-18",
-    "2026-12-19"
+    "2026-12-19",
+    "2026-12-20"
    ],
    "last_flaky_at": "2026-12-18T09:18:50Z"
   },
@@ -56,7 +58,8 @@
    "group": null,
    "green_dates": [
     "2026-12-18",
-    "2026-12-19"
+    "2026-12-19",
+    "2026-12-20"
    ],
    "last_flaky_at": "2026-12-18T11:55:14Z"
   },
@@ -74,7 +77,8 @@
    "why": "FLAKY r526-uat.spec.mjs > R526-4 phone: the bottom bar stays, the ring on More, More in the same groups, the page fits 390 px",
    "group": null,
    "green_dates": [
-    "2026-12-19"
+    "2026-12-19",
+    "2026-12-20"
    ],
    "last_flaky_at": "2026-12-19T13:24:54Z"
   },
@@ -86,15 +90,16 @@
    "first_seen": "2026-12-19",
    "last_seen": "2026-12-19",
    "runs": [
-    50533310226
+    50533310226,
+    50553516721
    ],
    "sha": "2e4f69e3de0345d5526d993f97ab7665c738b625",
    "why": "FLAKY newdots-uat.spec.mjs > F198 before the day, the desk and the demo gym: no dots",
    "group": null,
    "green_dates": [
-    "2026-12-19"
+    "2026-12-20"
    ],
-   "last_flaky_at": "2026-12-19T20:02:42Z"
+   "last_flaky_at": "2026-12-19T23:25:06Z"
   },
   {
    "kind": "panel",
@@ -110,7 +115,8 @@
    "why": "FLAKY r448-uat.spec.mjs > R448-3 Verify with WhatsApp: coming back to the page > phone: the message says to come back; back on the page \"Checking your number\u2026\" and no send look; 20 s later what to do",
    "group": null,
    "green_dates": [
-    "2026-12-19"
+    "2026-12-19",
+    "2026-12-20"
    ],
    "last_flaky_at": "2026-12-19T20:02:42Z"
   }
@@ -939,7 +945,8 @@
    "50469340793.1",
    "50521922802.1",
    "50521924333.1",
-   "50521921255.1"
+   "50521921255.1",
+   "50557013528.1"
   ],
   "panel": [
    "49937445087.1",
@@ -1367,7 +1374,12 @@
    "50540067836.1",
    "50540072431.1",
    "50540539749.1",
-   "50540543666.1"
+   "50540543666.1",
+   "50553266699.1",
+   "50553516721.1",
+   "50556930399.1",
+   "50559291446.1",
+   "50561609671.1"
   ]
  }
 }
