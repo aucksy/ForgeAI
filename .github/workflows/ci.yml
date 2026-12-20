@@ -240,6 +240,7 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_tryout_gate.py'
           python3 -m unittest discover -s scripts/ci -p 'test_faulty_versions.py'
           python3 -m unittest discover -s scripts/ci -p 'test_dispatch_gates.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_dispatch_ios.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tool_pins.py'
           python3 -m unittest discover -s scripts/ci -p 'test_versions_note.py'
           python3 scripts/ci/selector_check.py --all
