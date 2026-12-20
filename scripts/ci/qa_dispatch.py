@@ -20,6 +20,11 @@ changed since its commit (re-run the fixed parts as a partial instead; --whole-b
 7 = R-1099 (owner, 19 Dec 2026: "why was the old test cases used?"): the branch is behind main in its test or check
 files, or behind the branch it was made from (a lab/ branch cut from preview/ before a fix landed there): it would
 test OLD tests or OLD code. The refusal gives the merge commands. --behind-ok '<reason>' overrides.
+8 = R-1099 12a A4.5: a test version that went red as a test fault (fix the test, try it out on lab/, then run it).
+9 = R-1099 12a A4.8: a preview/ ref before his Preview yes in openspec/changes/<id>/tasks.md at head.
+10 = R-1099 12a A4.1: a new, changed or affected test has no clean try-out at this version (the design's "exit 7";
+7 was already the behind-main refusal above, so the try-out refusal is 10). Not gated: main (nothing new), release
+branches, v* tags, and lab/ and try/ refs (those runs are try-outs themselves and never count in any gate).
 A partial run also runs, next to the named parts, every part that uses what the branch changed (qa-device.yml);
 --no-affected '<reason>' (a re-run of one fixed part) runs only the named parts.
 Token: GITHUB_TOKEN, else `git credential fill`. Self-test: test_release_speed.py, test_behind_main.py.
@@ -38,6 +43,11 @@ sys.path.insert(0, HERE)
 import tryout_runs  # noqa: E402  R-1099 12a A4.7: a try-out run is never a twin
 
 RUNNING = ("queued", "in_progress", "waiting", "requested", "pending")
+EXIT_TRYOUT = 10  # 12a A4.1 (7 is the behind-main refusal of 19 Dec 2026)
+GATE_ROOT = None  # the git checkout the try-out gate reads (None = this repository)
+# 12a task 4.5 decision: this script cannot see his away flag (it lives in the chat's settings, not in the repo or on
+# a runner), so it always reads "not away": only a "Preview yes:" line opens a preview/ shared run.
+AWAY = False
 
 
 def run_key(title):
@@ -124,6 +134,54 @@ def behind_stop(ref, head, behind_ok="", git=None):
     return bm.refusal(ref, stale, gaps)
 
 
+def _gate_git(root, *args):
+    import subprocess
+    r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if r.returncode:
+        raise RuntimeError(f"git {' '.join(args)}: {(r.stderr or '').strip()[-200:]}")
+    return r.stdout.strip()
+
+
+def gated(ref):
+    """PURE. Whether a shared run on `ref` goes through the try-out gate: not main, a release branch, a v* tag, or a
+    lab/ or try/ ref (a try-out run itself, tryout_runs.is_tryout)."""
+    import land
+    return not (ref == "main" or land.is_release_branch(ref) or re.match(r"^v\d", ref)
+                or tryout_runs.is_tryout({"head_branch": ref}))
+
+
+def preview_stop(ref, head, pg, away=AWAY):
+    """12a A4.8: the refusal (exit 9) for a preview/ ref whose tasks.md at head holds no "Preview yes:" line, else
+    None. A missing tasks.md counts as no line."""
+    if not ref.startswith("preview/"):
+        return None
+    import base64
+    import tryout_gate as tg
+    cid = tg.topic_of(ref)
+    try:
+        c = pg.api(f"/repos/{pg.REPO}/contents/openspec/changes/{urllib.parse.quote(cid)}/tasks.md?ref={head}")
+        text = base64.b64decode(c.get("content") or "").decode("utf-8", "replace")
+    except Exception:  # noqa: BLE001 - no file = no line
+        text = ""
+    return None if tg.preview_ok(text, away) else tg.refusal("preview", "", cid)
+
+
+def gate_stop(ref, head, scope, root=None):
+    """12a A4.1/A4.5: (lines, exit) of the try-out gate for a shared run of `scope` on `ref` at `head`: ([], 0) when
+    clean or not gated; 8 faulty version, 10 no clean try-out, 1 when git or the store cannot be read (fail closed)."""
+    if not gated(ref):
+        return [], 0
+    import tryout_gate as tg
+    root = root or GATE_ROOT or tg.ROOT
+    try:
+        _gate_git(root, "fetch", "--no-tags", "--quiet", "origin", "main", ref)
+        base = _gate_git(root, "merge-base", "origin/main", head)
+    except Exception as e:  # noqa: BLE001
+        return [f"cannot read try-out results: {e}"], 1
+    lines, code = tg.check(base, head, scope, ref=ref, root=root)
+    return lines, (EXIT_TRYOUT if code == 7 else code)
+
+
 def main(argv=None):
     import phone_gate as pg
     import release_preflight as rp
@@ -156,6 +214,14 @@ def main(argv=None):
     if stop:
         print(stop)
         return 7
+    pv = preview_stop(a.ref, head, pg)
+    if pv:
+        print(pv)
+        return 9
+    lines, code = gate_stop(a.ref, head, "android:" + ",".join(p for p in re.split(r"[,\s]+", a.only) if p))
+    if code:
+        print("\n".join(lines))
+        return code
     if a.no_affected and a.only:
         a.only = f"{a.only} noaffected"
         print(f"Only the named parts run (--no-affected: {a.no_affected})")
