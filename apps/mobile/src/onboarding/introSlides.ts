@@ -60,8 +60,8 @@ export const INTRO_SLIDES: Record<IntroKey, IntroSlide> = {
   beat: {
     key: 'beat',
     eyebrow: 'Consistent progress requires accurate tracking.',
-    title: 'Beat your last workout',
-    body: 'Log every set. Our own progression engine gives each set a target, a little above last time. Progressive overload, done for you.',
+    title: 'Beat your previous workout',
+    body: 'Log every set. Our own progression engine gives each set a target, a little above your previous workout. Progressive overload, done for you.',
   },
   watch: {
     key: 'watch',
@@ -92,7 +92,7 @@ export const BEAT_CARD = {
   example: 'Example',
   setHead: 'SET',
   previousHead: 'PREVIOUS',
-  targetHead: "TODAY'S TARGET",
+  targetHead: 'TARGET',
   rows: [
     { set: 1, previous: '60 kg × 10', target: '60 kg × 10', plus: null },
     { set: 2, previous: '60 kg × 8', target: '60 kg × 9', plus: '+1' },

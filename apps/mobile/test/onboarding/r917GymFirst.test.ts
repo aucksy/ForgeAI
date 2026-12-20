@@ -155,7 +155,7 @@ describe('R-917 Play code survives install (R-912 folded in)', () => {
 });
 
 describe('R-917 Must NOT see (source checks)', () => {
-  it('no intro slides "Beat your last workout" / "Your gym, in your pocket" in the start order', () => {
+  it('no intro slides "Beat your previous workout" / "Your gym, in your pocket" in the start order', () => {
     const src = read('onboarding/introSlides.ts');
     expect(src).not.toMatch(/INTRO_SLIDES\.beat,/);
     expect(src).not.toMatch(/INTRO_SLIDES\.gym\]/);

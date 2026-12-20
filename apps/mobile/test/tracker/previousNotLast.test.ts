@@ -55,3 +55,84 @@ describe('R-1111: member screens say "Previous", never "Last", for a workout', (
     expect(lastWords(sample)).toEqual(['Last: ${tinyDateWithYear(d, today)}', 'Last trained 3 days ago.']);
   });
 });
+
+/**
+ * R-1112 (20 Dec 2026): the rest of the family. Lowercase "last time / last workout / last session" and
+ * "your last ${...}" in member strings; and in the 3 engine coach files (owner yes, 20 Dec 2026) no "today",
+ * "session" or "volume". Comments and console.log lines are skipped; `${...}` is taken out before the word scans.
+ */
+function strings(src: string): string[] {
+  const out: string[] = [];
+  for (const line of src.split('\n')) {
+    const t = line.trim();
+    if (t.startsWith('//') || t.startsWith('*') || t.startsWith('/*') || t.includes('console.log(')) continue;
+    for (const m of line.matchAll(/'([^'\n]*)'|"([^"\n]*)"|`([^`]*)`/g)) out.push(m[1] ?? m[2] ?? m[3] ?? '');
+  }
+  return out;
+}
+const noExpr = (s: string) => s.replace(/\$\{[^}]*\}/g, ' ');
+
+function familyWords(src: string): string[] {
+  // An AI words rule that names the old words ('never "last time"') is not a member line.
+  return strings(src).filter(
+    (s) =>
+      !/never "last/.test(s) &&
+      (/(?:\byour|·) last \$\{/.test(s) || /\blast (?:time|workouts?|session|on|done)\b/.test(noExpr(s))),
+  );
+}
+
+function engineWords(src: string): string[] {
+  return strings(src)
+    .map(noExpr)
+    .filter((s) => /\b(?:today|sessions?|volume)\b/i.test(s) && !/of protein to go today/.test(s));
+}
+
+const FAMILY = [
+  'src/app/calendar.tsx',
+  'src/app/routines/[id].tsx',
+  'src/onboarding/introSlides.ts',
+  'src/tracker/components/RoutineImportSteps.tsx',
+  'src/tracker/components/WorkoutRoutines.tsx',
+  'src/tracker/engine/progressTop.ts',
+  'src/tracker/engine/progression.ts',
+  'src/tracker/services/coachNote.ts',
+  'src/tracker/services/shareText.ts',
+  'src/db/seed/chat.ts',
+  'src/engine/overload.ts',
+  'src/engine/insights.ts',
+  'src/engine/recovery.ts',
+];
+const ENGINE = ['src/engine/overload.ts', 'src/engine/insights.ts', 'src/engine/recovery.ts'];
+
+describe('R-1112: the rest of the "last workout" family says "previous"', () => {
+  it.each(FAMILY)('%s has no "last time / last workout / your last ${...}" in a member string', (file) => {
+    expect(familyWords(read(file))).toEqual([]);
+  });
+
+  it.each(ENGINE)('%s coach lines say "workout", never "today", "session" or "volume"', (file) => {
+    expect(engineWords(read(file))).toEqual([]);
+  });
+
+  it('a long break says "since your previous" and "Your previous ... was ... weeks ago"', () => {
+    const src = read('src/tracker/engine/progression.ts');
+    expect(src.match(/weeks since your previous \$\{name\}\./g)?.length).toBe(3);
+    expect(src.match(/`Your previous \$\{name\} was \$\{weeks\} weeks ago\./g)?.length).toBe(2);
+  });
+
+  it('the weekly coach line keeps "up N%" (volumeService reads the line by its number)', () => {
+    expect(read('src/engine/insights.ts')).toContain('`Weight lifted this week is up ${pct}% from the week before');
+  });
+
+  it('negative: the scans flag old lines and leave time windows and food alone', () => {
+    const sample = [
+      "const a = `${n} weeks since your last ${lift}.`;",
+      "const b = 'Session banked today.';",
+      'const c = `Not done in the last ${rangeDays} days · previous: ${dayText(x, today)}`;',
+      'const d = `Still ${g} g of protein to go today — build your next meals around it.`;',
+      "const e = 'Solid 60 kg × 8 last time.';",
+      '// "your last workout" in a comment',
+    ].join('\n');
+    expect(familyWords(sample)).toEqual(['${n} weeks since your last ${lift}.', 'Solid 60 kg × 8 last time.']);
+    expect(engineWords(sample)).toEqual(['Session banked today.']);
+  });
+});

@@ -374,7 +374,7 @@ function useStepsBody({ app, workouts, link, onClose, backRef }: StepsProps, out
       <TickRow
         key={r.title}
         label={r.title}
-        sub={link ? `${r.exercises.length} exercise${r.exercises.length === 1 ? '' : 's'}` : `${r.uses} workouts · last ${when(r.lastISO)}`}
+        sub={link ? `${r.exercises.length} exercise${r.exercises.length === 1 ? '' : 's'}` : `${r.uses} workout${r.uses === 1 ? '' : 's'} · most recent: ${when(r.lastISO)}`}
         ticked={keep.has(r.title)}
         onPress={() => toggleRoutine(r.title)}
       />
@@ -474,7 +474,7 @@ function useStepsBody({ app, workouts, link, onClose, backRef }: StepsProps, out
           <Text style={CAPTION()}>
             {link
               ? 'As saved in Hevy. Untick anything you don’t want.'
-              : `From your last ${r.title} (${when(r.lastISO)}). Untick anything that is not in this routine.`}
+              : `From your most recent ${r.title} (${when(r.lastISO)}). Untick anything that is not in this routine.`}
           </Text>
         </View>
         <Card>
@@ -493,7 +493,7 @@ function useStepsBody({ app, workouts, link, onClose, backRef }: StepsProps, out
                 <TickRow
                   key={rowKey(e)}
                   label={shownName(e.title)}
-                  sub={`last ${when(e.lastISO)} · ${setsText(e)}`}
+                  sub={`Most recent: ${when(e.lastISO)} · ${setsText(e)}`}
                   ticked={t.has(rowKey(e))}
                   onPress={() => toggleExercise(r.title, rowKey(e))}
                 />

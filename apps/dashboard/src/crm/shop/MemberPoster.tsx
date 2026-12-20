@@ -1,6 +1,6 @@
 /**
  * R-1053 (owner pick 14 Dec 2026, "Choice 2: Ember"): the gym's front-desk QR poster for members.
- * An orange top with the gym's name and "Beat your last workout.", the real workout screen and the watch's
+ * An orange top with the gym's name and "Beat your previous workout.", the real workout screen and the watch's
  * "Rest over" screen (one picture: /brand/poster-devices.png, drawn from the approved board), the QR and
  * the reasons to scan. Only TRUE claims (mettleup-marketing claims check):
  *  - "See how busy the gym is" shows only when the gym has Busy machines switched on (the member app's own rule).
@@ -35,8 +35,8 @@ export function memberPosterWords(o: { gymName: string; joinCode: string; link: 
   return {
     gymName: o.gymName.trim() || 'Our gym',
     tagline: 'Free app for our members',
-    headline: 'Beat your last workout.',
-    sub: 'Know what you did last to beat it today.',
+    headline: 'Beat your previous workout.',
+    sub: 'See what you did in your previous workout, then beat it.',
     scan: 'Scan to join',
     steps: 'Scan · Get the app · Tap Join',
     perks,

@@ -1004,7 +1004,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       'On the Workout tab, the "Muscles ready today" card names the muscles still resting from the workouts you logged. Tap it to open "Ready today": the body map shows each muscle as Ready (green), Almost ready (amber) or Still resting (red). Tap a muscle to see when it is ready. ' +
       'It uses only the workouts you logged; sleep and soreness are not counted. ' +
-      'Tap "Quick workout for the time you have". Pick the time, what to train (the most rested parts are picked for you) and your equipment. The app picks the exercises, with your weights from last time. Tap "Start this workout".',
+      'Tap "Quick workout for the time you have". Pick the time, what to train (the most rested parts are picked for you) and your equipment. The app picks the exercises, with your weights from your previous workouts. Tap "Start this workout".',
     screens: ['apps/mobile/src/app/ready.tsx', 'apps/mobile/src/app/quick.tsx'],
   },
   {

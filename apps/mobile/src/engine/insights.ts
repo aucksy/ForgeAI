@@ -37,8 +37,8 @@ export function buildInsight(d: {
   if (Math.abs(weeklyVolumeDeltaPct) >= 10) {
     const pct = Math.round(Math.abs(weeklyVolumeDeltaPct));
     return weeklyVolumeDeltaPct > 0
-      ? `Weekly volume is up ${pct}% on last week — earn it back with sleep and protein.`
-      : `Volume is ${pct}% down on last week — ${todayTrained ? "tomorrow's" : "today's"} session is the comeback.`;
+      ? `Weight lifted this week is up ${pct}% from the week before — recover well with sleep and protein.`
+      : `Weight lifted this week is down ${pct}% from the week before — ${todayTrained ? "tomorrow's workout" : 'your next workout'} is your comeback.`;
   }
 
   if (streakWeeks >= 2) {
@@ -46,6 +46,6 @@ export function buildInsight(d: {
   }
 
   return todayTrained
-    ? 'Work is done for today — recovery is where the growth happens.'
-    : 'Nothing logged yet today — even a short session keeps the momentum alive.';
+    ? 'Workout done — rest well so your muscles can grow.'
+    : 'Your next workout is waiting — even a short one keeps you moving forward.';
 }

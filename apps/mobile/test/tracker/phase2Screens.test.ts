@@ -79,7 +79,7 @@ describe('Home: volume by the one rule, and the insight that talks about it', ()
     expect(withPhase2Volume(raw(pr), [{ volumeKg: 1 }, { volumeKg: 5 }], null, '2026-10-06').insight).toBe(pr);
     const protein = "You're only 20 g away from your protein goal — one scoop of whey closes it.";
     expect(withPhase2Volume(raw(protein), [{ volumeKg: 1 }, { volumeKg: 5 }], null, '2026-10-06').insight).toBe(protein);
-    const volumeLine = 'Weekly volume is up 12% on last week — earn it back with sleep and protein.';
+    const volumeLine = 'Weight lifted this week is up 12% from the week before — recover well with sleep and protein.';
     expect(withPhase2Volume(raw(volumeLine), [{ volumeKg: 100 }, { volumeKg: 100 }], null, '2026-10-06').insight).not.toBe(volumeLine);
   });
   it('review (Phase 3, D10): the insight counts the lifts that beat a best by the one record rule', () => {
