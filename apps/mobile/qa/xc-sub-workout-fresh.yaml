@@ -35,12 +35,11 @@ appId: com.mettleup.app
           commands:
             - tapOn:
                 id: "body-part-closed"
-            # The opened card scrolls itself so its 2 buttons show (F438 10.11); run 50578950882 (7 routines) saw
-            # that scroll stop short, so this step scrolls to them.
-            - scrollUntilVisible:
-                element: "Start empty workout"
-                centerElement: true
-                timeout: 15000
+            # in-view: the opened card scrolls itself so its 2 buttons show (F438 10.11, 10.12). This CHECKS that and
+            # never scrolls for the app: run 50578950882 (TF-181) saw the scroll stop short at 7 routines.
+            - extendedWaitUntil:
+                visible: "Start empty workout"
+                timeout: 10000
 # 0.78.0 round (15 Nov 2026), as sub-workout-fresh.yaml since 4 Nov: cards above "Up next" (the "New in this
 # version" card after an update) can push the button below the edge.
 - runFlow:
@@ -81,10 +80,10 @@ appId: com.mettleup.app
           commands:
             - tapOn:
                 id: "body-part-closed"
-            - scrollUntilVisible:
-                element: "Start empty workout"
-                centerElement: true
-                timeout: 15000
+            # in-view: the opened card scrolls itself so its 2 buttons show (F438 10.12); checked, never helped
+            - extendedWaitUntil:
+                visible: "Start empty workout"
+                timeout: 10000
 - runFlow:
     file: xc-sub-find.yaml
     env:

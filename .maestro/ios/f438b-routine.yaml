@@ -130,15 +130,13 @@ appId: com.mettleup.app
 - waitForAnimationToEnd:
     timeout: 3000
 - takeScreenshot: f438b-a0-after-tick
-# iPhone (try-out 50579614474, picture step-833): the number keyboard stayed open after the tick, with no "Done"
-# above it, and covered "Finish workout"; the tap hit the keyboard. Close the keyboard first.
-- runFlow:
-    when:
-      visible: "^Done$"
-    commands:
-      - tapOn: "^Done$"
-- hideKeyboard:
-    optional: true
+# iPhone (try-out 50579614474, picture step-833; TF-183): the number keyboard stayed open after the tick and covered
+# "Finish workout". A tick now closes it (SetRow onTick). This CHECKS that, and never closes it for the app: an open
+# keyboard here is the app fault coming back (the keyboard's own layout is "UIKeyboardLayoutStar ...").
+- extendedWaitUntil:
+    notVisible:
+      id: "UIKeyboardLayoutStar.*"
+    timeout: 5000
 - runFlow: ../../apps/mobile/qa/sub-finish.yaml
 - tapOn:
     text: "^Finish workout$"
@@ -315,15 +313,13 @@ appId: com.mettleup.app
     text: "Skip rest"
     optional: true
     waitToSettleTimeoutMs: 300
-# iPhone (try-out 50579614474, picture step-833): the number keyboard stayed open after the tick, with no "Done"
-# above it, and covered "Finish workout"; the tap hit the keyboard. Close the keyboard first.
-- runFlow:
-    when:
-      visible: "^Done$"
-    commands:
-      - tapOn: "^Done$"
-- hideKeyboard:
-    optional: true
+# iPhone (try-out 50579614474, picture step-833; TF-183): the number keyboard stayed open after the tick and covered
+# "Finish workout". A tick now closes it (SetRow onTick). This CHECKS that, and never closes it for the app: an open
+# keyboard here is the app fault coming back (the keyboard's own layout is "UIKeyboardLayoutStar ...").
+- extendedWaitUntil:
+    notVisible:
+      id: "UIKeyboardLayoutStar.*"
+    timeout: 5000
 - runFlow: ../../apps/mobile/qa/sub-finish.yaml
 - tapOn:
     text: "^Finish workout$"
@@ -424,15 +420,13 @@ appId: com.mettleup.app
     text: "Skip rest"
     optional: true
     waitToSettleTimeoutMs: 300
-# iPhone (try-out 50579614474, picture step-833): the number keyboard stayed open after the tick, with no "Done"
-# above it, and covered "Finish workout"; the tap hit the keyboard. Close the keyboard first.
-- runFlow:
-    when:
-      visible: "^Done$"
-    commands:
-      - tapOn: "^Done$"
-- hideKeyboard:
-    optional: true
+# iPhone (try-out 50579614474, picture step-833; TF-183): the number keyboard stayed open after the tick and covered
+# "Finish workout". A tick now closes it (SetRow onTick). This CHECKS that, and never closes it for the app: an open
+# keyboard here is the app fault coming back (the keyboard's own layout is "UIKeyboardLayoutStar ...").
+- extendedWaitUntil:
+    notVisible:
+      id: "UIKeyboardLayoutStar.*"
+    timeout: 5000
 - runFlow: ../../apps/mobile/qa/sub-finish.yaml
 - tapOn:
     text: "^Finish workout$"

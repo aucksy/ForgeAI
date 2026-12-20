@@ -40,9 +40,8 @@ appId: com.mettleup.app
           commands:
             - tapOn:
                 id: "body-part-closed"
-            # The opened card scrolls itself so its 2 buttons show (F438 10.11). Run 50578950882 (LINK2, 7 routines):
-            # that scroll stopped short and the buttons were cut at the edge, so this shared step scrolls to them.
-            - scrollUntilVisible:
-                element: "Start empty workout"
-                centerElement: true
-                timeout: 15000
+            # in-view: the opened card scrolls itself so its 2 buttons show (F438 10.11, 10.12). This CHECKS that and
+            # never scrolls for the app: run 50578950882 (TF-181) saw the scroll stop short at 7 routines.
+            - extendedWaitUntil:
+                visible: "Start empty workout"
+                timeout: 10000

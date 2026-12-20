@@ -3550,14 +3550,41 @@ part_ulabtab() {
   log "LAB TAB: phone night mode was '$was'; set to dark: $(adb shell cmd uimode night | tr -d '\r')"
   gate_flow ulabtab_seed gate-demo.yaml || { adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1; status=1; return 1; }
   uat_flow ulabtab_setup uat-lab-f438-tab.yaml -e STEP=setup || rc=1
+  # F438 10.12 (TF-181): right after the row opens, before anything scrolls, both buttons must be WHOLE on screen.
+  # A button cut at the list's edge reports a shorter box, so each must be at least 44 dp tall (both are 48-50 dp).
+  lab_buttons_whole() {  # $1 = tag
+    local dump="$OUT/lab-buttons-$1.xml" dens
+    timeout 15 adb shell uiautomator dump /sdcard/lab-buttons.xml >/dev/null 2>&1; adb pull /sdcard/lab-buttons.xml "$dump" >/dev/null 2>&1
+    dens=$(adb shell wm density | tr -d '\r' | grep -oE '[0-9]+' | tail -1)
+    if python3 - "$dump" "${dens:-420}" <<'PYEOF'
+import re, sys
+xml = open(sys.argv[1], encoding='utf-8', errors='replace').read()
+dp = int(sys.argv[2]) / 160
+bad = []
+for rid in ('body-part-start-empty', 'body-part-next'):
+    m = re.search(r'resource-id="' + rid + r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+    if not m:
+        bad.append(rid + ' not on screen')
+        continue
+    h = (int(m.group(4)) - int(m.group(2))) / dp
+    print(f'{rid}: {h:.0f} dp tall')
+    if h < 44:
+        bad.append(f'{rid} cut at the edge ({h:.0f} dp of about 50)')
+if bad:
+    print('; '.join(bad))
+    sys.exit(1)
+PYEOF
+    then log "LAB TAB $1: both buttons whole after the row opened"
+    else log "LAB TAB $1 FAILED: the opened card's buttons are not whole on screen (F438 10.12, TF-181; $dump)"; return 1; fi
+  }
   lab_tab_shots() {  # $1 = tag; pictures at his size, then at 360 x 640
     uat_flow ulabtab_$1 uat-lab-f438-tab.yaml -e STEP=shot -e TAG=$1-800 || rc=1
-    [ "${2:-}" = open ] && { uat_flow ulabtab_$1o uat-lab-f438-tab.yaml -e STEP=open -e TAG=$1-800 || rc=1; }
+    [ "${2:-}" = open ] && { uat_flow ulabtab_$1o uat-lab-f438-tab.yaml -e STEP=open -e TAG=$1-800 || rc=1; lab_buttons_whole $1-800 || rc=1; uat_flow ulabtab_$1oc uat-lab-f438-tab.yaml -e STEP=close || rc=1; }
     adb shell wm size 1080x1920 >/dev/null 2>&1 || true
     log "LAB TAB $1 small: screen $(adb shell wm size | tr -d '\r' | tail -1), density $(adb shell wm density | tr -d '\r' | tail -1)"
     sleep 3
     uat_flow ulabtab_$1s uat-lab-f438-tab.yaml -e STEP=shot -e TAG=$1-640 || rc=1
-    [ "${2:-}" = open ] && { uat_flow ulabtab_$1so uat-lab-f438-tab.yaml -e STEP=open -e TAG=$1-640 || rc=1; }
+    [ "${2:-}" = open ] && { uat_flow ulabtab_$1so uat-lab-f438-tab.yaml -e STEP=open -e TAG=$1-640 || rc=1; lab_buttons_whole $1-640 || rc=1; uat_flow ulabtab_$1soc uat-lab-f438-tab.yaml -e STEP=close || rc=1; }
     adb shell wm size reset >/dev/null 2>&1 || true
     sleep 3
   }
