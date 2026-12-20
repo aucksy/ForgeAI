@@ -1007,6 +1007,17 @@
    "sha": "5475f699d240f3060995fa8c62c4f22ed71f39da",
    "green_after": true,
    "why": "FLAKY ios-r1060-door-light (group gym)"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-r1014-declined.yaml",
+   "part": "u1014",
+   "date": "2026-12-20",
+   "run": 50648660915,
+   "red_run": 50648660915,
+   "sha": "05771d0373f6e92267df4dbb4a8397999068adb9",
+   "green_after": true,
+   "why": "uat-r1014-declined: UNKNOWN: wanted text '^No internet\\..*': not on the saved screen, nor after scrolling; the screen shows 'QA Test Gym', 'Pay at the desk', 'Shop', 'My gym', 'Ranking'"
   }
  ],
  "nights": [
