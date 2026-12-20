@@ -1,0 +1,262 @@
+[
+ {
+  "test": ".maestro/ios/tryout-samples/bad.yaml",
+  "kind": "ios",
+  "profile": "big",
+  "verdict": "2 faults found, first at step T2 (one), line 5",
+  "faults": 2,
+  "first_step": "T2",
+  "file_ids": [
+   "9625f100fab037658a534494c44b9a7e9798dea4"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-code",
+  "sha": "79a37515d056505d822f1464f33cbf22e7999321",
+  "run_id": 50557563678,
+  "round": 1,
+  "minutes": {
+   "build": 1.3,
+   "setup": 0.4,
+   "tests": 58.8,
+   "wait": 4.5
+  },
+  "date": "2026-12-20"
+ },
+ {
+  "test": ".maestro/ios/tryout-samples/bad.yaml",
+  "kind": "ios",
+  "profile": "small",
+  "verdict": "2 faults found, first at step T2 (one), line 5",
+  "faults": 2,
+  "first_step": "T2",
+  "file_ids": [
+   "9625f100fab037658a534494c44b9a7e9798dea4"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-code",
+  "sha": "79a37515d056505d822f1464f33cbf22e7999321",
+  "run_id": 50557563678,
+  "round": 1,
+  "minutes": {
+   "build": 1.3,
+   "setup": 0.4,
+   "tests": 58.8,
+   "wait": 4.5
+  },
+  "date": "2026-12-20"
+ },
+ {
+  "test": ".maestro/ios/tryout-samples/good.yaml",
+  "kind": "ios",
+  "profile": "big",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "7dc38e83a88de3c196fd78e5a6cf5dc998ff418b"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-code",
+  "sha": "79a37515d056505d822f1464f33cbf22e7999321",
+  "run_id": 50557563678,
+  "round": 1,
+  "minutes": {
+   "build": 1.3,
+   "setup": 0.4,
+   "tests": 58.8,
+   "wait": 4.5
+  },
+  "date": "2026-12-20"
+ },
+ {
+  "test": ".maestro/ios/tryout-samples/good.yaml",
+  "kind": "ios",
+  "profile": "small",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "7dc38e83a88de3c196fd78e5a6cf5dc998ff418b"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-code",
+  "sha": "79a37515d056505d822f1464f33cbf22e7999321",
+  "run_id": 50557563678,
+  "round": 1,
+  "minutes": {
+   "build": 1.3,
+   "setup": 0.4,
+   "tests": 58.8,
+   "wait": 4.5
+  },
+  "date": "2026-12-20"
+ },
+ {
+  "test": "apps/mobile/qa/tryout-samples/bad.yaml",
+  "kind": "android",
+  "profile": "default",
+  "verdict": "2 faults found, first at step T2 (one), line 5",
+  "faults": 2,
+  "first_step": "T2",
+  "file_ids": [
+   "9625f100fab037658a534494c44b9a7e9798dea4"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-code",
+  "sha": "79a37515d056505d822f1464f33cbf22e7999321",
+  "run_id": 50557563678,
+  "round": 1,
+  "minutes": {
+   "build": 1.3,
+   "setup": 0.4,
+   "tests": 58.8,
+   "wait": 4.5
+  },
+  "date": "2026-12-20"
+ },
+ {
+  "test": "apps/mobile/qa/tryout-samples/bad.yaml",
+  "kind": "android",
+  "profile": "owner",
+  "verdict": "2 faults found, first at step T2 (one), line 5",
+  "faults": 2,
+  "first_step": "T2",
+  "file_ids": [
+   "9625f100fab037658a534494c44b9a7e9798dea4"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-code",
+  "sha": "79a37515d056505d822f1464f33cbf22e7999321",
+  "run_id": 50557563678,
+  "round": 1,
+  "minutes": {
+   "build": 1.3,
+   "setup": 0.4,
+   "tests": 58.8,
+   "wait": 4.5
+  },
+  "date": "2026-12-20"
+ },
+ {
+  "test": "apps/mobile/qa/tryout-samples/good.yaml",
+  "kind": "android",
+  "profile": "default",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "7dc38e83a88de3c196fd78e5a6cf5dc998ff418b"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-code",
+  "sha": "79a37515d056505d822f1464f33cbf22e7999321",
+  "run_id": 50557563678,
+  "round": 1,
+  "minutes": {
+   "build": 1.3,
+   "setup": 0.4,
+   "tests": 58.8,
+   "wait": 4.5
+  },
+  "date": "2026-12-20"
+ },
+ {
+  "test": "apps/mobile/qa/tryout-samples/good.yaml",
+  "kind": "android",
+  "profile": "owner",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "7dc38e83a88de3c196fd78e5a6cf5dc998ff418b"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-code",
+  "sha": "79a37515d056505d822f1464f33cbf22e7999321",
+  "run_id": 50557563678,
+  "round": 1,
+  "minutes": {
+   "build": 1.3,
+   "setup": 0.4,
+   "tests": 58.8,
+   "wait": 4.5
+  },
+  "date": "2026-12-20"
+ },
+ {
+  "test": "scripts/ci/tryout_samples/panel/bad.sample.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "2 failing",
+  "faults": 2,
+  "first_step": "",
+  "file_ids": [
+   "ed524b7502283261bc03634a560a3f2d2e2646fc"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-code",
+  "sha": "79a37515d056505d822f1464f33cbf22e7999321",
+  "run_id": 50557563678,
+  "round": 1,
+  "minutes": {
+   "build": 1.3,
+   "setup": 0.4,
+   "tests": 58.8,
+   "wait": 4.5
+  },
+  "date": "2026-12-20"
+ },
+ {
+  "test": "scripts/ci/tryout_samples/panel/good.sample.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "083fa008c99ab08e8888277d3f1830b7fbaafa65"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/tryout-code",
+  "sha": "79a37515d056505d822f1464f33cbf22e7999321",
+  "run_id": 50557563678,
+  "round": 1,
+  "minutes": {
+   "build": 1.3,
+   "setup": 0.4,
+   "tests": 58.8,
+   "wait": 4.5
+  },
+  "date": "2026-12-20"
+ }
+]
