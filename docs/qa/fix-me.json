@@ -965,6 +965,17 @@
    "sha": "248e3a690728faec0df6dcf742654106f97baf9d",
    "green_after": true,
    "why": "uat-r1014-declined: UNKNOWN: wanted text '^No internet\\..*': not on the saved screen, nor after scrolling; the screen shows 'QA Test Gym', 'Pay at the desk', 'Shop', 'My gym', 'Ranking'"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-r1014-declined.yaml",
+   "part": null,
+   "date": "2026-12-20",
+   "run": 50589016455,
+   "red_run": 50589016455,
+   "sha": "248e3a690728faec0df6dcf742654106f97baf9d",
+   "green_after": true,
+   "why": "[qa] PART UATR1014O FAILED (uat-r1014-declined.yaml: part-uatr1014o.log, uatr1014o-failed.png, uatr1014o-hierarchy.json)"
   }
  ],
  "nights": [
