@@ -20,6 +20,8 @@ appId: com.mettleup.app
     centerElement: true
     timeout: 15000
     optional: true
+# F438 plan B (TF-174): with saved routines, "Start empty workout" is inside the closed "Train by body part" row.
+- runFlow: sub-open-body-row.yaml
 # 4 Nov 2026: cards above "Up next" (the sign-in card) can push the button below the edge.
 - runFlow:
     when:

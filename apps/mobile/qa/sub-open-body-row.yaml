@@ -1,0 +1,30 @@
+# Sub-flow (called with runFlow; not a part of its own): on the Workout tab with NO workout open, make
+# "Start empty workout" reachable. F438 plan B (TF-174, runs 50528974433 / 50514276689): a member with saved
+# routines sees them first, and "Start empty workout" (shown as "Empty workout") sits inside the closed
+# "Train by body part" row. This opens that row once. A tab with the button already in view, a workout open
+# ("Resume workout"), or no closed row (a new member, the slim card) skips it.
+#   - runFlow: sub-open-body-row.yaml
+appId: com.mettleup.app
+---
+- runFlow:
+    when:
+      notVisible: "Start empty workout|Resume workout"
+    commands:
+      # below: the closed row sits under the routines and the New routine / Find a plan buttons
+      - scrollUntilVisible:
+          element:
+            id: "body-part-closed"
+          centerElement: true
+          timeout: 15000
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              id: "body-part-closed"
+          commands:
+            - tapOn:
+                id: "body-part-closed"
+            # in-view: the opened card scrolls itself so its 2 buttons show (F438 10.11)
+            - extendedWaitUntil:
+                visible: "Start empty workout"
+                timeout: 10000

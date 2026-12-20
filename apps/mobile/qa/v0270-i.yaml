@@ -503,6 +503,8 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Workout$"
     index: 0
+# F438 plan B (TF-174): with saved routines, "Start empty workout" is inside the closed "Train by body part" row.
+- runFlow: sub-open-body-row.yaml
 - scrollUntilVisible:
     element: "Start empty workout"
     centerElement: true
