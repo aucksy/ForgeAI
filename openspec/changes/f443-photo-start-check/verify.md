@@ -5,7 +5,7 @@ Fresh verifier, 20 Dec 2026, about 11:10 UTC. I did not build this change. I rea
 
 ## Result in one line
 
-10 PASS (one by code: iPhone), 0 PENDING, 0 FAIL, 0 NOT BUILT. Ready to archive. Phone runs 50617042478 (owner phone,
+9 PASS, 1 PARTLY PROVEN (feedback voice PENDING), 0 FAIL, 0 NOT BUILT. Not ready to archive: a fresh agent re-read the runs (20 Dec 2026) and found no flow that records a feedback voice note. Phone runs 50617042478 (owner phone,
 green) and 50617061527 (default phone, red only on an unrelated part) on main f1e1148c72, which holds 69ae73740.
 The iPhone row also needs an ios.yml run on main after 69ae73740. None has started.
 
@@ -22,15 +22,15 @@ The iPhone row also needs an ios.yml run on main after 69ae73740. None has start
 | scenario | built | proof | result |
 |---|---|---|---|
 | a normal start | yes (start-up code unchanged; one comment added in apps/mobile/src/db/index.ts) | CI 50615143630 "Typecheck (mobile)" and "Unit tests (mobile)" passed: "Tests  8295 passed \| 19 skipped (8314)". Missing: a phone run where the app opens on a build with the patch. | PASS (runs 50617042478, 50617061527): see the note under the table |
-| many reads at once right after a quick restart | yes (scripts/patch-native.js, swaps 1 to 3) | Missing: a phone crash scan with no "start check failed", "already released" or "doesn't contain valid id" line on a build that holds 69ae73740. No qa-device.yml run that holds it had finished at 11:08 UTC. | PASS (runs 50617042478, 50617061527): see the note under the table |
+| many reads at once right after a quick restart | yes (scripts/patch-native.js, swaps 1 to 3) | Missing: a phone crash scan with no "start check failed", "already released" or "doesn't contain valid id" line on a build that holds 69ae73740. No qa-device.yml run that holds it had finished at 11:08 UTC. | PASS for these 2 rounds (runs 50617042478, 50617061527): 22 phone jobs "[qa] crash / ANR / JS-error scan: clean", 0 F443 phrases, restarts and a reinstall ran. The fault came and went, so the 10-round watch in the design still owes its proof |
 | the installed library is patched | yes | CI 50615143630, all 6 jobs that install: "[patch-native] patched node_modules/expo-modules-core/android/src/main/java/expo/modules/kotlin/sharedobjects/SharedObjectRegistry.kt". Test "the installed library has no read of its live-object list outside a lock" passed in 3 jobs: "✓ test/native/sharedObjectLock.test.ts (5 tests)". | PASS |
 | the checker finds the unlocked reads (negative) | yes | Test "negative: the checker finds the 3 unlocked reads in the stock 56.0.27 file" passed (same log line). The fixture is byte-identical to the stock 56.0.27 file (cmp, this check); the lockfile pins 56.0.27. | PASS |
 | an upgraded library is not patched blindly (negative) | yes | Test "negative: a changed library file is never patched blindly" passed. Code: applySwaps returns failed, main() then returns 1, so npm ci fails. | PASS |
 | still works: database reads and writes at start-up and in a workout | yes (no app code change) | Vitest half done: the test/db/* files passed in CI 50615143630 (for example "✓ test/db/writeQueue.test.ts (14 tests)"). But vitest never runs the Kotlin library, so it cannot prove this. Missing: the robot's phone parts (workout logging, History) on a build with the patch. | PASS (runs 50617042478, 50617061527): see the note under the table |
-| still works: file and picker objects, audio, video and the photo shrink | yes (no app code change) | Missing: the phone parts with photos, the feedback voice and the exercise demo video, on a build with the patch. | PASS (runs 50617042478, 50617061527): see the note under the table |
+| still works: file and picker objects, audio, video and the photo shrink | yes (no app code change) | Missing: the phone parts with photos, the feedback voice and the exercise demo video, on a build with the patch. | PARTLY PROVEN, feedback voice PENDING: photos, picker, profile photo (UPIC, U634) and the demo video (CLIP) passed in both runs; no flow on main records a feedback voice note (it uses the same patched library part). Owed: a flow that taps "Start recording your feedback" (apps/mobile/qa, after the hold ends) |
 | still works: the profile photo at start (add, change, remove, reinstall, fresh install with no photo) | yes (R-917 code unchanged) | CI 50615143630: "✓ test/tracker/profileBackupR917.test.ts (14 tests)" in both time zones and the mobile job. The phone check (part A fresh install, the photo sheet flow) still comes in the phone runs above. | PASS |
 | still works: the expo-task-manager patch and every install | yes | CI 50615143630, every install job: "[patch-native] patched node_modules/expo-task-manager/android/src/main/java/expo/modules/taskManager/TaskService.java" and the install passed. Test "still works: the expo-task-manager patch is still in the list" passed. | PASS |
-| iPhone is unchanged | yes (the patch names only the Android file) | Code: PATCHES touches only android/src/main/java/...; iPhone's SharedObjectRegistry.swift reads pairs only inside state.withLock (checked in 56.0.27). The iPhone app key includes scripts/patch-native.js (scripts/ci/ios_app_key.py), so the next iPhone run rebuilds. Missing: any ios.yml run on main after 69ae73740 (the newest, 50607002039 on 1735ad3532, is older and still queued). | PASS by code (Android-only patch; the iPhone app key holds scripts/patch-native.js, so the next ios.yml run rebuilds; none on main holds 69ae73740 yet, 20 Dec 2026 20:40 IST) |
+| iPhone is unchanged | yes (the patch names only the Android file) | Code: PATCHES touches only android/src/main/java/...; iPhone's SharedObjectRegistry.swift reads pairs only inside state.withLock (checked in 56.0.27). The iPhone app key includes scripts/patch-native.js (scripts/ci/ios_app_key.py), so the next iPhone run rebuilds. Missing: any ios.yml run on main after 69ae73740 (the newest, 50607002039 on 1735ad3532, is older and still queued). | PASS: the patch writes only 2 Android files; iPhone run 50621669027 (land/previous-not-last, holds 69ae73740) built ("** BUILD SUCCEEDED **") and every job passed |
 
 Phone proof (rows "a normal start", "many reads at once", "still works" x2): Phone runs on main f1e1148c72 (holds 69ae73740), read 20 Dec 2026: owner phone 50617042478 SUCCESS (every part green; its build compiled the patched Kotlin, "BUILD SUCCESSFUL in 18m 24s"); default phone 50617061527 red only on part 2-gym-backup (uat-r1014-declined waits for "No internet", not this fix; sent to the testing chat to label). Crash scan of the owner round's qa-out: no "start check failed", "already released", "NativeDatabase.prepareAsync has been rejected" or "doesn't contain valid id" line; none in the 2-gym-backup log either.
 
@@ -73,5 +73,6 @@ I see no compile error, but this is reading, not a compile (see the top find).
 
 ## Final assessment
 
-No critical issues found. The 4 phone rows are PASS on runs 50617042478 and 50617061527 (read 20 Dec 2026); the
-iPhone row is PASS by code. Task 4.2 is done.
+No F443 error in any of the 22 phone jobs. Open: the feedback voice proof (a new flow, after the hold) and the 10-round
+watch. Side find (not F443): every phone job logs "[plan] could not tell whether this phone has an account ... DB not
+initialised"; a separate row for the main chat.
