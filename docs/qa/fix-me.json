@@ -92,7 +92,8 @@
    "runs": [
     50533310226,
     50553516721,
-    50579228631
+    50579228631,
+    50587343115
    ],
    "sha": "2e4f69e3de0345d5526d993f97ab7665c738b625",
    "why": "FLAKY newdots-uat.spec.mjs > F198 before the day, the desk and the demo gym: no dots",
@@ -100,7 +101,7 @@
    "green_dates": [
     "2026-12-20"
    ],
-   "last_flaky_at": "2026-12-20T04:09:02Z"
+   "last_flaky_at": "2026-12-20T05:43:06Z"
   },
   {
    "kind": "panel",
@@ -942,6 +943,17 @@
    "sha": "d597dae49e1029101db08b3e47f94b5d13d86d7d",
    "green_after": true,
    "why": "uat-rel-r1023-c-offline: UNKNOWN: wanted id 'join-quiet': not on the saved screen, nor after scrolling; the screen shows 'No internet. Try again when you're on...', 'Try again', 'Not your gym? Other w"
+  },
+  {
+   "kind": "iphone",
+   "flow": "ios-full-workout.yaml",
+   "part": "ios-full-workout",
+   "date": "2026-12-20",
+   "run": 50589018213,
+   "red_run": 50589018213,
+   "sha": "248e3a690728faec0df6dcf742654106f97baf9d",
+   "green_after": true,
+   "why": "FLAKY ios-full-workout (group workout)"
   }
  ],
  "nights": [
@@ -995,7 +1007,8 @@
    "50521921255.1",
    "50557013528.1",
    "50557012173.1",
-   "50557010326.1"
+   "50557010326.1",
+   "50589018213.1"
   ],
   "panel": [
    "49937445087.1",
@@ -1461,7 +1474,16 @@
    "50582798061.1",
    "50582801583.1",
    "50582805122.1",
-   "50583597636.1"
+   "50583597636.1",
+   "50586377345.1",
+   "50587343115.1",
+   "50587346199.1",
+   "50588374624.1",
+   "50588921791.1",
+   "50588950245.1",
+   "50589374999.1",
+   "50590724514.1",
+   "50592759949.1"
   ]
  }
 }
