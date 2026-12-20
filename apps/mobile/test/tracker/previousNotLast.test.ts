@@ -125,14 +125,14 @@ describe('R-1112: the rest of the "last workout" family says "previous"', () => 
 
   it('negative: the scans flag old lines and leave time windows and food alone', () => {
     const sample = [
-      "const a = `${n} weeks since your last ${lift}.`;",
+      "const a = `Hold your last ${hold} rep.`;",
       "const b = 'Session banked today.';",
       'const c = `Not done in the last ${rangeDays} days · previous: ${dayText(x, today)}`;',
       'const d = `Still ${g} g of protein to go today — build your next meals around it.`;',
       "const e = 'Solid 60 kg × 8 last time.';",
       '// "your last workout" in a comment',
     ].join('\n');
-    expect(familyWords(sample)).toEqual(['${n} weeks since your last ${lift}.', 'Solid 60 kg × 8 last time.']);
+    expect(familyWords(sample)).toEqual(['Hold your last ${hold} rep.', 'Solid 60 kg × 8 last time.']);
     expect(engineWords(sample)).toEqual(['Session banked today.']);
   });
 });
