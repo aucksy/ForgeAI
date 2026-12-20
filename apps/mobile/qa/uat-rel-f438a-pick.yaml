@@ -759,6 +759,16 @@ appId: com.mettleup.app
           env:
             FIND: "body-part-next"
       - takeScreenshot: rel-f438a-j4-slim-opened
+      # TF-189 (run 50655137858, step-835): after "Next" was brought on screen, the slim row sat at the top with its
+      # middle under the status bar (bounds y 25-194 px); the tap landed on the status bar and the card stayed open.
+      # The row is now brought toward the middle first (at the page top it stays where it is, below the title).
+      - scrollUntilVisible:
+          element:
+            id: "body-part-slim"
+          direction: UP
+          centerElement: true
+          timeout: 20000
+          optional: true
       - runFlow:
           file: sub-see-id.yaml
           env:

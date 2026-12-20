@@ -52,6 +52,13 @@ export interface FinishChoice {
 /** F438 part B: the line under the Name box when the sheet offers the save. */
 export const SAVE_CHOICE_LINE = 'Save these exercises as a routine to start them in one tap next time.';
 export const SAVE_AND_FINISH = 'Save as routine and finish';
+/**
+ * TF-189 (run 50655137858, U705, 252 x 360 dp split window, his text size): the pinned "Save routine and finish"
+ * wrapped to 3 lines (102 dp), the part that scrolls was left 72 dp tall and "Keep going" could not be reached.
+ * In a tight window only, the pinned button reads one short line; the title "Finish?" says the rest, and the full
+ * words stay spoken.
+ */
+export const SAVE_ROUTINE_TIGHT = 'Save routine';
 export const JUST_FINISH = 'Just finish';
 
 export interface FinishSheetProps {
@@ -224,7 +231,7 @@ export function FinishSheet({
         <View style={{ gap: space.sm }} onLayout={(e) => setFootW(Math.round(e.nativeEvent.layout.width))}>
           {saveChoice ? (
             <PrimaryButton
-              label={buttonLabel(saveLong, footW, fontScale)}
+              label={tight && !nothing ? SAVE_ROUTINE_TIGHT : buttonLabel(saveLong, footW, fontScale)}
               testID="finish-save-routine"
               accessibilityLabel={saveLong}
               icon="check"
