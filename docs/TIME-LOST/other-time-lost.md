@@ -327,3 +327,8 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - Runs on lab/f438-routines-first, owner profile: 50472007128 (about 36 min, text 1.3) and 50474855941 (text 1.0, started before the fault was seen; stops at the same line). Round 1 of target 2.
 - Cause: the new runner part's helper `lab_tab_shots` read its optional 2nd word as "$2"; the runner runs with unset words as errors, so the call with one word stopped the whole run ("line 3516: $2: unbound variable") after the first picture. Gap type RUNNER-SCRIPT-NOT-RUN-LOCALLY (bash -n checks only the syntax; no local run of a new part). Fixed in 843c469d5 ("${2:-}").
 - Re-run: 50475988189 (text 1.0, the set he sees) and 50476003295 (text 1.3 check).
+
+## 20 Dec 2026 - main CI red from my fault-log rows (testing chat, F406)
+- Run: 50563005933 on main (ci.yml, step "Test-fault log rows are valid (R-928)"); red about 1 h for every chat until 00d5891ac.
+- Cause: rows TF-170 to TF-173 had a cause not in CAUSES, no run id, and a fix that was not a commit. I ran `test_faults.py check` before the push, but it reads origin/main by default, not the working copy, so it printed ok. Gap type CHECKER-READS-WRONG-COPY.
+- Fix: rows fixed in 00d5891ac; always run `check --ref WORKTREE`. Fix to the stage (12d): the push check runs `test_faults.py check --ref WORKTREE` whenever docs/qa/test-faults.jsonl changes.
