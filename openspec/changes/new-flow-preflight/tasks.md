@@ -1048,8 +1048,9 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       `npx vitest run --root ../../scripts/ci/tryout_samples --config ../../scripts/ci/tryout_samples/...`, and
       vitest reads --config from --root ("Could not resolve .../scripts/scripts/ci/tryout_samples/
       vitest.samples.config.ts"). Clear bug, fixed: the config path is "$GITHUB_WORKSPACE/scripts/ci/tryout_samples/
-      vitest.samples.config.ts" (test_tryout_workflow.py test_the_lane_samples red first b5c80c902, green 279cfa9cd
-      on land/r1099-12a-journeys-only; cherry-picked onto lab/tryout-code for round 2). Round 2 and the
+      vitest.samples.config.ts" (test_tryout_workflow.py test_the_lane_samples red first b5c80c902, green 279cfa9cd;
+      on the gate branch these are f2d717627 and e076cf91a on land/r1099-12a-gate; cherry-picked onto
+      lab/tryout-code as e574adc2b and 914f25b75). Round 2 is the push of 914f25b75 (20 Dec 2026). Round 2 and the
       tryout-proof.test.ts push are still open.
 
 - [ ] 2.9 Replays of the code selection rows through tryout_plan.py: TF-016, TF-028, TF-060, TF-081, TF-094; proof:
@@ -1079,14 +1080,23 @@ replay table: A3 saves minutes, it stops no faulty red).
         (readFileSync of 'app/session/add-exercise.tsx' and 'src/app/library/new.tsx'), which the import scanner did
         not count. Fix: tryout_imports.reached also counts a test file's own string that names an existing source
         file next to the test, under the app or under app/src (not followed further). test_tryout_imports.py 3 new
-        cases, 2 red first (fd16d1e0f), green after (99ab80c60). Re-run of TF-028 with the fix: still to do.
+        cases, 2 red first (fd16d1e0f), green after (99ab80c60). Re-run with the fix (20 Dec 2026, scripts of
+        land/r1099-12a-gate 8b77f5b8b): 23 files, code.unit 55 tests: r705NarrowWindow.test.ts and
+        exerciseFormChoices.test.ts PRESENT.
       - TF-060: F 0bbc2f56d (R-946 admin Help box), 3 files: apps/dashboard/e2e/feedback.spec.mjs (which holds J30)
         is in code.panel; code.journeys is empty. J30 is a panel e2e journey, not a cross-role journey, so the
         panel spec is its place: present (read as the spec, not as code.journeys).
       - TF-081: F f0652bdbe (R-978 member form becomes steps), 18 files: code.journeys ["J1", "J5"], J4 ABSENT
         (xj-checkin.live.mjs, J4's admin spec, is in code.panel).
       - TF-094: F bb554049f (R-995 Sell steps), 11 files: code.journeys [], J4 ABSENT.
-      Stopped here as the task says: see "## Open from build" (17).
+      DECIDED (build chat, 20 Dec 2026, "## Open from build" (17) pick A, per the coordinator's brief): code_plan
+      adds every journey whose admin step's live spec (flows_to_check journey_map + admin_steps) is already in
+      code.panel. test_tryout_plan.py 3 new cases red first (5e9dc4949), green after (8b77f5b8b, 42 OK). Re-runs:
+      TF-081 (F f0652bdbe) code.journeys J1-J7, J4 PRESENT; TF-094 (F bb554049f) J1-J7, J4 PRESENT. Cost noted:
+      both pushes picked 125 and 128 panel specs (support.mjs and live.config.mjs match nearly every word), so every
+      journey whose spec is in that list joins: on such a push the round runs all 7 journeys in one qa-journeys
+      run. The safer side (more tests, try-out only, never a shared run); narrowing the panel spec pick is its own
+      card if the minutes matter. Ticked when land/r1099-12a-gate's CI is green.
 
 - [x] 3.1 One key script for both phones: new scripts/ci/app_key.py (design A3.1); proof: new test
       scripts/ci/test_app_key.py, red before, green after.
@@ -1426,6 +1436,9 @@ with no network.
       match; a different `maestro` does not match; one different file id does not match. Other cases:
       `faulty-add` then `load_records("faulty")` returns that record; `latest` then `latest_versions("android")`
       returns the file; a 31-day-old faulty file survives the clean-up.
+      Built 20 Dec 2026 (build chat, land/r1099-12a-gate): test_tryout_results.py red first (d03357370: 3 failures,
+      10 errors of 37), green after (48c5a527d, 37 OK). (e) live: `gh api repos/aucksy/ForgeAI/rulesets --jq
+      '.[].name'` prints "tryout-results kept" (ruleset id 30013968, 20 Dec 2026). Ticked when its land/ CI is green.
 
 - [ ] 4.3 The one gate module: new scripts/ci/tryout_gate.py (design A4.1, A4.8 `preview_ok`); proof: new test
       scripts/ci/test_tryout_gate.py, red before, green after.
@@ -1508,6 +1521,14 @@ with no network.
       8.2 After his "looks good": ... writes `Preview yes: ...`` and for a bare `Preview yes:`; prepush with a
       raised store error returns [] and prints the exact words; prepush for ref `refs/heads/land/release-1.4.0`
       whose diff changes apps/mobile/app.json and a flow with no record returns [] and never calls `plan_for`.
+      Built 20 Dec 2026 (build chat, land/r1099-12a-gate): test_tryout_gate.py red first (de343f9a0,
+      ModuleNotFoundError), green after (64084a06f, 26 OK); ci.yml line added. Build choices (the safer side each
+      time): (1) the writer (tryout_results.py add) now records the Maestro pin read from
+      .github/actions/install-maestro/action.yml when no --maestro is given; qa-tryout.yml passes none, so before
+      this every phone record held maestro "" and could never match the gate's pin (2.14.0). (2) The gate keys a
+      code test with the writer's own function (tryout_results.code_inputs), so the gate and the writer can never
+      disagree on a code test's file ids. (3) The lane samples (paths holding /tryout-samples/) are never gate
+      entries: they prove the lane, not a change. Ticked when its land/ CI is green.
 
 - [ ] 4.4 Faulty versions: new scripts/ci/faulty_versions.py, scripts/ci/test_faults.py row field, scripts/ci/qa_label.py
       row suggestion, .github/workflows/qa-device.yml and ios.yml calls (design A4.5); proof: new test
@@ -1559,6 +1580,14 @@ with no network.
       since main records nothing (still works: an old main flow); an APP BUG label records nothing; `--tryout`
       records nothing; an iPhone red flow `ios-r1023-quiet-join` added on the branch records its file; `blob`
       prints 12 lower-case hex after `@`.
+      Built 20 Dec 2026 (build chat, land/r1099-12a-gate): red first (1e318f0ca: test_faulty_versions
+      ImportError, test_test_faults 1 failure, test_tryout_workflow 2 failures), green after (b5872b955:
+      test_faulty_versions 7 OK, test_test_faults 53 OK, test_tryout_workflow 39 OK); ci.yml line for
+      test_faulty_versions.py added. (d) NOT built, by design of the code as it is: qa_label.py prints no suggested
+      fault-log row today (it prints verdicts and a JSON of labels only; the fault-log row is written by the chat
+      that reads the red), so there is no row to gain a `tests` key. The `tests` field is still checked when a chat
+      writes it (part c), and faulty records come from the report step (part e), which is what the gate reads.
+      If qa_label.py ever prints a suggested row, it gains `tests` then. Ticked when its land/ CI is green.
 
 - [ ] 4.5 The dispatcher's gates, Android: scripts/ci/qa_dispatch.py exits 7, 8 and 9 (design A4.2, A4.8); proof:
       new test scripts/ci/test_dispatch_gates.py, red before, green after; test_release_speed.py unchanged and green.
@@ -1591,8 +1620,17 @@ with no network.
       lab/pick-exercises-by-body-part; the same with `Preview yes: "looks good" (2026-12-19 10:00)` goes on to the
       gate; `--nightly` on main (merge-base = head, empty plan) is never refused; `--check` with every gate
       passing prints today's OK line and posts nothing.
+      Built 20 Dec 2026 (build chat, land/r1099-12a-gate): test_dispatch_gates.py red first (f11904a35, 10 errors),
+      green after (f543c7263, 10 OK); test_release_speed, test_tryout_ignored, test_behind_main OK. DECISIONS:
+      (1) exit 7 was already taken (19 Dec 2026, R-1099 behind-main refusal, test_behind_main.py), so "no clean
+      try-out" exits 10; 8 and 9 as planned; tryout_gate.check still returns 7 and the dispatcher maps it. (2) Away
+      flag: the dispatcher cannot see it (it lives in the chat's settings, not in the repo or on a runner), so it
+      always reads "not away": only a `Preview yes:` line opens a preview/ shared run. (3) Not gated: main
+      (merge-base = head), land/release-*, v* tags, and lab/ and try/ refs (those runs are try-outs themselves and
+      never count, task 4.1). (4) The gate runs after the behind-main check; git or store errors exit 1 (fail
+      closed). Ticked when its land/ CI is green.
 
-- [ ] 4.6 R5 words in openspec/config.yaml (design A4.8 last bullet); proof: the two grep counts below print 1.
+- [x] 4.6 R5 words in openspec/config.yaml (design A4.8 last bullet); proof: the two grep counts below print 1.
       Made through the openspec skill (Skill `openspec`).
       Spec: "Shared phone runs on preview/ wait for his Preview yes" (scenario "the config words").
       (a) The tasks rule on the Preview gate (the line starting `- "Gate 'Preview: yes' (F408, his normal rule 17
@@ -1605,6 +1643,8 @@ with no network.
       Proof: `grep -c "the dispatcher refuses earlier shared runs" openspec/config.yaml` prints 1 and `grep -c
       "or start a shared phone run on preview/ before tasks.md holds" openspec/config.yaml` prints 1; and
       `openspec.cmd validate --all --strict` (PowerShell, Node on PATH) prints no new error.
+      Done 20 Dec 2026 (build chat, through the openspec skill): both greps print 1; validate --all --strict gives
+      "14 passed, 8 failed (22 items)" before and after the edit (the same 8 older changes and spec; no new error).
 
 - [ ] 4.7 The dispatcher starts iPhone runs: scripts/ci/qa_dispatch.py `--phone ios` (design A4.9); proof: new
       test scripts/ci/test_dispatch_ios.py, red before, green after; one real trial in task 9.1 (4).
@@ -1641,6 +1681,11 @@ with no network.
       ios-gate-qr,ios-r950` exits 1 naming ios-r950; a running run titled "iPhone trial only=ios-gate-qr [land
       0123456789ab]" at head exits 3; `--phone ios --profile owner` exits 1; preview/x with no Preview line exits
       9; an Android call with today's arguments posts the same dispatch as before (still works).
+      Built 20 Dec 2026 (build chat, land/r1099-12a-gate): test_dispatch_ios.py red first (987cf998d, 10 errors of
+      11; the Android case passes today), green after (9ed290b7e, 11 OK). DECISION: the names go to ios.yml
+      comma-joined, not space-joined: ios.yml's "Trial names" step deletes every space from `only` (`tr -d ' '`),
+      so "a b" would reach it as "ab". (e) grep: only docs/CLAUDE-NOTES.md (a past-run log) and docs/RELEASE.md
+      (ios-release.yml), nothing to change. One real trial stays with task 9.1 (4).
 
 - [ ] 4.8 The landing robot holds without clean try-outs: scripts/ci/land.py (design A4.3); proof: new test
       scripts/ci/test_land_tryout.py, red before, green after; the existing land tests unchanged and green.
@@ -1677,6 +1722,12 @@ with no network.
       scripts/ and docs/ files -> not held; a robot rebase with the same change key and a record from before the
       rebase -> not held; branch land/release-1.4.0 changing apps/mobile/app.json and a flow with no record -> not
       held and `robot_hold` never called (find 9).
+      Built 20 Dec 2026 (build chat, land/r1099-12a-gate): test_land_tryout.py red first (47274a710, 10 errors),
+      green after (5f3281661, 10 OK); test_land.py 154 OK. Build choices (the safer side each time): the hold is
+      asked once per robot run (cached by merge base and head: robot_hold plans in a worktree); a branch whose
+      phones verdict is "wait" with a try-out hold shows "held" with the line instead of phones_wait (its items
+      never start, so it would wait silently); test_land.py's F406 case now expects no item, and its setUpModule
+      stubs land.tryout_hold (its cases are about the robot's other rules; the hold has its own test file).
 
 - [ ] 4.9 The pre-push hook: scripts/ci/prepush_fast.py calls the gate (design A4.4); proof: 3 new cases in
       scripts/ci/test_prepush_fast.py.
@@ -1695,6 +1746,9 @@ with no network.
       Cases (tryout_gate.plan_for and the store patched): land/x with a new flow and no record returns 1 and prints
       the try-out refusal; preview/x with a new flow (phones out of scope) and clean code records returns 0;
       preview/x with a new unit test and no record returns 1 naming the test.
+      Built 20 Dec 2026 (build chat, land/r1099-12a-gate): 3 cases red first (TryoutGateBeforePush, 3 failures),
+      green after (9936f4f3f, test_prepush_fast 56 OK). The cases patch tryout_gate.evaluate (the layer under the
+      plan and the store) and check the scope and the exact words.
 
 - [ ] 4.10 No automatic second try for a new or changed test: new scripts/ci/new_flows.py,
       .github/workflows/qa-device.yml, apps/mobile/qa/run-device-qa.sh, .github/workflows/ios.yml,
@@ -2831,4 +2885,4 @@ backed up, edited in place and never committed.
   so the journeys follow the panel specs flows_to_check already picks; costs one small planner rule and its test,
   then TF-081/094 re-run. (B) map the panel source folders each journey's admin steps open (Add member, Sell,
   Visits) in flows_to_check's journey map by hand. Builder's pick: A (no hand list to keep current; the panel
-  spec selection is already proven by TF-060). Not decided; 2.9 stays open.
+  spec selection is already proven by TF-060). DECIDED 20 Dec 2026: A (built, see task 2.9).
