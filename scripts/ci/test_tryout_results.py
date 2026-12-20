@@ -40,27 +40,50 @@ def land_key(root, sha):
     return land.change_key(git(root, "merge-base", "origin/main", sha), sha, cwd=root) or ""
 
 
+_TEMPLATE = []  # the starting repo, built once per test run and copied for each case (see Repo.setUp)
+
+
+def _template():
+    """The starting work repo and bare remote, built once. On Windows each git call costs about 0.1 to 0.5 s, and
+    building them per case made this file take over the pre-push hook's 120 s (20 Dec 2026)."""
+    if not _TEMPLATE:
+        import atexit
+        tmp = tempfile.mkdtemp()
+        atexit.register(shutil.rmtree, tmp, True)
+        _build(tmp)
+        _TEMPLATE.append(tmp)
+    return _TEMPLATE[0]
+
+
+def _build(tmp):
+    remote = os.path.join(tmp, "remote.git")
+    root = os.path.join(tmp, "work")
+    git(tmp, "init", "-q", "--bare", remote)
+    git(tmp, "init", "-q", "-b", "main", root)
+    git(root, "config", "user.email", "t@example.com")
+    git(root, "config", "user.name", "t")
+    git(root, "config", "core.autocrlf", "false")
+    git(root, "remote", "add", "origin", remote)
+    write(root, "apps/mobile/qa/uat-x.yaml", "appId: com.mettleup.app\n---\n- runFlow: sub-a.yaml\n")
+    write(root, "apps/mobile/qa/sub-a.yaml", "appId: com.mettleup.app\n---\n- launchApp\n")
+    write(root, "apps/mobile/qa/run-device-qa.sh", "echo qa\n")
+    write(root, "apps/mobile/qa/run-journeys.sh", "echo j\n")
+    write(root, "apps/mobile/src/a.ts", "export const a = 1\n")
+    write(root, ".maestro/ios/ios-x.yaml", "appId: com.mettleup.app\n---\n- runFlow:\n    file: sub/ios-s.yaml\n")
+    write(root, ".maestro/ios/sub/ios-s.yaml", "appId: com.mettleup.app\n---\n- launchApp\n")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "one")
+    git(root, "push", "-q", "origin", "main")
+
+
 class Repo(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
+        os.rmdir(self.tmp)
+        shutil.copytree(_template(), self.tmp)
         self.remote = os.path.join(self.tmp, "remote.git")
         self.root = os.path.join(self.tmp, "work")
-        git(self.tmp, "init", "-q", "--bare", self.remote)
-        git(self.tmp, "init", "-q", "-b", "main", self.root)
-        git(self.root, "config", "user.email", "t@example.com")
-        git(self.root, "config", "user.name", "t")
-        git(self.root, "config", "core.autocrlf", "false")
-        git(self.root, "remote", "add", "origin", self.remote)
-        write(self.root, "apps/mobile/qa/uat-x.yaml", "appId: com.mettleup.app\n---\n- runFlow: sub-a.yaml\n")
-        write(self.root, "apps/mobile/qa/sub-a.yaml", "appId: com.mettleup.app\n---\n- launchApp\n")
-        write(self.root, "apps/mobile/qa/run-device-qa.sh", "echo qa\n")
-        write(self.root, "apps/mobile/qa/run-journeys.sh", "echo j\n")
-        write(self.root, "apps/mobile/src/a.ts", "export const a = 1\n")
-        write(self.root, ".maestro/ios/ios-x.yaml", "appId: com.mettleup.app\n---\n- runFlow:\n    file: sub/ios-s.yaml\n")
-        write(self.root, ".maestro/ios/sub/ios-s.yaml", "appId: com.mettleup.app\n---\n- launchApp\n")
-        git(self.root, "add", "-A")
-        git(self.root, "commit", "-q", "-m", "one")
-        git(self.root, "push", "-q", "origin", "main")
+        git(self.root, "remote", "set-url", "origin", self.remote)
         self.sha = git(self.root, "rev-parse", "HEAD")
 
     def tearDown(self):
