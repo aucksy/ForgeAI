@@ -74,6 +74,7 @@ MUST_RUN = {"Flows and journeys that check what you changed (R-895)": 600,
 # Steps of the check job before "Set up Node" that are not run here, with the reason (the self-test needs one).
 LEFT_OUT = {
     "Push range (R-929)": "this script works out the same range itself",
+    "Phone-test files check (flow syntax)": "the pre-push runs the syntax check itself (task 5.4 (e))",
 }
 # Lines dropped from a step: they need the network, or they cannot fail the step.
 DROP = re.compile(r"\bgit fetch\b|\bpip install\b|\|\|\s*true\s*$|^\s*echo .*GITHUB_STEP_SUMMARY")
@@ -485,6 +486,21 @@ def is_python_test(path, text):
     return bool(re.search(r"^\s*(import (unittest|pytest)|from (unittest|pytest)\b)", text, re.M))
 
 
+def run_script(bash, text, cwd, env, timeout):
+    """run_capture of a bash script given as text. R-1099 (F438, 20 Dec 2026): Git for Windows' bash cuts a
+    `bash -c` script past ~8,190 characters, so the script goes in a temp file (LF endings) that bash reads."""
+    fd, path = tempfile.mkstemp(prefix="ci-step-", suffix=".sh")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(text.replace("\r\n", "\n").encode("utf-8"))
+        return run_capture([bash, posix(path)], cwd, env, timeout)
+    finally:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
 def run_capture(cmd, cwd, env, timeout):
     """(returncode, output) or (None, '') on timeout. On Windows a timeout kills the whole process tree (bash and the
     python it started), else the open pipes would keep the call waiting with no limit."""
@@ -538,7 +554,7 @@ def run_steps(work, sha, base, ref, python, node, files=(), timeout=None):
     def one(s):
         text = script_for(s, sha, base, ref, posix(summary), posix(python), lint=lint, drop_self_tests=no_script)
         t0 = time.time()
-        rc, out = run_capture([bash, "-c", text], work, env, MUST_RUN.get(s["name"], timeout))
+        rc, out = run_script(bash, text, work, env, MUST_RUN.get(s["name"], timeout))
         return s, text, (None if rc is None else (rc, out)), time.time() - t0
 
     try:
@@ -613,7 +629,7 @@ def ci_steps(base, python, node="", work=ROOT):
     fd, summary = tempfile.mkstemp(prefix="ci-steps-summary-", suffix=".md")
     os.close(fd)
     for s in todo:
-        rc, out = run_capture([bash, "-c", script_for(s, sha, base, ref, posix(summary), posix(python), lint=lint)],
+        rc, out = run_script(bash, script_for(s, sha, base, ref, posix(summary), posix(python), lint=lint),
                               work, env, None)
         print(f"{s['name']}: {'passed' if rc == 0 else 'failed'}", flush=True)
         if rc != 0:

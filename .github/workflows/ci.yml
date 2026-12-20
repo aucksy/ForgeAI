@@ -8,7 +8,7 @@ name: CI
 # and it is the workspace that handles money.
 on:
   push:
-    branches: ['**']
+    branches: ['**', '!lab/**', '!try/**'] # R-1099 12a A1.1: a lab/ or try/ push is a try-out round, never a build check
     tags-ignore: ['v*'] # v* tags are covered by release-apk.yml, which runs the same checks
   pull_request:
   workflow_dispatch:
@@ -145,17 +145,22 @@ jobs:
       # for 11 releases. The count of silent catches may only go down; a new one fails here.
       # 15 Oct 2026: a phone-test file Maestro cannot parse wasted a 2-hour cloud run (a heredoc
       # ate a backslash). Every qa/*.yaml must parse before anything else runs.
-      - name: Phone-test files parse
+      # R-1099 12a A5.2 (TF-014): the flow syntax check replaces the home-made parse step; it reads the changed
+      # Android and iPhone flows with the Python engine of scripts/ci/flow_syntax.py (no Maestro install here, so
+      # its download is never a single point of failure; the Maestro engine runs only in the try-out checks job).
+      - name: Phone-test files check (flow syntax)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "apps/mobile/qa/"
+          READS: "apps/mobile/qa/ .maestro/ scripts/ci/flow_syntax.py"
         run: |
           python3 -m pip install --quiet pyyaml
-          python3 -c "import glob,yaml,sys; bad=[]
-          for p in glob.glob('apps/mobile/qa/*.yaml'):
-              try: list(yaml.safe_load_all(open(p, encoding='utf-8')))
-              except Exception as e: bad.append(f'{p}: {e}')
-          print(chr(10).join(bad) or 'all phone-test files parse'); sys.exit(1 if bad else 0)"
+          if base=$(git merge-base origin/main HEAD 2>/dev/null); then
+            files=$(git diff --name-only --diff-filter=AMR "$base" HEAD -- 'apps/mobile/qa/*.yaml' '.maestro/*.yaml' 2>/dev/null)
+          else
+            files=$(git ls-files 'apps/mobile/qa/*.yaml' '.maestro/*.yaml')
+          fi
+          if [ -z "$files" ]; then echo "syntax check: no flow changed"; exit 0; fi
+          python3 scripts/ci/flow_syntax.py --engine python --files $files
 
       # 12 Nov 2026 (0.77.0 lost hours to UATF61 and the update-screen flows): Maestro's assertVisible and
       # extendedWaitUntil never scroll, so a bare check on a page that scrolls fails the day the text sits
@@ -202,16 +207,38 @@ jobs:
       # TF-031 (7 Dec 2026, whole run 47667618700): a whole-run flow that looks FOR words the app no longer has stops
       # its emulator at the first red and hides every flow after it. Every positive text check of a whole-run flow
       # must find its words in the app's sources (or the test data the scripts plant). Seconds.
+      # R-1099 12a A6.1 (TF-034, F438): selector_check.py --all checks every flow (Android and iPhone): words (inside
+      # when: blocks too, catalog aliases left out), test ids and exercise names; under a minute.
       - name: Phone-test words still in the app (TF-031)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/ apps/mobile/test/ apps/mobile/qa/ apps/mobile/src/ apps/mobile/assets/ apps/mobile/plugins/ apps/mobile/modules/ packages/ supabase/functions/"
+          READS: "scripts/ci/ apps/mobile/test/ apps/mobile/qa/ .maestro/ios/ apps/mobile/src/ apps/mobile/app.json apps/mobile/assets/ apps/mobile/plugins/ apps/mobile/modules/ packages/ supabase/functions/ scripts/ci/selector_check.py scripts/ci/stale-flow-words-allowlist.json apps/mobile/src/tracker/catalog/catalogData.ts .github/workflows/qa-device.yml .github/workflows/ios.yml .github/workflows/store-shots.yml .github/workflows/watch-lock.yml .github/workflows/preview.yml .github/workflows/land.yml .github/workflows/qa-conditions.yml .github/workflows/qa-journeys.yml .github/actions/install-maestro/action.yml .github/workflows/qa-tryout.yml .github/workflows/ci.yml .github/workflows/ apps/mobile/qa/run-conditions.sh apps/mobile/qa/run-store-shots.sh scripts/ci/watch_lock_phone.sh"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_stale_flow_words.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_workflow.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_called_rights.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_plan.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_copy.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_soften.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_ios.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_mask.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_report.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_results.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_imports.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_soft_specs.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tryout_journeys.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_selector_check.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tap_lint.py'
           python3 -m unittest discover -s scripts/ci -p 'test_flow_syntax.py'
           python3 -m unittest discover -s scripts/ci -p 'test_step_reads.py'
           python3 -m unittest discover -s scripts/ci -p 'test_lint_files.py'
-          python3 scripts/ci/stale_flow_words.py
+          python3 -m unittest discover -s scripts/ci -p 'test_app_key.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_ios_switches.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_kept_app.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_cache_budget.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_tool_pins.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_versions_note.py'
+          python3 scripts/ci/selector_check.py --all
           python3 -m unittest discover -s scripts/ci -p 'test_r951_doing_now_labels.py'
 
       # R-1099 12a A5.3 (TF-140, TF-122): a new or changed test line that reads a live docs data file, a repeat with

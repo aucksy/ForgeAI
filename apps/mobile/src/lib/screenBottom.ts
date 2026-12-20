@@ -41,3 +41,15 @@ export function fixedPageGaps(p: { winH: number; scroll: boolean }): { top: numb
   const compact = !p.scroll && headerScrolls(p.winH);
   return compact ? { top: space.xs, underHeader: space.sm } : { top: space.lg, underHeader: space.xl };
 }
+
+/**
+ * F438 (1b proof find, 20 Dec 2026): when a closed row opens near the bottom of a scrolling page, how far down the
+ * page must scroll so the whole opened box shows. 0 when it already shows. Never so far that the box's top leaves
+ * the top edge (a box taller than the window keeps its top on screen). Never a scroll up.
+ */
+export function revealScrollBy(p: { boxTop: number; boxBottom: number; viewTop: number; viewBottom: number; margin: number }): number {
+  const below = p.boxBottom + p.margin - p.viewBottom;
+  if (below <= 0) return 0;
+  const roomAbove = Math.max(0, p.boxTop - p.margin - p.viewTop);
+  return Math.round(Math.min(below, roomAbove));
+}

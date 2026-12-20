@@ -75,3 +75,17 @@ export function nextSpoken(ticked: number): string {
   if (!(ticked > 0)) return 'Next. Tick a body part first';
   return ticked === 1 ? 'Next, 1 body part' : `Next, ${ticked} body parts`;
 }
+
+/**
+ * F438, 1b proof find (20 Dec 2026): at his text size (1.3) "Shoulders" shrank alone to fit its small tile and looked
+ * smaller than the other 5 words. One shared word size for all 6 small tiles: the base size, or smaller just enough
+ * that the longest word fits. `gridW` is the tiles' row width, `wordW` the longest word's width at the base size
+ * (0 while not yet measured: the base size). The small tile: 3 per row with `gap` between, 2 dp padding and a 1 dp
+ * border each side, a 20 dp picture and 2 dp beside it.
+ */
+export function sharedTileWordSize(p: { gridW: number; wordW: number; base: number; gap: number }): number {
+  if (p.gridW <= 0 || p.wordW <= 0) return p.base;
+  const room = (p.gridW - 2 * p.gap) / 3 - 2 * 2 - 2 * 1 - 20 - 2;
+  if (p.wordW <= room) return p.base;
+  return Math.max(Math.floor(((p.base * room) / p.wordW) * 10) / 10, p.base * 0.7);
+}

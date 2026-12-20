@@ -62,7 +62,44 @@ on:
         description: "Set only by the landing robot (R-1067): the change key of a land/ branch; the run name then ends with [land <key>]. Empty for every other run."
         required: false
         default: ""
+  # R-1099 12a A1.3 (task 1.6): qa-tryout.yml calls this file three times in one round: `android-app` with
+  # build_only (plan and build only), then `android-owner` and `android-default` with tryout, the parts and the tried
+  # flows (and task 1.18's two whole calls). Every input is empty or false for every other caller, so a normal run is
+  # unchanged.
   workflow_call:
+    inputs:
+      only:
+        type: string
+        required: false
+        default: ""
+      profile:
+        type: string
+        required: false
+        default: ""
+      api:
+        type: string
+        required: false
+        default: ""
+      tryout:
+        type: boolean
+        required: false
+        default: false
+      tryout_flows:
+        type: string
+        required: false
+        default: ""
+      build_only:
+        type: boolean
+        required: false
+        default: false
+      app_key:
+        type: string
+        required: false
+        default: ""
+    # R-1099 12a A1.3 (task 1.16): the build_only call hands its app key to the profile calls of the same round.
+    outputs:
+      app_key:
+        value: ${{ jobs.build.outputs.app_key }}
 
 # Audit v2 (16 Oct 2026): a release needs a WHOLE run (no `only`) on API 34 on BOTH phones
 # (scripts/ci/phone_gate.py): profile default ("Device QA (Android emulator ...)", the phone every
@@ -77,8 +114,10 @@ run-name: >-
   || ((inputs.extra != '' && inputs.extra != null) && format('Device QA (Android emulator, + {0})', inputs.extra) || 'Device QA (Android emulator)'), (inputs.key != '' && inputs.key != null) && format(' [land {0}]', inputs.key) || '') }}
 
 # One whole round per branch, phone, API and extras at a time. Partial runs never cancel each other (their own group each).
+# R-1099 12a A1.3: a try-out call has its own group per round and profile (the two profile calls of one round share
+# the run id, so a partial group would make the second wait for the first).
 concurrency:
-  group: ${{ ((inputs.only == '' || inputs.only == null) && (inputs.env == '' || inputs.env == null)) && format('qa-device-whole-{0}-{1}-{2}', github.ref, inputs.profile || 'default', inputs.api || '34') || format('qa-device-partial-{0}', github.run_id) }}
+  group: ${{ inputs.tryout && format('qa-tryout-{0}-{1}', github.run_id, inputs.profile) || (((inputs.only == '' || inputs.only == null) && (inputs.env == '' || inputs.env == null)) && format('qa-device-whole-{0}-{1}-{2}', github.ref, inputs.profile || 'default', inputs.api || '34') || format('qa-device-partial-{0}', github.run_id)) }}
   # R-1050 (plan review A5): a running whole run (a nightly) is never cancelled by a newer one; the newer one waits.
   # Partial runs (release runs) have their own group each, so nothing cancels them either.
   cancel-in-progress: false
@@ -140,26 +179,80 @@ jobs:
     timeout-minutes: 60
     outputs:
       sha256: ${{ steps.hash.outputs.sha256 }}
+      app_key: ${{ steps.appkey.outputs.key }}
+      app_run_id: ${{ steps.kept.outputs.run_id }}
+    # R-1099 12a A3.2: reads the kept-app artifacts of other runs (kept_app.py, download-artifact with run-id).
+    permissions:
+      actions: read
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # R-1099 12a A3.1/A3.2: the app's key (scripts/ci/app_key.py: the app files, this build job, the runner image
+      # and java). A kept app with the same key (an artifact from any branch's run, else main's cache) is used instead
+      # of building; the fingerprint and permission-list steps below run on every path (review find 2).
+      - name: App key
+        id: appkey
+        env:
+          GIVEN_KEY: ${{ inputs.app_key }}
+        run: |
+          if [ -n "${GIVEN_KEY:-}" ]; then key="$GIVEN_KEY"; else
+            key=$(python3 scripts/ci/app_key.py android "${ImageOS:-} ${ImageVersion:-} $(java -version 2>&1 | head -1)")
+          fi
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          echo "app key $key"
+
+      - name: Find a kept app
+        id: kept
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(python3 scripts/ci/kept_app.py find "qa-apk-${{ steps.appkey.outputs.key }}")
+          if [ -n "$run_id" ]; then
+            { echo "src=artifact"; echo "run_id=$run_id"; } >> "$GITHUB_OUTPUT"
+            echo "APK reused from run $run_id (artifact qa-apk-${{ steps.appkey.outputs.key }})" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            { echo "src=none"; echo "run_id=${{ github.run_id }}"; } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Kept app from main's cache
+        id: kcache
+        if: steps.kept.outputs.src == 'none'
+        uses: actions/cache/restore@v4
+        with:
+          key: qa-apk-${{ steps.appkey.outputs.key }}
+          path: qa.apk
+
+      - name: Kept app from another run
+        id: kart
+        if: steps.kept.outputs.src == 'artifact'
+        uses: actions/download-artifact@v4
+        with:
+          name: qa-apk-${{ steps.appkey.outputs.key }}
+          run-id: ${{ steps.kept.outputs.run_id }}
+          github-token: ${{ github.token }}
+
       - name: Set up Node
+        if: steps.kept.outputs.src == 'none' && steps.kcache.outputs.cache-hit != 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
 
       - name: Set up JDK 17
+        if: steps.kept.outputs.src == 'none' && steps.kcache.outputs.cache-hit != 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
 
       - name: Install JS dependencies
+        if: steps.kept.outputs.src == 'none' && steps.kcache.outputs.cache-hit != 'true'
         run: npm ci
 
       - name: Exercise pictures (RepDB, fetched at build time)
+        if: steps.kept.outputs.src == 'none' && steps.kcache.outputs.cache-hit != 'true'
         uses: ./.github/actions/exercise-pictures
 
       # F147 (5 Nov 2026): this QA build only shows a made-up "Bring a friend" answer while the gym server has no
@@ -182,6 +275,7 @@ jobs:
       # R-942 (9 Dec 2026): 'backupStopped' lets mettleup://qa-backup?lost=1 mark the sign-in as lost, so the Home card "Your workouts are not being backed up" can be photographed on a phone with no account (qa/uat-rel-r942-backup-stopped.yaml). No link: as in the store build.
       # R-1011 (12 Dec 2026): 'googleSignIn' lets mettleup://qa-google?answer=ok|cancel|error&first=&last= answer the first screen's Continue with Google for one run, without Google or a server account, said on screen (qa/uat-rel-r1011-*.yaml). No link: the real Google sign-in, as in the store build.
       - name: QA-only stand-ins in app.json
+        if: steps.kept.outputs.src == 'none' && steps.kcache.outputs.cache-hit != 'true'
         run: |
           python3 - <<'PY'
           import json
@@ -193,6 +287,7 @@ jobs:
           PY
 
       - name: Build an emulator APK (x86_64)
+        if: steps.kept.outputs.src == 'none' && steps.kcache.outputs.cache-hit != 'true'
         working-directory: apps/mobile/android
         run: |
           chmod +x gradlew
@@ -209,20 +304,33 @@ jobs:
       # anyone tags a release.
       - name: Permission list of this build
         run: |
+          [ -f qa-build/permissions-check.txt ] && { echo "permission list kept from the run that built this APK"; exit 0; }
           mkdir -p qa-build
           python3 scripts/ci/release_checks.py qa.apk --only permissions --warn-only --out-dir qa-build 2>&1 | tee qa-build/permissions-check.txt || echo "::warning::Could not read the permission list of this build (it never fails the phone test)."
 
+      # R-1099 12a A3.2: named by the app key, so any branch's later run with the same key finds and reuses it.
       - name: Hand the APK to the shards
+        if: steps.kept.outputs.src != 'artifact'
         uses: actions/upload-artifact@v4
         with:
-          name: qa-apk
+          name: qa-apk-${{ steps.appkey.outputs.key }}
           path: |
             qa.apk
             qa-build/permissions-check.txt
           retention-days: 3
 
+      - name: Keep the APK in main's cache
+        if: github.ref == 'refs/heads/main' && steps.kept.outputs.src == 'none' && steps.kcache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          key: qa-apk-${{ steps.appkey.outputs.key }}
+          path: qa.apk
+
   device-qa:
     needs: [plan, build]
+    # R-1099 12a A1.3: the try-out's build-only call (android-app) stops after the build.
+    if: ${{ !inputs.build_only }}
     runs-on: ubuntu-latest
     # A shard is up to ~1 h 40 min of parts (the longest, 1-history-routines); a partial run of many
     # parts can still be long (was 240 for the whole run in one piece). 11 Nov 2026: the W shard carries the
@@ -247,7 +355,9 @@ jobs:
         id: apk
         uses: actions/download-artifact@v4
         with:
-          name: qa-apk
+          name: qa-apk-${{ needs.build.outputs.app_key }}
+          run-id: ${{ needs.build.outputs.app_run_id }}
+          github-token: ${{ github.token }}
 
       - name: Same APK as every other shard
         id: same_apk
@@ -266,15 +376,10 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       # R-884 (T-05): 3 tries with a pause, like the emulator below (a bad download is the cloud, not the app).
+      # R-1099 12a A3.4: the pinned Maestro; the action keeps the 3 tries and puts it on PATH.
       - name: Install Maestro
         id: maestro_install
-        run: |
-          for i in 1 2 3; do
-            curl -fLs "https://get.maestro.mobile.dev" | bash && [ -x "$HOME/.maestro/bin/maestro" ] && break
-            echo "Maestro download failed (try $i); waiting 20 s"; sleep 20
-          done
-          [ -x "$HOME/.maestro/bin/maestro" ] || { echo "::error::CLOUD MACHINE: the Maestro download failed 3 times"; exit 1; }
-          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+        uses: ./.github/actions/install-maestro
 
       # R-375 (6 Nov 2026): the emulator runner downloads the emulator itself and gave up on one bad
       # download ("Error on ZipFile unknown archive", run 42099510423 shard 2-gym-backup). Install it here
@@ -305,6 +410,26 @@ jobs:
             done
             [ "$ok" = 1 ] || { echo "::error::CLOUD MACHINE: the download of $pkg failed 3 times"; exit 1; }
           done
+          # R-1099 12a A3.4: the system image line with its revision, for this run's versions.json.
+          line=$("$sdk" --list_installed 2>/dev/null | grep -F "$img " | head -1 || true)
+          echo "QA_IMAGE_LINE=$line" >> "$GITHUB_ENV"
+
+      # R-1099 12a A1.3/A1.5 (task 1.6): in a try-out round the runner runs from a copy with the tried flows softened
+      # (scripts/ci/tryout_soften.py); git keeps the flows as pushed. No second try and no start-state reset in a
+      # round. The checkout is one commit deep, so main is fetched first for the merge base (as ci.yml's push range).
+      - name: Try-out copy
+        if: ${{ inputs.tryout }}
+        env:
+          TRYOUT_FLOWS: ${{ inputs.tryout_flows }}
+        run: |
+          git fetch --quiet --filter=blob:none --unshallow origin +refs/heads/main:refs/remotes/origin/main 2>/dev/null \
+            || git fetch --quiet --filter=blob:none origin +refs/heads/main:refs/remotes/origin/main
+          python3 scripts/ci/tryout_soften.py --flows "$TRYOUT_FLOWS" --base "$(git merge-base origin/main HEAD)" --out "$RUNNER_TEMP/tryout"
+          {
+            echo "QA_RUNNER=$RUNNER_TEMP/tryout/apps/mobile/qa/run-device-qa.sh"
+            echo "QA_RETRY=0"
+            echo "QA_NO_RESET=1"
+          } >> "$GITHUB_ENV"
 
       - name: Run the workout QA on an emulator
         id: qa
@@ -316,7 +441,11 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: QA_ONLY="${{ matrix.only }}" QA_SHARD="${{ matrix.parts }}" QA_EXTRA="${{ matrix.extra }}" QA_PROFILE="${{ inputs.profile || 'default' }}" QA_ENV="${{ inputs.env }}" bash apps/mobile/qa/run-device-qa.sh "$GITHUB_WORKSPACE/qa.apk"
+          # R-1099 12a A3.4: the versions this shard ran on (Maestro, system image + build fingerprint) go into
+          # qa-out/versions.json and the summary, right after the emulator boots; a blank never stops the run.
+          script: |
+            python3 scripts/ci/versions_note.py --maestro "$MAESTRO_VERSION_USED" --image "${QA_IMAGE_LINE:-}" --image "$(adb shell getprop ro.build.fingerprint)" --runtime "" --out qa-out/versions.json || true
+            QA_ONLY="${{ matrix.only }}" QA_SHARD="${{ matrix.parts }}" QA_EXTRA="${{ matrix.extra }}" QA_PROFILE="${{ inputs.profile || 'default' }}" QA_ENV="${{ inputs.env }}" bash "${QA_RUNNER:-apps/mobile/qa/run-device-qa.sh}" "$GITHUB_WORKSPACE/qa.apk"
 
       # R-884 (T-01): every red flow of this piece labelled by the piece itself (APP BUG / WRONG TEST / CLOUD
       # MACHINE / UNKNOWN, each with its proof line), at the top of its summary and in qa-out/labels.json
@@ -344,9 +473,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: qa-out-${{ matrix.shard }}
+          name: qa-out-${{ matrix.shard }}${{ inputs.tryout && format('-tryout-{0}{1}', inputs.profile, inputs.only == '' && '-whole' || '') || '' }}
           path: qa-out
-          retention-days: 30
+          retention-days: ${{ inputs.tryout && 7 || 30 }}
 
       # R-884 (4 Dec 2026, main chat): only a red CANARY stops the round (its screens are on most flows' path,
       # so the rest would fail too). A red part in any other piece stops nothing (R-1069); the other shards
@@ -368,7 +497,7 @@ jobs:
   # of the whole run (scripts/ci/qa_shards.py check). All the evidence in one download: qa-out/<shard>/.
   report:
     needs: [plan, device-qa]
-    if: always() && needs.plan.result == 'success'
+    if: ${{ always() && needs.plan.result == 'success' && !inputs.build_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # R-884: reads this run's jobs (a shard that left no evidence) and the last 7 days' qa-labels (fix list).
@@ -379,17 +508,23 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # R-1099 12a (Open from build (12)): the try-out calls of one round share the run, so each call gathers only
+      # the shards named with its own suffix (empty outside a try-out) and strips it from each folder name.
       - name: Get every shard's evidence
         uses: actions/download-artifact@v4
         with:
-          pattern: qa-out-*
+          pattern: qa-out-*${{ inputs.tryout && format('-tryout-{0}{1}', inputs.profile, inputs.only == '' && '-whole' || '') || '' }}
           path: qa-shards
 
       - name: Gather it as qa-out/<shard>/
+        env:
+          SUFFIX: ${{ inputs.tryout && format('-tryout-{0}{1}', inputs.profile, inputs.only == '' && '-whole' || '') || '' }}
         run: |
           mkdir -p qa-out
           for d in qa-shards/qa-out-*; do
-            [ -d "$d" ] && mv "$d" "qa-out/${d#qa-shards/qa-out-}"
+            n="${d#qa-shards/qa-out-}"
+            n="${n%"$SUFFIX"}"
+            [ -d "$d" ] && mv "$d" "qa-out/$n"
           done
           ls qa-out
 
@@ -404,16 +539,16 @@ jobs:
           RUN_ID: ${{ github.run_id }}
         run: |
           mkdir -p qa-labels
-          python3 scripts/ci/qa_label.py report qa-out --summary "$GITHUB_STEP_SUMMARY" --json qa-labels/labels.json \
+          python3 scripts/ci/qa_label.py report qa-out --summary "$GITHUB_STEP_SUMMARY" --json qa-labels/labels.json ${{ inputs.tryout && '--tryout' || '' }} \
             || echo "the labeller said: $?"
 
       - name: Upload the labels
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: qa-labels
+          name: qa-labels${{ inputs.tryout && format('-tryout-{0}{1}', inputs.profile, inputs.only == '' && '-whole' || '') || '' }}
           path: qa-labels
-          retention-days: 14
+          retention-days: ${{ inputs.tryout && 7 || 14 }}
           if-no-files-found: ignore
 
       # R-884 (T-02): a part that did not start on the home tabs is opened again once and counted; more than 2
@@ -444,9 +579,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: qa-out
+          name: qa-out${{ inputs.tryout && format('-tryout-{0}{1}', inputs.profile, inputs.only == '' && '-whole' || '') || '' }}
           path: qa-out
-          retention-days: 30
+          retention-days: ${{ inputs.tryout && 7 || 30 }}
 
   # R-1077 (plan robot-starts-after-phones): GitHub raises no workflow_run event for a run that the
   # workflow key (GITHUB_TOKEN) started: the robot's phone runs and build checks, the nightly and the release-round

@@ -21,17 +21,17 @@ appId: com.mettleup.app
     index: 0
 # F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
 - scrollUntilVisible:
-    element: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
+    element: "Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part"
     timeout: 15000
     optional: true
 - extendedWaitUntil:
-    visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
+    visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part"
     timeout: 20000
     optional: true  # then sub-see
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Up next: .*|Done: .*|Workout in progress|Start empty workout'
+      FIND: 'Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part'
 - takeScreenshot: xj6-00-workout-forgeai-look
 # ---------------------------------------------------------------- leave gym A
 - tapOn:

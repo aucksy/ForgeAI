@@ -23,7 +23,7 @@ Usage:
        --summary FILE                                 also write the report as Markdown (job summary)
        --parts                                        print only the `only` list (one line; empty = none)
        --ios                                          print only the iPhone trial list (ios.yml `only`, R-874)
-       --json                                         print the plan for the landing robot: {"parts", "broad", "ios", "journeys"} (R-1067)
+       --json                                         print the plan for the landing robot: {"parts", "broad", "ios", "journeys", "flows", "specs"} (R-1067; flows, specs: 12a)
        --files a b c                                  use these changed files instead of git (tests)
        --gate                                         R-895: FAIL when a flow, spec or unit test checks words or
                                                       lines this push changed and was not updated; a journey that
@@ -215,6 +215,45 @@ def file_diff_sides(base: str, head: str, path: str) -> tuple[str, str]:
     return text_diff_sides(git("show", f"{base}:{path}"), git("show", f"{head}:{path}"))
 
 
+# R-1099 task 1.5, decision (10) A (testing chat, 19 Dec 2026): the What's new list shows the entries up to the app's
+# version (apps/mobile/src/lib/whatsNew.ts `!isNewer(e.version, current)`), so a change to the "version" line of
+# apps/mobile/app.json is a change to the What's new code: every flow that reaches What's new is affected (TF-084:
+# 6e8e9a617 moved 0.82.0 to 0.83.0, 0.80.0's link left the list and u198's blind Back went red; TF-071 same fault).
+APP_JSON = "apps/mobile/app.json"
+# A flow reaches What's new when it names the screen or its row ("What's new", "Hide what's new"; not the iPhone's own
+# "What's new in Photos") or opens it by link (the qa-update links, the settings/news page).
+WHATS_NEW_WORDS = re.compile(r"(?i)what.?s new(?! in photos)")
+WHATS_NEW_LINKS = re.compile(r"mettleup://(?:qa-update\b|settings/news\b)")
+
+
+def version_changed(base: str, head: str) -> bool:
+    """True when apps/mobile/app.json's expo.version differs between base and head (False with no base)."""
+    if not base:
+        return False
+
+    def ver(rev):
+        try:
+            return (json.loads(git("show", f"{rev}:{APP_JSON}") or "{}").get("expo") or {}).get("version")
+        except ValueError:
+            return None
+    return ver(base) != ver(head)
+
+
+def reaches_whats_new(path: Path, strings: list[str]) -> bool:
+    """strings = flow_strings_with_steps of the flow (its sub-flows included); links are read from the flow's and its
+    sub-flows' raw text with comment lines left out."""
+    if any(WHATS_NEW_WORDS.search(t) for t in strings):
+        return True
+    files = [path] + [QA / n for n in sorted(sub_flows(path.name))] if path.parent == QA else [path]
+    for f in files:
+        if f.is_file():
+            text = "\n".join(l for l in f.read_text(encoding="utf-8", errors="replace").splitlines()
+                             if not l.lstrip().startswith("#"))
+            if WHATS_NEW_LINKS.search(text):
+                return True
+    return False
+
+
 def route_of(path: str) -> str | None:
     if not path.startswith("apps/mobile/src/app/") or not path.endswith(".tsx"):
         return None
@@ -252,9 +291,28 @@ def load_docs(path: Path) -> list:
     return got
 
 
+_strings: dict = {}
+
+
 def flow_strings(path: Path, positive: bool = False) -> list[str]:
     """Every selector text, FIND value and copyTextFrom target in a flow (and the raw text for ids/links).
-    positive=True (R-895 words gate): only what the flow expects to SEE, never a 'must not show' check."""
+    positive=True (R-895 words gate): only what the flow expects to SEE, never a 'must not show' check.
+    Kept per file version: a shared step is read once, not once per caller (R-1099 12a: 7717 reads for 526 flows
+    took test_flows_gate.py past the 120 s pre-push limit)."""
+    try:
+        st = path.stat()
+        key = (str(path), st.st_mtime_ns, st.st_size, positive)
+    except OSError:
+        key = None
+    if key is not None and key in _strings:
+        return list(_strings[key])
+    out = _flow_strings(path, positive)
+    if key is not None:
+        _strings[key] = list(out)
+    return out
+
+
+def _flow_strings(path: Path, positive: bool = False) -> list[str]:
     import yaml
     out = []
     try:
@@ -317,6 +375,33 @@ def ios_trial_name(flow: str) -> str | None:
         if flow in files:
             return name
     return None
+
+
+NEEDS_LINE = re.compile(r"^# needs: (\S+\.yaml)$")
+
+
+def ios_needs_lines(text: str) -> list[str]:
+    """R-1099 12a A1.4: the `# needs: <file>.yaml` header lines of a flow (column 0, exact form)."""
+    return [m.group(1) for m in (NEEDS_LINE.match(ln) for ln in text.splitlines()) if m]
+
+
+def ios_lean_on(flow: str, text: str | None = None, with_names=()) -> list[str]:
+    """R-1099 12a A1.4 (task 1.10 d): the flow files an iPhone flow leans on in a try-out round: IOS_NEEDS, the R-1060
+    rule (ios-r862-help after ios-gate-qr needs ios-share-r858; `with_names` = the other trial names of the round) and
+    every `# needs:` header line. A flow with none runs alone. `text` None = read the flow file."""
+    name = flow.replace("\\", "/").rsplit("/", 1)[-1]
+    trial = ios_trial_name(name)
+    out: list[str] = []
+    if trial in IOS_NEEDS:
+        out += IOS_TRIAL[IOS_NEEDS[trial]]
+    names = {trial, *with_names, IOS_NEEDS.get(trial)}
+    if trial == "ios-r862-help" and "ios-gate-qr" in names:
+        out += IOS_TRIAL["ios-share-r858"]
+    if text is None:
+        p = Path(flow)
+        text = p.read_text(encoding="utf-8") if p.is_file() else ""
+    out += ios_needs_lines(text)
+    return sorted(set(out))
 
 
 def ios_list(hits) -> list[str]:
@@ -434,6 +519,13 @@ def report(base: str, head: str, files: list[str] | None = None) -> dict:
 
     for path in files:
         full = ROOT / path
+        if path == APP_JSON:
+            if version_changed(base, head):
+                seen_files.append(path)
+                for p in flows:
+                    if reaches_whats_new(p, fstr[p.name]):
+                        add(p.name, f"the app version changed ({APP_JSON}), so the What's new list changed")
+            continue
         if path.startswith("apps/mobile/qa/") and path.endswith(".yaml"):
             if path.rsplit("/", 1)[-1] == L.SCREENS.name:
                 continue
@@ -1047,7 +1139,8 @@ def main(argv):
         return 1 if problems else 0
     if "--json" in args:  # R-1067: the landing robot's plan for a land branch
         print(json.dumps({"parts": rep["parts"], "broad": rep["broad"], "ios": rep["ios"],
-                          "journeys": sorted(journeys_reached(rep["files"], rep["flows"]))}))
+                          "journeys": sorted(journeys_reached(rep["files"], rep["flows"])),
+                          "flows": sorted(rep["flows"]), "specs": sorted(rep["specs"])}))  # R-1099 12a: try-out plan
         return 0
     if "--ios" in args:
         print(",".join(rep["ios"]))

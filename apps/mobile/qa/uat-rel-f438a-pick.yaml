@@ -378,30 +378,49 @@ appId: com.mettleup.app
       - takeScreenshot: rel-f438a-d3-triceps-2
       # ---------------------------------------------------------------- (e) add Back, remove Arms
       # Run 50256013604: after "See all chest exercises" the list is about 50 rows; 30 s up ran out mid-list.
+      # Run 50514276689 (WRONG_TEST): the parts are now pills in the list's header row ("two rows of pills", owner
+      # 19 Dec 2026); a word tap above the hint line found nothing. The pill is found and tapped by its own id.
       - scrollUntilVisible:
-          element: 'Tap each exercise you want to do\.'
+          element:
+            id: "pick-chip-back"
           direction: UP
           centerElement: true
           timeout: 90000
       - tapOn:
-          text: "^Back$"
-          above:
-            text: 'Tap each exercise you want to do\.'
+          id: "pick-chip-back"
       - runFlow:
           file: sub-see.yaml
           env:
             FIND: '^Lat Pulldown, .*'
       - takeScreenshot: rel-f438a-e1-back-section
-      # Run 50256013604: after "See all chest exercises" the list is about 50 rows; 30 s up ran out mid-list.
+      # Run 50514276689 (WRONG_TEST): the Arms pill, by its id, as Back above.
+      # Run 50535194770 (WRONG_TEST): at his display size the sideways pill row ends after "Back", so "Arms" sits
+      # past the right edge and an up-down look never finds it. Bring the row back by the Back pill, then slide the
+      # row left from that pill (and once more from Shoulders if Arms is still hidden).
       - scrollUntilVisible:
-          element: 'Tap each exercise you want to do\.'
+          element:
+            id: "pick-chip-back"
           direction: UP
           centerElement: true
           timeout: 90000
+      - swipe:
+          from:
+            id: "pick-chip-back"
+          direction: LEFT
+      - runFlow:
+          when:
+            notVisible:
+              id: "pick-chip-arm"
+          commands:
+            - swipe:
+                from:
+                  id: "pick-chip-shoulder"
+                direction: LEFT
+      # in-view: the two slides above bring the Arms pill into the row on screen
+      - assertVisible:
+          id: "pick-chip-arm"
       - tapOn:
-          text: "^Arms$"
-          above:
-            text: 'Tap each exercise you want to do\.'
+          id: "pick-chip-arm"
       # in-view: the tray is pinned above the button under the list
       - assertVisible: '^Remove Triceps Pushdown, number 2$'
       # in-view: the button is pinned under the list and never scrolls
@@ -948,6 +967,16 @@ appId: com.mettleup.app
       - assertNotVisible: 'Up next: .*|Done: .*'
       - takeScreenshot: rel-f438a-n2-full-card-back
       # ---------------------------------------------------------------- (p) create from search
+      # F438 plan B (TF-176): with a saved routine the tab may draw "Train by body part" as a shut row.
+      - runFlow:
+          when:
+            visible:
+              id: "body-part-closed"
+            notVisible:
+              id: "body-part-chest"
+          commands:
+            - tapOn:
+                id: "body-part-closed"
       - runFlow:
           file: sub-see-id.yaml
           env:
@@ -1126,6 +1155,16 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: 'Which body parts do you want to train\?|^Train by body part$'
+      # F438 plan B (TF-176): with a saved routine the tab may draw "Train by body part" as a shut row.
+      - runFlow:
+          when:
+            visible:
+              id: "body-part-closed"
+            notVisible:
+              id: "body-part-chest"
+          commands:
+            - tapOn:
+                id: "body-part-closed"
       - runFlow:
           file: sub-see-id.yaml
           env:
@@ -1144,6 +1183,16 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: 'Which body parts do you want to train\?|^Train by body part$'
+      # F438 plan B (TF-176): with a saved routine the tab may draw "Train by body part" as a shut row.
+      - runFlow:
+          when:
+            visible:
+              id: "body-part-closed"
+            notVisible:
+              id: "body-part-chest"
+          commands:
+            - tapOn:
+                id: "body-part-closed"
       - runFlow:
           file: sub-see-id.yaml
           env:
@@ -1172,6 +1221,16 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: "^Profile$"
           timeout: 15000
+      # F438 plan B (TF-176): with a saved routine the tab may draw "Train by body part" as a shut row.
+      - runFlow:
+          when:
+            visible:
+              id: "body-part-closed"
+            notVisible:
+              id: "body-part-chest"
+          commands:
+            - tapOn:
+                id: "body-part-closed"
       - runFlow:
           file: sub-see-id.yaml
           env:
@@ -1196,6 +1255,17 @@ appId: com.mettleup.app
           env:
             FIND: 'Which body parts do you want to train\?|^Train by body part$'
       - takeScreenshot: rel-f438a-l1-light-blue-card
+      # Run 50562368548 (WRONG_TEST): after (j) the member has 1 routine, so plan B draws the closed "Train by body
+      # part" row on a tab drawn anew; open it before the tiles are looked for.
+      - runFlow:
+          when:
+            visible:
+              id: "body-part-closed"
+            notVisible:
+              id: "body-part-chest"
+          commands:
+            - tapOn:
+                id: "body-part-closed"
       - runFlow:
           file: sub-see-id.yaml
           env:

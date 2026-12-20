@@ -17,10 +17,13 @@ appId: com.mettleup.app
 - waitForAnimationToEnd:
     timeout: 5000
 # Redesign R1/R4: "Start empty workout" sits under the Up next card (the Workout tab is the
-# first screen); nothing open, so it shows.
-- scrollUntilVisible:
-    element: "Start empty workout"
-    centerElement: true
+# first screen); nothing open, so it shows. F438 plan B (TF-174): with saved routines it sits inside the closed
+# "Train by body part" row, which this opens first.
+- runFlow: sub-open-body-row.yaml
+# in-view: the row just opened shows "Start empty workout" in place; no scroll, so the runner can measure that the
+# opened card's 2 buttons are whole (F438 10.12, TF-181). Without the row (no saved routines) it is already on screen.
+- extendedWaitUntil:
+    visible: "Start empty workout"
     timeout: 30000
 - assertNotVisible: "Workout in progress"
 - assertNotVisible: "Resume workout"

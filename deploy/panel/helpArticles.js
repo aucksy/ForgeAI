@@ -712,7 +712,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Log a workout and see your previous numbers',
     text:
-      '1. Open the Workout tab. Tap the body parts you want to train, tap "Next", and then tap your exercises. You can also tap "Start" on a routine (a saved list of exercises), or tap "Start empty workout". ' +
+      '1. Open the Workout tab. Tap the body parts you want to train, tap "Next", and then tap your exercises. You can also tap "Start" on a routine (a saved list of exercises), or tap "Empty workout". ' +
       '2. Tap "Add exercise" to add more exercises. ' +
       '3. Type the weight and reps for each set, then tap the tick. ' +
       '4. When you are done, tap "Finish workout". If your workout did not start from a routine, tap "Save as routine and finish" to save the workout and save its exercises as a routine, or tap "Just finish" to save only the workout. ' +

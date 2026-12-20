@@ -30,7 +30,6 @@ This section is written for a reviewer who has not seen these chats. Nothing bel
 | TF-101 | wrong test, flow-scroll | owner phone (bigger text): U942 tapped "Other ways to start" below the screen; U782B tapped "Last name" under the open keyboard | 1 |
 | TF-114 | wrong test, flow-scroll | owner phone, U782B: the 18+ box sat under the screen, and the test ticked it only "when visible" | 1 |
 | TF-102 | cause not found | U637: "Skip rest" still showed 10 s after the tap; passed on the same code before | 1 |
-| TF-104 | cause not found | iPhone: the tick for set 3 was tapped and not taken, right after a rest (same family as TF-102) | 0 (iPhone) |
 | TF-111 | cause not found | owner phone: UAT5 could not find the chart below the screen; U637 found the "More" button above the screen on both tries; both passed earlier the same day | 1 |
 | TF-113 | cause not found (test setup suspected) | default phone, U731: the app paused the workout correctly, but the test's phone unlock did not hold, so the PIN lock screen stayed up | 1 |
 | TF-115 | cause not found | iPhone App Store pictures trial never reached the workout screen | 0 (tooling) |
@@ -56,7 +55,7 @@ The fault tool keeps a "lock" for each fixed cause: a commit meant to stop it co
 2. **Many locks are written rules, not machine checks.** "Search every test for the old words" depends on the AI remembering it; it did not, 5 times.
 3. **The owner's phone setting (bigger text) is tested only in the full run.** A change lands after a partial run on the default phone; the owner-phone test break shows up hours later, often on release day.
 4. **A full run stops at its first red.** One faulty test hides the next, so faults are found one at a time, each costing a full run.
-5. **Taps that do nothing right after a rest (TF-102, TF-104, TF-111) were never root-caused.** Labelled "unknown" and re-run. They must be settled one way or the other: a test problem (stays here) or an app problem a member could feel (goes to the tracker and gets fixed).
+5. **Taps that do nothing right after a rest (TF-102, TF-111; TF-104 settled 20 Dec as CLOUD: the simulator cancelled the touch, so it left this page) were never root-caused.** Labelled "unknown" and re-run. They must be settled one way or the other: a test problem (stays here) or an app problem a member could feel (goes to the tracker and gets fixed).
 6. **Some tests run only when started by name** (iPhone trial-only tests). They were never run before release day, so their faults showed up on release day.
 
 ### 5. Where the raw data is
@@ -73,7 +72,7 @@ The fault tool keeps a "lock" for each fixed cause: a commit meant to stop it co
 - The full run keeps going after a red, so one run shows every faulty test at once.
 - A machine check (not a written rule) for each lock: old words still in tests, a tap with no scroll first, a new test never run alone.
 - Trial-only iPhone tests run every night, not only on release day.
-- Settle TF-102, TF-104, TF-111 (taps ignored right after a rest): test or app.
+- Settle TF-102, TF-111 (TF-104 settled 20 Dec: CLOUD) (taps ignored right after a rest): test or app.
 
 ## Summary by cause (5 Dec to 15 Dec 2026)
 
@@ -200,6 +199,7 @@ Together these 4 causes are 60 of the 83 hours.
 | TF-166 | 2026-12-19 | ci.yml check on 1a's branch (run 50488458132): the phone-test scroll lint | A quick check was not run before the push | TF-165's fix added a wait without the in-view line the scroll lint needs. The lint runs in seconds on the laptop. Fixed in effcb5c6d. | 1 | 9.6 |
 | TF-167 | 2026-12-19 | ci.yml on the combined test app (run 50489333267): the phone-test scroll lint | A quick check was not run before the push | 1b merged 1a's change into the test app and pushed without running the scroll lint on the merged code. Same fault as TF-166. The app build was green. Fixed by merging effcb5c6d (d658b3a90). | 1 | 10.0 |
 | TF-168 | 2026-12-19 | Device QA part u1023 on the combined test app (run 50486342414): 1a sign-up flow step 5 | A test expected the old landing | After Verify later the flow waited for the Gym tab door. The owner's R-1103 decision (19 Dec) lands every way out of the welcome on the Workout tab, and 1b built it. 1a's branch alone still jumps, so the flow passed there. The app was right. Fixed in e6a7c95ea: the flow taps the Gym tab first. | 2 | 15.5 |
+| TF-169 | 2026-12-20 | Device QA parts ulabtab and uf438a on the combined test app (run 50514276689) | A flow looked for something off screen | 1b's new folders step left the Workout tab scrolled, so the next lab step could not see Next (fixed in a18752427). F438's pick flow is behind its new pick screen (two pill rows); its fix is owed by the F438 chat. The app was right. | 2 | 11.0 |
 
 ## Cases with no cause found yet
 
@@ -214,7 +214,6 @@ Together these 4 causes are 60 of the 83 hours.
 | TF-092 | 2026-12-12 | check: Admin journeys (phone, real forms) | Same R448-3 timer flake as TF-091, on 6edb2a6ea (card-check change only) minutes later; 433 other admin journeys passed. | 1 | 44.0 |
 | TF-098 | 2026-12-13 | checks (launch): missing picture ios-33-closed-rest-over; No [ForgeRest] line in the app log | iPhone rest-alert flow on 704a7ac7f: the closed-app rest-over picture and the [ForgeRest] log line did not come. The same flow passed this morning on 01026c1a7 (49062051243); since then only the version number and What's new text changed (no rest, notification | 1 | 130.7 |
 | TF-102 | 2026-12-15 | part U637: uat-rel-r637-card-row 'Skip rest' still visible 10 s after the tap | Maestro tapped the Skip rest button (bounds right, UI changed) on a screen with the rest clock ticking, yet Skip rest stayed for 10 s; the same flow passed on the same workout code in whole run 49474732820 (bc5b5bf41). Suspected dropped tap; a re-run on the sa | 1 | 50.8 |
-| TF-104 | 2026-12-15 | iPhone rest alert, app closed (ios-rest-alert-closed), backup Mac | The test tapped the right tick button for set 3, and the app did not tick it. No app cause found; the same empty top layer is in passing tests. Same family as TF-102 (a tap with no effect right after a rest). |
 | TF-111 | 2026-12-15 | phone: finish workout chart (UAT5) and exercise card More button (U637), owner phone | UAT5 could not find the exercise chart below the screen; U637 found the card's More button above the screen on both tries. Both passed earlier today on the same app and tests. | 49580169406 (UAT5 also 49569558379) | about 45 |
 | TF-113 | 2026-12-15 | phone: workout left open with the app closed (U731), default phone | The app paused the workout correctly, but the phone stayed on its PIN lock screen, so the test could not see the app. | 49579825759 | about 85 |
 | TF-115 | 2026-12-16 | iPhone: App Store pictures trial (ios-store-shots) | The test never reached the open workout, so 4 store pictures are missing. The same button passes in the main iPhone workout test on the same app. | 49701724599 | about 40 |
@@ -224,5 +223,7 @@ Together these 4 causes are 60 of the 83 hours.
 | TF-120 | 2026-12-17 | phone (second run of TF-120's fault; TF-121 is the U1014 app bug in the same run): U637 'Skip rest' still shown after its tap (default phone, attempt 1) | The test's In use close step waited 5 s per round (this change's TF-119 step, fixed as TF-120). The U1014 red in the same run is a real app fault (TF-121 verdict APP_BUG), so it is not counted here. | 49940420957 | about 120 (3 jobs re-run, 05:42 to 07:46 UTC) |
 | TF-140 | 2026-12-18 | ci.yml check: test_fix_me committed-list check (fix-me list) | The check still judged admin-panel entries with the phone map, so the first real panel entry made it red; the red hid inside a green step because the line joined two test commands with '&&'. Fixed: the check reads each kind by its own rule, and the CI line is split with a guard test. | 50251112730 | 0 runs (hidden red, no run lost); about 30 min to find |
 | TF-129 | 2026-12-18 | phone: nightly whole round, gym messages and check-in (INV-e, INV-f1 to INV-f3) | A phone flow tapped or read before the screen settled | The test's own gym message popped up (R-501, on purpose) and covered the Settings button for minutes, so INV-e could not leave its gym; the check-in parts then started in that gym and went red too. Fixed in 8e43db613: the Settings opener swipes the pop-up away, the runner clears pop-ups before INV-f, and INV-f1 leaves a left-over gym first. | 50184139090 | about 15 |
+| TF-174 | 2026-12-20 | Device QA, the parts the combined test app touches (run 50528974433) | Old checks still look for words a new screen removed | F438 plan B replaced "Start empty workout" with the body-part card. Five old checks (C, E, I and the two widget links) still look for that button, so they failed; they pass on main. The lab part itself passed. The fix is owed by the F438 chat. | 5 | 26.5 |
+| TF-178 | 2026-12-20 | phone: land/r1099-12a-journeys-only whole run, piece 7-uat-d: U637 'Skip rest' still shown 10 s after its tap | The flow tapped Skip rest while the 6 s 'Rest 3:00 saved' line still held the rest bar up; the line went, the bar dropped about 170 px and the tap hit the empty gap (the rest kept running). Same red as TF-102 (15 Dec, 'suspected dropped tap') and the U637 red in TF-120's run. Fixed: the flow waits for the line to go; lock: flow_fault_lint rule saved-line-tap (19d375cc5). Held two land branches that never touched the app. | 50559372884 | about 119 (piece 7-uat-d, 00:31 to 02:30 UTC) |
 
 **Before 5 Dec 2026:** red tests were not sorted by cause, so faulty tests from 15 Nov to 4 Dec cannot be listed one by one. The month history file estimates them.

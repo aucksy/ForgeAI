@@ -5,7 +5,8 @@
 #  STEP=setup  after gate-demo: remove the demo, the welcome with no account, the Workout tab
 #  STEP=add    QA link qa-plan?routines=N&from=FROM writes N real-looking routines (QA builds only)
 #  STEP=shot   the Workout tab from its top: picture lab-tab-${TAG}
-#  STEP=open   a tap on "Train by body part": picture lab-tab-${TAG}-open, then closed again
+#  STEP=open   a tap on "Train by body part": picture lab-tab-${TAG}-open; the card stays open
+#  STEP=close  a tap on the open row closes it again (after the runner measured the 2 buttons)
 #  STEP=folders  a tap on "See folders" / "See all N": folders, "Show less" (lab-tab-${TAG}-folders), then back
 #                 (lab-tab-${TAG}-folders-closed)
 #  STEP=fullcard   owner 19 Dec ("why its not symmetrical"): a new member's full card with nothing ticked, its
@@ -202,8 +203,21 @@ appId: com.mettleup.app
       - waitForAnimationToEnd:
           timeout: 3000
       - takeScreenshot: lab-tab-${TAG}-open
+      # in-view: the page scrolls itself so the opened card's 2 buttons show (1b proof find, 20 Dec 2026)
+      - assertVisible:
+          id: "body-part-next"
+      # The card stays open: the runner measures both buttons (whole, not cut at the edge; F438 10.12), then STEP=close.
+- runFlow:
+    when:
+      true: ${STEP == 'close'}
+    commands:
+      # in-view: the opened card's row is on screen (STEP=open left it there)
       - tapOn:
           id: "body-part-closed"
+      - extendedWaitUntil:
+          notVisible:
+            id: "body-part-chest"
+          timeout: 10000
 - runFlow:
     when:
       true: ${STEP == 'folders'}

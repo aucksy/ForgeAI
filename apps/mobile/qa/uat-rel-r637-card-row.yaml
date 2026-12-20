@@ -27,6 +27,9 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Workout$"
     index: 0
+# F438 plan B (TF-174): with saved routines "Start empty workout" sits inside the closed "Train by body part" row;
+# this opens it (a no-op when the button shows, a workout is open, or there is no closed row).
+- runFlow: sub-open-body-row.yaml
 - runFlow:
     file: sub-find.yaml
     env:
@@ -112,6 +115,7 @@ appId: com.mettleup.app
       FIND: '^Rest 2:00 saved$'
 - takeScreenshot: rel-637-03-custom-rest
 # Round 2 (finding 16): the custom entry itself, typed in: 2:45.
+# saved-ok: the card header sits at the top and stays put; the saved line and rest bar are at the bottom
 - tapOn:
     text: '^Rest timer 2:00\. Change$'
     waitToSettleTimeoutMs: 300
@@ -232,6 +236,11 @@ appId: com.mettleup.app
       FIND: '^Rest timer 3:00\. Change$'
 - assertVisible: "Skip rest"
 - takeScreenshot: rel-637-09-rest-changed
+# The saved line stays 6 s and lifts the rest bar; when it goes the bar drops about 170 px. Device QA 50559372884
+# aimed at Skip with the line up, the line went, and the tap landed on the empty gap. Wait for it to go first.
+- extendedWaitUntil:
+    notVisible: '^Rest 3:00 saved$'
+    timeout: 10000
 - tapOn:
     text: "Skip rest"
     waitToSettleTimeoutMs: 300

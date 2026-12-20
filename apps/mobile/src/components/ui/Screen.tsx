@@ -1,11 +1,11 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { WholeWordsText } from '@/components/WholeWordsText';
-import { fixedPageGaps, pinnedBarEnd, screenEndRoom } from '@/lib/screenBottom';
+import { fixedPageGaps, pinnedBarEnd, revealScrollBy, screenEndRoom } from '@/lib/screenBottom';
 import { color, gradients, motion, space, type } from '@/theme/tokens';
 
 import { IconButton } from './IconButton';
@@ -35,6 +35,17 @@ export interface ScreenProps {
  * outside the navigator (the welcome flow) it stays false, so the page leaves the bar's room itself.
  */
 export const ScreenBottomHeld = createContext(false);
+
+/**
+ * F438 (1b proof find, 20 Dec 2026): a part that opens inside a scrolling page calls this with its own View, and the
+ * page scrolls down just enough that the whole opened part shows (lib/screenBottom.ts revealScrollBy). Null on a
+ * page that does not scroll.
+ */
+/** F438: the longest a reveal waits for the page to take its new length. */
+export const REVEAL_WAIT_MS = 300;
+/** F438: how long after an opening every new page length checks again that the opened part shows. */
+export const REVEAL_WINDOW_MS = 1000;
+export const ScreenReveal = createContext<((node: View | null) => void) | null>(null);
 
 /**
  * R-934: the bottom bar's height this page must keep clear itself (Android navigation bar, iPhone home indicator):
@@ -154,12 +165,52 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
   );
 
   const padTop = insets.top + gaps.top;
+  const scrollRef = useRef<ScrollView>(null);
+  const frameRef = useRef<View>(null);
+  const offsetY = useRef(0);
+  const revealNow = useCallback((node: View) => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    frame.measureInWindow((_fx, fy, _fw, fh) => {
+      node.measureInWindow((_x, y, _w, h) => {
+        const by = revealScrollBy({ boxTop: y, boxBottom: y + h, viewTop: fy + insets.top, viewBottom: fy + fh, margin: space.md });
+        if (by > 0) scrollRef.current?.scrollTo({ y: offsetY.current + by, animated: !reduced });
+      });
+    });
+  }, [insets.top, reduced]);
+  // F438 build (20 Dec 2026, phone run 50578950882, 7 routines): the opened card was the page's last box, and a
+  // scroll asked for at once was stopped at the page's OLD end (the page had not taken its new length yet), so the
+  // 2 buttons stayed cut. The scroll now waits for the new length (onContentSizeChange), or 300 ms at most.
+  // Owner phone, try-out 50607538547 (link-1.png, text 1.3): the card grows in more than one step (the hint wraps to a
+  // 2nd line later), so a single scroll at the first new length still stopped short by about 20 dp. For
+  // REVEAL_WINDOW_MS after the opening, every new length checks again; the check scrolls only by what is missing.
+  const pendingReveal = useRef<{ node: View; until: number; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const runPendingReveal = useCallback(() => {
+    const p = pendingReveal.current;
+    if (!p) return;
+    if (Date.now() > p.until) {
+      pendingReveal.current = null;
+      return;
+    }
+    revealNow(p.node);
+  }, [revealNow]);
+  const reveal = useCallback((node: View | null) => {
+    if (!node) return;
+    if (pendingReveal.current) clearTimeout(pendingReveal.current.timer);
+    pendingReveal.current = { node, until: Date.now() + REVEAL_WINDOW_MS, timer: setTimeout(runPendingReveal, REVEAL_WAIT_MS) };
+  }, [runPendingReveal]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: color.bg }}>
+    <View ref={frameRef} style={{ flex: 1, backgroundColor: color.bg }}>
       <Backdrop />
       {scroll ? (
         <ScrollView
+          ref={scrollRef}
+          onScroll={(e) => {
+            offsetY.current = e.nativeEvent.contentOffset.y;
+          }}
+          scrollEventThrottle={32}
+          onContentSizeChange={runPendingReveal}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
@@ -171,7 +222,9 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
         >
           {header}
           {/* R-934: this scroll's own end room already clears the bar, so nothing inside adds it again (BubbleRoom). */}
-          <ScreenBottomHeld.Provider value>{children}</ScreenBottomHeld.Provider>
+          <ScreenBottomHeld.Provider value>
+            <ScreenReveal.Provider value={reveal}>{children}</ScreenReveal.Provider>
+          </ScreenBottomHeld.Provider>
         </ScrollView>
       ) : (
         <View

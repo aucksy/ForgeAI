@@ -185,6 +185,8 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: '.* · 1 lift beat its best'
+# still right because: this workout is Treadmill Run only (cardio, no body part), and F438 part B ("Name
+# fallbacks", routine-from-workout spec) keeps the time-of-day name for a cardio-only workout.
 # LW-10 / PG-04: a workout without a routine is named by when it started ("Morning workout"; the
 # member can rename it on the finish sheet), and so is its share picture (75) — never "Full Body".
 - assertVisible: '(Morning|Afternoon|Evening|Night) workout done'

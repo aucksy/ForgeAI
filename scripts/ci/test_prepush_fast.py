@@ -26,7 +26,8 @@ class DerivedFromCi(unittest.TestCase):
 
     def test_every_fault_log_lint_is_run_before_push(self):
         # Each name is a step a lint-not-run-before-push / card-paperwork / checker-wrong-rule row failed on.
-        for want in ("Phone-test files parse", "Phone-test scroll lint", "Every phone flow is in the whole run",
+        # "Phone-test files check (flow syntax)" is left out: the pre-push runs the syntax check itself (task 5.9).
+        for want in ("Phone-test scroll lint", "Every phone flow is in the whole run",
                      "Phone-test words still in the app", "Phone-test tap lint", "Flows and journeys that check what",
                      "No Gaps card check", "Release-speed scripts", "Build-check scope guard", "Browser test lint",
                      "Help library covers every screen"):
@@ -472,6 +473,17 @@ class ChecksMetOnlyInCi(unittest.TestCase):
         ls = subprocess.run(["git", "ls-files", "-s", "scripts/githooks/post-merge"], cwd=ROOT, capture_output=True,
                             text=True).stdout
         self.assertTrue(ls.startswith("100755 "), ls)
+
+
+class LongScripts(unittest.TestCase):
+    # R-1099 (F438, 20 Dec 2026): Git for Windows' bash cuts a `bash -c` script past ~8,190 characters, so a push
+    # that changed ~65 flows was refused with "unexpected EOF while looking for matching `''" by the runner itself.
+    def test_a_12000_character_script_runs_whole(self):
+        text = "\n".join("echo 'line %04d %s'" % (i, "x" * 40) for i in range(240)) + "\necho END\n"
+        self.assertGreater(len(text), 12000)
+        rc, out = pf.run_script(pf.find_bash(), text, os.getcwd(), dict(os.environ), 120)
+        self.assertEqual(rc, 0, out[-400:])
+        self.assertTrue(out.strip().endswith("END"), out[-400:])
 
 
 if __name__ == "__main__":

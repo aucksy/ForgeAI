@@ -223,7 +223,9 @@ started from "Pick exercises" SHALL be remembered the same way as an empty worko
 more, and does not start from routines (2 of the previous 3), SHALL see a short card: the title "Train by body part"
 alone on its line, 6 small tiles in 2 rows, the line "Tick one or more body parts, then tap Next.", then the 2-button
 bottom row. All 6 tile words SHALL show at the same size at 360 dp and text 1.0 (a 20 dp drawing, 4 dp between tiles
-side by side). With 1 saved routine or more, the first routine's name and its Start SHALL show without scrolling at his phone
+side by side); at a larger text size, where "Shoulders" no longer fits, all 6 words SHALL share one smaller size (1b
+proof find, 20 Dec 2026). When the closed "Train by body part" row opens near the screen's bottom, the page SHALL scroll
+just enough that the hint and the 2 buttons show (1b proof find, 20 Dec 2026: with 4 routines they fell below the edge). With 1 saved routine or more, the first routine's name and its Start SHALL show without scrolling at his phone
 settings (owner, 19 Dec 2026, on the board: "unless the user sees the saved routine, they will not understand the
 concept ... if its visible the next time, they will connect the dots"). The Routines section SHALL stay whole (its
 heading, routine rows, "See all", New routine and Find a plan, and the folders) and SHALL NOT list a routine twice;

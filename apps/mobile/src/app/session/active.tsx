@@ -9,7 +9,7 @@
 import { useKeepAwake } from 'expo-keep-awake';
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { BackHandler, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import type { ScrollView as ScrollViewType } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -33,6 +33,7 @@ import { buttonLabel, headerScrolls } from '@/tracker/lib/narrowWindow';
 import { EntryBar, useEntryBar } from '@/tracker/components/EntryBar';
 import { DragList, type DragWrap } from '@/tracker/components/DragList';
 import { autoScrollStep, edgeSpeed } from '@/tracker/lib/dragOrder';
+import { scrollAboveKeyboard } from '@/lib/keyboardRoom';
 import { ExerciseLogCard } from '@/tracker/components/ExerciseLogCard';
 import { RecordToast } from '@/tracker/components/RecordToast';
 import { RestTimerBar } from '@/tracker/components/RestTimerBar';
@@ -292,6 +293,21 @@ export default function ActiveWorkoutScreen() {
   const scrollY = useRef(0);
   const listTop = useRef(0);
   const rowY = useRef<Record<string, number>>({});
+  // F438 build (20 Dec 2026, iPhone try-out 50607538547, picture step-283): on iPhone the keyboard covered the set box
+  // that had the cursor, so the member could not see the number they typed (a tap on the next box hit a key: "2031").
+  // Android moves the box up by itself. When the iPhone keyboard has opened, the list scrolls that box above it.
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const sub = Keyboard.addListener('keyboardDidShow', (e) => {
+      const box = TextInput.State?.currentlyFocusedInput?.();
+      if (!box) return;
+      box.measureInWindow((_x, y, _w, h) => {
+        const by = scrollAboveKeyboard(y + h, e.endCoordinates.screenY);
+        if (by > 0) scrollRef.current?.scrollTo({ y: scrollY.current + by, animated: true });
+      });
+    });
+    return () => sub.remove();
+  }, []);
   // R-725: `placed` once the list is scrolled to `desired`; scroll events before that are the fold's, not ours.
   const lift = useRef<{ key: string; screenY: number; desired: number | null; placed: boolean } | null>(null);
   // Review (15 Oct 2026): the scroll could not always reach `desired` (near the top it is below 0;

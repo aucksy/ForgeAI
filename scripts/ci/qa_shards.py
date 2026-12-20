@@ -207,8 +207,12 @@ def matrix(only, extra, shards=SHARDS, affected=""):
         out = [{"shard": "partial", "parts": "", "only": only, "extra": extra}]
         named = set(only.split())
         aff = [p for p in affected.replace(",", " ").split() if p not in named] if not no_aff else []
-        if aff:
-            out.append({"shard": "0-affected", "parts": "", "only": " ".join(dict.fromkeys(aff)), "extra": ""})
+        aff = list(dict.fromkeys(aff))
+        # R-1099 (F438, 20 Dec 2026): one piece with every affected part ran 5+ hours on one emulator; split them
+        # into pieces of at most AFFECTED_MAX parts that run side by side.
+        for i in range(0, len(aff), AFFECTED_MAX):
+            name = "0-affected" if i == 0 else "0-affected-%d" % (i // AFFECTED_MAX + 1)
+            out.append({"shard": name, "parts": "", "only": " ".join(aff[i:i + AFFECTED_MAX]), "extra": ""})
         return {"include": out}
     ex = shard_extras(extra, shards)
     out = [{"shard": "0-canary", "parts": "", "only": CANARY, "extra": ""}]

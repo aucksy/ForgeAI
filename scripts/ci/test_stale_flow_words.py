@@ -84,16 +84,38 @@ class Reading(unittest.TestCase):
 
     def test_positive_checks_only(self):
         got = [t for _, t in s.checked_texts(self.FLOW)]
-        self.assertEqual(sorted(got), sorted(["Gone words here", "Old button", "Wait", "Far row", "It's here"]))
+        # R-1099 12a A6.1: a `when:` condition is read now (it was skipped before).
+        self.assertEqual(sorted(got), sorted(["Gone words here", "Old button", "Wait", "Far row", "It's here",
+                                              "A condition"]))
 
     def test_findings_and_allow_list(self):
-        corpus = s.corpus_words(["Old button Wait Far row It's here"])
+        corpus = s.corpus_words(["Old button Wait Far row It's here A condition"])
         bad, used = s.findings({"f.yaml": self.FLOW}, corpus, {})
         self.assertEqual(len(bad), 1)
         self.assertIn("f.yaml:3", bad[0])
         bad, used = s.findings({"f.yaml": self.FLOW}, corpus, {"Gone words here": "Android's own screen, not the app"})
         self.assertEqual(bad, [])
         self.assertEqual(used, {"Gone words here"})
+
+
+class ShownText(unittest.TestCase):
+    # R-1099 (TF-174, 20 Dec 2026): F438 removed "Start empty workout", but the words stayed in code comments and in
+    # an old What's new note that names the button in quotes, so 5 old parts that look for it passed this check.
+    def test_comments_do_not_count(self):
+        src = '/**\n * Below it, the old "+ Start empty workout" row\n */\n// Start empty workout went here\n<Text>Pick a body part</Text>\n'
+        c = s.corpus_words([s.shown_text("workout.tsx", src)])
+        self.assertFalse(s.present("start empty workout", c))
+        self.assertTrue(s.present("pick a body part", c))
+
+    def test_a_url_in_a_string_is_kept(self):
+        c = s.corpus_words([s.shown_text("a.ts", "const u = 'https://mettleup.fit'; const t = 'Open help';\n")])
+        self.assertTrue(s.present("open help", c))
+
+    def test_whats_new_quotes_of_old_buttons_do_not_count(self):
+        src = "      { text: 'Tap \"Start empty workout\" to get the exercises of your last one.' },\n"
+        c = s.corpus_words([s.shown_text("whatsNew.ts", src)])
+        self.assertFalse(s.present("start empty workout", c))
+        self.assertTrue(s.present("to get the exercises of your last one", c))
 
 
 if __name__ == "__main__":

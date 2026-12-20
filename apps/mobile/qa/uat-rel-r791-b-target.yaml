@@ -8,6 +8,9 @@
 # Target again and discards it. Pictures rel-r791-b*.png.
 appId: com.mettleup.app
 ---
+# Flow a ends on its routine page ("Edit routine", no tab bar). Back to the tabs first: strict runs hid this with a
+# start-state reset, a try-out round has none (R-1099 12a, 7-uat-d, rounds 50424036934 and 50448598350).
+- runFlow: sub-back-to-tabs.yaml
 - runFlow: sub-uat-r791-routine.yaml
 # By hidden name: the edit page and the view page each have their own Start routine button.
 - scrollUntilVisible:

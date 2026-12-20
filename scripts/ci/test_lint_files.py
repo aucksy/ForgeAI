@@ -60,11 +60,46 @@ class WithSubflows(unittest.TestCase):
         self.assertIn("gate-demo.yaml", names)
 
 
+def _same(a, b) -> bool:
+    # realpath, not abspath: the pre-push copy sits under the short 8.3 name (C:\\Users\\AAKASH~1\\...), while
+    # lint_files resolves to the long name, so abspath never matched and the count was 0 (F438, 20 Dec 2026).
+    return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
+
+
+def flows_in_qa(root=ROOT) -> int:
+    qa = os.path.join(root, "apps", "mobile", "qa")
+    return sum(1 for p in lint_files.with_subflows([UAT_H]) if _same(os.path.dirname(p), qa))
+
+
+def _short(path):
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+        buf = ctypes.create_unicode_buffer(1024)
+        n = ctypes.windll.kernel32.GetShortPathNameW(path, buf, 1024)
+    except Exception:  # noqa: BLE001
+        return None
+    return buf.value if n and buf.value.lower() != path.lower() else None
+
+
+class ShortFolderName(unittest.TestCase):
+    def test_the_count_holds_from_a_short_8_3_folder_name(self):
+        short = _short(ROOT)
+        if not short:
+            self.skipTest("no short 8.3 name for this folder")
+        old = os.getcwd()
+        try:
+            os.chdir(short)
+            self.assertEqual(flows_in_qa(short), flows_in_qa(ROOT))
+            self.assertGreaterEqual(flows_in_qa(short), 2)
+        finally:
+            os.chdir(old)
+
+
 class EveryLintTakesFiles(unittest.TestCase):
     def test_each_lint_checks_only_the_named_flow_and_its_sub_flows(self):
-        qa = os.path.join(ROOT, "apps", "mobile", "qa")
-        want = sum(1 for p in lint_files.with_subflows([UAT_H])
-                   if os.path.dirname(os.path.abspath(p)) == os.path.abspath(qa))
+        want = flows_in_qa()
         self.assertGreaterEqual(want, 2)
         env = {k: v for k, v in os.environ.items() if k != "LINT_FILES"}
         env["PYTHONIOENCODING"] = "utf-8"
