@@ -168,3 +168,18 @@ Build note 18: Two fixes from the 1b lab runs (19 Dec 2026, asked by the top cha
   50477761863, picture rel-1b-t5-after-sub-agree.png). Fix: the view makes one tick (OneTermsBox in WelcomeScreen.tsx),
   the phone form draws the one box, the Google part reads the same tick and draws none; "Continue with Google" stays
   (D11). Test oneTermsBox.test.ts. u203's tick step needs no change. Both in one try-out round on lab/r1081-phone. (c) 19 Dec: try-out u203 PASSED (run 50481658456). uat1a then met the once-only sign-in ask after its restart (the QA stand-in makes no account; a real sign-in answers it): the flow taps Not now (5ba74431e, in-view line effcb5c6d); u1023 PASSED on its first try (run 50488527317). Open for 5.x: after the stand-in join, picture uat-1a-09 shows "Verify your membership" on My membership; confirm on the combined app that a real join shows the verified card.
+
+Build note 19: 5.x started without waiting for the owner (owner order of 20 Dec 2026, relayed by the testing chat
+  local_16e560bc: "Please don't stop working asking me for a permission and just holding the work."). The 5.x and
+  2.x runs no longer wait for his "looks good"; landing (6.2) still waits for his "Preview yes" and the testing chat's
+  hold. Runs on lab/r1081-phone (1a alone, e6a7c95ea): Android qa-device 50652115673 (u203 holds u658, u891 holds
+  the r1060 door, u917 holds r966, u1011, u1023, ugym, unight, u630, u782, u239, u1014) and iPhone ios.yml
+  50652157311 (ios-r1023, ios-r917, ios-r866, ios-gate-qr). The impact map's u1059/u1061 and r77 have no part of
+  their own: u1059 is in ios-r1023 (R-1023/R-1059), u1061 has no flow name of its own, r77 is the unit test r77GymTab.test.ts (ci.yml). Combined app run
+  50514276689 (7443b1cee): u1023 and u203 PASSED.
+  5.3: a new flow uat-1a-more.yaml: STAGE=kill in part u1023 ("the app is killed on the join screen") and
+  STAGE=offline in part u1014 right after its offline stage ("offline with a kept answer": the kept card within
+  10 s of a fresh start, then "No internet. As of ..."). Install over 0.85.0 cannot run in the cloud: the QA app is
+  signed with the debug key (apps/mobile/android/app/build.gradle) and Android refuses it over a store-signed
+  0.85.0. Its proof is the unit test "an old saved value without a name still reads" (pendingGymDoor.test.ts): the
+  only stored shape 1a changed is the remembered gym, and 1a only adds optional name keys.

@@ -156,6 +156,7 @@
     "apps/mobile/qa/sub-phone-by-google.yaml",
     "apps/mobile/test/shop/r77GymTab.test.ts",
     "apps/mobile/qa/uat-1a-signup.yaml",
+    "apps/mobile/qa/uat-1a-more.yaml",
     "scripts/ci/stale-flow-words-allowlist.json",
     "apps/mobile/src/backup/backupCoverage.ts",
     "apps/mobile/test/onboarding/r974OneCheckPerTap.test.ts",
