@@ -152,6 +152,25 @@ class Verdicts(unittest.TestCase):
         out = R.report(self.r.d, manifest(flow, [mstep("T1 launchApp", 3)]))
         self.assertEqual(out["verdicts"][(flow, "owner")], "not tried (machine)")
 
+    def test_a_conditional_step_skipped_earlier_is_not_a_fault(self):
+        # F438 try-out 50607538547 (20 Dec 2026): 6 "tapOn ^Done$" steps inside "runFlow when visible ^Done$" did
+        # not run because the keyboard was down there; another Done tap with the same condition ran later. They are
+        # skipped by their condition, not "not reached", and must not make a clean flow a fault.
+        flow, done = "apps/mobile/qa/uat-x.yaml", {"visible": "^Done$"}
+        self.r.add("uat-x", [wrapper("T1 launchApp", "COMPLETED"), step("launchAppCommand", "COMPLETED"),
+                             wrapper("T3 tap Add set", "COMPLETED"), step("tapOnElement", "COMPLETED"),
+                             wrapper("T4 tap Done", "COMPLETED"), step("tapOnElement", "COMPLETED")])
+        out = R.report(self.r.d, manifest(flow, [mstep("T1 launchApp", 3), mstep("T2 tap Done", 5, when=done),
+                                                 mstep("T3 tap Add set", 7), mstep("T4 tap Done", 9, when=done)]))
+        self.assertEqual(out["verdicts"][(flow, "owner")], "clean")
+
+    def test_steps_after_the_last_step_that_ran_are_not_reached(self):
+        flow = "apps/mobile/qa/uat-x.yaml"
+        self.r.add("uat-x", [wrapper("T1 launchApp", "COMPLETED"), step("launchAppCommand", "COMPLETED")])
+        out = R.report(self.r.d, manifest(flow, [mstep("T1 launchApp", 3), mstep("T2 tap Go", 5)]))
+        self.assertTrue(out["verdicts"][(flow, "owner")].startswith("1 fault found"), out["verdicts"])
+        self.assertIn("T2 tap Go, line 5: not reached", "\n".join(out["lines"]))
+
     def test_no_t_label_is_not_tried(self):
         flow = "apps/mobile/qa/uat-x.yaml"
         self.r.add("uat-x", [step("launchAppCommand", "COMPLETED", depth=0)])
