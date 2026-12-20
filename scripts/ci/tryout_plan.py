@@ -39,6 +39,11 @@ NO_GYM_KEY = "not tried (no test-gym key)"
 # A1.10 / task 1.15 (c): the lane's own files; a change to one runs the samples in the round.
 LANE_FILES = (".github/workflows/qa-tryout.yml", ".github/actions/install-maestro/action.yml")
 LANE_DIRS = ("apps/mobile/qa/tryout-samples/", ".maestro/ios/tryout-samples/", "scripts/ci/tryout_samples/")
+# ios.yml "Trial names (R-874)": these trials run alone (their test build differs). Round 50533747745 handed ios-r950
+# and ios-r1014 to ios.yml with 39 other trials and the check refused the whole list.
+RUN_ALONE = ("ios-r950", "ios-r1014")
+RUN_ALONE_WHY = ("not tried in this round: {t} runs alone (its test build differs); push its change on a lab/ branch "
+                 "of its own")
 LANE_TRYOUT_LINE = (".github/workflows/qa-device.yml", ".github/workflows/ios.yml")
 SAMPLES = ["apps/mobile/qa/tryout-samples/good.yaml", "apps/mobile/qa/tryout-samples/bad.yaml",
            ".maestro/ios/tryout-samples/good.yaml", ".maestro/ios/tryout-samples/bad.yaml"]
@@ -202,6 +207,7 @@ def plan(changed: list[str], affected: list[str], pmap: dict[str, set[str]], cal
             trials.add(t)
         else:
             trials.add("ios-tryout")
+    kept_ios, ios_sub = ios_trial_rules(trials, kept_ios, ios_sub, trial_of, refused)
     if pick_parts is not None:
         parts = set(pick_parts({p.rsplit("/", 1)[1]: [] for p in kept_android if "/" not in p[len(QA_DIR):]},
                                pmap))
@@ -212,6 +218,78 @@ def plan(changed: list[str], affected: list[str], pmap: dict[str, set[str]], cal
             "ios_flows": kept_ios, "whole_android": whole, "whole_files": sorted(whole_files) if whole else [],
             "whole_ios_sub": sorted(ios_sub), "code": {}, "refused": refused, "changed_steps": {},
             "lane_changed": False}
+
+
+def ios_trial_rules(trials: set, kept_ios: list, ios_sub, trial_of, refused: list):
+    """ios.yml's "Trial names (R-874)" rules, applied to the round's one trial list (changes `trials` and `refused`):
+    a RUN_ALONE trial runs only by itself, so with any other trial it is left to its own round and named in refused
+    (two run-alone trials and nothing else: the first by name stays); ios-r783-cards brings ios-gate-qr (it reads
+    that member); ios-r862-help with ios-gate-qr brings ios-share-r858 (its clean install). Returns the iPhone flows
+    and shared-step callers without the dropped trials' flows."""
+    alone = sorted(t for t in trials if t in RUN_ALONE)
+    others = trials - set(alone)
+    drop = alone if others else alone[1:]
+    for t in drop:
+        trials.discard(t)
+        refused.append({"test": t, "why": RUN_ALONE_WHY.format(t=t)})
+    if not drop:
+        if "ios-r783-cards" in trials:
+            trials.add("ios-gate-qr")
+        if "ios-r862-help" in trials and "ios-gate-qr" in trials:
+            trials.add("ios-share-r858")
+
+    def keep(path):
+        return trial_of(path.rsplit("/", 1)[1]) not in drop
+
+    return [p for p in kept_ios if keep(p)], {p for p in ios_sub if keep(p)}
+
+
+# ------------------------------------------------------------------ the code tests (A2.1, task 2.2)
+
+CODE_APPS = ("apps/mobile", "apps/dashboard")
+UNIT_DIRS = ("apps/mobile/test/", "apps/dashboard/test/", "apps/dashboard/src/")  # flows_to_check UNIT_DIRS of the apps
+UNIT_FILE = re.compile(r"\.test\.(?:[cm]?[jt]sx?)$")  # flows_to_check.UNIT_FILE
+# The globs of ci.yml's two `node --test` lines (a * never crosses a /).
+WORKER_TEST = re.compile(r"^(?:deploy/panel|scripts/watch|scripts/backup|deploy/hq|apps/hq/test)/[^/]+\.test\.mjs$")
+PANEL_SPEC = re.compile(r"^apps/dashboard/e2e/[^/]+\.spec\.mjs$")
+SOURCE_FILE = re.compile(r"\.(?:[cm]?[jt]sx?)$")
+
+
+def app_of(path: str) -> str | None:
+    return next((a for a in CODE_APPS if path.startswith(a + "/")), None)
+
+
+def is_unit_test(path: str) -> bool:
+    return path.startswith(UNIT_DIRS) and bool(UNIT_FILE.search(path))
+
+
+def code_plan(changed: list[str], reaches: dict[str, set[str]], fjson: dict) -> dict:
+    """PURE. The `code` key: the code tests a round runs (design A2.1).
+
+    changed: the new, changed or renamed paths of the diff (any file); reaches: test path -> the repo paths it
+    imports, transitively (tryout_imports.reached); fjson: flows_to_check.py --json ("specs", "journeys")."""
+    changed_set = set(changed)
+    typecheck = sorted({a for a in (app_of(p) for p in changed) if a})
+    unit, src = {}, {}
+    worker = set()
+    for p in changed:
+        if is_unit_test(p):
+            unit.setdefault(app_of(p), set()).add(p)
+        elif WORKER_TEST.match(p):
+            worker.add(p)
+        elif app_of(p) and SOURCE_FILE.search(p) and not PANEL_SPEC.match(p) and "/e2e" not in p:
+            src.setdefault(app_of(p), set()).add(p)
+    for test, files in reaches.items():
+        if not (set(files) & changed_set):
+            continue
+        if is_unit_test(test) and app_of(test):
+            unit.setdefault(app_of(test), set()).add(test)
+        elif WORKER_TEST.match(test):
+            worker.add(test)
+    panel = {p for p in changed if PANEL_SPEC.match(p)} | set(fjson.get("specs") or [])
+    return {"typecheck": typecheck, "unit": {a: sorted(t) for a, t in sorted(unit.items())},
+            "unit_changed_src": {a: sorted(f) for a, f in sorted(src.items())}, "worker": sorted(worker),
+            "panel": sorted(panel), "journeys": sorted(fjson.get("journeys") or [])}
 
 
 # ------------------------------------------------------------------ git and the repo
@@ -277,6 +355,18 @@ def flow_texts(path: str, rev: str | None = None) -> list[str]:
     return out
 
 
+def code_plan_of_repo(name_status: str, fjson: dict) -> dict:
+    """Task 2.2/2.3: the `code` key for this diff; every unit and Worker test file is scanned (tryout_imports)."""
+    import tryout_imports
+    changed = [ln.split("\t")[-1] for ln in name_status.splitlines()
+               if "\t" in ln and ln.split("\t")[0][:1] in ("A", "M", "R")]
+    tests = [t for t in git("ls-files", "--", *UNIT_DIRS, "deploy/panel", "deploy/hq", "apps/hq/test",
+                            "scripts/watch", "scripts/backup").splitlines()
+             if is_unit_test(t) or WORKER_TEST.match(t)]
+    root = os.path.dirname(os.path.dirname(HERE))
+    return code_plan(changed, {t: tryout_imports.reached(t, root) for t in tests}, fjson)
+
+
 def main(argv: list[str]) -> int:
     import flows_to_check as F
     import land
@@ -339,6 +429,7 @@ def main(argv: list[str]) -> int:
         steps[path] = hunk_lines(git("diff", "-U0", f"{base}..{head}", "--", path))
     out["changed_steps"] = steps
     out["lane_changed"] = lane
+    out["code"] = code_plan_of_repo(name_status, fjson)
     for r in out["refused"]:
         print(f"{r['test']}: {r['why']}", file=sys.stderr)
     print(json.dumps(out))

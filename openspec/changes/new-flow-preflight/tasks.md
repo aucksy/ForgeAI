@@ -802,7 +802,7 @@ appId: com.mettleup.app
 
 Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing here runs npm on the laptop.
 
-- [ ] 2.1 First A2 task, soft-check probe on lab/probe-soft (proof: the probe run's JSON report, recorded here): a
+- [x] 2.1 First A2 task, soft-check probe on lab/probe-soft (proof: the probe run's JSON report, recorded here): a
       configured soft `expect.poll` keeps a Playwright test going at the repo's Playwright version (design A2.3,
       A2.6).
       Spec: "A try-out round runs the code tests a change touches" (scenario "many failures in one round"). Rows:
@@ -827,8 +827,13 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       (e) Write under this task: "Soft probe result (<date time>): run <id>: errors 2|1|0; retries 0 yes|no". Delete
           the branch: `git push origin --delete lab/probe-soft`. Errors 2 and retries 0: go on with 2.2. Any other
           result: write it under "## Open from build" and stop.
+      Soft probe result (2026-12-19 19:52 UTC): run 50532143816: errors 2; retries 0 yes (the one result has
+      `"retry": 0` and its `errors` list holds "planted check one" and "planted check two"; status "unexpected").
+      Build notes, no decision: `npm ci` ran at the workspace root, as ci.yml does (npm workspaces have one lock
+      file). The push also started a Try-out round (50532143799), because scripts/ci/tryout_samples/ is a lane
+      folder; the builder cancelled its own round before any phone job. lab/probe-soft deleted on the remote.
 
-- [ ] 2.2 The code plan: scripts/ci/tryout_plan.py fills the `code` key (design A2.1); proof: new cases in
+- [x] 2.2 The code plan: scripts/ci/tryout_plan.py fills the `code` key (design A2.1); proof: new cases in
       scripts/ci/test_tryout_plan.py.
       Spec: "A try-out round runs the code tests a change touches" (scenarios "a new unit test never run alone", "a
       type error in a new test", "new Worker tests", "an app change that affects old unit tests", "a panel journey
@@ -851,8 +856,14 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       gives both; a test-only change gives that test and its app's typecheck only; a test that is not new, not
       changed and reaches no changed file is absent; a "specs" entry lands in panel and a "journeys" entry in
       journeys.
+      Built 20 Dec 2026: 8 CodePlan cases red first (1ecdc7d65), green after 7e274771c (pure `code_plan`), wired in
+      0fe0b7dec (`code_plan_of_repo` scans every unit and Worker test file with task 2.3's scanner). Build notes, no
+      decision: `unit` holds tests of apps/mobile and apps/dashboard only (deploy/ and apps/hq/test tests are Worker
+      tests when they match ci.yml's `node --test` globs, which never cross a folder); deleted files are not
+      "changed" (nothing can import them). Real replay: 5324450a2~1..5324450a2 (a whatsNew.ts change) gives
+      typecheck [apps/mobile], 12 unit tests, unit_changed_src [apps/mobile/src/lib/whatsNew.ts].
 
-- [ ] 2.3 The import scanner: new scripts/ci/tryout_imports.py (design A2.2); proof: new test
+- [x] 2.3 The import scanner: new scripts/ci/tryout_imports.py (design A2.2); proof: new test
       scripts/ci/test_tryout_imports.py.
       Spec: "A try-out round runs the code tests a change touches" (scenario "an app change that affects old unit
       tests"); "Try-out results are kept by exact versions" (scenario "a code test's result"). Rows: TF-016, TF-028.
@@ -869,8 +880,14 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       tsconfig alias `@/x` and a vitest alias; a node_modules import not followed; A imports B imports C gives
       {B, C}; a template-string import is not found; result_key of the same inputs gives the same dict for branch
       names lab/x and land/x (the key holds no branch).
+      Built 20 Dec 2026: 11 cases red first (66c6baa5a, ModuleNotFoundError), then one more case found on the real
+      repo (7e8b04349: apps/mobile/tsconfig.json holds "@/*" and "**/*.ts", which a plain /* */ strip read as one
+      comment, so the @/ alias was lost), green after 0fe0b7dec (12 OK, 0.4 s). Build notes, no decision: the
+      scanner also reads `import '<p>'` (a side-effect import) and the `{ find, replacement }` form is not read
+      (apps/mobile's @/ alias comes from tsconfig; its other vitest aliases are native stubs); `result_key` takes a
+      `blob` function (default `git hash-object`). All 892 test files scan in about 15 s on the laptop.
 
-- [ ] 2.4 Code-test results (design A2.2 "Result key", A2.5): scripts/ci/tryout_results.py records for kinds
+- [x] 2.4 Code-test results (design A2.2 "Result key", A2.5): scripts/ci/tryout_results.py records for kinds
       typecheck, unit, worker, panel and journey; proof: new cases in scripts/ci/test_tryout_results.py.
       Spec: "Try-out results are kept by exact versions" (scenario "a code test's result"); "Try-out reds are
       counted apart" (scenario "the next round"). Rows: none of its own (A4's gate reads it).
@@ -881,8 +898,13 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       ids of the app folder's package-lock.json and tsconfig.json joined by ","; `maestro`, `image` and `runtime` are
       "" for code kinds. Test cases: a unit record matches a lookup with the same ids from another branch; a changed
       reached source blob gives no match; round 2 of the same test reads "round 2".
+      Built 20 Dec 2026: 5 CodeRecords cases red first, green after (test_tryout_results.py OK). New
+      `code_records(results, sha, root, mobile_key)` and `code_app_key(app, sha, root, mobile_key)`; build_records
+      keeps a code record's own app key and writes "" for maestro, image and runtime. Build note (safer pick, no
+      owner decision): apps/dashboard and the Worker folders have no package-lock.json of their own (npm workspaces
+      keep one at the root), so their app key uses the root lock file's blob; a missing tsconfig.json gives "".
 
-- [ ] 2.5 Every panel check soft in the job's checkout: new scripts/ci/tryout_soft_specs.py `<files>` (design A2.3);
+- [x] 2.5 Every panel check soft in the job's checkout: new scripts/ci/tryout_soft_specs.py `<files>` (design A2.3);
       proof: new test scripts/ci/test_tryout_soft_specs.py.
       Spec: "A try-out round runs the code tests a change touches" (scenarios "many failures in one round", "a panel
       journey whose screen changed"). Rows: TF-060, TF-081, TF-094.
@@ -895,8 +917,12 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       rewrite count equals the count of the regex's matches, and no output holds `expect.soft.soft` or
       `expect.soft.poll`. Write the measured counts under this task (design's 18 Dec record: 131 files, 5,213
       rewrites, 18 `expect.soft(`, 117 `expect.poll(`, 4 `expect.objectContaining(`).
+      Built 20 Dec 2026: test red first (ModuleNotFoundError), green after (6 OK, about 11 s). Measured today: 131
+      spec files (support.mjs left out), 5,312 rewrites in 128 files, 18 `expect.soft(`, 117 `expect.poll(`, 4
+      `expect.objectContaining(` (the 99 more rewrites than 18 Dec are checks added since). No `expect.soft.soft` or
+      `expect.soft.poll` in any output. Build note: support.mjs is skipped even when named.
 
-- [ ] 2.6 Cross-role journeys soft, proof by the new test scripts/ci/test_tryout_journeys.py:
+- [x] 2.6 Cross-role journeys soft, proof by the new test scripts/ci/test_tryout_journeys.py:
       .github/workflows/qa-journeys.yml inputs and apps/mobile/qa/run-journeys.sh (design A2.4).
       Spec: "A try-out round runs the code tests a change touches" (scenario "a panel journey whose screen
       changed"); "The runs around the try-out keep working" (scenario "still works: the nightly"). Rows: TF-060,
@@ -918,8 +944,17 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       checks: with XJ_SOFT=1 a failing step then a passing step logs FAILED then the second step with "(after a
       failed step)" and JFAIL stays empty; with XJ_SOFT empty the second step is SKIPPED as today; XJ_ONLY="J4"
       gives JOURNEYS "J4"; XJ_ONLY="J2,J4" gives "J2 J4".
+      Built 20 Dec 2026: test red first (8 of 10 failing), green after (10 OK, about 2 s); test_flows_gate.py still
+      58 OK (the planner reads the script). Build choices (the safer side each time): a soft failure is kept in
+      JSOFT as "step <n> (<who>: <what>)", joined by "; "; a blocked journey still stops (blocked() sets JFAIL, so a
+      step that cannot run is SKIPPED, never run on a broken base); JOINED_A is 0 when J1 holds a soft failure, as
+      today when J1 failed; the summary prints "FAILED at <JSOFT>; <JFAIL>". The rewrite runs on
+      apps/dashboard/e2e-live/*.live.mjs (the 4 specs the admin steps run), after the gyms are made.
+      Open from build (not a blocker): `only` narrows the summary table, as the design writes, but every step of
+      all six journeys still runs (steps never read JOURNEYS, and J2-J6 lean on J1 step 3). A round therefore takes
+      the full journey time (about an hour); cutting the steps of unchosen journeys needs a plan decision.
 
-- [ ] 2.7 The code report (design A2.5): scripts/ci/tryout_report.py `--code <dir>`; proof: new cases in
+- [x] 2.7 The code report (design A2.5): scripts/ci/tryout_report.py `--code <dir>`; proof: new cases in
       scripts/ci/test_tryout_report.py with fixtures in scripts/ci/tryout_fixtures/code/.
       Spec: "A try-out round runs the code tests a change touches" (scenarios "a type error in a new test", "many
       failures in one round", "new Worker tests"); "The try-out report names every fault in text first" (scenario
@@ -934,6 +969,17 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       file; a junit file with 3 failing node cases; a Playwright JSON with one test holding 2 soft errors; a journey
       log with one FAILED step and one "(after a failed step)" line. Each gives every item named, and the counts 2,
       2, 3, 2, 1.
+      Built 20 Dec 2026: 13 new cases (CodeTests, CodeVerdicts) red first (12 errors, 1 failure), green after
+      (test_tryout_report.py 45 OK, under 1 s); the fixtures give 2, 2, 3, 2, 1. Build choices (the safer side each
+      time), for task 2.8 to follow: the code job names its outputs tsc-<app>.txt (app = mobile or dashboard; the
+      record's test is the app folder, as task 2.4's typecheck key wants), vitest-<tz>.json with tz notz,
+      Asia_Kolkata or America_New_York (the panel's run in a dashboard/ subfolder), *junit*.xml, pw*.json and the
+      journeys' timeline.txt; a test the job could not start is a line "<kind> <test>" in not-tried.txt, and an
+      output that cannot be read (no JSON, broken XML, "npm ERR!" in a tsc file with no error lines) reads "not tried
+      (machine)". One vitest case failing in several time zones is one case with every zone named; a vitest file
+      that did not load counts 1 ("the file did not load"); a BLOCKED journey step is listed and counted. Only the
+      last result of a Playwright test is read (the round runs with --retries=0). `--code` works with or without a
+      round folder and adds its records to `--json`.
 
 - [ ] 2.8 Wire jobs `code` and `journeys` in .github/workflows/qa-tryout.yml and run the code samples (proof: a
       real round's run id on lab/tryout-code; design A2.1, A2.6).
@@ -972,6 +1018,18 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
           apps/mobile/test/tryout-proof.test.ts holding one type error and one failing case: the round lists the type
           error (file:line) and the failing case in one report (scenarios "a new unit test never run alone", "a type
           error in a new test"). Remove that file in the next commit, then delete the branch.
+      Built 20 Dec 2026 (wiring only; (e) the real round is still open): CodeJobs cases in test_tryout_workflow.py,
+      CodeLaneCheck cases in test_tryout_report.py and CodeInputs cases in test_tryout_results.py, each red first,
+      green after. Build choices (the safer side each time): the plan job hands on `code` (JSON), `code_any` (any
+      code test other than journeys) and `journeys_only`; the code job runs on ubuntu-24.04 with Node 22 as ci.yml
+      does; a failed dependency install or pictures step writes every planned test to not-tried.txt ("not tried
+      (machine)"), and a failed panel build does the same for the panel specs; Playwright is installed only when
+      panel specs or the lane samples run. The report downloads `tryout-code` into code/ and `qa-journeys` into
+      code/journeys and runs `--code code`; `--lane` also runs the new code_lane_check (good samples "clean", each
+      bad sample "2 failing" naming both planted items, the panel ones in one test). Code records reach the store
+      through the new `tryout_results.py add --code-plan` (code_inputs: unit keyed on its app's changed sources,
+      panel on apps/dashboard's, worker and journey on every changed source, typecheck on the app folder), so a
+      changed source gives no match (task 2.4). Panel records are named by repo path (Playwright's config rootDir).
 
 - [ ] 2.9 Replays of the code selection rows through tryout_plan.py: TF-016, TF-028, TF-060, TF-081, TF-094; proof:
       the replay record written under this task (row, run, base, head, the test or journey the plan printed).
@@ -1964,6 +2022,13 @@ boundary is "Set up Node".
       Cases: ci.yml has no step named "Phone-test files parse"; the new step exists with its READS and its run
       block holds `flow_syntax.py --engine python`; no line of ci.yml holds `install-maestro`, `maestro
       check-syntax` or `get.maestro.mobile.dev`; the self-test file test_flow_syntax.py has its ci.yml line.
+      Built 20 Dec 2026 (helper, branch land/c12a-rest): tests first (dabecd2e1, 4 of 5 new cases red), then the
+      step. Build note, no decision: ci.yml already names .github/actions/install-maestro/action.yml inside the READS
+      list of "Phone-test words still in the app" (the tool-pin test reads it), so the "no install-maestro" case
+      counts every line except READS lists. Readers of the old name changed in the same commit:
+      test_prepush_fast.py (the step is left out; run_syntax runs it), test_cloud_checks_guard_main.py
+      (OLD_CHECK_STEPS), docs/system-map/_tools/e2_label.py and docs/system-map/journeys/F-server-602.json. Ticked
+      when task 7.2's land/ CI run is green.
 
 - [ ] 5.10 The try-out runs the checks first, proof by a real round on lab/tryout-checks and new cases in
       scripts/ci/test_tryout_workflow.py: .github/workflows/qa-tryout.yml job `checks` (built right after task

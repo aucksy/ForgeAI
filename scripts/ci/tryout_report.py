@@ -5,6 +5,8 @@
         [--summary <md>] [--json <records.json>] [--pictures <dir>] [--jobs <jobs api json>]
         [--lane]   (a lane change: the four samples must read as expected, else exit 1)
         [--whole]  (a whole run in try-out mode, task 1.18 b: a flow with no T label is judged strict)
+    python3 scripts/ci/tryout_report.py [<round dir>] --code <dir> [--summary <md>] [--json <records.json>]
+        (task 2.7: adds the "Code tests" part from the code job's outputs and the journeys' timeline)
     python3 scripts/ci/tryout_report.py --verdict-only <dir>
         (stage 1, task 1.18 b: prints exactly clean=true when every judged flow on every profile reads "clean")
 
@@ -499,6 +501,211 @@ def report(round_dir: str, manifest: dict, variants: dict | None = None, whole: 
     return {"verdicts": verdicts, "lines": lines, "records": records, "pictures": pictures}
 
 
+# ---------------------------------------------------------------- the code tests (task 2.7, design A2.5)
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+TSC_LINE = re.compile(r"^(?P<file>[^\s(][^(]*)\((?P<line>\d+),\d+\): error (?P<code>TS\d+): (?P<msg>.*)$")
+TZ_NAMES = {"notz": "no TZ", "Asia_Kolkata": "Asia/Kolkata", "America_New_York": "America/New_York"}
+ACTION = re.compile(r"^(?:\w*Error: )?(?P<act>(?:locator|page|frame|elementHandle|browserContext|request)\.\w+:.*)$")
+XJ_FAILED = re.compile(r"^\[xj\] (?P<j>J\d+) step (?P<n>\d+) FAILED \((?P<what>.*?)\) after ")
+XJ_BLOCKED = re.compile(r"^\[xj\] (?P<j>J\d+) step (?P<n>\d+) BLOCKED: (?P<why>.*)$")
+XJ_SEEN = re.compile(r"^\[xj\] (?P<j>J\d+) step \d+ ")
+MACHINE = "not tried (machine)"
+CODE_KINDS = ("typecheck", "unit", "worker", "panel", "journey")
+
+
+def _first(text: str) -> str:
+    for line in ANSI.sub("", str(text or "")).splitlines():
+        if line.strip():
+            return line.strip()
+    return ""
+
+
+def _repo_rel(path: str) -> str:
+    """/home/runner/work/ForgeAI/ForgeAI/apps/mobile/x.ts -> apps/mobile/x.ts (a path after the checkout's root)."""
+    p = str(path or "").replace("\\", "/")
+    for top in ("/apps/", "/deploy/", "/scripts/", "/packages/", "/supabase/"):
+        i = p.find(top)
+        if i >= 0:
+            return p[i + 1:]
+    return p
+
+
+def _read_json(p: str):
+    """A JSON file, or the JSON object after any lines a tool printed before it; None when there is none."""
+    try:
+        with open(p, encoding="utf-8", errors="replace") as f:
+            text = f.read()
+    except OSError:
+        return None
+    i = text.find("{")
+    while i >= 0:
+        try:
+            return json.loads(text[i:])
+        except ValueError:
+            i = text.find("\n{", i + 1)
+            i = i + 1 if i >= 0 else -1
+    return None
+
+
+def _tests_of(code_dir: str):
+    """Every test found, in order: name -> {"kind", "items": [lines], "machine": bool}."""
+    tests: dict[str, dict] = {}
+
+    def get(name, kind):
+        return tests.setdefault((kind, name), {"kind": kind, "items": [], "machine": False, "cases": {}})
+
+    def files(pattern):
+        return sorted(glob.glob(os.path.join(code_dir, "**", pattern), recursive=True))
+
+    for p in files("tsc-*.txt"):
+        app = "apps/" + os.path.basename(p)[4:-4]
+        t = get(app, "typecheck")
+        with open(p, encoding="utf-8", errors="replace") as f:
+            text = f.read()
+        errs = [m for m in (TSC_LINE.match(l.strip()) for l in text.splitlines()) if m]
+        t["items"] += [f"{app}/{m['file']}:{m['line']}: {m['code']} {m['msg']}" for m in errs]
+        if not errs and re.search(r"npm ERR!|command not found|: not found", text):
+            t["machine"] = True
+    for p in files("vitest-*.json"):
+        tz = TZ_NAMES.get(os.path.basename(p)[7:-5], os.path.basename(p)[7:-5].replace("_", "/"))
+        data = _read_json(p)
+        if not isinstance(data, dict):
+            get(os.path.relpath(p, code_dir).replace("\\", "/"), "unit")["machine"] = True
+            continue
+        for fr in data.get("testResults") or []:
+            t = get(_repo_rel(fr.get("name")), "unit")
+            failed = [a for a in fr.get("assertionResults") or [] if a.get("status") == "failed"]
+            if not failed and fr.get("status") == "failed":
+                t["cases"].setdefault(("the file did not load", _first(fr.get("message"))), []).append(tz)
+            for a in failed:
+                name = a.get("fullName") or a.get("title") or "?"
+                t["cases"].setdefault((name, _first((a.get("failureMessages") or [""])[0])), []).append(tz)
+    for p in files("*junit*.xml"):
+        import xml.etree.ElementTree as ET
+        try:
+            root = ET.parse(p).getroot()
+        except (ET.ParseError, OSError):
+            get(os.path.relpath(p, code_dir).replace("\\", "/"), "worker")["machine"] = True
+            continue
+        for tc in root.iter("testcase"):
+            name = _repo_rel(tc.get("file") or "") or tc.get("classname") or "node tests"
+            t = get(name, "worker")
+            for fl in list(tc.iter("failure")) + list(tc.iter("error")):
+                t["items"].append(f"{tc.get('name')}: {_first(fl.get('message') or fl.text)}")
+    for p in files("pw*.json"):
+        data = _read_json(p)
+        if not isinstance(data, dict) or "suites" not in data:
+            get(os.path.relpath(p, code_dir).replace("\\", "/"), "panel")["machine"] = True
+            continue
+
+        root_dir = str((data.get("config") or {}).get("rootDir") or "").replace("\\", "/").rstrip("/")
+
+        def spec_name(f):
+            # Playwright names a spec file from its testDir; the record's test is the repo path (tryout_results keys it)
+            return _repo_rel(f"{root_dir}/{f}" if root_dir and f and not f.startswith("/") else f)
+
+        def walk(suite, path, spec_file):
+            spec_file = suite.get("file") or spec_file
+            title = suite.get("title") or ""
+            here = path + ([title] if title and title != spec_file else [])
+            for sp in suite.get("specs") or []:
+                t = get(spec_name(sp.get("file") or spec_file), "panel")
+                tname = " > ".join(here + [sp.get("title") or "?"])
+                for test in sp.get("tests") or []:
+                    for res in (test.get("results") or [])[-1:]:
+                        for e in res.get("errors") or []:
+                            lines = [l.strip() for l in ANSI.sub("", e.get("message") or "").splitlines() if l.strip()]
+                            head = lines[0] if lines else "?"
+                            act = ACTION.match(head)
+                            if act:
+                                t["items"].append(f"{tname}: stopped at {act['act']}")
+                                continue
+                            check = re.sub(r"^\w*Error: ", "", head)
+                            msg = lines[1] if len(lines) > 1 else ""
+                            t["items"].append(f"{tname}: {check}: {msg}" if msg else f"{tname}: {check}")
+            for sub in suite.get("suites") or []:
+                walk(sub, here, spec_file)
+
+        for s in data.get("suites") or []:
+            walk(s, [], s.get("file") or s.get("title") or "")
+    for p in files("timeline.txt"):
+        with open(p, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                line = line.rstrip("\n")
+                m = XJ_SEEN.match(line)
+                if not m:
+                    continue
+                t = get(m["j"], "journey")
+                fm = XJ_FAILED.match(line)
+                bm = XJ_BLOCKED.match(line)
+                if fm:
+                    t["items"].append(f"{fm['j']} step {fm['n']} FAILED ({fm['what']})")
+                elif bm:
+                    t["items"].append(f"{bm['j']} step {bm['n']} BLOCKED: {bm['why']}")
+    for p in files("not-tried.txt"):
+        with open(p, encoding="utf-8", errors="replace") as f:
+            for line in (l.strip() for l in f):
+                kind, _, name = line.partition(" ")
+                if kind in CODE_KINDS and name:
+                    get(name.strip(), kind)["machine"] = True
+    order = list(TZ_NAMES.values())
+
+    def zones(tzs):
+        return ", ".join(sorted(dict.fromkeys(tzs), key=lambda z: (order.index(z) if z in order else len(order), z)))
+
+    for t in tests.values():
+        t["items"] += [f"{name} ({zones(tzs)}): {msg}" if msg else f"{name} ({zones(tzs)})"
+                       for (name, msg), tzs in t.pop("cases").items()]
+    return tests
+
+
+def code_report(code_dir: str) -> dict:
+    """The "Code tests" part (design A2.5): one verdict per test, exactly "clean", "<N> failing" or "not tried
+    (machine)", and one line per fault under it; records for the store with kind typecheck, unit, worker, panel or
+    journey."""
+    lines, records = ["Code tests"], []
+    for (kind, name), t in _tests_of(code_dir).items():
+        n = len(t["items"])
+        v = MACHINE if t["machine"] and not n else (f"{n} failing" if n else "clean")
+        lines.append("")
+        lines.append(f"{'typecheck ' if kind == 'typecheck' else ''}{name}: {v}")
+        lines += ["  " + i for i in t["items"]]
+        records.append({"test": name, "kind": t["kind"], "profile": "", "verdict": v, "faults": n,
+                        "first_step": "", "first_line": t["items"][0] if t["items"] else "", "lines": t["items"]})
+    return {"lines": lines, "records": records}
+
+
+CODE_SAMPLES = {"good.sample.ts": [], "bad.sample.ts": ["planted case one", "planted case two"],
+                "good.sample.mjs": [], "bad.sample.mjs": ["planted check one", "planted check two"]}
+
+
+def code_lane_check(records: list[dict]) -> list[str]:
+    """Task 2.8 (d), A2.6: on a lane change each good code sample reads "clean"; bad.sample.ts reads "2 failing"
+    naming both planted cases; bad.sample.mjs reads "2 failing" naming both planted checks in ONE test (the soft
+    rewrite kept the test going). One line per sample that differs (empty = the code lane proved itself)."""
+    errs = []
+    for name, planted in CODE_SAMPLES.items():
+        r = next((x for x in records if str(x.get("test", "")).replace("\\", "/").split("/")[-1] == name), None)
+        want = "2 failing" if planted else "clean"
+        if r is None:
+            errs.append(f"lane check: {name}: no verdict, expected {want}")
+            continue
+        v = str(r.get("verdict", ""))
+        if v != want:
+            errs.append(f"lane check: {name}: read '{v}', expected {want}")
+            continue
+        lines = [str(l) for l in r.get("lines") or []]
+        missing = [p for p in planted if not any(p in l for l in lines)]
+        if missing:
+            errs.append(f"lane check: {name}: does not name {', '.join(missing)}")
+            continue
+        if name.endswith(".mjs") and planted:
+            tests = {l.split(": ", 1)[0] for l in lines if any(p in l for p in planted)}
+            if len(tests) != 1:
+                errs.append(f"lane check: {name}: the planted checks are in {len(tests)} tests, expected one")
+    return errs
+
+
 SAMPLE_EXPECT = {"good.yaml": "clean", "bad.yaml": "2 faults found"}
 SAMPLE_PROFILES = {"apps/mobile/qa/tryout-samples/": ("owner", "default"),
                    ".maestro/ios/tryout-samples/": ("big", "small")}
@@ -559,20 +766,30 @@ def main(argv: list[str]) -> int:
         return args[args.index(name) + 1] if name in args and args.index(name) + 1 < len(args) else None
 
     vals = {opt(n) for n in ("--manifest", "--variants", "--summary", "--json", "--pictures", "--jobs",
-                             "--verdict-only")}
+                             "--verdict-only", "--code")}
     dirs = [a for a in args if not a.startswith("--") and a not in vals]
     if opt("--verdict-only"):
         print(verdict_only(opt("--verdict-only")))
         return 0
-    if not dirs:
+    if not dirs and not opt("--code"):
         print(__doc__.split("\n\n")[1])
         return 2
-    rd = dirs[0]
-    manifest = _load(opt("--manifest")) if opt("--manifest") else merged_manifest(rd)
-    if not isinstance(manifest, dict):
-        manifest = {"tried": [], "flows": {}}
-    variants = _load(opt("--variants")) if opt("--variants") else None
-    out = report(rd, manifest, variants, whole="--whole" in args)
+    if dirs:
+        rd = dirs[0]
+        manifest = _load(opt("--manifest")) if opt("--manifest") else merged_manifest(rd)
+        if not isinstance(manifest, dict):
+            manifest = {"tried": [], "flows": {}}
+        variants = _load(opt("--variants")) if opt("--variants") else None
+        out = report(rd, manifest, variants, whole="--whole" in args)
+    else:
+        out = {"lines": [], "records": [], "pictures": [], "verdicts": {}}
+    code_errs = []
+    if opt("--code"):
+        code = code_report(opt("--code"))
+        out["lines"] += ([""] if out["lines"] else []) + code["lines"]
+        out["records"] += code["records"]
+        if "--lane" in args:
+            code_errs = code_lane_check(code["records"])
     text = "\n".join(out["lines"]) + "\n"
     print(text)
     warn, waits = wait_lines(read_jobs(opt("--jobs")))
@@ -590,7 +807,7 @@ def main(argv: list[str]) -> int:
             if os.path.isfile(src):
                 shutil.copy2(src, os.path.join(opt("--pictures"), name))
     if "--lane" in args:
-        errs = lane_check(out["records"])
+        errs = (lane_check(out["records"]) if dirs else []) + code_errs
         for e in errs:
             print("::error::" + e)
         if opt("--summary"):

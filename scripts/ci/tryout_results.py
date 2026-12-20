@@ -8,6 +8,7 @@ of records), so two rounds never edit one file. A push made with the workflow ke
         --sha <sha> [--date YYYY-MM-DD] [--app-key K] [--maestro V] [--image I] [--runtime R]
         [--minutes <json> | --jobs <jobs api json file>]
         [--whole-android true|false --whole <whole report json> --whole-files <json list>]   (task 1.18 c)
+        [--code-plan <the plan's code key, JSON>]   (task 2.8: code records keyed by code_records)
     python3 scripts/ci/tryout_results.py lookup --test <path> --file-ids <json> --app-key <K> --versions <json>
 
 `add` writes the round's file, deletes record files older than 30 days, commits and pushes (up to 3 tries of
@@ -190,12 +191,80 @@ def build_records(recs: list[dict], *, run_id, branch, sha, date, app_key="", ma
     for r in recs:
         kind = r.get("kind") or "android"
         ids = r.get("file_ids") or file_ids(kind, r["test"], sha, root=root)
+        code = kind in CODE_KINDS  # task 2.4: a code record has its own app key and no phone versions
         rec = {"test": r["test"], "kind": kind, "profile": r.get("profile", ""), "verdict": r.get("verdict", ""),
                "faults": int(r.get("faults") or 0), "first_step": r.get("first_step", ""), "file_ids": ids,
-               "app_key": app_key, "maestro": maestro, "image": image, "runtime": runtime, "branch": branch,
+               "app_key": r.get("app_key", "") if code else app_key, "maestro": "" if code else maestro,
+               "image": "" if code else image, "runtime": "" if code else runtime, "branch": branch,
                "sha": sha, "run_id": int(run_id), "round": round_number(earlier, r["test"], branch, run_id),
                "minutes": dict(minutes or {"build": 0, "setup": 0, "tests": 0, "wait": 0}), "date": date}
         out.append({k: rec[k] for k in KEYS})
+    return out
+
+
+CODE_KINDS = ("typecheck", "unit", "worker", "panel", "journey")
+
+
+def code_app_key(app: str, sha: str, root: str = ROOT, mobile_key: str = "") -> str:
+    """Task 2.4: information only. apps/mobile: the app key of scripts/ci/app_key.py (the code job passes it). Any
+    other app or Worker folder: the blob ids of its package-lock.json and tsconfig.json joined by ","; a folder with
+    no lock file of its own uses the workspace root's (npm workspaces have one lock), a missing tsconfig gives ""."""
+    if app == "apps/mobile":
+        return mobile_key
+
+    def rev(p):
+        r = _git(root, "rev-parse", f"{sha}:{p}")
+        return r.stdout.strip() if r.returncode == 0 else ""
+    lock = rev(f"{app}/package-lock.json") or rev("package-lock.json")
+    return f"{lock},{rev(app + '/tsconfig.json')}"
+
+
+def code_records(results: list[dict], sha: str, root: str = ROOT, mobile_key: str = "") -> list[dict]:
+    """Task 2.4: the code job's results -> record inputs for build_records/add. A result: {test, kind, verdict,
+    faults, first_step, app (apps/mobile, apps/dashboard or the Worker test's folder), changed: the changed files
+    it reaches (unit, worker, panel; with vitest only, every changed file of its app) or, for a journey, the changed
+    apps/ files}."""
+    out = []
+    for r in results:
+        kind = r["kind"]
+        if kind not in CODE_KINDS:
+            raise ValueError(f"not a code kind: {kind}")
+        extra = None if kind == "typecheck" else list(r.get("changed") or [])
+        app = r.get("app") or "/".join(r["test"].split("/")[:2])
+        out.append({"test": r["test"], "kind": kind, "profile": "", "verdict": r.get("verdict", ""),
+                    "faults": int(r.get("faults") or 0), "first_step": r.get("first_step", ""),
+                    "file_ids": file_ids(kind, r["test"], sha, extra, root=root),
+                    "app_key": code_app_key(app, sha, root=root, mobile_key=mobile_key)})
+    return out
+
+
+def split_code(recs: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(phone records, code records) of a report's records."""
+    return ([r for r in recs if r.get("kind") not in CODE_KINDS], [r for r in recs if r.get("kind") in CODE_KINDS])
+
+
+def code_inputs(recs: list[dict], plan: dict) -> list[dict]:
+    """Task 2.8: the report's code records -> code_records inputs, with `app` and `changed` from the plan's code key.
+    typecheck: the app folder, no changed files (its key is the app's tree); unit: the changed sources of its app
+    (with vitest every changed file of its app, task 2.4); panel: apps/dashboard's; worker and journey: every changed
+    source (a Worker test or journey can reach any app)."""
+    src = plan.get("unit_changed_src") or {}
+    every = sorted({f for v in src.values() for f in v})
+    out = []
+    for r in recs:
+        kind, test = r["kind"], r["test"]
+        if kind == "typecheck":
+            app, changed = test, []
+        elif kind == "panel":
+            app, changed = "apps/dashboard", list(src.get("apps/dashboard") or [])
+        elif kind == "unit":
+            app = "/".join(test.split("/")[:2])
+            changed = list(src.get(app) or [])
+        elif kind == "worker":
+            app, changed = test.rsplit("/", 1)[0] if "/" in test else test, every
+        else:
+            app, changed = "apps/mobile", every
+        out.append(dict(r, app=app, changed=changed))
     return out
 
 
@@ -305,6 +374,10 @@ def main(argv: list[str]) -> int:
         return 0
     with open(opt("--records"), encoding="utf-8") as f:
         recs = json.load(f)
+    if opt("--code-plan"):
+        # task 2.8: code records keyed by their blobs and the changed files they reach (task 2.4)
+        phone, code = split_code(recs)
+        recs = phone + code_records(code_inputs(code, json.loads(opt("--code-plan") or "{}")), opt("--sha", ""))
     whole = []
     if opt("--whole") and os.path.isfile(opt("--whole")):
         with open(opt("--whole"), encoding="utf-8") as f:

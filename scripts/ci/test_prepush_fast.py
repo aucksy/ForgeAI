@@ -26,7 +26,8 @@ class DerivedFromCi(unittest.TestCase):
 
     def test_every_fault_log_lint_is_run_before_push(self):
         # Each name is a step a lint-not-run-before-push / card-paperwork / checker-wrong-rule row failed on.
-        for want in ("Phone-test files parse", "Phone-test scroll lint", "Every phone flow is in the whole run",
+        # "Phone-test files check (flow syntax)" is left out: the pre-push runs the syntax check itself (task 5.9).
+        for want in ("Phone-test scroll lint", "Every phone flow is in the whole run",
                      "Phone-test words still in the app", "Phone-test tap lint", "Flows and journeys that check what",
                      "No Gaps card check", "Release-speed scripts", "Build-check scope guard", "Browser test lint",
                      "Help library covers every screen"):

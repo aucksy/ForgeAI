@@ -42,6 +42,9 @@ jobs:
       android_tryout_flows: ${{ steps.plan.outputs.android_tryout_flows }}
       ios_only: ${{ steps.plan.outputs.ios_only }}
       ios_tryout_flows: ${{ steps.plan.outputs.ios_tryout_flows }}
+      code: ${{ steps.plan.outputs.code }}
+      code_any: ${{ steps.plan.outputs.code_any }}
+      journeys_only: ${{ steps.plan.outputs.journeys_only }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -63,6 +66,11 @@ jobs:
           print("android_tryout_flows=" + ",".join(p["android_flows"]))
           print("ios_only=" + ",".join(p["ios_trials"]))
           print("ios_tryout_flows=" + ",".join(p["ios_flows"] + p["whole_ios_sub"]))
+          code = p.get("code") or {}
+          tests = [x for k, v in code.items() if k != "journeys" for x in (v.values() if isinstance(v, dict) else v)]
+          print("code=" + json.dumps(code))
+          print("code_any=" + ("true" if any(tests) else "false"))
+          print("journeys_only=" + ",".join(p["code"].get("journeys") or []))
           PY
           {
             echo "### Try-out plan"
@@ -195,16 +203,135 @@ jobs:
       tryout_flows: ${{ needs.plan.outputs.ios_tryout_flows }}
     secrets: inherit
 
+  # A2.1, A2.6 (task 2.8): the code tests the change touches, every fault in one round: the type check of each app,
+  # the unit tests (new, changed and related) in three time zones, the Worker tests, and the panel specs with every
+  # check soft. Nothing stops the job early; outputs go to the report as `tryout-code`. A lane change also runs the
+  # code samples (scripts/ci/tryout_samples/), which must read as planted.
   code:
     needs: plan
-    runs-on: ubuntu-latest
+    if: ${{ needs.plan.outputs.code_any == 'true' || needs.plan.outputs.lane_changed == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     steps:
-      - run: echo "code (filled by task 2.x)"
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install JS dependencies
+        id: install
+        continue-on-error: true
+        run: npm ci
+      - name: Exercise pictures (RepDB, fetched at build time)
+        id: pictures
+        continue-on-error: true
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        uses: ./.github/actions/exercise-pictures
+      - name: Code tests
+        if: ${{ !cancelled() }}
+        env:
+          CODE: ${{ needs.plan.outputs.code }}
+          LANE_CHANGED: ${{ needs.plan.outputs.lane_changed }}
+          INSTALL: ${{ steps.install.outcome }}
+          PICTURES: ${{ steps.pictures.outcome }}
+        run: |
+          set +e
+          O="$GITHUB_WORKSPACE/tryout-code"
+          mkdir -p "$O/dashboard" "$O/samples"
+          P="$O/code-plan.json"
+          [ -n "$CODE" ] || CODE='{}'
+          printf '%s' "$CODE" > "$P"
+          list() { jq -r "$1" "$P" 2>/dev/null | tr '\n' ' '; }
+          # A test the machine could not start reads "not tried (machine)" in the report.
+          if [ "$INSTALL" != success ] || [ "$PICTURES" != success ]; then
+            jq -r '((.typecheck // []) | map("typecheck " + .)) + ((.unit // {}) | to_entries | map(.value[] | "unit " + .))
+              + ((.worker // []) | map("worker " + .)) + ((.panel // []) | map("panel " + .)) | .[]' "$P" > "$O/not-tried.txt"
+            exit 0
+          fi
+          for app in $(list '.typecheck // [] | .[]'); do
+            (cd "$app" && npm run typecheck > "$O/tsc-${app#apps/}.txt" 2>&1) || true
+          done
+          # apps/mobile: the planned tests plus every test vitest finds related to the changed sources, in 3 zones.
+          MU=$(list '.unit["apps/mobile"] // [] | map(sub("^apps/mobile/"; "")) | .[]')
+          MS=$(list '.unit_changed_src["apps/mobile"] // [] | map(sub("^apps/mobile/"; "")) | .[]')
+          REL=""
+          if [ -n "${MS// }" ]; then
+            (cd apps/mobile && npx vitest related --run $MS --reporter=json --outputFile="$O/related.json" > /dev/null 2>&1) || true
+            REL=$(jq -r '[.testResults[]?.name | sub("^.*/apps/mobile/"; "")] | .[]' "$O/related.json" 2>/dev/null | tr '\n' ' ')
+          fi
+          MF=$(echo $MU $REL | tr ' ' '\n' | sort -u | tr '\n' ' ')
+          if [ -n "${MF// }" ]; then
+            cd apps/mobile
+            npx vitest run $MF --retry=0 --reporter=json --outputFile="$O/vitest-notz.json" || true
+            TZ=Asia/Kolkata npx vitest run $MF --retry=0 --reporter=json --outputFile="$O/vitest-Asia_Kolkata.json" || true
+            TZ=America/New_York npx vitest run $MF --retry=0 --reporter=json --outputFile="$O/vitest-America_New_York.json" || true
+            cd "$GITHUB_WORKSPACE"
+          fi
+          DU=$(list '.unit["apps/dashboard"] // [] | map(sub("^apps/dashboard/"; "")) | .[]')
+          if [ -n "${DU// }" ]; then
+            cd apps/dashboard
+            npx vitest run $DU --retry=0 --reporter=json --outputFile="$O/dashboard/vitest-notz.json" || true
+            cd "$GITHUB_WORKSPACE"
+          fi
+          WF=$(list '.worker // [] | .[]')
+          if [ -n "${WF// }" ]; then
+            node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="$O/node-junit.xml" $WF || true
+          fi
+          PF=$(list '.panel // [] | map(sub("^apps/dashboard/"; "")) | .[]')
+          if [ -n "${PF// }" ] || [ "$LANE_CHANGED" = true ]; then
+            (cd apps/dashboard && bash ../../scripts/ci/install_playwright.sh) || true
+          fi
+          if [ -n "${PF// }" ]; then
+            # The build steps of ci.yml's `journeys` job, then every check soft (task 2.5), then the specs.
+            cd apps/dashboard
+            if npm run build > "$O/panel-build.txt" 2>&1; then
+              python3 ../../scripts/ci/tryout_soft_specs.py $PF
+              npx playwright test $PF --retries=0 --reporter=json > "$O/pw.json" || true
+            else
+              jq -r '(.panel // []) | map("panel " + .) | .[]' "$P" >> "$O/not-tried.txt"
+            fi
+            cd "$GITHUB_WORKSPACE"
+          fi
+          if [ "$LANE_CHANGED" = true ]; then
+            cd apps/mobile
+            npx vitest run --root ../../scripts/ci/tryout_samples --config ../../scripts/ci/tryout_samples/vitest.samples.config.ts --retry=0 --reporter=json --outputFile="$O/samples/vitest-notz.json" || true
+            cd "$GITHUB_WORKSPACE"
+            python3 scripts/ci/tryout_soft_specs.py scripts/ci/tryout_samples/panel/good.sample.mjs scripts/ci/tryout_samples/panel/bad.sample.mjs
+            cd apps/dashboard
+            npx playwright test --config ../../scripts/ci/tryout_samples/panel/playwright.samples.config.mjs --retries=0 --reporter=json > "$O/samples/pw-samples.json" || true
+            cd "$GITHUB_WORKSPACE"
+          fi
+          exit 0
+      - name: Keep the code-test outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tryout-code
+          path: tryout-code
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # A2.4 (task 2.8 c): the journeys the change reaches, soft (a failed step does not stop its journey).
+  journeys:
+    needs: plan
+    if: ${{ needs.plan.outputs.journeys_only != '' }}
+    permissions:
+      actions: write
+      contents: write
+    uses: ./.github/workflows/qa-journeys.yml
+    with:
+      only: ${{ needs.plan.outputs.journeys_only }}
+      soft: true
+    secrets: inherit
 
   # A round stopped by a newer push writes no record (cancelled); every other round reports, red or green.
   report:
     needs: [plan, android-app, android-owner, android-default, stage1, android-whole-owner, android-whole-default, ios,
-            code]
+            code, journeys]
     if: ${{ !cancelled() }}
     permissions:
       contents: write
@@ -242,19 +369,33 @@ jobs:
         with:
           pattern: 'iphone-screens*'
           path: round
+      - name: Code-test results
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: tryout-code
+          path: code
+      - name: Journey results
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: qa-journeys
+          path: code/journeys
       - name: Report, results and the lane check
         env:
           GH_TOKEN: ${{ github.token }}
           LANE_CHANGED: ${{ needs.plan.outputs.lane_changed }}
           WHOLE_ANDROID: ${{ needs.plan.outputs.whole_android }}
           WHOLE_FILES: ${{ needs.plan.outputs.whole_files }}
+          CODE: ${{ needs.plan.outputs.code }}
         run: |
-          mkdir -p round round-whole
+          mkdir -p round round-whole code
+          [ -n "$CODE" ] || CODE='{}'
           LANE=""; [ "$LANE_CHANGED" = true ] && LANE="--lane"
           gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100" > jobs.json || echo '{"jobs": []}' > jobs.json
           python3 scripts/ci/tryout_mask.py round
           rc=0
-          python3 scripts/ci/tryout_report.py round --summary "$GITHUB_STEP_SUMMARY" --json records.json --jobs jobs.json $LANE || rc=$?
+          python3 scripts/ci/tryout_report.py round --code code --summary "$GITHUB_STEP_SUMMARY" --json records.json --jobs jobs.json $LANE || rc=$?
           [ -f records.json ] || echo '[]' > records.json
           echo '[]' > whole.json
           if [ "$WHOLE_ANDROID" = true ] && [ -n "$(ls -A round-whole)" ]; then
@@ -263,5 +404,6 @@ jobs:
           fi
           python3 scripts/ci/tryout_results.py add --records records.json --run-id "${{ github.run_id }}" \
             --attempt "${{ github.run_attempt }}" --branch "${{ github.ref_name }}" --sha "${{ github.sha }}" --jobs jobs.json \
-            --whole-android "${WHOLE_ANDROID:-false}" --whole whole.json --whole-files "${WHOLE_FILES:-[]}"
+            --whole-android "${WHOLE_ANDROID:-false}" --whole whole.json --whole-files "${WHOLE_FILES:-[]}" \
+            --code-plan "$CODE"
           exit $rc

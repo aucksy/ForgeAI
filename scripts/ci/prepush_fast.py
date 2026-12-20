@@ -74,6 +74,7 @@ MUST_RUN = {"Flows and journeys that check what you changed (R-895)": 600,
 # Steps of the check job before "Set up Node" that are not run here, with the reason (the self-test needs one).
 LEFT_OUT = {
     "Push range (R-929)": "this script works out the same range itself",
+    "Phone-test files check (flow syntax)": "the pre-push runs the syntax check itself (task 5.4 (e))",
 }
 # Lines dropped from a step: they need the network, or they cannot fail the step.
 DROP = re.compile(r"\bgit fetch\b|\bpip install\b|\|\|\s*true\s*$|^\s*echo .*GITHUB_STEP_SUMMARY")

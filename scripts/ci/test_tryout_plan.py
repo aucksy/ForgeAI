@@ -41,10 +41,10 @@ class PlannerKeys(unittest.TestCase):
 
 
 def _plan(changed=(), affected=(), pmap=None, callers=None, tools=(), ios_callers=None, trial_of=lambda n: None,
-          refuse=lambda p: None, pick_parts=None, is_ios=None):
+          refuse=lambda p: None, pick_parts=None, is_ios=None, ios_affected=()):
     import tryout_plan as P
     return P.plan(list(changed), list(affected), pmap or {}, callers or {}, list(tools), ios_callers or {}, trial_of,
-                  refuse=refuse, pick_parts=pick_parts, is_ios=is_ios)
+                  ios_affected=list(ios_affected), refuse=refuse, pick_parts=pick_parts, is_ios=is_ios)
 
 
 class Selection(unittest.TestCase):
@@ -294,5 +294,121 @@ class LaneChanged(unittest.TestCase):
                                      ".maestro/ios/tryout-samples/good.yaml", ".maestro/ios/tryout-samples/bad.yaml"])
 
 
+class CodePlan(unittest.TestCase):
+    """Task 2.2 (design A2.1): the plan's `code` key, from hand-made inputs (TF-003, TF-004, TF-012, TF-020)."""
+
+    def cp(self, changed, reaches=None, fjson=None):
+        import tryout_plan as TP
+        return TP.code_plan(changed, reaches or {}, fjson or {})
+
+    def test_a_new_unit_test_runs_with_its_app_typecheck(self):
+        got = self.cp(["apps/mobile/test/x.test.ts"])
+        self.assertEqual(got["unit"], {"apps/mobile": ["apps/mobile/test/x.test.ts"]})
+        self.assertEqual(got["typecheck"], ["apps/mobile"])
+        self.assertEqual(got["unit_changed_src"], {})
+
+    def test_a_changed_worker_test(self):
+        got = self.cp(["deploy/panel/a.test.mjs"])
+        self.assertEqual(got["worker"], ["deploy/panel/a.test.mjs"])
+        self.assertEqual(got["unit"], {})
+        self.assertEqual(got["typecheck"], [])
+
+    def test_a_changed_source_file_reached_by_two_tests_gives_both(self):
+        src = "apps/mobile/src/lib/a.ts"
+        reaches = {"apps/mobile/test/one.test.ts": {src, "apps/mobile/src/b.ts"},
+                   "apps/mobile/test/two.test.tsx": {src}, "apps/mobile/test/far.test.ts": {"apps/mobile/src/c.ts"}}
+        got = self.cp([src], reaches)
+        self.assertEqual(got["unit"], {"apps/mobile": ["apps/mobile/test/one.test.ts",
+                                                       "apps/mobile/test/two.test.tsx"]})
+        self.assertEqual(got["unit_changed_src"], {"apps/mobile": [src]})
+        self.assertEqual(got["typecheck"], ["apps/mobile"])
+
+    def test_a_test_only_change_gives_that_test_and_its_typecheck_only(self):
+        reaches = {"apps/dashboard/test/a.test.ts": {"apps/dashboard/src/a.ts"},
+                   "apps/dashboard/test/b.test.ts": {"apps/dashboard/src/a.ts"}}
+        got = self.cp(["apps/dashboard/test/a.test.ts"], reaches)
+        self.assertEqual(got["unit"], {"apps/dashboard": ["apps/dashboard/test/a.test.ts"]})
+        self.assertEqual(got["typecheck"], ["apps/dashboard"])
+        self.assertEqual((got["worker"], got["panel"], got["journeys"]), ([], [], []))
+
+    def test_an_untouched_test_that_reaches_no_changed_file_is_absent(self):
+        reaches = {"apps/mobile/test/old.test.ts": {"apps/mobile/src/old.ts"},
+                   "deploy/hq/old.test.mjs": {"deploy/hq/worker.js"}}
+        got = self.cp(["apps/mobile/src/new.ts"], reaches)
+        self.assertEqual(got["unit"], {})
+        self.assertEqual(got["worker"], [])
+
+    def test_a_worker_test_reaching_a_changed_file(self):
+        reaches = {"deploy/panel/worker.test.mjs": {"deploy/panel/worker.js"},
+                   "deploy/panel/sub/deep.test.mjs": {"deploy/panel/worker.js"}}
+        got = self.cp(["deploy/panel/worker.js"], reaches)
+        self.assertEqual(got["worker"], ["deploy/panel/worker.test.mjs"])  # the node --test globs do not go deeper
+
+    def test_specs_and_journeys_from_the_planner_json(self):
+        got = self.cp(["apps/dashboard/e2e/new.spec.mjs"],
+                      fjson={"specs": ["apps/dashboard/e2e/old.spec.mjs"], "journeys": ["J-F-1-01"]})
+        self.assertEqual(got["panel"], ["apps/dashboard/e2e/new.spec.mjs", "apps/dashboard/e2e/old.spec.mjs"])
+        self.assertEqual(got["journeys"], ["J-F-1-01"])
+        self.assertEqual(got["typecheck"], ["apps/dashboard"])
+
+    def test_the_key_has_exactly_the_six_parts(self):
+        self.assertEqual(set(self.cp([])), {"typecheck", "unit", "unit_changed_src", "worker", "panel", "journeys"})
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+IOS_YML = os.path.join(os.path.dirname(os.path.dirname(HERE)), ".github", "workflows", "ios.yml")
+
+
+def ios_check_errors(trials):
+    """ios.yml's "Trial names (R-874)" rules on a trial list: a run-alone name must be the only name; ios-r783-cards
+    needs ios-gate-qr; ios-r862-help with ios-gate-qr needs ios-share-r858."""
+    import re
+    with open(IOS_YML, encoding="utf-8") as f:
+        alone = set(re.findall(r'\[ "\$only" = "(ios-[\w-]+)" \]', f.read()))
+    errs = [t for t in trials if t in alone and list(trials) != [t]]
+    if "ios-r783-cards" in trials and "ios-gate-qr" not in trials:
+        errs.append("ios-r783-cards")
+    if "ios-r862-help" in trials and "ios-gate-qr" in trials and "ios-share-r858" not in trials:
+        errs.append("ios-r862-help")
+    return errs
+
+
+class IosTrialRules(unittest.TestCase):
+    """Round 50533747745 (lab/f438-routines-first): the plan handed ios-r950 and ios-r1014 to ios.yml with 39 other
+    trials, and "Trial names (R-874)" refused the list. A run-alone trial goes to its own round, named in refused."""
+
+    def test_the_run_alone_list_matches_ios_yml(self):
+        import re
+        import tryout_plan as P
+        with open(IOS_YML, encoding="utf-8") as f:
+            self.assertEqual(set(P.RUN_ALONE), set(re.findall(r'\[ "\$only" = "(ios-[\w-]+)" \]', f.read())))
+
+    def test_r950_with_others_passes_the_check(self):
+        trial = {"ios-r950.yaml": "ios-r950", "ios-a.yaml": "ios-r1"}.get
+        out = _plan(changed=[".maestro/ios/ios-r950.yaml", ".maestro/ios/ios-a.yaml"], trial_of=trial,
+                    ios_affected=["ios-r1014", "ios-r2"])
+        self.assertEqual(ios_check_errors(out["ios_trials"]), [])
+        self.assertEqual(out["ios_trials"], ["ios-r1", "ios-r2"])
+        self.assertEqual(out["ios_flows"], [".maestro/ios/ios-a.yaml"])
+        why = {r["test"]: r["why"] for r in out["refused"]}
+        self.assertIn("ios-r950", why)
+        self.assertIn("ios-r1014", why)
+        self.assertIn("runs alone", why["ios-r950"])
+
+    def test_a_run_alone_trial_by_itself_still_runs(self):
+        out = _plan(changed=[".maestro/ios/ios-r950.yaml"], trial_of={"ios-r950.yaml": "ios-r950"}.get)
+        self.assertEqual(out["ios_trials"], ["ios-r950"])
+        self.assertEqual(out["refused"], [])
+
+    def test_two_run_alone_trials_keep_the_first(self):
+        out = _plan(ios_affected=["ios-r950", "ios-r1014"])
+        self.assertEqual(out["ios_trials"], ["ios-r1014"])
+        self.assertEqual([r["test"] for r in out["refused"]], ["ios-r950"])
+
+    def test_the_pair_rules(self):
+        out = _plan(ios_affected=["ios-r783-cards", "ios-r862-help"])
+        self.assertEqual(ios_check_errors(out["ios_trials"]), [])
+        self.assertEqual(out["ios_trials"], ["ios-gate-qr", "ios-r783-cards", "ios-r862-help", "ios-share-r858"])

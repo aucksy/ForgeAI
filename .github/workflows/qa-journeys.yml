@@ -24,6 +24,19 @@ on:
         required: false
         default: ""
   workflow_call:
+    # R-1099 12a (A2.4): the try-out lane (qa-tryout.yml) runs only the journeys a change touches, soft (a failed
+    # step does not stop its journey). Both empty = the nightly run, exactly as before.
+    inputs:
+      only:
+        description: "Journeys to run, comma-separated (J4 or J2,J4). Empty: all six."
+        type: string
+        required: false
+        default: ""
+      soft:
+        description: "A failed step does not stop its journey (a try-out round)."
+        type: boolean
+        required: false
+        default: false
 
 run-name: ${{ format('Cross-role journeys (owner phone, api 34){0}', inputs.key && format(' [land {0}]', inputs.key) || '') }}
 
@@ -153,6 +166,9 @@ jobs:
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash apps/mobile/qa/run-journeys.sh "$GITHUB_WORKSPACE/qa.apk"
+        env:
+          XJ_ONLY: ${{ inputs.only }}
+          XJ_SOFT: ${{ inputs.soft && '1' || '' }}
 
       # R-884 (T-01): every red phone flow of the journeys labelled by the run itself (APP BUG / WRONG TEST /
       # CLOUD MACHINE / UNKNOWN, each with its proof line), at the top of the summary and in qa-out/labels.json.

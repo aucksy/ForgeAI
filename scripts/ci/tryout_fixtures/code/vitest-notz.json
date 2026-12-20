@@ -1,0 +1,45 @@
+{
+ "numTotalTests": 3,
+ "numFailedTests": 2,
+ "success": false,
+ "testResults": [
+  {
+   "name": "/home/runner/work/ForgeAI/ForgeAI/apps/mobile/test/services/plan.test.ts",
+   "status": "failed",
+   "message": "",
+   "assertionResults": [
+    {
+     "ancestorTitles": [
+      "plan"
+     ],
+     "fullName": "plan keeps the week",
+     "title": "keeps the week",
+     "status": "passed",
+     "failureMessages": []
+    },
+    {
+     "ancestorTitles": [
+      "plan"
+     ],
+     "fullName": "plan counts Monday as day one",
+     "title": "counts Monday as day one",
+     "status": "failed",
+     "failureMessages": [
+      "AssertionError: expected 2 to be 1 // Object.is equality\n    at test/services/plan.test.ts:20:5"
+     ]
+    },
+    {
+     "ancestorTitles": [
+      "plan"
+     ],
+     "fullName": "plan rolls over on the 1st",
+     "title": "rolls over on the 1st",
+     "status": "failed",
+     "failureMessages": [
+      "AssertionError: expected '2026-12-31' to be '2027-01-01'\n    at test/services/plan.test.ts:31:5"
+     ]
+    }
+   ]
+  }
+ ]
+}

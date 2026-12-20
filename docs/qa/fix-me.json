@@ -77,6 +77,42 @@
     "2026-12-19"
    ],
    "last_flaky_at": "2026-12-19T13:24:54Z"
+  },
+  {
+   "kind": "panel",
+   "flow": "newdots-uat.spec.mjs > F198 before the day, the desk and the demo gym: no dots",
+   "part": null,
+   "area": null,
+   "first_seen": "2026-12-19",
+   "last_seen": "2026-12-19",
+   "runs": [
+    50533310226
+   ],
+   "sha": "2e4f69e3de0345d5526d993f97ab7665c738b625",
+   "why": "FLAKY newdots-uat.spec.mjs > F198 before the day, the desk and the demo gym: no dots",
+   "group": null,
+   "green_dates": [
+    "2026-12-19"
+   ],
+   "last_flaky_at": "2026-12-19T20:02:42Z"
+  },
+  {
+   "kind": "panel",
+   "flow": "r448-uat.spec.mjs > R448-3 Verify with WhatsApp: coming back to the page > phone: the message says to come back; back on the page \"Checking your number\u2026\" and no send look; 20 s later what to do",
+   "part": null,
+   "area": null,
+   "first_seen": "2026-12-19",
+   "last_seen": "2026-12-19",
+   "runs": [
+    50533310226
+   ],
+   "sha": "2e4f69e3de0345d5526d993f97ab7665c738b625",
+   "why": "FLAKY r448-uat.spec.mjs > R448-3 Verify with WhatsApp: coming back to the page > phone: the message says to come back; back on the page \"Checking your number\u2026\" and no send look; 20 s later what to do",
+   "group": null,
+   "green_dates": [
+    "2026-12-19"
+   ],
+   "last_flaky_at": "2026-12-19T20:02:42Z"
   }
  ],
  "protected_reds": [
@@ -822,6 +858,39 @@
    "sha": "586981c3a83064ce6d17e1e72fae73170abeb4ae",
    "green_after": true,
    "why": "[qa] PART W1 FAILED (real-workout-w1.yaml: part-w1.log, w1-failed.png)"
+  },
+  {
+   "kind": "iphone",
+   "flow": "ios-r942-backup.yaml",
+   "part": "ios-r942",
+   "date": "2026-12-19",
+   "run": 50521921255,
+   "red_run": 50521921255,
+   "sha": "ec5e801f3360b1e1b32333b03dfa9cf48d3c5c5b",
+   "green_after": true,
+   "why": "FLAKY ios-r942-backup (group join)"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-r1014-declined.yaml",
+   "part": "u1014",
+   "date": "2026-12-19",
+   "run": 50537273587,
+   "red_run": 50537273587,
+   "sha": "3bc73053dd2c8f0f448ac4c113c6461dcc29168e",
+   "green_after": true,
+   "why": "uat-r1014-declined: UNKNOWN: wanted text '^No internet\\..*': not on the saved screen, nor after scrolling; the screen shows 'QA Test Gym', 'Pay at the desk', 'Shop', 'My gym', 'Ranking'"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r1023-c-offline.yaml",
+   "part": "u1023",
+   "date": "2026-12-19",
+   "run": 50537273587,
+   "red_run": 50537273587,
+   "sha": "3bc73053dd2c8f0f448ac4c113c6461dcc29168e",
+   "green_after": true,
+   "why": "uat-rel-r1023-c-offline: UNKNOWN: wanted id 'join-quiet': not on the saved screen, nor after scrolling; the screen shows 'No internet. Try again when you're on...', 'Try again', 'Not your gym? Other w"
   }
  ],
  "nights": [
@@ -867,7 +936,10 @@
    "50203980061.1",
    "50203982274.1",
    "50267464113.1",
-   "50469340793.1"
+   "50469340793.1",
+   "50521922802.1",
+   "50521924333.1",
+   "50521921255.1"
   ],
   "panel": [
    "49937445087.1",
@@ -1266,7 +1338,36 @@
    "50512772895.1",
    "50520719540.1",
    "50520805700.1",
-   "50521093322.1"
+   "50521093322.1",
+   "50525339586.1",
+   "50526506247.1",
+   "50527427366.1",
+   "50528870702.1",
+   "50529087152.1",
+   "50529176609.1",
+   "50529769906.1",
+   "50530076550.1",
+   "50530085554.1",
+   "50531143941.1",
+   "50531330810.1",
+   "50533234865.1",
+   "50533305842.1",
+   "50533310226.1",
+   "50534032021.1",
+   "50535249341.1",
+   "50535314581.1",
+   "50535334019.1",
+   "50535338532.1",
+   "50535583224.1",
+   "50536067634.1",
+   "50536946053.1",
+   "50537469490.1",
+   "50539292178.1",
+   "50539300358.1",
+   "50540067836.1",
+   "50540072431.1",
+   "50540539749.1",
+   "50540543666.1"
   ]
  }
 }
