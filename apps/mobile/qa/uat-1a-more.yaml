@@ -6,6 +6,7 @@
 #                  the gym's sign-in ("Sign in to join <gym>") shows; never the app with no gym and no join. When the
 #                  join screen shows, it holds the name. NOT CERTAIN ON THE CLOUD PHONE: the stand-in signs no account
 #                  in (build note 13), so the app may ask to sign in again; picture uat-1a-21 shows which.
+#   STAGE=prep     (part u1014, online, before its offline stage) a cold start that answers the once-only sign-in ask.
 #   STAGE=offline  (part u1014, right after its offline stage, the phone's internet still off; the made-up declined
 #                  answer is kept) gym-tab-door "offline with a kept answer": the app started afresh with no internet
 #                  shows the kept card within 10 s (design D9: the loading row waits at most 4 s; the card's own read
@@ -99,6 +100,33 @@ appId: com.mettleup.app
             visible: "^Sign in to join ${TGYM}$"
           commands:
             - takeScreenshot: uat-1a-22-sign-in-again
+# ---------------------------------------------------------------- prep (online): answer the once-only sign-in ask
+# The QA stand-in signs no account in, so the first cold start asks to sign in (upgrade-sign-in); offline that page
+# is the sign-in's "You're offline" card with no "Not now" (try-out 50654065168, uat1aoff-failed.png). A real member
+# has an account and never meets it. Answered here while online, the ask never comes again.
+- runFlow:
+    when:
+      true: ${STAGE == 'prep'}
+    commands:
+      - launchApp:
+          stopApp: true
+          clearState: false
+      # in-view: the tab bar is pinned at the bottom; the ask's "Not now" shows without scrolling
+      - extendedWaitUntil:
+          visible: "^Gym$|^Not now$"
+          timeout: 45000
+      - runFlow:
+          when:
+            visible:
+              id: "upgrade-sign-in"
+          commands:
+            - tapOn:
+                text: "^Not now$"
+                index: 0
+      # in-view: the tab bar is pinned at the bottom of every tab
+      - extendedWaitUntil:
+          visible: "^Gym$"
+          timeout: 45000
 # ---------------------------------------------------------------- offline: a fresh start shows the kept card at once
 - runFlow:
     when:
