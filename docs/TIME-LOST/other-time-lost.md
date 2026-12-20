@@ -4,6 +4,13 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 20 Dec 2026: one long phone job again (F438 try-out), testing chat (R-1099)
+- Process (my tool fault): F438 try-out 50607538547: both Android "partial" jobs ran 5 h 30 min (09:52 to 15:23 UTC)
+  and the 330-minute job limit cancelled them. My split (83c8e0bd2) cut only the affected list into pieces of 12; the
+  ~80 named parts stayed in one job. About 11 hours of cloud phone time and a 5.5-hour wait for the F438 chat. Fix:
+  land/split-named-parts (05771d037): named parts split the same way. Same family as TF-174 (one job, 99 parts).
+- Next time: a fix to "one job too long" checks every path that fills that job (named, affected, extras).
+
 ## 20 Dec 2026: combined test app (1a + 1b + F438 plan B), build-1b chat (R-1082)
 - Red run qa-device 50514276689 (about 75 min, owner profile): faulty test, logged as TF-169 (flow-scroll). My new
   lab step left the Workout tab scrolled, so the next lab step could not see Next (fixed a18752427); F438's pick flow
