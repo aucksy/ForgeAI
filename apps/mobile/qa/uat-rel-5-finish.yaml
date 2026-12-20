@@ -144,6 +144,7 @@ appId: com.mettleup.app
 # TF-111 (owner phone, text 1.3; runs 49569558379, 49580169406, 50620042110): after the metric button (scrolled UP)
 # and the range chips, the chart can sit below or above the screen, and the tap missed it. Centre it from either
 # side first (a tap on a chart half off the screen misses).
+# below: the chart sits under the range total line the look just found
 - scrollUntilVisible:
     element:
       id: "date-line-chart"
