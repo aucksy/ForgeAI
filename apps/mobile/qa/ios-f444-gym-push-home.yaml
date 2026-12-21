@@ -1,0 +1,14 @@
+# iPhone F444 (task 4.3). Part 2 of 3, run by .github/workflows/ios.yml right after ios-f444-gym-push.yaml (which
+# left MettleUp open on Reminders, notifications allowed) and its open-app push. The Home button: MettleUp goes to
+# the background, as the ios-share-r858-life.yaml and ios-rest-alert.yaml flows do. ios.yml then sends the gym's
+# second Apple-shaped push, which Apple shows itself over the home screen. Part 3: ios-f444-gym-push-tap.yaml.
+# Pictures ios-f444-${TAG}-*.png. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- pressKey: Home
+# A still home screen: wait for a text that never appears (waitForAnimationToEnd returns at once).
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 3000
+    optional: true
+- takeScreenshot: ios-f444-${TAG}-07-home

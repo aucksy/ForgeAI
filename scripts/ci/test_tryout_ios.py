@@ -20,11 +20,11 @@ import flows_to_check as F  # noqa: E402
 
 IOS_YML = os.path.join(ROOT, ".github", "workflows", "ios.yml")
 
-# The 21 trial names test_r874_test_guards.py pins (still works).
+# The trial names test_r874_test_guards.py pins (still works; 21, then 22 with ios-f444).
 TRIAL21 = ["ios-first-screens", "ios-full-workout", "ios-save-to-gallery", "ios-rest-alert", "ios-gate-qr",
            "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera", "ios-r866", "ios-r917", "ios-r942",
            "ios-r951", "ios-r899-plus", "ios-store-shots", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985",
-           "ios-r1023"]
+           "ios-r1023", "ios-f444"]
 
 
 def wf_text():
@@ -129,7 +129,7 @@ class TrialNames(unittest.TestCase):
     def test_trial_names_value_holds_exactly_21_and_no_tryout(self):
         m = re.search(r'TRIAL_NAMES="([^"]+)"', self.text)
         names = m.group(1).split()
-        self.assertEqual(len(names), 21)
+        self.assertEqual(len(names), len(TRIAL21))  # 21, then 22 with ios-f444 (F444)
         self.assertEqual(sorted(names), sorted(TRIAL21))
         self.assertNotIn("ios-tryout", names)
 

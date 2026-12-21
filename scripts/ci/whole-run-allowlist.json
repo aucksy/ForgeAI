@@ -140,6 +140,9 @@
     "uat-rel-night-d-comeback.yaml": "Onboarding night build proof (R-1059 pictures, 15 Dec 2026): run only by part unight (only=unight, ALONE_PARTS) in light and dark for the prototype comparison; the same screens are proven in the whole run by parts u1023, u891 and u1011.",
     "uat-rel-night-g-found-join.yaml": "Onboarding night build proof (R-1059 pictures, 15 Dec 2026): run only by part unight (only=unight, ALONE_PARTS) in light and dark for the prototype comparison; the same screens are proven in the whole run by parts u1023, u891 and u1011.",
     "uat-rel-night-upgrade.yaml": "Onboarding night build proof (R-1059 pictures, 15 Dec 2026): run only by part unight (only=unight, ALONE_PARTS) in light and dark for the prototype comparison; the same screens are proven in the whole run by parts u1023, u891 and u1011.",
-    "sub-join-name-box.yaml": "R-1059 (D1): the old join form's name box step. The Quiet join screen replaced that form in every whole-run flow (sub-join-link-quiet.yaml, sub-join-quiet-form.yaml); only store-d.yaml (store pictures, not in the whole run) still calls it."
+    "sub-join-name-box.yaml": "R-1059 (D1): the old join form's name box step. The Quiet join screen replaced that form in every whole-run flow (sub-join-link-quiet.yaml, sub-join-quiet-form.yaml); only store-d.yaml (store pictures, not in the whole run) still calls it.",
+    "ios-f444-gym-push.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-f444); it drives the iPhone build and cannot run on the Android emulator.",
+    "ios-f444-gym-push-home.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-f444); it drives the iPhone build and cannot run on the Android emulator.",
+    "ios-f444-gym-push-tap.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-f444); it drives the iPhone build and cannot run on the Android emulator."
   }
 }

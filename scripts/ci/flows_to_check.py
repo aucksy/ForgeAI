@@ -363,6 +363,7 @@ IOS_TRIAL = {
     "ios-r950": ["ios-r950-not-on-list.yaml"],
     "ios-r1014": ["ios-r1014-declined.yaml"],
     "ios-r1023": ["ios-r1023-join.yaml"],
+    "ios-f444": ["ios-f444-gym-push.yaml", "ios-f444-gym-push-home.yaml", "ios-f444-gym-push-tap.yaml"],
     "ios-r998": ["ios-r998-returning.yaml"],
     "ios-r866": ["ios-r866-new-person.yaml", "ios-r866-verify.yaml"],
 }

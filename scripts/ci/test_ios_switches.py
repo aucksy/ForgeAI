@@ -92,7 +92,7 @@ class Workflow(unittest.TestCase):
     def test_still_works_the_21_trial_names_keep_todays_image_part(self):
         m = re.search(r'TRIAL_NAMES="([^"]+)"', self.text)
         trials = m.group(1).split()
-        self.assertEqual(len(trials), 21)
+        self.assertEqual(len(trials), 22)  # 21, then ios-f444 (F444, no switch: today's image part)
         for t in trials:
             self.assertEqual(new_image_part(f",{t},"), today_case(f",{t},"), t)
         self.assertEqual(new_image_part(""), today_case(""))

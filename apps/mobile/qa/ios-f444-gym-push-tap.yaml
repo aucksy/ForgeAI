@@ -1,0 +1,58 @@
+# iPhone F444 (task 4.3; spec "The iPhone shows and opens the pop-up like Android"). Part 3 of 3, run by
+# .github/workflows/ios.yml after ios-f444-gym-push-home.yaml and the second Apple-shaped push ("QA Push Gym",
+# "The gym is closed on Sunday for a holiday.", route /shop/inbox in the push's `body` dictionary, D3/D9) sent with
+# MettleUp in the background. No launchApp: MettleUp must open from Apple's pop-up itself.
+# Apple's banner lasts a few seconds, so when it has gone the member does what a person does: pull down Notification
+# Centre (a swipe down from the top edge, left of centre; the right corner is Control Centre) and tap the gym's pop-up
+# there. iPhone stacks pop-ups from one gym: a first tap on a stack opens the stack, a second tap on the pop-up opens it.
+# Then the gym's "Messages" page must open (src/shop/InboxScreen.tsx: title "Messages", "From <gym>").
+# The first lines match the pop-up's whole one-line text ("MettleUp, QA Push Gym, The gym is closed ...", as the rest
+# alert's banner reads in ios-rest-alert.yaml): hence .* on both sides.
+# Pictures ios-f444-${TAG}-*.png. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# in-view: Apple's own banner over the home screen (it never scrolls)
+- extendedWaitUntil:
+    visible: ".*closed on Sunday.*"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      notVisible: ".*closed on Sunday.*"
+    commands:
+      - swipe:
+          start: "30%, 0%"
+          end: "30%, 70%"
+          duration: 600
+      # in-view: Notification Centre just pulled down; the newest pop-up sits at its top
+      - extendedWaitUntil:
+          visible: ".*closed on Sunday.*"
+          timeout: 15000
+- takeScreenshot: ios-f444-${TAG}-08-gym-pop-up
+# in-view: Apple's banner or Notification Centre's newest pop-up, at the top (never scrolls)
+- tapOn: ".*closed on Sunday.*"
+# in-view: the Messages page opens at its top
+- extendedWaitUntil:
+    visible: "^Messages$"
+    timeout: 15000
+    optional: true
+# A stack opened instead (the open-app pop-up from part 1 sits under it): tap the gym's newest pop-up in it.
+- runFlow:
+    when:
+      notVisible: "^Messages$"
+      visible: ".*closed on Sunday.*"
+    commands:
+      - takeScreenshot: ios-f444-${TAG}-08b-stack-open
+      # in-view: the opened stack in Notification Centre (never scrolls); the newest pop-up first
+      - tapOn:
+          text: ".*closed on Sunday.*"
+          index: 0
+# in-view: the Messages page opens at its top (title and its "From <gym>" line under it)
+- extendedWaitUntil:
+    visible: "^Messages$"
+    timeout: 30000
+# in-view: the line under the page title, at the top of the page just opened
+- assertVisible: "^From QA Push Gym$"
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ios-f444-${TAG}-09-gym-messages-open

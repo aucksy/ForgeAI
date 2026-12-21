@@ -32,7 +32,7 @@ on:
     # whole run, unchanged. A trial never stands in for a whole run (its name says "iPhone trial").
     inputs:
       only:
-        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023/R-1059: the iPhone draws the Quiet join screen). Empty = the whole run."
+        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023/R-1059: the iPhone draws the Quiet join screen), ios-f444 (F444: a gym's pop-up on iPhone: Apple's question, the banner with the app open, the tap from the background). Empty = the whole run."
         required: false
         default: ''
       store_wait_min:
@@ -105,7 +105,7 @@ jobs:
         env:
           TRYOUT_FLOWS: ${{ inputs.tryout_flows }}
         run: |
-          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950 ios-r1014 ios-r791 ios-r998 ios-r985 ios-r1023"
+          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950 ios-r1014 ios-r791 ios-r998 ios-r985 ios-r1023 ios-f444"
           only=$(printf '%s' "$ONLY_RAW" | tr -d ' ')
           bad=0
           [ -n "$only" ] || bad=1
@@ -153,11 +153,11 @@ jobs:
               ("workout", ["ios-full-workout", "ios-r791", "ios-r985"]),
               ("gym", ["ios-gate-qr", "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera"]),
               ("plus", ["ios-r899-plus"]),
-              ("join", ["ios-r917", "ios-r942", "ios-r951", "ios-r998", "ios-r866", "ios-r950", "ios-r1014", "ios-r1023"]),
+              ("join", ["ios-r917", "ios-r942", "ios-r951", "ios-r998", "ios-r866", "ios-r950", "ios-r1014", "ios-r1023", "ios-f444"]),
               # R-1099 12a A1.4: a try-out round's flows with no trial name (trial only, never in a whole run).
               ("tryout", ["ios-tryout"]),
           ]
-          trial_only = {"ios-tryout", "ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023"}
+          trial_only = {"ios-tryout", "ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023", "ios-f444"}
           trial = os.environ.get("TRIAL") == "1"
           asked = [n for n in os.environ.get("ONLY", "").split(",") if n]
           out = []
@@ -1349,6 +1349,93 @@ jobs:
             echo "the share step left the clock as it was"
           fi
 
+      # F444 (iphone-gym-alerts, task 4.3, 21 Dec 2026): a gym's pop-up on iPhone. A fresh online test gym ("QA Push
+      # Gym", CODE); ios-f444-gym-push.yaml joins it from a clean install and turns "Messages from my gym" on, and
+      # Apple's own question is answered "Allow". Then the gym's Apple-shaped push (the HQ Worker's own fcmMessage +
+      # toApns, deploy/hq/push.js and apns.js, so the shape is the one the server sends) goes in with
+      # `xcrun simctl push`: (1) with MettleUp open, judged from the app's log line "[ForgeGymPush] gym pop-up with the
+      # app in front: shown" (a test runner cannot see Apple's banner over the app; the same way R-720 reads
+      # "[ForgeRest]"); (2) after ios-f444-gym-push-home.yaml (Home), and ios-f444-gym-push-tap.yaml taps Apple's
+      # pop-up and must land on the gym's Messages page (route /shop/inbox from the push's `body` dictionary, D9).
+      # The big iPhone at normal text. Trial only (join group).
+      - name: F444 gym pop-up on iPhone (Maestro)
+        id: f444
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-f444,')
+        continue-on-error: true
+        timeout-minutes: 30
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
+          url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
+          key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
+          g=$(curl -s -X POST "$url/rest/v1/rpc/gym_create_online" -H "apikey: $key" -H "Content-Type: application/json" \
+            -d '{"p_gym_name":"QA Push Gym","p_name":"QA Owner","p_phone":"9876500044"}')
+          sess=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('sessionKey',''))" 2>/dev/null || true)
+          [ -n "$sess" ] && echo "::add-mask::$sess"
+          code=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('joinCode',''))" 2>/dev/null || true)
+          gid=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('gymId',''))" 2>/dev/null || true)
+          [ -n "$code" ] || { echo "::error::could not make the F444 test gym: $(printf '%s' "$g" | head -c 120)"; exit 1; }
+          echo "F444 test gym $code"
+          # The push file: the HQ Worker's own message for a gym notice, turned into Apple's shape by toApns.
+          push_file() {  # $1 file, $2 notice id, $3 the notice's first line
+            node --input-type=module - "$1" "$2" "$3" "$gid" "$GITHUB_WORKSPACE/deploy/hq" <<'JS' || return 1
+          import { writeFileSync } from 'node:fs';
+          import { pathToFileURL } from 'node:url';
+          const [file, id, title, gymId, dir] = process.argv.slice(2);
+          const { fcmMessage } = await import(pathToFileURL(dir + '/push.js').href);
+          const { toApns } = await import(pathToFileURL(dir + '/apns.js').href);
+          const fcm = fcmMessage({ kind: 'notice', gymName: 'QA Push Gym', refId: id, title, gymId }, 'qa-simulator');
+          writeFileSync(file, JSON.stringify(toApns(fcm).payload));
+          JS
+            echo "push file $1: $(cat "$1")"
+          }
+          push_file "$RUNNER_TEMP/f444-push-open.json" f444-open "New timings from Monday: 6 am to 10 pm." || { echo "::error::could not write the F444 push file"; exit 1; }
+          push_file "$RUNNER_TEMP/f444-push-home.json" f444-home "The gym is closed on Sunday for a holiday." || { echo "::error::could not write the F444 push file"; exit 1; }
+          . "$RUNNER_TEMP/save_tree.sh"
+          bad=0
+          set +e
+          run_f444() {  # $1 flow name
+            maestro --device "$UDID" test -e CODE="$code" -e TAG=big "$GITHUB_WORKSPACE/apps/mobile/qa/$1.yaml" \
+              --test-output-dir "$OUT/maestro-f444" --debug-output "$OUT/maestro-f444" > "$OUT/maestro-$1.log" 2>&1
+            local rc=$?
+            save_tree "$1" $rc
+            tail -30 "$OUT/maestro-$1.log"
+            if [ $rc -eq 0 ]; then echo "ok      $1"; else echo "::error::$1 failed (exit $rc), see maestro-$1.log"; bad=1; fi
+            return $rc
+          }
+          xcrun simctl ui "$UDID" content_size large || true
+          if run_f444 ios-f444-gym-push; then
+            # (1) MettleUp open: the gym's push.
+            xcrun simctl push "$UDID" com.mettleup.app "$RUNNER_TEMP/f444-push-open.json"; echo "simctl push (app open) exit $?"
+            sleep 2
+            xcrun simctl io "$UDID" screenshot "$OUT/shots/ios-f444-big-06b-open-app-push.png" >/dev/null 2>&1 || true
+            sleep 6
+            xcrun simctl spawn "$UDID" log show --last 2m --style compact --info --debug \
+              --predicate 'eventMessage CONTAINS "[ForgeGymPush]"' > "$OUT/f444-app-log.txt" 2>&1 || true
+            shown=$(grep -c "\[ForgeGymPush\] gym pop-up with the app in front: shown" "$OUT/f444-app-log.txt" || true)
+            echo "Gym pop-ups shown with the app in front: ${shown:-0}"
+            if [ "${shown:-0}" -eq 0 ]; then
+              echo "::error::no '[ForgeGymPush] gym pop-up with the app in front: shown' line after the open-app push (see f444-app-log.txt)"; bad=1
+            fi
+            # (2) Home, the second push, then the tap.
+            if run_f444 ios-f444-gym-push-home; then
+              xcrun simctl push "$UDID" com.mettleup.app "$RUNNER_TEMP/f444-push-home.json"; echo "simctl push (home) exit $?"
+              sleep 2
+              xcrun simctl io "$UDID" screenshot "$OUT/shots/ios-f444-big-07b-home-push.png" >/dev/null 2>&1 || true
+              run_f444 ios-f444-gym-push-tap
+            fi
+          fi
+          # What the iPhone's notification service logged for MettleUp (kept for reading, not judged).
+          xcrun simctl spawn "$UDID" log show --last 15m --style compact \
+            --predicate 'process == "usernotificationsd" AND eventMessage CONTAINS "com.mettleup.app"' \
+            > "$OUT/f444-notification-log.txt" 2>&1 || true
+          set -e
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-f444 -name 'ios-f444-*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          ls -la "$OUT/shots" | grep "ios-f444" || true
+          exit $bad
+
       # R-783 G5 (3 Dec 2026): pictures of the cards R-783 made solid white (Your gym, What my gym can see, this
       # month's report), with the member the gate QR flow put in a gym. Pictures only: it never fails the run.
       - name: Gym cards on iPhone (Maestro, R-783)
@@ -2428,6 +2515,7 @@ jobs:
           O_R998: ${{ steps.r998.outcome }}
           O_R985: ${{ steps.r985.outcome }}
           O_R1023: ${{ steps.r1023.outcome }}
+          O_F444: ${{ steps.f444.outcome }}
           O_TRYOUT: ${{ steps.tryout_run.outcome }}
           O_R899: ${{ steps.r899_plus.outcome }}
           O_STORE: ${{ steps.store_shots.outcome }}
@@ -2436,7 +2524,7 @@ jobs:
           for pair in "ios-first-screens:$O_FIRST" "ios-full-workout:$O_WORKOUT" "ios-save-to-gallery:$O_GALLERY" \
                       "ios-rest-alert:$O_REST" "ios-gate-qr:$O_GATE" "ios-share-r858:$O_SHARE" \
                       "ios-r783-cards:$O_R783" "ios-r862-help:$O_R862" "ios-r878-camera:$O_R878" "ios-r866:$O_R866" \
-                      "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" "ios-r950:$O_R950" "ios-r1014:$O_R1014" "ios-r791:$O_R791" "ios-r998:$O_R998" "ios-r985:$O_R985" "ios-r1023:$O_R1023" "ios-tryout:$O_TRYOUT" \
+                      "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" "ios-r950:$O_R950" "ios-r1014:$O_R1014" "ios-r791:$O_R791" "ios-r998:$O_R998" "ios-r985:$O_R985" "ios-r1023:$O_R1023" "ios-f444:$O_F444" "ios-tryout:$O_TRYOUT" \
                       "ios-r899-plus:$O_R899" "ios-store-shots:$O_STORE"; do
             n=${pair%%:*}; o=${pair#*:}
             [ "$n" = ios-full-workout ] && [ "$o" = success ] && [ "$O_R731" != success ] && o="sizes run: ${O_R731:-did not run}"
@@ -2485,6 +2573,7 @@ jobs:
           F_R950: ${{ steps.r950.outcome }}
           F_R1014: ${{ steps.r1014.outcome }}
           F_R1023: ${{ steps.r1023.outcome }}
+          F_F444: ${{ steps.f444.outcome }}
           F_TRYOUT: ${{ steps.tryout_run.outcome }}
           F_R998: ${{ steps.r998.outcome }}
           F_R866: ${{ steps.r866.outcome }}
@@ -2521,6 +2610,7 @@ jobs:
                    "r950|ios-r950|maestro-r950-*.log|$F_R950" \
                    "r1014|ios-r1014|maestro-r1014-*.log|$F_R1014" \
                    "r1023|ios-r1023|maestro-r1023-*.log|$F_R1023" \
+                   "f444|ios-f444|maestro-ios-f444-*.log|$F_F444" \
                    "tryout_run|ios-tryout|maestro-tryout-*.log|$F_TRYOUT" \
                    "r998|ios-r998|maestro-r998-*.log|$F_R998" \
                    "r866|ios-r866|maestro-r866-*.log, maestro-r878-*-small.log|$F_R866"; do

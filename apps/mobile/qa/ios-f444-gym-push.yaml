@@ -1,0 +1,112 @@
+# iPhone F444 (iphone-gym-alerts, task 4.3; spec member-pop-ups "The iPhone asks once" and "The iPhone shows and
+# opens the pop-up like Android"). Part 1 of 3, run by .github/workflows/ios.yml (trial name ios-f444) with a fresh
+# ONLINE test gym the workflow made ("QA Push Gym"): CODE. TAG = picture tag. Never by the Android QA scripts.
+#  1. a clean install with Apple's notification answer UNSET (so Apple's own pop-up really shows), the welcome with no
+#     account, then the member joins the test gym.
+#     Join path: the same as ios-r862-help.yaml (launch, ios-sub-not-now, ios-sub-welcome, then ios-sub-join-gym.yaml).
+#     ios-sub-join-gym.yaml is the shared, proven iPhone join (gate-qr and r862-help use it): the build's made-up
+#     WhatsApp answer ('joinProof') makes the Quiet join land at once, so no new join steps are written here. It is the
+#     shortest path that leaves a FRESH install joined: a found join asks nothing (F450: no ask straight after a join),
+#     so Apple's question is still unasked when the switch below turns on.
+#  2. Settings -> "Reminders" (now shown on iPhone, R1) -> "Messages from my gym". It is on by default, so the first tap
+#     turns it off and the second turns it on: turning it ON is the ask moment (D6). Apple's pop-up "“MettleUp” Would
+#     Like to Send You Notifications" shows: "Allow". After it, no "Notifications are off for MettleUp" line.
+# The flow ends with MettleUp open on the Reminders page: ios.yml then sends the gym's Apple-shaped push
+# (xcrun simctl push) and judges the open-app banner from the app's log line "[ForgeGymPush] gym pop-up with the app
+# in front: shown" (a test runner cannot see Apple's banner over an open app). Part 2: ios-f444-gym-push-home.yaml
+# (Home). Part 3: ios-f444-gym-push-tap.yaml (tap the pop-up -> the gym's Messages page).
+# Pictures ios-f444-${TAG}-*.png. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: unset
+# R-1060: the sign-in ask shows once after a restart on a phone with no account.
+- runFlow: ios-sub-not-now.yaml
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week|^Profile$"
+    timeout: 120000
+- runFlow:
+    when:
+      visible: "^Skip$|Get stronger every week"
+    commands:
+      - runFlow: ios-sub-welcome.yaml
+# in-view: the app opens on its tabs; the tab bar is always on screen.
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+# ================================================================ 1. join the test gym (shared iPhone join)
+- runFlow:
+    file: ios-sub-join-gym.yaml
+    env:
+      CODE: "${CODE}"
+- takeScreenshot: ios-f444-${TAG}-01-joined
+# ================================================================ 2. Settings -> Reminders -> Messages from my gym
+- openLink: "forgeai://settings"
+# in-view: Apple's "Open in MettleUp?" question, if it shows (a system pop-up; it never scrolls)
+- tapOn:
+    text: "^Open$"
+    optional: true
+# The Reminders row reads as one label on iPhone ("Reminders, <how it is set>"): match its start.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Reminders.*"
+- takeScreenshot: ios-f444-${TAG}-02-settings-reminders-row
+# in-view: the row sub-find just centred; only a picture was taken since
+- tapOn: "^Reminders.*"
+# in-view: the Reminders page just opened; on iPhone the messages switch is its first row
+- extendedWaitUntil:
+    visible: "^Messages from my gym$"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Get a pop-up when QA Push Gym sends news.*"
+- takeScreenshot: ios-f444-${TAG}-03-reminders-before
+# Two "Messages from my gym" on the row: its title (not tappable) and its switch (named after the row, index 1).
+# On by default: the first tap turns it off (no question), the second turns it on (Apple's question).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Messages from my gym$"
+# in-view: the switch sits on the row just checked above
+- tapOn:
+    text: "^Messages from my gym$"
+    index: 1
+# Apple's own pop-up, if this tap turned the switch on (a system alert over the app: it never scrolls).
+- extendedWaitUntil:
+    visible: "(?i)^allow$"
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      notVisible: "(?i)^allow$"
+    commands:
+      - takeScreenshot: ios-f444-${TAG}-04-switch-off
+      # in-view: the switch sits on the row the page opened with; nothing scrolled since
+      - tapOn:
+          text: "^Messages from my gym$"
+          index: 1
+# in-view: Apple's system pop-up over the app (it never scrolls)
+- extendedWaitUntil:
+    visible: "(?i)^allow$"
+    timeout: 20000
+- takeScreenshot: ios-f444-${TAG}-05-apple-asks
+# in-view: Apple's system pop-up over the app; "Don't Allow" sits beside "Allow"
+- assertVisible: "(?i)^don.t allow$"
+# in-view: Apple's system pop-up over the app
+- tapOn: "(?i)^allow$"
+- extendedWaitUntil:
+    notVisible: "(?i)^allow$"
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 3000
+# NEGATIVE: Apple said yes, so no "notifications are off" line under the switch (R6), and no second Apple question.
+# in-view: the Reminders page, unscrolled; the line would sit right under the switch
+- assertNotVisible: "^Notifications are off for MettleUp.*"
+# in-view: a second Apple pop-up would sit over the app
+- assertNotVisible: "(?i)^allow$"
+- takeScreenshot: ios-f444-${TAG}-06-allowed
