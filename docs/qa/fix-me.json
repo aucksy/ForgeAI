@@ -1097,6 +1097,25 @@
    "run": 50748291268,
    "sha": "fc7b0ac85996e08e3b654b5e44d243cb413c8f4f",
    "green_after": false
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r917-a-welcome-join.yaml",
+   "part": "u1014",
+   "date": "2026-12-21",
+   "run": 50858034600,
+   "red_run": 50858034600,
+   "sha": "3e6df05d406c1b7e71b20fd5ff4972c504fb2566",
+   "green_after": true,
+   "why": "uat-rel-r917-a-welcome-join: UNKNOWN: wanted id 'join-quiet': not on the saved screen, nor after scrolling; the screen shows 'No internet. Try again when you're on...', 'Try again', 'Not your gym? Oth"
+  },
+  {
+   "flow": "uat-rel-r917-life.yaml",
+   "part": null,
+   "date": "2026-12-21",
+   "run": 50858034600,
+   "sha": "3e6df05d406c1b7e71b20fd5ff4972c504fb2566",
+   "green_after": false
   }
  ],
  "nights": [
