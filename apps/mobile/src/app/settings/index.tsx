@@ -8,11 +8,12 @@
 import Constants from 'expo-constants';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Text, View } from 'react-native';
+import { AppState, Platform, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { JoinedGymRows } from '@/components/settings/GymSettings';
 import {
+  gymMessagesLine,
   healthLine,
   nextWeightLine,
   notificationsLine,
@@ -141,6 +142,7 @@ export default function SettingsScreen() {
   const shownUnits = useUnits();
   const remindersOn = usePhonePrefs((s) => s.remindersOn);
   const reminderMinutes = usePhonePrefs((s) => s.reminderMinutes);
+  const gymMessagesOn = usePhonePrefs((s) => s.gymMessagesOn);
   const restSec = useRestTimer((s) => s.defaultSec);
   const loadRest = useRestTimer((s) => s.loadDefault);
   const weeklyGoal = useTrackerPrefs((s) => s.weeklyGoal);
@@ -206,7 +208,11 @@ export default function SettingsScreen() {
     lastTime: previous.label,
     effort: onOffLine(effortOn),
     muscleTips: onOffLine(tipsOn),
-    reminders: notificationsLine(remindersOn, fmtReminderTime(reminderMinutes)),
+    // F444: on iPhone the Reminders page holds only "Messages from my gym".
+    reminders:
+      Platform.OS === 'ios'
+        ? gymMessagesLine(gymMessagesOn)
+        : notificationsLine(remindersOn, fmtReminderTime(reminderMinutes)),
     health: healthLine(health),
     widgets: widgetsLine(placed),
     watch: watchRowLine(watch),

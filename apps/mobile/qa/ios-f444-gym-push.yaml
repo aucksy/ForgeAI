@@ -28,6 +28,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Skip$|Get stronger every week|^Profile$"
     timeout: 120000
+# in-view: the welcome screen's top (Skip and its headline) on a fresh install, just waited for above
 - runFlow:
     when:
       visible: "^Skip$|Get stronger every week"

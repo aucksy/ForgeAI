@@ -183,6 +183,14 @@ export function notificationsLine(on: boolean, time: string): string {
 }
 
 /**
+ * F444 (iPhone try-out 1, 21 Dec 2026): the Reminders row's line on iPhone, where the page holds only "Messages from
+ * my gym" (reminders are not on iPhone yet), so "Reminders off" would be wrong.
+ */
+export function gymMessagesLine(on: boolean): string {
+  return on ? 'Gym messages on' : 'Gym messages off';
+}
+
+/**
  * Health Connect's state in two or three words; null = the phone has no Health Connect at all
  * (the row is then left out, as the old card left the line out).
  */

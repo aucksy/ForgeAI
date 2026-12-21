@@ -167,6 +167,8 @@ service, Apple shows the pop-up from `aps.alert`, no background job. Same moment
   on iPhone that page shows only `GymMessagesSwitch` and the existing `NOT_ON_IPHONE_YET` line (gym and workout
   reminders stay Android-only: shop/gymReminders.ts:80). Help and in-app pointers to Settings, then Reminders, stay
   true on both phones.
+  Build (iPhone try-out 1, 21 Dec 2026): the row's line under "Reminders" on iPhone reads "Gym messages on" or
+  "Gym messages off" (settingsLines.ts gymMessagesLine), never Android's "Reminders off".
 - R2 Address clean-up on iPhone (critic A1): `startPushTokenSync` runs on iPhone too (noticeTaskSync.ts:52-56 split:
   the background task stays Android-only; the token sync, which removes the address when the switch turns off, runs
   on both). `getReady` (pushToken.ts:54-61) registers the background push task on Android only.
