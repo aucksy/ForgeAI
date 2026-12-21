@@ -9,6 +9,12 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - Cause: the push came from the owner's other app, whose copy does not run this repo's pre-push hooks, so the card check did not run before the push; the subject named F463 but no R-<n>.
 - Fix: R-1122 named in the subject (2939d1833). Fix to the stage: the pre-push card check on app-file pushes (in land/tf-batch-21dec); a copy without the hooks still needs its own fix (owed, R-1099).
 
+## 21 Dec 2026: my 3 test-only fixes refused twice by the card check, testing chat (R-1099)
+- Red CI 50797801739, 50797809810, 50797819663 (12:11 UTC) and 50810958459, 50810966654, 50810976244 (13:26 UTC, after the robot rebased them), about 175 min in all; fault row TF-205 (PROCESS, card-paperwork). No owner wait: the fixes were test-only.
+- Cause: the commit subjects named no carded R-<n> (R-1098 and R-1088 have no card). The pre-push printed clean because the card check read no app path. This is the TF-186 gap of 20 Dec, and its fix was mine to build: I had not built it.
+- Fix: R-1099 named in each subject; the 3 land as one batch (land/tf-batch-21dec, one CI run instead of 6). Fix to the stage: the card check step now READS apps/, deploy/, supabase/ and packages/, so the pre-push runs it (about 5 s) on every app-file push (585c8809f, the lock of TF-186 and TF-205).
+- Also today: the 1a chat and I both took TF-204 within minutes; the new row-by-row fault-log merge refused the clash, as designed, and I renumbered mine to TF-205.
+
 ## 21 Dec 2026: combined test app (1a + 1b + F438), build-1b chat (R-1082)
 - Red CI 50672174237 (TF-188, PROCESS): my F438 merge took F438's whole GATE_PARTS line and brought back 'utour'
   (removed by 1a); 1a's test caught it. About 15 min of CI, no owner time. Fix 1c0b9d416. Stage fix: when a merge takes one
