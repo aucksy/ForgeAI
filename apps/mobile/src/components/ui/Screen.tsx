@@ -173,7 +173,9 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
   // F438 build find (21 Dec 2026, run 50686836291): the target is worked out in page terms (the box's place in the
   // page's content), so a check made while an earlier scroll is still moving asks for the same end point.
   const revealNow = useCallback((node: View) => {
-    const inner = scrollRef.current?.getInnerViewRef?.();
+    // React Native's ScrollView has getInnerViewRef at run time, but its TypeScript types leave it out (CI 50851719569
+    // typecheck, TS2551); the call stays optional, so a build without it only skips the scroll.
+    const inner = (scrollRef.current as (ScrollView & { getInnerViewRef?: () => unknown }) | null)?.getInnerViewRef?.();
     if (!inner) return;
     node.measureLayout(
       inner as unknown as Parameters<View['measureLayout']>[0],
