@@ -64,8 +64,8 @@
       "evidence": "Landed on main 951297683 (robot, 21 Dec 2026 15:09 UTC); CI 50827286969 green on every job (database: 0169 RESULT PASS 16 checks, build 0135 1010 ms vs 0169 187 ms; time check RESULT PASS; restore drill identical; HQ Worker tests green)."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh reviewer (OpenCode subagent ses_d66c93516ffexJ8L264IENdFt3, 21 Dec 2026) of landed 951297683: no serious find, no A; 'safe to deploy deploy/hq as it is'. B1 (assert /backup/status after a failed night with error text) and B2 (live hoist proof = the first good 03:00 run) go to tasks 5.3 and a follow-up; C1-C5 noted (C3: 0169 header still says NOT APPLIED LIVE; old migrations are not edited, live-db-changes.txt is the record)."
     },
     "G6_proven": {
       "done": true,
