@@ -61,8 +61,8 @@
       "evidence": "CI run 50841332042 green on land/join-pay-off 3bb6d6198 (Panel Worker tests incl. the R-1113 pin test); switches.test.mjs 11 of 11 alone on the laptop; live read after the deploy goes in G7"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "panel deployed from main aeae53898 (tag deploy-panel-20261221T162530Z, Worker version 8cde39d6); live read 2026-12-21 16:26:19 UTC: GET /api/switches {gymPages:false, joinPay:false, aiCharge:true, pageAi:false}; POST /api/self-join/pay-info {online:false}; join page says 'Pay at the gym desk.'"
     }
   },
   "escapes": []
