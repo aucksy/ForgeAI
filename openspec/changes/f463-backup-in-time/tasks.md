@@ -69,7 +69,11 @@ watch limit, tests), docs. Nothing heavy on the laptop: CI runs the database job
   shows statement_timeout=55s on the first two only; `select prosrc ~ 'jsonb_object_agg' from pg_proc where proname = '_hq_backup_build'`
   is true. Add the line to docs/qa/live-db-changes.txt and "0169" to docs/release/live-db.json the same hour, straight
   to main.
-- [ ] 5.2 Only after 5.1: his yes for the HQ deploy. From a fresh worktree of origin/main with this change landed,
+- [x] 5.2 DONE 21 Dec 2026 ~21:06 IST (15:36 UTC): his yes "Yes, HQ deploy too" (20:32 IST). From main 851f3c58a,
+  deploy/hq `npx wrangler@4.172.1 deploy`: gate PASS, tag deploy-hq-20261221T153553Z, forgeai-hq version
+  d50514e1-924b-44dd-a058-fa17047b148a (only HQ code change since 13 Dec: this one; shared help-article words ride along).
+  Live read 15:37 UTC of /backup/status: {"setUp":true,"lastRunOk":false,"lastGoodAt":"2026-12-17T21:30:14.511Z","fresh":false}
+  (tonight decides). Was: Only after 5.1: his yes for the HQ deploy. From a fresh worktree of origin/main with this change landed,
   deploy/hq: `npx wrangler deploy` (the deploy gate tags it). Proof: the version id.
 - [ ] 5.3 Tonight's 03:00 IST run (21:30 UTC). Never a hand run after 18:30 UTC (bucket lock). Live read of
   https://hq.mettleup.fit/backup/status after 21:31 UTC: lastRunOk true, lastGoodAt from that run; KV status readMs and
