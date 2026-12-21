@@ -42,8 +42,9 @@ describe('R-630 3d: the tick version is the notice date', () => {
     // R-914 (owner, 11 Dec 2026: "Yes, go live"): the reinstall line, notice dated 11 Dec.
     // R-861 (owner, 12 Dec 2026: "Do it, I approve the wording"): the AI privacy lines, notice dated 12 Dec.
     // R-1057/R-1058 (15 Dec 2026): sign-in required, Apple on iPhone, the tick at sign-in; notice dated 15 Dec.
-    expect(TERMS_AGREED_VERSION).toBe('2026-12-15');
-    expect(repo('docs/legal/privacy-hi.body.html')).toContain('आखिरी बदलाव: 15 दिसंबर 2026।');
+    // R-1082 1b (21 Dec 2026): the desk request, the join photo kept, 1a's TestFlight lines; notice dated 21 Dec.
+    expect(TERMS_AGREED_VERSION).toBe('2026-12-21');
+    expect(repo('docs/legal/privacy-hi.body.html')).toContain('आखिरी बदलाव: 21 दिसंबर 2026।');
   });
 
   it('a tick for the old version no longer counts', () => {
