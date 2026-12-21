@@ -7,7 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { alertEnquiry, alertState, HANDLED_BY, MATCH_MS, type AlertFacts, type EnquiryFact } from '../../src/crm/logic/alertHandled';
 import { alertPerson, cardRoute, historyLine, HISTORY_OUTCOMES } from '../../src/crm/logic/alertInbox';
@@ -24,6 +24,15 @@ const SEEN = 1_000_000; // this browser's clock when it first had the alert
 const MIN = 60_000;
 const LINE = 'Simran says they are a member, but their number is not on your list. Open "Today" to see the request.';
 const OLD_LINE = 'Simran says they are a member. Their number is on an old record. Open "Today" to see the request.';
+
+// The fixed-dates guard (TF-097): alertInbox.ts reads the real clock, so this test sets it to the alert's day.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(T);
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 const src = (p: string) => readFileSync(join(__dirname, '../../src/crm', p), 'utf8');
 

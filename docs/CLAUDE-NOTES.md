@@ -7,6 +7,19 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## State (main chat 921653ba, 21 Dec 2026 ~16:30 IST) - read before saying we never discussed something
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Test app sent 21 Dec 03:32 IST (run 50680238087, 54230fa65, 1a+1b+F438 plan B). Known: old kg-lifted checks (TF-189), narrow split-screen Keep going, "Verify later" -> kg/lb detour, body-part buttons cut ~25dp sometimes, 2 look fixes. All fixed for the NEXT Preview (1b merges 1a 24f0c3489 + iPhone offline fix + F438 next).
+- His yes 21 Dec: "Yes do it. We have 0 live users so no risk... remember this" = 1b admin part live on the real panel (all gyms, no ADMIN_NEWS line, main panel work since 16 Dec). 1b chat: land/r1082-panel CI green; robot phone round iPhone red on TF-191 (not 1b); Android running. Then deploy gate + wrangler deploy + live read as Crispy Curves (1b steps + click-through Today/Members/Plans/Check-ins/Staff/Settings). Then tell him to start his QR test (member: scan, verify with WhatsApp, Ask the desk; admin: notification tap, add member).
+- HARD rule saved 21 Dec ("Hard rule"): preview-comes-with-admin-live (CLAUDE.md step 6, main 6d8e064ea). Machine check preview_admin_live.py by the testing chat (land/preview-admin-live f79441b78). docs/qa/live-db-changes.txt holds 0167/0168.
+- This week only (his words "only for this week"): no stop at 90% weekly usage; work until the limit. Weekly 82% at 16:30 IST.
+- F444 build started 21 Dec as the test-framework PILOT (session local_b71bc4e5); reports every test issue to the testing chat (local_16e560bc); sends pilot totals at the end. Needs his Apple key file later (after task 3.4 "Pick a file").
+- F350 (wrong PREVIOUS, 2024 workout) moved to Planned for the next release (R-1108); its fix starts by reading his real history (his yes).
+- Archive: none yet; plan chat after 1a lands.
+- Update 21 Dec ~19:05 IST: 1b panel LIVE 13:31 UTC (main 8432fa5fd, tag deploy-panel-20261221T133101Z). 1b chat now does live checks as Crispy Curves + 6-page click-through, then uatgt on main. Then tell him to start his QR test.
+- His words 21 Dec: "We want to prioritize to release the onboarding + workout journeys first so I can launch the app.. so everything else takes second priority". F444 (pilot done: ~910 cloud min, ~290 own + 305 inherited lost) lands AFTER 1b (main chat decision). Testing chat: try-out cap 8 jobs, 3 pilot lessons in 25 Dec batch; TF-191 iPhone fix + fault-log merge fix on land/.
+- Backlog finding (next release): "Could not send. Check your internet" shown for every server refusal (gymTalk.ts talkErrorWords, askTrainer.ts).
+
 ## State (main chat, 19 Dec 2026 night) - he is asleep, "take all decisions yourself"
 - Test app link sent (3d219bd2b, 14:55 UTC build): 33 PASS, 1 FAIL (1-routine card cut off at his settings), 11 untested, 2 need panel deploy. Faulty reds TF-167 (~10 min), TF-168 (~16 min), F438 lab 50490143107 (~11 min), all told to him.
 - His yes 19 Dec ~20:02 IST "Yes, merge it" (body-part card, 2 equal buttons). He then asked F438 for routines-section options and picked plan B (routines first, closed "Train by body part" card) in the F438 chat.
@@ -51,6 +64,11 @@ Chat compacts at 40% now; after it, read these notes before saying we never disc
   itself. 12a (try-out lane) is expected on main 20 Dec, 12b about 22 Dec. Each chat sends each faulty red to it in
   the same turn.
 - He said: the main chat decides; never pass other chats' questions or tasks to him. Designs = real cloud pictures (hard rule).
+
+## R-1113. Pay to join: desk only until the fix ships; launch-fix chats - 21 Dec 2026
+- He said (21 Dec 2026, 19:40 IST): "Yes, desk only" (answer to: switch off online payment at join until F429-F432 are fixed).
+- Before that (same evening): "act as the Managing agent and start fixing other issues in nested chats ... coordinate with the faulty tests chat ... no time wasted in Cloud runs". Done: chats ios-store-blockers (F464, T155), pay-to-join-safe (F429-F432), first-day-fixes (F394, I22, F420, G27, F465, R-850) started under the launch-check chat; plan only; every cloud run waits for the faulty-tests chat's go.
+- The switch-off goes to pay-to-join-safe as its first small step (JOIN_PAY off), deployed only after the 1b panel deploy, in the faulty-tests chat's order. The F463 backup fix runs in his open-code app.
 
 ## R-1108. Wrong PREVIOUS again (Machine Lat Pulldown, "17 Dec 2024", 105 kg): F350 to the next release - 21 Dec 2026
 - He said (picture, 21 Dec 2026): "Can you check if there is an backlog issue to fix this or we fixed this. I did this exercise on Dec 17, and I know I did not do 105KG. Can you check my database.. put this for fix for next release. This should not block current release. Fyi...I added this exercise during active workout session. This was reported already".

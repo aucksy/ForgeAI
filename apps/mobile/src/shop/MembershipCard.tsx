@@ -6,7 +6,6 @@
  * "Show my workouts to the desk" (#49 step 1) was removed 2 Nov 2026 (R-279): the workout offer (#49 step 2,
  * offerActions.ts) adds the free days by itself, so the desk code was not needed any more.
  */
-import Constants from 'expo-constants';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { AppState, Linking, Pressable, Text, View } from 'react-native';
@@ -18,18 +17,18 @@ import { TextLink } from '@/onboarding/components/WelcomeParts';
 import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
 import { pendingGymWords } from '@/onboarding/pendingGym';
 import { tryAnotherNumber } from '@/onboarding/gymFirstApi';
-import { clockTime, todayISO } from '@/lib/date';
+import { clockTime } from '@/lib/date';
 import { color, space, type } from '@/theme/tokens';
 
-import { qaFoundStandIn } from './findGymApi';
 import { deskLink, deskMessage, FRONT_DESK_WORDS, type Desk, type DeskWhy } from './frontDesk';
 import { COME_BACK_WORDS } from './comeBack';
 import { DESK_DECLINED_WORDS, deskAskLines, deskAskWaiting, deskDeclinedButtons, deskTryAgainStep } from './deskAskCard';
 import { apiDeskRead, apiMembership, apiRelink } from './gymApi';
 import { refreshGymReminders } from './gymReminders';
 import { GymReportPanel } from './GymReportPanel';
-import { hasQaPassStandIn, keptLine, membershipView, staleAfterVerify, withQaFoundStandIn, withQaPassStandIn, type MembershipAnswer, type MembershipTone } from './membership';
+import { keptLine, membershipView, staleAfterVerify, type MembershipAnswer, type MembershipTone } from './membership';
 import { keepMembership, readKeptMembership } from './membershipKept';
+import { membershipShown } from './membershipShown';
 import { QA_MEMBERSHIP_NOTE, qaMembershipAnswer, qaMembershipOn } from './membershipQa';
 import { newestOnly, watchComeBack } from './membershipRecheck';
 import { PlanRequestPanel } from './PlanRequestPanel';
@@ -60,7 +59,15 @@ function openDesk(desk: Desk, gymName: string, name: string, why: DeskWhy): void
   Linking.openURL(deskLink(desk, deskMessage(why, gymName, name, ''))).catch((e: unknown) => console.warn('[gym] the front desk link did not open', e));
 }
 
-const toneColor = (t: MembershipTone): string => (t === 'good' ? color.goodText : t === 'soon' ? color.warning : t === 'ended' ? color.criticalText : color.inkSecondary);
+/** TF-121: what kind of answer is kept, for the offline log line (never a name, number or date). */
+function answerKind(a: MembershipAnswer): string {
+  if (a.ok) return a.current ? 'plan' : 'no plan';
+  if (a.joinDeclined) return 'declined';
+  if (a.joinWaiting) return 'waiting';
+  return a.problem;
+}
+
+const toneColor =(t: MembershipTone): string => (t === 'good' ? color.goodText : t === 'soon' ? color.warning : t === 'ended' ? color.criticalText : color.inkSecondary);
 
 /**
  * `refreshKey`: R-966 (F359) the Gym tab's pull counter: each pull re-reads the plan (and R-950's relink try), so a
@@ -129,12 +136,8 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
         if (r.ok) {
           // F123: QA builds only - the device UAT's stand-in pass until the server has 0055 (membership.ts).
           // R-917: QA builds only - after the made-up "found" verify, a stand-in plan (the server never heard of it).
-          const answer = withQaFoundStandIn(
-            withQaPassStandIn(r.data, hasQaPassStandIn(Constants.expoConfig?.extra)),
-            qaFoundStandIn(),
-            link.name,
-            todayISO(),
-          );
+          // TF-121: the same rule as every other writer of the kept copy (membershipShown.ts).
+          const answer = membershipShown(r.data, link);
           setShown({ answer, keptAt: null });
           // R-86: the gym reminders follow the plan (a renewal cancels "ends soon").
           // R-1099 F445 (design W6, W9): read on the Gym tab itself, so no Workout tab card (quiet).
@@ -142,11 +145,15 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
         } else if ('missing' in r) {
           setShown(null);
         } else if (keptOk && (r.error.kind === 'offline' || r.error.kind === 'timeout')) {
+          // TF-121: one line a no-signal read, so a phone test's log says which branch ran (no member data).
+          console.log(`[gym] membership offline: kept line shown (kept ${answerKind(keptOk.answer)})`);
           setShown({ answer: keptOk.answer, keptAt: keptOk.at });
         } else if (recheck && (r.error.kind === 'offline' || r.error.kind === 'timeout')) {
           // R-966 G5: a re-check with no signal leaves what shows (the last answer) as it is.
+          console.log(`[gym] membership offline: left as it is (kept ${kept ? answerKind(kept.answer) : 'none'})`);
           return;
         } else {
+          if (r.error.kind === 'offline' || r.error.kind === 'timeout') console.log('[gym] membership offline: nothing (none kept)');
           // Not a network problem (a key the gym no longer knows, an answer it can't read): a kept
           // plan would be wrong under "No internet", so nothing shows.
           if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') console.warn('[ForgeErr] membership', r.error);

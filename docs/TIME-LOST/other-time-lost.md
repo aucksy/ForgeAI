@@ -17,8 +17,18 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - Red CI 50737687408 (TF-194, PROCESS, same family): the partial land took the 19 Dec notice without the app tick
   version that moves with it (task 3.7) and without the "Old tests read" line. About 20 min of CI, no owner time.
   Fix 80956a229 (both dated 21 Dec, the deploy day).
+- 1b panel land, robot clash (PROCESS, about 1 h, owner waiting for the panel): CI 50774526723 was green at 11:35 UTC,
+  but sweep 50800641694 (12:31) stopped on a CONFLICT in docs/qa/test-faults.jsonl between the robot's own lock-id
+  commits on the branch and on main. I rebased by hand (fcbe2e8b1). Family fix by the testing chat: the fault log
+  merges row by row in the robot's rebase (land/faultlog-merge 722246c2e).
 - Lab and iPhone runs: lab runs 50655215015 and 50672288770 and iPhone 50655245448 passed. Real bug found by the
   proof check, not by him: on Android the desk-ask card lost its first words after the notification question (fixed 73a6fe7ff).
+- Red partial run 50812457897 (PROCESS, about 32 cloud minutes, no owner time): to learn if F444's UATGT red also
+  happens on main, I started qa_dispatch.py --only uatgt. 'uatgt' is a step inside the 'uat' part, not a part, so the
+  phone job ran nothing and went red ('UNKNOWN PART'); its retry was cancelled. The answer came free from old runs:
+  gym talk passed on main (50694557458, 01:33 UTC), on main + 1b panel (50742143291, 07:35 UTC) and on the combined
+  1a + 1b app (50655137858). Family fix asked of the testing chat: qa_dispatch.py refuses a name run-device-qa.sh
+  does not know, and says which part holds a step.
 
 ## 21 Dec 2026: cloud slots full; journeys first, testing chat (R-1099)
 - Stuck runs: all 40 cloud job slots were full and phone rounds waited about 3 hours for a slot. Owner order: F438 and

@@ -219,6 +219,10 @@ watch cards, qa-device.yml stand-ins, 6 tests.
 - Owner yes (0167 live): "yes, run 0167 live" (19 Dec 2026, morning IST, main chat local_3a80703d, relayed to the build
   chat). My Run click was stopped again by the auto-mode safety check; he clicked Run himself in the Supabase SQL editor
   (his personal Chrome, project hdxzqbdiokjklnypfisq, 19 Dec 2026 ~07:45 IST): "Success. No rows returned".
+- Owner yes (1b admin part on the real panel before Preview yes; all gyms get it; no ADMIN_NEWS line this time; main's
+  panel work since 16 Dec goes live too): "Yes do it. We have 0 live users so no risk... remember this" (21 Dec 2026,
+  main chat local_3a80703d, relayed to the build-1b chat). Lands apps/dashboard, deploy/panel, supabase only;
+  apps/mobile still waits for "Preview yes".
 - Owner yes (0168 live, R-1103 #14 real miss): "Yes" (19 Dec 2026, main chat local_3a80703d, relayed to the build chat),
   to the main chat's question: "Change the live database so a member's first alerts are not lost? ... A. Yes (my pick).
   The server keeps the alert and tries again for a few minutes, until the phone's address is saved."

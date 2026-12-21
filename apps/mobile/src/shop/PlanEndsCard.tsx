@@ -23,6 +23,7 @@ import { apiMembership } from './gymApi';
 import { refreshGymReminders } from './gymReminders';
 import { useGymShop } from './gymStore';
 import { keepMembership, readKeptMembership } from './membershipKept';
+import { membershipShown } from './membershipShown';
 import { planEndsInDays, planEndsWords } from './planEnds';
 
 export function PlanEndsCard({ hidden = false, onWant }: NoticeSlotProps = {}) {
@@ -55,8 +56,12 @@ export function PlanEndsCard({ hidden = false, onWant }: NoticeSlotProps = {}) {
         const r = await apiMembership(memberKey);
         if (!live) return;
         if (r.ok) {
-          show(r.data);
-          void keepMembership(memberId, r.data).then(() => refreshGymReminders());
+          // TF-121: keep (and show) what the Gym tab card shows, never the server's raw answer over it (QA builds:
+          // the made-up answer or a stand-in plan). No link, or another member's: the server's answer, as before.
+          const link = useGymShop.getState().link;
+          const answer = link && link.memberId === memberId ? membershipShown(r.data, link) : r.data;
+          show(answer);
+          void keepMembership(memberId, answer).then(() => refreshGymReminders());
         } else if ('missing' in r) {
           show(null);
         }

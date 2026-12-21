@@ -35,10 +35,10 @@ export function agreementWords(agreed: boolean): string | null {
 // R-861 (owner, 12 Dec 2026: "Do it, I approve the wording"): the AI privacy lines, notice dated 12 Dec.
 // R-1057/R-1058 (S16, 15 Dec 2026; legal words are Claude's call, owner rule 4 Dec 2026): sign-in required, Apple
 // on iPhone, the tick on the sign-in screen, the wider Find my gym; notice dated 15 Dec.
-// R-1082 1b desk-adds-missing-member (owner yes "Yes all 3 picks", 18 Dec 2026 12:41 IST; legal words are Claude's
-// call): "Ask the desk to add me" sends the member's name and verified number to the gym, plus 1a's TestFlight lines;
-// notice dated 19 Dec (preview date: moves with the notice to the panel deploy day before landing, tasks.md 3.7).
-export const TERMS_AGREED_VERSION = '2026-12-19';
+// R-1082 1b desk-adds-missing-member (owner yes 18 Dec 2026; panel live 21 Dec, owner yes "Yes do it"; legal words are
+// Claude's call): "Ask the desk to add me" sends the member's name and verified number to the gym, the join photo stays
+// as the member photo, plus 1a's TestFlight lines; notice dated 21 Dec, the panel deploy day (tasks.md 3.7).
+export const TERMS_AGREED_VERSION = '2026-12-21';
 
 /**
  * The `meta` key that remembers the tick on this phone. In `meta` on purpose: "Erase all data" and

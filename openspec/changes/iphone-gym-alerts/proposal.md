@@ -135,11 +135,12 @@ The privacy notice update is shared with 1b (L4).
 
 - Lane: Full (notifications, member data)
 - Source: his test 17 Dec 2026 (R-1080 #18) and his yes 18 Dec 2026 (#108, R-1098)
-- Chat: local_2181c11d (planning side session of local_3a80703d)
+- Chat: local_2181c11d (planning side session of local_3a80703d); build chat 5e3e4618-cfcd-40ba-b6c6-b87335bbb4b3 (build-f444, 21 Dec 2026)
 - Preview: yes: it changes what an iPhone member sees (the iPhone preview is the TestFlight build)
 - Critic review: review.md
 - Design board: none (no new screen; Apple's own pop-up and the existing banner)
-- Owner yes: "F444: all my picks" (18 Dec 2026 13:55 IST)
+- Owner yes: "F444: all my picks" (18 Dec 2026 13:55 IST, main chat 7b8d92ef-fd93-48f7-90dc-a3f4be129f29)
+- No new design: no new screen; Apple's own pop-up and the existing banner (Design board: none)
 
 - Ask moment changed (19 Dec 2026, R-1103 #4, 1b F450): his test found the "Allow notifications" question right
   after the verify. 1b removes the 3 join asks; `askGymMessages()` (src/shop/gymMessagesAsk.ts) asks after a desk or join request

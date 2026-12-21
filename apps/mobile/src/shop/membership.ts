@@ -392,6 +392,20 @@ export function withQaFoundStandIn(
   };
 }
 
+/**
+ * TF-121 (20 Dec 2026): the answer the Gym tab's card shows for the server's answer, and so the one answer the phone
+ * keeps, whichever read kept it (the card, the gym reminders, the Workout tab's plan-ends card). QA builds only: a
+ * made-up answer (mettleup://qa-plan?mship=...) wins; else the pass and "found" stand-ins. A store build has none of
+ * them, so the server's answer comes back unchanged. PURE.
+ */
+export function membershipShownFrom(
+  server: MembershipAnswer,
+  o: { qa: MembershipAnswer | null; passStandIn: boolean; found: { endsOn: string | null } | null; memberName: string; today: string },
+): MembershipAnswer {
+  if (o.qa) return o.qa;
+  return withQaFoundStandIn(withQaPassStandIn(server, o.passStandIn), o.found, o.memberName, o.today);
+}
+
 /** True when this build was made for the device UAT with the pass-member stand-in. PURE. */
 export function hasQaPassStandIn(extra: unknown): boolean {
   const list = extra && typeof extra === 'object' ? (extra as { qaStandIns?: unknown }).qaStandIns : undefined;
