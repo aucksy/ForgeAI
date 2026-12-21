@@ -1,7 +1,20 @@
 /** More → Send feedback (launch H7): what is sent, and the words for each answer. */
 import { describe, expect, it } from 'vitest';
 
-import { FEEDBACK_WORDS, feedbackAnswer, markHistorySeen, rateHelp, readHistory, refreshHistory, sendFeedback } from '../../src/crm/logic/feedback';
+import {
+  FEEDBACK_WORDS,
+  feedbackAnswer,
+  forgetHelpCopy,
+  helpScope,
+  markHistorySeen,
+  rateHelp,
+  readHistory,
+  refreshHistory,
+  saveHistory,
+  sendFeedback,
+  senderId,
+} from '../../src/crm/logic/feedback';
+import { addQuestion, type HelpQuestion } from '../../src/crm/logic/helpHistory';
 
 function memStore() {
   const m = new Map<string, string>();
@@ -122,5 +135,107 @@ describe('Send feedback (admin app)', () => {
     // An older box without replies, or a failure: the list stays as it was.
     expect(await refreshHistory(fakeFetch(404, {}).fn, store)).toHaveLength(1);
     expect(await refreshHistory(fakeFetch(500, {}).fn, store)).toHaveLength(1);
+  });
+});
+
+/** R-850 slice 1: a fake browser Storage (getItem, setItem, removeItem, key, length). */
+class FakeStorage {
+  m = new Map<string, string>();
+  get length() {
+    return this.m.size;
+  }
+  key(i: number) {
+    return [...this.m.keys()][i] ?? null;
+  }
+  getItem(k: string) {
+    return this.m.get(k) ?? null;
+  }
+  setItem(k: string, v: string) {
+    this.m.set(k, String(v));
+  }
+  removeItem(k: string) {
+    this.m.delete(k);
+  }
+}
+
+/** One saved question with a valid secret (20+ characters). */
+const q = (key: string, text: string): HelpQuestion[] => addQuestion([], `${key}-secret-0123456789abcdef`, text, 1);
+
+describe('R-850 slice 1: help questions per gym and person on a shared computer', () => {
+  it('the scope: gym and person; the owner key with no person is "owner"; no cloud gym is "local"', () => {
+    const gym = { gymId: 'g1', ownerKey: 'k'.repeat(20), joinCode: 'ABC123', name: 'G', demo: false };
+    expect(helpScope({ ...gym, person: null })).toBe('g1:owner');
+    expect(helpScope({ ...gym, person: { staffId: 's1', name: 'A', phone: '9000000001', role: 'staff' } })).toBe('g1:s1');
+    expect(helpScope(null)).toBe('local');
+  });
+
+  it('Two people on one desk computer: the owner writes, the staff person reads nothing', () => {
+    const st = new FakeStorage();
+    saveHistory(q('k1', 'How do I add a member?'), st, 'g1:owner');
+    expect(readHistory(st, 'g1:s1')).toEqual([]);
+    expect(readHistory(st, 'g1:owner').map((x) => x.text)).toEqual(['How do I add a member?']);
+  });
+
+  it('Two staff of one gym see only their own', () => {
+    const st = new FakeStorage();
+    saveHistory(q('k1', 'Staff one asks'), st, 'g1:s1');
+    expect(readHistory(st, 'g1:s2')).toEqual([]);
+    expect(senderId(st, 'g1:s1')).not.toBe(senderId(st, 'g1:s2'));
+  });
+
+  it('Another gym on the same browser sees none', () => {
+    const st = new FakeStorage();
+    saveHistory(q('k1', 'Gym one asks'), st, 'g1:owner');
+    expect(readHistory(st, 'g2:owner')).toEqual([]);
+  });
+
+  it('Browser-only gym: "local" keeps its list across a new read', () => {
+    const st = new FakeStorage();
+    saveHistory(q('k1', 'Local gym asks'), st, 'local');
+    expect(readHistory(st, 'local').map((x) => x.text)).toEqual(['Local gym asks']);
+    expect(readHistory(st, 'local').map((x) => x.text)).toEqual(['Local gym asks']);
+  });
+
+  it('Branch switch: each branch has its own list; switching back shows the first again', () => {
+    const st = new FakeStorage();
+    saveHistory(q('k1', 'Branch one asks'), st, 'g1:owner');
+    expect(readHistory(st, 'g3:owner')).toEqual([]);
+    expect(readHistory(st, 'g1:owner').map((x) => x.text)).toEqual(['Branch one asks']);
+  });
+
+  it('still works: own question and reply after reload (same scope, a fresh read)', () => {
+    const st = new FakeStorage();
+    const saved: HelpQuestion[] = [{ ...q('k1', 'Where is the receipt?')[0], waiting: false, answer: 'Open Payments.' }];
+    saveHistory(saved, st, 'g1:owner');
+    const again = readHistory(st, 'g1:owner');
+    expect(again.map((x) => x.text)).toEqual(['Where is the receipt?']);
+    expect(JSON.stringify(again)).toContain('Open Payments.');
+  });
+
+  it('Old browser-wide list: the exact old keys are removed on the first read and never shown', () => {
+    const st = new FakeStorage();
+    st.setItem('mettleup_help_questions', JSON.stringify(q('old', 'Someone else asked this')));
+    st.setItem('mettleup_feedback_sender', 'old-sender-id-1234');
+    expect(readHistory(st, 'g1:owner')).toEqual([]);
+    expect(st.getItem('mettleup_help_questions')).toBeNull();
+    expect(st.getItem('mettleup_feedback_sender')).toBeNull();
+    st.setItem('mettleup_feedback_sender', 'old-sender-id-1234');
+    expect(senderId(st, 'g1:owner')).not.toBe('old-sender-id-1234');
+    expect(st.getItem('mettleup_feedback_sender')).toBeNull();
+  });
+
+  it('Sign out: forgetHelpCopy empties every help key in both stores and nothing else', () => {
+    const local = new FakeStorage();
+    const session = new FakeStorage();
+    saveHistory(q('k1', 'Owner asks'), local, 'g1:owner');
+    saveHistory(q('k2', 'Staff asks'), local, 'g1:s1');
+    senderId(local, 'g1:owner');
+    saveHistory(q('k3', 'Demo asks'), session, 'demo:owner');
+    senderId(session, 'demo:owner');
+    local.setItem('forgeai.cloudGym.v1', '{}');
+    forgetHelpCopy([local, session]);
+    expect([...local.m.keys()]).toEqual(['forgeai.cloudGym.v1']);
+    expect([...session.m.keys()]).toEqual([]);
+    expect(readHistory(local, 'g1:owner')).toEqual([]);
   });
 });

@@ -904,6 +904,16 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-850 slice 1 (first-day-fixes, tasks.md 3.5, 21 Dec 2026): moves to the top of ADMIN_NEWS, with `id` = the deploy
+    // day, in the commit of the panel deploy that ships per-person help questions. Words: member-words.
+    id: 'pending-help-per-person',
+    lines: [
+      {
+        text: 'Help and feedback: on a shared computer, each person now sees only their own questions in “Your questions”, and signing out clears them.',
+      },
+    ],
+  },
+  {
     // R-1082 (1b desk-adds-missing-member, F425; tasks.md 3.6, words final in the change, review P13): moves to the top
     // of ADMIN_NEWS, with `id` = the deploy day, in the commit of the panel deploy that ships the "Members not on your
     // list" card on Today (after migration 0167 is live). Words: member-words.

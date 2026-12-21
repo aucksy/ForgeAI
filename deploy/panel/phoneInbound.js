@@ -24,7 +24,8 @@
 // code. Only a verified row holds the number, encrypted, until the proof is handed out (then it is emptied).
 // Logs never hold the number (only its last 2 digits), the code or the message text.
 // LIMITS: the same as asking for a code (phoneCode.js limitFor, counted in phone_code_asks): per number 1 a minute,
-// 3 an hour, 5 a day; per network address 10 an hour. Codes last 10 minutes; a verified one never works again.
+// 3 an hour, 5 a day; per network address 10 an hour (60 an hour for members verifying with WhatsApp and the Become
+// a member page: purposes 'member' and 'join', F465). Codes last 10 minutes; a verified one never works again.
 
 import { CODE_MINUTES, GRAPH_VERSION, MAX_WRONG, PURPOSES, hmacHex, indianMobile, ipKey, senderMobile, limitFor, makeProof, newCode, phoneKey, sameText } from './phoneCode.js';
 
@@ -193,8 +194,13 @@ async function start(request, env, now) {
   try {
     const phoneTimes = (await env.WEB.prepare('SELECT at FROM phone_code_asks WHERE phone_key = ? AND at > ?').bind(pk, now - DAY).all()).results.map((r) => Number(r.at));
     const ipTimes = (await env.WEB.prepare('SELECT at FROM phone_code_asks WHERE ip_key = ? AND at > ?').bind(ik, now - HOUR).all()).results.map((r) => Number(r.at));
-    const over = limitFor({ phoneTimes, ipTimes }, now);
-    if (over) return refused(429, over.error === 'TOO_SOON' ? { error: 'TOO_SOON', retryAfter: over.retryAfter } : { error: 'TOO_MANY' }, over.why ?? 'one a minute');
+    // F465: a gym's Wi-Fi is one address. Members ('member' = the app, 'join' = the Become a member page) get 60 an
+    // hour; owner PIN reset and gym sign-up ('pin', 'signup') keep 10. Only the app has words for BUSY_HERE so far.
+    const members = purpose === 'member' || purpose === 'join';
+    const over = limitFor({ phoneTimes, ipTimes }, now, { members, busyCode: purpose === 'member' });
+    if (over) return refused(429, over.error === 'TOO_SOON' ? { error: 'TOO_SOON', retryAfter: over.retryAfter } : { error: over.error }, over.why ?? 'one a minute');
+    // Loud log (accepted risk B7): one address with 30+ member starts in an hour. No number, no address.
+    if (members && ipTimes.length >= 30) console.warn(`[phone-inbound] busy address: ${ipTimes.length} member starts this hour`);
     // sent stays 0: a message TO us costs nothing, so the paid daily cap does not count it.
     await env.WEB.prepare('INSERT INTO phone_code_asks (at, phone_key, ip_key, sent) VALUES (?, ?, ?, 0)').bind(now, pk, ik).run();
     // A new tap replaces any waiting one for this number and purpose.

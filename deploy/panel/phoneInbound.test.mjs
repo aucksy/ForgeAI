@@ -236,6 +236,68 @@ test('limits as asking for a code: 1 a minute, 3 an hour per number; 10 an hour 
   assert.equal((await startFor(s2, '9000000099', 'signup', { now: T0 + 20_000, ip: '10.1.1.1' })).status, 200);
 }));
 
+// F465 (21 Dec 2026): a gym's Wi-Fi is one network address. Members verifying with WhatsApp ('member', the app) and
+// the "Become a member" page ('join') get 60 starts an hour per address; owner PIN reset and gym sign-up keep 10.
+const nthNumber = (i) => `9${String(100000000 + i).slice(-9)}`; // 9100000000, 9100000001, ...
+async function startsFrom(s, purpose, n, ip = '10.7.7.7') {
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(await startFor(s, nthNumber(i), purpose, { now: T0 + i * 1000, ip }));
+  return out;
+}
+
+test('F465: the 11th member on gym Wi-Fi can verify with WhatsApp', quiet(async () => {
+  const s = setup();
+  const r = await startsFrom(s, 'member', 11);
+  assert.deepEqual(r.map((x) => x.status), Array(11).fill(200));
+}));
+
+test('F465: the 61st member start on one network is refused with BUSY_HERE', quiet(async () => {
+  const s = setup();
+  const r = await startsFrom(s, 'member', 61);
+  assert.deepEqual(r.slice(0, 60).map((x) => x.status), Array(60).fill(200));
+  assert.equal(r[60].status, 429);
+  assert.deepEqual(r[60].body, { error: 'BUSY_HERE' });
+  // Another network is not affected.
+  assert.equal((await startFor(s, nthNumber(99), 'member', { now: T0 + 70_000, ip: '10.1.1.1' })).status, 200);
+}));
+
+test('F465: the "Become a member" page (join) gets 60 an hour and keeps its own TOO_MANY words', quiet(async () => {
+  const s = setup();
+  const r = await startsFrom(s, 'join', 61);
+  assert.equal(r[10].status, 200);
+  assert.equal(r[60].status, 429);
+  assert.deepEqual(r[60].body, { error: 'TOO_MANY' });
+}));
+
+test('F465 still works: owner PIN reset and gym sign-up keep 10 an hour per address', quiet(async () => {
+  for (const purpose of ['pin', 'signup']) {
+    const s = setup();
+    const r = await startsFrom(s, purpose, 11);
+    assert.deepEqual(r.slice(0, 10).map((x) => x.status), Array(10).fill(200), purpose);
+    assert.equal(r[10].status, 429, purpose);
+    assert.deepEqual(r[10].body, { error: 'TOO_MANY' }, purpose);
+  }
+}));
+
+test('F465: a busy address is logged, without the number or the address', async () => {
+  const s = setup();
+  const saved = [console.log, console.warn, console.error];
+  const warns = [];
+  console.log = () => {};
+  console.error = () => {};
+  console.warn = (...a) => warns.push(a.join(' '));
+  try {
+    await startsFrom(s, 'member', 31);
+  } finally {
+    [console.log, console.warn, console.error] = saved;
+  }
+  const busy = warns.filter((w) => w.includes('busy address'));
+  assert.equal(busy.length, 1, 'only the 31st start (30 earlier asks) logs');
+  assert.match(busy[0], /30 member starts this hour/);
+  assert.ok(!busy[0].includes(nthNumber(30)) && !busy[0].includes(nthNumber(30).slice(-4)), 'no number in the log');
+  assert.ok(!busy[0].includes('10.7.7.7'), 'no address in the log');
+});
+
 test('the webhook: an UNSIGNED message never verifies; a bad signature is dropped; Meta always gets 200 once read', quiet(async () => {
   const s = setup({ WHATSAPP_APP_SECRET: undefined });
   // Without the app secret inbound is off entirely (start refuses); a forged unsigned POST changes nothing.

@@ -139,6 +139,24 @@ test('limits (pure): 1 a minute, 3 an hour, 5 a day per number; 10 an hour per a
   assert.equal(limitFor({ phoneTimes: day.slice(0, 4), ipTimes: [] }, T0), null);
   assert.equal(limitFor({ phoneTimes: [], ipTimes: Array.from({ length: 10 }, (_, i) => ago(i * 60_000 + 1000)) }, T0).error, 'TOO_MANY');
   assert.equal(LIMITS.perIpHour, 10);
+  assert.equal(LIMITS.perIpHourMembers, 60);
+});
+
+test('F465 (pure): members verifying with WhatsApp get 60 an hour per address; everyone else keeps 10', () => {
+  const ago = (ms) => T0 - ms;
+  const asks = (n) => Array.from({ length: n }, (_, i) => ago(i * 50_000 + 1000));
+  // (a) The 11th member on gym Wi-Fi: allowed (refused with TOO_MANY before F465).
+  assert.equal(limitFor({ phoneTimes: [], ipTimes: asks(10) }, T0, { members: true, busyCode: true }), null);
+  assert.equal(limitFor({ phoneTimes: [], ipTimes: asks(59) }, T0, { members: true, busyCode: true }), null);
+  // (b) The 61st on one network: BUSY_HERE.
+  assert.deepEqual(limitFor({ phoneTimes: [], ipTimes: asks(60) }, T0, { members: true, busyCode: true }), { error: 'BUSY_HERE', why: 'address: 60 an hour' });
+  // (c) Negative: no opts (owner PIN reset, gym sign-up, paid send) keeps 10 an hour and TOO_MANY.
+  assert.deepEqual(limitFor({ phoneTimes: [], ipTimes: asks(10) }, T0), { error: 'TOO_MANY', why: 'address: 10 an hour' });
+  // (d) Negative: the per-number limit is unchanged for members (3 an hour).
+  const three = [ago(2 * 60_000), ago(5 * 60_000), ago(9 * 60_000)];
+  assert.equal(limitFor({ phoneTimes: three, ipTimes: [] }, T0, { members: true }).error, 'TOO_MANY');
+  // (e) members without busyCode (the web "Become a member" page, Wave 1) answers TOO_MANY at 60.
+  assert.deepEqual(limitFor({ phoneTimes: [], ipTimes: asks(60) }, T0, { members: true }), { error: 'TOO_MANY', why: 'address: 60 an hour' });
 });
 
 test('switched off without the token, the secret or the number id: status false, send says NOT_AVAILABLE', quiet(async () => {
