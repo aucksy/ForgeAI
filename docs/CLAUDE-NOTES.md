@@ -7,6 +7,15 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## State (main chat 921653ba = local_3a80703d, 21 Dec 2026 ~23:30 IST) - read before saying we never discussed something
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- His priority (21 Dec): onboarding + workout journeys first (1a, 1b, F396, F438); F444 and framework work second. Group 1 has first place for cloud slots. Weekly usage: no stop at 90% this week only (until 23 Dec 11:00 UTC); stop at 85% of the 5-hour limit.
+- Sign-in verify skip (his top bug tonight): CAUSE proven by the independent review chat local_55df0a6b ("MettleUp WhatsApp verify sign-in bypass"): the panel's "Start as a new member" (F395, R-1072) was live only from a branch; the 21 Dec 08:36 IST deploy (deploy-panel-20261221T030626Z) removed it, so test accounts kept their saved profiles and sign-in restored them. He was right from his first message; my chats argued D33/Back theories for ~3 h (misses-log). Data fix live 16:13 UTC (his yes for this bug): simpleapps108 and sitapahuja reset. F395 back on main d83d99ec7; panel deploy by the review chat, backup = build-1b chat (told to deploy itself if no answer in 10 min, then prove live as Crispy Curves).
+- D33 "every returning sign-in verifies" change was REVERTED (1a 8a62a697a). F467 Back change reverted. Kept: F466 gym-name fill.
+- PREVIEW sent to him ~23:00 IST: preview/onboarding-1a-1b build from 5a94e643f (main + F438 503b9d0b9 with U705 fix + 1a 8a62a697a), run 50851719564; CI green on fc6922ef3 (type fix only). Both preview gates skipped by his words ("I don't want you to do any kind of cloud test... just fix it and give me the link"). No phone runs on this version. Waiting: his test results.
+- Ownership: F438 chats archived; build-1b (local_8f19be78) now owns F438 (lab/f438-routines-first ce34f7d10; old checks j3-end, phase9-p, f194-b, r401 to fix before land). Testing chat stopped for the week; its resume notes: testing-chat-resume-2026-12-21.md.
+- Next: his Preview findings -> route by screen; after his "Preview yes": land 1a, 1b, F438 (squash, no merge commits on land/), then F396 after 1a, F444 after 1b; release only on his word.
+
 ## State (iPhone store review side chat, 21 Dec 2026 evening) - read before saying we never discussed something
 - Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
 - Task from the launch-blockers chat (local_99a603a3): plan F464 parts 1-3 + T155 (+ F356 added); STOP at the owner
