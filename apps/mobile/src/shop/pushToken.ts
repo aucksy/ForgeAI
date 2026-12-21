@@ -11,6 +11,10 @@
  *    off in the phone's settings meanwhile).
  *  - The step-1 background check (noticeTask.ts, every ~15 minutes) stays as the fallback.
  * Quiet on every failure: a phone without push still gets its pop-ups from the 15-minute check.
+ *
+ * F444 (iphone-gym-alerts, design D7, R2): the iPhone saves its address too (Apple's 64-hex address, saved as 'ios';
+ * the gym server sends it through Apple, deploy/hq/apns.js). Same save rules on both phones. Android's channel and
+ * its background push task stay Android-only; the iPhone has no background check, the app reads fresh data on open.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
@@ -30,7 +34,7 @@ let mod: NotificationsModule | null | undefined;
 function N(): NotificationsModule | null {
   if (mod !== undefined) return mod;
   mod = null;
-  if (Platform.OS !== 'android') return mod;
+  if (Platform.OS !== 'android' && Platform.OS !== 'ios') return mod;
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     mod = require('expo-notifications') as NotificationsModule;
@@ -38,6 +42,16 @@ function N(): NotificationsModule | null {
     console.warn('[ForgeErr] gym push: no notifications module', e);
   }
   return mod;
+}
+
+/** Tests only: the notifications module to use. */
+export function setPushNotificationsForTests(m: unknown): void {
+  mod = m as NotificationsModule | null;
+}
+
+/** The platform the server stores with the address: Apple's or Google's (0038 accepts both). */
+function platformNow(): 'android' | 'ios' {
+  return Platform.OS === 'ios' ? 'ios' : 'android';
 }
 
 async function readSaved(): Promise<SavedPush | null> {
@@ -52,6 +66,8 @@ async function readSaved(): Promise<SavedPush | null> {
 let taskRegistered = false;
 /** The push task (noticeTask.ts) and the channel the pushes are shown on, once per run. */
 async function getReady(n: NotificationsModule): Promise<void> {
+  // F444 R2: the channel and the background push task are Android's; Apple shows the pop-up itself.
+  if (Platform.OS !== 'android') return;
   const { ensureNoticeChannel } = await import('./noticeAlertsRun');
   await ensureNoticeChannel();
   if (taskRegistered) return;
@@ -74,7 +90,8 @@ export function syncPushToken(): Promise<void> {
     const switchOn = usePhonePrefs.getState().gymMessagesOn;
     // R-630 3d: until the member ticks the new terms, no pop-up code is saved or renewed; switching off still clears it.
     if (link && switchOn && termsPaused()) return;
-    const allowed = link && switchOn ? (await n.getPermissionsAsync()).granted : false;
+    // iPhone (D7): "allowed" is Apple's answer, read without asking (the same reading as iphoneAlertPermission).
+    const allowed = link && switchOn ? (await n.getPermissionsAsync()).granted === true : false;
     const saved = await readSaved();
     let token: string | null = null;
     if (link && switchOn && allowed) {
@@ -83,7 +100,7 @@ export function syncPushToken(): Promise<void> {
         const t = await n.getDevicePushTokenAsync();
         token = typeof t.data === 'string' && t.data ? t.data : null;
       } catch (e) {
-        console.warn('[ForgeErr] gym push: no push address from Firebase', e);
+        console.warn('[ForgeErr] gym push: no push address from Firebase or Apple', e);
       }
     }
     const step = planPushToken({ linkKey: link?.memberKey ?? null, switchOn, allowed, token, saved, now: Date.now() });
@@ -94,7 +111,7 @@ export function syncPushToken(): Promise<void> {
     }
     if (step.kind === 'save') {
       if (serverMissing) return;
-      const r = await apiSavePushToken(step.key, step.token);
+      const r = await apiSavePushToken(step.key, step.token, platformNow());
       if (r.ok) {
         await AsyncStorage.setItem(PUSH_TOKEN_KEY, JSON.stringify({ memberKey: step.key, token: step.token, savedAt: Date.now() }));
       } else if ('missing' in r && r.missing) {
@@ -120,7 +137,7 @@ let started = false;
  * the switch, Firebase's new addresses and the app coming to the front.
  */
 export function startPushTokenSync(): void {
-  if (started || Platform.OS !== 'android') return;
+  if (started || (Platform.OS !== 'android' && Platform.OS !== 'ios')) return;
   started = true;
   void syncPushToken();
   useGymShop.subscribe((s, prev) => {

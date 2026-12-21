@@ -26,7 +26,7 @@ import { NOTICE_BLOCKED_SUB, NOTICE_BLOCKED_TITLE, NOTICE_SWITCH_TITLE, noticeSw
 import { useBoardLive } from '@/shop/useBoardLive';
 import { useGymTheme } from '@/theme/gymTheme';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
-import { canAskForAlerts, ensureAlertPermission, notificationsGranted } from '@/tracker/services/workoutAlerts';
+import { canAskForGymNotices, ensureAlertPermission, ensureGymNoticePermission, gymNoticesBlocked, notificationsGranted } from '@/tracker/services/workoutAlerts';
 import { askGymMessages } from '@/shop/gymMessagesAsk';
 import { isBranded } from '@forgeai/theme';
 import { color } from '@/theme/tokens';
@@ -110,8 +110,9 @@ export function GymMessagesSwitch({ gymName }: { gymName: string }) {
   const on = usePhonePrefs((s) => s.gymMessagesOn);
   const [blocked, setBlocked] = useState(false);
   useEffect(() => {
+    // F444 R6: on iPhone the hint reads Apple's answer (never asked yet is not "off").
     const check = (): void => {
-      void notificationsGranted().then((g) => setBlocked(g === false));
+      void gymNoticesBlocked().then((b) => setBlocked(b === true));
     };
     check();
     const sub = AppState.addEventListener('change', (st) => {
@@ -122,16 +123,17 @@ export function GymMessagesSwitch({ gymName }: { gymName: string }) {
   const flip = (v: boolean): void => {
     usePhonePrefs.getState().setGymMessagesOn(v);
     if (!v) return;
-    // Switched on by the member: the one moment the app may ask for notifications for these.
-    void ensureAlertPermission()
+    // Switched on by the member: the one moment the app may ask for notifications for these (F444: Apple's pop-up on
+    // iPhone, then the push address is saved).
+    void ensureGymNoticePermission()
       .catch((e: unknown) => console.warn('[ForgeErr] gym notices: asking for notifications', e))
-      .then(async () => setBlocked((await notificationsGranted()) === false));
+      .then(async () => setBlocked((await gymNoticesBlocked()) === true));
   };
   // F450 (R-1103, design P9): a member who never asks the desk and never works out was never asked. While Android
   // can still ask, this row asks (and saves the push address); once it cannot, the phone's settings open, as before.
   const turnOn = async (): Promise<void> => {
-    if ((await canAskForAlerts()) && (await askGymMessages('request'))) {
-      setBlocked((await notificationsGranted()) === false);
+    if ((await canAskForGymNotices()) && (await askGymMessages('request'))) {
+      setBlocked((await gymNoticesBlocked()) === true);
       return;
     }
     await Linking.openSettings();

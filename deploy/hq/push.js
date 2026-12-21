@@ -24,6 +24,7 @@
 // run; what is left is sent by the next run (a minute later, or the next send).
 
 import { rpc } from './db.js';
+import { isApnsAddress, sendApns } from './apns.js';
 
 export const FCM_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
 export const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -173,6 +174,12 @@ export function fcmHelpReplyMessage(feedbackId, token) {
  * -> 'sent' | 'dead' | 'retry' | 'auth' | 'no-secret' | 'google'
  */
 export async function sendOne(env, message, { fetchImpl = fetch, now = Date.now() } = {}) {
+  // F444 R4: an iPhone address goes to Apple, never to Google (Google would call it dead).
+  const address = message && message.message ? message.message.token : '';
+  if (isApnsAddress(address)) {
+    const r = await sendApns(env, address, message, { fetchImpl, now });
+    return r.ok ? 'sent' : r.dead ? 'dead' : r.skipped ? 'no-secret' : 'retry';
+  }
   const sa = readServiceAccount(env.FCM_SERVICE_ACCOUNT);
   if (!sa) {
     console.warn('[push] FCM_SERVICE_ACCOUNT missing or not a service-account key: no pop-up sent');
@@ -237,6 +244,32 @@ export async function signedJwt(sa, nowSec) {
   const key = await crypto.subtle.importKey('pkcs8', pemToDer(sa.key), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
   const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(`${header}.${claims}`));
   return `${header}.${claims}.${b64url(new Uint8Array(sig))}`;
+}
+
+/**
+ * F444: one message to one phone, by the address's shape (D2, R4): an iPhone address through Apple, any other through
+ * Google. -> { t, outcome: 'sent'|'dead'|'auth'|'retry'|'skipped', calls }. Never throws.
+ */
+async function sendTo(env, fetchImpl, url, token, message, t, run, nowMs) {
+  if (isApnsAddress(t)) {
+    const r = await sendApns(env, t, message, { fetchImpl, now: nowMs, run });
+    return { t, outcome: r.ok ? 'sent' : r.dead ? 'dead' : r.skipped ? 'skipped' : 'retry', calls: r.calls };
+  }
+  try {
+    const res = await fetchImpl(url, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(message),
+    });
+    return { t, outcome: fcmOutcome(res.status, await res.text()), calls: 1 };
+  } catch {
+    return { t, outcome: 'retry', calls: 1 }; // quiet: counted as failed in the run's log line
+  }
+}
+
+/** R8: each call past the one counted per phone (Apple's one retry) comes off the run's budget. */
+function extraCalls(results) {
+  return results.reduce((n, r) => n + Math.max(0, (r.calls || 0) - 1), 0);
 }
 
 // ------------------------------------------------------------------ the access token (kept)
@@ -338,6 +371,7 @@ async function runOnce(env, fetchImpl, now, spent = 0) {
   }
   const out = { jobs: 0, sent: 0, dead: 0, failed: 0, left: false };
   const url = `https://fcm.googleapis.com/v1/projects/${sa.project}/messages:send`;
+  const run = {}; // F444: Apple's per-run state (stop after a second token refusal; one missing-key line)
   let refused = false;
   while (budget >= 3) {
     const max = Math.min(100, budget - 2); // one call to ask, one to drop dead addresses
@@ -361,20 +395,8 @@ async function runOnce(env, fetchImpl, now, spent = 0) {
     for (let i = 0; i < tokens.length; i += PARALLEL) {
       const group = tokens.slice(i, i + PARALLEL);
       budget -= group.length;
-      const results = await Promise.all(
-        group.map(async (t) => {
-          try {
-            const res = await fetchImpl(url, {
-              method: 'POST',
-              headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-              body: JSON.stringify(fcmMessage(page, t)),
-            });
-            return { t, outcome: fcmOutcome(res.status, await res.text()) };
-          } catch {
-            return { t, outcome: 'retry' };
-          }
-        }),
-      );
+      const results = await Promise.all(group.map((t) => sendTo(env, fetchImpl, url, token, fcmMessage(page, t), t, run, now())));
+      budget -= extraCalls(results);
       for (const r of results) {
         if (r.outcome === 'sent') out.sent += 1;
         else if (r.outcome === 'dead') {
@@ -403,7 +425,7 @@ async function runOnce(env, fetchImpl, now, spent = 0) {
   }
   // R-319 item 8 (0054): each member's own notes (request answered, report asked, order ready).
   if (!refused && !out.left && budget >= 3) {
-    const notes = await sendNotes(env, fetchImpl, token, url, budget);
+    const notes = await sendNotes(env, fetchImpl, token, url, budget, run, now);
     if (notes.notes) out.notes = notes.notes;
     out.sent += notes.sent;
     out.dead += notes.dead;
@@ -415,7 +437,7 @@ async function runOnce(env, fetchImpl, now, spent = 0) {
 }
 
 /** The 0054 notes, within what is left of the run's call budget. Never throws. */
-async function sendNotes(env, fetchImpl, token, url, budget) {
+async function sendNotes(env, fetchImpl, token, url, budget, run = {}, now = () => Date.now()) {
   const out = { notes: 0, sent: 0, dead: 0, failed: 0, left: false };
   while (budget >= 3) {
     let page;
@@ -439,20 +461,8 @@ async function sendNotes(env, fetchImpl, token, url, budget) {
     for (let i = 0; i < sends.length && !stop; i += PARALLEL) {
       const group = sends.slice(i, i + PARALLEL);
       budget -= group.length;
-      const results = await Promise.all(
-        group.map(async ({ n, t }) => {
-          try {
-            const res = await fetchImpl(url, {
-              method: 'POST',
-              headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-              body: JSON.stringify(fcmNoteMessage(n, t)),
-            });
-            return { t, outcome: fcmOutcome(res.status, await res.text()) };
-          } catch {
-            return { t, outcome: 'retry' }; // quiet: counted as failed in the run's log line
-          }
-        }),
-      );
+      const results = await Promise.all(group.map(({ n, t }) => sendTo(env, fetchImpl, url, token, fcmNoteMessage(n, t), t, run, now())));
+      budget -= extraCalls(results);
       for (const r of results) {
         if (r.outcome === 'sent') out.sent += 1;
         else if (r.outcome === 'dead') {

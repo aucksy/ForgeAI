@@ -267,6 +267,52 @@ let iphoneLast: { endsAt: number; nextLabel: string | null; startedAt: number; d
 /** G2 A3: each schedule or cancel takes a number; an older call that wakes up late does nothing. */
 let iphoneSeq = 0;
 
+function tapRecord(v: unknown): Record<string, unknown> | null {
+  if (typeof v === 'string') {
+    try {
+      return tapRecord(JSON.parse(v) as unknown);
+    } catch {
+      return null;
+    }
+  }
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+}
+
+/**
+ * F444 (D9): the page a tapped or arrived notification names. Android's data holds `route` itself (the library
+ * parses the push's `body` string into it); an iPhone push from the gym server (deploy/hq/apns.js) may hand over
+ * Apple's whole payload, where `route` sits in the top-level `body` dictionary. Reads all three shapes. PURE.
+ */
+export function alertRouteOf(data: unknown): string | null {
+  const r = tapRecord(data);
+  if (!r) return null;
+  if (typeof r.route === 'string') return r.route;
+  const body = tapRecord(r.body);
+  return body && typeof body.route === 'string' ? body.route : null;
+}
+
+/** F444: the notification's `kind`, from the data itself or its `body` (iPhone push). PURE. */
+export function alertKindOf(data: unknown): string | undefined {
+  const r = tapRecord(data);
+  if (!r) return undefined;
+  if (typeof r.kind === 'string') return r.kind;
+  const body = tapRecord(r.body);
+  return body && typeof body.kind === 'string' ? body.kind : undefined;
+}
+
+/**
+ * F444 (D8, R9): what the iPhone shows for a gym pop-up (a message, offer, note or the MettleUp team's reply) that
+ * arrives with the app open: a banner and the list, no app badge, and no sound during a live workout (as Android,
+ * shop/gymPopup.ts). Null = not a gym pop-up. PURE.
+ */
+export function iphoneGymBanner(
+  data: unknown,
+  workoutOpen: boolean,
+): { shouldShowBanner: boolean; shouldShowList: boolean; shouldPlaySound: boolean; shouldSetBadge: boolean } | null {
+  if (alertKindOf(data) !== 'gym-message') return null;
+  return { shouldShowBanner: true, shouldShowList: true, shouldPlaySound: !workoutOpen, shouldSetBadge: false };
+}
+
 async function setupIphoneAlerts(): Promise<void> {
   const n = NI();
   if (!n) return;
@@ -277,6 +323,14 @@ async function setupIphoneAlerts(): Promise<void> {
         const data = notification.request.content.data as { kind?: string; endsAt?: unknown } | null;
         const none = { shouldShowBanner: false, shouldShowList: false, shouldPlaySound: false, shouldSetBadge: false };
         if (data?.kind === 'hold') return holdBehaviour();
+        // F444: a pop-up from the gym shows with the app open too (Android does the same).
+        const gym = iphoneGymBanner(data, liveWorkout() != null);
+        if (gym) {
+          // One line per gym pop-up that lands with MettleUp in front: the iPhone run (ios.yml, F444) reads it, since
+          // a test runner cannot see the iPhone's banner over the app.
+          console.log(`[ForgeGymPush] gym pop-up with the app in front: shown${gym.shouldPlaySound ? '' : ' quietly'}`);
+          return gym;
+        }
         if (data?.kind !== 'rest') return none;
         let show = true;
         try {
@@ -394,6 +448,52 @@ export async function ensureRestAlertPermission(): Promise<void> {
   } catch (e) {
     console.warn('[ForgeErr] rest alert: asking on iPhone', e);
   }
+}
+
+/**
+ * F444 (D6): the ask for gym pop-ups ("Messages from my gym"). Android: ensureAlertPermission, unchanged. iPhone:
+ * Apple's pop-up, the same ask as the rest alerts' and sharing their once-per-run flag, so one app run never asks
+ * twice; a member who allowed rest alerts before is not asked again. Then the push address is saved (syncPushToken).
+ */
+export async function ensureGymNoticePermission(): Promise<void> {
+  if (!onIphone()) return ensureAlertPermission();
+  await ensureRestAlertPermission();
+  try {
+    const { syncPushToken } = await import('@/shop/pushToken');
+    await syncPushToken();
+  } catch (e) {
+    console.warn('[ForgeErr] gym push: saving after the iPhone ask', e);
+  }
+}
+
+/**
+ * F444 (F450 on iPhone): would the gym ask show Apple's or Android's question now? Not asked yet in this app run, not
+ * allowed, and the phone will still show it. Never asks; false when unknown.
+ */
+export async function canAskForGymNotices(): Promise<boolean> {
+  if (!onIphone()) return canAskForAlerts();
+  const n = NI();
+  if (!n || iphoneAsked) return false;
+  try {
+    const cur = await n.getPermissionsAsync();
+    return !cur.granted && cur.canAskAgain === true;
+  } catch (e) {
+    console.warn('[ForgeErr] notifications: reading whether the iPhone can still ask', e);
+    return false;
+  }
+}
+
+/**
+ * F444 (R6): are this phone's notifications off for MettleUp (the "Notifications are off" hint)? iPhone: Apple's
+ * answer was no (never asked yet is not "off"). Android: notificationsGranted. Null = unknown.
+ */
+export async function gymNoticesBlocked(): Promise<boolean | null> {
+  if (!onIphone()) {
+    const g = await notificationsGranted();
+    return g == null ? null : !g;
+  }
+  const p = await iphoneAlertPermission();
+  return p == null || p.granted == null ? null : !p.granted;
 }
 
 /**
@@ -662,10 +762,7 @@ export function listenForAlertTaps(onRoute: (route: string, data: unknown) => vo
   // R-720: on iPhone a tap on "Rest is over" (the only alert it posts) opens the workout too.
   const n = onIphone() ? NI() : N();
   if (!n) return () => undefined;
-  const routeOf = (data: unknown): string | null => {
-    const r = (data as { route?: unknown } | null)?.route;
-    return typeof r === 'string' ? r : null;
-  };
+  const routeOf = alertRouteOf;
   let sub: { remove: () => void } | null = null;
   try {
     // A handled tap is forgotten at once, so a later re-mount of the app's screens

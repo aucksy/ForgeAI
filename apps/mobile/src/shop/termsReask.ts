@@ -122,7 +122,8 @@ export const REASK_WORDS = {
     {
       key: 'messages',
       title: 'Get news from your gym',
-      more: 'Your gym can send news to your phone, such as new opening hours or a holiday.',
+      // F444 R15 (Apple App Review 4.5.4: the consent names offers; member-words with Gemini, 18 Dec 2026).
+      more: 'When "Messages" is on and your phone allows notifications, your gym\'s news and offers, like new opening hours, a holiday or a discount, and its replies to you pop up on your phone.',
     },
   ],
   stay: 'You stay in your gym even if you leave these off. You can change them anytime in Settings.',
@@ -146,6 +147,8 @@ export const REASK_WORDS = {
     'You now need a MettleUp account to use the app. Sign in with Google, or with Apple on an iPhone.',
     'Find my gym also finds members whose gym plan ended in the last 12 months or starts later. In those cases, your first name must match too.',
     'When you verify your number, we also see if it is already used to sign in to another MettleUp account.',
+    // F444 (iphone-gym-alerts, design D10 / R14): the notice's line on iPhone pop-ups.
+    'Pop-ups from your gym now reach iPhones too, if you turn on "Messages from my gym" and allow notifications. Apple\'s push service makes a code for your iPhone and carries the gym\'s name and message to it, as Google Firebase does on Android.',
   ],
   /** Under the list, for everyone. "Next time" = the next start of the app, or its next return from the background (G5). */
   again: 'If you go back without agreeing, we ask you again next time you open the app.',
@@ -165,12 +168,13 @@ export const REASK_WORDS = {
 export const reaskAfterList = (inGym: boolean): string => (inGym ? `${REASK_WORDS.again} ${REASK_WORDS.until}` : REASK_WORDS.again);
 
 /**
- * Which optional features the sheet shows (G2, 5 Dec 2026). Gym news pop-ups do not exist on iPhone (the notice: no
- * pop-ups on iPhone), and busy machines only when the member's gym has the feature on (machineBusySync answer.on,
- * as Settings -> What your gym sees). A hidden feature is saved OFF when the member agrees (choiceToSave). PURE.
+ * Which optional features the sheet shows (G2, 5 Dec 2026). F444 (R1): gym news pop-ups now reach iPhones, so
+ * "messages" shows on both phones (each switch starts at the member's saved value: an iPhone member saved OFF before
+ * starts OFF). Busy machines only when the member's gym has the feature on (machineBusySync answer.on, as Settings ->
+ * What your gym sees). A hidden feature is saved OFF when the member agrees (choiceToSave). PURE.
  */
 export function shownFeatures(f: { os: string; machinesOn: boolean }): Array<(typeof REASK_WORDS.features)[number]> {
-  return REASK_WORDS.features.filter((x) => !(x.key === 'messages' && f.os === 'ios') && !(x.key === 'machines' && !f.machinesOn));
+  return REASK_WORDS.features.filter((x) => !(x.key === 'machines' && !f.machinesOn));
 }
 
 /**
