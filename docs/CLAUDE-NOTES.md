@@ -7,6 +7,18 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## State (iPhone store review side chat, 21 Dec 2026 evening) - read before saying we never discussed something
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Task from the launch-blockers chat (local_99a603a3): plan F464 parts 1-3 + T155 (+ F356 added); STOP at the owner
+  summary, send it to that chat. Build only after his named yes, in a fresh build chat. No cloud run before the
+  testing chat's GO (place: after F438 lands).
+- Done: change openspec/changes/ios-store-review (proposal + owner summary, design, 3 specs, tasks); words final via
+  member-words + Gemini; tracker T55 -> Done, T155/F464/F356 notes. Hand-over note in the shared notes folder.
+- Running: goldfish-critic review. goldfish-promises done: 13 finds to fix (under-18 "Sign in once" path skips the
+  Apple step; review number can become a phone account via signInWithProof when signed out; privacy line "no Apple
+  key" false; promise lines must be conditional; data-flows rows; no help article for delete; listing edits).
+- Next: fix all finds, save review.md, Gate "Critic review", commit docs to main, send the summary, stop.
+
 ## State (main chat 921653ba, 21 Dec 2026 ~16:30 IST) - read before saying we never discussed something
 - Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
 - Test app sent 21 Dec 03:32 IST (run 50680238087, 54230fa65, 1a+1b+F438 plan B). Known: old kg-lifted checks (TF-189), narrow split-screen Keep going, "Verify later" -> kg/lb detour, body-part buttons cut ~25dp sometimes, 2 look fixes. All fixed for the NEXT Preview (1b merges 1a 24f0c3489 + iPhone offline fix + F438 next).
