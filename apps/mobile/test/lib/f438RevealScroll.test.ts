@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { revealScrollBy } from '@/lib/screenBottom';
-import { sharedTileWordSize } from '@/tracker/lib/bodyPartCard';
+import { revealScrollBy, revealTargetY } from '@/lib/screenBottom';
+import { BIG_TILE_USED, sharedTileWordSize } from '@/tracker/lib/bodyPartCard';
 
 // F438, 1b proof find (20 Dec 2026): with 3 or more routines, the opened "Train by body part" card's hint and 2
 // buttons fell below the screen's edge at his settings (lab-tab-four-800-open.png). The page now scrolls to show them.
@@ -21,6 +21,47 @@ describe('revealScrollBy', () => {
   });
   it('never scrolls up', () => {
     expect(revealScrollBy({ ...view, boxTop: -50, boxBottom: 900 })).toBe(0);
+  });
+});
+
+// F438 build find (21 Dec 2026, owner whole run 50686836291, lab-buttons-link2.xml): at his settings the buttons were
+// still about 25 dp short. A 2nd check, made while the 1st scroll was still moving, added its gap to an out-of-date
+// scroll position. The target is now in page terms, so every check asks for the same end point.
+describe('revealTargetY', () => {
+  // His page (dp): the scrolling part is 647 tall, 24 under the status bar; the opened card sits at 1100-1420 in the page.
+  const his = { boxTop: 1100, boxBottom: 1420, viewHeight: 647, topCover: 24, margin: 12 };
+  it('his case: the target shows the whole card with the margin under it', () => {
+    expect(revealTargetY({ ...his, current: 600 })).toBe(785);
+  });
+  it('his case, mid-scroll: a check made while the page is at 700 asks for the same end point (785), not less', () => {
+    expect(revealTargetY({ ...his, current: 700 })).toBe(785);
+    expect(revealTargetY({ ...his, current: 700 })).toBe(revealTargetY({ ...his, current: 600 }));
+  });
+  it('no scroll once the page is at the target, and never a scroll up', () => {
+    expect(revealTargetY({ ...his, current: 785 })).toBeNull();
+    expect(revealTargetY({ ...his, current: 900 })).toBeNull();
+  });
+  it('a card taller than the window keeps its top below the status bar', () => {
+    expect(revealTargetY({ boxTop: 500, boxBottom: 1400, viewHeight: 647, topCover: 24, margin: 12, current: 0 })).toBe(464);
+  });
+  it('nothing moves before the scrolling part has a height', () => {
+    expect(revealTargetY({ ...his, viewHeight: 0, current: 0 })).toBeNull();
+  });
+});
+
+describe('the page scrolls to the target in page terms', () => {
+  const screen = readFileSync(join(__dirname, '../../src/components/ui/Screen.tsx'), 'utf8');
+  const now = screen.slice(screen.indexOf('const revealNow = useCallback'), screen.indexOf('}, [insets.top, reduced]);'));
+  it('measures the box inside the page content and scrolls to the target itself', () => {
+    expect(now).toContain('getInnerViewRef');
+    expect(now).toContain('node.measureLayout(');
+    expect(now).toContain('revealTargetY({');
+    expect(now).toContain('scrollTo({ y: to,');
+    expect(screen).toContain('scrollH.current = e.nativeEvent.layout.height;');
+  });
+  it('negative: no target built from the moving scroll position plus a screen gap', () => {
+    expect(now).not.toContain('offsetY.current + by');
+    expect(now).not.toContain('measureInWindow');
   });
 });
 
@@ -85,6 +126,50 @@ describe('the small tiles get the shared size', () => {
   const src = readFileSync(join(__dirname, '../../src/tracker/components/BodyPartCard.tsx'), 'utf8');
   it('both small grids (closed row and short card) use the one measured grid', () => {
     expect(src.match(/\{smallGrid\}/g)?.length).toBe(2);
-    expect(src).toContain('wordSize={small ? wordSize : undefined}');
+    expect(src).toContain('wordSize={small ? wordSize : bigWordSize}');
+  });
+});
+
+// Proof find 1221 (21 Dec 2026, lab run 50655215015, picture lab-tab-full-none-800): on the new member's FULL card
+// "Shoulders" still shrank alone. The 6 big words now share one size too.
+describe('the big tiles get one shared size', () => {
+  const src = readFileSync(join(__dirname, '../../src/tracker/components/BodyPartCard.tsx'), 'utf8');
+  // 360 dp: the card's tile row is 294 dp, tiles (294 - 16) / 3 = 92.7 dp, word room 92.7 - 12 = 80.7 dp.
+  const big = { gridW: 294, base: 15, gap: 8, used: BIG_TILE_USED };
+  it('keeps 15 when the longest word fits', () => {
+    expect(sharedTileWordSize({ ...big, wordW: 75 })).toBe(15);
+  });
+  it('his case: "Shoulders" wider than its room gives one smaller size, and the word then fits', () => {
+    const size = sharedTileWordSize({ ...big, wordW: 84 });
+    expect(size).toBeLessThan(15);
+    expect((84 * size) / 15).toBeLessThanOrEqual(80.7);
+  });
+  it('the big room is not the small room (the big tile has no picture beside the word)', () => {
+    expect(sharedTileWordSize({ ...big, wordW: 75 })).not.toBe(sharedTileWordSize({ gridW: 294, base: 15, gap: 8, wordW: 75 }));
+  });
+  it('the full card measures its own row and longest word, and every big tile takes that size', () => {
+    expect(src).toContain('setBigGridW(e.nativeEvent.layout.width)');
+    expect(src).toContain('setBigWordW(e.nativeEvent.layout.width)');
+    expect(src).toContain('used: BIG_TILE_USED');
+    expect(src).toContain('fontSize: wordSize ?? (small ? type.size.sub : type.size.body)');
+  });
+  it('negative: no tile keeps a fixed size of its own', () => {
+    expect(src).not.toContain(': type.size.body, color: color.ink }}\n      >\n        {PART_LABEL[part]}');
+    expect(src).not.toContain('wordSize={small ? wordSize : undefined}');
+  });
+});
+
+// Proof find 1221 (picture lab-tab-pick-rows-800): the Pick exercises chip rows stopped at the page margin and cut
+// the last chip ("Dumb"). They now run to the screen's edges.
+describe('Pick exercises chip rows reach the screen edges', () => {
+  const pick = readFileSync(join(__dirname, '../../src/app/session/pick.tsx'), 'utf8');
+  it('both rows widen past the page margin, and pad back so the first chip lines up', () => {
+    expect(pick.match(/style=\{pillRowEdge\(\)\} contentContainerStyle=\{pillRow\(\)\}/g)?.length).toBe(2);
+    expect(pick).toContain('const pillRowEdge = () => ({ marginHorizontal: -space.screenX })');
+    expect(pick).toContain('paddingHorizontal: space.screenX, paddingVertical: space.xs');
+  });
+  it('the list around them is edge to edge too, and its rows keep the page margin', () => {
+    expect(pick).toContain('style={{ marginHorizontal: -space.screenX }}');
+    expect(pick).toContain('contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xl + bubbleRoom }}');
   });
 });

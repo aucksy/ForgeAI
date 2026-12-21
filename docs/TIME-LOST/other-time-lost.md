@@ -8,8 +8,24 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - Red CI 50672174237 (TF-188, PROCESS): my F438 merge took F438's whole GATE_PARTS line and brought back 'utour'
   (removed by 1a); 1a's test caught it. About 15 min of CI, no owner time. Fix 1c0b9d416. Stage fix: when a merge takes one
   side's list line, diff it against the other side's removals before committing.
-- No red phone run that day: lab runs 50655215015 and 50672288770 and iPhone 50655245448 passed. Real bug found by the
+- Red whole run 50655137858 (TF-189, WRONG_TEST, ~35 min): 6 old checks behind F438 and 1a changes (finish line
+  without kg, join-box words); 1 suspected small app fault (Keep going cut in a narrow split-screen window). Sent to
+  F438 and 1a. Stops next time: each change runs flows_to_check.py --parts for its diff in its own lab round.
+- Red CI 50722359585 (TF-192, PROCESS): my partial land of 1b (panel, database, tests by folder) took the published
+  privacy page but not its sources in docs/legal; the legal pages test caught it. About 25 min of CI, no owner time.
+  Fix 39343184f. Stage fix: a partial land takes every source a landed file is built from, and runs prepush_fast.py first.
+- Red CI 50737687408 (TF-194, PROCESS, same family): the partial land took the 19 Dec notice without the app tick
+  version that moves with it (task 3.7) and without the "Old tests read" line. About 20 min of CI, no owner time.
+  Fix 80956a229 (both dated 21 Dec, the deploy day).
+- Lab and iPhone runs: lab runs 50655215015 and 50672288770 and iPhone 50655245448 passed. Real bug found by the
   proof check, not by him: on Android the desk-ask card lost its first words after the notification question (fixed 73a6fe7ff).
+
+## 21 Dec 2026: cloud slots full; journeys first, testing chat (R-1099)
+- Stuck runs: all 40 cloud job slots were full and phone rounds waited about 3 hours for a slot. Owner order: F438 and
+  onboarding (1a/1b) first. Named cancels (cancel_run.py): the 12a gate try-out 50659054698 (it would be thrown away
+  once 1a and F438 change the test runner), the words try-out 50660040539, and 2 waiting words iPhone trials
+  (50658326153, 50658324369). They re-run after the journey rounds. Cost: the 12a gate lands about 5 hours later.
+- Next time: a priority label on dispatch, so lower-priority rounds wait by themselves (weekly batch idea).
 
 ## 20 Dec 2026: one long phone job again (F438 try-out), testing chat (R-1099)
 - Process (my tool fault): F438 try-out 50607538547: both Android "partial" jobs ran 5 h 30 min (09:52 to 15:23 UTC)

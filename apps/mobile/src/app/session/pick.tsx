@@ -273,7 +273,7 @@ export default function PickExercisesScreen() {
   const header = (
     <View style={{ gap: space.md, marginBottom: space.sm }}>
       {/* The routine "Add exercise" screen's two pill rows (ExercisePickerList): the same pills and spacing. */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={pillRow()}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={pillRowEdge()} contentContainerStyle={pillRow()}>
         <View style={{ marginRight: space.sm }}>
           <Chip label={ALL_PARTS_WORD} selected={parts.length === 0} onPress={onAllParts} testID="pick-chip-all" />
         </View>
@@ -282,7 +282,7 @@ export default function PickExercisesScreen() {
         ))}
       </ScrollView>
       {gears.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={pillRow()}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={pillRowEdge()} contentContainerStyle={pillRow()}>
           <View style={{ marginRight: space.sm }}>
             <Chip label={ALL_GEAR_WORD} selected={gear == null} onPress={() => onGear(null)} testID="pick-gear-all" />
           </View>
@@ -322,7 +322,10 @@ export default function PickExercisesScreen() {
       initialNumToRender={14}
       windowSize={9}
       ListHeaderComponent={header}
-      contentContainerStyle={{ paddingBottom: space.xl + bubbleRoom }}
+      // Proof find 1221: the list itself runs to the screen's edges (a list cuts off what sits outside it), and its
+      // rows keep the page margin through this padding, so only the chip rows reach the edges.
+      style={{ marginHorizontal: -space.screenX }}
+      contentContainerStyle={{ paddingHorizontal: space.screenX, paddingBottom: space.xl + bubbleRoom }}
       ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
       onScrollToIndexFailed={() => undefined}
       renderSectionHeader={({ section }) =>
@@ -423,7 +426,10 @@ export default function PickExercisesScreen() {
 }
 
 // The pill rows' spacing, as ExercisePickerList's rows (gap, end room), with room for the pressed scale.
-const pillRow = () => ({ gap: space.sm, paddingRight: space.md, paddingVertical: space.xs }) as const;
+// Proof find 1221 (21 Dec 2026): the rows stopped at the page margin and cut the last chip ("Dumb"). They now run to
+// the screen's edges, so a cut chip at the edge reads as "scroll for more"; the first chip still lines up with the page.
+const pillRowEdge = () => ({ marginHorizontal: -space.screenX }) as const;
+const pillRow = () => ({ gap: space.sm, paddingHorizontal: space.screenX, paddingVertical: space.xs }) as const;
 
 // Read when drawn: gym branding repaints the tokens.
 const offerRow = () =>

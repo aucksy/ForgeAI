@@ -53,13 +53,20 @@ describe('R-1103 #2: an empty exercise list is filled at app start', () => {
     expect(db.runAsync).not.toHaveBeenCalled();
   });
 
-  it('app start calls the fill for every member, after the catalog sync', () => {
+  // F438 lab (owner whole run 50686836291, r917 uatr917l4): run before a profile existed, the fill made setup take its
+  // slower path, which failed ("database is locked"); "Verify later" then opened "Kilograms or pounds?". The fill now
+  // runs only for a member with a profile; a phone still in setup gets the library from completeOnboarding.
+  it('app start calls the fill for a member with a profile, after the catalog sync', () => {
     const src = readFileSync(join(__dirname, '../../src/onboarding/store/onboardingStore.ts'), 'utf8');
     const sync = src.indexOf('await syncExerciseCatalog()');
     const fill = src.indexOf('fillEmptyExerciseLibrary(getDb())');
     expect(sync).toBeGreaterThan(0);
     expect(fill).toBeGreaterThan(sync);
-    // Not behind the member-profile check: a way in with no profile gets the list too.
-    expect(src.slice(sync, fill)).not.toMatch(/hasMemberProfile/);
+    expect(src).toContain('const member = await hasMemberProfile().catch(() => false);');
+    expect(src).toContain('if (member) await enqueueWrite(async () => {');
+  });
+  it('negative: no start-up fill for a phone still in setup', () => {
+    const src = readFileSync(join(__dirname, '../../src/onboarding/store/onboardingStore.ts'), 'utf8');
+    expect(src).not.toMatch(/\n  await enqueueWrite\(async \(\) => \{\n    const \[\{ fillEmptyExerciseLibrary \}/);
   });
 });

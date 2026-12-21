@@ -28,8 +28,8 @@ Plain English starts the OpenSpec skills; fresh worktree of origin/main. Effort 
    360x800 dark text 1.0). He reads the owner summary; his yes goes in the Gate: Owner yes: "<his words>" (date time).
 5. openspec-apply-change in a fresh build chat given only the change folder; a Gate "Preview: yes" change goes to
    preview/<id> first, reaches land/ only with his "Preview yes" line (normal rule); CI; UAT by lane.
-6. Preview proof (normal, 19 Dec), before any link: a fresh high agent verifies on the built app + live test gym; each
-   scenario and neighbour: picture or dated live read, board beside it, numbers vs labels. Link lists PASS rows only.
+6. Before any link (normal, 19 Dec): a fresh high agent proves each scenario and neighbour on the built app + live test
+   gym (picture or dated live read, numbers vs labels); PASS rows only. HARD (21 Dec): its panel/DB parts go live first.
 7. openspec-archive-change: openspec/specs and docs/system-map now say how the app works; the next plan reads them.
 His decisions go into the specs the same turn (openspec-update-change). openspec_guard refuses skipped steps.
 

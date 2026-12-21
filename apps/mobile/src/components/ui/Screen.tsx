@@ -5,7 +5,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { WholeWordsText } from '@/components/WholeWordsText';
-import { fixedPageGaps, pinnedBarEnd, revealScrollBy, screenEndRoom } from '@/lib/screenBottom';
+import { fixedPageGaps, pinnedBarEnd, revealTargetY, screenEndRoom } from '@/lib/screenBottom';
 import { color, gradients, motion, space, type } from '@/theme/tokens';
 
 import { IconButton } from './IconButton';
@@ -168,15 +168,21 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
   const scrollRef = useRef<ScrollView>(null);
   const frameRef = useRef<View>(null);
   const offsetY = useRef(0);
+  // The scrolling part's own height (its onLayout), for revealTargetY.
+  const scrollH = useRef(0);
+  // F438 build find (21 Dec 2026, run 50686836291): the target is worked out in page terms (the box's place in the
+  // page's content), so a check made while an earlier scroll is still moving asks for the same end point.
   const revealNow = useCallback((node: View) => {
-    const frame = frameRef.current;
-    if (!frame) return;
-    frame.measureInWindow((_fx, fy, _fw, fh) => {
-      node.measureInWindow((_x, y, _w, h) => {
-        const by = revealScrollBy({ boxTop: y, boxBottom: y + h, viewTop: fy + insets.top, viewBottom: fy + fh, margin: space.md });
-        if (by > 0) scrollRef.current?.scrollTo({ y: offsetY.current + by, animated: !reduced });
-      });
-    });
+    const inner = scrollRef.current?.getInnerViewRef?.();
+    if (!inner) return;
+    node.measureLayout(
+      inner as unknown as Parameters<View['measureLayout']>[0],
+      (_x, y, _w, h) => {
+        const to = revealTargetY({ boxTop: y, boxBottom: y + h, viewHeight: scrollH.current, topCover: insets.top, margin: space.md, current: offsetY.current });
+        if (to != null) scrollRef.current?.scrollTo({ y: to, animated: !reduced });
+      },
+      () => undefined,
+    );
   }, [insets.top, reduced]);
   // F438 build (20 Dec 2026, phone run 50578950882, 7 routines): the opened card was the page's last box, and a
   // scroll asked for at once was stopped at the page's OLD end (the page had not taken its new length yet), so the
@@ -206,6 +212,9 @@ export function Screen({ title, subtitle, scroll = true, right, onBack, noPad, c
       {scroll ? (
         <ScrollView
           ref={scrollRef}
+          onLayout={(e) => {
+            scrollH.current = e.nativeEvent.layout.height;
+          }}
           onScroll={(e) => {
             offsetY.current = e.nativeEvent.contentOffset.y;
           }}

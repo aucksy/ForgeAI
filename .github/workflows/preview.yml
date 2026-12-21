@@ -36,9 +36,38 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # R-1099 / TF-189: the preview parts check needs origin/main and the branch's history
 
       - name: Self-tests (preview helpers)
-        run: python3 -m unittest discover -s scripts/ci -p 'test_preview_build.py'
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_preview_build.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_preview_parts_check.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_preview_admin_live.py'
+
+      # R-1099 / TF-189: no test app link while an old phone test part that reads what this branch changed has no
+      # green run (preview/onboarding-1a-1b, run 50655137858: "kg lifted"). Standalone until lean-enforce 4.4/4.5
+      # lands, then removed. It runs before the build, so a refusal costs no build time.
+      # Exit 10 = refused; GitHub unreadable = passes with a warning (fail open).
+      - name: Preview parts check (old phone tests that read the change are green)
+        if: startsWith(github.ref, 'refs/heads/preview/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/preview_parts_check.py
+
+      # Hard rule preview-comes-with-admin-live (owner, 21 Dec 2026): no test app link while the change's admin panel,
+      # HQ or database part is not live (the 1a + 1b app reached him with the panel not deployed, so he could not test
+      # the desk adding the member). Panel/HQ files must match the newest deploy-panel-*/deploy-hq-* tag; database
+      # changes must be named in docs/qa/live-db-changes.txt. Exit 10 = refused. No skip line.
+      - name: Preview admin-live check (panel, HQ and database parts are live)
+        if: startsWith(github.ref, 'refs/heads/preview/')
+        run: python3 scripts/ci/preview_admin_live.py
+
+      # TF-192 / TF-194 (1b, 21 Dec 2026, about 25 and 20 min of CI): a partial land moved a legal page without its
+      # docs/legal source, or the notice date without the app's tick version. Seconds. The lasting home is ci.yml's
+      # check job (12a branch); this copy makes it live before 12a. Exit 1 = a page or the date pair differs.
+      - name: Legal pages match their sources and the app's tick version
+        run: python3 scripts/legal_pages.py --check
 
       - name: Work out the names
         id: names

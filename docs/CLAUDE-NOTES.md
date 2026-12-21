@@ -52,6 +52,10 @@ Chat compacts at 40% now; after it, read these notes before saying we never disc
   the same turn.
 - He said: the main chat decides; never pass other chats' questions or tasks to him. Designs = real cloud pictures (hard rule).
 
+## R-1108. Wrong PREVIOUS again (Machine Lat Pulldown, "17 Dec 2024", 105 kg): F350 to the next release - 21 Dec 2026
+- He said (picture, 21 Dec 2026): "Can you check if there is an backlog issue to fix this or we fixed this. I did this exercise on Dec 17, and I know I did not do 105KG. Can you check my database.. put this for fix for next release. This should not block current release. Fyi...I added this exercise during active workout session. This was reported already".
+- Done: it is F350 (first reported 8 Dec, R-938; fix built as R-951 but switched off). Row moved Backlog -> Planned for the next release, with this report. Not in the current release. The fix starts by reading his real history (his yes for his own data) to prove the cause.
+
 ## R-1107. Rattle language; workout maths checks go to the backlog as an idea - 20 Dec 2026
 
 **He said (20 Dec 2026):** asked what Anthropic's Rattle language is and how MettleUp can use it; then asked the cost, risk and benefit of automatic maths checks; then: "For now, just put this into the backlog as an idea to be explored later."
