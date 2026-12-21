@@ -46,6 +46,18 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
   times in the qa-out zips); the last steps (ulookd, uatr917a) had started 2-3 min before the cancel, and their last
   pictures show normal screens. Stage fix: judge 'stuck' by the newest part's finish time (the part-*.log times or
   timeline.txt), never by the step's age.
+- F438 try-out 50747989840, its 4 owner-phone 'old check' reds (FAULTY TEST, no app fault; found 22 Dec on the
+  run's logs and pictures; no extra cloud time, the run was already counted above):
+  - uat-rel-f194-b-steps and uat-rel-r401-whats-new: the try-out softener's fault. Three skipped 'when:' blocks in a
+    row in sub-settings-open.yaml counted as three misses, so the rest of the section (the 'Settings' tap) was
+    skipped; and a missed `optional: true` tap (r401 'Later', allowed to miss) was reported as a red. Stage fix (for
+    the testing chat's softener, scripts/ci/tryout_soften.py): a skipped 'when:' block and a missed optional step
+    are not misses. Land runs do not soften, so neither flow needs a change; r401's tap is now a 'when:' anyway.
+  - phase9-p: the optional 'Skip rest' tap waited 10 s to settle, the rest ended, the list moved up and the tap
+    opened the finish sheet; the next text tap hit the sheet's own button. Fixed on try/f438-land-ready (id tap,
+    only while the sheet is shut). Family: any optional tap on a bar that may vanish while Maestro waits.
+  - j3-end: every look during the swipes missed a link in plain view (passed in F438 run 50686681954 and on main);
+    a second no-centring look (sub-see) now runs before the tap.
 
 ## 21 Dec 2026: cloud slots full; journeys first, testing chat (R-1099)
 - Stuck runs: all 40 cloud job slots were full and phone rounds waited about 3 hours for a slot. Owner order: F438 and
