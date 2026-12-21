@@ -5,6 +5,8 @@ Run: python3 -m unittest discover -s scripts/ci -p 'test_changed_words_guard.py'
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import shutil
 import subprocess
@@ -274,9 +276,80 @@ class EndToEnd(unittest.TestCase):
 
     def test_fails_until_the_test_is_updated_in_the_same_change(self):
         self.write("apps/mobile/src/note.ts", "export const note = 'Add 5 s next time';\n")
-        self.assertEqual(G.main(["--base", self.base, "--root", str(self.d)]), 1)
+        # quiet: the push check showed these sample lines ("note.test.ts ... Try a harder version") as if they were
+        # the pusher's own stops (F444 pilot report 1, 21 Dec 2026)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(G.main(["--base", self.base, "--root", str(self.d)]), 1)
         self.write("apps/mobile/test/note.test.ts", "expect(note).toBe('Add 5 s next time');\n")
-        self.assertEqual(G.main(["--base", self.base, "--root", str(self.d)]), 0)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(G.main(["--base", self.base, "--root", str(self.d)]), 0)
+
+
+class ChangedRule(unittest.TestCase):
+    """TF-193 (F444 CI run 50726204787): termsReask.ts shownFeatures changed; r917Build.test.ts still expected the
+    old iPhone answer. No words changed, so only a check on the rule's callers could see it."""
+
+    SRC = textwrap.dedent("""\
+        export const REASK_WORDS = { a: 1 };
+
+        export function shownFeatures(f: { os: string }) {
+          return [f.os];
+        }
+
+        export function choiceToSave(x: number) {
+          return x;
+        }
+        """)
+    OLD_TEST = textwrap.dedent("""\
+        import { describe, expect, it } from 'vitest';
+        import { choiceToSave, shownFeatures } from '@/shop/termsReask';
+        it('iPhone shows no news switch', () => {
+          const shown = shownFeatures({ os: 'ios' });
+          expect(choiceToSave(1)).toEqual(1);
+        });
+        """)
+
+    def test_the_real_f444_case_is_found(self):
+        # line 4 (inside shownFeatures) changed; the old test imports it and was not edited
+        edits = {"apps/mobile/src/shop/termsReask.ts": G.changed_exports(self.SRC, G.changed_lines("@@ -4 +4 @@\n"))}
+        self.assertEqual(edits["apps/mobile/src/shop/termsReask.ts"], {"shownFeatures"})
+        hits = G.rule_hits(edits, {"apps/mobile/test/onboarding/r917Build.test.ts": self.OLD_TEST}, {}, set())
+        self.assertEqual(len(hits), 1)
+        self.assertIn("r917Build.test.ts calls shownFeatures", hits[0])
+
+    def test_a_test_edited_near_the_call_passes(self):
+        edits = {"apps/mobile/src/shop/termsReask.ts": {"shownFeatures"}}
+        t = {"apps/mobile/test/onboarding/r917Build.test.ts": self.OLD_TEST}
+        self.assertEqual(G.rule_hits(edits, t, {"apps/mobile/test/onboarding/r917Build.test.ts": {5}}, set()), [])
+
+    def test_a_test_edited_only_far_away_still_counts(self):
+        # a stacked change (1b) edited the same file 200 lines away: not an update for this rule
+        edits = {"apps/mobile/src/shop/termsReask.ts": {"shownFeatures"}}
+        t = {"apps/mobile/test/onboarding/r917Build.test.ts": self.OLD_TEST}
+        self.assertEqual(len(G.rule_hits(edits, t, {"apps/mobile/test/onboarding/r917Build.test.ts": {200}}, set())), 1)
+
+    def test_old_tests_read_line_passes(self):
+        edits = {"apps/mobile/src/shop/termsReask.ts": {"shownFeatures"}}
+        t = {"apps/mobile/test/onboarding/r917Build.test.ts": self.OLD_TEST}
+        read = G.read_names("F444 fix\n\nOld tests read: apps/mobile/test/onboarding/r917Build.test.ts\n")
+        self.assertEqual(G.rule_hits(edits, t, {}, read), [])
+
+    def test_old_tests_read_line_takes_short_names(self):
+        # F444 wrote "Old tests read: releaseA, r917Build" (21 Dec 2026): a bare test name counts too
+        edits = {"apps/mobile/src/shop/termsReask.ts": {"shownFeatures"}}
+        t = {"apps/mobile/test/onboarding/r917Build.test.ts": self.OLD_TEST}
+        self.assertEqual(G.rule_hits(edits, t, {}, G.read_names("Old tests read: releaseA, r917Build\n")), [])
+        self.assertEqual(len(G.rule_hits(edits, t, {}, G.read_names("Old tests read: r917\n"))), 1)
+
+    def test_unchanged_export_and_word_tables_are_not_rules(self):
+        # a change only inside REASK_WORDS (an ALL_CAPS words table) or outside every export flags nothing
+        self.assertEqual(G.changed_exports(self.SRC, G.changed_lines("@@ -1 +1 @@\n")), set())
+        self.assertEqual(G.changed_exports(self.SRC, set()), set())
+
+    def test_a_test_of_another_module_is_ignored(self):
+        edits = {"apps/mobile/src/shop/termsReask.ts": {"shownFeatures"}}
+        other = "import { shownFeatures } from '@/shop/otherThing';\nshownFeatures({});\n"
+        self.assertEqual(G.rule_hits(edits, {"apps/mobile/test/x.test.ts": other}, {}, set()), [])
 
 
 if __name__ == "__main__":

@@ -78,9 +78,35 @@ def pages():
     }
 
 
+MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+
+def tick_pair(privacy: str, join_terms: str):
+    """PURE. TF-194 (1b, 21 Dec 2026): the app's tick version (TERMS_AGREED_VERSION, joinTerms.ts) must be the
+    privacy notice's "Last updated" date (termsReask.test.ts pins the pair). A partial land that moves one without the
+    other turned CI red twice in 2 days; this finds it in seconds. Returns None when they match, else a problem line."""
+    import re
+    m = re.search(r"Last updated: (\d{1,2}) ([A-Z][a-z]{2}) (\d{4})\.", privacy)
+    v = re.search(r"TERMS_AGREED_VERSION = '(\d{4}-\d{2}-\d{2})'", join_terms)
+    if not m or not v or m.group(2) not in MONTHS:
+        return "cannot read the notice's 'Last updated' line or TERMS_AGREED_VERSION"
+    iso = f"{m.group(3)}-{MONTHS.index(m.group(2)) + 1:02d}-{int(m.group(1)):02d}"
+    if iso != v.group(1):
+        return (f"the privacy notice says 'Last updated' {iso} but the app's TERMS_AGREED_VERSION is {v.group(1)}: "
+                "move both together (and the tests that pin them)")
+    return None
+
+
 def main(argv):
     check = "--check" in argv
     bad = 0
+    if check:
+        jt = os.path.join(ROOT, "apps", "mobile", "src", "shop", "joinTerms.ts")
+        if os.path.exists(jt):
+            with open(jt, encoding="utf-8") as f:
+                problem = tick_pair(read("privacy.body.html"), f.read())
+            print("same  privacy date = app tick version" if not problem else "DIFFERS " + problem)
+            bad += 1 if problem else 0
     for name, text in pages().items():
         path = os.path.join(OUT, name)
         if check:

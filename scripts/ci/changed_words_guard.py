@@ -459,6 +459,134 @@ def stale_hits(old_words: list[str], removed_code: str, tests: dict[str, str], c
 
 # ---------------------------------------------------------------- the repo (impure)
 
+# ---- Changed rule (TF-193, F444 CI run 50726204787, 21 Dec 2026) ------------------------------------------------
+# A change edited a rule's code (termsReask.ts shownFeatures: the iPhone now shows the news switch) and an OLD test
+# that calls that rule (r917Build.test.ts, "iPhone ... saved off") still expected the old answer. No words changed, so
+# the word check above could not see it; the chat had searched for words, not for every test that calls the rule.
+# So: every exported function or const whose code this change edits -> every test that imports it from that module
+# and is NOT changed in the same range must be read. Pass by updating the test, or by naming it in a commit line
+#   Old tests read: <path>[, <path>...]
+# (the test still holds after the change). Same family as TF-189 (old tests not updated, owner 20 Dec 2026).
+EXPORT_DECL = re.compile(r"^export\s+(?:default\s+)?(?:async\s+)?(?:function\*?|const|let|class)\s+([A-Za-z_$][\w$]*)")
+TOP_DECL = re.compile(r"^(?:export\s|function\s|const\s|let\s|class\s|type\s|interface\s|async\s+function\s)")
+HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", re.M)
+IMPORT_RX = re.compile(r"import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*['\"]([^'\"]+)['\"]", re.S)
+READ_LINE = re.compile(r"^Old tests read:\s*(.+)$", re.M | re.I)
+
+
+def changed_lines(diff_u0: str) -> set[int]:
+    """PURE. New-file line numbers a -U0 diff touches (a pure deletion marks the line after it)."""
+    out: set[int] = set()
+    for m in HUNK.finditer(diff_u0):
+        start, n = int(m.group(1)), int(m.group(2) if m.group(2) is not None else 1)
+        out.update(range(start, start + n) if n else {max(start, 1), start + 1})
+    return out
+
+
+def changed_exports(src: str, lines: set[int]) -> set[str]:
+    """PURE. Exported names whose top-level block (its line up to the next top-level declaration) holds a changed line."""
+    rows = src.splitlines()
+    starts = [i for i, r in enumerate(rows, 1) if TOP_DECL.match(r)]
+    out = set()
+    for k, i in enumerate(starts):
+        m = EXPORT_DECL.match(rows[i - 1])
+        if not m:
+            continue
+        end = (starts[k + 1] - 1) if k + 1 < len(starts) else len(rows)
+        # ALL_CAPS tables (REASK_WORDS, ADMIN_NEWS ...) are words and data: the word check above covers them
+        if any(i <= n <= end for n in lines) and not re.fullmatch(r"[A-Z][A-Z0-9_]*", m.group(1)):
+            out.add(m.group(1))
+    return out
+
+
+def module_key(path: str) -> str:
+    """PURE. apps/mobile/src/shop/termsReask.ts -> shop/termsReask (what '@/...' and '.../src/...' imports end with)."""
+    rel = path
+    for d in SRC_DIRS:
+        if path.startswith(d):
+            rel = path[len(d):]
+            break
+    rel = re.sub(r"\.[cm]?[jt]sx?$", "", rel)
+    return re.sub(r"/index$", "", rel)
+
+
+def imports_from(test_text: str, key: str) -> set[str]:
+    """PURE. Names a test imports from the module `key` ('@/key', '.../src/key', '.../key')."""
+    names = set()
+    for m in IMPORT_RX.finditer(test_text):
+        spec = re.sub(r"\.[cm]?[jt]sx?$", "", m.group(2))
+        spec = re.sub(r"/index$", "", spec)
+        if spec == "@/" + key or spec.endswith("/" + key):
+            for part in m.group(1).split(","):
+                part = part.strip()
+                if part and not part.startswith("type "):
+                    names.add(part.split(" as ")[0].strip())
+    return names
+
+
+def read_names(messages: str) -> set[str]:
+    """PURE. Paths named in 'Old tests read:' commit lines."""
+    out = set()
+    for m in READ_LINE.finditer(messages or ""):
+        out.update(x.strip().strip("`") for x in re.split(r"[,\s]+", m.group(1)) if x.strip())
+    return out
+
+
+NEAR = 15  # a test edit this many lines from a call counts as "this test was updated for the rule"
+
+
+def touched_near(text: str, lines: set[int], names: list[str]) -> bool:
+    """PURE. True when a changed test line sits within NEAR lines of a line that calls one of `names`."""
+    if not lines:
+        return False
+    rx = re.compile(r"\b(?:%s)\s*[(<]" % "|".join(re.escape(n) for n in names))
+    calls = [i for i, r in enumerate(text.splitlines(), 1) if rx.search(r)]
+    return any(abs(c - n) <= NEAR for c in calls for n in lines)
+
+
+def rule_hits(edits: dict[str, set[str]], tests: dict[str, str], test_edits: dict[str, set[int]],
+              read: set[str]) -> list[str]:
+    """PURE. edits: source path -> changed export names; test_edits: test path -> its changed lines in the range.
+    One line per unread test that imports a changed name and was not edited near a call of it (a test edited only
+    elsewhere, e.g. by a stacked change, still counts as not updated)."""
+    hits = []
+    for src, names in sorted(edits.items()):
+        if not names:
+            continue
+        key = module_key(src)
+        for t, text in sorted(tests.items()):
+            stem = re.sub(r"\.(test|spec)\.[cm]?[jt]sx?$", "", t.rsplit("/", 1)[-1])
+            if t in read or stem in read or t.rsplit("/", 1)[-1] in read or not t.endswith(CODE_EXT):
+                continue
+            used = sorted(imports_from(text, key) & names)
+            if used and touched_near(text, test_edits.get(t, set()), used):
+                continue
+            if used:
+                hits.append(f"{t} calls {', '.join(used)} from {src}, which this change edits, and the test is "
+                            f"unchanged (TF-193)")
+    return hits
+
+
+def run_rules(root: Path, base: str) -> list[str]:
+    names = [n for n in git("diff", "--name-only", base, "--", *SRC_DIRS, cwd=root).splitlines() if is_source(n)]
+    if not names:
+        return []
+    edits = {}
+    for n in names:
+        f = root / n
+        if not f.is_file():
+            continue
+        lines = changed_lines(git("diff", "-U0", "--no-color", base, "--", n, cwd=root))
+        edits[n] = changed_exports(f.read_text(encoding="utf-8", errors="replace"), lines)
+    tests = test_files(root)
+    test_edits = {}
+    for t in git("diff", "--name-only", base, cwd=root).splitlines():
+        if t in tests:
+            test_edits[t] = changed_lines(git("diff", "-U0", "--no-color", base, "--", t, cwd=root))
+    messages = git("log", "--format=%B", f"{base}..HEAD", cwd=root)
+    return rule_hits(edits, tests, test_edits, read_names(messages))
+
+
 def git(*args: str, cwd: Path = ROOT) -> str:
     r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     return r.stdout if r.returncode == 0 else ""
@@ -556,12 +684,22 @@ def main(argv=None) -> int:
         print("changed-words guard: no merge-base with origin/main; nothing to compare.")
         return 0
     hits, n = run(root, base)
+    rules = run_rules(root, base)
+    if rules:
+        print(f"changed-rule check: {len(rules)} old test(s) call code this change edits and are unchanged "
+              f"(diff {base[:12]}..working tree):")
+        for h in rules:
+            print("  " + h)
+        print("Read each one. If it expects the old rule, update it in this change. If it still holds, add a commit "
+              "line: Old tests read: <path>[, <path>...]")
     if hits:
         print(f"changed-words guard: {len(hits)} test check(s) still expect text the app no longer has "
               f"(diff {base[:12]}..working tree, {n} app file(s)):")
         for h in hits:
             print("  " + h)
         print("Update this test in the same commit (or make it a negative check that the old text is gone).")
+        return 1
+    if rules:
         return 1
     print(f"changed-words guard: no test expects removed app text ({n} app file(s) changed since {base[:12]}).")
     return 0

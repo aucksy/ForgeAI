@@ -200,6 +200,39 @@ class TapChoiceLabels(unittest.TestCase):
             self.assertEqual(T.named_hit('- tapOn: "Remove demo data"', labels, choices), [])
 
 
+# TF-142 (run 50220775975, F438 part A, 18 Dec 2026): the new pick flow tapped the empty-workout link by its words
+# although the link has a hidden name. The real app lines (BodyPartCard.tsx at f1ea21116) and the real flow line.
+BODY_PART_CARD_F1EA = """function StartEmptyLink({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Start empty workout"
+      testID="body-part-start-empty"
+    >
+      <Text style={{ fontFamily: type.bodySemi }}>Start empty workout</Text>
+    </Pressable>
+  );
+}
+"""
+
+
+class RealWordTaps(unittest.TestCase):
+    def tearDown(self):
+        T.choice_sides.cache_clear()
+
+    def test_tf142_the_f438_word_tap_of_a_named_link_is_refused(self):
+        t = Tree({"apps/mobile/src/tracker/components/BodyPartCard.tsx": BODY_PART_CARD_F1EA})
+        try:
+            bad, _ = T.check_diff(diff_of("apps/mobile/qa/uat-rel-f438a-pick.yaml", ['      - tapOn: "Start empty workout"']),
+                                  labels=B.named_labels(t.root), choices=T.choice_sides(str(t.src)),
+                                  src_root=str(t.src))
+            self.assertEqual(len(bad), 1, bad)
+            self.assertIn('id: "body-part-start-empty"', bad[0])
+        finally:
+            t.close()
+
+
 class SharedIds(unittest.TestCase):
     def test_four_danger_links_share_the_id(self):
         files = {"apps/mobile/src/components/DangerLink.tsx": (FIX / "DangerLink.tsx").read_text(encoding="utf-8")}
