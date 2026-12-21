@@ -786,11 +786,14 @@ export function WelcomeScreen() {
   // R-1055 (D8): Android Back on a join step (iPhone: the welcome is the first screen, so there is no swipe-back here).
   // F467 (owner bug 21 Dec 2026, his QR sign-up: the join screen showed for half a second, then Workout with no gym):
   // Back on the join FORM never counts as "Verify later" any more; "Verify later" is a tap only. She is already signed
-  // in, so the sign-in screen cannot come back without signing her out: Back keeps her on the join screen (no new
-  // words, nothing lost). After a proof ("Skip for now" not on the list, "Request sent") Back still moves her on.
+  // in, so the sign-in screen cannot come back without signing her out. Back on the join form now LEAVES the app, the
+  // phone's usual Back on a first screen (the same as Back on the sign-in screen): she stays signed in and the gym link
+  // stays saved (shop/pendingInvite.ts, 7 days), so the next launch opens this join screen again, never Workout.
+  // After a proof ("Skip for now" not on the list, "Request sent") Back still moves her on.
   // D8 changed: pending owner yes (spec "Back on the join screen never skips the verify").
   const backMovesOn = (step: BackStep, onLater: () => void): boolean => {
     const a = backPressAction({ where: 'joinW', step });
+    if (a === 'later') return false;
     if (a === 'startAgain') restartVerify();
     // 1b (design E10, F426): the not-on-list card goes back to the number step, never into the app.
     else if (a === 'form') backToNumber();
