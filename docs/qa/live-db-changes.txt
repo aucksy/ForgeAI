@@ -8,3 +8,4 @@
 # Only the first word of a line is read. Never add a line for a change that is not live.
 supabase/migrations/0167_desk_ask.sql | live 2026-12-19 07:45 IST | owner yes: "yes, run 0167 live" (19 Dec 2026) | build-1b chat b19a457a (he clicked Run in the SQL editor; catalog read 07:50 IST)
 supabase/migrations/0168_push_waits_for_phone.sql | live 2026-12-19 11:33 IST | owner yes: "Yes" (19 Dec 2026) | build-1b chat b19a457a (he clicked Run; live read 11:33:09 IST)
+supabase/migrations/0169_backup_in_time.sql | live 2026-12-21 20:53 IST | owner yes: "Yes, 0169 live" (21 Dec 2026 20:24 IST) and "do it here" | F463 OpenCode chat (loaded in his SQL editor from main 4cb7eca80, sha256 7a13c317d7edf052 LF; he clicked Run; catalog read 20:54 IST: statement_timeout=55s on hq_backup_snapshot and hq_keep_rules_run, _hq_backup_build one-pass)

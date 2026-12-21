@@ -56,20 +56,20 @@
       "evidence": "review.md (goldfish-critic 21 Dec 2026: 1 serious, 5 A, 12 B, 3 C; all answered)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Tests that fail before the fix: supabase/tests/0169_backup_in_time.sql checks 1a, 1c, 3a and 5 fail on 0135 (no own limit, per-table rewrite, no speed gain); deploy/hq/backup.test.mjs F463 tests fail on main (no dbWhy, error only 'gym server answered 500'; run on the laptop 21 Dec with main's backup.js: 'does not provide an export named dbWhy'); scripts/backup/ci_timeout_check.sh step 4 fails without 0169 (the real backup call is stopped at the role's limit, as the plain twin was: HTTP 500 57014 after 2.01 s in CI 50822210845)."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Landed on main 951297683 (robot, 21 Dec 2026 15:09 UTC); CI 50827286969 green on every job (database: 0169 RESULT PASS 16 checks, build 0135 1010 ms vs 0169 187 ms; time check RESULT PASS; restore drill identical; HQ Worker tests green)."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh reviewer (OpenCode subagent ses_d66c93516ffexJ8L264IENdFt3, 21 Dec 2026) of landed 951297683: no serious find, no A; 'safe to deploy deploy/hq as it is'. B1 (assert /backup/status after a failed night with error text) and B2 (live hoist proof = the first good 03:00 run) go to tasks 5.3 and a follow-up; C1-C5 noted (C3: 0169 header still says NOT APPLIED LIVE; old migrations are not edited, live-db-changes.txt is the record)."
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI 50822210845 / 50827286969 database job on a real local Supabase Data API: plain 3 s call HTTP 500 57014 after 2.01 s, own-limit twin HTTP 200 after 3.00 s, real hq_backup_snapshot held 3 s by a lock HTTP 200 whole copy. Live: Supabase Postgres log 20 Dec 21:30:25 UTC 'canceling statement due to statement timeout' on the Data API call of hq_backup_snapshot (cause); 0169 applied live 21 Dec 2026 20:53 IST, catalog read 15:24 UTC: statement_timeout=55s on hq_backup_snapshot and hq_keep_rules_run, _hq_backup_build one-pass. The first live night (21 Dec 21:30 UTC) is read in task 5.3."
     },
     "G7_delivered": {
       "done": false,

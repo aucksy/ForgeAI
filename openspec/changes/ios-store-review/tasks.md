@@ -126,8 +126,8 @@ Words in quotes are exact. "Wait" lines are hard.
 - [ ] 5.6 Words: test/words/r910Words.test.ts runs in CI; the words guard hook passes on every new line.
 
 ## 6. Cloud, deploy, live proof, UAT (in this order; no push to land/, lab/ or preview/ before the testing chat's GO)
-- [ ] 6.1 Run `python scripts/ci/card_check.py --base origin/main` and `python scripts/ci/test_faults.py check`; fix what
-  they say. Then send the chat "Faulty tests: root cause and a framework to end them" ONE message: "SLOT <branch> <head
+- [ ] 6.1 Run `python scripts/ci/card_check.py --base origin/main` and `python -m unittest scripts/ci/test_test_faults.py`
+  (never `test_faults.py check` alone: it reads main's copy, not this worktree); fix what they say. Then send the chat "Faulty tests: root cause and a framework to end them" ONE message: "SLOT <branch> <head
   sha> | Full | files: <git diff --stat origin/main...HEAD last line + top folders> | runs: CI + Android parts
   uat-rel-r632-erase, uat-rel-r704-b-erase, uat-r658-wa-check / iPhone flows ios-share-r858, ios-first-screens | sits
   on: main | deploy: panel + D1 0021". Wait for "GO <branch>"; rebase on a batch branch if the GO names one.
