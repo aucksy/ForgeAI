@@ -13,7 +13,8 @@ wrong thing). This lint, on every push:
      tap by words REFUSES when every phone control with those words carries a hidden test name (tap by its id
      instead; button_names.named_labels()). Words built from ${...} values are only reported.
 
-There is no comment that switches a line off.
+There is no comment that switches a line off. The only way past rule 1 is POINT_ALLOWED below: one entry per
+flow and line, added by the testing chat with its reason (each one still counts in the ratchet of rule 2).
 
 Usage: tap_lint.py [--base SHA] [--head SHA] [--summary FILE] [--write-baseline]
 A missing or all-zero base (new branch, force push) = the ratchet alone.
@@ -249,6 +250,14 @@ def named_hit(line: str, labels: dict | None, choices: dict | None = None) -> li
     return sorted(ids)
 
 
+# (flow file name, the tap line stripped) -> why no text or id can reach it. Testing chat only.
+POINT_ALLOWED = {
+    ("ios-f444-gym-push-tap.yaml", 'point: "50%, 8%"'):
+        "F444 (21 Dec 2026): Apple's push banner is outside the app and not in Maestro's screen tree on iOS 26; "
+        "the flow passes only when the gym's Messages page opens (testing chat, ratchet 14 -> 15)",
+}
+
+
 def check_diff(diff: str, context: dict | None = None, labels: dict | None = None, choices: dict | None = None,
                src_root: str | None = None) -> tuple[list[str], list[str]]:
     """(refused lines, new taps by words) of a diff. context: path -> the file's new text (default: the
@@ -271,6 +280,8 @@ def check_diff(diff: str, context: dict | None = None, labels: dict | None = Non
             else:
                 used.add(idx[0])
                 k = kinds.get(idx[0])
+            if k == "point" and (name, a.strip()) in POINT_ALLOWED:
+                continue
             if k == "point":
                 bad.append(f"{name}: a new or changed tap by position: '{a.strip()}' (tap by text, or by id)")
             elif k == "word":
