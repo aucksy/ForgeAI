@@ -531,6 +531,20 @@ class LandingScreen(unittest.TestCase):
         # flows here are not flagged: uat-rel-r878-d-checkin.yaml taps the Gym tab before "^My gym$".
         self.assertEqual(self.flagged(), {"uat-rel-r917-found.yaml"})
 
+    def test_tf168_the_old_1a_signup_flow_is_flagged_the_fixed_one_is_not(self):
+        # TF-168 (run 50486342414, part u1023): uat-1a-signup.yaml step 5 taps Back on the join screen (Verify later)
+        # and then waits for "^Join ${TGYM}$|^Join your gym$" on the Gym tab; the app now lands on the Workout tab.
+        # fixtures/r1099/tf168 holds the flow before e6a7c95ea and the fixed one (taps the Gym tab first).
+        tf = LANDING / "tf168"
+        fixed = "uat-1a-signup-e6a7c95ea.yaml"
+        (self.dir / fixed).write_text((tf / fixed).read_text(encoding="utf-8"), encoding="utf-8")
+        self.assertNotIn(fixed, self.flagged())
+        (self.dir / "uat-1a-signup.yaml").write_text((tf / "uat-1a-signup.yaml").read_text(encoding="utf-8"),
+                                                     encoding="utf-8")
+        got = self.flagged()
+        self.assertIn("uat-1a-signup.yaml", got)
+        self.assertNotIn(fixed, got)
+
     def test_a_flow_that_taps_the_gym_tab_first_is_not_flagged(self):
         self.assertIn("uat-rel-r917-found.yaml", self.flagged())
         self.edit("uat-rel-r917-found.yaml", "- runFlow:\n    file: sub-see.yaml\n    env:\n      FIND: \"^${TGYM}$\"",
