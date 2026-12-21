@@ -231,9 +231,16 @@ appId: com.mettleup.app
     optional: true
 # below: R-1047, Finish sits at the end of the workout list, under the cards
 - runFlow: sub-finish.yaml
-- tapOn:
-    text: "Finish workout"
-    index: 0
+# F438 try-out 50747989840 (owner phone): the optional "Skip rest" tap above waited 10 s for the screen to
+# settle; the rest ended in that time, the list moved up, and the tap landed on the list's "Finish workout",
+# which opened the finish sheet. A text tap on "Finish workout" then hit the SHEET's own button and saved the
+# workout before the sheet was checked. So: tap the list's button by its id, and only while the sheet is shut.
+- runFlow:
+    when:
+      notVisible: 'Finish workout\?'
+    commands:
+      - tapOn:
+          id: "finish-workout"
 # in-view: the finish sheet opens over the workout; it does not scroll
 - extendedWaitUntil:
     visible: 'Finish workout\?'

@@ -582,11 +582,13 @@ appId: com.mettleup.app
       - takeScreenshot: rel-f438a-i1-full-card-after-first
       # ---------------------------------------------------------------- (j) a routine, started twice
       # below: New routine sits in the Routines section under the body-part card
+      # R-874 tap lint: the tile has a hidden test name, so the tap uses it, not its words.
       - runFlow:
-          file: sub-find.yaml
+          file: sub-see-id.yaml
           env:
-            FIND: "^New routine$"
-      - tapOn: "^New routine$"
+            FIND: "workout-new-routine"
+      - tapOn:
+          id: "workout-new-routine"
       # in-view: either the folder picker sheet or the top of the editor just opened.
       - extendedWaitUntil:
           visible: 'Where should the routine go\?|^Edit routine$'
