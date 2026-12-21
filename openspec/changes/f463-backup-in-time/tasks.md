@@ -75,7 +75,18 @@ watch limit, tests), docs. Nothing heavy on the laptop: CI runs the database job
   Live read 15:37 UTC of /backup/status: {"setUp":true,"lastRunOk":false,"lastGoodAt":"2026-12-17T21:30:14.511Z","fresh":false}
   (tonight decides). Was: Only after 5.1: his yes for the HQ deploy. From a fresh worktree of origin/main with this change landed,
   deploy/hq: `npx wrangler deploy` (the deploy gate tags it). Proof: the version id.
-- [ ] 5.3 Tonight's 03:00 IST run (21:30 UTC). Never a hand run after 18:30 UTC (bucket lock). Live read of
+- [ ] 5.3 FAILED, and SERIOUS: read 21 Dec 2026 ~21:50 UTC (03:20 IST 22 Dec). /backup/status {"lastRunOk":false}; KV status
+  {"at":"2026-12-21T21:30:14.110Z","error":"gym server answered 520 (error code: 520)"}. Supabase edge log: POST
+  /rest/v1/rpc/hq_backup_snapshot 520, origin_time 71677 ms (the 55 s limit did not stop it). Metrics (1 min): swap
+  50% -> 73% at 21:31, RAM 64-66% of the Nano's 0.5 GB. 21:30:57 PostgREST "Thread killed by timeout manager";
+  21:31:30 PostgREST and Postgres restarted ("database system was not properly shut down; automatic recovery").
+  Other calls in that minute answered 520/521 (hq_panel_push_instant, hq_nightly_cleanup, hq_push_next,
+  hq_push_direct_next); back at 21:32. No restart in the log before it (logs keep 1 day). Very likely out of memory.
+  Data read the same hour (counts only): 3,031 gyms, 438 made in the last day, about 3,000 named "QA ..." (robot
+  tests), is_test marked on 0 of them; hq_purge_qa_gyms deleted 0 every night 17-20 Dec (hq_audit). Database 57 MB.
+  Keep-for clean-up skipped again; hq_nightly_cleanup got 521. Supabase keeps NO backups of its own (Free plan,
+  backups []): snap/2026-12-18 in R2 is the only copy, deleted after about 23 Dec 21:30 UTC.
+  Re-plan: section 6. Was: Tonight's 03:00 IST run (21:30 UTC). Never a hand run after 18:30 UTC (bucket lock). Live read of
   https://hq.mettleup.fit/backup/status after 21:31 UTC: lastRunOk true, lastGoodAt from that run; KV status readMs and
   bytes; R2 meta for the new day; the HQ log line "[hq-cron] keep-for clean-up done". If it still fails, the status
   error now names the reason: back to design with it.
@@ -88,6 +99,24 @@ watch limit, tests), docs. Nothing heavy on the laptop: CI runs the database job
   closed, and add a comment with the dated reads of 5.3 and 5.4 (close it by hand only if the watch did not).
 - [ ] 5.6 A fresh agent runs openspec-verify-change and writes verify.md (one row per scenario, live rows with the
   dated reads); then archive.
+
+## 6. Re-plan after night 1 (22 Dec 2026): the copy took the live server down
+
+Cause chain: about 3,000 unmarked robot-test gyms (data doubled since 18 Dec) + a copy built in memory as one answer
++ 0169's 55 s = the Nano server ran out of memory. 0169's speed fix was right; 55 s removed the guard that freed the
+memory at 8 s.
+- [ ] 6.1 Stopgap BEFORE 22 Dec 21:30 UTC (03:00 IST 23 Dec), his yes naming 0170: supabase/migrations/0170_backup_fail_fast.sql
+  (copy call back to 8 s; tests supabase/tests/0170 + 0169 1a relaxed). Land via land/f463-fail-fast, then his Run click,
+  catalog read (statement_timeout=8s on hq_backup_snapshot), live-db-changes.txt + live-db.json. Effect: the copy keeps
+  failing, but the server cannot restart from it. HQ's room warning still divides by 55 s (env BACKUP_STMT_LIMIT_MS
+  unset): fine until 6.3.
+- [ ] 6.2 Remove the robot-test gyms (his yes; Full lane; plan + critic first): which ones are robot-made (owner
+  accounts, made by demo_start_gym, never paid, not DAB8DE / Crispy Curves / any real gym), delete in small batches.
+  With them gone the copy is small and fits inside 8 s; the next good night replaces snap/2026-12-18.
+- [ ] 6.3 F467: why robot gyms carry no test mark (scripts/ci/test_test_gym_mark.py passes, yet live has 0 marked),
+  mark them where they are made, raise the nightly limit above the daily make rate (438/day now).
+- [ ] 6.4 Later change: a copy that never has to fit in memory in one piece (page by page), so real growth after
+  launch cannot repeat this. Plan with a memory test at real size on a Nano-sized server.
 
 ## Open from build
 
