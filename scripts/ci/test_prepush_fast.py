@@ -287,6 +287,14 @@ class ReadsWhatThePushChanges(unittest.TestCase):
         self.assertTrue(pf.reads_changed("No Gaps card check", ["docs/changes/R-1068.json"]))
         self.assertFalse(pf.reads_changed("No Gaps card check", ["docs/changesX.md"]))
 
+    def test_the_card_check_runs_when_a_push_changes_an_app_file(self):
+        # TF-186 (20 Dec) and TF-205 (21 Dec, 6 red CI runs): a commit that changed only an app or test file named no
+        # carded R-<n>; the pre-push printed clean because the card check read no app path. Every path the card check
+        # judges as an app file (card_check.APP_PATH) must start it before the push.
+        for f in ("apps/mobile/qa/ios-r917-join.yaml", "apps/mobile/test/mockStubClash.test.ts",
+                  "deploy/panel/worker.js", "supabase/migrations/0001_x.sql", "packages/shared/x.ts"):
+            self.assertTrue(pf.reads_changed("No Gaps card check", [f]), f)
+
 
 class PushChecksWithoutHoles(unittest.TestCase):
     """R-1099 12a A5.1 (TF-005, TF-024, TF-038, F438 red 1): a step runs when the push changes a path in its READS,

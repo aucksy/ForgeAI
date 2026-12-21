@@ -376,7 +376,7 @@ jobs:
       - name: No Gaps card check
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/card_check.py scripts/ci/test_card_check.py scripts/ci/ios_gate.py scripts/ci/test_ios_gate.py scripts/ci/deploy_gate.py scripts/ci/test_deploy_gate.py scripts/ci/fix_me.py scripts/ci/release_notes_check.py docs/changes/ apps/mobile/src/lib/whatsNew.ts"
+          READS: "scripts/ci/card_check.py scripts/ci/test_card_check.py scripts/ci/ios_gate.py scripts/ci/test_ios_gate.py scripts/ci/deploy_gate.py scripts/ci/test_deploy_gate.py scripts/ci/fix_me.py scripts/ci/release_notes_check.py docs/changes/ apps/mobile/src/lib/whatsNew.ts apps/ deploy/ supabase/ packages/"  # TF-205: an app-file push runs it before the push
           BEFORE: ${{ steps.range.outputs.base || github.event.before }}
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_card_check.py'
