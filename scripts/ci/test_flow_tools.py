@@ -212,6 +212,32 @@ class R946JoinNameCentre(unittest.TestCase):
         self.assertEqual(len(found), 1)
         self.assertIs(found[0].get("optional"), True)
 
+TF166_OLD_FLOW = """appId: com.mettleup.app
+---
+# 5ba74431e uat-1a-signup.yaml lines 257-260: the fresh start waits for the Gym tab or the sign-in ask.
+- extendedWaitUntil:
+    visible: "^Gym$|^Not now$"
+    timeout: 45000
+"""
+
+
+@unittest.skipUnless(HAS_YAML, "pyyaml is not installed")
+class RealBareWaits(unittest.TestCase):
+    """Fault-log locks TF-166 and TF-167 (R-1099, 21 Dec 2026): runs 50488458132 (5ba74431e) and 50489333267
+    (c54b57ad7) went red on old line 258 of uat-1a-signup.yaml, a bare wait for "^Gym$|^Not now$". Today's scroll
+    lint, with the repo's own screens file, flags it."""
+
+    def test_the_old_1a_signup_wait_is_flagged(self):
+        conf = L.load_screens_file()
+        words, ids = L.scrolling_words(conf)
+        lower = {w.lower(): w for w in words}
+        pinned = [str(p) for p in conf.get("pinned") or []]
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "uat-1a-signup.yaml"
+            p.write_text(TF166_OLD_FLOW, encoding="utf-8", newline="\n")
+            found = [(f.line, f.cmd, f.target) for f in L.flow_findings(p, words, ids, lower, pinned)]
+        self.assertEqual(found, [(4, "extendedWaitUntil", "^Gym$|^Not now$")])
+
 
 if __name__ == "__main__":
     unittest.main()

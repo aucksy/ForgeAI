@@ -126,5 +126,75 @@ class FlowSyntaxStep(unittest.TestCase):
                          "the pre-push runs the syntax check itself (task 5.4 (e))")
 
 
+class PushRunsTheCheckThatCaughtIt(unittest.TestCase):
+    """Fault-log locks (R-1099, 21 Dec 2026), cause lint-not-run-before-push: for each real push that went red on a
+    quick check of ci.yml, the pre-push (prepush_fast.py) picks that same check from what the push changed, so the
+    fault stops on the laptop. Each list is the real push's changed files (git diff --name-only of its commits)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import sys
+        sys.path.insert(0, HERE)
+        import prepush_fast
+        cls.pf = prepush_fast
+        cls.steps = prepush_fast.quick_steps(CI)
+
+    def picked(self, files):
+        todo, _, _ = self.pf.pick_steps(self.steps, "", files)
+        return [s["name"] for s in todo]
+
+    def test_tf142_a_new_flow_runs_the_tap_lint(self):
+        # Run 50220775975 (f78d2c54d + f1ea21116, F438 part A): the tap lint refused two word taps in the new flow.
+        files = ["apps/mobile/qa/uat-rel-f438a-pick.yaml", "apps/mobile/qa/scrollable-screens.yaml",
+                 "apps/mobile/qa/run-device-qa.sh", "scripts/ci/flows_to_check.py", "scripts/ci/qa_shards.py"]
+        self.assertIn("Phone-test tap lint (R-874)", self.picked(files))
+        self.assertIn("Phone-test tap lint (R-874)", self.pf.MUST_RUN)  # never "over 60 s here; land CI runs it"
+        self.assertIn("apps/mobile/qa/uat-rel-f438a-pick.yaml", self.pf.lint_files(files).split())
+
+
+    def test_tf166_tf167_a_changed_flow_runs_the_scroll_lint(self):
+        # Run 50488458132 (5ba74431e, 1a) and run 50489333267 (c54b57ad7, the merge into the combined test app): a
+        # bare wait in uat-1a-signup.yaml (test_flow_tools.RealBareWaits has the line).
+        for files in (["apps/mobile/qa/uat-1a-signup.yaml", "apps/mobile/test/onboarding/oneTermsBox.test.ts",
+                       "apps/mobile/test/onboarding/welcomeIntro.test.ts"],
+                      ["apps/mobile/qa/uat-1a-signup.yaml", "apps/mobile/test/onboarding/oneTermsBox.test.ts"]):
+            self.assertIn("Phone-test scroll lint", self.picked(files))
+            self.assertEqual(self.pf.lint_files(files), "apps/mobile/qa/uat-1a-signup.yaml")
+        self.assertIn("Phone-test scroll lint", self.pf.MUST_RUN)
+
+    def test_tf159_the_fault_log_tests_fail_on_the_real_rows(self):
+        # TF-159 stays owed: the unit test below catches the real rows, but the pre-push leaves it to land CI on a
+        # push that changes no scripts/ci file ("self-test left to land CI"), which is how 276c86f8c went red on main.
+        import json
+        import sys
+        sys.path.insert(0, HERE)
+        import test_test_faults as ttf
+        base = {"date": "2026-12-19", "workflow": "qa-device.yml", "verdict": "WRONG_TEST", "lock": "owed:R-1082"}
+        rows = [dict(base, id="TF-155", signature="part unight: \"^QA Test Gym$\" is visible",
+                     runs=[50453876826, 50455661816, 50455645846], cause="test-expects-old-words",
+                     what="The shared found-member flow still expected the Gym tab.", fix="451dd938b"),
+                dict(base, id="TF-156", signature="part uf438a (uat-rel-f438a-pick.yaml step q): \"^Close$\"",
+                     runs=[50455645846, 50459667111], cause="new-test-not-run-alone",
+                     what="The new F438 pick flow taps Close index 0.", fix="7413f5839")]
+        d = tempfile.mkdtemp(prefix="tf159-")
+        old = ttf.LOG
+        try:
+            ttf.LOG = os.path.join(d, "test-faults.jsonl")
+            with open(ttf.LOG, "w", encoding="utf-8") as f:
+                f.write("".join(json.dumps(r) + "\n" for r in rows))
+            res = unittest.TestResult()
+            ttf.CommittedLog("test_the_committed_log_is_valid").run(res)
+            self.assertEqual(len(res.failures), 1, res.errors)  # the run in two rows
+            rows[1]["runs"] = [50459667111]  # the fix (32622f997): the run stays only in TF-155
+            with open(ttf.LOG, "w", encoding="utf-8") as f:
+                f.write("".join(json.dumps(r) + "\n" for r in rows))
+            res = unittest.TestResult()
+            ttf.CommittedLog("test_the_committed_log_is_valid").run(res)
+            self.assertTrue(res.wasSuccessful(), res.failures + res.errors)
+        finally:
+            ttf.LOG = old
+            shutil.rmtree(d, ignore_errors=True)
+
+
 if __name__ == "__main__":
     unittest.main()
