@@ -65,6 +65,11 @@ Chat compacts at 40% now; after it, read these notes before saying we never disc
   the same turn.
 - He said: the main chat decides; never pass other chats' questions or tasks to him. Designs = real cloud pictures (hard rule).
 
+## R-1113. Pay to join: desk only until the fix ships; launch-fix chats - 21 Dec 2026
+- He said (21 Dec 2026, 19:40 IST): "Yes, desk only" (answer to: switch off online payment at join until F429-F432 are fixed).
+- Before that (same evening): "act as the Managing agent and start fixing other issues in nested chats ... coordinate with the faulty tests chat ... no time wasted in Cloud runs". Done: chats ios-store-blockers (F464, T155), pay-to-join-safe (F429-F432), first-day-fixes (F394, I22, F420, G27, F465, R-850) started under the launch-check chat; plan only; every cloud run waits for the faulty-tests chat's go.
+- The switch-off goes to pay-to-join-safe as its first small step (JOIN_PAY off), deployed only after the 1b panel deploy, in the faulty-tests chat's order. The F463 backup fix runs in his open-code app.
+
 ## R-1108. Wrong PREVIOUS again (Machine Lat Pulldown, "17 Dec 2024", 105 kg): F350 to the next release - 21 Dec 2026
 - He said (picture, 21 Dec 2026): "Can you check if there is an backlog issue to fix this or we fixed this. I did this exercise on Dec 17, and I know I did not do 105KG. Can you check my database.. put this for fix for next release. This should not block current release. Fyi...I added this exercise during active workout session. This was reported already".
 - Done: it is F350 (first reported 8 Dec, R-938; fix built as R-951 but switched off). Row moved Backlog -> Planned for the next release, with this report. Not in the current release. The fix starts by reading his real history (his yes for his own data) to prove the cause.
