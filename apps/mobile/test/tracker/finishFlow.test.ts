@@ -287,9 +287,10 @@ describe('F438 part B: the save choice in the Finish sheet (task 2.1)', () => {
     expect(sheet).toMatch(/\{saveChoice \? \(\s*<Text[^>]*>\{SAVE_CHOICE_LINE\}<\/Text>/);
     // TF-189: a tight window shows SAVE_ROUTINE_TIGHT on one line (tf189FinishTight.test.ts).
     expect(sheet).toMatch(/label=\{tight && !nothing \? SAVE_ROUTINE_TIGHT : buttonLabel\(saveLong, footW, fontScale\)\}\s+testID="finish-save-routine"[\s\S]{0,300}disabled=\{nothing \|\| saving\}/);
-    // "Just finish" sits under the main button, or (tight) ends the part that scrolls, before "Keep going".
+    // "Just finish" sits under the main button, or (tight) ends the part that scrolls; when tight "Keep going" opens
+    // that part instead (U705 round 3, tf189FinishTight.test.ts).
     expect(sheet).toMatch(/\{saveChoice && !tight \? justFinish : null\}\s*\{tight \? null : keepGoing\}/);
-    expect(sheet).toMatch(/\{tight && saveChoice \? justFinish : null\}\s*\{tight \? keepGoing : null\}/);
+    expect(sheet).toMatch(/\{tight && saveChoice \? justFinish : null\}\s*<\/Sheet>/);
   });
 
   it('still works: finish a routine workout: without saveChoice only "Finish workout" (testID finish-save) shows', () => {
