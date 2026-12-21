@@ -17,6 +17,7 @@ import { STORAGE_KEY } from '../data/local';
 import { CLOUD_GYM_KEY, clearCloudGym, readCloudGym, writeCloudGym, type CloudGym } from '../shop/cloudGym';
 import { browserSavedCopy } from '../data/savedCopy';
 import { clearBranchKeys } from '../branches/logic';
+import { clearPushMarker } from '../logic/pushKeepAlive';
 import * as authApi from './api';
 import { can, roleOf, type Action } from './permissions';
 import { lostWords, SIGNED_OUT_WORDS, type Role, type SignedIn } from './signin';
@@ -142,6 +143,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const key = readCloudGym()?.ownerKey;
     if (key) await authApi.signOut(key);
     forgetBranchKeys(key, true);
+    // R-1097 1b (E22): a signed-out device is never saved for alerts again by the keep-alive.
+    clearPushMarker();
     clearCloudGym();
     forgetOfflineCopy();
     setNotice('You are signed out of this device.');

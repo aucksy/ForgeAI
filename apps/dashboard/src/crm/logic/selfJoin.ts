@@ -36,6 +36,15 @@ function trialOfBlock(x: Record<string, unknown>, startsOn: DateISO): EnquirySel
   return { days, endsOn: tr.endsOn as DateISO, feeP: paise(tr.feeP) ?? 0 };
 }
 
+/**
+ * R-1097 1b review fix: the ONE rule for "this request also has a Become a member request" (Today's desk card, the
+ * "Needs you" count and the bell all use it): the `selfJoin` block is an object, as the gym server checks it. A damaged
+ * block still counts (unlike selfJoinOf, which also needs a readable plan). PURE.
+ */
+export function hasSelfJoinBlock(e: { selfJoin?: unknown } | null | undefined): boolean {
+  return isObj(e?.selfJoin);
+}
+
 /** The enquiry's online request, or null for one the desk typed (or a damaged one). PURE. */
 export function selfJoinOf(e: Pick<Enquiry, 'selfJoin'> | null | undefined): EnquirySelfJoin | null {
   const x = e?.selfJoin as unknown;

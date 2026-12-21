@@ -453,6 +453,29 @@ export function buildShowcase(today: DateISO): DemoShowcase {
   snap.visits.push(freshVisit);
   enquiry({ name: fresh.fullName, phone: fresh.phone, status: 'joined', memberId: fresh.id, source: 'walk-in', interest: '3 months, evening batch' }, 3);
 
+  // R-1097 1b (task 3.5): a member in the app who says they are a member, but whose number is not on the list ("Ask
+  // the desk to add me"): Today's "Members not on your list" shows her. Built last, with a fixed id, number and time
+  // and no random draw, so every other pick in the demo stays the same as before.
+  let askNo = 99_911;
+  while (usedPhones.has(`+9198765${askNo}`)) askNo += 1;
+  const askPhone = `+9198765${askNo}`;
+  usedPhones.add(askPhone);
+  const askAt = at(today, 7, 25);
+  enquiries.push({
+    id: 'ask-demo0desk0request0000000000001',
+    gymId,
+    name: 'Simran Kachhawa',
+    phone: askPhone,
+    interest: 'Says they are a member. Their number is not on your list.',
+    followUpOn: today,
+    status: 'open',
+    memberId: null,
+    source: null,
+    createdAt: askAt,
+    updatedAt: askAt,
+    deskAsk: { at: askAt, appMember: '0d35c0de-0000-4000-8000-000000001097', name: 'Simran Kachhawa', oldRecord: null },
+  });
+
   snap.enquiries = enquiries;
 
   // ---------------------------------------------------------------- what the gym spends

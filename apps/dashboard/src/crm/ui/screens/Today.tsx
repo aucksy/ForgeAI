@@ -16,6 +16,7 @@ import { PhoneLinksCard } from '../PhoneLinksCard';
 import { PlanRequestsCard } from '../PlanRequestsCard';
 import { SetupSlotProvider } from '../SetupSlot';
 import { JoinedOnlineCard } from '../JoinedOnlineCard';
+import { DeskAskCard } from '../DeskAskCard';
 import { LatestAlertsCard, NeedsYouCard } from '../NeedsYou';
 import { TodayAiCard } from '../../assistant/ui/TodayAiCard';
 import { getsAutoWish } from '../../assistant/answer';
@@ -228,6 +229,12 @@ export function TodayScreen() {
           desk). Hidden when nobody is waiting. */}
       <div id="needs-online-joins">
         <JoinedOnlineCard />
+      </div>
+
+      {/* R-1082: members whose verified number is not on the list asked the desk from the app (owner and desk).
+          Hidden when nobody is waiting. The bell's "See request" scrolls here. */}
+      <div id="needs-desk-asks">
+        <DeskAskCard />
       </div>
 
       {/* 0048 (R-287): numbers members typed at the poster check-in, waiting for the desk's yes (owner

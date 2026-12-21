@@ -17,6 +17,10 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - Red CI 50737687408 (TF-194, PROCESS, same family): the partial land took the 19 Dec notice without the app tick
   version that moves with it (task 3.7) and without the "Old tests read" line. About 20 min of CI, no owner time.
   Fix 80956a229 (both dated 21 Dec, the deploy day).
+- 1b panel land, robot clash (PROCESS, about 1 h, owner waiting for the panel): CI 50774526723 was green at 11:35 UTC,
+  but sweep 50800641694 (12:31) stopped on a CONFLICT in docs/qa/test-faults.jsonl between the robot's own lock-id
+  commits on the branch and on main. I rebased by hand (fcbe2e8b1). Family fix by the testing chat: the fault log
+  merges row by row in the robot's rebase (land/faultlog-merge 722246c2e).
 - Lab and iPhone runs: lab runs 50655215015 and 50672288770 and iPhone 50655245448 passed. Real bug found by the
   proof check, not by him: on Android the desk-ask card lost its first words after the notification question (fixed 73a6fe7ff).
 

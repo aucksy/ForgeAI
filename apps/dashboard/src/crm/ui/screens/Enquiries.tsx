@@ -44,6 +44,7 @@ import { alreadyRewarded, friendReward, invitedAgainOf, invitedAgainWords, refer
 import { NUMBER_NOT_CHECKED_WORDS, numberNotChecked, numberNotCheckedWords } from '../../logic/numberNotChecked';
 import { t } from '../../lang/lang';
 import { memberPrefill, selfJoinOf } from '../../logic/selfJoin';
+import { deskAskBeforeSave, deskAskOf, markEnquiryJoined } from '../../logic/deskAsk';
 import { PAGE_ASK_PREFIX, pageAskOf } from '../../gympage/logic';
 import { usePageAiOn, usePagesOpen } from '../../gympage/pagesOpen';
 import {
@@ -1118,7 +1119,8 @@ function ConvertFlow({
 
   const link = async (member: Member): Promise<void> => {
     try {
-      await updateEnquiry(enquiry.id, { status: 'joined', memberId: member.id });
+      // A desk request is joined only while still open (review fix: two desks); others as before.
+      await markEnquiryJoined({ updateEnquiry }, enquiry, member.id);
       onJoined(member);
     } catch (e) {
       onError(e instanceof Error ? e.message : 'The member was saved, but the enquiry was not closed.');
@@ -1212,7 +1214,17 @@ function ConvertFlow({
   if (request) {
     return <RequestSheet enquiry={enquiry} money={money ?? null} beforeDecline={beforeDecline} onClose={closeUnlessSaved} onSaved={saved} />;
   }
-  return <MemberFormSheet initial={memberPrefill(enquiry)} oneForm={{ mode: 'enquiry' }} onClose={closeUnlessSaved} onSaved={saved} />;
+  // R-1082: a request from the app ("Ask the desk to add me") carries a number the member verified with WhatsApp.
+  // Two desks on one request (review fix): refused before anything is saved when another desk already handled it, as
+  // the "Joined online" form does (MemberSheet.tsx); the form shows its "already handled" line.
+  return (
+    <MemberFormSheet
+      initial={memberPrefill(enquiry)}
+      oneForm={{ mode: 'enquiry', phoneChecked: deskAskOf(enquiry) !== null, beforeSave: deskAskBeforeSave({ updateEnquiry }, enquiry) }}
+      onClose={closeUnlessSaved}
+      onSaved={saved}
+    />
+  );
 }
 
 // ---------------------------------------------------------------- F147: thank the member who brought them

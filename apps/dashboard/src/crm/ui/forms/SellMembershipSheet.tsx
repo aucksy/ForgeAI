@@ -33,6 +33,7 @@ import { discountPaise, DISCOUNT_REASON_MAX, DISCOUNT_REASONS, DUE_MAX_DAYS, PAI
 import { formatINR, parseRupeeInput } from '../../logic/money';
 import { DEFAULT_PAYMENT_METHOD, methodLabel, methodOptions } from '../../logic/payments';
 import { joiningFeeOffered, referenceLabel, upiToFor } from '../../logic/oneForm';
+import { initialPlanFor } from '../../logic/memberFormPlan';
 import type { MemberView, PaymentMethod, Plan } from '../../types';
 import type { SellMembershipInput, SellMembershipResult } from '../../data/adapter';
 import { newRequestId } from '../../data/local';
@@ -88,7 +89,7 @@ export const SALE_WORDS = {
  * R-978: the Plan and Payment part's state and rules, shared by Sell membership and the one member form.
  * `memberId`: whose plans set the defaults (the next plan starts after the current one); null = a new person.
  */
-export function useSale(o: { memberId: string | null; initialPlanId?: string; initialStartsOn?: string }) {
+export function useSale(o: { memberId: string | null; initialPlanId?: string; initialStartsOn?: string; pickFirst?: boolean }) {
   const { snapshot, today } = useCrm();
   const role = useRole();
 
@@ -105,9 +106,8 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
     [snapshot.memberships, o.memberId],
   );
 
-  const [planId, setPlanId] = useState<string>(
-    (o.initialPlanId && plans.some((p) => p.id === o.initialPlanId) ? o.initialPlanId : plans[0]?.id) ?? '',
-  );
+  // R-1097: the add-member form passes pickFirst false: no plan is picked unless the member picked one in the app.
+  const [planId, setPlanId] = useState<string>(() => initialPlanFor(o.initialPlanId, plans, o.pickFirst !== false));
   const plan: Plan | undefined = plans.find((p) => p.id === planId);
 
   // Defaults come from the coverage CHAIN, not the term running today — otherwise

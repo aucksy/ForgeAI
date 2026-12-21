@@ -208,8 +208,8 @@ export const INBOX_WORDS = {
   verbLabel: '{verb}: {line}',
 } as const;
 
-/** The alert kinds that are about one enquiry (0077 online join, F147 friend, F207 page question). */
-const ENQUIRY_KINDS = ['online_join', 'friend_referred', 'page_question'];
+/** The alert kinds that are about one enquiry (0077 online join, F147 friend, F207 page question, R-1097 desk ask). */
+const ENQUIRY_KINDS = ['online_join', 'friend_referred', 'page_question', 'desk_ask'];
 
 /**
  * R-687 G5 (30 Nov 2026): how each server line starts with the person it is about (0077, 0089, F207, 0096, 0094).
@@ -221,6 +221,8 @@ const PERSON_AT_START: Record<string, RegExp> = {
   phone_link: /^(.+?) typed their number at the check-in poster/,
   paid_online: /^(.+?) paid online/,
   member_joined: /^(.+?) joined your gym in the MettleUp app/,
+  // R-1097 1b (E1): "{first} says they are a member, but their number is not on your list. ..." and the old-record line.
+  desk_ask: /^(.+?) says they are a member/,
 };
 
 /**
@@ -271,6 +273,8 @@ export const HISTORY_OUTCOMES = {
   joinedExisting: 'They were already in Members. No new membership has been sold yet.',
   joinedUnknown: 'They are in Members now.',
   notInterested: 'They were marked not interested.',
+  // R-1097 1b: a desk request closed with "Close as not a member" (the member is told the same, E11).
+  deskNotMember: 'The desk could not find their membership.',
   called: 'Their next call was moved to a later day.',
   chatDone: 'The chat was marked done.',
   numberApproved: 'The desk confirmed it is their number.',
@@ -359,7 +363,7 @@ function historyOutcome(a: Pick<InboxAlert, 'kind' | 'at' | 'doneHow'> & { line?
   const who = { kind, line: a.line ?? line };
   switch (a.doneHow) {
     case 'joined': return joinedOutcome(alertPerson(who), a.at, f);
-    case 'not_interested': return O.notInterested;
+    case 'not_interested': return kind === 'desk_ask' ? O.deskNotMember : O.notInterested;
     case 'called': return O.called;
     case 'chat_done': return O.chatDone;
     case 'decided':
@@ -398,6 +402,8 @@ const ORDER_ENDINGS: readonly RegExp[] = [
   /\s+Call them from Enquiries\.$/,
   /\s+Open (?:Questions|Member questions|Member messages) to (?:reply|read it)\.$/,
   /\s+Open it to read the reply\.$/,
+  // R-1097 1b (E1): the desk request's order.
+  /\s+Open "Today" to see the request\.$/,
 ];
 /** The friend line's order is inside its last sentence: "Ravi already asked about joining: call them from Enquiries today." */
 const FRIEND_ORDER = /: call them from Enquiries today\.$/;

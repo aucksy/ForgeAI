@@ -58,7 +58,11 @@ export type GymAlertKind =
   | 'pin_reset'
   // R-893 (supabase 0126): members whose pay-by day is today, once at 9:30 am India time. Urgent. The stored line is a
   // count ("3 members have fees due today."); the card lists names and numbers LIVE (logic/feeDue.ts). Every staff key (0127).
-  | 'fee_due';
+  | 'fee_due'
+  // R-1097 change 1b (desk-adds-missing-member E1/E15): a member in the app says they are a member, but their number is
+  // not on the gym's list ("Ask the desk to add me"). Urgent, every staff login (audience 'all', E28). Its subject is
+  // the enquiry id; the enquiry carries a `deskAsk` block whose `at` is this alert's time.
+  | 'desk_ask';
 
 export const GYM_ALERT_KINDS: readonly GymAlertKind[] = [
   'trainer_question',
@@ -78,6 +82,7 @@ export const GYM_ALERT_KINDS: readonly GymAlertKind[] = [
   'ai_members_limit',
   'pin_reset',
   'fee_due',
+  'desk_ask',
 ];
 
 export interface GymAlert {

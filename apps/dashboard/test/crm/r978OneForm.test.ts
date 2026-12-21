@@ -102,7 +102,8 @@ describe('every entry point for a new person opens the one form', () => {
   });
   it('Enquiries > Add as member and Today > Make member: the one form, with no Sell membership step after it', () => {
     const enq = SRC('ui/screens/Enquiries.tsx');
-    expect(enq).toContain("oneForm={{ mode: 'enquiry' }}");
+    // R-1082: a desk request from the app opens the same form with the number marked verified.
+    expect(enq).toContain("oneForm={{ mode: 'enquiry', phoneChecked: deskAskOf(enquiry) !== null, beforeSave: deskAskBeforeSave({ updateEnquiry }, enquiry) }}");
     expect(enq).toContain('<RequestSheet');
     expect(enq).not.toContain('SellMembershipSheet');
     expect(SRC('ui/JoinedOnlineCard.tsx')).toContain('<MakeMemberFlow');

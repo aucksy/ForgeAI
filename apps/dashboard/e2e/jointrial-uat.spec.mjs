@@ -22,6 +22,7 @@ import {
   startOnlineGym,
   formNext,
   toCheck,
+  pickFirstPlan,
   openPageAfterSave,
 } from './support.mjs';
 
@@ -201,6 +202,8 @@ test.describe('the gym side', () => {
     await expect(add.getByLabel('Full name')).toHaveValue('Neha Singh');
     await formNext(add);
     await expect(add.getByLabel('Starts on')).toHaveValue(TODAY);
+    // R-1103 #6: a trial picked no plan, so none comes pre-picked; the desk picks it.
+    await pickFirstPlan(add);
     await formNext(add);
     await expect(add.getByLabel('Received now')).toHaveValue('');
     await toCheck(add);

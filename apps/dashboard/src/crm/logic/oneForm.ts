@@ -66,7 +66,7 @@ export const ONE_FORM_WORDS = {
   noPlan: 'No plan now', // member-words
   noPlanLine: 'They join with no plan. You can sell one later from their page.', // member-words
   pickPlan: 'Pick a plan', // member-words
-  checked: 'Checked on WhatsApp.', // member-words
+  checked: 'This number is verified with WhatsApp.', // member-words (R-1103: a member verifies, never "checked")
   onList: 'This number is already on your list', // member-words
   belongs: '{phone} belongs to {name}. Families often share one phone.', // member-words
   belongsArchived: '{phone} belongs to {name}, who is archived, so they are hidden from the list. Families often share one phone.', // member-words

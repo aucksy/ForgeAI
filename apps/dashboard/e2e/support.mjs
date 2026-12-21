@@ -1442,6 +1442,19 @@ export async function noPlanNow(s) {
   await toCheck(s);
 }
 
+/**
+ * R-1103 #6 (owner, 19 Dec 2026): the add-member form never picks a plan by itself (only the plan the member picked
+ * in the app comes pre-picked). On the Plan step: no plan is picked and no money shows; tap the first plan.
+ */
+export async function pickFirstPlan(s) {
+  const tiles = s.locator('[data-testid^="tile-sale-plan-"]');
+  await see(tiles.first());
+  for (const t of await tiles.all()) await expect(t).toHaveAttribute('aria-checked', 'false');
+  await expect(s.getByTestId('sale-total')).toHaveCount(0);
+  await tiles.first().tap();
+  await expect(tiles.first()).toHaveAttribute('aria-checked', 'true');
+}
+
 /** R-978 redesign: the member form's Next (Number, Name, Plan and Payment steps). */
 export async function formNext(s) {
   await s.getByTestId('r978-next').tap();

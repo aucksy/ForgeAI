@@ -102,6 +102,8 @@ declare
     'self_join_preview','self_join_send',
     -- 0147 R-950: not on the list (each checks the member key and a signed 'member' proof first; relink: the key only, it links only her own proven number), and the join page's one-use ticket (48 random hex, only its hash kept, 15 minutes).
     'member_not_on_list','member_relink','member_join_ticket','self_join_ticket',
+    -- 0167 R-1082: "Ask the desk to add me" (checks the member key itself via _member; acts only on her own proven pending number at her own gym, limited to 3 asks a day).
+    'member_ask_desk',
     -- 0148 R-950: the join photo for the admin app's Enquiries (checks the owner or staff key first; answers only that gym's own enquiry's photo, or nothing).
     'owner_join_photo',
     -- 0155 R-1000: "Set up your gym" ticks kept with the gym (read: any key of the gym; save: the OWNER key only, a desk key gets OWNER_ONLY; step names and yes/no values only).

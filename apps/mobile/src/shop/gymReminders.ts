@@ -172,7 +172,19 @@ export function syncGymReminders(): Promise<void> {
     if (auto.ok) await writeJson(GYM_REMINDERS_KEY, { memberId: link.memberId, answer: autoAnswerToRow(auto.data), at: Date.now() });
     else if ('missing' in auto) noteMissing();
     else if (auto.error.kind !== 'offline' && auto.error.kind !== 'timeout') console.warn('[ForgeErr] gym reminders: asking the gym', auto.error);
-    if (plan.ok) await keepMembership(link.memberId, plan.data);
+    if (plan.ok) {
+      // TF-121: keep what the Gym tab card shows (QA builds: the made-up answer or a stand-in plan), never the
+      // server's raw answer over it. Loaded here only, so the modules that import this file stay light.
+      let shown = plan.data;
+      try {
+        shown = (await import('./membershipShown')).membershipShown(plan.data, link);
+      } catch (e) {
+        console.warn('[ForgeErr] gym reminders: the shown answer', e);
+      }
+      // The member left (or joined another gym) during that wait: keep nothing.
+      if (useGymShop.getState().link?.memberKey !== link.memberKey) return;
+      await keepMembership(link.memberId, shown);
+    }
     else if (!('missing' in plan) && plan.error.kind !== 'offline' && plan.error.kind !== 'timeout') console.warn('[ForgeErr] gym reminders: the plan', plan.error);
     await scheduleNow();
   });
