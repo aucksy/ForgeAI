@@ -48,9 +48,9 @@ typed in is never overwritten. They stay after the gym preview loads and after "
 - WHEN the join screen shows the offline card ("You're offline") and the phone is reachable again (for example one short "unreachable" from iOS on Home and back)
 - THEN the join screen asks the gym again by itself and the form shows again with the typed name and number kept; "Try again" is not needed
 
-#### Scenario: Back on the join screen never skips the verify (pending owner yes; changes D8)
-- WHEN a signed-in member is on the join screen (the form, before any WhatsApp proof) and presses Android Back or swipes back
-- THEN the app closes as Android's usual Back on a first screen (the same as Back on the sign-in screen), nothing is skipped, and the next launch opens the join screen again (still signed in, the gym link still saved), never Workout; "Verify later" works only as a tap; after a proof, Back still moves her on ("Skip for now" when not on the list, "Request sent")
+#### Scenario: every returning sign-in shows the verify step (D33 changed by the owner, 21 Dec 2026)
+- WHEN a member signs in on an empty or cleared phone, with or without a gym QR, and her account has a saved profile with NO gym name
+- THEN the app shows "Welcome back" with the WhatsApp verify step (back mode with no gym code), never straight to the Workout tab; after the verify the app finds her gym by her number (none found: the Gym tab door); "Verify later" opens the app. His words: "When I launched the app for the first time, either by scanning the QR code or without scanning it, I sign in and then there is a bug which skips the WhatsApp verification screen and jumps me to the workout screen."
 
 #### Scenario: the gym survives a new phone
 - WHEN a member is in a gym on this phone (any join: welcome verify, Gym tab verify, join link or QR, the desk adding her) and Profile's gym name is empty

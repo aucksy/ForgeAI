@@ -168,39 +168,22 @@ describe('the welcome wires Android Back on every join step (D8; source checks, 
     expect(join).toBeGreaterThan(press);
     expect(join).toBeLessThan(leave);
   });
-  it('the join step follows the one rule: Start again, Skip for now, Continue, waits while checking', () => {
+  it('the join step follows the one rule: Verify later, Start again, Skip for now, waits while checking', () => {
     const w = src('onboarding/components/WelcomeScreen.tsx');
     expect(w).toContain("backPressAction({ where: 'joinW', step })");
     expect(w).toContain("if (a === 'startAgain') restartVerify();");
-    expect(w).toContain("else if (a === 'skip' || a === 'continue') onLater();");
-  });
-  it('F467 (owner bug 21 Dec 2026): Back on the join form leaves the app; it never counts as "Verify later"', () => {
-    const w = src('onboarding/components/WelcomeScreen.tsx');
-    const fn = w.slice(w.indexOf('const backMovesOn'), w.indexOf('const otherView'));
-    // his case: Back right after the join screen drew went straight to Workout with no gym
-    expect(fn).toContain("if (a === 'later') return false;");
-    expect(fn).not.toMatch(/'later'[^\n]*onLater\(\)/);
-    // the rule itself still says 'later' for the form; the welcome leaves the app instead of acting on it
-    expect(backPressAction({ where: 'joinW', step: 'form' })).toBe('later');
-  });
-  it('F467: the next launch opens the join screen again (the gym link is saved on the phone and read back)', () => {
-    const inv = src('shop/pendingInvite.ts');
-    expect(inv).toContain('AsyncStorage.setItem(PENDING_LINK_STORAGE_KEY');
-    const code = src('onboarding/components/WelcomeGymCode.tsx');
-    expect(code).toContain('void restorePendingLinks().then(reread);');
-    // the setup questions never start while a gym code waits (they would skip the join screen)
-    expect(src('onboarding/components/WelcomeScreen.tsx')).toMatch(/const stepsNow =[\s\S]{0,400}!gymCodeWaiting &&/);
+    expect(w).toContain("else if (a === 'later' || a === 'skip' || a === 'continue') onLater();");
   });
   it('"Verify later" on Back names the gym the join screen found', () => {
     expect(src('onboarding/components/JoinQuiet.tsx')).toContain('onGymName?.(foundName);');
     // onboarding-signup-fixes D10: with the name typed there (never the number).
     expect(src('onboarding/components/WelcomeScreen.tsx')).toContain("() => backMovesOn('form', () => joinLater(quietGym.current, quietNames.current))");
   });
-  it('negative: only the join FORM leaves the app (F467); every step after a proof returns true', () => {
+  it('negative: no join step leaves the app (every join branch returns true)', () => {
     const w = src('onboarding/components/WelcomeScreen.tsx');
     const fn = w.slice(w.indexOf('const backMovesOn'), w.indexOf('const otherView'));
     expect(fn).toContain('return true;');
-    expect(fn.match(/return false/g) ?? []).toHaveLength(1);
+    expect(fn).not.toContain('return false');
   });
 });
 

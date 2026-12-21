@@ -294,11 +294,13 @@ describe('iPhone plumbing (R-1057.md 3, 8)', () => {
 });
 
 describe('welcome-back holding point (D33, D34)', () => {
-  it('back mode only when the saved profile names a gym; a solo lifter goes straight in', async () => {
+  it('back mode for every saved profile (D33 changed 21 Dec 2026); only no saved profile goes on without it', async () => {
     const { welcomeBackFrom } = await import('@/onboarding/welcomeBackMark');
     expect(welcomeBackFrom({ name: 'Priya Shah', gym_name: 'Crispy Curves' }, 12, null)).toEqual({ firstName: 'Priya', workouts: 12, photoUrl: null, gymCode: null, gymName: 'Crispy Curves' });
     expect(welcomeBackFrom({ name: 'Priya', gym_name: 'Iron Den' }, 3, ' 3A9DE2 ')?.gymCode).toBe('3A9DE2');
-    expect(welcomeBackFrom({ name: 'Priya', gym_name: '  ' }, 12, null)).toBeNull();
+    // his case (simpleapps108, 21 Dec 2026): a saved profile with no gym shows "Welcome back" with the WhatsApp verify
+    expect(welcomeBackFrom({ name: 'Aakash', gym_name: '  ' }, 0, null)).toEqual({ firstName: 'Aakash', workouts: 0, photoUrl: null, gymCode: null, gymName: null });
+    // negative: no saved profile (a brand-new account) is not back mode
     expect(welcomeBackFrom(null, 12, null)).toBeNull();
   });
   it('the mark survives a restart as JSON and a damaged one reads as none', async () => {

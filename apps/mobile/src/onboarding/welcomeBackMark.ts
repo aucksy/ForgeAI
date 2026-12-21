@@ -19,13 +19,19 @@ export interface WelcomeBackMark {
   profile: OnboardingInput;
 }
 
-/** D33: back mode only when the saved profile names a gym; a solo lifter goes straight in. PURE. */
+/**
+ * Back mode for EVERY member signed in with a saved profile (D33 changed by the owner's report, 21 Dec 2026: "When I
+ * launched the app for the first time, either by scanning the QR code or without scanning it, I sign in and then there
+ * is a bug which skips the WhatsApp verification screen and jumps me to the workout screen."). With no gym name she
+ * gets back mode with no gym code (scenario H): WhatsApp verify, the app finds her gym by her number; none found = the
+ * Gym tab door; "Verify later" = straight in. Was: back mode only when the saved profile named a gym. PURE.
+ */
 export function welcomeBackFrom(
   profile: { name: string | null; gym_name: string | null } | null,
   workouts: number,
   gymCode: string | null,
 ): WelcomeBack | null {
-  if (!profile || !(profile.gym_name ?? '').trim()) return null;
+  if (!profile) return null;
   const first = (profile.name ?? '').trim().split(/\s+/)[0] ?? '';
   return {
     firstName: first,
