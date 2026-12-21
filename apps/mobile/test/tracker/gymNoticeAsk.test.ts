@@ -219,4 +219,9 @@ describe('F444 2.1 / R5: who calls which ask', () => {
     expect(messages).not.toContain('ensureAlertPermission()');
     expect(settings.slice(settings.indexOf('export function GymRemindersSwitch('))).toContain('void ensureAlertPermission()');
   });
+  it('review fix (R1): the phone-verify join starts "Messages" ON on iPhone too (was: OFF on iPhone)', () => {
+    const w = src('onboarding/components/WelcomePhone.tsx');
+    expect(w).toContain('joinStartChoice({ trainers: true, machines: true, messages: true })');
+    expect(w).not.toContain("messages: Platform.OS !== 'ios'");
+  });
 });

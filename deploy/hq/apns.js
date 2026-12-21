@@ -153,8 +153,14 @@ export async function sendApns(env, address, fcm, { fetchImpl = fetch, now = Dat
       return { failed: true, status: 0, reason: 'network', calls };
     }
     if (status >= 200 && status < 300) return { ok: true, calls };
-    if (status === 410 || (status === 400 && DEAD_REASONS.has(reason))) return { dead: true, calls };
-    if (status === 403 && TOKEN_REASONS.has(reason) && attempt === 0) {
+    // Review fix: an address is dead by Apple's word only on the production host. A production address sent to the
+    // sandbox (APNS_HOST left on after a test) answers BadDeviceToken: never delete every iPhone for our own setting.
+    const dead = status === 410 || (status === 400 && DEAD_REASONS.has(reason));
+    if (dead && host === DEFAULT_HOST) return { dead: true, calls };
+    // R8 + review fix: one new token and one retry per RUN, not per address, so a refused key never pushes a run past
+    // the Worker's call cap (a group of 10 iPhones would otherwise retry 10 times at once).
+    if (status === 403 && TOKEN_REASONS.has(reason) && attempt === 0 && !run.appleRetried) {
+      run.appleRetried = true;
       jwt = await apnsToken(env, now, { fresh: true });
       if (jwt) continue;
     }

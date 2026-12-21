@@ -156,7 +156,7 @@ export function WelcomePhone({
   const agreement = useTermsAgreement('phone');
   // R-917 issue B: the switches start ON (owner, 18:35 IST); one not shown is never saved on.
   const features = phoneJoinFeatures(Platform.OS);
-  const [sharing, setSharing] = useState<SharingChoice>(() => joinStartChoice({ trainers: true, machines: true, messages: Platform.OS !== 'ios' }));
+  const [sharing, setSharing] = useState<SharingChoice>(() => joinStartChoice({ trainers: true, machines: true, messages: true }));
   const [open, setOpen] = useState<string | null>(null);
   const sharingRef = useRef(sharing);
   sharingRef.current = sharing;

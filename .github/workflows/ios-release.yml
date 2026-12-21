@@ -110,7 +110,8 @@ jobs:
         working-directory: apps/mobile/ios
         run: |
           for f in */*.entitlements; do echo "== $f"; cat "$f"; done
-          grep -A1 -h "aps-environment" */*.entitlements | grep -q "production" || { echo "::error::F444: aps-environment production is missing from the entitlements"; exit 1; }
+          ok=0; for f in */*.entitlements; do grep -A1 "aps-environment" "$f" > "$RUNNER_TEMP/aps.txt" || true; grep -q "production" "$RUNNER_TEMP/aps.txt" && ok=1; done
+          [ "$ok" = 1 ] || { echo "::error::F444: aps-environment production is missing from the entitlements"; exit 1; }
 
       # Build number = this workflow's run number, so every upload is higher than the one before.
       # R-900 (run 47331537292: "Your team has no devices from which to generate a provisioning profile"): automatic
@@ -181,9 +182,9 @@ jobs:
             exit "$rc"
           fi
 
-      # F444 R12: proof the signed app carries Apple's push setting: print the entitlements of the app that went to
-      # TestFlight (the exported .ipa when the export leaves one, else the archive's app) and stop if it is not
-      # aps-environment production.
+      # F444 R12: print the entitlements of the app that went to TestFlight. The upload export usually leaves no .ipa;
+      # then this reads the archive's app (what was signed into the archive). The cloud-signed profile itself is proven
+      # by the export: Apple refuses the export when the profile lacks push. Stops if it is not aps-environment production.
       - name: Print the signed app's push entitlement (F444 R12)
         if: env.HAS_KEY == 'true'
         run: |
@@ -198,7 +199,8 @@ jobs:
             echo "No .ipa left by the upload export; the archive's app: $APP"
           fi
           codesign -d --entitlements :- "$APP" 2>/dev/null | tee "$RUNNER_TEMP/entitlements.plist"
-          grep -A1 "aps-environment" "$RUNNER_TEMP/entitlements.plist" | grep -q "production" \
+          grep -A1 "aps-environment" "$RUNNER_TEMP/entitlements.plist" > "$RUNNER_TEMP/aps2.txt" || true
+          grep -q "production" "$RUNNER_TEMP/aps2.txt" \
             && echo "aps-environment = production" \
             || { echo "::error::F444: the signed app has no aps-environment production"; exit 1; }
 

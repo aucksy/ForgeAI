@@ -97,7 +97,11 @@ export function syncPushToken(): Promise<void> {
     if (link && switchOn && allowed) {
       await getReady(n).catch((e: unknown) => console.warn('[ForgeErr] gym push: getting ready', e));
       try {
-        const t = await n.getDevicePushTokenAsync();
+        // Review fix: Apple may never answer without a network; never hold the sync chain (and a later clear) for it.
+        const t = await Promise.race([
+          n.getDevicePushTokenAsync(),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error('no push address in 15 s')), 15_000)),
+        ]);
         token = typeof t.data === 'string' && t.data ? t.data : null;
       } catch (e) {
         console.warn('[ForgeErr] gym push: no push address from Firebase or Apple', e);

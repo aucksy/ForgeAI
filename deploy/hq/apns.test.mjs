@@ -206,3 +206,32 @@ test('sendApns: a network error fails, never throws', async () => {
     console.warn = warn;
   }
 });
+
+test('review fix: one token retry per run, not per address (the 50-call cap)', async () => {
+  const warn = console.warn;
+  console.warn = () => undefined;
+  try {
+    const run = {};
+    const { fetchImpl, calls } = fakeApple([{ status: 403, reason: 'ExpiredProviderToken' }, { status: 200 }, { status: 403, reason: 'ExpiredProviderToken' }]);
+    assert.deepEqual(await sendApns(ENV, IPHONE, fcmMessage(PAGE, IPHONE), { fetchImpl, run }), { ok: true, calls: 2 });
+    const second = await sendApns(ENV, IPHONE, fcmMessage(PAGE, IPHONE), { fetchImpl, run });
+    assert.equal(second.failed, true);
+    assert.equal(second.calls, 1, 'no second retry in the same run');
+    assert.equal(calls.length, 3);
+  } finally {
+    console.warn = warn;
+  }
+});
+
+test('review fix NEGATIVE: BadDeviceToken from the SANDBOX host never deletes the address', async () => {
+  const warn = console.warn;
+  console.warn = () => undefined;
+  try {
+    const { fetchImpl } = fakeApple([{ status: 400, reason: 'BadDeviceToken' }]);
+    const r = await sendApns({ ...ENV, APNS_HOST: 'api.sandbox.push.apple.com' }, IPHONE, fcmMessage(PAGE, IPHONE), { fetchImpl });
+    assert.equal(r.dead, undefined);
+    assert.equal(r.failed, true);
+  } finally {
+    console.warn = warn;
+  }
+});
