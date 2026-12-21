@@ -42,6 +42,15 @@ apps/mobile/qa/*.yaml (and run-device-qa.sh for the last rule) and fails CI on:
                    while the app is right. Wait for the line to go first (extendedWaitUntil notVisible: <the same
                    text>), or say why nothing moves in '# saved-ok: <reason>' (the waiver also ends the watch on
                    that line).
+  countdown-loop   (R-1099, TF-120, run 49940427270) a repeat whose while reads the rest countdown ('seconds left')
+                   holds more than 2 s of optional waits a round (with the sub-flows it calls): each is spent in full
+                   when its thing does not show, and the 90 s rest ran out before the loop saw 39 s. Waiver
+                   '# loop-ok: <reason>'.
+  inuse-late       (R-1099, TF-119, run 49861271417) outside a loop, the iPhone In use close step (2 s look) right
+                   before a read or tap of the rest bar, with no optional 5 s wait for In use just before the step: on
+                   a slow simulator In use opens later and covers 'Skip rest'. Waiver '# inuse-ok: <reason>'; today's
+                   hits are counted in INUSE_KNOWN and may only go down.
+
 A waiver comment sits on the comment lines right above the command (or above the first swipe of a group) and must
 give a reason of at least three words.
 
@@ -749,6 +758,112 @@ def saved_line_taps(cmds, lines, file):
     return out
 
 
+# ------------------------------------------------------------------ countdown-loop (TF-120) and inuse-late (TF-119)
+
+COUNTDOWN = re.compile(r"seconds left", re.I)  # the rest bar's spoken countdown ("Rest, N seconds left. ...")
+LOOP_BUDGET_MS = 2000  # optional waits per round: 2 s passed every run; 5 s let a 90 s rest run out (run 49940427270)
+INUSE_STEP = "sub-ios-inuse-close.yaml"
+INUSE_LABEL = re.compile(r"(?:[Ii]|\[Ii\])n use")  # the words, or a flow's "[Ii]n use" regex
+REST_BAR = re.compile(r"Skip rest|seconds left")
+INUSE_LOOK_MS = 5000
+# inuse-late hits on main on 21 Dec 2026, counted per flow: they may only go down (each is TF-119's case, not yet
+# hit). Fix one by an optional 5 s wait for In use right before the close step, then lower its count here.
+INUSE_KNOWN = {"sub-ios-rest-short.yaml": 1}
+
+
+def _under(c: Cmd, parent: Cmd) -> bool:
+    p = c.parent
+    while p is not None:
+        if p is parent:
+            return True
+        p = p.parent
+    return False
+
+
+def _sub_file(c: Cmd) -> str | None:
+    """The sub-flow file a runFlow calls (no inline commands), else None."""
+    if c.name != "runFlow":
+        return None
+    if isinstance(c.val, str):
+        return os.path.basename(c.val)
+    if isinstance(c.val, dict) and isinstance(c.val.get("file"), str) and c.val.get("commands") is None:
+        return os.path.basename(c.val["file"])
+    return None
+
+
+def _optional_wait_ms(c: Cmd) -> int:
+    if c.name == "extendedWaitUntil" and isinstance(c.val, dict) and c.val.get("optional") is True:
+        try:
+            return int(c.val.get("timeout") or 0)
+        except (TypeError, ValueError):
+            return 0
+    return 0
+
+
+def countdown_loops(cmds, lines, file, qa: Path = QA):
+    """TF-120: a repeat that races the rest countdown (its while reads 'seconds left') spends every optional wait of
+    each round in full when the thing does not show. More than LOOP_BUDGET_MS a round and the rest runs out first."""
+    out = []
+    for c in cmds:
+        if c.name != "repeat" or not isinstance(c.val, dict) or not isinstance(c.val.get("while"), dict):
+            continue
+        w = c.val["while"]
+        t = text_target(w.get("visible")) or text_target(w.get("notVisible")) or ""
+        if not COUNTDOWN.search(t) or waived(lines, c.line, "loop-ok"):
+            continue
+        ms = 0
+        for x in cmds:
+            if not _under(x, c):
+                continue
+            ms += _optional_wait_ms(x)
+            sub = _sub_file(x)
+            if sub and "$" not in sub:
+                ms += sum(_optional_wait_ms(y) for y in inline(sub, qa))
+        if ms > LOOP_BUDGET_MS:
+            out.append(f"{file}:{c.line}: countdown-loop: each round of this loop can wait {ms} ms for things that "
+                       f"may not show (optional waits, with the sub-flows it calls), and it races the rest countdown "
+                       f"('{t}'); over {LOOP_BUDGET_MS} ms a round the rest runs out first (TF-120). Keep the waits in "
+                       f"the loop short, or say why in '# loop-ok: <reason>'")
+    return out
+
+
+def _rest_bar_target(c: Cmd) -> bool:
+    if isinstance(c.val, dict) and c.val.get("optional") is True:
+        return False  # an optional read or tap cannot turn the run red
+    if c.name in ("tapOn", "assertVisible", "doubleTapOn", "longPressOn"):
+        return bool(REST_BAR.search(text_target(c.val) or ""))
+    if c.name == "extendedWaitUntil" and isinstance(c.val, dict):
+        return bool(REST_BAR.search(text_target(c.val.get("visible")) or ""))
+    return any(REST_BAR.search(t) for t in _seen_targets(c))
+
+
+def inuse_late(cmds, lines, file, known=None):
+    """TF-119: In use opens by itself 0.3 s after a tick, later on a slow simulator. The iPhone close step looks for it
+    only 2 s (on purpose: loops call it each round). Outside a loop, when the rest bar is read right after the step,
+    an optional wait of 5 s for In use must come right before it, or the late screen covers the bar."""
+    known = INUSE_KNOWN if known is None else known
+    hits = []
+    for i, c in enumerate(cmds):
+        if _sub_file(c) != INUSE_STEP or i + 1 >= len(cmds) or not _rest_bar_target(cmds[i + 1]):
+            continue
+        p = c.parent
+        in_loop = False
+        while p is not None:
+            in_loop = in_loop or p.name == "repeat"
+            p = p.parent
+        if in_loop or waived(lines, c.line, "inuse-ok"):
+            continue
+        prev = cmds[i - 1] if i else None
+        if (prev is not None and _optional_wait_ms(prev) >= INUSE_LOOK_MS
+                and INUSE_LABEL.search(text_target(prev.val.get("visible")) or "")):
+            continue
+        hits.append(f"{file}:{c.line}: inuse-late: the In use close step looks only 2 s, and the rest bar is read "
+                    f"right after it; on a slow phone In use opens later and covers the bar (TF-119). Put "
+                    f"'extendedWaitUntil: visible: .*[Ii]n use\\. .*Back in .*, timeout: {INUSE_LOOK_MS}, optional: "
+                    f"true' right before the step, or say why in '# inuse-ok: <reason>'")
+    return hits if len(hits) > known.get(file, 0) else []
+
+
 # ------------------------------------------------------------------ all
 
 def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
@@ -760,6 +875,8 @@ def flow_faults(text: str, file: str, qa: Path = QA) -> list[str]:
     out += second_records(cmds, lines, file)
     out += standin_in_flow(cmds, file)
     out += saved_line_taps(cmds, lines, file)
+    out += countdown_loops(cmds, lines, file, qa)
+    out += inuse_late(cmds, lines, file)
     return out
 
 
@@ -791,7 +908,7 @@ def main(argv) -> int:
               f"release run red while the app was right (see the top of scripts/ci/flow_fault_lint.py).")
         return 1
     print("phone-test fault lint: 0 findings (loose-negative, blind-swipe, neighbour-in-view, second-record, "
-          "standin-restart, merged-label, saved-line-tap)")
+          "standin-restart, merged-label, saved-line-tap, countdown-loop, inuse-late)")
     return 0
 
 

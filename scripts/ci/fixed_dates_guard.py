@@ -19,6 +19,9 @@ What it flags:
       the clock is fine: that is how Monday, 1st-of-month and midnight-IST tests stay true on every day. A test with
       a fixed date that never reads the clock is fine too (that kind caught TF-090: the code read the clock, the
       test passed its own time).
+  (c) TF-097 as it really was (21 Dec 2026): a unit test with a fixed date and no clock set, whose LOCAL code under
+      test (a ./ or ../ import) reads the real clock other than as the default of a passed-in time
+      ("now = Date.now()" is fine). The test passed its own time; pay.js read Date.now() inside and went stale.
 
 Ratchet: today's hits are in docs/qa/fixed-dates-allow.json (fixture -> its date count; test -> reason). A file
 that is not listed, or a listed fixture whose date count grows, fails. A listed file that no longer hits is reported
@@ -123,17 +126,60 @@ def fixture_hit(path: str, text: str, shifted: set[str]) -> int:
     return len(FIXTURE_DATE.findall(text))
 
 
-def test_hit(text: str) -> str | None:
-    """Why a test file is at risk, or None: a fixed date + a real clock read + no clock set in the file."""
+IMPORT_FROM = re.compile(r"""\b(?:import|export)\b[^'"`;]*?\bfrom\s*['"](\.{1,2}/[^'"]+)['"]|\bimport\s*\(\s*['"](\.{1,2}/[^'"]+)['"]|"""
+                         r"""\brequire\(\s*['"](\.{1,2}/[^'"]+)['"]""")
+# (c) TF-097 as it really was: the clock read only as the default of a passed-in time is fine ("now = Date.now()").
+DEFAULT_CLOCK = re.compile(r"[(,]\s*\w+\s*=\s*$")
+
+
+def local_imports(test_path: str, text: str) -> list[str]:
+    """PURE. The repo paths a test imports with a relative path (./x.js, ../y), in order, without duplicates."""
+    base = test_path.rsplit("/", 1)[0] if "/" in test_path else ""
+    out: list[str] = []
+    for m in IMPORT_FROM.finditer(strip_comments(text)):
+        rel = next(g for g in m.groups() if g)
+        parts = base.split("/") if base else []
+        for seg in rel.split("/"):
+            if seg == "..":
+                parts = parts[:-1]
+            elif seg not in (".", ""):
+                parts.append(seg)
+        p = "/".join(parts)
+        if p not in out:
+            out.append(p)
+    return out
+
+
+def code_clock(code: str) -> int | None:
+    """PURE. The line of the first real-clock read in code under test that is not only a default for a passed time."""
+    code = strip_comments(code)
+    for m in REAL_CLOCK.finditer(code):
+        line_start = code.rfind("\n", 0, m.start()) + 1
+        if DEFAULT_CLOCK.search(code[line_start:m.start()]):
+            continue
+        return code.count("\n", 0, m.start()) + 1
+    return None
+
+
+def test_hit(text: str, imports: dict[str, str] | None = None) -> str | None:
+    """Why a test file is at risk, or None: a fixed date + a real clock read (in the test, or (c) in the local code it
+    imports) + no clock set in the test file. imports: repo path -> text of each local module the test imports."""
     code = strip_comments(text)
     d = TEST_DATE.search(code)
-    c = REAL_CLOCK.search(code)
-    if not d or not c or SETS_CLOCK.search(code):
+    if not d or SETS_CLOCK.search(code):
         return None
     line_d = code.count("\n", 0, d.start()) + 1
-    line_c = code.count("\n", 0, c.start()) + 1
-    return (f"fixed date at line {line_d} ({d.group(0).strip()[:24]}) and the real clock at line {line_c} "
-            f"({c.group(0)}) with no fake timers / set system time in the file")
+    c = REAL_CLOCK.search(code)
+    if c:
+        line_c = code.count("\n", 0, c.start()) + 1
+        return (f"fixed date at line {line_d} ({d.group(0).strip()[:24]}) and the real clock at line {line_c} "
+                f"({c.group(0)}) with no fake timers / set system time in the file")
+    for path, mod in (imports or {}).items():
+        line_m = code_clock(mod)
+        if line_m:
+            return (f"fixed date at line {line_d} ({d.group(0).strip()[:24]}) while the code it tests, {path}, reads "
+                    f"the real clock at line {line_m} (TF-097: the test passes its own time, the code ignores it)")
+    return None
 
 
 def judge(hits: dict[str, object], allow: dict) -> tuple[list[str], list[str]]:
@@ -213,10 +259,27 @@ def scan(root: Path, files: list[str]) -> dict[str, object]:
             if n:
                 hits[f] = n
         else:
-            why = test_hit(text)
+            why = test_hit(text, imports=read_imports(root, f, text))
             if why:
                 hits[f] = why
     return hits
+
+
+CODE_EXT = ("", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", "/index.js", "/index.ts", "/index.tsx")
+
+
+def read_imports(root: Path, test_path: str, text: str) -> dict[str, str]:
+    """The text of each local, non-test module the test imports (first matching file extension)."""
+    out: dict[str, str] = {}
+    for rel in local_imports(test_path, text):
+        for ext in CODE_EXT:
+            p = root / (rel + ext)
+            if p.is_file():
+                key = (rel + ext)
+                if not TEST_NAME.search(key):
+                    out[key] = p.read_text(encoding="utf-8", errors="replace")
+                break
+    return out
 
 
 def load_allow(root: Path) -> dict:

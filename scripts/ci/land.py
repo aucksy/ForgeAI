@@ -255,13 +255,32 @@ def emergency_reason(message):
 # keeps landing.
 # A branch that builds one of the overdue locks (its log gives that row a lock commit) still lands, and so do release
 # branches and red-main fixes ("Fixes red: <run>" on the tip).
+# Owner order (20 Dec 2026, "Anything that's blocking it, please fix it ... don't stop ... just holding the work"),
+# applied 21 Dec after TF-088/TF-097 held 9 app branches (the journeys among them) for a day: an overdue lock holds
+# only a branch whose own commits name the card that owes it ("owed:R-1043" holds a branch with "R-1043" in its
+# messages). Every other branch lands; the owing chat builds its lock.
 FAULT_LOG = "docs/qa/test-faults.jsonl"
 FIXES_RED_RE = re.compile(r"(?i)Fixes red:\s*#?\d+")
 
 
-def owed_hold(main_rows, branch_rows, branch, tip_message, today, paths=None):
+# Owner order 20 Dec 2026 ("please get my onboarding journey along with the new workout experience out as soon as
+# possible. Anything that's blocking it, please fix it"): an overdue lock never holds a journey branch: 1a (R-1081),
+# 1b (R-1082), the combined test app (R-1088, R-1103) and F438. The robot prints a loud WARNING instead. Remove a card
+# here once its journey has shipped.
+JOURNEY_CARDS = re.compile(r"\b(?:R-1081|R-1082|R-1088|R-1103|F438)\b")
+JOURNEY_BRANCH = re.compile(r"(?i)(?:f438|r1081|r1082|r1088|r1103|onboarding)")
+
+
+def journey_branch(branch, messages):
+    """PURE. True for a branch of the onboarding or workout journeys (by its name or the cards its own commits name)."""
+    return bool(JOURNEY_BRANCH.search(branch or "")) or bool(messages and JOURNEY_CARDS.search(messages))
+
+
+def owed_hold(main_rows, branch_rows, branch, tip_message, today, paths=None, messages=None):
     """None, or why this branch is held. PURE. paths: the branch's own changed files (merge-base..head); None (not
-    known) holds for every overdue lock, as before wait-guard."""
+    known) holds for every overdue lock, as before wait-guard. messages: the branch's own commit messages
+    (merge-base..head); given, an overdue lock holds only a branch that names the card owing it (owner order,
+    20 Dec 2026: nothing holds the journeys); None (not known) holds as before."""
     import test_faults as tf
     late = tf.overdue(main_rows, today)
     if not late or is_release_branch(branch) or FIXES_RED_RE.search(tip_message or ""):
@@ -269,12 +288,20 @@ def owed_hold(main_rows, branch_rows, branch, tip_message, today, paths=None):
     built = {r.get("id") for r in branch_rows if tf.SHA_RE.match(str(r.get("lock", "")))}
     if any(r["id"] in built for r in late):
         return None
+    if messages is not None:
+        late = [r for r in late if re.search(r"\b%s\b" % re.escape(str(r["lock"])[5:]), messages)]
+        if not late:
+            return None
     if paths is not None:
         late = [r for r in late if tf.holds(r, paths)]
         if not late:
             return None
     names = "; ".join(f"{r['id']} ({r['cause']}, owed by {r['lock'][5:]}, due {tf.owed_due(r)}, holds branches that "
                       f"change {tf.AREA_NAMES[tf.lock_area(r)]})" for r in late[:6])
+    if journey_branch(branch, messages):
+        return (f"WARNING, not held (owner order 20 Dec 2026: nothing holds the onboarding and workout journeys): "
+                f"{len(late)} fault-log lock(s) owed past 7 days touch this branch: {names}"
+                f"{' ...' if len(late) > 6 else ''}. Build them now (testing chat).")
     return (f"held: {len(late)} fault-log lock(s) owed past 7 days touch this branch: {names}"
             f"{' ...' if len(late) > 6 else ''}. Build one (the check, then its commit as the row's lock in "
             "docs/qa/test-faults.jsonl) on this branch or on its own land branch; this branch lands once none that "
@@ -888,7 +915,7 @@ def state(branch, head, main_sha, paused, now, deadline=None):
         action = gate_phones(action, phones["verdict"])
     action = hold_for_main(action, mc)  # R-1076
     red_run = next((r for r in runs if r.get("conclusion") in RED), None)
-    hold = None
+    hold = warn = None
     if action in ("land", "rebase", "rebase_land"):
         import test_faults as tf
         own_base = git("merge-base", main_sha, head, check=False)
@@ -897,12 +924,18 @@ def state(branch, head, main_sha, paused, now, deadline=None):
             own = git("diff", "--no-renames", "--name-only", own_base, head).splitlines() if own_base else None
         except LandError:
             own = None
+        try:  # owner order 20 Dec 2026: an overdue lock holds only the branch whose commits name its owing card
+            msgs = git("log", "--format=%B", f"{own_base}..{head}") if own_base else None
+        except LandError:
+            msgs = None
         hold = owed_hold(log_at(main_sha), log_at(head), branch, git("log", "-1", "--format=%B", head, check=False),
-                         tf.today_ist(), own)
-        if hold:
+                         tf.today_ist(), own, msgs)
+        if hold and hold.startswith("WARNING"):
+            warn, hold = hold, None
+        elif hold:
             action = "held"
     return {"branch": branch, "head": head, "verdict": v, "action": action, "age": age, "retries": retries,
-            "red_run": red_run, "hold": hold, "phones": phones, "stale": stale}
+            "red_run": red_run, "hold": hold, "phones": phones, "stale": stale, "warn": warn}
 
 
 def say(lines, text):
@@ -1040,6 +1073,8 @@ def _sweep(dry=False, only=None):
                     say(lines, f"  {b}: phone runs start at a later robot run: GitHub API budget low "
                                f"({API['left']} calls left this hour)")
                 start_phones_safely(st, lines, budget, start=not low)
+            if st.get("warn"):
+                say(lines, f"  **{b}: {st['warn']}**")
             if dry or a in ("wait", "paused", "held", "phones_wait"):
                 extra = f" ({st['hold']})" if st.get("hold") else ""
                 if st["red_run"]:
