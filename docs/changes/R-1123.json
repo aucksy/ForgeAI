@@ -1,0 +1,101 @@
+{
+  "id": "R-1123",
+  "title": "First-day fixes, wave 1: the 11th member on one gym Wi-Fi can verify with WhatsApp; help questions stay with each person on a shared computer; a new routine shows \"Save routine\"",
+  "lane": "full",
+  "family": "Launch-day first-day journeys (R-1112 launch check): a per-address limit built for one owner, browser-wide help keys, a new routine with no save step",
+  "findings": [
+    "openspec/changes/first-day-fixes",
+    "launch check R-1112 (21 Dec 2026): F465 proven",
+    "owner test 17 Dec 2026 (R-1080 #1): F420",
+    "R-850 audit (slice 1)"
+  ],
+  "approved_by": "owner \"Yes, both A\" (21 Dec 2026 20:22 IST, relayed by the managing chat; proposal Gate)",
+  "status": "active",
+  "session_id": "9b9bdb96-aa96-44b8-836b-56f6f7c912e7",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/auth/AuthProvider.tsx",
+    "apps/dashboard/src/crm/logic/feedback.ts",
+    "apps/dashboard/src/crm/logic/signOutClean.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/shop/ShopProvider.tsx",
+    "apps/dashboard/test/crm/feedback.test.ts",
+    "apps/dashboard/test/crm/signOutClean.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/mobile/qa/ios-f420-save-routine.yaml",
+    "apps/mobile/qa/uat-f420-save-routine.yaml",
+    "apps/mobile/src/app/routines/[id].tsx",
+    "apps/mobile/src/shop/findGym.ts",
+    "apps/mobile/src/tracker/lib/routineNew.ts",
+    "apps/mobile/test/shop/findGym.test.ts",
+    "apps/mobile/test/tracker/routineNew.test.ts",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/phoneCode.js",
+    "deploy/panel/phoneCode.test.mjs",
+    "deploy/panel/phoneInbound.js",
+    "deploy/panel/phoneInbound.test.mjs",
+    "deploy/panel/selfJoin.js",
+    "deploy/panel/selfJoin.test.mjs",
+    "docs/OWNER-INBOX.md",
+    "docs/changes/R-1123.json",
+    "docs/system-map/features.json",
+    "openspec/changes/first-day-fixes/design.md",
+    "openspec/changes/first-day-fixes/proposal.md",
+    "openspec/changes/first-day-fixes/specs/first-day/spec.md",
+    "openspec/changes/first-day-fixes/tasks.md"
+  ],
+  "screens": [
+    "Routine editor (new routine)",
+    "Verify with WhatsApp (error line)",
+    "Panel Help and feedback (Your questions)"
+  ],
+  "neighbour_screens": [
+    "Workout tab",
+    "Routine editor (existing routine)",
+    "Routine preview"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "F420 and F465 words are shared TypeScript; iPhone flow ios-f420-save-routine pictures it",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "design.md Impact map; limitFor callers listed in the commit (task 1.6); every clearCloudGym() caller cleans up (signOutClean.test.ts)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/first-day-fixes/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md (goldfish-critic 21 Dec 2026: 4 A, 8 B, 5 C; 15 fixed, 2 accepted)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "fail before / pass after on this laptop: phoneInbound.test.mjs 4 F465 reds on the old code; phoneCode.test.mjs F465 red; selfJoin.test.mjs F465 red; dashboard feedback.test.ts 7 reds on the old feedback.ts, 19/19 after; app BUSY_HERE words TRY_AGAIN on the old findGym.ts (plain Node)"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

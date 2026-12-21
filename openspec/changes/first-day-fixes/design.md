@@ -162,8 +162,8 @@ Change:
 2b. selfJoin.js (web "Become a member" sends): `PER_DAY` 10 -> 100 per address per day (the same launch-day block,
    B1). Its words ("Too many sign-ups were sent today...") stay.
 3. App src/shop/findGym.ts: `CheckProblem` gains 'BUSY_HERE'; `checkProblemFrom` maps `e === 'BUSY_HERE'`;
-   `checkProblemWords('BUSY_HERE')` = "Many people verified on this network in the last hour. Wait a few minutes and
-   try again, or switch to mobile data." Older apps get 'TRY_AGAIN' words for the new code (acceptable).
+   `checkProblemWords('BUSY_HERE')` = "Too many people tried to verify on this network in the last hour. Switch to
+   mobile data and try again, or wait a few minutes." (member-words + Gemini, 21 Dec 2026: the fastest fix first) Older apps get 'TRY_AGAIN' words for the new code (acceptable).
 4. Cost: the inbound path sends no paid message (phoneInbound.js line 198 comment); the paid daily cap is untouched.
 5. Accepted risk (B7): from one address a stranger could use up the 5-a-day start count of up to 12 numbers (today 2),
    which blocks those people for the rest of the day. Accepted because the per-number limits stop any one person
@@ -208,19 +208,19 @@ Change:
 
 | Touched part | Also used by | Still-works scenario | Test or flow that proves it |
 |---|---|---|---|
-| accountStore.init | _layout start-up (R-1054), Settings account card, restore ask | still works: a signed-in member opens straight to the app | test/store/accountStore* (existing) + new accountWait test; UAT welcome happy path |
-| WelcomeScreen 'wait' view | sign-in first (R-1011), offline view | still works: a new member sees "Sign in" within a second | qa flows that start on the welcome (welcome-main / signFirst parts) |
+| accountStore.init | _layout start-up (R-1054), Settings account card, restore ask | still works: a signed-in member opens straight to the app; still works: the _layout start-up opens a signed-in member straight to the app | test/store/accountStore* (existing) + new accountWait test; UAT welcome happy path |
+| WelcomeScreen 'wait' view | sign-in first (R-1011), offline view | still works: a new member sees "Sign in" within a second; still works: the offline view shows with no internet, as today | qa flows that start on the welcome (welcome-main / signFirst parts) |
 | phone-pad TextInputs (7 screens) | 1a's phoneBoxProps, autofill +91 | still works: autofill fills the number; Continue / go key on Android | 1a's phoneBox test; Android UAT on VerifyMembership |
 | routines/[id].tsx bottom block | Edit routine from the routine view, today.tsx "Change this routine" | still works: editing an existing routine shows "Start routine" only | new routineNew test; existing routine editor tests; UAT |
 | routine auto-save (RP-15) | rename on leave (RP-24) | still works: a rename is kept when leaving by Back | existing RP-24 test |
 | verifyLater | test-build "Skip backup?", held join "Verify later" | still works: held join "Verify later" lands on the Workout tab | 1b's r1103LandOnWorkout test |
 | limitFor | paid send path (owner PIN reset, gym sign-up) | still works: 11th paid code from one address in an hour is refused with TOO_MANY | phoneCode.test.mjs |
-| inbound start route (4 purposes) | owner PIN reset, gym sign-up (pin, signup) | still works: the 11th pin or signup start from one address in an hour is refused with TOO_MANY | phoneInbound.test.mjs:234-235 (unchanged, green) + new member/join cases |
+| inbound start route (4 purposes) | owner PIN reset, gym sign-up (pin, signup) | still works: the 11th pin or signup start from one address in an hour is refused with TOO_MANY; still works: owner PIN reset keeps 10 an hour (F465 pin case) | phoneInbound.test.mjs:234-235 (unchanged, green) + new member/join cases |
 | inbound 'join' purpose | "Become a member" web page (join-online.html) | still works: the page shows its own too-many words (Wave 1); BUSY_HERE words EN + HI in Wave 2 | page words test in 1a's file; panel UAT |
-| selfJoin.js PER_DAY | web "Become a member" send, money step joinPay | still works: the 101st web join from one address in a day is refused with TOO_MANY | selfJoin.test.mjs |
-| dashboard phoneCode.ts (panel words for start errors) | owner PIN reset, gym sign-up screens | still works: they never get BUSY_HERE (pin/signup keep TOO_MANY) | phoneInbound.test.mjs pin/signup case |
-| findGym.ts words | find gym by number, verify membership, Gym tab verify | still works: "This number was tried too many times today" for the number limit | test/shop/findGym* |
-| feedback.ts keys | Help and feedback screen, rate "Did this solve it?", replies poll | still works: an owner sees their own question and its reply after a reload | feedback.test.ts; panel UAT |
+| selfJoin.js PER_DAY | web "Become a member" send, money step joinPay | still works: the 101st web join from one address in a day is refused with TOO_MANY; still works: a web Become a member send under 100 a day goes through | selfJoin.test.mjs |
+| dashboard phoneCode.ts (panel words for start errors) | owner PIN reset, gym sign-up screens | still works: they never get BUSY_HERE (pin/signup keep TOO_MANY); still works: the owner PIN reset screen never gets BUSY_HERE | phoneInbound.test.mjs pin/signup case |
+| findGym.ts words | find gym by number, verify membership, Gym tab verify | still works: "This number was tried too many times today" for the number limit; still works: verify membership and the Gym tab verify keep their words | test/shop/findGym* |
+| feedback.ts keys | Help and feedback screen, rate "Did this solve it?", replies poll | still works: an owner sees their own question and its reply after a reload; still works: rate "Did this solve it?" and the replies poll use this person's sender id (feedback.test.ts T22, R-319) | feedback.test.ts; panel UAT |
 | AuthProvider signOut/lost | other tabs follow sign-out (storage event) | still works: signing out in one tab signs out the others | existing AuthProvider tests |
 
 ## Who sees what
@@ -232,7 +232,7 @@ Change:
 | iPhone member typing a number | "Done" bar above the pad | close the pad, reach the button |
 | Member making a new routine | "Save routine" (main), "Start routine" | save and go back, or start |
 | Member editing an existing routine | "Start routine" (as today) | as today |
-| Member on busy gym Wi-Fi (61st start in an hour, about the 20th-30th member) | "Many people verified on this network..." | wait, or switch to mobile data and try again |
+| Member on busy gym Wi-Fi (61st start in an hour, about the 20th-30th member) | "Too many people tried to verify on this network..." | wait, or switch to mobile data and try again |
 | Owner / staff on a shared computer | only their own help questions | ask, rate; sign out clears them |
 | Not signed in on the panel help page | questions only in this tab | ask |
 

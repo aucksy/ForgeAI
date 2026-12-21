@@ -137,7 +137,7 @@ address (today 10).
 
 #### Scenario: The 61st on one network
 - WHEN 60 starts came from one address in the last hour
-- THEN the next is refused with BUSY_HERE, and the app shows "Many people verified on this network in the last hour. Wait a few minutes and try again, or switch to mobile data."
+- THEN the next is refused with BUSY_HERE, and the app shows "Too many people tried to verify on this network in the last hour. Switch to mobile data and try again, or wait a few minutes."
 
 #### Scenario: One number tries too often (negative)
 - WHEN one number starts a 4th time in an hour

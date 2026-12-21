@@ -1028,6 +1028,7 @@ export const ALL_HELP_ARTICLES = [
       'If your gym has your number, its join screen opens. If more than one gym has it, pick the gym where you train. ' +
       'If the app asks for your first name, type it the way your gym has it and tap "Verify with WhatsApp" again. ' +
       'If the app finds no gym, tap "Try another number" or "Recommend MettleUp to my gym". Everything else works without a gym. ' +
+      'If too many people try to verify on the same Wi-Fi in one hour, your number is not the problem. Switch to mobile data and try again, or wait a few minutes. ' +
       'You can also tap "Scan the QR code at your gym" or "Type a gym code".',
     screens: ['apps/mobile/src/app/find-gym.tsx'],
   },
@@ -1067,7 +1068,7 @@ export const ALL_HELP_ARTICLES = [
       'Member app: a red dot with a number shows on the small round button at the edge of the screen. Tap it to read the reply. ' +
       'You see your question, then "Quick answer" (the automatic answer), then each "Reply from the MettleUp team" in order, marked New until you read it. ' +
       'All your questions are also in Profile → Settings → "Help and feedback", under "Your questions". ' +
-      'Admin app: the same list, "Your questions", is on More → "Help and feedback" in the browser you asked from.',
+      'Admin app: "Your questions" is also on More → "Help and feedback". Each person sees only their own questions there, and signing out clears them from that browser.',
   },
 ];
 

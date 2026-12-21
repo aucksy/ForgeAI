@@ -22,7 +22,7 @@ Before and after words (no new design; see Gate):
 - #1 (new): title "We couldn't open your account", line "Your phone took too long to load it. Try again, or sign in again.", buttons "Try again" and "Sign in again".
 - #2: "Done" (the same word the gym join screen already uses).
 - #3 before: one button "Start routine". After, on a new routine: "Save routine" (main), "Start routine" (second).
-- #5 before: "This number was tried too many times today. Try again tomorrow." After, when the network is busy: "Many people verified on this network in the last hour. Wait a few minutes and try again, or switch to mobile data."
+- #5 before: "This number was tried too many times today. Try again tomorrow." After, when the network is busy: "Too many people tried to verify on this network in the last hour. Switch to mobile data and try again, or wait a few minutes."
 - #4, #6: no new words.
 
 Who sees what: see design.md "Who sees what". Other side: see design.md "Other side" (#5: the owner's live member
@@ -122,7 +122,7 @@ Nothing a user sees goes away. "Start routine" stays on a new routine, as the se
 
 - Lane: Full (critic A4: the account read at sign-in, sign-out privacy and the phone check are login and member-data parts)
 - Source: launch check R-1112 (21 Dec 2026), his test (F420), audit 14 Dec (I22, G27), code review (F394), R-850 audit
-- Chat: first-day-fixes planning chat, started by the launch-blockers chat local_99a603a3-3575-4362-a76a-288f80dad02f
+- Chat: first-day-fixes planning chat, started by the launch-blockers chat local_99a603a3-3575-4362-a76a-288f80dad02f; build chat 9b9bdb96-aa96-44b8-836b-56f6f7c912e7 (Wave 1, 21 Dec 2026)
 - Critic review: goldfish-critic, 21 Dec 2026, 4 A + 8 B + 5 C; 15 fixed in the plan, 2 accepted with a reason (review.md)
 - Preview: yes: members see new words and buttons in the Android app
 - No new design: no new screen or layout; one message block on an existing waiting view, one extra button, a key bar the system draws, words

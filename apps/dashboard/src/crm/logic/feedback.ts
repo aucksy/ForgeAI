@@ -8,7 +8,9 @@
  * pages instead (`credits` says why). Other senders (a delete request) send no key and are never counted.
  */
 
+import { isDemoLocked } from '../../lib/demoLock';
 import { newOnceAction, onceIdOf } from '../../lib/onceId';
+import { readCloudGym, type CloudGym } from '../shop/cloudGym';
 import {
   addQuestion,
   keysToAsk,
@@ -64,15 +66,91 @@ export function feedbackAnswer(status: number, body: unknown): FeedbackResult {
   return { ok: false, words: status >= 400 && status < 500 && error ? error : FEEDBACK_WORDS.offline };
 }
 
-const SENDER_KEY = 'mettleup_feedback_sender';
+/**
+ * R-850 slice 1 (21 Dec 2026): on a shared desk computer the help questions, their replies and the sender id were
+ * browser-wide, so the next person (or the next gym) saw them. Now they are kept per gym and person:
+ * `<prefix>:<gymId>:<staffId or 'owner'>`, and 'local' for a browser-only gym (one person by design). Every sign-out
+ * clears them (forgetHelpCopy, through signOutClean.ts). The old browser-wide keys are dropped unread.
+ */
+const SENDER_PREFIX = 'mettleup_feedback_sender';
+const HISTORY_PREFIX = 'mettleup_help_questions';
 
-/** A random id for this browser, so only it can answer "Did this solve it?" for its own message. */
-export function senderId(store: Pick<Storage, 'getItem' | 'setItem'> | null = typeof localStorage === 'undefined' ? null : localStorage): string {
+type Store = (Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'removeItem'>>) | null;
+/** The demo gym keeps its questions for this tab only, so they never mix with a real gym's (R-119). */
+const browserStore = (): Store => {
   try {
-    const saved = store?.getItem(SENDER_KEY);
+    if (isDemoLocked()) return typeof sessionStorage === 'undefined' ? null : sessionStorage;
+    return typeof localStorage === 'undefined' ? null : localStorage;
+  } catch (e) {
+    console.warn('[help] this browser blocks its saved data; questions are not kept', e);
+    return null;
+  }
+};
+
+/** Whose help questions these are: '<gymId>:<staffId>' ('owner' for an owner key with no person), or 'local'. */
+export function helpScope(gym: CloudGym | null = readCloudGym()): string {
+  if (!gym) return 'local';
+  return `${gym.gymId}:${gym.person?.staffId ?? 'owner'}`;
+}
+
+/** The old browser-wide keys: nobody can tell whose they are, so they are removed and shown to nobody. */
+function dropOldKeys(store: Store): void {
+  try {
+    if (store?.getItem(HISTORY_PREFIX) !== null || store?.getItem(SENDER_PREFIX) !== null) {
+      store?.removeItem?.(HISTORY_PREFIX);
+      store?.removeItem?.(SENDER_PREFIX);
+    }
+  } catch (e) {
+    console.warn('[help] could not remove the old questions of this browser', e);
+  }
+}
+
+type ListStore = Pick<Storage, 'key' | 'length' | 'removeItem'>;
+/** Both browser stores (each may be missing or blocked). */
+function bothStores(): ListStore[] {
+  const out: ListStore[] = [];
+  try {
+    if (typeof localStorage !== 'undefined') out.push(localStorage);
+  } catch (e) {
+    console.warn('[help] this browser blocks its saved data; nothing to clear there', e);
+  }
+  try {
+    if (typeof sessionStorage !== 'undefined') out.push(sessionStorage);
+  } catch (e) {
+    console.warn('[help] this browser blocks its tab data; nothing to clear there', e);
+  }
+  return out;
+}
+
+/**
+ * Sign-out: every help question, reply secret and sender id on this browser goes, in both stores, and the questions
+ * still being sent are forgotten. The next person on this computer sees an empty "Your questions".
+ */
+export function forgetHelpCopy(stores: readonly ListStore[] = bothStores()): void {
+  for (const st of stores) {
+    try {
+      const keys: string[] = [];
+      for (let i = 0; i < st.length; i++) {
+        const k = st.key(i);
+        if (k && (k.startsWith(HISTORY_PREFIX) || k.startsWith(SENDER_PREFIX))) keys.push(k);
+      }
+      for (const k of keys) st.removeItem(k);
+    } catch (e) {
+      console.warn('[help] could not clear the questions of this browser', e);
+    }
+  }
+  helpOpen.clear();
+}
+
+/** A random id for this person on this browser, so only they can answer "Did this solve it?" for their own message. */
+export function senderId(store: Store = browserStore(), scope: string = helpScope()): string {
+  try {
+    dropOldKeys(store);
+    const key = `${SENDER_PREFIX}:${scope}`;
+    const saved = store?.getItem(key);
     if (saved && /^[A-Za-z0-9-]{8,64}$/.test(saved)) return saved;
     const id = crypto.randomUUID();
-    store?.setItem(SENDER_KEY, id);
+    store?.setItem(key, id);
     return id;
   } catch (e) {
     console.warn('[feedback] no browser id', e);
@@ -98,23 +176,20 @@ export async function rateHelp(id: number, helped: 'yes' | 'no', fetcher: typeof
   }
 }
 
-type Store = Pick<Storage, 'getItem' | 'setItem'> | null;
-const HISTORY_KEY = 'mettleup_help_questions';
-const browserStore = (): Store => (typeof localStorage === 'undefined' ? null : localStorage);
-
-/** R-319 item 10: "Your questions" kept in this browser ([] when it cannot be read; logged). */
-export function readHistory(store: Store = browserStore()): HelpQuestion[] {
+/** R-319 item 10: "Your questions" of this person, kept in this browser ([] when it cannot be read; logged). */
+export function readHistory(store: Store = browserStore(), scope: string = helpScope()): HelpQuestion[] {
   try {
-    return parseHistory(store?.getItem(HISTORY_KEY) ?? null);
+    dropOldKeys(store);
+    return parseHistory(store?.getItem(`${HISTORY_PREFIX}:${scope}`) ?? null);
   } catch (e) {
     console.warn('[help] could not read your questions in this browser', e);
     return [];
   }
 }
 
-export function saveHistory(items: readonly HelpQuestion[], store: Store = browserStore()): void {
+export function saveHistory(items: readonly HelpQuestion[], store: Store = browserStore(), scope: string = helpScope()): void {
   try {
-    store?.setItem(HISTORY_KEY, JSON.stringify(items));
+    store?.setItem(`${HISTORY_PREFIX}:${scope}`, JSON.stringify(items));
   } catch (e) {
     console.warn('[help] could not keep your questions in this browser', e);
   }

@@ -12,7 +12,8 @@
 // and PHONE_CODES not "off" (a kill switch). docs/WHATSAPP-SETUP.md.
 //
 // MONEY. Every WhatsApp message costs money, so the limits are here on the server: per number 1 a minute,
-// 3 an hour, 5 a day; per network address 10 an hour; for everyone PHONE_CODE_DAILY_CAP (default 200) a
+// 3 an hour, 5 a day; per network address 10 an hour (60 an hour for members verifying with WhatsApp and the Become a
+// member page, F465: a gym's Wi-Fi is one address); for everyone PHONE_CODE_DAILY_CAP (default 200) a
 // day (India day), which switches sending off and logs loudly. Only Indian mobiles (+91, 10 digits, 6-9).
 // A hidden "website" box catches simple bots (the same trap as the demo and friend forms).
 //
@@ -35,7 +36,7 @@ import { indianMobile as typedMobile } from '../../packages/theme/src/indianMobi
 export const CODE_MINUTES = 10;
 export const MAX_WRONG = 5;
 export const PROOF_MINUTES = 15;
-export const LIMITS = { perMinute: 1, perHour: 3, perDay: 5, perIpHour: 10 };
+export const LIMITS = { perMinute: 1, perHour: 3, perDay: 5, perIpHour: 10, perIpHourMembers: 60 };
 export const DEFAULT_DAILY_CAP = 200;
 export const GRAPH_VERSION = 'v27.0';
 export const TEMPLATE = 'login_code';
@@ -138,8 +139,13 @@ export function templateBody(phone, code, template = TEMPLATE, lang = 'en') {
   };
 }
 
-/** Which limit an ask breaks, from the earlier asks' times (ms). null = fine. PURE. */
-export function limitFor({ phoneTimes, ipTimes }, nowMs) {
+/**
+ * Which limit an ask breaks, from the earlier asks' times (ms). null = fine. PURE.
+ * opts.members (F465, 21 Dec 2026): members verifying with WhatsApp share one gym Wi-Fi, so their address limit is
+ * 60 an hour, not 10. opts.busyCode: the address refusal says BUSY_HERE (the app has words for it) instead of
+ * TOO_MANY. The per-number limits are unchanged and still checked first. No opts = owner and paid paths (10).
+ */
+export function limitFor({ phoneTimes, ipTimes }, nowMs, opts = {}) {
   const since = (list, ms) => list.filter((t) => t > nowMs - ms);
   const lastMinute = since(phoneTimes, MIN);
   if (lastMinute.length >= LIMITS.perMinute) {
@@ -147,7 +153,8 @@ export function limitFor({ phoneTimes, ipTimes }, nowMs) {
   }
   if (since(phoneTimes, HOUR).length >= LIMITS.perHour) return { error: 'TOO_MANY', why: 'number: 3 an hour' };
   if (since(phoneTimes, DAY).length >= LIMITS.perDay) return { error: 'TOO_MANY', why: 'number: 5 a day' };
-  if (since(ipTimes, HOUR).length >= LIMITS.perIpHour) return { error: 'TOO_MANY', why: 'address: 10 an hour' };
+  const perIp = opts.members === true ? LIMITS.perIpHourMembers : LIMITS.perIpHour;
+  if (since(ipTimes, HOUR).length >= perIp) return { error: opts.busyCode ? 'BUSY_HERE' : 'TOO_MANY', why: `address: ${perIp} an hour` };
   return null;
 }
 

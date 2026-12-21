@@ -18,6 +18,7 @@ import { CLOUD_GYM_KEY, clearCloudGym, readCloudGym, writeCloudGym, type CloudGy
 import { browserSavedCopy } from '../data/savedCopy';
 import { clearBranchKeys } from '../branches/logic';
 import { clearPushMarker } from '../logic/pushKeepAlive';
+import { cleanOnSignOut } from '../logic/signOutClean';
 import * as authApi from './api';
 import { can, roleOf, type Action } from './permissions';
 import { lostWords, SIGNED_OUT_WORDS, type Role, type SignedIn } from './signin';
@@ -147,6 +148,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearPushMarker();
     clearCloudGym();
     forgetOfflineCopy();
+    cleanOnSignOut(); // R-850: the next person on this computer sees none of these help questions
     setNotice('You are signed out of this device.');
     setSession(null);
   }, []);
@@ -156,6 +158,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const key = readCloudGym()?.ownerKey ?? null;
     clearCloudGym();
     forgetOfflineCopy();
+    cleanOnSignOut(); // R-850
     forgetBranchKeys(key, false);
     setSession(null);
     // Several polls can find the dead key at once: only the first one (with the key) sets the words.
