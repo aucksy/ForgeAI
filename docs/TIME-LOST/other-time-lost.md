@@ -4,6 +4,11 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 21 Dec 2026: F463 backup fix refused once by the card check (owner's other app; row by the testing chat)
+- Red CI 50822210845 on land/f463-backup-in-time (7e07f5ac6), about 12 min; fault row TF-206 (PROCESS, card-paperwork). No app bug.
+- Cause: the push came from the owner's other app, whose copy does not run this repo's pre-push hooks, so the card check did not run before the push; the subject named F463 but no R-<n>.
+- Fix: R-1122 named in the subject (2939d1833). Fix to the stage: the pre-push card check on app-file pushes (in land/tf-batch-21dec); a copy without the hooks still needs its own fix (owed, R-1099).
+
 ## 21 Dec 2026: combined test app (1a + 1b + F438), build-1b chat (R-1082)
 - Red CI 50672174237 (TF-188, PROCESS): my F438 merge took F438's whole GATE_PARTS line and brought back 'utour'
   (removed by 1a); 1a's test caught it. About 15 min of CI, no owner time. Fix 1c0b9d416. Stage fix: when a merge takes one
