@@ -31,14 +31,39 @@
     "real_iphone": []
   },
   "gates": {
-    "G0_family": {"done": true, "evidence": "join-pay-desk-only proposal: one switch closes every online join and renewal payment (R-555 off states)"},
-    "G1_design": {"done": true, "evidence": "no new design: existing R-555 off states"},
-    "G2_goldfish": {"done": false, "evidence": ""},
-    "G3_tests_first": {"done": true, "evidence": "deploy/panel/switches.test.mjs: R-1113 pin test and the switch-value test expect off (they fail on main's live)"},
-    "G4_build": {"done": false, "evidence": ""},
-    "G5_review": {"done": false, "evidence": ""},
-    "G6_proven": {"done": false, "evidence": ""},
-    "G7_delivered": {"done": false, "evidence": ""}
+    "G0_family": {
+      "done": true,
+      "evidence": "join-pay-desk-only proposal: one switch closes every online join and renewal payment (R-555 off states)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "no new design: existing R-555 off states"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "no critic needed: one Worker setting back to the R-555 off state, every off path already tested (joinPay.test.mjs and renewPay.test.mjs R-555 off tests); Gate of openspec/changes/join-pay-desk-only"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "deploy/panel/switches.test.mjs: R-1113 pin test and the switch-value test expect off (they fail on main's live)"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "commits 3b165a255, 712c811a8, 8d4850583 on main (landed by the robot 21 Dec 2026)"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "no screen change: existing R-555 off states (join page 'Pay at the desk'; Today 'Make them members when they come in and pay.')",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "CI run 50841332042 green on land/join-pay-off 3bb6d6198 (Panel Worker tests incl. the R-1113 pin test); switches.test.mjs 11 of 11 alone on the laptop; live read after the deploy goes in G7"
+    },
+    "G7_delivered": {
+      "done": true,
+      "evidence": "panel deployed from main aeae53898 (tag deploy-panel-20261221T162530Z, Worker version 8cde39d6); live read 2026-12-21 16:26:19 UTC: GET /api/switches {gymPages:false, joinPay:false, aiCharge:true, pageAi:false}; POST /api/self-join/pay-info {online:false}; join page says 'Pay at the gym desk.'"
+    }
   },
   "escapes": []
 }
