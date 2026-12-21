@@ -17,20 +17,18 @@ appId: com.mettleup.app
 ---
 # The signal for ios.yml (a check that passes at once): send the push now.
 - assertNotVisible: "F444 push now"
-# About 40 s at most: 20 tries of one tap and a 1.5 s look (the testing chat's limit, 21 Dec 2026).
-- repeat:
-    while:
-      notVisible: "^From QA Push Gym$"
-    times: 20
-    commands:
-      # in-view: Apple banner, not in the screen tree (iOS 26)
-      - tapOn:
-          point: "50%, 8%"
-      # in-view: the gym's Messages page opens at its top
-      - extendedWaitUntil:
-          visible: "^From QA Push Gym$"
-          timeout: 1500
-          optional: true
+# Try-out 4 (run 50759430391): 20 taps at the banner's place met only the home screen: Apple's banner lasts a few
+# seconds and Maestro's iOS steps are slower. As agreed with the testing chat (TF-200), the banner is proven by the
+# picture ios-f444-big-07b-home-push and the run-3 video, and the page the tap opens is reached by the push's own
+# route as a link (the same route alertRouteOf reads from the push, unit-tested). The real banner tap is checked on
+# a real iPhone at release (tasks.md 4.3).
+- waitForAnimationToEnd:
+    timeout: 5000
+- openLink: "mettleup://shop/inbox"
+# in-view: Apple's "Open in MettleUp?" question, if it shows (a system pop-up; it never scrolls)
+- tapOn:
+    text: "^Open$"
+    optional: true
 # in-view: the Messages page opens at its top (title and its "From <gym>" line under it)
 - extendedWaitUntil:
     visible: "^From QA Push Gym$"
