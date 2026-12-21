@@ -81,7 +81,9 @@
   //                      scans then go to Play); in-app browsers (WhatsApp, Instagram) keep the gym page either way.
   //                      R-1080 F398: waits for R-1085 (gym-links-open-the-app task 6.7): the live app-link files must
   //                      be proven first, or members who already have the app lose the gym on a QR scan.
-  //   JOIN_PAY           "live" offers pay online on the join page (joinPay.js). Off: owner's hold until the payment sweep passes.
+  //   JOIN_PAY           "live" offers pay online on the join page (joinPay.js). OFF since R-1113 (owner, 21 Dec 2026 19:40 IST,
+  //                      "Yes, desk only"): a plain UPI "I have paid" is not proof, so members pay at the desk until the
+  //                      pay-to-join fix (openspec/changes/pay-to-join-safe, F429-F432) ships. It also holds online renewal (renewPay.js).
   //   PAY_LIVE           "on" = real money; anything else = test mode (pay.js payMode). Off.
   //   PAY_OAUTH_RAZORPAY, PAY_OAUTH_CASHFREE  "on" shows "Connect <company>" (needs the partner secrets). Off.
   //   AI_CREDITS_CHARGE  "on" takes members' AI answers from the gym's AI credits (questionCredits.js). On (owner's pick, R-555).
@@ -103,7 +105,7 @@
     "GYM_PAGES": "off",
     "JOIN_LINK_PLAY": "off",
     "PAGE_AI": "off",
-    "JOIN_PAY": "live",
+    "JOIN_PAY": "off",
     "PAY_LIVE": "off",
     "PAY_OAUTH_RAZORPAY": "off",
     "PAY_OAUTH_CASHFREE": "off",

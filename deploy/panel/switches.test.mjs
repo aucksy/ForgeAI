@@ -57,6 +57,17 @@ test('PAGE_AI only "live", and only with GYM_PAGES live: GET /api/switches says 
 });
 
 // R-555: join payments (held by the owner) and AI credits charging, each told to the admin app on its own.
+// R-1113 slice 0 (owner, 21 Dec 2026 19:40 IST, "Yes, desk only"): online payment at join is OFF until F429-F432 ship.
+// The join page then says "Pay at the gym desk.", offers no UPI or company link, and online renewal is held too.
+test('R-1113 slice 0: wrangler.jsonc keeps JOIN_PAY "off" (desk only) until the pay-to-join fix ships', () => {
+  const wr = readFileSync(new URL('./wrangler.jsonc', import.meta.url), 'utf8');
+  assert.match(wr, /"JOIN_PAY": "off"/);
+  assert.doesNotMatch(wr, /"JOIN_PAY": "live"/);
+  const vars = { JOIN_PAY: (/"JOIN_PAY": "([^"]*)"/.exec(wr) || [])[1] };
+  assert.equal(joinPayOpen(vars), false);
+  assert.match(selfJoinDesc({ gymName: 'Shakti Gym' }, vars), /Pay at the gym desk\.$/);
+});
+
 test('JOIN_PAY only "live" and AI_CREDITS_CHARGE only "on": GET /api/switches says each one alone', async () => {
   for (const v of [undefined, '', 'off', 'on', 'LIVE', true]) assert.equal(joinPayOpen({ JOIN_PAY: v }), false, String(v));
   assert.equal(joinPayOpen({ JOIN_PAY: 'live' }), true);
