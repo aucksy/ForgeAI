@@ -126,4 +126,4 @@ Nothing a user sees goes away. "Start routine" stays on a new routine, as the se
 - Critic review: goldfish-critic, 21 Dec 2026, 4 A + 8 B + 5 C; 15 fixed in the plan, 2 accepted with a reason (review.md)
 - Preview: yes: members see new words and buttons in the Android app
 - No new design: no new screen or layout; one message block on an existing waiting view, one extra button, a key bar the system draws, words
-- Owner yes: (waiting for the owner summary)
+- Owner yes: "Yes, both A" (21 Dec 2026 20:22 IST; relayed by the managing chat local_639948dd). Q1 = A (network limit 60 an hour, no per-install count). Q2 = A (R-850 slice 1 only).
