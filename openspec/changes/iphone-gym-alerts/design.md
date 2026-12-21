@@ -77,7 +77,8 @@
   Apple adds "Apple's push service carries pop-ups from your gym to iPhones, showing the gym's name and the message.";
   "What changed" adds "Pop-ups from your gym now reach iPhones too, if you turn on "Messages from my gym" and allow
   notifications. Apple's push service makes a code for your iPhone and carries the gym's name and message to it, as
-  Google Firebase does on Android."; the Hindi
+  Google Firebase does on Android." (the app's terms sheet, REASK_WORDS.changed, carries a 40-word copy under its
+  per-line cap: "...carries the gym's name and message, as Google does on Android."; build, 21 Dec 2026); the Hindi
   notice gets the same lines in its own style; data-flows.json "member-push-token": platform "Android and iPhone",
   `to` "gym server (member_push_tokens); Google Firebase (Android) or Apple (iPhone) makes the code", and a source
   link to Apple's push privacy page. When F444 ships in the same app release as 1b, these lines join 1b's notice
@@ -126,7 +127,7 @@ Styled by Gemini (member-words, 18 Dec 2026); every line changed from the draft;
 
 User states covered: iPhone member who allows, says no, allowed rest alerts before, turns "Messages from my gym" on
 later, switches it off, leaves the gym, app open, app closed, address gone; Android member (unchanged); gym owner,
-staff and trainer (the other side); key missing on the server.
+staff and trainer (the panel's view); key missing on the server.
 
 ## Who sees what
 
@@ -166,6 +167,8 @@ service, Apple shows the pop-up from `aps.alert`, no background job. Same moment
   on iPhone that page shows only `GymMessagesSwitch` and the existing `NOT_ON_IPHONE_YET` line (gym and workout
   reminders stay Android-only: shop/gymReminders.ts:80). Help and in-app pointers to Settings, then Reminders, stay
   true on both phones.
+  Build (iPhone try-out 1, 21 Dec 2026): the row's line under "Reminders" on iPhone reads "Gym messages on" or
+  "Gym messages off" (settingsLines.ts gymMessagesLine), never Android's "Reminders off".
 - R2 Address clean-up on iPhone (critic A1): `startPushTokenSync` runs on iPhone too (noticeTaskSync.ts:52-56 split:
   the background task stays Android-only; the token sync, which removes the address when the switch turns off, runs
   on both). `getReady` (pushToken.ts:54-61) registers the background push task on Android only.
