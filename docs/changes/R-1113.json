@@ -1,0 +1,44 @@
+{
+  "id": "R-1113",
+  "title": "Online payment at join is off: new members pay at the desk until pay to join is safe (slice 0)",
+  "lane": "full",
+  "family": "A self-reported UPI payment ('I have paid') was a state the desk could approve, so a member who never paid could be made a member (F431); closed by switching the online join payment off until openspec/changes/pay-to-join-safe ships",
+  "findings": [
+    "openspec/changes/join-pay-desk-only",
+    "F431",
+    "openspec/changes/pay-to-join-safe"
+  ],
+  "approved_by": "\"Yes, desk only\" (owner, 21 Dec 2026 19:40 IST, relayed by the launch-blockers chat local_99a603a3; main dbb81cb66)",
+  "status": "active",
+  "session_id": "",
+  "dark": false,
+  "file_boundary": [
+    "deploy/panel/wrangler.jsonc",
+    "deploy/panel/switches.test.mjs",
+    "docs/changes/R-1113.json",
+    "openspec/changes/join-pay-desk-only/proposal.md",
+    "openspec/changes/join-pay-desk-only/tasks.md",
+    "openspec/changes/join-pay-desk-only/specs/join-pay/spec.md"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "shared",
+    "why": "panel Worker setting only: the join page opens the same in the Android and iPhone apps; no app code changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {"done": true, "evidence": "join-pay-desk-only proposal: one switch closes every online join and renewal payment (R-555 off states)"},
+    "G1_design": {"done": true, "evidence": "no new design: existing R-555 off states"},
+    "G2_goldfish": {"done": false, "evidence": ""},
+    "G3_tests_first": {"done": true, "evidence": "deploy/panel/switches.test.mjs: R-1113 pin test and the switch-value test expect off (they fail on main's live)"},
+    "G4_build": {"done": false, "evidence": ""},
+    "G5_review": {"done": false, "evidence": ""},
+    "G6_proven": {"done": false, "evidence": ""},
+    "G7_delivered": {"done": false, "evidence": ""}
+  },
+  "escapes": []
+}

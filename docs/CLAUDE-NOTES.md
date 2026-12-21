@@ -84,6 +84,9 @@ Chat compacts at 40% now; after it, read these notes before saying we never disc
 - His decisions today: "Yes, desk only" (19:40). Sharing switches stay ON (F389, F241; his 5, 12 and 21 Dec words, now on the rows). Open asks: R-808 live (0143, 0145; my pick yes); first-day-fixes yes + Q1 A, Q2 A.
 - Old land/ branches: adm2-gym-details moved to hold/; 8 more refused by the R-1099 pre-push check, handed to the faulty-tests chat.
 
+## R-1122. F463 follow-ups: notes save, test-gym clean-up row - 21 Dec 2026
+- He said (21 Dec 2026, OpenCode F463 chat): "A" to "no notes-save add-on" (OpenCode compacts at 30% for chats opened in D:\Apps; I save a resume note at each milestone, and he can say "save notes" any time). Then "A" to "add the test-gym clean-up to the tracker now, fix it after the backup is proven": done as backlog row F467 (Planned).
+
 ## R-1115. "Yes to all your recommendations" - 21 Dec 2026
 - He said (21 Dec 2026 20:35 IST): "Yes, 1A, 2A" (ios-store-review Gate, main 9ee6cfcfc), then "Yes to all your recommendations". The open recommendations it answered, each in the managing chat's message just before:
   1. Pay to join (pay-to-join-safe): Q1 A (ship "See request" now; the online part with real payments), Q2 A (UPI-only gyms take desk payment only: "Pay by UPI app" and "I have paid" leave the join page for good: his yes to that removal), Q3 A (a quiet bell line "has not paid yet" after 30 minutes, no sound).
@@ -933,3 +936,4 @@ Objective by morning: Android v0.82.0 tagged + submitted to Play; iPhone v0.82.0
 Decision (mine, under that permission): iPhone goes to Apple AS IT STANDS (slice 1: no Plus, no buying, gym screens hidden, sign-in not required per docs/ios/APP-STORE-LISTING.md). R-881 slice 2 (gym journey on iPhone, OQ2 yes) = next version, not tonight.
 Runs: whole phone run 47667618700 (default, 0ec8436ad); journeys started on main. iPhone trial 47663984054. Usage 88% weekly (stop line 95%).
 Still only-him: passwords, captchas, 2FA codes, payments.
+- R-1116 (21 Dec 2026 21:37 IST, managing chat): owner "Yes, deploy it" for the R-808 phone-account Edge Function from main (proof chat local_e03fbc4e: 7/7 checks vs app 0.85.0, no serious find). 0143 + 0145 live 21:19/21:21 IST (8c31ea406). F463 backup live steps are OWNED BY HIS OPENCODE CHAT, not this chat.

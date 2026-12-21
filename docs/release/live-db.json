@@ -9,9 +9,7 @@
   "0102": "no record of it being applied (R-631 member summary stop)",
   "0137": "docs/CLAUDE-NOTES.md: 0134,0135,0137,0138,0141-0145 still not live (0134, 0135 applied later)",
   "0138": "docs/CLAUDE-NOTES.md: 0138 not live: billing check skips a step quietly; billing is off",
-  "0141": "not live (same note)",
-  "0143": "R-808: needs his yes, not applied",
-  "0145": "R-808: needs his yes, not applied"
+  "0141": "not live (same note)"
  },
  "migrations": {
   "0058": "docs/system-map/LIVE-STATE.md 'Whole-system facts (read 2026-11-25)': catalog read shows these files live",
@@ -52,7 +50,13 @@
   "0161": "Proved by 0167 applying cleanly on 19 Dec 2026: 0167 applies only after 0161 (its member_membership swap stops with an error otherwise), so 0161 is live too; the same read shows 0151's steps in the under-18 removal. Gate: openspec/changes/desk-adds-missing-member/proposal.md.",
   "0151": "19 Dec 2026 read-only catalog read (build-1b chat, ~03:10 and ~07:50 IST): 0151's under-18 removal steps (_member_merged_forget, sign-in link) are on the live database.",
   "0168": "His yes \"Yes\" and \"ran it\" (19 Dec 2026, main chat local_3a80703d; he clicked Run in the Supabase SQL editor). Live read 2026-12-19 06:03:09 UTC (11:33:09 IST): public.hq_push_direct_next has the 10-minute wait, anon cannot call it, service_role can. Recorded in openspec/changes/desk-adds-missing-member/proposal.md Gate (build/r1097-desk b31304bf0).",
-  "0169": "His yes \"Yes, 0169 live\" (21 Dec 2026 20:24 IST) and \"do it here\" / \"ran it\" (F463 OpenCode chat); he clicked Run in the Supabase SQL editor with the file from main 4cb7eca80. Live catalog read 2026-12-21 15:24 UTC (20:54 IST): hq_backup_snapshot() and hq_keep_rules_run(timestamptz) proconfig {search_path=public,statement_timeout=55s}; _hq_backup_build() {search_path=public}, body has jsonb_object_agg. Change openspec/changes/f463-backup-in-time, card R-1122."
+  "0169": "His yes \"Yes, 0169 live\" (21 Dec 2026 20:24 IST) and \"do it here\" / \"ran it\" (F463 OpenCode chat); he clicked Run in the Supabase SQL editor with the file from main 4cb7eca80. Live catalog read 2026-12-21 15:24 UTC (20:54 IST): hq_backup_snapshot() and hq_keep_rules_run(timestamptz) proconfig {search_path=public,statement_timeout=55s}; _hq_backup_build() {search_path=public}, body has jsonb_object_agg. Change openspec/changes/f463-backup-in-time, card R-1122.",
+  "0143": "R-808: live 21 Dec 2026 21:19 IST, his yes \"Yes to all your recommendations\" (managing chat); he clicked Run; catalog read 15:50 UTC: 9 functions, 2 tables, 2 triggers, 0 rows. Dormant until the phone-account Edge Function moves to phone_account_open: done 21 Dec 2026 21:40 IST (see functions.phone-account).",
+  "0145": "R-808: live 21 Dec 2026 21:21 IST, same yes; he clicked Run; catalog read 15:51 UTC: _phone_account_code reads phone_backups (falls back to 0123 rule while a number has no row).",
+  "0163": "His yes (15 Dec 2026 ~11:00 IST, onboarding night chat 52546b4b, quoted in docs/CLAUDE-NOTES.md): \"the database changes 0163 and 0164, you can do them. You have my approval.\" Applied ~11:05 IST in the Supabase SQL editor (his personal window). Check then: member_find_gyms and phone_sign_in_find hold _claim_recent_ok. Live read 21 Dec 2026 (R-808 chat): phone_sign_in_find present. Record added late (gap found 21 Dec).",
+  "0164": "His yes (15 Dec 2026 ~11:00 IST, onboarding night chat 52546b4b, quoted in docs/CLAUDE-NOTES.md): \"the database changes 0163 and 0164, you can do them. You have my approval.\" Applied ~11:05 IST in the Supabase SQL editor (his personal window). Check then: member_number_taken exists. Live read 21 Dec 2026 ~21:30 IST (R-808 chat, Database > Functions): member_number_taken(p_proof text) returns jsonb, security definer. Record added late (gap found 21 Dec)."
  },
- "functions": {}
+ "functions": {
+  "phone-account": "R-808: main version (index.ts + steps.ts, calls phone_account_open from 0143) deployed 21 Dec 2026 21:40 IST (16:10 UTC) from the Supabase dashboard code editor, his personal Chrome; files from main 8c31ea406 (unchanged on 89ceba577). Owner yes: \"Yes, deploy it\" (21 Dec 2026 21:37 IST, managing chat, answering \"Deploy the new phone sign-in part for R-808 now?\"). Proof: deployments 1 -> 2; Verify JWT still off; the downloaded live files are byte-identical to main; smoke test POST {\"proof\":\"x\",\"name\":\"A\"} 16:11:41 UTC -> 200 {\"error\":\"BAD_PROOF\"}; log \"[phone-account] refused BAD_PROOF\" (a line only the new code writes). Old 0099 version kept: D:/Apps/ForgeAI/deploy-backups/phone-account-0099-20261221/phone-account.zip. Rollback: secret PHONE_ACCOUNT_ON=off, or redeploy that file."
+ }
 }

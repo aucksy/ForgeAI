@@ -34,6 +34,12 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
   gym talk passed on main (50694557458, 01:33 UTC), on main + 1b panel (50742143291, 07:35 UTC) and on the combined
   1a + 1b app (50655137858). Family fix asked of the testing chat: qa_dispatch.py refuses a name run-device-qa.sh
   does not know, and says which part holds a step.
+- F438 runs cancelled as 'stuck' (PROCESS, about 3.5 h of cloud on 2 runs, no owner time): try-out 50747989840 and
+  partial run 50792008938 on lab/f438-routines-first were cancelled at about 15:30 UTC, because 'Run the workout QA
+  on an emulator' had run 3.5 h. They were not stuck: parts finished every few minutes until 15:27-15:28 (part log
+  times in the qa-out zips); the last steps (ulookd, uatr917a) had started 2-3 min before the cancel, and their last
+  pictures show normal screens. Stage fix: judge 'stuck' by the newest part's finish time (the part-*.log times or
+  timeline.txt), never by the step's age.
 
 ## 21 Dec 2026: cloud slots full; journeys first, testing chat (R-1099)
 - Stuck runs: all 40 cloud job slots were full and phone rounds waited about 3 hours for a slot. Owner order: F438 and

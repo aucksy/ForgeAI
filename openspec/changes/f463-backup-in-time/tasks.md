@@ -69,7 +69,11 @@ watch limit, tests), docs. Nothing heavy on the laptop: CI runs the database job
   shows statement_timeout=55s on the first two only; `select prosrc ~ 'jsonb_object_agg' from pg_proc where proname = '_hq_backup_build'`
   is true. Add the line to docs/qa/live-db-changes.txt and "0169" to docs/release/live-db.json the same hour, straight
   to main.
-- [ ] 5.2 Only after 5.1: his yes for the HQ deploy. From a fresh worktree of origin/main with this change landed,
+- [x] 5.2 DONE 21 Dec 2026 ~21:06 IST (15:36 UTC): his yes "Yes, HQ deploy too" (20:32 IST). From main 851f3c58a,
+  deploy/hq `npx wrangler@4.172.1 deploy`: gate PASS, tag deploy-hq-20261221T153553Z, forgeai-hq version
+  d50514e1-924b-44dd-a058-fa17047b148a (only HQ code change since 13 Dec: this one; shared help-article words ride along).
+  Live read 15:37 UTC of /backup/status: {"setUp":true,"lastRunOk":false,"lastGoodAt":"2026-12-17T21:30:14.511Z","fresh":false}
+  (tonight decides). Was: Only after 5.1: his yes for the HQ deploy. From a fresh worktree of origin/main with this change landed,
   deploy/hq: `npx wrangler deploy` (the deploy gate tags it). Proof: the version id.
 - [ ] 5.3 Tonight's 03:00 IST run (21:30 UTC). Never a hand run after 18:30 UTC (bucket lock). Live read of
   https://hq.mettleup.fit/backup/status after 21:31 UTC: lastRunOk true, lastGoodAt from that run; KV status readMs and
@@ -86,3 +90,13 @@ watch limit, tests), docs. Nothing heavy on the laptop: CI runs the database job
   dated reads); then archive.
 
 ## Open from build
+
+## Resume note (21 Dec 2026 ~21:20 IST, OpenCode chat, before a compact)
+
+- Owner rule for this work: this OpenCode chat owns ALL of F463 ("do it here", 21 Dec). Worktree D:/Apps/ForgeAI/wt-f463-backup (detached at origin/main; never edit D:/Apps/ForgeAI/Codebase). Card R-1122 (gates G0-G6 done with evidence; G7 after the live night and the drill).
+- Cause PROVEN (Supabase Postgres log, 20 Dec 21:30:25 UTC: 57014 on the Data API call of hq_backup_snapshot). Fix landed 951297683 (CI 50827286969 green).
+- LIVE: 0169 applied 20:53 IST (he clicked Run; catalog read 15:24 UTC; recorded in docs/qa/live-db-changes.txt and docs/release/live-db.json). HQ deployed 15:36 UTC, version d50514e1, tag deploy-hq-20261221T153553Z.
+- Waiting: tonight's run 21 Dec 21:30 UTC (03:00 IST 22 Dec). OpenCode automation aut_2993fff22001U0Judpn6JEoxIo reads https://hq.mettleup.fit/backup/status at 21:40 UTC and sends the result to this chat. Never run a copy by hand after 18:30 UTC (bucket lock).
+- Next on a good night: 5.3 (KV status via `npx.cmd -y wrangler@4.172.1 kv key get --binding BACKUP --remote status` from deploy/hq; R2 meta via a node script with BACKUP_R2_* from D:/Brain/tools/keys/key-drop.ps1 -Get, never printed; HQ log line "[hq-cron] keep-for clean-up done"), then 5.4 restore drill (staging mettleup-staging, Mumbai; psql is NOT installed on the laptop), 5.5 issue #1 (the watch closes it; add a comment), 5.6 fresh verify + archive, card G7, tracker F463 to Done.
+- Browser: his personal Chrome window is browser "chrome-this-computer-2" (pahuja.aakash108); simpleapps108 is "chrome-this-computer". Supabase SQL editor: open /sql/new?content=<urlencoded SQL> (typing into the editor hangs the tab); he clicks Run for any change; a read-only SELECT I may run.
+- DECIDED 21 Dec (his "A"): the test-gym clean-up (100 a night, gyms 1,108 -> 1,452 in two nights) is backlog row F467 (Planned), started only after F463 is proven. Notes save: no add-on (his "A"). Morning yes list (misses-log.md): critic "cost at real size" question; session-start hook lists open "Outage:" issues. Follow-ups: B1 test (/backup/status after a failed night with error text).

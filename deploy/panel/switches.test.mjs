@@ -57,6 +57,17 @@ test('PAGE_AI only "live", and only with GYM_PAGES live: GET /api/switches says 
 });
 
 // R-555: join payments (held by the owner) and AI credits charging, each told to the admin app on its own.
+// R-1113 slice 0 (owner, 21 Dec 2026 19:40 IST, "Yes, desk only"): online payment at join is OFF until F429-F432 ship.
+// The join page then says "Pay at the gym desk.", offers no UPI or company link, and online renewal is held too.
+test('R-1113 slice 0: wrangler.jsonc keeps JOIN_PAY "off" (desk only) until the pay-to-join fix ships', () => {
+  const wr = readFileSync(new URL('./wrangler.jsonc', import.meta.url), 'utf8');
+  assert.match(wr, /"JOIN_PAY": "off"/);
+  assert.doesNotMatch(wr, /"JOIN_PAY": "live"/);
+  const vars = { JOIN_PAY: (/"JOIN_PAY": "([^"]*)"/.exec(wr) || [])[1] };
+  assert.equal(joinPayOpen(vars), false);
+  assert.match(selfJoinDesc({ gymName: 'Shakti Gym' }, vars), /Pay at the gym desk\.$/);
+});
+
 test('JOIN_PAY only "live" and AI_CREDITS_CHARGE only "on": GET /api/switches says each one alone', async () => {
   for (const v of [undefined, '', 'off', 'on', 'LIVE', true]) assert.equal(joinPayOpen({ JOIN_PAY: v }), false, String(v));
   assert.equal(joinPayOpen({ JOIN_PAY: 'live' }), true);
@@ -109,7 +120,7 @@ test('wrangler.jsonc names every switch with its value today, and has no keep_va
   assert.doesNotMatch(raw, /"keep_vars"/);
   assert.match(raw, /SWITCHES CHANGE IN THIS FILE, NOT IN THE CLOUDFLARE DASHBOARD/);
   const vars = JSON.parse(/"vars": (\{[^}]*\})/.exec(raw)[1]);
-  assert.equal(vars.JOIN_PAY, 'live', 'R-625 (25 Nov 2026): the owner made join payments live; PAY_LIVE stays off');
+  assert.equal(vars.JOIN_PAY, 'off', 'R-1113 (21 Dec 2026 19:40 IST, "Yes, desk only"): join payments off until F429-F432 ship (was live since R-625)');
   assert.equal(vars.GYM_PAGES, 'off');
   assert.equal(vars.PAGE_AI, 'off', 'F208: the AI helper chat waits for the owner');
   assert.equal(vars.PAY_LIVE, 'off');
@@ -119,8 +130,9 @@ test('wrangler.jsonc names every switch with its value today, and has no keep_va
   assert.equal(vars.JOIN_HOST, '');
   assert.equal(vars.MOVE, 'on');
   assert.equal(vars.LANDING, 'live');
-  // What the admin app is told with exactly these vars: nothing held is shown; members' AI answers are charged.
-  assert.deepEqual(JSON.parse(JSON.stringify({ gymPages: gymPagesOpen(vars), joinPay: joinPayOpen(vars), aiCharge: aiChargeOn(vars) })), { gymPages: false, joinPay: true, aiCharge: true });
+  // What the admin app is told with exactly these vars: nothing held is shown (join payments are held: R-1113,
+  // "Yes, desk only"); members' AI answers are charged.
+  assert.deepEqual(JSON.parse(JSON.stringify({ gymPages: gymPagesOpen(vars), joinPay: joinPayOpen(vars), aiCharge: aiChargeOn(vars) })), { gymPages: false, joinPay: false, aiCharge: true });
   // No secret is ever a plain var.
   for (const k of Object.keys(vars)) assert.doesNotMatch(k, /KEY|SECRET|TOKEN/, k);
 });
