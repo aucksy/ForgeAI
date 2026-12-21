@@ -65,6 +65,13 @@ Chat compacts at 40% now; after it, read these notes before saying we never disc
   the same turn.
 - He said: the main chat decides; never pass other chats' questions or tasks to him. Designs = real cloud pictures (hard rule).
 
+## State (launch-check / managing chat local_639948dd, 21 Dec 2026 ~20:30 IST) - read before saying we never discussed something
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Role (his words 21 Dec): managing agent for launch fixes in nested chats; the faulty-tests chat (local_16e560bc) owns the order of every cloud run, land/ merge and deploy (its SLOT/GO rule; freeze on gate files until the launch release). Queue 14:20 UTC: tf191-qr-prompt, JOIN_PAY off, its test batch, 1a + 1b app, F438, F444, F396/F443, then pay-to-join-safe, first-day-fixes (after 1a), ios-store-blockers (after F438). F463 backup runs in his open-code app.
+- Nested chats: ios-store-blockers local_919b04cc (F464, T155, F356 added), pay-to-join-safe local_02670cd8 (slice 0 JOIN_PAY off = his "Yes, desk only" 19:40 IST), first-day-fixes local_f8f22b6b (plan ready on main: openspec/changes/first-day-fixes, owner summary + 2 questions waiting for his yes).
+- His decisions today: "Yes, desk only" (19:40). Sharing switches stay ON (F389, F241; his 5, 12 and 21 Dec words, now on the rows). Open asks: R-808 live (0143, 0145; my pick yes); first-day-fixes yes + Q1 A, Q2 A.
+- Old land/ branches: adm2-gym-details moved to hold/; 8 more refused by the R-1099 pre-push check, handed to the faulty-tests chat.
+
 ## R-1113. Pay to join: desk only until the fix ships; launch-fix chats - 21 Dec 2026
 - He said (21 Dec 2026, 19:40 IST): "Yes, desk only" (answer to: switch off online payment at join until F429-F432 are fixed).
 - Before that (same evening): "act as the Managing agent and start fixing other issues in nested chats ... coordinate with the faulty tests chat ... no time wasted in Cloud runs". Done: chats ios-store-blockers (F464, T155), pay-to-join-safe (F429-F432), first-day-fixes (F394, I22, F420, G27, F465, R-850) started under the launch-check chat; plan only; every cloud run waits for the faulty-tests chat's go.
