@@ -219,9 +219,16 @@ def soften_text(text: str, label_prefix: str = "", changed_lines=()) -> tuple[st
         p = " " * dash
         body = [" " * (dash + 6) + lines[first][dash:]] + [(" " * 6 + ln) if ln.strip() else ln
                                                             for ln in lines[first + 1:last + 1]]
-        block = pre + [p + COUNT, p + "- runFlow:", p + "    when:", p + "      true: ${output.tw <= 3}",
-                       p + "    label: " + _quote(label), p + "    optional: true", p + "    commands:"] + body + \
-            [p + "      " + RESET]
+        # F438 (21 Dec 2026, uatf194b and uatr401 green while real steps were skipped): the old count went up BEFORE
+        # each step and came down only after it, so 4 nested sub-flow steps still running counted as "3 misses in a
+        # row" and the 4th level skipped real steps. Now each step has its own done-flag; the miss count changes only
+        # AFTER the step: done -> 0, missed or skipped -> +1. A step still running never counts.
+        key = "s_" + re.sub(r"\W", "_", f"{label_prefix}{t}")
+        block = pre + [p + "- evalScript: ${output.%s = 0}" % key, p + "- runFlow:", p + "    when:",
+                       p + "      true: ${output.tw <= 3}", p + "    label: " + _quote(label), p + "    optional: true",
+                       p + "    commands:"] + body + \
+            [p + "      - evalScript: ${output.%s = 1}" % key,
+             p + "- evalScript: ${output.tw = (1 - output.%s) * ((output.tw || 0) + 1)}" % key]
         edits[first] = (last, block)
         flat = " ".join(x.strip() for x in lines[first:last + 1] if x.strip())
         steps.append({"label": label, "line": first + 1, "end_line": last + 1, "section": cur["n"],
