@@ -42,7 +42,8 @@
     "openspec/changes/first-day-fixes/design.md",
     "openspec/changes/first-day-fixes/proposal.md",
     "openspec/changes/first-day-fixes/specs/first-day/spec.md",
-    "openspec/changes/first-day-fixes/tasks.md"
+    "openspec/changes/first-day-fixes/tasks.md",
+    "scripts/ci/whole-run-allowlist.json"
   ],
   "screens": [
     "Routine editor (new routine)",

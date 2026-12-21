@@ -32,7 +32,8 @@ export interface CheckStatus {
 }
 
 /** Why a start was refused (the Worker's error words; NOT_AVAILABLE = this check is not switched on yet). */
-export type CheckProblem = 'BAD_PHONE' | 'TOO_SOON' | 'TOO_MANY' | 'NOT_AVAILABLE' | 'OFFLINE' | 'TRY_AGAIN';
+// BUSY_HERE (F465, 21 Dec 2026): 60 verify starts an hour came from this network (a busy gym Wi-Fi), not this number.
+export type CheckProblem = 'BAD_PHONE' | 'TOO_SOON' | 'TOO_MANY' | 'BUSY_HERE' | 'NOT_AVAILABLE' | 'OFFLINE' | 'TRY_AGAIN';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -71,6 +72,7 @@ export function checkProblemFrom(status: number, raw: unknown): CheckProblem {
   if (e === 'BAD_PHONE') return 'BAD_PHONE';
   if (e === 'TOO_SOON') return 'TOO_SOON';
   if (e === 'TOO_MANY') return 'TOO_MANY';
+  if (e === 'BUSY_HERE') return 'BUSY_HERE';
   if (e === 'NOT_AVAILABLE' || e === 'BAD_REQUEST' || status === 404 || status === 503) return 'NOT_AVAILABLE';
   return 'TRY_AGAIN';
 }
@@ -218,6 +220,8 @@ export function checkProblemWords(p: CheckProblem): string {
       return 'You asked a moment ago. Wait a minute, then try again.';
     case 'TOO_MANY':
       return 'This number was tried too many times today. Try again tomorrow.';
+    case 'BUSY_HERE':
+      return 'Too many people tried to verify on this network in the last hour. Switch to mobile data and try again, or wait a few minutes.';
     case 'NOT_AVAILABLE':
       return 'Finding your gym by number is not open yet. Ask your gym for its 6-letter code and type it on the Gym tab.';
     case 'OFFLINE':

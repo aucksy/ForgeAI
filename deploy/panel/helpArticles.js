@@ -747,7 +747,7 @@ export const ALL_HELP_ARTICLES = [
       '1. Open the Workout tab and tap "New routine". ' +
       '2. Type the routine name, tap "Add exercise" and pick exercises. ' +
       '3. For each exercise, set the "Sets", "Rep min" and "Rep max". You can add "Warm-up sets", a rest time, a note, or "Superset with next". ' +
-      '4. Tap "Start routine" to begin. ' +
+      '4. Your changes save as you go. On a new routine, tap "Save routine" to go back to the Workout tab, or tap "Start routine" to start a workout now. ' +
       'Tap a routine on the Workout tab to see it; "Edit routine" changes it. ' +
       'The Up next card shows your next routine. Tap "See exercises" to check it before you tap Start. ' +
       'The ⋯ menu on a routine can share it, move it to a folder, or delete it.',

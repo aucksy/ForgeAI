@@ -1,0 +1,128 @@
+# Part UAT, F420 (owner test 17 Dec 2026; first-day-fixes, tasks.md 7.3): a new routine shows "Save routine" first.
+# Types: negative (a new routine with no exercises: "Save routine" and "Start routine" are both greyed), happy path
+# ("New routine" -> one exercise -> "Save routine" is the main button with "Start routine" under it -> the tap goes
+# back to the Workout tab and the routine is listed), regression (an existing routine's editor still shows only
+# "Start routine"). Pictures f420-*.png. Starts from a fresh install with the demo (gate-demo.yaml), so it runs alone.
+appId: com.mettleup.app
+---
+- runFlow: gate-demo.yaml
+- tapOn:
+    text: "^Workout$"
+    index: 0
+# ---------------------------------------------------------------- a new routine, empty
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^New routine$"
+- tapOn: "^New routine$"
+# in-view: either the folder picker sheet or the top of the editor just opened.
+- extendedWaitUntil:
+    visible: 'Where should the routine go\?|^Edit routine$'
+    timeout: 10000
+# in-view: the folder picker sheet just opened over the page and does not scroll
+- runFlow:
+    when:
+      visible: 'Where should the routine go\?'
+    commands:
+      # in-view: the folder picker is a sheet over the page, so its rows never scroll away
+      - tapOn:
+          text: "^My routines.*"
+          index: 0
+# in-view: the routine editor's title is the top of the page just opened.
+- extendedWaitUntil:
+    visible: "^Edit routine$"
+    timeout: 15000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Save routine$"
+# Negative: with no exercises both buttons are greyed, and "Start routine" sits under "Save routine".
+# in-view: sub-find just above centred Save routine, the button this check reads
+- assertVisible:
+    id: "routines-save-routine"
+    enabled: false
+# in-view: Start routine sits right under the centred Save routine, both on screen
+- assertVisible:
+    id: "routines-start-routine"
+    enabled: false
+    below:
+      id: "routines-save-routine"
+- takeScreenshot: f420-01-new-routine-empty
+# ---------------------------------------------------------------- happy path: one exercise, then Save routine
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Add exercise$"
+- tapOn: "^Add exercise$"
+# in-view: the search box is the top of the picker page just opened.
+- extendedWaitUntil:
+    visible: "Search exercises"
+    timeout: 20000
+- tapOn: "Search exercises"
+- inputText: " Leg Extension"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Add Leg Extension$"
+- tapOn:
+    text: "^Add Leg Extension$"
+    index: 0
+# in-view: the editor is back on top with the one exercise just added.
+- extendedWaitUntil:
+    visible: "^Edit routine$"
+    timeout: 15000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Save routine$"
+# in-view: sub-find just above centred Save routine, the button this check reads
+- assertVisible:
+    id: "routines-save-routine"
+    enabled: true
+# in-view: Start routine sits right under the centred Save routine, both on screen
+- assertVisible:
+    id: "routines-start-routine"
+    enabled: true
+    below:
+      id: "routines-save-routine"
+- takeScreenshot: f420-02-new-routine-save-first
+# in-view: sub-find centred Save routine and the checks after it never scroll
+- tapOn:
+    id: "routines-save-routine"
+# in-view: the Workout tab opens at its top after the save.
+- extendedWaitUntil:
+    visible: "Start empty workout"
+    timeout: 20000
+- assertNotVisible: "^Edit routine$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Start routine New routine"
+- takeScreenshot: f420-03-saved-on-workout-tab
+# ---------------------------------------------------------------- regression: an existing routine is unchanged
+# Back to the Workout tab's top first, so the downward look for the demo's Push Day A starts above it.
+- runFlow: sub-uat-r721-top.yaml
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Push Day A$"
+- tapOn: "^Push Day A$"
+# in-view: the routine's preview page opened at its top; its Edit button sits below the exercises.
+- extendedWaitUntil:
+    visible: "^Edit routine$"
+    timeout: 20000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Edit routine$"
+- tapOn: "^Edit routine$"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Start routine$"
+# in-view: sub-find just above centred Start routine, the button this check reads
+- assertVisible:
+    id: "routines-start-routine"
+- assertNotVisible:
+    id: "routines-save-routine"
+- takeScreenshot: f420-04-existing-routine-start-only

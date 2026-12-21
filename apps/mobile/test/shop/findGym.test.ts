@@ -46,6 +46,15 @@ describe('the WhatsApp check', () => {
     expect(checkProblemFrom(500, {})).toBe('TRY_AGAIN');
     expect(checkProblemWords('NOT_AVAILABLE')).toMatch(/^Finding your gym by number is not open yet\. /);
   });
+  it('F465: a busy network (61st verify start in an hour from one gym Wi-Fi) has its own words', () => {
+    expect(checkProblemFrom(429, { error: 'BUSY_HERE' })).toBe('BUSY_HERE');
+    expect(checkProblemWords('BUSY_HERE')).toBe(
+      'Too many people tried to verify on this network in the last hour. Switch to mobile data and try again, or wait a few minutes.',
+    );
+    // Negative: the per-number limit keeps its words.
+    expect(checkProblemFrom(429, { error: 'TOO_MANY' })).toBe('TOO_MANY');
+    expect(checkProblemWords('TOO_MANY')).toBe('This number was tried too many times today. Try again tomorrow.');
+  });
   it('the WhatsApp link and the number', () => {
     expect(whatsAppLink({ waNumber: '919000099999', waText: 'MettleUp code 1 & 2' })).toBe('https://wa.me/919000099999?text=MettleUp%20code%201%20%26%202');
     expect(showWaNumber('919000099999')).toBe('+91 90000 99999');
@@ -107,7 +116,7 @@ describe('R-1060 found, not found (approved prototype; D24 removals)', () => {
     const all = [
       ...(Object.values(FIND_GYM) as unknown[]).filter((v): v is string => typeof v === 'string'),
       FIND_GYM.noneBody('98765 43210'),
-      ...(['BAD_PHONE', 'TOO_SOON', 'TOO_MANY', 'NOT_AVAILABLE', 'OFFLINE', 'TRY_AGAIN'] as const).map(checkProblemWords),
+      ...(['BAD_PHONE', 'TOO_SOON', 'TOO_MANY', 'BUSY_HERE', 'NOT_AVAILABLE', 'OFFLINE', 'TRY_AGAIN'] as const).map(checkProblemWords),
     ].join(' ');
     for (const b of BANNED_MEMBER_WORDS) expect(b.re.test(all), b.word).toBe(false);
   });

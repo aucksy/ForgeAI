@@ -58,6 +58,7 @@ import { getTrackerExercisesByIds } from '@/tracker/db/exerciseInfo';
 import { getExerciseRestSecs } from '@/tracker/db/exercisePrefs';
 import { hasReps, type LogType } from '@/tracker/engine/logTypes';
 import { routineUsualRest } from '@/tracker/lib/restButton';
+import { forgetNewRoutine, isNewRoutine, looksNew, markNewRoutine, saveNewRoutine } from '@/tracker/lib/routineNew';
 import { alternativesFor, type Alternative } from '@/tracker/plans/builder';
 import { ROUTINE_NAME_MAX } from '@/tracker/plans/routineFile';
 import {
@@ -130,6 +131,12 @@ export default function RoutineEditorScreen() {
   });
   /** Notes being typed, by routine row (saved when the field is left). */
   const [notes, setNotes] = useState<Record<string, string>>({});
+  /** F420: a routine just made by "New routine" shows "Save routine" first (routineNew.ts). */
+  const [isNew, setIsNew] = useState(false);
+  const [savingNew, setSavingNew] = useState(false);
+  /** F420: saves still running, and whether the latest one failed ("Save routine" waits for them). */
+  const pendingSaves = useRef(new Set<Promise<void>>());
+  const lastSaveFailed = useRef(false);
   // Seed the name field once per routine id — refocus (e.g. returning from
   // Add-exercise) must NOT clobber an in-progress, not-yet-committed rename.
   // Keyed by id so a duplicate (router.replace to a new id) reseeds correctly.
@@ -146,6 +153,9 @@ export default function RoutineEditorScreen() {
             setName(r.name);
             seededId.current = r.id;
           }
+          // F420: the mark survives going to "Add exercise" and back (same app run).
+          if (r && looksNew(r)) markNewRoutine(r.id);
+          setIsNew(r ? isNewRoutine(r.id) : false);
           setLoading(false);
           setLoadFailed(false);
           if (r) {
@@ -213,7 +223,18 @@ export default function RoutineEditorScreen() {
   /** RP-15: run a save; a failure says so and keeps the change on screen, with Try again. */
   const save = (job: () => Promise<void>): void => {
     setSaveError(null);
-    job().catch(() => setSaveError({ retry: () => save(job) }));
+    // F420: "Save routine" waits for every save still running and stays when the latest one failed.
+    const run = job().then(
+      () => {
+        lastSaveFailed.current = false;
+      },
+      () => {
+        lastSaveFailed.current = true;
+        setSaveError({ retry: () => save(job) });
+      },
+    );
+    pendingSaves.current.add(run);
+    void run.finally(() => pendingSaves.current.delete(run));
   };
 
   // RP-24: a rename still in the field is saved however the editor is left (back gesture,
@@ -225,6 +246,8 @@ export default function RoutineEditorScreen() {
       const { typed, saved } = pendingName.current;
       const trimmed = typed.trim();
       if (id && saved != null && trimmed && trimmed !== saved) void updateRoutine(id, { name: trimmed }).catch(() => undefined);
+      // F420: every way out (Back, swipe-back, Android Back, Start) forgets the "new" mark; each change is saved.
+      if (id) forgetNewRoutine(id);
     },
     [id],
   );
@@ -251,6 +274,35 @@ export default function RoutineEditorScreen() {
       save(() => updateRoutine(id, { name: trimmed }));
     }
     if (trimmed !== name) setName(trimmed);
+  };
+
+  /** A typed note is saved when its field is left, and by "Save routine" (F420). */
+  const commitNote = (peId: string): void => {
+    const pe = routine?.exercises.find((x) => x.id === peId);
+    const typed = notes[peId];
+    if (!pe || typed == null || typed.trim() === (pe.note ?? '')) return;
+    patchExercise(peId, { note: typed.trim() || null });
+  };
+
+  /** F420: "Save routine" finishes the open edits, waits for the saves, and goes back to the Workout tab. */
+  const onSaveNew = async (): Promise<void> => {
+    if (savingNew) return;
+    setSavingNew(true);
+    try {
+      const outcome = await saveNewRoutine({
+        commitNotes: () => Object.keys(notes).forEach(commitNote),
+        commitName,
+        pending: () => [...pendingSaves.current],
+        failed: () => lastSaveFailed.current,
+        leave: () => {
+          forgetNewRoutine(id);
+          goBack(router, '/workout');
+        },
+      });
+      if (outcome === 'stayed') setSavingNew(false);
+    } catch {
+      setSavingNew(false);
+    }
   };
 
   const onDayType = (dayType: DayType): void => {
@@ -734,11 +786,7 @@ export default function RoutineEditorScreen() {
                   <TextInput
                     value={notes[pe.id] ?? pe.note ?? ''}
                     onChangeText={(t) => setNotes((n) => ({ ...n, [pe.id]: t }))}
-                    onBlur={() => {
-                      const typed = notes[pe.id];
-                      if (typed == null || typed.trim() === (pe.note ?? '')) return;
-                      patchExercise(pe.id, { note: typed.trim() || null });
-                    }}
+                    onBlur={() => commitNote(pe.id)}
                     placeholder="Note (optional)"
                     placeholderTextColor={color.inkFaint}
                     accessibilityLabel={`Note for ${pe.exercise.name}`}
@@ -772,13 +820,55 @@ export default function RoutineEditorScreen() {
           />
 
           <View style={{ gap: space.md, marginTop: space.sm }}>
-            <PrimaryButton
-              label="Start routine"
-              icon="dumbbell"
-              disabled={routine.exercises.length === 0}
-              onPress={() => void onStart()}
-              testID="routines-start-routine"
-            />
+            {isNew ? (
+              <>
+                {/* F420: a new routine is saved first; Start is the second choice. */}
+                <PrimaryButton
+                  label="Save routine"
+                  icon="check"
+                  loading={savingNew}
+                  disabled={routine.exercises.length === 0}
+                  onPress={() => void onSaveNew()}
+                  testID="routines-save-routine"
+                />
+                {/* The quiet second choice, drawn like GhostButton but greyed with no exercises (GhostButton has no
+                    disabled state; the shared ui part stays unchanged, testing chat 21 Dec 2026). */}
+                <Pressable
+                  onPress={() => void onStart()}
+                  disabled={routine.exercises.length === 0}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: routine.exercises.length === 0 }}
+                  testID="routines-start-routine"
+                  style={({ pressed }) => ({
+                    minHeight: 50,
+                    paddingVertical: space.sm,
+                    paddingHorizontal: space.xl,
+                    borderRadius: radius.pill,
+                    borderWidth: 1,
+                    borderColor: color.borderStrong,
+                    backgroundColor: 'rgba(255, 255, 255, 0.03)',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: space.sm,
+                    opacity: routine.exercises.length === 0 ? 0.45 : pressed ? 0.8 : 1,
+                  })}
+                >
+                  <Icon name="dumbbell" size={18} color={color.accent} />
+                  <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink, textAlign: 'center', flexShrink: 1 }}>
+                    Start routine
+                  </Text>
+                </Pressable>
+              </>
+            ) : (
+              <PrimaryButton
+                label="Start routine"
+                icon="dumbbell"
+                disabled={routine.exercises.length === 0}
+                onPress={() => void onStart()}
+                testID="routines-start-routine"
+              />
+            )}
             <InlineError message={startError} />
           </View>
           <BubbleRoom />
