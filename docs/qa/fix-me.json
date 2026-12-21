@@ -1018,6 +1018,25 @@
    "sha": "05771d0373f6e92267df4dbb4a8397999068adb9",
    "green_after": true,
    "why": "uat-r1014-declined: UNKNOWN: wanted text '^No internet\\..*': not on the saved screen, nor after scrolling; the screen shows 'QA Test Gym', 'Pay at the desk', 'Shop', 'My gym', 'Ranking'"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r673-f-easy-week.yaml",
+   "part": "u673",
+   "date": "2026-12-20",
+   "run": 50686961443,
+   "red_run": 50686961443,
+   "sha": "4dd5d41f55cb07e576e6c3d89bf95cf334b1ad5b",
+   "green_after": true,
+   "why": "uat-rel-r673-f-easy-week: UNKNOWN: wanted text '${FIND}': not on the saved screen (no after-failure look); the screen shows 'WORKOUT DURATION', 'Easy week: half the sets, the same we...', 'Barbell Ben"
+  },
+  {
+   "flow": "uat-k2.yaml",
+   "part": null,
+   "date": "2026-12-20",
+   "run": 50686961443,
+   "sha": "4dd5d41f55cb07e576e6c3d89bf95cf334b1ad5b",
+   "green_after": false
   }
  ],
  "nights": [
