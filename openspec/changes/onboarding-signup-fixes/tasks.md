@@ -194,3 +194,5 @@ Build note 20: App bug on the join screen, older than 1a, found by the testing c
   and number stay (same screen, no remount). Both phones (shared code). Scenario "a short offline moment on the join
   screen" (member-signup). Test test/onboarding/joinQuietNetBack.test.ts. SignFirst has no such listener;
   RestoreSignIn already sets its card both ways.
+
+Build note 21: Owner bug, 21 Dec 2026 (main chat order, code yes for a clear bug; no cloud run): simpleapps108 signed in on the Preview app (19:48 IST) and went straight to Workout with no verify. Proven by a read of his own rows: his saved profile has an empty gym name, so D33 treated him as a solo lifter. Root: no join path ever wrote Profile's gym name, and the server copy carries the gym only there. Fix: src/onboarding/gymNameFill.ts (fills an EMPTY Profile gym name from the gym link) called in _layout.tsx on "ready" and on every gym-link change (not in the demo); test/onboarding/gymNameFill.test.ts. His own account never joined a gym after the removal, so his exact case still goes straight in (correct under D33). Not run on this laptop (no test tools installed); it runs in CI with the branch.

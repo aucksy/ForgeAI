@@ -57,6 +57,7 @@ import { BACK_PICK_PATH, backPickWaiting } from '@/onboarding/backPick';
 import { afterSetupPath, findGymPath, takeIphoneCodeLost, takeWelcomeDone } from '@/onboarding/connectGym';
 import { takeImportChosen } from '@/tracker/services/switcher';
 import { applyProvenPhone, deviceProvenDeps } from '@/onboarding/provenPhone';
+import { applyGymName, deviceGymNameDeps } from '@/onboarding/gymNameFill';
 import { hasQaPlanStandIn } from '@/plan/memberPlan';
 import { useGymShop } from '@/shop/gymStore';
 import { claimStartupSheets, resetStartupSheets } from '@/shop/termsTickRun';
@@ -441,6 +442,13 @@ export default function RootLayout() {
     // R-966 G5: never into the demo's profile (the number would go when she leaves the demo); it waits instead.
     if (status !== 'ready' || useOnboarding.getState().demo) return;
     void applyProvenPhone(deviceProvenDeps());
+    // R-1081 owner bug 21 Dec: the gym link's name fills an empty Profile gym name, so the server copy carries the gym
+    // and a sign-in on a new phone opens "Welcome back" with the verify step (D33). Again whenever the link changes.
+    const gymName = (): string | null => useGymShop.getState().link?.gymName ?? null;
+    void applyGymName(deviceGymNameDeps(gymName));
+    return useGymShop.subscribe((s, prev) => {
+      if (s.link?.gymName !== prev.link?.gymName && !useOnboarding.getState().demo) void applyGymName(deviceGymNameDeps(gymName));
+    });
   }, [status]);
   // R-917 / R-912: Play's referrer at EVERY start (welcome or set up), once per run (readPlayReferrer).
   useEffect(() => {

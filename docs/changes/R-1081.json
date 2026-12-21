@@ -60,6 +60,7 @@
     "apps/mobile/qa/uat-rel-r461-plus.yaml",
     "apps/mobile/qa/uat-rel-r917-life.yaml",
     "apps/mobile/qa/uat-rel-r966-referrer.yaml",
+    "apps/mobile/src/app/_layout.tsx",
     "apps/mobile/src/app/find-gym.tsx",
     "apps/mobile/src/app/session/finish.tsx",
     "apps/mobile/src/cloud/qaGoogle.ts",
@@ -72,6 +73,7 @@
     "apps/mobile/src/onboarding/components/WelcomeScreen.tsx",
     "apps/mobile/src/onboarding/gymFirst.ts",
     "apps/mobile/src/onboarding/gymFirstApi.ts",
+    "apps/mobile/src/onboarding/gymNameFill.ts",
     "apps/mobile/src/onboarding/joinQuiet.ts",
     "apps/mobile/src/onboarding/joinVerified.ts",
     "apps/mobile/src/onboarding/pendingGym.ts",
@@ -175,6 +177,7 @@
     "panel sign-in"
   ],
   "neighbour_screens": [
+    "Profile",
     "Settings Your gym",
     "Workout summary"
   ],
