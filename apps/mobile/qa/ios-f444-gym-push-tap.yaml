@@ -7,7 +7,7 @@
 # a text wait can never pass. Now this flow's first step prints "F444 push now"; ios.yml sees that line in this flow's
 # log and sends the push ("QA Push Gym", "The gym is closed on Sunday for a holiday.", route /shop/inbox in the push's
 # `body` dictionary, D3/D9) at once; the flow taps the banner's place (top centre, "50%, 8%": empty home-screen space
-# above the icons when no banner is there) about once a second until the gym's Messages page opens.
+# above the icons when no banner is there) about every 2 s (at most ~40 s) until the gym's Messages page opens.
 # Then the gym's "Messages" page must open (src/shop/InboxScreen.tsx: title "Messages", "From <gym>").
 # The banner's text joins the app name, the title and the message on one line: hence .* on both sides.
 # Pictures ios-f444-${TAG}-*.png. No `env:` default here (trap 22).
@@ -15,12 +15,13 @@ appId: com.mettleup.app
 ---
 # The signal for ios.yml (a check that passes at once): send the push now.
 - assertNotVisible: "F444 push now"
+# About 40 s at most: 20 tries of one tap and a 1.5 s look (the testing chat's limit, 21 Dec 2026).
 - repeat:
     while:
       notVisible: "^Messages$"
-    times: 40
+    times: 20
     commands:
-      # in-view: Apple's banner at the top of the home screen (not in Maestro's screen tree, so tapped by place)
+      # in-view: Apple banner, not in the screen tree (iOS 26)
       - tapOn:
           point: "50%, 8%"
       # in-view: the Messages page opens at its top

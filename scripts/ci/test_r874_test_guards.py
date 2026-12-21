@@ -86,7 +86,10 @@ class TapLint(unittest.TestCase):
         now = T.count([p.read_text(encoding="utf-8") for p in sorted(QA.glob("*.yaml"))])
         base = T.load_baseline()
         self.assertLessEqual(now["point"], base["point"])
-        self.assertLessEqual(now["point"], 14)
+        # 14 -> 15 (testing chat yes, 21 Dec 2026): apps/mobile/qa/ios-f444-gym-push-tap.yaml taps Apple's banner by
+        # place: the banner is outside the app and not in Maestro's screen tree on iOS 26; the flow passes only when
+        # the gym's Messages page opens.
+        self.assertLessEqual(now["point"], 15)
 
 
 class AppKey(unittest.TestCase):
