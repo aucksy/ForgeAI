@@ -14,6 +14,9 @@ describe('Finish sheet in a tight window', () => {
     expect(src).toContain("export const SAVE_ROUTINE_TIGHT = 'Save routine';");
     expect(src).toContain('label={tight && !nothing ? SAVE_ROUTINE_TIGHT : buttonLabel(saveLong, footW, fontScale)}');
   });
+  it('round 2 (run 50686836291): the button is one line in a tight window, so "Save routine" cannot wrap', () => {
+    expect(src).toMatch(/testID="finish-save-routine"[\s\S]{0,400}oneLine=\{tight\}/);
+  });
   it('the full words stay spoken', () => {
     expect(src).toMatch(/testID="finish-save-routine"\s+accessibilityLabel=\{saveLong\}/);
   });

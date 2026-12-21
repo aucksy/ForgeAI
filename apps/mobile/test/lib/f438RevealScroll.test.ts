@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { revealScrollBy } from '@/lib/screenBottom';
+import { revealScrollBy, revealTargetY } from '@/lib/screenBottom';
 import { BIG_TILE_USED, sharedTileWordSize } from '@/tracker/lib/bodyPartCard';
 
 // F438, 1b proof find (20 Dec 2026): with 3 or more routines, the opened "Train by body part" card's hint and 2
@@ -21,6 +21,47 @@ describe('revealScrollBy', () => {
   });
   it('never scrolls up', () => {
     expect(revealScrollBy({ ...view, boxTop: -50, boxBottom: 900 })).toBe(0);
+  });
+});
+
+// F438 build find (21 Dec 2026, owner whole run 50686836291, lab-buttons-link2.xml): at his settings the buttons were
+// still about 25 dp short. A 2nd check, made while the 1st scroll was still moving, added its gap to an out-of-date
+// scroll position. The target is now in page terms, so every check asks for the same end point.
+describe('revealTargetY', () => {
+  // His page (dp): the scrolling part is 647 tall, 24 under the status bar; the opened card sits at 1100-1420 in the page.
+  const his = { boxTop: 1100, boxBottom: 1420, viewHeight: 647, topCover: 24, margin: 12 };
+  it('his case: the target shows the whole card with the margin under it', () => {
+    expect(revealTargetY({ ...his, current: 600 })).toBe(785);
+  });
+  it('his case, mid-scroll: a check made while the page is at 700 asks for the same end point (785), not less', () => {
+    expect(revealTargetY({ ...his, current: 700 })).toBe(785);
+    expect(revealTargetY({ ...his, current: 700 })).toBe(revealTargetY({ ...his, current: 600 }));
+  });
+  it('no scroll once the page is at the target, and never a scroll up', () => {
+    expect(revealTargetY({ ...his, current: 785 })).toBeNull();
+    expect(revealTargetY({ ...his, current: 900 })).toBeNull();
+  });
+  it('a card taller than the window keeps its top below the status bar', () => {
+    expect(revealTargetY({ boxTop: 500, boxBottom: 1400, viewHeight: 647, topCover: 24, margin: 12, current: 0 })).toBe(464);
+  });
+  it('nothing moves before the scrolling part has a height', () => {
+    expect(revealTargetY({ ...his, viewHeight: 0, current: 0 })).toBeNull();
+  });
+});
+
+describe('the page scrolls to the target in page terms', () => {
+  const screen = readFileSync(join(__dirname, '../../src/components/ui/Screen.tsx'), 'utf8');
+  const now = screen.slice(screen.indexOf('const revealNow = useCallback'), screen.indexOf('}, [insets.top, reduced]);'));
+  it('measures the box inside the page content and scrolls to the target itself', () => {
+    expect(now).toContain('getInnerViewRef');
+    expect(now).toContain('node.measureLayout(');
+    expect(now).toContain('revealTargetY({');
+    expect(now).toContain('scrollTo({ y: to,');
+    expect(screen).toContain('scrollH.current = e.nativeEvent.layout.height;');
+  });
+  it('negative: no target built from the moving scroll position plus a screen gap', () => {
+    expect(now).not.toContain('offsetY.current + by');
+    expect(now).not.toContain('measureInWindow');
   });
 });
 

@@ -229,11 +229,14 @@ export function FinishSheet({
       closeLabel="Keep going"
       footer={
         <View style={{ gap: space.sm }} onLayout={(e) => setFootW(Math.round(e.nativeEvent.layout.width))}>
+          {/* TF-189 round 2 (run 50686836291): "Save routine" still wrapped to 2 lines (the button's wide side
+              padding); in a tight window it is one line, so the part that scrolls keeps its room. */}
           {saveChoice ? (
             <PrimaryButton
               label={tight && !nothing ? SAVE_ROUTINE_TIGHT : buttonLabel(saveLong, footW, fontScale)}
               testID="finish-save-routine"
               accessibilityLabel={saveLong}
+              oneLine={tight}
               icon="check"
               loading={saving}
               disabled={nothing || saving}
