@@ -1096,7 +1096,6 @@ export const NO_HELP_SCREENS = {
   'apps/mobile/src/app/+not-found.tsx': 'Shown only for a broken link; it sends the member back into the app.',
   'apps/mobile/src/app/+native-intent.tsx': 'Not a screen: picks which link a shortcut or widget opens; nothing to see or tap.',
   'apps/mobile/src/app/index.tsx': 'Redirect: opens the Workout tab.',
-  'apps/mobile/src/app/qa-watch.tsx': 'Redirect: a test-build link that fakes a missing or paired watch for the watch card pictures (R-1099 F446); goes straight back.',
   'apps/mobile/src/app/qa-update.tsx': 'Redirect: a test-build link for the update screen pictures; opens the Workout tab.',
   'apps/mobile/src/app/qa-sleep.tsx': 'Redirect: a test-build link for the sleep line pictures (R-344); goes straight back.',
   'apps/mobile/src/app/qa-look.tsx': 'Redirect: a test-build link for the gym colour pictures on the light and dark looks; goes straight back.',
