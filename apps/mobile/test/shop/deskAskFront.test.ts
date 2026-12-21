@@ -79,10 +79,11 @@ describe('the card follows the kept answer (keepMembership)', () => {
     await keepMembership('m-1', MEMBER);
     expect(shown()).toBe('Iron Paradise');
     // syncGymReminders saves without quiet.
-    expect(read('shop/gymReminders.ts')).toContain('if (plan.ok) await keepMembership(link.memberId, plan.data);');
+    // TF-121 (208068f51): it keeps the answer the card shows (membershipShown keeps deskAsk), still without quiet.
+    expect(read('shop/gymReminders.ts')).toContain('await keepMembership(link.memberId, shown);');
   });
   it("PlanEndsCard's save first -> the card shows (it saves without quiet)", async () => {
-    expect(read('shop/PlanEndsCard.tsx')).toContain('void keepMembership(memberId, r.data).then(() => refreshGymReminders());');
+    expect(read('shop/PlanEndsCard.tsx')).toContain('void keepMembership(memberId, answer).then(() => refreshGymReminders());');
     await keepMembership('m-1', MEMBER);
     expect(shown()).toBe('Iron Paradise');
   });
