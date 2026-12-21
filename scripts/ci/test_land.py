@@ -312,6 +312,23 @@ class OwedLocksHoldOnlyTheOwner(unittest.TestCase):
     def test_a_longer_card_number_is_not_the_owing_card(self):
         self.assertIsNone(self.hold("R-9281: another card\n"))
 
+    def test_a_journey_branch_is_never_held_only_warned(self):
+        # owner order 20 Dec 2026: nothing holds the onboarding and workout journeys
+        for lock, branch, msgs in (("owed:R-1082", "land/x", "R-1082 1b: desk fix\n"),
+                                   ("owed:R-1081", "land/x", "R-1081 1a: sign-up\n"),
+                                   ("owed:R-1099", "land/x", "R-1099 F438: body parts first\n"),
+                                   ("owed:R-1099", "land/f438-routines", "R-1099: a flow fix\n"),
+                                   ("owed:R-1082", "preview/onboarding-1a-1b", "R-1082 merge\n")):
+            rows = [frow(1, lock=lock)]
+            why = land.owed_hold(rows, rows, branch, "m", self.LATE, ["apps/mobile/src/a.tsx"], msgs)
+            self.assertTrue(why and why.startswith("WARNING, not held"), (branch, msgs, why))
+            self.assertIn("TF-001", why)
+
+    def test_a_non_journey_owing_branch_is_still_held(self):
+        rows = [frow(1, lock="owed:R-1043")]
+        why = land.owed_hold(rows, rows, "land/r1043-x", "m", self.LATE, ["apps/mobile/src/a.tsx"], "R-1043: x\n")
+        self.assertTrue(why.startswith("held:"))
+
     def test_messages_not_known_hold_as_before(self):
         self.assertIsNotNone(self.hold(None))
 
