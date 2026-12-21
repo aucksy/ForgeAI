@@ -8,6 +8,8 @@
 # log and sends the push ("QA Push Gym", "The gym is closed on Sunday for a holiday.", route /shop/inbox in the push's
 # `body` dictionary, D3/D9) at once; the flow taps the banner's place (top centre, "50%, 8%": empty home-screen space
 # above the icons when no banner is there) about every 2 s (at most ~40 s) until the gym's Messages page opens.
+# Try-out 3 (run 50749557122): the loop waited for "^Messages$", but Apple's own Messages app sits in the home screen's
+# dock, so the loop never tapped; every wait now reads "From QA Push Gym" (only the gym's page shows it).
 # Then the gym's "Messages" page must open (src/shop/InboxScreen.tsx: title "Messages", "From <gym>").
 # The banner's text joins the app name, the title and the message on one line: hence .* on both sides.
 # Pictures ios-f444-${TAG}-*.png. No `env:` default here (trap 22).
@@ -18,21 +20,23 @@ appId: com.mettleup.app
 # About 40 s at most: 20 tries of one tap and a 1.5 s look (the testing chat's limit, 21 Dec 2026).
 - repeat:
     while:
-      notVisible: "^Messages$"
+      notVisible: "^From QA Push Gym$"
     times: 20
     commands:
       # in-view: Apple banner, not in the screen tree (iOS 26)
       - tapOn:
           point: "50%, 8%"
-      # in-view: the Messages page opens at its top
+      # in-view: the gym's Messages page opens at its top
       - extendedWaitUntil:
-          visible: "^Messages$"
+          visible: "^From QA Push Gym$"
           timeout: 1500
           optional: true
 # in-view: the Messages page opens at its top (title and its "From <gym>" line under it)
 - extendedWaitUntil:
-    visible: "^Messages$"
+    visible: "^From QA Push Gym$"
     timeout: 30000
+# in-view: the page title above that line
+- assertVisible: "^Messages$"
 # in-view: the line under the page title, at the top of the page just opened
 - assertVisible: "^From QA Push Gym$"
 - waitForAnimationToEnd:
