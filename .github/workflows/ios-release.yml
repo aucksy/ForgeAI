@@ -101,18 +101,16 @@ jobs:
           python3 scripts/ci/asc_key.py "$KEY"
           echo "KEY_PATH=$KEY" >> "$GITHUB_ENV"
 
-      # R-900: the iPhone app never registers for remote push (pushToken.ts returns null off Android; reminders are
-      # local notifications), but expo-notifications writes aps-environment into the entitlements. The App ID has no
-      # Push capability (docs/ios/APP-STORE-SETUP.md), so the App Store profile could not carry it and the export
-      # would fail. Removed here, in the CI-made project only; add it back when iPhone push is built.
-      - name: Drop the unused push entitlement (R-900)
+      # F444 (iphone-gym-alerts): the iPhone now registers for remote push (gym pop-ups through Apple), so the
+      # aps-environment entitlement that expo-notifications writes ("mode": "production" in app.json) stays in. The
+      # App ID com.mettleup.app has Push Notifications on since 18 Dec 2026; cloud signing makes a new profile with it.
+      # (Was R-900: "Drop the unused push entitlement", which deleted it.)
+      - name: Show the push entitlement in the project (F444)
         if: env.HAS_KEY == 'true'
         working-directory: apps/mobile/ios
         run: |
-          for f in */*.entitlements; do
-            /usr/libexec/PlistBuddy -c "Delete :aps-environment" "$f" 2>/dev/null && echo "removed aps-environment from $f" || true
-            cat "$f"
-          done
+          for f in */*.entitlements; do echo "== $f"; cat "$f"; done
+          grep -A1 -h "aps-environment" */*.entitlements | grep -q "production" || { echo "::error::F444: aps-environment production is missing from the entitlements"; exit 1; }
 
       # Build number = this workflow's run number, so every upload is higher than the one before.
       # R-900 (run 47331537292: "Your team has no devices from which to generate a provisioning profile"): automatic
@@ -182,6 +180,27 @@ jobs:
             fi
             exit "$rc"
           fi
+
+      # F444 R12: proof the signed app carries Apple's push setting: print the entitlements of the app that went to
+      # TestFlight (the exported .ipa when the export leaves one, else the archive's app) and stop if it is not
+      # aps-environment production.
+      - name: Print the signed app's push entitlement (F444 R12)
+        if: env.HAS_KEY == 'true'
+        run: |
+          APP=""
+          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa 2>/dev/null | head -1 || true)
+          if [ -n "$IPA" ]; then
+            rm -rf "$RUNNER_TEMP/ipa" && mkdir -p "$RUNNER_TEMP/ipa" && unzip -q "$IPA" -d "$RUNNER_TEMP/ipa"
+            APP=$(ls -d "$RUNNER_TEMP"/ipa/Payload/*.app | head -1)
+            echo "Exported app: $APP"
+          else
+            APP=$(ls -d "$RUNNER_TEMP"/MettleUp.xcarchive/Products/Applications/*.app | head -1)
+            echo "No .ipa left by the upload export; the archive's app: $APP"
+          fi
+          codesign -d --entitlements :- "$APP" 2>/dev/null | tee "$RUNNER_TEMP/entitlements.plist"
+          grep -A1 "aps-environment" "$RUNNER_TEMP/entitlements.plist" | grep -q "production" \
+            && echo "aps-environment = production" \
+            || { echo "::error::F444: the signed app has no aps-environment production"; exit 1; }
 
       - name: Remove the key file
         if: always() && env.HAS_KEY == 'true'
