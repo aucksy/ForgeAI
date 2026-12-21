@@ -117,6 +117,48 @@ class Lint(unittest.TestCase):
         self.assertNotIn("notVisible", text.split("---", 1)[1])
         self.assertNotIn("env:", text.split("---", 1)[1])  # no default value (trap 22)
 
+    def test_tf101_a_bare_tap_in_a_new_flow_fails(self):
+        # TF-101 (R-1057, owner-phone run 49514249894): uat-rel-r1054-restore-dark.yaml as it was before b1081f501.
+        # At 360 dp / font 1.3 "Other ways to start" sat below the fold and the bare tap found nothing. A bare tap
+        # was a warning only, so CI let the new flow in; it now counts against the flow's own tap baseline.
+        self.path.write_text("appId: com.mettleup.app\n---\n- takeScreenshot: rel-r1054-b-dark-02-phone-line\n"
+                             "- tapOn:\n    id: \"sign-first-other-ways\"\n", encoding="utf-8", newline="\n")
+        found = L.flow_findings(self.path, WORDS, {"sign-first-other-ways"}, LOWER, [])
+        self.assertEqual([(f.line, f.cmd, f.target) for f in found], [(4, "tapOn", "sign-first-other-ways")])
+        errs = L.ratchet_errors({"uat-new.yaml": found}, {})
+        self.assertTrue(errs and "uat-new.yaml: 1 bare taps" in errs[0], errs)
+        # An old flow keeps its counted taps (allowed, not raised); one more fails.
+        self.assertEqual(L.ratchet_errors({"uat-old.yaml": found}, {"_taps": {"uat-old.yaml": 1}}), [])
+        self.assertTrue(L.ratchet_errors({"uat-old.yaml": found + found}, {"_taps": {"uat-old.yaml": 1}}))
+        # The fix (sub-find of the button right before the tap) passes.
+        self.path.write_text("appId: x\n---\n- runFlow:\n    file: sub-see-id.yaml\n    env:\n"
+                             "      FIND: \"sign-first-other-ways\"\n- tapOn:\n    id: \"sign-first-other-ways\"\n",
+                             encoding="utf-8", newline="\n")
+        self.assertEqual(L.flow_findings(self.path, WORDS, {"sign-first-other-ways"}, LOWER, []), [])
+
+    def test_tf114_a_when_visible_on_a_scrolling_page_needs_a_look_first(self):
+        # TF-114 (R-1059, run 49598722548): sub-join-quiet-form.yaml before 8564e52f0. On the owner phone the 18+
+        # box sat under the screen, 'when: visible' was false, the tick was skipped and Join showed the 18+ error.
+        words = WORDS | {"I'm 18 or older, and I agree to MettleUp's terms and privacy notice"}
+        lower = {w.lower(): w for w in words}
+        old = ("appId: com.mettleup.app\n---\n- runFlow:\n    when:\n      visible:\n"
+               "        text: \"I'm 18 or older.*\"\n        checked: false\n    commands:\n"
+               "      - tapOn: \"I'm 18 or older.*\"\n")
+        self.path.write_text(old, encoding="utf-8", newline="\n")
+        found = L.flow_findings(self.path, words, set(), lower, [])
+        # One finding, on the condition (the tap inside it acts on what the condition just saw).
+        self.assertEqual([(f.line, f.cmd, f.target) for f in found], [(3, "runFlow when visible", "I'm 18 or older.*")])
+        self.assertTrue(L.ratchet_errors({"sub-join-new.yaml": found}, {}))
+        # The fix: an optional look down for the box right before the condition.
+        fixed = old.replace("---\n", "---\n- scrollUntilVisible:\n    element: \"I'm 18 or older.*\"\n"
+                                     "    direction: DOWN\n    timeout: 8000\n    optional: true\n", 1)
+        self.path.write_text(fixed, encoding="utf-8", newline="\n")
+        self.assertEqual(L.flow_findings(self.path, words, set(), lower, []), [])
+        # A pop-up that opens in view says so on purpose.
+        self.path.write_text(old.replace("---\n", "---\n# in-view: the pop-up opens at the top\n", 1),
+                             encoding="utf-8", newline="\n")
+        self.assertEqual(L.flow_findings(self.path, words, set(), lower, []), [])
+
     def test_the_repo_passes_and_the_screens_file_is_current(self):
         self.assertEqual(L.main(["flow_scroll_lint.py"]), 0)
 

@@ -278,6 +278,93 @@ class SavedLineTap(unittest.TestCase):
         self.assertEqual(len(F.flow_faults(short, "f.yaml")), 1)
 
 
+_INUSE_WAIT = "- extendedWaitUntil:\n    visible: '.*[Ii]n use\\. .*Back in .*'\n    timeout: {ms}\n    optional: true\n"
+# sub-ios-inuse-close.yaml: at 9ff3b0185 its look was 5 s (TF-119's first fix); 357fb16e9 put it back to 2 s.
+_INUSE_STEP = HEAD + "{wait}- runFlow:\n    when:\n      visible: '.*[Ii]n use\\. .*Back in .*'\n    commands:\n" \
+                     "      - tapOn:\n          text: \"I'm back\"\n"
+# sub-ios-rest-short.yaml's loop (it races the 90 s rest; run 49940427270).
+REST_SHORT = HEAD + """- repeat:
+    while:
+      notVisible: 'Rest, [0-3]?[0-9] seconds left.*'
+    times: 12
+    commands:
+      - runFlow:
+          file: sub-ios-inuse-close.yaml
+      - tapOn:
+          text: "15 seconds less"
+          waitToSettleTimeoutMs: 300
+          optional: true
+"""
+# ios-rest-alert-denied.yaml before 9ff3b0185 (run 49861271417): the step's 2 s look, then the rest bar.
+_DENIED_TAIL = """- runFlow: sub-popup-gone.yaml
+{wait}- runFlow:
+    file: sub-ios-inuse-close.yaml
+- extendedWaitUntil:
+    visible: "Skip rest"
+    timeout: 10000
+"""
+OLD_DENIED = HEAD + _DENIED_TAIL.format(wait="")
+NEW_DENIED = HEAD + _DENIED_TAIL.format(wait=_INUSE_WAIT.format(ms=5000))
+
+
+class CountdownLoop(unittest.TestCase):
+    """TF-120 (R-1066, run 49940427270): TF-119's 5 s look in the shared In use step made each round of the '15 seconds
+    less' loop about 15 s long; the 90 s rest ran out before the loop saw 39 s or less."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.qa = Path(self.dir.name)
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def step(self, ms):
+        (self.qa / "sub-ios-inuse-close.yaml").write_text(
+            _INUSE_STEP.format(wait=_INUSE_WAIT.format(ms=ms)), encoding="utf-8", newline="\n")
+
+    def test_tf120_the_5s_step_in_the_countdown_loop_fails(self):
+        self.step(5000)
+        found = F.flow_faults(REST_SHORT, "sub-ios-rest-short.yaml", self.qa)
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("countdown-loop", found[0])
+        self.assertIn("5000 ms", found[0])
+
+    def test_its_fix_passes(self):
+        self.step(2000)
+        self.assertEqual(F.flow_faults(REST_SHORT, "sub-ios-rest-short.yaml", self.qa), [])
+
+    def test_a_loop_that_races_no_clock_may_wait(self):
+        self.step(5000)
+        flow = REST_SHORT.replace("'Rest, [0-3]?[0-9] seconds left.*'", '"^You have 7 exercises of your own$"')
+        self.assertEqual(F.flow_faults(flow, "f.yaml", self.qa), [])
+
+
+class InUseLate(unittest.TestCase):
+    """TF-119 (R-1066, run 49861271417): In use opened after the close step's 2 s look and covered 'Skip rest'."""
+
+    def test_tf119_the_old_flow_fails(self):
+        found = F.inuse_late(F.parse(OLD_DENIED, "ios-rest-alert-denied.yaml"), OLD_DENIED.splitlines(),
+                             "ios-rest-alert-denied.yaml", known={})
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("inuse-late", found[0])
+
+    def test_its_fix_passes(self):
+        self.assertEqual(F.inuse_late(F.parse(NEW_DENIED, "f.yaml"), NEW_DENIED.splitlines(), "f.yaml", known={}), [])
+
+    def test_inside_the_loop_the_short_look_is_on_purpose(self):
+        self.assertEqual(F.inuse_late(F.parse(REST_SHORT, "f.yaml"), REST_SHORT.splitlines(), "f.yaml", known={}), [])
+
+    def test_a_reasoned_waiver_and_the_counted_old_flows(self):
+        ok = OLD_DENIED.replace("- runFlow:\n    file: sub-ios-inuse-close",
+                                "# inuse-ok: this move has no In use screen\n- runFlow:\n    file: sub-ios-inuse-close")
+        self.assertEqual(F.inuse_late(F.parse(ok, "f.yaml"), ok.splitlines(), "f.yaml", known={}), [])
+        cmds = F.parse(OLD_DENIED, "old.yaml")
+        self.assertEqual(F.inuse_late(cmds, OLD_DENIED.splitlines(), "old.yaml", known={"old.yaml": 1}), [])
+        twice = OLD_DENIED + _DENIED_TAIL.format(wait="")
+        self.assertEqual(len(F.inuse_late(F.parse(twice, "old.yaml"), twice.splitlines(), "old.yaml",
+                                          known={"old.yaml": 1})), 2)
+
+
 class RepoPasses(unittest.TestCase):
     def test_the_repo_flows_pass(self):
         self.assertEqual(F.all_faults(), [])
