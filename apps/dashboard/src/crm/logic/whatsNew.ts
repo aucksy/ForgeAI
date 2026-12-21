@@ -904,6 +904,19 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // F444 iphone-gym-alerts (tasks.md 3.3, 6.6; design "Words", member-words final): plan id 'iphone-gym-alerts',
+    // named 'pending-iphone-gym-alerts' because waiting ids are /^pending-[a-z-]+$/. Moves to the top of ADMIN_NEWS, with
+    // `id` = the deploy day, in the commit of the first panel deploy after the iPhone live reads (design D13 step 3).
+    // R-765: the line names iPhones, so it shows only once deviceFix.proof records the real iPhone test.
+    id: 'pending-iphone-gym-alerts',
+    lines: [
+      {
+        text: 'Your replies, offers and other messages now pop up on members’ iPhones too, as they do on Android. You do not need to do anything new; members get them if they allow notifications.',
+        deviceFix: { on: 'iPhone' },
+      },
+    ],
+  },
+  {
     // R-1082 (1b desk-adds-missing-member, F425; tasks.md 3.6, words final in the change, review P13): moves to the top
     // of ADMIN_NEWS, with `id` = the deploy day, in the commit of the panel deploy that ships the "Members not on your
     // list" card on Today (after migration 0167 is live). Words: member-words.

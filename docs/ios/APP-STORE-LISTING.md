@@ -141,7 +141,7 @@ MettleUp asks you to sign in on the first screen. Please use your own Apple ID: 
 1. After signing in, answer the short setup questions.
 2. To test the main flow, start a workout from the Workout tab, log a set, and let the rest timer run. Lock the phone to see the "Rest is over" notification. Finish the workout to see the summary, then open the Progress tab and History.
 3. Your workouts are backed up to your account by themselves. To see them come back, delete the app, install it again and sign in with the same Apple ID.
-4. To see the gym features, open the Gym tab and join the demo gym with the code 3A9DE2. To verify the membership, use the review phone number REVIEW_NUMBER and the code REVIEW_CODE (filled in at submission).
+4. To see the gym features, open the Gym tab and join the demo gym with the code 3A9DE2. To verify the membership, use the review phone number REVIEW_NUMBER and the code REVIEW_CODE (filled in at submission). The gym's messages and offers, and its replies to you, arrive as push notifications on iPhone after you allow notifications (Apple asks once, when you join with "Messages from my gym" on).
 5. In Settings, Help and feedback sends the member's message to us. An AI service writes an instant answer from our help pages, and the screen says so. If a member sends a voice message, an AI service turns it into text and does not keep the audio. The screen says this before recording.
 
 The app asks for each permission only when the member uses that feature. Camera: scan the gym's QR poster, or take a progress photo, profile photo or exercise video. Photos: choose a photo or video to add. Microphone and speech recognition: voice input in a text box, and voice messages in Help and feedback. Notifications: the "Rest is over" alert.
@@ -181,7 +181,7 @@ Developer's Advertising, Analytics, Product Personalization or Other):
 | User Content > Other User Content | Yes | Messages to the gym desk, questions to the trainer (`member_talk_send`, `member_ask_trainer`), and the optional gym-mates bio and workout summaries (`member_mate_share`) |
 | Purchases > Purchase History | Yes | Orders from a gym's shop (`member_place_order`); no App Store purchases. From the first build that sells MettleUp Plus (R-899): also MettleUp Plus purchases (plan, dates, refunded or not, kept with the account; `plus-check`). Card and bank details stay with Apple, so Financial Info stays "not collected" |
 | Identifiers > User ID | Yes | Cloud account id and gym member id |
-| Identifiers > Device ID | Yes | Random install ID sent with help messages (not the advertising ID) |
+| Identifiers > Device ID | Yes | Random install ID sent with help messages (not the advertising ID); the push address (APNs device token) that lets the gym's pop-ups reach this iPhone, from F444 iphone-gym-alerts, kept until the member leaves the gym, turns "Messages from my gym" off, or 60 days unused |
 | Usage Data > Product Interaction | Yes | Last-opened time and machine use shown to the member's gym |
 | Audio Data | No | Voice message sent through our server to the speech-to-text service; not kept (`src/lib/feedbackVoice.ts`) |
 | Diagnostics > Crash Data | No | Crash reports to our Worker `/api/crash`; no personal data and no install ID (`src/lib/crashReport.ts`), kept 90 days |

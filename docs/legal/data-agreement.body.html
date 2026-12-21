@@ -12,6 +12,7 @@
 <li><strong>Supabase:</strong> our database, in Mumbai, India.</li>
 <li><strong>Cloudflare:</strong> runs the admin app and passes requests to the database. It keeps a backup copy of the database each night for 7 days.</li>
 <li><strong>Google Firebase:</strong> carries your messages, offers and trainers' replies to members' phones as pop-ups.</li>
+<li><strong>Apple (Apple Push Notification service):</strong> carries your gym's pop-ups to members' iPhones (from the iPhone app update after 28 December 2026).</li>
 <li><strong>Google Gemini, then Anthropic Claude if Gemini fails:</strong> only when you import a member list. They see the column names, simple counts and up to 5 example rows. In those rows names (also a guardian's or an emergency contact's), addresses, notes, mobile numbers, emails, PAN and ID numbers, and any run of 7 or more digits are hidden before they leave; short entries such as plan names, amounts, dates and gender are shown. The AI only says which column is which, and we keep nothing from the file. These companies are outside India.</li>
 <li><strong>Anthropic Claude:</strong> when the owner uses the AI Assistant (requests, rewording a message, writing a workout plan) or asks Help a question. Mobile numbers, emails and ID numbers typed are hidden before Claude sees them. A member's name goes only if the owner types it. Anthropic does not use any of this to train its AI. Outside India.</li>
 <li><strong>Groq:</strong> turns the owner's spoken AI Assistant requests into text. We do not keep the recording. Outside India (USA).</li>

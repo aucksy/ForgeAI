@@ -363,12 +363,13 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Answer members\' workout questions (Member questions)',
     text:
-      'Members ask a workout question from "Message your gym" on the Gym tab of their app, by picking "A trainer". Older app versions show "Ask about your workout". ' +
+      'Members ask a workout question from "Message your gym" on the Gym tab of their app, by picking "A trainer". ' +
       'Only the person the member picked sees it; "Any trainer or the owner" questions go to every trainer and the owner. ' +
-      '1. Open "Member questions" ("Members ke sawaal" in Hinglish; on a phone, under More). Its number shows how many wait. ' +
+      '1. Open "Member questions" ("Members ke sawaal" in Hinglish; on a phone, under More). ' +
       '2. "Waiting for your reply" lists them, the longest wait first. ' +
       '3. Type in "Your reply" and tap "Send reply". ' +
-      'The reply shows in the member\'s app, with a notification if they allowed messages from the gym. ' +
+      // F444: pop-ups now reach iPhones too (iphone-gym-alerts); shortened from the design line to fit 120 words.
+      'Your reply pops up on the member\'s Android phone or iPhone with your gym\'s name, if they turned on "Messages from my gym" and allowed notifications. ' +
       'Only trainers (ticked in Staff & sign-in) and the owner can open Member questions.',
     screens: ['apps/dashboard/src/crm/ui/screens/Questions.tsx'],
   },
@@ -380,10 +381,11 @@ export const ALL_HELP_ARTICLES = [
     title: 'Read and reply to member messages, feedback and complaints (Member messages)',
     text:
       'Members send a Question, Feedback or a Complaint from "Message your gym" on the Gym tab of the MettleUp app. ' +
-      '1. Open "Member messages" ("Members ke messages" in Hinglish; on a phone, under More). Its number shows how many messages wait for a reply. ' +
+      '1. Open "Member messages" ("Members ke messages" in Hinglish; on a phone, under More). ' +
       '2. Under "Waiting for a reply", type in "Your reply" and tap "Send reply". ' +
       '3. When it is settled, tap "Mark as done". If the member writes again, the message moves back to "Waiting for a reply". ' +
-      'The member reads your reply in the app, with a notification if they turned notifications on, and can write back. ' +
+      // F444: pop-ups now reach iPhones too (iphone-gym-alerts); shortened from the design line to fit 120 words.
+      'Your reply pops up on the member\'s Android phone or iPhone with your gym\'s name, if they turned on "Messages from my gym" and allowed notifications. They can reply. ' +
       'Feedback sent without a name shows as "A member (name hidden)", but you can still reply to it.',
     screens: ['apps/dashboard/src/crm/ui/screens/MemberMessages.tsx'],
   },

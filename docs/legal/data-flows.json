@@ -644,10 +644,10 @@
     },
     {
       "id": "member-push-token",
-      "what": "The Firebase code that lets the gym's pop-ups reach this phone",
+      "what": "The code that lets the gym's pop-ups reach this phone",
       "from": "member app",
-      "to": "gym server (member_push_tokens); Google Firebase makes the code",
-      "platform": "Android",
+      "to": "gym server (member_push_tokens); Google Firebase (Android) or Apple (iPhone) makes the code",
+      "platform": "Android, iPhone",
       "who_sees": "nobody; the sender uses it",
       "why": "gym pop-ups",
       "keep_for": "until the member leaves the gym or turns messages off, or 60 days unused",
@@ -657,7 +657,7 @@
       "under18": "delete",
       "notice_section_en": "collect/B, keep",
       "notice_section_hi": "hi-collect/B, hi-keep",
-      "source_link": "https://firebase.google.com/support/privacy",
+      "source_link": "https://firebase.google.com/support/privacy; https://developer.apple.com/documentation/usernotifications",
       "code": {
         "tables": ["supabase:public.member_push_tokens"],
         "packages": ["expo-notifications"],
@@ -668,13 +668,13 @@
       "id": "gym-popups-fcm",
       "what": "Pop-up notes to a member (the gym's name and message, a trainer's reply, 'your order is ready', fee requests) and the send queue",
       "from": "gym server, sent by the HQ Worker",
-      "to": "gym server (member_push_notes, push_jobs), then Google Firebase Cloud Messaging to the phone",
-      "platform": "server, Android",
-      "who_sees": "the member; Google carries the text",
+      "to": "gym server (member_push_notes, push_jobs), then Google Firebase Cloud Messaging to an Android phone, or Apple's push service (api.push.apple.com; api.sandbox.push.apple.com for a test) to an iPhone",
+      "platform": "server, Android, iPhone",
+      "who_sees": "the member; Google (Android) or Apple (iPhone) carries the text",
       "why": "the gym's messages reach the phone",
-      "keep_for": "notes and jobs: 30 days; Firebase holds an undelivered pop-up up to 6 hours (TTL 21600s)",
-      "how_deleted": "nightly clean-up; Firebase drops it after delivery or 6 hours",
-      "switch": "'Messages from my gym' (on); the HQ secret FCM_SERVICE_ACCOUNT",
+      "keep_for": "notes and jobs: 30 days; Firebase holds an undelivered pop-up up to 6 hours (TTL 21600s); Apple holds one up to 6 hours if the phone is off",
+      "how_deleted": "nightly clean-up; Firebase or Apple drops it after delivery or 6 hours",
+      "switch": "'Messages from my gym' (on); the HQ secret FCM_SERVICE_ACCOUNT (Android); the HQ secrets APNS_KEY_P8 and APNS_KEY_ID (iPhone)",
       "live_or_test": "live",
       "under18": "keep",
       "notice_section_en": "collect/B, others, keep",
@@ -683,7 +683,11 @@
       "code": {
         "tables": ["supabase:public.member_push_notes", "supabase:public.push_jobs"],
         "hosts": ["fcm.googleapis.com", "oauth2.googleapis.com", "www.googleapis.com"],
-        "in": ["deploy/hq/push.js"]
+        "in": ["deploy/hq/push.js", "deploy/hq/apns.js"],
+        "markers": [
+          { "file": "deploy/hq/apns.js", "has": "api.push.apple.com" },
+          { "file": "deploy/hq/apns.js", "has": "api.sandbox.push.apple.com" }
+        ]
       }
     },
     {
