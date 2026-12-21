@@ -29,6 +29,14 @@ Every new `scripts/ci/test_*.py` file gets its own line in .github/workflows/ci.
 PyYAML note for every workflow test: `yaml.safe_load` reads the key `on:` as the boolean True, so a test reads
 `wf.get("on", wf.get(True))`.
 
+## Owner decision (20 Dec 2026): gate first
+
+Owner yes: "Yes, gate first" (20 Dec 2026, in the testing chat, after: the gate rule is simple; why does it need so much testing?).
+Order from now: (1) land the gate branch land/r1099-12a-gate (tasks 2.6, 2.9, 4.1-4.10) once its whole Android try-out is clean;
+(2) the 7.3 proofs: PASS (a try-out passes, the robot lands it) and REFUSE (the TF-174 BodyPartCard.tsx case is refused);
+(3) the next small change: preview/ and combined-branch pushes need the affected phone parts green, the plan-stage list of old tests,
+and the family sweep check; it replaces the R-895 changed-lines-only fail. Every other open task here is PAUSED until those are on main.
+
 ## 0. Start
 
 - [x] 0.1 Make a fresh worktree of origin/main on branch land/new-flow-preflight (never D:\Apps\ForgeAI\Codebase) and
@@ -76,7 +84,7 @@ PyYAML note for every workflow test: `yaml.safe_load` reads the key `on:` as the
 
 Built after A3 (section 3): the kept app and the install-maestro action exist when these tasks start.
 
-- [ ] 1.1 First A1 task, probe on lab/probe-wrap (proof: the probe run's commands.json, recorded here): Maestro
+- [x] 1.1 First A1 task, probe on lab/probe-wrap (proof: the probe run's commands.json, recorded here): Maestro
       writes the wrapper's label (design A1.10).
       Spec: "A try-out softens steps only in its own copy, in sections" (scenarios "one missed step no longer wrecks
       the rest" and "no second try inside a round"); "The try-out report names every fault in text first". Rows it
@@ -137,8 +145,15 @@ appId: com.mettleup.app
       (h) Label written "no": the wrapper's first inner command becomes `- evalScript: ${output.tstep = 'T<n>'}`
           (design A1.10 fallback). Tasks 1.8 and 1.12 then follow their "Probe fallback" lines. Optional, when or the
           skip shows "no": write the probe result under "## Open from build" and stop.
+      Probe result (19 Dec 2026 02:53 IST): run 50390361403: label written yes; optional + when + label on an inline runFlow
+      work yes; the 4th step skipped yes. Entries read: T1 COMPLETED; T2, T3, T4 WARNED, each followed by a depth-1 FAILED
+      entry `Assertion is false: "Tryout probe words the app never shows" is visible`; T5 SKIPPED; T6 WARNED after the
+      section reset, with a depth-1 FAILED entry `Element not found: Id matching regex: tryout-probe-no-such-id` (the
+      old-find form). The run itself ended "success" (every wrapper is optional). The failed child's `metadata.artifacts`
+      lists SCREEN_HIERARCHY and SCREENSHOT paths relative to the flow's output folder. Copied to
+      scripts/ci/tryout_fixtures/probe-commands.json; lab/probe-wrap deleted. No probe fallback needed.
 
-- [ ] 1.2 Trigger and name: new .github/workflows/qa-tryout.yml and the ci.yml ignore line; proof: new test
+- [x] 1.2 Trigger and name: new .github/workflows/qa-tryout.yml and the ci.yml ignore line; proof: new test
       scripts/ci/test_tryout_workflow.py, red before (no file), green after.
       Spec: "A lab/ push starts a try-out round for the phone tests it touches" (scenarios "a lab/ push makes no build
       check the robot could count", "a new Android flow"); "The runs around the try-out keep working" (scenario
@@ -174,8 +189,16 @@ appId: com.mettleup.app
           `actions: read` to a called job asking `actions: write` fails with that line; granting `actions: write`
           passes; the real files pass (release-apk.yml -> play-upload.yml stays green). Replaces: finding the
           refusal in the first real round (review find 1).
+      Proof (19 Dec 2026): test_tryout_workflow.py before qa-tryout.yml and the ci.yml line: "Ran 9 tests ... FAILED
+      (failures=2, errors=6)" (commit 88b518055); after: "Ran 10 tests ... OK". test_called_rights.py: "Ran 4 tests ... OK"
+      (its temp case shows a caller granting actions: read to a called job asking actions: write fails with the named line;
+      the real files pass, release-apk.yml -> play-upload.yml included). Build note: until task 1.16 the calling jobs are
+      shells with no `uses:`, so the "only report writes" case names the 6 calling jobs of 1.2 (b) and a second case pins
+      their `actions: write, contents: write`; a caller that sets no permissions at all gets the repository's default token,
+      which the test cannot read, so it is not judged. Both new test files have their ci.yml line; the step's READS gains
+      .github/workflows/qa-tryout.yml, .github/workflows/ci.yml and .github/workflows/.
 
-- [ ] 1.3 Planner keys, additive: scripts/ci/flows_to_check.py `--json` gains "flows" and "specs"; proof: a new
+- [x] 1.3 Planner keys, additive: scripts/ci/flows_to_check.py `--json` gains "flows" and "specs"; proof: a new
       case in scripts/ci/test_tryout_plan.py plus the existing test_flow_tools.py and test_flows_gate.py unchanged
       and green.
       Spec: "The runs around the try-out keep working" (scenario "still works: the phone planner"); "A lab/ push
@@ -185,8 +208,15 @@ appId: com.mettleup.app
       that `def report(base, head, files)` returns [397-483]; the JSON lists their keys, the repo paths). Change nothing else in that
       print. New test case: for a temp
       report dict, the printed JSON holds every key it held before, with the same values, plus the 2 new keys.
+      Proof (19 Dec 2026): test_tryout_plan.py class PlannerKeys red before the change ("KeyError: 'flows'", commit of
+      the test alone), "Ran 1 test ... OK" after; test_flow_tools.py OK. test_flows_gate.py: its case
+      `test_json_prints_the_plan` pinned the exact key set {"parts", "broad", "ios", "journeys"}, so "unchanged" could not
+      stay green with an additive key; that one line now names the 6 keys (the robot's 4 stay, with the same values; the
+      new case checks them) and test_flows_gate.py ran "Ran 50 tests" with only that case failing before the line change,
+      and that case "OK" after. The usage line of flows_to_check.py names the 2 new keys. Note: "flows" lists file names
+      (the report's keys, iPhone-only flows filtered out as before), not repo paths; tryout_plan.py maps them to paths.
 
-- [ ] 1.4 The plan script: new scripts/ci/tryout_plan.py (design A1.2); proof: scripts/ci/test_tryout_plan.py,
+- [x] 1.4 The plan script: new scripts/ci/tryout_plan.py (design A1.2); proof: scripts/ci/test_tryout_plan.py,
       red before, green after.
       Spec: "A lab/ push starts a try-out round for the phone tests it touches" (scenarios "a new Android flow", "a
       changed flow", "a changed Android shared step", "a changed iPhone shared step", "a phone-test tool edit", "an
@@ -227,23 +257,79 @@ appId: com.mettleup.app
       rounds (3 run ids, each with an owner and a default record) of the same test, file ids and change key give the
       exact refusal words and the other tests still run; 2 fault rounds (4 records) give none; 3 clean rounds give
       none; 3 fault rounds under another change key give none.
+      Proof (19 Dec 2026): test_tryout_plan.py before tryout_plan.py: "FAILED (errors=14)" (ModuleNotFoundError; the test
+      committed alone); after: "Ran 15 tests ... OK" (the 1.3 case, the pure helpers, the output keys, a new flow and its
+      part, 7 callers in 4 parts -> 4 stage-1 callers with whole_android true and whole_files [the sub-flow], 2 callers in 1
+      part -> 2, 5 at most and 3 at least, a PHONE_TOOLS path, an untouched flow absent, an app change that affects an old
+      flow, iPhone flows and shared steps, and the 4 refusal cases). `python scripts/ci/tryout_plan.py` on this branch
+      (39 s, git and Python only) printed whole_android true, whole_files [".github/workflows/qa-device.yml"].
+      Build notes (no new decision, each follows the design): a caller reached ONLY through a changed shared step is left
+      to stage 1 and stage 2 (design A1.2 item 3), even when flows_to_check names it; an Android flow at the top of
+      apps/mobile/qa that no part runs goes to `refused` as "not tried (no part of the phone-test runner runs it)" instead
+      of vanishing; refused entries are {"test", "why"}; changed_steps in the output = {flow path: [changed line
+      numbers]} (design A1.2 "{flow: [lines]}"); the softener maps them to T labels with `changed_steps(...)`.
 
-- [ ] 1.5 Replays of the selection rows through tryout_plan.py: TF-027, TF-071, TF-084, TF-119, TF-120; proof: the
+- [x] 1.5 Replays of the selection rows through tryout_plan.py: TF-027, TF-071, TF-084, TF-119, TF-120; proof: the
       replay record written under this task (row, run, base, head, the flow the plan printed).
       Spec: "A lab/ push starts a try-out round ..." (scenarios "a changed iPhone shared step", "an app change that
       affects old flows"); "Each flow runs in its real place on every phone it has" (scenario "a part that leans on an
       earlier part").
-      For each row: read its run id from docs/qa/test-faults.jsonl (`"id": "TF-0xx"`, key "runs"); read the run's
-      head sha and created time: `gh api repos/aucksy/ForgeAI/actions/runs/<run> --jq '.head_sha+" "+.created_at'`;
-      M=`git rev-list -1 --first-parent --before="<created_at>" origin/main`; B=`git merge-base $M <sha>`; make a
-      temp worktree of <sha> in the scratch folder, copy the built scripts/ci/tryout_plan.py and
-      scripts/ci/flows_to_check.py into it, and run there `python scripts/ci/tryout_plan.py --base $B --head <sha>
+      For each row (DECIDED, testing chat, 19 Dec 2026, "## Open from build" (8)): find the commit F that made the
+      row's fault (from the row's "what" in docs/qa/test-faults.jsonl and `git log`; a row naming several flows has
+      one F per flow); the head is F and the base is B=F~1; make a
+      temp worktree of F in the scratch folder, copy the built scripts/ci/tryout_plan.py and
+      scripts/ci/flows_to_check.py into it (and land.py and ci_scope.py for heads whose land.py has no
+      `is_phone_tool`), and run there `python scripts/ci/tryout_plan.py --base $B --head <F>
       --no-history` (`--no-history` skips the result lookups). Expected: the flow named in the row's "what" is in
       android_flows or ios_flows (TF-119 and TF-120: in whole_ios_sub or the stage-1 callers; TF-027: its part and
       the earlier part it leans on both in android_parts). Remove the temp worktree after each row. A row whose flow
       is absent: write it under "## Open from build" and stop.
+      Replay record (19 Dec 2026, built tryout_plan.py + flows_to_check.py copied into a temp worktree of each head; land.py
+      and ci_scope.py copied too, because the older heads' land.py has no `is_phone_tool`). NOT TICKED: 4 of 5 rows are
+      absent under the recipe's base; see "## Open from build" (8).
+      - TF-027: run 47650645899, head 5a5b4a9c3 (main), created 2026-12-06T12:40:59Z; M = 5a5b4a9c3 itself, so B = head and
+        the diff is empty: absent. With B = 5a5b4a9c3~1 (R-872's own commit): android_flows holds phase3-d.yaml and
+        android_parts holds both c and d (after the fix below that picks parts with flows_to_check.pick_parts).
+      - TF-071: run 48728160545, head c3b035d4f (release-0.83.0), M b59f8f7a6, B 262fec830: the diff is 4 files and the plan
+        names only uat-rel-r858-d-neighbours.yaml (part u858); u198 (uat-rel-f198-dots.yaml) absent, because the What's new
+        change that broke it (dc8d4809e, R-966) landed on main before the release branch forked. With B = dc8d4809e~1,
+        head dc8d4809e: part u198 is in android_parts (a broad What's new change: 79 parts).
+      - TF-084: run 49024087908, head e269faf83 (main), created 2026-12-12T20:44:47Z; M = head, empty diff: absent.
+      - TF-119: run 49861271417, head 92bb66212 (land/flaky-fence, which main later fast-forwarded to): M = head, empty
+        diff: absent. Its flow ios-rest-alert-denied.yaml is in whole_ios_sub of the TF-120 replay (same branch).
+      - TF-120: run 49940427270, head 7a7839b4a, M 128c85701, B 2a3707077 (7 files): first replay read the changed iPhone
+        shared step sub-ios-inuse-close.yaml (kept in apps/mobile/qa) and its iPhone callers as Android flows no part runs
+        (refused). Fixed (commits "test that an iPhone shared step in apps/mobile/qa stays iPhone" and "keeps iPhone flows
+        of apps/mobile/qa on the iPhone"); the replay then gives whole_ios_sub [ios-full-workout, ios-rest-alert-denied,
+        ios-store-b, ios-store-c, step-ios-tick-set, sub-ios-rest-short] (TF-120's sub-ios-rest-short.yaml present),
+        whole_android true with whole_files [sub-inuse-close.yaml] (the Android shared step), refused only store-b.yaml.
+      Replay record 2 (19 Dec 2026, base = the parent of the fault commit F, head = F, per decision (8); same copies).
+      NOT TICKED: TF-084's u198 flow is absent; see "## Open from build" (10).
+      - TF-027: F 5a5b4a9c3 (R-872), 3 files: android_flows [phase3-d, uat-bk, uat-rel-r872-strip], android_parts
+        [a, b, c, d, ubk, ugym]: phase3-d with c and the parts before it: present.
+      - TF-071: F dc8d4809e (R-966 0.83.0 What's new lines), 1 file: 79 android_parts with u198: present.
+      - TF-084 (4 flows, one F each): u454: F 19db1c7fe (R-952/R-955 move-up words), 19 files, u454 in android_parts:
+        present. u1014: F 5bc136754 (R-1014 adds part u1014), 13 files, u1014 present. u709: F 797f53066 (R-985
+        PlateCalcSheet.tsx), u709 present. u198: F 6e8e9a617 (R-966 "version 0.83.0" in apps/mobile/app.json; the
+        What's new list shows entries up to the app's version, whatsNew.ts `!isNewer(e.version, current)`), 2 files:
+        the plan names nothing (empty android_parts): ABSENT.
+      - TF-119: F 4b8cb8ee4 (R-720 adds ios-rest-alert-denied.yaml, which calls the In use close step with its 2 s
+        look), 3 files: ios_trials [ios-rest-alert], ios_flows [ios-rest-alert-denied.yaml]: present. (The step's own
+        first commit 9ecbf7e3d predates the flow: the plan there names ios-full-workout and the step.)
+      - TF-120: F 704564d2d (the In use close step waits 5 s), 3 files: ios_flows hold ios-rest-alert,
+        ios-rest-alert-open, ios-rest-alert-closed (the 3 red flows) and the step; whole_ios_sub holds
+        sub-ios-rest-short.yaml; whole_android true; refused only store-b.yaml: present.
+      Version rule (DECIDED, testing chat, 19 Dec 2026, "## Open from build" (10) A): a change to the "version" line of
+      apps/mobile/app.json counts as a change to the What's new code: flows_to_check.py `report` adds every flow that
+      reaches What's new (`reaches_whats_new`: its steps or sub-flows name "What's new" (not the iPhone's "What's new
+      in Photos"), or open mettleup://qa-update or mettleup://settings/news) with the reason "the app version changed
+      ...". Test first: test_tryout_plan.py VersionLine (commit fa92a2bf7 red, then the code green: 19 tests OK, 39 s).
+      Replay record 3 (19 Dec 2026, `replay-full.sh TF-084a 6e8e9a617 2026-12-12T20:44:47Z 6e8e9a617~1`, land.py and
+      ci_scope.py copied): TF-084 u198: F 6e8e9a617, 2 files: android_parts [u198, u336, u401, u438], android_flows
+      hold uat-rel-f198-dots.yaml (and the r336, r401, r438, r440, r723, r867 What's new flows): present. All 5 rows
+      present: TICKED.
 
-- [ ] 1.6 qa-device.yml try-out inputs (design A1.3); proof: new cases in scripts/ci/test_tryout_workflow.py.
+- [x] 1.6 qa-device.yml try-out inputs (design A1.3); proof: new cases in scripts/ci/test_tryout_workflow.py.
       Spec: "Each flow runs in its real place on every phone it has" (scenarios "Android on both profiles", "a part
       that leans on an earlier part", "no large-text profile"); "Try-out rounds stay cheap, private and watched"
       (scenario "kept 7 days"); "The runs around the try-out keep working" (scenarios "still works: the nightly",
@@ -272,8 +358,21 @@ appId: com.mettleup.app
       empty, the run-name and the non-try-out concurrency expression equal the text on origin/main (read with
       `git show origin/main:.github/workflows/qa-device.yml`); every upload name in device-qa and report carries the
       try-out suffix; qa-tryout.yml passes `profile` only as 'owner' or 'default' (never a font scale above 1.3).
+      (h) DECIDED (testing chat, 19 Dec 2026, "## Open from build" (12)): each call's report job collects only the
+          results named for its own call: the report's download `pattern:` is `qa-out-*` + the same suffix as (d),
+          and "Gather it as qa-out/<shard>/" gets env `SUFFIX` (that suffix) and strips it from each folder name
+          (`n="${n%"$SUFFIX"}"`). Test case: the pattern and the strip line.
+      Built (19 Dec 2026): (a) to (h), plus one builder fix: device-qa's checkout is one commit deep, so the "Try-out
+      copy" step first fetches main (`git fetch --filter=blob:none --unshallow origin
+      +refs/heads/main:refs/remotes/origin/main`, as ci.yml's push range) before `git merge-base origin/main HEAD`.
+      Proof: test_tryout_workflow.py class DeviceQaTryoutInputs, 10 cases (red at commit 6e4604bd4: 5 failures and
+      3 errors; green after: 20 tests OK). The profile case is vacuous until task 1.16 fills the calling jobs.
+      Filled (19 Dec 2026, tasks 1.16 and 1.18): five calls name a profile: android-owner and android-whole-owner
+      pass `profile: owner`, android-default and android-whole-default pass `profile: default`, and the second
+      owner call is the build-only android-app (`build_only: true`, `profile: owner`): it runs no phone, but every
+      qa-device.yml call names owner or default (test_tryout_workflow `test_try_out_profiles_are_owner_or_default_only`).
 
-- [ ] 1.7 The copy layout: scripts/ci/tryout_soften.py `--out` writes `<out>/apps/mobile/qa/` (the whole qa folder),
+- [x] 1.7 The copy layout: scripts/ci/tryout_soften.py `--out` writes `<out>/apps/mobile/qa/` (the whole qa folder),
       `<out>/.maestro/ios/` (the whole folder) and the symlinks `<out>/scripts`, `<out>/apps/mobile/app.json`,
       `<out>/apps/mobile/src` to the workspace; proof: new test scripts/ci/test_tryout_copy.py.
       Spec: "A try-out softens steps only in its own copy, in sections" (scenario "git stays as pushed"). Rows: F438
@@ -283,8 +382,11 @@ appId: com.mettleup.app
       scripts/ci/qa_label.py, apps/mobile/app.json, apps/mobile/src/shop/staffDoor.ts, scripts/ci/qa_label_selftest);
       (b) runs the copy builder on a temp folder holding 2 flows and checks `git status --porcelain` of the repo is
       unchanged and the original flow files are byte for byte the same.
+      Built (19 Dec 2026): scripts/ci/tryout_soften.py `build` (COPIED, LINKED, `covered`); a link the OS refuses
+      (Windows without the symlink right) is copied instead. Proof: test_tryout_copy.py red at 698086d83, then 3 tests
+      OK (the runner reads exactly the 4 places named above, all covered).
 
-- [ ] 1.8 The wrap (design A1.5): scripts/ci/tryout_soften.py softens each tried flow and writes
+- [x] 1.8 The wrap (design A1.5): scripts/ci/tryout_soften.py softens each tried flow and writes
       tryout-manifest.json; proof: new test scripts/ci/test_tryout_soften.py.
       Spec: "A try-out softens steps only in its own copy, in sections" (scenarios "one missed step no longer wrecks
       the rest", "an unchanged shared sub-flow stays strict inside", "a changed shared sub-flow is softened inside",
@@ -311,8 +413,28 @@ appId: com.mettleup.app
       and the exact words above. Fixture: `git show f1ea21116:apps/mobile/qa/uat-rel-f438a-pick.yaml >
       scripts/ci/tryout_fixtures/f438a-pick-f1ea2111.yaml` (1131 lines; the fixtures folder is outside every flow
       glob).
+      Built (19 Dec 2026): tryout_soften.py `soften_text`, `build`, `patch_runner`, `main` (`--flows --base --out`,
+      plus `--manifest` (default qa-out/tryout-manifest.json, so the shard's qa-out upload carries it; also written to
+      <out>/tryout-manifest.json), `--root` and `--no-link` for tests). The manifest also lists `tried` (the --flows
+      list), so the report can tell a tried flow from an untried one. Every runFlow file reachable from a tried flow
+      is checked (paths holding `${` are skipped). YAML reads the wrapper's `true:` key as True; the manifest writes a
+      container's `when` with the key "true". Proof: test_tryout_soften.py red at 9ef4b8204 (20 errors), then 20
+      tests OK, including (g) run in bash on the real runner's gate_flow and uat_flow (untried b-red.yaml and
+      c-red.yaml log "try-out: red, not this branch's flow:", uat-a.yaml and uat-d.yaml still run, status stays 0;
+      control: today's runner logs "already failed on this try" and skips uat-a.yaml).
+      (g) DECIDED (testing chat, 19 Dec 2026, "## Open from build" (9) and (11) A): a red flow from another branch in
+      the same part cannot hide this branch's flows. In an Android try-out round an untried flow (not in the
+      `--flows` list) still runs, so seeds (gate-demo.yaml, uat-rel-1-seed.yaml) and earlier flows of the part make
+      the start state, but its red never sets `status`: the copy's runner logs `try-out: red, not this branch's
+      flow: <flow>` and goes on, the part is not stopped and that flow is not judged. The branch's own flows (the
+      `--flows` list) run and are judged as usual. Where: `gate_flow` and `uat_flow` in the copy's run-device-qa.sh,
+      through a `TRYOUT_FLOWS=` line (the tried flow file names, space-separated) the copy builder writes into the
+      copy's runner (the A..R chain parts call maestro directly and stay whole and strict). Test case in
+      scripts/ci/test_tryout_soften.py: a copy built with `--flows` naming one flow of a two-flow part; the copy's
+      runner, with the other (untried) flow red, still runs the named flow (its log holds the `try-out: red, not this
+      branch's flow:` line for the untried flow and no "already failed on this try" line).
 
-- [ ] 1.9 Sections and the 3-warning stop (design A1.6) in scripts/ci/tryout_soften.py; proof: section cases in
+- [x] 1.9 Sections and the 3-warning stop (design A1.6) in scripts/ci/tryout_soften.py; proof: section cases in
       scripts/ci/test_tryout_soften.py.
       Spec: "A try-out softens steps only in its own copy, in sections" (scenarios "a flow with no section marks",
       "iPhone sections", "one missed step no longer wrecks the rest"). Rows: F438 reds 2 to 6.
@@ -325,8 +447,11 @@ appId: com.mettleup.app
       `#section: x`, `# sections: x` and `  - tapOn: "# section: x"` do not; header hand lines `# ---------- x`
       matches, 9 dashes, dashes with no name and `  - assertVisible: "# ---------- x"` do not; an iPhone flow from
       .maestro/ios with a `# section:` line gets the reset at that line.
+      Built (19 Dec 2026) in tryout_soften.py (MARK, HEADER, `header_lines`, the section starts of `soften_text`;
+      steps before the first split form section 1 "start"). Proof: test_tryout_soften.py class Sections, 6 cases OK
+      (19 header lines, splits at 37, 510 and 1017, the reset right before each section's first step at its indent).
 
-- [ ] 1.10 iPhone (design A1.4), proof by the new test scripts/ci/test_tryout_ios.py: .github/workflows/ios.yml
+- [x] 1.10 iPhone (design A1.4), proof by the new test scripts/ci/test_tryout_ios.py: .github/workflows/ios.yml
       `workflow_call` inputs, the wrapper filter, the `ios-tryout` trial and the `# needs:` header in
       scripts/ci/flows_to_check.py.
       Spec: "Each flow runs in its real place on every phone it has" (scenarios "an iPhone flow runs alone with what
@@ -357,8 +482,17 @@ appId: com.mettleup.app
       trial names (still works); `ios-tryout` is in no whole-run list; `ios-tryout` is not in the
       `TRIAL_NAMES="..."` value and that value still holds exactly 21 names; the name-check step holds the
       `ios-tryout` line with the `TRYOUT_FLOWS` condition; tell-robot holds the workflow_ref guard.
+      Built (19 Dec 2026): scripts/ci/test_tryout_ios.py, 18 cases, red first (commit fb6655839: 7 failures, 8
+      errors), green locally (18 OK); test_r874_test_guards.py (33), test_called_rights.py, test_ios_switches.py,
+      test_run_end.py and test_workflow_missing_output.py still OK. The raw input already had its own env name
+      `ONLY_RAW` (the name check writes `ONLY=,<names>,` to GITHUB_ENV, and the flows job's `ONLY` is the matrix
+      group), so (a) is built as `ONLY_RAW: ${{ inputs.only || github.event.inputs.only }}` in both jobs, with
+      `TRYOUT_FLOWS` beside it. The flows job's new step "Try-out copy (R-1099)" builds the copy
+      (`--manifest "$OUT/tryout-manifest.json"`) and writes `TRYOUT_KEEP` (flows_to_check.ios_lean_on); the step
+      "Try-out flows on the big and small iPhone (R-1099)" is ios-tryout's, and it is a row of "Trial flows passed"
+      and "Verdict (every flow)". The first real round is task 1.16 (c).
 
-- [ ] 1.11 Masking (design A1.9): new scripts/ci/tryout_mask.py `<dir>`; proof: new test
+- [x] 1.11 Masking (design A1.9): new scripts/ci/tryout_mask.py `<dir>`; proof: new test
       scripts/ci/test_tryout_mask.py.
       Spec: "Try-out rounds stay cheap, private and watched" (scenarios "a real number in a screen tree", "only test
       gyms"). Rows: none (privacy rule).
@@ -369,8 +503,11 @@ appId: com.mettleup.app
       values`. Test cases: `+91 98765 43210`, `9876543210` and `qa+owner@mettleup.fit` (when not a test literal) are
       masked; bounds `[0,0][1080,2400]`, a time `12:30:45`, a weight `62.5` and a gym id
       `7990a942-57f3-4154-bbaf-935bab0aa342` are not; a phone literal copied from a qa flow is kept.
+      Built (19 Dec 2026): scripts/ci/test_tryout_mask.py, 6 cases, red first (commit e51256ab7,
+      ModuleNotFoundError), green locally (6 OK). Known values compare a phone by its last 10 digits and an email in
+      lower case; "+91 98765 43210" is itself a qa-flow literal, so the masked case runs with no known values.
 
-- [ ] 1.12 The report (design A1.7): new scripts/ci/tryout_report.py; proof: new test
+- [x] 1.12 The report (design A1.7): new scripts/ci/tryout_report.py; proof: new test
       scripts/ci/test_tryout_report.py.
       Spec: "The try-out report names every fault in text first" (scenarios "the pilot's faults in one round",
       "designed optional steps are not faults", "a machine fault", "a clean round", "the state a step saw", "a slow
@@ -407,8 +544,16 @@ appId: com.mettleup.app
       `optional: true` tap with no T label gives "clean"; no commands json gives "not tried (machine)"; a commands json
       with no T label gives "not tried (report found no softened steps)"; a variants file with `Up next` and `Done`
       gives the "is one of 2 variants" text; the output never holds "PASSED".
+      Built (19 Dec 2026): scripts/ci/test_tryout_report.py, 14 cases, red first (commit 0caae0016,
+      ModuleNotFoundError), green locally (14 OK); fixture scripts/ci/tryout_fixtures/probe-manifest.json. A commands
+      file belongs to the tried flow whose manifest labels it holds (else to the flow named in `commands-(<name>).json`);
+      a flow outside the manifest's `tried` list reads "not judged (not this branch's flow)" and writes no record. The
+      profile comes from the folder name (`-tryout-owner|default`, `-big|small`). A stop counts as a fault. Not wired
+      yet: "not tried (an earlier part it leans on went red: <part>)" has no input today (decision (11) A lets an
+      untried red never stop a part; only a red A..R chain part could), so the report never prints it; the verdict
+      words stay reserved for when the runner names such a part.
 
-- [ ] 1.13 Results kept by exact versions (design A1.8): new scripts/ci/tryout_results.py (`add` and `lookup`);
+- [x] 1.13 Results kept by exact versions (design A1.8): new scripts/ci/tryout_results.py (`add` and `lookup`);
       proof: new test scripts/ci/test_tryout_results.py.
       Spec: "Try-out results are kept by exact versions" (scenarios "the same file on another branch", "a changed
       sub-flow", "a changed app", "other versions", "a code test's result"). Rows: none of its own (A4's gate reads
@@ -440,8 +585,15 @@ appId: com.mettleup.app
       never edit one; a 31-day-old file is deleted by the next `add`; `file_ids` on a temp repo: a flow with one
       sub-flow gives 2 ids, test first; "typecheck" on a folder gives one 40-hex tree id; "whole-android" with 2
       paths gives their 2 blobs in path order; `day_records` returns only that day's records.
+      Built (19 Dec 2026): scripts/ci/test_tryout_results.py, 12 cases (temp repo, local bare remote, ~30 s), red
+      first (commit aa029e04b, ModuleNotFoundError), green locally (12 OK); test_tryout_plan.py still OK. `add` works
+      in a temporary git worktree of the fetched branch (an orphan on the first round), so the workspace is never
+      touched and the checkout's push rights carry over; `round` is 1 until task 1.14 (d). tryout_plan.py `main()`
+      now passes `day_records(<UTC date>)`, `land.change_key(base, head)` ("" when None) and `file_ids` to `refusal`
+      (`--no-history` = no records). Records carry no `change_key` until task 4.2 (a), so the refusal stays silent
+      until then, as planned.
 
-- [ ] 1.14 Counted apart (design A1.9 and A1.3): scripts/ci/test_faults.py, scripts/ci/qa_label.py `--tryout`, and
+- [x] 1.14 Counted apart (design A1.9 and A1.3): scripts/ci/test_faults.py, scripts/ci/qa_label.py `--tryout`, and
       the time-lost hook check; proof: new cases in scripts/ci/test_test_faults.py and scripts/ci/test_qa_label.py,
       and the hook one-liner below.
       Spec: "Try-out reds are counted apart" (scenarios "a round with faults", "the next round", "a shared run red is
@@ -463,8 +615,18 @@ appId: com.mettleup.app
           owner and default, or big and small; review find 6), and `minutes` from the jobs API (`wait = started_at -
           created_at`). New case in test_tryout_results.py: round 1 for uat-x on lab/x writes an owner and a
           default record, both "round 1"; round 2 (another run id) writes 2 more, both "round 2" (never "round 3").
+      Built (19 Dec 2026): red first (commit f1015c7ea: test_test_faults 1 failure, test_qa_label 1 error,
+      test_tryout_results 2 failures and 1 error), then green locally (52, 86 and 15 OK). (a) `guards` skips a
+      "Try-out" title first (qa-device.yml and ios.yml cases), "Device QA (owner phone, api 34)" on main still
+      guards. (b) `report --tryout` adds the one line and drops the fault-log line; without the flag the output is
+      byte for byte `markdown(report(...))` (case TryoutReport). (c) hook one-liner output, run 19 Dec 2026: `skip`.
+      (d) `round_number(earlier, test, branch, run_id)`; `add` reads every record on the fetched branch as `earlier`;
+      case: lab/x round 1 = 2 records "round 1", round 2 = 2 records "round 2", lab/other stays round 1. Minutes:
+      `minutes_from_jobs(jobs)` (wait = started_at - created_at; setup = the "Set up ..." steps; build = the rest of
+      a job named "build" or ".../ build"; tests = the rest of the other jobs) and `add --jobs <jobs api json file>`
+      (builder's reading of "minutes from the jobs API"; the report job of task 1.16 (b) passes the file).
 
-- [ ] 1.15 Cheap and watched, and the lane-file rule (design A1.9, A1.10): scripts/ci/tryout_plan.py and
+- [x] 1.15 Cheap and watched, and the lane-file rule (design A1.9, A1.10): scripts/ci/tryout_plan.py and
       scripts/ci/tryout_report.py; proof: new cases in scripts/ci/test_tryout_plan.py and
       scripts/ci/test_tryout_report.py.
       Spec: "Try-out rounds stay cheap, private and watched" (scenarios "a long wait for a Mac", "a fourth round of
@@ -482,8 +644,16 @@ appId: com.mettleup.app
       Test cases: a 46-minute wait gives the warning line, a 44-minute wait none; an empty key with a `${CODE}` flow
       gives the exact words; each lane path gives `lane_changed` true; a diff touching only apps/mobile/src gives
       false.
+      Built (19 Dec 2026): red first (commit 2e7db35f1: test_tryout_plan 6 errors, test_tryout_report 1 failure and
+      1 error), then green locally (25 and 16 OK). (a) tryout_report.py `wait_lines(jobs)` and `--jobs <file>` (else
+      the jobs API through `gh api --paginate`, from GITHUB_REPOSITORY and GITHUB_RUN_ID): a job not started yet is
+      not judged. (b) tryout_plan.py `gym_refusal(key, texts)` with `flow_texts(path)` (the flow and every flow it
+      runs, so sub-join-gym.yaml's `${CODE}` counts for its callers); `main()` reads `QA_GYM_KEY` from its
+      environment, so task 1.16 (b)'s plan job must set `QA_GYM_KEY: ${{ secrets.QA_GYM_KEY }}`; refused tests are
+      also printed to stderr. (c) `lane_changed(paths, workflow_diff_u0)`; when true `main()` adds SAMPLES (the four
+      sample paths) to the changed flows and sets `lane_changed` in the plan.
 
-- [ ] 1.16 Wire the lane and run the sample flows (proof: a real round's run id on lab/tryout-lane):
+- [x] 1.16 Wire the lane and run the sample flows (proof: a real round's run id on lab/tryout-lane):
       .github/workflows/qa-tryout.yml jobs and the four sample flows (design A1.3, A1.10).
       Spec: "The try-out lane proves itself on every change to it" (scenarios "the samples on a lane change", "a lane
       change that hides a fault"); "Each flow runs in its real place on every phone it has" (scenario "Android on
@@ -524,6 +694,26 @@ appId: com.mettleup.app
           tryout_report.py that skips WARNED entries (the bad samples then read "clean"); the round must go red with
           the lane check naming bad.yaml. Revert that commit and push again. Proof = the red run id and the next
           green run id, written under this task.
+      Built (19 Dec 2026): round 50423205277 (6dd976908) credited the Android sample results to the iPhone sample
+      flows (both copies share step labels; a tie went to the first tried flow), so the lane check read the Android
+      samples "not tried (machine)"; round 50424036934's partial half shows the same (.maestro/ios/... (owner) and
+      (default) rows). Fixed in 3569d03f9: a result matches only flows of its own phone (owner, default: Android;
+      big, small: iPhone), a tie goes to the flow the result file is named after (test OwnPhone, 2 cases, red
+      before). The pre-push check then refused the negative push twice: test_flows_gate.py ran 127 s alone, past
+      its 120 s limit (flows_to_check read each shared step once per caller, 7717 YAML reads); fixed in 5ef4c03bb
+      (one read per file version, 87 s, same 50 cases). (d) negative round: 50448598350 on lab/tryout-lane
+      (c53664bb1 = land 5ef4c03bb + the negative commit, which also skips the new OwnPhone case). Its result and the
+      green round after the revert: see below when read.
+      Proof (read 19 Dec 2026): (d) negative round 50448598350 (c53664bb1) red as required: its report job failed with
+      "lane check: <bad.yaml> (<phone>): read 'clean', expected 2 faults found" for owner, default, big and small.
+      (c) green round 50466515670 (e58b47740, the revert), run name "Try-out (lab/tryout-lane)": report job green
+      (lane check passed); good.yaml "clean" on owner, default, big and small; bad.yaml "2 faults found, first at
+      step T2 (one), line 5" on all four, naming both planted steps (T2 assertVisible, T4 tapOn
+      tryout-sample-no-such-id); `gh run list --branch lab/tryout-lane --workflow ci.yml` prints nothing. The whole
+      Android shards went red on 7-uat-d (both profiles) and 9-uat-f (owner); not part of the lane check. 7-uat-d:
+      flow r791-a ends on "Edit routine" and r791-b expects the home tabs; strict runs hide it with a START-STATE
+      RESET (timeline.txt of 50411591019 and 50424046517), try-out turns the reset off; fix on branch
+      land/r791-start-home (its own try-out round first).
 
 - [ ] 1.17 F438 replay round: branch lab/replay-f438a with apps/mobile/qa/uat-rel-f438a-pick.yaml and
       .maestro/ios/f438a-pick.yaml as they were at f1ea21116; proof: the round's run id and report lines.
@@ -536,8 +726,23 @@ appId: com.mettleup.app
       (a), (a2), (c) and (r), each with the words it wanted and what the screen showed; the summary holds no
       "PASSED"; no fault-log row is asked for. Write the run id and the four fault lines under this task, then delete
       the branch. A different count: write the report under "## Open from build" and stop.
+      NOT TICKED (19 Dec 2026): the push of lab/replay-f438a was refused before it left the laptop: the selector check
+      (A6) finds 53 places where the restored flows look for what the app no longer has ("body-part-next",
+      "body-part-chest", "pick-start" and others): F438's app code is not on main. See "## Open from build" (13).
+      Offline proof (13), run 19 Dec 2026 in a detached worktree of f1ea21116 with this branch's scripts/ci copied in:
+      `tryout_plan.py --base f78d2c54d --head f1ea21116 --no-history` (the parent as base) names neither flow: that
+      commit only edits scripts/ci/qa_shards.py (whole_android true, whole_files [qa_shards.py]), because the flows
+      were added in the parent f78d2c54d itself. With the F438 branch's real base (merge-base with main, 8028a8b34):
+      android_flows holds apps/mobile/qa/uat-rel-f438a-pick.yaml, android_parts holds uf438a, ios_flows holds
+      .maestro/ios/f438a-pick.yaml, changed_steps 1131 lines and 216 lines. `tryout_soften.py --flows
+      "apps/mobile/qa/uat-rel-f438a-pick.yaml,.maestro/ios/f438a-pick.yaml" --base 8028a8b34 --head f1ea21116`:
+      "2 tried flows, 3 softened files, 440 softened steps" (355 Android steps, 71 iPhone steps, 14 in
+      ios-sub-welcome.yaml). The steps of the four faults are wrapped: (a) the full card, line 142: T35 runFlow line 148
+      (the heading's sub-see), T37 line 153, T38 line 157; (a2) "Lat Pulldown" look: T100 runFlow lines 362-365; (c) the
+      Chest section, line 239: T63 extendedWaitUntil lines 241-243, T64 assertVisible line 245; (r) "Barbell Back
+      Squat": T332 runFlow lines 1071-1074 (section "(m) the female figure"). The live round waits for F438 on main.
 
-- [ ] 1.18 Stage 2: the whole Android run in try-out mode and its record (design A1.2 step 3 and 4; review find 3);
+- [x] 1.18 Stage 2: the whole Android run in try-out mode and its record (design A1.2 step 3 and 4; review find 3);
       proof: new cases in scripts/ci/test_tryout_workflow.py, scripts/ci/test_tryout_report.py and
       scripts/ci/test_tryout_results.py, and one real round on lab/tryout-whole.
       Spec: "A lab/ push starts a try-out round for the phone tests it touches" (scenarios "a changed Android shared
@@ -580,12 +785,32 @@ appId: com.mettleup.app
       each profile's whole run; the store holds 2 records with test "whole-android" whose file_ids equal the
       blob of that run-device-qa.sh. Then `git push origin --delete lab/tryout-whole`. Any other result: write it
       under "## Open from build" and stop.
+      Proof (19 Dec 2026), round 50424036934 on lab/tryout-whole (6a5177b51: one comment line in run-device-qa.sh).
+      Stage 1 read clean: its only stage-1 flows were the 2 Android lane samples, which --verdict-only leaves to the
+      lane check (Open from build (14)), so stage1 ran the verdict-only branch, not "no stage-1 flows" (15). Both
+      whole jobs ran, 10 shards each (0-canary plus the 9 shards of qa_shards.py; "4 shards" is the old layout, see
+      (15)). The summary has a whole verdict per flow for owner and for default (report --whole). The store's
+      results/2026-12-19/50424036934-1.json (tryout-results branch) holds 14 records, 2 of them whole-android:
+      owner "4 faults found", default "3 faults found"; both file_ids equal the blobs of the plan's whole_files at
+      6a5177b51: qa-device.yml 7ad37e31b, run-device-qa.sh 843928978, qa_label.py 0000442689 (the plan's whole_files
+      for this edit are those 3 files, not run-device-qa.sh alone). The faults, compared with strict whole runs
+      before calling them real: uat-rel-r791-b and -c (7-uat-d, both profiles; labeller: WRONG TEST start state,
+      flow a left "Edit routine" open, then the r791 life check "reopened" failed) were green on main's owner run
+      50411591019 and land's default run 50424046517: an intermittent test fault, not this change (a comment line);
+      uat-rel-r728-a (owner) also failed its first try on main's owner run 50411591019 and passed on the retry: an
+      intermittent test fault that a try-out round (no retry) shows; info-w3l1f (both profiles) is the runner's
+      information-only check, counted by a report bug fixed in 0f6f1183c (with the flow named by its folder, not by
+      the commands.json path, test WholeRealLayout red before). 9-uat-f owner went red only on the crash scan
+      (labeller APP BUG: CLIP_REDUCED "profile photo: start check failed", NativeDatabase.prepareAsync rejected;
+      not seen on main's owner run), no flow verdict. The round's report went red on the lane check only, from the
+      1.16 report bug (fixed 3569d03f9). The results line printed "12 records" for the 14 written (fixed 9a81d7f12:
+      "N records (M whole-android)", test CountLine red before). lab/tryout-whole deleted on the remote.
 
 ## 2. A2 Try-out lane for code tests (.github/workflows, scripts/ci, apps/mobile/qa)
 
 Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing here runs npm on the laptop.
 
-- [ ] 2.1 First A2 task, soft-check probe on lab/probe-soft (proof: the probe run's JSON report, recorded here): a
+- [x] 2.1 First A2 task, soft-check probe on lab/probe-soft (proof: the probe run's JSON report, recorded here): a
       configured soft `expect.poll` keeps a Playwright test going at the repo's Playwright version (design A2.3,
       A2.6).
       Spec: "A try-out round runs the code tests a change touches" (scenario "many failures in one round"). Rows:
@@ -610,8 +835,13 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       (e) Write under this task: "Soft probe result (<date time>): run <id>: errors 2|1|0; retries 0 yes|no". Delete
           the branch: `git push origin --delete lab/probe-soft`. Errors 2 and retries 0: go on with 2.2. Any other
           result: write it under "## Open from build" and stop.
+      Soft probe result (2026-12-19 19:52 UTC): run 50532143816: errors 2; retries 0 yes (the one result has
+      `"retry": 0` and its `errors` list holds "planted check one" and "planted check two"; status "unexpected").
+      Build notes, no decision: `npm ci` ran at the workspace root, as ci.yml does (npm workspaces have one lock
+      file). The push also started a Try-out round (50532143799), because scripts/ci/tryout_samples/ is a lane
+      folder; the builder cancelled its own round before any phone job. lab/probe-soft deleted on the remote.
 
-- [ ] 2.2 The code plan: scripts/ci/tryout_plan.py fills the `code` key (design A2.1); proof: new cases in
+- [x] 2.2 The code plan: scripts/ci/tryout_plan.py fills the `code` key (design A2.1); proof: new cases in
       scripts/ci/test_tryout_plan.py.
       Spec: "A try-out round runs the code tests a change touches" (scenarios "a new unit test never run alone", "a
       type error in a new test", "new Worker tests", "an app change that affects old unit tests", "a panel journey
@@ -634,8 +864,14 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       gives both; a test-only change gives that test and its app's typecheck only; a test that is not new, not
       changed and reaches no changed file is absent; a "specs" entry lands in panel and a "journeys" entry in
       journeys.
+      Built 20 Dec 2026: 8 CodePlan cases red first (1ecdc7d65), green after 7e274771c (pure `code_plan`), wired in
+      0fe0b7dec (`code_plan_of_repo` scans every unit and Worker test file with task 2.3's scanner). Build notes, no
+      decision: `unit` holds tests of apps/mobile and apps/dashboard only (deploy/ and apps/hq/test tests are Worker
+      tests when they match ci.yml's `node --test` globs, which never cross a folder); deleted files are not
+      "changed" (nothing can import them). Real replay: 5324450a2~1..5324450a2 (a whatsNew.ts change) gives
+      typecheck [apps/mobile], 12 unit tests, unit_changed_src [apps/mobile/src/lib/whatsNew.ts].
 
-- [ ] 2.3 The import scanner: new scripts/ci/tryout_imports.py (design A2.2); proof: new test
+- [x] 2.3 The import scanner: new scripts/ci/tryout_imports.py (design A2.2); proof: new test
       scripts/ci/test_tryout_imports.py.
       Spec: "A try-out round runs the code tests a change touches" (scenario "an app change that affects old unit
       tests"); "Try-out results are kept by exact versions" (scenario "a code test's result"). Rows: TF-016, TF-028.
@@ -652,8 +888,14 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       tsconfig alias `@/x` and a vitest alias; a node_modules import not followed; A imports B imports C gives
       {B, C}; a template-string import is not found; result_key of the same inputs gives the same dict for branch
       names lab/x and land/x (the key holds no branch).
+      Built 20 Dec 2026: 11 cases red first (66c6baa5a, ModuleNotFoundError), then one more case found on the real
+      repo (7e8b04349: apps/mobile/tsconfig.json holds "@/*" and "**/*.ts", which a plain /* */ strip read as one
+      comment, so the @/ alias was lost), green after 0fe0b7dec (12 OK, 0.4 s). Build notes, no decision: the
+      scanner also reads `import '<p>'` (a side-effect import) and the `{ find, replacement }` form is not read
+      (apps/mobile's @/ alias comes from tsconfig; its other vitest aliases are native stubs); `result_key` takes a
+      `blob` function (default `git hash-object`). All 892 test files scan in about 15 s on the laptop.
 
-- [ ] 2.4 Code-test results (design A2.2 "Result key", A2.5): scripts/ci/tryout_results.py records for kinds
+- [x] 2.4 Code-test results (design A2.2 "Result key", A2.5): scripts/ci/tryout_results.py records for kinds
       typecheck, unit, worker, panel and journey; proof: new cases in scripts/ci/test_tryout_results.py.
       Spec: "Try-out results are kept by exact versions" (scenario "a code test's result"); "Try-out reds are
       counted apart" (scenario "the next round"). Rows: none of its own (A4's gate reads it).
@@ -664,8 +906,13 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       ids of the app folder's package-lock.json and tsconfig.json joined by ","; `maestro`, `image` and `runtime` are
       "" for code kinds. Test cases: a unit record matches a lookup with the same ids from another branch; a changed
       reached source blob gives no match; round 2 of the same test reads "round 2".
+      Built 20 Dec 2026: 5 CodeRecords cases red first, green after (test_tryout_results.py OK). New
+      `code_records(results, sha, root, mobile_key)` and `code_app_key(app, sha, root, mobile_key)`; build_records
+      keeps a code record's own app key and writes "" for maestro, image and runtime. Build note (safer pick, no
+      owner decision): apps/dashboard and the Worker folders have no package-lock.json of their own (npm workspaces
+      keep one at the root), so their app key uses the root lock file's blob; a missing tsconfig.json gives "".
 
-- [ ] 2.5 Every panel check soft in the job's checkout: new scripts/ci/tryout_soft_specs.py `<files>` (design A2.3);
+- [x] 2.5 Every panel check soft in the job's checkout: new scripts/ci/tryout_soft_specs.py `<files>` (design A2.3);
       proof: new test scripts/ci/test_tryout_soft_specs.py.
       Spec: "A try-out round runs the code tests a change touches" (scenarios "many failures in one round", "a panel
       journey whose screen changed"). Rows: TF-060, TF-081, TF-094.
@@ -678,8 +925,12 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       rewrite count equals the count of the regex's matches, and no output holds `expect.soft.soft` or
       `expect.soft.poll`. Write the measured counts under this task (design's 18 Dec record: 131 files, 5,213
       rewrites, 18 `expect.soft(`, 117 `expect.poll(`, 4 `expect.objectContaining(`).
+      Built 20 Dec 2026: test red first (ModuleNotFoundError), green after (6 OK, about 11 s). Measured today: 131
+      spec files (support.mjs left out), 5,312 rewrites in 128 files, 18 `expect.soft(`, 117 `expect.poll(`, 4
+      `expect.objectContaining(` (the 99 more rewrites than 18 Dec are checks added since). No `expect.soft.soft` or
+      `expect.soft.poll` in any output. Build note: support.mjs is skipped even when named.
 
-- [ ] 2.6 Cross-role journeys soft, proof by the new test scripts/ci/test_tryout_journeys.py:
+- [x] 2.6 Cross-role journeys soft, proof by the new test scripts/ci/test_tryout_journeys.py:
       .github/workflows/qa-journeys.yml inputs and apps/mobile/qa/run-journeys.sh (design A2.4).
       Spec: "A try-out round runs the code tests a change touches" (scenario "a panel journey whose screen
       changed"); "The runs around the try-out keep working" (scenario "still works: the nightly"). Rows: TF-060,
@@ -701,8 +952,28 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       checks: with XJ_SOFT=1 a failing step then a passing step logs FAILED then the second step with "(after a
       failed step)" and JFAIL stays empty; with XJ_SOFT empty the second step is SKIPPED as today; XJ_ONLY="J4"
       gives JOURNEYS "J4"; XJ_ONLY="J2,J4" gives "J2 J4".
+      Built 20 Dec 2026: test red first (8 of 10 failing), green after (10 OK, about 2 s); test_flows_gate.py still
+      58 OK (the planner reads the script). Build choices (the safer side each time): a soft failure is kept in
+      JSOFT as "step <n> (<who>: <what>)", joined by "; "; a blocked journey still stops (blocked() sets JFAIL, so a
+      step that cannot run is SKIPPED, never run on a broken base); JOINED_A is 0 when J1 holds a soft failure, as
+      today when J1 failed; the summary prints "FAILED at <JSOFT>; <JFAIL>". The rewrite runs on
+      apps/dashboard/e2e-live/*.live.mjs (the 4 specs the admin steps run), after the gyms are made.
+      Open from build (not a blocker): `only` narrows the summary table, as the design writes, but every step of
+      all six journeys still runs (steps never read JOURNEYS, and J2-J6 lean on J1 step 3). A round therefore takes
+      the full journey time (about an hour); cutting the steps of unchosen journeys needs a plan decision.
+      DECIDED (build chat, 20 Dec 2026; the owner delegated decisions): a list always runs J1, first, and a journey
+      off the list does not run. Why this rule: J2-J6 lean on J1 step 3 (the phone joins gym A) and J5/J6 also on
+      the shared gym-B step, so `only` cannot leave J1 out; running all of J1 (10 steps, a few minutes) instead of
+      only its steps 1-3 keeps J1 whole and judged, so a blocked J2-J6 is always explained by a J1 line in the same
+      report, and it needs no per-step lean-on list. Built: run-journeys.sh puts J1 first when XJ_ONLY is set
+      (named once); `chosen <J>` (true with no list) gates `step()` and `blocked()` (an unchosen journey logs
+      nothing and never sets status); the shared J5+J6 step 3 runs only when J5 or J6 is chosen; J7 (the AI match)
+      runs only with no list. The seed and both gyms are still made (cheap, and the seed is every journey's start).
+      Proof: 5 new cases in scripts/ci/test_tryout_journeys.py (one-journey list brings J1, commas, J1 named once,
+      an unchosen journey neither runs nor fails, every journey with no list, the shared step's guard), red first
+      (11 failing), green after (14 OK, about 3 s).
 
-- [ ] 2.7 The code report (design A2.5): scripts/ci/tryout_report.py `--code <dir>`; proof: new cases in
+- [x] 2.7 The code report (design A2.5): scripts/ci/tryout_report.py `--code <dir>`; proof: new cases in
       scripts/ci/test_tryout_report.py with fixtures in scripts/ci/tryout_fixtures/code/.
       Spec: "A try-out round runs the code tests a change touches" (scenarios "a type error in a new test", "many
       failures in one round", "new Worker tests"); "The try-out report names every fault in text first" (scenario
@@ -717,8 +988,19 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
       file; a junit file with 3 failing node cases; a Playwright JSON with one test holding 2 soft errors; a journey
       log with one FAILED step and one "(after a failed step)" line. Each gives every item named, and the counts 2,
       2, 3, 2, 1.
+      Built 20 Dec 2026: 13 new cases (CodeTests, CodeVerdicts) red first (12 errors, 1 failure), green after
+      (test_tryout_report.py 45 OK, under 1 s); the fixtures give 2, 2, 3, 2, 1. Build choices (the safer side each
+      time), for task 2.8 to follow: the code job names its outputs tsc-<app>.txt (app = mobile or dashboard; the
+      record's test is the app folder, as task 2.4's typecheck key wants), vitest-<tz>.json with tz notz,
+      Asia_Kolkata or America_New_York (the panel's run in a dashboard/ subfolder), *junit*.xml, pw*.json and the
+      journeys' timeline.txt; a test the job could not start is a line "<kind> <test>" in not-tried.txt, and an
+      output that cannot be read (no JSON, broken XML, "npm ERR!" in a tsc file with no error lines) reads "not tried
+      (machine)". One vitest case failing in several time zones is one case with every zone named; a vitest file
+      that did not load counts 1 ("the file did not load"); a BLOCKED journey step is listed and counted. Only the
+      last result of a Playwright test is read (the round runs with --retries=0). `--code` works with or without a
+      round folder and adds its records to `--json`.
 
-- [ ] 2.8 Wire jobs `code` and `journeys` in .github/workflows/qa-tryout.yml and run the code samples (proof: a
+- [x] 2.8 Wire jobs `code` and `journeys` in .github/workflows/qa-tryout.yml and run the code samples (proof: a
       real round's run id on lab/tryout-code; design A2.1, A2.6).
       Spec: "A try-out round runs the code tests a change touches" (every scenario); "The try-out lane proves itself
       on every change to it" (scenario "the samples on a lane change"). Rows: TF-003, TF-004, TF-012, TF-020,
@@ -755,6 +1037,40 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
           apps/mobile/test/tryout-proof.test.ts holding one type error and one failing case: the round lists the type
           error (file:line) and the failing case in one report (scenarios "a new unit test never run alone", "a type
           error in a new test"). Remove that file in the next commit, then delete the branch.
+      Built 20 Dec 2026 (wiring only; (e) the real round is still open): CodeJobs cases in test_tryout_workflow.py,
+      CodeLaneCheck cases in test_tryout_report.py and CodeInputs cases in test_tryout_results.py, each red first,
+      green after. Build choices (the safer side each time): the plan job hands on `code` (JSON), `code_any` (any
+      code test other than journeys) and `journeys_only`; the code job runs on ubuntu-24.04 with Node 22 as ci.yml
+      does; a failed dependency install or pictures step writes every planned test to not-tried.txt ("not tried
+      (machine)"), and a failed panel build does the same for the panel specs; Playwright is installed only when
+      panel specs or the lane samples run. The report downloads `tryout-code` into code/ and `qa-journeys` into
+      code/journeys and runs `--code code`; `--lane` also runs the new code_lane_check (good samples "clean", each
+      bad sample "2 failing" naming both planted items, the panel ones in one test). Code records reach the store
+      through the new `tryout_results.py add --code-plan` (code_inputs: unit keyed on its app's changed sources,
+      panel on apps/dashboard's, worker and journey on every changed source, typecheck on the app folder), so a
+      changed source gives no match (task 2.4). Panel records are named by repo path (Playwright's config rootDir).
+      Round 1 (20 Dec 2026, build chat): lab/tryout-code 79a37515d (one comment line in good.sample.ts), run
+      50557563678, red at "Report, results and the lane check": panel samples right (bad.sample.mjs "2 failing",
+      planted check one and two in one test; good.sample.mjs "clean"); phone samples right (bad.yaml 2 faults on
+      owner, default, big, small; good.yaml clean on all four); unit samples "no verdict": the code job ran
+      `npx vitest run --root ../../scripts/ci/tryout_samples --config ../../scripts/ci/tryout_samples/...`, and
+      vitest reads --config from --root ("Could not resolve .../scripts/scripts/ci/tryout_samples/
+      vitest.samples.config.ts"). Clear bug, fixed: the config path is "$GITHUB_WORKSPACE/scripts/ci/tryout_samples/
+      vitest.samples.config.ts" (test_tryout_workflow.py test_the_lane_samples red first b5c80c902, green 279cfa9cd;
+      on the gate branch these are f2d717627 and e076cf91a on land/r1099-12a-gate; cherry-picked onto
+      lab/tryout-code as e574adc2b and 914f25b75). Round 2: run 50562214816 on 914f25b75 (20 Dec 2026). Its
+      artifact tryout-code (read while the phone samples still ran): good.sample.ts clean (1 passing case);
+      bad.sample.ts 2 failing, "planted case one" and "planted case two"; good.sample.mjs clean; bad.sample.mjs 2
+      failing, "planted check one" and "planted check two" in one test ("two planted checks"). All four as expected.
+      Round 3: run 50564772556 on 4cba78e2a, the push of apps/mobile/test/tryout-proof.test.ts (one type error
+      `const count: number = 'not a number'`, one failing case "planted failing case"), green. Its report job's
+      step "Report, results and the lane check" printed, together: `apps/mobile/test/tryout-proof.test.ts:9: TS2322
+      Type 'string' is not assignable to type 'number'.` and `apps/mobile/test/tryout-proof.test.ts: 1 failing` with
+      `try-out proof planted failing case (no TZ, Asia/Kolkata, America/New_York): AssertionError: expected 'not a
+      number' to be 3` (scenarios "a new unit test never run alone" and "a type error in a new test" proven). The
+      removal commit (lab/tryout-code 2.8 "remove the planted proof test") was refused by the pre-push as behind
+      main; lab/tryout-code was then deleted, so the planted file left with the branch and never reached main.
+      The 3 run ids: 50557563678 (round 1), 50562214816 (round 2), 50564772556 (round 3).
 
 - [ ] 2.9 Replays of the code selection rows through tryout_plan.py: TF-016, TF-028, TF-060, TF-081, TF-094; proof:
       the replay record written under this task (row, run, base, head, the test or journey the plan printed).
@@ -773,8 +1089,35 @@ Built after section 1. The code job runs on ubuntu-latest in the cloud; nothing 
 Built third (after sections 5 and 6), before section 1. Pilot minutes it saves on a test-only round: Android build
 20.2 of 73.3 minutes, iPhone build 31.5 of 117.7 (about 51 machine minutes a round). Replayed rows: none (design
 replay table: A3 saves minutes, it stops no faulty red).
+      Replay record (20 Dec 2026, build chat; base = the fault commit's parent, head = the fault commit, as task 1.5
+      after decision (8); the built tryout_plan.py, tryout_imports.py, flows_to_check.py, land.py, ci_scope.py,
+      tryout_results.py copied into a temp worktree of the head, missing modules copied too; --no-history):
+      - TF-016: F e8551c388 (R-698 coach note, progression.ts), 2 files: code.unit holds
+        apps/mobile/test/tracker/progression.test.ts (B2cap) and r698Repeats.test.ts: present.
+      - TF-028: F 24cbd55f9 (R-934 bottom bars; the run's own head), 23 files: r705NarrowWindow.test.ts and
+        exerciseFormChoices.test.ts ABSENT. Cause (clear bug, fixed): both read the changed screens by path
+        (readFileSync of 'app/session/add-exercise.tsx' and 'src/app/library/new.tsx'), which the import scanner did
+        not count. Fix: tryout_imports.reached also counts a test file's own string that names an existing source
+        file next to the test, under the app or under app/src (not followed further). test_tryout_imports.py 3 new
+        cases, 2 red first (fd16d1e0f), green after (99ab80c60). Re-run with the fix (20 Dec 2026, scripts of
+        land/r1099-12a-gate 8b77f5b8b): 23 files, code.unit 55 tests: r705NarrowWindow.test.ts and
+        exerciseFormChoices.test.ts PRESENT.
+      - TF-060: F 0bbc2f56d (R-946 admin Help box), 3 files: apps/dashboard/e2e/feedback.spec.mjs (which holds J30)
+        is in code.panel; code.journeys is empty. J30 is a panel e2e journey, not a cross-role journey, so the
+        panel spec is its place: present (read as the spec, not as code.journeys).
+      - TF-081: F f0652bdbe (R-978 member form becomes steps), 18 files: code.journeys ["J1", "J5"], J4 ABSENT
+        (xj-checkin.live.mjs, J4's admin spec, is in code.panel).
+      - TF-094: F bb554049f (R-995 Sell steps), 11 files: code.journeys [], J4 ABSENT.
+      DECIDED (build chat, 20 Dec 2026, "## Open from build" (17) pick A, per the coordinator's brief): code_plan
+      adds every journey whose admin step's live spec (flows_to_check journey_map + admin_steps) is already in
+      code.panel. test_tryout_plan.py 3 new cases red first (5e9dc4949), green after (8b77f5b8b, 42 OK). Re-runs:
+      TF-081 (F f0652bdbe) code.journeys J1-J7, J4 PRESENT; TF-094 (F bb554049f) J1-J7, J4 PRESENT. Cost noted:
+      both pushes picked 125 and 128 panel specs (support.mjs and live.config.mjs match nearly every word), so every
+      journey whose spec is in that list joins: on such a push the round runs all 7 journeys in one qa-journeys
+      run. The safer side (more tests, try-out only, never a shared run); narrowing the panel spec pick is its own
+      card if the minutes matter. Ticked when land/r1099-12a-gate's CI is green.
 
-- [ ] 3.1 One key script for both phones: new scripts/ci/app_key.py (design A3.1); proof: new test
+- [x] 3.1 One key script for both phones: new scripts/ci/app_key.py (design A3.1); proof: new test
       scripts/ci/test_app_key.py, red before, green after.
       Spec: "Each phone's app key covers everything that builds that app" (scenarios "a test-only change reuses the
       Android app", "a test-only change reuses the iPhone app", "a stand-in list change rebuilds the Android app",
@@ -790,8 +1133,14 @@ replay table: A3 saves minutes, it stops no faulty red).
       apps/mobile/test/ keeps the Android key; a change under apps/mobile/src/ moves it; adding a name to the
       `qaStandIns` list inside the section moves it; another image string moves it; for `ios`, app_key.py and
       ios_app_key.py print the same key for the same input.
+      **Built 19 Dec 2026:** red at cc2ca18d2 (ModuleNotFoundError app_key), green after: test_app_key.py 10 tests
+      OK (11.6 s; it runs both scripts once on the real repo and they print the same iPhone key). ios_app_key.py is
+      not edited. ci.yml line added after `test_lint_files.py` in the same quick step, whose READS gained
+      .github/workflows/qa-device.yml and .github/workflows/ios.yml (test_step_reads.py OK). Builder note: `key_for()`
+      filters by `app_input` itself, so the pure tests pass whole file dicts; an unknown phone raises ValueError and
+      the script exits 2.
 
-- [ ] 3.2 Trial switches in one table: new scripts/ci/ios_switches.py and .github/workflows/ios.yml (design A3.1);
+- [x] 3.2 Trial switches in one table: new scripts/ci/ios_switches.py and .github/workflows/ios.yml (design A3.1);
       proof: new test scripts/ci/test_ios_switches.py.
       Spec: "Each phone's app key covers everything that builds that app" (scenario "a trial switch change rebuilds
       the iPhone app"); "Each flow runs in its real place on every phone it has" (scenario "still works: the 21
@@ -809,8 +1158,14 @@ replay table: A3 saves minutes, it stops no faulty red).
       nothing; "" gives nothing; ios.yml has no `memberPlan` and no other stand-in name from TRIAL_SWITCHES on a
       non-comment line outside the TRIAL_SWITCHES line; for each of the 21 trial names the key's image part equals
       what today's `case` line gives (still works).
+      **Built 19 Dec 2026:** red at edf32f576 (ModuleNotFoundError ios_switches), green after: test_ios_switches.py
+      10 tests OK (0.19 s): the 4 named cases, the table is ios.yml's top-level env, no `memberPlan` on a non-comment
+      line outside it, the 21 TRIAL_NAMES keep today's image part, and both ios.yml lines read the script. ci.yml line
+      added after `test_app_key.py`. Builder notes: without the TRIAL_SWITCHES env (a laptop run) the script reads
+      the table from ios.yml; line 226's text sits inside the iPhone key's build section, so the first iPhone run
+      after this lands builds once (a new key), as any edit there does.
 
-- [ ] 3.3 Finding a kept app from any branch: new scripts/ci/kept_app.py, .github/workflows/qa-device.yml `build`,
+- [x] 3.3 Finding a kept app from any branch: new scripts/ci/kept_app.py, .github/workflows/qa-device.yml `build`,
       .github/workflows/ios.yml `build` (design A3.2); proof: new test scripts/ci/test_kept_app.py.
       Spec: "Each phone's app key covers everything that builds that app" (scenarios "an app built on another
       branch", "no kept app", "a test-only change reuses the Android app", "a test-only change reuses the iPhone
@@ -864,6 +1219,20 @@ replay table: A3 saves minutes, it stops no faulty red).
       'artifact'` and `run-id`, the outputs hold sha256, app_key and app_run_id; ios.yml's
       cache save holds the main-only condition and the upload step exists; store-shots.yml and watch-lock.yml hold
       no `name: qa-apk` and hold `pattern: qa-apk*`.
+      **Built 19 Dec 2026:** red at 925fb12d8 (ModuleNotFoundError kept_app), green after: test_kept_app.py 13
+      tests OK (0.28 s), including test_the_hash_step_is_never_skipped (critic find 2 is fixed in the plan: the kept
+      app is downloaded into the build job, so "Fingerprint the APK" and "Permission list of this build" have no
+      `if:` and always run). test_step_reads.py OK; ci.yml line after `test_ios_switches.py`, READS gained
+      store-shots.yml and watch-lock.yml. Builder notes, no decision: (1) store-shots.yml has 2 qa-apk DOWNLOADS,
+      not 3; its third `name: qa-apk` is its own upload, which has no `pattern:` and stays; the test checks every
+      qa-apk download (2 + 1) instead of "no `name: qa-apk`" (test edited in the green commit). (2) Both build jobs
+      gained `permissions: actions: read, contents: read` (download-artifact with run-id needs actions: read; no
+      step in either job uses the token for anything else; no workflow calls them with `uses:`). device-qa already
+      has `actions: write`, which covers read, so (c)'s `actions: read` is not added twice. (3) `inputs.app_key` does
+      not exist until task 1 adds it; the App key step reads it through env GIVEN_KEY (empty until then). (4) The
+      iPhone artifact holds a tar of the app (`ios-app-kept.tgz`; an artifact loses the app's run bit, as the R-963
+      hand-over already handles), unpacked into the cache restore's folder by "Use the kept app", whose `if:` also
+      takes `steps.kept_art.outputs.src == 'artifact'`; the lookup runs for trials only, as the cache restore does.
 
 - [ ] 3.4 The cache stays under 10 GB, proof by the new test scripts/ci/test_cache_budget.py:
       .github/workflows/preview.yml, .github/workflows/land.yml and new scripts/ci/cache_budget.py (design A3.3).
@@ -893,8 +1262,28 @@ replay table: A3 saves minutes, it stops no faulty red).
       Live proof after this change lands (his normal rule on live proof): the first preview.yml run on main after
       landing; quote its "Cache saved" line, then `gh cache list --ref refs/heads/main --key gradle-` and the total
       of `gh cache list --limit 1000 --json sizeInBytes` (under 10 GB), each with its date and time, under this task.
+      **Built 19 Dec 2026 (left open for the live proof):** red at db0b8ea0d (ModuleNotFoundError cache_budget), green
+      after: test_cache_budget.py 7 tests OK (0.16 s): 10.69 GB with 67 `ios-app-` entries deletes only the oldest kept
+      apps until under 9.5 GB and never main's newest gradle or npm cache; 8 GB deletes nothing; land/x gone is
+      landed, land/y open is not (and is when its head is in main); preview.yml has no `cache: gradle`, its save is
+      main-only; ios.yml (build job now `actions: write`) and land.yml run the budget after their save / landing.
+      test_land.py and test_step_reads.py OK; ci.yml line after `test_kept_app.py`, READS gained preview.yml and
+      land.yml. Builder notes, no decision: the land.yml step first checks out "$ROBOT_SHA" and has no
+      continue-on-error (test_land.py's rule for every script step after the sweep), so cache_budget.py never exits
+      non-zero (any failure is a warning); the preview.yml and ios.yml budget steps are main-only and
+      continue-on-error; preview.yml's build job gained `permissions: contents: write, actions: write` (the
+      top-level `contents: write` plus actions). Open: the live proof above, after this change lands on main.
+      **Fix 19 Dec 2026:** Land robot run 50366271021 (land/c12a-a5 at f95774588) went red at "Drop the caches of
+      landed branches": the step checks out the robot's commit (main), which has no cache_budget.py until this change
+      lands. Red at ba22951ca (new case test_the_land_step_is_never_red_before_the_script_reaches_main), green after:
+      the step's run gains `[ -f scripts/ci/cache_budget.py ] || { echo ...; exit 0; }` after the checkout;
+      test_cache_budget.py 8 tests OK, test_land.py OK. Faulty red for the TIME-LOST log (the main chat logs it).
+      Live proof still open (20 Dec 2026 00:16 UTC, build chat): no preview.yml run on main since cache_budget.py
+      landed (c0f6639ee, 19 Dec 19:30 UTC); preview.yml runs on main only by hand (workflow_dispatch), and a run
+      puts a new mettleup-preview-main.apk on the "preview" pre-release, so it is not started by a build helper.
+      Cache total now: 8.57 GB in 48 entries (`gh cache list --limit 1000`), no gradle- cache on main yet.
 
-- [ ] 3.5 Maestro pinned: new .github/actions/install-maestro/action.yml used by 6 workflows (design A3.4); proof:
+- [x] 3.5 Maestro pinned: new .github/actions/install-maestro/action.yml used by 6 workflows (design A3.4); proof:
       new test scripts/ci/test_tool_pins.py.
       Spec: "Maestro is pinned and every run records its versions" (scenarios "one version everywhere", "a version
       bump"); "The try-out lane proves itself on every change to it" (scenario "the samples on a lane change").
@@ -913,8 +1302,23 @@ replay table: A3 saves minutes, it stops no faulty red).
       test_tool_pins.py: no file under .github/workflows holds `get.maestro.mobile.dev`; every workflow that runs
       `maestro ` in a run line uses `./.github/actions/install-maestro`; the action's default matches
       `^\d+\.\d+\.\d+$`.
+      **Built 19 Dec 2026:** pin 2.14.0 (task 5.1's proved version, release cli-2.14.0; written 19 Dec 2026). Red at
+      1091203c8 (5 of 6 failed: no action, 6 workflows curl the installer), green after: test_tool_pins.py 7 tests OK
+      (about 1 s). ci.yml line after `test_cache_budget.py`; that step's READS gained qa-conditions.yml,
+      qa-journeys.yml, the action and the 3 emulator shell scripts. Builder notes, no decision: (1) only ios.yml runs
+      `maestro ` in a run line; the 5 Android workflows run it inside apps/mobile/qa/*.sh or scripts/ci/*.sh through
+      the emulator runner's `script:`, so the test also reads `with: script:` and the repo shell scripts it names
+      (it finds exactly the 6). (2) ios.yml keeps its R-963 wrapper as the step "Install Maestro" (id `maestro`, read
+      by every flow's `if:` and the step-time line); the pinned install is a new step before it, "Install Maestro
+      (pinned)" (id `maestro_get`, continue-on-error as before), and the wrapper step first fails when Maestro is
+      missing, so `steps.maestro.outcome` still means "Maestro ready"; its own `.maestro/bin` PATH line is dropped
+      (the action's covers it), the `mbin` line stays (written later, so the wrapper stays first on PATH).
+      (3) qa-device.yml and qa-journeys.yml keep id `maestro_install` (their result step reads its outcome); the
+      action waits 10 s between tries (task text) instead of their 20 s. (4) The action's install step is outside
+      both app keys' build sections, so no app rebuilds. (5) Added a 7th case: scripts/ci/flow_syntax.py MAESTRO_PIN
+      equals the action's default, so a bump cannot leave the pre-push syntax check on the old version.
 
-- [ ] 3.6 Versions recorded in every run, proof by the new test scripts/ci/test_versions_note.py and task 3.7's
+- [x] 3.6 Versions recorded in every run, proof by the new test scripts/ci/test_versions_note.py and task 3.7's
       run summaries: .github/workflows/qa-device.yml, .github/workflows/ios.yml, new scripts/ci/versions_note.py
       (design A3.4).
       Spec: "Maestro is pinned and every run records its versions" (scenarios "a system image moves", "versions in
@@ -929,8 +1333,23 @@ replay table: A3 saves minutes, it stops no faulty red).
       image = `"$ImageOS $ImageVersion"` plus `xcodebuild -version | head -1`; same file and line. The result
       record (task 1.13) reads versions.json. Test cases: the 3 keys always present (empty string when unknown);
       the summary line's exact form.
+      **Built 19 Dec 2026 (left open for task 3.7's live summaries):** red at a67c5b76d (ModuleNotFoundError
+      versions_note), green after: test_versions_note.py 8 tests OK (about 1 s): the 3 keys always present, image
+      parts joined with " | " and spaces collapsed, the exact summary line, the file and summary written, no
+      arguments still writes 3 empty keys (exit 0), the newest available iOS runtime pick, and both workflows wire it.
+      ci.yml line after `test_tool_pins.py` (READS already holds scripts/ci/, qa-device.yml and ios.yml). Builder
+      notes, no decision: (1) Android: "Install the Android emulator (3 tries)" writes QA_IMAGE_LINE (the
+      `--list_installed` line of the image it installed) to GITHUB_ENV; the emulator runner's `script:` became 2
+      lines, the first `versions_note.py ... --image "${QA_IMAGE_LINE:-}" --image "$(adb shell getprop
+      ro.build.fingerprint)" --runtime "" --out qa-out/versions.json || true` (right after boot; qa-out is uploaded
+      as qa-out-<shard>), then today's run-device-qa.sh line unchanged. (2) iPhone: new step "Versions of this run"
+      right after "Install Maestro" (id maestro), `if: !cancelled()`, continue-on-error; the runtime is printed by
+      `versions_note.py --ios-runtime` from `xcrun simctl list runtimes -j` (identifier + build version, the same
+      newest-available pick as the small-iPhone steps); file `$OUT/versions.json` (ios-out, uploaded). (3) The
+      result record reading versions.json is task 1.13's part (section 1, not built yet). Open: the "Versions:" line
+      in task 3.7's Android and iPhone run summaries.
 
-- [ ] 3.7 Proof rounds for the kept app: branch lab/tryout-keptapp; proof: 2 run ids each for Android and iPhone,
+- [x] 3.7 Proof rounds for the kept app: branch lab/tryout-keptapp; proof: 2 run ids each for Android and iPhone,
       with build minutes, written under this task.
       Spec: "Each phone's app key covers everything that builds that app" (scenarios "a test-only change reuses the
       Android app", "a test-only change reuses the iPhone app", "an app built on another branch"); "Maestro is
@@ -946,6 +1365,7 @@ replay table: A3 saves minutes, it stops no faulty red).
       APK" step prints a 64-hex sha256, and the device-qa job is green with "Same APK as every other shard"
       printing the same sha256 as the build. Both runs' summaries hold the "Versions:" line. Delete the branch
       after. Any other result: write it under "## Open from build" and stop.
+  PROOF (testing chat, 19 Dec 2026): Android round 1 Device QA 50368993197 build 20.6 min (built, saved qa-apk-07daacde...); round 2 50380126448 on a comment-only flow change: "APK reused from run 50368993197", build 24 s, device-qa green (same-APK check passed in every shard; 3.3 live shard proof). iPhone round 1 50369019034 build 55 min, run 91 min; round 2 50384990823: "iPhone app reused from run 50369019034 (artifact ios-app-92834654...)", build 52 s, run 25 min. Both summaries show "Versions: Maestro 2.14.0; image ...; runtime ..." (3.6 proof). Note: the iPhone image moved between rounds (20261207 -> 20261215) and the app was still reused, as find 4's fix intends.
 
 ## 4. A4 One gate before any shared run (scripts/ci, .github/workflows, apps/mobile/qa, openspec/config.yaml)
 
@@ -993,6 +1413,11 @@ with no network.
           <scratch>/runs.json` then `python -c "import json,sys; sys.path.insert(0,'scripts/ci'); import tryout_runs
           as t; r=json.load(open(sys.argv[1])); print(sum(map(t.is_tryout,r)), len(r))" <scratch>/runs.json`.
           Expected: a small first number (1 on 18 Dec 2026: the pilot) and 100.
+      Built 20 Dec 2026 (build chat, land/r1099-12a-journeys-only): test_tryout_ignored.py red first (99f7f6838,
+      ModuleNotFoundError; with the module but no wiring, the 4 gate cases fail by name), green after (53f1adddd, 7
+      OK); ci.yml line after test_cache_budget.py. try/ branches count as try-outs (task text names lab/ and try/).
+      (f) live: `48 100` (20 Dec 2026 00:18 UTC): 47 lab/ runs and 1 try/ run among the newest 100 qa-device.yml
+      runs (the try-out rounds of tasks 1.x dispatched on lab/ since 18 Dec). Ticked when its land/ CI is green.
 
 - [ ] 4.2 The store, extended (design A4.1 "Versions", A4.5 "Record"): scripts/ci/tryout_results.py gains
       `change_key`, faulty records and the latest-versions files; proof: new cases in
@@ -1030,6 +1455,9 @@ with no network.
       match; a different `maestro` does not match; one different file id does not match. Other cases:
       `faulty-add` then `load_records("faulty")` returns that record; `latest` then `latest_versions("android")`
       returns the file; a 31-day-old faulty file survives the clean-up.
+      Built 20 Dec 2026 (build chat, land/r1099-12a-gate): test_tryout_results.py red first (d03357370: 3 failures,
+      10 errors of 37), green after (48c5a527d, 37 OK). (e) live: `gh api repos/aucksy/ForgeAI/rulesets --jq
+      '.[].name'` prints "tryout-results kept" (ruleset id 30013968, 20 Dec 2026). Ticked when its land/ CI is green.
 
 - [ ] 4.3 The one gate module: new scripts/ci/tryout_gate.py (design A4.1, A4.8 `preview_ok`); proof: new test
       scripts/ci/test_tryout_gate.py, red before, green after.
@@ -1112,6 +1540,14 @@ with no network.
       8.2 After his "looks good": ... writes `Preview yes: ...`` and for a bare `Preview yes:`; prepush with a
       raised store error returns [] and prints the exact words; prepush for ref `refs/heads/land/release-1.4.0`
       whose diff changes apps/mobile/app.json and a flow with no record returns [] and never calls `plan_for`.
+      Built 20 Dec 2026 (build chat, land/r1099-12a-gate): test_tryout_gate.py red first (de343f9a0,
+      ModuleNotFoundError), green after (64084a06f, 26 OK); ci.yml line added. Build choices (the safer side each
+      time): (1) the writer (tryout_results.py add) now records the Maestro pin read from
+      .github/actions/install-maestro/action.yml when no --maestro is given; qa-tryout.yml passes none, so before
+      this every phone record held maestro "" and could never match the gate's pin (2.14.0). (2) The gate keys a
+      code test with the writer's own function (tryout_results.code_inputs), so the gate and the writer can never
+      disagree on a code test's file ids. (3) The lane samples (paths holding /tryout-samples/) are never gate
+      entries: they prove the lane, not a change. Ticked when its land/ CI is green.
 
 - [ ] 4.4 Faulty versions: new scripts/ci/faulty_versions.py, scripts/ci/test_faults.py row field, scripts/ci/qa_label.py
       row suggestion, .github/workflows/qa-device.yml and ios.yml calls (design A4.5); proof: new test
@@ -1163,6 +1599,14 @@ with no network.
       since main records nothing (still works: an old main flow); an APP BUG label records nothing; `--tryout`
       records nothing; an iPhone red flow `ios-r1023-quiet-join` added on the branch records its file; `blob`
       prints 12 lower-case hex after `@`.
+      Built 20 Dec 2026 (build chat, land/r1099-12a-gate): red first (1e318f0ca: test_faulty_versions
+      ImportError, test_test_faults 1 failure, test_tryout_workflow 2 failures), green after (b5872b955:
+      test_faulty_versions 7 OK, test_test_faults 53 OK, test_tryout_workflow 39 OK); ci.yml line for
+      test_faulty_versions.py added. (d) NOT built, by design of the code as it is: qa_label.py prints no suggested
+      fault-log row today (it prints verdicts and a JSON of labels only; the fault-log row is written by the chat
+      that reads the red), so there is no row to gain a `tests` key. The `tests` field is still checked when a chat
+      writes it (part c), and faulty records come from the report step (part e), which is what the gate reads.
+      If qa_label.py ever prints a suggested row, it gains `tests` then. Ticked when its land/ CI is green.
 
 - [ ] 4.5 The dispatcher's gates, Android: scripts/ci/qa_dispatch.py exits 7, 8 and 9 (design A4.2, A4.8); proof:
       new test scripts/ci/test_dispatch_gates.py, red before, green after; test_release_speed.py unchanged and green.
@@ -1195,8 +1639,17 @@ with no network.
       lab/pick-exercises-by-body-part; the same with `Preview yes: "looks good" (2026-12-19 10:00)` goes on to the
       gate; `--nightly` on main (merge-base = head, empty plan) is never refused; `--check` with every gate
       passing prints today's OK line and posts nothing.
+      Built 20 Dec 2026 (build chat, land/r1099-12a-gate): test_dispatch_gates.py red first (f11904a35, 10 errors),
+      green after (f543c7263, 10 OK); test_release_speed, test_tryout_ignored, test_behind_main OK. DECISIONS:
+      (1) exit 7 was already taken (19 Dec 2026, R-1099 behind-main refusal, test_behind_main.py), so "no clean
+      try-out" exits 10; 8 and 9 as planned; tryout_gate.check still returns 7 and the dispatcher maps it. (2) Away
+      flag: the dispatcher cannot see it (it lives in the chat's settings, not in the repo or on a runner), so it
+      always reads "not away": only a `Preview yes:` line opens a preview/ shared run. (3) Not gated: main
+      (merge-base = head), land/release-*, v* tags, and lab/ and try/ refs (those runs are try-outs themselves and
+      never count, task 4.1). (4) The gate runs after the behind-main check; git or store errors exit 1 (fail
+      closed). Ticked when its land/ CI is green.
 
-- [ ] 4.6 R5 words in openspec/config.yaml (design A4.8 last bullet); proof: the two grep counts below print 1.
+- [x] 4.6 R5 words in openspec/config.yaml (design A4.8 last bullet); proof: the two grep counts below print 1.
       Made through the openspec skill (Skill `openspec`).
       Spec: "Shared phone runs on preview/ wait for his Preview yes" (scenario "the config words").
       (a) The tasks rule on the Preview gate (the line starting `- "Gate 'Preview: yes' (F408, his normal rule 17
@@ -1209,6 +1662,8 @@ with no network.
       Proof: `grep -c "the dispatcher refuses earlier shared runs" openspec/config.yaml` prints 1 and `grep -c
       "or start a shared phone run on preview/ before tasks.md holds" openspec/config.yaml` prints 1; and
       `openspec.cmd validate --all --strict` (PowerShell, Node on PATH) prints no new error.
+      Done 20 Dec 2026 (build chat, through the openspec skill): both greps print 1; validate --all --strict gives
+      "14 passed, 8 failed (22 items)" before and after the edit (the same 8 older changes and spec; no new error).
 
 - [ ] 4.7 The dispatcher starts iPhone runs: scripts/ci/qa_dispatch.py `--phone ios` (design A4.9); proof: new
       test scripts/ci/test_dispatch_ios.py, red before, green after; one real trial in task 9.1 (4).
@@ -1245,6 +1700,11 @@ with no network.
       ios-gate-qr,ios-r950` exits 1 naming ios-r950; a running run titled "iPhone trial only=ios-gate-qr [land
       0123456789ab]" at head exits 3; `--phone ios --profile owner` exits 1; preview/x with no Preview line exits
       9; an Android call with today's arguments posts the same dispatch as before (still works).
+      Built 20 Dec 2026 (build chat, land/r1099-12a-gate): test_dispatch_ios.py red first (987cf998d, 10 errors of
+      11; the Android case passes today), green after (9ed290b7e, 11 OK). DECISION: the names go to ios.yml
+      comma-joined, not space-joined: ios.yml's "Trial names" step deletes every space from `only` (`tr -d ' '`),
+      so "a b" would reach it as "ab". (e) grep: only docs/CLAUDE-NOTES.md (a past-run log) and docs/RELEASE.md
+      (ios-release.yml), nothing to change. One real trial stays with task 9.1 (4).
 
 - [ ] 4.8 The landing robot holds without clean try-outs: scripts/ci/land.py (design A4.3); proof: new test
       scripts/ci/test_land_tryout.py, red before, green after; the existing land tests unchanged and green.
@@ -1281,6 +1741,12 @@ with no network.
       scripts/ and docs/ files -> not held; a robot rebase with the same change key and a record from before the
       rebase -> not held; branch land/release-1.4.0 changing apps/mobile/app.json and a flow with no record -> not
       held and `robot_hold` never called (find 9).
+      Built 20 Dec 2026 (build chat, land/r1099-12a-gate): test_land_tryout.py red first (47274a710, 10 errors),
+      green after (5f3281661, 10 OK); test_land.py 154 OK. Build choices (the safer side each time): the hold is
+      asked once per robot run (cached by merge base and head: robot_hold plans in a worktree); a branch whose
+      phones verdict is "wait" with a try-out hold shows "held" with the line instead of phones_wait (its items
+      never start, so it would wait silently); test_land.py's F406 case now expects no item, and its setUpModule
+      stubs land.tryout_hold (its cases are about the robot's other rules; the hold has its own test file).
 
 - [ ] 4.9 The pre-push hook: scripts/ci/prepush_fast.py calls the gate (design A4.4); proof: 3 new cases in
       scripts/ci/test_prepush_fast.py.
@@ -1299,6 +1765,9 @@ with no network.
       Cases (tryout_gate.plan_for and the store patched): land/x with a new flow and no record returns 1 and prints
       the try-out refusal; preview/x with a new flow (phones out of scope) and clean code records returns 0;
       preview/x with a new unit test and no record returns 1 naming the test.
+      Built 20 Dec 2026 (build chat, land/r1099-12a-gate): 3 cases red first (TryoutGateBeforePush, 3 failures),
+      green after (9936f4f3f, test_prepush_fast 56 OK). The cases patch tryout_gate.evaluate (the layer under the
+      plan and the store) and check the scope and the exact words.
 
 - [ ] 4.10 No automatic second try for a new or changed test: new scripts/ci/new_flows.py,
       .github/workflows/qa-device.yml, apps/mobile/qa/run-device-qa.sh, .github/workflows/ios.yml,
@@ -1347,6 +1816,26 @@ with no network.
       MACHINE re-runs as today. test_tryout_workflow.py: qa-device.yml's plan job has output `new_parts`, device-qa
       has env `QA_NEW_PARTS`, run-device-qa.sh holds the case line once, ios.yml holds `IOS_NEW_FLOWS` in the
       wrapper.
+      Built 20 Dec 2026 on land/r1099-12a-gate (not on main yet): red first 6b81b1d08 (test_new_flows.py import
+      error; NewFlowNoRetry 4 failures and 1 error, its still-works case already green; NewFlowsNoRetry 1 failure
+      and 3 errors), green 5cbc767a9 (test_new_flows 5 OK, test_qa_label 92 OK, test_tryout_workflow 43 OK; also
+      test_ios_switches, test_tryout_copy, test_tool_pins, test_tryout_ios OK; bash -n of run-device-qa.sh clean;
+      `qa_label.py no-retry-check` clean). Rebased on main as a7e74db28 (the 4.10 green), later b6337506a (red) and
+      587ad3eff (green) after a second rebase. Two more commits came from the pre-push hook: 3f381c25d
+      (test_phone_gate RoundParts counted 3 red u-part ends; the new NO RETRY line is the 4th, and
+      phone_gate.UPART_RED already reads it as red) and ee659c82d (test_tryout_results.py took 105 s alone on
+      this laptop, over the hook's 120 s inside the hook: its starting repo is now built once and copied per case,
+      67 s, 37 OK, no case changed). The whole Android try-out round: run 50570535760 on lab/r1099-12a-gate
+      (ee659c82d; plan whole_android true, lane_changed true). Build choices (the safer
+      side each time): new_flows.py prints an empty line on any error (the step never stops a phone run; today's
+      tries stay); `--ios` asks tryout_plan.py `--no-history` for its ios_flows; a red job with `QA_NEW_PARTS:`
+      set and no `PART <U> FAILED` line does not re-run; the last `QA_NEW_PARTS:` / `IOS_NEW_FLOWS:` line counts;
+      iPhone red flows are read from `FAILED TWICE <name>` and `::warning::<name> failed on its first try`; a
+      try-out run and a new-flow red print "no re-run: <reason>." after the usual heading and return False, the
+      same result as the other no-re-run reasons; the protected iPhone flow also prints the existing "on the
+      do-not-retry list" line after its own NO RETRY line. Landing: the gate branch's own pre-push gate refused it
+      (exit 7, "whole Android run in try-out mode has no clean try-out for this version"), as expected for a
+      change to qa-device.yml and ios.yml; the same commit went to lab/r1099-12a-gate for that round.
 
 - [ ] 4.11 Replays of A4 (design A4.11) with scripts/ci/qa_dispatch.py `--check`; proof: the test cases named
       here (written in tasks 4.3 to 4.10) and one live check.
@@ -1674,6 +2163,13 @@ boundary is "Set up Node".
       Cases: ci.yml has no step named "Phone-test files parse"; the new step exists with its READS and its run
       block holds `flow_syntax.py --engine python`; no line of ci.yml holds `install-maestro`, `maestro
       check-syntax` or `get.maestro.mobile.dev`; the self-test file test_flow_syntax.py has its ci.yml line.
+      Built 20 Dec 2026 (helper, branch land/c12a-rest): tests first (dabecd2e1, 4 of 5 new cases red), then the
+      step. Build note, no decision: ci.yml already names .github/actions/install-maestro/action.yml inside the READS
+      list of "Phone-test words still in the app" (the tool-pin test reads it), so the "no install-maestro" case
+      counts every line except READS lists. Readers of the old name changed in the same commit:
+      test_prepush_fast.py (the step is left out; run_syntax runs it), test_cloud_checks_guard_main.py
+      (OLD_CHECK_STEPS), docs/system-map/_tools/e2_label.py and docs/system-map/journeys/F-server-602.json. Ticked
+      when task 7.2's land/ CI run is green.
 
 - [ ] 5.10 The try-out runs the checks first, proof by a real round on lab/tryout-checks and new cases in
       scripts/ci/test_tryout_workflow.py: .github/workflows/qa-tryout.yml job `checks` (built right after task
@@ -1755,7 +2251,7 @@ scripts/ci/fixtures/selector/uat-rel-f438a-pick.yaml`, `git show
 HEAD:apps/mobile/src/tracker/lib/upNext.ts > scripts/ci/fixtures/selector/upNext.ts` and `git show
 HEAD:apps/mobile/src/components/DangerLink.tsx > scripts/ci/fixtures/selector/DangerLink.tsx`.
 
-- [ ] 6.1 One selector check: new scripts/ci/selector_check.py built on scripts/ci/stale_flow_words.py (design A6.1);
+- [x] 6.1 One selector check: new scripts/ci/selector_check.py built on scripts/ci/stale_flow_words.py (design A6.1);
       proof: new test scripts/ci/test_selector_check.py, red before, green after.
       Spec: "Every word and test id a flow uses is still in the app" (all 6 scenarios: "the "Barbell Back Squat"
       line", "a removed test id", "a removed word", "steps inside a when block", "an iPhone flow", "still works:
@@ -1827,8 +2323,32 @@ HEAD:apps/mobile/src/components/DangerLink.tsx > scripts/ci/fixtures/selector/Da
       `SKIP_PATH == "/tryout-samples/"`, and a temp flow at apps/mobile/qa/tryout-samples/x.yaml looking for a
       missing id and a missing word is not refused by `--all`; `--all` on the build branch exits 0 (still
       works).
+      **Built 18 Dec 2026:** red at ea08bd0b7 (ModuleNotFoundError selector_check), green after: test_selector_check.py
+      25 tests OK in 19.5 s locally; test_stale_flow_words.py OK (its `when:` case now expects "A condition" read).
+      `python scripts/ci/selector_check.py --all` -> `selector check: 527 flows, 0 missing, 1717 variant notes`, exit 0.
+      Before the allow list it found 93 lines; for the fresh-eyes review (task 7.4), the lines added to
+      scripts/ci/stale-flow-words-allowlist.json:
+      - texts, `inside a when: block; found by 12a A6.1 on 18 Dec 2026`: "^Albums$" (backup-m-photos:66, phase3-d:666
+        and 728, uat-rel-f146-share-gym:202 and 253, uat-rel-r634-g-photos-kept:50), "(?i)^collections$|^albums$"
+        (ios-save-to-gallery:162): the phone's own photo picker.
+      - texts, exercise-name rule false alarms (the design's "0 hits on main" did not hold on this base): "Dips" (a seed
+        exercise, apps/mobile/src/db/seed/exercises.ts line 300, not a catalog name; uat-rel-r454-c-dip-first), "Add
+        RPE for Dips", "Add RPE for Air Squat" (the RPE button `Add RPE for <exercise> set <n>` read by the `<Name> set
+        <n>` pattern), "Hip Thrust Machine drop", "Lateral Raise drop", "Single-Arm Overhead Dumbbell Extension drop"
+        (drop-set rows `<exercise> drop set <n>`), and the planned "Equipment".
+      - ids, `testID built in <file>:<line>`: join-quiet and join-quiet-offline (JoinQuiet.tsx 293, 241), bar-chart
+        (BarChart.tsx 313), wa-check-slow (WaCheckWaiting.tsx 103), gym-talk-unread (GymTalkRow.tsx 31, a default
+        prop), new-dot-tab-profile, -row-health, -gear, -row-plates, -row-look, -row-ask-ai, -page-health
+        (newDots.ts 206, `dotTestId()`).
+      Builder notes: a Maestro id is a regex, so any id holding a regex mark (not only `.*`) passes when it fullmatches
+      a literal testID (`(routines|view)-start-routine`, `import-bring-my-routines-in(-2)?`, `welcome-main|sign-first`
+      were 16 of the 93); ids inside negative checks (`assertNotVisible`, `notVisible`) and optional steps are not
+      read, like the words; a `when:` block's own `visible:` condition is read as a looked-for word (spec "steps
+      inside a when block"). ci.yml step "Phone-test words still in the app (TF-031)": test_selector_check.py line
+      added, `stale_flow_words.py` replaced by `selector_check.py --all`, READS gains .maestro/ios/ and the 3 named
+      files (test_step_reads.py OK).
 
-- [ ] 6.2 Variants: words the app picks by state, in scripts/ci/selector_check.py `--variants` (design A6.2); proof:
+- [x] 6.2 Variants: words the app picks by state, in scripts/ci/selector_check.py `--variants` (design A6.2); proof:
       new cases in scripts/ci/test_selector_check.py and the F438 note below.
       Spec: "Words the app picks by state show their variants" (scenarios "F438 red 7", "a word with one form", "a
       note never fails the check"). Rows: F438 red 7 (counted under A1; the note and the try-out line).
@@ -1849,8 +2369,14 @@ HEAD:apps/mobile/src/components/DangerLink.tsx > scripts/ci/fixtures/selector/Da
       "Done: " when t?.status === 'doneToday' (upNext.ts line <n>)` with n the line of `Done: ` in the fixture; a
       choice label `'Removing…' : 'Remove demo data'` gives "Removing…" as the other variant of "Remove demo data";
       a word with one literal gives no note; a run with notes and no missing word exits 0.
+      **Built 18 Dec 2026** in the same commit as 6.1 (cases in test_selector_check.py class Variants, red at
+      ea08bd0b7): "Up next: Full Body A" gives ["Up next: ", "Done: "] with `t?.status === 'doneToday'`; the note line
+      and `{"apps/mobile/qa/n.yaml": {"3": ["Up next: ", "Done: "]}}` match; the choice label gives "Removing…"; one form
+      gives no note; `run()` with notes and no missing word exits 0. Builder notes: an object-key sibling with no
+      `if`/`case`/`else` above it within 15 lines is a data list (exercises.ts, programs.ts), not a word picked by
+      state, so it gives no note; a sibling with no words or the same words is dropped. On --all: 1717 notes.
 
-- [ ] 6.3 The tap lint reads choice labels and counts shared ids: scripts/ci/tap_lint.py and
+- [x] 6.3 The tap lint reads choice labels and counts shared ids: scripts/ci/tap_lint.py and
       scripts/ci/button_names.py (design A6.3); proof: the NEW test file scripts/ci/test_tap_lint.py (it does not
       exist at base 52bd83bdd; review input b), red before, green after, with its own ci.yml line (tasks header
       rule; right after the `test_stale_flow_words.py` line); scripts/ci/test_r874_test_guards.py stays unchanged
@@ -1885,13 +2411,43 @@ HEAD:apps/mobile/src/components/DangerLink.tsx > scripts/ci/fixtures/selector/Da
       Live count proof, paste under this task: `python3 -c "import sys; sys.path.insert(0,'scripts/ci'); import
       tap_lint; print(tap_lint.shared_count('danger-link-button'))"` prints 4 (measured 18 Dec 2026: workout.tsx,
       session/active.tsx, CloudCard.tsx, DataCard.tsx).
+      **Built 18 Dec 2026:** red at ecf5ba310 (10 errors: no `choice_sides`, `named_labels(root)`, `shared_count`),
+      green after: test_tap_lint.py 6 tests OK (0.24 s); test_r874_test_guards.py (not edited) OK;
+      test_r874_button_names.py OK. Live count proof: `python3 -c "import sys; sys.path.insert(0,'scripts/ci'); import
+      tap_lint; print(tap_lint.shared_count('danger-link-button'))"` printed `4`. `choice_sides()` finds 792 sides.
+      Builder notes: `named_labels(root=ROOT)` and `app_files(root=ROOT)` gained an optional root (additive, for the
+      temp-tree tests); the component is the FIRST `export default function`, else `export function`, else `const
+      X =` in the file (DangerLink.tsx: DangerLink, not PlainLink, so 4 and not 5); a tap text with `^...$` is
+      compared to the choice sides without its anchors. The live F438 red 4 tap was still advised here (the named
+      control and the choice label sit in different files); Open from build (7) DECIDED 19 Dec 2026: (c) below.
+      (c) (Open from build (7), DECIDED 19 Dec 2026) button_names.py `controls()` gains `choice_labels` (the sides
+      of a choice label that is the tap control's label or words, only when it has no literal label), and
+      `named_labels()` counts each side as an UNNAMED control with those words (`unnamed += 1`, `files` gains the
+      file), so R-874's own rule clears a words tap that such a control shows. Built and proven in task 6.4.
 
-- [ ] 6.4 Replays of A6 (design A6.4) through scripts/ci/test_selector_check.py and test_tap_lint.py; proof: each
+- [x] 6.4 Replays of A6 (design A6.4) through scripts/ci/test_selector_check.py and test_tap_lint.py; proof: each
       row's case named here and written under this task.
       Spec: "Every word and test id a flow uses is still in the app" (scenario "a removed test id"); "Words the app
       picks by state show their variants" (scenario "F438 red 7"). Rows: TF-034 (task 6.1 removed-id case), F438
       red 7 (task 6.2 upNext case), F438 red 4 (task 6.3 Remove demo data case), F438 (r) "Barbell Back Squat" (task
       6.1 line 1093 case).
+      **Written 18 Dec 2026 (left open for F438 red 4):** TF-034: test_selector_check.Removed.
+      test_removed_id_names_every_flow_waiting_for_it (both flows named, "removed by this push in ..."), PASS. F438
+      red 7: test_selector_check.Variants.test_up_next_has_two_variants and test_note_line, PASS. F438 (r):
+      test_selector_check.F438Names.test_line_1093_and_no_other, PASS. F438 red 4:
+      test_tap_lint.ChoiceLabels.test_remove_demo_data_is_not_refused_and_gets_no_advice PASS on its same-file
+      fixture, but the live replay does NOT: on this base `named_hit('- tapOn: "Remove demo data"', named_labels(),
+      choice_sides())` still returns ['tracker-tab-bar-remove-demo-data']; see Open from build (7).
+      **Closed 19 Dec 2026 (Open from build (7) DECIDED):** red at 1775f7af9 (3 failures of 10), green after:
+      test_tap_lint.py 10 tests OK (2.9 s); test_r874_test_guards.py (not edited) 33 OK; test_r874_button_names.py
+      36 OK. F438 red 4 on the REAL app code: test_tap_lint.TapChoiceLabels.
+      test_real_f438_red_4_tap_is_not_refused_on_the_real_app PASS (`named_labels()["Remove demo data"]` = ids
+      {tracker-tab-bar-remove-demo-data}, unnamed 1, files TrackerTabBar.tsx and settings/DataCard.tsx; `named_hit`
+      returns [] with and without `choice_sides()`). Fixture cases: test_a_tap_controls_choice_label_counts_as_
+      unnamed_in_another_file, test_inner_choice_words_of_a_tap_control_count_as_unnamed, and "Save" still refused:
+      test_save_stays_refused_when_no_tap_control_shows_it_through_a_choice_label, all PASS. Measured on this base:
+      the rule newly clears 5 named labels, each shown by a real tap control's choice label (Add a photo, Next,
+      Previous month, Next month, Remove demo data); 56 labels are new (choice sides only).
 
 ## 7. Closing (.github/workflows/ci.yml, docs/system-map, PROGRESS.md, docs/TIME-LOST)
 
@@ -1958,6 +2514,11 @@ runs: push or start the run, write its id, end the turn, and read the finished r
           starts, so it is never run bare on this laptop. The proof is task 7.1 (c)'s step "Release-speed scripts
           and the release-ready count (R-898)" green (test_release_speed.py and test_phone_gate.py unchanged except
           task 4.1's new cases) and task 4.1's case that the release-commit runs count exactly as before.
+      (f) The two whole-run proofs (coordinator, 20 Dec 2026). PASS: a small real flow change on a lab/ branch, its
+          clean pass saved in the try-out store, the gate accepts the matching land/ branch and the robot lands it.
+          REFUSE uses TF-174: a push that changes apps/mobile/src/tracker/components/BodyPartCard.tsx with no clean
+          try-out of the flows that use it (phase2-c.yaml taps "Start empty workout") must be refused (dispatcher
+          exit 10 or the robot's hold line). One Android profile is enough. Write both run ids here.
 
 - [ ] 7.4 Fresh-eyes review of the whole change by a fresh helper; proof: its findings written under this task, a
       serious find at the top.
@@ -2251,3 +2812,121 @@ backed up, edited in place and never committed.
   local database and no lab/ round can run them, so a new or changed database test still meets its first run in a
   shared run. Not in 12a's scope; question for 12b: give supabase/tests a try-out path (for example a throw-away
   database in the round), or keep them outside the gate and say so in the spec.
+- (7) Task 6.3 vs the real F438 red 4 case (found by the build, 18 Dec 2026). The per-file rule (review find 12) does
+  not clear the real tap: the named control with the words "Remove demo data" is TrackerTabBar.tsx line 243
+  (`tracker-tab-bar-remove-demo-data`), while the choice label `removing ? 'Removing…' : 'Remove demo data'` is the
+  `label` of a PlainLink in DataCard.tsx line 369 (it renders `danger-link-button`). The two never share a file, so
+  the lint still advises the Workout-tab id, the exact F438 red 4 advice. Built as written; needs a planning
+  decision. Builder's pick: count a choice label that is a tap control's label or its words as an UNNAMED control
+  with those words, in button_names.named_labels() (`unnamed += 1` for each side), so today's R-874 rule ("not
+  refused when an unnamed control shares the words") clears "Remove demo data", and "Save" stays refused unless a
+  real tap control shows "Save" through a choice label (then a words tap truly is ambiguous). Task 6.4 stays open
+  until this is decided.
+  DECIDED (testing chat, 19 Dec 2026; the owner delegated decisions): take the builder's pick. When a choice label is
+  a tap control's label (accessibilityLabel, aria-label, label or title = `{c ? 'A' : 'B'}`) or its words (right
+  after the tag or inside its first <Text>), each side counts as an UNNAMED control with those words in
+  button_names.named_labels() (`unnamed += 1`, the file added to `files`). A control with a literal label keeps it
+  (its inner choice words do not count). "Remove demo data" is cleared; "Save" stays refused unless a real tap
+  control shows it through a choice label. The per-file choice rule of task 6.3 stays as well. Built in task 6.4.
+- (8) Task 1.5 replays (19 Dec 2026): the recipe's base `B = git merge-base $M <sha>` with M = the last main commit
+  before the run equals the run's own head for 3 of the 5 rows (TF-027 and TF-084 ran on main; TF-119's land branch
+  was later fast-forwarded into main, so main's first-parent line holds its head), so their diff is empty and the
+  plan names nothing; TF-071's fault came from a What's new change (dc8d4809e) that was already on main when the
+  release branch forked, so the release diff cannot name u198. With the base set to the change that caused each
+  fault, the plan names the row's flow (TF-027 with c and d, TF-071 part u198, TF-120 in whole_ios_sub; record under
+  task 1.5). The replays found and fixed one plan bug (iPhone shared steps kept in apps/mobile/qa). Question for
+  planning: may task 1.5 use, per row, the base "the parent of the commit that made the fault" (TF-027 5a5b4a9c3~1,
+  TF-071 dc8d4809e~1, TF-084 and TF-119 still to find), or is the recipe changed another way? The build stopped
+  here, as task 1.5 says; tasks 1.6 to 1.18 are not started.
+  DECIDED (testing chat, 19 Dec 2026; the owner delegated decisions): yes. Task 1.5's base, per replayed row, is the
+  parent of the commit that made the fault (found from the row in docs/qa/test-faults.jsonl and git log), and the
+  head is that commit; a row naming several flows gets one fault commit per flow. Task 1.5's text now says so. The
+  re-run (replay record 2 under task 1.5) found TF-084's u198 absent: see (10).
+- (9) Input from the F396 chat (19 Dec 2026), not folded in because no task's text allows it without a new decision:
+  a red flow in a part hides every later flow of that part (uatf396 never ran behind another chat's red uat1a).
+  On Android a try-out round runs whole parts (`only=<parts>`), and inside the copy only the tried flows are
+  softened; an untried flow of the same part stays strict, and with QA_RETRY=0 its red sets `status=1`, so
+  `gate_flow` and `uat_part` skip the part's later flows ("part X already failed on this try"), which can hide a tried
+  flow. The iPhone side already skips every flow that is neither tried nor leaned on (task 1.10 (b), "try-out:
+  skipped <flow>"). Question for planning: should the Android copy (task 1.7 / 1.8, tryout_soften.py) do the same,
+  that is run only the tried flows and what they lean on (for example the copy's runner skips a `gate_flow` /
+  `uat_part` call whose flow is neither tried nor leaned on, printing `try-out: skipped <flow>`), so another
+  branch's red flow can never hide this branch's flow? Builder's pick: yes, mirror task 1.10 (b) in the copy's
+  runner; "leaned on" = the parts flows_to_check.pick_parts adds (CHAIN) run whole, strict.
+  DECIDED (testing chat, 19 Dec 2026; the owner delegated decisions): yes, mirror the iPhone skip of task 1.10 (b) in
+  the Android copy's runner, so a red flow from another branch in the same part cannot hide this branch's flows: in a
+  try-out round, a flow the branch did not change or affect does not stop the part; the branch's own flows still run
+  and are judged. Task 1.8 (g) now says so, with its test case. See (11) before building it.
+- (10) Task 1.5 replay record 2 (19 Dec 2026): TF-084's u198 sub-fault is ABSENT. Its fault commit on main is
+  6e8e9a617 (R-966, apps/mobile/app.json "version" 0.82.0 to 0.83.0): the What's new list shows only entries up to
+  the app's version (apps/mobile/src/lib/whatsNew.ts, `!isNewer(e.version, current)`), so the bump showed the 0.83.0
+  entry, which pushed 0.80.0's link off and broke u198's blind Back. flows_to_check.py maps no flow to app.json, so
+  the plan for 6e8e9a617~1..6e8e9a617 is empty. (The other 3 TF-084 flows and the other 4 rows are present.) Stopped
+  here, as task 1.5 says; tasks 1.6 to 1.18 not started. Question for planning: (A) a change to the "version" line of
+  apps/mobile/app.json counts, in flows_to_check.py, as a change to apps/mobile/src/lib/whatsNew.ts (every flow that
+  reaches What's new is affected), with a test case and this row re-run; costs one small planner rule, and a
+  version bump on a lab/ branch then tries the What's new flows. (B) accept the gap: a version bump happens only in
+  a release commit, which gets the whole run anyway, so TF-084 u198 is caught there, and task 1.5's expected list
+  names it as the one known miss. Builder's pick: A, because TF-071 and TF-084 are the same fault twice and both came
+  in through What's new.
+  DECIDED (testing chat, 19 Dec 2026; the owner delegated decisions): option A. A change to the app's version line
+  (apps/mobile/app.json "version") counts as a change to the What's new code, so every test that reaches What's new
+  runs. Built in task 1.5 (flows_to_check.py `version_changed` and `reaches_whats_new`, test first); TF-084 u198 re-run
+  present (replay record 3 under task 1.5); task 1.5 ticked.
+- (11) Found while writing (9) into task 1.8 (19 Dec 2026): inside a part, Android flows lean on earlier flows of
+  the same part with no lean-on list: 47 `gate_flow <name>_seed gate-demo.yaml` calls and one uat-rel-1-seed.yaml
+  call make the start state, and multi-flow parts chain (for example uat-rel-r917-a-welcome-join.yaml before
+  uat-rel-r917-life.yaml). The A..R chain parts call maestro directly, not through `gate_flow`/`uat_flow`, so they
+  already run whole and strict. A pure skip (return 0, as on the iPhone) of an untried seed or earlier flow would
+  make the tried flow start from the wrong state and go red for a test-order reason. Question for planning: (A) in a
+  try-out round, an untried flow still runs, but its red never sets `status` (the runner logs `try-out: red, not
+  this branch's flow: <flow>`; the report lists it apart), so it cannot stop the part and every start state is
+  made; costs the untried flows' run time. (B) skip untried flows except seeds (gate-demo.yaml,
+  uat-rel-1-seed.yaml) and except every flow listed before a tried flow in the same `if qa_runs <part>` block;
+  cheaper, but needs the runner's blocks parsed. Builder's pick: A (same promise, no parsing, no false reds).
+  DECIDED (testing chat, 19 Dec 2026; the owner delegated decisions): option A. In an Android try-out round, untried
+  tests still run (so set-up and chained tests keep the screen right), but their failure never stops the part and is
+  never judged; the branch's own tests are judged. Task 1.8 (g) and its test case now say so.
+- (12) Found reading task 1.6 (19 Dec 2026), a clear bug the build of 1.6 fixes: the report job gathers
+  `pattern: qa-out-*`, so with the two profile calls (and task 1.18's whole calls) in one round, each call's
+  report would gather every call's shards. In try-out the download pattern becomes `qa-out-*` + the same suffix as
+  the upload names, and the gather step strips that suffix from each folder name.
+  DECIDED (testing chat, 19 Dec 2026; the owner delegated decisions): fix it as the builder said, while building task
+  1.6: each call's report job collects only the results named for its own call.
+- (13) Task 1.17 (19 Dec 2026): the restored F438 flows need F438's app code, which is not on main yet; the
+  selector check refused the replay push (53 selectors the app no longer has).
+  DECIDED (testing chat, 19 Dec 2026): 1.17's live replay waits until F438 (pick-exercises-by-body-part) lands on
+  main; until then 1.17 is proven offline: run tryout_plan.py + tryout_soften.py against commit f1ea21116 (head) and
+  its parent (base) and show the plan names uat-rel-f438a-pick and the ios flow, and the softener wraps the steps of
+  faults (a), (a2), (c), (r). Done offline, written under task 1.17 (the parent as base names neither flow, since
+  the parent added them; the F438 branch's real base 8028a8b34 names both).
+- (14) Found building task 1.18 (19 Dec 2026), a clear bug fixed by the builder: while the lane files differ from
+  main (every branch made from this change), tryout_plan.py sets lane_changed and adds the four samples to every
+  round, so stage 1 always read bad.yaml's 2 planted faults (clean=false) and stage 2 could never run; the whole
+  calls also soften the samples, so every whole-android record would read "2 faults found, first at bad.yaml".
+  Builder's fix: `--verdict-only` and `whole_records` leave tryout-samples/ flows out (the lane check, --lane,
+  still judges them); a round whose only tried flows are samples is clean for stage 1; no manifest at all is
+  clean=false. Tests: test_tryout_report (2 cases), test_tryout_results (1 case), red first.
+- (15) Task 1.18 (d) proof round 50424036934 (19 Dec 2026): two expected lines did not hold. "stage1 prints
+  clean=true with no stage-1 flows": stage1 was clean, but through --verdict-only on the 2 Android lane samples.
+  "both whole jobs ran 4 shards each": each ran 10 (0-canary plus 9 shards).
+  Answer: neither is a fault of stage 2. While the lane files differ from main (every branch made from this change),
+  tryout_plan.py sets lane_changed and adds the samples to every round, so a tool edit alone still has stage-1 flows
+  (the samples) until the change is on main; (14) already makes those samples count as clean for stage 1. The shard
+  count is qa_shards.py's whole layout: 9 shards since R-1050 plus the canary (the "4 shards" text is the layout
+  before 12 Nov, docs/system-map/test-gate-cost.md), so the expected line was stale. After this change is on main,
+  a tool-edit-only round will show stage 1's "no stage-1 flows" branch and 10 whole shards per profile.
+- (16) Found reading round 50424036934 (19 Dec 2026), clear bugs fixed by the builder: the Android runner writes
+  <part>/<time>/<flow>/commands.json, while the report's tests used commands-(<flow>).json, so in a whole run every
+  file was judged as its own "flow" named by its path ("line ?"), and the runner's information-only check
+  info-w3l1f counted as a fault; the results line left the whole-android records out of its count; and
+  test_flows_gate.py passed the pre-push 120 s limit (127 s). Fixed in 0f6f1183c, 9a81d7f12 and 5ef4c03bb, each
+  test first (the last one: same 50 cases, now 87 s).
+- (17) Task 2.9 replays (20 Dec 2026, build chat): J4 is absent from code.journeys for TF-081 (F f0652bdbe, plan
+  journeys J1 and J5) and TF-094 (F bb554049f, plan journeys none), though both changed the Add member / Sell
+  screens J4 step 1 drives and xj-checkin.live.mjs is in code.panel. Question for planning: (A) a journey whose
+  admin step's live spec is in code.panel (here xj-checkin.live.mjs, steps XJ4a/b/c) is added to code.journeys,
+  so the journeys follow the panel specs flows_to_check already picks; costs one small planner rule and its test,
+  then TF-081/094 re-run. (B) map the panel source folders each journey's admin steps open (Add member, Sell,
+  Visits) in flows_to_check's journey map by hand. Builder's pick: A (no hand list to keep current; the panel
+  spec selection is already proven by TF-060). DECIDED 20 Dec 2026: A (built, see task 2.9).

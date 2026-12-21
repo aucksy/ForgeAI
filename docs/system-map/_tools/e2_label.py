@@ -175,7 +175,7 @@ KINDS = [
     ("device", r"workout QA on an emulator|phone conditions|cross-role journeys|Workout dims|Workout keeps|largest text on the small watch|"
                r"Take the screens|Every picture is there|watch screens \(rendered\)"),
     ("type", r"Typecheck"),
-    ("testlint", r"Phone-test files parse|Phone-test scroll lint"),
+    ("testlint", r"Phone-test files parse|Phone-test files check|Phone-test scroll lint"),
     ("lint", r"ratchet|Help library covers|Self-tests|Release checks|still declares its capability|What's new file|iOS parity|expo-doctor"),
     ("unit", r"Unit tests|Worker tests|HQ Worker|Security check and feature tests|Watch unit tests|flow tools"),
     ("setup", r"Set up |Start a local Supabase|Install |setup-|checkout|Upload QA evidence|Get every shard|cache"),

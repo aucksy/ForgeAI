@@ -31,7 +31,7 @@ const STATE_WORDS: Record<ReadyState, string> = { ready: 'Ready', almost: 'Almos
 function muscleLine(r: MuscleReadiness, last: string | undefined, now: number): string {
   const name = MUSCLE_LABEL[r.muscle];
   if (r.state === 'ready') {
-    return last ? `${name} is ready. Last trained ${agoText(last, todayISO())}.` : `${name} is ready. No logged workout has trained it yet.`;
+    return last ? `${name} is ready. Trained ${agoText(last, todayISO())}.` : `${name} is ready. No logged workout has trained it yet.`;
   }
   const when = r.readyAt ? readyInText(r.readyAt, now) : 'soon';
   return `${name}: ${STATE_WORDS[r.state].toLowerCase()}, ready ${when}. ${restSetsLine(r, todayISO())}`;

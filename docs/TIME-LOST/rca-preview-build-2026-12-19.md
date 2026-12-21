@@ -89,3 +89,23 @@ the pictures, and sends a link only when every row passes.
 
 Re-run the Preview proof on build 50338295866 with the three plans (onboarding-signup-fixes, desk-adds-missing-member,
 pick-exercises-by-body-part plus first-workout-to-routine). It must flag #1, #2, #3, #4, #5, #6, #10 and #12.
+
+## Faulty reds 18-19 Dec, by family (added 19 Dec, testing chat)
+
+Rows: docs/qa/test-faults.jsonl. Minutes are the main chat's count (22 rows since 18 Dec, about 826 run-minutes).
+
+| Family (rows) | About | What stops it | Live today? |
+|---|---|---|---|
+| Scroll or in-view (TF-143, 144, 147, 160) | 335 min | Scroll and direction lints (catch a missing scroll in the flow itself). TF-160 (another change grew the screen) is caught only by a try-out round of the merged app, and stopped at source by the 12b shared tap step (scroll until the target is at least half visible) | Lints: yes. Try-out lane: no (12a). Shared tap step: no (12b) |
+| New test not run alone (TF-146, 154, 156, 157) | 200 min | 12a try-out lane: a new or changed flow runs alone on a lab/ branch first, all faults in one run, and a lab red is not a faulty red | No (12a, on land/c12a-a5) |
+| Old tests not updated when the app changed (TF-149, 153, 155) | 160 min | 12a push check reads the step list from main when main is newer (TF-153); a land-on map (screen -> markers) that flows_to_check.py reads when a landing path changes (TF-155); the push check runs the touched test files (TF-149) | Part: the push check runs quick steps by READS (e54251d90). The rest: no (12a) |
+| Check not run before push (TF-141, 142, 159) | - | Push check runs quick steps by READS (live); it also runs test_test_faults.py when the fault log changes (12a) | Part |
+
+Not yet a row: 1a's uat1a reused one phone number, so the live limiter blocked it ("This number was tried too many
+times today", run 50473860743, inside TF-162). Stage fix (12b input): each flow that sends a phone code takes a
+number made from the run id, never a fixed one.
+
+Reporting: the 18 Dec owner words asked the chats that day to log centrally AND tell the testing chat. The 1b chat
+logged the rows only, and the testing chat did not read the fault log, so TF-155 to TF-160 reached the plan late.
+Fix (no new guard): the testing chat reads new fault-log rows itself each time it works (pull, not push), and the
+daily sweep (scripts/ci/sweep_gaps.py) lists any row with no gap-register line.

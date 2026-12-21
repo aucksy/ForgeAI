@@ -1,0 +1,4 @@
+[xj] J4 step 1 (admin: adds Kiran Desk with a mobile, sells Monthly) start
+[xj] J4 step 1 FAILED (admin: adds Kiran Desk with a mobile, sells Monthly) after 41s: journeys/J4.log, journeys/J4-step1-failed.png
+[xj] J4 step 2 (server: her plan covers today) start (after a failed step)
+[xj] J4 step 2 OK (3s) (after a failed step)

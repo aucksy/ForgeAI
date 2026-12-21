@@ -197,10 +197,29 @@ def shard_minutes(extra="", shards=SHARDS):
 
 
 def matrix(only, extra, shards=SHARDS, affected=""):
-    only = " ".join(only.replace(",", " ").split())
+    words = only.replace(",", " ").split()
+    no_aff = "noaffected" in words  # R-1099: a re-run of one fixed part only (qa_dispatch.py --no-affected '<why>')
+    only = " ".join(w for w in words if w != "noaffected")
     extra = " ".join(extra.replace(",", " ").split())
     if only:
-        return {"include": [{"shard": "partial", "parts": "", "only": only, "extra": extra}]}
+        # R-1099 (owner 19 Dec 2026, TF-155: an OLD flow still expected the Gym tab after the landing moved, and only
+        # the new part ran): next to the named parts, every part that uses what the branch changed, however many.
+        # R-1099 (F438 try-out 50607538547, 20 Dec 2026): about 80 named parts in one piece ran 5 h 30 min on one
+        # emulator and were cancelled at the job limit. Named parts split too, at most AFFECTED_MAX a piece; the
+        # extras run once, in the first piece.
+        names = list(dict.fromkeys(only.split()))
+        out = [{"shard": "partial" if i == 0 else "partial-%d" % (i // AFFECTED_MAX + 1), "parts": "",
+                "only": " ".join(names[i:i + AFFECTED_MAX]), "extra": extra if i == 0 else ""}
+               for i in range(0, len(names), AFFECTED_MAX)]
+        named = set(names)
+        aff = [p for p in affected.replace(",", " ").split() if p not in named] if not no_aff else []
+        aff = list(dict.fromkeys(aff))
+        # R-1099 (F438, 20 Dec 2026): one piece with every affected part ran 5+ hours on one emulator; split them
+        # into pieces of at most AFFECTED_MAX parts that run side by side.
+        for i in range(0, len(aff), AFFECTED_MAX):
+            name = "0-affected" if i == 0 else "0-affected-%d" % (i // AFFECTED_MAX + 1)
+            out.append({"shard": name, "parts": "", "only": " ".join(aff[i:i + AFFECTED_MAX]), "extra": ""})
+        return {"include": out}
     ex = shard_extras(extra, shards)
     out = [{"shard": "0-canary", "parts": "", "only": CANARY, "extra": ""}]
     aff = " ".join(affected.replace(",", " ").split())

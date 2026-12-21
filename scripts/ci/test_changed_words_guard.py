@@ -227,6 +227,24 @@ class Allowed(unittest.TestCase):
                  "export {}")
         self.assertEqual(h, [])
 
+    def test_a_flow_regex_that_never_matched_the_old_text_passes(self):
+        # R-1112 (F443 chat, 20 Dec 2026): the gym poster line "Know what you did last to beat it today." changed;
+        # flows want ".*Total of all sets: ... to beat.*", which the app builds from two pieces kept in the reverse
+        # order in its source. The flow never wanted the poster line (no "Total of all sets" in it): no hit.
+        h = hits(['  line2: "Know what you did last to beat it today.",'],
+                 ['  line2: "Your previous numbers show on every set, so you know what to beat.",'],
+                 {"apps/mobile/qa/r957.yaml": "- extendedWaitUntil:\n    visible: '.*Total of all sets: "
+                                              "[0-9,]+.(kg|lb|reps) to beat.*'\n"},
+                 "export const T = `${total} to beat`;\n" + "x\n" * 300
+                 + "/* \"Total of all sets: Previous 980 kg\" */ const BOX_TITLE = 'Total of all sets';")
+        self.assertEqual(h, [])
+
+    def test_a_flow_regex_that_matched_the_removed_text_still_fails(self):
+        h = hits(['  title: "Total of all sets to beat",'], ['  title: "Sum of every set",'],
+                 {"apps/mobile/qa/r958.yaml": "- assertVisible: '.*Total of all sets to beat.*'\n"},
+                 "export const A = 'Sum of every set'; const B = 'to beat'; const C = 'Total of all sets';")
+        self.assertEqual(len(h), 1, h)
+
     def test_code_pins_need_a_test_that_reads_a_source_file(self):
         h = hits(["    paddingBottom: Math.max(insets.bottom, 12),"], [],
                  {"e.test.ts": "expect(styleText).toContain('Math.max(insets.bottom, 12)');\n"}, "export {}")

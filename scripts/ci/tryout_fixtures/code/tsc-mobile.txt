@@ -1,0 +1,6 @@
+
+> mettleup@1.0.0 typecheck
+> tsc --noEmit
+
+test/tryout-proof.test.ts(4,7): error TS2322: Type 'string' is not assignable to type 'number'.
+src/services/plan.ts(12,3): error TS2339: Property 'weeks' does not exist on type 'Plan'.

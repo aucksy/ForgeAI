@@ -4,6 +4,66 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 21 Dec 2026: combined test app (1a + 1b + F438), build-1b chat (R-1082)
+- Red CI 50672174237 (TF-188, PROCESS): my F438 merge took F438's whole GATE_PARTS line and brought back 'utour'
+  (removed by 1a); 1a's test caught it. About 15 min of CI, no owner time. Fix 1c0b9d416. Stage fix: when a merge takes one
+  side's list line, diff it against the other side's removals before committing.
+- Red whole run 50655137858 (TF-189, WRONG_TEST, ~35 min): 6 old checks behind F438 and 1a changes (finish line
+  without kg, join-box words); 1 suspected small app fault (Keep going cut in a narrow split-screen window). Sent to
+  F438 and 1a. Stops next time: each change runs flows_to_check.py --parts for its diff in its own lab round.
+- Lab and iPhone runs: lab runs 50655215015 and 50672288770 and iPhone 50655245448 passed. Real bug found by the
+  proof check, not by him: on Android the desk-ask card lost its first words after the notification question (fixed 73a6fe7ff).
+
+## 21 Dec 2026: cloud slots full; journeys first, testing chat (R-1099)
+- Stuck runs: all 40 cloud job slots were full and phone rounds waited about 3 hours for a slot. Owner order: F438 and
+  onboarding (1a/1b) first. Named cancels (cancel_run.py): the 12a gate try-out 50659054698 (it would be thrown away
+  once 1a and F438 change the test runner), the words try-out 50660040539, and 2 waiting words iPhone trials
+  (50658326153, 50658324369). They re-run after the journey rounds. Cost: the 12a gate lands about 5 hours later.
+- Next time: a priority label on dispatch, so lower-priority rounds wait by themselves (weekly batch idea).
+
+## 20 Dec 2026: one long phone job again (F438 try-out), testing chat (R-1099)
+- Process (my tool fault): F438 try-out 50607538547: both Android "partial" jobs ran 5 h 30 min (09:52 to 15:23 UTC)
+  and the 330-minute job limit cancelled them. My split (83c8e0bd2) cut only the affected list into pieces of 12; the
+  ~80 named parts stayed in one job. About 11 hours of cloud phone time and a 5.5-hour wait for the F438 chat. Fix:
+  land/split-named-parts (05771d037): named parts split the same way. Same family as TF-174 (one job, 99 parts).
+- Next time: a fix to "one job too long" checks every path that fills that job (named, affected, extras).
+
+## 20 Dec 2026: combined test app (1a + 1b + F438 plan B), build-1b chat (R-1082)
+- Red run qa-device 50514276689 (about 75 min, owner profile): faulty test, logged as TF-169 (flow-scroll). My new
+  lab step left the Workout tab scrolled, so the next lab step could not see Next (fixed a18752427); F438's pick flow
+  uf438a is behind its new pick screen (fix owed by the F438 chat). The app was right; See folders passed.
+- Real bug seen again: F443 "profile photo: start check failed" in unight (known, Planned on the tracker).
+- Process (TF-174, qa-device 50528974433): my lab-only re-run did not use --no-affected, so it also ran the 99 parts the
+  branch touches on one phone until the 330-minute limit cancelled it (run 50514276689 did the same). No owner time; about
+  5.5 hours of cloud phone each. Fix: lab re-runs use qa_dispatch.py --no-affected '<why>'. That shard did find five old
+  checks that still want "Start empty workout" (F438 removed it); sent to the F438 chat.
+- Process: 3 pushes to the combined branch each started a Preview build that would replace his test app file; I
+  cancelled all 3 (50513729934, 50514197707, 50528544131), a few minutes each. The main chat holds every rebuild
+  until the proof passes. Two pushes were first refused as behind main (R-1099) and once for a merge subject with no
+  card id; about 5 minutes.
+- Next time: a step added into a sequence ends where it started; a change that edits a screen re-runs every flow that
+  walks it before it goes into a combined app; a test-only push to a preview branch should not rebuild the owner's app
+  (proposed to the faulty-tests chat as a Preview workflow path filter).
+
+## 20 Dec 2026: F438 build chat (ca6a661a), away night (R-1088)
+- iPhone trial ios.yml 50512680114 on lab/f438-routines-first (670e1e1d4, plan B), about 105 min, red in 3 flows, none from F438 code: r731 small "Skip rest" not visible (red on main too, 50469340793); plus-life (Apple test store, after the Apple sign-in close); r985 small exercise search ("Barbell Bench Press" not visible after Hide Keyboard). f438a-pick passed. Sent to the faulty-tests chat; r985 re-run alone: 50524322520.
+- Combined round qa-device 50514276689 (preview/onboarding-1a-1b): uf438a failed twice at section (e), WRONG_TEST: since the two pill rows the body parts are pills in the list header and the flow tapped the word "Back" above the hint line. Cause: the pill-row change never re-ran uf438a (last run 17 Dec). Fixed in c3605042d (pills tapped by id); try-out round only=uf438a next. About 25 min.
+- Same round: ulabtab picktiles/pickgear/pickpart red from the 1b chat's new STEP=folders (left the tab scrolled); fixed by the 1b chat in a18752427.
+- Process: 2 option picture rounds (50504159128, 50504183025, about 45 min) for options the owner had already settled (plan B); logged in misses-log.md (ASKED-WHAT-PLAN-SETTLED).
+- Next time: a change to a screen re-runs every flow that taps that screen (here uf438a) in the same lab round.
+## 19 Dec 2026: F438 Preview proof (fresh checker, lab/f438-proof, R-1088)
+- Try-out round 1, run 50460965042 (owner profile, about 73 min), both parts red from test faults, app right:
+  (1) my new flow uat-lab-f438-proof.yaml typed into the second exercise while the rest screen ("BENCH IN USE") still
+  covered the list after the first tick (expected the Incline Barbell Press box, the rest screen showed); my test
+  wrong. Fixed in 28d76d29f (sub-uat-rest-clear.yaml after every tick). (2) uat-rel-f438a-pick.yaml (p) tapped id
+  "new-close"; the New exercise form's X is "new-close-2" (expected the form to close, it stayed). Fixed in 28d76d29f
+  (id "new-close(-2)?"). Step (q)'s demo Close is TF-156, already logged; this round carried its fix and got past it.
+- Round 2, run 50468503074 (about 66 min): every flow passed (uf438a 3 steps, ulabf438proof), but the run went red
+  from the crash scan: "[ForgeErr] the exercise list was empty at start-up: 402 exercises added" in both gate-demo
+  seeds (fresh installs). Same line in round 1. Not an F438 flow fault; it is the start-up exercise check on the
+  preview 1a + 1b build logging an error on every fresh install. Sent to the faulty-tests chat.
+- Rounds: 2 per test (target 2). Gap types: REST-SCREEN-COVERS-LIST (new flow skipped the shared rest clear),
+  STALE-TEST-ID (new-close). Next time: a new flow that ticks sets copies sub-uat-r358 (rest clear after each tick).
 ## 18-19 Dec 2026: F396 build (R-1085, branch build/f396-links)
 - Try-out round 1 on lab/f396-links, runs 50336962175 and 50336997266, about 25 min each: my new flow used a plain launchApp, which restarts the app and drops the QA set-up (my test wrong, app right; try-out round, not a guarding run). Fixed in 17e000b1e; round 3 green for both F396 flows.
 - Round 2 (50348594863, 50348626788): uatf396 never ran because it sat behind 1a's red uat1a in the same part. Moved it earlier (c67ded4e5). uatf396c needed 3 rounds against the target of 2.
@@ -280,3 +340,35 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 ## 19 Dec 2026: testing chat, from the F438 main chat (3 CI reds, about 45 min, real code bugs)
 - 50443675439 and 50444882755: Phone-test tap lint (R-874), button and test names. Main has run this step at push since 0ff36ed69, but preview/pick-exercises-by-body-part lacked that commit (STALE-PUSH-CHECKS, the 3rd branch today). 50442440067: hard-coded colours (apps/mobile/test/theme/noModuleColours.test.ts), which no push step runs yet.
 - Fix: 12a A5 rest (push checks read the step list from origin/main when it is newer; a fast test-file push step that runs noModuleColours.test.ts on .tsx changes). Now: merge origin/main into the branch.
+
+## 19 Dec 2026: F438 build chat, try-out rounds 2 to 4 of part ulabpick (about 128 min, test faults, no app fault)
+- Runs on lab/f438-picker, owner profile: 50444776220 (about 54 min), 50451408285 (about 43 min), 50456195148 (about 31 min). Target 2 rounds per test; ulabpick took 4 (with 50443063623 above).
+- Cause 1, all 3 runs (and 50443063623): ulabpick was not in ALONE_PARTS in apps/mobile/qa/run-device-qa.sh, so the "only" check logged "UNKNOWN PART 'ulabpick' in only" and set the run red at the start, though the part still ran. Gap type PART-NOT-REGISTERED (new). Fixed on the lab branch in 0f5c15ca2. Fix for every part: 12a A4, qa_dispatch.py refuses an only= part that is in no part list at the dispatched branch.
+- Cause 2, runs 50444776220 and 50451408285: state (iii) tapped the Chest tile after coming back to the Workout tab, which kept its old scroll position. The tile sat about 90% under the top edge, so the tap hit the status bar and "Next" stayed greyed. Gap type TAP-TARGET-MOSTLY-HIDDEN (new). Fixed on the lab branch in 41cc70e6b (drag to the top first). Fix for every flow: 12b shared "see then tap" step (target at least 50% visible; scroll a tab to the top on return) and 12a A6 check.
+- Result, judged by steps and pictures: all 4 states listed exercises in "Add exercise" (states i, ii and iv in 50444776220; state iii in 50456195148, lab-picker-iii-4-picker-LISTED.png). His find #2 did not come back on this build.
+
+## 19 Dec 2026 - F438 lab ulabtab (routines-first pictures), my own runner typo (F438 build chat)
+- Runs on lab/f438-routines-first, owner profile: 50472007128 (about 36 min, text 1.3) and 50474855941 (text 1.0, started before the fault was seen; stops at the same line). Round 1 of target 2.
+- Cause: the new runner part's helper `lab_tab_shots` read its optional 2nd word as "$2"; the runner runs with unset words as errors, so the call with one word stopped the whole run ("line 3516: $2: unbound variable") after the first picture. Gap type RUNNER-SCRIPT-NOT-RUN-LOCALLY (bash -n checks only the syntax; no local run of a new part). Fixed in 843c469d5 ("${2:-}").
+- Re-run: 50475988189 (text 1.0, the set he sees) and 50476003295 (text 1.3 check).
+
+## 20 Dec 2026 - main CI red from my fault-log rows (testing chat, F406)
+- Run: 50563005933 on main (ci.yml, step "Test-fault log rows are valid (R-928)"); red about 1 h for every chat until 00d5891ac.
+- Cause: rows TF-170 to TF-173 had a cause not in CAUSES, no run id, and a fix that was not a commit. I ran `test_faults.py check` before the push, but it reads origin/main by default, not the working copy, so it printed ok. Gap type CHECKER-READS-WRONG-COPY.
+- Fix: rows fixed in 00d5891ac; always run `check --ref WORKTREE`. Fix to the stage (12d): the push check runs `test_faults.py check --ref WORKTREE` whenever docs/qa/test-faults.jsonl changes.
+
+## 20 Dec 2026 - F438 plan B family: old checks not updated with an approved plan change (testing chat, from F438)
+- Run 50565299848 (partial c,e,i,link, owner, 2d41f2ca9, 1 h 26 min, all lost; fault row TF-176, fix 9db9587fa): C (phase2-c) and E (phase3-e) want "(Morning|Afternoon|Evening|Night) workout done" but part B now names a body-part workout ("Back & Core done"); F (v0251-f) wants "Start empty workout", hidden by the closed "Train by body part" row. G and H1-H3C failed in the same chain (being checked).
+- Same family: TF-174 (run 50528974433, about 26.5 min) and TF-175 (run 50562368548, about 33 min). Family total: about 146 min.
+- Cause: an approved plan change (a hidden control, a new name made by unchanged words) shipped without updating every old check of that screen. The R-895 gate matches changed lines, not changed behaviour. Gap type PLAN-CHANGE-OLD-CHECKS-NOT-LISTED.
+- Fix to the stage: the 12a gate refuses a push that changes a screen until its old flows pass a try-out (on land/r1099-12a-gate, try-out round 50570535760); 12b adds a plan-stage list of every flow that reads the changed screen. Fault row follows when F438 sends the fix commit.
+
+## 20 Dec 2026 - 12a gate: a clean whole Android try-out lost after a rebase (testing chat, F406)
+- Run 50570535760 (lab/r1099-12a-gate, both phone sizes, about 2.5 h) was clean, but the land push was refused as behind main (main changed 8 test files). After the rebase, the gate refused its own branch: a phone-tool change is keyed on main's tools, so the clean round no longer counts and a new 2.5 h round runs.
+- Cause: design flaw in the 12a gate key (TRY-OUT-KEYED-ON-MAIN). Step that let it through: the 12a plan and its tests never tried a rebase onto a main that changed phone tools.
+- Fix: lean-enforce part 1 keys the whole-run try-out on the branch's own changed files. Meanwhile other chats hold phone-tool landings until the gate lands.
+
+## 20 Dec 2026 - F443 fix refused once by the card check (F443 build chat)
+- Run 50613850693 on land/f443-photo-check (ci.yml, job check, step "No Gaps card check"), about 9 min; fault row TF-186 (PROCESS, card-paperwork).
+- Cause: the fix commit's title named F443 and TF-138 but no R-<n> card, and no card existed. The laptop pre-push check printed clean because it does not run the card check. Gap type PREPUSH-MISSES-CARD-CHECK.
+- Fix: card R-1110, commits reworded (CI 50615143630 green, main 69ae73740). Fix to the stage (owed, testing chat): the pre-push check runs card_check.py on the pushed commits.

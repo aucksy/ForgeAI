@@ -7,7 +7,7 @@ a flow the whole run runs (scripts/ci/whole_run_flows.py) looks FOR a text whose
 words can come from.
 
 What is read (positive checks only; a negative check of an old text is fine, and a command marked `optional: true`
-or a `when:` condition is skipped):
+is skipped; since R-1099 12a A6.1 the steps inside a `when:` block and its `visible:` condition are read):
   assertVisible, tapOn, doubleTapOn, longPressOn, copyTextFrom, scrollUntilVisible (element), extendedWaitUntil
   (visible), and the FIND / ROW / PAGE values handed to the sub-flows (sub-see, sub-find, sub-progress-row,
   sub-settings-page ...). Inline (`tapOn: "X"`) and nested (`text: "X"`, `element: "X"`) forms.
@@ -112,23 +112,37 @@ def checked_texts(text: str) -> list[tuple[int, str]]:
             out.append((i + 1, unquote(rest)))
         elif name in NESTED_KEYS and not optional:
             wanted = NESTED_KEYS[name]
-            when_ind = None
             for k, b in body:
                 km = KEY.match(b)
                 if not km:
                     continue
-                kind = len(km.group(1))
-                if when_ind is not None and kind <= when_ind:
-                    when_ind = None
                 if km.group(2) in ("when", "notVisible", "id"):
-                    if km.group(2) == "when":
-                        when_ind = kind
-                    continue
-                if when_ind is not None:
                     continue
                 if km.group(2) in wanted and km.group(3).strip():
                     out.append((k + 1, unquote(km.group(3))))
         i += 1
+    # R-1099 12a A6.1: a `when:` condition is read too: a `visible:` text it waits for that the app no longer has
+    # would skip its block without a word (a negative `notVisible:` condition is fine).
+    for n, ln in enumerate(lines):
+        km = KEY.match(ln)
+        if not km or km.group(2) != "when":
+            continue
+        wind = len(km.group(1))
+        j = n + 1
+        while j < len(lines) and (not lines[j].strip() or len(lines[j]) - len(lines[j].lstrip()) > wind):
+            vm = KEY.match(lines[j])
+            if vm and vm.group(2) == "visible":
+                if vm.group(3).strip() and not vm.group(3).strip().startswith(("{", "[")):
+                    out.append((j + 1, unquote(vm.group(3))))
+                else:
+                    vind = len(vm.group(1))
+                    k = j + 1
+                    while k < len(lines) and (not lines[k].strip() or len(lines[k]) - len(lines[k].lstrip()) > vind):
+                        tm = KEY.match(lines[k])
+                        if tm and tm.group(2) == "text" and tm.group(3).strip():
+                            out.append((k + 1, unquote(tm.group(3))))
+                        k += 1
+            j += 1
     # Sub-flow values: FIND / ROW / PAGE anywhere (they are always looked for).
     for n, ln in enumerate(lines):
         km = KEY.match(ln)
@@ -371,6 +385,21 @@ def missing(pattern: str, corpus: str) -> list[str]:
     return best or []
 
 
+CODE_EXT = (".ts", ".tsx", ".js", ".jsx", ".kt", ".java", ".swift")
+
+
+def shown_text(name: str, txt: str) -> str:
+    """PURE. R-1099 (TF-174, 20 Dec 2026): the text of a source file that can reach a screen. Code comments are
+    never shown, and an old What's new note that names a button in quotes ('Tap "Start empty workout" ...') is no
+    proof the button is still there, so neither counts."""
+    if name.lower().endswith(CODE_EXT):
+        txt = re.sub(r"/\*[\s\S]*?\*/", " ", txt)
+        txt = re.sub(r"(?m)^\s*//.*$", " ", txt)
+    if name == "whatsNew.ts":
+        txt = re.sub(r'"[^"\n]{1,80}"', " ", txt)
+    return txt
+
+
 def read_corpus(flows_text: list[str]) -> str:
     texts: list[str] = []
     for d in CORPUS_DIRS:
@@ -378,7 +407,11 @@ def read_corpus(flows_text: list[str]) -> str:
             continue
         for p in d.rglob("*"):
             if p.is_file() and p.suffix.lower() in CORPUS_EXT and "node_modules" not in p.parts and p.stat().st_size < 3_000_000:
-                texts.append(p.read_text(encoding="utf-8", errors="replace"))
+                txt = p.read_text(encoding="utf-8", errors="replace")
+                if p.name == "catalogData.ts":
+                    # R-1099 12a A6.1: the catalog's search aliases are never shown as names: they do not count.
+                    txt = re.sub(r'"aliases":\s*\[[^\]]*\],?', "", txt)
+                texts.append(shown_text(p.name, txt))
     # Test data the phone-test scripts plant (gym people, replies, files) is shown by the app, so it counts.
     for p in list(QA.glob("*.sh")) + list(QA.glob("*.py")):
         texts.append(p.read_text(encoding="utf-8", errors="replace"))
@@ -414,6 +447,13 @@ def findings(flows: dict[str, str], corpus: str, allow: dict[str, str]) -> tuple
     return out, used
 
 
+def unused_entries(allow: dict[str, str], used: set[str], every_flow_text: list[str]) -> list[str]:
+    """PURE. Allow-list texts no flow needs any more. 1b push (20 Dec 2026): an entry this check did not use can still
+    be needed by selector_check.py --all, which reads EVERY flow (iPhone and lab flows too, not only the whole run's),
+    so an entry is dead only when no flow file holds it at all."""
+    return [t for t in allow if t not in used and not any(t in x for x in every_flow_text)]
+
+
 def main(argv: list[str]) -> int:
     sys.path.insert(0, str(HERE))
     import whole_run_flows  # noqa: E402
@@ -431,8 +471,11 @@ def main(argv: list[str]) -> int:
     for t, why in allow.items():
         if len((why or "").strip()) < MIN_REASON:
             bad.append(f"allow-list: {t!r} needs a reason of {MIN_REASON}+ characters")
-        if t not in used and not picked:
-            bad.append(f"allow-list: {t!r} is not a stale-looking text of any whole-run flow any more: remove it")
+    if not picked:
+        ios = ROOT / ".maestro" / "ios"
+        texts = every + [p.read_text(encoding="utf-8", errors="replace") for p in ios.rglob("*.yaml")]
+        for t in unused_entries(allow, used, texts):
+            bad.append(f"allow-list: {t!r} is in no phone-test flow any more: remove it")
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if "--list" in argv or bad:

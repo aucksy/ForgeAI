@@ -77,8 +77,8 @@ export function LinkRow({ title, sub, value, onPress, leading, spoken, danger, d
   const titleText = <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: danger ? color.criticalText : color.ink, flexShrink: 1 }}>{title}</Text>;
   return (
     <PressScale
-      onPress={onPress}
       testID={testID}
+      onPress={onPress}
       scaleTo={0.98}
       accessibilityRole="button"
       accessibilityLabel={dot ? `${said}, ${NEW_DOT_SPOKEN}` : said}

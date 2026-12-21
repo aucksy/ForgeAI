@@ -197,7 +197,7 @@ def whole_parts() -> set[str]:
         raise SystemExit("qa_shards.py is inconsistent:\n" + "\n".join(bad))
     out: set[str] = set()
     for e in qa_shards.matrix("", "")["include"]:
-        if e["shard"] == "0-affected":
+        if e["shard"].startswith("0-affected"):
             continue
         for k in ("parts", "only", "extra"):
             out |= set(str(e.get(k) or "").replace(",", " ").split())

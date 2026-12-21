@@ -238,6 +238,46 @@ class MergedLabel(unittest.TestCase):
         self.assertEqual(len(self.found(short)), 1)
 
 
+# uat-rel-r637-card-row.yaml before the R-1099 fix (runs 49954309278 / 50559372884): Skip rest was tapped while the
+# 6 s "Rest 3:00 saved" line held the rest bar up; the line went, the bar dropped, the tap hit the gap.
+_R637_SEEN = HEAD + """- extendedWaitUntil:
+    visible: '^Rest 3:00 saved$'
+    timeout: 6000
+- assertVisible: "Skip rest"
+"""
+OLD_R637 = _R637_SEEN + '- tapOn:\n    text: "Skip rest"\n'
+NEW_R637 = _R637_SEEN + """- extendedWaitUntil:
+    notVisible: '^Rest 3:00 saved$'
+    timeout: 10000
+- tapOn:
+    text: "Skip rest"
+"""
+
+
+class SavedLineTap(unittest.TestCase):
+    def test_the_old_r637_tap_fails(self):
+        found = F.flow_faults(OLD_R637, "uat-rel-r637-card-row.yaml")
+        self.assertEqual(len(found), 1)
+        self.assertIn("saved-line-tap", found[0])
+
+    def test_its_fix_passes(self):
+        self.assertEqual(F.flow_faults(NEW_R637, "uat-rel-r637-card-row.yaml"), [])
+
+    def test_undo_is_the_tap_the_line_is_for(self):
+        flow = _R637_SEEN + "- tapOn:\n    text: '^Undo: Rest 3:00 saved$'\n- tapOn: \"Skip rest\"\n"
+        self.assertEqual(F.flow_faults(flow, "f.yaml"), [])
+
+    def test_a_not_saved_heading_is_not_a_timed_line(self):
+        flow = HEAD + "- assertVisible: '^Still not saved$'\n- tapOn: '^Try again$'\n"
+        self.assertEqual(F.flow_faults(flow, "f.yaml"), [])
+
+    def test_a_reasoned_waiver_passes_and_a_short_one_fails(self):
+        ok = _R637_SEEN + "# saved-ok: the header sits at the top\n- tapOn: \"Skip rest\"\n"
+        self.assertEqual(F.flow_faults(ok, "f.yaml"), [])
+        short = _R637_SEEN + "# saved-ok: fine\n- tapOn: \"Skip rest\"\n"
+        self.assertEqual(len(F.flow_faults(short, "f.yaml")), 1)
+
+
 class RepoPasses(unittest.TestCase):
     def test_the_repo_flows_pass(self):
         self.assertEqual(F.all_faults(), [])

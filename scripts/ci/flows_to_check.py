@@ -23,13 +23,16 @@ Usage:
        --summary FILE                                 also write the report as Markdown (job summary)
        --parts                                        print only the `only` list (one line; empty = none)
        --ios                                          print only the iPhone trial list (ios.yml `only`, R-874)
-       --json                                         print the plan for the landing robot: {"parts", "broad", "ios", "journeys"} (R-1067)
+       --json                                         print the plan for the landing robot: {"parts", "broad", "ios", "journeys", "flows", "specs"} (R-1067; flows, specs: 12a)
        --files a b c                                  use these changed files instead of git (tests)
        --gate                                         R-895: FAIL when a flow, spec or unit test checks words or
                                                       lines this push changed and was not updated; a journey that
                                                       checks what changed FAILS too (update it or name it as
                                                       checked), except where the landing robot runs it before the
-                                                      push lands: then it is only listed (R-1068, robot_runs_journeys)
+                                                      push lands: then it is only listed (R-1068, robot_runs_journeys);
+                                                      and a push that moves where the app lands off a tab FAILS while a
+                                                      flow still waits for that tab's words right after sign-in
+                                                      without tapping the tab (R-1099, landing_flows.py)
 """
 from __future__ import annotations
 
@@ -212,6 +215,45 @@ def file_diff_sides(base: str, head: str, path: str) -> tuple[str, str]:
     return text_diff_sides(git("show", f"{base}:{path}"), git("show", f"{head}:{path}"))
 
 
+# R-1099 task 1.5, decision (10) A (testing chat, 19 Dec 2026): the What's new list shows the entries up to the app's
+# version (apps/mobile/src/lib/whatsNew.ts `!isNewer(e.version, current)`), so a change to the "version" line of
+# apps/mobile/app.json is a change to the What's new code: every flow that reaches What's new is affected (TF-084:
+# 6e8e9a617 moved 0.82.0 to 0.83.0, 0.80.0's link left the list and u198's blind Back went red; TF-071 same fault).
+APP_JSON = "apps/mobile/app.json"
+# A flow reaches What's new when it names the screen or its row ("What's new", "Hide what's new"; not the iPhone's own
+# "What's new in Photos") or opens it by link (the qa-update links, the settings/news page).
+WHATS_NEW_WORDS = re.compile(r"(?i)what.?s new(?! in photos)")
+WHATS_NEW_LINKS = re.compile(r"mettleup://(?:qa-update\b|settings/news\b)")
+
+
+def version_changed(base: str, head: str) -> bool:
+    """True when apps/mobile/app.json's expo.version differs between base and head (False with no base)."""
+    if not base:
+        return False
+
+    def ver(rev):
+        try:
+            return (json.loads(git("show", f"{rev}:{APP_JSON}") or "{}").get("expo") or {}).get("version")
+        except ValueError:
+            return None
+    return ver(base) != ver(head)
+
+
+def reaches_whats_new(path: Path, strings: list[str]) -> bool:
+    """strings = flow_strings_with_steps of the flow (its sub-flows included); links are read from the flow's and its
+    sub-flows' raw text with comment lines left out."""
+    if any(WHATS_NEW_WORDS.search(t) for t in strings):
+        return True
+    files = [path] + [QA / n for n in sorted(sub_flows(path.name))] if path.parent == QA else [path]
+    for f in files:
+        if f.is_file():
+            text = "\n".join(l for l in f.read_text(encoding="utf-8", errors="replace").splitlines()
+                             if not l.lstrip().startswith("#"))
+            if WHATS_NEW_LINKS.search(text):
+                return True
+    return False
+
+
 def route_of(path: str) -> str | None:
     if not path.startswith("apps/mobile/src/app/") or not path.endswith(".tsx"):
         return None
@@ -228,13 +270,53 @@ def route_of(path: str) -> str | None:
 NEGATIVE_KEYS = ("notVisible", "assertNotVisible")
 
 
+_DOCS: dict[str, list] = {}
+
+
+def load_docs(path: Path) -> list:
+    """The YAML documents of a flow, parsed ONCE per run (R-1099, 19 Dec 2026: the gate parsed 526 flows 7,717 times,
+    about 45-100 s on the laptop, so the push check skipped it as "over 60 s"). C parser when pyyaml has it. Callers
+    only read the result. Raises like yaml does on a bad file (cached as the error, re-raised each time)."""
+    key = str(path)
+    if key not in _DOCS:
+        import yaml
+        loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+        try:
+            _DOCS[key] = list(yaml.load_all(path.read_text(encoding="utf-8"), Loader=loader))
+        except Exception as e:  # noqa: BLE001
+            _DOCS[key] = e
+    got = _DOCS[key]
+    if isinstance(got, Exception):
+        raise got
+    return got
+
+
+_strings: dict = {}
+
+
 def flow_strings(path: Path, positive: bool = False) -> list[str]:
     """Every selector text, FIND value and copyTextFrom target in a flow (and the raw text for ids/links).
-    positive=True (R-895 words gate): only what the flow expects to SEE, never a 'must not show' check."""
+    positive=True (R-895 words gate): only what the flow expects to SEE, never a 'must not show' check.
+    Kept per file version: a shared step is read once, not once per caller (R-1099 12a: 7717 reads for 526 flows
+    took test_flows_gate.py past the 120 s pre-push limit)."""
+    try:
+        st = path.stat()
+        key = (str(path), st.st_mtime_ns, st.st_size, positive)
+    except OSError:
+        key = None
+    if key is not None and key in _strings:
+        return list(_strings[key])
+    out = _flow_strings(path, positive)
+    if key is not None:
+        _strings[key] = list(out)
+    return out
+
+
+def _flow_strings(path: Path, positive: bool = False) -> list[str]:
     import yaml
     out = []
     try:
-        docs = list(yaml.safe_load_all(path.read_text(encoding="utf-8")))
+        docs = load_docs(path)
     except Exception:  # quiet: an unparsable flow is the CI parse step's job; its raw text is still searched
         return out
 
@@ -295,6 +377,33 @@ def ios_trial_name(flow: str) -> str | None:
     return None
 
 
+NEEDS_LINE = re.compile(r"^# needs: (\S+\.yaml)$")
+
+
+def ios_needs_lines(text: str) -> list[str]:
+    """R-1099 12a A1.4: the `# needs: <file>.yaml` header lines of a flow (column 0, exact form)."""
+    return [m.group(1) for m in (NEEDS_LINE.match(ln) for ln in text.splitlines()) if m]
+
+
+def ios_lean_on(flow: str, text: str | None = None, with_names=()) -> list[str]:
+    """R-1099 12a A1.4 (task 1.10 d): the flow files an iPhone flow leans on in a try-out round: IOS_NEEDS, the R-1060
+    rule (ios-r862-help after ios-gate-qr needs ios-share-r858; `with_names` = the other trial names of the round) and
+    every `# needs:` header line. A flow with none runs alone. `text` None = read the flow file."""
+    name = flow.replace("\\", "/").rsplit("/", 1)[-1]
+    trial = ios_trial_name(name)
+    out: list[str] = []
+    if trial in IOS_NEEDS:
+        out += IOS_TRIAL[IOS_NEEDS[trial]]
+    names = {trial, *with_names, IOS_NEEDS.get(trial)}
+    if trial == "ios-r862-help" and "ios-gate-qr" in names:
+        out += IOS_TRIAL["ios-share-r858"]
+    if text is None:
+        p = Path(flow)
+        text = p.read_text(encoding="utf-8") if p.is_file() else ""
+    out += ios_needs_lines(text)
+    return sorted(set(out))
+
+
 def ios_list(hits) -> list[str]:
     """The ios.yml `only=` names that run every hit flow (directly or through a sub-flow)."""
     want = set()
@@ -328,7 +437,7 @@ def runflow_calls(path: Path) -> list[tuple[str, dict]]:
     import yaml
     out = []
     try:
-        docs = list(yaml.safe_load_all(path.read_text(encoding="utf-8")))
+        docs = load_docs(path)
     except Exception:  # quiet: an unparsable flow is the CI parse step's job
         docs = []
 
@@ -410,6 +519,13 @@ def report(base: str, head: str, files: list[str] | None = None) -> dict:
 
     for path in files:
         full = ROOT / path
+        if path == APP_JSON:
+            if version_changed(base, head):
+                seen_files.append(path)
+                for p in flows:
+                    if reaches_whats_new(p, fstr[p.name]):
+                        add(p.name, f"the app version changed ({APP_JSON}), so the What's new list changed")
+            continue
         if path.startswith("apps/mobile/qa/") and path.endswith(".yaml"):
             if path.rsplit("/", 1)[-1] == L.SCREENS.name:
                 continue
@@ -799,10 +915,33 @@ def changed_sources(base: str, head: str, files: list[str]) -> dict[str, tuple[s
     return out
 
 
+LANDING_TAB = re.compile(r"^-.*['\"`]/(?:\(tabs\)/)?\w+['\"`?]", re.M)
+
+
+def landing_sides(base: str, head: str, files: list[str]) -> dict[str, tuple[str, str]]:
+    """R-1099: file_diff_sides of the member-app files, only when the push removed a line naming a route at all (one
+    git diff first, so a push that moves no screen costs one git call)."""
+    app = [f for f in files if f.startswith("apps/mobile/src/") and f.endswith((".ts", ".tsx"))]
+    if not app or not LANDING_TAB.search(git("diff", "-U0", f"{base}..{head}", "--", *app)):
+        return {}
+    return {f: file_diff_sides(base, head, f) for f in app}
+
+
+def landing_problems(sides: dict[str, tuple[str, str]], dirs=None, routes=None, titles=None) -> list[str]:
+    """R-1099 (TF-155, TF-168): a push that moves where the app lands (off a tab) fails while a flow, right after the
+    app starts or the member signs in, still waits for that tab's words without tapping the tab (landing_flows.py)."""
+    if not sides:
+        return []
+    import landing_flows  # here, not at the top: only the --gate mode needs it
+    return ["a flow still waits for the screen the app used to land on (R-1099): " + line for line in
+            landing_flows.check(ROOT, dirs or [QA, MAESTRO_IOS], sides, load_docs, routes, titles)]
+
+
 def gate(base: str, head: str, rep: dict, messages: list[str], all_files: list[str], jmap=None, steps=None,
-         gone=None, fstr=None, spec_texts=None, unit_texts=None, journeys=True) -> list[str]:
+         gone=None, fstr=None, spec_texts=None, unit_texts=None, journeys=True, landing=None) -> list[str]:
     """Problems that fail the push (empty = pass). journeys=False (the build check since F406 part 3, R-1068): a
-    journey the push reaches is no problem, because the landing robot runs it on the land branch before it lands."""
+    journey the push reaches is no problem, because the landing robot runs it on the land branch before it lands.
+    landing = the R-1099 landing-screen problems (landing_problems; read from git when None and there is a base)."""
     jmap = journey_map() if jmap is None else jmap
     steps = admin_steps() if steps is None else steps
     problems = []
@@ -837,6 +976,9 @@ def gate(base: str, head: str, rep: dict, messages: list[str], all_files: list[s
                                 for p in (ROOT / d).rglob("*") if p.suffix in (".ts", ".tsx") and p.is_file()) if changed else ""
         for line in source_pins(changed, unit_texts, everywhere):
             problems.append(f"this test still pins a line you changed (update it in the same push): {line}")
+    if landing is None:
+        landing = landing_problems(landing_sides(base, head, all_files)) if base else []
+    problems += landing
     return problems
 
 
@@ -870,6 +1012,9 @@ def gate_text(problems: list[str], journeys=()) -> str:
         return "\n".join(out) + "\n"
     out += [f"- {p}" for p in problems]
     fix = "Fix: update those flows, specs, unit tests and journey steps in this push."
+    if any("(R-1099)" in p for p in problems):
+        fix += (" A flow that waits for the old landing screen: tap that tab first, or, when the flow still lands there "
+                "for a reason this check cannot see, add the line `# still right because: <reason>` to the flow.")
     js = sorted({p.split()[1] for p in problems if p.startswith("journey ")})
     if js:
         fix += (" For a journey whose words did not change but whose story might (the desk's Yes now checks the member "
@@ -994,7 +1139,8 @@ def main(argv):
         return 1 if problems else 0
     if "--json" in args:  # R-1067: the landing robot's plan for a land branch
         print(json.dumps({"parts": rep["parts"], "broad": rep["broad"], "ios": rep["ios"],
-                          "journeys": sorted(journeys_reached(rep["files"], rep["flows"]))}))
+                          "journeys": sorted(journeys_reached(rep["files"], rep["flows"])),
+                          "flows": sorted(rep["flows"]), "specs": sorted(rep["specs"])}))  # R-1099 12a: try-out plan
         return 0
     if "--ios" in args:
         print(",".join(rep["ios"]))

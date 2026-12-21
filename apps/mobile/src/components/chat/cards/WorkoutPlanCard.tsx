@@ -89,8 +89,8 @@ export function WorkoutPlanCard({ plan }: { plan: WorkoutPlanView }) {
             >
               {t.last
                 ? t.bodyweightOnly
-                  ? `Last: ${t.last.topReps} ${t.last.topReps === 1 ? 'rep' : 'reps'}`
-                  : `Last: ${cw(t.last.weightKg, u)} × ${t.last.topReps}`
+                  ? `Previous: ${t.last.topReps} ${t.last.topReps === 1 ? 'rep' : 'reps'}`
+                  : `Previous: ${cw(t.last.weightKg, u)} × ${t.last.topReps}`
                 : 'First workout — no history yet'}
             </Text>
             <Text

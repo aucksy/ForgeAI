@@ -101,6 +101,15 @@ class Decide(unittest.TestCase):
         self.assertEqual(self.d(paused=True), "paused")
         self.assertEqual(self.d(paused=True, main_inside=False), "paused")
 
+    def test_stale_checks_rebase_first_whatever_the_verdict(self):
+        # R-1099 (owner, 19 Dec 2026): a land branch whose test or check files are behind main is never tested or
+        # landed as it is: the robot brings main in first, so its CI and phone runs use main's newest checks.
+        for v in ("pass", "fail", "wait", "none", "cancelled"):
+            self.assertEqual(land.decide(verdict=v, main_inside=False, paper_drift=False, main_green=True, paused=False,
+                                         retries=0, head_age_s=3600, stale_checks=True), "rebase", v)
+        self.assertEqual(land.decide(verdict="pass", main_inside=False, paper_drift=False, main_green=True,
+                                     paused=True, retries=0, head_age_s=3600, stale_checks=True), "paused")
+
 
 class ReleasePause(unittest.TestCase):
     def test_only_the_release_branch_passes_a_pause(self):

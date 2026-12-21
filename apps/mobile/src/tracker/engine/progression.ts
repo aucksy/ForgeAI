@@ -344,7 +344,7 @@ export function fromOtherRoutine(
   const where = o.routine && o.routine.trim() ? o.routine.trim() : 'another workout';
   const machine = o.equipment === 'machine' || o.equipment === 'cable';
   const base: ProgressionTarget = { ...t, otherRoutine: true, extraReps: undefined, heldGoals: undefined, againGoals: undefined, stepBack: undefined };
-  if (!machine) return { ...base, reason: `New in this routine. Last time in ${where}: ${t.reason}` };
+  if (!machine) return { ...base, reason: `New in this routine. Done before in ${where}: ${t.reason}` }; // R-1111: "Done before", the owner words rule
   const goals = t.setGoals.length > 0 ? t.setGoals.join(', ') : t.repGoal != null ? `${t.repGoal}` : null;
   return {
     ...base,
@@ -356,7 +356,7 @@ export function fromOtherRoutine(
     stepUpKg: undefined,
     stepDownKg: undefined,
     easyWeightKg: undefined,
-    reason: `New in this routine. Last time in ${where}. Machines differ, so pick the weight.${goals ? ` Aim for ${goals}.` : ''}`,
+    reason: `New in this routine. Done before in ${where}. Machines differ, so pick the weight.${goals ? ` Aim for ${goals}.` : ''}`,
   };
 }
 

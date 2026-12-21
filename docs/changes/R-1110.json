@@ -1,0 +1,78 @@
+{
+  "id": "R-1110",
+  "title": "The database link is never lost for a moment at start-up on Android (F443, TF-138)",
+  "lane": "full",
+  "family": "A library read its live-object list with no lock on another thread (expo-modules-core Android SharedObjectRegistry): 'already released' and 'doesn't contain valid id' (F443, F346, R-1051)",
+  "findings": [
+    "openspec/changes/f443-photo-start-check",
+    "F443",
+    "TF-138",
+    "F346",
+    "R-1051",
+    "runs 49940420957 50056730557 50219836127 50594850214"
+  ],
+  "approved_by": "\"whatever it takes to get it out, you do it.\" (owner, 20 Dec 2026, relayed by the main chat local_153621e5 as his go-ahead to build F443)",
+  "status": "active",
+  "session_id": "2299eb13-2f11-4fe9-b60b-a66cfcb10721",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/db/index.ts",
+    "apps/mobile/test/fixtures/expo-modules-core-56.0.27-SharedObjectRegistry.kt.txt",
+    "apps/mobile/test/native/sharedObjectLock.test.ts",
+    "docs/changes/R-1110.json",
+    "docs/OWNER-INBOX.md",
+    "docs/qa/test-faults.jsonl",
+    "docs/system-map/features.json",
+    "openspec/changes/f443-photo-start-check/design.md",
+    "openspec/changes/f443-photo-start-check/proposal.md",
+    "openspec/changes/f443-photo-start-check/review.md",
+    "openspec/changes/f443-photo-start-check/specs/app-start/spec.md",
+    "openspec/changes/f443-photo-start-check/tasks.md",
+    "scripts/patch-native.js"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "iPhone's expo-modules-core registry already reads under state.withLock; the patch changes only the Android source file",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "design.md Cause: one unlocked read covers TF-138, the reminders and account-load 'already released' errors and R-1051/F346 'doesn't contain valid id'"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/f443-photo-start-check/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md (goldfish-critic 20 Dec 2026: 1 A, 4 B, 5 C; all answered)"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

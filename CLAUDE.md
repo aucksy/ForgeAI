@@ -24,8 +24,8 @@ Plain English starts the OpenSpec skills; fresh worktree of origin/main. Effort 
    docs/system-map, openspec/specs), "Who sees what"/"Other side" tables, WHEN/THEN per user state, handoffs,
    "still works" neighbours, tasks a medium builder follows with no decision (exact files, words, proof).
 3. goldfish-critic gets the change, the system map, openspec/specs and the code; save review.md; fix the plan.
-4. Claude Design board only for a new screen or a big layout change (product-ux playbook method). He reads the one-
-   page owner summary; his yes goes into the Gate as: Owner yes: "<his words>" (date time).
+4. Design (HARD, 19 Dec 2026): real cloud pictures of the actual build on lab/<row>-design, never drawn (product-ux 4,
+   360x800 dark text 1.0). He reads the owner summary; his yes goes in the Gate: Owner yes: "<his words>" (date time).
 5. openspec-apply-change in a fresh build chat given only the change folder; a Gate "Preview: yes" change goes to
    preview/<id> first, reaches land/ only with his "Preview yes" line (normal rule); CI; UAT by lane.
 6. Preview proof (normal, 19 Dec), before any link: a fresh high agent verifies on the built app + live test gym; each
@@ -53,10 +53,13 @@ His decisions go into the specs the same turn (openspec-update-change). openspec
   Every word a member, owner or visitor reads goes through the member-words skill.
 - No large-text tests (hard): no Android font scale 2.0 or iPhone largest Dynamic Type flows, checks, pictures or gate
   parts. His own phone's settings stay tested. At 100 active users, remind him and ask if they come back.
-- Time lost (hard): no cloud run ever goes red from a faulty test (HARD goal, 17 Dec 2026). A new or changed phone
-  flow first runs in a try-out round (lab/<topic>: all faults in one run; rounds per test counted apart, target 2),
-  then in the fence until 2 clean runs in a row. A machine counts faulty reds on every branch daily; time_lost_guard.py
-  holds each one's chat until its test-fault rows are on main, the gap register names it and he got a "Faulty red" line.
+- Time lost (hard): no cloud run ever goes red from a faulty test (HARD goal, 17 Dec 2026). A new or changed phone flow
+  first runs in a try-out round (lab/<topic>, all faults in one run, target 2 rounds), then in the fence until 2 clean
+  runs in a row; time_lost_guard.py holds a chat until its faulty reds are on main, in the gap register, and told to him.
+  Test time (HARD, 20 Dec 2026): the least cloud time that keeps accuracy. Run the tests a change can affect (code, words
+  a phone test reads, connected journeys); a shared part (database, native patch, package, app settings, shared parts)
+  runs the whole set, as do every night on main and every release. Reuse kept builds; never wait for runs a change cannot
+  affect; never gain speed by skipping a test that could catch the bug or by lowering a lane.
 - R-924: when he asks what to fix next, show the data problems first: R-808, R-861, R-844, R-829, R-850, A-08, then
   D-09, D-14, D-20. Build none until he says so.
 - Every deploy tells its users: an ADMIN_NEWS entry (apps/dashboard/src/crm/logic/whatsNew.ts) before a panel deploy,
@@ -70,13 +73,11 @@ the QA phone to HIS phone (Pixel width, large display size, his font scale), on 
 about 500 workouts. Run one full real workout (warm-ups, drops, RPE, superset, every rest, the notification shade).
 Try every interaction (tap, hold, release, again). Read every number against its label. Each built app item gets a
 flow in the qa-device "uat" part (real app, cloud emulator, exact words, pictures read).
-
 ## Frozen and shared files
 - Frozen: src/engine/* and src/db/schema.ts (import and test them, never edit). Schema changes are additive only (a
   new initTracker-style migration). See docs/CONTRACTS.md.
 - Open since 16 Dec 2026 (his reset prompt): src/components/ui/*, src/components/charts/*, and additive changes to
   src/db/repos/* and src/services/* (never change an existing signature). Check every screen that uses a changed part.
-
 ## Build and ship
 - Releases: global rule 10 and the release playbook. Until his "release": push each change (code via a land/ branch),
   keep PROGRESS.md's waiting list and the What's new draft current; no version bump, no tag.
@@ -88,7 +89,6 @@ flow in the qa-device "uat" part (real app, cloud emulator, exact words, picture
   prebuild unless a new native module truly needs autolinking.
 - In the same task, fix only the tracker rows it touches, found by number; rebuild the page only when he asks. Before
   each release or deploy, the picture review (step 6) of every changed screen.
-
 ## Tests, environment and git
 - vitest: `npm test` from apps/mobile, in GitHub Actions only (locally at most one small test file); tests in
   apps/mobile/test/** mirror src/. Native packages are aliased to a throwing stub; if a new import breaks test

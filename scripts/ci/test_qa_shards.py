@@ -142,6 +142,41 @@ class Shards(unittest.TestCase):
         m = qa_shards.matrix("uf, uk", "")["include"]
         self.assertEqual(m, [{"shard": "partial", "parts": "", "only": "uf uk", "extra": ""}])
 
+    def test_partial_run_also_runs_the_old_tests_of_the_changed_screens(self):
+        # R-1099 (owner, 19 Dec 2026, TF-155: an OLD flow still expected the Gym tab after the landing moved, and only
+        # the new part was run): a partial run adds, next to it, every part that uses what the branch changed.
+        m = qa_shards.matrix("uf", "", affected="u401,uf,u917")["include"]
+        self.assertEqual(m, [{"shard": "partial", "parts": "", "only": "uf", "extra": ""},
+                             {"shard": "0-affected", "parts": "", "only": "u401 u917", "extra": ""}])
+        many = ",".join(qa_shards.expected()[: qa_shards.AFFECTED_MAX + 3])
+        aff = [r for r in qa_shards.matrix("uf", "", affected=many)["include"] if r["shard"].startswith("0-affected")]
+        self.assertEqual(sum(len(r["only"].split()) for r in aff), len([p for p in many.split(",") if p != "uf"]),
+                         "a partial run runs EVERY affected part, not only the first AFFECTED_MAX")
+
+    def test_many_affected_parts_split_into_pieces_of_affected_max(self):
+        # R-1099 (F438, 20 Dec 2026: one 0-affected piece held every affected part and ran 5+ hours on one emulator)
+        many = qa_shards.expected()[: qa_shards.AFFECTED_MAX * 2 + 3]
+        rows = [r for r in qa_shards.matrix("uf", "", affected=",".join(many))["include"] if r["shard"] != "partial"]
+        self.assertEqual([r["shard"] for r in rows], ["0-affected", "0-affected-2", "0-affected-3"])
+        self.assertTrue(all(len(r["only"].split()) <= qa_shards.AFFECTED_MAX for r in rows))
+        got = [w for r in rows for w in r["only"].split()]
+        self.assertEqual(got, [p for p in dict.fromkeys(many) if p != "uf"], "every affected part runs once")
+
+    def test_many_named_parts_split_into_pieces_of_affected_max(self):
+        # R-1099 (F438 try-out 50607538547, 20 Dec 2026): the NAMED parts (about 80) stayed in one "partial" piece,
+        # ran 5 h 30 min on one emulator and were cancelled at the job limit. They split like the affected parts.
+        many = qa_shards.expected()[: qa_shards.AFFECTED_MAX * 2 + 3]
+        rows = [r for r in qa_shards.matrix(",".join(many), "mk", affected="")["include"]]
+        self.assertEqual([r["shard"] for r in rows], ["partial", "partial-2", "partial-3"])
+        self.assertTrue(all(len(r["only"].split()) <= qa_shards.AFFECTED_MAX for r in rows))
+        self.assertEqual([w for r in rows for w in r["only"].split()], list(dict.fromkeys(many)),
+                         "every named part runs once, in order")
+        self.assertEqual([r["extra"] for r in rows], ["mk", "", ""], "the extras run once, in the first piece")
+
+    def test_noaffected_token_runs_only_the_named_parts(self):
+        m = qa_shards.matrix("uf noaffected", "", affected="u401")["include"]
+        self.assertEqual(m, [{"shard": "partial", "parts": "", "only": "uf", "extra": ""}])
+
     def test_check_passes_only_when_every_shard_finished_green(self):
         with tempfile.TemporaryDirectory() as root:
             ex = qa_shards.shard_extras("")  # R-932: every whole run carries its split parts

@@ -28,13 +28,31 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # R-1099 12a A3.3: actions: write lets cache_budget.py delete old kept apps after main's Gradle cache save.
+    permissions:
+      contents: write
+      actions: write
     timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # R-1099 / TF-189: the preview parts check needs origin/main and the branch's history
 
       - name: Self-tests (preview helpers)
-        run: python3 -m unittest discover -s scripts/ci -p 'test_preview_build.py'
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_preview_build.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_preview_parts_check.py'
+
+      # R-1099 / TF-189: no test app link while an old phone test part that reads what this branch changed has no
+      # green run (preview/onboarding-1a-1b, run 50655137858: "kg lifted"). Standalone until lean-enforce 4.4/4.5
+      # lands, then removed. It runs before the build, so a refusal costs no build time.
+      # Exit 10 = refused; GitHub unreadable = passes with a warning (fail open).
+      - name: Preview parts check (old phone tests that read the change are green)
+        if: startsWith(github.ref, 'refs/heads/preview/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/preview_parts_check.py
 
       - name: Work out the names
         id: names
@@ -62,7 +80,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-          cache: gradle
 
       - name: Install JS dependencies
         run: npm ci
@@ -73,6 +90,17 @@ jobs:
       - name: Mark this build as the preview (app.json in this runner only; never committed)
         run: python3 scripts/ci/preview_build.py mark apps/mobile/app.json
 
+      # R-1099 12a A3.3: Gradle's cache is read on every branch but saved on main only (setup-java's Gradle cache
+      # saved 1.85 GB per branch, 5.55 GB of the 10 GB on 18 Dec 2026).
+      - name: Gradle cache (main's)
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle*', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
       - name: Build the MettleUp Preview APK
         working-directory: apps/mobile/android
         env:
@@ -82,6 +110,23 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease -PmettleupPreview=true -PappVersionName="$VNAME" -PappVersionCode="$CODE" \
             --no-daemon --stacktrace
+
+      - name: Keep the Gradle cache (main only)
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle*', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties') }}
+
+      - name: Cache under 10 GB (R-1099)
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/cache_budget.py
 
       - name: Sign with the preview key
         env:

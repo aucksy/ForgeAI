@@ -26,7 +26,8 @@ class DerivedFromCi(unittest.TestCase):
 
     def test_every_fault_log_lint_is_run_before_push(self):
         # Each name is a step a lint-not-run-before-push / card-paperwork / checker-wrong-rule row failed on.
-        for want in ("Phone-test files parse", "Phone-test scroll lint", "Every phone flow is in the whole run",
+        # "Phone-test files check (flow syntax)" is left out: the pre-push runs the syntax check itself (task 5.9).
+        for want in ("Phone-test scroll lint", "Every phone flow is in the whole run",
                      "Phone-test words still in the app", "Phone-test tap lint", "Flows and journeys that check what",
                      "No Gaps card check", "Release-speed scripts", "Build-check scope guard", "Browser test lint",
                      "Help library covers every screen"):
@@ -46,6 +47,46 @@ class DerivedFromCi(unittest.TestCase):
     def test_an_unknown_expression_is_refused(self):
         with self.assertRaises(pf.Unknown):
             pf.expand("x ${{ secrets.KEY }}", {"sha": A, "base": B, "ref": "refs/heads/main"})
+
+
+class MustRun(unittest.TestCase):
+    """R-1099 (owner, 19 Dec 2026, TF-163: "planning continuously and fixing nothing"): the check that compares tests
+    with the changed code is never skipped before a push for being slow."""
+
+    def test_the_tests_versus_code_check_is_a_must_run_quick_step(self):
+        names = {s["name"] for s in pf.quick_steps()}
+        for name in pf.MUST_RUN:
+            self.assertIn(name, names)
+        self.assertTrue(any("R-895" in n for n in pf.MUST_RUN))
+        self.assertIn("Phone-test scroll lint", pf.MUST_RUN)  # TF-166
+
+
+    def test_a_slow_must_run_step_stops_the_push(self):
+        name = next(iter(pf.MUST_RUN))
+        kind, text = pf.on_timeout(name, "refs/heads/land/x")
+        self.assertEqual(kind, "problem")
+        self.assertIn("did not finish", text)
+
+    def test_other_slow_steps_are_left_to_ci(self):
+        kind, text = pf.on_timeout("iPhone flow lint", "refs/heads/land/x")
+        self.assertEqual(kind, "skip")
+        self.assertIn("land CI runs it", text)
+
+
+class SameRangeAsCi(unittest.TestCase):
+    """R-1099 (F438, CI 50490143107, 19 Dec 2026): on lab/f438-routines-first the laptop ran the R-895 gate on
+    merge-base..head, where an OLD commit's "Journeys-checked: J1 J5 J6" line covered the new word; CI read only the
+    push (github.event.before..head) and went red. The laptop now fills BEFORE exactly as ci.yml does."""
+    Z = "0" * 40
+
+    def test_land_branch_reads_from_the_merge_base(self):
+        self.assertEqual(pf.ci_before("refs/heads/land/x", "a" * 40, "m" * 40, "p" * 40), "m" * 40)
+
+    def test_other_branch_reads_only_this_push(self):
+        self.assertEqual(pf.ci_before("refs/heads/lab/f438", "a" * 40, "m" * 40, "p" * 40), "a" * 40)
+
+    def test_new_other_branch_reads_the_last_commit(self):
+        self.assertEqual(pf.ci_before("refs/heads/lab/new", self.Z, "m" * 40, "p" * 40), "p" * 40)
 
 
 class Script(unittest.TestCase):
@@ -432,6 +473,17 @@ class ChecksMetOnlyInCi(unittest.TestCase):
         ls = subprocess.run(["git", "ls-files", "-s", "scripts/githooks/post-merge"], cwd=ROOT, capture_output=True,
                             text=True).stdout
         self.assertTrue(ls.startswith("100755 "), ls)
+
+
+class LongScripts(unittest.TestCase):
+    # R-1099 (F438, 20 Dec 2026): Git for Windows' bash cuts a `bash -c` script past ~8,190 characters, so a push
+    # that changed ~65 flows was refused with "unexpected EOF while looking for matching `''" by the runner itself.
+    def test_a_12000_character_script_runs_whole(self):
+        text = "\n".join("echo 'line %04d %s'" % (i, "x" * 40) for i in range(240)) + "\necho END\n"
+        self.assertGreater(len(text), 12000)
+        rc, out = pf.run_script(pf.find_bash(), text, os.getcwd(), dict(os.environ), 120)
+        self.assertEqual(rc, 0, out[-400:])
+        self.assertTrue(out.strip().endswith("END"), out[-400:])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,66 @@
+# Sub-flow of uat-rel-r917-a-welcome-join.yaml (R-917 scenario A, the made-up answer "found"): "Opening <gym>…", then
+# straight into the app on the Gym tab, once, with no setup questions and no verify step left over.
+# Called with TGYM and SHOT from the caller. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- extendedWaitUntil:
+    visible: "^Opening .*"
+    timeout: 10000
+    optional: true
+- takeScreenshot: ${SHOT}-4-opening
+# The gym's opening and its home-screen icon pop-up may come over the app (sub-after-join.yaml's first steps).
+- extendedWaitUntil:
+    notVisible:
+      id: "brand-opening"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "Put .* on your home screen"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+      - extendedWaitUntil:
+          notVisible: "Put .* on your home screen"
+          timeout: 10000
+- extendedWaitUntil:
+    notVisible: "^Verify your gym membership$"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^${TGYM}$"
+# NEGATIVE: no setup questions, no "Not on the list" card.
+- assertNotVisible: "^Build muscle$"
+- assertNotVisible: '^Your number is not on the list$'
+# R-917 fix: straight in lands on "My gym" (the plan), not on the Shop a gym with products opens on.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^My gym$"
+- assertNotVisible: "^My orders$"
+- takeScreenshot: ${SHOT}-5-gym-tab
+# R-917 gap (6 Dec 2026): a found member sees their plan on the Gym tab, never "Verify your membership" again. This
+# QA build's made-up "found" never reaches the gym's server (still NO_PHONE there), so the card shows the stand-in
+# plan, saying on screen that it is test data (membership.ts withQaFoundStandIn). The real server chain is proven in
+# supabase/tests/0917_claim_any_plan.sql checks 20-23.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^My membership$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^Test plan \(stand-in\)$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Test build: a stand-in plan.*"
+- assertNotVisible: "^Verify your membership$"
+- assertNotVisible:
+    id: membership-verify
+- takeScreenshot: ${SHOT}-6-gym-plan
