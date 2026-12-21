@@ -7,10 +7,11 @@
 #                  join screen shows, it holds the name. NOT CERTAIN ON THE CLOUD PHONE: the stand-in signs no account
 #                  in (build note 13), so the app may ask to sign in again; picture uat-1a-21 shows which.
 #   STAGE=prep     (part u1014, online, before its offline stage) a cold start that answers the once-only sign-in ask.
-#   STAGE=offline  (part u1014, right after its offline stage, the phone's internet still off; the made-up declined
-#                  answer is kept) gym-tab-door "offline with a kept answer": the app started afresh with no internet
-#                  shows the kept card within 10 s (design D9: the loading row waits at most 4 s; the card's own read
-#                  hangs about 30 s offline, R-1042), then the usual "No internet. As of ..." line.
+#   STAGE=offline  (part u1014, offline, just BEFORE its own offline stage, because a red flow ends the part's try and
+#                  uatr1014o carries TF-121; the made-up declined answer is kept) gym-tab-door "offline with a kept
+#                  answer": the app started afresh with no internet shows the kept card within 10 s (design D9: the
+#                  loading row waits at most 4 s; the card's own read hangs about 30 s offline, R-1042), then an
+#                  offline line ("No internet" or, with TF-121, "Couldn't refresh").
 # The 3rd UAT type of 5.3 (install over 0.85.0) cannot run in the cloud: the QA app is signed with the debug key and
 # Android refuses it over a store-signed 0.85.0 (build note 19).
 # No `env:` default here (trap 22).
@@ -182,9 +183,12 @@ appId: com.mettleup.app
       - assertNotVisible:
           id: "gym-section-loading"
       - takeScreenshot: uat-1a-23-offline-kept-at-once
-      # The usual offline line once the read gives up (R-1042: about 30 s on the emulator).
+      # An offline line once the read gives up (R-1042: about 30 s on the emulator). Which words it says on the
+      # declined card is the app bug TF-121 ("Couldn't refresh" in place of "No internet"); uat-r1014-declined
+      # STAGE=offline, right after this flow, holds the strict check of those words.
       # in-view: the kept line sits inside the card just seen; wait in place, no swipe (R-1042)
+      # removed-check: the exact "No internet" words stay checked by uatr1014o (TF-121), not twice
       - extendedWaitUntil:
-          visible: "^No internet\\..*"
+          visible: "^No internet\\..*|^Couldn.t refresh.*"
           timeout: 90000
       - takeScreenshot: uat-1a-24-offline-line

@@ -4676,11 +4676,12 @@ part_u1014() {
     # offline stage's come-back came 40 s after the second declined stage's, so no read ran and the kept line never
     # showed (owner run 49051917125: a pull in the after-failure look brought it at once). Wait past that minute.
     sleep 65
-    uat_flow uatr1014o uat-r1014-declined.yaml -e TGYM="$TGYM" -e STAGE=offline -e SHOT=rel-r1014-4 || rc=1
-    # onboarding-signup-fixes task 5.3: still offline, the app started afresh shows the kept card at once (D9).
+    # onboarding-signup-fixes task 5.3: offline, the app started afresh shows the kept card at once (D9). Before uatr1014o:
+    # a red flow ends the part's try, and uatr1014o carries the app bug TF-121 (try-out 50751425813).
     printf '%s\t%s\n' UAT1AOFF 'our server address .* failed' >> "$OUT/expected-errors.txt"
     uat_flow uat1aoff uat-1a-more.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e STAGE=offline || rc=1
     { find "$OUT" -path "$OUT/uat-release" -prune -o -name "uat-1a-2*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "uat-1a-2*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+    uat_flow uatr1014o uat-r1014-declined.yaml -e TGYM="$TGYM" -e STAGE=offline -e SHOT=rel-r1014-4 || rc=1
     adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 0
     adb shell svc wifi enable >/dev/null 2>&1 || true
     adb shell svc data enable >/dev/null 2>&1 || true
