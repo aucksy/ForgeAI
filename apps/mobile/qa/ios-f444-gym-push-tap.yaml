@@ -2,10 +2,12 @@
 # .github/workflows/ios.yml after ios-f444-gym-push-home.yaml, with MettleUp in the background. No launchApp: MettleUp
 # must open from Apple's pop-up itself.
 # Try-out 1 (run 50726288575): the push went out before this flow started (Maestro's driver takes minutes), Apple's
-# banner had gone, and a swipe from the top did not open Notification Centre. Now this flow starts first: its first
-# step prints "F444 push now", ios.yml sees that line in this flow's log and sends the push ("QA Push Gym", "The gym is
-# closed on Sunday for a holiday.", route /shop/inbox in the push's `body` dictionary, D3/D9) 3 s later, and the flow
-# waits for Apple's banner and taps it.
+# banner had gone, and a swipe from the top did not open Notification Centre. Try-out 2 (run 50738668931): the banner
+# showed (picture ios-f444-big-07b-home-push) but Maestro cannot see it: Apple's banner is not in the screen tree, so
+# a text wait can never pass. Now this flow's first step prints "F444 push now"; ios.yml sees that line in this flow's
+# log and sends the push ("QA Push Gym", "The gym is closed on Sunday for a holiday.", route /shop/inbox in the push's
+# `body` dictionary, D3/D9) at once; the flow taps the banner's place (top centre, "50%, 8%": empty home-screen space
+# above the icons when no banner is there) about once a second until the gym's Messages page opens.
 # Then the gym's "Messages" page must open (src/shop/InboxScreen.tsx: title "Messages", "From <gym>").
 # The banner's text joins the app name, the title and the message on one line: hence .* on both sides.
 # Pictures ios-f444-${TAG}-*.png. No `env:` default here (trap 22).
@@ -13,13 +15,19 @@ appId: com.mettleup.app
 ---
 # The signal for ios.yml (a check that passes at once): send the push now.
 - assertNotVisible: "F444 push now"
-# in-view: Apple's own banner at the top of the home screen (it never scrolls)
-- extendedWaitUntil:
-    visible: ".*closed on Sunday.*"
-    timeout: 120000
-- takeScreenshot: ios-f444-${TAG}-08-gym-pop-up
-# in-view: Apple's banner at the top (never scrolls)
-- tapOn: ".*closed on Sunday.*"
+- repeat:
+    while:
+      notVisible: "^Messages$"
+    times: 40
+    commands:
+      # in-view: Apple's banner at the top of the home screen (not in Maestro's screen tree, so tapped by place)
+      - tapOn:
+          point: "50%, 8%"
+      # in-view: the Messages page opens at its top
+      - extendedWaitUntil:
+          visible: "^Messages$"
+          timeout: 1500
+          optional: true
 # in-view: the Messages page opens at its top (title and its "From <gym>" line under it)
 - extendedWaitUntil:
     visible: "^Messages$"

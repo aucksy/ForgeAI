@@ -1407,13 +1407,21 @@ jobs:
           xcrun simctl ui "$UDID" content_size large || true
           if run_f444 ios-f444-gym-push; then
             # (1) MettleUp open: the gym's push.
+            # Try-outs 1 and 2: the app logged "shown" but no picture 1-5 s later showed Apple's banner. A short screen
+            # video around the push (ios-f444-open-app-push.mp4) shows whether the banner comes at all.
+            xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/shots/ios-f444-open-app-push.mp4" >/dev/null 2>&1 &
+            rec=$!
+            sleep 2
             xcrun simctl push "$UDID" com.mettleup.app "$RUNNER_TEMP/f444-push-open.json"; echo "simctl push (app open) exit $?"
-            # Try-out 1 (run 50726288575): one picture 2 s after the push missed Apple's banner; take 3, 1 s apart.
             for i in 1 2 3; do
               sleep 1
               xcrun simctl io "$UDID" screenshot "$OUT/shots/ios-f444-big-06b-open-app-push-$i.png" >/dev/null 2>&1 || true
             done
-            sleep 5
+            sleep 3
+            kill -INT "$rec" 2>/dev/null || true
+            wait "$rec" 2>/dev/null || true
+            ls -la "$OUT/shots/ios-f444-open-app-push.mp4" 2>/dev/null || echo "no screen video"
+            sleep 2
             xcrun simctl spawn "$UDID" log show --last 2m --style compact --info --debug \
               --predicate 'eventMessage CONTAINS "[ForgeGymPush]"' > "$OUT/f444-app-log.txt" 2>&1 || true
             shown=$(grep -c "\[ForgeGymPush\] gym pop-up with the app in front: shown" "$OUT/f444-app-log.txt" || true)
@@ -1426,14 +1434,13 @@ jobs:
               # Try-out 1 (run 50726288575): the push went out before the tap flow started (Maestro's driver takes
               # minutes to start), Apple's banner had gone, and a swipe did not open Notification Centre. Now the tap
               # flow starts first and waits for the banner; the push goes out once the flow's log shows its first
-              # step ("F444 push now", a check that passes at once), plus 3 s.
+              # step ("F444 push now", a check that passes at once); try-out 2: at once (the flow taps the banner by place).
               rm -f "$OUT/maestro-ios-f444-gym-push-tap.log"
               (
-                for i in $(seq 1 200); do
+                for i in $(seq 1 600); do
                   grep -q "F444 push now" "$OUT/maestro-ios-f444-gym-push-tap.log" 2>/dev/null && break
-                  sleep 3
+                  sleep 1
                 done
-                sleep 3
                 xcrun simctl push "$UDID" com.mettleup.app "$RUNNER_TEMP/f444-push-home.json"; echo "simctl push (home) exit $?"
                 sleep 1
                 xcrun simctl io "$UDID" screenshot "$OUT/shots/ios-f444-big-07b-home-push.png" >/dev/null 2>&1 || true
