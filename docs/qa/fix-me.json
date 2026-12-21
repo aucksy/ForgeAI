@@ -1037,6 +1037,14 @@
    "run": 50686961443,
    "sha": "4dd5d41f55cb07e576e6c3d89bf95cf334b1ad5b",
    "green_after": false
+  },
+  {
+   "flow": "uat-k5.yaml",
+   "part": null,
+   "date": "2026-12-20",
+   "run": 50694545460,
+   "sha": "c3644b50fd9c3b5cd22ab0354fa73c04fb2c4510",
+   "green_after": false
   }
  ],
  "nights": [
@@ -1062,7 +1070,8 @@
   50411591019,
   50550751173,
   50550762470,
-  50617061527
+  50617061527,
+  50694545460
  ],
  "read": {
   "iphone": [
