@@ -130,8 +130,9 @@ test('wrangler.jsonc names every switch with its value today, and has no keep_va
   assert.equal(vars.JOIN_HOST, '');
   assert.equal(vars.MOVE, 'on');
   assert.equal(vars.LANDING, 'live');
-  // What the admin app is told with exactly these vars: nothing held is shown; members' AI answers are charged.
-  assert.deepEqual(JSON.parse(JSON.stringify({ gymPages: gymPagesOpen(vars), joinPay: joinPayOpen(vars), aiCharge: aiChargeOn(vars) })), { gymPages: false, joinPay: true, aiCharge: true });
+  // What the admin app is told with exactly these vars: nothing held is shown (join payments are held: R-1113,
+  // "Yes, desk only"); members' AI answers are charged.
+  assert.deepEqual(JSON.parse(JSON.stringify({ gymPages: gymPagesOpen(vars), joinPay: joinPayOpen(vars), aiCharge: aiChargeOn(vars) })), { gymPages: false, joinPay: false, aiCharge: true });
   // No secret is ever a plain var.
   for (const k of Object.keys(vars)) assert.doesNotMatch(k, /KEY|SECRET|TOKEN/, k);
 });
