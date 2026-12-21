@@ -290,6 +290,32 @@ class OwedLocksHoldLanding(unittest.TestCase):
         self.assertIsNone(land.owed_hold([frow(1)], [frow(1)], "land/x", "fix\n\nFixes red: 4812345", self.LATE))
 
 
+class OwedLocksHoldOnlyTheOwner(unittest.TestCase):
+    """Owner order (20 Dec 2026, "Anything that's blocking it, please fix it ... don't stop ... just holding the work"):
+    on 20-21 Dec two overdue locks (TF-088 owed:R-1043, TF-097 owed:R-1048) held 9 app land branches, the onboarding
+    and workout journeys among them, for about a day. An overdue lock now holds only a branch whose own commits name
+    the card that owes it."""
+    LATE = "2026-12-19"
+
+    def hold(self, messages, rows=None):
+        rows = rows or [frow(1, lock="owed:R-928")]
+        return land.owed_hold(rows, rows, "land/x", "m", self.LATE, ["apps/mobile/src/a.tsx"], messages)
+
+    def test_a_branch_of_another_card_is_not_held(self):
+        self.assertIsNone(self.hold("R-1103 F438: body parts first\n\nR-1081 1a: sign-up fixes\n"))
+
+    def test_the_branch_that_owes_the_lock_is_held_and_named(self):
+        why = self.hold("R-928: the card's own work\n")
+        self.assertIn("TF-001", why)
+        self.assertIn("R-928", why)
+
+    def test_a_longer_card_number_is_not_the_owing_card(self):
+        self.assertIsNone(self.hold("R-9281: another card\n"))
+
+    def test_messages_not_known_hold_as_before(self):
+        self.assertIsNotNone(self.hold(None))
+
+
 class OwedLocksHoldOnlyWhatTheyTouch(unittest.TestCase):
     """wait-guard (R-1073, F406, 17 Dec 2026): an overdue lock holds only a land branch whose own files touch the area
     its fault comes back through. On 19 Dec 2026 the old rule would have held every waiting branch for TF-070/071."""
@@ -374,7 +400,7 @@ class OwedLocksHoldOnlyWhatTheyTouch(unittest.TestCase):
         self.assertIsNone(land.owed_hold([self.row()], [self.row()], "land/x", "f\n\nFixes red: 4812345", self.LATE, p))
 
     def state_paths(self, diff_fails, merge_base="b" * 40, own_files=lambda a: "apps/mobile/qa/u.yaml\ndocs/x.md"):
-        """The files state() hands to owed_hold (the last argument), with git and the robot's reads faked.
+        """The files state() hands to owed_hold (its 6th argument), with git and the robot's reads faked.
         merge_base: what `git merge-base` answers ("" = no merge base); own_files(args): what the branch's own-files
         `git diff --name-only` call answers for those arguments."""
         from unittest import mock
@@ -390,6 +416,8 @@ class OwedLocksHoldOnlyWhatTheyTouch(unittest.TestCase):
                 return own_files(a)
             if b[:2] == ("diff", "--name-only"):
                 return "apps/mobile/qa/u.yaml\ndocs/x.md"
+            if a[:2] == ("log", "--format=%B") and a[2:] == ("b" * 40 + ".." + "h" * 40,):
+                return "R-1081 1a: own work\n"
             return "1700000000" if "--format=%ct" in a else ""
 
         def fake_hold(*a, **k):
@@ -405,7 +433,13 @@ class OwedLocksHoldOnlyWhatTheyTouch(unittest.TestCase):
                 mock.patch.object(land, "phones_state", mock.Mock(return_value=none)):
             st = land.state("land/x", "h" * 40, "m" * 40, False, 1700000600)
         self.assertEqual(st["action"], "held")
-        return seen["args"][-1]
+        self.seen_messages = seen["args"][6]
+        return seen["args"][5]
+
+    def test_state_hands_the_branch_own_commit_messages_to_the_hold(self):
+        # owner order 20 Dec 2026: the hold reads which card the branch's own commits name
+        self.state_paths(False)
+        self.assertEqual(self.seen_messages, "R-1081 1a: own work\n")
 
     def test_state_hands_the_branch_own_files_to_the_hold(self):
         self.assertEqual(self.state_paths(False), ["apps/mobile/qa/u.yaml", "docs/x.md"])

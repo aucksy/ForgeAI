@@ -255,13 +255,19 @@ def emergency_reason(message):
 # keeps landing.
 # A branch that builds one of the overdue locks (its log gives that row a lock commit) still lands, and so do release
 # branches and red-main fixes ("Fixes red: <run>" on the tip).
+# Owner order (20 Dec 2026, "Anything that's blocking it, please fix it ... don't stop ... just holding the work"),
+# applied 21 Dec after TF-088/TF-097 held 9 app branches (the journeys among them) for a day: an overdue lock holds
+# only a branch whose own commits name the card that owes it ("owed:R-1043" holds a branch with "R-1043" in its
+# messages). Every other branch lands; the owing chat builds its lock.
 FAULT_LOG = "docs/qa/test-faults.jsonl"
 FIXES_RED_RE = re.compile(r"(?i)Fixes red:\s*#?\d+")
 
 
-def owed_hold(main_rows, branch_rows, branch, tip_message, today, paths=None):
+def owed_hold(main_rows, branch_rows, branch, tip_message, today, paths=None, messages=None):
     """None, or why this branch is held. PURE. paths: the branch's own changed files (merge-base..head); None (not
-    known) holds for every overdue lock, as before wait-guard."""
+    known) holds for every overdue lock, as before wait-guard. messages: the branch's own commit messages
+    (merge-base..head); given, an overdue lock holds only a branch that names the card owing it (owner order,
+    20 Dec 2026: nothing holds the journeys); None (not known) holds as before."""
     import test_faults as tf
     late = tf.overdue(main_rows, today)
     if not late or is_release_branch(branch) or FIXES_RED_RE.search(tip_message or ""):
@@ -269,6 +275,10 @@ def owed_hold(main_rows, branch_rows, branch, tip_message, today, paths=None):
     built = {r.get("id") for r in branch_rows if tf.SHA_RE.match(str(r.get("lock", "")))}
     if any(r["id"] in built for r in late):
         return None
+    if messages is not None:
+        late = [r for r in late if re.search(r"\b%s\b" % re.escape(str(r["lock"])[5:]), messages)]
+        if not late:
+            return None
     if paths is not None:
         late = [r for r in late if tf.holds(r, paths)]
         if not late:
@@ -897,8 +907,12 @@ def state(branch, head, main_sha, paused, now, deadline=None):
             own = git("diff", "--no-renames", "--name-only", own_base, head).splitlines() if own_base else None
         except LandError:
             own = None
+        try:  # owner order 20 Dec 2026: an overdue lock holds only the branch whose commits name its owing card
+            msgs = git("log", "--format=%B", f"{own_base}..{head}") if own_base else None
+        except LandError:
+            msgs = None
         hold = owed_hold(log_at(main_sha), log_at(head), branch, git("log", "-1", "--format=%B", head, check=False),
-                         tf.today_ist(), own)
+                         tf.today_ist(), own, msgs)
         if hold:
             action = "held"
     return {"branch": branch, "head": head, "verdict": v, "action": action, "age": age, "retries": retries,
