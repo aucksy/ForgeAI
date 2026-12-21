@@ -17,9 +17,26 @@ appId: com.mettleup.app
     timeout: 3000
     optional: true
 - openLink: "forgeai://j/${CODE}"
-- tapOn:
-    text: "^Open$"
-    optional: true
+# removed-check: the single Open tap is not gone, it moved into the loop below (same tap, retried every 2 s)
+# TF-191 (1b trial 50742145806, group gym): iOS can show "Open in MettleUp?" seconds AFTER openLink. One optional tap
+# right away missed it, the prompt stayed up, the 90 s wait below failed, and ios-r858/r783/r862/r878 failed behind it.
+# So: until the join screen shows (about 90 s), tap Open whenever the prompt is up, every 2 s.
+- repeat:
+    while:
+      notVisible:
+        id: "join-quiet"
+    times: 45
+    commands:
+      # in-view: iOS's own "Open in MettleUp?" prompt, a system alert in front of everything
+      - tapOn:
+          text: "^Open$"
+          optional: true
+      # removed-check: a 2 s pause of the loop only; the strict 90 s wait for the join screen follows the loop
+      - extendedWaitUntil:
+          visible:
+            id: "join-quiet"
+          timeout: 2000
+          optional: true
 # in-view: the top of the Quiet join screen as it opens (the link can take ~40 s to reach the app: ios-gate-qr.yaml)
 - extendedWaitUntil:
     visible:
