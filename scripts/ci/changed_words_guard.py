@@ -555,7 +555,8 @@ def rule_hits(edits: dict[str, set[str]], tests: dict[str, str], test_edits: dic
             continue
         key = module_key(src)
         for t, text in sorted(tests.items()):
-            if t in read or not t.endswith(CODE_EXT):
+            stem = re.sub(r"\.(test|spec)\.[cm]?[jt]sx?$", "", t.rsplit("/", 1)[-1])
+            if t in read or stem in read or t.rsplit("/", 1)[-1] in read or not t.endswith(CODE_EXT):
                 continue
             used = sorted(imports_from(text, key) & names)
             if used and touched_near(text, test_edits.get(t, set()), used):

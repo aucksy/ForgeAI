@@ -334,6 +334,13 @@ class ChangedRule(unittest.TestCase):
         read = G.read_names("F444 fix\n\nOld tests read: apps/mobile/test/onboarding/r917Build.test.ts\n")
         self.assertEqual(G.rule_hits(edits, t, {}, read), [])
 
+    def test_old_tests_read_line_takes_short_names(self):
+        # F444 wrote "Old tests read: releaseA, r917Build" (21 Dec 2026): a bare test name counts too
+        edits = {"apps/mobile/src/shop/termsReask.ts": {"shownFeatures"}}
+        t = {"apps/mobile/test/onboarding/r917Build.test.ts": self.OLD_TEST}
+        self.assertEqual(G.rule_hits(edits, t, {}, G.read_names("Old tests read: releaseA, r917Build\n")), [])
+        self.assertEqual(len(G.rule_hits(edits, t, {}, G.read_names("Old tests read: r917\n"))), 1)
+
     def test_unchanged_export_and_word_tables_are_not_rules(self):
         # a change only inside REASK_WORDS (an ALL_CAPS words table) or outside every export flags nothing
         self.assertEqual(G.changed_exports(self.SRC, G.changed_lines("@@ -1 +1 @@\n")), set())
