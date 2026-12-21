@@ -2824,6 +2824,9 @@ part_u1023() {
     log "uat1a phone number: $p1a"
     uat_flow uat1a uat-1a-signup.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" || rc=1
     { find "$OUT" -path "$OUT/uat-release" -prune -o -name "uat-1a-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "uat-1a-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+    # onboarding-signup-fixes task 5.3: the app killed on the join screen and opened again (its own fresh install).
+    uat_flow uat1akill uat-1a-more.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e STAGE=kill || rc=1
+    { find "$OUT" -path "$OUT/uat-release" -prune -o -name "uat-1a-2*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "uat-1a-2*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
     uat_flow uatr1023c1 uat-rel-r1023-c-offline.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e STEP=sign -e SHOT=rel-r1023-c || rc=1
     adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || true
     adb shell svc wifi disable >/dev/null 2>&1 || true
@@ -2838,7 +2841,7 @@ part_u1023() {
   else
     log "u1023: no shop gym, flows skipped"; rc=1
   fi
-  [ $rc = 0 ] || log "PART U1023 FAILED (flows uatr1023a-c3, uat1a)"
+  [ $rc = 0 ] || log "PART U1023 FAILED (flows uatr1023a-c3, uat1a, uat1akill)"
   return $rc
 }
 
@@ -4847,6 +4850,8 @@ part_u1014() {
     uat_flow uatr1014d uat-r1014-declined.yaml -e TGYM="$TGYM" -e STAGE=declined -e SHOT=rel-r1014-1 || rc=1
     uat_flow uatr1014w uat-r1014-declined.yaml -e TGYM="$TGYM" -e STAGE=reopened -e SHOT=rel-r1014-2 || rc=1
     uat_flow uatr1014d2 uat-r1014-declined.yaml -e TGYM="$TGYM" -e STAGE=declined -e SHOT=rel-r1014-3 || rc=1
+    # onboarding-signup-fixes task 5.3: online, a cold start answers the stand-in's once-only sign-in ask (uat1aoff below).
+    uat_flow uat1aprep uat-1a-more.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e STAGE=prep || rc=1
     # Offline on purpose: the app's "our server address ... failed" line is expected in this flow's own log only.
     printf '%s\t%s\n' UATR1014O 'our server address .* failed' >> "$OUT/expected-errors.txt"
     adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 1
@@ -4856,6 +4861,11 @@ part_u1014() {
     # offline stage's come-back came 40 s after the second declined stage's, so no read ran and the kept line never
     # showed (owner run 49051917125: a pull in the after-failure look brought it at once). Wait past that minute.
     sleep 65
+    # onboarding-signup-fixes task 5.3: offline, the app started afresh shows the kept card at once (D9). Before uatr1014o:
+    # a red flow ends the part's try, and uatr1014o carries the app bug TF-121 (try-out 50751425813).
+    printf '%s\t%s\n' UAT1AOFF 'our server address .* failed' >> "$OUT/expected-errors.txt"
+    uat_flow uat1aoff uat-1a-more.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e STAGE=offline || rc=1
+    { find "$OUT" -path "$OUT/uat-release" -prune -o -name "uat-1a-2*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "uat-1a-2*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
     uat_flow uatr1014o uat-r1014-declined.yaml -e TGYM="$TGYM" -e STAGE=offline -e SHOT=rel-r1014-4 || rc=1
     adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 0
     adb shell svc wifi enable >/dev/null 2>&1 || true

@@ -41,11 +41,11 @@ Paths in section 1 start at apps/mobile/. A test "fails before" means: written f
 
 ## 5. Tests and UAT (Full lane)
 
-- [ ] 5.1 .maestro / apps/mobile/qa: one new Android UAT flow `uat-1a-signup` (qa-device "uat" part) on the owner phone profile: sign in (QA Google stand-in that returns "Sita Sharma", with EXPO_PUBLIC_QA_LATE_NAME=1 so the name comes 1.5 s after the account, like the real Google sign-in), assert the Name row "Sita Sharma" within 5 s, assert the heading words, tap "Join and verify with WhatsApp" and assert `wa-check-waiting-open` is NOT visible within the first 2 seconds while `wa-check-opening` is; press Back on the join screen and assert the Gym tab shows `gym-door-pending-verify` and `gym-door-other-gym` and not the join card; open the Gym tab of a joined QA gym and assert `gym-section-loading` then the membership card and Check in together; on the restore screen tap its phone button and assert the phone sign-in opens (old phone-number accounts). Pictures at each step. Proof: run id and pictures read.
+- [x] 5.1 .maestro / apps/mobile/qa: one new Android UAT flow `uat-1a-signup` (qa-device "uat" part) on the owner phone profile: sign in (QA Google stand-in that returns "Sita Sharma", with EXPO_PUBLIC_QA_LATE_NAME=1 so the name comes 1.5 s after the account, like the real Google sign-in), assert the Name row "Sita Sharma" within 5 s, assert the heading words, tap "Join and verify with WhatsApp" and assert `wa-check-waiting-open` is NOT visible within the first 2 seconds while `wa-check-opening` is; press Back on the join screen and assert the Gym tab shows `gym-door-pending-verify` and `gym-door-other-gym` and not the join card; open the Gym tab of a joined QA gym and assert `gym-section-loading` then the membership card and Check in together; on the restore screen tap its phone button and assert the phone sign-in opens (old phone-number accounts). Pictures at each step. Proof: run id and pictures read.
 - [ ] 5.2 Regression: re-run the .maestro/ and apps/mobile/qa/ flows named in the impact map (u658, find-gym, u1011, u1059, u1060, u1061, u966, r77, journeys join flow) on Android and their iPhone twins. Proof: run ids green.
 - [ ] 5.3 Every UAT type (Full): app killed on the join screen and reopened (scenario "the app is killed on the join screen"); offline on the Gym tab (scenario "offline with a kept answer"); install over 0.85.0 with a remembered gym saved (the card still shows); a Monday and the 1st of a month are not relevant (no dates) and are skipped with that reason. Proof: run ids and pictures.
 - [ ] 5.4 Fresh-eyes review (fresh-eyes-screens helper, role member, moment "first two minutes after scanning the gym QR"): pictures of the join screen (Android, iPhone), opening WhatsApp, the Gym tab door with a remembered gym, the Gym section loading and loaded, with 0.85.0 pictures as "before". Fix every real finding. Proof: the report and fix commits.
-- [ ] 5.5 docs: gap register rows (D:/Brain/Dev-Framework/gap-register.md): LATE-DATA-IGNORED (F397: a screen reads data once and the data arrives later; the test stand-in delivered it at once) and WORDS-RULE-NOT-SCANNED (F405) with this change id, stage, why, fix and proof (the tests of 1.1 and 3.3). Proof: the rows.
+- [x] 5.5 docs: gap register rows (D:/Brain/Dev-Framework/gap-register.md): LATE-DATA-IGNORED (F397: a screen reads data once and the data arrives later; the test stand-in delivered it at once) and WORDS-RULE-NOT-SCANNED (F405) with this change id, stage, why, fix and proof (the tests of 1.1 and 3.3). Proof: the rows.
 
 ## 6. Preview, landing and proof
 
@@ -168,3 +168,31 @@ Build note 18: Two fixes from the 1b lab runs (19 Dec 2026, asked by the top cha
   50477761863, picture rel-1b-t5-after-sub-agree.png). Fix: the view makes one tick (OneTermsBox in WelcomeScreen.tsx),
   the phone form draws the one box, the Google part reads the same tick and draws none; "Continue with Google" stays
   (D11). Test oneTermsBox.test.ts. u203's tick step needs no change. Both in one try-out round on lab/r1081-phone. (c) 19 Dec: try-out u203 PASSED (run 50481658456). uat1a then met the once-only sign-in ask after its restart (the QA stand-in makes no account; a real sign-in answers it): the flow taps Not now (5ba74431e, in-view line effcb5c6d); u1023 PASSED on its first try (run 50488527317). Open for 5.x: after the stand-in join, picture uat-1a-09 shows "Verify your membership" on My membership; confirm on the combined app that a real join shows the verified card.
+
+Build note 19: 5.x started without waiting for the owner (owner order of 20 Dec 2026, relayed by the testing chat
+  local_16e560bc: "Please don't stop working asking me for a permission and just holding the work."). The 5.x and
+  2.x runs no longer wait for his "looks good"; landing (6.2) still waits for his "Preview yes" and the testing chat's
+  hold. Runs on lab/r1081-phone (1a alone, e6a7c95ea): Android qa-device 50652115673 (u203 holds u658, u891 holds
+  the r1060 door, u917 holds r966, u1011, u1023, ugym, unight, u630, u782, u239, u1014) and iPhone ios.yml
+  50652157311 (ios-r1023, ios-r917, ios-r866, ios-gate-qr). The impact map's u1059/u1061 and r77 have no part of
+  their own: u1059 is in ios-r1023 (R-1023/R-1059), u1061 has no flow name of its own, r77 is the unit test r77GymTab.test.ts (ci.yml). Combined app run
+  50514276689 (7443b1cee): u1023 and u203 PASSED.
+  5.3: a new flow uat-1a-more.yaml: STAGE=kill in part u1023 ("the app is killed on the join screen") and
+  STAGE=offline in part u1014 right after its offline stage ("offline with a kept answer": the kept card within
+  10 s of a fresh start, then "No internet. As of ..."). Install over 0.85.0 cannot run in the cloud: the QA app is
+  signed with the debug key (apps/mobile/android/app/build.gradle) and Android refuses it over a store-signed
+  0.85.0. Its proof is the unit test "an old saved value without a name still reads" (pendingGymDoor.test.ts): the
+  only stored shape 1a changed is the remembered gym, and 1a only adds optional name keys.
+  5.1 ticked: part u1023 PASSED on its first try in run 50488527317 (lab/r1081-phone, owner profile; pictures
+  uat-1a-01..11 read; the remembered-card steps skipped as build note 13 says). 5.5 ticked: both gap rows hold their
+  proof; LATE-DATA-IGNORED now names that run as its phone proof.
+
+Build note 20: App bug on the join screen, older than 1a, found by the testing chat (21 Dec 2026): after Home and
+  back the iPhone join screen showed "You're offline" with Wi-Fi on (iPhone trial 50688552580, ios-r917). JoinQuiet's
+  NetInfo listener only ever set the offline card ON, so one short "unreachable" from iOS kept it until "Try again".
+  Fix: the PURE joinQuietNetStep (joinQuiet.ts); back online, the screen asks the gym again by itself; the typed name
+  and number stay (same screen, no remount). Both phones (shared code). Scenario "a short offline moment on the join
+  screen" (member-signup). Test test/onboarding/joinQuietNetBack.test.ts. SignFirst has no such listener;
+  RestoreSignIn already sets its card both ways.
+
+Build note 21: Owner bug, 21 Dec 2026 (main chat order, code yes for a clear bug; no cloud run): simpleapps108 signed in on the Preview app (19:48 IST) and went straight to Workout with no verify. Proven by a read of his own rows: his saved profile has an empty gym name, so D33 treated him as a solo lifter. Root: no join path ever wrote Profile's gym name, and the server copy carries the gym only there. Fix: src/onboarding/gymNameFill.ts (fills an EMPTY Profile gym name from the gym link) called in _layout.tsx on "ready" and on every gym-link change (not in the demo); test/onboarding/gymNameFill.test.ts. His own account never joined a gym after the removal, so his exact case still goes straight in (correct under D33). Not run on this laptop (no test tools installed); it runs in CI with the branch.

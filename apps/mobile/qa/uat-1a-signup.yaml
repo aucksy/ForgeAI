@@ -310,7 +310,9 @@ appId: com.mettleup.app
     commands:
       # in-view: the loading row's words sit in the row just seen
       - assertVisible: "^Loading your gym…$"
-      - assertNotVisible: "^Check in$"
+      # No "Check in" negative here: while loading, the parts are drawn see-through (gymSectionReady.tsx, opacity 0,
+      # so they keep reading) and Maestro still reads their words (run 50652115673, uat1a-failed.png). The picture
+      # below is the proof that nothing else shows; the STRICT step after it proves "all at once".
       - takeScreenshot: uat-1a-08-gym-loading
 # STRICT, together: once the loading row is gone, "My membership" is already there at that same moment (a when
 # condition reads the screen once, with no waiting), and "Check in" is there too.

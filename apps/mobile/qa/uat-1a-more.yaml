@@ -1,0 +1,194 @@
+# Part UAT, onboarding-signup-fixes task 5.3 (R-1081, "1a"): the two UAT types of 5.3 that a cloud phone can run.
+# Pictures uat-1a-2N-*.png. The QA stand-in 'googleSignIn' answers Google (no real Google in the cloud phone).
+#   STAGE=kill     (part u1023, own fresh install) member-signup "the app is killed on the join screen": the join
+#                  screen is up with the Google name; the app is killed (stopApp) before "Join and verify with
+#                  WhatsApp" and opened again. STRICT: the gym's join is not lost: the join screen ("join-quiet") or
+#                  the gym's sign-in ("Sign in to join <gym>") shows; never the app with no gym and no join. When the
+#                  join screen shows, it holds the name. NOT CERTAIN ON THE CLOUD PHONE: the stand-in signs no account
+#                  in (build note 13), so the app may ask to sign in again; picture uat-1a-21 shows which.
+#   STAGE=prep     (part u1014, online, before its offline stage) a cold start that answers the once-only sign-in ask.
+#   STAGE=offline  (part u1014, offline, just BEFORE its own offline stage, because a red flow ends the part's try and
+#                  uatr1014o carries TF-121; the made-up declined answer is kept) gym-tab-door "offline with a kept
+#                  answer": the app started afresh with no internet shows the kept card within 10 s (design D9: the
+#                  loading row waits at most 4 s; the card's own read hangs about 30 s offline, R-1042), then an
+#                  offline line ("No internet" or, with TF-121, "Couldn't refresh").
+# The 3rd UAT type of 5.3 (install over 0.85.0) cannot run in the cloud: the QA app is signed with the debug key and
+# Android refuses it over a store-signed 0.85.0 (build note 19).
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# ---------------------------------------------------------------- kill: on the join screen, before the join
+- runFlow:
+    when:
+      true: ${STAGE == 'kill'}
+    commands:
+      - launchApp:
+          clearState: true
+      - tapOn:
+          text: "Wait"
+          optional: true
+      # in-view: the first screen of a fresh install
+      - extendedWaitUntil:
+          visible: "^Skip$|Get stronger every week|Sign in to join.*"
+          timeout: 60000
+      - tapOn:
+          text: "^Skip$"
+          optional: true
+      - openLink: "mettleup://qa-google?answer=ok&first=Sita&last=Sharma"
+      - openLink: "mettleup://j/${TCODE}"
+      # in-view: the top of SignFirst as the gym's preview arrives
+      - extendedWaitUntil:
+          visible: "^Sign in to join ${TGYM}$"
+          timeout: 60000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "I.m 18 or older.*"
+      - tapOn: "I.m 18 or older.*"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "sign-first-google"
+      - tapOn:
+          id: "sign-first-google"
+      # in-view: the join screen opens at its top
+      - extendedWaitUntil:
+          visible:
+            id: "join-quiet"
+          timeout: 60000
+      # in-view: the Name row sits right under the lead at the top of the join screen just opened
+      - extendedWaitUntil:
+          visible: "^Sita Sharma$"
+          timeout: 10000
+      - takeScreenshot: uat-1a-20-join-before-kill
+      # Killed before "Join and verify with WhatsApp", then opened again (well within 24 hours).
+      - launchApp:
+          stopApp: true
+          clearState: false
+      # in-view: whichever page opens, its first line is at its top (the join screen, the gym's sign-in, or the
+      # once-only sign-in ask of a stand-in sign-in, build note 18 c)
+      - extendedWaitUntil:
+          visible: "^Sita Sharma$|^Sign in to join ${TGYM}$|^Not now$|^Verify your gym membership.*"
+          timeout: 60000
+      - takeScreenshot: uat-1a-21-after-kill
+      # STRICT: the once-only ask (if it showed) is not the end of the join: answering it brings the join back.
+      - runFlow:
+          when:
+            visible:
+              id: "upgrade-sign-in"
+          commands:
+            - tapOn:
+                text: "^Not now$"
+                index: 0
+      # in-view: the join screen or the gym's sign-in opens at its top
+      - extendedWaitUntil:
+          visible: "^Sita Sharma$|^Sign in to join ${TGYM}$|^Verify your gym membership.*"
+          timeout: 30000
+      # NEGATIVE: not the setup questions of an app that lost the gym.
+      - assertNotVisible: "Kilograms or pounds\\?"
+      - runFlow:
+          when:
+            visible:
+              id: "join-quiet"
+          commands:
+            # in-view: the Name row sits under the lead at the top of the join screen
+            - extendedWaitUntil:
+                visible: "^Sita Sharma$"
+                timeout: 10000
+            - takeScreenshot: uat-1a-22-join-again-name
+      - runFlow:
+          when:
+            visible: "^Sign in to join ${TGYM}$"
+          commands:
+            - takeScreenshot: uat-1a-22-sign-in-again
+# ---------------------------------------------------------------- prep (online): answer the once-only sign-in ask
+# The QA stand-in signs no account in, so the first cold start asks to sign in (upgrade-sign-in); offline that page
+# is the sign-in's "You're offline" card with no "Not now" (try-out 50654065168, uat1aoff-failed.png). A real member
+# has an account and never meets it. Answered here while online, the ask never comes again.
+- runFlow:
+    when:
+      true: ${STAGE == 'prep'}
+    commands:
+      - launchApp:
+          stopApp: true
+          clearState: false
+      # in-view: the tab bar is pinned at the bottom; the ask's "Not now" shows without scrolling
+      - extendedWaitUntil:
+          visible: "^Gym$|^Not now$"
+          timeout: 45000
+      - runFlow:
+          when:
+            visible:
+              id: "upgrade-sign-in"
+          commands:
+            - tapOn:
+                text: "^Not now$"
+                index: 0
+      # in-view: the tab bar is pinned at the bottom of every tab
+      - extendedWaitUntil:
+          visible: "^Gym$"
+          timeout: 45000
+      # Leave the app where part u1014 had it: on the Gym tab. A cold start opens the Workout tab, and the next
+      # flow (uat-r1014-declined STAGE=offline) only brings the app back and wants the gym's header (try-out
+      # 50687091009: it found the Workout tab instead).
+      - tapOn:
+          text: "^Gym$"
+          index: 0
+      # in-view: the Gym tab's header (the gym's name) is fixed at its top
+      - extendedWaitUntil:
+          visible: "^${TGYM}$"
+          timeout: 30000
+# ---------------------------------------------------------------- offline: a fresh start shows the kept card at once
+- runFlow:
+    when:
+      true: ${STAGE == 'offline'}
+    commands:
+      - launchApp:
+          stopApp: true
+          clearState: false
+      # A stand-in sign-in meets the once-only sign-in ask after a restart (build note 18 c).
+      # in-view: the tab bar is pinned at the bottom; the ask's "Not now" shows without scrolling
+      - extendedWaitUntil:
+          visible: "^Gym$|^Not now$"
+          timeout: 45000
+      - runFlow:
+          when:
+            visible:
+              id: "upgrade-sign-in"
+          commands:
+            - tapOn:
+                text: "^Not now$"
+                index: 0
+      # in-view: the tab bar is pinned at the bottom of every tab
+      - extendedWaitUntil:
+          visible: "^Gym$"
+          timeout: 30000
+      - tapOn:
+          text: "^Gym$"
+          index: 0
+      - extendedWaitUntil:
+          visible: "^My gym$"
+          timeout: 10000
+          optional: true
+      - runFlow:
+          when:
+            visible: "^My gym$"
+          commands:
+            - tapOn: "^My gym$"
+      # STRICT, at once: the kept declined card within 10 s, not after the 30 s offline read.
+      # in-view: the card's title is the Gym part's first card, at the top under the gym's tabs
+      - extendedWaitUntil:
+          visible: "^${TGYM} could not accept your request$"
+          timeout: 10000
+      - assertNotVisible:
+          id: "gym-section-loading"
+      - takeScreenshot: uat-1a-23-offline-kept-at-once
+      # An offline line once the read gives up (R-1042: about 30 s on the emulator). Which words it says on the
+      # declined card is the app bug TF-121 ("Couldn't refresh" in place of "No internet"); uat-r1014-declined
+      # STAGE=offline, right after this flow, holds the strict check of those words.
+      # in-view: the kept line sits inside the card just seen; wait in place, no swipe (R-1042)
+      # removed-check: the exact "No internet" words stay checked by uatr1014o (TF-121), not twice
+      - extendedWaitUntil:
+          visible: "^No internet\\..*|^Couldn.t refresh.*"
+          timeout: 90000
+      - takeScreenshot: uat-1a-24-offline-line

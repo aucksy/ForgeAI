@@ -93,6 +93,7 @@ appId: com.mettleup.app
     when:
       platform: Android
     commands:
+      # removed-check: D3 gives Android and iPhone different headings, so each wait sits under its platform's when:
       # in-view: the join screen just opened at its top, where this heading is
       # removed-check: R-1081 D3: the join heading differs on Android and iPhone, so each is checked under its own platform
       - extendedWaitUntil:
