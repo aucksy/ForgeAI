@@ -264,5 +264,18 @@ class SharedIds(unittest.TestCase):
             t.close()
 
 
+class PointAllowed(unittest.TestCase):
+    """F444 (21 Dec 2026): the one allowed position tap (Apple's banner, outside the app)."""
+
+    def test_the_f444_banner_tap_passes_and_any_other_point_is_refused(self):
+        line = '      point: "50%, 8%"'
+        ok, _ = T.check_diff(diff_of("apps/mobile/qa/ios-f444-gym-push-tap.yaml", ["- tapOn:", line]))
+        self.assertEqual(ok, [])
+        bad, _ = T.check_diff(diff_of("apps/mobile/qa/ios-other.yaml", ["- tapOn:", line]))
+        self.assertEqual(len(bad), 1)
+        bad2, _ = T.check_diff(diff_of("apps/mobile/qa/ios-f444-gym-push-tap.yaml", ["- tapOn:", '      point: "50%, 9%"']))
+        self.assertEqual(len(bad2), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
