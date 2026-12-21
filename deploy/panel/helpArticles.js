@@ -1024,12 +1024,12 @@ export const ALL_HELP_ARTICLES = [
     title: 'Find your gym with your mobile number',
     text:
       'On the Gym tab, tap "Verify with my phone number". Type the number your gym has, then tap "Verify with WhatsApp". ' +
-      'Send the WhatsApp message from that number, then come back to the app. You pay nothing. ' +
-      'If your gym has your number, its join screen opens. If more than one gym has it, pick the gym where you train. ' +
-      'If the app asks for your first name, type it the way your gym has it and tap "Verify with WhatsApp" again. ' +
-      'If the app finds no gym, tap "Try another number" or "Recommend MettleUp to my gym". Everything else works without a gym. ' +
-      'If too many people try to verify on the same Wi-Fi in one hour, your number is not the problem. Switch to mobile data and try again, or wait a few minutes. ' +
-      'You can also tap "Scan the QR code at your gym" or "Type a gym code".',
+      'Send the WhatsApp message from that number, then come back. You pay nothing. ' +
+      'If your gym has your number, its join screen opens. If more than one has it, pick yours. ' +
+      'If no gym has it, tap "Try another number" or "Recommend MettleUp to my gym". Everything else works without a gym. ' +
+      'If the app asks for your first name, type the one your gym has and tap "Verify with WhatsApp" again. ' +
+      'If your Wi-Fi is busy, use mobile data or wait a few minutes. ' +
+      'Or tap "Scan the QR code at your gym" or "Type a gym code".',
     screens: ['apps/mobile/src/app/find-gym.tsx'],
   },
   {
