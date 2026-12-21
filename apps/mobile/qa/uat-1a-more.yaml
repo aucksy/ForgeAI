@@ -127,6 +127,16 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: "^Gym$"
           timeout: 45000
+      # Leave the app where part u1014 had it: on the Gym tab. A cold start opens the Workout tab, and the next
+      # flow (uat-r1014-declined STAGE=offline) only brings the app back and wants the gym's header (try-out
+      # 50687091009: it found the Workout tab instead).
+      - tapOn:
+          text: "^Gym$"
+          index: 0
+      # in-view: the Gym tab's header (the gym's name) is fixed at its top
+      - extendedWaitUntil:
+          visible: "^${TGYM}$"
+          timeout: 30000
 # ---------------------------------------------------------------- offline: a fresh start shows the kept card at once
 - runFlow:
     when:
