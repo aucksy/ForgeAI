@@ -76,7 +76,6 @@
     "apps/mobile/src/onboarding/gymNameFill.ts",
     "apps/mobile/src/onboarding/joinQuiet.ts",
     "apps/mobile/src/onboarding/joinVerified.ts",
-    "apps/mobile/src/onboarding/welcomeBackMark.ts",
     "apps/mobile/src/onboarding/pendingGym.ts",
     "apps/mobile/src/onboarding/phoneSignIn.ts",
     "apps/mobile/src/onboarding/plusWords.ts",

@@ -46,9 +46,9 @@ describe('item 1: the welcome-back details carry her saved gym name', () => {
     // Her own gym is the one found: it joins (no second "confirm your gym" screen).
     expect(backFindRoute({ taken: false, gymName: back.gymName ?? null, gyms: [gym as never] }).kind).toBe('auto');
   });
-  it('owner report 21 Dec 2026: a saved profile with no gym name also gets back mode (the verify step), no gym name', async () => {
+  it('must not: a solo lifter (no gym name) gets no back mode', async () => {
     const { welcomeBackFrom } = await import('@/onboarding/welcomeBackMark');
-    expect(welcomeBackFrom({ name: 'Priya', gym_name: '' }, 4, null)).toEqual({ firstName: 'Priya', workouts: 4, photoUrl: null, gymCode: null, gymName: null });
+    expect(welcomeBackFrom({ name: 'Priya', gym_name: '' }, 4, null)).toBeNull();
   });
 });
 
