@@ -64,11 +64,8 @@ appId: com.mettleup.app
 # not the tab. A gym message that arrives right after the join shows its heads-up banner over that title, so the tap
 # opened the notification (R-583: it now opens the gym's Messages page, as it should) and the check below failed.
 # A join already lands on the Workout tab: wait for it first and tap the tab only when it is not there.
-# F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
-- scrollUntilVisible:
-    element: "Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part"
-    timeout: 15000
-    optional: true
+# F438 lab (owner whole run 50686836291, inv-c): a scroll here ran on the Gym tab when a join landed there, and the
+# Gym tab kept that scroll, so later checks missed "Your gym: ...". Only the scroll after the tab tap (below) stays.
 - extendedWaitUntil:
     visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part"
     timeout: 10000
