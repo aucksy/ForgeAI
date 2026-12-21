@@ -168,11 +168,20 @@ describe('the welcome wires Android Back on every join step (D8; source checks, 
     expect(join).toBeGreaterThan(press);
     expect(join).toBeLessThan(leave);
   });
-  it('the join step follows the one rule: Verify later, Start again, Skip for now, waits while checking', () => {
+  it('the join step follows the one rule: Start again, Skip for now, Continue, waits while checking', () => {
     const w = src('onboarding/components/WelcomeScreen.tsx');
     expect(w).toContain("backPressAction({ where: 'joinW', step })");
     expect(w).toContain("if (a === 'startAgain') restartVerify();");
-    expect(w).toContain("else if (a === 'later' || a === 'skip' || a === 'continue') onLater();");
+    expect(w).toContain("else if (a === 'skip' || a === 'continue') onLater();");
+  });
+  it('F467 (owner bug 21 Dec 2026): Back on the join form never counts as "Verify later" (a tap only)', () => {
+    const w = src('onboarding/components/WelcomeScreen.tsx');
+    const fn = w.slice(w.indexOf('const backMovesOn'), w.indexOf('const otherView'));
+    // his case: Back right after the join screen drew went straight to Workout with no gym
+    expect(fn).not.toContain("a === 'later'");
+    expect(fn).not.toMatch(/'later'[^\n]*onLater\(\)/);
+    // the rule itself still says 'later' for the form; the welcome no longer acts on it
+    expect(backPressAction({ where: 'joinW', step: 'form' })).toBe('later');
   });
   it('"Verify later" on Back names the gym the join screen found', () => {
     expect(src('onboarding/components/JoinQuiet.tsx')).toContain('onGymName?.(foundName);');
