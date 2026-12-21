@@ -10,7 +10,7 @@ import type { SharingChoice } from '@/shop/joinSharing';
 import { shownNumber, type VerifyStep } from '@/shop/verifyMembership';
 
 import { GYM_FIRST_WORDS } from './gymFirst';
-import { SIGN_FIRST_WORDS } from './signFirst';
+import { isOffline, SIGN_FIRST_WORDS, type NetShape } from './signFirst';
 
 /** The words, exactly as the approved prototype shows them (joinW), plus the offline card (gap G7, note 3e). */
 export const JOIN_QUIET_WORDS = {
@@ -76,6 +76,17 @@ export function welcomeJoinView(i: { held: boolean; joinedOld: boolean; step: Ve
 export type JoinQuietFace = 'loading' | 'form' | 'verified' | 'offline' | 'failed' | 'none';
 
 /** The face of the Quiet list: offline wins over every look (gap G7), then the gym preview's state. PURE. */
+/**
+ * A NetInfo change while the join screen shows (gap G7, F-1081 iPhone 21 Dec 2026): 'offline' puts up the offline card;
+ * 'back' = the card is up and the phone is reachable again: ask the gym again by itself. iOS can send one short
+ * "unreachable" while the app goes to the background or comes back; before this the card stayed until "Try again"
+ * (iPhone trial 50688552580). The typed name and number stay: the face changes, the screen does not unmount. PURE.
+ */
+export function joinQuietNetStep(offlineShown: boolean, st: NetShape | null | undefined): 'offline' | 'back' | null {
+  if (isOffline(st)) return offlineShown ? null : 'offline';
+  return offlineShown ? 'back' : null;
+}
+
 export function joinQuietFace(i: { look: 'loading' | 'found' | 'none' | 'failed'; offline: boolean; verified: boolean }): JoinQuietFace {
   if (i.offline) return 'offline';
   if (i.look === 'found') return i.verified ? 'verified' : 'form';

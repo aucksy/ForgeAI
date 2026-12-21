@@ -186,3 +186,11 @@ Build note 19: 5.x started without waiting for the owner (owner order of 20 Dec 
   5.1 ticked: part u1023 PASSED on its first try in run 50488527317 (lab/r1081-phone, owner profile; pictures
   uat-1a-01..11 read; the remembered-card steps skipped as build note 13 says). 5.5 ticked: both gap rows hold their
   proof; LATE-DATA-IGNORED now names that run as its phone proof.
+
+Build note 20: App bug on the join screen, older than 1a, found by the testing chat (21 Dec 2026): after Home and
+  back the iPhone join screen showed "You're offline" with Wi-Fi on (iPhone trial 50688552580, ios-r917). JoinQuiet's
+  NetInfo listener only ever set the offline card ON, so one short "unreachable" from iOS kept it until "Try again".
+  Fix: the PURE joinQuietNetStep (joinQuiet.ts); back online, the screen asks the gym again by itself; the typed name
+  and number stay (same screen, no remount). Both phones (shared code). Scenario "a short offline moment on the join
+  screen" (member-signup). Test test/onboarding/joinQuietNetBack.test.ts. SignFirst has no such listener;
+  RestoreSignIn already sets its card both ways.

@@ -44,6 +44,10 @@ typed in is never overwritten. They stay after the gym preview loads and after "
 - WHEN the app is killed on the join screen before "Join and verify with WhatsApp" and opened again within 24 hours
 - THEN the account is still signed in, the join screen shows again, and the name comes from the account (Google name kept in the account profile) or the held join
 
+#### Scenario: a short offline moment on the join screen
+- WHEN the join screen shows the offline card ("You're offline") and the phone is reachable again (for example one short "unreachable" from iOS on Home and back)
+- THEN the join screen asks the gym again by itself and the form shows again with the typed name and number kept; "Try again" is not needed
+
 ### Requirement: The join screen heading says what verifying unlocks
 For a new member and for a returning member with a gym link, the join screen heading on Android SHALL be "Verify
 your gym membership to unlock MettleUp Plus" with the lead "{gym} members get MettleUp Plus free while their gym plan

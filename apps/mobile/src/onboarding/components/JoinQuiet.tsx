@@ -30,7 +30,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 
 import { GYM_FIRST_WORDS } from '../gymFirst';
 import { setVerifyNumber, startBackFind, startJoinVerify, useGymFirst, type VerifyHost } from '../gymFirstApi';
-import { allBenefitsOn, benefitsSummary, JOIN_QUIET_WORDS as W, joinQuietFace, joinQuietStack, lateNameFill, nameCheck, setAllBenefits } from '../joinQuiet';
+import { allBenefitsOn, benefitsSummary, JOIN_QUIET_WORDS as W, joinQuietFace, joinQuietNetStep, joinQuietStack, lateNameFill, nameCheck, setAllBenefits } from '../joinQuiet';
 import { JOIN_VERIFIED_WORDS, VERIFY_LINES } from '../joinVerified';
 import { plusWords } from '../plusWords';
 import { isOffline } from '../signFirst';
@@ -207,13 +207,18 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [first, last]);
 
-  // Offline after the screen showed (gap G7): the offline card; back online, the member taps Try again.
+  // Offline after the screen showed (gap G7): the offline card. Back online, the screen asks again by itself
+  // (joinQuietNetStep): one short "unreachable" from iOS on Home and back no longer leaves the card up for good.
+  const offlineShown = useRef(false);
+  offlineShown.current = offline;
   useEffect(() => {
     const stop = NetInfo.addEventListener((st) => {
-      if (isOffline(st)) setOffline(true);
+      const step = joinQuietNetStep(offlineShown.current, st);
+      if (step === 'offline') setOffline(true);
+      else if (step === 'back') void ask();
     });
     return () => stop();
-  }, []);
+  }, [ask]);
 
   const face = joinQuietFace({ look: look.state, offline, verified: verified != null });
   const shownError = error ?? (verified ? null : storeError);
