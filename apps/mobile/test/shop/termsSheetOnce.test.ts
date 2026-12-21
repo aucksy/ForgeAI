@@ -191,15 +191,16 @@ describe('R-908: the short sheet, 3 optional feature switches', () => {
 
 describe('R-908 G2 A4/A5: which features show', () => {
   const keys = (os: string, machinesOn: boolean) => shownFeatures({ os, machinesOn }).map((f) => f.key);
-  it('iPhone: no "Get news from your gym" (no gym pop-ups on iPhone)', () => {
-    expect(keys('ios', true)).toEqual(['trainers', 'machines']);
+  it('F444 R1: iPhone shows "Get news from your gym" too (gym pop-ups now reach iPhones; was hidden and saved OFF)', () => {
+    expect(keys('ios', true)).toEqual(['trainers', 'machines', 'messages']);
+    expect(keys('ios', false)).toEqual(['trainers', 'messages']);
   });
   it('Android: all three when the gym has busy machines on', () => {
     expect(keys('android', true)).toEqual(['trainers', 'machines', 'messages']);
   });
   it('"See how busy the gym is" only when the gym has busy machines on', () => {
     expect(keys('android', false)).toEqual(['trainers', 'messages']);
-    expect(keys('ios', false)).toEqual(['trainers']);
+    expect(keys('ios', false)).toEqual(['trainers', 'messages']);
   });
   it('the line under What changed: the gym part only in a gym', () => {
     expect(reaskAfterList(false)).toBe('If you go back without agreeing, we ask you again next time you open the app.');
@@ -238,8 +239,14 @@ describe('R-908 G5: a switch hidden on this sheet is saved OFF', () => {
   it('busy machines off at the gym: machine use is saved off even though it starts on', () => {
     expect(choiceToSave(all, shownFeatures({ os: 'android', machinesOn: false }))).toEqual({ trainers: true, machines: false, messages: true });
   });
-  it('iPhone: gym news is saved off (no switch shown)', () => {
-    expect(choiceToSave(all, shownFeatures({ os: 'ios', machinesOn: true }))).toEqual({ trainers: true, machines: true, messages: false });
+  it('F444 R1: iPhone: the gym news switch shows, so the join box keeps it ON (was: saved off, no switch shown)', () => {
+    expect(choiceToSave(all, shownFeatures({ os: 'ios', machinesOn: true }))).toEqual({ trainers: true, machines: true, messages: true });
+  });
+  it('F444 R1 NEGATIVE: an iPhone member saved OFF before starts OFF on the terms sheet and stays OFF unless she turns it on', () => {
+    const start = sharingFromPrefs({ shareWithTrainers: true, trainerSharePending: false, shareMachineUse: true, gymMessagesOn: false } as never);
+    expect(start.messages).toBe(false);
+    expect(choiceToSave(start, shownFeatures({ os: 'ios', machinesOn: true })).messages).toBe(false);
+    expect(src('app/terms-changed.tsx')).toContain('useState(() => sharingFromPrefs(usePhonePrefs.getState()))');
   });
   it('a shown switch keeps the member choice, on or off', () => {
     const c = { trainers: false, machines: true, messages: false };

@@ -159,7 +159,10 @@ describe('R-630 3d / R-908: the sheet (short, owner board 5 Dec 2026)', () => {
     expect(reaskAgreeLabel()).toBe("I'm 18 or older and agree to the Terms and Privacy notice");
     expect(REASK_WORDS.changedTitle).toBe('What changed in December 2026:');
     // G2: exactly the notice's 4 Dec changes, then R-917's 5 Dec ones, then R-1057's 15 Dec ones.
-    expect(REASK_WORDS.changed.length).toBe(9);
+    // F444 (D10/R14): one more, the iPhone pop-up line, riding 1b's notice update (one re-ask).
+    expect(REASK_WORDS.changed.length).toBe(10);
+    expect(REASK_WORDS.changed[9]).toMatch(/^Pop-ups from your gym now reach iPhones too/);
+    expect(REASK_WORDS.changed[9]).toMatch(/Apple's push service/);
     expect(REASK_WORDS.changed[3]).toMatch(/not signed in yet, verifying your gym membership with one WhatsApp message also signs you in/);
     expect(REASK_WORDS.changed[6]).toMatch(/need a MettleUp account/);
     expect(REASK_WORDS.changed[6]).toMatch(/Apple on an iPhone/);

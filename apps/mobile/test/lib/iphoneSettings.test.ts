@@ -16,10 +16,11 @@ describe('Settings on iPhone', () => {
     expect(g.some((x) => x.note)).toBe(false);
   });
 
-  it('iPhone leaves out reminders, watch, Health and widgets and says so', () => {
+  it('iPhone leaves out watch, Health and widgets and says so; F444 R1: Reminders shows (for "Messages from my gym")', () => {
     const g = settingsGroups({ ...BASE, iphone: true });
     const keys = g.flatMap((x) => x.rows.map((r) => r.key));
-    for (const k of ['reminders', 'watch', 'health', 'widgets']) expect(keys).not.toContain(k);
+    for (const k of ['watch', 'health', 'widgets']) expect(keys).not.toContain(k);
+    expect(keys).toContain('reminders');
     const phone = g.find((x) => x.title === 'Phone and watch');
     expect(phone?.rows).toEqual([]);
     expect(phone?.note).toBe(NOT_ON_IPHONE_YET);

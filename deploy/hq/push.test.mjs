@@ -22,6 +22,7 @@ import {
   runPush,
   signedJwt,
 } from './push.js';
+import { forgetApnsToken } from './apns.js';
 import { BILLING_CRON, cronJob, NIGHTLY_CRON } from './worker.js';
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -33,13 +34,14 @@ const PAGE = { jobId: 'j1', kind: 'message', refId: '11111111-1111-1111-1111-111
 
 beforeEach(() => {
   forgetAccessToken();
+  forgetApnsToken();
   resetPushWarnings();
   resetKick();
 });
 
 /** A stand-in for fetch: Google's token, the gym server's two functions, and FCM. */
-function fakeNet({ pages = [PAGE], fcm = () => ({ status: 200, body: '{"name":"x"}' }), google = { status: 200, body: { access_token: 'at-1', expires_in: 3599 } }, next = null, notes = [], direct = null } = {}) {
-  const calls = { google: 0, next: [], drop: [], fcm: [], direct: [] };
+function fakeNet({ pages = [PAGE], fcm = () => ({ status: 200, body: '{"name":"x"}' }), google = { status: 200, body: { access_token: 'at-1', expires_in: 3599 } }, next = null, notes = [], direct = null, apple = () => ({ status: 200 }) } = {}) {
+  const calls = { google: 0, next: [], drop: [], fcm: [], direct: [], apple: [] };
   const queue = pages.map((p) => ({ ...p }));
   const noteQueue = notes.map((p) => ({ ...p }));
   const fetchImpl = async (url, init = {}) => {
@@ -70,6 +72,12 @@ function fakeNet({ pages = [PAGE], fcm = () => ({ status: 200, body: '{"name":"x
       calls.fcm.push(msg);
       const r = fcm(msg.message.token);
       return new Response(typeof r.body === 'string' ? r.body : JSON.stringify(r.body), { status: r.status });
+    }
+    if (u.startsWith('https://api.push.apple.com/3/device/')) {
+      const address = u.slice('https://api.push.apple.com/3/device/'.length);
+      calls.apple.push({ address, payload: JSON.parse(init.body), headers: init.headers });
+      const r = apple(address);
+      return new Response(r.reason ? JSON.stringify({ reason: r.reason }) : '', { status: r.status });
     }
     throw new Error(`unexpected call ${u}`);
   };
@@ -378,4 +386,93 @@ test('R-533: a run that never finished does not stop every later minute', async 
     console.warn = warn;
   }
   assert.ok(lines.some((l) => l.includes('the last run never finished')));
+});
+
+// ------------------------------------------------------------------ F444: iPhone addresses go to Apple (apns.js)
+
+const { privateKey: ecKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+const APPLE = { APNS_KEY_P8: ecKey.export({ type: 'pkcs8', format: 'pem' }), APNS_KEY_ID: 'ABCDE12345' };
+const IPHONE = 'b'.repeat(64);
+const IPHONE_DEAD = 'c'.repeat(64);
+
+test('F444: one run sends Android addresses to Google and iPhone addresses to Apple, with the same words', async () => {
+  const { fetchImpl, calls } = fakeNet({ pages: [{ ...PAGE, tokens: ['tok-a', IPHONE] }] });
+  const out = await runPush({ ...ENV, ...APPLE }, { fetchImpl });
+  assert.equal(out.sent, 2);
+  assert.deepEqual(calls.fcm.map((m) => m.message.token), ['tok-a']);
+  assert.deepEqual(calls.apple.map((c) => c.address), [IPHONE]);
+  const fcmData = calls.fcm[0].message.data;
+  assert.equal(calls.apple[0].payload.aps.alert.title, fcmData.title);
+  assert.equal(calls.apple[0].payload.aps.alert.body, fcmData.message);
+  assert.equal(calls.apple[0].payload.body.route, JSON.parse(fcmData.body).route);
+});
+
+test('F444: a dead iPhone address joins the same drop list as a dead Android one', async () => {
+  const { fetchImpl, calls } = fakeNet({
+    pages: [{ ...PAGE, tokens: ['tok-dead', IPHONE_DEAD, IPHONE] }],
+    fcm: (t) => (t === 'tok-dead' ? { status: 404, body: '{"error":{"status":"NOT_FOUND"}}' } : { status: 200, body: '{}' }),
+    apple: (a) => (a === IPHONE_DEAD ? { status: 410, reason: 'Unregistered' } : { status: 200 }),
+  });
+  const out = await runPush({ ...ENV, ...APPLE }, { fetchImpl });
+  assert.equal(out.dead, 2);
+  assert.equal(out.sent, 1);
+  assert.deepEqual(calls.drop, [['tok-dead', IPHONE_DEAD]]);
+});
+
+test('F444: no Apple key: iPhone addresses are skipped (never sent to Google, never dropped), Android goes as before', async () => {
+  const { fetchImpl, calls } = fakeNet({ pages: [{ ...PAGE, tokens: ['tok-a', IPHONE] }] });
+  const warn = console.warn;
+  const lines = [];
+  console.warn = (...a) => lines.push(a.join(' '));
+  let out;
+  try {
+    out = await runPush(ENV, { fetchImpl });
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(out.sent, 1);
+  assert.equal(out.failed, 1);
+  assert.deepEqual(calls.fcm.map((m) => m.message.token), ['tok-a']);
+  assert.equal(calls.apple.length, 0);
+  assert.deepEqual(calls.drop, []);
+  assert.ok(lines.some((l) => l.includes('APNS_KEY')));
+});
+
+test("F444 R8: Apple's retry counts in the run's call budget", async () => {
+  let n = 0;
+  const { fetchImpl, calls } = fakeNet({
+    pages: [{ ...PAGE, tokens: [IPHONE] }],
+    apple: () => (n++ === 0 ? { status: 403, reason: 'ExpiredProviderToken' } : { status: 200 }),
+  });
+  const out = await runPush({ ...ENV, ...APPLE, PUSH_SUBREQUESTS: '6' }, { fetchImpl });
+  assert.equal(out.sent, 1);
+  assert.equal(calls.apple.length, 2);
+  // 6 calls: Google token 1, ask 1, Apple 2 (one retry) -> 2 left, below the 3 a further ask needs.
+  assert.equal(calls.next.length, 1);
+});
+
+test('F444: a member note to an iPhone goes to Apple and opens its own page', async () => {
+  const note = { noteId: 'n9', gymId: 'g1', gymName: 'Iron Den', kind: 'gym_reply', route: '/shop/talk', line: 'Iron Den replied: see you', tokens: [IPHONE] };
+  const { fetchImpl, calls } = fakeNet({ pages: [], notes: [{ notes: [note] }] });
+  const out = await runPush({ ...ENV, ...APPLE }, { fetchImpl });
+  assert.equal(out.sent, 1);
+  assert.equal(calls.fcm.length, 0);
+  assert.equal(calls.apple[0].payload.body.route, '/shop/talk');
+  assert.equal(calls.apple[0].payload.body.push, 'gym_reply');
+});
+
+test('F444 R4: a help reply to an iPhone goes to Apple, never to Google', async () => {
+  const { fetchImpl, calls } = fakeNet();
+  assert.equal(await sendOne({ ...ENV, ...APPLE }, fcmHelpReplyMessage(7, IPHONE), { fetchImpl }), 'sent');
+  assert.equal(calls.fcm.length, 0);
+  assert.equal(calls.google, 0);
+  assert.equal(calls.apple[0].address, IPHONE);
+  const warn = console.warn;
+  console.warn = () => undefined;
+  try {
+    assert.equal(await sendOne(ENV, fcmHelpReplyMessage(7, IPHONE), { fetchImpl }), 'no-secret');
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(calls.fcm.length, 0);
 });

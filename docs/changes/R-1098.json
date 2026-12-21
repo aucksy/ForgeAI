@@ -1,0 +1,116 @@
+{
+  "id": "R-1098",
+  "title": "Gym pop-ups reach iPhones: the gym server sends to Apple, the iPhone asks once, saves its address, shows a banner and opens the tapped page (F444)",
+  "lane": "full",
+  "family": "onboarding: gym pop-ups on iPhone (F444, F436 on iPhone)",
+  "findings": [
+    "openspec/changes/iphone-gym-alerts",
+    "F444"
+  ],
+  "approved_by": "\"F444: all my picks\" (18 Dec 2026 13:55 IST, main chat 7b8d92ef-fd93-48f7-90dc-a3f4be129f29)",
+  "status": "active",
+  "session_id": "5e3e4618-cfcd-40ba-b6c6-b87335bbb4b3",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/ios-release.yml",
+    ".github/workflows/ios.yml",
+    "PROGRESS.md",
+    "apps/dashboard/public/data-agreement.html",
+    "apps/dashboard/public/privacy.html",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/mobile/app.json",
+    "apps/mobile/qa/ios-f444-gym-push.yaml",
+    "apps/mobile/src/app/settings/notifications.tsx",
+    "apps/mobile/src/components/settings/GymSettings.tsx",
+    "apps/mobile/src/components/settings/settingsLines.ts",
+    "apps/mobile/src/shop/gymMessagesAsk.ts",
+    "apps/mobile/src/shop/joinSharing.ts",
+    "apps/mobile/src/shop/noticeTaskSync.ts",
+    "apps/mobile/src/shop/pushToken.ts",
+    "apps/mobile/src/shop/termsReask.ts",
+    "apps/mobile/src/tracker/services/workoutAlerts.ts",
+    "apps/mobile/test/lib/iphoneSettings.test.ts",
+    "apps/mobile/test/shop/pushTokenAfterTerms.test.ts",
+    "apps/mobile/test/shop/pushTokenIphone.test.ts",
+    "apps/mobile/test/shop/r1103NotifyAsk.test.ts",
+    "apps/mobile/test/shop/termsReask.test.ts",
+    "apps/mobile/test/shop/termsSheetOnce.test.ts",
+    "apps/mobile/test/tracker/gymNoticeAsk.test.ts",
+    "deploy/hq/apns.js",
+    "deploy/hq/apns.test.mjs",
+    "deploy/hq/push.js",
+    "deploy/hq/push.test.mjs",
+    "deploy/panel/helpArticles.js",
+    "docs/changes/R-1098.json",
+    "docs/ios/APP-STORE-LISTING.md",
+    "docs/ios/APP-STORE-SETUP.md",
+    "docs/ios/PARITY.yaml",
+    "docs/legal/data-agreement.body.html",
+    "docs/legal/data-flows.json",
+    "docs/legal/privacy-hi.body.html",
+    "docs/legal/privacy.body.html",
+    "docs/qa/test-faults.jsonl",
+    "docs/system-map/features.json",
+    "openspec/changes/iphone-gym-alerts/design.md",
+    "openspec/changes/iphone-gym-alerts/proposal.md",
+    "scripts/ci/flows_to_check.py",
+    "scripts/ci/test_r874_test_guards.py"
+  ],
+  "screens": [
+    "Apple's Allow notifications pop-up",
+    "iPhone gym pop-up banner",
+    "Settings > Reminders on iPhone (Messages from my gym)",
+    "Join box and terms sheet: Messages switch on iPhone"
+  ],
+  "neighbour_screens": [
+    "Gym settings (Android)",
+    "Rest alert on iPhone",
+    "Member messages conversation",
+    "panel help articles"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "ios-f444",
+    "tag": "iphone-only",
+    "why": "the change is the iPhone path of gym pop-ups; Android keeps its path (tests prove it)",
+    "parity": "docs/ios/PARITY.yaml gym-push",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/iphone-gym-alerts/proposal.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/iphone-gym-alerts/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/iphone-gym-alerts/review.md"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "build/f444-iphone-push tests-first commit (red run id owed)"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

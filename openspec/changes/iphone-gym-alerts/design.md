@@ -126,7 +126,7 @@ Styled by Gemini (member-words, 18 Dec 2026); every line changed from the draft;
 
 User states covered: iPhone member who allows, says no, allowed rest alerts before, turns "Messages from my gym" on
 later, switches it off, leaves the gym, app open, app closed, address gone; Android member (unchanged); gym owner,
-staff and trainer (the other side); key missing on the server.
+staff and trainer (the panel's view); key missing on the server.
 
 ## Who sees what
 
