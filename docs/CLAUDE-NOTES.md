@@ -936,3 +936,4 @@ Objective by morning: Android v0.82.0 tagged + submitted to Play; iPhone v0.82.0
 Decision (mine, under that permission): iPhone goes to Apple AS IT STANDS (slice 1: no Plus, no buying, gym screens hidden, sign-in not required per docs/ios/APP-STORE-LISTING.md). R-881 slice 2 (gym journey on iPhone, OQ2 yes) = next version, not tonight.
 Runs: whole phone run 47667618700 (default, 0ec8436ad); journeys started on main. iPhone trial 47663984054. Usage 88% weekly (stop line 95%).
 Still only-him: passwords, captchas, 2FA codes, payments.
+- R-1116 (21 Dec 2026 21:37 IST, managing chat): owner "Yes, deploy it" for the R-808 phone-account Edge Function from main (proof chat local_e03fbc4e: 7/7 checks vs app 0.85.0, no serious find). 0143 + 0145 live 21:19/21:21 IST (8c31ea406). F463 backup live steps are OWNED BY HIS OPENCODE CHAT, not this chat.
