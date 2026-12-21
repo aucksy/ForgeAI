@@ -1,0 +1,80 @@
+{
+  "id": "R-1122",
+  "title": "The nightly backup works again: its own 55 s limit, a one-pass copy, and the database's reason in the log (F463)",
+  "lane": "full",
+  "family": "Nightly whole-database jobs called through the Data API inherit the HQ key's 8 s limit: the backup copy (rewritten once per table, slow at real size) went over it on 18 Dec 2026; the keep-for clean-up's own 120 s never applied (set from inside the call)",
+  "findings": [
+    "openspec/changes/f463-backup-in-time",
+    "F463",
+    "GitHub issue #1 Outage: Nightly backup not answering"
+  ],
+  "approved_by": "\"Project: MettleUp (GitHub repo aucksy/ForgeAI). Fix one serious bug: the nightly backup.\" (owner, 21 Dec 2026, this chat's brief; the live database change and the HQ deploy each wait for a separate yes naming them)",
+  "status": "active",
+  "session_id": "opencode-f463-backup-2026-12-21",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/ci.yml",
+    "deploy/hq/backup.js",
+    "deploy/hq/backup.test.mjs",
+    "deploy/hq/backupWatch.js",
+    "deploy/hq/backupWatch.test.mjs",
+    "deploy/hq/wrangler.jsonc",
+    "docs/BACKUP-RESTORE.md",
+    "docs/OWNER-INBOX.md",
+    "docs/changes/R-1122.json",
+    "docs/system-map/features.json",
+    "openspec/changes/f463-backup-in-time/proposal.md",
+    "openspec/changes/f463-backup-in-time/design.md",
+    "openspec/changes/f463-backup-in-time/review.md",
+    "openspec/changes/f463-backup-in-time/tasks.md",
+    "openspec/changes/f463-backup-in-time/specs/nightly-backup/spec.md",
+    "scripts/backup/ci_timeout_check.sh",
+    "supabase/migrations/0169_backup_in_time.sql",
+    "supabase/tests/0169_backup_in_time.sql"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "server only: the gym database and the HQ Worker; no app code",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Mentor view: the backup call and the keep-for clean-up (same 8 s cause) both get their own 55 s; the copy built in one pass"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/f463-backup-in-time/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md (goldfish-critic 21 Dec 2026: 1 serious, 5 A, 12 B, 3 C; all answered)"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
