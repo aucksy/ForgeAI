@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { FRESH_HOURS, KEEP_SECONDS, backupStatus, indiaDay, keyDay, oldestKept, oldestStoredDay, readParts, runBackup, streamParts } from './backup.js';
+import { FRESH_HOURS, KEEP_SECONDS, backupStatus, dbWhy, indiaDay, keyDay, oldestKept, oldestStoredDay, readParts, runBackup, streamParts } from './backup.js';
 import worker from './worker.js';
 
 const HQ_KEY = 'sb_secret_test_hq_key_never_shown';
@@ -121,6 +121,45 @@ test('failures: never throw, keep the last good copy, say why in status', async 
   const calls = [];
   assert.deepEqual(await quiet(() => runBackup(env(), { fetchImpl: fakeDb('{}', { calls }), now: NIGHT })), { ok: false, error: 'NOT_SET_UP' });
   assert.equal(calls.length, 0);
+});
+
+// F463 (21 Dec 2026): from 18 Dec every night logged only "gym server answered 500"; the database's reason (the Data
+// API's 8 s limit, code 57014) was thrown away. The log and the status now carry the code and the message.
+test('F463: a refused copy says the database reason (code and message), never its details', async () => {
+  const kv = fakeKv();
+  // details first and long (as PostgREST may send them): the reason is still read whole, the details never kept.
+  const body = JSON.stringify({ code: '57014', details: `row (Asha, 9800000000) ${'x'.repeat(700)}`, hint: null, message: 'canceling statement due to statement timeout' });
+  const logged = [];
+  const was = console.error;
+  console.error = (...a) => logged.push(a.join(' '));
+  let out;
+  try {
+    out = await runBackup(env({ BACKUP: kv }), { fetchImpl: fakeDb(body, { status: 500 }), now: NIGHT });
+  } finally {
+    console.error = was;
+  }
+  assert.equal(out.ok, false);
+  assert.equal(out.error, 'gym server answered 500 (57014: canceling statement due to statement timeout)');
+  assert.equal(JSON.parse(kv.data.get('status')).error, out.error);
+  assert.ok(logged.some((l) => l.includes('[backup] failed:') && l.includes('57014: canceling statement due to statement timeout')), 'the Worker log says why');
+  assert.ok(!JSON.stringify([...kv.data.values()]).includes('Asha') && !logged.join(' ').includes('Asha'), 'details (row values) never kept');
+});
+
+test('F463: dbWhy reads the Data API answer, a gateway page, or nothing', () => {
+  assert.equal(dbWhy('{"code":"54000","message":"total size of jsonb object elements exceeds the maximum of 268435455 bytes","details":null}'), '54000: total size of jsonb object elements exceeds the maximum of 268435455 bytes');
+  assert.equal(dbWhy('{"message":"only a message"}'), 'only a message');
+  assert.equal(dbWhy('<html><body><h1>502 Bad Gateway</h1>\n<p>upstream</p></body></html>'), '502 Bad Gateway upstream');
+  assert.equal(dbWhy('<html><head><title>504 Gateway Time-out</title><style>body{x}</style></head><body>long</body></html>'), '504 Gateway Time-out');
+  assert.equal(dbWhy('<html><style>h1{color:red}</style><script>var a=1</script><h1>Error</h1></html>'), 'Error');
+  // Cut short or broken JSON: only code and message, never the details (which come first and can hold row values).
+  const cut = JSON.stringify({ code: 'XX000', details: `row Asha 9800000000 ${'x'.repeat(600)}`, hint: null, message: 'internal error' }).slice(0, 400);
+  assert.equal(dbWhy(cut), 'XX000');
+  assert.equal(dbWhy(cut).includes('Asha'), false);
+  assert.equal(dbWhy('{"details":"Asha 9800000000","code":"53200","message":"out of memory"'), '53200: out of memory');
+  assert.equal(dbWhy('{"details":"Asha'), '');
+  assert.equal(dbWhy(''), '');
+  assert.equal(dbWhy('x'.repeat(500)).length, 80);
+  assert.equal(dbWhy(JSON.stringify({ code: '57014', message: 'a\n  b'.repeat(100) })).length, 160);
 });
 
 test('/backup/status: public, only fresh or not and when; waits 30 h for the first night, then alarms', async () => {

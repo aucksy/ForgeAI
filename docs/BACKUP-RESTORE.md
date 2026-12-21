@@ -14,6 +14,8 @@ Every night at 03:00 India time, HQ's existing Cron Trigger takes one copy of al
 | The proof | CI's database job runs `scripts/backup/ci_drill.sh` on every push: copy, wipe everything, restore, and every table must match row for row. | Free |
 
 Code: `deploy/hq/backup.js` (+ `backup.test.mjs`), `supabase/migrations/0052_hq_backup.sql` (+ `supabase/tests/0052_hq_backup.sql`),
+`0135_backup_one_moment.sql`, `0169_backup_in_time.sql` (each with its test in `supabase/tests`; 0169 also
+`scripts/backup/ci_timeout_check.sh`),
 `scripts/backup/restore.mjs`, `scripts/backup/ci_drill.sh`.
 
 **Not in the copy:** files in Supabase Storage (gym logos, member photos taken at the desk, workout report files).
@@ -24,8 +26,20 @@ night for a big gym. Left out on purpose for now; revisit when Supabase Pro (whi
 **Limits (R-844, 9 Dec 2026):** the copy is written to the store part by part as it arrives (20 MB at a time), so
 the Worker's memory never holds the whole copy. What is left: the database builds the copy as ONE value (Postgres
 refuses one over 255 MB; we treat 200 MB as the ceiling), the store's room for 7 nights (KV 1 GB; R2 10 GB free), and
-the HQ key's statement time limit. `deploy/hq/backupWatch.js` compares last night's size and read time with all three
-and puts ONE line on HQ's "Needs you" at 60% and at 80% of the tightest, long before a night fails.
+the backup call's statement time limit. `deploy/hq/backupWatch.js` compares last night's size and read time with all
+three and puts ONE line on HQ's "Needs you" at 60% and at 80% of the tightest, long before a night fails.
+
+**Time limit (F463, 0169, 21 Dec 2026):** the HQ key's calls get 8 seconds from the Supabase Data API. The copy's read
+time (database plus download) grew to 10.5 s on 17 Dec, and every night from 18 Dec failed ("gym server answered 500",
+very likely a statement time-out). 0169 gives `hq_backup_snapshot()` and the keep-for clean-up `hq_keep_rules_run()`
+their own limit of 55 s (the Data API applies a called function's own statement_timeout; Supabase caps API calls at
+60 s; every other HQ call keeps 8 s; `scripts/backup/ci_timeout_check.sh` proves it in CI). It also builds the copy in
+one pass (before, each of the 121 tables rewrote the whole copy built so far). The watch now compares with 55 s. A
+refused call logs the database's own code and message (never its details), e.g. "gym server answered 500 (57014:
+canceling statement due to statement timeout)". In rare errors a Postgres message can name a value; the log and the KV
+status are private (never on /backup/status).
+Never run a copy by hand after 18:30 UTC on a day the 03:00 IST run follows: the bucket lock keeps that India day's
+first copy, so the night run could not write its parts.
 
 **One moment (0135):** every table and the sign-in accounts are read from one moment of the database, so a payment
 and its receipt are both in a copy or both out. Bytea columns (member desk photos, key fingerprints) are packed as

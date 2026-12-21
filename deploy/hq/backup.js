@@ -1,9 +1,13 @@
 // The nightly backup of the gym data (launch audit 3 Nov 2026, ops #1 / owner #1; R-844, 9 Dec 2026). Runs inside
 // HQ's existing 03:00 India-time Cron Trigger (worker.js scheduled), BEFORE the nightly clean-up, so the copy still
 // holds what the clean-up removes. No paid feature:
-//   - the read: ONE call to hq_backup_snapshot() (migrations 0052 + 0135) with the HQ key this Worker already holds
-//     (SUPABASE_HQ_KEY, service_role). Once 0135 is on the live database, every table is read from ONE moment of the
-//     database, so a payment and its receipt are both in a copy or both out. One call stays inside the free plan's 50 outside calls per run.
+//   - the read: ONE call to hq_backup_snapshot() (migrations 0052 + 0135 + 0169) with the HQ key this Worker already
+//     holds (SUPABASE_HQ_KEY, service_role). Every table is read from ONE moment of the database (0135), so a payment
+//     and its receipt are both in a copy or both out. One call stays inside the free plan's 50 outside calls per run.
+//     Time limit (F463, 0169): the function carries its own 55 s, which the Data API applies in place of the HQ
+//     key's usual 8 s (over 8 s every night failed from 18 Dec 2026 with "gym server answered 500").
+//     Never run a copy by hand after 18:30 UTC on a night-run day: the bucket lock keeps that India day's first copy,
+//     so the 03:00 run would then fail to write its parts.
 //   - the store (R-844, owner's pick 1B): Cloudflare R2 in a SECOND, separate Cloudflare account (r2s3.js), when its
 //     four values are set; until then Cloudflare KV, binding BACKUP, exactly as before. The answer is stored byte for
 //     byte, never parsed or compressed here (a run has 10 ms of CPU). It is cut into 20 MB parts and EACH PART IS
@@ -152,6 +156,36 @@ export async function oldestStoredDay(store) {
   return oldest;
 }
 
+/**
+ * F463 (21 Dec 2026): the database's own reason for a refused call, short, on one line. The Data API answers
+ * {"code","message","details","hint"}; only the code and the message are kept, never "details" (it can hold row
+ * values). '{"code":"57014","message":"canceling statement due to statement timeout"}' ->
+ * '57014: canceling statement due to statement timeout'. Not JSON (a gateway page): its first words. PURE.
+ */
+export function dbWhy(text) {
+  const raw = String(text || '');
+  const short = (bits) => bits.join(': ').replace(/\s+/g, ' ').trim().slice(0, 160);
+  if (raw.trim().startsWith('{')) {
+    try {
+      const j = JSON.parse(raw);
+      return short([j.code, j.message].filter((x) => typeof x === 'string' && x.trim()));
+    } catch {
+      // Cut short or broken: take only the two fields by name, never the rest (it can hold row values).
+      const field = (name) => {
+        const m = new RegExp(`"${name}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`).exec(raw);
+        return m ? m[1].replace(/\\(.)/g, '$1') : '';
+      };
+      return short([field('code'), field('message')].filter(Boolean));
+    }
+  }
+  // A gateway page: its title, else its words without style or script.
+  const title = /<title[^>]*>([^<]*)<\/title>/i.exec(raw);
+  const words = title
+    ? title[1]
+    : raw.replace(/<(style|script)[^>]*>[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]*>/g, ' ');
+  return words.replace(/\s+/g, ' ').trim().slice(0, 80);
+}
+
 /** Tonight's gym copy into `store`. -> { ok, bytes, parts, readMs } or { ok: false, error }. Never throws. */
 async function copyGym(env, store, day, at, fetchImpl, clock, partBytes) {
   const t0 = clock();
@@ -167,9 +201,12 @@ async function copyGym(env, store, day, at, fetchImpl, clock, partBytes) {
     return { ok: false, error: `gym server unreachable (${e instanceof Error ? e.message.slice(0, 80) : 'error'})` };
   }
   if (!res.ok) {
-    const text = (await res.text().catch(() => '')).slice(0, 200);
+    const text = (await res.text().catch(() => '')).slice(0, 65536);
     // PGRST202: migration 0052 is not on the gym server yet.
-    return { ok: false, error: /PGRST202/.test(text) ? 'NOT_READY: migration 0052 not applied' : `gym server answered ${res.status}` };
+    if (/PGRST202/.test(text)) return { ok: false, error: 'NOT_READY: migration 0052 not applied' };
+    // F463: the database's own reason goes into the log and the status, so the next failure says why.
+    const why = dbWhy(text);
+    return { ok: false, error: `gym server answered ${res.status}${why ? ` (${why})` : ''}` };
   }
   let out;
   try {
