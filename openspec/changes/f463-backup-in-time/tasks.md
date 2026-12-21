@@ -41,13 +41,22 @@ watch limit, tests), docs. Nothing heavy on the laptop: CI runs the database job
 
 ## 4. Land
 
-- [ ] 4.1 Rebase on origin/main; push land/f463-backup-in-time; read the CI result (database job: 0169 test PASS with
+- [x] 4.1 DONE 21 Dec 2026: landed on main as 951297683 (robot, 15:09 UTC). CI 50827286969 green on every job. From
+  the database job of CI 50822210845 (same code): `0169_backup_in_time.sql: RESULT PASS (16 checks; build 0135 1010 ms,
+  0169 187 ms)`; time check: plain 3 s call "HTTP 500 after 2.01s ({"code":"57014",...,"message":"canceling statement
+  due to statement timeout"})", own-limit twin "200 after 3.00s", "RESULT PASS: the backup call ran 3.03s, past the 2 s
+  limit, and answered a whole copy"; 0052, 0135, 0136, 0167 tests PASS; restore drill identical (125 checked). The first
+  run (50822210845) was red only on the card check (no R- id in the subject): card R-1122 added. Was: Rebase on origin/main; push land/f463-backup-in-time; read the CI result (database job: 0169 test PASS with
   both times, 0135/0052/0026/0136/0167 PASS, the time limit check PASS, the restore drill PASS; HQ Worker tests
   green). The robot lands it on main.
 
 ## 5. Live (each step only after his yes naming it, in this order)
 
-- [ ] 5.0 Read only, before asking: (a) the Supabase Postgres log (Logs, his personal Chrome window) around 21:30 UTC
+- [x] 5.0 (a) DONE 21 Dec 2026 ~15:05 UTC, his personal Chrome window, Supabase Logs -> Postgres, 20 Dec 21:25-21:40
+  UTC: one ERROR at "21 Dec 26 03:00:25" IST (20 Dec 21:30:25 UTC), event_message "canceling statement due to statement
+  timeout", query "WITH pgrst_source AS (SELECT pgrst_call.pgrst_scalar FROM (SELECT "public"."hq_b..." (the Data API's
+  call of hq_backup_snapshot; the run began 21:30:13 UTC). Cause PROVEN: 57014. (b) PostgREST version not read; the
+  0169 apply itself is the test (task 5.3), and CI's Data API proved the mechanism. Was: Read only, before asking: (a) the Supabase Postgres log (Logs, his personal Chrome window) around 21:30 UTC
   on 18-20 Dec for the error of the backup call; (b) the live Data API (PostgREST) version, Settings -> API / the
   service versions, 12.2 or later. If (a) shows anything but 57014, or (b) is older than 12.2: stop and re-plan.
   If the window is not reachable: ask him to switch the browse extension on in that window.

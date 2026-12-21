@@ -90,6 +90,13 @@ Chat compacts at 40% now; after it, read these notes before saying we never disc
   2. "R-808 live": migrations 0143 and 0145 (one account per phone number; fixes F409) go live; he clicks Run in the SQL editor.
   3. The managing chat makes the "Sign in with Apple" key for com.mettleup.app in Apple Developer (simpleapps108 window); he drops the key file and Key ID into the "Add a key" box (APPLE_SIGNIN_KEY, APPLE_SIGNIN_KEY_ID).
 
+## Step in hand (managing chat local_639948dd, 21 Dec 2026 ~21:00 IST)
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- His words since the last save: "Yes, 1A, 2A" (ios-store-review Gate, main 9ee6cfcfc); "Yes to all your recommendations" (R-1115); "Signed in" (Apple Developer).
+- Done: Apple key made (Name "MettleUp Sign in with Apple", Key ID 7V3TY4H42H, Sign in with Apple, com.mettleup.app); file AuthKey_7V3TY4H42H.p8 in his Downloads; HE must drop it via the Add a key box as APPLE_SIGNIN_KEY + APPLE_SIGNIN_KEY_ID, and REVIEW_PHONE_CODE (6 digits he picks).
+- F463 landed on main b2d1e63e7 (15:09 UTC). Step 5.0(a) PASS: Supabase Postgres log 21 Dec 03:00:25 IST "canceling statement due to statement timeout" (57014), matches the HQ log at 03:00:26. Next: 5.0(b) PostgREST version >= 12.2 (Settings), then 5.1 load 0169 in the SQL editor (his personal Chrome, Browser 2) for HIS Run click, read-only proof, live-db-changes.txt line; then 5.2 HQ deploy (his yes given) from a fresh origin/main worktree; then R-808 (0143, 0145) the same way; 5.3 read /backup/status after 21:31 UTC.
+- Pay chat told his A,A,A (it pushes its plan + Gate). first-day wave 1 build chat local_77c480c1 is working.
+
 ## R-1114. Owner yes "0169 live" for the F463 backup fix - 21 Dec 2026
 - He said (21 Dec 2026 20:24 IST): "Yes, 0169 live" = supabase/migrations/0169_backup_in_time.sql (branch land/f463-backup-in-time, built in his open-code app). Earlier the same evening: "Yes, both A" for first-day-fixes (Gate, main cc43637c1).
 - The managing chat (local_639948dd) runs the live steps 5.0-5.1 of openspec/changes/f463-backup-in-time/tasks.md after the branch lands on main. HQ deploy (5.2): his yes "Yes, HQ deploy too" (21 Dec 2026 20:32 IST), right after 0169 is live.
