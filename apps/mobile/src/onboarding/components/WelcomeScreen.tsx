@@ -797,7 +797,6 @@ export function WelcomeScreen() {
     if (a === 'startAgain') restartVerify();
     // 1b (design E10, F426): the not-on-list card goes back to the number step, never into the app.
     else if (a === 'form') backToNumber();
-    // F467: 'later' (Back on the join form) keeps her on the join screen; only a proof moves her on.
     else if (a === 'skip' || a === 'continue') onLater();
     return true;
   };
