@@ -1,0 +1,8 @@
+# Live database changes (hard rule preview-comes-with-admin-live, owner 21 Dec 2026).
+# The preview admin-live check (scripts/ci/preview_admin_live.py) refuses a test app link while a branch adds a
+# database change that is not named here. The live Supabase migration list holds almost nothing (migrations run by
+# hand in the SQL editor), so this file is the record.
+# The chat that applies a change live, with the owner's yes naming it, adds ONE line in the same hour, straight to main:
+#   <path> | live <YYYY-MM-DD HH:MM IST> | owner yes: "<his words>" (<date>) | <chat>
+# <path> is supabase/migrations/<file>.sql, deploy/panel/migrations/<file>.sql or supabase/functions/<name>.
+# Only the first word of a line is read. Never add a line for a change that is not live.
