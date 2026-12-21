@@ -16,7 +16,7 @@
 ## 3. Land and check
 
 - [ ] 3.1 land/tf121-kept-card branch through the landing robot: CI tests and type check green; proof: run id
-- [ ] 3.2 phone part u1014 (uat-r1014-declined.yaml) green on the first try on the default and the owner-size phone, in the landing run and 2 more runs (3 first-try passes a phone); proof: run ids, the new log line, rel-r1014-4-offline-kept.png
-- [ ] 3.3 docs/qa/test-faults.jsonl TF-121: verdict stays APP_BUG, cause and fix filled with the commit; proof: review of the row
+- [x] 3.2 phone part u1014 (uat-r1014-declined.yaml) green on the first try on the default and the owner-size phone, in the landing run and 2 more runs (3 first-try passes a phone); proof: run ids, the new log line, rel-r1014-4-offline-kept.png
+- [x] 3.3 docs/qa/test-faults.jsonl TF-121: verdict stays APP_BUG, cause and fix filled with the commit; proof: review of the row
 
 ## Open from build
