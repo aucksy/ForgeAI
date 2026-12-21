@@ -304,6 +304,26 @@ class R985UnitTests(unittest.TestCase):
         self.assertEqual(len(out), 1)
         self.assertIn("r705.test.ts", out[0])
 
+    def test_tf133_a_header_comment_quoting_a_removed_line_is_a_pin(self):
+        # TF-133 (R-1081, run 50102507455): 7d7174722 removed the 'Used MettleUp before?' link; the new test that
+        # proves it is gone quoted the whole old line in its header, so it pinned the removed line. This gate runs
+        # before every push since 98cabf2d4 (prepush_fast MUST_RUN), so the push stops on the laptop, not on main.
+        test = {"apps/mobile/test/onboarding/noReturningLink.test.ts":
+                "/**\n * onboarding-signup-fixes task 1.10: the welcome shows no\n"
+                " * \"Used MettleUp before? Bring back your workouts\" link. Google and Apple sign-in bring workouts back\n"
+                " */\n    const words = read('onboarding/phoneSignIn.ts');\n"
+                "      expect(src).not.toContain('Used MettleUp before');\n"}
+        changed = {"apps/mobile/src/onboarding/phoneSignIn.ts": (
+            "  returning: 'Used MettleUp before? Bring back your workouts',",
+            "export const SIGN_IN = {\n  button: 'Continue with your phone number',\n};\n")}
+        out = F.source_pins(changed, test)
+        self.assertEqual(len(out), 1)
+        self.assertIn("noReturningLink.test.ts: pins a line removed from onboarding/phoneSignIn.ts", out[0])
+        # The fix (b5586e94b): the header names the link without quoting its line.
+        fixed = {k: v.replace("\"Used MettleUp before? Bring back your workouts\" link",
+                              "returning-member link (its words began with Used MettleUp before)") for k, v in test.items()}
+        self.assertEqual(F.source_pins(changed, fixed), [])
+
     def test_a_source_test_whose_pin_still_matches_or_names_another_file_is_fine(self):
         test = {"apps/mobile/test/a.test.ts": "read('app/routines/add-exercise.tsx'); expect(f).toContain('paddingTop: space.sm');"}
         changed = {"apps/mobile/src/app/routines/add-exercise.tsx": ("paddingTop: space.sm, old", "paddingTop: space.sm, new")}
