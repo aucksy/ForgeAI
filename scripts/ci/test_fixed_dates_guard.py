@@ -104,6 +104,38 @@ class TestRows(unittest.TestCase):
         self.assertEqual(len(G.judge({"deploy/panel/other.test.mjs": why}, allow)[0]), 1)
 
 
+class CodeUnderTestClock(unittest.TestCase):
+    """TF-097 as it really was (21 Dec 2026): payBudget.test.mjs passed its own run time (T0 = 14 Nov 2026) and never
+    read the clock; pay.js's runningOut() read Date.now() inside. The test went red when the real date passed T0 + 29 d."""
+    TEST = ("import { refreshIfNeeded } from './pay.js';\n"
+            "const T0 = Date.parse('2026-11-14T06:00:00Z');\n"
+            "test('R4-13', () => { refreshIfNeeded(keys, { now: T0 }); });\n")
+    OLD_CODE = ("export const runningOut = (keys) => {\n"
+                "  const left = Date.parse(keys.expiresAt) - Date.now();\n"
+                "  return left < DAY;\n};\n")
+    NEW_CODE = ("export const runningOut = (keys, now = Date.now()) => {\n"
+                "  const left = Date.parse(keys.expiresAt) - now;\n"
+                "  return left < DAY;\n};\n")
+
+    def test_tf097_the_code_under_test_reads_the_real_clock_is_caught(self):
+        why = G.test_hit(self.TEST, imports={"deploy/panel/pay.js": self.OLD_CODE})
+        self.assertIsNotNone(why)
+        self.assertIn("pay.js", why)
+        self.assertIn("line 2", why)
+
+    def test_a_clock_only_as_a_default_for_a_passed_time_passes(self):
+        self.assertIsNone(G.test_hit(self.TEST, imports={"deploy/panel/pay.js": self.NEW_CODE}))
+
+    def test_a_test_that_sets_the_clock_passes_even_if_the_code_reads_it(self):
+        t = self.TEST + "vi.useFakeTimers(); vi.setSystemTime(T0);\n"
+        self.assertIsNone(G.test_hit(t, imports={"deploy/panel/pay.js": self.OLD_CODE}))
+
+    def test_relative_imports_are_resolved(self):
+        self.assertEqual(G.local_imports("deploy/panel/payBudget.test.mjs",
+                                         "import a from './pay.js';\nimport { b } from '../shared/x';\nimport c from 'node:test';\n"),
+                         ["deploy/panel/pay.js", "deploy/shared/x"])
+
+
 class EndToEnd(unittest.TestCase):
     def setUp(self):
         self.d = Path(tempfile.mkdtemp(prefix="fdg-"))
