@@ -122,6 +122,24 @@
     "2026-12-20"
    ],
    "last_flaky_at": "2026-12-19T20:02:42Z"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r637-card-row.yaml",
+   "part": "u637",
+   "area": "screens",
+   "first_seen": "2026-12-20",
+   "last_seen": "2026-12-20",
+   "runs": [
+    50694557458
+   ],
+   "sha": "c3644b50fd9c3b5cd22ab0354fa73c04fb2c4510",
+   "why": "uat-rel-r637-card-row: UNKNOWN: wanted text '${FIND}': not on the saved screen (no after-failure look); the screen shows '240 kg lifted \u00b7 1 set', 'Leg Extension', 'Quads', 'Previous: 17 Dec', 'Rest'",
+   "green_nights": 1,
+   "red_nights": 0,
+   "lane_red": {
+    "owner": 0
+   }
   }
  ],
  "protected_reds": [
@@ -1045,6 +1063,14 @@
    "run": 50694545460,
    "sha": "c3644b50fd9c3b5cd22ab0354fa73c04fb2c4510",
    "green_after": false
+  },
+  {
+   "flow": "uat-f4.yaml",
+   "part": null,
+   "date": "2026-12-20",
+   "run": 50694557458,
+   "sha": "c3644b50fd9c3b5cd22ab0354fa73c04fb2c4510",
+   "green_after": false
   }
  ],
  "nights": [
@@ -1071,7 +1097,8 @@
   50550751173,
   50550762470,
   50617061527,
-  50694545460
+  50694545460,
+  50694557458
  ],
  "read": {
   "iphone": [
