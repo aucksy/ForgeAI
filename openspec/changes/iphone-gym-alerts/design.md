@@ -77,7 +77,8 @@
   Apple adds "Apple's push service carries pop-ups from your gym to iPhones, showing the gym's name and the message.";
   "What changed" adds "Pop-ups from your gym now reach iPhones too, if you turn on "Messages from my gym" and allow
   notifications. Apple's push service makes a code for your iPhone and carries the gym's name and message to it, as
-  Google Firebase does on Android."; the Hindi
+  Google Firebase does on Android." (the app's terms sheet, REASK_WORDS.changed, carries a 40-word copy under its
+  per-line cap: "...carries the gym's name and message, as Google does on Android."; build, 21 Dec 2026); the Hindi
   notice gets the same lines in its own style; data-flows.json "member-push-token": platform "Android and iPhone",
   `to` "gym server (member_push_tokens); Google Firebase (Android) or Apple (iPhone) makes the code", and a source
   link to Apple's push privacy page. When F444 ships in the same app release as 1b, these lines join 1b's notice

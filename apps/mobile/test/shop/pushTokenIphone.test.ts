@@ -19,14 +19,20 @@ const h = vi.hoisted(() => ({
   cleared: vi.fn(async (_k: string, _t: string) => ({ ok: true as const })),
 }));
 
-vi.mock('react-native', () => ({ Platform: h.plat, AppState: { addEventListener: () => ({ remove: () => undefined }) } }));
-vi.mock('@react-native-async-storage/async-storage', () => ({
+// react-native and async-storage are both aliased to test/stubs/native.ts (vitest.config.ts), so their two mocks
+// land on one module: one shared fake serves both (as d24Freshness.test.ts); two separate fakes overwrite each other.
+const fakeRN = vi.hoisted(() => ({}) as Record<string, unknown>);
+vi.mock('react-native', () => fakeRN);
+vi.mock('@react-native-async-storage/async-storage', () => fakeRN);
+Object.assign(fakeRN, {
+  Platform: h.plat,
+  AppState: { addEventListener: () => ({ remove: () => undefined }) },
   default: {
     getItem: vi.fn(async (k: string) => h.store.get(k) ?? null),
     setItem: vi.fn(async (k: string, v: string) => void h.store.set(k, v)),
     removeItem: vi.fn(async (k: string) => void h.store.delete(k)),
   },
-}));
+});
 vi.mock('@/tracker/phone/phonePrefs', () => ({
   usePhonePrefs: { getState: () => ({ gymMessagesOn: h.switchOn }), subscribe: () => () => undefined },
 }));

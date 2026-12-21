@@ -54,9 +54,9 @@ describe('R-917 A: a gym code waiting opens the join screen first', () => {
 });
 
 describe('R-917 the switches start ON; a hidden one is never saved ON', () => {
-  it('iPhone shows no news switch, so it is saved off there', () => {
+  it('F444: the iPhone shows the news switch too, so it is saved ON there (was: hidden and saved off)', () => {
     const shown = shownFeatures({ os: 'ios', machinesOn: true });
-    expect(choiceToSave({ trainers: true, machines: true, messages: true }, shown)).toEqual({ trainers: true, machines: true, messages: false });
+    expect(choiceToSave({ trainers: true, machines: true, messages: true }, shown)).toEqual({ trainers: true, machines: true, messages: true });
   });
   it('busy machines, off at the gym, is saved off after the join (dropHiddenMachines)', () => {
     const api = read('onboarding/phoneSignInApi.ts');

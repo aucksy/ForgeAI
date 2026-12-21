@@ -148,7 +148,7 @@ export const REASK_WORDS = {
     'Find my gym also finds members whose gym plan ended in the last 12 months or starts later. In those cases, your first name must match too.',
     'When you verify your number, we also see if it is already used to sign in to another MettleUp account.',
     // F444 (iphone-gym-alerts, design D10 / R14): the notice's line on iPhone pop-ups.
-    'Pop-ups from your gym now reach iPhones too, if you turn on "Messages from my gym" and allow notifications. Apple\'s push service makes a code for your iPhone and carries the gym\'s name and message to it, as Google Firebase does on Android.',
+    'Pop-ups from your gym now reach iPhones too, if you turn on "Messages from my gym" and allow notifications. Apple\'s push service makes a code for your iPhone and carries the gym\'s name and message, as Google does on Android.',
   ],
   /** Under the list, for everyone. "Next time" = the next start of the app, or its next return from the background (G5). */
   again: 'If you go back without agreeing, we ask you again next time you open the app.',
