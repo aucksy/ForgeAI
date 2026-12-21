@@ -90,3 +90,13 @@ watch limit, tests), docs. Nothing heavy on the laptop: CI runs the database job
   dated reads); then archive.
 
 ## Open from build
+
+## Resume note (21 Dec 2026 ~21:20 IST, OpenCode chat, before a compact)
+
+- Owner rule for this work: this OpenCode chat owns ALL of F463 ("do it here", 21 Dec). Worktree D:/Apps/ForgeAI/wt-f463-backup (detached at origin/main; never edit D:/Apps/ForgeAI/Codebase). Card R-1122 (gates G0-G6 done with evidence; G7 after the live night and the drill).
+- Cause PROVEN (Supabase Postgres log, 20 Dec 21:30:25 UTC: 57014 on the Data API call of hq_backup_snapshot). Fix landed 951297683 (CI 50827286969 green).
+- LIVE: 0169 applied 20:53 IST (he clicked Run; catalog read 15:24 UTC; recorded in docs/qa/live-db-changes.txt and docs/release/live-db.json). HQ deployed 15:36 UTC, version d50514e1, tag deploy-hq-20261221T153553Z.
+- Waiting: tonight's run 21 Dec 21:30 UTC (03:00 IST 22 Dec). OpenCode automation aut_2993fff22001U0Judpn6JEoxIo reads https://hq.mettleup.fit/backup/status at 21:40 UTC and sends the result to this chat. Never run a copy by hand after 18:30 UTC (bucket lock).
+- Next on a good night: 5.3 (KV status via `npx.cmd -y wrangler@4.172.1 kv key get --binding BACKUP --remote status` from deploy/hq; R2 meta via a node script with BACKUP_R2_* from D:/Brain/tools/keys/key-drop.ps1 -Get, never printed; HQ log line "[hq-cron] keep-for clean-up done"), then 5.4 restore drill (staging mettleup-staging, Mumbai; psql is NOT installed on the laptop), 5.5 issue #1 (the watch closes it; add a comment), 5.6 fresh verify + archive, card G7, tracker F463 to Done.
+- Browser: his personal Chrome window is browser "chrome-this-computer-2" (pahuja.aakash108); simpleapps108 is "chrome-this-computer". Supabase SQL editor: open /sql/new?content=<urlencoded SQL> (typing into the editor hangs the tab); he clicks Run for any change; a read-only SELECT I may run.
+- Open for his pick: a tracker row for the test-gym clean-up (100 a night, gyms 1,108 -> 1,452 in two nights). Morning yes list (misses-log.md): critic "cost at real size" question; session-start hook lists open "Outage:" issues. Follow-ups: B1 test (/backup/status after a failed night with error text).
