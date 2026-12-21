@@ -60,7 +60,10 @@ watch limit, tests), docs. Nothing heavy on the laptop: CI runs the database job
   on 18-20 Dec for the error of the backup call; (b) the live Data API (PostgREST) version, Settings -> API / the
   service versions, 12.2 or later. If (a) shows anything but 57014, or (b) is older than 12.2: stop and re-plan.
   If the window is not reachable: ask him to switch the browse extension on in that window.
-- [ ] 5.1 His yes naming supabase/migrations/0169_backup_in_time.sql. Load it in the Supabase SQL editor in his
+- [x] 5.1 DONE 21 Dec 2026 20:53 IST: his yes "Yes, 0169 live" (20:24 IST) and "do it here"; loaded from main
+  4cb7eca80 (sha256 7a13c317d7edf052, LF) in his SQL editor, he clicked Run ("ran it"). Catalog read 15:24 UTC:
+  hq_backup_snapshot() and hq_keep_rules_run(timestamptz) {search_path=public,statement_timeout=55s};
+  _hq_backup_build() {search_path=public}, one_pass true. Recorded in live-db-changes.txt and live-db.json. Was: His yes naming supabase/migrations/0169_backup_in_time.sql. Load it in the Supabase SQL editor in his
   personal Chrome window; he clicks Run (release playbook: the safety check blocks my Run click). Read-only proof right
   after: `select oid::regprocedure, proconfig from pg_proc where proname in ('hq_backup_snapshot','hq_keep_rules_run','_hq_backup_build')`
   shows statement_timeout=55s on the first two only; `select prosrc ~ 'jsonb_object_agg' from pg_proc where proname = '_hq_backup_build'`
