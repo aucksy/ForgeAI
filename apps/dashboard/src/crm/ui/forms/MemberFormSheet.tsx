@@ -14,7 +14,7 @@
  *    saved again without retyping the number as Indian.
  */
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { dialMobileInput, mobileOrAsTyped } from '@forgeai/theme';
 
 import { useCrm } from '../../store';
@@ -38,11 +38,14 @@ import { useBranches } from '../../branches/context';
 import { useAuth, useCan } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
 import { formTitle, mainButton, numberOnList, ONE_FORM_WORDS, type FormMode } from '../../logic/oneForm';
+import { billMoneyFor } from '../../logic/memberFormPlan';
 import { formatINR } from '../../logic/money';
 import { noPlansWords, SalePaymentFields, SalePlanFields, useSale } from './SellMembershipSheet';
 import { navigate } from '../router';
 import { DeskCameraSheet } from '../DeskCameraSheet';
 import { MemberAvatar, useDeskPhotoKey } from '../MemberPhoto';
+import { joinPhotoBlob, joinPhotoSrc, joinPhotoTakes } from '../JoinPhoto';
+import { call } from '../../shop/api';
 import { maskPhone } from '../../logic/memberCard';
 import { MemberPhotoError, saveMemberPhoto } from '../../shop/memberPhotoApi';
 import { photoServerWords } from '../../logic/memberPhoto';
@@ -103,6 +106,7 @@ export function MemberFormSheet({
   editing,
   initial,
   oneForm,
+  enquiryId,
   onClose,
   onSaved,
 }: {
@@ -112,6 +116,8 @@ export function MemberFormSheet({
   initial?: { fullName?: string; phone?: string; gender?: Gender; fromAppMember?: string };
   /** R-978: how the one member form opens (Members -> Add member when absent). Ignored when editing. */
   oneForm?: OneFormOptions;
+  /** F453: the "Joined online" request being added (RequestSheet). Its join photo, if any, starts as the form photo. */
+  enquiryId?: string;
   onClose: () => void;
   /** `done`: what the save made (the member, the plan and its receipt); null after an edit. */
   onSaved?: (member: Member, done: JourneyResult | null) => void;
@@ -127,7 +133,8 @@ export function MemberFormSheet({
   const [ask, setAsk] = useState<{ member: Member; answer: 'open' | 'no' } | null>(null);
   const [noPlan, setNoPlan] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const sale = useSale({ memberId: linked?.id ?? savedMember?.id ?? null, initialPlanId: oneForm?.planId, initialStartsOn: oneForm?.startsOn });
+  // R-1097 (owner, 19 Dec 2026): no plan is picked for them unless the member picked one (a "Become a member" request).
+  const sale = useSale({ memberId: linked?.id ?? savedMember?.id ?? null, initialPlanId: oneForm?.planId, initialStartsOn: oneForm?.startsOn, pickFirst: false });
   // Money can be taken here only when the gym sells plans: only then is an offline receipt series claimed (review
   // SHOULD 5: opening a form that takes no money claims none).
   const sells = !editing && sale.plans.length > 0;
@@ -160,6 +167,30 @@ export function MemberFormSheet({
   const photoKey = useDeskPhotoKey();
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
   const [camera, setCamera] = useState(false);
+  // F453 (design P7): from a "Joined online" request, the photo she added when joining starts as the form photo
+  // (saved by saveMemberPhoto after the member is). Read once, as JoinPhoto.tsx does; used only while the form has
+  // no photo and the desk has not taken or removed one, so a late answer never replaces the desk's own photo.
+  const photoTouched = useRef(false);
+  const hasPhoto = useRef(false);
+  hasPhoto.current = photo !== null;
+  useEffect(() => {
+    if (editing || !photoKey || !enquiryId) return;
+    let live = true;
+    call<unknown>('owner_join_photo', { p_key: photoKey, p_enquiry: enquiryId })
+      .then((a) => {
+        const src = joinPhotoSrc(a);
+        if (!live || !src || !joinPhotoTakes(hasPhoto.current, photoTouched.current)) return;
+        const blob = joinPhotoBlob(src);
+        setPhoto({ blob, url: URL.createObjectURL(blob) });
+      })
+      .catch((e: unknown) => {
+        // Quiet on screen (the row shows "Take photo"), logged for us: older than 30 days, an older server, offline.
+        console.warn('[join-photo] not used on the form', e instanceof Error ? e.message : e);
+      });
+    return () => {
+      live = false;
+    };
+  }, [editing, photoKey, enquiryId]);
   // R-916: opened from an app entry with no confirmed number. ONE person already on the list with that name: ask first.
   const fromApp = !editing && initial?.fromAppMember ? initial : null;
   // R-978 parity (row 26): "the app reminds them too" under Pay the rest by, for someone who uses the MettleUp app:
@@ -400,7 +431,10 @@ export function MemberFormSheet({
       <DeskCameraSheet
         title={photo ? FORM_PHOTO_WORDS.change : FORM_PHOTO_WORDS.take}
         onClose={() => setCamera(false)}
-        onUse={(blob) => setPhoto({ blob, url: URL.createObjectURL(blob) })}
+        onUse={(blob) => {
+          photoTouched.current = true;
+          setPhoto({ blob, url: URL.createObjectURL(blob) });
+        }}
       />
     );
   }
@@ -451,6 +485,11 @@ export function MemberFormSheet({
     }
     if (k === 'plan' && pass && !normalizePassCompany(passCompany)) {
       setPassError(t('Pick or type the pass company.'));
+      return;
+    }
+    // R-1097: no plan is picked for them, so Next on Plan asks for one (or "No plan now").
+    if (k === 'plan' && withSale && !sale.plan) {
+      sale.setProblem({ field: 'plan', message: t('Tap a plan above, or tap “No plan now” to add them without a plan.') });
       return;
     }
     if (k === 'payment' && withSale && !sale.check()) return;
@@ -541,36 +580,46 @@ export function MemberFormSheet({
     />
   );
 
+  // F453 (R-1103 #7): the photo row sits on the name step, under the name box (it was under More details).
+  const photoField =
+    !editing && photoKey && !addedNoPhoto ? (
+      <div style={{ marginBottom: space.md }}>
+        <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginBottom: 5 }}>{FORM_PHOTO_WORDS.label}</div>
+        <Row gap={space.md} wrap={false}>
+          {photo ? (
+            <img
+              src={photo.url}
+              alt=""
+              width={56}
+              height={56}
+              style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', border: `1px solid ${color.border}`, flexShrink: 0 }}
+            />
+          ) : null}
+          <Row gap={space.sm}>
+            <Button variant="ghost" onClick={() => setCamera(true)} disabled={saving} data-testid="member-form-photo">
+              {photo ? FORM_PHOTO_WORDS.change : FORM_PHOTO_WORDS.take}
+            </Button>
+            {photo && (
+              <Button
+                variant="quiet"
+                onClick={() => {
+                  photoTouched.current = true;
+                  setPhoto(null);
+                }}
+                disabled={saving}
+                data-testid="member-form-photo-remove"
+              >
+                {FORM_PHOTO_WORDS.remove}
+              </Button>
+            )}
+          </Row>
+        </Row>
+        <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 5 }}>{FORM_PHOTO_WORDS.hint}</div>
+      </div>
+    ) : null;
+
   const moreFields = (
     <>
-      {/* R-978 ask B: the photo is a rarely used box too (prototype J2: under More details). */}
-      {!editing && photoKey && !addedNoPhoto && (
-        <div style={{ marginBottom: space.md }}>
-          <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginBottom: 5 }}>{FORM_PHOTO_WORDS.label}</div>
-          <Row gap={space.md} wrap={false}>
-            {photo ? (
-              <img
-                src={photo.url}
-                alt=""
-                width={56}
-                height={56}
-                style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', border: `1px solid ${color.border}`, flexShrink: 0 }}
-              />
-            ) : null}
-            <Row gap={space.sm}>
-              <Button variant="ghost" onClick={() => setCamera(true)} disabled={saving} data-testid="member-form-photo">
-                {photo ? FORM_PHOTO_WORDS.change : FORM_PHOTO_WORDS.take}
-              </Button>
-              {photo && (
-                <Button variant="quiet" onClick={() => setPhoto(null)} disabled={saving} data-testid="member-form-photo-remove">
-                  {FORM_PHOTO_WORDS.remove}
-                </Button>
-              )}
-            </Row>
-          </Row>
-          <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 5 }}>{FORM_PHOTO_WORDS.hint}</div>
-        </div>
-      )}
       <BatchField value={form.batch} onChange={set('batch')} batches={batches} error={errorFor('batch')} />
       <Grid min={220}>
         {editing && <DayField label={t('Joining date')} value={form.joinedOn} onChange={set('joinedOn')} error={errorFor('joinedOn')} />}
@@ -660,7 +709,9 @@ export function MemberFormSheet({
       ? t('Comes with a pass: {company}', { company: normalizePassCompany(passCompany) ?? '—' })
       : withSale && sale.plan
         ? t('{plan}, from {day}', { plan: sale.plan.name, day: formatDay(sale.startsOn) })
-        : t(ONE_FORM_WORDS.noPlan);
+        : withSale
+          ? null // R-1097: no plan picked yet (not "No plan now", which the desk chooses).
+          : t(ONE_FORM_WORDS.noPlan);
   const paidP = withSale ? (sale.collectP ?? 0) : 0;
   const payLine = !withSale
     ? null
@@ -703,6 +754,7 @@ export function MemberFormSheet({
       phone={phoneShown}
       sale={sale}
       withSale={withSale}
+      money={billMoneyFor(step, { withSale, planPicked: Boolean(sale.plan) })}
       note={locked ? t('Paid online. The plan and the amount are as they paid.') : pass || noPlan ? t('No plan now, so nothing to pay.') : null}
     />
   );
@@ -809,6 +861,7 @@ export function MemberFormSheet({
             <>
               <StepHead n={stepNo} total={shown.length} title={t('What is their name?')} line={t('As it should show on the list and the receipt.')} />
               {nameField}
+              {photoField}
               <DayField label={t('Joining date')} value={form.joinedOn} onChange={set('joinedOn')} error={errorFor('joinedOn')} />
             </>
           )}
@@ -861,7 +914,7 @@ export function MemberFormSheet({
               <div style={{ border: `1px solid ${color.border}`, borderRadius: 14, overflow: 'hidden' }}>
                 <CheckRow testId="r978-check-number" label={t('Number')} value={phoneShown || '—'} onChange={() => go('number')} />
                 <CheckRow testId="r978-check-name" label={t('Name')} value={form.fullName.trim() || '—'} onChange={() => go('name')} />
-                <CheckRow testId="r978-check-plan" label={t('Plan')} value={planLine} onChange={() => go('plan')} />
+                <CheckRow testId="r978-check-plan" label={t('Plan')} value={planLine ?? '—'} onChange={() => go('plan')} />
                 {withSale && payLine ? <CheckRow testId="r978-check-payment" label={t('Payment')} value={payLine} onChange={() => go('payment')} /> : null}
               </div>
               <button type="button" data-testid="r978-more-details" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)} style={moreButton}>

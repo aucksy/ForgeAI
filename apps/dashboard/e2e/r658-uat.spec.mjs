@@ -64,17 +64,17 @@ const EN = {
   open: 'Open WhatsApp',
   openAgain: 'Open WhatsApp again',
   waiting: 'Waiting for your WhatsApp message…',
-  checking: 'Checking your number… This takes a few seconds.',
+  checking: 'Verifying your number… This takes a few seconds.',
   slowTitle: 'We have not got your message yet',
   slowBody: 'In WhatsApp, make sure the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.',
   slowBodyComputer: 'On your phone, make sure the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.',
-  stillChecking: 'Still checking for your message…',
+  stillChecking: 'Still waiting for your WhatsApp message…',
   wrong: 'That message came from a different WhatsApp number. Send it from the WhatsApp on +91 90000 65801.',
 };
 const HI = {
   open: 'WhatsApp खोलें',
   openAgain: 'WhatsApp फिर से खोलें',
-  checking: 'आपका नंबर जाँचा जा रहा है… इसमें बस कुछ सेकंड लगते हैं।',
+  checking: 'आपका नंबर वेरिफ़ाई हो रहा है… इसमें बस कुछ सेकंड लगते हैं।',
   slowTitle: 'आपका मैसेज अभी तक नहीं मिला',
   slowBody: 'WhatsApp में देखें कि MettleUp को मैसेज गया या नहीं। अगर नहीं गया, तो “WhatsApp फिर से खोलें” दबाएँ और Send दबाएँ।',
   stillChecking: 'हम अभी भी आपके मैसेज का इंतज़ार कर रहे हैं…',
@@ -207,7 +207,7 @@ test.describe('R658 join page, phone (390 px): back from WhatsApp', () => {
     await expect(page.locator('#wa-open')).toHaveText(EN.openAgain);
     await expect(page.locator('#wa-how')).toBeVisible();
     await expect(page.locator('#wa-how')).toHaveText(EN.how);
-    await expect(page.locator('#wa-wait-line')).not.toContainText('Checking your number');
+    await expect(page.locator('#wa-wait-line')).not.toContainText('Verifying your number');
     await expect(page.locator('#wa-wait')).toBeHidden();
     await shot(page, 'phone-6-wrong-number-after-return');
 
@@ -236,7 +236,7 @@ test.describe('R658 join page, phone (390 px): back from WhatsApp', () => {
     await page.locator('#lang').click();
     await expect(page.locator('#wa-wait-line')).toHaveText(HI.checking);
     await expect(page.locator('#wa-open')).toBeHidden();
-    await expect(page.locator('#wa')).not.toContainText('Checking your number');
+    await expect(page.locator('#wa')).not.toContainText('Verifying your number');
 
     await wait(page, 21_000);
     await expect(page.locator('#wa-how strong')).toHaveText(HI.slowTitle);
@@ -258,7 +258,7 @@ test.describe('R658 join page, phone (390 px): back from WhatsApp', () => {
     // Back from another app (a UPI app later, or WhatsApp again): the check is over, nothing comes back.
     await leaveAndComeBack(page);
     await wait(page, 21_000);
-    await expect(page.getByText('Checking your number', { exact: false })).toHaveCount(0);
+    await expect(page.getByText('Verifying your number', { exact: false })).toHaveCount(0);
     await expect(page.getByText(EN.slowTitle)).toHaveCount(0);
     await expect(page.locator('#wa')).toBeHidden();
     await expect(page.locator('#checked')).toBeVisible();

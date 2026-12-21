@@ -33,7 +33,8 @@ import { BellHistory, BellInbox } from './BellInbox';
 
 import { useRole } from '../auth/AuthProvider';
 import { t } from '../lang/lang';
-import { BELL_ALERTS, bellGroups, paymentTone, readBellSeen, saveBellSeen, unseenAlerts } from '../logic/bellGroups';
+import { BELL_ALERTS, bellAnchor, bellGroups, paymentTone, readBellSeen, saveBellSeen, unseenAlerts } from '../logic/bellGroups';
+import { landOn } from './landOn';
 import { alertAge, alertShown, type GymAlert } from '../logic/gymAlerts';
 import type { AlertState } from '../logic/alertHandled';
 import { onPanelRefresh } from '../logic/panelRefresh';
@@ -71,14 +72,33 @@ import { Link, navigate, reopenPage } from './router';
  * Code review 2 (finding 2, 30 Nov): and the open page applies its address again (the card's person in its search
  * box, scrolled to them), without being rebuilt.
  */
-function openCardPage(route: string): void {
+function openCardPage(route: string, anchor: string | null = null): void {
   if (pathFromHash(window.location.hash) !== route) {
     navigate(route);
-    return;
+  } else {
+    // A page opened at a person scrolls to them itself (landOn.ts); a smooth trip to the top would fight that.
+    if (!anchor && !/\/find\/|^\/money\/paid\//.test(route)) window.scrollTo({ top: 0, behavior: 'smooth' });
+    reopenPage();
   }
-  // A page opened at a person scrolls to them itself (landOn.ts); a smooth trip to the top would fight that.
-  if (!/\/find\/|^\/money\/paid\//.test(route)) window.scrollTo({ top: 0, behavior: 'smooth' });
-  reopenPage();
+  if (anchor) landOnSection(anchor);
+}
+
+/**
+ * R-1097 1b (E15): "See request" on a desk request opens Today AT its section (bellGroups.ts BELL_ANCHOR), as the
+ * "Needs you" line does. Today draws the section a moment after the address changes, so the element is looked for
+ * for up to 3 seconds, then brought fully on screen clear of the header (landOn.ts).
+ */
+function landOnSection(id: string): void {
+  const started = Date.now();
+  const look = () => {
+    const el = document.getElementById(id);
+    if (el) {
+      landOn(el, null);
+      return;
+    }
+    if (Date.now() - started < 3_000) window.setTimeout(look, 100);
+  };
+  window.setTimeout(look, 0);
 }
 
 /** "Version 31 Oct 2026": the admin app's version is its newest update's day. */
@@ -489,7 +509,7 @@ export function NewsBell() {
   const goAlert = (a: InboxAlert, route: string) => {
     inboxDo.opened(a.id);
     setOpen(false);
-    openCardPage(route);
+    openCardPage(route, bellAnchor(a, route));
   };
   const removeAlert = (a: InboxAlert, line: string) => {
     setRemovedHere((m) => new Map(m).set(a.id, Date.now()));

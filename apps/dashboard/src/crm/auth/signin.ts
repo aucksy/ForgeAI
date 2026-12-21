@@ -445,14 +445,14 @@ export const OTHER_WAYS = {
   device:
     '1. Signed in on another phone, computer or browser? There, open Staff & sign-in (on a phone: More; on a computer: Settings → Sign-in & data). Next to your name, tap “Make sign-in code”. Then type that code on Sign in, in the PIN box.',
   owner: '2. Another owner of your gym can make a code for you the same way. Front desk staff: ask your gym owner for a code.',
-  email: '3. Not signed in anywhere? Email contact@mettleup.fit with your gym name and mobile number. We call you to check it is you, then give you a sign-in code.',
+  email: '3. Not signed in anywhere? Email contact@mettleup.fit with your gym name and mobile number. We call you to confirm it is you, then give you a sign-in code.',
   after: 'After you sign in with a code, you can choose a new PIN straight away.',
 } as const;
 
 /** F187 (0061): the number check by WhatsApp code failed or is missing. */
 /** "Verify with WhatsApp" (8 Nov 2026): the gym server did not take the check (used, or over 15 minutes old). */
-export const CHECK_RAN_OUT = 'This check has run out. Tap "Verify with WhatsApp" to check your number again.';
-export const PHONE_CHECK_WORDS = 'We could not check your mobile number. Ask for a new code on WhatsApp and try again.';
+export const CHECK_RAN_OUT = 'This verification has run out. Tap "Verify with WhatsApp" to verify your number again.';
+export const PHONE_CHECK_WORDS = 'We could not verify your mobile number. Ask for a new code on WhatsApp and try again.';
 
 /** Plain words for a failed sign-in, people change or code. PURE. */
 export function authErrorWords(err: unknown): string {
@@ -511,7 +511,7 @@ export function authErrorWords(err: unknown): string {
       // that MettleUp never calls the number (a recycled number reaches the new holder).
       // Feel review 29 Nov: shorter, and the owner (who has no other owner to ask) is told what to do.
       // Fresh reader 29 Nov: staff and owner each get their own step, and the owner is told what to write.
-      return 'Your new PIN was not saved. Nobody has signed in with this number for the last 90 days, so a WhatsApp check is not enough. Staff: ask your gym owner to make you a sign-in code in “Staff & sign-in”. Owner: email contact@mettleup.fit with your gym name and this number.';
+      return 'Your new PIN was not saved. Nobody has signed in with this number for the last 90 days, so a WhatsApp verify is not enough. Staff: ask your gym owner to make you a sign-in code in “Staff & sign-in”. Owner: email contact@mettleup.fit with your gym name and this number.';
     case 'OWNER_ONLY':
       return 'Only an owner can do this.';
     case 'SELF':

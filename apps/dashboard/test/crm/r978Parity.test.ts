@@ -99,13 +99,15 @@ describe('rows 1-11: the person, the same boxes and the same saved data both way
     }
     expect(SRC('ui/forms/MemberFormSheet.tsx')).not.toContain("mode !== 'request') && (\n      <PassField");
   });
-  it('rows 4, 6-8, 10, 11: the rarely used boxes sit under More details (photo included)', () => {
+  it('rows 4, 6-8, 10, 11: the rarely used boxes sit under More details (the photo moved to the name step, F453)', () => {
     const form = SRC('ui/forms/MemberFormSheet.tsx');
     // R-978 redesign: the boxes are one block, shown on the Check step under "More details (optional)".
     const more = form.indexOf('const moreFields = (');
     expect(more).toBeGreaterThan(0);
     expect(form).toContain('{moreOpen && <div style={{ marginTop: space.md }}>{moreFields}</div>}');
-    for (const box of ["FORM_PHOTO_WORDS.label", "t('Date of birth (optional)')", "t('Email (optional)')", "t('Address (optional)')", "t('Emergency contact (optional)')", "t('Notes (optional)')", 'Can train at every branch']) {
+    // F453 (R-1103 #7): the photo row is its own block, shown on the name step (test/crm/f453PhotoStep.test.ts).
+    expect(form.indexOf('FORM_PHOTO_WORDS.label')).toBeLessThan(more);
+    for (const box of ["t('Date of birth (optional)')", "t('Email (optional)')", "t('Address (optional)')", "t('Emergency contact (optional)')", "t('Notes (optional)')", 'Can train at every branch']) {
       expect(form.indexOf(box), box).toBeGreaterThan(more);
     }
   });

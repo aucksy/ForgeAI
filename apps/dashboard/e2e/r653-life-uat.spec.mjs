@@ -176,7 +176,7 @@ test('R-653 life: Forgot PIN on an unused login stays refused through turning, l
   const popup = page.waitForEvent('popup');
   await forgot.getByRole('button', { name: 'Verify with WhatsApp' }).tap();
   await (await popup).close();
-  await expect(forgot.getByRole('status')).toContainText('Number checked', { timeout: 10_000 });
+  await expect(forgot.getByRole('status')).toContainText('Number verified', { timeout: 10_000 });
   await forgot.getByLabel('Choose a new 6-digit PIN').fill('161803');
   await forgot.getByLabel('Type the PIN again').fill('161803');
   await forgot.getByRole('button', { name: 'Save new PIN' }).tap();
@@ -205,7 +205,7 @@ test('R-653 life: Forgot PIN on an unused login stays refused through turning, l
   const popup2 = page.waitForEvent('popup');
   await forgot.getByRole('button', { name: 'Verify with WhatsApp' }).tap();
   await (await popup2).close();
-  await expect(forgot.getByRole('status')).toContainText('Number checked', { timeout: 10_000 });
+  await expect(forgot.getByRole('status')).toContainText('Number verified', { timeout: 10_000 });
   await forgot.getByLabel('Choose a new 6-digit PIN').fill('161803');
   await forgot.getByLabel('Type the PIN again').fill('161803');
   await forgot.getByRole('button', { name: 'Save new PIN' }).tap();

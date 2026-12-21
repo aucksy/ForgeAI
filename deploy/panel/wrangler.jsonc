@@ -77,6 +77,10 @@
   //   PAGE_AI            "live" opens the AI helper chat on gym web pages (F208, pageChat.js; needs GYM_PAGES too). Off.
   //   JOIN_LINK_PLAY     "on" sends an Android browser from the gym link /j/<CODE> straight to Google Play with the gym code
   //                      (R-1013, appLink.js). Off until app 0.83.0+ is the production Android app (in-app Become a member).
+  //                      R-1080 F398: set to "on" only after task 4.0 reads Play production 0.83.0+ (Android Chrome QR
+  //                      scans then go to Play); in-app browsers (WhatsApp, Instagram) keep the gym page either way.
+  //                      R-1080 F398: waits for R-1085 (gym-links-open-the-app task 6.7): the live app-link files must
+  //                      be proven first, or members who already have the app lose the gym on a QR scan.
   //   JOIN_PAY           "live" offers pay online on the join page (joinPay.js). Off: owner's hold until the payment sweep passes.
   //   PAY_LIVE           "on" = real money; anything else = test mode (pay.js payMode). Off.
   //   PAY_OAUTH_RAZORPAY, PAY_OAUTH_CASHFREE  "on" shows "Connect <company>" (needs the partner secrets). Off.
@@ -85,6 +89,9 @@
   //   APP_STORE_URL      R-579: the iPhone app's App Store address (https://apps.apple.com/.../app/.../id...). EMPTY today: an
   //                      iPhone opening /app or a gym link sees "coming soon". Set it the day the iPhone app is out and deploy:
   //                      iPhones then go straight to the App Store, no code change (appLink.js; appLink.test.mjs pins it).
+  //   IPHONE_TEST_URL    R-1080 F398: iPhone QR scans go to the TestFlight public link; set only by task 4.3. Only
+  //                      https://testflight.apple.com/join/<letters and digits> counts; APP_STORE_URL wins once set. EMPTY
+  //                      today: iPhones keep the "coming soon" page.
   "vars": {
     "WHATSAPP_INBOUND_NUMBER": "918690560741",
     "LANDING": "live",
@@ -102,7 +109,8 @@
     "PAY_OAUTH_CASHFREE": "off",
     "AI_CREDITS_CHARGE": "on",
     "JOIN_HOST": "",
-    "APP_STORE_URL": ""
+    "APP_STORE_URL": "",
+    "IPHONE_TEST_URL": ""
   },
   // R-153 step 2: after the admin app sends a message or starts an offer, the proxy tells the HQ Worker
   // (deploy/hq/push.js) to send the phone pop-ups at once (proxy.js pushAfter). Without it they go

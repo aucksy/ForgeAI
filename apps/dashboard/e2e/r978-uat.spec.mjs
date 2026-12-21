@@ -116,6 +116,12 @@ for (const size of ['phone', 'computer']) {
       await add.getByLabel('Full name').fill('Riya Sharma');
       await tap(add.getByTestId('r978-next'));
       await see(add.getByRole('heading', { name: 'Which plan do they want?' }));
+      // R-1103 #6 (owner, 19 Dec 2026): no plan is picked by itself and no money shows before a plan; Next asks for one.
+      await expect(add.getByRole('radio', { name: 'Monthly' })).toHaveAttribute('aria-checked', 'false');
+      await expect(add.getByTestId('sale-total')).toHaveCount(0);
+      await tap(add.getByTestId('r978-next'));
+      await expect(add).toContainText('Tap a plan above, or tap “No plan now” to add them without a plan.');
+      await tap(add.getByRole('radio', { name: 'Monthly' }));
       await expect(add.getByRole('radio', { name: 'Monthly' })).toHaveAttribute('aria-checked', 'true');
       await tap(add.getByTestId('r978-next'));
       await see(add.getByRole('heading', { name: 'How much did they pay now?' }));
@@ -380,6 +386,9 @@ for (const size of ['phone', 'computer']) {
         if (typed) await form.getByLabel('Full name').fill(typed.name);
         await tap(form.getByTestId('r978-next'));
         await see(form.getByRole('heading', { name: 'Which plan do they want?' }));
+        // R-1103 #6: by hand the desk picks the plan; a request comes with the plan the member picked.
+        if (typed) await tap(form.getByRole('radio', { name: 'Monthly' }));
+        await expect(form.getByRole('radio', { name: 'Monthly' })).toHaveAttribute('aria-checked', 'true');
         await tap(form.getByTestId('r978-next'));
         await see(form.getByRole('heading', { name: 'How much did they pay now?' }));
         await expect(form.getByLabel('Discount (optional)')).toHaveCount(0);
@@ -539,6 +548,7 @@ async function byHandToCheck(page, name, phone) {
   await add.getByLabel('Full name').fill(name);
   await add.getByTestId('r978-next').tap();
   await see(add.getByRole('heading', { name: 'Which plan do they want?' }));
+  await add.getByRole('radio', { name: 'Monthly' }).tap(); // R-1103 #6: the desk picks the plan
   await add.getByTestId('r978-next').tap();
   await see(add.getByRole('heading', { name: 'How much did they pay now?' }));
   await add.getByLabel('Received now').fill('2000');

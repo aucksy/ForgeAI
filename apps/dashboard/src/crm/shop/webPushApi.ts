@@ -23,7 +23,9 @@ import {
   type TestAlertAnswer,
 } from '../logic/webPush';
 import { isNoSuchFunction } from '../logic/workoutOffer';
+import { clearPushMarker, setPushMarker } from '../logic/pushKeepAlive';
 import { call } from './api';
+import { readCloudGym } from './cloudGym';
 
 let missing = false;
 
@@ -129,11 +131,17 @@ export async function turnOnPush(key: string): Promise<TurnOn> {
   const parts = subscriptionParts(sub.toJSON());
   if (!parts) throw new Error('the browser gave no usable push address');
   const r = await guarded(() => call<unknown>('owner_save_web_push', { p_key: key, p_endpoint: parts.endpoint, p_p256dh: parts.p256dh, p_auth: parts.auth }));
-  return r === 'missing' ? 'missing' : 'on';
+  if (r === 'missing') return 'missing';
+  // R-1097 1b (E22): this sign-in turned alerts on here, so the keep-alive may keep this device's address saved.
+  const gym = readCloudGym();
+  if (gym?.ownerKey === key) setPushMarker(key, gym.gymId, parts.endpoint);
+  return 'on';
 }
 
 /** Stop alerts on this browser: forget it on the server and drop the push address. */
 export async function turnOffPush(key: string): Promise<void> {
+  // R-1097 1b (E22): turned off stays off; the keep-alive never saves this device again.
+  clearPushMarker();
   const sub = await currentSubscription();
   if (!sub) return;
   const parts = subscriptionParts(sub.toJSON());

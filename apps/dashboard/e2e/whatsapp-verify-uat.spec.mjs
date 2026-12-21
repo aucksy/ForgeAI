@@ -119,7 +119,7 @@ async function signedOutOwner(page) {
 async function openForgot(page) {
   await page.getByRole('button', { name: 'Forgot your PIN?', exact: true }).click();
   const forgot = page.getByRole('form', { name: 'Forgot your PIN?' });
-  await expect(forgot).toContainText('First we check that this mobile number is yours. You send us one WhatsApp message. It is free.');
+  await expect(forgot).toContainText('First we verify that this mobile number is yours. You send us one WhatsApp message. It is free.');
   return forgot;
 }
 
@@ -165,7 +165,7 @@ test('Verify with WhatsApp, phone: Forgot PIN from the message to a new PIN', as
 
   // Interruption: no internet. It keeps asking, and says so.
   w.offline = true;
-  await expect(alert).toHaveText('Can’t reach the internet. We keep checking when it is back.', { timeout: 10_000 });
+  await expect(alert).toHaveText('Can’t reach the internet. We keep trying when it is back.', { timeout: 10_000 });
   w.offline = false;
   await expect(alert).toHaveCount(0, { timeout: 10_000 });
 
@@ -183,7 +183,7 @@ test('Verify with WhatsApp, phone: Forgot PIN from the message to a new PIN', as
   // The message arrives: "Number checked", then the new PIN.
   w.hint = null;
   w.state = 'verified';
-  await expect(forgot.getByRole('status')).toContainText('Number checked', { timeout: 10_000 });
+  await expect(forgot.getByRole('status')).toContainText('Number verified', { timeout: 10_000 });
   await expect(forgot.getByRole('status')).toContainText('+91 90000 00001 is yours.');
   await expect(forgot.getByRole('heading', { name: 'Send the message in WhatsApp' })).toHaveCount(0);
   const pollsAtDone = w.polls;
@@ -277,7 +277,7 @@ test('Verify with WhatsApp, computer: a QR code to scan with the phone, then the
   expect(popups, 'a computer shows the QR code; it does not open WhatsApp').toBe(0);
 
   w.state = 'verified';
-  await expect(forgot.getByRole('status')).toContainText('Number checked', { timeout: 10_000 });
+  await expect(forgot.getByRole('status')).toContainText('Number verified', { timeout: 10_000 });
   await expect(forgot.getByRole('img', { name: 'QR code that opens WhatsApp with the message ready' })).toHaveCount(0);
   await forgot.getByLabel('Choose a new 6-digit PIN').fill('314159');
   await forgot.getByLabel('Type the PIN again').fill('314159');
@@ -298,7 +298,7 @@ for (const size of ['phone', 'computer']) {
     await start.getByLabel('Gym name').fill('Shakti Gym');
     await start.getByLabel('Your name').fill('Ramesh Sharma');
     await start.getByLabel('Your mobile number').fill(OWNER_PHONE);
-    await expect(start).toContainText('You sign in with this number. You check it by sending us one WhatsApp message. It is free.');
+    await expect(start).toContainText('You sign in with this number. You verify it by sending us one WhatsApp message. It is free.');
     await fillNewPin(start, '271828');
     await expect(start.getByRole('button', { name: 'Create my gym' })).toHaveCount(0);
     // Negative: the terms box first; the Worker is not asked.

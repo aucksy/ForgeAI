@@ -153,7 +153,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     '1. Kisi aur phone, computer ya browser par sign in hain? Wahan Staff & sign-in kholo (phone par: More; computer par: Settings → Sign-in & data). Apne naam ke aage “Make sign-in code” dabao. Phir woh code Sign in par PIN wale box mein likho.',
   '2. Another owner of your gym can make a code for you the same way. Front desk staff: ask your gym owner for a code.':
     '2. Aapke gym ka koi aur owner bhi isi tarah aapke liye code bana sakta hai. Front desk staff: gym owner se code maango.',
-  '3. Not signed in anywhere? Email contact@mettleup.fit with your gym name and mobile number. We call you to check it is you, then give you a sign-in code.':
+  '3. Not signed in anywhere? Email contact@mettleup.fit with your gym name and mobile number. We call you to confirm it is you, then give you a sign-in code.':
     '3. Kahin bhi sign in nahi hain? Apne gym ka naam aur mobile number contact@mettleup.fit par email karo. Hum aapko call karke check karenge ki aap hi hain, phir sign-in code denge.',
   'After you sign in with a code, you can choose a new PIN straight away.': 'Code se sign in karne ke baad aap turant naya PIN chun sakte hain.',
   'Can’t use WhatsApp? Other ways back in': 'WhatsApp nahi chal raha? Wapas aane ke aur tareeke',
@@ -169,20 +169,20 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Send code on WhatsApp': 'WhatsApp par code bhejo',
   'Send a new code': 'Naya code bhejo',
   'Back to sign in': 'Wapas sign in par jao',
-  'You sign in with this number. We check it with a code on WhatsApp.':
-    'Aap is number se sign in karenge. Hum WhatsApp par code bhejkar ise check karte hain.',
+  'You sign in with this number. We verify it with a code on WhatsApp.':
+    'Aap is number se sign in karenge. Hum WhatsApp par code bhejkar ise verify karte hain.',
   'We sent a 6-digit code to {phone} on WhatsApp. It works for 10 minutes.':
     'Humne {phone} par WhatsApp se 6-digit code bheja hai. Yeh 10 minute tak chalega.',
   'Get code on WhatsApp': 'WhatsApp par code lo',
   // "Verify with WhatsApp" (8 Nov 2026): the person sends us one WhatsApp message (auth/WhatsAppVerify.tsx).
   'Verify with WhatsApp': 'WhatsApp se verify karo',
   'Tick the box to agree to the terms. Then tap “Verify with WhatsApp”.': 'Terms maanne ke liye box par tick karo. Phir “WhatsApp se verify karo” dabao.',
-  'First we check that this mobile number is yours. You send us one WhatsApp message. It is free.':
-    'Pehle hum check karte hain ki yeh mobile number aapka hai. Aap humein ek WhatsApp message bhejenge. Yeh free hai.',
+  'First we verify that this mobile number is yours. You send us one WhatsApp message. It is free.':
+    'Pehle hum verify karte hain ki yeh mobile number aapka hai. Aap humein ek WhatsApp message bhejenge. Yeh free hai.',
   'What happens': 'Kya hoga',
   '1. WhatsApp opens with a message ready to send.': '1. WhatsApp khulega, message pehle se likha hoga.',
   '2. Tap Send. Do not change the message.': '2. Send dabao. Message mein kuch mat badlo.',
-  '3. Come back here. We check it in a few seconds.': '3. Yahan wapas aao. Hum kuch second mein check kar lenge.',
+  '3. Come back here. We verify it in a few seconds.': '3. Yahan wapas aao. Hum kuch second mein verify kar lenge.',
   'Send it from the WhatsApp on this number. A message from another number does not work.':
     'Isi number wale WhatsApp se bhejo. Doosre number se aaya message nahi chalega.',
   'Send the message in WhatsApp': 'WhatsApp mein message bhejo',
@@ -197,11 +197,11 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'WhatsApp did not open? Send "{text}" to {number} yourself.': 'WhatsApp nahi khula? "{text}" khud {number} par bhejo.',
   // R-448: back on the page after WhatsApp.
   // R-658: the "came back" phases (WhatsAppVerify.tsx WAIT_WORDS).
-  'Checking your number…': 'Aapka number check ho raha hai…',
+  'Verifying your number…': 'Aapka number verify ho raha hai…',
   'This takes a few seconds.': 'Isme bas kuch second lagte hain.',
-  'Checking your number… The code works for {time} more minutes.': 'Aapka number check ho raha hai… Code {time} minute aur chalega.',
-  'Still checking for your message…': 'Aapke message ka abhi bhi intezaar hai…',
-  'Still checking for your message. The code works for {time} more minutes.': 'Aapke message ka abhi bhi intezaar hai. Code {time} minute aur chalega.',
+  'Verifying your number… The code works for {time} more minutes.': 'Aapka number verify ho raha hai… Code {time} minute aur chalega.',
+  'Still waiting for your WhatsApp message…': 'Aapke message ka abhi bhi intezaar hai…',
+  'Still waiting for your WhatsApp message. The code works for {time} more minutes.': 'Aapke message ka abhi bhi intezaar hai. Code {time} minute aur chalega.',
   'We have not got your message yet': 'Aapka message abhi tak nahi mila',
   'In WhatsApp, make sure the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.':
     'WhatsApp mein dekho ki MettleUp ko message gaya ya nahi. Agar nahi gaya, to “WhatsApp dobara kholo” dabao aur Send dabao.',
@@ -214,7 +214,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '2. WhatsApp opens with the message ready. Tap Send.': '2. WhatsApp mein message likha hua khulega. Send dabao.',
   '3. This page turns green by itself.': '3. Yeh page apne aap green ho jayega.',
   'No camera? Send "{text}" to {number} on WhatsApp.': 'Camera nahi hai? WhatsApp par {number} ko "{text}" bhejo.',
-  'Number checked': 'Number check ho gaya',
+  'Number verified': 'Number verify ho gaya',
   '{phone} is yours.': '{phone} aapka hi hai.',
   'Save new PIN': 'Naya PIN save karo',
   'We got your message from a different number. Send it from the WhatsApp on {phone}.':
@@ -224,16 +224,16 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'We could not find the code in your message. Tap "Open WhatsApp again" and send it without changes.':
     'Aapke message mein code nahi mila. "WhatsApp dobara kholo" dabao aur bina badle bhejo.',
   'Too many tries for this number. Wait an hour, then try again.': 'Is number se bahut baar try hua. Ek ghanta ruko, phir try karo.',
-  'Can’t reach the internet. We keep checking when it is back.': 'Internet nahi mil raha. Internet aate hi hum check karte rahenge.',
+  'Can’t reach the internet. We keep trying when it is back.': 'Internet nahi mil raha. Internet aate hi hum verify karte rahenge.',
   'You tapped "Verify with WhatsApp" a moment ago. Wait {n} seconds, then try again.':
     'Aapne abhi "WhatsApp se verify karo" dabaya tha. {n} second ruko, phir try karo.',
   'You tapped "Verify with WhatsApp" a moment ago. Wait 1 second, then try again.':
     'Aapne abhi "WhatsApp se verify karo" dabaya tha. 1 second ruko, phir try karo.',
-  'Checking by WhatsApp is not working right now. Please try again later.': 'WhatsApp se verify abhi nahi chal raha. Thodi der baad try karo.',
-  'This check has run out. Tap "Verify with WhatsApp" to check your number again.':
+  'Verifying by WhatsApp is not working right now. Please try again later.': 'WhatsApp se verify abhi nahi chal raha. Thodi der baad try karo.',
+  'This verification has run out. Tap "Verify with WhatsApp" to verify your number again.':
     'Yeh check khatam ho gaya. Number dobara verify karne ke liye "WhatsApp se verify karo" dabao.',
-  'You sign in with this number. You check it by sending us one WhatsApp message. It is free.':
-    'Aap is number se sign in karenge. Ise check karne ke liye humein ek WhatsApp message bhejo. Yeh free hai.',
+  'You sign in with this number. You verify it by sending us one WhatsApp message. It is free.':
+    'Aap is number se sign in karenge. Ise verify karne ke liye humein ek WhatsApp message bhejo. Yeh free hai.',
   'Sign in instead': 'Iske badle sign in karo',
   'Setting up…': 'Gym ban raha hai…',
   'Create my gym': 'Gym banao',
@@ -837,8 +837,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Log phone ya computer par plan chunte hain aur aapko bhejte hain. Paise woh desk par dete hain.',
   'People see your fees, timings and photos on a phone or a computer, and ask to join. They pay at the desk.':
     'Log phone ya computer par aapki fees, timings aur photos dekhte hain, aur join karne ke liye poochte hain. Paise woh desk par dete hain.',
-  'People can open this link on a phone or a computer to ask to join your gym. They pick a plan, check their number on WhatsApp and send it to you. They pay at the desk, and you make them a member on Today.':
-    'Log yeh link phone ya computer par kholkar aapke gym mein join karne ke liye pooch sakte hain. Woh plan chunte hain, WhatsApp par apna number check karte hain aur aapko bhejte hain. Paise woh desk par dete hain, aur aap Today par unhe member banate hain.',
+  'People can open this link on a phone or a computer to ask to join your gym. They pick a plan, verify their phone number with WhatsApp and send the request to you. They pay at the desk, and you make them a member on Today.':
+    'Log yeh link phone ya computer par kholkar aapke gym mein join karne ke liye pooch sakte hain. Woh plan chunte hain, WhatsApp se apna phone number verify karte hain aur request aapko bhejte hain. Paise woh desk par dete hain, aur aap Today par unhe member banate hain.',
   'This is your gym’s one link. People can open it on a phone or a computer, see your fees, timings and photos, and tap “Become a member” to ask to join. They pay at the desk, and you make them a member on Today.':
     'Yeh aapke gym ka ek hi link hai. Log ise phone ya computer par kholkar aapki fees, timings aur photos dekh sakte hain, aur join karne ke liye “Become a member” dabate hain. Paise woh desk par dete hain, aur aap Today par unhe member banate hain.',
   'Put this link on your gym’s Google Maps listing. In Google Business Profile, open Edit profile and paste it as your website.':
@@ -863,6 +863,31 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '{total} to pay at the desk · Not paid yet': 'Desk par {total} dene hain · Abhi pay nahi kiya',
   'Make {name} a member': '{name} ko member banao',
   'Make member': 'Member banao',
+  // R-1082 (change 1b): Today's "Members not on your list" (a member asked the desk from the app). Design "Words".
+  'Members not on your list': 'Aapki list mein nahi hain',
+  'Says they are a member': 'Kehte hain ki member hain',
+  'Asked {time}': 'Poocha: {time}',
+  'Add as member': 'Member banao',
+  'Open record': 'Record kholo',
+  'Update number on this record': 'Is record ka number badlo',
+  'Close as not a member': 'Member nahi hai, band karo',
+  'Change number': 'Number badlo',
+  'Keep old number': 'Purana number rakho',
+  'Close request': 'Request band karo',
+  '{plan} until {date}': '{plan}, {date} tak',
+  '{plan} ended {date}': '{plan}, {date} ko khatam',
+  'Their number is on an old record: {name} · {plan}. Sell a plan to let them in.':
+    'Inka number ek purane record par hai: {name} · {plan}. Andar aane dene ke liye plan becho.',
+  'You already have {name} with number {number} ({plan}, member since {date}).':
+    'Aapke paas pehle se {name} hain, number {number} ke saath ({plan}, {date} se member).',
+  'This record is used in the app on another phone.': 'Yeh record doosre phone par app mein use ho raha hai.',
+  "Change {name}'s number from {old} to {new}? They can then use the app as your member. We keep {old} in their notes.":
+    '{name} ka number {old} se {new} karna hai? Phir woh aapke member ki tarah app use kar payenge. {old} unke notes mein rahega.',
+  'Close this request? We will tell {first} that you could not find their membership.':
+    'Yeh request band karni hai? Hum {first} ko batayenge ki aapko unki membership nahi mili.',
+  'Someone else already handled this request.': 'Kisi aur ne yeh request pehle hi dekh li hai.',
+  'You are offline. These buttons work when you are back online.': 'Aap offline hain. Online aane par yeh buttons chalenge.',
+  'We could not save your change. Please try again.': 'Aapka badlav save nahi hua. Phir try karo.',
   // R-528: paid on the join page.
   '{total} paid online': '{total} online pay ho gaya',
   // Payment sweep (R-542): a test payment is never money; a paid amount that is not the plan's is asked first.
@@ -1447,6 +1472,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Nobody is in this group right now.': 'Is group mein abhi koi nahi hai.',
   'Pick a plan for the money received.': 'Mile paise ke liye plan chuno.',
   'Pick a plan.': 'Plan chuno.',
+  'Pick a plan first.': 'Pehle plan chuno.',
+  'Tap a plan above, or tap “No plan now” to add them without a plan.': 'Upar ek plan chuno, ya bina plan ke add karne ke liye “Abhi koi plan nahi” dabao.',
   'Pick the plan this money is for.': 'Yeh paise kis plan ke liye hain, woh chuno.',
   'The amount must be more than ₹0.': 'Amount ₹0 se zyada hona chahiye.',
   'The date cannot be in the future.': 'Date aage ki nahi ho sakti.',
@@ -1609,8 +1636,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Feedback aur complaints trainers ko kabhi nahi jaate, isliye yeh yahan nahi dikhte. Jo sawaal member ne sirf owner ya kisi aur trainer ko bheja hai, woh bhi yahan nahi dikhta.',
   // F210 (owner, 14 Nov 2026): a free trial on the "Become a member" link (Settings, and Today's "Joined online").
   'Free trial for new people': 'Naye logon ke liye free trial',
-  'People who open your "Become a member" link can try your gym free before they pick a plan. They check their number on WhatsApp, and you see them on Today under "Joined online".':
-    'Jo log aapka "Become a member" link kholte hain, woh plan chunne se pehle aapka gym free mein try kar sakte hain. Woh WhatsApp par apna number check karte hain, aur aap unhe Today par "Online join kiya" mein dekhenge.',
+  'People who open your "Become a member" link can try your gym free before they pick a plan. They verify their phone number with WhatsApp, and you see them on Today under "Joined online".':
+    'Jo log aapka "Become a member" link kholte hain, woh plan chunne se pehle aapka gym free mein try kar sakte hain. Woh WhatsApp se apna phone number verify karte hain, aur aap unhe Today par "Online join kiya" mein dekhenge.',
   'Free trial length': 'Free trial kitne din ka',
   Off: 'Band',
   'Saved. Free trials are off.': 'Save ho gaya. Free trial band hai.',
@@ -1770,6 +1797,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'They were already in Members. No new membership has been sold yet.': 'Woh pehle se Members mein the. Abhi tak koi nayi membership nahi bechi gayi.',
   'They are in Members now.': 'Woh ab Members mein hain.',
   'They were marked not interested.': 'Unhe interested nahi mark kiya gaya.',
+  'The desk could not find their membership.': 'Desk ko unki membership nahi mili.',
   'Their next call was moved to a later day.': 'Unki agli call aage ke din par rakhi gayi.',
   'The chat was marked done.': 'Chat ko done mark kiya gaya.',
   'The desk confirmed it is their number.': 'Desk ne pakka kiya ki yeh unka number hai.',
@@ -1857,7 +1885,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'No plan now': 'Abhi koi plan nahi',
   'They join with no plan. You can sell one later from their page.': 'Yeh bina plan ke judenge. Plan baad mein unke page se bech sakte hain.',
   'Pick a plan': 'Plan chunein',
-  'Checked on WhatsApp.': 'WhatsApp par check kiya hua.',
+  'This number is verified with WhatsApp.': 'Yeh number WhatsApp se verify ho chuka hai.',
   'This number is already on your list': 'Yeh number pehle se aapki list mein hai',
   '{phone} belongs to {name}. Families often share one phone.': '{phone} {name} ka number hai. Aksar parivaar ek hi phone share karte hain.',
   '{phone} belongs to {name}, who is archived, so they are hidden from the list. Families often share one phone.': '{phone} {name} ka number hai. Woh archived hain, isliye list mein nahi dikhte. Aksar parivaar ek hi phone share karte hain.',
