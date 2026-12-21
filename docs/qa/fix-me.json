@@ -69,22 +69,22 @@
    "part": null,
    "area": null,
    "first_seen": "2026-12-19",
-   "last_seen": "2026-12-20",
+   "last_seen": "2026-12-21",
    "runs": [
     50533310226,
     50553516721,
     50579228631,
     50587343115,
-    50653368672
+    50653368672,
+    50755728207
    ],
    "sha": "2e4f69e3de0345d5526d993f97ab7665c738b625",
    "why": "FLAKY newdots-uat.spec.mjs > F198 before the day, the desk and the demo gym: no dots",
    "group": null,
    "green_dates": [
-    "2026-12-20",
     "2026-12-21"
    ],
-   "last_flaky_at": "2026-12-20T16:56:20Z"
+   "last_flaky_at": "2026-12-21T07:58:11Z"
   },
   {
    "kind": "panel",
@@ -123,6 +123,24 @@
    "lane_red": {
     "owner": 0
    }
+  },
+  {
+   "kind": "panel",
+   "flow": "r561-uat.spec.mjs > R561 on a computer > R561-1 the menu headings, one-line rows, the top bar and Refresh, in English and Hinglish, light and dark",
+   "part": null,
+   "area": null,
+   "first_seen": "2026-12-21",
+   "last_seen": "2026-12-21",
+   "runs": [
+    50755735989
+   ],
+   "sha": "36eb3f5098e3522e18e171ee45edea762d4d019e",
+   "why": "FLAKY r561-uat.spec.mjs > R561 on a computer > R561-1 the menu headings, one-line rows, the top bar and Refresh, in English and Hinglish, light and dark",
+   "group": null,
+   "green_dates": [
+    "2026-12-21"
+   ],
+   "last_flaky_at": "2026-12-21T07:58:14Z"
   }
  ],
  "protected_reds": [
@@ -1138,7 +1156,8 @@
    "50720695607.1",
    "50742150567.1",
    "50720691693.1",
-   "50742148254.1"
+   "50742148254.1",
+   "50742145806.1"
   ],
   "panel": [
    "49937445087.1",
@@ -1759,7 +1778,13 @@
    "50749767555.1",
    "50750181361.1",
    "50751611118.1",
-   "50751933633.1"
+   "50751933633.1",
+   "50755610484.1",
+   "50755728207.1",
+   "50755735989.1",
+   "50755741572.1",
+   "50755746956.1",
+   "50755752187.1"
   ]
  }
 }
