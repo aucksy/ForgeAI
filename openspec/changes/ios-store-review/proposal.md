@@ -25,13 +25,19 @@ launch the app." The launch check found that the iPhone app cannot go to Apple's
   where to remove the Apple link (account.apple.com), because Android has no Apple sign-in.
 - iPhone: a shared workout picture comes out at the size she picked (for example 1080 by 1350), filling the picture.
   Today it comes out 3 times too big with the workout squeezed into one corner. Android: no change.
-- iPhone, under 18: the delete line no longer says "sign in on the phone you used before" (wrong since iPhone has its own
-  sign-in). It says "We cannot delete your saved copy while you are signed out. Sign in so we can delete it." The same new line shows on Android, which said "Sign in once to delete your saved copy."
+- Under 18, both phones: the delete question also says Apple asks to confirm (Apple accounts on iPhone), and the Apple
+  link is removed the same way. When she is signed out, the line no longer says "sign in on the phone you used before"
+  (wrong since iPhone has its own sign-in). It says "We cannot delete your saved copy while you are signed out. Sign in
+  so we can delete it, or write to us in Settings > Help and feedback." On iPhone it shows two buttons: "Sign in with
+  Apple" and "Sign in with Google" (today the iPhone shows no button there).
+- The "Erase everything" path in Settings > Your data gets the same Apple confirm and the same lines.
 
 **What changes for Apple's reviewer (and Google's).** The reviewer joins the demo gym (code 3A9DE2) and types our review
 number. Instead of "send a WhatsApp message" (impossible for a reviewer), the app shows a code box. The right review
-code verifies the number. Only this one number gets the box; every use is logged. Android shows the same box for the
-same number, so Google Play's reviewer can use it too.
+code verifies the number. Only this one number gets the box, only for the demo gym, and every use is logged (no code in
+the log). A wrong code is refused; after 20 wrong codes in one day the box stops until the next day. The review number
+can never become a phone sign-in. Android shows the same box; telling Google Play's reviewer about it is a separate
+follow-up row.
 
 **What changes for the gym and HQ.** Crispy Curves (the demo gym) gets one list member, "Review Apple", with our review
 number and a 10-year plan, so the reviewer's verify finds the gym. Nothing else changes in the panel or HQ.
@@ -41,11 +47,12 @@ number and a 10-year plan, so the reviewer's verify finds the gym. Nothing else 
 |---|---|---|
 | iPhone delete question, Apple account | (only the delete line) | adds: "When you tap "Delete account", Apple asks you to confirm, so we can also remove MettleUp from "Sign in with Apple"." |
 | iPhone, Apple sheet closed at delete | (does not exist) | "We did not delete your account because you closed Apple's screen. To delete it, tap "Delete my account" again and confirm with Apple." |
-| iPhone done line, Apple not reached | (does not exist) | adds: "We could not remove MettleUp from "Sign in with Apple". To remove it yourself, open iPhone Settings, tap your name, then "Sign-In & Security", then "Sign in with Apple"." |
-| Android done line, account with an Apple link | (does not exist) | adds: "Your account also uses "Sign in with Apple". To remove MettleUp from it, sign in at account.apple.com, open "Sign-In and Security", then "Sign in with Apple"." |
-| iPhone under-18 delete, signed out | "To delete your saved copy, sign in on the phone you used before, or write to us in Settings > Help and feedback." | "We cannot delete your saved copy while you are signed out. Sign in so we can delete it." |
-| Android under-18 delete, signed out | "Sign in once to delete your saved copy." | "We cannot delete your saved copy while you are signed out. Sign in so we can delete it." |
-| Verify step, review number only | "Open WhatsApp" button | "This phone number is for app review. Enter the 6-digit review code we gave you instead of verifying with WhatsApp." + box "Review code" + button "Verify" |
+| iPhone done line, Apple not reached | (does not exist) | adds: "We could not remove MettleUp from "Sign in with Apple". To remove it yourself, open iPhone Settings, tap your name, then "Sign-In & Security", then "Sign in with Apple", then MettleUp, and stop using it." |
+| Android done line, account with an Apple link | (does not exist) | adds: "Your account also uses "Sign in with Apple". To remove MettleUp from it, sign in at account.apple.com, open "Sign-In and Security", then "Sign in with Apple", then MettleUp, and stop using it." |
+| Done line, login kept for a gym role | "Your Google sign-in stays because your gym uses it." | "Your sign-in stays because your gym uses it." |
+| iPhone under-18 delete, signed out | "To delete your saved copy, sign in on the phone you used before, or write to us in Settings > Help and feedback." | "We cannot delete your saved copy while you are signed out. Sign in so we can delete it, or write to us in Settings > Help and feedback." + buttons "Sign in with Apple", "Sign in with Google" |
+| Android under-18 delete, signed out | "Sign in once to delete your saved copy." | the same new line as iPhone; today's button |
+| Verify step, review number only | "Open WhatsApp" button | "This phone number is for app review. Enter the 6-digit review code we gave you instead of verifying with WhatsApp." + box "6-digit review code" + button "Verify" (wrong code, paused, other gym and signed-out lines in design.md B3) |
 
 **Who sees what** and **Other side**: design.md (copied there in full; 5 and 4 rows).
 
@@ -61,13 +68,15 @@ number and a 10-year plan, so the reviewer's verify finds the gym. Nothing else 
 **What only you can do (before the build can finish).**
 - Apple Developer (simpleapps108 window): make one "Sign in with Apple" key for the app com.mettleup.app, then put the
   key file and its 10-letter Key ID into the "Add a key" box (APPLE_SIGNIN_KEY, APPLE_SIGNIN_KEY_ID). Without it the
-  delete still works, but Apple's link is not removed, and Apple can refuse the app. About 3 minutes.
+  delete still works, but Apple's link is not removed, and Apple can refuse the app. About 3 minutes. After the deploy,
+  a self-test on our server proves the key works with Apple; the new privacy words go live only after it says "ok".
 - Pick a 6-digit review code and put it in the "Add a key" box as REVIEW_PHONE_CODE. You paste the same code into App
   Store Connect's review notes at submission.
 - Your yes, naming it, for one live database change: a new table "review_number_uses" in the Cloudflare D1 database
   forgeai-web (the log of every review-code use). No member data.
 - After the build: a 2-minute check on your iPhone (TestFlight): delete a test Apple account and see MettleUp leave
-  iPhone Settings > your name > Sign-In & Security > Sign in with Apple; share one workout picture.
+  iPhone Settings > your name > Sign-In & Security > Sign in with Apple; share one workout picture; join the demo gym
+  with the review number and code. The App Store submission waits for this check.
 
 ## Mentor view
 
@@ -93,7 +102,8 @@ number and a 10-year plan, so the reviewer's verify finds the gym. Nothing else 
   our iPhone packages calls it, checked). We cannot end Apple's task. Seen only on the CI simulator. Recommendation:
   real-iPhone check first (question 2).
 - What we do not build: no stored Apple tokens, no HQ retry list, no Apple server-to-server notices, no new screens.
-- Cost and risk: Full lane (login, member data). One Worker route plus one Worker file, one D1 table, app changes in
+- Cost and risk: Full lane (login, member data). Three Worker routes in one new Worker file, one review route in the
+  phone-code file, one D1 table, app changes in
   the delete path, the verify card and the share sheet. The verify card and two server files are shared with changes
   1a and F396: this change is built after they land (design.md "Shared files").
 
@@ -142,8 +152,10 @@ One change, about 30 tasks, one release. R-1062 follows as its own change if he 
 Lane: Full
 Chat: iPhone store review blockers (side session of local_99a603a3-3575-4362-a76a-288f80dad02f)
 Source: my find (launch check R-1112, 21 Dec 2026) and member-facing bug T155
-Critic review: pending
+Critic review: goldfish-critic + goldfish-promises, 21 Dec 2026, 27 finds, all answered (review.md)
 Preview: no: the Android app changes only in a delete line for accounts with an Apple link and the review-number box,
 which no member can reach; the share picture fix is iPhone only (proven on the iPhone simulator and his TestFlight check)
 No new design: no new screen, card or pop-up; one line in an existing question, one line in an existing done message,
-and a code box inside the existing verify card that only the review number sees
+and a code box inside the existing verify card that only the review number sees; on iPhone the under-18 signed-out
+card gets the two sign-in buttons Android-style
+Owner yes: (waiting)
