@@ -33,7 +33,7 @@ fix. Nothing heavy on this laptop: tests run in GitHub Actions.
 
 ## 4. Tests and UAT (Full lane)
 
-- [ ] 4.1 Regression: Android u1023 and the join flows (the ask shows once); push.test.mjs; ios-rest-alert flows. Proof: run ids.
+- [ ] 4.1 Regression: Android u1023 and the join flows (the ask shows once); push.test.mjs; ios-rest-alert flows. Proof: run ids. **21 Dec: partial owner run 50749769670 (b,w,r,u1023,u862m,u630,u239,u917,u203,u781,u878,ugym; --no-affected, testing chat B). OWED BEFORE MAIN: the WHOLE Android owner run (F444 changes shared files settingsLines.ts and workoutAlerts.ts); it runs at landing with 1b. Landing must not skip it.**
 - [ ] 4.2 Every UAT type (Full): allow, don't allow, allowed before (rest alert), switch on later, switch off, leave gym, app open banner, app closed tap, Monday and 1st of the month, his phone settings. Proof: run ids, pictures.
 - [ ] 4.3 iPhone flow `apps/mobile/qa/ios-f444-gym-push.yaml`, its step in ios.yml beside the R-858 step: join the QA gym with messages on -> Apple's pop-up -> Allow; then `xcrun simctl push` an Apple-shaped gym reply (from `toApns` of a sample message) while the app is open -> banner shows; again with the app in the background -> tap -> the conversation opens. Pictures at each step, read. Proof: run id.
 - [ ] 4.4 Fresh-eyes review (fresh-eyes-screens): iPhone member, moment "my gym replied and I want to see it". Pictures: the pop-up, the banner, the opened conversation. Proof: the report.
