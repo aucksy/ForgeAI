@@ -20,6 +20,19 @@ describe('Finish sheet in a tight window', () => {
   it('the full words stay spoken', () => {
     expect(src).toMatch(/testID="finish-save-routine"\s+accessibilityLabel=\{saveLong\}/);
   });
+  it('U705 round 3 (run 50792008938): "Keep going" opens the part that scrolls, before the Name box and "Just finish"', () => {
+    const body = src.slice(src.indexOf('{facts}</Text> : null}'), src.indexOf('</Sheet>'));
+    expect(body).toMatch(/^\{facts\}<\/Text> : null\}\s*\{tight \? keepGoing : null\}/);
+    expect(body.indexOf('{tight ? keepGoing : null}')).toBeLessThan(body.indexOf('accessibilityLabel="Workout name"'));
+    expect(body.indexOf('{tight ? keepGoing : null}')).toBeLessThan(body.indexOf('{tight && saveChoice ? justFinish : null}'));
+    // "Just finish" still ends that part, right above the pinned "Save routine".
+    expect(body).toMatch(/\{tight && saveChoice \? justFinish : null\}\s*$/);
+  });
+  it('negative: a normal or big window keeps "Keep going" pinned in the footer, drawn once', () => {
+    expect(src).toMatch(/\{saveChoice && !tight \? justFinish : null\}\s*\{tight \? null : keepGoing\}/);
+    expect(src.match(/keepGoing\}/g) ?? []).toHaveLength(1);
+    expect(src.match(/\? keepGoing : null\}/g) ?? []).toHaveLength(1);
+  });
   it('negative: a normal window and "Tick a set to finish" keep the measured label', () => {
     expect(src).toContain(': buttonLabel(saveLong, footW, fontScale)');
     expect(src).not.toContain('label={SAVE_ROUTINE_TIGHT}');
