@@ -489,7 +489,7 @@ jobs:
       MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
       # F406 part 1 (16 Dec 2026): flows that never get the wrapper's second try: every protected flow (verify, sell,
       # rest alert, Plus purchase, join, gate, sign-in, Apple) and the flows that need the flow before them.
-      IOS_NO_RETRY: "*verify* *sell* ios-rest-alert* *plus* *join* *gate* *signin* *apple* ios-r866-verify r878-camera-b"
+      IOS_NO_RETRY: "*verify* *sell* ios-rest-alert* *plus* *join* *gate* *signin* *apple* ios-r866-verify r878-camera-b ios-f444*"
     steps:
       - name: Checkout
         id: checkout
@@ -1408,9 +1408,12 @@ jobs:
           if run_f444 ios-f444-gym-push; then
             # (1) MettleUp open: the gym's push.
             xcrun simctl push "$UDID" com.mettleup.app "$RUNNER_TEMP/f444-push-open.json"; echo "simctl push (app open) exit $?"
-            sleep 2
-            xcrun simctl io "$UDID" screenshot "$OUT/shots/ios-f444-big-06b-open-app-push.png" >/dev/null 2>&1 || true
-            sleep 6
+            # Try-out 1 (run 50726288575): one picture 2 s after the push missed Apple's banner; take 3, 1 s apart.
+            for i in 1 2 3; do
+              sleep 1
+              xcrun simctl io "$UDID" screenshot "$OUT/shots/ios-f444-big-06b-open-app-push-$i.png" >/dev/null 2>&1 || true
+            done
+            sleep 5
             xcrun simctl spawn "$UDID" log show --last 2m --style compact --info --debug \
               --predicate 'eventMessage CONTAINS "[ForgeGymPush]"' > "$OUT/f444-app-log.txt" 2>&1 || true
             shown=$(grep -c "\[ForgeGymPush\] gym pop-up with the app in front: shown" "$OUT/f444-app-log.txt" || true)
@@ -1420,10 +1423,24 @@ jobs:
             fi
             # (2) Home, the second push, then the tap.
             if run_f444 ios-f444-gym-push-home; then
-              xcrun simctl push "$UDID" com.mettleup.app "$RUNNER_TEMP/f444-push-home.json"; echo "simctl push (home) exit $?"
-              sleep 2
-              xcrun simctl io "$UDID" screenshot "$OUT/shots/ios-f444-big-07b-home-push.png" >/dev/null 2>&1 || true
+              # Try-out 1 (run 50726288575): the push went out before the tap flow started (Maestro's driver takes
+              # minutes to start), Apple's banner had gone, and a swipe did not open Notification Centre. Now the tap
+              # flow starts first and waits for the banner; the push goes out once the flow's log shows its first
+              # step ("F444 push now", a check that passes at once), plus 3 s.
+              rm -f "$OUT/maestro-ios-f444-gym-push-tap.log"
+              (
+                for i in $(seq 1 200); do
+                  grep -q "F444 push now" "$OUT/maestro-ios-f444-gym-push-tap.log" 2>/dev/null && break
+                  sleep 3
+                done
+                sleep 3
+                xcrun simctl push "$UDID" com.mettleup.app "$RUNNER_TEMP/f444-push-home.json"; echo "simctl push (home) exit $?"
+                sleep 1
+                xcrun simctl io "$UDID" screenshot "$OUT/shots/ios-f444-big-07b-home-push.png" >/dev/null 2>&1 || true
+              ) &
+              pusher=$!
               run_f444 ios-f444-gym-push-tap
+              wait "$pusher" || true
             fi
           fi
           # What the iPhone's notification service logged for MettleUp (kept for reading, not judged).
