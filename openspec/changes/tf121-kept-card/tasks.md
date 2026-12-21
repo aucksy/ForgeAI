@@ -15,7 +15,7 @@
 
 ## 3. Land and check
 
-- [ ] 3.1 land/tf121-kept-card branch through the landing robot: CI tests and type check green; proof: run id
+- [x] 3.1 land/tf121-kept-card branch through the landing robot: CI tests and type check green; proof: run id 50800641651 (attempt 2; attempt 1 red on a cloud busy port, TF-203); landed 21 Dec 2026, app fix 208068f51, fault rows 40858671f and 31d337b00
 - [x] 3.2 phone part u1014 (uat-r1014-declined.yaml) green on the first try on the default and the owner-size phone, in the landing run and 2 more runs (3 first-try passes a phone); proof: run ids, the new log line, rel-r1014-4-offline-kept.png
 - [x] 3.3 docs/qa/test-faults.jsonl TF-121: verdict stays APP_BUG, cause and fix filled with the commit; proof: review of the row
 
