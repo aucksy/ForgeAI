@@ -158,4 +158,4 @@ which no member can reach; the share picture fix is iPhone only (proven on the i
 No new design: no new screen, card or pop-up; one line in an existing question, one line in an existing done message,
 and a code box inside the existing verify card that only the review number sees; on iPhone the under-18 signed-out
 card gets the two sign-in buttons Android-style
-Owner yes: (waiting)
+Owner yes: "Yes, 1A, 2A" (21 Dec 2026 20:33 IST; relayed by the managing chat local_639948dd). Q1 = A (R-1062 recovery is its own change, after this one). Q2 = A (he tests F356 once on his iPhone in the TestFlight check; fix only if it restarts).
