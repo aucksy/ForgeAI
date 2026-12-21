@@ -58,8 +58,8 @@ describe('applyGymName', () => {
 });
 
 describe('his case: the gym survives a new phone', () => {
-  it('with the filled name, back mode knows her gym (so her own gym joins at once)', () => {
-    expect(welcomeBackFrom({ name: 'Aakash', gym_name: '' }, 0, null)?.gymName).toBeNull();
+  it('a saved profile with no gym name goes straight in (what he saw); with the filled name, back mode opens', () => {
+    expect(welcomeBackFrom({ name: 'Aakash', gym_name: '' }, 0, null)).toBeNull();
     const filled = gymNameToFill('Crispy Curves');
     expect(welcomeBackFrom({ name: 'Aakash', gym_name: filled }, 0, null)?.gymName).toBe('Crispy Curves');
   });

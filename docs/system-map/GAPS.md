@@ -9,7 +9,7 @@ The map (`features.json`, `journeys/`) was made by people and helpers: they name
 
 How to close a gap: add the file to the `entry` list of the feature it serves (or add a new feature with its journeys). The next run drops it from this page. These counts use more folders than COVERAGE.md (shared code, server functions, build plugins, Worker settings and robot actions too).
 
-**1,810 app code files: 1,411 in the map, 339 linked, 60 need a person; 1 map entries name a file that is gone.**
+**1,811 app code files: 1,414 in the map, 337 linked, 60 need a person; 1 map entries name a file that is gone.**
 
 | Area | Code files | In the map | Linked | Needs a person |
 |---|---|---|---|---|
@@ -23,13 +23,13 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 | HQ | 8 | 6 | 2 | 0 |
 | Website database changes (D1) | 20 | 8 | 7 | 5 |
 | Panel server | 42 | 36 | 6 | 0 |
-| HQ server | 20 | 17 | 2 | 1 |
+| HQ server | 20 | 18 | 1 | 1 |
 | Gate server | 2 | 2 | 0 | 0 |
-| Database changes (Supabase) | 148 | 91 | 47 | 10 |
+| Database changes (Supabase) | 149 | 93 | 46 | 10 |
 | Server functions (Supabase) | 6 | 0 | 6 | 0 |
 | Shared code | 12 | 0 | 12 | 0 |
 | Build and test robots | 40 | 27 | 0 | 13 |
-| All | 1810 | 1411 | 339 | 60 |
+| All | 1811 | 1414 | 337 | 60 |
 
 ## Needs a person (60)
 
@@ -120,7 +120,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `.github/workflows/watch-lock.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/whatsapp-test-reply.yml`: build or test robot: a script cannot tell its features.
 
-## Linked: check, then add to the map (339)
+## Linked: check, then add to the map (337)
 
 ### Member app (174)
 
@@ -412,12 +412,11 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `deploy/panel/removeTestMember.js`: F-server-124 Connect the gym's own payment company: the owner types the…; F-server-125 Connect a payment company by signing in (Razorpay or…; F-server-126 Collect a payment online at the desk: make a payment link…; F-server-128 Member pays in the app: the member sees what can be paid…; F-server-130 Payment company webhook: the company tells us a link was…; and 7 more. Used by `deploy/panel/pay.js` (1 step away).
 - `deploy/panel/renewPay.js`: F-server-124 Connect the gym's own payment company: the owner types the…; F-server-125 Connect a payment company by signing in (Razorpay or…; F-server-126 Collect a payment online at the desk: make a payment link…; F-server-128 Member pays in the app: the member sees what can be paid…; F-server-130 Payment company webhook: the company tells us a link was…; and 7 more. Used by `deploy/panel/pay.js` (1 step away).
 
-### HQ server (2)
+### HQ server (1)
 
-- `deploy/hq/backupWatch.js`: F-server-200 Sign in to HQ with the owner's Google account (or…; F-server-202 See every gym in one list (groups, plan, AI use this month…; F-server-203 Open one gym's HQ page (gym facts, 30 days of AI use, AI…; F-server-204 System page: whole-system totals, feedback and lead counts…; F-server-205 Read feedback and help questions from members and gyms, and…; and 20 more. Used by `deploy/hq/api.js` (1 step away).
 - `deploy/hq/r2s3.js`: F-server-227 Nightly backup of all gym data (kept 7 days), and a public…. Used by `deploy/hq/backup.js` (1 step away).
 
-### Database changes (Supabase) (47)
+### Database changes (Supabase) (46)
 
 - `supabase/migrations/0003_shop_fixes.sql`: F-server-302 Gym shop: add, edit, hide, delete products and add stock; F-server-305 Member shop: see the gym's products, place an order, see my…; F-server-306 Join a gym in the app with its code, set my name, load my…; F-server-301 demo copy of Start my gym: "Start demo" makes a gym with a…; F-server-303 Gym shop: upload a product photo; and 4 more. Shares function _shop_restock, function member_place_order, function owner_add_stock, function owner_save_product, function owner_set_product_active with `supabase/migrations/0002_shop.sql`, `supabase/migrations/0018_staff_and_owner_rules.sql`, `supabase/migrations/0020_gym_side_retries.sql`.
 - `supabase/migrations/0004_product_photos.sql`: F-server-302 Gym shop: add, edit, hide, delete products and add stock; F-server-301 demo copy of Start my gym: "Start demo" makes a gym with a…; F-server-303 Gym shop: upload a product photo; F-server-304 Gym shop: see member orders and mark them ready, collected…; F-server-305 Member shop: see the gym's products, place an order, see my…; and 4 more. Shares function _photo_ticket_ok, function owner_photo_ticket, function owner_save_product, function owner_set_product_photo with `supabase/migrations/0002_shop.sql`, `supabase/migrations/0018_staff_and_owner_rules.sql`.
@@ -446,8 +445,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `supabase/migrations/0127_fee_due_desk_trainers.sql`: F-server-516 Gym alerts list (the bell): one alert for each thing a…; F-server-508 Message your gym (member sends a question, feedback or…; F-server-509 Member picks who reads the message (gym owner, one trainer…. Shares function _alert_visible with `supabase/migrations/0075_gym_alerts.sql`, `supabase/migrations/0087_feedback_owner_desk.sql`, `supabase/migrations/0096_message_recipient.sql`.
 - `supabase/migrations/0132_remove_test_member.sql`: F-server-316 Receipt rules and receipt change history: amounts and…; F-server-410 Receipt printed at a desk with no internet is accepted even…. Shares function _receipt_ok with `supabase/migrations/0021_receipt_rules.sql`, `supabase/migrations/0041_offline_desk_receipts.sql`.
 - `supabase/migrations/0134_remove_one_person_only.sql`: F-server-306 Join a gym in the app with its code, set my name, load my…; F-server-310 Gym messages: sent list with "seen by x of y", take a…; F-server-316 Receipt rules and receipt change history: amounts and…; F-server-321 Workout offer, gym side: create or stop an offer, see who…; F-server-322 Workout offer, member side: see offers, join, see my…; and 5 more. Shares entry_machine_punches, gym_member_photos, gym_page_chats, gym_pt_bookings, gym_trainer_members, offer_log, receipt_history with `supabase/migrations/0021_receipt_rules.sql`, `supabase/migrations/0025_workout_offer.sql`, `supabase/migrations/0043_member_photos.sql` and 4 more.
-- `supabase/migrations/0135_backup_one_moment.sql`: F-server-421 Nightly backup: one full copy of every table for the HQ…. Shares function hq_backup_snapshot with `supabase/migrations/0052_hq_backup.sql`.
-- `supabase/migrations/0136_keep_rules.sql`: F-server-314 Gym records kept online and synced between devices…; F-server-323 HQ Look: list of gyms with counts only, one gym, system…; F-server-324 HQ pauses a gym (suspended = read-only): status change, and…; F-server-325 HQ makes a gym for an owner and signs every device of a gym…; F-server-326 HQ deletes a gym through a delete-request list with steps; and 5 more. Shares hq_audit with `supabase/migrations/0026_hq_audit_and_counts.sql`, `supabase/migrations/0027_hq_actions.sql`, `supabase/migrations/0028_hq_breakglass_and_logs.sql` and 2 more.
+- `supabase/migrations/0136_keep_rules.sql`: F-server-421 Nightly backup: one full copy of every table for the HQ…. Shares function hq_keep_rules_run with `supabase/migrations/0169_backup_in_time.sql`.
 - `supabase/migrations/0137_talk_waiting.sql`: F-server-508 Message your gym (member sends a question, feedback or…. Shares function owner_talk_count, function owner_talk_list with `supabase/migrations/0069_member_messages.sql`, `supabase/migrations/0087_feedback_owner_desk.sql`.
 - `supabase/migrations/0138_billing_link_seen.sql`: F-server-503 HQ 'Payments to check': list plan payments that could not…. Shares function hq_billing_open_links with `supabase/migrations/0064_billing_checks.sql`.
 - `supabase/migrations/0139_once_keys.sql`: F-server-508 Message your gym (member sends a question, feedback or…. Shares function owner_talk_reply with `supabase/migrations/0069_member_messages.sql`.
@@ -464,7 +462,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `supabase/migrations/0155_setup_ticks.sql`: F-server-306 Join a gym in the app with its code, set my name, load my…; F-server-406 Monthly gym challenge and its free-day rewards (cancel a…; F-server-311 Panel sign-in with mobile number and a 6-digit code the…; F-server-519 Join online: a new person fills their own form on the gym's…; F-server-302 Gym shop: add, edit, hide, delete products and add stock; and 75 more. Shares gyms with `supabase/migrations/0001_init.sql`, `supabase/migrations/0002_shop.sql`, `supabase/migrations/0005_gym_theme.sql` and 57 more.
 - `supabase/migrations/0156_alert_needs_info_kinds.sql`: F-server-535 The bell knows what is done and what each person has read…. Shares function _alert_needs with `supabase/migrations/0098_alerts_done_and_read.sql`.
 - `supabase/migrations/0157_terms_version_2026_12_12.sql`: F-server-336 Accept the terms and the data agreement online: the owner…; F-server-506 Agree to the new MettleUp terms at sign-in (the list of…. Shares function _terms_versions with `supabase/migrations/0033_terms_acceptance.sql`, `supabase/migrations/0067_terms_version_2026_11_10.sql`.
-- `supabase/migrations/0167_desk_ask.sql`: F-server-535 The bell knows what is done and what each person has read…. Shares function _alert_done_enquiry with `supabase/migrations/0098_alerts_done_and_read.sql`.
+- `supabase/migrations/0167_desk_ask.sql`: F-server-421 Nightly backup: one full copy of every table for the HQ…; F-server-535 The bell knows what is done and what each person has read…. Shares function _alert_done_enquiry, function hq_keep_rules_run with `supabase/migrations/0098_alerts_done_and_read.sql`, `supabase/migrations/0169_backup_in_time.sql`.
 - `supabase/migrations/0168_push_waits_for_phone.sql`: F-server-423 Phone pop-ups for the gym's answers: plan request decided…. Shares function hq_push_direct_next with `supabase/migrations/0054_member_alerts.sql`.
 
 ### Server functions (Supabase) (6)
