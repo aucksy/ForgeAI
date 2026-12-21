@@ -82,15 +82,16 @@ class Wrap(unittest.TestCase):
         for w in ws:
             self.assertIs(w["optional"], True)
             self.assertEqual(w["when"], {True: "${output.tw <= 3}"})  # YAML reads `true:` as True
-            self.assertEqual(w["commands"][-1], {"evalScript": "${output.tw = 0}"})
+        for n, w in enumerate(ws, 1):
+            self.assertEqual(w["commands"][-1], {"evalScript": "${output.s_%d = 1}" % n})
         self.assertEqual(ws[1]["commands"][0], {"tapOn": "Start"})  # S unchanged and strict
-        self.assertEqual(got[0], {"evalScript": "${output.tw = (output.tw || 0) + 1}"})
+        self.assertEqual(got[0], {"evalScript": "${output.s_1 = 0}"})
 
     def test_the_nine_line_block(self):
         text, _, _ = soften(flow('- tapOn: "Start"'))
         body = text.split("---\n", 1)[1]
         self.assertEqual(body.splitlines(), [
-            "- evalScript: ${output.tw = (output.tw || 0) + 1}",
+            "- evalScript: ${output.s_1 = 0}",
             "- runFlow:",
             "    when:",
             "      true: ${output.tw <= 3}",
@@ -98,8 +99,34 @@ class Wrap(unittest.TestCase):
             "    optional: true",
             "    commands:",
             '      - tapOn: "Start"',
-            "      - evalScript: ${output.tw = 0}",
+            "      - evalScript: ${output.s_1 = 1}",
+            "- evalScript: ${output.tw = (1 - output.s_1) * ((output.tw || 0) + 1)}",
         ])
+
+    def test_steps_still_running_never_count_as_misses(self):
+        # F438 21 Dec 2026 (uatf194b, uatr401): 4 nested sub-flow levels, every step passing. Nest the copy's own
+        # one-step block 5 deep, run its evalScript lines in order (all pass), and check the guard `tw <= 3` holds
+        # at every level. The old count (+1 before each step, 0 after) reached 4 at level 5 and skipped real steps.
+        import re as _re
+        text, _, _ = soften(flow('- tapOn: "X"'))
+        one = text.split("---\n", 1)[1].splitlines()
+        nested = ['- tapOn: "X"']
+        for d in range(5, 0, -1):
+            outer = [ln.replace("s_1", f"s_{d}") for ln in one]
+            i = outer.index('      - tapOn: "X"')
+            outer[i:i + 1] = ["      " + ln for ln in nested]
+            nested = outer
+        out, checked = {}, 0
+        for ln in nested:
+            m = _re.search(r"evalScript: \$\{output\.(\w+) = (.+)\}$", ln)
+            if m:
+                expr = _re.sub(r"output\.(\w+)", r"out.get('\1', 0)", m.group(2)).replace("||", "or")
+                out[m.group(1)] = eval(expr)
+            if "true: ${output.tw <= 3}" in ln:
+                checked += 1
+                self.assertLessEqual(out.get("tw", 0), 3, f"level {checked} would be skipped")
+        self.assertEqual(checked, 5)
+        self.assertEqual(out.get("tw"), 0)
 
     def test_an_optional_tap_stays_unwrapped(self):
         text, steps, _ = soften(flow("- tapOn:\n    text: Skip\n    optional: true", "- launchApp"))
