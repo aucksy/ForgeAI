@@ -66,13 +66,13 @@
       "evidence": "CI run 49861256399 green on land/flaky-fence (commit 92bb66212)"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "No screens change (test workflows and scripts only), so no feel findings. Fresh review: a fresh verifier that built none of it wrote openspec/changes/archive/2026-12-18-flaky-fence-honest-results/verify.md (17 Dec 2026), checking each row against the code and the run logs: 20 PASS, 0 FAIL, 0 NOT PROVEN after re-run 50246280622 (18 Dec); plan review review.md (goldfish-critic, 16 Dec, findings A1-A7 each decided).",
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Real runs on GitHub: iPhone trial 49966409343 proved the second try after a reinstall (task 6.4a); iPhone run 49861271417 job 153843350785 proved a protected flow gets no second try and turns the job red; CI 49940175395 green with 453 panel tests passed and 0 second tries; Test Lab dispatch 49861281182 skipped without its setup; landing robot run 50230720270 landed main 3e774dd16 -> 9ff3b0185 after pre-land CI 50229302279 green. verify.md: 20 PASS, 0 FAIL, 0 NOT PROVEN."
     },
     "G7_delivered": {
       "done": false,
