@@ -48,6 +48,10 @@ typed in is never overwritten. They stay after the gym preview loads and after "
 - WHEN the join screen shows the offline card ("You're offline") and the phone is reachable again (for example one short "unreachable" from iOS on Home and back)
 - THEN the join screen asks the gym again by itself and the form shows again with the typed name and number kept; "Try again" is not needed
 
+#### Scenario: Back on the join screen never skips the verify (pending owner yes; changes D8)
+- WHEN a signed-in member is on the join screen (the form, before any WhatsApp proof) and presses Android Back or swipes back
+- THEN she stays on the join screen and nothing is skipped; "Verify later" works only as a tap; after a proof, Back still moves her on ("Skip for now" when not on the list, "Request sent")
+
 #### Scenario: the gym survives a new phone
 - WHEN a member is in a gym on this phone (any join: welcome verify, Gym tab verify, join link or QR, the desk adding her) and Profile's gym name is empty
 - THEN the app writes the gym's name into Profile's gym name (never over a name she typed), so the server copy carries it, and a later sign-in on a new or cleared phone opens "Welcome back" with the verify step (D33); a member who never joined a gym still goes straight in
