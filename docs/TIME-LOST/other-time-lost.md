@@ -11,6 +11,9 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - Red whole run 50655137858 (TF-189, WRONG_TEST, ~35 min): 6 old checks behind F438 and 1a changes (finish line
   without kg, join-box words); 1 suspected small app fault (Keep going cut in a narrow split-screen window). Sent to
   F438 and 1a. Stops next time: each change runs flows_to_check.py --parts for its diff in its own lab round.
+- Red CI 50722359585 (TF-192, PROCESS): my partial land of 1b (panel, database, tests by folder) took the published
+  privacy page but not its sources in docs/legal; the legal pages test caught it. About 25 min of CI, no owner time.
+  Fix 39343184f. Stage fix: a partial land takes every source a landed file is built from, and runs prepush_fast.py first.
 - Lab and iPhone runs: lab runs 50655215015 and 50672288770 and iPhone 50655245448 passed. Real bug found by the
   proof check, not by him: on Android the desk-ask card lost its first words after the notification question (fixed 73a6fe7ff).
 
