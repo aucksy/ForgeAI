@@ -50,7 +50,7 @@ typed in is never overwritten. They stay after the gym preview loads and after "
 
 #### Scenario: Back on the join screen never skips the verify (pending owner yes; changes D8)
 - WHEN a signed-in member is on the join screen (the form, before any WhatsApp proof) and presses Android Back or swipes back
-- THEN she stays on the join screen and nothing is skipped; "Verify later" works only as a tap; after a proof, Back still moves her on ("Skip for now" when not on the list, "Request sent")
+- THEN the app closes as Android's usual Back on a first screen (the same as Back on the sign-in screen), nothing is skipped, and the next launch opens the join screen again (still signed in, the gym link still saved), never Workout; "Verify later" works only as a tap; after a proof, Back still moves her on ("Skip for now" when not on the list, "Request sent")
 
 #### Scenario: the gym survives a new phone
 - WHEN a member is in a gym on this phone (any join: welcome verify, Gym tab verify, join link or QR, the desk adding her) and Profile's gym name is empty
