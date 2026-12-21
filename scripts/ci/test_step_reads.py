@@ -126,5 +126,31 @@ class FlowSyntaxStep(unittest.TestCase):
                          "the pre-push runs the syntax check itself (task 5.4 (e))")
 
 
+class PushRunsTheCheckThatCaughtIt(unittest.TestCase):
+    """Fault-log locks (R-1099, 21 Dec 2026), cause lint-not-run-before-push: for each real push that went red on a
+    quick check of ci.yml, the pre-push (prepush_fast.py) picks that same check from what the push changed, so the
+    fault stops on the laptop. Each list is the real push's changed files (git diff --name-only of its commits)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import sys
+        sys.path.insert(0, HERE)
+        import prepush_fast
+        cls.pf = prepush_fast
+        cls.steps = prepush_fast.quick_steps(CI)
+
+    def picked(self, files):
+        todo, _, _ = self.pf.pick_steps(self.steps, "", files)
+        return [s["name"] for s in todo]
+
+    def test_tf142_a_new_flow_runs_the_tap_lint(self):
+        # Run 50220775975 (f78d2c54d + f1ea21116, F438 part A): the tap lint refused two word taps in the new flow.
+        files = ["apps/mobile/qa/uat-rel-f438a-pick.yaml", "apps/mobile/qa/scrollable-screens.yaml",
+                 "apps/mobile/qa/run-device-qa.sh", "scripts/ci/flows_to_check.py", "scripts/ci/qa_shards.py"]
+        self.assertIn("Phone-test tap lint (R-874)", self.picked(files))
+        self.assertIn("Phone-test tap lint (R-874)", self.pf.MUST_RUN)  # never "over 60 s here; land CI runs it"
+        self.assertIn("apps/mobile/qa/uat-rel-f438a-pick.yaml", self.pf.lint_files(files).split())
+
+
 if __name__ == "__main__":
     unittest.main()
