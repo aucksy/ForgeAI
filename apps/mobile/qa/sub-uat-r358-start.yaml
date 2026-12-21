@@ -13,6 +13,7 @@ appId: com.mettleup.app
           element: "^Done$"
           timeout: 15000
       - tapOn: "^Done$"
+# still right because: sub-workout-fresh.yaml opens the closed "Train by body part" row (sub-open-body-row.yaml) before this "Start empty workout".
 - runFlow: sub-workout-fresh.yaml
 - runFlow:
     file: sub-see.yaml

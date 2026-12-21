@@ -144,14 +144,19 @@ appId: com.mettleup.app
     text: "^Workout$"
     index: 0
     optional: true
+# F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
+- scrollUntilVisible:
+    element: "Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part"
+    timeout: 15000
+    optional: true
 - extendedWaitUntil:
-    visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
+    visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part"
     timeout: 30000
     optional: true  # then sub-see
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Up next: .*|Done: .*|Workout in progress|Start empty workout'
+      FIND: 'Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part'
 - scrollUntilVisible:
     element: "Your gym: ${BGYM}"
     direction: UP

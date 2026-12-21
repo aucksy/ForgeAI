@@ -511,6 +511,12 @@ export interface ActiveWorkoutState {
    * time the way an added exercise is ("Previous values" as set).
    */
   startQuick: (name: string, items: readonly { exercise: Exercise; sets: number }[]) => Promise<void>;
+  /**
+   * F438: a workout of the exercises picked on "Pick exercises", in pick order, 3 sets each (filled from
+   * last time like an added exercise). Every card is built FIRST; the workout opens in one step after, so a
+   * failure opens nothing and rejects to the caller. Remembered at Finish like an empty workout (R-436).
+   */
+  startPicked: (list: Exercise[]) => Promise<void>;
   addExercise: (ex: Exercise) => Promise<void>;
   /** LW-15: add several at once, in the order picked. All or none: a failed read adds nothing. */
   addExercises: (list: Exercise[]) => Promise<void>;
@@ -2584,6 +2590,48 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
         pastLog: false,
         ...NO_PAUSE,
         ...NOT_EMPTY,
+      });
+      persistNow();
+    },
+
+    startPicked: async (list) => {
+      // F438 (D7): build every card first (as startQuick), then open the workout in ONE set(): nothing
+      // opens if a read throws, and the screen never shows a half-filled workout.
+      const previousFrom = previousFromNow();
+      const scope = await scopeOfWorkout({ planDayId: null, routineId: '', previousFrom });
+      const numbered: Pick<DraftExercise, 'exerciseId' | 'card'>[] = [];
+      const cards = list.map((ex) => {
+        const card = nextCardNumber(numbered, ex.id);
+        numbered.push({ exerciseId: ex.id, card });
+        return card;
+      });
+      const facts = await prefetchCardFacts(list.map((ex, i) => ({ exerciseId: ex.id, card: cards[i] })), null, scope);
+      const built = await Promise.all(list.map((ex, i) => buildDraftExercise(ex, 3, { card: cards[i], facts, scope })));
+      // The same fields startEmpty sets, with the built cards; startedEmpty so R-436 remembers it at Finish.
+      set({
+        active: true,
+        hydrated: true,
+        committing: false,
+        startedAt: liveStart(),
+        dayType: 'full',
+        planDayId: null,
+        routineId: '',
+        workoutName: null,
+        previousFrom,
+        easyWeek: false,
+        exercises: built,
+        lastDeleted: null,
+        lastCopy: null,
+        lastRest: null,
+        editingSessionId: null,
+        editDateISO: null,
+        editNotes: null,
+        editEndedAt: null,
+        editOriginalDateISO: null,
+        pastLog: false,
+        ...NO_PAUSE,
+        ...NOT_EMPTY,
+        startedEmpty: true,
       });
       persistNow();
     },

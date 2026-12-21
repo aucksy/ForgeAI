@@ -34,7 +34,7 @@ appId: com.mettleup.app
           text: "Leave them out"
           optional: true
       - tapOn:
-          text: "^Finish workout$"
+          text: "^(Finish workout|Just finish)$"
           above:
             text: "Keep going"
 - extendedWaitUntil:
@@ -51,10 +51,16 @@ appId: com.mettleup.app
     text: "Keep original"
     optional: true
 - assertNotVisible: 'Couldn.t finish your workout.*'
+# TF-189 (run 50655137858): F438 (owner yes 19 Dec 2026, R-1103 #11) moved the kg out of the facts line into the
+# orange card ("Kg lifted"), so the line now ends at the sets when kg was lifted. Both are checked.
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: '\d+ min · 2 sets · .*'
+      FIND: '\d+ min · 2 sets( · .*)?'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '(?i)^kg lifted$'
 - takeScreenshot: uf-07-saved-after-retry
 - runFlow:
     file: sub-find.yaml

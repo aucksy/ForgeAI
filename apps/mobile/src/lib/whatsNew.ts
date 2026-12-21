@@ -203,6 +203,21 @@ export function entryHeading(e: Pick<WhatsNewEntry, 'version' | 'date'>): string
  */
 export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStability([
   {
+    // DRAFT for the next release (F438 part A, task 7.3; not released: app.json is still 0.85.0, so no build shows
+    // it yet). The releaser sets the real version and date when the owner's release yes is quoted, and the owner
+    // picks the top 5 lines then. Lines by the main chat, 18 Dec 2026 (member-words, both under 120 letters), with
+    // the Gemini style pass done (main 7fe9e71f7, task 7.3 in both changes).
+    version: '0.86.0',
+    date: '18 Dec 2026',
+    stability: true,
+    lines: [
+      // R-1088 (F438 part A): the body-part card and "Pick exercises" on the Workout tab, Android and iPhone.
+      { text: 'On the "Workout" tab, start a workout by picking body parts, then exercises. Common ones show first, with pictures.' },
+      // R-1088 (F438 part B, task 7.3): "Save as routine and finish" on the Finish sheet, Android and iPhone.
+      { text: 'When you finish a workout, you can save its exercises in "My routines" to start them with one tap next time.' },
+    ],
+  },
+  {
     // 0.85.0 (R-1057 onboarding night build). The owner set these notes himself (15 Dec 2026): "Release notes: Use
     // this only: 1. Optimized app sign in and connect gym membership flow 2. stability improvements". Only the
     // capital letters and the full stop were added. Same line on Android and iPhone. No watch code changed.

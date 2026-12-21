@@ -27,6 +27,9 @@ appId: com.mettleup.app
 - tapOn:
     text: "^Workout$"
     index: 0
+# F438 plan B (TF-174): with saved routines "Start empty workout" sits inside the closed "Train by body part" row;
+# this opens it (a no-op when the button shows, a workout is open, or there is no closed row).
+- runFlow: sub-open-body-row.yaml
 - runFlow:
     file: sub-find.yaml
     env:

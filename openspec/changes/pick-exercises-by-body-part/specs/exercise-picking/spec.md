@@ -111,6 +111,29 @@ their numbers. With every chip unticked, all 6 sections SHALL show.
 - **WHEN** the member changed the chips and goes back to the Workout tab
 - **THEN** the card's tiles show the same parts as the chips
 
+### Requirement: Two rows of pills on Pick exercises
+(Owner, 19 Dec 2026: "two rows of pills ... I want to see these two rows of pills somehow used in the current
+implementation"; built after his yes "Yes, merge it", 19 Dec 2026 20:02 IST.) The screen SHALL show two rows of pills
+that scroll sideways. Row 1: "All body parts", then the 6 body parts, lit as ticked (the same as the chips above:
+a tap adds or removes that part's section; "All body parts" unticks them all, so all 6 sections show). Row 2, shown when
+the listed exercises use more than one kind of equipment: "All equipment", then Barbell, Dumbbell, Machine, Cable,
+Bodyweight, Other. One equipment SHALL be on at a time; it keeps only that equipment in every section and in the
+search, and "All equipment" turns the filter off. A section with none of that equipment SHALL say "None of the
+<part> exercises use this equipment. Tap “All equipment” to see them again." Picks, their numbers and the start
+button SHALL NOT change when a pill is tapped.
+
+#### Scenario: equipment filter
+- **WHEN** the member opened Chest and Arms and taps "Dumbbell"
+- **THEN** both sections list only dumbbell exercises, most common first
+
+#### Scenario: a section with none of that equipment
+- **WHEN** the member opened Core and taps an equipment no core exercise uses
+- **THEN** the Core section says "None of the core exercises use this equipment. Tap “All equipment” to see them again."
+
+#### Scenario: picks stay
+- **WHEN** the member picked Bench Press, then taps "Dumbbell"
+- **THEN** Bench Press stays in the tray with its number, and the start button still counts it
+
 ### Requirement: Search on the pick screen
 Typing in the search box SHALL replace the sections with today's forgiving search over every exercise (any order,
 plurals, one typo, Hindi and Hinglish body words), where a tap ticks and unticks as in the sections. Clearing the box

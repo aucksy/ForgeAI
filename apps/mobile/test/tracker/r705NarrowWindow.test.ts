@@ -262,18 +262,18 @@ describe('R-705 19g: the exercise picker and the Finish sheet in a short window'
     expect(src).toMatch(/short \|\| header \|\| showRecent \?/);
   });
 
-  it('the Finish sheet never hides "Keep going": pinned under Finish, or when tight at the end of the part that scrolls', () => {
+  it('the Finish sheet never hides "Keep going": pinned under Finish, or when tight first in the part that scrolls', () => {
     const src = read('tracker/components/FinishSheet.tsx');
     expect(src).toMatch(/const tight = tightWindow\(winH, fontScale\)/);
     expect(src).toMatch(/const keepGoing = <GhostButton label="Keep going" onPress=\{onClose\} \/>/);
-    // Drawn exactly once either way: in the pinned footer, or as the body's last child.
+    // Drawn exactly once either way: in the pinned footer, or (U705 round 3) right after the body's facts line.
     expect(src).toMatch(/\{tight \? null : keepGoing\}/);
-    expect(src).toMatch(/\{tight \? keepGoing : null\}\s*<\/Sheet>/);
+    expect(src.match(/\{tight \? keepGoing : null\}/g) ?? []).toHaveLength(1);
     expect(src).toMatch(/closeLabel="Keep going"/);
     // Run 46368934650: a two-line title and the facts line left the scrolling part 17 dp tall. When tight the title
     // is one line and the facts line opens the body instead.
     expect(src).toMatch(/title=\{tight \? 'Finish\?' : 'Finish workout\?'\}/);
     expect(src).toMatch(/subtitle=\{tight \? undefined : facts\}/);
-    expect(src).toMatch(/\{tight \? <Text[^>]*>\{facts\}<\/Text> : null\}\s*\{unticked > 0/);
+    expect(src).toMatch(/\{tight \? <Text[^>]*>\{facts\}<\/Text> : null\}\s*\{tight \? keepGoing : null\}\s*\{unticked > 0/);
   });
 });

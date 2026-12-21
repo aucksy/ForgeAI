@@ -22,7 +22,7 @@ export { PrimaryButton } from './PrimaryButton';
 export type { PrimaryButtonProps } from './PrimaryButton';
 export { RingGauge } from './RingGauge';
 export type { RingGaugeProps } from './RingGauge';
-export { Screen } from './Screen';
+export { Screen, ScreenReveal } from './Screen';
 export type { ScreenProps } from './Screen';
 export { SectionHeader } from './SectionHeader';
 export type { SectionHeaderProps } from './SectionHeader';

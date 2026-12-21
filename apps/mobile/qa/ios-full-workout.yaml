@@ -34,8 +34,16 @@ appId: com.mettleup.app
     visible: "(?i)load demo"
     timeout: 60000
 - tapOn: "(?i)^load demo$"
+# F438 plan B (TF-174): with saved routines "Start empty workout" sits inside the closed "Train by body part" row;
+# this opens it (a no-op when the button shows, a workout is open, or there is no closed row).
+- runFlow: sub-open-body-row.yaml
 # Workout tab: the demo history ends yesterday, so today's routine waits under "Up next" with its "Start".
 # in-view: the Workout tab just opened at its top, where this button sits.
+# F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
+- scrollUntilVisible:
+    element: "Start empty workout"
+    timeout: 15000
+    optional: true
 - extendedWaitUntil:
     visible: "Start empty workout"
     timeout: 90000
@@ -167,7 +175,7 @@ appId: com.mettleup.app
     text: "Leave them out"
     optional: true
 - tapOn:
-    text: "^Finish workout$"
+    text: "^(Finish workout|Just finish)$"
     above:
       text: "Keep going"
 # in-view: the top of a pop-up or page just opened.

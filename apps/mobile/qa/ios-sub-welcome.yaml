@@ -39,8 +39,13 @@ appId: com.mettleup.app
 - tapOn: "^Start training$"
 # in-view: the top of the first page after the welcome. Prototype (setup step 2): "Start training" opens the Gym tab
 # when she has no gym (its door, "Join your gym"), else the Workout tab.
+# F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
+- scrollUntilVisible:
+    element: "Start empty workout|Train by body part|Up next: .*|^Join your gym$"
+    timeout: 15000
+    optional: true
 - extendedWaitUntil:
-    visible: "Start empty workout|Up next: .*|^Join your gym$"
+    visible: "Start empty workout|Train by body part|Up next: .*|^Join your gym$"
     timeout: 60000
 - runFlow:
     when:
@@ -50,6 +55,11 @@ appId: com.mettleup.app
           text: "^Workout$"
           index: 0
 # in-view: the top of the Workout tab
+# F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
+- scrollUntilVisible:
+    element: "Start empty workout|Train by body part|Up next: .*"
+    timeout: 15000
+    optional: true
 - extendedWaitUntil:
-    visible: "Start empty workout|Up next: .*"
+    visible: "Start empty workout|Train by body part|Up next: .*"
     timeout: 30000

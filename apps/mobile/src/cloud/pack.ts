@@ -23,6 +23,7 @@
  *                      logType, loadMode, bwShare, muscles, distUnit]
  *   'p' preferences   [[ref, restSec, recordsFrom], …] (one item, id 'all', sorted by ref)
  *                     id 'empty' (R-436): the last empty workout [1, [ref, sets], …] (packEmptyWorkout)
+ *                     id 'rfrom' (F438 B): routines saved from a workout [1, [yyyymmdd, routineRef], …]
  *   'b' body weight   [kg]                 id = the day
  *   'm' measurement   [value]              id = 'day|kind'
  *   'f' photo record  [day, createdAt]     id = the photo's id (the picture stays on the phone)
@@ -404,6 +405,48 @@ export function unpackEmptyWorkout(json: string): EmptyWorkoutRef[] | null {
     const ref = r[refAt];
     if (typeof ref !== 'string' || ref === '') return null;
     out.push({ ref, sets: num(at(r, 1 - refAt)) ?? 1 });
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------ 'p' id 'rfrom': routines saved from a workout
+
+/**
+ * F438 part B (design D5): which routines were saved from a finished workout, and the workout's day, as a 'p' item
+ * with id ROUTINE_FROM_ID:
+ *   [1, [yyyymmdd, routineRef], [yyyymmdd, routineRef], …]   routineRef = the routine's (plan day's) id
+ * Like 'empty': the leading 1 makes an older app's unpackPrefs refuse it, and every row starts with a NUMBER, so an
+ * older app's "Add to what's here" (which keeps only rows that start with a string) drops every row instead of
+ * saving it as a rest time.
+ */
+export const ROUTINE_FROM_ID = 'rfrom';
+
+export interface RoutineFromRef {
+  /** The routine's id (plan day id). */
+  ref: string;
+  /** The workout's day, yyyy-mm-dd. */
+  dateISO: string;
+}
+
+const yyyymmdd = (iso: string): number => Number(iso.slice(0, 10).replace(/-/g, ''));
+const isoOf = (n: number): string => {
+  const s = String(Math.trunc(n)).padStart(8, '0');
+  return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+};
+
+export function packRoutineFrom(rows: readonly RoutineFromRef[]): string {
+  return JSON.stringify([1, ...rows.map((r) => [yyyymmdd(r.dateISO), r.ref])]);
+}
+
+export function unpackRoutineFrom(json: string): RoutineFromRef[] | null {
+  const a = parseArray(json);
+  if (!a || a[0] !== 1) return null;
+  const out: RoutineFromRef[] = [];
+  for (const r of a.slice(1)) {
+    if (!Array.isArray(r) || typeof r[0] !== 'number' || !Number.isFinite(r[0])) return null;
+    const ref = r[1];
+    if (typeof ref !== 'string' || ref === '') return null;
+    out.push({ ref, dateISO: isoOf(r[0]) });
   }
   return out;
 }
