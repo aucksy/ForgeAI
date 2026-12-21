@@ -21,6 +21,7 @@
  *  - shop_order ('order'): the desk moved the order on (ready, collected or cancelled), as before.
  *  - friend_referred to Enquiries, online_join, page_question ('enquiry'): the enquiry was made a member or marked
  *    not interested, its next call was moved to a later day (it was called), or a web page chat was marked done.
+ *  - desk_ask ('enquiry', R-1097 1b): the request was added as a member or closed; matched by `deskAsk.at` only.
  *  - paid_online, report_sent, member_joined, ai_credits_low, ai_members_limit, pin_reset, and friend_referred about someone who
  *    is already a member ('info'): nothing to do. Shown on Today until the owner has seen it there once: from the
  *    next visit to Today (or after a reload) it is gone. Tapping it opens its page, which also leaves Today.
@@ -37,6 +38,7 @@ import type { DateISO } from './dates';
 import type { AlertOrder, GymAlert, GymAlertKind } from './gymAlerts';
 import { alertShown } from './gymAlerts';
 import type { TalkKind, TalkThread } from './memberMessages';
+import { hasSelfJoinBlock } from './selfJoin';
 
 /** An alert and its thing were written in one database step; allow for rounding and slow steps. */
 export const MATCH_MS = 2_000;
@@ -65,6 +67,8 @@ export const HANDLED_BY: Readonly<Record<GymAlertKind, HandledHow>> = {
   pin_reset: 'info',
   // R-893: the Due amount reminders card is its own live list (rows leave when paid or moved); nothing else to match.
   fee_due: 'info',
+  // R-1097 1b (E15): done when the request's enquiry is no longer open (added, or closed as not a member).
+  desk_ask: 'enquiry',
 };
 
 /** The rule for this alert: a friend who is already a member (0085: their member page) is news, not a call. */
@@ -124,6 +128,8 @@ export interface EnquiryFact {
   pageAsk?: { at?: number } | null;
   invitedAgain?: { at?: number } | null;
   pageChat?: { needAt?: number; lastAt?: number; doneAt?: number } | null;
+  /** R-1097 1b: "Ask the desk to add me" from the member app; `at` = the newest ask (the server's alert time). */
+  deskAsk?: { at?: number } | null;
 }
 
 export interface AlertFacts {
@@ -192,8 +198,26 @@ function requestState(a: GymAlert, f: AlertFacts, list: Read<RequestFact> | null
   return after(list.readAt, a, f) ? 'done' : 'waiting';
 }
 
+/**
+ * R-1097 1b (E15, review A1): a desk_ask alert belongs to the request whose `deskAsk.at` is its time, never to an
+ * enquiry that only happened to be made or changed then. A second tap in the app within 24 hours moves `deskAsk.at`
+ * on but sends no new alert (E1), so an older alert still belongs to the request it was asked between the request's
+ * start and its newest ask: it stays open until that request closes. When two requests could own it, an open one
+ * wins (a line that still needs someone is never hidden by a guess). PURE.
+ */
+function deskAskEnquiry<E extends EnquiryFact>(at: number, list: readonly E[]): E | null {
+  const exact = list.find((e) => near(e.deskAsk?.at, at));
+  if (exact) return exact;
+  const asked = list.filter((e) => {
+    const last = e.deskAsk?.at;
+    return typeof last === 'number' && Number.isFinite(last) && e.createdAt - MATCH_MS <= at && at <= last + MATCH_MS;
+  });
+  return asked.find((e) => e.status === 'open') ?? asked[0] ?? null;
+}
+
 /** The enquiry this alert is about: the one stamped in the same database step. */
-export function alertEnquiry<E extends EnquiryFact>(a: Pick<GymAlert, 'at'>, list: readonly E[]): E | null {
+export function alertEnquiry<E extends EnquiryFact>(a: Pick<GymAlert, 'at'> & { kind?: GymAlertKind }, list: readonly E[]): E | null {
+  if (a.kind === 'desk_ask') return deskAskEnquiry(a.at, list);
   return (
     list.find(
       (e) =>
@@ -213,6 +237,10 @@ function enquiryState(a: GymAlert, f: AlertFacts): AlertState {
   const e = alertEnquiry(a, f.enquiries);
   if (!e) return f.now - f.firstSeen(a.id) > ENQUIRY_GONE_MS ? 'done' : 'waiting';
   if (e.status !== 'open') return 'done';
+  // R-1097 1b (E15): a desk request is done only when it closes; a later follow-up day does not close it. When the same
+  // person then sent the "Become a member" page (build answer B), the join request wins: Today shows it instead.
+  // One rule with Today's card and "Needs you" (review fix): the block is an object, even a damaged one.
+  if (a.kind === 'desk_ask') return hasSelfJoinBlock(e) ? 'done' : 'waiting';
   // Called, and the next call booked for a later day (Follow-up date).
   if (e.followUpOn && e.followUpOn > f.today) return 'done';
   // F208: the owner's "Mark as done" on a web page chat, after this alert.

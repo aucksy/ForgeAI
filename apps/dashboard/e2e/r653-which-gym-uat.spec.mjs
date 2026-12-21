@@ -92,7 +92,7 @@ test('R-653 Forgot PIN: after the new PIN is saved, "Which gym?" is for signing 
   const popup = page.waitForEvent('popup');
   await forgot.getByRole('button', { name: 'Verify with WhatsApp' }).tap();
   await (await popup).close();
-  await expect(forgot.getByRole('status')).toContainText('Number checked', { timeout: 10_000 });
+  await expect(forgot.getByRole('status')).toContainText('Number verified', { timeout: 10_000 });
   await forgot.getByLabel('Choose a new 6-digit PIN').fill('314159');
   await forgot.getByLabel('Type the PIN again').fill('314159');
   await forgot.getByRole('button', { name: 'Save new PIN' }).tap();
@@ -144,7 +144,7 @@ test('R-653 Forgot PIN: a login unused for 90 days is not reset by WhatsApp alon
   const popup = page.waitForEvent('popup');
   await forgot.getByRole('button', { name: 'Verify with WhatsApp' }).tap();
   await (await popup).close();
-  await expect(forgot.getByRole('status')).toContainText('Number checked', { timeout: 10_000 });
+  await expect(forgot.getByRole('status')).toContainText('Number verified', { timeout: 10_000 });
   await forgot.getByLabel('Choose a new 6-digit PIN').fill('161803');
   await forgot.getByLabel('Type the PIN again').fill('161803');
   await forgot.getByRole('button', { name: 'Save new PIN' }).tap();
@@ -154,7 +154,7 @@ test('R-653 Forgot PIN: a login unused for 90 days is not reset by WhatsApp alon
   await expect(page.getByText('Owner: email contact@mettleup.fit with your gym name and this number.', { exact: false })).toBeVisible();
   // Only the reason and the way back: no PIN boxes, no Save, no "Number checked" to retry with.
   await expect(page.getByRole('button', { name: 'Save new PIN' })).toHaveCount(0);
-  await expect(page.getByText('Number checked', { exact: false })).toHaveCount(0);
+  await expect(page.getByText('Number verified', { exact: false })).toHaveCount(0);
   await expect(page.getByLabel('Choose a new 6-digit PIN')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Back to sign in', exact: true })).toBeVisible();
   // Nothing opened, and the old PIN still works.

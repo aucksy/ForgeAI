@@ -25,7 +25,12 @@ vi.mock('@/shop/gymApi', () => ({
     api.calls.push('member_membership');
     return api.plan;
   },
+  // TF-121: the kept plan goes through membershipShown.ts, which loads findGymApi (it reads these at load).
+  apiClaimPhone: async () => null,
+  apiFindGyms: async () => null,
 }));
+// TF-121: membershipShown.ts reads the build's extra (the QA stand-ins); the unit lane has no native modules.
+vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
 
 import { autoAnswerFromRow } from '@/shop/autoReminders';
 import { useGymShop } from '@/shop/gymStore';

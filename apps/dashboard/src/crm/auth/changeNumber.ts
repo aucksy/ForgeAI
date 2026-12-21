@@ -18,14 +18,14 @@ export const CHANGE_NUMBER_WORDS = {
   lineOther:
     'When you save, {name} is signed out on every phone and computer, and their PIN stops working. To sign in again, they tap “Forgot your PIN?” on the sign-in page and use the new number. Or tap “Make sign-in code” and give them the code.',
   lineMe:
-    'Keep using your current number until you confirm the new one. To confirm it, sign out, tap “Forgot your PIN?” on the sign-in page, and type the new number. You check the number on WhatsApp and set a new PIN. If you do not confirm it within 7 days, the new number is cancelled and your current number keeps working.',
+    'Keep using your current number until you confirm the new one. To confirm it, sign out, tap “Forgot your PIN?” on the sign-in page, and type the new number. You verify the number on WhatsApp and set a new PIN. If you do not confirm it within 7 days, the new number is cancelled and your current number keeps working.',
   next: 'Next',
   /** Feel review 29 Nov: the confirm step names whose number it is and says what saving does. */
   confirmTitleOther: 'Is this {name}’s new number?',
   confirmTitleMe: 'Is this your new number?',
   confirmLineOther: 'When you save, {name} is signed out on every phone and computer.',
   /** Fresh reader 29 Nov: "until you confirm" read as if "Yes, save it" were the confirming. */
-  confirmLineMe: 'Saving does not switch it yet. Your current number keeps working until you check the new one on WhatsApp.',
+  confirmLineMe: 'Saving does not switch it yet. Your current number keeps working until you verify the new one on WhatsApp.',
   back: 'Back',
   save: 'Yes, save it',
   doneOther: '{name}’s number is changed. {name} is now signed out.',

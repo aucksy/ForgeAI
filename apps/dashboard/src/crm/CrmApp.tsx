@@ -34,6 +34,7 @@ import { BrandingScreen } from './brand/BrandingScreen';
 import { atRiskList } from './logic/attendance';
 import { lateMemberCount } from './logic/collections';
 import { needsAttentionToday } from './logic/membership';
+import { usePushKeepAlive } from './logic/pushKeepAlive';
 import { InviteScreen } from './shop/InviteScreen';
 import { ShopProvider, useShop } from './shop/ShopProvider';
 import { NeedsYouProvider, useNeedsYou } from './ui/NeedsYou';
@@ -130,6 +131,8 @@ function SessionRoot() {
   // R-97: "Install the admin app" only for someone signed in (install.ts).
   const signedIn = session !== null;
   useEffect(() => setInstallOffer(signedIn), [signedIn]);
+  // R-1097 1b (E22): a device where this sign-in turned alerts on keeps its alert address saved (quiet; start and front).
+  usePushKeepAlive(session?.demo ? null : onlineKey, session?.gymId ?? null);
   // UAT F-02: the desk's 31-day limit on receipt dates is checked before anything is sent.
   const role = roleOf(session);
   // Offline front desk (review SHOULD 6): money kept for later remembers who took it.

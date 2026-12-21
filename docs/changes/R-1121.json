@@ -1,0 +1,76 @@
+{
+  "id": "R-1121",
+  "title": "The Gym tab's kept membership copy is always the one the card shows (TF-121, offline declined card)",
+  "lane": "standard",
+  "family": "Two writers of one kept copy with different rules: the Gym tab card kept the QA made-up answer or a stand-in plan, while the gym reminders' read and the plan-ends card kept the server's raw answer over it (TF-121)",
+  "findings": [
+    "openspec/changes/tf121-kept-card",
+    "TF-121",
+    "runs 49940420957 50617061527"
+  ],
+  "approved_by": "\"Please don't stop working asking me for a permission and just holding the work.\" (owner, 20 Dec 2026, relayed by the main chat local_153621e5 with the TF-121 fix brief)",
+  "status": "active",
+  "session_id": "84290cb2-667c-43d7-998e-1d494d31d649",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/shop/MembershipCard.tsx",
+    "apps/mobile/src/shop/PlanEndsCard.tsx",
+    "apps/mobile/src/shop/gymReminders.ts",
+    "apps/mobile/src/shop/membership.ts",
+    "apps/mobile/src/shop/membershipShown.ts",
+    "apps/mobile/test/shop/gymReminders.test.ts",
+    "apps/mobile/test/shop/tf121KeptCard.test.ts",
+    "docs/changes/R-1121.json",
+    "docs/qa/test-faults.jsonl",
+    "openspec/changes/tf121-kept-card/proposal.md",
+    "openspec/changes/tf121-kept-card/design.md",
+    "openspec/changes/tf121-kept-card/review.md",
+    "openspec/changes/tf121-kept-card/tasks.md",
+    "openspec/changes/tf121-kept-card/specs/gym-membership-card/spec.md"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "shared",
+    "why": "shared TypeScript: the same files run on iPhone; the landing robot runs the iPhone r1014 trial",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Root cause: every writer of the kept copy (card, gym reminders, plan-ends card) now keeps membershipShown"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/tf121-kept-card/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md (goldfish-critic 20 Dec 2026: 1 A, 4 B, 5 C; all answered)"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

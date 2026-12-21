@@ -17,9 +17,12 @@
 //   android in-app browser (Instagram, Facebook, the Google app, any app's WebView)  the gym page, always: a WebView may
 //                load Play's web page, which can lose the gym code, so the page's own button is the safer way (prototype
 //                scenario O).
-//   ios (iPhone, iPad, iPod)  APP_STORE_URL empty (today): a "coming soon" page, with the gym when the code is known.
-//                APP_STORE_URL set (the day the iPhone app is out, wrangler.jsonc vars): straight to the App Store, no code
-//                change. An iPad that asks for the computer site says "Macintosh"; the page itself spots it by touch.
+//   ios (iPhone, iPad, iPod)  R-1080 F398 (owner decision, 17 Dec 2026): one 302 to iphoneTarget(env), Safari and in-app
+//                browsers alike, before any gym lookup (a wrong code goes there too; the app's own gym search handles it):
+//                the App Store once APP_STORE_URL is set, else the TestFlight public link in IPHONE_TEST_URL (set only by
+//                task 4.3, after Apple's beta review approves a build). Both empty (today): a "coming soon" page, with the
+//                gym when the code is known. An iPad that asks for the computer site says "Macintosh"; the page itself
+//                spots it by touch.
 //   other (a computer, anything else)  a page with a QR code to open on the phone, and both stores (App Store "coming soon"
 //                until APP_STORE_URL is set).
 
@@ -93,6 +96,20 @@ export function appStoreUrl(env) {
   }
 }
 
+/**
+ * R-1080 F398: the TestFlight public link from the Worker var IPHONE_TEST_URL, or '' (not set). Only
+ * https://testflight.apple.com/join/<letters and digits> counts, so a typo can never send people somewhere else. PURE.
+ */
+export function iphoneTestUrl(env) {
+  const raw = String(env?.IPHONE_TEST_URL ?? '').trim();
+  return /^https:\/\/testflight\.apple\.com\/join\/[A-Za-z0-9]+$/.test(raw) ? raw : '';
+}
+
+/** R-1080 F398: where an iPhone goes: the App Store once it is set (it wins), else the TestFlight link, else '' (the page). PURE. */
+export function iphoneTarget(env) {
+  return appStoreUrl(env) || iphoneTestUrl(env);
+}
+
 /** What the pages get written into them (window.__APP__): the visitor's kind as the Worker saw it, and the stores. PURE. */
 export function appBoot(env, device) {
   const json = JSON.stringify({ device, play: PLAY_URL, appStore: appStoreUrl(env) }).replace(/</g, '\\u003c');
@@ -107,23 +124,24 @@ export function goTo(to) {
 }
 
 /**
- * /j/<CODE> before the gym page is drawn: an iPhone or iPad goes straight to the App Store once APP_STORE_URL is set.
- * null = draw the gym page (every other case). PURE.
+ * /j/<CODE> before the gym page is drawn: an iPhone or iPad goes straight to iphoneTarget (the App Store once APP_STORE_URL
+ * is set, else the TestFlight link in IPHONE_TEST_URL). null = draw the gym page (every other case). PURE.
  */
 export function joinRedirect(env, userAgent) {
-  const store = appStoreUrl(env);
-  return store && deviceOf(userAgent) === 'ios' ? store : null;
+  const to = iphoneTarget(env);
+  return to && deviceOf(userAgent) === 'ios' ? to : null;
 }
 
 /**
- * GET /app (and /app/): the smart link without a gym. Android: Google Play. iPhone: the App Store once it is set. Everyone
- * else (iPhone today, a computer, a link preview): public/get-app.html with window.__APP__ written in.
+ * GET /app (and /app/): the smart link without a gym. Android: Google Play. iPhone: iphoneTarget once one is set (App
+ * Store, else TestFlight). Everyone else (iPhone today, a computer, a link preview): public/get-app.html with
+ * window.__APP__ written in.
  */
 export async function handleAppLink(request, env) {
   const device = deviceOf(request.headers.get('User-Agent'));
   if (device === 'android') return goTo(PLAY_URL);
-  const store = appStoreUrl(env);
-  if (device === 'ios' && store) return goTo(store);
+  const iphone = iphoneTarget(env);
+  if (device === 'ios' && iphone) return goTo(iphone);
   // html_handling serves /get-app.html at /get-app. Never a "not modified": the page differs by phone.
   const ask = new Request(new URL('/get-app', request.url), { headers: { Accept: 'text/html' } });
   const page = await env.ASSETS.fetch(ask);

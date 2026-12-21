@@ -101,8 +101,8 @@
   // (deploy/hq/r2s3.js). OFF until all four are set: vars BACKUP_R2_ACCOUNT (the second account's id) and
   // BACKUP_R2_BUCKET ("mettleup-backups") in "vars" above, and secrets BACKUP_R2_KEY_ID + BACKUP_R2_SECRET (an R2 API
   // token made IN THE SECOND ACCOUNT, "Object Read & Write", that one bucket only). While off, copies stay in KV.
-  // Optional var BACKUP_STMT_LIMIT_MS: the HQ key's statement time limit in ms (the backup watch compares the copy's
-  // read time with it; 8000 when not set). Steps: docs/BACKUP-RESTORE.md "Second account".
+  // Optional var BACKUP_STMT_LIMIT_MS: the backup call's statement time limit in ms (the backup watch compares the
+  // copy's read time with it; 55000 when not set = migration 0169's own limit, F463). Steps: docs/BACKUP-RESTORE.md.
   // Billing step 3 (billing.js): a gym owner buys a MettleUp plan online; the payment company's webhook is
   // https://hq.mettleup.fit/billing/hook/razorpay (or /cashfree). OFF: var BILLING is not set. To switch on in
   // TEST mode: vars BILLING "test" and BILLING_PROVIDER "razorpay" | "cashfree", and the secrets

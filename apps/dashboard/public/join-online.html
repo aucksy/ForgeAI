@@ -167,7 +167,7 @@
         <label for="phone" data-t="mobile">Mobile number</label>
         <div class="phone"><span>+91</span><input id="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="98765 43210"></div>
         <div id="verify-box">
-          <p class="help" data-t="verifyWhy">We check that this number is yours. You send one WhatsApp message to MettleUp. It is free.</p>
+          <p class="help" data-t="verifyWhy">We verify that this number is yours. You send one WhatsApp message to MettleUp. It is free.</p>
           <div class="gap" style="height:10px"></div>
           <button class="btn ghost" type="button" id="verify" data-t="verify">Verify with WhatsApp</button>
         </div>
@@ -369,7 +369,7 @@
       photoTake: 'Take a photo', photoPick: 'Choose from gallery', photoSkip: 'Skip', photoRemove: 'Remove this photo',
       photoOnly: 'Only {gym} sees your photo.', photoDeleted: 'If you do not join, it is deleted in 30 days.',
       photoBad: 'We could not read this photo. Try another one, or tap "Skip".', sPhoto: 'Photo',
-      verifyWhy: 'We check that this number is yours. You send one WhatsApp message to MettleUp. It is free.',
+      verifyWhy: 'We verify that this number is yours. You send one WhatsApp message to MettleUp. It is free.',
       verify: 'Verify with WhatsApp',
       waHow: 'Tap the button below. WhatsApp opens with the message ready. Tap Send, then come back to this page.',
       waOpen: 'Open WhatsApp', waOpenAgain: 'Open WhatsApp again',
@@ -377,8 +377,8 @@
       waComputer: 'Scan this QR code with the phone that has WhatsApp for this number. WhatsApp opens with a message to MettleUp ready. Send the message, and your number is verified.',
       waQrLabel: 'QR code that opens WhatsApp with the message ready',
       waWaiting: 'Waiting for your WhatsApp message…',
-      waChecking: 'Checking your number… This takes a few seconds.',
-      waStillChecking: 'Still checking for your message…',
+      waChecking: 'Verifying your number… This takes a few seconds.',
+      waStillChecking: 'Still waiting for your WhatsApp message…',
       waSlowTitle: 'We have not got your message yet',
       waSlowBody: 'In WhatsApp, make sure the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.',
       waSlowBodyComputer: 'On your phone, make sure the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.',
@@ -389,11 +389,11 @@
       too_many: 'Too many messages came from other numbers. Tap "Verify with WhatsApp" again.',
       TOO_SOON: 'Please wait a minute, then try again.',
       V_TOO_MANY: 'Too many tries for this number today. Please try again tomorrow.',
-      V_OFF: 'We cannot check numbers right now. Please try again later, or join at the gym desk.',
+      V_OFF: 'We cannot verify numbers right now. Please try again later, or join at the gym desk.',
       gender: 'Gender (you can skip this)', male: 'Male', female: 'Female', other: 'Other',
       next: 'Next', back: 'Back',
       BAD_NAME: 'Type your full name.', BAD_PHONE: 'Type a 10-digit mobile number.',
-      NEED_CHECK: 'Check your number with WhatsApp first.',
+      NEED_CHECK: 'Verify your number with WhatsApp first.',
       pickPlan: 'Pick a plan', months1: '1 month', monthsN: '{n} months', days1: '1 day', daysN: '{n} days',
       feeLine: '+ {fee} joining fee',
       startDate: 'Start date', startHelp: 'From today up to {last}.',
@@ -430,7 +430,7 @@
       // R-946 G5 feel review (10 Dec 2026): no answer came back, so the join may have reached the gym; sending again is
       // safe (same once id). Owner-approved words (9 Dec 2026, help boxes).
       NOT_CONFIRMED: 'We could not confirm this was sent. Try again.',
-      PROOF_AGAIN: 'Please check your number with WhatsApp again.',
+      PROOF_AGAIN: 'Please verify your number with WhatsApp again.',
       PLAN_CHANGED: 'The gym changed its plans. Please pick a plan again.',
       pageTitle: 'Become a member of {gym}',
       backToPage: 'Back to the page of {gym}',
@@ -480,7 +480,7 @@
       photoTake: 'फ़ोटो खींचें', photoPick: 'गैलरी से चुनें', photoSkip: 'छोड़ें', photoRemove: 'यह फ़ोटो हटाएँ',
       photoOnly: 'आपकी फ़ोटो सिर्फ़ {gym} देखेगा।', photoDeleted: 'अगर आप जॉइन नहीं करते, तो 30 दिन में यह फ़ोटो मिटा दी जाती है।',
       photoBad: 'यह फ़ोटो खुल नहीं पाई। कोई दूसरी फ़ोटो चुनें, या "छोड़ें" दबाएँ।', sPhoto: 'फ़ोटो',
-      verifyWhy: 'हम जाँचते हैं कि यह नंबर आपका ही है। आप MettleUp को एक WhatsApp मैसेज भेजेंगे। इसका कोई पैसा नहीं लगता।',
+      verifyWhy: 'हम वेरिफ़ाई करते हैं कि यह नंबर आपका ही है। आप MettleUp को एक WhatsApp मैसेज भेजेंगे। इसका कोई पैसा नहीं लगता।',
       verify: 'WhatsApp से वेरिफ़ाई करें',
       waHow: 'नीचे बटन दबाएँ। WhatsApp में मैसेज तैयार मिलेगा। Send दबाएँ, फिर इस पेज पर वापस आएँ।',
       waOpen: 'WhatsApp खोलें', waOpenAgain: 'WhatsApp फिर से खोलें',
@@ -488,7 +488,7 @@
       waComputer: 'जिस फ़ोन में इस नंबर का WhatsApp है, उससे यह QR कोड स्कैन करें। WhatsApp में MettleUp को भेजने के लिए मैसेज तैयार मिलेगा। मैसेज भेजें, और आपका नंबर जाँच लिया जाएगा।',
       waQrLabel: 'QR कोड, जो मैसेज के साथ WhatsApp खोलता है',
       waWaiting: 'आपके WhatsApp मैसेज का इंतज़ार है…',
-      waChecking: 'आपका नंबर जाँचा जा रहा है… इसमें बस कुछ सेकंड लगते हैं।',
+      waChecking: 'आपका नंबर वेरिफ़ाई हो रहा है… इसमें बस कुछ सेकंड लगते हैं।',
       waStillChecking: 'हम अभी भी आपके मैसेज का इंतज़ार कर रहे हैं…',
       waSlowTitle: 'आपका मैसेज अभी तक नहीं मिला',
       waSlowBody: 'WhatsApp में देखें कि MettleUp को मैसेज गया या नहीं। अगर नहीं गया, तो “WhatsApp फिर से खोलें” दबाएँ और Send दबाएँ।',
@@ -500,7 +500,7 @@
       too_many: 'दूसरे नंबरों से बहुत मैसेज आए। "WhatsApp से वेरिफ़ाई करें" फिर से दबाएँ।',
       TOO_SOON: 'एक मिनट रुककर फिर कोशिश करें।',
       V_TOO_MANY: 'आज इस नंबर से बहुत बार कोशिश हो चुकी है। कल फिर कोशिश करें।',
-      V_OFF: 'अभी नंबर की जाँच नहीं हो पा रही है। थोड़ी देर बाद कोशिश करें, या जिम के काउंटर पर जॉइन करें।',
+      V_OFF: 'अभी नंबर वेरिफ़ाई नहीं हो पा रहे हैं। थोड़ी देर बाद कोशिश करें, या जिम के काउंटर पर जॉइन करें।',
       gender: 'लिंग (चाहें तो छोड़ दें)', male: 'पुरुष', female: 'महिला', other: 'अन्य',
       next: 'आगे', back: 'पीछे',
       BAD_NAME: 'अपना पूरा नाम लिखें।', BAD_PHONE: '10 अंकों का मोबाइल नंबर लिखें।',
@@ -845,7 +845,7 @@
     show('verify', true);
     if (waiting) {
       $('wa-open').href = 'https://wa.me/' + S.wa.waNumber + '?text=' + encodeURIComponent(S.wa.waText);
-      // R-658 (F292): back from WhatsApp, for 20 seconds: "Checking your number…", no how-to line and no button, so
+      // R-658 (F292): back from WhatsApp, for 20 seconds: "Verifying your number…", no how-to line and no button, so
       // nobody sends twice. Then, still no message: what to check and "Open WhatsApp again". The QR code stays.
       // A computer (the QR code shows) hides nothing: the member scans and sends from their phone. "Verify with
       // WhatsApp" hides too while checking: it starts a new code, and the message just sent would no longer count.
@@ -1087,7 +1087,7 @@
     goStep(step, false);
     if (!proofOk() && S.wa && S.wa.expiresAt > Date.now()) {
       // R-658 G6 (life event): a phone browser often reloads the page while the person is in WhatsApp. A check
-      // still waiting after a reload means they came back: "Checking your number…", never the send look again.
+      // still waiting after a reload means they came back: "Verifying your number…", never the send look again.
       if (S.waState === 'waiting') waCameBack();
       startPolling();
     }
@@ -1360,7 +1360,7 @@
       .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
       .then(function (a) {
         if (!a || a.ok !== true || !/^[6-9]\d{9}$/.test(String(a.phone || '')) || typeof a.proof !== 'string') {
-          console.warn('[join] the app link did not work (' + (a && a.error ? a.error : 'no answer') + '): the WhatsApp check is used');
+          console.warn('[join] the app link did not work (' + (a && a.error ? a.error : 'no answer') + '): the WhatsApp verification is used');
           return;
         }
         // A new request from the app: start it fresh in this tab.
@@ -1372,7 +1372,7 @@
         save();
         if (started && gym) render(gym);
       })
-      .catch(function (e) { console.warn('[join] the app link could not be checked; the WhatsApp check is used', e && e.message); });
+      .catch(function (e) { console.warn('[join] the app link could not be read; the WhatsApp verification is used', e && e.message); });
     // Never more than 8 seconds of an empty page.
     return Promise.race([ask, new Promise(function (res) { setTimeout(res, 8000); })]);
   }

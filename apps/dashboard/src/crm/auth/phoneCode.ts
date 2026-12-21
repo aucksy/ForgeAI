@@ -65,7 +65,7 @@ export function phoneCodeWords(err: unknown): string {
     case 'NOT_AVAILABLE':
       return 'Codes on WhatsApp are not working right now. Please try again later.';
     case 'SEND_FAILED':
-      return 'We could not send the code on WhatsApp. Check the number is on WhatsApp, then try again.';
+      return 'We could not send the code on WhatsApp. Make sure the number is on WhatsApp, then try again.';
     case 'WRONG_CODE': {
       const left = err.triesLeft;
       if (!left) return 'That code is wrong or has expired. Ask for a new code.';

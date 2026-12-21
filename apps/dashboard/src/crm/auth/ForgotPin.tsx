@@ -36,7 +36,7 @@ export function usePhoneCodeMode(): PhoneCodeMode {
       .then((v) => {
         if (live) setMode(v);
       })
-      .catch((e: unknown) => console.warn('[phone-code] status check failed', e));
+      .catch((e: unknown) => console.warn('[phone-code] status read failed', e));
     return () => {
       live = false;
     };
@@ -267,7 +267,7 @@ function ForgotPinInbound({ startPhone, onBack }: { startPhone: string; onBack: 
         />
       ) : (
         <>
-          <p style={note}>{t('First we check that this mobile number is yours. You send us one WhatsApp message. It is free.')}</p>
+          <p style={note}>{t('First we verify that this mobile number is yours. You send us one WhatsApp message. It is free.')}</p>
           <TextField label={t('Your mobile number')} prefix="+91" inputMode="tel" autoComplete="tel-national" value={phone} onChange={(v) => setPhone(mobileInput(phone, v))} placeholder="98290 12345" />
           <BotTrap value={trap} onChange={setTrap} />
         </>

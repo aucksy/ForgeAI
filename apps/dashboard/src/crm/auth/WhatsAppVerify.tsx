@@ -37,7 +37,7 @@ export const POLL_MS = 2500;
 
 /**
  * R-448 (owner, 10 Nov 2026): after Send in WhatsApp nothing happened there (Meta refuses our reply while 131042
- * lasts) and the spinner here was out of sight. So: coming back to this page says "Checking your message…" for
+ * lasts) and the spinner here was out of sight. So: coming back to this page says "Verifying your number…" for
  * CHECK_MS, then, if the message has still not arrived, a calm line on what to do.
  */
 export const CHECK_MS = 20_000;
@@ -55,12 +55,12 @@ export function waitPhase(backAt: number | null, now: number): WaitPhase {
  * (apps/mobile/src/onboarding/waCheckPhase.ts WA_CHECK_WORDS). Hinglish in lang/hinglish.ts.
  */
 export const WAIT_WORDS = {
-  checkingTitle: 'Checking your number…',
+  checkingTitle: 'Verifying your number…',
   checkingBody: 'This takes a few seconds.',
-  checkingDesk: 'Checking your number… The code works for {time} more minutes.',
+  checkingDesk: 'Verifying your number… The code works for {time} more minutes.',
   /** The slow look's status line: never "Waiting…" next to "We have not got your message yet". */
-  stillChecking: 'Still checking for your message…',
-  stillCheckingDesk: 'Still checking for your message. The code works for {time} more minutes.',
+  stillChecking: 'Still waiting for your WhatsApp message…',
+  stillCheckingDesk: 'Still waiting for your WhatsApp message. The code works for {time} more minutes.',
   slowTitle: 'We have not got your message yet',
   slowNotePhone: 'In WhatsApp, make sure the message to MettleUp was sent. If it was not, tap “Open WhatsApp again” and tap Send.',
   slowNoteDesk: 'On your phone, make sure the message to MettleUp was sent in WhatsApp. If it was not, scan the code again and tap Send.',
@@ -105,7 +105,7 @@ export function inboundWords(err: unknown): string {
       case 'TOO_MANY':
         return t('Too many tries for this number. Wait an hour, then try again.');
       case 'NOT_AVAILABLE':
-        return t('Checking by WhatsApp is not working right now. Please try again later.');
+        return t('Verifying by WhatsApp is not working right now. Please try again later.');
       default:
         break;
     }
@@ -194,7 +194,7 @@ export function WhatsAppSteps() {
       <div style={{ ...small, fontWeight: 600, color: color.ink }}>{t('What happens')}</div>
       <div style={small}>{t('1. WhatsApp opens with a message ready to send.')}</div>
       <div style={small}>{t('2. Tap Send. Do not change the message.')}</div>
-      <div style={small}>{t('3. Come back here. We check it in a few seconds.')}</div>
+      <div style={small}>{t('3. Come back here. We verify it in a few seconds.')}</div>
     </div>
   );
 }
@@ -212,7 +212,7 @@ export function NumberChecked({ ten }: { ten: string }) {
         <path d="M8 12.5l2.7 2.7L16 9.8" />
       </svg>
       <div style={{ display: 'grid', gap: 2 }}>
-        <span style={{ fontFamily: font.body, fontSize: 15, fontWeight: 700, color: color.ink }}>{t('Number checked')}</span>
+        <span style={{ fontFamily: font.body, fontSize: 15, fontWeight: 700, color: color.ink }}>{t('Number verified')}</span>
         <span style={small}>{t('{phone} is yours.', { phone: `+91 ${formatMobile(ten)}` })}</span>
       </div>
     </div>
@@ -232,7 +232,7 @@ export function problemWords(status: InboundStatus, offline: boolean, ten: strin
   if (status.state === 'wrong_number') return t('We got your message from a different number. Send it from the WhatsApp on {phone}.', { phone: `+91 ${formatMobile(ten)}` });
   if (status.state === 'expired') return t('This code has run out. Tap "Verify with WhatsApp" to get a new one.');
   if (status.state === 'too_many') return t('Too many tries for this number. Wait an hour, then try again.');
-  if (offline) return t('Can’t reach the internet. We keep checking when it is back.');
+  if (offline) return t('Can’t reach the internet. We keep trying when it is back.');
   if (status.hint === 'no_code') return t('We could not find the code in your message. Tap "Open WhatsApp again" and send it without changes.');
   return null;
 }
@@ -262,7 +262,7 @@ export function WhatsAppWaiting({
   const [status, setStatus] = useState<InboundStatus>({ state: 'waiting' });
   const [offline, setOffline] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  // R-448: when the person came back from WhatsApp (or their phone's camera), for "Checking your number…".
+  // R-448: when the person came back from WhatsApp (or their phone's camera), for "Verifying your number…".
   const [backAt, setBackAt] = useState<number | null>(null);
   const verified = useRef(onVerified);
   useEffect(() => {
@@ -298,7 +298,7 @@ export function WhatsAppWaiting({
         if (s.state === 'verified') {
           finished = true;
           if (s.proof) {
-            console.info('[phone-inbound] number checked');
+            console.info('[phone-inbound] number verified');
             verified.current(s.proof);
           } else {
             // The proof went out already (another tab?): start again.
@@ -318,7 +318,7 @@ export function WhatsAppWaiting({
       schedule();
     };
     // Back from WhatsApp: ask at once. Hidden: no asking (the timer is not set again).
-    // R-448: a return after the page was hidden or lost focus also shows "Checking your number…" (R-658 words).
+    // R-448: a return after the page was hidden or lost focus also shows "Verifying your number…" (R-658 words).
     let away = false;
     const leave = () => {
       away = true;
@@ -330,7 +330,7 @@ export function WhatsAppWaiting({
       }
       if (away && !finished) {
         away = false;
-        console.info('[phone-inbound] back on the page: checking the message');
+        console.info('[phone-inbound] back on the page: verifying the message');
         setBackAt(Date.now());
       }
       stop();

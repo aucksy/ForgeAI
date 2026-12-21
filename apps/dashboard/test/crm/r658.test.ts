@@ -25,7 +25,7 @@ describe('what each phase of the WhatsApp check draws', () => {
     expect(waitLook(waitPhase(1_000, 21_000))).toEqual({ title: 'slow', messageBox: true, statusLine: 'still', slowNote: true, openButton: true, startAgain: true });
     // Feel review (G5): the slow look never says "Waiting…" next to "We have not got your message yet".
     expect(waitLook('slow', false).statusLine).toBe('still');
-    expect(WAIT_WORDS.stillChecking).toBe('Still checking for your message…');
+    expect(WAIT_WORDS.stillChecking).toBe('Still waiting for your WhatsApp message…');
   });
 
   it('on a computer (QR code) nothing is hidden: the person still needs the code; only the lines change', () => {
@@ -49,7 +49,7 @@ describe('what each phase of the WhatsApp check draws', () => {
 
 describe('the words (member-words) and their Hinglish copies', () => {
   it('checking: the same words as the phone app', () => {
-    expect(WAIT_WORDS.checkingTitle).toBe('Checking your number…');
+    expect(WAIT_WORDS.checkingTitle).toBe('Verifying your number…');
     expect(WAIT_WORDS.checkingBody).toBe('This takes a few seconds.');
   });
 
@@ -70,7 +70,7 @@ describe('the online join page (join-online.html) has the same phases', () => {
 
   it('the new lines exist in English and in Hindi', () => {
     for (const key of ['waChecking', 'waSlowTitle', 'waSlowBody', 'waSlowBodyComputer', 'waStillChecking']) expect(page.split(`${key}: '`).length - 1, key).toBe(2);
-    expect(page).toContain("waChecking: 'Checking your number… This takes a few seconds.'");
+    expect(page).toContain("waChecking: 'Verifying your number… This takes a few seconds.'");
     expect(page).toContain("waSlowTitle: 'We have not got your message yet'");
   });
 

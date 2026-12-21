@@ -4,6 +4,11 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 21 Dec 2026: F463 backup fix refused once by the card check (owner's other app; row by the testing chat)
+- Red CI 50822210845 on land/f463-backup-in-time (7e07f5ac6), about 12 min; fault row TF-206 (PROCESS, card-paperwork). No app bug.
+- Cause: the push came from the owner's other app, whose copy does not run this repo's pre-push hooks, so the card check did not run before the push; the subject named F463 but no R-<n>.
+- Fix: R-1122 named in the subject (2939d1833). Fix to the stage: the pre-push card check on app-file pushes (in land/tf-batch-21dec); a copy without the hooks still needs its own fix (owed, R-1099).
+
 ## 21 Dec 2026: combined test app (1a + 1b + F438), build-1b chat (R-1082)
 - Red CI 50672174237 (TF-188, PROCESS): my F438 merge took F438's whole GATE_PARTS line and brought back 'utour'
   (removed by 1a); 1a's test caught it. About 15 min of CI, no owner time. Fix 1c0b9d416. Stage fix: when a merge takes one
@@ -17,8 +22,24 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - Red CI 50737687408 (TF-194, PROCESS, same family): the partial land took the 19 Dec notice without the app tick
   version that moves with it (task 3.7) and without the "Old tests read" line. About 20 min of CI, no owner time.
   Fix 80956a229 (both dated 21 Dec, the deploy day).
+- 1b panel land, robot clash (PROCESS, about 1 h, owner waiting for the panel): CI 50774526723 was green at 11:35 UTC,
+  but sweep 50800641694 (12:31) stopped on a CONFLICT in docs/qa/test-faults.jsonl between the robot's own lock-id
+  commits on the branch and on main. I rebased by hand (fcbe2e8b1). Family fix by the testing chat: the fault log
+  merges row by row in the robot's rebase (land/faultlog-merge 722246c2e).
 - Lab and iPhone runs: lab runs 50655215015 and 50672288770 and iPhone 50655245448 passed. Real bug found by the
   proof check, not by him: on Android the desk-ask card lost its first words after the notification question (fixed 73a6fe7ff).
+- Red partial run 50812457897 (PROCESS, about 32 cloud minutes, no owner time): to learn if F444's UATGT red also
+  happens on main, I started qa_dispatch.py --only uatgt. 'uatgt' is a step inside the 'uat' part, not a part, so the
+  phone job ran nothing and went red ('UNKNOWN PART'); its retry was cancelled. The answer came free from old runs:
+  gym talk passed on main (50694557458, 01:33 UTC), on main + 1b panel (50742143291, 07:35 UTC) and on the combined
+  1a + 1b app (50655137858). Family fix asked of the testing chat: qa_dispatch.py refuses a name run-device-qa.sh
+  does not know, and says which part holds a step.
+- F438 runs cancelled as 'stuck' (PROCESS, about 3.5 h of cloud on 2 runs, no owner time): try-out 50747989840 and
+  partial run 50792008938 on lab/f438-routines-first were cancelled at about 15:30 UTC, because 'Run the workout QA
+  on an emulator' had run 3.5 h. They were not stuck: parts finished every few minutes until 15:27-15:28 (part log
+  times in the qa-out zips); the last steps (ulookd, uatr917a) had started 2-3 min before the cancel, and their last
+  pictures show normal screens. Stage fix: judge 'stuck' by the newest part's finish time (the part-*.log times or
+  timeline.txt), never by the step's age.
 
 ## 21 Dec 2026: cloud slots full; journeys first, testing chat (R-1099)
 - Stuck runs: all 40 cloud job slots were full and phone rounds waited about 3 hours for a slot. Owner order: F438 and

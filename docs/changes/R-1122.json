@@ -1,0 +1,80 @@
+{
+  "id": "R-1122",
+  "title": "The nightly backup works again: its own 55 s limit, a one-pass copy, and the database's reason in the log (F463)",
+  "lane": "full",
+  "family": "Nightly whole-database jobs called through the Data API inherit the HQ key's 8 s limit: the backup copy (rewritten once per table, slow at real size) went over it on 18 Dec 2026; the keep-for clean-up's own 120 s never applied (set from inside the call)",
+  "findings": [
+    "openspec/changes/f463-backup-in-time",
+    "F463",
+    "GitHub issue #1 Outage: Nightly backup not answering"
+  ],
+  "approved_by": "\"Project: MettleUp (GitHub repo aucksy/ForgeAI). Fix one serious bug: the nightly backup.\" (owner, 21 Dec 2026, this chat's brief; the live database change and the HQ deploy each wait for a separate yes naming them)",
+  "status": "active",
+  "session_id": "opencode-f463-backup-2026-12-21",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/ci.yml",
+    "deploy/hq/backup.js",
+    "deploy/hq/backup.test.mjs",
+    "deploy/hq/backupWatch.js",
+    "deploy/hq/backupWatch.test.mjs",
+    "deploy/hq/wrangler.jsonc",
+    "docs/BACKUP-RESTORE.md",
+    "docs/OWNER-INBOX.md",
+    "docs/changes/R-1122.json",
+    "docs/system-map/features.json",
+    "openspec/changes/f463-backup-in-time/proposal.md",
+    "openspec/changes/f463-backup-in-time/design.md",
+    "openspec/changes/f463-backup-in-time/review.md",
+    "openspec/changes/f463-backup-in-time/tasks.md",
+    "openspec/changes/f463-backup-in-time/specs/nightly-backup/spec.md",
+    "scripts/backup/ci_timeout_check.sh",
+    "supabase/migrations/0169_backup_in_time.sql",
+    "supabase/tests/0169_backup_in_time.sql"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "server only: the gym database and the HQ Worker; no app code",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Mentor view: the backup call and the keep-for clean-up (same 8 s cause) both get their own 55 s; the copy built in one pass"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/f463-backup-in-time/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md (goldfish-critic 21 Dec 2026: 1 serious, 5 A, 12 B, 3 C; all answered)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "Tests that fail before the fix: supabase/tests/0169_backup_in_time.sql checks 1a, 1c, 3a and 5 fail on 0135 (no own limit, per-table rewrite, no speed gain); deploy/hq/backup.test.mjs F463 tests fail on main (no dbWhy, error only 'gym server answered 500'; run on the laptop 21 Dec with main's backup.js: 'does not provide an export named dbWhy'); scripts/backup/ci_timeout_check.sh step 4 fails without 0169 (the real backup call is stopped at the role's limit, as the plain twin was: HTTP 500 57014 after 2.01 s in CI 50822210845)."
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Landed on main 951297683 (robot, 21 Dec 2026 15:09 UTC); CI 50827286969 green on every job (database: 0169 RESULT PASS 16 checks, build 0135 1010 ms vs 0169 187 ms; time check RESULT PASS; restore drill identical; HQ Worker tests green)."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Fresh reviewer (OpenCode subagent ses_d66c93516ffexJ8L264IENdFt3, 21 Dec 2026) of landed 951297683: no serious find, no A; 'safe to deploy deploy/hq as it is'. B1 (assert /backup/status after a failed night with error text) and B2 (live hoist proof = the first good 03:00 run) go to tasks 5.3 and a follow-up; C1-C5 noted (C3: 0169 header still says NOT APPLIED LIVE; old migrations are not edited, live-db-changes.txt is the record)."
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "CI 50822210845 / 50827286969 database job on a real local Supabase Data API: plain 3 s call HTTP 500 57014 after 2.01 s, own-limit twin HTTP 200 after 3.00 s, real hq_backup_snapshot held 3 s by a lock HTTP 200 whole copy. Live: Supabase Postgres log 20 Dec 21:30:25 UTC 'canceling statement due to statement timeout' on the Data API call of hq_backup_snapshot (cause); 0169 applied live 21 Dec 2026 20:53 IST, catalog read 15:24 UTC: statement_timeout=55s on hq_backup_snapshot and hq_keep_rules_run, _hq_backup_build one-pass. The first live night (21 Dec 21:30 UTC) is read in task 5.3."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

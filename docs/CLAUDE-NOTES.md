@@ -7,6 +7,31 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## State (iPhone store review side chat, 21 Dec 2026 evening) - read before saying we never discussed something
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Task from the launch-blockers chat (local_99a603a3): plan F464 parts 1-3 + T155 (+ F356 added); STOP at the owner
+  summary, send it to that chat. Build only after his named yes, in a fresh build chat. No cloud run before the
+  testing chat's GO (place: after F438 lands).
+- Done: change openspec/changes/ios-store-review (proposal + owner summary, design, 3 specs, tasks); words final via
+  member-words + Gemini; tracker T55 -> Done, T155/F464/F356 notes. Hand-over note in the shared notes folder.
+- Running: goldfish-critic review. goldfish-promises done: 13 finds to fix (under-18 "Sign in once" path skips the
+  Apple step; review number can become a phone account via signInWithProof when signed out; privacy line "no Apple
+  key" false; promise lines must be conditional; data-flows rows; no help article for delete; listing edits).
+- Next: fix all finds, save review.md, Gate "Critic review", commit docs to main, send the summary, stop.
+
+## State (main chat 921653ba, 21 Dec 2026 ~16:30 IST) - read before saying we never discussed something
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Test app sent 21 Dec 03:32 IST (run 50680238087, 54230fa65, 1a+1b+F438 plan B). Known: old kg-lifted checks (TF-189), narrow split-screen Keep going, "Verify later" -> kg/lb detour, body-part buttons cut ~25dp sometimes, 2 look fixes. All fixed for the NEXT Preview (1b merges 1a 24f0c3489 + iPhone offline fix + F438 next).
+- His yes 21 Dec: "Yes do it. We have 0 live users so no risk... remember this" = 1b admin part live on the real panel (all gyms, no ADMIN_NEWS line, main panel work since 16 Dec). 1b chat: land/r1082-panel CI green; robot phone round iPhone red on TF-191 (not 1b); Android running. Then deploy gate + wrangler deploy + live read as Crispy Curves (1b steps + click-through Today/Members/Plans/Check-ins/Staff/Settings). Then tell him to start his QR test (member: scan, verify with WhatsApp, Ask the desk; admin: notification tap, add member).
+- HARD rule saved 21 Dec ("Hard rule"): preview-comes-with-admin-live (CLAUDE.md step 6, main 6d8e064ea). Machine check preview_admin_live.py by the testing chat (land/preview-admin-live f79441b78). docs/qa/live-db-changes.txt holds 0167/0168.
+- This week only (his words "only for this week"): no stop at 90% weekly usage; work until the limit. Weekly 82% at 16:30 IST.
+- F444 build started 21 Dec as the test-framework PILOT (session local_b71bc4e5); reports every test issue to the testing chat (local_16e560bc); sends pilot totals at the end. Needs his Apple key file later (after task 3.4 "Pick a file").
+- F350 (wrong PREVIOUS, 2024 workout) moved to Planned for the next release (R-1108); its fix starts by reading his real history (his yes).
+- Archive: none yet; plan chat after 1a lands.
+- Update 21 Dec ~19:05 IST: 1b panel LIVE 13:31 UTC (main 8432fa5fd, tag deploy-panel-20261221T133101Z). 1b chat now does live checks as Crispy Curves + 6-page click-through, then uatgt on main. Then tell him to start his QR test.
+- His words 21 Dec: "We want to prioritize to release the onboarding + workout journeys first so I can launch the app.. so everything else takes second priority". F444 (pilot done: ~910 cloud min, ~290 own + 305 inherited lost) lands AFTER 1b (main chat decision). Testing chat: try-out cap 8 jobs, 3 pilot lessons in 25 Dec batch; TF-191 iPhone fix + fault-log merge fix on land/.
+- Backlog finding (next release): "Could not send. Check your internet" shown for every server refusal (gymTalk.ts talkErrorWords, askTrainer.ts).
+
 ## State (main chat, 19 Dec 2026 night) - he is asleep, "take all decisions yourself"
 - Test app link sent (3d219bd2b, 14:55 UTC build): 33 PASS, 1 FAIL (1-routine card cut off at his settings), 11 untested, 2 need panel deploy. Faulty reds TF-167 (~10 min), TF-168 (~16 min), F438 lab 50490143107 (~11 min), all told to him.
 - His yes 19 Dec ~20:02 IST "Yes, merge it" (body-part card, 2 equal buttons). He then asked F438 for routines-section options and picked plan B (routines first, closed "Train by body part" card) in the F438 chat.
@@ -51,6 +76,39 @@ Chat compacts at 40% now; after it, read these notes before saying we never disc
   itself. 12a (try-out lane) is expected on main 20 Dec, 12b about 22 Dec. Each chat sends each faulty red to it in
   the same turn.
 - He said: the main chat decides; never pass other chats' questions or tasks to him. Designs = real cloud pictures (hard rule).
+
+## State (launch-check / managing chat local_639948dd, 21 Dec 2026 ~20:30 IST) - read before saying we never discussed something
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Role (his words 21 Dec): managing agent for launch fixes in nested chats; the faulty-tests chat (local_16e560bc) owns the order of every cloud run, land/ merge and deploy (its SLOT/GO rule; freeze on gate files until the launch release). Queue 14:20 UTC: tf191-qr-prompt, JOIN_PAY off, its test batch, 1a + 1b app, F438, F444, F396/F443, then pay-to-join-safe, first-day-fixes (after 1a), ios-store-blockers (after F438). F463 backup runs in his open-code app.
+- Nested chats: ios-store-blockers local_919b04cc (F464, T155, F356 added), pay-to-join-safe local_02670cd8 (slice 0 JOIN_PAY off = his "Yes, desk only" 19:40 IST), first-day-fixes local_f8f22b6b (plan ready on main: openspec/changes/first-day-fixes, owner summary + 2 questions waiting for his yes).
+- His decisions today: "Yes, desk only" (19:40). Sharing switches stay ON (F389, F241; his 5, 12 and 21 Dec words, now on the rows). Open asks: R-808 live (0143, 0145; my pick yes); first-day-fixes yes + Q1 A, Q2 A.
+- Old land/ branches: adm2-gym-details moved to hold/; 8 more refused by the R-1099 pre-push check, handed to the faulty-tests chat.
+
+## R-1122. F463 follow-ups: notes save, test-gym clean-up row - 21 Dec 2026
+- He said (21 Dec 2026, OpenCode F463 chat): "A" to "no notes-save add-on" (OpenCode compacts at 30% for chats opened in D:\Apps; I save a resume note at each milestone, and he can say "save notes" any time). Then "A" to "add the test-gym clean-up to the tracker now, fix it after the backup is proven": done as backlog row F467 (Planned).
+
+## R-1115. "Yes to all your recommendations" - 21 Dec 2026
+- He said (21 Dec 2026 20:35 IST): "Yes, 1A, 2A" (ios-store-review Gate, main 9ee6cfcfc), then "Yes to all your recommendations". The open recommendations it answered, each in the managing chat's message just before:
+  1. Pay to join (pay-to-join-safe): Q1 A (ship "See request" now; the online part with real payments), Q2 A (UPI-only gyms take desk payment only: "Pay by UPI app" and "I have paid" leave the join page for good: his yes to that removal), Q3 A (a quiet bell line "has not paid yet" after 30 minutes, no sound).
+  2. "R-808 live": migrations 0143 and 0145 (one account per phone number; fixes F409) go live; he clicks Run in the SQL editor.
+  3. The managing chat makes the "Sign in with Apple" key for com.mettleup.app in Apple Developer (simpleapps108 window); he drops the key file and Key ID into the "Add a key" box (APPLE_SIGNIN_KEY, APPLE_SIGNIN_KEY_ID).
+
+## Step in hand (managing chat local_639948dd, 21 Dec 2026 ~21:00 IST)
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- His words since the last save: "Yes, 1A, 2A" (ios-store-review Gate, main 9ee6cfcfc); "Yes to all your recommendations" (R-1115); "Signed in" (Apple Developer).
+- Done: Apple key made (Name "MettleUp Sign in with Apple", Key ID 7V3TY4H42H, Sign in with Apple, com.mettleup.app); file AuthKey_7V3TY4H42H.p8 in his Downloads; HE must drop it via the Add a key box as APPLE_SIGNIN_KEY + APPLE_SIGNIN_KEY_ID, and REVIEW_PHONE_CODE (6 digits he picks).
+- F463 landed on main b2d1e63e7 (15:09 UTC). Step 5.0(a) PASS: Supabase Postgres log 21 Dec 03:00:25 IST "canceling statement due to statement timeout" (57014), matches the HQ log at 03:00:26. Next: 5.0(b) PostgREST version >= 12.2 (Settings), then 5.1 load 0169 in the SQL editor (his personal Chrome, Browser 2) for HIS Run click, read-only proof, live-db-changes.txt line; then 5.2 HQ deploy (his yes given) from a fresh origin/main worktree; then R-808 (0143, 0145) the same way; 5.3 read /backup/status after 21:31 UTC.
+- Pay chat told his A,A,A (it pushes its plan + Gate). first-day wave 1 build chat local_77c480c1 is working.
+
+## R-1114. Owner yes "0169 live" for the F463 backup fix - 21 Dec 2026
+- He said (21 Dec 2026 20:24 IST): "Yes, 0169 live" = supabase/migrations/0169_backup_in_time.sql (branch land/f463-backup-in-time, built in his open-code app). Earlier the same evening: "Yes, both A" for first-day-fixes (Gate, main cc43637c1).
+- The managing chat (local_639948dd) runs the live steps 5.0-5.1 of openspec/changes/f463-backup-in-time/tasks.md after the branch lands on main. HQ deploy (5.2): his yes "Yes, HQ deploy too" (21 Dec 2026 20:32 IST), right after 0169 is live.
+- 21 Dec 2026 ~21:10 IST, OWNER DECIDED ("do it here"): the OpenCode F463 chat owns ALL of F463 from now on. 0169 is LIVE (he clicked Run 20:53 IST; catalog read recorded in docs/qa/live-db-changes.txt). The OpenCode chat also does the HQ deploy (5.2), tonight's check (5.3), the restore drill (5.4) and the issue. Other chats: do NOT apply 0169 again or deploy HQ for F463; read openspec/changes/f463-backup-in-time/tasks.md for status.
+
+## R-1113. Pay to join: desk only until the fix ships; launch-fix chats - 21 Dec 2026
+- He said (21 Dec 2026, 19:40 IST): "Yes, desk only" (answer to: switch off online payment at join until F429-F432 are fixed).
+- Before that (same evening): "act as the Managing agent and start fixing other issues in nested chats ... coordinate with the faulty tests chat ... no time wasted in Cloud runs". Done: chats ios-store-blockers (F464, T155), pay-to-join-safe (F429-F432), first-day-fixes (F394, I22, F420, G27, F465, R-850) started under the launch-check chat; plan only; every cloud run waits for the faulty-tests chat's go.
+- The switch-off goes to pay-to-join-safe as its first small step (JOIN_PAY off), deployed only after the 1b panel deploy, in the faulty-tests chat's order. The F463 backup fix runs in his open-code app.
 
 ## R-1108. Wrong PREVIOUS again (Machine Lat Pulldown, "17 Dec 2024", 105 kg): F350 to the next release - 21 Dec 2026
 - He said (picture, 21 Dec 2026): "Can you check if there is an backlog issue to fix this or we fixed this. I did this exercise on Dec 17, and I know I did not do 105KG. Can you check my database.. put this for fix for next release. This should not block current release. Fyi...I added this exercise during active workout session. This was reported already".
