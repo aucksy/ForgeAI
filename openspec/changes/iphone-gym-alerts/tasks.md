@@ -7,7 +7,7 @@ fix. Nothing heavy on this laptop: tests run in GitHub Actions.
 ## 0. Start
 
 - [x] 0.1 Check: Gate: proposal.md has "Owner yes" with his words; questions 1 and 2 answered. If question 1 is B or question 2 is B, stop and ask the main chat for the changed tasks. Proof: the Gate lines quoted in the card. **Done 21 Dec: Gate quotes "F444: all my picks" (18 Dec 2026 13:55 IST); Q1 A, Q2 A, Q3 B; in docs/changes/R-1098.json.**
-- [ ] 0.2 Check: 1b (desk-adds-missing-member) has landed on main. Fresh worktree of origin/main. Proof: the 1b merge commit on main. **Not true on 21 Dec: 1b is not on main. Built on 1b's branch (origin/build/r1097-desk) merged with main; landing waits for 1b or lands with it (main chat decides).**
+- [ ] 0.2 Check: 1b (desk-adds-missing-member) has landed on main. Fresh worktree of origin/main. Proof: the 1b merge commit on main. **Not true on 21 Dec: 1b is not on main. Built on 1b's branch (origin/build/r1097-desk) merged with main; landing waits for 1b or lands with it (main chat decides). 21 Dec decision (main chat): F444 lands AFTER 1b, not with it, so the launch release (1a+1b+F438) carries no F444 change he has not tested. Then: rebase onto main, land, run the whole Android set (4.1).**
 - [x] 0.3 Card `docs/changes/R-1098.json` (or the build row the main chat names) with the gates as the other cards. Proof: the card passes CI. **Done: docs/changes/R-1098.json; No Gaps card check ok in the push check; CI 50738644822 green (910f6a7b2); red first 50722141749.**
 
 ## 1. Gym server (deploy/hq)
