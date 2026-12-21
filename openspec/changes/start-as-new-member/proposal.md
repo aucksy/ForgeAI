@@ -12,9 +12,10 @@ can test it as a completely fresh user with a fresh phone".
    test a "Welcome back" instead of a new member.
 2. One button does the gym part and the account part. The phone part stays one step on the phone (clear the app),
    because a server must never wipe a phone by remote.
-3. It deletes only an app account that was made for the test (made at most 1 day before the person first joined
-   Crispy Curves). An older account is kept, so your own account and a parent's real account are safe. It also keeps
-   any account used by gym staff, for MettleUp Plus, at a real gym or by another gym member.
+3. It deletes the person's app account, also an older one like a parent's (your choice, 17 Dec 2026, about 15:55
+   IST: asked "Should the reset also delete an older account like your parent's?", you picked "Yes, delete it": "I am testing on my mother or father's phone. They only have one account... I need to be able to use the same email address and be able to reset a member so I can use same email address to test the journey as a fresh member again."
+   0166 does this; it is not live until your yes naming it). It still keeps any account used by gym staff, for
+   MettleUp Plus, at a real gym or by another gym member.
 
 **What changes for you (Crispy Curves only).** On a member's page and on the "Joined in the app" card, a new button
 "Start as a new member" sits above "Remove test member". It asks first. Then it removes the person from the gym
@@ -27,19 +28,20 @@ parent's phone for each fresh test series, not the parent's own account.
   test gym."
 - Pop-up: "Start {name} again as a new member?" / "This removes {name} from this gym and deletes everything about them
   here, the same as "Remove test member". It also deletes their MettleUp app account and the workouts saved in it." /
-  "You cannot undo this." "We keep an app account that was made before they joined this gym, or that is also used at
-  a real gym, by gym staff, by another gym member or for MettleUp Plus. We tell you if that happens." / buttons "Keep
+  "You cannot undo this." "We keep an app account that is also used at a real gym, by gym staff, by another gym
+  member or for MettleUp Plus. We tell you if that happens." / buttons "Keep
   member" and "Start as new".
 - After: "{name} can start again as a new member. We deleted their MettleUp app account. Now clear the app on their
   phone. To clear the app on an Android phone, press and hold the app's icon, tap "App info", then "Storage", then
   "Clear storage" (some phones say "Clear data"). On an iPhone, delete the app and install it again."
-- If an account was kept: "You removed {name} from this gym. We kept their MettleUp app account, because it was made
-  before they joined this gym. To test as a new member on that phone, clear the app and sign in with a different
+- If an account was kept: "You removed {name} from this gym. We kept their MettleUp app account, because it is also used
+  by another gym member. To test as a new member on that phone, clear the app and sign in with a different
   account." (other reasons: "is also used by gym staff", "was used for MettleUp Plus", "is also used at a real gym",
   "is also used by another gym member"), then the same phone step.
 - If no account was found: "You removed {name} from this gym. We could not find a MettleUp app account to delete from
-  here. If they used the app on a test phone, open it there, go to Profile, then Your data, tap "Erase all data" and
-  choose "Delete my account"."
+  here. If they used the app on a test phone, open it there. Go to the "Profile" tab, tap "Settings" (the gear at the top
+  right), tap "Erase or start over" under "Your data", tap "Erase all data" and choose "Delete my account". (Build, 17 Dec
+  2026: the app's real path also has "Settings" and "Erase or start over"; tasks.md "Open from build".)"
 
 **Who sees what and the other side:** see design.md. Real gyms never see the button; the server refuses them too.
 
@@ -75,8 +77,8 @@ test.
 - Simpler way: a phone-side reset (the app wipes itself when told) would remove the last manual step, but it puts a
   remote wipe path into every member's app; one bug could erase real members' workouts. Not worth it for a test tool.
 - What not to build: no change to the member app, no button on real gyms, no reset of accounts found only by a number
-  typed on the list (it could be someone else's), no reset of an account older than the test.
-- Risk: deleting a real person's account. Guarded by the OLDER rule (only accounts made for the test), the keep rules,
+  typed on the list (it could be someone else's). (An account older than the test IS reset since 0166: owner, 17 Dec.)
+- Risk: deleting a real person's account. Guarded by the keep rules (the OLDER rule was dropped by the owner, 17 Dec 2026: 0166),
   the newest-phone-account rule, the test-gym-only check, the owner-only check, the confirm pop-up and the 7-day saved
   copy. The critic found this risk in the first plan (review.md); the plan now closes it.
 - Recommendation: build as planned, in the same batch as F408.
@@ -117,8 +119,9 @@ UAT pictures), docs (live-db.json, the 0151 header line, system map).
 
 - Lane: Full
 - Source: new work (F395, his ask 16 Dec 2026)
-- Chat: 44cff6d5-e187-467a-93ea-a8345c2ce441
+- Chat: 44cff6d5-e187-467a-93ea-a8345c2ce441 (plan); build chat af7fa1ce-91ce-44d6-8226-512781a3f133 (17 Dec 2026)
 - Preview: no: no member app change
 - Critic review: goldfish-critic, 17 Dec 2026: 1 serious + 4 A + 5 B + 4 C; every A and B fixed in the plan (review.md)
 - No new design: copies the approved R-915 board's button and pop-up; only words differ (owner summary)
-- Owner yes: "Yeah, do apply the database chain 0165 just to be extra sure and ensure this is only crispy curves." (17 Dec 2026 10:16, laptop clock; chat 44cff6d5). Names the live database change 0165 and the panel deploy after all checks; the plan adds the Crispy-Curves-only lock (design E14).
+- Owner yes: "Yeah, do apply the database chain 0165 just to be extra sure and ensure this is only crispy curves." (17 Dec 2026 10:16, laptop clock; chat 44cff6d5-e187-467a-93ea-a8345c2ce441). Names the live database change 0165 and the panel deploy after all checks; the plan adds the Crispy-Curves-only lock (design E14).
+- Owner yes (0166): "Yes, apply it" (17 Dec 2026, relayed by the planning chat local_7ede1a78), answering "Put the new database change live? It lets the reset also delete older accounts, like your parent's, for Crispy Curves only." Names the live database change 0166; applied only after the practice-copy test passed (CI 50031802488: 0165 test RESULT PASS (41 checks)).

@@ -7,6 +7,9 @@
  * The server checks all of it again. Off while offline ("Needs internet") and while any row of this person still waits
  * to be sent from this computer (G2 A3). After removing: the panel's own payment rows go (Worker route, best effort),
  * the panel pulls, and Members opens with "You removed … completely."
+ *
+ * F395 (17 Dec 2026): "Start as a new member" sits above it, same rules and style. It also deletes the MettleUp app
+ * account made for the test (supabase 0165, Crispy Curves only); Members then shows startFreshDoneWords' line.
  */
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
@@ -18,10 +21,12 @@ import {
   removeErrorWords,
   removeWhoLine,
   REMOVE_TEST_WORDS as W,
+  START_FRESH_WORDS as F,
+  startFreshDoneWords,
   type WhoOther,
 } from '../logic/removeTestMember';
 import { payCall } from '../pay/payApi';
-import { removeTestMember, testGymStatus, type RemoveTarget } from '../shop/api';
+import { removeTestMember, startTestMemberFresh, testGymStatus, type RemoveTarget } from '../shop/api';
 import { useCrm } from '../store';
 import { Button, color, ErrorBanner, font, radius, Sheet, space } from './kit';
 import { useOffline } from './offlineContext';
@@ -52,7 +57,9 @@ function useTestGymStatus(key: string | null): boolean | null {
 
 // ------------------------------------------------------------------ the one-time line on Members, and a removal count
 
-let notice: string | null = null;
+// warn: F395 3.2 review (A3): a result that did not finish the job (an app account kept, or none found) gets the
+// panel's amber warning border (as MemberSheet and Attendance use), so it never looks like full success.
+let notice: { line: string; warn: boolean } | null = null;
 let removedCount = 0;
 const listeners = new Set<() => void>();
 const tell = () => listeners.forEach((l) => l());
@@ -70,19 +77,20 @@ export function useRemovedCount(): number {
 
 /** "You removed … completely." under the Members header, once; gone when the owner leaves Members. */
 export function RemovedNotice() {
-  const line = useSyncExternalStore(subscribe, () => notice);
+  const note = useSyncExternalStore(subscribe, () => notice);
   useEffect(
     () => () => {
       notice = null;
     },
     [],
   );
-  if (!line) return null;
+  if (!note) return null;
   return (
     <div
       role="status"
+      data-warn={note.warn ? 'true' : undefined}
       style={{
-        border: `1px solid ${color.border}`,
+        border: `1px solid ${note.warn ? color.warning : color.border}`,
         borderRadius: radius.md,
         padding: `${space.md}px ${space.lg}px`,
         marginBottom: space.lg,
@@ -91,7 +99,7 @@ export function RemovedNotice() {
         color: color.ink,
       }}
     >
-      {line}
+      {note.line}
     </div>
   );
 }
@@ -133,6 +141,7 @@ export function RemoveTestMemberButton({
   const { snapshot, refreshNow } = useCrm();
   const { offline, waitingIds } = useOffline();
   const [open, setOpen] = useState(false);
+  const [freshOpen, setFreshOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -152,15 +161,28 @@ export function RemoveTestMemberButton({
     setOpen(true);
   };
 
-  const confirm = async () => {
+  const startFresh = () => {
+    setError(blocked ? W.errSaving(name) : null);
+    setFreshOpen(true);
+  };
+
+  const confirm = async (fresh = false) => {
     if (busy) return;
     if (blocked) return setError(W.errSaving(name));
     setBusy(true);
     setError(null);
+    let done = W.done(name);
+    let warn = false;
     try {
-      await removeTestMember(key, target);
+      if (fresh) {
+        const ans = await startTestMemberFresh(key, target);
+        done = startFreshDoneWords(name, ans.accounts);
+        warn = ans.accounts.reset === 0 || ans.accounts.kept.length > 0;
+      } else {
+        await removeTestMember(key, target);
+      }
     } catch (e) {
-      console.warn('[remove-test-member] refused', e instanceof Error ? e.message : e);
+      console.warn(fresh ? '[start-as-new-member] refused' : '[remove-test-member] refused', e instanceof Error ? e.message : e);
       setError(removeErrorWords(e, name));
       setBusy(false);
       return;
@@ -173,13 +195,17 @@ export function RemoveTestMemberButton({
       console.warn('[remove-test-member] payment rows not cleared', e instanceof Error ? e.message : e);
     }
     await refreshNow().catch((e: unknown) => console.warn('[remove-test-member] refresh after removing', e));
-    notice = W.done(name);
+    notice = { line: done, warn };
     removedCount += 1;
     tell();
     setBusy(false);
     setOpen(false);
+    setFreshOpen(false);
     navigate('/members');
   };
+
+  // F395: "Start as a new member" is "Remove test member" with the server call that also resets the app account.
+  const confirmFresh = () => confirm(true);
 
   return (
     <div
@@ -191,6 +217,11 @@ export function RemoveTestMemberButton({
       }}
       onClick={(e) => e.stopPropagation()}
     >
+      <div style={{ marginBottom: space.sm }}>
+        <Button data-testid="start-as-new-member" full variant="ghost" tone="danger" needsInternet disabled={offline} onClick={startFresh}>
+          {F.button}
+        </Button>
+      </div>
       <Button data-testid="remove-test-member" full variant="ghost" tone="danger" needsInternet disabled={offline} onClick={start}>
         {W.button}
       </Button>
@@ -213,7 +244,7 @@ export function RemoveTestMemberButton({
                 tone="danger"
                 needsInternet
                 disabled={busy || offline || blocked}
-                onClick={confirm}
+                onClick={() => void confirm()}
               >
                 {busy ? W.removing : W.remove}
               </Button>
@@ -231,6 +262,41 @@ export function RemoveTestMemberButton({
           </p>
           <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
             <strong style={{ color: color.ink }}>{W.body2a}</strong> {W.body2b}
+          </p>
+        </Sheet>
+      )}
+      {freshOpen && (
+        <Sheet
+          title={F.title(name)}
+          onClose={() => (busy ? undefined : setFreshOpen(false))}
+          footer={
+            <>
+              <Button data-testid="start-as-new-member-keep" variant="ghost" disabled={busy} onClick={() => setFreshOpen(false)}>
+                {W.keep}
+              </Button>
+              <Button
+                data-testid="start-as-new-member-confirm"
+                tone="danger"
+                needsInternet
+                disabled={busy || offline || blocked}
+                onClick={() => void confirmFresh()}
+              >
+                {busy ? F.busy : F.confirm}
+              </Button>
+            </>
+          }
+        >
+          {error && <ErrorBanner>{error}</ErrorBanner>}
+          {whoLine && (
+            <p data-testid="start-as-new-member-who" style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>
+              {whoLine}
+            </p>
+          )}
+          <p style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+            {F.body1(name)}
+          </p>
+          <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+            <strong style={{ color: color.ink }}>{W.body2a}</strong> {F.body2b}
           </p>
         </Sheet>
       )}

@@ -11,136 +11,57 @@ Preview: no (no member app change), so this change goes straight to land/.
 
 ## 0. Change folder and card (app areas: openspec, docs)
 
-- [ ] 0.1 openspec: the first commit adds `openspec/changes/start-as-new-member/.openspec.yaml` (`schema: spec-driven`,
-  `created: 2026-12-17`). Proof: `git show --stat HEAD`.
-- [ ] 0.2 docs: `docs/changes/R-<n>.json` from `_TEMPLATE.json`, n = the lowest number above 1070 not used on
-  origin/main or any origin/land/* branch (and not the one preview-phone-builds took). Fields: title "Start as a new
-  member on the test gym"; lane "full"; family "TEST-RESET-ONE-BUTTON (F395)"; findings
-  ["openspec/changes/start-as-new-member", "F395"]; status "active"; session_id = your chat id; file_boundary = every
-  file your commits change; screens ["admin member page", "Joined in the app card"]; neighbour_screens ["Members
-  list"]; "iphone": {"machine_tag": "", "tag": "none", "why": "admin panel and database only; no app change",
-  "parity": "", "real_iphone": []}; G0 done "proposal.md Mentor view"; G1 done "design.md"; G2 done "review.md"; G3-G7
-  false with "" until proof. Proof: the card check step of the branch CI passes.
+- [x] 0.1 openspec: the first commit adds `openspec/changes/start-as-new-member/.openspec.yaml` (`schema: spec-driven`, `created: 2026-12-17`). Proof: `git show --stat HEAD`.
+- [ ] 0.2 docs: `docs/changes/R-<n>.json` from `_TEMPLATE.json`, n = the lowest number above 1070 not used on origin/main or any origin/land/* branch (and not the one preview-phone-builds took). Fields: title "Start as a new member on the test gym"; lane "full"; family "TEST-RESET-ONE-BUTTON (F395)"; findings ["openspec/changes/start-as-new-member", "F395"]; status "active"; session_id = your chat id; file_boundary = every file your commits change; screens ["admin member page", "Joined in the app card"]; neighbour_screens ["Members list"]; "iphone": {"machine_tag": "", "tag": "none", "why": "admin panel and database only; no app change", "parity": "", "real_iphone": []}; G0 done "proposal.md Mentor view"; G1 done "design.md"; G2 done "review.md"; G3-G7 false with "" until proof. Proof: the card check step of the branch CI passes.
 
 ## 1. Database (app area: supabase)
 
-- [ ] 1.1 supabase: new `supabase/migrations/0165_start_test_member_fresh.sql` = design.md Appendix A exactly (if
-  0165 exists on origin/main or any origin/land/* branch, use the next free number in the file name and its first
-  line). Proof: task 1.2.
-- [ ] 1.2 supabase: new `supabase/tests/0165_start_test_member_fresh.sql`, built like
-  `supabase/tests/0132_remove_test_member.sql` (same pg_temp helper style, made-up people only, ends with
-  "RESULT PASS (n checks)" or "RESULT FAIL: ..."). Fixtures: the test gym (owner_test_gym set with
-  `set_config('mettleup.gym_mark','on',true)` as 0132's test does) WITH gym_id
-  '7990a942-57f3-4154-bbaf-935bab0aa342' (design E14), a second test gym with any other id, a real gym, a demo gym (is_demo true, set the way
-  0120's test or 0132's test marks gyms), an owner key and a staff session key for the test gym. Unless a check says
-  otherwise, an account's auth.users.created_at is now() (made for the test). Checks, one label each:
-  c1 real gym -> NOT_TEST_GYM and no row changed;
-  c1b the second test gym (owner_test_gym true, not Crispy Curves' id), its owner key and a member with a reset-able
-  account -> NOT_TEST_GYM, the member and the account still there;
-  c2 staff key -> OWNER_ONLY;
-  c3 app member with a gym_member_signins link to a plain auth user (Google-like e-mail) with member_items rows ->
-  gym_members row gone, auth user gone, member_items gone, member_copy_trash rows for that id, answer
-  accounts.reset = 1 and kept = [];
-  c4 an app member whose proven number (phone_checked_at set) has ONE phone sign-in auth user (email
-  m-<code>@phone.mettleup.fit, raw_app_meta_data via 'phone', code by 0132's formula) -> that user gone;
-  c5 profiles role 'owner' -> kept ['STAFF'], user and member_items still there;
-  c6 proven number equal to a live gym_staff phone -> kept ['STAFF'];
-  c7 plus_purchases row -> kept ['PLUS'];
-  c8 a gym_member_signins row of the same user at the real gym -> kept ['REAL_GYM'];
-  c8b proven number checked at the real gym -> kept ['REAL_GYM'];
-  c9 list-only person with a typed number that has a phone sign-in account -> reset 0, that account still there;
-  c10 another member (and her account) untouched;
-  c11 a call with an unknown list id -> NOT_FOUND and no account deleted;
-  c12 the hq_audit row 'start_test_member_fresh' has detail.target = the id passed, and its text holds no '@', no
-  made-up name and no made-up number of the fixtures;
-  c13 after c3, a new auth user with the same e-mail has no member_items and no profile;
-  c15 a Google-like account with created_at = now() - 30 days, linked to an app member who joined now -> kept
-  ['OLDER'], user and member_items still there;
-  c16 a proven number with two phone accounts, m-<code>@... (created_at now() - 200 days) and m-<code>-1@...
-  (created_at now()) -> only m-<code>-1 gone; m-<code> still there; answer reset 1, kept [];
-  c17 one auth user linked (gym_member_signins) to two app members of the test gym; start one fresh -> kept
-  ['OTHER_MEMBER'], user still there, the other member untouched;
-  c18 after c3's call, the same call again -> answer equal to c3's plus again = true, nothing else deleted (count
-  auth users before and after);
-  c19 with `set_config('request.jwt.claims', json_build_object('sub', <owner uid>)::text, true)` and a plus_purchases
-  row for that owner uid, reset an account that has NO member_items -> the owner's plus_purchases row still there;
-  c20 the found account also has a gym_member_signins link to a member of the demo gym only -> reset (not kept).
-  Proof: the database step of the branch CI prints "RESULT PASS"; on a commit holding only the test file (after the
-  0.1 commit), the same step fails because the function is missing (paste that line).
-- [ ] 1.3 supabase: the R-915 test `supabase/tests/0132_remove_test_member.sql` is untouched and still PASS in the
-  same CI run. Serves "still works: Remove test member".
-- [ ] 1.4 supabase: in `supabase/tests/security.sql`, in the `anon_ok` list, after the line
-  `'owner_test_gym_status','owner_remove_test_member','owner_test_removed_ids',` add the two lines
-  `    -- 0165 (F395): "Start as a new member" on the owner's TEST gym (checks the key itself via _owner_gym; owner only).`
-  and `    'owner_start_test_member_fresh',`. Proof: the security test step of the branch CI passes. Serves "still
-  works: the security test".
+- [ ] 1.1 supabase: new `supabase/migrations/0165_start_test_member_fresh.sql` = design.md Appendix A exactly (if 0165 exists on origin/main or any origin/land/* branch, use the next free number in the file name and its first line). Proof: task 1.2.
+- [ ] 1.2 supabase: new `supabase/tests/0165_start_test_member_fresh.sql`, built like `supabase/tests/0132_remove_test_member.sql` (same pg_temp helper style, made-up people only, ends with "RESULT PASS (n checks)" or "RESULT FAIL: ..."). Fixtures: the test gym (owner_test_gym set with `set_config('mettleup.gym_mark','on',true)` as 0132's test does) WITH gym_id '7990a942-57f3-4154-bbaf-935bab0aa342' (design E14), a second test gym with any other id, a real gym, a demo gym (is_demo true, set the way 0120's test or 0132's test marks gyms), an owner key and a staff session key for the test gym. Unless a check says otherwise, an account's auth.users.created_at is now() (made for the test). Checks, one label each: c1 real gym -> NOT_TEST_GYM and no row changed; c1b the second test gym (owner_test_gym true, not Crispy Curves' id), its owner key and a member with a reset-able account -> NOT_TEST_GYM, the member and the account still there; c2 staff key -> OWNER_ONLY; c3 app member with a gym_member_signins link to a plain auth user (Google-like e-mail) with member_items rows -> gym_members row gone, auth user gone, member_items gone, member_copy_trash rows for that id, answer accounts.reset = 1 and kept = []; c4 an app member whose proven number (phone_checked_at set) has ONE phone sign-in auth user (email m-<code>@phone.mettleup.fit, raw_app_meta_data via 'phone', code by 0132's formula) -> that user gone; c5 profiles role 'owner' -> kept ['STAFF'], user and member_items still there; c6 proven number equal to a live gym_staff phone -> kept ['STAFF']; c7 plus_purchases row -> kept ['PLUS']; c8 a gym_member_signins row of the same user at the real gym -> kept ['REAL_GYM']; c8b proven number checked at the real gym -> kept ['REAL_GYM']; c9 list-only person with a typed number that has a phone sign-in account -> reset 0, that account still there; c10 another member (and her account) untouched; c11 a call with an unknown list id -> NOT_FOUND and no account deleted; c12 the hq_audit row 'start_test_member_fresh' has detail.target = the id passed, and its text holds no '@', no made-up name and no made-up number of the fixtures; c13 after c3, a new auth user with the same e-mail has no member_items and no profile; c15 a Google-like account with created_at = now() - 30 days, linked to an app member who joined now -> kept ['OLDER'], user and member_items still there; c16 a proven number with two phone accounts, m-<code>@... (created_at now() - 200 days) and m-<code>-1@... (created_at now()) -> only m-<code>-1 gone; m-<code> still there; answer reset 1, kept []; c17 one auth user linked (gym_member_signins) to two app members of the test gym; start one fresh -> kept ['OTHER_MEMBER'], user still there, the other member untouched; c18 after c3's call, the same call again -> answer equal to c3's plus again = true, nothing else deleted (count auth users before and after); c19 with `set_config('request.jwt.claims', json_build_object('sub', <owner uid>)::text, true)` and a plus_purchases row for that owner uid, reset an account that has NO member_items -> the owner's plus_purchases row still there; c20 the found account also has a gym_member_signins link to a member of the demo gym only -> reset (not kept). Proof: the database step of the branch CI prints "RESULT PASS"; on a commit holding only the test file (after the 0.1 commit), the same step fails because the function is missing (paste that line).
+- [ ] 1.3 supabase: the R-915 test `supabase/tests/0132_remove_test_member.sql` is untouched and still PASS in the same CI run. Serves "still works: Remove test member".
+- [ ] 1.4 supabase: in `supabase/tests/security.sql`, in the `anon_ok` list, after the line `'owner_test_gym_status','owner_remove_test_member','owner_test_removed_ids',` add the two lines `    -- 0165 (F395): "Start as a new member" on the owner's TEST gym (checks the key itself via _owner_gym; owner only).` and `    'owner_start_test_member_fresh',`. Proof: the security test step of the branch CI passes. Serves "still works: the security test".
 
 ## 2. Admin panel (app area: apps/dashboard)
 
-- [ ] 2.1 apps/dashboard: `src/crm/logic/removeTestMember.ts` as design Appendix B (caption, START_FRESH_WORDS,
-  StartFreshKept, startFreshDoneWords). Before writing the noAccount line, run `git grep -n "Erase all data\|Delete my
-  account\|Your data" apps/mobile/src` and use the app's exact labels (design E7 note). Proof: task 2.6.
-- [ ] 2.2 apps/dashboard: `src/crm/shop/api.ts` adds StartFreshAnswer and startTestMemberFresh (Appendix B). Proof:
-  task 2.6.
-- [ ] 2.3 apps/dashboard: `src/crm/ui/RemoveTestMember.tsx` adds the button, pop-up and confirmFresh (Appendix B).
-  Proof: task 3.1 pictures.
-- [ ] 2.4 apps/dashboard: `src/crm/lang/hinglish.ts` twins (E7); `src/crm/demo/demoServer.ts` refusal case;
-  `src/crm/logic/whatsNew.ts` "Not listed" comment. Proof: task 2.6 and `git grep -n "This button only shows on your
-  test gym" apps/dashboard` prints nothing.
-- [ ] 2.5 apps/dashboard: update every test that names the old caption (search the old words in apps/dashboard/test
-  and apps/dashboard/e2e first) to the new words in the same commit.
-- [ ] 2.6 apps/dashboard: in `test/crm/removeTestMember.test.ts` add: startFreshDoneWords gives the done line (ending
-  with the phone step) for {reset 1, kept []}; the kept line with "because it is also used by gym staff" for
-  {reset 0, kept ['PLUS','STAFF']} (first reason by the fixed order); the mixed line with "deleted 1 of their" and
-  "because it was made before they joined this gym" for {reset 1, kept ['OLDER']}; the no-account line for
-  {reset 0, kept []}; an unknown code alone gives the no-account line; every line contains "{name}"'s value and no
-  "{"; Hinglish twins exist for every START_FRESH_WORDS line (the way the file tests R-915's twins); startTestMemberFresh's
-  parser reads again = true from a stored answer (the way the file or api tests parse removeTestMember). Proof: the
-  dashboard vitest step of the branch CI passes; the same tests fail before 2.1.
+- [ ] 2.1 apps/dashboard: `src/crm/logic/removeTestMember.ts` as design Appendix B (caption, START_FRESH_WORDS, StartFreshKept, startFreshDoneWords). Before writing the noAccount line, run `git grep -n "Erase all data\|Delete my account\|Your data" apps/mobile/src` and use the app's exact labels (design E7 note). Proof: task 2.6.
+- [ ] 2.2 apps/dashboard: `src/crm/shop/api.ts` adds StartFreshAnswer and startTestMemberFresh (Appendix B). Proof: task 2.6.
+- [ ] 2.3 apps/dashboard: `src/crm/ui/RemoveTestMember.tsx` adds the button, pop-up and confirmFresh (Appendix B). Proof: task 3.1 pictures.
+- [ ] 2.4 apps/dashboard: `src/crm/lang/hinglish.ts` twins (E7); `src/crm/demo/demoServer.ts` refusal case; `src/crm/logic/whatsNew.ts` "Not listed" comment. Proof: task 2.6 and `git grep -n "This button only shows on your test gym" apps/dashboard` prints nothing.
+- [ ] 2.5 apps/dashboard: update every test that names the old caption (search the old words in apps/dashboard/test and apps/dashboard/e2e first) to the new words in the same commit.
+- [ ] 2.6 apps/dashboard: in `test/crm/removeTestMember.test.ts` add: startFreshDoneWords gives the done line (ending with the phone step) for {reset 1, kept []}; the kept line with "because it is also used by gym staff" for {reset 0, kept ['PLUS','STAFF']} (first reason by the fixed order); the mixed line with "deleted 1 of their" and "because it was made before they joined this gym" for {reset 1, kept ['OLDER']}; the no-account line for {reset 0, kept []}; an unknown code alone gives the no-account line; every line contains "{name}"'s value and no "{"; Hinglish twins exist for every START_FRESH_WORDS line (the way the file tests R-915's twins); startTestMemberFresh's parser reads again = true from a stored answer (the way the file or api tests parse removeTestMember). Proof: the dashboard vitest step of the branch CI passes; the same tests fail before 2.1.
 
 ## 3. Pictures and UAT (app areas: apps/dashboard, docs)
 
-- [ ] 3.1 apps/dashboard: new `e2e/start-fresh-uat.spec.mjs`, built like `e2e/r916-app-member-uat.spec.mjs`: the
-  pretend server (`const server = await openApp(page)` then `await startOnlineGym(page)` from `./support.mjs`), a list
-  member added with `addMember` and an app member pushed into `server.appMembers` (r916's `appPerson` shape). Then
-  answer the test-gym calls with `page.route` (a page route wins over the pretend server's context routes):
-  `/\/rest\/v1\/rpc\/owner_test_gym_status/` -> `true`; `/\/rest\/v1\/rpc\/owner_test_removed_ids/` -> `[]`;
-  `/\/rest\/v1\/rpc\/owner_start_test_member_fresh/` -> `{ok: true, version: 1, removed: {appLinks: 1, records: 1,
-  alerts: 0, orders: 0}, accounts: <per run>}` for four runs: {reset 1, kept []}, {reset 0, kept ['STAFF']},
-  {reset 1, kept ['OLDER']}, {reset 0, kept []}. Also one run of "Remove test member" with
-  `/\/rest\/v1\/rpc\/owner_remove_test_member/` -> the same body without `accounts` (still works: Remove test member).
-  Pictures at 390 and 1280 px wide, light: member page with both buttons; the "Joined in the app" card with both
-  buttons; the pop-up; Members with each of the four lines; the pop-up in Hinglish. If the member page does not show
-  the buttons with these answers, read `canShowRemove` in the panel code and answer what it reads; if it still does
-  not show, write the reason under "Open from build" and stop. Proof: the run id and the picture files; read each
-  picture.
-- [ ] 3.2 apps/dashboard: fresh-eyes review (fresh-eyes-screens helper, role owner, moment "testing onboarding again
-  on a parent's phone") of 3.1's pictures with the R-915 pictures as "before"; fix every real finding. Proof: the
-  helper's report and the fix commits.
+- [ ] 3.1 apps/dashboard: new `e2e/start-fresh-uat.spec.mjs`, built like `e2e/r916-app-member-uat.spec.mjs`: the pretend server (`const server = await openApp(page)` then `await startOnlineGym(page)` from `./support.mjs`), a list member added with `addMember` and an app member pushed into `server.appMembers` (r916's `appPerson` shape). Then answer the test-gym calls with `page.route` (a page route wins over the pretend server's context routes): `/\/rest\/v1\/rpc\/owner_test_gym_status/` -> `true`; `/\/rest\/v1\/rpc\/owner_test_removed_ids/` -> `[]`; `/\/rest\/v1\/rpc\/owner_start_test_member_fresh/` -> `{ok: true, version: 1, removed: {appLinks: 1, records: 1, alerts: 0, orders: 0}, accounts: <per run>}` for four runs: {reset 1, kept []}, {reset 0, kept ['STAFF']}, {reset 1, kept ['OLDER']}, {reset 0, kept []}. Also one run of "Remove test member" with `/\/rest\/v1\/rpc\/owner_remove_test_member/` -> the same body without `accounts` (still works: Remove test member). Pictures at 390 and 1280 px wide, light: member page with both buttons; the "Joined in the app" card with both buttons; the pop-up; Members with each of the four lines; the pop-up in Hinglish. If the member page does not show the buttons with these answers, read `canShowRemove` in the panel code and answer what it reads; if it still does not show, write the reason under "Open from build" and stop. Proof: the run id and the picture files; read each picture.
+- [ ] 3.2 apps/dashboard: fresh-eyes review (fresh-eyes-screens helper, role owner, moment "testing onboarding again on a parent's phone") of 3.1's pictures with the R-915 pictures as "before"; fix every real finding. Proof: the helper's report and the fix commits.
 
 ## 4. Landing, live and proof (app areas: .github, supabase, deploy/panel, docs)
 
-- [ ] 4.1 .github: push land/start-as-new-member; the robot lands it (no phone runs expected). Proof: "landed" line
-  and green ci.yml on main.
-- [ ] 4.2 supabase: with the Gate's owner yes, apply the migration in the Supabase SQL editor in his Chrome window
-  that shows his personal account; then run `select to_regprocedure('public.owner_start_test_member_fresh(text,text,uuid,text)'),
-  to_regprocedure('public._test_account_reset(uuid)');` Proof: both names print. Add to
-  `docs/release/live-db.json` "migrations": "0151": "schema check 17 Dec 2026 (chat 44cff6d5): gym_member_signins
-  exists live" and "0165": "<date> applied by <chat id>, owner yes in openspec/changes/start-as-new-member/proposal.md
-  Gate" (use the real number). In `supabase/migrations/0151_reinstall_joins_up.sql` line 2, replace the words
-  "NOT APPLIED LIVE: CI only until the owner says yes, together with the privacy line" with "APPLIED LIVE (schema check
-  17 Dec 2026: gym_member_signins exists)" and keep the rest of the line. These doc edits go in one commit after 4.1.
-- [ ] 4.3 deploy/panel: deploy the panel through its normal deploy gate after 4.1 and 4.2. Proof: the deploy run id
-  and the live panel's version line.
-- [ ] 4.4 docs: owner UAT (his acceptance): the planning chat asks him to tap "Start as a new member" on a test
-  member made on a parent's phone WITH A NEW TEST ACCOUNT (an account made that day), clear the app as the line says,
-  and sign in again. Proof: his words in tasks.md.
-- [ ] 4.5 docs: add to `docs/system-map/features.json`, after the line whose id is "F-panel-1110", one line (the
-  highest panel id on 17 Dec 2026 is F-panel-3902; if F-panel-3903 is taken, use the next free number):
-  `{"kind":"feature","id":"F-panel-3903","surface":"panel","area":"panel/test-gym","name":"Test gym tools on a member page and the Joined in the app card: Remove test member, and Start as a new member (also deletes the app account made for the test; owner of the test gym only)","roles":["owner"],"switch":"owner_test_gym on the gym (test gym only)","tier":"free","entry":["apps/dashboard/src/crm/ui/RemoveTestMember.tsx","apps/dashboard/src/crm/logic/removeTestMember.ts","apps/dashboard/src/crm/shop/api.ts","supabase/migrations/0134_remove_test_member_apps.sql","supabase/migrations/0165_start_test_member_fresh.sql"],"status":"live","sources":["openspec/changes/start-as-new-member"],"wi":"F395"},`
-  (check the real 0134 file name with `git ls-files supabase/migrations/0134*` and use it). Proof:
-  `python -c "import json; d=json.load(open('docs/system-map/features.json',encoding='utf-8')); print(sum(1 for x in d if x.get('wi')=='F395'))"` prints 1.
-- [ ] 4.6 openspec: a fresh agent (not the builder) runs openspec-verify-change and writes verify.md, one row per
-  scenario title, with proof and PASS. Proof: verify.md.
+- [ ] 4.1 .github: push land/start-as-new-member; the robot lands it (no phone runs expected). Proof: "landed" line and green ci.yml on main.
+  - 21 Dec 2026 (sign-in review chat): 4.1 was never done, so main never had this button. The panel deploy of 21 Dec 2026 08:36 IST (tag deploy-panel-20261221T030626Z, main e7ee76455) replaced the 17 Dec branch deploy and the button vanished; his next sign-ins restored the saved profile and skipped the WhatsApp verify. Landed now through land/f395-start-fresh-back (main merged in, notes conflicts only).
+- [x] 4.2 supabase: with the Gate's owner yes, apply the migration in the Supabase SQL editor in his Chrome window that shows his personal account; then run `select to_regprocedure('public.owner_start_test_member_fresh(text,text,uuid,text)'), to_regprocedure('public._test_account_reset(uuid)');` Proof: both names print. Add to `docs/release/live-db.json` "migrations": "0151": "schema check 17 Dec 2026 (chat 44cff6d5): gym_member_signins exists live" and "0165": "<date> applied by <chat id>, owner yes in openspec/changes/start-as-new-member/proposal.md Gate" (use the real number). In `supabase/migrations/0151_reinstall_joins_up.sql` line 2, replace the words "NOT APPLIED LIVE: CI only until the owner says yes, together with the privacy line" with "APPLIED LIVE (schema check 17 Dec 2026: gym_member_signins exists)" and keep the rest of the line. These doc edits go in one commit after 4.1. Done 17 Dec 2026 ~13:20 IST (build chat af7fa1ce): Supabase SQL editor, aucksy's Project (production), "Success. No rows returned."; to_regprocedure printed owner_start_test_member_fresh(text,text,uuid,text) and _test_account_reset(uuid); anon cannot run _test_account_reset (false).
+- [x] 4.3 deploy/panel: deploy the panel through its normal deploy gate after 4.1 and 4.2. Proof: the deploy run id and the live panel's version line. Done 17 Dec 2026 18:15 IST from land/start-as-new-member d5c852afe (dist from CI 50042785890): Worker forgeai-panel version bfca6837-ff23-4b2f-a271-24827d0df3a6. The deploy gate was skipped with the owner's direct yes in the build chat ("Yes, do both"): the commit is not on main yet and another card (R-1066) blocks the gate. No deploy tag was written. Live check: Crispy Curves member page shows "Start as a new member"; the pop-up shows the 0166 words; "Keep member" closed it and kept the member.
+- [ ] 4.4 docs: owner UAT (his acceptance): the planning chat asks him to tap "Start as a new member" on a test member made on a parent's phone WITH A NEW TEST ACCOUNT (an account made that day), clear the app as the line says, and sign in again. Proof: his words in tasks.md.
+- [ ] 4.5 docs: add to `docs/system-map/features.json`, after the line whose id is "F-panel-1110", one line (the highest panel id on 17 Dec 2026 is F-panel-3902; if F-panel-3903 is taken, use the next free number): `{"kind":"feature","id":"F-panel-3903","surface":"panel","area":"panel/test-gym","name":"Test gym tools on a member page and the Joined in the app card: Remove test member, and Start as a new member (also deletes the app account made for the test; owner of the test gym only)","roles":["owner"],"switch":"owner_test_gym on the gym (test gym only)","tier":"free","entry":["apps/dashboard/src/crm/ui/RemoveTestMember.tsx","apps/dashboard/src/crm/logic/removeTestMember.ts","apps/dashboard/src/crm/shop/api.ts","supabase/migrations/0134_remove_test_member_apps.sql","supabase/migrations/0165_start_test_member_fresh.sql"],"status":"live","sources":["openspec/changes/start-as-new-member"],"wi":"F395"},` (check the real 0134 file name with `git ls-files supabase/migrations/0134*` and use it). Proof: `python -c "import json; d=json.load(open('docs/system-map/features.json',encoding='utf-8')); print(sum(1 for x in d if x.get('wi')=='F395'))"` prints 1.
+- [ ] 4.6 openspec: a fresh agent (not the builder) runs openspec-verify-change and writes verify.md, one row per scenario title, with proof and PASS. Proof: verify.md.
 
 ## Open from build
+
+- 2.1 noAccount words (build chat af7fa1ce, 17 Dec 2026): `git grep` found every label exact ("Profile", "Your data", "Erase all data", "Delete my account"), but the app's real path also has the gear "Settings" (Profile, top right) and the row "Erase or start over" (under "Your data"); "Erase all data" is on that page. Answer: words are the builder's call (global rule 8, design E7 note); the line now names the full path: "...open it there. Go to the "Profile" tab, tap "Settings" (the gear at the top right), tap "Erase or start over" under "Your data", tap "Erase all data" and choose "Delete my account"." Member-words pass with Gemini (gemini-4-argon) and the app labels checked; design E7 and the owner summary updated in the same commit.
+
+- 1.3 caller's Plus row (build chat af7fa1ce, 17 Dec 2026): CI 49992301087 ran the new database test; every part passed except c19 ("c19 caller's Plus row still there: 0"). Cause: deleting the test account from auth.users cascades into member_items; Postgres fires the cascade's AFTER statement trigger when the outer delete ends, at trigger depth 1, so 0124's `_plus_rows_go_with_copy` saw an empty list and a signed-in caller and took the caller's own Plus rows. The plan's guard (skip an empty direct delete) did not cover the cascade. Answer: a clear bug against the plan's own scenario (c19), so the builder fixes it with no question (global rule 5): `_test_account_reset` blanks `request.jwt.claim.sub` and `request.jwt.claims` while the account goes and puts them back after; design Appendix A and the migration changed together. Follow-up for the planning chat (not fixed here, outside this change): 0124's comment says a cascade runs at depth 2; it runs at depth 1, so code that deletes ANOTHER person's auth user (with no saved items) while someone is signed in would take the signed-in person's Plus rows. Checked: the only other account deletes (0032, 0101, 0125) delete the caller's own account, where that is right; no live harm today. Worth a one-line comment fix in a later change.
+
+- 3.2 fresh-eyes review (build chat af7fa1ce, 17 Dec 2026; fresh-eyes-screens helper, 21 findings; no BEFORE pictures exist: R-915's were in a deleted temp folder and no test pictures the old screen, so the helper judged the AFTER pictures). Answer (builder's call, global rule 8 for words): A1 "the removed person is still listed" was the test, not the app (the app pulls the list again after the call; the pretend server never dropped the row): the UAT now drops it as the real server does and asserts the row is gone. A2 the R-915 line after "Remove test member" said only "They can now join again as a new member", which next to the new button reads like the same result: it now says "You removed {name} and everything your gym had about them. Their MettleUp app account and workouts stay, and they can join your gym again as a new member with your gym code." (member-words with Gemini gemini-4-argon; Hinglish twin; tests updated). B5 the Hinglish pop-up quoted the English "Remove test member": it now quotes "Test member hatao". A3 a result that did not finish the job (an account kept, or none found) now has the panel's amber warning border, the box MemberSheet and Attendance already use (an existing pattern, not a new design); full success keeps the plain border; the UAT asserts both. Left as they are, with the reason (card G5 feel_findings): B4 two look-alike buttons (the owner-approved layout; each pop-up says the difference before anything happens); B6 the full-height phone pop-up (every panel phone pop-up is the shared Sheet; one odd pop-up would be worse); B7 the long "cannot undo" sentence (each case is a real, different reason the account is kept, and the result names the one that applied); B8 and B19 (the body says "deletes" twice with "You cannot undo this." in bold on a red button; the phone steps come in the result, where they are used); B9, B10, B11, B12, B14 on the Members list line (the line already ends with the next step; it is one-time and leaves with the screen); B13 the full-width row buttons line up with the card edges, as R-915's button already did. C items are older screens this change does not touch.
+
+- Owner decision, this change only (relayed by the planning chat local_7ede1a78, 17 Dec 2026; not a new rule): "this feature that you're building is not user-facing. It's part of a testing phase that I'll be doing, so it doesn't have to be top-notch. It just needs to get its job done... Just get it out as soon as possible." Then: "you have my explicit permission to skip any steps you like in the framework just to get it out with the required functionality." Answer: kept the live-data safety items (the Crispy-Curves-only lock; the OLDER and newest-phone-account guards; the practice-database test of 0165, RESULT PASS in CI 49992999239; one green CI run), then 0165 live and the panel deploy. Skipped: 4.6 verify.md, the archive, further screen reviews and polish. The 3.2 review had already run; its fixes were already pushed.
+
+- Owner decision, early panel deploy (relayed by the planning chat local_7ede1a78, 17 Dec 2026; this change only): "Is it not possible that I can test it? You can just push it because we are pushing it just for one test gym, not for all. And I can test this myself. If there is an issue, I can report back." Answer: the panel is deployed from land/start-as-new-member merged with origin/main of 17 Dec, before the land robot moves main (its phone runs went red on a cloud Maven download, not on this change). The land/ branch stays in the queue, so main catches up later.
+
+## 5. Older accounts too (0166; owner decision 17 Dec 2026, about 15:55 IST, relayed by the planning chat local_7ede1a78)
+
+Owner, asked "Should the reset also delete an older account like your parent's?", picked A "Yes, delete it": "I am testing on my mother or father's phone. They only have one account... I need to be able to use the same email address and be able to reset a member so I can use same email address to test the journey as a fresh member again."
+
+- [x] 5.1 supabase: new `supabase/migrations/0166_start_fresh_older_too.sql` replaces only owner_start_test_member_fresh, with no OLDER rule; every other guard as 0165 (owner only, Crispy Curves id only, STAFF, PLUS, REAL_GYM, OTHER_MEMBER, newest phone account per proven number, 30-minute stored answer, _test_account_reset unchanged). Proof: the file; CI database job.
+- [x] 5.2 supabase: `supabase/tests/0165_start_test_member_fresh.sql` c15 Jaya (account 30 days older than her join): now reset ("1/[]"), account and items gone. Proof: CI database job "RESULT PASS".
+- [x] 5.3 apps/dashboard: pop-up body2b drops "made before they joined this gym" (English and Hinglish); e2e mixed case uses OTHER_MEMBER; reasonOlder stays only for a stored answer from before 0166. Proof: CI vitest and Playwright.
+- [x] 5.4 live (done 17 Dec 2026, owner in the build chat: "Yes, do both"; Success; check: no OLDER, Crispy lock true): apply 0166 in the Supabase SQL editor ONLY after the owner's yes naming 0166 (relayed words go here), then a panel deploy for the new pop-up words.

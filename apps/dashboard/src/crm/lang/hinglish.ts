@@ -1823,7 +1823,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Joined {when}': 'Join kiya {when}',
   // R-915 "Remove test member" (5 Dec 2026, English approved with the board; words: owner checks at UAT).
   'Remove test member': 'Test member hatao',
-  'This button only shows on your test gym.': 'Yeh button sirf aapke test gym par dikhta hai.',
+  'These buttons only show on your test gym.': 'Ye buttons sirf aapke test gym par dikhte hain.',
   'Remove {name} completely?': '{name} ko poori tarah hatana hai?',
   'This removes {name} from this gym and deletes everything about them here: memberships, payments and receipts, check-ins, enquiries, app link, messages, shop orders and alerts.':
     '{name} is gym se hat jayenge aur yahan unki saari jaankari mit jayegi: memberships, payments aur receipts, check-ins, enquiries, app link, messages, shop orders aur alerts.',
@@ -1837,8 +1837,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Keep member': 'Member rakho',
   'Remove member': 'Member hatao',
   'Removing…': 'Hata rahe hain…',
-  'You removed {name} completely. They can now join again as a new member.':
-    'Aapne {name} ko poori tarah hata diya. Ab woh naye member ki tarah phir se join kar sakte hain.',
+  'You removed {name} and everything your gym had about them. Their MettleUp app account and workouts stay, and they can join your gym again as a new member with your gym code.':
+    'Aapne {name} aur unki saari gym jaankari hata di. Unka MettleUp app account aur workouts rahenge, aur woh aapke gym code se naye member ki tarah phir se join kar sakte hain.',
   'We could not remove {name}. Check your internet connection and try again.':
     '{name} ko hata nahi paaye. Apna internet check karke phir try karein.',
   'You can only remove a member completely on a test gym. On a real gym, use "Archive member" to hide them while keeping their details.':
@@ -1847,6 +1847,30 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Test member sirf gym owner hata sakte hain. Owner se sign in karke phir try karne ko kahein.',
   'Some edits for {name} on this computer are still saving to the internet. Wait a moment for them to finish saving, then try again.':
     '{name} ke kuch badlav is computer se abhi internet par save ho rahe hain. Thoda rukiye, save hone ke baad phir try karein.',
+  // F395 "Start as a new member" (17 Dec 2026; words: openspec/changes/start-as-new-member/design.md E7).
+  'Start as a new member': 'Naye member ki tarah shuru karein',
+  'Start {name} again as a new member?': '{name} ko naye member ki tarah dobara shuru karein?',
+  'This removes {name} from this gym and deletes everything about them here, the same as "Remove test member". It also deletes their MettleUp app account and the workouts saved in it.':
+    '{name} is gym se hat jayenge aur yahan unki saari jaankari mit jayegi, bilkul "Test member hatao" ki tarah. Unka MettleUp app account aur usme save workouts bhi mit jayenge.',
+  'We keep an app account that is also used at a real gym, by gym staff, by another gym member or for MettleUp Plus. We tell you if that happens.':
+    'Jo app account kisi asli gym mein, gym staff ke liye, kisi aur gym member ke liye ya MettleUp Plus ke liye bhi use hota hai, use hum rakhte hain. Aisa hone par hum aapko batayenge.',
+  'Start as new': 'Naye sire se shuru karein',
+  'Starting again…': 'Dobara shuru ho raha hai…',
+  "To clear the app on an Android phone, press and hold the app's icon, tap \"App info\", then \"Storage\", then \"Clear storage\" (some phones say \"Clear data\"). On an iPhone, delete the app and install it again.":
+    'Android phone par app clear karne ke liye app ke icon ko dabakar rakhein, "App info" dabayein, phir "Storage", phir "Clear storage" (kuch phones par "Clear data"). iPhone par app delete karke dobara install karein.',
+  '{name} can start again as a new member. We deleted their MettleUp app account. Now clear the app on their phone.':
+    '{name} ab naye member ki tarah shuru kar sakte hain. Humne unka MettleUp app account delete kar diya. Ab unke phone par app clear karein.',
+  'You removed {name} from this gym. We kept their MettleUp app account, because it {reason}. To test as a new member on that phone, clear the app and sign in with a different account.':
+    'Aapne {name} ko is gym se hata diya. Unka MettleUp app account rakha gaya, kyunki wo {reason}. Us phone par naye member ki tarah test karne ke liye app clear karein aur kisi doosre account se sign in karein.',
+  'You removed {name} from this gym and deleted {count} of their MettleUp app accounts. We kept another one, because it {reason}. To test as a new member on that phone, clear the app and sign in with a different account.':
+    'Aapne {name} ko is gym se hata diya aur unke {count} MettleUp app account delete kar diye. Ek aur account rakha gaya, kyunki wo {reason}. Us phone par naye member ki tarah test karne ke liye app clear karein aur kisi doosre account se sign in karein.',
+  'You removed {name} from this gym. We could not find a MettleUp app account to delete from here. If they used the app on a test phone, open it there. Go to the "Profile" tab, tap "Settings" (the gear at the top right), tap "Erase or start over" under "Your data", tap "Erase all data" and choose "Delete my account".':
+    'Aapne {name} ko is gym se hata diya. Hum yahan se delete karne ke liye koi MettleUp app account nahi dhoondh paaye. Agar unhone test phone par app use kiya tha, to wahan app kholein. "Profile" tab par jaayein, "Settings" dabayein (upar daayein gear), "Your data" ke neeche "Erase or start over" dabayein, "Erase all data" dabayein aur "Delete my account" chunein.',
+  'is also used by gym staff': 'gym staff ke liye bhi use hota hai',
+  'was used for MettleUp Plus': 'MettleUp Plus ke liye use hua tha',
+  'is also used at a real gym': 'kisi asli gym mein bhi use hota hai',
+  'is also used by another gym member': 'kisi aur gym member ke liye bhi use hota hai',
+  'was made before they joined this gym': 'is gym ko join karne se pehle bana tha',
   // R-916: an app member with no confirmed number, added from their row and shown as one person (5 Dec 2026).
   'Could not save. Check the internet and try again.': 'Save nahi hua. Internet check karke phir try karein.',
   'Is this the {name} on your list?': 'Kya yeh aapki list wale {name} hain?',

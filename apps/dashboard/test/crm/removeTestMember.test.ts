@@ -6,6 +6,7 @@ import { type RecordPaymentInput } from '../../src/crm/data/adapter';
 import { CloudCrmData, type CrmCloudApi, type CrmRecord, type PullResult } from '../../src/crm/data/cloud';
 import { newRequestId } from '../../src/crm/data/local';
 import { isRemovedRefusal, memoryOutbox, replayRecords, type OutboxItem } from '../../src/crm/data/outbox';
+import { setLang } from '../../src/crm/lang/lang';
 import {
   canShowRemove,
   removeBlockedByWaiting,
@@ -13,7 +14,10 @@ import {
   removeRefusal,
   removeWhoLine,
   REMOVE_TEST_WORDS as W,
+  START_FRESH_WORDS as F,
+  startFreshDoneWords,
 } from '../../src/crm/logic/removeTestMember';
+import { readStartFreshAnswer } from '../../src/crm/shop/api';
 import type { MemberDraft, Payment, PlanDraft } from '../../src/crm/types';
 
 const TODAY = '2026-12-05';
@@ -21,12 +25,12 @@ const TODAY = '2026-12-05';
 describe('R-915 words (approved board, 5 Dec 2026)', () => {
   it('says exactly what the board says, with the member name', () => {
     expect(W.button).toBe('Remove test member');
-    expect(W.caption).toBe('This button only shows on your test gym.');
+    expect(W.caption).toBe('These buttons only show on your test gym.'); // F395: one caption under both buttons
     expect(W.title('Ravi Kumar')).toBe('Remove Ravi Kumar completely?');
     expect(W.keep).toBe('Keep member');
     expect(W.remove).toBe('Remove member');
     expect(W.removing).toBe('Removing…');
-    expect(W.done('Ravi Kumar')).toBe('You removed Ravi Kumar completely. They can now join again as a new member.');
+    expect(W.done('Ravi Kumar')).toBe('You removed Ravi Kumar and everything your gym had about them. Their MettleUp app account and workouts stay, and they can join your gym again as a new member with your gym code.');
     expect(W.errOther('Ravi Kumar')).toBe('We could not remove Ravi Kumar. Check your internet connection and try again.');
     expect(W.body2a).toBe('You cannot undo this.');
   });
@@ -222,5 +226,107 @@ describe('R-915 fix 6 Dec 2026: the pop-up tells people apart when names or numb
   });
   it('nobody collides: no extra line', () => {
     expect(removeWhoLine('Ravi Kumar', '+919811113201', [{ name: 'Anita Mehra', phone: '+919811113299' }])).toBeNull();
+  });
+});
+
+// ------------------------------------------------------------------ F395 "Start as a new member" (design E7, E8, E12)
+
+const PHONE_STEP_END = 'On an iPhone, delete the app and install it again.';
+
+describe('F395 the line after "Start as a new member"', () => {
+  it('an account reset and none kept: the done line, ending with the phone step', () => {
+    const line = startFreshDoneWords('Ravi Kumar', { reset: 1, kept: [] });
+    expect(line).toBe(F.done('Ravi Kumar'));
+    expect(line.startsWith('Ravi Kumar can start again as a new member. We deleted their MettleUp app account.')).toBe(true);
+    expect(line.endsWith(PHONE_STEP_END)).toBe(true);
+    expect(line).toContain('"Clear storage"');
+  });
+
+  it('kept and none reset: the kept line names the first reason in the fixed order (staff before Plus)', () => {
+    const line = startFreshDoneWords('Ravi Kumar', { reset: 0, kept: ['PLUS', 'STAFF'] });
+    expect(line).toContain('We kept their MettleUp app account, because it is also used by gym staff.');
+    expect(line).not.toContain('MettleUp Plus');
+    expect(line.endsWith(PHONE_STEP_END)).toBe(true);
+  });
+
+  it('one reset and one kept: the mixed line with the count and the one reason', () => {
+    const line = startFreshDoneWords('Ravi Kumar', { reset: 1, kept: ['OLDER'] });
+    expect(line).toContain('You removed Ravi Kumar from this gym and deleted 1 of their MettleUp app accounts.');
+    expect(line).toContain('because it was made before they joined this gym');
+    expect(line.endsWith(PHONE_STEP_END)).toBe(true);
+  });
+
+  it('nothing reset and nothing kept: the no-account line with the app\'s own path', () => {
+    const line = startFreshDoneWords('Ravi Kumar', { reset: 0, kept: [] });
+    expect(line).toBe(F.noAccount('Ravi Kumar'));
+    for (const label of ['"Profile"', '"Settings"', '"Erase or start over"', '"Your data"', '"Erase all data"', '"Delete my account"']) {
+      expect(line, label).toContain(label);
+    }
+  });
+
+  it('an unknown kept code alone is ignored: the no-account line', () => {
+    expect(startFreshDoneWords('Ravi Kumar', { reset: 0, kept: ['SOMETHING_NEW'] })).toBe(F.noAccount('Ravi Kumar'));
+  });
+
+  it('every line holds the name and no { left', () => {
+    const lines = [
+      startFreshDoneWords('Ravi Kumar', { reset: 1, kept: [] }),
+      ...(['STAFF', 'PLUS', 'REAL_GYM', 'OTHER_MEMBER', 'OLDER'] as const).flatMap((k) => [
+        startFreshDoneWords('Ravi Kumar', { reset: 0, kept: [k] }),
+        startFreshDoneWords('Ravi Kumar', { reset: 2, kept: [k] }),
+      ]),
+      startFreshDoneWords('Ravi Kumar', { reset: 0, kept: [] }),
+      F.title('Ravi Kumar'),
+      F.body1('Ravi Kumar'),
+    ];
+    for (const l of lines) {
+      expect(l, l).toContain('Ravi Kumar');
+      expect(l, l).not.toContain('{');
+    }
+  });
+
+  it('the pop-up words are exactly design E7', () => {
+    expect(F.button).toBe('Start as a new member');
+    expect(F.title('Ravi Kumar')).toBe('Start Ravi Kumar again as a new member?');
+    expect(F.confirm).toBe('Start as new');
+    expect(F.busy).toBe('Starting again…');
+    expect(F.body1('Ravi Kumar')).toContain('the same as "Remove test member". It also deletes their MettleUp app account');
+  });
+});
+
+describe('F395 Hinglish twins', () => {
+  it('every new line has its Hinglish (and the shared caption too)', () => {
+    const all = () => [
+      W.caption,
+      F.button, F.title('Ravi'), F.body1('Ravi'), F.body2b, F.confirm, F.busy, F.phoneStep,
+      F.done('Ravi'), F.kept('Ravi', F.reasonStaff), F.mixed('Ravi', 2, F.reasonOlder), F.noAccount('Ravi'),
+      F.reasonStaff, F.reasonPlus, F.reasonRealGym, F.reasonOtherMember, F.reasonOlder,
+    ];
+    const en = all();
+    setLang('hinglish');
+    try {
+      const hi = all();
+      en.forEach((line, i) => expect(hi[i], line).not.toBe(line));
+      expect(F.button).toBe('Naye member ki tarah shuru karein');
+      expect(W.caption).toBe('Ye buttons sirf aapke test gym par dikhte hain.');
+    } finally {
+      setLang('en');
+    }
+  });
+});
+
+describe('F395 the answer, also after a second tap (E12)', () => {
+  it('reads a stored answer with again = true', () => {
+    const a = readStartFreshAnswer({
+      ok: true, version: 7, removed: { appLinks: 1, records: 3, alerts: 0, orders: 0 },
+      accounts: { reset: 1, kept: ['OLDER', 5] }, again: true,
+    });
+    expect(a).toEqual({
+      version: 7, removed: { appLinks: 1, records: 3, alerts: 0, orders: 0 }, accounts: { reset: 1, kept: ['OLDER'] }, again: true,
+    });
+  });
+  it('a first answer has again = false; a broken answer reads as nothing reset', () => {
+    expect(readStartFreshAnswer({ ok: true, accounts: { reset: 0, kept: [] } }).again).toBe(false);
+    expect(readStartFreshAnswer(null).accounts).toEqual({ reset: 0, kept: [] });
   });
 });
