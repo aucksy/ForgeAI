@@ -4,7 +4,7 @@ Read design.md first: every choice is made there. Paths under apps/mobile are wr
 Nothing heavy on the laptop: tests and the type check run in GitHub Actions; locally at most one small test file.
 CLOUD RULE: no push to land/, lab/ or preview/ and no workflow run before the testing chat ("Faulty tests: root cause
 and a framework to end them") answers "GO <branch>". Before asking: `python scripts/ci/card_check.py --base origin/main`
-and `python scripts/ci/test_faults.py check`, then one SLOT message (format in section 6). Frozen until the launch
+and `python -m unittest scripts/ci/test_test_faults.py` (never `test_faults.py check` alone: it reads main's copy), then one SLOT message (format in section 6). Frozen until the launch
 release: ci.yml, ios.yml, qa-device.yml, qa-tryout.yml, run-device-qa.sh, run-journeys.sh, land.py, robot scripts,
 prepush_fast.py.
 Every new or changed button: run `python scripts/ci/button_names.py` (R-874 lint); each new testID is used by a test.

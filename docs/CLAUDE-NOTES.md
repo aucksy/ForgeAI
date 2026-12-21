@@ -100,6 +100,7 @@ Chat compacts at 40% now; after it, read these notes before saying we never disc
 ## R-1114. Owner yes "0169 live" for the F463 backup fix - 21 Dec 2026
 - He said (21 Dec 2026 20:24 IST): "Yes, 0169 live" = supabase/migrations/0169_backup_in_time.sql (branch land/f463-backup-in-time, built in his open-code app). Earlier the same evening: "Yes, both A" for first-day-fixes (Gate, main cc43637c1).
 - The managing chat (local_639948dd) runs the live steps 5.0-5.1 of openspec/changes/f463-backup-in-time/tasks.md after the branch lands on main. HQ deploy (5.2): his yes "Yes, HQ deploy too" (21 Dec 2026 20:32 IST), right after 0169 is live.
+- 21 Dec 2026 ~21:10 IST, OWNER DECIDED ("do it here"): the OpenCode F463 chat owns ALL of F463 from now on. 0169 is LIVE (he clicked Run 20:53 IST; catalog read recorded in docs/qa/live-db-changes.txt). The OpenCode chat also does the HQ deploy (5.2), tonight's check (5.3), the restore drill (5.4) and the issue. Other chats: do NOT apply 0169 again or deploy HQ for F463; read openspec/changes/f463-backup-in-time/tasks.md for status.
 
 ## R-1113. Pay to join: desk only until the fix ships; launch-fix chats - 21 Dec 2026
 - He said (21 Dec 2026, 19:40 IST): "Yes, desk only" (answer to: switch off online payment at join until F429-F432 are fixed).
