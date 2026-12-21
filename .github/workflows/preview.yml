@@ -63,6 +63,12 @@ jobs:
         if: startsWith(github.ref, 'refs/heads/preview/')
         run: python3 scripts/ci/preview_admin_live.py
 
+      # TF-192 / TF-194 (1b, 21 Dec 2026, about 25 and 20 min of CI): a partial land moved a legal page without its
+      # docs/legal source, or the notice date without the app's tick version. Seconds. The lasting home is ci.yml's
+      # check job (12a branch); this copy makes it live before 12a. Exit 1 = a page or the date pair differs.
+      - name: Legal pages match their sources and the app's tick version
+        run: python3 scripts/legal_pages.py --check
+
       - name: Work out the names
         id: names
         env:
