@@ -16,6 +16,9 @@ Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept her
 - F444 build started 21 Dec as the test-framework PILOT (session local_b71bc4e5); reports every test issue to the testing chat (local_16e560bc); sends pilot totals at the end. Needs his Apple key file later (after task 3.4 "Pick a file").
 - F350 (wrong PREVIOUS, 2024 workout) moved to Planned for the next release (R-1108); its fix starts by reading his real history (his yes).
 - Archive: none yet; plan chat after 1a lands.
+- Update 21 Dec ~19:05 IST: 1b panel LIVE 13:31 UTC (main 8432fa5fd, tag deploy-panel-20261221T133101Z). 1b chat now does live checks as Crispy Curves + 6-page click-through, then uatgt on main. Then tell him to start his QR test.
+- His words 21 Dec: "We want to prioritize to release the onboarding + workout journeys first so I can launch the app.. so everything else takes second priority". F444 (pilot done: ~910 cloud min, ~290 own + 305 inherited lost) lands AFTER 1b (main chat decision). Testing chat: try-out cap 8 jobs, 3 pilot lessons in 25 Dec batch; TF-191 iPhone fix + fault-log merge fix on land/.
+- Backlog finding (next release): "Could not send. Check your internet" shown for every server refusal (gymTalk.ts talkErrorWords, askTrainer.ts).
 
 ## State (main chat, 19 Dec 2026 night) - he is asleep, "take all decisions yourself"
 - Test app link sent (3d219bd2b, 14:55 UTC build): 33 PASS, 1 FAIL (1-routine card cut off at his settings), 11 untested, 2 need panel deploy. Faulty reds TF-167 (~10 min), TF-168 (~16 min), F438 lab 50490143107 (~11 min), all told to him.
