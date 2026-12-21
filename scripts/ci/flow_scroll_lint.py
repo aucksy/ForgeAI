@@ -29,9 +29,11 @@ A check is fine when:
   - its target is in the file's `pinned:` list (the tab bar, pinned buttons, Android's own dialogs).
 
 Existing flows are counted per file in scripts/ci/flow-scroll-baseline.json: a count may only go DOWN.
-A new flow, or a new bare check in an old one, fails CI with the file, line and the fix. Only checks and
-waits (GATED) count; a bare tap is listed as a warning (a tap that misses fails at once, on the line that
-names it, while a check after Back passes or fails depending on where the page was left).
+A new flow, or a new bare check in an old one, fails CI with the file, line and the fix. Bare taps and
+'runFlow: when: visible' conditions on a scrolling page have their own count per flow (the baseline's "_taps",
+21 Dec 2026): until then a bare tap was only a warning, and TF-101 (a tap below the fold at 360 dp / font 1.3)
+and TF-114 (a 'when: visible' tick skipped because the box sat under the screen) each cost an owner-phone run.
+A tap inside a 'when: visible' block on the same target counts as seen (the condition just saw it).
 
 Usage:
   flow_scroll_lint.py                 check (CI); exit 1 on a new bare check or a stale screens file
@@ -474,10 +476,10 @@ def flow_findings(path: Path, words, ids, lower, pinned) -> list[Finding]:
             j -= 1
         return False
 
-    def walk(seq):
+    def walk(seq, start=None):
         if not isinstance(seq, yaml.SequenceNode):
             return
-        prev = None
+        prev = start  # a 'when: visible' block starts with its target just seen
         hanging = None  # (Finding) an optional wait whose next command must be the helper (or a check) of its target
         for item in seq.value:
             if not isinstance(item, yaml.MappingNode) and not isinstance(item, yaml.ScalarNode):
@@ -490,9 +492,23 @@ def flow_findings(path: Path, words, ids, lower, pinned) -> list[Finding]:
                 name = k.value
                 val = yaml.safe_load(yaml.serialize(v)) if not isinstance(v, yaml.ScalarNode) else v.value
                 if name in ("runFlow", "repeat", "retry") and isinstance(v, yaml.MappingNode):
+                    # TF-114 (R-1059, run 49598722548): 'when: visible' never scrolls either. The owner phone's 18+
+                    # box sat under the screen, the condition was false, the tick was skipped and Join failed. A
+                    # condition on a scrolling page needs a look for its target right before it (or '# in-view').
+                    seen = None
+                    when = val.get("when") if name == "runFlow" and isinstance(val, dict) else None
+                    if isinstance(when, dict) and "visible" in when:
+                        tw = target_of("assertVisible", when["visible"])
+                        if tw:
+                            seen = tw[1]
+                            line = item.start_mark.line + 1
+                            if (on_scrolling_page(tw[0], tw[1], words, ids, lower) and not pinned_match(tw[1], pinned)
+                                    and prev != tw[1] and not marked(line)):
+                                out.append(Finding(path.name, line, "runFlow when visible", tw[1], False,
+                                                   item.end_mark.line, item.start_mark.column))
                     for kk, vv in v.value:
                         if kk.value == "commands":
-                            walk(vv)
+                            walk(vv, seen)
                 # An optional wait proves nothing by itself (the check after it does; --fix writes it so).
                 optional = isinstance(val, dict) and val.get("optional") is True and name == "extendedWaitUntil"
                 if hanging is not None:
@@ -632,45 +648,77 @@ def main(argv):
         print(f"{sum(len(v) for v in per.values())} bare checks in {sum(1 for v in per.values() if v)} flows")
         return 0
     base = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.is_file() else {}
-    # Only checks (assert / wait) are held to the count. A bare tap is listed as a warning: a tap of a button
-    # in a pop-up is normal, and a tap that misses fails at once on the tap itself (trap 9).
-    checks = {k: [f for f in v if f.cmd.startswith(GATED)] for k, v in per.items()}
-    taps = sum(1 for v in per.values() for f in v if not f.cmd.startswith(GATED))
+    checks, taps = split_findings(per)
     counts = {k: len(v) for k, v in checks.items() if v}
+    tcounts = {k: len(v) for k, v in taps.items() if v}
+    cbase = {k: v for k, v in base.items() if k != TAPS}
+    tbase = base.get(TAPS)
     if "--update" in argv:
-        new = {k: v if "--force" in argv else min(v, base.get(k, v)) for k, v in counts.items()}
-        if base and any(v > base.get(k, 0) for k, v in counts.items()) and "--force" not in argv:
-            print("refusing to RAISE a count; fix the new bare checks (or pass --force on purpose)")
+        force = "--force" in argv
+        raised = (cbase and any(v > cbase.get(k, 0) for k, v in counts.items())) or \
+                 (tbase is not None and any(v > tbase.get(k, 0) for k, v in tcounts.items()))
+        if raised and not force:
+            print("refusing to RAISE a count; fix the new bare checks or taps (or pass --force on purpose)")
             return 1
-        BASELINE.write_text(json.dumps(dict(sorted(new.items())), indent=1) + "\n", encoding="utf-8")
-        print(f"baseline: {sum(new.values())} bare checks in {len(new)} flows")
+        new = {k: v if force else min(v, cbase.get(k, v)) for k, v in counts.items()}
+        newt = {k: v if force or tbase is None else min(v, tbase.get(k, v)) for k, v in tcounts.items()}
+        out = dict(sorted(new.items()))
+        out[TAPS] = dict(sorted(newt.items()))
+        BASELINE.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
+        print(f"baseline: {sum(new.values())} bare checks in {len(new)} flows; {sum(newt.values())} bare taps "
+              f"in {len(newt)} flows")
         return 0
     for name, why in sorted(BROKEN.items()):
         errs.append(f"{name} does not parse, so Maestro fails its whole part ({why}). In a double-quoted "
                     f"line a backslash must be doubled; use single quotes or [.] instead of \\.")
+    errs += ratchet_errors(per, base)
     lower_now = []
-    for name, n in sorted(counts.items()):
-        allowed = base.get(name, 0)
-        if n > allowed:
-            errs.append(f"{name}: {n} bare checks on pages that scroll (allowed {allowed}); all of them:")
-            for f in checks[name]:
-                errs.append("    " + f.text())
-    for name, allowed in base.items():
-        if lint_files.active(argv) and name not in per:
-            continue  # --files: a flow not read this time is not "fewer"
-        if counts.get(name, 0) < allowed:
-            lower_now.append(f"{name}: {allowed} -> {counts.get(name, 0)}")
+    for have, allowed_of in ((counts, cbase), (tcounts, tbase or {})):
+        for name, allowed in allowed_of.items():
+            if lint_files.active(argv) and name not in per:
+                continue  # --files: a flow not read this time is not "fewer"
+            if have.get(name, 0) < allowed:
+                lower_now.append(f"{name}: {allowed} -> {have.get(name, 0)}")
     if lower_now:
-        print("Fewer bare checks than the baseline (run --update to lock it in): " + "; ".join(lower_now))
+        print("Fewer bare checks or taps than the baseline (run --update to lock it in): " + "; ".join(lower_now))
     if errs:
         print("\n".join(errs))
         print("\nFix: put the check through the shared scroll helper (it scrolls only when the thing is out of view):\n"
               "    - runFlow:\n        file: sub-see.yaml\n        env:\n          FIND: \"<the same text>\"\n"
-              "or, when it must be in view WITHOUT scrolling, a comment line '# in-view: <reason>' right above it.")
+              "(before a tap: sub-find.yaml, or sub-see-id.yaml for an id; before a 'when: visible' condition: a\n"
+              "scrollUntilVisible of its target with optional: true), or, when it must be in view WITHOUT scrolling,\n"
+              "a comment line '# in-view: <reason>' right above it.")
         return 1
-    print(f"phone-test scroll lint: {sum(counts.values())} bare checks, none above the baseline "
-          f"({len(counts)} flows still have some); {taps} bare taps on pages that scroll (warning only, --list shows them)")
+    print(f"phone-test scroll lint: {sum(counts.values())} bare checks and {sum(tcounts.values())} bare taps, none "
+          f"above the baseline ({len(counts)} and {len(tcounts)} flows still have some)")
     return 0
+
+
+TAPS = "_taps"  # the baseline's own count of bare taps and 'when: visible' conditions per flow (TF-101, TF-114)
+
+
+def split_findings(per: dict) -> tuple[dict, dict]:
+    """(checks, taps): asserts and waits; taps and 'when: visible' conditions. Each has its own count."""
+    checks = {k: [f for f in v if f.cmd.startswith(GATED)] for k, v in per.items()}
+    taps = {k: [f for f in v if not f.cmd.startswith(GATED)] for k, v in per.items()}
+    return checks, taps
+
+
+def ratchet_errors(per: dict, base: dict) -> list[str]:
+    """A flow over its baseline: more bare checks, or more bare taps / 'when: visible' conditions, than counted.
+    Until TF-101 (R-1057, owner-phone run 49514249894) a bare tap was a warning only: the restore flow tapped
+    "Other ways to start" below the fold at 360 dp / font 1.3, and the join flow tapped Last name under the open
+    keyboard; each cost a 4-hour owner-phone run. A new flow now gets no bare tap; an old one may only go down."""
+    checks, taps = split_findings(per)
+    tbase = base.get(TAPS) or {}
+    errs = []
+    for name in sorted(per):
+        for group, allowed, what in ((checks[name], base.get(name, 0), "bare checks"),
+                                     (taps[name], tbase.get(name, 0), "bare taps or 'when: visible' conditions")):
+            if len(group) > allowed:
+                errs.append(f"{name}: {len(group)} {what} on pages that scroll (allowed {allowed}); all of them:")
+                errs += ["    " + f.text() for f in group]
+    return errs
 
 
 if __name__ == "__main__":
