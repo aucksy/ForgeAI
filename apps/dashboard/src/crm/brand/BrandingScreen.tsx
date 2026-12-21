@@ -181,7 +181,7 @@ function BrandingForm({ ownerKey, cloudGymId, gymName }: { ownerKey: string; clo
     <div style={{ display: 'grid', justifyItems: 'center', gap: space.md }}>
       <PhonePreview palette={palette} gymName={gymName} logoUrl={draft.logoUrl} heading={draft.heading} scale={compact ? 0.86 : 1} />
       <p style={{ margin: 0, maxWidth: 300, textAlign: 'center', fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>
-        This preview shows how your gym's colours look in the member app. The app shows your logo for a second when it opens. Then it shows these colours.
+        This is how members will see the Workout tab. The app shows your logo for a second when it opens. Then it shows these colours.
       </p>
     </div>
   );
