@@ -84,6 +84,12 @@ Chat compacts at 40% now; after it, read these notes before saying we never disc
 - His decisions today: "Yes, desk only" (19:40). Sharing switches stay ON (F389, F241; his 5, 12 and 21 Dec words, now on the rows). Open asks: R-808 live (0143, 0145; my pick yes); first-day-fixes yes + Q1 A, Q2 A.
 - Old land/ branches: adm2-gym-details moved to hold/; 8 more refused by the R-1099 pre-push check, handed to the faulty-tests chat.
 
+## R-1115. "Yes to all your recommendations" - 21 Dec 2026
+- He said (21 Dec 2026 20:35 IST): "Yes, 1A, 2A" (ios-store-review Gate, main 9ee6cfcfc), then "Yes to all your recommendations". The open recommendations it answered, each in the managing chat's message just before:
+  1. Pay to join (pay-to-join-safe): Q1 A (ship "See request" now; the online part with real payments), Q2 A (UPI-only gyms take desk payment only: "Pay by UPI app" and "I have paid" leave the join page for good: his yes to that removal), Q3 A (a quiet bell line "has not paid yet" after 30 minutes, no sound).
+  2. "R-808 live": migrations 0143 and 0145 (one account per phone number; fixes F409) go live; he clicks Run in the SQL editor.
+  3. The managing chat makes the "Sign in with Apple" key for com.mettleup.app in Apple Developer (simpleapps108 window); he drops the key file and Key ID into the "Add a key" box (APPLE_SIGNIN_KEY, APPLE_SIGNIN_KEY_ID).
+
 ## R-1114. Owner yes "0169 live" for the F463 backup fix - 21 Dec 2026
 - He said (21 Dec 2026 20:24 IST): "Yes, 0169 live" = supabase/migrations/0169_backup_in_time.sql (branch land/f463-backup-in-time, built in his open-code app). Earlier the same evening: "Yes, both A" for first-day-fixes (Gate, main cc43637c1).
 - The managing chat (local_639948dd) runs the live steps 5.0-5.1 of openspec/changes/f463-backup-in-time/tasks.md after the branch lands on main. HQ deploy (5.2): his yes "Yes, HQ deploy too" (21 Dec 2026 20:32 IST), right after 0169 is live.
