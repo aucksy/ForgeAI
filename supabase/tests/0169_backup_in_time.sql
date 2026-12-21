@@ -34,7 +34,8 @@ begin
   --    the backup call keeps its search_path; the build inside it has none (a nested setting is not lifted).
   select proconfig into cfg from pg_proc where oid = 'public.hq_backup_snapshot()'::regprocedure;
   checks := checks + 2;
-  if not ('statement_timeout=55s' = any(coalesce(cfg, '{}'))) then fails := fails || ' 1a:no own time limit ' || coalesce(cfg::text, 'null'); end if;
+  -- 0170 (22 Dec 2026, stopgap) sets the copy call's own limit to 8 s; its test checks the exact value.
+  if not exists (select 1 from unnest(coalesce(cfg, '{}')) c where c like 'statement_timeout=%') then fails := fails || ' 1a:no own time limit ' || coalesce(cfg::text, 'null'); end if;
   if not ('search_path=public' = any(coalesce(cfg, '{}'))) then fails := fails || ' 1b:search_path lost ' || coalesce(cfg::text, 'null'); end if;
   select proconfig into cfg from pg_proc where oid = 'public.hq_keep_rules_run(timestamptz)'::regprocedure;
   checks := checks + 1;
