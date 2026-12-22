@@ -1,0 +1,118 @@
+## ADDED Requirements
+
+### Requirement: A request alert opens that person's request
+A tap on the alert of a join request, a desk request, a check-in number or a plan request SHALL open Today at that
+person's row, marked with the ring. For a join request it SHALL also open the form that the row's own button opens. The
+tap SHALL NOT save, approve, decline or close anything.
+
+#### Scenario: Become a member opens the filled form
+- **WHEN** the desk taps "See request" on Neha's "asked to join your gym online" alert, and she pays at the desk
+- **THEN** Today shows Neha's row and the form "Membership request" opens with her name, and her request is still open
+
+#### Scenario: A paid join opens Approve
+- **WHEN** the person has paid online
+- **THEN** the form opens with the plan and the payment locked, and nothing is approved until "Approve and make member"
+
+#### Scenario: An online payment is still open
+- **WHEN** the person started an online payment and did not finish, or the payments could not be read
+- **THEN** the page shows their row with the ring, no form opens, and the payment is not closed
+
+#### Scenario: Ask the desk opens that person's row
+- **WHEN** the desk taps "See request" on Mohan's desk request and three desk requests wait
+- **THEN** Mohan's row is on screen with the ring, the other rows have none, and no form opens
+
+#### Scenario: Several join requests wait
+- **WHEN** two join requests wait and the desk taps the older one
+- **THEN** the form of the older one opens
+
+#### Scenario: Confirm number and Review open their row
+- **WHEN** the desk taps "Confirm number" or "Review"
+- **THEN** that number's or that plan request's row is on screen with the ring, and nothing is answered
+
+#### Scenario: The panel is already open on Today
+- **WHEN** the panel shows Today and the desk taps the card, closes the form, and taps the card again
+- **THEN** the request opens both times
+
+#### Scenario: No internet
+- **WHEN** the panel is offline and the request is on this device
+- **THEN** its row is on screen, no form opens, and the row's buttons are off as today
+
+### Requirement: The alert with the panel closed opens the same request
+The alert on the phone or computer SHALL open the same request as the bell, from a closed panel and from an open one.
+
+#### Scenario: Push alert, panel closed
+- **WHEN** the panel is closed and the desk taps the alert that names one request
+- **THEN** the panel starts, reads its data, and opens that request; Refresh and Back do not open it again
+
+#### Scenario: Push alert, panel open
+- **WHEN** a panel tab is open
+- **THEN** that tab opens the request
+
+#### Scenario: A summary alert
+- **WHEN** the alert says "3 new updates from your members"
+- **THEN** it opens Today, as before
+
+### Requirement: A request that cannot be opened says so
+Today SHALL say in plain words when the request is finished, cannot be found, or cannot be read, with a next step.
+
+#### Scenario: Another staff member finished it
+- **WHEN** the desk taps an alert whose request was made a member or declined meanwhile
+- **THEN** a card says "This request is already finished.", what happened, and offers "Open Enquiries"
+
+#### Scenario: The person took it back
+- **WHEN** the request was taken back or deleted
+- **THEN** the same card says so, and no form opens
+
+#### Scenario: Not found
+- **WHEN** no alert with that id is on this gym's list after a fresh read
+- **THEN** a card says "We could not find this request." with "Try again" and "Open Enquiries"
+
+#### Scenario: Offline and unknown
+- **WHEN** the panel is offline and the request is not on this device
+- **THEN** a card says the panel is offline, with "Try again", and Try again reads fresh data
+
+### Requirement: Needs you counts online join requests
+"Needs you" SHALL show one line with the number of people who asked to join online, and its tap SHALL go to "Joined online".
+
+#### Scenario: One and several
+- **WHEN** one person, or three people, wait in "Joined online"
+- **THEN** the line says "1 person asked to join online" or "3 people asked to join online"
+
+#### Scenario: Nobody waits
+- **WHEN** nobody waits
+- **THEN** there is no such line
+
+### Requirement: The neighbours stay as they are
+The journeys that share these parts SHALL work as before.
+
+#### Scenario: still works: history lines, payment cards and reply cards
+- **WHEN** the desk taps a History line, a payment card or a "Reply" card
+- **THEN** each opens the same page and person as before
+
+#### Scenario: still works: approve a paid join, trial join and make member by hand
+- **WHEN** the desk uses the buttons in "Joined online"
+- **THEN** the member, plan and receipt are made as before
+
+#### Scenario: still works: add, update number and close a desk request
+- **WHEN** the desk uses the buttons in "Members not on your list"
+- **THEN** each works as before
+
+#### Scenario: still works: poster check-in numbers
+- **WHEN** the desk answers a number
+- **THEN** it is linked or refused as before
+
+#### Scenario: still works: renewal payments on plan requests
+- **WHEN** a renewal paid online is approved
+- **THEN** its receipt is made as before
+
+#### Scenario: still works: latest from members and the tab count
+- **WHEN** alerts wait
+- **THEN** Today lists them and the tab shows the same number as the bell
+
+#### Scenario: still works: test alert, summary push and offline start
+- **WHEN** a test alert or a summary comes, or the panel starts offline
+- **THEN** each behaves as before
+
+#### Scenario: still works: the demo gym
+- **WHEN** a visitor opens the demo gym
+- **THEN** Today draws with no request card

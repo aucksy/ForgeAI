@@ -102,7 +102,7 @@ Chat compacts at 40% now; after it, read these notes before saying we never disc
 - His decisions today: "Yes, desk only" (19:40). Sharing switches stay ON (F389, F241; his 5, 12 and 21 Dec words, now on the rows). Open asks: R-808 live (0143, 0145; my pick yes); first-day-fixes yes + Q1 A, Q2 A.
 - Old land/ branches: adm2-gym-details moved to hold/; 8 more refused by the R-1099 pre-push check, handed to the faulty-tests chat.
 
-## R-1123. "See request" must open that person (F469) - 22 Dec 2026
+## R-1124. "See request" must open that person (F469) - 22 Dec 2026
 
 He said (about 09:10 IST): "clicking on see request does not open their own card to start actioning. It just goes to the
 today page of the admin panel ... please have a nested chat to plan that and fix that, and get it out as soon as possible."
