@@ -141,6 +141,14 @@ appId: com.mettleup.app
       FIND: 'Total, all time: [0-9,]+ kg in [0-9]+ workouts?'
 - assertVisible: {id: 'chart-range-total', text: 'Total, all time: [0-9,]+ kg in [0-9]+ workouts?'}
 - takeScreenshot: rel-398b-range-total-all-time
+# The total sits above the chart, so the check above can leave the chart under the bottom edge (text 1.3, owner runs
+# 49760994689, 50411591019 and 51010075600; TF-111, TF-221, TF-234): find the chart again before the tap.
+# below: the chart is under the total that the look right above found
+- scrollUntilVisible:
+    element:
+      id: "date-line-chart"
+    centerElement: true
+    timeout: 15000
 - tapOn:
     id: "date-line-chart"
 - copyTextFrom:
