@@ -1008,6 +1008,25 @@
    "run": 51007869739,
    "sha": "84fc418ef797571e21f3d15303213a6990fa35af",
    "green_after": false
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r782-d-join.yaml",
+   "part": "u782",
+   "date": "2026-12-22",
+   "run": 50981708865,
+   "red_run": 50981708865,
+   "sha": "1aca5fa73b06f32c6126af12888b902d58a705e7",
+   "green_after": true,
+   "why": "uat-rel-r782-d-join: WRONG TEST: text '^Join and verify with WhatsApp$' was found after scrolling (the after-failure look): the flow did not scroll to it"
+  },
+  {
+   "flow": "uat-rel-r917-a-welcome-join.yaml",
+   "part": null,
+   "date": "2026-12-22",
+   "run": 50981708865,
+   "sha": "1aca5fa73b06f32c6126af12888b902d58a705e7",
+   "green_after": false
   }
  ],
  "nights": [
