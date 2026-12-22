@@ -915,6 +915,20 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-1124 (F469; owner, 22 Dec 2026: "clicking on see request does not open their own card to start actioning").
+    // Words: member-words. Moves to the top of ADMIN_NEWS, with `id` = the deploy day, in the commit of the panel
+    // deploy that ships it.
+    id: 'pending-see-request',
+    lines: [
+      {
+        text: 'Tap "See request" in the bell, and that person\'s request now opens. You no longer have to look for it on Today.',
+      },
+      {
+        text: 'The "Needs you" list at the top of Today now also shows requests to join online.',
+      },
+    ],
+  },
+  {
     // R-1082 (1b desk-adds-missing-member, F425; tasks.md 3.6, words final in the change, review P13): moves to the top
     // of ADMIN_NEWS, with `id` = the deploy day, in the commit of the panel deploy that ships the "Members not on your
     // list" card on Today (after migration 0167 is live). Words: member-words.

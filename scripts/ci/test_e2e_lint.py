@@ -20,6 +20,26 @@ class Clock(unittest.TestCase):
         self.assertEqual(el.clock_problems("a.spec.mjs", "await wait(page, 61_000); // the page's clock"), [])
 
 
+class RequestClose(unittest.TestCase):
+    def test_the_old_mistake_fails(self):
+        # e2e/r1124-see-request.spec.mjs as it was on 3cc428d3b (CI run 50982783377)
+        old = "\n".join(["  test('R-1124', async ({ page }) => {",
+                         "    const form = sheet(page, 'Membership request');",
+                         "    await form.getByTestId('member-form-close').tap();"])
+        self.assertEqual(len(el.request_close_problems("a.spec.mjs", old)), 1)
+        self.assertEqual(len(el.request_close_problems(
+            "a.spec.mjs", "await sheet(page, 'Membership request').getByTestId('member-form-close').click();")), 1)
+
+    def test_close_and_the_add_member_form_pass(self):
+        ok = "\n".join(["  test('a', async ({ page }) => {",
+                        "    const form = sheet(page, 'Membership request');",
+                        "    await form.getByRole('button', { name: 'Close' }).tap();",
+                        "  test('b', async ({ page }) => {",
+                        "    const form = sheet(page, 'Add member');",
+                        "    await form.getByTestId('member-form-close').tap();"])
+        self.assertEqual(el.request_close_problems("a.spec.mjs", ok), [])
+
+
 class Reconnect(unittest.TestCase):
     OLD = "\n".join([  # the R-978 drop test as it was on 9afb578cf (CI run 48820166748)
         "test('the internet drops at Confirm', async ({ page }) => {",

@@ -8,6 +8,9 @@ Frozen until the launch release: ci.yml, ios.yml, qa-device.yml, qa-tryout.yml, 
 land.py, robot scripts, prepush_fast.py. A change card docs/changes/R-<row>.json lists every file (card_check).
 
 ## 1. Slice 1: "See request" (F432). apps/dashboard only. Ships for the launch.
+Covered by R-1124 (openspec/changes/bell-opens-request, F469, 22 Dec 2026): do not build tasks 1.1 to 1.8 again. Same
+scenarios, one difference: a request another desk finished shows a small card on Today ("This request is already
+finished.") with the button "Open Enquiries", where this plan went to Enquiries at once. The push tap is covered too.
 - [ ] 1.1 apps/dashboard/src/crm/logic/bellGroups.ts: BELL_ANCHOR becomes
       { desk_ask: 'needs-desk-asks', online_join: 'needs-online-joins' }. Update its comment. (design D1)
 - [ ] 1.2 apps/dashboard/src/crm/ui/JoinedOnlineCard.tsx: wrap each row's <Row> in

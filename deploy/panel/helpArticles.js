@@ -45,7 +45,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'See what is waiting for you (Needs you)',
     text:
-      'In the admin app, the Today menu item shows a red number when something waits for you: plan pause or renew requests from the app, check-in numbers to confirm, and new shop orders. Member questions have their own Questions menu item with its own number. ' +
+      'In the admin app, the Today menu item shows a red number when something waits for you: plan pause or renew requests from the app, requests to join online, check-in numbers to confirm, and new shop orders. Member questions have their own Questions menu item with its own number. ' +
       'At the top of Today, the "Needs you" card lists them; tap a line to go to it. ' +
       'The page title in the browser tab also shows the number. ' +
       'To get a short sound and a pop-up on this computer or phone when something new arrives, tap "Turn on alerts" on that card and allow notifications. ' +
@@ -58,10 +58,10 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'The bell: what is waiting for you',
     text:
-      'In the admin app, the bell at the top right lists what is waiting for you. Its number counts messages, questions and requests nobody has handled yet, and news you have not seen. ' +
-      'A message or request stays until someone handles it in its own page, with a reply or Approve. News, like a new member or an online payment, stays until you tap it, or for 7 days. ' +
-      'Tap a line to open its page. Tap the X beside a line to take it off your list. It still waits in its page and on Today. Tap Undo to put it back. ' +
-      '"History" at the top keeps the last 7 days. Each person has their own list.',
+      'In the admin app, the bell at the top right lists what is waiting for you. Its number counts messages, questions and requests nobody has handled, and news you have not seen. ' +
+      'A message or request stays until someone handles it. News, like a new member or an online payment, stays until you tap it, or for 7 days. ' +
+      'Tap a line to open its page. "See request" opens that person\'s request on Today. Nothing is approved until you tap a button there. Tap the X beside a line to hide it. It still waits in its page and on Today. Tap Undo to put it back. ' +
+      '"History" keeps the last 7 days. Each person has their own list.',
   },
   {
     id: 'add-a-member',

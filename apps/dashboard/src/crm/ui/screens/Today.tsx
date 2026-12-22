@@ -17,6 +17,8 @@ import { PlanRequestsCard } from '../PlanRequestsCard';
 import { SetupSlotProvider } from '../SetupSlot';
 import { JoinedOnlineCard } from '../JoinedOnlineCard';
 import { DeskAskCard } from '../DeskAskCard';
+import type { JoinToOpen } from '../openRequest';
+import { RequestLander } from '../RequestLander';
 import { LatestAlertsCard, NeedsYouCard } from '../NeedsYou';
 import { TodayAiCard } from '../../assistant/ui/TodayAiCard';
 import { getsAutoWish } from '../../assistant/answer';
@@ -97,7 +99,10 @@ function FeesDueTodayLine() {
   );
 }
 
-export function TodayScreen() {
+/** `request`: the alert id of the address `/request/<id>` (R-1124), a push alert that names one request. */
+export function TodayScreen({ request }: { request?: string } = {}) {
+  // R-1124: the join request a tap on its alert opened: its form opens by itself (JoinedOnlineCard).
+  const [joinToOpen, setJoinToOpen] = useState<JoinToOpen | null>(null);
   const { snapshot, memberViews, allMemberViews, today, desk } = useCrm();
   const compact = useIsCompact();
   const numbersOn = useHasFeature('yourNumbers');
@@ -183,6 +188,9 @@ export function TodayScreen() {
         subtitle={formatDay(today)}
       />
 
+      {/* R-1124: opens the request a bell card or an alert names; a small card only when that cannot be done. */}
+      <RequestLander request={request} onJoin={setJoinToOpen} />
+
       {/* R-97 (0030): the owner's free trial, in words (nothing locks when it ends). */}
       {/* R-319 item 8a: everything waiting for the desk or the owner, at the top (hidden when nothing waits). */}
       <NeedsYouCard />
@@ -228,11 +236,11 @@ export function TodayScreen() {
       {/* R-513: people who filled the gym's "Become a member" page, one tap to make them a member (owner and
           desk). Hidden when nobody is waiting. */}
       <div id="needs-online-joins">
-        <JoinedOnlineCard />
+        <JoinedOnlineCard open={joinToOpen} />
       </div>
 
       {/* R-1082: members whose verified number is not on the list asked the desk from the app (owner and desk).
-          Hidden when nobody is waiting. The bell's "See request" scrolls here. */}
+          Hidden when nobody is waiting. The bell's "See request" opens the person's row (RequestLander). */}
       <div id="needs-desk-asks">
         <DeskAskCard />
       </div>

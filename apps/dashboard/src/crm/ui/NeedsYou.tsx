@@ -38,6 +38,7 @@ import {
   arrivalLine,
   countIds,
   itemKeys,
+  joinsToReviewIds,
   needsItems,
   needsLines,
   newArrivals,
@@ -58,6 +59,8 @@ import { getQuestionCount, getQuestions } from '../shop/questionsApi';
 import { useShop } from '../shop/ShopProvider';
 import { memberMessageCountFor, publishMemberMessageCount, subscribeMemberMessageCount } from './MemberMessageParts';
 import { publishQuestionCount, questionCountFor, subscribeQuestionCountChange } from './QuestionParts';
+import { requestRoute } from '../logic/openRequest';
+import { openPanelRoute } from './openRequest';
 import { navigate, useAddressChanges } from './router';
 import { Button, Card, color, font, radius, space } from './kit';
 import { PaymentTag, paymentRowLook } from './PaymentTag';
@@ -147,7 +150,7 @@ function notify(title: string, body: string, route: string, tag: string): void {
     const n = new Notification(title, { body, tag });
     n.onclick = () => {
       window.focus();
-      navigate(route);
+      openPanelRoute(route);
       n.close();
     };
   } catch (e) {
@@ -162,7 +165,8 @@ function ring(fresh: NeedsItem[]): void {
 /** One alert keeps its own tag (the same one the web push uses, so a pushed copy replaces it, never doubles). */
 function ringAlerts(fresh: GymAlert[]): void {
   const n = alertNotice(fresh);
-  if (n) notify(n.title, n.body, n.route, fresh.length === 1 ? `mettleup-alert-${fresh[0].id}` : 'mettleup-needs-you');
+  // R-1124: a notice about one request opens that request, as the bell does.
+  if (n) notify(n.title, n.body, fresh.length === 1 ? requestRoute(fresh[0], n.route) : n.route, fresh.length === 1 ? `mettleup-alert-${fresh[0].id}` : 'mettleup-needs-you');
 }
 
 export function NeedsYouProvider({ children }: { children: ReactNode }) {
@@ -175,6 +179,8 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
   // R-593: what the panel knows about each alert's thing (logic/alertHandled.ts); R-1097 1b: the open desk requests.
   const { snapshot, today } = useCrm();
   const deskAsks = useMemo(() => openDeskAskIds(snapshot.enquiries), [snapshot.enquiries]);
+  // R-1124: and the online join requests to review.
+  const onlineJoins = useMemo(() => joinsToReviewIds(snapshot.enquiries, today), [snapshot.enquiries, today]);
   // The rows themselves (R-522: Today's two cards draw from these, so the lists are read once, here).
   const [planRows, setPlanRows] = useState<PlanRequestRow[] | null>(null);
   const [linkRows, setLinkRows] = useState<PhoneLinkRow[] | null>(null);
@@ -413,13 +419,14 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
     () =>
       needsItems({
         planRequests: plan,
+        onlineJoins,
         phoneLinks: links,
         deskAsks,
         shopOrders: shopIds,
         questions: countIds('q', questions),
         messages: countIds('m', messages),
       }),
-    [plan, links, deskAsks, shopIds, questions, messages],
+    [plan, onlineJoins, links, deskAsks, shopIds, questions, messages],
   );
 
   // A new item rings once. What is there in the first 10 s after opening (the first answers from the
@@ -688,12 +695,13 @@ export function LatestAlertsCard() {
           <li key={a.id}>
             <button
               type="button"
+              data-testid="latest-alert-line"
               data-pay-row={tone ?? undefined}
               className="tap-line"
               onClick={() => {
                 // R-604: opened from Today counts as opened (news then leaves this person's bell).
                 if (inbox) inboxDo.opened(a.id);
-                navigate(shown.route);
+                openPanelRoute(requestRoute(a, shown.route));
               }}
               style={{
                 width: '100%',

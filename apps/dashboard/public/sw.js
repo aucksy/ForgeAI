@@ -106,15 +106,22 @@ async function file(req) {
 // deploy/hq/panelPush.js). A message is { title, body, route, tag }. The tag is the same one the open page's own notice
 // uses (ui/NeedsYou.tsx), so one alert never shows twice. A tap opens that page of the admin app (an open tab is reused).
 const ROUTE = /^\/[A-Za-z0-9/_-]{0,100}$/;
+// R-1124 (owner, 22 Dec 2026): an alert about ONE thing whose page is Today carries its own id in its tag; the panel opens
+// that request (/request/<id>: ui/RequestLander.tsx), or plain Today when the alert is of another kind. A summary
+// ('mettleup-digest') and a test keep their page.
+const ONE_ALERT_TAG = /^mettleup-alert-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 
 /** A push's words and page, checked (pure; also read by test/crm/webPush.test.ts). */
 function pushNotice(m) {
   const o = m && typeof m === 'object' ? m : {};
+  const route = typeof o.route === 'string' && ROUTE.test(o.route) ? o.route : '/';
+  const tag = typeof o.tag === 'string' && o.tag ? o.tag.slice(0, 80) : 'mettleup-alert';
+  const one = route === '/' ? ONE_ALERT_TAG.exec(tag) : null;
   return {
     title: typeof o.title === 'string' && o.title.trim() ? o.title.slice(0, 80) : 'MettleUp: news from your members',
     body: typeof o.body === 'string' && o.body.trim() ? o.body.slice(0, 240) : 'Open the admin app to see what is new.',
-    route: typeof o.route === 'string' && ROUTE.test(o.route) ? o.route : '/',
-    tag: typeof o.tag === 'string' && o.tag ? o.tag.slice(0, 80) : 'mettleup-alert',
+    route: one ? `/request/${one[1]}` : route,
+    tag,
   };
 }
 

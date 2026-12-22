@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""R-887 (T-06, T-08): two rules for the admin-panel browser tests (apps/dashboard/e2e/*.mjs).
+"""R-887 (T-06, T-08): rules for the admin-panel browser tests (apps/dashboard/e2e/*.mjs).
 
 1. The clock has one door. page.clock is used only in support.mjs (fixClock, wait, clockTo, runClock, setClock):
    those wait for the page's own server reads to land before the clock jumps. A jump while a read is on its way
@@ -13,6 +13,9 @@
    The shared save resends by itself and closes the form, so a toBeEnabled( on its button after reconnect waits for
    a button that is gone (CI run 48820166748: 20 s on a closed form, read as a hang that was not there). Wait for the
    form to close and count the rows instead; a line marked `// still-open` is allowed (a form that must stay open).
+4. R-1124: a "Membership request" form has no Cancel (its footer is Decline and the main button), so
+   getByTestId('member-form-close') never comes there (CI run 50982783377: 90 s on a form that was open and right).
+   Close it with getByRole('button', { name: 'Close' }).
 
   python3 scripts/ci/e2e_lint.py            check (ci.yml)
   python3 scripts/ci/e2e_lint.py --write    rewrite the baseline to today's counts (only ever lower it by hand)
@@ -64,6 +67,26 @@ def reconnect_problems(name, text):
     return out
 
 
+REQUEST_FORM = re.compile(r"\b(?:const|let)\s+(\w+)\s*=\s*sheet\(\s*\w+\s*,\s*['\"]Membership request['\"]")
+FORM_CANCEL = re.compile(r"(\w+|sheet\([^)]*Membership request[^)]*\))\.getByTestId\(\s*['\"]member-form-close['\"]")
+
+
+def request_close_problems(name, text):
+    """The Cancel of the Add member form, looked for on a request form, which has none. PURE."""
+    out, forms = [], set()
+    for i, line in enumerate(text.splitlines(), 1):
+        if TEST_START.match(line):
+            forms = set()
+        if COMMENT.match(line):
+            continue
+        forms.update(REQUEST_FORM.findall(line))
+        for who in FORM_CANCEL.findall(line):
+            if who in forms or who.startswith("sheet("):
+                out.append(f"{name}:{i}: a \"Membership request\" form has no Cancel, so member-form-close never comes; "
+                           f"close it with getByRole('button', {{ name: 'Close' }})")
+    return out
+
+
 def bare_count(text):
     """Bare visible-checks in one file (comment lines and `// in-view` lines do not count). PURE."""
     return sum(len(BARE.findall(line)) for line in text.splitlines()
@@ -97,7 +120,8 @@ def main(argv):
     with open(BASELINE, encoding="utf-8") as fh:
         baseline = json.load(fh)
     problems = ([p for n, t in files.items() for p in clock_problems(n, t)] + scroll_problems(counts, baseline)
-                + [p for n, t in files.items() for p in reconnect_problems(n, t)])
+                + [p for n, t in files.items() for p in reconnect_problems(n, t)]
+                + [p for n, t in files.items() for p in request_close_problems(n, t)])
     for p in problems:
         print(f"::error::{p}")
     lower = [n for n, c in counts.items() if c < baseline.get(n, 0)]

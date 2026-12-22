@@ -146,7 +146,7 @@ test('Gym alerts: not ready, the latest on Today, a new one rings once, a tap op
   await page.reload();
   const card = main.getByTestId('latest-alerts');
   await expect(main.getByRole('heading', { name: 'Latest from your members' })).toBeVisible({ timeout: 15_000 });
-  const lines = card.getByRole('button');
+  const lines = card.getByTestId('latest-alert-line');
   await expect(lines).toHaveCount(2);
   await expect(lines.nth(0)).toContainText('Asha asked a workout question. Open Member questions to reply.');
   await expect(lines.nth(0)).toContainText('5 min ago');
@@ -417,7 +417,7 @@ test('Latest from your members on a computer, light theme; payments and joins; t
   qs.list.push({ id: 'q1', name: 'Asha Verma', question: 'Is the 6 am batch full tomorrow?', askedAt: t - 3 * 60 * MIN });
   await page.reload();
   const card = main.getByTestId('latest-alerts');
-  const lines = card.getByRole('button');
+  const lines = card.getByTestId('latest-alert-line');
   await expect(lines).toHaveCount(4, { timeout: 15_000 });
   await expect(lines.nth(0)).toContainText('Ravi sent your gym a complaint.');
   await expect(lines.nth(1)).toContainText('Asha paid online for Monthly. See it on Money.');
@@ -442,7 +442,7 @@ test('Latest from your members on a computer, light theme; payments and joins; t
   await expect(card).not.toContainText('Vikram joined');
   await expect(card).not.toContainText('Asha paid online');
   await page.getByRole('button', { name: /^Notifications/ }).click();
-  await page.getByTestId('bell-gym-alerts').getByRole('button').filter({ hasText: 'Vikram joined' }).click();
+  await page.getByTestId('bell-gym-alert-line').filter({ hasText: 'Vikram joined' }).click();
   // R-687 G5: at Vikram (the list scrolls to him).
   await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('#/members/app/find/Vikram');
 

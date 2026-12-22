@@ -11,6 +11,11 @@ export function pathFromHash(hash: string): string {
   return raw.startsWith('/') ? raw : `/${raw}`;
 }
 
+/** R-1124: `/request/<alert id>` IS Today (opened at one request), so going there from Today is not leaving Today. */
+function pageOf(path: string): string {
+  return path.startsWith('/request/') ? '/' : path;
+}
+
 let addressChanges = 0;
 let lastPath: string | null = null;
 const listeners = new Set<() => void>();
@@ -34,8 +39,9 @@ function pathOfEvent(e: Event): string | null {
  * older event that runs after replace() must not leave it pointing at a page that is no longer on screen.
  */
 function onAddressChange(e: Event): void {
-  const went = pathOfEvent(e);
-  const now = pathFromHash(window.location.hash);
+  const event = pathOfEvent(e);
+  const went = event === null ? null : pageOf(event);
+  const now = pageOf(pathFromHash(window.location.hash));
   const moved = now !== lastPath || (went !== null && went !== lastPath);
   lastPath = now;
   if (!moved) return;
@@ -46,7 +52,7 @@ function onAddressChange(e: Event): void {
 /** Listen for page changes (for useSyncExternalStore). */
 export function subscribeAddress(l: () => void): () => void {
   if (listeners.size === 0) {
-    lastPath = pathFromHash(window.location.hash);
+    lastPath = pageOf(pathFromHash(window.location.hash));
     window.addEventListener('hashchange', onAddressChange);
   }
   listeners.add(l);
