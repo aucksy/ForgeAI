@@ -1027,6 +1027,14 @@
    "run": 50981708865,
    "sha": "1aca5fa73b06f32c6126af12888b902d58a705e7",
    "green_after": false
+  },
+  {
+   "flow": "uat-1a-more.yaml",
+   "part": null,
+   "date": "2026-12-22",
+   "run": 50981708981,
+   "sha": "1aca5fa73b06f32c6126af12888b902d58a705e7",
+   "green_after": false
   }
  ],
  "nights": [
