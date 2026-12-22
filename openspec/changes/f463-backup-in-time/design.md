@@ -100,6 +100,15 @@ the 18 Dec copy is deleted (after about 03:00 IST on 24 Dec)." Full lane (member
 **His yes:** "done - and yes to 0171" (22 Dec 2026, about 10:16 IST; "done" = he clicked Run on 0170). The tool was
 called 0171 in the plan he read; another chat's file took that number the same morning, so it is 0172 here. Same tool.
 
+**Which gyms he wants kept:** "Only keep CripyCurves and RAM Fitness Club" (22 Dec 2026): 3A9DE2 and DAB8DE. He let
+Claude click Run for these deletes: "I give you permission to click it yourself" (22 Dec 2026).
+
+**Result (22-23 Dec 2026):** the robot gyms were removed; both his gyms are untouched. The 03:00 IST copy on 23 Dec worked
+(4,628,770 bytes, read in 4,056 ms of 8,000) and restored in full on staging (tasks 5.3, 5.4). By then robots had made
+about 160 new test gyms: 179 gyms in the copy, 181 live. Growth stops only with 6.3 (F467).
+Left behind on purpose: 180 blank D1 pay_gyms rows. pay_link_holds rows were not counted. The D8 fallback was not needed.
+The 18 Dec copy is not kept longer; it deletes itself about 03:00 IST on 24 Dec.
+
 **Changed while building (22 Dec, each one safer or simpler):**
 - hq_grants and hq_delete_requests rows stay: 0027/0028 keep them on purpose after a gym goes.
 - Rule 1 is stricter: one of the 12 exact names the robots use, not any name starting "QA ".

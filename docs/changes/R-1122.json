@@ -78,8 +78,8 @@
       "evidence": "CI 50822210845 / 50827286969 database job on a real local Supabase Data API: plain 3 s call HTTP 500 57014 after 2.01 s, own-limit twin HTTP 200 after 3.00 s, real hq_backup_snapshot held 3 s by a lock HTTP 200 whole copy. Live: Supabase Postgres log 20 Dec 21:30:25 UTC 'canceling statement due to statement timeout' on the Data API call of hq_backup_snapshot (cause); 0169 applied live 21 Dec 2026 20:53 IST, catalog read 15:24 UTC: statement_timeout=55s on hq_backup_snapshot and hq_keep_rules_run, _hq_backup_build one-pass. The first live night (21 Dec 21:30 UTC) is read in task 5.3."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live night 22 Dec 2026 21:30 UTC good: KV status ok, 4,628,770 bytes, readMs 4056 of 8000, store r2, web ok. Restore drill 22 Dec 21:43-21:59 UTC on staging from snap/2026-12-23: 123 of 123 tables and 9,522 rows identical, 13 accounts; web 20 of 20 tables, 1,020 rows identical (docs/BACKUP-RESTORE.md). GitHub issue #1 closed by the watch (run 51181152311)."
     }
   },
   "escapes": []
