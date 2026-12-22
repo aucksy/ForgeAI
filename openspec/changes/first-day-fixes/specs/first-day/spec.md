@@ -167,3 +167,20 @@ address (today 10).
 #### Scenario: Other side: the owner sees members join
 - WHEN the 11th to 60th members verify on gym Wi-Fi
 - THEN the owner's member list shows them verified at its next refresh, as for the first 10
+
+### Requirement: One gym can take 100 new people a day
+Owner, 22 Dec 2026: "Yeah, let's raise the limit to 100." The server SHALL accept 100 web join requests and 100 new
+"Ask the desk to add me" requests per gym in 24 hours (30 before, 0173). The two are counted apart. The 3 a day per
+phone number (web) and per app member (desk) stay.
+
+#### Scenario: a busy launch day
+- WHEN the 31st and the 100th person of the day send a web join or a desk request at one gym
+- THEN each is accepted and the desk sees it as before
+
+#### Scenario: over the limit (negative)
+- WHEN the 101st person of the day sends one at that gym
+- THEN it is refused with TOO_MANY, and another gym still takes people
+
+#### Scenario: still works: one person keeps 3 a day
+- WHEN one app member asks the desk a 4th time in a day
+- THEN it is refused with TOO_MANY

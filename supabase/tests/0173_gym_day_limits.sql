@@ -64,6 +64,8 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t173_is('6ask100', coalesce(r->>'error', r->>'sent'), 'true');
   r := pg_temp.t173_ask(g, 't173-k101', '9001173101');
   checks := checks + 1; fails := fails || pg_temp.t173_is('7ask101', r->>'error', 'TOO_MANY');
+  r := pg_temp.t173_ask(go, 't173-kother', '9001173102');
+  checks := checks + 1; fails := fails || pg_temp.t173_is('7askother', coalesce(r->>'error', r->>'sent'), 'true');
 
   -- 3. One person still gets 3 asks a day.
   r := public.member_ask_desk('t173-k31');
