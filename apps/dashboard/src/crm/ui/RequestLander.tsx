@@ -197,6 +197,11 @@ export function RequestLander({ request, onJoin }: { request?: string; onJoin: (
 
   if (!asked || !found || !shown) return null;
   const again = () => askRequest(asked.id);
+  // The card's own way out ends the ask at the tap: a quick Back found the old card again while Today was still drawn.
+  const leave = (to: string) => {
+    navigate(to);
+    endRequest(asked);
+  };
   const close = (
     <Button variant="ghost" data-testid="request-card-close" onClick={() => endRequest(asked)}>
       {t(W.close)}
@@ -222,7 +227,7 @@ export function RequestLander({ request, onJoin }: { request?: string; onJoin: (
         {said.outcome ? <p style={line}>{t(said.outcome)}</p> : null}
         {found.by ? <p style={{ ...line, fontSize: 13, color: color.inkSecondary }}>{t(INBOX_WORDS.doneBy, { name: found.by })}</p> : null}
         <Row gap={space.sm}>
-          <Button data-testid="request-card-go" onClick={() => navigate(page)}>
+          <Button data-testid="request-card-go" onClick={() => leave(page)}>
             {t(page.startsWith('/enquiries') ? W.openEnquiries : W.openMembers)}
           </Button>
           {close}
@@ -238,7 +243,7 @@ export function RequestLander({ request, onJoin }: { request?: string; onJoin: (
             {t(W.tryAgain)}
           </Button>
           {offline ? null : (
-            <Button variant="ghost" data-testid="request-card-go" onClick={() => navigate('/enquiries')}>
+            <Button variant="ghost" data-testid="request-card-go" onClick={() => leave('/enquiries')}>
               {t(W.openEnquiries)}
             </Button>
           )}

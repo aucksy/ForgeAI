@@ -183,6 +183,13 @@ describe('findRequest: the person behind the alert', () => {
 });
 
 describe('donePage: the button of a finished request names the page its words name', () => {
+  it('both ways out of the card end the ask at the tap, so a quick Back never shows the old card', () => {
+    const card = src('ui/RequestLander.tsx');
+    expect(card).toMatch(/navigate\(to\);\s+endRequest\(asked\);/);
+    expect(card.match(/data-testid="request-card-go" onClick=\{\(\) => leave\(/g)).toHaveLength(2);
+  });
+
+
   it('a person made a member opens in Members, at them; the rest as the bell opens a finished card', () => {
     expect(donePage(alert('online_join', T, joinLine('Neha')), 'joined')).toBe('/members/find/Neha');
     expect(donePage(alert('desk_ask', T, askLine('Ravi')), 'joined')).toBe('/members/find/Ravi');
