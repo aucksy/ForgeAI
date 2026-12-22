@@ -7,6 +7,14 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## State (F443 / R-1111 / R-1112 side chat, local session 2299eb13, 22 Dec 2026 ~09:30 IST)
+Full detail: side-session-notes/local_153621e5-bc1c-4403-a324-863b23bb5158/previous-not-last-brief.md. Test tools and cloud slots belong to the testing chat local_16e560bc: ask it before any phone run.
+- His newest instructions (relayed by the main chat): 20 Dec, do not wait for his go on F443, R-1111, R-1112 ("Please stop asking me to start these fixes"); 22 Dec, past the 90% weekly line, "B: keep going". Engine words are approved; do not ask again. Releases, live database changes, money and removals still need him.
+- Done: F443 fix on main (69ae73740 and follow-ups); R-1111 on main 28da2699c; F462, T194, TF-208 and TF-211 rows; TIME-LOST entry for 22 Dec (18e3fee62).
+- Running: R-1112 on land/previous-family a049169a3 (adds the testing chat's r985 test fix, NOT yet proven on the small iPhone). CI 50962547510. Watch bt8pi8wpi waits for CI, then for one new iPhone trial (ios-r985, ios-r899-plus, ios-r917). The robot may start it; if none starts in 15 min after green CI, ask the testing chat, never start a second. Old trial 50960151576: the testing chat cancels it. Android rounds green: 50658320934, 50658319292.
+- If the trial is red: send the [label] lines and pictures to the testing chat before any fix, no re-run, log the fault row the same day.
+- Next: ios-r950 and ios-r1014 for the same change key (the testing chat re-runs them) -> R-1112 lands -> rebase lab/previous-held f33c6ef8a (poster second line, muscle sheet, prefill line, F443 photo and voice flows), try-out only with a GO, land -> store pictures -> archive R-1112. F443 archive waits for the voice flow proof and the 10-round watch. Then ONE final report to the main chat; the tracker page needs a rebuild.
+
 ## State (main chat 921653ba = local_3a80703d, 21 Dec 2026 ~23:30 IST) - read before saying we never discussed something
 Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
 - His priority (21 Dec): onboarding + workout journeys first (1a, 1b, F396, F438); F444 and framework work second. Group 1 has first place for cloud slots. Weekly usage: no stop at 90% this week only (until 23 Dec 11:00 UTC); stop at 85% of the 5-hour limit.
