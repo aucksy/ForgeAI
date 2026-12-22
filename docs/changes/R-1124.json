@@ -8,7 +8,7 @@
     "F432",
     "openspec/changes/bell-opens-request"
   ],
-  "approved_by": "\"please have a nested chat to plan that and fix that, and get it out as soon as possible\" (22 Dec 2026, about 09:10 IST, chat eec228c8-e94a-48f6-8dff-0b7f449d46f0)",
+  "approved_by": "\"please have a nested chat to plan that and fix that, and get it out as soon as possible\" (22 Dec 2026, about 09:10 IST, chat eec228c8-e94a-48f6-8dff-0b7f449d46f0); and for the admin panel going live: \"the admin side of things should be live as well before 9 a.m. tomorrow\" (22 Dec 2026, 10:42 IST, same chat)",
   "status": "active",
   "session_id": "da2bd8d6-4fa9-4712-b806-20785852a706",
   "dark": false,
@@ -99,6 +99,12 @@
           "what": "The finished card said \"They are in Members now.\" above the button \"Open Enquiries\"",
           "status": "fixed",
           "fix": "openRequest.ts donePage: a person made a member opens in Members, at them; unit test and browser test"
+        },
+        {
+          "screen": "Today (admin panel)",
+          "what": "After \"Open Members\" on the finished card, a very quick Back showed the old card again (the browser test passed only on its second try in CI runs 50986268793 and 50992278946)",
+          "status": "fixed",
+          "fix": "RequestLander.tsx: the card's button ends the request at the tap; unit test, and the same browser test step"
         }
       ]
     },
