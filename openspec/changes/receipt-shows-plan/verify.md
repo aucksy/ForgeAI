@@ -7,7 +7,7 @@ Cloud run 51095434562: every job green. The browser tests run in its 3 "journeys
 | Scenario | Built (file and function) | Proof (test name or picture, and the number or words seen) | Result |
 |---|---|---|---|
 | still works: a full payment | `whatsapp.ts` receiptMessage | whatsapp.test "a receipt message carries amount, method and receipt number": ₹999, (UPI), Receipt no., "Thank you!"; uatMoney.test: "Received by Ramesh."; f455ReceiptPlan.test: the whole line together with ₹1,700 | PASS |
-| still works: a pay-link receipt | `Receipt.tsx` waHref | No test found that opens a pay-link payment's receipt and reads its message | OPEN: no test or picture of a pay-link payment's receipt message |
+| still works: a pay-link receipt | `Receipt.tsx` waHref | f455ReceiptPlan.test "a payment made on a pay link has the same lines, and no made-up person" (CI run 51102178066, green) | PASS |
 | a new member's first payment (owner's case F455) | `whatsapp.ts` receiptMessage | f455ReceiptPlan.test: same title: all three lines, exact | PASS |
 | no joining fee | `whatsapp.ts` receiptMessage | f455ReceiptPlan.test: same title: "Plan total: ₹1,200." | PASS |
 | a part payment on the plan | `whatsapp.ts` receiptMessage | f455ReceiptPlan.test: "a part payment on the plan, with the pay-by day": "₹700 is still due on this plan.", no "Other dues"; f455-part-payment.txt: ₹1,000 of ₹2,000 | PASS |
@@ -28,3 +28,5 @@ Cloud run 51095434562: every job green. The browser tests run in its 3 "journeys
 | still works: the "Saved" step | `JoinedNote.tsx` | f455-receipt.spec second test: both texts equal; f455-saved-step.txt and f455-saved-step-receipt.txt are the same words | PASS |
 | still works: Approve on an online payment | `JoinedNote.tsx`, `memberJourney.ts` journeyDone | joinpay-uat.spec: "Your plan: Monthly, 20 Oct 2026 to 19 Nov 2026." and "Receipt no. 2026-27/" after Approve | PASS |
 | still works: the help pages | `helpArticles.js` money-and-receipts | The sentence names all four facts (read in the file); not opened on a page | OPEN: live read after the deploy |
+
+Added by the build chat after the check: the rows with "CI run 51102178066" got a new test for the open point.
