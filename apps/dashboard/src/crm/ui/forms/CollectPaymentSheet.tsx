@@ -68,6 +68,11 @@ export function CollectPaymentSheet({
   const [method, setMethod] = useState<PaymentMethod>(DEFAULT_PAYMENT_METHOD);
   const [reference, setReference] = useState('');
   const referenceBox = referenceLabel(method);
+  // Card digits must never be saved as a UPI number, or the other way round.
+  const payBy = (next: PaymentMethod) => {
+    if (next !== method) setReference('');
+    setMethod(next);
+  };
   const [paidOn, setPaidOn] = useState(today);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -236,7 +241,7 @@ export function CollectPaymentSheet({
           note={upiReceiptNote(nextReceiptNo(snapshot.payments, today, snapshot.gym.receiptPrefix))}
           memberName={view.member.fullName}
           phone={view.member.phone}
-          onUpiShown={() => setMethod('upi')}
+          onUpiShown={() => payBy('upi')}
           onPaid={savePaidOnline}
         />
       )}
@@ -245,7 +250,7 @@ export function CollectPaymentSheet({
         <SelectField
           label="Paid by"
           value={method}
-          onChange={(v) => setMethod(v as PaymentMethod)}
+          onChange={(v) => payBy(v as PaymentMethod)}
           options={methodOptions()}
         />
         {referenceBox && <TextField label={t(referenceBox)} value={reference} onChange={setReference} />}

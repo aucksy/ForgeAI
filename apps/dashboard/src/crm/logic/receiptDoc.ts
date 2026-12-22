@@ -98,8 +98,8 @@ export interface ReceiptDoc {
   amountP: Paise;
   amountWords: string;
   method: string;
-  /** The method inside "17 Oct 2026, by …". */
-  methodWords: string;
+  /** The method inside "17 Oct 2026, by …"; null when it is only "other" (every imported payment): then the date stands alone. */
+  methodWords: string | null;
   /** What the desk or the payment company wrote, named for the reader; null when it says nothing to them. */
   reference: ReceiptFact | null;
   /**
@@ -198,13 +198,21 @@ export function buildReceiptDoc(input: ReceiptDocInput): ReceiptDoc {
   };
 }
 
+/**
+ * The discount the gym gave. None on an imported term: its list price is only the first price the sheet had for that plan
+ * name, so a cheaper row looked like a discount nobody gave. PURE.
+ */
+export function discountOf(m: Pick<Membership, 'listPriceP' | 'priceP' | 'importId'>): Paise {
+  return m.importId ? 0 : Math.max(0, m.listPriceP - m.priceP);
+}
+
 function receiptPlanOf(m: Membership, payment: Payment, memberPayments: readonly Payment[]): ReceiptPlan {
   const pt = isPtMembership(m);
   // The dates AS SOLD, then each free extension on a line of its own. Printing today's end date made an old receipt
   // claim days given free later (a gift, a reward) as paid for.
   const sold = termAsSold(m);
   const name = m.planName.trim();
-  const discountP = Math.max(0, m.listPriceP - m.priceP);
+  const discountP = discountOf(m);
   const totalP = m.priceP + m.joiningFeeP;
   const counted = memberPayments.filter((p) => !p.voided && p.membershipId === m.id);
   return {
@@ -225,9 +233,10 @@ function receiptPlanOf(m: Membership, payment: Payment, memberPayments: readonly
   };
 }
 
-/** "by cash", "by UPI": the label as it reads inside a sentence. An unknown method stays as it is. PURE. */
-export function methodInSentence(method: PaymentMethod): string {
-  const words: Partial<Record<string, string>> = { cash: 'cash', upi: 'UPI', card: 'card', bank: 'bank transfer', other: 'another method' };
+/** "by cash", "by UPI": the label as it reads inside a sentence. "Other" says nothing: null. An unknown method stays as it is. PURE. */
+export function methodInSentence(method: PaymentMethod): string | null {
+  if (method === 'other') return null;
+  const words: Partial<Record<string, string>> = { cash: 'cash', upi: 'UPI', card: 'card', bank: 'bank transfer' };
   return words[method] ?? methodLabel(method);
 }
 
@@ -240,6 +249,20 @@ export function referenceOnReceipt(method: PaymentMethod, reference: string | nu
   const value = (reference ?? '').trim();
   if (!value || value.toUpperCase() === 'UPI') return null;
   return { label: method === 'card' && /^\d{4}$/.test(value) ? 'Card ending' : 'Payment reference', value };
+}
+
+/** The same words on the paper and in the WhatsApp receipt. member-words */
+export const ASK_THE_DESK = 'Please ask the front desk about it.';
+export function overpaidWords(overpaidP: Paise, pt: boolean): string {
+  return `${formatINR(overpaidP)} was paid above the ${pt ? 'PT pack' : 'plan'} total`;
+}
+
+/** The gym's name and address on one line: an address typed on several lines keeps its breaks as commas. PURE. */
+export function gymLine(doc: Pick<ReceiptDoc, 'gymName' | 'gymAddress'>): string {
+  return [doc.gymName, ...(doc.gymAddress ?? '').split('\n')]
+    .map((part) => part.trim().replace(/,+$/, ''))
+    .filter(Boolean)
+    .join(', ');
 }
 
 export interface ReceiptMoney {
@@ -262,7 +285,7 @@ export function planMoney(doc: Pick<ReceiptDoc, 'plan' | 'voided' | 'balanceP' |
   const laterDay = doc.balanceAsOn !== doc.paidOn ? formatDay(doc.balanceAsOn) : null;
   const money = { totalP: p.totalP, dueP: doc.balanceP, paidP: p.totalP - doc.balanceP + p.overpaidP };
   if (p.overpaidP > 0) {
-    return { ...money, kind: 'over', title: `${formatINR(p.overpaidP)} was paid above the ${p.kind === 'pt' ? 'PT pack' : 'plan'} total`, lines: ['Please ask the front desk about it.'] };
+    return { ...money, kind: 'over', title: `${overpaidWords(p.overpaidP, p.kind === 'pt')}${laterDay ? ` as on ${laterDay}` : ''}`, lines: [ASK_THE_DESK] };
   }
   if (doc.balanceP <= 0) return { ...money, kind: 'paid', title: `Paid in full${laterDay ? ` as on ${laterDay}` : ''}`, lines: [] };
   return {
@@ -286,6 +309,8 @@ export function receiptFacts(doc: ReceiptDoc): ReceiptFact[] {
     const parts = [formatINR(p.priceP), p.discountP > 0 && `− ${formatINR(p.discountP)} discount`, p.joiningFeeP > 0 && `+ ${formatINR(p.joiningFeeP)} joining fee`].filter(Boolean);
     if (parts.length > 1) facts.push({ label: totalWords(p), value: `${parts.join(' ')} = ${formatINR(p.totalP)}`, wide: true });
     else if (p.totalP !== doc.amountP && planMoney(doc)?.kind !== 'due') facts.push({ label: totalWords(p), value: formatINR(p.totalP) });
+    // The other receipts on this plan, so the amounts on the paper add up; with money due, "paid of" says it already.
+    if (!doc.voided && p.otherPaidP > 0 && planMoney(doc)?.kind !== 'due') facts.push({ label: 'Paid on other receipts', value: formatINR(p.otherPaidP) });
     if (p.cancelled && !doc.voided && (doc.balanceP ?? 0) > 0) facts.push({ label: 'Not paid (plan cancelled)', value: formatINR(doc.balanceP ?? 0), wide: true });
   }
   if (doc.collectedByName) facts.push({ label: 'Received by', value: doc.collectedByName });
@@ -298,10 +323,11 @@ export function receiptFacts(doc: ReceiptDoc): ReceiptFact[] {
 }
 
 /** "Plan price ₹1,500, discount ₹300", or null with no discount: the WhatsApp receipt's words (F455). PURE. */
-export function discountWords(m: Pick<Membership, 'listPriceP' | 'priceP' | 'ownPrice'>): string | null {
-  if (m.listPriceP <= m.priceP) return null;
+export function discountWords(m: Pick<Membership, 'listPriceP' | 'priceP' | 'ownPrice' | 'importId'>): string | null {
+  const discountP = discountOf(m);
+  if (discountP <= 0) return null;
   const label = m.ownPrice ? 'Price before discount' : 'Plan price';
-  return `${label} ${formatINR(m.listPriceP)}, discount ${formatINR(m.listPriceP - m.priceP)}`;
+  return `${label} ${formatINR(m.listPriceP)}, discount ${formatINR(discountP)}`;
 }
 
 export interface TermAsSold {

@@ -23,34 +23,38 @@ All words are exact. `{day}` is `formatDay()`, `{money}` is `formatINR()`.
 - D1 Data. `ReceiptDoc` loses `particulars`, `particularLines` and `termTotalP` and gains `note` (trimmed), `methodWords` and
   `plan: ReceiptPlan | null` (null with no membership): `kind` 'plan' | 'pt'; `name` (null when empty or `IMPORTED_PLAN_NAME`);
   `from`, `to` (`formatDay` of `termAsSold`); `extensions` (`extensionWords`); `sessions` and `trainer` (PT only); `cancelled`;
-  `priceP` = max(listPriceP, priceP); `discountP` = max(0, listPriceP − priceP); `joiningFeeP`; `totalP` = the membership's priceP +
+  `priceP` = the membership's priceP + `discountP`; `discountP` = `discountOf(m)`: max(0, listPriceP − priceP), and 0 on an imported term (its
+  list price is only the first price the sheet had for that plan name, not a price the gym gave a discount on); `joiningFeeP`; `totalP` = the membership's priceP +
   joiningFeeP; `otherPaidP` = the member's other payments on it that are not voided; `overpaidP` = max(0, all its payments that are
   not voided − totalP). `reference` becomes `{ label, value } | null` (D4).
 - D2 Top: the cancelled banner first ("Cancelled: this receipt does not count", "Reason: {reason}", border 3 px, `role="alert"`); the
   logo (48 px) and the gym's name (h2); under it "Receipt {number} for {member}", or "Tax invoice {number} for {member}".
 - D3 Payment card, green (`goodPaper` with a `goodLine` border). Title "Payment received" with a tick; the amount, 46 px; "{date}, by
-  {method}" (cash "cash", upi "UPI", card "card", bank "bank transfer", other "another method", an unknown value as it is). Then
+  {method}" (cash "cash", upi "UPI", card "card", bank "bank transfer", an unknown value as it is; "other", which every imported payment has, says
+  nothing: the date alone). Then
   `planMoney(doc)` (pure): null on a cancelled receipt, a cancelled plan or no plan; else `kind`, `paidP`, `totalP`, `dueP`, `title`, `lines`:
   - due: a bar (`paidP` / `totalP`, rounded down), under it "**{paidP}** paid of {totalP}" and "**{dueP} due** by {pay-by day}", or "at the
     front desk" with no pay-by day; opened on a later day also "This is the amount still due on {day}.";
   - paid: "Paid in full", and on a later day "Paid in full as on {day}";
-  - over: "{overpaidP} was paid above the plan total" ("PT pack total") and "Please ask the front desk about it.".
+  - over: "{overpaidP} was paid above the plan total" ("PT pack total") and "Please ask the front desk about it."; on a later day also
+    "as on {day}".
   On a cancelled receipt the card is white with a red border, its title is "Payment cancelled" with no tick, and the amount is struck
   through.
 - D4 `referenceOnReceipt(method, reference)` (pure): null when empty or only "UPI" in any case (rule 1); "Card ending" for exactly 4
   digits on a card payment (rule 2); else "Payment reference".
 - D5 Membership card, white. Title "Membership" ("Personal training" for a PT pack); the plan's name, 24 px, left out when it has none;
-  for a PT pack "{n} sessions, Trainer: {name}"; "Starts" and "Ends" with their dates and a dashed line between; each free extension
+  for a PT pack "{n} sessions, Trainer: {name}" ("1 session"); "Starts" and "Ends" with their dates and a dashed line between; each free extension
   on its line; "This plan was cancelled." ("This PT pack was cancelled."). No card with no plan: the payment card takes the whole width.
 - D6 Details, a label over its value, 2 in a line on a phone and 4 on paper. `receiptFacts(doc)` (pure), in this order, each only when
   known: "Plan total" ("PT pack total"), with a discount or a joining fee as one sum on the whole line, or alone when this receipt is
-  not the whole total and the payment card does not name it; "Not paid (plan cancelled)"; "Received by"; the reference (the whole line
+  not the whole total and the payment card does not name it; "Paid on other receipts" (not on a cancelled receipt, and only when the
+  payment card does not say "paid of"); "Not paid (plan cancelled)"; "Received by"; the reference (the whole line
   over 18 characters); "Member’s mobile"; "Note"; "Amount in words". The price has no name of its own, so the owner's own price is never
   "Plan price" (R-893).
 - D7 Tax box, only for a gym with a GSTIN at the sale: title "GST included in the {money} received · SAC {code}"; "Taxable value",
   "CGST @ n%", "SGST @ n%", "Total received", with paise; "GSTIN", "Place of supply", "Reverse charge"; the tax note. On a cancelled
   invoice the title is "GST on this cancelled invoice", with no "Total received" and no note.
-- D8 End: "{gym}, {address}"; "Phone: {phone}"; "Computer-generated receipt. Valid without a signature." ("Computer-generated tax
+- D8 End: "{gym}, {address}" (`gymLine`: an address typed on several lines is joined with commas); "Phone: {phone}"; "Computer-generated receipt. Valid without a signature." ("Computer-generated tax
   invoice."); "Made with MettleUp". A tax invoice also has 28 px of room to sign over "For {gym}" and "Authorised signatory". A cancelled
   one never says "Valid without a signature" and has no signatory.
 - D9 Logo: `<GymLogo>` gains `testId`, `borderColor` and `load` (default true); the paper passes `size={48}`, `testId="receipt-logo"`,

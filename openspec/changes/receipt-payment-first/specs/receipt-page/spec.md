@@ -32,6 +32,11 @@ small details. The owner picked this design: "And out of the two designs, I thin
 #### Scenario: two desks took too much
 - WHEN a plan of ₹1,500 has two receipts of ₹1,000, both taken while the internet was off
 - THEN the payment card says "₹500 was paid above the plan total" and "Please ask the front desk about it.", never "Paid in full"
+- AND the details say "Paid on other receipts ₹1,000"
+
+#### Scenario: the last of several payments
+- WHEN a plan of ₹1,500 was paid with ₹1,000 on one receipt and ₹500 on this one
+- THEN the payment card says "Paid in full" and the details say "Plan total ₹1,500" and "Paid on other receipts ₹1,000"
 
 #### Scenario: a due with no pay-by day
 - WHEN money is due and the sale has no pay-by day
@@ -64,6 +69,15 @@ small details. The owner picked this design: "And out of the two designs, I thin
 #### Scenario: an imported plan
 - WHEN the plan has no name of its own
 - THEN the card says "Membership" and its dates, and no name is made up
+
+#### Scenario: an imported payment
+- WHEN the plan came from an Excel import where another row of the same plan name had a higher price
+- THEN no discount is shown, on the paper, in the WhatsApp receipt or on the member's page
+- AND the payment card says the date alone, never "by another method"
+
+#### Scenario: an address on several lines
+- WHEN the gym typed its address on several lines
+- THEN the end of the paper shows it with commas between the lines
 
 #### Scenario: the owner's own price
 - WHEN the sale used the owner's own price
@@ -98,6 +112,10 @@ small details. The owner picked this design: "And out of the two designs, I thin
 ### Requirement: The payment number says something true, or it is not there (F470)
 The desk SHALL be asked for a payment number only when the way of paying has one, it SHALL stay optional, and the paper SHALL name it
 for the reader.
+
+#### Scenario: the way of paying is changed after a number is typed
+- WHEN the desk types a card's last 4 digits and then picks UPI, in "Collect payment" or in a sale
+- THEN the box is empty again, so card digits are never saved as a UPI number
 
 #### Scenario: a renewal paid by UPI in the app
 - WHEN the desk saved a renewal the member paid by UPI in the app, so its reference is only the word "UPI"

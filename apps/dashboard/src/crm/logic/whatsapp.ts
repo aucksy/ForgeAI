@@ -25,7 +25,7 @@ import { unpaidForMembership } from './membership';
 import { formatINR } from './money';
 import { methodLabel } from './payments';
 import { isPtMembership } from './pt';
-import { discountWords, extensionWords, payByLineOf, termAsSold } from './receiptDoc';
+import { ASK_THE_DESK, discountWords, extensionWords, overpaidWords, payByLineOf, termAsSold } from './receiptDoc';
 import { longerPlanOffer, renewAmountP } from './renewOffer';
 import { payLines } from './upiPay';
 import type { Membership, MemberView, Payment, Plan } from '../types';
@@ -313,14 +313,21 @@ function receiptPlanLines(m: Membership, memberPayments: readonly Payment[], sti
   const named = name && name !== IMPORTED_PLAN_NAME ? `${name}, ` : '';
   const discount = discountWords(m);
   const payBy = payByLineOf(m, planDueP);
+  const pt = isPtMembership(m);
+  const overP = memberPayments.reduce((sum, p) => (!p.voided && p.membershipId === m.id ? sum + p.amountP : sum), 0) - (m.priceP + m.joiningFeeP);
   return [
-    `${isPtMembership(m) ? 'Your PT pack' : 'Your plan'}: ${named}${dates}.`,
+    `${pt ? 'Your PT pack' : 'Your plan'}: ${named}${dates}.`,
     ...sold.extensions.map((e) => stop(extensionWords(e))),
     ...(discount ? [stop(discount)] : []),
     m.joiningFeeP > 0
       ? `Plan total: ${formatINR(m.priceP + m.joiningFeeP)} (${formatINR(m.priceP)} for the plan + ${formatINR(m.joiningFeeP)} joining fee).`
       : `Plan total: ${formatINR(m.priceP)}.`,
-    ...(planDueP > 0 ? [`${formatINR(planDueP)} is still due on this plan.`] : []),
+    // The last of several payments looked like money was still missing: the balance is always said, as on the paper.
+    ...(planDueP > 0
+      ? [`${formatINR(planDueP)} is still due on this plan.`]
+      : overP > 0
+        ? [`${overpaidWords(overP, pt)}. ${ASK_THE_DESK}`]
+        : [`You have paid for this ${pt ? 'PT pack' : 'plan'} in full.`]),
     ...(payBy ? [stop(payBy)] : []),
     ...other,
   ];
