@@ -7,6 +7,16 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## Testing chat state, 22 Dec 2026 05:05 UTC (R-1099)
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- His newest words (22 Dec 08:54 IST, release chat, checked in its transcript): "Alright finally it works.. Please put this android app in production and iphone on testflight public link Asap". Earlier, on usage: "B: keep going", lean, no helpers unless needed. No new words typed in the testing chat.
+- 0.86.0 LANDED as cb1165630; the tag goes on that commit. Runs on it: Android default 50976956533, journeys 50976968871, iPhone 50977008222, partial uf438b 50977033829, CI 50976880394; extra, not required: owner phone 50976962746. Cancelled as not needed: 50977003604 (try-out), 50977008600 (second journeys). The testing chat's background watcher is bkqahlko0.
+- No tag before those runs are green and the R-1123 G6 is filled (parts U917 and U1023 in 50976956533; first-day chat). It was the last card that blocked.
+- iPhone red ios-rest-alert-closed: look for "digitizer did disappear" at the tap in device-simulator.log. With it = cloud fault (TF-104, TF-199, TF-215); without it = possible app bug.
+- Landing order now: f463-robot-gyms 1a61a739e (OpenCode chat; running 0172 live needs his yes by name), f455-receipt-plan f2227c08d (GO given), r1124-see-request 8fb4b052c on top of it, first-day-w1-news 793fd98ac. Then ONE panel deploy by the first-day chat on the testing chat's GO.
+- STOP: no panel deploy from main before first-day-w1-news lands. Member verify starts and the owner's PIN reset share one count on one Wi-Fi (not live). The news line 'pending-desk-asks' goes out only if members have 0.86.0.
+- After the release: land the try-out fix 5bda92a8f (TF-209, decided by his rule Y1, do not ask him); GO for R-1112 (hold/previous-family). 25 Dec batch: changed_words_guard before big pushes, iPhone reds on main need a log row the same day, a cancelled run's report job starts 2 needless jobs, a lab push must not start the try-out.
+
 ## 22 Dec 2026, ~05:05 UTC: first-day-fixes wave 1 (R-1123, chat 9b9bdb96)
 - Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
 - Done: panel part + TF-210 fix (65471bf9d) on main since 04:16 UTC, CI 50968368461 green. Card R-1123: G4, G5 done; only G6 open. R-850 disowns 1a0dc33fd; never mark its gates done. The panel is NOT deployed.
