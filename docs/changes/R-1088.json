@@ -66,7 +66,10 @@
     },
     "G4_build": {
       "done": true,
-      "evidence": "0.86.0: landed on main by the robot 22 Dec 2026 as cb1165630, then 3d7fe0bae and 1aca5fa73 (the retry after the internet comes back and three fixes from the picture review) and c066d6926 (a unit test only). Build check CI 50983272365 on c066d6926 is all green: typecheck, words guards, unit tests in 3 time zones, panel, database, journeys 1 to 3. The release code d740c7b73: CI 51014915871 green."
+      "evidence": "0.86.0: landed on main by the robot 22 Dec 2026 as cb1165630, then 3d7fe0bae and 1aca5fa73 (the retry after the internet comes back and three fixes from the picture review) and c066d6926 (a unit test only). Build check CI 50983272365 on c066d6926 is all green: typecheck, words guards, unit tests in 3 time zones, panel, database, journeys 1 to 3. The release code d740c7b73: CI 51014915871 green.",
+      "checks": {
+        "iphone_build": "iPhone run 51041562038 on 225a0d038 (0.86.0 iPhone branch): build green; flow f438a-pick passed on its first try, f438b-routine on its second. First try: the tap on the tick of set 1 reached the app with the number keyboard open and the set was not ticked; it did not come back in the second try, nor in run 51012593995 (same app code). Cause not found yet: tracker follow-up."
+      }
     },
     "G5_review": {
       "done": true,
@@ -126,7 +129,10 @@
           "status": "not_a_problem",
           "why": "The second line is the equipment on every exercise row in the app; many names do not say it"
         }
-      ]
+      ],
+      "checks": {
+        "iphone_pictures": "iPhone run 51041562038 (225a0d038), artifact iphone-screens: all 23 pictures f438a-* and f438b-* read by the main chat, 22 Dec 2026: the body-part card, Pick exercises, the first-set hint, the finish sheet, the saved routine and Do it again are whole and right."
+      }
     },
     "G6_proven": {
       "done": true,
