@@ -33,7 +33,7 @@ import { buttonLabel, headerScrolls } from '@/tracker/lib/narrowWindow';
 import { EntryBar, useEntryBar } from '@/tracker/components/EntryBar';
 import { DragList, type DragWrap } from '@/tracker/components/DragList';
 import { autoScrollStep, edgeSpeed } from '@/tracker/lib/dragOrder';
-import { scrollIntoSight } from '@/lib/keyboardRoom';
+import { scrollIntoSight } from '@/tracker/lib/scrollIntoSight';
 import { ExerciseLogCard } from '@/tracker/components/ExerciseLogCard';
 import { RecordToast } from '@/tracker/components/RecordToast';
 import { RestTimerBar } from '@/tracker/components/RestTimerBar';
