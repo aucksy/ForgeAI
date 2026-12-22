@@ -139,6 +139,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
+      // R-1125 (F455): the WhatsApp receipt names the plan; goes out with the next panel deploy.
+      'pending-receipt-plan',
       // R-1082 (1b): the desk request card waits for 0167 and the panel deploy that ships it.
       'pending-desk-asks',
       // R-1103 F452 + F453: Add member's plan price and photo step, with the same deploy.

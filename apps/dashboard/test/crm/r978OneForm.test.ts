@@ -355,6 +355,11 @@ describe('R-978 ask A: one journey, by hand or from a notification', () => {
     expect(byHand.note.message).not.toBeNull();
     expect(fromRequest.note.message).toBe(byHand.note.message);
     expect(byHand.note.message).toContain('Receipt no.');
+    // F455: the Saved step's message names the plan, with the discount and the joining fee.
+    expect(byHand.note.message).toContain('Your plan: Monthly, ');
+    expect(byHand.note.message).toContain('Plan price ₹2,000, discount ₹200.');
+    expect(byHand.note.message).toContain('Plan total: ₹2,300 (₹1,800 for the plan + ₹500 joining fee).');
+    expect(byHand.note.message).not.toContain('still due');
     // Must NOT see: the UPI ID the money went to, in the member's message.
     expect(byHand.note.message).not.toContain('irontemple@okhdfc');
   });

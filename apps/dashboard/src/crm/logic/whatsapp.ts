@@ -20,11 +20,15 @@
 import { formatDay, partsOf, type DateISO } from './dates';
 import { isBirthdayToday } from './homeTiles';
 import { formatDayHi, type MessageLang } from './messageWords';
+import { IMPORTED_PLAN_NAME } from './importTerms';
+import { unpaidForMembership } from './membership';
 import { formatINR } from './money';
 import { methodLabel } from './payments';
+import { isPtMembership } from './pt';
+import { discountWords, extensionWords, payByLineOf, termAsSold } from './receiptDoc';
 import { longerPlanOffer, renewAmountP } from './renewOffer';
 import { payLines } from './upiPay';
-import type { MemberView, Payment, Plan } from '../types';
+import type { Membership, MemberView, Payment, Plan } from '../types';
 
 export type MessageKind = 'fees' | 'ending' | 'ended' | 'birthday' | 'welcome' | 'away' | 'anniversary';
 
@@ -267,22 +271,59 @@ export function buildMessage(kind: MessageKind, v: MemberView, gym: GymWords, to
 
 /**
  * A receipt as a WhatsApp message (the printed receipt stays the record). `stillDueP`: what the
- * member still owes after this payment; with a UPI ID it is said, with the UPI ID and a pay link.
+ * member still owes after this payment (every plan); with a UPI ID the message carries the UPI ID and a pay link.
+ * F455: with `extra`, the payment's plan in the printed receipt's own terms (dates as sold, extensions, discount,
+ * total), and what is still due on THIS plan apart from any other dues, so the two copies never disagree.
  */
 export function receiptMessage(
   p: Pick<Payment, 'amountP' | 'paidOn' | 'method' | 'receiptNo'> & Partial<Pick<Payment, 'collectedByName'>>,
   memberName: string,
   gym: GymWords,
   stillDueP = 0,
+  extra?: { membership: Membership | null; memberPayments: readonly Payment[] },
 ): string {
   // UAT U-A1: who took the money, when the receipt has a name (an old one may not).
   const taker = p.collectedByName?.trim();
   const pay = stillDueP > 0 ? upiFor(gym, stillDueP, `${greetingName(memberName)} fees`.trim(), 'en') : [];
   return [
-    `${hello(memberName)} we received your ${formatINR(p.amountP)} on ${formatDay(p.paidOn)} (${methodLabel(p.method)}). Receipt no. ${p.receiptNo}.${taker ? ` Received by ${taker}.` : ''} Thank you!`,
-    ...(pay.length ? [`${formatINR(stillDueP)} is still due.`, ...pay] : []),
+    `${hello(memberName)} we received your ${formatINR(p.amountP)} on ${formatDay(p.paidOn)} (${methodLabel(p.method)}). Receipt no. ${p.receiptNo}.${taker ? ` Received by ${taker}.` : ''}`,
+    ...(extra?.membership
+      ? receiptPlanLines(extra.membership, extra.memberPayments, stillDueP)
+      : stillDueP > 0
+        ? [`${formatINR(stillDueP)} is still due.`]
+        : []),
+    ...pay,
+    'Thank you!',
     signLine(gym),
   ].join('\n');
+}
+
+/** F455 (design D2-D7): the plan's lines of the WhatsApp receipt, in the printed receipt's terms. member-words. PURE. */
+function receiptPlanLines(m: Membership, memberPayments: readonly Payment[], stillDueP: number): string[] {
+  // A cancelled plan has no total and nothing due on it; what is owed on other plans is still said.
+  const planDueP = m.cancelled ? 0 : unpaidForMembership(m, memberPayments);
+  const otherP = stillDueP - planDueP;
+  const other = otherP > 0 ? [`Other dues: ${formatINR(otherP)}.`] : [];
+  if (m.cancelled) return ['This plan was cancelled.', ...other];
+
+  const stop = (line: string) => (line.endsWith('.') ? line : `${line}.`);
+  const sold = termAsSold(m);
+  const dates = `${formatDay(sold.startsOn)} to ${formatDay(sold.endsOn)}`;
+  const name = m.planName.trim();
+  const named = name && name !== IMPORTED_PLAN_NAME ? `${name}, ` : '';
+  const discount = discountWords(m);
+  const payBy = payByLineOf(m, planDueP);
+  return [
+    `${isPtMembership(m) ? 'Your PT pack' : 'Your plan'}: ${named}${dates}.`,
+    ...sold.extensions.map((e) => stop(extensionWords(e))),
+    ...(discount ? [stop(discount)] : []),
+    m.joiningFeeP > 0
+      ? `Plan total: ${formatINR(m.priceP + m.joiningFeeP)} (${formatINR(m.priceP)} for the plan + ${formatINR(m.joiningFeeP)} joining fee).`
+      : `Plan total: ${formatINR(m.priceP)}.`,
+    ...(planDueP > 0 ? [`${formatINR(planDueP)} is still due on this plan.`] : []),
+    ...(payBy ? [stop(payBy)] : []),
+    ...other,
+  ];
 }
 
 /** The words a message needs from the gym: its name, UPI ID and plans. PURE. */

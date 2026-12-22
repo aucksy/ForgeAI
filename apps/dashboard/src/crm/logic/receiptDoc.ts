@@ -99,7 +99,7 @@ export interface ReceiptDoc {
 }
 
 /** R-893 G5: "Pay the rest by Fri, 11 Dec 2026", only with money still due and a pay-by day on the sale. PURE. */
-function payByLineOf(membership: Membership | null, balanceP: Paise | null): string | null {
+export function payByLineOf(membership: Membership | null, balanceP: Paise | null): string | null {
   if (!membership || balanceP === null || balanceP <= 0) return null;
   const day = dueOnOf(membership);
   return day ? `Pay the rest by ${weekdayDay(day)} ${day.slice(0, 4)}` : null;
@@ -130,10 +130,8 @@ export function buildReceiptDoc(input: ReceiptDocInput): ReceiptDoc {
     }
     // R-893 (owner, 4 Dec 2026): the price before the discount and the discount; the reason stays with the gym (never
     // printed). The owner's own higher price ("Change price") is not the plan's price: "Price before discount".
-    if (membership.listPriceP > membership.priceP) {
-      const label = membership.ownPrice ? 'Price before discount' : 'Plan price';
-      particularLines.push(`${label} ${formatINR(membership.listPriceP)}, discount ${formatINR(membership.listPriceP - membership.priceP)}`);
-    }
+    const discount = discountWords(membership);
+    if (discount) particularLines.push(discount);
   }
   if (payment.note) particularLines.push(payment.note);
 
@@ -180,6 +178,13 @@ export function buildReceiptDoc(input: ReceiptDocInput): ReceiptDoc {
     termTotalP: membership ? membership.priceP + membership.joiningFeeP : null,
     payByLine: payByLineOf(membership, balanceP),
   };
+}
+
+/** "Plan price ₹1,500, discount ₹300", or null with no discount: the printed receipt and the WhatsApp one (F455). PURE. */
+export function discountWords(m: Pick<Membership, 'listPriceP' | 'priceP' | 'ownPrice'>): string | null {
+  if (m.listPriceP <= m.priceP) return null;
+  const label = m.ownPrice ? 'Price before discount' : 'Plan price';
+  return `${label} ${formatINR(m.listPriceP)}, discount ${formatINR(m.listPriceP - m.priceP)}`;
 }
 
 export interface TermAsSold {

@@ -9,7 +9,7 @@
 - [x] 1.5 apps/dashboard `src/crm/ui/screens/Receipt.tsx` (`waHref`: pass the payment's membership and the member's payments); proof: `e2e/f455-receipt.spec.mjs` (2.1).
 - [x] 1.6 Regression: apps/dashboard `test/crm/whatsapp.test.ts`, `test/crm/uatMoney.test.ts`, `test/crm/launchFixes.test.ts` pass; where a case expects "Thank you!" inside the first line, change the expected text to the D9 order in the same commit.
 - [x] 1.7 deploy/panel `deploy/panel/helpArticles.js`, article id 'money-and-receipts': after the sentence that ends with "tap \"Send on WhatsApp\" or \"Print\". " add "The WhatsApp receipt also names the plan, its dates, the plan total and what is still due on it. "; proof: grep.
-- [x] 1.8 apps/dashboard `src/crm/logic/whatsNew.ts`: an `ADMIN_NEWS_PENDING` entry id 'f455-receipt-plan', line "The WhatsApp receipt now names the member's plan, its dates, the plan total and what is still due on it."; proof: grep.
+- [x] 1.8 apps/dashboard `src/crm/logic/whatsNew.ts`: an `ADMIN_NEWS_PENDING` entry id 'pending-receipt-plan', line "The WhatsApp receipt now names the member's plan, its dates, the plan total and what is still due on it."; proof: grep.
 - [x] 1.9 Check: `docs/system-map/AUDIT-REPORT.md` row FN-L5-panel-screens-2-03: note that the WhatsApp receipt now says this plan's due apart from other dues (F455); proof: grep.
 
 ## 2. Tests and UAT (Full lane)
