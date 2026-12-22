@@ -891,28 +891,6 @@
    "why": "uat-rel-r673-b-met-typed: UNKNOWN: wanted text '${FIND}': not on the saved screen, nor after scrolling; the screen shows 'Workout complete', 'Saved to your history.', 'Kg lifted', '2,810 kg', 'Lighter"
   },
   {
-   "kind": "iphone",
-   "flow": "ios-full-workout.yaml",
-   "part": "ios-full-workout",
-   "date": "2026-12-20",
-   "run": 50589018213,
-   "red_run": 50589018213,
-   "sha": "248e3a690728faec0df6dcf742654106f97baf9d",
-   "green_after": true,
-   "why": "FLAKY ios-full-workout (group workout)"
-  },
-  {
-   "kind": "iphone",
-   "flow": "ios-full-workout.yaml",
-   "part": "ios-full-workout",
-   "date": "2026-12-20",
-   "run": 50607002039,
-   "red_run": 50607002039,
-   "sha": "1735ad35328c23ed5a3a383f65f38f0e20d97be9",
-   "green_after": true,
-   "why": "FLAKY ios-full-workout (group workout)"
-  },
-  {
    "flow": "uat-r1014-declined.yaml",
    "part": null,
    "date": "2026-12-20",

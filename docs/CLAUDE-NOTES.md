@@ -10,7 +10,10 @@ Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept her
 ## R-1099 iPhone 0.86.0: the block from the full-workout test, owner answer "A" (22 Dec 2026)
 - Asked in the main chat: may the iPhone app go to TestFlight, even though 1 old test failure was never explained (ios-full-workout, red then green on 20 Dec in runs 50589018213 and 50607002039; a tap did nothing; cause not found)? His answer, typed there on 22 Dec 2026, 14:23 IST: "A" = set the block aside, for 0.86.0 only.
 - Limits: TestFlight 0.86.0 only; only if ios-full-workout passes on its FIRST try on 22 Dec on the build with the keyboard fix (run 51012610119 on fe286d69a); the other iPhone tests must pass too. Not Android, not the App Store, not a later version, not another red test. Not green on the first try = the block stays.
-- State when written: that run still goes on; the block is NOT set aside yet.
+- 22 Dec, 10:30 UTC: run 51012610119 passed on its first try (0 second tries), so the 2 entries (50589018213, 50607002039) are taken out of docs/qa/fix-me.json.
+- OWED: put both entries back as soon as 0.86.0 is on TestFlight. They hold for every later version (until 27 Dec, or until the cause is found).
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Testing chat, 22 Dec 10:55 UTC. Android tag commit = d740c7b73 or notes-only after it. Needs: whole main runs 51010032162 (default; 2-gym-backup red = u1014 only, repaired) and 51010075600 (owner) ended; journeys 51028438209 green; both u1014 partials are green. iPhone branch build/ios-keyboard-row fe286d69a: green first try = full-workout, gate-qr group, first-screens group; still running = r899-plus 51012593995, store-shots 51012690461, r951 group 51027114931, r866 again 51037192835.
 
 ## Testing chat state, 22 Dec 2026 05:05 UTC (R-1099)
 - Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
