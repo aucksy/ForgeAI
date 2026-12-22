@@ -7,6 +7,11 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-1099 iPhone 0.86.0: the block from the full-workout test, owner answer "A" (22 Dec 2026)
+- Asked in the main chat: may the iPhone app go to TestFlight, even though 1 old test failure was never explained (ios-full-workout, red then green on 20 Dec in runs 50589018213 and 50607002039; a tap did nothing; cause not found)? His answer, typed there on 22 Dec 2026, 14:23 IST: "A" = set the block aside, for 0.86.0 only.
+- Limits: TestFlight 0.86.0 only; only if ios-full-workout passes on its FIRST try on 22 Dec on the build with the keyboard fix (run 51012610119 on fe286d69a); the other iPhone tests must pass too. Not Android, not the App Store, not a later version, not another red test. Not green on the first try = the block stays.
+- State when written: that run still goes on; the block is NOT set aside yet.
+
 ## Testing chat state, 22 Dec 2026 05:05 UTC (R-1099)
 - Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
 - His newest words (22 Dec 08:54 IST, release chat, checked in its transcript): "Alright finally it works.. Please put this android app in production and iphone on testflight public link Asap". Earlier, on usage: "B: keep going", lean, no helpers unless needed. No new words typed in the testing chat.
