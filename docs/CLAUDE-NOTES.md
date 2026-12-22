@@ -14,6 +14,8 @@ Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept her
 - OWED: put both entries back as soon as 0.86.0 is on TestFlight. They hold for every later version (until 27 Dec, or until the cause is found).
 - Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
 - Testing chat, 22 Dec 10:55 UTC. Android tag commit = d740c7b73 or notes-only after it. Needs: whole main runs 51010032162 (default; 2-gym-backup red = u1014 only, repaired) and 51010075600 (owner) ended; journeys 51028438209 green; both u1014 partials are green. iPhone branch build/ios-keyboard-row fe286d69a: green first try = full-workout, gate-qr group, first-screens group; still running = r899-plus 51012593995, store-shots 51012690461, r951 group 51027114931, r866 again 51037192835.
+- Android 0.86.0, asked in the release chat: may it go out although 2 tests (the app start test, a cloud phone fault; the gym join test, which did not scroll) failed first and then passed, twice this week? A = yes, for Android 0.86.0 only, and the join test is corrected right after the release. His answer, typed there on 22 Dec 2026, 17:33 IST: "Yes, release Android".
+- Done: the 4 rows of gate-demo and uat-rel-r782-d-join (runs 50950348325, 50981708865, 51010032162 twice) are off docs/qa/fix-me.json. Owed right after the Android tag: land the test fixes of build/android-backup-086 (228b91b42), or put the 4 rows back.
 
 ## Testing chat state, 22 Dec 2026 05:05 UTC (R-1099)
 - Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
