@@ -17,8 +17,8 @@
 
 - [x] 2.1 apps/dashboard `e2e/f470-receipt.spec.mjs` in the real panel (online test gym with a logo; made-up people): part paid, paid in full with a card's 4 digits, a renewal paid in the app, PT pack, cancelled, cancelled plan, two desks took too much, no plan, very long names with no logo, a logo that fails to load, a tax invoice with a long note and two extensions, a cancelled tax invoice; phone 360 wide as PNG and A4 as PDF with exactly 1 page, two also in grey; "Collect payment" in cash and by card.
 - [x] 2.2 Check: the GitHub Actions result (dashboard tests, typecheck, e2e), with run ids. Run 51095434562 on a03c6c482 (22 Dec 2026): all jobs green. The first run, 51092317959, was red on 5 old checks that read the old paper and 1 fault in the new spec's own data; no app fault.
-- [ ] 2.3 Check: every picture read, each number against its label; fresh-eyes review (fresh-eyes-screens helper); fix every real finding.
-- [ ] 2.4 Check: a fresh agent runs openspec-verify-change and writes verify.md, one row per scenario with its exact title, built, proof, PASS.
+- [x] 2.3 Check: every picture read, each number against its label; fresh-eyes review (fresh-eyes-screens helper); fix every real finding.
+- [x] 2.4 Check: a fresh agent runs openspec-verify-change and writes verify.md, one row per scenario with its exact title, built, proof, PASS.
 - [ ] 2.5 Check: live read after the deploy on the test gym Crispy Curves (scenario "the pages after the deploy"): the URL, the date and time, and what the paper says.
 
 ## Open from build
