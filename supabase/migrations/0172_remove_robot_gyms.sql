@@ -7,7 +7,7 @@
 -- design D8.
 --
 -- _robot_gym_ids(): the gyms that may go, oldest first. EVERY condition must hold:
---   one of the 12 exact names the robots use; never paid; not a demo or owner test gym; not DAB8DE or 3A9DE2; not in a
+--   one of the 12 exact names the robots use; never paid or started to pay; not a demo or owner test gym; not DAB8DE or 3A9DE2; not in a
 --   group; made on or after 3 Dec 2026 and over 1 hour ago; every staff phone a robot number; every member phone empty
 --   or a robot number; no app account tied to it; nothing in it touched later than a day after it was made.
 -- hq_remove_robot_gyms(limit, dry): dry (the default) only counts. Real: deletes at most limit (1 to 500) of them and
@@ -16,7 +16,7 @@
 -- Each real Run in the SQL Editor (a limit set inside a function does not count there):
 --   set statement_timeout = '50s'; set lock_timeout = '3s'; select public.hq_remove_robot_gyms(100, false);
 -- Undo: drop function public.hq_remove_robot_gyms(int, boolean); drop function public._robot_gym_ids();
--- (deleted gyms come back only from a nightly copy).
+-- (a deleted gym comes back only from a nightly copy that holds it: gyms made after 18 Dec 2026 cannot come back).
 set lock_timeout = '3s';
 
 create or replace function public._robot_gym_ids()
@@ -33,6 +33,8 @@ create or replace function public._robot_gym_ids()
      and g.created_at >= timestamptz '2026-12-03 00:00+00'
      and g.created_at < now() - interval '1 hour'
      and not exists (select 1 from public.mettleup_payments p where p.gym_id = g.gym_id)
+     and not exists (select 1 from public.gym_checkouts c where c.gym_id = g.gym_id)
+     and not exists (select 1 from public.gym_payment_ledger l where l.gym_id = g.gym_id)
      and not exists (select 1 from public.gym_member_signins x where x.gym_id = g.gym_id)
      and not exists (select 1 from public.profiles p where p.gym_id = g.gym_id)
      and not exists (select 1 from public.member_summary s where s.gym_id = g.gym_id)
@@ -41,7 +43,8 @@ create or replace function public._robot_gym_ids()
                ('9876500001', '9876500011', '9876500021', '9876500044', '9876500586', '9876500587'))
      and not exists (select 1 from public.gym_members m where m.gym_id = g.gym_id
            and (m.last_seen > g.created_at + interval '1 day'
-                or (coalesce(m.phone, '') <> '' and right(regexp_replace(m.phone, '\D', '', 'g'), 10) not like '987650%')))
+                or (coalesce(m.phone, '') <> '' and right(regexp_replace(m.phone, '\D', '', 'g'), 10) not like '987650%')
+                or (coalesce(m.checkin_phone, '') <> '' and right(regexp_replace(m.checkin_phone, '\D', '', 'g'), 10) not like '987650%')))
      and not exists (select 1 from public.crm_records r where r.gym_id = g.gym_id
            and r.updated_at > g.created_at + interval '1 day')
      and not exists (select 1 from public.gym_access_log a where a.gym_id = g.gym_id

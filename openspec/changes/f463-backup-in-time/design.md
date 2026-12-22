@@ -119,7 +119,7 @@ called 0171 in the plan he read; another chat's file took that number the same m
   terms-acceptance and alert triggers already let a gym delete through (0033 line 56).
 
 **Which gyms go (every condition must hold, checked again inside the delete; critic review 22 Dec folded in):**
-1. name is one of the 12 robot names (list in 0172); no paid_until; no row in mettleup_payments; not is_demo; not owner_test_gym; join code not
+1. name is one of the 12 robot names (list in 0172); no paid_until; no row in mettleup_payments, gym_checkouts or gym_payment_ledger; not is_demo; not owner_test_gym; join code not
    DAB8DE and not 3A9DE2; made on or after 3 Dec 2026 and more than 1 hour before the Run started.
 2. Phones compared as digits only: `right(regexp_replace(phone, '\D', '', 'g'), 10)`. Robot staff numbers: 9876500001,
    9876500011, 9876500021, 9876500044, 9876500586, 9876500587. Every staff phone is one of them. Every member phone is
@@ -173,7 +173,9 @@ empty (the lock refuses rewriting a part already written), one extra daytime run
 temporary second cron time on HQ: two HQ deploys (add, then remove), each with his yes. No copy of the 18 Dec copy is
 kept longer (the privacy page promises copies go within 7 days).
 
-**What is lost:** only robot data. The 18 Dec copy still holds those gyms until 24 Dec if ever needed.
+**Fresh review, 22 Dec (no serious find):** payment-start and check-in-phone rules added; live read 04:54 UTC: 3,043 match, 22 kept; 0 checkouts, payments, join requests or odd check-in phones in the listed gyms; their CRM phones all start 98765 0 or 90000 0. The access log keeps 7 days, so it cannot prove an older gym quiet; the other rules carry that.
+
+**What is lost:** only robot data. The 18 Dec copy holds only the gyms made before it (until 24 Dec); gyms made after it cannot come back. The list of gym ids, codes, names and dates is saved outside the database before the first real Run (a record, not a restore).
 
 | Neighbour | Still works | Proof |
 |---|---|---|

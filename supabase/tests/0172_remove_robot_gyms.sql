@@ -2,6 +2,7 @@
 -- Runs in CI after every migration (scripts/ci/db_checks.sh). It ALWAYS ends in an error, so it changes nothing:
 --   "RESULT PASS (n checks)" - everything worked;
 --   "RESULT FAIL: ..."        - the checks that failed.
+-- CI only, never on the live database: it would hold locks on up to 502 gyms before it undoes itself.
 -- Before 0172 this test fails (no hq_remove_robot_gyms).
 do $$
 declare
@@ -75,6 +76,16 @@ begin
   insert into public.gym_member_signins(member_id, user_id, gym_id) values (m, u, g);
   insert into public.gyms(name, join_code, created_at) values ('QA UAT Gym', 'T172KF', old_at) returning gym_id into g; keep := keep || g;
   insert into public.profiles(id, gym_id) values (u2, g) on conflict (id) do update set gym_id = excluded.gym_id;
+  insert into public.gyms(name, join_code, created_at) values ('QA UAT Gym', 'T172KG', old_at) returning gym_id into g; keep := keep || g;
+  insert into public.member_summary(member_id, gym_id) values (u2, g);
+  insert into public.gyms(name, join_code, created_at) values ('QA UAT Gym', 'T172KH', old_at) returning gym_id into g; keep := keep || g;
+  insert into public.gym_members(gym_id, name, checkin_phone, key_hash, last_seen) values (g, 'Real Number', '+919000172003', extensions.digest('t172-6', 'sha256'), old_at);
+  insert into public.gyms(name, join_code, created_at) values ('QA UAT Gym', 'T172KI', old_at) returning gym_id into g; keep := keep || g;
+  insert into public.gym_checkouts(our_ref, gym_id, kind, plan, billing, amount_paise, provider, expires_at)
+    values ('mu_t172checkout01', g, 'renew', 'starter', 'monthly', 99900, 'razorpay', now());
+  insert into public.gyms(name, join_code, created_at) values ('QA UAT Gym', 'T172KJ', old_at) returning gym_id into g; keep := keep || g;
+  insert into public.gym_payment_ledger(gym_id, plan, billing, source, reference, amount_paise, paid_until)
+    values (g, 'starter', 'monthly', 'manual', 'T172LEDGER1', 99900, now());
 
   -- 1. The default call only counts, and counts exactly the three.
   select count(*) into total from public.gyms;
@@ -114,7 +125,7 @@ begin
   checks := checks + 3;
   if exists (select 1 from public.gyms where gym_id = r3) then fails := fails || ' 5a:suspended stayed'; end if;
   select string_agg(k.id::text, ',') into names from unnest(keep) k(id) where not exists (select 1 from public.gyms x where x.gym_id = k.id);
-  if names is not null or cardinality(keep) <> 17 then fails := fails || ' 5b:neighbour gone ' || coalesce(names, cardinality(keep)::text); end if;
+  if names is not null or cardinality(keep) <> 21 then fails := fails || ' 5b:neighbour gone ' || coalesce(names, cardinality(keep)::text); end if;
   r := public.hq_remove_robot_gyms(500, false);
   if (r->>'matched')::int <> 0 or (r->>'deleted')::int <> 0 then fails := fails || ' 5c:' || r::text; end if;
 
