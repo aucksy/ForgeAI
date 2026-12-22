@@ -98,8 +98,9 @@ appId: com.mettleup.app
     optional: true
 - runFlow: sub-ios-inuse-close.yaml
 - scrollUntilVisible:
-    # R-637: always the full "Previous: <day> - <workout>".
-    element: 'Previous: .*'
+    # R-637: always the full "Previous: <day> - <workout>". TF-233: the iPhone reads it as "Previous is from 16
+    # December, Push Day" (previousSource.ts spoken), so the old words never matched (run 51012690461).
+    element: 'Previous(:| is from) .*'
     direction: UP
     timeout: 15000
     optional: true
@@ -113,10 +114,10 @@ appId: com.mettleup.app
 - takeScreenshot: ios-s1-logging-any
 - runFlow:
     when:
-      visible: 'Previous: .*'
+      visible: 'Previous(:| is from) .*'
     commands:
       # in-view: the bench card's top line, scrolled into view just above.
-      - assertVisible: 'Previous: .*'
+      - assertVisible: 'Previous(:| is from) .*'
       # in-view: no strip above the tabs; the workout screen has none either.
       - assertNotVisible: "Demo data"
       - takeScreenshot: ios-s1-logging
