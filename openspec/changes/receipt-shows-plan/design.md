@@ -46,19 +46,19 @@
 
 "Your plan: Monthly, 19 Dec 2026 to 18 Jan 2027." / "Your PT pack: PT 12 sessions, 19 Dec 2026 to 18 Feb 2027." /
 "This plan was cancelled." / "Plan total: ₹1,700 (₹1,200 for the plan + ₹500 joining fee)." / "Plan total: ₹1,200." /
-"₹700 is still due on this plan." / "Pay the rest by Fri, 26 Dec 2026." / "Other dues: ₹800." / "Thank you!"
+"₹700 is still due on this plan." / "Pay the rest by Sat, 26 Dec 2026." / "Other dues: ₹800." / "Thank you!"
 
 ## Impact map
 
 | Touched part | Also used by | Still-works scenario | Proof |
 | --- | --- | --- | --- |
-| whatsapp.ts receiptMessage | Receipt screen, "Saved" step | still works: a full payment; a payment with no plan | test/crm/whatsapp.test.ts, uatMoney.test.ts, launchFixes.test.ts |
-| memberJourney.ts journeyDone | JoinedNote.tsx after add or sale; Approve on a request paid online | still works: the "Saved" step; still works: Approve on an online payment | test/crm/r978OneForm.test.ts, e2e |
+| whatsapp.ts receiptMessage | Receipt screen, "Saved" step | still works: a full payment on the Receipt screen; still works: the "Saved" step | test/crm/f455ReceiptPlan.test.ts, whatsapp.test.ts, uatMoney.test.ts, launchFixes.test.ts; e2e/f455-receipt.spec.mjs (a) Receipt screen, (c) "Saved" step |
+| memberJourney.ts journeyDone | JoinedNote.tsx after add or sale; Approve on a request paid online | still works: the "Saved" step (JoinedNote.tsx, after an add with a plan); still works: Approve on an online payment | test/crm/r978OneForm.test.ts; e2e/f455-receipt.spec.mjs (c); e2e/joinpay-uat.spec.mjs R-528 (Approve) |
 | Receipt.tsx waHref | Collections → receipt; receipts of pay-link payments | still works: the printed receipt; still works: a pay-link receipt | e2e/f455-receipt.spec.mjs |
 | receiptDoc.ts payByLineOf (exported) | printed receipt | still works: the printed receipt | existing receiptDoc tests |
-| helpArticles.js 'money-and-receipts' | help pages | the article names the plan lines | grep |
+| helpArticles.js 'money-and-receipts' | help pages | still works: the help pages (the money article opens and names the plan lines) | deploy/panel/helpArticles.test.mjs, helpPages.test.mjs |
 | whatsNew.ts ADMIN_NEWS_PENDING | panel "What's new" after the deploy | none (new entry) | grep |
-| docs/system-map | next plans | the gap FN-L5-panel-screens-2-03 is marked fixed for the message | grep |
+| docs/system-map | next plans | none: a note for planners; the gap FN-L5-panel-screens-2-03 is marked fixed for the message | grep |
 
 ## Who sees what
 

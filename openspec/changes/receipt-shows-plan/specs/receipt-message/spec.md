@@ -81,3 +81,7 @@ plan apart from any other dues, as design D2-D9 say.
 #### Scenario: still works: Approve on an online payment
 - WHEN the desk approves a request paid online and taps "Send receipt on WhatsApp"
 - THEN the message has the plan lines and the payment's own receipt number
+
+#### Scenario: still works: the help pages
+- WHEN an owner opens the help article "See payments, dues and receipts (Money)"
+- THEN it opens as today and says the WhatsApp receipt also names the plan, its dates, the plan total and what is still due

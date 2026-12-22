@@ -21,7 +21,7 @@ say the same thing.
 > Your plan: Monthly, 19 Dec 2026 to 18 Jan 2027.
 > Plan total: ₹1,700 (₹1,200 for the plan + ₹500 joining fee).
 > ₹700 is still due on this plan.
-> Pay the rest by Fri, 26 Dec 2026.
+> Pay the rest by Sat, 26 Dec 2026.
 > Thank you!
 
 | Who | What they see | What they can do |
@@ -87,8 +87,10 @@ release.
 ## Gate
 
 - Lane: Full (money: a message that states amounts)
-- Chat: local_2181c11d (planning side session of local_3a80703d)
-- Source: his test (combined Preview app, 19 Dec 2026, R-1103 #8)
+- Chat: 4df7ca77-4438-4cba-a84b-6c5e41673782 (local_5f7887cf, build chat, 22 Dec 2026; planned in local_2181c11d)
+- Owner yes: "We got to put that live too. And if there's no design or no build yet, then let's build it." (22 Dec 2026, about 09:15 IST, typed in chat eec228c8-e94a-48f6-8dff-0b7f449d46f0: the yes to build it and to put it live)
+- Source: new work (an idea he asked about on 19 Dec 2026, R-1103 #8)
+- Checked against main on 22 Dec 2026 (57d73b50b): the message, its two callers and the printed receipt are as the design says; no plan change
 - Critic review: review.md (goldfish-critic, 19 Dec 2026): 1 SERIOUS, 2 A, 5 B, 3 C; all fixed in the plan
 - Wording owner: mine (main chat, 19 Dec 2026: "I decide this; it needs no question to him")
 - Preview: no: it changes only the admin panel, not the Android app
