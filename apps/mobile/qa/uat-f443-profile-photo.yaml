@@ -17,6 +17,7 @@ appId: com.mettleup.app
     visible: "^(Add a photo|Change your photo)$"
     timeout: 20000
 # A photo left from an earlier part is removed first, so the add below starts from no photo.
+# in-view: the photo button at the top of the page, just waited for
 - runFlow:
     when:
       visible: "^Change your photo$"
@@ -33,6 +34,7 @@ appId: com.mettleup.app
           timeout: 20000
 - takeScreenshot: f443-a-no-photo
 # ---------------------------------------------------------------- add a photo from the gallery
+# in-view: the photo button at the top of the page
 - tapOn: "^Add a photo$"
 - runFlow:
     file: sub-see.yaml
@@ -74,6 +76,7 @@ appId: com.mettleup.app
 - assertNotVisible: "Couldn't change the photo"
 - takeScreenshot: f443-b-photo-added
 # ---------------------------------------------------------------- change it
+# in-view: the photo button at the top of the page
 - tapOn: "^Change your photo$"
 - runFlow:
     file: sub-see.yaml
@@ -135,6 +138,7 @@ appId: com.mettleup.app
 - assertNotVisible: "^Add a photo$"
 - takeScreenshot: f443-d-photo-kept-after-restart
 # ---------------------------------------------------------------- remove it
+# in-view: the photo button at the top of the page
 - tapOn: "^Change your photo$"
 - runFlow:
     file: sub-see.yaml

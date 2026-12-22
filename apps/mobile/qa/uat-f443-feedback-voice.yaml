@@ -19,9 +19,11 @@ appId: com.mettleup.app
     visible:
       id: "feedback-composer-button"
     timeout: 20000
+# in-view: the line beside the microphone button at the top of the page
 - assertVisible: "^Speak$"
 - takeScreenshot: f443-v1-speak
 # ---------------------------------------------------------------- a voice note: start, then cancel (or the app's note)
+# in-view: the microphone button at the top of the page, just waited for
 - tapOn:
     id: "feedback-composer-button"
 # in-view: the line under the button: recording, or the app's own "could not" note
@@ -29,6 +31,7 @@ appId: com.mettleup.app
     visible: "^(Listening\\. Speak in Hindi or English, then tap Stop\\.|Couldn't turn your voice into text\\. Try again, or type\\.)$"
     timeout: 20000
 - takeScreenshot: f443-v2-after-tap
+# in-view: Cancel sits under the microphone button while it records
 - runFlow:
     when:
       visible:
@@ -49,6 +52,7 @@ appId: com.mettleup.app
     visible:
       id: "feedback-composer-button"
     timeout: 20000
+# in-view: the microphone button at the top of the page, just waited for
 - tapOn:
     id: "feedback-composer-button"
 # in-view: the line under the button: recording, or the app's own "could not" note
@@ -73,6 +77,7 @@ appId: com.mettleup.app
     visible:
       id: "feedback-composer-button"
     timeout: 20000
+# in-view: the line beside the microphone button at the top of the page
 - assertVisible: "^Speak$"
 - takeScreenshot: f443-v3-after-restart
 - runFlow: sub-back-to-tabs.yaml
