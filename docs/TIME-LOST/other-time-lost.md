@@ -5,11 +5,11 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 ## 23 Dec 2026 (night of 22-23 Dec, IST): slow cloud Macs stopped the iPhone tests, testing chat
-- About 100 min of iPhone tests run again at night (red run 51155939165 on land/after-086; new run 51179421660). It did not touch the launch. No app bug. The faulty test of the same run is in time-lost-to-faulty-tests.md (TF-242).
+- About 100 min of iPhone tests run again at night (red run 51155939165 on land/after-086; new run 51179421660, which was red too, about 95 min: the tool died once more in plus-monthly, and one test looked too early, TF-243). It did not touch the launch. No app bug. The faulty test of the same run is in time-lost-to-faulty-tests.md (TF-242).
 - CLOUD, tool died: Apple's test tool waited about 98 s for one picture and ended itself, in ios-rest-alert, plus-monthly (light) and ios-r951-active. Two more rest-alert flows then had no demo data. Same fault as TF-236 and TF-237.
 - CLOUD, certificate: the new small iPhone could not verify the server's certificate for almost 5 minutes, so the app said "You're offline".
 - The step that let it through: the runner gave a protected test no new run, even when the test tool itself had ended.
-- Stops next time (built, not landed or proven on a cloud iPhone yet: 705234534 on fix/framework-final): one new run only when the tool's own log says it died and no step failed; more "Try again" taps while the certificate is not ready.
+- Stops next time (built, not landed or proven on a cloud iPhone yet: 717d2b11e on fix/framework-final): one new run only when the tool's own log says it died and no step failed; more "Try again" taps while the certificate is not ready.
 
 ## 22 Dec 2026: the first iPhone run of 0.86.0 was refused at once, release chat
 - About 5 min of my time; the run (50977008222) stopped after 1 minute, before any iPhone started. PROCESS, no app bug. The testing chat writes the fault row.
