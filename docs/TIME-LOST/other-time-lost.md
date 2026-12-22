@@ -4,6 +4,14 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 22 Dec 2026: R-1112 "Previous" words land, F443/R-1112 chat
+- No phone or CI run started on 22 Dec (IST) had gone red when this was written (about 03:45 UTC). iPhone trial 50960151576 was still running.
+- An old red sorted late: iPhone trial 50658322744 of 20 Dec, fault row TF-211 (faulty test, 280.9 min; counted in `time-lost-to-faulty-tests.md`, not here). It had no row for 2 days, and I first gave a wrong cause (the app "not on the screen") from a one-line log label. The time-lost hook caught the missing row.
+- 2 CI runs stopped, about 3 min in all: 50957877833 (the rename of hold/previous-family back to land/ started CI on the old known-red commit) and 50957956196 (the robot rebased that old commit before my push arrived).
+- A wait: TF-187 was open for more than 2 days, so the pre-push refused land pushes from every chat until its verdict landed (dbd9c9709).
+- Real app bugs found by these runs: none.
+- What stops it next time: read the failure picture before writing a cause (one picture can be pulled from the big file by range reads); log a red the day it happens; to bring a parked branch back, push the fixed commit to a new land/ name instead of renaming the old one first (proposal, testing chat).
+
 ## 21 Dec 2026: F463 backup fix refused once by the card check (owner's other app; row by the testing chat)
 - Red CI 50822210845 on land/f463-backup-in-time (7e07f5ac6), about 12 min; fault row TF-206 (PROCESS, card-paperwork). No app bug.
 - Cause: the push came from the owner's other app, whose copy does not run this repo's pre-push hooks, so the card check did not run before the push; the subject named F463 but no R-<n>.
