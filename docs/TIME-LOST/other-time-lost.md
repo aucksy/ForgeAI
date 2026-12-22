@@ -465,3 +465,10 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - Also about 25 min of Mac time: iPhone name trials I approved twice, which the TestFlight check never counts for this release.
 - Cause: nobody asked the release check for its whole list before the first run, and it did not name the iPhone tests. Gap type RELEASE-LIST-NOT-READ-FIRST.
 - Fix (built, lands after the 0.86.0 tag): release_preflight.py also names what TestFlight needs; it runs before any release test starts.
+
+## 22 Dec 2026 - "See request" (R-1124): the landing robot hid the "Phones-skip:" line
+- About 45 min later on main, and 6 phone and iPhone runs started for a branch that changes the gym panel only (cancelled by hand: 51081179136, 51081183940, 51081189346, 51081194584, 51081200039, 51081209272).
+- Cause: the branch carried a fault row that names its own commit. After the rebase the robot wrote the new commit ids in a commit of its own (fd5e3046e). That commit became the tip, and land.py reads "Phones-skip:" from the tip only.
+- Way round used: the fault row was taken out of the branch and corrected on main after the landing.
+- Fix (proposed, not built): land.py reads "Phones-skip:" from the newest commit that is not the robot's own. Sent to the testing chat.
+- Also about 5 min: the first deploy try stopped at bundling, because the worktree had no @anthropic-ai/sdk. Install that one package with the versions of package-lock.json before "wrangler deploy".

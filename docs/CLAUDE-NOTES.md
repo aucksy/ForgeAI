@@ -59,6 +59,10 @@ Full detail: side-session-notes/local_153621e5-bc1c-4403-a324-863b23bb5158/previ
 - If the trial is red: send the [label] lines and pictures to the testing chat before any fix, no re-run, log the fault row the same day.
 - Next: ios-r950 and ios-r1014 for the same change key (the testing chat re-runs them) -> R-1112 lands -> rebase lab/previous-held f33c6ef8a (poster second line, muscle sheet, prefill line, F443 photo and voice flows), try-out only with a GO, land -> store pictures -> archive R-1112. F443 archive waits for the voice flow proof and the 10-round watch. Then ONE final report to the main chat; the tracker page needs a rebuild.
 
+## "See request" is live (chat local_abff9a61, 22 Dec 2026 21:05 IST)
+His words: "when they click on see request, it just opens the card for them to start actioning". R-1124 (F469, also F432): panel live 20:55 IST, main 123b39799, version d04ee303, way back eac57488.
+- Open: one WAITING request opened on the live test gym, then archive openspec/changes/bell-opens-request (verify.md says how). Push words = F479, another chat.
+
 ## State (main chat 921653ba = local_3a80703d, 21 Dec 2026 ~23:30 IST) - read before saying we never discussed something
 Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
 - His priority (21 Dec): onboarding + workout journeys first (1a, 1b, F396, F438); F444 and framework work second. Group 1 has first place for cloud slots. Weekly usage: no stop at 90% this week only (until 23 Dec 11:00 UTC); stop at 85% of the 5-hour limit.
