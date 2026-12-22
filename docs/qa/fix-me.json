@@ -126,7 +126,7 @@
    ],
    "sha": "c3644b50fd9c3b5cd22ab0354fa73c04fb2c4510",
    "why": "uat-rel-r637-card-row: UNKNOWN: wanted text '${FIND}': not on the saved screen (no after-failure look); the screen shows '240 kg lifted \u00b7 1 set', 'Leg Extension', 'Quads', 'Previous: 17 Dec', 'Rest'",
-   "green_nights": 2,
+   "green_nights": 3,
    "red_nights": 0,
    "lane_red": {
     "owner": 0,
@@ -1130,6 +1130,17 @@
    "sha": "e3e09d00fe223368e25d282f51d3defd3c383d57",
    "green_after": true,
    "why": "gate-demo: CLOUD MACHINE: Maestro's phone driver died or did not start: Maestro Android driver did not start up in time on emulator [ emulator-5554 ] (driver port 41737)"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r795-coach-delete-card.yaml",
+   "part": "u795",
+   "date": "2026-12-22",
+   "run": 50950368162,
+   "red_run": 50950368162,
+   "sha": "e3e09d00fe223368e25d282f51d3defd3c383d57",
+   "green_after": true,
+   "why": "uat-rel-r795-coach-delete-card: UNKNOWN: wanted text '^Kept your workout$': not on the saved screen, nor after scrolling; the screen shows 'Coach', 'Iron Temple Fitness', 'Lateral Raise', 'Previous: 1"
   }
  ],
  "nights": [
@@ -1158,7 +1169,8 @@
   50617061527,
   50694545460,
   50694557458,
-  50950348325
+  50950348325,
+  50950368162
  ],
  "read": {
   "iphone": [
