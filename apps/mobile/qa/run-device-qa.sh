@@ -4852,6 +4852,9 @@ part_u1014() {
     uat_flow uatr1014d2 uat-r1014-declined.yaml -e TGYM="$TGYM" -e STAGE=declined -e SHOT=rel-r1014-3 || rc=1
     # onboarding-signup-fixes task 5.3: online, a cold start answers the stand-in's once-only sign-in ask (uat1aoff below).
     uat_flow uat1aprep uat-1a-more.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e STAGE=prep || rc=1
+    # TF-230: the cold start above drops the made-up answer (membershipQa.ts keeps it in memory only), so its online read
+    # kept the real server answer and nothing was left for the offline stage. Say "declined" again, so the phone keeps it.
+    uat_flow uatr1014d3 uat-r1014-declined.yaml -e TGYM="$TGYM" -e STAGE=declined -e SHOT=rel-r1014-3b || rc=1
     # Offline on purpose: the app's "our server address ... failed" line is expected in this flow's own log only.
     printf '%s\t%s\n' UATR1014O 'our server address .* failed' >> "$OUT/expected-errors.txt"
     adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 1
