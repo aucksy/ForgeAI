@@ -4,6 +4,12 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 22 Dec 2026: the first iPhone run of 0.86.0 was refused at once, release chat
+- About 5 min of my time; the run (50977008222) stopped after 1 minute, before any iPhone started. PROCESS, no app bug. The testing chat writes the fault row.
+- Cause: I gave ios.yml the list that flows_to_check.py --json prints. That list puts ios-r950 and ios-r1014 with the other flows, and ios.yml lets those two run only alone. Started again as 3 runs: 50977171002, 50977171271, 50977171340.
+- Stops next time: the list prints the run-alone flows apart (testing chat, 25 Dec batch).
+- Also: my lab/ branch started a try-out run and I started a second copy of the journeys, both by mistake; both were cancelled. A landed release commit starts its Android and journey runs by itself: look first, then start only what is missing.
+
 ## 22 Dec 2026: the 0.86.0 land stopped at the "old tests read" check, release chat
 - About 20 min: one more laptop push and one land run (50973382121). Only the job "check" was red, step "Stale-test guards (R-1050)", rule TF-193. The app's unit tests were green in the same run. PROCESS, not an app bug and not a faulty test.
 - Cause: 41 old tests call app parts that the release changes, and the commit had no "Old tests read:" line. All 41 were then read; none expects an old rule.
