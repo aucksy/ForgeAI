@@ -50,7 +50,8 @@
 //               page with a QR code and both stores, a link preview to a proper preview. Posters, pages and old
 //               messages all use /app. With a gym, /j/<CODE> is the smart link (same rules, joinPage below).
 //  - /app/apk   the newest MettleUp APK (whatever the latest GitHub release is), for a phone without Google Play.
-// Android's link check (/.well-known/assetlinks.json) is a plain static file.
+// The app-link files (/.well-known/assetlinks.json, /.well-known/apple-app-site-association):
+// wellKnown.js, answered first (F396).
 
 import { deleteOldCrashes, handleCrash } from './crash.js';
 import { handleWhatsNew } from './whatsNewFeed.js';
@@ -76,6 +77,7 @@ import { handleWhatsAppHook } from './whatsappHook.js';
 import { handleProxy, isProxyPath, pushAfter } from './proxy.js';
 import { APP_HOST, APP_ORIGIN, handleMove, linksAnswer, routeFor } from './hosts.js';
 import { appBoot, deviceOf, goTo, handleAppLink, joinPlayTarget, joinRedirect, joinSkipsPage } from './appLink.js';
+import { wellKnownResponse } from './wellKnown.js';
 
 const SUPABASE = 'https://hdxzqbdiokjklnypfisq.supabase.co';
 // The public, read-only app key (the same one in the panel and the app).
@@ -87,6 +89,9 @@ const PAY_CRON = '*/10 * * * *';
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // F396 (R-1085): the app-link files, before any host rule (wellKnown.js).
+    const known = wellKnownResponse(url.pathname, request.method);
+    if (known) return known;
     // MettleUp (R-105): which address shows what (hosts.js). Redirects first, then the landing page.
     const where = routeFor(url.hostname, url.pathname, url.search, request.method, { moveOld: env.MOVE !== 'off' });
     if (where.kind === 'redirect') return new Response(null, { status: where.status, headers: { Location: where.to, 'Cache-Control': 'max-age=3600' } });
