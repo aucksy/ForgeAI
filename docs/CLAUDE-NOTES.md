@@ -7,6 +7,14 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## 22 Dec 2026, ~05:05 UTC: first-day-fixes wave 1 (R-1123, chat 9b9bdb96)
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Done: panel part + TF-210 fix (65471bf9d) on main since 04:16 UTC, CI 50968368461 green. Card R-1123: G4, G5 done; only G6 open. R-850 disowns 1a0dc33fd; never mark its gates done. The panel is NOT deployed.
+- NO panel deploy from main yet: member and owner verify starts share one count per address, so 10 member starts on a gym's Wi-Fi block the owner's PIN reset. The fix is local, not pushed: branch build/first-day-w1-news 793fd98ac (worktree wt-first-day-w1-panel), with the two-people screen test, the news line and a branch-switch fix.
+- Next: (1) the testing chat sends the release's whole Android run id; check U917 and U1023, fill G6. (2) After 0.86.0, F455 (R-1125) and "See request" (R-1124) are on main: rebase, put all news lines in one entry of the deploy day, SLOT land/first-day-w1-news, land. (3) Read the r1123-* pictures, then ONE panel deploy on the testing chat's GO, live check 7.2, tell the 3 chats the tag and time. (4) The app part (F420, F465 app words; local build/first-day-w1 126b92a7f) needs its own new card.
+- Background runs: none of mine. Orders in force come from the testing chat and the managing chat; the owner's yes for this change is "Yes, both A" (21 Dec 2026 20:22 IST).
+- Full detail: side-session notes, first-day-w1-build-state.md, last update.
+
 ## 0.86.0 release approval (main onboarding chat, local session eec228c8, 22 Dec 2026)
 - HIS RELEASE APPROVAL, typed by him in this chat, 22 Dec 2026, 08:54 IST (03:24:27 UTC): "Alright finally it works.. Please put this android app in production and iphone on testflight public link Asap".
 - Places it covers: Android to Play PRODUCTION, iPhone to the TestFlight PUBLIC LINK (group "Friends test"). It does NOT cover the App Store.
