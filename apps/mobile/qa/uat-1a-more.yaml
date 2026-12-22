@@ -138,6 +138,19 @@ appId: com.mettleup.app
       - extendedWaitUntil:
           visible: "^${TGYM}$"
           timeout: 30000
+      # TF-230: after a cold start a gym that sells things opens the tab on "Shop" (gymTab.ts gymSectionShown), and the
+      # membership card lives in "My gym". Part u1014 had the tab on "My gym", so pick it again (partials 51007806422,
+      # 51007869739 looked for the card under "Shop").
+      # in-view: the tab just opened, so its Shop / My gym / Ranking row is at the top
+      - extendedWaitUntil:
+          visible: "^My gym$"
+          timeout: 15000
+      # in-view: the row was just seen at the top of the tab, nothing scrolled since
+      - tapOn: "^My gym$"
+      # in-view: the membership card is the first card of "My gym"
+      - extendedWaitUntil:
+          visible: "^My membership$"
+          timeout: 45000
 # ---------------------------------------------------------------- offline: a fresh start shows the kept card at once
 - runFlow:
     when:
