@@ -9,7 +9,7 @@ The map (`features.json`, `journeys/`) was made by people and helpers: they name
 
 How to close a gap: add the file to the `entry` list of the feature it serves (or add a new feature with its journeys). The next run drops it from this page. These counts use more folders than COVERAGE.md (shared code, server functions, build plugins, Worker settings and robot actions too).
 
-**1,849 app code files: 1,441 in the map, 347 linked, 61 need a person; 4 map entries name a file that is gone.**
+**1,850 app code files: 1,441 in the map, 348 linked, 61 need a person; 4 map entries name a file that is gone.**
 
 | Area | Code files | In the map | Linked | Needs a person |
 |---|---|---|---|---|
@@ -25,11 +25,11 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 | Panel server | 44 | 37 | 7 | 0 |
 | HQ server | 20 | 18 | 1 | 1 |
 | Gate server | 2 | 2 | 0 | 0 |
-| Database changes (Supabase) | 154 | 96 | 49 | 9 |
+| Database changes (Supabase) | 155 | 96 | 50 | 9 |
 | Server functions (Supabase) | 6 | 0 | 6 | 0 |
 | Shared code | 12 | 0 | 12 | 0 |
 | Build and test robots | 40 | 27 | 0 | 13 |
-| All | 1849 | 1441 | 347 | 61 |
+| All | 1850 | 1441 | 348 | 61 |
 
 ## Needs a person (61)
 
@@ -121,7 +121,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `.github/workflows/watch-lock.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/whatsapp-test-reply.yml`: build or test robot: a script cannot tell its features.
 
-## Linked: check, then add to the map (347)
+## Linked: check, then add to the map (348)
 
 ### Member app (184)
 
@@ -424,7 +424,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 
 - `deploy/hq/r2s3.js`: F-server-227 Nightly backup of all gym data (kept 7 days), and a public…. Used by `deploy/hq/backup.js` (1 step away).
 
-### Database changes (Supabase) (49)
+### Database changes (Supabase) (50)
 
 - `supabase/migrations/0003_shop_fixes.sql`: F-server-302 Gym shop: add, edit, hide, delete products and add stock; F-server-305 Member shop: see the gym's products, place an order, see my…; F-server-306 Join a gym in the app with its code, set my name, load my…; F-server-301 demo copy of Start my gym: "Start demo" makes a gym with a…; F-server-303 Gym shop: upload a product photo; and 4 more. Shares function _shop_restock, function member_place_order, function owner_add_stock, function owner_save_product, function owner_set_product_active with `supabase/migrations/0002_shop.sql`, `supabase/migrations/0018_staff_and_owner_rules.sql`, `supabase/migrations/0020_gym_side_retries.sql`.
 - `supabase/migrations/0004_product_photos.sql`: F-server-302 Gym shop: add, edit, hide, delete products and add stock; F-server-301 demo copy of Start my gym: "Start demo" makes a gym with a…; F-server-303 Gym shop: upload a product photo; F-server-304 Gym shop: see member orders and mark them ready, collected…; F-server-305 Member shop: see the gym's products, place an order, see my…; and 4 more. Shares function _photo_ticket_ok, function owner_photo_ticket, function owner_save_product, function owner_set_product_photo with `supabase/migrations/0002_shop.sql`, `supabase/migrations/0018_staff_and_owner_rules.sql`.
@@ -475,6 +475,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `supabase/migrations/0168_push_waits_for_phone.sql`: F-server-423 Phone pop-ups for the gym's answers: plan request decided…. Shares function hq_push_direct_next with `supabase/migrations/0054_member_alerts.sql`.
 - `supabase/migrations/0170_backup_fail_fast.sql`: F-server-421 Nightly backup: one full copy of every table for the HQ…. Shares function hq_backup_snapshot with `supabase/migrations/0052_hq_backup.sql`, `supabase/migrations/0135_backup_one_moment.sql`, `supabase/migrations/0169_backup_in_time.sql`.
 - `supabase/migrations/0171_owner_test_numbers.sql`: F-panel-3903 Test gym tools on a member page and the Joined in the app…. Shares function owner_start_test_member_fresh with `supabase/migrations/0165_start_test_member_fresh.sql`.
+- `supabase/migrations/0172_remove_robot_gyms.sql`: F-server-314 Gym records kept online and synced between devices…; F-server-324 HQ pauses a gym (suspended = read-only): status change, and…; F-server-325 HQ makes a gym for an owner and signs every device of a gym…; F-server-326 HQ deletes a gym through a delete-request list with steps; F-server-327 Support access (break-glass): the owner lets support look…; and 2 more. Shares gym_access_log with `supabase/migrations/0027_hq_actions.sql`, `supabase/migrations/0028_hq_breakglass_and_logs.sql`.
 
 ### Server functions (Supabase) (6)
 

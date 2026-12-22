@@ -1,6 +1,6 @@
 {
 "_note": "Made by scripts/ci/system_map.py (OpenSpec change keep-system-map-current) in .github/workflows/system-map.yml, every Monday, on demand and after map edits. Never edit by hand. files[path] = an app code file no features.json entry list names: status linked (how: sources = rows naming it in their file# sources; uses = the nearest mapped files that use it, hops steps up; database = mapped database changes sharing a function or the rarest shared table) or needs-person (why). gone[path] = a file an entry list names that is no longer in the code. GAPS.md is the same list for people.",
-"counts": {"app_files": 1849, "gone": 4, "in_map": 1441, "linked": 347, "needs_person": 61},
+"counts": {"app_files": 1850, "gone": 4, "in_map": 1441, "linked": 348, "needs_person": 61},
 "areas": {
   "Member app": {"files": 1060, "in_map": 865, "linked": 184, "needs_person": 11},
   "Member app build plugins": {"files": 2, "in_map": 0, "linked": 0, "needs_person": 2},
@@ -14,7 +14,7 @@
   "Panel server": {"files": 44, "in_map": 37, "linked": 7, "needs_person": 0},
   "HQ server": {"files": 20, "in_map": 18, "linked": 1, "needs_person": 1},
   "Gate server": {"files": 2, "in_map": 2, "linked": 0, "needs_person": 0},
-  "Database changes (Supabase)": {"files": 154, "in_map": 96, "linked": 49, "needs_person": 9},
+  "Database changes (Supabase)": {"files": 155, "in_map": 96, "linked": 50, "needs_person": 9},
   "Server functions (Supabase)": {"files": 6, "in_map": 0, "linked": 6, "needs_person": 0},
   "Shared code": {"files": 12, "in_map": 0, "linked": 12, "needs_person": 0},
   "Build and test robots": {"files": 40, "in_map": 27, "linked": 0, "needs_person": 13}
@@ -427,6 +427,7 @@
   "supabase/migrations/0168_push_waits_for_phone.sql": {"area": "Database changes (Supabase)", "feature_count": 1, "features": ["F-server-423"], "how": "database", "shared": ["function hq_push_direct_next"], "status": "linked", "via": ["supabase/migrations/0054_member_alerts.sql"], "via_count": 1},
   "supabase/migrations/0170_backup_fail_fast.sql": {"area": "Database changes (Supabase)", "feature_count": 1, "features": ["F-server-421"], "how": "database", "shared": ["function hq_backup_snapshot"], "status": "linked", "via": ["supabase/migrations/0052_hq_backup.sql", "supabase/migrations/0135_backup_one_moment.sql", "supabase/migrations/0169_backup_in_time.sql"], "via_count": 3},
   "supabase/migrations/0171_owner_test_numbers.sql": {"area": "Database changes (Supabase)", "feature_count": 1, "features": ["F-panel-3903"], "how": "database", "shared": ["function owner_start_test_member_fresh"], "status": "linked", "via": ["supabase/migrations/0165_start_test_member_fresh.sql"], "via_count": 1},
+  "supabase/migrations/0172_remove_robot_gyms.sql": {"area": "Database changes (Supabase)", "feature_count": 7, "features": ["F-server-314", "F-server-324", "F-server-325", "F-server-326", "F-server-327", "F-server-328", "F-server-329"], "how": "database", "shared": ["gym_access_log"], "status": "linked", "via": ["supabase/migrations/0027_hq_actions.sql", "supabase/migrations/0028_hq_breakglass_and_logs.sql"], "via_count": 2},
   "supabase/migrations/0173_gym_day_limits.sql": {"area": "Database changes (Supabase)", "status": "needs-person", "touches": [], "why": "database change: no function or table shared with a database change the map knows"}
 },
 "gone": {
