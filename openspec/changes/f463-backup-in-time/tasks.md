@@ -107,7 +107,7 @@ Cause chain: about 3,000 unmarked robot-test gyms (data doubled since 18 Dec) + 
 memory at 8 s.
 - OWNER YES for 6.1: "Yes, 0170 live" (22 Dec 2026 08:16 IST, managing chat). Given; do not ask again. The F463
   OpenCode chat does the live step (load, his Run click, catalog read, records). 0170 not live yet at 08:16 IST.
-- [ ] 6.1 Stopgap BEFORE 22 Dec 21:30 UTC (03:00 IST 23 Dec), his yes naming 0170: supabase/migrations/0170_backup_fail_fast.sql
+- [x] 6.1 (live 22 Dec 2026 10:16 IST; catalog read 04:47:33 UTC: hq_backup_snapshot statement_timeout=8s) Stopgap BEFORE 22 Dec 21:30 UTC (03:00 IST 23 Dec), his yes naming 0170: supabase/migrations/0170_backup_fail_fast.sql
   (copy call back to 8 s; tests supabase/tests/0170 + 0169 1a relaxed). Land via land/f463-fail-fast, then his Run click,
   catalog read (statement_timeout=8s on hq_backup_snapshot), live-db-changes.txt + live-db.json. Effect: the copy keeps
   failing, but the server cannot restart from it. HQ's room warning still divides by 55 s (env BACKUP_STMT_LIMIT_MS
@@ -116,17 +116,17 @@ memory at 8 s.
   accounts, made by demo_start_gym, never paid, not DAB8DE / Crispy Curves / any real gym), delete in small batches.
   With them gone the copy is small and fits inside 8 s; the next good night replaces snap/2026-12-18.
   Plan: design D8 (22 Dec 2026). Steps:
-  - [ ] 6.2a supabase/migrations/0171_remove_robot_gyms.sql per D8 (function, grants service_role only, notify pgrst).
-  - [ ] 6.2b supabase/tests/0171_remove_robot_gyms.sql: makes one gym per D8 neighbour row plus 3 robot gyms (one with
+  - [ ] 6.2a supabase/migrations/0172_remove_robot_gyms.sql per D8 (function, grants service_role only, notify pgrst).
+  - [ ] 6.2b supabase/tests/0172_remove_robot_gyms.sql: makes one gym per D8 neighbour row plus 3 robot gyms (one with
     members, terms row, access-log rows, staff phone stored as '+91-98765-00001'; one with no staff; one suspended);
     proves dry deletes nothing and counts right; real with limit 2 deletes the 2 oldest robot gyms and their members,
     terms and access-log rows; every neighbour stays (real-phone "QA Fitness", paid, demo, owner test gym, DAB8DE,
     3A9DE2, a gym_member_signins row, a profiles row, used after day 1, branch of a real group, made 10 minutes ago);
     one audit row with no names; anon and authenticated refused; p_limit 0 and 501 refused. Prints
-    "0171_remove_robot_gyms.sql: RESULT PASS".
+    "0172_remove_robot_gyms.sql: RESULT PASS".
   - [ ] 6.2c land/f463-robot-gyms, CI database job green.
-  - [ ] 6.2d His yes naming 0171 -> read-only checks (D8 order step 2) -> his Run -> dry count -> his Runs (100, 250,
-    500...) -> his vacuum Run -> counts after -> records (live-db-changes.txt, live-db.json "0171"). Before 18:30 UTC.
+  - [ ] 6.2d His yes (given 22 Dec about 10:16 IST: "yes to 0171", now numbered 0172) -> read-only checks (D8 order step 2) -> his Run -> dry count -> his Runs (100, 250,
+    500...) -> his vacuum Run -> counts after -> records (live-db-changes.txt, live-db.json "0172"). Before 18:30 UTC.
   - [ ] 6.2e 23 Dec: /backup/status good, then 5.4 drill on that copy. If the night failed: D8 fallback run.
 - [ ] 6.3 F467: why robot gyms carry no test mark (scripts/ci/test_test_gym_mark.py passes, yet live has 0 marked),
   mark them where they are made, raise the nightly limit above the daily make rate (438/day now).

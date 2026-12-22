@@ -95,7 +95,16 @@ The copy: the gym database at 03:00 IST. The night's result: HQ KV key `status`,
 ## D8 (task 6.2, 22 Dec 2026): remove the robot-test gyms
 
 Asked 22 Dec 2026 08:16 IST: "show me your plan to remove the robot-test gyms today. We need one good backup before
-the 18 Dec copy is deleted (after about 03:00 IST on 24 Dec)." Full lane (member data). Needs his yes naming 0171.
+the 18 Dec copy is deleted (after about 03:00 IST on 24 Dec)." Full lane (member data). Needs his yes naming 0172.
+
+**His yes:** "done - and yes to 0171" (22 Dec 2026, about 10:16 IST; "done" = he clicked Run on 0170). The tool was
+called 0171 in the plan he read; another chat's file took that number the same morning, so it is 0172 here. Same tool.
+
+**Changed while building (22 Dec, each one safer or simpler):**
+- hq_grants and hq_delete_requests rows stay: 0027/0028 keep them on purpose after a gym goes.
+- Rule 1 is stricter: one of the 12 exact names the robots use, not any name starting "QA ".
+- Rule 5 is stricter: a gym in any group stays (live: no "QA" gym is in a group).
+- The listed gyms are locked and every rule checked once more before the delete ('CHANGED' undoes the Run).
 
 **Live facts (read-only counts, 22 Dec 2026 ~03:15 UTC; no member rows read):**
 - 3,050 gyms. 3,028 are named "QA ..." (the first made 3 Dec 2026; 18 more by 08:45 IST today, about 440 a day).
@@ -110,7 +119,7 @@ the 18 Dec copy is deleted (after about 03:00 IST on 24 Dec)." Full lane (member
   terms-acceptance and alert triggers already let a gym delete through (0033 line 56).
 
 **Which gyms go (every condition must hold, checked again inside the delete; critic review 22 Dec folded in):**
-1. name starts "QA "; no paid_until; no row in mettleup_payments; not is_demo; not owner_test_gym; join code not
+1. name is one of the 12 robot names (list in 0172); no paid_until; no row in mettleup_payments; not is_demo; not owner_test_gym; join code not
    DAB8DE and not 3A9DE2; made on or after 3 Dec 2026 and more than 1 hour before the Run started.
 2. Phones compared as digits only: `right(regexp_replace(phone, '\D', '', 'g'), 10)`. Robot staff numbers: 9876500001,
    9876500011, 9876500021, 9876500044, 9876500586, 9876500587. Every staff phone is one of them. Every member phone is
@@ -119,18 +128,18 @@ the 18 Dec copy is deleted (after about 03:00 IST on 24 Dec)." Full lane (member
 4. Short-lived (robot gyms live minutes; this also covers the 1,445 "QA" gyms with no staff, made by the database
    tests): no gym_members.last_seen, no crm_records.updated_at and no gym_access_log.at later than the gym's created_at
    plus 1 day.
-5. Not a branch of a group that has any gym off the list: group_id is null, or every gym in its group also matches.
+5. Not a branch: group_id is null.
 A "QA Fitness" a real owner makes fails 2 (real phone) or 4 (used after day 1) and stays.
 
-**How (0171_remove_robot_gyms.sql, one-off, re-runnable):**
+**How (0172_remove_robot_gyms.sql, one-off, re-runnable):**
 `public.hq_remove_robot_gyms(p_limit int default 100, p_dry boolean default true) returns jsonb`, security definer,
 `set search_path = public`, execute for service_role only (he runs it as postgres in the SQL editor). p_limit must be
 1 to 500, else raise 'LIMIT'. Steps inside, one transaction:
 - `perform set_config('forgeai.hq', 'on', true)` (belt and braces for the not-suspended triggers).
 - Take a fixed list: the matching gym ids, oldest first, at most p_limit.
 - Dry: return `{matched: <all matching now>, kept: <gyms not matching>, deleted: 0, accessLogDeleted: 0}`.
-- Real: snapshot the ids of the gyms NOT on the list made before the Run started; delete gym_access_log, hq_grants and
-  hq_delete_requests rows of the listed gyms; delete the listed gyms (the cascade takes their rows); raise 'MISMATCH'
+- Real: snapshot the ids of the gyms NOT on the list made before the Run started; delete gym_access_log rows
+  of the listed gyms; delete the listed gyms (the cascade takes their rows); raise 'MISMATCH'
   (everything rolls back) unless rows deleted = list length and the snapshot ids all still exist; one hq_audit row
   (actor 'f463-robot-gyms', action 'remove_robot_gyms', detail {deleted, firstCode, lastCode}, no names); return
   `{matched, kept, deleted, accessLogDeleted, firstCode, lastCode}`.
@@ -144,11 +153,11 @@ API): every Run starts `set statement_timeout = '50s'; set lock_timeout = '3s';`
 noted for 6.3.
 
 **Order today:**
-1. Plan + critic (done) -> his yes naming 0171 -> land/f463-robot-gyms with supabase/tests/0171 (CI database job).
+1. Plan + critic (done) -> his yes naming 0172 -> land/f463-robot-gyms with supabase/tests/0172 (CI database job).
 2. Read-only, before any real Run: (a) per-table row counts of the 22 kept gyms (the "after" check compares them);
    (b) foreign keys onto gyms, gym_members and gym_staff with no index (each costs a scan per deleted row); (c) the
    D1 counts above.
-3. His Run on 0171 -> dry count (expect about 3,030).
+3. His Run on 0172 -> dry count (expect about 3,030).
 4. His Runs: 100, then 250, then 500 (500 only if the 250 Run took under 15 s), repeated until dry says 0; memory and
    swap looked at in the dashboard between Runs. About 8 Runs.
 5. His Run of `vacuum (analyze)` on gyms, gym_members, gym_staff, crm_records, gym_access_log, shop_products,
@@ -168,12 +177,12 @@ kept longer (the privacy page promises copies go within 7 days).
 
 | Neighbour | Still works | Proof |
 |---|---|---|
-| Crispy Curves, DAB8DE, Iron Temple, every non-"QA" gym | untouched | 0171 test cases; counts after step 4 |
-| A real gym named "QA ..." (real owner phone) | stays | 0171 test case "QA Fitness" |
-| A "QA" gym with a MettleUp payment, a demo gym, an owner test gym | stay | 0171 test cases |
-| A robot gym made in the last hour, or during the Run | stays; the Run does not fail | 0171 test cases |
-| A "QA" gym with a real signed-in member, or used after its first day | stays | 0171 test cases |
-| A "QA" branch in a group with a real gym | stays | 0171 test case |
-| A suspended robot gym | deleted cleanly | 0171 test case |
+| Crispy Curves, DAB8DE, Iron Temple, every non-"QA" gym | untouched | 0172 test cases; counts after step 4 |
+| A real gym named "QA ..." (real owner phone) | stays | 0172 test case "QA Fitness" |
+| A "QA" gym with a MettleUp payment, a demo gym, an owner test gym | stay | 0172 test cases |
+| A robot gym made in the last hour, or during the Run | stays; the Run does not fail | 0172 test cases |
+| A "QA" gym with a real signed-in member, or used after its first day | stays | 0172 test cases |
+| A "QA" branch in a group with a real gym | stays | 0172 test case |
+| A suspended robot gym | deleted cleanly | 0172 test case |
 | The night job hq_purge_qa_gyms, HQ gym list | unchanged; HQ shows 22 gyms | 0120 test still passes |
 | Member app of a robot member | robot phones only; no real person | member phone check |

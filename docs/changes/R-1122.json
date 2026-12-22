@@ -22,6 +22,8 @@
     "docs/BACKUP-RESTORE.md",
     "docs/OWNER-INBOX.md",
     "docs/changes/R-1122.json",
+    "docs/qa/live-db-changes.txt",
+    "docs/release/live-db.json",
     "docs/system-map/features.json",
     "openspec/changes/f463-backup-in-time/proposal.md",
     "openspec/changes/f463-backup-in-time/design.md",
@@ -30,7 +32,11 @@
     "openspec/changes/f463-backup-in-time/specs/nightly-backup/spec.md",
     "scripts/backup/ci_timeout_check.sh",
     "supabase/migrations/0169_backup_in_time.sql",
-    "supabase/tests/0169_backup_in_time.sql"
+    "supabase/migrations/0170_backup_fail_fast.sql",
+    "supabase/migrations/0172_remove_robot_gyms.sql",
+    "supabase/tests/0169_backup_in_time.sql",
+    "supabase/tests/0170_backup_fail_fast.sql",
+    "supabase/tests/0172_remove_robot_gyms.sql"
   ],
   "screens": [],
   "neighbour_screens": [],
