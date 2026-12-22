@@ -22,7 +22,7 @@ small details. The owner picked this design: "And out of the two designs, I thin
   on another receipt and a pay-by day of 31 Oct 2026, and the paper is opened the same day
 - THEN the payment card says "Payment received", ₹2,000, "17 Oct 2026, by UPI", "₹3,000 paid of ₹4,500" and "₹1,500 due by Sat, 31 Oct 2026"
 - AND the membership card says "Membership", "Quarterly", "Starts 17 Oct 2026" and "Ends 16 Jan 2027"
-- AND the details say "Plan total ₹4,500 − ₹500 discount + ₹500 joining fee = ₹4,500"
+- AND the details say "Plan total ₹4,500 − ₹500 discount + ₹500 joining fee = ₹4,500" and "Paid on other receipts ₹1,000"
 
 #### Scenario: paid in full
 - WHEN nothing is due on the plan
@@ -85,7 +85,7 @@ small details. The owner picked this design: "And out of the two designs, I thin
 
 #### Scenario: free days added after the sale
 - WHEN 3 free days were given after the sale
-- THEN "Ends" is the day as sold and "Extended free by 3 days (gift) to {day}" is on its own line
+- THEN "Ends" is the day as sold, "Now ends {day}" names the end with the free days, and "Extended free by 3 days (gift) to {day}" is on its own line
 
 #### Scenario: the discount reason
 - WHEN the sale has a discount reason

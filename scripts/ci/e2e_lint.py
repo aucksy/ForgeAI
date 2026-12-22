@@ -16,6 +16,9 @@
 4. R-1124: a "Membership request" form has no Cancel (its footer is Decline and the main button), so
    getByTestId('member-form-close') never comes there (CI run 50982783377: 90 s on a form that was open and right).
    Close it with getByRole('button', { name: 'Close' }).
+5. R-1125: a gym's logo in a test sits in our own picture store (.../storage/v1/object/public/gym-logos/...). The panel
+   drops a logo from any other address (LOGO_URL_RE, and img-src in public/_headers), so the picture never shows (try-out
+   run 50986095466: the receipt without its logo, read as a fault that was not there).
 
   python3 scripts/ci/e2e_lint.py            check (ci.yml)
   python3 scripts/ci/e2e_lint.py --write    rewrite the baseline to today's counts (only ever lower it by hand)
@@ -87,6 +90,17 @@ def request_close_problems(name, text):
     return out
 
 
+LOGO_LINK = re.compile(r"\b(?:\w*logo\w*)\s*[:=]\s*(['\"`])(https?://.*?)\1", re.I)
+
+
+def logo_link_problems(name, text):
+    """A gym logo on an address that the panel never loads. PURE."""
+    return [f"{name}:{i}: the panel never loads a logo from {url[:60]}; use .../storage/v1/object/public/gym-logos/"
+            f"<48 hex>/<name> (LOGO_URL_RE in packages/theme/src/brand.ts)"
+            for i, line in enumerate(text.splitlines(), 1) if not COMMENT.match(line)
+            for _, url in LOGO_LINK.findall(line) if "/storage/v1/object/public/gym-logos/" not in url]
+
+
 def bare_count(text):
     """Bare visible-checks in one file (comment lines and `// in-view` lines do not count). PURE."""
     return sum(len(BARE.findall(line)) for line in text.splitlines()
@@ -121,7 +135,8 @@ def main(argv):
         baseline = json.load(fh)
     problems = ([p for n, t in files.items() for p in clock_problems(n, t)] + scroll_problems(counts, baseline)
                 + [p for n, t in files.items() for p in reconnect_problems(n, t)]
-                + [p for n, t in files.items() for p in request_close_problems(n, t)])
+                + [p for n, t in files.items() for p in request_close_problems(n, t)]
+                + [p for n, t in files.items() for p in logo_link_problems(n, t)])
     for p in problems:
         print(f"::error::{p}")
     lower = [n for n, c in counts.items() if c < baseline.get(n, 0)]
