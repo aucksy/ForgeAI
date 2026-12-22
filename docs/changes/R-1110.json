@@ -54,20 +54,20 @@
       "evidence": "review.md (goldfish-critic 20 Dec 2026: 1 A, 4 B, 5 C; all answered)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "apps/mobile/test/native/sharedObjectLock.test.ts, 5 tests. Before: the same check on the stock 56.0.27 library file finds the 3 unlocked reads (test 'negative: the checker finds the 3 unlocked reads in the stock 56.0.27 file', and the builder's laptop run). After: the installed, patched library gives none. Both passed in CI 50615143630 (8295 tests passed). Stated plainly: test and fix landed in one commit, so there is no separate red CI run; the red is the stock-file test. Negative: a changed library file is refused, never patched blindly."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Main commit 69ae73740; CI 50615143630 green on abc39af66 (same scripts and app tree). The patched Android library compiled: device run 50617042478 (BUILD SUCCESSFUL), and every app build used since prints 'patched ... SharedObjectRegistry.kt' (50658319292, 50742140778, 50659054698, 50812457897). iPhone run 50621669027 built and passed; the patch writes Android files only."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/f443-photo-start-check/verify.md: a fresh agent that did not build it reviewed the patch, the lock order and the cause against the library source on 20 Dec 2026: no fault found in the fix; its 2 gaps were the missing phone builds (now done, see G4) and the feedback voice proof (see G6). Plan review: review.md. No screen or word changes, so there is no before and after picture."
     },
     "G6_proven": {
       "done": false,
-      "evidence": ""
+      "evidence": "Proven: 11 full Android rounds on builds with the fix, 20 Dec 11:05 to 21 Dec 17:27 UTC (50617042478, 50617061527, 50658319292, 50658320934, 50694545460, 50694557458, 50720687774, 50742140778, 50742143291, 50858034600 attempts 1 and 2, 50858038625): no 'start check failed', 'already released', 'prepareAsync has been rejected' or 'doesn't contain valid id' line in any log; 4 of these rounds were red or partly red for other causes, none for this error. The same search finds the error in the old bad runs 50594850214 and 50219836127 (attempt 1). Pictures read in 50742143291: progress photos grid, a photo open after a reinstall, the profile photo sheet, the exercise demo page. MISSING: no test has used the feedback voice note, which uses the same patched library part (spec scenario 'still works: file and picker objects, audio, video and the photo shrink'). The test is written (uat-f443-feedback-voice.yaml on lab/previous-held) and has never run. The 3-day part of the watch ends 23 Dec 2026 11:05 UTC."
     },
     "G7_delivered": {
       "done": false,
