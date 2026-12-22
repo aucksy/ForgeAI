@@ -15,8 +15,8 @@
 ## 2. Tests and UAT (Full lane)
 
 - [x] 2.1 apps/dashboard e2e `e2e/f455-receipt.spec.mjs`: on the demo gym, (a) open a receipt with a plan and a part payment, decode the `wa.me` link text, and assert the plan line, the total line and "still due on this plan"; (b) a voided receipt shows no "Send on WhatsApp"; (c) the "Saved" step after an add with a plan holds "Your plan:"; pictures of the Receipt screen and the decoded text.
-- [ ] 2.2 Check: push to a land/ branch and read the GitHub Actions result (dashboard tests, typecheck, e2e).
-- [ ] 2.3 Check: fresh-eyes review of the Receipt screen picture and the decoded message text (fresh-eyes-screens helper); fix every real finding.
-- [ ] 2.4 Check: a fresh agent runs openspec-verify-change and writes verify.md, one row per scenario with its exact title, built, proof, PASS.
+- [x] 2.2 Check: push to a land/ branch and read the GitHub Actions result (dashboard tests, typecheck, e2e).
+- [x] 2.3 Check: fresh-eyes review of the Receipt screen picture and the decoded message text (fresh-eyes-screens helper); fix every real finding.
+- [x] 2.4 Check: a fresh agent runs openspec-verify-change and writes verify.md, one row per scenario with its exact title, built, proof, PASS.
 
 ## Open from build
