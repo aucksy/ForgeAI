@@ -227,6 +227,8 @@ test.describe('Members not on your list', () => {
     await expect(panel).toBeHidden();
     await expect(page.locator('#needs-desk-asks')).toBeInViewport({ timeout: 8_000 }); // in-view: the tap lands here
     await expect(page.getByTestId('desk-ask-card')).toContainText('Mohan Das');
+    // R-1124: at his own row, with the ring.
+    await expect(page.locator('[data-request-row="ask-mohan"]')).toHaveAttribute('data-found-ring', '');
     await shot(page, '7-bell-lands');
   });
 });

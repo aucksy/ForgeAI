@@ -76,7 +76,7 @@ export const BELL_VERB: Readonly<Record<GymAlertKind, string | null>> = {
   shop_order: 'See order',
   // member-words pass: "Add member" sounded as if the tap adds them; it opens the join request on Today.
   online_join: 'See request',
-  // R-1097 1b (E15): opens Today at "Members not on your list" (BELL_ANCHOR).
+  // R-1124: each verb whose card opens Today opens that ONE request there (logic/openRequest.ts REQUEST_KINDS).
   desk_ask: 'See request',
   member_complaint: 'Reply',
   fee_due: 'See who',
@@ -105,17 +105,6 @@ export function bellBand(a: Placed, now: number = Date.now(), feesClear = false)
   if (a.kind === 'friend_referred' && a.route !== '/enquiries') return 'info';
   if (a.kind === 'fee_due' && (feesClear || (typeof a.at === 'number' && todayISO(new Date(a.at)) !== todayISO(new Date(now))))) return 'info';
   return BELL_BAND[a.kind] ?? 'today';
-}
-
-/**
- * R-1097 1b (E15): the place on Today a card's tap lands on, for kinds whose card sits below the top of Today: the
- * section's element id. Only while the card still opens Today ('/'); a finished request opens Enquiries instead
- * (alertInbox.ts cardRoute), so no place. PURE.
- */
-export const BELL_ANCHOR: Readonly<Partial<Record<GymAlertKind, string>>> = { desk_ask: 'needs-desk-asks' };
-
-export function bellAnchor(a: Pick<GymAlert, 'kind'>, route: string): string | null {
-  return route === '/' ? (BELL_ANCHOR[a.kind] ?? null) : null;
 }
 
 /** This alert's verb, or null for news. PURE. */

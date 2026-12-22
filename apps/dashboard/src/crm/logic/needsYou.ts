@@ -6,14 +6,16 @@
  * arrives while the panel is open. PURE; the polling and the sound live in ui/NeedsYou.tsx.
  */
 
-import { hasSelfJoinBlock } from './selfJoin';
+
+import { hasSelfJoinBlock, trialState, waitingOnlineJoins } from './selfJoin';
+import type { DateISO, Enquiry } from '../types';
 
 /**
  * What can wait. R-506 (14 Nov 2026): 'trainer-question' (members' "Ask a trainer" questions waiting for a reply,
  * 0053 owner_question_count) and 'member-message' ("Message your gym" conversations waiting for a reply, 0069
  * owner_talk_count) are read by ui/NeedsYou.tsx too, so they show here and ring (they never did: TODO 0053).
  */
-export type NeedsKind = 'plan-request' | 'phone-link' | 'desk-ask' | 'shop-order' | 'trainer-question' | 'member-message';
+export type NeedsKind = 'plan-request' | 'online-join' | 'phone-link' | 'desk-ask' | 'shop-order' | 'trainer-question' | 'member-message';
 
 export interface NeedsItem {
   kind: NeedsKind;
@@ -28,6 +30,8 @@ export interface NeedsInput {
   messages?: readonly string[];
   /** R-1097 1b: open desk requests ("Ask the desk to add me"), by enquiry id (openDeskAskIds). */
   deskAsks?: readonly string[];
+  /** R-1124: online join requests to review, by enquiry id (joinsToReviewIds). */
+  onlineJoins?: readonly string[];
 }
 
 /** An enquiry as openDeskAskIds needs it (types.ts Enquiry; the block is read defensively, as selfJoinOf does). */
@@ -56,6 +60,20 @@ export function openDeskAskIds(enquiries: readonly DeskAskEnquiryLike[] | null |
   return out;
 }
 
+/**
+ * R-1124: the online join requests "Needs you" counts: the rows of "Joined online" that wait for the desk now. A free
+ * trial that has not ended is not one (there is nothing to do but let them in), nor a request the desk moved to a later
+ * day: a number that cannot be brought down is no help. PURE.
+ */
+export function joinsToReviewIds(enquiries: readonly Enquiry[] | null | undefined, today: DateISO): string[] {
+  return waitingOnlineJoins(enquiries)
+    .filter(({ enquiry, join }) => {
+      const trial = trialState(join, today);
+      return (!trial || trial.kind === 'ended') && !(typeof enquiry.followUpOn === 'string' && enquiry.followUpOn > today);
+    })
+    .map(({ enquiry }) => enquiry.id);
+}
+
 export interface NeedsLine {
   kind: NeedsKind;
   count: number;
@@ -81,6 +99,7 @@ function plural(n: number, one: string, many: string): string {
 export function needsItems(input: NeedsInput): NeedsItem[] {
   return [
     ...input.planRequests.map((id) => ({ kind: 'plan-request' as const, id })),
+    ...(input.onlineJoins ?? []).map((id) => ({ kind: 'online-join' as const, id })),
     ...input.phoneLinks.map((id) => ({ kind: 'phone-link' as const, id })),
     ...(input.deskAsks ?? []).map((id) => ({ kind: 'desk-ask' as const, id })),
     ...input.shopOrders.map((id) => ({ kind: 'shop-order' as const, id })),
@@ -104,6 +123,9 @@ export function needsLines(items: readonly NeedsItem[]): NeedsLine[] {
   const lines: NeedsLine[] = [];
   const plan = count('plan-request');
   if (plan) lines.push({ kind: 'plan-request', count: plan, text: `${plural(plan, 'plan request', 'plan requests')} from the app to approve`, to: '#needs-plan-requests' });
+  // R-1124 (owner, 22 Dec 2026: "in the case of become a member journey, nothing comes on the top").
+  const join = count('online-join');
+  if (join) lines.push({ kind: 'online-join', count: join, text: `${plural(join, 'online join request', 'online join requests')} to review`, to: '#needs-online-joins' });
   const phone = count('phone-link');
   if (phone) lines.push({ kind: 'phone-link', count: phone, text: `${plural(phone, 'check-in number', 'check-in numbers')} to confirm`, to: '#needs-phone-links' });
   // R-1097 1b (E15): Today's "Members not on your list" section (Today.tsx, id needs-desk-asks).
@@ -145,6 +167,7 @@ export function arrivalLine(items: readonly NeedsItem[]): string {
   if (items.length > 1) return `${items.length} new things need you. Open Today to see them.`;
   const k = items[0].kind;
   if (k === 'plan-request') return 'A member asked to pause or renew their plan.';
+  if (k === 'online-join') return 'Someone sent the form to join your gym online. Open Today to see their request.';
   if (k === 'phone-link') return 'A member typed their number at the check-in poster. Confirm it on Today.';
   if (k === 'desk-ask') return 'Someone says they are your member, but their number is not on your list. Open Today to see the request.';
   if (k === 'shop-order') return 'A new shop order came in.';

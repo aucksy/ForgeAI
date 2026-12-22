@@ -197,7 +197,7 @@ export function PlanRequestsCard() {
           const doneAction = r.status === 'approved' ? renewDoneAction(money, sold) : null;
           const saidPay = payOf(money);
           return (
-          <div key={r.id} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div key={r.id} data-request-row={r.id} tabIndex={-1} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             <Row gap={space.md}>
               <div style={{ flex: 1, minWidth: 200 }}>
                 <div style={{ fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>{r.memberName}</div>

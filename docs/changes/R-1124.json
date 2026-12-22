@@ -1,0 +1,134 @@
+{
+  "id": "R-1124",
+  "title": "\"See request\" in the bell opens that person's request",
+  "lane": "standard",
+  "family": "SIBLING-LEFT-BEHIND: every bell verb whose alert opens Today (online_join, desk_ask, phone_link, plan_request)",
+  "findings": [
+    "F469",
+    "F432",
+    "openspec/changes/bell-opens-request"
+  ],
+  "approved_by": "\"please have a nested chat to plan that and fix that, and get it out as soon as possible\" (22 Dec 2026, about 09:10 IST, chat eec228c8-e94a-48f6-8dff-0b7f449d46f0)",
+  "status": "active",
+  "session_id": "da2bd8d6-4fa9-4712-b806-20785852a706",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/r1082-desk-ask.spec.mjs",
+    "apps/dashboard/e2e/r1124-see-request.spec.mjs",
+    "apps/dashboard/public/sw.js",
+    "apps/dashboard/src/crm/CrmApp.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/bellGroups.ts",
+    "apps/dashboard/src/crm/logic/needsYou.ts",
+    "apps/dashboard/src/crm/logic/openRequest.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/pay/payApi.ts",
+    "apps/dashboard/src/crm/ui/DeskAskCard.tsx",
+    "apps/dashboard/src/crm/ui/JoinedOnlineCard.tsx",
+    "apps/dashboard/src/crm/ui/NeedsYou.tsx",
+    "apps/dashboard/src/crm/ui/PhoneLinksCard.tsx",
+    "apps/dashboard/src/crm/ui/PlanRequestsCard.tsx",
+    "apps/dashboard/src/crm/ui/RequestLander.tsx",
+    "apps/dashboard/src/crm/ui/WhatsNew.tsx",
+    "apps/dashboard/src/crm/ui/addressChanges.ts",
+    "apps/dashboard/src/crm/ui/landOn.ts",
+    "apps/dashboard/src/crm/ui/openRequest.ts",
+    "apps/dashboard/src/crm/ui/screens/Today.tsx",
+    "apps/dashboard/test/crm/addressChanges.test.ts",
+    "apps/dashboard/test/crm/deskAsk.test.ts",
+    "apps/dashboard/test/crm/deskAskBell.test.ts",
+    "apps/dashboard/test/crm/openRequest.test.ts",
+    "apps/dashboard/test/crm/webPush.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/panel/helpArticles.js",
+    "docs/CLAUDE-NOTES.md",
+    "docs/TIME-LOST/time-lost-to-faulty-tests.md",
+    "docs/OWNER-INBOX.md",
+    "docs/changes/R-1124.json",
+    "docs/qa/test-faults.jsonl",
+    "docs/system-map/features.json",
+    "openspec/changes/bell-opens-request/design.md",
+    "openspec/changes/bell-opens-request/proposal.md",
+    "openspec/changes/bell-opens-request/review.md",
+    "openspec/changes/bell-opens-request/specs/panel-bell-requests/spec.md",
+    "openspec/changes/bell-opens-request/tasks.md",
+    "openspec/changes/pay-to-join-safe/tasks.md",
+    "scripts/ci/e2e_lint.py",
+    "scripts/ci/test_e2e_lint.py"
+  ],
+  "screens": [
+    "Today (admin panel)",
+    "Bell (admin panel)"
+  ],
+  "neighbour_screens": [
+    "Enquiries (admin panel)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Root cause; design.md Other verbs (12 bell verbs read, 4 with the fault, all fixed)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/bell-opens-request/design.md; no new design: the form, rows and ring exist"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic 22 Dec 2026: 4 A, 7 B, 1 C, answered in review.md before any code"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "test/crm/openRequest.test.ts (the family test: on main online_join, phone_link and plan_request had no place), e2e/r1124-see-request.spec.mjs"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "apps/dashboard: logic/openRequest.ts, ui/openRequest.ts, ui/RequestLander.tsx; sw.js; tasks 1.1 to 4.2"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Code review by a fresh helper, 22 Dec 2026: 4 A, 3 B, 1 C, all fixed (openspec/changes/bell-opens-request/review.md). Picture review 22 Dec 2026: the 11 pictures r1124-*.png of CI runs 50982783377 and 50986268793 read one by one, phone and computer.",
+      "feel_findings": [
+        {
+          "screen": "Today (admin panel)",
+          "what": "The orange ring covered the first letters of a request row (\"Is it their number?\" lost its I)",
+          "status": "fixed",
+          "fix": "landOn.ts: the ring stands 5 px outside a request row; seen clean in the pictures of CI run 50986268793; the browser test checks it"
+        },
+        {
+          "screen": "Today (admin panel)",
+          "what": "The finished card said \"They are in Members now.\" above the button \"Open Enquiries\"",
+          "status": "fixed",
+          "fix": "openRequest.ts donePage: a person made a member opens in Members, at them; unit test and browser test"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "run_faults": [
+    {
+      "run": "50981083171",
+      "flow": "CI dashboard type check, build and help article test",
+      "fault": "app",
+      "why": "A type was imported from a file that does not export it, and the help article had 135 words (limit 120). Both fixed."
+    },
+    {
+      "run": "50982783377",
+      "flow": "e2e/r1124-see-request.spec.mjs lines 140 and 331",
+      "fault": "test",
+      "why": "WRONG TEST (TF-220): it closed a request form with the Cancel button that a request form does not have. The app opened the right person's form."
+    }
+  ],
+  "test_fault_gate": {
+    "family_fix": "TF-220. Family: a browser test uses a control of the Add member form on a Membership request form. Every control name of the spec was read against the form in request mode; the 3 uses now press Close.",
+    "gate_file": "scripts/ci/e2e_lint.py",
+    "gate_proof": "test_e2e_lint.py RequestClose.test_the_old_mistake_fails; run on the old spec (3cc428d3b) the rule names lines 140, 154 and 331"
+  },
+  "escapes": []
+}

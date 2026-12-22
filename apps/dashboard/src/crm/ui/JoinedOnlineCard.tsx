@@ -13,7 +13,7 @@
  */
 
 import { oneOrMany } from '../logic/plural';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { usePanelRefresh } from './usePanelRefresh';
 
@@ -34,11 +34,17 @@ import type { Enquiry, EnquirySelfJoin, Member, MemberDraft } from '../types';
 import { journeySale, saveMemberJourney, type JourneyResult } from '../logic/memberJourney';
 import { Button, Card, ErrorBanner, Row, SectionTitle, color, font, space } from './kit';
 import { navigate } from './router';
+import { joinOpenStep } from '../logic/openRequest';
+import { HANDS } from './landOn';
+import { useOffline } from './offlineContext';
+import { formIsOpen, type JoinToOpen } from './openRequest';
 import { closeJoinPays, PaidSummary, RequestSheet } from './forms/MemberSheet';
 import { MakeMemberFlow } from './screens/Enquiries';
 import { DECLINE_WORDS, moneyToGiveBack } from '../logic/decline';
 
 const EVERY_MS = 2 * 60_000;
+/** R-1124: after this long a form no longer opens by itself. */
+const OPEN_MS = 8_000;
 
 /**
  * The row's money line. Payment sweep (R-542): a paid row says what was REALLY paid (the server's paid amount), never
@@ -78,7 +84,8 @@ export function approveWords(ask: NonNullable<ReturnType<typeof approveQuestion>
   return t('{name} paid {paid}, but the plan is {total}. Approve saves {paid} as paid; the rest stays due.', { name, paid: formatINR(ask.paidP), total: formatINR(ask.askedP) });
 }
 
-export function JoinedOnlineCard() {
+/** `open`: the request a tap on its alert opened (RequestLander.tsx); its form opens as if its button were tapped. */
+export function JoinedOnlineCard({ open = null }: { open?: JoinToOpen | null } = {}) {
   const crm = useCrm();
   const { snapshot } = crm;
   const session = useAuth().session;
@@ -99,22 +106,70 @@ export function JoinedOnlineCard() {
   // F210: rows are trials only when the gym server has 0088 and the owner switched trials on.
   const anyTrial = rows.some((r) => r.join.trial);
 
-  const load = useCallback(async () => {
-    if (!key) return;
+  const load = useCallback(async (): Promise<JoinPay[] | null> => {
+    if (!key) return null;
     try {
-      setPays(await joinPays(key));
+      const got = await joinPays(key);
+      setPays(got);
+      return got;
     } catch (e) {
       // An older server (no /api/pay/joins) or no internet: the rows show "pay at the desk", as before.
       console.warn('[join-pay] payments on the join page not read; trying again later', e instanceof Error ? e.message : e);
+      return null;
     }
   }, [key]);
 
+  // R-1124: open the form of the request the desk tapped in the bell. Opening saves nothing and closes no payment, so
+  // this never goes through makeMember below (which first closes an open online payment): joinOpenStep says when only
+  // the desk's own tap may go on. The desk's own touch, key or scroll, or another form, stops it.
+  const { offline } = useOffline();
+  const pay: 'on' | 'off' | 'unknown' = payOn ? 'on' : !state || (state.on === false && (state.why === 'OFFLINE' || state.why === 'FAILED')) || !key ? 'unknown' : 'off';
+  const live = useRef({ rows, pay, offline, load, today: crm.today });
+  live.current = { rows, pay, offline, load, today: crm.today };
+  useEffect(() => {
+    if (!open) return undefined;
+    let on = true;
+    const stop = () => {
+      on = false;
+      window.clearTimeout(timer);
+      for (const e of HANDS) window.removeEventListener(e, stop, true);
+    };
+    const timer = window.setTimeout(stop, OPEN_MS);
+    for (const e of HANDS) window.addEventListener(e, stop, { capture: true, passive: true });
+    void (async () => {
+      while (on && live.current.pay === 'unknown' && !live.current.offline) await new Promise((r) => window.setTimeout(r, 100));
+      const fresh = on && live.current.pay === 'on' ? await live.current.load() : null;
+      if (!on || formIsOpen()) return stop();
+      stop();
+      const now = live.current;
+      const row = now.rows.find((r) => r.enquiry.id === open.id);
+      if (!row) return undefined;
+      const step = joinOpenStep({
+        enquiryId: open.id,
+        trial: trialState(row.join, now.today)?.kind ?? null,
+        paid: row.join.paid,
+        pay: now.pay,
+        pays: fresh,
+        offline: now.offline,
+      });
+      setError(null);
+      if (step === 'approve' && fresh) setPaidRequest({ row, s: joinPayFor(open.id, fresh) });
+      if (step === 'make') setMaking(row.enquiry);
+      return undefined;
+    })();
+    return stop;
+  }, [open]);
+
   useEffect(() => {
     if (!payOn || rows.length === 0) return;
-    return startVisiblePoll(load, EVERY_MS);
+    return startVisiblePoll(async () => {
+      await load();
+    }, EVERY_MS);
   }, [payOn, rows.length, load]);
   // R-561: the top bar's Refresh reads the join payments again too.
-  usePanelRefresh(load, payOn && rows.length > 0);
+  usePanelRefresh(async () => {
+    await load();
+  }, payOn && rows.length > 0);
 
   /**
    * R-978: Approve in the one member form (the person may be edited; Plan and Payment are locked). Errors go back to
@@ -190,7 +245,8 @@ export function JoinedOnlineCard() {
                   : payLine(join.totalP, s);
               const one = canApprove(s);
               return (
-                <Row key={enquiry.id} gap={space.md}>
+                <div key={enquiry.id} data-testid="join-row" data-request-row={enquiry.id} tabIndex={-1}>
+                <Row gap={space.md}>
                   <div style={{ flex: 1, minWidth: 200 }}>
                     <div style={{ fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink, overflowWrap: 'anywhere' }}>{enquiry.name}</div>
                     <div style={{ fontFamily: font.mono, fontSize: 12, color: color.inkSecondary }}>{formatPhone(enquiry.phone)}</div>
@@ -230,6 +286,7 @@ export function JoinedOnlineCard() {
                     </Button>
                   )}
                 </Row>
+                </div>
               );
             })}
           </div>

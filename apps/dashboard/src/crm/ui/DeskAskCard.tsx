@@ -177,7 +177,7 @@ function DeskAskRows({
           // "Add as member" steps back to a plain one; every other row keeps "Add as member" as the main button.
           const updateFirst = v.sameName.some((s) => s.action === 'update');
           return (
-            <div key={enquiry.id} data-testid="desk-ask-row" style={{ display: 'flex', flexDirection: 'column', gap: space.sm, minWidth: 0 }}>
+            <div key={enquiry.id} data-testid="desk-ask-row" data-request-row={enquiry.id} tabIndex={-1} style={{ display: 'flex', flexDirection: 'column', gap: space.sm, minWidth: 0 }}>
               <div style={{ fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink, overflowWrap: 'anywhere' }}>
                 {`${enquiry.name} · ${formatPhone(enquiry.phone)} · ${t('Says they are a member')}`}
               </div>

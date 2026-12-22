@@ -17,6 +17,30 @@ tap SHALL NOT save, approve, decline or close anything.
 - **WHEN** the person started an online payment and did not finish, or the payments could not be read
 - **THEN** the page shows their row with the ring, no form opens, and the payment is not closed
 
+#### Scenario: The payment state is not known
+- **WHEN** the panel cannot say yet if online payments are on
+- **THEN** the page shows the row with the ring and no form opens
+
+#### Scenario: A free trial runs
+- **WHEN** the request is a free trial that has not ended
+- **THEN** the page shows the row with the ring and "Let them in until", and no form opens
+
+#### Scenario: Another desk finished it a moment ago
+- **WHEN** this browser still holds the request as waiting and the desk taps its alert
+- **THEN** the panel reads the records first and says "This request is already finished.", and no form opens
+
+#### Scenario: The desk touches the screen first
+- **WHEN** the desk taps, types or scrolls before the form opened by itself
+- **THEN** no form opens by itself
+
+#### Scenario: The person sent the request twice
+- **WHEN** a person sent the same request again and the desk taps the older alert
+- **THEN** that person's request opens, and never another person's
+
+#### Scenario: Not sure which one
+- **WHEN** the alert still waits and no single request fits it
+- **THEN** the page goes to that section with no ring and no form
+
 #### Scenario: Ask the desk opens that person's row
 - **WHEN** the desk taps "See request" on Mohan's desk request and three desk requests wait
 - **THEN** Mohan's row is on screen with the ring, the other rows have none, and no form opens
@@ -57,7 +81,7 @@ Today SHALL say in plain words when the request is finished, cannot be found, or
 
 #### Scenario: Another staff member finished it
 - **WHEN** the desk taps an alert whose request was made a member or declined meanwhile
-- **THEN** a card says "This request is already finished.", what happened, and offers "Open Enquiries"
+- **THEN** a card says "This request is already finished.", what happened, and offers the page that holds the person: "Open Members" at them when they were made a member, else "Open Enquiries" at them
 
 #### Scenario: The person took it back
 - **WHEN** the request was taken back or deleted
@@ -66,6 +90,10 @@ Today SHALL say in plain words when the request is finished, cannot be found, or
 #### Scenario: Not found
 - **WHEN** no alert with that id is on this gym's list after a fresh read
 - **THEN** a card says "We could not find this request." with "Try again" and "Open Enquiries"
+
+#### Scenario: The read failed
+- **WHEN** the panel is online and the lists could not be read
+- **THEN** a card says "We could not load your requests." with "Try again", and never "not found"
 
 #### Scenario: Offline and unknown
 - **WHEN** the panel is offline and the request is not on this device
@@ -76,7 +104,11 @@ Today SHALL say in plain words when the request is finished, cannot be found, or
 
 #### Scenario: One and several
 - **WHEN** one person, or three people, wait in "Joined online"
-- **THEN** the line says "1 person asked to join online" or "3 people asked to join online"
+- **THEN** the line says "1 online join request to review" or "3 online join requests to review"
+
+#### Scenario: A running trial or a later day
+- **WHEN** the only people in "Joined online" have a running free trial or a follow-up day after today
+- **THEN** there is no such line
 
 #### Scenario: Nobody waits
 - **WHEN** nobody waits

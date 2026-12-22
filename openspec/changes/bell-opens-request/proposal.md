@@ -10,13 +10,16 @@ You are right. The fix is in the admin panel only.
 **Before:** "See request" opens the Today page. For "Become a member" the page stays at its top, and the desk searches.
 **After:** "See request" opens that person.
 
-- "Become a member": the page goes to that person, and their form "Membership request" opens, filled in.
+- "Become a member": the page goes to that person, and their form "Membership request" opens, filled in. The form stays
+  closed when a free trial runs, when an online payment is still open, or when the panel does not know the payment yet.
+  Then the desk sees the row with the ring and taps the button itself.
 - "Ask the desk to add me": the page goes to that person's row, with a coloured ring. The row has its buttons: "Add as
   member", "Update number on this record", "Close as not a member". The form does not open by itself here, because the
   row has more than one possible answer and may carry a warning.
 - "Confirm number" and "Review" (pause or renew) had the same fault. They now go to that person's row with the ring.
 - The alert on the phone or computer does the same as the bell.
-- "Needs you" at the top of Today now also counts people who asked to join online.
+- "Needs you" at the top of Today now also counts people who asked to join online (not a running free trial, and not a
+  person the desk moved to a later day).
 - The tap approves nothing. Only the buttons on the form or the row do.
 
 ### Mentor view in short
@@ -43,9 +46,10 @@ You are right. The fix is in the admin panel only.
 |---|---|
 | While it looks | "Opening the request…" |
 | Already finished | "This request is already finished." then what happened, then "Open Enquiries" or "Open Members" |
-| Not found | "We could not find this request. It may be from another branch, or it may be old. Look for the person in Enquiries." then "Try again" and "Open Enquiries" |
-| No internet | "You are offline, so we could not open this request. Connect to the internet, then tap Try again." |
-| Needs you | "1 person asked to join online" / "3 people asked to join online" |
+| Not found | "We could not find this request. It may be old, or from another branch. Look for the person in Enquiries." then "Try again" and "Open Enquiries" |
+| The read failed | "We could not load your requests. Check your internet, then tap "Try again"." |
+| No internet | "You have no internet, so we cannot open this request. Connect to the internet, then tap "Try again"." |
+| Needs you | "1 online join request to review" / "3 online join requests to review" |
 
 No questions for you.
 
@@ -100,7 +104,7 @@ Nothing that users see is removed.
 - Lane: Standard
 - Chat: da2bd8d6-4fa9-4712-b806-20785852a706
 - Source: his test (22 Dec 2026)
-- Critic review: pending
+- Critic review: goldfish-critic, 22 Dec 2026, 12 findings (4 A, 7 B, 1 C), every one answered in review.md, plan changed before any code
 - Preview: no: admin panel only, nothing in the Android app changes
 - Owner yes: "please have a nested chat to plan that and fix that, and get it out as soon as possible" (22 Dec 2026, about 09:10 IST, chat eec228c8-e94a-48f6-8dff-0b7f449d46f0)
 - No new design: the existing form, rows and ring are reused; the only new thing is one small notice card in the panel's own card style

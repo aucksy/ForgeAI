@@ -153,6 +153,20 @@ function loadWorker(
 }
 
 describe('the service worker shows an alert and opens its page', () => {
+  it('R-1124: an alert about one request opens that request; a summary, a test, a bad id or another page stays as it was', async () => {
+    const id = '0b8c1c1e-5790-4222-8333-000000001124';
+    const routeOf = async (route: string, tag: string) => {
+      const w = loadWorker();
+      await w.fire('push', { data: { json: () => ({ title: 'T', body: 'B', route, tag }) } });
+      return [(w.shown[0].opts.data as { route: string }).route, w.shown[0].opts.tag];
+    };
+    expect(await routeOf('/', `mettleup-alert-${id}`)).toEqual([`/request/${id}`, `mettleup-alert-${id}`]);
+    expect(await routeOf('/', 'mettleup-digest')).toEqual(['/', 'mettleup-digest']);
+    expect((await routeOf('/', `mettleup-test-${id}`))[0]).toBe('/');
+    expect((await routeOf('/', 'mettleup-alert-../x'))[0]).toBe('/');
+    expect((await routeOf('/shop', `mettleup-alert-${id}`))[0]).toBe('/shop');
+  });
+
   it('a push shows the words with the tag and the page; a broken push still shows something plain', async () => {
     const w = loadWorker();
     const data = { json: () => ({ title: 'MettleUp: news from your members', body: 'Ravi sent your gym a complaint. Open Member messages to read it.', route: '/member-messages', tag: 'mettleup-alert-a3' }) };

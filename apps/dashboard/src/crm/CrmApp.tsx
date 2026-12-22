@@ -395,6 +395,9 @@ function Screen({ segments, role }: { segments: string[]; role: Role }) {
   switch (head) {
     case undefined:
       return <TodayScreen />;
+    // R-1124: a request's alert (public/sw.js): Today, opened at that person's request (ui/RequestLander.tsx).
+    case 'request':
+      return <TodayScreen request={id} />;
     case 'members':
       // `/members/app` is the "Joined in the app" list, not a member id (ids are UUIDs).
       // R-687 G5: /members/app/find/<name> (a "joined in the app" bell card) opens that list at the person.

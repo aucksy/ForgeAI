@@ -1775,6 +1775,16 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Do today': 'Aaj karo',
   'For your info': 'Aapki jaankari ke liye',
   'See request': 'Request dekho',
+  // R-1124: Today's small card about a request opened from the bell (logic/openRequest.ts REQUEST_WORDS).
+  'Opening the request…': 'Request khul rahi hai…',
+  'This request is already finished.': 'Yeh request pehle hi poori ho chuki hai.',
+  'We could not find this request. It may be old, or from another branch. Look for the person in Enquiries.':
+    'Yeh request nahi mili. Shayad yeh purani hai, ya kisi aur branch ki hai. Is vyakti ko Enquiries mein dhoondo.',
+  'We could not load your requests. Check your internet, then tap "Try again".':
+    'Aapki requests load nahi hui. Internet check karo, phir "Phir se try karo" dabao.',
+  'You have no internet, so we cannot open this request. Connect to the internet, then tap "Try again".':
+    'Internet nahi hai, isliye yeh request nahi khul sakti. Internet se judo, phir "Phir se try karo" dabao.',
+  'Open Enquiries': 'Enquiries kholo',
   Reply: 'Jawab do',
   Review: 'Dekho aur faisla karo',
   'Confirm number': 'Number confirm karo',

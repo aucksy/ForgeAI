@@ -11,10 +11,11 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { alertEnquiry, alertState, HANDLED_BY, MATCH_MS, type AlertFacts, type EnquiryFact } from '../../src/crm/logic/alertHandled';
 import { alertPerson, cardRoute, historyLine, HISTORY_OUTCOMES } from '../../src/crm/logic/alertInbox';
-import { BELL_BAND, bellAnchor, bellBand, bellVerb } from '../../src/crm/logic/bellGroups';
+import { BELL_BAND, bellBand, bellVerb } from '../../src/crm/logic/bellGroups';
 import { enquiriesFindPath } from '../../src/crm/logic/enquiries';
 import { GYM_ALERT_KINDS, gymAlertsFrom, type GymAlert } from '../../src/crm/logic/gymAlerts';
 import { arrivalLine, needsItems, needsLines, openDeskAskIds } from '../../src/crm/logic/needsYou';
+import { requestRoute } from '../../src/crm/logic/openRequest';
 import { HINGLISH } from '../../src/crm/lang/hinglish';
 import { buildShowcase } from '../../src/crm/demo/showcase';
 import type { DateISO } from '../../src/crm/logic/dates';
@@ -85,22 +86,12 @@ describe('3.3 the desk_ask alert kind', () => {
     expect(HINGLISH['See request']).toBeTruthy();
   });
 
-  it('"See request" opens Today at the section needs-desk-asks; a finished one opens Enquiries, with no place', () => {
-    expect(bellAnchor(alert(), '/')).toBe('needs-desk-asks');
-    expect(bellAnchor(alert(), cardRoute({ ...alert(), done: false }, '/'))).toBe('needs-desk-asks');
+  // R-1124 (F469): it opens that person's request on Today now, not only the section (openRequest.test.ts).
+  it('"See request" opens that request on Today; a finished one opens Enquiries at the person', () => {
+    expect(requestRoute(alert(), cardRoute({ ...alert(), done: false }, '/'))).toBe('/request/a-desk');
     const doneRoute = cardRoute({ ...alert(), done: true }, '/');
     expect(doneRoute).toBe(enquiriesFindPath('Simran'));
-    expect(bellAnchor(alert(), doneRoute)).toBeNull();
-    // Other kinds keep their old landing (the top of their page).
-    expect(bellAnchor({ kind: 'online_join' }, '/')).toBeNull();
-  });
-
-  it('the bell button wiring: the tap passes the place to the page opener, which lands on the section', () => {
-    const ui = readFileSync(join(__dirname, '../../src/crm/ui/WhatsNew.tsx'), 'utf8');
-    expect(ui).toMatch(/openCardPage\(route, bellAnchor\(a, route\)\)/);
-    expect(ui).toMatch(/if \(anchor\) landOnSection\(anchor\)/);
-    expect(ui).toMatch(/document\.getElementById\(id\)/);
-    expect(ui).toMatch(/landOn\(el, null\)/);
+    expect(requestRoute(alert(), doneRoute)).toBe(doneRoute);
   });
 
   it('reads the person from both server lines, and History drops the order at the end', () => {
