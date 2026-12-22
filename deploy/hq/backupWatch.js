@@ -14,10 +14,9 @@
 //   room    the store holds 7 nights: (gym copy + web copy) x 7 against the store's free room
 //           (R2 in the second account: 10 GB; KV, while R2 is off: 1 GB);
 //   answer  the database builds the copy as ONE value: 200 MB is the ceiling we allow (Postgres refuses one over 255 MB);
-//   time    the copy's read time against the backup call's statement time limit (var BACKUP_STMT_LIMIT_MS; 55000 ms
-//           when not set: F463, migration 0169 gives hq_backup_snapshot its own 55 s, which the Data API applies in
-//           place of the HQ key's 8 s. Before 0169 the limit was 8 s and the copy went over it on 18 Dec 2026).
-//           Deploy this only after 0169 is live: before it, 55 s would hide a real 8 s limit.
+//   time    the copy's read time against the backup call's statement time limit (var BACKUP_STMT_LIMIT_MS; 8000 ms
+//           when not set: F463, migration 0170 cuts hq_backup_snapshot at 8 s. 0169's 55 s let the copy run until the
+//           live server restarted on 22 Dec 2026). Change this together with the function's own limit.
 // PURE parts are tested in backupWatch.test.mjs. Never throws.
 
 import { FRESH_HOURS, indiaDay } from './backup.js';
@@ -25,7 +24,7 @@ import { FRESH_HOURS, indiaDay } from './backup.js';
 export const KEEP_NIGHTS = 7;
 export const ROOM_BYTES = { r2: 10 * 1000 ** 3, kv: 1000 ** 3 };
 export const ANSWER_BYTES = 200 * 1024 * 1024;
-export const DEFAULT_STMT_MS = 55000; // F463: 0169's own limit on hq_backup_snapshot (was 8000, the HQ key's)
+export const DEFAULT_STMT_MS = 8000; // F463: 0170's own limit on hq_backup_snapshot
 export const DRILL_LATE_DAYS = 35;
 export const LEVELS = [80, 60]; // highest first
 export const DRILL_KEY = 'drill/last';

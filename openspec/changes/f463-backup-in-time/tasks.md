@@ -105,7 +105,10 @@ watch limit, tests), docs. Nothing heavy on the laptop: CI runs the database job
   table; from deploy/hq: `npx wrangler kv key put --binding BACKUP --remote drill/last '{"at":"<ISO time>","ok":true}'`.
 - [x] 5.5 DONE: the watch (run 51181152311) closed issue #1 at 03:31 IST 23 Dec 2026; dated comment added. The outage watch closes issue #1 by itself once /backup/status is fresh (scripts/watch/outage.mjs): check it
   closed, and add a comment with the dated reads of 5.3 and 5.4 (close it by hand only if the watch did not).
-- [ ] 5.6 A fresh agent runs openspec-verify-change and writes verify.md (one row per scenario, live rows with the
+- [ ] 5.7 (found by 5.6, 23 Dec 2026) HQ's backup watch still compared the read time with 55 s after 0170 put the limit
+  back to 8 s, so it would not have warned: DEFAULT_STMT_MS 8000, tests first. Needs an HQ deploy (his yes).
+- [ ] 5.6 First pass done 23 Dec 2026 (verify.md: 12 PASS, 4 FAIL, 1 NOT PROVEN; the four were spec wording left from 0169
+  plus the 55 s watch). Re-verify after 5.7 is deployed, then archive. A fresh agent runs openspec-verify-change and writes verify.md (one row per scenario, live rows with the
   dated reads); then archive.
 
 ## 6. Re-plan after night 1 (22 Dec 2026): the copy took the live server down

@@ -34,10 +34,12 @@ time (database plus download) grew to 10.5 s on 17 Dec, and every night from 18 
 very likely a statement time-out). 0169 gives `hq_backup_snapshot()` and the keep-for clean-up `hq_keep_rules_run()`
 their own limit of 55 s (the Data API applies a called function's own statement_timeout; Supabase caps API calls at
 60 s; every other HQ call keeps 8 s; `scripts/backup/ci_timeout_check.sh` proves it in CI). It also builds the copy in
-one pass (before, each of the 121 tables rewrote the whole copy built so far). The watch now compares with 55 s. A
+one pass (before, each of the 121 tables rewrote the whole copy built so far). A
 refused call logs the database's own code and message (never its details), e.g. "gym server answered 500 (57014:
 canceling statement due to statement timeout)". In rare errors a Postgres message can name a value; the log and the KV
 status are private (never on /backup/status).
+**Since 22 Dec 2026 (0170) the copy call is cut at 8 s again:** with 55 s, the 22 Dec run went on until the small server
+restarted (very likely out of memory). The clean-up keeps its 55 s. The watch compares the read time with 8 s.
 Never run a copy by hand after 18:30 UTC on a day the 03:00 IST run follows: the bucket lock keeps that India day's
 first copy, so the night run could not write its parts.
 
@@ -100,7 +102,8 @@ Uses the staging project "mettleup-staging" (made 29 Oct 2026, launch plan A2). 
 applied (0052 too) and no gym data**: if it has test rows, restore into a fresh free project instead, or the restore
 stops at the first table that has rows (on purpose).
 
-1. **Pick a copy.** From `deploy/hq`: `npx wrangler kv key list --binding BACKUP --remote --prefix snap/` and pick the
+1. **Pick a copy.** With R2 on (since Dec 2026): `node scripts/backup/restore.mjs --r2 <day> <private folder>` downloads
+   every part, then go to step 3. With KV, from `deploy/hq`: `npx wrangler kv key list --binding BACKUP --remote --prefix snap/` and pick the
    newest day that has a `meta` key. Read it: `npx wrangler kv key get --binding BACKUP --remote "snap/<day>/meta"`
    (it says how many `parts`).
 2. **Download it.** For each part n = 0, 1, ...:
@@ -117,17 +120,19 @@ stops at the first table that has rows (on purpose).
    execute 'truncate table ' || l; end $$;`
    **No psql or database password?** (23 Dec 2026, his personal Chrome): make two text tables on staging, load the copy
    and the restore SQL as base64 CSV rows with Table Editor -> Insert -> Import data from CSV, check the md5, then
-   `execute` the restore SQL in one `do` block in the SQL editor. Drop both tables in the wipe.
+   `execute` the restore SQL in one `do` block in the SQL editor. Before loading, turn on row level security on both
+   tables and revoke all on them from anon and authenticated. Drop both tables in the wipe.
 5. **Restore into STAGING, never live.** Supabase (staging) -> Connect -> copy the "Session pooler" connection string, then
    `psql "<staging connection string>" -v ON_ERROR_STOP=1 -f restore.sql`.
    It ends with `RESTORE OK: <n> tables, <rows> rows, <accounts> sign-in accounts`. If any table already has rows,
    or any count differs, it stops and keeps nothing.
 6. **Check the gym's totals** on staging against what the live admin app showed that morning: number of members,
    this month's money collected, today's check-ins, open dues. Write the result and the date in PROGRESS.md.
-7. Wipe staging (every public table, auth.identities, auth.users) and delete `part-*.json` and `restore.sql`.
+7. **Drill only, never on a real restore:** wipe staging (every public table, auth.identities, auth.users) and delete `part-*.json` and `restore.sql`.
 
 ## Restoring for real (the live project is lost or corrupted)
-Same steps (step 4, the setup rows, too), into a NEW Supabase project with every migration applied (never over the damaged one: the restore refuses
+Steps 1 to 6 (step 4, the setup rows, too), into a NEW Supabase project with every migration applied. **Never do step 7's
+wipe here:** only delete the downloaded files. (Never restore over the damaged one: the restore refuses
 a non-empty database on purpose). Then point the apps at the new project (app config, Worker `SUPABASE_URL` vars and
 keys). Email-and-password accounts need "Forgot password"; Google sign-ins work as before. Everything after the copy's
 time is lost: at most one day.
