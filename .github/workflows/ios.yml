@@ -898,7 +898,16 @@ jobs:
             done
             set +f
             bundle=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['expo']['ios']['bundleIdentifier'])" "$GITHUB_WORKSPACE/apps/mobile/app.json" 2>/dev/null)
-            if [ $protected = 1 ]; then
+            # TF-242: Apple's test tool itself died (its log says so) and no step of the flow failed: the app was never
+            # judged, so this is no verdict. One new run, for the do-not-retry flows too; its line is TOOL DIED, not FLAKY.
+            died=0
+            if ! grep -qE "\.\.\. FAILED|Assertion is false|No visible element found|Element not found" "$log"; then
+              for d in "${outdirs[@]}"; do
+                [ -d "$d" ] || continue
+                find "$d" -type f -name 'xctest_runner_*.log' -newer "$marker" -exec grep -lE "testHttpServer\] : Failed to get screenshot|testHttpServer\]' failed" {} + 2>/dev/null | grep -q . && died=1
+              done
+            fi
+            if [ $protected = 1 ] && [ $died = 0 ]; then
               echo "$name is on the do-not-retry list (IOS_NO_RETRY): no second try"
             elif [ -z "$dev" ] || [ -z "${APP:-}" ] || [ -z "$bundle" ]; then
               echo "::warning::$name: no second try (device id, built app or bundle id missing)"
@@ -923,7 +932,8 @@ jobs:
               xcrun simctl install "$dev" "$APP"
               sleep 5
               "$REAL" "$@"; rc=$?
-              if [ $rc -eq 0 ]; then echo "FLAKY $name"; echo "FLAKY $name" >> "$RUNNER_TEMP/flaky-lines.txt"; echo "::warning::FLAKY $name passed on its second try"
+              if [ $rc -eq 0 ] && [ $died = 1 ]; then echo "::warning::TOOL DIED $name: Apple's test tool died on the first run; the new run passed"
+              elif [ $rc -eq 0 ]; then echo "FLAKY $name"; echo "FLAKY $name" >> "$RUNNER_TEMP/flaky-lines.txt"; echo "::warning::FLAKY $name passed on its second try"
               else echo "FAILED TWICE $name"; echo "::error::FAILED TWICE $name"; fi
             fi
           fi
