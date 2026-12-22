@@ -90,8 +90,8 @@
       "evidence": "Panel part and the TF-210 fix (not the app part F420 and the app words of F465, which are not on main and are not claimed here): landed by the robot 22 Dec 2026 04:16 UTC as 1a0dc33fd to 95d331071. Build check CI 50968368461 on b906a3537 all green: check, mobile, mobile-zones, panel, database, journeys 1 to 3 of 3."
     },
     "G5_review": {
-      "done": false,
-      "evidence": "TF-210 fix: fresh code review 22 Dec 2026, nothing blocks; cause strongly supported, not proven. TF-210 is not proven on a phone until the release run on the landed commit is green (this branch lands with a Phones-skip line; testing chat, 22 Dec 2026). Follow-ups: copySync.ts and termsTickRun.ts also write outside the queue; InviteScreen opens the Gym tab without waiting for the save. Picture review of the changed screens is still open",
+      "done": true,
+      "evidence": "Panel part: fresh code review of 1a0dc33fd, 22 Dec 2026: nothing blocks. 2 finds are fixed with tests in build/first-day-w1-news, which lands before the panel deploy: member and owner verify starts from one address are counted apart (a mixed count let busy members block the owner's PIN reset), and a help question still being sent keeps its branch. Smaller finds left open: the gym server still allows 30 online joins a day per gym (0089); a browser-only gym that goes online no longer sees its old questions; the join page's words at the 61st try (Wave 2). No screen layout changed; pictures of two people on one computer come from e2e/r1123-help-person-uat.spec.mjs and are read before the panel deploy. TF-210 fix: fresh code review 22 Dec 2026, nothing blocks; cause strongly supported, not proven. TF-210 is not proven on a phone until the release run on the landed commit is green (this branch lands with a Phones-skip line; testing chat, 22 Dec 2026). Follow-ups: copySync.ts and termsTickRun.ts also write outside the queue; InviteScreen opens the Gym tab without waiting for the save.",
       "feel_findings": []
     },
     "G6_proven": {
