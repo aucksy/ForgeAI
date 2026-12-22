@@ -228,6 +228,15 @@ class IdClashesStopPushes(unittest.TestCase):
     def test_a_push_that_does_not_change_the_log_passes(self):
         self.assertIsNone(self.hold([self.B], files=("README.md",)))
 
+    def test_a_row_that_is_not_valid_stops_the_push(self):
+        row = {"id": "TF-124", "runs": [2], "verdict": "WRONG_TEST", "cause": "flow-scroll", "what": "x", "fix": "",
+               "lock": "owed:R-1"}  # TF-220, 22 Dec 2026: pushed to main with an empty fix
+        log = ["docs/qa/test-faults.jsonl"]
+        self.assertIn("TF-124: fix must be the commit", pf.bad_rows("refs/heads/main", [row], log))
+        self.assertIsNone(pf.bad_rows("refs/heads/main", [dict(row, fix="abc1234")], log))
+        self.assertIsNone(pf.bad_rows("refs/heads/main", [row], ["README.md"]))
+        self.assertIsNone(pf.bad_rows("refs/heads/plan/x", [row], log))
+
     def test_a_push_to_a_plan_branch_passes(self):
         self.assertIsNone(pf.id_clash("refs/heads/plan/x", self.MAIN, [self.B], ["docs/qa/test-faults.jsonl"]))
 
