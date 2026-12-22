@@ -235,6 +235,7 @@ Change:
 | Member on busy gym Wi-Fi (61st start in an hour, about the 20th-30th member) | "Too many people tried to verify on this network..." | wait, or switch to mobile data and try again |
 | Owner / staff on a shared computer | only their own help questions | ask, rate; sign out clears them |
 | Not signed in on the panel help page | questions only in this tab | ask |
+| New member on the join screen, taps "Verify later" or Android Back (TF-210) | the app opens, as designed; never "Kilograms or pounds?" from a database clash | verify later on the Gym tab |
 
 ## Other side
 
@@ -244,6 +245,7 @@ Change:
 | Member is refused for a busy network | nobody else | none | none | n/a |
 | Owner signs out of a shared computer | next person | an empty "Your questions" | none needed | at once |
 | Member saves a new routine | nobody else | none (routines are personal) | none | n/a |
+| Member taps "Verify later" (TF-210) | nobody else | none (the gym is remembered on this phone only; no join is made) | none | n/a |
 | F394, I22, G27 | nobody else | none (one person's own screen) | none | n/a |
 
 ## Source of truth and refresh

@@ -166,4 +166,10 @@ Every new or changed button: run `python scripts/ci/button_names.py` (R-874 lint
   (build/first-day-w1) and lands after 1a and F438. GhostButton stays unchanged: the editor draws its own quiet
   "Start routine" button, so the shared ui part does not run the whole Android set.
 
+- TF-210 (22 Dec 2026, order of the testing and managing chats): the panel branch now changes the member app too.
+  Phone run 50858034600 found an app bug on main: "Verify later" saved the gym outside the write queue, beside setup's
+  transaction; the phone log says "database is locked" and setup's questions opened. savePendingGym and clearPendingGym
+  now go through enqueueWrite. Proof is pendingGymQueue.test.ts (red on the old code, green on the new): a green phone
+  run alone does not prove a timing bug is gone. That this save was the clashing write comes from the code.
+
 ## Open from build

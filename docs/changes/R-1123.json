@@ -1,13 +1,14 @@
 {
   "id": "R-1123",
-  "title": "First-day fixes, wave 1: the 11th member on one gym Wi-Fi can verify with WhatsApp; help questions stay with each person on a shared computer; a new routine shows \"Save routine\"",
+  "title": "First-day fixes, wave 1: the 11th member on one gym Wi-Fi can verify with WhatsApp; help questions stay with each person on a shared computer; a new routine shows \"Save routine\"; \"Verify later\" no longer opens the setup questions (TF-210)",
   "lane": "full",
   "family": "Launch-day first-day journeys (R-1112 launch check): a per-address limit built for one owner, browser-wide help keys, a new routine with no save step",
   "findings": [
     "openspec/changes/first-day-fixes",
     "launch check R-1112 (21 Dec 2026): F465 proven",
     "owner test 17 Dec 2026 (R-1080 #1): F420",
-    "R-850 audit (slice 1)"
+    "R-850 audit (slice 1)",
+    "TF-210 (phone run 50858034600, 21 Dec 2026): app bug on main, fixed here"
   ],
   "approved_by": "owner \"Yes, both A\" (21 Dec 2026 20:22 IST, relayed by the managing chat; proposal Gate)",
   "status": "active",
@@ -40,6 +41,7 @@
     "deploy/panel/selfJoin.test.mjs",
     "docs/OWNER-INBOX.md",
     "docs/changes/R-1123.json",
+    "docs/qa/test-faults.jsonl",
     "docs/system-map/features.json",
     "openspec/changes/first-day-fixes/design.md",
     "openspec/changes/first-day-fixes/proposal.md",
@@ -49,12 +51,14 @@
   "screens": [
     "Routine editor (new routine)",
     "Verify with WhatsApp (error line)",
-    "Panel Help and feedback (Your questions)"
+    "Panel Help and feedback (Your questions)",
+    "Join screen: Verify later / Android Back (lands on the app, never on the setup questions)"
   ],
   "neighbour_screens": [
     "Workout tab",
     "Routine editor (existing routine)",
-    "Routine preview"
+    "Routine preview",
+    "Gym tab door with the remembered gym"
   ],
   "touches": [],
   "iphone": {
@@ -79,7 +83,7 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "fail before / pass after on this laptop: phoneInbound.test.mjs 4 F465 reds on the old code; phoneCode.test.mjs F465 red; selfJoin.test.mjs F465 red; dashboard feedback.test.ts 7 reds on the old feedback.ts, 19/19 after; app BUSY_HERE words TRY_AGAIN on the old findGym.ts (plain Node)"
+      "evidence": "fail before / pass after on this laptop: phoneInbound.test.mjs 4 F465 reds on the old code; phoneCode.test.mjs F465 red; selfJoin.test.mjs F465 red; dashboard feedback.test.ts 7 reds on the old feedback.ts, 19/19 after; app BUSY_HERE words TRY_AGAIN on the old findGym.ts (plain Node); TF-210 pendingGymQueue.test.ts 2 of 3 red on the old code, 3 of 3 green after (queue order; this test is the proof, a green phone run alone does not prove a timing bug is gone)"
     },
     "G4_build": {
       "done": false,
@@ -87,7 +91,7 @@
     },
     "G5_review": {
       "done": false,
-      "evidence": "",
+      "evidence": "TF-210 fix: fresh code review 22 Dec 2026, nothing blocks; cause strongly supported, not proven. TF-210 is not proven on a phone until the release run on the landed commit is green (this branch lands with a Phones-skip line; testing chat, 22 Dec 2026). Follow-ups: copySync.ts and termsTickRun.ts also write outside the queue; InviteScreen opens the Gym tab without waiting for the save. Picture review of the changed screens is still open",
       "feel_findings": []
     },
     "G6_proven": {
