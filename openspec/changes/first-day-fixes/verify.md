@@ -35,3 +35,12 @@ and WhatsApp in-app browser, iPhone and computer 200, the gym page; /j/ZZZZZZ 40
 Google Play public page: 0.86.0, "Updated on Dec 22, 2026" (20:37 IST).
 Real phone: PASS. The owner, 22 Dec 2026: "Yes, through the QR" (the father's phone; Play install into 0.86.0, the join
 worked at 20:31 IST). Source: the main chat local_153621e5, passed on by the testing chat; not seen by this chat.
+
+## iPhone QR opens TestFlight (IPHONE_TEST_URL set), 23 Dec 2026
+Live since 01:25 IST: main 58a8cd783, tag deploy-panel-20261222T195450Z, version 3ac88a3a-5891-4ca1-a171-64653c4577d5
+(before it: d04ee303-dbe5-4792-ab22-e37720751fbe). Apple: 0.86.0 (1) approved, IN_BETA_TESTING (the main chat, 01:20 IST).
+01:26 IST, app.mettleup.fit/j/3A9DE2: iPhone Safari (3 reads), Chrome and Instagram 302 to
+https://testflight.apple.com/join/g6kf32E3 (200, not full); /app the same. Android Chrome 302 to Google Play with
+referrer=gym%3D3A9DE2; Android in-app browser, WhatsApp preview and computer 200, the gym page. /j/ZZZZZZ: Android and
+computer 404; an iPhone goes to TestFlight (design D12). Both app-link files 200. Panel 200 with the 2026-12-23 news.
+Not done: a real iPhone that scans, installs from TestFlight and joins.
