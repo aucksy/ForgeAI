@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { ABOVE_KEYBOARD_GAP, LIST_END_GAP, scrollAboveKeyboard, scrollIntoSight } from '@/lib/keyboardRoom';
+import { ABOVE_KEYBOARD_GAP, scrollAboveKeyboard } from '@/lib/keyboardRoom';
+import { LIST_END_GAP, scrollIntoSight } from '@/tracker/lib/scrollIntoSight';
 
 // F438 build (20 Dec 2026, iPhone try-out 50607538547, picture step-283): on iPhone the keyboard covered the set box
 // that had the cursor (Triceps set 1 at 665-707 dp, keyboard top near 573 dp), so the member could not see the number
