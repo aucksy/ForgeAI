@@ -1,0 +1,1904 @@
+[
+ {
+  "test": "apps/dashboard",
+  "kind": "typecheck",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "5a7f701fc7427d2069c4ed2bd3256af2ba3082d6"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/desk.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "e079e831b4d2448e66d809bf43a180fbfd091051",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/import.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "0f1f87f2aed80de84a916ce4818a7a71585ff488",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/money.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "a65a37c7aa489a811c06e81c1e1608d2f9963c39",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/aiimport.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "941c5de6d88adb8d2ac2e2b8729f77548d7a4d50",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/app-only-members-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "b8f44c520f09691a9fd819a329b6fa88586ff76f",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/assistant-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "4e531a6715001af2addf0e8d178d6dc5f7b2c728",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/bell-history-open.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "4b174305b11926dfafe6693e9c17f96ad25a63cb",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/bell-inbox-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "10f07b55c3726a5596efa35f45e905a1729a2dd2",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/body.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "9846a3344661c3315b1c8abb566d40a709c1b4ed",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/branches.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "0dd03979c26c719c9b0b04fad43288bf3adb3c2d",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/clock.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "b35524cbebbe1e75ef0ce280cf32ea985d4a82ef",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/collections.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "8c38a91589d1bc5185a55c404615413b1f45d350",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/demo-showcase-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "8595a4284e336aa9ad4063ee2058006aa994b7bb",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/desk2.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "20748b6478f2d29b7145b97c3697a8cf53b429ef",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/dues.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "0b857cd1e32255c38351139ecdde22795cdfd2ae",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/f470-receipt-looks.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "14b33912fead48a813116c9a39bbb1260a32d5fc",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/friend-live-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "a60450496a5160cb97db101bf91643e412c4d8ae",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/friend-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "514c081703b772a3a10db83103901e2873df1e9e",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/gst.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "97ab177f65166c75edc7cad1f1d46d138a96a455",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/gyms-site-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "7410ef8f57d2e8801bf0a95cde6dbe2d671bc6ba",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/hq-pay-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "20c57ca5e1e633b7e1313df5191824a0a4168156",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/importcheck.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "59c2935b72884786a025e9eca8ffe0193ecc309a",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/iphone-install-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "8f9189762500726fec5c06dca46cea1fece54627",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/joinpay-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "12e5a4547311d600afac773afc3683972004cd8b",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/jointrial-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "52b445546f96c573d39de57e7323652631ee4190",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/journey-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "71bb7276f4c3e6edafe8718515761cd63182bf0b",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/launch-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "ac9e414ec88924600acf55e447936cabff4ec703",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/message-recipient-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "567d5b46e04f6bdfb73cdb6868c02aee771d314f",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/mobile-number-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "c670c78bb7ef5d5d269780fb20b431a81df9ee8b",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/newdots-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "bf3075633b54612a8a764c776923402a71d02305",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/numbers.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "a8325950d592e3ddd3738014eb347a42b1d11e7a",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/offline3.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "dd8fd1651d3ca05c0e19c1a0cbd2dd0dfe854817",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/owner-sell.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "f26e0761374ab98c5b2fbda10563d04f8b160090",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/pagechat-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "ea7694c0c42d2ad0e96bef2d31304a836f1b7b23",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/pass.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "ee0a6cb8e6c612c4927f9ccb8bae686fc8d6c207",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/pay-mettleup-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "b5827a977362313a5a9ea2e0d46c91af134ba017",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/pay-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "04456b4165fd063b0a4a4e5c66916e3a5421dcae",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/people-jobs-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "883f142c88e3505fa1d9d8b8647c1d5658b8e58f",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r1000-setup-ticks-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "4525ce2fcca54541a984c166f9256ca9988db5c7",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r1082-desk-ask.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "7a2e0c718b64a61b7f04cdc7837cb0705f0e4eb7",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r447-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "40dfaaed3e2840a590ff4b1e6807a80841e54586",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r449-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "7375b1d183fe7f2732817ffae01e973e6441045f",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r450-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "af2730d5a4892a0c75428801399a4c995b984d31",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r526-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "445a822281e43e8dddf158f5c506beeb8e4804ba",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r532-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "f3cee6c7edc9bfc882106159cd52cd79eb95501c",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r561-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "013c380b7ca37450241c3219a51019b8ed1e458f",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r573-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "86c2d91bc3821287e0b72f59cfc1ea5164c62754",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r579-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "d30c41bd1631b5737e30cb9a84c043e0930e79db",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r658-life-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "0441e17c9dc4b11b70b9164da2dfbb7729211df7",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r658-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "d37263491e3ce9726b7121b9d2d3709439912cbe",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r861-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "2736df46a0312cd1d967bf6af8bf0f4551afda6f",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r866-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "e515a4ac419879d4bc5e3301a26d737d4734499f",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r893-g6.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "3286ee4ddbdf71d7b08a4d0a16a4cf3b32c452f3",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r893-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "7d53ac84ae32a470e1ffb5bff89dceaeef82aa38",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r894-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "b415699f9ad40b99319cd8146d1f367a8e85deca",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r911-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "4d14f7d6ccd13b6e997f08f058160e8306c64c0f",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r916-app-member-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "e5386247757f488d9ce1927cf1afc0bcd748e30a",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r950-join-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "a4041daf1c0d972a795f40dd0d5891aa6d3bbb0b",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r950-renewpay-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "d545c1711341e49f2813c5fad42a7dba39828bbf",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/r978-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "9baacbceaf8b556a309871cd01d0b3a394497075",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/receipt.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "8d29679c6a5eb133fa39c7bb25c9e4cd51227eb8",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "f6cdbe037cd9b5aadaeb482ec339bd297c780066",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/staff.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "6185a2ce4cfa111aeae7241b89495a82de0ce3b6",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/start-fresh-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "a142b5598b87af11da78d0288b9f2dcb6805a4ee",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/storage.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "4adf8b8735c59068e674626dcbcc96ecb923f7fe",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/trainers-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "472e9dbe0595f62fa38d0043222749acc3aba520",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ },
+ {
+  "test": "apps/dashboard/e2e/webpage-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "6897e6cace20fbaf00097d13c0cbfed10723d714",
+   "ef827055d1a2b5984145293cd3648039692a0339",
+   "0009873581f3c1f949cf65b57a2479bd4d11ed87"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f470-receipt-looks",
+  "sha": "dc1399ccb002bc6c7c3aa3341cf90036d96adcf2",
+  "run_id": 50970220724,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.2,
+   "tests": 15.8,
+   "wait": 0.2
+  },
+  "date": "2026-12-22"
+ }
+]
