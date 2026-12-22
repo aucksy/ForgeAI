@@ -233,6 +233,19 @@ def id_clash(ref, main_rows, pushed_rows, files):
             + "\n  ".join(probs))
 
 
+def bad_rows(ref, pushed_rows, files):
+    """None, or the refusal line when a push to land/ or main changes the fault log and a row in it is not valid: the
+    check job on main is red for every chat then (TF-217, TF-226, and once more on 22 Dec 2026). PURE."""
+    import land
+    import test_faults as tf
+    branch = ref[len("refs/heads/"):] if ref.startswith("refs/heads/") else ref
+    if not (to_main(ref) or branch.startswith(land.LAND_PREFIX)) or FAULT_LOG not in files:
+        return None
+    probs = [f"{r.get('id')}: {p}" for r in pushed_rows for p in tf.row_problems(r)]
+    return (f"prepush_fast: the push of {ref} is stopped: a fault row is not valid.\n  " + "\n  ".join(probs)
+            if probs else None)
+
+
 PY_TEST = re.compile(r"^scripts/(.*/)?test_[^/]+\.py$")
 NODE_TEST = re.compile(r"^(deploy|scripts|apps/hq/test)/.*\.test\.mjs$")
 VITEST = re.compile(r"^apps/(mobile|dashboard)/.*\.test\.tsx?$")
@@ -765,7 +778,8 @@ def check_push(p, python, node, fetch=True):
         today = time.strftime("%Y-%m-%d", time.gmtime())
         hold = unknown_hold(ref, main_rows, files, git("log", "-1", "--format=%B", sha), today)
         if not hold and FAULT_LOG in files:  # machine-wait: a number main holds for another fault stops the push
-            hold = id_clash(ref, main_rows, tf.load(git("show", f"{sha}:{FAULT_LOG}")), files)
+            pushed = tf.load(git("show", f"{sha}:{FAULT_LOG}"))
+            hold = id_clash(ref, main_rows, pushed, files) or bad_rows(ref, pushed, files)
     except ValueError as e:  # a broken fault log is the check job's to report; it never traps the push here
         hold = None
         print(f"  (could not read {FAULT_LOG} on origin/main: {e})")
