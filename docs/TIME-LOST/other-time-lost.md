@@ -16,7 +16,7 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
   guard refused it. Stops next time: read why a test failed before allowing any new run.
 
 ## 22 Dec 2026: R-1112 "Previous" words land, F443/R-1112 chat
-- CORRECTED 22 Dec: this line first said no run had gone red. That was wrong: my own TF-211 row (70a51ceb8, `fix` left empty) had already turned CI on main red at 03:14 UTC. 6 red runs, about 19 min, fault row TF-212 (PROCESS; counted in `time-lost-to-faulty-tests.md`). The testing chat fixed it in 499a40a66.
+- CORRECTED 22 Dec: this line first said no run had gone red. That was wrong: my own TF-211 row (70a51ceb8, `fix` left empty) had already turned CI on main red at 03:14 UTC. 6 red runs (50960780436 to 50962572392), 18.8 min, fault row TF-212 (PROCESS, so it is counted here and not in the faulty-tests file). The push check reads the old copy of the log, so it let the row through; the check itself is owed in the 25 Dec batch (R-1099). The testing chat fixed it in 499a40a66.
 - Stops it next time: before any fault-log push run `test_faults.py check --ref WORKTREE` and `test_test_faults.py`, and read CI on main after a docs push too.
 - An old red sorted late: iPhone trial 50658322744 of 20 Dec, fault row TF-211 (faulty test, 280.9 min; counted in `time-lost-to-faulty-tests.md`, not here). It had no row for 2 days, and I first gave a wrong cause (the app "not on the screen") from a one-line log label. The time-lost hook caught the missing row.
 - 2 CI runs stopped, about 3 min in all: 50957877833 (the rename of hold/previous-family back to land/ started CI on the old known-red commit) and 50957956196 (the robot rebased that old commit before my push arrived).
