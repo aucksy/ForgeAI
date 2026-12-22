@@ -37,6 +37,11 @@ export function referenceLabel(method: PaymentMethod | null | undefined): string
   return 'Payment number (optional)'; // member-words
 }
 
+/** What is saved from the reference box: nothing for cash, also when a number was typed before the desk picked cash. PURE. */
+export function referenceToSave(method: PaymentMethod | null | undefined, typed: string): string | null {
+  return referenceLabel(method) === null ? null : typed.trim() || null;
+}
+
 /**
  * R-995 item 10 (11 Dec board; R-894; R-978 section 11 row 16): "Change joining fee" is offered only on a member's
  * first plan. A renewal has no joining fee, so there is nothing to change. `plansBefore`: their plans so far. PURE.

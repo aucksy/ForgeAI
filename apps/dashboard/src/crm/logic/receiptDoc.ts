@@ -17,13 +17,15 @@
  * rather than presented as a fact about the receipt.
  */
 
-import type { Member, Membership, Payment } from '../types';
+import type { Member, Membership, Payment, PaymentMethod } from '../types';
 import type { GymRecord } from '../data/adapter';
 import { addDays, formatDay, isValidDateISO, type DateISO } from './dates';
 import { gstAppliesTo, gstRateForDate, placeOfSupply, splitInclusiveGst, GYM_SAC_CODE, type GstSplit } from './gst';
+import { IMPORTED_PLAN_NAME } from './importTerms';
 import { extensionLine, rewardTakenBackLine, unpaidForMembership, type ExtensionLine } from './membership';
-import { formatINR, type Paise } from './money';
+import { formatINR, sumPaise, type Paise } from './money';
 import { methodLabel } from './payments';
+import { isPtMembership, ptTotal } from './pt';
 import { financialYear } from './receipts';
 import { formatPhone } from './members';
 import { rupeesInWords } from './words';
@@ -42,6 +44,37 @@ export interface ReceiptDocInput {
   today: DateISO;
 }
 
+/** F470: what the paper says about the plan this money is for, as sold, one fact at a time. */
+export interface ReceiptPlan {
+  kind: 'plan' | 'pt';
+  /** Null when the plan has no name of its own (an import): the card's title says what it is. */
+  name: string | null;
+  /** The first and last day as sold, in words; free days are in `extensions`. */
+  from: string;
+  to: string;
+  extensions: string[];
+  /** A PT pack's sessions and trainer; null on a gym plan. */
+  sessions: number | null;
+  trainer: string | null;
+  cancelled: boolean;
+  /** The price before any discount. */
+  priceP: Paise;
+  discountP: Paise;
+  joiningFeeP: Paise;
+  totalP: Paise;
+  /** Money that counts on this plan from its other receipts, as of `balanceAsOn`. */
+  otherPaidP: Paise;
+  /** Two desks that sold offline can take too much (0041): how much was paid above the total. */
+  overpaidP: Paise;
+}
+
+/** One small fact on the paper: a label and what it says. `wide`: it takes the whole line. */
+export interface ReceiptFact {
+  label: string;
+  value: string;
+  wide?: boolean;
+}
+
 export interface ReceiptDoc {
   heading: string;
   gymName: string;
@@ -57,15 +90,18 @@ export interface ReceiptDoc {
   memberName: string;
   memberPhone: string | null;
 
-  /** What the money was for. */
-  particulars: string;
-  /** Extra lines under it — the term dates, a joining fee, a note. */
-  particularLines: string[];
+  /** What the money was for; null when it is not against a plan. */
+  plan: ReceiptPlan | null;
+  /** The payment's own note. */
+  note: string | null;
 
   amountP: Paise;
   amountWords: string;
   method: string;
-  reference: string | null;
+  /** The method inside "17 Oct 2026, by …". */
+  methodWords: string;
+  /** What the desk or the payment company wrote, named for the reader; null when it says nothing to them. */
+  reference: ReceiptFact | null;
   /**
    * UAT U-A1 (17 Oct 2026): who took the money, as signed in (the server stamps it, 0019). The
    * staff-rights text promises the receipt says it. Null on an old receipt with no name: then the
@@ -90,7 +126,6 @@ export interface ReceiptDoc {
   /** Still owed on this term as of `balanceAsOn`; null when not against a term. */
   balanceP: Paise | null;
   balanceAsOn: DateISO;
-  termTotalP: Paise | null;
   /**
    * R-893 G5 (approved board): "Pay the rest by Fri, 11 Dec 2026" when something is still due on the term and the
    * sale has a pay-by day; null otherwise. Dated like the balance: true as on `balanceAsOn`.
@@ -118,23 +153,6 @@ export function buildReceiptDoc(input: ReceiptDocInput): ReceiptDoc {
   const ratePct = gstRateForDate(payment.paidOn);
   const gst: GstSplit | null = registered ? splitInclusiveGst(payment.amountP, ratePct) : null;
 
-  const particularLines: string[] = [];
-  if (membership) {
-    // The dates AS SOLD, then each free extension on a line of its own. Printing today's end date
-    // made an old receipt claim days given free later (a gift, a reward) as paid for.
-    const sold = termAsSold(membership);
-    particularLines.push(`${formatDay(sold.startsOn)} to ${formatDay(sold.endsOn)}`);
-    for (const ext of sold.extensions) particularLines.push(extensionWords(ext));
-    if (membership.joiningFeeP > 0) {
-      particularLines.push(`Includes a one-time joining fee of ${formatINR(membership.joiningFeeP)}`);
-    }
-    // R-893 (owner, 4 Dec 2026): the price before the discount and the discount; the reason stays with the gym (never
-    // printed). The owner's own higher price ("Change price") is not the plan's price: "Price before discount".
-    const discount = discountWords(membership);
-    if (discount) particularLines.push(discount);
-  }
-  if (payment.note) particularLines.push(payment.note);
-
   const balanceP = membership ? unpaidForMembership(membership, memberPayments) : null;
 
   return {
@@ -154,13 +172,14 @@ export function buildReceiptDoc(input: ReceiptDocInput): ReceiptDoc {
     memberName: member?.fullName ?? 'Unknown member',
     memberPhone: member ? formatPhone(member.phone) : null,
 
-    particulars: membership ? `${membership.planName} membership` : 'Payment received',
-    particularLines,
+    plan: membership ? receiptPlanOf(membership, payment, memberPayments) : null,
+    note: payment.note?.trim() || null,
 
     amountP: payment.amountP,
     amountWords: rupeesInWords(payment.amountP),
     method: methodLabel(payment.method),
-    reference: payment.reference,
+    methodWords: methodInSentence(payment.method),
+    reference: referenceOnReceipt(payment.method, payment.reference),
     collectedByName: payment.collectedByName?.trim() || null,
 
     gst,
@@ -175,12 +194,110 @@ export function buildReceiptDoc(input: ReceiptDocInput): ReceiptDoc {
 
     balanceP,
     balanceAsOn: today,
-    termTotalP: membership ? membership.priceP + membership.joiningFeeP : null,
     payByLine: payByLineOf(membership, balanceP),
   };
 }
 
-/** "Plan price ₹1,500, discount ₹300", or null with no discount: the printed receipt and the WhatsApp one (F455). PURE. */
+function receiptPlanOf(m: Membership, payment: Payment, memberPayments: readonly Payment[]): ReceiptPlan {
+  const pt = isPtMembership(m);
+  // The dates AS SOLD, then each free extension on a line of its own. Printing today's end date made an old receipt
+  // claim days given free later (a gift, a reward) as paid for.
+  const sold = termAsSold(m);
+  const name = m.planName.trim();
+  const discountP = Math.max(0, m.listPriceP - m.priceP);
+  const totalP = m.priceP + m.joiningFeeP;
+  const counted = memberPayments.filter((p) => !p.voided && p.membershipId === m.id);
+  return {
+    kind: pt ? 'pt' : 'plan',
+    name: name && name !== IMPORTED_PLAN_NAME ? name : null,
+    from: formatDay(sold.startsOn),
+    to: formatDay(sold.endsOn),
+    extensions: sold.extensions.map(extensionWords),
+    sessions: pt ? ptTotal(m) : null,
+    trainer: pt ? m.trainer?.trim() || null : null,
+    cancelled: m.cancelled,
+    priceP: m.priceP + discountP,
+    discountP,
+    joiningFeeP: m.joiningFeeP,
+    totalP,
+    otherPaidP: sumPaise(counted.filter((p) => p.id !== payment.id).map((p) => p.amountP)),
+    overpaidP: Math.max(0, sumPaise(counted.map((p) => p.amountP)) - totalP),
+  };
+}
+
+/** "by cash", "by UPI": the label as it reads inside a sentence. An unknown method stays as it is. PURE. */
+export function methodInSentence(method: PaymentMethod): string {
+  const words: Partial<Record<string, string>> = { cash: 'cash', upi: 'UPI', card: 'card', bank: 'bank transfer', other: 'another method' };
+  return words[method] ?? methodLabel(method);
+}
+
+/**
+ * F470 (22 Dec 2026): the payment reference as the member reads it. A renewal paid in the app is saved with only the word
+ * "UPI" (renewPay.ts), which the paper already says: nothing. The desk is asked for a card's last 4 digits, so 4 digits on a
+ * card payment are "Card ending". Everything else is the "Payment reference". PURE.
+ */
+export function referenceOnReceipt(method: PaymentMethod, reference: string | null | undefined): ReceiptFact | null {
+  const value = (reference ?? '').trim();
+  if (!value || value.toUpperCase() === 'UPI') return null;
+  return { label: method === 'card' && /^\d{4}$/.test(value) ? 'Card ending' : 'Payment reference', value };
+}
+
+export interface ReceiptMoney {
+  kind: 'due' | 'paid' | 'over';
+  /** Paid on this plan so far, on every receipt, and what the plan costs. */
+  paidP: Paise;
+  totalP: Paise;
+  dueP: Paise;
+  title: string;
+  lines: string[];
+}
+
+/**
+ * F470: the payment card's lower half. How much of the plan is paid and what is still due and by when, or that it is paid
+ * in full. A later copy says its day. Null on a cancelled receipt or plan, and with no plan: nothing is asked for. PURE.
+ */
+export function planMoney(doc: Pick<ReceiptDoc, 'plan' | 'voided' | 'balanceP' | 'balanceAsOn' | 'paidOn' | 'payByLine'>): ReceiptMoney | null {
+  const p = doc.plan;
+  if (!p || p.cancelled || doc.voided || doc.balanceP === null) return null;
+  const laterDay = doc.balanceAsOn !== doc.paidOn ? formatDay(doc.balanceAsOn) : null;
+  const money = { totalP: p.totalP, dueP: doc.balanceP, paidP: p.totalP - doc.balanceP + p.overpaidP };
+  if (p.overpaidP > 0) {
+    return { ...money, kind: 'over', title: `${formatINR(p.overpaidP)} was paid above the ${p.kind === 'pt' ? 'PT pack' : 'plan'} total`, lines: ['Please ask the front desk about it.'] };
+  }
+  if (doc.balanceP <= 0) return { ...money, kind: 'paid', title: `Paid in full${laterDay ? ` as on ${laterDay}` : ''}`, lines: [] };
+  return {
+    ...money,
+    kind: 'due',
+    title: `${formatINR(doc.balanceP)} due`,
+    lines: [doc.payByLine ? doc.payByLine.replace('Pay the rest by', 'by') : 'at the front desk', ...(laterDay ? [`This is the amount still due on ${laterDay}.`] : [])],
+  };
+}
+
+const totalWords = (p: ReceiptPlan) => (p.kind === 'pt' ? 'PT pack total' : 'Plan total');
+
+/**
+ * F470: the small facts under the two cards. The plan's total is one sum in one line, and only when it says something new:
+ * with a discount or a joining fee, or when this receipt is not the whole total and the payment card does not name it. PURE.
+ */
+export function receiptFacts(doc: ReceiptDoc): ReceiptFact[] {
+  const p = doc.plan;
+  const facts: ReceiptFact[] = [];
+  if (p) {
+    const parts = [formatINR(p.priceP), p.discountP > 0 && `− ${formatINR(p.discountP)} discount`, p.joiningFeeP > 0 && `+ ${formatINR(p.joiningFeeP)} joining fee`].filter(Boolean);
+    if (parts.length > 1) facts.push({ label: totalWords(p), value: `${parts.join(' ')} = ${formatINR(p.totalP)}`, wide: true });
+    else if (p.totalP !== doc.amountP && planMoney(doc)?.kind !== 'due') facts.push({ label: totalWords(p), value: formatINR(p.totalP) });
+    if (p.cancelled && !doc.voided && (doc.balanceP ?? 0) > 0) facts.push({ label: 'Not paid (plan cancelled)', value: formatINR(doc.balanceP ?? 0), wide: true });
+  }
+  if (doc.collectedByName) facts.push({ label: 'Received by', value: doc.collectedByName });
+  // A long bank number does not break in the middle: it takes the whole line.
+  if (doc.reference) facts.push({ ...doc.reference, ...(doc.reference.value.length > 18 ? { wide: true } : {}) });
+  if (doc.memberPhone) facts.push({ label: 'Member’s mobile', value: doc.memberPhone });
+  if (doc.note) facts.push({ label: 'Note', value: doc.note, wide: true });
+  facts.push({ label: 'Amount in words', value: doc.amountWords, wide: true });
+  return facts;
+}
+
+/** "Plan price ₹1,500, discount ₹300", or null with no discount: the WhatsApp receipt's words (F455). PURE. */
 export function discountWords(m: Pick<Membership, 'listPriceP' | 'priceP' | 'ownPrice'>): string | null {
   if (m.listPriceP <= m.priceP) return null;
   const label = m.ownPrice ? 'Price before discount' : 'Plan price';

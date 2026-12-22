@@ -44,9 +44,9 @@ test('F455 a part payment: the message names the plan, its total and what is due
   expect(lines[5]).toBe('Thank you!');
   // still works: the printed receipt says the same dates and balance.
   const paper = page.locator('.print-sheet');
-  await expect(paper).toContainText('17 Oct 2026 to 16 Nov 2026');
-  await expect(paper).toContainText('Balance on this membership as on 17 Oct 2026: ₹1,000 of ₹2,000');
-  await expect(paper).toContainText('Pay the rest by Sat, 24 Oct 2026');
+  await expect(paper).toContainText('Starts17 Oct 2026Ends16 Nov 2026');
+  await expect(paper).toContainText('₹1,000paid of ₹2,000');
+  await expect(paper).toContainText('₹1,000 dueby Sat, 24 Oct 2026');
   await page.screenshot({ path: `${DIR}/f455-receipt-part-payment.png`, fullPage: true });
 
   // (b) cancelled: nothing to send.
@@ -58,7 +58,7 @@ test('F455 a part payment: the message names the plan, its total and what is due
   await s.getByRole('button', { name: 'Cancel receipt' }).tap();
   await expect(s).toHaveCount(0);
   await page.getByRole('link', { name: /2026-27\/0001/ }).tap();
-  await expect(page.locator('.print-sheet')).toContainText('CANCELLED');
+  await expect(page.locator('.print-sheet')).toContainText('Cancelled: this receipt does not count');
   await expect(page.getByRole('link', { name: 'Send on WhatsApp' })).toHaveCount(0);
 });
 
