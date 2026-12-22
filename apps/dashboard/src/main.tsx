@@ -7,6 +7,7 @@ import { DemoApp } from './crm/demo/DemoApp';
 import { installDemoLockdown } from './crm/demo/lockdown';
 import { listenForInstall } from './crm/install';
 import { readCloudGym } from './crm/shop/cloudGym';
+import { lookFromAddress, ReceiptLookPage } from './crm/ui/ReceiptLooks';
 import { isDemoAddress, lockForDemo } from './lib/demoLock';
 import { applyTheme, savedTheme } from './theme';
 import './index.css';
@@ -33,11 +34,13 @@ if (demo) {
 // The saved dark | light choice, before the first frame, so a light panel never flashes dark.
 applyTheme(savedTheme());
 
+// F470 brainstorm (lab branch only): ?look=a|b|c is the picture page of the 3 receipt options.
+const look = lookFromAddress();
 const root = document.getElementById('root');
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      {demo ? <DemoApp hasOwnGym={hasOwnGym} /> : <CrmApp />}
+      {look ? <ReceiptLookPage look={look} /> : demo ? <DemoApp hasOwnGym={hasOwnGym} /> : <CrmApp />}
     </StrictMode>,
   );
 }
