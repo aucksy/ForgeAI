@@ -42,7 +42,7 @@ test('J12a receipt page: gym, number, date, member, plan and dates, amount in fi
     'Receipt 2026-27/0001 for Mohit Gupta',
     'Payment received₹1,00,000',
     '₹1,00,000paid of ₹1,25,000',
-    '₹25,000 dueat the front desk',
+    '₹25,000 dueby Sat, 24 Oct 2026',
     'MembershipAnnual Premium',
     'Starts17 Oct 2026',
     'Ends16 Oct 2027',

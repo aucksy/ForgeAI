@@ -250,11 +250,12 @@ test('J17 the receipt says who took the money (U-A1); a browser-only gym names n
   expect(await sell(page, { received: '1500' })).toBe('Membership saved. Receipt 2026-27/0001.');
   await page.getByRole('link', { name: /2026-27\/0001/ }).tap();
   await expect(page.getByRole('heading', { name: 'Receipt 2026-27/0001', exact: true })).toBeVisible();
-  await expect(page.getByRole('main')).toContainText(`Received by ${OWNER.name}`);
+  // F470: on the paper the label sits over the name.
+  await expect(page.getByTestId('receipt-details')).toContainText(`Received by${OWNER.name}`);
   // The WhatsApp message says it too.
   const wa = page.getByRole('link', { name: 'Send on WhatsApp' });
   expect(decodeURIComponent((await wa.getAttribute('href')) ?? '')).toContain(`Received by ${OWNER.name}.`);
-  await expect(page.getByRole('main').getByText(`Received by ${OWNER.name}`)).toBeVisible();
+  await expect(page.getByTestId('receipt-details').getByText(OWNER.name, { exact: true })).toBeVisible();
 
   // The desk person's receipt names her.
   await addDeskPerson(page);
@@ -263,7 +264,7 @@ test('J17 the receipt says who took the money (U-A1); a browser-only gym names n
   await addMember(desk, { name: 'Om Prakash', phone: '98290 44441' });
   expect(await sell(desk, { received: '1500' })).toBe('Membership saved. Receipt 2026-27/0002.');
   await desk.getByRole('link', { name: /2026-27\/0002/ }).tap();
-  await expect(desk.getByRole('main')).toContainText(`Received by ${DESK.name}`);
+  await expect(desk.getByTestId('receipt-details')).toContainText(`Received by${DESK.name}`);
   await desk.context().close();
 
   // A gym kept only in this browser has no signed-in person: no "Received by" line at all.

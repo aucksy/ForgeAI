@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { buildReceiptDoc, planMoney } from '../../src/crm/logic/receiptDoc';
+import { journeyDone, saleNow } from '../../src/crm/logic/memberJourney';
 import { receiptMessage } from '../../src/crm/logic/whatsapp';
 import type { Membership, Payment } from '../../src/crm/types';
 import { makeGym, makeMember, makeMembership, makePayment } from './fixtures';
@@ -26,15 +27,16 @@ function message(m: Membership | null, p: Payment, olderP = 0, g = gym): string[
 const first = (amount: string) => `Hi Sita, we received your ${amount} on 19 Dec 2026 (UPI). Receipt no. 2026-27/0042. Received by Ramesh.`;
 const END = ['Thank you!', '– Iron Temple'];
 const YOUR_PLAN = 'Your plan: Monthly, 19 Dec 2026 to 18 Jan 2027.';
+const FULL = 'You have paid for this plan in full.';
 const TOTAL = 'Plan total: ₹1,700 (₹1,200 for the plan + ₹500 joining fee).';
 
 describe('F455: the receipt names the plan', () => {
   it("a new member's first payment (owner's case F455)", () => {
-    expect(message(plan(), paid(170_000))).toEqual([first('₹1,700'), YOUR_PLAN, TOTAL, ...END]);
+    expect(message(plan(), paid(170_000))).toEqual([first('₹1,700'), YOUR_PLAN, TOTAL, FULL, ...END]);
   });
 
   it('no joining fee', () => {
-    expect(message(plan({ joiningFeeP: 0 }), paid(120_000))).toEqual([first('₹1,200'), YOUR_PLAN, 'Plan total: ₹1,200.', ...END]);
+    expect(message(plan({ joiningFeeP: 0 }), paid(120_000))).toEqual([first('₹1,200'), YOUR_PLAN, 'Plan total: ₹1,200.', FULL, ...END]);
   });
 
   it('a part payment on the plan, with the pay-by day', () => {
@@ -58,12 +60,12 @@ describe('F455: the receipt names the plan', () => {
   });
 
   it('a resent receipt of a paid plan', () => {
-    expect(message(plan(), paid(170_000), 80_000)).toEqual([first('₹1,700'), YOUR_PLAN, TOTAL, 'Other dues: ₹800.', ...END]);
+    expect(message(plan(), paid(170_000), 80_000)).toEqual([first('₹1,700'), YOUR_PLAN, TOTAL, FULL, 'Other dues: ₹800.', ...END]);
   });
 
   it('a discount, and the owner’s own higher price', () => {
     const m = plan({ listPriceP: 150_000, joiningFeeP: 0 });
-    expect(message(m, paid(120_000))).toEqual([first('₹1,200'), YOUR_PLAN, 'Plan price ₹1,500, discount ₹300.', 'Plan total: ₹1,200.', ...END]);
+    expect(message(m, paid(120_000))).toEqual([first('₹1,200'), YOUR_PLAN, 'Plan price ₹1,500, discount ₹300.', 'Plan total: ₹1,200.', FULL, ...END]);
     expect(message({ ...m, ownPrice: true }, paid(120_000))).toContain('Price before discount ₹1,500, discount ₹300.');
   });
 
@@ -76,6 +78,7 @@ describe('F455: the receipt names the plan', () => {
     const m = plan({ planName: 'PT 12 sessions', ptSessions: 12, joiningFeeP: 0, endsOn: '2027-02-18' });
     const lines = message(m, paid(120_000));
     expect(lines[1]).toBe('Your PT pack: PT 12 sessions, 19 Dec 2026 to 18 Feb 2027.');
+    expect(lines).toContain('You have paid for this PT pack in full.');
     expect(lines.join('\n')).not.toContain('Your plan');
   });
 
@@ -88,6 +91,37 @@ describe('F455: the receipt names the plan', () => {
   it('an imported plan has no name to say', () => {
     expect(message(plan({ planName: 'Imported plan', joiningFeeP: 0 }), paid(120_000))[1]).toBe('Your plan: 19 Dec 2026 to 18 Jan 2027.');
     expect(message(plan({ planName: ' ', joiningFeeP: 0 }), paid(120_000))[1]).toBe('Your plan: 19 Dec 2026 to 18 Jan 2027.');
+  });
+
+  it('the last of two payments says the plan is paid in full; too much is said as on the paper; a cancelled receipt does not count', () => {
+    const send = (last: Payment, before: Payment) => receiptMessage(last, 'Sita Devi', gym, 0, { membership: plan({ joiningFeeP: 0 }), memberPayments: [before, last] }).split('\n');
+    const before = paid(100_000, { id: 'p0' });
+    expect(send(paid(20_000), before)).toContain(FULL);
+    const over = send(paid(70_000), before);
+    expect(over).toContain('₹500 was paid above the plan total. Please ask the front desk about it.');
+    expect(over).not.toContain(FULL);
+    expect(send(paid(20_000), { ...before, voided: true })).toContain('₹1,000 is still due on this plan.');
+  });
+
+  it('an imported plan never shows a discount nobody gave, in the message or on the paper', () => {
+    const m = plan({ importId: 'i1', listPriceP: 1_200_000, joiningFeeP: 0 });
+    const p = paid(120_000);
+    expect(message(m, p)).toEqual([first('₹1,200'), YOUR_PLAN, 'Plan total: ₹1,200.', FULL, ...END]);
+    const doc = buildReceiptDoc({ gym: makeGym(), payment: p, member: makeMember({ id: 'm1' }), membership: m, memberPayments: [p], today: '2026-12-19' });
+    expect([doc.plan!.priceP, doc.plan!.discountP, doc.plan!.totalP]).toEqual([120_000, 0, 120_000]);
+  });
+
+  it('the note after a sale follows a cancel made later on the same page', () => {
+    const [m, p] = [plan({ dueOn: '2026-12-26' }), paid(100_000)];
+    const member = makeMember({ id: 'm1', fullName: 'Sita Devi' });
+    const note = (ms: Membership[], ps: Payment[]) => journeyDone({ member, sold: saleNow({ membership: m, payment: p }, ms, ps) }, gym, 0, ps);
+    expect(journeyDone({ member, sold: { membership: m, payment: p } }, gym, 70_000, [p]).message).toContain('₹700 is still due on this plan.');
+    const stopped = note([{ ...m, cancelled: true }], [p]).message!;
+    expect(stopped).toContain('This plan was cancelled.');
+    expect(stopped).not.toMatch(/still due|Pay the rest/);
+    expect(note([m], [{ ...p, voided: true }])).toMatchObject({ message: null, paymentId: null });
+    // Not in the snapshot yet: the sale as it was saved.
+    expect(note([], []).paymentId).toBe('p1');
   });
 
   it('a debt with no plan', () => {

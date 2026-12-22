@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { buildReceiptDoc, methodInSentence, planMoney, receiptFacts, referenceOnReceipt, type ReceiptDoc } from '../../src/crm/logic/receiptDoc';
+import { gymLine, buildReceiptDoc, methodInSentence, planMoney, receiptFacts, referenceOnReceipt, type ReceiptDoc } from '../../src/crm/logic/receiptDoc';
 import { referenceToSave } from '../../src/crm/logic/oneForm';
 import { saidReceipt } from '../../src/crm/logic/renewPay';
 import type { Membership, Payment, PaymentMethod } from '../../src/crm/types';
@@ -21,6 +21,13 @@ const pay = (amountP: number, o: Partial<Payment> = {}) =>
 const paper = (m: Membership | null, p: Payment, others: Payment[] = [], today = DAY): ReceiptDoc =>
   buildReceiptDoc({ gym: makeGym(), payment: p, member: makeMember({ id: 'm1' }), membership: m, memberPayments: [p, ...others], today });
 const fact = (doc: ReceiptDoc, label: string) => receiptFacts(doc).find((f) => f.label === label)?.value;
+
+describe('F470: the gym on one line', () => {
+  it('an address typed on several lines keeps its breaks as commas, with no double comma', () => {
+    expect(gymLine({ gymName: 'Shakti Gym', gymAddress: 'Shop 4\n MG Road,\n\nJaipur' })).toBe('Shakti Gym, Shop 4, MG Road, Jaipur');
+    expect(gymLine({ gymName: 'Gym for Men and Women,', gymAddress: null })).toBe('Gym for Men and Women');
+  });
+});
 
 describe('F470: how much of the plan is paid', () => {
   it('a part payment with a discount and a joining fee: every receipt counts, and paid + due is the total', () => {
@@ -38,6 +45,9 @@ describe('F470: how much of the plan is paid', () => {
     const later = paper(plain(), pay(50_000), [pay(100_000, { id: 'p2', paidOn: '2026-11-03' })], '2026-11-05');
     expect(planMoney(later)!.title).toBe('Paid in full as on 5 Nov 2026');
     expect(fact(later, 'Plan total')).toBe('₹1,500');
+    // 500 on this receipt and 1,000 on the other: the amounts on the paper add up.
+    expect(fact(later, 'Paid on other receipts')).toBe('₹1,000');
+    expect(fact(doc, 'Paid on other receipts')).toBeUndefined();
   });
 
   it('a due with no pay-by day, and one opened on a later day', () => {
@@ -51,6 +61,8 @@ describe('F470: how much of the plan is paid', () => {
 
   it('two desks took too much: the extra money shows, and it never says "Paid in full"', () => {
     const doc = paper(plain(), pay(100_000), [pay(100_000, { id: 'p2' })]);
+    expect(fact(doc, 'Paid on other receipts')).toBe('₹1,000');
+    expect(planMoney(paper(plain(), pay(100_000), [pay(100_000, { id: 'p2' })], '2026-11-05'))!.title).toBe('₹500 was paid above the plan total as on 5 Nov 2026');
     expect(planMoney(doc)).toMatchObject({ kind: 'over', paidP: 200_000, title: '₹500 was paid above the plan total', lines: ['Please ask the front desk about it.'] });
     expect(fact(doc, 'Plan total')).toBe('₹1,500');
   });
@@ -105,7 +117,7 @@ describe('F470: how much of the plan is paid', () => {
   });
 
   it('the method reads inside a sentence', () => {
-    expect((['cash', 'upi', 'card', 'bank', 'other'] as const).map(methodInSentence)).toEqual(['cash', 'UPI', 'card', 'bank transfer', 'another method']);
+    expect((['cash', 'upi', 'card', 'bank', 'other'] as const).map(methodInSentence)).toEqual(['cash', 'UPI', 'card', 'bank transfer', null]);
     expect(methodInSentence('cheque' as PaymentMethod)).toBe('cheque');
   });
 

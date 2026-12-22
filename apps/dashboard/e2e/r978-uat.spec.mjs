@@ -450,8 +450,12 @@ for (const size of ['phone', 'computer']) {
       const fromRequest = await sameEnd('Riya Sharma', `r995-${size}-saved-request`);
       await shot(page, `r978-${size}-11-request-done`, false);
 
-      // The same message to the member, whichever way she joined (only the name and the receipt number differ).
-      expect(fromRequest).toBe(byHand);
+      // F455: the message names the plan's days. By hand it starts today; Riya's own request asked for 20 Oct.
+      expect(byHand).toContain('Your plan: Monthly, 17 Oct 2026 to 16 Nov 2026.');
+      expect(fromRequest).toContain('Your plan: Monthly, 20 Oct 2026 to 19 Nov 2026.');
+      // The same message to the member, whichever way she joined (only the name, the receipt number and the days differ).
+      const noDays = (text) => text.replace(/^(Your plan: Monthly), .*$/m, '$1');
+      expect(noDays(fromRequest)).toBe(noDays(byHand));
     });
 
     test(`${size}: Renew uses the same steps (Plan, Payment, Check and save) and the same live bill`, async ({ page }) => {
