@@ -4,6 +4,11 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 22 Dec 2026: the release push stopped at the laptop's 10-minute limit, release chat (row by the testing chat)
+- About 10 min of laptop time for each stopped push; no cloud run was lost. The pre-push word check (R-895) passed its 600 s limit on the release commit, which changes 429 files.
+- Cause: flows_to_check.py read the same phone-test lines again for every changed file. Gap type: PREPUSH-SLOW-ON-BIG-PUSH.
+- Fix: each line is now read once, with the same rules (in the release commit d96aa36d9; the 60 flow-gate tests pass). The same check also found 9 test lines with old words; those were real finds, fixed before the push.
+
 ## 22 Dec 2026 (night of 21-22 Dec, IST): nightly backup restart, one app bug, a wrong go-ahead, main chat
 - F463 backup, night 1 of the fix failed (PROCESS, SERIOUS, not a test): 21 Dec 21:31-21:32 UTC the copy ran about 72 s and
   the live database server restarted, very likely out of memory. About 1 minute down; 4 other calls failed. Cause: about 3,000
