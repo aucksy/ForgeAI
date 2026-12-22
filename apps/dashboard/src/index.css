@@ -172,7 +172,8 @@ table {
 .rcpt-dates b { display: block; color: #101014; font-size: 16px; line-height: 1.25; font-weight: 800; white-space: nowrap; }
 .rcpt-dates i { display: block; border-top: 2px dashed #9AA0AC; }
 .rcpt-dates > div:last-child { text-align: right; }
-.rcpt-card p.rcpt-line { margin-top: 8px; font-weight: 600; }
+.rcpt-card p.rcpt-line { margin-top: 8px; font-weight: 600; text-wrap: pretty; }
+.rcpt-card p.rcpt-now { color: #101014; font-size: 16px; font-weight: 800; }
 /* The small facts: a label over its value, two or more in a line, never a long list. */
 .rcpt-det { margin-top: 16px; }
 .rcpt-det h3 { margin-bottom: 6px; color: #4A4F5C; font-size: 13px; font-weight: 700; }
@@ -181,7 +182,7 @@ table {
 .rcpt-facts > div { min-width: 0; }
 .rcpt-facts > .rcpt-wide { grid-column: 1 / -1; }
 .rcpt-facts dt { color: #4A4F5C; font-size: 12px; }
-.rcpt-facts dd { font-weight: 600; }
+.rcpt-facts dd { font-weight: 600; text-wrap: pretty; }
 .rcpt-tax { padding: 12px 14px; border: 1px solid #D8DBE2; border-radius: 10px; }
 .rcpt-end { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px 24px; margin-top: 16px; padding-top: 10px; border-top: 1px solid #D8DBE2; color: #4A4F5C; font-size: 12px; }
 .rcpt-end p + p { margin-top: 2px; }

@@ -124,6 +124,11 @@ describe('F455: the receipt names the plan', () => {
     expect(note([], []).paymentId).toBe('p1');
   });
 
+  it('a payment made on a pay link has the same lines, and no made-up person', () => {
+    const lines = message(plan(), paid(170_000, { collectedByName: null, reference: 'pay_Q1w2E3' }));
+    expect(lines).toEqual(['Hi Sita, we received your ₹1,700 on 19 Dec 2026 (UPI). Receipt no. 2026-27/0042.', YOUR_PLAN, TOTAL, FULL, ...END]);
+  });
+
   it('a debt with no plan', () => {
     expect(message(null, paid(100_000, { membershipId: null }), 50_000)).toEqual([first('₹1,000'), '₹500 is still due.', ...END]);
   });

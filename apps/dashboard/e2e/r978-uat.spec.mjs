@@ -396,6 +396,11 @@ for (const size of ['phone', 'computer']) {
         await see(form.getByLabel('Discount (optional)'));
         await expect(form.getByLabel('Joining fee')).toHaveCount(0);
         await form.getByLabel('Received now').fill('2000');
+        // F470: another way of paying empties the box: card digits never become a UPI number.
+        await tap(form.getByTestId('tile-sale-paid-by-card'));
+        await form.getByLabel('Card: last 4 digits (optional)').fill('4411');
+        await tap(form.getByTestId('tile-sale-paid-by-upi'));
+        await expect(form.getByLabel('UPI ref no. (optional)')).toHaveValue('');
         await tap(form.getByTestId('tile-sale-paid-by-cash'));
         // R-995 item 3: cash has no reference box and no online collect box; nit: "Received on: Today".
         await expect(form.getByLabel(/ref no|Payment number|Payment reference|Card: last 4/)).toHaveCount(0);
