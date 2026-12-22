@@ -344,3 +344,12 @@ proof/7.0-no-line-before.png: no line about gym links. Serves: "no promise befor
   openspec/specs and updates docs/system-map.
 
 ## Open from build
+
+## Build note, 22 Dec 2026 (first-day chat, R-1123)
+
+Only the panel server part (1.1 to 1.5, without the scripts, workflows, phone flows and mobile files) ships with the
+22 Dec panel deploy. The rest stays on build/f396-links. JOIN_LINK_PLAY stays "off" in this deploy: an Android phone
+gets the gym page, whose Play button already carries the gym code (one more tap). The switch (7.3) is a separate last
+step, after 0.86.0 is public on Google Play (testing chat, 22 Dec 2026). It may come before the 7-day hold in 6.7: that
+hold protects members whose app was installed before this deploy, and there are none today (0 live users).
+No What's new line or help sentence about gym links goes out before 6.5 and 6.6 pass (section 7 stays as written).
