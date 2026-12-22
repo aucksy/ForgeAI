@@ -10,7 +10,7 @@
     "R-850 audit (slice 1)",
     "TF-210 (phone run 50858034600, 21 Dec 2026): app bug on main, fixed here"
   ],
-  "approved_by": "owner \"Yes, both A\" (21 Dec 2026 20:22 IST, relayed by the managing chat; proposal Gate)",
+  "approved_by": "owner \"Yes, both A\" (21 Dec 2026 20:22 IST, relayed by the managing chat; proposal Gate); the panel deploy: \"the admin side of things should be live as well before 9 a.m. tomorrow. I'm going to hang the QR code in the gym for real members to start installing the app.\" (owner, typed 22 Dec 2026 10:42 IST in chat local_55df0a6b); the live database change 0173: \"Yeah, let's raise the limit to 100.\" (owner, typed 22 Dec 2026 about 11:00 IST in chat 9b9bdb96)",
   "status": "active",
   "session_id": "9b9bdb96-aa96-44b8-836b-56f6f7c912e7",
   "dark": false,
@@ -43,12 +43,17 @@
     "deploy/panel/selfJoin.test.mjs",
     "docs/OWNER-INBOX.md",
     "docs/changes/R-1123.json",
+    "docs/qa/live-db-changes.txt",
     "docs/qa/test-faults.jsonl",
+    "docs/release/live-db.json",
     "docs/system-map/features.json",
     "openspec/changes/first-day-fixes/design.md",
     "openspec/changes/first-day-fixes/proposal.md",
     "openspec/changes/first-day-fixes/specs/first-day/spec.md",
-    "openspec/changes/first-day-fixes/tasks.md"
+    "openspec/changes/first-day-fixes/tasks.md",
+    "supabase/migrations/0173_gym_day_limits.sql",
+    "supabase/tests/0077_self_join.sql",
+    "supabase/tests/0173_gym_day_limits.sql"
   ],
   "screens": [
     "Routine editor (new routine)",
