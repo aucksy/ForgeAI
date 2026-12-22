@@ -945,6 +945,18 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     ],
   },
   {
+    // F470 (receipt-payment-first, his pick "Two cards", 22 Dec 2026): same deploy. Words: member-words + Gemini.
+    id: 'pending-receipt-page',
+    lines: [
+      {
+        text: 'Payment receipts have a new layout with two cards. The first shows the amount paid and what is still due. The second shows the membership and its dates. Your gym’s logo shows too, if you added one in "Branding".',
+      },
+      {
+        text: 'In "Collect payment", cash has no box for a payment number any more. For a card payment, the box asks for the last 4 digits, and the receipt shows "Card ending 4411".',
+      },
+    ],
+  },
+  {
     // R-999 (F332, 11 Dec 2026): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0154 is live. If gym
     // web pages are still switched off then (pending-gym-web-pages), it waits for that entry instead. Words: member-words.
     id: 'pending-plan-lists',
