@@ -300,16 +300,6 @@
    "why": "uat-rel-r750-big-text: UNKNOWN: wanted text '^Your Overhead Press .*: .*': not on the saved screen (no after-failure look); the screen shows 'WORKOUT DURATION', 'TOTAL OF ALL SETS', 'Previous 945 kg \u00b7"
   },
   {
-   "flow": "uat-r1014-declined.yaml",
-   "part": "u1014",
-   "date": "2026-12-13",
-   "run": 49112342583,
-   "red_run": 49112342583,
-   "sha": "b7423742129fb3f4d95d42e4f2997f20741fc99b",
-   "green_after": true,
-   "why": "uat-r1014-declined: UNKNOWN: wanted text '^No internet\\..*': not on the saved screen, nor after scrolling; the screen shows 'QA Test Gym', 'Pay at the desk', 'Shop', 'My gym', 'Ranking'"
-  },
-  {
    "flow": "uat-rel-r482-d-swap.yaml",
    "part": "u482",
    "date": "2026-12-13",
@@ -798,16 +788,6 @@
    "green_after": false
   },
   {
-   "flow": "uat-r1014-declined.yaml",
-   "part": "u1014",
-   "date": "2026-12-17",
-   "run": 49940423977,
-   "red_run": 49940423977,
-   "sha": "7a7839b4aaaac6b036986cbdabe87696b4b53532",
-   "green_after": true,
-   "why": "uat-r1014-declined: UNKNOWN: wanted text '^No internet\\..*': not on the saved screen, nor after scrolling; the screen shows 'QA Test Gym', 'Pay at the desk', 'Shop', 'My gym', 'Ranking'"
-  },
-  {
    "flow": "p1-plates.yaml",
    "part": null,
    "date": "2026-12-17",
@@ -909,17 +889,6 @@
   },
   {
    "kind": "android",
-   "flow": "uat-r1014-declined.yaml",
-   "part": "u1014",
-   "date": "2026-12-19",
-   "run": 50537273587,
-   "red_run": 50537273587,
-   "sha": "3bc73053dd2c8f0f448ac4c113c6461dcc29168e",
-   "green_after": true,
-   "why": "uat-r1014-declined: UNKNOWN: wanted text '^No internet\\..*': not on the saved screen, nor after scrolling; the screen shows 'QA Test Gym', 'Pay at the desk', 'Shop', 'My gym', 'Ranking'"
-  },
-  {
-   "kind": "android",
    "flow": "uat-rel-r1023-c-offline.yaml",
    "part": "u1023",
    "date": "2026-12-19",
@@ -939,17 +908,6 @@
    "sha": "f85d5148a7c2ac8a1fec4701915221b42d74488c",
    "green_after": true,
    "why": "uat-rel-r673-b-met-typed: UNKNOWN: wanted text '${FIND}': not on the saved screen, nor after scrolling; the screen shows 'Workout complete', 'Saved to your history.', 'Kg lifted', '2,810 kg', 'Lighter"
-  },
-  {
-   "kind": "android",
-   "flow": "uat-r1014-declined.yaml",
-   "part": "u1014",
-   "date": "2026-12-19",
-   "run": 50550762470,
-   "red_run": 50550762470,
-   "sha": "f85d5148a7c2ac8a1fec4701915221b42d74488c",
-   "green_after": true,
-   "why": "uat-r1014-declined: UNKNOWN: wanted text '^No internet\\..*': not on the saved screen, nor after scrolling; the screen shows 'QA Test Gym', 'Pay at the desk', 'Shop', 'My gym', 'Ranking'"
   },
   {
    "kind": "android",
@@ -985,28 +943,6 @@
    "why": "FLAKY ios-full-workout (group workout)"
   },
   {
-   "kind": "android",
-   "flow": "uat-r1014-declined.yaml",
-   "part": "u1014",
-   "date": "2026-12-20",
-   "run": 50589014833,
-   "red_run": 50589014833,
-   "sha": "248e3a690728faec0df6dcf742654106f97baf9d",
-   "green_after": true,
-   "why": "uat-r1014-declined: UNKNOWN: wanted text '^No internet\\..*': not on the saved screen, nor after scrolling; the screen shows 'QA Test Gym', 'Pay at the desk', 'Shop', 'My gym', 'Ranking'"
-  },
-  {
-   "kind": "android",
-   "flow": "uat-r1014-declined.yaml",
-   "part": null,
-   "date": "2026-12-20",
-   "run": 50589016455,
-   "red_run": 50589016455,
-   "sha": "248e3a690728faec0df6dcf742654106f97baf9d",
-   "green_after": true,
-   "why": "[qa] PART UATR1014O FAILED (uat-r1014-declined.yaml: part-uatr1014o.log, uatr1014o-failed.png, uatr1014o-hierarchy.json)"
-  },
-  {
    "kind": "iphone",
    "flow": "ios-full-workout.yaml",
    "part": "ios-full-workout",
@@ -1035,17 +971,6 @@
    "sha": "5475f699d240f3060995fa8c62c4f22ed71f39da",
    "green_after": true,
    "why": "FLAKY ios-r1060-door-light (group gym)"
-  },
-  {
-   "kind": "android",
-   "flow": "uat-r1014-declined.yaml",
-   "part": "u1014",
-   "date": "2026-12-20",
-   "run": 50648660915,
-   "red_run": 50648660915,
-   "sha": "05771d0373f6e92267df4dbb4a8397999068adb9",
-   "green_after": true,
-   "why": "uat-r1014-declined: UNKNOWN: wanted text '^No internet\\..*': not on the saved screen, nor after scrolling; the screen shows 'QA Test Gym', 'Pay at the desk', 'Shop', 'My gym', 'Ranking'"
   },
   {
    "kind": "android",
