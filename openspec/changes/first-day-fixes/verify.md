@@ -27,3 +27,11 @@ for com.mettleup.app with its 3 keys on both hosts; Apple's copy for app.mettleu
 Not done: a real phone that opens the app from the QR (6.5, 6.6).
 Tool bug: scripts/ci/live_links_check.py on build/f396-links asks Google at v1/statements:check, which is a 404 page.
 The right address is v1/assetlinks:check. Fix it before that branch lands.
+
+## Android QR opens Google Play (JOIN_LINK_PLAY "on"), 22 Dec 2026
+Live since 20:05 IST: main 9102a5ad9, tag deploy-panel-20261222T143555Z, version eac57488-aa4d-4fc1-8c5d-04d00fa966bd.
+20:07 IST, app.mettleup.fit/j/3A9DE2: Android Chrome 302 to Google Play with referrer=gym%3D3A9DE2 (2 reads); Instagram
+and WhatsApp in-app browser, iPhone and computer 200, the gym page; /j/ZZZZZZ 404.
+Google Play public page: 0.86.0, "Updated on Dec 22, 2026" (20:37 IST).
+Real phone: PASS. The owner, 22 Dec 2026: "Yes, through the QR" (the father's phone; Play install into 0.86.0, the join
+worked at 20:31 IST). Source: the main chat local_153621e5, passed on by the testing chat; not seen by this chat.
