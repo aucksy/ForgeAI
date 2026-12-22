@@ -762,16 +762,6 @@
    "green_after": false
   },
   {
-   "flow": "uat-rel-r1023-c-offline.yaml",
-   "part": "u1023",
-   "date": "2026-12-15",
-   "run": 49652586959,
-   "red_run": 49652586959,
-   "sha": "50696740ecc0921408421058e05ba0a09efb4344",
-   "green_after": true,
-   "why": "uat-rel-r1023-c-offline: UNKNOWN: wanted id 'join-quiet': not on the saved screen, nor after scrolling; the screen shows 'No internet. Try again when you're on...', 'Try again', 'Not your gym? Other w"
-  },
-  {
    "flow": "uat-rel-5-finish.yaml",
    "part": null,
    "date": "2026-12-16",
@@ -889,17 +879,6 @@
   },
   {
    "kind": "android",
-   "flow": "uat-rel-r1023-c-offline.yaml",
-   "part": "u1023",
-   "date": "2026-12-19",
-   "run": 50537273587,
-   "red_run": 50537273587,
-   "sha": "3bc73053dd2c8f0f448ac4c113c6461dcc29168e",
-   "green_after": true,
-   "why": "uat-rel-r1023-c-offline: UNKNOWN: wanted id 'join-quiet': not on the saved screen, nor after scrolling; the screen shows 'No internet. Try again when you're on...', 'Try again', 'Not your gym? Other w"
-  },
-  {
-   "kind": "android",
    "flow": "uat-rel-r673-b-met-typed.yaml",
    "part": "u673",
    "date": "2026-12-19",
@@ -908,28 +887,6 @@
    "sha": "f85d5148a7c2ac8a1fec4701915221b42d74488c",
    "green_after": true,
    "why": "uat-rel-r673-b-met-typed: UNKNOWN: wanted text '${FIND}': not on the saved screen, nor after scrolling; the screen shows 'Workout complete', 'Saved to your history.', 'Kg lifted', '2,810 kg', 'Lighter"
-  },
-  {
-   "kind": "android",
-   "flow": "uat-rel-r1023-c-offline.yaml",
-   "part": "u1023",
-   "date": "2026-12-19",
-   "run": 50550762470,
-   "red_run": 50550762470,
-   "sha": "f85d5148a7c2ac8a1fec4701915221b42d74488c",
-   "green_after": true,
-   "why": "uat-rel-r1023-c-offline: UNKNOWN: wanted id 'join-quiet': not on the saved screen, nor after scrolling; the screen shows 'No internet. Try again when you're on...', 'Try again', 'Not your gym? Other w"
-  },
-  {
-   "kind": "android",
-   "flow": "uat-rel-r1023-c-offline.yaml",
-   "part": "u1023",
-   "date": "2026-12-20",
-   "run": 50563340676,
-   "red_run": 50563340676,
-   "sha": "d597dae49e1029101db08b3e47f94b5d13d86d7d",
-   "green_after": true,
-   "why": "uat-rel-r1023-c-offline: UNKNOWN: wanted id 'join-quiet': not on the saved screen, nor after scrolling; the screen shows 'No internet. Try again when you're on...', 'Try again', 'Not your gym? Other w"
   },
   {
    "kind": "iphone",
@@ -1006,17 +963,6 @@
    "run": 50694557458,
    "sha": "c3644b50fd9c3b5cd22ab0354fa73c04fb2c4510",
    "green_after": false
-  },
-  {
-   "kind": "android",
-   "flow": "uat-rel-r1023-c-offline.yaml",
-   "part": "u1023",
-   "date": "2026-12-21",
-   "run": 50742140778,
-   "red_run": 50742140778,
-   "sha": "80956a229b1bb3309e647a4beea76b3e4a33b122",
-   "green_after": true,
-   "why": "uat-rel-r1023-c-offline: UNKNOWN: wanted id 'join-quiet': not on the saved screen, nor after scrolling; the screen shows 'No internet. Try again when you're on...', 'Try again', 'Not your gym? Other w"
   },
   {
    "flow": "uat-rel-r630-a-join-box.yaml",

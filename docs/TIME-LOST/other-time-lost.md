@@ -459,3 +459,9 @@ rebase keeps both new rows by itself. Rows that edit an older line still need a 
 - Run 50613850693 on land/f443-photo-check (ci.yml, job check, step "No Gaps card check"), about 9 min; fault row TF-186 (PROCESS, card-paperwork).
 - Cause: the fix commit's title named F443 and TF-138 but no R-<n> card, and no card existed. The laptop pre-push check printed clean because it does not run the card check. Gap type PREPUSH-MISSES-CARD-CHECK.
 - Fix: card R-1110, commits reworded (CI 50615143630 green, main 69ae73740). Fix to the stage (owed, testing chat): the pre-push check runs card_check.py on the pushed commits.
+
+## 22 Dec 2026 - release 0.86.0: two short refusals and one old unit test (testing chat, F406)
+- Runs: 50977008222 (iPhone, 1 min, refused: ios-r950 and ios-r1014 must run alone; my list did not say so), 50973382121 (CI, 11 min: the commit had no "Old tests read:" line), 50981686374 (CI, 12 min, fault row TF-219).
+- Also about 25 min of Mac time: iPhone name trials I approved twice, which the TestFlight check never counts for this release.
+- Cause: nobody asked the release check for its whole list before the first run, and it did not name the iPhone tests. Gap type RELEASE-LIST-NOT-READ-FIRST.
+- Fix (built, lands after the 0.86.0 tag): release_preflight.py also names what TestFlight needs; it runs before any release test starts.
