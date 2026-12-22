@@ -63,11 +63,11 @@ function receiptPlanOf(m: Membership, balanceP: Paise, countedP: Paise): Receipt
   };
 }
 
-export type Look = 'a' | 'b' | 'c';
+export type Look = 'a' | 'b' | 'c' | 'd' | 'e';
 
 export function lookFromAddress(): Look | null {
   const v = new URLSearchParams(window.location.search).get('look');
-  return v === 'a' || v === 'b' || v === 'c' ? v : null;
+  return v === 'a' || v === 'b' || v === 'c' || v === 'd' || v === 'e' ? v : null;
 }
 
 const CSS = `
@@ -151,6 +151,14 @@ function LogoTile({ doc }: { doc: ReceiptDoc }) {
 }
 
 function ReceiptLook({ look, doc }: { look: Look; doc: ReceiptDoc }) {
+  if (look === 'd' || look === 'e') {
+    return (
+      <div className="rx print-exact" data-testid={`receipt-look-${look}`}>
+        <style>{RX}</style>
+        {look === 'd' ? <TwoCards doc={doc} /> : <Pass doc={doc} />}
+      </div>
+    );
+  }
   return (
     <div className="rl print-exact" data-testid={`receipt-look-${look}`}>
       <style>{CSS}</style>
@@ -402,5 +410,249 @@ function Bill({ doc }: { doc: ReceiptDoc }) {
         {doc.voided ? 'This receipt was for: ' : 'Paid on this receipt: '}{doc.amountWords}
       </p>
     </>
+  );
+}
+
+const RX = `
+.rx{container-type:inline-size;color:#101014;font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums}
+:where(.rx) :where(p,h2,h3,dl,dd){margin:0;padding:0}
+:where(.rx) *{overflow-wrap:anywhere;box-sizing:border-box}
+.rx .num{white-space:nowrap}.rx .soft{color:#4A4F5C}
+.rx-in{padding:16px}
+.rx-gym{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.rx-gym h2{font-size:18px;line-height:1.25;font-weight:800;text-wrap:balance}
+.rx-logo{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:3px;border-radius:10px;border:1px solid #D8DBE2;background:#fff}
+.rx-logo img{display:block;max-width:100%;max-height:100%;object-fit:contain}
+.rx-gym p{font-size:13px;color:#4A4F5C}
+/* small facts: label over value, two or more in a line, never a long list */
+.rx-det{margin-top:16px}
+.rx-det h3{font-size:13px;font-weight:700;color:#4A4F5C;margin-bottom:6px}
+.rx-facts{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;font-size:13px}
+.rx-facts dt{color:#4A4F5C;font-size:12px}.rx-facts dd{font-weight:600}
+.rx-foot{margin-top:16px;padding-top:10px;border-top:1px solid #D8DBE2;font-size:12px;color:#4A4F5C}
+.rx-foot p+p{margin-top:2px}
+.rx-void{margin-bottom:14px;padding:10px 14px;border:3px solid #C0392B;border-radius:10px;color:#C0392B}
+.rx-void strong{display:block;font-size:17px;font-weight:800}
+.gone{text-decoration:line-through;text-decoration-thickness:2px}
+/* D: two cards. Payment, then membership, then small details */
+.d-card{border-radius:16px;padding:16px;border:1px solid #D8DBE2}
+.d-card+.d-card{margin-top:12px}
+.d-pay{background:#E9F6EF;border-color:#0E7A4B}
+.d-cap{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
+.d-pay .d-cap{color:#0B6340}.d-cap svg{flex:none}
+.d-amt{font-size:46px;line-height:1.1;font-weight:800;letter-spacing:-.03em;margin-top:4px}
+.d-bar{height:12px;border-radius:6px;background:#fff;border:1px solid #0E7A4B;overflow:hidden;margin-top:14px}
+.d-bar i{display:block;height:100%;background:#0E7A4B}
+.d-ends{display:flex;justify-content:space-between;gap:12px;margin-top:6px}
+.d-ends b{display:block;font-size:17px;font-weight:800;line-height:1.25}
+.d-ends span{font-size:13px}.d-ends>div+div{text-align:right}
+.d-mem .d-cap{color:#4A4F5C}
+.d-plan{font-size:24px;line-height:1.2;font-weight:800;margin-top:2px;letter-spacing:-.01em}
+.d-line{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;margin-top:12px}
+.d-line b{display:block;font-size:16px;font-weight:800;line-height:1.25}.d-line span{font-size:13px;color:#4A4F5C}
+.d-line i{display:block;height:0;border-top:2px dashed #9AA0AC}
+.d-line>div:last-child{text-align:right}
+.d-sum{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:13px;margin-top:10px}
+/* E: a pass. Dark membership card on top, tear line, then paid and due side by side */
+.e-pass{border:1px solid #101014;border-radius:18px;overflow:hidden}
+.e-top{background:#101014;color:#fff;padding:16px}
+.e-top .soft{color:#C3C7D1}
+.e-row{display:flex;align-items:center;gap:12px}
+.e-row h2{font-size:16px;line-height:1.25;font-weight:700}
+.e-plan{font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-.02em;margin-top:16px}
+.e-who{font-size:15px;margin-top:2px}
+.e-dates{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.e-dates span{font-size:13px;color:#C3C7D1}.e-dates b{display:block;font-size:19px;line-height:1.25;font-weight:800}
+.e-tear{position:relative;height:0;border-top:2px dashed #9AA0AC;margin:0 14px}
+.e-tear::before,.e-tear::after{content:"";position:absolute;top:-10px;width:18px;height:18px;border-radius:50%;background:#fff;border:1px solid #101014}
+.e-tear::before{left:-24px}.e-tear::after{right:-24px}
+.e-money{display:grid;grid-template-columns:1fr 1fr}
+.e-money>div{padding:16px}.e-money>div+div{border-left:1px solid #D8DBE2}
+.e-money span{font-size:13px;display:block}.e-money b{display:block;font-size:30px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
+.e-money .lab{display:flex;gap:6px;align-items:center;font-size:14px;font-weight:700}
+.e-money .ok{color:#0B6340}.e-money .due{color:#A33A00}
+
+.rx-facts .wide{grid-column:1 / -1}
+.rx-note{margin-top:8px;font-weight:600}
+.d-full{margin-top:12px;padding-top:12px;border-top:1px solid #0E7A4B;font-size:17px;font-weight:800;color:#0B6340}
+.d-card.is-void{background:#fff;border-color:#C0392B}.is-void .d-cap{color:#C0392B}
+.e-top .rx-logo{border-color:#fff}
+.e-money>div.one{grid-column:1 / -1}
+@container (min-width:560px){
+ .rx-in{padding:32px}.rx-gym h2{font-size:22px}.rx-logo{width:56px;height:56px}
+ .d-two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch}.d-two.solo{grid-template-columns:1fr}
+ .d-card{padding:20px}.d-card+.d-card{margin-top:0}
+ .rx-facts{grid-template-columns:repeat(4,1fr)}
+ .e-pass{display:grid;grid-template-columns:1.1fr 1fr}.e-pass.solo{grid-template-columns:1fr}.e-top{padding:24px}
+ .e-tear{display:none}.e-money{grid-template-columns:1fr;border-left:2px dashed #9AA0AC}
+ .e-money>div{padding:20px 24px}.e-money>div+div{border-left:0;border-top:1px solid #D8DBE2}
+}
+@media print{.rx-in{padding:0 !important}.d-card,.e-pass,.rx-det,.rx-foot{break-inside:avoid}}
+`;
+
+const Tick = () => (
+  <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+    <circle cx="10" cy="10" r="10" fill="#0E7A4B" />
+    <path d="M5.5 10.3l3 3 6-6.4" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+function RxLogo({ doc }: { doc: ReceiptDoc }) {
+  const logo = headerLogo(doc.gymName, doc.brand);
+  if (!logo) return null;
+  return (
+    <span className="rx-logo" data-testid="look-logo" style={{ background: logo.tile }}>
+      <img src={logo.src} alt={logo.alt} />
+    </span>
+  );
+}
+
+/** "by Sat, 31 Oct 2026" out of the live line "Pay the rest by Sat, 31 Oct 2026". */
+const byWhen = (doc: ReceiptDoc) => (doc.payByLine ? doc.payByLine.replace(/^.*?\bby\b/, 'by') : 'at the front desk');
+/** The plan part shows money still to pay (never on a cancelled receipt or plan). */
+const dueP = (doc: ReceiptDoc) => (doc.voided || doc.plan?.cancelled || doc.balanceP === null ? null : Math.max(0, doc.balanceP));
+const paidSoFarP = (doc: ReceiptDoc) => (doc.plan && doc.balanceP !== null ? doc.plan.totalP - doc.balanceP : doc.amountP);
+const ptLine = (p: ReceiptPlan) => [p.sessions && `${p.sessions} sessions`, p.trainer && `Trainer: ${p.trainer}`].filter(Boolean).join(', ');
+const memberTitle = (p: ReceiptPlan) => (p.kind === 'pt' ? 'Personal training' : 'Membership');
+
+/** Small facts, two in a line: never a long list. The price sum is one sentence. */
+function RxDetails({ doc, receiptNo }: { doc: ReceiptDoc; receiptNo?: boolean }) {
+  const p = doc.plan;
+  const sum = p && (p.discountP > 0 || p.joiningFeeP > 0)
+    ? [formatINR(p.priceP), p.discountP > 0 && `− ${formatINR(p.discountP)} discount`, p.joiningFeeP > 0 && `+ ${formatINR(p.joiningFeeP)} joining fee`].filter(Boolean).join(' ') + ` = ${formatINR(p.totalP)}`
+    : null;
+  const facts: [string, string][] = [];
+  if (receiptNo) facts.push(['Receipt number', doc.receiptNo]);
+  if (doc.collectedByName) facts.push(['Received by', doc.collectedByName]);
+  if (doc.reference) facts.push(['Payment reference', doc.reference]);
+  if (doc.memberPhone) facts.push(['Member’s mobile', doc.memberPhone]);
+  return (
+    <section className="rx-det">
+      <h3>Details</h3>
+      <dl className="rx-facts">
+        {sum && <div className="wide"><dt>Plan total</dt><dd>{sum}</dd></div>}
+        {facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+        <div className="wide"><dt>Amount in words</dt><dd>{doc.amountWords}</dd></div>
+      </dl>
+    </section>
+  );
+}
+
+function RxFoot({ doc }: { doc: ReceiptDoc }) {
+  return (
+    <footer className="rx-foot">
+      <p>{[doc.gymName, doc.gymAddress].filter(Boolean).join(', ')}{doc.gymPhone && <>. Phone: <span className="num">{doc.gymPhone}</span></>}</p>
+      {!doc.voided && <p>Computer-generated receipt. Valid without a signature.</p>}
+      <p>Made with MettleUp</p>
+    </footer>
+  );
+}
+
+function RxVoid({ doc }: { doc: ReceiptDoc }) {
+  if (!doc.voided) return null;
+  return (
+    <div className="rx-void" role="alert">
+      <strong>Cancelled: this receipt does not count</strong>
+      {doc.voidReason && <span>Reason: {doc.voidReason}</span>}
+    </div>
+  );
+}
+
+function RxNotes({ doc }: { doc: ReceiptDoc }) {
+  const p = doc.plan;
+  return <>{[...(p?.extensions ?? []), ...(p?.cancelled ? ['This plan was cancelled.'] : [])].map((l) => <p key={l} className="rx-note">{l}</p>)}</>;
+}
+
+/** D "Two cards": the payment card (paid, and how much of the plan is paid), then the membership card, then details. */
+function TwoCards({ doc }: { doc: ReceiptDoc }) {
+  const p = doc.plan;
+  const due = p ? dueP(doc) : null;
+  const paid = paidSoFarP(doc);
+  return (
+    <div className="rx-in">
+      <RxVoid doc={doc} />
+      <header className="rx-gym">
+        <RxLogo doc={doc} />
+        <div>
+          <h2>{doc.gymName}</h2>
+          <p>Receipt <span className="num">{doc.receiptNo}</span> for {doc.memberName}</p>
+        </div>
+      </header>
+      <div className={`d-two${p ? '' : ' solo'}`}>
+        <section className={`d-card d-pay${doc.voided ? ' is-void' : ''}`}>
+          <p className="d-cap">{!doc.voided && <Tick />}{doc.voided ? 'Payment cancelled' : 'Payment received'}</p>
+          <p className={`d-amt num${doc.voided ? ' gone' : ''}`}>{formatINR(doc.amountP)}</p>
+          <p>{doc.paidOnLabel}, by {doc.method}</p>
+          {p && due !== null && due > 0 && (
+            <>
+              <div className="d-bar"><i style={{ width: `${Math.round((paid / p.totalP) * 100)}%` }} /></div>
+              <div className="d-ends">
+                <div><b className="num">{formatINR(paid)}</b><span>paid of {formatINR(p.totalP)}</span></div>
+                <div><b className="num">{formatINR(due)} due</b><span>{byWhen(doc)}</span></div>
+              </div>
+            </>
+          )}
+          {due === 0 && <p className="d-full">Paid in full</p>}
+        </section>
+        {p && (
+          <section className="d-card d-mem">
+            <p className="d-cap">{memberTitle(p)}</p>
+            <p className="d-plan">{planName(doc)}</p>
+            {ptLine(p) && <p>{ptLine(p)}</p>}
+            <div className="d-line">
+              <div><span>Starts</span><b className="num">{p.from}</b></div>
+              <i />
+              <div><span>Ends</span><b className="num">{p.to}</b></div>
+            </div>
+            <RxNotes doc={doc} />
+          </section>
+        )}
+      </div>
+      <RxDetails doc={doc} />
+      <RxFoot doc={doc} />
+    </div>
+  );
+}
+
+/** E "Pass": the membership as a pass on top, then paid and due side by side under the tear line, then details. */
+function Pass({ doc }: { doc: ReceiptDoc }) {
+  const p = doc.plan;
+  const due = p ? dueP(doc) : null;
+  return (
+    <div className="rx-in">
+      <RxVoid doc={doc} />
+      <div className={`e-pass${p ? '' : ' solo'}`}>
+        <section className="e-top">
+          <div className="e-row"><RxLogo doc={doc} /><h2>{doc.gymName}</h2></div>
+          <p className="e-plan">{p ? planName(doc) : 'Payment received'}</p>
+          <p className="e-who">{doc.memberName}</p>
+          {p && ptLine(p) && <p className="e-who soft">{ptLine(p)}</p>}
+          {p && (
+            <div className="e-dates">
+              <div><span>Starts</span><b className="num">{p.from}</b></div>
+              <div><span>Ends</span><b className="num">{p.to}</b></div>
+            </div>
+          )}
+          <RxNotes doc={doc} />
+        </section>
+        <div className="e-tear" />
+        <section className="e-money">
+          <div className={due === null ? 'one' : undefined}>
+            <p className={`lab${doc.voided ? '' : ' ok'}`}>{!doc.voided && <Tick />}{doc.voided ? 'Payment cancelled' : 'Paid'}</p>
+            <b className={`num${doc.voided ? ' gone' : ''}`}>{formatINR(doc.amountP)}</b>
+            <span>{doc.paidOnLabel}, by {doc.method}</span>
+          </div>
+          {due !== null && (
+            <div>
+              <p className={`lab${due > 0 ? ' due' : ' ok'}`}>{due > 0 ? 'Still due' : 'Nothing due'}</p>
+              <b className="num">{formatINR(due)}</b>
+              <span>{due > 0 ? byWhen(doc) : 'Paid in full'}</span>
+            </div>
+          )}
+        </section>
+      </div>
+      <RxDetails doc={doc} receiptNo />
+      <RxFoot doc={doc} />
+    </div>
   );
 }

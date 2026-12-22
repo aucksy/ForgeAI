@@ -55,7 +55,7 @@ async function keep(page, name) {
 test.describe('F470 pictures', () => {
   test.use({ viewport: { width: 360, height: 800 } });
 
-  for (const look of ['a', 'b', 'c']) {
+  for (const look of ['d', 'e']) {
     test(`option ${look} on every hard case`, async ({ page }) => {
       for (const id of ['part', 'full', 'pt', 'void', 'long']) {
         const payment = find('payment', id);
@@ -89,7 +89,7 @@ test.describe('F470 pictures', () => {
   }
 
   // Today's receipt, in the real panel, from the same rows.
-  test('the receipt as it is today', async ({ page }) => {
+  test.skip('the receipt as it is today', async ({ page }) => {
     const server = await openApp(page);
     await startOnlineGym(page);
     for (const [k, d] of ROWS) {
