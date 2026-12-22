@@ -973,17 +973,6 @@
   },
   {
    "kind": "android",
-   "flow": "gate-demo.yaml",
-   "part": "u951",
-   "date": "2026-12-22",
-   "run": 50950348325,
-   "red_run": 50950348325,
-   "sha": "e3e09d00fe223368e25d282f51d3defd3c383d57",
-   "green_after": true,
-   "why": "gate-demo: CLOUD MACHINE: Maestro's phone driver died or did not start: Maestro Android driver did not start up in time on emulator [ emulator-5554 ] (driver port 41737)"
-  },
-  {
-   "kind": "android",
    "flow": "uat-rel-r795-coach-delete-card.yaml",
    "part": "u795",
    "date": "2026-12-22",
@@ -1010,22 +999,27 @@
    "green_after": false
   },
   {
-   "kind": "android",
-   "flow": "uat-rel-r782-d-join.yaml",
-   "part": "u782",
-   "date": "2026-12-22",
-   "run": 50981708865,
-   "red_run": 50981708865,
-   "sha": "1aca5fa73b06f32c6126af12888b902d58a705e7",
-   "green_after": true,
-   "why": "uat-rel-r782-d-join: WRONG TEST: text '^Join and verify with WhatsApp$' was found after scrolling (the after-failure look): the flow did not scroll to it"
-  },
-  {
    "flow": "uat-rel-r917-a-welcome-join.yaml",
    "part": null,
    "date": "2026-12-22",
    "run": 50981708865,
    "sha": "1aca5fa73b06f32c6126af12888b902d58a705e7",
+   "green_after": false
+  },
+  {
+   "flow": "uat-1a-more.yaml",
+   "part": null,
+   "date": "2026-12-22",
+   "run": 50981708981,
+   "sha": "1aca5fa73b06f32c6126af12888b902d58a705e7",
+   "green_after": false
+  },
+  {
+   "flow": "uat-r1014-declined.yaml",
+   "part": null,
+   "date": "2026-12-22",
+   "run": 51010032162,
+   "sha": "a30111aca36d825f3e82b638efa8243f9b8e5a24",
    "green_after": false
   }
  ],
@@ -1056,7 +1050,8 @@
   50694545460,
   50694557458,
   50950348325,
-  50950368162
+  50950368162,
+  51010032162
  ],
  "read": {
   "iphone": [

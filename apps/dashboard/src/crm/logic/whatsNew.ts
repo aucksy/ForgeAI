@@ -102,6 +102,17 @@ export interface AdminNewsEntry {
  */
 export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
   {
+    // R-1123 (first-day-fixes, owner "Yes, both A", 21 Dec 2026): help questions per person. Moved from
+    // ADMIN_NEWS_PENDING for the panel deploy of 22 Dec 2026. Words: member-words.
+    id: '2026-12-22',
+    lines: [
+      {
+        text: 'Help and feedback: on a shared computer, each person now sees only their own questions in “Your questions”, and signing out clears them.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
+      },
+    ],
+  },
+  {
     // R-1007 (owner, 12 Dec 2026: "yes to all 5, start building", bell Option A; 13 Dec 2026 ~23:35 IST: "Okay do it",
     // put the new bell live by 8 am). Admin panel deploy 14 Dec 2026. Words: member-words, plain English.
     id: '2026-12-14',
@@ -903,16 +914,6 @@ function notifyNewsSeen(): void {
  * the deploy day) in the same commit as the admin-panel deploy (R-333). Never shown before the change is live.
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
-  {
-    // R-850 slice 1 (first-day-fixes, tasks.md 3.5, 21 Dec 2026): moves to the top of ADMIN_NEWS, with `id` = the deploy
-    // day, in the commit of the panel deploy that ships per-person help questions. Words: member-words.
-    id: 'pending-help-per-person',
-    lines: [
-      {
-        text: 'Help and feedback: on a shared computer, each person now sees only their own questions in “Your questions”, and signing out clears them.',
-      },
-    ],
-  },
   {
     // R-1082 (1b desk-adds-missing-member, F425; tasks.md 3.6, words final in the change, review P13): moves to the top
     // of ADMIN_NEWS, with `id` = the deploy day, in the commit of the panel deploy that ships the "Members not on your
