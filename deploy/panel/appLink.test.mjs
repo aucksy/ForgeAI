@@ -253,15 +253,15 @@ test('/j/<CODE> with the R-1013 switch off (main today): Android, a computer and
 
 // ---------------------------------------------------------------- R-1013: the gym link skips the page on Android
 
-test('R-1080 F398 the switches in wrangler.jsonc: JOIN_LINK_PLAY "off" or "on" (on only after task 4.0), IPHONE_TEST_URL empty until task 4.3', () => {
+test('R-1080 F398 the switches in wrangler.jsonc: JOIN_LINK_PLAY "off" or "on" (on only after task 4.0), IPHONE_TEST_URL is our TestFlight link', () => {
   const wr = readFileSync(new URL('./wrangler.jsonc', import.meta.url), 'utf8');
   const vars = JSON.parse(/"vars": (\{[^}]*\})/.exec(wr)[1]);
   assert.ok(['off', 'on'].includes(vars.JOIN_LINK_PLAY), `JOIN_LINK_PLAY is exactly "off" or "on", not ${JSON.stringify(vars.JOIN_LINK_PLAY)}`);
   // "on" only with the task 4.0 gate line beside it (Play production 0.83.0+ read in Play Console).
   assert.match(wr, /R-1080 F398: set to "on" only after task 4\.0 reads Play production 0\.83\.0\+/);
-  assert.equal(vars.IPHONE_TEST_URL, '', 'set only by task 4.3, after Apple approves a beta build with this change');
+  assert.equal(vars.IPHONE_TEST_URL, 'https://testflight.apple.com/join/g6kf32E3', 'set by task 4.3, after Apple approved 0.86.0');
   assert.match(wr, /IPHONE_TEST_URL {4}R-1080 F398: iPhone QR scans go to the TestFlight public link; set only by task 4\.3/);
-  assert.equal(iphoneTarget(vars), '', 'main today: an iPhone keeps the page');
+  assert.equal(iphoneTarget(vars), 'https://testflight.apple.com/join/g6kf32E3', 'an iPhone browser goes to TestFlight');
 });
 
 test('R-1013 in-app browsers: every Android WebView (Instagram, Facebook, the Google app, any app) keeps the page; real browsers do not', () => {

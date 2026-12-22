@@ -5,6 +5,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
+import { ADMIN_NEWS, newsDay } from '../src/crm/logic/whatsNew.ts';
 import { expectFitsPhone, freshGym, open } from './support.mjs';
 
 const CARD = "What's new in the admin app";
@@ -47,10 +48,12 @@ test('J149 Notifications bell: counts new updates, opens with a short What is ne
   await expect(bell).toBeVisible();
   await bell.tap();
   const list = page.getByRole('dialog', { name: 'Notifications' });
-  await expect(list).toContainText('Version 22 Dec 2026');
+  // The newest update comes from the list itself, so a new entry never needs a change here.
+  const newest = ADMIN_NEWS[0];
+  await expect(list).toContainText(`Version ${newsDay(newest.id)}`);
   const news = list.getByRole('region', { name: CARD });
-  await expect(news).toContainText('Update of 22 Dec 2026');
-  await expect(news).toContainText('each person now sees only their own questions'); // 22 Dec 2026, the newest update (R-1123)
+  await expect(news).toContainText(`Update of ${newsDay(newest.id)}`);
+  await expect(news).toContainText(newest.lines[0].text);
   await expect(news).toContainText(/\d+ updates since you last looked/);
   await expect(news.getByText('New', { exact: true })).toBeVisible();
   await expectFitsPhone(page, 'with the notifications list open');

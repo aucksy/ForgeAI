@@ -139,10 +139,6 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
-      // R-1082 (1b): the desk request card waits for 0167 and the panel deploy that ships it.
-      'pending-desk-asks',
-      // R-1103 F452 + F453: Add member's plan price and photo step, with the same deploy.
-      'pending-add-member',
       // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.
       'pending-plan-lists',
       // R-950's phone step went out with the 10 Dec 2026 deploy.
@@ -235,9 +231,19 @@ it('the updates stand newest first, one per day', () => {
   expect(ids).toEqual([...new Set(ids)].sort().reverse());
 });
 
-describe('the 22 Dec 2026 deploys (R-1123, help questions per person; R-1124, "See request")', () => {
-  it('is on top: each person sees only their own questions, with a button to the page', () => {
+describe('the 23 Dec 2026 deploy (R-1082 the desk ask, R-1103 Add member; members have app 0.86.0)', () => {
+  it('is on top: members can ask from the app, and Add member shows the price once a plan is picked', () => {
     const entry = ADMIN_NEWS[0];
+    expect(entry.id).toBe('2026-12-23');
+    expect(entry.lines).toHaveLength(2);
+    for (const fact of ['not on your list', 'ask you from the app', '“Today”']) expect(entry.lines[0].text, fact).toContain(fact);
+    for (const fact of ['Add member', 'once you pick a plan', 'name step']) expect(entry.lines[1].text, fact).toContain(fact);
+  });
+});
+
+describe('the 22 Dec 2026 deploys (R-1123, help questions per person; R-1124, "See request")', () => {
+  it('each person sees only their own questions, with a button to the page', () => {
+    const entry = newsOf('2026-12-22');
     expect(entry.id).toBe('2026-12-22');
     expect(entry.lines).toHaveLength(3);
     for (const fact of ['shared computer', 'only their own questions', 'signing out clears them']) expect(entry.lines[0].text, fact).toContain(fact);
@@ -245,7 +251,7 @@ describe('the 22 Dec 2026 deploys (R-1123, help questions per person; R-1124, "S
   });
 
   it('R-1124: then "See request" and the "Needs you" list, named as the panel shows them', () => {
-    const [, tap, list] = ADMIN_NEWS[0].lines;
+    const [, tap, list] = newsOf('2026-12-22').lines;
     for (const fact of ['"See request"', 'bell', 'Today']) expect(tap.text, fact).toContain(fact);
     for (const fact of ['"Needs you"', 'Today', 'join online']) expect(list.text, fact).toContain(fact);
   });

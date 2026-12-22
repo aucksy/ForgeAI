@@ -276,7 +276,7 @@ proof/7.0-no-line-before.png: no line about gym links. Serves: "no promise befor
   member-words with Gemini, 18 Dec 2026."
 - [ ] 7.2 (deploy/panel) deploy/panel/helpArticles.js: the 2 D12 sentences, in 'invite-poster-and-gym-code' and
   'check-in-at-the-desk', at the exact places D12 names. The help article tests run in CI.
-- [ ] 7.3 (deploy/panel) deploy/panel/wrangler.jsonc: `"JOIN_LINK_PLAY": "on"`; its comment says "on since <date>:
+- [x] 7.3 (done 22 Dec 2026 20:05 IST on its own, after the owner's scan; 7.1 and 7.2 still wait for 6.5 and 6.6) (deploy/panel) deploy/panel/wrangler.jsonc: `"JOIN_LINK_PLAY": "on"`; its comment says "on since <date>:
   gym-links-open-the-app task 6.7 PASS". Update docs/system-map row F-server-623 (its switch line) in the same commit.
 - [ ] 7.4 (all) Within 1 hour of that deploy, the live reads (date and time with each): (r14) the live panel's What's
   new shows the D12 line (picture proof/7.4-whats-new.png); (r15) the live panel's "Help and feedback" (Crispy Curves)
