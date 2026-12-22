@@ -7,6 +7,14 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## 0.86.0 release approval (main onboarding chat, local session eec228c8, 22 Dec 2026)
+- HIS RELEASE APPROVAL, typed by him in this chat, 22 Dec 2026, 08:54 IST (03:24:27 UTC): "Alright finally it works.. Please put this android app in production and iphone on testflight public link Asap".
+- Places it covers: Android to Play PRODUCTION, iPhone to the TestFlight PUBLIC LINK (group "Friends test"). It does NOT cover the App Store.
+- Release-notes lines: he let me pick them, same chat, about 09:05 IST: "Hey, I'm okay with any of the five lines you want to pick for now." They are in docs/release/whats-new-0.86.0.txt.
+- What he tried: the Preview app built from 5a94e643f (run 50851719564). What 0.86.0 adds in the app beyond it: one fix (TF-210, 65471bf9d: "Verify later" saves the gym safely, so the save cannot clash with the end of sign-up), the version number, and the What's new text. Read from the diff of the app code; the type note in Screen.tsx changes nothing at run time.
+- The first-day fixes (R-1123: verify limit per network, help per person) are gym panel and server changes. They are not in the app and do not go out with 0.86.0.
+- Not in 0.86.0: F396 and F444.
+
 ## State (F443 / R-1111 / R-1112 side chat, local session 2299eb13, 22 Dec 2026 ~09:30 IST)
 Full detail: side-session-notes/local_153621e5-bc1c-4403-a324-863b23bb5158/previous-not-last-brief.md. Test tools and cloud slots belong to the testing chat local_16e560bc: ask it before any phone run.
 - His newest instructions (relayed by the main chat): 20 Dec, do not wait for his go on F443, R-1111, R-1112 ("Please stop asking me to start these fixes"); 22 Dec, past the 90% weekly line, "B: keep going". Engine words are approved; do not ask again. Releases, live database changes, money and removals still need him.
