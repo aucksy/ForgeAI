@@ -5,7 +5,8 @@
  * it is a test answer. Store and GitHub release builds never set it.
  */
 import { FRONT_DESK_WORDS } from './frontDesk';
-import type { MembershipAnswer } from './membership';
+import type { AskDeskAnswer } from './frontDesk';
+import type { DeskRead, MembershipAnswer } from './membership';
 import { planRequestsFromRow, type PlanRequestsAnswer } from './planRequest';
 
 type QaKind = 'declined' | 'waiting' | 'noplan';
@@ -48,3 +49,30 @@ export function qaMembershipOn(): boolean {
 }
 
 export const QA_MEMBERSHIP_NOTE = FRONT_DESK_WORDS.qaTestAnswer;
+
+/**
+ * R-1103 (1b lab proof, 19 Dec 2026), QA builds only: mettleup://qa-plan?desk=sent|off. The cloud phone has no real
+ * WhatsApp proof, so the server answers "Ask the desk to add me" with NO_PROOF and the phone test never reaches
+ * "Request sent to {gym}". With desk=sent, gymApi.apiAskDesk answers a made-up "sent" (no server call) and
+ * apiDeskRead keeps it "waiting". Set only by app/qa-plan.tsx after applyQaPlan says this is a QA build (the same
+ * gate as setQaMembership); the owner's Preview and store builds never set it.
+ */
+let qaDesk = false;
+
+export function setQaDesk(p: Record<string, string | undefined>, isQaBuild: boolean): void {
+  if (!isQaBuild || p.desk === 'off') {
+    qaDesk = false;
+    return;
+  }
+  if (p.desk === 'sent') qaDesk = true;
+}
+
+/** The made-up "Ask the desk" answer (sent, not linked), or null (no stand-in: the real call is made). */
+export function qaDeskAskAnswer(): AskDeskAnswer | null {
+  return qaDesk ? { ok: true, linked: false } : null;
+}
+
+/** The made-up desk read while the stand-in is on: her request still waits. Null = read the server. */
+export function qaDeskReadAnswer(): DeskRead | null {
+  return qaDesk ? 'waiting' : null;
+}

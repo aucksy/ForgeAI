@@ -83,16 +83,63 @@ export function relinkedFrom(raw: unknown): boolean {
 export interface NotOnListButtons {
   /** "Become a member": adults only, the gym takes members online, and no old record has this number. */
   become: boolean;
-  /** "Contact the front desk" (WhatsApp), "Call the front desk" (not on WhatsApp), or none (no number saved). */
+  /**
+   * 1b (design E8): "Ask the desk to add me": adults whose verified number the server kept as pending (the
+   * not-on-list answer came back; nothing is kept for under 18, 0147).
+   */
+  ask: boolean;
+  /**
+   * "Contact the front desk" (WhatsApp), "Call the front desk" (not on WhatsApp), or none (no number saved). 1b: under
+   * 18 only; adults ask the desk in the app instead.
+   */
   desk: 'whatsApp' | 'call' | null;
 }
 
+/** The desk's button kind for a known desk number. PURE. */
+export function deskKind(desk: Desk | null): 'whatsApp' | 'call' | null {
+  return desk ? (desk.whatsApp ? 'whatsApp' : 'call') : null;
+}
+
 export function notOnListButtons(a: NotOnListAnswer | null, under18: boolean): NotOnListButtons {
-  if (!a || !a.ok) return { become: false, desk: null };
+  if (!a || !a.ok) return { become: false, ask: false, desk: null };
   return {
     become: !under18 && a.joinOpen && !a.onList,
-    desk: a.desk ? (a.desk.whatsApp ? 'whatsApp' : 'call') : null,
+    ask: !under18,
+    desk: under18 ? deskKind(a.desk) : null,
   };
+}
+
+/**
+ * 1b (supabase 0167 member_ask_desk, design E1, E8): the answer, checked. `linked`: the list has her number now (the
+ * found path). `joinWaiting`: her "Joined online" request is still open, so nothing new was sent. PURE.
+ */
+export type AskDeskAnswer =
+  | { ok: true; linked: boolean; joinWaiting?: boolean }
+  | { ok: false; problem: 'NO_PROOF' | 'GYM_CLOSED' | 'TOO_MANY' | 'DECLINED' | 'OFFLINE' | 'OTHER' };
+
+const ASK_ERRORS = ['NO_PROOF', 'GYM_CLOSED', 'TOO_MANY', 'DECLINED'] as const;
+
+export function askDeskFrom(raw: unknown): AskDeskAnswer {
+  const r = Array.isArray(raw) ? raw[0] : raw;
+  if (!isObj(r)) return { ok: false, problem: 'OTHER' };
+  const e = ASK_ERRORS.find((x) => x === r.error);
+  if (e) return { ok: false, problem: e };
+  // NO_GYM (the gym link is gone) and anything unreadable: OTHER.
+  if (r.ok !== true) return { ok: false, problem: 'OTHER' };
+  if (r.linked === true) return { ok: true, linked: true };
+  if (r.sent !== true) return { ok: false, problem: 'OTHER' };
+  return r.joinWaiting === true ? { ok: true, linked: false, joinWaiting: true } : { ok: true, linked: false };
+}
+
+/**
+ * R-1103 #5: what an unreadable desk-request answer looked like, for the error report: its keys and its error code only
+ * (never names, numbers or ids). PURE.
+ */
+export function askDeskShape(raw: unknown): string {
+  const r = Array.isArray(raw) ? raw[0] : raw;
+  if (!isObj(r)) return raw === null ? 'null' : typeof raw;
+  const err = typeof r.error === 'string' ? ` error=${r.error.replace(/[^A-Z_]/g, '').slice(0, 24)}` : '';
+  return `keys=${Object.keys(r).sort().join(',').slice(0, 120)}${err}`;
 }
 
 export type DeskWhy = 'add' | 'renew' | 'declined' | 'join';
@@ -166,6 +213,24 @@ export const FRONT_DESK_WORDS = {
   bodyNoJoin: 'New here? Ask the front desk how to join. Already a member? Ask the desk to add this number.', // member-words
   // R-1014, QA builds only: the phone tests' made-up Gym tab answer says so on the card.
   qaTestAnswer: "Test build: a made-up answer, not your gym's server.",
+  // 1b (design E8-E12 and "Words", final): the member asks the desk in the app.
+  askDesk: 'Ask the desk to add me',
+  sending: 'Sending…',
+  askWhat: (gym: string) => `We send your name and verified number to ${gym.trim() || 'your gym'}.`,
+  askNoProof: 'Your number verification has expired. Verify your number again to send your request.',
+  askFailed: 'We could not send your request. Please try again.',
+  askGymClosed: (gym: string) => `${gym.trim() || 'Your gym'} cannot take requests in the app right now. Please talk to the front desk.`,
+  askTooMany: 'You have sent this request many times today. Please talk to the front desk.',
+  askedLines: (gym: string) => [`We sent your name and number to the ${gym.trim() || 'gym'} desk.`, 'You will see it here as soon as they reply.'],
+  deskAskTitle: (gym: string) => `Your request is with the ${gym.trim() || 'gym'} desk`,
+  deskAskLine: 'We sent your name and number to the desk. You will see it here as soon as they reply.',
+  useAnother: 'Use a different number',
+  askDeclinedTitle: (gym: string) => `${gym.trim() || 'Your gym'} could not find your membership`,
+  // When "Become a member" is not shown (the gym takes no members online, or the Gym tab): only the first sentence.
+  askDeclinedLine: (gym: string, become: boolean) =>
+    become
+      ? `If you are already a member, talk to the front desk. If you are new to ${gym.trim() || 'the gym'}, tap “Become a member”.`
+      : 'If you are already a member, talk to the front desk.',
   endedTitle: 'Your plan has ended',
   endedLine: (day: string) => `Your plan ended on ${day}. Renew it to keep checking in.`,
   // member-words (R-950 build): "Become a member" could not open the join page.

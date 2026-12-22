@@ -340,6 +340,7 @@ const ALLOWED: Record<string, string> = {
   'plan/planSync.ts': 'uses the kept plan only with no gym copy; stale is never in the member\'s favour',
   'tracker/phone/widgets.ts': 'the "Gym right now" widget labels the age of what it shows',
   'onboarding/eraseDevice.ts': 'deletes the copies',
+  'shop/deskAskFront.ts': 'R-1082: the kept copy only says a desk request waits; the answer it acts on is a fresh server read',
 };
 
 describe('R-763 family guard: every reader of a kept gym copy uses the one rule', () => {

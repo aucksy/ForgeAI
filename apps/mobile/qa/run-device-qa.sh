@@ -334,7 +334,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p0 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u791 utour feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u791 feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -355,7 +355,7 @@ for p in $QA_SHARD_LIST; do
 done
 # R-1051: parts that run only alone (`only=`), never in a whole run: a regression guard too slow or too narrow for
 # every round. u1051 = 30 cold starts (the "MettleUp could not start" bug, F346).
-ALONE_PARTS="u1051 unight"
+ALONE_PARTS="u1051 unight ulab1b ulab1bt ulabtab"
 for p in $QA_ONLY_LIST; do
   case " $OLD_PARTS $UAT_PARTS $GATE_PARTS $ALONE_PARTS " in
     *" $p "*) ;;
@@ -886,6 +886,33 @@ fi  # part i
 # (phase6-link.yaml) reads the screen: "Start empty workout", and no open workout's texts. Also
 # no "Workout in progress" notification may appear (notif.py no-ongoing, dumps before and after).
 # Part I2 starts the app afresh after this, so the screen it leaves does not matter.
+# F438 10.12 (TF-181): right after the row opens, before anything scrolls, both buttons must be WHOLE on screen.
+# A button cut at the list's edge reports a shorter box, so each must be at least 44 dp tall (both are 48-50 dp).
+lab_buttons_whole() {  # $1 = tag
+  local dump="$OUT/lab-buttons-$1.xml" dens
+  timeout 15 adb shell uiautomator dump /sdcard/lab-buttons.xml >/dev/null 2>&1; adb pull /sdcard/lab-buttons.xml "$dump" >/dev/null 2>&1
+  dens=$(adb shell wm density | tr -d '\r' | grep -oE '[0-9]+' | tail -1)
+  if python3 - "$dump" "${dens:-420}" <<'PYEOF'
+import re, sys
+xml = open(sys.argv[1], encoding='utf-8', errors='replace').read()
+dp = int(sys.argv[2]) / 160
+bad = []
+for rid in ('body-part-start-empty', 'body-part-next'):
+  m = re.search(r'resource-id="' + rid + r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+  if not m:
+      bad.append(rid + ' not on screen')
+      continue
+  h = (int(m.group(4)) - int(m.group(2))) / dp
+  print(f'{rid}: {h:.0f} dp tall')
+  if h < 44:
+      bad.append(f'{rid} cut at the edge ({h:.0f} dp of about 50)')
+if bad:
+  print('; '.join(bad))
+  sys.exit(1)
+PYEOF
+  then log "BUTTONS $1: both buttons whole after the row opened"
+  else log "BUTTONS $1 FAILED: the opened card's buttons are not whole on screen (F438 10.12, TF-181; $dump)"; return 1; fi
+}
 widget_link() {
   local name="$1" url="$2" before="$OUT/link-$1-notif-before.txt" after="$OUT/link-$1-notif-after.txt" res bad=""
   adb shell input keyevent KEYCODE_HOME
@@ -899,6 +926,14 @@ widget_link() {
   log "part link$name start"
   maestro test --format junit --output "$OUT/part-link$name.xml" --test-output-dir "$OUT/part-link$name" "$QA_DIR/phase6-link.yaml" \
     > "$OUT/part-link$name.log" 2>&1 || { status=1; log "PART LINK$(echo "$name" | tr '[:lower:]' '[:upper:]') FAILED"; bad="the Workout tab did not show, or an open workout did (part-link$name.log, link-$name.png)"; }
+  # F438 10.12 (TF-181, run 50578950882): the row was opened in place (no scroll by the test): both buttons whole.
+  # Measure only after a pass: after a failure the after-failure look has scrolled, so the measure proves nothing
+  # (run 50606559596 said "whole" while the flow had failed on the cut buttons).
+  if [ -z "$bad" ]; then
+    lab_buttons_whole "link$name" || bad="the opened body-part card's buttons are cut at the edge (TF-181)"
+  else
+    log "BUTTONS link$name: not measured (the flow failed; the after-failure look scrolled the page)"
+  fi
   adb exec-out screencap -p > "$OUT/link-$name.png"
   adb shell dumpsys notification --noredact > "$after"
   if echo "$res" | grep -qiE "^Error|unable to resolve"; then
@@ -2319,6 +2354,7 @@ part_uat() {
   part_u791
   part_u438
   part_u444
+  part_uf438a
   part_u439
   part_u436
   part_u454
@@ -2779,6 +2815,18 @@ part_u1023() {
   if qa_gym shop; then
     uat_flow uatr1023a uat-rel-r1023-a-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=found -e SHOT=rel-r1023-a || rc=1
     uat_flow uatr1023b uat-rel-r1023-a-join.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e FIND=none -e SHOT=rel-r1023-b || rc=1
+    # onboarding-signup-fixes task 5.1 (R-1081 "1a"): the late Google name fills the join screen, its Android heading,
+    # "Opening WhatsApp…" first, Back to the Gym tab door, the Gym part shown all at once, the restore screen's phone
+    # button. Same shop gym; its own fresh install. Pictures uat-1a-*.png (copied below into uat-release).
+    # Its own made-up phone number for each try: the live server allows one number only a few tries a day, and a
+    # fixed number shared by every run went red (run 50473860743). 9000 + 6 digits from the clock (unique each day).
+    local p1a; p1a=$(printf '9000%06d' $(( $(date +%s) % 1000000 )))
+    log "uat1a phone number: $p1a"
+    uat_flow uat1a uat-1a-signup.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" || rc=1
+    { find "$OUT" -path "$OUT/uat-release" -prune -o -name "uat-1a-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "uat-1a-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+    # onboarding-signup-fixes task 5.3: the app killed on the join screen and opened again (its own fresh install).
+    uat_flow uat1akill uat-1a-more.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e STAGE=kill || rc=1
+    { find "$OUT" -path "$OUT/uat-release" -prune -o -name "uat-1a-2*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "uat-1a-2*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
     uat_flow uatr1023c1 uat-rel-r1023-c-offline.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e STEP=sign -e SHOT=rel-r1023-c || rc=1
     adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || true
     adb shell svc wifi disable >/dev/null 2>&1 || true
@@ -2793,7 +2841,7 @@ part_u1023() {
   else
     log "u1023: no shop gym, flows skipped"; rc=1
   fi
-  [ $rc = 0 ] || log "PART U1023 FAILED (flows uatr1023a-c3)"
+  [ $rc = 0 ] || log "PART U1023 FAILED (flows uatr1023a-c3, uat1a, uat1akill)"
   return $rc
 }
 
@@ -3479,6 +3527,155 @@ part_u444() {
   gate_flow u444_seed gate-demo.yaml || { status=1; return 1; }
   uat_flow uatr444 uat-rel-r444-empty-workout.yaml || { status=1; return 1; }
 }
+# F438 part A (OpenSpec pick-exercises-by-body-part, tasks 6.1 and 6.5): a new member picks body parts on the
+# Workout tab, then exercises on "Pick exercises" (order, untick, chips, search, Back, start, the first-set hint),
+# the card after routine workouts (Up next on top, the slim row) and back, the remembered empty workout, create
+# from search, an open workout, the female figure; then offline (airplane mode) and the light look with a blue gym.
+# From a fresh install with the demo, removed in the flow. Also runs alone with only=uf438a. Pictures rel-f438a-*.png.
+part_uf438a() {
+  local rc=0 was
+  gate_flow uf438a_seed gate-demo.yaml || { status=1; return 1; }
+  uat_flow uatf438a uat-rel-f438a-pick.yaml -e STEP=main || { status=1; return 1; }
+  adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 1
+  log "UAT F438A offline: airplane_mode_on=$(adb shell settings get global airplane_mode_on | tr -d '\r')"
+  uat_flow uatf438ar uat-rel-f438a-pick.yaml -e STEP=offline || rc=1
+  adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 0
+  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
+  log "UAT F438A look: phone night mode was '$was'; setting it to light"
+  adb shell cmd uimode night no >/dev/null 2>&1 || true
+  uat_flow uatf438al uat-rel-f438a-pick.yaml -e STEP=look || rc=1
+  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+# R-1103 lab (run 50469019191, u203): does the phone sign-in 18+ box tick? Its own fresh install; one try. Runs
+# alone with only=ulab1bt, on profile owner and profile default. Pictures rel-1b-t*.png (uat-release).
+part_ulab1bt() {
+  local rc=0 QA_ONE_TRY_PART=ulab1bt  # one try (NO_RETRY)
+  mkdir -p "$OUT/uat-release"
+  uat_flow ulab1b_tick uat-lab-1b-tick.yaml || rc=1
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-1b-t*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-1b-t*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+# R-1103 lab try-out round (lab/r1103-proof): change 1b rows 2b + 3a (desk ask "Request sent" with Refresh, Android's
+# notification question right after it), 5 (#12 F457: the gym icon pop-up closes once added) and 7c (the exercise list
+# before any search). Two fresh installs; one try. Runs alone with only=ulab1b. Pictures rel-1b-*.png (uat-release).
+part_ulab1b() {
+  local rc=0 QA_ONE_TRY_PART=ulab1b  # one try (NO_RETRY): maestro() reads it (R-1069)
+  mkdir -p "$OUT/uat-release"
+  if qa_gym shop; then
+    uat_flow ulab1b_desk uat-lab-1b-desk.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1
+    # Round 2b: phone sign-in straight in after a join link lands on the Workout tab (the join-link family).
+    uat_flow ulab1b_phone uat-lab-1b-phone.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1
+  else
+    log "ulab1b: no shop gym"; rc=1
+  fi
+  if qa_gym brand; then
+    uat_flow ulab1b_icon uat-lab-1b-icon.yaml -e BCODE="$BCODE" -e BGYM="$BGYM" || rc=1
+    adb shell dumpsys shortcut > "$OUT/uat-release/rel-1b-dumpsys-shortcut.txt" 2>/dev/null || true
+    if grep -A1 -E "ShortcutInfo \{id=gym, .*Pin" "$OUT/uat-release/rel-1b-dumpsys-shortcut.txt" | grep -q "packageName=$PKG"; then
+      log "ulab1b: Android holds the pinned \"gym\" shortcut"
+    else
+      log "PART ULAB1B: no pinned \"gym\" shortcut in dumpsys shortcut (uat-release/rel-1b-dumpsys-shortcut.txt)"; rc=1
+    fi
+  else
+    log "ulab1b: no brand gym"; rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-1b-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-1b-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "ulab1b: $(find "$OUT/uat-release" -name 'rel-1b-*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+# F438 part B (OpenSpec first-workout-to-routine, task 6.1): a first workout becomes a routine. The Finish sheet's
+# "Save as routine and finish" and "Just finish", the saved card and Rename, the tab's routine with its line, a
+# routine's workout and the same exercises with no choice, then after "Erase all data" the summary's offer, "Not
+# now", the not-saved card ("Do it again", "Save as routine") and no guide card; then offline (airplane mode).
+# From a fresh install with the demo, removed in the flow. Runs alone with only=uf438b. Pictures rel-f438b-*.png.
+part_uf438b() {
+  local rc=0
+  gate_flow uf438b_seed gate-demo.yaml || { status=1; return 1; }
+  uat_flow uatf438b uat-rel-f438b-routine.yaml -e STEP=main || { status=1; return 1; }
+  adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 1
+  log "UAT F438B offline: airplane_mode_on=$(adb shell settings get global airplane_mode_on | tr -d '\r')"
+  uat_flow uatf438bo uat-rel-f438b-routine.yaml -e STEP=offline || rc=1
+  adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 0
+  # (h) Basic (day 31) with 4 own routines and (h2) the free month: no save choice, no pop-up.
+  uat_flow uatf438bl uat-rel-f438b-routine.yaml -e STEP=limit || rc=1
+  # (j) "Download my data" writes mettleup-backup-<date>.zip into the app's cache (the share sheet is closed);
+  # it is copied into Downloads as qa-f438b-backup.zip, then the flow erases and restores it from the welcome.
+  uat_flow uatf438bk uat-rel-f438b-routine.yaml -e STEP=backup || rc=1
+  local bk
+  rm -f "$OUT/uf438b-backup.zip"
+  bk=$(adb shell "su 0 ls /data/data/$PKG/cache/" 2>/dev/null | tr -d '\r' | grep -m1 -oE 'mettleup-backup-[0-9-]+\.zip')
+  [ -n "$bk" ] && adb exec-out "su 0 cat /data/data/$PKG/cache/$bk" > "$OUT/uf438b-backup.zip" 2>/dev/null
+  if [ ! -s "$OUT/uf438b-backup.zip" ]; then
+    bk=$(adb shell run-as "$PKG" ls cache/ 2>/dev/null | tr -d '\r' | grep -m1 -oE 'mettleup-backup-[0-9-]+\.zip')
+    [ -n "$bk" ] && adb exec-out run-as "$PKG" cat "cache/$bk" > "$OUT/uf438b-backup.zip" 2>/dev/null
+  fi
+  if [ -s "$OUT/uf438b-backup.zip" ]; then
+    log "UAT F438B backup: $bk ($(wc -c < "$OUT/uf438b-backup.zip") bytes) copied to Downloads as qa-f438b-backup.zip"
+    push_fixture "$OUT/uf438b-backup.zip" /sdcard/Download/qa-f438b-backup.zip
+    adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
+    log "downloads: $(wait_media qa-f438b-backup 1 20 downloads) backup file for F438B (j)"
+    uat_flow uatf438br uat-rel-f438b-routine.yaml -e STEP=restore || rc=1
+  else
+    rc=1
+    log "UAT F438B FAILED: no mettleup-backup-*.zip readable in the app's cache after 'Save the backup file' (su and run-as)"
+  fi
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+# F438 lab try-out (R-1103 #13): real dark pictures of the routines-first Workout tab at his settings and at
+# 360 x 640, with 1, 2 and 4 routines (Basic keeps 4 routines at most), closed and after a tap on "Train by body
+# part". Runs alone with only=ulabtab (one try). Pictures lab-tab-*.png (copied into uat-release).
+part_ulabtab() {
+  local rc=0 was QA_ONE_TRY_PART=ulabtab  # one try (NO_RETRY): maestro() reads it (R-1069)
+  was=$(adb shell cmd uimode night 2>/dev/null | tr -d '\r' | sed 's/.*: //')
+  adb shell cmd uimode night yes >/dev/null 2>&1 || true
+  log "LAB TAB: phone night mode was '$was'; set to dark: $(adb shell cmd uimode night | tr -d '\r')"
+  gate_flow ulabtab_seed gate-demo.yaml || { adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1; status=1; return 1; }
+  uat_flow ulabtab_setup uat-lab-f438-tab.yaml -e STEP=setup || rc=1
+  lab_tab_shots() {  # $1 = tag; pictures at his size, then at 360 x 640
+    uat_flow ulabtab_$1 uat-lab-f438-tab.yaml -e STEP=shot -e TAG=$1-800 || rc=1
+    [ "${2:-}" = open ] && { uat_flow ulabtab_$1o uat-lab-f438-tab.yaml -e STEP=open -e TAG=$1-800 || rc=1; lab_buttons_whole $1-800 || rc=1; uat_flow ulabtab_$1oc uat-lab-f438-tab.yaml -e STEP=close || rc=1; }
+    adb shell wm size 1080x1920 >/dev/null 2>&1 || true
+    log "LAB TAB $1 small: screen $(adb shell wm size | tr -d '\r' | tail -1), density $(adb shell wm density | tr -d '\r' | tail -1)"
+    sleep 3
+    uat_flow ulabtab_$1s uat-lab-f438-tab.yaml -e STEP=shot -e TAG=$1-640 || rc=1
+    [ "${2:-}" = open ] && { uat_flow ulabtab_$1so uat-lab-f438-tab.yaml -e STEP=open -e TAG=$1-640 || rc=1; lab_buttons_whole $1-640 || rc=1; uat_flow ulabtab_$1soc uat-lab-f438-tab.yaml -e STEP=close || rc=1; }
+    adb shell wm size reset >/dev/null 2>&1 || true
+    sleep 3
+  }
+  if [ "$rc" = 0 ]; then
+    # Owner, 19 Dec 2026 ("why its not symmetrical"): a new member's full card, nothing ticked, then Chest ticked.
+    # Owner, 19 Dec 2026 21:03 IST, plan B ("its the plan we finalized"): 1 routine -> "Train by body part" closed on
+    # top, then the whole Routines section; 2 or more -> the whole section, then the closed row. Opened at 1 and 4.
+    uat_flow ulabtab_full uat-lab-f438-tab.yaml -e STEP=fullcard -e TAG=800 || rc=1
+    uat_flow ulabtab_add1 uat-lab-f438-tab.yaml -e STEP=add -e N=1 -e FROM=0 || rc=1
+    lab_tab_shots one open
+    uat_flow ulabtab_onef uat-lab-f438-tab.yaml -e STEP=folders -e TAG=one-800 || rc=1  # R-1082 combined app: "See folders" / "See all 4" tapped
+    uat_flow ulabtab_add2 uat-lab-f438-tab.yaml -e STEP=add -e N=1 -e FROM=1 || rc=1
+    lab_tab_shots two
+    uat_flow ulabtab_add4 uat-lab-f438-tab.yaml -e STEP=add -e N=2 -e FROM=2 || rc=1
+    lab_tab_shots four open
+    uat_flow ulabtab_fourf uat-lab-f438-tab.yaml -e STEP=folders -e TAG=four-800 || rc=1  # R-1082 combined app: "See folders" / "See all 4" tapped
+    # F438 10.12 (TF-181, run 50578950882): with 7 routines the opened card is the page's last box, and its scroll
+    # stopped at the page's old end. 3 more (Full Body, then Push Day and Pull Day again) make 7; both buttons measured.
+    uat_flow ulabtab_add5 uat-lab-f438-tab.yaml -e STEP=add -e N=1 -e FROM=4 || rc=1
+    uat_flow ulabtab_add7 uat-lab-f438-tab.yaml -e STEP=add -e N=2 -e FROM=0 || rc=1
+    lab_tab_shots seven open
+    # Owner, 19 Dec 2026 ("two rows of pills"): the tiles, then "Pick exercises" with both rows, Dumbbell, then Back.
+    uat_flow ulabtab_ptiles uat-lab-f438-tab.yaml -e STEP=picktiles -e TAG=800 || rc=1
+    uat_flow ulabtab_pgear uat-lab-f438-tab.yaml -e STEP=pickgear -e TAG=800 || rc=1
+    uat_flow ulabtab_ppart uat-lab-f438-tab.yaml -e STEP=pickpart -e TAG=800 || rc=1
+  fi
+  adb shell cmd uimode night "${was:-no}" >/dev/null 2>&1 || true
+  mkdir -p "$OUT/uat-release"
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "lab-tab-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "lab-tab-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
 # R-439 (owner, 10 Nov 2026: Air Squat set 2 suggested 66 after 66, last time 65 then 40). From a fresh install
 # with the demo: flow a turns effort (RPE) on and logs yesterday's Air Squat 65, 40 and Goblet Squat 20 x 8,
 # 20 x 5, saved as a routine. The phone clock then moves one day on (the Target reads only workouts before
@@ -3902,7 +4099,7 @@ part_u203() {
   export XJ_STATE_DIR="${XJ_STATE_DIR:-${RUNNER_TEMP:-/tmp}/xj-state}"
   mkdir -p "$XJ_STATE_DIR"
   chmod 700 "$XJ_STATE_DIR" 2>/dev/null || true
-  # R-658 (29 Nov 2026): back from WhatsApp the phone sign-in says "Checking your number…" at once, and 20 s later
+  # R-658 (29 Nov 2026): back from WhatsApp the phone sign-in says "Verifying your number…" at once, and 20 s later
   # "We have not got your message yet" with "Open WhatsApp again". A made-up check (qa-signin &wait=1), no server and
   # no test gym, its own fresh install: first, so a failed gym setup below never skips it. Pictures rel-r658-*.png.
   uat_flow uatr658 uat-r658-wa-check.yaml || rc=1
@@ -4653,6 +4850,8 @@ part_u1014() {
     uat_flow uatr1014d uat-r1014-declined.yaml -e TGYM="$TGYM" -e STAGE=declined -e SHOT=rel-r1014-1 || rc=1
     uat_flow uatr1014w uat-r1014-declined.yaml -e TGYM="$TGYM" -e STAGE=reopened -e SHOT=rel-r1014-2 || rc=1
     uat_flow uatr1014d2 uat-r1014-declined.yaml -e TGYM="$TGYM" -e STAGE=declined -e SHOT=rel-r1014-3 || rc=1
+    # onboarding-signup-fixes task 5.3: online, a cold start answers the stand-in's once-only sign-in ask (uat1aoff below).
+    uat_flow uat1aprep uat-1a-more.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e STAGE=prep || rc=1
     # Offline on purpose: the app's "our server address ... failed" line is expected in this flow's own log only.
     printf '%s\t%s\n' UATR1014O 'our server address .* failed' >> "$OUT/expected-errors.txt"
     adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 1
@@ -4662,6 +4861,11 @@ part_u1014() {
     # offline stage's come-back came 40 s after the second declined stage's, so no read ran and the kept line never
     # showed (owner run 49051917125: a pull in the after-failure look brought it at once). Wait past that minute.
     sleep 65
+    # onboarding-signup-fixes task 5.3: offline, the app started afresh shows the kept card at once (D9). Before uatr1014o:
+    # a red flow ends the part's try, and uatr1014o carries the app bug TF-121 (try-out 50751425813).
+    printf '%s\t%s\n' UAT1AOFF 'our server address .* failed' >> "$OUT/expected-errors.txt"
+    uat_flow uat1aoff uat-1a-more.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e STAGE=offline || rc=1
+    { find "$OUT" -path "$OUT/uat-release" -prune -o -name "uat-1a-2*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "uat-1a-2*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
     uat_flow uatr1014o uat-r1014-declined.yaml -e TGYM="$TGYM" -e STAGE=offline -e SHOT=rel-r1014-4 || rc=1
     adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || adb shell settings put global airplane_mode_on 0
     adb shell svc wifi enable >/dev/null 2>&1 || true
@@ -5518,7 +5722,7 @@ part_u701() {
 # an APP BUG (a crash, a must-not-show text on screen), and the parts in NO_RETRY (they change the phone in a
 # way phone_restore cannot put back; scripts/ci/test_qa_label.py fails when a new such part is not listed).
 # The first try's evidence is kept under qa-out/try1/.
-NO_RETRY="u775 u731"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle)
+NO_RETRY="u775 u731 ulab1b ulab1bt ulabtab"  # R-731: u731 unplugs the battery and forces Doze (dumpsys battery, deviceidle)
 PHONE_KEYS="system/user_rotation system/accelerometer_rotation system/font_scale global/airplane_mode_on global/auto_time"
 PH_OFF=0; PH_VALS=""; PH_SIZE=""; PH_DENS=""; PH_NIGHT=""
 phone_snapshot() {
@@ -5644,6 +5848,9 @@ qa_runs u1023 && ! qa_runs uat && { upart u1023 part_u1023; }
 qa_runs u791 && ! qa_runs uat && { upart u791 part_u791; }
 qa_runs u438 && ! qa_runs uat && { upart u438 part_u438; }
 qa_runs u444 && ! qa_runs uat && { upart u444 part_u444; }
+qa_runs uf438a && ! qa_runs uat && { upart uf438a part_uf438a; }
+qa_runs uf438b && ! qa_runs uat && { upart uf438b part_uf438b; }
+qa_runs ulabtab && ! qa_runs uat && { upart ulabtab part_ulabtab; }
 qa_runs u439 && ! qa_runs uat && { upart u439 part_u439; }
 qa_runs u436 && ! qa_runs uat && { upart u436 part_u436; }
 qa_runs u454 && ! qa_runs uat && { upart u454 part_u454; }
@@ -5687,9 +5894,6 @@ qa_runs u517 && ! qa_runs uat && { upart u517 part_u517; }
 qa_runs u203 && ! qa_runs uat && { upart u203 part_u203; }
 qa_runs u239 && ! qa_runs uat && { upart u239 part_u239; }
 qa_runs u630 && ! qa_runs uat && { upart u630 part_u630; }
-# Picture tour (owner, 14 Nov 2026): every first-launch screen of a fresh install, photographed in order (intro,
-# welcome, Join my gym, Bring workouts, Google without the 18+ tick, the 3 setup questions). Not a test; only=utour.
-qa_runs utour && { log "gate part UTOUR begins"; uat_flow utour tour-first-run.yaml || status=1; }
 # R-884: the labeller's own check on this emulator (only=lbl; never in a whole run). Two tiny flows on Android's
 # own Settings app (not our app; scripts/ci/qa_label_selftest/) fail ON PURPOSE: one waits, without scrolling,
 # for the last row of the Settings list (must be labelled WRONG TEST: found by the after-failure look or past
@@ -5811,6 +6015,8 @@ part_unight() {
   return $rc
 }
 qa_runs unight && ! qa_runs uat && { upart unight part_unight; }
+qa_runs ulab1b && ! qa_runs uat && { upart ulab1b part_ulab1b; }
+qa_runs ulab1bt && ! qa_runs uat && { upart ulab1bt part_ulab1bt; }
 
 # The u-parts run alone (a split round's shards 5 and 6, or `only`): their pictures in qa-out/uat-release/ too.
 ! qa_runs uat && [ -n "$(find "$OUT" -name 'rel-*.png' -print -quit 2>/dev/null)" ] && uat_gather

@@ -24,6 +24,7 @@ import { MSG_WORDS, messageSides, messagesRowSub, messagesUnread } from './gymMe
 import { TALK_WORDS } from './gymTalk';
 import { refreshTalkUnread, talkUnreadFor, useGymTalk } from './gymTalkSync';
 import type { GymLink } from './types';
+import { useReportReady } from './gymSectionReady';
 
 export const TALK_DOT = 18;
 
@@ -65,12 +66,15 @@ export function GymTalkRow({ link, refreshKey }: { link: GymLink; refreshKey: nu
   const talkUnread = useGymTalk((s) => talkUnreadFor(s, link.memberId));
   const askUnread = useAskReplies((s) => askUnreadFor(s, link.memberId));
   const [ask, setAsk] = useState<AskRow | null>(null);
+  // D9: the Gym part waits for both first reads (the gym side and the trainer side; none or failed count).
+  const [answered, setAnswered] = useState(false);
+  useReportReady('message', answered);
   useFocusEffect(
     useCallback(() => {
       let live = true;
       // The Gym tab opening (or a pull) asks at once.
-      void refreshTalkUnread(link, { force: true });
-      void Promise.all([import('./trainerSync'), import('./askAccessRead')])
+      const talkRead = refreshTalkUnread(link, { force: true });
+      const askRead = Promise.all([import('./trainerSync'), import('./askAccessRead')])
         .then(async ([m, a]): Promise<AskRow | null> => {
           const [choices, access] = await Promise.all([m.readAskChoices(link), a.readAskAccess(link)]);
           const shown = askShown(!!choices, access);
@@ -88,6 +92,7 @@ export function GymTalkRow({ link, refreshKey }: { link: GymLink; refreshKey: nu
           if (live) setAsk(s);
         })
         .catch((e: unknown) => console.warn('[talk] the Gym tab row (trainer side)', e));
+      void Promise.allSettled([talkRead, askRead]).then(() => setAnswered(true));
       return () => {
         live = false;
       };

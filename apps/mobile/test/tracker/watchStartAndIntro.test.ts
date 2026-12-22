@@ -1,15 +1,14 @@
 /**
- * R-248: the watch card at the first workout start, and the 2-3 intro screens before the welcome
- * flow. The rules are pure; the wiring is read as text.
+ * R-248: the watch card at the first workout start. The rules are pure; the wiring is read as text.
+ * F446 (R-1099): the intro screens before the welcome are gone (test/onboarding/f446NoIntro.test.ts); their words
+ * check moved to test/tracker/watchCardLook.test.ts.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { usesBannedWord } from '@/lib/words';
-import { INTRO_SLIDES, INTRO_WORDS, introShows, introSlides, introStepLabel } from '@/onboarding/introSlides';
-import { CARD_DONE, START_KEY, WATCH_WORDS, watchStartCardShows, type StartCardInput, type WatchState } from '@/tracker/services/watchInstall';
+import { CARD_DONE, START_KEY, watchStartCardShows, type StartCardInput, type WatchState } from '@/tracker/services/watchInstall';
 
 const read = (p: string) => readFileSync(resolve(__dirname, '../../src', p), 'utf8');
 const base: StartCardInput = { state: 'missing', freshStart: true, demo: false, startStored: null, cardStored: null };
@@ -56,54 +55,5 @@ describe('R-248 watch card at the first workout start', () => {
     expect(src).toContain('START_WINDOW_MS');
     expect(src.indexOf('setShows(true)')).toBeLessThan(src.indexOf('markStartCardDone()'));
     expect(src.indexOf('if (!freshStart || demo) return undefined')).toBeLessThan(src.indexOf('readWatchStateQuick(START_CARD_WAIT_MS)'));
-  });
-});
-
-describe('R-248 / R-587 intro screens', () => {
-  it('R-587: two screens; the watch one in the middle only when a watch is connected (with or without the app)', () => {
-    // R-917: the two intro slides are gone; the watch screen is left, only with a watch.
-    for (const s of ['missing', 'installed'] as const) expect(introSlides(s).map((x) => x.key)).toEqual(['watch']);
-    for (const s of ['none', 'unknown'] as const) expect(introSlides(s)).toEqual([]);
-  });
-
-  it('never more than 3 (owner: "maximum 2 or 3")', () => {
-    expect(introSlides('missing').length).toBeLessThanOrEqual(3);
-  });
-
-  it('show only when the seen mark was read and is empty', () => {
-    expect(introShows(null)).toBe(true);
-    expect(introShows('done')).toBe(false);
-    expect(introShows(undefined)).toBe(false);
-  });
-
-  it('"1 of 3"', () => {
-    expect(introStepLabel(0, 3)).toBe('1 of 3');
-  });
-
-  it('every word a member reads is free of banned words', () => {
-    const lines = [
-      ...Object.values(INTRO_SLIDES).flatMap((s) => [s.eyebrow, s.title, s.body]),
-      ...Object.values(INTRO_WORDS),
-      WATCH_WORDS.startTitle,
-      WATCH_WORDS.startBody,
-    ];
-    for (const l of lines) expect(usesBannedWord(l), l).toBe(false);
-  });
-
-  it('the welcome flow sits behind the intro gate', () => {
-    const src = read('app/_layout.tsx');
-    expect(src).toMatch(/<IntroGate>\s*<WelcomeScreen \/>\s*<\/IntroGate>/);
-  });
-
-  it('the screen list is fixed after a short wait for the watch (review: a button changed under a thumb)', () => {
-    const src = read('onboarding/components/IntroSlides.tsx');
-    expect(src).toContain('introWatchAnswer(() => readWatchStateQuick(INTRO_WATCH_GATE_MS), () => indexRef.current === 0)');
-    expect(src).toContain('<ScrollView');
-    expect(src).toContain('enqueueWrite(() => setMeta(INTRO_KEY, INTRO_DONE))');
-  });
-
-  it('a failed read of the seen mark skips the screens (never blocks setting up)', () => {
-    const src = read('onboarding/components/IntroSlides.tsx');
-    expect(src).toMatch(/catch\(\(e: unknown\) => \{\s*console\.warn\('\[intro\] could not read the seen mark', e\);\s*if \(live\) setStored\(INTRO_DONE\);/);
   });
 });

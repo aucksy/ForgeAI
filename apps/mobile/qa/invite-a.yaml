@@ -9,10 +9,10 @@ appId: com.mettleup.app
       id: "join-quiet"
     timeout: 45000
 # in-view: the join screen opens at its top, where its heading is
-- assertVisible: "^Join ${TGYM}$"
+- assertVisible: "^Verify your gym membership to unlock MettleUp Plus$"
 - assertNotVisible: "^Your name$"
 - takeScreenshot: inv-01-join-screen
-# R-1059 (D1): the link opens the Quiet join screen "Join <gym>" (no "Your name" form); the join waits for the
+# R-1059 (D1): the link opens the Quiet join screen "Verify your gym membership to unlock MettleUp Plus" (no "Your name" form); the join waits for the
 # WhatsApp proof, which the made-up answer stands in for (sub-join-link-quiet.yaml).
 - runFlow:
     file: sub-join-link-quiet.yaml

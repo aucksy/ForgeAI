@@ -52,8 +52,7 @@ describe('R-704 P1: a short bar after a full erase', () => {
     expect(left({ line: 'Everything erased.', until: 5000 }, 9000)).toBe(0);
     expect(left(null, 0)).toBe(0);
   });
-  check('S: the bar is drawn on the intro screens and on the welcome screen (whichever comes first)', () => {
-    expect(code('onboarding/components/IntroSlides.tsx')).toMatch(/<ErasedNote\b/);
+  check('S: the bar is drawn on the welcome screen (F446: the first screen after an erase; no intro screen before it)', () => {
     expect(code('onboarding/components/WelcomeScreen.tsx')).toMatch(/<ErasedNote\b/);
   });
   check('N: the bar never takes a tap (it can never block a button under it)', () => {

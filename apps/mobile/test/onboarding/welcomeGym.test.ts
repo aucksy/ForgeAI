@@ -50,7 +50,7 @@ describe('welcome screen "Scan the poster" (1 Nov 2026)', () => {
     const typed = welcomeGymCode(code ?? '');
     expect(typed).toEqual({ ok: true, code: 'FORGE1' });
     expect(welcomeGymChecked('FORGE1', { gymName: 'ForgeAI Test Gym' })).toEqual({ keep: true, line: 'ForgeAI Test Gym found. Its join screen opens right after setup.' });
-    expect(welcomeGymChecked('ZZZZZ9', null)).toEqual({ keep: false, error: "No gym has the code ZZZZZ9. Check the code with your gym's desk and type it again." });
+    expect(welcomeGymChecked('ZZZZZ9', null)).toEqual({ keep: false, error: "No gym has the code ZZZZZ9. Verify the code with your gym's desk and type it again." });
   });
   it('a refused camera is said in one complete sentence that keeps typing in view', () => {
     for (const line of [WELCOME_SCAN_WORDS.refused, WELCOME_SCAN_WORDS.camOff, WELCOME_SCAN_WORDS.noCamera]) {

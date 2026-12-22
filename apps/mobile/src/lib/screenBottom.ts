@@ -41,3 +41,31 @@ export function fixedPageGaps(p: { winH: number; scroll: boolean }): { top: numb
   const compact = !p.scroll && headerScrolls(p.winH);
   return compact ? { top: space.xs, underHeader: space.sm } : { top: space.lg, underHeader: space.xl };
 }
+
+/**
+ * F438 build find (21 Dec 2026, owner whole run 50686836291, lab-buttons-link2.xml, his settings): the buttons were
+ * still about 25 dp short. The card grows in steps, so a 2nd check ran while the 1st scroll was still moving: it
+ * measured the card mid-scroll and added the gap to a scroll position that was out of date, and stopped short.
+ * This gives the scroll TARGET in page terms (the box's place in the page's content, not on the screen), so every
+ * check asks for the same end point however far the page has moved. null when nothing needs to move: the box already
+ * shows, or the target is not below where the page is. Never so far that the box's top goes under `topCover`. PURE.
+ */
+export function revealTargetY(p: { boxTop: number; boxBottom: number; viewHeight: number; topCover: number; margin: number; current: number }): number | null {
+  if (!(p.viewHeight > 0)) return null;
+  const want = p.boxBottom + p.margin - p.viewHeight;
+  const limit = p.boxTop - p.margin - p.topCover;
+  const target = Math.round(Math.min(want, limit));
+  return target > Math.round(p.current) ? target : null;
+}
+
+/**
+ * F438 (1b proof find, 20 Dec 2026): when a closed row opens near the bottom of a scrolling page, how far down the
+ * page must scroll so the whole opened box shows. 0 when it already shows. Never so far that the box's top leaves
+ * the top edge (a box taller than the window keeps its top on screen). Never a scroll up.
+ */
+export function revealScrollBy(p: { boxTop: number; boxBottom: number; viewTop: number; viewBottom: number; margin: number }): number {
+  const below = p.boxBottom + p.margin - p.viewBottom;
+  if (below <= 0) return 0;
+  const roomAbove = Math.max(0, p.boxTop - p.margin - p.viewTop);
+  return Math.round(Math.min(below, roomAbove));
+}

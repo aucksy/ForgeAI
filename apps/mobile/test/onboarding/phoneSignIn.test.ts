@@ -229,8 +229,9 @@ describe('[source-text check] the welcome wiring', () => {
   it('the big button and the phone screen only while the switch is on (R-587: welcomeStart.startButtons decides)', () => {
     expect(screen).toContain('const phoneOn = usePhoneSignInShown();');
     expect(screen).toContain('const shown = startButtons({ phoneOn, others: othersOpen || kept > 0, googleShown: googleShown && !signedInAccount });');
-    // R-917 (approved prototype): the phone sign-in moved behind "Used MettleUp before? Bring back your workouts".
-    expect(screen).toContain("{has('returning') ? <TextLink label={SIGN_IN.returning} onPress={() => goView('phone')}");
+    // L9 (onboarding-signup-fixes D11): the returning-member link in front of the phone sign-in is gone.
+    expect(screen).not.toContain("has('returning')");
+    expect(screen).not.toContain('SIGN_IN.returning');
     expect(screen).not.toContain('<OrangePill label={SIGN_IN.button}');
     expect(screen).toContain("view === 'phone' && phoneOn ?");
   });

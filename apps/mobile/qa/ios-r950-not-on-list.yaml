@@ -6,8 +6,9 @@
 #     list", at once and with no server (the card says it is a test answer)
 #  2. the gym's link: R-1059 (D1, D21) the Quiet join screen: name, number, "Join and verify with WhatsApp" (NEGATIVE: no
 #     "Join now, verify later")
-#  3. the card: its title, the number tried with Change, Become a member, Call the front desk (the stand-in desk has
-#     no WhatsApp), Skip for now; then Home and back: the same card
+#  3. the card: its title, the number tried with Change, Become a member, 1b (desk-adds-missing-member, design E8):
+#     "Ask the desk to add me" with its small line (an adult; NEGATIVE: no "Call/Contact the front desk", under 18
+#     only now), Skip for now; then Home and back: the same card
 # The live server's answer and the buttons' links (browser, dialer) are proven on Android (u917 950a-d, same shared
 # code). Pictures ios-r950-${TAG}-*.png.
 # No `env:` default here (trap 22).
@@ -64,17 +65,28 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: "^Become a member$"
+# 1b (design E8): an adult asks the desk in the app; "Become a member" shows, so the ask is the ghost under it.
 - runFlow:
     file: sub-see-id.yaml
     env:
-      FIND: "verify-membership-desk"
+      FIND: "verify-membership-ask-desk"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Call the front desk$"
+      FIND: "^Ask the desk to add me$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-ask-what"
 - takeScreenshot: ios-r950-${TAG}-02-buttons
-# NEGATIVE: the stand-in desk has no WhatsApp, so no "Contact the front desk"; no "Verify with WhatsApp" form left.
-# in-view: the desk button sits right here, where its WhatsApp twin would be
+# NEGATIVE (1b): an adult gets no desk button any more ("Call/Contact the front desk" is under 18 only); no "Verify
+# with WhatsApp" form left.
+# in-view: the ask button sits right here, where the desk button was
+- assertNotVisible:
+    id: "verify-membership-desk"
+# in-view: the ask button sits right here, where the desk button was
+- assertNotVisible: "^Call the front desk$"
+# in-view: the ask button sits right here, where the desk button was
 - assertNotVisible: "^Contact the front desk$"
 - assertNotVisible:
     id: "verify-membership-go"
@@ -94,7 +106,7 @@ appId: com.mettleup.app
 # in-view: the card's own buttons, whatever the scroll
 - extendedWaitUntil:
     visible:
-      id: "verify-membership-desk"
+      id: "verify-membership-ask-desk"
     timeout: 30000
 - runFlow:
     file: sub-see.yaml

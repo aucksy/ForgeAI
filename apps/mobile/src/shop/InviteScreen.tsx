@@ -27,7 +27,6 @@ import { InlineError } from '@/components/ui/InlineError';
 import { getProfile } from '@/db/repos/userRepo';
 import { color, space, type } from '@/theme/tokens';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
-import { ensureAlertPermission } from '@/tracker/services/workoutAlerts';
 
 import { afterJoinPath, codeFromInvite, inviteStanding, previewErrorText, type GymPreview } from './gym';
 import { GymNotFoundCard } from './GymNotFoundCard';
@@ -42,13 +41,14 @@ import { askSwitchFirst } from './leaveFlow';
 import { apiPreview } from './gymApi';
 import { claimIfJoined, foundForJoin, proofWaiting } from './findGymApi';
 import { JoinQuiet } from '@/onboarding/components/JoinQuiet';
-import { clearJoined, dropHeldJoin, holdSwitch, useGymFirst } from '@/onboarding/gymFirstApi';
+import { clearJoined, dropHeldJoin, holdSwitch, showBackupNoteOnce, useGymFirst } from '@/onboarding/gymFirstApi';
 import { quietStartName, verifiedFace } from '@/onboarding/joinQuiet';
 import { switchNameWords } from '@/onboarding/switchJoin';
 import { inviteJoinView, inviteProgress, JOIN_VERIFIED_WORDS, laterPlan } from '@/onboarding/joinVerified';
 import { showLaterNote } from '@/onboarding/laterNote';
-import { clearPendingGym, savePendingGym } from '@/onboarding/pendingGym';
+import { clearPendingGym, doorStartName, readPendingGym, savePendingGym, type PendingGym } from '@/onboarding/pendingGym';
 import { useGymShop } from './gymStore';
+import { showVerifiedNote, verifyPathAfterJoin } from './verifiedNote';
 import { takePendingInvite } from './pendingInvite';
 import { sendPendingTick } from './termsTickRun';
 import { leave, shopInputStyle } from './ShopParts';
@@ -75,6 +75,8 @@ export function InviteScreen() {
   const code = codeFromInvite(params.code);
   // R-782 review: opened from Find my gym (often at home), not the gate QR: no "Check in now" there.
   const fromFind = (Array.isArray(params.from) ? params.from[0] : params.from) === 'find';
+  // onboarding-signup-fixes D10: opened from the Gym tab's remembered-gym card ("Verify with WhatsApp").
+  const fromDoor = (Array.isArray(params.from) ? params.from[0] : params.from) === 'door';
   const hydrated = useGymHydrated();
   const link = useGymShop((s) => s.link);
   const [look, setLook] = useState<Look>(code ? { state: 'loading' } : { state: 'none' });
@@ -92,6 +94,21 @@ export function InviteScreen() {
   useEffect(() => {
     takePendingInvite();
   }, []);
+
+  // D10: from the door, the remembered gym's kept name fills the join screen when the account has none.
+  const [pendingHere, setPendingHere] = useState<PendingGym | null>(null);
+  useEffect(() => {
+    if (!fromDoor) return;
+    let live = true;
+    void readPendingGym(useGymShop.getState().link != null).then((p) => {
+      if (live) setPendingHere(p);
+    });
+    return () => {
+      live = false;
+    };
+  }, [fromDoor]);
+  /** D10: the name boxes as typed on the Quiet join screen, kept with the gym on Back (never the number). */
+  const quietNames = useRef<{ first: string; last: string } | null>(null);
 
 
   const ask = useCallback(async () => {
@@ -176,7 +193,8 @@ export function InviteScreen() {
     // D7: the same tick as "Continue with Google": remembered, so a later sign-in does not ask again.
     if (!quiet) void saveTermsAgreed(true);
     // R-782: read before the join, which hands a waiting Find my gym proof in (that member needs no pop-up).
-    const hadProof = proofWaiting();
+    // Review of 1b: only a proof for THIS gym counts (a proof for gym A never skips the verify of gym B).
+    const hadProof = proofWaiting() && (foundForJoin()?.joinCode ?? '').toUpperCase() === String(code ?? '').toUpperCase();
     const joinName = quiet?.name ?? name;
     const words = await joinFromInvite(code, joinName);
     setBusy(false);
@@ -186,27 +204,32 @@ export function InviteScreen() {
     void sendPendingTick();
     // R-917: busy machines is the new gym's own switch: saved off when that gym has it off.
     void dropHiddenMachines();
-    if (saved.messages) {
-      // Chosen by the member: the one moment the app may ask for notifications for the gym's messages.
-      void ensureAlertPermission().catch((e: unknown) => console.warn('[ForgeErr] gym notices: asking for notifications', e));
-    }
+    // F450 / R-1103 #4: no notification question straight after a join (it came right after the WhatsApp verify);
+    // it waits for a sent request or the first finished workout (shop/gymMessagesAsk.ts).
     // R-891: started on Connect your gym (phone number -> Find my gym -> here): those pages go, so Back from the
     // Workout tab never shows them again. Only now, after the join: Back from this screen before it still returns.
     if (joinClearsConnect(params.after) && router.canDismiss()) {
       router.dismissAll();
       // replace, not navigate: if Connect your gym was the first page (the app opened on it), it goes too.
       router.replace('/workout');
+      // R-1099 F445 (design W1, W4, critic B1): the verified card comes from findGymApi.claimIfJoined, only once the
+      // Find my gym proof really linked her to THIS gym (review of 1b: a waiting proof may be for another gym).
       return null;
     }
     // R-917: not linked yet (no Find my gym proof handed in): "Verify your gym membership" next, once, never the old
     // pop-up. It goes on to where a join went before (the check-in poster's check-in, or the Workout tab).
+    // R-1099 F445 (design W3): opened from the Gym tab's remembered-gym card (`from=door`), a verify that completes
+    // goes back to the Gym tab (`from=gym`).
     if (!hadProof) {
       const then = Array.isArray(params.then) ? params.then[0] : params.then;
-      router.replace((then === 'checkin' ? '/verify-gym?then=checkin' : '/verify-gym') as never);
+      router.replace(verifyPathAfterJoin({ checkIn: then === 'checkin', fromDoor }) as never);
       return null;
     }
     // C6-16: opened from the check-in poster → straight back to the check-in, not the Shop.
-    router.replace(afterJoinPath(code, params.then));
+    const to = afterJoinPath(code, params.then);
+    router.replace(to);
+    // R-1099 F445 (design W4, critic B1): the verified card comes from findGymApi.claimIfJoined once the proof linked
+    // her to THIS gym (review of 1b), never from here.
     return null;
   };
 
@@ -228,26 +251,52 @@ export function InviteScreen() {
   // J8 app bug: a join that already went through keeps the verify form after "Change" (inviteProgress).
   const progress = inviteProgress({ heldHere, step, switching, joined: held?.joined === true });
 
-  /** Found (or "Skip for now" after the proof joined): the Gym tab's "My gym", or the check-in it came for. */
+  /**
+   * "Skip for now" after the proof joined: the Workout tab (R-1103 #9, owner 19 Dec 2026: skip lets her train, so no
+   * Gym tab with a verify ask), or the check-in it came for. Opened from the Gym tab's card (`fromDoor`): back there.
+   */
   const toGym = (): void => {
     clearJoined();
+    showBackupNoteOnce();
     void clearPendingGym();
+    if (fromDoor) {
+      requestGymSection('gym');
+      return router.replace('/shop');
+    }
+    router.replace((code ? afterJoinPath(code, params.then) : '/workout') as never);
+  };
+
+  /**
+   * R-1099 F445 (design W4): the held join was verified. Opened from the Gym tab's remembered-gym card (`fromDoor`):
+   * back to the Gym tab, as before. Else the check-in it came for, or the Workout tab with "Your {gym} membership is
+   * verified." (critic B4: the held join's gym name first).
+   */
+  const toVerified = (): void => {
+    if (fromDoor) return toGym();
+    const gymName = useGymFirst.getState().held?.gymName ?? useGymShop.getState().link?.gymName ?? '';
+    clearJoined();
+    void clearPendingGym();
+    showBackupNoteOnce();
     const to = code ? afterJoinPath(code, params.then) : '/shop';
-    if (to !== '/workout') return router.replace(to as never);
-    requestGymSection('gym');
-    router.replace('/shop');
+    router.replace(to as never);
+    if (to === '/workout') showVerifiedNote(gymName);
   };
 
   /** "Verify later" (D1): never a join. The held join goes, the gym is remembered for the Gym tab door. */
-  const later = (): void => {
+  // A button's press passes its event: `later` takes none, so only JoinQuiet's own names reach laterWith.
+  const later = (): void => laterWith(null);
+  const laterWith = (names: { first: string; last: string } | null): void => {
     const h = useGymFirst.getState().held;
     if (h?.joined) return toGym();
     const gymName = look.state === 'found' ? look.gym.gymName : (h?.gymName ?? code ?? '');
-    const plan = laterPlan({ held: h, code: code ?? '', gymName });
+    // D10: the typed name (or the held join's) rides with the remembered gym; the number never does.
+    const kept = names ?? quietNames.current ?? (h ? { first: h.first, last: h.last } : null);
+    const plan = laterPlan({ held: h, code: code ?? '', gymName, first: kept?.first, last: kept?.last });
     if (plan.dropHeld) dropHeldJoin();
-    void savePendingGym({ joinCode: plan.pending.code, gymName: plan.pending.gymName });
+    void savePendingGym({ joinCode: plan.pending.code, gymName: plan.pending.gymName, first: plan.pending.first, last: plan.pending.last });
     showLaterNote(plan.toast);
-    router.replace('/shop');
+    // R-1103 #9: "Verify later" lands on the Workout tab (the Gym tab door remembers the gym); from the door: back there.
+    router.replace((fromDoor ? '/shop' : '/workout') as never);
   };
 
   /** R-1059 (D8, scenario E): Back or "Verify later" on a held switch: she stays at her old gym; nothing changes. */
@@ -285,8 +334,8 @@ export function InviteScreen() {
   );
 
   useEffect(() => {
-    if (heldHere && step === 'found') toGym();
-    // toGym only reads the route and the code.
+    if (heldHere && step === 'found') toVerified();
+    // toVerified only reads the route and the code.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [heldHere, step]);
 
@@ -330,12 +379,15 @@ export function InviteScreen() {
       ) : quietFresh && code ? (
         <JoinQuiet
           code={code}
-          start={quietStartName({ google: null, draft: name })}
+          start={doorStartName({ account: quietStartName({ google: null, draft: name }), pending: pendingHere, code, fromDoor })}
           fromGoogle={false}
           onOtherWays={toCodeBox}
           host="app"
           beforeJoin={under18Stop}
-          onLater={() => later()}
+          onLater={(_gym, names) => laterWith(names ?? null)}
+          onNames={(n) => {
+            quietNames.current = n;
+          }}
         />
       ) : (
         <Card style={{ gap: space.lg }}>
@@ -391,6 +443,7 @@ export function InviteScreen() {
                   autoFocus={editingName}
                   autoCapitalize="words"
                   autoComplete="name"
+                  textContentType="name"
                   returnKeyType="go"
                   onSubmitEditing={() => void onJoin()}
                   placeholder="So the desk knows who you are"

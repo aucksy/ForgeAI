@@ -151,6 +151,20 @@ class ReviewHoles(unittest.TestCase):
                  "payment.`")
         self.assertEqual(h, [])
 
+    def test_a_removed_screen_does_not_flag_one_word_or_a_number_still_used(self):
+        # R-1099 F446: a whole welcome screen went. Its sentence held "target"; its example card said "60 kg × 7".
+        # A regex check whose only piece of that text is ONE word the app still has, and a unit test of a computed
+        # set line, are not stale. A two-word piece of the removed sentence still is (the case above).
+        h = hits(["  body: 'Log every set. Our own engine gives each set a target, a little above',",
+                  "  ex: '60 kg × 7',"],
+                 [],
+                 {"apps/mobile/qa/target.yaml": "- assertVisible: '^Target .*\\. Total of all sets: Previous .*'\n",
+                  "apps/mobile/test/next.test.ts": "expect(line).toBe('60 kg × 7');\n",
+                  "apps/mobile/qa/gone.yaml": "- assertVisible: 'Our own engine'\n"},
+                 "export const t = 'Target'; // filler\nexport const s = 'Total of all sets';")
+        self.assertEqual(len(h), 1, h)
+        self.assertIn("gone.yaml", h[0])
+
     def test_regex_check_that_still_matches_the_app_passes(self):
         h = hits(["  title: 'Your first ever workout',"], ["  title: 'Your first proper workout',"],
                  {"apps/mobile/qa/uat-first.yaml": '- assertVisible: "^Your first.*workout$"\n'},

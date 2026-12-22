@@ -14,7 +14,7 @@ appId: com.mettleup.app
     optional: true
 # in-view: the top of the sign-in screen or of the join screen as the link opens the app, or the offline card there
 - extendedWaitUntil:
-    visible: "^Sign in to join QA Invite Gym$|^Join QA Invite Gym$|^Try again$"
+    visible: "^Sign in to join QA Invite Gym$|^Verify your gym membership$|^Try again$"
     timeout: 90000
 - runFlow:
     when:
@@ -28,7 +28,7 @@ appId: com.mettleup.app
       - tapOn: "^Try again$"
       # in-view: the top of the screen as the retry answers
       - extendedWaitUntil:
-          visible: "^Sign in to join QA Invite Gym$|^Join QA Invite Gym$"
+          visible: "^Sign in to join QA Invite Gym$|^Verify your gym membership$"
           timeout: 30000
           optional: true
 - runFlow:
@@ -50,4 +50,4 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Join QA Invite Gym$"
+      FIND: "^Verify your gym membership$"

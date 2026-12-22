@@ -58,7 +58,7 @@ appId: com.mettleup.app
           file: sub-see.yaml
           env:
             FIND: "^Sign in to join ${TGYM}$"
-      - assertNotVisible: "^Join ${TGYM}$"
+      - assertNotVisible: "^Verify your gym membership to unlock MettleUp Plus$"
       - takeScreenshot: ${SHOT}-2-${TURN}-top
       # below: the box sits above the buttons
       - runFlow:
@@ -108,7 +108,7 @@ appId: com.mettleup.app
           visible:
             id: "sign-first"
           timeout: 60000
-      - assertNotVisible: "^Join ${TGYM}$"
+      - assertNotVisible: "^Verify your gym membership to unlock MettleUp Plus$"
       - assertNotVisible: "^Join and verify with WhatsApp$"
       - runFlow:
           file: sub-see-id.yaml

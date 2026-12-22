@@ -7,8 +7,6 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { usesBannedWord } from '@/lib/words';
-import { INTRO_SLIDES } from '@/onboarding/introSlides';
 import { welcomeGymChecked, welcomeGymKept } from '@/onboarding/welcomeGym';
 import { RESTORED_NO_PROFILE, welcomeRestoreOutcome } from '@/onboarding/welcomeStart';
 import { unknownCodeWords } from '@/shop/gym';
@@ -20,7 +18,7 @@ describe('welcome gym code, checked when online', () => {
   it('a code no gym has is NOT kept, and says so at once', () => {
     const r = welcomeGymChecked('ZZZZZ9', null);
     expect(r.keep).toBe(false);
-    if (!r.keep) expect(r.error).toBe("No gym has the code ZZZZZ9. Check the code with your gym's desk and type it again.");
+    if (!r.keep) expect(r.error).toBe("No gym has the code ZZZZZ9. Verify the code with your gym's desk and type it again.");
   });
   it("a real gym's code is kept and names the gym", () => {
     expect(welcomeGymChecked('RAMS01', { gymName: "RAM'S FITNESS" })).toEqual({
@@ -70,12 +68,6 @@ describe('a welcome restore that brings no profile', () => {
 });
 
 describe('first-run words', () => {
-  it('R-587: the intro says what the owner approved on the canvas (15 Nov 2026), with no banned word', () => {
-    // The approved design's own words: "Beat your last workout" and "a little above last time" (R-587 replaces the
-    // 1 Nov 2026 UAT rule for these screens; the example card's column still reads PREVIOUS, as the set line does).
-    for (const s of Object.values(INTRO_SLIDES)) expect(usesBannedWord(`${s.eyebrow} ${s.title} ${s.body}`), s.key).toBe(false);
-    expect(INTRO_SLIDES.beat.title).toBe('Beat your last workout');
-  });
   it('the step lines are whole sentences with no app-only word', () => {
     const src = read('onboarding/components/WelcomeScreen.tsx');
     expect(src).not.toContain("sub: 'For every weight in the app.");

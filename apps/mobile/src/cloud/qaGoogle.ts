@@ -5,12 +5,23 @@
  * it was made up. No server account is made: "ok" goes on as a new account with no profile. A store or release build
  * has no 'googleSignIn' in its list, so the link does nothing there. PURE apart from the one kept answer.
  */
-export type QaGoogleAnswer = 'ok' | 'cancel' | 'error';
+import { maskedAccount } from './accountLook';
+
+/**
+ * R-1081 (task 1.10 answer, 17 Dec 2026): 'phone' = the real S4 refused answer for a phone-number account ("This phone
+ * has another person's workouts" with "Sign in as the number ending in <end>"). Its button opens the welcome phone
+ * screen, the one way into it after the "Used MettleUp before?" link went. QA builds only, as every answer here.
+ */
+export type QaGoogleAnswer = 'ok' | 'cancel' | 'error' | 'phone';
 
 export interface QaGoogle {
   answer: QaGoogleAnswer;
   first: string | null;
   last: string | null;
+  /** R-1081 (D1b): late=1: the name comes 1,500 ms after the account counts as signed in (the real Google order). */
+  late?: boolean;
+  /** answer=phone: the last 4 digits of the phone-number account on this phone (end=, default 4321). */
+  end?: string;
 }
 
 /** Does this build carry the stand-in? Pass Constants.expoConfig?.extra. PURE. */
@@ -22,12 +33,18 @@ export function hasQaGoogleStandIn(extra: unknown): boolean {
 /** The answer from the link's words (the qa-google route hands them over as params). null = no valid answer. PURE. */
 export function qaGoogleFrom(p: Record<string, string | undefined>): QaGoogle | null {
   const a = p.answer;
-  if (a !== 'ok' && a !== 'cancel' && a !== 'error') return null;
+  if (a !== 'ok' && a !== 'cancel' && a !== 'error' && a !== 'phone') return null;
   const name = (s: string | undefined): string | null => {
     const t = (s ?? '').trim();
     return t ? t : null;
   };
-  return { answer: a, first: name(p.first), last: name(p.last) };
+  const end = /^\d{4}$/.test((p.end ?? '').trim()) ? (p.end ?? '').trim() : '4321';
+  return { answer: a, first: name(p.first), last: name(p.last), ...(p.late === '1' ? { late: true } : {}), ...(a === 'phone' ? { end } : {}) };
+}
+
+/** answer=phone: the refused answer SignFirst gets, exactly as a real refused sign-in (accountStore S4). PURE. */
+export function qaPhoneRefusal(qa: QaGoogle, words: string): { kind: 'error'; words: string; refused: true; other: string; otherWay: 'phone' } {
+  return { kind: 'error', words, refused: true, other: maskedAccount({ way: 'phone', email: null, phoneEnd: qa.end ?? '4321' }), otherWay: 'phone' };
 }
 
 /** mettleup://qa-google?answer=... (two or three slashes). null = not a qa-google link with a valid answer. PURE. */

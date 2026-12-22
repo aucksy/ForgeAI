@@ -164,7 +164,7 @@ watch cards, qa-device.yml stand-ins, 6 tests.
 
 - Lane: Full (member data, login, notifications)
 - Source: his test (0.85.0, 16 and 17 Dec 2026)
-- Chat: local_2181c11d (planning side session of local_3a80703d); build chat b19a457a-091d-4b66-91fd-26e3eccc4c10 (build-1b, 18 Dec 2026)
+- Chat: local_2181c11d (planning side session of local_3a80703d); build chat b19a457a-091d-4b66-91fd-26e3eccc4c10 (build-1b, 18 Dec 2026); landing and release chat eec228c8-e94a-48f6-8dff-0b7f449d46f0 (22 Dec 2026)
 - Preview: yes: it changes what a member sees in the Android app
 - Critic review: review.md (goldfish-critic and goldfish-promises, 17 Dec 2026); every SERIOUS and A finding fixed
 - Design board: https://claude.ai/artifact/3yDjr1m4UaSSwgJ8FFYYqE (slug 180bc769-1c0a-4ee3-b09d-e74140989001; made 17 Dec 2026, task 1.0; critic, review.md B; F446 board slug f4239b8b-548c-4cd9-aa4d-356f74e71d91);

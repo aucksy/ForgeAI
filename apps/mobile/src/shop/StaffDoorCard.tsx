@@ -19,6 +19,7 @@ import { color, space, type } from '@/theme/tokens';
 import { apiStaffGymCode } from './gymApi';
 import { shopInputStyle } from './ShopParts';
 import { STAFF_DOOR, STAFF_PHONE_ERROR, STAFF_PIN_ERROR, staffDoorProblem, staffMobile, staffPin } from './staffDoor';
+import { phoneBoxProps } from '@/components/phoneBox';
 
 export function StaffDoorCard() {
   const router = useRouter();
@@ -80,9 +81,7 @@ export function StaffDoorCard() {
               setPhone(mobileInput(phone, t));
               setError(null);
             }}
-            keyboardType="phone-pad"
-            autoComplete="tel-national"
-            textContentType="telephoneNumber"
+            {...phoneBoxProps()}
             placeholder={STAFF_DOOR.phoneLabel}
             placeholderTextColor={color.inkFaint}
             accessibilityLabel={STAFF_DOOR.phoneLabel}

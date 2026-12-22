@@ -43,6 +43,7 @@ import type { BodyFigure } from '@/tracker/catalog/bodyMapPaths';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 import { color, radius, space, type } from '@/theme/tokens';
 import type { UserProfile } from '@/types/models';
+import { phoneBoxProps } from '@/components/phoneBox';
 
 import {
   AUTOSAVE_DELAY_MS,
@@ -631,9 +632,7 @@ export function ProfileCard({
                 edit('phone', anyCountryMobileInput(texts.phone, t));
               },
               placeholder: 'e.g. +91 98765 43210',
-              keyboardType: 'phone-pad',
-              autoComplete: 'tel',
-              textContentType: 'telephoneNumber',
+              ...phoneBoxProps(),
             })}
           </View>
           {savedPhone ? (

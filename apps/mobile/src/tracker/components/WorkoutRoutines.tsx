@@ -72,14 +72,21 @@ import {
   type RoutineAction,
   type UpNextRef,
 } from '../lib/workoutTab';
-import { countRoutines } from '../lib/firstRoutine';
 import { moveEasyWeek, setEasyWeeks, type PlanNow } from '../services/planState';
 import { syncGymPlans } from '../services/gymPlansSync';
+import { countRoutines } from '../lib/firstRoutine';
+import { ROUTINES_FIRST_CAP, routinesLayout, withRoutines } from '../lib/bodyPartCard';
+import { getSessionSummary } from '../services/finishSummary';
+import { takePendingRoutineSave } from '../services/routineOffer';
+import { pruneSavedFrom, readSavedFrom, savedFromLine, writeSavedFrom } from '../services/routineFromWorkout';
+import { saveFirstRoutine } from '../services/saveFirstRoutine';
+import { startedRoutineIds } from '../db/startKinds';
 import { forgetWorkoutFolders, getWorkoutFolders } from '../services/workoutFolders';
 import { askAboutOpenWorkout, openActiveWorkout } from '../services/workoutStart';
 import { useActiveWorkout } from '../store/activeWorkoutStore';
 import { useFolderOpen } from '../store/folderOpenStore';
-import { FirstRoutineCard } from './FirstRoutineCard';
+import { BodyPartCard } from './BodyPartCard';
+import { NotSavedCard } from './NotSavedCard';
 import { FolderPickerSheet } from './FolderPickerSheet';
 import { NameSheet } from './NameSheet';
 import { ShareRoutineSheet } from './ShareRoutineSheet';
@@ -111,12 +118,13 @@ function FolderPlus({ size = 24, tint = color.ink }: { size?: number; tint?: str
 }
 
 /** Hevy's dark filled buttons ("+ Start Empty Workout", "New Routine", "Explore"). */
-function TileButton({ label, icon, onPress, a11y, half }: { label: string; icon: IconName; onPress: () => void; a11y?: string; half?: boolean }) {
+function TileButton({ label, icon, onPress, a11y, half, testID }: { label: string; icon: IconName; onPress: () => void; a11y?: string; half?: boolean; testID?: string }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={a11y ?? label}
+      testID={testID}
       style={({ pressed }) => ({
         // Side by side, the two share the row equally; stacked (or alone), each sizes to its label.
         ...(half ? { flexGrow: 1, flexBasis: 0 } : null),
@@ -153,6 +161,63 @@ function MoreButton({ label, onPress }: { label: string; onPress: () => void }) 
   );
 }
 
+/**
+ * F438 (owner direction 19 Dec 2026, R-1103 #13, LAB ONLY until his yes on real pictures): a member with 2 saved
+ * routines or more sees them first, as short rows (name, exercises, Start), at most 3 until "See all" is tapped.
+ */
+function CompactRoutine({
+  r,
+  first,
+  onOpen,
+  onStart,
+  fromLine = null,
+}: {
+  r: RoutineFull;
+  first: boolean;
+  onOpen: () => void;
+  onStart: () => void;
+  /** F438 part B: "You did these exercises on Monday." for a routine saved from a workout, until started once. */
+  fromLine?: string | null;
+}) {
+  const empty = r.exercises.length === 0;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: space.md, paddingRight: space.sm, paddingVertical: space.xs, borderTopWidth: first ? 0 : 1, borderTopColor: color.border }}>
+      <Pressable
+        onPress={onOpen}
+        accessibilityRole="button"
+        accessibilityLabel={fromLine ? `${routineA11y(r, null)}. ${fromLine}` : routineA11y(r, null)}
+        accessibilityHint="Shows the routine"
+        style={({ pressed }) => ({ flex: 1, minHeight: 52, justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
+        testID="workout-compact-open"
+      >
+        <Text numberOfLines={1} style={{ fontFamily: type.heading, fontSize: type.size.body, color: color.ink }}>{r.name}</Text>
+        <Text numberOfLines={1} style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }}>{exerciseLine(r)}</Text>
+        {fromLine ? (
+          <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary }}>{fromLine}</Text>
+        ) : null}
+      </Pressable>
+      <Pressable
+        onPress={onStart}
+        accessibilityRole="button"
+        accessibilityLabel={empty ? `Add exercises to ${r.name}` : `Start routine ${r.name}`}
+        style={({ pressed }) => ({
+          minHeight: 44,
+          paddingHorizontal: space.md,
+          borderRadius: radius.pill,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: pressed ? color.accentSoft : empty ? 'transparent' : accentTint(0.1),
+          borderWidth: 1,
+          borderColor: empty ? color.borderStrong : color.accent,
+        })}
+        testID="workout-compact-start"
+      >
+        <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: empty ? color.ink : color.accentBright }}>{empty ? 'Add' : 'Start'}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 function RoutineCard({
   r,
   tag,
@@ -161,6 +226,7 @@ function RoutineCard({
   onStart,
   onMore,
   canDrag = false,
+  fromLine = null,
 }: {
   r: RoutineFull;
   tag: 'Next' | null;
@@ -170,6 +236,8 @@ function RoutineCard({
   onMore: () => void;
   /** Two routines or more in the folder: the bar at the top says press, hold and drag. */
   canDrag?: boolean;
+  /** F438 part B: "You did these exercises on Monday." for a routine saved from a workout, until started once. */
+  fromLine?: string | null;
 }) {
   const empty = r.exercises.length === 0;
   return (
@@ -179,7 +247,7 @@ function RoutineCard({
         <Pressable
           onPress={onOpen}
           accessibilityRole="button"
-          accessibilityLabel={routineA11y(r, tag)}
+          accessibilityLabel={fromLine ? `${routineA11y(r, tag)}. ${fromLine}` : routineA11y(r, tag)}
           accessibilityHint="Shows the routine"
           style={{ flex: 1, minHeight: 48, justifyContent: 'center', gap: 2 }}
           testID="workout-routines-open"
@@ -191,6 +259,9 @@ function RoutineCard({
           <Text numberOfLines={1} style={{ fontFamily: type.bodyMedium, fontSize: type.size.sub, color: color.inkMuted }}>
             {exerciseLine(r)}
           </Text>
+          {fromLine ? (
+            <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary }}>{fromLine}</Text>
+          ) : null}
         </Pressable>
         <MoreButton label={`More for ${r.name}`} onPress={onMore} />
       </View>
@@ -227,6 +298,8 @@ export function WorkoutRoutines({
   refreshKey,
   startGuard,
   onStartEmpty,
+  cardSize,
+  onPickNext,
   onChanged,
 }: {
   /** Where Up next comes from — for the "Following" / "Up next" and "Next" tags. */
@@ -240,6 +313,10 @@ export function WorkoutRoutines({
   /** The tab's one start guard: Up next's Start and a routine's Start never run together. */
   startGuard: MutableRefObject<boolean>;
   onStartEmpty: () => void;
+  /** F438: the body-part card's size (full on top for members who pick by body part; slim under Up next; null until the reads answer: nothing drawn). */
+  cardSize: 'full' | 'slim' | null;
+  /** F438: "Next" on the body-part card (opens Pick exercises). */
+  onPickNext: () => void;
   /** Something that can change Up next was saved (follow, delete, a move…): read it again. */
   onChanged: () => void;
 }) {
@@ -254,6 +331,8 @@ export function WorkoutRoutines({
   const setOpen = useFolderOpen((s) => s.setOpen);
 
   const [folders, setFolders] = useState<Folder[] | null>(null);
+  // F438 lab: the short routine list shows every routine after "See all".
+  const [showAll, setShowAll] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [startError, setStartError] = useState<{ id: string; message: string } | null>(null);
   const [folderFor, setFolderFor] = useState<Folder | null>(null);
@@ -263,8 +342,11 @@ export function WorkoutRoutines({
   const [naming, setNaming] = useState<{ mode: 'new' } | { mode: 'rename'; folder: Folder } | null>(null);
   const [picking, setPicking] = useState(false);
   const [sharing, setSharing] = useState<{ folder: string | null; routines: RoutineFull[] } | null>(null);
-  // F186: the guided first routine's card is up (it takes the place of the empty line).
+  // F438 part B (task 4.2): the "Monday’s workout" card is up (it takes the place of the empty line). F186's guided
+  // first-routine card is no longer drawn here (owner question 1, pick A, 18 Dec 2026; its code stays).
   const [guideOn, setGuideOn] = useState(false);
+  // F438 part B (task 4.1): routine id -> the day of the workout it was saved from, until it is started once.
+  const [savedFrom, setSavedFrom] = useState<Record<string, string>>({});
 
   const reload = useCallback(() => {
     let alive = true;
@@ -289,6 +371,43 @@ export function WorkoutRoutines({
   }, [refreshKey]);
 
   useFocusEffect(reload);
+
+  // F438 part B (tasks 4.1, design D4, D5): on each open, a save held from "Save as routine and finish" whose summary
+  // never opened (the app was closed) is made now, once, with no card; then the "saved from a workout" days are read
+  // and the routines started since are dropped from them.
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      void (async () => {
+        const held = await takePendingRoutineSave();
+        if (held) {
+          try {
+            const data = await getSessionSummary(held.sessionId);
+            if (data) {
+              await saveFirstRoutine(data, held.name);
+              if (alive) {
+                forgetWorkoutFolders();
+                onChanged();
+              }
+            }
+          } catch (e) {
+            console.warn('[routines] pending save', e);
+          }
+        }
+        const map = await readSavedFrom();
+        const ids = Object.keys(map);
+        const started = ids.length > 0 ? await startedRoutineIds(ids) : [];
+        const kept = pruneSavedFrom(map, started);
+        if (Object.keys(kept).length !== ids.length) await writeSavedFrom(kept);
+        if (alive) setSavedFrom(kept);
+      })().catch((e: unknown) => console.warn('[routines] could not read the saved-from days', e));
+      return () => {
+        alive = false;
+      };
+      // refreshKey: the tab asks for a fresh read; onChanged is the tab's stable callback.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [refreshKey]),
+  );
   // Still failed: read again when the app is back in front, or after the next save.
   useRereadWhenFailed(folders == null && loadFailed, reload);
 
@@ -507,7 +626,7 @@ export function WorkoutRoutines({
 
   const buttons = (
     <View style={{ flexDirection: stack ? 'column' : 'row', gap: space.md }}>
-      <TileButton half={!stack} label="New routine" icon="list" onPress={onNewRoutineButton} />
+      <TileButton half={!stack} label="New routine" icon="list" onPress={onNewRoutineButton} testID="workout-new-routine" />
       <TileButton half={!stack} label="Find a plan" icon="search" a11y="Find a plan" onPress={() => router.push('/programs')} />
     </View>
   );
@@ -515,14 +634,41 @@ export function WorkoutRoutines({
   const easyFolder = easyFor;
   const easyFollowed = easyFolder?.following === true;
 
+  const bodySize = withRoutines(cardSize, folders ? countRoutines(folders) : null, folders == null && loadFailed);
+  // F438 lab (owner direction 19 Dec 2026): 2 saved routines or more -> routines first, body parts in one closed row.
+  const allRoutines = folders ? folders.flatMap((f) => f.routines) : [];
+  // F438 plan B (owner, 19 Dec 2026: "its the plan we finalized"; "we are mixing two different journeys"): one WHOLE
+  // Routines section (heading, routine rows, the link, New routine and Find a plan; the folders only after the link).
+  // "Train by body part" is one closed row: above it with 1 routine, after the whole section with 2 or more.
+  const layout = routinesLayout(bodySize, allRoutines.length, active);
+  const tidy = layout !== 'none';
+  const shownRoutines = showAll ? allRoutines : allRoutines.slice(0, ROUTINES_FIRST_CAP);
+
   return (
     <View style={{ gap: space.lg }}>
-      {!active ? <TileButton label="Start empty workout" icon="plus" onPress={onStartEmpty} /> : null}
+      {/* F438 (owner yes 19 Dec 2026, R-1103 #13): with 1 saved routine or more, the short card, so the first routine shows. */}
+      {!active && bodySize && !tidy ? <BodyPartCard size={bodySize} onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
+      {layout === 'bodyFirst' ? <BodyPartCard size="closed" onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginTop: space.xs }}>
         <WholeWordsText accessibilityRole="header" style={{ flexShrink: 1, fontFamily: type.display, fontSize: type.size.h2, color: color.ink }}>
           Routines
         </WholeWordsText>
+        {tidy ? (
+          <Pressable
+            onPress={() => {
+              tap();
+              setShowAll((v) => !v);
+            }}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showAll }}
+            accessibilityLabel={showAll ? 'Show less' : allRoutines.length > ROUTINES_FIRST_CAP ? `See all ${allRoutines.length} routines` : 'See folders'}
+            style={({ pressed }) => ({ minHeight: 48, marginLeft: 'auto', justifyContent: 'center', paddingHorizontal: space.xs, opacity: pressed ? 0.6 : 1 })}
+            testID="workout-compact-see-all"
+          >
+            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accentBright }}>{showAll ? 'Show less' : allRoutines.length > ROUTINES_FIRST_CAP ? `See all ${allRoutines.length}` : 'See folders'}</Text>
+          </Pressable>
+        ) : null}
         <Pressable
           onPress={() => {
             tap();
@@ -537,12 +683,28 @@ export function WorkoutRoutines({
         </Pressable>
       </View>
 
+      {tidy && !showAll ? (
+        <View style={{ backgroundColor: color.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: color.border, overflow: 'hidden' }}>
+          {shownRoutines.map((r, i) => (
+            <CompactRoutine
+              key={r.id}
+              r={r}
+              first={i === 0}
+              onOpen={() => router.push(`/routines/view/${r.id}`)}
+              onStart={() => onStartRoutine(r)}
+              fromLine={savedFrom[r.id] ? savedFromLine(savedFrom[r.id], todayISO()) : null}
+            />
+          ))}
+        </View>
+      ) : null}
+      {tidy ? <InlineError message={startError ? startError.message : null} /> : null}
+
       {buttons}
 
-      {/* F186: no routines yet: the guided first routine (folder, routine, exercises, save). */}
-      <FirstRoutineCard routineCount={folders ? countRoutines(folders) : null} onShows={setGuideOn} />
+      {/* F438 part B: no routines of their own and a workout not saved: "Monday’s workout", Do it again / Save as routine. */}
+      <NotSavedCard active={active} refreshKey={refreshKey} onStartEmpty={onStartEmpty} onSaved={changed} onOpenPlus={openPlan} onShows={setGuideOn} />
 
-      {folders == null && loadFailed ? (
+      {tidy && !showAll ? null : folders == null && loadFailed ? (
         <LoadError what="your routines" onRetry={reload} />
       ) : folders == null ? (
         <View style={{ gap: space.md }}>
@@ -628,6 +790,7 @@ export function WorkoutRoutines({
                           onStart={() => onStartRoutine(r)}
                           onMore={() => setRoutineFor({ folder: f, routine: r })}
                           canDrag={f.routines.length > 1}
+                          fromLine={savedFrom[r.id] ? savedFromLine(savedFrom[r.id], todayISO()) : null}
                         />
                       )}
                     />
@@ -638,6 +801,7 @@ export function WorkoutRoutines({
           })}
         </View>
       )}
+      {layout === 'routinesFirst' ? <BodyPartCard size="closed" onNext={onPickNext} onStartEmpty={onStartEmpty} /> : null}
 
       {/* a folder's ⋯ */}
       <TrackerSheet visible={folderFor != null} title={folderFor?.name ?? ''} subtitle={folderFor ? countWord(folderFor.routines.length, 'routine') : undefined} onClose={() => setFolderFor(null)}>

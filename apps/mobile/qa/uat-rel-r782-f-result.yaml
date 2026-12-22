@@ -2,7 +2,8 @@
 # gym's list" (mettleup://qa-plan?find=none, said on screen as made up). R-1059 (D1): the Quiet join screen is open
 # (uat-rel-r782-d-join.yaml typed 9876500002); its "Join and verify with WhatsApp" takes the made-up answer. The answer
 # is (R-950) "Your number is not on the list" with the number, "Change", "Become a member", the QA stand-in desk's
-# "Call the front desk", "Skip for now". The other results (took too long, the claim answer) need a real WhatsApp proof.
+# 1b: "Ask the desk to add me" for an adult (NEGATIVE: no "Call/Contact the front desk", under 18 only now), "Skip for
+# now". The other results (took too long, the claim answer) need a real WhatsApp proof.
 appId: com.mettleup.app
 ---
 - extendedWaitUntil:
@@ -34,7 +35,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Call the front desk$'
+      FIND: '^Ask the desk to add me$'
 - runFlow:
     file: sub-see.yaml
     env:
@@ -54,5 +55,13 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see-id.yaml
     env:
-      FIND: "verify-membership-desk"
+      FIND: "verify-membership-ask-desk"
+# NEGATIVE (1b): no desk button for an adult.
+# in-view: the ask button sub-see-id just brought into view sits where the desk button was
+- assertNotVisible:
+    id: "verify-membership-desk"
+# in-view: the ask button sub-see-id just brought into view sits where the desk button was
+- assertNotVisible: "^Call the front desk$"
+# in-view: the ask button sub-see-id just brought into view sits where the desk button was
+- assertNotVisible: "^Contact the front desk$"
 - takeScreenshot: rel-r782-f1-not-on-list

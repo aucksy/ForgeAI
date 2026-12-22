@@ -36,6 +36,7 @@ Usage:
 """
 from __future__ import annotations
 
+import functools
 import json
 import os
 import re
@@ -354,7 +355,7 @@ IOS_TRIAL = {
     "ios-r862-help": ["ios-r862-help.yaml", "ios-r862-life.yaml", "ios-r862-life-turn.yaml"],
     "ios-r878-camera": ["ios-r878-camera.yaml", "ios-r878-camera-b.yaml"],
     "ios-r899-plus": ["plus-monthly.yaml", "plus-yearly.yaml", "plus-lifetime.yaml", "plus-restore.yaml",
-                      "plus-life.yaml"],
+                      "plus-life.yaml", "f438a-pick.yaml"],
     "ios-r917": ["ios-r917-join.yaml"],
     "ios-r942": ["ios-r942-backup.yaml"],
     "ios-r951": ["ios-r951-active.yaml"],
@@ -474,29 +475,41 @@ def flow_strings_with_steps(path: Path, env: dict | None = None, depth: int = 0,
     return out
 
 
-def matches(target: str, words: set[str], lower: dict[str, str], loose: bool = False) -> str | None:
-    """The app word a flow target stands for, or None (same rules as the scroll lint)."""
+@functools.lru_cache(maxsize=None)
+def _target_parts(target: str):
+    """PURE. How `matches` reads one flow target, worked out once per target (a 429-file push asked for the same
+    targets again for every changed file and passed the pre-push check's 600 s, 22 Dec 2026):
+    ("words", the lower-case line, anchored), ("regex", the compiled pattern) or None (it stands for no words)."""
     if "${" in target:
         return None
     c = L.core(target)
     if c is not None:
         cl = c.lower().strip()
-        if len(cl) < 3:
-            return None
+        return None if len(cl) < 3 else ("words", cl, L.anchored(target))
+    if L.too_loose(target):
+        return None
+    try:
+        return ("regex", re.compile(target.replace("(?i)", ""), re.I if "(?i)" in target else 0))
+    except re.error:
+        return None
+
+
+def matches(target: str, words: set[str], lower: dict[str, str], loose: bool = False) -> str | None:
+    """The app word a flow target stands for, or None (same rules as the scroll lint)."""
+    parts = _target_parts(target)
+    if parts is None:
+        return None
+    if parts[0] == "words":
+        _, cl, anchored = parts
         if cl in lower:
             return lower[cl]
         # R-930 (TF-017): '^Your profile$' is that whole line, never a piece of "Your profile photo now comes back".
-        if loose and len(cl) >= 12 and not L.anchored(target):
+        if loose and len(cl) >= 12 and not anchored:
             for w in lower:
                 if cl in w:
                     return lower[w]
         return None
-    if L.too_loose(target):
-        return None
-    try:
-        rx = re.compile(target.replace("(?i)", ""), re.I if "(?i)" in target else 0)
-    except re.error:
-        return None
+    rx = parts[1]
     for w in words:
         if rx.fullmatch(w):
             return w

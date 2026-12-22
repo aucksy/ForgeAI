@@ -10,8 +10,13 @@ appId: com.mettleup.app
 - launchApp:
     stopApp: false
 # in-view: the Workout tab at its top, where Up next sits (ios-store-a2.yaml left it there).
+# F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
+- scrollUntilVisible:
+    element: 'Up next: Push Day.*|Start empty workout|Train by body part'
+    timeout: 15000
+    optional: true
 - extendedWaitUntil:
-    visible: 'Up next: Push Day.*|Start empty workout'
+    visible: 'Up next: Push Day.*|Start empty workout|Train by body part'
     timeout: 60000
 - runFlow:
     file: sub-find.yaml

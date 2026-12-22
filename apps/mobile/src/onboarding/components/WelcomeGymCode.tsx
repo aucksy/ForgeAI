@@ -154,7 +154,7 @@ export function WelcomeGymCode({ gym, onJoin }: { gym: WaitingGym; onJoin: () =>
       ]);
       if (res && res.ok) answer = res.data;
     } catch (e: unknown) {
-      console.warn('[welcome] gym code check failed; kept for after setup', e);
+      console.warn('[welcome] gym code lookup failed; kept for after setup', e);
     }
     // A check that "Change the code" cancelled leaves the lock to the newer one (release review).
     if (run !== checkRun.current) return false;
@@ -334,9 +334,10 @@ export function WelcomeGymCode({ gym, onJoin }: { gym: WaitingGym; onJoin: () =>
       </View>
 
       <OrangePill
-        label={checking ? 'Checking the code…' : welcomeJoinLabel(gym.gymName)}
+        label={checking ? 'Verifying the code…' : welcomeJoinLabel(gym.gymName)}
         loading={checking}
         onPress={() => void join()}
+        testID="welcome-gym-code-join"
       />
     </View>
   );

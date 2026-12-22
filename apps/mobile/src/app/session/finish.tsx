@@ -13,7 +13,6 @@ import { Pressable, Text, View } from 'react-native';
 
 import {
   askConfirm,
-  Card,
   EmptyState,
   GhostButton,
   HeroCard,
@@ -41,10 +40,14 @@ import { finishAnswer, getSessionSummary, volumeComparison, withoutFirstWorkoutR
 import { workoutMilestone } from '@/tracker/services/milestones';
 import { newBadgeLine } from '@/tracker/engine/badges';
 import { getBadgesEarnedIn } from '@/tracker/services/badgesService';
-import { applyRoutineOffer, takeRoutineOffer } from '@/tracker/services/routineOffer';
+import { applyRoutineOffer, takeRoutineOffer, takeRoutineSave } from '@/tracker/services/routineOffer';
 import { copySoon } from '@/cloud/copySync';
-import { showIfRoutineLimit } from '@/plan/routineLimitPrompt';
-import { SAVE_FIRST_ROUTINE, offersFirstRoutine, routineCount, saveFirstRoutine } from '@/tracker/services/saveFirstRoutine';
+import { isRoutineLimitError } from '@/plan/routineLimit';
+import { updateRoutine } from '@/tracker/db/routineRepo';
+import { RoutineSaveCard, type RoutineCardMode } from '@/tracker/components/RoutineSaveCard';
+import { routineNameForDone } from '@/tracker/services/finishSaveChoice';
+import { firstRoutineInput, offersFirstRoutine, routineCount, routineSaveFailure, saveFirstRoutine } from '@/tracker/services/saveFirstRoutine';
+import { useWorkoutDone } from '@/shop/workoutDone';
 import { workoutText } from '@/tracker/services/shareText';
 import type { SessionSummaryData } from '@/tracker/services/finishSummary';
 import { workoutShareScene } from '@/tracker/share/workoutCard';
@@ -117,9 +120,23 @@ export default function FinishScreen() {
   const [hero, setHero] = useState<Pick<CoachNote, 'hero' | 'exercises' | 'cause' | 'againstId' | 'fair'> | null>(null);
   const [sharing, setSharing] = useState(false);
   const [routineLine, setRoutineLine] = useState<string | null>(null);
-  // Backlog (21 Oct): no routines yet and an empty workout -> one quiet "Save as routine" button.
-  const [offerFirst, setOfferFirst] = useState(false);
+  // F438 part B (tasks 3.2 to 3.4): the routine card. "Save as routine and finish" hands the save here (taken once);
+  // after "Just finish" a member with no own routines is asked "Will you do these exercises again?".
+  const [routineCard, setRoutineCard] = useState<{
+    mode: RoutineCardMode;
+    name: string;
+    routineId: string | null;
+    retry: boolean;
+    fillId: string | null;
+  } | null>(null);
   const savingFirst = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const coachNotesPref = useTrackerPrefs((s) => s.coachNotes);
   // v0.25.1: the body figure chosen in Profile.
   const figure = useTrackerPrefs((s) => s.bodyFigure);
@@ -160,39 +177,79 @@ export default function FinishScreen() {
     };
   }, [id]);
 
+  // onboarding-signup-fixes D7 (F423): leaving the summary of a saved workout tells the gym logo offer to look again.
+  const hadWorkout = useRef(false);
   useEffect(() => {
-    if (!data) return;
-    let alive = true;
-    routineCount()
-      .then((n) => alive && setOfferFirst(offersFirstRoutine(data, n)))
-      .catch((e: unknown) => console.warn('[finish] could not count routines', e));
-    return () => {
-      alive = false;
-    };
+    if (data != null) hadWorkout.current = true;
   }, [data]);
+  useEffect(
+    () => () => {
+      if (hadWorkout.current) useWorkoutDone.getState().bump();
+    },
+    [],
+  );
 
   // #50: the finished workout is copied to the member's MettleUp account when signed in (a no-op otherwise).
   // R-320: that account is the one backup; the automatic Google Drive backup after each workout is gone.
+  // F438 part B dropped this by mistake (found by the 1b chat, 18 Dec 2026); f438FinishCopy.test.ts keeps it.
   useEffect(() => {
     if (data) copySoon('finished a workout', 1500);
   }, [data]);
 
-  const onSaveFirst = () => {
+  // Make the routine from this workout (the held save, the ask card's "Save as routine", "Try again"). The save runs
+  // even when the screen closes meanwhile; only the card's update waits for the screen.
+  const runSave = (name: string, fillId: string | null, showBusy: boolean) => {
     if (!data || savingFirst.current) return;
     savingFirst.current = true;
-    saveFirstRoutine(data).then(
-      () => {
-        setOfferFirst(false);
-        setRoutineLine(SAVE_FIRST_ROUTINE.saved);
+    const used = name.trim() ? name.trim() : firstRoutineInput(data).name;
+    if (showBusy) setRoutineCard((c) => ({ mode: 'saving', name, routineId: null, retry: false, fillId: c?.fillId ?? null }));
+    saveFirstRoutine(data, used, fillId ?? undefined).then(
+      (routineId) => {
+        savingFirst.current = false;
+        copySoon('saved a routine', 1500);
+        if (mounted.current) setRoutineCard({ mode: 'saved', name: used, routineId, retry: false, fillId: null });
       },
       (e: unknown) => {
         savingFirst.current = false;
-        // R-721: Basic keeps up to 4 routines of the member's own: the pop-up says so (nothing failed).
-        if (showIfRoutineLimit(e, () => router.push('/plus'))) return;
-        console.warn('[finish] could not save the routine', e);
-        setRoutineLine(SAVE_FIRST_ROUTINE.failed);
+        // R-721: the limit reached at the same moment shows the failed line only (no pop-up, no "Try again").
+        if (!isRoutineLimitError(e)) console.warn('[finish] could not save the routine', e);
+        const f = routineSaveFailure(e);
+        if (mounted.current) setRoutineCard({ mode: 'failed', name: used, routineId: null, retry: f.retry, fillId: f.fillId });
       },
     );
+  };
+
+  useEffect(() => {
+    if (!data || !id) return;
+    void (async () => {
+      const held = await takeRoutineSave(id);
+      if (held) {
+        runSave(held.name, null, false);
+        return;
+      }
+      if (!offersFirstRoutine(data, await routineCount())) return;
+      const ids = data.session.exercises.map((g) => g.exercise.id);
+      const name = await routineNameForDone(ids, data.session.title, data.session.startedAt).catch((e: unknown) => {
+        console.warn('[finish] could not name the routine', e);
+        return firstRoutineInput(data).name;
+      });
+      if (mounted.current) setRoutineCard({ mode: 'ask', name, routineId: null, retry: false, fillId: null });
+    })().catch((e: unknown) => console.warn('[finish] could not offer the routine', e));
+    // runSave reads `data` from this render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, id]);
+
+  // "Rename" on the saved card: the routine only (the workout keeps its name).
+  const renameRoutine = async (name: string): Promise<void> => {
+    const routineId = routineCard?.routineId;
+    if (!routineId) return;
+    try {
+      await updateRoutine(routineId, { name });
+    } catch (e) {
+      console.warn('[finish] could not rename the routine', e);
+      throw e;
+    }
+    if (mounted.current) setRoutineCard((c) => (c ? { ...c, name } : c));
   };
 
   // LW-11: "Update routine?" — asked here, once the summary is on screen (taken once per workout).
@@ -283,8 +340,8 @@ export default function FinishScreen() {
         </View>
       ) : data ? (
         <View style={{ gap: space.lg }}>
-          {/* R-147: kg lifted today against last time, the screen's headline. */}
-          {hero?.hero ? <KgHeroCard hero={hero.hero} exercises={heroCompared ? hero.exercises : undefined} cause={hero.cause} onOpenLast={openLast} /> : null}
+          {/* R-147: kg lifted against the previous workout, the screen's headline. F438 (owner yes 19 Dec 2026, R-1103
+              #10/#11, "every workout"): it now sits INSIDE the orange card below, so the kg shows once. */}
           {/* R-726 (F287): after a clearly lighter day, compared fairly, one steady card; with the sleep link on, last night's sleep under it. */}
           {hero?.hero ? (
             <ShortDayLine
@@ -321,11 +378,14 @@ export default function FinishScreen() {
                   {badgeLine}
                 </Text>
               ) : null}
+              {/* F438 (owner yes 19 Dec 2026, board H53MTK8VaJbFKM5rvsyGa6): the kg, its line, the previous workout and
+                  "See each exercise" inside the orange card, above time and sets. */}
+              {hero?.hero ? <KgHeroCard onEmber hero={hero.hero} exercises={heroCompared ? hero.exercises : undefined} cause={hero.cause} onOpenLast={openLast} /> : null}
               {/* UAT A-07 (30 Oct 2026): faded brown on orange was hard to read in sunlight; full strength now. */}
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.onEmber }}>
-                {finishAnswer(withoutFirstWorkoutRecords(data, milestone))}
+                {finishAnswer(withoutFirstWorkoutRecords(data, milestone), { kgShown: hero?.hero != null })}
               </Text>
-              {comparison ? (
+              {comparison && !hero?.hero ? (
                 <Text style={{ fontFamily: type.bodyMedium, fontSize: type.size.caption, color: color.onEmber, marginTop: 2 }}>
                   That's about {comparison}.
                 </Text>
@@ -347,11 +407,18 @@ export default function FinishScreen() {
             <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary }}>{routineLine}</Text>
           ) : null}
 
-          {offerFirst ? (
-            <Card style={{ gap: space.sm }}>
-              <Text style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary }}>{SAVE_FIRST_ROUTINE.line}</Text>
-              <GhostButton label={SAVE_FIRST_ROUTINE.button} icon="plus" onPress={onSaveFirst} />
-            </Card>
+          {routineCard ? (
+            <RoutineSaveCard
+              mode={routineCard.mode}
+              name={routineCard.name}
+              exercises={data.session.exercises.map((g) => g.exercise.name)}
+              canRetry={routineCard.retry}
+              onNameChange={(name) => setRoutineCard((c) => (c ? { ...c, name } : c))}
+              onSave={() => runSave(routineCard.name, null, true)}
+              onNotNow={() => setRoutineCard(null)}
+              onRetry={() => runSave(routineCard.name, routineCard.fillId, false)}
+              onRename={renameRoutine}
+            />
           ) : null}
 
           {/* 15 Oct 2026: photos on this workout (private, on this phone). */}

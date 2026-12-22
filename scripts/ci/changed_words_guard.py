@@ -435,9 +435,14 @@ def stale_hits(old_words: list[str], removed_code: str, tests: dict[str, str], c
                     # Only PART of an old text: a tiny piece (". Start", "Next") is common words, not proof the
                     # check wants the old text; it counts at MIN_CODE_PIN characters or two words.
                     part_ok = len(n) >= MIN_CODE_PIN or len(re.findall(r"[a-z]{2,}", n)) >= 2
-                    hit = next((o for o, on in olds if n in on and (n == on or part_ok) and gone(on)), None)
+                    # R-1099 (1b, 18 Dec 2026): ONE word the app still has, or a lone number with a unit ("60 kg x 7"),
+                    # proves nothing about a removed sentence that holds it.
+                    one_ok = len(re.findall(r"[a-z]+", n)) > 1 or (gone(n) and re.search(r"[a-z]{4,}", n))
+                    hit = next((o for o, on in olds if n in on and (n == on or part_ok) and one_ok and gone(on)), None)
                 else:
-                    hit = next((o for o, on in olds if on in n and gone(on)), None)
+                    # A removed number with a unit ("1,500 kg", "60 kg × 9") inside a longer check is run-time data
+                    # the check computes, not the removed words: old text needs a word of 4+ letters here.
+                    hit = next((o for o, on in olds if on in n and gone(on) and re.search(r"[a-z]{4,}", on)), None)
                 # A piece of a regex touches removed words: the WHOLE regex decides (its short piece may still be
                 # in the app elsewhere while the regex matches nothing the app says now). Plain text: the text.
                 if hit is not None and not gone(n) and (rx is None or alive(rx)):

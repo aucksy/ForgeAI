@@ -1,17 +1,15 @@
 /**
- * F67: the Workout tab's one-time "MettleUp works on your watch too" card (tracker/services/watchInstall.ts).
- * After the member's first finished workout, with a Wear OS watch connected that lacks the MettleUp
- * watch app. "Install on watch" opens the watch's Play Store on MettleUp; "Not now" hides it for good.
+ * F67: the Workout tab's one-time watch card (tracker/services/watchInstall.ts), drawn by WatchOfferCard (F446,
+ * "design B, short"). After the member's first finished workout, with a Wear OS watch connected that lacks the
+ * MettleUp watch app. "Install MettleUp on your watch" opens the watch's Play Store on MettleUp; "Not now", or
+ * "Got it" after a tap, hides it for good.
  * No watch (or Wear OS cannot say), no card.
  */
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
 
-import { Card } from '@/components/ui';
-import { color, space, type } from '@/theme/tokens';
+import { WatchOfferCard } from '@/components/WatchOfferCard';
 import {
-  WATCH_WORDS,
   installNote,
   installOnWatch,
   markWatchCardDone,
@@ -75,30 +73,5 @@ export function WatchInstallCard({ hidden = false, onWant, onDone, hasWorkouts, 
     onDone?.();
     markWatchCardDone().catch((e: unknown) => console.warn('[watch install] could not save Not now', e));
   };
-  const link = { minHeight: 48, minWidth: 48, justifyContent: 'center' as const };
-  return (
-    <Card style={{ gap: space.xs }}>
-      <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
-        {WATCH_WORDS.cardTitle}
-      </Text>
-      <Text
-        accessibilityLiveRegion="polite"
-        style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 19, color: color.inkSecondary }}
-      >
-        {busy ? WATCH_WORDS.opening : (note ?? WATCH_WORDS.cardBody)}
-      </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl }}>
-        {note == null ? (
-          <Pressable onPress={install} disabled={busy} accessibilityRole="button" accessibilityState={{ busy }} style={link} testID="watch-install-card-install">
-            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{WATCH_WORDS.install}</Text>
-          </Pressable>
-        ) : null}
-        <Pressable onPress={close} accessibilityRole="button" style={link} testID="watch-install-card-close">
-          <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: note == null ? color.inkSecondary : color.accent }}>
-            {note == null ? WATCH_WORDS.notNow : WATCH_WORDS.gotIt}
-          </Text>
-        </Pressable>
-      </View>
-    </Card>
-  );
+  return <WatchOfferCard busy={busy} note={note} onInstall={install} onClose={close} />;
 }

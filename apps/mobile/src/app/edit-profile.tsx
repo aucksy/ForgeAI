@@ -372,6 +372,7 @@ export default function EditProfileScreen() {
                 maxLength={NAME_MAX + 10}
                 autoCapitalize="words"
                 autoComplete="name"
+                textContentType="name"
                 accessibilityLabel="Name"
                 style={inputStyle()}
                 placeholderTextColor={color.inkFaint}

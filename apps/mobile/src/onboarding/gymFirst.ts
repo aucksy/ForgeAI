@@ -74,11 +74,11 @@ export const GYM_FIRST_WORDS = {
   numberLabel: 'Phone number',
   verifyButton: 'Verify with WhatsApp',
   verifyLater: 'Verify later',
-  checking: 'Checking your number…',
+  checking: 'Verifying your number…',
   // R-917 words pass (6 Dec 2026): the gym is known here, so not Find my gym's "We look for your gym".
-  verifyWaitingBody: 'After you send the WhatsApp message, come back here. We check your number as soon as the message arrives.',
+  verifyWaitingBody: 'After you send the WhatsApp message, come back here. We verify your number as soon as the message arrives.',
   opening: (gym: string) => `Opening ${gym}…`,
-  verifyError: 'We could not check your number. Please try again.',
+  verifyError: 'We could not verify your number. Please try again.',
   // R-972: the phone refused to save the running check, so WhatsApp did not open by itself.
   saveFailed: 'Your phone could not save this step. Keep MettleUp open, then tap Open WhatsApp and send the message.',
   // Owner's yes, 19:10 IST ("ship exactly as drafted"; design note section 14, Gemini-checked 5 Dec).
@@ -172,4 +172,23 @@ export function parseCheck(raw: string | null, code: string, nowMs: number): Sav
     // quiet: a damaged record is the same as none (the verify form shows)
     return null;
   }
+}
+
+/**
+ * R-1081 F421 (design D6, review B1): follows the sign-in with the WhatsApp proof. `onFail` runs when the sign-in
+ * itself ends in failure (an error answer, or it throws), whenever that happens (also after the 20-second cap: the
+ * sign-in keeps going). A slow sign-in that ends well never calls it. The returned promise never rejects. PURE.
+ */
+export function watchProofSignIn(signIn: Promise<{ kind: string; words?: string }>, onFail: () => void): Promise<void> {
+  return signIn.then(
+    (r) => {
+      if (r.kind !== 'error') return;
+      console.warn('[gym-first] the sign-in with the gym proof did not go through', r.words);
+      onFail();
+    },
+    (e: unknown) => {
+      console.warn('[gym-first] the sign-in with the gym proof failed', e);
+      onFail();
+    },
+  );
 }

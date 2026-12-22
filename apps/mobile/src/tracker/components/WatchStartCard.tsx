@@ -1,18 +1,17 @@
 /**
  * R-248: the one-time "Install MettleUp on your watch" card at the top of the workout screen, the first
  * time the member STARTS a workout with a Wear OS watch connected that lacks the MettleUp watch app
- * (rule: tracker/services/watchInstall.ts watchStartCardShows). Slim, so it never stands between the
- * member and the first set. "Install on watch" opens the watch's Play Store on MettleUp; "Not now"
- * closes it. It is marked shown the moment it appears: it never comes back on a later start.
+ * (rule: tracker/services/watchInstall.ts watchStartCardShows). F446: drawn by WatchOfferCard ("design B,
+ * short"); the first set row still shows without a scroll at 360 dp. "Install MettleUp on your watch" opens the
+ * watch's Play Store on MettleUp; "Not now" (or "Got it" after a tap) closes it. It is marked shown the moment it
+ * appears: it never comes back on a later start.
  */
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
 
+import { WatchOfferCard } from '@/components/WatchOfferCard';
 import { useOnboarding } from '@/onboarding/store/onboardingStore';
-import { color, radius, space, type } from '@/theme/tokens';
 import { START_WINDOW_MS } from '@/tracker/services/watchOpen';
 import {
-  WATCH_WORDS,
   installNote,
   installOnWatch,
   markStartCardDone,
@@ -67,40 +66,7 @@ export function WatchStartCard({ startedAt, editing }: WatchStartCardProps) {
       .then((r) => setNote(installNote(r)))
       .finally(() => setBusy(false));
   };
+  // "Not now" or "Got it": closed at once; the start mark was stored when the card first showed.
   const close = () => setShows(false);
-  const link = { minHeight: 48, minWidth: 48, justifyContent: 'center' as const };
-  return (
-    <View
-      style={{
-        paddingHorizontal: space.md,
-        paddingTop: space.sm,
-        borderRadius: radius.md,
-        backgroundColor: color.surfaceRaised,
-        borderWidth: 1,
-        borderColor: color.border,
-      }}
-    >
-      <Text accessibilityRole="header" style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink }}>
-        {WATCH_WORDS.startTitle}
-      </Text>
-      <Text
-        accessibilityLiveRegion="polite"
-        style={{ fontFamily: type.body, fontSize: type.size.sub, lineHeight: 19, color: color.inkSecondary, marginTop: 2 }}
-      >
-        {busy ? WATCH_WORDS.opening : (note ?? WATCH_WORDS.startBody)}
-      </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl }}>
-        {note == null ? (
-          <Pressable onPress={install} disabled={busy} accessibilityRole="button" accessibilityState={{ busy }} style={link} testID="watch-start-card-install">
-            <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{WATCH_WORDS.install}</Text>
-          </Pressable>
-        ) : null}
-        <Pressable onPress={close} accessibilityRole="button" style={link} testID="watch-start-card-close">
-          <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: note == null ? color.inkSecondary : color.accent }}>
-            {note == null ? WATCH_WORDS.notNow : WATCH_WORDS.gotIt}
-          </Text>
-        </Pressable>
-      </View>
-    </View>
-  );
+  return <WatchOfferCard busy={busy} note={note} onInstall={install} onClose={close} />;
 }

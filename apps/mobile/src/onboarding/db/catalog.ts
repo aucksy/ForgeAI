@@ -22,6 +22,8 @@ import { CATALOG } from '@/tracker/catalog/exerciseCatalog';
 
 type SqlValue = string | number | null;
 type TxLike = Pick<SQLiteDatabase, 'runAsync'>;
+/** R-1103 #2: what the empty-library fill needs (a count read, then the inserts). */
+type FillDb = Pick<SQLiteDatabase, 'runAsync' | 'getFirstAsync'>;
 
 export const EXERCISE_COLUMNS = [
   'id',
@@ -66,4 +68,16 @@ export async function insertExerciseCatalog(tx: TxLike): Promise<number> {
     );
   }
   return rows.length;
+}
+
+/**
+ * R-1103 #2 (owner, 19 Dec 2026: "there are no exercises to be found to add"): every exercise picker reads the
+ * exercises table, and only the end of onboarding fills it. A member who reaches the app with an EMPTY table (a way
+ * in that skips that step) gets the whole bundled library here, at app start. Additive: a table with any row is left
+ * alone (the catalog sync links and tops it up). Returns how many rows went in (0 = nothing to do).
+ */
+export async function fillEmptyExerciseLibrary(db: FillDb): Promise<number> {
+  const have = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM exercises');
+  if ((have?.n ?? 0) > 0) return 0;
+  return insertExerciseCatalog(db);
 }

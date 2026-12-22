@@ -256,9 +256,11 @@ features:
     blocking: false
     covers:
       files: [src/app/session/active.tsx, src/app/plan/build.tsx, src/app/routines/first.tsx,
-              src/onboarding/components/IntroSlides.tsx, src/onboarding/components/WelcomeScreen.tsx,
+              src/onboarding/components/WelcomeScreen.tsx,
               src/components/settings/SettingsPage.tsx, src/app/terms-changed.tsx,
-              src/app/find-gym.tsx, src/shop/InviteScreen.tsx]
+              src/app/find-gym.tsx, src/shop/InviteScreen.tsx, src/app/verify-gym.tsx]
+      # R-1082 (1b, F426, 18 Dec 2026): on the Verify screen, Android Back on "Your number is not on the list" goes to
+      # the number step (backToNumber) instead of leaving; iPhone has no Back key and its header arrow does the same.
       # R-1059 (review fix B1, 15 Dec 2026): the gym invite join screen holds Back the same way while the number is
       # being verified: Android Back is held and iPhone's edge swipe is off (gestureEnabled), on again after it.
       # R-1060: Find my gym is shared code on both phones; while the number is being verified, Android Back is held

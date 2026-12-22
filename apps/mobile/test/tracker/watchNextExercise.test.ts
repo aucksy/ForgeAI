@@ -38,14 +38,14 @@ describe('R-355: during a rest the watch names the exercise of the NEXT set', ()
   it('between two sets of one exercise: the same exercise, its next set', () => {
     const a = ex('a', 'Bench Press', [done('a1', 10), set('a2'), set('a3')], { previousSets: [prev(55, 8), prev(57.5, 8), prev(57.5, 7)] });
     const b = ex('b', 'Barbell Row', [set('b1'), set('b2'), set('b3')]);
-    expect(watchDuringRest({ exercises: [a, b] })).toEqual({ name: 'Bench Press', set: 'Set 2 of 3', last: '57.5 kg × 8', goal: '60 kg × 8', text: 'Set 2 of 3 · 60 kg × 8' });
+    expect(watchDuringRest({ exercises: [a, b] })).toEqual({ name: 'Bench Press', set: 'Set 2 of 3', last: '57.5 kg × 8', goal: '60 kg × 8', text: 'Set 2 of 3 · 60 kg × 8' }); // a sample set, not app text (old words on purpose)
   });
 
   it('the reported case: after the LAST set of exercise A the watch names exercise B, set 1', () => {
     const a = ex('a', 'Bench Press', [done('a1', 10), done('a2', 20), done('a3', 30)]);
     const b = ex('b', 'Barbell Row', [set('b1'), set('b2'), set('b3')], { previousSets: [prev(50, 10)] });
     const sent = watchDuringRest({ exercises: [a, b] });
-    expect(sent).toEqual({ name: 'Barbell Row', set: 'Set 1 of 3', last: '50 kg × 10', goal: '60 kg × 8', text: 'Set 1 of 3 · 60 kg × 8' });
+    expect(sent).toEqual({ name: 'Barbell Row', set: 'Set 1 of 3', last: '50 kg × 10', goal: '60 kg × 8', text: 'Set 1 of 3 · 60 kg × 8' }); // a sample set, not app text (old words on purpose)
     // Never the exercise just finished, never an empty set line (no set line = no name on the watch).
     expect(sent.name).not.toBe('Bench Press');
     // The rest card's own words (its Done) name the same row.

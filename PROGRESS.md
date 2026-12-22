@@ -10,6 +10,36 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - iPhone set tick that did not take (20 Dec), CLEARED, verdict CLOUD (TF-104 family): in run 50267464113 the simulator's test touch screen was removed mid-tap (backboardd 10:52:43.340 "cancel -- digitizer did disappear", testmanagerd "service canceled"), so the app got a cancelled touch, not a tap; a real finger never does this. Re-run of ios-rest-alert on main 3 times, all parts green on the big iPhone (runs 50589605346, 50589613968, 50589618818). The small iPhone does not run this flow in ios.yml, so it was not tried there.
 - iPhone keyboard with no Done bar (20 Dec), CLEARED as a test fault, verdict WRONG_TEST (TF-183, run 50579614474, f438b-routine): the app never draws a Done bar on set number boxes; the "Done" in step-272 sits in the keyboard's own window with no app id (drawn by iOS, shown only sometimes). The red came from tapping "Finish workout" at a spot hidden above the keyboard (step-833: laid out at y 570-626, list cut at about 533, keyboard from 638), so the tap hit empty space. Flow fix already on lab/f438-routines-first (58bdc4ea6). Open for the product chat, not a blocker: on iPhone the set number pad has no Done key, so after a tick the keyboard stays until the member taps a blank spot.
 
+### Next phone release after 0.85.0 (What's new draft; nothing tagged)
+- R-1082/R-1099 1b desk-adds-missing-member (openspec/changes/desk-adds-missing-member, F445, task 7.12): after a
+  verify the app opens on the Workout tab with "Your {gym} membership is verified." (Android and iPhone).
+  What's new draft (member-words): 'After you verify your gym membership, the app now opens on the Workout tab, ready for your workout.'
+
+### F438 part A (pick-exercises-by-body-part), on preview/pick-exercises-by-body-part, NOT on main yet
+- F438 A MEMBER APP: the Workout tab asks "Which body parts do you want to train?" (6 picture tiles in the gym's colour,
+  "Next", "Start empty workout" link); "Pick exercises" lists the most common exercises first with pictures and
+  starts the workout with 3 sets each; members who start 2 of their previous 3 workouts from a routine, follow a plan
+  or have a trainer plan keep "Up next" on top with the slim row "Pick body parts for a different workout"; a first
+  workout ever shows "Do your set, then tap this box."; the remembered empty workout's line reads "We added the
+  exercises you did on <day>.". Android and iPhone (one code base). "Create “<name>”" on "Pick exercises" opens the
+  new-exercise form after "Resume workout" too (it adds to the open workout; build fix 18 Dec, pickSafeCreate).
+  With no pick, the Pick screen's button reads "Start workout", greyed out and off, like the card's "Next" (his
+  "Yes, same fix", 18 Dec; was "Pick exercises to start"). Built on the laptop, in the next batch push.
+  Preview app built 18 Dec (run 50278083057). Waits for: his "looks good", land/, CI, UAT, verify.
+  What's new draft (task 7.3, his pick at release): "Pick body parts on the Workout tab, then tap the exercises you
+  want. Common ones come first, with pictures." (107 characters; in whatsNew.ts as the DRAFT entry 0.86.0, hidden
+  until app.json reaches that version; the Gemini style pass is still owed, the main chat sends the final words).
+- F438 B MEMBER APP (first-workout-to-routine, on preview/pick-exercises-by-body-part with part A): a workout not
+  started from a routine, with a new set of exercises and fewer than 4 own routines, gets "Save as routine and finish"
+  and "Just finish" on the Finish sheet (name box: the body parts, "Chest & Arms"); the summary shows "Saved as a
+  routine" with "Rename", or after "Just finish" with no own routines "Will you do these exercises again?"; the
+  Routines section says "You did these exercises on <day>." until the routine is started once, and a member with no
+  own routines sees "<Weekday>’s workout" with "Do it again" / "Save as routine"; the "Make your first routine" card
+  is no longer drawn (his pick A, 18 Dec). Android and iPhone. 39 flow taps accept "Just finish"
+  (scripts/qa/f438_finish_taps.py). Built on the laptop, in the next Preview batch. Waits for: UAT flows (tasks 6.x),
+  preview, his "looks good", land/, CI, verify. What's new draft: "When you finish a workout, you can save it as a
+  routine. Next time, start the same exercises in one tap."
+
 ### 0.79.0, phone + watch (APPROVED: his "release", 15 Nov 2026 ~22:20 IST, R-592; 16 Nov: "Take best decisions
 yourself to release whatever is pending", R-594b). What's new written (apps/mobile/src/lib/whatsNew.ts, entry 0.79.0
 dated 16 Nov, 6 lines, 493 of 500 Play characters, R-597); the release commit only sets app.json to 0.79.0.

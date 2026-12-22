@@ -50,6 +50,7 @@ describe('R-1060 remembered gym (D1, G4)', () => {
       title: 'Join Crispy Curves',
       body: 'Verify your number with WhatsApp to join Crispy Curves.',
       button: 'Verify with WhatsApp',
+      otherGym: 'Join a different gym',
     });
     expect(call(m, 'pendingGymPath', { joinCode: 'CC12AB' })).toBe('/j/CC12AB?from=door');
     expect(typeof m.savePendingGym).toBe('function');
@@ -199,13 +200,13 @@ describe('R-1060 Find my gym (verify, find mode), both phones', () => {
 });
 
 describe('R-1060 no Connect your gym page (G46, G49, D16)', () => {
-  it('Start training with no gym lands on the Gym tab door; with a gym, the Workout tab', async () => {
+  it('Start training lands on the Workout tab, with or without a gym (R-1103 #1 replaces D16\'s Gym tab door)', async () => {
     const m = await load('@/onboarding/connectGym');
-    expect(call(m, 'afterSetupPath', { inGym: false })).toBe('/shop');
+    expect(call(m, 'afterSetupPath', { inGym: false })).toBe('/workout');
     expect(call(m, 'afterSetupPath', { inGym: true })).toBe('/workout');
     // U-M2: a "From Hevy / Strong" pick at the welcome keeps her on the Workout tab, where its import opens.
     expect(call(m, 'afterSetupPath', { inGym: false, importing: true })).toBe('/workout');
-    expect(call(m, 'afterSetupPath', { inGym: false, importing: false })).toBe('/shop');
+    expect(call(m, 'afterSetupPath', { inGym: false, importing: false })).toBe('/workout');
     expect(call(m, 'findGymPath')).toBe('/find-gym');
     expect(call(m, 'findGymPath', 'iphonecode')).toBe('/find-gym?from=iphonecode');
   });

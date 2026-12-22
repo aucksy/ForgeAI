@@ -4,7 +4,10 @@
 #  1. a branded gym's opening, now "Welcome to <gym>" and held ~1.8 s longer (testID brand-opening),
 #     is waited out (it covers the screen and eats taps);
 #  2. the home-screen icon pop-up ("Put <gym> on your home screen", once per gym, only when the gym
-#     has a logo and the phone can pin shortcuts) is closed with "Not now". NEVER "Add to home
+#     has a logo and the phone can pin shortcuts) is closed with "Not now". onboarding-signup-fixes D7 (F423):
+#     it no longer comes right after a join (only after the first workout finished since this phone first saw
+#     that gym link, e.g. a re-join of a gym after a workout), so here it is normally absent; brand-welcome.yaml
+#     asserts it is absent after a fresh join. NEVER "Add to home
 #     screen": Android's own question would come up over the app;
 #  3. the app is on the Workout tab (a join lands there, as if the app started again in the gym's look).
 # No `env:` here (trap 22).
@@ -20,7 +23,7 @@ appId: com.mettleup.app
     notVisible:
       id: "brand-opening"
     timeout: 15000
-# The pop-up comes ~0.5 s after the opening has gone (shop/GymIconOffer.tsx). No logo: none comes.
+# When it comes, it is ~0.5 s after the opening has gone (shop/GymIconOffer.tsx). No logo: none comes.
 - extendedWaitUntil:
     visible: "Put .* on your home screen"
     timeout: 5000
@@ -64,23 +67,30 @@ appId: com.mettleup.app
 # not the tab. A gym message that arrives right after the join shows its heads-up banner over that title, so the tap
 # opened the notification (R-583: it now opens the gym's Messages page, as it should) and the check below failed.
 # A join already lands on the Workout tab: wait for it first and tap the tab only when it is not there.
+# F438 lab (owner whole run 50686836291, inv-c): a scroll here ran on the Gym tab when a join landed there, and the
+# Gym tab kept that scroll, so later checks missed "Your gym: ...". Only the scroll after the tab tap (below) stays.
 - extendedWaitUntil:
-    visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
+    visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part"
     timeout: 10000
     optional: true
 - runFlow:
     when:
-      notVisible: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
+      notVisible: "Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part"
     commands:
       - tapOn:
           text: "^Workout$"
           index: 0
           optional: true
+# F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
+- scrollUntilVisible:
+    element: "Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part"
+    timeout: 15000
+    optional: true
 - extendedWaitUntil:
-    visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
+    visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part"
     timeout: 30000
     optional: true  # then sub-see
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: 'Up next: .*|Done: .*|Workout in progress|Start empty workout'
+      FIND: 'Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part'

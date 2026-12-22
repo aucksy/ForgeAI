@@ -1,6 +1,7 @@
 # Sub-flow of uat-rel-r1023-a-join.yaml (R-1023 with the made-up answer "not on the list"): the Quiet list's join
 # was checked and the gym joined with the checked number, then R-950's card "Your number is not on the list" under
-# "Join <gym>" ("Become a member", the QA stand-in desk's "Call the front desk", "Skip for now").
+# "Join <gym>" ("Become a member", 1b: "Ask the desk to add me" for an adult, "Skip for now"). NEGATIVE (1b): no
+# "Call/Contact the front desk" for an adult (under 18 only now).
 # NEGATIVE: no "Verify later"; no "Skip backup?" (the member is signed in). "Skip for now" -> (R-1059 B1) the Gym tab,
 # no setup questions. Called with TGYM and SHOT from the caller.
 # uat-rel-r917-not-on-list.yaml is not reused: its "Change" step expects the old R-917 form.
@@ -26,7 +27,18 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see-id.yaml
     env:
-      FIND: "verify-membership-desk"
+      FIND: "verify-membership-ask-desk"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Ask the desk to add me$"
+# in-view: the ask button sits right here, where the desk button was
+- assertNotVisible:
+    id: "verify-membership-desk"
+# in-view: the ask button sits right here, where the desk button was
+- assertNotVisible: "^Call the front desk$"
+# in-view: the ask button sits right here, where the desk button was
+- assertNotVisible: "^Contact the front desk$"
 - runFlow:
     file: sub-see.yaml
     env:
@@ -41,8 +53,8 @@ appId: com.mettleup.app
       FIND: "verify-membership-skip"
 - tapOn:
     id: verify-membership-skip
-# R-1059 (B1): the made-up proof joined, so "Skip for now" opens the app on the Gym tab: no setup questions, no
-# "Skip backup?" (signed in), no name box.
+# R-1059 (B1), changed by R-1103 #9: the made-up proof joined, so "Skip for now" opens the app on the Workout tab (no
+# setup questions, no "Skip backup?", no name box, no verify ask); the Gym tab then shows the gym.
 - extendedWaitUntil:
     notVisible:
       id: verify-membership
@@ -58,6 +70,16 @@ appId: com.mettleup.app
       - tapOn:
           text: "^Not now$"
           index: 0
+# removed-check: an in-view wait here; F438's "Train by body part" card pushes these lines below the screen
+# edge on his phone settings (lab round 2, run 50466841192), so the shared look scrolls to them.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
+- assertNotVisible: "Verify with WhatsApp"
+- tapOn:
+    text: "^Gym$"
+    index: 0
 - runFlow:
     file: sub-see.yaml
     env:

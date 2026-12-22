@@ -48,11 +48,15 @@ describe('R-580: every phone box uses the rule and has no length limit', () => {
   const INDIA_ONLY = ['onboarding/components/WelcomePhone.tsx', 'app/find-gym.tsx', 'shop/CheckInScreen.tsx', 'shop/StaffDoorCard.tsx', 'components/settings/PhoneBackup.tsx', 'shop/VerifyMembership.tsx', 'onboarding/components/JoinQuiet.tsx'];
   const ANY_COUNTRY = ['onboarding/components/WelcomeScreen.tsx', 'components/settings/ProfileCard.tsx'];
 
-  /** The text of each phone box: from its keyboardType back to the TextInput that holds it. */
+  // R-1081 F427 (design D8): a phone box's keyboard and autofill hints come from one helper, phoneBoxProps()
+  // (src/components/phoneBox.ts, keyboardType phone-pad), so the box is found by that call.
+  const MARK = 'phoneBoxProps()';
+
+  /** The text of each phone box: from its phoneBoxProps() back to the TextInput that holds it. */
   function phoneBoxes(file: string): string[] {
     const text = src(file);
     const out: string[] = [];
-    let at = text.indexOf('phone-pad');
+    let at = text.indexOf(MARK);
     while (at >= 0) {
       const tag = text.lastIndexOf('<TextInput', at);
       const helper = text.lastIndexOf("box('phone'", at);
@@ -60,7 +64,7 @@ describe('R-580: every phone box uses the rule and has no length limit', () => {
       const end = start === tag ? text.indexOf('/>', at) : text.indexOf('})', at);
       expect(start, file).toBeGreaterThanOrEqual(0);
       out.push(text.slice(start, end));
-      at = text.indexOf('phone-pad', at + 1);
+      at = text.indexOf(MARK, at + 1);
     }
     return out;
   }
@@ -71,7 +75,7 @@ describe('R-580: every phone box uses the rule and has no length limit', () => {
     for (const box of boxes) {
       expect(box).toContain('mobileInput(');
       expect(box).not.toMatch(/maxLength(=\{|:\s*\d)/);
-      expect(box).toContain('textContentType="telephoneNumber"');
+      expect(box).not.toContain('textContentType=');
     }
   });
 
@@ -88,8 +92,10 @@ describe('R-580: every phone box uses the rule and has no length limit', () => {
     const root = resolve(__dirname, '../../src');
     const found = (readdirSync(root, { recursive: true }) as string[])
       .map((f) => f.split('\\').join('/'))
-      .filter((f) => /\.tsx?$/.test(f) && readFileSync(resolve(root, f), 'utf8').includes('phone-pad'))
-      .sort();
-    expect(found).toEqual([...INDIA_ONLY, ...ANY_COUNTRY].sort());
+      .filter((f) => /\.tsx?$/.test(f) && f !== 'components/phoneBox.ts');
+    const uses = found.filter((f) => readFileSync(resolve(root, f), 'utf8').includes(MARK)).sort();
+    expect(uses).toEqual([...INDIA_ONLY, ...ANY_COUNTRY].sort());
+    // A box that sets phone-pad itself skips the shared hints (R-1081 F427).
+    expect(found.filter((f) => readFileSync(resolve(root, f), 'utf8').includes('phone-pad'))).toEqual([]);
   });
 });

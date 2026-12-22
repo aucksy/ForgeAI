@@ -20,6 +20,7 @@ import { checkProblemWords, firstNameOf, mobile10, stateWords, whatsAppLink, typ
 import { checkStatus, startCheck } from '@/shop/findGymApi';
 import { useAccount } from '@/store/accountStore';
 import { color, radius, space, type } from '@/theme/tokens';
+import { phoneBoxProps } from '@/components/phoneBox';
 
 const POLL_MS = 3000;
 
@@ -61,7 +62,7 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
         return setError(checkProblemWords(r.problem));
       }
       setStart(r.start);
-      openWhatsApp(r.start);
+      openWa(r.start);
     } finally {
       setStarting(false);
     }
@@ -70,7 +71,13 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
 
   // R-658: back from WhatsApp, "Checking your number…" at once; after 20 s with nothing, "not got it yet".
   const [noAnswer, setNoAnswer] = useState(false);
-  const phase = useWaCheckPhase(start !== null, error !== null);
+  // R-1081 F422: when this screen last opened WhatsApp ("Opening WhatsApp…" until the app leaves, at most 4 s).
+  const [openedAt, setOpenedAt] = useState<number | null>(null);
+  const openWa = (s: CheckStart): void => {
+    setOpenedAt(Date.now());
+    openWhatsApp(s);
+  };
+  const phase = useWaCheckPhase(start !== null, error !== null, openedAt);
 
   // Waiting for the member's message: ask every few seconds while the app is open, and at once when it comes back.
   useEffect(() => {
@@ -130,7 +137,7 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
         busyLine={busy ? PHONE_ACCOUNT_WORDS.saving : null}
         openLabel={SIGN_IN.openWhatsApp}
         startAgainLabel={SIGN_IN.startAgain}
-        onOpen={() => openWhatsApp(start)}
+        onOpen={() => openWa(start)}
         onStartAgain={() => {
           setError(null);
           setStart(null);
@@ -150,9 +157,7 @@ export function PhoneBackup({ before }: { before?: () => Promise<boolean> }) {
           setPhone(mobileInput(phone, t));
           setError(null);
         }}
-        keyboardType="phone-pad"
-        autoComplete="tel-national"
-        textContentType="telephoneNumber"
+        {...phoneBoxProps()}
         placeholder={SIGN_IN.phoneHint}
         placeholderTextColor={color.inkFaint}
         accessibilityLabel={SIGN_IN.phoneLabel}

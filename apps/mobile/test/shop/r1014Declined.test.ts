@@ -119,9 +119,9 @@ describe('R-1014 offline: the kept copy keeps every server field', () => {
 
 describe('R-1014 Your number is not on the list (G6)', () => {
   it('names "Become a member" only when the button shows', () => {
-    expect(notOnListBody({ become: true, desk: 'whatsApp' }, false)).toBe(FRONT_DESK_WORDS.bodyAdult);
-    expect(notOnListBody({ become: false, desk: 'whatsApp' }, false)).toBe('New here? Ask the front desk how to join. Already a member? Ask the desk to add this number.');
-    expect(notOnListBody({ become: false, desk: null }, true)).toBe(FRONT_DESK_WORDS.bodyKid);
+    expect(notOnListBody({ become: true, ask: true, desk: 'whatsApp' }, false)).toBe(FRONT_DESK_WORDS.bodyAdult);
+    expect(notOnListBody({ become: false, ask: true, desk: 'whatsApp' }, false)).toBe('New here? Ask the front desk how to join. Already a member? Ask the desk to add this number.');
+    expect(notOnListBody({ become: false, ask: false, desk: null }, true)).toBe(FRONT_DESK_WORDS.bodyKid);
     expect(read('shop/VerifyMembership.tsx')).toContain('notOnListBody(buttons, under18)');
   });
 });

@@ -33,7 +33,6 @@ import { phoneAfterLookChange } from '@/tracker/phone/phoneSync';
 import { photoBackupAtStart } from '@/tracker/services/photoBackup';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
 import { BootErrorScreen } from '@/onboarding/components/BootErrorScreen';
-import { IntroGate } from '@/onboarding/components/IntroSlides';
 import { WelcomeScreen } from '@/onboarding/components/WelcomeScreen';
 import { RestoreSignIn } from '@/onboarding/components/RestoreSignIn';
 import { gateDue, gatedStatus, type RestoreGateState } from '@/onboarding/restoreGate';
@@ -44,7 +43,7 @@ import { isAccountBuild } from '@/cloud/config';
 import { hasQaGoogleStandIn } from '@/cloud/qaGoogle';
 import { applyQaSignInLink } from '@/onboarding/phoneSignInApi';
 import { keepQaGoogle, qaGoogleFromUrl } from '@/cloud/qaGoogle';
-import { applyQaIntroLink } from '@/onboarding/qaIntro';
+import { applyQaWatchLink } from '@/tracker/services/qaWatch';
 import { useOnboarding, type BootStatus } from '@/onboarding/store/onboardingStore';
 import { refreshGymIfDue, refreshGymNow } from '@/shop/gymActions';
 import { requestGymSection } from '@/shop/gymSectionRequest';
@@ -57,13 +56,15 @@ import { BACK_PICK_PATH, backPickWaiting } from '@/onboarding/backPick';
 import { afterSetupPath, findGymPath, takeIphoneCodeLost, takeWelcomeDone } from '@/onboarding/connectGym';
 import { takeImportChosen } from '@/tracker/services/switcher';
 import { applyProvenPhone, deviceProvenDeps } from '@/onboarding/provenPhone';
+import { applyGymName, deviceGymNameDeps } from '@/onboarding/gymNameFill';
 import { hasQaPlanStandIn } from '@/plan/memberPlan';
 import { useGymShop } from '@/shop/gymStore';
 import { claimStartupSheets, resetStartupSheets } from '@/shop/termsTickRun';
 import { useAccount } from '@/store/accountStore';
 import { keepGymCodeFromPlay, qaReferrerFromUrl, REFERRER_READ_KEY } from '@/shop/installReferrer';
 import { gymFirstStart } from '@/onboarding/gymFirst';
-import { appCheckWaiting, applyQaFindLink, noteFinding, takeLandOnGym } from '@/onboarding/gymFirstApi';
+import { appCheckWaiting, applyQaFindLink, noteFinding, takeLandOnGym, takeLandVerified } from '@/onboarding/gymFirstApi';
+import { showVerifiedNote } from '@/shop/verifiedNote';
 import { inviteCodeFromUrl, peekPendingInvite, restorePendingLinks, setPendingCheckIn, setPendingInvite, takePendingCheckIn, takePendingInvite } from '@/shop/pendingInvite';
 import { phoneNative } from '@/tracker/phone/native';
 
@@ -71,6 +72,15 @@ import { phoneNative } from '@/tracker/phone/native';
 let launchLinkRead = false;
 /** R-917 / R-912: Play's install referrer is asked once per run, at EVERY start (welcome or set up), not only the welcome. */
 let referrerAsked = false;
+/**
+ * R-1103 lab round 2b (the whole "stuck on the join link" family): the welcome showed in this run. Set on every
+ * switch to the welcome, taken once when the app opens. Unlike takeWelcomeDone (which phone sign-in, welcome back and
+ * a restore take for themselves), every way out of the welcome leaves it set, so the app always moves to the Workout
+ * tab and never stays on a join link screen the router opened at the start.
+ */
+let welcomeSeen = false;
+/** R-1103 lab round 2b: a join or check-in link reached the app (the router opened its screen); taken with welcomeSeen. */
+let linkOpened = false;
 
 /**
  * R-917 / R-912 (F324): read Play's install referrer at this start. On the welcome, a gym code is kept like a link (the
@@ -306,6 +316,22 @@ export default function RootLayout() {
   useEffect(() => {
     if (ready && status === 'ready') startGymAddedYou();
   }, [ready, status]);
+  // R-1099 F445 (design W6): her desk request waits: one fresh read at the start and at each return to the front (at
+  // most once a minute); the desk added her -> the Workout tab's verified card.
+  useEffect(() => {
+    if (!(ready && status === 'ready') || useOnboarding.getState().demo) return;
+    let stop: (() => void) | null = null;
+    let live = true;
+    void import('@/shop/deskAskFront')
+      .then((m) => {
+        if (live) stop = m.startDeskAskFront();
+      })
+      .catch((e: unknown) => console.warn('[ForgeErr] desk request: could not start the front read', e));
+    return () => {
+      live = false;
+      stop?.();
+    };
+  }, [ready, status]);
   // R-764: work that could not be sent (a Health Connect removal, a help rating, a records rebuild) is tried again
   // at start, back in the app and when the internet returns; a gym conversation read in the app lowers its pop-up mark.
   useEffect(() => {
@@ -352,7 +378,10 @@ export default function RootLayout() {
   // R-908 G2: a new person on this phone (erase or "Delete and start fresh" lands on the welcome; or a sign-out) is
   // checked again by the start-up sheets.
   useEffect(() => {
-    if (status === 'welcome') resetStartupSheets();
+    if (status === 'welcome') {
+      resetStartupSheets();
+      welcomeSeen = true;
+    }
   }, [status]);
   useEffect(
     () =>
@@ -415,8 +444,8 @@ export default function RootLayout() {
     if (status !== 'welcome') return;
     const keep = (url: string | null) => {
       // F203, QA builds only: mettleup://qa-signin switches "Continue with phone number" on for this run.
-      // R-587, QA builds only: mettleup://qa-intro?watch=... stands in for Wear OS on the welcome's watch screen.
-      if (applyQaIntroLink(url)) return;
+      // F446, QA builds only: mettleup://qa-watch?watch=... stands in for Wear OS (the watch cards; app/qa-watch after setup).
+      if (applyQaWatchLink(url, Constants.expoConfig?.extra)) return;
       // R-1011, QA builds only: mettleup://qa-google?answer=ok|cancel|error sets SignFirst's made-up Google answer.
       if (keepQaGoogle(qaGoogleFromUrl(url), Constants.expoConfig?.extra)) return;
       if (applyQaSignInLink(url)) return;
@@ -427,6 +456,7 @@ export default function RootLayout() {
       // QR self check-in: a check-in poster scanned before setup opens "Check in at <gym>" after it.
       const checkIn = checkInCodeFromUrl(url);
       if (checkIn) setPendingCheckIn(checkIn);
+      if (code || checkIn) linkOpened = true;
     };
     if (!launchLinkRead) {
       launchLinkRead = true;
@@ -441,6 +471,13 @@ export default function RootLayout() {
     // R-966 G5: never into the demo's profile (the number would go when she leaves the demo); it waits instead.
     if (status !== 'ready' || useOnboarding.getState().demo) return;
     void applyProvenPhone(deviceProvenDeps());
+    // R-1081 owner bug 21 Dec: the gym link's name fills an empty Profile gym name, so the server copy carries the gym
+    // and a sign-in on a new phone opens "Welcome back" with the verify step (D33). Again whenever the link changes.
+    const gymName = (): string | null => useGymShop.getState().link?.gymName ?? null;
+    void applyGymName(deviceGymNameDeps(gymName));
+    return useGymShop.subscribe((s, prev) => {
+      if (s.link?.gymName !== prev.link?.gymName && !useOnboarding.getState().demo) void applyGymName(deviceGymNameDeps(gymName));
+    });
   }, [status]);
   // R-917 / R-912: Play's referrer at EVERY start (welcome or set up), once per run (readPlayReferrer).
   useEffect(() => {
@@ -455,14 +492,28 @@ export default function RootLayout() {
       // C6-7: a link saved before the app was closed during setup comes back first (never throws).
       void restorePendingLinks().then(() => {
         if (!live) return;
-        // R-917: verified on the welcome and straight in: the Gym tab with the plan, once.
-        // A gym with a shop opens its tab on Shop: ask for "My gym", where the plan (or the verify card) is.
+        // R-1099 F445 (design W2): verified on the welcome and straight in: the Workout tab with "Your {gym} membership
+        // is verified.", once. A several-gyms pick waiting goes on top (its join then lands with the card itself).
+        const verifiedAt = takeLandVerified();
+        if (verifiedAt !== null) {
+          router.replace('/workout');
+          if (backPickWaiting()) router.push(BACK_PICK_PATH as never);
+          else showVerifiedNote(verifiedAt);
+        }
+        // "Skip for now" / "Verify later" on the welcome: the app stays on the Workout tab (R-1103 #1 and #9, owner 19 Dec
+        // 2026: every way out of the welcome lands on Workout, with no jump to the Gym tab and no verify ask; the Gym
+        // tab keeps the request card for when she opens it).
         const landed = takeLandOnGym();
         if (landed) {
+          // R-1103 lab round 2 (run 50458427235): an explicit replace, as the verified branch above. With none, the app
+          // stayed on the screen the router opened at the start, which is the gym's join link when a QR or link opened
+          // the app: "You're already in <gym>" instead of the Workout tab.
+          router.replace('/workout');
+          // Lab round 2c (run 50473860743): no move to the Gym tab, but when she opens it, it shows "My gym" with
+          // her request or verify card, not the Shop a gym with products opens on (the old landing asked the same).
           requestGymSection('gym');
-          router.replace('/shop');
-          // Final-merge item 5: back mode found her number at several gyms: "Pick your gym" on top of the Gym tab,
-          // with the list already found (no second WhatsApp). Back there returns to the Gym tab.
+          // Final-merge item 5: back mode found her number at several gyms: "Pick your gym" on top, with the list
+          // already found (no second WhatsApp).
           if (backPickWaiting()) router.push(BACK_PICK_PATH as never);
         }
         const code = takePendingInvite();
@@ -479,15 +530,26 @@ export default function RootLayout() {
         // gym link waiting: an iPhone whose gym code was lost opens Find my gym ("Find your gym"); a member with no
         // gym lands on the Gym tab door; a member in a gym stays on the Workout tab. Both phones.
         const justWelcomed = takeWelcomeDone();
+        const fromWelcome = welcomeSeen;
+        const onLink = linkOpened;
+        welcomeSeen = false;
+        linkOpened = false;
         const codeLost = takeIphoneCodeLost();
         const importing = takeImportChosen();
-        if (!landed && !code && !checkIn) {
+        // Review of 1b: `verifiedAt === null`, as the branch above (an empty gym name is still a verified landing).
+        if (!landed && verifiedAt === null && !code && !checkIn) {
           if (codeLost) router.push(findGymPath('iphonecode') as never);
-          else if (justWelcomed) {
+          else if (justWelcomed || fromWelcome) {
             const path = afterSetupPath({ inGym: Boolean(useGymShop.getState().link), importing });
             if (path === '/shop') {
               requestGymSection('gym');
               router.replace('/shop');
+            } else if (onLink) {
+              // R-1103 lab round 2b: an explicit move, as the two branches above, only when a QR or join link opened
+              // its screen under the welcome. Phone sign-in's straight-in, welcome back and a restore leave the welcome
+              // with no landing mark, and the router was still on that link's screen ("You're already in <gym>").
+              // With no link the app already opens on the Workout tab, so nothing moves (an import there stays open).
+              router.replace('/workout');
             }
           }
         }
@@ -553,9 +615,8 @@ function RootFrame({ ready, status, gate, upView }: { ready: boolean; status: Bo
       <GestureHandlerRootView style={{ flex: 1, backgroundColor: color.bg }}>
         <StatusBar style={bar} />
         <KeyboardRoom>{status === 'welcome' ? (
-            <IntroGate>
-              <WelcomeScreen />
-            </IntroGate>
+            // F446 (R-1099): no watch welcome screen and no wait for the watch: the welcome shows at once.
+            <WelcomeScreen />
           ) : (
             <BootErrorScreen />
           )}</KeyboardRoom>

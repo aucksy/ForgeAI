@@ -96,7 +96,7 @@ describe('R-304 / R-307: In use by equipment', () => {
 
 describe('R-346: In use shows the rest lines the watch shows (owner, 5 Nov 2026)', () => {
   it('words them as the watch does: "Previous" + last time, "Next" + what the tick saves', () => {
-    expect(inUseSetLines({ last: '60 kg × 8', goal: '62.5 kg × 8' })).toEqual({ previous: 'Previous 60 kg × 8', next: 'Next 62.5 kg × 8' });
+    expect(inUseSetLines({ last: '60 kg × 8', goal: '62.5 kg × 8' })).toEqual({ previous: 'Previous 60 kg × 8', next: 'Next 62.5 kg × 8' }); // a sample set (old words on purpose)
   });
   it('a line the watch would leave out is left out here too', () => {
     expect(inUseSetLines({ last: '', goal: '40 kg × 10' })).toEqual({ previous: null, next: 'Next 40 kg × 10' });

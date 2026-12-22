@@ -47,17 +47,18 @@ describe('R-950 not on the list: the server answer', () => {
   });
   it('the buttons: Become a member for adults when the gym takes members online and no old record has the number', () => {
     const a = notOnListFrom({ ok: true, gymName: 'G', onList: false, joinOpen: true, deskPhone: '+919820012345', deskWhatsApp: true });
-    expect(notOnListButtons(a, false)).toEqual({ become: true, desk: 'whatsApp' });
+    // 1b (design E8): adults ask the desk in the app; the WhatsApp or call button is for under 18 only.
+    expect(notOnListButtons(a, false)).toEqual({ become: true, ask: true, desk: null });
     // Under 18: never "Become a member" (joining online needs 18 or older).
-    expect(notOnListButtons(a, true)).toEqual({ become: false, desk: 'whatsApp' });
+    expect(notOnListButtons(a, true)).toEqual({ become: false, ask: false, desk: 'whatsApp' });
     const land = notOnListFrom({ ok: true, gymName: 'G', onList: false, joinOpen: true, deskPhone: '+912223456789', deskWhatsApp: true });
-    expect(notOnListButtons(land, false).desk).toBe('call');
+    expect(notOnListButtons(land, true).desk).toBe('call');
     const closed = notOnListFrom({ ok: true, gymName: 'G', onList: false, joinOpen: false });
-    expect(notOnListButtons(closed, false)).toEqual({ become: false, desk: null });
+    expect(notOnListButtons(closed, false)).toEqual({ become: false, ask: true, desk: null });
     const old = notOnListFrom({ ok: true, gymName: 'G', onList: true, joinOpen: true });
     expect(notOnListButtons(old, false).become).toBe(false);
     // No answer (offline, a failure): no buttons; the card says "Ask at the front desk."
-    expect(notOnListButtons(null, false)).toEqual({ become: false, desk: null });
+    expect(notOnListButtons(null, false)).toEqual({ become: false, ask: false, desk: null });
   });
 });
 

@@ -13,15 +13,9 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
     timeout: 120000
-# R-957: the first welcome screen's example card says "Total of all sets" (was "Total lifted"), as the box does.
 - takeScreenshot: ios-r951-00-r957-welcome-example-${TAG}
-# The welcome screens show only while the app has never stored its seen mark; a cloud phone can open straight on the
-# sign-in screen (run 48468168717). The words are checked only when the example card is on screen.
-- runFlow:
-    when:
-      visible: "^Skip$"
-    commands:
-      - assertVisible: '.*Total of all sets 1,500 kg.*'
+# R-1099 F446 (18 Dec 2026): the welcome slides with the example card are gone; a fresh install must not show them.
+- assertNotVisible: '.*Total of all sets 1,500 kg.*'
 - tapOn:
     text: "^Skip$"
     optional: true
@@ -38,7 +32,15 @@ appId: com.mettleup.app
     visible: "(?i)load demo"
     timeout: 60000
 - tapOn: "(?i)^load demo$"
+# F438 plan B (TF-174): with saved routines "Start empty workout" sits inside the closed "Train by body part" row;
+# this opens it (a no-op when the button shows, a workout is open, or there is no closed row).
+- runFlow: sub-open-body-row.yaml
 # in-view: the Workout tab just opened at its top, where this button sits
+# F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
+- scrollUntilVisible:
+    element: "Start empty workout"
+    timeout: 15000
+    optional: true
 - extendedWaitUntil:
     visible: "Start empty workout"
     timeout: 90000

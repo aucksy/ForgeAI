@@ -193,12 +193,12 @@ part_uf() {
   fi
   # 2. The phone's storage is full (filled as the app's own user: Android keeps its reserve). Maestro
   # cannot start a session on a full phone (it installs its driver first), so uat-f4.yaml starts
-  # first and waits 150 s; the phone is filled 20 s in, meanwhile.
+  # first and waits 150 s; the phone is filled 60 s in, meanwhile (20 s was too early on a slow machine, TF-214).
   uid=$(uat_app_uid)
   uat_expect UF4 'SQLITE_FULL|database or disk is full|ENOSPC|No space left|disk I/O error'
-  ( sleep 20; adb shell su "$uid" sh "$UROOT" fill > "$OUT/uat-uf-fill.txt" 2>&1; echo "fill done at $(date -u +%H:%M:%S)" >> "$OUT/uat-uf-fill.txt" ) &
+  ( sleep 60; adb shell su "$uid" sh "$UROOT" fill > "$OUT/uat-uf-fill.txt" 2>&1; echo "fill done at $(date -u +%H:%M:%S)" >> "$OUT/uat-uf-fill.txt" ) &
   fill_pid=$!
-  log "UAT UF: Finish on a full phone: flow started $(date -u +%H:%M:%S), filling from 20 s in (app uid ${uid:-unknown})"
+  log "UAT UF: Finish on a full phone: flow started $(date -u +%H:%M:%S), filling from 60 s in (app uid ${uid:-unknown})"
   uat_part uf4 uat-f4.yaml || true
   wait "$fill_pid" 2>/dev/null
   if grep -q "full: a 6-byte write is refused" "$OUT/uat-uf-fill.txt"; then

@@ -3,8 +3,10 @@
  * (phone sign-in on the welcome screen, Find my gym, phone backup in Settings). The rule and the words are in
  * waCheckPhase.ts; design: docs/designs/R-658.md.
  *
+ *  - 'opening':  R-1081 F422: the app just opened WhatsApp: a spinner and "Opening WhatsApp…" and a small "Start
+ *                again", until the app leaves (or 4 seconds in front: then 'send', WhatsApp did not open);
  *  - 'send':     the screen's own title and line, the message to send, the big "Open WhatsApp", "Start again";
- *  - 'checking': back from WhatsApp, for 20 seconds: a spinner and "Checking your number…", and a small "Start
+ *  - 'checking': back from WhatsApp, for 20 seconds: a spinner and "Verifying your number…", and a small "Start
  *                again" (a way out for someone who came back without sending);
  *  - 'slow':     still nothing 20 seconds after coming back: "We have not got your message yet", what to check,
  *                the message, the big "Open WhatsApp again", "Start again".
@@ -17,14 +19,15 @@ import { InlineError } from '@/components/ui/InlineError';
 import { showWaNumber, type CheckStart } from '@/shop/findGym';
 import { color, space, type } from '@/theme/tokens';
 
-import { CHECK_MS, NOT_AWAY, WA_CHECK_WORDS, awayAfter, waCheckPhase, type Away, type WaCheckPhase } from '../waCheckPhase';
+import { CHECK_MS, NOT_AWAY, OPENING_MS, WA_CHECK_WORDS, awayAfter, waCheckPhase, type Away, type WaCheckPhase } from '../waCheckPhase';
 
 /**
  * The phase of the check while `active` (a check is waiting for the message): notes when the app goes to the
  * background and comes back, and moves from 'checking' to 'slow' on time. `problem`: a line from the server is on
- * screen. A new check (active off and on) starts at 'send' again.
+ * screen. A new check (active off and on) starts at 'send' again. `openedAt` (R-1081 F422): when the app last opened
+ * WhatsApp; 'opening' until the app leaves, or 'send' 4 seconds later if it is still in front.
  */
-export function useWaCheckPhase(active: boolean, problem: boolean): WaCheckPhase {
+export function useWaCheckPhase(active: boolean, problem: boolean, openedAt: number | null = null): WaCheckPhase {
   const [away, setAway] = useState<Away>(NOT_AWAY);
   const [now, setNow] = useState(() => Date.now());
 
@@ -40,7 +43,7 @@ export function useWaCheckPhase(active: boolean, problem: boolean): WaCheckPhase
     });
     // WhatsApp may already have covered the app before this listener started (it opens on the same tap): count that
     // as leaving too, or the return would be missed and the screen would keep its "send" look.
-    if (AppState.currentState === 'background') setAway((s) => awayAfter(s, 'background', Date.now()));
+    if (AppState.currentState === 'background' || AppState.currentState === 'inactive') setAway((s) => awayAfter(s, AppState.currentState, Date.now()));
     return () => sub.remove();
   }, [active]);
 
@@ -54,7 +57,17 @@ export function useWaCheckPhase(active: boolean, problem: boolean): WaCheckPhase
     return () => clearTimeout(timer);
   }, [backAt]);
 
-  return waCheckPhase(backAt, Math.max(now, Date.now()), problem);
+  // R-1081 F422: while "Opening WhatsApp…", wake once when the 4 seconds are up (still in front: the send look).
+  const opened = active ? openedAt : null;
+  useEffect(() => {
+    if (opened === null) return;
+    const left = opened + OPENING_MS - Date.now();
+    if (left <= 0) return;
+    const timer = setTimeout(() => setNow(Date.now()), left + 50);
+    return () => clearTimeout(timer);
+  }, [opened]);
+
+  return waCheckPhase(backAt, Math.max(now, Date.now()), problem, opened, active && away.away && away.backAt === null);
 }
 
 type Props = {
@@ -87,7 +100,15 @@ export function WaCheckWaiting({ phase, start, title, body, error, openLabel, st
       <ActivityIndicator color={color.accent} />
       <Text style={{ ...line, flex: 1, color: color.ink }}>{busyLine}</Text>
     </View>
-  ) : phase === 'checking' ? (
+  ) : phase === 'opening' ? (
+      <>
+        <View testID="wa-check-opening" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <ActivityIndicator color={color.accent} />
+          <Text style={{ ...heading, flex: 1 }}>{WA_CHECK_WORDS.opening}</Text>
+        </View>
+        <GhostButton label={startAgainLabel} onPress={onStartAgain} testID="wa-check-opening-start-again" />
+      </>
+    ) : phase === 'checking' ? (
       <>
         <View testID="wa-check-checking" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
           <ActivityIndicator color={color.accent} />

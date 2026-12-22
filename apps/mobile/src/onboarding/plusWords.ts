@@ -18,6 +18,13 @@ export interface PlusWords {
   door: string;
   /** Gym tab card line end: "... and <stays> while your plan is active." */
   stays: string;
+  /** R-1081 F399 (design D3): join screen heading, not verified, not back. */
+  verifyTitle: string;
+  /** Join screen lead, drawn as verifyLeadPre(gym) + accent `lead` + verifyLeadPost; iPhone: the whole line, no accent. */
+  verifyLeadPre: (gym: string) => string;
+  /** The accent part between Pre and Post (design D3: Android `lead`; iPhone "", no accent part). */
+  verifyAccent: string;
+  verifyLeadPost: string;
 }
 
 const PLUS: PlusWords = {
@@ -26,6 +33,10 @@ const PLUS: PlusWords = {
   unlock: 'Unlock MettleUp Plus free',
   door: 'You get every MettleUp Plus feature free while your gym plan is active.',
   stays: 'Plus stays free',
+  verifyTitle: 'Verify your gym membership to unlock MettleUp Plus',
+  verifyLeadPre: (gym: string) => `${gym} members get `,
+  verifyAccent: 'MettleUp Plus free',
+  verifyLeadPost: ' while their gym plan is active.',
 };
 
 const EVERY: PlusWords = {
@@ -34,6 +45,11 @@ const EVERY: PlusWords = {
   unlock: 'Unlock every MettleUp feature free',
   door: 'You get every MettleUp feature free while your gym plan is active.',
   stays: 'every feature stays free',
+  // R-1081 (D3, L8): verifying unlocks nothing on iPhone while payments are off: no Plus, unlock or free claim here.
+  verifyTitle: 'Verify your gym membership',
+  verifyLeadPre: (gym: string) => `Send one WhatsApp message to verify your number and link the app to ${gym}.`,
+  verifyAccent: '',
+  verifyLeadPost: '',
 };
 
 export function plusWords(ios: boolean, iphonePaymentsLive: boolean = IPHONE_PAYMENTS_LIVE): PlusWords {

@@ -15,12 +15,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Linking, Platform, type NativeEventSubscription } from 'react-native';
 import { create } from 'zustand';
 
+import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { useRestoreAsk } from '@/cloud/restoreAsk';
 import { applyQaPlan, isQaJoinProofBuild } from '@/plan/memberPlanStore';
 import { checkProblemWords, findProblemWords, firstNameOf, stateWords, whatsAppLink, type CheckStart, type FoundGym } from '@/shop/findGym';
 import { checkStatus, findGyms, noteQaFound, qaFindAnswer, setQaFind, startCheck } from '@/shop/findGymApi';
-import { deskLink, deskMessage, joinPageUrl, splitName, ticketErrorWords, type NotOnListAnswer } from '@/shop/frontDesk';
-import { apiClaimPhone, apiJoinTicket, apiMembership, apiNotOnList, apiPreview, apiRelink } from '@/shop/gymApi';
+import { setQaDesk } from '@/shop/membershipQa';
+import { deskLink, deskMessage, FRONT_DESK_WORDS, joinPageUrl, splitName, ticketErrorWords, type NotOnListAnswer } from '@/shop/frontDesk';
+import { apiAskDesk, apiClaimPhone, apiDeskRead, apiJoinTicket, apiMembership, apiNotOnList, apiPreview, apiRelink } from '@/shop/gymApi';
 import { joinFromInvite, joinGym } from '@/shop/gymActions';
 import { useGymShop } from '@/shop/gymStore';
 import { applyJoinSharing, type SharingChoice } from '@/shop/joinSharing';
@@ -28,14 +30,15 @@ import { takePendingInvite } from '@/shop/pendingInvite';
 import { choiceToSave, shownFeatures } from '@/shop/termsReask';
 import { sendPendingTick } from '@/shop/termsTickRun';
 import { afterMembershipRead, shownNumber, verifyNumber, type VerifyStep } from '@/shop/verifyMembership';
-import { comeBackView, deskComeBack, LEFT_KEY, makeLeftMark, type LeftMark } from '@/shop/comeBack';
+import { comeBackView, deskComeBack, LEFT_KEY, makeLeftMark, type ComeBackNote, type LeftMark } from '@/shop/comeBack';
 import { useAccount } from '@/store/accountStore';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
-import { ensureAlertPermission } from '@/tracker/services/workoutAlerts';
+import { askGymMessages } from '@/shop/gymMessagesAsk';
 
-import { GYM_FIRST_WORDS, parseCheck, parseJoined, signInAfterVerify, verifyOutcome, type JoinedGym } from './gymFirst';
+import { GYM_FIRST_WORDS, parseCheck, parseJoined, signInAfterVerify, verifyOutcome, watchProofSignIn, type JoinedGym } from './gymFirst';
 import { heldNextStep, parseHeldJoin, type HeldJoin } from './joinQuiet';
 import { JOIN_VERIFIED_WORDS } from './joinVerified';
+import { showLaterNote } from './laterNote';
 import { numberCheckNow } from './numberTakenApi';
 import { deviceProvenDeps, keepProvenPhone } from './provenPhone';
 import { switchJoin } from './switchJoin';
@@ -75,8 +78,22 @@ interface GymFirstState {
   finding: boolean;
   /** The gym code Play's referrer kept during the welcome (the welcome keeps it like a link). */
   playCode: string | null;
-  /** Straight in after a verified welcome: the app opens once on the Gym tab (app/_layout.tsx takes it). */
+  /**
+   * "Skip for now" after the proof joined but the number was not on the list (WelcomeScreen.finishOnGymTab, NOT
+   * verified): the app opens once on the Gym tab, where the request card is (app/_layout.tsx takes it).
+   */
   landOnGym: boolean;
+  /**
+   * R-1099 F445 (design W2): straight in after a VERIFIED welcome: the gym's name. The app opens once on the Workout
+   * tab with "Your {gym} membership is verified." (app/_layout.tsx takes it with takeLandVerified). Memory only.
+   */
+  landVerified: string | null;
+  /**
+   * R-1081 F421 (design D6, review B1): signing in with the proof ended in failure (the sign-in itself answered an
+   * error, also after the 20-second cap). The app shows PHONE_ACCOUNT_WORDS.backupOff once after landing
+   * (showBackupNoteOnce), never on the waiting card. Passing the cap alone never sets it: the sign-in keeps going.
+   */
+  backupNote: boolean;
   /**
    * R-950: the proof of the number just checked, kept in memory only (never saved), for "Become a member" (the join
    * ticket). The server takes it for about 20 minutes; after that "Become a member" says to check again.
@@ -94,6 +111,11 @@ interface GymFirstState {
    */
   saveFailed: boolean;
   /**
+   * R-1081 F422 (design D4): when the app last opened WhatsApp by itself or from "Open WhatsApp" (null = not yet).
+   * The waiting card shows "Opening WhatsApp…" for up to 4 seconds from here instead of the send look.
+   */
+  openedAt: number | null;
+  /**
    * R-1061 (scenario H): welcome-back mode with NO gym code. Her WhatsApp proof finds her gym by her number; `route`
    * says what comes next (welcomeBack.backFindRoute). Memory only: a killed app reopens back mode (D34) and she taps
    * "Verify with WhatsApp" again.
@@ -107,10 +129,20 @@ interface GymFirstState {
   comeBack: ComeBackNote | null;
   /** R-1055: when the proof the not-on-list card holds was made ("Become a member" needs one under 15 minutes). */
   proofAt: number | null;
+  /** 1b (design E8): "Ask the desk to add me" is sending (the button says "Sending…"; a second tap does nothing). */
+  asking: boolean;
+  /** 1b (design E9): "Try again" is reading (the button says "Trying again…"; a second tap does nothing). */
+  reading: boolean;
+  /** 1b (design E8): the words under the ask: no proof, gym closed, too many, or failed. */
+  askError: string | null;
+  /** 1b (design E8): GYM_CLOSED or TOO_MANY: no second ask; the desk's own button when a number is known. */
+  askBlocked: boolean;
+  /** 1b (design E9): the read after "Try again" found the request still waiting (the not-yet line). */
+  notYet: boolean;
 }
 
-/** R-1055: what the not-on-list card says after she came back (null = nothing yet). */
-export type ComeBackNote = 'sent' | 'gaveUp' | 'deskWait' | 'offline' | 'verifyAgain';
+/** R-1055: what the not-on-list card says after she came back (null = nothing yet). 1b: + 'asked', 'declined'. */
+export type { ComeBackNote };
 
 export interface BackFind {
   /** Her restored gym's name (the profile's gym_name), when known. */
@@ -121,14 +153,23 @@ export interface BackFind {
   route: BackFindRoute<FoundGym> | null;
 }
 
-const START: Pick<GymFirstState, 'step' | 'start' | 'error' | 'noAnswer' | 'qa' | 'proof' | 'notOnList' | 'becoming' | 'becomeError' | 'saveFailed' | 'left' | 'comeBack' | 'proofAt'> = {
+const START: Pick<
+  GymFirstState,
+  'step' | 'start' | 'error' | 'noAnswer' | 'qa' | 'proof' | 'notOnList' | 'becoming' | 'becomeError' | 'saveFailed' | 'openedAt' | 'left' | 'comeBack' | 'proofAt' | 'asking' | 'reading' | 'askError' | 'askBlocked' | 'notYet'
+> = {
   step: 'form',
   left: null,
   comeBack: null,
   proofAt: null,
+  asking: false,
+  reading: false,
+  askError: null,
+  askBlocked: false,
+  notYet: false,
   start: null,
   error: null,
   saveFailed: false,
+  openedAt: null,
   noAnswer: false,
   qa: false,
   proof: null,
@@ -154,6 +195,8 @@ export const useGymFirst = create<GymFirstState>(() => ({
   finding: false,
   playCode: null,
   landOnGym: false,
+  landVerified: null,
+  backupNote: false,
   backFind: null,
 }));
 
@@ -393,9 +436,8 @@ async function joinHeldNow(): Promise<string | null> {
     takePendingInvite();
     void sendPendingTick();
     void dropHiddenMachines();
-    if (saved.messages) {
-      void ensureAlertPermission().catch((e: unknown) => console.warn('[ForgeErr] gym notices: asking for notifications', e));
-    }
+    // F450 / R-1103 #4: no notification question straight after a join (it came right after the WhatsApp verify);
+    // it waits for a sent request or the first finished workout (shop/gymMessagesAsk.ts).
     return null;
   } catch (e) {
     console.warn('[gym-first] the held join failed', e);
@@ -557,7 +599,8 @@ async function startChecked(mobile: string, mine: number): Promise<void> {
     useGymFirst.setState({ error: checkProblemWords(r.problem) });
     return;
   }
-  useGymFirst.setState({ step: 'waiting', start: r.start, noAnswer: false });
+  // R-1081 F422: WhatsApp opens on its own in a moment (after the save below): "Opening WhatsApp…", never the send look.
+  useGymFirst.setState({ step: 'waiting', start: r.start, noAnswer: false, openedAt: Date.now() });
   const now = useGymFirst.getState();
   // G2 A1: saved BEFORE WhatsApp opens: the phone may close the app the moment WhatsApp is in front.
   const saved = now.joined ? await saveCheck({ code: now.joined.code, host: now.host, start: r.start, mobile, attempt: now.attempt }) : true;
@@ -569,13 +612,14 @@ async function startChecked(mobile: string, mine: number): Promise<void> {
   // R-972: the phone refused the save, so a closed app would lose this check: WhatsApp is not opened by itself; the
   // waiting card says to keep MettleUp open and to tap Open WhatsApp (the poll runs, so staying in the app works).
   if (!saved) {
-    useGymFirst.setState({ saveFailed: true });
+    useGymFirst.setState({ saveFailed: true, openedAt: null });
     return;
   }
   openWhatsApp(r.start);
 }
 
 export function openWhatsApp(start: CheckStart): void {
+  useGymFirst.setState({ openedAt: Date.now() });
   Linking.openURL(whatsAppLink(start)).catch((e: unknown) => console.warn('[gym-first] WhatsApp did not open', e));
 }
 
@@ -662,12 +706,8 @@ async function signInWithProof(proof: string, firstName: string, mobile: string)
     const { profileUnder18 } = await import('@/cloud/copySync');
     if (!signInAfterVerify({ signedIn: acc.account != null, under18: await profileUnder18() })) return;
     useGymFirst.setState({ step: 'saving' });
-    const done = acc
-      .signIn({ phone: { proof, firstName, mobile10: mobile } })
-      .then((r) => {
-        if (r.kind === 'error') console.warn('[gym-first] the sign-in with the gym check did not go through', r.words);
-      })
-      .catch((e: unknown) => console.warn('[gym-first] the sign-in with the gym check failed', e));
+    // R-1081 F421 (D6, B1): only the sign-in's own failure sets the backup note; the 20 s cap below never does.
+    const done = watchProofSignIn(acc.signIn({ phone: { proof, firstName, mobile10: mobile } }), () => useGymFirst.setState({ backupNote: true }));
     await Promise.race([done, new Promise<void>((r) => setTimeout(r, BACKUP_WAIT_MS))]);
     if (useRestoreAsk.getState().open) await done;
   } catch (e) {
@@ -774,6 +814,89 @@ export function contactDesk(): void {
   Linking.openURL(url).catch((e: unknown) => console.warn('[gym-first] the front desk link did not open', e));
 }
 
+/** One desk request on its way at a time, whatever the screen was reset to meanwhile (as comeBackReading). */
+let deskAsking = false;
+
+/**
+ * F450 (R-1103, design P9): the phone's notification question waits one frame, so the "Request sent to {gym}" view
+ * (the reason for the question) has drawn before Android's question covers it.
+ */
+function askWhenDrawn(): void {
+  const ask = (): void => void askGymMessages('request');
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(ask);
+  else setTimeout(ask, 16);
+}
+
+/**
+ * 1b (design E8, supabase 0167 member_ask_desk): "Ask the desk to add me" (adults). The server sends her name and the
+ * verified number it kept as pending to the gym's panel as one request. One at a time (`asking`); an answer that
+ * arrives after the screen was reset (Change, Back, Verify later) is dropped. Never throws.
+ */
+export async function askDesk(): Promise<void> {
+  const s = useGymFirst.getState();
+  const link = useGymShop.getState().link;
+  // Review of 1b: `asking` is reset by Back (backToNumber) while a request is still on its way; the module flag is
+  // not, so a new attempt's tap never sends a second request before the first one answers.
+  if (deskAsking || s.asking || s.reading || s.step !== 'notOnList' || !link) return;
+  const mine = verifyRun;
+  const gym = s.joined?.gymName || link.gymName || (s.notOnList?.ok ? s.notOnList.gymName : '');
+  deskAsking = true;
+  useGymFirst.setState({ asking: true, askError: null, notYet: false });
+  try {
+    const r = await apiAskDesk(link.memberKey);
+    if (mine !== verifyRun || useGymFirst.getState().step !== 'notOnList') return;
+    if (r.ok) {
+      // The desk had added her number meanwhile: straight in.
+      if (r.linked) return void (await onFound());
+      // Her "Joined online" request still waits (review P7): that card, nothing new was sent.
+      if (r.joinWaiting) {
+        useGymFirst.setState({ comeBack: 'sent' });
+        return askWhenDrawn();
+      }
+      // The mark first (it clears comeBack), then the asked view: the Gym tab and a come-back know a request waits.
+      noteLeft('desk');
+      useGymFirst.setState({ comeBack: 'asked' });
+      // F450: "You will see it here as soon as they reply": the moment the phone's notification question helps.
+      askWhenDrawn();
+      return;
+    }
+    switch (r.problem) {
+      case 'NO_PROOF':
+        useGymFirst.setState({ comeBack: 'verifyAgain', askError: FRONT_DESK_WORDS.askNoProof });
+        return;
+      case 'GYM_CLOSED':
+        useGymFirst.setState({ comeBack: null, askError: FRONT_DESK_WORDS.askGymClosed(gym), askBlocked: true });
+        return;
+      case 'TOO_MANY':
+        useGymFirst.setState({ comeBack: null, askError: FRONT_DESK_WORDS.askTooMany, askBlocked: true });
+        return;
+      case 'DECLINED':
+        useGymFirst.setState({ comeBack: 'declined' });
+        return;
+      case 'OFFLINE':
+        // "Try again" with no left mark asks again (readComeBack).
+        useGymFirst.setState({ comeBack: 'offline' });
+        return;
+      default:
+        useGymFirst.setState({ comeBack: null, askError: FRONT_DESK_WORDS.askFailed });
+    }
+  } finally {
+    deskAsking = false;
+    useGymFirst.setState({ asking: false });
+  }
+}
+
+/**
+ * 1b (design E10, F426): Back on the not-on-list card (and its asked, waiting, not-yet and declined views): the number
+ * step with the tried number in the box and the old attempt kept (no "try the other number" line); never into the
+ * app. A sent request stays at the desk (the Gym tab shows its card).
+ */
+export function backToNumber(): void {
+  const { triedNumber, attempt } = useGymFirst.getState();
+  tryAnotherNumber();
+  useGymFirst.setState({ number: triedNumber, attempt });
+}
+
 /** R-950 "Become a member": the gym's join page, her checked number handed over by a one-use ticket (never the URL). */
 export async function becomeMember(): Promise<void> {
   const s = useGymFirst.getState();
@@ -823,29 +946,60 @@ let comeBackReading = false;
  * at a time: after the join page, her membership (an open request = Request sent; a member = found; else the gave-up
  * line); after the desk, the relink (no proof needed; under 18 verifies the number again). Never a WhatsApp check.
  */
-export async function readComeBack(): Promise<void> {
+/**
+ * `how` (1b proof find, 21 Dec 2026): 'tap' = "Try again" / "Refresh" (the not-yet line answers her tap); 'appFront' =
+ * the app came back to the front by itself (for example after Android's notification question), which must not swap
+ * the card's first words "We sent your name and number..." for the not-yet line before she ever read them.
+ */
+export async function readComeBack(how: 'tap' | 'appFront' = 'tap'): Promise<void> {
   const s = useGymFirst.getState();
   const link = useGymShop.getState().link;
-  if (comeBackReading || s.step !== 'notOnList' || !s.left || !link) return;
+  // 1b: the ask itself found no signal (no mark was made): "Try again" asks again.
+  if (!comeBackReading && s.step === 'notOnList' && !s.left && s.comeBack === 'offline' && link) return askDesk();
+  if (comeBackReading || s.asking || s.step !== 'notOnList' || !s.left || !link) return;
   comeBackReading = true;
+  useGymFirst.setState({ reading: true });
   try {
-    if (s.left.kind === 'desk') {
+    // Under 18 (no proof kept, 0147): today's relink, then "verify again". proofAt, not proof: both are
+    // set only for adults on real phones, and QA builds set proofAt alone (no real proof to keep).
+    if (s.left.kind === 'desk' && s.proofAt == null) {
       const linked = await apiRelink(link.memberKey);
-      const next = deskComeBack({ linked, under18: s.proof == null });
+      const next = deskComeBack({ linked, under18: true });
       if (next === 'found') return void (await onFound());
       useGymFirst.setState({ comeBack: next });
+      return;
+    }
+    if (s.left.kind === 'desk') {
+      // 1b (design E7, E9, F400): relink, then membership (a plan the desk sold links her too).
+      const mine = verifyRun;
+      const read = await apiDeskRead(link.memberKey);
+      // Review of 1b: an answer for an attempt she left (Back, Change, a new number) is dropped, as askDesk does.
+      if (mine !== verifyRun || useGymFirst.getState().step !== 'notOnList') return;
+      if (read === 'in') return void (await onFound());
+      if (read === 'waiting') return void useGymFirst.setState({ comeBack: 'deskWait', notYet: how === 'tap' || useGymFirst.getState().notYet });
+      if (read === 'declined') return void useGymFirst.setState({ comeBack: 'declined', notYet: false });
+      if (read === 'offline') return void useGymFirst.setState({ comeBack: 'offline', notYet: false });
+      // 'notSent' (closed, expired, or an old WhatsApp-flow mark): the card again with "Ask the desk to add me" (A5).
+      dropLeft();
+      useGymFirst.setState({ left: null, comeBack: null, notYet: false });
       return;
     }
     const m = await apiMembership(link.memberKey);
     const view = comeBackView(m.ok ? m.data : 'error' in m && m.error.kind === 'offline' ? 'offline' : null);
     if (view === 'found') return void (await onFound());
     useGymFirst.setState({ comeBack: view === 'sent' ? 'sent' : view === 'offline' ? 'offline' : 'gaveUp' });
+    // F450: her join request arrived ("The front desk confirms your membership soon"): ask now, so the reply reaches her.
+    if (view === 'sent') askWhenDrawn();
   } finally {
     comeBackReading = false;
+    useGymFirst.setState({ reading: false });
   }
 }
 
-/** Verified. The welcome goes straight into the app on the Gym tab; the app's /verify-gym screen leaves by itself. */
+/**
+ * Verified. The welcome goes straight into the app on the Workout tab with the verified card (R-1099 F445, design
+ * W2); the app's /verify-gym screen leaves by itself.
+ */
 async function onFound(): Promise<void> {
   dropLeft();
   const s = useGymFirst.getState();
@@ -857,25 +1011,49 @@ async function onFound(): Promise<void> {
   const j = s.joined;
   // "Opening <gym>…" stays on the welcome (also when it is drawn afresh) until the app opens.
   useStraightIn.setState({ gymName: j.gymName });
-  useGymFirst.setState({ step: 'found', landOnGym: true });
+  useGymFirst.setState({ step: 'found', landVerified: j.gymName });
   try {
     const r = await finishStraightIn(firstNameOf(j.firstName), j.gymName);
-    if (r === 'in') clearJoined();
-    else useGymFirst.setState({ landOnGym: false });
+    if (r === 'in') {
+      clearJoined();
+      showBackupNoteOnce();
+    }
+    else useGymFirst.setState({ landVerified: null });
   } catch (e) {
     console.warn('[gym-first] the app could not be set up after the verify; asking the questions', e);
-    useGymFirst.setState({ landOnGym: false });
+    useGymFirst.setState({ landVerified: null });
     useStraightIn.setState({ needsSteps: { firstName: j.firstName, gymName: j.gymName } });
   } finally {
     useStraightIn.setState({ gymName: null });
   }
 }
 
-/** The app opened after a verified welcome: the Gym tab, once. */
+/**
+ * R-1081 F421 (D6): after landing (the welcome's Gym tab, the app's own join), the backup note once when signing in
+ * with the proof failed; then it is cleared. Returns true when it showed.
+ */
+export function showBackupNoteOnce(): boolean {
+  if (!useGymFirst.getState().backupNote) return false;
+  useGymFirst.setState({ backupNote: false });
+  showLaterNote(PHONE_ACCOUNT_WORDS.backupOff);
+  return true;
+}
+
+/** The app opened after "Skip for now" (proof joined, number not on the list): the Gym tab, once. */
 export function takeLandOnGym(): boolean {
   const l = useGymFirst.getState().landOnGym;
   if (l) useGymFirst.setState({ landOnGym: false });
   return l;
+}
+
+/**
+ * R-1099 F445 (design W2): the app opened after a VERIFIED welcome: the gym's name, once (then null). The app opens on
+ * the Workout tab with the verified card.
+ */
+export function takeLandVerified(): string | null {
+  const g = useGymFirst.getState().landVerified;
+  if (g !== null) useGymFirst.setState({ landVerified: null });
+  return g;
 }
 
 // ------------------------------------------------------------------ Play's referrer during the welcome
@@ -900,7 +1078,11 @@ export function applyQaFindLink(url: string | null | undefined): boolean {
       if (eq > 0) p[decodeURIComponent(part.slice(0, eq))] = decodeURIComponent(part.slice(eq + 1).replace(/\+/g, ' '));
     }
     // R-1059: the 'joinProof' stand-in reads only the made-up answer ('memberPlan' also the plan's test switch).
-    if ((applyQaPlan(p) || isQaJoinProofBuild()) && p.find) setQaFind(p);
+    const planBuild = applyQaPlan(p);
+    if ((planBuild || isQaJoinProofBuild()) && p.find) setQaFind(p);
+    // R-1103 lab proof (run 50458427235): desk=sent reached the welcome here, not app/qa-plan.tsx, so the made-up
+    // "Request sent" was never set and the live server said NO_PROOF. Same gate as qa-plan.tsx (a 'memberPlan' QA build).
+    if (p.desk) setQaDesk(p, planBuild);
     console.log(`[QA] gym-first find: ${p.find ?? 'none'}`);
     return true;
   } catch (e) {

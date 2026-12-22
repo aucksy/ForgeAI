@@ -27,7 +27,7 @@ appId: com.mettleup.app
     text: "Leave them out"
     optional: true
 - tapOn:
-    text: "Finish workout"
+    text: "Finish workout|Just finish"
     above:
       text: "Keep going"
 # in-view: the finish screen opens at its top (as sub-uat-r358-finish.yaml waits)

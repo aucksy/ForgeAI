@@ -29,7 +29,6 @@ import { sendPendingTick } from '@/shop/termsTickRun';
 import { saveTermsAgreed } from '@/shop/useTermsAgreement';
 import { color, radius, space, type } from '@/theme/tokens';
 import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
-import { ensureAlertPermission } from '@/tracker/services/workoutAlerts';
 
 import { GYM_FIRST_WORDS } from '../gymFirst';
 import { noteJoined } from '../gymFirstApi';
@@ -189,9 +188,8 @@ export function GymFirstJoin({ code, initialName, onOtherWays }: { code: string;
       takePendingInvite();
       void sendPendingTick();
       void dropHiddenMachines();
-      if (saved.messages) {
-        void ensureAlertPermission().catch((e: unknown) => console.warn('[ForgeErr] gym notices: asking for notifications', e));
-      }
+      // F450 / R-1103 #4: no notification question straight after a join (it came right after the WhatsApp verify);
+      // it waits for a sent request or the first finished workout (shop/gymMessagesAsk.ts).
     } catch (e) {
       console.warn('[gym-first] the join failed', e);
       setError('That did not work. Try again.');
@@ -240,6 +238,7 @@ export function GymFirstJoin({ code, initialName, onOtherWays }: { code: string;
           }}
           autoCapitalize="words"
           autoComplete="name"
+          textContentType="name"
           placeholder="So the desk knows who you are"
           placeholderTextColor={color.inkFaint}
           accessibilityLabel={GYM_FIRST_WORDS.nameLabel}

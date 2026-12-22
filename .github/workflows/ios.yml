@@ -1475,7 +1475,9 @@ jobs:
           xcrun simctl ui "$UDID" content_size large || true
           bad=0
           set +e
-          for f in plus-monthly plus-yearly plus-lifetime plus-restore; do
+          # F438 part A (task 6.2): f438a-pick (pick body parts, then exercises) rides this loop on a fresh install.
+          # F438 part B (task 6.2): f438b-routine (a first workout saved as a routine) does too.
+          for f in plus-monthly plus-yearly plus-lifetime plus-restore f438a-pick f438b-routine; do
             if [ "$f" != plus-restore ]; then
               pkill -f "maestro-driver-ios" 2>/dev/null || true
               xcrun simctl terminate "$UDID" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
@@ -1491,6 +1493,10 @@ jobs:
           done
           set -e
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-r899" -name 'plus-*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-r899" -name 'f438a-*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-r899" -name 'f438b-*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           # R-899 G5 design_match: the board is checked in light AND dark. The app follows the phone ("Same as
           # phone"), so the monthly flow runs once more with the simulator in light mode; its pictures are kept

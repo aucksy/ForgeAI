@@ -38,11 +38,12 @@ import { JoinAgreement } from '@/shop/JoinAgreement';
 import { joinStartChoice, withSwitch, type SharingChoice } from '@/shop/joinSharing';
 import { FeatureSwitch, sheetText } from '@/shop/TermsSheetParts';
 import { choiceToSave, REASK_WORDS, shownFeatures } from '@/shop/termsReask';
-import { useTermsAgreement } from '@/shop/useTermsAgreement';
+import { useTermsAgreement, type TermsAgreement } from '@/shop/useTermsAgreement';
 import { useAccount } from '@/store/accountStore';
 import { useRestoreAsk } from '@/cloud/restoreAsk';
 import { color, radius, space, type } from '@/theme/tokens';
 
+import { GYM_FIRST_WORDS } from '../gymFirst';
 import {
   goesStraightIn,
   foundBody,
@@ -66,6 +67,7 @@ import { findMe, goStraightIn, notePicked, qaSignInAccount, qaSignInAnswer, qaSi
 import { TextLink } from './WelcomeParts';
 import { useOnboarding } from '../store/onboardingStore';
 import { useWaCheckPhase, WaCheckWaiting } from './WaCheckWaiting';
+import { phoneBoxProps } from '@/components/phoneBox';
 
 type Step =
   | { kind: 'form' }
@@ -111,6 +113,7 @@ export function WelcomePhone({
   backupOnly = false,
   onBackupFile,
   onCameBack,
+  agreement: sharedAgreement,
 }: {
   /** The name the welcome already has (Google, or typed), so the box starts filled. */
   initialName: string;
@@ -132,6 +135,11 @@ export function WelcomePhone({
   onBackupFile?: () => void;
   /** R-998 feel review: told when the account brought something back, so the welcome hides its other ways back. */
   onCameBack?: (cameBack: boolean) => void;
+  /**
+   * R-1081 (1b lab run 50477761863): the 18+ tick this form shares with the Google part under it on the phone view, so
+   * the screen has ONE box and either button reads the same tick. Omitted = this form's own.
+   */
+  agreement?: TermsAgreement;
 }) {
   const [step, setStep] = useState<Step>({ kind: 'form' });
   const [phone, setPhone] = useState('');
@@ -151,7 +159,8 @@ export function WelcomePhone({
   }, [restored]);
   const asking = useRef(false);
   const plusOn = useMemberAccess().why !== 'off';
-  const agreement = useTermsAgreement('phone');
+  const ownAgreement = useTermsAgreement('phone');
+  const agreement = sharedAgreement ?? ownAgreement;
   // R-917 issue B: the switches start ON (owner, 18:35 IST); one not shown is never saved on.
   const features = phoneJoinFeatures(Platform.OS);
   const [sharing, setSharing] = useState<SharingChoice>(() => joinStartChoice({ trainers: true, machines: true, messages: Platform.OS !== 'ios' }));
@@ -259,7 +268,7 @@ export function WelcomePhone({
         setQa(true);
         const start = qaWaitStart(Date.now());
         setStep({ kind: 'waiting', start });
-        openWhatsApp(start);
+        openWa(start);
         return;
       }
       const stand = qaSignInAnswer();
@@ -281,7 +290,7 @@ export function WelcomePhone({
       if (!stillHere()) return;
       if (!r.ok) return setError(signInProblemWords(r.problem));
       setStep({ kind: 'waiting', start: r.start });
-      openWhatsApp(r.start);
+      openWa(r.start);
     } finally {
       setBusy(false);
     }
@@ -292,7 +301,13 @@ export function WelcomePhone({
   const waiting = step.kind === 'waiting' ? step.start : null;
   // R-658: back from WhatsApp, "Checking your number…" at once; after 20 s with nothing, "not got it yet".
   const [noAnswer, setNoAnswer] = useState(false);
-  const phase = useWaCheckPhase(waiting !== null, error !== null);
+  // R-1081 F422: when this screen last opened WhatsApp ("Opening WhatsApp…" until the app leaves, at most 4 s).
+  const [openedAt, setOpenedAt] = useState<number | null>(null);
+  const openWa = (s: CheckStart): void => {
+    setOpenedAt(Date.now());
+    openWhatsApp(s);
+  };
+  const phase = useWaCheckPhase(waiting !== null, error !== null, openedAt);
   useEffect(() => {
     // The QA made-up check (R-658) asks no server: the screen just waits.
     if (!waiting || waiting.id === QA_WAIT_ID) return;
@@ -376,9 +391,7 @@ export function WelcomePhone({
               setPhone(mobileInput(phone, t));
               setError(null);
             }}
-            keyboardType="phone-pad"
-            autoComplete="tel-national"
-            textContentType="telephoneNumber"
+            {...phoneBoxProps()}
             placeholder={SIGN_IN.phoneHint}
             placeholderTextColor={color.inkFaint}
             accessibilityLabel={SIGN_IN.phoneLabel}
@@ -393,7 +406,8 @@ export function WelcomePhone({
               setError(null);
             }}
             autoCapitalize="words"
-            autoComplete="name-given"
+            autoComplete="given-name"
+            textContentType="givenName"
             maxLength={40}
             placeholder={SIGN_IN.nameHint}
             placeholderTextColor={color.inkFaint}
@@ -446,7 +460,7 @@ export function WelcomePhone({
           noAnswer={noAnswer}
           openLabel={SIGN_IN.openWhatsApp}
           startAgainLabel={SIGN_IN.startAgain}
-          onOpen={() => openWhatsApp(step.start)}
+          onOpen={() => openWa(step.start)}
           onStartAgain={restart}
           testID="welcome-phone-waiting"
         />
@@ -455,7 +469,7 @@ export function WelcomePhone({
       {step.kind === 'saving' ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }} accessibilityLiveRegion="polite">
           <ActivityIndicator color={color.accent} />
-          <Text style={{ ...body, color: color.ink }}>{PHONE_ACCOUNT_WORDS.saving}</Text>
+          <Text style={{ ...body, color: color.ink }}>{GYM_FIRST_WORDS.checking}</Text>
         </View>
       ) : null}
 

@@ -112,7 +112,7 @@ describe('what counts as a come-back (watchComeBack rule)', () => {
 });
 
 describe('"Become a member" on the card', () => {
-  const buttons = { become: true, desk: 'whatsApp' as const };
+  const buttons = { become: true, ask: true, desk: null };
   itBuilt('a fresh proof: Become a member', () => {
     expect(becomeButton({ buttons, proofAtMs: NOW - 5 * MIN, nowMs: NOW, sent: false })).toBe('become');
   });
@@ -124,7 +124,7 @@ describe('"Become a member" on the card', () => {
     expect(becomeButton({ buttons, proofAtMs: NOW - MIN, nowMs: NOW, sent: true })).toBeNull();
   });
   itBuilt('negative: the gym does not take members online (or under 18): none', () => {
-    expect(becomeButton({ buttons: { become: false, desk: null }, proofAtMs: NOW, nowMs: NOW, sent: false })).toBeNull();
+    expect(becomeButton({ buttons: { become: false, ask: false, desk: null }, proofAtMs: NOW, nowMs: NOW, sent: false })).toBeNull();
   });
 });
 
@@ -135,7 +135,8 @@ describe('Android Back and iPhone swipe always move her on (D8, B8)', () => {
     ['saving', 'wait'],
     ['checking', 'wait'],
     ['found', 'wait'],
-    ['notOnList', 'skip'],
+    // 1b (design E10, F426): the not-on-list card goes back to the number step ("Skip for now" stays its button).
+    ['notOnList', 'form'],
     ['sent', 'continue'],
     ['taken', 'later'],
   ];
@@ -176,7 +177,8 @@ describe('the welcome wires Android Back on every join step (D8; source checks, 
   });
   it('"Verify later" on Back names the gym the join screen found', () => {
     expect(src('onboarding/components/JoinQuiet.tsx')).toContain('onGymName?.(foundName);');
-    expect(src('onboarding/components/WelcomeScreen.tsx')).toContain("() => backMovesOn('form', () => joinLater(quietGym.current))");
+    // onboarding-signup-fixes D10: with the name typed there (never the number).
+    expect(src('onboarding/components/WelcomeScreen.tsx')).toContain("() => backMovesOn('form', () => joinLater(quietGym.current, quietNames.current))");
   });
   it('negative: no join step leaves the app (every join branch returns true)', () => {
     const w = src('onboarding/components/WelcomeScreen.tsx');
@@ -203,7 +205,8 @@ describe('the words (member-words; "Try again", never "Check again")', () => {
     expect(COME_BACK_WORDS.deskLine).toBe('When the desk adds your number, tap Try again.');
     expect(COME_BACK_WORDS.tryAgain).toBe('Try again');
     expect(COME_BACK_WORDS.offline).toBe('You are offline. Tap “Try again” when you are back online.');
-    expect(COME_BACK_WORDS.deskNotYet).toBe('The desk has not added your number yet. Try again after the desk replies.');
+    // 1b (design E9, final words): the app promises itself, never a push (review P6).
+    expect(COME_BACK_WORDS.deskNotYet).toBe('The desk has not replied yet. You will see it here as soon as they do.');
   });
   itBuilt('negative: no line says "check" and none promises a payment the app cannot prove', () => {
     const lines = [
@@ -249,11 +252,12 @@ describe('R-1055 rows 1-5 wired on the not-on-list card (source checks; both pho
     // NEGATIVE: a come-back never starts a WhatsApp check.
     expect(fn).not.toMatch(/startCheck|startVerify|openWhatsApp/);
     const v = src('shop/VerifyMembership.tsx');
-    expect(v).toContain('if (isComeBack(prev, next)) void readComeBack();');
+    // 1b proof find (21 Dec 2026): the app coming back by itself reads as 'appFront' (keeps the sent lines).
+    expect(v).toContain("if (isComeBack(prev, next)) void readComeBack('appFront');");
   });
   it('Request sent card: title, the two lines, Continue; no "Become a member" there (no double payment)', () => {
     const v = src('shop/VerifyMembership.tsx');
-    const sent = v.slice(v.indexOf("if (comeBack === 'sent') {"), v.indexOf('const become = becomeButton('));
+    const sent = v.slice(v.indexOf("if (show.view === 'sent') {"), v.indexOf('const askLabel ='));
     expect(sent).toContain('testID="verify-membership-sent"');
     expect(sent).toContain('<PrimaryButton label={COME_BACK_WORDS.continue} onPress={onLater} testID="verify-membership-continue" />');
     expect(sent).not.toContain('becomeMember');
@@ -261,7 +265,9 @@ describe('R-1055 rows 1-5 wired on the not-on-list card (source checks; both pho
   it('the gave-up, desk and offline lines; Try again reads again; an old proof verifies again', () => {
     const v = src('shop/VerifyMembership.tsx');
     expect(v).toContain('testID="verify-membership-come-back"');
-    expect(v).toContain('<PrimaryButton label={COME_BACK_WORDS.tryAgain} onPress={() => void readComeBack()} testID="verify-membership-try-again" />');
+    // 1b (design E9): "Trying again…" and disabled while the read runs; each tap reads again.
+    expect(v).toContain('onPress={() => void readComeBack()}');
+    expect(v).toContain('testID="verify-membership-try-again"');
     expect(v).toContain('testID="verify-membership-verify-again"');
     expect(COME_BACK_WORDS.tryAgain).toBe('Try again');
   });

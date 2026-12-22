@@ -108,3 +108,5 @@ in the fence until 2 clean runs in a row (CLAUDE.md "Time lost" rule). Critic re
 - F Task 2.5 Back: qa/uat-rel-night-d-comeback.yaml step 3 presses Back on the not-on-list card and expects the Gym tab (R-1055 D8, "Back = Skip for now"). Answer: yes, decided by the owner's F426 ask. Change that step to assert the number step (verify-membership-number still holds the number), then tap verify-membership-skip for the Gym-tab part. Search every flow under apps/mobile/qa/ for Back on that card and change each the same way, in the same commit.
 
 Build note (not a question), 3.7 date: the notice date and TERMS_AGREED_VERSION are 2026-12-19 for the preview; both move to the real deploy day before landing.
+
+Preview yes: "Alright finally it works.. Please put this android app in production and iphone on testflight public link Asap" (22 Dec 2026, about 08:53 IST, sign-in review chat, after his phone test of preview/onboarding-1a-1b)

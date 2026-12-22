@@ -51,6 +51,8 @@ export function otherWaysShown(i: { qaBuild: boolean; restore: boolean }): boole
 
 /** S3: a sign-in that has not answered after this long shows the down card. */
 export const DOWN_LIMIT_MS = 15000;
+/** R-1081 (D1b): QA late-name mode hands the name over this long after the account counts as signed in. */
+export const QA_LATE_NAME_MS = 1500;
 
 /** The sign-in buttons, top to bottom (prototype c8; D17: Apple on iPhone only). PURE. */
 export function signInWays(iphone: boolean): ('apple' | 'google')[] {

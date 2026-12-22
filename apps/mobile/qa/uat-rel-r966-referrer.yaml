@@ -49,7 +49,7 @@ appId: com.mettleup.app
       # NEGATIVE (F358): no gym join screen, no stale gym code.
       - assertNotVisible: "^Sign in to join .*"
       - assertNotVisible: "Gym code .*"
-      - assertNotVisible: "^Join ${TGYM}$"
+      - assertNotVisible: "^Verify your gym membership to unlock MettleUp Plus$"
       - assertNotVisible: "^Join gym$"
       - takeScreenshot: ${SHOT}-1-welcome
 # ---------------------------------------------------------------- fresh: the gym's join screen first
@@ -77,7 +77,7 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: "^Join ${TGYM}$"
+            FIND: "^Verify your gym membership to unlock MettleUp Plus$"
       - runFlow:
           file: sub-see-id.yaml
           env:

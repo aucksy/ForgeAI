@@ -17,6 +17,9 @@ function Field(props: {
   secure?: boolean;
   keyboard?: 'email-address' | 'default';
   autoCapitalize?: 'none' | 'words';
+  // R-1081 F427 (design D8): autofill hints, e.g. the name box offers the member's own name.
+  autoComplete?: 'name';
+  textContentType?: 'name';
 }) {
   return (
     <View style={{ marginTop: space.md }}>
@@ -31,6 +34,8 @@ function Field(props: {
         secureTextEntry={props.secure}
         keyboardType={props.keyboard ?? 'default'}
         autoCapitalize={props.autoCapitalize ?? 'none'}
+        autoComplete={props.autoComplete}
+        textContentType={props.textContentType}
         autoCorrect={false}
         style={{
           backgroundColor: color.surfaceSunken,
@@ -254,7 +259,7 @@ export function CloudCard() {
       <Field label="Email" value={email} onChange={setEmail} placeholder="you@email.com" keyboard="email-address" />
       <Field label="Password" value={password} onChange={setPassword} placeholder="At least 6 characters" secure />
       <Field label="Gym code" value={code} onChange={setCode} placeholder="e.g. 4F9K2A" autoCapitalize="words" />
-      <Field label="Your name (optional)" value={name} onChange={setName} placeholder="Shown to your coach" autoCapitalize="words" />
+      <Field label="Your name (optional)" value={name} onChange={setName} placeholder="Shown to your coach" autoCapitalize="words" autoComplete="name" textContentType="name" />
 
       <Pressable
         onPress={() => {

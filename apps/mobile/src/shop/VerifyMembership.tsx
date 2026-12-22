@@ -10,22 +10,22 @@ import { mobileInput } from '@forgeai/theme';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, Text, TextInput, View } from 'react-native';
 
-import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { Card, GhostButton, PrimaryButton, type GhostButtonProps } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { NumberTaken } from '@/onboarding/components/NumberTaken';
 import { useWaCheckPhase, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { GYM_FIRST_WORDS, signInAfterVerify } from '@/onboarding/gymFirst';
 import { numberTakenButtons } from '@/onboarding/numberTaken';
-import { becomeMember, contactDesk, openWhatsApp, readComeBack, restartVerify, setVerifyNumber, startVerify, tryAnotherNumber, useGymFirst, type ComeBackNote } from '@/onboarding/gymFirstApi';
+import { askDesk, becomeMember, contactDesk, openWhatsApp, readComeBack, restartVerify, setVerifyNumber, startVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
 import { useAccount } from '@/store/accountStore';
 import { color, radius, space, type } from '@/theme/tokens';
 
-import { becomeButton, COME_BACK_WORDS, isComeBack } from './comeBack';
+import { COME_BACK_WORDS, isComeBack, notOnListShow, type NotOnListShow } from './comeBack';
 import { FIND_GYM } from './findGym';
-import { FRONT_DESK_WORDS, notOnListBody, notOnListButtons } from './frontDesk';
+import { deskKind, FRONT_DESK_WORDS, notOnListBody, notOnListButtons } from './frontDesk';
 import { shownNumber, verifyPrivacyLine, verifyView } from './verifyMembership';
 import { WholeWordsText } from '@/components/WholeWordsText';
+import { phoneBoxProps } from '@/components/phoneBox';
 
 /** Read when drawn: gym branding repaints the tokens. */
 const inputStyle = () =>
@@ -68,11 +68,17 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
   const comeBack = useGymFirst((s) => s.comeBack);
   const proofAt = useGymFirst((s) => s.proofAt);
   const left = useGymFirst((s) => s.left);
+  // 1b (design E8, E9): the desk request's busy flags and words.
+  const asking = useGymFirst((s) => s.asking);
+  const reading = useGymFirst((s) => s.reading);
+  const askError = useGymFirst((s) => s.askError);
+  const askBlocked = useGymFirst((s) => s.askBlocked);
+  const notYet = useGymFirst((s) => s.notYet);
   useEffect(() => {
     if (!left) return;
     let prev: string = AppState.currentState;
     const sub = AppState.addEventListener('change', (next) => {
-      if (isComeBack(prev, next)) void readComeBack();
+      if (isComeBack(prev, next)) void readComeBack('appFront');
       prev = next;
     });
     return () => sub.remove();
@@ -83,7 +89,8 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
   const signedIn = useAccount((s) => s.account != null);
   const [under18, setUnder18] = useState(false);
   const [busy, setBusy] = useState(false);
-  const phase = useWaCheckPhase(step === 'waiting', error !== null);
+  const openedAt = useGymFirst((s) => s.openedAt);
+  const phase = useWaCheckPhase(step === 'waiting', error !== null, openedAt);
 
   useEffect(() => {
     let live = true;
@@ -139,9 +146,7 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
           <TextInput
             value={number}
             onChangeText={(t) => setVerifyNumber(mobileInput(number, t))}
-            keyboardType="phone-pad"
-            autoComplete="tel-national"
-            textContentType="telephoneNumber"
+            {...phoneBoxProps()}
             placeholder="e.g. 98765 43210"
             placeholderTextColor={color.inkFaint}
             accessibilityLabel={GYM_FIRST_WORDS.numberLabel}
@@ -172,12 +177,35 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
           startAgainLabel={FIND_GYM.startAgain}
           onOpen={() => openWhatsApp(start)}
           onStartAgain={restartVerify}
-          busyLine={step === 'saving' ? PHONE_ACCOUNT_WORDS.saving : step === 'checking' ? GYM_FIRST_WORDS.checking : null}
+          busyLine={step === 'saving' || step === 'checking' ? GYM_FIRST_WORDS.checking : null}
           testID="verify-membership-waiting"
         />
       ) : null}
 
-      {verifyView(step) === 'notOnList' ? <NotOnListCard tried={tried} under18={under18} busy={becoming} error={becomeError} buttons={notOnListButtons(notOnList, under18)} onLater={onLater} comeBack={comeBack} proofAt={proofAt} gymName={gymName} /> : null}
+      {verifyView(step) === 'notOnList' ? (
+        <NotOnListCard
+          tried={tried}
+          under18={under18}
+          busy={becoming}
+          error={becomeError}
+          buttons={notOnListButtons(notOnList, under18)}
+          onLater={onLater}
+          gymName={gymName}
+          asking={asking}
+          reading={reading}
+          show={notOnListShow({
+            gymName,
+            buttons: notOnListButtons(notOnList, under18),
+            deskKnown: notOnList?.ok ? deskKind(notOnList.desk) : null,
+            comeBack,
+            notYet,
+            askError,
+            askBlocked,
+            proofAtMs: proofAt,
+            nowMs: Date.now(),
+          })}
+        />
+      ) : null}
 
       {step === 'found' ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }} accessibilityLiveRegion="polite">
@@ -193,6 +221,8 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
  * R-950 (approved prototype, 9 Dec 2026): "Your number is not on the list", the number with "Change", then "Become a
  * member" (adults, a gym that takes members online) and "Contact the front desk" (WhatsApp) or "Call the front desk"
  * (a number not on WhatsApp); no contact button when the gym saved no number. "Skip for now" goes on to the app.
+ * 1b (design E8-E11): adults get "Ask the desk to add me" instead of the desk button; under 18 keeps the desk button.
+ * What shows comes from comeBack.notOnListShow (PURE, tested); this only draws it.
  */
 function NotOnListCard({
   tried,
@@ -201,9 +231,10 @@ function NotOnListCard({
   error,
   buttons,
   onLater,
-  comeBack,
-  proofAt,
   gymName,
+  asking,
+  reading,
+  show,
 }: {
   tried: string;
   under18: boolean;
@@ -211,17 +242,79 @@ function NotOnListCard({
   error: string | null;
   buttons: ReturnType<typeof notOnListButtons>;
   onLater: () => void;
-  comeBack: ComeBackNote | null;
-  proofAt: number | null;
   gymName: string;
+  asking: boolean;
+  reading: boolean;
+  show: NotOnListShow;
 }) {
   const body = { fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary } as const;
-  const deskLabel = buttons.desk === 'call' ? FRONT_DESK_WORDS.call : FRONT_DESK_WORDS.contact;
-  // Under 18 (or no "Become a member"), the desk is the one next step, so it is the main button.
-  const deskMain = !buttons.become;
+  const small = { fontFamily: type.body, fontSize: type.size.caption, lineHeight: 17, color: color.inkMuted } as const;
+  const head = { fontFamily: type.heading, fontSize: type.size.h3, lineHeight: 25, color: color.ink } as const;
+  const deskLabel = show.desk?.kind === 'call' ? FRONT_DESK_WORDS.call : FRONT_DESK_WORDS.contact;
+  const deskButton = show.desk ? (
+    show.desk.main ? (
+      <PrimaryButton label={deskLabel} onPress={contactDesk} testID="verify-membership-desk" />
+    ) : (
+      <NamedGhost label={deskLabel} onPress={contactDesk} testID="verify-membership-desk" />
+    )
+  ) : null;
+  const becomeButtons = (
+    <>
+      {show.become === 'become' ? (
+        <PrimaryButton label={FRONT_DESK_WORDS.become} loading={busy} onPress={() => void becomeMember()} testID="verify-membership-become" />
+      ) : null}
+      {show.become === 'verifyAgain' ? <PrimaryButton label={COME_BACK_WORDS.verifyAgain} onPress={tryAnotherNumber} testID="verify-membership-verify-again" /> : null}
+    </>
+  );
+  // 1b (E8, E9): her desk request was sent (or still waits). The title, the two lines (or the not-yet line), "Refresh"
+  // (reads fresh; "Refreshing…" while it runs; R-1103 #5: never "Try again" on a sent request), "Skip for now". Never "Become a member" or a second ask.
+  if (show.view === 'asked') {
+    return (
+      <View style={{ gap: space.md }}>
+        <Card style={{ gap: space.md }}>
+          <Text accessibilityRole="header" style={head} testID="verify-membership-asked">
+            {COME_BACK_WORDS.sentTitle(gymName)}
+          </Text>
+          {show.lines.map((l) => (
+            <Text key={l} style={body} testID="verify-membership-come-back">
+              {l}
+            </Text>
+          ))}
+          <PrimaryButton
+            label={reading ? COME_BACK_WORDS.refreshing : COME_BACK_WORDS.refresh}
+            disabled={reading}
+            onPress={() => void readComeBack()}
+            testID="verify-membership-try-again"
+          />
+        </Card>
+        <NamedGhost label={FRONT_DESK_WORDS.skip} onPress={onLater} testID="verify-membership-skip" />
+      </View>
+    );
+  }
+  // 1b (E11): the desk could not find her membership: "Become a member" when open, the desk's button when known.
+  if (show.view === 'declined') {
+    return (
+      <View style={{ gap: space.md }}>
+        <Card style={{ gap: space.md }}>
+          <Text accessibilityRole="header" style={head} testID="verify-membership-declined">
+            {FRONT_DESK_WORDS.askDeclinedTitle(gymName)}
+          </Text>
+          {show.lines.map((l) => (
+            <Text key={l} style={body}>
+              {l}
+            </Text>
+          ))}
+          {becomeButtons}
+          <InlineError message={error} />
+          {deskButton}
+        </Card>
+        <NamedGhost label={FRONT_DESK_WORDS.skip} onPress={onLater} testID="verify-membership-skip" />
+      </View>
+    );
+  }
   // R-1055 row 1: her form arrived. "Request sent" with Continue (the same way on as "Skip for now"); no "Become a
   // member" any more, so she never pays twice.
-  if (comeBack === 'sent') {
+  if (show.view === 'sent') {
     return (
       <View style={{ gap: space.md }}>
         <Card style={{ gap: space.md }}>
@@ -239,10 +332,8 @@ function NotOnListCard({
     );
   }
   // R-1055 rows 1 and 3: "Become a member", or "Verify your number again" once the proof is older than 15 minutes.
-  const become = becomeButton({ buttons, proofAtMs: proofAt, nowMs: Date.now(), sent: false });
-  const note =
-    comeBack === 'gaveUp' ? COME_BACK_WORDS.gaveUp : comeBack === 'deskWait' ? COME_BACK_WORDS.deskLine : comeBack === 'offline' ? COME_BACK_WORDS.offline : null;
-  const tryAgain = comeBack === 'deskWait' || comeBack === 'offline';
+  // 1b (E8): "Ask the desk to add me" (main, or a ghost under "Become a member") with the small line under it.
+  const askLabel = asking ? FRONT_DESK_WORDS.sending : FRONT_DESK_WORDS.askDesk;
   return (
     <View style={{ gap: space.md }}>
       <Card style={{ gap: space.md }}>
@@ -275,22 +366,30 @@ function NotOnListCard({
           </Pressable>
         </View>
         <Text style={body}>{notOnListBody(buttons, under18)}</Text>
-        {note ? (
+        {show.note ? (
           <Text style={{ ...body, color: color.ink }} testID="verify-membership-come-back">
-            {note}
+            {show.note}
           </Text>
         ) : null}
-        {tryAgain ? <PrimaryButton label={COME_BACK_WORDS.tryAgain} onPress={() => void readComeBack()} testID="verify-membership-try-again" /> : null}
-        {become === 'become' && !tryAgain ? (
-          <PrimaryButton label={FRONT_DESK_WORDS.become} loading={busy} onPress={() => void becomeMember()} testID="verify-membership-become" />
+        {show.tryAgain ? (
+          <PrimaryButton
+            label={reading || asking ? COME_BACK_WORDS.tryingAgain : COME_BACK_WORDS.tryAgain}
+            disabled={reading || asking}
+            onPress={() => void readComeBack()}
+            testID="verify-membership-try-again"
+          />
         ) : null}
-        {become === 'verifyAgain' || comeBack === 'verifyAgain' ? (
-          <PrimaryButton label={COME_BACK_WORDS.verifyAgain} onPress={tryAnotherNumber} testID="verify-membership-verify-again" />
-        ) : null}
+        {becomeButtons}
         <InlineError message={error} />
-        {buttons.desk && deskMain ? <PrimaryButton label={deskLabel} onPress={contactDesk} testID="verify-membership-desk" /> : null}
-        {buttons.desk && !deskMain ? <NamedGhost label={deskLabel} onPress={contactDesk} testID="verify-membership-desk" /> : null}
-        {!buttons.desk ? <Text style={{ ...body, color: color.ink }}>{FRONT_DESK_WORDS.askAtDesk}</Text> : null}
+        {show.ask === 'main' ? <PrimaryButton label={askLabel} disabled={asking} onPress={() => void askDesk()} testID="verify-membership-ask-desk" /> : null}
+        {show.ask === 'ghost' ? <NamedGhost label={askLabel} onPress={() => void askDesk()} testID="verify-membership-ask-desk" /> : null}
+        {show.ask ? (
+          <Text style={small} testID="verify-membership-ask-what">
+            {FRONT_DESK_WORDS.askWhat(gymName)}
+          </Text>
+        ) : null}
+        {deskButton}
+        {show.askAtDesk ? <Text style={{ ...body, color: color.ink }}>{FRONT_DESK_WORDS.askAtDesk}</Text> : null}
       </Card>
       <NamedGhost label={FRONT_DESK_WORDS.skip} onPress={onLater} testID="verify-membership-skip" />
     </View>

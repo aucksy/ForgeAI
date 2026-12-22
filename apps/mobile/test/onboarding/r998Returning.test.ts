@@ -87,7 +87,7 @@ describe('the QA link stands in for "the account came back"', () => {
   });
 });
 
-describe('feel review: no "Used MettleUp before?" under "Welcome back"', () => {
+describe('feel review: no Google way back under "Welcome back"', () => {
   it('the phone screen tells the welcome, and the welcome hides its Google way back then', () => {
     const screen = readFileSync(resolve(__dirname, '../../src/onboarding/components/WelcomeScreen.tsx'), 'utf8');
     const phone = readFileSync(resolve(__dirname, '../../src/onboarding/components/WelcomePhone.tsx'), 'utf8');

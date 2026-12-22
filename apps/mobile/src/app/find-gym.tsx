@@ -52,6 +52,7 @@ import { NumberTaken } from '@/onboarding/components/NumberTaken';
 import { TextLink } from '@/onboarding/components/WelcomeParts';
 import { numberTakenButtons } from '@/onboarding/numberTaken';
 import { numberCheckNow } from '@/onboarding/numberTakenApi';
+import { phoneBoxProps } from '@/components/phoneBox';
 
 type Step = { kind: 'form' } | { kind: 'taken' } | { kind: 'waiting'; start: CheckStart } | { kind: 'checking' } | { kind: 'found'; gyms: FoundGym[]; proof: string } | { kind: 'none' };
 
@@ -203,7 +204,7 @@ export default function FindGymScreen() {
       if (!stillHere()) return;
       if (!r.ok) return setError(checkProblemWords(r.problem));
       setStep({ kind: 'waiting', start: r.start });
-      openWhatsApp(r.start);
+      openWa(r.start);
     } finally {
       setBusy(false);
     }
@@ -214,7 +215,13 @@ export default function FindGymScreen() {
   const waiting = step.kind === 'waiting' ? step.start : null;
   // R-658: back from WhatsApp, "Checking your number…" at once; after 20 s with nothing, "not got it yet".
   const [noAnswer, setNoAnswer] = useState(false);
-  const phase = useWaCheckPhase(waiting !== null, error !== null);
+  // R-1081 F422: when this screen last opened WhatsApp ("Opening WhatsApp…" until the app leaves, at most 4 s).
+  const [openedAt, setOpenedAt] = useState<number | null>(null);
+  const openWa = (s: CheckStart): void => {
+    setOpenedAt(Date.now());
+    openWhatsApp(s);
+  };
+  const phase = useWaCheckPhase(waiting !== null, error !== null, openedAt);
   useEffect(() => {
     if (!waiting) return;
     let live = true;
@@ -316,9 +323,7 @@ export default function FindGymScreen() {
                 setPhone(mobileInput(phone, t));
                 setError(null);
               }}
-              keyboardType="phone-pad"
-              autoComplete="tel-national"
-              textContentType="telephoneNumber"
+              {...phoneBoxProps()}
               placeholder={FIND_GYM.phonePlaceholder}
               placeholderTextColor={color.inkFaint}
               accessibilityLabel={FIND_GYM.phoneLabel}
@@ -335,7 +340,8 @@ export default function FindGymScreen() {
                     setError(null);
                   }}
                   autoCapitalize="words"
-                  autoComplete="name-given"
+                  autoComplete="given-name"
+                  textContentType="givenName"
                   maxLength={40}
                   placeholder={FIND_GYM.namePlaceholder}
                   placeholderTextColor={color.inkFaint}
@@ -370,7 +376,7 @@ export default function FindGymScreen() {
             noAnswer={noAnswer}
             openLabel={FIND_GYM.openWhatsApp}
             startAgainLabel={FIND_GYM.startAgain}
-            onOpen={() => openWhatsApp(step.start)}
+            onOpen={() => openWa(step.start)}
             onStartAgain={restart}
             testID="find-gym-waiting"
           />

@@ -106,9 +106,7 @@ export type StartButton =
   | 'useWithoutLink'
   | 'demo'
   /** R-917: the orange "Join my gym" (scan the poster or type the gym code), first. */
-  | 'joinGymMain'
-  /** R-917: "Used MettleUp before? Bring back your workouts" (the phone sign-in screen, moved here). */
-  | 'returning';
+  | 'joinGymMain';
 
 /**
  * Which ways in the first screen shows, top to bottom. PURE.
@@ -121,10 +119,10 @@ export type StartButton =
 export function startButtons(i: { phoneOn: boolean; others: boolean; googleShown: boolean }): StartButton[] {
   const rest: StartButton[] = ['joinGym', 'bringWorkouts'];
   if (!i.phoneOn) return [i.googleShown ? 'google' : 'useWithout', ...rest, ...(i.googleShown ? (['useWithoutLink'] as const) : []), 'demo'];
-  // R-917 (owner-approved prototype "welcomeMain", 5 Dec 2026): "Join my gym" first, then "Used MettleUp before? Bring
-  // back your workouts" (phone sign-in, moved, not removed), then "Other ways to start" (the rest, unchanged).
-  if (!i.others) return ['joinGymMain', 'returning', 'otherWays'];
-  return ['joinGymMain', 'returning', ...(i.googleShown ? (['google'] as const) : []), 'bringWorkouts', 'useWithoutLink', 'demo'];
+  // R-917 (owner-approved prototype "welcomeMain", 5 Dec 2026): "Join my gym" first, then "Other ways to start" (the
+  // rest, unchanged). L9 (onboarding-signup-fixes D11, owner yes 17 Dec 2026): no returning-member link.
+  if (!i.others) return ['joinGymMain', 'otherWays'];
+  return ['joinGymMain', ...(i.googleShown ? (['google'] as const) : []), 'bringWorkouts', 'useWithoutLink', 'demo'];
 }
 
 /**

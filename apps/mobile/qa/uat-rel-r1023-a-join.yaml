@@ -53,11 +53,11 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Join ${TGYM}$"
+      FIND: "^Verify your gym membership to unlock MettleUp Plus$"
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Verify your membership and get MettleUp Plus free while your plan is active.$"
+      FIND: "^${TGYM} members get MettleUp Plus free while their gym plan is active\\.$"
 - runFlow:
     file: sub-see-id.yaml
     env:

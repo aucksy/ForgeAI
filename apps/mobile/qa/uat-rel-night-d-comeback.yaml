@@ -3,10 +3,13 @@
 # (rel-night-d-<look>). The QA stand-ins: Google answered "ok" (Priya Sharma), the WhatsApp check answered "not on
 # the list" at once (said on screen), the Gym tab's "waiting" answer (memberPlan, said on screen).
 #  1. Sign in to join <gym> -> the join screen -> "Join and verify with WhatsApp" -> "Your number is not on the list"
-#     with "Become a member" and the desk button.
+#     with "Become a member" and (1b, design E8) "Ask the desk to add me" (an adult: NEGATIVE, no "Call/Contact the
+#     front desk", that is under 18 only now).
 #  2. "Become a member" leaves the app for the gym's join page in the browser; she comes back to the app without
 #     sending it: the card is still there with its way on (never a dead end, never a closed app).
-#  3. Android Back on the card = "Skip for now" (D8): the Gym tab of her gym, no setup questions.
+#  3. 1b (design E10, F426; tasks.md "Open from build" F): Android Back on the card = the number step again (the
+#     welcome's Quiet join screen, the number still in its box), never into the app. "Join and verify with WhatsApp"
+#     again brings the same card; "Skip for now" there = the Gym tab of her gym, no setup questions.
 #  4. After a sent join request (Request sent -> Continue) the Gym tab says "Waiting for <gym> to confirm": shown with
 #     the made-up "waiting" answer.
 # LIMIT (written on R-1059): the QA build opens the plain join page with no proof, so it writes no "left for the join
@@ -81,11 +84,24 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see-id.yaml
     env:
-      FIND: "verify-membership-desk"
+      FIND: "verify-membership-become"
+# 1b (design E8): an adult asks the desk in the app ("Become a member" shows, so the ask is the ghost under it).
 - runFlow:
     file: sub-see-id.yaml
     env:
-      FIND: "verify-membership-become"
+      FIND: "verify-membership-ask-desk"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Ask the desk to add me$"
+# NEGATIVE (1b): no desk button for an adult (under 18 only now).
+# in-view: the ask button sits right here, where the desk button was
+- assertNotVisible:
+    id: "verify-membership-desk"
+# in-view: the ask button sits right here, where the desk button was
+- assertNotVisible: "^Call the front desk$"
+# in-view: the ask button sits right here, where the desk button was
+- assertNotVisible: "^Contact the front desk$"
 - assertNotVisible: "(?i).*verify later.*"
 - takeScreenshot: ${SHOT}-3-not-on-list
 # 2. Become a member: the browser opens the gym's join page; she comes back without sending it.
@@ -111,8 +127,43 @@ appId: com.mettleup.app
     env:
       FIND: "verify-membership-skip"
 - takeScreenshot: ${SHOT}-5-came-back
-# 3. Android Back = "Skip for now": the Gym tab, the app stays open.
+# 3. 1b (design E10, F426): Android Back = the number step, never into the app. This is the welcome with a held join,
+# so the number step is the Quiet join screen (WelcomeScreen: welcomeJoinView held + step 'form' = 'quiet'); the
+# number she tried stays in its box (gymFirstApi backToNumber).
 - pressKey: back
+# in-view: the Quiet join screen replaces the card and opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 20000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-phone"
+# in-view: the phone box sub-see-id just brought into view; nothing moves the page in between
+- assertVisible:
+    id: "join-quiet-phone"
+    text: "98765 ?00003"
+- assertNotVisible: '^Your number is not on the list$'
+- takeScreenshot: ${SHOT}-6a-back-key-number-step
+# "Join and verify with WhatsApp" again: the made-up answer brings the same card (the held join already joined, so
+# nothing joins twice); its "Skip for now" goes on to the Gym tab.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- tapOn:
+    id: "join-quiet-go"
+# in-view: the answer card replaces the join screen at its top
+- extendedWaitUntil:
+    visible: '^Your number is not on the list$'
+    timeout: 20000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-skip"
+- tapOn:
+    id: verify-membership-skip
 - extendedWaitUntil:
     notVisible:
       id: verify-membership
@@ -128,6 +179,17 @@ appId: com.mettleup.app
       - tapOn:
           text: "^Not now$"
           index: 0
+# R-1103 #9 (owner, 19 Dec 2026): "Skip for now" lands on the Workout tab, no verify ask; then the Gym tab.
+# removed-check: an in-view wait here; F438's "Train by body part" card pushes these lines below the screen
+# edge on his phone settings (lab round 2, run 50466841192), so the shared look scrolls to them.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
+- assertNotVisible: "Verify with WhatsApp"
+- tapOn:
+    text: "^Gym$"
+    index: 0
 - runFlow:
     file: sub-see.yaml
     env:

@@ -44,6 +44,7 @@ appId: com.mettleup.app
     checked: true
 - back
 - runFlow: xc-sub-back-to-tabs.yaml
+# still right because: sub-workout-fresh.yaml opens the closed "Train by body part" row before this "Start empty workout"; no done-card name is read.
 # ---------------------------------------------------------------- last time
 - runFlow: sub-workout-fresh.yaml
 - runFlow:

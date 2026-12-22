@@ -1,0 +1,345 @@
+/**
+ * 1b desk-adds-missing-member (design E8, E9, E10; tasks 2.3): "Ask the desk to add me" and its "Try again" in the
+ * verify store (onboarding/gymFirstApi.ts), with a faked server (shop/gymApi). F400: the desk sold her first plan, so
+ * the relink alone said "not linked" and Try again did nothing; the read is now apiDeskRead (relink, then membership;
+ * its own cases are in test/shop/gymApi.test.ts). A tap while the read runs does nothing. Under 18 keeps today's
+ * come-back (relink, then "Verify your number again"). Back on the card goes to the number step with the number kept.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+type Ask =
+  | { ok: true; linked: boolean; joinWaiting?: boolean }
+  | { ok: false; problem: 'NO_PROOF' | 'GYM_CLOSED' | 'TOO_MANY' | 'DECLINED' | 'OFFLINE' | 'OTHER' };
+type Read = 'in' | 'waiting' | 'declined' | 'notSent' | 'offline';
+
+const seen = vi.hoisted(() => ({
+  ask: { ok: true, linked: false } as unknown,
+  read: 'waiting' as unknown,
+  relink: false,
+  asks: 0,
+  reads: 0,
+  relinks: 0,
+  /** Set by a test: the next call waits until release(). */
+  holdNext: false,
+  hold: null as null | { release: () => void },
+}));
+
+const held = vi.hoisted(
+  () =>
+    function held<T>(value: () => T): Promise<T> {
+      if (!seen.holdNext) return Promise.resolve(value());
+      seen.holdNext = false;
+      return new Promise<T>((resolve) => {
+        seen.hold = { release: () => resolve(value()) };
+      });
+    },
+);
+
+vi.mock('@/lib/keys', () => ({
+  setOpenAiKey: async () => undefined,
+  setAnthropicKey: async () => undefined,
+  setGroqKey: async () => undefined,
+}));
+vi.mock('@/shop/pendingLeave', () => ({
+  LEAVE_PENDING_STORAGE_KEY: 'forgeai-gym-leave-pending',
+  leaveOnServer: async () => true,
+}));
+vi.mock('@/shop/gymReminders', () => ({ forgetGymReminders: async () => undefined }));
+vi.mock('@/tracker/services/trainerVideos', () => ({ forgetTrainerVideos: async () => undefined }));
+vi.mock('@/shop/gymApi', () => ({
+  apiClaimPhone: async () => null,
+  apiFindGyms: async () => null,
+  apiMembership: async () => null,
+  apiAskDesk: () => {
+    seen.asks += 1;
+    return held(() => seen.ask);
+  },
+  apiDeskRead: () => {
+    seen.reads += 1;
+    return held(() => seen.read);
+  },
+  apiRelink: async () => {
+    seen.relinks += 1;
+    return seen.relink;
+  },
+}));
+vi.mock('@/shop/findGymApi', async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
+  startCheck: async () => ({ ok: false, problem: 'OTHER' }),
+  checkStatus: async () => ({ state: 'waiting' }),
+  noteQaFound: () => undefined,
+  qaFindAnswer: () => null,
+  setQaFind: () => undefined,
+}));
+vi.mock('@/cloud/copySync', () => ({ profileUnder18: async () => false }));
+vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
+vi.mock('@/onboarding/phoneSignInApi', () => ({
+  finishStraightIn: async () => 'in',
+  dropHiddenMachines: () => undefined,
+  useStraightIn: { getState: () => ({ gymName: null, needsSteps: null }), setState: () => undefined },
+}));
+// react-native AND AsyncStorage resolve to ONE stub file in this lane (vitest.config.ts; R-967).
+vi.mock('react-native', async () => {
+  const { mem } = await import('./eraseFakes');
+  const fixed: Record<string, unknown> = {
+    getItem: async (k: string) => mem.get(k) ?? null,
+    setItem: async (k: string, v: string) => void mem.set(k, v),
+    removeItem: async (k: string) => void mem.delete(k),
+    AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
+    Linking: { openURL: () => Promise.resolve(), canOpenURL: async () => true },
+    Platform: { OS: 'test', select: (o: Record<string, unknown>) => o.default },
+  };
+  const stub: unknown = new Proxy({}, {
+    has: () => true,
+    get(_t, k) {
+      if (k === 'default') return stub;
+      if (k === '__esModule') return true;
+      if (k === 'then' || typeof k === 'symbol') return undefined;
+      if (k in fixed) return fixed[k as string];
+      return async () => null;
+    },
+  });
+  return stub as Record<string, unknown>;
+});
+
+import { askDesk, backToNumber, forgetGymFirst, readComeBack, restartVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
+import { COME_BACK_WORDS, LEFT_KEY } from '@/shop/comeBack';
+import { FRONT_DESK_WORDS } from '@/shop/frontDesk';
+import { useGymShop } from '@/shop/gymStore';
+import { mem, resetFakes } from './eraseFakes';
+
+const DESK = { phone: '+919820012345', whatsApp: true };
+
+/** The not-on-list card for an adult (a proof was kept) in the set-up app (found = step 'found', no welcome). */
+function onCard(o: { adult?: boolean; left?: 'desk' | 'join' } = {}): void {
+  const adult = o.adult ?? true;
+  useGymFirst.setState({
+    host: 'app',
+    step: 'notOnList',
+    triedNumber: '9876500003',
+    attempt: 1,
+    proof: adult ? 'proof-1' : null,
+    proofAt: adult ? Date.now() : null,
+    notOnList: { ok: true, gymName: 'Crispy Curves', onList: false, joinOpen: true, desk: DESK },
+    left: o.left ? { code: 'CRISPY', kind: o.left, at: Date.now() } : null,
+  });
+}
+
+beforeEach(() => {
+  resetFakes();
+  forgetGymFirst();
+  Object.assign(seen, { ask: { ok: true, linked: false }, read: 'waiting', relink: false, asks: 0, reads: 0, relinks: 0, holdNext: false, hold: null });
+  useGymShop.setState({ link: { memberKey: 'mk-1', joinCode: 'CRISPY', gymName: 'Crispy Curves' } as never });
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+});
+afterEach(() => {
+  restartVerify();
+});
+
+describe('askDesk: each server answer (design E8)', () => {
+  it('sent: the asked view, and the desk mark is kept (the Gym tab and a restart know)', async () => {
+    onCard();
+    await askDesk();
+    const s = useGymFirst.getState();
+    expect(s.comeBack).toBe('asked');
+    expect(s.left?.kind).toBe('desk');
+    expect(JSON.parse(mem.get(LEFT_KEY) ?? 'null')?.kind).toBe('desk');
+    expect(s.asking).toBe(false);
+    expect(seen.asks).toBe(1);
+  });
+  it('linked: the list has her number now: the found path', async () => {
+    seen.ask = { ok: true, linked: true } satisfies Ask;
+    onCard();
+    await askDesk();
+    expect(useGymFirst.getState().step).toBe('found');
+  });
+  it('her "Joined online" request still waits: that Request sent card, no desk mark (review P7)', async () => {
+    seen.ask = { ok: true, linked: false, joinWaiting: true } satisfies Ask;
+    onCard();
+    await askDesk();
+    expect(useGymFirst.getState().comeBack).toBe('sent');
+    expect(useGymFirst.getState().left).toBeNull();
+  });
+  it('NO_PROOF: "Verify your number again" with the expired line', async () => {
+    seen.ask = { ok: false, problem: 'NO_PROOF' } satisfies Ask;
+    onCard();
+    await askDesk();
+    expect(useGymFirst.getState()).toMatchObject({ comeBack: 'verifyAgain', askError: FRONT_DESK_WORDS.askNoProof });
+  });
+  it('GYM_CLOSED and TOO_MANY: their words, and no second ask', async () => {
+    seen.ask = { ok: false, problem: 'GYM_CLOSED' } satisfies Ask;
+    onCard();
+    await askDesk();
+    expect(useGymFirst.getState()).toMatchObject({ askError: 'Crispy Curves cannot take requests in the app right now. Please talk to the front desk.', askBlocked: true });
+    forgetGymFirst();
+    seen.ask = { ok: false, problem: 'TOO_MANY' } satisfies Ask;
+    onCard();
+    await askDesk();
+    expect(useGymFirst.getState()).toMatchObject({ askError: FRONT_DESK_WORDS.askTooMany, askBlocked: true });
+  });
+  it('DECLINED: the declined view (E11)', async () => {
+    seen.ask = { ok: false, problem: 'DECLINED' } satisfies Ask;
+    onCard();
+    await askDesk();
+    expect(useGymFirst.getState().comeBack).toBe('declined');
+  });
+  it('OTHER: "We could not send your request. Please try again." and the ask stays', async () => {
+    seen.ask = { ok: false, problem: 'OTHER' } satisfies Ask;
+    onCard();
+    await askDesk();
+    expect(useGymFirst.getState()).toMatchObject({ comeBack: null, askError: FRONT_DESK_WORDS.askFailed, askBlocked: false });
+  });
+  it('OFFLINE: the offline line; "Try again" (no mark yet) asks again', async () => {
+    seen.ask = { ok: false, problem: 'OFFLINE' } satisfies Ask;
+    onCard();
+    await askDesk();
+    expect(useGymFirst.getState().comeBack).toBe('offline');
+    seen.ask = { ok: true, linked: false } satisfies Ask;
+    await readComeBack();
+    expect(seen.asks).toBe(2);
+    expect(seen.reads).toBe(0);
+    expect(useGymFirst.getState().comeBack).toBe('asked');
+  });
+  it('negative: a second tap while sending does nothing (one request)', async () => {
+    onCard();
+    seen.holdNext = true;
+    const first = askDesk();
+    expect(useGymFirst.getState().asking).toBe(true);
+    await askDesk();
+    expect(seen.asks).toBe(1);
+    seen.hold?.release();
+    await first;
+    expect(useGymFirst.getState().asking).toBe(false);
+  });
+  it('negative: an answer that arrives after Change is dropped (no asked view on the number step)', async () => {
+    onCard();
+    seen.holdNext = true;
+    const first = askDesk();
+    tryAnotherNumber();
+    seen.hold?.release();
+    await first;
+    expect(useGymFirst.getState().step).toBe('form');
+    expect(useGymFirst.getState().comeBack).toBeNull();
+  });
+  it('negative (review of 1b): Back while sending, a new attempt, a second tap: still one request', async () => {
+    onCard();
+    seen.holdNext = true;
+    const first = askDesk();
+    backToNumber();
+    // Back reset `asking`; the new attempt reaches the card again and she taps "Ask the desk to add me".
+    expect(useGymFirst.getState().asking).toBe(false);
+    onCard();
+    await askDesk();
+    expect(seen.asks).toBe(1);
+    seen.hold?.release();
+    await first;
+    // The first answer belongs to the attempt she left: dropped.
+    expect(useGymFirst.getState().comeBack).toBeNull();
+    // Once it answered, the new attempt can ask.
+    await askDesk();
+    expect(seen.asks).toBe(2);
+  });
+});
+
+describe('Try again after the ask: a fresh read every tap (design E9, F400)', () => {
+  it("the owner's case F400: the read says in (the desk sold her first plan) -> found; never the relink alone", async () => {
+    seen.read = 'in' satisfies Read;
+    onCard({ left: 'desk' });
+    useGymFirst.setState({ comeBack: 'asked' });
+    await readComeBack();
+    expect(seen.reads).toBe(1);
+    expect(seen.relinks).toBe(0);
+    expect(useGymFirst.getState().step).toBe('found');
+  });
+  it('still waiting: the not-yet line (deskWait with notYet)', async () => {
+    onCard({ left: 'desk' });
+    useGymFirst.setState({ comeBack: 'asked' });
+    await readComeBack();
+    expect(useGymFirst.getState()).toMatchObject({ comeBack: 'deskWait', notYet: true, reading: false });
+    expect(COME_BACK_WORDS.deskNotYet).toBe('The desk has not replied yet. You will see it here as soon as they do.');
+  });
+  it("1b proof find (21 Dec 2026): the app coming back by itself keeps the first words; only a tap shows the not-yet line", async () => {
+    onCard({ left: 'desk' });
+    useGymFirst.setState({ comeBack: 'asked', notYet: false });
+    // Android's notification question closes: the app comes to the front and reads once.
+    await readComeBack('appFront');
+    expect(seen.reads).toBe(1);
+    expect(useGymFirst.getState()).toMatchObject({ comeBack: 'deskWait', notYet: false, reading: false });
+    // She taps "Refresh": now the not-yet line answers her tap.
+    await readComeBack('tap');
+    expect(useGymFirst.getState()).toMatchObject({ comeBack: 'deskWait', notYet: true });
+    // Negative: a later trip to the front after her tap does not take the not-yet line away.
+    await readComeBack('appFront');
+    expect(useGymFirst.getState().notYet).toBe(true);
+    expect(seen.reads).toBe(3);
+  });
+  it('declined -> the declined view; offline -> the offline line', async () => {
+    seen.read = 'declined' satisfies Read;
+    onCard({ left: 'desk' });
+    await readComeBack();
+    expect(useGymFirst.getState().comeBack).toBe('declined');
+    seen.read = 'offline' satisfies Read;
+    await readComeBack();
+    expect(useGymFirst.getState().comeBack).toBe('offline');
+  });
+  it('notSent (closed, expired, an old WhatsApp mark): the card again with the ask, the mark dropped (review A5)', async () => {
+    seen.read = 'notSent' satisfies Read;
+    onCard({ left: 'desk' });
+    mem.set(LEFT_KEY, JSON.stringify({ code: 'CRISPY', kind: 'desk', at: Date.now() }));
+    await readComeBack();
+    await Promise.resolve();
+    expect(useGymFirst.getState()).toMatchObject({ comeBack: null, left: null, step: 'notOnList' });
+    expect(mem.has(LEFT_KEY)).toBe(false);
+  });
+  it('negative (review of 1b): a read for an attempt she left (Back, then a new attempt on the card) is dropped', async () => {
+    seen.read = 'declined' satisfies Read;
+    onCard({ left: 'desk' });
+    useGymFirst.setState({ comeBack: 'asked' });
+    seen.holdNext = true;
+    const first = readComeBack();
+    backToNumber();
+    // The new attempt reaches the not-on-list card again (no answer yet on it).
+    onCard({ left: 'desk' });
+    expect(useGymFirst.getState().comeBack).toBeNull();
+    seen.hold?.release();
+    await first;
+    // The old "declined" answer never lands on the new attempt.
+    expect(useGymFirst.getState()).toMatchObject({ step: 'notOnList', comeBack: null, notYet: false });
+  });
+  it('negative: a tap while reading does nothing ("Trying again…" is on, one read)', async () => {
+    onCard({ left: 'desk' });
+    seen.holdNext = true;
+    const first = readComeBack();
+    expect(useGymFirst.getState().reading).toBe(true);
+    await readComeBack();
+    await askDesk();
+    expect(seen.reads).toBe(1);
+    expect(seen.asks).toBe(0);
+    seen.hold?.release();
+    await first;
+    expect(useGymFirst.getState().reading).toBe(false);
+  });
+  it('under 18 keeps today: the relink, then "Verify your number again"; no desk read', async () => {
+    onCard({ adult: false, left: 'desk' });
+    await readComeBack();
+    expect(seen.relinks).toBe(1);
+    expect(seen.reads).toBe(0);
+    expect(useGymFirst.getState().comeBack).toBe('verifyAgain');
+  });
+  it('a QA build adult (proofAt kept, no real proof) reads the desk, never the under-18 relink', async () => {
+    onCard({ adult: true, left: 'desk' });
+    useGymFirst.setState({ proof: null });
+    await readComeBack();
+    expect(seen.reads).toBe(1);
+    expect(seen.relinks).toBe(0);
+  });
+});
+
+describe('Back on the card: the number step with the number in the box (design E10, F426)', () => {
+  it('step form, the tried number kept, the old attempt kept (no "try the other number" line)', () => {
+    onCard();
+    useGymFirst.setState({ comeBack: 'asked' });
+    backToNumber();
+    expect(useGymFirst.getState()).toMatchObject({ step: 'form', number: '9876500003', attempt: 1, comeBack: null });
+  });
+});

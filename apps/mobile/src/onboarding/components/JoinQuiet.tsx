@@ -11,7 +11,7 @@
 import { mobileInput } from '@forgeai/theme';
 import NetInfo from '@react-native-community/netinfo';
 import { Image } from 'expo-image';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, InputAccessoryView, Keyboard, Platform, Pressable, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { pictureUrl } from '@/cloud/picture';
@@ -30,7 +30,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 
 import { GYM_FIRST_WORDS } from '../gymFirst';
 import { setVerifyNumber, startBackFind, startJoinVerify, useGymFirst, type VerifyHost } from '../gymFirstApi';
-import { allBenefitsOn, benefitsSummary, JOIN_QUIET_WORDS as W, joinQuietFace, joinQuietStack, nameCheck, setAllBenefits } from '../joinQuiet';
+import { allBenefitsOn, benefitsSummary, JOIN_QUIET_WORDS as W, joinQuietFace, joinQuietNetStep, joinQuietStack, lateNameFill, nameCheck, setAllBenefits } from '../joinQuiet';
 import { JOIN_VERIFIED_WORDS, VERIFY_LINES } from '../joinVerified';
 import { plusWords } from '../plusWords';
 import { isOffline } from '../signFirst';
@@ -38,6 +38,7 @@ import { backWords, type WelcomeBack } from '../welcomeBack';
 import { verifyNumber } from '@/shop/verifyMembership';
 import { joinFeatures, joinFeaturesStart } from './GymFirstJoin';
 import { TextLink } from './WelcomeParts';
+import { phoneBoxProps } from '@/components/phoneBox';
 
 /** NetInfo's answer; null when it could not be read (then the phone counts as online: isOffline). */
 async function readNet() {
@@ -69,13 +70,15 @@ export interface JoinQuietProps {
   /** R-1059 (J2): a check before the WhatsApp step (the app's join: an under-18 profile never joins); words stop it. */
   beforeJoin?: () => Promise<string | null>;
   /** R-1059 (D1, B3): "Verify later": never a join; the host remembers the gym for the Gym tab door. */
-  onLater?: (gymName: string) => void;
+  onLater?: (gymName: string, names?: { first: string; last: string }) => void;
   /** R-1061 (SPEC d2): welcome-back mode: her photo, "Welcome back, <first>", no "Not your gym?" link. */
   back?: WelcomeBack | null;
   /** R-1061 (J8): the restore has really finished (else "We are bringing your workouts back to this phone."). */
   restored?: boolean;
   /** R-1055 (D8): the gym's name once the preview found it, so the host's Android Back can say "Verify later" with it. */
   onGymName?: (gymName: string) => void;
+  /** onboarding-signup-fixes D10: the name boxes as typed, so the host's Back can remember them with the gym. */
+  onNames?: (names: { first: string; last: string }) => void;
 }
 
 const DONE_BAR = 'join-quiet-done-bar';
@@ -129,7 +132,7 @@ function BackPhoto({ uri, fallback }: { uri: string; fallback: ReactNode }) {
   );
 }
 
-export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = null, host = 'welcome', beforeJoin, onLater, back = null, restored = true, onGymName }: JoinQuietProps) {
+export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = null, host = 'welcome', beforeJoin, onLater, back = null, restored = true, onGymName, onNames }: JoinQuietProps) {
   const plus = plusWords(Platform.OS === 'ios');
   const head = back ? backWords(back, restored) : null;
   const held = useGymFirst((s) => s.held);
@@ -144,6 +147,18 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
   const [first, setFirst] = useState(keep?.first ?? start.first);
   const [last, setLast] = useState(keep?.last ?? start.last);
   const [nameOpen, setNameOpen] = useState(() => !(keep?.first ?? start.first).trim() || !(keep?.last ?? start.last).trim());
+  // R-1081 F397 (design D1): the real Google sign-in marks the account signed in before its name arrives, so this
+  // screen often draws with an empty `start`. Take the late name into a box that is still empty and that the member
+  // has never typed in; a held join's name (keep) wins. nameOpen is left as it is.
+  const typedFirst = useRef(false);
+  const typedLast = useRef(false);
+  useEffect(() => {
+    const held = keep != null;
+    setFirst((f) => lateNameFill({ current: f, incoming: start.first, typed: typedFirst.current, held }));
+    setLast((l) => lateNameFill({ current: l, incoming: start.last, typed: typedLast.current, held }));
+    // keep is read for its presence only; the late name is the trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [start.first, start.last]);
   const [choice, setChoice] = useState<SharingChoice>(() => keep?.choice ?? joinFeaturesStart(Platform.OS));
   const [featOpen, setFeatOpen] = useState(false);
   const [more, setMore] = useState<string | null>(null);
@@ -185,14 +200,25 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
     // onGymName is the host's setter; the name is the only trigger.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [foundName]);
+  // D10: the host's Back remembers the typed name with the gym (name only; the number never leaves this screen).
+  useEffect(() => {
+    onNames?.({ first: first.trim(), last: last.trim() });
+    // onNames is the host's setter; the boxes are the only trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [first, last]);
 
-  // Offline after the screen showed (gap G7): the offline card; back online, the member taps Try again.
+  // Offline after the screen showed (gap G7): the offline card. Back online, the screen asks again by itself
+  // (joinQuietNetStep): one short "unreachable" from iOS on Home and back no longer leaves the card up for good.
+  const offlineShown = useRef(false);
+  offlineShown.current = offline;
   useEffect(() => {
     const stop = NetInfo.addEventListener((st) => {
-      if (isOffline(st)) setOffline(true);
+      const step = joinQuietNetStep(offlineShown.current, st);
+      if (step === 'offline') setOffline(true);
+      else if (step === 'back') void ask();
     });
     return () => stop();
-  }, []);
+  }, [ask]);
 
   const face = joinQuietFace({ look: look.state, offline, verified: verified != null });
   const shownError = error ?? (verified ? null : storeError);
@@ -300,17 +326,24 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
           <BackInitial name={back?.firstName ?? ''} />
         )}
         <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, textAlign: 'center', marginTop: space.sm }} testID={head ? 'join-quiet-back-title' : undefined}>
-          {head ? head.title : W.title(gym.gymName)}
+          {/* R-1081 F399 (D3): not verified, not back: "Verify your gym membership..." (iPhone: no Plus words, L8). */}
+          {head ? head.title : verified ? W.title(gym.gymName) : plus.verifyTitle}
         </WholeWordsText>
         {head ? (
           <Text style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary, textAlign: 'center', maxWidth: 300 }} testID="join-quiet-back-line">
             {head.body}
           </Text>
+        ) : verified ? (
+          <Text style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary, textAlign: 'center', maxWidth: 300 }} testID="join-quiet-lead">
+            {W.verifiedPre}
+            <Text style={{ fontFamily: type.bodySemi, color: color.accent }}>{plus.verified}</Text>
+            {W.verifiedPost}
+          </Text>
         ) : (
           <Text style={{ fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary, textAlign: 'center', maxWidth: 300 }} testID="join-quiet-lead">
-            {verified ? W.verifiedPre : W.leadPre}
-            <Text style={{ fontFamily: type.bodySemi, color: color.accent }}>{verified ? plus.verified : plus.lead}</Text>
-            {verified ? W.verifiedPost : W.leadPost}
+            {plus.verifyLeadPre(gym.gymName)}
+            {plus.verifyAccent ? <Text style={{ fontFamily: type.bodySemi, color: color.accent }}>{plus.verifyAccent}</Text> : null}
+            {plus.verifyLeadPost}
           </Text>
         )}
       </View>
@@ -338,11 +371,13 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
                 <TextInput
                   value={first}
                   onChangeText={(t) => {
+                    typedFirst.current = true;
                     setFirst(t.slice(0, 40));
                     setError(null);
                   }}
                   autoCapitalize="words"
                   autoComplete="given-name"
+                  textContentType="givenName"
                   placeholder={W.firstHint}
                   placeholderTextColor={color.inkFaint}
                   accessibilityLabel={W.firstLabel}
@@ -355,11 +390,13 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
                 <TextInput
                   value={last}
                   onChangeText={(t) => {
+                    typedLast.current = true;
                     setLast(t.slice(0, 40));
                     setError(null);
                   }}
                   autoCapitalize="words"
                   autoComplete="family-name"
+                  textContentType="familyName"
                   placeholder={W.lastHint}
                   placeholderTextColor={color.inkFaint}
                   accessibilityLabel={W.lastLabel}
@@ -390,12 +427,10 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
                   setVerifyNumber(mobileInput(number, t));
                   setError(null);
                 }}
-                keyboardType="phone-pad"
+                {...phoneBoxProps()}
                 returnKeyType="done"
                 blurOnSubmit
                 inputAccessoryViewID={Platform.OS === 'ios' ? DONE_BAR : undefined}
-                autoComplete="tel-national"
-                textContentType="telephoneNumber"
                 placeholder={W.phoneHint}
                 placeholderTextColor={color.inkFaint}
                 accessibilityLabel={`${W.phoneRow}, ${W.phoneHint}`}
@@ -498,7 +533,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
         {/* D1: "Verify later" never joins (the old join-first link is gone). */}
         {!verified && onLater ? (
           <View style={{ alignItems: 'center' }}>
-            <TextLink label={JOIN_VERIFIED_WORDS.later} onPress={() => onLater(gym.gymName)} testID="join-quiet-later" />
+            <TextLink label={JOIN_VERIFIED_WORDS.later} onPress={() => onLater(gym.gymName, { first: first.trim(), last: last.trim() })} testID="join-quiet-later" />
           </View>
         ) : null}
       </View>

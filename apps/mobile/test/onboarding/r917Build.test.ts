@@ -120,15 +120,16 @@ describe('R-917 the verify screen', () => {
 });
 
 describe('R-917 after the verify', () => {
-  it('found on the welcome: straight into the app, then the Gym tab once (no setup questions)', () => {
+  it('found on the welcome: straight into the app, then the Workout tab once (no setup questions); Skip for now: the Gym tab', () => {
     const api = read('onboarding/gymFirstApi.ts');
     expect(api).toContain('await finishStraightIn(firstNameOf(j.firstName), j.gymName)');
-    expect(api).toContain('landOnGym: true');
+    // R-1099 F445 (design W2): a verified welcome lands on the Workout tab with the verified card.
+    expect(api).toContain('landVerified: j.gymName');
     const layout = read('app/_layout.tsx');
-    // e93a2b6a8: a gym with a shop opens its tab on Shop, so the welcome asks for "My gym" first.
-    expect(layout).toMatch(
-      /const landed = takeLandOnGym\(\);\s*if \(landed\) \{\s*requestGymSection\('gym'\);\s*router\.replace\('\/shop'\);/,
-    );
+    expect(layout).toMatch(/const verifiedAt = takeLandVerified\(\);\s*if \(verifiedAt !== null\) \{\s*router\.replace\('\/workout'\);/);
+    // R-1103 #1/#9 (owner, 19 Dec 2026): "Skip for now" (not verified) stays on the Workout tab; no Gym tab jump.
+    expect(layout).toMatch(/const landed = takeLandOnGym\(\);\s*if \(landed\) \{/);
+    expect(layout).not.toMatch(/const landed = takeLandOnGym\(\);\s*if \(landed\) \{\s*requestGymSection\('gym'\);/);
   });
   it('"Verify later" / "Continue to the app": "Skip backup?" when not signed in, then 2 steps (name known)', () => {
     const w = read('onboarding/components/WelcomeScreen.tsx');
@@ -145,11 +146,13 @@ describe('R-917 after the verify', () => {
 });
 
 describe('R-917 G: the welcome with no code', () => {
-  it('"Join my gym" first, then "Used MettleUp before? Bring back your workouts", then "Other ways to start"', () => {
-    expect(startButtons({ phoneOn: true, others: false, googleShown: true })).toEqual(['joinGymMain', 'returning', 'otherWays']);
+  it('"Join my gym" first, then "Other ways to start" (L9: no returning-member link)', () => {
+    expect(startButtons({ phoneOn: true, others: false, googleShown: true })).toEqual(['joinGymMain', 'otherWays']);
     const w = read('onboarding/components/WelcomeScreen.tsx');
     expect(w).toContain("<OrangePill label={START_WORDS.joinGym} onPress={() => goView('gym')} testID=\"welcome-join-gym\" />");
-    expect(w).toContain("{has('returning') ? <TextLink label={SIGN_IN.returning} onPress={() => goView('phone')} testID=\"welcome-returning\" /> : null}");
+    // L9 (D11): NEGATIVE: the returning-member link and its testID are gone.
+    expect(w).not.toContain('SIGN_IN.returning');
+    expect(w).not.toContain('welcome-returning');
     // NEGATIVE: the old orange "Continue with phone number" is gone from the first screen.
     expect(w).not.toContain('<OrangePill label={SIGN_IN.button}');
     expect(w).toContain('testID="welcome-main"');
@@ -174,7 +177,8 @@ describe('R-917 E: a member of another gym (F324)', () => {
   });
   it('after a join without a proof: the verify screen, never the old pop-up', () => {
     expect(invite).not.toContain('offerVerifyAfterJoin(');
-    expect(invite).toContain("'/verify-gym'");
+    // R-1099 F445 (design W3): the path is built by verifyPathAfterJoin ('/verify-gym', plus from=gym from the door).
+    expect(invite).toContain('router.replace(verifyPathAfterJoin({ checkIn: then === \'checkin\', fromDoor }) as never)');
   });
 });
 
@@ -194,10 +198,10 @@ describe('R-917 issue B: phone sign-in\'s straight-in join shows the switches an
 });
 
 describe('R-917 the Gym tab verify card (D)', () => {
-  it('NO_PHONE shows "Verify with WhatsApp", opening /verify-gym', () => {
+  it('NO_PHONE shows "Verify with WhatsApp", opening /verify-gym (R-1099 F445: from=gym, so found returns to the Gym tab)', () => {
     const card = read('shop/MembershipCard.tsx');
     expect(card).toContain("v.action === 'verify'");
-    expect(card).toContain("router.push('/verify-gym' as never)");
+    expect(card).toContain("router.push('/verify-gym?from=gym' as never)");
   });
 });
 

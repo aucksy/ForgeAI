@@ -59,7 +59,7 @@ All member-app code is shared by Android and iPhone (React Native). Paths under 
   is seen at the next app-to-front.
 - D8 (F427) One helper `phoneBoxProps()` in `src/components/phoneBox.ts` returns
   `{ keyboardType: 'phone-pad', autoComplete: 'tel', textContentType: 'telephoneNumber', importantForAutofill: 'yes' }`.
-  Every phone TextInput spreads it (the 8 files in the impact map plus components/settings/ProfileCard.tsx:634,
+  Every phone TextInput spreads it (the 8 files in the table of touched parts below plus components/settings/ProfileCard.tsx:634,
   promises review 7). Name boxes: first `autoComplete="given-name"` + `textContentType="givenName"`; last
   `family-name`/`familyName`; one full-name box `name`/`name`. Name boxes to cover: JoinQuiet, WelcomeScreen,
   app/edit-profile.tsx:374, shop/InviteScreen.tsx:393, app/find-gym.tsx:338, onboarding/components/WelcomePhone.tsx:396.
@@ -98,11 +98,24 @@ All member-app code is shared by Android and iPhone (React Native). Paths under 
   - The switch flips only after a gate task reads, in Play Console (simpleapps108 window), that the PRODUCTION track
     is "Available on Google Play" with version 0.83.0 or newer (appLink.js:15 rule). If not, the switch stays "off",
     the task stops and the build reports it (no decision for the builder).
-  - iPhone: NO TestFlight redirect. docs/ios/APP-STORE-LISTING.md:124-130 says the iPhone build goes to INTERNAL
-    TestFlight only until three blockers are done (none is built), the public link carries old 0.83.0, TestFlight builds
-    expire after 90 days, and Apple rule 2.2 forbids giving test builds as part of a paid membership. iPhone keeps
-    today's page (Become a member on the web, "your gym's front desk can add you") until `APP_STORE_URL` is set; then the
-    existing App Store redirect wins. This is owner question Q1 (his ask said invite link).
+  - iPhone (owner decision, 17 Dec 2026, proposal Gate): the TestFlight public link until the App Store listing is
+    live. New Worker var `IPHONE_TEST_URL` (wrangler.jsonc, default ""). New PURE `iphoneTestUrl(env)`: the trimmed
+    value only when it is `https://testflight.apple.com/join/<letters and digits>`, else '' (a typo never sends people
+    elsewhere, as `appStoreUrl`). New PURE `iphoneTarget(env)` = `appStoreUrl(env) || iphoneTestUrl(env)` (the App
+    Store wins). `joinRedirect` and `handleAppLink` use `iphoneTarget` in place of `appStoreUrl` for 'ios', so /j/<code>
+    and /app both send every iPhone (Safari and in-app browsers alike, as the App Store rule does today) with a 302.
+    The 302 stays before the gym lookup, as today (worker.js:116): a wrong code also goes to TestFlight, and the app's
+    own gym search handles it. `appBoot` keeps `appStore: appStoreUrl(env)` only, so the pages'
+    "App Store coming soon" words do not change. The gym cannot ride through an iPhone install (no install referrer):
+    after install the app's existing iPhone step opens (R-1060 D15: setup steps, then "Find your gym" with "Scan the
+    gym's QR again", "Type a gym code" and "Skip"), as the App Store path will.
+  - The var is set only by task 4.3, after it reads through the App Store Connect API (cloud job, as
+    scripts/ci/asc_beta.py) that group "Friends test" has its public link on, holds a build with this change whose
+    Beta App Review state is APPROVED, and its tester limit (question 1). Until then it stays "" and iPhone keeps
+    today's page. Each iPhone build still reaches the link only on his "release" (rule 10).
+  - The old "internal TestFlight only" line in docs/ios/APP-STORE-LISTING.md is changed by his decision: the three
+    Apple items block the App Store only (F439). He accepts the 90-day life of a test build: each iPhone release puts a
+    new build on the link.
   - Removal named for his yes: Android Chrome visitors who are not yet members no longer see the web "Become a member"
     page from the gym QR; they reach the same page from the app's "Become a member" button (R-950). In-app browsers and
     iPhone keep it.
@@ -140,6 +153,7 @@ All member-app code is shared by Android and iPhone (React Native). Paths under 
 | apps/dashboard/src/crm/auth/ForgotPin.tsx | line 270 | First we verify that this mobile number is yours. You send us one WhatsApp message. It is free. |
 | apps/dashboard/src/crm/auth/changeNumber.ts | line 21 | the same line with "You check the number on WhatsApp" replaced by "You verify the number on WhatsApp" |
 | apps/dashboard/src/crm/auth/changeNumber.ts | confirmLineMe (line 28) | Saving does not switch it yet. Your current number keeps working until you verify the new one on WhatsApp. |
+| apps/dashboard/public/privacy.html, docs/legal/privacy.body.html | privacy notice, Apple row (TestFlight) | What for: after "…made on iPhone for us" add ". Gives you the iPhone test version of MettleUp through Apple's TestFlight app, and sends us any crash reports or feedback you choose to share". What data: after "…the purchase code of a MettleUp Plus purchase" add "; through TestFlight: the crash reports your iPhone shares with app makers, and any feedback (text and screenshots) you choose to send, with your iPhone model and iOS version. TestFlight does not give us your name or email when you install from our public test link". |
 | deploy/panel/helpArticles.js | line 237 | "verify their number with one WhatsApp message" in place of the old phrase; and "They pay at the desk, not online" becomes "They pay online on the page or at the desk." (JOIN_PAY is live) |
 | docs/legal/privacy.body.html | lines 183 and 188 | "Number checks" becomes "Number verification"; "phone checks" becomes "phone verification" |
 | docs/legal/privacy-hi.body.html | the two rows that translate lines 183 and 188 | "जाँच" becomes "वेरिफ़िकेशन" in those two rows only |
@@ -178,7 +192,8 @@ Lines that stay: PHONE_ACCOUNT_WORDS.saving in Settings backup (D6); every "chec
 |---|---|---|
 | New member, gym QR, Android | Play page for MettleUp, then sign-in, then "Verify your gym membership to unlock MettleUp Plus" with the name filled | Join and verify with WhatsApp |
 | New member, gym QR, Android in WhatsApp or Instagram | today's gym page with the Play button (unchanged) | open Play |
-| New member, gym QR, iPhone | today's gym page: Become a member on the web, "your gym's front desk can add you" (unchanged until the App Store listing) | join on the web |
+| New member, gym QR, iPhone | Apple's TestFlight page "Join the MettleUp beta" (once task 4.3 sets the link; before that, today's gym page), then install, sign-in, setup steps, "Find your gym" ("Scan the gym's QR again" or "Type a gym code"), "Verify your gym membership" | install from TestFlight |
+| New member, gym QR, iPhone, link full | Apple's page "This beta is full" (only while the tester limit is 5; question 1 asks to raise it) | none: the reason for question 1 |
 | Returning member with a gym link | the same heading as a new member, name from Google or Apple | Join and verify with WhatsApp |
 | Returning member, no gym link | "Welcome back, {first}" (unchanged) | Verify with WhatsApp |
 | Member who left on the join screen | Gym tab: only "Join {gym}" card + "Join a different gym" link | reopen the join screen with the name filled (number empty) |
@@ -199,6 +214,13 @@ key `pending_gym` (this phone). The Gym section: each card's own server read, on
 
 ## Android and iPhone differences
 
-iPhone heading and lead use the EVERY words of D3 (no unlock claim, L8). Android Chrome QR scans go to Play; iPhone
-and in-app browsers keep today's gym page (D12).
+iPhone heading and lead use the EVERY words of D3 (no unlock claim, L8). Android Chrome QR scans go to Play with the
+gym kept; iPhone QR scans go to the TestFlight link, and after install the member gets "Find your gym" (R-1060 D15) (Apple has no
+install referrer); Android in-app browsers keep today's gym page (D12).
 `importantForAutofill` is Android only (ignored on iPhone); `textContentType` is iPhone only.
+
+## User states per spec (moved from the spec files, 18 Dec 2026, for openspec validate --strict)
+
+- member-signup: User states that apply: new, returning (with a gym link, and with no gym link), signed out, unverified, verified (from Find my gym), offline, slow network, app killed mid-step, the name arriving after the screen draws. Not apply: paused, plan expired, request pending (change 1b), second phone (no new rule here; a second phone signs in as today).
+- gym-tab-door: User states that apply: no gym, gym remembered after "Verify later" or Back (half-done sign-up), in a gym (verified, not verified, plan expired), offline, slow network, app killed mid-step. Not apply: request pending (change 1b adds it).
+- gym-join-link: States that apply: Android real browser (Chrome, and Chrome tabs opened by Google Lens or the Google app), Android in-app browser (a web view: user agent with "; wv)", e.g. WhatsApp, Instagram), iPhone/iPad, computer, link preview bot, wrong code, app installed (Android App Link), Play production not ready. Not apply: member account states (the link runs before the app).

@@ -7,12 +7,18 @@
  * in neither list — so a new setting can't be added and forgotten by the backup.
  */
 
-/** `meta` table keys a backup carries (besides SETTINGS_KEYS.meta). R-436: last_empty_workout_v1 rides in the packed 'p' item 'empty'. */
-export const META_IN_BACKUP: readonly string[] = ['hidden_exercises', 'importOriginalStarts', 'import_clock_real_v1', 'routine_import_marks', 'strength_standard', 'balance_check', 'last_empty_workout_v1'];
+/**
+ * `meta` table keys a backup carries (besides SETTINGS_KEYS.meta). R-436: last_empty_workout_v1 rides in the packed 'p'
+ * item 'empty'. F438 part B: routine_from_workout_v1 rides in the packed 'p' item 'rfrom'.
+ */
+export const META_IN_BACKUP: readonly string[] = ['hidden_exercises', 'importOriginalStarts', 'import_clock_real_v1', 'routine_import_marks', 'strength_standard', 'balance_check', 'last_empty_workout_v1', 'routine_from_workout_v1'];
 
 /** `meta` keys left out, and why. */
 export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   demo_data: 'demo flag',
+  // F438 part B: the summary or the Workout tab takes it once, minutes after Finish; a backup made in between has the
+  // workout, and the member can still save it from the workout's menu.
+  routine_save_pending_v1: '"Save as routine and finish" waiting for the summary (taken once, right after Finish)',
   machineTipHidden: 'gym busy-machine tips hidden with "Not now" (30 days; a new phone may show one again)',
   demo_until: 'demo flag',
   // R-942: the Home card's Not now belongs to this phone, like the lost sign-in it is about.
@@ -72,7 +78,6 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   qa_watch_tap: 'QA builds only: the made-up answer to "Update on watch" (R-438)',
   first_routine_guide: 'one-off "Make your first routine" card (F186; a restored phone with routines never shows it anyway)',
   welcome_resume: 'half-done setup answers, cleared at Start training (R-267; a restored phone is already set up)',
-  intro_seen: 'the intro screens before the welcome were seen on this phone (R-248)',
   auto_backup_owed: 'a Drive backup this phone still owed after a workout (R-282; retired by R-320, no longer written; may linger on old phones)',
   straight_in_note: 'one-off Workout tab note after a found member went straight in (R-587; about the setup on this phone)',
   gym_added_you: '"A gym added you" card: the last check, its gyms and the "Not now" of each gym (F239; asked again on each phone)',
@@ -130,6 +135,7 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
   'forgeai-gym-share-since': 'R-551: the first day trainer sharing may cover on this phone (from the gym link)',
   'forgeai-gym-join-day': "F218: the member's start date from the gym's own list, for trainer sharing (asked again from the gym)",
   'forgeai-gym-notice-alerts': 'which gym notices already popped up on this phone (bookkeeping)',
+  'forgeai-gym-messages-asked': 'R-1103 #4 (F450): the gym-messages question was asked after the first finished workout (this phone only; asked again on a new phone)',
   'forgeai-gym-push-token': "this phone's push address, saved with the gym (each phone gets its own)",
   'forgeai-gym-leave-pending': 'gym leave in progress',
   'forgeai-gym-theme': 'the gym\'s branding (the gym sets it)',
@@ -156,6 +162,7 @@ export const DYNAMIC_KEYS: Readonly<Record<string, string>> = {
   'storage:shop/gymActions.ts': 'gym offer bookkeeping (shop/offer.ts)',
   'storage:shop/gymReminders.ts': 'gym reminders bookkeeping',
   'storage:shop/offerActions.ts': 'gym offer bookkeeping (shop/offer.ts)',
+  'meta:shop/workoutDone.ts': 'onboarding-signup-fixes D7: gym_icon_link_seen:<CODE>, when this phone first saw a gym link (the logo offer waits for a workout after it); stays on the phone',
 };
 
 /** Fields of a carried store that stay on the phone, and why. */

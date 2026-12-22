@@ -1,5 +1,7 @@
 {
   "texts": {
+    "^Sita Sharma$": "uat-1a-signup.yaml: the made-up Google name the flow itself hands the QA stand-in (mettleup://qa-google?first=Sita&last=Sharma), not app words",
+    "^Sita$": "uat-1a-signup.yaml: the made-up Google first name the flow itself hands the QA stand-in (mettleup://qa-google?first=Sita), not app words",
     "Equipment": "a filter row title in the exercise picker (phase2-c line 423)",
     "^Albums$": "inside a when: block; found by 12a A6.1 on 18 Dec 2026",
     "(?i)^collections$|^albums$": "inside a when: block; found by 12a A6.1 on 18 Dec 2026",

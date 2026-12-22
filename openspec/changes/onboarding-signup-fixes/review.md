@@ -80,11 +80,17 @@ Not read by the critic: finish.tsx, GymIconOffer.tsx, MembershipCard.tsx, Verify
   Apple rule 2.2: test builds may not be given "in exchange for compensation" (members pay the gym; suspected). Fix: no
   TestFlight redirect; iPhone keeps today's page until APP_STORE_URL is set; owner question Q1 with A/B and my pick.
   Fixed in: design.md D12, gym-join-link spec, tasks.md 4.1, proposal Q1 and L2.
+  OWNER DECISION, 17 Dec 2026 (proposal Gate): he overrides this finding. iPhones go to the TestFlight public link until
+  the App Store; the 3 items move to the backlog (F439) as App Store blockers; he accepts the 90-day limit. The store
+  note docs/ios/APP-STORE-LISTING.md now says so. Remaining safety in the plan: the link is set only after a build
+  with this change passes Beta App Review (task 4.3), the tester limit is his question 1, and P3 applies again
+  (task 3.4). The payment point (rule 2.2): the app itself is free and members pay the gym, not Apple or us for the
+  app; low risk, accepted with his decision.
 - P2 (proven) The iPhone heading "unlock every MettleUp feature" and lead "free" promise what does not exist:
   memberPlan.ts:23, iPhone answers "everything open" while IPHONE_PAYMENTS_LIVE is off; plusWords.ts:5 rule. Today's
   iPhone lead (JoinQuiet.tsx:312) is already false. Fix: iPhone "Verify your gym membership" / "Link the app to {gym}
   with one WhatsApp message." Fixed in: design.md D3, member-signup spec, proposal summary.
-- P3 TestFlight is not in the privacy notice. No longer applies: no TestFlight link is given out (P1 fix).
+- P3 TestFlight is not in the privacy notice. Applies again after his 17 Dec decision. Fixed in: tasks.md 3.4.
 
 ### B
 

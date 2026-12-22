@@ -59,7 +59,8 @@ appId: com.mettleup.app
     visible:
       id: "join-quiet"
     timeout: 45000
-- assertVisible: "^Join ${GYM}$"
+# in-view: the join screen just opened at its top, where this heading is
+- assertVisible: "^Verify your gym membership to unlock MettleUp Plus$"
 # D2: no 18+ / terms tick and no old "Your name" form on the join screen.
 - assertNotVisible: "^Your name$"
 - runFlow:
@@ -68,10 +69,35 @@ appId: com.mettleup.app
       FIRST: "${NAME.split(' ')[0]}"
       LAST: "${NAME.split(' ').slice(1).join(' ') || 'QA'}"
       PHONE: "9876500031"
-# The join is on the live server (the held join, then the made-up "found"): the app leaves for the Gym tab.
+# The join is on the live server (the held join, then the made-up "found"). R-1099 F445 (1b, design W4): a verify that
+# completes lands on the Workout tab with "Your <gym> membership is verified." (InviteScreen toVerified; not from the
+# remembered-gym card). The card is the Workout tab's ONE notice until closed, so it would hold back every notice a
+# caller waits for next: "Got it" closes it here. Not there in the demo (verifiedNote.ts: never in the demo; most
+# callers start from gate-demo.yaml) or when this gym's card already showed in this app run, so only when it shows.
 - runFlow: sub-after-join.yaml
+- extendedWaitUntil:
+    visible:
+      id: "workout-verified-note"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible:
+        id: "workout-verified-note"
+    commands:
+      - tapOn:
+          id: "workout-verified-close"
+      - extendedWaitUntil:
+          notVisible:
+            id: "workout-verified-note"
+          timeout: 10000
 - openLink: "mettleup://qa-plan?find=off"
 # in-view: the top of the tab the app lands on after the join
+# F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
+- scrollUntilVisible:
+    element: "Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part|^Gym$"
+    timeout: 15000
+    optional: true
 - extendedWaitUntil:
-    visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout|^Gym$"
+    visible: "Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part|^Gym$"
     timeout: 20000

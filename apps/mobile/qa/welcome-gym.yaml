@@ -89,7 +89,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "No gym has the code ZZZZZ9.*"
     timeout: 30000
-- assertVisible: 'No gym has the code ZZZZZ9\. Check the code with your gym''s desk and type it again\.'
+- assertVisible: 'No gym has the code ZZZZZ9\. Verify the code with your gym''s desk and type it again\.'
 - takeScreenshot: wg-02-no-gym
 # ---------------------------------------------------------------- 3. the test gym's real code
 - runFlow:
@@ -127,6 +127,9 @@ appId: com.mettleup.app
     file: sub-find.yaml
     env:
       FIND: "^Join ${TGYM}$"
+# in-view: sub-find just brought the bottom button into view (R-1081: its hidden test name)
+- assertVisible:
+    id: "welcome-gym-code-join"
 # A wrong code's line has gone with it.
 - assertNotVisible: "No gym has the code.*"
 - takeScreenshot: wg-03-gym-found

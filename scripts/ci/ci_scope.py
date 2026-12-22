@@ -82,6 +82,7 @@ QA_READ_BY_CODE = (
     "apps/mobile/qa/fixtures/",  # backup/qaFixture.test.ts, tracker/routineRebuild.test.ts, v0281.test.ts
     "apps/mobile/qa/uat-bk.yaml",  # backup/qaFixture.test.ts
     "apps/mobile/qa/welcome-gym.yaml",  # onboarding/welcomeGym.test.ts
+    "apps/mobile/qa/tour-first-run.yaml",  # onboarding/f446NoIntro.test.ts (R-1099: it must stay deleted)
     "apps/mobile/qa/run-device-qa.sh",  # onboarding/welcomeGym.test.ts, shop/ug4MissingServerFails.test.ts
     "apps/mobile/qa/qa_report.py",  # lib/qaExpectedErrors.test.ts, lib/qaServerFallback.test.ts
     "apps/mobile/qa/r637_targets.py",  # tracker/r637Round3.test.ts

@@ -75,9 +75,13 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'A new MettleUp is here|A new version of MettleUp is ready.*'
-- tapOn:
-    text: "^Later$"
-    optional: true
+# Tap "Later" only when the full screen is back (a when, not an optional tap: a try-out counted the missed
+# optional tap as a red, F438 try-out 50747989840, though the rest of the flow passed).
+- runFlow:
+    when:
+      visible: "^Later$"
+    commands:
+      - tapOn: "^Later$"
 - scrollUntilVisible:
     element: "A new version of MettleUp is ready.*"
     direction: UP

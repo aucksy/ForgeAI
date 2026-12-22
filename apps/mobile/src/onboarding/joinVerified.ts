@@ -30,16 +30,22 @@ export const VERIFY_LINES = {
 export interface LaterPlan {
   join: false;
   dropHeld: boolean;
-  pending: { code: string; gymName: string };
+  /** first/last (onboarding-signup-fixes D10): the name typed on the join screen; never a number. */
+  pending: { code: string; gymName: string; first?: string; last?: string };
   toast: string;
 }
 
-/** "Verify later" on the join screen: never a join, never a number kept; the Gym tab door remembers the gym. PURE. */
-export function laterPlan(i: { held: HeldJoin | null; code: string; gymName: string }): LaterPlan {
+/**
+ * "Verify later" (or Back) on the join screen: never a join, never a number kept; the Gym tab door remembers the gym
+ * and the typed name (D10: first/last as the join screen's boxes hold them, trimmed). PURE.
+ */
+export function laterPlan(i: { held: HeldJoin | null; code: string; gymName: string; first?: string; last?: string }): LaterPlan {
+  const first = i.first?.trim();
+  const last = i.last?.trim();
   return {
     join: false,
     dropHeld: i.held != null,
-    pending: { code: i.code.trim().toUpperCase(), gymName: i.gymName },
+    pending: { code: i.code.trim().toUpperCase(), gymName: i.gymName, ...(first ? { first } : {}), ...(last ? { last } : {}) },
     toast: JOIN_VERIFIED_WORDS.laterToast(i.gymName),
   };
 }

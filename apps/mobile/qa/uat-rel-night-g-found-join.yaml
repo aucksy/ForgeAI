@@ -87,9 +87,26 @@ appId: com.mettleup.app
 # in-view: the prototype's join screen (Quiet list) opens at its top, where its heading is. A real phone shows it
 # verified ("Membership verified", the number locked); this QA build has no real proof (find-gym.tsx keeps none for
 # the made-up answer), so it shows the normal join screen; the verified look is his 2-minute check C5.
-- extendedWaitUntil:
-    visible: "^Join ${TGYM}$"
-    timeout: 30000
+# R-1081 (D3): the normal join screen's heading is "Verify your gym membership to unlock MettleUp Plus" on Android
+# and "Verify your gym membership" on the iPhone (no Plus words there).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      # removed-check: D3 gives Android and iPhone different headings, so each wait sits under its platform's when:
+      # in-view: the join screen just opened at its top, where this heading is
+      # removed-check: R-1081 D3: the join heading differs on Android and iPhone, so each is checked under its own platform
+      - extendedWaitUntil:
+          visible: "^Verify your gym membership to unlock MettleUp Plus$"
+          timeout: 30000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # in-view: the join screen just opened at its top, where this heading is
+      - extendedWaitUntil:
+          visible: "^Verify your gym membership$"
+          timeout: 30000
 - assertNotVisible: "^You are a member of .*"
 - takeScreenshot: ${SHOT}-3-found-join-screen
 # D1: a join needs a verified number. Normal mode asks for the number here (the made-up answer stands in again);
@@ -168,6 +185,40 @@ appId: com.mettleup.app
     notVisible:
       id: "join-quiet"
     timeout: 30000
+# R-1099 F445 (1b, design W1/W4): a join from Find my gym (from=find, not the remembered-gym card) that completes its
+# verify lands on the Workout tab. iPhone (a set-up app, no demo): with "Your <gym> membership is verified."; its
+# "See your membership" opens the Gym tab. Android starts from the demo (gate-demo.yaml): the card never shows there
+# (verifiedNote.ts), so the Gym tab is opened by its tab.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Up next: .*|Done: .*|Workout in progress|Start empty workout"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "workout-verified-note"
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "^Your ${TGYM} membership is verified\\.$"
+      - takeScreenshot: ${SHOT}-4b-workout-verified-card
+      - tapOn:
+          id: "workout-verified-see"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      # in-view: the notice place is the top of the Workout tab just checked
+      - assertNotVisible:
+          id: "workout-verified-note"
+      - takeScreenshot: ${SHOT}-4b-workout-demo-no-card
+      - tapOn:
+          text: "^Gym$"
+          index: 0
 - runFlow:
     file: sub-see.yaml
     env:

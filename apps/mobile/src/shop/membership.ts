@@ -55,6 +55,12 @@ export type MembershipAnswer =
       joinDeclined?: { at: number | null } | null;
       /** R-1014 (0161): the gym's front desk, sent with a declined request. */
       desk?: Desk | null;
+      /** 1b (0167, design E2): her "Ask the desk to add me" request waits at the desk; `at` = epoch ms or null. */
+      deskAsk?: { at: number | null } | null;
+      /** 1b (0167, design E2, E11): the desk closed her request as not a member (30 days); the desk comes with it. */
+      deskAskDeclined?: boolean;
+      /** 1b (0167, E11 build): with deskAskDeclined, the gym takes members online ("Become a member"). Missing = no. */
+      joinOpen?: boolean;
     };
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -79,6 +85,17 @@ export function membershipFromRow(raw: unknown): MembershipAnswer | null {
   if (problem) {
     const joinWaiting = problem === 'NOT_ON_ROSTER' ? joinWaitingFrom(r.joinWaiting) : null;
     if (joinWaiting) return { ok: false, problem, gymName, joinWaiting };
+    // 1b (design E2): her desk request waits, or the desk closed it as not a member (with the desk's contact).
+    if (problem === 'NOT_ON_ROSTER' && isObj(r.deskAsk)) {
+      const at = typeof r.deskAsk.at === 'number' && Number.isFinite(r.deskAsk.at) ? r.deskAsk.at : null;
+      return { ok: false, problem, gymName, deskAsk: { at } };
+    }
+    if (problem === 'NOT_ON_ROSTER' && r.deskAskDeclined === true) {
+      const desk = deskFrom(r);
+      // E11 build: joinOpen only when the server says true (no answer = the gym takes no members online).
+      const open = r.joinOpen === true ? { joinOpen: true } : {};
+      return desk ? { ok: false, problem, gymName, deskAskDeclined: true, ...open, desk } : { ok: false, problem, gymName, deskAskDeclined: true, ...open };
+    }
     // R-1014: an open request wins (the desk reopened it); only a declined one with none open is read here.
     if (problem === 'NOT_ON_ROSTER' && isObj(r.joinDeclined)) {
       const at = typeof r.joinDeclined.at === 'number' && Number.isFinite(r.joinDeclined.at) ? r.joinDeclined.at : null;
@@ -115,6 +132,21 @@ export function membershipFromRow(raw: unknown): MembershipAnswer | null {
 /** R-1014: the desk declined her newest join request and none is open (waiting wins). PURE. */
 export function isJoinDeclined(a: MembershipAnswer | null | undefined): boolean {
   return !!a && !a.ok && a.problem === 'NOT_ON_ROSTER' && !!a.joinDeclined && !a.joinWaiting;
+}
+
+/** 1b (design E7): what a fresh read says about her desk request. 'in' = she is a member now. PURE. */
+export type DeskRead = 'in' | 'waiting' | 'declined' | 'notSent' | 'offline';
+
+/**
+ * 1b (design E7, E8): a membership answer as a desk-request read. A waiting "Joined online" request also counts as
+ * 'waiting' (review P7: never a second request while one waits). Any other answer that is not in: 'notSent'. PURE.
+ */
+export function deskReadOf(a: MembershipAnswer): Exclude<DeskRead, 'offline'> {
+  if (a.ok) return 'in';
+  if (a.problem !== 'NOT_ON_ROSTER') return 'notSent';
+  if (a.deskAsk || a.joinWaiting) return 'waiting';
+  if (a.deskAskDeclined) return 'declined';
+  return 'notSent';
 }
 
 export const MEMBERSHIP_STORAGE_KEY = 'forgeai-membership';
@@ -178,6 +210,22 @@ export function membershipView(a: MembershipAnswer, _ios = false): MembershipVie
       const lines: string[] = [FRONT_DESK_WORDS.waitingLine];
       if (w.planName) lines.push(FRONT_DESK_WORDS.waitingPlan(w.planName, w.startsOn ? tinyDateWithYear(w.startsOn, w.startsOn) : null));
       return { tone: 'none', title: FRONT_DESK_WORDS.waitingTitle(a.gymName), when: null, lines };
+    }
+    if (a.problem === 'NOT_ON_ROSTER' && a.deskAsk) {
+      // 1b (design E12): ONE card while her desk request waits; MembershipCard adds Try again and Use a different number.
+      return { tone: 'none', title: FRONT_DESK_WORDS.deskAskTitle(a.gymName), when: null, lines: [FRONT_DESK_WORDS.deskAskLine] };
+    }
+    if (a.problem === 'NOT_ON_ROSTER' && a.deskAskDeclined) {
+      // 1b (design E11, build 18 Dec 2026): the desk could not find her membership. The full line when the gym takes
+      // members online (MembershipCard adds "Become a member", deskAskCard.deskDeclinedButtons), else the first sentence;
+      // the desk's WhatsApp or call button when the gym saved a number.
+      const become = a.joinOpen === true;
+      const v: MembershipView = { tone: 'none', title: FRONT_DESK_WORDS.askDeclinedTitle(a.gymName), when: null, lines: [FRONT_DESK_WORDS.askDeclinedLine(a.gymName, become)] };
+      if (a.desk) {
+        v.desk = a.desk;
+        v.deskWhy = 'declined';
+      }
+      return v;
     }
     if (a.problem === 'NOT_ON_ROSTER' && a.joinDeclined) {
       // R-1014 (owner, 10 Dec 2026): the desk declined her request: the desk's kind standard line, never the reason,
@@ -267,6 +315,9 @@ export function membershipToRow(a: MembershipAnswer): Record<string, unknown> {
       gymName: a.gymName,
       ...(a.joinWaiting ? { joinWaiting: a.joinWaiting } : {}),
       ...(a.joinDeclined ? { joinDeclined: a.joinDeclined } : {}),
+      ...(a.deskAsk ? { deskAsk: a.deskAsk } : {}),
+      ...(a.deskAskDeclined ? { deskAskDeclined: true } : {}),
+      ...(a.deskAskDeclined && a.joinOpen ? { joinOpen: true } : {}),
       ...desk(a.desk),
     };
   }
@@ -311,7 +362,7 @@ export function staleAfterVerify(a: MembershipAnswer): boolean {
 
 /** R-917, QA builds only: the stand-in plan's name and the line saying it is test data. */
 export const QA_FOUND_PLAN_NAME = 'Test plan (stand-in)';
-export const QA_FOUND_STAND_IN_NOTE = "Test build: a stand-in plan, because this build's WhatsApp check is made up and never reaches your gym's server.";
+export const QA_FOUND_STAND_IN_NOTE = "Test build: a stand-in plan, because this build does not really verify your number with WhatsApp and never reaches your gym's server.";
 
 /**
  * R-917, QA builds only: after a verify took the made-up "found" answer (findGymApi qaFoundStandIn), the gym's

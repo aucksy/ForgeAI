@@ -40,7 +40,7 @@ describe('A1: "Last time" is the workout page’s set table', () => {
     expect(rows.map((r) => [r.mark, r.text, r.rpe])).toEqual([
       ['W', '20 kg × 10', null],
       ['W', '40 kg × 5', null],
-      ['1', '60 kg × 8', '@8'],
+      ['1', '60 kg × 8', '@8'], // a sample set, not app text (old words on purpose)
       ['2', '60 kg × 6', null],
       ['D', '40 kg × 10', null],
       ['F', '50 kg × 5', null],

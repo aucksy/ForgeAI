@@ -1,0 +1,102 @@
+# Sub-flow (called with runFlow; not a part of its own). R-1081 (onboarding-signup-fixes task 1.10, planning chat
+# 17 Dec 2026): "Used MettleUp before? Bring back your workouts" is gone from the welcome (L9, D11), and it was the
+# flows' only way to the welcome phone sign-in screen. Now they reach it the way a real member with a phone-number
+# account does: the sign-in screen (SignFirst) refuses "Continue with Google" with "This phone has another person's
+# workouts...", and "Sign in as the number ending in 4321" opens the phone screen. The test build's 'googleSignIn'
+# stand-in gives that answer for this run: mettleup://qa-google?answer=phone&end=4321 (qa-device.yml and ios.yml both
+# put 'googleSignIn' in qaStandIns). Call it on SignFirst, on Android or iPhone ("Continue with Google" shows on both).
+# It ticks the 18+ box (SignFirst asks it each time it shows), taps Google, checks the refused state, taps the pill and
+# waits for the phone screen's Back row. The answer stays for the run: a later normal Google sign-in in the same run
+# must open mettleup://qa-google?answer=ok... first. SignFirst drawn again (Back or Skip on the phone screen) is fresh:
+# no refused words, the box not ticked. No `env:` here (trap 22).
+appId: com.mettleup.app
+---
+- openLink: "mettleup://qa-google?answer=phone&end=4321"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-google"
+# Android: sub-agree ticks only an empty box. iPhone: Maestro cannot read a box's `checked` there, and SignFirst
+# draws its box empty each time it shows, so one tap ticks it (as ios-r917-join.yaml does).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow: sub-agree.yaml
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "I'm 18 or older.*"
+      - tapOn: "I'm 18 or older.*"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-google"
+- tapOn:
+    id: "sign-first-google"
+# The real refused state for a phone-number account (accountStore S4), said on screen to be made up.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^This phone has another person.s workouts\. To use a different Google account, first erase this phone in Settings . "Erase or start over"\.$'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: '^QA: made-up Google answer \(phone\)$'
+# The tick given on SignFirst is saved on the phone, and the phone screen then draws no 18+ box of its own (it keeps a
+# remembered tick). The callers test that box (its "Please tick the box" negative, sub-agree.yaml), so the tick is
+# taken back here: this phone has no tick again when the phone screen opens. Taking it back clears the refused line
+# (the box's own change does that) but keeps "Sign in as ..." and the erase link.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "I'm 18 or older.*"
+      - runFlow:
+          when:
+            visible:
+              text: "I'm 18 or older.*"
+              checked: true
+          commands:
+            - tapOn: "I'm 18 or older.*"
+      # in-view: the box was just brought into view and tapped
+      - assertVisible:
+          text: "I'm 18 or older.*"
+          checked: false
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "I'm 18 or older.*"
+      - tapOn: "I'm 18 or older.*"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-erase"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-sign-in-as"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Sign in as the number ending in 4321$"
+- tapOn:
+    id: "sign-first-sign-in-as"
+# in-view: goView('phone') scrolls the welcome to its top, where the phone screen's Back row sits
+- extendedWaitUntil:
+    visible:
+      id: "welcome-phone-back"
+    timeout: 15000
+- assertNotVisible:
+    id: "sign-first"

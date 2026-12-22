@@ -1,5 +1,6 @@
 # Sub-flow of uat-rel-r917-a-welcome-join.yaml (R-917 scenario A, the made-up answer "found"): "Opening <gym>…", then
-# straight into the app on the Gym tab, once, with no setup questions and no verify step left over.
+# straight into the app on the Workout tab with the verified card (1b), "See your membership" -> the Gym tab, once,
+# with no setup questions and no verify step left over.
 # Called with TGYM and SHOT from the caller. No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -30,6 +31,21 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     notVisible: "^Verify your gym membership$"
     timeout: 30000
+# R-1103 #1/#9 (1b, F445 design W4): a verify that completes lands on the Workout tab with "Your <gym> membership is
+# verified." (every caller starts from a fresh install through uat-rel-r1023-a-join.yaml, never the demo, so the card
+# always shows; verifiedNote.ts). "See your membership" opens the Gym tab on "My gym", where the checks below read.
+# in-view: the card is the Workout tab's one notice at its top, where the app lands
+- extendedWaitUntil:
+    visible:
+      id: "workout-verified-note"
+    timeout: 20000
+- takeScreenshot: ${SHOT}-5-workout-verified
+- tapOn:
+    id: "workout-verified-see"
+- extendedWaitUntil:
+    notVisible:
+      id: "workout-verified-note"
+    timeout: 10000
 - runFlow:
     file: sub-see.yaml
     env:

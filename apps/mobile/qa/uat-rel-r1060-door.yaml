@@ -13,8 +13,13 @@ appId: com.mettleup.app
 ---
 - launchApp
 # in-view: the top of the Workout tab a fresh start shows
+# F438: "Start empty workout" is now a link at the bottom of the body-part card; it can sit below the edge.
+- scrollUntilVisible:
+    element: 'Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part'
+    timeout: 15000
+    optional: true
 - extendedWaitUntil:
-    visible: 'Up next: .*|Done: .*|Workout in progress|Start empty workout'
+    visible: 'Up next: .*|Done: .*|Workout in progress|Start empty workout|Train by body part'
     timeout: 60000
 # The QA stand-in answer lives in memory only, so it is set after the restart above.
 - openLink: "mettleup://qa-plan?find=none"
@@ -175,14 +180,14 @@ appId: com.mettleup.app
 - tapOn: "^Verify with WhatsApp$"
 - assertNotVisible: "^You are a member of .*"
 # in-view: the prototype's join screen (Quiet list) opens at its top, where its heading is (the normal look in this QA
-# build: the made-up answer keeps no real proof). Its heading names the gym the code TCODE belongs to (the run's shop
-# gym), not the made-up answer's name, so the check is "Join <a gym>", never the door's "Join your gym".
+# build: the made-up answer keeps no real proof). R-1081 (D3): its heading is "Verify your gym membership to unlock
+# MettleUp Plus" (the gym's name moved to the lead line), never the door's "Join your gym".
 - extendedWaitUntil:
     visible:
       id: "join-quiet"
     timeout: 30000
 # in-view: the join screen opens at its top, where its heading is
-- assertVisible: "^Join (?!your gym$).+$"
+- assertVisible: "^Verify your gym membership to unlock MettleUp Plus$"
 - takeScreenshot: ${SHOT}-6-found-join-screen
 - openLink: "mettleup://qa-plan?find=off&reset=1"
 # 5. The old "Connect your gym" link lands on the Gym tab door: no page, no dead end.

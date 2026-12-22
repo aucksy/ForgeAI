@@ -526,6 +526,22 @@ export async function ensureAlertPermission(): Promise<void> {
 }
 
 /**
+ * F450 (R-1103): would `ensureAlertPermission` show Android's question now? Not asked yet in this app run, not
+ * granted, and Android will still show it. Never asks; false when unknown.
+ */
+export async function canAskForAlerts(): Promise<boolean> {
+  const n = N();
+  if (!n || askedThisRun) return false;
+  try {
+    const cur = await n.getPermissionsAsync();
+    return !cur.granted && cur.canAskAgain === true;
+  } catch (e) {
+    console.warn('[ForgeErr] notifications: reading whether Android can still ask', e);
+    return false;
+  }
+}
+
+/**
  * Phase 2 (RT-02): are notifications on for ForgeAI? Null = unknown (web, tests, no module).
  * Never asks — only reads.
  */
@@ -638,7 +654,11 @@ export async function clearWorkoutOngoing(): Promise<void> {
  * Tap on either notification → `onRoute(route)`. Also handles the tap that
  * cold-started the app. Returns an unsubscribe function.
  */
-export function listenForAlertTaps(onRoute: (route: string) => void): () => void {
+/**
+ * R-1099 F445 (design W5): `onRoute` also gets the tap's whole data, so the host can read the note kind
+ * (shop/pushPlan.noteKindFromTap) and land a "you are verified" note on the Workout tab.
+ */
+export function listenForAlertTaps(onRoute: (route: string, data: unknown) => void): () => void {
   // R-720: on iPhone a tap on "Rest is over" (the only alert it posts) opens the workout too.
   const n = onIphone() ? NI() : N();
   if (!n) return () => undefined;
@@ -657,7 +677,7 @@ export function listenForAlertTaps(onRoute: (route: string) => void): () => void
       } catch {
         // ignore
       }
-      if (r) onRoute(r);
+      if (r) onRoute(r, data);
     };
     sub = n.addNotificationResponseReceivedListener((resp) => handle(resp.notification.request.content.data));
     void n
