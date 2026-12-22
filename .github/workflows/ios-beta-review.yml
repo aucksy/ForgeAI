@@ -22,6 +22,10 @@ on:
         description: "true = only read the build and its review state"
         required: false
         default: 'false'
+      link_limit:
+        description: "Only set how many people may join by the public link, e.g. 1000 (nothing else is touched)"
+        required: false
+        default: ''
 
 concurrency:
   group: ios-beta-review
@@ -46,7 +50,7 @@ jobs:
       # change-360 section 7: the iPhone release check runs on the release tag's commit before anything goes to
       # Apple's review (the same check ios-release.yml runs before the upload). A refusal stops this job here.
       - name: iPhone release check on v${{ inputs.version }} (R-924)
-        if: inputs.read_only != 'true'
+        if: inputs.read_only != 'true' && inputs.link_limit == ''
         env:
           VERSION: ${{ inputs.version }}
         run: |
@@ -63,8 +67,10 @@ jobs:
           NOTES: ${{ inputs.notes }}
           GROUP: ${{ inputs.group }}
           READ_ONLY: ${{ inputs.read_only }}
+          LINK_LIMIT: ${{ inputs.link_limit }}
         run: |
           set -euo pipefail
           args=(--app "$APP_ID" --version "$VERSION" --group "$GROUP")
-          if [ "$READ_ONLY" = "true" ]; then args+=(--read-only); else args+=(--notes "$NOTES"); fi
+          if [ -n "$LINK_LIMIT" ]; then args+=(--link-limit "$LINK_LIMIT")
+          elif [ "$READ_ONLY" = "true" ]; then args+=(--read-only); else args+=(--notes "$NOTES"); fi
           python3 scripts/ci/asc_beta.py "${args[@]}"
