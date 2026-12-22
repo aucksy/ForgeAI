@@ -102,3 +102,26 @@ A tap on a "Needs you" line SHALL open the one waiting person, or show the list 
 #### Scenario: still works: other lines open their page
 - **WHEN** the desk taps the line for shop orders, questions or messages
 - **THEN** that page opens
+
+### Requirement: The desk alert says who, why and what to do (F479)
+The alert SHALL name the person, say that they asked to be added, and say what the desk can do. It SHALL NOT tell the reader to open "Today".
+
+#### Scenario: a person who is not on the list asks (owner's case F479)
+- **WHEN** Ravi taps "Ask the desk to add me" and the number is not on the list
+- **THEN** the push and the bell say "Ravi asked your gym to add them as a member. Their phone number is not on your list. You can add them or close the request."
+
+#### Scenario: the number is on an old record
+- **WHEN** the number is on an old record
+- **THEN** the alert ends with "Their phone number is on an old record. You can update the record or close the request."
+
+#### Scenario: a finished request in History
+- **WHEN** the request is finished
+- **THEN** its History line shows without the last sentence
+
+#### Scenario: still works: an old alert in History
+- **WHEN** an alert sent before this change is finished
+- **THEN** its History line shows without 'Open "Today" to see the request.'
+
+#### Scenario: still works: ask the desk sends one alert
+- **WHEN** the same person asks again within 24 hours
+- **THEN** one request and one alert exist, as now
