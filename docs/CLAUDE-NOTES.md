@@ -1019,3 +1019,8 @@ Still only-him: passwords, captchas, 2FA codes, payments.
   Owners: F463 and 0170 = HIS OPENCODE CHAT (his yes "Yes, 0170 live" 08:16 IST; not in live-db-changes.txt at 09:00). Sign-up 1a + his "Preview yes" + F468 row = local_55df0a6b (the old onboarding chat is archived).
   Open asks to him: fix F468 (4 rare double-save places in sign-up) before launch? my pick yes; pay slice 1 build after the usage reset (23 Dec 16:30 IST), my pick wait; phone sign-in test R-808; 3 Apple keys.
 - R-1120 (22 Dec 2026, managing chat 639948dd): F468 = "After launch" (his words). His app release is in progress in local_55df0a6b: no code pushes from this chat until its tag is out; panel deploy of first-day wave 1 follows it.
+- R-1121 STATE (22 Dec 2026 10:34 IST, managing chat 639948dd; kept local on purpose until the 0.86.0 tag is out, docs pushes restart land checks). Chat compacts at 40%; read these notes first after it.
+  0.86.0: code on main cb1165630, phone runs going, NO tag at 10:31 (done by local_55df0a6b). F468 = "After launch". "See request" = F469/R-1124, local_abff9a61 (my card withdrawn).
+  After the tag: receipt change + "See request" land -> first-day fix branch 793fd98ac -> ONE panel deploy by local_77c480c1 on the testing chat GO. Until then WhatsApp verify is 10/hour per network.
+  F463 (HIS OPENCODE CHAT, message it only through him): 0170 live 10:16 IST. 0172 robot-gym tool on land/f463-robot-gyms 1a61a739e has its GO; running it live needs his yes naming 0172 after he sees the counts. Last good copy (18 Dec) goes after about 24 Dec 03:00 IST; asked OpenCode to check a second copy.
+  Still his: phone sign-in test for R-808, 3 Apple keys. Later: ios-store-review build, pay slices 2+ (after the usage reset 23 Dec 16:30 IST).
