@@ -159,6 +159,8 @@ Change:
    V_TOO_MANY.
    Loud log (B7): when a 'member' or 'join' start is allowed and that address already has 30 or more asks in the
    hour, `console.warn('[phone-inbound] busy address: <n> member starts this hour')` (no number, no address).
+   Counted apart (code review, 22 Dec 2026): the address key of member starts is made from `members:<address>`, so 10
+   member starts never use up the owner's 10 (PIN reset, gym sign-up). No database change.
 2b. selfJoin.js (web "Become a member" sends): `PER_DAY` 10 -> 100 per address per day (the same launch-day block,
    B1). Its words ("Too many sign-ups were sent today...") stay.
 3. App src/shop/findGym.ts: `CheckProblem` gains 'BUSY_HERE'; `checkProblemFrom` maps `e === 'BUSY_HERE'`;
@@ -188,7 +190,7 @@ Change:
    - New `forgetHelpCopy()`: removes every key starting with `mettleup_help_questions` or `mettleup_feedback_sender`
      from BOTH localStorage and sessionStorage (each in try/catch), and clears the in-memory `helpOpen` map.
    - A multi-branch owner switching branch sees each branch's own list (the gym id differs); switching back shows the
-     first list again (C4).
+     first list again (C4). A question still being sent keeps the branch it was asked in (code review, 22 Dec 2026).
 2. New tested helper `apps/dashboard/src/crm/logic/signOutClean.ts`: `export function cleanOnSignOut(): void` calls
    `forgetHelpCopy()` (one place to add future per-person keys). AuthProvider.tsx: `signOut` and `lost` both call
    `cleanOnSignOut()` right after `forgetOfflineCopy()` (covers Sign out, a dead key, a removed person, and "Sign out

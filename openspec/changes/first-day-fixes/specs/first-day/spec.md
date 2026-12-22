@@ -147,6 +147,11 @@ address (today 10).
 - WHEN the phone is offline at the start
 - THEN the app shows "No internet. Connect and try again." as today
 
+#### Scenario: a busy gym Wi-Fi never stops the owner
+- GIVEN 60 members started to verify from one address in the last hour
+- WHEN the owner asks for a PIN reset or a new gym signs up from that address
+- THEN it starts as usual, because members and owners are counted apart
+
 #### Scenario: still works: owner PIN reset and gym sign-up keep 10 an hour per address
 - WHEN an 11th 'pin' or 'signup' start comes from one address in an hour
 - THEN it is refused with TOO_MANY, and the panel shows its words as today
