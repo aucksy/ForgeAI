@@ -13,6 +13,7 @@
  },
  "migrations": {
   "0166": "17 Dec 2026 applied by build chat af7fa1ce in the Supabase SQL editor (aucksy's Project, production), owner yes in this chat (\"Yes, do both\"): Success; live function has no OLDER check, Crispy Curves lock present",
+  "0171": "22 Dec 2026 09:12 IST (03:42 UTC) applied by the sign-in review chat in the Supabase SQL editor (production). His words: \"whenever I restart these, members on my admin panel, the whole thing should go away. ... they're good to go as a completely fresh member.\" (22 Dec 2026, about 09:04 IST). CI database job of land/r1072-test-numbers green first. Read back 03:43:08 UTC: both functions are the new ones, 3 codes set.",
   "0058": "docs/system-map/LIVE-STATE.md 'Whole-system facts (read 2026-11-25)': catalog read shows these files live",
   "0059": "docs/system-map/LIVE-STATE.md 'Whole-system facts (read 2026-11-25)': catalog read shows these files live",
   "0060": "docs/system-map/LIVE-STATE.md 'Whole-system facts (read 2026-11-25)': catalog read shows these files live",

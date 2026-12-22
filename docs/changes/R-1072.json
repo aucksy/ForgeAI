@@ -34,6 +34,8 @@
     "supabase/migrations/0151_reinstall_joins_up.sql",
     "supabase/migrations/0165_start_test_member_fresh.sql",
     "supabase/migrations/0166_start_fresh_older_too.sql",
+    "supabase/migrations/0171_owner_test_numbers.sql",
+    "supabase/tests/0164_member_number_taken.sql",
     "supabase/tests/0165_start_test_member_fresh.sql",
     "supabase/tests/security.sql"
   ],

@@ -159,3 +159,14 @@ happens or not at all.
 #### Scenario: still works: real gyms never see or run it
 - WHEN a real gym's owner opens a member page
 - THEN neither button shows and the server refuses the call
+
+### Requirement: The owner's own test numbers start fresh every time
+The system SHALL treat a number on the owner's test list as free to join with, and SHALL reset its Google or Apple test account even when the number is also a staff number. It SHALL never delete a phone sign-in account that a staff or real-gym rule protects.
+
+#### Scenario: the owner restarts himself on the test gym
+- **WHEN** the owner taps "Start as a new member" on a person proven with a listed number that is also his staff number
+- **THEN** that person's Google account and saved copy are gone, and the phone sign-in account of the number keeps its workouts
+
+#### Scenario: a listed number is the sign-in of another account
+- **WHEN** a signed-in member proves a listed number
+- **THEN** the join goes on and "This number is on another account" does not show

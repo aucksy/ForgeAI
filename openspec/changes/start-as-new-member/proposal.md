@@ -119,7 +119,7 @@ UAT pictures), docs (live-db.json, the 0151 header line, system map).
 
 - Lane: Full
 - Source: new work (F395, his ask 16 Dec 2026)
-- Chat: 44cff6d5-e187-467a-93ea-a8345c2ce441 (plan); build chat af7fa1ce-91ce-44d6-8226-512781a3f133 (17 Dec 2026)
+- Chat: 44cff6d5-e187-467a-93ea-a8345c2ce441 (plan); build chat af7fa1ce-91ce-44d6-8226-512781a3f133 (17 Dec 2026); test numbers 0171: chat eec228c8-e94a-48f6-8dff-0b7f449d46f0 (22 Dec 2026)
 - Preview: no: no member app change
 - Critic review: goldfish-critic, 17 Dec 2026: 1 serious + 4 A + 5 B + 4 C; every A and B fixed in the plan (review.md)
 - No new design: copies the approved R-915 board's button and pop-up; only words differ (owner summary)

@@ -75,6 +75,7 @@ declare
   aj uuid; uj uuid; ak uuid; uk0 uuid; uk1 uuid; al1 uuid; al2 uuid; ul uuid;
   am uuid; um uuid; uo uuid; an uuid; an_d uuid; un uuid; ua2 uuid;
   r jsonb; r3 jsonb; n0 int; n1 int; t text;
+  ao uuid; uo1 uuid; uo2 uuid; ap uuid; up1 uuid;   -- c21, c22 (0171)
 begin
   -- Tests first (F395 G3): until 0165 is built this file FAILS.
   if to_regprocedure('public.owner_start_test_member_fresh(text,text,uuid,text)') is null then
@@ -285,6 +286,32 @@ begin
   fails := fails || pg_temp.t165_is('c20 account gone', (select count(*)::text from auth.users where id = un), '0');
   checks := checks + 2;
 
+  -- ---------------------------------------------------------------- c21, c22 the owner's own test numbers (0171)
+  -- c21 Omkar: his number is a live staff number and also proven at the real gym. Listed as a test number: his Google
+  -- account goes; the phone account of the same number (his real workouts) stays. Not listed first: both stay.
+  ao := pg_temp.t165_app(gid, 'Omkar', '9811116521', null, true);
+  uo1 := pg_temp.t165_user('omkar.t165@example.com', 'google', now()); perform pg_temp.t165_link(ao, uo1);
+  perform pg_temp.t165_items(uo1, 1);
+  uo2 := pg_temp.t165_user(pg_temp.t165_pmail('9811116521', secret), 'phone', now()); perform pg_temp.t165_items(uo2, 3);
+  insert into public.gym_staff(gym_id, name, phone, role) values (rid, 'Desk Omkar', '9811116521', 'staff');
+  perform pg_temp.t165_app(rid, 'Omkar', '9811116521', null, true);
+  -- c22 Pari: the same, but her number is NOT listed: the Google account is kept as before 0171.
+  ap := pg_temp.t165_app(gid, 'Pari', '9811116522', null, true);
+  up1 := pg_temp.t165_user('pari.t165@example.com', 'google', now()); perform pg_temp.t165_link(ap, up1);
+  insert into public.gym_staff(gym_id, name, phone, role) values (rid, 'Desk Pari', '9811116522', 'staff');
+  t := substr(encode(extensions.hmac('account:9811116521', secret, 'sha256'), 'hex'), 1, 40);
+  update public.phone_code_settings set owner_test_codes = array[t];
+  r := pg_temp.t165_go(kop, null, ao);
+  fails := fails || pg_temp.t165_is('c21 answer', (r->'accounts'->>'reset') || '/' || (r->'accounts'->'kept')::text, '1/["STAFF"]');
+  fails := fails || pg_temp.t165_is('c21 Google account and items gone', (
+      (select count(*) from auth.users where id = uo1) + (select count(*) from public.member_items where member_id = uo1))::text, '0');
+  fails := fails || pg_temp.t165_is('c21 the real phone account keeps its workouts', (
+      (select count(*) from auth.users where id = uo2) + (select count(*) from public.member_items where member_id = uo2))::text, '4');
+  r := pg_temp.t165_go(kop, null, ap);
+  fails := fails || pg_temp.t165_is('c22 not listed: kept', (r->'accounts'->>'reset') || '/' || (r->'accounts'->'kept')::text, '0/["STAFF"]');
+  update public.phone_code_settings set owner_test_codes = '{}';
+  checks := checks + 4;
+
   -- ---------------------------------------------------------------- c10 another member untouched (after every call)
   fails := fails || pg_temp.t165_is('c10 Isha untouched', (
       (select count(*) from public.crm_records where gym_id = gid and id = 'm-i' and not deleted)
@@ -301,7 +328,7 @@ begin
   select string_agg(detail::text, ' ') into t from public.hq_audit where gym_id = gid and action = 'start_test_member_fresh';
   fails := fails || pg_temp.t165_is('c12 no e-mail, name or number in any audit row', (
     t is not null and position('@' in t) = 0 and t !~ '9811116|98765165'
-    and t !~* '(Aarav|Bina|Chetan|Deepa|Esha|Farhan|Gita|Harsh|Isha|Jaya|Kiran|Lata|Lalit|Mira|Neel)')::text, 'true');
+    and t !~* '(Aarav|Bina|Chetan|Deepa|Esha|Farhan|Gita|Harsh|Isha|Jaya|Kiran|Lata|Lalit|Mira|Neel|Omkar|Pari)')::text, 'true');
   checks := checks + 3;
 
   if fails = '' then raise exception 'RESULT PASS (% checks)', checks; end if;

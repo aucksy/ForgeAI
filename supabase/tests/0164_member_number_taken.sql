@@ -97,6 +97,15 @@ begin
   -- 11. anon may not call it at all.
   checks := checks + 1; fails := fails || pg_temp.t164_is('11anon',
     has_function_privilege('anon', 'public.member_number_taken(text)', 'execute')::text, 'false');
+  -- 12. 0171: the same taken number, listed as the owner's own test number: never "another account"; a bad proof still fails.
+  update public.phone_code_settings set owner_test_codes = array[pg_temp.t164_code(taken_ph)];
+  r := public.member_number_taken(pg_temp.t164_proof(taken_ph, repeat('3', 32)));
+  checks := checks + 1; fails := fails || pg_temp.t164_is('12listed', r->>'taken', 'false');
+  r := public.member_number_taken('v1.member.9000016401.1.' || repeat('4', 32) || '.' || repeat('0', 64));
+  checks := checks + 1; fails := fails || pg_temp.t164_is('12bad', r->>'error', 'BAD_PROOF');
+  update public.phone_code_settings set owner_test_codes = '{}';
+  r := public.member_number_taken(pg_temp.t164_proof(taken_ph, repeat('5', 32)));
+  checks := checks + 1; fails := fails || pg_temp.t164_is('12unlisted', r->>'taken', 'true');
 
   if fails = '' then raise exception 'RESULT PASS (% checks)', checks;
   else raise exception 'RESULT FAIL:%', fails; end if;
