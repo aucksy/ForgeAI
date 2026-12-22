@@ -79,6 +79,8 @@
   //                      (R-1013, appLink.js). Off until app 0.83.0+ is the production Android app (in-app Become a member).
   //                      R-1080 F398: set to "on" only after task 4.0 reads Play production 0.83.0+ (Android Chrome QR
   //                      scans then go to Play); in-app browsers (WhatsApp, Instagram) keep the gym page either way.
+  //                      ON since 22 Dec 2026 (owner, 22 Dec 2026, after his own scan: "we were supposed to take it directly
+  //                      to the Google Play Store"). Play production 0.84.0; the app-link files are live (R-1085).
   //                      R-1080 F398: waits for R-1085 (gym-links-open-the-app task 6.7): the live app-link files must
   //                      be proven first, or members who already have the app lose the gym on a QR scan.
   //   JOIN_PAY           "live" offers pay online on the join page (joinPay.js). OFF since R-1113 (owner, 21 Dec 2026 19:40 IST,
@@ -103,7 +105,7 @@
     "PHONE_CODES": "on",
     "WHATSAPP_HOOK_VERIFY": "mettleup-wa-hook-7nov",
     "GYM_PAGES": "off",
-    "JOIN_LINK_PLAY": "off",
+    "JOIN_LINK_PLAY": "on",
     "PAGE_AI": "off",
     "JOIN_PAY": "off",
     "PAY_LIVE": "off",
