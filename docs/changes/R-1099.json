@@ -38,8 +38,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole Android run 50950348325 (main e3e09d00f, default phone, 22 Dec 2026) green in all 10 pieces with every slice named in G4 inside it; cross-role journeys 50962311086 green; iPhone trials 50805797995 (ios-gate-qr) and 50825139856 (ios-r917) green for the TF-191 slices. The preflight gate itself is not on main, so nothing is claimed for it"
     },
     "G7_delivered": {
       "done": false,
