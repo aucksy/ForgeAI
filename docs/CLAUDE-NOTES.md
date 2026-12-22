@@ -102,6 +102,11 @@ Chat compacts at 40% now; after it, read these notes before saying we never disc
 - His decisions today: "Yes, desk only" (19:40). Sharing switches stay ON (F389, F241; his 5, 12 and 21 Dec words, now on the rows). Open asks: R-808 live (0143, 0145; my pick yes); first-day-fixes yes + Q1 A, Q2 A.
 - Old land/ branches: adm2-gym-details moved to hold/; 8 more refused by the R-1099 pre-push check, handed to the faulty-tests chat.
 
+## R-1125. The receipt: put the plan in the message live, and 3 new designs for the page (F455, F470) - 22 Dec 2026
+He said (about 09:15 IST): "I think we designed a new receipt that also shows them the membership details. We got to put that live too. And if there's no design or no build yet, then let's build it. In fact, the receipt design was quite simple. I think we can improve that. So you can have someone design a new one, maybe show me a few options. Of course, it doesn't have to be creative because it's like business work, but the information should be organized in a way that it's easy to find for the user, and maybe a little bit of branding."
+- F455: built on branch f455-receipt-plan (openspec receipt-shows-plan); lands and deploys after a slot from the testing chat.
+- F470: 3 options as real code on lab/f470-receipt-looks (never lands); he picks one, then it gets its own plan. Chat local_5f7887cf.
+
 ## R-1124. "See request" must open that person (F469) - 22 Dec 2026
 
 He said (about 09:10 IST): "clicking on see request does not open their own card to start actioning. It just goes to the
