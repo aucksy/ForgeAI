@@ -37,7 +37,9 @@
     "apps/mobile/src/app/session/active.tsx"
   ],
   "neighbour_screens": [],
-  "touches": ["screen"],
+  "touches": [
+    "screen"
+  ],
   "iphone": {
     "machine_tag": "",
     "tag": "shared",
@@ -59,16 +61,72 @@
       "evidence": "openspec/changes/pick-exercises-by-body-part/review.md and promises.md (goldfish-critic, 17 Dec 2026)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Red on the old code: phone parts LINK1, LINK2 and I in run 50606559596 (the opened body-part card had its buttons off screen, picture step-013); green on the new code in run 50606635457. f438PillRows.test.ts and f438RevealScroll.test.ts fail on the code before the two pill rows and the scroll fix (their headers say how)."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "0.86.0: landed on main by the robot 22 Dec 2026 as cb1165630, then 3d7fe0bae and 1aca5fa73 (the retry after the internet comes back and three fixes from the picture review) and c066d6926 (a unit test only). Build check CI 50983272365 on c066d6926 is all green: typecheck, words guards, unit tests in 3 time zones, panel, database, journeys 1 to 3."
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Two fresh reviewers (fresh-eyes-screens and screen-critic, 22 Dec 2026) read 44 of 44 pictures of run 50655215015: nobody is stuck and no data is lost. Earlier fresh check with the Preview build: verify.md, 19 Dec 2026.",
+      "feel_findings": [
+        {
+          "screen": "apps/mobile/src/app/session/pick.tsx",
+          "what": "The chosen equipment pill was cut to \"Dumb\" at the screen edge",
+          "status": "fixed",
+          "fix": "1aca5fa73: the row moves the chosen pill whole into view; test f438PillRows"
+        },
+        {
+          "screen": "apps/mobile/src/app/(tabs)/workout.tsx",
+          "what": "The greyed \"Next\" and \"Start workout\" are hard to read",
+          "status": "not_a_problem",
+          "why": "It is the one disabled style of every button in the app; a button that is off is outside the contrast rule (WCAG 1.4.3), and the line above it says what to tick first"
+        },
+        {
+          "screen": "apps/mobile/src/app/(tabs)/workout.tsx",
+          "what": "On a 640 high phone the closed \"Train by body part\" row is only partly in view",
+          "status": "not_a_problem",
+          "why": "The owner chose routines first (19 Dec 2026 20:02 IST \"Yes, merge it\", 21:03 IST \"of course B\"); the row shows with a small scroll"
+        },
+        {
+          "screen": "apps/mobile/src/app/(tabs)/workout.tsx",
+          "what": "The body-part card stands above the routines for a new member and below them for a member with routines",
+          "status": "not_a_problem",
+          "why": "Both places are the approved rule (design.md table of states; owner yes 19 Dec 2026)"
+        },
+        {
+          "screen": "apps/mobile/src/app/(tabs)/workout.tsx",
+          "what": "The \"Coming from Hevy or Strong?\" card is large for a new member",
+          "status": "not_a_problem",
+          "why": "Its place after the routines is the owner's yes of 18 Dec 2026 (design.md table of states)"
+        },
+        {
+          "screen": "apps/mobile/src/app/(tabs)/workout.tsx",
+          "what": "\"Tick one or more body parts, then tap Next\" stays after two ticks",
+          "status": "not_a_problem",
+          "why": "The second half is still the next step until Next is tapped"
+        },
+        {
+          "screen": "apps/mobile/src/app/(tabs)/workout.tsx",
+          "what": "\"Shoulders\" is close to the edge of its box",
+          "status": "not_a_problem",
+          "why": "Read on the owner's phone settings on 20 Dec 2026 (run 50535086899): the word is whole and its size matches the other five"
+        },
+        {
+          "screen": "apps/mobile/src/app/session/pick.tsx",
+          "what": "The two pill rows scroll away with the list",
+          "status": "not_a_problem",
+          "why": "My design call: with the search box, two rows, the tray and Start workout all pinned, a 640 high phone keeps under two exercises on screen. Each section heading names the body part and each row names its equipment, so the filter can still be read; one swipe up shows the pills"
+        },
+        {
+          "screen": "apps/mobile/src/app/session/pick.tsx",
+          "what": "\"Dumbbell\" is written again under an exercise whose name says it",
+          "status": "not_a_problem",
+          "why": "The second line is the equipment on every exercise row in the app; many names do not say it"
+        }
+      ]
     },
     "G6_proven": {
       "done": false,
