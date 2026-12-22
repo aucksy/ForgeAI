@@ -40,6 +40,18 @@ class RequestClose(unittest.TestCase):
         self.assertEqual(el.request_close_problems("a.spec.mjs", ok), [])
 
 
+class LogoLink(unittest.TestCase):
+    def test_the_old_mistake_fails(self):
+        # e2e/f470-receipt.spec.mjs as it was on 651761cd4 (try-out run 50986095466)
+        self.assertEqual(len(el.logo_link_problems("a.spec.mjs", "const LOGO = 'https://logo.example/shakti.png';")), 1)
+        self.assertEqual(len(el.logo_link_problems("a.spec.mjs", "  brand = { logoUrl: 'https://x.co/a.png' };")), 1)
+
+    def test_our_own_picture_store_passes(self):
+        ok = "const LOGO = `https://h.supabase.co/storage/v1/object/public/gym-logos/${'a1b2c3d4'.repeat(6)}/shakti.png`;"
+        self.assertEqual(el.logo_link_problems("a.spec.mjs", ok), [])
+        self.assertEqual(el.logo_link_problems("a.spec.mjs", "// const LOGO = 'https://logo.example/shakti.png';"), [])
+
+
 class Reconnect(unittest.TestCase):
     OLD = "\n".join([  # the R-978 drop test as it was on 9afb578cf (CI run 48820166748)
         "test('the internet drops at Confirm', async ({ page }) => {",

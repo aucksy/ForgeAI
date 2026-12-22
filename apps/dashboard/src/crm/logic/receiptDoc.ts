@@ -53,6 +53,8 @@ export interface ReceiptPlan {
   from: string;
   to: string;
   extensions: string[];
+  /** The end with the free days in it; null when there are none. */
+  endsNow: string | null;
   /** A PT pack's sessions and trainer; null on a gym plan. */
   sessions: number | null;
   trainer: string | null;
@@ -221,6 +223,7 @@ function receiptPlanOf(m: Membership, payment: Payment, memberPayments: readonly
     from: formatDay(sold.startsOn),
     to: formatDay(sold.endsOn),
     extensions: sold.extensions.map(extensionWords),
+    endsNow: sold.extensions.length > 0 ? formatDay(m.endsOn) : null,
     sessions: pt ? ptTotal(m) : null,
     trainer: pt ? m.trainer?.trim() || null : null,
     cancelled: m.cancelled,
@@ -309,8 +312,8 @@ export function receiptFacts(doc: ReceiptDoc): ReceiptFact[] {
     const parts = [formatINR(p.priceP), p.discountP > 0 && `− ${formatINR(p.discountP)} discount`, p.joiningFeeP > 0 && `+ ${formatINR(p.joiningFeeP)} joining fee`].filter(Boolean);
     if (parts.length > 1) facts.push({ label: totalWords(p), value: `${parts.join(' ')} = ${formatINR(p.totalP)}`, wide: true });
     else if (p.totalP !== doc.amountP && planMoney(doc)?.kind !== 'due') facts.push({ label: totalWords(p), value: formatINR(p.totalP) });
-    // The other receipts on this plan, so the amounts on the paper add up; with money due, "paid of" says it already.
-    if (!doc.voided && p.otherPaidP > 0 && planMoney(doc)?.kind !== 'due') facts.push({ label: 'Paid on other receipts', value: formatINR(p.otherPaidP) });
+    // The other receipts on this plan, so the amounts on the paper add up: ₹2,000 received, but "₹3,000 paid".
+    if (!doc.voided && p.otherPaidP > 0) facts.push({ label: 'Paid on other receipts', value: formatINR(p.otherPaidP) });
     if (p.cancelled && !doc.voided && (doc.balanceP ?? 0) > 0) facts.push({ label: 'Not paid (plan cancelled)', value: formatINR(doc.balanceP ?? 0), wide: true });
   }
   if (doc.collectedByName) facts.push({ label: 'Received by', value: doc.collectedByName });

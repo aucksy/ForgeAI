@@ -129,6 +129,7 @@ function MembershipCard({ doc }: { doc: ReceiptDoc }) {
           Ends<b>{plan.to}</b>
         </div>
       </div>
+      {plan.endsNow && !plan.cancelled && <p className="rcpt-line rcpt-now">Now ends {plan.endsNow}</p>}
       {plan.extensions.map((line) => (
         <p key={line} className="rcpt-line">{line}</p>
       ))}
@@ -170,7 +171,8 @@ function TaxBox({ doc }: { doc: ReceiptDoc }) {
           { label: `CGST @ ${half}%`, value: paise(doc.gst.cgstP) },
           { label: `SGST @ ${half}%`, value: paise(doc.gst.sgstP) },
           ...(doc.voided ? [] : [{ label: 'Total received', value: paise(doc.amountP) }]),
-          { label: 'GSTIN', value: doc.gstin ?? '' },
+          // 15 letters and digits: half a phone's width broke the number in two.
+          { label: 'GSTIN', value: doc.gstin ?? '', wide: true },
           ...(doc.taxInvoice.placeOfSupply ? [{ label: 'Place of supply', value: doc.taxInvoice.placeOfSupply }] : []),
           { label: 'Reverse charge', value: doc.taxInvoice.reverseCharge },
         ]}

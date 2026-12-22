@@ -43,16 +43,15 @@ All words are exact. `{day}` is `formatDay()`, `{money}` is `formatINR()`.
 - D4 `referenceOnReceipt(method, reference)` (pure): null when empty or only "UPI" in any case (rule 1); "Card ending" for exactly 4
   digits on a card payment (rule 2); else "Payment reference".
 - D5 Membership card, white. Title "Membership" ("Personal training" for a PT pack); the plan's name, 24 px, left out when it has none;
-  for a PT pack "{n} sessions, Trainer: {name}" ("1 session"); "Starts" and "Ends" with their dates and a dashed line between; each free extension
-  on its line; "This plan was cancelled." ("This PT pack was cancelled."). No card with no plan: the payment card takes the whole width.
+  for a PT pack "{n} sessions, Trainer: {name}" ("1 session"); "Starts" and "Ends" with their dates and a dashed line between; after free days "Now ends {day}" (16 px) and
+  each free extension on its line; "This plan was cancelled." ("This PT pack was cancelled."). No card with no plan: the payment card takes the whole width.
 - D6 Details, a label over its value, 2 in a line on a phone and 4 on paper. `receiptFacts(doc)` (pure), in this order, each only when
   known: "Plan total" ("PT pack total"), with a discount or a joining fee as one sum on the whole line, or alone when this receipt is
-  not the whole total and the payment card does not name it; "Paid on other receipts" (not on a cancelled receipt, and only when the
-  payment card does not say "paid of"); "Not paid (plan cancelled)"; "Received by"; the reference (the whole line
+  not the whole total and the payment card does not name it; "Paid on other receipts" (not on a cancelled receipt); "Not paid (plan cancelled)"; "Received by"; the reference (the whole line
   over 18 characters); "Member’s mobile"; "Note"; "Amount in words". The price has no name of its own, so the owner's own price is never
   "Plan price" (R-893).
 - D7 Tax box, only for a gym with a GSTIN at the sale: title "GST included in the {money} received · SAC {code}"; "Taxable value",
-  "CGST @ n%", "SGST @ n%", "Total received", with paise; "GSTIN", "Place of supply", "Reverse charge"; the tax note. On a cancelled
+  "CGST @ n%", "SGST @ n%", "Total received", with paise; "GSTIN" (the whole line), "Place of supply", "Reverse charge"; the tax note. On a cancelled
   invoice the title is "GST on this cancelled invoice", with no "Total received" and no note.
 - D8 End: "{gym}, {address}" (`gymLine`: an address typed on several lines is joined with commas); "Phone: {phone}"; "Computer-generated receipt. Valid without a signature." ("Computer-generated tax
   invoice."); "Made with MettleUp". A tax invoice also has 28 px of room to sign over "For {gym}" and "Authorised signatory". A cancelled

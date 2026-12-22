@@ -34,6 +34,9 @@ describe('F470: how much of the plan is paid', () => {
     const doc = paper(plan(), pay(200_000), [pay(100_000, { id: 'p0', receiptNo: '2026-27/0041' })]);
     expect(planMoney(doc)).toEqual({ kind: 'due', paidP: 300_000, totalP: 450_000, dueP: 150_000, title: '₹1,500 due', lines: ['by Sat, 31 Oct 2026'] });
     expect(fact(doc, 'Plan total')).toBe('₹4,500 − ₹500 discount + ₹500 joining fee = ₹4,500');
+    // 2,000 on this receipt and 1,000 on the other: 3,000 paid.
+    expect(fact(doc, 'Paid on other receipts')).toBe('₹1,000');
+    expect(doc.plan!.endsNow).toBeNull();
     expect(doc.plan).toMatchObject({ kind: 'plan', name: 'Quarterly', from: '17 Oct 2026', to: '16 Jan 2027', sessions: null, trainer: null });
   });
 

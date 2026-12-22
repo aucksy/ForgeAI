@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, OWNER, expectFitsPhone, openApp, see, sheet, startOnlineGym } from './support.mjs';
+import { NOW, OWNER, expectFitsPhone, openApp, see, sheet, startOnlineGym, wait } from './support.mjs';
 
 // A try-out round (lab/) keeps only its tryout-code folder.
 const DIR = process.env.GITHUB_REF_NAME?.startsWith('lab/') ? `${process.env.GITHUB_WORKSPACE}/tryout-code/f470` : 'e2e/.results/uat';
@@ -57,6 +57,10 @@ const ROWS = [
   member('m8', 'Neha Joshi', '+919829011118'),
   term('t8', 'm8', {}),
   pay('renewal', 'm8', 't8', '0053', { reference: 'UPI', note: 'Renewed in the app, paid by UPI, checked at the desk' }),
+  // An Excel import: another row of "Basic" had a higher price, so its list price is not a price the gym gave a discount on.
+  member('m10', 'Lata Devi', '+919829011120'),
+  term('t10', 'm10', { planName: 'Basic', priceP: 150000, listPriceP: 1200000, importId: 'imp-1' }),
+  pay('imported', 'm10', 't10', '0039', { method: 'other', importId: 'imp-1' }),
   member('m9', 'Imran Khan', '+919829011119'),
   term('t9', 'm9', {}),
   pay('gstvoid', 'm7', 't7', '0052', { amountP: 100000, gstinAtSale: GSTIN, voided: true, voidReason: 'Wrong amount' }),
@@ -127,7 +131,7 @@ test.describe('F470 the receipt is two cards', () => {
 
     let p = await receipt(page, 'part');
     await see(p.getByTestId('receipt-logo').locator('img'));
-    await inOrder(p, [OWNER.gym, 'Receipt 2026-27/0042 for Sita Devi', 'Payment received₹2,00017 Oct 2026, by UPI', '₹3,000paid of ₹4,500', '₹1,500 dueby Sat, 31 Oct 2026', 'MembershipQuarterly', 'Starts17 Oct 2026', 'Ends16 Jan 2027', 'Details', 'Plan total₹4,500 − ₹500 discount + ₹500 joining fee = ₹4,500', 'Received bySunita Verma', 'Payment referenceUPI 4411 2093', 'Member’s mobile+91 98290 11111', 'Amount in wordsRupees Two Thousand Only', '12, MI Road, Jaipur 302001', '98290 99999', 'Valid without a signature.', 'Made with MettleUp']);
+    await inOrder(p, [OWNER.gym, 'Receipt 2026-27/0042 for Sita Devi', 'Payment received₹2,00017 Oct 2026, by UPI', '₹3,000paid of ₹4,500', '₹1,500 dueby Sat, 31 Oct 2026', 'MembershipQuarterly', 'Starts17 Oct 2026', 'Ends16 Jan 2027', 'Details', 'Plan total₹4,500 − ₹500 discount + ₹500 joining fee = ₹4,500', 'Paid on other receipts₹1,000', 'Received bySunita Verma', 'Payment referenceUPI 4411 2093', 'Member’s mobile+91 98290 11111', 'Amount in wordsRupees Two Thousand Only', '12, MI Road, Jaipur 302001', '98290 99999', 'Valid without a signature.', 'Made with MettleUp']);
     // The bar says the same as its two amounts: 3,000 of 4,500.
     const bar = await p.evaluate((el) => { const b = el.querySelector('.rcpt-bar'); return b.firstElementChild.getBoundingClientRect().width / b.clientWidth; });
     expect(bar).toBeGreaterThan(0.64);
@@ -169,13 +173,29 @@ test.describe('F470 the receipt is two cards', () => {
     await expect(p.getByTestId('receipt-plan')).toHaveCount(0);
     await expect(p).not.toContainText('another method');
 
+    p = await receipt(page, 'imported');
+    await inOrder(p, ['Payment received₹1,500', '17 Oct 2026', 'Paid in full', 'Basic']);
+    await expect(p).not.toContainText(/discount|another method/);
+    await page.evaluate(() => { window.location.hash = '/members/m10'; });
+    await see(page.getByRole('heading', { name: 'Lata Devi', exact: true }));
+    await expect(page.getByRole('main')).toContainText('Basic');
+    await expect(page.getByRole('main')).not.toContainText(/₹[\d,]+ discount/);
+
     p = await receipt(page, 'over');
     await expect(p.getByTestId('receipt-due')).toHaveText('₹500 was paid above the plan totalPlease ask the front desk about it.');
     await expect(p).not.toContainText('Paid in full');
 
     p = await receipt(page, 'gst');
-    await inOrder(p, ['Tax invoice 2026-27/0051 for Pooja Rani', '₹2,000', 'by bank transfer', '₹2,000paid of ₹4,500', '₹2,500 dueby Sat, 31 Oct 2026', 'Extended free by 7 days (freeze) to 23 Nov 2026', 'Extended free by 3 days (gift) to 26 Nov 2026', 'NotePaid at the branch', 'GST included in the ₹2,000 received · SAC 999723', 'Taxable value₹1,904.76', 'CGST @ 2.5%₹47.62', 'SGST @ 2.5%₹47.62', 'Total received₹2,000.00', `GSTIN${GSTIN}`, 'Place of supply', 'Reverse chargeNo', 'Amount received includes GST at 5%.', 'Computer-generated tax invoice.', `For ${OWNER.gym}`, 'Authorised signatory']);
+    await inOrder(p, ['Tax invoice 2026-27/0051 for Pooja Rani', '₹2,000', 'by bank transfer', '₹2,000paid of ₹4,500', '₹2,500 dueby Sat, 31 Oct 2026', 'Ends16 Nov 2026', 'Now ends 26 Nov 2026', 'Extended free by 7 days (freeze) to 23 Nov 2026', 'Extended free by 3 days (gift) to 26 Nov 2026', 'NotePaid at the branch', 'GST included in the ₹2,000 received · SAC 999723', 'Taxable value₹1,904.76', 'CGST @ 2.5%₹47.62', 'SGST @ 2.5%₹47.62', 'Total received₹2,000.00', `GSTIN${GSTIN}`, 'Place of supply', 'Reverse chargeNo', 'Amount received includes GST at 5%.', 'Computer-generated tax invoice.', `For ${OWNER.gym}`, 'Authorised signatory']);
     await expect(p.getByTestId('receipt-tax')).toContainText('CGST @ 2.5%');
+    const gstin = await p.getByText(GSTIN, { exact: true }).evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+    expect(gstin, 'the GSTIN stays on one line').toBeLessThan(1.6);
+    // The plan's note is for the staff only: under the paper, never on it, and gone in print.
+    await expect(page.getByTestId('r995-staff-note')).toContainText('Freeze - medical');
+    await expect(p).not.toContainText('medical');
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.getByTestId('r995-staff-box')).toBeHidden();
+    await page.emulateMedia({ media: null });
     await expect(p).not.toContainText('Valid without a signature');
 
     p = await receipt(page, 'gstvoid');
@@ -211,6 +231,49 @@ test.describe('F470 the receipt is two cards', () => {
     await page.evaluate(() => { window.print = () => { window.__printed = (window.__printed ?? 0) + 1; }; });
     await page.getByRole('main').getByRole('button', { name: 'Print' }).tap();
     await expect.poll(() => page.evaluate(() => window.__printed ?? 0)).toBe(1);
+  });
+
+  test('Print waits for a slow logo, and never longer than 1.5 seconds', async ({ page }) => {
+    await gym(page);
+    await page.evaluate(() => { window.location.hash = '/receipts/part'; });
+    await see(page.getByTestId('receipt-logo').locator('img'));
+    let arrive;
+    const held = new Promise((done) => { arrive = done; });
+    await page.context().route(/shakti\.png\?(slow|stuck)$/, async (r) => {
+      if (!r.request().url().endsWith('slow')) return; // stuck: never answered
+      await held;
+      await r.fulfill({ body: PNG, contentType: 'image/png' });
+    });
+    // What each print saw: was the logo there?
+    await page.evaluate(() => { window.__prints = []; window.print = () => { window.__prints.push(document.querySelector('.rcpt img').complete); }; });
+    const prints = () => page.evaluate(() => window.__prints);
+    const logoFrom = (q) => page.evaluate((src) => { document.querySelector('.rcpt img').src = src; }, `${LOGO}?${q}`);
+    const print = page.getByRole('main').getByRole('button', { name: 'Print' });
+
+    await logoFrom('slow');
+    await print.tap();
+    expect(await prints()).toEqual([]);
+    arrive();
+    await expect.poll(prints).toEqual([true]);
+
+    await logoFrom('stuck');
+    await print.tap();
+    expect(await prints()).toEqual([true]);
+    await wait(page, 1_600);
+    await expect.poll(prints).toEqual([true, false]);
+  });
+
+  test('a receipt opened from Money, and one that is not here', async ({ page }) => {
+    await gym(page);
+    await page.evaluate(() => { window.location.hash = '/money'; });
+    const link = page.getByRole('main').getByRole('link', { name: '2026-27/0043' }).first();
+    await see(link, { timeout: 15_000 });
+    await link.tap();
+    await inOrder(paper(page), ['Receipt 2026-27/0043 for Riya Sharma', '₹12,000']);
+    await page.evaluate(() => { window.location.hash = '/receipts/not-here'; });
+    await see(page.getByText('Receipt not found'));
+    await see(page.getByRole('button', { name: 'Back to Money' }));
+    await expect(paper(page)).toHaveCount(0);
   });
 
   test('Collect payment: the box fits the way they paid, and cash has no box and saves no number', async ({ page }) => {
