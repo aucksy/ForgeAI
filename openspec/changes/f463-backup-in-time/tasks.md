@@ -105,6 +105,8 @@ watch limit, tests), docs. Nothing heavy on the laptop: CI runs the database job
 Cause chain: about 3,000 unmarked robot-test gyms (data doubled since 18 Dec) + a copy built in memory as one answer
 + 0169's 55 s = the Nano server ran out of memory. 0169's speed fix was right; 55 s removed the guard that freed the
 memory at 8 s.
+- OWNER YES for 6.1: "Yes, 0170 live" (22 Dec 2026 08:16 IST, managing chat). Given; do not ask again. The F463
+  OpenCode chat does the live step (load, his Run click, catalog read, records). 0170 not live yet at 08:16 IST.
 - [ ] 6.1 Stopgap BEFORE 22 Dec 21:30 UTC (03:00 IST 23 Dec), his yes naming 0170: supabase/migrations/0170_backup_fail_fast.sql
   (copy call back to 8 s; tests supabase/tests/0170 + 0169 1a relaxed). Land via land/f463-fail-fast, then his Run click,
   catalog read (statement_timeout=8s on hq_backup_snapshot), live-db-changes.txt + live-db.json. Effect: the copy keeps
