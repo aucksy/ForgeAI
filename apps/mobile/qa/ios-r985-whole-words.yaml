@@ -74,7 +74,9 @@ appId: com.mettleup.app
 # sub-find centring scroll (trial 48774632623: on the big iPhone it scrolled the row away under the keyboard).
 - tapOn: "Search .*exercises"
 - inputText: "barbell bench press"
-- hideKeyboard
+# Return, not hideKeyboard: on the small iPhone hideKeyboard's own swipe tapped a result row and opened "Decline Barbell
+# Bench Press" (red every time: runs 50658322744, 50720691693, 50742145806).
+- pressKey: Enter
 # in-view: the results list starts right under the search box.
 - extendedWaitUntil:
     visible: "Barbell Bench Press"
