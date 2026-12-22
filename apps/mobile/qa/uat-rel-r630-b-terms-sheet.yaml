@@ -73,7 +73,7 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^You stay in your gym even if you leave these off\\. You can change them anytime in Settings\\.$"
+      FIND: "^You stay in your gym even if you switch these off\\. You can change them anytime in Settings\\.$"
 # Learn more on the agree box: what changed
 - runFlow:
     file: sub-see-id.yaml

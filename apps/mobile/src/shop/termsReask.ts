@@ -125,7 +125,7 @@ export const REASK_WORDS = {
       more: 'Your gym can send news to your phone, such as new opening hours or a holiday.',
     },
   ],
-  stay: 'You stay in your gym even if you leave these off. You can change them anytime in Settings.',
+  stay: 'You stay in your gym even if you switch these off. You can change them anytime in Settings.',
   /** The required box: "I'm 18 or older and agree to the Terms and Privacy notice", the two names are links. */
   agreeLead: "I'm 18 or older and agree to the ",
   agreeTerms: 'Terms',

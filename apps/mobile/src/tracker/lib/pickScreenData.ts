@@ -78,3 +78,14 @@ export function pickSections<T extends PartExercise>(
     return { part, data: open ? list : list.slice(0, SECTION_FIRST), more: !open && list.length > SECTION_FIRST };
   });
 }
+
+/**
+ * Where a sideways pill row scrolls so the tapped pill is whole, or null when it already is. `pad` is the room kept at
+ * the screen's edge. PURE.
+ */
+export function pillScrollTo(pill: { x: number; w: number }, row: { x: number; w: number }, pad: number): number | null {
+  if (row.w <= 0) return null;
+  if (pill.x - pad < row.x) return row.x > 0 ? Math.max(0, pill.x - pad) : null;
+  const right = pill.x + pill.w + pad;
+  return right > row.x + row.w ? right - row.w : null;
+}

@@ -869,6 +869,8 @@ export function WelcomeScreen() {
                   <>
                     <WelcomePhone
                       agreement={terms}
+                      // The box sits near the top of this view. Not animated: a tap on a moving box is lost.
+                      onNeedTick={() => scrollRef.current?.scrollTo({ y: 0, animated: false })}
                       backupOnly={backupOnly}
                       initialName={draft.name}
                       onPicked={(m, first) => {

@@ -33,7 +33,7 @@ import { getAllTrackerExercises, type TrackerExercise } from '@/tracker/db/exerc
 import { getHiddenExerciseIds } from '@/tracker/db/exerciseManage';
 import { buttonLabel } from '@/tracker/lib/narrowWindow';
 import { GEAR_LABEL } from '@/tracker/components/ExercisePickerList';
-import { ALL_GEAR_WORD, ALL_PARTS_WORD, SEE_ALL_WORD, noGearLine, pickGears, pickSections, pickStartLabel, readPickData, type Gear } from '@/tracker/lib/pickScreenData';
+import { ALL_GEAR_WORD, ALL_PARTS_WORD, SEE_ALL_WORD, noGearLine, pickGears, pickSections, pickStartLabel, pillScrollTo, readPickData, type Gear } from '@/tracker/lib/pickScreenData';
 import { createOffer, didYouMean, filterExercises } from '@/tracker/services/exerciseSearch';
 import { pickSafeCreate, pickSafeStart } from '@/tracker/services/pickStart';
 import { askAboutOpenWorkout, openActiveWorkout } from '@/tracker/services/workoutStart';
@@ -132,9 +132,20 @@ export default function PickExercisesScreen() {
     clearParts();
   };
 
+  // The chosen equipment pill is moved fully into view (it was cut to "Dumb" at the screen's edge).
+  const gearRow = useRef<ScrollView>(null);
+  const gearAt = useRef({ x: 0, w: 0 });
+  const gearPills = useRef(new Map<Gear, { x: number; w: number }>());
+  const showGearPill = (g: Gear): void => {
+    const pill = gearPills.current.get(g);
+    const to = pill ? pillScrollTo(pill, gearAt.current, space.screenX) : null;
+    if (to != null) gearRow.current?.scrollTo({ x: to, animated: true });
+  };
+
   const onGear = (g: Gear | null): void => {
     tap();
     setGear((cur) => (g == null || cur === g ? null : g));
+    if (g) showGearPill(g);
   };
 
   const onToggle = useCallback(
@@ -282,12 +293,24 @@ export default function PickExercisesScreen() {
         ))}
       </ScrollView>
       {gears.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={pillRowEdge()} contentContainerStyle={pillRow()}>
+        <ScrollView
+          ref={gearRow}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          scrollEventThrottle={16}
+          onScroll={(e) => (gearAt.current.x = e.nativeEvent.contentOffset.x)}
+          onLayout={(e) => (gearAt.current.w = e.nativeEvent.layout.width)}
+          style={pillRowEdge()}
+          contentContainerStyle={pillRow()}
+        >
           <View style={{ marginRight: space.sm }}>
             <Chip label={ALL_GEAR_WORD} selected={gear == null} onPress={() => onGear(null)} testID="pick-gear-all" />
           </View>
           {gears.map((g) => (
-            <Chip key={g} label={GEAR_LABEL[g]} selected={gear === g} onPress={() => onGear(g)} testID={`pick-gear-${g}`} />
+            <View key={g} onLayout={(e) => void gearPills.current.set(g, { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width })}>
+              <Chip label={GEAR_LABEL[g]} selected={gear === g} onPress={() => onGear(g)} testID={`pick-gear-${g}`} />
+            </View>
           ))}
         </ScrollView>
       ) : null}

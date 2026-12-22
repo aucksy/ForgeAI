@@ -114,6 +114,7 @@ export function WelcomePhone({
   onBackupFile,
   onCameBack,
   agreement: sharedAgreement,
+  onNeedTick,
 }: {
   /** The name the welcome already has (Google, or typed), so the box starts filled. */
   initialName: string;
@@ -140,11 +141,15 @@ export function WelcomePhone({
    * the screen has ONE box and either button reads the same tick. Omitted = this form's own.
    */
   agreement?: TermsAgreement;
+  /** Verify was tapped with no 18+ tick: the welcome shows the box again (it can sit a screen above the button). */
+  onNeedTick?: () => void;
 }) {
   const [step, setStep] = useState<Step>({ kind: 'form' });
   const [phone, setPhone] = useState('');
   const [name, setName] = useState(() => firstNameOf(initialName));
   const [error, setError] = useState<string | null>(null);
+  // The 18+ words are drawn under the 18+ box, not by the button a screen below it.
+  const [tickError, setTickError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const tap = useOneAtATime();
   const [qa, setQa] = useState(false);
@@ -259,10 +264,15 @@ export function WelcomePhone({
     if (!first) return setError(SIGN_IN_NAME_ERROR);
     setBusy(true);
     setError(null);
+    setTickError(null);
     try {
       // R-587: a found member may be joined to the gym at once, so the 18+ and terms box comes first.
       const notAgreed = await agreement.check();
-      if (notAgreed) return setError(notAgreed);
+      if (notAgreed) {
+        setTickError(notAgreed);
+        onNeedTick?.();
+        return;
+      }
       if (qaSignInWait()) {
         // R-658 QA only: the real waiting screen with a made-up code and no server (said on screen).
         setQa(true);
@@ -421,9 +431,11 @@ export function WelcomePhone({
               onChange={(v) => {
                 agreement.tick(v);
                 setError(null);
+                setTickError(null);
               }}
             />
           ) : null}
+          <InlineError message={tickError} />
           {backupOnly ? null : (
             <View style={{ paddingTop: space.sm }} testID="welcome-phone-features">
               <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.inkSecondary }}>{REASK_WORDS.featuresLabel}</Text>

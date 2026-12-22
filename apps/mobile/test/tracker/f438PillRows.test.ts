@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import { CATALOG } from '@/tracker/catalog/exerciseCatalog';
 import { partExercises } from '@/tracker/lib/partExercises';
-import { ALL_GEAR_WORD, ALL_PARTS_WORD, GEAR_ORDER, noGearLine, pickGears, pickSections } from '@/tracker/lib/pickScreenData';
+import { ALL_GEAR_WORD, ALL_PARTS_WORD, GEAR_ORDER, noGearLine, pickGears, pickSections, pillScrollTo } from '@/tracker/lib/pickScreenData';
 import { usePickStore } from '@/tracker/store/pickStore';
 
 const LIBRARY = CATALOG.map((e) => ({
@@ -70,6 +70,18 @@ describe('F438 lab: the equipment row on "Pick exercises"', () => {
     expect(usePickStore.getState().parts).toEqual([]);
     expect(usePickStore.getState().picks).toEqual(['a', 'b']);
     usePickStore.getState().clear();
+  });
+
+  it('release review, 22 Dec 2026: a chosen pill cut at the edge ("Dumb") is moved whole into view', () => {
+    // Pixel width 360: Dumbbell starts at 270 and is 105 wide, so 15 + the 16 edge is missing.
+    expect(pillScrollTo({ x: 270, w: 105 }, { x: 0, w: 360 }, 16)).toBe(31);
+    // Cut on the left after a scroll.
+    expect(pillScrollTo({ x: 16, w: 120 }, { x: 40, w: 360 }, 16)).toBe(0);
+    // Negative: a whole pill never moves the row; an unmeasured row never moves.
+    expect(pillScrollTo({ x: 150, w: 90 }, { x: 0, w: 360 }, 16)).toBeNull();
+    expect(pillScrollTo({ x: 10, w: 90 }, { x: 0, w: 360 }, 16)).toBeNull();
+    expect(pillScrollTo({ x: 270, w: 105 }, { x: 0, w: 0 }, 16)).toBeNull();
+    expect(src).toContain('if (g) showGearPill(g);');
   });
 
   it('the screen draws both rows with hidden test names, and the search keeps the equipment', () => {

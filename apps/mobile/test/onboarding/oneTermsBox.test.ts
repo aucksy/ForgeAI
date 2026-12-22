@@ -52,6 +52,16 @@ describe('the phone sign-in view has exactly one 18+ box', () => {
     expect(phone).toMatch(/<JoinAgreement\s+agreed=\{agreement\.ticked\}\s+onChange=\{\(v\) => \{\s*agreement\.tick\(v\);/);
   });
 
+  it('release review, 22 Dec 2026: Verify with no tick shows the box and its line, not a line a screen below it', () => {
+    const phone = read('onboarding/components/WelcomePhone.tsx');
+    expect(phone).toMatch(/if \(notAgreed\) \{\s*setTickError\(notAgreed\);\s*onNeedTick\?\.\(\);\s*return;/);
+    // The line is drawn right under the box, and a tick clears it.
+    expect(phone).toMatch(/setTickError\(null\);\s*\}\}\s*\/>\s*\) : null\}\s*<InlineError message=\{tickError\} \/>/);
+    expect(phoneView()).toContain('onNeedTick={() => scrollRef.current?.scrollTo({ y: 0, animated: false })}');
+    // Negative: the other lines (number, name, WhatsApp) stay by the button.
+    expect(phone).toMatch(/<InlineError message=\{error\} \/>\s*<PrimaryButton label=\{SIGN_IN\.go\}/);
+  });
+
   it('ticking the one box lets Verify go on; no tick still stops it with the tick line', () => {
     expect(signInAgreementWords({ kept: false, ticked: true })).toBeNull();
     expect(signInAgreementWords({ kept: false, ticked: false })).toMatch(/^Please tick the box/);
