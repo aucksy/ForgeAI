@@ -434,6 +434,12 @@ test.describe('the gym side', () => {
     await shot(page, 'phone-joinpay-panel-1b-approve-form', false);
     await toCheck(req);
     await req.getByRole('button', { name: 'Approve and make member' }).tap();
+    // F455: the receipt message after Approve on an online payment names the plan too.
+    const wa = page.getByTestId('r995-saved').getByTestId('r978-joined-whatsapp');
+    await expect(wa).toHaveCount(1, { timeout: 15_000 });
+    const words = new URL(await wa.getAttribute('href')).searchParams.get('text');
+    expect(words).toContain('Your plan: Monthly, 20 Oct 2026 to 19 Nov 2026.');
+    expect(words).toContain('Receipt no. 2026-27/');
     await openPageAfterSave(page, 'Neha Singh');
     await expect(page.getByRole('heading', { name: 'Neha Singh', exact: true })).toBeVisible({ timeout: 15_000 });
     await shot(page, 'phone-joinpay-panel-2-approved-member-page');

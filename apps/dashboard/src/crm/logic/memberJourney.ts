@@ -13,7 +13,7 @@
  */
 
 import type { SellMembershipInput, SellMembershipResult } from '../data/adapter';
-import type { Gender, Member, MemberDraft, PaymentMethod } from '../types';
+import type { Gender, Member, MemberDraft, Payment, PaymentMethod } from '../types';
 import { formatDayShort, isValidDateISO, type DateISO } from './dates';
 import { firstName } from './decline';
 import { emptyMemberForm, splitE164, type MemberFormDraft } from './members';
@@ -126,9 +126,9 @@ export interface JourneyDone {
 /**
  * Steps 5 and 6, the same for every way in: what the member page says after the save, the receipt to open, and the
  * one message to the member (the receipt on WhatsApp, the same text as the Receipt screen's; nothing is sent unless
- * the desk taps it). PURE.
+ * the desk taps it). `memberPayments`: the member's payments, for what is still due on this plan (F455). PURE.
  */
-export function journeyDone(result: Pick<JourneyResult, 'member' | 'sold'>, gym: GymWords, stillDueP?: number): JourneyDone {
+export function journeyDone(result: Pick<JourneyResult, 'member' | 'sold'>, gym: GymWords, stillDueP?: number, memberPayments?: readonly Payment[]): JourneyDone {
   const name = result.member.fullName;
   const sold = result.sold;
   if (!sold) return { lines: [{ key: 'noPlan', values: { name } }], paymentId: null, message: null };
@@ -141,7 +141,7 @@ export function journeyDone(result: Pick<JourneyResult, 'member' | 'sold'>, gym:
   return {
     lines,
     paymentId: p?.id ?? null,
-    message: p ? receiptMessage(p, name, gym, dueP) : null,
+    message: p ? receiptMessage(p, name, gym, dueP, { membership: sold.membership, memberPayments: memberPayments ?? [p] }) : null,
   };
 }
 
