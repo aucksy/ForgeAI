@@ -164,7 +164,7 @@ describe('the big tiles get one shared size', () => {
 describe('Pick exercises chip rows reach the screen edges', () => {
   const pick = readFileSync(join(__dirname, '../../src/app/session/pick.tsx'), 'utf8');
   it('both rows widen past the page margin, and pad back so the first chip lines up', () => {
-    expect(pick.match(/style=\{pillRowEdge\(\)\} contentContainerStyle=\{pillRow\(\)\}/g)?.length).toBe(2);
+    expect(pick.match(/style=\{pillRowEdge\(\)\}\s+contentContainerStyle=\{pillRow\(\)\}/g)?.length).toBe(2);
     expect(pick).toContain('const pillRowEdge = () => ({ marginHorizontal: -space.screenX })');
     expect(pick).toContain('paddingHorizontal: space.screenX, paddingVertical: space.xs');
   });
