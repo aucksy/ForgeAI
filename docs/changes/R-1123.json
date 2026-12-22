@@ -15,6 +15,8 @@
   "session_id": "9b9bdb96-aa96-44b8-836b-56f6f7c912e7",
   "dark": false,
   "file_boundary": [
+    "apps/dashboard/e2e/r1123-help-person-uat.spec.mjs",
+    "apps/dashboard/e2e/whatsnew.spec.mjs",
     "apps/dashboard/src/crm/auth/AuthProvider.tsx",
     "apps/dashboard/src/crm/logic/feedback.ts",
     "apps/dashboard/src/crm/logic/signOutClean.ts",
