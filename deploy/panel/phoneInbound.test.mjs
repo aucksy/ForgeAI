@@ -279,6 +279,16 @@ test('F465 still works: owner PIN reset and gym sign-up keep 10 an hour per addr
   }
 }));
 
+test('F465: a busy gym Wi-Fi never stops the owner: members and owner are counted apart, both ways', quiet(async () => {
+  for (const [busy, busyN, other] of [['member', 60, 'pin'], ['join', 60, 'signup'], ['pin', 10, 'member']]) {
+    const s = setup();
+    const r = await startsFrom(s, busy, busyN);
+    assert.equal(r[busyN - 1].status, 200, busy);
+    // Another person on the same address.
+    assert.equal((await startFor(s, nthNumber(500), other, { now: T0 + 100_000, ip: '10.7.7.7' })).status, 200, `${other} after ${busyN} ${busy}`);
+  }
+}));
+
 test('F465: a busy address is logged, without the number or the address', async () => {
   const s = setup();
   const saved = [console.log, console.warn, console.error];

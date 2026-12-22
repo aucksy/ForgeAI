@@ -213,9 +213,10 @@ function newHelpKey(): string {
  * them in and keep them. Returns the list (unchanged when the box could not be asked; logged).
  */
 export async function refreshHistory(fetcher: typeof fetch = fetch, store: Store = browserStore()): Promise<HelpQuestion[]> {
-  const list = readHistory(store);
+  const scope = helpScope(); // one person's list from start to end, also when the branch changes while it asks
+  const list = readHistory(store, scope);
   const keys = keysToAsk(list);
-  const sender = senderId(store);
+  const sender = senderId(store, scope);
   if (!sender || keys.length === 0) return list;
   try {
     const res = await fetcher('/api/help/replies', {
@@ -230,8 +231,8 @@ export async function refreshHistory(fetcher: typeof fetch = fetch, store: Store
     }
     const items = serverItemsFrom((await res.json()) as unknown);
     if (items.length === 0) return list;
-    const next = mergeServer(readHistory(store), items);
-    saveHistory(next, store);
+    const next = mergeServer(readHistory(store, scope), items);
+    saveHistory(next, store, scope);
     return next;
   } catch (e) {
     console.warn('[help] could not ask for replies', e);
@@ -264,17 +265,20 @@ export async function sendFeedback(
   const once = onceIdOf(open.action, content);
   // R-319 item 10: kept in "Your questions" at once, waiting for its answer.
   const replyKey = open.replyKey;
-  if (replyKey) saveHistory(addQuestion(readHistory(store), replyKey, clean.slice(0, FEEDBACK_MAX), Date.now()), store);
+  // R-850: the list it started in also gets its result, when the owner switches branch before the answer comes.
+  const scope = helpScope();
+  if (replyKey) saveHistory(addQuestion(readHistory(store, scope), replyKey, clean.slice(0, FEEDBACK_MAX), Date.now()), store, scope);
   const result = await sendToBox(clean, screen, fetcher, replyKey, store, forgeKey, once);
   if (result.ok) helpOpen.delete(content);
   if (replyKey) {
     saveHistory(
       settleQuestion(
-        readHistory(store),
+        readHistory(store, scope),
         replyKey,
         result.ok ? { id: result.reply?.id ?? null, answer: result.reply?.text ?? '', ai: result.reply?.ai ?? false, covered: result.covered } : null,
       ),
       store,
+      scope,
     );
   }
   if (!result.ok) return { ok: false, words: result.words };

@@ -1,5 +1,5 @@
 /** More → Send feedback (launch H7): what is sent, and the words for each answer. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   FEEDBACK_WORDS,
@@ -201,6 +201,26 @@ describe('R-850 slice 1: help questions per gym and person on a shared computer'
     saveHistory(q('k1', 'Branch one asks'), st, 'g1:owner');
     expect(readHistory(st, 'g3:owner')).toEqual([]);
     expect(readHistory(st, 'g1:owner').map((x) => x.text)).toEqual(['Branch one asks']);
+  });
+
+  it('Branch switch while a question is being sent: its result goes to the branch it was asked in', async () => {
+    const st = new FakeStorage();
+    const open = (gymId: string) =>
+      st.setItem('forgeai.cloudGym.v1', JSON.stringify({ gymId, ownerKey: 'k'.repeat(24), joinCode: 'ABC123', name: 'G', demo: false, person: null }));
+    vi.stubGlobal('localStorage', st);
+    try {
+      open('g1');
+      expect(helpScope()).toBe('g1:owner');
+      const switching = (async () => {
+        open('g2');
+        return new Response('{"ok":true}', { status: 201 });
+      }) as unknown as typeof fetch;
+      expect((await sendFeedback('Asked in branch one', 'more', switching, st)).ok).toBe(true);
+      expect(readHistory(st, 'g1:owner').map((x) => [x.text, x.waiting])).toEqual([['Asked in branch one', false]]);
+      expect(readHistory(st, 'g2:owner')).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('still works: own question and reply after reload (same scope, a fresh read)', () => {

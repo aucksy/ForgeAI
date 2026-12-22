@@ -190,13 +190,16 @@ async function start(request, env, now) {
 
   const secret = env.PHONE_CODE_SECRET;
   const pk = await phoneKey(secret, phone);
-  const ik = await ipKey(secret, request.headers.get('CF-Connecting-IP') || 'unknown');
+  // F465: a gym's Wi-Fi is one address. Members ('member' = the app, 'join' = the Become a member page) get 60 an
+  // hour; owner PIN reset and gym sign-up ('pin', 'signup') keep 10. The two are counted apart (their own ip key), so
+  // a busy gym never stops the owner's PIN reset (code review, 22 Dec 2026).
+  const members = purpose === 'member' || purpose === 'join';
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+  const ik = await ipKey(secret, members ? `members:${ip}` : ip);
   try {
     const phoneTimes = (await env.WEB.prepare('SELECT at FROM phone_code_asks WHERE phone_key = ? AND at > ?').bind(pk, now - DAY).all()).results.map((r) => Number(r.at));
     const ipTimes = (await env.WEB.prepare('SELECT at FROM phone_code_asks WHERE ip_key = ? AND at > ?').bind(ik, now - HOUR).all()).results.map((r) => Number(r.at));
-    // F465: a gym's Wi-Fi is one address. Members ('member' = the app, 'join' = the Become a member page) get 60 an
-    // hour; owner PIN reset and gym sign-up ('pin', 'signup') keep 10. Only the app has words for BUSY_HERE so far.
-    const members = purpose === 'member' || purpose === 'join';
+    // Only the app has words for BUSY_HERE so far.
     const over = limitFor({ phoneTimes, ipTimes }, now, { members, busyCode: purpose === 'member' });
     if (over) return refused(429, over.error === 'TOO_SOON' ? { error: 'TOO_SOON', retryAfter: over.retryAfter } : { error: over.error }, over.why ?? 'one a minute');
     // Loud log (accepted risk B7): one address with 30+ member starts in an hour. No number, no address.
