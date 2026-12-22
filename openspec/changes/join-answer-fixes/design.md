@@ -127,7 +127,7 @@ App, in `askRestoreGate`, only after the present check says `signFirst`: call `a
 | reset | a workout after the reset | the same as gone |
 | gone | any | **never erase**. Keep everything, forget the dead account, open the app |
 
-Why gone never erases: routines, body weight, photos or an unfinished workout can be the only copy of a real member. Only the owner's reset of a listed test number can start an erase, because the server lock (D4) refuses all others.
+Why gone never erases: routines, body weight, photos or an unfinished workout can be the only copy of a real member. Only the owner's reset can start an erase. The server lock (D4) allows it for a listed test number, or for a person with no number after the owner types REMOVE. It refuses every person with another number.
 
 Erase uses the existing `useOnboarding.getState().erase({ lastTry: true })`. When it ends and the start status is `welcome`, call `openRestoreGate(true)`. Without that call the gate holds the app again after the set-up. If the erase throws, "Welcome back" shows. The gate stays `checking` (the start screen) until it ends.
 
@@ -145,15 +145,24 @@ Migration: next free number after 0173 (**0174** at the time of writing). It dro
 
 Added to the enquiry list: a record of this gym, kind enquiry, not deleted, whose `data->'deskAsk'->>'appMember'` is one of this person's app ids, and whose `memberId` is empty or is this list person. Alerts, `removed_test_records` and the counts already follow from that list. A request that belongs to another list person stays.
 
-Lock: new `_test_person(p_gym, p_list, p_apps, p_enquiry) returns boolean`. It collects every number known for the person: list record, `checkin_phone`, `phone` and `member_pending_phones` of the app rows, and the enquiry. True only when there is at least one number, and the coded form of **every** number is in `phone_code_settings.owner_test_codes`. No secret or an empty list -> false.
-- `owner_remove_test_member`: false and `p_sure` not true -> `NEEDS_SURE`.
-- `owner_start_test_member_fresh`: false -> `NOT_TEST_PERSON`, before anything is deleted. When the person is not found, the lock is skipped, so the present "second tap" answer still works.
+Lock: new `_test_person(p_gym, p_list, p_apps, p_enquiry) returns text`. It collects every number known for the person: list record, `checkin_phone`, `phone` and `member_pending_phones` of the app rows, and the enquiry. Answers:
+- `test`: at least one number, and the coded form of **every** number is in `phone_code_settings.owner_test_codes`;
+- `other`: at least one number is not in that list (also when the list is empty or there is no secret);
+- `none`: no number at all (a person who joined in the app and skipped the WhatsApp step).
+
+| Person | "Start as a new member" | "Remove test member" |
+|---|---|---|
+| test | works, nothing extra | works, nothing extra |
+| other | `NOT_TEST_PERSON`, always, also with `p_sure` | `NEEDS_SURE` without `p_sure` |
+| none | `NEEDS_SURE` without `p_sure` | `NEEDS_SURE` without `p_sure` |
+
+`owner_start_test_member_fresh` gets the same 5th value `p_sure boolean default false`: copy the newest one (0171), drop the 4-value one first, same grants. Its own inner call of `owner_remove_test_member` passes `p_sure => true`, because the lock has already answered. Both refusals come before anything is deleted. When the person is not found, the lock is skipped, so the present "second tap" answer still works.
 
 Live read already on record: the 3 test numbers were set on 22 Dec 2026, 09:13 IST (docs/qa/live-db-changes.txt).
 
 Panel (RemoveTestMember.tsx):
 - `NOT_TEST_PERSON` in the "Start as a new member" pop-up: the line below, and the confirm button goes off.
-- `NEEDS_SURE` in the "Remove test member" pop-up: the warning, a text box with the label "Type REMOVE", and "Remove member" stays off until the box holds REMOVE (any letter case, spaces cut). It then sends `p_sure: true`.
+- `NEEDS_SURE` in either pop-up: the warning of that pop-up, a text box with the label "Type REMOVE", and the confirm button ("Remove member" or "Start as a new member") stays off until the box holds REMOVE (any letter case, spaces cut). It then sends `p_sure: true`.
 - Success: `RemovedNotice` also opens a pop-up on Members with the same result text and one button "Done". So the result shows at any scroll place. "Done" closes the pop-up; the line under the header stays as now.
 
 Not proven: what he saw. Reading the code, the line draws at the top of Members, and the "Only in the app" row can be far below. Task 1.1 reproduces it first.
@@ -163,12 +172,13 @@ Words (final):
 | Where | Text |
 |---|---|
 | NOT_TEST_PERSON | {name} does not use one of your test numbers, so they may be a real member. We did not delete anything. To test as a new member, join with one of your own test numbers. |
-| NEEDS_SURE | {name} does not use one of your test numbers, so they may be a real member. If you remove them, their payments, receipts and visits at this gym are deleted for good. To keep their records, use "Archive member" instead. To remove them, type REMOVE. |
+| NEEDS_SURE, "Start as a new member" (no number) | {name} has no phone number, so we cannot tell if they are a test person or a real member. Nothing is deleted yet. If you go on, their MettleUp account and their records at this gym are deleted for good. To go on, type REMOVE. |
+| NEEDS_SURE, "Remove test member" | {name} does not use one of your test numbers, so they may be a real member. If you remove them, their payments, receipts and visits at this gym are deleted for good. To keep their records, use "Archive member" instead. To remove them, type REMOVE. |
 | box label | Type REMOVE |
 | pop-up title after success | You removed {name} |
 | button | Done |
 
-Hinglish twins: NOT_TEST_PERSON "{name} aapke test numbers mein se koi number use nahi karte, isliye woh asli member ho sakte hain. Humne kuch delete nahi kiya. Naye member ki tarah test karne ke liye apne test number se join karein." NEEDS_SURE "{name} aapke test numbers mein se koi number use nahi karte, isliye woh asli member ho sakte hain. Remove karne par is gym mein unke payments, receipts aur visits hamesha ke liye delete ho jayenge. Record rakhne ke liye \"Archive member\" use karein. Remove karne ke liye REMOVE type karein." Label "REMOVE type karein". Title "Aapne {name} ko remove kar diya". Button "Theek hai".
+Hinglish twins: NOT_TEST_PERSON "{name} aapke test numbers mein se koi number use nahi karte, isliye woh asli member ho sakte hain. Humne kuch delete nahi kiya. Naye member ki tarah test karne ke liye apne test number se join karein." NEEDS_SURE for "Start as a new member" "{name} ka phone number nahi hai, isliye hum nahi bata sakte ki woh test person hain ya asli member. Abhi kuch delete nahi hua hai. Aage badhne par unka MettleUp account aur is gym ke unke records hamesha ke liye delete ho jayenge. Aage badhne ke liye REMOVE type karein." NEEDS_SURE for "Remove test member" "{name} aapke test numbers mein se koi number use nahi karte, isliye woh asli member ho sakte hain. Remove karne par is gym mein unke payments, receipts aur visits hamesha ke liye delete ho jayenge. Record rakhne ke liye \"Archive member\" use karein. Remove karne ke liye REMOVE type karein." Label "REMOVE type karein". Title "Aapne {name} ko remove kar diya". Button "Theek hai".
 
 ## D5. F478: a "Needs you" line opens the request (apps/dashboard)
 

@@ -25,7 +25,7 @@
 | New member who waits for the desk | The true reason when an answer does not come, and a button that moves them on |
 | Member already in the gym who scans the QR again | The same page as now, with "Check in now" |
 | Returning member with a new phone | "Welcome back", as now |
-| Owner of Crispy Curves | A result pop-up. A lock when the person does not use one of the 3 test numbers |
+| Owner of Crispy Curves | A result pop-up. Nothing extra for the 3 test numbers. A lock for other numbers, a typed word for no number |
 | Desk staff | One tap opens the person's form |
 
 **Other side**
@@ -36,7 +36,7 @@
 | Owner resets a test member | That phone | The next answer offers "Join again" |
 | Member asks the desk | Desk | The same alert as now; one tap opens the form |
 
-**The lock (my decision):** "Start as a new member" works only for people whose numbers are all in your list of 3 test numbers. "Remove test member" still works for everyone, but for any other person you must first type REMOVE. The server enforces both.
+**The lock (my decision):** "Start as a new member" works at once for people on your 3 test numbers. A person with any other number is always refused. A person with no number yet (they skipped the WhatsApp step) can be reset after you type REMOVE. "Remove test member" works at once for your test numbers; for all others you must first type REMOVE. The server enforces both.
 
 **What is not proven yet:** what you saw after the reset tap, which way the phone reached the "already in" page, and why "Welcome back" came. For "Welcome back", 2 causes are open: the old 0.84 app was still on the phone and was updated, or phone backup put the old data back. The first build tasks test each one. Each fix covers every cause that the code allows.
 
@@ -93,7 +93,7 @@ Roles: member, owner, desk staff. Trainer, HQ and watches: no change. Surfaces: 
 
 Out of scope: receipts, the words of other alerts (joins, check-in numbers, orders), other "no internet" texts that already separate their errors, phone backup settings.
 
-Removals: none. "Start as a new member" stays visible; it now refuses a person who does not use a test number.
+Removals: none. "Start as a new member" stays visible; it now refuses a person with a number that is not a test number.
 
 Groups: **A** (tasks 1 to 4: F476, F478, F479) goes live alone and needs no app version. **B** (tasks 5 to 7: F475, F477) and **C** (task 8: "Welcome back" with F474) ship in the next app version, with one proof (task 9). The server part of C is in A's database change, so that the owner clicks Run once. No app uses it before C ships, so it changes nothing until then.
 
@@ -103,6 +103,7 @@ Groups: **A** (tasks 1 to 4: F476, F478, F479) goes live alone and needs no app 
 - Chat: cf9cab3f-fd31-4a35-9191-164ba5eaa22b
 - Source: his test (22 Dec 2026)
 - Critic review: goldfish-critic, 22 Dec 2026, 15 findings (1 serious, 7 must fix, 6 should fix, 1 small): 14 fixed in the plan, 1 partly taken (the split). See review.md. The critic read the plan before F479, F477 cause d and group C (design D6, D7) were added; these parts had no outside review
+- Groups B and C wait for a second critic on D2 cause d, D6 and D3 (erase and forget) before any build.
 - Preview: no: group A changes no member app. Task 5.1 changes this line to "yes" before any group B or C code, so they cannot land without his "Preview yes"
 - No new design: the new card and pop-ups use the existing parts and layouts. He still sees real pictures of the build before each goes live: panel at task 4.2, app in the Preview (task 9.3)
 - Owner yes: "let's start fixing these refinements for next release, including the panel fix that you have found and the ones that I've mentioned... So you're gonna take all the decisions for all this journey." (22 Dec 2026 20:35, managing chat local_99a603a3-3575-4362-a76a-288f80dad02f). It covers this plan and its build. It is not a yes for a release or for a live database change.

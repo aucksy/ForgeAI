@@ -23,3 +23,5 @@ Not seen by the critic: F479 (design D7), cause d of F477, and the "Welcome back
 | 15 small | "The gym removed this phone" can be untrue | Fixed. New line (D1) |
 
 Not verified by anyone yet: whether CI runs all migrations twice (task 1.3 reads it first), and the live database.
+
+After the review (managing chat, 22 Dec 2026): the lock of D4 changed. A person with no number is not refused; "Start as a new member" asks for the typed word. Groups B and C wait for a second critic on D2 cause d, D6 and D3 (erase and forget) before any build.

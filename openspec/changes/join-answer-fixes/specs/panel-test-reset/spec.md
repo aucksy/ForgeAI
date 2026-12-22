@@ -38,22 +38,30 @@ The panel SHALL show the result in a pop-up on Members, at any scroll place.
 - **THEN** the open pop-up shows the reason, and nothing is deleted
 
 ### Requirement: A real member is protected (new lock)
-The server SHALL refuse "Start as a new member" for a person who has any number outside the owner's test list, or no number. "Remove test member" SHALL need the typed word REMOVE for such a person.
+The server SHALL refuse "Start as a new member" for a person who has any number outside the owner's test list. For a person with no number it SHALL need the typed word REMOVE. "Remove test member" SHALL need the typed word REMOVE for both. A person whose numbers are all on the list SHALL need nothing extra.
 
 #### Scenario: start as new on a possible real member
-- **WHEN** the owner confirms "Start as a new member" for such a person
+- **WHEN** the owner confirms "Start as a new member" for a person with a number outside the test list
 - **THEN** the pop-up says that nothing was deleted, and the person, request and account all stay
 
 #### Scenario: remove a possible real member
-- **WHEN** the owner confirms "Remove test member" for such a person
+- **WHEN** the owner confirms "Remove test member" for a person with a number outside the test list, or with no number
 - **THEN** nothing is deleted, the pop-up shows the warning, and "Remove member" works only after REMOVE is typed
+
+#### Scenario: reset a test person with no number
+- **WHEN** a person joined in the app, skipped the WhatsApp step, has no number, and the owner confirms "Start as a new member"
+- **THEN** nothing is deleted yet and the pop-up asks for REMOVE; after REMOVE is typed and the button is tapped again, the reset works and the result pop-up shows
+
+#### Scenario: a listed test number needs nothing extra
+- **WHEN** all numbers of the person are on the owner's test list
+- **THEN** both buttons work at the first confirm, with no text box
 
 #### Scenario: a person with a test number and another number
 - **WHEN** the person has one listed number and one other number
 - **THEN** the person counts as a possible real member
 
 #### Scenario: an old panel tab
-- **WHEN** a panel page from before this change calls the server for such a person
+- **WHEN** a panel page from before this change calls the server for a person with another number, or with no number
 - **THEN** the server refuses and nothing is deleted
 
 ### Requirement: A Needs you line opens the request (F478)
