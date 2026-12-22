@@ -85,7 +85,7 @@ HQ reads: from `deploy/hq`,
 
 | Date | Copy day | Tables | Rows | Sign-in accounts | Web tables / rows | Gym totals match | Result | Minutes |
 |---|---|---|---|---|---|---|---|---|
-| (none yet) | | | | | | | | |
+| 23 Dec 2026 (21:43-21:59 UTC 22 Dec) | 2026-12-23 | 123 | 9,522 | 13 | 20 tables, 1,020 rows (+ 9 d1_migrations rows, never restored) | Yes: DAB8DE and 3A9DE2 match live, except 11 rows the 21:30:22 UTC clean-up deleted after the copy (6 access log, 4 desk reveals, 1 once key) | PASS: every row of every table identical, gym and web. Found: the steps below stopped at the setup rows (step 4 added) | 16 |
 
 ### Web database part of the drill
 1. With R2 on: `node scripts/backup/restore.mjs --r2 <day> <private folder>` (the four BACKUP_R2_* values in the
@@ -108,16 +108,26 @@ stops at the first table that has rows (on purpose).
    Keep these files private: they hold members' names and phone numbers. Delete them after the drill.
 3. **Make the restore file.** From the repo root: `node scripts/backup/restore.mjs part-0.json [part-1.json ...] -o restore.sql`.
    It prints the tables and row counts in the copy. Write them down.
-4. **Restore into STAGING, never live.** Supabase (staging) -> Connect -> copy the "Session pooler" connection string, then
+4. **Empty the setup rows** (drill of 23 Dec 2026: without this the restore stops with "public.app_config already has
+   rows", because the migrations themselves add rows to app_config, keep_rules, plan_features, db_read_log_state and
+   phone_gym_check_settings; the copy brings all of them back). Only on staging or a brand-new project, never live:
+   `do $$ declare l text; begin if (select count(*) from public.gyms) <> 0 or (select count(*) from auth.users) <> 0 then
+   raise exception 'not empty'; end if; set local session_replication_role = replica; select string_agg(format('public.%I',
+   relname), ', ') into l from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r','p');
+   execute 'truncate table ' || l; end $$;`
+   **No psql or database password?** (23 Dec 2026, his personal Chrome): make two text tables on staging, load the copy
+   and the restore SQL as base64 CSV rows with Table Editor -> Insert -> Import data from CSV, check the md5, then
+   `execute` the restore SQL in one `do` block in the SQL editor. Drop both tables in the wipe.
+5. **Restore into STAGING, never live.** Supabase (staging) -> Connect -> copy the "Session pooler" connection string, then
    `psql "<staging connection string>" -v ON_ERROR_STOP=1 -f restore.sql`.
    It ends with `RESTORE OK: <n> tables, <rows> rows, <accounts> sign-in accounts`. If any table already has rows,
    or any count differs, it stops and keeps nothing.
-5. **Check the gym's totals** on staging against what the live admin app showed that morning: number of members,
+6. **Check the gym's totals** on staging against what the live admin app showed that morning: number of members,
    this month's money collected, today's check-ins, open dues. Write the result and the date in PROGRESS.md.
-6. Delete `part-*.json` and `restore.sql`.
+7. Wipe staging (every public table, auth.identities, auth.users) and delete `part-*.json` and `restore.sql`.
 
 ## Restoring for real (the live project is lost or corrupted)
-Same steps, into a NEW Supabase project with every migration applied (never over the damaged one: the restore refuses
+Same steps (step 4, the setup rows, too), into a NEW Supabase project with every migration applied (never over the damaged one: the restore refuses
 a non-empty database on purpose). Then point the apps at the new project (app config, Worker `SUPABASE_URL` vars and
 keys). Email-and-password accounts need "Forgot password"; Google sign-ins work as before. Everything after the copy's
 time is lost: at most one day.
