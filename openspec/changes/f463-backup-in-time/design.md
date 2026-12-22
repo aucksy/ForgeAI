@@ -91,3 +91,89 @@ answer 500 (out of memory 53200, size 54000, internal XX000) are not ruled out u
 
 The copy: the gym database at 03:00 IST. The night's result: HQ KV key `status`, read by /backup/status and HQ's
 "Needs you" on each page load. Android and iPhone: not involved.
+
+## D8 (task 6.2, 22 Dec 2026): remove the robot-test gyms
+
+Asked 22 Dec 2026 08:16 IST: "show me your plan to remove the robot-test gyms today. We need one good backup before
+the 18 Dec copy is deleted (after about 03:00 IST on 24 Dec)." Full lane (member data). Needs his yes naming 0171.
+
+**Live facts (read-only counts, 22 Dec 2026 ~03:15 UTC; no member rows read):**
+- 3,050 gyms. 3,028 are named "QA ..." (the first made 3 Dec 2026; 18 more by 08:45 IST today, about 440 a day).
+  22 are not (Crispy Curves 3A9DE2, the Iron Temple Fitness demo and store-picture gyms, "Test by Prateek", ...).
+- Every "QA ..." gym: never paid (0 MettleUp payments, no paid_until); staff only the six robot numbers 98765 00001,
+  00011, 00021, 00044, 00586, 00587; 4,404 members, all robot (477 on +91 98765 0xxxx, 3,927 with no phone);
+  5,990 access-log rows (gym_access_log has no foreign key to gyms, so a gym delete leaves them behind).
+- 0 are marked as test gyms, so the night job (hq_purge_qa_gyms, 0120: marked gyms only) deletes 0 a night. Cause
+  (for 6.3, not fixed here): the test key is set nowhere (no GitHub secret QA_GYM_KEY; qa_gym_key has 0 rows live),
+  and ios.yml makes gyms through gym_create_online without marking them at all.
+- Every table pointing at gyms deletes with the gym (cascade), except profiles and trial_phones (set to empty). The
+  terms-acceptance and alert triggers already let a gym delete through (0033 line 56).
+
+**Which gyms go (every condition must hold, checked again inside the delete; critic review 22 Dec folded in):**
+1. name starts "QA "; no paid_until; no row in mettleup_payments; not is_demo; not owner_test_gym; join code not
+   DAB8DE and not 3A9DE2; made on or after 3 Dec 2026 and more than 1 hour before the Run started.
+2. Phones compared as digits only: `right(regexp_replace(phone, '\D', '', 'g'), 10)`. Robot staff numbers: 9876500001,
+   9876500011, 9876500021, 9876500044, 9876500586, 9876500587. Every staff phone is one of them. Every member phone is
+   empty or starts 987650 (last 10 digits).
+3. No real account tied to it: no gym_member_signins row for the gym; no profiles row with this gym_id.
+4. Short-lived (robot gyms live minutes; this also covers the 1,445 "QA" gyms with no staff, made by the database
+   tests): no gym_members.last_seen, no crm_records.updated_at and no gym_access_log.at later than the gym's created_at
+   plus 1 day.
+5. Not a branch of a group that has any gym off the list: group_id is null, or every gym in its group also matches.
+A "QA Fitness" a real owner makes fails 2 (real phone) or 4 (used after day 1) and stays.
+
+**How (0171_remove_robot_gyms.sql, one-off, re-runnable):**
+`public.hq_remove_robot_gyms(p_limit int default 100, p_dry boolean default true) returns jsonb`, security definer,
+`set search_path = public`, execute for service_role only (he runs it as postgres in the SQL editor). p_limit must be
+1 to 500, else raise 'LIMIT'. Steps inside, one transaction:
+- `perform set_config('forgeai.hq', 'on', true)` (belt and braces for the not-suspended triggers).
+- Take a fixed list: the matching gym ids, oldest first, at most p_limit.
+- Dry: return `{matched: <all matching now>, kept: <gyms not matching>, deleted: 0, accessLogDeleted: 0}`.
+- Real: snapshot the ids of the gyms NOT on the list made before the Run started; delete gym_access_log, hq_grants and
+  hq_delete_requests rows of the listed gyms; delete the listed gyms (the cascade takes their rows); raise 'MISMATCH'
+  (everything rolls back) unless rows deleted = list length and the snapshot ids all still exist; one hq_audit row
+  (actor 'f463-robot-gyms', action 'remove_robot_gyms', detail {deleted, firstCode, lastCode}, no names); return
+  `{matched, kept, deleted, accessLogDeleted, firstCode, lastCode}`.
+- A later migration drops the function once 6.3 makes the night job do this job (number set by 6.3).
+The time limit is set by each Run script, not the function (the function's own setting only counts through the Data
+API): every Run starts `set statement_timeout = '50s'; set lock_timeout = '3s';`.
+
+**Left outside the database (read before the first real Run, decided per table):** D1 forgeai-web rows keyed by gym
+(pay_connections, pay_requests, pay_gyms, pay_switches, pay_link_holds): read-only counts for the listed gyms; expected
+0 (robots never connect payments); if not 0, stop and re-plan. Storage files (brand logos, gym page photos): left,
+noted for 6.3.
+
+**Order today:**
+1. Plan + critic (done) -> his yes naming 0171 -> land/f463-robot-gyms with supabase/tests/0171 (CI database job).
+2. Read-only, before any real Run: (a) per-table row counts of the 22 kept gyms (the "after" check compares them);
+   (b) foreign keys onto gyms, gym_members and gym_staff with no index (each costs a scan per deleted row); (c) the
+   D1 counts above.
+3. His Run on 0171 -> dry count (expect about 3,030).
+4. His Runs: 100, then 250, then 500 (500 only if the 250 Run took under 15 s), repeated until dry says 0; memory and
+   swap looked at in the dashboard between Runs. About 8 Runs.
+5. His Run of `vacuum (analyze)` on gyms, gym_members, gym_staff, crm_records, gym_access_log, shop_products,
+   member_push_tokens, gym_alerts, so tonight's copy skips dead rows.
+6. Counts after: the same 22 gyms with the same per-table counts as 2(a). All before 18:30 UTC today.
+
+**The good backup:** HQ has no "copy now" button, and none is needed. Tonight's 03:00 IST run (8 s limit after 0170)
+reads a database with about 95% fewer gym rows than tonight's would have had, so it fits. 23 Dec morning: check
+/backup/status, then the restore drill of that copy into staging (task 5.4) the same day: a proven good copy a full
+day before snap/2026-12-18 expires. Tonight's copy needs 0170 live first (otherwise the 55 s limit stays and the
+server could run out of memory again). If the 23 Dec night still fails: list snap/2026-12-23/ in R2; only if it is
+empty (the lock refuses rewriting a part already written), one extra daytime run on 23 Dec before 18:30 UTC through a
+temporary second cron time on HQ: two HQ deploys (add, then remove), each with his yes. No copy of the 18 Dec copy is
+kept longer (the privacy page promises copies go within 7 days).
+
+**What is lost:** only robot data. The 18 Dec copy still holds those gyms until 24 Dec if ever needed.
+
+| Neighbour | Still works | Proof |
+|---|---|---|
+| Crispy Curves, DAB8DE, Iron Temple, every non-"QA" gym | untouched | 0171 test cases; counts after step 4 |
+| A real gym named "QA ..." (real owner phone) | stays | 0171 test case "QA Fitness" |
+| A "QA" gym with a MettleUp payment, a demo gym, an owner test gym | stay | 0171 test cases |
+| A robot gym made in the last hour, or during the Run | stays; the Run does not fail | 0171 test cases |
+| A "QA" gym with a real signed-in member, or used after its first day | stays | 0171 test cases |
+| A "QA" branch in a group with a real gym | stays | 0171 test case |
+| A suspended robot gym | deleted cleanly | 0171 test case |
+| The night job hq_purge_qa_gyms, HQ gym list | unchanged; HQ shows 22 gyms | 0120 test still passes |
+| Member app of a robot member | robot phones only; no real person | member phone check |

@@ -115,6 +115,19 @@ memory at 8 s.
 - [ ] 6.2 Remove the robot-test gyms (his yes; Full lane; plan + critic first): which ones are robot-made (owner
   accounts, made by demo_start_gym, never paid, not DAB8DE / Crispy Curves / any real gym), delete in small batches.
   With them gone the copy is small and fits inside 8 s; the next good night replaces snap/2026-12-18.
+  Plan: design D8 (22 Dec 2026). Steps:
+  - [ ] 6.2a supabase/migrations/0171_remove_robot_gyms.sql per D8 (function, grants service_role only, notify pgrst).
+  - [ ] 6.2b supabase/tests/0171_remove_robot_gyms.sql: makes one gym per D8 neighbour row plus 3 robot gyms (one with
+    members, terms row, access-log rows, staff phone stored as '+91-98765-00001'; one with no staff; one suspended);
+    proves dry deletes nothing and counts right; real with limit 2 deletes the 2 oldest robot gyms and their members,
+    terms and access-log rows; every neighbour stays (real-phone "QA Fitness", paid, demo, owner test gym, DAB8DE,
+    3A9DE2, a gym_member_signins row, a profiles row, used after day 1, branch of a real group, made 10 minutes ago);
+    one audit row with no names; anon and authenticated refused; p_limit 0 and 501 refused. Prints
+    "0171_remove_robot_gyms.sql: RESULT PASS".
+  - [ ] 6.2c land/f463-robot-gyms, CI database job green.
+  - [ ] 6.2d His yes naming 0171 -> read-only checks (D8 order step 2) -> his Run -> dry count -> his Runs (100, 250,
+    500...) -> his vacuum Run -> counts after -> records (live-db-changes.txt, live-db.json "0171"). Before 18:30 UTC.
+  - [ ] 6.2e 23 Dec: /backup/status good, then 5.4 drill on that copy. If the night failed: D8 fallback run.
 - [ ] 6.3 F467: why robot gyms carry no test mark (scripts/ci/test_test_gym_mark.py passes, yet live has 0 marked),
   mark them where they are made, raise the nightly limit above the daily make rate (438/day now).
 - [ ] 6.4 Later change: a copy that never has to fit in memory in one piece (page by page), so real growth after

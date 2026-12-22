@@ -116,3 +116,7 @@ Classes: **A** = hurts a person or would break, fix now. **B** = wording or tidy
   (a future migration may rightly add one). B8 said in task 2.2. B9 title, style and script handled. B10 rebase in 4.1.
   B11 said in design D3 and BACKUP-RESTORE.md. B12 exact command in 5.4.
 - C1-C3: out of scope, listed in the proposal (test-gym clean-up row; CPU and memory for a later change).
+
+## D8 critic (22 Dec 2026, goldfish, task 6.2)
+
+11 finds, all folded into design D8: 4 serious (function time limit ignored in the SQL editor -> each Run sets it; the kept-gym count check would always fail -> fixed id list + snapshot check; no-phone members could be real Google sign-ins -> no signins, no profiles, short-lived rule; empty staff passed the staff check -> short-lived rule covers no-staff gyms), 6 should-fix (branches, batch size 100/250/500 and unindexed keys read, D1 and Storage leftovers, vacuum, fallback only if the 23 Dec folder is empty and two HQ deploys with his yes, kept-gym counts before and after), 1 minor (triggers do not block; set forgeai.hq anyway).
