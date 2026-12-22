@@ -24,6 +24,11 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - Real app bugs found by these runs: none.
 - What stops it next time: read the failure picture before writing a cause (one picture can be pulled from the big file by range reads); log a red the day it happens; to bring a parked branch back, push the fixed commit to a new land/ name instead of renaming the old one first (proposal, testing chat).
 
+## 22 Dec 2026: main red from one bad fault record, testing chat (R-1099)
+- Red CI on main, 6 runs from 50960780436 to 50962572392 (TF-212, PROCESS), 22 Dec: a new fault record (TF-211) went to
+  main with an empty field. 18.8 min of CI, main red about 15 min, no owner time. The push check read main's old copy, so
+  it let the record through. Fix 499a40a66. Stage fix: the check reads the pushed copy (25 Dec batch).
+
 ## 21 Dec 2026: F463 backup fix refused once by the card check (owner's other app; row by the testing chat)
 - Red CI 50822210845 on land/f463-backup-in-time (7e07f5ac6), about 12 min; fault row TF-206 (PROCESS, card-paperwork). No app bug.
 - Cause: the push came from the owner's other app, whose copy does not run this repo's pre-push hooks, so the card check did not run before the push; the subject named F463 but no R-<n>.
