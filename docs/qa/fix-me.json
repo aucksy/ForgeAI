@@ -126,10 +126,11 @@
    ],
    "sha": "c3644b50fd9c3b5cd22ab0354fa73c04fb2c4510",
    "why": "uat-rel-r637-card-row: UNKNOWN: wanted text '${FIND}': not on the saved screen (no after-failure look); the screen shows '240 kg lifted \u00b7 1 set', 'Leg Extension', 'Quads', 'Previous: 17 Dec', 'Rest'",
-   "green_nights": 1,
+   "green_nights": 2,
    "red_nights": 0,
    "lane_red": {
-    "owner": 0
+    "owner": 0,
+    "default": 0
    }
   },
   {
@@ -1118,6 +1119,17 @@
    "run": 50858034600,
    "sha": "3e6df05d406c1b7e71b20fd5ff4972c504fb2566",
    "green_after": false
+  },
+  {
+   "kind": "android",
+   "flow": "gate-demo.yaml",
+   "part": "u951",
+   "date": "2026-12-22",
+   "run": 50950348325,
+   "red_run": 50950348325,
+   "sha": "e3e09d00fe223368e25d282f51d3defd3c383d57",
+   "green_after": true,
+   "why": "gate-demo: CLOUD MACHINE: Maestro's phone driver died or did not start: Maestro Android driver did not start up in time on emulator [ emulator-5554 ] (driver port 41737)"
   }
  ],
  "nights": [
@@ -1145,7 +1157,8 @@
   50550762470,
   50617061527,
   50694545460,
-  50694557458
+  50694557458,
+  50950348325
  ],
  "read": {
   "iphone": [
