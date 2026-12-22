@@ -22,7 +22,7 @@
 - [x] 4.2 `deploy/panel/helpArticles.js`: article bell-to-do-list says what the tap opens; article needs-you-alerts names the online join requests. Proof: deploy/panel/helpArticles.test.mjs.
 
 ## 5. Proof and live
-- [ ] 5.1 e2e/r1124-see-request.spec.mjs: both kinds on a phone and a computer, two waiting, paid, payment still open, finished, taken back, not found, offline, cold address, nothing saved by the tap; pictures r1124-*.png. Proof: CI run id, pictures read.
+- [x] 5.1 e2e/r1124-see-request.spec.mjs: both kinds on a phone and a computer, two waiting, paid, payment still open, finished, taken back, not found, offline, cold address, nothing saved by the tap; pictures r1124-*.png. Proof: CI run 50989842268, 11 pictures read. "Taken back" is proven by test/crm/openRequest.test.ts (same card as "finished"), not by the browser test.
 - [ ] 5.2 Push land/r1124-see-request (tip line `Phones-skip:`), read CI, regressions of the impact map green. Proof: CI run id.
 - [ ] 5.3 Deploy deploy/panel from main; dated live read of https://app.mettleup.fit/sw.js and the page's build. Proof: verify.md.
 - [ ] 5.4 Live proof on the test gym Crispy Curves with own test requests, cleaned up after; screenshots. Proof: verify.md.
