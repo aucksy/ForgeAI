@@ -86,8 +86,8 @@
       "evidence": "fail before / pass after on this laptop: phoneInbound.test.mjs 4 F465 reds on the old code; phoneCode.test.mjs F465 red; selfJoin.test.mjs F465 red; dashboard feedback.test.ts 7 reds on the old feedback.ts, 19/19 after; app BUSY_HERE words TRY_AGAIN on the old findGym.ts (plain Node); TF-210 pendingGymQueue.test.ts 2 of 3 red on the old code, 3 of 3 green after (queue order; this test is the proof, a green phone run alone does not prove a timing bug is gone)"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Panel part and the TF-210 fix (not the app part F420 and the app words of F465, which are not on main and are not claimed here): landed by the robot 22 Dec 2026 04:16 UTC as 1a0dc33fd to 95d331071. Build check CI 50968368461 on b906a3537 all green: check, mobile, mobile-zones, panel, database, journeys 1 to 3 of 3."
     },
     "G5_review": {
       "done": false,
@@ -103,5 +103,9 @@
       "evidence": ""
     }
   },
+  "commits": [
+    "1a0dc33fd"
+  ],
+  "commits_note": "22 Dec 2026: commit 1a0dc33fd names R-850 in its subject, but R-1123 (first-day-fixes) planned and built it. It is only the browser part of the C-08 help-questions row: help questions kept per gym and person in the browser and cleared at sign-out. The rest of R-850 (server copy, quick buttons, alerts, shop key, member app) is not approved and not built.",
   "escapes": []
 }
