@@ -139,8 +139,6 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
-      // R-1124 (F469): the bell opens that person's request; waits for the shared panel deploy.
-      'pending-see-request',
       // R-1082 (1b): the desk request card waits for 0167 and the panel deploy that ships it.
       'pending-desk-asks',
       // R-1103 F452 + F453: Add member's plan price and photo step, with the same deploy.
@@ -237,13 +235,19 @@ it('the updates stand newest first, one per day', () => {
   expect(ids).toEqual([...new Set(ids)].sort().reverse());
 });
 
-describe('the 22 Dec 2026 deploy (R-1123, help questions per person)', () => {
+describe('the 22 Dec 2026 deploys (R-1123, help questions per person; R-1124, "See request")', () => {
   it('is on top: each person sees only their own questions, with a button to the page', () => {
     const entry = ADMIN_NEWS[0];
     expect(entry.id).toBe('2026-12-22');
-    expect(entry.lines).toHaveLength(1);
+    expect(entry.lines).toHaveLength(3);
     for (const fact of ['shared computer', 'only their own questions', 'signing out clears them']) expect(entry.lines[0].text, fact).toContain(fact);
     expect(entry.lines[0].go).toEqual({ label: 'Open Help and feedback', path: '/feedback' });
+  });
+
+  it('R-1124: then "See request" and the "Needs you" list, named as the panel shows them', () => {
+    const [, tap, list] = ADMIN_NEWS[0].lines;
+    for (const fact of ['"See request"', 'bell', 'Today']) expect(tap.text, fact).toContain(fact);
+    for (const fact of ['"Needs you"', 'Today', 'join online']) expect(list.text, fact).toContain(fact);
   });
 });
 
