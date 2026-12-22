@@ -9,7 +9,7 @@ The map (`features.json`, `journeys/`) was made by people and helpers: they name
 
 How to close a gap: add the file to the `entry` list of the feature it serves (or add a new feature with its journeys). The next run drops it from this page. These counts use more folders than COVERAGE.md (shared code, server functions, build plugins, Worker settings and robot actions too).
 
-**1,846 app code files: 1,440 in the map, 346 linked, 60 need a person; 4 map entries name a file that is gone.**
+**1,849 app code files: 1,441 in the map, 347 linked, 61 need a person; 4 map entries name a file that is gone.**
 
 | Area | Code files | In the map | Linked | Needs a person |
 |---|---|---|---|---|
@@ -22,16 +22,16 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 | Website pages | 20 | 20 | 0 | 0 |
 | HQ | 8 | 6 | 2 | 0 |
 | Website database changes (D1) | 20 | 8 | 7 | 5 |
-| Panel server | 42 | 36 | 6 | 0 |
+| Panel server | 44 | 37 | 7 | 0 |
 | HQ server | 20 | 18 | 1 | 1 |
 | Gate server | 2 | 2 | 0 | 0 |
-| Database changes (Supabase) | 153 | 96 | 49 | 8 |
+| Database changes (Supabase) | 154 | 96 | 49 | 9 |
 | Server functions (Supabase) | 6 | 0 | 6 | 0 |
 | Shared code | 12 | 0 | 12 | 0 |
 | Build and test robots | 40 | 27 | 0 | 13 |
-| All | 1846 | 1440 | 346 | 60 |
+| All | 1849 | 1441 | 347 | 61 |
 
-## Needs a person (60)
+## Needs a person (61)
 
 ### Member app (11)
 
@@ -93,7 +93,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 
 - `deploy/hq/wrangler.jsonc`: Worker settings: a script cannot tell their features.
 
-### Database changes (Supabase) (8)
+### Database changes (Supabase) (9)
 
 - `supabase/migrations/0099_phone_account.sql`: database change: no function or table shared with a database change the map knows. Touches: function phone_account_pick.
 - `supabase/migrations/0128_plus_purchases_apple.sql`: database change: no function or table shared with a database change the map knows. Touches: plus_purchases, function plus_account_best, function plus_purchase_save.
@@ -103,6 +103,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `supabase/migrations/0150_r950_waiting_before_link.sql`: database change: no function or table shared with a database change the map knows.
 - `supabase/migrations/0163_find_any_plan.sql`: database change: no function or table shared with a database change the map knows.
 - `supabase/migrations/0164_member_number_taken.sql`: database change: no function or table shared with a database change the map knows. Touches: function member_number_taken.
+- `supabase/migrations/0173_gym_day_limits.sql`: database change: no function or table shared with a database change the map knows.
 
 ### Build and test robots (13)
 
@@ -120,7 +121,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `.github/workflows/watch-lock.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/whatsapp-test-reply.yml`: build or test robot: a script cannot tell its features.
 
-## Linked: check, then add to the map (346)
+## Linked: check, then add to the map (347)
 
 ### Member app (184)
 
@@ -409,7 +410,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `deploy/panel/migrations/0018_join_ref_index.sql`: F-server-124 Connect the gym's own payment company: the owner types the…; F-server-126 Collect a payment online at the desk: make a payment link…; F-server-130 Payment company webhook: the company tells us a link was…. Shares pay_requests with `deploy/panel/migrations/0011_payments.sql`.
 - `deploy/panel/migrations/0019_feed_marks.sql`: F-server-124 Connect the gym's own payment company: the owner types the…; F-server-126 Collect a payment online at the desk: make a payment link…; F-server-130 Payment company webhook: the company tells us a link was…. Shares pay_requests with `deploy/panel/migrations/0011_payments.sql`.
 
-### Panel server (6)
+### Panel server (7)
 
 - `deploy/panel/assistCatalogue.d.ts`: F-server-119 Owner's AI Assistant: the owner's typed or spoken sentence…; F-web-124 AI Assistant for the gym owner: ask in words or by voice…. Named in their sources, not in their entry list.
 - `deploy/panel/gymPage.d.ts`: F-server-141 Gym's own free web page (join.mettleup.fit/<gym>): the…; F-web-113 A gym's own free web page (join.mettleup.fit/<gym>): plans…. Named in their sources, not in their entry list.
@@ -417,6 +418,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `deploy/panel/plural.js`: F-server-122 AI workout plan writer: the assistant writes a plan for one…; F-web-125 AI writes a workout plan for a member from the gym's own…; F-server-108 Pay online on the join page: tells the page whether this…; F-web-112 Pay online on the join page: is online pay offered, pay…; F-server-119 Owner's AI Assistant: the owner's typed or spoken sentence…; and 1 more. Used by `deploy/panel/assistPlan.js`, `deploy/panel/joinPay.js`, `deploy/panel/assist.js` (1 step away).
 - `deploy/panel/removeTestMember.js`: F-server-124 Connect the gym's own payment company: the owner types the…; F-server-125 Connect a payment company by signing in (Razorpay or…; F-server-126 Collect a payment online at the desk: make a payment link…; F-server-128 Member pays in the app: the member sees what can be paid…; F-server-130 Payment company webhook: the company tells us a link was…; and 7 more. Used by `deploy/panel/pay.js` (1 step away).
 - `deploy/panel/renewPay.js`: F-server-124 Connect the gym's own payment company: the owner types the…; F-server-125 Connect a payment company by signing in (Razorpay or…; F-server-126 Collect a payment online at the desk: make a payment link…; F-server-128 Member pays in the app: the member sees what can be paid…; F-server-130 Payment company webhook: the company tells us a link was…; and 7 more. Used by `deploy/panel/pay.js` (1 step away).
+- `deploy/panel/wellKnown.d.ts`: F-web-105 Get the app: one smart link (/app) sends Android to Play…. Named in their sources, not in their entry list.
 
 ### HQ server (1)
 

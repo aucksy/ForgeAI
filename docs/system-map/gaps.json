@@ -1,6 +1,6 @@
 {
 "_note": "Made by scripts/ci/system_map.py (OpenSpec change keep-system-map-current) in .github/workflows/system-map.yml, every Monday, on demand and after map edits. Never edit by hand. files[path] = an app code file no features.json entry list names: status linked (how: sources = rows naming it in their file# sources; uses = the nearest mapped files that use it, hops steps up; database = mapped database changes sharing a function or the rarest shared table) or needs-person (why). gone[path] = a file an entry list names that is no longer in the code. GAPS.md is the same list for people.",
-"counts": {"app_files": 1846, "gone": 4, "in_map": 1440, "linked": 346, "needs_person": 60},
+"counts": {"app_files": 1849, "gone": 4, "in_map": 1441, "linked": 347, "needs_person": 61},
 "areas": {
   "Member app": {"files": 1060, "in_map": 865, "linked": 184, "needs_person": 11},
   "Member app build plugins": {"files": 2, "in_map": 0, "linked": 0, "needs_person": 2},
@@ -11,10 +11,10 @@
   "Website pages": {"files": 20, "in_map": 20, "linked": 0, "needs_person": 0},
   "HQ": {"files": 8, "in_map": 6, "linked": 2, "needs_person": 0},
   "Website database changes (D1)": {"files": 20, "in_map": 8, "linked": 7, "needs_person": 5},
-  "Panel server": {"files": 42, "in_map": 36, "linked": 6, "needs_person": 0},
+  "Panel server": {"files": 44, "in_map": 37, "linked": 7, "needs_person": 0},
   "HQ server": {"files": 20, "in_map": 18, "linked": 1, "needs_person": 1},
   "Gate server": {"files": 2, "in_map": 2, "linked": 0, "needs_person": 0},
-  "Database changes (Supabase)": {"files": 153, "in_map": 96, "linked": 49, "needs_person": 8},
+  "Database changes (Supabase)": {"files": 154, "in_map": 96, "linked": 49, "needs_person": 9},
   "Server functions (Supabase)": {"files": 6, "in_map": 0, "linked": 6, "needs_person": 0},
   "Shared code": {"files": 12, "in_map": 0, "linked": 12, "needs_person": 0},
   "Build and test robots": {"files": 40, "in_map": 27, "linked": 0, "needs_person": 13}
@@ -351,6 +351,7 @@
   "deploy/panel/plural.js": {"area": "Panel server", "feature_count": 6, "features": ["F-server-122", "F-web-125", "F-server-108", "F-web-112", "F-server-119", "F-web-124"], "hops": 1, "how": "uses", "status": "linked", "via": ["deploy/panel/assistPlan.js", "deploy/panel/joinPay.js", "deploy/panel/assist.js"], "via_count": 3},
   "deploy/panel/removeTestMember.js": {"area": "Panel server", "feature_count": 12, "features": ["F-server-124", "F-server-125", "F-server-126", "F-server-128", "F-server-130", "F-server-131", "F-server-132", "F-web-126", "F-web-127", "F-web-128", "F-web-129", "F-web-131"], "hops": 1, "how": "uses", "status": "linked", "via": ["deploy/panel/pay.js"], "via_count": 1},
   "deploy/panel/renewPay.js": {"area": "Panel server", "feature_count": 12, "features": ["F-server-124", "F-server-125", "F-server-126", "F-server-128", "F-server-130", "F-server-131", "F-server-132", "F-web-126", "F-web-127", "F-web-128", "F-web-129", "F-web-131"], "hops": 1, "how": "uses", "status": "linked", "via": ["deploy/panel/pay.js"], "via_count": 1},
+  "deploy/panel/wellKnown.d.ts": {"area": "Panel server", "feature_count": 1, "features": ["F-web-105"], "how": "sources", "status": "linked"},
   "packages/theme/src/aiPrivacy.ts": {"area": "Shared code", "feature_count": 9, "features": ["F-server-118", "F-web-123", "F-server-207", "F-server-113", "F-web-118", "F-server-144", "F-web-115", "F-server-119", "F-web-124"], "hops": 1, "how": "uses", "status": "linked", "via": ["deploy/panel/aiMatch.js", "deploy/hq/english.js", "deploy/panel/help.js", "deploy/panel/pageChat.js", "deploy/panel/assist.js"], "via_count": 5},
   "packages/theme/src/brand.ts": {"area": "Shared code", "feature_count": 201, "features": ["F-panel-124", "F-phone-1532", "F-phone-1626", "F-phone-1701", "F-phone-933", "F-phone-404", "F-phone-416", "F-phone-417", "F-panel-3101", "F-panel-633", "F-panel-720", "F-panel-733", "F-panel-1105", "F-phone-418", "F-panel-1004", "F-panel-1000", "F-panel-1001", "F-panel-1010", "F-panel-1005", "F-panel-1014", "F-panel-615", "F-panel-632", "F-phone-1625", "F-phone-1500", "F-phone-1604"], "hops": 2, "how": "uses", "status": "linked", "via": ["apps/dashboard/src/crm/brand/brandLogic.ts", "apps/dashboard/src/crm/logic/gymTimings.ts", "apps/dashboard/src/crm/logic/plusLock.ts", "apps/dashboard/src/crm/logic/trial.ts", "apps/dashboard/src/crm/plan/pack.ts", "apps/mobile/src/cloud/limits.ts", "apps/mobile/src/onboarding/plusWords.ts", "apps/mobile/src/shop/gymBusy.ts", "apps/mobile/src/shop/gymTimings.ts", "apps/mobile/src/shop/types.ts"], "via_count": 87},
   "packages/theme/src/busyMachines.ts": {"area": "Shared code", "feature_count": 201, "features": ["F-panel-124", "F-phone-1532", "F-phone-1626", "F-phone-1701", "F-phone-933", "F-phone-404", "F-phone-416", "F-phone-417", "F-panel-3101", "F-panel-633", "F-panel-720", "F-panel-733", "F-panel-1105", "F-phone-418", "F-panel-1004", "F-panel-1000", "F-panel-1001", "F-panel-1010", "F-panel-1005", "F-panel-1014", "F-panel-615", "F-panel-632", "F-phone-1625", "F-phone-1500", "F-phone-1604"], "hops": 2, "how": "uses", "status": "linked", "via": ["apps/dashboard/src/crm/brand/brandLogic.ts", "apps/dashboard/src/crm/logic/gymTimings.ts", "apps/dashboard/src/crm/logic/plusLock.ts", "apps/dashboard/src/crm/logic/trial.ts", "apps/dashboard/src/crm/plan/pack.ts", "apps/mobile/src/cloud/limits.ts", "apps/mobile/src/onboarding/plusWords.ts", "apps/mobile/src/shop/gymBusy.ts", "apps/mobile/src/shop/gymTimings.ts", "apps/mobile/src/shop/types.ts"], "via_count": 87},
@@ -425,7 +426,8 @@
   "supabase/migrations/0166_start_fresh_older_too.sql": {"area": "Database changes (Supabase)", "feature_count": 1, "features": ["F-panel-3903"], "how": "database", "shared": ["function owner_start_test_member_fresh"], "status": "linked", "via": ["supabase/migrations/0165_start_test_member_fresh.sql"], "via_count": 1},
   "supabase/migrations/0168_push_waits_for_phone.sql": {"area": "Database changes (Supabase)", "feature_count": 1, "features": ["F-server-423"], "how": "database", "shared": ["function hq_push_direct_next"], "status": "linked", "via": ["supabase/migrations/0054_member_alerts.sql"], "via_count": 1},
   "supabase/migrations/0170_backup_fail_fast.sql": {"area": "Database changes (Supabase)", "feature_count": 1, "features": ["F-server-421"], "how": "database", "shared": ["function hq_backup_snapshot"], "status": "linked", "via": ["supabase/migrations/0052_hq_backup.sql", "supabase/migrations/0135_backup_one_moment.sql", "supabase/migrations/0169_backup_in_time.sql"], "via_count": 3},
-  "supabase/migrations/0171_owner_test_numbers.sql": {"area": "Database changes (Supabase)", "feature_count": 1, "features": ["F-panel-3903"], "how": "database", "shared": ["function owner_start_test_member_fresh"], "status": "linked", "via": ["supabase/migrations/0165_start_test_member_fresh.sql"], "via_count": 1}
+  "supabase/migrations/0171_owner_test_numbers.sql": {"area": "Database changes (Supabase)", "feature_count": 1, "features": ["F-panel-3903"], "how": "database", "shared": ["function owner_start_test_member_fresh"], "status": "linked", "via": ["supabase/migrations/0165_start_test_member_fresh.sql"], "via_count": 1},
+  "supabase/migrations/0173_gym_day_limits.sql": {"area": "Database changes (Supabase)", "status": "needs-person", "touches": [], "why": "database change: no function or table shared with a database change the map knows"}
 },
 "gone": {
   "apps/mobile/src/cloud/summary.ts": {"features": ["F-phone-1528"]},

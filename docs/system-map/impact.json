@@ -5,7 +5,7 @@
   "tier1": 7842,
   "entities_read": 97,
   "entities_written": 93,
-  "shared_files": 404
+  "shared_files": 405
 },
 "readers_of": {
   "E-ai-limits": ["J-F-hq-114-01","J-F-hq-114-02","J-F-hq-114-03","J-F-hq-114-04","J-F-hq-114-g-hq-admin-t11-twopanels","J-F-hq-114-g-hq-admin-t4-many","J-F-hq-114-g-hq-admin-t4-zero","J-F-hq-114-g-hq-admin-t5-midnight","J-F-hq-114-g-hq-admin-t5-month1","J-F-hq-114-g-hq-admin-t7-doubletap","J-F-hq-114-g-hq-admin-t7-offline","J-F-hq-114-g-hq-admin-t9-390","J-F-hq-114-g-hq-admin-t9-laptop","J-F-panel-1111-01","J-F-panel-1111-03","J-F-panel-1111-g-owner-t10-midway","J-F-panel-1111-g-owner-t10-olddata","J-F-panel-1111-g-owner-t11-twopanels","J-F-panel-1111-g-owner-t4-emoji","J-F-panel-1111-g-owner-t4-hinglish","J-F-panel-1111-g-owner-t4-long","J-F-panel-1111-g-owner-t4-many","J-F-panel-1111-g-owner-t4-one","J-F-panel-1111-g-owner-t4-partpaid","J-F-panel-1111-g-owner-t4-planedge","J-F-panel-1111-g-owner-t4-zero","J-F-panel-1111-g-owner-t4-zeroprice","J-F-panel-1111-g-owner-t5-endstoday","J-F-panel-1111-g-owner-t5-joinedtoday","J-F-panel-1111-g-owner-t5-midnight","J-F-panel-1111-g-owner-t5-zone","J-F-panel-1111-g-owner-t7-back","J-F-panel-1111-g-owner-t7-closed","J-F-panel-1111-g-owner-t7-doubletap","J-F-panel-1111-g-owner-t7-offline","J-F-panel-1111-g-owner-t7-twostaff","J-F-panel-1111-g-owner-t8-language","J-F-panel-1111-g-owner-t8-theme","J-F-panel-1111-g-owner-t9-360","J-F-panel-1111-g-owner-t9-bigfont","J-F-panel-1111-g-owner-t9-laptop","J-F-panel-222-01","J-F-panel-222-02","J-F-panel-222-03","J-F-panel-222-05","J-F-panel-222-g-owner-t4-hinglish","J-F-panel-222-g-owner-t4-long","J-F-panel-222-g-owner-t4-many","J-F-panel-222-g-owner-t5-midnight","J-F-panel-222-g-owner-t7-back","J-F-panel-222-g-owner-t7-offline","J-F-panel-222-g-owner-t8-language","J-F-panel-222-g-owner-t9-360","J-F-panel-519-01","J-F-panel-519-g-owner-t10-midway","J-F-panel-519-g-owner-t10-olddata","J-F-panel-519-g-owner-t11-apppanel","J-F-panel-519-g-owner-t11-twopanels","J-F-panel-519-g-owner-t4-emoji","J-F-panel-519-g-owner-t4-hinglish","J-F-panel-519-g-owner-t4-long","J-F-panel-519-g-owner-t4-many","J-F-panel-519-g-owner-t4-one","J-F-panel-519-g-owner-t4-partpaid","J-F-panel-519-g-owner-t4-planedge","J-F-panel-519-g-owner-t4-zero","J-F-panel-519-g-owner-t4-zeroprice","J-F-panel-519-g-owner-t5-endstoday","J-F-panel-519-g-owner-t5-joinedtoday","J-F-panel-519-g-owner-t5-midnight","J-F-panel-519-g-owner-t5-zone","J-F-panel-519-g-owner-t7-back","J-F-panel-519-g-owner-t7-closed","J-F-panel-519-g-owner-t7-doubletap","J-F-panel-519-g-owner-t7-offline","J-F-panel-519-g-owner-t7-twostaff","J-F-panel-519-g-owner-t8-language","J-F-panel-519-g-owner-t9-360","J-F-panel-519-g-owner-t9-390","J-F-panel-519-g-owner-t9-dark","J-F-panel-519-g-owner-t9-laptop","J-F-panel-519-g-owner-t9-light","J-F-panel-600-07","J-F-server-202-01","J-F-server-202-03","J-F-server-202-g-hq-admin-t10-olddata","J-F-server-202-g-hq-admin-t11-twopanels","J-F-server-202-g-hq-admin-t4-long","J-F-server-202-g-hq-admin-t4-many","J-F-server-202-g-hq-admin-t4-zero","J-F-server-202-g-hq-admin-t5-midnight","J-F-server-202-g-hq-admin-t5-month1","J-F-server-202-g-hq-admin-t7-offline","J-F-server-202-g-hq-admin-t9-360","J-F-server-202-g-hq-admin-t9-laptop","J-F-server-203-01","J-F-server-203-02","J-F-server-203-g-hq-admin-t10-olddata","J-F-server-203-g-hq-admin-t11-twopanels","J-F-server-203-g-hq-admin-t4-long","J-F-server-203-g-hq-admin-t4-zero","J-F-server-203-g-hq-admin-t5-midnight","J-F-server-203-g-hq-admin-t5-month1","J-F-server-203-g-hq-admin-t7-offline","J-F-server-203-g-hq-admin-t9-360","J-F-server-203-g-hq-admin-t9-laptop","J-F-server-224-02","J-F-web-123-01","J-F-web-123-02","J-F-web-123-03","J-F-web-123-04","J-F-web-123-05","J-F-web-123-06","J-F-web-123-07","J-F-web-123-08","J-F-web-123-g-owner-t11-twopanels","J-F-web-123-g-owner-t4-hinglish","J-F-web-123-g-owner-t4-long","J-F-web-123-g-owner-t4-many","J-F-web-123-g-owner-t5-midnight","J-F-web-123-g-owner-t7-doubletap","J-F-web-123-g-owner-t7-offline","J-F-web-123-g-owner-t9-360","J-F-web-123-g-owner-t9-laptop","J-F-web-123-g-staff-t9-360"],
@@ -479,6 +479,7 @@
   "deploy/panel/switches.js": ["F-server-123","F-server-139","F-web-116"],
   "deploy/panel/voice.js": ["F-server-114","F-web-120"],
   "deploy/panel/webKey.js": ["F-server-137","F-web-133"],
+  "deploy/panel/wellKnown.js": ["F-server-104","F-web-105"],
   "deploy/panel/whatsNewFeed.js": ["F-server-110","F-web-107"],
   "deploy/panel/whatsappHook.js": ["F-server-135","F-web-134"],
   "deploy/panel/worker.js": ["F-server-100","F-server-101","F-server-102","F-server-103","F-server-104","F-server-105","F-server-106","F-server-107","F-server-108","F-server-109","F-server-110","F-server-111","F-server-112","F-server-113","F-server-114","F-server-115","F-server-116","F-server-117","F-server-118","F-server-119","F-server-122","F-server-124","F-server-131","F-server-133","F-server-135","F-server-136","F-server-137","F-server-139","F-server-140","F-server-141","F-web-100","F-web-101","F-web-102","F-web-103","F-web-104","F-web-105","F-web-106","F-web-107","F-web-108","F-web-109","F-web-110","F-web-111","F-web-112","F-web-116","F-web-117","F-web-118","F-web-120","F-web-121","F-web-122","F-web-123","F-web-124","F-web-125","F-web-126","F-web-131","F-web-132","F-web-133","F-web-134","F-web-135","F-web-137","F-web-140"],
@@ -1203,7 +1204,7 @@
   "F-server-101": ["deploy/panel/worker.js","deploy/panel/hosts.js"],
   "F-server-102": ["deploy/panel/worker.js","deploy/panel/proxy.js"],
   "F-server-103": ["deploy/panel/proxy.js","deploy/panel/worker.js"],
-  "F-server-104": ["deploy/panel/worker.js"],
+  "F-server-104": ["deploy/panel/worker.js","deploy/panel/wellKnown.js"],
   "F-server-105": ["deploy/panel/worker.js"],
   "F-server-106": ["deploy/panel/worker.js","deploy/panel/friend.js"],
   "F-server-107": ["deploy/panel/worker.js","deploy/panel/selfJoin.js"],
@@ -1361,7 +1362,7 @@
   "F-web-102": ["deploy/panel/worker.js"],
   "F-web-103": ["deploy/panel/worker.js","deploy/panel/leads.js","deploy/panel/migrations/0002_leads.sql"],
   "F-web-104": ["deploy/panel/worker.js"],
-  "F-web-105": ["deploy/panel/worker.js","deploy/panel/appLink.js"],
+  "F-web-105": ["deploy/panel/worker.js","deploy/panel/appLink.js","deploy/panel/wellKnown.js"],
   "F-web-106": ["deploy/panel/worker.js"],
   "F-web-107": ["deploy/panel/worker.js","deploy/panel/whatsNewFeed.js"],
   "F-web-108": ["deploy/panel/worker.js"],
