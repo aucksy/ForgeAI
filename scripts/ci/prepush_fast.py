@@ -70,7 +70,9 @@ MUST_RUN = {"Flows and journeys that check what you changed (R-895)": 600,
             # lints are the same kind (a phone flow against the app): never left to CI either.
             "Phone-test scroll lint": 600,
             "Phone-test words still in the app (TF-031)": 600,
-            "Phone-test tap lint (R-874)": 600}
+            "Phone-test tap lint (R-874)": 600,
+            # 22 Dec 2026 (framework closing, fix 4): tests that still expect words or code this push removed.
+            "Stale-test guards (R-1050)": 600}
 # Steps of the check job before "Set up Node" that are not run here, with the reason (the self-test needs one).
 LEFT_OUT = {
     "Push range (R-929)": "this script works out the same range itself",
@@ -388,6 +390,14 @@ def extra_plan(files, node, version, quick_names, base, sha, path=CI):
     return cmds, notes
 
 
+def must_run_name(cmd):
+    """PURE. The MUST_RUN step an extra_plan() line stands for (it runs there when the step itself is not a quick
+    step), else None. Such a line gets the step's own limit and stops the push when it does not finish."""
+    if "flows_to_check.py" in cmd:
+        return R895
+    return R1050 if "changed_words_guard.py" in cmd or "fixed_dates_guard.py" in cmd else None
+
+
 def run_extra(work, files, python, node, base, sha, quick_names=None):
     """Run extra_plan()'s lines in `work`: problem strings (notes and passes are printed)."""
     import shlex
@@ -409,7 +419,11 @@ def run_extra(work, files, python, node, base, sha, quick_names=None):
             continue
         argv = shlex.split(c)
         argv[0] = {"python3": python, "node": node}.get(argv[0], argv[0])
-        rc, out = run_capture(argv, work, env, TEST_TIMEOUT)
+        name = must_run_name(c)
+        rc, out = run_capture(argv, work, env, MUST_RUN[name] if name else TEST_TIMEOUT)
+        if rc is None and name:
+            problems.append(on_timeout(name, "")[1])
+            continue
         if rc is None:
             print(f"  {c}: over {TEST_TIMEOUT} s here; land CI runs it", flush=True)
             continue

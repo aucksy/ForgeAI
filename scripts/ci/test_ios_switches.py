@@ -83,6 +83,10 @@ class Workflow(unittest.TestCase):
             for name in names:
                 self.assertNotRegex(line, r"(?<![\w.])" + re.escape(name) + r"(?![\w.])", f"ios.yml line {n}")
 
+    def test_the_first_try_of_a_retried_flow_is_uploaded_apart(self):
+        # 22 Dec 2026: "iphone-try1-", never "iphone-screens-": the merge and the labels must not read an old picture.
+        self.assertIn("name: iphone-try1-${{ matrix.group }}\n          path: ${{ runner.temp }}/try1\n", self.text)
+
     def test_the_key_and_the_build_read_the_script(self):
         self.assertIn('sw=$(python3 scripts/ci/ios_switches.py "${ONLY:-}"); [ -n "$sw" ] && img="$img +$sw"',
                       self.text)
