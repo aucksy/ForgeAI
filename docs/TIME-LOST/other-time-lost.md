@@ -4,6 +4,12 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 22 Dec 2026: the 0.86.0 land stopped at the "old tests read" check, release chat
+- About 20 min: one more laptop push and one land run (50973382121). Only the job "check" was red, step "Stale-test guards (R-1050)", rule TF-193. The app's unit tests were green in the same run. PROCESS, not an app bug and not a faulty test.
+- Cause: 41 old tests call app parts that the release changes, and the commit had no "Old tests read:" line. All 41 were then read; none expects an old rule.
+- The step that let it through: the pre-push. prepush_fast.py counts R-1050 as a quick step, so extra_plan() leaves it out; then the quick step says "over 60 s here; land CI runs it". The rule runs in neither place on a big push. Run alone, changed_words_guard.py takes 45 s on this laptop. Gap type: CHECK-FALLS-BETWEEN-TWO-LISTS.
+- Fix for the testing chat (its tool): when the R-1050 step passes 60 s, still run `changed_words_guard.py --base <base>` alone.
+
 ## 22 Dec 2026: the release push stopped at the laptop's 10-minute limit, release chat (row by the testing chat)
 - About 10 min of laptop time for each stopped push; no cloud run was lost. The pre-push word check (R-895) passed its 600 s limit on the release commit, which changes 429 files.
 - Cause: flows_to_check.py read the same phone-test lines again for every changed file. Gap type: PREPUSH-SLOW-ON-BIG-PUSH.
