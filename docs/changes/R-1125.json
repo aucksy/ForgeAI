@@ -1,0 +1,76 @@
+{
+  "id": "R-1125",
+  "title": "The WhatsApp receipt names the plan, its dates and what is due on it (F455); the new receipt page is a brainstorm (F470)",
+  "lane": "full",
+  "family": "A money message that said less than the printed receipt, and whose 'still due' was the member's whole debt (FN-L5-panel-screens-2-03)",
+  "findings": [
+    "openspec/changes/receipt-shows-plan",
+    "F455",
+    "F470",
+    "R-1103 #8"
+  ],
+  "approved_by": "\"We got to put that live too. And if there's no design or no build yet, then let's build it.\" (owner, 22 Dec 2026, about 09:15 IST)",
+  "status": "active",
+  "session_id": "4df7ca77-4438-4cba-a84b-6c5e41673782",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/logic/whatsapp.ts",
+    "apps/dashboard/src/crm/logic/receiptDoc.ts",
+    "apps/dashboard/src/crm/logic/importTerms.ts",
+    "apps/dashboard/src/crm/logic/memberJourney.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/JoinedNote.tsx",
+    "apps/dashboard/src/crm/ui/screens/Receipt.tsx",
+    "deploy/panel/helpArticles.js",
+    "apps/dashboard/test/crm/f455ReceiptPlan.test.ts",
+    "apps/dashboard/e2e/f455-receipt.spec.mjs"
+  ],
+  "screens": [
+    "Admin panel > Receipt",
+    "Admin panel > Saved step"
+  ],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "gym panel (web) only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Impact: the Receipt screen, the Saved step and Approve on an online payment use one message builder"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/receipt-shows-plan/design.md (D1-D9)"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/receipt-shows-plan/review.md (goldfish-critic, 19 Dec 2026)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/dashboard/test/crm/f455ReceiptPlan.test.ts (13 cases, exact text)"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
