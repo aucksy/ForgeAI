@@ -103,8 +103,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "CI run 50989842268 on 4fe015a22, all green, 22 Dec 2026: dashboard unit tests, type check, build and all 3 browser-journey jobs. e2e/r1124-see-request.spec.mjs passed its 4 tests on a phone and a computer: both kinds (online_join, desk_ask), two and three waiting, paid, payment still open, running trial, finished by another desk, not found, no internet, failed read, cold address from a push, nothing saved by the tap. The 11 pictures were read. The live proof on the test gym comes with the panel deploy (G7)."
     },
     "G7_delivered": {
       "done": false,
