@@ -20,6 +20,12 @@ appId: com.mettleup.app
 - stopApp
 # The invite link opens the closed app (the iPhone may ask "Open in MettleUp?").
 - openLink: "forgeai://j/${CODE}"
+# TF-232 (small iPhone, slow Mac): the question can come seconds after the link. Wait for it OR for the page, then tap.
+# in-view: iOS's own question in front of everything, or the top of the page the link opens
+- extendedWaitUntil:
+    visible: "^Open$|^Sign in to join QA Invite Gym$|^Verify your gym membership$|^Try again$"
+    timeout: 90000
+    optional: true
 - tapOn:
     text: "^Open$"
     optional: true
@@ -27,6 +33,11 @@ appId: com.mettleup.app
 - takeScreenshot: ios-80-link-opens-fresh-app
 # The made-up WhatsApp answer (the app is open on the welcome, which takes the link without leaving the screen).
 - openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
+# TF-232: the join screen is already up, so give iOS's late "Open in MettleUp?" up to 15 s to show.
+- extendedWaitUntil:
+    visible: "^Open$"
+    timeout: 15000
+    optional: true
 - tapOn:
     text: "^Open$"
     optional: true

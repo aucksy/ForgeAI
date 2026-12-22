@@ -489,7 +489,7 @@ jobs:
       MAESTRO_DRIVER_STARTUP_TIMEOUT: 300000
       # F406 part 1 (16 Dec 2026): flows that never get the wrapper's second try: every protected flow (verify, sell,
       # rest alert, Plus purchase, join, gate, sign-in, Apple) and the flows that need the flow before them.
-      IOS_NO_RETRY: "*verify* *sell* ios-rest-alert* *plus* *join* *gate* *signin* *apple* ios-r866-verify r878-camera-b"
+      IOS_NO_RETRY: "*verify* *sell* ios-rest-alert* *plus* *join* *gate* *signin* *apple* ios-r866-verify r878-camera-b ios-store-*"
     steps:
       - name: Checkout
         id: checkout
@@ -2312,10 +2312,6 @@ jobs:
           echo "invite test gym $code"
           bad=0
           set +e
-          maestro --device "$SMALL" test -e CODE="$code" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r866-new-person.yaml" \
-            --test-output-dir "$OUT/maestro-r866" --debug-output "$OUT/maestro-r866" > "$OUT/maestro-r866-new-person.log" 2>&1
-          [ $? -eq 0 ] && echo "ok      ios-r866-new-person" || { echo "::error::ios-r866-new-person failed, see maestro-r866-new-person.log"; bad=1; }
-          tail -30 "$OUT/maestro-r866-new-person.log"
           # F5 / R-917 (6 Dec 2026): wait until the fresh simulator's trustd is quiet before the flow that calls the
           # server (see the R-917 step: its busy revocation-list update left the TLS check unanswered, "No internet").
           for i in $(seq 1 48); do
@@ -2323,6 +2319,11 @@ jobs:
                   --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
             echo "trustd: $n signature checks in the last 20 s"; [ "${n:-0}" -eq 0 ] && break; sleep 10
           done
+          # TF-232: ios-r866-new-person calls the server too, so the wait comes before it (was: after it).
+          maestro --device "$SMALL" test -e CODE="$code" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r866-new-person.yaml" \
+            --test-output-dir "$OUT/maestro-r866" --debug-output "$OUT/maestro-r866" > "$OUT/maestro-r866-new-person.log" 2>&1
+          [ $? -eq 0 ] && echo "ok      ios-r866-new-person" || { echo "::error::ios-r866-new-person failed, see maestro-r866-new-person.log"; bad=1; }
+          tail -30 "$OUT/maestro-r866-new-person.log"
           maestro --device "$SMALL" test "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r866-verify.yaml" \
             --test-output-dir "$OUT/maestro-r866" --debug-output "$OUT/maestro-r866" > "$OUT/maestro-r866-verify.log" 2>&1
           [ $? -eq 0 ] && echo "ok      ios-r866-verify" || { echo "::error::ios-r866-verify failed, see maestro-r866-verify.log"; bad=1; }
@@ -2375,6 +2376,18 @@ jobs:
           path: ${{ env.OUT }}
           retention-days: 7
           if-no-files-found: warn
+
+      # 22 Dec 2026 (framework closing, fix 3): the pictures and logs of a flow's red FIRST try. They were moved to
+      # try1/ and lost with the Mac, so a red-then-green flow (ios-full-workout, 20 and 21 Dec) could not be
+      # explained. An upload of its own name: never merged into "iphone-screens", so no label reads an old picture.
+      - name: Upload the first try of a retried flow
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-try1-${{ matrix.group }}
+          path: ${{ runner.temp }}/try1
+          retention-days: 7
+          if-no-files-found: ignore
 
       # ios-first-screens.yaml takes a picture only when its screen's own words are showing, so a
       # wrong screen is never saved under a right name; a missing picture is reported here instead.
