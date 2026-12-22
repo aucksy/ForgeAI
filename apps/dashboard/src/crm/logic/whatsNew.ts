@@ -936,6 +936,15 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // F455 (receipt-shows-plan, 22 Dec 2026): moves to ADMIN_NEWS at its panel deploy. Words: member-words.
+    id: 'pending-receipt-plan',
+    lines: [
+      {
+        text: 'The WhatsApp receipt now names the member’s plan, its dates, the plan total and what is still due on it.',
+      },
+    ],
+  },
+  {
     // R-999 (F332, 11 Dec 2026): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0154 is live. If gym
     // web pages are still switched off then (pending-gym-web-pages), it waits for that entry instead. Words: member-words.
     id: 'pending-plan-lists',

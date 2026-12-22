@@ -85,7 +85,12 @@ export function ReceiptScreen({ paymentId }: { paymentId: string }) {
     if (!payment || !member || payment.voided || !validateE164(member.phone)) return null;
     // Launch audit 3 Nov 2026: what is still owed, so a part payment's receipt carries the UPI pay link.
     const stillDueP = allMemberViews.find((v) => v.member.id === member.id)?.outstandingP ?? 0;
-    return whatsAppHref(receiptMessage(payment, member.fullName, messageGym(snapshot), stillDueP), member.phone);
+    // F455: the plan, its dates and what is still due on it, from the same rows the printed receipt reads.
+    const extra = {
+      membership: payment.membershipId ? (snapshot.memberships.find((m) => m.id === payment.membershipId) ?? null) : null,
+      memberPayments: snapshot.payments.filter((p) => p.memberId === member.id),
+    };
+    return whatsAppHref(receiptMessage(payment, member.fullName, messageGym(snapshot), stillDueP, extra), member.phone);
   }, [snapshot, paymentId, allMemberViews]);
 
   if (!doc) {
