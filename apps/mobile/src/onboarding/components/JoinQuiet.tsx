@@ -30,7 +30,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 
 import { GYM_FIRST_WORDS } from '../gymFirst';
 import { setVerifyNumber, startBackFind, startJoinVerify, useGymFirst, type VerifyHost } from '../gymFirstApi';
-import { allBenefitsOn, benefitsSummary, JOIN_QUIET_WORDS as W, joinQuietFace, joinQuietNetStep, joinQuietStack, lateNameFill, nameCheck, setAllBenefits } from '../joinQuiet';
+import { allBenefitsOn, benefitsSummary, gotNoAnswer, JOIN_QUIET_WORDS as W, joinQuietFace, joinQuietNetStep, joinQuietRetryMs, joinQuietStack, lateNameFill, nameCheck, setAllBenefits } from '../joinQuiet';
 import { JOIN_VERIFIED_WORDS, VERIFY_LINES } from '../joinVerified';
 import { plusWords } from '../plusWords';
 import { isOffline } from '../signFirst';
@@ -168,9 +168,25 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
   const features = joinFeatures(Platform.OS);
   const keys = features.map((f) => f.key);
 
-  const ask = useCallback(async () => {
-    setLook({ state: 'loading' });
+  // U1023: `run` drops the answer of an older look (a newer one started, or the screen closed); `used` = the looks made
+  // by itself; `noAnswer` = the last look got no answer, so its card is up.
+  const run = useRef(0);
+  const used = useRef(0);
+  const noAnswer = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  /** 'fresh' = the screen opened, "Try again", or the phone is back online. 'quiet' = by itself: the card stays up meanwhile. */
+  const ask = useCallback(async (how: 'fresh' | 'quiet' = 'fresh'): Promise<void> => {
+    const mine = ++run.current;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    noAnswer.current = false;
+    if (how === 'fresh') {
+      used.current = 0;
+      setLook({ state: 'loading' });
+    }
     const net = await readNet();
+    if (mine !== run.current) return;
     if (isOffline(net)) {
       setOffline(true);
       return;
@@ -182,16 +198,31 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
       return;
     }
     const r = await apiPreview(code);
+    if (mine !== run.current) return;
     if (!r.ok) {
       // A preview that failed while the phone went offline is the offline card, not a server error (note 3e).
       const now = await readNet();
-      if (isOffline(now)) setOffline(true);
-      else setLook({ state: 'failed', words: previewErrorText(r.error) });
+      if (mine !== run.current) return;
+      if (isOffline(now)) {
+        setOffline(true);
+        return;
+      }
+      setLook({ state: 'failed', words: previewErrorText(r.error) });
+      noAnswer.current = gotNoAnswer(r.error.kind);
+      const wait = joinQuietRetryMs(r.error.kind, used.current);
+      if (wait === null) return;
+      used.current += 1;
+      timer.current = setTimeout(() => void ask('quiet'), wait);
     } else setLook(r.data ? { state: 'found', gym: r.data } : { state: 'none' });
   }, [code, back?.gymName]);
 
   useEffect(() => {
     void ask();
+    return () => {
+      run.current += 1;
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+    };
   }, [ask]);
 
   const foundName = look.state === 'found' ? look.gym.gymName : '';
@@ -213,9 +244,10 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
   offlineShown.current = offline;
   useEffect(() => {
     const stop = NetInfo.addEventListener((st) => {
-      const step = joinQuietNetStep(offlineShown.current, st);
+      const step = joinQuietNetStep(offlineShown.current, st, noAnswer.current);
       if (step === 'offline') setOffline(true);
       else if (step === 'back') void ask();
+      else if (step === 'again') void ask('quiet');
     });
     return () => stop();
   }, [ask]);

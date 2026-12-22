@@ -10,7 +10,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { joinQuietFace, joinQuietNetStep } from '@/onboarding/joinQuiet';
+import { gotNoAnswer, JOIN_QUIET_RETRY_MS, joinQuietFace, joinQuietNetStep, joinQuietRetryMs } from '@/onboarding/joinQuiet';
 
 const SRC = path.resolve(__dirname, '../../src');
 const read = (rel: string): string => readFileSync(path.join(SRC, rel), 'utf8');
@@ -54,7 +54,7 @@ describe('JoinQuiet uses the rule, and the typed name and number stay', () => {
   const screen = read('onboarding/components/JoinQuiet.tsx');
 
   it('the NetInfo listener follows joinQuietNetStep and asks again on "back"', () => {
-    expect(screen).toMatch(/NetInfo\.addEventListener\(\(st\) => \{\s*const step = joinQuietNetStep\(offlineShown\.current, st\);/);
+    expect(screen).toMatch(/NetInfo\.addEventListener\(\(st\) => \{\s*const step = joinQuietNetStep\(offlineShown\.current, st, noAnswer\.current\);/);
     expect(screen).toMatch(/else if \(step === 'back'\) void ask\(\);/);
     // NEGATIVE: the old one-way listener is gone.
     expect(screen).not.toMatch(/addEventListener\(\(st\) => \{\s*if \(isOffline\(st\)\) setOffline\(true\);\s*\}\)/);
@@ -64,5 +64,43 @@ describe('JoinQuiet uses the rule, and the typed name and number stay', () => {
     const askBody = screen.slice(screen.indexOf('const ask = useCallback'), screen.indexOf('}, [code, back?.gymName]);'));
     expect(askBody.length).toBeGreaterThan(0);
     expect(askBody).not.toMatch(/setFirst|setLast|setNumber/);
+  });
+});
+
+describe('U1023: the look right after the network returns gets no answer (run 50742140778)', () => {
+  const screen = read('onboarding/components/JoinQuiet.tsx');
+  const askBody = screen.slice(screen.indexOf('const ask = useCallback'), screen.indexOf('}, [code, back?.gymName]);'));
+
+  it('the reported case: back online, the first look gets no answer: it asks again by itself after 3, 6 and 12 seconds', () => {
+    expect(JOIN_QUIET_RETRY_MS).toEqual([3_000, 6_000, 12_000]);
+    for (const kind of ['offline', 'timeout']) {
+      expect([0, 1, 2].map((n) => joinQuietRetryMs(kind, n))).toEqual([3_000, 6_000, 12_000]);
+    }
+  });
+
+  it('NEGATIVE: it stops after the third look, and never repeats an error that was an answer', () => {
+    expect(joinQuietRetryMs('offline', 3)).toBeNull();
+    expect(joinQuietRetryMs('timeout', 9)).toBeNull();
+    expect(joinQuietRetryMs('other', 0)).toBeNull();
+    expect(gotNoAnswer('other')).toBe(false);
+  });
+
+  it('an online event asks once more while the no-answer card is up; offline still wins', () => {
+    expect(joinQuietNetStep(false, ON, true)).toBe('again');
+    expect(joinQuietNetStep(false, UNKNOWN, true)).toBe('again');
+    expect(joinQuietNetStep(false, OFF, true)).toBe('offline');
+    expect(joinQuietNetStep(true, ON, true)).toBe('back');
+  });
+
+  it('the card and "Try again" stay up while it asks by itself: only a fresh look shows loading', () => {
+    expect(askBody).toMatch(/if \(how === 'fresh'\) \{\s*used\.current = 0;\s*setLook\(\{ state: 'loading' \}\);\s*\}/);
+    expect(askBody).toMatch(/timer\.current = setTimeout\(\(\) => void ask\('quiet'\), wait\);/);
+    expect(screen).toMatch(/else if \(step === 'again'\) void ask\('quiet'\);/);
+  });
+
+  it('a tap or a new look clears the timer; a closed screen drops the late answer', () => {
+    expect(askBody).toMatch(/const mine = \+\+run\.current;\s*if \(timer\.current\) clearTimeout\(timer\.current\);/);
+    expect(askBody.match(/if \(mine !== run\.current\) return;/g)).toHaveLength(3);
+    expect(screen).toMatch(/return \(\) => \{\s*run\.current \+= 1;\s*if \(timer\.current\) clearTimeout\(timer\.current\);/);
   });
 });

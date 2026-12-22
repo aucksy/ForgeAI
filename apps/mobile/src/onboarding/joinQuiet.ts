@@ -80,11 +80,26 @@ export type JoinQuietFace = 'loading' | 'form' | 'verified' | 'offline' | 'faile
  * A NetInfo change while the join screen shows (gap G7, F-1081 iPhone 21 Dec 2026): 'offline' puts up the offline card;
  * 'back' = the card is up and the phone is reachable again: ask the gym again by itself. iOS can send one short
  * "unreachable" while the app goes to the background or comes back; before this the card stayed until "Try again"
- * (iPhone trial 50688552580). The typed name and number stay: the face changes, the screen does not unmount. PURE.
+ * (iPhone trial 50688552580). The typed name and number stay: the face changes, the screen does not unmount.
+ * `noAnswer` (U1023, run 50742140778): the gym's look got no answer and its card is up; an online event asks once more. PURE.
  */
-export function joinQuietNetStep(offlineShown: boolean, st: NetShape | null | undefined): 'offline' | 'back' | null {
+export function joinQuietNetStep(offlineShown: boolean, st: NetShape | null | undefined, noAnswer = false): 'offline' | 'back' | 'again' | null {
   if (isOffline(st)) return offlineShown ? null : 'offline';
-  return offlineShown ? 'back' : null;
+  if (offlineShown) return 'back';
+  return noAnswer ? 'again' : null;
+}
+
+/** U1023: the first look right after the network returns often gets no answer. The waits before each look by itself. */
+export const JOIN_QUIET_RETRY_MS = [3_000, 6_000, 12_000] as const;
+
+/** No answer from the server ('offline', 'timeout'); any other error was an answer, so asking again is no help. PURE. */
+export function gotNoAnswer(kind: string): boolean {
+  return kind === 'offline' || kind === 'timeout';
+}
+
+/** The wait before the next look by itself, or null: another kind of error, or every look is used. PURE. */
+export function joinQuietRetryMs(kind: string, used: number): number | null {
+  return gotNoAnswer(kind) ? (JOIN_QUIET_RETRY_MS[used] ?? null) : null;
 }
 
 export function joinQuietFace(i: { look: 'loading' | 'found' | 'none' | 'failed'; offline: boolean; verified: boolean }): JoinQuietFace {
