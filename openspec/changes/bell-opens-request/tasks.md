@@ -18,7 +18,7 @@
 - [x] 3.1 `apps/dashboard/public/sw.js` `pushNotice`: route "/" and tag `mettleup-alert-<uuid>` gives `/request/<uuid>`. Serves "Push alert, panel closed", "Push alert, panel open", "A summary alert". Proof: test/crm/webPush.test.ts (alert, digest, test alert, a bad id).
 
 ## 4. Words for the gym (apps/dashboard, deploy/panel)
-- [x] 4.1 `apps/dashboard/src/crm/logic/whatsNew.ts`: ADMIN_NEWS_PENDING entry `pending-see-request` (the shared deploy moves it): "In the bell, \"See request\" now opens that person's request. You no longer have to look for it on Today." Proof: test/crm/whatsNew.test.ts.
+- [x] 4.1 `apps/dashboard/src/crm/logic/whatsNew.ts`: 2 lines in the ADMIN_NEWS entry `2026-12-22` (moved there from `pending-see-request` for the second panel deploy of that day): "In the bell, \"See request\" now opens that person's request. You no longer have to look for it on Today." Proof: test/crm/whatsNew.test.ts.
 - [x] 4.2 `deploy/panel/helpArticles.js`: article bell-to-do-list says what the tap opens; article needs-you-alerts names the online join requests. Proof: deploy/panel/helpArticles.test.mjs.
 
 ## 5. Proof and live

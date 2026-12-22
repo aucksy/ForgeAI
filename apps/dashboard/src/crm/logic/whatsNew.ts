@@ -110,6 +110,14 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
         text: 'Help and feedback: on a shared computer, each person now sees only their own questions in “Your questions”, and signing out clears them.',
         go: { label: 'Open Help and feedback', path: '/feedback' },
       },
+      // R-1124 (F469; owner, 22 Dec 2026: "clicking on see request does not open their own card to start actioning"):
+      // the second panel deploy of the same day (ids are one per day). Words: member-words.
+      {
+        text: 'Tap "See request" in the bell, and that person\'s request now opens. You no longer have to look for it on Today.',
+      },
+      {
+        text: 'The "Needs you" list at the top of Today now also shows requests to join online.',
+      },
     ],
   },
   {
@@ -914,20 +922,6 @@ function notifyNewsSeen(): void {
  * the deploy day) in the same commit as the admin-panel deploy (R-333). Never shown before the change is live.
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
-  {
-    // R-1124 (F469; owner, 22 Dec 2026: "clicking on see request does not open their own card to start actioning").
-    // Words: member-words. Moves to the top of ADMIN_NEWS, with `id` = the deploy day, in the commit of the panel
-    // deploy that ships it.
-    id: 'pending-see-request',
-    lines: [
-      {
-        text: 'Tap "See request" in the bell, and that person\'s request now opens. You no longer have to look for it on Today.',
-      },
-      {
-        text: 'The "Needs you" list at the top of Today now also shows requests to join online.',
-      },
-    ],
-  },
   {
     // R-1082 (1b desk-adds-missing-member, F425; tasks.md 3.6, words final in the change, review P13): moves to the top
     // of ADMIN_NEWS, with `id` = the deploy day, in the commit of the panel deploy that ships the "Members not on your
