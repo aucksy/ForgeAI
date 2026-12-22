@@ -1014,6 +1014,14 @@
    "sha": "e3e09d00fe223368e25d282f51d3defd3c383d57",
    "green_after": true,
    "why": "uat-rel-r795-coach-delete-card: UNKNOWN: wanted text '^Kept your workout$': not on the saved screen, nor after scrolling; the screen shows 'Coach', 'Iron Temple Fitness', 'Lateral Raise', 'Previous: 1"
+  },
+  {
+   "flow": "uat-r1014-declined.yaml",
+   "part": null,
+   "date": "2026-12-22",
+   "run": 51007806422,
+   "sha": "84fc418ef797571e21f3d15303213a6990fa35af",
+   "green_after": false
   }
  ],
  "nights": [
