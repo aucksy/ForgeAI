@@ -10,7 +10,7 @@ import { validateSale, type SaleInput } from '../../src/crm/logic/selling';
 import { alertsFor, gymAlertsFrom, type GymAlert } from '../../src/crm/logic/gymAlerts';
 import { applySnooze, dueState, feeDuePushWords, feeDueRows, feeDueTitle, snoozeAllowed, snoozeRange } from '../../src/crm/logic/feeDue';
 import { emptySnapshot, LocalCrmData, memoryStore } from '../../src/crm/data/local';
-import { buildReceiptDoc } from '../../src/crm/logic/receiptDoc';
+import { buildReceiptDoc, receiptFacts } from '../../src/crm/logic/receiptDoc';
 import { makeGym, makeMember, makeMembership, makePayment } from './fixtures';
 
 const TODAY = '2026-12-04';
@@ -186,7 +186,8 @@ describe('R-893 the saved sale and the saved snooze', () => {
     const doc = buildReceiptDoc({ gym: makeGym(), payment: payment!, member: null, membership, memberPayments: [payment!], today: TODAY });
     // 2nd G5 review B1: the owner's raised price is not the plan's price.
     expect(membership.ownPrice).toBe(true);
-    expect(doc.particularLines).toContain('Price before discount ₹5,000, discount ₹500');
+    expect(doc.plan).toMatchObject({ priceP: 500_000, discountP: 50_000 });
+    expect(receiptFacts(doc)[0]).toMatchObject({ label: 'Plan total', value: '₹5,000 − ₹500 discount = ₹4,500' });
     expect(JSON.stringify(doc)).not.toContain('Plan price');
     expect(JSON.stringify(doc)).not.toContain('Festival offer');
   });
@@ -195,7 +196,8 @@ describe('R-893 the saved sale and the saved snooze', () => {
     const { membership, payment } = await sell({ priceP: 400_000, collectNowP: 400_000, discountReason: 'Festival offer' });
     expect(membership.ownPrice).toBeUndefined();
     const doc = buildReceiptDoc({ gym: makeGym(), payment: payment!, member: null, membership, memberPayments: [payment!], today: TODAY });
-    expect(doc.particularLines).toContain('Plan price ₹4,500, discount ₹500');
+    expect(doc.plan).toMatchObject({ priceP: 450_000, discountP: 50_000 });
+    expect(receiptFacts(doc)[0]).toMatchObject({ label: 'Plan total', value: '₹4,500 − ₹500 discount = ₹4,000' });
     expect(JSON.stringify(doc)).not.toContain('Festival offer');
   });
   // 2nd G5 review C1: the owner's rule holds on the save path too, not only in the sell sheet.

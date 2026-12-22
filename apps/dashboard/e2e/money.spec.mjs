@@ -199,10 +199,11 @@ test('J4 cancel a receipt with a reason: the due comes back, CANCELLED, number n
   await expect(paymentRow(page, '2026-27/0002')).toContainText('Cancelled: Entered twice');
   await expect(paymentRow(page, '2026-27/0002').getByRole('button', { name: 'Cancel receipt' })).toHaveCount(0);
 
-  // The printable receipt says CANCELLED.
+  // The printable receipt says it is cancelled, and never that it is valid.
   await page.getByRole('link', { name: /2026-27\/0002/ }).tap();
   await expect(page.getByRole('heading', { name: 'Receipt 2026-27/0002' })).toBeVisible();
-  await expect(page.getByText('CANCELLED — THIS RECEIPT DOES NOT COUNT')).toBeVisible();
+  await expect(page.getByText('Cancelled: this receipt does not count')).toBeVisible();
+  await expect(page.locator('.print-sheet')).not.toContainText('Valid without a signature');
   await page.goBack();
 
   // Money: the cancelled receipt is not counted. Rs 2,000 came in today, not Rs 3,000.

@@ -29,7 +29,8 @@ import type { PayRequest } from '../../pay/payApi';
 import { justPaidOnline, onlineReference, receiptMethod, upiReceiptNote } from '../../pay/payWords';
 import { useBeforeDeskMoney } from '../../pay/useDeskPay';
 import { DayField } from '../DayField';
-import { upiToFor } from '../../logic/oneForm';
+import { referenceLabel, referenceToSave, upiToFor } from '../../logic/oneForm';
+import { t } from '../../lang/lang';
 
 export function CollectPaymentSheet({
   view,
@@ -66,6 +67,7 @@ export function CollectPaymentSheet({
   const [amountText, setAmountText] = useState('');
   const [method, setMethod] = useState<PaymentMethod>(DEFAULT_PAYMENT_METHOD);
   const [reference, setReference] = useState('');
+  const referenceBox = referenceLabel(method);
   const [paidOn, setPaidOn] = useState(today);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -143,7 +145,8 @@ export function CollectPaymentSheet({
         amountP,
         method,
         paidOn,
-        reference: reference.trim() || null,
+        // F470: cash has no reference box, so a number typed before switching to cash is never saved.
+        reference: referenceToSave(method, reference),
         // R-978: a desk UPI payment keeps the gym's UPI ID it went to (shown to the desk only).
         ...(() => {
           const upiTo = upiToFor({ method, gymUpiId: snapshot.gym.upiId ?? null });
@@ -245,12 +248,7 @@ export function CollectPaymentSheet({
           onChange={(v) => setMethod(v as PaymentMethod)}
           options={methodOptions()}
         />
-        <TextField
-          label="Reference (optional)"
-          value={reference}
-          onChange={setReference}
-          placeholder={method === 'upi' ? 'UPI ref no.' : 'Cheque / card last 4'}
-        />
+        {referenceBox && <TextField label={t(referenceBox)} value={reference} onChange={setReference} />}
       </Grid>
 
       <DayField

@@ -84,4 +84,4 @@ plan apart from any other dues, as design D2-D9 say.
 
 #### Scenario: still works: the help pages
 - WHEN an owner opens the help article "See payments, dues and receipts (Money)"
-- THEN it opens as today and says the WhatsApp receipt also names the plan, its dates, the plan total and what is still due
+- THEN it opens as today and says that the receipt, printed or on WhatsApp, shows the plan name, its dates, the plan total and what is still due on the plan

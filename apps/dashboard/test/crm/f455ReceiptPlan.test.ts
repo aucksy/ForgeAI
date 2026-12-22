@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { buildReceiptDoc } from '../../src/crm/logic/receiptDoc';
+import { buildReceiptDoc, planMoney } from '../../src/crm/logic/receiptDoc';
 import { receiptMessage } from '../../src/crm/logic/whatsapp';
 import type { Membership, Payment } from '../../src/crm/types';
 import { makeGym, makeMember, makeMembership, makePayment } from './fixtures';
@@ -99,9 +99,12 @@ describe('F455: the receipt names the plan', () => {
     const p = paid(100_000);
     const doc = buildReceiptDoc({ gym: makeGym(), payment: p, member: makeMember({ id: 'm1' }), membership: m, memberPayments: [p], today: '2026-12-19' });
     const text = message(m, p).join('\n');
-    for (const line of doc.particularLines.filter((l) => !l.startsWith('Includes'))) expect(text).toContain(line);
+    const p1 = doc.plan!;
+    for (const words of [`${p1.name}, ${p1.from} to ${p1.to}.`, ...p1.extensions, 'Plan price ₹1,500, discount ₹300', 'Plan total: ₹1,700']) expect(text).toContain(words);
+    expect([p1.priceP, p1.discountP, p1.totalP]).toEqual([150_000, 30_000, 170_000]);
     expect(text).toContain(doc.payByLine!);
     expect(doc.balanceP).toBe(70_000);
     expect(text).toContain('₹700 is still due on this plan.');
+    expect(planMoney(doc)!.title).toBe('₹700 due');
   });
 });

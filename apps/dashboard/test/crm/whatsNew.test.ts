@@ -141,6 +141,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
       // R-1125 (F455): the WhatsApp receipt names the plan; goes out with the next panel deploy.
       'pending-receipt-plan',
+      // R-1125 (F470): the receipt's new layout, with the same deploy.
+      'pending-receipt-page',
       // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.
       'pending-plan-lists',
       // R-950's phone step went out with the 10 Dec 2026 deploy.
