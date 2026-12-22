@@ -2828,7 +2828,7 @@ One line each: what you would see, how bad, fix size, finding id.
 - A screen reader hears only 'Edit' or 'Open' on product and app member cards, not the price, stock or orders (Medium, small fix, FN-L9-panel-shop-01)
 - On a workout offer, member names open the member's page but look like plain text (Medium, small fix, FN-L9-panel-shop-03)
 - The number tiles on Today open a list, but look like plain number cards (Medium, small fix, FN-L9-panel-ui-shell-01)
-- The WhatsApp receipt and the printed receipt can show different amounts still due (Medium, small fix, FN-L5-panel-screens-2-03)
+- The WhatsApp receipt and the printed receipt can show different amounts still due (Medium, small fix, FN-L5-panel-screens-2-03). Fixed by F455 (22 Dec 2026): the message says what is due on this plan, as the printed receipt does, apart from "Other dues"
 - Taking back or cancelling a sent message is never tested (Medium, small fix, FN-A8-panel-brand-shell-3-05)
 - Two privacy promises on the panel are never checked by any test (Medium, small fix, FN-A8-panel-demo-1-05)
 - Sending a message to just one group in the app is never seen on screen (Medium, medium fix, FN-A8-panel-logic-1-1-05)
