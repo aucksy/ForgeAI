@@ -234,6 +234,7 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_lint_files.py'
           python3 -m unittest discover -s scripts/ci -p 'test_app_key.py'
           python3 -m unittest discover -s scripts/ci -p 'test_ios_switches.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_ios_tool_died.py'  # TF-242: a new run only when Apple's test tool died
           python3 -m unittest discover -s scripts/ci -p 'test_kept_app.py'
           python3 -m unittest discover -s scripts/ci -p 'test_cache_budget.py'
           python3 -m unittest discover -s scripts/ci -p 'test_tool_pins.py'
