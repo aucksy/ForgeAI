@@ -95,8 +95,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole Android runs 51010032162 (default phone) and 51010075600 (the owner's phone settings) on a30111aca, the 0.86.0 code: part U917 passed (TF-210: \"Verify later\" and Android Back open the app, never the setup questions) and part U1023 passed (offline join and its retry); the only red parts were two wrong tests, the app was right in both: U1014 on both phones (TF-230), repaired in d740c7b73 and green on its first try in 51014981747 (default) and 51015016569 (owner), and UAT5 on the owner phone (TF-234), whose whole part UATC passed again in 51040461602 on its first try. Build check CI 51014915871 on d740c7b73 is all green, the panel journeys 1 to 3 included; cross-role journeys 51028438209 are green. Claimed here: the TF-210 app fix. The panel parts are proven by the phoneInbound, phoneCode, selfJoin, feedback and signOutClean tests in that CI; their live check is G7."
     },
     "G7_delivered": {
       "done": false,
