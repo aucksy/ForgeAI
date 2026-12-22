@@ -39,6 +39,7 @@ class Guarding(unittest.TestCase):
         self.assertFalse(tf.guards(run(3, wf="qa-device.yml", title="Device QA (partial u705, api 34, profile default)")))
         self.assertFalse(tf.guards(run(4, wf="ios.yml", title="iPhone trial only=ios-r899-plus")))
         self.assertTrue(tf.guards(run(5, wf="ios-release.yml", branch="v0.82.0")))
+        self.assertTrue(tf.guards(run(10, wf="ios.yml", title="iPhone build (simulator)")))  # a whole iPhone run on main
         self.assertFalse(tf.guards(run(6, branch="feature-x")))
 
     def test_a_try_out_round_is_never_a_guard(self):

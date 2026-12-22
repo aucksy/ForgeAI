@@ -59,6 +59,13 @@ class MustRun(unittest.TestCase):
             self.assertIn(name, names)
         self.assertTrue(any("R-895" in n for n in pf.MUST_RUN))
         self.assertIn("Phone-test scroll lint", pf.MUST_RUN)  # TF-166
+        self.assertIn(pf.R1050, pf.MUST_RUN)
+
+    def test_the_same_checks_run_directly_are_never_left_to_ci_either(self):
+        self.assertEqual(pf.must_run_name("python3 scripts/ci/changed_words_guard.py --base a"), pf.R1050)
+        self.assertEqual(pf.must_run_name("python3 scripts/ci/fixed_dates_guard.py --base a"), pf.R1050)
+        self.assertEqual(pf.must_run_name("python3 scripts/ci/flows_to_check.py --gate --base a --head b"), pf.R895)
+        self.assertIsNone(pf.must_run_name("node --test deploy/panel/help.test.mjs"))
 
 
     def test_a_slow_must_run_step_stops_the_push(self):
