@@ -136,7 +136,11 @@ test.describe('F470 the receipt is two cards', () => {
     await expect(p).not.toContainText('Friend or family');
     await expect(p).not.toContainText(/GST|Total received|Tax invoice/);
     await expect(p.getByTestId('receipt-tax')).toHaveCount(0);
+    // The staff-only box names the reason on the plan's first receipt, under the paper and never on it.
+    await expect(page.getByTestId('r995-staff-reason')).toHaveCount(0);
+    p = await receipt(page, 'p0', 'part-first');
     await expect(page.getByTestId('r995-staff-reason')).toContainText('Friend or family');
+    await expect(p).not.toContainText('Friend or family');
 
     p = await receipt(page, 'full');
     await expect(p.getByTestId('receipt-due')).toHaveText('Paid in full');
@@ -160,9 +164,10 @@ test.describe('F470 the receipt is two cards', () => {
     await expect(p.getByTestId('receipt-due')).toHaveCount(0);
 
     p = await receipt(page, 'noplan');
-    await inOrder(p, ['Payment received₹700', '17 Oct 2026, by another method']);
+    await inOrder(p, ['Payment received₹700', '17 Oct 2026']);
     await expect(p.getByTestId('receipt-due')).toHaveCount(0);
     await expect(p.getByTestId('receipt-plan')).toHaveCount(0);
+    await expect(p).not.toContainText('another method');
 
     p = await receipt(page, 'over');
     await expect(p.getByTestId('receipt-due')).toHaveText('₹500 was paid above the plan totalPlease ask the front desk about it.');
@@ -230,6 +235,11 @@ test.describe('F470 the receipt is two cards', () => {
 
     c = await collect();
     await c.getByLabel('Amount received').fill('400');
+    await c.getByLabel('Paid by').selectOption({ label: 'Card' });
+    await c.getByLabel('Card: last 4 digits (optional)').fill('4411');
+    // Another way of paying empties the box: card digits never become a UPI number.
+    await c.getByLabel('Paid by').selectOption({ label: 'UPI' });
+    await expect(c.getByLabel('UPI ref no. (optional)')).toHaveValue('');
     await c.getByLabel('Paid by').selectOption({ label: 'Card' });
     await c.getByLabel('Card: last 4 digits (optional)').fill('4411');
     await c.screenshot({ path: `${DIR}/f470-collect-card-phone.png` });

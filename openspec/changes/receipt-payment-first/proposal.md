@@ -70,7 +70,11 @@ The WhatsApp message (F455), the receipt for what a gym pays MettleUp, the membe
 
 ## Removals (his yes needed first)
 
-None. Every fact of today's paper stays: the table below shows where each one sits now.
+Nothing a valid receipt says today goes away: the table below shows where each fact sits now. Three small changes, decided in the build
+(fresh review, 22 Dec 2026):
+- a cancelled receipt no longer says a balance, and a cancelled tax invoice no longer says "Amount received includes GST": both would
+  be false on a receipt that does not count;
+- "Made with MettleUp" is new at the end of the paper, small and grey, also on tax invoices.
 
 | Today | New place |
 | --- | --- |

@@ -9,7 +9,7 @@
  */
 import { GymLogo } from '../brand/GymLogo';
 import { formatINR } from '../logic/money';
-import { planMoney, receiptFacts, type ReceiptDoc, type ReceiptFact } from '../logic/receiptDoc';
+import { gymLine, planMoney, receiptFacts, type ReceiptDoc, type ReceiptFact } from '../logic/receiptDoc';
 
 // Every ink reads at 4.5:1 or better on the paper it sits on (test/crm/receiptContrast.test.ts, which also holds index.css
 // to this list).
@@ -67,7 +67,7 @@ function PaymentCard({ doc }: { doc: ReceiptDoc }) {
         {doc.voided ? 'Payment cancelled' : 'Payment received'}
       </h3>
       <p className="rcpt-big rcpt-num"><span className={doc.voided ? 'rcpt-gone' : undefined}>{formatINR(doc.amountP)}</span></p>
-      <p>{`${doc.paidOnLabel}, by ${doc.methodWords}`}</p>
+      <p>{doc.methodWords ? `${doc.paidOnLabel}, by ${doc.methodWords}` : doc.paidOnLabel}</p>
       <PlanMoney doc={doc} />
     </section>
   );
@@ -114,7 +114,7 @@ function MembershipCard({ doc }: { doc: ReceiptDoc }) {
   const plan = doc.plan;
   if (!plan) return null;
   const pack = plan.kind === 'pt';
-  const training = [plan.sessions && `${plan.sessions} sessions`, plan.trainer && `Trainer: ${plan.trainer}`].filter(Boolean).join(', ');
+  const training = [plan.sessions && `${plan.sessions} ${plan.sessions === 1 ? 'session' : 'sessions'}`, plan.trainer && `Trainer: ${plan.trainer}`].filter(Boolean).join(', ');
   return (
     <section className="rcpt-card" data-testid="receipt-plan">
       <h3>{pack ? 'Personal training' : 'Membership'}</h3>
@@ -186,7 +186,7 @@ function End({ doc }: { doc: ReceiptDoc }) {
   return (
     <footer className="rcpt-end">
       <div>
-        <p>{[doc.gymName, doc.gymAddress].filter(Boolean).join(', ')}</p>
+        <p>{gymLine(doc)}</p>
         {doc.gymPhone && <p>Phone: {doc.gymPhone}</p>}
         {/* A cancelled receipt is not valid, signed or not: it never says so, and nobody signs it. */}
         <p>{invoice || doc.voided ? kind : `${kind} Valid without a signature.`}</p>

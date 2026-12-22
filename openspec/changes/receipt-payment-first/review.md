@@ -19,3 +19,18 @@ goldfish-critic, 22 Dec 2026, on the change, the system map and the code. One ro
 | C13 | The paper would call the server for the logo again | D12 `load={false}` |
 | C14 | Print before the logo has loaded | D12 wait, at most 1.5 seconds |
 | C15 | Scenarios with no proof; collections.spec.mjs not named | tasks 1.6, 2.1 |
+
+## Round 2 and fresh code review: "Two cards" as built (goldfish-critic, 22 Dec 2026, about 20:50 IST, on 44c3c95bc)
+
+| # | Find | Fix |
+|---|---|---|
+| SERIOUS 1 | An imported plan could show a discount nobody gave (paper, WhatsApp, member's page) | `discountOf()`: 0 on an imported term; f455ReceiptPlan test |
+| A2 | The note after a sale asked for money on a plan cancelled on the same page | `saleNow()` reads the live plan and receipt; f455ReceiptPlan test |
+| B3 | WhatsApp for the last payment did not say the plan is paid in full, or paid too much | Both are said; f455ReceiptPlan test |
+| B4 | The paper's amounts did not add up with other receipts | "Paid on other receipts"; f470Receipt test |
+| B5 | An address on several lines ran together | `gymLine()`; f470Receipt test |
+| B6 | Every imported receipt said "by another method" | The date alone |
+| C7 | "1 sessions" | "1 session" |
+| C8 | The "paid above" line had no day on a later copy | "as on {day}" |
+| C9 | A number typed for a card stayed when UPI was picked | The box is emptied, in Collect payment and in a sale |
+| C10 | The proposal said "None" under Removals | Three small changes listed |

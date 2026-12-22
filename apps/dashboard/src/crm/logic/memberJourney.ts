@@ -13,7 +13,7 @@
  */
 
 import type { SellMembershipInput, SellMembershipResult } from '../data/adapter';
-import type { Gender, Member, MemberDraft, Payment, PaymentMethod } from '../types';
+import type { Gender, Member, MemberDraft, Membership, Payment, PaymentMethod } from '../types';
 import { formatDayShort, isValidDateISO, type DateISO } from './dates';
 import { firstName } from './decline';
 import { emptyMemberForm, splitE164, type MemberFormDraft } from './members';
@@ -121,6 +121,16 @@ export interface JourneyDone {
   paymentId: string | null;
   /** Step 6: the message the member gets on WhatsApp if the desk taps Send (the receipt). Null: nothing to send. */
   message: string | null;
+}
+
+/**
+ * The sale as it stands NOW. The note stays on the member's page while the desk works there: a plan or a receipt cancelled
+ * in the meantime must not be asked for or confirmed. Not in the snapshot yet: as it was saved. PURE.
+ */
+export function saleNow(sold: JourneyResult['sold'], memberships: readonly Membership[], payments: readonly Payment[]): JourneyResult['sold'] {
+  if (!sold) return sold;
+  const pay = sold.payment ? payments.find((p) => p.id === sold.payment!.id) ?? sold.payment : null;
+  return { ...sold, membership: memberships.find((m) => m.id === sold.membership.id) ?? sold.membership, payment: pay?.voided ? null : pay };
 }
 
 /**

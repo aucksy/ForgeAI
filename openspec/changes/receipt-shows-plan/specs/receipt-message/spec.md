@@ -20,7 +20,7 @@ plan apart from any other dues, as design D2-D9 say.
 
 #### Scenario: a new member's first payment (owner's case F455)
 - WHEN the desk sends the receipt of Sita's ₹1,700 for Monthly (₹1,200 plan, ₹500 joining fee) from 19 Dec 2026
-- THEN the message adds "Your plan: Monthly, 19 Dec 2026 to 18 Jan 2027." and "Plan total: ₹1,700 (₹1,200 for the plan + ₹500 joining fee)." and no due line
+- THEN the message adds "Your plan: Monthly, 19 Dec 2026 to 18 Jan 2027." and "Plan total: ₹1,700 (₹1,200 for the plan + ₹500 joining fee)." and "You have paid for this plan in full."
 
 #### Scenario: no joining fee
 - WHEN the plan has no joining fee
@@ -29,6 +29,19 @@ plan apart from any other dues, as design D2-D9 say.
 #### Scenario: a part payment on the plan
 - WHEN Sita pays ₹1,000 of ₹1,700 and owes nothing else
 - THEN the message says "₹700 is still due on this plan." and no "Other dues" line
+
+#### Scenario: the last of several payments
+- WHEN Sita pays the last ₹200 of a ₹1,200 plan
+- THEN the message says "You have paid for this plan in full."
+
+#### Scenario: two desks took too much
+- WHEN ₹1,700 was paid on a ₹1,200 plan
+- THEN the message says "₹500 was paid above the plan total. Please ask the front desk about it.", never that it is paid in full
+
+#### Scenario: a plan or receipt cancelled while the note is still on the page
+- WHEN the desk sells a plan, opens the member's page and cancels the plan there, then taps "Send receipt on WhatsApp" in the note
+- THEN the message says "This plan was cancelled." and asks for no money
+- AND when the receipt itself was cancelled, the note has no "Open receipt" and no "Send receipt on WhatsApp"
 
 #### Scenario: a part payment with older dues
 - WHEN Sita owes ₹800 from an older plan and pays ₹1,000 of a new ₹1,700 plan, at a gym with a UPI ID
@@ -40,7 +53,7 @@ plan apart from any other dues, as design D2-D9 say.
 
 #### Scenario: a resent receipt of a paid plan
 - WHEN the desk resends the receipt of a fully paid older plan, and Sita owes ₹800 on a newer one
-- THEN the message has no "still due on this plan" line and says "Other dues: ₹800."
+- THEN the message says "You have paid for this plan in full." and "Other dues: ₹800."
 
 #### Scenario: a discount
 - WHEN the plan's list price is ₹1,500 and Sita paid the agreed ₹1,200
