@@ -58,12 +58,12 @@
       "evidence": "landed by the robot: main 76f7bbf1d -> 70d09ab5c, CI run 50004467893 green (task 2.1)"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "No screen: scripts, workflows and phone-test files only, so no picture review. Fresh verify agent (not the builder) read the change against the plan: openspec/changes/archive/2026-12-18-fix-list-records/verify.md"
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "verify.md: 15 of 16 PASS. The one partial (the list did not fill by itself after a robot run) was closed by R-1077 and is live: whole run 50550751173 on main told fix-me run 50565838719, which printed '0 red row(s), 1 second-try pass(es)' and 'uat-rel-r673-b-met-typed.yaml: protected'. CI run 50004467893 green (test_fix_me 41 OK, test_qa_label 33 OK)"
     },
     "G7_delivered": {
       "done": false,

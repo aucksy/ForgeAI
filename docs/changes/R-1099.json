@@ -13,38 +13,29 @@
   "neighbour_screens": [],
   "gates": {
     "G0_family": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/new-flow-preflight/proposal.md: a new or changed test met its first run inside a shared run. Code in this release is phone-test flows and unit tests only (apps/mobile/qa, apps/mobile/test); no file a member gets"
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/new-flow-preflight/design.md"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/new-flow-preflight/review.md (goldfish-critic, findings answered)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "test_tryout_plan.py class PlannerKeys red before the change (KeyError 'flows', tasks.md); each fault lock names the old mistake it flags in its commit (13766205e, b30f926f6, 0ea4d05de, efd98a103)"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Slices on main: 79043e56d, 6f38c6369, 339638380, b6ae33455, 60c220594, 032801cb9, 13766205e, b0a707154. The preflight gate itself is not on main; it stays open work on this card"
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
-      "feel_findings": [
-        {
-          "screen": "a name from screens or neighbour_screens",
-          "what": "the finding",
-          "status": "fixed | not_a_problem | backlog (neighbour screens only)",
-          "fix": "fixed: what changed",
-          "why": "not_a_problem: why the reviewer was wrong",
-          "backlog_row": "backlog: the OWNER-INBOX row id, e.g. F376"
-        }
-      ]
+      "done": true,
+      "evidence": "No screen: scripts, workflows and phone-test files only, so no picture review. review.md of the plan",
+      "feel_findings": []
     },
     "G6_proven": {
       "done": false,

@@ -71,20 +71,20 @@
       "evidence": "openspec/changes/landing-train/review.md (goldfish-critic)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "082486518 (tests for the server-fallback allow rule) before f4df10fa1 (the fix); tasks.md names each case that is red before"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "On main as 082486518, f4df10fa1, 805b31ec6, 08a51d471, 8e63bf387, 02bcb18c8, db182f438; branch CI 50261980448, 50264946971 and 50267350840 green"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "No screen: scripts, workflows and phone-test files only, so no picture review. review.md (two goldfish-critic rounds, all answered); then a fresh review of the diff found 5 points (1 serious), fixed in 805b31ec6, 08a51d471, 8e63bf387 and 02bcb18c8 and one laptop hook (tasks.md 10.3)"
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole Android run 50267790351 on main 4d3b81cb8 green: all 10 pieces print the 'Server fallbacks' line; the one real fallback (UATR763_OLD) was allowed and its piece passed. Whole runs 50550751173 and 50550762470 green after it. No verify.md was written (task 11.1 is open): the proof is these runs and the unit tests"
     },
     "G7_delivered": {
       "done": false,

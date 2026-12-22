@@ -51,20 +51,20 @@
       "evidence": "review.md (goldfish-critic 18 Dec 2026: 2 A, 4 B, 3 C; all answered)"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "The red came first: night run 50184139090 (WRONG_TEST, fault row TF-129); the 6 flow lints green after the fix (tasks.md 1.3)"
     },
     "G4_build": {
       "done": true,
       "evidence": "landed 18 Dec 2026: main 1a9a74403 + f2fce7294 (robot run 50289590170, LANDED 61a06e9e4114); phone runs 50219834176, 50219836127"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "No screen: scripts, workflows and phone-test files only, so no picture review. goldfish-critic review.md, all findings answered"
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Task 3.2: whole runs on main after the fix, 50550751173 (default phone) and 50550762470 (owner phone), green on 19 Dec 2026: INV-e, INV-f1, INV-f1v, INV-f2 and INV-f2b ran in 2-gym-backup and the piece passed. Branch runs 50219834176 and 50219836127 green"
     },
     "G7_delivered": {
       "done": false,
