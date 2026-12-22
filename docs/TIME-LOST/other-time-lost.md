@@ -4,6 +4,17 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 22 Dec 2026 (night of 21-22 Dec, IST): nightly backup restart, one app bug, a wrong go-ahead, main chat
+- F463 backup, night 1 of the fix failed (PROCESS, SERIOUS, not a test): 21 Dec 21:31-21:32 UTC the copy ran about 72 s and
+  the live database server restarted, very likely out of memory. About 1 minute down; 4 other calls failed. Cause: about 3,000
+  unmarked robot-test gyms made the copy big, and the new 55 s limit let it run on. Stops next time: 0170 (back to 8 s), then
+  the robot gyms go (F463 section 6), then F467 marks them.
+- Red Android run 50858034600 on land/first-day-w1-panel (128.5 min, ended 21 Dec 22:28 UTC): REAL APP BUG on main, not a
+  faulty test (TF-210). "Verify later" can hit "database is locked" and then ask the setup questions. Fix 216e5f067, not
+  landed yet. The first-day panel part waits for it.
+- Wrong go-ahead (PROCESS, a few minutes, no cloud time): the testing chat allowed a re-run of that red with no fix. The
+  guard refused it. Stops next time: read why a test failed before allowing any new run.
+
 ## 22 Dec 2026: R-1112 "Previous" words land, F443/R-1112 chat
 - No phone or CI run started on 22 Dec (IST) had gone red when this was written (about 03:45 UTC). iPhone trial 50960151576 was still running.
 - An old red sorted late: iPhone trial 50658322744 of 20 Dec, fault row TF-211 (faulty test, 280.9 min; counted in `time-lost-to-faulty-tests.md`, not here). It had no row for 2 days, and I first gave a wrong cause (the app "not on the screen") from a one-line log label. The time-lost hook caught the missing row.
