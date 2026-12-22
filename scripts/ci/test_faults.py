@@ -68,7 +68,7 @@ CAUSES = {
 
 # R-1044: the nightly whole runs (nightly.yml) are qa-device.yml / qa-journeys.yml runs on main, so a red night is
 # an incident here like any other (scan prints its row ready to fill).
-GUARD_FILES = ("ci.yml", "qa-device.yml", "qa-journeys.yml", "ios-release.yml", "release-apk.yml")
+GUARD_FILES = ("ci.yml", "qa-device.yml", "qa-journeys.yml", "ios-release.yml", "release-apk.yml", "ios.yml")
 RED = ("failure", "timed_out", "startup_failure")
 SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
 
@@ -80,7 +80,7 @@ def wf_file(r):
 
 
 def guards(r):
-    """PURE. A run that guards main: a guarding workflow, on main or a v* tag; whole phone runs only. A try-out round
+    """PURE. A run that guards main: a guarding workflow, on main or a v* tag; whole phone runs only (iPhone too, 22 Dec 2026). A try-out round
     (R-1099 12a A1.9: its name starts "Try-out") is counted apart, never a guard."""
     if (r.get("display_title") or "").startswith("Try-out"):
         return False
@@ -90,6 +90,8 @@ def guards(r):
     if b != "main" and not re.match(r"^v\d", b):
         return False
     if wf_file(r) == "qa-device.yml" and "(partial " in (r.get("display_title") or ""):
+        return False
+    if wf_file(r) == "ios.yml" and (r.get("display_title") or "").startswith("iPhone trial"):
         return False
     return True
 

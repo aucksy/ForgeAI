@@ -38,3 +38,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 scripts/ci/nightly.py report --ref main
+      # 22 Dec 2026 (framework closing, fix 5): every red test run of the last 7 days that has no row in the fault log.
+      # The step (and so this run) is red until each one is explained; before, only a release looked.
+      - name: Failed tests nobody has explained
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          echo "## Failed tests nobody has explained" >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/ci/test_faults.py scan --since "$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)" | tee -a "$GITHUB_STEP_SUMMARY"
