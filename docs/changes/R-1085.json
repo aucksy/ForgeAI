@@ -1,0 +1,77 @@
+{
+  "id": "R-1085",
+  "title": "Panel server part of F396: the app-link files are served as data, so a gym link can open the installed app",
+  "lane": "full",
+  "family": "LIVE-FILE-NEVER-READ: the app-link files were never read live; plus TF-116 flow-timing",
+  "findings": [
+    "openspec/changes/gym-links-open-the-app",
+    "F396",
+    "TF-116"
+  ],
+  "approved_by": "\"Okay, so okay, I approve the F396 plan, trusting your decisions there.\" (18 Dec 2026 10:06 IST, main intake chat local_3a80703d); this panel deploy: \"the admin side of things should be live as well before 9 a.m. tomorrow. I'm going to hang the QR code in the gym for real members to start installing the app.\" (typed 22 Dec 2026 10:42 IST in chat local_55df0a6b)",
+  "status": "active",
+  "session_id": "9b9bdb96-aa96-44b8-836b-56f6f7c912e7",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/README.md",
+    "apps/dashboard/public/.well-known/assetlinks.json",
+    "deploy/panel/hosts.test.mjs",
+    "deploy/panel/wellKnown.d.ts",
+    "deploy/panel/wellKnown.js",
+    "deploy/panel/wellKnown.test.mjs",
+    "deploy/panel/worker.js",
+    "docs/changes/R-1085.json",
+    "docs/system-map/features.json",
+    "openspec/changes/gym-links-open-the-app/tasks.md"
+  ],
+  "screens": [],
+  "neighbour_screens": [
+    "Sign in to join <gym>",
+    "Check in at <gym>"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "server files only in this part; the iPhone flow edits stay on build/f396-links",
+    "parity": "verified-links",
+    "real_iphone": [
+      "task 6.6"
+    ]
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Root cause"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/gym-links-open-the-app/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/gym-links-open-the-app/review.md (18 Dec 2026)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "CI run 50332834233 (commit 73fcddf62, wellKnown.test.mjs before worker.js answers the files): Panel Worker tests failed exactly 'Android file on the app host', 'iPhone file on the old host', 'a redirect host never redirects these paths', 'HEAD answers without a body', 'the answers carry the cache and nosniff headers' (546 pass, 5 fail). iPhone lint: test_ios_flow_lint.py on commit cf4ea3bac lists 36 lines in 15 files (before 4ebab782a). Live check: live_links_check.py --skip-apple on production 18 Dec 2026 21:32 IST, 4 lines 'text/html, not application/json', exit 1 (tasks.md 2.5). Preview app (task 1.5, owner ask 19 Dec): CI run 50434655990 on a5eaefbbb green (panel tests incl. 'the Preview app opens the gym links too'; test_live_links_check.py 12 pass)."
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "On main as f9f908bc3 (land tip a04f2e196), CI 51070769938 green: wellKnown.test.mjs, hosts.test.mjs and appLink.test.mjs pass in the panel job. Panel server part only; the phone flows, scripts and workflow parts stay on build/f396-links."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "No screen changes in this part. Fresh code review of the diff (22 Dec 2026, helper, on 102a412f4): no blocker; its one launch point (a phone that installed before the deploy) is in the build note of 22 Dec in tasks.md. Earlier pictures of the app opening from https links: try-out runs 50360344805 (default) and 50360377662 (owner profile), f396-01 and f396-02."
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "CI 51070769938 on a04f2e196: the Worker answers both files as JSON on the app host, the old host and a redirect host; HEAD has no body; POST and other well-known paths are untouched; /j/ answers as before (appLink.test.mjs, linkPages.test.mjs). Before the deploy the live files answer text/html (read 22 Dec 2026 10:47 IST). The dated live reads after the deploy (tasks 6.3) and the real phones (6.5, 6.6) are G7."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

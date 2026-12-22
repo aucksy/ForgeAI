@@ -10,11 +10,13 @@
     "R-850 audit (slice 1)",
     "TF-210 (phone run 50858034600, 21 Dec 2026): app bug on main, fixed here"
   ],
-  "approved_by": "owner \"Yes, both A\" (21 Dec 2026 20:22 IST, relayed by the managing chat; proposal Gate)",
+  "approved_by": "owner \"Yes, both A\" (21 Dec 2026 20:22 IST, relayed by the managing chat; proposal Gate); the panel deploy: \"the admin side of things should be live as well before 9 a.m. tomorrow. I'm going to hang the QR code in the gym for real members to start installing the app.\" (owner, typed 22 Dec 2026 10:42 IST in chat local_55df0a6b); the live database change 0173: \"Yeah, let's raise the limit to 100.\" (owner, typed 22 Dec 2026 about 11:00 IST in chat 9b9bdb96)",
   "status": "active",
   "session_id": "9b9bdb96-aa96-44b8-836b-56f6f7c912e7",
   "dark": false,
   "file_boundary": [
+    "apps/dashboard/e2e/r1123-help-person-uat.spec.mjs",
+    "apps/dashboard/e2e/whatsnew.spec.mjs",
     "apps/dashboard/src/crm/auth/AuthProvider.tsx",
     "apps/dashboard/src/crm/logic/feedback.ts",
     "apps/dashboard/src/crm/logic/signOutClean.ts",
@@ -41,12 +43,17 @@
     "deploy/panel/selfJoin.test.mjs",
     "docs/OWNER-INBOX.md",
     "docs/changes/R-1123.json",
+    "docs/qa/live-db-changes.txt",
     "docs/qa/test-faults.jsonl",
+    "docs/release/live-db.json",
     "docs/system-map/features.json",
     "openspec/changes/first-day-fixes/design.md",
     "openspec/changes/first-day-fixes/proposal.md",
     "openspec/changes/first-day-fixes/specs/first-day/spec.md",
-    "openspec/changes/first-day-fixes/tasks.md"
+    "openspec/changes/first-day-fixes/tasks.md",
+    "supabase/migrations/0173_gym_day_limits.sql",
+    "supabase/tests/0077_self_join.sql",
+    "supabase/tests/0173_gym_day_limits.sql"
   ],
   "screens": [
     "Routine editor (new routine)",
@@ -95,8 +102,8 @@
       "feel_findings": []
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Whole Android runs 51010032162 (default phone) and 51010075600 (the owner's phone settings) on a30111aca, the 0.86.0 code: part U917 passed (TF-210: \"Verify later\" and Android Back open the app, never the setup questions) and part U1023 passed (offline join and its retry); the only red parts were two wrong tests, the app was right in both: U1014 on both phones (TF-230), repaired in d740c7b73 and green on its first try in 51014981747 (default) and 51015016569 (owner), and UAT5 on the owner phone (TF-234), whose whole part UATC passed again in 51040461602 on its first try. Build check CI 51014915871 on d740c7b73 is all green, the panel journeys 1 to 3 included; cross-role journeys 51028438209 are green. Claimed here: the TF-210 app fix. The panel parts are proven by the phoneInbound, phoneCode, selfJoin, feedback and signOutClean tests in that CI; their live check is G7."
     },
     "G7_delivered": {
       "done": false,
