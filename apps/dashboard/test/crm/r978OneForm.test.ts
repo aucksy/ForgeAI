@@ -190,7 +190,11 @@ describe('Must NOT see: the UPI ID on anything the member gets', () => {
     const staffBox = receipt.slice(receipt.lastIndexOf('className="no-print"'), receipt.indexOf('const STAFF_WORDS'));
     expect(staffBox).toContain('r995-staff-box');
     expect(staffBox).toContain('WENT_TO_WORDS.label');
-    const printed = receipt.slice(receipt.indexOf('className="print-sheet"'), receipt.lastIndexOf('className="no-print"')) + receipt.slice(receipt.indexOf('function VoidBanner'));
+    // F470: what prints is one file. It must hold the paper, or this case would pass on nothing.
+    const printed = SRC('ui/ReceiptPaper.tsx');
+    expect(printed).toContain('print-sheet');
+    expect(receipt).toContain('<ReceiptPaper doc={doc} />');
+    expect(receipt).not.toContain('print-sheet');
     expect(printed).not.toContain('upiTo');
     expect(printed).not.toContain('discountReason');
   });

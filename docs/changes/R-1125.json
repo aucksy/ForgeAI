@@ -1,10 +1,11 @@
 {
   "id": "R-1125",
-  "title": "The WhatsApp receipt names the plan, its dates and what is due on it (F455); the new receipt page is a brainstorm (F470)",
+  "title": "The WhatsApp receipt names the plan (F455); the receipt's paper is two cards, payment and membership (F470)",
   "lane": "full",
   "family": "A money message that said less than the printed receipt, and whose 'still due' was the member's whole debt (FN-L5-panel-screens-2-03)",
   "findings": [
     "openspec/changes/receipt-shows-plan",
+    "openspec/changes/receipt-payment-first",
     "F455",
     "F470",
     "R-1103 #8"
@@ -23,11 +24,19 @@
     "apps/dashboard/src/crm/ui/screens/Receipt.tsx",
     "deploy/panel/helpArticles.js",
     "apps/dashboard/test/crm/f455ReceiptPlan.test.ts",
-    "apps/dashboard/e2e/f455-receipt.spec.mjs"
+    "apps/dashboard/e2e/f455-receipt.spec.mjs",
+    "apps/dashboard/src/crm/ui/ReceiptPaper.tsx",
+    "apps/dashboard/src/crm/brand/GymLogo.tsx",
+    "apps/dashboard/src/index.css",
+    "apps/dashboard/src/crm/logic/oneForm.ts",
+    "apps/dashboard/src/crm/ui/forms/CollectPaymentSheet.tsx",
+    "apps/dashboard/test/crm/f470Receipt.test.ts",
+    "apps/dashboard/e2e/f470-receipt.spec.mjs"
   ],
   "screens": [
     "Admin panel > Receipt",
-    "Admin panel > Saved step"
+    "Admin panel > Saved step",
+    "Admin panel > Collect payment"
   ],
   "neighbour_screens": [],
   "touches": [],
@@ -41,19 +50,19 @@
   "gates": {
     "G0_family": {
       "done": true,
-      "evidence": "proposal.md Impact: the Receipt screen, the Saved step and Approve on an online payment use one message builder"
+      "evidence": "proposal.md Impact: the Receipt screen, the Saved step and Approve on an online payment use one message builder; F470: every fact of the old paper has its new place in receipt-payment-first/proposal.md (Removals table)"
     },
     "G1_design": {
       "done": true,
-      "evidence": "openspec/changes/receipt-shows-plan/design.md (D1-D9)"
+      "evidence": "openspec/changes/receipt-shows-plan/design.md (D1-D9); receipt-payment-first/design.md (D1-D12), his pick \"the 2 cards thingy\" (22 Dec 2026, 11:15 IST, typed)"
     },
     "G2_goldfish": {
       "done": true,
-      "evidence": "openspec/changes/receipt-shows-plan/review.md (goldfish-critic, 19 Dec 2026)"
+      "evidence": "openspec/changes/receipt-shows-plan/review.md (goldfish-critic, 19 Dec 2026); receipt-payment-first/review.md (goldfish-critic, 22 Dec 2026: 1 SERIOUS, 5 A, 4 B, 5 C, all fixed in the plan)"
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "apps/dashboard/test/crm/f455ReceiptPlan.test.ts (13 cases, exact text)"
+      "evidence": "apps/dashboard/test/crm/f455ReceiptPlan.test.ts (13 cases, exact text); apps/dashboard/test/crm/f470Receipt.test.ts (17 cases: the amounts, and a negative case per payment-number rule)"
     },
     "G4_build": {
       "done": false,

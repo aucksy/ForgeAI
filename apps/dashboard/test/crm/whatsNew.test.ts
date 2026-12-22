@@ -141,6 +141,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
       // R-1125 (F455): the WhatsApp receipt names the plan; goes out with the next panel deploy.
       'pending-receipt-plan',
+      // R-1125 (F470): the receipt's new layout, with the same deploy.
+      'pending-receipt-page',
       // R-1082 (1b): the desk request card waits for 0167 and the panel deploy that ships it.
       'pending-desk-asks',
       // R-1103 F452 + F453: Add member's plan price and photo step, with the same deploy.

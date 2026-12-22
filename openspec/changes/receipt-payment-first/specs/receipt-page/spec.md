@@ -13,70 +13,65 @@ The Receipt screen SHALL show one payment as a white paper that prints as it loo
 - WHEN the payment waits for the internet
 - THEN the line "Not confirmed yet" shows above the paper and "Print" is off, as today
 
-### Requirement: The paper shows the payment first (F470)
-The paper SHALL show, in this order: the gym with its logo, the receipt number and date, the amount paid, what is still due, the
-plan and its dates, how the total is made, and the small facts. NOT APPROVED: the owner rejected
-this order and look (22 Dec 2026, after 10:40 IST, main release chat): "Dude, no one showed me the reciept design. Who picked the design A? And honestly, do not like either of the design. It's still a fucking long list of items to read. It has to be more intuitive, clear separation between the payment and the membership, and important bit easier to read first and then the details." The cases below stay; the order and words wait for his yes.
+### Requirement: The paper is two cards (F470)
+The paper SHALL show, in this order: the gym with its logo and the receipt number, the payment card, the membership card, and the
+small details. The owner picked this design: "And out of the two designs, I think I like the first one, the 2 cards thingy. Just highlight the word membership also, I think. No, I think it's fine." (22 Dec 2026, 11:15 IST).
 
 #### Scenario: a part payment with a discount and a joining fee
 - WHEN Sita paid ₹2,000 by UPI on 17 Oct 2026 on a Quarterly plan of ₹4,500, discount ₹500, joining fee ₹500, with ₹1,000 paid
   on another receipt and a pay-by day of 31 Oct 2026, and the paper is opened the same day
-- THEN the big amount is ₹2,000, under it "Received from Sita Devi" and "Paid on 17 Oct 2026 by UPI. Received by Sunita Verma."
-- AND the box says "₹1,500 is still due on this plan" and "Pay the rest by Sat, 31 Oct 2026."
-- AND the sum reads Plan price ₹4,500, Discount − ₹500, Joining fee (one time) + ₹500, Plan total ₹4,500, Paid on this receipt
-  ₹2,000, Paid on other receipts ₹1,000, Still due on 17 Oct 2026 ₹1,500
+- THEN the payment card says "Payment received", ₹2,000, "17 Oct 2026, by UPI", "₹3,000 paid of ₹4,500" and "₹1,500 due by Sat, 31 Oct 2026"
+- AND the membership card says "Membership", "Quarterly", "Starts 17 Oct 2026" and "Ends 16 Jan 2027"
+- AND the details say "Plan total ₹4,500 − ₹500 discount + ₹500 joining fee = ₹4,500"
 
 #### Scenario: paid in full
 - WHEN nothing is due on the plan
-- THEN the box says "Paid in full. Nothing is due on this plan." with clear space above it
-- AND the sum ends in "Still due on {day}" ₹0
-- AND when the paper is opened on a later day the box says "Paid in full as on {day}. Nothing is due on this plan."
+- THEN the payment card says "Paid in full"
+- AND when the paper is opened on a later day it says "Paid in full as on {day}"
 
 #### Scenario: two desks took too much
 - WHEN a plan of ₹1,500 has two receipts of ₹1,000, both taken while the internet was off
-- THEN the box says "₹500 was paid above the plan total" and "Please ask the front desk about it.", never "Paid in full"
-- AND the sum ends in "Paid above the plan total" ₹500
+- THEN the payment card says "₹500 was paid above the plan total" and "Please ask the front desk about it.", never "Paid in full"
 
 #### Scenario: a due with no pay-by day
 - WHEN money is due and the sale has no pay-by day
-- THEN the box says "Please pay it at the front desk."
+- THEN the payment card says the amount due "at the front desk"
 
 #### Scenario: a receipt opened on a later day
 - WHEN the paper is opened on 5 Nov 2026 for a payment of 17 Oct 2026 and money is still due
-- THEN the box also says "This is the amount still due on 5 Nov 2026."
+- THEN the payment card also says "This is the amount still due on 5 Nov 2026."
 
 #### Scenario: a PT pack
 - WHEN the payment is for a PT pack
-- THEN the paper says "PT pack details", "PT pack name", the sessions, the trainer when named, "PT pack total" and, when paid,
-  "Nothing is due on this PT pack."
+- THEN the second card says "Personal training", the pack's name, the sessions, the trainer when named, and its dates
 
 #### Scenario: a cancelled receipt
 - WHEN the receipt was cancelled
-- THEN the paper starts with "Cancelled: this receipt does not count" and the reason, the amount is struck through, there is no
-  due box and no "Paid on this receipt" row
-- AND the lines say "Was received from {name}" and "It was entered as paid on {date} by {method}."
-- AND it never says "Valid without a signature" and never "For {gym}"
+- THEN the paper starts with "Cancelled: this receipt does not count" and the reason, the card says "Payment cancelled" and the amount is
+  struck through
+- AND it never says "Payment received", "Paid in full", what is due or "Valid without a signature"
 - AND a cancelled tax invoice says "GST on this cancelled invoice", never that the amount received includes GST
 
 #### Scenario: a cancelled plan
 - WHEN the plan was cancelled with money unpaid
-- THEN there is no due box, "Plan details" says "This plan was cancelled." and the sum ends in "Not paid (plan cancelled)"
+- THEN nothing is asked for: no due amount in the payment card, "This plan was cancelled." in the membership card, and "Not paid (plan
+  cancelled)" with the amount in the details
 
 #### Scenario: a payment with no plan
 - WHEN the payment has no plan
-- THEN the paper shows the payment, one row "Payment received" with the amount, and the small facts, with no due box and no plan
+- THEN the paper shows the payment card alone and the details, with nothing about a plan or a due
 
 #### Scenario: an imported plan
 - WHEN the plan has no name of its own
-- THEN "Plan name" says "Membership"
+- THEN the card says "Membership" and its dates, and no name is made up
 
 #### Scenario: the owner's own price
 - WHEN the sale used the owner's own price
-- THEN the sum says "Price before discount" or "Price", never "Plan price"
+- THEN the sum starts with that price and nothing on the paper says "Plan price"
 
 #### Scenario: free days added after the sale
 - WHEN 3 free days were given after the sale
-- THEN "Ends on" is the day as sold and "Extended free by 3 days (gift) to {day}" is on its own line
+- THEN "Ends" is the day as sold and "Extended free by 3 days (gift) to {day}" is on its own line
 
 #### Scenario: the discount reason
 - WHEN the sale has a discount reason
@@ -94,11 +89,37 @@ this order and look (22 Dec 2026, after 10:40 IST, main release chat): "Dude, no
 
 #### Scenario: the payment's note
 - WHEN the payment has a note
-- THEN the paper says "Note: {note}" in the small lines
+- THEN the details say "Note" and the note
 
 #### Scenario: black and white print
 - WHEN the paper is printed in black and white
-- THEN the cancelled banner, the due box and the sum read the same, because words and lines carry the meaning
+- THEN the cancelled banner, the two cards and the details read the same, because words and lines carry the meaning
+
+### Requirement: The payment number says something true, or it is not there (F470)
+The desk SHALL be asked for a payment number only when the way of paying has one, it SHALL stay optional, and the paper SHALL name it
+for the reader.
+
+#### Scenario: a renewal paid by UPI in the app
+- WHEN the desk saved a renewal the member paid by UPI in the app, so its reference is only the word "UPI"
+- THEN the paper says "by UPI" and has no "Payment reference"
+- AND a real number such as "UPI 4411 2093" still shows as "Payment reference"
+
+#### Scenario: a card payment with the last 4 digits
+- WHEN a card payment has the reference "4411"
+- THEN the paper says "Card ending 4411"
+- AND any other card reference, and 4 digits on a UPI or bank payment, still show as "Payment reference"
+
+#### Scenario: Collect payment in cash
+- WHEN the desk picks "Cash" in "Collect payment"
+- THEN there is no payment number box, and no number is saved, also when one was typed before
+- AND for UPI, card, bank or other the box shows with the same label as when a plan is sold
+
+#### Scenario: still works: Collect payment saves the money
+- WHEN the desk collects a due from "Dues" or from the member's page
+- THEN the payment is saved with its amount, way of paying and number, and the due goes down
+
+### Requirement: Everything around the paper stays (F470)
+The Receipt screen SHALL keep its buttons, its staff-only box and every way in and out of it.
 
 #### Scenario: the pages after the deploy
 - WHEN an owner opens a receipt on the live panel after the deploy
@@ -122,7 +143,7 @@ this order and look (22 Dec 2026, after 10:40 IST, main release chat): "Dude, no
 
 #### Scenario: still works: a tax invoice
 - WHEN the gym had a GSTIN at the sale
-- THEN the paper says "Tax invoice", "Total received" over the amount, the GSTIN, the place of supply, "Reverse charge: No", "GST included in the {amount}
+- THEN the paper says "Tax invoice {number}", "Total received" with the amount, the GSTIN, the place of supply, "Reverse charge: No", "GST included in the {amount}
   received · SAC 999723", the taxable value, CGST, SGST, the tax note and room to sign over "Authorised signatory"
 - AND a gym with no GSTIN sees none of these
 
@@ -136,4 +157,4 @@ this order and look (22 Dec 2026, after 10:40 IST, main release chat): "Dude, no
 
 #### Scenario: still works: the help pages
 - WHEN an owner opens the help article "See payments, dues and receipts (Money)"
-- THEN it opens as today and says what the receipt shows first
+- THEN it opens as today and says what the receipt shows
