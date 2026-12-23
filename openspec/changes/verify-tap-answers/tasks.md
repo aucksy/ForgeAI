@@ -5,12 +5,12 @@ Read design.md first. `gymFirstApi.ts` gets only the reader of 1.3 and the test 
 ## 1. Code, apps/mobile (critic review done, review.md; start only when group 2 is committed)
 
 - [x] 1.1 Test first: `test/onboarding/verifyTapAnswers.test.ts`. (a) It lists every file under `src/` that IMPORTS `startCheck`, `startVerify`, `startJoinVerify` or `startBackFind` (by the import line, so an alias or `onPress={startVerify}` cannot hide; without `findGymApi.ts` and `gymFirstApi.ts`). Each page file must import `VerifyTapButton` AND (`useWaCheck` or `useVerifyHere`); InviteScreen and WelcomeScreen draw `JoinQuiet` and must import `useVerifyHere`. (b) `waCheckTrack`: two readers of one id always agree; inactive then active; background; a new id starts new; the start value 'background'. (c) `here` for each case x front / inactive / background / after 4 s. (d) `joinAsksWhatsApp`: kept proof, other number, other gym, old proof. (e) the scroll effect of WelcomeScreen depends on the two verify branches, not on the held join. Show (a) and (e) red on today's code.
-- [ ] 1.2 `src/onboarding/waCheckTrack.ts` (new), `src/onboarding/components/WaCheckWaiting.tsx`: design D2.
+- [ ] 1.2 `src/onboarding/waCheckTrack.ts` (new), `src/onboarding/components/WaCheckWaiting.tsx`: design D2. Proof: test `verifyTapPages.test.ts` (one record for each id) and `waCheckPhase.test.ts`.
 - [x] 1.3 `src/onboarding/components/VerifyTapButton.tsx` (new), `joinAsksWhatsApp` in `gymFirstApi.ts`: design D1.
 - [x] 1.4 `src/onboarding/components/JoinQuiet.tsx`: the shared button, prop `here`, busy first, the places of the errors (D1, D4).
-- [ ] 1.5 `src/onboarding/components/WelcomeScreen.tsx`: shown step, `here`, the scroll effect (D2, D3).
-- [ ] 1.6 `src/shop/InviteScreen.tsx` (`progress` and `shownProgress`), `src/shop/VerifyMembership.tsx`: D2, D1.
-- [ ] 1.7 `src/app/find-gym.tsx`, `src/onboarding/components/WelcomePhone.tsx`, `src/components/settings/PhoneBackup.tsx`: the form shows while `form || here`, the card while `waiting && !here`, the button is busy while `busy || here` (D1, D2, D4).
+- [ ] 1.5 `src/onboarding/components/WelcomeScreen.tsx`: shown step, `here`, the scroll effect (D2, D3). Proof: test `verifyTapPages.test.ts` case (e) and the pictures of `qa/uat-verify-tap-answers.yaml`.
+- [ ] 1.6 `src/shop/InviteScreen.tsx` (`progress` and `shownProgress`), `src/shop/VerifyMembership.tsx`: D2, D1. Proof: test `verifyTapPages.test.ts` case (a) and `onboardingNight.test.ts` 200.
+- [ ] 1.7 `src/app/find-gym.tsx`, `src/onboarding/components/WelcomePhone.tsx`, `src/components/settings/PhoneBackup.tsx`: the form shows while `form || here`, the card while `waiting && !here`, the button is busy while `busy || here` (D1, D2, D4). Proof: test `verifyTapPages.test.ts` case (a) and its case for the number box.
 - [ ] 1.8 Tests that read the old source text and must follow in the same commit: `test/onboarding/r917FreshEyes.test.ts` 96-102, `onboardingNight.test.ts` 200, `oneTermsBox.test.ts` 62, `waCheckPhase.test.ts` 92 and 151. Never weaken a check: the same promise on the new text. Run one at a time: verifyTapAnswers, waCheckPhase, joinQuiet, keptProof, r1059JoinVerified, and these four.
 
 ## 2. Phone tests
@@ -20,7 +20,7 @@ Read design.md first. `gymFirstApi.ts` gets only the reader of 1.3 and the test 
 - [x] 2.3 `qa/ios-verify-tap-answers.yaml`, trial ios-f580: the same on iPhone, start as `ios-r1023-join.yaml`. Pictures `ios-r1134-NN-*.png`. `joinProof` is in every iPhone test build, so no line in TRIAL_SWITCHES and it need not run alone.
 - [x] 2.4 The red check, `qa/sub-verify-tap-judged.yaml`, called only with `JUDGE=1` (set in the part and the trial after group 1): right after the tap `join-quiet-go` is in view, "Opening WhatsApp…" is in view, `wa-check-opening` and `wa-check-waiting-open` are not.
 - [x] 2.5 Wire both as commit c34813cd9 did (`git show c34813cd9 --stat`): qa-device.yml text, run-device-qa.sh (GATE_PARTS, part_uat, part_u580, qa_runs), qa_shards.py, ios.yml (11 places), flows_to_check.py, test_ios_switches.py, test_r874_test_guards.py, test_tryout_ios.py (24 names become 25), whole-run-allowlist.json. Not land.py and not tryout_plan.py (it need not run alone).
-- [ ] 2.6 Try-out round on this code: read the pictures, write the real times into design.md.
+- [ ] 2.6 Try-out round on this code: read the pictures, write the real times into design.md. Proof: the pictures `rel-r1134-*.png` and `ios-r1134-*.png`, times in `design.md`.
 - [ ] 2.7 Old steps that change: `uat-1a-signup.yaml` 161-177 looks for `wa-check-opening` before WhatsApp and is optional, so it would pass and prove nothing: after group 1 it calls `sub-verify-tap-judged.yaml` in that place. Read `ios-r1023-join.yaml`, `ios-r917-join.yaml`, `uat-join-start-killed.yaml`, `uat-r658-wa-check.yaml` for the same.
 - [x] 2.8 The return on Android is part of the pictures of 2.2 (at once after `launchApp stopApp: false`, 0.3 s, 1 s): "Verifying your number…", never the join page or an empty page first.
 
@@ -85,8 +85,12 @@ Decisions for the pages:
 - **PhoneBackup.** `opens` turns true only after `before()` (the 18+ tick), not from `starting` alone.
 
 Repairs of the fresh review (own commits, title `R-1131: `, a unit test that is red before):
-- [ ] a. InviteScreen closes with `held.joined` and step `notOnList`: `clearJoined()`; never in step `checking`.
-- [ ] b. `askDeskAfterFind.ts` `linkNow`: on `checkMembership` read the membership once, as `onProof` does.
+- [ ] a. `src/shop/InviteScreen.tsx`: InviteScreen closes with `held.joined` and step `notOnList`: `clearJoined()`; never in step `checking`. Proof: a new test case in `test/onboarding/keptProof.test.ts`.
+- [ ] b. `askDeskAfterFind.ts` `linkNow`: on `checkMembership` read the membership once, as `onProof` does. Proof: a new case in the unit test of that file.
 - [x] c. As above.
-- [ ] d. The stops after each wait (`closed`): one pure function that runs the questions of a tap in order and stops when the page has
-  closed; JoinQuiet `join`, InviteScreen `joinVerified` and `onJoin` use it. `keptProof.test.ts` 510-522 reads the old source text.
+- [ ] d. `src/onboarding/components/JoinQuiet.tsx`, `src/shop/InviteScreen.tsx`, with a unit test: the stops after each wait (`closed`): one pure function that runs the questions of a tap in order and stops when the page has
+  closed; JoinQuiet `join`, InviteScreen `joinVerified` and `onJoin` use it. `keptProof.test.ts` 510-522 reads the old source text. Proof: a unit test of the function, red before.
+
+## Open from build
+
+No open question. A builder writes a new one here as a line that starts with "- ", and stops.

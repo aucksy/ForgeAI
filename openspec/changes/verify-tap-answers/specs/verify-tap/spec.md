@@ -74,3 +74,25 @@ SHALL keep the page and its scroll place until the app has left or 4 seconds pas
 #### Scenario: Terms not ticked
 - **WHEN** she taps the button without the 18+ tick
 - **THEN** the words about the tick show above the button and nothing is sent
+
+### Requirement: The journeys next to the button stay as they are
+
+#### Scenario: still works: join from the welcome and from a gym link
+- **WHEN** she joins from the welcome, the welcome back page or a gym link in the set-up app
+- **THEN** the same steps, words and result come as before, and the desk gets the same as today
+
+#### Scenario: still works: switch gym and verify from the Gym tab
+- **WHEN** she switches the gym, or taps the card on the Gym tab
+- **THEN** the verify page opens at its title, and "Verify later" never joins
+
+#### Scenario: still works: Find my gym with a scan or a code
+- **WHEN** she scans the gym's QR or types a gym code on Find my gym
+- **THEN** the join page of that gym opens as before
+
+#### Scenario: still works: sign in and backup with the phone number
+- **WHEN** she signs in with her phone number, or turns the backup with the number on in Settings
+- **THEN** the number is verified as before, and the account's own spinner keeps its usual words
+
+#### Scenario: still works: the return and the 4 second card
+- **WHEN** she comes back from WhatsApp, or WhatsApp does not open within 4 seconds
+- **THEN** "Verifying your number…" shows at once, or "Open WhatsApp" shows
