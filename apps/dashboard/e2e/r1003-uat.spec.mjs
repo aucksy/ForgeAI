@@ -111,7 +111,7 @@ test('R-1224 pictures: "MettleUp opened the records" in the bell, then Opened in
 
   await card.getByTestId('bell-verb').tap();
   await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('#/feedback');
-  await expect(page.getByRole('heading', { name: 'MettleUp access' })).toBeVisible();
+  await see(page.getByRole('heading', { name: 'MettleUp access' }));
   await expect(bell).toHaveAttribute('aria-label', 'Notifications, 1 waiting for you', { timeout: 15_000 });
 
   // After a reload the server's own answer decides: still in History, still Opened, still out of the number.
