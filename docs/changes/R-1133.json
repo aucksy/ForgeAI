@@ -13,7 +13,11 @@
   "status": "active",
   "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
   "dark": false,
-  "file_boundary": [],
+  "file_boundary": [
+    "apps/mobile/src/app/routines/[id].tsx",
+    "apps/mobile/src/tracker/lib/routineNew.ts",
+    "apps/mobile/test/tracker/routineNew.test.ts"
+  ],
   "screens": [
     "Edit routine",
     "Workout"

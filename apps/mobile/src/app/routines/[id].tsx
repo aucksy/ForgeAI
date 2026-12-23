@@ -58,6 +58,17 @@ import { getTrackerExercisesByIds } from '@/tracker/db/exerciseInfo';
 import { getExerciseRestSecs } from '@/tracker/db/exercisePrefs';
 import { hasReps, type LogType } from '@/tracker/engine/logTypes';
 import { routineUsualRest } from '@/tracker/lib/restButton';
+import {
+  forgetNewRoutine,
+  isNewRoutine,
+  keepFailed,
+  looksNew,
+  markNewRoutine,
+  retryWrites,
+  rowKeys,
+  saveNewRoutine,
+  trackSave,
+} from '@/tracker/lib/routineNew';
 import { alternativesFor, type Alternative } from '@/tracker/plans/builder';
 import { ROUTINE_NAME_MAX } from '@/tracker/plans/routineFile';
 import {
@@ -114,8 +125,8 @@ export default function RoutineEditorScreen() {
   const [moveTo, setMoveTo] = useState<Folder[] | null>(null);
   const [sharing, setSharing] = useState(false);
   const [swapping, setSwapping] = useState<{ peId: string; name: string; options: Alternative[] } | null>(null);
-  /** RP-15: the last change that could not be saved (still on screen), and its retry. */
-  const [saveError, setSaveError] = useState<{ retry: () => void } | null>(null);
+  /** RP-15: a change could not be saved (it is still on screen, with Try again). */
+  const [saveError, setSaveError] = useState(false);
   /** RP-08: Duplicate asks where the copy goes. */
   const [dupTo, setDupTo] = useState<Folder[] | null>(null);
   /** RP-19: the exercise whose rest in this routine is being picked. */
@@ -130,6 +141,16 @@ export default function RoutineEditorScreen() {
   });
   /** Notes being typed, by routine row (saved when the field is left). */
   const [notes, setNotes] = useState<Record<string, string>>({});
+  /** F420: a routine just made by "New routine" shows "Save routine" first (routineNew.ts). */
+  const [isNew, setIsNew] = useState(false);
+  const [savingNew, setSavingNew] = useState(false);
+  /** F420: the saves still running ("Save routine" waits for them). */
+  const pendingSaves = useRef(new Set<Promise<void>>());
+  /** R-1133: every change that is not saved, by its key (routineNew.ts). Empty = all saved. */
+  const failedKeys = useRef(new Set<string>());
+  /** R-1133: the routine as the page shows it now; "Try again" saves these values. */
+  const routineRef = useRef<RoutineFull | null>(null);
+  routineRef.current = routine;
   // Seed the name field once per routine id — refocus (e.g. returning from
   // Add-exercise) must NOT clobber an in-progress, not-yet-committed rename.
   // Keyed by id so a duplicate (router.replace to a new id) reseeds correctly.
@@ -141,11 +162,16 @@ export default function RoutineEditorScreen() {
       getRoutine(id)
         .then((r) => {
           if (!alive) return;
-          setRoutine(r);
+          const shown = r && keepFailed(r, routineRef.current, failedKeys.current);
+          routineRef.current = shown;
+          setRoutine(shown);
           if (r && seededId.current !== r.id) {
             setName(r.name);
             seededId.current = r.id;
           }
+          // F420: the mark survives going to "Add exercise" and back (same app run).
+          if (r && looksNew(r)) markNewRoutine(r.id);
+          setIsNew(r ? isNewRoutine(r.id) : false);
           setLoading(false);
           setLoadFailed(false);
           if (r) {
@@ -210,10 +236,33 @@ export default function RoutineEditorScreen() {
     void useRestTimer.getState().loadDefault().catch(() => undefined);
   }, []);
 
-  /** RP-15: run a save; a failure says so and keeps the change on screen, with Try again. */
-  const save = (job: () => Promise<void>): void => {
-    setSaveError(null);
-    job().catch(() => setSaveError({ retry: () => save(job) }));
+  /** Changes the routine on the page, always from its latest state (C3-23), so two quick changes never undo each other. */
+  const changeRoutine = (next: (cur: RoutineFull) => RoutineFull): void => {
+    setRoutine((cur) => {
+      const now = cur && next(cur);
+      routineRef.current = now;
+      return now;
+    });
+  };
+
+  /**
+   * RP-15: run a save; a failure says so and keeps the change on screen, with Try again. R-1133: the line stays until
+   * every failed change is saved, so a later save that works never hides an earlier one that did not.
+   */
+  const save = (keys: string[], job: () => Promise<void>): void => {
+    const run = trackSave(failedKeys.current, keys, job).then(() => setSaveError(failedKeys.current.size > 0));
+    pendingSaves.current.add(run);
+    void run.finally(() => pendingSaves.current.delete(run));
+  };
+
+  /** R-1133: Try again saves every failed change with the value on the page now, never the older one that failed. */
+  const retrySaves = (): void => {
+    const shown = routineRef.current;
+    if (!shown) return;
+    for (const w of retryWrites(failedKeys.current, shown)) {
+      save(w.keys, () => (w.rowId === null ? updateRoutine(shown.id, w.patch) : updateRoutineExercise(w.rowId, w.patch)));
+    }
+    setSaveError(failedKeys.current.size > 0);
   };
 
   // RP-24: a rename still in the field is saved however the editor is left (back gesture,
@@ -225,6 +274,8 @@ export default function RoutineEditorScreen() {
       const { typed, saved } = pendingName.current;
       const trimmed = typed.trim();
       if (id && saved != null && trimmed && trimmed !== saved) void updateRoutine(id, { name: trimmed }).catch(() => undefined);
+      // F420: every way out (Back, swipe-back, Android Back, Start) forgets the "new" mark; each change is saved.
+      if (id) forgetNewRoutine(id);
     },
     [id],
   );
@@ -247,22 +298,50 @@ export default function RoutineEditorScreen() {
   const commitName = (): void => {
     const trimmed = name.trim() || 'Routine';
     if (routine && trimmed !== routine.name) {
-      setRoutine({ ...routine, name: trimmed });
-      save(() => updateRoutine(id, { name: trimmed }));
+      changeRoutine((cur) => ({ ...cur, name: trimmed }));
+      save(['name'], () => updateRoutine(id, { name: trimmed }));
     }
     if (trimmed !== name) setName(trimmed);
   };
 
+  /** A typed note is saved when its field is left, and by "Save routine" (F420). */
+  const commitNote = (peId: string): void => {
+    const pe = routine?.exercises.find((x) => x.id === peId);
+    const typed = notes[peId];
+    if (!pe || typed == null || typed.trim() === (pe.note ?? '')) return;
+    patchExercise(peId, { note: typed.trim() || null });
+  };
+
+  /** F420: "Save routine" finishes the open edits, waits for the saves, and goes back to the Workout tab. */
+  const onSaveNew = async (): Promise<void> => {
+    if (savingNew) return;
+    setSavingNew(true);
+    try {
+      const outcome = await saveNewRoutine({
+        commitNotes: () => Object.keys(notes).forEach(commitNote),
+        commitName,
+        pending: () => [...pendingSaves.current],
+        failed: () => failedKeys.current.size > 0,
+        leave: () => {
+          forgetNewRoutine(id);
+          goBack(router, '/workout');
+        },
+      });
+      if (outcome === 'stayed') setSavingNew(false);
+    } catch {
+      setSavingNew(false);
+    }
+  };
+
   const onDayType = (dayType: DayType): void => {
     if (!routine || dayType === routine.dayType) return;
-    setRoutine({ ...routine, dayType });
-    save(() => updateRoutine(id, { dayType }));
+    changeRoutine((cur) => ({ ...cur, dayType }));
+    save(['dayType'], () => updateRoutine(id, { dayType }));
   };
 
   const patchExercise = (peId: string, patch: RoutineExercisePatch): void => {
     if (!routine) return;
-    // C3-23: built from the LATEST state, so two quick changes never undo each other.
-    setRoutine((cur) => cur && {
+    changeRoutine((cur) => ({
       ...cur,
       exercises: cur.exercises.map((pe) => {
         if (pe.id !== peId) return pe;
@@ -279,8 +358,8 @@ export default function RoutineEditorScreen() {
         if (patch.note !== undefined) next.note = patch.note;
         return next;
       }),
-    });
-    save(() => updateRoutineExercise(peId, patch));
+    }));
+    save(rowKeys(peId, patch), () => updateRoutineExercise(peId, patch));
   };
 
   /** RP-23: no caps, but an unusual number is asked about once. */
@@ -310,13 +389,13 @@ export default function RoutineEditorScreen() {
     }
     const used = routine.exercises.map((x) => x.supersetGroup ?? 0);
     const group = pe.supersetGroup ?? next.supersetGroup ?? Math.max(0, ...used) + 1;
-    setRoutine({
-      ...routine,
-      exercises: routine.exercises.map((x) => (x.id === pe.id || x.id === next.id ? { ...x, supersetGroup: group } : x)),
-    });
-    save(async () => {
-      await updateRoutineExercise(pe.id, { supersetGroup: group });
-      await updateRoutineExercise(next.id, { supersetGroup: group });
+    changeRoutine((cur) => ({
+      ...cur,
+      exercises: cur.exercises.map((x) => (x.id === pe.id || x.id === next.id ? { ...x, supersetGroup: group } : x)),
+    }));
+    // Both writes join the queue at once, so no later change to one of the two rows can come in between them.
+    save([...rowKeys(pe.id, { supersetGroup: group }), ...rowKeys(next.id, { supersetGroup: group })], async () => {
+      await Promise.all([updateRoutineExercise(pe.id, { supersetGroup: group }), updateRoutineExercise(next.id, { supersetGroup: group })]);
     });
   };
 
@@ -325,7 +404,7 @@ export default function RoutineEditorScreen() {
       if (!ok || !routine) return;
       // RP-15: removed from the screen only once it is removed for real.
       removeRoutineExercise(peId)
-        .then(() => setRoutine((r) => (r ? { ...r, exercises: r.exercises.filter((pe) => pe.id !== peId) } : r)))
+        .then(() => changeRoutine((r) => ({ ...r, exercises: r.exercises.filter((pe) => pe.id !== peId) })))
         .catch(() => void tell('Could not remove', `${exName} is still in the routine. Please try again.`));
     });
   };
@@ -518,7 +597,7 @@ export default function RoutineEditorScreen() {
           {saveError ? (
             <View style={{ gap: space.sm }}>
               <InlineError message="Couldn't save your last change. It is still shown here." />
-              <GhostButton label="Try again" onPress={saveError.retry} />
+              <GhostButton label="Try again" onPress={retrySaves} />
             </View>
           ) : null}
 
@@ -734,11 +813,7 @@ export default function RoutineEditorScreen() {
                   <TextInput
                     value={notes[pe.id] ?? pe.note ?? ''}
                     onChangeText={(t) => setNotes((n) => ({ ...n, [pe.id]: t }))}
-                    onBlur={() => {
-                      const typed = notes[pe.id];
-                      if (typed == null || typed.trim() === (pe.note ?? '')) return;
-                      patchExercise(pe.id, { note: typed.trim() || null });
-                    }}
+                    onBlur={() => commitNote(pe.id)}
                     placeholder="Note (optional)"
                     placeholderTextColor={color.inkFaint}
                     accessibilityLabel={`Note for ${pe.exercise.name}`}
@@ -772,13 +847,34 @@ export default function RoutineEditorScreen() {
           />
 
           <View style={{ gap: space.md, marginTop: space.sm }}>
-            <PrimaryButton
-              label="Start routine"
-              icon="dumbbell"
-              disabled={routine.exercises.length === 0}
-              onPress={() => void onStart()}
-              testID="routines-start-routine"
-            />
+            {isNew ? (
+              <>
+                {/* F420: a new routine is saved first; Start is the second choice. */}
+                <PrimaryButton
+                  label="Save routine"
+                  icon="check"
+                  loading={savingNew}
+                  disabled={routine.exercises.length === 0}
+                  onPress={() => void onSaveNew()}
+                  testID="routines-save-routine"
+                />
+                <GhostButton
+                  label="Start routine"
+                  icon="dumbbell"
+                  disabled={routine.exercises.length === 0}
+                  onPress={() => void onStart()}
+                  testID="routines-start-routine"
+                />
+              </>
+            ) : (
+              <PrimaryButton
+                label="Start routine"
+                icon="dumbbell"
+                disabled={routine.exercises.length === 0}
+                onPress={() => void onStart()}
+                testID="routines-start-routine"
+              />
+            )}
             <InlineError message={startError} />
           </View>
           <BubbleRoom />
