@@ -51,6 +51,12 @@
     "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/LinkTypesTests.swift",
     "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/OutboxTests.swift",
     "apps/mobile/modules/forge-rest/ios/Link/Tests/WatchLinkTests/RowsAheadTests.swift",
+    "apps/mobile/src/tracker/services/appleWatch/linkTypes.ts",
+    "apps/mobile/src/tracker/services/appleWatch/phoneState.ts",
+    "apps/mobile/src/tracker/services/appleWatch/rowsAhead.ts",
+    "apps/mobile/src/tracker/services/appleWatch/watchSetOutcome.ts",
+    "apps/mobile/test/tracker/appleWatch/phoneState.test.ts",
+    "apps/mobile/test/tracker/appleWatch/watchSetOutcome.test.ts",
     "docs/changes/R-1166.json",
     "openspec/changes/apple-watch-foundation/tasks.md"
   ],
