@@ -10,13 +10,13 @@
 //    no button to change it;
 //  - Ravi (his number is on an old record): the old-record line and "Open record", no "Add as member";
 //  - Neha again: "Close as not a member" asks first, then declines the request.
-// And the bell: a desk_ask alert's "See request" opens Today at the section.
+// And the bell: a desk_ask alert's "See request" opens Today at the person, and a clean request's Add member form (F478).
 // Pictures go to e2e/.results/uat/r1082-*.png (CI keeps them as "dashboard-uat-pictures").
 import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, TODAY, addMember, addPlan, expectFitsPhone, installAlertInbox, openApp, see, sell, sheet, startOnlineGym } from './support.mjs';
+import { NOW, TODAY, addMember, addPlan, deskSaves, expectFitsPhone, installAlertInbox, openApp, see, sell, sheet, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -191,7 +191,7 @@ test.describe('Members not on your list', () => {
     await shot(page, '5-after');
   });
 
-  test('R-1097 1b bell: "See request" on a desk request opens Today at Members not on your list', async ({ page }) => {
+  test('R-1097 1b bell: "See request" on a clean desk request opens Today and his Add member form, and saves nothing', async ({ page }) => {
     const server = await openApp(page);
     const box = installAlertInbox(server);
     box.on = true;
@@ -203,7 +203,7 @@ test.describe('Members not on your list', () => {
       id: 'da1',
       kind: 'desk_ask',
       ref: 'ask-mohan',
-      line: 'Mohan says they are a member, but their number is not on your list. Open "Today" to see the request.',
+      line: 'Mohan asked your gym to add them as a member. Their phone number is not on your list. You can add them or close the request.',
       route: '/',
       at,
     });
@@ -223,13 +223,24 @@ test.describe('Members not on your list', () => {
     await see(alert);
     await expect(alert.getByTestId('bell-verb')).toHaveText('See request');
     await shot(page, '6-bell');
+    const pushes = deskSaves(server);
     await alert.getByTestId('bell-verb').tap();
     await expect(panel).toBeHidden();
+    // F478 (join-answer-fixes): nobody else has his name or number, so his Add member form opens, filled in.
+    const add = sheet(page, 'Add member');
+    await see(add);
+    await expect(add.getByLabel('Mobile number')).toHaveValue(/98765\s?43211/);
     await expect(page.locator('#needs-desk-asks')).toBeInViewport({ timeout: 8_000 }); // in-view: the tap lands here
     await expect(page.getByTestId('desk-ask-card')).toContainText('Mohan Das');
     // R-1124: at his own row, with the ring.
     await expect(page.locator('[data-request-row="ask-mohan"]')).toHaveAttribute('data-found-ring', '');
     await shot(page, '7-bell-lands');
+    // Opening saved nothing: he still waits after the form is closed.
+    await add.getByTestId('member-form-close').tap();
+    await expect(add).toBeHidden();
+    await expect(page.getByTestId('desk-ask-card')).toContainText('Mohan Das');
+    expect(deskSaves(server)).toBe(pushes);
+    expect(enquiryOf(server, 'ask-mohan').status).toBe('open');
   });
 });
 

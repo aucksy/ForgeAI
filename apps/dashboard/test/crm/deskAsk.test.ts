@@ -302,7 +302,7 @@ describe('the card on Today (source text)', () => {
     const desk = today.indexOf('<div id="needs-desk-asks">');
     expect(joined).toBeGreaterThan(0);
     expect(desk).toBeGreaterThan(joined);
-    expect(today.indexOf('<DeskAskCard />')).toBeGreaterThan(desk);
+    expect(today.indexOf('<DeskAskCard open={deskToOpen} />')).toBeGreaterThan(desk);
   });
   it('is hidden when nobody waits, and has its test names', () => {
     // Review fix: hidden once the last row has gone, even with a "Someone else already handled" line or an error,

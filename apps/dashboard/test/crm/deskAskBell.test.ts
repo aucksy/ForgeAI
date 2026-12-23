@@ -2,7 +2,8 @@
  * R-1097 change 1b (desk-adds-missing-member), tasks 3.3 and 3.5 (design E15, E28): the desk request in the bell,
  * "Needs you" and the demo gym. A member in the app says they are a member, but their number is not on the gym's list;
  * the server writes an enquiry with a `deskAsk` block and one urgent 'desk_ask' alert (audience 'all') with the line
- * "{first} says they are a member, but their number is not on your list. Open "Today" to see the request.".
+ * "{name} asked your gym to add them as a member. Their phone number is not on your list. You can add them or close
+ * the request." (F479, 0175; alerts sent before it say "says they are a member ... Open "Today" to see the request.").
  * Build answer D: no render tests; the pure rules are tested here, the wiring by its source text.
  */
 import { readFileSync } from 'node:fs';
@@ -23,8 +24,11 @@ import type { DateISO } from '../../src/crm/logic/dates';
 const T = Date.UTC(2026, 11, 18, 4, 30, 0); // the alert's server time
 const SEEN = 1_000_000; // this browser's clock when it first had the alert
 const MIN = 60_000;
-const LINE = 'Simran says they are a member, but their number is not on your list. Open "Today" to see the request.';
-const OLD_LINE = 'Simran says they are a member. Their number is on an old record. Open "Today" to see the request.';
+const LINE = 'Simran asked your gym to add them as a member. Their phone number is not on your list. You can add them or close the request.';
+const OLD_LINE = 'Simran asked your gym to add them as a member. Their phone number is on an old record. You can update the record or close the request.';
+// F479: the two texts before 0175; alerts already sent keep them.
+const LINE_BEFORE = 'Simran says they are a member, but their number is not on your list. Open "Today" to see the request.';
+const OLD_LINE_BEFORE = 'Simran says they are a member. Their number is on an old record. Open "Today" to see the request.';
 
 // The fixed-dates guard (TF-097): alertInbox.ts reads the real clock, so this test sets it to the alert's day.
 beforeAll(() => {
@@ -99,11 +103,11 @@ describe('3.3 the desk_ask alert kind', () => {
     expect(alertPerson({ kind: 'desk_ask', line: OLD_LINE })).toBe('Simran');
     const done = { kind: 'desk_ask' as const, needs: 'action' as const, done: true, at: T };
     expect(historyLine({ ...done, doneHow: 'joined' }, LINE)).toEqual({
-      line: 'Simran says they are a member, but their number is not on your list.',
+      line: 'Simran asked your gym to add them as a member. Their phone number is not on your list.',
       outcome: HISTORY_OUTCOMES.joinedUnknown,
     });
     expect(historyLine({ ...done, doneHow: 'not_interested' }, OLD_LINE)).toEqual({
-      line: 'Simran says they are a member. Their number is on an old record.',
+      line: 'Simran asked your gym to add them as a member. Their phone number is on an old record.',
       outcome: 'The desk could not find their membership.',
     });
     // An online join closed the same way still says what it always said.
@@ -111,6 +115,27 @@ describe('3.3 the desk_ask alert kind', () => {
       HISTORY_OUTCOMES.notInterested,
     );
     expect(HINGLISH[HISTORY_OUTCOMES.deskNotMember]).toBeTruthy();
+  });
+});
+
+describe('F479 the words of the alert', () => {
+  it('still works: an alert sent before the new words keeps its person, and History drops its old order', () => {
+    const done = { kind: 'desk_ask' as const, needs: 'action' as const, done: true, at: T };
+    for (const before of [LINE_BEFORE, OLD_LINE_BEFORE]) {
+      expect(alertPerson({ kind: 'desk_ask', line: before })).toBe('Simran');
+      expect(cardRoute({ ...alert({ line: before }), done: true }, '/')).toBe(enquiriesFindPath('Simran'));
+    }
+    expect(historyLine({ ...done, doneHow: 'joined' }, LINE_BEFORE).line).toBe('Simran says they are a member, but their number is not on your list.');
+    expect(historyLine({ ...done, doneHow: 'not_interested' }, OLD_LINE_BEFORE).line).toBe('Simran says they are a member. Their number is on an old record.');
+  });
+
+  it('a name in two words is read whole; no name is nobody', () => {
+    expect(alertPerson({ kind: 'desk_ask', line: LINE.replace('Simran', 'Sita Devi') })).toBe('Sita Devi');
+    expect(alertPerson({ kind: 'desk_ask', line: LINE.replace('Simran', 'A member') })).toBeNull();
+  });
+
+  it('no new line sends the desk to "Today"', () => {
+    for (const w of [LINE, OLD_LINE, arrivalLine([{ kind: 'desk-ask', id: 'ask-1' }])]) expect(w).not.toMatch(/\bToday\b/);
   });
 });
 
@@ -183,7 +208,7 @@ describe('3.3 "Needs you" counts open desk requests', () => {
 
   it('a line that opens Today at the section, singular and plural', () => {
     const one = needsLines(needsItems({ planRequests: [], phoneLinks: [], shopOrders: [], deskAsks: ['ask-1'] }));
-    expect(one).toEqual([{ kind: 'desk-ask', count: 1, text: '1 member not on your list asked to be added', to: '#needs-desk-asks' }]);
+    expect(one).toEqual([{ kind: 'desk-ask', count: 1, text: '1 member not on your list asked to be added', to: '#needs-desk-asks', one: 'ask-1' }]);
     const two = needsLines(needsItems({ planRequests: [], phoneLinks: ['l1'], shopOrders: [], deskAsks: ['ask-1', 'ask-2'] }));
     expect(two.map((l) => l.kind)).toEqual(['phone-link', 'desk-ask']);
     expect(two[1].text).toBe('2 members not on your list asked to be added');
@@ -192,7 +217,7 @@ describe('3.3 "Needs you" counts open desk requests', () => {
 
   it('a new request rings with its own words', () => {
     expect(arrivalLine([{ kind: 'desk-ask', id: 'ask-1' }])).toBe(
-      'Someone says they are your member, but their number is not on your list. Open Today to see the request.',
+      'Someone asked your gym to add them as a member. Their phone number is not on your list. You can add them or close the request.',
     );
   });
 

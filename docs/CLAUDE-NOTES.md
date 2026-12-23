@@ -7,6 +7,40 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## R-1260. His 12 notes before he went to sleep - 23 Dec 2026, 22:39 IST
+
+Typed in the main manager chat (a7b63c0c). His words, whole:
+
+> Few other items that you can put into the build pipeline. There is no view receipt option, so there is a receipt fix that was planned or already done, I'm not sure. But in the admin panel, in the money tab, they can cancel a receipt, but there is no way to view the receipt, right? Similarly, for the admin users to send the receipt, we were sending just text, but now we changed the plan to send them a link to click and then view the receipt, which they can probably download for safekeeping, which was the plan already, I guess. So that's one.
+>
+> I'm thinking even for add me to the list journey, there should be a screen for them to capture their image, which can be then saved in the database. We can show them a convincing message. Please share your picture for our record or something like that. And then we can use the same module we have, which lets them take a photograph or use it from the gallery. But it's just that their face picture should be clear and recent. This is for record keeping and identification.
+>
+> Yeah, there is this another little problem with onboarding journey. On this screen where someone clicks on verify with WhatsApp, where we have terms and conditions also. So when the user taps on verify with WhatsApp, the screen scrolls to the top and does not really tell the user what's going on. And then after a few seconds, the WhatsApp suddenly opens, or that screen briefly comes, which has a button that says open WhatsApp. So here we need a bit of polish. I just want that do not break what's already working. Okay, so just please fix it accurately and test it properly.
+>
+> There's one item you can put in backlog. It's not a high priority. When user shares their workout or anything to the social media, we have a toggle for them to be able to remove the gym name. That option gotta go because it's the gym that is paying us and not the members, and the gym is paying for their app usage too. So this toggle gotta go, but it can go later.
+>
+> Okay, there's a watch app issue that I forgot to report, so now it's gotta be fixed in Android watch I mean, and then also the iPhone watch app. So if that's not built, then this needs to be taken care of. So the issue is that and I'm not sure if this is the cause, but this is the cause according to me, if the app or the logic that we have increased the weight in the suggested weight range, then the watch app stopped giving me the option to select the weight and rep. It just started giving me the value of the next set that I should do and just an arrow button, which then takes you to the screen where I can actually change the weight and reps. This issue happened before also. I don't remember why. This can also go into the backlog. and prioritized accordingly with the criteria that we have already.
+>
+> This is a edge case scenario. May not be that edge case. People do this. So we have to consider if users may have two different WhatsApp accounts or two different WhatsApp apps altogether. So I do not know how we will deal with this. You can backlog this and prioritize it according to the criteria we have.
+>
+> I want you to review the admin side of the onboarding journey. I think it's not polished today. So both become a member journey or add me to the list journey, or in fact, any journey that ends with admin user action. So any journey that ends with admin user having to action it, we already built a system where the action button will be visible in the notification bar. But after they tap the action button, the journey is not very refined. So I want the onboarding side of these things to be prioritized, and rest can be planned, but can be prioritized as the less likely scenarios. I mean, you can have an agent analyze all these journeys that ends with a required action by the admin user, and then we can prioritize basis which ones are most likely. But the onboarding ones, which is the become a member or add me to the list journey, should be prioritized.
+>
+> There was this issue that I feel you may have already fixed, but there was an inconsistency on when I was receiving notification on my phone for the admin app and when was it sent to the desktop app, and then tapping the notification on the phone did not really take me to the desired place, but just on the today section. So do check that when you're rebuilding the admin side of the action journeys.
+>
+> Okay, this is also another issue that we have not fixed. We send a notification to the admin panel that a user has joined the app. I wonder we do that as soon as someone completes the WhatsApp verification, or maybe it's done when someone signs in using Google. But then if they end up doing the become a member or add me to the list journey, then we send another notification. So I feel like we should send them only one notification - Ideally, we should wait because the user will end up doing either become a member journey or add me to the list journey. And if they skip that and they choose not to do it, then we can send the first notification. So, and there can be edge case scenario here that our framework hopefully can find. So this needs to be fixed also as part of the onboarding journey. And as the rule goes, everything onboarding related goes first, but this actually is not that high of a priority. So yeah.
+>
+> Hey, I think a few days ago when I was testing the app, there was a scenario on the today section of the admin app where there was a card that just kept sitting there about a user who joined in the app or did some action. I'm not sure what was that. And there was no way to remove it. It was just sitting there. I need you to look into these kind of scenarios and see if something is just not polished enough there. And if it's just a polish issue, then we can backlog it. Or if this is a different kind of bigger user experience issue, we can probably prioritize it according to our criteria.
+>
+> On the admin panel in the right bottom corner above the AI assistant button, I want you to put the invite and QR code poster button, because that will be used a lot of the times, and to go again and again in the today section to get it is just a pain. So I'm not sure how that will be done on the phone, but on the desktop it will be easy. There's a lot of space on the right hand side. This is a high priority item because I also need it every day for testing, but not above the onboarding fixes. And yes, this will be applicable to all the admin panels, not just the test gem.
+>
+> This is just an idea to be backlogged. Bring a friend functionality should have some reward of some extra days they get in their plan, which can be enabled from admin panel.
+>
+>
+> Okay, now I'm going to sleep.
+
+What I did: tracker rows F580 to F592. Order (his rule: most likely first, onboarding first): F580, F581 + F582, F583, F584 (new screen, pictures first); then F585 (watch), F586, F587 with F484, F588; later F592, F590, F589. F591 is live since F147.
+He also said that night: the main manager takes all build decisions while he sleeps; a build that can wait, waits for him.
+
 ## Admin Panel and HQ lane (sub-manager chat 11d67284): state, 23 Dec 2026, 22:50 IST
 
 Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
@@ -54,7 +88,18 @@ Full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-admin.md; the orders of
 - The 3 plans are in worktree wt-watch-plan, not committed. The 11 watch items of FIX-QUEUE.md, by reading only: 219 fixed, 54 fixed in code (needs one watch picture), 56 / 218 / 271 partly, 53 / 55 / 57 / 58 / 59 / 220 open.
 - Next: pictures to him; fix the critic's finds; commit the plans to main; build batch 1 in a fresh worktree; Apple Watch slice 0; critic for F378 after his pick; F353 plan last.
 
-## Mobile Apps lane (sub-manager chat ad838a12): state, 23 Dec 2026, 20:48 IST (newest; full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md, laptop only)
+## Mobile Apps lane (sub-manager chat ad838a12): state, 23 Dec 2026, 22:49 IST (newest; full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md updates 22 to 29, laptop only)
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Nothing of this lane is on main yet. Night rule: Aakash sleeps, the main manager decides builds; a release, money, a removal and live steps wait for Aakash.
+- "Previous" words (R-1112): lab run 51352721241, 25 good, 11 run, no red. Then a look at the pictures, then land.
+- Join part A (R-1131): lab run 51371648266 was stopped twice for live fixes (no fault). Start again with "gh run rerun 51371648266 --failed" when "Previous" has under 5 jobs left. Its 9 good jobs and the built apps are kept.
+- Night landing: branch land/night-apps, 4e63f1bca, folder wt-mobile-night, NOT pushed: main + join part A + "Previous" + watch batch 1 (8c60fade3). Push only when join part A is green; one FULL phone round; goal on main before 07:00. 4daf25208 comes in when the WhatsApp alarm is on main. wear-build.yml by hand once.
+- Preview build on 24 Dec: a fresh helper proves it with pictures, then the link and at most 5 things to try before 09:45. At 09:15 the morning list in STATE-mobile.md.
+- Join group B (R-1131): folder wt-mobile-join-b, head 7d87016fd: 4.1 to 4.4 and all 7 review points built; a helper writes the phone tests 5.1 and the help text 5.2. Then a fresh review of 2b26417e5..HEAD, main in, CI.
+- Save routine (R-1133): da5057ac2 ready, not pushed. First-day wave 2: da5d6236b ready, not pushed. Saved workout (R-1132): d775355cd, flows not written. Pushes go one chat at a time (Websites, Admin, Watch, Mobile).
+- His new notes of 23 Dec 22:39 (main code after join part A): F580 "Verify with WhatsApp" must show at once what happens (pictures of today first, root cause first, built on group B); F584 photo step in "Add me to the list" (new screen: real pictures for his yes; a member can skip); F590 two WhatsApps; F589 the gym name switch in Share goes away (his order is the yes).
+
+## Mobile Apps lane (sub-manager chat ad838a12): state, 23 Dec 2026, 20:48 IST (older; full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md, laptop only)
 - Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
 - His newest order (23 Dec, 19:05 IST), his words: "All issues will be fixed in priority of what is most likely to happen, and the rare ones come last, unless it's an extreme data or security issue that should go first." Order for this lane: join part A, first-day wave 2, "Previous" words, Save routine and number boxes (R-1133), join groups B and C (P1), then the P2 audit items. No new saved-data part before join part A is on main. Payments stay off until F462 is on main. He has typed nothing in this chat himself.
 - Preview build: for the 10 AM report on 24 Dec, after "Previous" words and join part A are on main; first a fresh helper proves each scenario on the built app with pictures; then the link and at most 5 things to try. Not ready at 9:45: one line why. No release, no tag.
