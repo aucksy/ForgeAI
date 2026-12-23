@@ -32,7 +32,7 @@ import {
   type MemberFormDraft,
 } from '../../logic/members';
 import { batchKey, BATCH_MAX, listBatches, resolveBatch, type BatchCount } from '../../logic/batches';
-import { DuplicatePhoneError } from '../../data/adapter';
+import { DuplicatePhoneError, type SellMembershipInput } from '../../data/adapter';
 import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Pill, Row, SelectField, Sheet, TextField, color, font, space, useIsCompact } from '../kit';
 import { useBranches } from '../../branches/context';
 import { useAuth, useCan } from '../../auth/AuthProvider';
@@ -98,8 +98,9 @@ export interface OneFormOptions {
   /**
    * R-978 G6 (two desks on one request): runs before anything is saved; throws ALREADY_DONE when another desk
    * already approved or declined the request, so no member, plan or receipt is made for a declined request.
+   * R-1182: `linked` = the member on the list this save goes to; `sale` = the plan it sells (null: none, or paid online).
    */
-  beforeSave?: () => Promise<void>;
+  beforeSave?: (o: { linked: Member | null; sale: SellMembershipInput | null }) => Promise<void>;
 }
 
 export function MemberFormSheet({
@@ -331,12 +332,12 @@ export function MemberFormSheet({
       ...(initial?.fromAppMember ? { appMemberId: initial?.fromAppMember } : {}),
     };
     try {
-      if (!editing && oneForm?.beforeSave) await oneForm.beforeSave();
+      const saleInput = withSale ? sale.input('', taker) : null;
+      if (!editing && oneForm?.beforeSave) await oneForm.beforeSave({ linked: link, sale: saleInput });
       let done: JourneyResult;
       if (locked) {
         done = await locked.approve(person, link);
       } else {
-        const saleInput = withSale ? sale.input('', taker) : null;
         done = await saveMemberJourney(
           { createMember, setMemberArchived, sellMembership },
           { person, linked: link, sale: saleInput ? journeySale(saleInput) : null },

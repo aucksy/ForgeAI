@@ -32,7 +32,7 @@ import { useCrm } from '../store';
 import { markFresh } from '../logic/freshness';
 import { LIST_PARTS, NEEDS_POLL_MS, partsToRead, type NeedsPart } from '../logic/needsPoll';
 import { pendingLinks, type PhoneLinkRow } from '../logic/phoneLinks';
-import type { PlanRequestRow } from '../logic/planRequests';
+import { newerPlanFor, type PlanRequestRow } from '../logic/planRequests';
 import { startVisiblePoll } from '../logic/visiblePoll';
 import {
   arrivalLine,
@@ -84,8 +84,11 @@ interface NeedsValue {
   /** R-522: the plan requests and the check-in numbers as last read (null: not read yet, or not on this server). */
   planRows: PlanRequestRow[] | null;
   linkRows: PhoneLinkRow[] | null;
-  /** Read again now: the lists named, or all of them. */
-  refresh: (parts?: readonly NeedsPart[]) => Promise<void>;
+  /**
+   * Read again now: the lists named, or all of them. R-1182: gives back the plan requests as just read ('failed': no
+   * answer; null: not asked for, or not on this server), because `planRows` of a tap that is running is the old list.
+   */
+  refresh: (parts?: readonly NeedsPart[]) => Promise<PlanRequestRow[] | 'failed' | null>;
   /** R-539: the Refresh button: the alerts and every list (the shop's orders too), now. False when the alerts failed. */
   refreshAll: () => Promise<boolean>;
   /** R-604: this person's bell from the server (0098); null before the first answer or on a server without 0098. */
@@ -107,7 +110,7 @@ export interface InboxDo {
 const NO_INBOX_DO: InboxDo = { read: () => undefined, opened: () => undefined, remove: () => undefined, undo: () => undefined };
 
 const NeedsContext = createContext<NeedsValue | null>(null);
-const EMPTY: NeedsValue = { items: [], total: 0, alerts: [], facts: null, gymId: '', planRows: null, linkRows: null, refresh: async () => undefined, refreshAll: async () => true, inbox: null, inboxDo: NO_INBOX_DO };
+const EMPTY: NeedsValue = { items: [], total: 0, alerts: [], facts: null, gymId: '', planRows: null, linkRows: null, refresh: async () => null, refreshAll: async () => true, inbox: null, inboxDo: NO_INBOX_DO };
 
 /** The waiting items; nothing outside the provider (the demo gym). */
 export function useNeedsYou(): NeedsValue {
@@ -209,16 +212,19 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
 
   /** Read the lists named (all of them when none are named). */
   const readParts = useCallback(
-    async (parts: readonly NeedsPart[]) => {
-      if (!key) return;
+    async (parts: readonly NeedsPart[]): Promise<PlanRequestRow[] | 'failed' | null> => {
+      if (!key) return null;
       const same = changedRef.current;
+      let planNow: PlanRequestRow[] | 'failed' | null = null;
       if (parts.includes('plan') && planRequestServer() !== 'no') {
         try {
           const r = await listPlanRequests(key);
           const rows = r === 'missing' ? null : r;
           if (same('plan', rows)) setPlanRows(rows);
           setPlanReadAt(Date.now());
+          planNow = rows;
         } catch (e) {
+          planNow = 'failed';
           console.warn('[ForgeErr] needs you: plan requests', e);
         }
       }
@@ -259,16 +265,28 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
         }
       }
       if (parts.includes('orders')) await ordersRef.current();
+      return planNow;
     },
     [key],
   );
 
   const refresh = useCallback(
-    async (parts?: readonly NeedsPart[]) => {
-      await readParts(parts && parts.length ? parts : LIST_PARTS);
-    },
+    (parts?: readonly NeedsPart[]) => readParts(parts && parts.length ? parts : LIST_PARTS),
     [readParts],
   );
+
+  // R-1182 (D6): this desk sold a plan by hand that answers an open renewal request: the server closed that request with
+  // the sale, so the list is read again now, once for each such plan (not at the next look, a minute later).
+  const handSold = useRef(new Set<string>());
+  useEffect(() => {
+    const sold = (planRows ?? [])
+      .filter((r) => r.status === 'pending' && r.kind === 'renew')
+      .map((r) => newerPlanFor(r, snapshot.memberships, today)?.id)
+      .filter((id): id is string => id !== undefined && !handSold.current.has(id));
+    if (sold.length === 0) return;
+    for (const id of sold) handSold.current.add(id);
+    void refresh(['plan']);
+  }, [planRows, snapshot.memberships, today, refresh]);
 
   // A reply lowers the shared count; Needs you (Today's list and badge, the tab title) follows at once.
   useEffect(
@@ -298,7 +316,7 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
   // back. A hidden tab asks nothing: what comes in meanwhile reaches the staff by web push (0076), tab hidden or closed.
   // The alerts are read first (fresh eyes, 14 Nov 2026), so a line on Today is never newer than its count.
   const lastFull = useRef(-Infinity);
-  const knownAlerts = useRef<Set<string> | null>(null);
+  const knownAlerts = useRef<Map<string, GymAlertKind> | null>(null);
   const firstSeen = useRef(new Map<string, number>());
   const questionLinesRef = useRef(false);
   // R-539: the poll's own look, for the Refresh button (`all`: every list now, as the every-5-minutes read does).
@@ -314,6 +332,7 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
       let ok = true;
       let alertsOn = false;
       let fresh: GymAlertKind[] = [];
+      let gone: GymAlertKind[] = [];
       // R-593: the new alerts are shown only after the lists below are read, so Today never shows (even for a moment)
       // a line whose conversation or request was already handled.
       let show: (() => void) | null = null;
@@ -325,7 +344,10 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
           alertsOn = true;
           const before = knownAlerts.current;
           if (before) fresh = r.filter((a) => !before.has(a.id)).map((a) => a.kind);
-          knownAlerts.current = new Set(r.map((a) => a.id));
+          const open = new Map(r.map((a) => [a.id, a.kind] as const));
+          // R-1182 (D6): one that left the list was handled, here or at another desk: its own list is read again too.
+          if (before) gone = [...before].filter(([id]) => !open.has(id)).map(([, kind]) => kind);
+          knownAlerts.current = open;
           // R-593: when this browser first had each alert (its own clock), before the lists below are read.
           const at = Date.now();
           for (const a of r) if (!firstSeen.current.has(a.id)) firstSeen.current.set(a.id, at);
@@ -345,7 +367,7 @@ export function NeedsYouProvider({ children }: { children: ReactNode }) {
       const now = Date.now();
       const { parts, full } = all
         ? { parts: [...LIST_PARTS, 'orders' as const], full: true }
-        : partsToRead({ alertsOn, sinceFullMs: now - lastFull.current, fresh });
+        : partsToRead({ alertsOn, sinceFullMs: now - lastFull.current, fresh, gone });
       if (full) lastFull.current = now;
       if (parts.length) await readParts(parts);
       show?.();
