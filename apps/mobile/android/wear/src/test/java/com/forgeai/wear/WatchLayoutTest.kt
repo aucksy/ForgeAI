@@ -67,7 +67,7 @@ class WatchLayoutTest {
   @Test
   fun everyFlagCombinationPicksExactlyTheSpecOrder() {
     val b = listOf(false, true)
-    for (hr in b) for (al in b) for (ph in b) for (wo in b) for (re in b) for (ov in b) for (miss in b) for (sv in b) for (nw in b) {
+    for (hr in b) for (al in b) for (ph in b) for (wo in b) for (re in b) for (ov in b) for (miss in b) for (sv in b) for (nw in b) for (st in b) {
       val want = when {
         hr -> WatchScreenKind.PERMISSION_HEART_RATE
         al -> WatchScreenKind.PERMISSION_ALERTS
@@ -75,17 +75,102 @@ class WatchLayoutTest {
         wo && ov -> WatchScreenKind.REST_IS_OVER
         !wo && sv -> WatchScreenKind.WORKOUT_SAVED
         !wo && nw -> WatchScreenKind.WHATS_NEW
+        !wo && st -> WatchScreenKind.PERMISSION_STEPS
         !ph -> WatchScreenKind.PHONE_NOT_CONNECTED
         !wo && miss -> WatchScreenKind.PHONE_APP_MISSING
         !wo -> WatchScreenKind.NOTHING_OPEN
         else -> WatchScreenKind.BETWEEN_RESTS
       }
-      assertEquals(want, ScreenSelector.select(hr, al, ph, wo, re, ov, phoneAppMissing = miss, saved = sv, news = nw))
+      assertEquals(want, ScreenSelector.select(hr, al, ph, wo, re, ov, phoneAppMissing = miss, saved = sv, news = nw, askSteps = st))
+      assertEquals(WatchScreenKind.LOCKED, ScreenSelector.select(hr, al, ph, wo, re, ov, phoneAppMissing = miss, saved = sv, news = nw, locked = true, askSteps = st))
     }
     // Without the R-269 and R-723 flags: exactly the hand-off's order, as before.
     for (hr in b) for (al in b) for (ph in b) for (wo in b) for (re in b) for (ov in b) {
       assertEquals(ScreenSelector.select(hr, al, ph, wo, re, ov, false, false), ScreenSelector.select(hr, al, ph, wo, re, ov))
     }
+  }
+
+  // ---------------------------------------------------------------- F378: the question about steps
+
+  @Test
+  fun theStepsQuestionShowsWithNoWorkoutOpen() {
+    val idle = WatchState.Snapshot(null, false, "")
+    assertEquals(WatchScreenKind.PERMISSION_STEPS, ScreenSelector.select(idle, false, false, true, askSteps = true))
+    // The watch counts by itself: the question needs no phone.
+    assertEquals(WatchScreenKind.PERMISSION_STEPS, ScreenSelector.select(idle, false, false, false, askSteps = true))
+    assertEquals(WatchScreenKind.PERMISSION_STEPS, ScreenSelector.select(idle, false, false, true, phoneAppMissing = true, askSteps = true))
+    // Not asked: as before.
+    assertEquals(WatchScreenKind.NOTHING_OPEN, ScreenSelector.select(idle, false, false, true))
+  }
+
+  @Test
+  fun theStepsQuestionNeverShowsInAWorkout() {
+    assertEquals("rest", WatchScreenKind.REST_TIMER, ScreenSelector.select(open.copy(rest = rest), false, false, true, askSteps = true))
+    assertEquals("between sets", WatchScreenKind.BETWEEN_RESTS, ScreenSelector.select(open, false, false, true, askSteps = true))
+    assertEquals("Rest over", WatchScreenKind.REST_IS_OVER, ScreenSelector.select(open.copy(overAt = 5L), false, false, true, askSteps = true))
+    assertEquals("phone away", WatchScreenKind.PHONE_NOT_CONNECTED, ScreenSelector.select(open, false, false, false, askSteps = true))
+  }
+
+  @Test
+  fun theStepsQuestionWaitsForTheLockWorkoutSavedAndTheNews() {
+    val locked = WatchState.Snapshot(null, false, "MettleUp Plus", locked = true)
+    assertEquals(WatchScreenKind.LOCKED, ScreenSelector.select(locked, false, false, true, askSteps = true))
+    val saved = WatchState.Snapshot(null, false, "", savedAt = 100_000L)
+    assertEquals(WatchScreenKind.WORKOUT_SAVED, ScreenSelector.select(saved, false, false, true, now = 103_999L, askSteps = true))
+    assertEquals(WatchScreenKind.PERMISSION_STEPS, ScreenSelector.select(saved, false, false, true, now = 104_000L, askSteps = true))
+    val idle = WatchState.Snapshot(null, false, "")
+    assertEquals(WatchScreenKind.WHATS_NEW, ScreenSelector.select(idle, false, false, true, news = true, askSteps = true))
+  }
+
+  @Test
+  fun heartRateAndAlertsAreAskedBeforeSteps() {
+    val idle = WatchState.Snapshot(null, false, "")
+    assertEquals(WatchScreenKind.PERMISSION_HEART_RATE, ScreenSelector.select(idle, true, true, true, askSteps = true))
+    assertEquals(WatchScreenKind.PERMISSION_ALERTS, ScreenSelector.select(idle, false, true, true, askSteps = true))
+    assertEquals(WatchScreenKind.PERMISSION_STEPS, ScreenSelector.select(idle, false, false, true, askSteps = true))
+  }
+
+  // ---------------------------------------------------------------- F378: the orange line that ends the rest
+
+  private fun nextCard(set: String, goal: String = "") = WatchCopy.card("Bench Press", NextSet(set, "60 kg × 8", goal))
+
+  @Test
+  fun theOrangeLineNamesTheNextSetWithItsNumbers() {
+    val goal = "62.5 kg × 8"
+    assertEquals("Next: set 3 of 4, 62.5 kg × 8", WatchCopy.restLine(nextCard("Set 3 of 4", goal), warm = false, nextKnown = true, waitedMs = 0L))
+    // Every form is the line of the older screen, word for word.
+    for (set in listOf("Set 3 of 4", "Set 4 of 4", "Warm-up 1 of 2", "")) for (warm in listOf(false, true)) {
+      val c = nextCard(set, goal)
+      assertEquals("$set warm=$warm", WatchCopy.restNext(c, warm), WatchCopy.restLine(c, warm, nextKnown = true, waitedMs = 60_000L))
+    }
+  }
+
+  @Test
+  fun theOrangeLineNamesTheNextSetWithoutNumbers() {
+    fun line(set: String, warm: Boolean = false) = WatchCopy.restLine(nextCard(set), warm, nextKnown = true, waitedMs = 0L)
+    assertEquals("Next: warm-up", line("Warm-up 1 of 2", warm = true))
+    assertEquals("Next: final set", line("Set 3 of 3"))
+    assertEquals("Next: set 1 of 3", line("Set 1 of 3"))
+    // The warm-up first, then the final set, then "set x of y".
+    assertEquals("Next: warm-up", line("Set 3 of 3", warm = true))
+    assertEquals("Next: warm-up", line("Set 1 of 3", warm = true))
+    // The next set is known, but the phone's words have no "Set x of y".
+    assertEquals("End rest", line("Drop set"))
+  }
+
+  @Test
+  fun theOrangeLineSaysEndRestWhenNoSetIsLeft() {
+    val done = WatchCopy.card(WatchState.Snapshot(null, true, "Push 1", text = "All sets done · Finish"))
+    assertEquals("End rest", WatchCopy.restLine(done, warm = false, nextKnown = true, waitedMs = 0L))
+  }
+
+  @Test
+  fun theOrangeLineWaitsThreeSecondsForThePhone() {
+    // The card still holds the set just done: its words must never show as "Next".
+    val old = nextCard("Set 2 of 4", "60 kg × 8")
+    for (ms in listOf(-500L, 0L, 1_000L, 2_999L)) assertNull("$ms ms", WatchCopy.restLine(old, warm = false, nextKnown = false, waitedMs = ms))
+    for (ms in listOf(3_000L, 60_000L)) assertEquals("$ms ms", "End rest", WatchCopy.restLine(old, warm = false, nextKnown = false, waitedMs = ms))
+    assertEquals("End rest", WatchCopy.restLine(old, warm = true, nextKnown = false, waitedMs = 3_000L))
   }
 
   // ---------------------------------------------------------------- R-269: workout saved
@@ -703,6 +788,7 @@ class WatchLayoutTest {
       WatchCopy.REASON_HEART_RATE, WatchCopy.REASON_ALERTS, WatchCopy.REASON_ALARMS, WatchCopy.ALL_SETS_DONE, WatchCopy.ADD_AN_EXERCISE,
       WatchCopy.GET_PHONE_APP, WatchCopy.GET_PHONE_APP_REASON, WatchCopy.OPEN_ON_PHONE, WatchCopy.GET_PHONE_APP_SENT,
       WatchCopy.GET_PHONE_APP_FAILED, WatchCopy.WORKOUT_SAVED, WatchCopy.WORKOUT_SAVED_REASON,
+      WatchCopy.TITLE_STEPS, WatchCopy.REASON_STEPS, WatchCopy.END_REST, WatchCopy.END_REST_SPOKEN,
     )
     val banned = Regex("(^|[^A-Za-z])(volume|pr|prs|session)([^A-Za-z]|$)", RegexOption.IGNORE_CASE)
     for (w in words) assertFalse(w, banned.containsMatchIn(w))
@@ -742,6 +828,11 @@ class WatchLayoutTest {
     assertEquals("Your phone did not answer. Try again.", WatchCopy.GET_PHONE_APP_FAILED)
     assertEquals("Workout saved", WatchCopy.WORKOUT_SAVED)
     assertEquals("Well done. See the details on your phone.", WatchCopy.WORKOUT_SAVED_REASON)
+    // F378: the question about steps and the line that ends the rest.
+    assertEquals("Steps", WatchCopy.TITLE_STEPS)
+    assertEquals("Shows the steps of your day while you rest.", WatchCopy.REASON_STEPS)
+    assertEquals("End rest", WatchCopy.END_REST)
+    assertEquals("End the rest and open the next set", WatchCopy.END_REST_SPOKEN)
     // The app-is-there hint is kept as it was.
     assertEquals("Open MettleUp on your phone. Your rest timer shows up here.", WatchCopy.NOTHING_OPEN_HINT)
   }

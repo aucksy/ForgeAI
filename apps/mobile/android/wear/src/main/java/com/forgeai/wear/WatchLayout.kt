@@ -12,6 +12,8 @@ package com.forgeai.wear
 enum class WatchScreenKind {
   PERMISSION_HEART_RATE,
   PERMISSION_ALERTS,
+  /** F378: the one-time question about the steps of the day; only with no workout open. */
+  PERMISSION_STEPS,
   PHONE_NOT_CONNECTED,
   /** R-269: the phone is connected but has no MettleUp app ([PhoneApp.missing]). */
   PHONE_APP_MISSING,
@@ -40,6 +42,7 @@ object ScreenSelector {
     saved: Boolean = false,
     news: Boolean = false,
     locked: Boolean = false,
+    askSteps: Boolean = false,
   ): WatchScreenKind = when {
     // R-730: the lock first. Before the permission asks (the locked app uses neither) and before "phone not
     // connected" (the words came from the phone and stay true while it is away).
@@ -57,6 +60,9 @@ object ScreenSelector {
     // R-723 (owner, 30 Nov 2026): "New on your watch" once after an update, never during a workout. Before
     // "phone not connected": the news is the watch's own and needs no phone; it waits behind "Workout saved".
     !workoutOpen && news -> WatchScreenKind.WHATS_NEW
+    // F378: the question about steps, one time and never in a workout. Before "phone not connected": the watch
+    // counts the steps itself.
+    !workoutOpen && askSteps -> WatchScreenKind.PERMISSION_STEPS
     // 3. Phone disconnected.
     !phoneConnected -> WatchScreenKind.PHONE_NOT_CONNECTED
     // R-269: connected, but MettleUp is not on the phone: say how to get it.
@@ -76,6 +82,7 @@ object ScreenSelector {
     phoneAppMissing: Boolean = false,
     now: Long = 0L,
     news: Boolean = false,
+    askSteps: Boolean = false,
   ): WatchScreenKind = select(
     askHeartRate = askHeartRate,
     askAlerts = askAlerts,
@@ -87,6 +94,7 @@ object ScreenSelector {
     saved = WorkoutSaved.showing(snap.savedAt, now),
     news = news,
     locked = snap.locked,
+    askSteps = askSteps,
   )
 }
 
@@ -295,6 +303,10 @@ object WatchCopy {
   const val REASON_HEART_RATE = "Shows how hard your heart works while you rest."
   const val REASON_ALERTS = "Your watch buzzes when rest is over."
 
+  /** F378: the one-time question about the steps of the day (no "1 of 2" line: it stands alone). */
+  const val TITLE_STEPS = "Steps"
+  const val REASON_STEPS = "Shows the steps of your day while you rest."
+
   /**
    * UAT 1 Nov 2026: the "Rest alerts" screen's second step. After notifications were allowed, the same
    * screen came back unchanged (Alarms & reminders still off) and a second "Allow" jumped into the
@@ -380,6 +392,30 @@ object WatchCopy {
       c.setCount > 0 && c.setIndex == c.setCount -> "Next: final set, $goal"
       c.setCount > 0 -> "Next: set ${c.setIndex} of ${c.setCount}, $goal"
       else -> "Next: $goal"
+    }
+  }
+
+  /** F378: the orange line of the rest screen when it cannot name a set, and what a screen reader says for its tap. */
+  const val END_REST = "End rest"
+  const val END_REST_SPOKEN = "End the rest and open the next set"
+
+  /** F378: how long the rest screen waits for the phone to name the next set before the line says [END_REST]. */
+  const val REST_LINE_WAIT_MS = 3_000L
+
+  /**
+   * F378: the orange line of the rest screen; a tap on it ends the rest, so a rest always gets one. [restNext] when
+   * the next set has numbers; without numbers its place in the exercise ("Next: warm-up", "Next: final set", "Next:
+   * set 1 of 3"); [END_REST] when no set is left or its place is unknown. While the phone has not named the next
+   * set ([nextKnown] false) the card still holds the set just done: null, then [END_REST] once [waitedMs] (since the
+   * set was sent) reaches [REST_LINE_WAIT_MS]. PURE.
+   */
+  fun restLine(card: SetCard, warm: Boolean, nextKnown: Boolean, waitedMs: Long): String? {
+    if (!nextKnown) return if (waitedMs >= REST_LINE_WAIT_MS) END_REST else null
+    return restNext(card, warm) ?: when {
+      warm -> "Next: warm-up"
+      card.setCount > 0 && card.setIndex == card.setCount -> "Next: final set"
+      card.setCount > 0 -> "Next: set ${card.setIndex} of ${card.setCount}"
+      else -> END_REST
     }
   }
 
