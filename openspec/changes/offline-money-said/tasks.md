@@ -29,3 +29,5 @@ Read proposal.md, design.md and the spec first. Copy each word of the table "Wor
 - The bar with several payments behind a refused new member (no words in the table): "{money} taken in {n} payments waits with this member and is not saved."
 - The bar's "Offline: n waiting to send" no longer counts what was refused (D1 says "never as waiting to send").
 - Question: the new lines are English only, as all words of ui/offline.tsx are today, also when the panel is in Hinglish. Keep it so? Answer: yes (sub-manager, 23 Dec 2026). The whole offline part is English today, and half of it in Hinglish reads worse. All its words together are a later item, P4.
+- Code review 23 Dec 20:30: all 8 findings repaired (review.md). 2.3 now plays the real refusals and still needs its first CI run.
+- No browser picture yet of three places from that review: the assistant's card, a renewal request's row, and the "one by one" messages for plans ending. The source test proves the first two are in the code; the pictures belong to 4.1.

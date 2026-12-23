@@ -1,12 +1,14 @@
 // R-1183 (openspec offline-money-said): money taken with no internet and then refused by the server is said where the
 // desk asks for money. Every tap is on the real screen, against the fake gym server (support.mjs) with a refusal added:
-//  1. The front desk takes Rs 2,000 with no internet; the server refuses it as too old. The line stands on the member's
-//     page, in Dues, in "Collect payment" and in the sell sheet; the short line (no amount) in Today, the member list,
-//     the fee messages and the bell. Sign out works; the owner signs in on the same device and reads the owner's words,
-//     also in "Money owed"; "Try sending again" works and every line goes (phone and computer, light and dark).
-//  2. A renewal sold with no internet and nothing paid, refused: "Renew" says it.
+//  1. The front desk takes Rs 2,000 with no internet, dated 31 days back; a day later the server refuses it as too old.
+//     The line stands on the member's page, in Dues, in "Collect payment" and in the sell sheet; the short line (no
+//     amount) in Today, the member list, "Plans ending", the fee messages and the bell. Sign out works; the owner signs
+//     in on the same device, the payment is accepted, and every line goes (phone and computer, light and dark).
+//  1b. The owner's own payment whose receipt number is taken already: the owner's words, also in "Money owed".
+//  2. A plan the front desk sold with no internet and nothing paid, refused: "Renew" says it.
 //  3. A refused new member with a plan and Rs 2,000: in no total, sign out works, "Keep it" keeps, "Yes, remove it"
 //     takes all of it, and nothing of it is ever sent.
+//     The same mobile typed in "Add member" again: a warning.
 //  4. "Clear offline copy" names the money that was never saved.
 // Pictures go to e2e/.results/uat/r1183-*.png (CI keeps them as "dashboard-uat-pictures").
 import { mkdirSync } from 'node:fs';
@@ -23,6 +25,7 @@ import {
   addDeskPerson,
   addMember,
   addPlan,
+  clockTo,
   expectFitsPhone,
   installAlertInbox,
   openApp,
@@ -56,27 +59,98 @@ async function shot(page, name, fullPage = true) {
   await page.screenshot({ path: `${DIR}/r1183-${name}.png`, fullPage, animations: 'disabled' });
 }
 
-/** The server refuses what `why` names (a code), as crm_push does; `null` takes it. Returns every refused record. */
+const DAY = 86_400_000;
+const daysBefore = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) - n * DAY).toISOString().slice(0, 10);
+
+/**
+ * The refusals of the real server, by its own rules (crm_push and _staff_write_ok; _receipt_ok in
+ * supabase/migrations/0041_offline_desk_receipts.sql). `today`: the server's day; a test moves it with the clock.
+ *  - TOO_OLD: the front desk only, a payment dated more than 31 days back;
+ *  - OWNER_ONLY: the front desk only, a plan that starts more than 31 days back;
+ *  - DUP_RECEIPT: anybody, a receipt number that another receipt has.
+ * `why` adds one more for what the panel cannot make by hand (a new member's record over 20,000 bytes: INVALID).
+ */
 function refusals(server) {
-  const state = { why: () => null, refused: [] };
+  const state = { why: () => null, today: TODAY };
+  const rule = (staff, r) => {
+    if (r.x || server.records.has(`${r.k}:${r.id}`)) return null;
+    const old = daysBefore(state.today, 31);
+    if (r.k === 'membership' && staff && r.d.startsOn < old) return 'OWNER_ONLY';
+    if (r.k === 'payment' && staff && r.d.paidOn < old) return 'TOO_OLD';
+    if (r.k === 'payment' && server.rows('payment').some((p) => p.id !== r.d.id && p.receiptNo === r.d.receiptNo)) return 'DUP_RECEIPT';
+    return null;
+  };
   const base = server.answer.bind(server);
   server.answer = (fn, args) => {
     if (fn === 'crm_push') {
-      const code = state.why(args.p_records);
-      if (code) {
-        state.refused.push(...args.p_records);
-        throw new Refusal(code);
-      }
+      const staff = server.personById(server.sessions.get(args.p_key))?.role === 'staff';
+      const code = state.why(args.p_records) ?? args.p_records.map((r) => rule(staff, r)).find(Boolean);
+      if (code) throw new Refusal(code);
     }
     return base(fn, args);
   };
   return state;
 }
-const offlinePayment = (records) => records.some((r) => r.k === 'payment' && r.d?.offline === true && !r.d?.voided);
+
+/** 31 days before TODAY: the front desk may still date a payment or a plan so far back; one day later it is too old. */
+const OLDEST = daysBefore(TODAY, 31);
+const NEXT_DAY = '2026-10-18';
+
+/** A change made on another device. */
+function saveElsewhere(server, k, d) {
+  server.version += 1;
+  server.records.set(`${k}:${d.id}`, { k, id: d.id, d, x: false, ver: server.version });
+}
+
+/** Another (cancelled) receipt has the number that this device gives its first payment with no internet. */
+function takeReceiptNumber(server) {
+  const [first] = server.rows('payment');
+  saveElsewhere(server, 'payment', { ...first, id: 'other-receipt', receiptNo: '2026-27/D1-0001', requestId: null, voided: true, voidReason: 'Typed twice' });
+}
+
+/** Her pay-by day is `day`, so the bell lists her, and her plan ends 2 days later, so "Talk to these members" does too. */
+function planEndsSoon(server, box, day) {
+  const [plan] = server.rows('membership');
+  saveElsewhere(server, 'membership', { ...plan, dueOn: day, endsOn: daysBefore(day, -2) });
+  box.list.push({ id: 'fd1', kind: 'fee_due', line: '1 member has a fee due today.', route: '/money/dues', at: NOW.getTime() - 30 * 60_000, urgent: true });
+}
+
+/** The front desk signs in on its own device and opens her page. */
+async function deskAt(browser, server, asha) {
+  const desk = await secondPhone(browser, server);
+  await signIn(desk, DESK.phone, SIGN_IN_CODE);
+  const pin = sheet(desk, 'Set your own PIN');
+  await see(pin, { timeout: 15_000 });
+  await pin.getByRole('button', { name: 'Not now' }).tap();
+  await expect(pin).toBeHidden();
+  await go(desk, `/members/${asha}`);
+  return desk;
+}
+
+/** Rs 2,000 in cash on her open page, with no internet. */
+async function collect2000(page, receivedOn) {
+  await page.getByRole('button', { name: 'Collect payment' }).tap();
+  const collect = sheet(page, 'Collect payment');
+  await collect.getByLabel('Amount received').fill('2000');
+  if (receivedOn) await collect.getByLabel('Received on').fill(receivedOn);
+  await collect.getByRole('button', { name: 'Save payment' }).tap();
+  await expect(collect).toBeHidden({ timeout: 15_000 });
+}
 
 const line = (scope) => scope.getByTestId('held-money-line');
 const mark = (scope) => scope.getByTestId('held-money-mark');
 const bar = (page) => page.getByRole('status').filter({ hasText: 'Not sent:' });
+
+/** No line and no mark is left on any page that had one. */
+async function goneEverywhere(page, asha) {
+  for (const path of [`/members/${asha}`, '/money/dues', '/', '/members', '/numbers/renewals']) {
+    await go(page, path);
+    await see(page.getByRole('main').getByText('Asha Verma').first(), { timeout: 15_000 });
+    await expect(line(page)).toHaveCount(0);
+    await expect(mark(page)).toHaveCount(0);
+  }
+  await expect(bar(page)).toHaveCount(0);
+}
 
 /** Another page of the panel, with no reload (what waits on the device stays as it is). */
 async function go(page, path) {
@@ -149,10 +223,13 @@ async function lookEverywhere(page, asha, end, name) {
   await collect.getByRole('button', { name: 'Cancel' }).click();
   await expect(collect).toBeHidden();
 
-  // Today: the fee rows, and "Came in today with an ended plan or fees due".
+  // Today: the fee rows, "Came in today with an ended plan or fees due", and "Talk to these members" (her plan ends).
   await go(page, '/');
-  await expect(mark(page.getByRole('main'))).toHaveText([SHORT, SHORT], { timeout: 15_000 });
+  await expect(mark(page.getByRole('main'))).toHaveText([SHORT, SHORT, SHORT], { timeout: 15_000 });
   await shot(page, `${name}-today`);
+  await go(page, '/numbers/renewals');
+  await expect(mark(page.getByRole('main'))).toHaveText([SHORT], { timeout: 15_000 });
+  await shot(page, `${name}-plans-ending`);
 
   // The member list, and the fee messages one by one (the sheet covers the list).
   await go(page, '/members');
@@ -179,26 +256,12 @@ async function lookEverywhere(page, asha, end, name) {
 
 for (const size of [{ name: 'phone', box: PHONE }, { name: 'computer', box: COMPUTER }]) {
   for (const theme of ['light', 'dark']) {
-    test(`R-1183 ${size.name} ${theme}: a refused payment is said wherever the desk asks for money, for staff and owner`, async ({ page, browser }) => {
+    test(`R-1183 ${size.name} ${theme}: a payment the front desk may not send is said everywhere; the owner opens the panel and it is saved`, async ({ page, browser }) => {
       test.setTimeout(300_000);
       const { server, box, no, asha } = await gym(page);
-      await page.getByRole('button', { name: 'Check in', exact: true }).tap();
-      await expect(page.getByRole('button', { name: 'Checked in today' })).toBeVisible({ timeout: 15_000 }); // in-view
       await addDeskPerson(page);
-      // Her pay-by day is today, so the bell lists her.
-      const plan = [...server.records.values()].find((r) => r.k === 'membership');
-      server.version += 1;
-      server.records.set(`membership:${plan.id}`, { ...plan, ver: server.version, d: { ...plan.d, dueOn: TODAY } });
-      box.list.push({ id: 'fd1', kind: 'fee_due', line: '1 member has a fee due today.', route: '/money/dues', at: NOW.getTime() - 30 * 60_000, urgent: true });
-
-      // The front desk, on its own device.
-      const desk = await secondPhone(browser, server);
-      await signIn(desk, DESK.phone, SIGN_IN_CODE);
-      const pin = sheet(desk, 'Set your own PIN');
-      await see(pin, { timeout: 15_000 });
-      await pin.getByRole('button', { name: 'Not now' }).tap();
-      await expect(pin).toBeHidden();
-      await go(desk, `/members/${asha}`);
+      planEndsSoon(server, box, NEXT_DAY);
+      const desk = await deskAt(browser, server, asha);
       const collect = sheet(desk, 'Collect payment');
       await desk.getByRole('button', { name: 'Collect payment' }).tap();
       await expect(collect).toContainText('due in total');
@@ -207,74 +270,94 @@ for (const size of [{ name: 'phone', box: PHONE }, { name: 'computer', box: COMP
       await collect.getByRole('button', { name: 'Cancel' }).tap();
 
       await goOffline(desk, server);
-      await desk.getByRole('button', { name: 'Collect payment' }).tap();
-      await collect.getByLabel('Amount received').fill('2000');
-      await collect.getByRole('button', { name: 'Save payment' }).tap();
-      await expect(collect).toBeHidden({ timeout: 15_000 });
+      await collect2000(desk, OLDEST);
       await see(desk.getByText('Waiting to send').first());
       await expect(line(desk)).toHaveCount(0); // it waits, it is not refused: as before
-      await expect(desk.getByRole('main')).toContainText('₹2,000');
 
-      // The internet is back; the server refuses it. The open page follows with no reload.
-      no.why = (records) => (offlinePayment(records) ? 'TOO_OLD' : null);
+      // The internet comes back the next day: now it is more than 31 days old. The open page follows with no reload.
+      await clockTo(desk, `${NEXT_DAY}T10:00:00+05:30`);
+      no.today = NEXT_DAY;
       await goOnline(desk, server);
       await expect(bar(desk)).toContainText('Not sent: the payment is more than 31 days old', { timeout: 15_000 });
       await expect(line(desk.getByRole('main'))).toHaveText(LINE + STAFF_END, { timeout: 5_000 });
       await expect(desk.getByText('Waiting to send')).toHaveCount(0);
       await expectFitsPhone(desk, 'on a member with refused money');
+      await desk.getByRole('button', { name: 'Check in', exact: true }).tap();
+      await expect(desk.getByRole('button', { name: 'Checked in today' })).toBeVisible({ timeout: 15_000 }); // in-view
 
       await desk.setViewportSize(size.box);
       await themeByEvents(desk, theme);
       await lookEverywhere(desk, asha, STAFF_END, `${size.name}-${theme}-staff`);
+      expect(server.rows('payment').filter((p) => p.amountP === 200_000)).toEqual([]);
 
-      // Sign out works, and the owner signs in on the same device: his words.
+      // Sign out works. The owner opens the panel on the same device: the server takes it from him, and every line goes.
       await desk.setViewportSize(PHONE);
       await (await signOutHere(desk)).getByRole('button', { name: 'Sign out' }).click();
       await typeSignIn(desk, OWNER.phone, OWNER.pin);
-      await expect(bar(desk)).toBeVisible({ timeout: 20_000 }); // in-view
+      await expect.poll(() => server.rows('payment').filter((p) => p.amountP === 200_000).map((p) => p.paidOn), { timeout: 20_000 }).toEqual([OLDEST]);
       await desk.setViewportSize(size.box);
       await themeByEvents(desk, theme);
-      await lookEverywhere(desk, asha, OWNER_END, `${size.name}-${theme}-owner`);
-      await go(desk, '/numbers/owed');
-      await expect(mark(desk.getByRole('main'))).toHaveText([SHORT], { timeout: 15_000 });
-      await shot(desk, `${size.name}-${theme}-owner-money-owed`);
-      expect(server.rows('payment').filter((p) => p.amountP === 200_000)).toEqual([]);
-
-      // The server takes it now: saved once, and every line goes.
-      no.why = () => null;
+      await goneEverywhere(desk, asha);
       await go(desk, `/members/${asha}`);
-      await see(line(desk.getByRole('main')), { timeout: 15_000 });
-      await desk.getByRole('button', { name: 'Try sending again' }).click();
-      await expect(line(desk)).toHaveCount(0, { timeout: 15_000 });
       await expect(desk.getByRole('main')).toContainText('₹2,000');
-      expect(server.rows('payment').filter((p) => p.amountP === 200_000)).toHaveLength(1);
-      await go(desk, '/members');
-      await see(desk.getByRole('main').getByText('Asha Verma'));
-      await expect(mark(desk)).toHaveCount(0);
+      await shot(desk, `${size.name}-${theme}-owner-saved`);
+    });
+
+    test(`R-1183 ${size.name} ${theme}: the owner's own payment that cannot be saved is said everywhere, until it is removed`, async ({ page }) => {
+      test.setTimeout(300_000);
+      const { server, box, asha } = await gym(page);
+      await page.getByRole('button', { name: 'Check in', exact: true }).tap();
+      await expect(page.getByRole('button', { name: 'Checked in today' })).toBeVisible({ timeout: 15_000 }); // in-view
+      planEndsSoon(server, box, TODAY);
+      await goOffline(page, server);
+      await collect2000(page);
+      takeReceiptNumber(server);
+      await goOnline(page, server);
+      await expect(bar(page)).toContainText('Another receipt already has the number 2026-27/D1-0001.', { timeout: 15_000 });
+      await page.setViewportSize(size.box);
+      await themeByEvents(page, theme);
+      await lookEverywhere(page, asha, OWNER_END, `${size.name}-${theme}-owner`);
+      await go(page, '/numbers/owed');
+      await expect(mark(page.getByRole('main'))).toHaveText([SHORT], { timeout: 15_000 });
+      await shot(page, `${size.name}-${theme}-owner-money-owed`);
+
+      await bar(page).getByRole('button', { name: 'Remove from this device' }).click();
+      await bar(page).getByRole('button', { name: 'Yes, remove it' }).click();
+      await expect(bar(page)).toHaveCount(0, { timeout: 15_000 });
+      await goneEverywhere(page, asha);
+      expect(server.rows('payment').filter((p) => p.amountP === 200_000)).toEqual([]);
     });
   }
 }
 
-test('R-1183 a renewal sold with no internet and refused: "Renew" says that it is not saved', async ({ page }) => {
+test('R-1183 a plan the front desk may not send: "Renew" says that it is not saved', async ({ page, browser }) => {
   test.setTimeout(180_000);
-  const { server, no } = await gym(page, { sold: '5000' });
-  await goOffline(page, server);
-  await page.getByRole('button', { name: /^(Sell membership|Renew)$/ }).first().tap();
-  const sale = page.getByRole('dialog', { name: /^(Sell|Renew) membership$/ });
+  const { server, no, asha } = await gym(page, { sold: '5000' });
+  await addDeskPerson(page);
+  const desk = await deskAt(browser, server, asha);
+  await see(desk.getByRole('button', { name: /^(Sell membership|Renew)$/ }).first(), { timeout: 15_000 });
+  await goOffline(desk, server);
+  await desk.getByRole('button', { name: /^(Sell membership|Renew)$/ }).first().tap();
+  const sale = desk.getByRole('dialog', { name: /^(Sell|Renew) membership$/ });
   await expect(line(sale)).toHaveCount(0);
+  await see(sale.locator('[data-testid^="r978-step-body-"]').first());
+  await sale.getByLabel('Starts on').fill(OLDEST);
   await sellTo(sale, 'payment');
   await sale.getByLabel('Received now').fill('0');
-  await sellSave(sale);
+  // A start day so far back is asked about once more ("Yes, save").
+  for (let i = 0; i < 3 && (await sale.isVisible()); i += 1) await sellSave(sale);
   await expect(sale).toBeHidden({ timeout: 15_000 });
 
-  no.why = (records) => (records.some((r) => r.k === 'membership') ? 'INVALID' : null);
-  await goOnline(page, server);
-  await expect(line(page.getByRole('main'))).toHaveText(PLAN_LINE + OWNER_END, { timeout: 15_000 });
-  await expect(page.getByRole('main')).toContainText('Fully paid'); // nothing is due, and the line still stands
-  await shot(page, 'phone-plan-refused-member-page');
-  await page.getByRole('button', { name: /^(Sell membership|Renew)$/ }).first().tap();
-  await expect(line(sale)).toHaveText(PLAN_LINE + OWNER_END);
-  await shot(page, 'phone-plan-refused-renew', false);
+  await clockTo(desk, `${NEXT_DAY}T10:00:00+05:30`);
+  no.today = NEXT_DAY;
+  await goOnline(desk, server);
+  await expect(bar(desk)).toContainText('Only an owner can do this.', { timeout: 15_000 });
+  await expect(line(desk.getByRole('main'))).toHaveText(PLAN_LINE + STAFF_END, { timeout: 15_000 });
+  await expect(desk.getByRole('main')).toContainText('Fully paid'); // nothing is due, and the line still stands
+  await shot(desk, 'phone-plan-refused-member-page');
+  await desk.getByRole('button', { name: /^(Sell membership|Renew)$/ }).first().tap();
+  await expect(line(sale)).toHaveText(PLAN_LINE + STAFF_END);
+  await shot(desk, 'phone-plan-refused-renew', false);
   expect(server.rows('membership')).toHaveLength(1);
 });
 
@@ -300,6 +383,23 @@ test('R-1183 a refused new member with money: in no total, sign out works, and a
   await expect(b).not.toContainText('Sending');
   await expect(page.getByText('is waiting to send.')).toHaveCount(0);
   await shot(page, 'phone-new-member-refused-today');
+
+  // The same mobile typed again: a warning, and the form goes on.
+  await go(page, '/members');
+  await page.getByRole('button', { name: '+ Add member' }).first().tap();
+  const add = sheet(page, 'Add member');
+  await add.getByLabel('Mobile number').fill('98290 11009');
+  await expect(add.getByTestId('refused-member-note')).toHaveCount(0);
+  await add.getByLabel('Mobile number').fill('98290 22222');
+  await expect(add.getByTestId('refused-member-note')).toHaveText(
+    'Ravi Kumar with this mobile number is already on this device, but not saved. ₹2,000 was taken. Look at the bar at the top before you add them again.',
+  );
+  await shot(page, 'phone-add-the-same-person', false);
+  await add.getByTestId('r978-next').tap();
+  await see(add.getByTestId('r978-step-body-name')); // not stopped
+  await add.getByTestId('r978-back').tap();
+  await add.getByTestId('member-form-close').tap();
+  await expect(add).toBeHidden();
 
   // Nothing holds up "Sign out".
   await (await signOutHere(page)).getByRole('button', { name: 'Cancel' }).tap();
@@ -330,14 +430,10 @@ test('R-1183 a refused new member with money: in no total, sign out works, and a
 
 test('R-1183 "Clear offline copy" names the money that was never saved', async ({ page }) => {
   test.setTimeout(180_000);
-  const { server, no } = await gym(page);
+  const { server } = await gym(page);
   await goOffline(page, server);
-  await page.getByRole('button', { name: 'Collect payment' }).tap();
-  const collect = sheet(page, 'Collect payment');
-  await collect.getByLabel('Amount received').fill('2000');
-  await collect.getByRole('button', { name: 'Save payment' }).tap();
-  await expect(collect).toBeHidden({ timeout: 15_000 });
-  no.why = (records) => (offlinePayment(records) ? 'TOO_OLD' : null);
+  await collect2000(page);
+  takeReceiptNumber(server);
   await goOnline(page, server);
   await expect(bar(page)).toContainText('Asha Verma:', { timeout: 15_000 });
 
@@ -345,8 +441,13 @@ test('R-1183 "Clear offline copy" names the money that was never saved', async (
   await page.getByRole('button', { name: 'Clear offline copy' }).tap();
   const ask = page.getByRole('group', { name: 'Clear offline copy?' });
   await expect(ask).toContainText('₹2,000 in 1 payment was never saved. It will be gone too.');
+  await expect(ask).not.toContainText('waiting to send');
   await see(ask);
   await shot(page, 'phone-clear-offline-copy', false);
   await ask.getByRole('button', { name: 'Keep it' }).tap();
   await expect(bar(page)).toContainText('Asha Verma:'); // still here
+  await page.getByRole('button', { name: 'Clear offline copy' }).tap();
+  await ask.getByRole('button', { name: 'Delete it and clear' }).tap();
+  await expect(bar(page)).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByText('All sent.')).toHaveCount(0); // it was deleted, not sent
 });
