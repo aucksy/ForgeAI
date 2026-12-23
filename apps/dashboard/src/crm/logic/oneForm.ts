@@ -123,6 +123,15 @@ export const WENT_TO_WORDS = {
 const nameKey = (s: string | null | undefined): string => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 /**
+ * R-1189: did the person give a name? The server (0167) writes "App member" for someone whose app sent none, so the
+ * desk is asked for the real one. PURE.
+ */
+export function hasRealName(name: string | null | undefined): boolean {
+  const key = nameKey(name);
+  return key !== '' && key !== 'app member';
+}
+
+/**
  * A request or a new person whose mobile number is already on the list (G2 round 1: today's Approve silently put the
  * plan on that member even when the names differ). same = the same written name: the form links them (no second
  * member). other = another name: the desk is asked "Is this the same person?". PURE.
