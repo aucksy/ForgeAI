@@ -763,6 +763,8 @@ export function LatestAlertsCard() {
     setNotSaved(false);
   }, [gymId]);
   const failed = () => {
+    // The same line comes back in its place, so its X may be tapped again at once (as after Undo).
+    lastX.current = 0;
     setUndo(null);
     setNotSaved(true);
   };
