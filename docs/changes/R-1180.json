@@ -1,0 +1,134 @@
+{
+  "id": "R-1180",
+  "title": "Join answers, group A: safe test reset, a Needs you line opens the request, the instant \"someone joined\" alert",
+  "lane": "full",
+  "family": "RESULT-OFF-SCREEN and OTHER-SIDE-NOT-ASKED: every panel action whose answer shows far from the tap, and every member action that the desk hears too late",
+  "findings": [
+    "F476",
+    "F478",
+    "F479",
+    "F482",
+    "openspec/changes/join-answer-fixes"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "commits": [
+    "ff6a6e867",
+    "cba7c9ba6",
+    "3e764b744",
+    "bed061210",
+    "5f4ffbb17",
+    "5e9bda9d7",
+    "e373585ca",
+    "90c7098c0",
+    "694786fcb",
+    "6b4c04236",
+    "e8f992ed8",
+    "8d153c2d0",
+    "2535ae388",
+    "5a6b5ef4e",
+    "7dfecdd31",
+    "bf8a25344"
+  ],
+  "file_boundary": [
+    "apps/dashboard/e2e/alerts-uat.spec.mjs",
+    "apps/dashboard/e2e/join-answer-bell.spec.mjs",
+    "apps/dashboard/e2e/join-answer-panel.spec.mjs",
+    "apps/dashboard/e2e/r1082-desk-ask.spec.mjs",
+    "apps/dashboard/e2e/r1124-see-request.spec.mjs",
+    "apps/dashboard/e2e/start-fresh-uat.spec.mjs",
+    "apps/dashboard/public/sw.js",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/alertInbox.ts",
+    "apps/dashboard/src/crm/logic/needsYou.ts",
+    "apps/dashboard/src/crm/logic/openRequest.ts",
+    "apps/dashboard/src/crm/logic/removeTestMember.ts",
+    "apps/dashboard/src/crm/logic/webPush.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/shop/api.ts",
+    "apps/dashboard/src/crm/ui/DeskAskCard.tsx",
+    "apps/dashboard/src/crm/ui/NeedsYou.tsx",
+    "apps/dashboard/src/crm/ui/RemoveTestMember.tsx",
+    "apps/dashboard/src/crm/ui/RequestLander.tsx",
+    "apps/dashboard/src/crm/ui/openRequest.ts",
+    "apps/dashboard/src/crm/ui/screens/Today.tsx",
+    "apps/dashboard/test/crm/alertInbox.test.ts",
+    "apps/dashboard/test/crm/deskAsk.test.ts",
+    "apps/dashboard/test/crm/deskAskBell.test.ts",
+    "apps/dashboard/test/crm/needsYou.test.ts",
+    "apps/dashboard/test/crm/openRequest.test.ts",
+    "apps/dashboard/test/crm/removeTestMember.test.ts",
+    "apps/dashboard/test/crm/testResetSure.test.ts",
+    "apps/dashboard/test/crm/webPush.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/helpArticles.test.mjs",
+    "docs/CLAUDE-NOTES.md",
+    "docs/OWNER-INBOX.md",
+    "docs/changes/R-1180.json",
+    "docs/legal/data-flows.json",
+    "docs/qa/test-faults.jsonl",
+    "docs/release/live-db.json",
+    "docs/system-map/features.json",
+    "openspec/changes/bell-opens-request/specs/panel-bell-requests/spec.md",
+    "openspec/changes/join-answer-fixes/design.md",
+    "openspec/changes/join-answer-fixes/proposal.md",
+    "openspec/changes/join-answer-fixes/review.md",
+    "openspec/changes/join-answer-fixes/specs/join-answers/spec.md",
+    "openspec/changes/join-answer-fixes/specs/panel-test-reset/spec.md",
+    "openspec/changes/join-answer-fixes/tasks.md",
+    "supabase/migrations/0175_test_reset_and_account_state.sql",
+    "supabase/tests/0132_remove_test_member.sql",
+    "supabase/tests/0165_start_test_member_fresh.sql",
+    "supabase/tests/0167_desk_ask.sql",
+    "supabase/tests/0175_account_state.sql",
+    "supabase/tests/0175_join_alert.sql",
+    "supabase/tests/security.sql"
+  ],
+  "screens": [
+    "Today (admin panel)",
+    "Bell (admin panel)",
+    "Members (admin panel)",
+    "Member page (admin panel)"
+  ],
+  "neighbour_screens": [
+    "Enquiries (admin panel)",
+    "Settings, Alerts (admin panel)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Root cause; design.md D5 (4 kinds), D8 (all alert kinds)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/join-answer-fixes/design.md; no new design: the pop-up, form, rows and bell exist"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "two critic rounds, 23 Dec 2026: answered in review.md before any code"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  }
+}
