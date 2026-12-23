@@ -7,6 +7,20 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## Admin Panel and HQ lane (sub-manager chat 11d67284): state, 23 Dec 2026, 20:30 IST
+
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something. Full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-admin.md.
+
+- DONE on main: records of the live receipt (R-1125, 67c58249a), both receipt changes archived.
+- IN ITS LANDING: group A of join-answer-fixes with database 0175 (F476, F478, F479, F482 and the instant "someone joined" alert, R-1180). Branch land/join-group-a, 8402c5b8d, CI 51357253167; browser parts 1 and 3 still run, all other parts green. After it: yes line that names 0175, tracker rows, tasks 3.5 and 4.1, message to the main manager.
+- F484 receipt link (R-1181, 0177): lab/f484-design c44436f3e, CI 51357514283: panel, database, browser parts 2 and 3 green; browser part 1 (job 158670009822) is red, not read yet. Pictures for his yes come from this run or the next one. Nothing goes to land/ before his yes.
+- Double renewal (R-1182, 0182, branch notes/money-batch-1): built; code review found 7 points; helper a45b554cba0e293cd repairs them. Red proof on the old code: run 51351302330.
+- Offline money that was refused (R-1183, branch notes/offline-money): built; code review found 8 points; helper a0ed044685c943c6b repairs them.
+- One line in deploy/panel/phoneInbound.js (REPLY.no_code): the main manager said yes; it goes with R-1182 after land/whatsapp-alarm is on main.
+- Audit: no extreme fault so far; helper abc29c48938f92a69 reads the last rows. Plan of the first batch, desk-money-true, is written (02b8a6782, branch notes/desk-money-words); its critic is next.
+- R-829: 8 of 108 members have a pass, so it goes late. R-947 goes last.
+- Newest order of Aakash (23 Dec, through the main manager): "All issues will be fixed in priority of what is most likely to happen, and the rare ones come last, unless it's an extreme data or security issue that should go first."
+
 ## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 20:07 IST (newest)
 
 - Batch 1 (watch-and-phone-agree): all code and tests are in; main (f0b678979, with the repaired push check) is joined in. Pushed: lab/watch-and-phone-agree 67e886e82, push check clean. Task 1.4 proven (run 51345858460: the old code sent set 3 for set 2). Running: wear-build 51356632613 and ci 51356642285 (task 4.4; read every ::warning:: line), fresh review 4.8 (helper a71c7c4382748a909). Then land 4.6, phones 4.7, verify 4.9.
