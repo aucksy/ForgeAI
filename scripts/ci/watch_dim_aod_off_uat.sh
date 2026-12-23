@@ -146,7 +146,7 @@ ui_prefs
 
 now_ms() { echo $(( $(adb shell date +%s | tr -d '\r') * 1000 )); }
 # The saved workout (as the phone's message leaves it). $1 rest end ms (0 = none); $2 when the phone last
-# spoke (ms); $3 "log" = the watch-logging screens (the rest has a Skip button), else the glance screens;
+# spoke (ms); $3 "log" = the watch-logging screens (a tap on the rest's bottom line ends it), else the glance screens;
 # $4 the phone's set line (default "Set 3 of 4"; "Paused · ..." = the workout timer paused on the phone).
 workout_state() {
   local now
@@ -236,15 +236,38 @@ result D-timeout-ambient INFO "the watch's own dim state was not used: ambient-e
 win > "$OUT/D-timeout-window.txt"
 
 # ---- D-touch + D-tap-safe: a tap brightens and presses nothing ----
-# The logging rest screen has a Skip button. A tap on it while dimmed must only brighten (the rest stays);
-# the same tap when bright skips the rest (proves the tap hit the button).
+# F378 (R-1173): the bottom line of the logging rest screen ("Next: ...") ends the rest; Skip is gone. A tap on the line
+# while dimmed must only brighten (the rest stays); the same tap when bright ends the rest. Between the two, one bright
+# tap on the old place of Skip (y 351 of 456, now the row of the two numbers): the rest must go on. So one run proves
+# both: the line ends the rest, and this check sees a tap that does not.
+rest_now() { # 1 = the watch's saved state has a rest, 0 = it has none, ? = no answer from the watch (asked 3 times)
+  local x i
+  for i in 1 2 3; do
+    x="$(adb shell cat $DATA/shared_prefs/forgeai_watch.xml 2>/dev/null | tr -d '\r')"
+    if grep -q 'name="endsAt"' <<< "$x"; then echo 1; return; fi
+    if grep -q '</map>' <<< "$x"; then echo 0; return; fi
+    sleep 0.5
+  done
+  echo "?"
+}
+bright_tap() { # x y: a tap on the bright screen. 0 = it was a real tap, 1 = the screen was dim 3 times (the tap only woke it)
+  local i b
+  for i in 1 2 3; do
+    b="$(count 'self-dim-exit touch')"
+    adb shell input tap "$1" "$2"
+    sleep 1
+    [ "$(count 'self-dim-exit touch')" = "$b" ] && return 0
+  done
+  return 1
+}
 log "D-touch"
 NOW="$(now_ms)"
 fresh_workout $((NOW + 10 * 60 * 1000)) $((NOW - 60000)) log
 SIZE="$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)"
 WPX="${SIZE%x*}"
 SX=$((228 * WPX / 456))
-SY=$((351 * WPX / 456))
+SY=$((275 * WPX / 456))
+OLD_SY=$((351 * WPX / 456)) # where Skip was
 shot "D-touch-bright-before"
 sleep 20
 shot "D-touch-dim"
@@ -252,22 +275,50 @@ B="$(count 'self-dim-exit touch')"
 adb shell input tap "$SX" "$SY"
 sleep 2
 shot "D-touch-woken"
-if [ "$(count 'self-dim-exit touch')" -gt "$B" ] && [ "$(dim_brightness)" = "0" ]; then
+WOKE=0
+[ "$(count 'self-dim-exit touch')" -gt "$B" ] && WOKE=1
+if [ "$WOKE" = "1" ] && [ "$(dim_brightness)" = "0" ]; then
   result D-touch PASS "a tap on the dim screen made it bright (brightness back to the watch's)"
 else
   result D-touch FAIL "tap on the dim screen: self-dim-exit touch $B -> $(count 'self-dim-exit touch'), still low brightness=$(dim_brightness)"
 fi
-KEPT="$(rest_saved)"
-adb shell input tap "$SX" "$SY"
-sleep 2
-shot "D-touch-skip-bright"
-SKIPPED_BRIGHT=$([ "$(rest_saved)" = "0" ] && echo 1 || echo 0)
-if [ "$KEPT" = "1" ] && [ "$SKIPPED_BRIGHT" = "1" ]; then
-  result D-tap-safe PASS "the waking tap on Skip did NOT skip the rest; the same tap when bright did (tap at $SX,$SY)"
-elif [ "$KEPT" = "1" ]; then
-  result D-tap-safe PASS "the waking tap did not skip the rest (the bright tap at $SX,$SY did not hit Skip either: picture D-touch-skip-bright)"
+KEPT="$(rest_now)"
+if [ "$WOKE" != "1" ]; then
+  result D-tap-safe INFO "not decided: the screen was not dim when the first tap came (see D-touch)"
+elif [ "$KEPT" = "0" ]; then
+  result D-tap-safe FAIL "the tap that woke the dim screen ended the rest (the tap at $SX,$SY was counted)"
+elif [ "$KEPT" != "1" ]; then
+  result D-tap-safe INFO "not decided: no answer from the watch about its saved rest after the waking tap"
 else
-  result D-tap-safe FAIL "the tap that woke the dim screen skipped the rest (a button was pressed)"
+  OLD_TAP=0
+  bright_tap "$SX" "$OLD_SY" && OLD_TAP=1
+  OLD_KEPT="$(rest_now)"
+  ENDED="$OLD_KEPT"
+  if [ "$OLD_KEPT" = "1" ]; then
+    # Up to 3 bright taps on the line; each one gets 5 s to end the rest.
+    LINE_TAPS=0
+    for i in 1 2 3; do
+      bright_tap "$SX" "$SY" && LINE_TAPS=$((LINE_TAPS + 1))
+      for j in 1 2 3 4 5; do
+        ENDED="$(rest_now)"
+        [ "$ENDED" = "0" ] && break 2
+        sleep 1
+      done
+    done
+  fi
+  TAP_FRONT="$(front)"
+  shot "D-touch-line-bright"
+  if [ "$OLD_KEPT" = "0" ]; then
+    result D-tap-safe FAIL "a bright tap on the old place of Skip ($SX,$OLD_SY), which is the row of the two numbers now, ended the rest"
+  elif [ "$OLD_KEPT" = "1" ] && [ "$ENDED" = "0" ] && [ "$OLD_TAP" = "1" ]; then
+    result D-tap-safe PASS "the waking tap on the line did NOT end the rest; a bright tap on the old place of Skip ($SX,$OLD_SY) did not end it; the bright tap on the line ($SX,$SY) did"
+  elif [ "$OLD_KEPT" = "1" ] && [ "$ENDED" = "0" ]; then
+    result D-tap-safe INFO "the waking tap did not end the rest and the bright tap on the line ($SX,$SY) did; the tap on the old place of Skip was not decided (the screen was dim each time)"
+  elif [ "$ENDED" = "1" ] && [ "$LINE_TAPS" -ge 1 ] && grep -q "$PKG" <<< "$TAP_FRONT"; then
+    result D-tap-safe FAIL "the bright tap at $SX,$SY did not end the rest ($LINE_TAPS bright taps, 5 s each: picture D-touch-line-bright)"
+  else
+    result D-tap-safe INFO "not decided: saved rest after the old place=$OLD_KEPT, after the line=$ENDED, in front: $TAP_FRONT"
+  fi
 fi
 
 # ---- D-wrist: arm down dims within ~2 s, a raise brightens ----
