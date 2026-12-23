@@ -1,0 +1,21 @@
+# Review of request-done-by-hand
+
+Reviewer: goldfish-critic (fresh, read only), 23 Dec 2026. It ran nothing. 15 findings, 8 of them block. The main fix (the server closes the request) is right.
+
+| # | Finding | Answer |
+|---|---|---|
+| 1 block | Money paid online for the request gets no receipt after a hand sale | Fixed. The sweep uses the plan of the approved request (D7) |
+| 2 block | Typing in or importing the plan of today closes the request as "renewed" | Fixed. One rule D0: never imported, starts at most 7 days before the request |
+| 3 block | Approve can still sell twice: wrong desk clock, old list, waiting offline sale | Fixed. Approve sends and reads again first; no clock is compared (D4); the list is read when an alert leaves (D6) |
+| 4 block | "Decline" still says "said no" after the job was done | Fixed. The same question at Decline; staff cannot decline such a pause (D4, D5) |
+| 5 block | The app names the plan that was asked for, not the one that was sold | Fixed. The server writes the sold plan (D1) |
+| 6 block | The pause question comes when it must not, and is missing after a renewal | Fixed. A stamp on the plan (D5) |
+| 7 block | The clean-up can stop the migration and sends odd messages | Fixed. Suspended gyms are left out; old requests close in silence (D3) |
+| 8 block | A big import can time out | Fixed. The pending request is read first (D1), test with 1,000 plans |
+| 9 | The joined-online question never comes (text date), and "Make member" has none | Fixed (D8) |
+| 10 | An offline sale after another desk's Approve still makes two plans | The money was really taken, so both are saved; the desk now reads it (D10) |
+| 11 | A wrong hand sale leaves a wrong date with the member | Fixed (D1, step 4) |
+| 12 | The push has no year | Fixed in the summary |
+| 13 | Tasks left decisions open | Fixed |
+| 14 | Scenarios with no test | Added in the spec and in 1.1, 2.1, 3.4 |
+| 15 | Other screens that do the same job | Table in the design |

@@ -5,12 +5,14 @@
 **What goes wrong today.** A member asks in the app to renew. The desk renews them by hand on the member's page. The request stays open on Today, in "Needs you" and in the bell. If someone later taps "Approve", the plan is sold a second time and the member owes money that is not real. "Decline" is not a way out: it tells the member "Your gym said no to your renewal request." A pause has the same fault: the free days are added twice.
 
 **What changes for you.**
-1. You renew a member by hand: their open request closes by itself. The member gets "Approved: your plan is renewed till 23 Jan 2027."
+1. You renew a member by hand: their open request closes by itself. The member gets "Approved: your plan is renewed till 23 Jan."
 2. If a request is still open and the member already has a newer plan, "Approve" does not sell. It asks first: "Asha Verma already has a newer plan: Gold 3 months, until 23 Mar 2027. Did this answer the request?" Two buttons: "Yes, close the request" and "No, sell one more plan".
 3. A pause asks in the same way: "Asha Verma's plan already got 7 extra days after this request. Was that this pause?" Two buttons: "Yes, close the request" and "No, add 7 more days".
+   "Decline" asks the same thing first, because it tells the member "Your gym said no".
 4. The same question before "Approve and make member" of a person who joined online, when the desk already sold them a plan by hand.
 5. A member who paid a part at the desk: the line says "₹1,000 is still due: collect it at the desk.", not "Collect the fee at the desk."
-6. Front desk staff see "Only the owner can approve a pause." in place of an Approve button that always failed for them.
+6. Front desk staff see "Only the owner can approve a pause." in place of an Approve button that the server refuses for them.
+7. Money that was paid online for a request goes to the plan that the desk sold by hand, so it is not lost and not asked for again.
 
 **My view:** build it first in the money work. It is the only fault on the list where the normal next tap of a careful desk makes a false due.
 
@@ -21,7 +23,7 @@
 - Right problem: yes. It needs no mistake by the desk: two correct taps on two screens are enough.
 - Simplest way: the server closes the request when the new plan is saved, so it works for every way to sell. The question in the panel is the second net, for the cases that a server cannot know (a pause, a plan typed in later).
 - What not to build: a link between a plan and a request on the sell sheet. It would be one more thing to tick, and people forget it.
-- Risk: the server closes a request that the member still wants. So a training pack, a cancelled plan, and an old plan typed in later never close it.
+- Risk: the server closes a request that the member still wants. So a training pack, a cancelled plan, an imported plan and an old plan typed in later never close it.
 
 ## Root cause
 
@@ -64,7 +66,7 @@
 
 ## Impact
 
-supabase: migration 0182, its test. apps/dashboard: planRequests.ts, renewPay.ts, joinPay.ts, PlanRequestsCard.tsx, JoinedOnlineCard.tsx, NeedsYou.tsx, data/adapter.ts, data/local.ts, data/cloud.ts, demoServer.ts, whatsNew.ts. deploy/panel: helpArticles.js. docs/system-map. No change in the member app, no app release.
+supabase: migration 0182, its test. apps/dashboard: planRequests.ts, renewPay.ts, joinPay.ts, needsPoll.ts, types.ts, PlanRequestsCard.tsx, JoinedOnlineCard.tsx, screens/Enquiries.tsx, NeedsYou.tsx, pay/PaidOnline.tsx, pay/paidOnlineJob.tsx, data/adapter.ts, data/local.ts, data/cloud.ts, data/outbox.ts, demoServer.ts, whatsNew.ts. deploy/panel: helpArticles.js. docs/system-map. No change in the member app, no app release.
 
 ## Gate
 
@@ -72,7 +74,7 @@ supabase: migration 0182, its test. apps/dashboard: planRequests.ts, renewPay.ts
 - Chat: 11d67284-c9be-4198-8f6c-df36abea49a8
 - Source: audit
 - Owner yes: "This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md." (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)
-- Critic review: PENDING
+- Critic review: goldfish-critic, 23 Dec 2026: 15 findings, 8 of them block; all answered in review.md
 - Preview: no: it changes the admin panel and the database, not the Android app
 - No new design: the question stands in the request's own row, with the same text style and the same two kinds of button that the row has today
 - Needs his own yes later: the live database step 0182; the panel deploy; the new impact-map question

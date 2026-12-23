@@ -11,19 +11,27 @@ The server SHALL close a member's pending renewal request as approved when a new
 
 #### Scenario: another plan than the one asked for
 - **WHEN** she asked for Gold and the desk sells Silver
-- **THEN** the request is approved with Silver and its days
+- **THEN** the request is approved with Silver and its days, and the member's app and the panel both say Silver
 
 #### Scenario: no internet at the desk
 - **WHEN** the desk sells by hand offline, before or after the request, and is online later
 - **THEN** the request closes when that sale is saved on the server
 
 #### Scenario: a sale that does not answer it
-- **WHEN** the new row is a training pack, a cancelled plan, a plan that ended before today, or a plan that ends on the same day as or before another plan of hers
+- **WHEN** the new row is a training pack, a cancelled plan, an imported plan, a plan that started more than 7 days before the request, a plan that ended before today, or a plan that ends on the same day as or before another plan of hers
 - **THEN** the request stays pending and nobody is told anything
 
 #### Scenario: another member or another gym
 - **WHEN** a plan is sold to a different member, or to a member with the same id in another gym
 - **THEN** her request stays pending
+
+#### Scenario: a big import
+- **WHEN** 1,000 plans are imported in one save
+- **THEN** the save works as today and no request closes
+
+#### Scenario: a wrong hand sale is cancelled and sold again
+- **WHEN** the desk cancels the plan that closed her request and sells another one before she opened the app
+- **THEN** her app names the new plan and its days, and she gets no second note
 
 #### Scenario: the hand-sold plan is cancelled later
 - **WHEN** the desk cancels that plan
@@ -31,7 +39,7 @@ The server SHALL close a member's pending renewal request as approved when a new
 
 #### Scenario: requests that are already done on the day of the change
 - **WHEN** 0182 runs and a pending renewal has a newer gym plan sold after it
-- **THEN** it is approved with that plan; a pending request with no such plan stays pending
+- **THEN** it is approved with that plan; a pending request with no such plan stays pending; a request older than 7 days closes with no note and no line in her app; a suspended gym is left as it is and does not stop the change
 
 #### Scenario: still works: a sale, an import, an offline sale and a backup restore are saved also when the close fails
 - **WHEN** the close raises any error
@@ -60,6 +68,22 @@ The panel SHALL ask before it sells when the member has a newer gym plan than th
 - **WHEN** the desk taps "No, sell one more plan"
 - **THEN** one plan is sold as today, starting after the newer plan
 
+#### Scenario: Decline after a hand sale
+- **WHEN** the desk taps Decline and the member already has a newer plan
+- **THEN** nothing is sent and the same question comes with "Yes, close the request" and "No, decline it"
+
+#### Scenario: another desk answered it already
+- **WHEN** the list on this desk is old and the desk taps Approve
+- **THEN** the panel reads the requests again, sells nothing, and says "Someone already answered this request. The list is up to date now."
+
+#### Scenario: a desk with a wrong clock
+- **WHEN** the clock of the desk that sold by hand is 10 minutes slow
+- **THEN** the question comes at the other desk all the same
+
+#### Scenario: a sale made offline meets another plan
+- **WHEN** a hand sale of an offline desk is sent after another desk approved the request
+- **THEN** both plans are saved, and the offline desk reads that the member has two plans for the same days
+
 #### Scenario: two desks at the same second
 - **WHEN** one desk sells on the member's page while another taps Approve
 - **THEN** one plan is sold and the second desk sees the question
@@ -83,18 +107,30 @@ The panel SHALL ask before it adds days when the plan got extra days by hand aft
 - **WHEN** the owner taps "Yes, close the request"
 - **THEN** the last day of the plan does not change, the request is approved, and the member hears that the plan is paused, never "said no"
 
+#### Scenario: a hand pause, then a renewal
+- **WHEN** the owner gave 7 days by hand on the old plan and the desk then renewed her
+- **THEN** Approve of the pause still asks
+
+#### Scenario: Decline after a hand pause
+- **WHEN** the owner taps Decline on that pause
+- **THEN** the same question comes first
+
 #### Scenario: extra days from before the request
-- **WHEN** the last extra days were given before the request, and nothing changed on the plan after it
-- **THEN** no question comes
+- **WHEN** the last extra days were given before the request, also when the pay-by day or a reminder was changed after it
+- **THEN** no question comes for a plan with the new stamp
 
 #### Scenario: front desk staff
 - **WHEN** a staff member without the right to give free days looks at a pending pause
-- **THEN** there is no Approve button and the row says "Only the owner can approve a pause."; Decline works
+- **THEN** there is no Approve button and the row says "Only the owner can approve a pause."; Decline works. When the owner gave days by hand there is no button and the row says "The owner gave extra days for this. Only the owner can close it." When the days of this request are there already, Approve works
 
 ### Requirement: The line of an answered renewal names the real money
 #### Scenario: a part is paid at the desk
 - **WHEN** a renewal was closed by a plan of ₹3,000 with ₹2,000 paid
 - **THEN** the line says "₹1,000 is still due: collect it at the desk."
+
+#### Scenario: paid online, then sold by hand
+- **WHEN** ₹4,500 was paid online for the request and the desk sells the plan by hand with nothing collected
+- **THEN** the online payment becomes the receipt of that plan, one time; when the desk also took cash, it is listed under "Paid online, receipt not made"
 
 #### Scenario: all or nothing is paid
 - **WHEN** the plan is fully paid, or nothing is paid
@@ -106,7 +142,7 @@ The panel SHALL ask before it adds days when the plan got extra days by hand aft
 
 ### Requirement: A person who joined online and was sold a plan by hand is not sold a second one silently
 #### Scenario: the question at Approve and make member
-- **WHEN** the desk added the person and sold a plan by hand after they joined online, and then approves
+- **WHEN** the desk added the person and sold a plan by hand after they joined online, and then approves, or saves "Make member" with a plan
 - **THEN** the desk is asked first, and Cancel saves nothing
 
 #### Scenario: still works: Approve and make member with no hand sale asks nothing new
