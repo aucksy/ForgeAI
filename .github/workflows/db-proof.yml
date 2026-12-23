@@ -1,0 +1,37 @@
+# R-1221 F550, one-time proof of migration 0178 (openspec/changes/caller-address-is-real, tasks 1.1 and 1.2).
+# Lives on try/caller-address-db only. Never on land/ or main.
+name: 0178 proof (database)
+on:
+  push:
+    branches: [try/caller-address-db]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      M: 0178_caller_address_and_idle_sign_ins.sql
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Start the database WITHOUT 0178
+        run: |
+          mv "supabase/migrations/$M" "$RUNNER_TEMP/$M"
+          bash scripts/ci/supabase_start_retry.sh -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - name: The new test must FAIL without 0178
+        run: |
+          out=$(psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f "supabase/tests/$M" 2>&1) || true
+          printf '%s\n' "$out" | tail -25
+          if printf '%s' "$out" | grep -q 'RESULT PASS'; then echo "the test passes on the old code"; exit 1; fi
+      - name: 0178 runs two times in a row
+        run: |
+          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/$M"
+          psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/$M"
+      - name: Lint
+        run: supabase db lint --level error --fail-on error
+      - name: All database tests
+        run: bash scripts/ci/db_checks.sh
