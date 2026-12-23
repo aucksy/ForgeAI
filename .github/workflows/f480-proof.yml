@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [34, 28, 36]
+        api: [34, 28]
     name: Android API ${{ matrix.api }} with Google Play
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -22,9 +22,9 @@ jobs:
       OUT: ${{ github.workspace }}/proof-out
       API: ${{ matrix.api }}
       PROOF: openspec/changes/phone-in-computer-mode/proof
-      ROUND: 2
+      ROUND: size
       CHIP: phone
-      PAGES: 7dd760d0aa01001d3fa6e4cd5f617695d596116d  # the new pages (lab/f480-phone-links)
+      PAGES: 44dfb67319b4a6fa13e12d2b9cec8d9d8aeba1e7  # the readable pages (lab/f480-readable)
     steps:
       - uses: actions/checkout@v4
         with:

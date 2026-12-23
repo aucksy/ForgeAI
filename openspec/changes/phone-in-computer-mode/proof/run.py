@@ -525,6 +525,15 @@ def new_page(where, page, then=None, wait=7):
     return f
 
 
+def plan_size():
+    """Part 2: is the page as big as on the phone in "Desktop site"? The normal page is there to compare."""
+    run("size-normal-j", new_page("normal", "j"))
+    for page in ("j", "app", "c"):
+        run(f"size-desktop-{page}", new_page("desktop", page))
+    for m in ("Apc", "Ipc"):
+        run(f"size-{m}-j", new_page(m, "j"))
+
+
 def plan2():
     for page in ("j", "app", "c"):
         run(f"new-scan-{page}", new_page("scan", page))
@@ -648,7 +657,7 @@ if __name__ == "__main__":
     print("first run finished:", first_run(), flush=True)
     close_boxes()
     try:
-        {"2": plan2, "scan": plan_scan}.get(os.environ.get("ROUND"), plan)()
+        {"2": plan2, "scan": plan_scan, "size": plan_size}.get(os.environ.get("ROUND"), plan)()
     except Exception:
         traceback.print_exc()
     lines = [f"## API {API}, Chrome {info[CHROME]}, Play {info[PLAY]}", "", "| Row | What the phone showed | Gym code in the address | Focus | App in front |", "|---|---|---|---|---|"]
