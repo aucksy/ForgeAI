@@ -1,0 +1,105 @@
+{
+  "id": "R-1182",
+  "title": "A plan sold by hand closes the member's request, so nothing is sold two times",
+  "lane": "full",
+  "family": "DONE-ON-ANOTHER-SCREEN: every waiting request that an older screen can also finish",
+  "findings": [
+    "audit 23 Dec 2026: double renewal",
+    "openspec/changes/request-done-by-hand"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "commits": [],
+  "file_boundary": [
+    "apps/dashboard/e2e/request-done-by-hand.spec.mjs",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/src/crm/data/adapter.ts",
+    "apps/dashboard/src/crm/data/cloud.ts",
+    "apps/dashboard/src/crm/data/local.ts",
+    "apps/dashboard/src/crm/data/outbox.ts",
+    "apps/dashboard/src/crm/demo/demoServer.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/joinPay.ts",
+    "apps/dashboard/src/crm/logic/needsPoll.ts",
+    "apps/dashboard/src/crm/logic/planRequests.ts",
+    "apps/dashboard/src/crm/logic/renewPay.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/pay/PaidOnline.tsx",
+    "apps/dashboard/src/crm/pay/paidOnlineJob.tsx",
+    "apps/dashboard/src/crm/store.tsx",
+    "apps/dashboard/src/crm/types.ts",
+    "apps/dashboard/src/crm/ui/JoinedOnlineCard.tsx",
+    "apps/dashboard/src/crm/ui/NeedsYou.tsx",
+    "apps/dashboard/src/crm/ui/PlanRequestsCard.tsx",
+    "apps/dashboard/src/crm/ui/screens/Enquiries.tsx",
+    "apps/dashboard/test/crm/joinPay.test.ts",
+    "apps/dashboard/test/crm/needsPoll.test.ts",
+    "apps/dashboard/test/crm/planRequests.test.ts",
+    "apps/dashboard/test/crm/renewPay.test.ts",
+    "apps/dashboard/test/crm/requestDoneByHand.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "deploy/panel/helpArticles.js",
+    "deploy/panel/helpArticles.test.mjs",
+    "docs/CLAUDE-NOTES.md",
+    "docs/OWNER-INBOX.md",
+    "docs/changes/R-1182.json",
+    "docs/legal/data-flows.json",
+    "docs/qa/test-faults.jsonl",
+    "docs/release/live-db.json",
+    "docs/system-map/FIX-QUEUE.md",
+    "docs/system-map/features.json",
+    "openspec/changes/request-done-by-hand/design.md",
+    "openspec/changes/request-done-by-hand/proposal.md",
+    "openspec/changes/request-done-by-hand/review.md",
+    "openspec/changes/request-done-by-hand/specs/plan-requests/spec.md",
+    "openspec/changes/request-done-by-hand/tasks.md",
+    "openspec/changes/request-done-by-hand/verify.md",
+    "supabase/migrations/0182_request_done_by_hand.sql",
+    "supabase/tests/0182_request_done_by_hand.sql",
+    "supabase/tests/security.sql"
+  ],
+  "screens": [
+    "Plan requests on Today (admin panel)",
+    "Joined online on Today (admin panel)"
+  ],
+  "neighbour_screens": [
+    "Member page (admin panel)",
+    "Enquiries (admin panel)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Root cause; design.md"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/request-done-by-hand/design.md; no new design: words in rows, sheets and pop-ups that exist"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic, 23 Dec 2026, answered in review.md before any code"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  }
+}
