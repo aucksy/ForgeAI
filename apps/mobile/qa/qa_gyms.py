@@ -16,11 +16,12 @@ and RAMS01 ("RAM'S FITNESS CLUB IMPACT"), which were deleted with every other te
                              (staff_sign_out) and every gym the run made is written to the run's
                              evidence as qa-gyms-left.txt (join code + name only, never a key).
 
-Deleting (R-653, 29 Nov 2026): every gym a run makes is MARKED as a test gym right after it is made
-(xj_server.mark_test_gym -> qa_mark_test_gym, with the secret QA_GYM_KEY). The night job (hq_purge_qa_gyms,
-0120) deletes marked gyms over a day old, and HQ hides them. The server never goes by a gym's NAME any more;
-"QA ..." names are only for people to read. Without QA_GYM_KEY a gym is not marked and stays (the safe side).
-  mark <code>                mark a gym a shell step made (run-store-shots.sh); register marks too.
+Deleting (F467, 23 Dec 2026): The server deletes every gym with a robot name and robot phone numbers once it is
+7 hours old, 4 times a day (0174, _robot_gym_ids). A new gym name or owner number goes into those rules first.
+A test gym that must live longer needs another name. HQ hides these gyms until then.
+Marking (R-653, 29 Nov 2026): with the secret QA_GYM_KEY a gym is also MARKED (xj_server.mark_test_gym), and the
+night job (hq_purge_qa_gyms, 0120) deletes marked gyms over a day old.
+  mark <code>                mark a gym a shell step made; register marks too.
 
 Security: owner keys and session keys live only in the state files under $XJ_STATE_DIR (mode 600,
 outside the evidence); nothing here prints one, not even as a mask line.
@@ -48,8 +49,9 @@ def remember(slot, code, name, kind):
 
 
 def make(slot, kind, name):
-    # R-653: the server knows a test gym by its MARK (xj.mark_test_gym), never by its name; "QA ..." names stay
-    # only so people can read them.
+    # F467: only a name the clean-up knows; the server deletes them once 7 hours old.
+    if not xj.known_robot_name(name):
+        return 1
     g = xj.rpc("demo_start_gym", {"p_name": name}) or {}
     key = g.get("ownerKey") or ""
     if len(key) < 16 or not g.get("joinCode"):
@@ -133,15 +135,15 @@ def cleanup(out_dir):
         if st.get("joinCode") and st["joinCode"] not in seen:
             seen.add(st["joinCode"])
             lines.append(f"{st['joinCode']}\t{st.get('name')}\tonline")
-    text = ("# Gyms this run made on the LIVE server (join code, name, kind). No delete path exists for a test\n"
-            "# (only HQ's hq_delete_gym), so they stay; every name starts 'QA ', which HQ hides as a test gym.\n"
+    text = ("# Gyms this run made on the LIVE server (join code, name, kind). The server deletes them\n"
+            "# once 7 hours old (4 times a day); HQ hides them until then.\n"
             + "".join(l + "\n" for l in lines))
     if out_dir:
         Path(out_dir).mkdir(parents=True, exist_ok=True)
         (Path(out_dir) / "qa-gyms-left.txt").write_text(text, encoding="utf-8")
     print(f"QA GYMS CLEAN-UP: {len(ended)} session(s) ended ({', '.join(ended) or 'none'}); "
-          f"{len(lines)} gym(s) made by this run left on the server, named 'QA ...' "
-          f"(no delete path for a test): {', '.join(l.split(chr(9))[0] for l in lines) or 'none'}")
+          f"{len(lines)} gym(s) made by this run "
+          f"(the server deletes them once 7 hours old): {', '.join(l.split(chr(9))[0] for l in lines) or 'none'}")
     return 0
 
 

@@ -34,7 +34,7 @@ step), apps/mobile/qa (name refusal, store-picture rename, words), apps/hq (one 
 
 ## 2. The code check (scripts, .github)
 
-- [ ] 2.1 scripts/ci/test_test_gym_mark.py rewritten per design D5. The scan is a function that takes (file name, text,
+- [x] 2.1 scripts/ci/test_test_gym_mark.py rewritten per design D5. The scan is a function that takes (file name, text,
   names, numbers) and returns the faults, so the tests can feed it samples. A maker line holds demo_start_gym or
   gym_create_online plus `rpc(`, `rpc `, `_rpc ` or `curl`; its literals are read from that line and the next 3: p_gym_name for
   gym_create_online, p_name for demo_start_gym, p_phone for both. Tests: the repo is clean; a sample with "QA Brand New Gym"
@@ -43,7 +43,7 @@ step), apps/mobile/qa (name refusal, store-picture rename, words), apps/hq (one 
   (ios.yml 8, qa_gyms.py, xj_server.py, run-device-qa.sh, run-store-shots.sh); the store demo is renamed; no name pattern in
   HQ, hq_purge_qa_gyms or qa_gyms.py. Proof: run on the laptop before 3.1 it fails naming xj_server.py and "QA Journey Gym";
   after 3.1 it passes.
-- [ ] 2.2 .github/workflows/ci.yml: the step is renamed "Test gyms use names and numbers the clean-up knows"; its comment says
+- [x] 2.2 .github/workflows/ci.yml: the step is renamed "Test gyms use names and numbers the clean-up knows"; its comment says
   what D5 checks; READS becomes "scripts/ci/test_test_gym_mark.py apps/mobile/qa/ .github/workflows/
   apps/hq/public/logic.js supabase/migrations/". The old step name in scripts/ci/test_cloud_checks_guard_main.py line 40 changes to the new one
   (openspec/changes/faster-check/design.md belongs to another change and stays). Proof:
@@ -51,10 +51,10 @@ step), apps/mobile/qa (name refusal, store-picture rename, words), apps/hq (one 
 
 ## 3. Words that are now wrong (apps/mobile/qa, apps/hq)
 
-- [ ] 3.1 apps/mobile/qa/xj_server.py: ROBOT_GYM_NAMES and the refusal in `new-gym` (design D5 rule 1); the unused default name
+- [x] 3.1 apps/mobile/qa/xj_server.py: ROBOT_GYM_NAMES and the refusal in `new-gym` (design D5 rule 1); the unused default name
   becomes "QA Journey Gym A". The mark_test_gym docstring and its
   "NOT MARKED" line end with "the server's clean-up deletes it within about 13 hours (0174)". Proof: 2.1 passes.
-- [ ] 3.2 apps/mobile/qa/qa_gyms.py: `make` refuses a name that is not in xj.ROBOT_GYM_NAMES; the "Deleting" part of the docstring says: "The server deletes every gym with a robot
+- [x] 3.2 apps/mobile/qa/qa_gyms.py: `make` refuses a name that is not in xj.ROBOT_GYM_NAMES; the "Deleting" part of the docstring says: "The server deletes every gym with a robot
   name and robot phone numbers once it is 7 hours old, 4 times a day (0174, _robot_gym_ids). A new gym name or owner number
   goes into those rules first. A test gym that must live longer needs another name." The comment in `make` and the two
   clean-up texts say "the server deletes them once 7 hours old". Proof: 2.1 passes; the journeys job's qa-gyms-left.txt shows
@@ -62,9 +62,9 @@ step), apps/mobile/qa (name refusal, store-picture rename, words), apps/hq (one 
 - [ ] 3.3 apps/hq/public/logic.js: the comment above testKind adds "or by the database's robot-gym rules (0174)"; ACTIONS gets
   `remove_robot_gyms: 'Deleted fake gyms made by our test robots'`. It goes live with the next HQ deploy he asks for, not with this
   change. Proof: apps/hq/test/logic.test.mjs passes in CI, with one added line for these words.
-- [ ] 3.4 apps/mobile/qa/run-store-shots.sh: the rename of design D10 after `run_flow store-d`, in place of the mark line; the comment
+- [x] 3.4 apps/mobile/qa/run-store-shots.sh: the rename of design D10 after `run_flow store-d`, in place of the mark line; the comment
   above it says why. Proof: 2.1 passes; the script passes `bash -n` in CI.
-- [ ] 3.5 docs/launch/GYM-DELETE.md: under the "owner's yes, every time" line: "One exception: fake gyms made by our own test robots
+- [x] 3.5 docs/launch/GYM-DELETE.md: under the "owner's yes, every time" line: "One exception: fake gyms made by our own test robots
   are deleted by the database 4 times a day (0174), with his standing yes of 23 Dec 2026." Proof: test by reading it back on main.
 
 ## 4. Land and live

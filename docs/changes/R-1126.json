@@ -1,0 +1,85 @@
+{
+  "id": "R-1126",
+  "title": "Fake gyms made by the test robots are hidden on HQ and clean themselves up once 7 hours old (F467)",
+  "lane": "full",
+  "family": "Test data on the live server that only a marking step nobody set up could remove: about 160 fake gyms a day piled up and pushed the nightly copy over its time",
+  "findings": [
+    "openspec/changes/f467-robot-gyms-go",
+    "F467",
+    "F463"
+  ],
+  "approved_by": "\"YES and YES\" (owner, 23 Dec 2026, 08:57 IST, to the F467 one-page summary; the live database change waits for a separate yes naming it)",
+  "status": "active",
+  "session_id": "ses_d8753668bffeuEMxhADMmnlQ7v",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/ci.yml",
+    "apps/hq/public/logic.js",
+    "apps/hq/test/logic.test.mjs",
+    "apps/mobile/qa/qa_gyms.py",
+    "apps/mobile/qa/run-store-shots.sh",
+    "apps/mobile/qa/xj_server.py",
+    "docs/OWNER-INBOX.md",
+    "docs/changes/R-1126.json",
+    "docs/launch/GYM-DELETE.md",
+    "docs/qa/live-db-changes.txt",
+    "docs/release/live-db.json",
+    "docs/system-map/features.json",
+    "openspec/changes/f467-robot-gyms-go/proposal.md",
+    "openspec/changes/f467-robot-gyms-go/design.md",
+    "openspec/changes/f467-robot-gyms-go/review.md",
+    "openspec/changes/f467-robot-gyms-go/tasks.md",
+    "openspec/changes/f467-robot-gyms-go/specs/test-gyms/spec.md",
+    "scripts/ci/test_cloud_checks_guard_main.py",
+    "scripts/ci/test_test_gym_mark.py",
+    "supabase/migrations/0172_remove_robot_gyms.sql",
+    "supabase/migrations/0174_robot_gyms_go.sql",
+    "supabase/tests/0172_remove_robot_gyms.sql",
+    "supabase/tests/0174_robot_gyms_go.sql"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "server, HQ words and test scripts only; no app code",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "design.md D5: every place in the phone tests and workflows that makes a gym (8 in ios.yml, 3 in run-device-qa.sh, qa_gyms.py, xj_server.py, run-store-shots.sh) is held to the rules the clean-up knows"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/f467-robot-gyms-go/design.md (D1-D10)"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/f467-robot-gyms-go/review.md (two rounds, 23 Dec 2026; every real find answered in the plan)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "scripts/ci/test_test_gym_mark.py run on the laptop 23 Dec before the fix: 3 of 7 fail (xj_server.py names 'QA Journey Gym', no refusal in the gym makers, the store-picture gym never renamed); 7 of 7 pass after. supabase/tests/0174_robot_gyms_go.sql cannot pass without 0174 (no such job, no AGE rule)."
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
