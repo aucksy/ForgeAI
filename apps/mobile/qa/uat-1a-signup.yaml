@@ -8,14 +8,14 @@
 #  2. The join screen (JoinQuiet) holds "Sita" and "Sharma" within 5 s (design D1: the late name fills empty boxes).
 #  3. Its heading and lead (design D3, plusWords.ts ANDROID: verifyTitle, verifyLeadPre + verifyAccent +
 #     verifyLeadPost; the nested Text reads as one line on Android, as uat-rel-r1023-a-join.yaml reads it).
-#  4. "Join and verify with WhatsApp". Design D4 (waCheckPhase.ts): the card shows the opening look for 4,000 ms or
-#     while the app is away, and never the send look's big button in those first seconds.
-#     Test names: opening look = wa-check-opening; the send look's button = wa-check-waiting-open.
+#  4. "Join and verify with WhatsApp". R-1134 (verify-tap-answers): the tapped button stays in view and says "Opening
+#     WhatsApp…" until the app has left; no card takes the page's place, and never the send look's big button in those
+#     first seconds (sub-verify-tap-judged.yaml; the answer comes 6 seconds later there, mettleup://qa-plan?slow=6000).
+#     Test names: the card's opening look = wa-check-opening; the send look's button = wa-check-waiting-open.
 #     No made-up answer here: the tap asks the live server for a code for a made-up number (P1A, below), as
 #     ios-r866-verify.yaml does; nothing is ever sent to that number.
 #     The app then opens wa.me: the cloud phone has no WhatsApp app, so a browser, an "Open with" picker or nothing
-#     comes up. When something opens over the app at once, the opening look may be in front for too short a moment
-#     to be read: then only the negative step runs and picture 04b shows what was in front (NOT CERTAIN, below).
+#     comes up. Picture 04b shows what was in front (NOT CERTAIN, below).
 #     Leaving and coming back is done the way uat-r658-wa-check.yaml does it (Home, then launchApp stopApp: false).
 #  5. Android Back on the waiting card = "Start again" (comeBack.backPressAction 'waiting'), back to the join screen;
 #     Back on the join screen = "Verify later" (D8): no join; the app lands on the Workout tab (owner, R-1103 #1/#9,
@@ -32,7 +32,7 @@
 #  7. The restore screen "Welcome back" (reached as uat-rel-r1054-restore.yaml: mettleup://qa-backup?lost=1&
 #     reinstall=1, then a relaunch); its phone button (sign-first-phone) opens the phone sign-in (restore-phone-back)
 #     for old phone-number accounts.
-# Not certain without a run (each says so where it is): the opening look's moment in step 4; the remembered card
+# Not certain without a run (each says so where it is): what is in front in picture 04b of step 4; the remembered card
 # in step 5; whether "Loading your gym…" lasts long enough to be caught in step 6.
 # Ends on the restore screen's phone step with the stand-in sign-in marked lost; the next flow in part u1023
 # (uat-rel-r1023-c-offline.yaml STEP=sign) starts from a fresh install (clearState).
@@ -153,41 +153,43 @@ appId: com.mettleup.app
       FIND: "join-quiet-go"
 # in-view: the button just brought into view by the look right above
 - assertVisible: "^Join and verify with WhatsApp$"
+# verify-tap-answers (R-1134): she reads "Opening WhatsApp…" in the button she tapped, and the page keeps its place. The
+# live server's answer comes 6 seconds later here (test builds only), so there is time to read it; no settle wait and no
+# second try (a second try would hide a tap that does nothing), as in uat-verify-tap-answers.yaml.
+- openLink: "mettleup://qa-plan?slow=6000"
+# "Verify later" stands under the button: with it in view the whole button is in view.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-later"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+# in-view: the button was brought into view by the looks above
 - tapOn:
     id: "join-quiet-go"
-# The live server answers with a code first (a second or two), then the card shows and the app opens wa.me.
-# NOT CERTAIN: when a browser comes up over the app at once, the opening look may never be read (optional wait).
-# in-view: the waiting card takes the join screen's place at its top
-- extendedWaitUntil:
-    visible:
-      id: "wa-check-opening"
-    timeout: 15000
-    optional: true
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 0
+# removed-check: the optional look at the old card; its checks stand in the sub-flow below and are no longer optional
 - runFlow:
-    when:
-      visible:
-        id: "wa-check-opening"
-    commands:
-      # Read inside the 4 seconds of the opening look (the wait above ends the moment it shows).
-      - assertNotVisible:
-          id: "wa-check-waiting-open"
-      - assertNotVisible: "^Open WhatsApp$"
-      # in-view: the opening line is the card's first line, at the top of the page
-      - assertVisible: "^Opening WhatsApp…$"
-      - takeScreenshot: uat-1a-04-opening
+    file: sub-verify-tap-judged.yaml
+- takeScreenshot: uat-1a-04-opening
 # NEGATIVE, whatever is in front: the send look's big button is not there in the first seconds.
 - assertNotVisible:
     id: "wa-check-waiting-open"
-# The join moved on: the join screen gave way to the waiting card (a server refusal keeps it, with its line).
+# The join moved on: the app left for wa.me, or the waiting card came when nothing opened (a server refusal keeps the
+# join screen, with its line).
 - extendedWaitUntil:
     notVisible:
       id: "join-quiet"
-    timeout: 20000
+    timeout: 30000
 - takeScreenshot: uat-1a-04b-after-tap
 # Leave and come back, as uat-r658-wa-check.yaml: whatever opened, the app goes to the background, then back.
 - pressKey: Home
 - launchApp:
     stopApp: false
+# removed-check: nothing here (flow_weaken.py pairs this look with the opening looks that moved to the sub-flow above)
 # in-view: the waiting card sits at the top of the page; back from away it says "Verifying your number…"
 - extendedWaitUntil:
     visible:
@@ -203,9 +205,12 @@ appId: com.mettleup.app
     visible:
       id: "join-quiet"
     timeout: 15000
+# removed-check: nothing here (the same pairing as above)
 - assertNotVisible:
     id: "wa-check-checking"
 - takeScreenshot: uat-1a-06-join-again
+# The server answers at its own speed again.
+- openLink: "mettleup://qa-plan?slow=off"
 # Back on the join screen = "Verify later" (D8): no join, no setup questions; it lands on the Workout tab and the
 # Gym tab shows the door when opened.
 - pressKey: Back

@@ -2987,7 +2987,7 @@ part_u1131g() {
 
 # R-1134 (verify-tap-answers, tasks 2.2 and 2.8; F580): pictures from the tap on "Join and verify with WhatsApp" until the
 # member is back from WhatsApp, then one try whose internet goes off during the wait. One new phone, four calls of one flow
-# (STEP). JUDGE=0 until the new button is built (task 1.4), then 1. Runs alone with only=u580. Pictures rel-r1134-*.png.
+# (STEP). JUDGE=1: right after the tap the button must still be there and answer. Runs alone with only=u580. Pictures rel-r1134-*.png.
 part_u580() {
   local rc=0 p1a
   mkdir -p "$OUT/uat-release"
@@ -2995,19 +2995,19 @@ part_u580() {
     # Its own made-up number for each try, as uat1a's (part u1023): the live server takes one number a few times a day.
     p1a=$(printf '9000%06d' $(( ($(date +%s) + 450000) % 1000000 )))
     log "u580 phone number: $p1a"
-    if uat_flow uatf580a uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=0 -e STEP=main \
-      && uat_flow uatf580b uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=0 -e STEP=tap; then
+    if uat_flow uatf580a uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=1 -e STEP=main \
+      && uat_flow uatf580b uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=1 -e STEP=tap; then
       # At once, no sleep: the app waits only 15 s before it asks the server.
       adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || true
       adb shell svc wifi disable >/dev/null 2>&1 || true
       adb shell svc data disable >/dev/null 2>&1 || true
-      uat_flow uatf580c uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=0 -e STEP=offline || rc=1
+      uat_flow uatf580c uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=1 -e STEP=offline || rc=1
       # Back on, also when the call above failed: the next part needs the internet.
       adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || true
       adb shell svc wifi enable >/dev/null 2>&1 || true
       adb shell svc data enable >/dev/null 2>&1 || true
       sleep 5
-      uat_flow uatf580d uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=0 -e STEP=online || rc=1
+      uat_flow uatf580d uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=1 -e STEP=online || rc=1
     else
       rc=1
     fi

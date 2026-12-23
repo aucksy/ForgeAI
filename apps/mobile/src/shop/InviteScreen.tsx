@@ -27,6 +27,7 @@ import { ActivityIndicator, BackHandler, Platform, Pressable, Text, TextInput, V
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { getProfile } from '@/db/repos/userRepo';
+import { useGymTheme } from '@/theme/gymTheme';
 import { color, space, type } from '@/theme/tokens';
 
 import { afterJoinPath, codeFromInvite, inviteStanding, previewErrorText, type GymPreview } from './gym';
@@ -39,6 +40,7 @@ import { askSwitchFirst } from './leaveFlow';
 import { apiPreview } from './gymApi';
 import { claimIfJoined, foundForJoin, proofWaiting } from './findGymApi';
 import { JoinQuiet } from '@/onboarding/components/JoinQuiet';
+import { useVerifyHere } from '@/onboarding/components/WaCheckWaiting';
 import {
   clearJoined,
   dropHeldJoin,
@@ -54,8 +56,9 @@ import {
 } from '@/onboarding/gymFirstApi';
 import { heldRoute, quietStartName, verifiedFace } from '@/onboarding/joinQuiet';
 import { switchNameWords } from '@/onboarding/switchJoin';
-import { inviteJoinView, inviteProgress, JOIN_VERIFIED_WORDS, laterPlan } from '@/onboarding/joinVerified';
+import { inviteJoinView, inviteProgress, JOIN_VERIFIED_WORDS, laterPlan, listCardLeft } from '@/onboarding/joinVerified';
 import { showLaterNote } from '@/onboarding/laterNote';
+import { tapQuestions, type TapQuestion } from '@/onboarding/tapQuestions';
 import { clearPendingGym, doorStartName, readPendingGym, savePendingGym, type PendingGym } from '@/onboarding/pendingGym';
 import { useGymShop } from './gymStore';
 import { showVerifiedNote } from './verifiedNote';
@@ -178,32 +181,26 @@ export function InviteScreen() {
     setBusy(true);
     setError(null);
     // G5 code review (29 Nov 2026): a member whose saved age is under 18 does not join (nothing is sent).
-    const stop = await under18Stop();
-    if (closed.current) return;
-    if (stop) {
-      setBusy(false);
-      return setError(stop);
-    }
+    const asks: TapQuestion[] = [under18Stop];
+    const newGym = look.state === 'found' ? look.gym.gymName : code;
+    let stayed = false;
     // R-1059 (J4, D1, D6, scenario E): a switch asks about open orders FIRST, then holds the switch and opens the
     // verify screen. Nothing is joined, cancelled or changed before her WhatsApp proof (gymFirstApi.joinHeldNow).
     if (standing === 'other') {
       // Review fix (15 Dec 2026): the name first, with the normal join's own words; an empty name never holds a switch.
-      const noName = switchNameWords(name);
-      if (noName) {
-        setBusy(false);
-        return setError(noName);
-      }
-      const newGym = look.state === 'found' ? look.gym.gymName : code;
-      const a = await askSwitchFirst(code, newGym);
-      if (closed.current) return;
-      setBusy(false);
-      if (a === 'stayed') return;
-      if (a !== 'go') return setError(a);
-      const parts = name.trim().split(/\s+/);
-      holdSwitch({ code, gymName: newGym, first: parts[0] ?? '', last: parts.slice(1).join(' '), choice: sharing });
-      return;
+      asks.push(() => switchNameWords(name), async () => {
+        const a = await askSwitchFirst(code, newGym);
+        stayed = a === 'stayed';
+        return a === 'go' || stayed ? null : a;
+      });
     }
+    const asked = await tapQuestions(() => closed.current, asks);
     setBusy(false);
+    if (asked.kind === 'closed') return;
+    if (asked.kind === 'words') return setError(asked.words);
+    if (stayed || standing !== 'other') return;
+    const parts = name.trim().split(/\s+/);
+    holdSwitch({ code, gymName: newGym, first: parts[0] ?? '', last: parts.slice(1).join(' '), choice: sharing });
   };
 
   const standing = code && hydrated ? inviteStanding(link, code) : null;
@@ -230,11 +227,15 @@ export function InviteScreen() {
   const held = useGymFirst((s) => s.held);
   const step = useGymFirst((s) => s.step);
   const host = useGymFirst((s) => s.host);
+  // verify-tap-answers (D2): WhatsApp is opening and the app is still here: the page stays, its button waits.
+  const here = useVerifyHere();
   const heldHere = host === 'app' && held != null && code != null && held.code.toUpperCase() === code.toUpperCase();
   // R-1059 (J4, D6): a held switch shows the separate verify screen from its form step on.
   const switching = heldHere && standing === 'other';
   // J8 app bug: a join that already went through keeps the verify form after "Change" (inviteProgress).
   const progress = inviteProgress({ heldHere, step, switching, joined: held?.joined === true });
+  // verify-tap-answers (D2): what is drawn: the join page until the app has left. Back and the effects read `progress`.
+  const shownProgress = inviteProgress({ heldHere, step: here ? 'form' : step, switching, joined: held?.joined === true });
 
   // join-one-journey A4 (S16): the phone closed the app while WhatsApp was open: the join she started for THIS gym comes
   // back once, with its waiting card, and goes on by itself. Not over a fresh Find my gym proof.
@@ -335,6 +336,17 @@ export function InviteScreen() {
     },
     [],
   );
+  // The same swipe on "Your number is not on the list": the card goes, as with Back. `epoch`: the app draws all its pages
+  // again (theme/gymTheme.ts), and this one comes back.
+  useEffect(() => {
+    const look = useGymTheme.getState().epoch;
+    return () => {
+      const s = useGymFirst.getState();
+      const redrawn = useGymTheme.getState().epoch !== look;
+      const mine = s.host === 'app' && code != null && s.held?.code.toUpperCase() === code.toUpperCase();
+      if (mine && listCardLeft({ joined: s.held?.joined === true, step: s.step, redrawn })) clearJoined();
+    };
+  }, [code]);
 
   useEffect(() => {
     if (heldHere && step === 'found') toVerified();
@@ -355,9 +367,8 @@ export function InviteScreen() {
    */
   const joinVerified = async (n: { first: string; last: string }, choice: SharingChoice): Promise<string | null> => {
     if (!code || look.state !== 'found') return null;
-    const stop = await under18Stop();
-    if (stop) return stop;
-    if (closed.current) return null;
+    const asked = await tapQuestions(() => closed.current, [under18Stop]);
+    if (asked.kind !== 'go') return asked.kind === 'words' ? asked.words : null;
     setVerifyNumber(provenMobile);
     await startJoinVerify({ code, gymName: look.gym.gymName, first: n.first, last: n.last, choice, ...heldRoute(routeWord(params.then), routeWord(params.from)) }, 'app');
     return null;
@@ -384,13 +395,14 @@ export function InviteScreen() {
         </Card>
       ) : look.state === 'none' ? (
         <GymNotFoundCard code={code} onClose={toCodeBox} />
-      ) : progress && look.state === 'found' ? (
+      ) : shownProgress && look.state === 'found' ? (
         <VerifyMembership gymName={look.gym.gymName} joinCode={held?.code} onLater={switching ? stayOld : later} />
       ) : quietVerified && code ? (
         <JoinQuiet
           code={code}
           start={quietStartName({ google: null, draft: name })}
           fromGoogle={false}
+          here={here}
           onOtherWays={toCodeBox}
           verified={{ shown: shownNumber(provenMobile), mobile: provenMobile, onJoin: joinVerified }}
         />
@@ -399,6 +411,7 @@ export function InviteScreen() {
           code={code}
           start={doorStartName({ account: quietStartName({ google: null, draft: name }), pending: pendingHere, code, fromDoor })}
           fromGoogle={false}
+          here={here}
           onOtherWays={toCodeBox}
           host="app"
           route={heldRoute(routeWord(params.then), routeWord(params.from))}

@@ -108,6 +108,7 @@ import {
   dropHeldJoin,
   forgetGymFirst,
   holdSwitch,
+  joinAsksWhatsApp,
   joinedPageClosed,
   joinFormClosed,
   keptProof,
@@ -497,6 +498,36 @@ describe('Back just after "Join": nothing goes on with the page closed', () => {
     const page = readFileSync(resolve(__dirname, '../../src/shop/InviteScreen.tsx'), 'utf8').replace(/\r\n/g, '\n');
     expect(page).toMatch(/s\.step !== 'found'\) dropHeldJoin\(\);[^;]*joinedPageClosed\(\);\s*\},\s*\[\],/);
   });
+  it('she joined, her number is not on the list, and the page closes (iPhone swipe): the card and the join go with it', async () => {
+    const { listCardLeft } = await import('@/onboarding/joinVerified');
+    const at = (redrawn: boolean): boolean => {
+      const s = useGymFirst.getState();
+      return listCardLeft({ joined: s.held?.joined === true, step: s.step, redrawn });
+    };
+    srv.claim = { ok: false, problem: 'NOT_ON_ROSTER' };
+    keepLooseProof('p1', ME);
+    // While the join is checked: it colours the app, so its own page is drawn again. That is no leaving.
+    let during = true;
+    const stop = useGymFirst.subscribe((s) => {
+      if (s.step === 'checking') during = during && !at(false);
+    });
+    await join(ME);
+    stop();
+    expect(during).toBe(true);
+    expect(useGymFirst.getState()).toMatchObject({ step: 'notOnList', held: { joined: true } });
+    // The gym's colours, or dark at sunset: the same page comes back with its card.
+    expect(at(true)).toBe(false);
+    expect(at(false)).toBe(true);
+    clearJoined();
+    expect(useGymFirst.getState()).toMatchObject(NOTHING);
+    // Must not: a join that is not made (dropHeldJoin does that), and the verify form after "Change".
+    expect(listCardLeft({ joined: false, step: 'notOnList', redrawn: false })).toBe(false);
+    for (const step of ['form', 'waiting', 'saving', 'checking', 'found', 'taken']) expect(listCardLeft({ joined: true, step, redrawn: false })).toBe(false);
+    const page = readFileSync(resolve(__dirname, '../../src/shop/InviteScreen.tsx'), 'utf8').replace(/\r\n/g, '\n');
+    expect(page).toMatch(/const look = useGymTheme\.getState\(\)\.epoch;\s*return \(\) => \{/);
+    expect(page).toContain('const redrawn = useGymTheme.getState().epoch !== look;');
+    expect(page).toContain('if (mine && listCardLeft({ joined: s.held?.joined === true, step: s.step, redrawn })) clearJoined();');
+  });
   it('negative: she stays: the membership that is found opens the gym', async () => {
     srv.claim = { ok: false, problem: 'OFFLINE' };
     keepLooseProof('p1', ME);
@@ -513,13 +544,19 @@ describe('Back just after "Join": nothing goes on with the page closed', () => {
     const page = src('shop/InviteScreen.tsx');
     for (const s of [quiet, page]) expect(s).toMatch(/closed\.current = false;\s*return \(\) => \{\s*closed\.current = true;\s*\};\s*\}, \[\]\);/);
     const tap = quiet.slice(quiet.indexOf('const join = async'), quiet.indexOf("if (face === 'loading')"));
-    expect(tap).toMatch(/const tickWords = await terms\.check\(\);\s*if \(closed\.current\) return;/);
-    expect(tap).toMatch(/await beforeJoin\(\) : null;\s*if \(closed\.current\) return;/);
+    // Repair d: one function asks them in order and stops at a closed page (tapQuestions.test.ts proves it).
+    expect(tap).toContain('await tapQuestions(() => closed.current, [() => terms.check(), () => beforeJoin?.() ?? null]);');
+    expect(tap).toMatch(/if \(asked\.kind === 'closed'\) return;\s*if \(asked\.kind === 'words'\) return setError\(asked\.words\);\s*setOpens\(/);
+    expect(tap.split('await ')).toHaveLength(5);
     const found = page.slice(page.indexOf('const joinVerified = async'), page.indexOf('// R-721 item 19'));
-    expect(found).toMatch(/if \(stop\) return stop;\s*if \(closed\.current\) return null;\s*setVerifyNumber/);
+    expect(found).toMatch(/await tapQuestions\(\(\) => closed\.current, \[under18Stop\]\);\s*if \(asked\.kind !== 'go'\) return asked\.kind === 'words' \? asked\.words : null;\s*setVerifyNumber/);
     const change = page.slice(page.indexOf('const onJoin = async'), page.indexOf('const standing ='));
-    expect(change).toMatch(/const stop = await under18Stop\(\);\s*if \(closed\.current\) return;/);
-    expect(change).toMatch(/await askSwitchFirst\(code, newGym\);\s*if \(closed\.current\) return;/);
+    // A switch: the age, the name, then the open orders; "Stay" is no words.
+    const order = ['const asks: TapQuestion[] = [under18Stop];', 'switchNameWords(name)', 'await askSwitchFirst(code, newGym)', 'await tapQuestions(() => closed.current, asks);', 'setBusy(false);', "if (asked.kind === 'closed') return;", 'holdSwitch('].map((x) => change.indexOf(x));
+    expect(order.every((x) => x > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(change).toContain("return a === 'go' || stayed ? null : a;");
+    expect(change).toContain("if (stayed || standing !== 'other') return;");
   });
 });
 
@@ -744,7 +781,8 @@ describe('B2, B3: the join page (source checks: it draws with React Native)', ()
   });
   it('its button starts the one engine for that number, as the app\'s own join', () => {
     const tap = page.slice(page.indexOf('const joinVerified = async'), page.indexOf('// R-721 item 19'));
-    expect(tap.indexOf('setVerifyNumber(provenMobile);')).toBeGreaterThan(tap.indexOf('under18Stop()'));
+    expect(tap.indexOf('setVerifyNumber(provenMobile);')).toBeGreaterThan(tap.indexOf('[under18Stop]'));
+    expect(tap).toContain('[under18Stop]');
     expect(tap.indexOf('await startJoinVerify(')).toBeGreaterThan(tap.indexOf('setVerifyNumber(provenMobile);'));
     expect(tap).toMatch(/startJoinVerify\(\{[^}]*\}, 'app'\);/);
     expect(quiet).toContain('await verified.onJoin({ first: first.trim(), last: last.trim() }, choice)');
@@ -863,5 +901,50 @@ describe('B3: a gym that "Find my gym" found goes through the same engine', () =
     await claimIfJoined(useGymShop.getState().link);
     expect(srv.claims).toEqual(['wa-chk-1']);
     expect(srv.found).toEqual([]);
+  });
+});
+
+describe('verify-tap-answers: joinAsksWhatsApp says before the tap what the tap will do', () => {
+  /** The reader first, then the join for real: they must agree, and the reader takes nothing. */
+  async function agrees(asks: boolean, number: string, code = 'IRONPA'): Promise<void> {
+    expect(joinAsksWhatsApp(code, number)).toBe(asks);
+    expect(joinAsksWhatsApp(code, number)).toBe(asks);
+    await join(number, { code });
+    expect(srv.checks.length).toBe(asks ? 1 : 0);
+  }
+
+  it('a number that no gym had, verified a moment ago: no WhatsApp, for any gym', async () => {
+    keepLooseProof('p-1', ME);
+    await agrees(false, ME, 'OTHERG');
+  });
+  it('the number of the gym that "Find my gym" found: no WhatsApp for that gym', async () => {
+    rememberFound('p-1', GYM, ME);
+    await agrees(false, ME);
+  });
+  it('negative: that number, but another gym: WhatsApp', async () => {
+    rememberFound('p-1', GYM, ME);
+    await agrees(true, ME, 'OTHERG');
+  });
+  it('negative: another number: WhatsApp', async () => {
+    keepLooseProof('p-1', ME);
+    await agrees(true, '9123456789');
+  });
+  it('negative: the proof is 16 minutes old: WhatsApp', async () => {
+    keepLooseProof('p-1', ME);
+    later(16 * MIN);
+    await agrees(true, ME);
+  });
+  it('a refused join keeps its proof: the next tap needs no WhatsApp, on the welcome too', async () => {
+    keepLooseProof('p-1', ME);
+    srv.joinWords = 'The gym is closed.';
+    await join(ME, {}, 'welcome');
+    expect(useGymFirst.getState()).toMatchObject({ step: 'form', error: 'The gym is closed.' });
+    expect(joinAsksWhatsApp('IRONPA', ME)).toBe(false);
+    expect(joinAsksWhatsApp('OTHERG', ME)).toBe(true);
+    expect(joinAsksWhatsApp(null, ME)).toBe(false);
+  });
+  it('a number that is not complete yet: the button keeps its usual words', () => {
+    keepLooseProof('p-1', ME);
+    expect(joinAsksWhatsApp('IRONPA', '98765')).toBe(true);
   });
 });

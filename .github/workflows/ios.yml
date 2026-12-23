@@ -2399,7 +2399,7 @@ jobs:
 
       # R-1134 (verify-tap-answers, task 2.3; F580): pictures from the tap on "Join and verify with WhatsApp" until the member
       # is back from WhatsApp: ios-verify-tap-answers.yaml. A small iPhone at normal text (the page is longer than the screen
-      # there). JUDGE=0 until the new button is built (task 1.4), then 1. Trial only.
+      # there). JUDGE=1: right after the tap the button must still be there and answer. Trial only.
       - name: F580 the wait between the tap and WhatsApp, on the small iPhone (Maestro)
         id: f580
         if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-f580,')
@@ -2456,7 +2456,7 @@ jobs:
           sleep 30
           xcrun simctl terminate "$SMALL" com.mettleup.app || true
           wait_trust "$SMALL"
-          maestro --device "$SMALL" test -e CODE="$code" -e NUM="$num" -e JUDGE=0 "$GITHUB_WORKSPACE/apps/mobile/qa/ios-verify-tap-answers.yaml" \
+          maestro --device "$SMALL" test -e CODE="$code" -e NUM="$num" -e JUDGE=1 "$GITHUB_WORKSPACE/apps/mobile/qa/ios-verify-tap-answers.yaml" \
             --test-output-dir "$OUT/maestro-f580" --debug-output "$OUT/maestro-f580" > "$OUT/maestro-f580.log" 2>&1
           rc=$?
           set -e
