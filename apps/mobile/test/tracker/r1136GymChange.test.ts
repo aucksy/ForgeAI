@@ -69,10 +69,12 @@ vi.mock('@/tracker/services/workoutFolders', () => ({ forgetWorkoutFolders: () =
 import { alertTapPath } from '@/lib/alertRoute';
 import { freshNumber, gymSaidChanged, planTapGym, resetGymFreshForTests, useGymFresh } from '@/shop/gymFresh';
 import { gymPlanFromRow, type GymPlan } from '@/shop/gymPlans';
+import { useGymShop } from '@/shop/gymStore';
 import type { GymLink } from '@/shop/types';
 import { onPushArrived, setNoticeAppInFrontForTest } from '@/shop/noticeAlertsRun';
 import { GYM_DIETS_KEY, GYM_MEASURES_KEY, readGymDiets, resetGymBodySyncForTests, syncGymDiets, syncGymMeasures } from '@/tracker/services/gymBodySync';
-import { GYM_PLANS_KNOWN_KEY, resetGymPlansSyncForTests, retireGymFolders, syncGymPlans } from '@/tracker/services/gymPlansSync';
+import { GYM_PLANS_KNOWN_KEY, resetGymPlansSyncForTests, retireGymFolders, setGymPlansAnswerForQa, syncGymPlans } from '@/tracker/services/gymPlansSync';
+import { applyQaGymNote } from '@/tracker/services/qaGymNote';
 
 const SRC = join(__dirname, '..', '..', 'src');
 const read = (rel: string): string => readFileSync(join(SRC, rel), 'utf8').replace(/\r\n/g, '\n');
@@ -421,5 +423,73 @@ describe('a deleted plan that the gym changed (D5)', () => {
     gym.now.plans = plansAre([V2]);
     expect(await look(0)).toBe(true);
     expect(names()).toEqual(['Plan a']);
+  });
+});
+
+describe('the page for the phone tests, mettleup://qa-gym-note?step=<n> (D14)', () => {
+  const QA = { qaStandIns: ['gymNote'] };
+  const STORE = { qaStandIns: ['gymTalk'] };
+  const labels = (): string[] =>
+    (phone.folders as TestFolder[]).map((f) => `${f.name}: ${(f.routines as { exercises: { name: string }[] }[])[0].exercises.map((e) => e.name).join(', ')}`).sort();
+  beforeEach(() => useGymShop.setState({ link: LINK }));
+
+  it('a build without the stand-in: the real gym is asked, no number goes up, and the page only goes back', async () => {
+    gym.now.plans = plansAre([planOf('a', 1, 'Bench Press')]);
+    expect(setGymPlansAnswerForQa({ ok: true, gymId: 'g1', gymName: 'QA UAT Gym', plans: [planOf('fake', 9, 'Squat')] }, STORE)).toBe(false);
+    for (const extra of [STORE, {}, undefined, null]) for (const step of ['1', '2', '3', '4']) expect(applyQaGymNote(step, extra)).toBe('back');
+    expect(useGymFresh.getState()).toEqual({ workout_plan: 0, diet_plan: 0, measurement: 0 });
+    await syncGymPlans(LINK, { now: T0 });
+    expect(gym.asks.plans).toBe(1);
+    expect(names()).toEqual(['Plan a']);
+  });
+
+  it('step 1 and step 4 raise the number with no tap; step 1, a delete, step 4 and the tap are the 4 answers of the flow', async () => {
+    expect(applyQaGymNote('1', QA)).toBe('back');
+    expect(freshNumber('workout_plan')).toBe(1);
+    expect(planTapGym()).toBeNull();
+    await syncGymPlans(LINK, { now: T0 });
+    expect(labels()).toEqual(['QA Plan: Barbell Bench Press']);
+
+    // Step 2 on Android only posts the pop-up: the member's tap makes the page read again.
+    expect(applyQaGymNote('2', QA)).toBe('back');
+    expect(freshNumber('workout_plan')).toBe(1);
+    tapPlan();
+    await syncGymPlans(LINK, { now: T0 + MIN });
+    expect(labels()).toEqual(['QA Plan: Barbell Bench Press, Barbell Squat']);
+
+    phone.folders = [];
+    expect(applyQaGymNote('4', QA)).toBe('back');
+    expect(freshNumber('workout_plan')).toBe(3);
+    expect(planTapGym()).toBeNull();
+    await syncGymPlans(LINK, { now: T0 + 2 * MIN });
+    expect(labels()).toEqual(['QA Extra: Barbell Squat']);
+    tapPlan();
+    await syncGymPlans(LINK, { now: T0 + 3 * MIN });
+    expect(labels()).toEqual(['QA Extra: Barbell Squat', 'QA Plan: Barbell Bench Press, Barbell Squat, Barbell Row']);
+    expect(gym.asks.plans).toBe(0);
+  });
+
+  it('an unknown step, or a phone in no gym, changes nothing', () => {
+    expect(applyQaGymNote('9', QA)).toBe('back');
+    expect(applyQaGymNote(undefined, QA)).toBe('back');
+    useGymShop.setState({ link: null });
+    expect(applyQaGymNote('1', QA)).toBe('back');
+    expect(freshNumber('workout_plan')).toBe(0);
+  });
+
+  it('the page hands in the build\'s own list, goes back, and opens the Workout tab only when it is told to', () => {
+    const src = read('app/qa-gym-note.tsx');
+    expect(src).toContain('const go = applyQaGymNote(one, Constants.expoConfig?.extra);');
+    expect(src).toContain('if (router.canGoBack()) router.back();');
+    expect(src).toMatch(/if \(go === 'workout'\) setTimeout\(\(\) => router\.navigate\('\/workout'\), 300\);/);
+    const app = JSON.parse(readFileSync(join(SRC, '..', 'app.json'), 'utf8')) as { expo: { extra?: { qaStandIns?: unknown } } };
+    expect(app.expo.extra?.qaStandIns).toBeUndefined();
+  });
+
+  it('both test builds carry the stand-in', () => {
+    for (const f of ['qa-device.yml', 'ios.yml']) {
+      const yml = readFileSync(join(SRC, '..', '..', '..', '.github', 'workflows', f), 'utf8');
+      expect(/\['qaStandIns'\] = \[([^\]]*)\]/.exec(yml)?.[1], f).toContain("'gymNote'");
+    }
   });
 });

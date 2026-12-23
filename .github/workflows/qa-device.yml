@@ -274,6 +274,7 @@ jobs:
       # R-862 (3 Dec 2026): 'mateSample' lets mettleup://shop/mate/00000000-0000-4000-8000-00000000862a open a made-up gym mate whose answer carries a bio, photos, body weight, notes and a phone number, read by the live parser, so the mate page can be photographed and checked for none of them (qa/uat-rel-r862-mate.yaml). Every other mate id still asks the server.
       # R-942 (9 Dec 2026): 'backupStopped' lets mettleup://qa-backup?lost=1 mark the sign-in as lost, so the Home card "Your workouts are not being backed up" can be photographed on a phone with no account (qa/uat-rel-r942-backup-stopped.yaml). No link: as in the store build.
       # R-1011 (12 Dec 2026): 'googleSignIn' lets mettleup://qa-google?answer=ok|cancel|error&first=&last= answer the first screen's Continue with Google for one run, without Google or a server account, said on screen (qa/uat-rel-r1011-*.yaml). No link: the real Google sign-in, as in the store build.
+      # R-1136 (24 Dec 2026): 'gymNote' lets mettleup://qa-gym-note?step=<n> stand in for a gym that sends and changes a workout plan, or sends a message and a trainer's reply, on a phone in a test gym (qa/uat-r1136-gym-change.yaml). No link: the real gym, as in the store build.
       - name: QA-only stand-ins in app.json
         if: steps.kept.outputs.src == 'none' && steps.kcache.outputs.cache-hit != 'true'
         run: |
@@ -281,7 +282,7 @@ jobs:
           import json
           f = 'apps/mobile/app.json'
           j = json.load(open(f, encoding='utf-8'))
-          j['expo'].setdefault('extra', {})['qaStandIns'] = ['friendInvite', 'passMember', 'updateOffer', 'sleepSample', 'newDots', 'gymLook', 'helpReply', 'gymTalk', 'memberPlan', 'gymPush', 'phoneSignIn', 'watchCard', 'gymAddedYou', 'readFail', 'mateSample', 'backupStopped', 'googleSignIn']
+          j['expo'].setdefault('extra', {})['qaStandIns'] = ['friendInvite', 'passMember', 'updateOffer', 'sleepSample', 'newDots', 'gymLook', 'helpReply', 'gymTalk', 'memberPlan', 'gymPush', 'phoneSignIn', 'watchCard', 'gymAddedYou', 'readFail', 'mateSample', 'backupStopped', 'googleSignIn', 'gymNote']
           open(f, 'w', encoding='utf-8').write(json.dumps(j, indent=2, ensure_ascii=False) + chr(10))
           print('qaStandIns', j['expo']['extra']['qaStandIns'])
           PY

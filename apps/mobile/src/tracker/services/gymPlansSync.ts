@@ -18,7 +18,8 @@ import { hasFeature } from '@forgeai/theme';
 import { todayISO } from '@/lib/date';
 import { apiGymPlans } from '@/shop/gymApi';
 import { freshCovered, freshNumber, freshWanted, planTapGym } from '@/shop/gymFresh';
-import type { GymPlan } from '@/shop/gymPlans';
+import { hasGymNoteStandIn } from '@/shop/gymNoteStandIn';
+import type { GymPlan, GymPlansAnswer } from '@/shop/gymPlans';
 import type { GymLink } from '@/shop/types';
 
 import { listFolders, setFolderSettings, type FromGym } from '../db/folderRepo';
@@ -36,6 +37,8 @@ let running: Promise<boolean> | null = null;
 let runId = 0;
 /** How often the member left a gym in this app run: a look that waited for a read asks no old gym (R-1136). */
 let retires = 0;
+/** QA builds only: a made-up gym answer in the place of the server's; null in every store build. */
+let qaAnswer: GymPlansAnswer | null = null;
 
 /**
  * The gym plans this phone made a folder for, as gymPlanKey()s, and beside each one the print of its routines (R-1136:
@@ -110,7 +113,7 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
   const tap = planTapGym();
   const mine: Promise<boolean> = (async () => {
     try {
-      const r = await apiGymPlans(link.memberKey);
+      const r = qaAnswer ? { ok: true as const, data: qaAnswer } : await apiGymPlans(link.memberKey);
       if (!r.ok) {
         if (!('missing' in r)) {
           // R-764 (D-46): no internet or no answer in time does not count as asked: the next look asks again.
@@ -180,8 +183,16 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
   return mine;
 }
 
+/** QA builds only (R-1136 D14, qaGymNote.ts): the gym's answer from now on. false = not a QA build, nothing changed. */
+export function setGymPlansAnswerForQa(answer: GymPlansAnswer, extra: unknown): boolean {
+  if (!hasGymNoteStandIn(extra)) return false;
+  qaAnswer = answer;
+  return true;
+}
+
 /** Tests only. */
 export function resetGymPlansSyncForTests(): void {
   lastAsked = null;
   running = null;
+  qaAnswer = null;
 }

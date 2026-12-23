@@ -22,6 +22,7 @@ import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 
 import { termsPaused } from './termsReask';
 import { askErrorWords, type AskChoices, type AskQuestion } from './askTrainer';
+import { hasGymNoteStandIn } from './gymNoteStandIn';
 import {
   apiAskChoices,
   apiAskQuestions,
@@ -326,12 +327,20 @@ export async function readAskChoices(link: GymLink): Promise<AskChoices | null> 
   }
 }
 
+/** QA builds only (R-1136 D14, tracker/services/qaGymNote.ts): one made-up question beside the server's; null in every store build. */
+let qaQuestion: AskQuestion | null = null;
+export function setAskQuestionForQa(q: AskQuestion, extra: unknown): boolean {
+  if (!hasGymNoteStandIn(extra)) return false;
+  qaQuestion = q;
+  return true;
+}
+
 /** The member's questions (newest first); null when unknown or not live. Never throws. */
 export async function readAskQuestions(link: GymLink): Promise<AskQuestion[] | null> {
   if (askMissing) return null;
   try {
     const r = await apiAskQuestions(link.memberKey);
-    if (r.ok) return r.data;
+    if (r.ok) return qaQuestion ? [qaQuestion, ...r.data] : r.data;
     if ('missing' in r) {
       askMissing = true;
       return null;

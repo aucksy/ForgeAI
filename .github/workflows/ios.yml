@@ -302,7 +302,9 @@ jobs:
           # sign-in buttons, so flows reach the old ways in without Apple, Google or a server account.
           # R-1059 (D1): 'joinProof' lets only the made-up WhatsApp answer (mettleup://qa-plan?find=...) in, for every
           # join (qa/ios-sub-join-gym.yaml); it opens no plan pages, so it is in every iPhone test build.
-          j['expo'].setdefault('extra', {})['qaStandIns'] = ['backupStopped', 'googleSignIn', 'joinProof'] + [s for s in os.environ.get('TRIAL_SW', '').split(',') if s]
+          # R-1136 (24 Dec 2026): 'gymNote' lets mettleup://qa-gym-note?step=<n> stand in for a gym that changes a plan
+          # (qa/ios-r1136-gym-change.yaml); it does nothing unless that link is opened.
+          j['expo'].setdefault('extra', {})['qaStandIns'] = ['backupStopped', 'googleSignIn', 'joinProof', 'gymNote'] + [s for s in os.environ.get('TRIAL_SW', '').split(',') if s]
           open(f, 'w', encoding='utf-8').write(json.dumps(j, indent=2, ensure_ascii=False) + chr(10))
           print('qaStandIns', j['expo']['extra']['qaStandIns'])
           PY

@@ -231,7 +231,7 @@ describe('start-up wiring (step 4): upgrade ask, Apple check, no Back to a start
     const w = src('onboarding/components/WelcomeScreen.tsx');
     expect(w).toMatch(/onOtherWays=\{\(\) => \{\s*setOthersOpen\(true\);[\s\S]{0,400}UPGRADE_SEEN_KEY, 'test-other-ways'\)/);
     const ios = readFileSync(resolve(__dirname, '../../../../.github/workflows/ios.yml'), 'utf8');
-    expect(ios).toMatch(/\['qaStandIns'\] = \['backupStopped', 'googleSignIn', 'joinProof'\]/);
+    expect(ios).toMatch(/\['qaStandIns'\] = \['backupStopped', 'googleSignIn', 'joinProof', 'gymNote'\]/);
   });
 });
 
