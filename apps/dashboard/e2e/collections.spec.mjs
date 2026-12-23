@@ -70,15 +70,16 @@ function receiptCard(page, receiptNo) {
   return page
     .getByRole('main')
     .locator('div')
-    .filter({ has: page.getByRole('link', { name: receiptNo, exact: true }) })
+    .filter({ has: page.getByRole('link', { name: new RegExp(`^${receiptNo}`) }) })
     .filter({ hasText: '₹' })
     .last();
 }
 
 /** The receipt numbers listed on Collections, top to bottom. */
 async function listedReceipts(page) {
-  const links = page.getByRole('main').getByRole('link', { name: /^\d{4}-\d{2}\/\d{4}$/ });
-  return (await links.allTextContents()).map((t) => t.trim());
+  const links = page.getByRole('main').getByRole('link', { name: /^\d{4}-\d{2}\/\d{4}/ });
+  // F587: the link also holds the words "View receipt".
+  return (await links.allTextContents()).map((t) => t.trim().replace('View receipt', ''));
 }
 
 /** Sum of the amounts on the listed receipt cards, in rupees. */

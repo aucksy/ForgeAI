@@ -19,7 +19,10 @@
     "deploy/panel/helpArticles.js",
     "docs/changes/R-1192.json",
     "docs/system-map/features.json",
-    "openspec/changes/view-receipt-button"
+    "openspec/changes/view-receipt-button",
+    "apps/dashboard/e2e/collections.spec.mjs",
+    "deploy/panel/helpArticles.test.mjs",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md"
   ],
   "screens": [
     "Gym panel > Money > Collections",
@@ -54,8 +57,8 @@
       "evidence": "apps/dashboard/e2e/money.spec.mjs (F587): the words \"View receipt\" are not in the old code, so the two tests are red there"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "commit c2ccf0cdf; pictures f587-*.png read (member page 360 px, Money phone, Money computer): private run 51452267437"
     },
     "G5_review": {
       "done": false,
