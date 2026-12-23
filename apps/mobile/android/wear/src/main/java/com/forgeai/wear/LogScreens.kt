@@ -289,6 +289,12 @@ internal object LogLayout {
   /** R-368 rest screen: the countdown's line top (78 px digits centred between the name and Previous). */
   const val REST_CLOCK_TOP = 111f + REST_SHIFT
 
+  /**
+   * F378 (picture review, 24 Dec 2026): the 65 px digits of "10:00" stood 9.5 px higher than those of "1:23" (78 px),
+   * so off the middle line of −15s and +15s ([STEP_CENTRE_Y]). A clock of 5 letters starts this much lower.
+   */
+  const val REST_CLOCK_LONG_DOWN = 9.5f
+
   /** R-368 rest screen: −15 / +15, centred level with the digits, 96 px in from each side. */
   const val STEP_CENTRE_X = 96f
   const val STEP_CENTRE_Y = 165f + REST_SHIFT
@@ -798,11 +804,14 @@ private fun RestScreen(
   val savedChip = LogFlow.showSaved(ui, now)
   // R-354: the small lines 2 px bigger at the normal text size (as before at the largest).
   val k = px.labelScale
+  // F378: after the final set no exercise comes, so its place says "All sets done" (the line below says what to do).
+  val done = card.setLabel.isEmpty() && status == WatchCopy.ALL_SETS_DONE
+  val top = if (done) WatchCopy.ALL_SETS_DONE_SHORT else card.exercise
   // R-343 (owner, 5 Nov 2026: "During the rest time, it's not showing the exercise name"): the exercise the next
   // set belongs to sits above the countdown, one line; the "Saved" chip takes its place for its few seconds.
-  if (!savedChip && card.exercise.isNotEmpty()) {
+  if (!savedChip && top.isNotEmpty()) {
     Centered(px, 82f + LogLayout.REST_SHIFT) {
-      Line(card.exercise, px, LogLayout.grown(22f, 20f, k), if (ambient) FontWeight.Medium else FontWeight.Bold, ink.ink, spacing = -0.01f, lineHeight = 1.1f, maxWidth = 280f, maxLines = 1, tag = "restExercise", minSize = 16f)
+      Line(top, px, LogLayout.grown(22f, 20f, k), if (ambient) FontWeight.Medium else FontWeight.Bold, ink.ink, spacing = -0.01f, lineHeight = 1.1f, maxWidth = 280f, maxLines = 1, tag = "restExercise", minSize = 16f)
     }
   }
   if (savedChip) {
@@ -826,17 +835,22 @@ private fun RestScreen(
   val clock = LogMath.restClock(RestText.secondsLeft(now, rest.endsAt), ambient)
   // R-368 (owner, 5 Nov 2026: "make the timer about 15% smaller and move it up a bit"): 92 -> 78 px (76 -> 65 for
   // "10:00"), its digits now centred between the name and Previous (Previous and Next stay where they were).
-  Centered(px, LogLayout.REST_CLOCK_TOP) {
+  // F378: the smaller "10:00" starts lower, so its digits stay level with −15s and +15s, as "1:23" does.
+  Centered(px, LogLayout.REST_CLOCK_TOP + if (clock.length > 4) LogLayout.REST_CLOCK_LONG_DOWN else 0f) {
     Line(clock, px, if (clock.length > 4) 65f else 78f, if (ambient) FontWeight.Medium else FontWeight.ExtraBold, ink.ink, spacing = -0.045f, lineHeight = 1f, tabular = true, tag = "countdown")
   }
   if (!ambient) {
     RoundSmall(px, LogLayout.STEP_CENTRE_X, WatchCopy.MINUS_15, "minus15", actions.onMinus15)
     RoundSmall(px, 456f - LogLayout.STEP_CENTRE_X, WatchCopy.PLUS_15, "plus15", actions.onPlus15)
   }
-  val words = card.setLabel.isEmpty() && status != null
-  if (card.setLabel.isEmpty() && status != null) {
-    // F378: "All sets done. Tap Finish on your phone." 8 px higher and tighter, so "End rest" fits under it (both at
-    // the size of the normal text size, so they never touch the numbers below).
+  // The phone's other words without a set ("Add an exercise on your phone.") can need two lines.
+  val words = card.setLabel.isEmpty() && status != null && !done
+  if (done) {
+    // F378: one line where Previous stands; "End rest" keeps its normal place under it.
+    Centered(px, 220f + LogLayout.REST_SHIFT) { Line(WatchCopy.TAP_FINISH, px, LogLayout.grown(20f, 18f, k), FontWeight.Medium, ink.grey, lineHeight = 1.2f, maxWidth = 330f, maxLines = 1, tag = "status", minSize = LINE_MIN) }
+  } else if (card.setLabel.isEmpty() && status != null) {
+    // F378: two lines, 8 px higher and tighter, so "End rest" fits under them (both at the size of the normal text
+    // size, so they never touch the numbers below).
     Centered(px, 212f + LogLayout.REST_SHIFT) { Line(status, px, 20f, FontWeight.SemiBold, ink.grey, lineHeight = 1.15f, maxWidth = 300f, maxLines = 2, balanced = true, tag = "status") }
   } else {
     // Previous 18 -> 20 px, Next 22 -> 24 px; tighter line boxes keep both above the numbers.

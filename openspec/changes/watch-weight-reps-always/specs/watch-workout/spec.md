@@ -73,7 +73,7 @@ While a workout is open on the watch, the phone is near and the phone names a se
 
 #### Scenario: still works: all sets are done
 - **WHEN** the final set of the workout is logged
-- **THEN** the watch says "All sets done. Tap Finish on your phone."
+- **THEN** the watch says "All sets done" and "Tap Finish on your phone", in the rest and after it
 
 #### Scenario: still works: the tip on the first set of an exercise
 - **WHEN** a member has not changed a number three times yet

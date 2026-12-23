@@ -585,7 +585,7 @@ d_wait() { # seconds condition...: 0 as soon as the condition holds, 1 when the 
 }
 d_is() { # tree file: question | rest | set | logged | calm (no workout open) | other | ?
   case "$(words "$1")" in
-    *"Shows the steps"*) echo question ;;
+    *"your daily steps"*) echo question ;;
     *"1 of 2|"*|*"2 of 2|"*|*"New on your watch"*|*"MettleUp Plus"*) echo other ;;
     *"How hard"*|*"Not saved"*) echo logged ;;
     *"End the rest"*|*"15s"*|*"Next: set"*|*"Next: warm"*|*"Next: final"*) echo rest ;;

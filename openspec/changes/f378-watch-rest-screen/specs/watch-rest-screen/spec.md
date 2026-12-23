@@ -40,6 +40,7 @@ right, in the space where Skip was. It MUST NOT show a "Skip" button. The heart 
 #### Scenario: Big numbers on a small round watch
 - **WHEN** the heart rate is 188, the steps are 28,640, the countdown is 10:00, and the watch is the smallest round size
 - **THEN** nothing overlaps, nothing is cut, and the ring touches no text
+- **AND** the digits of the countdown stand level with the middle of -15s and +15s, as for 1:23
 
 ### Requirement: The picked look
 The top part MUST look as in option B and the lower part as in option A of the pictures of 23 Dec 2026 (run 51339177796). The empty space between the clock
@@ -69,7 +70,7 @@ higher than the words. It MUST NOT lie over -15, +15, the countdown, the heart r
 
 #### Scenario: No set is left
 - **WHEN** all sets are done and a rest still runs
-- **THEN** the line says "End rest", the words "All sets done. Tap Finish on your phone." stay above it, and a tap ends the rest
+- **THEN** the line says "End rest", the place of the exercise name says "All sets done", one line under the countdown says "Tap Finish on your phone", and a tap on "End rest" ends the rest
 
 #### Scenario: The phone does not name the next set
 - **WHEN** the phone has not named the next set
@@ -140,7 +141,7 @@ The watch MUST ask for the steps permission one time, and only while no workout 
 
 #### Scenario: First time after the update
 - **WHEN** a member opens MettleUp on the watch with no workout open, or his workout was just saved and "Workout saved" is gone
-- **THEN** the watch shows "Steps", "Shows the steps of your day while you rest.", "Allow" and "Not now"
+- **THEN** the watch shows "Steps", "See your daily steps while you rest.", "Allow" and "Not now"
 
 #### Scenario: Never in a workout
 - **WHEN** a workout is open, in a set, in a rest or between sets

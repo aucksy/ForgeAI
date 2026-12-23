@@ -1,0 +1,36 @@
+# R-1164 (part uf510, flow 1 of 2): the workout that the watch logs with the phone app closed. After gate-demo.yaml
+# (the demo has no history for Dumbbell Preacher Curl, so its boxes are empty and nothing is suggested):
+#  1. mettleup://qa-plan?day=1: day 1 of the free month, so the watch is not locked;
+#  2. an empty workout with Dumbbell Preacher Curl, its Counting as it is, and "Add set" until it has set 4.
+# Nothing is typed and nothing is ticked. The script then ends the app and watch_done.py plays the watch;
+# uat-rel-f510-b.yaml opens the app at the end. Runs alone with only=uf510. Pictures rel-f510-*.png.
+appId: com.mettleup.app
+---
+- runFlow: sub-back-to-tabs.yaml
+- openLink: "mettleup://qa-plan?day=1"
+- waitForAnimationToEnd:
+    timeout: 5000
+- extendedWaitUntil:
+    visible: "^Workout$"
+    timeout: 30000
+- runFlow:
+    file: sub-uat-r358-start.yaml
+    env:
+      COUNTING: "keep"
+# A new exercise starts with 3 sets. The row is added only when set 4 is not there.
+- runFlow:
+    when:
+      notVisible: "Dumbbell Preacher Curl set 4 weight, .*"
+    commands:
+      - runFlow:
+          file: sub-find.yaml
+          env:
+            FIND: "^Add set$"
+      - tapOn:
+          text: "^Add set$"
+          index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "Dumbbell Preacher Curl set 4 weight, .*"
+- takeScreenshot: rel-f510-0-four-empty-sets

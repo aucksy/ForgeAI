@@ -161,6 +161,9 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
       val space = (exercise.top - drawn.getValue("clock").bottom) / scale
       assertTrue("$name: $space px between the clock and the exercise name", space in 18.5f..25.5f)
     }
+    // The countdown's digits stay level with the middle of −15s and +15s, also the smaller ones of "10:00".
+    val middle = drawn.getValue("countdown").center.y / scale
+    assertEquals("$name: the middle line of the countdown", LogLayout.STEP_CENTRE_Y, middle, 2.5f)
     // The sizes and the places of his pick: heart rate left and steps right, one alone in the middle.
     assertEquals("$name: the clock's size", 34f, TextFit.size["clock"] ?: -1f, 0.01f)
     TextFit.box["heart"]?.let { assertEquals("$name: the place of the heart rate", (if (s.stepsCan) 152f else 228f) * scale, it.center.x, 1.5f) }
@@ -614,8 +617,9 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     "L61-rest-all-sets-done",
     Shot(
       resting("", NextSet.NONE).copy(text = "All sets done · Finish", entry = null, row = ""),
-      ring = true, stepsCan = true, steps = 6_420L, present = heart + steps + "status", line = "End rest",
-      words = mapOf("status" to "All sets done. Tap Finish on your phone."),
+      ring = true, stepsCan = true, steps = 6_420L, present = heart + steps + "status" + "restExercise", line = "End rest",
+      whole = listOf("restExercise", "status"),
+      words = mapOf("restExercise" to "All sets done", "status" to "Tap Finish on your phone"),
     ),
   )
 

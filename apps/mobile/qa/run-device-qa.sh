@@ -362,7 +362,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p0 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u791 feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 uf510 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u791 feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2745,6 +2745,169 @@ part_u501() {
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r501-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r501-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   [ "$rc" = 0 ] || status=1
   [ "$rc" = 0 ] || log "PART U501 FAILED (notif-u501-*.txt, rel-r501-*.png, u501-broadcasts.txt)"
+  return $rc
+}
+# R-1164 (openspec watch-first-sets, design.md section 8 list K): sets logged on the watch with the phone app closed.
+# The cloud phone cannot pair a watch, so watch_done.py plays it: it reads the item that waits for the watch and sends
+# the watch's Done to the phone's own receiver. Flow a makes a workout with 4 empty sets of a new exercise, the app is
+# ended, 7 Dones go out (2 corrections, 1 that must not count) while the clock moves more than 4 hours, and flow b
+# opens the app: exactly 57.5 x 8, 62.5 x 8, 62.5 x 7 and 65 x 5. Every line of a red step says whose fault it is:
+# "APP: expected ..., got ..." (then the part does not run again: a lost set that comes back on a second try is still
+# a lost set) or "TEST FAULT: ...". The clock is set back in every case. Runs alone with only=uf510.
+UF510_OFF=""; UF510_AUTO=""
+uf510_fault() {  # $1 = the words, "APP: ..." or "TEST FAULT: ..."
+  case "$1" in "APP: "*) UPART_APPBUG=1 ;; esac
+  uat_fail UF510 "$1"
+  return 1
+}
+uf510_watch() {  # the arguments of watch_done.py; its last line goes to the timeline
+  local said rc=0
+  said=$(timeout 240 python3 "$QA_DIR/watch_done.py" "$@" --out "$OUT" 2>&1) || rc=$?
+  printf '%s\n' "$said" | sed "s/^/[uf510 $1] /" >> "$OUT/uf510-steps.txt"
+  if [ "$rc" = 0 ]; then
+    log "UAT UF510 $1: $(printf '%s' "$said" | tr '\n' ' ')"
+    return 0
+  fi
+  said=$(printf '%s\n' "$said" | tail -1)
+  case "$rc:$said" in
+    "1:APP: "*|"2:TEST FAULT: "*) uf510_fault "$said" ;;
+    *) uf510_fault "TEST FAULT: watch_done.py $1 ended with $rc: $said" ;;
+  esac
+}
+uf510_notif() {  # $1 = dump name, then a check of notif.py and its arguments
+  local dump="$1" check="$2" said rc=0
+  shift 2
+  sleep 2  # the notification is posted a moment after the Done was handled
+  gate_dump "$dump"
+  grep -q "NotificationRecord(" "$OUT/$dump" || { uf510_fault "TEST FAULT: the list of notifications could not be read ($dump)"; return 1; }
+  said=$(python3 "$QA_DIR/notif.py" "$check" "$OUT/$dump" "$@" 2>&1) || rc=$?
+  printf '%s\n' "$said" | tee -a "$OUT/timeline.txt"
+  [ "$rc" = 0 ] && return 0
+  case "$said" in
+    *Traceback*|"") uf510_fault "TEST FAULT: notif.py $check did not answer ($dump)" ;;
+    *) uf510_fault "APP: expected notif.py $check $* to be right, got $(printf '%s' "$said" | tail -1 | cut -c1-300)" ;;
+  esac
+}
+uf510_end_app() {  # as kill_app in run-conditions.sh: Home, am kill, and SIGKILL as root when a service holds the app
+  local left
+  adb shell input keyevent KEYCODE_HOME
+  sleep 2
+  adb shell am kill "$PKG" >/dev/null 2>&1 || true
+  sleep 3
+  left=$(adb shell pidof "$PKG" | tr -d '\r')
+  if [ -n "$left" ]; then
+    adb shell "su 0 kill -9 $left" >/dev/null 2>&1 || true
+    sleep 3
+    left=$(adb shell pidof "$PKG" | tr -d '\r')
+  fi
+  [ -z "$left" ] || { uf510_fault "TEST FAULT: the app could not be ended (pid $left)"; return 1; }
+  log "UAT UF510: the app is ended"
+}
+uf510_open_app() {  # opens the app and waits until the new process told the watch its next set (WearSync's log line)
+  local pid i
+  adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+  for i in $(seq 1 45); do
+    sleep 2
+    pid=$(adb shell pidof "$PKG" | tr -d '\r')
+    [ -n "$pid" ] || continue
+    if adb logcat -d --pid="${pid%% *}" -s ForgeWear 2>/dev/null | grep -q "watch next: Dumbbell Preacher Curl"; then
+      sleep 3
+      log "UAT UF510: the app is open again and sent the workout to the watch (look $i)"
+      return 0
+    fi
+  done
+  uf510_fault "TEST FAULT: the app was opened, but it named no next set for the watch in 90 s"
+}
+uf510_clock_on() {  # $1 = minutes
+  uat_clock_set $(( $(uat_clock_now) + $1 * 60 )) || { uf510_fault "TEST FAULT: the phone's clock could not be moved $1 min (uat-clock-set.txt)"; return 1; }
+  log "UAT UF510: the phone's clock moved $1 min on: $(adb shell date | tr -d '\r')"
+}
+uf510_clock_back() {  # safe to call twice; the app is stopped first, so it never sees the clock go back
+  [ -n "$UF510_OFF" ] || return 0
+  adb shell am force-stop "$PKG" >/dev/null 2>&1 || true
+  uat_clock_set $(( $(date +%s) + UF510_OFF )) || uf510_fault "TEST FAULT: the phone's clock could not be put back (uat-clock-set.txt)"
+  [ -n "$UF510_AUTO" ] && [ "$UF510_AUTO" != "null" ] && adb shell settings put global auto_time "$UF510_AUTO" >/dev/null 2>&1
+  log "UAT UF510: the phone's clock is back: $(adb shell date | tr -d '\r')"
+  UF510_OFF=""
+}
+uf510_shade() {  # $1 = picture name: the open notification shade
+  gate_wake
+  adb shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
+  sleep 2
+  adb exec-out screencap -p > "$OUT/uat-release/$1.png" 2>/dev/null || true
+  adb shell cmd statusbar collapse >/dev/null 2>&1 || true
+}
+uf510_flow_b() {
+  local said
+  gate_wake
+  uat_flow uatf510b uat-rel-f510-b.yaml && return 0
+  # The flow writes "APP: set N ...: expected ..., got ..." on Maestro's console before each check of a box.
+  said=$(grep -rhoE "APP: set [1-4] (tick|weight|reps): expected .*" "$OUT/part-uatf510b" "$OUT/part-uatf510b.log" 2>/dev/null | head -1 | cut -c1-200)
+  [ -z "$said" ] || uf510_fault "$said"
+  return 1
+}
+uf510_play() {
+  local n="Dumbbell Preacher Curl"
+  uf510_end_app || return 1
+  gate_wake
+  [ "$(uat_notif)" = true ] || { uf510_fault "TEST FAULT: the app has no permission to show notifications"; return 1; }
+  # Item 1: an open row with empty boxes; the live card has no button (N10). The same item after the app was open again (L28).
+  uf510_watch item item1 --set 1 || return 1
+  uf510_notif notif-uf510-0.txt live-back "-" || return 1
+  uf510_open_app || return 1
+  uf510_end_app || return 1
+  uf510_watch item item1b --set 1 --same item1 || return 1
+  # Set 1; the next set takes its numbers (F11), and the rest card has no "Complete set" (N17).
+  uf510_watch send s1 --item item1 --w 60 --r 8 || return 1
+  uf510_watch item item2 --set 2 --w 60 --r 8 --row-not item1 || return 1
+  uf510_notif notif-uf510-1.txt card "Rest " "$n, set 2" || return 1
+  # Set 1 again, 15 seconds after the first Done: a corrected number (F16). The phone allows 45 s, this script 40.
+  uf510_watch send s1b --item item1 --w 57.5 --r 8 --since s1 --min 15 --max 40 || return 1
+  uf510_watch item item2b --set 2 --w 57.5 --r 8 --row-as item2 || return 1
+  uf510_shade rel-f510-1-rest-card
+  uf510_watch send s2 --item item2b --w 62.5 --r 8 || return 1
+  uf510_watch item item3 --set 3 --w 62.5 --r 8 --row-not item2 || return 1
+  # More than an hour later (F13): the phone still names the next set, and shows its rest card and no note.
+  uf510_clock_on 62 || return 1
+  uf510_watch send s3 --item item3 --w 62.5 --r 7 --since s2 --min 3600 --max 9000 || return 1
+  uf510_watch item item4 --set 4 --w 62.5 --r 7 --row-not item3 || return 1
+  uf510_notif notif-uf510-3.txt rest-up "Rest " "$n, set 4" || return 1
+  uf510_watch note none --item item4 || return 1
+  # More than 3 hours later (F12, F14): the phone keeps set 4 with its note and names no next set.
+  uf510_clock_on 185 || return 1
+  uf510_watch send s4 --item item4 --w 65 --r 6 --since s3 --min 10860 || return 1
+  uf510_watch note up --item item4 || return 1
+  uf510_watch item item4b --set 4 --w 62.5 --r 7 --same item4 || return 1
+  uf510_watch send s4b --item item4 --w 65 --r 5 --since s4 --min 20 --max 40 || return 1
+  # 2 minutes later: not a correction, so it must not count.
+  uf510_clock_on 2 || return 1
+  uf510_watch send s4c --item item4 --w 70 --r 5 --since s4 --min 90 || return 1
+  uf510_watch note up --item item4 || return 1
+  uf510_shade rel-f510-2-note
+  uf510_watch kept || return 1
+  # The app opens more than 10 minutes after the last Done (K1) and holds the 4 sets (F10).
+  uf510_clock_on 10 || return 1
+  uf510_flow_b
+}
+part_uf510() {
+  local rc=0
+  mkdir -p "$OUT/uat-release"
+  rm -f "$OUT"/uf510-*.json "$OUT"/uf510-*.xml  # a second try never reads the first one's steps
+  gate_flow uf510_seed gate-demo.yaml || { status=1; return 1; }
+  uat_flow uatf510a uat-rel-f510-a.yaml || { status=1; return 1; }
+  UF510_AUTO=$(adb shell settings get global auto_time 2>/dev/null | tr -d '\r')
+  UF510_OFF=$(uat_clock_now)
+  case "$UF510_OFF" in ''|*[!0-9]*) UF510_OFF=""; uf510_fault "TEST FAULT: the phone's clock could not be read"; return 1 ;; esac
+  UF510_OFF=$(( UF510_OFF - $(date +%s) ))
+  # Also when the run is stopped in the middle: the clock first, then the run's own clean-up (the trap at the top).
+  trap 'uf510_clock_back; qa_gyms_cleanup' EXIT
+  adb shell settings put global auto_time 0 >/dev/null 2>&1 || true
+  uf510_play || rc=1
+  uf510_clock_back
+  trap qa_gyms_cleanup EXIT
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-f510-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-f510-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  [ "$rc" = 0 ] || status=1
+  [ "$rc" = 0 ] || log "PART UF510 FAILED (uf510-steps.txt, uf510-*.json, notif-uf510-*.txt, rel-f510-*.png)"
   return $rc
 }
 # R-456 + R-457 (owner, 12 Nov 2026): the In use screen closes only on "I'm back" (taps on its middle, its sign
@@ -5929,6 +6092,7 @@ qa_runs u404 && ! qa_runs uat && { upart u404 part_u404; }
 qa_runs upic && ! qa_runs uat && { upart upic part_upic; }
 qa_runs u452 && ! qa_runs uat && { upart u452 part_u452; }
 qa_runs u501 && ! qa_runs uat && { upart u501 part_u501; }
+qa_runs uf510 && ! qa_runs uat && { upart uf510 part_uf510; }
 qa_runs u456 && ! qa_runs uat && { upart u456 part_u456; }
 qa_runs u637 && ! qa_runs uat && { upart u637 part_u637; }
 qa_runs u690 && ! qa_runs uat && { upart u690 part_u690; }

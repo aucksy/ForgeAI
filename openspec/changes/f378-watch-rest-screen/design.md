@@ -85,7 +85,8 @@ New in `WEAR/WatchLayout.kt`, `WatchCopy.restLine(card: SetCard, warm: Boolean, 
 | The phone has not named the next set, less than 3 seconds | null: no line, no tap area (as today) |
 | The phone has not named the next set, 3 seconds or more | "End rest" |
 
-The warm row, then the final row, win over "set x of y". The screen adds " ›" when bright. When the words "All sets done..." show (tag "status"), they stand 8 px
+The warm row, then the final row, win over "set x of y". The screen adds " ›" when bright. After the final set (picture review, 24 Dec 2026, 00:52): the place of the exercise name says "All sets done" and one line
+"Tap Finish on your phone" (tag "status") stands where "Previous" stands; "End rest" keeps its normal place. The phone's other words without a set ("Add an exercise on your phone.") stand 8 px
 higher (`Centered(px, 212f + REST_SHIFT)`, line height 1.15; in this case both lines keep the size of text size 1.0) and "End rest" stands at `260f + REST_SHIFT`; in all other cases the line stands where "Next" stands today.
 
 ### The steps

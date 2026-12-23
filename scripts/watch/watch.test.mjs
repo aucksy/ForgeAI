@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { fenceSafe, issueFor, main as crashMain, newKinds, sigOfTitle } from './crashes.mjs';
-import { CHECKS, backupOk, main as outageMain, plan, reportBody, runCheck, titleFor } from './outage.mjs';
+import { CHECKS, backupOk, main as outageMain, plan, reportBody, runCheck, titleFor, whatsappOk, whatsappRepliesOk } from './outage.mjs';
 
 const quiet = { tries: 2, gapMs: 0, timeoutMs: 1000, wait: async () => undefined };
 
 /** A fake internet: the sites answer as told; GitHub keeps issues in memory. */
-function world({ downUrls = [], issues = [], d1Rows = [], isPrivate = true } = {}) {
+function world({ downUrls = [], issues = [], d1Rows = [], isPrivate = true, whatsapp = null } = {}) {
   const calls = [];
   const state = { issues: issues.map((i) => ({ ...i })), next: 100, labels: new Set() };
   const json = (status, body) => new Response(body == null ? null : JSON.stringify(body), { status });
@@ -42,6 +42,7 @@ function world({ downUrls = [], issues = [], d1Rows = [], isPrivate = true } = {
       assert.match(JSON.parse(init.body).sql, /^SELECT /);
       return json(200, { success: true, result: [{ results: d1Rows }] });
     }
+    if (whatsapp && url === 'https://app.mettleup.fit/api/whatsapp/status') return json(200, whatsapp);
     if (downUrls.includes(url)) return new Response('Bad gateway', { status: 502 });
     if (url.includes('/rest/v1/')) return new Response('[]', { status: 200 });
     return new Response('<html><div id="root"></div></html>', { status: 200 });
@@ -155,4 +156,90 @@ test('the nightly backup check: alarms only when switched on and late or failed'
   const check = CHECKS.find((c) => c.url.endsWith('/backup/status'));
   const late = async () => new Response('{"setUp":true,"fresh":false}', { status: 200 });
   assert.match(await runCheck(check, { fetchImpl: late, ...quiet }), /failed or is late/);
+});
+
+// F551 (R-1223): the second way beside HQ's email, with no part of HQ in it: the watch asks the panel itself.
+const WA = { on: true, down: null, replies: null, sure: true, heardAt: 1 };
+
+test('WhatsApp check: never an alarm when all is well, switched off, not sure, or not deployed yet', () => {
+  for (const [status, text] of [[404, 'Not found'], [200, '<html>'], [200, '{}'], [200, 'null'], [200, '{"on":false}'], [200, JSON.stringify(WA)], [200, JSON.stringify({ ...WA, sure: false })]]) {
+    assert.equal(whatsappOk(status, text), true, text);
+    assert.equal(whatsappRepliesOk(status, text), true, text);
+  }
+  assert.equal(whatsappOk(200, JSON.stringify({ ...WA, down: 'silent' })), false);
+  assert.equal(whatsappRepliesOk(200, JSON.stringify({ ...WA, replies: 'token' })), false);
+  assert.equal(whatsappOk(200, JSON.stringify({ ...WA, replies: 'token' })), true);
+});
+
+test('WhatsApp stopped: one issue that says members may be stopped, in plain words for each fault; closed when back', async () => {
+  const log = console.log;
+  console.log = () => {};
+  try {
+    const words = {
+      silent: /people tried to verify with WhatsApp, but no message has reached MettleUp/,
+      setup: /a setting is missing on our server/,
+      database: /our small database does not answer/,
+      number: /Meta says that the MettleUp number is not connected/,
+    };
+    for (const [down, text] of Object.entries(words)) {
+      const w = world({ whatsapp: { ...WA, down } });
+      await outageMain({ env, fetchImpl: w.fetchImpl, checkOpts: quiet });
+      assert.equal(w.state.issues.length, 1, down);
+      assert.equal(w.state.issues[0].title, 'Outage: Verify with WhatsApp not answering');
+      assert.match(w.state.issues[0].body, text);
+      assert.match(w.state.issues[0].body, /New members cannot join, and owners cannot reset their PIN/);
+      assert.match(w.state.issues[0].body, /Members or gyms may not be able/);
+      const back = world({ whatsapp: WA, issues: w.state.issues });
+      await outageMain({ env, fetchImpl: back.fetchImpl, checkOpts: quiet });
+      assert.equal(back.state.issues[0].state, 'closed');
+    }
+  } finally {
+    console.log = log;
+  }
+});
+
+test('the WhatsApp status address answers 500 or more: an alarm with its own words, after the same tries as the others', async () => {
+  for (const status of [500, 502, 503]) {
+    assert.equal(whatsappOk(status, 'error'), false);
+    assert.equal(whatsappRepliesOk(status, 'error'), true, 'the check above says it');
+  }
+  const check = CHECKS.find((c) => c.name.startsWith('Verify with WhatsApp'));
+  const log = console.log;
+  console.log = () => {};
+  try {
+    const url = 'https://app.mettleup.fit/api/whatsapp/status';
+    const w = world({ downUrls: [url] });
+    await outageMain({ env, fetchImpl: w.fetchImpl, checkOpts: quiet });
+    assert.equal(w.state.issues[0].title, 'Outage: Verify with WhatsApp not answering');
+    assert.match(w.state.issues[0].body, /our server answered with an error \(502\), so we cannot see if WhatsApp messages still reach MettleUp/);
+    assert.match(w.state.issues[0].body, /Tell Claude: whatsapp alarm, status/);
+    // One bad try and then a good one is no alarm: an error answer, or no answer at all.
+    for (const first of [() => new Response('error', { status: 500 }), () => { throw new TypeError('fetch failed'); }]) {
+      let n = 0;
+      const flaky = async () => (++n === 1 ? first() : new Response(JSON.stringify(WA), { status: 200 }));
+      assert.equal(await runCheck(check, { fetchImpl: flaky, ...quiet }), null);
+      assert.equal(n, 2);
+    }
+    assert.match(await runCheck(check, { fetchImpl: async () => { throw new TypeError('fetch failed'); }, ...quiet }), /could not connect/);
+  } finally {
+    console.log = log;
+  }
+});
+
+test('only the WhatsApp replies stopped: the issue says that members are not affected', async () => {
+  const log = console.log;
+  console.log = () => {};
+  try {
+    const w = world({ whatsapp: { ...WA, replies: 'token' } });
+    await outageMain({ env, fetchImpl: w.fetchImpl, checkOpts: quiet });
+    assert.equal(w.state.issues[0].title, 'Outage: WhatsApp replies not working');
+    assert.match(w.state.issues[0].body, /Members and gyms are not affected\./);
+    assert.match(w.state.issues[0].body, /members can still verify, but MettleUp cannot answer them in WhatsApp/);
+    // Both at once: the big one only.
+    const both = world({ whatsapp: { ...WA, down: 'silent', replies: 'token' } });
+    await outageMain({ env, fetchImpl: both.fetchImpl, checkOpts: quiet });
+    assert.equal(both.state.issues[0].title, 'Outage: Verify with WhatsApp not answering');
+  } finally {
+    console.log = log;
+  }
 });

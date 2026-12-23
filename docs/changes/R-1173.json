@@ -45,7 +45,10 @@
   "docs/system-map/features.json",
   "docs/uat/INVENTORY.md",
   "openspec/changes/f378-watch-rest-screen/tasks.md",
-  "docs/changes/R-1173.json"
+  "docs/changes/R-1173.json",
+  ".github/workflows/wear-build.yml",
+  "scripts/ci/test_download_retry.py",
+  "docs/qa/test-faults.jsonl"
  ],
  "screens": [
   "Watch: rest timer",
@@ -55,7 +58,6 @@
   "Watch: How hard was it?",
   "Watch: next set",
   "Watch: Rest is over",
-  "Watch: Exercise done",
   "Watch: Heart rate question"
  ],
  "case": "A member rests between two sets and looks at the watch. The best place has a Skip button that he never uses. The heart rate is small beside the clock, and the steps are not there. With the change he sees the time large, his heart rate and his steps, and a tap on the bottom line still ends the rest.",
@@ -101,5 +103,6 @@
    "evidence": ""
   }
  },
- "escapes": []
+ "escapes": [],
+ "commits": ["534f553b5"]
 }

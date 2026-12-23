@@ -212,7 +212,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStabi
     stability: true,
     lines: [
       // R-1173 (F378): the rest screen. Android only: there is no Apple Watch app. The watch leaves out "On your watch, ".
-      { text: 'On your watch, the rest screen can show your heart rate and the steps of your day.', androidOnly: true },
+      { text: 'On your watch, the rest screen can show your heart rate and your daily steps.', androidOnly: true },
       // R-1173 (F378): the one-time question and the way to end a rest without Skip. The watch leaves out "Watch: ".
       { text: 'Watch: To see your steps, tap Allow when your watch asks. To end a rest, tap the bottom line.', androidOnly: true },
       // R-873 (F309, F585): no screen with an arrow before the first set of the next exercise.

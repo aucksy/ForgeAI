@@ -1,0 +1,86 @@
+{
+  "id": "R-1227",
+  "title": "Every page tells the truth about AI credits",
+  "lane": "standard",
+  "family": "The words about credits were written by hand on 6 pages, and the server changed later (0083): no test tied the words to the price list",
+  "findings": [
+    "openspec/changes/credit-words-are-true",
+    "A-14",
+    "A-16"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1227.json",
+    "apps/dashboard/public/home/index.html",
+    "apps/dashboard/public/about.html",
+    "docs/legal/about.body.html",
+    "deploy/panel/helpArticles.js",
+    "apps/hq/public/app.js",
+    "apps/dashboard/src/crm/assistant/ui/CreditsSheet.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/public/checkin.html",
+    "apps/dashboard/test/crm/pricesOneSource.test.ts",
+    "apps/dashboard/e2e/gyms-site-uat.spec.mjs",
+    "openspec/changes/credit-words-are-true"
+  ],
+  "screens": [
+    "Website > Home, AI Assistant",
+    "Website > About",
+    "Admin panel > AI credits sheet",
+    "Admin panel > Help, AI Assistant",
+    "Website > Check-in poster page (/c/)",
+    "HQ > Gym, AI credits"
+  ],
+  "neighbour_screens": [
+    "Website > Home, prices"
+  ],
+  "touches": [
+    "words"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "web pages and the panel Worker only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/credit-words-are-true/proposal.md; the test lists every task with a price, so a new one is red until the pages name it"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "words only, the same places"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/credit-words-are-true/review.md"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/dashboard/test/crm/pricesOneSource.test.ts, test R-1227: the old pages have none of the 8 sentences it asks for"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

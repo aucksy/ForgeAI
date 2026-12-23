@@ -860,7 +860,9 @@ class WatchLayoutTest {
     assertEquals("Well done. See the details on your phone.", WatchCopy.WORKOUT_SAVED_REASON)
     // F378: the question about steps and the line that ends the rest.
     assertEquals("Steps", WatchCopy.TITLE_STEPS)
-    assertEquals("Shows the steps of your day while you rest.", WatchCopy.REASON_STEPS)
+    assertEquals("See your daily steps while you rest.", WatchCopy.REASON_STEPS)
+    // The rest after the final set says the same two parts as the screen without a rest.
+    assertEquals(WatchCopy.ALL_SETS_DONE, "${WatchCopy.ALL_SETS_DONE_SHORT}. ${WatchCopy.TAP_FINISH}.")
     assertEquals("End rest", WatchCopy.END_REST)
     assertEquals("End the rest and open the next set", WatchCopy.END_REST_SPOKEN)
     // The app-is-there hint is kept as it was.
