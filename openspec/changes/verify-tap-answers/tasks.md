@@ -57,8 +57,7 @@ Pages, one line each (what is done, what is left):
 - PhoneBackup (1.7, its part): done. `accountBusy` is the account's own work: the usual label with the spinner. New: the tap
   also stops when the page closed while the 18+ tick was read. `verifyTapPages.test.ts` is green (41): all seven pages follow.
 - After each page also run `python scripts/ci/busy_reset_ratchet.py` (seconds): it found the spinner of "Switch to {gym}" left on.
-- Left, in this order: repair b, the rest of 1.8 (the clean-up is done:
-  `useWaCheckPhase` is gone), JUDGE=1, 2.7). One pattern on every page: `const wait = busy || here;`, on the number box
+- Left, in this order: the rest of 1.8 (the clean-up and repair b are done), JUDGE=1, 2.7). One pattern on every page: `const wait = busy || here;`, on the number box
   `editable={!wait}` and `if (wait) return;` first in its `onChangeText`, `opensWhatsApp={opens || here}`; a page with a check
   of its own also `formShown` and the card with `&& !here` (`formOrCard` in `verifyTapPages.test.ts` proves both).
 - The laptop's files have Windows line ends and the cloud's do not: a test that cuts source text at a line end can pass here and
@@ -104,7 +103,7 @@ Decisions for the pages:
 
 Repairs of the fresh review (own commits, title `R-1131: `, a unit test that is red before):
 - [x] a. `src/shop/InviteScreen.tsx`: InviteScreen closes with `held.joined` and step `notOnList`: `clearJoined()`; never in step `checking`, and not when the app draws all its pages again (gym colours, dark at sunset: `epoch` of `theme/gymTheme.ts`): the same page comes back then. Rule `listCardLeft`. Proof: a new test case in `test/onboarding/keptProof.test.ts`.
-- [ ] b. `askDeskAfterFind.ts` `linkNow`: on `checkMembership` read the membership once, as `onProof` does. Proof: a new case in the unit test of that file.
+- [x] b. `askDeskAfterFind.ts` `linkNow`: on `checkMembership` read the membership once, as `onProof` does. Proof: a new case in the unit test of that file.
 - [x] c. As above.
 - [x] d. `src/onboarding/tapQuestions.ts` (new), `src/onboarding/components/JoinQuiet.tsx`, `src/shop/InviteScreen.tsx`, with a unit test: the stops after each wait (`closed`): one pure function that runs the questions of a tap in order and stops when the page has
   closed; JoinQuiet `join`, InviteScreen `joinVerified` and `onJoin` use it. `keptProof.test.ts` 510-522 reads the old source text. Proof: a unit test of the function, red before.
