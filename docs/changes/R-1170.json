@@ -43,8 +43,9 @@
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchState.kt",
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/RestText.kt",
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/SetSender.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchSync.kt",
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
-  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLogTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLayoutTest.kt",
   "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLinkTest.kt",
   "apps/mobile/android/wear/src/test/java/com/forgeai/wear/SetSenderTest.kt",
   "apps/mobile/src/tracker/services/restDoneRun.ts",
@@ -68,8 +69,8 @@
    "evidence": "openspec/changes/watch-small-faults/design.md; no new design: one more button in the grid of eight"
   },
   "G2_goldfish": {
-   "done": false,
-   "evidence": ""
+   "done": true,
+   "evidence": "openspec/changes/watch-small-faults/review.md (goldfish-critic, 24 Dec 2026: 9 finds, 0 P0 or P1, all answered in the plan)"
   },
   "G3_tests_first": {
    "done": false,

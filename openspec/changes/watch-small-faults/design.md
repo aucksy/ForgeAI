@@ -12,26 +12,29 @@ Short names: WEAR = `apps/mobile/android/wear/src/main/java/com/forgeai/wear`, W
 1. **The list.** `val RPE = listOf(6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0)`, comment "The phone's effort choices (rpe.ts RPE_CHOICES; watchContract.test.ts compares them)".
 2. **The grid.** In `LogLayout` (WEAR/LogScreens.kt), used by `EffortScreen` in place of `col`, `row`, `90f` and `84f`; the colour, the border, the round shape, the height 64, the line step 70 and the number size 28 stay:
 ```kotlin
-/** R-1170: button [i] of the effort grid: its left edge, its line and its width. Five on the first line, four on the second. */
+/** R-1170: button [i] of the effort grid: its left edge, its line and its width. Four on the first line, five on the second. */
 fun effortPill(i: Int): Triple<Float, Int, Float> =
-  if (i < 5) Triple(51f + i * 72f, 0, 66f) else Triple(51f + (i - 5) * 90f, 1, 84f)
+  if (i < 4) Triple(51f + i * 90f, 0, 84f) else Triple(22f + (i - 4) * 84f, 1, 76f)
 ```
-   | Watch | First line, one button | Second line, one button | Gap |
-   |---|---|---|---|
-   | 384 px (192 dp), the smallest | 56 x 54 px (28 x 27 dp); today 71 x 54 | 71 x 54 px, as today | 5 px |
-   | 480 px (226 dp), the most pixels | 70 x 68 px (33 x 32 dp); today 89 x 68 | as today | 6 px |
-   | 466 px (233 dp), the widest | 68 x 66 px (34 x 33 dp); today 86 x 66 | as today | 6 px |
+   | Watch | First line, as today | Second line, one button | Between two of them | From its ends to the ring |
+   |---|---|---|---|---|
+   | 384 px (192 dp), the smallest | 71 x 54 px | 64 x 54 px (32 x 27 dp) | 6.7 px | 7.5 px |
+   | 396 px / 408 px | 73 x 56 / 75 x 57 px | 66 x 56 / 68 x 57 px | 6.9 / 7.2 px | 7.7 / 7.9 px |
+   | 450 px / 456 px | 83 x 63 / 84 x 64 px | 75 x 63 / 76 x 64 px | 7.9 / 8.0 px | 8.7 / 8.9 px |
+   | 466 px (233 dp), the widest | 86 x 65 px | 78 x 65 px (39 x 33 dp) | 8.2 px | 9.0 px |
+   | 480 px (226 dp), the most pixels | 88 x 67 px | 80 x 67 px (38 x 32 dp) | 8.4 px | 9.3 px |
 
-   Both lines end at 405 of 454 as today, so nothing comes nearer to the round edge. "9.5" needs about 43 of the 66. A third line does not fit: Skip would end at 466 of 454.
+   The ring is worked out from its inner edge: radius 218 less half its line of 4 = 216, the middle at 228. The end of the second line is a half circle of 32 around (54, 248): 175.1 + 32 = 207.1, so 8.9 of 456 stay free (8.3 at the largest text of the watch, 7.0 px on 384 px). "9.5" needs about 43 of the 76. A third line does not fit: Skip would end at 466 of 456.
 3. **One buzz.** `WatchState.restOver` also writes `overStart` = `r.startedAt`; `clearOver` also removes it. In `onRest`, first thing inside `if (endsAt > 0L)`, before `val r`: when `RestText.sameEnd(startedAt, endsAt, p.getLong("overStart", 0L), p.getLong("overAt", 0L))`, write the log line "rest item for a rest that ended here already: no second buzz" and `return`. In WEAR/RestText.kt:
 ```kotlin
-/** R-1170: the phone's answer to a rest that ended here a moment ago (the same start, an end at most 5 s after ours). "+15 s" gives a later end. PURE. */
+/** R-1170: the phone's answer to a rest that ended here a moment ago (the same start, an end at most 7.5 s after ours). "+15 s" gives a later end. PURE. */
 fun sameEnd(startedAt: Long, endsAt: Long, overStart: Long, overEnd: Long): Boolean =
   startedAt > 0L && startedAt == overStart && endsAt - overEnd <= SAME_END_MS
-const val SAME_END_MS = 5_000L
+/** The middle between 0 (the answer to "-15") and 15 s ("+15 s"). */
+const val SAME_END_MS = 7_500L
 ```
-4. **The kept set on the storage.** In WEAR/SetSender.kt `internal object HeldStore` with `save(ctx, held: HeldSet?)` (null deletes) and `read(ctx, now): HeldSet?`. Own preferences "forgeai_watch_done", one text key "held": a JSONObject with `row`, `at`, `w`, `r`, `wMine`, `rMine` and the boxes under the names of `WatchState.readEntry` (`eWOn` to `eWNeed`); an empty number is left out; written with `commit()`. `read` takes `key` and `workout` from the row (`LogMath.setKeyOf`, `workoutOf`) and gives null for no text, a text that does not read back, a time after `now`, or one older than `LogMath.DONE_AT_MAX_MS` (10 minutes: after that the phone would start a new rest from now).
-5. **SetSender** gets a last parameter `private val keep: (HeldSet?) -> Unit = {}`. `doneTapped`: `keep(held)` just before `awake(true)`. `send`: `keep(null)` in the branch "its workout is closed", and as the first line of the answer of `transmit`: so the set is deleted only when the message is on its way or he reads "Not saved". A set that goes twice changes nothing (`decideRestDone` "already", `OfflineTick` ALREADY). New:
+4. **The kept set on the storage.** In WEAR/SetSender.kt `internal object HeldStore` with `save(ctx, held: HeldSet)`, `read(ctx, now): HeldSet?` and `drop(ctx, at: Long? = null)`, which deletes only a set with this Done time (null = any). Own preferences "forgeai_watch_done", one text key "held": a JSONObject with `row`, `at`, `w`, `r`, `wMine`, `rMine` and the boxes under the names of `WatchState.readEntry` (`eWOn` to `eWNeed`); an empty number is left out; written with `commit()`. `read` takes `key` and `workout` from the row (`LogMath.setKeyOf`, `workoutOf`) and gives null, and deletes what it refuses, for a text that does not read back, a time after `now`, or one older than `LogMath.DONE_AT_MAX_MS` (10 minutes: after that the phone would start a new rest from now).
+5. **SetSender** gets two last parameters, `private val keep: (HeldSet) -> Unit = {}` and `private val drop: (Long) -> Unit = {}`. `doneTapped`: `keep(held)` just before `awake(true)`. `send`: `drop(held.at)` in the branch "its workout is closed", and `if (ok) drop(held.at)` as the first line of the answer of `transmit`. A failure (`ok` false: no phone) is an answer too and deletes nothing: the set stays until it has reached the phone, he taps OK on "Not saved", or 10 minutes are over. A set that goes twice changes nothing (`decideRestDone` "already", `OfflineTick` ALREADY). New:
 ```kotlin
 /** R-1170: the app was ended during the effort question: the set kept on the storage goes now, without an effort. */
 fun resume(held: HeldSet?) {
@@ -41,7 +44,13 @@ fun resume(held: HeldSet?) {
   send(null)
 }
 ```
-6. **MainActivity:** `keep = { HeldStore.save(applicationContext, it) }`. In `onStart`, straight after `WatchState.load(this)`: when the companion's new `private var heldRead = false` is false, set it to true and run `Handler(Looper.getMainLooper()).post { if (!isDestroyed) sender.resume(HeldStore.read(applicationContext, System.currentTimeMillis())) }`. `load` posts its snapshot to the same line before that, so the open workout is known.
+6. **MainActivity:** `keep = { HeldStore.save(applicationContext, it) }`, `drop = { HeldStore.drop(applicationContext, it) }`, and `onOk` also calls `HeldStore.drop(this)`. The set goes only after the phone's stored items are read, because the watch's own copy can still show a workout that is closed. `WatchSync.refresh(ctx, onDone: () -> Unit = {})` calls `onDone` one time: after the `finally` of its success, after its failure, and in its `catch`. In `onStart`, in place of `WatchSync.refresh(this)`:
+```kotlin
+val main = Handler(Looper.getMainLooper())
+WatchSync.refresh(this) { main.post { resumeHeld() } } // posted, so it runs after the snapshot that the items posted
+if (!heldRead) main.postDelayed({ resumeHeld() }, 2_000L) // no answer from the Data Layer
+```
+   `private fun resumeHeld() { if (heldRead || isDestroyed) return; heldRead = true; sender.resume(HeldStore.read(applicationContext, System.currentTimeMillis())) }`, with `private var heldRead = false` in the companion: one time for each start of the app, and only when it really runs.
 7. **The phone.** In JS/restDoneRun.ts, inside `startRestDone`; `restCard.ts` and `activeWorkoutStore.ts` do not change:
 ```ts
 /** R-1170: a new workout is open: a Done that waits for an older one is let go, so its note no longer hides this workout's card. */
@@ -51,11 +60,12 @@ const letOldGo = (startedAt: number): void => {
 };
 ```
    `offStore`: return when `!s.hydrated`; `run(false)` when `!prev.hydrated`; else `letOldGo(s.startedAt)` when `s.active && !s.editingSessionId && !s.pastLog && s.startedAt != null && s.startedAt !== prev.startedAt`.
-8. **The cloud check.** `service_fg` asks up to 4 times with `sleep 1`: "fg" or "bg" when the answer names WorkoutService; "none" only when it has the line "ACTIVITY MANAGER SERVICES", which Android writes first in every answer; else "?" at the end. B-service: "?" is FAIL "no answer from the watch about its services (asked 4 times)", as B-notice has it. New check `K-done-killed` after `K-done-home`, with the item of that check (`eOn`, `qaDone`): 1.5 s after the item `adb shell am force-stop $PKG`, 5 s later `am start` of the app; PASS when the log has the line of `resume` one time and none of "set sent without effort: the screen closed"; no second line after one more start.
+8. **The cloud check.** `service_fg` asks up to 4 times with `sleep 1`: "fg" or "bg" when the answer names WorkoutService; "none" only when it has the line "ACTIVITY MANAGER SERVICES", which Android writes first in every answer; else "?" at the end. B-service: "?" is FAIL "no answer from the watch about its services (asked 4 times)", as B-notice has it. New check `K-done-killed` after `K-done-home`, a copy of its loop: 3 tries with the same pauses and the same item, and the same wait for `new-intent`. In place of HOME: `adb shell "log -p i -t ForgeUat k-kill; am force-stop $PKG"`, because an app that is ended writes no "stop" line. `K_GAP` is `k_ms 'k-kill'` less `k_ms 'diag .* new-intent'`; a try counts only from 700 to 4300 ms. Then `k_bring`, `k_wait 15` for the line of `resume`, `sleep 4`. PASS: that line 1 time, `$K_MSG` 1 time, no "set not sent"; else FAIL. No try that counts: `k_undecided K-done-killed "SetSenderTest.theAppIsEndedDuringTheQuestion"`. At the end `k_close`. The cloud has no phone, so the set rightly stays on the storage; SetSenderTest proves that it is deleted.
+9. **Comments:** "two rows of four" (WEAR/WatchLog.kt:126) becomes "four, then five", and "the 2 x 4 grid" (WEAR/LogScreens.kt:274) becomes "the grid of 4 and 5".
 
 **Source of truth:** the phone, for the list, the sets and the rest. The watch keeps one set for at most 10 minutes. No key of the link changes.
 
-**Known limits:** a watch that is not opened again within 10 minutes does not send the set; it is still open on both screens. While the phone's answer to "-15" is under way, a "+15 s" gives a new countdown, as wanted.
+**Known limits:** a watch that is not opened again within 10 minutes does not send the set; it is still open on both screens. A set with no effort question goes at once and is not kept on the storage. The 7.5 seconds: when the phone's answer to "-15" gives an end more than 7.5 seconds after the watch's own, the second buzz comes as today; when the phone's rest ended more than 7.5 seconds before the watch's (two clocks apart), a "+15 s" on the phone is taken for the same end and the watch stays at "Rest over".
 
 ## Who sees what
 | Who | What he sees | What he can do |
@@ -75,21 +85,21 @@ const letOldGo = (startedAt: number): void => {
 ## Impact map
 | Touched part | Also used by | Still-works scenario | Test or flow that proves it |
 |---|---|---|---|
-| LogMath.RPE, EffortScreen | Skip, the 4 seconds, warm-ups, the switch | still works: the effort question | SetSenderTest, WatchLogTest (run again); pictures L06, L43, L44 |
+| LogMath.RPE, EffortScreen | Skip, the 4 seconds, warm-ups, the switch | still works: the effort question | SetSenderTest, WatchLogTest and WatchLayoutTest `effortGridSitsUnderTheTitleAndSkipStaysOnTheGlass` (run again); pictures L06, L43, L44 |
 | WatchState.onRest, restOver, clearOver | "+15", "-15", the end of a rest, a rest from an old phone app | still works: the rest buttons | WatchLinkTest R1 to R8, `oldPhoneRestWorks`; RestTapTest (run again) |
-| SetSender.send, MainActivity.onStart | The screen closes, the arm goes down, the repair of a black screen | still works: the screen closes or is built again during the question | SetSenderTest D8, D11, D12; `watchContract.test.ts` (f); checks K-done-home and K-done-rebuild |
+| SetSender.send, MainActivity.onStart, WatchSync.refresh | The first look at the phone's items; the screen closes, the arm goes down, the repair of a black screen | still works: the screen closes or is built again during the question | SetSenderTest D8, D11, D12; WatchLinkTest `aNewWatchAppReadsTheStoredItems`; `watchContract.test.ts` (f); checks K-done-home and K-done-rebuild |
 | startRestDone | The late set (K1 to K10), Done from the watch's rest card | still works: a waiting set of the open workout | restDone.test.ts, the cases K1 to K10 (run again) |
 | service_fg | Checks A-service and K-restore | none: they print the same words for "fg" and "bg" | none: read in the same run |
 
 ## Test cases
 - **T1 (X1):** `watchContract.test.ts`: the numbers in `val RPE = listOf(...)` are `RPE_CHOICES`. Red on the old code. Negative: a sample list without 9.5 is found. `SetSenderTest`: `send(9.5)` saves 9.5 on the phone (kg, and a set in lb).
-- **T2 (X2):** `WatchLogTest.theEffortGrid`: 5 and 4 buttons, both lines from 51 to 405, a gap of 6 between two, 10 where it is today. Picture L06 (all sizes, bright and dim).
-- **T3 (X3):** `WatchLinkTest.minusFifteenNearTheEndBuzzesOnce`: a rest with 10 s left, `shiftRest(-15_000)`, its alarm (`endRestNow` with the start kept: write only `endsAt`), then `phone.rest` with the same start and an end 800 ms ahead, then `restGone(ended = true)`: one buzz, no rest. Red on the old code (2). The same with an end 300 ms ago.
-- **T4 (X4, negative):** after that end, the same start with an end 15 s later, and another start: a rest runs, and its end buzzes.
-- **T5 (X5):** `SetSenderTest.theAppIsEndedDuringTheQuestion`: `askedOnSetTwo()`, `ui = LogUi()`, 60 s later a new sender: `resume(HeldStore.read(...))`; one message for set 2, no effort, the time of Done; `HeldStore` is empty; with 137.5 lb and with an empty box of the phone too; with no phone "Not saved" and his numbers in the boxes. The red form for the old code has no `resume` line: 0 messages.
-- **T6 (X6, negative):** 10 minutes and 1 ms later; the workout closed; another workout; an effort picked before the end; a set that he ticked on the phone (the phone ignores it, no rest).
+- **T2 (X2):** `WatchLayoutTest.theEffortGrid`: 4 and 5 buttons, the first line from 51 to 405 as today, the second from 22 to 434, a gap of 6 and of 8, and for the text sizes 1.00 to 1.24 at least 6 px from the ends of the second line to the ring on each size of `WatchSizes`. Picture L06 (all sizes, bright and dim).
+- **T3 (X3):** `WatchLinkTest.minusFifteenNearTheEndBuzzesOnce`: a rest with 10 s left, `shiftRest(-15_000)`, its alarm (`endRestNow` with the start kept: write only `endsAt`), then `phone.rest` with the same start and an end 800 ms ahead, then `restGone(ended = true)`: one buzz, no rest. Red on the old code (2). The same with an end 300 ms ago, and with an end 7 s after the watch's own.
+- **T4 (X4, negative):** after that end, the same start with an end 8 s and 15 s after the watch's own, and another start: a rest runs, and its end buzzes.
+- **T5 (X5):** `SetSenderTest.theAppIsEndedDuringTheQuestion`: `askedOnSetTwo()`, `ui = LogUi()`, 60 s later a new sender: `resume(HeldStore.read(...))`; one message for set 2, no effort, the time of Done; `HeldStore` is empty; with 137.5 lb and with an empty box of the phone too. With no phone: "Not saved", his numbers in the boxes, the set is still kept, one more start sends it again, and it is gone after `HeldStore.drop(ctx)` (OK). `aFailureKeepsTheSet`: no phone, the arm goes down (`onStop`), a new start with the phone near: it goes. The red proof on the old app is `K-done-killed`: a unit test of code that is not there proves nothing.
+- **T6 (X6, negative):** 10 minutes and 1 ms later; the workout closed; another workout; an effort picked before the end; a set that he ticked on the phone (the phone ignores it, no rest); a late answer for set 2 does not delete the kept set 3; what `read` refuses is deleted. The closing item comes only with the refresh: the watch's copy says "open", `phone.close()`, then `resume`: nothing is sent. `watchContract.test.ts` (f) reads the order in the text: `sender.resume(` stands only in `resumeHeld`, and `onStart` calls that only from the end of `WatchSync.refresh` and after 2 seconds.
 - **T7 (X7):** `restDone.test.ts`: as the case "K10: a watch set still waits when a second workout is open", without `frontListener`: nothing waits, no set is ticked, nothing opens. Red on the old code. Negative: an edit or a past log opens, or the same workout is paused and goes on: it still waits.
 
 **User states.** Workout open, closed, paused: X5, X6, X7 (a pause changes nothing on the watch). Phone away: X5, still works: the rest buttons. Phone app closed: X1. Old phone app or old watch app: X1 and "Who sees what". Dim screen: X2, X3. kg and lb: X1, X5. Locked, signed out, no gym: no, the watch names no set there.
 
-**Cloud time:** round 1 with the red tests (wear-build and ci on `lab/watch-small-faults`), round 2 with the repair. No phone round: the phone change is TypeScript that ci.yml runs. **Unproven in the cloud:** the real Bluetooth way. **His 1-minute check after the release:** in a rest with 10 seconds left tap "-15": one buzz. Then log a set and pick 9.5: the phone shows 9.5.
+**Cloud time:** 3 runs of wear-build.yml and 2 of ci.yml on `lab/watch-small-faults`. The old app needs 2 watch runs: a red unit test ends the job `build`, and the watches (`uat`, `needs: build`) then never start. No phone round: the phone change is TypeScript that ci.yml runs. **Unproven in the cloud:** the real Bluetooth way. **His 1-minute check after the release:** in a rest with 10 seconds left tap "-15": one buzz. Then log a set and pick 9.5: the phone shows 9.5.

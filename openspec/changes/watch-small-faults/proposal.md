@@ -5,7 +5,7 @@
 
 | Moment | Before | After |
 |---|---|---|
-| "How hard was it?" on the watch | 8 choices, no 9.5 | The 9 choices of the phone, with 9.5: five on the first line, four on the second. Skip and all other parts stay where they are |
+| "How hard was it?" on the watch | 8 choices, no 9.5 | The 9 choices of the phone, with 9.5: four on the first line as today, five on the second. The buttons 8 to 10 move a little; Skip and all other parts stay where they are |
 | You tap "-15" with 15 seconds or less left | The watch buzzes, and often a second time about a second later | One buzz |
 | The watch app is ended by the system in the 4 seconds of "How hard was it?" (an app update, a crash) | The set is lost: the phone never hears of it | When MettleUp opens on the watch again within 10 minutes, the set goes to the phone, without an effort |
 | You start a workout, and a watch set of an older, closed workout still waits on the phone | An old note stands in place of the workout card on your phone, for up to 10 minutes | The note goes when the new workout starts |
@@ -14,13 +14,15 @@
 
 **Looked at and left alone:** five points where the repair costs more than the fault, or the fault is gone. The list with the reasons is under "Out of scope".
 
-**Cost:** 7 small build tasks, 2 cloud rounds, no phone round, no database, no money. No new word on any screen.
+**Cost:** 7 small build tasks, 3 watch runs in the cloud, no phone round, no database, no money. No new word on any screen.
+
+This is a small screen change that the Watch lane chat decides itself (one more button in a style that exists; COMMON-RULES part 1). A picture of the new page goes on the owner's morning list.
 
 ## Mentor view
 - **Right problem?** 9.5 yes: it is asked after each set when "Rate how hard each set felt" is on, and a member who rates 9.5 on the phone cannot do it on the watch. The other three are rare, but a lost set and a wrong buzz cost trust.
 - **Simpler way for 9.5:** R-822 sends the whole rule book from the phone in each message. We only make the two lists the same, and a test compares them for good.
 - **What we do not build:** a page that scrolls, colours, a longer time to answer (4 seconds stay).
-- **Risk:** the five buttons of the first line are narrower (28 dp wide instead of 36 on the smallest watch). The heavy efforts, which are used most, stay on the second line with the old size, and 10 stays at its place.
+- **Risk:** the five buttons of the second line are a little narrower (32 dp wide instead of 35 on the smallest watch) and 8 to 10 move. A tap by habit on the old middle of "9" now falls between 9 and 9.5. Each line of five has this, because its middle button stands in the middle of the glass; five on the first line would be worse (the old place of 9 would save 9.5).
 
 ## Root cause
 | Fault | Priority | What went wrong | Stage that missed it, and why | Gap type |
@@ -56,7 +58,7 @@
 - Lane: Full
 - Chat: 15d0f29c-bfe3-42f5-9ab4-97ead0671adb
 - Source: new work (audit row 56, card R-822) and my find (the reviews of `watch-and-phone-agree` and `watch-first-sets`)
-- Critic review: waiting (goldfish-critic)
+- Critic review: goldfish-critic, 24 Dec 2026: 0 P0 or P1, 1 P2, 4 P3, 4 P4, all answered in review.md
 - Preview: no: the preview build has no watch app
-- No new design: one more button in the grid of "How hard was it?", in the style of the other eight; everything else on the page keeps its place
+- No new design: one more button in the grid of "How hard was it?", in the style of the other eight; 8 to 10 move a little, everything else on the page keeps its place
 - Owner yes: "This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md." (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)

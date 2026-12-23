@@ -7,31 +7,31 @@
 - **THEN** one message goes with effort 9.5, and the phone shows 9.5 for that set, also when its app is older or was closed
 #### Scenario: X2 the page on each watch
 - **WHEN** the question shows on a round watch from 384 px to 480 px, bright or dim
-- **THEN** 6 to 8 stand on the first line and 8.5 to 10 on the second, no number is cut, no two buttons touch, and a tap on the dim screen picks nothing
+- **THEN** 6 to 7.5 stand on the first line where they stood before and 8 to 10 on the second, no number is cut, no button touches another one or the ring, and a tap on the dim screen picks nothing
 #### Scenario: still works: the effort question
 - **WHEN** he taps Skip, or touches nothing for 4 seconds, or the set is a warm-up, or the switch is off
 - **THEN** the set goes without an effort as before, and a warm-up or a workout with the switch off has no question
 
 ### Requirement: A rest that ended after "-15" buzzes once
-When a rest ended on the watch, the phone's answer for the same rest (the same start, an end at most 5 seconds after the watch's own) SHALL NOT start the countdown or the buzz again. A later end or another rest SHALL run as before.
+When a rest ended on the watch, the phone's answer for the same rest (the same start, an end at most 7.5 seconds after the watch's own) SHALL NOT start the countdown or the buzz again. A later end or another rest SHALL run as before.
 #### Scenario: X3 minus 15 near the end
 - **WHEN** 15 seconds or less are left, he taps "-15" on the watch, and the phone's answer comes after the watch's end
 - **THEN** the watch buzzes once and stays at "Rest over", bright or dim, also when the phone then says that its rest ended
 #### Scenario: X4 plus 15 right after the end
-- **WHEN** the watch says "Rest over" and he taps "+15 s" on the phone, or the next set starts a new rest
+- **WHEN** the watch says "Rest over" while the phone's rest still runs, and he taps "+15 s" there, or the next set starts a new rest
 - **THEN** the countdown runs again on the watch and buzzes at its end
 #### Scenario: still works: the rest buttons
 - **WHEN** he taps "-15", "+15" or the bottom line in the middle of a rest, with the phone near or away
 - **THEN** the rest gets shorter, longer or ends at once, and a rest that runs out buzzes once
 
 ### Requirement: A set outlives the watch app
-From Done until the message is on its way, the set that waits for its effort SHALL be kept on the watch's storage. When the app starts again within 10 minutes of Done and the same workout is open, the watch SHALL send it once, without an effort, with the numbers and the time of Done.
+A set with the effort question SHALL be kept on the watch's storage from Done until it has reached the phone or he taps OK on "Not saved". When the app starts again within 10 minutes of Done and the same workout is open, the watch SHALL send it once, without an effort, with the numbers and the time of Done.
 #### Scenario: X5 the app is ended during the question
 - **WHEN** the system ends the watch app while it asks "How hard was it?", and he opens MettleUp on the watch 1 minute later
 - **THEN** the set goes to the phone with his numbers (kg or lb), the watch says "Saved" or shows the rest that is left, and no question comes back
-- **AND** when the phone is away, the watch says "Not saved" and his numbers are in the boxes
+- **AND** when the phone is away, the watch says "Not saved", his numbers are in the boxes, and the set stays kept until he taps OK; the same when the phone was away as his arm went down and the app was ended after that
 #### Scenario: X6 nothing is sent twice or in the wrong workout
-- **WHEN** the app starts again after 10 minutes, or the workout is closed or another one is open, or the set went already
+- **WHEN** the app starts again after 10 minutes, or the workout is closed or another one is open (also when the watch hears of it only at this start), or the set went already
 - **THEN** nothing is sent; and when he ticked the set on the phone meanwhile, the phone changes nothing and no rest starts
 #### Scenario: still works: the screen closes or is built again during the question
 - **WHEN** he leaves MettleUp, lets his arm go down, or the watch builds the screen again while it asks
