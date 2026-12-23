@@ -60,3 +60,11 @@ The check before a push SHALL stop a push to main when the check itself fails. A
 #### Scenario: still works: the after-merge hook
 - WHEN the after-merge mode, where its hook is switched on, finds a problem
 - THEN it prints it, and the merge stays
+
+#### Scenario: a new commit pushed from an old folder
+- WHEN the pushed commit is up to date, but the folder that types the push holds older files of scripts/ci or scripts/githooks than main
+- THEN the push is refused with exit 1, the files are named, and the command that brings main in is shown
+
+#### Scenario: still works: a branch that changes the push check
+- WHEN the folder has main and an own edit of the push check, saved in a commit or not
+- THEN the push goes on

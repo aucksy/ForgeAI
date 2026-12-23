@@ -188,8 +188,8 @@
       "evidence": "openspec/changes/phone-in-computer-mode/verify.md (fresh verifier, 23 Dec 2026): 35 of 40 scenarios and 6 of 7 neighbours PASS; 4 promised more than a page can do (one kind of scanner), now named in the spec and in Known limits; 1 scenario and 1 neighbour are read live after the deploy. Cloud phones Android 9, 14 and 16, runs 51337929530, 51344913397, 51365825134"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "panel live 2026-12-23 22:20:57 IST from main 4d0f0f2b6 (tag deploy-panel-20261223T164926Z, Worker version 9b9ecd3f); 18 of 18 live reads right at 22:21:55 IST; table in openspec/changes/phone-in-computer-mode/verify.md"
     }
   },
   "escapes": []

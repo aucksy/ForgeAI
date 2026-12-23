@@ -115,6 +115,73 @@ class BehindMain(unittest.TestCase):
         self.assertEqual(code, 0)
 
 
+class OldFolder(unittest.TestCase):
+    """push-check-stops, 23 Dec 2026: the hook runs the push check from the folder, so the folder must be up to date too."""
+
+    HOOK = "scripts/ci/prepush_fast.py"
+
+    def setUp(self):
+        self.r = Repo()
+        self.old = self.r.commit(self.HOOK, "old check")
+        self.r.push("main")
+        self.new = self.r.commit(self.HOOK, "new check")
+        self.r.push("main")
+
+    def tearDown(self):
+        self.r.close()
+
+    def push_of(self, sha, ref="refs/heads/main"):
+        return bm.pre_push(f"refs/heads/x {sha} {ref} {ZERO}\n", git=self.r.git, fetch=False)
+
+    def test_a_new_commit_from_an_old_folder_is_refused(self):
+        self.r.git("checkout", "-q", "--detach", self.old)
+        code, text = self.push_of(self.new)
+        self.assertEqual(code, 1)
+        self.assertIn(self.HOOK, text)
+        self.assertIn("git merge origin/main", text)
+
+    def test_a_new_commit_from_a_new_folder_goes(self):
+        self.assertEqual(self.push_of(self.new), (0, ""))
+
+    def test_a_branch_that_edits_the_check_itself_goes(self):
+        mine = self.r.commit(self.HOOK, "my better check")
+        self.assertEqual(self.push_of(mine, "refs/heads/land/x"), (0, ""))
+
+    def test_an_edit_that_is_not_committed_goes(self):
+        with open(os.path.join(self.r.work, self.HOOK), "w", encoding="utf-8") as f:
+            f.write("half of my next check")
+        self.assertEqual(self.push_of(self.new), (0, ""))
+
+    def test_an_old_file_on_disk_is_refused_and_names_the_file(self):
+        self.r.git("checkout", "-q", self.old, "--", self.HOOK)
+        code, text = self.push_of(self.new)
+        self.assertEqual(code, 1)
+        self.assertIn(f"git checkout HEAD -- {self.HOOK}", text)
+
+    def test_a_missing_file_on_disk_is_refused(self):
+        os.remove(os.path.join(self.r.work, self.HOOK))
+        self.assertEqual(self.push_of(self.new)[0], 1)
+
+    def test_only_app_code_is_behind_in_the_folder_goes(self):
+        self.r.commit("apps/mobile/src/app/a.tsx", "two")
+        self.r.push("main")
+        head = self.r.git("rev-parse", "HEAD")
+        self.r.git("checkout", "-q", "--detach", self.new)
+        self.assertEqual(self.push_of(head), (0, ""))
+
+    def test_a_tag_a_delete_and_a_release_branch_go_from_an_old_folder(self):
+        self.r.git("checkout", "-q", "--detach", self.old)
+        for sha, ref in ((self.new, "refs/tags/v1"), (ZERO, "refs/heads/x"), (self.new, "refs/heads/land/release-1")):
+            self.assertEqual(self.push_of(sha, ref), (0, ""), ref)
+
+    def test_a_push_typed_in_a_folder_inside_the_repo(self):
+        sub = os.path.join(self.r.work, "scripts", "ci")
+        run = lambda *a: subprocess.run(["git", *a], cwd=sub, capture_output=True, text=True, check=True).stdout.strip()
+        self.r.git("checkout", "-q", self.old, "--", self.HOOK)
+        code, _ = bm.pre_push(f"refs/heads/x {self.new} refs/heads/main {ZERO}\n", git=run, fetch=False)
+        self.assertEqual(code, 1)
+
+
 class BehindSource(unittest.TestCase):
     """F438, 19 Dec: lab/f438-proof was cut from the preview branch BEFORE its fix landed there; the try-out ran old
     code and went red on a line the fix had already changed."""

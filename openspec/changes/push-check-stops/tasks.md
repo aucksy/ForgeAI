@@ -12,5 +12,7 @@
   Both written.
 
 - [x] 2.1 (23 Dec 2026, after the red landing 51347890756) `scripts/ci/tryout_plan.py`, `scripts/ci/test_tryout_plan.py`: the try-out runs `apps/dashboard/test/legal/dataFlows.test.ts` with every change of a file that this test reads (`read_by_it`): it reads all files of the apps and the Workers, so no import leads to it. Proof: test_the_test_that_reads_every_file_runs_with_a_worker_change; 35 tests OK in 45 s.
+- [x] 1.6 `scripts/ci/behind_main.py`, `scripts/ci/test_behind_main.py` (main manager, ANSWERS 19:45): the push is refused too when the FOLDER that types it holds old push check files (scripts/ci, scripts/githooks), at HEAD or on disk, because the laptop hook runs the push check from that folder. An own edit of the check, a tag, a delete and a release branch go. Proof: class OldFolder, 9 tests: new commit + old folder refused; new commit + new folder goes; a branch that edits the check goes.
+  Red before the code: the old file has no folder check, so "new commit + old folder" gave 0 (2 tests run on the old file: both red; f0b678979 on 23 Dec is the real case). Green after: 9 of 9.
 
 ## Open from build
