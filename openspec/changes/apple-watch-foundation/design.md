@@ -117,7 +117,8 @@ the copy already sent to Health apps. Why the phone's numbers win: the first tic
 The words in the last two columns are the plan for step 3; they go through the member-words skill there. In this change only
 the answers exist.
 
-Today's Android rule is untouched: `decideRestDone` still ignores a watch set older than 10 minutes [CODE restDone.ts:321].
+Today's Android rule is untouched: `decideRestDone` saves a watch set up to 3 hours after the tap, at its own time, and ignores an
+older one (R-1164) [CODE restDone.ts, `LATE_MAX_AGE_MS`].
 The Apple side never calls it; it uses `decideQueuedTick`, which has no age limit [CODE restDone.ts:274-301].
 
 **Known edge, accepted:** a workout is found by its start time. If the member finishes it, changes its start time by hand, and only

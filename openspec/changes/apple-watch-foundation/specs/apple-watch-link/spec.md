@@ -7,12 +7,12 @@ switched on in a later change.
 ## ADDED Requirements
 
 ### Requirement: Late watch taps from Wear OS on the Android phone (today)
-The Android phone ignores a set logged on the Wear OS watch that it reads more than 10 minutes after the tap. A set that the phone
-queued while the app was closed has no age limit. This change keeps both.
+The Android phone saves a set logged on the Wear OS watch up to 3 hours after the tap, at its own time, and ignores an older one
+(R-1164, watch-first-sets). A set that the phone queued while the app was closed has no age limit. This change keeps both.
 
 #### Scenario: still works: Wear OS watch link
-- WHEN a set logged on a Wear OS watch is read by the Android phone within 10 minutes, and another after 10 minutes
-- THEN the first is ticked and the second is ignored, exactly as before, and no message of the Wear OS watch link has changed
+- WHEN a set logged on a Wear OS watch is read by the Android phone within 3 hours, and another after more than 3 hours
+- THEN the first is ticked and the second is ignored, exactly as before this change, and no message of the Wear OS watch link has changed
 
 ### Requirement: Done freezes the set and saves it on the watch first
 At Done the watch SHALL write a new id, the row, the weight, the reps, the unit and the time to its outbox file before it sends anything.
