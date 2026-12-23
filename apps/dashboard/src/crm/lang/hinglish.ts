@@ -2015,6 +2015,9 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Change {part}': '{part} badliye',
   'Check': 'Check',
   'Check and save': 'Check karke save kariye',
+  // R-1189: a tap on an alert while a form is open (ui/alertTaps.ts).
+  'A form is open on this page. Open the alert now? What you typed in the form will be lost.':
+    'Is page par ek form khula hai. Alert abhi kholna hai? Form mein jo likha hai woh mit jayega.',
   'Comes with a pass: {company}': 'Pass ke saath aate hain: {company}',
   'Discount': 'Discount',
   'Full {amount}': 'Poora {amount}',

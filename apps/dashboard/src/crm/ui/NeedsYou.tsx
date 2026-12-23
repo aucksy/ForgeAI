@@ -62,6 +62,7 @@ import { memberMessageCountFor, publishMemberMessageCount, subscribeMemberMessag
 import { publishQuestionCount, questionCountFor, subscribeQuestionCountChange } from './QuestionParts';
 import { requestRoute } from '../logic/openRequest';
 import { landOn, ringRow } from './landOn';
+import { openFromAlert } from './alertTaps';
 import { askRow, openPanelRoute } from './openRequest';
 import { navigate, useAddressChanges } from './router';
 import { Button, Card, color, font, radius, space } from './kit';
@@ -152,7 +153,7 @@ function notify(title: string, body: string, route: string, tag: string): void {
     const n = new Notification(title, { body, tag });
     n.onclick = () => {
       window.focus();
-      openPanelRoute(route);
+      openFromAlert(route);
       n.close();
     };
   } catch (e) {

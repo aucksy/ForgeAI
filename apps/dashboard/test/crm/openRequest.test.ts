@@ -16,6 +16,7 @@ import { arrivalLine, joinsToReviewIds, needsItems, needsLines } from '../../src
 import { deskOpenStep, donePage, findRequest, findRow, joinOpenStep, REQUEST_KINDS, REQUEST_WORDS, requestIdOf, requestRoute, type RequestFacts } from '../../src/crm/logic/openRequest';
 import { deskPay, type JoinPay } from '../../src/crm/pay/payApi';
 import type { DateISO, Enquiry } from '../../src/crm/types';
+import { formIsOpen, pinPromptIsOpen } from '../../src/crm/ui/openRequest';
 
 const T = Date.UTC(2026, 9, 17, 4, 30, 0);
 const MIN = 60_000;
@@ -361,5 +362,32 @@ describe('the words', () => {
       expect(HINGLISH[w as keyof typeof HINGLISH], w).toBeTruthy();
       expect(w).not.toMatch(/\b(sync|route|enquiry id|error)\b/i);
     }
+  });
+});
+
+// R-1189 (design D3b): after a sign-in with a one-time code the panel asks for a PIN. That sheet is not the desk's own
+// work, so the request's form still opens after it.
+describe('the PIN question after a sign-in is not an open form of the desk', () => {
+  /** A page with one sheet, inside the mark of the PIN question or not. */
+  const withSheet = (marked: boolean) => {
+    const found = new Set(['[aria-modal="true"]', ...(marked ? ['[data-pin-prompt] [aria-modal="true"]'] : [])]);
+    vi.stubGlobal('document', { querySelector: (selector: string) => (found.has(selector) ? {} : null) });
+  };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  it('a sheet inside the mark is the PIN question; the same sheet without it is a form', () => {
+    withSheet(true);
+    expect([formIsOpen(), pinPromptIsOpen()]).toEqual([true, true]);
+    withSheet(false);
+    expect([formIsOpen(), pinPromptIsOpen()]).toEqual([true, false]);
+  });
+  it('only the question after a sign-in has the mark; the lander waits for it and does not count its taps', () => {
+    const pin = src('auth/PinForms.tsx');
+    expect(pin.match(/data-pin-prompt/g)).toHaveLength(1);
+    expect(pin.slice(pin.indexOf('export function PinPrompt'))).toContain('<div data-pin-prompt');
+    const lander = src('ui/RequestLander.tsx');
+    expect(lander).toContain('if (!pinPromptIsOpen()) waited = true;');
+    expect(lander).toContain("closest('[data-pin-prompt]')");
   });
 });

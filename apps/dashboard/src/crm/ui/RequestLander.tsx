@@ -4,7 +4,8 @@
  * desk request (F478, DeskAskCard `open`). A line of "Needs you" asks here too (askRow). Opening never answers a request.
  * A request not in the panel yet is read fresh first (the same reads as the top bar's Refresh); only then does a small
  * card say that it is finished, cannot be found, could not be read, or that there is no internet, each with a next step.
- * A form that is open already is left alone: the landing waits until it closes, and then only shows the row.
+ * A form that is open already is left alone: the landing waits until it closes, and then only shows the row. The PIN
+ * question after a sign-in is no such form (R-1189): after it the request's form opens.
  * Rules and words: logic/openRequest.ts.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -21,7 +22,7 @@ import { Button, Card, Row, color, font, space } from './kit';
 import { HANDS, landOn, ringRow } from './landOn';
 import { useNeedsYou } from './NeedsYou';
 import { useOffline } from './offlineContext';
-import { askRequest, askRow, endRequest, formIsOpen, useAskedRequest, type AskedRequest, type JoinToOpen } from './openRequest';
+import { askRequest, askRow, endRequest, formIsOpen, pinPromptIsOpen, useAskedRequest, type AskedRequest, type JoinToOpen } from './openRequest';
 import { navigate, replace } from './router';
 
 /** How long a fresh read may take before the card says what is known, and how long a found row may take to be drawn. */
@@ -92,7 +93,9 @@ export function RequestLander({ request, onJoin, onDesk }: { request?: string; o
   useEffect(() => {
     if (!asked) return undefined;
     touched.current = false;
-    const mark = () => {
+    const mark = (e: Event) => {
+      // R-1189: a tap in the PIN question after a sign-in is not the desk doing something else.
+      if (e.target instanceof Element && e.target.closest('[data-pin-prompt]')) return;
       touched.current = true;
     };
     for (const e of HANDS) window.addEventListener(e, mark, { capture: true, passive: true });
@@ -169,7 +172,7 @@ export function RequestLander({ request, onJoin, onDesk }: { request?: string; o
     let timer: number | undefined;
     const look = () => {
       if (formIsOpen()) {
-        waited = true;
+        if (!pinPromptIsOpen()) waited = true;
         timer = window.setTimeout(look, 3 * LOOK_MS);
         return;
       }
