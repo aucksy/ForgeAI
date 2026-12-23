@@ -328,10 +328,10 @@ export const REPLY = {
 };
 /** R-1185: the answer says what the code opened, and what to do if you did not ask for it. */
 export const VERIFIED = {
-  pin: 'Your number is verified. Go back to the MettleUp page to set your new PIN. If you did not ask for a new PIN, someone else may set it. Then open app.mettleup.fit now, tap "Forgot your PIN?" and set a new PIN yourself.',
+  pin: 'Your number is verified. Go back to the MettleUp page to set your new PIN. If you did not ask for a new PIN, someone else may set it. Then open app.mettleup.fit now, tap "Forgot your PIN?" and set a new PIN yourself. If that does not work, or you are signed out again, write to us at contact@mettleup.fit.',
   signup: 'Your number is verified. Go back to the MettleUp page to set up your gym. If you did not ask for this, write to us at contact@mettleup.fit.',
   member: 'Your number is verified. Go back to the MettleUp app to finish. If you did not ask for this, someone else may sign in with your number. Then write to us at contact@mettleup.fit.',
-  join: 'Your number is verified. Go back to the MettleUp page to finish joining. If you did not ask for this, tell the gym\'s front desk.',
+  join: 'Your number is verified. Go back to the MettleUp page to finish joining. If you did not ask for this, write to us at contact@mettleup.fit.',
 };
 
 export async function replyText(env, to, text, log = console, fetcher = fetch) {

@@ -95,7 +95,9 @@ test('R-448: the message carries the next step, and the code is still found in i
     for (const lang of ['en', 'hinglish']) assert.equal(parseCode(inboundText('482913', lang, purpose)), '482913');
     assert.match(VERIFIED[purpose], /^Your number is verified\. .*If you did not ask for /);
   }
-  assert.match(VERIFIED.pin, /open app\.mettleup\.fit now, tap "Forgot your PIN\?" and set a new PIN yourself/);
+  assert.match(VERIFIED.pin, /open app\.mettleup\.fit now, tap "Forgot your PIN\?" and set a new PIN yourself\. If that does not work, or you are signed out again, write to us at contact@mettleup\.fit\.$/);
+  // Each other answer names a person who really reads it: us, not a gym that he may not know.
+  for (const purpose of ['signup', 'member', 'join']) assert.match(VERIFIED[purpose], /write to us at contact@mettleup\.fit\.$/);
   // Members in the app read this one too.
   assert.ok(!/\b(page|app)\b/i.test(REPLY.no_code));
   assert.match(REPLY.no_code, /Go back to MettleUp, tap "Open WhatsApp again"/);

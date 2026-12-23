@@ -55,8 +55,8 @@
       "evidence": ""
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh code review of 843342a10 by a new reviewer, 23 Dec 2026: NOT PASS with 1 A and 1 B, both repaired in the next commit. A: the PIN answer now also says to write to us when a new PIN does not help. B: the join answer names us, not a front desk that the person may not know. Notes, no change: the short \"send it yourself\" line shows only the code; the number change uses the PIN words. Proven by the reviewer: the code is read in 8 forms of the message, no code uses the removed words, 26 of 26 tests."
     },
     "G6_proven": {
       "done": false,
