@@ -186,22 +186,25 @@
     return ['intent://' + about + '#Intent;scheme=market;package=com.android.vending;end', 'market://' + about];
   }
   // What happens after a tap, one step after the other. A new tap ends the older tap's steps. Once the person left the page
-  // (another app opened) no step runs any more. While the phone asks "Open with?" the page has no focus: the next step waits
-  // for the focus and 600 ms more, so Google Play never opens over the app or over the question.
-  var tap = { on: false, left: false, timer: 0, at: 0, steps: [] };
+  // (another app opened) no step runs any more. While the phone asks "Open with?" the page loses the focus (blur): the next
+  // step waits for the focus, and for 600 ms after it no step runs, so Google Play never opens over the question or over the
+  // app that starts. A page that never had the focus gets no blur: it does not wait, so its steps and its help still come.
+  var tap = { on: false, left: false, blurred: false, focusAt: 0, timer: 0, at: 0, steps: [] };
   function newTap() {
     clearTimeout(tap.timer);
-    tap = { on: true, left: false, timer: 0, at: 0, steps: [] };
+    tap = { on: true, left: false, blurred: false, focusAt: 0, timer: 0, at: 0, steps: [] };
   }
   function runStep(mine) {
     if (mine !== tap || mine.left) return;
-    if (!document.hasFocus()) {
+    if (mine.blurred && !document.hasFocus()) {
       window.addEventListener('focus', function back() {
         window.removeEventListener('focus', back);
         if (mine === tap && !mine.left) mine.timer = setTimeout(function () { runStep(mine); }, 600);
       });
       return;
     }
+    var rest = mine.focusAt ? mine.focusAt + 600 - Date.now() : 0;
+    if (rest > 0) { mine.timer = setTimeout(function () { runStep(mine); }, rest); return; }
     var step = mine.steps.shift();
     mine.at = step[0];
     step[1]();
@@ -222,6 +225,8 @@
   }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') leftPage(); });
   window.addEventListener('pagehide', leftPage);
+  window.addEventListener('blur', function () { tap.blurred = true; });
+  window.addEventListener('focus', function () { if (tap.blurred) { tap.blurred = false; tap.focusAt = Date.now(); } });
   // In an app's own view: each address goes into one hidden frame, so an address that the app refuses never replaces the
   // page. steps = [[address, ms], ...]; `late` runs when the page is still in front after lateMs.
   function openInApp(steps, lateMs, late) {

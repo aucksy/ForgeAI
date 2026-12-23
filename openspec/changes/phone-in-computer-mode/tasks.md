@@ -35,6 +35,7 @@ A helper that builds changes only the files named here; an open question goes in
 
 - [ ] 4.1 FIRST with today's three pages (git show 9ab1ea55e:...), then with the new ones: write down for each tap if the Google Play APP or a web page opens. Print window.chrome, User-Agent, platform, touch points, pointer and screen size in Chrome and in the WebView. Proof files in openspec/changes/phone-in-computer-mode/proof/ and one workflow on the branch try/f480-proof only (never on land/): a small server that serves the three pages through appLink.js (deviceOf, inAppBrowser, appBoot) with a made-up gym QA0002; an emulator with the Google Play Store image (API 34) and one older image (API 28 with Play Store); Chrome opens /j/QA0002; "Desktop site" is switched on by the real Chrome menu; pictures and navigator values before and after; a real tap on the button; then `dumpsys activity` must show com.android.vending with id=com.mettleup.app and referrer gym%3DQA0002. The same for /app. Proof: run id and pictures.
 - [ ] 4.2 The same run with a tiny scanner app made in the workflow (one WebView activity, modes: A opens other apps, B blocks other apps, C opens other apps only from the main page and not from an iframe; A and B again with the computer User-Agent) and a dummy second store app that answers market://: A ends in the Google Play app (never the dummy store) with the referrer; B and C keep the page and show the help with the code. Proof: run id and pictures.
+- [ ] 4.3 (once, a real iPad) Computer mode, scan the gym QR: if the TestFlight APP opens over the page, write down what the person sees on coming back (today: a title and a language button that does nothing).
 
 ## 5. Land and check
 
@@ -47,10 +48,17 @@ A helper that builds changes only the files named here; an open question goes in
 
 Built as small additions to the plan's text (say no, and they change):
 - The PHONE block holds two more functions than task 2.2 names: `inOwnView` (the rule of D4, so that the test runs the page's own rule) and `playAppLinks` (the two Play addresses of D5).
+  Answer: yes (Websites chat, 23 Dec 2026).
 - D6, more than one step waits for the focus: the first runs 600 ms after the focus, the others keep their distance to it. Without this, both Play addresses and the help would run in the same moment.
+  Answer: yes (Websites chat, 23 Dec 2026).
 - D8: an iPhone in computer mode goes to TestFlight only when the address holds a code of 6 letters or numbers. For other addresses (/j/ABC) an iPhone gets "Link not found" today, and still does.
+  Answer: yes (Websites chat, 23 Dec 2026).
 - D9: when the person comes back to /app after the tap, the busy look ends (the plan names this only for /j/).
+  Answer: yes (Websites chat, 23 Dec 2026).
 
 Questions:
 1. D6: a scanner's view that never says it has the focus (document.hasFocus() is always false) would get no second address and no help after the tap. Task 4.2 must print document.hasFocus() at the tap in the WebView. If it is false there, may the page skip the wait when it had no focus at the tap?
+   Answer (Websites chat, 23 Dec 2026): a step waits only if a window blur came after this tap and document.hasFocus() is false now. A page that never had the focus goes on with all steps and the help. After the focus comes back no step runs for 600 ms, also when the timer fires later than the focus. Built, D6.
 2. A push to lab/ does not start ci.yml (its line 11 leaves lab/ out). It starts "Try-out" (qa-tryout.yml), which runs the changed panel specs, unit tests and Worker tests in its "code" job. The full e2e set runs only on a land/ push.
+
+Code review (fresh eyes, 23 Dec 2026), fixed. linkPages.test.mjs now runs each page's whole script with a made-up clock, so it reads the page's own times. Red on the pages of af44c3577, 4 of 24: "the other taps: their own addresses and times" (/c/ had no intent step), "a page that never had the focus: every step and the help", "Open with? answered at 1150 ms", "tap failed, leave, come back: the install steps are still there". Green after: 24 of 24.

@@ -39,11 +39,15 @@ D5 In an own view the button's tap is handled by script. `openInApp(steps, lateM
   0 ms `mettleup://j/CODE`; 1200 ms `intent://details?id=com.mettleup.app&referrer=gym%3DCODE#Intent;scheme=market;package=com.android.vending;end`;
   1800 ms `market://details?id=com.mettleup.app&referrer=gym%3DCODE`; 2500 ms the help (D7). The intent address names the Google Play
   app, so a phone maker's own store cannot take it. `mettleup://` and not `intent://` first: many scanner apps answer a missing
-  app in `intent://` with a plain Play link, and that loses the gym code.
+  app in `intent://` with a plain Play link, and that loses the gym code. /j/ gets no MettleUp `intent://` step until the cloud
+  phone result (task 4.2); /c/ has one (D10), because no gym code can be lost there. The page stops the link itself
+  (preventDefault) in an own view, and only there.
 D6 One timer rule for all pages, in the PHONE block: `afterTap(ms, fn)`. A new tap clears the timers of the older tap and sets
-  left = false. visibilitychange to hidden, or pagehide, sets left = true and clears all timers. When a timer fires and
-  document.hasFocus() is false (the phone is asking "Open with?"), the step waits for the window's focus event plus 600 ms, and
-  then runs only if left is still false. So Google Play can never open over the MettleUp app or in the middle of a question.
+  left = false. visibilitychange to hidden, or pagehide, sets left = true and clears all timers. A step waits only when
+  the window lost the focus (blur) after THIS tap and document.hasFocus() is false now (the phone is asking "Open with?"). After
+  the focus is back no step runs for 600 ms, also when its timer fires later than the focus, and then only if left is still
+  false; more steps that waited keep their distance to each other. A page that never had the focus gets no blur, so it goes on with all steps and the help. So
+  Google Play does not open over the MettleUp app or in the middle of a question (the one exception: Known limits).
 D7 Help on /j/, all Android phones that see the page.
   - At the tap: the button's words become `opening` at once and the button gets aria-busy="true". They change back when the help
     shows or when the page comes back to the front.
@@ -51,6 +55,7 @@ D7 Help on /j/, all Android phones that see the page.
     Play app), the lines `byHand` and `oldPhone`, and the "Gym not showing in the app?" block opened with the gym code.
   - The member left the page after the tap and comes back: "Get it on Google Play" and `oldPhone`. `byHand` is hidden and the gym
     code stays closed behind "Gym not showing in the app?" (his words of 5 Dec; main manager, 23 Dec: hidden until a tap fails).
+  - The help is on the page, and the member leaves (to install by hand) and comes back: the whole help is still there.
   - `openCodeHelp()` opens the block and never closes it. It writes `gym ? gym.joinCode : code`, so it also works when the gym
     server is down: only then the block, hidden in that state today, becomes visible.
 D8 iPhone or iPad in computer mode: appBoot also writes `iphone`: iphoneTarget(env), the App Store or the TestFlight link.
@@ -68,8 +73,9 @@ D9 /app. The Worker: an Android phone in an own view gets the page, not the 302 
   the button's link becomes the plain https Play address, the busy state ends, and the line `byHand` shows under the button.
 D10 /c/ (check-in poster): an Android phone in computer mode gets the Android page. The old chain (MettleUp, then `?try=old` for the older
   ForgeAI app, then `?noapp=1`) is unchanged in a real browser. In an own view: no jump of the page to `?try=old` (checkin.html line
-  236 is skipped) and the older ForgeAI app is not tried; the button uses openInApp with `mettleup://c/CODE` at 0 ms, and
-  1200 ms later with the page still in front the page shows its "Get the MettleUp app first" state (the same as ?noapp=1). Its Google
+  236 is skipped) and the older ForgeAI app is not tried; the button uses openInApp with `mettleup://c/CODE` at 0 ms and
+  `intent://c/CODE#Intent;scheme=mettleup;package=com.mettleup.app;end` (no fallback) at 600 ms, for a scanner that opens only
+  `intent://`; 1200 ms after the tap with the page still in front the page shows its "Get the MettleUp app first" state (the same as ?noapp=1). Its Google
   Play button in an own view uses openInApp with the two Play addresses of D5 at 0 and 600 ms, then location.href = playForGym(CODE) at
   2000 ms.
 D11 deploy/panel/phoneVisitors.mjs holds the list: name, User-Agent, platform, touch points, coarse pointer, short side, chrome
@@ -91,6 +97,10 @@ D12 Words are fixed here. A builder changes none. `codeHow` replaces words from 
 - An Android browser in normal mode goes straight to Google Play and never sees this page or its help, as he decided on 6 Dec. Google
   Play itself tells the owner of an old phone that the app does not work there. Firefox can show Play as a web page; not tested.
 - A Raspberry Pi with a small touch screen gets the phone page. A browser that hides its touch points gets the computer page.
+- A phone with little memory can close the page while Google Play is in front. The page then loads new and shows only the button,
+  without the "ask your gym's front desk" line. Nothing is saved on the phone, so the page cannot know about the tap.
+- In a scanner whose page never has the focus, MettleUp starting slower than 1.2 seconds, or an open question, can get Google Play
+  on top. The other way would be no help at all.
 - Not proven until his phone check: Google gives the app the tap time on this new way (installReferrer.ts needs it to trust
   the gym code). Without it the member sees the app's welcome and joins with the gym code.
 
