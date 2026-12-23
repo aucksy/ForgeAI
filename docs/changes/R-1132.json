@@ -38,7 +38,12 @@
     "apps/mobile/test/tracker/qaDraft.test.ts",
     "apps/mobile/test/tracker/savedWorkoutCard.test.ts",
     "docs/system-map/features.json",
-    "scripts/ci/release_areas.json"
+    "scripts/ci/release_areas.json",
+    ".github/workflows/qa-device.yml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/sub-saved-workout-restart.yaml",
+    "apps/mobile/qa/uat-saved-workout.yaml",
+    "scripts/ci/qa_shards.py"
   ],
   "screens": [
     "MettleUp Plus",

@@ -1,0 +1,38 @@
+# Sub-flow (called with runFlow; not a part of its own): R-1132 (D7b), Android. With a workout open on its own page: the
+# next 3 reads of the running workout fail (all the reads of one start), the app is closed fully and opened again, and
+# the Workout tab must show the card "Your earlier workout is saved". No `env:` here (trap 22).
+appId: com.mettleup.app
+---
+- openLink: "mettleup://qa-draft?reads=fail"
+# The link goes straight back to the workout page.
+# in-view: the workout page's own top bar
+- extendedWaitUntil:
+    visible: "Minimise workout. It keeps running."
+    timeout: 20000
+# A pause only (3 s): the link's count and the ticked set are written before the app is closed.
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 3000
+    optional: true
+- stopApp
+- launchApp:
+    stopApp: true
+- tapOn:
+    text: "Wait"
+    optional: true
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- tapOn:
+    text: "^Workout$"
+    index: 0
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "saved-workout-card"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your earlier workout is saved$"
+# No workout is open: it could not be read.
+- assertNotVisible: "Resume workout"
