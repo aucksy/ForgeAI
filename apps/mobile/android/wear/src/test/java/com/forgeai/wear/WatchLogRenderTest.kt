@@ -587,6 +587,17 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     Shot(resting(), ring = true, bpm = null, status = HeartRate.Status.OFF_WRIST, stepsCan = true, steps = 6_420L, present = heart + steps, greyHeart = true, steadyRow = true, words = mapOf("heart" to "Check strap")),
   )
 
+  /** The watch's own dim screen switches the heart sensor off: the left side is empty, the steps stay at their place. */
+  @Test fun restHeartSensorOff() {
+    val off = Shot(resting(), ring = true, bpm = null, status = HeartRate.Status.UNAVAILABLE, stepsCan = true, steps = 6_420L, line = nextLine, words = mapOf("steps" to "6,420"))
+    shot("L66-rest-heart-off", off.copy(present = heart + steps, greyHeart = true), ambient = false)
+    val bright = TextFit.box.getValue("steps")
+    shot("L66-rest-heart-off-ambient", off.copy(present = steps, absent = heart), ambient = true)
+    val dim = TextFit.box.getValue("steps")
+    assertEquals("the steps move sideways when the heart rate goes", bright.center.x, dim.center.x, 1.5f)
+    assertEquals("the steps move up or down when the heart rate goes", bright.top, dim.top, 1.5f)
+  }
+
   /** The widest numbers there are, on every watch. */
   @Test fun restBigNumbers() = both(
     "L57-rest-big-numbers",

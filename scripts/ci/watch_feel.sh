@@ -998,6 +998,19 @@ d_steps() { # K-steps-listen + K-steps: the watch's own count, only while Mettle
   else
     result K-steps INFO "a count shows (${n1:-none} -> ${n2:-none}), but it did not grow in the time of this check: the simulated walk may not count here"
   fi
+  # K-steps-end: the workout ends on the phone, MettleUp stays in front: the watch stops listening.
+  if [ "$D_IS" != "rest" ]; then
+    result K-steps-end INFO "not decided: the workout was not on screen before its end ($D_IS)"
+    return
+  fi
+  d_mark
+  if ! d_item '"active":false'; then
+    result K-steps-end INFO "not decided: the end of the workout did not reach the app"
+  elif d_wait 12 d_line 'steps: stopped' && d_front; then
+    result K-steps-end PASS "the workout ended with MettleUp in front, and the log has \"steps: stopped\""
+  else
+    result K-steps-end INFO "not decided: no \"steps: stopped\" in 12 s after the end of the workout (one answer of Health Services can get lost), MettleUp in front: $(d_front && echo yes || echo no)"
+  fi
 }
 
 d_ask() { # K-steps-ask: the question, "Not now", and never again
@@ -1052,6 +1065,48 @@ d_ask() { # K-steps-ask: the question, "Not now", and never again
     none) result K-steps-ask PASS "no workout, no permission: the question showed; \"Not now\" closed it; after a new start no question in 9 s" ;;
     *) result K-steps-ask INFO "the question showed and \"Not now\" closed it; the screen after the new start could not be read" ;;
   esac
+}
+
+d_deny() { # K-steps-deny: "Allow", then "Don't allow" in the watch's own question: no crash, and never asked again
+  local i t0 q said=0
+  if [ "$D_CAN" != "yes" ] || ! d_perm revoke; then
+    result K-steps-deny INFO "not decided: this image counts steps: ${D_CAN:-?}; or the watch did not take the permission away"
+    return
+  fi
+  adb shell pm clear-permission-flags $PKG $STEPS_PERM user-set user-fixed >/dev/null 2>&1 || true
+  d_calm
+  if ! d_until 25 d-deny question || ! tapw d-deny '^allow$'; then
+    result K-steps-deny INFO "not decided: the question did not show ($D_IS)"
+    return
+  fi
+  for i in 1 2 3 4; do
+    sleep 1
+    d_look d-deny-system
+    shot d-deny-system
+    # The watch's own question can write the word with ' or with the curly mark.
+    tapw d-deny-system "^don.*t allow$" && { said=1; break; }
+    d_until 1 d-deny-after calm && break
+  done
+  if [ "$said" = "0" ]; then
+    result K-steps-deny INFO "not decided: no \"Don't allow\" in the watch's own question (words: $(words "$F/d-deny-system.xml"))"
+    return
+  fi
+  d_until 10 d-deny-after calm || true
+  d_pic d-deny-after
+  d_wait 5 d_key_saved || true
+  adb shell am force-stop $PKG
+  sleep 1
+  d_mark
+  t0=$SECONDS
+  adb shell am start -n $ACT >/dev/null 2>&1 || true
+  q="$(d_quiet d-deny-again "$t0" 9)"
+  if [ "$q" = "question" ]; then
+    result K-steps-deny FAIL "after \"Don't allow\" and a new start the question came again (saved answer: $(d_key))"
+  elif [ "$q" = "none" ] && [ "$(d_key)" = "1" ] && d_perm_is false; then
+    result K-steps-deny PASS "\"Don't allow\" in the watch's own question: MettleUp is back with no question, and after a new start no question in 9 s"
+  else
+    result K-steps-deny INFO "not decided: question after a new start: $q, answer saved: $(d_key)"
+  fi
 }
 
 d_middle() { # name seconds: waits until the rest screen shows the heart in the middle. 0 = middle, 1 = at the side, 2 = not read
@@ -1271,6 +1326,7 @@ else
   d_new_exercise
   d_steps
   d_ask
+  d_deny
   d_no
   d_gone
   d_link
