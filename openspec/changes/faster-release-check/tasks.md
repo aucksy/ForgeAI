@@ -18,7 +18,7 @@
 - [x] 2.3 test_faults.py: `serious` on APP_BUG rows, `fix: "open:R-<n>"`.
 - [ ] 2.4 nightly.py: the 3 extra iPhone runs (D7).
 - [ ] 2.7 scripts/ci/not_working.py and its test (D13); the fields member_sees, phone, reach in test_faults.py; the F472 row;
-      the last step of the nightly run; the `Go with known problems:` line in phone_gate.py (tests: missing, present, and
+      the last step of the nightly run; the `Go with known problems <version> [<code>]:` line in phone_gate.py (tests: missing, present, and
       present with a must-pass red, which still blocks).
 - [ ] 2.10 Release items (D16): a function in card_ready.py gives the cards, their own flows and their bug rows; tests: a
       red own flow blocks, a red shared part does not, a reverted card is no item, an open bug row that names it blocks.
@@ -52,7 +52,8 @@
 - **status outside not 0, scan clean**: every part again. **SCAN FOUND network or other**: the piece's must-pass and item
   parts are red, unless a CLOUD row names the run (then each part's own end line counts).
 - **SCAN FOUND crash, anr, app_error**: clears only with a row that names the run, is not UNKNOWN, and has a `fix` commit
-  that is in the release and not in the tested commit, plus a green run of every part of that piece on the release.
+  that is in the release and not in the tested commit, plus a green run of every part of that piece on the release. An anr
+  with a CLOUD row that says "SCAN FOUND anr" needs no fix, only that later green run.
 - **A row names a part** when `runs` has the run id and `signature` or `what` has the part's name (for a name of 1 or 2
   letters: "part a"). A row for another part of the same round does not clear this one.
 - **A partial run** proves each part with a green end line, also when another part made the run red. Titles with ", env "

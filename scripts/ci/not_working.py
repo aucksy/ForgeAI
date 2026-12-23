@@ -5,9 +5,10 @@ The owner says "release". Then this list goes to him: each real app bug and each
 a person sees, the phone, who and how many, since when, and a pick (go or stop) with its reason. Faulty tests and cloud
 faults are one line together. An empty list = the release goes on. A list with an item = the tag message needs his line
 
-    Go with known problems: "<his words>" (<date time>)
+    Go with known problems <version> [<short code of the list>]: "<his words>" (<date time>)
 
-(has_go; phone_gate.py refuses the tag without it). That line never opens a must-pass red.
+(go_missing: phone_gate.py prints the line to copy, and refuses the tag without it). It counts for that version and that
+list only; the Android and the iPhone check each have a list, so a tag may need two lines. It never opens a must-pass red.
 
   build(sha, soft, rows, today)  -> {"items": [...], "text": str}   phone_gate.py gives `soft`, its reds that do not block
   python3 scripts/ci/not_working.py [sha]                           prints the list from the newest finished rounds
@@ -21,6 +22,7 @@ Self-test: python3 -m unittest discover -s scripts/ci -p 'test_not_working.py'
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import os
 import re
@@ -41,7 +43,16 @@ UNPROVEN = {"XJ8": ("No test has proven yet that the phone shows the right amoun
                     "Android and iPhone, for a member who pays the gym"),
             "ios-update": ("No test has proven yet that an update of the iPhone app keeps a member's workouts.",
                            "the iPhone")}
-GO_LINE = re.compile(r'^\s*Go with known problems:\s*["\u201c]([^"\u201c\u201d]*)["\u201d]\s*\(([^)]*)\)\s*\.?\s*$', re.M)
+GO_LINE = re.compile(r'^\s*Go with known problems\s+v?(\S+)\s+\[(\w+)\]\s*:\s*["\u201c]([^"\u201c\u201d]*)["\u201d]'
+                     r'\s*\(([^)]*)\)\s*\.?\s*$', re.M)
+# Words that are no go. "No problem" and "no issue" may stand beside a go.
+NO_WORDS = re.compile(r"n['\u2019]t\b|\b(?:not|dont|cant|wont|stop|never|nope|hold|no(?!\s+(?:problem|issue|worr)))\b|^\s*wait\b",
+                      re.I)
+IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
+MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+DATES = ((re.compile(r"\b(20\d\d)-(\d\d)-(\d\d)\b"), (1, 2, 3)),  # which group is the year, the month, the day
+         (re.compile(r"\b(\d{1,2})\s+([A-Za-z]{3})[a-z]*\.?,?\s+(20\d\d)\b"), (3, 2, 1)),
+         (re.compile(r"\b([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(20\d\d)\b"), (3, 1, 2)))
 
 
 class ListStopped(ValueError):
@@ -50,14 +61,70 @@ class ListStopped(ValueError):
 
 # ---------------------------------------------------------------- pure
 
-def has_go(tag_message):
-    """PURE. The tag message has his go: `Go with known problems: "<his words>" (<date time>)`, real words in the
-    quotes (not empty, not the pattern itself), a date with its year and a time in the brackets."""
-    for words, when in GO_LINE.findall(tag_message or ""):
-        if ("<" not in words and re.search(r"[^\W\d_]{2,}", words) and re.search(r"\b20\d\d\b", when)
-                and re.search(r"\b\d{1,2}[:.]\d\d\b", when)):
-            return True
-    return False
+def list_code(items):
+    """PURE. The short code of a list: the same problems give the same code, whatever their words; a new one changes it."""
+    return hashlib.sha256("\n".join(sorted(str(i["id"]) for i in items)).encode()).hexdigest()[:6]
+
+
+def said_at(text):
+    """PURE. '24 Dec 2026, 10:15 IST' (also 2026-12-24, Dec 24, 2026, am and pm; IST unless it says UTC), or None."""
+    for rx, order in DATES:
+        d = rx.search(text)
+        if d:
+            break
+    else:
+        return None
+    t = re.search(r"\b(\d{1,2})[:.](\d\d)(?:[:.]\d\d)?\s*([ap]m)?", text[:d.start()] + " " + text[d.end():], re.I)
+    try:
+        y, mon, dd = (d.group(i) for i in order)
+        mon = int(mon) if mon.isdigit() else MONTHS.index(mon[:3].lower()) + 1
+        h, half = int(t.group(1)), (t.group(3) or "").lower()
+        h = h % 12 + 12 * (half == "pm") if half else h
+        return dt.datetime(int(y), mon, int(dd), h, int(t.group(2)),
+                           tzinfo=dt.timezone.utc if re.search(r"\b(?:UTC|GMT)\b", text) else IST)
+    except (AttributeError, ValueError):  # no time, or no such day
+        return None
+
+
+def go_problem(message, version, code, after, now):
+    """PURE. None when the tag message has his go for this version and this list, else why not. after = when the last
+    release was made. A second line, for the other phone's list, may stand beside it."""
+    lines = GO_LINE.findall(message or "")
+    mine = [(words, when) for v, c, words, when in lines if (v, c) == (version, code)]
+    if not mine:
+        return ("the line in the tag message is for another version or another list" if lines else
+                "the tag message has no such line")
+    for words, when in mine:
+        at = said_at(when)
+        why = ("his words are missing" if "<" in words or not re.search(r"[^\W\d_]{2,}", words) else
+               "his words do not say go" if NO_WORDS.search(words) else
+               "its date and time must look like 24 Dec 2026, 10:15 IST" if not at else
+               "the date of the last release could not be read" if not after else
+               "he said it before the last release" if at < after else
+               "its time is in the future" if at > now + dt.timedelta(minutes=10) else None)
+        if why:
+            return why
+    return None
+
+
+def _now():
+    return dt.datetime.now(IST)
+
+
+def last_release(sha):
+    """When the release before this one was tagged, or None."""
+    import card_check
+    import card_ready
+    tag = card_check.last_release_tag_before_head(sha)
+    at = card_ready.git("for-each-ref", "--format=%(creatordate:unix)", f"refs/tags/{tag}") if tag else ""
+    return dt.datetime.fromtimestamp(int(at), IST) if at else None
+
+
+def go_missing(sha, message, version, items):
+    """None when the tag message has his go for this list, else the whole line to copy and why it is still needed."""
+    code = list_code(items)
+    why = go_problem(message, version, code, last_release(sha), _now())
+    return why and f'Go with known problems {version} [{code}]: "<his words>" (date time) ({why})'
 
 
 def _aliases(part):

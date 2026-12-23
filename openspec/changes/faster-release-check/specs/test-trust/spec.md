@@ -81,6 +81,19 @@ and known open bug in that version, and the tag SHALL wait for his go when the l
 - **WHEN** a red outside the must-pass list and the release items has an UNKNOWN row or no row
 - **THEN** it does not block by itself; the list says that the cause is not known and gives a pick
 
+#### Scenario: his go is for one version and one list
+- **WHEN** the go line in the tag message names another version or another list, says "not go" or "stop", or has a time
+  before the last release or in the future
+- **THEN** the check blocks and prints the line to copy, with the version and the short code of the list filled in
+
+#### Scenario: something no test has ever proven
+- **WHEN** must_pass.json names a proof that has never been green
+- **THEN** it is on the list at each release until its first green
+
+#### Scenario: a run was cancelled
+- **WHEN** a cancelled run on the release or in a newer round shows a red part
+- **THEN** that red counts and needs its cause row, and no green of that run proves anything
+
 #### Scenario: his go does not open the must-pass list
 - **WHEN** a must-pass part is red and the tag message has his go line
 - **THEN** the check still blocks

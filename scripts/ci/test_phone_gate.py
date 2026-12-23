@@ -7,8 +7,10 @@ Run: python3 -m unittest discover -s scripts/ci -p 'test_*.py'   (release-apk.ym
 
 No network: the GitHub API is replaced by a small table of made-up runs and commits.
 """
+import datetime
 import json
 import os
+import re
 import sys
 import unittest
 
@@ -1039,7 +1041,7 @@ class Fakes(unittest.TestCase):
                  "is_ancestor": lambda a, b: b in self.fixes[a] if a in self.fixes else True,
                  "say": lambda m: self.said.append(m), "summary": lambda ok, h: None, "ci_ok": lambda sha: True,
                  "ci_runs": lambda sha: [{"status": "completed", "conclusion": "success", "id": 1, "html_url": ""}],
-                 "running_runs": lambda sha, kind: [], "TAG": {"message": ""}}
+                 "running_runs": lambda sha, kind: [], "TAG": {"message": "", "version": ""}}
         self.said = []
         for name, fake in fakes.items():
             self.addCleanup(setattr, pg, name, getattr(pg, name))
@@ -1049,7 +1051,8 @@ class Fakes(unittest.TestCase):
             self.addCleanup(setattr, mod, name, getattr(mod, name))
             setattr(mod, name, fake)
         mods = {"card_ready": types.SimpleNamespace(release_items=lambda sha: self.items, fixed_in=card_ready.fixed_in),
-                "not_working": types.SimpleNamespace(build=self.build_list, has_go=lambda m: "Go with known" in (m or "")),
+                "not_working": types.SimpleNamespace(build=self.build_list, go_missing=lambda sha, m, version, items: (
+                    None if "Go with known" in (m or "") else "Go with known problems ...")),
                 "database_job": types.SimpleNamespace(check=lambda sha: self.db)}
         saved = {m: sys.modules.get(m) for m in mods}
         self.addCleanup(lambda: [sys.modules.pop(m) if s is None else sys.modules.__setitem__(m, s)
@@ -1397,7 +1400,7 @@ class Verdict(Fakes):
         got = []
         saved = {n: getattr(pg, n) for n in ("gate", "ios_gate", "write_report")}
         self.addCleanup(lambda: [setattr(pg, n, f) for n, f in saved.items()])
-        pg.gate = lambda sha, on_tag=False: got.append((sha, on_tag, pg.TAG["message"])) or 0
+        pg.gate = lambda sha, on_tag=False: got.append((sha, on_tag, pg.TAG["message"], pg.TAG["version"])) or 0
         pg.ios_gate, pg.write_report = pg.gate, lambda sha: None
         env, argv = dict(os.environ), sys.argv
         self.addCleanup(lambda: (os.environ.clear(), os.environ.update(env), setattr(sys, "argv", argv)))
@@ -1408,7 +1411,8 @@ class Verdict(Fakes):
             for message in ("", "Release 0.85.0"):
                 os.environ["TAG_MESSAGE"], pg.TAG["message"] = message, ""
                 pg.main()
-        self.assertEqual(got, [("S", False, ""), ("S", True, "Release 0.85.0")] * 2)
+        self.assertEqual(got, [("S", False, "", "release-command"), ("S", True, "Release 0.85.0", "0.85.0")] * 2)
+        self.assertEqual(pg.tag_version("v0.87.0", "after 0.86.0"), "0.87.0", "a tag: its own name")
 
     # step 2: only the report job is red
     def test_a_round_red_only_in_its_report_job_is_run_again_there(self):
@@ -1462,7 +1466,9 @@ class Verdict(Fakes):
         spec = importlib.util.spec_from_file_location("not_working", path)
         real = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(real)
-        real.not_proven = dict
+        real.not_proven, real.last_release = dict, lambda sha: datetime.datetime(2026, 12, 22, tzinfo=real.IST)
+        real._now = lambda: datetime.datetime(2026, 12, 24, 12, tzinfo=real.IST)
+        pg.TAG["version"] = "0.87.0"
         sys.modules["not_working"] = real
         fake = sys.modules["card_ready"]
         fake.bug_in = lambda r, sha: self.bug_in(r, sha, lambda x, y: pg.fixed_in(x, y))
@@ -1480,7 +1486,11 @@ class Verdict(Fakes):
         rc, said = self.gate()
         self.assertEqual((rc, "this version has known problems" in said), (1, True))
         self.assertIn("The gym card is wrong offline.", " ".join(self.said))
-        self.assertEqual(self.gate('Go with known problems: "yes go" (24 Dec 2026, 10:15 IST)')[0], 0)
+        line = re.search(r'Go with known problems 0\.87\.0 \[\w{6}\]: "<his words>" \(date time\)', said)[0]
+        go = line.replace("<his words>", "yes go").replace("date time", "24 Dec 2026, 10:15 IST")
+        self.assertEqual(self.gate(go)[0], 0)
+        self.assertEqual(self.gate(go.replace("0.87.0", "0.86.0"))[0], 1, "his go for another version")
+        self.assertEqual(self.gate(go.replace("yes go", "not go, stop it"))[0], 1)
         self.fixes = {"abcdef1": {"S"}}
         self.assertEqual(self.gate()[0], 0, "the fix is in the release")
 

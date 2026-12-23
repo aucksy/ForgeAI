@@ -107,10 +107,15 @@ numbers at the top of the iPhone weight and reps boxes). An APP_BUG row has thre
   with the reason.
 - Faulty tests and cloud faults: one line with the count. Unknown cause: its own line, "cause not known".
 - The nightly run prints the list in its last step, so it is ready before he asks.
-- List empty: the release goes on. List not empty: the tag message needs the line `Go with known problems: "<his words>"
-  (date time)`, and the phone gate in release-apk.yml refuses the tag without it. release.py gives both
-  phone checks the message of the coming tag, so it stops before the tag is made. A must-pass red cannot be waved through
-  by this line: that is the 6th item, which he has not approved.
+- List empty: the release goes on. List not empty: the tag message needs the line `Go with known problems <version>
+  [<short code of the list>]: "<his words>" (date time)`. The check prints this line with the version and the code filled
+  in. The code comes from the ids on the list: a new problem changes it, so an old go never fits a new list or another
+  version. Words like "not go" or "stop" refuse, and so does a time before the last release or in the future (10 minutes
+  allowed). The Android and the iPhone check each make a list, so a tag may need one line for each. What no test has
+  proven yet (`_not_proven_yet` in must_pass.json) is always on the list. An "app not responding" find of the cloud phone
+  clears with its CLOUD row and a later green run of the same parts, and is said on the list. The
+  phone gate in release-apk.yml refuses the tag without the line. release.py gives both phone checks the message of the
+  coming tag, so it stops before the tag is made. A must-pass red cannot be waved through by this line: that is the 6th item, which he has not approved.
 - No guard on his laptop changes.
 
 **D14. iPhone and the headings (the main chat's review, 23 Dec).**

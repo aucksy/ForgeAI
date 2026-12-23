@@ -4,6 +4,7 @@ fill (D2: card_fill.py). Seconds; no network, no git (fakes only).
 
 Run: python3 -m unittest discover -s scripts/ci -p 'test_release_cmd.py'   (ci.yml runs it)
 """
+import datetime
 import os
 import sys
 import unittest
@@ -22,7 +23,7 @@ APP = '{\n  "expo": {\n    "name": "MettleUp",\n    "version": "0.84.0",\n    "a
 WN = "export const WHATS_NEW_LOG = [\n  {\n    version: '0.85.0',\n    date: '21 Dec 2026',\n    lines: [],\n  },\n]\n"
 
 
-GO = 'Go with known problems: "go, the chart can wait" (20 Dec 2026 21:05)'
+GO = f'Go with known problems 0.85.0 [{nw.list_code([{"id": "TF-901"}])}]: "go, the chart can wait" (20 Dec 2026 21:05)'
 LIST = "Known problems in this version (aaaaaaaaa): 1.\n\n1. The chart shows the wrong week.\n" + "   - more\n" * 9
 
 
@@ -62,13 +63,17 @@ class FakeOps:
         import phone_gate as pg
         self._c(name, sha, message)
         self.said, stub, real = [], types.SimpleNamespace(
-            build=lambda *a: {"items": ["b"], "text": LIST}, has_go=nw.has_go), sys.modules.get("not_working")
-        pg.TAG["message"], say, pg.say = message, pg.say, self.said.append
+            build=lambda *a: {"items": [{"id": "TF-901"}], "text": LIST}, go_missing=nw.go_missing), sys.modules.get("not_working")
+        pg.TAG.update(message=message, version=pg.tag_version("release-command", message))
+        say, pg.say, clock = pg.say, self.said.append, (nw.last_release, nw._now)
+        nw.last_release = lambda sha: datetime.datetime(2026, 12, 19, tzinfo=nw.IST)
+        nw._now = lambda: datetime.datetime(2026, 12, 20, 22, tzinfo=nw.IST)
         sys.modules["not_working"] = stub
         try:
             why = pg.owner_go(sha, [], [], "2026-12-23", True) if name in self.known else None
         finally:
             sys.modules["not_working"], pg.say = real, say
+            nw.last_release, nw._now = clock
         return why is None and self.gate, "\n".join(self.said + ([f"::error::{why}"] if why else [])) or "gate lines"
 
     def phone_gate(self, sha, message): return self._phone("phone_gate", sha, message)
@@ -135,7 +140,7 @@ class ReleaseCommand(unittest.TestCase):
                 rc, text = run(ops, go=go)
                 self.assertEqual(rc, 1, (phone, text))
                 self.assertIn("step 3", text)
-                self.assertIn("Go with known problems", text)
+                self.assertIn(GO.split(": ")[0] + ': "<his words>" (date time)', text, "the whole line to copy")
                 self.assertIn("The chart shows the wrong week.", text, "the whole list, not its last lines")
                 self.assertFalse(MUTATING & {c[0] for c in ops.calls}, phone)
                 for approval in (f"{GOOD}\n{GO}", f"{GOOD} {GO}"):
@@ -145,7 +150,11 @@ class ReleaseCommand(unittest.TestCase):
                     self.assertEqual(rc, 0, text)
                     self.assertIn("The chart shows the wrong week.", text)
         tag = [c for c in ops.calls if c[0] == "tag_and_push"] or [c for c in ops.calls if c[0] == phone]
-        self.assertTrue(nw.has_go(tag[0][-1]))
+        self.assertIn("\n\n" + GO, tag[0][-1])
+        for bad in (GO.replace("0.85.0", "0.84.0"), GO.replace("go, the chart can wait", "not go, stop it")):
+            ops = FakeOps(ios_built=True)
+            ops.known = ("phone_gate",)
+            self.assertEqual(run(ops, approval=f"{GOOD} {bad}", go=True)[0], 1, bad)
 
     def test_the_checks_read_the_very_message_the_tag_gets(self):
         ops = FakeOps(ios_built=True)

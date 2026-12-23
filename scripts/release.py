@@ -15,8 +15,8 @@ the reason in plain words; the dry run (the default) prints every step and chang
      that passed on this code (TF-099, TF-100: 0.84.0 was refused twice, late, on unfinished cards).
   3. phone gate: scripts/ci/phone_gate.py on the release commit with the message the tag will get (read-only, never
      waits). When its list of known problems is not empty, --approval must also hold his line
-     Go with known problems: "<his words>" (<date time>), or the release stops here, before the tag. The
-     iPhone gate (phone_gate.py --ios) must exist and pass, or there is no TestFlight step this time.
+     Go with known problems <version> [<code of the list>]: "<his words>" (<date time>), or the release stops here,
+     before the tag. The check prints the line to copy; the iPhone's list has its own line. The iPhone gate (phone_gate.py --ios) must exist and pass, or there is no TestFlight step this time.
   4. version: <version> is above apps/mobile/app.json and every v* tag; whatsNew.ts holds a <version> entry and
      release_notes_check.py --strict passes; then the "version" line alone is bumped and pushed straight to main
      (docs/LANDING.md: a version-line-only bump may).
@@ -243,7 +243,7 @@ def unpause(ops, version, out):
 
 def tag_message(version, approval):
     """The message of the release tag. His go for the known problems (not_working.GO_LINE) gets a line of its own."""
-    words = re.sub(r"\s*(?=Go with known problems:)", "\n\n", approval.strip())
+    words = re.sub(r"\s*(?=Go with known problems \S+ \[)", "\n\n", approval.strip())
     return f"Release {version}\n\nApproval (quoted): {words}"
 
 
@@ -332,8 +332,8 @@ def run(version, approval, go=False, iphone=True, card=None, ops=None, out=print
             for ln in gate_lines(log, 4):
                 out(f"  | iPhone: {ln[:220]}")
             if pg.NO_GO in log:  # both phones read the one tag, so his go must be in it before it is made
-                stop(3, "the iPhone list above has known problems and there is no go from him: add the line to "
-                        "--approval, or run with --no-iphone")
+                stop(3, "the iPhone list above has known problems and there is no go from him: add the line printed "
+                        "above to --approval, or run with --no-iphone")
             if not ok:
                 out("  iPhone gate did not pass: no TestFlight step this run")
                 iphone = False

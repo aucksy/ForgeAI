@@ -1,4 +1,5 @@
 """R-1099 faster-release-check D13: the owner's list of what is not working, and his go line (not_working.py)."""
+import datetime as dt
 import json
 import os
 import sys
@@ -130,18 +131,76 @@ class List(unittest.TestCase):
         self.assertIn("Fixed in this version after the test ran: 1 app fault.", got["text"])
 
 
+def ist(d, h, m=0):
+    return dt.datetime(2026, 12, d, h, m, tzinfo=n.IST)
+
+
 class Go(unittest.TestCase):
+    """Review 23 Dec 2026, finding 4: his go is for one version and one list, in his words, said after the last release."""
+
+    CODE = n.list_code([{"id": "TF-901"}, {"id": "u888"}]) if hasattr(n, "list_code") else ""
+
+    def problem(self, msg, version="0.87.0", now=ist(24, 12)):
+        return n.go_problem(msg, version, self.CODE, ist(22, 18, 50), now)
+
+    def line(self, words="yes go", when="24 Dec 2026, 10:15 IST", version="0.87.0", code=None):
+        return f'Go with known problems {version} [{code or self.CODE}]: "{words}" ({when})'
+
     def test_his_go(self):
-        self.assertTrue(n.has_go('v0.87.0\n\nGo with known problems: "yes go" (24 Dec 2026, 10:15 IST)\n'))
-        self.assertTrue(n.has_go('Go with known problems: "Go" (2026-12-24 10:15)'))
+        self.assertIsNone(self.problem("v0.87.0\n\n" + self.line() + "\n"))
+        for when in ("2026-12-24 10:15", "24 December 2026, 10.15", "Dec 24, 2026 10:15 am", "24 Dec 2026 04:45 UTC",
+                     "24 Dec 2026, 12:10 IST"):  # the last one: 10 minutes ahead of this clock
+            self.assertIsNone(self.problem(self.line("Go, no problem, the chart can wait", when)), when)
+        self.assertIsNone(self.problem(self.line(version="v0.87.0")))
+
+    def test_the_list_gives_the_code(self):
+        a, b, c = {"id": "TF-901", "sees": "x"}, {"id": "u888"}, {"id": "TF-902"}
+        self.assertRegex(self.CODE, r"^[0-9a-f]{6}$")
+        self.assertEqual(n.list_code([b, {**a, "sees": "other words", "since": "later"}]), self.CODE)
+        self.assertNotEqual(n.list_code([a, b, c]), self.CODE, "a new problem")
+        self.assertNotEqual(n.list_code([a]), self.CODE)
 
     def test_no_go(self):
-        for msg in ("", None, 'Go with known problems: "" (24 Dec 2026, 10:15 IST)',
-                    'Go with known problems: "<his words>" (24 Dec 2026, 10:15 IST)',
-                    'Go with known problems: "..." (24 Dec 2026, 10:15 IST)', 'Go with known problems: "yes go"',
-                    'Go with known problems: "yes go" (<date time>)', 'Go with known problems: "yes go" (24 Dec 2026)',
-                    'He did not say Go with known problems: "yes" (24 Dec 2026, 10:15 IST)'):
-            self.assertFalse(n.has_go(msg), msg)
+        for msg in ("", None, 'Go with known problems: "yes go" (24 Dec 2026, 10:15 IST)', self.line(""),
+                    self.line("<his words>"), self.line("..."), self.line().split(" (")[0], self.line(when="date time"),
+                    self.line(when="24 Dec 2026"), self.line(when="31 Feb 2026, 10:15"), "He did not say " + self.line()):
+            self.assertTrue(self.problem(msg), msg)
+
+    def test_another_version_or_another_list(self):
+        for msg in (self.line(version="0.86.0"), self.line(code="abcdef")):
+            self.assertIn("another version or another list", self.problem(msg))
+        self.assertIsNone(self.problem(self.line(code="abcdef") + "\n\n" + self.line()), "one line for each phone's list")
+
+    def test_words_that_say_no(self):
+        for words in ("not go, stop it", "Stop", "do not release", "don't go", "don\u2019t release this", "no", "Not yet",
+                      "never", "wait for tomorrow"):
+            self.assertIn("do not say go", self.problem(self.line(words)), words)
+        self.assertTrue(self.problem(self.line() + "\n" + self.line("stop")), "a stop beside a go is a stop")
+
+    def test_the_date(self):
+        self.assertIn("before the last release", self.problem(self.line(when="22 Dec 2026, 18:49 IST")))
+        self.assertIn("in the future", self.problem(self.line(when="24 Dec 2026, 12:11 IST")))
+        self.assertIn("last release could not be read", n.go_problem(self.line(), "0.87.0", self.CODE, None, ist(24, 12)))
+
+    def test_the_line_to_copy(self):
+        for name, fake in (("last_release", lambda sha: ist(22, 18)), ("_now", lambda: ist(24, 12))):
+            self.addCleanup(setattr, n, name, getattr(n, name))
+            setattr(n, name, fake)
+        items = [{"id": "TF-901"}, {"id": "u888"}]
+        said = n.go_missing(SHA, "", "0.87.0", items)
+        blank = f'Go with known problems 0.87.0 [{self.CODE}]: "<his words>" (date time)'
+        self.assertTrue(said.startswith(blank), said)
+        self.assertTrue(n.go_missing(SHA, blank, "0.87.0", items), "the blank line itself is no go")
+        filled = blank.replace("<his words>", "go").replace("date time", "24 Dec 2026 10:15")
+        self.assertIsNone(n.go_missing(SHA, filled, "0.87.0", items))
+
+    def test_the_last_release_is_the_date_of_its_tag(self):
+        import card_check
+        self.addCleanup(setattr, card_check, "last_release_tag_before_head", card_check.last_release_tag_before_head)
+        card_check.last_release_tag_before_head = lambda sha: None
+        self.assertIsNone(n.last_release(SHA))
+        card_check.last_release_tag_before_head = lambda sha: "v0.0.0-not-there"
+        self.assertIsNone(n.last_release(SHA))
 
 
 class Rounds(unittest.TestCase):

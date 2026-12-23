@@ -7,7 +7,7 @@ R-1099 (openspec/changes/faster-release-check; owner, 23 Dec 2026). The verdict 
     (card_ready.release_items), a red journeys run, a crash find, a serious app bug, an open bug of a release item, a
     touched part that has not finished, the build check (ci.yml) and its database job;
   - every other red never blocks by itself: it goes on the owner's list (not_working.py), and a tag needs his line
-    "Go with known problems: ..." when that list is not empty.
+    "Go with known problems <version> [<code of the list>]: ..." when that list is not empty.
 Each phone starts from its NEWEST finished whole round on an ancestor, green or red. Its unproven parts, and the parts
 the changes since it touch, run again in partial runs on the release commit (or on a commit with only paperwork after
 it). The iPhone check does the same for each name of ios.yml, from its newest result (judge_ios).
@@ -56,8 +56,8 @@ PAPERWORK_DIRS = ("docs/", "notes/", "openspec/", "apps/mobile/test/", "scripts/
 MAX_WALK = 25  # 13 Dec 2026 (owner blanket OK to change the gate): notes and card pushes after a run must not force a new run; every file in between is still checked
 QA_DIR = "apps/mobile/qa/"
 APP_JSON = "apps/mobile/app.json"
-TAG = {"message": ""}  # the message of the release tag (tag_commit), or of the coming one (TAG_MESSAGE)
-NO_GO = "the tag message has no line 'Go with known problems:"
+TAG = {"message": "", "version": ""}  # the release tag's message (tag_commit), or the coming one's (TAG_MESSAGE)
+NO_GO = "this version has known problems, and the tag message needs his go"
 VERSION_LINE = re.compile(r'^\s*"version"\s*:\s*"[^"]*"\s*,?\s*$')
 
 lines = []
@@ -179,6 +179,11 @@ def summary(ok, headline):
         for l in lines:
             f.write("- " + l.replace("\n", " ") + "\n")
         f.write("\n")
+
+
+def tag_version(ref_name, message):
+    """PURE. The version under release: the tag's name, or (release.py, before the tag) the first one in its message."""
+    return next((m[0] for m in (re.search(r"\d+\.\d+\.\d+", t) for t in (ref_name, message)) if m), ref_name)
 
 
 def tag_commit(tag, fallback):
@@ -1204,9 +1209,8 @@ def owner_go(sha, softs, rows, today, on_tag):
     for l in str(got["text"]).splitlines():
         say(l)
     REPORT["not_working"] = got["text"] if got["items"] else ""
-    if got["items"] and on_tag and not not_working.has_go(TAG["message"]):
-        return f"this version has known problems and {NO_GO} \"<his words>\" (date time)'"
-    return None
+    why = got["items"] and on_tag and not_working.go_missing(sha, TAG["message"], TAG["version"], got["items"])
+    return f"{NO_GO}: {why}" if why else None
 
 
 def android_verdict(sha):
@@ -1451,6 +1455,7 @@ def main():
     on_tag = ref_type == "tag"
     if not on_tag and os.environ.get("TAG_MESSAGE"):
         on_tag, TAG["message"] = True, os.environ["TAG_MESSAGE"]
+    TAG["version"] = tag_version(ref_name, TAG["message"])
     say(f"commit under release: {sha[:12]} ({ref_type} {ref_name})")
 
     if "--ios" in sys.argv[1:]:
