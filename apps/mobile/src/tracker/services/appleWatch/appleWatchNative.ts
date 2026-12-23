@@ -60,11 +60,13 @@ export function publishToAppleWatch(state: PhoneState): void {
   }
 }
 
-/** The sets that wait for an answer, in the order they were logged. */
+/**
+ * The sets that wait for an answer, in the native order: watch by watch, each in the order they were logged. Never sorted
+ * here: two watches each count their own `n`.
+ */
 export function waitingWatchSets(): WatchSet[] {
   try {
-    const sets = parseWaitingSets(N()?.waitingSets() ?? '[]');
-    return sets.sort((a, b) => a.n - b.n);
+    return parseWaitingSets(N()?.waitingSets() ?? '[]');
   } catch (e) {
     console.warn('[ForgeErr] the waiting Apple Watch sets were not read; they stay in the inbox', e);
     return [];

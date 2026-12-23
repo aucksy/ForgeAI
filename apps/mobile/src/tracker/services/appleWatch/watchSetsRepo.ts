@@ -19,7 +19,7 @@ import { isLoggable } from '../../engine/logTypes';
 import type { DraftExercise } from '../../store/activeWorkoutStore';
 import { draftToRichSets } from '../draftSets';
 import type { FinalAnswer, SetAnswer, WatchSet } from './linkTypes';
-import type { LineRow, SetNumbers, WorkoutLine } from './watchSetOutcome';
+import type { LineRow, SavedSet, SetNumbers, WorkoutLine } from './watchSetOutcome';
 
 const WATCH_LINK_SCHEMA_KEY = 'watch_link_schema_version';
 const WATCH_LINK_SCHEMA_VERSION = 1;
@@ -28,9 +28,12 @@ export const DRAFT_KEY = 'activeWorkoutDraft';
 /** How long the rows nobody must act on are kept. */
 export const KEEP_MS = 90 * 24 * 60 * 60_000;
 
-/** Make the two tables. The key is read EACH time: an erase or the demo may have deleted it since the last job. */
-export async function initWatchLinkSchema(): Promise<void> {
-  if ((await getMeta(WATCH_LINK_SCHEMA_KEY)) != null) return;
+/**
+ * Make the two tables. The key is read EACH time: an erase or the demo may have deleted it since the last job.
+ * True = the key was gone, so both tables are new and empty now.
+ */
+export async function initWatchLinkSchema(): Promise<boolean> {
+  if ((await getMeta(WATCH_LINK_SCHEMA_KEY)) != null) return false;
   const db = getDb();
   await db.execAsync(
     `CREATE TABLE IF NOT EXISTS watch_sets (
@@ -47,6 +50,7 @@ export async function initWatchLinkSchema(): Promise<void> {
   await db.runAsync('DELETE FROM watch_sets');
   await db.runAsync('DELETE FROM watch_workouts');
   await setMeta(WATCH_LINK_SCHEMA_KEY, String(WATCH_LINK_SCHEMA_VERSION));
+  return true;
 }
 
 const ANSWERS: readonly FinalAnswer[] = ['saved', 'already', 'differs', 'kept', 'noWorkout', 'unreadable'];
@@ -130,7 +134,7 @@ export function lineOf(exercises: readonly DraftExercise[]): WorkoutLine {
         distanceM: s.distanceM ?? null,
       };
       // A ticked row whose numbers were deleted since is not saved by Finish, so it does not count as saved here.
-      rows.push({ exKey: ex.key, setKey: s.key, done: s.done && isLoggable(lt, numbers), lt, ...numbers });
+      rows.push({ exKey: ex.key, setKey: s.key, done: s.done && isLoggable(lt, numbers), lt, exerciseId: ex.exerciseId, ...numbers });
     }
   }
   return {
@@ -154,7 +158,7 @@ export async function noteWorkout(state: { workout: number; line: WorkoutLine; a
 export type SavedWorkout =
   /** It is the saved open workout. */
   | { kind: 'draft'; exercises: DraftExercise[] }
-  | { kind: 'finished'; sessionId: string; line: WorkoutLine | null; savedSets: number }
+  | { kind: 'finished'; sessionId: string; line: WorkoutLine | null; savedSets: SavedSet[] }
   /** Both places were read, and it is in neither. */
   | { kind: 'none' }
   /** Something could not be read: nobody may say that the workout is gone. */
@@ -176,24 +180,28 @@ export async function readWorkoutState(workout: number): Promise<SavedWorkout> {
     const db = getDb();
     const session = await db.getFirstAsync<{ id: string }>('SELECT id FROM workout_sessions WHERE started_at = ?', [workout]);
     if (!session) return { kind: 'none' };
-    const sets = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM set_entries WHERE session_id = ?', [session.id]);
+    const savedSets = await db.getAllAsync<SavedSet>(
+      `SELECT exercise_id AS exerciseId, weight_kg AS weightKg, reps, duration_sec AS durationSec, distance_m AS distanceM
+         FROM set_entries WHERE session_id = ?`,
+      [session.id],
+    );
     const noted = await db.getFirstAsync<{ rows: string | null; n_ticked: number; n_all: number }>(
       'SELECT "rows" AS "rows", n_ticked, n_all FROM watch_workouts WHERE workout = ?',
       [workout],
     );
     const rows: unknown = noted?.rows ? JSON.parse(noted.rows) : null;
     const line = noted && Array.isArray(rows) ? { rows: rows as LineRow[], nTicked: noted.n_ticked, nAll: noted.n_all } : null;
-    return { kind: 'finished', sessionId: session.id, line, savedSets: sets?.n ?? 0 };
+    return { kind: 'finished', sessionId: session.id, line, savedSets };
   } catch (e) {
     console.warn('[ForgeErr] a workout could not be read for an Apple Watch set; the set waits', e);
     return { kind: 'unknown' };
   }
 }
 
-/** After 90 days: the sets that were saved, and the workouts that no kept or differing set still points at. */
+/** After 90 days: the sets nobody must act on, and the workouts that no kept or differing set still points at. */
 export async function deleteOld(now: number): Promise<void> {
   const before = now - KEEP_MS;
-  await getDb().runAsync("DELETE FROM watch_sets WHERE answer IN ('saved', 'already') AND handled_at < ?", [before]);
+  await getDb().runAsync("DELETE FROM watch_sets WHERE answer IN ('saved', 'already', 'noWorkout', 'unreadable') AND handled_at < ?", [before]);
   await getDb().runAsync(
     `DELETE FROM watch_workouts WHERE updated_at < ?
        AND workout NOT IN (SELECT workout FROM watch_sets WHERE answer IN ('kept', 'differs') AND workout IS NOT NULL)`,

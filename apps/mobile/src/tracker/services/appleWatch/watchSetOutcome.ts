@@ -9,7 +9,7 @@
  */
 import { kgToShown } from '@/lib/units';
 
-import { hasReps, hasWeight, isLoggable, type LogType } from '../../engine/logTypes';
+import { hasReps, hasWeight, isLoggable, storedWeight, type LogType } from '../../engine/logTypes';
 import type { DraftExercise, SetFill } from '../../store/activeWorkoutStore';
 import { decideQueuedTick, fillFromSignature, parseWatchLog, watchPatch, type WatchLog } from '../restDone';
 import type { FinalAnswer, SetAnswer, WatchSet } from './linkTypes';
@@ -28,11 +28,18 @@ export interface LineRow extends SetNumbers {
   setKey: string;
   done: boolean;
   lt: LogType;
+  /** The exercise in the database: a finished workout's sets are found by it. */
+  exerciseId: string;
+}
+
+/** One set of a finished workout as the database holds it (help on an assisted move is negative there). */
+export interface SavedSet extends SetNumbers {
+  exerciseId: string;
 }
 
 export interface WorkoutLine {
   rows: LineRow[];
-  /** How many sets Finish saves without "Save them", and with it. */
+  /** How many sets Finish saves without "Save them", and with it. For the record: no rule counts on them. */
   nTicked: number;
   nAll: number;
 }
@@ -50,7 +57,7 @@ export interface OpenWorkout {
 export type LinkWorkoutState =
   | { kind: 'open'; workout: OpenWorkout }
   /** `line` null: this phone has no note of its rows (a restored backup). */
-  | { kind: 'finished'; sessionId: string; line: WorkoutLine | null; savedSets: number }
+  | { kind: 'finished'; sessionId: string; line: WorkoutLine | null; savedSets: readonly SavedSet[] }
   /** The database was read, and the workout is neither open nor finished. */
   | { kind: 'none' }
   /** The database could not be read, or the app is not ready: never an answer. */
@@ -69,8 +76,11 @@ export type WatchSetStep =
       fill: SetFill | null;
       /** Weight, reps and effort: `tickFromWatch`. Null (a hold, a run): `toggleDone`, after `patch` and `rpe`. */
       log: WatchLog | null;
-      /** Boxes typed on the phone with another number than the set's: set them first. Empty = none. */
-      patch: Partial<Record<keyof SetNumbers, number>>;
+      /**
+       * Boxes typed on the phone with another number than the set's: set them first; null = empty the box (a time or
+       * distance the set does not have). Empty = none.
+       */
+      patch: Partial<Record<keyof SetNumbers, number | null>>;
       /** The effort when there is no `log` to carry it. */
       rpe: number | null;
       at: number;
@@ -84,6 +94,14 @@ const inRange = (v: number | null, max: number): boolean => v == null || (Number
 function readable(set: WatchSet): boolean {
   return set.id !== '' && set.exKey !== '' && set.setKey !== '' && set.workout > 0 && inRange(set.w, 2000) && inRange(set.r, 1000);
 }
+
+/** 99:59:59, the longest time the phone's own box takes, and 1,000 km. */
+const MAX_SEC = 359_999;
+const MAX_METRES = 1_000_000;
+
+/** The same limits for the numbers that came through `values`. */
+const believable = (n: SetNumbers): boolean =>
+  inRange(n.weightKg, 2000) && inRange(n.reps, 1000) && inRange(n.durationSec, MAX_SEC) && inRange(n.distanceM, MAX_METRES);
 
 /** The Done time to save: never after now, never before the workout's start. */
 export function doneTime(set: Pick<WatchSet, 'at' | 'workout'>, now: number): number {
@@ -137,11 +155,37 @@ const plain = (set: WatchSet, a: FinalAnswer, sessionId: string | null = null): 
 
 /** The row is in the workout already: `already`, or `differs` with the phone's numbers. */
 function savedBefore(set: WatchSet, log: WatchLog | null, row: SetNumbers, lt: LogType, sessionId: string | null): WatchSetStep {
-  if (sameNumbers(numbersOf(set, log, lt), row, lt, set.unit)) return plain(set, 'already', sessionId);
+  const mine = numbersOf(set, log, lt);
+  if (!believable(mine)) return plain(set, 'unreadable');
+  if (sameNumbers(mine, row, lt, set.unit)) return plain(set, 'already', sessionId);
   const answer: SetAnswer = { ...answerOf(set, 'differs'), unit: set.unit };
   if (hasWeight(lt) && row.weightKg != null) answer.w = set.unit === 'lb' ? lbShown(row.weightKg) : Math.round(row.weightKg * 100) / 100;
   if (hasReps(lt) && row.reps != null) answer.r = row.reps;
   return { do: 'answer', answer, sessionId, phone: row };
+}
+
+/** Is this saved set the row, as Finish writes it (`draftToRichSets`)? */
+function isSavedRow(row: LineRow, s: SavedSet): boolean {
+  const reps = hasReps(row.lt) ? (row.reps ?? 0) : 0;
+  return (
+    s.exerciseId === row.exerciseId &&
+    Math.abs((s.weightKg ?? 0) - storedWeight(row.lt, row.weightKg)) <= 0.01 + 1e-9 &&
+    (s.reps ?? 0) === reps &&
+    Math.abs((s.durationSec ?? 0) - (row.durationSec ?? 0)) < 1 &&
+    Math.abs((s.distanceM ?? 0) - (row.distanceM ?? 0)) <= 1
+  );
+}
+
+/**
+ * Was a row that is not ticked in the note saved with "Save them"? Only when the finished workout holds its numbers, and
+ * as many times as the note does: a ticked row with the same numbers is no proof for this one.
+ */
+function savedUnticked(row: LineRow, line: WorkoutLine, saved: readonly SavedSet[]): boolean {
+  if (!isLoggable(row.lt, row)) return false;
+  const inWorkout = saved.filter((s) => isSavedRow(row, s)).length;
+  const twin: SavedSet = { ...row, weightKg: storedWeight(row.lt, row.weightKg), reps: hasReps(row.lt) ? row.reps : 0 };
+  const inNote = line.rows.filter((r) => isLoggable(r.lt, r) && isSavedRow(r, twin)).length;
+  return inWorkout > 0 && inWorkout >= inNote;
 }
 
 function openOutcome(set: WatchSet, log: WatchLog | null, w: OpenWorkout, now: number): WatchSetStep {
@@ -153,6 +197,7 @@ function openOutcome(set: WatchSet, log: WatchLog | null, w: OpenWorkout, now: n
   if (!ex || !row) return plain(set, 'kept');
   const lt = ex.logType ?? 'weight_reps';
   const mine = numbersOf(set, log, lt);
+  if (!believable(mine)) return plain(set, 'unreadable');
   // Decided on a copy whose boxes hold only the set's own numbers.
   const exercises = w.exercises.map((e) => (e === ex ? { ...e, sets: e.sets.map((s) => (s === row ? { ...s, ...mine } : s)) } : e));
   const at = doneTime(set, now);
@@ -166,10 +211,13 @@ function openOutcome(set: WatchSet, log: WatchLog | null, w: OpenWorkout, now: n
   }
   // `open`: the row needs a number the set does not have.
   if (step.do !== 'tick') return plain(set, 'kept');
-  const patch: Partial<Record<keyof SetNumbers, number>> = {};
+  const patch: Partial<Record<keyof SetNumbers, number | null>> = {};
+  const timed = !hasReps(lt);
   for (const k of ['weightKg', 'reps', 'durationSec', 'distanceM'] as const) {
     const value = mine[k];
-    if (value != null && row[k] != null && row[k] !== value) patch[k] = value;
+    if (row[k] == null || row[k] === value) continue;
+    // A time or distance typed on the phone never joins a set that has none.
+    if (value != null || (timed && (k === 'durationSec' || k === 'distanceM'))) patch[k] = value;
   }
   const rpe = log == null && set.rpe != null && set.rpe >= 1 && set.rpe <= 10 && !row.isWarmup ? set.rpe : null;
   return { do: 'tick', answer: answerOf(set, 'saved'), exKey: ex.key, setKey: row.key, fill: step.fill, log, patch, rpe, at };
@@ -190,9 +238,8 @@ export function watchSetOutcome(set: WatchSet, state: LinkWorkoutState, handled:
     case 'finished': {
       const { line, savedSets, sessionId } = state;
       const row = line?.rows.find((r) => r.exKey === set.exKey && r.setKey === set.setKey);
-      // "Save them" at Finish: every row with numbers was saved, ticked or not.
-      const all = line != null && line.nAll > line.nTicked && savedSets === line.nAll;
-      if (row && (row.done || (all && isLoggable(row.lt, row)))) return savedBefore(set, log, row, row.lt, sessionId);
+      // The note first; a row not ticked in it was saved only when the workout holds it ("Save them" at Finish).
+      if (line && row && (row.done || savedUnticked(row, line, savedSets))) return savedBefore(set, log, row, row.lt, sessionId);
       return plain(set, 'kept', sessionId);
     }
   }

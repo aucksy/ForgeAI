@@ -100,6 +100,9 @@ function sameRow(a: DraftSet | null, b: DraftSet | null): boolean {
 /** The stores that are saved on the phone and read back at start (R-1161: never send a default for a saved choice). */
 const SAVED_STORES = [useRestAlertPrefs, useTrackerPrefs, useSettings, useMemberPlan] as const;
 
+/** After an error nothing else may wake a waiting set: look again after this long. */
+export const RETRY_MS = 15_000;
+
 let started = false;
 
 /** Start the link. Returns the stop function. */
@@ -158,6 +161,16 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
   /** The newest rows that still go into the database; one job takes the newest. */
   let toNote: { workout: number; line: ReturnType<typeof lineOf> } | null = null;
 
+  const forgetNoted = (): void => {
+    notedRows = null;
+    notedText = '';
+  };
+
+  /** Inside each job first. After an erase or the demo the tables are empty again, so the rows must be noted again too. */
+  const prepare = async (): Promise<void> => {
+    if (await initWatchLinkSchema()) forgetNoted();
+  };
+
   const note = (): void => {
     const w = useActiveWorkout.getState();
     // While Finish is saving, a change is not in the finished workout; when Finish fails, the next change brings it here.
@@ -175,12 +188,14 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
       const now = toNote;
       toNote = null;
       if (!now) return;
-      await initWatchLinkSchema();
+      await prepare();
+      // Only a workout the database holds: during an erase the store still has the old one for a while. A new workout's
+      // first save comes just after this job; its next change is noted.
+      if ((await readWorkoutState(now.workout)).kind !== 'draft') return forgetNoted();
       await noteWorkout({ ...now, at: Date.now() });
     }).catch((e: unknown) => {
       // The next change of the workout tries again.
-      notedRows = null;
-      notedText = '';
+      forgetNoted();
       console.warn('[ForgeErr] the rows of the workout were not noted for late Apple Watch sets', e);
     });
   };
@@ -192,17 +207,38 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
   /** A set waits because the saved workout did not hold its row yet, and what was saved then. */
   let unsaved = false;
   let savedThen: string | null = null;
+  /** A set waits after an error (a failed read, write or answer): only then the clock looks again. */
+  let failed = false;
+  let retry: ReturnType<typeof setTimeout> | null = null;
+
+  const stopRetry = (): void => {
+    if (retry) clearTimeout(retry);
+    retry = null;
+  };
+  const retryLater = (): void => {
+    stopRetry();
+    if (stopped) return;
+    retry = setTimeout(() => {
+      retry = null;
+      handle();
+    }, RETRY_MS);
+  };
 
   /** May a set touch the workout now? Not while the app starts, saves a Finish, or corrects an old workout. */
   const ready = (): boolean => {
     const w = useActiveWorkout.getState();
-    return !stopped && w.hydrated && !w.committing && !isCorrecting(w);
+    // The member's unit too: the line after a tick is written in it.
+    return !stopped && useSettings.persist.hasHydrated() && w.hydrated && !w.committing && !isCorrecting(w);
   };
 
-  /** Where the set's workout stands: the store knows the open one, the database the others. */
+  /**
+   * Where the set's workout stands. Open = open in the app AND the saved open workout of the database. With only one of
+   * the two the set waits: open in the app only = its first save is still on its way, or the database was just emptied
+   * (an erase, the demo) and a tick would bring the old workout back.
+   */
   const stateOf = (workout: number, saved: SavedWorkout): LinkWorkoutState => {
     const w = useActiveWorkout.getState();
-    if (isOpen(w, workout)) return { kind: 'open', workout: w };
+    if (isOpen(w, workout)) return saved.kind === 'draft' ? { kind: 'open', workout: w } : { kind: 'unknown' };
     // A saved open workout that is not open in the app: it could not be read back. Nobody may say that it is gone.
     return saved.kind === 'draft' ? { kind: 'unknown' } : saved;
   };
@@ -211,7 +247,8 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
   const restAfter = (set: WatchSet, at: number, waiting: readonly WatchSet[]): 'leave' | 'stop' | undefined => {
     const r = useRestTimer.getState();
     const newerTick = useActiveWorkout.getState().exercises.some((e) => e.sets.some((s) => s.done && s.doneAt != null && s.doneAt > at));
-    const newerRest = r.endsAt != null && r.startedAt != null && r.startedAt > at;
+    // Running, or over with its "over" count still on the screen.
+    const newerRest = (r.endsAt != null || r.overFrom != null) && r.startedAt != null && r.startedAt > at;
     // Several sets together: only the newest may start a rest.
     const newerWaits = waiting.some((o) => o.id !== set.id && o.workout === set.workout && o.at > set.at && !stuck.has(o.id));
     if (newerTick || newerRest || newerWaits) return 'leave';
@@ -244,7 +281,12 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
     try {
       deps.afterTick(exKey, setKey, at, rest);
       // The tick itself cleared the "over" count of a rest that is not this set's.
-      if (rest === 'leave' && useRestTimer.getState().overFrom !== over) useRestTimer.setState({ overFrom: over });
+      if (rest === 'leave') {
+        if (useRestTimer.getState().overFrom !== over) useRestTimer.setState({ overFrom: over });
+        // It also linked the next rest to this set: one he starts by button now is his own. Never a rest that runs.
+        const src = useRestTimer.getState().source;
+        if (src?.exKey !== exKey || src.setKey !== setKey) useRestTimer.getState().cancelIfStartedBy(exKey, setKey);
+      }
     } catch (e) {
       console.warn('[ForgeErr] the rest or record after an Apple Watch set failed; the set is ticked', e);
     }
@@ -269,8 +311,9 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
    */
   const confirm = async (set: WatchSet, mine: SetAnswer | null): Promise<Outcome> => {
     const r = await ownWrite(async (): Promise<SetAnswer | 'wait'> => {
-      await initWatchLinkSchema();
+      await prepare();
       const saved = await readWorkoutState(set.workout);
+      if (saved.kind === 'unknown') failed = true;
       const raw = await getMeta(DRAFT_KEY);
       const w = useActiveWorkout.getState();
       const open = isOpen(w, set.workout);
@@ -307,9 +350,17 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
     const mine = ticked.get(set.id);
     if (mine) return confirm(set, mine);
     const read = await ownWrite(async () => {
-      await initWatchLinkSchema();
+      await prepare();
       const handled = await findHandled(set.id);
-      return { handled, saved: handled ? null : await readWorkoutState(set.workout) };
+      if (handled) return { handled, saved: null };
+      const saved = await readWorkoutState(set.workout);
+      if (saved.kind === 'unknown') failed = true;
+      if (saved.kind !== 'draft' && isOpen(useActiveWorkout.getState(), set.workout)) {
+        // Open in the app, not in the database (`stateOf`): look again when the saved workout changes.
+        savedThen = await getMeta(DRAFT_KEY);
+        unsaved = true;
+      }
+      return { handled: null, saved };
     });
     if (read.handled) return settle(read.handled);
     // The app may have moved on during the read.
@@ -327,7 +378,7 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
           if (state.kind === 'open') return confirm(set, null);
         }
         const answer = await ownWrite(async () => {
-          await initWatchLinkSchema();
+          await prepare();
           return store(set, step.answer, step.sessionId, step.phone);
         });
         return settle(answer);
@@ -337,6 +388,7 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
 
   const round = async (): Promise<void> => {
     unsaved = false;
+    failed = false;
     const waiting = waitingWatchSets();
     // A set that must wait keeps the later sets of its workout behind it: they are saved in the order they were logged.
     const held = new Set<number>();
@@ -348,6 +400,7 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
         outcome = await handleOne(set, waiting);
       } catch (e) {
         outcome = 'wait';
+        failed = true;
         console.warn('[ForgeErr] an Apple Watch set could not be handled; it waits and is tried again', e);
       }
       if (outcome !== 'answered') held.add(set.workout);
@@ -360,6 +413,7 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
     again = true;
     if (busy) return;
     busy = true;
+    stopRetry();
     void (async () => {
       try {
         while (again && !stopped) {
@@ -368,6 +422,7 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
         }
       } finally {
         busy = false;
+        if (failed) retryLater();
       }
     })();
   };
@@ -386,7 +441,10 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
       (raw) => {
         if (unsaved && raw !== savedThen) handle();
       },
-      (e: unknown) => console.warn('[ForgeErr] the saved workout could not be read; the Apple Watch set waits', e),
+      (e: unknown) => {
+        console.warn('[ForgeErr] the saved workout could not be read; the Apple Watch set waits', e);
+        retryLater();
+      },
     );
   };
 
@@ -398,6 +456,8 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
       else if (liveWorkout(prev) && prev.startedAt != null) {
         ended = { id: prev.startedAt, how: workoutJustSaved(prev, s) ? 'saved' : 'discarded' };
       }
+      // The same workout may come back after an erase or a restore: it is noted again then.
+      if (!liveWorkout(s)) forgetNoted();
       note();
       publish();
       handle();
@@ -409,7 +469,7 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
     useRestAlertPrefs.subscribe(publish),
     // After the app's own listener has passed the new unit on (lib/useUnits).
     useSettings.subscribe(() => void Promise.resolve().then(publish)),
-    ...SAVED_STORES.map((s) => s.persist.onFinishHydration(() => void Promise.resolve().then(publish))),
+    ...SAVED_STORES.map((s) => s.persist.onFinishHydration(() => void Promise.resolve().then(publish).then(handle))),
     onAppleWatchSets(handle),
     onWriteDone(onSaved),
   ];
@@ -420,7 +480,7 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
   });
 
   void ownWrite(async () => {
-    await initWatchLinkSchema();
+    await prepare();
     await deleteOld(Date.now());
   }).catch((e: unknown) => console.warn('[ForgeErr] old Apple Watch notes were not cleared away; tried again at the next start', e));
   note();
@@ -429,6 +489,7 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
 
   return () => {
     stopped = true;
+    stopRetry();
     for (const off of offs) off();
     appState.remove();
     started = false;
