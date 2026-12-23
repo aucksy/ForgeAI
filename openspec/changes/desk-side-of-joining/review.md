@@ -53,3 +53,15 @@ One batch of 8 lines: the two lines of who asked, the question before a form clo
 Two suggestions for the Admin chat, not built:
 - The question: "You have an unfinished form open. Select "OK" to open the alert and lose what you typed, or select "Cancel" to keep your form."
 - News line 1: "... It starts at the first step that still needs an answer, mostly the plan or payment."
+
+## Fresh code review and fresh eyes, 24 Dec 2026 (read only, 40 pictures of run 51427925281)
+
+| Find | What changed |
+|---|---|
+| Code, MUST: the plan waits on the device, the form closes, the request stays open: a second desk could sell again or decline | Task 3.3e (1) |
+| Code: a second press after that message said the opposite; the message waited for the photo | Only "Done" is left; the message stands first |
+| Eyes: after the form closed, the outlined row was above the screen | Task 3.3e (2), with a browser check that the whole row is on screen |
+| Eyes: a test payment was called "Paid online"; a paid request said "Total to pay" | Task 3.3e (3) |
+| Eyes, small: 9 finds on words and order (a number already on the list is said late, "Which plan do they want?" for an existing member, and others) | Backlog rows, not in this change |
+
+Member-words, 24 Dec 2026: Gemini rewrote the 3 new lines (test payment, plan beside the bill, no internet at "Done"); facts read again, one shortened by hand.

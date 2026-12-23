@@ -92,6 +92,7 @@ export const ONE_FORM_WORDS = {
   planNotSaved: '{name} is saved, but the plan was not. Check the plan and press the button again.', // member-words
   // The plan got no answer from the gym server: data/cloud.ts keeps it on this device and sends it (STUCK_WORDS).
   planWaits: '{name} is saved. The internet dropped while we saved the plan and the payment. They are kept on this device and sent when the internet is back. Do not take the money again. You can close this form.', // member-words
+  requestWaits: '{name} is on the member list already. Keep this page open: their request closes by itself when the internet is back.', // member-words
   requestIntro: '{name} asked to become a member.', // member-words
   requestPaid: '{name} asked to become a member and paid online.', // member-words
   requestNotPaid: '{name} asked to become a member. They have not paid yet.', // member-words
