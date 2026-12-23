@@ -83,7 +83,7 @@ step), apps/mobile/qa (name refusal, store-picture rename, words), apps/hq (one 
 - [x] 4.4 Live read after the first two timed runs: status and run time from cron.job_run_details for mettleup-robot-gyms (each under
   60 s), the number of gyms named "QA ..." over 14 hours old whatever the rules say (0 wanted, each one explained), both kept
   gyms there, and the number of hq_gyms rows with isTest false and a name starting "QA " (0). Proof: dated reads quoted in verify.md.
-- [ ] 4.5 Live read after the next 21:30 UTC copy: /backup/status lastRunOk true, with bytes and readMs from the KV status.
+- [x] 4.5 Live read after the next 21:30 UTC copy: /backup/status lastRunOk true, with bytes and readMs from the KV status.
   Proof: dated read quoted in verify.md.
 
 ## 5. Records and closing
