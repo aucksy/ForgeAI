@@ -47,3 +47,13 @@ Reviewer: goldfish-critic (fresh, read only), 23 Dec 2026, on bf8a25344. It ran 
 | 13 should | A tap did not always open the person | Fixed on Today. Two people with one first name: the list opens and marks nobody, on purpose |
 | 14 small | Long Hindi names did not fit the route | Fixed. 400 characters, else the list |
 | 15 should | A prank with the printed code can ring the phones | Fixed. After 10 in one hour, one round each 10 minutes |
+
+## Code review of group A before landing (fresh helper, read only, 23 Dec 2026, 18:55)
+
+| # | Finding | Answer |
+|---|---|---|
+| 1 must | A member with no number who typed a test person's number at the check-in poster is removed with the test person | Fixed. Only an approved link joins two people. Tests 0132 10u, 0165 c31 |
+| 2 must | A person whose real number is only on the desk's record (`appMemberId`) or on a request that was joined counts as "no phone number" | Fixed. The lock counts those numbers too. Tests 0132 10v, 0165 c32 |
+| 3 must | The pop-up stays open with REMOVE typed when the page moves to another member | Fixed. The button has the member's id as its key |
+| 4 can wait | "Start as a new member" reads the gym with no lock | Fixed now |
+| 5 (builder) | A pause request or number finished on another device rang the old row and showed no card | Fixed. The lists are read before the landing; the e2e test asks for the card |

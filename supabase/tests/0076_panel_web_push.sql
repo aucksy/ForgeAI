@@ -274,7 +274,7 @@ begin
   r := public.hq_panel_push_instant(40);
   select alert_id into a4 from public.gym_alerts where tag = 'joined:' || asha;
   checks := checks + 1; fails := fails || pg_temp.t76_is('14once', pg_temp.t76_sends(r) || '/' || (r->'sends'->0->>'route'),
-    'jdk002 Asha' || j_see || ' mettleup-alert-' || a4 || ' | jow001 Asha' || j_see || ' mettleup-alert-' || a4 || '/members/app');
+    'jdk002 Asha' || j_see || ' mettleup-alert-' || a4 || ' | jow001 Asha' || j_see || ' mettleup-alert-' || a4 || '//members/app');
   -- 14d. Three in one round, one round can send them all: one push each. On the list; not on the list; on the list but
   --      not linked.
   m1 := pg_temp.t76_join(gj, 'Bina Shah', 't76-j-bina', interval '3 minutes');
