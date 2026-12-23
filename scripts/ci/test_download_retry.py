@@ -52,6 +52,14 @@ class DownloadRetry(unittest.TestCase):
         self.assertEqual(self.run_it(REFUSED.replace("429", "404"), 1), (7, 1))
         self.assertEqual(self.run_it("e: Unresolved reference: x", 1), (7, 1))
 
+    def test_both_watch_test_runs_use_it(self):   # 24 Dec 2026, run 51413564713: only ci.yml did
+        for name in ("ci.yml", "wear-build.yml"):
+            text = (HERE.parents[1] / ".github" / "workflows" / name).read_text(encoding="utf-8")
+            calls = [l.strip() for l in text.splitlines() if "./gradlew " in l and not l.strip().startswith("#")]
+            self.assertTrue(calls, name)
+            self.assertEqual([l for l in calls if "download_retry.sh ./gradlew" not in l], [], name)
+            self.assertIn("restore-keys: watch-libs-", text, name)
+
 
 if __name__ == "__main__":
     unittest.main()

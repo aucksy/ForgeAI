@@ -90,6 +90,17 @@ jobs:
             apps/mobile/android/wear/src/main/res/values/watch_news.xml
           cat apps/mobile/android/wear/src/main/res/values/watch_news.xml
 
+      # TF-253: ci.yml on main keeps the fetched libraries; this build reads them too (24 Dec 2026, run 51413564713: the
+      # library server answered 429 and no watch test ran). It never writes them: one writer.
+      - name: Libraries of the last main run
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.m2/repository/org/robolectric
+          key: watch-libs-${{ hashFiles('apps/mobile/android/**/*.gradle', 'apps/mobile/android/gradle/wrapper/*.properties', 'apps/mobile/modules/**/*.gradle') }}
+          restore-keys: watch-libs-
+
       # R-166: :wear:testDebugUnitTest also RENDERS every watch screen on a small and a large round
       # watch (WatchScreensRenderTest) and fails on anything a round screen would clip. The PNGs are
       # uploaded below as "watch-screens" even when a check fails, so the failure can be seen.
@@ -97,14 +108,14 @@ jobs:
         working-directory: apps/mobile/android
         run: |
           chmod +x gradlew
-          ./gradlew -PwithWear=true :wear:testDebugUnitTest :forge-rest:testDebugUnitTest :forge-phone:testDebugUnitTest --no-daemon --stacktrace
+          bash ../../../scripts/ci/download_retry.sh ./gradlew -PwithWear=true :wear:testDebugUnitTest :forge-rest:testDebugUnitTest :forge-phone:testDebugUnitTest --no-daemon --stacktrace
 
       # R-897 (4 Dec 2026): release-apk.yml runs the RELEASE unit tests (:wear / :forge-rest testReleaseUnitTest). A
       # test that only the debug build can compile (it read a src/debug resource) was green here for 4 days and stopped
       # the v0.81.0 release after hours of other checks. Compile the release unit tests here too, so it fails on main.
       - name: Release unit tests compile (what the release runs)
         working-directory: apps/mobile/android
-        run: ./gradlew -PwithWear=true :wear:compileReleaseUnitTestSources :forge-rest:compileReleaseUnitTestSources --no-daemon --stacktrace
+        run: bash ../../../scripts/ci/download_retry.sh ./gradlew -PwithWear=true :wear:compileReleaseUnitTestSources :forge-rest:compileReleaseUnitTestSources --no-daemon --stacktrace
 
       # T74 (R-356): the gym's home-screen shortcut icon drawn through circle / squircle / rounded
       # square / teardrop masks, before (top row) and after (bottom row) the fix.
@@ -134,7 +145,7 @@ jobs:
           VERSION_CODE: ${{ steps.version.outputs.code }}
           WEAR_CODE: ${{ steps.version.outputs.wear_code }}
         run: |
-          ./gradlew -PwithWear=true \
+          bash ../../../scripts/ci/download_retry.sh ./gradlew -PwithWear=true \
             :wear:assembleRelease :wear:bundleRelease :app:assembleDebug \
             -PappVersionName="$VERSION_NAME" \
             -PappVersionCode="$VERSION_CODE" \

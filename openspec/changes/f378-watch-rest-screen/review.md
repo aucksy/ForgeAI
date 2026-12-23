@@ -82,3 +82,11 @@ By a helper that did not build it; the whole report: code-review.md. No serious 
 | 5 | The step service refuses one time: no new try until the screen comes back | Accepted: the place stays empty, the rest works |
 | 6 | What's new line 1 is not true for a member who said no | "can show" |
 | 7 | An old comment at `restNext` | Corrected |
+
+## Impact scan on the changed files (task 3.1, with watch-weight-reps-always), 24 Dec 2026, 00:35 IST
+
+Tool: impact_scan.py on the 14 app and check files that differ from `lab/watch-first-sets` (9f7754a03), and on the words "Skip", "New exercise", "Check strap", "Next exercise".
+- No new neighbour. The watch files belong to the map rows F-watch-100, 101, 103, 106, 107, 109, 121, 122 and 124; all of them stand in the impact maps of the two plans.
+- "New exercise" is also the name of a form on the phone (make an exercise of your own). The two never stand on one screen: no change.
+- "Next exercise" stands in no text of the watch any more; the words are left in comments, in What's new and in the phone's superset code.
+- The watch's AndroidManifest.xml was in no row of the system map. It asks for the steps permission now, so it goes into F-watch-124.
