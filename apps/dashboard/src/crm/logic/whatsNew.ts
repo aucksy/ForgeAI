@@ -1007,6 +1007,16 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     ],
   },
   {
+    // R-1193 (F480, invite-iphone-words): moves to ADMIN_NEWS at the first admin panel deploy with the new words.
+    id: 'pending-iphone-link',
+    lines: [
+      {
+        text: 'Members with an iPhone can now join in the app too. Your gym’s link opens TestFlight, Apple’s free app. They install MettleUp there, then tap your link again.',
+        go: { label: 'Open Invite members', path: '/settings/invite' },
+      },
+    ],
+  },
+  {
     // R-1191 (F588, news-line-close): moves to ADMIN_NEWS at the first admin panel deploy with the X. Words: member-words.
     id: 'pending-news-line-close',
     lines: [

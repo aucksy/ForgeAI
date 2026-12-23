@@ -163,6 +163,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       'pending-plan-lists',
       // R-1190: the invite button on every page; waits for the panel deploy that ships it.
       'pending-invite-button',
+      // R-1193: an iPhone gets the app from the gym's link; waits only for its own panel deploy.
+      'pending-iphone-link',
       // R-1191: the X on a news line on Today; waits only for its own panel deploy.
       'pending-news-line-close',
       // R-1189: the first step of a request's form, and the tap on an alert; waits only for its own panel deploy.
