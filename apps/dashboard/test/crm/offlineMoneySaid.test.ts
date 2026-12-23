@@ -7,7 +7,7 @@ import { join, relative } from 'node:path';
 
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { RecordPaymentInput, SellMembershipInput } from '../../src/crm/data/adapter';
 import { CloudCrmData, HELD_PERSONAL_DAYS, type CloudCrmOptions, type CrmCloudApi, type CrmRecord, type PullResult } from '../../src/crm/data/cloud';
@@ -32,6 +32,16 @@ import {
 const TODAY = '2026-12-23';
 const NOW = Date.parse('2026-12-23T12:00:00+05:30');
 const DAY = 86_400_000;
+
+// The panel's own clock stands on the same day as the dates below (R-1050).
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(NOW);
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
+
 
 class Server implements CrmCloudApi {
   version = 0;

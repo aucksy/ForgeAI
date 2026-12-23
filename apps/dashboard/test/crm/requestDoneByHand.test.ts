@@ -4,7 +4,7 @@
  * fix), then the rule itself (which plan answers a request), the pause, the money and the joined-online question.
  * Plan: openspec/changes/request-done-by-hand/design.md (D0, D4 to D8, D10). The server half is 0182 (its own SQL test).
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { AlreadyRenewedError, type CrmSnapshot, type SellMembershipInput } from '../../src/crm/data/adapter';
 import { CloudCrmData, OFFLINE_SAVE_WORDS, type CrmCloudApi, type CrmRecord, type PullResult } from '../../src/crm/data/cloud';
@@ -45,6 +45,16 @@ const HOUR = 3_600_000;
 const MIN = 60_000;
 /** The request: 23 Dec 2026, 10:00 India time. */
 const ASKED = Date.parse('2026-12-23T10:00:00+05:30');
+
+// The panel's own clock stands on the same day as the dates below (R-1050).
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(ASKED + 2 * HOUR);
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
+
 const RID = '9f8e7d6c-0000-4000-8000-000000000002';
 const PID = '1a2b3c4d-0000-4000-8000-000000000001';
 const NOBODY = { id: null, name: null };
