@@ -74,11 +74,71 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     val fullHeart: Boolean = false,
     /** G5 round 7: what a screen reader must be given for the heart line ("" = its own words, a live number). */
     val spoken: String? = null,
+    /** F378: is the heart rate allowed; can this watch show steps; the steps of the day (null = no number yet). */
+    val hrAllowed: Boolean = true,
+    val stepsCan: Boolean = false,
+    val steps: Long? = null,
+    /** F378: the orange line of the rest screen without its arrow ("" = no line; null = not checked). */
+    val line: String? = null,
+    /** F378: tagged lines and the exact words they must show, bright and dim. */
+    val words: Map<String, String> = emptyMap(),
+    /** F378: tagged lines of the rest screen that may end in "…" (only the longest exercise name). */
+    val mayCut: List<String> = emptyList(),
   )
 
   private fun both(name: String, s: Shot) {
     shot(name, s, ambient = false)
+    val bright = TextFit.box.toMap()
     shot("$name-ambient", s, ambient = true)
+    if (!s.ring) return
+    // F378: no part of the rest screen moves when the watch dims.
+    for ((tag, dim) in TextFit.box) {
+      val b = bright[tag] ?: continue
+      assertEquals("${size.name}-$name: \"$tag\" moves sideways when the watch dims", b.center.x, dim.center.x, 1.5f)
+      assertEquals("${size.name}-$name: \"$tag\" moves up or down when the watch dims", b.top, dim.top, 1.5f)
+    }
+  }
+
+  /**
+   * F378: the rest screen, measured on the boxes of its lines. Fails when two lines overlap, a line is cut, a line
+   * reaches the ring, a number is not at its place, the orange line says something else, or the space between the clock
+   * and the exercise name (the owner's point) is not the one of the picture he picked.
+   */
+  private fun checkRest(name: String, s: Shot, ambient: Boolean) {
+    val scale = size.px / RingMath.DESIGN_PX
+    val boxes = TextFit.box.toList()
+    for (tag in listOf("clock", "countdown")) assertTrue("$name: \"$tag\" is not drawn", TextFit.box[tag] != null)
+    for ((tag, cut) in TextFit.cut) assertTrue("$name: \"$tag\" was cut off with …", !cut || tag in s.mayCut)
+    for (i in boxes.indices) for (j in i + 1 until boxes.size) {
+      val (tagA, a) = boxes[i]
+      val (tagB, b) = boxes[j]
+      val wide = minOf(a.right, b.right) - maxOf(a.left, b.left)
+      val high = minOf(a.bottom, b.bottom) - maxOf(a.top, b.top)
+      assertTrue("$name: \"$tagA\" $a lies over \"$tagB\" $b", wide <= 0.5f || high <= 0.5f)
+    }
+    val c = size.px / 2f
+    val inside = (RingMath.RADIUS - RingMath.STROKE / 2f) * scale + 1f
+    for ((tag, b) in boxes) for (x in listOf(b.left, b.right)) for (y in listOf(b.top, b.bottom)) {
+      val far = kotlin.math.hypot(x - c, y - c)
+      assertTrue("$name: \"$tag\" $b reaches the ring ($far px from the middle, at most $inside)", far <= inside)
+    }
+    // The space under the clock: 96 - (44 + 34 x 1.15) = 12.9 px of the design, one real pixel more or less.
+    TextFit.box["restExercise"]?.let { exercise ->
+      assertEquals("$name: the space between the clock and the exercise name", 12.9f * scale, exercise.top - TextFit.box["clock"]!!.bottom, 1.01f)
+    }
+    // The sizes and the places of his pick: heart rate left and steps right, one alone in the middle.
+    assertEquals("$name: the clock's size", 34f, TextFit.size["clock"] ?: -1f, 0.01f)
+    TextFit.box["heart"]?.let { assertEquals("$name: the place of the heart rate", (if (s.stepsCan) 152f else 228f) * scale, it.center.x, 1.5f) }
+    TextFit.box["steps"]?.let {
+      assertEquals("$name: the place of the steps", (if (s.hrAllowed) 300f else 228f) * scale, it.center.x, 1.5f)
+      assertEquals("$name: the size of the steps", 36f, TextFit.size["steps"] ?: -1f, 0.01f)
+    }
+    s.line?.let { line ->
+      // Dim, "End rest" does not show and no line has the arrow.
+      val shown = if (line.isEmpty() || (ambient && line == WatchCopy.END_REST)) null else if (ambient) line else "$line ›"
+      assertEquals("$name: the orange line", shown, TextFit.shown["next"])
+    }
+    for ((tag, words) in s.words) assertEquals("$name: the words of \"$tag\"", words, TextFit.shown[tag])
   }
 
   private fun shot(name: String, s: Shot, ambient: Boolean) {
@@ -87,22 +147,26 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     TextFit.size.clear()
     TextFit.spoken.clear()
     TextFit.box.clear()
+    TextFit.shown.clear()
     captureRoboImage(file.absolutePath) {
       Scaled(s.fontScale) {
         WatchScreen(
           s.snap,
           s.bpm,
           s.status,
-          hrAllowed = true,
+          hrAllowed = s.hrAllowed,
           ambient = ambient,
           now = now,
           log = s.ui,
           dialTip = s.tip,
           bpmAgeMs = s.bpmAgeMs,
+          steps = s.steps,
+          stepsCan = s.stepsCan,
         )
       }
     }
     checkRoundCapture(file, size.dp, s.ring, s.edgeRing, size.px)
+    if (s.ring) checkRest(file.name, s, ambient)
     if (s.clear && !ambient) checkClearAboveButton(file)
     // 30 Nov 2026 G5 round 3: the time + heart row (words now) stays inside the ring / glass; checkRoundCapture
     // leaves the top fifth out, so this checks it on its own.
@@ -384,7 +448,94 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
   // R-368 (owner, 5 Nov 2026: "make sure a long exercise name works on this screen"): the longest name at the
   // largest text and on exercise done: shrunk to fit, never cut with "…". The rest screen has one line for the
   // name above the countdown: it shrinks to 16 px and only a name longer than that line still ends in "…".
-  @Test fun longNameRest() = both("L21-long-name-rest", Shot(resting("Single-Arm Dumbbell Bulgarian Split Squat (Rear Foot Elevated)"), ring = true))
+  @Test fun longNameRest() = both("L21-long-name-rest", Shot(resting("Single-Arm Dumbbell Bulgarian Split Squat (Rear Foot Elevated)"), ring = true, mayCut = listOf("restExercise")))
+
+  // F378 (owner, 23 Dec 2026, R-1173): the rest screen of his pick, the top of option B and the bottom of option A:
+  // the clock alone, the heart rate and the steps where Skip was. [checkRest] measures every one of these pictures.
+
+  private val nextLine = "Next: set 3 of 4, 20 kg × 16"
+  private val steps = listOf("steps", "stepsUnit")
+  private val heart = listOf("heart", "heartUnit")
+
+  @Test fun restHeartAndSteps() = both(
+    "L50-rest-heart-and-steps",
+    Shot(resting(), ring = true, stepsCan = true, steps = 6_420L, present = heart + steps, line = nextLine, steadyRow = true, fullHeart = true, words = mapOf("heart" to "132", "heartUnit" to "bpm", "steps" to "6,420", "stepsUnit" to "steps")),
+  )
+
+  /** Steps are not allowed, or this watch cannot count them: the heart rate in the middle. */
+  @Test fun restHeartOnly() = both(
+    "L51-rest-heart-only",
+    Shot(resting(), ring = true, present = heart, absent = steps, line = nextLine),
+  )
+
+  @Test fun restStepsOnly() = both(
+    "L52-rest-steps-only",
+    Shot(resting(), ring = true, hrAllowed = false, stepsCan = true, steps = 6_420L, present = steps, absent = heart, line = nextLine),
+  )
+
+  @Test fun restNoNumbers() = both(
+    "L53-rest-no-numbers",
+    Shot(resting(), ring = true, hrAllowed = false, absent = heart + steps, line = nextLine),
+  )
+
+  /** Steps are allowed, but there is no number of this day yet: the right side is empty, the heart rate stays left. */
+  @Test fun restNoStepsYet() = both(
+    "L54-rest-no-steps-yet",
+    Shot(resting(), ring = true, stepsCan = true, present = heart, absent = steps, line = nextLine),
+  )
+
+  @Test fun restReading() = both(
+    "L55-rest-reading",
+    Shot(resting(), ring = true, bpm = null, status = HeartRate.Status.WAITING, stepsCan = true, steps = 6_420L, present = heart + steps, greyHeart = true, steadyRow = true, words = mapOf("heart" to "Reading…")),
+  )
+
+  @Test fun restCheckStrap() = both(
+    "L56-rest-check-strap",
+    Shot(resting(), ring = true, bpm = null, status = HeartRate.Status.OFF_WRIST, stepsCan = true, steps = 6_420L, present = heart + steps, greyHeart = true, steadyRow = true, words = mapOf("heart" to "Check strap")),
+  )
+
+  /** The widest numbers there are, on every watch. */
+  @Test fun restBigNumbers() = both(
+    "L57-rest-big-numbers",
+    Shot(
+      resting().copy(rest = WatchState.Rest(startedAt = now, endsAt = now + 600_000L, next = "")),
+      ring = true, bpm = 188.0, stepsCan = true, steps = 28_640L, present = heart + steps, steadyRow = true, fullHeart = true,
+      words = mapOf("heart" to "188", "steps" to "28,640", "countdown" to "10:00"),
+    ),
+  )
+
+  @Test fun restSavedChip() = both(
+    "L58-rest-saved",
+    Shot(resting(), LogUi(savedAt = now - 600L), ring = true, stepsCan = true, steps = 6_420L, present = heart + steps, absent = listOf("restExercise"), line = nextLine),
+  )
+
+  /** A long exercise name gets smaller, and is whole. */
+  @Test fun restLongName() = both(
+    "L59-rest-long-name",
+    Shot(resting("Dumbbell Romanian Deadlift"), ring = true, stepsCan = true, steps = 6_420L, present = heart + steps, whole = listOf("restExercise"), line = nextLine),
+  )
+
+  @Test fun restNextSetWithoutNumbers() = both(
+    "L60-rest-next-no-numbers",
+    Shot(resting(n = NextSet("Set 1 of 3", "", "")), ring = true, stepsCan = true, steps = 6_420L, line = "Next: set 1 of 3"),
+  )
+
+  @Test fun restAllSetsDone() = both(
+    "L61-rest-all-sets-done",
+    Shot(
+      resting("", NextSet.NONE).copy(text = "All sets done · Finish", entry = null, row = ""),
+      ring = true, stepsCan = true, steps = 6_420L, present = heart + steps + "status", line = "End rest",
+      words = mapOf("status" to "All sets done. Tap Finish on your phone."),
+    ),
+  )
+
+  /** The phone has not named the next set (the screen still holds the set just sent): nothing, and "End rest" after 3 s. */
+  private fun waitingFor(ms: Long) = LogUi(phase = LogPhase.SENDING, phaseAt = now - ms, sentKey = "set-2", sentAt = now - ms)
+
+  @Test fun restEndRestAfterThreeSeconds() {
+    both("L62-rest-end-rest", Shot(resting(), waitingFor(3_000L), ring = true, stepsCan = true, steps = 6_420L, line = "End rest"))
+    both("L63-rest-no-line-yet", Shot(resting(), waitingFor(2_900L), ring = true, stepsCan = true, steps = 6_420L, line = "", absent = listOf("next")))
+  }
 
   // R-455 (owner, 12 Nov 2026: make it clear the numbers can be changed with the dial): the one-time tip in place
   // of Previous on an exercise's first set, at the normal and the largest text, and with the longest name.
