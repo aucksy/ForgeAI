@@ -81,3 +81,20 @@ out loud stay.
 ## Truth and refresh
 
 The button says "Opening WhatsApp…" while the app asks for the code. A retry asks the server again. The poll is as today.
+
+## Other side
+
+| Action | Who must know | Their screen | How told | Target |
+|---|---|---|---|---|
+| She taps the button | nobody | none | nothing new is sent | as now |
+| Her WhatsApp message arrives and she joins | the desk | requests and members | as now | as now |
+
+## Impact map
+
+| Touched part | Also used by | Still-works scenario | Proof |
+|---|---|---|---|
+| JoinQuiet.tsx, VerifyTapButton.tsx | welcome join page, welcome back page, join page in the set-up app | still works: join from the welcome and from a gym link | qa/uat-1a-signup.yaml (welcome join page), qa/uat-verify-tap-answers.yaml (welcome back page), qa/uat-join-start-killed.yaml (join page in the set-up app) |
+| VerifyMembership.tsx, InviteScreen.tsx | switch gym, verify from the Gym tab card | still works: switch gym and verify from the Gym tab | test/shop/r1059SwitchOrders.test.ts (switch gym), qa/ios-r917-join.yaml (verify from the Gym tab card) |
+| find-gym.tsx | Find my gym, scan button, gym code | still works: Find my gym with a scan or a code | qa/ios-r1023-join.yaml (Find my gym, gym code), qa/uat-r658-wa-check.yaml (scan button) |
+| WelcomePhone.tsx, PhoneBackup.tsx | sign in with the phone number, backup with the phone number | still works: sign in and backup with the phone number | test/onboarding/verifyTapPages.test.ts (sign in and backup pages use the shared button) |
+| WaCheckWaiting.tsx, waCheckTrack.ts | return from WhatsApp, WhatsApp did not open | still works: the return and the 4 second card | test/onboarding/waCheckPhase.test.ts (return from WhatsApp, WhatsApp did not open) |

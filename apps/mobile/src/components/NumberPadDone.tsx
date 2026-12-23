@@ -20,7 +20,7 @@ export function NumberPadDone({ id }: { id: string }): ReactElement | null {
   return (
     <InputAccessoryView nativeID={id}>
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end', backgroundColor: color.surface, borderTopWidth: 1, borderTopColor: color.border, paddingHorizontal: space.md }}>
-        <Pressable onPress={() => Keyboard.dismiss()} accessibilityRole="button" hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }} testID={`${id}-done`}>
+        <Pressable onPress={() => Keyboard.dismiss()} accessibilityRole="button" hitSlop={8} style={{ minHeight: 44, justifyContent: 'center' }} testID={`pad-done-${id}`}>
           <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.accent }}>{JOIN_VERIFIED_WORDS.done}</Text>
         </Pressable>
       </View>

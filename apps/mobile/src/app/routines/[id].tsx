@@ -842,7 +842,7 @@ export default function RoutineEditorScreen() {
                         }}
                       >
                         {logTypes.get(pe.exerciseId) === 'time'
-                          ? 'Timed: the hold time grows from your last workouts.'
+                          ? 'Timed: the hold time grows from your previous workouts.'
                           : 'Distance: log how far, and how long.'}
                       </Text>
                     )}

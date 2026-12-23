@@ -253,6 +253,7 @@ function parseFoods(t: string): FoodMatch[] {
 function isTodaysWorkout(t: string): boolean {
   if (/\blog\b/.test(t)) return false;
   return (
+    t === 'next workout' || // the "Next workout" prompt sends its own label (R-1112)
     /(what|which|show).*(workout|training|exercise|lift)/.test(t) ||
     /\b(today'?s?|aaj)\b.*\b(workout|plan|training|session|exercises?)\b/.test(t) ||
     /\b(workout|plan|training)\b.*\b(today|aaj)\b/.test(t) ||
@@ -732,7 +733,7 @@ async function lastWorkoutReply(f: Flavour): Promise<LocalReply> {
   );
   const text = pick(
     f,
-    `Your last workout (${s.dateISO}, ${s.dayType}): ${countWord(s.exercises.length, 'exercise')}, ${countWord(setCount, 'set')}, ${cvol(s.totalVolumeKg)} lifted — ${names}.`,
+    `Your previous workout (${s.dateISO}, ${s.dayType}): ${countWord(s.exercises.length, 'exercise')}, ${countWord(setCount, 'set')}, ${cvol(s.totalVolumeKg)} lifted — ${names}.`,
     `Pichla workout (${s.dateISO}, ${s.dayType}): ${countWord(s.exercises.length, 'exercise')}, ${countWord(setCount, 'set')}, ${cvol(s.totalVolumeKg)} lifted — ${names}.`,
   );
   return {

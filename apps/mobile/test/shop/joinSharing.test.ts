@@ -101,17 +101,18 @@ describe('R-630 3e: the sharing box at joining', () => {
     expect(invite).toContain('return (await profileUnder18()) ? UNDER18_JOIN_WORDS : null;');
     const part = (from: string, to: string) => invite.slice(invite.indexOf(from), invite.indexOf(to));
     const found = part('const joinVerified = async', '// R-721 item 19');
-    expect(found).toMatch(/const stop = await under18Stop\(\);\s*if \(stop\) return stop;/);
-    expect(found.indexOf('if (stop) return stop;')).toBeLessThan(found.indexOf('startJoinVerify('));
+    expect(found).toMatch(/await tapQuestions\(\(\) => closed\.current, \[under18Stop\]\);\s*if \(asked\.kind !== 'go'\) return asked\.kind === 'words' \? asked\.words : null;/);
+    expect(found.indexOf("if (asked.kind !== 'go')")).toBeLessThan(found.indexOf('startJoinVerify('));
     expect(invite).toContain('beforeJoin={under18Stop}');
     const change = part('const onJoin = async', "const standing = code && hydrated");
-    expect(change).toContain('const stop = await under18Stop();');
-    expect(change).toContain('return setError(stop);');
-    expect(change.indexOf('return setError(stop);')).toBeLessThan(change.indexOf('askSwitchFirst('));
+    // The age is the first question; its words end the tap before the next one is asked (tapQuestions.test.ts).
+    expect(change).toContain('const asks: TapQuestion[] = [under18Stop];');
+    expect(change).toContain("if (asked.kind === 'words') return setError(asked.words);");
+    expect(change.indexOf('[under18Stop]')).toBeLessThan(change.indexOf('askSwitchFirst('));
     // The Quiet list shows the words of both, and starts nothing.
     const quiet = srcOf('onboarding/components/JoinQuiet.tsx');
     expect(quiet).toMatch(/const words = await verified\.onJoin\([^;]*;\s*if \(words\) setError\(words\);\s*return;/);
-    expect(quiet).toMatch(/if \(stop\) return setError\(stop\);/);
+    expect(quiet).toMatch(/\(\) => beforeJoin\?\.\(\) \?\? null\]\);\s*if \(asked\.kind === 'closed'\) return;\s*if \(asked\.kind === 'words'\) return setError\(asked\.words\);/);
     // member-words fresh reader (29 Nov 2026): say the rule first, and name the exact place to change the age.
     expect(UNDER18_JOIN_WORDS).toBe('You must be 18 or older to join. Your profile says you are under 18. If that is wrong, change your age in Settings → Your profile.');
     expect(UNDER18_JOIN_WORDS.split(/\s+/).length).toBeLessThanOrEqual(30);

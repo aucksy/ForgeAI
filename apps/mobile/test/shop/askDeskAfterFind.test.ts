@@ -15,6 +15,7 @@ const st = vi.hoisted(() => ({
   qa: null as unknown,
   notOnList: null as unknown,
   claim: null as unknown,
+  membership: null as unknown,
   ask: null as unknown,
   calls: [] as string[],
   /** She leaves the gym while this call runs. */
@@ -41,6 +42,11 @@ vi.mock('@/shop/gymApi', () => ({
     if (st.leaveDuring === 'claim') st.link = null;
     return st.claim;
   },
+  apiMembership: async (key: string) => {
+    st.calls.push(`membership ${key}`);
+    if (st.leaveDuring === 'membership') st.link = null;
+    return st.membership;
+  },
 }));
 vi.mock('@/onboarding/gymFirstApi', () => ({
   askDeskFromTab: async () => {
@@ -59,6 +65,7 @@ beforeEach(() => {
   st.qa = null;
   st.notOnList = OK;
   st.claim = { ok: true };
+  st.membership = { ok: false, error: { kind: 'offline' } };
   st.ask = { ok: true, linked: false };
   st.calls = [];
   st.leaveDuring = null;
@@ -105,6 +112,34 @@ describe('"Ask the desk to add me" after a search', () => {
     st.claim = { ok: true };
     expect(await askDeskAfterFind()).toEqual({ ok: true, linked: true });
   });
+  it('that link got no answer but it landed: the membership is read once, and she is linked', async () => {
+    st.notOnList = { ok: false, problem: 'CLAIMABLE' };
+    st.claim = { ok: false, problem: 'OFFLINE' };
+    st.membership = { ok: true, data: { ok: true, gymName: 'Iron Paradise' } };
+    expect(await askDeskAfterFind()).toEqual({ ok: true, linked: true });
+    expect(st.calls).toEqual(['notOnList k-1 p1 true', 'claim k-1 p1', 'membership k-1']);
+    // The proof is used now: it never goes a second time.
+    expect(st.kept).toBeNull();
+  });
+  it('that link got no answer and did not land: "try again", and the proof stays', async () => {
+    st.notOnList = { ok: false, problem: 'CLAIMABLE' };
+    st.claim = { ok: false, problem: 'OFFLINE' };
+    for (const m of [{ ok: true, data: { ok: false, problem: 'NO_PHONE' } }, { ok: false, error: { kind: 'offline' } }, { ok: false, missing: true }]) {
+      st.membership = m;
+      expect(await askDeskAfterFind()).toEqual({ ok: false, problem: 'OFFLINE' });
+      expect(st.kept).not.toBeNull();
+    }
+    expect(st.calls.filter((c) => c === 'membership k-1')).toHaveLength(3);
+  });
+  it('that link is answered: no membership read', async () => {
+    st.notOnList = { ok: false, problem: 'CLAIMABLE' };
+    for (const claim of [{ ok: true }, { ok: false, problem: 'OTHER' }]) {
+      st.kept = { proof: 'p1', mobile: '9876543210', at: 1 };
+      st.claim = claim;
+      await askDeskAfterFind();
+    }
+    expect(st.calls).not.toContain('membership k-1');
+  });
   it('that link is refused: words, never silence', async () => {
     st.notOnList = { ok: false, problem: 'CLAIMABLE' };
     st.claim = { ok: false, problem: 'OTHER' };
@@ -135,6 +170,15 @@ describe('"Ask the desk to add me" after a search', () => {
     st.link = { memberKey: 'k-1', gymName: 'Iron Paradise' };
     st.notOnList = { ok: false, problem: 'CLAIMABLE' };
     st.leaveDuring = 'claim';
+    expect(await askDeskAfterFind()).toBeNull();
+    // No answer to the link, and she leaves before or during the read: no read for a gym she left, and no words.
+    st.claim = { ok: false, problem: 'OFFLINE' };
+    st.link = { memberKey: 'k-1', gymName: 'Iron Paradise' };
+    st.kept = { proof: 'p1', mobile: '9876543210', at: 1 };
+    expect(await askDeskAfterFind()).toBeNull();
+    expect(st.calls).not.toContain('membership k-1');
+    st.link = { memberKey: 'k-1', gymName: 'Iron Paradise' };
+    st.leaveDuring = 'membership';
     expect(await askDeskAfterFind()).toBeNull();
     expect(st.calls).not.toContain('ask');
   });

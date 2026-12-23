@@ -25,6 +25,7 @@ import {
   dropOlderFound,
   findGyms,
   forgetFound,
+  foundForJoin,
   foundNumberFor,
   foundProofAt,
   keepLooseProof,
@@ -341,6 +342,21 @@ export function keptProof(code: string): { mobile: string; at: number; found: Fo
   if (h && h.code.toUpperCase() === code.toUpperCase()) return { mobile: h.mobile, at: h.at, found: h.found };
   const k = foundNumberFor(code) ?? looseProof();
   return k ? { mobile: k.mobile, at: k.at, found: null } : null;
+}
+
+/**
+ * verify-tap-answers (design D1): will a tap on the join button of `code` with this number ask WhatsApp? The rule of
+ * proofForJoin, which takes the proof; this one only reads. `code` null = the gym that the verify page is for now
+ * (startVerify). A number that is not complete: yes. Welcome back with no gym code always asks (startBackFind).
+ */
+export function joinAsksWhatsApp(code: string | null, number: string): boolean {
+  const n = verifyNumber(number);
+  if (!n.ok) return true;
+  const c = code ?? verifyCode();
+  const h = liveProof();
+  if (h && h.mobile === n.mobile && h.code.toUpperCase() === c.toUpperCase()) return false;
+  if (foundProofAt(c) != null && foundForJoin()?.mobile === n.mobile) return false;
+  return looseProof()?.mobile !== n.mobile;
 }
 
 /** When the proof that the join page of `code` shows as verified ends (the page is drawn again then). Null = none. */

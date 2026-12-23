@@ -50,7 +50,7 @@ describe('the line "It takes one WhatsApp message"', () => {
     expect(verifySaysWhatsApp('saving', false)).toBe(false);
     expect(verifySaysWhatsApp('found', false)).toBe(false);
     expect(verifySaysWhatsApp('notOnList', true)).toBe(false);
-    expect(page).toContain('{verifySaysWhatsApp(step, start != null, noWhatsApp) ? GYM_FIRST_WORDS.verifyBody(gymName) : gymName}');
+    expect(page).toContain('{verifySaysWhatsApp(shownStep, start != null, noWhatsApp) ? GYM_FIRST_WORDS.verifyBody(gymName) : gymName}');
   });
   it('not on the form while the box holds a number that she verified a moment ago', () => {
     expect(verifySaysWhatsApp('form', false, true)).toBe(false);

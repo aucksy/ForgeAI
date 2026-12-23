@@ -1,0 +1,85 @@
+{
+ "id": "R-1160",
+ "title": "Done on the watch keeps the set it was tapped for: a set ticked on the phone during the effort question no longer makes the watch send the next set",
+ "lane": "full",
+ "family": "The watch copies facts from the phone and guesses the rest: at the end of the effort question it read the newest set again, so it sent whatever set the phone named by then",
+ "findings": [
+  "openspec/changes/watch-and-phone-agree",
+  "OWNER-INBOX item 59",
+  "R-674"
+ ],
+ "touches": [
+  "watch",
+  "workout_flow"
+ ],
+ "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+ "status": "active",
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "dark": false,
+ "file_boundary": [
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/SetSender.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLog.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchState.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchSync.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/FakePhone.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/SetSenderTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLogRenderTest.kt",
+  "openspec/changes/watch-and-phone-agree/tasks.md",
+  "docs/changes/R-1160.json"
+ ],
+ "screens": [
+  "Watch: How hard was it?"
+ ],
+ "neighbour_screens": [
+  "Watch: next set",
+  "Watch: rest timer",
+  "Watch: Exercise done",
+  "Watch: Not saved"
+ ],
+ "case": "The member taps Done on set 2 on the watch. While the watch asks 'How hard was it?', he ticks set 2 on the phone. When the question closes, the watch sends set 3 as done, with set 3's numbers and the effort he gave for set 2. A set he never did is saved.",
+ "iphone": {
+  "machine_tag": "",
+  "tag": "none",
+  "why": "the Wear OS app only; there is no Apple Watch app yet",
+  "parity": "docs/ios/PARITY.yaml watch-app (task 4.5)",
+  "real_iphone": []
+ },
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/watch-and-phone-agree/design.md section 1 (one cause, four guesses)"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/watch-and-phone-agree/design.md section 2"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/watch-and-phone-agree/review.md (goldfish-critic, 23 Dec 2026: 11 finds, all answered)"
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "feel_findings": []
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}

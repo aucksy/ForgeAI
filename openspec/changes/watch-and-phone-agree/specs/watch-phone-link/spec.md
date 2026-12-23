@@ -29,7 +29,7 @@ message for each event. An absent text means empty and an absent switch means of
 #### Scenario: L20 the workout item
 - **WHEN** the phone tells the watch about the workout
 - **THEN** `/forge/workout` carries `active`, `title`, `text`, `done` (the row that a tap ticks, in the phone's own text), `set`, `last`,
-  `goal`, `accent`, `saved`, `logFlow`, `locked` and `seq`
+  `goal`, `accent`, `saved`, `logFlow` and `seq`, and `locked` only in the item "needs MettleUp Plus" (not there = not locked)
 - **AND** for a set with boxes also `eOn`, `eWOn`, `eROn`, `eW`, `eR` (-1 = empty), `eUnit`, `eStep`, `eWarm`, `eRpe`, `eRest`, `eWNeed`
 
 #### Scenario: L21 the rest item

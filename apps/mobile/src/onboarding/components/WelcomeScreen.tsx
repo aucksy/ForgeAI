@@ -53,6 +53,7 @@ import { anyCountryMobileInput } from '@forgeai/theme';
 import {
   AccessibilityInfo,
   ActivityIndicator,
+  AppState,
   BackHandler,
   KeyboardAvoidingView,
   Platform,
@@ -124,6 +125,7 @@ import { BackRow, OrangePill, OutlinePill, SubHeading, TextLink } from './Welcom
 import { WelcomePhone } from './WelcomePhone';
 import { qaGoogleExtra, SignFirst } from './SignFirst';
 import { JoinQuiet } from './JoinQuiet';
+import { useVerifyHere } from './WaCheckWaiting';
 import { JOIN_QUIET_WORDS, quietJoinShown, quietStartName, welcomeJoinView } from '../joinQuiet';
 import { firstScreen, isOffline } from '../signFirst';
 import { ACCOUNT_WAIT_MS, accountWaitStuck } from '../accountWait';
@@ -366,6 +368,10 @@ export function WelcomeScreen() {
   const joined = useGymFirst((s) => s.joined);
   const held = useGymFirst((s) => s.held);
   const joinStep = useGymFirst((s) => s.step);
+  // verify-tap-answers (D2): WhatsApp is opening and the app is still here: the join page stays, its button waits.
+  // `shownStep` is only for what is drawn; Back and the effects keep the step of the store.
+  const here = useVerifyHere();
+  const shownStep = here ? 'form' : joinStep;
   // R-917: Play's install referrer is being read on the first start (at most 3 s): "Finding your gym…".
   const finding = useGymFirst((s) => s.finding);
   const playCode = useGymFirst((s) => s.playCode);
@@ -524,17 +530,6 @@ export function WelcomeScreen() {
       if (!h) void resumeJoined();
     });
   }, []);
-  // R-917 (iPhone trials 47681488808, 47690579465, TF-032): "Join gym" swaps the join form for "Verify your gym
-  // membership" in the same scroll. On a small iPhone at the largest text the form was scrolled to its button, and
-  // the verify step kept that place: the member saw the middle of the card, never its title. Every other step change
-  // here goes back to the top; this one now does too, and says the new title out loud.
-  const joinedCode = joined?.code ?? null;
-  useEffect(() => {
-    if (!joinedCode) return;
-    scrollRef.current?.scrollTo({ y: 0, animated: false });
-    const heldGym = useGymFirst.getState().held?.gymName;
-    AccessibilityInfo.announceForAccessibility(heldGym ? JOIN_QUIET_WORDS.title(heldGym) : GYM_FIRST_WORDS.verifyTitle);
-  }, [joinedCode]);
   // R-917: a gym code Play's referrer kept during the welcome is kept like a link (the join screen opens).
   // join-one-journey A2: once the setup steps started they stay; "Join {gym}" then opens after "Start training".
   useEffect(() => {
@@ -789,12 +784,15 @@ export function WelcomeScreen() {
   const pastSignIn = firstView === 'today' || firstView === 'steps';
   // R-1023 (note 3a, G2 A2): the Quiet list once signed in; a held join keeps it (also after a redraw).
   // R-1059 (B2, D1): on Android AND iPhone, after the sign-in screen; the join waits for the proof.
-  const joinView = welcomeJoinView({
-    held: held != null,
-    joinedOld: joined != null,
-    step: joinStep,
-    quiet: pastSignIn && quietJoinShown({ android: true, signedIn: signedInAccount || signFirstPassed, code: gymCodeWaiting ?? back?.gymCode ?? null }),
-  });
+  const joinViewOf = (at: typeof joinStep) =>
+    welcomeJoinView({
+      held: held != null,
+      joinedOld: joined != null,
+      step: at,
+      quiet: pastSignIn && quietJoinShown({ android: true, signedIn: signedInAccount || signFirstPassed, code: gymCodeWaiting ?? back?.gymCode ?? null }),
+    });
+  const joinView = joinViewOf(joinStep);
+  const shownJoinView = joinViewOf(shownStep);
   // R-1061 (J5): welcome-back mode with a gym code joins THAT gym (verify first).
   const quietCode = held?.code ?? gymCodeWaiting ?? back?.gymCode ?? null;
   // D20 (step 8): signed in and not set up, with no gym join, "Finding your gym" or other screen in front: the setup
@@ -825,6 +823,32 @@ export function WelcomeScreen() {
     return true;
   };
   const otherView = (view === 'phone' && phoneOn) || view === 'gym' || view === 'bring';
+  // R-917 (iPhone trials 47681488808, 47690579465, TF-032): "Verify your gym membership" takes the place of the join
+  // form in the same scroll, which kept its place: on a small iPhone she saw the middle of the card, never its title.
+  // Every other step change here goes back to the top; this one too, and it says the new title out loud.
+  // verify-tap-answers (D3): when that page comes, on both of its branches, and never because a join is held: the tap
+  // on the button does that, and the page would jump away from her finger.
+  const joinVerifyShown = !started && !otherView && joined != null && shownJoinView !== 'quiet';
+  const backVerifyShown = !started && !otherView && back != null && !quietCode && !joined && pastSignIn && backFind?.route?.kind !== 'taken' && backFind?.route?.kind !== 'verified' && shownStep !== 'form';
+  const verifyPage = joinVerifyShown && joined ? `join ${joined.code}` : backVerifyShown ? 'back' : null;
+  useEffect(() => {
+    if (!verifyPage) return;
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+    const heldGym = useGymFirst.getState().held?.gymName;
+    const joinTitle = heldGym ? JOIN_QUIET_WORDS.title(heldGym) : GYM_FIRST_WORDS.verifyTitle;
+    const title = backVerifyShown && back ? backWords(back, true).title : joinTitle;
+    const say = () => AccessibilityInfo.announceForAccessibility(title);
+    // The page often comes while WhatsApp covers the app: the title is said when she is back, not over WhatsApp.
+    if (AppState.currentState === 'active') return say();
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s !== 'active') return;
+      sub.remove();
+      say();
+    });
+    return () => sub.remove();
+    // The page that comes is the only trigger; the rest is read for its words.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [verifyPage]);
   joinBack.current =
     started || otherView
       ? null
@@ -997,13 +1021,13 @@ export function WelcomeScreen() {
                 <Text style={{ fontFamily: type.body, fontSize: 14, color: color.inkMuted, lineHeight: 21 }}>{START_WORDS.driveNoteIphone}</Text>
               ) : null}
             </Animated.View>
-          ) : !started && joined && joinView !== 'quiet' ? (
+          ) : joinVerifyShown && joined ? (
             <Animated.View key="verify" entering={FadeIn.duration(motion.base)} style={{ gap: space.xl, paddingTop: space.lg }}>
               {/* ---------------------------------------------------------------- R-917 verify after the join; R-1023
                   a held join's waiting / checking / not-on-list cards under "Join <gym>" (G2 B10/B11) */}
               <VerifyMembership gymName={joined.gymName} onLater={held ? () => joinLater(joined.gymName) : verifyLater} title={held ? JOIN_QUIET_WORDS.title(joined.gymName) : undefined} />
             </Animated.View>
-          ) : !started && joinView === 'quiet' && quietCode ? (
+          ) : !started && shownJoinView === 'quiet' && quietCode ? (
             <Animated.View key="quiet" entering={FadeIn.duration(motion.base)} style={{ flexGrow: 1, paddingTop: space.lg }}>
               {/* ---------------------------------------------------------------- R-1023 the Quiet list (R-1059: both phones) */}
               <JoinQuiet
@@ -1011,6 +1035,7 @@ export function WelcomeScreen() {
                 code={quietCode}
                 start={quietStartName({ google: googleName, draft: draft.name })}
                 fromGoogle={googleName?.first != null}
+                here={here}
                 onLater={joinLater}
                 onGymName={(n) => {
                   quietGym.current = n;
@@ -1044,10 +1069,11 @@ export function WelcomeScreen() {
                   code={backFind.route.gym.joinCode}
                   start={{ first: backFind.first, last: backFind.last }}
                   fromGoogle={googleName?.first != null}
+                  here={here}
                   onOtherWays={() => joinLater('')}
                   verified={{ shown: `+91 ${shownNumber(useGymFirst.getState().triedNumber)}`, onJoin: joinBackFound }}
                 />
-              ) : joinStep !== 'form' ? (
+              ) : backVerifyShown ? (
                 <VerifyMembership gymName={back.gymName || BACK_FIND_WORDS.yourGym} title={backWords(back, true).title} onLater={() => joinLater('')} />
               ) : (
                 <JoinQuiet
@@ -1055,6 +1081,7 @@ export function WelcomeScreen() {
                   code={null}
                   start={quietStartName({ google: googleName, draft: draft.name })}
                   fromGoogle={googleName?.first != null}
+                  here={here}
                   onLater={joinLater}
                   back={back}
                   onOtherWays={() => joinLater('')}

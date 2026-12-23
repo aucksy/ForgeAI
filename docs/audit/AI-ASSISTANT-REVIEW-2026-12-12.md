@@ -10,12 +10,12 @@ docs/designs/R-861.md section "12 Dec night slice".
 
 | # | Where (server) | Who can trigger | Provider, model | What goes out | Limits | Kept / logged |
 |---|----------------|-----------------|-----------------|---------------|--------|---------------|
-| 1 | /api/assist (deploy/panel/assist.js askClaude) | gym OWNER only (staff_me role check on the server; demo gyms refused) | Anthropic Claude Haiku 5.5, key CLAUDE_ASSIST_KEY | owner's typed or spoken sentence (phones, emails hidden), today, gym name, plan names/lengths/prices, batch names, trainer first names, message language. Never the member list. | 50 a day a paid gym, 20 a trial gym (D1 ai_usage), HQ can set per gym; trial gyms share ONE $15 monthly pot; question credits when AI_CREDITS_CHARGE=on (off today) | counts and tool names only in logs; the owner's saved task (gym server, 400 days) |
+| 1 | /api/assist (deploy/panel/assist.js askClaude) | gym OWNER only (staff_me role check on the server; demo gyms refused) | Anthropic Claude Haiku 5.5, key CLAUDE_ASSIST_KEY | owner's typed or spoken sentence (phones, emails hidden), today, gym name, plan names/lengths/prices, batch names, trainer first names, message language. Never the member list. | 50 a day a paid gym, 20 a trial gym (D1 ai_usage), HQ can set per gym; trial gyms share ONE $15 monthly pot; question credits, because AI_CREDITS_CHARGE is on (deploy/panel/wrangler.jsonc:115) | counts and tool names only in logs; the owner's saved task (gym server, 400 days) |
 | 2 | /api/assist/rewrite (assist.js askRewrite) | owner only | Claude Haiku 5.5 | a message draft (title/body EN+HI) and "how" (phones, emails hidden) | same as 1 | counts only |
 | 3 | /api/assist/plan (assist.js askPlan, assistPlan.js) | owner only | Claude Haiku 5.5 | goal, level, days, minutes, focus and equipment words (browser hides phones/emails in focus; server does not), the gym's exercise list | same as 1 | counts only |
 | 4 | /api/assist/voice (assist.js transcribe) | owner only | Groq Whisper (Sarvam coded but switched off until the notice names it) | the recording | 10 spoken minutes a gym a day; 600 min all gyms | counts only |
 | 5 | /api/ai/match-columns (deploy/panel/aiMatch.js) | owner only (staff_me), not demo | Google Gemini 3.1 Flash-Lite, then Claude Haiku as backup | column headings, up to 5 example rows (digit runs, emails, PAN hidden; name and address columns as "[name]" / "[address]" by a heading-word rule), simple counts | 20 a gym a day, 1000 all gyms (D1) | counts only |
-| 6 | /api/help (deploy/panel/help.js) | ANYONE: members, owners, desk, and strangers with no key | Claude Haiku 5.5, key CLAUDE_HELP_KEY | the person's message as typed (nothing hidden), app, screen name, app version, all help articles | 20 messages an address or install a day, 1000 all a day (feedback table); $80 a month for all help answers; credits when charging is on | question and answer kept in D1 feedback (notice: kept) |
+| 6 | /api/help (deploy/panel/help.js) | ANYONE: members, owners, desk, and strangers with no key | Claude Haiku 5.5, key CLAUDE_HELP_KEY | the person's message as typed (nothing hidden), app, screen name, app version, all help articles | Saving (F553, R-1225, 23 Dec 2026): 100 messages an address a day; from 800 in all, the first 3 of each address; 1000 all a day (feedback table). AI answers that no gym pays: 5 an install, 60 an address, 300 all a day, then the help pages. A "Delete our gym" request: 3 an address a day, never sent to the AI. $80 a month for all help answers; the gym's credits pay when a gym key is sent (charging is on) | question and answer kept in D1 feedback (notice: kept) |
 | 7 | /api/gym-page/chat (deploy/panel/pageChat.js) | anyone on a gym's web page | Claude Haiku 5.5 | the visitor's questions so far (nothing hidden), the gym's page facts | 30 an address a day (fails OPEN if D1 errs), 3 a visitor and 30 a gym a day in the gym server | chat saved in the gym's Enquiries. **Switched off** (PAGE_AI off) |
 | 8 | /api/feedback/voice (deploy/panel/voice.js) | anyone with the member app | Groq Whisper | the recording | 20 an install, 60 an address, 1000 all a day | counts only |
 | 9 | HQ /api/english/rewrite (deploy/hq/english.js) | MettleUp HQ (the owner) only, behind HQ sign-in | Google Gemini (billed project only, probe checks) | one person's help question, the earlier AI answer and team reply, the team's draft (nothing hidden) | none (HQ only); monthly count in KV | audit line in HQ log |
@@ -109,8 +109,8 @@ counts is not in the privacy notice. Needs his words first (section 4); the $80 
 **F14 (S4). Gym page chat's address limit lets questions through when its table fails.** The gym server's own 3-a-visitor
 and 30-a-gym limits still hold, and the chat is off. Written down, not changed.
 
-**F15 (S3, known A-41/C-61). How many credits a task costs is sent by the browser;** credit charging is off
-(AI_CREDITS_CHARGE). Must be fixed before charging is switched on; not tonight.
+**F15 (S3, known A-41/C-61). How many credits a task costs is sent by the browser;** credit charging is ON
+(AI_CREDITS_CHARGE, deploy/panel/wrangler.jsonc:115; corrected 23 Dec 2026, this line said "off"). Not fixed that night.
 
 **F16 (S3, known A-14/D-60). AI credit and price rules are typed by hand in several places, and AI spend is counted in
 some places only** (help in rupees, assist in dollars, English in KV). Not tonight.
@@ -139,3 +139,13 @@ word change (Q3), and the Help no-sign-in limit (F13, needs his words).
 - Help with no sign-in (F13), if he wants a per-visitor limit: privacy notice line "To stop misuse, we count AI answers
   per network address for one day, then delete the count." Then build it on the install id plus address, outside the
   import's daily total.
+
+## 5. Later changes
+
+- R-1112 (20 Dec 2026, owner words rule): the member coach's rules (apps/mobile/src/ai/system.ts) and the cloud
+  finish-note prompt (apps/mobile/src/tracker/services/coachNote.ts cloudSystem) each gain one words line: say
+  "previous workout", never "last time" or "last workout"; never call the workout "today's". No data, tool or model
+  change; what the AI sees and sends is the same.
+- R-1112 (23 Dec 2026): two suggested prompts now say "Next workout" and "What should I lift next?". The offline coach
+  (localCoach.ts isTodaysWorkout) also takes the exact text "next workout", so that button still opens the plan. The
+  coach is switched off, so no member sees this yet.

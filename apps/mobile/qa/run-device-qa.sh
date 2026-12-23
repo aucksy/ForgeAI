@@ -2919,8 +2919,9 @@ part_u1023() {
     # "Opening WhatsApp…" first, Back to the Gym tab door, the Gym part shown all at once, the restore screen's phone
     # button. Same shop gym; its own fresh install. Pictures uat-1a-*.png (copied below into uat-release).
     # Its own made-up phone number for each try: the live server allows one number only a few tries a day, and a
-    # fixed number shared by every run went red (run 50473860743). 9000 + 6 digits from the clock (unique each day).
-    local p1a; p1a=$(printf '9000%06d' $(( $(date +%s) % 1000000 )))
+    # fixed number shared by every run went red (run 50473860743). F551: 98765001 + 2 digits from the clock = the robots' list (deploy/panel/robotPhones.mjs), which
+    # the WhatsApp alarm leaves out: this flow starts a real try on the live server and never sends the message.
+    local p1a; p1a=$(printf '98765001%02d' $(( $(date +%s) % 100 )))
     log "uat1a phone number: $p1a"
     uat_flow uat1a uat-1a-signup.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" || rc=1
     { find "$OUT" -path "$OUT/uat-release" -prune -o -name "uat-1a-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "uat-1a-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
@@ -2953,9 +2954,10 @@ part_u1131() {
   local rc=0 ps pk
   mkdir -p "$OUT/uat-release"
   if qa_gym shop; then
-    # Their own made-up numbers for each try, as uat1a's (part u1023): the live server takes one number a few times a day.
-    ps=$(printf '9000%06d' $(( ($(date +%s) + 300000) % 1000000 )))
-    pk=$(printf '9000%06d' $(( ($(date +%s) + 600000) % 1000000 )))
+    # Their own made-up numbers for each try, as uat1a's (part u1023), from the robots' list too (F551): the live server takes
+    # one number a few times a day, and the WhatsApp alarm does not count this list. 33 and 66 keep the three apart.
+    ps=$(printf '98765001%02d' $(( ($(date +%s) + 33) % 100 )))
+    pk=$(printf '98765001%02d' $(( ($(date +%s) + 66) % 100 )))
     log "u1131 phone numbers: $ps $pk"
     uat_flow uatr1131p uat-join-start-play.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e PS="$ps" || rc=1
     uat_flow uatr1131k uat-join-start-killed.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e PK="$pk" || rc=1
@@ -3012,27 +3014,27 @@ part_u1135() {
 
 # R-1134 (verify-tap-answers, tasks 2.2 and 2.8; F580): pictures from the tap on "Join and verify with WhatsApp" until the
 # member is back from WhatsApp, then one try whose internet goes off during the wait. One new phone, four calls of one flow
-# (STEP). JUDGE=0 until the new button is built (task 1.4), then 1. Runs alone with only=u580. Pictures rel-r1134-*.png.
+# (STEP). JUDGE=1: right after the tap the button must still be there and answer. Runs alone with only=u580. Pictures rel-r1134-*.png.
 part_u580() {
   local rc=0 p1a
   mkdir -p "$OUT/uat-release"
   if qa_gym shop; then
     # Its own made-up number for each try, as uat1a's (part u1023): the live server takes one number a few times a day.
-    p1a=$(printf '9000%06d' $(( ($(date +%s) + 450000) % 1000000 )))
+    p1a=$(printf '98765001%02d' $(( ($(date +%s) + 50) % 100 )))
     log "u580 phone number: $p1a"
-    if uat_flow uatf580a uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=0 -e STEP=main \
-      && uat_flow uatf580b uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=0 -e STEP=tap; then
+    if uat_flow uatf580a uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=1 -e STEP=main \
+      && uat_flow uatf580b uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=1 -e STEP=tap; then
       # At once, no sleep: the app waits only 15 s before it asks the server.
       adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 || true
       adb shell svc wifi disable >/dev/null 2>&1 || true
       adb shell svc data disable >/dev/null 2>&1 || true
-      uat_flow uatf580c uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=0 -e STEP=offline || rc=1
+      uat_flow uatf580c uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=1 -e STEP=offline || rc=1
       # Back on, also when the call above failed: the next part needs the internet.
       adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 || true
       adb shell svc wifi enable >/dev/null 2>&1 || true
       adb shell svc data enable >/dev/null 2>&1 || true
       sleep 5
-      uat_flow uatf580d uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=0 -e STEP=online || rc=1
+      uat_flow uatf580d uat-verify-tap-answers.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e P1A="$p1a" -e JUDGE=1 -e STEP=online || rc=1
     else
       rc=1
     fi

@@ -12,6 +12,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
+import { expectJoinerGone, expectJoinerHeld } from './joinerGone.mjs';
 import { see } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
@@ -84,6 +85,9 @@ async function servePage(page, { ticket = null, info = null } = {}) {
   }, GYM);
   return { sent, tickets };
 }
+
+/** R-1226: Rahul Sharma from the app, as the page could still hold him. */
+const RAHUL = ['Rahul', 'Sharma', '9820012345', '98200 12345', APP_PROOF];
 
 const APP_TICKET = { ok: true, phone: '9820012345', proof: APP_PROOF, expiresAt: Date.now() + 19 * 60000, adult: true, firstName: 'Rahul', lastName: 'Sharma' };
 
@@ -186,6 +190,11 @@ test.describe('R-950 join page, phone', () => {
     await expect(page.locator('#done-app')).toHaveAttribute('href', 'mettleup://joined');
     await see(page.locator('#done-app'));
     expect(sent).toHaveLength(1);
+    // R-1226 (F555): nothing of the person is left, and the way back stays, also after a reload.
+    await expectJoinerGone(page, RAHUL);
+    await page.reload();
+    await see(page.locator('#done-app'));
+    await expectJoinerGone(page, RAHUL);
     // Hindi: the same button in Hindi.
     await page.locator('#lang').click();
     await expect(page.locator('#done-app')).toHaveText('MettleUp पर वापस जाएँ');
@@ -313,8 +322,11 @@ test.describe('R-950 join page, phone', () => {
     await expect(page.locator('#rules')).toHaveText('भेजकर आप Shakti Gym के नियम मानते हैं।');
     await page.locator('#lang').click();
     await page.locator('#health').check();
+    await expectJoinerHeld(page, RAHUL);
     await page.locator('#send').click();
     await see(page.locator('#done'));
+    // R-1226 (F555): the photo, the name and the number are gone from this phone.
+    await expectJoinerGone(page, RAHUL);
     // Only a small JPEG goes (the Worker refuses anything else); the address never carried it.
     expect(sent[0].photo).toMatch(/^\/9j\/[A-Za-z0-9+/]+={0,2}$/);
     expect(sent[0].photo.length).toBeLessThan(60000);

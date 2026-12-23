@@ -8,8 +8,9 @@ import { askDeskFromTab } from '@/onboarding/gymFirstApi';
 
 import { keepLooseProof, looseProof, qaFindAnswer } from './findGymApi';
 import type { AskDeskAnswer } from './frontDesk';
-import { apiClaimPhone, apiNotOnList } from './gymApi';
+import { apiClaimPhone, apiMembership, apiNotOnList } from './gymApi';
 import { useGymShop } from './gymStore';
+import { afterMembershipRead } from './verifyMembership';
 
 /**
  * Adults only (findNoneShows). Null = this phone left that gym meanwhile. With no live proof nothing is sent: the gym
@@ -39,7 +40,12 @@ export async function askDeskAfterFind(): Promise<AskDeskAnswer | null> {
 
 /** The desk added her number a moment ago: link it. The proof stays only when it may still be unused. */
 async function linkNow(key: string, proof: string, here: () => boolean): Promise<AskDeskAnswer | null> {
-  const outcome = verifyOutcome(await apiClaimPhone(key, proof));
+  let outcome = verifyOutcome(await apiClaimPhone(key, proof));
+  if (outcome === 'checkMembership' && here()) {
+    // No answer: the link may have landed. Read the membership once, as gymFirstApi onProof does.
+    const m = await apiMembership(key);
+    if (afterMembershipRead(m.ok ? m.data : null) === 'found') outcome = 'found';
+  }
   if ((outcome === 'found' || outcome === 'error') && looseProof()?.proof === proof) keepLooseProof(proof, null);
   if (!here()) return null;
   if (outcome === 'found') return { ok: true, linked: true };

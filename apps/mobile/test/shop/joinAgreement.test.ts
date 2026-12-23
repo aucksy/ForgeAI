@@ -112,7 +112,7 @@ describe('D7: the 18+ / terms tick at Google sign-in', () => {
     const quiet = read('onboarding/components/JoinQuiet.tsx');
     expect(quiet).toContain("const terms = useTermsAgreement('join');");
     const joinTap = quiet.slice(quiet.indexOf('const join = async'), quiet.indexOf("if (face === 'loading')"));
-    const asked = joinTap.indexOf('const tickWords = await terms.check();');
+    const asked = joinTap.indexOf('const asked = await tapQuestions(() => closed.current, [() => terms.check(), ');
     expect(asked).toBeGreaterThan(0);
     expect(joinTap.indexOf('await verified.onJoin(')).toBeGreaterThan(asked);
     expect(joinTap.indexOf('await startJoinVerify(')).toBeGreaterThan(asked);
