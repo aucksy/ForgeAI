@@ -62,15 +62,7 @@ Finding: FN-L4-server-panel-worker-01
 **Your decision:** Yes. My view: mark test gyms when they are made, because a name is never a safe way to pick what to delete. Option 1: mark test gyms and delete only those. Option 2: as a quick stop-gap, refuse new gym names starting with "QA ".
 Finding: FN-A5-server-database-3-1-01
 
-### Whoever gets an owner's old mobile number can take over the gym
-
-**How bad:** Serious. Privacy and trust: a stranger can sign in as the owner and see every member and payment.
-**What you would see:** Forgot PIN sets a new PIN for every owner or staff login with the mobile number a WhatsApp code was sent to. A person's sign-in number can never be changed, so an owner who moves to a new number keeps the old one on file. Indian phone companies give unused numbers to new customers after a few months. The new holder can ask for a Forgot PIN code, set a PIN and sign in as the owner, with every member's name, phone and payments.
-**Who it hurts and how often:** Owners and staff who change their mobile number. Rare: only after the old number is given to someone new. When it happens, the whole gym is open to a stranger.
-**Proof:** Found by reading the code. With an owner's old number on a new SIM, tap Forgot PIN, enter the WhatsApp code, set a PIN, and the owner's gym opens.
-**Fix:** Let people change their sign-in number, and ask for a second check on Forgot PIN for a login nobody has used for months. Size: medium.
-**Your decision:** Yes. My view: do both, because changing the number alone does not help an owner who forgets to. Option 1: both changes. Option 2: only let people change their number, and remind owners to do it.
-Finding: FN-B-time-server-database-2-03
+### Kept in the private list.
 
 ### A workout in progress can be lost silently when the app reopens
 
@@ -252,15 +244,7 @@ Finding: FN-L4-panel-forms-01
 **Your decision:** Yes. My view: delete the server copy when the shop is turned off, because the privacy notice promises deletion when a gym leaves. Option 1: delete it, after a clear warning on screen. Option 2: keep it, tell the owner it stays, and add a delete button.
 Finding: FN-L4-panel-screens-2-01
 
-### Under a hundred open gym panels can use up everyone's daily limit
-
-**How bad:** Serious. Trust: when the limit is hit, every gym panel and member app stops answering until the day resets.
-**What you would see:** While the gym panel is on screen, its Needs you check asks the server once a minute, and its other lists every five minutes. A desk that keeps the panel open for a 16-hour day makes over a thousand requests. The free Cloudflare plan allows 100,000 a day for all gyms together. So about 80 to 90 such desks fill it, and then every gym and member is locked out for the rest of the day.
-**Who it hurts and how often:** All gyms and members, every day once about 80 desks keep the panel open. Not today at the current number of gyms.
-**Proof:** Found by reading the code. Keep one gym panel open for a full day and count its requests in the Cloudflare dashboard: it passes a thousand.
-**Fix:** Slow the minute check or have the server push alerts to the panel, and decide when to move to a paid plan before growth reaches the limit. Size: medium.
-**Your decision:** Yes. My view: slow the check now (cheap) and set a point, say 50 active gyms, to move to the paid Cloudflare plan. Option 1: slow the check and plan the paid move. Option 2: move to the paid plan now and leave the check as it is.
-Finding: FN-L8-panel-logic-2-01
+### Kept in the private list.
 
 ### Owner's screen says support needs permission, but MettleUp can look alone
 
@@ -282,15 +266,7 @@ Finding: FN-A5-server-database-1-3-01
 **Your decision:** No.
 Finding: FN-B-truth-panel-logic-1-b-01; also FN-B-truth-panel-assistant-b-02
 
-### Help's "Your questions" shows one person's questions to the next person
-
-**How bad:** Serious. Privacy: staff, or even another gym, can read the owner's questions and MettleUp's replies.
-**What you would see:** In Help, the "Your questions" list keeps every question, the AI's answers and MettleUp's replies on that computer, not per person or per gym. Signing out does not clear it. On a shared desk computer, staff see what the owner asked. The owner's "delete our gym" request, with the gym's name, code and phone, shows in the same list. A different gym signing in on that computer sees it too.
-**Who it hurts and how often:** Owners and staff who share a computer, every time two people use the same browser.
-**Proof:** Found by reading the code. Sign in as the owner, send a Help question, sign out, sign in as a staff member on the same computer, and open Help: the owner's question is there.
-**Fix:** Keep the list per gym and per person, and hide it at sign-out. Size: small.
-**Your decision:** No.
-Finding: FN-A5-panel-logic-1-3-03
+### Kept in the private list.
 
 ### Owners can add a door machine, but it never comes online
 
@@ -682,25 +658,9 @@ Finding: FN-L14-panel-shop-01
 **Your decision:** Yes. My view: add the weekly copy; owners expect photos to be safe, and a second store costs little. Option 1: add a weekly copy of stored files. Option 2: tell owners on screen that photos are not backed up.
 Finding: FN-L14-server-database-2-03
 
-### A new gym with the same mobile gets another 3-month free trial
+### Kept in the private list.
 
-**How bad:** Serious. Money: an owner can use Pro free for as long as he likes.
-**What you would see:** Create my gym gives every new gym 3 free months unless a WhatsApp-checked number comes with it. The WhatsApp number check is switched off, and the admin app then makes the gym without it. So an owner whose trial ended can make a fresh gym with the same number, import his members again, and use Pro free for 3 more months. He can repeat this, up to 5 gyms an hour from one internet connection.
-**Who it hurts and how often:** MettleUp, in lost plan money, every time an owner does this on purpose. Whether the WhatsApp check is still off live was not re-read; if it was turned on since, the gap is closed for now.
-**Proof:** Found by reading the code. Make a test gym with one mobile number, then make a second gym with the same number: the second also gets 3 free months.
-**Fix:** Give the free months only to a number that has never owned a gym or had a trial, even without the WhatsApp check. Size: small.
-**Your decision:** Yes. My view: one free trial per mobile number, always; it is simple to explain and stops the loop. Option 1: one trial per number, whatever the WhatsApp check says. Option 2: turn the WhatsApp check on and rely on it alone.
-Finding: FN-L19-panel-auth-data-01
-
-### Stranger typing a member's mobile at joining gets that member's gym messages
-
-**How bad:** Serious. Privacy: a member's gym messages can reach a stranger.
-**What you would see:** When someone joins a gym in the member app, MettleUp keeps whatever mobile number comes with the join, unchecked. The admin app then trusts that number. In App members, the stranger opens the real member's page, and a message sent to that member or a group, from Messages or the AI Assistant, also arrives in the stranger's app. The real member is marked as already on the app, so the WhatsApp list leaves them out.
-**Who it hurts and how often:** Members and owners, only when someone does it on purpose. Today's member app sends no number at joining, so it needs someone who knows the gym code and contacts MettleUp's server directly, outside the app.
-**Proof:** Found by reading the code. Join a test gym from outside the app with a member's mobile number, then send that member a message from Messages: it shows in the stranger's app.
-**Fix:** Match app members to the member list only by the number the desk confirmed at check-in, and stop keeping a number at joining. Size: small.
-**Your decision:** No.
-Finding: FN-L19-panel-shop-01
+### Kept in the private list.
 
 ### HQ cannot erase one member; its step relies on read-only access
 
@@ -732,15 +692,7 @@ Finding: FN-L4-panel-auth-data-01
 **Your decision:** No.
 Finding: FN-L4-panel-auth-data-02
 
-### Old browser copy of every member stays after sign out
-
-**How bad:** Serious. Privacy: a full member list stays behind on a shared desk computer, against the privacy notice.
-**What you would see:** A gym first kept in one browser is then put online. The browser's own copy of the gym, with every member, mobile, plan, payment and check-in, is moved aside under a dated name and never deleted. Signing out clears the online copy but not this one. The privacy notice says signing a device out deletes the copy the admin app keeps on it.
-**Who it hurts and how often:** Members of every gym that started in one browser and then went online. On a shared front-desk computer the list stays after the staff member or the gym has gone.
-**Proof:** Found by reading the code. Put a browser-only test gym online, sign out, then look in the browser's saved data: the full member list is still there.
-**Fix:** Delete the old browser copy once the upload is confirmed, or at the latest on sign out, and say so on screen. Size: small.
-**Your decision:** No.
-Finding: FN-L4-panel-auth-data-03
+### Kept in the private list.
 
 ### Member-list import can send real names and health notes to Google's AI
 
@@ -982,15 +934,7 @@ Finding: FN-L5-server-panel-worker-01
 **Your decision:** Yes. My view: add the same-day warning now, and move to the paid plan when the first paying gyms are live. Option 1: same-day warning at 60%. Option 2: move to the paid plan now.
 Finding: FN-L8-hq-app-01
 
-### One member account can fill the whole shared database
-
-**How bad:** Serious. Trust: one broken or misused phone could stop every gym's desk from saving.
-**What you would see:** Anyone who signs in with Google gets a workout copy on our server. It is capped only by count (30,000 items) and by size per item (32 KB). Together that is close to 1 GB for one account, while the whole free database is 500 MB and is shared by every gym. Nothing limits the total size per member or how fast one account can write. If one account fills the database, desks in every gym stop saving.
-**Who it hurts and how often:** Every gym, through any one member account. It needs a damaged or misused phone; a normal member never comes close.
-**Proof:** Found by reading the code. The server checks only the item count and the size of each item, never the total for one account.
-**Fix:** Add a total size cap per member copy (a few MB is years of real training) and a write speed limit on the server. Size: small.
-**Your decision:** No.
-Finding: FN-L8-phone-cloud-backup-ai-01
+### Kept in the private list.
 
 ### Very long workouts are silently left out of the backup
 
@@ -1032,15 +976,7 @@ Finding: FN-A8-panel-logic-1-4-07
 **Your decision:** No.
 Finding: FN-B-truth-server-panel-worker-b-02
 
-### A new branch gets the first branch's paid plan for free
-
-**How bad:** Serious. Money: MettleUp loses the fee for every branch added after a gym has paid.
-**What you would see:** An owner who has paid MettleUp for a year adds a second branch. The new branch gets the same plan and the same paid-until date, so it is paid for the year without paying anything. A founding gym (Pro for life, meant for one branch) gets Pro for life on every new branch, and each of those branches also uses up one of the 25 founding places. The add-branch sheet only talks about the free trial.
-**Who it hurts and how often:** MettleUp, every time a paid or founding gym adds a branch. HQ can correct a branch's plan by hand once someone notices.
-**Proof:** Found by reading the code. In a test gym on a paid yearly plan, add a branch, then look at that branch's plan in HQ: it shows the same plan and paid-until date.
-**Fix:** Give a new branch only the trial dates, its own unpaid plan after that, and keep the founding offer to the first branch. Size: medium.
-**Your decision:** Yes. My view: new branches share only the trial, then pay their own price; founding stays one branch, one place. Option 1: that change. Option 2: let founding gyms keep Pro for life on all branches, but stop them using up extra founding places.
-Finding: FN-L5-panel-pay-machines-01
+### Kept in the private list.
 
 ### Extra branches are asked full price; the website promises half
 
@@ -1232,15 +1168,7 @@ Finding: FN-L14-panel-assistant-04
 **Your decision:** No.
 Finding: FN-L14-server-database-3-01
 
-### Gym paying for Starter while on Pro stays on Pro for ever
-
-**How bad:** Serious. Money: the gym gets Pro at the Starter price, and its screen shows a wrong date.
-**What you would see:** A gym on Pro, or in its free trial, pays for Starter and HQ confirms the payment by hand. The gym is told Starter starts the day Pro ends. That day comes and goes, and the gym is still on Pro. Its admin app keeps showing a Starter start date that has already passed. The switch is only made by the nightly billing run, and that run only works when online buying is switched on. Online buying is switched off today.
-**Who it hurts and how often:** MettleUp, which loses the Pro price, and owners, who see a date that makes no sense. Every Starter payment HQ confirms for a gym still on Pro or trial.
-**Proof:** Found by reading the code. Confirm a Starter payment in HQ for a test gym on its trial, wait past the trial's last day, and the gym is still on Pro.
-**Fix:** Make the planned plan switch run every night on its own, whether online buying is on or off. Size: small.
-**Your decision:** Yes. My view: fix it, and move any gym already caught to Starter only after telling its owner; a silent drop of Pro features looks like a fault. Option 1: move caught gyms to Starter with a short message first. Option 2: let caught gyms keep Pro until their Starter time runs out.
-Finding: FN-L14-server-hq-gate-workers-01
+### Kept in the private list.
 
 ### Deleting a gym keeps its payment keys and payment records
 
@@ -1252,25 +1180,9 @@ Finding: FN-L14-server-hq-gate-workers-01
 **Your decision:** No.
 Finding: FN-L14-server-panel-worker-01
 
-### Desk staff can make any member free for ever with one tick
+### Kept in the private list.
 
-**How bad:** Serious. Money: a desk person can give free gym time with no owner approval and no alert.
-**What you would see:** On the add or edit member form, a desk login can tick "Comes with a pass" and type any company name. That member then never shows as expired. They drop off the renewal list and the expiring numbers, and the entry machine lets them in with no end date. The owner only finds out by reading the Pass visits page and spotting a company that pays nothing.
-**Who it hurts and how often:** Owners whose desk staff cheat, whenever a desk person chooses to. The server already refuses a desk discount above 10%, but it does not check this tick.
-**Proof:** Found by reading the code. Sign in with a desk login, edit a lapsed member, tick "Comes with a pass", type any name and save: the member turns active with no end date.
-**Fix:** Show the pass tick only to the owner, and have the server refuse it from a desk login. Size: small.
-**Your decision:** Yes. My view: owner-only; a pass member is a money choice, and the desk rarely needs it. Option 1: only the owner can tick it. Option 2: the desk can tick it, but it waits for the owner's okay.
-Finding: FN-L19-panel-forms-01
-
-### Strangers can lock owners out, and new gym sign-ups get refused
-
-**How bad:** Serious. Trust: a real owner can be locked out of sign-in, and new gyms can be turned away.
-**What you would see:** Both apps reach the gym server through MettleUp's own address, so a block on the server's usual address in India cannot stop them. But because of this, the gym server sees every person as the same sender. Anyone who knows an owner's or desk person's mobile number can type 5 wrong PINs and lock that person out for 15 minutes, again and again. And once 5 new gyms sign up in any one hour, every further new gym that hour is told the system is busy.
-**Who it hurts and how often:** Owners and desk staff signing in, and new gyms signing up. The lock-out happens only if someone does it on purpose. The sign-up refusal happens whenever more than 5 gyms sign up in one hour.
-**Proof:** Found by reading the code; the shared address was not tried live. Type 5 wrong PINs for a test owner's number from one phone, then sign in with the right PIN from another phone: it is refused.
-**Fix:** Have MettleUp's own server pass each person's real address to the gym server, so limits count each person on their own. Size: medium.
-**Your decision:** No.
-Finding: FN-L3-server-panel-worker-01
+### Kept in the private list.
 
 ### People who only enquired can never be erased from a gym's list
 
@@ -1322,15 +1234,7 @@ Finding: FN-L5-server-database-3-02
 **Your decision:** No.
 Finding: FN-L8-panel-auth-data-03
 
-### Member photos can fill the free database every gym shares
-
-**How bad:** Serious. Data and money: once the database is full, saving members and payments can stop for every gym at once.
-**What you would see:** Each photo taken on Add member is saved, up to 100 KB, inside the same database that holds every gym's members and receipts. No gym has a photo limit, and photos of deleted members are never cleared. About 8,000 photos across all gyms would fill the free 500 MB on their own. Every screen that shows faces also pulls photos through that database, using up the free download allowance.
-**Who it hurts and how often:** All gyms, owners and desk staff. It grows with every photo and becomes a risk once many gyms use photos.
-**Proof:** Found by reading the code. Delete a member who has a photo: the photo stays stored, and nothing caps how many photos one gym keeps.
-**Fix:** Show photo space in HQ, set a per-gym photo limit, clear photos of removed members, and plan a move to separate file storage before the limit. Size: medium.
-**Your decision:** Yes. My view: move photos to separate file storage soon; it costs little and removes the risk to every gym. Option 1: move photos out now. Option 2: add the limit and clean-up now, and move photos later.
-Finding: FN-L8-panel-forms-01
+### Kept in the private list.
 
 ### Google Play listing draft offers a Google Drive backup that is gone
 
@@ -1362,15 +1266,7 @@ Finding: FN-A5-panel-logic-2-1-01
 **Your decision:** No.
 Finding: FN-B-truth-panel-logic-2-a-01
 
-### Any free Google account can store about 1 GB with us
-
-**How bad:** Serious. Money and data: a few fake accounts could fill the database every gym shares.
-**What you would see:** Anyone can sign in with Google, gym member or not. The saved copy of workouts lets each account store up to 30,000 pieces of up to 32 KB each, about 1 GB, at 200 pieces at a time with no daily limit. A real member's copy is a few MB. A few throwaway Google accounts and a small program could fill the shared database or run up the storage bill.
-**Who it hurts and how often:** All gyms, whose saving would stop if the database filled, and MettleUp, which pays. Only if someone abuses it.
-**Proof:** Found by reading the code. The server accepts any signed-in Google account and allows 30,000 pieces of 32 KB each, with no daily limit.
-**Fix:** Lower the per-account size to what a heavy real member uses, add a daily limit, and alert MettleUp when one account grows fast. Size: small.
-**Your decision:** No.
-Finding: FN-L19-phone-cloud-backup-ai-01
+### Kept in the private list.
 
 ### Privacy notice skips the join-online form and gym web page
 
@@ -1382,15 +1278,7 @@ Finding: FN-L19-phone-cloud-backup-ai-01
 **Your decision:** Yes. My view: add the part now, before these forms reach more gyms; it is a small change that closes a legal gap. Option 1: add it now. Option 2: pause the web page chat until the notice is updated.
 Finding: FN-L4-server-database-3-02
 
-### Test payment would give a real gym a real paid plan
-
-**How bad:** Serious. Money: any owner could get a year of Pro with a test card.
-**What you would see:** Buying a MettleUp plan online works only with the payment company's test keys today. But a test payment is treated as real money. The gym's paid-until date moves on, the plan changes, and a numbered MettleUp receipt is made. The billing screen and receipt never say test mode. The switch that opens Pay online is one switch for all gyms, so opening it to try with the test gym opens it for every gym.
-**Who it hurts and how often:** MettleUp, only if Pay online is switched on while payments are still in test mode. Both are switched off today.
-**Proof:** Found by reading the code. With Pay online switched on in test mode, pay with a test card on any gym: it gets paid time and a numbered receipt.
-**Fix:** Mark test payments as test, with no paid time and no numbered receipt, or open Pay online one gym at a time for testing. Size: medium.
-**Your decision:** Yes. My view: open Pay online one gym at a time; it lets you test with the test gym and later roll out gym by gym. Option 1: per-gym opening. Option 2: test payments give no paid time and no receipt number.
-Finding: FN-L5-server-database-3-01
+### Kept in the private list.
 
 ### Nightly backup will stop working once the data grows big
 
@@ -1402,25 +1290,9 @@ Finding: FN-L5-server-database-3-01
 **Your decision:** No.
 Finding: FN-L7-server-database-2-03
 
-### Anyone can start demo gyms and upload photos without limit
+### Kept in the private list.
 
-**How bad:** Serious. Money and data: one person could fill the shared storage every real gym uses.
-**What you would see:** Starting a demo gym needs no sign-in. Up to 300 new demo gyms an hour are allowed across all of MettleUp, each with a ready-made shop. Each gym can hold 50 upload passes at once, and one pass lets in any number of 3 MB photos for 15 minutes. Nothing limits how much one gym stores in total. Demo gyms are never cleared unless their name starts with "QA ".
-**Who it hurts and how often:** All gyms, whose saving would stop if storage filled, and MettleUp, which pays. Only if someone abuses it.
-**Proof:** Found by reading the code. Start a demo gym with no sign-in and upload photos again and again with one pass: nothing stops it.
-**Fix:** Allow one file per upload pass, cap space per gym, slow demo starts per visitor, and clear untouched demo gyms each night. Size: medium.
-**Your decision:** Yes. My view: clear demo gyms left untouched for 7 days; real prospects decide within a week. Option 1: clear after 7 days. Option 2: clear after 30 days.
-Finding: FN-L8-panel-shop-02
-
-### One gym can fill the shared database with no size limit
-
-**How bad:** Serious. Data: if one gym fills the database, every desk stops saving.
-**What you would see:** Each save of gym records can carry up to 1,000 records of up to 20 KB each, about 20 MB at once. Nothing limits how often a gym saves or how much one gym keeps in total. Removed records also stay on the server. Any owner login can do this, including the one a demo gym gets with no sign-up. A broken device or a misuser could fill the free 500 MB database every gym shares.
-**Who it hurts and how often:** Every gym, once one gym, device or person misuses it.
-**Proof:** Found by reading the code. The server accepts 1,000 records of 20 KB per save, with no limit per minute and no total per gym.
-**Fix:** Give each gym a size budget and a limit on saves per minute, and warn MettleUp as a gym nears its budget. Size: medium.
-**Your decision:** No.
-Finding: FN-L8-server-database-1-01
+### Kept in the private list.
 
 ### Website promises staff cannot see member lists, but emergencies can
 
@@ -1891,7 +1763,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - On the Body page, your own entries can be tapped to fix or delete but look exactly like the trainer's entries, which cannot (Medium, small fix, FN-L9-phone-screens-1-01)
 - Undo for a deleted set in a live workout is hidden from screen readers and vanishes after 4 seconds (Medium, small fix, FN-L9-phone-screens-2-01)
 - A screen reader user cannot move through the points on an exercise chart (Medium, medium fix, FN-L9-phone-tracker-components-1-01)
-- Once MettleUp Plus is switched on, a gym owner, trainer or desk person found by phone number keeps every paid feature free for ever, even after leaving the gym (Medium, medium fix, FN-L5-phone-onboarding-db-01)
 - The backlog still says workouts never go to our server, but a copy does (Medium, small fix, FN-A3-inbox-2-05)
 - The member app counts nothing about use, so backup, restore, account and help decisions are made blind (Medium, medium fix, FN-B-run-phone-components-2-a-05)
 - A set ticked from the notification with the app closed can go unsaved with no word (Medium, small fix, FN-B-alerts-phone-native-b-01)
@@ -2255,14 +2126,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - No workout screen part in this group is ever run by a quick test; tests only look for words in its code (Medium, large fix, FN-L16-phone-tracker-components-1-05)
 - Changing how an exercise's weight is counted can fail to be kept without a word (Medium, small fix, FN-L16-phone-tracker-data-02)
 - When the rest card or the workout-in-progress card fails to show, nothing records why (Medium, small fix, FN-L16-phone-tracker-services-2-02)
-- When the coach comes back, words a trainer types into a gym plan could steer it into deleting a member's workouts (Medium, medium fix, FN-L19-phone-cloud-backup-ai-02)
-- One outsider can use up the day's spoken messages for every member, and get free voice-to-text (Medium, small fix, FN-L19-phone-components-2-01)
-- Whether a member has paid for MettleUp Plus is known only to the phone, so a changed phone or a blocked Google Play keeps Plus open (Medium, large fix, FN-L19-phone-lib-core-01)
-- One person can stop every member from speaking a help message for the rest of the day (Medium, medium fix, FN-L19-phone-lib-core-02)
-- A member can top the gym leaderboard with workouts typed in after the fact or imported from another app (Medium, medium fix, FN-L19-phone-screens-1-01)
-- Words a member types in the app are shown to everyone in the gym, and the owner cannot take them down (Medium, medium fix, FN-L19-phone-tracker-data-01)
-- A member can top the gym's kg board with made-up sets (Medium, small fix, FN-L19-phone-tracker-engine-01)
-- The phone app reads Hevy and Strong export files with a spreadsheet library that has two known serious flaws (Medium, small fix, FN-L3-phone-tracker-components-1-01)
 - Erase all data says it worked even when progress photos or the profile photo could not be deleted (Medium, small fix, FN-L4-phone-components-2-03)
 - The 'Your workouts are only on this phone' card is not true for gym members or phones with Android backup on (Medium, small fix, FN-L4-phone-lib-core-01)
 - The Health Connect page says only workouts logged in MettleUp are sent, but imported workouts are sent too (Medium, small fix, FN-L4-phone-native-01)
@@ -2298,14 +2161,11 @@ One line each: what you would see, how bad, fix size, finding id.
 - Tapping Not now a second time on a muscle tip stops it for good without saying so on screen (Medium, small fix, FN-L9-phone-tracker-components-1-05)
 - A screen reader says nothing about the share picture before it is shared (Medium, small fix, FN-L9-phone-tracker-lib-01)
 - Closing the Update routine question loses the change for good (Medium, small fix, FN-L9-phone-tracker-services-2-01)
-- A script with no phone number can use up the day's demo requests, so real gym owners are turned away (Medium, small fix, FN-L19-phone-shop-1-01)
 - The backlog calls a location check at the QR scan worth building, but nothing of it exists (Medium, medium fix, FN-A3-inbox-4-01)
 - A member who turns off 'Reminders from my gym' still looks reached to the owner (Medium, medium fix, FN-B-alerts-phone-native-a-03)
 - A crash that comes back after a fix, or spreads to many phones, raises no new alert (Medium, small fix, FN-B-run-phone-lib-core-a-05)
 - Find my gym is tested only with a made-up answer, never with the WhatsApp step (Medium, medium fix, FN-A8-phone-shop-2-3-06)
 - Four older What's new lines describe things the app has since removed or changed (Medium, small fix, FN-A3-whats-new-phone-03)
-- Each member who shares with trainers keeps up to a year of workouts in the shared free database, with no total budget (Medium, medium fix, FN-L8-phone-shop-2-01)
-- Workout reports of up to 3 MB each are stored in the shared database with no total cap per gym (Medium, medium fix, FN-L8-phone-shop-2-02)
 - When the AI-written finish note fails, no note is kept of why (Small, small fix, FN-B-run-phone-tracker-services-1-a-03)
 - Backlog says "Steps and water each day" is live, but only steps exist (Small, small fix, FN-A3-inbox-1-14)
 - Gym sync sign-in has no way back for a forgotten password (Small, small fix, FN-L14-phone-components-2-02)
@@ -2613,18 +2473,7 @@ One line each: what you would see, how bad, fix size, finding id.
 - 'Save as routine' can fail with a message but leaves no record of why (Small, small fix, FN-L16-phone-tracker-lib-04)
 - Several reads quietly fall back to a default with no log, so wrong numbers would have no trace (Small, small fix, FN-L16-phone-tracker-services-1-04)
 - Four phone parts behind live screens have no test at all (Small, small fix, FN-L16-phone-tracker-services-2-04)
-- A member's help message can step outside the box the AI is told to treat as only a question (Small, small fix, FN-L19-phone-lib-core-03)
-- Once MettleUp Plus is on, a gym member whose plan ended can keep the paid extras by setting the phone's date back (Small, small fix, FN-L19-phone-shop-2-01)
-- Once MettleUp Plus limits are on, a free member can still see a 12-month or all-time exercise chart (Small, small fix, FN-L19-phone-tracker-components-1-01)
-- Exercise and routine names from someone else would go into the AI coach note as plain facts (Small, small fix, FN-L19-phone-tracker-components-2-02)
-- A shared routine file's exercise names go straight into the 'Ask your own AI' text (Small, small fix, FN-L19-phone-tracker-engine-02)
-- Exercise names from a shared routine file or a gym plan go into the AI text as plain facts, so a crafted name can steer the AI (Small, small fix, FN-L19-phone-tracker-services-1-01)
-- The MettleUp sign-in is kept in plain app storage that Android copies into the phone's Google backup and onto a new phone (Small, small fix, FN-L3-phone-cloud-backup-ai-01)
-- The workout import reads files with an old spreadsheet library that has two known high-rated flaws (Small, small fix, FN-L3-phone-screens-1-01)
 - No test proves another gym's member cannot send a workout report, add workout dates, or leave a workout offer for this gym (Small, small fix, FN-L3-phone-shop-2-01)
-- The phone app's screen-navigation library is flagged high by the dependency scan (Small, medium fix, FN-L3-phone-tracker-components-1-02)
-- The library the phone uses to hand a picture or file to other apps is flagged by the dependency scan (Small, medium fix, FN-L3-phone-tracker-components-2-01)
-- Save my history writes workout and exercise names into the spreadsheet file exactly as typed, so a name starting with = runs as a formula (Small, small fix, FN-L3-phone-tracker-services-1-01)
 - If the hidden AI coach is switched back on, members' spoken messages go to the phone's speech service and their chat goes to an AI, and the privacy notice names neither (Small, small fix, FN-L4-phone-components-1-01)
 - Loading the demo says the member's photos are deleted, but their own exercise photos and videos stay on the phone (Small, small fix, FN-L4-phone-components-2-04)
 - Turning photo backup off deletes the copies on the phone, but the copy already in Google's backup stays until Android backs up again (Small, small fix, FN-L4-phone-components-2-05)
@@ -2663,7 +2512,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - A member's Tell my gym lead reaches MettleUp with only a gym name and city (Small, small fix, FN-L14-phone-shop-1-02)
 - The exercise search speed test can fail on a slow cloud machine (Small, small fix, FN-L16-phone-tracker-services-1-05)
 - Two past-workout tests quietly check nothing when run near midnight or a clock change (Small, small fix, FN-L16-phone-tracker-services-1-06)
-- A member can pass the gym's own workout plans to anyone outside the gym (Small, small fix, FN-L19-phone-tracker-components-2-01)
 - Workout tests wait a fixed few milliseconds of real time for a save to land (Small, small fix, FN-L16-phone-tracker-data-08)
 - A Target-line test fails if the build machine is slow, not if the app is wrong (Small, small fix, FN-L16-phone-tracker-engine-06)
 - The 'Recommend MettleUp to my gym' card is never checked to hide inside a gym or come back after leaving (Small, small fix, FN-A8-phone-shop-2-3-04)
@@ -2692,8 +2540,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - Tests keep passing on helper pieces that no screen uses any more (Small, small fix, FN-L16-phone-tracker-lib-01)
 - Three leftover pieces nothing uses: the step-back reason line, a progress mode list and a licence link (Small, small fix, FN-L16-phone-tracker-lib-02)
 - An unused workout counter sits next to the one the app really uses (Small, small fix, FN-L16-phone-tracker-services-2-03)
-- When MettleUp Plus limits go live, restoring a backup gets around the 7 own exercises limit (Small, small fix, FN-L19-phone-cloud-backup-ai-03)
-- Once MettleUp Plus is on, a gym owner can give friends every paid feature free by listing them as staff (Small, small fix, FN-L19-phone-onboarding-db-01)
 - The free month starts again after the app is removed and installed again (Small, medium fix, FN-L5-phone-screens-1-03)
 - A yearly Plus buyer on a new phone is told they pay every month (Small, small fix, FN-L5-phone-screens-1-04)
 - A member who bought the yearly plan is told they pay every month after moving to a new phone (Small, small fix, FN-L5-phone-screens-2-04)
@@ -2737,7 +2583,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - HQ's view of a member's watch screen log is never tested (Medium, small fix, FN-A8-watch-app-1-06)
 - Closed watch testers still get the old watch app that hides itself from the phone; the fixed one waits for Publish (Medium, small fix, FN-H5-watch-app-02)
 - The watch's 'Rest is over' card stays up after the set is logged when no new rest starts (Small, small fix, FN-B-alerts-watch-app-a-03)
-- The watch app ships an old helper library with a known high-rated security flaw (Small, small fix, FN-L3-watch-app-01)
 - The watch's memory of its copy settings is never tested (Small, small fix, FN-A8-watch-app-1-05)
 - The heart sensor starting and stopping on the watch is never tested (Small, small fix, FN-A8-watch-app-1-07)
 - When the watch writes its version for the phone is never tested (Small, small fix, FN-A8-watch-app-2-07)
@@ -2847,7 +2692,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - Offline renewals, offline Dues-list payments and a device not ready for offline are never tested (Medium, small fix, FN-A8-panel-forms-1-02)
 - The skipped-rows download copies Aadhaar numbers as they were, and no test notices (Medium, small fix, FN-A8-panel-screens-1-3-02)
 - A renewal or cancel at the desk can fail to reach the door machine, and nobody is told (Medium, medium fix, FN-B-alerts-panel-pay-machines-b-01)
-- Member numbers linked in the app before the 2 Nov desk check are never checked again, and the gym cannot see or undo them (Medium, medium fix, FN-B-time-panel-shop-01)
 - On a basic door machine, a member whose plan ended keeps getting in until someone opens the admin app (Medium, medium fix, FN-B-truth-panel-pay-machines-a-03)
 - A gym kept in the browser that turns on the shop can lose its shop for good with one cleared browser (Medium, medium fix, FN-L14-panel-shop-02)
 - When the gym removes a member, the member's desk photo and body measurements stay on the server with no end (Medium, medium fix, FN-L4-panel-shop-01)
@@ -2977,8 +2821,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - 'Fees due' and the fees reminder include plans that have not started, though the Dues page says those are not late (Medium, small fix, FN-B-truth-panel-screens-2-b-03)
 - The assistant hands every member without the app to WhatsApp for offers, with no way to leave out someone who asked not to be messaged (Medium, medium fix, FN-L12-panel-assistant-01)
 - An entry machine upload that could not be read is answered as received, so its check-ins can be lost (Medium, small fix, FN-L16-panel-pay-machines-01)
-- One outsider can fill the daily help limit for every gym, and the AI import limit too (Medium, medium fix, FN-L19-panel-screens-1-01)
-- Anyone with the gym's code can fill its shop and its member messages with fake app members, and the gym cannot remove them (Medium, medium fix, FN-L19-panel-shop-02)
 - The AI Assistant's history keeps a member's name and typed mobile number for 400 days, out of reach of any member erase (Medium, medium fix, FN-L4-panel-assistant-01)
 - The record of who asked the AI is deleted after 400 days only by chance (Medium, small fix, FN-L4-panel-assistant-02)
 - Unsent desk work stays on a computer with no end date after the person is removed or signed out (Medium, small fix, FN-L4-panel-auth-data-04)
@@ -3005,7 +2847,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - When an assistant save fails or a credit cannot be given back, only the owner's own browser knows (Medium, small fix, FN-B-run-panel-assistant-a-02)
 - When the server answers with an error (not a lost connection), the desk keeps showing old records with no warning (Medium, small fix, FN-B-run-panel-brand-shell-b-01)
 - When an owner cannot report paying MettleUp, book a trainer session, reply to a member or save the web page, MettleUp never hears of it (Medium, medium fix, FN-B-run-panel-screens-2-a-02)
-- If the payment company does not answer at Approve, a refunded online join payment is still saved as paid, and the desk is not told the check was skipped (Medium, small fix, FN-B-run-panel-ui-shell-b-01)
 - An Aadhaar number written in Hindi digits or with dots is kept in the member notes after an import (Medium, small fix, FN-B-switch-panel-logic-1-b-01)
 - A locked-out owner's last way back in is an email that only one person can act on, with no record in HQ (Medium, medium fix, FN-L14-panel-auth-data-02)
 - A save that got no answer and is later refused freezes the desk until the page is reloaded (Medium, small fix, FN-L16-panel-auth-data-01)
@@ -3100,7 +2941,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - The number on the browser tab and the number on the bell count different things (Medium, small fix, FN-B-alerts-panel-ui-shell-b-01)
 - Sign-in and staff screens say "Something went wrong" and keep no note of why (Medium, small fix, FN-B-run-panel-auth-data-a-02)
 - When MettleUp's gym server is down, the gym is told its own internet is broken (Medium, small fix, FN-B-run-panel-auth-data-a-03)
-- Putting a gym online may leave the old owner key working for good, and nobody is told (Medium, small fix, FN-B-run-panel-auth-data-b-01)
 - When money or a member taken with no internet is refused by the server later, MettleUp is never told (Medium, small fix, FN-B-run-panel-forms-a-01)
 - If the every-minute job that sends gym alerts stops, no gym gets alerts with the app closed and nobody is told (Medium, small fix, FN-B-run-panel-logic-2-a-02)
 - When MettleUp's payment server or the payment company has a fault, the desk is told 'No internet' or 'not switched on yet' (Medium, small fix, FN-B-run-panel-pay-machines-a-01)
@@ -3167,20 +3007,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - Pay MettleUp reads an amount typed with a decimal comma as a hundred times bigger (Medium, small fix, FN-L16-panel-logic-2-01)
 - The Bring a friend and Busy machines cards quietly vanish from Settings when the first check fails (Medium, small fix, FN-L16-panel-screens-1-01)
 - The MettleUp checkout step, member desk photos and alerts on this device have no test of their own (Medium, medium fix, FN-L16-panel-shop-02)
-- A member's own name is sent to the AI as if the owner had typed it, so a crafted name can steer the message draft (Medium, small fix, FN-L19-panel-assistant-01)
-- One person can switch the AI Assistant off for every trial gym for the rest of the month (Medium, small fix, FN-L19-panel-assistant-03)
-- The front desk can add or remove check-ins for any day with no name kept, and check-ins now win challenge prizes (Medium, small fix, FN-L19-panel-auth-data-02)
-- A member can earn a workout offer's free days without coming to the gym (Medium, medium fix, FN-L19-panel-logic-2-01)
-- An owner can report paying MettleUp less than the price, and one HQ confirm still gives the full plan (Medium, small fix, FN-L19-panel-screens-2-01)
-- The same workout code can earn the member extra days again and again (Medium, medium fix, FN-L19-panel-ui-shell-01)
-- Numbers to confirm only shows a name the app user typed themselves (Medium, medium fix, FN-L19-panel-ui-shell-02)
-- A gym panel sign-in never runs out (Medium, small fix, FN-L3-panel-auth-data-01)
-- A stranger can list your mobile in their own gym, and Forgot PIN then opens their gym too (Medium, medium fix, FN-L3-panel-auth-data-02)
-- A front-desk login can switch on "train at every branch" for a member, although only the owner is meant to (Medium, small fix, FN-L3-panel-forms-01)
-- Disconnect the shop forgets the gym's owner key in this browser only; the key keeps working on the server (Medium, small fix, FN-L3-panel-screens-2-01)
-- A front-desk login can give any member door access with any end date, paid or not (Medium, medium fix, FN-L3-panel-shop-01)
-- Anyone with the app key can list the photos of every gym web page, even pages the owner never published (Medium, small fix, FN-L4-panel-brand-shell-02)
-- "Never sees money totals" for front desk staff is only true on screen (Medium, small fix, FN-L4-panel-logic-2-01)
 - The MettleUp access card can say 'MettleUp has never opened your records' when it did, more than 2 years ago (Medium, small fix, FN-L4-panel-ui-shell-01)
 - Record a payment from the assistant fails for a member who owes on two plans (Medium, small fix, FN-L5-panel-assistant-05)
 - An owner can wipe a refused receipt that was already printed, leaving no record of the cash and a gap in the receipt numbers (Medium, small fix, FN-L5-panel-auth-data-02)
@@ -3202,7 +3028,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - If the gym server's storage limit is reached, every desk only sees 'Something went wrong' (Medium, small fix, FN-L8-panel-auth-data-05)
 - When the picture store is full, a gym owner is told the logo is over 1 MB (Medium, small fix, FN-L8-panel-brand-shell-01)
 - A web-page chat question stopped by a limit does not say whether the day ran out or the AI credits did (Medium, small fix, FN-L8-panel-logic-2-02)
-- Anyone can call the door service with made-up machine numbers as often as they like (Medium, small fix, FN-L8-panel-pay-machines-02)
 - MettleUp's notices in the bell vanish exactly when the server is over its limit (Medium, small fix, FN-L8-panel-ui-shell-01)
 - A screen reader hears 'Thinking' but never hears that the answer has come (Medium, small fix, FN-L9-panel-assistant-02)
 - Member names in an answer and past tasks in History can be tapped but look like plain text (Medium, small fix, FN-L9-panel-assistant-03)
@@ -3213,7 +3038,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - On Add member, the 'already has this number' and 'could not save' messages appear at the top, out of sight (Medium, small fix, FN-L9-panel-forms-03)
 - Moving through the branch list with the arrow keys opens each branch in turn (Medium, small fix, FN-L9-panel-pay-machines-02)
 - One secret key locks every gym's payment company keys, with no second key and no written way back (Medium, medium fix, FN-L14-panel-pay-machines-06)
-- Anyone with a gym account can claim another gym's entry machine by typing its serial number first (Medium, medium fix, FN-L19-panel-pay-machines-01)
 - Website sells the shop, logo and colours, trainer plans, challenge and Your numbers as Pro only, but today every gym gets them: the pack switch is off (Medium, medium fix, FN-A3-website-1-07)
 - Demo gym: an approved renewal or pause says only "Approved", without the new dates (Medium, small fix, FN-A5-panel-demo-2-02)
 - Coming back to a demo, and a demo that has gone, are never tested (Medium, small fix, FN-A8-panel-shop-2-05)
@@ -3224,17 +3048,12 @@ One line each: what you would see, how bad, fix size, finding id.
 - If an entry machine's upload arrives broken, its punches are skipped for good (Medium, small fix, FN-B-run-panel-pay-machines-a-03)
 - The restore of a real nightly backup copy was never written down as done (Medium, small fix, FN-B-run-panel-screens-2-a-04)
 - MettleUp's own admin app never shows whether a gym has agreed to the terms and data agreement (Medium, small fix, FN-B-switch-panel-auth-data-01)
-- Once the unpaid-gym lock is on, a read-only gym can still send members messages and change reminders and timings (Medium, small fix, FN-B-switch-panel-logic-1-a-01)
 - A GST-registered gym cannot see how much GST it collected in a month (Medium, medium fix, FN-B-switch-panel-logic-1-a-02)
 - Days the gym is closed still count as days a member stayed away (Medium, medium fix, FN-B-switch-panel-logic-1-a-03)
 - Editing a member or undoing an import does not update the door machines (Medium, small fix, FN-B-switch-panel-pay-machines-02)
 - A member archived, or a plan cancelled, while an entry machine is switched off stays on that machine after it is switched back on (Medium, medium fix, FN-B-time-panel-pay-machines-02)
 - When saving the gym look fails for an unknown reason, nobody at MettleUp ever hears of it (Medium, small fix, FN-L14-panel-brand-shell-02)
 - The old address on the founder's personal domain must work for good, but nothing records when the domains run out (Medium, small fix, FN-L14-panel-pay-machines-07)
-- The 3 credits for an AI workout plan are only asked for by the admin app, so a changed app gets AI plans free (Medium, medium fix, FN-L19-panel-assistant-02)
-- The help box gives AI answers free to anyone who leaves out the gym's sign-in key (Medium, small fix, FN-L19-panel-logic-1-01)
-- Entry machine check-ins are saved for any date, even years in the past or future (Medium, small fix, FN-L19-panel-pay-machines-02)
-- The server takes whatever number of credits the admin app says a task costs (Medium, medium fix, FN-L5-panel-assistant-02)
 - A machine with a big backlog of punches may be refused again and again (Medium, medium fix, FN-L8-panel-pay-machines-03)
 - An open payment link asks the server every 4 seconds for as long as the screen stays open (Medium, small fix, FN-L8-panel-pay-machines-04)
 - Old product photos are never removed from the picture store (Medium, medium fix, FN-L8-panel-shop-01)
@@ -3383,7 +3202,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - Sign-in code keeps a few unused helpers and a copied storage check (Small, small fix, FN-L16-panel-auth-data-02)
 - Rules no screen uses, some kept alive only by tests (Small, small fix, FN-L16-panel-logic-2-03)
 - Unused leftovers in the shop folder: six test resets no test calls, a sign-out forget step nobody runs, a listener list nobody joins (Small, small fix, FN-L16-panel-shop-01)
-- A help question sent without a sign-in key still gets a free AI answer that no gym pays for (Small, small fix, FN-L19-panel-screens-1-02)
 - No test proves another gym's owner cannot read this gym's member sign-in profiles (Small, small fix, FN-L3-panel-brand-shell-03)
 - No test proves another gym is refused on busy machines, Bring a friend counts, the leaderboard owner view, the challenge reward confirm, or the entry machine screens (Small, small fix, FN-L3-panel-screens-1-01)
 - An old switched-off path still lets a member phone send body weight, calories and protein to the gym, against the privacy notice (Small, small fix, FN-L4-panel-brand-shell-03)
@@ -3497,10 +3315,8 @@ One line each: what you would see, how bad, fix size, finding id.
 - When the rewards count on Today cannot be read, the old number stays and nothing says so (Small, small fix, FN-L16-panel-screens-2-03)
 - The date on MettleUp news in the bell has its own copy of the India-day rule (Small, small fix, FN-L16-panel-ui-shell-02)
 - Most of the admin app's shared screen parts are never loaded by any test (Small, medium fix, FN-L16-panel-ui-shell-03)
-- A batch name typed by the front desk goes into the owner's AI assistant as a trusted gym fact (Small, small fix, FN-L19-panel-forms-02)
 - No test proves an owner's AI usage numbers leave out another gym's questions (Small, small fix, FN-L3-panel-assistant-01)
 - No test proves another gym's owner cannot see this gym's support-access record or terms record (Small, small fix, FN-L3-panel-auth-data-03)
-- A gym owner can show another gym's logo as their own, and no test checks it (Small, small fix, FN-L3-panel-brand-shell-01)
 - No test proves another gym is refused when editing, hiding or re-photographing a product, reading the app members list, or saving alert settings (Small, small fix, FN-L3-panel-shop-02)
 - Every gym gets 20 starter credits, but the website says only the free trial gets them and a monthly plan gets none (Small, small fix, FN-L5-panel-assistant-04)
 - The pass box says no plan and no dues, but a member switched to a pass keeps their old plan and any money they still owe (Small, small fix, FN-L5-panel-forms-04)
@@ -3526,7 +3342,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - 'Not now' on the put-on-your-phone card hides it for good and never says where to find it again (Small, small fix, FN-L9-panel-ui-shell-05)
 - The 'Your gym is ready' card shows once and never says where the gym code and join link live after (Small, small fix, FN-L9-panel-ui-shell-06)
 - The paid-online journey expects a Make member button that the card does not show (Small, small fix, FN-A8-panel-logic-2-3-08)
-- The hidden anti-robot box does nothing in the send-a-code way of Forgot your PIN (Small, small fix, FN-A5-panel-auth-data-1-02)
 - MettleUp cannot see how member imports go (Small, medium fix, FN-B-run-panel-logic-1-a-02)
 - Every saved gym logo link names one database project, so moving to a new one breaks all logos (Small, medium fix, FN-L14-panel-brand-shell-04)
 - The admin app still relies on the founder's personal web address (Small, small fix, FN-L14-panel-brand-shell-05)
@@ -3538,9 +3353,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - The India-day rule is written out again in four places (Small, small fix, FN-L16-panel-logic-2-02)
 - An import test fails if the test machine is slow (Small, small fix, FN-L16-panel-logic-2-05)
 - Invite members drops a failed gym logo read without a trace (Small, small fix, FN-L16-panel-shop-03)
-- A web page visitor can talk the gym's AI helper into promising things the gym never wrote (Small, medium fix, FN-L19-panel-brand-shell-01)
-- Once the Pro gate is on, a Starter gym can open the Pro pages by blocking one check (Small, small fix, FN-L19-panel-pay-machines-03)
-- Anyone with a member app account can create any number of empty gyms (Small, small fix, FN-L3-panel-brand-shell-02)
 - No test proves another business cannot see or take back a visitor check-in at a branch (Small, small fix, FN-L3-panel-pay-machines-01)
 - Every panel visitor downloads the whole AI Assistant even though nobody can see it (Small, small fix, FN-L7-panel-assistant-01)
 - The terms-acceptance list has no index for who accepted (Small, small fix, FN-L7-panel-auth-data-05)
@@ -3657,7 +3469,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - A gym that cannot take new enquiries still shows 'Ask a question' and the AI helper on its web page (Medium, small fix, FN-B-switch-web-pages-01)
 - A free plan with online pay on says 'Pay ₹0 now', then says online payment is broken (Medium, small fix, FN-B-truth-web-pages-b-01)
 - Every public contact path ends at one person, with a 48-hour complaint promise and no cover when he is away (Medium, small fix, FN-L14-web-pages-02)
-- A gym's public web page shows its join code, so anyone can join that gym's member app (Medium, medium fix, FN-L3-web-pages-02)
 - The bring-a-friend page takes a stranger's name and number with no link to the privacy notice and no age line (Medium, small fix, FN-L4-web-pages-03)
 - The privacy notice changed three times after 10 Nov, but the apps told nobody (Medium, small fix, FN-L4-web-pages-p2-03)
 - Website says free messages go 'to everyone' and reach 'every member's app inbox', but only members who have joined in the app get them (Medium, small fix, FN-A3-website-1-05)
@@ -3670,13 +3481,10 @@ One line each: what you would see, how bad, fix size, finding id.
 - A visitor who chats again after their enquiry was closed is filed under the closed enquiry and the bell calls it done (Medium, small fix, FN-B-alerts-web-pages-b-03)
 - The admin app's offline copy opens only when the internet is fully gone, not on a weak line or a server fault (Medium, small fix, FN-B-run-web-pages-a-02)
 - The gym-owner site offers to come to any gym and set it up in person, with no area or limit (Medium, small fix, FN-L14-web-pages-01)
-- The AI helper's 'leave your number' box also takes anyone's mobile number without checking it (Medium, medium fix, FN-L19-web-pages-01)
-- A stranger can spend a gym's AI credits and fill its chat slots from the gym's web page (Medium, small fix, FN-L3-web-pages-01)
 - The gym-owner home page says the import AI never sees member details, but it sees some of them (Medium, small fix, FN-L4-web-pages-p2-01)
 - Plan-end reminders 7, 3 and 1 days before are promised for when online payments start, but nothing is built (Medium, medium fix, FN-L4-web-pages-p2-04)
 - The AI Assistant help says it writes a workout plan for free, then that saving it costs 3 credits (Medium, small fix, FN-L4-web-pages-p2-05)
 - The gym-owner website jumps around while it loads on a phone (Medium, small fix, FN-L7-web-pages-01)
-- The per-visitor limits on gym web page forms switch off quietly when the small web store fails or is full (Medium, small fix, FN-L8-web-pages-02)
 - If the answer to 'Join' is lost on a slow line, trying again makes the person check their number again and can then say the free trial is used (Medium, medium fix, FN-B-run-web-pages-a-03)
 - Join page says money comes back if an online payment fails, but nothing in the product sends it back (Medium, small fix, FN-A3-website-2-06)
 - The invite page always says "You pay at the gym desk", even when the gym takes join payments online (Medium, small fix, FN-A5-web-pages-1-01)
@@ -3688,7 +3496,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - The two marketing sites fetch their fonts from Google, but the privacy notice says our websites share nothing and never names this (Medium, small fix, FN-L12-web-pages-01)
 - The gym-owner site, the member site and every gym web page load their letters from Google, but the privacy notice says our websites send nothing out (Medium, small fix, FN-L4-web-pages-01)
 - The privacy notice says a web page may remember only your light or dark choice, but the gym page keeps your chat for 90 days on the device (Medium, small fix, FN-L4-web-pages-p2-02)
-- The AI helper on gym web pages spends MettleUp's AI money without counting it anywhere (Medium, small fix, FN-L8-web-pages-01)
 - The feature list says both marketing websites are behind a switch, but they have been public since 22 October (Small, small fix, FN-H5-web-pages-01)
 - On the gym-owner website the colour dots and the source numbers are too small to tap easily (Small, small fix, FN-L9-web-pages-03)
 - The demo form, the join page and the friend page wait for ever on a stuck line (Small, small fix, FN-B-run-web-pages-a-05)
@@ -3717,10 +3524,8 @@ One line each: what you would see, how bad, fix size, finding id.
 - When saving feedback fails, people see the offline words, not 'Could not save. Try again.' (Small, small fix, FN-A8-web-pages-2-06)
 - The get-the-app page on a computer is checked only for its blocks, not its words or QR (Small, small fix, FN-A8-web-pages-2-07)
 - The join and friend pages say 'Check your internet and try again' and keep no note of why (Small, small fix, FN-B-run-web-pages-a-06)
-- A badly formed form send can put a piece of a visitor's name or number into the server log (Small, small fix, FN-B-run-web-pages-b-01)
 - A gym's web page left open keeps saying 'Open now' after the gym has closed for the day (Small, small fix, FN-B-time-web-pages-03)
 - A price with paise shows a different amount on the gym's page than on the join form (Small, small fix, FN-B-truth-web-pages-b-02)
-- One person can use up a gym's 'Report this page' allowance for the day (Small, small fix, FN-L3-web-pages-03)
 - The gym's web page rounds plan prices to whole rupees, while the join page charges the exact price (Small, small fix, FN-L5-web-pages-04)
 - Each visit to a gym's web page asks again whether the gym takes online payment (Small, small fix, FN-L7-web-pages-04)
 - The bottom quick bar on a gym's page and on the member site can be reached with the Tab key while it is hidden off screen (Small, small fix, FN-L9-web-pages-01)
@@ -3733,12 +3538,9 @@ One line each: what you would see, how bad, fix size, finding id.
 - Once the plan lock is on, members of a gym that stopped paying still see the shop and offers, and their orders fail (Medium, medium fix, FN-B-switch-server-database-2-a-02)
 - On an older member app, a member whose plan ended or who trains on a pass is told only 'Could not send' when asking a trainer (Medium, small fix, FN-B-time-server-database-3-02)
 - Sign in with your phone number finds no gym for a member whose plan ended yesterday (Medium, small fix, FN-B-time-server-database-3-03)
-- The backlog says the signing key is kept only on the owner's PC, but the cloud build holds it too (Medium, small fix, FN-A3-inbox-2-06)
-- Wrong tries when changing a PIN lock it for only 15 minutes every time (Medium, small fix, FN-A5-server-database-2-1-01)
 - What's new tells owners members get a pop-up when the gym sends a report they asked for, but the pop-up is for the gym asking (Medium, small fix, FN-A5-server-database-2-3-02)
 - With paying online when joining switched on, the owner's help and the AI help still say people who join online pay at the desk, not online (Medium, small fix, FN-B-truth-server-panel-worker-a-01)
 - No test ever runs a gym with hundreds of members, so slow big lists are never seen (Medium, medium fix, FN-L7-server-ci-workflows-02)
-- Every admin app page load uses the shared free daily request limit, and at the limit the admin app may not open at all (Medium, small fix, FN-L8-server-panel-worker-01)
 - Members updating from Google Play are shown the notes of a newer version than Play gives them (Medium, medium fix, FN-H5-server-panel-worker-02)
 - The release's phone-test gate is only ever tested with runs that passed (Medium, small fix, FN-A8-server-ci-workflows-1-01)
 - Nothing tests that the 'skip the phone test' switch is ignored on a real release (Medium, small fix, FN-A8-server-ci-workflows-1-02)
@@ -3765,10 +3567,7 @@ One line each: what you would see, how bad, fix size, finding id.
 - No cloud test ever pairs the watch with the phone (Medium, large fix, FN-B-truth-server-ci-workflows-a-03)
 - Version 0.80.0 went to Play testers without the phone conditions test (Medium, small fix, FN-H5-server-ci-workflows-04)
 - Nothing in the cloud checks how fast the websites and the gym panel load on a phone (Medium, small fix, FN-L7-server-ci-workflows-01)
-- A door-machine change that fails is never shown, so a lapsed member can keep getting in (Medium, medium fix, FN-B-run-server-database-2-a-01)
 - Every backup sits in the same Cloudflare account that runs the service, for 7 days, and only one person can open it (Medium, medium fix, FN-L14-server-database-2-04)
-- A short database hiccup turns the owner's 'payments off' switches back on (Medium, small fix, FN-L16-server-panel-worker-01)
-- Anyone who knows an entry machine's serial number can pose as that machine (Medium, medium fix, FN-L3-server-hq-gate-workers-01)
 - Online acceptance of the terms is live, but its own server file still says it was never switched on (Medium, small fix, FN-A3-inbox-4-05)
 - Two server change files still say they are not live although the notes say both went live on 16 Nov (Medium, small fix, FN-A3-notes-claude-1-05)
 - A leaderboard update sent within 15 seconds of the last one is thrown away, even with new workouts (Medium, small fix, FN-A5-server-database-2-1-02)
@@ -3787,7 +3586,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - Nothing checks another branch's desk cannot undo the home desk's visit or see a visitor's plan (Medium, small fix, FN-A8-server-database-1-4-04)
 - No server test checks a gym keeps working after its free trial ends (Medium, small fix, FN-A8-server-database-1-4-07)
 - No test checks that one PIN works in every branch, or that a changed PIN stops the old one (Medium, small fix, FN-A8-server-database-2-1-02)
-- A stranger who types a mobile at check-in learns whether it belongs to a gym member (Medium, small fix, FN-A8-server-database-2-2-01)
 - After a restore, members who deleted their account in the last day come back, and nothing says to delete them again (Medium, small fix, FN-A8-server-database-2-3-01)
 - Replying to a member's question in a paused gym, the 200-question list cap and the 180-day removal are never tested (Medium, small fix, FN-A8-server-database-2-3-03)
 - The trainer-question journeys promise short surnames and owner-cannot-read, but the phone test for the newer page shows full names and says the owner reads it too (Medium, small fix, FN-A8-server-database-2-3-04)
@@ -3819,7 +3617,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - While MettleUp has paused a gym, its desk can still add body measurements, diet plans and member photos, and members still get pop-ups for them (Medium, small fix, FN-B-switch-server-database-2-a-01)
 - A member with no running paid plan can still send a question straight to a named trainer (Medium, small fix, FN-B-switch-server-database-3-a-02)
 - Removing a trainer leaves their booked personal-training classes in place but hidden (Medium, small fix, FN-B-switch-server-database-3-a-03)
-- Check-in numbers typed before the 3 Nov fix stay linked though the desk never checked them (Medium, small fix, FN-B-time-server-database-2-02)
 - A help question sent from an older member app can get a team reply the member never sees, while HQ says they will see it (Medium, small fix, FN-B-time-server-panel-worker-01)
 - Database changes are only ever tested on an empty database (Medium, medium fix, FN-B-truth-server-ci-workflows-a-01)
 - No cloud test checks that a number shown in several places is the same everywhere (Medium, medium fix, FN-B-truth-server-ci-workflows-b-01)
@@ -3837,14 +3634,9 @@ One line each: what you would see, how bad, fix size, finding id.
 - A member's question sent to one trainer rings only that trainer, so it can wait unseen if the trainer is away or removed (Medium, small fix, FN-L14-server-database-3-02)
 - If the nightly clean-up or billing job fails, nobody is told (Medium, small fix, FN-L14-server-hq-gate-workers-04)
 - The nightly clean-up, the 10-minute payment check and the help AI's monthly limit fail with only a hidden log line (Medium, medium fix, FN-L14-server-panel-worker-03)
-- Outside code is fetched fresh, by a moving version, right next to MettleUp's most powerful keys (Medium, small fix, FN-L3-server-ci-workflows-01)
-- A gym's join code can be found by trying codes, and then anyone can join that gym's member app (Medium, small fix, FN-L3-server-database-1-01)
-- One person can block 'Start demo' for everyone, or block a gym's members from joining, for an hour (Medium, small fix, FN-L3-server-database-1-03)
 - Every cloud phone test leaves made-up gyms on the live server for ever, with real-looking mobile numbers in them (Medium, medium fix, FN-L4-server-ci-workflows-01)
 - Door entry machines are not in the privacy notice, and every door punch is kept for ever (Medium, small fix, FN-L4-server-database-2-04)
 - The direct-read record would keep the full query text, with any names or numbers in it, for 2 years and refuse every erase (Medium, small fix, FN-L4-server-database-3-04)
-- The door machine link would send members' names and every door punch unencrypted, while the privacy notice says data travels encrypted (Medium, medium fix, FN-L4-server-hq-gate-workers-01)
-- The nightly backup is a full readable copy of every gym, and a look at it is never recorded (Medium, medium fix, FN-L4-server-hq-gate-workers-03)
 - The privacy notice says MettleUp tells members and the Board about a data leak, but the leak plan leaves both to the gym and HQ cannot reach members (Medium, small fix, FN-L4-server-hq-gate-workers-04)
 - Only Razorpay's open and cancelled answers are ever checked against the real payment company (Medium, medium fix, FN-L5-server-ci-workflows-01)
 - A shop order marked Collected by mistake can never be undone, and a returned item cannot be recorded (Medium, medium fix, FN-L5-server-database-1-03)
@@ -3854,7 +3646,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - Receipt change history and old sign-ins are never cleared, so they grow for ever (Medium, small fix, FN-L8-server-database-1-02)
 - Every door-machine punch is kept on the gym server for ever (Medium, small fix, FN-L8-server-database-2-02)
 - On a busy day gym-message pop-ups over 6 hours late are quietly dropped, and nobody is told (Medium, small fix, FN-L8-server-database-2-03)
-- AI questions from the owner and staff cost the gym nothing and have no total limit per gym (Medium, small fix, FN-L8-server-database-3-01)
 - Old open shop orders drop off the gym's order list (Medium, small fix, FN-A5-server-database-1-1-01)
 - The owner cannot see how many phones got the pop-up for a gym message, offer or trainer reply, or why none went (Medium, medium fix, FN-B-alerts-server-database-2-b-01)
 - Asking a member for their workout report leaves no record when the pop-up could not be sent to anyone (Medium, small fix, FN-B-alerts-server-database-2-b-02)
@@ -3896,8 +3687,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - Connecting a payment company by signing in can fail with no log line saying why (Medium, small fix, FN-B-run-server-panel-worker-b-01)
 - The owner's MettleUp access list never shows that a delete request was opened for the gym (Medium, small fix, FN-B-switch-server-database-1-a-03)
 - The gym web page chat takes AI credits even while charging for AI answers is switched off (Medium, small fix, FN-B-switch-server-panel-worker-01)
-- A device signed in to the admin app stays signed in for ever, even if nobody opens it for months (Medium, small fix, FN-B-time-server-database-1-01)
-- Running an older database step again quietly undoes a later one, and can break Create my gym (Medium, medium fix, FN-B-time-server-database-1-02)
 - When the new bell went live, gyms without browser alerts saw their old alerts come back as new (Medium, small fix, FN-B-time-server-database-3-01)
 - A timed message to everyone can show 'Seen by' more people than it went to (Medium, small fix, FN-B-truth-server-database-1-b-02)
 - The web page AI helper charges the gym for answers it holds back as 'I will ask the gym' (Medium, small fix, FN-B-truth-server-database-3-a-01)
@@ -3906,26 +3695,15 @@ One line each: what you would see, how bad, fix size, finding id.
 - HQ shows a trial gym's AI Assistant limit as 50 a day while it really gets 20, and saving only the minutes raises it to 50 (Medium, small fix, FN-B-truth-server-hq-gate-workers-a-02)
 - The gym's web page lists personal training packs as membership fees, but the join page does not offer them (Medium, small fix, FN-B-truth-server-panel-worker-b-01)
 - The outage alarm reaches only you, and nothing says so if the alarm itself stops (Medium, small fix, FN-L14-server-ci-workflows-01)
-- Outage notes, including a failed backup or a refused logs key, are posted where anyone can read them (Medium, small fix, FN-L14-server-ci-workflows-02)
 - One personal code-store account holds every release, store upload, WhatsApp and alarm path, with no written way back if it is lost (Medium, small fix, FN-L14-server-ci-workflows-03)
 - Deleting a gym also deletes its proof that it accepted the terms and the data agreement (Medium, small fix, FN-L14-server-database-1-01)
 - If the nightly clean-up stops, nobody is told, and the log-deletion promises quietly break (Medium, small fix, FN-L14-server-database-1-03)
 - Help on sending messages never says there is a limit of 10 a day, no pop-up from the 3rd, and one offer a day (Medium, small fix, FN-L14-server-database-2-06)
 - A plan payment whose confirmation from the payment company is lost is checked again for only 48 hours, then forgotten (Medium, small fix, FN-L14-server-database-3-03)
-- One secret signs phone checks, AI credit spending, join payments and web page chats, with no way to change it without breaking all of them (Medium, medium fix, FN-L14-server-database-3-04)
 - Leads, help questions and replies, AI limits and the online-payment settings have no backup and no restore steps (Medium, medium fix, FN-L14-server-hq-gate-workers-02)
 - When a bell alert or a member pop-up cannot be made, nobody ever finds out (Medium, small fix, FN-L16-server-database-3-01)
 - Two payment failures are dropped without a single log line (Medium, small fix, FN-L16-server-panel-worker-02)
 - The plan 'Pay online' step and the invite page fail with nothing logged, and the pay step has no test (Medium, small fix, FN-L16-server-panel-worker-03)
-- The 'who is this sign-in' check is written twice with different rules (Medium, medium fix, FN-L16-server-panel-worker-04)
-- One person can fill a gym's daily friend-enquiry allowance with fake leads (Medium, small fix, FN-L19-server-database-2-01)
-- Anyone with a member's friend link can put a stranger's number in as an enquiry, and the gym then contacts someone who never asked (Medium, medium fix, FN-L19-server-panel-worker-01)
-- Nothing warns about known security holes in the libraries the apps use (Medium, small fix, FN-L3-server-ci-workflows-02)
-- The nightly backup copies the WhatsApp number-check secret and every PIN fingerprint into a plain store for 7 days (Medium, small fix, FN-L3-server-database-2-01)
-- Anyone can send a question from a gym's web page in another person's name and mobile number (Medium, medium fix, FN-L3-server-database-3-01)
-- Reads of gym data made with the server's master app key are never recorded (Medium, medium fix, FN-L3-server-database-3-03)
-- An HQ sign-in lasts 30 days and cannot be ended from another device (Medium, small fix, FN-L3-server-hq-gate-workers-02)
-- The 5-wrong-tries limit on WhatsApp sign-in codes can be beaten by sending many guesses at the same moment (Medium, small fix, FN-L3-server-panel-worker-02)
 - A removed staff member's name, mobile number and device sign-in history stay on the server for good (Medium, small fix, FN-L4-server-database-1-04)
 - Numbers that started a free trial are kept in plain form for ever, even after the gym is deleted (Medium, small fix, FN-L4-server-database-2-02)
 - The direct-read record stops writing looks after 20,000 in all, though owners are told every look is recorded (Medium, small fix, FN-L4-server-database-3-05)
@@ -3944,7 +3722,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - Seven full uncompressed backup copies will fill the free Cloudflare store, and the backup then stops (Medium, medium fix, FN-L8-server-database-2-01)
 - The nightly backup will stop fitting in its free store long before the gym database is full (Medium, medium fix, FN-L8-server-hq-gate-workers-01)
 - No automatic check that the buttons named in help exist on the screens (Medium, medium fix, FN-A3-help-07)
-- AI credits can be given back for a task that worked (Medium, small fix, FN-A5-server-database-3-1-02)
 - The HQ Log records a feedback or lead change even when it was refused (Medium, small fix, FN-A5-server-hq-gate-workers-1-01)
 - A lead sent from the member app shows an empty call link and no word where it came from (Medium, small fix, FN-A5-server-hq-gate-workers-1-02)
 - The two WhatsApp runs have no test at all, including the 'never print the token' promise (Medium, small fix, FN-A8-server-ci-workflows-1-07)
@@ -3958,7 +3735,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - When the weekly free-limit check fails or is not set up, HQ keeps showing the old result (Medium, small fix, FN-B-alerts-server-hq-gate-workers-b-04)
 - Web page chats are deleted after 90 days only by chance, so visitors' chats and numbers can stay for good (Medium, small fix, FN-B-run-server-database-3-a-01)
 - The backup and read-record health checks say 'all fine' when their own record cannot be read (Medium, small fix, FN-B-run-server-hq-gate-workers-b-01)
-- Running an older server change file again quietly undoes later security fixes (Medium, small fix, FN-B-time-server-database-2-05)
 - HQ's member count for a gym includes members the gym has archived (Medium, small fix, FN-B-truth-server-database-1-a-01)
 - HQ opens for one Google account only, and there is no written way back in if it is lost (Medium, small fix, FN-L14-server-hq-gate-workers-03)
 - Nobody can tell from the code which changes to the small web database are live (Medium, small fix, FN-L14-server-panel-worker-02)
@@ -3968,20 +3744,15 @@ One line each: what you would see, how bad, fix size, finding id.
 - Five server change files still say they are not live, though the live database has all of them (Medium, small fix, FN-L16-server-database-2-01)
 - The test database has a plan-reading change the live server never got, so its known failure on live is normal (Medium, small fix, FN-L16-server-database-2-02)
 - The direct-read health check answers 'all fine' when it cannot read its own record (Medium, small fix, FN-L16-server-hq-gate-workers-01)
-- An outsider can fill the day's crash reports and plant made-up crash notes that our coding sessions later read (Medium, medium fix, FN-L19-server-panel-worker-02)
-- Anyone can store any number of pictures on our server for free through a demo gym (Medium, medium fix, FN-L3-server-database-1-02)
-- The database test that says no app can read a table checks HQ and entry machine tables while they are empty (Medium, small fix, FN-L3-server-hq-gate-workers-04)
 - Records of what a gym paid MettleUp are erased when the gym is deleted, though the notice says they are kept as tax law needs (Medium, small fix, FN-L4-server-database-2-05)
 - Mobile numbers from the join form and web page questions are kept for ever, only to count one day's tries (Medium, small fix, FN-L4-server-database-3-03)
 - The database check never looks for missing indexes, so 23 unindexed links passed and new ones will too (Medium, small fix, FN-L7-server-ci-workflows-05)
 - Every minute, the online-payment alert reads every online payment any gym ever got (Medium, small fix, FN-L7-server-hq-gate-workers-02)
 - Cloud test runs keep about 401 GB of build files, free only while the code stays public (Medium, small fix, FN-L8-server-ci-workflows-01)
-- Gym web page photos have a daily upload limit but no total per gym, and removed photos are never deleted (Medium, medium fix, FN-L8-server-database-3-02)
 - AI answer charging and pay-online-when-joining are listed as switched off, but both switches are on live (Small, small fix, FN-H5-server-database-3-01)
 - 'A day' means three different things in the server's daily limits (Small, small fix, FN-L16-server-panel-worker-05)
 - The watch test checks nothing is left running, but never measures battery use over a workout (Small, small fix, FN-L7-server-ci-workflows-04)
 - Support access records still name the support team with the old ForgeAI name (Small, small fix, FN-L12-server-database-1-01)
-- The WhatsApp set-up run writes business account details into a log anyone can read (Small, small fix, FN-L3-server-ci-workflows-03)
 - Taking back a workout plan is never tested as a trainer (Small, small fix, FN-A8-server-database-1-2-07)
 - Check-in refusals never check that nothing was written (Small, small fix, FN-A8-server-database-1-2-10)
 - The timings test never checks late-night hours of yesterday or that members cannot see who changed the hours (Small, small fix, FN-A8-server-database-2-1-04)
@@ -4035,14 +3806,12 @@ One line each: what you would see, how bad, fix size, finding id.
 - The HQ and door-machine set-up notes still describe things as not done that are done (Small, small fix, FN-H5-server-hq-gate-workers-02)
 - A gym's sales offers pop up on the same notification line as its messages and replies (Small, small fix, FN-L12-server-hq-gate-workers-01)
 - One test file never runs, and the website gate has no test (Small, small fix, FN-L16-server-ci-workflows-06)
-- A 'change my name' door on the server is open to anyone with a member key, but no app uses it (Small, small fix, FN-L16-server-database-1-01)
 - The oldest account link (make a gym from a sign-in, join by code, the phone's summary guard) is never run by any test (Small, small fix, FN-L16-server-database-1-02)
 - If the membership look fails, birthday and joined-day reminders quietly stop, with nothing logged (Small, small fix, FN-L16-server-database-1-03)
 - When a phone pop-up cannot be queued, the only trace is a database warning nobody reads (Small, small fix, FN-L16-server-database-2-03)
 - An unused server door for counting web page visitors' AI questions is still open (Small, small fix, FN-L16-server-database-3-02)
 - The 'today' rule is typed out by hand about 30 times, and one daily limit uses a different day (Small, small fix, FN-L16-server-database-3-03)
 - No test proves a member cannot check or pay another member's payment, or that a desk sees only its own gym's payment settings (Small, small fix, FN-L3-server-panel-worker-03)
-- The server does not check the price of a shop choice such as a size or flavour (Small, small fix, FN-L5-server-database-1-05)
 - Each check-in, membership look and receipt save reads every membership or payment the gym ever had (Small, small fix, FN-L7-server-database-1-01)
 - Opening the leaderboard adds up the whole gym's last 30 days about eight times (Small, small fix, FN-L7-server-database-2-02)
 - Each feedback or help message reads the whole feedback table to check the daily limit (Small, small fix, FN-L7-server-panel-worker-02)
@@ -4061,7 +3830,6 @@ One line each: what you would see, how bad, fix size, finding id.
 - Plan-end reminders are used up before any message goes, and a missed night skips one (Small, small fix, FN-B-run-server-database-3-a-03)
 - A MettleUp message to every gym never reaches staff whose admin app is closed (Small, medium fix, FN-B-switch-server-hq-gate-workers-01)
 - While MettleUp has paused a gym, its door machine's entries are thrown away for good (Small, small fix, FN-B-switch-server-hq-gate-workers-02)
-- Speaking to the AI Assistant still works when its AI is paused or resting for the month (Small, small fix, FN-B-switch-server-panel-worker-02)
 - A workout-offer day stays counted after the gym takes back the check-in that proved it (Small, small fix, FN-B-truth-server-database-1-a-03)
 - HQ's AI cost for a gym's day is priced by whichever AI answered last that day (Small, small fix, FN-B-truth-server-hq-gate-workers-a-03)
 - A gym still on its first owner login sees "by Owner (old owner key)" next to a reward it gave (Small, small fix, FN-B-words-server-database-1-01)
@@ -4077,13 +3845,7 @@ One line each: what you would see, how bad, fix size, finding id.
 - After every branch of a business is deleted, the business's name stays on our server (Small, small fix, FN-L14-server-database-1-04)
 - Plan receipts can go out with no business name, and nothing warns that the setting is empty (Small, small fix, FN-L14-server-database-3-05)
 - The key behind staff browser alerts is kept in one place only, and HQ says it must never change (Small, small fix, FN-L14-server-hq-gate-workers-05)
-- Words typed into a hand-started cloud run are pasted straight into its commands (Small, small fix, FN-L19-server-ci-workflows-01)
-- Some cloud runs do not limit what their built-in access pass may do (Small, small fix, FN-L19-server-ci-workflows-02)
-- Any desk can skip the 'more than this member owes' check by marking a receipt as taken offline (Small, small fix, FN-L19-server-database-2-03)
-- Giving back a counted AI question needs no proof that our web server asked (Small, small fix, FN-L19-server-database-3-01)
-- Anyone with the public app key can list every gym's web page photos, unpublished drafts included (Small, small fix, FN-L3-server-database-3-02)
 - No test proves another gym cannot cancel this gym's personal-training booking, edit its trainer page, or turn off its browser alerts (Small, small fix, FN-L3-server-database-3-04)
-- Anyone on the internet can make HQ run its phone pop-up job (Small, small fix, FN-L3-server-hq-gate-workers-03)
 - HQ can save a gym's paid plan with a paid-until date that has already passed (Small, small fix, FN-L5-server-database-1-04)
 - The desk's plan request list reads every request the gym ever had (Small, small fix, FN-L7-server-database-2-04)
 - The owner's list of direct reads of their gym goes through the whole two-year record, and the gym index made for it is never used (Small, small fix, FN-L7-server-database-3-02)
@@ -4117,11 +3879,9 @@ One line each: what you would see, how bad, fix size, finding id.
 - Nine HQ database tests skip themselves quietly if the test machine lacks the database part (Small, small fix, FN-L16-server-hq-gate-workers-03)
 - About 50 code paths still handle database changes that were applied long ago (Small, medium fix, FN-L16-server-panel-worker-06)
 - One AI limit test reads the real clock and can fail once around midnight India time (Small, small fix, FN-L16-server-panel-worker-07)
-- Once the Pro lock is on, a Starter gym can keep rewriting the diet plans it made in its trial (Small, small fix, FN-L19-server-database-2-02)
 - HQ's count of receipts cancelled this month can include receipts cancelled months ago (Small, small fix, FN-L5-server-database-1-06)
 - Deleting a gym reads the offer history and the photo-upload passes of every gym (Small, small fix, FN-L7-server-database-1-02)
 - The 10-minute payment check reads every old payment link of every gym, and old links are never removed (Small, small fix, FN-L7-server-panel-worker-01)
-- Anyone can make the pop-up sender run over and over, each time calling the gym server (Small, small fix, FN-L8-server-hq-gate-workers-02)
 - The gym web page chat's AI cost is written only to a passing log line (Small, small fix, FN-L8-server-panel-worker-02)
 
 ### Other (5)

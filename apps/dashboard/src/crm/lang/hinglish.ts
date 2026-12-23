@@ -1308,7 +1308,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'What uses credits': 'Credits kismein lagte hain',
   'Questions, voice, drafts': 'Sawaal, voice, drafts',
   Free: 'Free',
-  'Message sent, member or payment saved': 'Message bheja, member ya payment save kiya',
+  'Message sent, or member, renewal, extension, payment, enquiry or expense saved': 'Message bheja, ya member, renewal, extension, payment, enquiry ya expense save kiya',
   'Write to MettleUp in Help and feedback and say how many credits you want. MettleUp adds them to your gym.': 'Help aur feedback mein MettleUp ko likho ki aapko kitne credits chahiye. MettleUp unhe aapke gym mein jod dega.',
   'Recently used': 'Haal mein',
   'Starter credits': 'Shuruaati credits',
