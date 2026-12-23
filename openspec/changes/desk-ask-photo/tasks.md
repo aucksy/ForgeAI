@@ -80,7 +80,7 @@ His yes to the Preview build gets its own line here, in his words, with date and
     "After the welcome" with `openDeskPhoto(next, 'welcome')`. When there was a `next`, `appCheckWaiting` and `joinPathAtStart` open nothing.
   - Cases: the 3 places with `photo` false, true and missing; the welcome; under 18 typed after the ask; a check-in waits; Back before
     the answer; the question about notifications comes one time in each.
-- [ ] C6 `src/shop/MembershipCard.tsx`: line and link on the waiting card (test id `gym-desk-ask-photo`), under the card's line and above
+- [x] C6 `src/shop/MembershipCard.tsx`: line and link on the waiting card (test id `gym-desk-ask-photo`), under the card's line and above
   "Refresh", with `deskPhotoLine`; the link pushes `/desk-photo?from=card`, with `&has=1` for `photo: true`. Proof: flow D1. The card
   reads again when the page closes (focus).
 - [ ] C7 Test builds: `src/shop/membershipQa.ts` and `src/app/qa-plan.tsx`, `deskphoto=on|fail|off`, read only together with `desk=sent` and with

@@ -23,6 +23,7 @@ import { color, space, type } from '@/theme/tokens';
 import { deskLink, deskMessage, FRONT_DESK_WORDS, type Desk, type DeskWhy } from './frontDesk';
 import { COME_BACK_WORDS } from './comeBack';
 import { DESK_DECLINED_WORDS, deskAskLines, deskAskOffered, deskAskStep, deskAskWaiting, deskDeclinedButtons, deskTryAgainStep } from './deskAskCard';
+import { deskPhotoLine } from './deskPhoto';
 import { apiDeskRead, apiMembership, apiRelink } from './gymApi';
 import { refreshGymReminders } from './gymReminders';
 import { GymReportPanel } from './GymReportPanel';
@@ -246,6 +247,8 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
   const v = membershipView(shown.answer);
   const deskWaiting = deskAskWaiting(shown.answer);
   const declined = deskDeclinedButtons(shown.answer);
+  // R-1135: "Add your photo" or "Change photo" on the waiting card (adults; nothing from a server without photos).
+  const photo = deskPhotoLine(shown.answer, adult);
   return (
     // 1b (design E12): the waiting card's test name sits on a wrapper (Card takes none); never folded away by Android.
     <View testID={deskWaiting ? 'gym-desk-ask-card' : undefined} collapsable={false}>
@@ -296,6 +299,21 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
       {/* 1b (design E12, F426): her desk request waits: ONE card, with "Refresh" (R-1103 #5) and the small "Use a different number". */}
       {deskWaiting ? (
         <View style={{ marginTop: space.sm, gap: space.xs }}>
+          {photo ? (
+            <View>
+              <Text style={{ fontFamily: type.body, fontSize: type.size.sub, color: color.inkSecondary, lineHeight: 20 }}>{photo.line}</Text>
+              <Pressable
+                onPress={() => router.push((photo.has ? '/desk-photo?from=card&has=1' : '/desk-photo?from=card') as never)}
+                accessibilityRole="button"
+                accessibilityLabel={photo.link}
+                hitSlop={8}
+                style={{ minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' }}
+                testID="gym-desk-ask-photo"
+              >
+                <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.sub, color: color.accent }}>{photo.link}</Text>
+              </Pressable>
+            </View>
+          ) : null}
           <PrimaryButton
             label={deskReading ? COME_BACK_WORDS.refreshing : COME_BACK_WORDS.refresh}
             disabled={deskReading}
