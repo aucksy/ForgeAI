@@ -62,7 +62,7 @@ watchOpen.test.ts, watchNextSet.test.ts, watchBridge.test.ts, watchDiag.test.ts,
 
 ## 4. Tests and UAT (apps/mobile, scripts, .github, cards R-1160 to R-1162)
 
-- [ ] 4.1 Create `WEARTEST/WatchLinkTest.kt` (Robolectric, `FakePhone`, `ShadowAlarmManager.setCanScheduleExactAlarms(true)`, openings counted with `shadowOf(app).nextStartedActivity`, cards with the notification manager's shadow, buzzes with `RestAlerts.onBuzz`). For the age of a saved rest write the preferences `forgeai_watch` directly. Proof: this test is green in the wear-build.yml run of task 4.4. Cases:
+- [x] 4.1 Create `WEARTEST/WatchLinkTest.kt` (Robolectric, `FakePhone`, `ShadowAlarmManager.setCanScheduleExactAlarms(true)`, openings counted with `shadowOf(app).nextStartedActivity`, cards with the notification manager's shadow, buzzes with `RestAlerts.onBuzz`). For the age of a saved rest write the preferences `forgeai_watch` directly. Proof: this test is green in the wear-build.yml run of task 4.4. Cases:
   - onRest: a rest sets the countdown; the same `seq` twice gives one; a rest 2 s over buzzes once; a rest 10 s over does not buzz;
     `ended` during a running rest buzzes once; a skip does not buzz.
   - onWorkout: S1 in both orders gives 1 opening, not 2; S2 gives 0 openings and no card 51003 after 5 s; S3 with and without the closed
