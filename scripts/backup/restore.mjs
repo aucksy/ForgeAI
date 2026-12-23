@@ -6,7 +6,7 @@
 //
 // The rows go into the database byte for byte, as they stand in the copy: this script only finds where a row starts
 // and ends, it never writes a value itself (so no number, date or text is changed by a JavaScript round trip).
-// R-1229: they go in batches of about 4 MB (BATCH). As one value, a copy of 105 MB needed 1,114 MB of the database's
+// R-1229: they go in batches of about 1 MB (BATCH). As one value, a copy of 105 MB needed 1,114 MB of the database's
 // memory (cloud test, 24 Dec 2026), and the live server has 0.5 GB. All of it is ONE transaction:
 //   - foreign keys and triggers are paused for this session only (session_replication_role = replica, the
 //     way Supabase's own restore guide does it), so tables can go in any order and the append-only audit
@@ -132,8 +132,9 @@ export function* membersOf(text, i) {
   }
 }
 
-/** Rows of one table go in together until they hold this many characters. One bigger row goes alone. */
-export const BATCH = 4 * 1024 * 1024;
+/** Rows of one table go in together until they hold this many characters. One bigger row goes alone. 4 MB needed 135 MB
+ *  of the database's memory (cloud run 51427860647, 24 Dec 2026); ci_big_copy.sh holds it under 128 MB. */
+export const BATCH = 1024 * 1024;
 
 /** The list that starts at i, cut into lists of at most `size` characters, never inside a row. PURE. */
 export function* batchesOf(text, i, size = BATCH) {
