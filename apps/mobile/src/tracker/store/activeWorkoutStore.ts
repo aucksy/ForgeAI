@@ -713,8 +713,10 @@ function previousFromNow(): PreviousFrom {
 }
 
 /**
- * R-1132 (D7): true from the first failed read of the saved workout until a read works. While it is true, DRAFT_KEY
- * may hold a workout nobody has seen, so nothing is written over it before `keepUnreadDraft` has looked.
+ * R-1132 (D7): true from the moment `hydrate` begins to read the saved workout until that workout is open or known not
+ * to be there (it stays true when every read failed). While it is true, DRAFT_KEY may hold a workout that is not on
+ * screen, so nothing is written over it before `keepUnreadDraft` has looked: a workout begun at any moment of the
+ * restore (the first read, the waits, the Targets) never takes its place.
  */
 let draftUnread = false;
 
@@ -734,9 +736,6 @@ async function readSavedDraft(busy: () => boolean): Promise<SavedDraft | null> {
       const raw = await getMeta(DRAFT_KEY);
       return { raw, kept: raw ? null : await getMeta(KEPT_DRAFT_KEY) };
     } catch (e) {
-      // Set once, at the first failure: a workout begun during the waits then keeps the unread one at its first save.
-      // Never set again later, when DRAFT_KEY may already hold that new workout.
-      if (i === 0 && !busy()) draftUnread = true;
       if (i >= DRAFT_READ_WAITS_MS.length) {
         console.warn('[ForgeErr] the running workout could not be read', e);
         return null;
@@ -2326,13 +2325,14 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       // watch card's catch-up) would wait for it for ever. R-1132 (D7): a broken read is tried 3 times and is never
       // "no saved workout": what could not be read is kept (`keepUnreadDraft`) and opens at a later start.
       const busy = (): boolean => get().active || get().hydrated;
+      // Before the first read, never after a failed one: by then a workout begun meanwhile may be in DRAFT_KEY.
+      draftUnread = true;
       const saved = await readSavedDraft(busy);
       // A workout may have been started (start-tap) during the await — don't clobber it.
       if (busy()) {
         set({ hydrated: true });
         return;
       }
-      if (saved) draftUnread = false;
       let raw = saved?.raw ?? null;
       if (saved?.kept) {
         // R-1132 (D7): no workout in progress, but an older one was set aside: it is the workout in progress now.
@@ -2345,8 +2345,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
               await setMeta(DRAFT_KEY, kept);
               await setMeta(KEPT_DRAFT_KEY, '');
             });
-            // Begun during these writes: that workout's first save (queued after this job) sets this one aside again.
-            if (busy()) draftUnread = true;
+            // A workout begun during these writes sets this one aside again at its first save (`draftUnread` is true).
             return kept;
           });
         } catch (e) {
@@ -2421,6 +2420,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
           console.warn('[ForgeErr] The saved workout could not be read back, so it was not reopened.', e);
         }
       }
+      if (saved) draftUnread = false;
       set({ hydrated: true });
     },
 

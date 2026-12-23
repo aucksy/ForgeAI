@@ -29,8 +29,25 @@ const h = vi.hoisted(() => {
     serverWait: null as Promise<void> | null,
     onAppState: null as ((st: string) => void) | null,
   };
+  // vitest.config.ts sends react-native and async-storage to the same stub, so both get this one object.
+  const fakeRN = {
+    default: {
+      getItem: async (k: string) => s.items.get(k) ?? null,
+      setItem: async (k: string, v: string) => void s.items.set(k, v),
+      removeItem: async (k: string) => void s.items.delete(k),
+    },
+    AppState: {
+      currentState: 'active',
+      addEventListener: (_: string, cb: (st: string) => void) => {
+        s.onAppState = cb;
+        return { remove: () => undefined };
+      },
+    },
+    Platform: { OS: 'android' },
+  };
   return {
     s,
+    fakeRN,
     ownedTokens: vi.fn<(...a: string[]) => Promise<string>>(async () => '[]'),
     finish: vi.fn<(id: string) => Promise<string>>(async () => 'finished'),
     storeKitTestLaunch: () => true,
@@ -42,15 +59,8 @@ const h = vi.hoisted(() => {
   };
 });
 
-vi.mock('react-native', () => ({
-  AppState: {
-    addEventListener: (_: string, cb: (st: string) => void) => {
-      h.s.onAppState = cb;
-      return { remove: () => undefined };
-    },
-  },
-  Platform: { OS: 'android' },
-}));
+vi.mock('react-native', () => h.fakeRN);
+vi.mock('@react-native-async-storage/async-storage', () => h.fakeRN);
 vi.mock('expo-constants', () => ({
   default: { expoConfig: { extra: { supabaseUrl: 'https://test.supabase.co', supabasePublishableKey: 'k' } } },
 }));
@@ -59,13 +69,6 @@ vi.mock('@forgeai/theme', async (orig) => ({
   ...((await orig()) as object),
   get MEMBER_PAYMENTS_LIVE() {
     return h.s.live;
-  },
-}));
-vi.mock('@react-native-async-storage/async-storage', () => ({
-  default: {
-    getItem: async (k: string) => h.s.items.get(k) ?? null,
-    setItem: async (k: string, v: string) => void h.s.items.set(k, v),
-    removeItem: async (k: string) => void h.s.items.delete(k),
   },
 }));
 vi.mock('@/db', () => ({
@@ -151,6 +154,7 @@ beforeEach(async () => {
   sync = await import('@/plan/planSync');
   await import('@/cloud/accountMeta');
   await import('@/cloud/session');
+  await import('@/tracker/services/restCard');
   await plan.useMemberPlan.persist.rehydrate();
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: new Date(2026, 11, 23, 12, 0, 0) });
 });

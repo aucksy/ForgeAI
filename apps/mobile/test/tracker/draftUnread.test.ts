@@ -290,6 +290,59 @@ describe('a new workout begun while the app still reads', () => {
     store = await restart();
     expect(openWeight(store)).toBe(70);
   });
+
+  /** Her tap on Start at one moment of the restore, with every read working; then she ticks 90 kg and finishes. */
+  async function tapDuringRestore(when: 'first read' | 'targets'): Promise<void> {
+    await closedInTheMiddle();
+    vi.restoreAllMocks();
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await bootRealApp({ db });
+    let store = await storeOf();
+    let tapped = false;
+    if (when === 'targets') {
+      const first = db.getFirstAsync.bind(db);
+      const all = db.getAllAsync.bind(db);
+      let read = false;
+      const tap = (): void => {
+        if (!read || tapped) return;
+        tapped = true;
+        store.getState().startEmpty();
+      };
+      vi.spyOn(db, 'getFirstAsync').mockImplementation(async (sql: string, ...params: unknown[]) => {
+        tap();
+        const row = await first(sql, ...params);
+        if (params.flat().includes(DRAFT)) read = true;
+        return row;
+      });
+      vi.spyOn(db, 'getAllAsync').mockImplementation(async (sql: string, ...params: unknown[]) => {
+        tap();
+        return all(sql, ...params);
+      });
+    }
+    const reading = store.getState().hydrate();
+    if (when === 'first read') {
+      tapped = true;
+      store.getState().startEmpty();
+    }
+    await reading;
+    expect(tapped).toBe(true);
+    await startWith(90);
+    await settled();
+    expect(openWeight(store)).toBe(90);
+    expect(weightIn(DRAFT)).toBe(90);
+    expect(weightIn(KEPT)).toBe(70);
+    await store.getState().finish(null);
+    store = await restart();
+    expect(openWeight(store)).toBe(70);
+  }
+
+  it('the same when no read fails and she taps before the first read has answered', async () => {
+    await tapDuringRestore('first read');
+  });
+
+  it('the same when no read fails and she taps while the saved workout waits for its Targets', async () => {
+    await tapDuringRestore('targets');
+  });
 });
 
 describe('NEGATIVE: no failed read', () => {
