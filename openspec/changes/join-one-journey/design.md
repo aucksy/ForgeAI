@@ -75,27 +75,27 @@ Install time = `installBeginMs`, else `firstInstallMs`. `referrerTap`: the click
 | `ok`, code, install time unknown | done, no code |
 | `ok`, code, tap `fresh` or `unknown` | done, with the code |
 
-Runner: `keepGymCodeFromPlay(d)` keeps its name. It asks; on `later` it asks again after 1, 3 and 8 s (`unsupported` is not asked again in this run); then it returns `later` and writes NO mark. The app calls it at each start, and when the app comes to the front if the previous ask ended in `later` more than 60 s ago and the phone is in no gym. On `done` with a code: `await d.keep(code, tap)`, then the mark, and only when `keep` answers true. On `done` with no code: the mark. A mark counts only when it is not older than the install time (`referrerMarkValid`, with `firstInstallMs` when Play gives no time); with an install time that is unknown a mark counts.
+Runner: `keepGymCodeFromPlay(d)` keeps its name. It asks; on `later` it asks again after 1, 3 and 8 s (`unsupported` is not asked again in this run); then it returns `later` and writes NO mark. The app calls it at each start, and when the app comes to the front if the previous ask ended in `later` more than 60 s ago and the phone is in no gym. On `done` with a code: `await d.keep(code, tap, oldMark)`, then the mark, and only when `keep` answers true. On `done` with no code: the mark. A mark counts only when it is not older than the install time (`referrerMarkValid`, with `firstInstallMs` when Play gives no time); with an install time that is unknown a mark counts.
 
-The mark has a new name, so a phone that updates from 0.86 asks one more time (members of the launch week get their gym back). `REFERRER_READ_KEY` is never written again. When it exists and the app is set up: in a gym -> write the new mark, ask nothing; in no gym -> ask, but never open a screen: the code only becomes the card "Join {gym}" on the Gym tab (that person may have said no before).
+The mark has a new name, so a phone that updates from 0.86 asks one more time (members of the launch week get their gym back). `REFERRER_READ_KEY` is never written again. The old mark: the runner reads it and gives it to `keep` as a third value, `keep(code, tap, oldMark)`. It counts only when it is not older than the install time (`referrerMarkValid`, the same rule as for the new mark), because a phone backup can put it back on a new install. A phone that updates from 0.86 is asked one time, also in a gym. An old mark that counts never opens a screen: with no gym the code only becomes the card "Join {gym}" on the Gym tab (that person may have said no before); in another gym nothing happens.
 
 `closeReferrer()` (exported) writes the mark. Exactly 3 callers: `joinGym` in `src/shop/gymActions.ts`, after `setLink` (every join and switch passes there); Leave gym; the erase in Settings. So an old Play answer never brings a gym back. NOT in `forgetGymFirst()`, because the erases on the welcome run it too.
 
 The erases on the welcome (reset of design-answers.md D3 and D6 fault 1, and "Erase and start fresh" in SignFirst.tsx) must not lose the gym of the QR (S23): new `keepLinksOver(run)` in `pendingInvite.ts`: read the waiting invite and check-in (memory, else saved), run the erase, put them back and save. No Play mark is written. Play is asked after it as on a new phone, with no old mark: the erase already removed it, and `referrerAsked` is set back to false.
 
-`d.keep(code, tap)` in `src/app/_layout.tsx`, one place for both states:
-"To the Gym tab" = read the gym's name (`apiPreview`), then `savePendingGym`; nothing opens; when a gym is remembered already, that one stays. No name (offline) = return false, so no mark is written and the next start asks again. With no account the card cannot show, so `setPendingInvite(code)` is used in its place.
+`d.keep(code, tap, oldMark)` in `src/app/_layout.tsx`, one place for both states:
+"To the Gym tab" = read the gym's name (`apiPreview`), then `savePendingGym`; nothing opens; when a gym is remembered already, that one stays. No name (offline) = return false, so no mark is written and the next start asks again. With no account the card cannot show: return false, so nothing opens and no mark is written; Play is asked again at the next starts, for the 7 days, and the card comes when there is an account.
 
 | App state when the answer comes (first match) | What happens |
 |---|---|
 | another link already waits (`peekPendingInvite()`) | that link wins; return true |
 | a join is busy (`useGymFirst` has `held` or `joined`), or the page is /j, /c, /find-gym, /verify-gym or /scan | to the Gym tab; it never opens over the join. When that join ends in a gym, the card is cleared as now |
-| set up, no gym, and (the old 0.86 mark exists, or tap `unknown`) | to the Gym tab |
+| set up, no gym, and (the old 0.86 mark counts, or tap `unknown`) | to the Gym tab |
 | welcome | always both: `setPendingInvite(code)` and `noteFinding(false, code)`. WelcomeScreen's playCode effect gets the extra condition `!started`: with the setup steps not started the join of that gym opens, as with a link; else Join {gym} opens after "Start training" |
 | set up, no gym, tap `fresh` | `setPendingInvite(code)`, then the one opener below |
 | set up, in this gym | nothing; return true |
-| set up, in another gym, tap `fresh` | the switch screen, as now |
-| set up, in another gym, tap `unknown` | nothing; return true |
+| set up, in another gym, tap `fresh`, and no old mark that counts | the switch screen, through the one opener |
+| set up, in another gym, tap `unknown` or an old mark that counts | nothing; return true |
 
 One opener (new `openWaitingInvite()` in `_layout.tsx`, used by the 600 ms start step and, 1 s after a late answer, by Play): it does nothing while a workout is open or not yet loaded (the same test that `showWaitingLook` uses; it runs again when the workout ends); else it takes the code with `takePendingInvite()` and pushes `/j/CODE`. Whoever comes second finds no code. A code from a tapped link opens as now, also over a workout: only a code from Play waits (`setPendingInvite(code, 'play')`).
 
