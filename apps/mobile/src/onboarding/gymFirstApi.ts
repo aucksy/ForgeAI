@@ -353,8 +353,8 @@ export function clearJoined(): void {
 
 /**
  * "Erase everything" and Leave gym (release phone run 47600289002, part ue): no joined gym, no Play code, no number,
- * no running WhatsApp check, in memory and on the phone. The Play referrer's "read" mark (a file outside every
- * backup, shop/installReferrer) stays, so the old install link never brings the gym back.
+ * no running WhatsApp check, in memory and on the phone. It never touches the Play mark: the erases on the welcome run
+ * this too and must keep the gym of the QR (join-one-journey S23); Leave gym and Settings call closeReferrer themselves.
  */
 export function forgetGymFirst(): void {
   stopPoll();

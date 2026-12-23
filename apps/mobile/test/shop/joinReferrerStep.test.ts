@@ -237,8 +237,8 @@ describe('closeReferrer: an old Play answer never brings a gym back', () => {
     const card = src('components/settings/DataCard.tsx');
     const before = card.slice(card.indexOf('const beforeWelcome = async'), card.indexOf('phoneTouched = true;'));
     expect(before).toContain('await closeReferrer();');
-    expect(src('onboarding/gymFirstApi.ts')).not.toContain('closeReferrer');
-    expect(src('onboarding/eraseDevice.ts')).not.toContain('closeReferrer');
+    expect(src('onboarding/gymFirstApi.ts')).not.toContain('closeReferrer(');
+    expect(src('onboarding/eraseDevice.ts')).not.toContain('closeReferrer(');
   });
   it('the erase on the sign-in screen keeps the waiting links', () => {
     expect(src('onboarding/components/SignFirst.tsx')).toContain('await keepLinksOver(() => useOnboarding.getState().erase({ lastTry: true }));');

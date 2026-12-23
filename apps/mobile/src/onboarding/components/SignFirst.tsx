@@ -337,7 +337,9 @@ export function SignFirst({
           void (async () => {
             try {
               const { useOnboarding } = await import('../store/onboardingStore');
-              await useOnboarding.getState().erase({ lastTry: true });
+              // join-one-journey S23: the gym of the QR that brought her here stays for the new member.
+              const { keepLinksOver } = await import('@/shop/pendingInvite');
+              await keepLinksOver(() => useOnboarding.getState().erase({ lastTry: true }));
               setRefused(null);
               setLine(null);
             } catch (e) {

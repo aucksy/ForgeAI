@@ -527,8 +527,9 @@ export function WelcomeScreen() {
     AccessibilityInfo.announceForAccessibility(heldGym ? JOIN_QUIET_WORDS.title(heldGym) : GYM_FIRST_WORDS.verifyTitle);
   }, [joinedCode]);
   // R-917: a gym code Play's referrer kept during the welcome is kept like a link (the join screen opens).
+  // join-one-journey A2: once the setup steps started they stay; "Join {gym}" then opens after "Start training".
   useEffect(() => {
-    if (playCode && !gym.code && !joined) gym.keep(playCode, null, null);
+    if (playCode && !started && !gym.code && !joined) gym.keep(playCode, null, null);
     // gym.keep only sets state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playCode]);
