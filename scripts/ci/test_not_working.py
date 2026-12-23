@@ -37,7 +37,7 @@ class Unproven(unittest.TestCase):
         for k, v in names.items():
             self.assertIn(k, n.UNPROVEN, "write its plain words")
             self.assertNotIn(k, got["text"])
-        self.assertNotIn("Nothing is known to be broken", got["text"])
+        self.assertEqual("Nothing is known to be broken" in got["text"], not names)
 
     def test_a_new_name_without_plain_words_is_still_said(self):
         self.addCleanup(setattr, n, "not_proven", n.not_proven)
