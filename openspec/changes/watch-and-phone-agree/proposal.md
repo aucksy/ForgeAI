@@ -113,7 +113,7 @@ Nothing that a member uses goes away. With "Open MettleUp on my watch" off, the 
 ## Gate
 
 - Lane: Full
-- Chat: local_302b035d-4121-4984-8113-2dab74c5261a
+- Chat: 15d0f29c-bfe3-42f5-9ab4-97ead0671adb (the Watch Apps chat; the app shows it as local_302b035d-4121-4984-8113-2dab74c5261a)
 - Source: my find
 - Critic review: goldfish-critic, 23 Dec 2026, round 1, 11 finds, all answered in review.md; the plan was split and changed after it
 - Preview: no: the preview build has no watch app
