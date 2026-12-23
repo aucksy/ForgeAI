@@ -14,8 +14,10 @@ test('the Android test that starts a real try (part u1023, flow uat1a) uses the 
   assert.equal(made.length, 1);
   assert.ok(made[0].includes(`p1a=$(printf '${ROBOT_PREFIX}%02d' $(( $(date +%s) % 100 )))`), made[0].trim());
   assert.deepEqual([...android.matchAll(/-e P1A="?([^"\s]+)/g)].map((m) => m[1]), ['$p1a']);
-  // No other place there makes a phone number from the clock or from chance.
-  assert.equal([...android.matchAll(/printf '[6-9]\d{2,}%0/g)].length, 1);
+  // Each place there that makes a phone number from the clock takes it from the list (uat1a, and the two of part u1131).
+  const places = [...android.matchAll(/printf '([6-9]\d{2,})(%0\dd)'/g)].map((m) => m[1] + m[2]);
+  assert.ok(places.length >= 3);
+  assert.deepEqual([...new Set(places)], [`${ROBOT_PREFIX}%02d`]);
 });
 
 test('markRobot: a number of the list gets the mark in front of its key, everybody else keeps the plain key', () => {
