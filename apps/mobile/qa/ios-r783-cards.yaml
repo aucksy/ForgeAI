@@ -16,6 +16,7 @@ appId: com.mettleup.app
     visible: "^Profile$"
     timeout: 60000
 - openLink: "forgeai://settings/gym"
+# removed-check: the optional wait moved into this sub-flow, where the page MUST open (TF-251)
 - runFlow:
     file: ios-sub-open-prompt.yaml
     env:
@@ -27,12 +28,14 @@ appId: com.mettleup.app
     timeout: 3000
 - takeScreenshot: ios-61-your-gym-lower
 - openLink: "forgeai://settings/gym-sees"
+# removed-check: the optional wait moved into this sub-flow, where the page MUST open (TF-251)
 - runFlow:
     file: ios-sub-open-prompt.yaml
     env:
       WAIT: "^What my gym can see$|^Join your gym$"
 - takeScreenshot: ios-62-gym-sees
 - openLink: "forgeai://report/this-month"
+# removed-check: the optional wait moved into this sub-flow, where the page MUST open (TF-251)
 - runFlow:
     file: ios-sub-open-prompt.yaml
     env:
