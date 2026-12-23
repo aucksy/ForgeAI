@@ -22,11 +22,19 @@ vi.mock('@/cloud/client', () => ({
   }),
 }));
 
-import { apiAskDesk, apiDeskRead } from '@/shop/gymApi';
+import { apiAskDesk, apiDeskRead, apiRelink, apiRelinkRead } from '@/shop/gymApi';
+import { classifyRpcError } from '@/shop/gym';
 import { membershipFromRow, membershipToRow } from '@/shop/membership';
 
 const ok = (data: unknown) => ({ data, error: null, status: 200 });
 const lost = { data: null, error: { message: 'Failed to fetch' }, status: 0 };
+/** The gym removed this member: the server no longer knows the key of this phone. */
+const removed = { data: null, error: { message: 'BAD_KEY', code: 'P0001' }, status: 400 };
+/** The server's own limit: its text holds "timeout", and classifyRpcError says 'offline' for it (many screens use that). */
+const statementTimeout = { data: null, error: { message: 'canceling statement due to statement timeout', code: '57014' }, status: 500 };
+/** The app's own limit: the call was stopped. */
+const stopped = { data: null, error: { message: 'AbortError: Aborted' }, status: 0 };
+const noFunction = { data: null, error: { message: 'Could not find the function', code: 'PGRST202' }, status: 404 };
 const broken = { data: null, error: { message: 'something else', code: 'XX000' }, status: 500 };
 const PLAN = {
   ok: true,
@@ -67,6 +75,14 @@ describe('apiAskDesk: each answer of member_ask_desk', () => {
   it('offline: OFFLINE, never a guess', async () => {
     h.answers.push(lost);
     expect(await apiAskDesk('key-a')).toEqual({ ok: false, problem: 'OFFLINE' });
+  });
+  it('join-one-journey F475: the gym removed the join -> GONE', async () => {
+    h.answers.push(removed);
+    expect(await apiAskDesk('key-a')).toEqual({ ok: false, problem: 'GONE' });
+  });
+  it('join-one-journey F475: a slow server is not "offline"', async () => {
+    h.answers.push(statementTimeout, stopped);
+    for (let i = 0; i < 2; i++) expect(await apiAskDesk('key-a')).toEqual({ ok: false, problem: 'NO_ANSWER' });
   });
   it('negative: NO_GYM, a server error or an unreadable answer is OTHER (never "sent")', async () => {
     h.answers.push(ok({ error: 'NO_GYM' }), broken, ok({ ok: true }), ok(null));
@@ -112,9 +128,54 @@ describe('apiDeskRead: relink, then membership (F400)', () => {
     h.answers.push(ok({ ok: true, linked: false }), lost);
     expect(await apiDeskRead('key-a')).toBe('offline');
   });
-  it('negative: a membership answer that cannot be read is never "notSent" (no new "Ask" offered on a guess)', async () => {
-    h.answers.push(ok({ ok: true, linked: false }), broken);
-    expect(await apiDeskRead('key-a')).toBe('offline');
+  it('negative: a membership answer that cannot be read is never "notSent" (no new "Ask" offered on a guess), and never "offline"', async () => {
+    h.answers.push(ok({ ok: true, linked: false }), broken, ok({ ok: true, linked: false }), ok('?'));
+    for (let i = 0; i < 2; i++) expect(await apiDeskRead('key-a')).toBe('noAnswer');
+  });
+  it("the owner's case F475: the gym removed the join: gone, with one call", async () => {
+    h.answers.push(removed);
+    expect(await apiDeskRead('key-a')).toBe('gone');
+    expect(h.calls.map((c) => c.fn)).toEqual(['member_relink']);
+  });
+  it('the join is gone at the membership read -> gone', async () => {
+    h.answers.push(ok({ ok: true, linked: false }), removed);
+    expect(await apiDeskRead('key-a')).toBe('gone');
+  });
+  it('a server error, also "statement timeout": noAnswer, never "offline"', async () => {
+    h.answers.push(broken, broken, statementTimeout, statementTimeout);
+    for (let i = 0; i < 2; i++) expect(await apiDeskRead('key-a')).toBe('noAnswer');
+    expect(h.calls.map((c) => c.fn)).toEqual(['member_relink', 'member_membership', 'member_relink', 'member_membership']);
+  });
+  it('a relink error that is not a time limit: the membership still answers, as now', async () => {
+    h.answers.push(broken, ok(PLAN));
+    expect(await apiDeskRead('key-a')).toBe('in');
+  });
+  it("the app's own time limit: noAnswer, with no second call", async () => {
+    h.answers.push(stopped);
+    expect(await apiDeskRead('key-a')).toBe('noAnswer');
+    expect(h.calls).toHaveLength(1);
+  });
+});
+
+describe('apiRelinkRead: the relink alone, with the true reason (under 18)', () => {
+  it('each answer', async () => {
+    h.answers.push(ok({ ok: true, linked: true }), ok({ ok: true, linked: false }), lost, stopped, statementTimeout, broken, removed, noFunction);
+    const got: string[] = [];
+    for (let i = 0; i < 8; i++) got.push(await apiRelinkRead('key-a'));
+    expect(got).toEqual(['linked', 'notLinked', 'offline', 'noAnswer', 'noAnswer', 'noAnswer', 'gone', 'notLinked']);
+  });
+  it('still works: apiRelink says yes only for a linked number', async () => {
+    h.answers.push(ok({ ok: true, linked: true }), ok({ ok: true, linked: false }), lost, removed);
+    const got: boolean[] = [];
+    for (let i = 0; i < 4; i++) got.push(await apiRelink('key-a'));
+    expect(got).toEqual([true, false, false, false]);
+  });
+});
+
+describe('still works: other gym screens keep their words (classifyRpcError)', () => {
+  it('a server error whose text holds "timeout" is still kind offline there', () => {
+    expect(classifyRpcError(statementTimeout.error, 500)).toEqual({ kind: 'offline' });
+    expect(classifyRpcError(removed.error, 400)).toEqual({ kind: 'BAD_KEY' });
   });
 });
 

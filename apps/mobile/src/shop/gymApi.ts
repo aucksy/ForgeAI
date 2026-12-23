@@ -10,7 +10,7 @@
 import { getSupabase } from '@/cloud/client';
 import { OnceBook, onceHash } from '@/lib/onceId';
 
-import { classifyRpcError, gymNowFromMe, linkFromJoin, orderFromRow, ordersFromRows, previewFromRow, productsFromRows, type GymError, type GymNow, type GymPreview } from './gym';
+import { classifyRpcError, failedRead, gymNowFromMe, linkFromJoin, orderFromRow, ordersFromRows, previewFromRow, productsFromRows, type GymError, type GymNow, type GymPreview } from './gym';
 import { autoAnswerFromRow, type AutoRemindersAnswer } from './autoReminders';
 import { checkInFromRow, type CheckInAnswer } from './checkIn';
 import { gymPlansFromRow, type GymPlansAnswer } from './gymPlans';
@@ -22,7 +22,7 @@ import { machineBusyFromRow, type MachineBusyAnswer, type PushWorkout } from './
 import { boardFromRow, type Board, type BoardDay } from './leaderboard';
 import { mateBoardFrom, mateProfileFrom, type MateBoard, type MateProfile, type MateShare } from './mateProfile';
 import type { GymHours } from '@forgeai/theme';
-import { deskReadOf, membershipFromRow, type DeskRead, type MembershipAnswer } from './membership';
+import { deskReadOf, membershipFromRow, type DeskRead, type MembershipAnswer, type RelinkRead } from './membership';
 import { inboxFromRows, type InboxMessage } from './inbox';
 import { offerErrorOf, offersFromRow, type OffersAnswer } from './offer';
 import { askAnswerFromRow, planRequestsFromRow, type PlanRequest, type PlanRequestsAnswer } from './planRequest';
@@ -48,7 +48,8 @@ function reportDeskFailure(where: string, error: Error): void {
   void import('@/lib/reportCaught').then((m) => m.reportCaught(where, error)).catch((e: unknown) => console.warn('[gym] the desk failure report could not load', e));
 }
 
-export type GymResult<T> = { ok: true; data: T } | { ok: false; error: GymError };
+/** `unreached` (join-one-journey F475): the call never reached a server (kind 'offline' with no HTTP status). */
+export type GymResult<T> = { ok: true; data: T } | { ok: false; error: GymError; unreached?: boolean };
 
 /** How long a call may take before the app stops waiting (ms). An order gets longer: it writes. */
 const READ_MS = 15000;
@@ -70,14 +71,17 @@ async function call(fn: string, args: Record<string, unknown>, timeoutMs: number
     if (res.error) {
       const noSuchFunction = (res.error as { code?: unknown }).code === NO_SUCH_FUNCTION;
       const message = (res.error as { message?: unknown }).message;
-      return { ok: false, error: classifyRpcError(res.error, res.status), ...(noSuchFunction ? { noSuchFunction } : {}), ...(typeof message === 'string' ? { message } : {}) };
+      const error = classifyRpcError(res.error, res.status);
+      const unreached = error.kind === 'offline' && res.status === 0;
+      return { ok: false, error, ...(unreached ? { unreached } : {}), ...(noSuchFunction ? { noSuchFunction } : {}), ...(typeof message === 'string' ? { message } : {}) };
     }
     return { ok: true, data: res.data };
   } catch (e) {
     // Not configured, or the fetch threw past the client (an abort is re-thrown by it).
     const err = e as { name?: string; message?: string } | undefined;
     if (err?.name === 'AbortError') return { ok: false, error: { kind: 'timeout' } };
-    return { ok: false, error: classifyRpcError(err ?? {}, 0) };
+    const error = classifyRpcError(err ?? {}, 0);
+    return { ok: false, error, ...(error.kind === 'offline' ? { unreached: true } : {}) };
   } finally {
     clearTimeout(timer);
   }
@@ -804,12 +808,16 @@ export async function apiJoinTicket(key: string, proof: string, first: string, l
 
 /** R-950 (0147): her pending number is linked once the desk added it. True when it was linked now. Never throws. */
 export async function apiRelink(key: string): Promise<boolean> {
+  return (await apiRelinkRead(key)) === 'linked';
+}
+
+/** join-one-journey F475: the same read, with the true reason when it did not link her (under 18, verify screen). */
+export async function apiRelinkRead(key: string): Promise<RelinkRead> {
   const r = await call('member_relink', { p_key: key }, WRITE_MS);
-  if (!r.ok) {
-    if (!r.noSuchFunction) console.warn('[gym] relink failed', r.error.kind);
-    return false;
-  }
-  return relinkedFrom(r.data);
+  if (r.ok) return relinkedFrom(r.data) ? 'linked' : 'notLinked';
+  if (r.noSuchFunction) return 'notLinked';
+  console.warn('[gym] relink failed', r.error.kind);
+  return failedRead(r);
 }
 
 /**
@@ -824,7 +832,9 @@ export async function apiAskDesk(key: string): Promise<AskDeskAnswer> {
   if (!r.ok) {
     // R-1103 #5 (lesson a-try-again-message-must-log-the-error): every failure is recorded with its kind, never data.
     reportDeskFailure('gym-tab/desk-ask-call', new Error(`member_ask_desk ${r.error.kind}`));
-    return { ok: false, problem: r.error.kind === 'offline' || r.error.kind === 'timeout' ? 'OFFLINE' : 'OTHER' };
+    if (r.error.kind === 'BAD_KEY') return { ok: false, problem: 'GONE' };
+    if (r.error.kind !== 'offline' && r.error.kind !== 'timeout') return { ok: false, problem: 'OTHER' };
+    return { ok: false, problem: failedRead(r) === 'offline' ? 'OFFLINE' : 'NO_ANSWER' };
   }
   const a = askDeskFrom(r.data);
   if (!a.ok && a.problem === 'OTHER') reportDeskFailure('gym-tab/desk-ask-answer', new Error(`member_ask_desk answer ${askDeskShape(r.data)}`));
@@ -834,20 +844,26 @@ export async function apiAskDesk(key: string): Promise<AskDeskAnswer> {
 /**
  * 1b (design E7, F400): a fresh read of her desk request: member_relink, then (when not linked) member_membership. The
  * relink links her when the desk added her number; the membership read finds her when the desk sold her first plan
- * (that links her and deletes her pending number, so the relink alone said "no"). 'offline' = no answer to trust
- * (no signal, or an answer that could not be read); a server without member_membership = 'notSent'. Never throws.
+ * (that links her and deletes her pending number, so the relink alone said "no"). A server without member_membership =
+ * 'notSent'. No answer to trust says its true reason (join-one-journey F475, gym.failedRead): 'offline' only when the
+ * call never reached a server, 'gone' when the gym no longer knows this phone, else 'noAnswer'. Never throws.
  */
 export async function apiDeskRead(key: string): Promise<DeskRead> {
   const qa = qaDeskReadAnswer();
   if (qa) return qa;
   const rl = await call('member_relink', { p_key: key }, WRITE_MS);
-  if (!rl.ok && (rl.error.kind === 'offline' || rl.error.kind === 'timeout')) return 'offline';
+  if (!rl.ok) {
+    const why = failedRead(rl);
+    // No second call where it cannot help. Any other relink error: the membership may still answer.
+    if (why !== 'noAnswer' || rl.error.kind === 'timeout') return why;
+  }
   if (rl.ok && relinkedFrom(rl.data)) return 'in';
   const m = await apiMembership(key);
   if (m.ok) return deskReadOf(m.data);
   if ('missing' in m) return 'notSent';
-  if (m.error.kind !== 'offline' && m.error.kind !== 'timeout') console.warn('[gym] the desk request read failed', m.error.kind);
-  return 'offline';
+  const why = failedRead(m);
+  if (why !== 'offline') console.warn('[gym] the desk request read failed', m.error.kind);
+  return why;
 }
 
 /**
