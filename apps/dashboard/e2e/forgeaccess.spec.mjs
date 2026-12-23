@@ -11,6 +11,7 @@ import {
   startOnlineGym,
   openSettings,
   personSteps,
+  see,
   toCheck,
 } from './support.mjs';
 
@@ -27,7 +28,7 @@ test('J51a the owner lets MettleUp support look for an hour, sees it listed, and
   await expect(page.getByRole('heading', { name: 'MettleUp access' })).toBeVisible();
   await expect(page.getByText('never a member’s name or number', { exact: false })).toBeVisible();
   // R-1224: MettleUp can open the records itself in an emergency, and the owner is told at once.
-  await expect(page.getByText('You then get an alert in the bell at once', { exact: false })).toBeVisible();
+  await see(page.getByText('You then get an alert in the bell at once', { exact: false }));
   const card = page.getByRole('main');
   await expect(card.getByText('MettleUp has never opened your records.')).toBeVisible();
 
