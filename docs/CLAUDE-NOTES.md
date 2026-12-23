@@ -1078,3 +1078,13 @@ Still only-him: passwords, captchas, 2FA codes, payments.
   - Running elsewhere: land/r1124-see-request (6af363c03, local_abff9a61) in cloud checks; that chat is told of F475/F476 and will say when it is on main. This chat has no background run.
   - NEXT: his Refresh result (if it fails, stop other work and fix it); push these notes to main after r1124 lands (now only on origin notes/managing-chat); check the 03:00 IST 23 Dec backup (F463); report Google and Apple approval of 0.86.0; usage guard cron 3fa7ebe4 at 21:04 IST (stop at 99% weekly).
   "Welcome back" on his mother's phone (Sita Pahuja): F474, next version, his words. Live read (his test gym): Start as a new member ran 22 Dec 20:09 and 20:15 IST, each deleted 1 account and 1 gym record; no account left for Sita or Sunil Pahuja. Father (Sunil Pahuja) same: a new install on his phone can show it too; Clear data before the first open avoids it. "Sunita Mehrolia" (joined 13 Dec) is NOT his mother: do not reset. These notes are local until land/r1124-see-request is on main, then push.
+
+## Lane 3, Admin Panel and HQ: state 23 Dec 2026, about 19:30 IST
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+Full state: D:\Brain\Handoffs\2026-12-23-new-setup\STATE-admin.md (rules: COMMON-RULES.md, parts 1 to 7, same folder).
+- Newest instructions (main manager, for his order of 23 Dec): the F482 answer passed; the instant "someone joined" alert goes into database change 0175 with F476, F478, F479; at most 4 helpers (laptop overloaded); group A first, then F484 and the audit batches beside it. A live panel deploy and a live database change need his own yes; nobody waits for them.
+- Done: plan join-answer-fixes on main (01f918a43). The join alert part (design D8, tasks 1.5, 1.6, 3.7) is commit bf8a25344 on local branch land/join-group-a, not pushed.
+- Running (helpers, no cloud runs): critic of D8 af318059430e7fde0; builder of group A a7bf8da45b110f6ac (D:\Apps\ForgeAI\wt-admin-joina); F484 plan a033d0d092cb3c19d (notes/f484-receipt-link); R-829 and D-14 plan aac11ba90c4fbecec (notes/r829-d14).
+- On hold: audit checks ae122f1d337482fb2, a80c0939ea78c814a, a1880cd6273e2ee21; results in the handoff folder, admin-audit.
+- Serious find, read in code, not run: planRenewal (apps/dashboard/src/crm/logic/planRequests.ts) can sell a renewal twice when the desk renewed by hand and then taps "Approve". First money batch.
+- Next: critic findings into the plan, tasks 1.5, 1.6 and 3.7 to the builder, fresh review, push land/join-group-a, read the runs, one line for his yes (0175 and the panel deploy).
