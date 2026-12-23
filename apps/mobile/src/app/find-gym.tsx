@@ -20,9 +20,9 @@ import { mobileInput } from '@forgeai/theme';
 import { ActivityIndicator, AppState, BackHandler, Linking, Platform, Share, Text, TextInput, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
-import { InlineError } from '@/components/ui/InlineError';
 import { getProfile } from '@/db/repos/userRepo';
-import { useWaCheckPhase, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
+import { VerifyTapButton } from '@/onboarding/components/VerifyTapButton';
+import { useWaCheck, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { getMemberPhone } from '@/onboarding/db/dataActions';
 import { backPickList } from '@/onboarding/backPick';
 import { useOneAtATime } from '@/onboarding/oneAtATime';
@@ -123,6 +123,8 @@ export default function FindGymScreen() {
   const [nameCheck, setNameCheck] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** verify-tap-answers (D1): this tap opens WhatsApp. */
+  const [opens, setOpens] = useState(false);
   const [qa, setQa] = useState(false);
   const asking = useRef(false);
   const tap = useOneAtATime();
@@ -227,6 +229,7 @@ export default function FindGymScreen() {
     if (!mobile) return setError(FIND_PHONE_ERROR);
     const first = firstNameOf(name);
     if (!first) return setError(FIND_NAME_ERROR);
+    setOpens(false);
     setBusy(true);
     setError(null);
     try {
@@ -237,6 +240,7 @@ export default function FindGymScreen() {
         setStep(stand.gyms.length > 0 ? { kind: 'found', gyms: stand.gyms, proof: 'qa', mobile } : { kind: 'none' });
         return;
       }
+      setOpens(true);
       const r = await startCheck(mobile);
       // R-974: the screen closed while the server answered: WhatsApp never opens over the screen the member moved to.
       if (!stillHere()) return;
@@ -259,7 +263,11 @@ export default function FindGymScreen() {
     setOpenedAt(Date.now());
     openWhatsApp(s);
   };
-  const phase = useWaCheckPhase(waiting !== null, error !== null, openedAt);
+  const { phase, here } = useWaCheck(waiting, error !== null, openedAt);
+  // verify-tap-answers (D2): the form stays until the app has left for WhatsApp, and its button waits. The number stays
+  // the one that she verifies: it is read again when the proof arrives.
+  const formShown = step.kind === 'form' || here;
+  const wait = busy || here;
   useEffect(() => {
     if (!waiting) return;
     let live = true;
@@ -298,7 +306,7 @@ export default function FindGymScreen() {
       clearInterval(timer);
       sub.remove();
     };
-    // `name` is read when the proof arrives; a change while waiting is fine. The number box is not shown while waiting.
+    // `name` is read when the proof arrives; a change while waiting is fine. The number box takes no change (`wait`).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waiting, search]);
 
@@ -385,13 +393,15 @@ export default function FindGymScreen() {
       <View style={{ gap: space.lg, paddingBottom: space.xxl }} testID="find-gym-screen">
         {qa ? <Text style={{ ...body, fontFamily: type.bodySemi, color: color.accent }}>{FIND_GYM.testBuild}</Text> : null}
 
-        {step.kind === 'form' ? (
+        {formShown ? (
           <Card style={{ gap: space.sm }}>
             <Text style={body}>{iphoneCode ? FIND_GYM.introIphoneCode : FIND_GYM.intro}</Text>
             <Text style={label}>{FIND_GYM.phoneLabel}</Text>
             <TextInput
               value={phone}
+              editable={!wait}
               onChangeText={(t) => {
+                if (wait) return;
                 // R-580: "+91 98765 43210" from the keyboard -> 9876543210 (mobileInput is the limit, no maxLength).
                 setPhone(mobileInput(phone, t));
                 setError(null);
@@ -425,15 +435,14 @@ export default function FindGymScreen() {
                 />
               </>
             ) : null}
-            <InlineError message={error} />
-            <PrimaryButton label={FIND_GYM.go} loading={busy} onPress={() => void go()} testID="find-gym-go" />
+            <VerifyTapButton label={FIND_GYM.go} busy={wait} opensWhatsApp={opens || here} error={error} onPress={() => void go()} testID="find-gym-go" />
             <Text style={small}>{FIND_GYM.how}</Text>
             <Text style={small}>{FIND_GYM.privacy}</Text>
             <NumberPadDone id={doneBarId('find-gym')} />
           </Card>
         ) : null}
 
-        {step.kind === 'form' && iphoneCode ? (
+        {formShown && iphoneCode ? (
           <View style={{ gap: space.sm }}>
             <GhostButton label={FIND_GYM.scanAgain} icon="camera" onPress={scan} testID="find-gym-scan-again" />
             <GhostButton label={CONNECT_GYM.typeCode} onPress={typeCode} testID="find-gym-type-code" />
@@ -441,7 +450,7 @@ export default function FindGymScreen() {
           </View>
         ) : null}
 
-        {step.kind === 'waiting' ? (
+        {step.kind === 'waiting' && !here ? (
           <WaCheckWaiting
             phase={phase}
             start={step.start}

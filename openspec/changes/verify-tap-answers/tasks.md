@@ -52,7 +52,9 @@ Pages, one line each (what is done, what is left):
   with the form for the moment that WhatsApp opens (else the page gets shorter under her finger).
 - InviteScreen (1.6, its part): done. `shownProgress` only chooses between the join page and the verify page; a switch and a
   member who is in the gym already stay on the verify page, which holds its own form.
-- Left, in this order: find-gym, PhoneBackup (1.7), then the clean-up (`useWaCheckPhase`,
+- find-gym (1.7, its part): done. The iPhone's scan, code and Skip buttons stay with the form; the made-up answer of a test
+  build never says "Opening WhatsApp…" (it opens none).
+- Left, in this order: PhoneBackup (1.7), then the clean-up (`useWaCheckPhase`,
   repair b, the rest of 1.8, JUDGE=1, 2.7). One pattern on every page: `const wait = busy || here;`, on the number box
   `editable={!wait}` and `if (wait) return;` first in its `onChangeText`, `opensWhatsApp={opens || here}`; a page with a check
   of its own also `formShown` and the card with `&& !here` (`formOrCard` in `verifyTapPages.test.ts` proves both).

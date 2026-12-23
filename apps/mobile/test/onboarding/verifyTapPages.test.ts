@@ -323,6 +323,20 @@ describe('WelcomePhone: the form stays until the app has left', () => {
   });
 });
 
+describe('Find my gym: the form stays until the app has left', () => {
+  const p = read('app/find-gym.tsx');
+  it('the form or the card', () => formOrCard(p));
+  it("the iPhone's own ask: scan, code and Skip stay with the form", () => {
+    expect(p).toMatch(/\{formShown && iphoneCode \? \([\s\S]{0,260}testID="find-gym-scan-again"/);
+  });
+  it('"Opening WhatsApp…" only after the number and the name, and never for the made-up answer of a test build', () => {
+    const go = p.slice(p.indexOf('const goOnce = async'), p.indexOf('const go = ()'));
+    expect(go.indexOf('setOpens(false);')).toBeGreaterThan(go.indexOf('FIND_NAME_ERROR'));
+    expect(go.indexOf('setOpens(true);')).toBeGreaterThan(go.indexOf('noteQaProof(mobile);'));
+    expect(go).toMatch(/setOpens\(true\);\s*const r = await startCheck\(mobile\);/);
+  });
+});
+
 describe('(e) the jump of the welcome', () => {
   const w = read('onboarding/components/WelcomeScreen.tsx');
 
