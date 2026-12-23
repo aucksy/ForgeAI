@@ -362,9 +362,11 @@ jobs:
             mettleup-*.aab
             mettleup-*.js.map
             whats-new.json
+          # Signed before the gate is green, so never kept longer than needed (see remove-unproven-build).
+          retention-days: 1
 
       # Checks on the built APK itself. A FAIL stops here, before the Release is published
-      # (the run artifact above still holds the APK to inspect). ALLOWED_CERT_SHA256 is a public
+      # (remove-unproven-build then deletes the run artifact above). ALLOWED_CERT_SHA256 is a public
       # fingerprint (not a secret); set it as a repository variable.
       - name: Release checks (signing, version, permissions, 16 KB, size)
         env:
@@ -425,6 +427,40 @@ jobs:
           path: update-proof-out
           if-no-files-found: ignore
           retention-days: 30
+
+  # The build runs beside the gate, so its signed files are on the run page before the gate is green. When a proof is
+  # red, stopped or skipped they are deleted. "Re-run failed jobs" then has no build to publish and stops at the
+  # download: use "Re-run all jobs". A run that is killed outright still loses them after a day (retention-days).
+  remove-unproven-build:
+    needs: [phone-gate, build, update-proof]
+    if: >-
+      always() && (needs.phone-gate.result != 'success' || needs.build.result != 'success'
+      || needs.update-proof.result != 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write # only to delete this run's own build files
+    steps:
+      - name: Delete this run's signed build files
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LIST: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?name=forgeai-build&per_page=100
+        run: |
+          set -uo pipefail
+          for try in 1 2 3 4 5; do
+            if ids="$(gh api "$LIST" --jq '.artifacts[] | select(.expired | not) | .id')"; then
+              if [ -z "$ids" ]; then
+                echo "No unproven build is left on this run. To release, use 'Re-run all jobs', not 'Re-run failed jobs'."
+                exit 0
+              fi
+              for id in $ids; do
+                gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" && echo "Deleted build files $id"
+              done
+            fi
+            sleep 10
+          done
+          echo "::error::The signed build could not be deleted. Delete 'forgeai-build' on this run's page by hand (it goes by itself after a day)."
+          exit 1
 
   # The one door out: a job starts only when every job it needs is green, so a red or stopped gate, build or update
   # proof publishes nothing, and play-upload (needs publish) sends nothing (scripts/ci/test_release_run.py). Only a
