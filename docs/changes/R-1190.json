@@ -1,0 +1,85 @@
+{
+  "id": "R-1190",
+  "title": "Invite and QR poster button at the bottom right of every page of the gym panel (F586)",
+  "lane": "standard",
+  "family": "WAY-TOO-FAR: a page the owner needs each day is two or three taps away from where he is",
+  "findings": [
+    "F586",
+    "openspec/changes/invite-button-always-there"
+  ],
+  "approved_by": "\"in the right bottom corner above the AI assistant button, I want you to put the invite and QR code poster button\" (owner, 23 Dec 2026, 22:39 IST)",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/CrmApp.tsx",
+    "apps/dashboard/src/crm/assistant/ui/AssistantFab.tsx",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/AppShell.tsx",
+    "apps/dashboard/src/crm/ui/InviteFab.tsx",
+    "apps/dashboard/src/crm/ui/cornerHooks.ts",
+    "apps/dashboard/test/crm/inviteFab.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/dashboard/e2e/invite-button-uat.spec.mjs",
+    "deploy/panel/helpArticles.js",
+    "docs/changes/R-1190.json",
+    "docs/legal/data-flows.json",
+    "docs/system-map/features.json",
+    "openspec/changes/invite-button-always-there"
+  ],
+  "screens": [
+    "Gym panel > every page (bottom right corner)"
+  ],
+  "neighbour_screens": [
+    "Gym panel > AI Assistant button and side panel",
+    "Gym panel > Today",
+    "Gym panel > Invite members"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "the gym panel only (a web page); no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/invite-button-always-there/proposal.md; the other daily page far away (check-in) has its own quick button on Today"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/invite-button-always-there/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/invite-button-always-there/review.md (goldfish-critic, 24 Dec 2026: 2 A, 3 B, 4 C, each answered)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/dashboard/test/crm/inviteFab.test.ts and apps/dashboard/e2e/invite-button-uat.spec.mjs: on the old code there is no button ([data-invite-fab] has count 0), so both are red there"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": [
+    "cc22ab6d3"
+  ]
+}

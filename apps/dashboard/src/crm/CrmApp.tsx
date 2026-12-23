@@ -37,6 +37,7 @@ import { needsAttentionToday } from './logic/membership';
 import { usePushKeepAlive } from './logic/pushKeepAlive';
 import { InviteScreen } from './shop/InviteScreen';
 import { ShopProvider, useShop } from './shop/ShopProvider';
+import { InviteFab } from './ui/InviteFab';
 import { NeedsYouProvider, useNeedsYou } from './ui/NeedsYou';
 import { ShopScreen } from './shop/ShopScreen';
 import { CrmProvider, useCrm } from './store';
@@ -339,6 +340,8 @@ export function Routes({ online }: { online: boolean }) {
       {/* F201: asks the gym's server for the AI credits; the floating button and the side panel (owner only). */}
       <AssistantWatch />
       <AssistantFab />
+      {/* F586: the invite link and the QR poster, one tap from every page (owner and front desk). */}
+      <InviteFab />
       {canOpen(role, `/${route.segments.join('/')}`) ? <Screen segments={route.segments} role={role} /> : <OwnerOnly />}
     </AppShell>
     </NewDotsProvider>

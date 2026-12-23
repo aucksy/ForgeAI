@@ -1565,7 +1565,9 @@ export class CloudCrmData implements CrmData {
     return this.run((d) => d.createEnquiry(draft));
   }
   updateEnquiry(id: string, patch: Parameters<CrmData['updateEnquiry']>[1]) {
-    return this.run((d) => d.updateEnquiry(id, patch));
+    // A request marked joined saves nothing twice, so a plan that waited on this device may go first (R-1191 review). The
+    // check before a sale (`onlyIfOpen` alone) still stops there: that stop guards against a second sale.
+    return this.run((d) => d.updateEnquiry(id, patch), { lateSaveIsSafe: patch.status === 'joined' });
   }
   addExpense(draft: Parameters<CrmData['addExpense']>[0]) {
     return this.run((d) => d.addExpense(draft));

@@ -20,11 +20,12 @@ export const ALL_HELP_ARTICLES = [
     title: 'Use the Today page',
     text:
       'Today shows what needs doing now. ' +
-      'At the top are your "Quick actions". Tap "Change buttons" to pick them. ' +
+      'At the top, tap "Change buttons" to pick your "Quick actions". ' +
       // R-1182 (request-done-by-hand 4.1): the last two sentences are true from migration 0182 and the panel deploy after it.
       '"Requests from the app" lists members who asked to pause or renew their plan. Tap Approve or Decline. Approve adds the renewal fee to their dues; they pay at the desk. ' +
-      'If you renewed the member on their page, the request closes by itself. If you already gave the days of a pause by hand, Approve asks you first, so the days are not added twice. ' +
-      'Cards below show "Money to collect", "Losing the habit", plans ending soon, "Birthdays today" and "Enquiries to call". Tap "See all" for the full list. ' +
+      'If you renewed the member on their page, the request closes by itself. If you gave the days of a pause by hand, Approve asks you first. ' +
+      'Cards below show "Money to collect", "Losing the habit", "Birthdays today" and "Enquiries to call". Tap "See all" for the full list. ' +
+      'Tap the X to remove a line of "Latest from your members". ' +
       '"Share on WhatsApp" sends "Last week at your gym".',
     screens: ['apps/dashboard/src/crm/ui/screens/Today.tsx'],
   },
@@ -457,7 +458,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Put up the join poster so members join in the app',
     text:
-      '1. Tap More, then "Invite members". ' +
+      '1. Tap the invite poster button at the bottom right. It opens "Invite members". ' +
       '2. Under "Front-desk QR poster", tap "Print poster", or "Download picture" for a print shop. ' +
       '3. To send the link instead, tap "Send on WhatsApp", "Copy link" or "Copy message". ' +
       'Members scan the poster with their phone camera, get the MettleUp app, and tap Join. ' +

@@ -37,6 +37,8 @@ export const PAID_WORDS = {
   paidBy: 'Paid by', // member-words
   check: 'Check that {amount} shows in your bank or UPI app, then approve.', // member-words
   saidCheck: 'They say they paid {amount} by UPI. Check that it shows in your bank or UPI app, then approve.', // member-words
+  test: 'This online payment was a test, so no money came in. Press "Approve and make member" first, then take {amount} from them at the desk.', // member-words
+  testBy: 'test payment', // member-words
 } as const;
 
 /**
@@ -188,7 +190,11 @@ export function DeclineFlow({
 /** Paid online: Plan and Payment as locked text (the plan and price they paid; only the person can be edited). */
 export function PaidSummary({ join, pay }: { join: EnquirySelfJoin; pay: JoinPay }) {
   const paidP = pay.status === 'paid' ? pay.paidP || pay.amountP : join.totalP;
-  const dueP = Math.max(0, join.totalP - (isRealMoney(pay) ? paidP : 0));
+  const real = isRealMoney(pay);
+  const dueP = Math.max(0, join.totalP - (real ? paidP : 0));
+  // Money that really came in is said as paid; a test payment or "they say they paid" never is (R-1189 pictures).
+  const came = real && pay.status === 'paid';
+  const by = methodLabel(pay.method ?? 'upi');
   const label: React.CSSProperties = { fontFamily: font.body, fontSize: 12, color: color.inkSecondary, marginBottom: 5 };
   const value: React.CSSProperties = { minHeight: 44, display: 'flex', alignItems: 'center', fontFamily: font.mono, fontSize: 15, color: color.ink };
   const title: React.CSSProperties = { margin: `${space.lg}px 0 0`, fontFamily: font.body, fontSize: 16, fontWeight: 700, color: color.ink };
@@ -220,25 +226,25 @@ export function PaidSummary({ join, pay }: { join: EnquirySelfJoin; pay: JoinPay
           <div style={{ marginTop: space.md }}>
             <div style={label}>{t('Discount (optional)')}</div>
             <div style={value}>{formatINR(0)}</div>
-            <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>{t(PAID_WORDS.alreadyPaid)}</div>
+            {came ? <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted }}>{t(PAID_WORDS.alreadyPaid)}</div> : null}
           </div>
           <div style={{ marginTop: space.md }}>
-            <div style={label}>{t('Total to pay')}</div>
-            <div style={{ ...value, fontSize: 22, fontWeight: 700 }}>{formatINR(join.totalP)}</div>
+            <div style={label}>{t(came && dueP === 0 ? PAID_WORDS.paidOnline : 'Total to pay')}</div>
+            <div style={{ ...value, fontSize: 22, fontWeight: 700 }}>{formatINR(came && dueP === 0 ? paidP : join.totalP)}</div>
           </div>
         </Grid>
         <Grid min={180}>
           <div style={{ marginTop: space.md }}>
             <div style={label}>{t(PAID_WORDS.received)}</div>
-            <div style={value}>{isRealMoney(pay) ? formatINR(paidP) : formatINR(0)}</div>
+            <div style={value}>{formatINR(real ? paidP : 0)}</div>
           </div>
           <div style={{ marginTop: space.md }}>
             <div style={label}>{t(PAID_WORDS.paidBy)}</div>
-            <div style={{ ...value, fontFamily: font.body }}>{`${methodLabel(pay.method ?? 'upi')}, ${t(PAID_WORDS.paidOnline).toLowerCase()}`}</div>
+            <div style={{ ...value, fontFamily: font.body }}>{came ? `${by}, ${t(PAID_WORDS.paidOnline).toLowerCase()}` : real ? by : `${by}, ${t(PAID_WORDS.testBy)}`}</div>
           </div>
         </Grid>
         <p style={{ margin: `${space.md}px 0 0`, fontFamily: font.body, fontSize: 13, color: color.ink, overflowWrap: 'anywhere' }}>
-          {t(pay.status === 'paid' ? PAID_WORDS.check : PAID_WORDS.saidCheck, { amount: formatINR(paidP) })}
+          {real ? t(came ? PAID_WORDS.check : PAID_WORDS.saidCheck, { amount: formatINR(paidP) }) : t(PAID_WORDS.test, { amount: formatINR(dueP) })}
         </p>
         <Row>
           {dueP > 0 ? (
@@ -282,7 +288,8 @@ export function RequestSheet({
   onDeclined,
 }: {
   enquiry: Enquiry;
-  money: { amountP: number } | null;
+  /** `said`: they only say that they paid. */
+  money: { amountP: number; said?: boolean } | null;
   beforeDecline?: () => Promise<void>;
   locked?: OneFormOptions['locked'];
   onClose: () => void;
@@ -307,8 +314,9 @@ export function RequestSheet({
       />
     );
   }
+  // "paid online" only for real money that came in: not in test mode, and not when they only say that they paid.
   const intro = locked
-    ? t(ONE_FORM_WORDS.requestPaid, { name })
+    ? t(money && !money.said ? ONE_FORM_WORDS.requestPaid : ONE_FORM_WORDS.requestIntro, { name })
     : join?.paid
       ? t(ONE_FORM_WORDS.requestIntro, { name })
       : t(ONE_FORM_WORDS.requestNotPaid, { name });

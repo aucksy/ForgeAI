@@ -83,21 +83,21 @@ test('R-448: the message carries the next step, and the code is still found in i
   assert.equal(inboundText('482913', 'xx'), inboundText('482913'));
   for (const text of [inboundText('482913'), inboundText('482913', 'hinglish'), 'MettleUp code 482913']) assert.equal(parseCode(text), '482913', text);
   // R-1185: each message names what its code does, asks for care, says where to go, and is still read right.
-  const does = { pin: /new PIN/, signup: /set up a new gym/, member: /verify your number in the MettleUp app/, join: /join a gym/ };
+  const does = { pin: /new PIN/, signup: /set up a new gym/, member: /opens your gym membership and any saved workouts in the MettleUp app/, join: /join a gym/ };
   assert.deepEqual(Object.keys(MESSAGE), INBOUND_PURPOSES);
   for (const purpose of INBOUND_PURPOSES) {
     const { en, hinglish } = MESSAGE[purpose];
     assert.ok(!/\d/.test(en + hinglish), 'no digit after the code (it could be read as the code)');
     assert.match(en, does[purpose]);
-    assert.match(en, /Send this only if you asked for it\. Then go back to the MettleUp (page|app)\.$/);
-    assert.match(hinglish, /Yeh tabhi bhejo jab aapne khud maanga ho\./);
+    assert.match(en, /Send this only if you (asked for it|started it in the app yourself)\. Then go back to the MettleUp (page|app)\.$/);
+    assert.match(hinglish, /Yeh tabhi bhejo jab aapne khud (maanga|app mein shuru kiya) ho\./);
     assert.equal(/\bapp\./.test(en), purpose === 'member', 'only the message from the app says "app"');
     for (const lang of ['en', 'hinglish']) assert.equal(parseCode(inboundText('482913', lang, purpose)), '482913');
-    assert.match(VERIFIED[purpose], /^Your number is verified\. .*If you did not ask for /);
+    assert.match(VERIFIED[purpose], /^Your number is verified\. .*If you did not (ask for|start) /);
   }
   assert.match(VERIFIED.pin, /open app\.mettleup\.fit now, tap "Forgot your PIN\?" and set a new PIN yourself\. If that does not work, or you are signed out again, write to us at contact@mettleup\.fit\.$/);
   // Each other answer names a person who really reads it: us, not a gym that he may not know.
-  for (const purpose of ['signup', 'member', 'join']) assert.match(VERIFIED[purpose], /write to us at contact@mettleup\.fit\.$/);
+  for (const purpose of ['signup', 'member', 'join']) assert.match(VERIFIED[purpose], /write to us (now )?at contact@mettleup\.fit\.$/i);
   // Members in the app read this one too.
   assert.ok(!/\b(page|app)\b/i.test(REPLY.no_code));
   assert.match(REPLY.no_code, /Go back to MettleUp, tap "Open WhatsApp again"/);

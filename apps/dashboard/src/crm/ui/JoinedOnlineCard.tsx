@@ -304,6 +304,7 @@ export function JoinedOnlineCard({ open = null }: { open?: JoinToOpen | null } =
           beforeDecline={() => closeJoinPays(key, ap.row.enquiry, pays)}
           locked={{
             summary: <PaidSummary join={ap.row.join} pay={ap.s.pay} />,
+            paid: ap.s.pay.status === 'paid' && isRealMoney(ap.s.pay),
             approve: (person, linked) => approve(ap.row, ap.s, person, linked),
           }}
           onClose={() => {
