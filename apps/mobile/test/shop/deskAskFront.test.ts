@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
   mem: new Map<string, string>(),
@@ -86,6 +86,11 @@ const MEMBER: MembershipAnswer = {
 };
 const NOT_ON_LIST: MembershipAnswer = { ok: false, problem: 'NOT_ON_ROSTER', gymName: 'Iron Paradise' };
 const shown = (): string | null => useVerifiedNote.getState().gymName;
+
+// The clock stands still at the day of the answers above (a saved join is only good for a day). Only the date is made up.
+vi.useFakeTimers({ toFake: ['Date'] });
+vi.setSystemTime(new Date('2026-12-18T10:00:00+05:30'));
+afterAll(() => void vi.useRealTimers());
 
 beforeEach(async () => {
   h.mem.clear();
