@@ -63,7 +63,7 @@ None is open. The Watch lane chat took these three picks on 23 Dec 2026, under h
 |---|---|---|---|---|
 | 1 (slice 0) | this one | A throwaway test on its own branch that answers what nobody has written down | Small: 5 tasks, 1 to 2 cloud rounds of each of its two jobs | R-1165 |
 | 2 (slice 1) | this one | The link, the watch's outbox, the iPhone side, the cloud build and its tests. No screen | Medium: 27 tasks | R-1166 |
-| 3 (slice 2) | `apple-watch-screens` | Next set, effort, rest, rest over, exercise done, not saved, nothing open, phone not near; the rest buttons; the phone's card for a set that needs an answer. Real pictures for his yes. Waits for his yes on the Android rest screen (F378) | Large | R-1167 |
+| 3 (slice 2) | `apple-watch-screens` | Next set, effort, rest, rest over, not saved, nothing open, phone not near (no "exercise done" screen: a named set always opens at its weight and reps, rows F585 and F309, change `watch-weight-reps-always`; design.md there also shows the job of each screen); the rest buttons; the phone's card for a set that needs an answer. Real pictures for his yes. Waits for his yes on the Android rest screen (F378) | Large | R-1167 |
 | 4 (slice 3) | `apple-watch-health-and-testflight` | Apple Health workout and pulse, buzzes, the tip, "New on your watch", opening the watch app from the phone, Plus words on iPhone, privacy words, signing, TestFlight | Large | R-1168 |
 
 Steps 3 and 4 get their own plan, review and yes. Each step stays in the final app; only the first test is thrown away.

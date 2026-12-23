@@ -211,7 +211,7 @@ The parts around the rest screen MUST stay as they are.
 - **WHEN** a phone app from before 3 Nov 2026 runs a rest
 - **THEN** the watch shows the older rest screen, unchanged
 
-#### Scenario: still works: next set, exercise done and not saved screens
+#### Scenario: still works: next set and not saved screens
 - **WHEN** the watch shows one of these screens
 - **THEN** its top row has the clock and the heart rate at the same size and place as before, and no steps
 

@@ -131,7 +131,7 @@ The two tables in proposal.md are the source. Source of truth for each fact:
 | RestScreen | The countdown with -15 and +15 | still works: countdown, -15 and +15 | WatchLogRenderTest pictures, all watch sizes; RestTapTest (task 1.7) |
 | RestScreen | The exercise name and the "Saved" chip | still works: the exercise name and the "Saved" chip | WatchLogRenderTest pictures |
 | TopBar | Effort screen | still works: effort screen | WatchLogRenderTest: the effort pictures do not change by one pixel; "skipEffort" is still there |
-| TopBar | Next set screen; exercise done screen; not saved screen | still works: next set, exercise done and not saved screens | WatchLogRenderTest: their pictures do not change by one pixel |
+| TopBar | Next set screen; not saved screen | still works: next set and not saved screens | WatchLogRenderTest: their pictures do not change by one pixel |
 | onSkipRest | Rest card in the watch's notification list (it has its own Skip) | still works: rest card in the notification list | RestOnTimeTest (runs again) |
 | onSkipRest | The phone's rest timer and rest card | still works: the phone's rest ends with the watch | restDone.test.ts (runs again); cloud watch check of task 3.3 (the "skip" line in the log) |
 | WatchState.rest | "Rest is over" screen and its one buzz | still works: Rest is over | RestOnTimeTest, WatchLinkTest, WatchLogRenderTest |
