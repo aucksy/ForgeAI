@@ -21,29 +21,15 @@ Chat compacts at 40% now; after it, read these notes before saying we never disc
 - R-829: 8 of 108 members have a pass, so it goes late. R-947 goes last.
 - Newest order of Aakash (23 Dec, through the main manager): "All issues will be fixed in priority of what is most likely to happen, and the rare ones come last, unless it's an extreme data or security issue that should go first."
 
-## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 20:07 IST (newest)
+## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 20:55 IST (newest)
 
-- Batch 1 (watch-and-phone-agree): all code and tests are in; main (f0b678979, with the repaired push check) is joined in. Pushed: lab/watch-and-phone-agree 67e886e82, push check clean. Task 1.4 proven (run 51345858460: the old code sent set 3 for set 2). Running: wear-build 51356632613 and ci 51356642285 (task 4.4; read every ::warning:: line), fresh review 4.8 (helper a71c7c4382748a909). Then land 4.6, phones 4.7, verify 4.9.
-- F510 (watch-first-sets): plan finished, 0 gate problems, on main with this commit. Build folders on top of batch 1: wt-watch-first-ts (branch lab/watch-first-sets, part 1, helper a84dd81a576db50de), wt-watch-first-native (part 2), wt-watch-first-wear (part 3); parts 2 and 3 start when the path file of task 1.1 is committed. The commit of task 1.2 runs alone in the cloud first (old fault). Lands only after batch 1 is on main. Known limit 1 (a second Done with other numbers on a ticked set says "Saved") stays: P4.
-- F378 (f378-watch-rest-screen): plan finished, 0 gate problems, on main with this commit; promises check answered in review.md (nobody ticks the terms again; new help article; website pictures). Board: https://claude.ai/artifact/Go88gtfURJsZWYy6BMdCMb. Build after F510 is on main; real pictures of the mix go to the main manager.
-- Apple Watch probe: run 51351120994 still runs. Then probe.txt into apple-watch-foundation task 1.5 and "ended" in CLOUD-SLOTS.md. Order after F378: the Apple Watch app, then batch 2.
-- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
-
-## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 19:43 IST
-
-- His newest words (23 Dec 2026, 19:15 IST, chat a7b63c0c): the rest screen takes the top section of option B and the lower section of option A; "Once this is built and tested, let's start The Apple Watch app." Order: batch 1, F510, F378, Apple Watch app, batch 2.
-- Batch 1 (watch-and-phone-agree): both parts are joined in D:/Apps/ForgeAI/wt-watch-link (beaa44514, not pushed). Open: 1.4 (read run 51345858460, it must be green), 2.6 (helper a63f87c9e73437d77), then merge origin/main in (repaired push check 3e8f83639), push, one try-out 4.4, fresh review 4.8, land 4.6, phones 4.7, verify 4.9. Runs: 51345867298, 51346374987 (watch, still open at 19:33); 51346384754 (phone side) is green.
-- F510 (watch-first-sets): critic round 2 = 1 blocker, 5 fixes, 3 notes; helper a426f8b5f5438452c repairs the plan. Then gate.py, main, build.
-- F378 (f378-watch-rest-screen): critic round 2 answered in the plan (this commit). Left: promises check (helper a6435f8e607846dec), the design board (label "change f378-watch-rest-screen design, real pictures: run 51339177796"). Build after F510 is on main, then real pictures to the main manager.
-- Apple Watch probe: run 51351120994 (try/apple-watch-probe, started 19:34). Then probe.txt into apple-watch-foundation task 1.5 and "ended" in CLOUD-SLOTS.md.
-- Full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-watch.md. Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
-
-## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 19:28 IST
-
-- F378 rest screen PICKED by Aakash (23 Dec 2026, 19:15 IST, his typed words, chat a7b63c0c): top part of option B (time, exercise name), lower part of option A. Steps come from the watch itself (main manager, 19:15). Plan: openspec/changes/f378-watch-rest-screen (critic round 2 and design board still open).
-- Order: batch 1 (watch-and-phone-agree), F510 (watch-first-sets), F378, then the Apple Watch app, then batch 2.
-- Batch 1: parts 1, 2 and 3.1 to 3.7 are built on lab branches; tests 4.1 and cloud checks 4.2 to 4.5 are being written; cloud runs 51345858460, 51345867298, 51346374987, 51346384754.
-- Full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-watch.md. Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- His newest words (23 Dec 2026, 19:15 IST, chat a7b63c0c): the rest screen takes the top section of option B and the lower section of option A; "Once this is built and tested, let's start The Apple Watch app." Steps come from the watch itself (main manager, 19:15). Order: batch 1, F510, F378, Apple Watch app, batch 2.
+- Batch 1 (watch-and-phone-agree): pushed as lab/watch-and-phone-agree 8c60fade3 with the review fixes; task 4.8 ticked in 2d35c0236 (local, wt-watch-link). Cloud runs now: wear-build 51363116098, ci 51363127736 (task 4.4: read every ::warning:: line and the pictures). Then land/watch-and-phone-agree: the Websites chat gave GO for a FULL phone round, second in line after land/join-start, together with F510 when that is green by then.
+- F510 (watch-first-sets): built and read: 1.1 to 1.5 (wt-watch-first-ts, 8c9f00649), 2.1 and 2.2 (wt-watch-first-native, 1f94c0664), 3.1 to 3.7 joined with batch 1 (wt-watch-first-wear, e6334356a). Helpers run: 1.6 + 1.7 and 2.3 + 2.4. Then 2.5 + 2.6, 2.7, join all three parts, cloud runs (4.1). 2.2 must not land without 2.3. lab/watch-first-old-fault 46a13e38f is pushed; its runs were stopped (machines full, main manager 20:45): start wear-build.yml and ci.yml on it again after lab/join-start has started; its T-draws number goes into tasks 3.1 and 3.6.
+- F378 (f378-watch-rest-screen, card R-1173): the build runs in wt-watch-rest-screen (branch lab/f378-watch-rest-screen, 03b9bfb54, on top of e6334356a), tasks 1.1 to 1.5; then 1.6, 1.7, 1.9, then 1.8, then groups 2 and 3. It lands after F510. Pictures of the build go to the main manager.
+- Apple Watch probe, round 1 (run 51351120994): P1, P2, P7 = yes; P3, P4, P6 = no answer (the step ran out of its 20 minutes). Written in apple-watch-foundation design.md section 6. Round 2 is committed (fa3d39fd0, wt-watch-apple-probe), not pushed: it waits for GO in CLOUD-SLOTS.md. P5 waits for his yes to one App ID.
+- No new lab/ or build/ push until all jobs of the PIN fix and F480 have a machine; then Mobile's lab/join-start, then Watch.
+- Full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-watch.md (laptop only). Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
 
 ## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 19:09 IST
 - TOP-UP 23 Dec 2026, 19:14 IST. His order of work (ORDER.md, 19:05): most likely first, rare last, extreme data or security before all. For this lane: batch 1, then F510 (watch-first-sets), then F378 after his pick, then batch 2; the Apple Watch probe tonight.
