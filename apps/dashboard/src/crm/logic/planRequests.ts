@@ -203,12 +203,16 @@ export function planClosing(r: AskedRenewal & Pick<PlanRequestRow, 'planId'>, me
 /** The line extra days leave in a plan's notes (data/local.ts extendMembership; the server's reward, 0025). */
 const EXTRA_DAYS_LINE = /^\+(\d+) days \(/;
 const APP_MARK = 'app #';
+/** Extra days that are a present, never a pause: the server's reward (0025, no stamp) and "Bring a friend" (referrals.ts). */
+const OFFER_LINE = /^\+\d+ days \(Reward - Workout offer\)/;
+const FRIEND_LINE = /^\+\d+ days \(Reward - Bring a friend/;
 
 /**
  * R-1182 (D5): the extra days the desk gave by hand after this pause request, or null: the member's gym plan that is
  * not cancelled and still runs on the first day of the pause, that got days last. A plan with no stamp (days given
  * before R-1182, or by the server) is read from the last line of its notes and the time of its last change. Days that
- * an Approve added carry the mark "app #..." and never count. PURE.
+ * an Approve added carry the mark "app #..." and never count, and neither do rewards. A stamped day may lie up to an hour
+ * before the request: the desk's clock may be slow (as answersRequest does for a renewal). PURE.
  */
 export function handPauseFor(r: Pick<PlanRequestRow, 'kind' | 'from' | 'rosterId' | 'createdAt'>, memberships: readonly Membership[]): { plan: Membership; days: number } | null {
   if (r.kind !== 'freeze' || !r.from) return null;
@@ -217,11 +221,12 @@ export function handPauseFor(r: Pick<PlanRequestRow, 'kind' | 'from' | 'rosterId
     if (m.memberId !== r.rosterId || m.cancelled || isPtMembership(m) || m.endsOn < r.from) continue;
     const lines = (m.notes ?? '').split('\n').map((x) => x.trim());
     const stamped = typeof m.extraDaysAt === 'number';
-    const last = stamped ? lines.filter((x) => EXTRA_DAYS_LINE.test(x)).pop() : lines[lines.length - 1];
+    const last = stamped ? lines.filter((x) => EXTRA_DAYS_LINE.test(x) && !OFFER_LINE.test(x)).pop() : lines[lines.length - 1];
     const written = Number(EXTRA_DAYS_LINE.exec(last ?? '')?.[1] ?? 0);
     const days = stamped ? (m.extraDays ?? written) : written;
     const at = m.extraDaysAt ?? m.updatedAt;
-    if (!(days > 0) || !(at > r.createdAt) || (last ?? '').includes(APP_MARK)) continue;
+    const reward = OFFER_LINE.test(last ?? '') || FRIEND_LINE.test(last ?? '');
+    if (!(days > 0) || reward || !(at > r.createdAt - (stamped ? HOUR_MS : 0)) || (last ?? '').includes(APP_MARK)) continue;
     if (!best || at > best.at) best = { plan: m, days, at };
   }
   return best ? { plan: best.plan, days: best.days } : null;
