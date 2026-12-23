@@ -106,23 +106,6 @@ object WorkoutCard {
     )
   }
 
-  /** The row the watch's "Complete set" ticks, from the app's JSON (null = nothing to save, or no set). */
-  private fun doneOf(json: String?): Pair<RestCard.DoneTarget, String?>? {
-    if (json.isNullOrEmpty()) return null
-    return try {
-      val o = JSONObject(json)
-      val workout = o.optDouble("workout", 0.0).toLong()
-      val ex = o.optString("exKey", "")
-      val set = o.optString("setKey", "")
-      if (workout <= 0L || ex.isEmpty() || set.isEmpty()) return null
-      val values = if (o.isNull("values")) null else o.optString("values", "").ifEmpty { null }
-      val label = if (o.isNull("label")) null else o.optString("label", "").ifEmpty { null }
-      Pair(RestCard.DoneTarget(workout, ex, set, o.optBoolean("open", false), values), label)
-    } catch (_: Exception) {
-      null
-    }
-  }
-
   /**
    * The card's words for [restore] (also written by [OfflineTick] after a tap with the app closed).
    * C5-2: the watch gets them too (its "Complete set" names and ticks this row); C5-11: when.
@@ -139,10 +122,9 @@ object WorkoutCard {
     e.apply()
     // R-731: the card's own pause follows the clock just kept (a resumed or new clock moves it on).
     if (clockJson != null) armIdle(ctx)
-    val done = doneOf(doneJson)
     // R-166: the next set's lines for the watch ride in the row JSON; the watch gets them apart.
     val lines = WearWire.watchLines(doneJson)
-    val row = if (done != null && !done.first.open) WearWire.withoutWatch(doneJson.orEmpty()) else ""
+    val row = WearWire.watchRow(doneJson, lines)
     // R-355: the workout's name never goes as the next set's exercise (no set named: "").
     WearSync.workout(ctx, true, WearWire.watchTitle(title, lines, row), text, row, lines)
   }

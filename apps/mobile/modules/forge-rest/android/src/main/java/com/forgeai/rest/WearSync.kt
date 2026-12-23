@@ -208,33 +208,11 @@ object WearSync {
     // R-355: what the watch is told the next set is, one line per change (the UAT reads it from logcat,
     // since the cloud emulator has no watch): "watch next: <exercise> | <set> | <text>".
     Log.i(TAG, "watch next: ${now[1]} | ${now[4]} | ${now[2]}")
-    val values = linkedMapOf<String, Any>(
-      "active" to active,
-      "title" to now[1],
-      "text" to now[2],
-      "done" to now[3],
-      "set" to now[4],
-      "last" to now[5],
-      "goal" to now[6],
-      "accent" to now[7],
-      "saved" to now[8],
-      // This phone app takes sets logged on the watch (the watch shows its logging screens only then).
-      "logFlow" to true,
-      "eOn" to (entry != null),
-    )
-    if (entry != null) {
-      values["eWOn"] = entry.wOn
-      values["eROn"] = entry.rOn
-      values["eW"] = entry.w
-      values["eR"] = entry.r
-      values["eUnit"] = entry.unit
-      values["eStep"] = entry.step
-      values["eWarm"] = entry.warm
-      values["eRpe"] = entry.rpe
-      values["eRest"] = entry.rest
-      // R-674: the watch greys Done while this set has no weight (an older watch app ignores it).
-      values["eWNeed"] = entry.wNeed
-    }
+    // The same values as in `now`: a closed workout names no set.
+    val item =
+      if (active) WearWire.workoutItem(true, title, text, done, l, accent, false)
+      else WearWire.workoutItem(false, "", "", "", l, accent, closedSaved)
+    val values = LinkedHashMap<String, Any>(item)
     values.putAll(settings)
     put(ctx, PATH_WORKOUT, values)
   }

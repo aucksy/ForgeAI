@@ -491,6 +491,66 @@ internal object WearWire {
     if (lines.set.isNotBlank() || row.isNotEmpty()) title else ""
 
   /**
+   * The row that goes to the watch as `done`, from the live card's row JSON: without its "watch" lines; "" when
+   * there is no row (no workout, exercise or set) or it is open (nothing to save). PURE.
+   */
+  fun watchRow(doneJson: String?, @Suppress("UNUSED_PARAMETER") lines: WatchLines): String {
+    if (doneJson.isNullOrEmpty()) return ""
+    return try {
+      val o = JSONObject(doneJson)
+      val named = o.optDouble("workout", 0.0).toLong() > 0L && o.optString("exKey", "").isNotEmpty() && o.optString("setKey", "").isNotEmpty()
+      if (!named || o.optBoolean("open", false)) "" else withoutWatch(doneJson)
+    } catch (e: Exception) {
+      // quiet: a row that is not JSON is no row, so the watch shows no Done for it.
+      ""
+    }
+  }
+
+  /**
+   * The /forge/workout item of an open workout, or of one that is over ([active] false: then the words are "" and
+   * [saved] says that it was closed with Finish). [WearSync] adds its settings, the counter and the link id. PURE.
+   */
+  fun workoutItem(
+    active: Boolean,
+    title: String,
+    text: String,
+    done: String,
+    lines: WatchLines,
+    accent: String,
+    saved: Boolean,
+  ): Map<String, Any> {
+    val entry = lines.entry
+    val values = linkedMapOf<String, Any>(
+      "active" to active,
+      "title" to title,
+      "text" to text,
+      "done" to done,
+      "set" to lines.set,
+      "last" to lines.last,
+      "goal" to lines.goal,
+      "accent" to accent,
+      "saved" to saved,
+      // This phone app takes sets logged on the watch (the watch shows its logging screens only then).
+      "logFlow" to true,
+      "eOn" to (entry != null),
+    )
+    if (entry != null) {
+      values["eWOn"] = entry.wOn
+      values["eROn"] = entry.rOn
+      values["eW"] = entry.w
+      values["eR"] = entry.r
+      values["eUnit"] = entry.unit
+      values["eStep"] = entry.step
+      values["eWarm"] = entry.warm
+      values["eRpe"] = entry.rpe
+      values["eRest"] = entry.rest
+      // R-674: the watch greys Done while this set has no weight (an older watch app ignores it).
+      values["eWNeed"] = entry.wNeed
+    }
+    return values
+  }
+
+  /**
    * F56 / R-730: the /forge/workout item while the watch is locked (the free part of MettleUp Plus): an open
    * workout with the lock's words and no set. An older watch app shows the words on its between-sets screen.
    * R-730: + locked = true, so a newer watch shows its own lock screen and does no workout work (no heart rate,
