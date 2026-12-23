@@ -71,7 +71,7 @@ The buzz itself is `RestAlerts.buzz`; it needs no permission that is asked for.
 - Without heart rate the watch cannot tell that it is off the wrist. While that question is left, a watch on a bench stays on (dimmed) as long as sets are logged on the phone.
 - After "Not now" to heart rate, sets logged on the phone do not count as use, as today.
 - He is in the watch's own settings page when a workout starts, and "Open MettleUp on my watch" is off: the settings page stays until he leaves it. Android does not let MettleUp come up there.
-- **Not proven:** that Wear OS brings the watch face without the hold (K-front-no-alerts measures it; the hold is built in any case, because of his rule); that a real watch with "Always-on screen" on keeps the held screen (task 4.4); what Android answers after a swipe on the Allow box (K-ask-swipe); how much battery the hold takes.
+- **Not proven:** that Wear OS brings the watch face without the hold (K-front-no-alerts measures it; the hold is built in any case, because of his rule); that a real watch with "Always-on screen" on keeps the held screen (task 4.4); what Android answers after a swipe on the Allow box (K-ask-swipe); how much battery the hold takes on a real watch (task 1.5 measures the screen time, the brightness and the wake locks on a cloud watch, 45 minutes).
 - Wear OS 3 and 4: unit test only. The cloud watches are Wear OS 5 and newer.
 
 ## Impact map

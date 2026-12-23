@@ -83,7 +83,7 @@ A member who said "Not now" to alerts gets the held screen too, in every workout
 ## Gate
 - Lane: Full (watch, alerts)
 - Chat: 15d0f29c-bfe3-42f5-9ab4-97ead0671adb
-- Source: his words, 8 Dec 2026 (R-941, F353); the main manager let this repair be planned with its own card, 24 Dec 2026, 02:32
+- Source: his words, 8 Dec 2026 (R-941, F353); the main manager let this repair be planned with its own card, 24 Dec 2026, 02:32, and said yes to build 1 on 24 Dec 2026, 03:11, with two conditions (tasks 1.4 and 1.5)
 - Critic review: goldfish-critic, 24 Dec 2026: 2 P1, 5 P2, 6 P3, 1 P4, all answered in review.md
 - Preview: no: the preview build has no watch app
 - No new design: the three question pages keep their look and their words; only the moment and the number change. The held screen uses the dim pages that MettleUp draws today with "Always-on screen" off. A watch that has one question only shows no number, as the steps page does since F378
