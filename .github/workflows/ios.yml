@@ -961,13 +961,18 @@ jobs:
             # was down, so iOS cancelled that touch and the app never got the tap. The phone's own log proves it: "digitizer
             # did disappear" and, in the same second, "canceling paths contacts: ... touching" (never in a passing flow).
             # Such a flow was not judged either: one new run, its line is TOUCH LOST. Without that proof nothing changes.
-            lost=""
-            if [ $died = 0 ]; then
+            # Cause (23 Dec 2026, 63 taps read): each tap gets a new touch screen from the tool; on a slow Mac the finger comes down
+            # before iOS knows that screen ("*** unknown digitizer"), about 1 tap in 30. So the new run can lose a tap too: with
+            # the same proof in ITS log the flow gets one last run. A red without the proof ends it at once.
+            touch_lost() {
+              local d t
               for d in "${outdirs[@]}"; do
-                [ -d "$d" ] && [ -z "$lost" ] || continue
-                lost=$(find "$d" -type f -name 'device-simulator.log' -newer "$marker" -exec awk '/digitizer did disappear/{t=substr($0,1,19)} /canceling paths contacts:.*touching/&&substr($0,1,19)==t{print t; exit}' {} \; 2>/dev/null | head -1)
+                [ -d "$d" ] || continue
+                t=$(find "$d" -type f -name 'device-simulator.log' -newer "$marker" -exec awk '/digitizer did disappear/{t=substr($0,1,19)} /canceling paths contacts:.*touching/&&substr($0,1,19)==t{print t; exit}' {} \; 2>/dev/null | head -1)
+                [ -n "$t" ] && { echo "$t"; return; }
               done
-            fi
+            }
+            lost=""; [ $died = 0 ] && lost=$(touch_lost)
             # A flow that continues the workout of the flow before it ("stopApp: false") needs the app as it is.
             keepapp=0; [ -f "$flow" ] && [ "$(grep -oE '^ +(clearState: true|stopApp: false)' "$flow" | head -1 | tr -d ' ')" = "stopApp:false" ] && keepapp=1
             if [ $protected = 1 ] && [ $died = 0 ] && [ -z "$lost" ]; then
@@ -975,28 +980,43 @@ jobs:
             elif [ -z "$dev" ] || [ -z "${APP:-}" ] || [ -z "$bundle" ]; then
               echo "::warning::$name: no second try (device id, built app or bundle id missing)"
             else
-              keep="$RUNNER_TEMP/try1/$name"
-              mkdir -p "$keep"
-              cp "$log" "$keep/maestro-output.log"
               # Everything this flow wrote since it started: Maestro's output folders and the pictures in this folder.
-              for d in "${outdirs[@]}"; do
-                [ -d "$d" ] || continue
-                find "$d" -type f -newer "$marker" | while IFS= read -r f; do
-                  rel=${f#"$d"/}; mkdir -p "$keep/out/$(basename "$d")/$(dirname "$rel")"; mv "$f" "$keep/out/$(basename "$d")/$rel"
+              set_aside() {
+                local keep="$1" d f rel
+                mkdir -p "$keep"
+                for d in "${outdirs[@]}"; do
+                  [ -d "$d" ] || continue
+                  find "$d" -type f -newer "$marker" | while IFS= read -r f; do
+                    rel=${f#"$d"/}; mkdir -p "$keep/out/$(basename "$d")/$(dirname "$rel")"; mv "$f" "$keep/out/$(basename "$d")/$rel"
+                  done
                 done
-              done
-              find . -type f -name '*.png' -newer "$marker" | while IFS= read -r f; do
-                rel=${f#./}; mkdir -p "$keep/pictures/$(dirname "$rel")"; mv "$f" "$keep/pictures/$rel"
-              done
+                find . -type f -name '*.png' -newer "$marker" | while IFS= read -r f; do
+                  rel=${f#./}; mkdir -p "$keep/pictures/$(dirname "$rel")"; mv "$f" "$keep/pictures/$rel"
+                done
+              }
+              new_run_ready() {
+                pkill -f "maestro-driver-ios" 2>/dev/null || true
+                xcrun simctl terminate "$dev" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
+                if [ $keepapp = 0 ]; then
+                  xcrun simctl uninstall "$dev" "$bundle" || true
+                  xcrun simctl install "$dev" "$APP"
+                fi
+                sleep 5
+              }
+              set_aside "$RUNNER_TEMP/try1/$name"
+              cp "$log" "$RUNNER_TEMP/try1/$name/maestro-output.log"
               echo "::warning::$name failed on its first try (exit $rc); its log and pictures are in try1/$name; trying once more"
-              pkill -f "maestro-driver-ios" 2>/dev/null || true
-              xcrun simctl terminate "$dev" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
-              if [ $keepapp = 0 ]; then
-                xcrun simctl uninstall "$dev" "$bundle" || true
-                xcrun simctl install "$dev" "$APP"
-              fi
-              sleep 5
+              new_run_ready
               "$REAL" "$@"; rc=$?
+              if [ $rc -ne 0 ]; then
+                again=$(touch_lost)
+                if [ -n "$again" ]; then
+                  echo "::warning::$name: the test tool dropped its touch in the new run too, at $again UTC (kept in try1/$name-run2); one last run"
+                  set_aside "$RUNNER_TEMP/try1/$name-run2"
+                  new_run_ready
+                  "$REAL" "$@"; rc=$?
+                fi
+              fi
               if [ $rc -eq 0 ] && [ $died = 1 ]; then echo "::warning::TOOL DIED $name: Apple's test tool died on the first run; the new run passed"
               elif [ $rc -eq 0 ] && [ -n "$lost" ]; then echo "::warning::TOUCH LOST $name: the test tool dropped its touch at $lost UTC (see try1); the new run passed"
               elif [ $rc -eq 0 ]; then echo "FLAKY $name"; echo "FLAKY $name" >> "$RUNNER_TEMP/flaky-lines.txt"; echo "::warning::FLAKY $name passed on its second try"
