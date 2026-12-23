@@ -88,7 +88,17 @@ Full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-admin.md; the orders of
 - The 3 plans are in worktree wt-watch-plan, not committed. The 11 watch items of FIX-QUEUE.md, by reading only: 219 fixed, 54 fixed in code (needs one watch picture), 56 / 218 / 271 partly, 53 / 55 / 57 / 58 / 59 / 220 open.
 - Next: pictures to him; fix the critic's finds; commit the plans to main; build batch 1 in a fresh worktree; Apple Watch slice 0; critic for F378 after his pick; F353 plan last.
 
-## Mobile Apps lane (sub-manager chat ad838a12): state, 23 Dec 2026, 22:49 IST (newest; full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md updates 22 to 29, laptop only)
+## Mobile Apps lane (sub-manager chat ad838a12): state, 23 Dec 2026, 23:16 IST (newest; full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md updates 22 to 33, laptop only)
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- HOLD: no notes push to main until CLOUD-SLOTS.md says "join-group-a landed"; then at most one in 2 hours, never while a branch waits in land/.
+- "Previous" words (R-1112), lab run 51352721241: 31 good, 6 run, 1 red (iPhone "launch"), no app fault: the try-out skipped 3 store picture flows and still wanted their pictures (TF-300), and Apple's test helper XCTAutomationSupport crashed after 65 minutes (TF-301). Next: read the pictures, land.
+- Join part A (R-1131), lab run 51371648266: start again with "gh run rerun 51371648266 --failed" when "Previous" has under 5 jobs left (a watcher tells).
+- Night landing land/night-apps, 4e63f1bca, folder wt-mobile-night, not pushed; push only when join part A is green; on main before 07:00; Preview build proven, link and at most 5 things before 09:45; morning list at 09:15 in STATE-mobile.md.
+- Join group B (R-1131), wt-mobile-join-b: all code and the 7 review points built, head bc67eb996 plus a helper that writes the 2 new phone flows and the help text. Then a fresh review of 2b26417e5..HEAD, main in, CI.
+- Ready, not pushed: Save routine da5057ac2 (R-1133), first-day wave 2 da5d6236b. Waits: saved workout d775355cd (R-1132), its flows.
+- After join part A: F580 ("Verify with WhatsApp" shows at once what happens: pictures of today, root cause, red test, repair, built on group B), F584 photo step (new screen, real pictures, his yes, a member can skip), F590, F589 (his order is the yes).
+
+## Mobile Apps lane (sub-manager chat ad838a12): state, 23 Dec 2026, 22:49 IST (older; full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md updates 22 to 29, laptop only)
 Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
 - Nothing of this lane is on main yet. Night rule: Aakash sleeps, the main manager decides builds; a release, money, a removal and live steps wait for Aakash.
 - "Previous" words (R-1112): lab run 51352721241, 25 good, 11 run, no red. Then a look at the pictures, then land.
