@@ -56,7 +56,7 @@ export const ALL_HELP_ARTICLES = [
     // ships it runs right after migration 0175.
     id: 'alerts-when-someone-joins',
     who: 'owner',
-    title: 'Turn on alerts, and hear when someone joins',
+    title: 'Alerts when someone joins',
     text:
       'To get a short sound and a pop-up on this computer or phone when something new arrives, tap "Turn on alerts" on the "Needs you" card at the top of Today and allow notifications. ' +
       'Alerts also come when the admin app is closed. ' +

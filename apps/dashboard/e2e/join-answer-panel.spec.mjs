@@ -173,8 +173,13 @@ for (const size of ['phone', 'computer']) {
         const fresh = appRow(page, LAST).getByTestId('start-as-new-member');
         await see(fresh);
         if (start.far) {
-          const top = await page.getByRole('heading', { name: 'Members', exact: true }).boundingBox();
-          expect(top && top.y + top.height < 0, 'the row is so far down that the page header is off the screen').toBe(true);
+          // A page that just opened goes to its top once more: scroll to her row again until it stays (TF-361).
+          const headerGone = async () => {
+            await fresh.scrollIntoViewIfNeeded();
+            const top = await page.getByRole('heading', { name: 'Members', exact: true }).boundingBox();
+            return Boolean(top && top.y + top.height < 0);
+          };
+          await expect.poll(headerGone, { message: 'the row is so far down that the page header is off the screen' }).toBe(true);
         }
         await fresh.tap();
         const pop = sheet(page, `Start ${LAST} again as a new member?`);
