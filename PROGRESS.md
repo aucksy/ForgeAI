@@ -18,6 +18,10 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   "Your watch and your phone now agree. Done on the watch always saves the set you finished. The
   watch stays quiet at the start of a workout when you turn off 'Open MettleUp on my watch'."
   (The release task runs these words through the member-words skill before a member reads them.)
+- R-1164 watch-first-sets (openspec/changes/watch-first-sets; Android phone app and Wear OS watch):
+  "You can now log a new exercise from your watch. Set the weight and reps with the crown, then tap Done. It also works
+  when MettleUp is closed on your phone."
+  (The release task runs these words through the member-words skill before a member reads them.)
 
 ### F438 part A (pick-exercises-by-body-part), on preview/pick-exercises-by-body-part, NOT on main yet
 - F438 A MEMBER APP: the Workout tab asks "Which body parts do you want to train?" (6 picture tiles in the gym's colour,
