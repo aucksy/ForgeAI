@@ -297,7 +297,8 @@ class MainActivity : ComponentActivity() {
       onCan = { stepsCan = it },
       onLost = ::onStepsLost,
     )
-    noteLinkStart(intent)
+    // R-1171: a screen that Android builds again still has its first intent: nobody opened it by that link now.
+    if (savedInstanceState == null) noteLinkStart(intent)
     setContent {
       val snap = WatchState.snapshot
       // R-442: dimmed by the watch (ambient) or by the app itself (Always-on display off): drawn the same.

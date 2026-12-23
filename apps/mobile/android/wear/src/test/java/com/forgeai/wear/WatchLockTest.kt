@@ -112,6 +112,23 @@ class WatchLockTest {
     assertFalse("the questions may come", snap().lastLocked)
   }
 
+  /**
+   * R-1171, T15 (code review, find 1): nobody asks a locked member about alerts, so that question must not keep the
+   * phone's countdown off his watch. The tests run on Android 14 (robolectric.properties).
+   */
+  @Test
+  fun aLockedMemberKeepsThePhonesCountdown() {
+    val closing = DataMap().apply { putBoolean("active", false); putBoolean("saved", true) }
+    assertTrue("a new install: the question is left", WatchAsks.alertsLeft(ctx))
+    WatchSync.workout(ctx, lockedItem(), 1L)
+    assertFalse("locked: the question cannot come", WatchAsks.alertsLeft(ctx))
+    WatchSync.workout(ctx, closing, 2L)
+    assertFalse("nor after that workout", WatchAsks.alertsLeft(ctx))
+    // Negative: a workout with no lock. The question comes after it, so the copy stays away until then.
+    WatchSync.workout(ctx, workoutItem(), 3L)
+    assertTrue(WatchAsks.alertsLeft(ctx))
+  }
+
   @Test
   fun anOlderPhoneAppWithNoLockKeyIsAWorkoutAsBefore() {
     WatchSync.workout(ctx, lockedItem(locked = false), 1L)

@@ -156,6 +156,11 @@ Without any permission the member MUST feel the end of his rest while his phone 
 - **WHEN** a rest starts and the member has not answered the alerts question
 - **THEN** the phone's rest countdown is not copied to the watch, so nothing buzzes at the start of a rest
 
+#### Scenario: A member without MettleUp Plus rests
+- **WHEN** his workout is locked on the watch (MettleUp Plus is needed), he never allowed alerts for the watch app, and a rest starts on the phone
+- **THEN** the phone's countdown is copied to the watch, as before this change, because the question about alerts cannot come to him
+- **AND** when a workout opens without the lock and the question is still left, the countdown is not copied until he answers
+
 #### Scenario: Not now to alerts, a rest starts
 - **WHEN** a member said "Not now" to alerts and a rest starts
 - **THEN** the phone's rest countdown is copied to the watch, as today

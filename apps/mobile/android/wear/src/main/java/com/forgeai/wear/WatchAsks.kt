@@ -77,9 +77,12 @@ object WatchAsks {
     if (p.contains(KEY_SENT)) p.edit().remove(KEY_SENT).apply()
   }
 
-  /** Is the question about alerts still to be answered on this watch? Before Android 13 there is none. */
+  /**
+   * Is the question about alerts still to come on this watch? Before Android 13 there is none, and nobody asks a member
+   * whose newest workout was locked ([WatchState.lastLocked]): else the phone's countdown would stay off his watch for good.
+   */
   fun alertsLeft(ctx: Context): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || WatchState.lastLocked(ctx)) return false
     val p = ctx.applicationContext.getSharedPreferences("forgeai_watch_ui", Context.MODE_PRIVATE)
     return !p.getBoolean(KEY_ASKED_NOTIF, false) && !p.getBoolean(KEY_ASKED_OLD, false)
   }

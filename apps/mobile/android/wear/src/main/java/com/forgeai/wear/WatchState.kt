@@ -174,6 +174,9 @@ object WatchState {
       WorkoutLive.fresh(p.getLong("workoutAt", 0L), System.currentTimeMillis())
   }
 
+  /** R-1171: as [Snapshot.lastLocked], also with no screen up: was the newest workout that the phone opened locked? */
+  fun lastLocked(ctx: Context): Boolean = prefs(ctx).getBoolean("lastLocked", false)
+
   /** R-297: when the phone last spoke of the open workout (epoch ms; 0 = never). */
   fun workoutAt(ctx: Context): Long = prefs(ctx).getLong("workoutAt", 0L)
 
@@ -378,6 +381,7 @@ object WatchState {
     if (p.getLong("overAt", 0L) > 0L && (!active || setKey(done, next.set) != (p.getString("overKey", "") ?: ""))) {
       clearOver(ctx)
     }
+    val lockChanged = active && locked != lastLocked(ctx)
     val edit = p.edit()
     // R-269: a new workout ends the last one's "Workout saved"; a later closed item leaves it to its timer.
     if (justSaved) edit.putLong("savedAt", System.currentTimeMillis()) else if (active) edit.remove("savedAt")
@@ -422,6 +426,8 @@ object WatchState {
       // R-730: every item says whether it is the lock (absent = an older phone app, or not locked).
       .putBoolean("locked", active && locked)
       .commit()
+    // R-1171: the lock decides whether the phone's countdown is copied here ([WatchAsks.alertsLeft]).
+    if (lockChanged) Bridging.sync(ctx)
     if (!active || locked) WorkoutStarted.cancel(ctx)
     // R-236: the whole workout keeps the app on the watch (dim, bright on a wrist raise).
     // R-730: a locked workout keeps nothing up (no service, notice, heart rate or screen hold).

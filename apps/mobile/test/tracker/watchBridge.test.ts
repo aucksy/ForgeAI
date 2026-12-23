@@ -87,6 +87,17 @@ describe('the watch keeps exactly those tags off, and buzzes itself (U-W1 / U-W5
     expect(bridging.match(/addExcludedTag\(/g)).toHaveLength(1);
   });
 
+  // R-1171 (code review): the two values that decide a copy follow the watch at once. No test can start MainActivity,
+  // and the cloud watch has no phone, so without these lines a second buzz (or no countdown) would stay unseen.
+  it('the copies follow the held screen and the lock of the newest workout (R-1171)', () => {
+    const main = read(`${WATCH}MainActivity.kt`);
+    expect(fnBody(main, 'private fun refreshSelfDim(why: String)')).toMatch(/selfDimOn = want\n\s*holding = want\n\s*Bridging\.sync\(this\)/);
+    expect(main.match(/\bholding = /g)).toHaveLength(2); // where it starts (false) and the line above
+    expect(main).toContain('val calm = onScreen && !snap.workoutActive && !snap.locked && !snap.lastLocked');
+    const onWorkout = fnBody(read(`${WATCH}WatchState.kt`), 'fun onWorkout(');
+    expect(onWorkout).toMatch(/\.commit\(\)\n[\s\S]*if \(lockChanged\) Bridging\.sync\(ctx\)/);
+  });
+
   it('the rest-end buzz never waits on the notification permission (one buzz, the watch\'s own)', () => {
     const over = fnBody(alerts, 'fun restOver(');
     // R-775: the only condition is RestOnTime.buzzOwn (late in the BRIDGE plan, where the phone's copy
