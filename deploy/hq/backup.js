@@ -15,8 +15,8 @@
 //   - the web database (R-844): the panel's Cloudflare D1 database forgeai-web (online payments, payment links, sealed
 //     payment-company keys, leads, help questions) is copied the same night, read through HQ's own WEB binding, as
 //     ONE file web/<day>.json. It is taken even when the gym copy fails, and the reverse.
-//   - 7 days: KV keys carry a 7-day expiry; in R2 the night deletes every day older than 7 days itself (plus the
-//     bucket's lifecycle rule), so the promise holds even if the rule is mis-set (privacy page: backups expire
+//   - 7 days: KV keys carry a 7-day expiry; in R2 the bucket's own lifecycle rule deletes each day after 6 days. This
+//     Worker never deletes a copy (its key cannot); it only reports a day that is too old (privacy page: backups expire
 //     within 7 days; owner, 4 Nov 2026).
 // Keys:   snap/<India day>/part/<n>   the gym copy, in order (join the parts to get the JSON back)
 //         snap/<India day>/meta       { format, at, bytes, parts, readMs }  written LAST: no meta = an unfinished copy
