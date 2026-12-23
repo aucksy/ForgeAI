@@ -117,9 +117,9 @@ vi.mock('react-native', async () => {
   return stub as Record<string, unknown>;
 });
 
-import { adultHere, askDesk, askDeskFromTab, backToNumber, becomeMember, forgetGymFirst, joinAgain, letGoIfGone, readComeBack, restartVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
-import { COME_BACK_WORDS, LEFT_KEY } from '@/shop/comeBack';
-import { FRONT_DESK_WORDS } from '@/shop/frontDesk';
+import { adultHere, askDesk, askDeskFromTab, backToNumber, becomeMember, contactDesk, forgetGymFirst, joinAgain, letGoIfGone, readComeBack, restartVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
+import { COME_BACK_WORDS, LEFT_KEY, notOnListShow } from '@/shop/comeBack';
+import { FRONT_DESK_WORDS, notOnListButtons } from '@/shop/frontDesk';
 import { UNLINKED_TEXT } from '@/shop/gym';
 import { gymLetGo } from '@/shop/gymActions';
 import { useGymShop } from '@/shop/gymStore';
@@ -515,6 +515,71 @@ describe('F475: Refresh says the true reason', () => {
     seen.hold!.release();
     await first;
     expect(card()).toMatchObject({ step: 'form', comeBack: null, goneKey: null });
+  });
+});
+
+/** What the card draws for an adult now (VerifyMembership passes the same fields). */
+const drawn = (): string => {
+  const s = card();
+  const buttons = notOnListButtons(s.notOnList, false);
+  return notOnListShow({ gymName: 'Crispy Curves', buttons, deskKnown: 'call', comeBack: s.comeBack, asked: s.requestSent, notYet: s.notYet, askError: s.askError, askBlocked: s.askBlocked, proofAtMs: s.proofAt, nowMs: Date.now() }).view;
+};
+
+describe('F475: "Request sent" shows only when a request was sent', () => {
+  it('the gym takes no requests, she calls the desk and comes back offline: not "Request sent"', async () => {
+    seen.ask = { ok: false, problem: 'GYM_CLOSED' } satisfies Ask;
+    onCard();
+    await askDesk();
+    contactDesk();
+    expect(card().left?.kind).toBe('desk');
+    for (const read of ['offline', 'noAnswer'] satisfies Read[]) {
+      seen.read = read;
+      await readComeBack('appFront');
+      expect(card()).toMatchObject({ comeBack: read, requestSent: false });
+      expect(drawn()).toBe('card');
+    }
+  });
+  it('sent, then the desk did not find her, she calls the desk and comes back offline: not "Request sent"', async () => {
+    onCard();
+    await askDesk();
+    expect(card().requestSent).toBe(true);
+    seen.read = 'declined' satisfies Read;
+    await readComeBack();
+    expect(drawn()).toBe('declined');
+    contactDesk();
+    seen.read = 'offline' satisfies Read;
+    await readComeBack('appFront');
+    expect(card()).toMatchObject({ comeBack: 'offline', requestSent: false });
+    expect(drawn()).toBe('card');
+  });
+  it('the request ran out (notSent), and the ask that is answered with declined: no request waits', async () => {
+    onCard();
+    await askDesk();
+    seen.read = 'notSent' satisfies Read;
+    await readComeBack();
+    expect(card().requestSent).toBe(false);
+    seen.ask = { ok: false, problem: 'DECLINED' } satisfies Ask;
+    await askDesk();
+    expect(card()).toMatchObject({ comeBack: 'declined', requestSent: false });
+  });
+  it('still works: a request that was sent stays "Request sent" with no internet and with a slow gym', async () => {
+    onCard();
+    await askDesk();
+    for (const read of ['offline', 'noAnswer'] satisfies Read[]) {
+      seen.read = read;
+      await readComeBack();
+      expect(drawn()).toBe('asked');
+    }
+  });
+  it('the gym says that a request waits: from then on a lost answer keeps "Request sent"; a new attempt starts with none', async () => {
+    onCard({ left: 'desk' });
+    await readComeBack();
+    expect(card().requestSent).toBe(true);
+    seen.read = 'offline' satisfies Read;
+    await readComeBack();
+    expect(drawn()).toBe('asked');
+    backToNumber();
+    expect(card().requestSent).toBe(false);
   });
 });
 

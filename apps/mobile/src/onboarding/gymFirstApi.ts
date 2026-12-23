@@ -147,6 +147,11 @@ interface GymFirstState {
    * what the come-back read found: 'sent' = her form arrived (the Request sent card), else the not-on-list card's line.
    */
   left: LeftMark | null;
+  /**
+   * F475: a request of hers waits at the desk: "Ask the desk to add me" was sent, or the gym said that one waits. A
+   * call or a message to the desk (`left` 'desk' too) is not a request, so only this keeps "Request sent to {gym}".
+   */
+  requestSent: boolean;
   comeBack: ComeBackNote | null;
   /** join-one-journey F475: with comeBack 'gone', the gym key that got that answer (null = the link was gone already). */
   goneKey: string | null;
@@ -180,10 +185,11 @@ export interface BackFind {
 
 const START: Pick<
   GymFirstState,
-  'step' | 'start' | 'error' | 'noAnswer' | 'qa' | 'proof' | 'notOnList' | 'becoming' | 'becomeError' | 'saveFailed' | 'openedAt' | 'left' | 'comeBack' | 'goneKey' | 'proofAt' | 'asking' | 'reading' | 'askError' | 'askBlocked' | 'notYet'
+  'step' | 'start' | 'error' | 'noAnswer' | 'qa' | 'proof' | 'notOnList' | 'becoming' | 'becomeError' | 'saveFailed' | 'openedAt' | 'left' | 'requestSent' | 'comeBack' | 'goneKey' | 'proofAt' | 'asking' | 'reading' | 'askError' | 'askBlocked' | 'notYet'
 > = {
   step: 'form',
   left: null,
+  requestSent: false,
   comeBack: null,
   goneKey: null,
   proofAt: null,
@@ -1145,7 +1151,7 @@ export async function askDesk(): Promise<void> {
       }
       // The mark first (it clears comeBack), then the asked view: the Gym tab and a come-back know a request waits.
       noteLeft('desk');
-      useGymFirst.setState({ comeBack: 'asked' });
+      useGymFirst.setState({ comeBack: 'asked', requestSent: true });
       // F450: "You will see it here as soon as they reply": the moment the phone's notification question helps.
       askWhenDrawn();
       return;
@@ -1161,7 +1167,7 @@ export async function askDesk(): Promise<void> {
         useGymFirst.setState({ comeBack: null, askError: FRONT_DESK_WORDS.askTooMany, askBlocked: true });
         return;
       case 'DECLINED':
-        useGymFirst.setState({ comeBack: 'declined' });
+        useGymFirst.setState({ comeBack: 'declined', requestSent: false });
         return;
       case 'OFFLINE':
         // "Try again" with no left mark asks again (readComeBack).
@@ -1360,13 +1366,13 @@ export async function readComeBack(how: 'tap' | 'appFront' = 'tap'): Promise<voi
       const read = await apiDeskRead(link.memberKey);
       if (dropped()) return;
       if (read === 'in') return void (await onFound());
-      if (read === 'waiting') return void useGymFirst.setState({ comeBack: 'deskWait', notYet: how === 'tap' || useGymFirst.getState().notYet });
-      if (read === 'declined') return void useGymFirst.setState({ comeBack: 'declined', notYet: false });
+      if (read === 'waiting') return void useGymFirst.setState({ comeBack: 'deskWait', requestSent: true, notYet: how === 'tap' || useGymFirst.getState().notYet });
+      if (read === 'declined') return void useGymFirst.setState({ comeBack: 'declined', requestSent: false, notYet: false });
       if (read === 'offline' || read === 'noAnswer') return void useGymFirst.setState({ comeBack: read, notYet: false });
       if (read === 'gone') return showGone(link.memberKey);
       // 'notSent' (closed, expired, or an old WhatsApp-flow mark): the card again with "Ask the desk to add me" (A5).
       dropLeft();
-      useGymFirst.setState({ left: null, comeBack: null, notYet: false });
+      useGymFirst.setState({ left: null, requestSent: false, comeBack: null, notYet: false });
       return;
     }
     const m = await apiMembership(link.memberKey);

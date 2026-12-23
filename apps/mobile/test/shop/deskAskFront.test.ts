@@ -349,7 +349,7 @@ describe('F475: the pages draw it (source: no screen renderer in these tests)', 
     expect(v).toContain('void (onJoinAgain ? onJoinAgain() : joinAgain())');
   });
   it('a sent request never looks lost: the card knows that an adult asked the desk', () => {
-    expect(read('shop/VerifyMembership.tsx')).toContain("asked: left?.kind === 'desk' && !under18,");
+    expect(read('shop/VerifyMembership.tsx')).toContain('asked: requestSent && !under18,');
   });
   it('the verify page: "Join again" opens the join page; "Skip for now" and Back let the gym go first', () => {
     const g = read('app/verify-gym.tsx');

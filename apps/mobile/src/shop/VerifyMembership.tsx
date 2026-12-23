@@ -96,6 +96,7 @@ export function VerifyMembership({
   const comeBack = useGymFirst((s) => s.comeBack);
   const proofAt = useGymFirst((s) => s.proofAt);
   const left = useGymFirst((s) => s.left);
+  const requestSent = useGymFirst((s) => s.requestSent);
   const joiningAgain = useGymFirst((s) => s.joiningAgain);
   // 1b (design E8, E9): the desk request's busy flags and words.
   const asking = useGymFirst((s) => s.asking);
@@ -267,7 +268,7 @@ export function VerifyMembership({
             deskKnown: notOnList?.ok ? deskKind(notOnList.desk) : null,
             comeBack,
             // F475: under 18 no request goes from the app, so their card keeps its own words.
-            asked: left?.kind === 'desk' && !under18,
+            asked: requestSent && !under18,
             notYet,
             askError,
             askBlocked,
