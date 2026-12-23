@@ -1009,6 +1009,15 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     ],
   },
   {
+    // R-1189, slice 1b: moves to ADMIN_NEWS at its own admin panel deploy, after 'pending-desk-side'. Words: member-words.
+    id: 'pending-next-request',
+    lines: [
+      {
+        text: 'After you save a new member, a button opens the next request to join of the day.',
+      },
+    ],
+  },
+  {
     // R-657 (F291), 29 Nov 2026: moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0106 is live.
     id: 'pending-new-member-messages',
     lines: [

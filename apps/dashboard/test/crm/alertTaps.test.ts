@@ -268,6 +268,6 @@ describe('the wiring', () => {
   const src = (p: string) => readFileSync(join(__dirname, '../../src', p), 'utf8');
   it('the page listens before React draws, never in the demo gym; the pop-up of an open panel asks too', () => {
     expect(src('main.tsx')).toMatch(/\} else \{[^}]*listenForInstall\(\);[^}]*listenForAlertTaps\(\);\s*\}/);
-    expect(src('crm/ui/NeedsYou.tsx')).toMatch(/window\.focus\(\);\s*openFromAlert\(route\);/);
+    expect(src('crm/ui/notice.ts')).toMatch(/window\.focus\(\);\s*openFromAlert\(route\);/);
   });
 });

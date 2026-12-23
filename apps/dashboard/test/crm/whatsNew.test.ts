@@ -90,6 +90,12 @@ describe('the list itself', () => {
     ]);
   });
 
+  it('R-1189: "Next request" waits for its own deploy, in the words of the plan', () => {
+    expect(ADMIN_NEWS_PENDING.find((e) => e.id === 'pending-next-request')?.lines).toEqual([
+      { text: 'After you save a new member, a button opens the next request to join of the day.' },
+    ]);
+  });
+
   // R-555 (the safe panel deploy): what reaches owners and is ON in it, said once each; nothing about what stays off.
   it('the 14 Nov entry names what this deploy switches on, and never join payments or gym web pages (both off)', () => {
     const entry = ADMIN_NEWS.find((e) => e.id === '2026-11-14')!;
@@ -163,6 +169,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       'pending-news-line-close',
       // R-1189: the first step of a request's form, and the tap on an alert; waits only for its own panel deploy.
       'pending-desk-side',
+      // R-1189 slice 1b: the button for the next request; waits only for its own panel deploy.
+      'pending-next-request',
       // R-950's phone step went out with the 10 Dec 2026 deploy.
       'pending-new-member-messages',
       'pending-number-is-not-identity',

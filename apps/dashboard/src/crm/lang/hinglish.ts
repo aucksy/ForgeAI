@@ -888,6 +888,15 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Someone else already handled this request.': 'Kisi aur ne yeh request pehle hi dekh li hai.',
   'You are offline. These buttons work when you are back online.': 'Aap offline hain. Online aane par yeh buttons chalenge.',
   'We could not save your change. Please try again.': 'Aapka badlav save nahi hua. Phir try karo.',
+  // R-1189: what the desk's answer did (logic/deskAsk.ts), and the next person after a save (logic/nextRequest.ts).
+  '{first} can now use the app as your member. We changed the number on the record.':
+    '{first} ab aapke member ki tarah app use kar sakte hain. Humne record ka number badal diya hai.',
+  "You closed {first}'s request. They see it in their MettleUp app.":
+    'Aapne {first} ki request band kar di hai. Unhe yeh apni MettleUp app mein dikhega.',
+  'You closed this request. They see it in their MettleUp app.': 'Aapne yeh request band kar di hai. Unhe yeh apni MettleUp app mein dikhega.',
+  'Next request: {first}': 'Agli request: {first}',
+  'Next request: {first} ({n} from today)': 'Agli request: {first} (aaj ki {n})',
+  'Next request': 'Agli request',
   // R-528: paid on the join page.
   '{total} paid online': '{total} online pay ho gaya',
   // Payment sweep (R-542): a test payment is never money; a paid amount that is not the plan's is asked first.

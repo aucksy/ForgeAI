@@ -62,7 +62,7 @@ import { memberMessageCountFor, publishMemberMessageCount, subscribeMemberMessag
 import { publishQuestionCount, questionCountFor, subscribeQuestionCountChange } from './QuestionParts';
 import { requestRoute } from '../logic/openRequest';
 import { landOn, ringRow } from './landOn';
-import { openFromAlert } from './alertTaps';
+import { showNotice } from './notice';
 import { askRow, openPanelRoute } from './openRequest';
 import { navigate, useAddressChanges } from './router';
 import { t } from '../lang/lang';
@@ -147,20 +147,11 @@ function canNotify(): boolean {
   return typeof window !== 'undefined' && 'Notification' in window;
 }
 
-/** A chime and a browser notice; its tap opens `route`. The tag replaces an older notice of the same thing. */
+/** A chime and a browser notice (ui/notice.ts); its tap opens `route`. The tag replaces an older notice of the same thing. */
 function notify(title: string, body: string, route: string, tag: string): void {
   if (!canNotify() || Notification.permission !== 'granted') return;
   chime();
-  try {
-    const n = new Notification(title, { body, tag });
-    n.onclick = () => {
-      window.focus();
-      openFromAlert(route);
-      n.close();
-    };
-  } catch (e) {
-    console.warn('[needs] notice not shown', e);
-  }
+  void showNotice({ title, body, tag, route });
 }
 
 function ring(fresh: NeedsItem[]): void {

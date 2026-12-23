@@ -53,3 +53,7 @@ One batch of 8 lines: the two lines of who asked, the question before a form clo
 Two suggestions for the Admin chat, not built:
 - The question: "You have an unfinished form open. Select "OK" to open the alert and lose what you typed, or select "Cancel" to keep your form."
 - News line 1: "... It starts at the first step that still needs an answer, mostly the plan or payment."
+
+## Member-words, slice 1b (task 1b.5, 24 Dec 2026)
+
+The words are those of design section 6. One line is new: "You closed this request. They see it in their MettleUp app.", for a person whose app sent no name (the Admin chat approved it: the same line without the name). The facts hold.

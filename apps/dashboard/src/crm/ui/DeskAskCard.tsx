@@ -19,6 +19,7 @@ import { t } from '../lang/lang';
 import { dateISOFromEpoch, formatDay, relativeDay } from '../logic/dates';
 import { firstName, isAlreadyDone } from '../logic/decline';
 import {
+  askResult,
   changeNumberOnRecord,
   closeAsNotMember,
   deskAskRow,
@@ -56,6 +57,9 @@ export function DeskAskCard({ open = null }: { open?: JoinToOpen | null } = {}) 
   const [error, setError] = useState<string | null>(null);
   // "Someone else already handled this request.": the row has left; the line stays until the next tap.
   const [notice, setNotice] = useState<string | null>(null);
+  // R-1189 (D7): what the desk's own answer did. It stays, with the title, also when no row is left, until the next tap in
+  // the card; leaving Today ends it (the card is gone then).
+  const [result, setResult] = useState<ReturnType<typeof askResult> | null>(null);
   // Review fix: once the last row has gone the card hides; a stale line must not come back with the next request.
   const noRows = rows.length === 0;
   // The `open` already used: the rows can be drawn anew (the last one left, a new one came), and must not open it again.
@@ -67,18 +71,23 @@ export function DeskAskCard({ open = null }: { open?: JoinToOpen | null } = {}) 
     }
   }, [noRows]);
 
-  if (noRows && !making) return null;
+  if (noRows && !making && !result) return null;
 
   return (
     <>
-      {!noRows ? (
-        <div data-testid="desk-ask-card">
+      {!noRows || result ? (
+        <div data-testid="desk-ask-card" onClickCapture={() => setResult(null)}>
           <Card pad={space.lg} style={{ marginBottom: space.md }}>
             <SectionTitle>{t('Members not on your list')}</SectionTitle>
             {error ? <ErrorBanner>{error}</ErrorBanner> : null}
             {notice ? (
               <p role="status" style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.warning, overflowWrap: 'anywhere' }}>
                 {notice}
+              </p>
+            ) : null}
+            {result ? (
+              <p role="status" data-testid="desk-ask-result" style={{ margin: noRows ? 0 : `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.goodText, overflowWrap: 'anywhere' }}>
+                {t(result.words, result.values)}
               </p>
             ) : null}
             {rows.length > 0 ? (
@@ -94,6 +103,11 @@ export function DeskAskCard({ open = null }: { open?: JoinToOpen | null } = {}) 
                 onError={(m) => {
                   setNotice(null);
                   setError(m);
+                }}
+                onSaved={(said) => {
+                  setError(null);
+                  setNotice(null);
+                  setResult(said);
                 }}
                 onHandledElsewhere={() => {
                   setError(null);
@@ -134,6 +148,7 @@ function DeskAskRows({
   used,
   onAdd,
   onError,
+  onSaved,
   onHandledElsewhere,
   onTap,
 }: {
@@ -142,6 +157,7 @@ function DeskAskRows({
   used: { current: JoinToOpen | null };
   onAdd: (enquiry: Enquiry) => void;
   onError: (message: string) => void;
+  onSaved: (said: ReturnType<typeof askResult>) => void;
   onHandledElsewhere: () => void;
   onTap: () => void;
 }) {
@@ -171,11 +187,12 @@ function DeskAskRows({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const run = async (save: () => Promise<void>) => {
+  const run = async (save: () => Promise<void>, said: ReturnType<typeof askResult>) => {
     setBusy(true);
     try {
       await save();
       setConfirm(null);
+      onSaved(said);
     } catch (e) {
       setConfirm(null);
       if (isAlreadyDone(e)) onHandledElsewhere();
@@ -317,15 +334,17 @@ function DeskAskRows({
                 data-testid="desk-ask-change-confirm"
                 onClick={() => {
                   const { row, record } = confirm;
-                  void run(() =>
-                    changeNumberOnRecord(
-                      { updateEnquiry, updateMember },
-                      {
-                        enquiry: row.enquiry,
-                        record,
-                        noteLine: numberChangeNote(formatPhone(record.phone), formatDay(today)),
-                      },
-                    ),
+                  void run(
+                    () =>
+                      changeNumberOnRecord(
+                        { updateEnquiry, updateMember },
+                        {
+                          enquiry: row.enquiry,
+                          record,
+                          noteLine: numberChangeNote(formatPhone(record.phone), formatDay(today)),
+                        },
+                      ),
+                    askResult('changed', row.enquiry.name),
                   );
                 }}
               >
@@ -359,7 +378,10 @@ function DeskAskRows({
                 data-testid="desk-ask-close-confirm"
                 onClick={() => {
                   const { row } = confirm;
-                  void run(() => closeAsNotMember({ updateEnquiry }, { enquiry: row.enquiry, nowMs: Date.now(), byName: takerOf(session).name }));
+                  void run(
+                    () => closeAsNotMember({ updateEnquiry }, { enquiry: row.enquiry, nowMs: Date.now(), byName: takerOf(session).name }),
+                    askResult('closed', row.enquiry.name),
+                  );
                 }}
               >
                 {busy ? t('Saving…') : t('Close request')}
