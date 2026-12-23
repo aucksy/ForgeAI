@@ -31,6 +31,7 @@ const UA = {
   computerMode: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36',
   scanner: 'Mozilla/5.0 (Linux; Android 13; RMX3630 Build/TP1A.220905.001; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/128.0.6613.146 Mobile Safari/537.36',
   instagram: 'Mozilla/5.0 (Linux; Android 14; SM-A546E Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/130.0.6723.102 Mobile Safari/537.36 Instagram 356.0.0.41.101 Android',
+  oldChrome: 'Mozilla/5.0 (Linux; Android 9; Pixel 3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/69.0.3497.100 Mobile Safari/537.36',
   mac: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15',
   windows: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36',
 };
@@ -394,6 +395,8 @@ const tapNow = (p, id) => p.locator(id).evaluate((a) => {
   a.click();
   return { words: a.textContent, busy: a.getAttribute('aria-busy'), dim: a.classList.contains('busy'), held: window.__held };
 });
+/** Every link a person can see that leads to Google Play's https address, also inside an app address. */
+const webPlay = (p) => p.evaluate(() => [...document.querySelectorAll('a[href]')].filter((a) => a.offsetParent).map((a) => decodeURIComponent(a.href)).filter((h) => h.includes('https://play.google.com')));
 const frames = (p) => p.evaluate(() => window.__frames);
 /** The person leaves the page (another app is in front) and comes back. */
 const leaveAndBack = (p) => p.evaluate(() => {
@@ -514,6 +517,7 @@ test("R911-4 (F480) a scanner's own view: a tap never replaces the page, and the
     const mode = { ...who, phone: ANDROID_VIEW, lang };
     let v = await visit(browser, { ...mode, url: LINK });
     await see(v.p.locator('#open'));
+    expect(await webPlay(v.p)).toEqual([]);
     expect(await tapNow(v.p, '#open')).toMatchObject({ words: W.opening, busy: 'true', held: true });
     expect((await frames(v.p))[0]).toBe('mettleup://j/QA0002');
     await see(v.p.locator('#by-hand'));
@@ -521,6 +525,9 @@ test("R911-4 (F480) a scanner's own view: a tap never replaces the page, and the
     await expect(v.p.locator('#code')).toHaveText('QA0002');
     await expect(v.p.locator('#open')).toHaveText(W.join);
     expect(v.went, 'the page never left').toEqual([LINK]);
+    // Google Play on the web ends on an error page in some scanners: the help has no link to it.
+    await expect(v.p.locator('#play-late')).toBeHidden();
+    expect(await webPlay(v.p), 'the help open').toEqual([]);
     await expectOneLanguage(v.p, lang, name);
     await expectFitsPhone(v.p, name);
     await shot(v.p, `f480-link-${name}-${lang}`);
@@ -538,10 +545,18 @@ test("R911-4 (F480) a scanner's own view: a tap never replaces the page, and the
       expect(await frames(v.p)).toEqual(['mettleup://c/QA0002', 'intent://c/QA0002#Intent;scheme=mettleup;package=com.mettleup.app;end']);
       expect(v.went).toEqual([url]);
       await shot(v.p, `f480-checkin-${name}${query.replace(/\W/g, '-')}-${lang}`);
-      // Its Google Play button: the Google Play app, then the web address with the gym.
+      expect(await webPlay(v.p)).toEqual([]);
+      // Its Google Play button: the Google Play app with the gym, then how to install by hand; the page stays.
       if (!query) {
         expect(await tapNow(v.p, '#download')).toMatchObject({ held: true });
-        await expect.poll(() => v.stores).toEqual([PLAY_QA]);
+        await see(v.p.locator('#by-hand'));
+        await expect(v.p.locator('#by-hand')).toHaveText(W.byHand);
+        expect((await frames(v.p)).slice(2)).toEqual([PLAY_APP_QA, MARKET_QA]);
+        expect(await webPlay(v.p)).toEqual([]);
+        expect([v.stores, v.went]).toEqual([[], [url]]);
+        await expectOneLanguage(v.p, lang, `check-in help, ${name}`);
+        await expectFitsPhone(v.p, `check-in help, ${name}`);
+        await shot(v.p, `f480-checkin-by-hand-${name}-${lang}`);
       }
       await v.context.close();
     }
@@ -551,12 +566,36 @@ test("R911-4 (F480) a scanner's own view: a tap never replaces the page, and the
     expect(await tapNow(v.p, '#play')).toMatchObject({ held: true });
     await see(v.p.locator('#by-hand'));
     expect(await frames(v.p)).toEqual([PLAY_APP, 'market://details?id=com.mettleup.app']);
-    await expect(v.p.locator('#play')).toHaveAttribute('href', PLAY);
+    await expect(v.p.locator('#play')).toHaveAttribute('href', PLAY_APP);
+    expect(await webPlay(v.p)).toEqual([]);
     expect(v.went).toEqual(['https://app.mettleup.fit/app']);
     expect(v.stores).toEqual([]);
     await shot(v.p, `f480-app-${name}-${lang}`);
     await v.context.close();
   }
+});
+
+test('R911-4 (F480) an old Chrome in normal mode: the page with one button, which opens the Google Play app after a tap', async ({ browser }) => {
+  const old = { ua: UA.oldChrome, phone: ANDROID_CHROME, device: 'android', inApp: false };
+  let v = await visit(browser, { ...old, url: LINK });
+  await see(v.p.locator('#open'));
+  await expect(v.p.locator('#computer')).toBeHidden();
+  expect(await tapNow(v.p, '#open')).toMatchObject({ held: false });
+  await see(v.p.locator('#play-late'));
+  await expect(v.p.locator('#play-late')).toHaveAttribute('href', PLAY_QA);
+  expect(await frames(v.p)).toEqual([]);
+  expect(v.stores).toEqual([]);
+  await shot(v.p, 'f480-link-old-chrome');
+  await v.context.close();
+
+  v = await visit(browser, { ...old, url: 'https://app.mettleup.fit/app' });
+  await see(v.p.locator('#play'));
+  await expect(v.p.locator('#computer')).toBeHidden();
+  expect(await v.p.locator('#play').getAttribute('href')).toContain('package=com.android.vending;');
+  await v.p.waitForTimeout(800);
+  expect([v.went, v.stores], 'it waits for the tap').toEqual([['https://app.mettleup.fit/app'], []]);
+  await shot(v.p, 'f480-app-old-chrome');
+  await v.context.close();
 });
 
 test('R911-4 (F480) who must not change: a touch laptop, a computer, Instagram; an iPhone in computer mode goes to TestFlight', async ({ browser }) => {
