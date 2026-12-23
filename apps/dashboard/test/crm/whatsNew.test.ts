@@ -235,9 +235,19 @@ it('the updates stand newest first, one per day', () => {
   expect(ids).toEqual([...new Set(ids)].sort().reverse());
 });
 
-describe('the 23 Dec 2026 deploys (R-1082 the desk ask, R-1103 Add member; R-1125 the receipt)', () => {
-  it('is on top: members can ask from the app, and Add member shows the price once a plan is picked', () => {
+describe('the 24 Dec 2026 deploy (R-1220, F480: the gym QR works on every phone)', () => {
+  it('is on top: one line with a button to Invite members', () => {
     const entry = ADMIN_NEWS[0];
+    expect(entry.id).toBe('2026-12-24');
+    expect(entry.lines).toHaveLength(1);
+    for (const fact of ['Invite members', 'QR poster', 'Google Play', 'Android phones', 'computer pages']) expect(entry.lines[0].text, fact).toContain(fact);
+    expect(entry.lines[0].go).toEqual({ label: 'Open Invite members', path: '/settings/invite' });
+  });
+});
+
+describe('the 23 Dec 2026 deploys (R-1082 the desk ask, R-1103 Add member; R-1125 the receipt)', () => {
+  it('members can ask from the app, and Add member shows the price once a plan is picked', () => {
+    const entry = newsOf('2026-12-23');
     expect(entry.id).toBe('2026-12-23');
     expect(entry.lines).toHaveLength(5);
     for (const fact of ['not on your list', 'ask you from the app', '“Today”']) expect(entry.lines[0].text, fact).toContain(fact);
@@ -245,7 +255,7 @@ describe('the 23 Dec 2026 deploys (R-1082 the desk ask, R-1103 Add member; R-112
   });
 
   it('R-1125: then the receipt with two cards, the card number box, and the plan in the WhatsApp receipt', () => {
-    const [, , page, box, wa] = ADMIN_NEWS[0].lines;
+    const [, , page, box, wa] = newsOf('2026-12-23').lines;
     for (const fact of ['two cards', 'still due', 'the membership and its dates', '"Branding"']) expect(page.text, fact).toContain(fact);
     for (const fact of ['"Collect payment"', 'cash has no box', 'last 4 digits']) expect(box.text, fact).toContain(fact);
     for (const fact of ['WhatsApp receipt', 'plan', 'still due']) expect(wa.text, fact).toContain(fact);

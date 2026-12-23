@@ -449,6 +449,7 @@ export const ALL_HELP_ARTICLES = [
       '2. Under "Front-desk QR poster", tap "Print poster", or "Download picture" for a print shop. ' +
       '3. To send the link instead, tap "Send on WhatsApp", "Copy link" or "Copy message". ' +
       'Members scan the poster with their phone camera, get the MettleUp app, and tap Join. ' +
+      'If a member cannot install the app, give them your gym code or add them at the desk. ' +
       'Members can also type your gym code (6 letters or numbers, shown on that page) in the app. ' +
       'To invite one member, open them in Members and tap "Share app link". ' +
       'The separate check-in poster is in Visits, under "Check-in QR".',
