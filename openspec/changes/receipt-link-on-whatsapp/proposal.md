@@ -154,5 +154,6 @@ senders, the logo part, sw.js, vite.config.ts, hinglish.ts, whatsNew.ts. docs/le
 - Owner yes: "This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md." (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)
 - Critic review: not yet
 - Preview: no: it changes the admin panel and a web page, not the Android app
-- Design needed: yes, real cloud pictures of the new parts around the approved receipt (task 5.3); the board's link is added here when they exist
+- No new design: the receipt is the approved two-card receipt with the same part of the code. New around it, not yet approved: the pay-by-UPI part, Print or save as PDF, and the dead-link messages. He sees real pictures of them from lab/ first; nothing goes to land/ before his yes. (Text decided by the main manager, 23 Dec 2026, 18:31 IST; this is not his approval of the new parts)
+- Pictures seen and his words: not yet (task 5.3)
 - Needs his own yes later: the live database step 0177; the panel deploy; the new "Other side" line in openspec/config.yaml
