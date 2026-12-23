@@ -24,7 +24,7 @@ do not apply: account states (the pages know no account).
 
 #### Scenario: iPhone or iPad in computer mode
 - **WHEN** it opens /j/CODE or /app
-- **THEN** it goes to the same place as every iPhone: TestFlight now, the App Store once it is set
+- **THEN** it goes to the same place as every iPhone, also when the gym server is down: TestFlight now, the App Store once it is set
 
 #### Scenario: Android tablet, computer mode by default
 - **WHEN** an Android tablet whose Chrome asks for computer pages by itself opens /j/CODE
@@ -37,9 +37,21 @@ In an app's own view the buttons on /j/CODE and /c/CODE SHALL never replace the 
 - **WHEN** a member without MettleUp taps "Join in the app" in a scanner's own view
 - **THEN** the Google Play app opens on MettleUp with referrer gym=CODE
 
+#### Scenario: a scanner that calls itself a computer
+- **WHEN** a scanner's own view on an Android phone sends a computer name and the member taps "Join in the app"
+- **THEN** it works as every other scanner's own view, and the page is not replaced by an error
+
 #### Scenario: a scanner that blocks other apps
 - **WHEN** the scanner opens nothing
-- **THEN** the page stays, and after 2.5 seconds it shows the Google Play link, the install steps and the gym code
+- **THEN** the button says "Opening..." at once, the page stays, and after 2.5 seconds it shows the Google Play link, the install steps and the gym code
+
+#### Scenario: the app link in a scanner's own view
+- **WHEN** a person opens /app in a scanner's own view on an Android phone
+- **THEN** the page "Get the MettleUp app" shows and its button opens the Google Play app
+
+#### Scenario: a slow phone or a question on the screen
+- **WHEN** the MettleUp app opens slowly, or the phone asks which app to use
+- **THEN** Google Play does not open over it
 
 #### Scenario: check-in poster in a scanner's own view
 - **WHEN** a person without MettleUp taps the check-in button there
@@ -53,12 +65,20 @@ The page /j/CODE on an Android phone SHALL offer a next step when the button did
 - **THEN** it shows "Get it on Google Play", how to install by hand, and the help with the gym code
 
 #### Scenario: old phone that Google Play refuses
-- **WHEN** that help is open
-- **THEN** it says to ask the gym's front desk to add them as a member
+- **WHEN** the member tapped the button, Google Play said no, and the member comes back to the page
+- **THEN** the page says to ask the gym's front desk to add them as a member
 
 #### Scenario: the member comes back to the page
 - **WHEN** the member tapped the button, left the page and returns to it
-- **THEN** "Gym not showing in the app?" is open with the gym code, and the "did not open" line is not shown
+- **THEN** "Get it on Google Play" shows, the "did not open" line does not show, and the gym code stays closed behind "Gym not showing in the app?"
+
+#### Scenario: the gym code steps match the app
+- **WHEN** the gym code is open
+- **THEN** the steps name what the app has: "Gym", "Type a gym code", "Next"
+
+#### Scenario: no Google Play and no gym server
+- **WHEN** the gym server does not answer and the tap opens nothing
+- **THEN** the help shows with the gym code from the address
 
 #### Scenario: no gym code before a tap
 - **WHEN** the page opens and nobody tapped anything
@@ -87,7 +107,7 @@ Nothing else on these pages SHALL change.
 - **THEN** it gets one 302 to Google Play with the gym code
 
 #### Scenario: still works: wrong gym link
-- **WHEN** any phone opens a code that is no gym
+- **WHEN** an Android phone or a computer opens a code that is no gym (an iPhone goes to its app page first, as today)
 - **THEN** it sees "Link not found"
 
 #### Scenario: still works: gym server down
