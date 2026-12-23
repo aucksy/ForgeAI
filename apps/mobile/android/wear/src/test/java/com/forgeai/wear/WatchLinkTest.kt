@@ -937,6 +937,20 @@ class WatchLinkTest {
     }
   }
 
+  /** X4: "+15 s" on the phone (its rest still ran), or the next set's rest, right after the watch's end: it runs and buzzes. */
+  @Test
+  fun plusFifteenOrTheNextRestRunsAfterTheEnd() {
+    for ((later, sameStart) in listOf(8_000L to true, 15_000L to true, 60_000L to false)) {
+      startOver()
+      val (began, ended) = minusFifteenRanOut()
+      phone.rest(startedAt = if (sameStart) began else ended, endsAt = ended + later)
+      assertEquals("$later: the countdown runs", ended + later, WatchState.rest(ctx)?.endsAt)
+      assertEquals("$later: \"Rest over\" is gone", 0L, snap().overAt)
+      endRestNow()
+      assertEquals("$later: it buzzes at its end", 2, buzzes.size)
+    }
+  }
+
   /** R8: with no rest running a tap changes nothing. */
   @Test
   fun theRestButtonsWithNoRestChangeNothing() {

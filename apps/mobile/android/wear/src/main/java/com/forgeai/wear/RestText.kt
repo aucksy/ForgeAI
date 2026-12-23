@@ -65,6 +65,16 @@ object RestText {
   fun buzzOnLateArrival(nowMs: Long, endsAtMs: Long): Boolean =
     endsAtMs > 0L && nowMs >= endsAtMs && nowMs - endsAtMs <= LATE_MS
 
+  /**
+   * R-1170: the phone's answer to a rest that ended here a moment ago (the same start, an end at most 7.5 s after ours).
+   * "+15 s" gives a later end. PURE.
+   */
+  fun sameEnd(startedAt: Long, endsAt: Long, overStart: Long, overEnd: Long): Boolean =
+    startedAt > 0L && startedAt == overStart && endsAt - overEnd <= SAME_END_MS
+
+  /** The middle between 0 (the answer to "-15") and 15 s ("+15 s"). */
+  const val SAME_END_MS = 7_500L
+
   /** How near the watch's own clock the phone's end must be for [buzzOnPhoneEnd]. */
   const val RECENT_MS = 60_000L
 

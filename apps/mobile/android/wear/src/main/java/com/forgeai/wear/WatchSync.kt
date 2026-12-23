@@ -107,8 +107,9 @@ object WatchSync {
    * The screen came up: read the items the phone already holds, so a watch app installed (or
    * reinstalled) mid-workout catches up without waiting for the next change. Items already
    * applied, and items of an older install of the phone app, are dropped ([WatchLink]).
+   * R-1170: [onDone] runs once, after the items were read, or could not be.
    */
-  fun refresh(ctx: Context) {
+  fun refresh(ctx: Context, onDone: () -> Unit = {}) {
     val app = ctx.applicationContext
     try {
       Wearable.getDataClient(app).dataItems
@@ -118,10 +119,15 @@ object WatchSync {
           } finally {
             buf.release()
           }
+          onDone()
         }
-        .addOnFailureListener { e -> Log.w(TAG, "phone items not read", e) }
+        .addOnFailureListener { e ->
+          Log.w(TAG, "phone items not read", e)
+          onDone()
+        }
     } catch (e: Exception) {
       Log.w(TAG, "Data Layer not available", e)
+      onDone()
     }
   }
 }

@@ -370,6 +370,38 @@ class WatchLayoutTest {
     assertEquals(RingMath.DESIGN_PX / 2f, LogLayout.effortGridTop(1f) + 134f / 2f, 16f)
   }
 
+  /** R-1170 (openspec watch-small-faults), X2: 6 to 7.5 where they stood before, 8 to 10 under them; whole on each watch. */
+  @Test
+  fun theEffortGrid() {
+    val pills = LogMath.RPE.indices.map { LogLayout.effortPill(it) }
+    val first = pills.filter { it.second == 0 }
+    val second = pills.filter { it.second == 1 }
+    assertEquals(listOf(4, 5), listOf(first.size, second.size))
+    assertEquals("the first line is the first four", first, pills.take(4))
+    assertEquals("the first line, as before", listOf(51f, 141f, 231f, 321f), first.map { it.first })
+    assertTrue("its width, as before", first.all { it.third == 84f })
+    assertEquals("the second line starts", 22f, second.first().first, 0f)
+    assertEquals("and ends", 434f, second.last().first + second.last().third, 0f)
+    fun gaps(line: List<Triple<Float, Int, Float>>) = line.zipWithNext { a, b -> b.first - (a.first + a.third) }.toSet()
+    assertEquals(setOf(6f), gaps(first))
+    assertEquals(setOf(8f), gaps(second))
+
+    // The ends of the second line are half circles of 32; the ring's inner edge is 218 less half its line of 4.
+    val middle = RingMath.DESIGN_PX / 2f
+    val sizes = with(WatchSizes) { listOf(SMALL, GALAXY_40_OLD, PIXEL3_41, GALAXY_44_OLD, GALAXY_44_NEW, LARGE, WIDE) }
+    for (step in 0..24) {
+      val k = 1f + step / 100f
+      val dy = LogLayout.effortGridTop(k) + 70f + 32f - middle
+      for (centre in listOf(second.first().first + 32f, second.last().first + second.last().third - 32f)) {
+        val free = 216f - (kotlin.math.hypot(centre - middle, dy) + 32f)
+        for (s in sizes) {
+          val px = free * s.px / RingMath.DESIGN_PX
+          assertTrue("k=$k, ${s.name}: $px px to the ring", px >= 6f)
+        }
+      }
+    }
+  }
+
   // ---------------------------------------------------------------- ring
 
   @Test

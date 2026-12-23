@@ -123,8 +123,8 @@ object LogMath {
   /** One crown detent's worth of scroll (px); a turn moves one step per this much. */
   const val CROWN_PX = 36f
 
-  /** The effort choices, two rows of four (design). */
-  val RPE = listOf(6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 10.0)
+  /** The phone's effort choices (rpe.ts RPE_CHOICES; watchContract.test.ts compares them): four, then five on a line. */
+  val RPE = listOf(6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0)
 
   /** Highest weight and reps the crown goes to (the phone's own boxes allow no more). */
   const val MAX_WEIGHT = 2000.0

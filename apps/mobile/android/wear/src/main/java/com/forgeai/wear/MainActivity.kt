@@ -133,6 +133,8 @@ class MainActivity : ComponentActivity() {
     transmit = { row, cb -> WatchActions.logSet(this, row, cb) },
     notSaved = { why, keepKey -> notSaved(why, keepKey) },
     awake = { on -> if (on) doneLock.acquire(6_000L) else if (doneLock.isHeld) doneLock.release() },
+    keep = { HeldStore.save(applicationContext, it) },
+    drop = { HeldStore.drop(applicationContext, it) },
   )
 
   /**
@@ -617,7 +619,10 @@ class MainActivity : ComponentActivity() {
       WatchState.skipRest(this)
       WatchActions.send(this, "skip", "", quiet = true)
     },
-    onOk = { logUi = LogFlow.dismiss(logUi, System.currentTimeMillis()) },
+    onOk = {
+      logUi = LogFlow.dismiss(logUi, System.currentTimeMillis())
+      HeldStore.drop(this) // R-1170: he read "Not saved": the next start does not send that set
+    },
   )
 
   /** R-455: the new log state; a pill tapped or the dial's first turn counts toward retiring the tip. */
@@ -641,10 +646,22 @@ class MainActivity : ComponentActivity() {
     logUi = LogFlow.notSaved(logUi, System.currentTimeMillis(), keepKey)
   }
 
+  /**
+   * R-1170: the set that was on its way when the app was ended ([HeldStore]) goes, once for each start of the app. Only
+   * after the phone's stored items were read: the watch's own copy can still show a workout that is closed.
+   */
+  private fun resumeHeld() {
+    if (heldRead || isDestroyed) return
+    heldRead = true
+    sender.resume(HeldStore.read(applicationContext, System.currentTimeMillis()))
+  }
+
   override fun onStart() {
     super.onStart()
     WatchState.load(this)
-    WatchSync.refresh(this)
+    val main = Handler(Looper.getMainLooper())
+    WatchSync.refresh(this) { main.post { resumeHeld() } } // posted, so it runs after the snapshot that the items posted
+    if (!heldRead) main.postDelayed({ resumeHeld() }, 2_000L) // no answer from the Data Layer
     hrAllowed = hasHeartPermission()
     afterNotificationChange()
     // F378: allowed or not is read at each start (the watch's settings can change it); allowed = nothing left to ask.
@@ -1387,6 +1404,9 @@ class MainActivity : ComponentActivity() {
 
     /** R-353: the logging flow's state, carried across one rebuild. */
     private var keptLogUi: LogUi? = null
+
+    /** R-1170: this start of the app has looked for a kept set ([resumeHeld]). */
+    private var heldRead = false
 
     /**
      * R-442: [AmbientDiag.workoutCount] of the workout that had a black screen while the Always-on setting could

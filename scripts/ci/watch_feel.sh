@@ -246,6 +246,8 @@ EOF
   for f in forgeai_watch.xml forgeai_watch_ui.xml; do
     adb shell "cp /data/local/tmp/$f $DATA/shared_prefs/$f && chown $OWNER $DATA/shared_prefs/$f && chmod 660 $DATA/shared_prefs/$f && chcon $CTX $DATA/shared_prefs/$f"
   done
+  # R-1170: a set of the moment before that no phone took is kept on the watch, and the next start would send it again.
+  adb shell rm -f $DATA/shared_prefs/forgeai_watch_done.xml || true
   adb shell input keyevent KEYCODE_WAKEUP
   adb shell am start -W -n $ACT >/dev/null 2>&1 || true
   sleep "${OPEN_WAIT:-6}"  # run 1: at 3 s the system "Starting..." splash still showed

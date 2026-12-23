@@ -239,6 +239,7 @@ object WatchState {
     val p = prefs(ctx)
     p.edit()
       .putLong("overAt", r.endsAt)
+      .putLong("overStart", r.startedAt) // R-1170: which rest it was ([RestText.sameEnd])
       .putString("overKey", setKey(p.getString("done", "") ?: "", p.getString("set", "") ?: ""))
       .commit()
     RestAlerts.restOver(ctx, r, workoutDone(ctx))
@@ -248,7 +249,7 @@ object WatchState {
   private fun clearOver(ctx: Context) {
     val p = prefs(ctx)
     val wasUp = p.getLong("overAt", 0L) > 0L
-    p.edit().remove("overAt").remove("overKey").commit()
+    p.edit().remove("overAt").remove("overStart").remove("overKey").commit()
     RestAlerts.overTapped(ctx)
     if (wasUp) Log.i(TAG, "rest over card removed")
   }
@@ -290,6 +291,11 @@ object WatchState {
     val now = System.currentTimeMillis()
     val cur = read(ctx).rest
     if (endsAt > 0L) {
+      // R-1170: "-15" near the end: both sides end the rest "in a second" from their own now, and the phone's comes last.
+      if (RestText.sameEnd(startedAt, endsAt, p.getLong("overStart", 0L), p.getLong("overAt", 0L))) {
+        Log.i(TAG, "rest item for a rest that ended here already: no second buzz")
+        return
+      }
       val r = Rest(if (startedAt in 1L..endsAt) startedAt else now, endsAt, next, ringThroughDnd, done)
       if (endsAt <= now) {
         // Reached the watch already over (it was out of range).

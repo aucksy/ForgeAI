@@ -591,6 +591,39 @@ describe('(f) the screen goes away during the effort question (D11, D12)', () =>
   });
 });
 
+/** (f), R-1170: a set kept on the storage goes only after the phone's stored items were read (or did not come in 2 seconds). */
+const resumeFaults = (main: string): string[] => {
+  const out: string[] = [];
+  const count = (code: string, text: string): number => code.split(text).length - 1;
+  if (count(main, 'sender.resume(') !== 1 || count(fnBody(main, 'resumeHeld'), 'sender.resume(') !== 1) {
+    out.push('sender.resume( has to stand one time, in resumeHeld. What to do: call resumeHeld, or a set goes before the watch knows that its workout is closed.');
+  }
+  const start = fnBody(main, 'onStart');
+  const afterItems = 'WatchSync.refresh(this) { main.post { resumeHeld() } }';
+  const noAnswer = 'main.postDelayed({ resumeHeld() }, 2_000L)';
+  if (!start.includes(afterItems) || !start.includes(noAnswer)) {
+    out.push(`MainActivity.onStart needs \`${afterItems}\` and \`${noAnswer}\`. What to do: put them back, or a kept set is lost or goes too early.`);
+  }
+  if (count(main, 'resumeHeld()') !== 3) out.push('resumeHeld() is called in another place than these two of onStart.');
+  return out;
+};
+
+describe('(f) a set that outlives the app waits for the phone\'s items (R-1170, X6)', () => {
+  it('only resumeHeld sends it, and onStart calls that after the refresh or after 2 seconds', () => {
+    expect(resumeFaults(watch['MainActivity.kt'])).toEqual([]);
+  });
+
+  it('finds a set that goes at once, and a refresh that tells nobody', () => {
+    const main = (start: string): string =>
+      `  private fun resumeHeld() {\n    sender.resume(held)\n  }\n  override fun onStart() {\n${start}\n  }\n  override fun onStop() {\n  }\n`;
+    const good = '    WatchSync.refresh(this) { main.post { resumeHeld() } }\n    if (!heldRead) main.postDelayed({ resumeHeld() }, 2_000L)';
+    expect(resumeFaults(main(good))).toEqual([]);
+    expect(resumeFaults(main(`    sender.resume(held)\n${good}`))).toHaveLength(1);
+    expect(resumeFaults(main(`    resumeHeld()\n${good}`))).toHaveLength(1);
+    expect(resumeFaults(main('    WatchSync.refresh(this)\n    main.postDelayed({ resumeHeld() }, 2_000L)')).length).toBeGreaterThan(0);
+  });
+});
+
 /** (g) The numbers in the watch's `val RPE = listOf(...)`; null = there is no such line. */
 const watchEfforts = (code: string): number[] | null => {
   const m = /\bval RPE = listOf\(([^)]*)\)/.exec(code);
