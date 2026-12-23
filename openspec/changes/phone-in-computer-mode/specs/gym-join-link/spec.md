@@ -50,8 +50,16 @@ In an app's own view the buttons on /j/CODE and /c/CODE SHALL never replace the 
 - **THEN** the page "Get the MettleUp app" shows and its button opens the Google Play app
 
 #### Scenario: a slow phone or a question on the screen
-- **WHEN** the MettleUp app opens slowly, or the phone asks which app to use
+- **WHEN** the MettleUp app opens slowly, or the phone asks which app to use, also when the member answers just before the next step
 - **THEN** Google Play does not open over it
+
+#### Scenario: a page that never has the focus
+- **WHEN** a member taps the button in an app that shows the page and never gives it the focus
+- **THEN** every step still runs, and the help shows when nothing opened
+
+#### Scenario: check-in with the MettleUp app in a scanner that opens only intent addresses
+- **WHEN** a member with MettleUp taps the check-in button there
+- **THEN** the page also tries the app's intent address, without a fallback, before it shows "Get the MettleUp app first"
 
 #### Scenario: check-in poster in a scanner's own view
 - **WHEN** a person without MettleUp taps the check-in button there
@@ -71,6 +79,10 @@ The page /j/CODE on an Android phone SHALL offer a next step when the button did
 #### Scenario: the member comes back to the page
 - **WHEN** the member tapped the button, left the page and returns to it
 - **THEN** "Get it on Google Play" shows, the "did not open" line does not show, and the gym code stays closed behind "Gym not showing in the app?"
+
+#### Scenario: the member installs by hand
+- **WHEN** the tap opened nothing, the page shows the help, and the member leaves the page and comes back
+- **THEN** the install steps and the gym code are still there
 
 #### Scenario: the gym code steps match the app
 - **WHEN** the gym code is open
