@@ -4,6 +4,11 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 23 Dec 2026 (morning): the iPhone test cloud stopped two tests in the landing run, testing chat
+- Run 51226561325 (land/framework-final), TF-248: 122 machine minutes of two red groups; the landing waits about 90 min for a new run of only those two tests (51245768707). The other four groups were green and are not run again.
+- Causes: the test tool dropped its touch during a tap (5th time in the same test), and Apple's test driver died before the app opened. No app fault.
+- Prevention (de89ba6fe, lands with the new release check): the phone log proves a dropped touch, so that one test runs again by itself in the same job.
+
 ## 23 Dec 2026 (night of 22-23 Dec, IST): slow cloud Macs stopped the iPhone tests, testing chat
 - About 100 min of iPhone tests run again at night (red run 51155939165 on land/after-086; new run 51179421660, which was red too, about 95 min: the tool died once more in plus-monthly, and one test looked too early, TF-243). A third run (51200830341) cost about 40 min more: two faulty tests, TF-244. It did not touch the launch. No app bug. The faulty test of the same run is in time-lost-to-faulty-tests.md (TF-242).
 - CLOUD, tool died: Apple's test tool waited about 98 s for one picture and ended itself, in ios-rest-alert, plus-monthly (light) and ios-r951-active. Two more rest-alert flows then had no demo data. Same fault as TF-236 and TF-237.
