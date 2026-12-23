@@ -2,35 +2,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { ALL_PER_DAY, MAX_TEXT, PER_DAY, checkFeedback, handleFeedback, limitNet } from './feedback.js';
+import { MAX_TEXT, checkFeedback, handleFeedback, hashIp, limitNet } from './feedback.js';
+import { sqliteD1 } from './sqliteD1.mjs';
 
-/** A tiny D1 stand-in: the two statements feedback.js uses. */
-function fakeD1({ fail = false } = {}) {
-  const rows = [];
-  return {
-    rows,
-    prepare(sql) {
-      return {
-        bind(...args) {
-          return {
-            async first() {
-              if (fail) throw new Error('db down');
-              const [ip, sender, since] = args;
-              const day = rows.filter((r) => r.at > since);
-              return { n: day.length, ip: day.filter((r) => r.ip_hash === ip).length, me: day.filter((r) => r.sender && r.sender === sender).length };
-            },
-            async run() {
-              if (fail) throw new Error('db down');
-              assert.match(sql, /^INSERT INTO feedback/);
-              const [at, source, text, app, device, screen, gym, sender, ip_hash, input] = args;
-              rows.push({ at, source, text, app, device, screen, gym, sender, ip_hash, input });
-            },
-          };
-        },
-      };
-    },
-  };
-}
+/** A database that does not answer. */
+const downD1 = () => ({
+  prepare() {
+    throw new Error('db down');
+  },
+});
+const rowsOf = (WEB) => WEB.sqlite.prepare('SELECT * FROM feedback ORDER BY id').all();
 
 const post = (body, ip = '1.2.3.4') =>
   new Request('https://x/api/feedback', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), headers: { 'CF-Connecting-IP': ip } });
@@ -48,50 +29,166 @@ test('checks the message: text, app, short fields, gym code, sender id', () => {
 });
 
 test('saves a good message with a hashed address, never the address itself', async () => {
-  const WEB = fakeD1();
+  const WEB = sqliteD1();
   const res = await handleFeedback(post({ source: 'member', text: 'Love it', app: '0.50.0', sender: 'install-12345678' }), { WEB, FEEDBACK_SALT: 'test-salt' });
   assert.equal(res.status, 201);
-  assert.equal(WEB.rows.length, 1);
-  assert.equal(WEB.rows[0].text, 'Love it');
-  assert.match(WEB.rows[0].ip_hash, /^[0-9a-f]{24}$/);
-  assert.ok(!JSON.stringify(WEB.rows).includes('1.2.3.4'));
-});
-
-test(`refuses the ${PER_DAY + 1}th message from one address in a day, not from another`, async () => {
-  const WEB = fakeD1();
-  for (let i = 0; i < PER_DAY; i++) assert.equal((await handleFeedback(post({ source: 'member', text: `m${i}` }), { WEB, FEEDBACK_SALT: 'test-salt' })).status, 201);
-  assert.equal((await handleFeedback(post({ source: 'member', text: 'one more' }), { WEB, FEEDBACK_SALT: 'test-salt' })).status, 429);
-  assert.equal((await handleFeedback(post({ source: 'member', text: 'other phone' }, '5.6.7.8'), { WEB, FEEDBACK_SALT: 'test-salt' })).status, 201);
+  assert.equal(rowsOf(WEB).length, 1);
+  assert.equal(rowsOf(WEB)[0].text, 'Love it');
+  assert.match(rowsOf(WEB)[0].ip_hash, /^[0-9a-f]{24}$/);
+  assert.ok(!JSON.stringify(rowsOf(WEB)).includes('1.2.3.4'));
 });
 
 test('plain answers for bad input, a wrong method, no database, a database failure', async () => {
-  const WEB = fakeD1();
+  const WEB = sqliteD1();
   assert.equal((await handleFeedback(post('not json'), { WEB, FEEDBACK_SALT: 'test-salt' })).status, 400);
   assert.equal((await handleFeedback(new Request('https://x/api/feedback'), { WEB, FEEDBACK_SALT: 'test-salt' })).status, 405);
   assert.equal((await handleFeedback(post({ source: 'member', text: 'x' }), {})).status, 503);
-  assert.equal((await handleFeedback(post({ source: 'member', text: 'x' }), { WEB: fakeD1({ fail: true }), FEEDBACK_SALT: 'test-salt' })).status, 503);
+  assert.equal((await handleFeedback(post({ source: 'member', text: 'x' }), { WEB: downD1(), FEEDBACK_SALT: 'test-salt' })).status, 503);
   assert.equal((await handleFeedback(post('x'.repeat(MAX_TEXT * 4 + 1)), { WEB, FEEDBACK_SALT: 'test-salt' })).status, 413);
-  assert.equal(WEB.rows.length, 0);
+  assert.equal(rowsOf(WEB).length, 0);
 });
 
-test('one install is limited too (gym Wi-Fi shares an address), and all messages together', async () => {
-  const WEB = fakeD1();
-  const env = { WEB, FEEDBACK_SALT: 'test-salt' };
-  for (let i = 0; i < PER_DAY; i++) await handleFeedback(post({ source: 'member', text: `m${i}`, sender: 'install-aaaaaaaa' }, `10.0.0.${i}`), env);
-  assert.equal((await handleFeedback(post({ source: 'member', text: 'x', sender: 'install-aaaaaaaa' }, '10.0.1.1'), env)).status, 429);
-  assert.equal((await handleFeedback(post({ source: 'member', text: 'x', sender: 'install-bbbbbbbb' }, '10.0.1.1'), env)).status, 201);
-  for (let i = WEB.rows.length; i < ALL_PER_DAY; i++) WEB.rows.push({ at: new Date().toISOString(), ip_hash: `h${i}`, sender: '' });
-  assert.equal((await handleFeedback(post({ source: 'member', text: 'x' }, '10.9.9.9'), env)).status, 429);
+// ------------------------------------------------------------------ F553 (R-1225): the limits on saving
+const NOW = new Date('2026-12-23T10:00:00.000Z');
+const SALT = 'test-salt';
+const HERE = 'This message was not sent, because too many came from here today. Try again tomorrow, or email contact@mettleup.fit.';
+const ALL = 'This message was not sent, because we got too many messages today. Try again tomorrow, or email contact@mettleup.fit.';
+const DELETE = { source: 'admin', text: 'Delete our gym from MettleUp', screen: 'settings/delete-request' };
+
+const countOf = (WEB, table = 'feedback') => WEB.sqlite.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n;
+/** `n` saved rows: from one address (`ip`), or each from its own when there is none. */
+async function fill(WEB, n, { ip = '', status = 'new', at = NOW.toISOString(), screen = '' } = {}) {
+  const hash = ip ? await hashIp(ip, SALT, NOW.toISOString().slice(0, 10)) : '';
+  const add = WEB.sqlite.prepare("INSERT INTO feedback (at, source, text, screen, ip_hash, status) VALUES (?, 'member', 'x', ?, ?, ?)");
+  for (let i = 0; i < n; i++) add.run(at, screen, hash || `other-${status}-${i}`, status);
+}
+async function send(WEB, body = {}, ip = '1.2.3.4') {
+  const warned = [];
+  const orig = console.warn;
+  console.warn = (...a) => warned.push(a.map(String).join(' '));
+  try {
+    const res = await handleFeedback(post({ source: 'member', text: 'my secret words', ...body }, ip), { WEB, FEEDBACK_SALT: SALT }, NOW);
+    return { status: res.status, body: await res.json(), warned };
+  } finally {
+    console.warn = orig;
+  }
+}
+
+test('F553 a busy gym Wi-Fi: 21 people on one address, and 21 messages of one install, are all saved', async () => {
+  const WEB = sqliteD1();
+  for (let i = 0; i < 21; i++) assert.equal((await send(WEB, { sender: `install-person-${i}` })).status, 201);
+  assert.equal(countOf(WEB), 21);
+  for (let i = 0; i < 21; i++) assert.equal((await send(WEB, { sender: 'install-aaaaaaaa' })).status, 201);
+  assert.equal(countOf(WEB), 42);
+});
+
+test('F553 one address sends too many: the 101st is stopped, nothing is written, another address can still send', async () => {
+  const WEB = sqliteD1();
+  await fill(WEB, 99, { ip: '1.2.3.4' });
+  assert.equal((await send(WEB)).status, 201);
+  for (const once of [undefined, 'Ab3dEf6hIj9kLm2n-0a1b2c3d']) {
+    const before = WEB.sqlite.prepare('SELECT total_changes() AS n').get().n;
+    const r = await send(WEB, { once, sender: 'install-12345678' });
+    assert.deepEqual([r.status, r.body], [429, { error: HERE }]);
+    assert.equal(WEB.sqlite.prepare('SELECT total_changes() AS n').get().n, before, 'a refused try writes no row');
+    assert.equal(r.warned.length, 1);
+    assert.match(r.warned[0], /here/);
+    assert.ok(!r.warned[0].includes('secret words') && !r.warned[0].includes('1.2.3.4'));
+  }
+  assert.equal((await send(WEB, {}, '5.6.7.8')).status, 201);
+});
+
+test('F553 messages older than 24 hours do not count', async () => {
+  const WEB = sqliteD1();
+  const old = new Date(NOW.getTime() - 25 * 3_600_000).toISOString();
+  await fill(WEB, 100, { ip: '1.2.3.4', at: old });
+  await fill(WEB, 1000, { at: old });
+  assert.equal((await send(WEB)).status, 201);
+});
+
+test('F553 a busy day: from 800 on, each address can still send its first 3', async () => {
+  const WEB = sqliteD1();
+  await fill(WEB, 3, { ip: '9.9.9.9' });
+  await fill(WEB, 796);
+  assert.equal((await send(WEB, {}, '9.9.9.9')).status, 201, 'at 799 nobody is stopped');
+  for (let i = 0; i < 3; i++) assert.equal((await send(WEB)).status, 201);
+  const r = await send(WEB);
+  assert.deepEqual([r.status, r.body], [429, { error: ALL }]);
+  assert.match(r.warned.join(), /all/);
+  assert.equal((await send(WEB, {}, '5.6.7.8')).status, 201);
+});
+
+test('F553 the day is full: at 1,000 the next message is stopped with the plain words', async () => {
+  const WEB = sqliteD1();
+  await fill(WEB, 999);
+  assert.equal((await send(WEB)).status, 201);
+  const r = await send(WEB, {}, '5.6.7.8');
+  assert.deepEqual([r.status, r.body], [429, { error: ALL }]);
+  assert.equal(countOf(WEB), 1000);
+});
+
+test('F553 delete our gym: saved when messages are stopped, with its own limit of 3 for each address', async () => {
+  const WEB = sqliteD1();
+  await fill(WEB, 100, { ip: '1.2.3.4' });
+  await fill(WEB, 900);
+  assert.equal((await send(WEB)).status, 429);
+  for (let i = 0; i < 3; i++) assert.equal((await send(WEB, { ...DELETE, once: `delete-request-${i}` })).status, 201);
+  for (const once of [undefined, 'delete-request-9']) {
+    const r = await send(WEB, { ...DELETE, once });
+    assert.deepEqual([r.status, r.body], [429, { error: HERE }]);
+    assert.match(r.warned.join(), /delete/);
+  }
+  assert.equal(countOf(WEB, 'once_keys'), 3);
+  assert.equal((await send(WEB, DELETE, '5.6.7.8')).status, 201);
+  // Only the owner's app sends one: the same screen name from the member app is an ordinary message.
+  assert.equal((await send(WEB, { ...DELETE, source: 'member' }, '6.7.8.9')).status, 429);
+});
+
+test('F553 still works: crash reports use up no message', async () => {
+  const WEB = sqliteD1();
+  await fill(WEB, 1000, { ip: '1.2.3.4', status: 'crash' });
+  assert.equal((await send(WEB)).status, 201);
+});
+
+test('F553 still works: a retry at the limit gets its first answer; an unreadable once table is a stop', async () => {
+  const WEB = sqliteD1();
+  const mine = { once: 'Ab3dEf6hIj9kLm2n-0a1b2c3d', sender: 'install-12345678' };
+  assert.equal((await send(WEB, mine)).status, 201);
+  await fill(WEB, 99, { ip: '1.2.3.4' });
+  const again = await send(WEB, mine);
+  assert.deepEqual([again.status, again.body], [201, { ok: true, id: 1, again: true }]);
+  assert.equal(countOf(WEB), 100);
+  assert.equal((await send(WEB, { ...mine, sender: 'install-87654321' })).status, 429, 'the id of another install is not mine');
+  WEB.sqlite.exec('DROP TABLE once_keys');
+  assert.equal((await send(WEB, mine)).status, 429);
+});
+
+test('F553 no limit reads the whole table', async () => {
+  const WEB = sqliteD1();
+  const seen = [];
+  const real = WEB.prepare;
+  WEB.prepare = (sql) => {
+    if (/^SELECT/.test(sql) && /feedback/.test(sql)) seen.push(sql);
+    return real(sql);
+  };
+  await send(WEB, { once: 'Ab3dEf6hIj9kLm2n-0a1b2c3d' });
+  await send(WEB, DELETE);
+  assert.ok(seen.length >= 3);
+  for (const sql of seen) {
+    const plan = WEB.sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all().map((r) => r.detail);
+    assert.ok(!plan.some((d) => /SCAN feedback/.test(d)), `${sql}\n${plan.join('\n')}`);
+    assert.ok(plan.some((d) => /SEARCH feedback USING (INDEX feedback_ip \(ip_hash=\? AND at>\?\)|INTEGER PRIMARY KEY \(rowid>\?\))/.test(d)), plan.join('\n'));
+  }
 });
 
 test('the address hash needs the secret and changes each day', async () => {
-  const a = fakeD1();
-  const b = fakeD1();
+  const a = sqliteD1();
+  const b = sqliteD1();
   await handleFeedback(post({ source: 'member', text: 'x' }), { WEB: a, FEEDBACK_SALT: 's1' }, new Date('2026-10-21T10:00:00Z'));
   await handleFeedback(post({ source: 'member', text: 'x' }), { WEB: a, FEEDBACK_SALT: 's1' }, new Date('2026-10-22T10:00:00Z'));
   await handleFeedback(post({ source: 'member', text: 'x' }), { WEB: b, FEEDBACK_SALT: 's2' }, new Date('2026-10-21T10:00:00Z'));
-  assert.notEqual(a.rows[0].ip_hash, a.rows[1].ip_hash);
-  assert.notEqual(a.rows[0].ip_hash, b.rows[0].ip_hash);
+  assert.notEqual(rowsOf(a)[0].ip_hash, rowsOf(a)[1].ip_hash);
+  assert.notEqual(rowsOf(a)[0].ip_hash, rowsOf(b)[0].ip_hash);
   assert.equal((await handleFeedback(post({ source: 'member', text: 'x' }), { WEB: a })).status, 503);
 });
 
@@ -106,7 +203,6 @@ test('keeps how it was written (voice or typed); anything else, or nothing, is b
 });
 
 test('real SQL (every migration): an old app, the admin app and the new floating button all save', async () => {
-  const { sqliteD1 } = await import('./sqliteD1.mjs');
   const WEB = sqliteD1();
   const env = { WEB, FEEDBACK_SALT: 'test-salt' };
   // An app from before R-149: no `input`.
