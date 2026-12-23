@@ -16,7 +16,7 @@ class ForgeListenerService : WearableListenerService() {
     // Watch update ready (10 Nov 2026): once per process, so a build installed and never opened is seen.
     WatchVersion.publish(applicationContext, "listener")
     for (event in dataEvents) {
-      if (event.type == DataEvent.TYPE_CHANGED) WatchSync.apply(applicationContext, event.dataItem)
+      if (event.type == DataEvent.TYPE_CHANGED) WatchSync.apply(applicationContext, event.dataItem, fresh = true)
     }
   }
 
