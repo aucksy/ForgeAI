@@ -877,6 +877,107 @@ class PlansArePaperwork(unittest.TestCase):
         self.assertEqual(rs.classify("apps/mobile/android/wear/src/x.kt", cfg)[0], "whole")  # the watch code still is
 
 
+class ReadsFromGitHub(unittest.TestCase):
+    """R-1099 review, 23 Dec 2026, findings 1, 3 and 8: one retry for every read, and no list read twice for nothing."""
+
+    def setUp(self):
+        import io
+        import urllib.error
+        self.answers, self.asked, self.naps = [], [], []
+
+        def urlopen(req, timeout=0):
+            self.asked.append(req.full_url.replace(pg.API, ""))
+            got = self.answers.pop(0) if isinstance(self.answers, list) else self.answers(self.asked[-1])
+            if isinstance(got, tuple):
+                raise urllib.error.HTTPError(req.full_url, got[0], "x", got[1], None)
+            if isinstance(got, Exception):
+                raise got
+            return io.BytesIO(json.dumps(got).encode())
+
+        for mod, name, fake in ((pg.urllib.request, "urlopen", urlopen), (pg.time, "sleep", self.naps.append),
+                                (pg, "_ANC", {}), (pg, "REPO", "o/r"), (pg, "say", lambda m: None)):
+            self.swap(mod, name, fake)
+
+    def swap(self, mod, name, fake):
+        self.addCleanup(setattr, mod, name, getattr(mod, name))
+        setattr(mod, name, fake)
+
+    def test_a_read_is_tried_three_times(self):
+        self.answers = [(503, {}), OSError("reset"), {"ok": 1}]
+        self.assertEqual((pg.api("/x"), len(self.naps)), ({"ok": 1}, 2))
+        self.answers = [(503, {})] * 3
+        with self.assertRaises(pg.urllib.error.HTTPError):
+            pg.api("/x")
+        self.answers = [(404, {}), {"ok": 1}]
+        with self.assertRaises(pg.urllib.error.HTTPError):
+            pg.api("/x")
+        self.assertEqual(len(self.answers), 1, "a 404 is an answer: asked once")
+
+    def test_a_limit_waits_as_long_as_the_server_says_up_to_a_minute(self):
+        self.answers = [(429, {"Retry-After": "31"}), (403, {"Retry-After": "900"}), {"ok": 1}]
+        self.assertEqual((pg.api("/x"), self.naps), ({"ok": 1}, [31, 60]))
+        self.naps.clear()
+        reset = {"x-ratelimit-remaining": "0", "x-ratelimit-reset": str(int(pg.time.time()) + 3000)}
+        self.answers = [(403, {}), (403, reset), {"ok": 1}]
+        self.assertEqual((pg.api("/x"), self.naps), ({"ok": 1}, [20, 60]))
+
+    def test_a_server_error_is_never_not_an_ancestor(self):
+        self.answers = [(503, {})] * 3
+        with self.assertRaises(pg.urllib.error.HTTPError):
+            pg.is_ancestor("a", "b")
+        self.answers = [{"status": "ahead"}]
+        self.assertTrue(pg.is_ancestor("a", "b"), "the error was not remembered")
+        self.answers = [(404, {})]
+        self.assertFalse(pg.is_ancestor("gone", "b"))
+
+    def test_a_round_whose_place_cannot_be_read_stops_the_check(self):
+        run = {"id": 9, "head_sha": "A", "status": "completed", "conclusion": "failure"}
+        base, info, _, _ = pg.newest_round([run], "B", lambda a, b: 1 / 0, None)
+        self.assertEqual(base["id"], 9)
+        self.assertIn("ZeroDivisionError", info)
+
+    def test_only_a_manual_run_on_a_branch_may_skip(self):
+        env, argv = dict(os.environ), sys.argv
+        self.addCleanup(lambda: (os.environ.clear(), os.environ.update(env), setattr(sys, "argv", argv)))
+        for name, fake in (("gate", lambda sha, on_tag=False: 1), ("write_report", lambda sha: None),
+                           ("tag_commit", lambda ref, sha: sha), ("summary", lambda ok, h: None)):
+            self.swap(pg, name, fake)
+        sys.argv = ["phone_gate.py"]
+        os.environ.update(GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_SHA="S", GITHUB_REF_NAME="v1", SKIP_PHONE_GATE="true")
+        for ref_type, rc in (("tag", 1), ("branch", 0)):
+            os.environ["GITHUB_REF_TYPE"] = ref_type
+            self.assertEqual(pg.main(), rc, ref_type)
+
+    def test_finished_lists_are_kept_while_it_waits_and_the_last_look_is_fresh(self):
+        import types
+        old = [{"id": i, "status": "completed", "conclusion": "success", "head_branch": "main", "head_sha": "x"}
+               for i in range(100)]
+        newest = [dict(r, id=r["id"] + 900) for r in old]
+        newest[0]["status"] = "in_progress"
+        self.answers = lambda path: {"workflow_runs": newest if path.endswith("&page=1") else
+                                     old if path.endswith("&page=2") else []}
+        going = [True, True, False, False]
+
+        def verdict(sha):
+            self.asked.append("look")
+            pg.main_runs("default"), pg.main_runs("owner")
+            return {"default": {"need": ["x"], "fix": [], "runs": [], "soft": [], "unread": False}}, [], [], "2026-12-23"
+
+        for name, fake in (("android_verdict", verdict), ("running_runs", lambda sha, k: going.pop(0)),
+                           ("ci_runs", lambda sha: [{"status": "completed", "conclusion": "success"}])):
+            self.swap(pg, name, fake)
+        saved = sys.modules.get("database_job")
+        self.addCleanup(lambda: sys.modules.pop("database_job") if saved is None else
+                        sys.modules.update(database_job=saved))
+        sys.modules["database_job"] = types.SimpleNamespace(check=lambda sha: None)
+        self.assertEqual(pg.gate("S"), 1)
+        calls = [len(p.split()) for p in " ".join(self.asked).split("look")[1:]]
+        self.assertEqual(calls, [4, 2, 2, 4], "page 1 has a running run: read each time; the others once, and at the end")
+        self.asked.clear()
+        pg.main_runs("default"), pg.main_runs("default")
+        self.assertEqual(len(self.asked), 6, "outside the wait nothing is kept")
+
+
 # ------------------------------------------------------------------ R-1099: one verdict per part (D2 to D6, D13, D16)
 # Real round 51010032162 (22 Dec 2026, 0.86.0, default phone): only piece 2-gym-backup was red, only in u1014 (job
 # 157484337795). The runner writes the end lines of the old parts and the scan line since 96065cb48; the round is older,

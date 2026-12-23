@@ -22,6 +22,7 @@ Env: GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_REF, GITHUB_REF_TYPE, G
 Exit 0 = pass, 1 = blocked.
 """
 import datetime
+import http.client
 import json
 import os
 import re
@@ -71,26 +72,58 @@ def say(msg):
     lines.append(msg)
 
 
-def api(path):
-    req = urllib.request.Request(API + path)
+def request(path, body=None):
+    req = urllib.request.Request(API + path, data=body)
     req.add_header("Accept", "application/vnd.github+json")
     req.add_header("X-GitHub-Api-Version", "2022-11-28")
     if TOKEN:
         req.add_header("Authorization", "Bearer " + TOKEN)
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.load(r)
+    return req
+
+
+def tried(read):
+    """read(), up to 3 times (never for a POST). A server or network fault waits a few seconds; a limit (403, 429) as
+    long as the server says, at most a minute. Any other answer, like a 404, is final."""
+    for n in (1, 2, 3):
+        try:
+            return read()
+        except (OSError, http.client.HTTPException) as e:
+            code, nap = getattr(e, "code", 500), 3 * n
+            if n == 3 or code < 500 and code not in (403, 429):
+                raise
+            if code in (403, 429):
+                said, reset = e.headers.get("Retry-After") or "", e.headers.get("x-ratelimit-reset") or ""
+                nap = (int(said) if said.isdigit() else int(reset) - int(time.time())
+                       if reset.isdigit() and e.headers.get("x-ratelimit-remaining") == "0" else 20)
+        time.sleep(max(1, min(nap, 60)))
+
+
+def api(path):
+    def read():
+        with urllib.request.urlopen(request(path), timeout=60) as r:
+            return json.load(r)
+    return tried(read)
 
 
 def api_post(path, body):
     """POST (a workflow dispatch). Returns the HTTP status."""
-    req = urllib.request.Request(API + path, data=json.dumps(body).encode(), method="POST")
-    req.add_header("Accept", "application/vnd.github+json")
-    req.add_header("X-GitHub-Api-Version", "2022-11-28")
+    req = request(path, json.dumps(body).encode())
     req.add_header("Content-Type", "application/json")
-    if TOKEN:
-        req.add_header("Authorization", "Bearer " + TOKEN)
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.status
+
+
+_LISTS = None  # {path: its runs} while gate() waits; None = nothing is kept
+
+
+def run_list(path):
+    """The runs of one list page. While gate() waits, a page whose runs have all ended is not asked again."""
+    if _LISTS is not None and path in _LISTS:
+        return _LISTS[path]
+    runs = api(path).get("workflow_runs", [])
+    if _LISTS is not None and all(r.get("status") == "completed" for r in runs):
+        _LISTS[path] = runs
+    return runs
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -106,18 +139,16 @@ def api_text(path):
 def api_bytes(path):
     """A raw answer (a job's log, an artifact zip). GitHub answers with a redirect to a signed address; the token
     must NOT be sent there, so the redirect is followed by hand without it."""
-    req = urllib.request.Request(API + path)
-    req.add_header("Accept", "application/vnd.github+json")
-    if TOKEN:
-        req.add_header("Authorization", "Bearer " + TOKEN)
-    try:
-        with urllib.request.build_opener(_NoRedirect).open(req, timeout=60) as r:
-            return r.read()
-    except urllib.error.HTTPError as e:
-        if e.code not in (301, 302, 303, 307, 308) or not e.headers.get("Location"):
-            raise
-        with urllib.request.urlopen(e.headers["Location"], timeout=120) as r:
-            return r.read()
+    def read():
+        try:
+            with urllib.request.build_opener(_NoRedirect).open(request(path), timeout=60) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code not in (301, 302, 303, 307, 308) or not e.headers.get("Location"):
+                raise
+            with urllib.request.urlopen(e.headers["Location"], timeout=120) as r:
+                return r.read()
+    return tried(read)
 
 
 def job_log(job_id):
@@ -496,8 +527,7 @@ def main_runs(kind):
     """Every run of this workflow on main, read page by page (plan review A3: not just the newest 100)."""
     out = []
     for page in range(1, LANE_PAGES + 1):
-        rs = api(f"/repos/{REPO}/actions/workflows/{workflow_of(kind)}/runs?branch=main&per_page=100&page={page}"
-                 ).get("workflow_runs", [])
+        rs = run_list(f"/repos/{REPO}/actions/workflows/{workflow_of(kind)}/runs?branch=main&per_page=100&page={page}")
         out += [r for r in rs if r.get("head_branch") == "main"]
         if len(rs) < 100:
             break
@@ -515,13 +545,16 @@ _ANC = {}
 
 
 def is_ancestor(a, b):
-    """True when commit a is b or an ancestor of b (the compare API: b is 'ahead' of a or 'identical')."""
+    """True when commit a is b or an ancestor of b (the compare API: b is 'ahead' of a or 'identical'). Only a 404 (a
+    commit that is gone) is a no: any other error raises, so it never hides a run."""
     if a == b:
         return True
     if (a, b) not in _ANC:
         try:
             _ANC[(a, b)] = api(f"/repos/{REPO}/compare/{a}...{b}").get("status") in ("ahead", "identical")
-        except urllib.error.HTTPError:
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise
             _ANC[(a, b)] = False
     return _ANC[(a, b)]
 
@@ -697,13 +730,13 @@ def newest_round(runs, sha, anc, read):
         c = r.get("conclusion")
         if r.get("status") != "completed" or c not in ("success", "cancelled") + RED_END:
             continue
-        if not anc(r.get("head_sha"), sha):
-            continue
-        if c == "cancelled":
-            canary |= set(qa_shards.CANARY.split())
-            notes.append(f"round {r.get('id')} was cancelled: {qa_shards.CANARY} must pass again")
-            continue
         try:
+            if not anc(r.get("head_sha"), sha):
+                continue
+            if c == "cancelled":
+                canary |= set(qa_shards.CANARY.split())
+                notes.append(f"round {r.get('id')} was cancelled: {qa_shards.CANARY} must pass again")
+                continue
             jobs, matrix, logs = read(r)
         except Exception as e:  # noqa: BLE001 the newest round cannot be skipped unread: the gate blocks, naming it
             return r, f"{type(e).__name__}: {e}", canary, notes
@@ -895,8 +928,9 @@ def runs_on(heads, kind):
     """Every finished run of this workflow on these commits, on any branch: whole rounds, partial runs, journeys."""
     out = []
     for h in heads:
-        data = api(f"/repos/{REPO}/actions/workflows/{workflow_of(kind)}/runs?head_sha={h}&per_page=100")
-        out += [r for r in data.get("workflow_runs", []) if r.get("head_sha") == h and finished(r)]
+        path = f"/repos/{REPO}/actions/workflows/{workflow_of(kind)}/runs?head_sha={h}&per_page=100"
+        runs = run_list(path) if h != heads[0] else api(path).get("workflow_runs", [])  # new runs start on the release
+        out += [r for r in runs if r.get("head_sha") == h and finished(r)]
     return out
 
 
@@ -1372,11 +1406,11 @@ def main():
     skip = os.environ.get("SKIP_PHONE_GATE", "").strip().lower() == "true"
 
     if skip:
-        if event == "workflow_dispatch":
+        if event == "workflow_dispatch" and ref_type != "tag":
             say("::warning::Phone-test gate SKIPPED by the manual input skip_phone_gate=true. This build was not proven on the cloud phone.")
             summary(True, "**Skipped on request (manual run).** Nothing here was proven on the cloud phone.")
             return 0
-        say(f"skip_phone_gate ignored: only manual runs may skip (this is a {event} run)")
+        say(f"skip_phone_gate ignored: only a manual run on a branch may skip (this is a {event} run on a {ref_type})")
 
     sha = os.environ.get("GITHUB_SHA", "")
     if ref_type == "tag":
@@ -1398,15 +1432,22 @@ def gate(sha, on_tag=False):
     import database_job
     if not (ci_runs(sha) or ci_ancestor(sha)):
         ci_dispatch(sha)  # R-898: start the build check now, so it runs while the phone runs are waited for
-    deadline = time.time() + PHONE_WAIT_SECONDS
+    global _LISTS
+    deadline, _LISTS, fresh = time.time() + PHONE_WAIT_SECONDS, {}, True
     while True:
         lanes, stops, rows, today = android_verdict(sha)
         todo = [k for k, v in lanes.items() if v["need"] and not v["unread"]]
         # A row or a fix is never waited for: the release stops at once and says what to do.
-        if stops or not todo or time.time() >= deadline or not any(running_runs(sha, k) for k in todo):
+        done = stops or not todo or time.time() >= deadline or not any(running_runs(sha, k) for k in todo)
+        if done and fresh:
             break
-        say(f"runs are still going on {sha[:12]}; looking again in {PHONE_POLL_SECONDS} s")
-        time.sleep(PHONE_POLL_SECONDS)
+        if done:  # the last look reads every list again
+            _LISTS.clear()
+        else:
+            say(f"runs are still going on {sha[:12]}; looking again in {PHONE_POLL_SECONDS} s")
+            time.sleep(PHONE_POLL_SECONDS)
+        fresh = done
+    _LISTS = None
     REPORT["partial"] = {k: ";".join(lanes[k]["runs"]) for k in todo if k in PHONES}
     REPORT["missing"] = todo + (["re-check"] if any(v["unread"] for v in lanes.values()) else []) + (
         ["cause rows or fixes"] if stops else [])
