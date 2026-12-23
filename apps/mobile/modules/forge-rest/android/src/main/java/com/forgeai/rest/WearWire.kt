@@ -492,14 +492,16 @@ internal object WearWire {
 
   /**
    * The row that goes to the watch as `done`, from the live card's row JSON: without its "watch" lines; "" when
-   * there is no row (no workout, exercise or set) or it is open (nothing to save). PURE.
+   * there is no row (no workout, exercise or set). R-1164: an open row (a set with no numbers) goes too when it has a
+   * reps box ([lines] entry): the watch asks for the numbers and sends them with it. A hold or a distance with no
+   * numbers stays "": the watch cannot fill it. PURE.
    */
-  fun watchRow(doneJson: String?, @Suppress("UNUSED_PARAMETER") lines: WatchLines): String {
+  fun watchRow(doneJson: String?, lines: WatchLines): String {
     if (doneJson.isNullOrEmpty()) return ""
     return try {
       val o = JSONObject(doneJson)
       val named = o.optDouble("workout", 0.0).toLong() > 0L && o.optString("exKey", "").isNotEmpty() && o.optString("setKey", "").isNotEmpty()
-      if (!named || o.optBoolean("open", false)) "" else withoutWatch(doneJson)
+      if (!named || (o.optBoolean("open", false) && lines.entry?.rOn != true)) "" else withoutWatch(doneJson)
     } catch (e: Exception) {
       // quiet: a row that is not JSON is no row, so the watch shows no Done for it.
       ""
@@ -578,8 +580,9 @@ internal object WearWire {
   /**
    * The row a /forge/act/done message carries: the JSON the phone itself sent in /forge/rest or
    * /forge/workout ({workout, exKey, setKey, open, values, label, endsAt?}), sent back unchanged.
-   * Null = it cannot be logged (no data, not JSON, no workout / exercise / set, or an "open" row,
-   * which has nothing to save): the phone then tells the watch (/forge/nack/done).
+   * Null = it cannot be logged (no data, not JSON, no workout / exercise / set, or an "open" row
+   * without the watch's own numbers in `log`, which has nothing to save): the phone then tells the
+   * watch (/forge/nack/done).
    */
   fun parseDone(data: ByteArray?): WatchDone? {
     if (data == null || data.isEmpty()) return null
@@ -588,10 +591,11 @@ internal object WearWire {
       val workout = o.optLong("workout", 0L)
       val ex = o.optString("exKey", "")
       val set = o.optString("setKey", "")
-      if (workout <= 0L || ex.isEmpty() || set.isEmpty() || o.optBoolean("open", false)) return null
+      val log = watchLog(o.optJSONObject("log"))
+      if (workout <= 0L || ex.isEmpty() || set.isEmpty() || (log == null && o.optBoolean("open", false))) return null
       val values = if (o.isNull("values")) null else o.optString("values", "").ifEmpty { null }
       val label = if (o.isNull("label")) null else o.optString("label", "").ifEmpty { null }
-      WatchDone(workout, ex, set, values, label, o.optLong("endsAt", 0L), watchLog(o.optJSONObject("log")))
+      WatchDone(workout, ex, set, values, label, o.optLong("endsAt", 0L), log)
     } catch (e: Exception) {
       // quiet: not JSON is not a row; WearSync.actionIntent logs the refusal and the watch is told.
       null

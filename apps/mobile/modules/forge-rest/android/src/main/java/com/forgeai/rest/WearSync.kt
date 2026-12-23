@@ -33,7 +33,8 @@ import org.json.JSONObject
  *                    lines (WearWire.WatchLines); a watch app older than R-166 ignores them.
  *
  * C5-2 (16 Oct 2026): `done` is the row a tap ticks, as JSON ({workout, exKey, setKey, open, values,
- * label}, plus endsAt for a rest's Done), or "" when there is no row a tap can save. The watch never
+ * label}, plus endsAt for a rest's Done), or "" when there is no row a tap can save
+ * (R-1164: a workout's row with no numbers goes too when the watch can fill it, [WearWire.watchRow]). The watch never
  * reads it: it shows its Done / "Complete set" only when it is there, and sends it back unchanged in
  * a message (/forge/act/done, [WearActionService]) that the phone handles as a tap on its own card.
  *

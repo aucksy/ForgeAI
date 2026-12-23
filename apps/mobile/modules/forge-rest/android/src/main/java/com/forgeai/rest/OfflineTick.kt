@@ -82,7 +82,8 @@ object OfflineTick {
     val nextLabel = str(s.next, "label")
     val target = if (nextEx != null && nextSet != null) RestCard.DoneTarget(s.workout, nextEx, nextSet, nextOpen, nextValues) else null
     val allDone = target == null
-    // The live card's words move on to the next row (shown now, or when the rest is over).
+    // The live card's words move on to the next row (shown now, or when the rest is over). R-1164: this Done waits
+    // already ([enqueue]), so a next set with no numbers can take the ones of the set above it.
     val next = OfflinePlan.nextRow(s, waiting(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)))
     // R-55 (review): a tick while the workout was paused resumes it at the tick (the app's own rule,
     // activeWorkoutStore), so a paused clock starts running again from the time it showed.
@@ -101,7 +102,7 @@ object OfflineTick {
       android.util.Log.w(LOG_TAG, "workout clock not resumed after an offline tick", e)
       null
     }
-    WorkoutCard.keep(ctx, str(s.next, "title") ?: "Workout in progress", str(s.next, "text") ?: "", str(s.next, "image"), next.doneJson, clockJson)
+    WorkoutCard.keep(ctx, str(s.next, "title") ?: "Workout in progress", next.text, str(s.next, "image"), next.doneJson, clockJson)
     // R-674: a watch Done carries when he pressed it ("at"); the rest starts then, as the open app does
     // (restDone.ts watchRestStart), or not at all when it already ran out on the watch.
     val restFrom = if (s.restSec > 0) WearWire.restStart(watchAt(s.log), now, s.restSec.toLong()) else null

@@ -14,7 +14,8 @@ import org.junit.Test
  * step before it wrote: test/fixtures/first-set-path.json, which the app's test (firstSetPath.test.ts) and the watch's
  * test read too. JSON is compared by value, never as text, and each step that differs is printed with its real JSON.
  *
- * The first four tests are the fault as it is TODAY (task 2.1): the watch gets no row, and a Done for it is refused.
+ * Before R-1164 the watch got an empty row for such a set, and each Done for it was refused (the commit of task 2.1
+ * holds the tests of that fault).
  */
 class FirstSetPathTest {
   private val path = JSONObject(File("../../../test/fixtures/first-set-path.json").readText(Charsets.UTF_8))
@@ -54,8 +55,6 @@ class FirstSetPathTest {
 
   private fun parsed(message: JSONObject): WatchDone? = WearWire.parseDone(message.toString().toByteArray(Charsets.UTF_8))
 
-  private fun steps(): JSONArray = path.getJSONObject("plan").getJSONArray("steps")
-
   private fun find(plan: JSONObject, message: JSONObject): OfflinePlan.Step? =
     OfflinePlan.find(
       plan,
@@ -66,69 +65,34 @@ class FirstSetPathTest {
       WearWire.watchLog(message.optJSONObject("log")),
     )
 
-  /** The step of row [at] of the plan, made by hand: today's [OfflinePlan.find] refuses it. */
-  private fun step(at: Int): OfflinePlan.Step {
-    val s = steps().getJSONObject(at)
-    return OfflinePlan.Step(
-      path.getJSONObject("plan").getLong("workout"), s.getString("exKey"), s.getString("setKey"),
-      null, s.getString("label"), s.getInt("rest"), steps().getJSONObject(at + 1),
-      WearWire.watchLog(path.getJSONObject("message${at + 1}").getJSONObject("log")),
-    )
-  }
-
-  // ------------------------------------------------------------------ the fault as it is today
   @Test
-  fun todayTheWatchGetsNoRowForASetWithNoNumbers() {
-    val card = path.getJSONObject("phoneCard")
-    val done = card.getString("done")
-    assertEquals("", WearWire.watchRow(done, WearWire.watchLines(done)))
-    // All the rest of the item is right already: only the row is missing.
-    check("item1 with an empty row", JSONObject(path.getJSONObject("item1").toString()).put("done", ""), itemOfCard(card))
+  fun theCardOfASetWithNoNumbersGoesToTheWatchWithItsRow() {
+    check("item1", path.getJSONObject("item1"), itemOfCard(path.getJSONObject("phoneCard")))
     allAsInTheFile()
   }
 
+  /** Phone app closed, four Dones: each is read, placed, kept once in order with its own time, and names the next set. */
   @Test
-  fun todayADoneForASetWithNoNumbersIsRefused() {
-    for (n in 1..4) assertNull("message$n", parsed(path.getJSONObject("message$n")))
-  }
-
-  @Test
-  fun todayThePlanRefusesASetWithNoNumbers() {
-    for (n in 1..4) assertNull("message$n", find(path.getJSONObject("plan"), path.getJSONObject("message$n")))
-  }
-
-  @Test
-  fun todayTheNextRowHasNoNumbersFromTheSetAbove() {
-    val s = step(0)
-    val next = OfflinePlan.nextRow(s, JSONArray().put(OfflinePlan.queueEntry(s, 1764400120000L)))
-    assertEquals("Set 2 of 3 · add reps in the app", next.text)
-    val lines = WearWire.watchLines(next.doneJson)
-    assertEquals("", lines.goal)
-    assertEquals("", lines.entry!!.w)
-    assertEquals(-1L, lines.entry!!.r)
-  }
-
-  // ------------------------------------------------------------------ right already, and it stays so
-  @Test
-  fun theQueueKeepsEachDoneOnceInOrderWithItsOwnTime() {
+  fun eachDoneIsKeptAndNamesTheNextSetWithTheNumbersOfTheSetAbove() {
     val queue = JSONArray()
-    for (at in 0..3) {
-      val s = step(at)
-      assertTrue("set ${s.setKey} waits already", !OfflinePlan.alreadyWaiting(queue, s))
-      queue.put(OfflinePlan.queueEntry(s, path.getJSONArray("queueAll").getJSONObject(at).getLong("at")))
-      if (at == 0) check("queue1", path.getJSONArray("queue1"), JSONArray(queue.toString()))
-      assertTrue("set ${s.setKey} does not wait", OfflinePlan.alreadyWaiting(queue, s))
+    val all = path.getJSONArray("queueAll")
+    for (n in 1..4) {
+      val message = path.getJSONObject("message$n")
+      val d = parsed(message)
+      assertNotNull("message$n is read", d)
+      assertEquals(message.getString("setKey"), d!!.setKey)
+      val s = OfflinePlan.find(path.getJSONObject("plan"), d.workout, d.exKey, d.setKey, d.values, d.log)
+      assertNotNull("message$n is placed by the plan", s)
+      assertEquals(90, s!!.restSec)
+      assertTrue("${d.setKey} waits already", !OfflinePlan.alreadyWaiting(queue, s))
+      queue.put(OfflinePlan.queueEntry(s, all.getJSONObject(n - 1).getLong("at")))
+      assertTrue("${d.setKey} does not wait", OfflinePlan.alreadyWaiting(queue, s))
+      if (n == 1) check("queue1", path.getJSONArray("queue1"), JSONArray(queue.toString()))
+      val next = OfflinePlan.nextRow(s, queue)
+      check("item${n + 1}", path.getJSONObject("item${n + 1}"), item(OfflinePlan.str(s.next, "title")!!, next.text, next.doneJson))
+      if (n == 4) assertNull("no row after the last set", next.doneJson)
     }
-    check("queueAll", path.getJSONArray("queueAll"), queue)
-    allAsInTheFile()
-  }
-
-  @Test
-  fun afterTheLastSetTheWatchGetsAllSetsDone() {
-    val s = step(3)
-    val next = OfflinePlan.nextRow(s, JSONArray())
-    assertNull(next.doneJson)
-    check("item5", path.getJSONObject("item5"), item(s.next.getString("title"), next.text, next.doneJson))
+    check("queueAll", all, queue)
     allAsInTheFile()
   }
 
