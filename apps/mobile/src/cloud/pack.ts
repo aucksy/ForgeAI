@@ -33,8 +33,12 @@
 
 export const PACK_VERSION = 1;
 
-/** The server refuses a row longer than this (0032's member_items_data_check). */
-export const MAX_PACKED_CHARS = 32768;
+/**
+ * The server refuses a row longer than this (0141's member_items_data_check, R-947; 32,768 before 0141). A server that
+ * does not have 0141 yet answers TOO_BIG: copySync then sends the rest one by one, Settings names the one that waits,
+ * and it goes by itself when 0141 is live.
+ */
+export const MAX_PACKED_CHARS = 131_072;
 
 export type ItemKind = 'w' | 'r' | 'x' | 'p' | 'b' | 'm' | 'f' | 'u';
 export const ITEM_KINDS: readonly ItemKind[] = ['w', 'r', 'x', 'p', 'b', 'm', 'f', 'u'];

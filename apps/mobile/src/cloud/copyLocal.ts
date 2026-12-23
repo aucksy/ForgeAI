@@ -14,7 +14,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb, getMeta, setMeta } from '@/db';
-import { MERGE_PENDING_KEY } from './accountMeta';
+import { COPY_TOO_LONG_KEY, MERGE_PENDING_KEY } from './accountMeta';
 import { enqueueWrite } from '@/db/writeQueue';
 import { uuid } from '@/lib/uuid';
 import { COARSE_OF } from '@/tracker/catalog/muscles';
@@ -329,6 +329,8 @@ export async function clearCopyTables(): Promise<void> {
   await enqueueWrite(async () => {
     await getDb().runAsync('DELETE FROM cloud_copy_queue');
     await getDb().runAsync('DELETE FROM cloud_copy_state');
+    // R-1132: what the last scan found for the account that goes.
+    await getDb().runAsync('DELETE FROM meta WHERE key = ?', [COPY_TOO_LONG_KEY]);
   });
 }
 

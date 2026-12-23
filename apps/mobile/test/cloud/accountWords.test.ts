@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('expo-constants', () => ({ default: { expoConfig: { extra: {} } } }));
 
 import { ACCOUNT_WORDS, copyFailureWords, copyStatusLine } from '@/cloud/accountWords';
-import { parseStoredAccount } from '@/cloud/accountMeta';
+import { parseStoredAccount, parseTooLong } from '@/cloud/accountMeta';
 import { onboardingFromProfile } from '@/store/accountStore';
 import { BANNED_MEMBER_WORDS } from '@/lib/words';
 
@@ -23,6 +23,33 @@ describe('the status line', () => {
     expect(copyStatusLine({ ...S, waiting: 3, reason: 'offline' }, when)).toMatch(/^3 changes are waiting/);
     expect(copyStatusLine({ ...S, waiting: 3, full: true }, when)).toBe(ACCOUNT_WORDS.full);
     expect(copyStatusLine({ ...S, waiting: 3, full: true, needsSignIn: true }, when)).toBe(ACCOUNT_WORDS.needsSignIn);
+  });
+
+  // R-1132 D2 (R-947): a workout longer than the server takes stays on this phone; the line says so.
+  it('a too-long workout is named, with what to do; never "are saved" alone', () => {
+    const keep = ' To keep a copy, use "Save my history" in Settings, "Save as a spreadsheet".';
+    const one = 'It stays on this phone only.';
+    const two = 'They stay on this phone only.';
+    expect(copyStatusLine({ ...S, lastAt: 5, tooLong: { n: 1, w: 1 } }, when)).toBe(`1 workout is too long to save to your account. ${one}${keep} Last saved: at 5.`);
+    expect(copyStatusLine({ ...S, lastAt: 5, tooLong: { n: 2, w: 2 } }, when)).toBe(`2 workouts are too long to save to your account. ${two}${keep} Last saved: at 5.`);
+    // A folder of routines is not in the spreadsheet: "item", and no advice that does not help.
+    expect(copyStatusLine({ ...S, lastAt: 5, tooLong: { n: 1, w: 0 } }, when)).toBe(`1 item is too long to save to your account. ${one} Last saved: at 5.`);
+    expect(copyStatusLine({ ...S, lastAt: 5, tooLong: { n: 2, w: 1 } }, when)).toBe(`2 items are too long to save to your account. ${two} Last saved: at 5.`);
+    // Nothing saved yet: no time.
+    expect(copyStatusLine({ ...S, tooLong: { n: 1, w: 1 } }, when)).toBe(`1 workout is too long to save to your account. ${one}${keep}`);
+  });
+
+  it('a too-long workout comes after the more urgent lines, and none keeps the normal line', () => {
+    const tooLong = { n: 1, w: 1 };
+    expect(copyStatusLine({ ...S, waiting: 1, reason: 'refused', tooLong }, when)).toBe(ACCOUNT_WORDS.refusedWaiting(1));
+    expect(copyStatusLine({ ...S, needsSignIn: true, tooLong }, when)).toBe(ACCOUNT_WORDS.needsSignIn);
+    expect(copyStatusLine({ ...S, full: true, tooLong }, when)).toBe(ACCOUNT_WORDS.full);
+    expect(copyStatusLine({ ...S, lastAt: 5, tooLong: null }, when)).toBe(ACCOUNT_WORDS.allCopied('at 5'));
+  });
+
+  it('the kept count: a value that cannot be read means none', () => {
+    expect(parseTooLong('{"n":2,"w":1}')).toEqual({ n: 2, w: 1 });
+    for (const bad of [null, '', '{bad', 'null', '{"n":0,"w":0}', '{"n":"x","w":1}', '[1]']) expect(parseTooLong(bad), String(bad)).toBeNull();
   });
 
   it('every failure has calm words that say the workouts are safe or what to do', () => {

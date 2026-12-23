@@ -8,6 +8,7 @@
  * The privacy line ("Only you can see what is saved...") is TRUE by the server's own rules (0032: no gym
  * policy on member_items). The privacy notice must get matching lines before launch (owner's words).
  */
+import type { TooLong } from './accountMeta';
 import type { SendFailure } from './copyPlan';
 
 export const ACCOUNT_WORDS = {
@@ -25,6 +26,14 @@ export const ACCOUNT_WORDS = {
   notSavedYet: (n: number): string => `${n} ${n === 1 ? 'change is' : 'changes are'} not saved to your account yet. ${n === 1 ? 'It is' : 'They are'} safe on this phone, and MettleUp tries again by itself.`,
   // R-942: the server keeps refusing these; a person has to look.
   refusedWaiting: (n: number): string => `${n} ${n === 1 ? 'change' : 'changes'} could not be saved to your account. ${n === 1 ? 'It is' : 'They are'} safe on this phone. Please tell us in Settings, Help and feedback.`,
+  // R-1132 D2 (R-947): longer than the account takes. A folder of routines is not in the spreadsheet: "item", no advice.
+  tooLong: (t: TooLong): string => {
+    const what = t.w === t.n ? 'workout' : 'item';
+    const line = t.n === 1
+      ? `1 ${what} is too long to save to your account. It stays on this phone only.`
+      : `${t.n} ${what}s are too long to save to your account. They stay on this phone only.`;
+    return t.w === t.n ? `${line} To keep a copy, use "Save my history" in Settings, "Save as a spreadsheet".` : line;
+  },
   needsSignIn: 'Sign in again to keep saving your workouts on MettleUp.',
   // R-942 (owner's yes, 9 Dec 2026, board frame SignInAgain): Settings, Backup and restore after the sign-in was lost.
   signInAgainTitle: 'Sign in again',
@@ -80,7 +89,7 @@ export function deleteAccountBody(appleSubscription: boolean): string {
 
 /** The line under "Signed in as…": what is waiting, or when the workouts were last saved. PURE. */
 export function copyStatusLine(
-  s: { waiting: number; lastAt: number | null; needsSignIn: boolean; full: boolean; reason?: 'offline' | 'signed-out' | 'server' | 'refused' | null } | null,
+  s: { waiting: number; lastAt: number | null; needsSignIn: boolean; full: boolean; reason?: 'offline' | 'signed-out' | 'server' | 'refused' | null; tooLong?: TooLong | null } | null,
   when: (ms: number) => string,
 ): string {
   if (!s) return ACCOUNT_WORDS.notCopiedYet;
@@ -90,6 +99,10 @@ export function copyStatusLine(
     // R-942: the internet is named only when the internet was the reason; the last save is said too.
     const line =
       s.reason === 'offline' ? ACCOUNT_WORDS.waiting(s.waiting) : s.reason === 'refused' ? ACCOUNT_WORDS.refusedWaiting(s.waiting) : ACCOUNT_WORDS.notSavedYet(s.waiting);
+    return s.lastAt ? `${line} Last saved: ${when(s.lastAt)}.` : line;
+  }
+  if (s.tooLong) {
+    const line = ACCOUNT_WORDS.tooLong(s.tooLong);
     return s.lastAt ? `${line} Last saved: ${when(s.lastAt)}.` : line;
   }
   return s.lastAt ? ACCOUNT_WORDS.allCopied(when(s.lastAt)) : ACCOUNT_WORDS.notCopiedYet;

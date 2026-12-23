@@ -12,6 +12,11 @@ import { getMeta, setMeta } from '@/db';
 export const ACCOUNT_KEY = 'member_account';
 /** When the copy last reached the server (ms), for Settings. */
 export const LAST_COPY_KEY = 'cloud_copy_last_at';
+/**
+ * R-1132 D2 (R-947): how many things are too long for the account, as JSON {n, w}: n = all, w = the workouts in it.
+ * '' = none. Each scan writes it anew; another account's sign-in clears it (copyLocal.clearCopyTables).
+ */
+export const COPY_TOO_LONG_KEY = 'cloud_copy_too_long';
 /** The server said this phone is not signed in any more: '1' until the member signs in again. */
 export const NEEDS_SIGN_IN_KEY = 'cloud_copy_needs_sign_in';
 /** The server's room for this member is full: '1' until a write goes through again. */
@@ -27,6 +32,25 @@ export const LAST_USER_KEY = 'cloud_copy_owner';
  * bring-back that worked: until then nothing on the phone is sent as "new".
  */
 export const MERGE_PENDING_KEY = 'cloud_copy_merge_pending';
+
+/** What is too long for the account: all of it (`n`) and the workouts in it (`w`). */
+export interface TooLong {
+  n: number;
+  w: number;
+}
+
+/** COPY_TOO_LONG_KEY's value, or null when there is none or it is unreadable. PURE. */
+export function parseTooLong(raw: string | null | undefined): TooLong | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as { n?: unknown; w?: unknown } | null;
+    if (!v || typeof v.n !== 'number' || typeof v.w !== 'number' || !(v.n > 0)) return null;
+    return { n: v.n, w: v.w };
+  } catch {
+    // quiet: the next scan writes a good one
+    return null;
+  }
+}
 
 export interface StoredAccount {
   userId: string;

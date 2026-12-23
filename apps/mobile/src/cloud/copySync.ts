@@ -35,14 +35,17 @@ import { dataStamp } from '@/tracker/db/dataStamp';
 
 import {
   COPY_FULL_KEY,
+  COPY_TOO_LONG_KEY,
   FRESH_PENDING_KEY,
   getStoredAccount,
   LAST_COPY_KEY,
   MERGE_PENDING_KEY,
   NEEDS_SIGN_IN_KEY,
   parseRestoreMark,
+  parseTooLong,
   RESTORE_ASK_KEY,
   type RestoreMark,
+  type TooLong,
 } from './accountMeta';
 import type { CopyAnswer, CopyPage, PutAnswer } from './copyApi';
 import { isAccountBuild } from './config';
@@ -139,6 +142,12 @@ export async function scanCopy(now: () => number = Date.now): Promise<ScanPlan |
   });
   if (plan?.held) console.warn(`[cloud copy] ${plan.held} changes and deletes held back (much of the copy would change at once); the server copy is brought back first`);
   for (const t of plan?.tooBig ?? []) console.warn(`[cloud copy] ${t.kind}:${t.id} is too big to copy (${t.size} characters); left on the phone only`);
+  if (plan) {
+    // R-1132 D2: Settings and "Start over" say so; never "saved" alone.
+    const n = plan.tooBig.length;
+    const value = n > 0 ? JSON.stringify({ n, w: plan.tooBig.filter((t) => t.kind === 'w').length } satisfies TooLong) : '';
+    if (value !== ((await getMeta(COPY_TOO_LONG_KEY)) ?? '')) await setMeta(COPY_TOO_LONG_KEY, value);
+  }
   return plan;
 }
 
@@ -575,6 +584,8 @@ export interface CopyStatus {
   full: boolean;
   /** R-942: why the oldest waiting change waits (null = not tried yet). */
   reason: 'offline' | 'signed-out' | 'server' | 'refused' | null;
+  /** R-1132 D2: too long for the account, so on this phone only (null = none). */
+  tooLong: TooLong | null;
 }
 
 export async function copyStatus(): Promise<CopyStatus> {
@@ -586,5 +597,6 @@ export async function copyStatus(): Promise<CopyStatus> {
     needsSignIn: (await getMeta(NEEDS_SIGN_IN_KEY)) === '1',
     full: (await getMeta(COPY_FULL_KEY)) === '1',
     reason: await waitingReason(),
+    tooLong: parseTooLong(await getMeta(COPY_TOO_LONG_KEY)),
   };
 }

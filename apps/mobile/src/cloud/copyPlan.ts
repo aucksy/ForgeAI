@@ -72,7 +72,7 @@ export interface ScanPlan {
   held: number;
   /** The safety rule fired: forget the state and bring the server copy back before the next scan. */
   needsMerge: boolean;
-  /** Items too big for the server, left out (logged by the caller). */
+  /** Items too big for the server, left out: ALL of them, at every scan (Settings names them). */
   tooBig: { kind: ItemKind; id: string; size: number }[];
 }
 
@@ -84,12 +84,13 @@ export function planScan(local: readonly LocalItem[], state: readonly StateRow[]
   const fresh: LocalItem[] = [];
   const changed: LocalItem[] = [];
   for (const item of local) {
-    const was = known.get(keyOf(item));
-    if (was && was.hash === item.hash) continue;
+    // The size first: a too-long item is counted at every scan (R-1132 D2). Its state row, if any, stays.
     if (item.data.length > MAX_PACKED_CHARS) {
       plan.tooBig.push({ kind: item.kind, id: item.id, size: item.data.length });
       continue;
     }
+    const was = known.get(keyOf(item));
+    if (was && was.hash === item.hash) continue;
     (was ? changed : fresh).push(item);
   }
   const gone = state.filter((s) => !here.has(keyOf(s)));

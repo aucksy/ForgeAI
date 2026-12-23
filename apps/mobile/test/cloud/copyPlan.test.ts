@@ -10,7 +10,7 @@ vi.mock('@/cloud/client', () => ({ getSupabase: () => { throw new Error('no serv
 
 import { copyPageOf, putAnswerOf } from '@/cloud/copyApi';
 import { classifyCopyError, MASS_DELETE_MIN, nextTryAt, planMerge, planScan, type LocalItem, type ServerItem, type StateRow } from '@/cloud/copyPlan';
-import { MAX_PACKED_CHARS, packHash } from '@/cloud/pack';
+import { MAX_PACKED_CHARS, packHash, packWorkout, type SetRow, type WorkoutRow } from '@/cloud/pack';
 import { ownerDecision } from '@/cloud/accountMeta';
 
 const NOW = 1_800_000_000_000;
@@ -78,6 +78,44 @@ describe('scan: what goes in the queue', () => {
     const plan = planScan([w('big', big), w('ok', '"OK"')], [], NOW);
     expect(plan.tooBig).toEqual([{ kind: 'w', id: 'big', size: MAX_PACKED_CHARS + 1 }]);
     expect(plan.ops.map((o) => o.id)).toEqual(['ok']);
+  });
+
+  // R-1132 D2 (R-947): the server takes 131,072 letters (0141).
+  it('a workout of 600 sets is sent', () => {
+    const sets = Array.from({ length: 600 }, (_, i) => ({
+      exercise_id: 'bench', set_number: i + 1, weight_kg: 82.5, reps: 8, is_warmup: 0, rpe: 8.5, set_type: 'normal',
+      note: 'a note of a normal length, set after set', duration_sec: null, distance_m: null, load_mode: null,
+      superset_group: null, card_index: 0, speed_kmh: null, incline_pct: null, machine_level: null,
+    })) as SetRow[];
+    const session = { id: 'long', date_iso: '2026-10-20', started_at: 1, ended_at: 2, day_type: 'push', notes: null, source: 'manual', easy_week: null, title: null, routine_id: null } as WorkoutRow;
+    const data = packWorkout(session, sets, () => 'c:barbell_bench_press');
+    expect(data.length).toBeGreaterThan(32_768);
+    const plan = planScan([w('long', data)], [], NOW);
+    expect(plan.ops.map((o) => o.id)).toEqual(['long']);
+    expect(plan.tooBig).toEqual([]);
+  });
+
+  it('exactly the limit goes; one letter more does not', () => {
+    expect(MAX_PACKED_CHARS).toBe(131_072);
+    const plan = planScan([w('fits', 'x'.repeat(131_072)), w('over', 'x'.repeat(131_073))], [], NOW);
+    expect(plan.ops.map((o) => o.id)).toEqual(['fits']);
+    expect(plan.tooBig.map((t) => t.id)).toEqual(['over']);
+  });
+
+  it('a too-long workout is counted at every scan, also when this phone remembers it', () => {
+    const big = w('big', 'x'.repeat(MAX_PACKED_CHARS + 1));
+    for (const state of [[], [st('big', '"short"', 5)], [st('big', big.data, 5)]]) {
+      const plan = planScan([big], state, NOW);
+      expect(plan.tooBig.map((t) => t.id)).toEqual(['big']);
+      expect(plan.ops).toEqual([]);
+    }
+  });
+
+  it('a copied workout that grew too long deletes nothing, and its record stays', () => {
+    const plan = planScan([w('grew', 'x'.repeat(MAX_PACKED_CHARS + 1)), w('b', '"B"')], [st('grew', '"short"', 5), st('b', '"B"', 5)], NOW);
+    expect(plan.ops).toEqual([]);
+    expect(plan.forget).toEqual([]);
+    expect(plan.needsMerge).toBe(false);
   });
 });
 

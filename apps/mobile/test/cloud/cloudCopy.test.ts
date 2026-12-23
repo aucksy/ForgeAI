@@ -7,7 +7,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CopyApi } from '@/cloud/copySync';
-import type { QueueOp, SendFailure, ServerItem } from '@/cloud/copyPlan';
+import { copyStatusLine } from '@/cloud/accountWords';
+import { classifyCopyError, type QueueOp, type SendFailure, type ServerItem } from '@/cloud/copyPlan';
 import type { ItemKind } from '@/cloud/pack';
 import type { OnboardingInput } from '@/onboarding/form';
 import { bootRealApp, type RealDb } from '../helpers/realDb';
@@ -276,6 +277,96 @@ describe('the queue', () => {
     const r = await sync.drainCopy(() => T);
     expect(r.failure).toBe('not-ready');
     expect(queued().every((q) => q.next_try_at >= T + 3600_000)).toBe(true);
+  });
+});
+
+// R-1132 D2 (R-947). `letters` of notes make the packed workout longer than that.
+const noteOf = (id: string, letters: number): void => {
+  db.raw.run('UPDATE workout_sessions SET notes = ? WHERE id = ?', ['n'.repeat(letters), id]);
+};
+
+describe('a workout that is very long', () => {
+  it('goes to the account up to the new limit', async () => {
+    await phone();
+    const id = await workout(T, [['Barbell Bench Press', 80, 5]]);
+    noteOf(id, 60_000);
+    const server = new FakeServer();
+    const sync = await signIn(server);
+    await sync.scanCopy(() => T + DAY);
+    await sync.drainCopy(() => T + DAY);
+    expect(server.live('w').map((r) => r.id)).toEqual([id]);
+    expect((await sync.copyStatus()).tooLong).toBeNull();
+  });
+
+  it('the server still has the old limit (TOO_BIG): the rest is saved, 1 change is named, tried again after 6 hours', async () => {
+    await phone();
+    const long = await workout(T, [['Barbell Bench Press', 80, 5]]);
+    const short = await workout(T + DAY, [['Barbell Bench Press', 82.5, 5]]);
+    noteOf(long, 60_000);
+    const server = new FakeServer();
+    const put = server.api.put;
+    server.api.put = async (ops) => (ops.some((o) => (o.data?.length ?? 0) > 32_768) ? { ok: false, failure: classifyCopyError({ message: 'TOO_BIG' }) } : put(ops));
+    const sync = await signIn(server);
+    await sync.scanCopy(() => T + 2 * DAY);
+    const waiting = queued().length;
+    const r = await sync.drainCopy(() => T + 2 * DAY);
+    expect(r).toEqual({ sent: waiting - 1, failure: null, left: 1 });
+    expect(server.live('w').map((x) => x.id)).toEqual([short]);
+    expect(queued().map((q) => [q.item_id, q.next_try_at])).toEqual([[long, T + 2 * DAY + 6 * 3600_000]]);
+    const s = await sync.copyStatus();
+    expect(copyStatusLine(s, () => 'now')).toMatch(/^1 change could not be saved to your account\./);
+    // 0141 goes live: the long one goes by itself.
+    server.api.put = put;
+    await sync.drainCopy(() => T + 3 * DAY);
+    expect(server.live('w').map((x) => x.id).sort()).toEqual([long, short].sort());
+  });
+
+  it('longer than the new limit: Settings names it, "Start over" warns, and it goes when the member makes it shorter', async () => {
+    await phone();
+    const id = await workout(T, [['Barbell Bench Press', 80, 5]]);
+    noteOf(id, 131_100);
+    const server = new FakeServer();
+    const sync = await signIn(server);
+    const { sendFirst } = await import('@/components/settings/sendFirst');
+    for (const at of [T + DAY, T + 2 * DAY]) {
+      // The second scan, with nothing changed, still counts it.
+      await sync.scanCopy(() => at);
+      await sync.drainCopy(() => at);
+      const s = await sync.copyStatus();
+      expect(s.waiting).toBe(0);
+      expect(s.tooLong).toEqual({ n: 1, w: 1 });
+      expect(copyStatusLine(s, () => 'now')).toMatch(/^1 workout is too long to save to your account\./);
+    }
+    expect((await sendFirst()).unsent).toBe(true);
+    noteOf(id, 10);
+    await sync.scanCopy(() => T + 3 * DAY);
+    await sync.drainCopy(() => T + 3 * DAY);
+    expect((await sync.copyStatus()).tooLong).toBeNull();
+    expect(server.live('w').map((x) => x.id)).toEqual([id]);
+    expect((await sendFirst()).unsent).toBe(false);
+  });
+
+  it('a copied workout that grew too long keeps its earlier version in the account', async () => {
+    await phone();
+    const id = await workout(T, [['Barbell Bench Press', 80, 5]]);
+    const server = new FakeServer();
+    const sync = await signIn(server);
+    await sync.scanCopy(() => T + DAY);
+    await sync.drainCopy(() => T + DAY);
+    noteOf(id, 131_100);
+    expect((await sync.scanCopy(() => T + 2 * DAY))!.ops).toEqual([]);
+    expect(server.live('w').map((x) => x.id)).toEqual([id]);
+    expect((await sync.copyStatus()).tooLong).toEqual({ n: 1, w: 1 });
+  });
+
+  it('another account on this phone never sees the count of the first one', async () => {
+    await phone();
+    noteOf(await workout(T, [['Barbell Bench Press', 80, 5]]), 131_100);
+    const sync = await signIn(new FakeServer());
+    await sync.scanCopy(() => T + DAY);
+    expect((await sync.copyStatus()).tooLong).not.toBeNull();
+    await (await import('@/cloud/copyLocal')).clearCopyTables();
+    expect((await sync.copyStatus()).tooLong).toBeNull();
   });
 });
 
