@@ -21,10 +21,7 @@ Start only when 0175 and 0178 are on main; merge main first.
 
 ## Open from build
 
-1. After a reload, History would show the opened alert as "Removed · Not done yet", and Today would show it again for a day. Reason: the server puts it
-   there through removed_at (A2), and the panel reads that as "taken off the list, but still a job". My pick, for task 1.4: in alertInbox.ts, a line of
-   kind support_open in History counts as done. Its tag is then "Opened" right after the tap and "Removed" after a reload, and Today does not show it.
-2. The gym's name in the alert is cut at 80 letters. A line may hold 220 letters, and a line that is too long would stop the opening (A3).
-3. If the job for urgent alerts does not run in the minutes before the gym's daily summary, the summary takes the line, with the summary's title. Not changed:
-   the design names only hq_panel_push_instant.
-4. The Settings screen of task 1.5 is `apps/dashboard/src/crm/ui/screens/Settings.tsx` (line 394), not `screens/Settings.tsx`.
+1. After a reload, History would show the opened alert as "Removed, Not done yet", and Today would show it again for a day, because the server keeps it through removed_at (A2). Pick for task 1.4: in alertInbox.ts a line of kind support_open in History counts as done; its tag is "Opened", also after a reload. Answer: yes (Websites chat, 23 Dec 2026).
+2. The gym's name in the alert is cut at 80 letters: a line may hold 220 letters, and a longer one would stop the opening (A3). Answer: yes.
+3. If the job for urgent alerts misses the minutes before the gym's daily summary, the summary takes the line under its own title. Answer: keep it; rare, and the line itself is right.
+4. The Settings screen of task 1.5 is `apps/dashboard/src/crm/ui/screens/Settings.tsx` (line 394). Answer: yes.
