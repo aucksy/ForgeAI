@@ -144,18 +144,22 @@ describe('R-1226: a gym that is safe online leaves no copy, an only copy stays',
     };
     expect(await run(['a'])).toEqual({ last: 'a', sent: [{ of: 'a' }] });
     expect(await run(['a', 'b', 'b'])).toEqual({ last: 'b', sent: [{ of: 'a' }, { of: 'b' }] });
-    // Three rounds, the store changed after the third, and one last send follows: "d" went up, a later "e" did not.
+    // Three rounds, the store changed after the third: "d" goes up in the last look, and so does a later "e".
     expect(await run(['a', 'b', 'c', 'd', 'd'])).toEqual({ last: 'd', sent: [{ of: 'a' }, { of: 'b' }, { of: 'c' }, { of: 'd' }] });
-    expect((await run(['a', 'b', 'c', 'd', 'd', 'e'])).last).toBe('d');
+    expect((await run(['a', 'b', 'c', 'd', 'd', 'e'])).last).toBe('e');
+    // A browser that never stops saving: no good end, so the card says "Tap the button again to continue".
+    await expect(run(['a', 'b', 'c', 'd', 'd', 'e', 'f', 'g'])).rejects.toThrow('kept saving');
     // A blocked or damaged store: the panel's own records went up, not this text.
     expect((await run([null])).last).toBe(null);
     expect((await run(['damaged'])).last).toBe(null);
   });
 
+  let failed: ReturnType<typeof storeWith> | null = null;
   /** Another tab saves payment p2 while the old owner key is retired; `fails`: the send after it does not get through. */
   const saveWhileRetiring = async (fails: boolean) => {
     const later = gymText({ members: [{ id: 'm1' }], payments: [{ id: 'p1' }, { id: 'p2' }] });
     const st = storeWith({ [STORAGE_KEY]: FULL });
+    failed = st;
     const up: string[] = [];
     let retired = false;
     const last = await sendBrowserGym(
@@ -182,11 +186,10 @@ describe('R-1226: a gym that is safe online leaves no copy, an only copy stays',
     expect(keys(st)).toEqual([]);
   });
 
-  it('that last send fails: the gym goes online anyway, and the records stay as an only copy', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const { up, st, later } = await saveWhileRetiring(true);
-    expect(up).toEqual(['p1']);
-    expect([...st.m.entries()]).toEqual([[`${ONLY}${AT}`, later]]);
+  it('that last send fails: the card says so, the gym is not online yet, and this browser still holds every record', async () => {
+    await expect(saveWhileRetiring(true)).rejects.toThrow('no internet');
+    expect(keys(failed!)).toEqual([STORAGE_KEY]);
+    expect(failed!.getItem(STORAGE_KEY)).toContain('p2');
   });
 
   it('only "Put your gym online" says what went up; every other sign-in keeps the only copy', () => {

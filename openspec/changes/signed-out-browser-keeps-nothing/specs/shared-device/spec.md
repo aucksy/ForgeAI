@@ -13,7 +13,7 @@ A gym's browser copy that is safe online SHALL be deleted as soon as the gym is 
 
 #### Scenario: A save at the end of the copy
 - **WHEN** another tab saves a payment while the old owner key is retired
-- **THEN** the payment goes online too and no copy stays; when that last send fails, the gym still goes online and the records stay as an only copy
+- **THEN** the payment goes online too and no copy stays; when that last send fails, the gym is not online yet, every record is still in this browser, and the card says to tap the button again
 
 #### Scenario: Sign in to a gym over a gym that was never sent
 - **WHEN** a browser holds a gym that never went online, and a person signs in to another gym and signs out

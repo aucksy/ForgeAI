@@ -13,7 +13,7 @@ The stored text is the same as `sentText`: remove `forgeai-crm-v1`, make no copy
 during the third round, or nothing was sent): move it to the new name `forgeai-crm-v1-only-copy-<time>`. The name `-before-online-` is never written again.
 `adopt`'s options get `sentText`; only GoOnlineCard passes it: the text that went into the last good send (`sendBrowserGym`), or null when the
 store was blocked or damaged. After `retireOwnerKey` the browser's gym is read one more time; a text that is not the last text sent is sent once more.
-If that extra send fails, the gym goes online anyway: the text differs, so it stays as an only copy.
+It looks three times at most. If a send fails, or this browser never stops saving, the gym is not online yet: the card says "Nothing in this browser was lost. Tap the button again to continue." (second code review: before, the payment stayed here and nobody was told).
 A2. `hasRecords` counts also `enquiries`, `expenses` and `workoutPlans`, so that a gym with only these is kept as an only copy.
 A3 and A4 are out (code review, 23 Dec 2026): they deleted old `-before-online-` copies at sign-out and at page open. Such a copy can be the only
 copy of a gym that was never sent, and the server cannot prove the opposite. So nobody deletes an old copy.
