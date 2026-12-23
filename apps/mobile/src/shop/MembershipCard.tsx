@@ -16,7 +16,7 @@ import { NamedGhost } from './VerifyMembership';
 import { TextLink } from '@/onboarding/components/WelcomeParts';
 import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
 import { pendingGymWords } from '@/onboarding/pendingGym';
-import { adultHere, askDeskFromTab, askWhenDrawn, tryAnotherNumber } from '@/onboarding/gymFirstApi';
+import { adultHere, askDeskFromTab, askWhenDrawn, forgetJoinedHeld, tryAnotherNumber } from '@/onboarding/gymFirstApi';
 import { clockTime } from '@/lib/date';
 import { color, space, type } from '@/theme/tokens';
 
@@ -148,6 +148,8 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
           // TF-121: the same rule as every other writer of the kept copy (membershipShown.ts).
           const answer = membershipShown(r.data, link);
           setShown({ answer, keptAt: null });
+          // F477: the tab shows her plan, so a later scan of the QR is a check-in.
+          if (answer.ok) void forgetJoinedHeld(link.joinCode);
           // R-86: the gym reminders follow the plan (a renewal cancels "ends soon").
           // R-1099 F445 (design W6, W9): read on the Gym tab itself, so no Workout tab card (quiet).
           void keepMembership(link.memberId, answer, { quiet: true }).then(() => refreshGymReminders());

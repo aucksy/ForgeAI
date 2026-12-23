@@ -37,7 +37,8 @@ import { JOIN_NAME, showJoiningAs } from './joinName';
 import { UNDER18_JOIN_WORDS, type SharingChoice } from './joinSharing';
 import { agreementWords } from './joinTerms';
 import { askSwitchFirst } from './leaveFlow';
-import { apiPreview } from './gymApi';
+import { gymLetGo } from './gymActions';
+import { apiDeskRead, apiPreview } from './gymApi';
 import { claimIfJoined, foundForJoin, proofWaiting } from './findGymApi';
 import { JoinQuiet } from '@/onboarding/components/JoinQuiet';
 import { useVerifyHere } from '@/onboarding/components/WaCheckWaiting';
@@ -49,6 +50,8 @@ import {
   letGoIfGone,
   keptProof,
   keptProofEnds,
+  noteInGym,
+  readSavedHeld,
   resumeHeldApp,
   setVerifyNumber,
   showBackupNoteOnce,
@@ -62,9 +65,11 @@ import { showLaterNote } from '@/onboarding/laterNote';
 import { tapQuestions, type TapQuestion } from '@/onboarding/tapQuestions';
 import { clearPendingGym, doorStartName, readPendingGym, savePendingGym, type PendingGym } from '@/onboarding/pendingGym';
 import { useGymShop } from './gymStore';
-import { showVerifiedNote } from './verifiedNote';
+import { openInvite, OPEN_READ_MS, verifiedMeanwhile } from './inviteLanding';
+import { readKeptMembership } from './membershipKept';
+import { showVerifiedNote, useVerifiedNote, verifiedShown } from './verifiedNote';
 import { shownNumber } from './verifyMembership';
-import { notePageTook, takePendingInvite } from './pendingInvite';
+import { finishInvite, notePageTook, takePendingInvite } from './pendingInvite';
 import { leave, shopInputStyle } from './ShopParts';
 import { useGymHydrated } from './shopSource';
 import { armCheckInNow, CHECK_IN_NOW, checkInNowPath } from './checkInNow';
@@ -76,6 +81,13 @@ import { NamedGhost, VerifyMembership } from '@/shop/VerifyMembership';
 import { requestGymSection } from './gymSectionRequest';
 
 type Look = { state: 'loading' } | { state: 'found'; gym: GymPreview } | { state: 'none' } | { state: 'failed'; words: string };
+
+/** F477: an account that the gym deleted with the join is forgotten, behind the page (cloud/account; it never throws). */
+const forgetDeadAccount = (): void => {
+  import('@/cloud/account')
+    .then((m) => m.forgetDeadAccount())
+    .catch((e: unknown) => console.warn('[ForgeErr] invite page: the stored account could not be looked up', e));
+};
 
 /** One word of the page's link (`then`, `from`). */
 const routeWord = (v: string | string[] | undefined): string | undefined => (Array.isArray(v) ? v[0] : v);
@@ -115,9 +127,12 @@ export function InviteScreen() {
   }, []);
 
   // This screen is open: a code kept from the welcome flow (app/_layout.tsx) has done its job.
+  // F477 (cause b): after a restart the same code can be in the phone's storage only: it goes too, so the old link does
+  // not open this page again over the Workout tab.
   useEffect(() => {
     notePageTook('j', takePendingInvite());
-  }, []);
+    if (code) void finishInvite(code).then((dropped) => notePageTook('j', dropped));
+  }, [code]);
 
   // D10: from the door, the remembered gym's kept name fills the join screen when the account has none.
   const [pendingHere, setPendingHere] = useState<PendingGym | null>(null);
@@ -255,6 +270,9 @@ export function InviteScreen() {
     };
   }, [standing, code, quietVerified]);
 
+  // F477: the page is on its way out: the verified card that it asks for itself never moves it a second time.
+  const leaving = useRef(false);
+
   /**
    * "Skip for now" after the proof joined: the Workout tab (R-1103 #9, owner 19 Dec 2026: skip lets her train, so no
    * Gym tab with a verify ask), or the check-in it came for. Opened from the Gym tab's card (`fromDoor`): back there.
@@ -264,6 +282,7 @@ export function InviteScreen() {
     letGoIfGone();
     clearJoined();
     showBackupNoteOnce();
+    leaving.current = true;
     void clearPendingGym();
     if (fromDoor) {
       requestGymSection('gym');
@@ -279,6 +298,7 @@ export function InviteScreen() {
    */
   const toVerified = (): void => {
     if (fromDoor) return toGym();
+    leaving.current = true;
     const gymName = useGymFirst.getState().held?.gymName ?? useGymShop.getState().link?.gymName ?? '';
     clearJoined();
     void clearPendingGym();
@@ -366,6 +386,74 @@ export function InviteScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [heldHere, step]);
 
+  /**
+   * F477 (inviteLanding.openInvite): the page opened and she is in this gym. When her join still waited (the phone closed
+   * the app on its card, or her request is at the desk), the gym is asked first, with the spinner, for 5 seconds at most.
+   * Else the page shows at once and one read behind it finds out that the gym removed the join. No internet, no answer:
+   * the page as it was, and nothing that is saved goes.
+   */
+  const [opening, setOpening] = useState(false);
+  const lookOnce = async (): Promise<void> => {
+    const at = useGymShop.getState().link;
+    if (!code || !at || standing == null) return;
+    const key = at.memberKey;
+    const end = await openInvite(
+      { standing, progress, checkIn: routeWord(params.then) === 'checkin' },
+      {
+        saved: async () => {
+          const [h, m] = await Promise.all([readSavedHeld(code), readKeptMembership(at.memberId)]);
+          return { savedJoined: h?.joined === true, deskAsk: m != null && !m.answer.ok && m.answer.deskAsk != null };
+        },
+        shown: () => verifiedShown(at.gymName),
+        read: () => apiDeskRead(key),
+        waiting: setOpening,
+        limitMs: OPEN_READ_MS,
+      },
+    );
+    // Meanwhile she left the page, another reader let the gym go, or a join is on the screen: that one goes on.
+    if (closed.current || leaving.current || openedFor.current !== code) return;
+    if (useGymShop.getState().link?.memberKey !== key || useGymFirst.getState().held) return;
+    // A page that was opened on top of this one stays where it is, with its own check.
+    if (!navigation.isFocused()) return;
+    if (end === 'joinAgain') {
+      // The gym's colours go, and the app draws this page again: it is the join form of the same gym now.
+      gymLetGo(key);
+      forgetDeadAccount();
+      clearJoined();
+      return;
+    }
+    if (end === 'verified') {
+      void noteInGym(at);
+      toVerified();
+    }
+    if (end === 'gymTab') {
+      clearJoined();
+      requestGymSection('gym');
+      router.replace('/shop');
+    }
+  };
+  // Once for each code: also a page that opened as a fresh join never asks right after its own join.
+  const openedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!code || standing == null || openedFor.current === code) return;
+    openedFor.current = code;
+    leaving.current = false;
+    void lookOnce();
+    // lookOnce reads the page as it opened.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, standing]);
+
+  // F477 (cause c): the add was found by another reader while this page says "You're already in": it leaves too. A card
+  // that was open before she scanned moves nothing.
+  const cardNow = useVerifiedNote((s) => s.gymName);
+  const cardBefore = useRef(cardNow);
+  useEffect(() => {
+    if (leaving.current || !navigation.isFocused()) return;
+    if (verifiedMeanwhile({ before: cardBefore.current, now: cardNow, gym: link?.gymName ?? null, standing, progress })) toVerified();
+    // toVerified only reads the route and the code.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cardNow, standing, progress]);
+
   /** The app's join: an under-18 profile never joins (nothing is sent), as before the WhatsApp step. */
   const under18Stop = async (): Promise<string | null> => {
     const { profileUnder18 } = await import('@/cloud/copySync');
@@ -395,7 +483,7 @@ export function InviteScreen() {
 
   return (
     <Screen title={(quietVerified || quietFresh) && look.state === 'found' ? undefined : 'Join your gym'} onBack={onBackPress}>
-      {look.state === 'loading' || !hydrated ? (
+      {look.state === 'loading' || !hydrated || opening ? (
         <View style={{ alignItems: 'center', gap: space.md, paddingVertical: space.xxl }}>
           <ActivityIndicator color={color.accent} />
           <Text style={quiet()}>Finding your gym…</Text>

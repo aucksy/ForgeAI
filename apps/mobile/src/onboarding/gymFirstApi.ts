@@ -45,8 +45,9 @@ import { apiAskDesk, apiClaimPhone, apiDeskRead, apiJoinTicket, apiMembership, a
 import { failedRead } from '@/shop/gym';
 import { gymLetGo, joinFromInvite, joinGym } from '@/shop/gymActions';
 import { useGymShop } from '@/shop/gymStore';
+import { keepMembership, readKeptMembership } from '@/shop/membershipKept';
 import { applyJoinSharing, joinStartChoice, type SharingChoice } from '@/shop/joinSharing';
-import { takePendingInvite } from '@/shop/pendingInvite';
+import { finishInvite, takePendingInvite } from '@/shop/pendingInvite';
 import { choiceToSave, shownFeatures } from '@/shop/termsReask';
 import { sendPendingTick } from '@/shop/termsTickRun';
 import { afterMembershipRead, shownNumber, verifyNumber, type VerifyStep } from '@/shop/verifyMembership';
@@ -556,6 +557,8 @@ async function joinHeldNow(): Promise<string | null> {
     useGymFirst.setState({ held: done });
     await saveHeld(done);
     takePendingInvite();
+    // F477: the same code can be in storage only (the app was closed meanwhile): it goes too, now that the join is made.
+    await finishInvite(h.code);
     void sendPendingTick();
     void dropHiddenMachines();
     // F450 / R-1103 #4: no notification question straight after a join (it came right after the WhatsApp verify);
@@ -670,6 +673,53 @@ export async function appHeldWaiting(linkCode: string | null): Promise<HeldWaiti
 /** The held join became the card on the Gym tab (joinAtStart): its record goes, unless a new join started meanwhile. */
 export async function forgetSavedHeld(): Promise<void> {
   if (!useGymFirst.getState().held) await saveHeld(null);
+}
+
+/** F477: the saved join of this gym, only read: nothing is dropped and nothing on the screen changes. Never throws. */
+export async function readSavedHeld(code: string): Promise<HeldJoin | null> {
+  try {
+    const h = parseHeldJoin(await AsyncStorage.getItem(GYM_HELD_KEY), Date.now());
+    return h && h.code.toUpperCase() === code.toUpperCase() ? h : null;
+  } catch (e) {
+    console.warn('[ForgeErr] the saved join could not be read', e);
+    return null;
+  }
+}
+
+/**
+ * F477: does a finished join of this gym still wait for the desk, with no card of it on the screen (the phone closed the
+ * app on that card)? shop/deskAskFront then asks the gym, also when the kept membership answer is older than her request.
+ */
+export async function joinedHeldWaits(code: string): Promise<boolean> {
+  if (useGymFirst.getState().held) return false;
+  return (await readSavedHeld(code))?.joined === true;
+}
+
+/**
+ * F477: she knows that she is a member of `code` now: the saved record of that finished join goes, so a later scan of
+ * the QR keeps "Check in now". A join that is on the screen, one that is not made yet, and another gym's stay.
+ */
+export async function forgetJoinedHeld(code: string): Promise<void> {
+  const h = await readSavedHeld(code);
+  if (h?.joined && !useGymFirst.getState().held) await saveHeld(null);
+}
+
+/**
+ * F477: a page read that she is a member now: the record of her finished join goes, and a kept answer that still says
+ * "your request waits" is replaced by the gym's new one (no second card), so the next open asks nothing. With no signal
+ * the old answer stays and the next open asks again. Never throws.
+ */
+export async function noteInGym(link: { memberId: string; memberKey: string; joinCode: string }): Promise<void> {
+  try {
+    await forgetJoinedHeld(link.joinCode);
+    const kept = await readKeptMembership(link.memberId);
+    if (!kept || kept.answer.ok || !kept.answer.deskAsk) return;
+    const m = await apiMembership(link.memberKey);
+    // She left, or joined another gym, during that read: its answer is not hers any more.
+    if (m.ok && useGymShop.getState().link?.memberId === link.memberId) await keepMembership(link.memberId, m.data, { quiet: true });
+  } catch (e) {
+    console.warn('[ForgeErr] the new membership could not be kept', e);
+  }
 }
 
 /**
@@ -1345,6 +1395,8 @@ async function onFound(): Promise<void> {
   const s = useGymFirst.getState();
   if (s.host === 'app' || !s.joined) {
     useGymFirst.setState({ step: 'found' });
+    const link = useGymShop.getState().link;
+    if (link) void noteInGym(link);
     return;
   }
   if (useStraightIn.getState().gymName != null) return;

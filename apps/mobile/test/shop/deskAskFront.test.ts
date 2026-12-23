@@ -58,8 +58,9 @@ vi.mock('@/shop/gymApi', () => ({
 import { backPressAction, backStepOf, verifyPageGym, verifyPageMoves } from '@/shop/comeBack';
 import type { MembershipAnswer } from '@/shop/membership';
 import { DESK_ASK_FRONT_EVERY_MS, deskAskFrontOnce, resetDeskAskFrontForTests } from '@/shop/deskAskFront';
+import { forgetJoinedHeld, GYM_HELD_KEY, noteInGym, readSavedHeld, useGymFirst } from '@/onboarding/gymFirstApi';
 import { deskAddedHer, keepMembership, readKeptMembership } from '@/shop/membershipKept';
-import { resetVerifiedNoteForTests, useVerifiedNote } from '@/shop/verifiedNote';
+import { resetVerifiedNoteForTests, showVerifiedNote, useVerifiedNote } from '@/shop/verifiedNote';
 
 const SRC = join(__dirname, '..', '..', 'src');
 const read = (rel: string): string => readFileSync(join(SRC, rel), 'utf8').replace(/\r\n/g, '\n');
@@ -207,6 +208,84 @@ describe('the front read (deskAskFront)', () => {
   });
   it('is started from app/_layout.tsx when the app is ready', () => {
     expect(read('app/_layout.tsx')).toMatch(/if \(!\(ready && status === 'ready'\) \|\| useOnboarding\.getState\(\)\.demo\) return;[\s\S]{0,200}import\('@\/shop\/deskAskFront'\)/);
+  });
+});
+
+describe('F477: the saved join of a member who is in (task 6.6)', () => {
+  const held = (o: { joined: boolean; code?: string }) =>
+    ({ v: 1, code: o.code ?? 'ABC123', gymName: 'Iron Paradise', first: 'Asha', last: 'K', choice: { trainers: true, machines: true, messages: true }, joined: o.joined, at: Date.now() }) as const;
+  const saved = (o: { joined: boolean; code?: string }): void => void h.mem.set(GYM_HELD_KEY, JSON.stringify(held(o)));
+  beforeEach(() => {
+    h.mem.delete(GYM_HELD_KEY);
+    useGymFirst.setState({ held: null });
+  });
+  it('the desk added her: the record of her finished join goes, so the next scan is a check-in', async () => {
+    await keepMembership(LINK.memberId, ASKED, { quiet: true });
+    saved({ joined: true });
+    h.deskRead = 'in';
+    expect(await deskAskFrontOnce(1_000_000)).toBe('in');
+    expect(h.mem.has(GYM_HELD_KEY)).toBe(false);
+  });
+  it('SAFETY: still waiting, no internet, a slow gym: the record stays', async () => {
+    await keepMembership(LINK.memberId, ASKED, { quiet: true });
+    saved({ joined: true });
+    let now = 1_000_000;
+    for (const r of ['waiting', 'offline', 'noAnswer'] as const) {
+      h.deskRead = r;
+      now += DESK_ASK_FRONT_EVERY_MS;
+      expect(await deskAskFrontOnce(now)).toBe('waiting');
+      expect(await readSavedHeld('abc123')).toMatchObject({ code: 'ABC123', joined: true });
+    }
+  });
+  it('the kept answer is older than her request (the app was closed on the card): the front asks and shows the card', async () => {
+    await keepMembership(LINK.memberId, NOT_ON_LIST, { quiet: true });
+    saved({ joined: true });
+    h.deskRead = 'offline';
+    expect(await deskAskFrontOnce(1_000_000)).toBe('waiting');
+    expect(h.mem.has(GYM_HELD_KEY)).toBe(true);
+    h.deskRead = 'in';
+    expect(await deskAskFrontOnce(1_000_000 + DESK_ASK_FRONT_EVERY_MS)).toBe('in');
+    expect(shown()).toBe('Iron Paradise');
+    expect(h.mem.has(GYM_HELD_KEY)).toBe(false);
+  });
+  it('a tapped note showed her card already: no read, and the record goes; a card on the screen asks for itself', async () => {
+    await keepMembership(LINK.memberId, MEMBER, { quiet: true });
+    saved({ joined: true });
+    useGymFirst.setState({ held: held({ joined: true }) });
+    expect(await deskAskFrontOnce(1_000_000)).toBe('noAsk');
+    expect(h.mem.has(GYM_HELD_KEY)).toBe(true);
+    useGymFirst.setState({ held: null });
+    showVerifiedNote('Iron Paradise');
+    expect(await deskAskFrontOnce(2_000_000)).toBe('noAsk');
+    expect(h.deskReads).toBe(0);
+    expect(h.mem.has(GYM_HELD_KEY)).toBe(false);
+  });
+  it('SAFETY: a join that is not made yet, one on the screen, and the join of another gym stay', async () => {
+    saved({ joined: false });
+    await forgetJoinedHeld('ABC123');
+    expect(h.mem.has(GYM_HELD_KEY)).toBe(true);
+    saved({ joined: true, code: 'OTHER1' });
+    await forgetJoinedHeld('ABC123');
+    expect(h.mem.has(GYM_HELD_KEY)).toBe(true);
+    expect(await readSavedHeld('ABC123')).toBeNull();
+    saved({ joined: true });
+    useGymFirst.setState({ held: held({ joined: true }) });
+    await forgetJoinedHeld('ABC123');
+    expect(h.mem.has(GYM_HELD_KEY)).toBe(true);
+  });
+  it('a page read that she is in: the kept "your request waits" becomes the new answer; with no signal it stays', async () => {
+    await keepMembership(LINK.memberId, ASKED, { quiet: true });
+    h.membership = null;
+    await noteInGym(LINK);
+    expect((await readKeptMembership(LINK.memberId))?.answer.ok).toBe(false);
+    h.membership = MEMBER;
+    await noteInGym(LINK);
+    expect((await readKeptMembership(LINK.memberId))?.answer.ok).toBe(true);
+    // No second card, and nothing more to read.
+    expect(useVerifiedNote.getState().gymName).toBeNull();
+    const reads = h.membershipReads;
+    await noteInGym(LINK);
+    expect(h.membershipReads).toBe(reads);
   });
 });
 

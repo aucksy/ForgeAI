@@ -128,6 +128,7 @@ import { setQaJoinProofBuild, setQaPlanBuild } from '@/plan/memberPlanStore';
 import { QA_PROOF, type FoundGym } from '@/shop/findGym';
 import { claimIfJoined, foundForJoin, keepLooseProof, looseProof, noteQaProof, proofWaiting, rememberFound, setQaFind } from '@/shop/findGymApi';
 import { useGymShop } from '@/shop/gymStore';
+import { PENDING_LINK_STORAGE_KEY, pendingSaved, peekPendingInvite, setPendingInvite } from '@/shop/pendingInvite';
 import { useAccount } from '@/store/accountStore';
 
 const MIN = 60_000;
@@ -167,6 +168,34 @@ describe('B2: no gym had the number, then she scans the QR or types the code (F4
     expect(srv.joins).toEqual([{ code: 'IRONPA', name: 'Asha Rao' }]);
     expect(srv.claims).toEqual(['p1']);
     expect(useGymFirst.getState()).toMatchObject({ step: 'found', triedNumber: ME });
+  });
+  it('F477 (cause b): the join is made: its link goes, also when only the storage has it; another gym\'s stays; a refused join keeps it', async () => {
+    const saved = (): { invite?: string } => JSON.parse(mem.get(PENDING_LINK_STORAGE_KEY) ?? '{}') as { invite?: string };
+    const restart = async (code: string): Promise<void> => {
+      setPendingInvite(null);
+      await pendingSaved();
+      mem.set(PENDING_LINK_STORAGE_KEY, JSON.stringify({ invite: code, checkIn: null, at: Date.now() }));
+      forgetGymFirst();
+      useGymShop.setState({ link: null });
+      keepLooseProof('p1', ME);
+    };
+    await restart('IRONPA');
+    srv.joinWords = 'You are offline.';
+    await join(ME);
+    expect(useGymFirst.getState()).toMatchObject({ step: 'form', error: 'You are offline.', held: { joined: false } });
+    expect(saved().invite).toBe('IRONPA');
+    srv.joinWords = null;
+    await restart('IRONPA');
+    await join(ME);
+    expect(useGymFirst.getState().step).toBe('found');
+    expect(mem.has(PENDING_LINK_STORAGE_KEY)).toBe(false);
+    await restart('OTHER1');
+    await join(ME);
+    expect(useGymFirst.getState().step).toBe('found');
+    expect(saved().invite).toBe('OTHER1');
+    expect(peekPendingInvite()).toBe('OTHER1');
+    setPendingInvite(null);
+    await pendingSaved();
   });
   it('not on the list of that gym: the newest cards show, and the proof opens "Become a member"', async () => {
     srv.claim = { ok: false, problem: 'NOT_ON_ROSTER' };

@@ -22,7 +22,7 @@ vi.mock('@react-native-async-storage/async-storage', () => {
 });
 
 import type { DeskRead } from '@/shop/membership';
-import { finishInvite, PENDING_LINK_STORAGE_KEY, peekPendingInvite, restorePendingLinks, setPendingCheckIn, setPendingInvite, takePendingCheckIn } from '@/shop/pendingInvite';
+import { finishInvite, PENDING_LINK_STORAGE_KEY, pendingSaved, peekPendingInvite, restorePendingLinks, setPendingCheckIn, setPendingInvite, takePendingCheckIn } from '@/shop/pendingInvite';
 import { inviteAsks, inviteLanding, openInvite, OPEN_READ_MS, verifiedMeanwhile, type InviteAsksIn } from '@/shop/inviteLanding';
 
 const SRC = join(__dirname, '..', '..', 'src');
@@ -61,10 +61,12 @@ async function opens(o: {
   return { end, reads, spinner };
 }
 
-beforeEach(() => {
-  mem.clear();
+beforeEach(async () => {
   setPendingInvite(null);
   setPendingCheckIn(null);
+  // Both saves end first: a late one would remove what the test puts into storage.
+  await pendingSaved();
+  mem.clear();
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
 
@@ -217,6 +219,20 @@ describe('InviteScreen.tsx (source: no screen renderer in these tests)', () => {
   });
   it('c: it watches the verified card', () => {
     expect(S).toContain('verifiedMeanwhile(');
+    // The card that the page asks for itself never moves it a second time, and a page under another one never moves it.
+    expect(S).toMatch(/if \(leaving\.current \|\| !navigation\.isFocused\(\)\) return;\s*if \(verifiedMeanwhile\(/);
+    expect(S.match(/leaving\.current = true;/g)).toHaveLength(2);
+  });
+  it('safety: an answer that comes when she left, or while a join is on the screen, changes nothing; "stay" drops nothing', () => {
+    const look = S.slice(S.indexOf('const lookOnce = '), S.indexOf('const openedFor = '));
+    const ends = look.indexOf("if (end === 'joinAgain')");
+    const guards = look.slice(0, ends);
+    expect(guards).toContain('if (closed.current || leaving.current || openedFor.current !== code) return;');
+    expect(guards).toContain('if (useGymShop.getState().link?.memberKey !== key || useGymFirst.getState().held) return;');
+    expect(guards).not.toMatch(/clearJoined|gymLetGo\(key|saveHeld/);
+    expect(look).not.toMatch(/end === 'stay'/);
+    // The spinner is the one that the page has; it is never an empty page.
+    expect(S).toContain("look.state === 'loading' || !hydrated || opening ? (");
   });
   it('still works: verify from the Gym tab ends on the Gym tab', () => {
     expect(S).toMatch(/const toVerified = \(\): void => \{\s*if \(fromDoor\) return toGym\(\);/);

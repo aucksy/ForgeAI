@@ -161,7 +161,10 @@
     "apps/mobile/src/shop/comeBack.ts",
     "apps/mobile/src/shop/deskAskFront.ts",
     "apps/mobile/test/onboarding/backupNote.test.ts",
-    "apps/mobile/test/shop/deskAskFront.test.ts"
+    "apps/mobile/test/shop/deskAskFront.test.ts",
+    "apps/mobile/src/shop/inviteLanding.ts",
+    "apps/mobile/test/shop/inviteLanding.test.ts",
+    "apps/mobile/test/shop/d24Freshness.test.ts"
   ],
   "screens": [
     "Welcome",

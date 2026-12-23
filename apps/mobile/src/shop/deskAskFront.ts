@@ -1,6 +1,7 @@
 /**
  * R-1099 F445 (design W6): the next open after the desk added her. When the app is ready or comes to the front and the
- * kept membership answer says her "Ask the desk to add me" request waits (`deskAsk`), one fresh read of it
+ * kept membership answer says her "Ask the desk to add me" request waits (`deskAsk`), or a finished join is still saved
+ * that never ended (F477: the phone closed the app on its card), one fresh read of it
  * (gymApi.apiDeskRead), at most once a minute. 'in': the Workout tab's "Your {gym} membership is verified." card
  * (shop/verifiedNote.ts; at most once per app run) and the new answer is kept. 'waiting' or offline: nothing (the next
  * front tries again); a slow or failed gym counts as waiting too. 'gone' (join-one-journey F475: the gym removed this
@@ -9,11 +10,13 @@
  */
 import { AppState } from 'react-native';
 
+import { forgetJoinedHeld, joinedHeldWaits } from '@/onboarding/gymFirstApi';
+
 import { gymLetGo } from './gymActions';
 import { apiDeskRead, apiMembership } from './gymApi';
 import { useGymShop } from './gymStore';
 import { keepMembership, readKeptMembership } from './membershipKept';
-import { showVerifiedNote } from './verifiedNote';
+import { showVerifiedNote, verifiedShown } from './verifiedNote';
 
 /** At most one read a minute (two fronts close together read once). */
 export const DESK_ASK_FRONT_EVERY_MS = 60_000;
@@ -21,7 +24,7 @@ export const DESK_ASK_FRONT_EVERY_MS = 60_000;
 let lastReadAt: number | null = null;
 let running = false;
 
-/** One front: reads only when the kept answer has `deskAsk`. Returns what it did (for tests). Never throws. */
+/** One front: reads only when the kept answer has `deskAsk`, or a finished join still waits (F477). Returns what it did (for tests). Never throws. */
 export async function deskAskFrontOnce(now: number = Date.now()): Promise<'noLink' | 'noAsk' | 'tooSoon' | 'busy' | 'in' | 'waiting' | 'gone' | 'other'> {
   const link = useGymShop.getState().link;
   if (!link) return 'noLink';
@@ -29,7 +32,13 @@ export async function deskAskFrontOnce(now: number = Date.now()): Promise<'noLin
   running = true;
   try {
     const kept = await readKeptMembership(link.memberId);
-    if (!kept || kept.answer.ok || !kept.answer.deskAsk) return 'noAsk';
+    const asked = kept != null && !kept.answer.ok && kept.answer.deskAsk != null;
+    // F477: the phone closed the app on her card before the membership was read again: only the saved join knows it.
+    if (!asked) {
+      // Her card showed already (a tapped note): the finished join is not news for the next scan.
+      if (verifiedShown(link.gymName)) await forgetJoinedHeld(link.joinCode);
+      if (!(await joinedHeldWaits(link.joinCode))) return 'noAsk';
+    }
     if (lastReadAt != null && now - lastReadAt < DESK_ASK_FRONT_EVERY_MS) return 'tooSoon';
     lastReadAt = now;
     const r = await apiDeskRead(link.memberKey);
@@ -38,7 +47,11 @@ export async function deskAskFrontOnce(now: number = Date.now()): Promise<'noLin
       gymLetGo(link.memberKey);
       return 'gone';
     }
-    if (r === 'in') showVerifiedNote(link.gymName);
+    if (r === 'in') {
+      // The card also takes an open join page to the Workout tab (inviteLanding.verifiedMeanwhile).
+      showVerifiedNote(link.gymName);
+      await forgetJoinedHeld(link.joinCode);
+    }
     // Keep the new answer (quiet: the card above already showed), so the next front reads nothing more.
     const m = await apiMembership(link.memberKey);
     if (m.ok) await keepMembership(link.memberId, m.data, { quiet: true });

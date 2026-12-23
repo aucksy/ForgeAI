@@ -341,6 +341,8 @@ const ALLOWED: Record<string, string> = {
   'tracker/phone/widgets.ts': 'the "Gym right now" widget labels the age of what it shows',
   'onboarding/eraseDevice.ts': 'deletes the copies',
   'shop/deskAskFront.ts': 'R-1082: the kept copy only says a desk request waits; the answer it acts on is a fresh server read',
+  'shop/InviteScreen.tsx': 'R-1131 F477: the kept copy only says a desk request waits; the answer it acts on is a fresh server read',
+  'onboarding/gymFirstApi.ts': 'R-1131 F477: replaces a kept "your request waits" with a fresh server read; nothing is shown from it',
 };
 
 describe('R-763 family guard: every reader of a kept gym copy uses the one rule', () => {

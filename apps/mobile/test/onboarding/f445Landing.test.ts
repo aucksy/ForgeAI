@@ -191,7 +191,11 @@ describe('(f) the join screen', () => {
     // the engine sets that step only after the claim linked her (keptProof.test.ts: a refused link shows the cards).
     expect(invite.match(/showVerifiedNote\(/g)).toHaveLength(1);
     expect(toVerified).toContain('showVerifiedNote(gymName)');
-    expect(invite.match(/toVerified\(\)/g)).toHaveLength(1);
+    // F477 (inviteLanding.test.ts): two more ways to the same place, each after the gym said that she is in: the page's own
+    // read when it opens, and the verified card that another reader asked for.
+    expect(invite.match(/toVerified\(\)/g)).toHaveLength(3);
+    expect(invite).toMatch(/if \(end === 'verified'\) \{\s*void noteInGym\(at\);\s*toVerified\(\);/);
+    expect(invite).toMatch(/if \(verifiedMeanwhile\(\{[^}]*\}\)\) toVerified\(\);/);
     // The landings themselves are unchanged: the pages under a join from Connect your gym go, then the place of the join.
     expect(toVerified).toMatch(/router\.dismissAll\(\);\s*router\.replace\(to as never\);/);
     expect(toVerified).toContain("const to = code ? afterJoinPath(code, params.then) : '/shop';");
