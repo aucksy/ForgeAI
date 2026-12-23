@@ -1087,12 +1087,13 @@ Still only-him: passwords, captchas, 2FA codes, payments.
   - NEXT: his Refresh result (if it fails, stop other work and fix it); push these notes to main after r1124 lands (now only on origin notes/managing-chat); check the 03:00 IST 23 Dec backup (F463); report Google and Apple approval of 0.86.0; usage guard cron 3fa7ebe4 at 21:04 IST (stop at 99% weekly).
   "Welcome back" on his mother's phone (Sita Pahuja): F474, next version, his words. Live read (his test gym): Start as a new member ran 22 Dec 20:09 and 20:15 IST, each deleted 1 account and 1 gym record; no account left for Sita or Sunil Pahuja. Father (Sunil Pahuja) same: a new install on his phone can show it too; Clear data before the first open avoids it. "Sunita Mehrolia" (joined 13 Dec) is NOT his mother: do not reset. These notes are local until land/r1124-see-request is on main, then push.
 
-## Lane 3, Admin Panel and HQ: state 23 Dec 2026, about 19:30 IST
+## Lane 3, Admin Panel and HQ: state 23 Dec 2026, 18:36 IST
 Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
-Full state: D:\Brain\Handoffs\2026-12-23-new-setup\STATE-admin.md (rules: COMMON-RULES.md, parts 1 to 7, same folder).
-- Newest instructions (main manager, for his order of 23 Dec): the F482 answer passed; the instant "someone joined" alert goes into database change 0175 with F476, F478, F479; at most 4 helpers (laptop overloaded); group A first, then F484 and the audit batches beside it. A live panel deploy and a live database change need his own yes; nobody waits for them.
-- Done: plan join-answer-fixes on main (01f918a43). The join alert part (design D8, tasks 1.5, 1.6, 3.7) is commit bf8a25344 on local branch land/join-group-a, not pushed.
-- Running (helpers, no cloud runs): critic of D8 af318059430e7fde0; builder of group A a7bf8da45b110f6ac (D:\Apps\ForgeAI\wt-admin-joina); F484 plan a033d0d092cb3c19d (notes/f484-receipt-link); R-829 and D-14 plan aac11ba90c4fbecec (notes/r829-d14).
-- On hold: audit checks ae122f1d337482fb2, a80c0939ea78c814a, a1880cd6273e2ee21; results in the handoff folder, admin-audit.
-- Serious find, read in code, not run: planRenewal (apps/dashboard/src/crm/logic/planRequests.ts) can sell a renewal twice when the desk renewed by hand and then taps "Approve". First money batch.
-- Next: critic findings into the plan, tasks 1.5, 1.6 and 3.7 to the builder, fresh review, push land/join-group-a, read the runs, one line for his yes (0175 and the panel deploy).
+Full state: D:\Brain\Handoffs\2026-12-23-new-setup\STATE-admin.md (rules: COMMON-RULES.md; answers of the main manager: ANSWERS.md, same folder).
+- Newest instructions (main manager): at most 2 helpers at once; group A first; a pause has the same fault as the double renewal, same batch; a live panel deploy and a live database change need his own yes, and nobody waits for them; read the result of every push.
+- Group A of join-answer-fixes with the instant join alert (0175): plan final after a second critic, on local branch land/join-group-a (not pushed); builder a50fc1bb948bc21a7 works in D:\Apps\ForgeAI\wt-admin-joina.
+- F484 receipt link (0177): plan on notes/f484-receipt-link; critic a15d1e3b6a8b5a075 runs; then the promises critic. The build starts on a lab/ branch, because he must see real pictures first.
+- R-829 (0181) and R-947 panel: plans on notes/r829-d14; critics not started.
+- First money batch: brief in admin-audit/money-batch-1-brief.md of the handoff folder (renewal sold twice, pause added twice, offline desk money).
+- Audit part 1 stands at 16 of 42 rows; parts 2 and 3 are on hold. Results in admin-audit.
+- Next: review and land group A, F484, critic of R-829, plan of the money batch, critic of R-947, the audit, then the sign-in words and the HQ button (SIGNIN-CONTRACT-for-admin.md).
