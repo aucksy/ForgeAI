@@ -172,7 +172,7 @@ export function arrivalLine(items: readonly NeedsItem[]): string {
   if (k === 'plan-request') return 'A member asked to pause or renew their plan.';
   if (k === 'online-join') return 'Someone sent the form to join your gym online. Open Today to see their request.';
   if (k === 'phone-link') return 'A member typed their number at the check-in poster. Confirm it on Today.';
-  if (k === 'desk-ask') return 'Someone says they are your member, but their number is not on your list. Open Today to see the request.';
+  if (k === 'desk-ask') return 'Someone asked your gym to add them as a member. Their phone number is not on your list. You can add them or close the request.';
   if (k === 'shop-order') return 'A new shop order came in.';
   if (k === 'member-message') return 'A member sent your gym a message. Open Member messages to reply.';
   return 'A member asked a workout question. Open Member questions to reply.';
