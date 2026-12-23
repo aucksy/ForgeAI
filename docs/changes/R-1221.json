@@ -1,0 +1,73 @@
+{
+  "id": "R-1221",
+  "title": "Each gym counts by its own internet address, an unused sign-in ends after 30 days, and a planned plan change does not wait for online buying (F550)",
+  "lane": "full",
+  "family": "Our own server in front of the gym server hid who is calling, so every limit by address counted all gyms as one (PLAN-STATE-MISSING)",
+  "findings": [
+    "openspec/changes/caller-address-is-real",
+    "F550"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1221.json",
+    "supabase/migrations/0178_caller_address_and_idle_sign_ins.sql",
+    "supabase/tests/0178_caller_address_and_idle_sign_ins.sql",
+    "deploy/panel/proxy.js",
+    "deploy/panel/proxy.test.mjs",
+    "deploy/panel/worker.js",
+    "deploy/hq/billing.js",
+    "deploy/hq/billing.test.mjs",
+    "docs/WHATSAPP-SETUP.md",
+    "docs/system-map/features.json",
+    "openspec/changes/caller-address-is-real"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "gym server rules, the panel Worker and the HQ Worker only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/caller-address-is-real/proposal.md, \"What is wrong today\" (live read 23 Dec 2026: the 2 real gyms have the same address); design.md A3 lists every place that counts by address"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/caller-address-is-real/design.md (A, B, C); server rules only, no screen changes"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/caller-address-is-real/review.md (goldfish-critic, 23 Dec 2026: 11 finds, 1 serious, each answered)"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "deploy/panel/proxy.test.mjs and deploy/hq/billing.test.mjs: red on the old code, green on a9951f72d and 3ad00461a (red lines in tasks.md 2.1 and 3.1); supabase/tests/0178_caller_address_and_idle_sign_ins.sql has not run yet, the CI database job runs it"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "a9951f72d, 3ad00461a, f1dff9f76 (tasks 1.1 to 4.3); the CI database job has not run yet"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
