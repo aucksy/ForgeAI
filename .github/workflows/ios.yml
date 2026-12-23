@@ -1192,7 +1192,7 @@ jobs:
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-store" -name 'ios-s*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           for p in ios-s1-logging ios-s2-record ios-s3-chart ios-s4-finish ios-s5-muscles ios-s6-up-next ios-s7-history ios-s8-gym; do
-            if [ -f "$OUT/shots/$p.png" ]; then echo "ok      $p ($(python3 -c "import struct,sys;d=open(sys.argv[1],'rb').read(24);print('%dx%d'%struct.unpack('>II',d[16:24]))" "$OUT/shots/$p.png"))"; else echo "::error::missing picture $p"; bad=1; fi
+            if [ -f "$OUT/shots/$p.png" ]; then echo "ok      $p ($(python3 -c "import struct,sys;d=open(sys.argv[1],'rb').read(24);print('%dx%d'%struct.unpack('>II',d[16:24]))" "$OUT/shots/$p.png"))"; elif [ -n "${TRYOUT_FLOWS:-}" ]; then echo "::notice::no picture $p: a try-out skips the store flows that did not change (TF-300)"; else echo "::error::missing picture $p"; bad=1; fi
           done
           ls -la "$OUT/shots/" | grep -E 'ios-s.*-any|still-open' || true
           exit $bad
