@@ -57,6 +57,9 @@
     "apps/mobile/src/tracker/services/appleWatch/watchSetOutcome.ts",
     "apps/mobile/test/tracker/appleWatch/phoneState.test.ts",
     "apps/mobile/test/tracker/appleWatch/watchSetOutcome.test.ts",
+    "apps/mobile/src/backup/backupCoverage.ts",
+    "apps/mobile/src/tracker/services/appleWatch/watchSetsRepo.ts",
+    "apps/mobile/test/tracker/appleWatch/watchSetsRepo.test.ts",
     "docs/changes/R-1166.json",
     "openspec/changes/apple-watch-foundation/tasks.md"
   ],

@@ -69,6 +69,9 @@ The branch name starts with `try/`, NOT `lab/`: a push to `lab/**` starts a whol
 - [ ] 6.5 A fresh high-effort helper runs openspec-verify-change and writes `verify.md`: one row per scenario with its exact title, built, proof, PASS. Then archive, and start the plan `apple-watch-screens` only when the owner has approved the Android rest screen (F378).
 
 ## Open from build
+- 4.1: should `clearWatchSets()` call `initWatchLinkSchema()`? Answer: no. That would make both tables on every Android phone at an erase. It empties the tables that exist, also when the key is already gone, and does nothing on a phone that never had them.
+- 4.1: a ticked row whose numbers were deleted afterwards is not saved by Finish. Answer: `lineOf` notes it as not done, so a late set for it gets `kept`, never `already`.
+- 4.1: `readWorkoutState` says only what the database knows. Answer: it gives `draft`, `finished`, `none` or `unknown`; 4.5 compares `draft` with the store (`draft` and no such open workout in the store = `unknown`).
 - 4.4: `livePlan` puts only the grey hint in `values`, never a number typed in the row: a hold typed as 45 s with a hint of 60 s would come back from the watch as 60 s. Answer: `rowsAhead` puts what a tick saves in `values`, typed numbers included; the same as `livePlan` for a weight and reps row with nothing typed.
 - 4.2: may a number typed on the phone, in a row not ticked yet, fill in for or replace one of the set? Answer: no. The set is judged and saved with its own numbers; the step has a `patch` (boxes to set first, by `updateSet` at the Done time) and `rpe` (the effort of a timed set, which `toggleDone` cannot carry).
 - 4.1, 4.2: a row in `watch_workouts` needs the exercise's log type, or nobody can tell which numbers count. Answer: one more field, `lt`, in the JSON of `rows` (`LineRow` in `watchSetOutcome.ts`).

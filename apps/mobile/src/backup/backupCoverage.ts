@@ -30,6 +30,7 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   cloud_copy_merge_pending: 'gym sign-in: cloud copy bookkeeping',
   cloud_copy_needs_sign_in: 'gym sign-in: cloud copy bookkeeping',
   cloud_copy_schema_version: 'database version',
+  watch_link_schema_version: 'database version',
   cloud_copy_last_at: 'gym sign-in: cloud copy bookkeeping',
   cloud_copy_full: 'gym sign-in: cloud copy bookkeeping',
   member_account: 'gym sign-in of this phone',
@@ -225,4 +226,6 @@ export const TABLES_LEFT_OUT: Readonly<Record<string, string>> = {
   cloud_copy_state: 'cloud copy bookkeeping of this phone',
   cloud_copy_queue: 'cloud copy queue of this phone',
   training_changes: 'a change counter SQLite keeps (cache)',
+  watch_sets: 'which Apple Watch sets this phone has handled',
+  watch_workouts: 'the rows of a workout, kept to match late Apple Watch sets',
 };
