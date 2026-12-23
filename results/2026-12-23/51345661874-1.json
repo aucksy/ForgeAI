@@ -1,0 +1,28 @@
+[
+ {
+  "test": "apps/mobile",
+  "kind": "typecheck",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "6e16b11e3ec09c467c572e967e0c9f0ab360dfc4"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/watch-old-fault",
+  "sha": "1770325862733e7fe36c64f5ea6170318dde7b93",
+  "run_id": 51345661874,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.1,
+   "tests": 2.0,
+   "wait": 4.1
+  },
+  "date": "2026-12-23"
+ }
+]
