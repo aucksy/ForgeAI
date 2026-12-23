@@ -1,5 +1,6 @@
 // Outage alerts (#34, built 28 Oct 2026; no new accounts: GitHub Actions + GitHub issues).
-// Run every 10 minutes by .github/workflows/watch.yml:  node scripts/watch/outage.mjs
+// Run by .github/workflows/watch.yml:  node scripts/watch/outage.mjs. It asks for every 10 minutes, but GitHub starts it only
+// a few times a day (33 runs in 7 days, December 2026). The fast alarm is HQ's own (deploy/hq/outageAlarm.js, F559).
 //
 // Opens the website, the admin app, HQ, and the gym server (Supabase) through our own /sb address,
 // the way the apps reach it. Each check is tried 3 times, a little apart, so one slow answer is not
@@ -13,6 +14,8 @@
 // (closed by itself when a new end date is saved).
 // F551: "Verify with WhatsApp" (app.mettleup.fit/api/whatsapp/status) is the second way beside HQ's own email
 // (deploy/hq/whatsappAlarm.js). It asks the panel itself, so it works with HQ down.
+// R-1187: when HQ has a new or an urgent line for the owner (hq.mettleup.fit/room/status), one issue labelled
+// "hq-notice" with its own words (never an outage's). The issue does not say what the line is about.
 import { pathToFileURL } from 'node:url';
 
 import { github, indiaTime } from './github.mjs';
@@ -23,6 +26,8 @@ export const LABEL = 'outage';
 export const REMINDER_LABEL = 'key-reminder';
 const READ_LOG_URL = 'https://hq.mettleup.fit/readlog/status';
 const WHATSAPP_URL = 'https://app.mettleup.fit/api/whatsapp/status';
+export const NOTICE_LABEL = 'hq-notice';
+const ROOM_URL = 'https://hq.mettleup.fit/room/status';
 
 export const CHECKS = [
   { name: 'Website (mettleup.fit)', url: 'https://mettleup.fit/', ok: (s, t) => s === 200 && /<html/i.test(t) },
@@ -42,8 +47,7 @@ export const CHECKS = [
   },
   {
     // The nightly backup (deploy/hq/backup.js, launch audit 3 Nov 2026): "down" when last night's copy failed or
-    // is older than 30 hours. Before the backup is deployed and switched on, this address answers with the
-    // sign-in page (not this JSON) or setUp:false: that is "not switched on yet", never an alarm.
+    // is older than 30 hours. It runs since 4 Nov 2026, so every other answer (setUp:false, a page) is an alarm too (F566).
     name: 'Nightly backup (hq.mettleup.fit/backup/status)',
     url: 'https://hq.mettleup.fit/backup/status',
     ok: (s, t) => backupOk(s, t),
@@ -113,16 +117,15 @@ export function whatsappWhy(status, text) {
   return `${known ? WHATSAPP_WHY[down] : 'it stopped with an error'}. New members cannot join, and owners cannot reset their PIN. Tell Claude: whatsapp alarm${known ? `, ${down}` : ''}`;
 }
 
-/** The backup's answer: fine, or not switched on yet. PURE. */
+/** The backup's answer: fine only with a fresh copy. PURE. */
 export function backupOk(status, text) {
   let b;
   try {
     b = JSON.parse(text);
   } catch {
-    return true; // not deployed yet: the sign-in page answers
+    return false; // not our answer: the backup is unhooked, or HQ is down
   }
-  if (!b || typeof b !== 'object' || !('fresh' in b) || b.setUp === false) return true;
-  return status === 200 && b.fresh === true;
+  return status === 200 && b?.fresh === true;
 }
 
 /** The read log's answer as JSON, or null (not deployed yet). PURE. */
@@ -195,6 +198,45 @@ export function reminderPlan(status, issues) {
   return { open, close };
 }
 
+/** The two HQ notices. This repo is public: none may say what the line in HQ is about. */
+export const NOTICES = {
+  look: {
+    title: 'HQ has a new line for you',
+    body: 'There is a new line under Needs you in HQ. Open hq.mettleup.fit and read it. This notice closes by itself after two days. If you close it before, a new one comes.',
+    closed: 'This notice is closed. It does not mean that the line in HQ is solved. Open hq.mettleup.fit to see it.',
+  },
+  urgent: {
+    title: 'HQ has an urgent line for you',
+    body: 'There is an urgent line under Needs you in HQ. Open hq.mettleup.fit and read it now. This notice closes by itself when the line is solved. If you close it before, a new one comes.',
+    closed: 'The urgent line in HQ is gone.',
+  },
+};
+
+/** /room/status as { look, urgent }, or null for any other answer (the sign-in page before the deploy). PURE. */
+function roomBody(text) {
+  try {
+    const b = JSON.parse(text);
+    return b && typeof b.look === 'boolean' && typeof b.urgent === 'boolean' ? { look: b.look, urgent: b.urgent } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The HQ notices to open and close. `openIssues`: the OPEN hq-notice issues only, so a second alarm next month opens a
+ * new issue (a new email). -> { open: [kind], close: [{ number, kind }] }. PURE.
+ */
+export function noticePlan(status, openIssues) {
+  const plan = { open: [], close: [] };
+  if (!status || typeof status.look !== 'boolean' || typeof status.urgent !== 'boolean') return plan;
+  for (const [kind, { title }] of Object.entries(NOTICES)) {
+    const same = openIssues.filter((i) => i.title === title);
+    if (status[kind] && same.length === 0) plan.open.push(kind);
+    if (!status[kind]) plan.close.push(...same.map((i) => ({ number: i.number, kind })));
+  }
+  return plan;
+}
+
 /** One check, tried up to `tries` times. Returns null when fine, else what went wrong (plain words). */
 export async function runCheck(check, { fetchImpl = fetch, tries = 3, gapMs = 20_000, timeoutMs = 20_000, wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
   let last = '';
@@ -239,8 +281,8 @@ export function reportBody(down, when, runUrl) {
     ...down.map((d) => `- **${d.name}**: ${d.why}`),
     '',
     down.some((d) => d.members !== false)
-      ? 'Members or gyms may not be able to open it now. I check every 10 minutes and close this issue by myself when everything answers again.'
-      : 'Members and gyms are not affected. I check every 10 minutes and close this issue by myself when it works again.',
+      ? 'Members or gyms may not be able to open it now. I check a few times a day and close this issue by myself when everything answers again.'
+      : 'Members and gyms are not affected. I check a few times a day and close this issue by myself when it works again.',
     runUrl ? `\nCheck details: ${runUrl}` : '',
     `\n@${OWNER}`,
   ].join('\n');
@@ -276,7 +318,57 @@ export async function main({ env = process.env, fetchImpl = fetch, now = () => n
   } catch (e) {
     console.error('[outage] key reminder failed:', String(e?.message ?? e).slice(0, 200));
   }
-  return { down, step, reminder };
+  // R-1187: the HQ notices. Their own try, as above.
+  let notices = { open: [], close: [] };
+  try {
+    notices = await hqNotices(gh, fetchImpl, when, { ...checkOpts, url: env.ROOM_STATUS_URL || ROOM_URL });
+  } catch (e) {
+    console.error('[outage] HQ notice failed:', String(e?.message ?? e).slice(0, 200));
+  }
+  return { down, step, reminder, notices };
+}
+
+/**
+ * HQ's two yes or no values, or null = do nothing (HQ being down is an outage check above). HQ's own 503
+ * ({ "error": true }: it cannot read its record) in every try counts as urgent.
+ */
+async function readNotice(url, fetchImpl, { tries = 3, gapMs = 20_000, timeoutMs = 20_000, wait = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
+  for (let i = 0; i < tries; i++) {
+    if (i > 0) await wait(gapMs);
+    let res;
+    let text;
+    try {
+      res = await fetchImpl(url, { headers: { 'User-Agent': 'mettleup-watch' }, redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
+      text = await res.text();
+    } catch {
+      return null;
+    }
+    const status = res.status === 200 ? roomBody(text) : null;
+    if (status) return status;
+    if (res.status !== 503 || !/^\s*\{\s*"error"\s*:\s*true\s*\}\s*$/.test(text)) {
+      console.log(`[outage] HQ notice: unexpected answer (HTTP ${res.status}), nothing opened or closed`);
+      return null;
+    }
+  }
+  return { look: false, urgent: true };
+}
+
+/** Reads /room/status and opens or closes the HQ notices. */
+async function hqNotices(gh, fetchImpl, when, { url, ...opts }) {
+  const status = await readNotice(url, fetchImpl, opts);
+  if (!status) return { open: [], close: [] };
+  const step = noticePlan(status, await gh.issues(NOTICE_LABEL, 'open'));
+  if (step.open.length) await gh.ensureLabel(NOTICE_LABEL, 'fbca04', 'HQ has a line for the owner (opened and closed by the watch workflow)');
+  for (const kind of step.open) {
+    const issue = await gh.create(NOTICES[kind].title, `${NOTICES[kind].body}\n\n@${OWNER}`, [NOTICE_LABEL]);
+    console.log(`[outage] opened HQ notice #${issue.number} (${when})`);
+  }
+  for (const { number, kind } of step.close) {
+    await gh.comment(number, NOTICES[kind].closed);
+    await gh.update(number, { state: 'closed', state_reason: 'completed' });
+    console.log(`[outage] closed HQ notice #${number} (${when})`);
+  }
+  return step;
 }
 
 /** Reads /readlog/status once and opens or closes the key reminder issue. */

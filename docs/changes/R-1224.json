@@ -1,0 +1,101 @@
+{
+  "id": "R-1224",
+  "title": "The owner gets an alert when MettleUp opens the gym's records; the nightly copy holds no PIN and no sign-in code (F552)",
+  "lane": "full",
+  "family": "Words promise more than the system does, and a copy holds secrets that nobody needs (PROMISE-NOT-TRUE)",
+  "findings": [
+    "openspec/changes/records-stay-guarded",
+    "F552"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/e2e/forgeaccess.spec.mjs",
+    "apps/dashboard/e2e/r1003-uat.spec.mjs",
+    "apps/dashboard/e2e/r449-uat.spec.mjs",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/public/home/index.html",
+    "apps/dashboard/src/crm/auth/hqAccess.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/alertHandled.ts",
+    "apps/dashboard/src/crm/logic/alertInbox.ts",
+    "apps/dashboard/src/crm/logic/bellGroups.ts",
+    "apps/dashboard/src/crm/logic/gymAlerts.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/ForgeAccessCard.tsx",
+    "apps/dashboard/src/crm/ui/NeedsYou.tsx",
+    "apps/dashboard/src/crm/ui/screens/Settings.tsx",
+    "apps/dashboard/test/crm/accessWords.test.ts",
+    "apps/dashboard/test/crm/alertInbox.test.ts",
+    "apps/dashboard/test/crm/alertNeedsSameList.test.ts",
+    "apps/dashboard/test/crm/bellGroups.test.ts",
+    "apps/dashboard/test/crm/gymAlerts.test.ts",
+    "apps/dashboard/test/crm/hqAccess.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/hq/public/app.js",
+    "deploy/hq/backup.js",
+    "deploy/hq/backup.test.mjs",
+    "deploy/panel/helpArticles.js",
+    "docs/BACKUP-RESTORE.md",
+    "docs/changes/R-1224.json",
+    "docs/system-map/GAPS.md",
+    "docs/system-map/features.json",
+    "docs/system-map/gaps.json",
+    "docs/system-map/promises.json",
+    "scripts/backup/ci_drill.sh",
+    "scripts/backup/restore.mjs",
+    "scripts/backup/restore.test.mjs",
+    "supabase/migrations/0179_records_stay_guarded.sql",
+    "supabase/tests/0052_hq_backup.sql",
+    "supabase/tests/0169_backup_in_time.sql",
+    "supabase/tests/0179_records_stay_guarded.sql",
+    "openspec/changes/records-stay-guarded"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "one database file, the gym panel, the HQ page and the backup scripts only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/records-stay-guarded/proposal.md, the table of what is wrong"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/records-stay-guarded/design.md (A, B); one more line in the owner's bell, in the form of the PIN line"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/records-stay-guarded/review.md (goldfish-critic two times, 23 Dec 2026; each find answered)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "red lines and green counts under tasks 1.1 to 1.6 in openspec/changes/records-stay-guarded/tasks.md"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "fd02d94f8, 6636d8ced, cf0d8b1b9, 8225c87e4 (tasks 1.1 to 1.4) and the commit of 1.5 to 1.7; CI on land/look-is-told is the proof"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

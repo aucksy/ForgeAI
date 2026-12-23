@@ -1,0 +1,289 @@
+// node --test deploy/hq/needsMail.test.mjs. F565 (R-1233): when a gym or a visitor waits for MettleUp and HQ is closed, one
+// short email tells the owner. Node's own SQLite with the panel's real migrations; KV, the gym server and the mail are stand-ins.
+import assert from 'node:assert/strict';
+import { generateKeyPairSync } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { mock, test } from 'node:test';
+
+import { NEEDS_CALLS, NEEDS_KEY, needsMail, needsMailDue, needsMailOn, runNeedsMail } from './needsMail.js';
+import { ROOM_KEY } from './room.js';
+import { everyMinute } from './worker.js';
+
+const MIN = 60_000;
+const HOUR = 60 * MIN;
+const T0 = Date.UTC(2026, 11, 24, 6, 7, 0); // 24 Dec 2026, 11:37 am India time
+mock.timers.enable({ apis: ['Date'], now: T0 }); // the code under test sees the same day as the tests (TF-097)
+const NIGHT = Date.UTC(2026, 11, 24, 17, 7, 0); // 10:37 pm
+const MORNING = Date.UTC(2026, 11, 25, 2, 37, 0); // 8:07 am
+
+const DIR = new URL('../panel/migrations/', import.meta.url);
+const quietly = async (fn) => {
+  const keep = [console.log, console.warn, console.error];
+  console.log = console.warn = console.error = () => {};
+  try {
+    return await fn();
+  } finally {
+    [console.log, console.warn, console.error] = keep;
+  }
+};
+
+function hq() {
+  const sql = new DatabaseSync(':memory:');
+  for (const f of readdirSync(DIR).filter((x) => x.endsWith('.sql')).sort()) sql.exec(readFileSync(new URL(f, DIR), 'utf8'));
+  const w = { data: new Map(), writes: 0, mails: [], payments: 0, gyms: [], mailFails: false, kvRefuses: false, asked: [], waits: [] };
+  const put = (k, v) => {
+    if (w.kvRefuses) throw new Error('KV put failed');
+    w.writes += 1;
+    w.data.set(k, v);
+  };
+  w.env = {
+    WEB: { prepare: (q) => ({ first: async () => sql.prepare(q).get() }) },
+    BACKUP: {
+      get: async (k, type) => (w.data.has(k) ? (type === 'json' ? JSON.parse(w.data.get(k)) : w.data.get(k)) : null),
+      put: async (k, v) => put(k, v),
+    },
+    ALARM_MAIL: {
+      send: async (m) => {
+        if (w.mailFails) throw Object.assign(new Error('refused'), { code: 'E_LIMIT' });
+        w.mails.push(m);
+      },
+    },
+    SUPABASE_URL: 'https://db.test',
+    SUPABASE_HQ_KEY: 'hq-key',
+  };
+  w.fetchImpl = async (url) => {
+    w.asked.push(String(url));
+    const answer = String(url).endsWith('/hq_gyms') ? w.gyms : w.payments;
+    if (answer instanceof Error) throw answer;
+    return new Response(JSON.stringify(answer), { status: 200 });
+  };
+  w.ask = (text = 'How do I add a plan?') => sql.prepare("INSERT INTO feedback (at, source, text, status, covered) VALUES ('2026-12-24', 'admin', ?, 'question', 'no')").run(text);
+  w.idea = () => sql.prepare("INSERT INTO feedback (at, source, text, status) VALUES ('2026-12-24', 'member', 'More plans', 'new')").run();
+  w.lead = () => sql.prepare("INSERT INTO leads (at, phone, gym, city) VALUES ('2026-12-24', '9876500001', 'Iron Den', 'Pune')").run();
+  w.answerAll = () => sql.exec("UPDATE feedback SET status = 'done'; UPDATE leads SET status = 'called'");
+  w.gym = (at, more = {}) => w.gyms.push({ name: 'Iron Den', status: 'trial', createdAt: new Date(at).toISOString(), ...more });
+  w.run = (now) => quietly(() => runNeedsMail(w.env, { fetchImpl: w.fetchImpl, now, wait: async (ms) => { w.waits.push(ms); } }));
+  w.subjects = () => w.mails.map((m) => m.subject);
+  w.entry = () => (w.data.has(NEEDS_KEY) ? JSON.parse(w.data.get(NEEDS_KEY)) : null);
+  return w;
+}
+
+test('nothing waits: no email and no write', async () => {
+  const w = hq();
+  await w.run(T0);
+  assert.deepEqual([w.mails.length, w.writes], [0, 0]);
+});
+
+test('a gym asks for help: one email with the words of HQ, and no name, number or question in it', async () => {
+  const w = hq();
+  w.ask('My name is Ravi, 9876500002');
+  w.lead();
+  await w.run(T0);
+  assert.deepEqual(w.mails, [{
+    from: { email: 'alarm@mettleup.fit', name: 'MettleUp alarm' },
+    to: 'simpleapps108@gmail.com',
+    subject: 'MettleUp HQ: 1 help question waiting for your reply, 1 new lead to call',
+    text: 'This waits for you in HQ:\n- 1 help question waiting for your reply\n- 1 new lead to call\n\nOpen HQ: https://hq.mettleup.fit/#needs\n\nYou get this email only when something new comes in: at most one an hour, and none from 10 pm to 8 am.',
+  }]);
+  await w.run(T0 + 10 * MIN);
+  assert.equal(w.mails.length, 1, 'the same questions again: no second email');
+});
+
+test('at most one email an hour; what came in meanwhile is in the next one', async () => {
+  const w = hq();
+  w.ask();
+  await w.run(T0);
+  w.ask();
+  w.idea();
+  for (const m of [10, 20, 50]) await w.run(T0 + m * MIN);
+  assert.equal(w.mails.length, 1);
+  await w.run(T0 + 60 * MIN - 1000); // two runs are never exactly 60 minutes apart
+  assert.equal(w.subjects().at(-1), 'MettleUp HQ: 2 help questions waiting for your reply');
+  assert.match(w.mails.at(-1).text, /1 new feedback message to read/);
+});
+
+test('at night none; at 8 in the morning one for the whole night', async () => {
+  const w = hq();
+  w.ask();
+  await w.run(NIGHT);
+  await w.run(Date.UTC(2026, 11, 25, 2, 27, 0)); // 7:57 am
+  assert.equal(w.mails.length, 0);
+  await w.run(MORNING);
+  assert.equal(w.mails.length, 1);
+});
+
+test('answered, and then a new one: a new email, also when the number is the same as before', async () => {
+  const w = hq();
+  w.ask();
+  await w.run(T0);
+  w.answerAll();
+  await w.run(T0 + 10 * MIN);
+  w.ask();
+  await w.run(T0 + 70 * MIN);
+  assert.equal(w.mails.length, 2);
+});
+
+test('a new gym: told once, with the words of HQ; test robots, demo gyms and gyms that HQ looked at are not new', async () => {
+  const w = hq();
+  w.gym(T0 - 2 * HOUR, { isTest: true });
+  w.gym(T0 - 2 * HOUR, { isDemo: true });
+  w.gym(T0 - 2 * HOUR, { status: 'active' });
+  await w.run(T0);
+  assert.equal(w.mails.length, 0);
+  w.gym(T0 + 5 * MIN);
+  await w.run(T0 + 30 * MIN);
+  assert.deepEqual(w.subjects(), ['MettleUp HQ: 1 new gym to check']);
+  for (const h of [1.5, 2, 3]) await w.run(T0 + h * HOUR);
+  assert.equal(w.mails.length, 1);
+});
+
+test('old gyms are deleted and a real one starts in the same hour: told', async () => {
+  const w = hq();
+  for (let i = 0; i < 80; i += 1) w.gym(T0 - 5 * HOUR);
+  await w.run(T0);
+  w.gyms.length = 0;
+  w.gym(T0 + 30 * MIN);
+  await w.run(T0 + HOUR);
+  assert.equal(w.subjects().at(-1), 'MettleUp HQ: 1 new gym to check');
+  assert.equal(w.mails.length, 2);
+});
+
+test('the big list of gyms is asked two times an hour, and only when an email may go', async () => {
+  const w = hq();
+  for (let m = 0; m < 60; m += 10) await w.run(T0 + m * MIN);
+  await w.run(NIGHT);
+  assert.equal(w.asked.filter((u) => u.endsWith('/hq_gyms')).length, 2);
+});
+
+test('new feedback alone sends nothing, and it stands in the next email', async () => {
+  const w = hq();
+  w.idea();
+  await w.run(T0);
+  assert.equal(w.mails.length, 0);
+  w.lead();
+  await w.run(T0 + 10 * MIN);
+  assert.equal(w.subjects()[0], 'MettleUp HQ: 1 new lead to call');
+  assert.match(w.mails[0].text, /- 1 new lead to call\n- 1 new feedback message to read\n/);
+});
+
+test('the question of our own phone test sends nothing', async () => {
+  const w = hq();
+  w.ask('QA check: how do I pause my plan');
+  await w.run(T0);
+  assert.equal(w.mails.length, 0);
+});
+
+test('a gym says that it paid: told, asked with the time limit and the name of the job', async () => {
+  const w = hq();
+  w.payments = 1;
+  let init;
+  const real = w.fetchImpl;
+  w.fetchImpl = async (url, i) => {
+    init = i;
+    return real(url, i);
+  };
+  await w.run(T0);
+  assert.deepEqual(w.subjects(), ['MettleUp HQ: 1 payment to confirm']);
+  assert.ok(init.signal instanceof AbortSignal);
+  assert.match(JSON.parse(init.body).p_actor, /@/);
+});
+
+test('one part cannot be read: the others still go, and that part is not told two times', async () => {
+  const w = hq();
+  w.payments = 1;
+  await w.run(T0);
+  w.payments = new TypeError('fetch failed');
+  w.ask();
+  await w.run(T0 + 2 * HOUR);
+  assert.equal(w.subjects().at(-1), 'MettleUp HQ: 1 help question waiting for your reply');
+  w.payments = 1;
+  await w.run(T0 + 4 * HOUR);
+  assert.equal(w.mails.length, 2);
+});
+
+test('written first, then sent: no write, no email; no email, the next run tries again', async () => {
+  const w = hq();
+  w.ask();
+  w.kvRefuses = true;
+  await w.run(T0);
+  assert.equal(w.mails.length, 0);
+  w.kvRefuses = false;
+  w.mailFails = true;
+  await w.run(T0 + 10 * MIN);
+  assert.deepEqual(w.waits, [1100], 'KV takes one write a second for one key');
+  w.mailFails = false;
+  await w.run(T0 + 20 * MIN);
+  assert.equal(w.mails.length, 1);
+});
+
+test('the email is refused and the way back fails one time: it is written the second time', async () => {
+  const w = hq();
+  w.ask();
+  w.mailFails = true;
+  const put = w.env.BACKUP.put;
+  let n = 0;
+  w.env.BACKUP.put = async (...a) => {
+    n += 1;
+    if (n === 2) throw new Error('KV PUT failed: 429');
+    return put(...a);
+  };
+  await w.run(T0);
+  assert.deepEqual([n, w.waits], [3, [1100, 1100]]);
+  assert.equal(w.entry().mailedAt, 0);
+});
+
+test('the email also says what waits since before, after the new things', () => {
+  const lines = [{ key: 'help', n: 3, words: '3 help questions waiting for your reply' }, { key: 'leads', n: 1, words: '1 new lead to call' }];
+  const m = needsMail(lines, ['leads']);
+  assert.equal(m.subject, 'MettleUp HQ: 1 new lead to call');
+  assert.match(m.text, /- 1 new lead to call\n- 3 help questions waiting for your reply\n/);
+});
+
+test('it runs in the minutes that end in 7, and not without its three helpers', async () => {
+  assert.deepEqual([...Array(60).keys()].filter((m) => needsMailDue(T0 - 7 * MIN + m * MIN)), [7, 17, 27, 37, 47, 57]);
+  const w = hq();
+  assert.equal(needsMailOn(w.env), true);
+  for (const k of ['WEB', 'BACKUP', 'ALARM_MAIL']) assert.equal(needsMailOn({ ...w.env, [k]: undefined }), false);
+  w.data.set(ROOM_KEY, JSON.stringify({ firstTryAt: '2026-12-24T00:05:00.000Z', at: '2026-12-24T06:05:00.000Z' }));
+  w.ask();
+  await quietly(() => everyMinute(w.env, { fetchImpl: w.fetchImpl, now: () => T0 + MIN }));
+  assert.equal(w.mails.length, 0);
+  await quietly(() => everyMinute(w.env, { fetchImpl: w.fetchImpl, now: () => T0 }));
+  assert.equal(w.mails.length, 1);
+});
+
+test('the pop-ups of that minute go first, with the calls of this job taken off their budget', async () => {
+  const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const account = { type: 'service_account', project_id: 'forgeai-d7eea', client_email: 'push@forgeai-d7eea.iam.gserviceaccount.com', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }), token_uri: 'https://oauth2.googleapis.com/token' };
+  const page = { jobId: 'j1', kind: 'message', refId: '11111111-1111-1111-1111-111111111111', gymId: 'g1', gymName: 'QA Gym', title: 'Closed on Sunday', body: 'Diwali', msgKind: 'closed', last: true, tokens: ['phone-1'] };
+  const maxAt = {};
+  // First a minute without this job (it also pays for the access token), then two that end in 7 and 9.
+  for (const now of [T0 - MIN, T0, T0 + 2 * MIN]) {
+    const w = hq();
+    w.data.set(ROOM_KEY, JSON.stringify({ firstTryAt: '2026-12-24T00:05:00.000Z', at: '2026-12-24T06:05:00.000Z' }));
+    w.env.FCM_SERVICE_ACCOUNT = JSON.stringify(account);
+    const order = [];
+    const pages = [page];
+    const fetchImpl = async (url, init) => {
+      const u = String(url);
+      if (u.startsWith('https://oauth2.googleapis.com/')) return new Response(JSON.stringify({ access_token: 'at-1', expires_in: 3599 }), { status: 200 });
+      if (u.startsWith('https://fcm.googleapis.com/')) {
+        order.push('pop-up');
+        return new Response('{"name":"x"}', { status: 200 });
+      }
+      if (u.endsWith('/rpc/hq_mettleup_payments_waiting') || u.endsWith('/rpc/hq_gyms')) {
+        order.push('look');
+        return w.fetchImpl(url);
+      }
+      if (u.endsWith('/rpc/hq_push_next')) {
+        maxAt[now] ??= JSON.parse(init.body).p_max;
+        return new Response(JSON.stringify(pages.shift() ?? null), { status: 200 });
+      }
+      return new Response(JSON.stringify({ notes: [] }), { status: 200 });
+    };
+    await quietly(() => everyMinute(w.env, { fetchImpl, now: () => now }));
+    assert.deepEqual(order, now === T0 ? ['pop-up', 'look', 'look'] : ['pop-up']);
+  }
+  assert.equal(maxAt[T0 + 2 * MIN] - maxAt[T0], NEEDS_CALLS);
+});

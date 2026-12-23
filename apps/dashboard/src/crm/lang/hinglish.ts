@@ -1350,6 +1350,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'No more free questions today. Ask again tomorrow.': 'Aaj ke free sawaal khatam. Kal phir poochhiye.',
   'The AI Assistant did not understand. Say it another way.': 'AI Assistant samjha nahi. Doosre tareeke se bolo.',
   '{words} Your credit was given back.': '{words} Aapka credit wapas mil gaya.',
+  '{words} Your next try here will not use another credit.': '{words} Yahan dobara try karne par aur credit nahi lagega.',
   'That did not work. Check the internet and try again.': 'Yeh nahi hua. Internet check karke phir try karo.',
   '{name} is added.': '{name} jud gaye.',
   'Plan renewed.': 'Plan renew ho gaya.',
@@ -1363,6 +1364,11 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Sent to {app} in the app. 1 member without the app is ready on WhatsApp.': 'App mein {app} ko bheja. Bina app wala 1 member WhatsApp par ready hai.',
   'Sent to {app} in the app. {wa} members without the app are ready on WhatsApp.': 'App mein {app} ko bheja. Bina app wale {wa} members WhatsApp par ready hain.',
   'Sent to {app} in the app.': 'App mein {app} ko bheja.',
+  'Goes out {when} to {app} in the app.': 'App mein {app} ko {when} ko jayega.',
+  'Goes out {when} to {app} in the app. 1 member does not have the app: send them the WhatsApp message yourself that day.':
+    'App mein {app} ko {when} ko jayega. 1 member ke paas app nahi hai: unhe WhatsApp message us din khud bhejo.',
+  'Goes out {when} to {app} in the app. {wa} members do not have the app: send them the WhatsApp message yourself that day.':
+    'App mein {app} ko {when} ko jayega. {wa} members ke paas app nahi hai: unhe WhatsApp message us din khud bhejo.',
   'A member with this mobile number already exists.': 'Is mobile number ka member pehle se hai.',
   'You have no AI credits left. Ask MettleUp for credits to send this.': 'Aapke AI credits khatam ho gaye. Ise bhejne ke liye MettleUp se credits maango.',
   'This was done already.': 'Yeh pehle hi ho chuka hai.',
@@ -1541,6 +1547,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Save plan · {credits} credits': 'Plan save karo · {credits} credits',
   'The AI wrote a plan that could not be used. Try again.': 'AI ka likha plan kaam ka nahi tha. Phir try karo.',
   '{words} Your credits were given back.': '{words} Aapke credits wapas mil gaye.',
+  '{words} Your next try here will not use any more credits.': '{words} Yahan dobara try karne par aur credits nahi lagenge.',
   'Only a plan the AI wrote uses credits.': 'Sirf AI ke likhe plan mein credits lagte hain.',
   'Workout plan saved for {name}. It is in Workout plans.': '{name} ka workout plan save ho gaya. Yeh Workout plans mein hai.',
   'Workout plan saved. It is in Workout plans, ready to send to members.': 'Workout plan save ho gaya. Yeh Workout plans mein hai, members ko bhejne ke liye ready.',
@@ -1776,6 +1783,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Abhi aapke liye kuch baaki nahi hai. Members ke naye messages aur requests yahan dikhenge.',
   'Removed from your list.': 'Aapki list se hata diya.',
   Opened: 'Khol liya',
+  Seen: 'Dekh liya',
   'Removed · Not done yet': 'Hataya · Abhi hua nahi',
   'Not opened': 'Khola nahi gaya',
   // R-1003 G5 (12 Dec 2026): the card that still counts in the bell number (R-1007: now the bell's groups).
@@ -1800,6 +1808,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Confirm number': 'Number confirm karo',
   'Fees were due on {day}. Open Dues on Money to see who still has to pay.': '{day} ko fees due thi. Kaun abhi baaki hai, Money ke Dues mein dekho.',
   'Check staff': 'Staff check karo',
+  'See why': 'Kyun, dekho',
   'See order': 'Order dekho',
   'Open enquiry': 'Enquiry kholo',
   '{verb}: {line}': '{verb}: {line}',
@@ -1808,6 +1817,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Done {when}': 'Kiya gaya: {when}',
   'Opened {when}': 'Khola gaya: {when}',
   'Removed {when}': 'Hataya gaya: {when}',
+  'Seen {when}': 'Dekha gaya: {when}',
   'Came in {when}': 'Aaya: {when}',
   'What was done, opened or removed in the last 7 days, and older news you did not open. Tap a line to open it.':
     'Pichhle 7 din mein jo ho gaya, khola gaya ya hataya gaya, aur purani khabar jo aapne kholi nahi. Kholne ke liye line par tap karein.',

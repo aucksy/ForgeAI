@@ -1,0 +1,80 @@
+{
+  "id": "R-1230",
+  "title": "A broken form leaves no name or number in the server log (D-92)",
+  "lane": "light",
+  "family": "A reader's own error message quotes the text it could not read; R-555 repaired one form, not the kind. Now 9 places are repaired and a test reads all server files",
+  "findings": [
+    "openspec/changes/broken-text-stays-out-of-the-log",
+    "D-92"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1230.json",
+    "deploy/panel/brokenBody.test.mjs",
+    "deploy/panel/leads.js",
+    "deploy/panel/friend.js",
+    "deploy/panel/gymPageServe.js",
+    "deploy/panel/pageChat.js",
+    "deploy/panel/help.js",
+    "deploy/panel/voice.js",
+    "deploy/panel/aiMatch.js",
+    "deploy/hq/db.js",
+    "deploy/hq/web.js",
+    "openspec/changes/broken-text-stays-out-of-the-log"
+  ],
+  "screens": [
+    "none: a line in the server log"
+  ],
+  "neighbour_screens": [
+    "none"
+  ],
+  "touches": [
+    "data"
+  ],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "server Workers and their tests only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/broken-text-stays-out-of-the-log/proposal.md, root cause; the last test of deploy/panel/brokenBody.test.mjs"
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "deploy/panel/brokenBody.test.mjs: 5 of 5 red before"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
