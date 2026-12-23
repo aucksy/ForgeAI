@@ -90,9 +90,15 @@ export const ONE_FORM_WORDS = {
   ownNumber: 'Ask them for their own mobile number and type it here. Two members cannot share one number yet.', // member-words
   linked: 'The plan goes on {name}’s page. No second member is made, and their name is not changed.', // member-words
   planNotSaved: '{name} is saved, but the plan was not. Check the plan and press the button again.', // member-words
+  // The plan got no answer from the gym server: data/cloud.ts keeps it on this device and sends it (STUCK_WORDS).
+  planWaits: '{name} is saved. The internet dropped while we saved the plan and the payment. They are kept on this device and sent when the internet is back. Do not take the money again. You can close this form.', // member-words
+  requestWaits: '{name} is on the member list already. Keep this page open: their request closes by itself when the internet is back.', // member-words
   requestIntro: '{name} asked to become a member.', // member-words
   requestPaid: '{name} asked to become a member and paid online.', // member-words
   requestNotPaid: '{name} asked to become a member. They have not paid yet.', // member-words
+  // R-1189: "Ask the desk to add me"; the second one when the app sent no name.
+  deskAsk: '{name} asked your gym to add them as a member. Their number is verified with WhatsApp.', // member-words
+  deskAskNoName: 'This person asked your gym to add them as a member. Their number is verified with WhatsApp.', // member-words
 } as const;
 
 /**
@@ -121,6 +127,15 @@ export const WENT_TO_WORDS = {
 } as const;
 
 const nameKey = (s: string | null | undefined): string => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+/**
+ * R-1189: did the person give a name? The server (0167) writes "App member" for someone whose app sent none, so the
+ * desk is asked for the real one. PURE.
+ */
+export function hasRealName(name: string | null | undefined): boolean {
+  const key = nameKey(name);
+  return key !== '' && key !== 'app member';
+}
 
 /**
  * A request or a new person whose mobile number is already on the list (G2 round 1: today's Approve silently put the
