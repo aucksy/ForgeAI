@@ -22,6 +22,9 @@
  * when it next reads the workout back (`decideQueuedTick`). The "Open ForgeAI to …" note below is
  * now only for taps the phone could not place; the native side keeps the live card away while it
  * shows (one notification at a time, C3).
+ *
+ * R-1164: a set from the watch that the phone could not place stays with the phone until a live workout
+ * is here (`peekPendingDone`), and is saved up to 3 hours after Done with its own numbers and its own time.
  */
 import { AppState } from 'react-native';
 
@@ -30,7 +33,7 @@ import { writeQueueIdle } from '@/db/writeQueue';
 import { rowTargetFill } from '../engine/progression';
 import { fillForSet, useActiveWorkout, type ActiveWorkoutState, type DraftExercise, type SetFill } from '../store/activeWorkoutStore';
 import { useTargets } from '../store/targetStore';
-import { onRestCardChange, postDoneNote, settleDone, takePendingDone, takeQueuedTicks } from './restCard';
+import { onRestCardChange, peekPendingDone, postDoneNote, settleDone, takePendingDone, takeQueuedTicks } from './restCard';
 import { cardDoneTarget, decideQueuedTick, decideRestDone, LATE_MAX_AGE_MS, restTarget, watchPatch, type CardDone, type WatchLog } from './restDone';
 import { missingText, type TickMissing } from './setTick';
 
@@ -129,13 +132,14 @@ export function startRestDone(deps: RestDoneDeps): () => void {
     }
   };
 
-  const run = (): void => {
+  /** `live`: the phone just told the app about a Done; false = the app looks by itself (start, read-back, to the front). */
+  const run = (live: boolean): void => {
     const w = useActiveWorkout.getState();
     // Before the saved workout is read back nothing can match: leave the tap with the phone.
     if (!w.hydrated) return;
     try {
       applyQueued();
-      handle(useActiveWorkout.getState());
+      handle(useActiveWorkout.getState(), live);
       showHeldLate();
     } finally {
       // The tick's draft save is queued: tell the phone once it has been written (or failed).
@@ -143,7 +147,18 @@ export function startRestDone(deps: RestDoneDeps): () => void {
     }
   };
 
-  const handle = (w: ActiveWorkoutState): void => {
+  const handle = (w: ActiveWorkoutState, live: boolean): void => {
+    // K9: a set from the watch waits with the phone until a live workout is here, as the queued ones do (applyQueued). Never for a
+    // Done that comes now (`live`): when the workout was just finished, he must read that nothing was saved (K10).
+    const waits = live ? null : peekPendingDone();
+    if (waits?.log) {
+      if (!w.active || w.editingSessionId != null || w.pastLog) return;
+      // Its workout is over and another one is open: the phone lets it go, and nothing opens.
+      if (w.startedAt !== waits.workout) {
+        takePendingDone();
+        return;
+      }
+    }
     const req = takePendingDone();
     if (!req) return;
     const step = decideRestDone(req, w, rowFill, Date.now());
@@ -170,11 +185,14 @@ export function startRestDone(deps: RestDoneDeps): () => void {
         openOrNote(step.exKey, step.setKey, step.missing);
         return;
       case 'tick': {
-        const missing = step.log ? tickFromWatch(step.exKey, step.setKey, step.log, step.fill) : w.toggleDone(step.exKey, step.setKey, step.fill);
+        // R-1164: a late watch set keeps its own moment (when Done reached the phone), as a queued tick does.
+        const at = step.late ? req.at : undefined;
+        const missing = step.log ? tickFromWatch(step.exKey, step.setKey, step.log, step.fill, at) : w.toggleDone(step.exKey, step.setKey, step.fill, at);
         if (missing) {
           openOrNote(step.exKey, step.setKey, missing);
           return;
         }
+        if (step.late) return; // its rest is over: no rest, no record pop-up, as for a queued tick
         deps.afterTick(step.exKey, step.setKey, step.log?.at);
         return;
       }
@@ -182,15 +200,15 @@ export function startRestDone(deps: RestDoneDeps): () => void {
   };
 
   const offCard = onRestCardChange((c) => {
-    if (c.kind === 'done') run();
+    if (c.kind === 'done') run(true);
   });
   const appState = AppState.addEventListener('change', (s) => {
-    if (s === 'active') run();
+    if (s === 'active') run(false);
   });
   const offStore = useActiveWorkout.subscribe((s, prev) => {
-    if (s.hydrated && !prev.hydrated) run();
+    if (s.hydrated && !prev.hydrated) run(false);
   });
-  run();
+  run(false);
   return () => {
     offCard();
     appState.remove();

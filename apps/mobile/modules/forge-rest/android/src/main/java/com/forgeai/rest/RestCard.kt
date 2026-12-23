@@ -208,7 +208,20 @@ object RestCard {
     val values: String?,
     /** Watch logging: the numbers logged on the watch (JSON), null = the card's numbers. */
     val log: String? = null,
-  )
+  ) {
+    /** What the app gets, the same for `takePendingDone` and `peekPendingDone` (restCard.ts `parsePendingDone`). PURE. */
+    fun toMap(): Map<String, Any?> = mapOf(
+      "workout" to workout.toDouble(),
+      "exKey" to exKey,
+      "setKey" to setKey,
+      "endsAt" to endsAt.toDouble(),
+      "at" to at.toDouble(),
+      "open" to open,
+      "label" to label,
+      "values" to values,
+      "log" to log,
+    )
+  }
 
   /** Set by the module while JS is alive: (kind, endsAt, startedAt). */
   @Volatile var listener: ((String, Long, Long) -> Unit)? = null
@@ -702,33 +715,59 @@ object RestCard {
     )
   }
 
-  /** Kept until the app takes it; a newer tap replaces an older one. Written at once (commit). */
-  private fun keepPending(ctx: Context, d: PendingDone) {
+  /**
+   * Kept until the app takes it. R-1164: one Done waits, and [OfflinePlan.place] says which one: the first complete
+   * one of a workout stays, a second one for the same set soon after it corrects the numbers. Returns the one that
+   * waits now. Written at once (commit). It asks [WorkoutCard] only for preferences (no lock of its own).
+   */
+  private fun keepPending(ctx: Context, d: PendingDone): PendingDone {
+    val entry = OfflinePlan.entryOf(WorkoutCard.keptDone(ctx), WorkoutCard.plan(ctx), d.exKey, d.setKey)
+    val kept = OfflinePlan.place(pending(ctx), d, entry)
     ctx.getSharedPreferences(PREFS_DONE, Context.MODE_PRIVATE).edit()
       .clear()
-      .putLong("workout", d.workout)
-      .putString("ex", d.exKey)
-      .putString("set", d.setKey)
-      .putLong("endsAt", d.endsAt)
-      .putLong("at", d.at)
-      .putBoolean("open", d.open)
-      .putString("label", d.label)
-      .putString("values", d.values)
-      .putString("log", d.log)
+      .putLong("workout", kept.workout)
+      .putString("ex", kept.exKey)
+      .putString("set", kept.setKey)
+      .putLong("endsAt", kept.endsAt)
+      .putLong("at", kept.at)
+      .putBoolean("open", kept.open)
+      .putString("label", kept.label)
+      .putString("values", kept.values)
+      .putString("log", kept.log)
       .commit()
+    return kept
+  }
+
+  /** The Done that waits for the app, read and left where it is; null = none. */
+  private fun pending(ctx: Context): PendingDone? {
+    val p = ctx.getSharedPreferences(PREFS_DONE, Context.MODE_PRIVATE)
+    val ex = p.getString("ex", null) ?: return null
+    val set = p.getString("set", null) ?: return null
+    return PendingDone(
+      workout = p.getLong("workout", 0L),
+      exKey = ex,
+      setKey = set,
+      endsAt = p.getLong("endsAt", 0L),
+      at = p.getLong("at", 0L),
+      open = p.getBoolean("open", false),
+      label = p.getString("label", null),
+      values = p.getString("values", null),
+      log = p.getString("log", null),
+    )
   }
 
   /**
    * "Done" tapped on the card or on "Rest is over" (phone shade, lock screen or watch). Keeps the
    * tap for the app and removes "Rest is over"; the card stays until the app posts the next rest.
-   * Null when the intent names no row.
+   * Returns the Done that waits now ([keepPending]: it can be the one before), so the phone's note
+   * names the set that really waits. Null when the intent names no row.
    */
   @Synchronized
   fun doneTapped(ctx: Context, intent: Intent): PendingDone? {
     val d = pendingFrom(intent, open = false) ?: return null
-    keepPending(ctx, d)
+    val kept = keepPending(ctx, d)
     cancelOver(ctx)
-    return d
+    return kept
   }
 
   /**
@@ -757,28 +796,18 @@ object RestCard {
     return true
   }
 
+  /**
+   * R-1164: the kept Done tap, only looked at (null = none): the tap and its note stay, and [takePending] still gives
+   * it. An "open" Done that still rides on the launch intent is not seen here ([captureDoneIntent] is for the take).
+   */
+  @Synchronized
+  fun peekPending(ctx: Context): PendingDone? = pending(ctx)
+
   /** The kept Done tap, taken ONCE by the app (null = none). The app is up: its note goes. */
   @Synchronized
   fun takePending(ctx: Context): PendingDone? {
-    val p = ctx.getSharedPreferences(PREFS_DONE, Context.MODE_PRIVATE)
-    val ex = p.getString("ex", null)
-    val set = p.getString("set", null)
-    val d = if (ex != null && set != null) {
-      PendingDone(
-        workout = p.getLong("workout", 0L),
-        exKey = ex,
-        setKey = set,
-        endsAt = p.getLong("endsAt", 0L),
-        at = p.getLong("at", 0L),
-        open = p.getBoolean("open", false),
-        label = p.getString("label", null),
-        values = p.getString("values", null),
-        log = p.getString("log", null),
-      )
-    } else {
-      null
-    }
-    p.edit().clear().commit()
+    val d = pending(ctx)
+    ctx.getSharedPreferences(PREFS_DONE, Context.MODE_PRIVATE).edit().clear().commit()
     try {
       nm(ctx).cancel(NOTE_ID)
     } catch (_: Exception) {

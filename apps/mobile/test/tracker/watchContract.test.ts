@@ -162,7 +162,7 @@ const writesIn = (file: string, code: string): Found[] => {
 const PHONE_WRITERS: Record<string, string[]> = {
   'WearSync.rest': [REST_ITEM],
   'WearSync.restGone': [REST_ITEM],
-  'WearSync.workout': [WORKOUT_ITEM],
+  'WearWire.workoutItem': [WORKOUT_ITEM],
   'WearSync.settings': [WORKOUT_ITEM],
   'WearWire.lockedItem': [WORKOUT_ITEM],
   'WearSync.flush': [REST_ITEM, WORKOUT_ITEM],
@@ -209,11 +209,12 @@ const unlistedReads = (watchSync: string): string[] =>
     });
   });
 
-/** The one line of WearSync.workout that says what now[0] to now[8] are. */
-const NOW_LINE =
-  'val now = if (active) listOf<Any>(true, title, text, done, l.set, l.last, l.goal, accent, false) else listOf<Any>(false, "", "", "", "", "", "", accent, closedSaved)';
-const WORKOUT_ARGS =
-  'internal fun workout(\n    ctx: Context,\n    active: Boolean,\n    title: String,\n    text: String = "",\n    done: String = "",';
+/** R-1164: the item of the workout is built in WearWire.workoutItem; its first line gives the types. */
+const ITEM_ARGS =
+  'fun workoutItem(\n    active: Boolean,\n    title: String,\n    text: String,\n    done: String,\n    lines: WatchLines,\n    accent: String,\n    saved: Boolean,\n  ): Map<String, Any> {';
+/** WearSync.workout gives each value its own place, and a closed workout names no set. */
+const ITEM_CALL =
+  'if (active) WearWire.workoutItem(true, title, text, done, l, accent, false)\n      else WearWire.workoutItem(false, "", "", "", l, accent, closedSaved)';
 
 /** A value in the code -> its type, and the lines of code that prove the type: [file, text]. */
 const VALUES: Record<string, { type: Kind; proof: [string, string][] }> = {
@@ -225,19 +226,16 @@ const VALUES: Record<string, { type: Kind; proof: [string, string][] }> = {
     proof: [
       ['WearSync.kt', 'val done = restDone(ctx, r)'],
       ['WearSync.kt', 'private fun restDone(ctx: Context, r: RestCard.Rest): String {'],
+      ['WearWire.kt', ITEM_ARGS],
     ],
   },
   ended: { type: 'yes/no', proof: [['WearSync.kt', 'fun restGone(ctx: Context, ended: Boolean)']] },
   'RestCard.ringThroughDnd(ctx)': { type: 'yes/no', proof: [['RestCard.kt', 'fun ringThroughDnd(ctx: Context): Boolean']] },
-  active: { type: 'yes/no', proof: [['WearSync.kt', WORKOUT_ARGS]] },
-  'now[1]': { type: 'text', proof: [['WearSync.kt', NOW_LINE], ['WearSync.kt', WORKOUT_ARGS]] },
-  'now[2]': { type: 'text', proof: [['WearSync.kt', NOW_LINE], ['WearSync.kt', WORKOUT_ARGS]] },
-  'now[3]': { type: 'text', proof: [['WearSync.kt', NOW_LINE], ['WearSync.kt', WORKOUT_ARGS]] },
-  'now[4]': { type: 'text', proof: [['WearSync.kt', NOW_LINE], ['WearWire.kt', 'class WatchLines(val set: String,']] },
-  'now[5]': { type: 'text', proof: [['WearSync.kt', NOW_LINE], ['WearWire.kt', 'val last: String,']] },
-  'now[6]': { type: 'text', proof: [['WearSync.kt', NOW_LINE], ['WearWire.kt', 'val goal: String,']] },
-  'now[7]': { type: 'text', proof: [['WearSync.kt', NOW_LINE], ['WearSync.kt', 'private fun accent(ctx: Context): String']] },
-  'now[8]': { type: 'yes/no', proof: [['WearSync.kt', NOW_LINE], ['WearSync.kt', 'val closedSaved = !active && saved']] },
+  active: { type: 'yes/no', proof: [['WearWire.kt', ITEM_ARGS]] },
+  'lines.set': { type: 'text', proof: [['WearWire.kt', ITEM_ARGS], ['WearWire.kt', 'class WatchLines(val set: String,']] },
+  'lines.last': { type: 'text', proof: [['WearWire.kt', ITEM_ARGS], ['WearWire.kt', 'val last: String,']] },
+  'lines.goal': { type: 'text', proof: [['WearWire.kt', ITEM_ARGS], ['WearWire.kt', 'val goal: String,']] },
+  saved: { type: 'yes/no', proof: [['WearWire.kt', ITEM_ARGS]] },
   '(entry != null)': { type: 'yes/no', proof: [] },
   'entry.wOn': { type: 'yes/no', proof: [['WearWire.kt', 'val wOn: Boolean,']] },
   'entry.rOn': { type: 'yes/no', proof: [['WearWire.kt', 'val rOn: Boolean,']] },
@@ -249,9 +247,9 @@ const VALUES: Record<string, { type: Kind; proof: [string, string][] }> = {
   'entry.rpe': { type: 'yes/no', proof: [['WearWire.kt', 'val rpe: Boolean,']] },
   'entry.rest': { type: 'number', proof: [['WearWire.kt', 'val rest: Long,']] },
   'entry.wNeed': { type: 'yes/no', proof: [['WearWire.kt', 'val wNeed: Boolean = false,']] },
-  title: { type: 'text', proof: [['WearWire.kt', 'fun lockedItem(title: String, text: String, accent: String)']] },
-  text: { type: 'text', proof: [['WearWire.kt', 'fun lockedItem(title: String, text: String, accent: String)']] },
-  accent: { type: 'text', proof: [['WearWire.kt', 'fun lockedItem(title: String, text: String, accent: String)']] },
+  title: { type: 'text', proof: [['WearWire.kt', 'fun lockedItem(title: String, text: String, accent: String)'], ['WearWire.kt', ITEM_ARGS]] },
+  text: { type: 'text', proof: [['WearWire.kt', 'fun lockedItem(title: String, text: String, accent: String)'], ['WearWire.kt', ITEM_ARGS]] },
+  accent: { type: 'text', proof: [['WearWire.kt', 'fun lockedItem(title: String, text: String, accent: String)'], ['WearWire.kt', ITEM_ARGS]] },
   'p.getBoolean(KEY_OPEN_ON_WATCH, true)': { type: 'yes/no', proof: [] },
   start: { type: 'number', proof: [['WearSync.kt', 'val start = p.getLong(KEY_WORKOUT_START, 0L)']] },
 };
@@ -472,6 +470,8 @@ describe('(b) a key of the list is still written, with its name and type (L4, L2
 
   it('the parts are put together: the settings in both workout items, the types in fill, the counter and the link in flush', () => {
     const sync = phone['WearSync.kt'];
+    expect(fnBody(sync, 'workout')).toContain(ITEM_CALL);
+    expect(fnBody(sync, 'workout')).toContain('val closedSaved = !active && saved');
     expect(fnBody(sync, 'workout')).toContain('values.putAll(settings)');
     expect(fnBody(sync, 'workoutLocked')).toContain('WearWire.lockedItem(title, text, accent) + settings');
     const fill = fnBody(sync, 'fill');
@@ -489,16 +489,16 @@ describe('(b) a key of the list is still written, with its name and type (L4, L2
   });
 
   it('finds a key that is gone, one with a new name and one with another type', () => {
-    expect(lostWrites(phoneWith('WearSync.kt', 'values["eR"] = entry.r\n', '\n'))).toEqual([
-      expect.stringContaining('/forge/workout: WearSync.workout no longer writes the key "eR"'),
+    expect(lostWrites(phoneWith('WearWire.kt', 'values["eR"] = entry.r\n', '\n'))).toEqual([
+      expect.stringContaining('/forge/workout: WearWire.workoutItem no longer writes the key "eR"'),
     ]);
     expect(lostWrites(phoneWith('WearSync.kt', '"endsAt" to r.endsAt,', '"endAt" to r.endsAt,'))).toEqual([
       expect.stringContaining('/forge/rest: WearSync.rest no longer writes the key "endsAt"'),
     ]);
-    expect(lostWrites(phoneWith('WearSync.kt', '"logFlow" to true', '"logFlow" to "yes"'))).toEqual([
+    expect(lostWrites(phoneWith('WearWire.kt', '"logFlow" to true', '"logFlow" to "yes"'))).toEqual([
       expect.stringContaining('writes "logFlow" as text, and the list says yes/no'),
     ]);
-    expect(lostWrites(phoneWith('WearSync.kt', 'values["eR"] = entry.r\n', 'values["eR"] = entry.r.toString()\n'))).toHaveLength(1);
+    expect(lostWrites(phoneWith('WearWire.kt', 'values["eR"] = entry.r\n', 'values["eR"] = entry.r.toString()\n'))).toHaveLength(1);
     expect(lostWrites(phoneWith('WearWire.kt', 'val r: Long,', 'val r: String,'))).toHaveLength(1);
     expect(lostWrites(phoneWith('WearSync.kt', 'dataMap.putLong("seq"', 'dataMap.putString("seq"'))).toHaveLength(2);
   });

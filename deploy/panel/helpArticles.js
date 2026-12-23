@@ -445,6 +445,7 @@ export const ALL_HELP_ARTICLES = [
       '2. Under "Front-desk QR poster", tap "Print poster", or "Download picture" for a print shop. ' +
       '3. To send the link instead, tap "Send on WhatsApp", "Copy link" or "Copy message". ' +
       'Members scan the poster with their phone camera, get the MettleUp app, and tap Join. ' +
+      'If a member cannot install the app, give them your gym code or add them at the desk. ' +
       'Members can also type your gym code (6 letters or numbers, shown on that page) in the app. ' +
       'To invite one member, open them in Members and tap "Share app link". ' +
       'The separate check-in poster is in Visits, under "Check-in QR".',
@@ -938,13 +939,14 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'Watch, widgets and health apps',
     text:
-      'Open Profile, tap Settings, and look under "Phone and watch". ' +
-      '"Your watch": tap "Install on watch", and switch on "Open MettleUp on my watch" so it opens when you start a workout. ' +
-      '"Widgets": tap "Add Next workout" or "Add This week". Next workout starts it and shows what to beat from the previous time. ' +
-      'Gym members can tap "Add Gym right now": how busy your gym is, and when that was checked. Tap it to check in. ' +
-      '"Health apps": connect Health Connect to send your workouts, and to read your weight or steps. ' +
+      'Open Profile, then Settings, then "Phone and watch". ' +
+      '"Your watch": tap "Install on watch", and switch on "Open MettleUp on my watch" so it opens with your workout. ' +
+      'On the watch, tap a number, then turn the crown. Then tap "Done". New exercises with reps work too. ' +
+      '"Widgets": tap "Add Next workout" or "Add This week". Next workout starts it and shows what to beat. ' +
+      'Gym members: "Add Gym right now" shows how busy your gym is. Tap it to check in. ' +
+      '"Health apps": connect Health Connect to send workouts and read your weight or steps. ' +
       '"Sleep and workouts" tells you, after a lighter workout, if you slept under 6 hours. ' +
-      'If a row is missing, this phone does not have it.',
+      'Your phone may not have every row.',
     screens: [
       'apps/mobile/src/app/settings/watch.tsx',
       'apps/mobile/src/app/settings/widgets.tsx',

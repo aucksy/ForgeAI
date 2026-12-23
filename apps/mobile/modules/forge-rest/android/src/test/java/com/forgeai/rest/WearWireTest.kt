@@ -89,6 +89,55 @@ class WearWireTest {
     assertNull(WearWire.parseDone(bytes("""{"workout":42,"exKey":"a","setKey":"a1","open":true}""")))
   }
 
+  // ------------------------------------------------------------------ R-1164: a set with no numbers
+  @Test
+  fun aSetWithNoNumbersIsReadOnlyWithTheNumbersOfTheWatch() {
+    fun open(log: String) = """{"workout":42,"exKey":"a","setKey":"a1","open":true,"values":null,"label":"Bench Press, set 1"$log}"""
+    assertNull(WearWire.parseDone(bytes(open(""))))
+    assertNull(WearWire.parseDone(bytes(open(""","log":null"""))))
+    // An effort alone is no number to save.
+    assertNull(WearWire.parseDone(bytes(open(""","log":{"rpe":8,"unit":"kg"}"""))))
+    val d = WearWire.parseDone(bytes(open(""","log":{"w":60,"r":8,"rpe":8,"unit":"kg","at":1764400120000}""")))
+    assertNotNull(d)
+    assertEquals("a1", d!!.setKey)
+    assertNull(d.values)
+    val log = JSONObject(d.log!!)
+    assertEquals(60.0, log.getDouble("w"), 1e-9)
+    assertEquals(8L, log.getLong("r"))
+    // Reps alone are read too: the plan (OfflinePlan.find) or the app says whether this set needs a weight.
+    assertNotNull(WearWire.parseDone(bytes(open(""","log":{"r":8,"unit":"kg"}"""))))
+    // The numbers never help a row that names no set or no workout.
+    assertNull(WearWire.parseDone(bytes("""{"workout":42,"exKey":"a","setKey":"","open":true,"log":{"w":60,"r":8,"unit":"kg"}}""")))
+    assertNull(WearWire.parseDone(bytes("""{"workout":0,"exKey":"a","setKey":"a1","open":true,"log":{"w":60,"r":8,"unit":"kg"}}""")))
+  }
+
+  @Test
+  fun theWatchGetsTheRowOfASetThatItCanFill() {
+    fun row(open: Boolean, values: String, wOn: Boolean, rOn: Boolean) =
+      """{"workout":42,"exKey":"a","setKey":"a1","open":$open,"values":$values,"label":"Bench Press, set 1",""" +
+        """"watch":{"set":"Set 1 of 3","last":"","goal":"","entry":{"wOn":$wOn,"rOn":$rOn,"w":null,"r":null,"unit":"kg"}}}"""
+    fun sent(json: String?) = WearWire.watchRow(json, WearWire.watchLines(json))
+    // Weight and reps, and reps only: the row as it is, open, without the lines.
+    for (wOn in listOf(true, false)) {
+      val o = JSONObject(sent(row(open = true, values = "null", wOn = wOn, rOn = true)))
+      assertEquals("a1", o.getString("setKey"))
+      assertTrue(o.getBoolean("open"))
+      assertTrue(o.isNull("values"))
+      assertTrue(!o.has("watch"))
+    }
+    // A hold with no time: the watch has no box for it. The same for a row without boxes (an older app), and for no set.
+    assertEquals("", sent(row(open = true, values = "null", wOn = false, rOn = false)))
+    assertEquals("", sent("""{"workout":42,"exKey":"a","setKey":"a1","open":true}"""))
+    assertEquals("", sent(null))
+    assertEquals("", sent(""))
+    assertEquals("", sent("not json"))
+    assertEquals("", sent("""{"workout":0,"exKey":"a","setKey":"a1","open":false}"""))
+    // A set with numbers, as before.
+    val known = JSONObject(sent(row(open = false, values = "\"60|8||\"", wOn = true, rOn = true)))
+    assertEquals("60|8||", known.getString("values"))
+    assertTrue(!known.getBoolean("open") && !known.has("watch"))
+  }
+
   // ------------------------------------------------------------------ watch logging (3 Nov 2026)
   @Test
   fun theNextSetsBoxesAreReadForTheWatch() {

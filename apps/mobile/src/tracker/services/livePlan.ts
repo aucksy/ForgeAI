@@ -8,8 +8,11 @@
  *    saves (`values`, the row's grey hint as `hintSignature` carries it) and its label;
  *  - the rest after ticking it (`afterSetCompleted`: the exercise's rest, none mid-superset or
  *    with the rest off);
- *  - and, last, the row the plan stops at: one with nothing to save ("add reps in the app": the
- *    app must be opened) or "All sets done · Finish".
+ *  - R-1164: an open row (nothing to save: its numbers are neither typed nor hinted) stands in the plan
+ *    too, and the plan goes on behind it when the row has a reps box: the watch logs it with the
+ *    member's own numbers. `from` names the set above whose numbers the row takes once they are known;
+ *  - and, last, the row the plan stops at: a timed or distance row with nothing to save (the app must
+ *    be opened) or "All sets done · Finish".
  * Worked out by ticking a copy of the workout row by row exactly as a tick would (`tickValues`,
  * so a row's hint follows the numbers ticked above it, `fillForSet`). The native side
  * (OfflineTick.kt) starts each rest and moves the card on from it; the app saves the ticks when it
@@ -17,17 +20,29 @@
  */
 import type { UnitSystem } from '@/lib/units';
 
-import type { DraftExercise } from '../store/activeWorkoutStore';
+import { hasReps } from '../engine/logTypes';
+import { setWordsForm } from '../lib/previousSource';
+import type { DraftExercise, DraftSet } from '../store/activeWorkoutStore';
 import { liveCardContent, type WatchLines, type WatchOpts } from './liveCard';
 import type { RowFill } from './restDone';
 import { afterSetCompleted } from './restRules';
 import { tickValues } from './setTick';
 
+/** The set above whose numbers an empty row takes once they are logged on the watch, and the words for them (`setWordsForm`). */
+export interface PlanFrom {
+  setKey: string;
+  w: string | null;
+  bare: string | null;
+}
+
 /** One row of the plan. `exKey` null = "All sets done" (nothing left). */
 export interface PlanStep {
   exKey: string | null;
   setKey: string | null;
-  /** The row has nothing to save: no "Complete set" (the plan stops here). */
+  /**
+   * The row has nothing to save by itself: no "Complete set". The watch can log it with the member's own numbers
+   * when it has a reps box, and the plan goes on; a timed or distance row ends the plan.
+   */
   open: boolean;
   /** What a tick saves, as the card's Done carries it (`hintSignature`); null when `open` / done. */
   values: string | null;
@@ -41,6 +56,8 @@ export interface PlanStep {
   watch: WatchLines | null;
   /** Seconds of rest after this row is ticked (0 = none). */
   rest: number;
+  /** R-1164, open rows only: where the numbers of this empty row come from; null = he sets them himself. */
+  from?: PlanFrom | null;
 }
 
 export interface LivePlan {
@@ -67,6 +84,8 @@ export function livePlan(
   let clock = 0;
   for (const e of exercises) for (const s of e.sets) if (s.doneAt != null && s.doneAt > clock) clock = s.doneAt;
   const steps: PlanStep[] = [];
+  // R-1164: the open rows so far (their numbers come later, from the watch).
+  const openKeys = new Set<string>();
   for (let i = 0; i < PLAN_MAX_ROWS; i += 1) {
     const card = liveCardContent({ startedAt: w.startedAt, exercises, workoutName: w.workoutName }, fillFor, units, opts);
     const d = card.done;
@@ -75,12 +94,27 @@ export function livePlan(
       steps.push({ exKey: null, setKey: null, open: false, values: null, label: null, ...base, rest: 0 });
       break;
     }
-    if (d.open) {
-      steps.push({ exKey: d.exKey, setKey: d.setKey, open: true, values: null, label: card.label, ...base, rest: 0 });
-      break;
-    }
     const ex = exercises.find((e) => e.key === d.exKey);
     const s = ex?.sets.find((x) => x.key === d.setKey);
+    if (d.open) {
+      // The watch can log this row with his own numbers. Nobody knows them here, so the ticked copy keeps its empty boxes.
+      const onWatch = ex != null && s != null && hasReps(ex.logType ?? 'weight_reps');
+      let after = exercises;
+      let rest = 0;
+      if (onWatch) {
+        clock += 1;
+        const ticked = { ...s, done: true, doneAt: clock };
+        after = exercises.map((e) => (e.key === ex.key ? { ...e, sets: e.sets.map((x) => (x.key === s.key ? ticked : x)) } : e));
+        rest = afterSetCompleted(after, ex.key, s.key, defaultRestSec).restSec ?? 0;
+      }
+      const above = onWatch ? fromAbove(ex, s, openKeys) : null;
+      const from = above && ex ? { setKey: above, ...setWordsForm(ex.logType ?? 'weight_reps', units, ex.loadMode ?? 'one') } : null;
+      steps.push({ exKey: d.exKey, setKey: d.setKey, open: true, values: null, label: card.label, ...base, watch: withRest(base.watch, rest), rest, from });
+      if (!onWatch) break;
+      openKeys.add(s.key);
+      exercises = after;
+      continue;
+    }
     if (!ex || !s) break;
     const out = tickValues(ex.logType ?? 'weight_reps', s, fillFor(ex, s.key));
     if (!out.ok) break;
@@ -93,6 +127,18 @@ export function livePlan(
     steps.push({ exKey: d.exKey, setKey: d.setKey, open: false, values: d.values, label: card.label, ...base, watch: withRest(base.watch, rest), rest });
   }
   return { workout: w.startedAt, steps };
+}
+
+/** The set above whose numbers this empty row takes, while nobody knows them yet (the "typed above" rule of `fillForSet`). PURE. */
+function fromAbove(ex: DraftExercise, s: DraftSet, openKeys: ReadonlySet<string>): string | null {
+  if (s.isWarmup || s.setType === 'drop' || s.weightKg != null || s.reps != null) return null;
+  const at = ex.sets.findIndex((x) => x.key === s.key);
+  for (let k = at - 1; k >= 0; k -= 1) {
+    const a = ex.sets[k];
+    if (a.isWarmup || a.setType === 'drop') continue;
+    return openKeys.has(a.key) ? a.key : null;
+  }
+  return null;
 }
 
 /** The watch lines with the rest after the row filled in. PURE. */

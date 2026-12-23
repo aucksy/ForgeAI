@@ -63,7 +63,9 @@ describe('native wiring (text)', () => {
 
   it('the phone sends the colour additively and opens the watch on request', () => {
     const sync = read('modules/forge-rest/android/src/main/java/com/forgeai/rest/WearSync.kt');
-    expect(sync).toMatch(/"accent" to now\[7\]/);
+    // R-1164: the item of the workout is built in WearWire.workoutItem.
+    expect(sync).toContain('WearWire.workoutItem(true, title, text, done, l, accent, false)');
+    expect(read('modules/forge-rest/android/src/main/java/com/forgeai/rest/WearWire.kt')).toMatch(/"accent" to accent,\s+"saved" to saved,/);
     expect(sync).toMatch(/fun openWatch\(ctx: Context, startedAt: Long\)/);
     expect(sync).toMatch(/RemoteActivityHelper/);
     const mod = read('modules/forge-rest/android/src/main/java/com/forgeai/rest/ForgeRestModule.kt');

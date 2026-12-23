@@ -23,7 +23,8 @@ import expo.modules.kotlin.modules.ModuleDefinition
  *                                    (exKey null = no Done) and its grey hint; called just
  *                                    before show();
  *  - takePendingDone()             — the kept Done tap, once ({ workout, exKey, setKey, endsAt,
- *                                    at, open, label, values } or null);
+ *                                    at, open, label, values, log } or null);
+ *  - peekPendingDone()             — the same map, only looked at: the tap stays kept (R-1164);
  *  - postDoneNote(title, text)     — a quiet note that opens the app (a tap it could not act on);
  *  - doneSettled()                 — the app acted on the Done tap: its broadcast may end.
  * 13 Oct 2026 (the live workout card, Hevy's):
@@ -225,19 +226,13 @@ class ForgeRestModule : Module() {
       val c = ctx ?: return@Function null
       // A cold start by an "open" Done: the tap rides on the launch intent.
       RestCard.captureDoneIntent(c, appContext.currentActivity?.intent)
-      val d = RestCard.takePending(c) ?: return@Function null
-      mapOf(
-        "workout" to d.workout.toDouble(),
-        "exKey" to d.exKey,
-        "setKey" to d.setKey,
-        "endsAt" to d.endsAt.toDouble(),
-        "at" to d.at.toDouble(),
-        "open" to d.open,
-        "label" to d.label,
-        "values" to d.values,
-        // Watch logging (3 Nov 2026): the numbers logged on the watch (JSON), or null.
-        "log" to d.log,
-      )
+      RestCard.takePending(c)?.toMap()
+    }
+
+    // R-1164: the Done that waits, only looked at. It stays for takePendingDone, and the launch intent is not read.
+    Function("peekPendingDone") {
+      val c = ctx ?: return@Function null
+      RestCard.peekPending(c)?.toMap()
     }
 
     Function("doneSettled") {
@@ -253,12 +248,15 @@ class ForgeRestModule : Module() {
 
     Function("showWorkoutCard") { title: String, text: String, image: String?, done: String?, plan: String?, clock: String? ->
       val c = ctx ?: return@Function false
-      WorkoutCard.show(c, title, text, image, done, plan, clock)
+      val shown = WorkoutCard.show(c, title, text, image, done, plan, clock)
+      OfflineTick.forgetTaken(c, plan) // after the lock of WorkoutCard: OfflineTick.run takes the two locks in the other order
+      shown
     }
 
     Function("hideWorkoutCard") { title: String, text: String, image: String?, done: String?, plan: String?, clock: String? ->
       val c = ctx ?: return@Function false
       WorkoutCard.hide(c, title, text, image, done, plan, clock)
+      OfflineTick.forgetTaken(c, plan) // after the lock of WorkoutCard, as in showWorkoutCard
       true
     }
 

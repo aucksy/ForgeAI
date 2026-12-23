@@ -25,6 +25,10 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   What's new draft (in whatsNew.ts as the draft entry 0.87.0, hidden until app.json has that version): "On your watch, the
   rest screen shows your heart rate and the steps of your day." and "Watch: Open MettleUp on your watch, tap Allow to see
   steps. To end a rest, tap the bottom line."
+- R-1164 watch-first-sets (openspec/changes/watch-first-sets; Android phone app and Wear OS watch):
+  "You can now log a new exercise from your watch. Set the weight and reps with the crown, then tap Done. It also works
+  when MettleUp is closed on your phone."
+  (The release task runs these words through the member-words skill before a member reads them.)
 
 ### F438 part A (pick-exercises-by-body-part), on preview/pick-exercises-by-body-part, NOT on main yet
 - F438 A MEMBER APP: the Workout tab asks "Which body parts do you want to train?" (6 picture tiles in the gym's colour,
