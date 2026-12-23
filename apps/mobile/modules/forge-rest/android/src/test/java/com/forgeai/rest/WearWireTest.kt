@@ -129,6 +129,28 @@ class WearWireTest {
     assertNull(WearWire.parseDone(bytes("""{"workout":42,"exKey":"b","setKey":"b2"}"""))!!.log)
   }
 
+  @Test
+  fun theSetKeptAtDoneReadsBackAsTheRowThePhoneNamed() {
+    // watch-and-phone-agree: the row as WorkoutCard sent it, plus the log as the watch adds it (wear LogMath.withLog),
+    // sent up to 4 s after Done, with the Done time in it.
+    val doneAt = 1_760_000_060_000L
+    val row = """{"workout":1760000000000,"exKey":"b","setKey":"b2","open":false,"values":"60|8||","label":"Bench Press, set 2",""" +
+      """"log":{"w":60,"r":8,"rpe":8,"unit":"kg","at":$doneAt}}"""
+    val d = WearWire.parseDone(bytes(row))!!
+    assertEquals(1_760_000_000_000L, d.workout)
+    assertEquals("b", d.exKey)
+    assertEquals("b2", d.setKey)
+    assertEquals("60|8||", d.values)
+    assertEquals("Bench Press, set 2", d.label)
+    assertEquals(0L, d.endsAt)
+    val log = JSONObject(d.log!!)
+    assertEquals(60.0, log.getDouble("w"), 1e-9)
+    assertEquals(8L, log.getLong("r"))
+    assertEquals(8.0, log.getDouble("rpe"), 1e-9)
+    assertEquals("kg", log.getString("unit"))
+    assertEquals(doneAt, log.getLong("at"))
+  }
+
   // ------------------------------------------------------------------ R-674: the watch's Done time
   @Test
   fun theWatchDoneTimeIsKeptForThePhone() {

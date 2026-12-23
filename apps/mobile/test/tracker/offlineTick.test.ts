@@ -146,6 +146,15 @@ describe('the plan the native card is handed (livePlan)', () => {
     expect(bare?.steps).toEqual([expect.objectContaining({ exKey: 'a', setKey: 'p1', open: true, values: null, rest: 0 })]);
   });
 
+  // N3 (watch-and-phone-agree): OfflineTick needs a step AFTER the tapped row, so the last set needs this second step.
+  it('the last set of the workout is placed by the plan', () => {
+    const p = livePlan({ startedAt: START, exercises: [card('a', 'Bench Press', [row('a1', { weightKg: 60, reps: 8 })])] }, hints(), 'metric', 90);
+    expect(p?.steps).toHaveLength(2);
+    expect(p?.steps[0]).toMatchObject({ exKey: 'a', setKey: 'a1', open: false });
+    expect(p?.steps[1].exKey).toBeNull();
+    expect(p?.steps[1].setKey).toBeNull();
+  });
+
   it('no live workout, no plan', () => {
     expect(livePlan({ startedAt: null, exercises: [] }, hints(), 'metric', 90)).toBeNull();
   });
