@@ -69,7 +69,7 @@ His yes to the Preview build gets its own line here, in his words, with date and
   effect (design.md). Use `Screen`, `Card`, `PrimaryButton`, `GhostButton`, `TextLink`. Wait 260 ms before the camera opens,
   as `edit-profile.tsx` does. Test ids: `desk-photo-screen`, `-take`, `-gallery`, `-skip`, `-preview`, `-use`, `-again`, `-try-again`,
   `-without`, `-done`, `-remove`, `-note`.
-- [ ] C5 Open the page after the ask. Test first `test/onboarding/deskPhotoAfterAsk.test.ts`; then `src/shop/deskPhotoOpen.ts` and:
+- [x] C5 Open the page after the ask. Test first `test/onboarding/deskPhotoAfterAsk.test.ts`; then `src/shop/deskPhotoOpen.ts` and:
   - `src/app/find-gym.tsx` and `src/shop/MembershipCard.tsx`, both `askTheDesk`. The line `if (r.ok && !r.linked) askWhenDrawn();` becomes:
     `if (r.ok && !r.linked) { const next = await deskPhotoAfterAsk(r, link.memberId, await adultHere()); if (next) await openDeskPhoto(next, 'ask'); else askWhenDrawn(); }`
   - `src/onboarding/gymFirstApi.ts`: `photoNext` and `takeDeskPhotoNext()`. In `askDesk`, after `comeBack: 'asked'`, the same `await`; `next`
@@ -80,6 +80,9 @@ His yes to the Preview build gets its own line here, in his words, with date and
     "After the welcome" with `openDeskPhoto(next, 'welcome')`. When there was a `next`, `appCheckWaiting` and `joinPathAtStart` open nothing.
   - Cases: the 3 places with `photo` false, true and missing; the welcome; under 18 typed after the ask; a check-in waits; Back before
     the answer; the question about notifications comes one time in each.
+  - Built 24 Dec 2026; proof: `test/onboarding/deskPhotoAfterAsk.test.ts`, 22 cases (18 red before, all green after). The line of the two
+    `askTheDesk` is one tested function, `afterDeskAsk` in `deskPhotoOpen.ts`; the rule "After the welcome" is `deskPhotoAfterWelcome` there.
+    On the welcome the question comes at once, before the photo rule is read, so its moment is the same as before.
 - [x] C6 `src/shop/MembershipCard.tsx`: line and link on the waiting card (test id `gym-desk-ask-photo`), under the card's line and above
   "Refresh", with `deskPhotoLine`; the link pushes `/desk-photo?from=card`, with `&has=1` for `photo: true`. Proof: flow D1. The card
   reads again when the page closes (focus).
@@ -102,7 +105,7 @@ His yes to the Preview build gets its own line here, in his words, with date and
 
 ## D. Tests on phones and pictures
 
-- [ ] D1 `apps/mobile/qa/uat-desk-photo.yaml`, part `u1135` in `run-device-qa.sh`, `qa-device.yml` and `scripts/ci/qa_shards.py`:
+- [x] D1 `apps/mobile/qa/uat-desk-photo.yaml`, part `u1135` in `run-device-qa.sh`, `qa-device.yml` and `scripts/ci/qa_shards.py`:
   `mship=notlisted&desk=sent&deskphoto=on`: ask on the Gym tab -> page -> gallery photo -> preview -> use -> card "Your photo is with your
   request." -> change -> remove -> card "Add your photo". Second run: camera refused; `deskphoto=fail` -> "Try again" -> "Continue without a
   photo". Third run: the ask on the welcome -> "Request sent" -> "Skip for now" -> the app opens with the page on top -> skip -> Workout tab.
@@ -110,13 +113,14 @@ His yes to the Preview build gets its own line here, in his words, with date and
   `uat-lab-1b-desk.yaml`.
   - State 24 Dec 2026: written and wired, not run on a phone yet. Done: from the Gym tab card: gallery, crop page, preview, another
     photo, sent, change, remove, slow, no internet (with and without an earlier photo), camera refused, and 6 states by link; pictures
-    `rel-r1135-*.png`. Waits for C5: "ask -> page" and the third run (the welcome). Then this box is ticked.
-- [ ] D2 `apps/mobile/qa/ios-desk-photo.yaml`, `ios-r1135` in `ios.yml` (TRIAL_NAMES), a flow with the answers of D1: ask -> page -> gallery
+    `rel-r1135-*.png`. With C5 added: "ask -> page opens by itself" (picture 00; also after the new start in step 8) and the third run,
+    the welcome (step 10, pictures 29 to 31). Proof: the flow checks of `scripts/ci` have no finding. The phone run is D3.
+- [x] D2 `apps/mobile/qa/ios-desk-photo.yaml`, `ios-r1135` in `ios.yml` (TRIAL_NAMES), a flow with the answers of D1: ask -> page -> gallery
   (picture added with `simctl addmedia`, as `ios-save-to-gallery.yaml`; before it `simctl privacy booted revoke photos com.mettleup.app`,
   which gives less than "Limited access") -> preview -> use -> card; swipe = skip; camera refused.
   - State 24 Dec 2026: written and wired (trial `ios-r1135`, alone), not run on a phone yet; the same steps as D1, pictures
-    `ios-r1135-*.png`. The flow's own launch also keeps the photos closed (`photos: deny`): Maestro allows everything otherwise. Waits
-    for C5: "ask -> page".
+    `ios-r1135-*.png`. The flow's own launch also keeps the photos closed (`photos: deny`): Maestro allows everything otherwise. With
+    C5 added: "ask -> page opens by itself" (picture 00). Proof: the flow checks of `scripts/ci` have no finding. The phone run is D3.
 - [ ] D3 Try-out round of flows D1 and D2 on `lab/desk-ask-photo`: all faults in one run, target 2 rounds. The log line of 3 test
   pictures says over 30 KB on average: stop and report.
 - [ ] D4 Push `land/desk-ask-photo`, read CI: every row of the impact map. The whole phone set runs.
@@ -185,3 +189,8 @@ His yes to the Preview build gets its own line here, in his words, with date and
 - D2: the crop page of the iPhone is Apple's own ("Move and Scale"); its button "Choose" is known from Apple's picker, not seen in our
   build. The flow takes that step only when the button is there. Pick: read the picture `ios-r1135-03-crop` of the first try-out round (D3).
 - D1: part u1135 is in shard 2 with a guess of 15 minutes. Pick: put the real time in `qa_shards.py` after D3.
+- C5: when she leaves the Gym tab before the desk's answer (up to 15 seconds on a slow network), the page does not open over the page that
+  she is on, for example a workout; the question about notifications comes as before, and the card on the Gym tab offers "Add your photo".
+  Built like this. Pick: keep it. Answer:
+- C5: after an ask on the welcome that has a photo page to open, no other page opens by itself at that start (a WhatsApp check or a join
+  that waits), also when the photo page itself does not open, for example for an age under 18. Pick: keep it, as task C5 says. Answer:

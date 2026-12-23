@@ -2989,8 +2989,8 @@ part_u1131g() {
 }
 
 # R-1135 (desk-ask-photo, task D1): "Add your photo" from the Gym tab card: gallery, crop page, preview, sent, change,
-# remove, a slow network, no internet, the camera refused, and the states a cloud phone cannot reach by itself. One new
-# phone; every answer of the desk is made up, so no photo leaves the phone. The two SAMPLE pictures go into the gallery
+# remove, a slow network, no internet, the camera refused, and the states a cloud phone cannot reach by itself; and the page
+# that opens by itself after the ask, on the Gym tab and after the welcome. Two new phones; every answer of the desk is made up, so no photo leaves the phone. The two SAMPLE pictures go into the gallery
 # first. The app's line "[desk-photo] 320x320, <n> bytes" (the size of our copy) goes into the timeline (task D3).
 # Runs alone with only=u1135. Pictures rel-r1135-*.png.
 part_u1135() {

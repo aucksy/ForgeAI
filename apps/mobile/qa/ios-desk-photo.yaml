@@ -1,15 +1,16 @@
-# iPhone only. R-1135 (desk-ask-photo, task D2): "Add your photo", from the Gym tab card. Run by ios.yml, name ios-r1135
+# iPhone only. R-1135 (desk-ask-photo, task D2): "Add your photo", after the ask and from the Gym tab card. Run by ios.yml, name ios-r1135
 # (alone: its test build has the 'memberPlan' stand-in, which the made-up answers need), with a fresh online test gym
 # (CODE, TGYM) and two sample pictures in the iPhone's photos. Pictures ios-r1135-*.png.
 #  1. The join of a number on no list, copied from ios-gym-tab-join.yaml (its pictures are there).
-#  2. The Gym tab card: no photo line before "Ask the desk to add me"; after it "Add a photo of your face ...".
+#  2. The Gym tab card: no photo line before "Ask the desk to add me"; after it the page opens by itself; "Skip for now";
+#     then the card says "Add a photo of your face ...".
 #  3. The page; the swipe from the left edge = skip; a photo from the gallery, another one, "Use this photo", "Your photo is added",
 #     and the card says "Your photo is with your request."
 #  4. "Change photo": the question "Remove your photo?", keep, then remove; the card says "Add your photo" again.
 #  5. A slow network: "Sending...". 6. No internet with a photo already there: "Keep my photo"; a remove that fails.
 #  7. No internet with no photo yet: "Continue without a photo". 8. The camera is refused.
 #  9. The states that a cloud phone cannot reach by itself, one picture each (a link that only test builds answer).
-# NOT HERE until task C5 is built: the page that opens by itself after the ask, and the ask at the end of the welcome.
+# The ask at the end of the welcome is in the Android flow only (uat-desk-photo.yaml, step 10); the code is shared.
 # Every answer of the desk is made up (mship=notlisted, desk=sent, deskphoto=on|slow|fail): no photo leaves the phone.
 # No `env:` default here (trap 22).
 appId: com.mettleup.app
@@ -259,7 +260,29 @@ appId: com.mettleup.app
       FIND: "membership-ask-desk"
 - tapOn:
     id: "membership-ask-desk"
-# The request may bring the iPhone's own question about notifications.
+# Task C5: the page opens by itself, right after the request is sent.
+# in-view: the page fills the screen as it opens
+- extendedWaitUntil:
+    visible:
+      id: "desk-photo-screen"
+    timeout: 20000
+# in-view: the heading at the top of the page
+- extendedWaitUntil:
+    visible: "^Help the desk know it is you$"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your request is with the ${TGYM} desk[.]$"
+- takeScreenshot: ios-r1135-00-opens-by-itself
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "desk-photo-skip"
+- extendedWaitUntil:
+    notVisible:
+      id: "desk-photo-screen"
+    timeout: 15000
+# The closed page may bring the iPhone's own question about notifications.
 - extendedWaitUntil:
     visible: "(?i).*would like to send you notifications.*"
     timeout: 8000

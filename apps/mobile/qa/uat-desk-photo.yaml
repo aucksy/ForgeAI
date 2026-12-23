@@ -1,14 +1,16 @@
-# R-1135 (desk-ask-photo, task D1): "Add your photo", from the Gym tab card. Run by part u1135 (run-device-qa.sh) with the
+# R-1135 (desk-ask-photo, task D1): "Add your photo", after the ask and from the Gym tab card. Run by part u1135 (run-device-qa.sh) with the
 # run's shop gym (TCODE / TGYM) and two sample pictures in the gallery. Pictures rel-r1135-*.png.
 #  1. The join of a number on no list, copied from uat-gym-tab-join.yaml (its pictures are there).
-#  2. The Gym tab card: no photo line before "Ask the desk to add me"; after it "Add a photo of your face ...".
+#  2. The Gym tab card: no photo line before "Ask the desk to add me"; after it the page opens by itself; "Skip for now";
+#     then the card says "Add a photo of your face ...".
 #  3. The page; Android's Back = skip; a photo from the gallery, another one, "Use this photo", "Your photo is added",
 #     and the card says "Your photo is with your request."
 #  4. "Change photo": the question "Remove your photo?", keep, then remove; the card says "Add your photo" again.
 #  5. A slow network: "Sending...". 6. No internet with a photo already there: "Keep my photo"; a remove that fails.
 #  7. No internet with no photo yet: "Continue without a photo". 8. The camera is refused.
 #  9. The states that a cloud phone cannot reach by itself, one picture each (a link that only test builds answer).
-# NOT HERE until task C5 is built: the page that opens by itself after the ask, and the ask at the end of the welcome.
+# 10. A new member asks on the welcome: Android's question about notifications comes there, as before; "Skip for now"; the
+#     app opens with the page on top; "Skip for now" shows the Workout tab, and no second question comes.
 # Every answer of the desk is made up (mship=notlisted, desk=sent, deskphoto=on|slow|fail): no photo leaves the phone.
 # No `env:` default here (trap 22).
 appId: com.mettleup.app
@@ -220,6 +222,28 @@ appId: com.mettleup.app
       FIND: "membership-ask-desk"
 - tapOn:
     id: "membership-ask-desk"
+# Task C5: the page opens by itself, right after the request is sent.
+# in-view: the page fills the screen as it opens
+- extendedWaitUntil:
+    visible:
+      id: "desk-photo-screen"
+    timeout: 20000
+# in-view: the heading at the top of the page
+- extendedWaitUntil:
+    visible: "^Help the desk know it is you$"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your request is with the ${TGYM} desk[.]$"
+- takeScreenshot: rel-r1135-00-opens-by-itself
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "desk-photo-skip"
+- extendedWaitUntil:
+    notVisible:
+      id: "desk-photo-screen"
+    timeout: 15000
 - runFlow:
     file: sub-see-id.yaml
     env:
@@ -751,12 +775,7 @@ appId: com.mettleup.app
       FIND: "membership-ask-desk"
 - tapOn:
     id: "membership-ask-desk"
-- runFlow:
-    file: sub-see-id.yaml
-    env:
-      FIND: "gym-desk-ask-photo"
-- tapOn:
-    id: "gym-desk-ask-photo"
+# Task C5: the page opens by itself, right after the request is sent (a new start of the app = a new made-up request).
 # in-view: the page fills the screen as it opens
 - extendedWaitUntil:
     visible:
@@ -887,3 +906,131 @@ appId: com.mettleup.app
     visible: "^My gym$"
     timeout: 30000
 - openLink: "mettleup://qa-plan?mship=off&desk=off"
+# ================================================================ 10. The ask on the welcome (copied from uat-lab-1b-desk.yaml)
+# A new phone again, and Android may still ask about notifications.
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+      notifications: unset
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week|Sign in to join.*"
+    timeout: 60000
+# in-view: the button at the top of the first screen, waited for right above
+- tapOn:
+    text: "^Skip$"
+    optional: true
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma"
+- openLink: "mettleup://qa-plan?find=none&findGym=QA&findCode=${TCODE}&desk=sent&deskphoto=on"
+- openLink: "mettleup://j/${TCODE}"
+# in-view: the top of SignFirst as the gym's preview arrives
+- extendedWaitUntil:
+    visible: "^Sign in to join ${TGYM}$"
+    timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "I.m 18 or older.*"
+- tapOn: "I.m 18 or older.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Continue with Google$"
+- tapOn: "^Continue with Google$"
+# in-view: the join screen opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 60000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-phone"
+- tapOn:
+    id: "join-quiet-phone"
+- eraseText: 20
+# in-view: the same box, tapped right above
+- tapOn:
+    id: "join-quiet-phone"
+- eraseText: 20
+- inputText: "9876501131"
+- hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- tapOn:
+    id: "join-quiet-go"
+# in-view: the answer card replaces the join screen at its top
+- extendedWaitUntil:
+    visible: "^Your number is not on the list$"
+    timeout: 20000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-ask-desk"
+- tapOn:
+    id: "verify-membership-ask-desk"
+# in-view: Android's question is a dialog over the app
+- extendedWaitUntil:
+    visible: ".*send you notifications.*"
+    timeout: 20000
+# in-view: a button of the question in front
+- tapOn:
+    id: "com.android.permissioncontroller:id/permission_allow_button"
+# in-view: the asked view replaces the card at its top
+- extendedWaitUntil:
+    visible:
+      id: "verify-membership-asked"
+    timeout: 20000
+# in-view: the title of the asked view, at its top
+- assertVisible: "^Request sent to ${TGYM}$"
+# NEGATIVE: on the welcome the photo page waits until the app shows.
+- assertNotVisible:
+    id: "desk-photo-screen"
+- takeScreenshot: rel-r1135-29-welcome-request-sent
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-skip"
+- tapOn:
+    id: "verify-membership-skip"
+# The app opens, with the page on top.
+# in-view: the page fills the screen as it opens
+- extendedWaitUntil:
+    visible:
+      id: "desk-photo-screen"
+    timeout: 45000
+# in-view: the heading at the top of the page
+- extendedWaitUntil:
+    visible: "^Help the desk know it is you$"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your request is with the ${TGYM} desk[.]$"
+- takeScreenshot: rel-r1135-30-welcome-page
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "desk-photo-skip"
+- extendedWaitUntil:
+    notVisible:
+      id: "desk-photo-screen"
+    timeout: 15000
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 30000
+# The page below is the Workout tab: no tab was tapped.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "workout-new-routine"
+# NEGATIVE: Android asked one time, on the welcome.
+- assertNotVisible: ".*send you notifications.*"
+- takeScreenshot: rel-r1135-31-welcome-workout-tab
+- openLink: "mettleup://qa-plan?find=off&desk=off"
