@@ -756,6 +756,8 @@ export function LatestAlertsCard() {
       onUndo={() => {
         setNotSaved(false);
         inboxDo.undo(undo.id, failed);
+        // After Undo no other line moves up under the finger, so the X may be tapped again at once.
+        lastX.current = 0;
         setUndo(null);
       }}
     />
