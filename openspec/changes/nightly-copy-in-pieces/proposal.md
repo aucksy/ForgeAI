@@ -11,7 +11,7 @@ is cut after 8 seconds. When all gyms together are too big for 8 seconds, **no g
 | Room | about 9 MB is safe: 70 to 150 more members with a photo | up to 96 MB, about 20 times the copy of now (a cloud test with 100 MB says the exact number) |
 | One very big gym | can stop the copy of all gyms | only makes more pieces |
 | HQ warns you | at 60% and 80% of the time | at 60% and 80% of the time and of the pieces, and when a night had to use the old way |
-| Bringing a copy back | works | the same way, the same file |
+| Bringing a copy back | works | the same way; a big copy too (before, 105 MB needed twice the memory of our server) |
 
 **Cost:** nothing. **Questions for you:** none. It needs your yes for one database change (0188) and one HQ deploy.
 

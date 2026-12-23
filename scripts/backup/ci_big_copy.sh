@@ -3,8 +3,8 @@
 # Made-up rows: 1,500 photos of 60 kB as text and 200,000 small rows. Proves, and prints:
 #   1. the make call ends under its 55 s, and the memory of its own (RssAnon, read from outside every 0.05 s) grows less than 64 MB;
 #   2. every piece answers under 2 s through the Data API;
-#   3. the joined copy is restored by the unchanged scripts/backup/restore.mjs; the memory the restore needs is printed,
-#      because a restore on a small server is the next limit.
+#   3. the joined copy is restored by scripts/backup/restore.mjs with less than 128 MB of the database's own memory (as one
+#      value it needed 1,114 MB: run 51415576417), so a small server can take it.
 # LAST step of the "database" job: it wipes the throw-away database.
 set -euo pipefail
 DB_URL="${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
@@ -76,5 +76,8 @@ RESTORER=$!
 watch_memory restore188 "$WORK/restore.mem"
 wait "$RESTORER"
 [ "$(sum)" = "$before" ] || { echo "RESULT FAIL: the restored rows differ"; exit 1; }
-echo "restore: $(( $(date +%s) - t0 ))s, memory of its own at most $(( $(peak "$WORK/restore.mem") / 1024 )) MB for a copy of $(( $(wc -c < "$WORK/copy.json") / 1048576 )) MB"
+need=$(( $(peak "$WORK/restore.mem") / 1024 ))
+[ "$(wc -l < "$WORK/restore.mem")" -ge 40 ] || { echo "RESULT FAIL: too few memory readings of the restore"; exit 1; }
+[ "$need" -lt 128 ] || { echo "RESULT FAIL: the restore needs $need MB of memory (limit 128)"; exit 1; }
+echo "restore: $(( $(date +%s) - t0 ))s, memory of its own at most $need MB for a copy of $(( $(wc -c < "$WORK/copy.json") / 1048576 )) MB"
 echo "RESULT PASS: a copy of $(( $(wc -c < "$WORK/copy.json") / 1048576 )) MB in $PIECES pieces; make ${MAKE_SECS}s and $grown MB of memory; slowest piece ${PIECE_MAX}s"

@@ -4,9 +4,10 @@
 //   node scripts/backup/restore.mjs part-0 [part-1 ...] -o restore.sql
 //   psql "<STAGING connection string>" -v ON_ERROR_STOP=1 -f restore.sql
 //
-// The SQL never reads anything from this script's own understanding of the rows: the copy goes into the
-// database as ONE jsonb value, byte for byte, and the database splits it (so no number, date or text is
-// changed by a JavaScript round trip). Then, in ONE transaction:
+// The rows go into the database byte for byte, as they stand in the copy: this script only finds where a row starts
+// and ends, it never writes a value itself (so no number, date or text is changed by a JavaScript round trip).
+// R-1229: they go in batches of about 4 MB (BATCH). As one value, a copy of 105 MB needed 1,114 MB of the database's
+// memory (cloud test, 24 Dec 2026), and the live server has 0.5 GB. All of it is ONE transaction:
 //   - foreign keys and triggers are paused for this session only (session_replication_role = replica, the
 //     way Supabase's own restore guide does it), so tables can go in any order and the append-only audit
 //     log accepts its old rows;
@@ -60,43 +61,120 @@ export function summary(snap) {
   ].join('\n');
 }
 
-/** The restore SQL. `text` is the copy exactly as stored. PURE (given the tag). */
-export function restoreSql(text, tag = quoteTag(text)) {
+// ------------------------------------------------------------------ where each value of the copy starts and ends
+const WHITE = /[\s]/;
+const white = (text, i) => {
+  while (WHITE.test(text[i])) i += 1;
+  return i;
+};
+/** The place after the text value whose opening quote is at i. */
+function afterText(text, i) {
+  for (let k = i + 1; ; k += 1) {
+    k = text.indexOf('"', k);
+    if (k < 0) throw new Error('The copy ends inside a text.');
+    let slashes = 0;
+    while (text[k - 1 - slashes] === '\\') slashes += 1;
+    if (slashes % 2 === 0) return k + 1;
+  }
+}
+/** The place after the JSON value that starts at i. */
+function afterValue(text, i) {
+  if (text[i] === '"') return afterText(text, i);
+  if (text[i] !== '{' && text[i] !== '[') {
+    while (i < text.length && !/[\s,\]}]/.test(text[i])) i += 1;
+    return i;
+  }
+  let depth = 0;
+  for (let k = i; k < text.length; k += 1) {
+    const c = text.charCodeAt(k);
+    if (c === 34) k = afterText(text, k) - 1; // "
+    else if (c === 123 || c === 91) depth += 1; // { [
+    else if (c === 125 || c === 93) { // } ]
+      depth -= 1;
+      if (depth === 0) return k + 1;
+    }
+  }
+  throw new Error('The copy ends inside a value.');
+}
+/** The members of the object (or the items of the list) that starts at i: { key, start, end } each. PURE. */
+export function* membersOf(text, i) {
+  const list = text[i] === '[';
+  let k = white(text, i + 1);
+  while (text[k] !== '}' && text[k] !== ']') {
+    let key = null;
+    if (!list) {
+      const end = afterText(text, k);
+      key = JSON.parse(text.slice(k, end));
+      k = white(text, white(text, end) + 1); // past the colon
+    }
+    const end = afterValue(text, k);
+    yield { key, start: k, end };
+    k = white(text, end);
+    if (text[k] === ',') k = white(text, k + 1);
+  }
+}
+
+/** Rows of one table go in together until they hold this many characters. One bigger row goes alone. */
+export const BATCH = 4 * 1024 * 1024;
+
+/** The list that starts at i, cut into lists of at most `size` characters, never inside a row. PURE. */
+export function* batchesOf(text, i, size = BATCH) {
+  let from = -1;
+  let to = -1;
+  for (const { start, end } of membersOf(text, i)) {
+    if (from >= 0 && end - from > size) {
+      yield `[${text.slice(from, to)}]`;
+      from = -1;
+    }
+    if (from < 0) from = start;
+    to = end;
+  }
+  if (from >= 0) yield `[${text.slice(from, to)}]`;
+}
+
+/**
+ * The restore SQL. `text` is the copy exactly as stored. Plain SQL only, no psql command: without its two lines `begin;`
+ * and `commit;` it also runs from one `do` block in the SQL editor (docs/BACKUP-RESTORE.md, step 4). PURE (given the tag).
+ */
+export function restoreSql(text, tag = quoteTag(text), size = BATCH) {
+  const top = new Map([...membersOf(text, white(text, 0))].map((m) => [m.key, m]));
+  const small = [...top.values()].filter((m) => !['tables', 'authUsers', 'authIdentities'].includes(m.key));
+  const head = `{${small.map((m) => `${JSON.stringify(m.key)}:${text.slice(m.start, m.end)}`).join(',')}}`;
+  const name = (v) => `'${v.replace(/'/g, "''")}'`;
+  // One table: it must exist here and be empty, then its batches, then its counters.
+  const table = (schema, t, start) => [
+    `do $$ begin perform pg_temp.mu_open(${name(schema)}, ${name(t)}); end $$;`,
+    ...[...(start === undefined ? [] : batchesOf(text, start, size))].map((rows) => `insert into mu_done select ${name(schema)}, ${name(t)}, pg_temp.mu_put(${name(schema)}, ${name(t)}, ${tag}${rows}${tag}::jsonb);`),
+    `do $$ begin perform pg_temp.mu_close(${name(schema)}, ${name(t)}); end $$;`,
+  ].join('\n');
+  const listLength = (key) => (top.has(key) && text[top.get(key).start] === '[' ? [...membersOf(text, top.get(key).start)].length : 0);
+  const auth = (key) => (top.has(key) && text[top.get(key).start] === '[' ? top.get(key).start : undefined);
+  const tables = [...membersOf(text, top.get('tables').start)];
   return `-- MettleUp backup restore (scripts/backup/restore.mjs). Run on an EMPTY database with every migration applied:
 --   psql "<connection string>" -v ON_ERROR_STOP=1 -f <this file>
 -- One transaction: it either restores everything and every count matches, or keeps nothing.
 begin;
 set local session_replication_role = replica;
 
+-- The copy without its rows: format, time, counts, and which columns came as base64.
 create temp table mu_copy(j jsonb) on commit drop;
-insert into mu_copy values (${tag}${text}${tag}::jsonb);
+insert into mu_copy values (${tag}${head}${tag}::jsonb);
+create temp table mu_done(sch text, tab text, n int) on commit drop;
 
--- Put one table's rows back. The table must exist here and be empty. -> rows written.
-create or replace function pg_temp.mu_put(p_schema text, p_table text, p_rows jsonb) returns int
+do $$ begin
+  if (select j->>'format' from mu_copy) not in (${FORMATS.map((f) => `'${f}'`).join(', ')}) then raise exception 'RESTORE: not a MettleUp backup copy'; end if;
+end $$;
+
+-- The table must exist here and be empty.
+create or replace function pg_temp.mu_open(p_schema text, p_table text) returns void
   language plpgsql as $$
-declare cols text; n int; has boolean; c record; seq text;
+declare has boolean;
 begin
-  select string_agg(quote_ident(column_name), ', ' order by ordinal_position) into cols
-    from information_schema.columns
-   where table_schema = p_schema and table_name = p_table and is_generated = 'NEVER';
-  if cols is null then raise exception 'RESTORE: table %.% is not on this database (apply every migration first)', p_schema, p_table; end if;
+  if not exists (select 1 from information_schema.columns where table_schema = p_schema and table_name = p_table and is_generated = 'NEVER') then
+    raise exception 'RESTORE: table %.% is not on this database (apply every migration first)', p_schema, p_table;
+  end if;
   execute format('select exists (select 1 from %I.%I)', p_schema, p_table) into has;
   if has then raise exception 'RESTORE: %.% already has rows; restore only into an empty database', p_schema, p_table; end if;
-  if p_rows is null or jsonb_array_length(p_rows) = 0 then return 0; end if;
-  execute format('insert into %I.%I (%s) overriding system value select %s from jsonb_populate_recordset(null::%I.%I, $1)',
-                 p_schema, p_table, cols, cols, p_schema, p_table) using p_rows;
-  get diagnostics n = row_count;
-  -- Counters past the restored rows, so the next new row does not collide.
-  for c in select column_name from information_schema.columns
-            where table_schema = p_schema and table_name = p_table
-              and (is_identity = 'YES' or column_default like 'nextval(%') loop
-    seq := pg_get_serial_sequence(format('%I.%I', p_schema, p_table), c.column_name);
-    if seq is not null then
-      execute format('select setval(%L, coalesce(max(%I)::bigint, 1), max(%I) is not null) from %I.%I',
-                     seq, c.column_name, c.column_name, p_schema, p_table);
-    end if;
-  end loop;
-  return n;
 end $$;
 
 -- R-844: bytea columns came as base64 (copy format 2, listed in "b64"): back to the bytes' own text form.
@@ -113,42 +191,72 @@ begin
   return out;
 end $$;
 
-do $$
-declare
-  s jsonb;
-  t text;
-  n int;
-  bad text := '';
-  total bigint := 0;
-  col text;
+-- Put one batch of one table's rows back. -> rows written.
+create or replace function pg_temp.mu_put(p_schema text, p_table text, p_rows jsonb) returns int
+  language plpgsql as $$
+declare cols text; n int;
 begin
-  select j into s from mu_copy;
-  if s->>'format' not in (${FORMATS.map((f) => `'${f}'`).join(', ')}) then raise exception 'RESTORE: not a MettleUp backup copy'; end if;
+  select string_agg(quote_ident(column_name), ', ' order by ordinal_position) into cols
+    from information_schema.columns
+   where table_schema = p_schema and table_name = p_table and is_generated = 'NEVER';
+  execute format('insert into %I.%I (%s) overriding system value select %s from jsonb_populate_recordset(null::%I.%I, $1)',
+                 p_schema, p_table, cols, cols, p_schema, p_table)
+    using case when p_schema = 'public' then pg_temp.mu_unpack(p_rows, (select j->'b64'->p_table from mu_copy)) else p_rows end;
+  get diagnostics n = row_count;
+  return n;
+end $$;
 
-  -- 1. Sign-in accounts. Password hashes and one-time tokens were never copied: blank them the way the
-  --    sign-in service expects (an empty text, not null), so the account loads; email-and-password accounts
-  --    then need "Forgot password".
-  n := pg_temp.mu_put('auth', 'users', s->'authUsers');
-  if n <> jsonb_array_length(coalesce(s->'authUsers', '[]')) then bad := bad || ' auth.users'; end if;
+-- Counters past the restored rows, so the next new row does not collide.
+create or replace function pg_temp.mu_close(p_schema text, p_table text) returns void
+  language plpgsql as $$
+declare c record; seq text;
+begin
+  if not exists (select 1 from mu_done d where d.sch = p_schema and d.tab = p_table) then return; end if;
+  for c in select column_name from information_schema.columns
+            where table_schema = p_schema and table_name = p_table
+              and (is_identity = 'YES' or column_default like 'nextval(%') loop
+    seq := pg_get_serial_sequence(format('%I.%I', p_schema, p_table), c.column_name);
+    if seq is not null then
+      execute format('select setval(%L, coalesce(max(%I)::bigint, 1), max(%I) is not null) from %I.%I',
+                     seq, c.column_name, c.column_name, p_schema, p_table);
+    end if;
+  end loop;
+end $$;
+
+-- 1. Sign-in accounts. Password hashes and one-time tokens were never copied: blank them the way the
+--    sign-in service expects (an empty text, not null), so the account loads; email-and-password accounts
+--    then need "Forgot password".
+${table('auth', 'users', auth('authUsers'))}
+do $$
+declare col text;
+begin
   foreach col in array array['encrypted_password', 'confirmation_token', 'recovery_token', 'email_change_token_new',
       'email_change_token_current', 'reauthentication_token', 'phone_change_token', 'email_change', 'phone_change'] loop
     if exists (select 1 from information_schema.columns where table_schema = 'auth' and table_name = 'users' and column_name = col) then
       execute format('update auth.users set %I = '''' where %I is null', col, col);
     end if;
   end loop;
-  n := pg_temp.mu_put('auth', 'identities', s->'authIdentities');
-  if n <> jsonb_array_length(coalesce(s->'authIdentities', '[]')) then bad := bad || ' auth.identities'; end if;
+end $$;
+${table('auth', 'identities', auth('authIdentities'))}
 
-  -- 2. Every public table in the copy, each count checked against the copy's own count.
-  for t in select k from jsonb_object_keys(s->'tables') k order by k loop
-    n := pg_temp.mu_put('public', t, pg_temp.mu_unpack(s->'tables'->t, s->'b64'->t));
-    total := total + n;
-    if n <> (s->'counts'->>t)::int then bad := bad || format(' %s: %s of %s', t, n, s->'counts'->>t); end if;
-  end loop;
+-- 2. Every public table in the copy.
+${tables.map((t) => table('public', t.key, t.start)).join('\n')}
 
-  if bad <> '' then raise exception 'RESTORE FAILED, nothing kept:%', bad; end if;
-  raise notice 'RESTORE OK: % tables, % rows, % sign-in accounts (copy taken %)',
-    (select count(*) from jsonb_object_keys(s->'tables')), total, jsonb_array_length(coalesce(s->'authUsers', '[]')), s->>'takenAt';
+-- 3. Each count checked against the copy's own count, or nothing is kept.
+do $$
+declare s jsonb; bad text; total bigint;
+begin
+  select j into s from mu_copy;
+  select string_agg(format(' %s: %s of %s', w.tab, w.got, w.want), '' order by w.tab) into bad from (
+    select 'auth.users' as tab, (select coalesce(sum(n), 0) from mu_done where sch = 'auth' and tab = 'users') as got, ${listLength('authUsers')}::bigint as want
+    union all
+    select 'auth.identities', (select coalesce(sum(n), 0) from mu_done where sch = 'auth' and tab = 'identities'), ${listLength('authIdentities')}
+    union all
+    select c.key, (select coalesce(sum(d.n), 0) from mu_done d where d.sch = 'public' and d.tab = c.key), c.value::bigint from jsonb_each_text(s->'counts') c
+  ) w where w.got <> w.want;
+  if bad is not null then raise exception 'RESTORE FAILED, nothing kept:%', bad; end if;
+  select coalesce(sum(n), 0) into total from mu_done where sch = 'public';
+  raise notice 'RESTORE OK: % tables, % rows, % sign-in accounts (copy taken %)', ${tables.length}, total, ${listLength('authUsers')}, s->>'takenAt';
 end $$;
 
 commit;

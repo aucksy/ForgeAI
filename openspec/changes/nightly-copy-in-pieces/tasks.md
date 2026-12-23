@@ -4,11 +4,12 @@ Commit subjects: `R-1229 F560: <what>`. Tests first; write the red line under th
 
 - [ ] 1.1 `supabase/migrations/0188_backup_in_pieces.sql`, `supabase/tests/0188_backup_in_pieces.sql`: design A and D. Proof: the "database" job, RESULT PASS; red first without the migration.
 - [ ] 1.2 `scripts/backup/ci_drill.sh`: the second round trip with the pieces through the Data API. Proof: "RESULT PASS" two times in the job's log.
-- [ ] 1.3 `scripts/backup/ci_moment.sh`, `scripts/backup/ci_big_copy.sh`, `.github/workflows/ci.yml` (database job): design D. Proof: "RESULT PASS" of both, with times and memory in the log; `MAX_PIECES` set from it.
+- [ ] 1.3 `scripts/backup/ci_moment.sh`, `scripts/backup/ci_big_copy.sh`, `.github/workflows/ci.yml` (database job): design D. Proof: "RESULT PASS" of both, with times and memory in the log; `MAX_PIECES` set from it (stays 16, because of 1.8).
 - [x] 1.4 `deploy/hq/backup.js`, `deploy/hq/backup.test.mjs`: design B. Proof: `node --test deploy/hq/backup.test.mjs`, red first.
 - [x] 1.5 `deploy/hq/backupWatch.js`, `deploy/hq/backupWatch.test.mjs`, `apps/hq/public/logic.js`, `apps/hq/test/logic.test.mjs`: design C. Proof: the two test files.
 - [x] 1.6 `docs/BACKUP-RESTORE.md`, `docs/changes/R-1229.json`, `docs/system-map/features.json`, `docs/legal/data-flows.json` if it names the copy. `apps/dashboard/src/crm/logic/whatsNew.ts`: none, owners and members see nothing new. Proof: card check, system map test.
 - [x] 1.7 A fresh code review; its finds answered in `review.md`.
+- [ ] 1.8 `scripts/backup/restore.mjs`, `scripts/backup/restore.test.mjs`, `docs/BACKUP-RESTORE.md`: the restore in batches (design D). Proof: `node --test scripts/backup/restore.test.mjs`; both rounds of `ci_drill.sh`; the restore line of `ci_big_copy.sh` under 128 MB; a fresh review.
 
 ## Live (after his yes, one step in each call; not between 21:00 and 22:30 UTC)
 

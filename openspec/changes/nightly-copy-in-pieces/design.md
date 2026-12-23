@@ -61,10 +61,12 @@ Every function below: `security definer`, `set search_path = public`, `create or
 
 - `supabase/tests/0188_backup_in_pieces.sql` (ends in an error, keeps nothing): with `p_size` 2,000 the pieces joined and cast to jsonb equal `_hq_backup_build()` of the same transaction, table by table as sorted rows; more than 1 piece; a table longer than one piece is split between two rows; a row longer than
   `p_size` stays whole; quotes, Hindi, line breaks and backslashes in a name survive; empty tables are there; `sizes` equal the real lengths; `hq_stage` is not in `tables`; `_hq_backup_pieces` is `provolatile = 's'`; make, ready, piece and clear refuse without the HQ key and for anon and authenticated; NO_ROOM with a made-up last copy; clear empties; the job is there once.
-- `scripts/backup/ci_drill.sh`: the round trip runs a second time with the pieces: make and fetch through CI's own Data API with `Accept: text/plain` (proves the raw answer), join, restore with the unchanged restore.mjs, same fingerprint.
+- `scripts/backup/ci_drill.sh`: the round trip runs a second time with the pieces: make and fetch through CI's own Data API with `Accept: text/plain` (proves the raw answer), join, restore, same fingerprint. The round of the old way restores from one `do` block, the guide's way without psql.
 - `scripts/backup/ci_moment.sh` (new): session 1 locks a table that comes late in the alphabet; session 2 starts the make and waits on it; session 3 adds a row to an early and to a late table; session 1 lets go; neither row is in the pieces.
-- `scripts/backup/ci_big_copy.sh` (new): made-up photos and small rows, over 100 MB (more than 16 pieces). `RssAnon` of the backend is read from outside each 0.05 seconds during the make; its peak growth stays under 64 MB. Each piece answers under 2 seconds. Then the joined copy is restored and the peak of that backend is printed.
-  If the restore needs more than the 0.5 GB of the live server, `MAX_PIECES` becomes the largest size that fits, and the owner summary says that number.
+- `scripts/backup/ci_big_copy.sh` (new): made-up photos and small rows, over 100 MB (more than 16 pieces). `RssAnon` of the backend is read from outside each 0.05 seconds during the make; its peak growth stays under 64 MB. Each piece answers under 2 seconds. Then the joined copy is restored; the peak of that backend stays under 128 MB.
+- `scripts/backup/restore.mjs` (changed on 24 Dec 2026 after the first big test: 1,114 MB for a copy of 105 MB, and the live server has 0.5 GB). It cuts the rows out of the copy as they stand, never
+  writes a value itself, and gives them to the database in batches of about 4 MB, all in one transaction; the counts are checked at the end, as before. So `MAX_PIECES` stays 16. Plain SQL only: the guide's
+  way without psql runs the file from one `do` block. Tests: `scripts/backup/restore.test.mjs` with odd numbers, quotes, brackets, slashes, Hindi and a row bigger than a batch.
 - `deploy/hq/backup.test.mjs`: one test for each line of B, with fakes that answer by function name and a store that refuses to write a key twice.
 
 ## Who sees what
