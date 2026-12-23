@@ -9,7 +9,7 @@ Read design.md first. `gymFirstApi.ts` gets only the reader of 1.3 and the test 
 - [x] 1.3 `src/onboarding/components/VerifyTapButton.tsx` (new), `joinAsksWhatsApp` in `gymFirstApi.ts`: design D1.
 - [x] 1.4 `src/onboarding/components/JoinQuiet.tsx`: the shared button, prop `here`, busy first, the places of the errors (D1, D4).
 - [x] 1.5 `src/onboarding/components/WelcomeScreen.tsx`: shown step, `here`, the scroll effect (D2, D3). Proof: test `verifyTapPages.test.ts` case (e) and the pictures of `qa/uat-verify-tap-answers.yaml`.
-- [ ] 1.6 `src/shop/InviteScreen.tsx` (`progress` and `shownProgress`), `src/shop/VerifyMembership.tsx`: D2, D1. Proof: test `verifyTapPages.test.ts` case (a) and `onboardingNight.test.ts` 200.
+- [x] 1.6 `src/shop/InviteScreen.tsx` (`progress` and `shownProgress`), `src/shop/VerifyMembership.tsx`: D2, D1. Proof: test `verifyTapPages.test.ts` case (a) and `onboardingNight.test.ts` 200.
 - [ ] 1.7 `src/app/find-gym.tsx`, `src/onboarding/components/WelcomePhone.tsx`, `src/components/settings/PhoneBackup.tsx`: the form shows while `form || here`, the card while `waiting && !here`, the button is busy while `busy || here` (D1, D2, D4). Proof: test `verifyTapPages.test.ts` case (a) and its case for the number box.
 - [ ] 1.8 Tests that read the old source text and must follow in the same commit: `test/onboarding/r917FreshEyes.test.ts` 96-102, `onboardingNight.test.ts` 200, `oneTermsBox.test.ts` 62, `waCheckPhase.test.ts` 92 and 151. Never weaken a check: the same promise on the new text. Run one at a time: verifyTapAnswers, waCheckPhase, joinQuiet, keptProof, r1059JoinVerified, and these four.
 
@@ -50,7 +50,9 @@ Pages, one line each (what is done, what is left):
 - WelcomeScreen (1.5): done, with the two checks of 1.8 that read its text (`r917FreshEyes`, and `r917Build`).
 - WelcomePhone (1.7, its part): done, with `oneTermsBox` and `r998Returning` of 1.8. The iPhone link to a backup file stays
   with the form for the moment that WhatsApp opens (else the page gets shorter under her finger).
-- Left, in this order: InviteScreen (1.6; repairs a, d), find-gym, PhoneBackup (1.7), then the clean-up (`useWaCheckPhase`,
+- InviteScreen (1.6, its part): done. `shownProgress` only chooses between the join page and the verify page; a switch and a
+  member who is in the gym already stay on the verify page, which holds its own form.
+- Left, in this order: repairs a and d (InviteScreen), find-gym, PhoneBackup (1.7), then the clean-up (`useWaCheckPhase`,
   repair b, the rest of 1.8, JUDGE=1, 2.7). One pattern on every page: `const wait = busy || here;`, on the number box
   `editable={!wait}` and `if (wait) return;` first in its `onChangeText`, `opensWhatsApp={opens || here}`; a page with a check
   of its own also `formShown` and the card with `&& !here` (`formOrCard` in `verifyTapPages.test.ts` proves both).

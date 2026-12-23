@@ -285,6 +285,25 @@ describe('VerifyMembership: the form stays until the app has left', () => {
   });
 });
 
+describe('InviteScreen: the join page stays until the app has left', () => {
+  const i = read('shop/InviteScreen.tsx');
+  it('only what is drawn follows the shown step; Back and the effects keep the step of the store', () => {
+    expect(i).toContain("const shownProgress = inviteProgress({ heldHere, step: here ? 'form' : step, switching, joined: held?.joined === true });");
+    expect(i).toMatch(/\) : shownProgress && look\.state === 'found' \? \(\s*<VerifyMembership/);
+    expect(i.split('shownProgress')).toHaveLength(3);
+    expect(i).toContain("if (!progress) return leave(router, '/shop');");
+    expect(i).toContain("const backWaits = progress && (step === 'saving'");
+  });
+  it('a first join stays on its page while WhatsApp opens; a switch, and a member who is in the gym, stay on the verify page', async () => {
+    const { inviteProgress } = await import('@/onboarding/joinVerified');
+    const shown = (here: boolean, step: string, more = {}) => inviteProgress({ heldHere: true, step: here ? 'form' : step, switching: false, joined: false, ...more });
+    expect(shown(true, 'waiting')).toBe(false);
+    expect(shown(false, 'waiting')).toBe(true);
+    expect(shown(true, 'waiting', { switching: true })).toBe(true);
+    expect(shown(true, 'waiting', { joined: true })).toBe(true);
+  });
+});
+
 /** The pages with a check of their own: the form and the waiting card never show together, and never neither. */
 const formOrCard = (src: string): void => {
   expect(src).toMatch(/const \{ phase, here \} = useWaCheck\(\w+, error !== null, openedAt\);/);

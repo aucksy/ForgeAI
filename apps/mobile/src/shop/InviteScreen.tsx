@@ -238,6 +238,8 @@ export function InviteScreen() {
   const switching = heldHere && standing === 'other';
   // J8 app bug: a join that already went through keeps the verify form after "Change" (inviteProgress).
   const progress = inviteProgress({ heldHere, step, switching, joined: held?.joined === true });
+  // verify-tap-answers (D2): what is drawn: the join page until the app has left. Back and the effects read `progress`.
+  const shownProgress = inviteProgress({ heldHere, step: here ? 'form' : step, switching, joined: held?.joined === true });
 
   // join-one-journey A4 (S16): the phone closed the app while WhatsApp was open: the join she started for THIS gym comes
   // back once, with its waiting card, and goes on by itself. Not over a fresh Find my gym proof.
@@ -387,7 +389,7 @@ export function InviteScreen() {
         </Card>
       ) : look.state === 'none' ? (
         <GymNotFoundCard code={code} onClose={toCodeBox} />
-      ) : progress && look.state === 'found' ? (
+      ) : shownProgress && look.state === 'found' ? (
         <VerifyMembership gymName={look.gym.gymName} joinCode={held?.code} onLater={switching ? stayOld : later} />
       ) : quietVerified && code ? (
         <JoinQuiet
