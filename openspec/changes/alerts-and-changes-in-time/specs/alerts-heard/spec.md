@@ -12,12 +12,24 @@ Android has a switch for each kind of alert. MettleUp makes the kinds "Messages 
 ### Requirement: A gym message rings on a phone that takes the sound
 
 #### Scenario: an OPPO phone took the sound
-- **WHEN** the phone lowered the kind to normal, took its sound and marked it as set by the member, and a gym message arrives with the app closed
+- **WHEN** an OPPO, OnePlus or realme phone lowered the kind to normal, took its sound and marked it as set by the member, and a gym message arrives with the app closed
 - **THEN** the app plays the phone's notification sound one time
 
 #### Scenario: the member chose no sound
-- **WHEN** the member picked "None" as the sound of this kind in the phone's settings
+- **WHEN** the member picked "None" as the sound of this kind in the settings of a phone that is not an OPPO, a OnePlus or a realme, with the banner on or off
 - **THEN** the app plays nothing
+
+#### Scenario: "None" on an OPPO, OnePlus or realme phone
+- **WHEN** the member picked "None" as the sound of this kind in the settings of such a phone, and a gym message arrives
+- **THEN** the app still plays the sound, because the phone gives the same answer when it took the sound itself, and the Reminders page says under "Messages from my gym": "MettleUp plays the sound for these messages, so choosing "None" in your phone's settings will not mute them. To stop the sound and the pop-ups, turn off "Messages from my gym"."
+
+#### Scenario: the app's own switch stops the sound
+- **WHEN** the member turns "Messages from my gym" off in MettleUp, on any Android phone, and the gym sends a message
+- **THEN** no pop-up comes and no sound plays
+
+#### Scenario: a gym message in the same moment as the end of a rest
+- **WHEN** the app itself plays "Rest is over" on an OPPO phone, and a gym message arrives before that sound ended
+- **THEN** "Rest is over" plays to its end, and the gym message shows with no sound
 
 #### Scenario: the phone is on silent, on vibrate, or in Do Not Disturb
 - **WHEN** a gym message arrives in one of these modes
@@ -28,6 +40,10 @@ Android has a switch for each kind of alert. MettleUp makes the kinds "Messages 
 #### Scenario: one kind is off
 - **WHEN** an Android member switched only "Messages from your gym" off in the phone's settings and opens Reminders
 - **THEN** the line "Messages from your gym are off in your phone's settings", with "Tap to turn them on.", shows under this switch, and a tap opens the setting of this kind
+
+#### Scenario: only the workout reminders are off
+- **WHEN** an Android member switched only "Workout reminders" off in the phone's settings, and the reminders are on in MettleUp
+- **THEN** the caption says "This switch is on, but your phone blocks workout reminders, so you will not get any.", the line "Workout reminders are off in your phone's settings" stands under it, and the button "Turn on notifications" does not show
 
 #### Scenario: back from the phone's settings
 - **WHEN** the member turned the kind on and comes back to the app
@@ -68,12 +84,16 @@ Android has a switch for each kind of alert. MettleUp makes the kinds "Messages 
 - **THEN** the record shows on the screen and no sound plays
 
 #### Scenario: a record with the ringer on
-- **WHEN** the ringer is on and "Workout sounds" is on
+- **WHEN** the ringer is on, "Workout sounds" is on, and the phone's own alert rang for a rest earlier in this workout
 - **THEN** the record sound plays, as before
 
 #### Scenario: the end of a plank on a silent phone
 - **WHEN** a plank countdown ends with the app open and the phone on silent
 - **THEN** the phone buzzes and no sound plays
+
+#### Scenario: the end of a plank with the ringer on
+- **WHEN** a plank countdown ends with the app open and the ringer on, after a rest in the same workout
+- **THEN** the phone buzzes and the bell sounds, as before
 
 ### Requirement: Undo stays long enough
 
@@ -98,6 +118,14 @@ Android has a switch for each kind of alert. MettleUp makes the kinds "Messages 
 #### Scenario: still works: "Rest is over" rings once
 - **WHEN** a rest ends with the screen off, on Android and on iPhone
 - **THEN** one alert with one sound comes, as before
+
+#### Scenario: still works: a gym message during a rest
+- **WHEN** a gym message arrives in the middle of a rest with the screen off
+- **THEN** the message comes as it does with no rest, and "Rest is over" rings one time at the end of the rest
+
+#### Scenario: still works: all notifications off on the Reminders page
+- **WHEN** all MettleUp notifications are off and workout reminders are on
+- **THEN** the caption "Notifications are off for MettleUp, so no reminder can arrive." and the button "Turn on notifications" show, and no line about one kind of alert
 
 #### Scenario: still works: the rest bell and the sound choice
 - **WHEN** a rest ends with the app open and the ringer on, and when the member taps a sound in Settings

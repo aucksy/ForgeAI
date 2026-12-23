@@ -5,10 +5,10 @@
 - Right problem: yes. Members train with the app each day since 23 Dec 2026. A pop-up that says "Tap to see it" and then shows the old plan makes the gym look wrong.
 - Not all of it: the six families hold 32 findings. 17 are in this plan. 15 are left out, each with its reason in "Not in this plan". One of those is repaired already.
 - Not worth doing now: making the watch buzz at the end of a plank, a warning for each phone maker's battery rules (the app cannot read them), and a louder kind for "plan ending" reminders (it would reset each member's own sound setting).
-- Simpler way for a plan that the member deleted: no new card. The member taps "Your gym changed your workout plan", and that tap brings the changed plan back. A plan never comes back by itself, because the member deleted it on purpose and trainers share one plan between many members.
+- Simpler way for a plan that the member deleted: no new card. The member taps "Your gym changed your workout plan", and that tap brings the changed plan back: at most one plan for each tap, the one that the gym changed most recently. On the same phone a deleted plan that did not change never comes back, because the member deleted it on purpose and trainers share one plan between many members. A new phone does not know what was deleted (see "Not in this plan").
 - What we cannot repair: OPPO and OnePlus phones take the sound and the banner off most apps. The app can ring for a gym message itself. It cannot ring for a reminder that comes while the app is closed. So the app says so, and one tap opens the right phone setting.
-- Cost: no money, no database change, no server change. One line of Android native code, so the phone tests of the whole app run once.
-- My recommendation: build it, part 1 first.
+- Cost: no money, no database change, no server change. A few lines of Android native code, in part 2 only, so the phone tests of the whole app run once, for part 2.
+- My recommendation: build it, part 1 first. Part 1 (the app shows the change) goes into the main code alone.
 
 ## Owner summary
 
@@ -21,10 +21,10 @@
 | 1 | You tap "Your gym changed your workout plan". The old plan can show for up to 10 minutes | The new plan shows after one read of the gym (about 2 seconds) |
 | 2 | The same for new measurements and a new diet plan | The same repair |
 | 3 | The Workout tab is open and you come back to the app: it does not ask the gym | It asks, at most each 10 minutes |
-| 4 | You deleted a gym plan, and the trainer changed it. The pop-up leads to nothing | A tap on the pop-up brings the changed plan back |
+| 4 | You deleted a gym plan, and the trainer changed it. The pop-up leads to nothing | A tap on the pop-up brings the changed plan back. A plan that did not change stays away |
 | 5 | You changed an exercise in a gym plan, and the trainer sends a new version. Your exercise stays old, and nobody says so | Your change still stays. A line under the plan says "Your own changes in Push 1 are kept." |
 | 6 | You read a gym message in the app, but its pop-up stays in the phone's list | The pop-up goes when you read it |
-| 7 | OPPO and OnePlus: a gym message can be silent | The app rings for it |
+| 7 | OPPO, OnePlus and realme: a gym message can be silent | The app rings for it. The choice "None" in the phone's settings cannot stop it there; the switch "Messages from my gym" in MettleUp stops it, and the Reminders page says so |
 | 8 | You switched one kind of alert off in the phone's settings. The app still says it is on | The Reminders page says it, and one tap opens the right setting |
 | 9 | Settings says "Reminders on, 6:00 pm" while the phone blocks them | "Reminders on, but your phone blocks them" |
 | 10 | Android: the record sound plays loud when the phone is on silent | It stays quiet, as the rest sound does |
@@ -73,6 +73,7 @@ Each one was opened in today's code (branch build/fresh-app at b065ac3e3). Paths
 
 | Finding | What it is | Reason |
 |---|---|---|
+| Critic finding 6 (P3) | on a new phone, or after a restore, a gym plan that the member deleted comes back with no tap | it happens today. The phone's list of known gym plans is not in the backup (src/backup/backupCoverage.ts:128). It needs a new phone and a deleted plan, and the member deletes the plan once more. The list in the backup is its own small change. The spec says what happens today |
 | D-57 tracker-components-2-b-01 | a gym reply does not raise the red count | Repaired already (R-764, 1 Dec): noticeAlertsRun.ts:397-402 reads the count from the server at each reply. The triage of 23 Dec named the line but not the call. This plan adds the test that holds it |
 | C-27 tracker-components-1-a-02 | the end of a plank does not buzz the watch | small; the watch lane owns it |
 | D-57 components-2-b-03 | the MettleUp team's reply stays in the phone's list | rare: few members write to the team. Clearing it safely needs the reply's own number, which the phone's own pop-up does not have |
@@ -100,6 +101,8 @@ Each one was opened in today's code (branch build/fresh-app at b065ac3e3). Paths
 ## Border with other work
 
 - `openspec/changes/iphone-gym-alerts` owns: the iPhone's address, Apple's question, the banner in the open app, the iPhone handler in src/tracker/services/workoutAlerts.ts (setupIphoneAlerts), the tap reader routeOf in the same file, and the words of the switch "Messages from my gym". This plan edits none of these.
+- `src/components/settings/GymSettings.tsx` is in both plans. iphone-gym-alerts changes the ask of the switch "Messages from my gym" (line 126) and the read behind the hint "Notifications are off for MettleUp" (lines 114, 128 and 134); it is built on its own branch and not in the main code yet. Part 2 of this plan adds one row or one text under that hint (D8) and changes no line of the ask or the hint. Part 2 lands after iphone-gym-alerts; when that plan is still not in the main code, part 2 lands first and iphone-gym-alerts rebases on it. The one that lands second keeps both. Part 1 does not touch this file.
+- `src/shop/pushPlan.ts` is in both plans too: iphone-gym-alerts changes `noteKindFromTap` for the iPhone; part 1 adds one new function at the end of the file and changes none.
 - This plan works on an iPhone as soon as that plan is live: the tap comes through the same handler (WorkoutPresenceHost.tsx). Until then an iPhone gets no gym pop-up, and items 3, 5 and 11 work there from the first day.
 - The rest alert's "Done" (restDone.ts, restDoneRun.ts) belongs to another lane and is not touched.
 - The designs docs/designs/R-799.md, R-800.md and R-803.md (26 Nov to 2 Dec) covered families D-57, C-57 and D-62 and were never built. This plan takes their smallest parts and replaces them for these items.
@@ -128,7 +131,7 @@ Each one was opened in today's code (branch build/fresh-app at b065ac3e3). Paths
 - Lane: Full
 - Chat: ad838a12-23d2-4f33-8d21-6577c3d257a3
 - Source: my find (the audit families D-57, C-57, D-62, C-27, D-51, C-58)
-- Critic review: not done yet: a fresh goldfish-critic reads this plan before the build starts, and its answers go in review.md
+- Critic review: done 24 Dec 2026 by a fresh goldfish-critic: 12 findings, all answered in review.md
 - Preview: no: words, one more line in a style we have, and behaviour with the same layout; his words of 23 Dec 2026 leave these to me
 - No new design: no new screen, card or page; the new lines use the row and caption styles that these screens have today
 - Owner yes: "This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md." (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)

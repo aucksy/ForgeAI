@@ -51,10 +51,18 @@ The gym's server sends one pop-up when a workout plan, a diet plan or a measurem
 - **WHEN** a member who left the gym taps an old pop-up
 - **THEN** the Workout tab opens, the gym is not asked, and no plan is added
 
+#### Scenario: an old pop-up from another gym
+- **WHEN** a member changed gyms and deleted a plan of the new gym that changed since, and taps an old pop-up of the old gym, with the app open or closed
+- **THEN** the Workout tab opens with the plans of the new gym, and the deleted plan stays away
+
+#### Scenario: an older answer comes late
+- **WHEN** the phone reads the measurements two times at once, and the older answer comes after the newer one
+- **THEN** the newer measurements stay, on the page and in the kept copy
+
 ### Requirement: A changed plan that was deleted comes back after the tap
 
 #### Scenario: deleted, then changed, then tapped
-- **WHEN** a member deleted a gym plan, the trainer changes its exercises, and the member taps the pop-up
+- **WHEN** a member deleted a gym plan with this app version, the trainer changes its exercises, and the member taps the pop-up
 - **THEN** the plan is on the Workout tab again, with the new exercises, and it is not the followed plan
 
 #### Scenario: deleted, then changed, not tapped
@@ -69,9 +77,25 @@ The gym's server sends one pop-up when a workout plan, a diet plan or a measurem
 - **WHEN** a member deleted a plan and the trainer gives the same plan to another member
 - **THEN** the plan stays away for the first member
 
+#### Scenario: two deleted plans that changed
+- **WHEN** a member deleted plans A and B, the trainer changes A and then B, and the member taps a pop-up
+- **THEN** only plan B comes back
+
+#### Scenario: the pop-up of a new plan
+- **WHEN** a member deleted plan A, and taps "New workout plan from your gym" for another plan
+- **THEN** the new plan shows and plan A stays away
+
 #### Scenario: a phone that updates from an older app version
-- **WHEN** the plan was deleted before this app version, and the member taps the pop-up of its change
+- **WHEN** plans were deleted before this app version, and the member taps a pop-up of the gym
+- **THEN** they stay away, because the phone cannot know whether they changed
+
+#### Scenario: the next change after the update
+- **WHEN** a plan was deleted before this app version, the app has read the gym one time since the update, the trainer then changes this plan, and the member taps the pop-up
 - **THEN** the plan comes back
+
+#### Scenario: a new phone (today)
+- **WHEN** a member deleted a gym plan, and then opens MettleUp on a new phone or restores a backup there
+- **THEN** the plan shows on the Workout tab again, because the backup does not know what was deleted, and it stays away on this phone when the member deletes it there
 
 ### Requirement: The member's own changes stay, and the app says so
 
@@ -86,6 +110,14 @@ The gym's server sends one pop-up when a workout plan, a diet plan or a measurem
 #### Scenario: nothing was kept
 - **WHEN** a new version comes and the member changed nothing
 - **THEN** no such line shows, and an older line goes
+
+#### Scenario: Follow during the read
+- **WHEN** the member taps Follow on a gym plan while its new version is being saved
+- **THEN** the plan is followed from that day, and the line about the kept changes shows too
+
+#### Scenario: the line with a screen reader
+- **WHEN** a screen reader reads the folder of a plan with a kept change, on Android and on iPhone
+- **THEN** it also says "Your own changes in Push 1 are kept."
 
 ### Requirement: Reading in the app takes the pop-up away
 
