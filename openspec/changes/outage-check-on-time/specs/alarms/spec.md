@@ -3,11 +3,15 @@
 ## ADDED Requirements
 
 ### Requirement: Aakash is told when a part of MettleUp stops
-HQ SHALL ask the website, the gym panel, the gym server and the member sign-in every 10 minutes from its own timer, and SHALL email Aakash when one of them does not answer. It SHALL count each part alone.
+HQ SHALL ask the website, the gym panel, the gym server, the member sign-in and the join page every 10 minutes from its own timer, and SHALL email Aakash when one of them does not answer. It SHALL count each part alone.
 
 #### Scenario: a part stops
 - WHEN one part gives no good answer in 2 checks in a row, each asked twice
 - THEN one email names the part, since when, and what to tell Claude
+
+#### Scenario: the join page opens but cannot find gyms
+- WHEN the page behind a gym's QR code opens, but the gym server gives it no answer
+- THEN the join page counts as bad
 
 #### Scenario: a part that fails now and then
 - WHEN 3 of the 6 newest checks of a part are bad, but never 2 in a row

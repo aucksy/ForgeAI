@@ -71,7 +71,7 @@ two safety steps of 0179: a left-out table with rows stops it before the first w
 - `scripts/backup/ci_moment.sh` (new): session 1 locks a table that comes late in the alphabet; session 2 starts the make and waits on it; session 3 adds a row to an early and to a late table; session 1 lets go; neither row is in the pieces.
 - `scripts/backup/ci_big_copy.sh` (new): made-up photos and small rows, over 100 MB (more than 16 pieces). `RssAnon` of the backend is read from outside each 0.05 seconds during the make; its peak growth stays under 64 MB. Each piece answers under 2 seconds. Then the joined copy is restored; the peak of that backend stays under 128 MB.
 - `scripts/backup/restore.mjs` (changed on 24 Dec 2026 after the first big test: 1,114 MB for a copy of 105 MB, and the live server has 0.5 GB). It cuts the rows out of the copy as they stand, never
-  writes a value itself, and gives them to the database in batches of about 4 MB, all in one transaction; the counts are checked at the end, as before. So `MAX_PIECES` stays 16. Plain SQL only: the guide's
+  writes a value itself, and gives them to the database in batches of about 1 MB (4 MB needed 135 MB of memory), all in one transaction; the counts are checked at the end, as before. So `MAX_PIECES` stays 16. Plain SQL only: the guide's
   way without psql runs the file from one `do` block. Tests: `scripts/backup/restore.test.mjs` with odd numbers, quotes, brackets, slashes, Hindi and a row bigger than a batch.
 - `deploy/hq/backup.test.mjs`: one test for each line of B, with fakes that answer by function name and a store that refuses to write a key twice.
 

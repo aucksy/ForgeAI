@@ -56,7 +56,7 @@ takes at most 16 pieces (`MAX_PIECES` in `deploy/hq/backup.js`), about 96 MB, if
 before, so everything below stays the same. HQ's "Needs you" warns at 60% and 80% of each of the three, and when a
 good night had to use the old way. The side table (`hq_stage`, no key but the server's own reads it) is emptied by HQ after
 the copy and by a database timer at 03:40 India time. The database refuses to make pieces that could bring it over 450 MB of
-its free 500 MB ("NO_ROOM"). The restore SQL puts the rows back in batches of about 4 MB in one transaction: as one value, a
+its free 500 MB ("NO_ROOM"). The restore SQL puts the rows back in batches of about 1 MB in one transaction: as one value, a
 copy of 105 MB needed 1,114 MB of the database's memory (cloud test, 24 Dec 2026). Proof in CI: `scripts/backup/ci_drill.sh` (both ways), `ci_moment.sh`, `ci_big_copy.sh` (100 MB).
 
 **One moment (0135):** every table and the sign-in accounts are read from one moment of the database, so a payment

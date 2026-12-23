@@ -1,6 +1,6 @@
 // F559 (R-1228, 23 Dec 2026): when a part of MettleUp stops, the owner gets an email in 10 to 25 minutes. GitHub's own watch
 // (scripts/watch/outage.mjs) runs only a few times a day; it stays for the one thing this cannot see: HQ itself down.
-// Every 10 minutes (worker.js everyMinute) HQ asks 4 parts. Plan: openspec/changes/outage-check-on-time/design.md.
+// Every 10 minutes (worker.js everyMinute) HQ asks 5 parts. Plan: openspec/changes/outage-check-on-time/design.md.
 // One small KV entry (binding BACKUP), `alarm/outage`; no entry = all good, so a normal day writes nothing:
 //   { checkedAt, parts: { <key>: { last, badSince, goodSince, told, mailedAt } } }   times in ms
 //     last       up to 6 newest results, the newest at the end: "gbb"
@@ -14,8 +14,8 @@
 import { howLong, mailTime, sendAlarmMail } from './alarmMail.js';
 
 export const OUTAGE_KEY = 'alarm/outage';
-/** 4 parts, each asked at most twice: worker.js takes them off the pop-ups' budget. */
-export const OUTAGE_CALLS = 8;
+/** 5 parts, each asked at most twice: worker.js takes them off the pop-ups' budget. */
+export const OUTAGE_CALLS = 10;
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
 /** Two runs closer than this are one check. */
@@ -33,6 +33,9 @@ const PARTS = {
   panel: { name: 'the gym panel', url: (panel) => `${panel}/`, ok: (text) => text.includes('id="root"') },
   data: { name: 'the gym server', url: (panel) => `${panel}/sb/rest/v1/gyms?select=gym_id&limit=1`, key: true, ok: (text) => text.trim().startsWith('[') },
   signin: { name: 'the member sign-in', url: (panel) => `${panel}/sb/auth/v1/health`, key: true, ok: () => true },
+  // F564: the page behind every gym's QR code and link, with a code that no gym has (the app makes codes without a 0). The
+  // panel writes `__GYM__` into the page only when the gym server answered: null = no such gym, with 404.
+  join: { name: 'the join page', url: (panel) => `${panel}/j/000000`, status: [404, 200], ok: (text) => text.includes('window.__GYM__=') },
 };
 
 /** At :08, :18 ... (the read log uses the minutes that end in 3, the WhatsApp alarm those that end in 5). PURE. */
@@ -114,7 +117,7 @@ async function askOnce(part, panel, fetchImpl, askMs) {
   try {
     const headers = { 'User-Agent': 'mettleup-watch', ...(part.key ? { apikey: KEY } : {}) };
     const r = await fetchImpl(part.url(panel), { cache: 'no-store', headers, signal: stop.signal });
-    return r.status === 200 && part.ok(await r.text());
+    return (part.status ?? [200]).includes(r.status) && part.ok(await r.text());
   } catch {
     return false; // quiet: the log line of the check names the part
   } finally {

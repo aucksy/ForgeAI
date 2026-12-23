@@ -9,7 +9,7 @@ pop-ups have no time limit. `sendAlarmMail` (deploy/hq/alarmMail.js, R-1223) nev
 ## A. New file `deploy/hq/outageAlarm.js`, in the form of `whatsappAlarm.js`
 
 - `outageAlarmDue(nowMs)`: the minutes that end in 8 (no other job uses them). `outageAlarmOn(env)`: the same test as `whatsappAlarmOn`, without D2.
-- `PARTS`: 4 parts, asked at the same time, 8 seconds each, `cache: 'no-store'`, `User-Agent: mettleup-watch`. Key = the public app key of outage.mjs.
+- `PARTS`: 5 parts, asked at the same time, 8 seconds each, `cache: 'no-store'`, `User-Agent: mettleup-watch`. Key = the public app key of outage.mjs.
 
 | Key | Address | Good when | Name in the email |
 |---|---|---|---|
@@ -17,9 +17,10 @@ pop-ups have no time limit. `sendAlarmMail` (deploy/hq/alarmMail.js, R-1223) nev
 | panel | PANEL_ORIGIN/ | 200 and `id="root"` | the gym panel |
 | data | PANEL_ORIGIN/sb/rest/v1/gyms?select=gym_id&limit=1 | 200 and starts with `[` | the gym server |
 | signin | PANEL_ORIGIN/sb/auth/v1/health | 200 | the member sign-in |
+| join | PANEL_ORIGIN/j/000000 (F564; the app makes no code with a 0) | 404 or 200, and `window.__GYM__=` in it: the page opens and the gym server answered | the join page |
 
-- A bad part is asked one more time after 5 seconds. So one run uses 4 to 8 calls (`OUTAGE_CALLS = 8`).
-- Each check writes one log line, good or bad: `[outage-alarm] site ok, panel ok, data BAD, signin ok`.
+- A bad part is asked one more time after 5 seconds. So one run uses 5 to 10 calls (`OUTAGE_CALLS = 10`).
+- Each check writes one log line, good or bad: `[outage-alarm] site ok, panel ok, data BAD, signin ok, join ok`.
 - One KV entry, key `alarm/outage`, binding BACKUP. No entry = all good. A good day writes nothing.
 
 ```
@@ -67,7 +68,7 @@ under 90 minutes, else "<n> hours".
 |---|---|---|
 | down | MettleUp is down: <parts> | Since <time> this does not answer: <parts>. Members or gyms may not be able to use it now. Tell Claude: outage, <keys>. You get one more email when it works again. |
 | still down | Still down: <parts> | the same text |
-| works again, all 4 parts good and none waits for its second good answer | MettleUp works again | <Parts>: down for about <long>. |
+| works again, all 5 parts good and none waits for its second good answer | MettleUp works again | <Parts>: down for about <long>. |
 | works again, else | Works again: <parts> | <Parts>: down for about <long>. Not good now: <parts that are bad in this check>. |
 
 Two kinds in one check: the subject of the first in the order down, still down, works again; the texts one below the other, each on its own line.

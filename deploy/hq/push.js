@@ -24,6 +24,7 @@
 // run; what is left is sent by the next run (a minute later, or the next send).
 
 import { rpc } from './db.js';
+import { PUSH_WAIT_MS } from './webpush.js';
 
 export const FCM_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
 export const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -36,7 +37,10 @@ export const ASK_ROUTE = '/shop/ask';
 /** The longest line a pop-up shows (the app's noticeAlertWords NOTICE_BODY_MAX). */
 export const LINE_MAX = 120;
 /** Phones sent to at the same time. */
-const PARALLEL = 10;
+// Cloudflare lets 6 calls of one run wait for an answer; more would stand in the queue while their time limit runs (R-1232).
+const PARALLEL = 6;
+/** R-1232: a run asks for no new pop-ups after this time, so slow phones cannot make it run into the next ones. */
+const CLAIM_MS = 20_000;
 /** A pop-up older than this is not worth showing (the job is skipped by the server after 6 hours too). */
 const TTL = '21600s';
 /** Access tokens live 60 minutes; this one is used for 55 at most. */
@@ -190,6 +194,7 @@ export async function sendOne(env, message, { fetchImpl = fetch, now = Date.now(
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(message),
+      signal: AbortSignal.timeout(PUSH_WAIT_MS),
     });
     const outcome = fcmOutcome(res.status, await res.text());
     if (outcome === 'auth') forgetAccessToken();
@@ -255,6 +260,7 @@ export async function accessToken(sa, { fetchImpl = fetch, now = Date.now() } = 
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: `grant_type=${encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer')}&assertion=${assertion}`,
+    signal: AbortSignal.timeout(PUSH_WAIT_MS),
   });
   const text = await res.text();
   let body = {};
@@ -311,6 +317,8 @@ export async function runPush(env, { fetchImpl = fetch, now = () => Date.now(), 
 }
 
 async function runOnce(env, fetchImpl, now, spent = 0) {
+  const started = now();
+  let late = false;
   if (!env.FCM_SERVICE_ACCOUNT) {
     warnOnce('secret', '[push] FCM_SERVICE_ACCOUNT is not set: no phone pop-ups are sent (the app still checks every ~15 minutes)');
     return { skipped: 'no-secret' };
@@ -339,7 +347,7 @@ async function runOnce(env, fetchImpl, now, spent = 0) {
   const out = { jobs: 0, sent: 0, dead: 0, failed: 0, left: false };
   const url = `https://fcm.googleapis.com/v1/projects/${sa.project}/messages:send`;
   let refused = false;
-  while (budget >= 3) {
+  while (budget >= 3 && !(late = now() - started > CLAIM_MS)) {
     const max = Math.min(100, budget - 2); // one call to ask, one to drop dead addresses
     let page;
     try {
@@ -368,6 +376,7 @@ async function runOnce(env, fetchImpl, now, spent = 0) {
               method: 'POST',
               headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
               body: JSON.stringify(fcmMessage(page, t)),
+              signal: AbortSignal.timeout(PUSH_WAIT_MS),
             });
             return { t, outcome: fcmOutcome(res.status, await res.text()) };
           } catch {
@@ -401,6 +410,7 @@ async function runOnce(env, fetchImpl, now, spent = 0) {
     }
     if (budget < 3) out.left = true;
   }
+  if (late) out.left = true;
   // R-319 item 8 (0054): each member's own notes (request answered, report asked, order ready).
   if (!refused && !out.left && budget >= 3) {
     const notes = await sendNotes(env, fetchImpl, token, url, budget);
@@ -446,6 +456,7 @@ async function sendNotes(env, fetchImpl, token, url, budget) {
               method: 'POST',
               headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
               body: JSON.stringify(fcmNoteMessage(n, t)),
+              signal: AbortSignal.timeout(PUSH_WAIT_MS),
             });
             return { t, outcome: fcmOutcome(res.status, await res.text()) };
           } catch {
