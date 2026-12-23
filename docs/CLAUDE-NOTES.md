@@ -7,6 +7,16 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## Watch Apps lane (sub-manager chat local_302b035d): state, 23 Dec 2026, 18:32 IST
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Setup and his orders: as in the Mobile Apps section. Full state of this lane: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-watch.md (laptop only). Read it first after a compact, with COMMON-RULES.md, AISD-CARD.md, OWNERS.md and ANSWERS.md there. The AISD test PASSED: this lane may build. Limit: 2 helpers at once.
+- His words, 23 Dec 2026, 17:23 IST: "Watch Apps (and we start building apple watch app now after a change I want to make in android: I never used skip button. Remove skip button and use that to show heart rate on left and steps on right. time at the top can get larger. designs to be approved)". Skip goes from the REST screen only. Each new or changed watch screen needs his yes on real pictures. He has not seen or approved a picture yet.
+- F378 (card R-1173): the pictures come from branch lab/f378-design (never merged). Its push was refused 2 times (no card in the commit name; a new tap name with no test), both fixed; the third push runs since 18:28 and then starts watch-feel.yml. No run id yet. Then: read the pictures, show him options A and B (pick A) in this chat. The plan f378-watch-rest-screen is written: steps come from the phone, a tap on the orange "Next" line ends the rest.
+- Batch 1, plan watch-and-phone-agree (audit items 57, 58, 59, 220, 271): written, 39 tasks, critic runs. First task: "Done" keeps the set. SERIOUS, read in the code, not reproduced: with effort rating on, a set ticked on the phone while the watch asks "How hard was it?" (up to 4 s) makes the watch save the NEXT set as done. Also in it: a watch set with no numbers on the phone is thrown away when the phone app opens more than 10 minutes later.
+- Apple Watch (F318), plan apple-watch-foundation: written, critic round 1 found 14 points, 3 of them blockers; being repaired. Slice 0 (a throwaway test on a cloud Mac, about 118 minutes) may run tonight when no other iPhone run waits.
+- The 3 plans are in worktree wt-watch-plan, not committed. The 11 watch items of FIX-QUEUE.md, by reading only: 219 fixed, 54 fixed in code (needs one watch picture), 56 / 218 / 271 partly, 53 / 55 / 57 / 58 / 59 / 220 open.
+- Next: pictures to him; fix the critic's finds; commit the plans to main; build batch 1 in a fresh worktree; Apple Watch slice 0; critic for F378 after his pick; F353 plan last.
+
 ## Mobile Apps lane: state, 23 Dec 2026, 18:55 IST
 
 - Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
