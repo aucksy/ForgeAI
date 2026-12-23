@@ -19,6 +19,7 @@
 # screen; no change for the idle wait lets it go; a change holds it again), D-paused, D-paused-why,
 # D-paused-resume (a paused workout is held until the idle wait, never let go at once), D-dim-heart (the dim
 # rest screen shows the heart rate; INFO only when its screen cannot be read).
+# Written down only (INFO): T-draws (R-1163: how many pictures the bright rest screen draws in 10 s).
 #
 # Usage: watch_dim_aod_off_uat.sh <apk> <out-dir>
 set -uo pipefail
@@ -655,6 +656,35 @@ sleep 1
 ui_prefs
 TO="$(set_timeout 15000)"
 result D-change-restore INFO "QA idle key removed; screen timeout: $TO"
+
+# ---- T-draws (R-1163): how many pictures the BRIGHT rest countdown draws in 10 s. The number on the screen changes
+# once a second. A rest of 60 s; one tap in the middle of the countdown (no button there) starts the 15 s dim wait
+# over; the counter of dumpsys gfxinfo is set to 0 and read again after 10 s. INFO for now: this run writes down the
+# number of the app as it is. It says a number only when the watch answered both times and the bright rest was still on
+# screen: no answer is never a number. ----
+log "T-draws"
+gfx_frames() { # file: the largest "Total frames rendered" in a dumpsys gfxinfo answer; "" = no answer
+  grep -oE 'Total frames rendered: [0-9]+' "$1" 2>/dev/null | grep -oE '[0-9]+$' | sort -n | tail -1
+}
+TD_ENDS=$(($(now_ms) + 60000))
+fresh_workout "$TD_ENDS" $((TD_ENDS - 120000)) log
+adb shell input tap $((228 * WPX / 456)) $((165 * WPX / 456))
+adb shell dumpsys gfxinfo $PKG reset 2>/dev/null | tr -d '\r' > "$OUT/T-draws-reset.txt" || true
+sleep 10
+adb shell dumpsys gfxinfo $PKG 2>/dev/null | tr -d '\r' > "$OUT/T-draws-gfxinfo.txt" || true
+TD_LEFT=$(((TD_ENDS - $(now_ms)) / 1000))
+TD_DIM="$(dim_brightness)"
+TD_FRONT="$(front)"
+shot "T-draws-bright"
+TD_BEFORE="$(gfx_frames "$OUT/T-draws-reset.txt")"
+TD_N="$(gfx_frames "$OUT/T-draws-gfxinfo.txt")"
+if [ -z "$TD_BEFORE" ] || [ -z "$TD_N" ]; then
+  result T-draws INFO "no answer from the watch (frames before the reset: ${TD_BEFORE:-none}, 10 s later: ${TD_N:-none})"
+elif [ "$TD_LEFT" -lt 0 ] || [ "$TD_DIM" != "0" ] || [ "$(rest_saved)" != "1" ] || ! echo "$TD_FRONT" | grep -q "$PKG"; then
+  result T-draws INFO "not measured: the bright rest was not on screen for the 10 s (rest left ${TD_LEFT} s, dimmed=$TD_DIM, in front: $TD_FRONT)"
+else
+  result T-draws INFO "the bright rest screen drew $TD_N pictures in 10 s (rest left ${TD_LEFT} s)"
+fi
 
 # ---- D-dim-heart: the owner's case (28 Nov 2026: "not capturing the heart rate when it's dim"). With the
 # emulator's heart data (bright screens here read e.g. "♥ 70"), the app's own dim screen still shows
