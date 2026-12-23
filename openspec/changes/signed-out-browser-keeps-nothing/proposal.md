@@ -4,9 +4,9 @@
 
 | Who | Today | After |
 |---|---|---|
-| A gym that began in one browser and then went online | The browser keeps the old member list and payments for ever, also after "Sign out" | The copy is deleted as soon as the same records are online. Old copies from before 23 Dec 2026 are deleted at "Sign out" |
-| A person who joins on a shared phone or computer | After the join, the tab still holds that person's name, number and gender in its memory. The page does not show them | The tab forgets them when the join is sent. The "done" page and the payment stay |
-| An owner whose first gym was never put online, and who signs in to another gym in the same browser | The old records are put aside in this browser | The same. They are the only copy, so nothing deletes them |
+| A gym that began in one browser and then went online | The browser keeps the old member list and payments for ever, also after "Sign out" | From now on no copy is kept once the same records are online. Copies from before this change stay in the browser |
+| A person who joins on a shared phone or computer | After the join, the tab still holds that person's name, number and gender in its memory. The page does not show them | The tab forgets them when the join is sent, and when the page ends (a member already, a closed gym, a link that does not work). The "done" page and the payment stay |
+| An owner whose first gym was never put online, and who signs in to another gym in the same browser | The old records are put aside in this browser | The same: they are put aside, also when there are only enquiries, expenses or workout plans. They are the only copy, so nothing deletes them |
 
 **Cost:** nothing. **Proven:** read in the code. How many gyms have such an old copy: not known; MettleUp had no live gym before 23 Dec 2026.
 **It needs your yes for:** one gym panel deploy. No database change, no app release, no HQ deploy.
@@ -19,11 +19,13 @@ My recommendation: delete the copy that is safe online, and keep the only copy.
 
 ## Out of scope
 
+- Copies from before this change: they stay in the browser, because one can be the only copy of a gym that was never sent.
 - A button "Join another person" for a desk tablet: a new control, so a row of its own (F557).
 - A screen that shows the only copy or lets you download it. Nobody asked for it, and new gyms start online.
 - The damaged copy that Settings offers for download (it can be the only copy).
 - Payments that wait to be sent (R-947): not touched.
-- The words of the privacy notice: they stay true.
+- The words of the privacy notice. They are true for each gym that goes online from now on. A copy from before this change stays in its
+  browser, because it can be the only copy; the server had no live gym then, so we expect only test gyms.
 
 ## Removed or hidden
 

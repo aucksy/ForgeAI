@@ -682,6 +682,23 @@
   function unsay(id) { show(id, false); delete $(id).dataset.key; }
   function clearErrors() { ['first-err', 'last-err', 'phone-err', 'plan-err', 'start-err', 'send-err', 'photo-err'].forEach(unsay); }
 
+  // R-1226 (F555): the gym has the join, or the page is a dead end (a member already, a closed gym, no gym), so this phone or tablet forgets the
+  // person: the tab's store and the boxes behind the "done" page. Kept: the join itself (S.done, with its payment),
+  // the plan, the start day and the way back to the app. The caller saves.
+  function forgetPerson() {
+    S.name = ''; S.first = ''; S.last = ''; S.phone = ''; S.gender = ''; S.photo = '';
+    S.proof = ''; S.proofPhone = ''; S.proofExp = 0; S.appAdult = false; S.fromApp = false; S.trialUsed = false;
+    S.wa = null; S.waState = '';
+    ['first', 'last', 'phone'].forEach(function (id) { $(id).value = ''; });
+    all('input[name=gender]').forEach(function (i) { i.checked = false; });
+    $('adult').checked = false; $('health').checked = false;
+    // The error under the number can hold the number too ("send it from +91 ...").
+    unsay('phone-err'); delete $('phone-err').dataset.vars;
+    ['checked-line', 'summary', 'phone-err'].forEach(function (id) { $(id).textContent = ''; });
+    $('photo-img').removeAttribute('src');
+    drawVerify(); drawConsent();
+  }
+
   // ---------------------------------------------------------------- drawing
   function hexOk(h) { return typeof h === 'string' && /^#[0-9A-Fa-f]{6}$/.test(h); }
   function onColour(h) {
@@ -1315,14 +1332,15 @@
           // F210: the gym server's own days and last day for a free trial.
           if (onTrial()) S.done.trial = b.trial && b.trial.endsOn ? { days: b.trial.days, endsOn: b.trial.endsOn } : { days: trialDays(), endsOn: trialEnd() };
           S.proof = ''; S.wa = null; S.payTapped = false; S.onceAct = ''; S.photo = ''; save();
+          forgetPerson(); save();
           if (payOpen()) startPayPolling();
           only('done'); drawDone(); $('done').focus(); window.scrollTo(0, 0);
           return;
         }
         var e = b.error;
-        if (e === 'MEMBER') { S.proof = ''; save(); only('member'); return; }
-        if (e === 'CLOSED') { only('closed'); return; }
-        if (e === 'NO_GYM') { $('title').textContent = t('noneTitle'); only('none'); return; }
+        if (e === 'MEMBER') { forgetPerson(); save(); only('member'); return; }
+        if (e === 'CLOSED') { forgetPerson(); save(); only('closed'); return; }
+        if (e === 'NO_GYM') { forgetPerson(); save(); $('title').textContent = t('noneTitle'); only('none'); return; }
         if (e === 'BAD_PROOF') { S.proof = ''; save(); goStep(1); drawVerify(); say('phone-err', 'PROOF_AGAIN'); return; }
         if (e === 'BAD_NAME') { goStep(1); say('first-err', 'BAD_FIRST'); return; }
         if (e === 'BAD_PLAN') { reloadPlans().then(function () { goStep(2); say('plan-err', 'PLAN_CHANGED'); }); return; }
@@ -1377,6 +1395,8 @@
     return Promise.race([ask, new Promise(function (res) { setTimeout(res, 8000); })]);
   }
 
+  // R-1226: a tab with a finished join from before this fix still holds the person.
+  if (S.done) { forgetPerson(); save(); }
   drawWords();
   if (!code) { render(null); return; }
   swapTicket().then(function () {

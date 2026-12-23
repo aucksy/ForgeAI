@@ -16,3 +16,15 @@ Verdict: not ready. 10 finds, answered here.
 | r950Join.test.ts:69 reads one line word for word | B: that line stays |
 | The owner summary promised something about the desk tablet that this change does not do | Summary row corrected; the new button is F557 |
 | The lane: member data and money | Full lane |
+
+## Code review, 23 Dec 2026
+
+A fresh review of the whole diff.
+
+| Find | Answer |
+|---|---|
+| An old `-before-online-` copy can be the only copy of a gym that was never sent, and the server cannot prove the opposite; the change deleted it at sign-out and at page open | `forgetOldGymCopies` and both calls are removed; nobody deletes an old copy. Test: sign-out and page open leave each copy in place |
+| A payment saved in another tab while the old owner key is retired was not sent | One more read and one more send after `retireOwnerKey`. If that send fails, the gym goes online and the records stay as an only copy. 2 tests |
+| The answers CLOSED and NO_GYM end the page but kept the person | Both run `forgetPerson()`. Source test, and a browser test for each answer |
+| The test "Unsent payment at sign-out" used a false key; the real store is IndexedDB | The test now says only that the clean-up never opens that store. `offlinePayments.test.ts` ("signed out and in again") proves the later send |
+| A gym that goes online between 23 Dec, 09:00 IST and the deploy keeps its copy, and the plan did not say so | Nothing old is deleted now, and the proposal, spec and design say that copies from before this change stay |

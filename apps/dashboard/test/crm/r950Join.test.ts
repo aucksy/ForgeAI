@@ -69,4 +69,46 @@ describe('R-950 join page', () => {
     expect(page).toContain("S.onceAct = ''; S.photo = ''; save();");
     expect(page).not.toMatch(/[?&]photo=/);
   });
+
+  // R-1226 (F555): a shared phone or tablet keeps nothing of the last joiner. The tapped proof is in the e2e specs.
+  it('forgets the person at the 5 places: the join sent, a member already, a closed gym, no gym, a finished tab opened again', () => {
+    expect(page).toContain("S.onceAct = ''; S.photo = ''; save();\n          forgetPerson(); save();");
+    expect(page).toContain("if (e === 'MEMBER') { forgetPerson(); save(); only('member'); return; }");
+    expect(page).toContain("if (e === 'CLOSED') { forgetPerson(); save(); only('closed'); return; }");
+    expect(page).toContain("if (e === 'NO_GYM') { forgetPerson(); save(); $('title')");
+    expect(page).toContain('if (S.done) { forgetPerson(); save(); }\n  drawWords();');
+    expect(page.split('forgetPerson();').length - 1).toBe(5);
+  });
+
+  it('forgetPerson empties the person and keeps the join, the plan, the start day and the way back', () => {
+    const at = page.indexOf('  function forgetPerson() {');
+    expect(at).toBeGreaterThan(0);
+    const body = page.slice(at, page.indexOf('\n  }\n', at) + 4);
+    const S: Record<string, unknown> = {
+      step: 3, name: 'Asha Verma', first: 'Asha', last: 'Verma', fromApp: true, appAdult: true, photo: '/9j/x', phone: '9000077001', gender: 'female',
+      plan: 'p1', start: '2026-11-20', wa: { phone: '9000077001' }, waState: 'waiting', proof: 'v1', proofPhone: '9000077001', proofExp: 5,
+      done: { planName: 'Monthly' }, pay: 'desk', payTapped: true, trialUsed: true, onceAct: 'a', appBack: true,
+    };
+    type Box = { value: string; checked: boolean; textContent: string; src?: string; dataset: Record<string, string>; removeAttribute: (n: string) => void };
+    const boxes: Record<string, Box> = {};
+    const box = (id: string) =>
+      (boxes[id] ??= {
+        value: 'x', checked: true, textContent: 'x', src: 'x', dataset: { vars: '{"phone":"+91 90000 77001"}' },
+        removeAttribute(n) { if (n === 'src') delete this.src; },
+      });
+    const radios = [{ checked: true }, { checked: false }];
+    const run = new Function('S', '$', 'all', 'unsay', 'drawVerify', 'drawConsent', `${body}\nforgetPerson();`);
+    run(S, box, () => radios, () => undefined, () => undefined, () => undefined);
+    expect(S).toEqual({
+      step: 3, name: '', first: '', last: '', fromApp: false, appAdult: false, photo: '', phone: '', gender: '',
+      plan: 'p1', start: '2026-11-20', wa: null, waState: '', proof: '', proofPhone: '', proofExp: 0,
+      done: { planName: 'Monthly' }, pay: 'desk', payTapped: true, trialUsed: false, onceAct: 'a', appBack: true,
+    });
+    for (const id of ['first', 'last', 'phone']) expect(boxes[id].value, id).toBe('');
+    for (const id of ['adult', 'health']) expect(boxes[id].checked, id).toBe(false);
+    for (const id of ['checked-line', 'summary', 'phone-err']) expect(boxes[id].textContent, id).toBe('');
+    expect(boxes['phone-err'].dataset.vars).toBe(undefined);
+    expect(boxes['photo-img'].src).toBe(undefined);
+    expect(radios.some((r) => r.checked)).toBe(false);
+  });
 });
