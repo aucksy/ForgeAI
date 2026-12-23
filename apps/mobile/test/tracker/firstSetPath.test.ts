@@ -60,9 +60,12 @@ vi.mock('react-native', () => {
 });
 
 import type { UnitSystem } from '@/lib/units';
+import type { LoadMode, LogType } from '@/tracker/engine/logTypes';
+import { setInWords, setWordsForm } from '@/tracker/lib/previousSource';
 import { liveCardContent } from '@/tracker/services/liveCard';
 import { livePlan, watchWithPlanRest, type LivePlan } from '@/tracker/services/livePlan';
 import { showLiveWorkoutCard } from '@/tracker/services/restCard';
+import { watchPatch } from '@/tracker/services/restDone';
 import { rowFill } from '@/tracker/services/restDoneRun';
 import type { DraftExercise } from '@/tracker/store/activeWorkoutStore';
 
@@ -104,6 +107,7 @@ interface PathFile {
   input: PathInput;
   phoneCard: PathCard;
   plan: LivePlan;
+  words: { type: LogType; mode: LoadMode; form: { w: string | null; bare: string | null }; w: number | null; r: number; unit: 'kg' | 'lb'; out: string }[];
 }
 const PATH = JSON.parse(fs.readFileSync(path.join(__dirname, '../fixtures/first-set-path.json'), 'utf8')) as PathFile;
 
@@ -128,29 +132,40 @@ function expectSteps(steps: { name: string; got: unknown; want: unknown }[]): vo
   expect(differ.map((s) => s.name)).toEqual([]);
 }
 
-/** The row of a card or a step with another rest in its boxes. */
-function withEntryRest<T extends { watch: LivePlan['steps'][number]['watch'] }>(row: T, rest: number): T {
-  const w = row.watch;
-  return { ...row, watch: w?.entry ? { ...w, entry: { ...w.entry, rest } } : w };
-}
-
 beforeEach(() => {
   posted.length = 0;
 });
 
 describe('R-1164: the way of a first-time set, phone app', () => {
-  // The fault as it is today (task 1.2): the path file holds the right values, so the old ones are put
-  // in here. Task 1.3 replaces them.
-  it('phoneCard: today the plan stops at the first empty set, and the watch gets no rest', () => {
+  it('phoneCard and plan: the card tells the watch the rest, and the plan goes on to the end', () => {
     const { card, plan } = postCard(PATH.input);
-    const first = PATH.plan.steps[0];
-    const oldStep: Record<string, unknown> = { ...withEntryRest(first, 0), rest: 0 };
-    delete oldStep.from;
-    const right = JSON.parse(PATH.phoneCard.done) as { watch: LivePlan['steps'][number]['watch'] };
-    expect(right.watch?.entry?.rest).toBe(90);
     expectSteps([
-      { name: 'phoneCard', got: card, want: { ...PATH.phoneCard, done: withEntryRest(right, 0) } },
-      { name: 'plan', got: plan, want: { workout: PATH.plan.workout, steps: [oldStep] } },
+      { name: 'phoneCard', got: card, want: { ...PATH.phoneCard, done: JSON.parse(PATH.phoneCard.done) as unknown } },
+      { name: 'plan', got: plan, want: PATH.plan },
     ]);
+  });
+
+  // The phone's native part fills the form with the numbers from the watch (OfflinePlan.words, the same lines).
+  it('words: the form filled with the numbers says what the app says for that set', () => {
+    expect(PATH.words.length).toBeGreaterThan(0);
+    expectSteps(
+      PATH.words.flatMap((x) => {
+        const name = `words ${x.type} ${x.mode} ${x.w ?? 'no weight'} x ${x.r} ${x.unit}`;
+        const units: UnitSystem = x.unit === 'lb' ? 'imperial' : 'metric';
+        const form = setWordsForm(x.type, units, x.mode);
+        const text = (x.w ?? 0) > 0 || form.bare == null ? form.w : form.bare;
+        const filled = text
+          ?.replace('{w}', String(x.w))
+          .replace('{reps}', `${x.r} ${x.r === 1 ? 'rep' : 'reps'}`)
+          .replace('{r}', String(x.r));
+        // The weight as the app keeps it: in kg, by the rule for a set from the watch.
+        const kept = watchPatch({ w: x.w, r: x.r, rpe: null, unit: x.unit }, x.type);
+        return [
+          { name: `${name}: form`, got: form, want: x.form },
+          { name: `${name}: filled`, got: filled, want: x.out },
+          { name: `${name}: setInWords`, got: setInWords({ weightKg: kept.weightKg ?? 0, reps: x.r }, x.type, units, x.mode), want: x.out },
+        ];
+      }),
+    );
   });
 });
