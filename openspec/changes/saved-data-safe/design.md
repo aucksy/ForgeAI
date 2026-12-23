@@ -64,6 +64,19 @@ Today `hydrate` in `src/tracker/store/activeWorkoutStore.ts` reads the draft wit
 - `backupCoverage.ts` gets the line for `activeWorkoutDraftKept`, as for `activeWorkoutDraft`.
 The Watch Apps chat may have this file open too: say it to the main manager before the build; the first on main wins, the other merges.
 
+### D7b. One opener, and the member sees that the workout is kept (fresh review and main manager, 23 Dec 2026)
+- One opener. `hydrate` runs from two places at each start (`WorkoutPresenceHost.tsx`, the Workout tab). While one restore runs, each other caller gets the SAME promise (module variable `restoring`, cleared in `finally`). So two callers never answer "no workout" for each other. `hydrated` and `active` guards stay.
+- New store field `savedWorkout: 'none' | 'unread' | 'kept'`, not saved, `'none'` at the start. `'unread'` = all 3 reads failed. `'kept'` = a workout lies in `KEPT_DRAFT_KEY`: set by `keepUnreadDraft` after its move, and by the restore when `DRAFT_KEY` opened a workout and the kept key is full (so the restore reads the kept key each time; a failed read of it only leaves the field as it is). Back to `'none'` when that workout opens, or when both keys are read and empty. An erase and the demo load set it to `'none'` where they clear the keys.
+- New store action `reopenSaved(): Promise<'open' | 'busy' | 'failed' | 'none'>`: `'busy'` when a workout is active; else the same restore (same shared promise, same 3 reads, same Targets wait), which here looks at `active` only and never sets `hydrated` back to false.
+- New card `src/tracker/components/SavedWorkoutCard.tsx`, on the Workout tab right above `UpNextCard`. It is no notice: `pickNotice` does not know it, nothing hides it, and it has no close button. It uses `Card`, `InlineError` and `PrimaryButton`/`GhostButton` as the other cards do. A pure function `savedWorkoutCard(state, active, editing, failedAgain)` gives title, line and button, or null (nothing saved, or a saved workout is open for editing).
+  - Title in each state: "Your earlier workout is saved"
+  - `unread`, no workout open: "MettleUp could not open the workout you were doing. It is still on this phone." Button "Try again". After a tap that fails too: "MettleUp still could not open it. Your workout is still on this phone. Close MettleUp fully, then open it again." The button stays.
+  - `unread` or `kept`, a workout is open: "It is still on this phone. Finish the workout you are doing now. Then you can open the earlier one here." No button.
+  - `kept`, no workout open: "It is still on this phone. You can open it now." Button "Open earlier workout".
+  - The button is busy while it works (no double tap). When the workout opens, the app does what "Resume" on the Up next card does. testIDs: `saved-workout-card`, `saved-workout-open`.
+- QA builds only: `mettleup://qa-draft?reads=fail` makes the next `n` reads of the draft fail (default 3), so a phone test can show the card; a store build ignores it. Follow the way of the other `qa-` links.
+- `appleSignIn.ts` (sign-in taken back by Apple) and `under18Run.ts` call `followOwnedAfterAccountChange()` after their `signOutAccount()`, as Settings does. Not inside `signOutAccount`: the erase calls that too, and a check must not run into an erase.
+
 ## Impact map
 
 | Touched part | Also used by | Still-works scenario | Proof |

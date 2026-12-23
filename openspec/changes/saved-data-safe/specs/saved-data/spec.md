@@ -97,6 +97,26 @@ The app SHALL NOT send an item that nobody changed on this phone.
 - **WHEN** all 3 reads fail and the member starts and finishes a new workout
 - **THEN** the new workout is saved, and the older one opens at the next start
 
+#### Scenario: all reads fail, the member sees that the workout is kept
+- **WHEN** all 3 reads fail at the start
+- **THEN** the Workout tab says "Your earlier workout is saved" and that it is still on this phone, and "Try again" opens it when the read works
+
+#### Scenario: try again fails too
+- **WHEN** the member taps "Try again" and the reads fail again
+- **THEN** the card says to close MettleUp fully and open it again, and the workout stays on the phone
+
+#### Scenario: a new workout is open, an earlier one is kept
+- **WHEN** the member starts a new workout while the earlier one could not be read
+- **THEN** the card says that the earlier one can be opened after this workout, and after "Finish" or "Discard" the button "Open earlier workout" opens it with all sets
+
+#### Scenario: two parts of the app open the kept workout at the same time
+- **WHEN** a workout was set aside and the app starts, and both callers of the restore run together
+- **THEN** the workout opens one time with all sets, and nothing says that there is no workout
+
+#### Scenario: Apple takes the sign-in back, or the under-18 delete
+- **WHEN** the app signs the member out by itself
+- **THEN** Plus of that account is not open on this phone at once
+
 #### Scenario: still works: close the app in the middle of a workout
 - **WHEN** a member closes the app in the middle of a workout and opens it
 - **THEN** the workout is there with all sets, and "Finish" saves it one time
