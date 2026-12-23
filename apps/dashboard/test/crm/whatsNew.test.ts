@@ -83,6 +83,13 @@ describe('the list itself', () => {
     expect(ADMIN_NEWS_PENDING.flatMap((e) => e.lines).some((l) => l.text === tap!.text || l.text === joined!.text)).toBe(false);
   });
 
+  it('R-1189: the form of a request and the tap on an alert wait for their deploy, in the words of the plan', () => {
+    expect(ADMIN_NEWS_PENDING.find((e) => e.id === 'pending-desk-side')?.lines).toEqual([
+      { text: 'When you open a request to join, the form now starts at the step that needs you.' },
+      { text: "A tap on an alert about a request now opens that request, also when the admin app was open for days." },
+    ]);
+  });
+
   // R-555 (the safe panel deploy): what reaches owners and is ON in it, said once each; nothing about what stays off.
   it('the 14 Nov entry names what this deploy switches on, and never join payments or gym web pages (both off)', () => {
     const entry = ADMIN_NEWS.find((e) => e.id === '2026-11-14')!;
@@ -148,8 +155,20 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
+      // R-1235: MettleUp's answer to a plan payment; waits for 0192 and the deploy that ships it.
+      'pending-payment-answer-alert',
+      // R-1224: the alert when MettleUp opens the records; waits for 0179 and the deploy that ships it.
+      'pending-opened-records-alert',
       // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.
       'pending-plan-lists',
+      // R-1190: the invite button on every page; waits for the panel deploy that ships it.
+      'pending-invite-button',
+      // R-1193: an iPhone gets the app from the gym's link; waits only for its own panel deploy.
+      'pending-iphone-link',
+      // R-1191: the X on a news line on Today; waits only for its own panel deploy.
+      'pending-news-line-close',
+      // R-1189: the first step of a request's form, and the tap on an alert; waits only for its own panel deploy.
+      'pending-desk-side',
       // R-950's phone step went out with the 10 Dec 2026 deploy.
       'pending-new-member-messages',
       'pending-number-is-not-identity',

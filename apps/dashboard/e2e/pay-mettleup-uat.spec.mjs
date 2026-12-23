@@ -20,7 +20,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { DESK, addDeskPerson, expectFitsPhone, open, openApp, openSettings, secondPhone, signIn, startOnlineGym } from './support.mjs';
+import { DESK, addDeskPerson, expectFitsPhone, installAlertInbox, open, openApp, openSettings, secondPhone, see, signIn, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -205,5 +205,66 @@ test('T79: the front desk has no way into Pay MettleUp', async ({ page, browser 
   await expectFitsPhone(desk, 'desk on the Pay MettleUp address');
   await shot(desk, 'phone-pay-8-desk-blocked', false);
   expect(server.calls.filter((c) => c.startsWith('owner_pay_mettleup')).length, 'the desk never asks for the payment details').toBe(before);
+  await desk.context().close();
+});
+
+// R-1235 (F569, supabase 0192): MettleUp confirmed one payment and could not confirm another. Both lines are in the owner's bell.
+// The refused one waits under Do now: "See why" opens Pay MettleUp with the reason. The desk sees neither. Pictures r1235-*.
+test('R-1235 pictures: the answer to a payment is in the bell, and "See why" shows the reason', async ({ page, browser }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const server = await openApp(page);
+  const box = installAlertInbox(server);
+  box.on = true;
+  server.payServer = true;
+  server.payTo = FAKE;
+  await startOnlineGym(page);
+  const t = await page.evaluate(() => Date.now());
+  const amount = inr(PRICE.proMonth);
+  const paid = `MettleUp confirmed your payment of ${amount} for Pro. Your plan is paid until 24 Jan 2027.`;
+  const refused = `MettleUp could not confirm your payment of ${amount}. Your plan has not changed. Open Pay MettleUp to see the reason and send the details again.`;
+  box.list.push(
+    { id: 'pp1', kind: 'plan_payment_refused', line: refused, route: '/settings/mettleup', at: t - 2 * 60_000, urgent: true },
+    { id: 'pp2', kind: 'plan_paid', line: paid, route: '/settings/mettleup', at: t - 5 * 60_000, urgent: true },
+  );
+  server.mettlePayments.unshift({
+    id: 'pay-1', plan: 'pro', billing: 'monthly', pricePaise: PRICE.proMonth * 100, amountPaise: PRICE.proMonth * 100, reference: '123456789012', method: 'upi',
+    status: 'rejected', reportedAt: '2026-10-17T05:00:00Z', decidedAt: '2026-10-18T05:00:00Z', rejectReason: 'No payment with this reference arrived', paidUntil: null,
+  });
+  await page.reload();
+  const bell = page.getByRole('button', { name: /^Notifications/ });
+  const panel = page.getByRole('dialog', { name: 'Notifications' });
+  await expect(bell).toHaveAttribute('aria-label', 'Notifications, 2 waiting for you', { timeout: 15_000 });
+  await see(page.getByRole('main').getByRole('heading', { name: 'Latest from your members and MettleUp' }));
+  await bell.tap();
+  await see(panel);
+  const card = page.locator('[data-band="now"] [data-alert-card="pp1"]');
+  await expect(card).toContainText(refused);
+  await expect(page.locator('[data-alert-card="pp2"]')).toContainText(paid);
+  await expect(page.locator('[data-band="now"] [data-alert-card="pp2"]')).toHaveCount(0);
+  await shot(page, 'r1235-01-bell-both-answers', false);
+
+  await card.getByTestId('bell-verb').tap();
+  await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('#/settings/mettleup');
+  await expect(page.getByTestId('pay-status').first()).toContainText('Reason: No payment with this reference arrived.');
+  await shot(page, 'r1235-02-pay-mettleup-reason', false);
+  // Seen: the news is out of the number; the refused payment still waits until it is sent again.
+  await expect(bell).toHaveAttribute('aria-label', 'Notifications, 1 waiting for you', { timeout: 15_000 });
+
+  // The page is open while MettleUp answers a payment: back on the page, the answer is there without a reload.
+  server.mettlePayments[0] = { ...server.mettlePayments[0], status: 'confirmed', rejectReason: null, paidUntil: '2027-01-24T18:29:59Z' };
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.getByTestId('pay-status').first()).toContainText('Confirmed: paid until 24 Jan 2027');
+
+  await addDeskPerson(page);
+  // The desk's own list holds a line for the desk, so an empty answer cannot pass as proof. It stands there before the desk signs in:
+  // the panel asks for the list at sign-in and then once a minute (NEEDS_POLL_MS), so a later line would race the wait (TF-258).
+  box.list.push({ id: 'pl9', kind: 'phone_link', line: 'Meena typed their number at the check-in poster. Confirm it on Today.', route: '/', at: t - 60_000, urgent: true });
+  const desk = await secondPhone(browser, server);
+  await signIn(desk, DESK.phone);
+  const deskBell = desk.getByRole('button', { name: /^Notifications/ });
+  await expect(deskBell).toHaveAttribute('aria-label', 'Notifications, 1 waiting for you', { timeout: 15_000 });
+  await deskBell.tap();
+  await expect(desk.locator('[data-alert-card="pl9"]')).toHaveCount(1);
+  await expect(desk.locator('[data-alert-card="pp1"], [data-alert-card="pp2"]')).toHaveCount(0);
   await desk.context().close();
 });

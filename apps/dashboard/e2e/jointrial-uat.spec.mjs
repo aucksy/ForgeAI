@@ -21,6 +21,7 @@ import {
   sheet,
   startOnlineGym,
   formNext,
+  requestOpensAt,
   toCheck,
   pickFirstPlan,
   openPageAfterSave,
@@ -196,11 +197,8 @@ test.describe('the gym side', () => {
     await card.getByRole('button', { name: 'Make Neha Singh a member' }).tap({ timeout: 15_000 });
     // R-978: the one member form, on the gym's plan and today's date: the desk picks; nothing is collected by itself.
     const add = sheet(page, 'Membership request');
-    // R-978 redesign: the same steps, filled in from the request.
-    await expect(add.getByLabel('Mobile number')).toHaveValue(/90000\s?88005/);
-    await formNext(add);
-    await expect(add.getByLabel('Full name')).toHaveValue('Neha Singh');
-    await formNext(add);
+    // R-978 redesign: the same steps, filled in from the request. R-1189: it opens at the plan, the first open step.
+    await requestOpensAt(add, 'plan', { phone: /90000\s?88005/, name: 'Neha Singh' });
     await expect(add.getByLabel('Starts on')).toHaveValue(TODAY);
     // R-1103 #6: a trial picked no plan, so none comes pre-picked; the desk picks it.
     await pickFirstPlan(add);

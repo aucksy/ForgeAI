@@ -45,7 +45,8 @@ begin
   if exists (select 1 from unnest(coalesce(cfg, '{}')) c where c like 'statement_timeout=%') then fails := fails || ' 1d:limit on the build'; end if;
 
   -- 2. The copy is the same, value for value and as text, as 0135's build (the old body, kept here as
-  --    pg_temp.build_0135). Each is timed for check 5.
+  --    pg_temp.build_0135). Each is timed for check 5. 0179 (R-1224) leaves two tables out and names them under
+  --    "leftOut": the comparison is without them.
   create function pg_temp.build_0135() returns jsonb language plpgsql stable set search_path = public as $f$
   declare
     t record; cols text; b64 text[]; rows_j jsonb;
@@ -79,7 +80,13 @@ begin
   new_c := public._hq_backup_build();
   new_ms := extract(epoch from clock_timestamp() - t0) * 1000;
   raise notice 'F463 build times with a 5 MB table first: 0135 % ms, 0169 % ms', round(old_ms), round(new_ms);
-  checks := checks + 5;
+  checks := checks + 6;
+  if new_c->'leftOut' is distinct from '["gym_signin_codes", "gym_staff_pins"]'::jsonb then
+    fails := fails || ' 2f:left out ' || coalesce(new_c->>'leftOut', 'null');
+  end if;
+  new_c := new_c - 'leftOut';
+  old_c := old_c #- '{tables,gym_staff_pins}' #- '{counts,gym_staff_pins}' #- '{b64,gym_staff_pins}'
+    #- '{tables,gym_signin_codes}' #- '{counts,gym_signin_codes}' #- '{b64,gym_signin_codes}';
   if new_c is distinct from old_c then
     fails := fails || ' 2a:copy differs from 0135 (keys ' || coalesce((select string_agg(k, ',') from jsonb_object_keys(new_c) k
       where new_c->k is distinct from old_c->k), 'none') || ')';

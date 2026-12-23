@@ -35,7 +35,7 @@ const ANDROID_CHROME =
 
 const PHONE_INSTALL = 'Put the admin app on your phone';
 const COMPUTER_INSTALL = 'Install the admin app on this computer';
-const POINTER = 'MettleUp support can look at your records only if you let them. To let them, or to see when they looked, open Help and feedback → MettleUp access.';
+const POINTER = 'MettleUp support can look at your records when you let them, or in an emergency, for up to one hour. To let them, or to see when they looked, open Help and feedback, MettleUp access.';
 const DEMO_NEW =
   'Opens a sample gym with made-up members, payments and a shop. To try the member side too, open “Invite members” in the demo and scan its QR with the MettleUp app on a phone. Order something there, and the order shows up in the demo’s Shop.';
 const DEMO_NEW_HI =
@@ -94,7 +94,7 @@ test.describe('R449 phone (375 px, Android Chrome)', () => {
     await shot(page, 'phone-settings-data-records');
     await shot(page, 'phone-settings-data-full', true);
     // The pointer is a link to Help and feedback.
-    await page.getByRole('link', { name: 'Help and feedback → MettleUp access' }).click();
+    await page.getByRole('link', { name: 'Help and feedback, MettleUp access' }).click();
     await expect(page.getByRole('heading', { name: 'Help and feedback', level: 1 })).toBeVisible();
     await expect(heading(page, 'MettleUp access')).toBeVisible();
 

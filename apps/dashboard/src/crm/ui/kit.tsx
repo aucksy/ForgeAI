@@ -1213,6 +1213,8 @@ export function UndoBar({ message, onUndo, undoLabel }: { message: string; onUnd
         fontFamily: font.body,
         fontSize: 14,
         boxShadow: '0 8px 30px rgba(0,0,0,0.45)',
+        // Without a width, half the screen is the limit (left: 50%), and a short line breaks into three on a phone.
+        width: 'max-content',
         maxWidth: 'calc(100vw - 32px)',
       }}
     >
