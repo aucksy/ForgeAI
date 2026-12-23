@@ -220,6 +220,33 @@ describe('deskOpenStep: the Add member form opens by itself only for a clean req
   });
 });
 
+// The taps themselves run in a browser (e2e/join-answer-bell.spec.mjs); here the wiring, by its source text.
+describe('F478 wiring: a line opens its one request', () => {
+  it('the line asks for its one row; several ring their section; a page kind opens its page', () => {
+    const ui = src('ui/NeedsYou.tsx');
+    expect(ui).toMatch(/if \(l\.one\) return askRow\(l\.kind, l\.one\);/);
+    expect(ui).toMatch(/if \(!l\.to\.startsWith\('#'\)\) return navigate\(l\.to\);/);
+    expect(ui).toMatch(/landOn\(place, null\);\s*ringRow\(place\);/);
+  });
+
+  it('"Try again" asks for the same row again, and a desk row opens under the conditions of a join', () => {
+    const ui = src('ui/RequestLander.tsx');
+    expect(ui).toMatch(/asked\.row \? askRow\(asked\.row\.kind, asked\.row\.id\) : askRequest\(asked\.id\)/);
+    expect(ui).toMatch(/if \(rowId && !waited && !quiet && sureRef\.current\) \{\s*if \(join\) live\.current\.onJoin\([^\n]+\n\s*else if \(desk\) live\.current\.onDesk\(/);
+    expect(src('ui/screens/Today.tsx')).toMatch(/onDesk=\{setDeskToOpen\}/);
+    expect(src('ui/screens/Today.tsx')).toMatch(/<DeskAskCard open=\{deskToOpen\} \/>/);
+  });
+
+  it('the desk card opens its form by the row\'s own view, never over a form, and saves nothing', () => {
+    const ui = src('ui/DeskAskCard.tsx');
+    const from = ui.indexOf('// F478: the request a tap');
+    const effect = ui.slice(from, ui.indexOf('}, [open]);', from));
+    expect(effect).toMatch(/formIsOpen\(\)/);
+    expect(effect).toMatch(/deskOpenStep\(\{ showAdd: v\.showAdd, sameName: v\.sameName\.length > 0, offline \}\) === 'add'/);
+    expect(effect).not.toMatch(/updateEnquiry|updateMember|changeNumberOnRecord|closeAsNotMember/);
+  });
+});
+
 describe('donePage: the button of a finished request names the page its words name', () => {
   it('both ways out of the card end the ask at the tap, so a quick Back never shows the old card', () => {
     const card = src('ui/RequestLander.tsx');
