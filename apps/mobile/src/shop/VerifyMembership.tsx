@@ -23,7 +23,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 import { COME_BACK_WORDS, isComeBack, notOnListShow, type NotOnListShow } from './comeBack';
 import { FIND_GYM } from './findGym';
 import { deskKind, FRONT_DESK_WORDS, notOnListBody, notOnListButtons } from './frontDesk';
-import { shownNumber, verifyPrivacyLine, verifyView } from './verifyMembership';
+import { shownNumber, verifyPrivacyLine, verifySaysWhatsApp, verifyShows } from './verifyMembership';
 import { WholeWordsText } from '@/components/WholeWordsText';
 import { doneBarId, NumberPadDone } from '@/components/NumberPadDone';
 import { phoneBoxProps } from '@/components/phoneBox';
@@ -56,6 +56,8 @@ export function NamedGhost({ testID, ...rest }: GhostButtonProps & { testID: str
 export function VerifyMembership({ gymName, onLater, title }: { gymName: string; onLater: () => void; title?: string }) {
   const step = useGymFirst((s) => s.step);
   const start = useGymFirst((s) => s.start);
+  // join-one-journey B2: what this step draws; a join with a kept number has no WhatsApp message (`start` is null).
+  const shows = verifyShows(step, start != null);
   const number = useGymFirst((s) => s.number);
   const tried = useGymFirst((s) => s.triedNumber);
   const attempt = useGymFirst((s) => s.attempt);
@@ -133,14 +135,15 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
         <WholeWordsText accessibilityRole="header" style={{ fontFamily: type.display, fontSize: type.size.h1, color: color.ink, letterSpacing: -0.5 }}>
           {title ?? GYM_FIRST_WORDS.verifyTitle}
         </WholeWordsText>
-        {/* R-950: on the not-on-list card the sub line is the gym's name (approved prototype). */}
+        {/* R-950: on the not-on-list card the sub line is the gym's name (approved prototype); also on a join that
+            needs no WhatsApp message. */}
         <Text style={{ ...body, fontSize: type.size.body, lineHeight: 22 }}>
-          {verifyView(step) === 'notOnList' ? gymName : GYM_FIRST_WORDS.verifyBody(gymName)}
+          {verifySaysWhatsApp(step, start != null) ? GYM_FIRST_WORDS.verifyBody(gymName) : gymName}
         </Text>
       </View>
       {qa ? <Text style={{ ...body, fontFamily: type.bodySemi, color: color.accent }}>{FIND_GYM.testBuild}</Text> : null}
 
-      {step === 'form' ? (
+      {shows === 'form' ? (
         <Card style={{ gap: space.sm }}>
           {attempt > 1 ? <Text style={{ ...body, color: color.ink }}>{GYM_FIRST_WORDS.verifyOther(gymName)}</Text> : null}
           <Text style={label}>{GYM_FIRST_WORDS.numberLabel}</Text>
@@ -168,7 +171,7 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
         </Card>
       ) : null}
 
-      {(step === 'waiting' || step === 'saving' || step === 'checking') && start ? (
+      {shows === 'whatsapp' && start ? (
         <WaCheckWaiting
           phase={step === 'waiting' ? phase : 'checking'}
           start={start}
@@ -185,7 +188,19 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
         />
       ) : null}
 
-      {verifyView(step) === 'notOnList' ? (
+      {/* join-one-journey B2: the join uses the number that she verified a moment ago: WhatsApp never opened. */}
+      {shows === 'checking' ? (
+        <View testID="verify-membership-checking">
+          <Card>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }} accessibilityLiveRegion="polite">
+              <ActivityIndicator color={color.accent} />
+              <Text style={{ ...body, flex: 1, color: color.ink }}>{GYM_FIRST_WORDS.checking}</Text>
+            </View>
+          </Card>
+        </View>
+      ) : null}
+
+      {shows === 'notOnList' ? (
         <NotOnListCard
           tried={tried}
           under18={under18}
@@ -210,7 +225,7 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
         />
       ) : null}
 
-      {step === 'found' ? (
+      {shows === 'opening' ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }} accessibilityLiveRegion="polite">
           <ActivityIndicator color={color.accent} />
           <Text style={{ ...body, color: color.ink }}>{GYM_FIRST_WORDS.opening(gymName)}</Text>

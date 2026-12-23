@@ -13,7 +13,7 @@
 import { mobileInput } from '@forgeai/theme';
 import NetInfo from '@react-native-community/netinfo';
 import { Image } from 'expo-image';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, InputAccessoryView, Keyboard, Platform, Pressable, Switch, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { pictureUrl } from '@/cloud/picture';
@@ -31,7 +31,7 @@ import { isLightLook } from '@/theme/brandTokens';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { GYM_FIRST_WORDS } from '../gymFirst';
-import { keptProof, setVerifyNumber, startBackFind, startJoinVerify, useGymFirst, type VerifyHost } from '../gymFirstApi';
+import { joinFormClosed, keptProof, setVerifyNumber, startBackFind, startJoinVerify, useGymFirst, type VerifyHost } from '../gymFirstApi';
 import { allBenefitsOn, benefitsSummary, gotNoAnswer, JOIN_QUIET_WORDS as W, joinQuietFace, joinQuietNetStep, joinQuietRetryMs, joinQuietStack, keptNumberFill, keptNumberTyped, lateNameFill, nameCheck, setAllBenefits } from '../joinQuiet';
 import { JOIN_VERIFIED_WORDS, VERIFY_LINES } from '../joinVerified';
 import { plusWords } from '../plusWords';
@@ -152,6 +152,8 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
     // One time, when the page opens: a box that she empties to type another number stays empty.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // The next join page, and the next person on this phone, never find this number in the box.
+  useLayoutEffect(() => joinFormClosed, []);
   const win = useWindowDimensions();
   const stack = joinQuietStack(win.width, win.fontScale);
 

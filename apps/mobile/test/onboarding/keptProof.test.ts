@@ -96,9 +96,11 @@ vi.mock('react-native', async () => {
 
 import { mem, resetFakes } from './eraseFakes';
 import {
+  clearJoined,
   dropBackFind,
   forgetGymFirst,
   holdSwitch,
+  joinFormClosed,
   keptProof,
   keptProofEnds,
   openVerify,
@@ -109,6 +111,7 @@ import {
   useGymFirst,
   type VerifyHost,
 } from '@/onboarding/gymFirstApi';
+import { keptNumberFill } from '@/onboarding/joinQuiet';
 import { becomeButton } from '@/shop/comeBack';
 import type { FoundGym } from '@/shop/findGym';
 import { claimIfJoined, foundForJoin, keepLooseProof, looseProof, proofWaiting, rememberFound } from '@/shop/findGymApi';
@@ -304,6 +307,86 @@ describe('B2: the next person on this phone never gets the last person\'s number
     // It does not come back with the first account.
     signedInAs('u1');
     expect(looseProof()).toBeNull();
+  });
+});
+
+describe('B2: the number in the box never goes to the next person, and an older one never stays', () => {
+  const box = (): { number: string; triedNumber: string } => {
+    const { number, triedNumber } = useGymFirst.getState();
+    return { number, triedNumber };
+  };
+  const EMPTY = { number: '', triedNumber: '' };
+  /** What the join page does when it opens (JoinQuiet). */
+  const pageOpens = (code = 'IRONPA'): void => {
+    const fill = keptNumberFill(box().number, keptProof(code)?.mobile ?? null);
+    if (fill) setVerifyNumber(fill);
+  };
+  it('A leaves the join page with her number filled in, signs out, and B signs in: the box is empty', async () => {
+    keepLooseProof('p1', ME);
+    pageOpens();
+    expect(box().number).toBe(ME);
+    joinFormClosed();
+    expect(box()).toEqual(EMPTY);
+    await useAccount.getState().signOut();
+    await vi.waitFor(() => expect(looseProof()).toBeNull());
+    signedInAs('u2');
+    pageOpens();
+    expect(box()).toEqual(EMPTY);
+  });
+  it('a sign-out alone empties the box and ends the card that names the number', async () => {
+    useGymFirst.setState({ number: ME, triedNumber: ME, step: 'notOnList' });
+    await useAccount.getState().signOut();
+    await vi.waitFor(() => expect(box()).toEqual(EMPTY));
+    expect(useGymFirst.getState().step).toBe('form');
+  });
+  it('an erase empties it, and so does the end of a join', async () => {
+    useGymFirst.setState({ number: ME, triedNumber: ME });
+    forgetGymFirst();
+    expect(box()).toEqual(EMPTY);
+    useGymFirst.setState({ number: ME, triedNumber: ME });
+    clearJoined();
+    expect(box()).toEqual(EMPTY);
+  });
+  it('she typed another number, went Back, verified hers in "Find my gym" and scans: the box shows hers', () => {
+    setVerifyNumber('9000000001');
+    joinFormClosed();
+    keepLooseProof('p1', ME);
+    pageOpens();
+    expect(box().number).toBe(ME);
+  });
+  it('a number that she typed on the page that is open now stays', () => {
+    keepLooseProof('p1', ME);
+    setVerifyNumber('9000000001');
+    pageOpens();
+    expect(box().number).toBe('9000000001');
+  });
+  it('the trip to WhatsApp and back keeps the number: the form closes for the waiting card', async () => {
+    await join(ME);
+    expect(useGymFirst.getState().step).toBe('waiting');
+    joinFormClosed();
+    expect(box()).toEqual({ number: ME, triedNumber: ME });
+    await vi.advanceTimersByTimeAsync(3000);
+    await vi.waitFor(() => expect(useGymFirst.getState().step).toBe('found'));
+    expect(box().triedNumber).toBe(ME);
+  });
+  it('a join that is on its way, and the gym that welcome back found, keep the number too', async () => {
+    keepLooseProof('p1', ME);
+    const going = join(ME);
+    joinFormClosed();
+    expect(box().number).toBe(ME);
+    await going;
+    expect(useGymFirst.getState()).toMatchObject({ step: 'found', triedNumber: ME });
+    forgetGymFirst();
+    const backFind = { gymName: null, first: 'Asha', last: 'Rao', choice: JOIN.choice, route: { kind: 'verified' as const, gym: GYM } };
+    useGymFirst.setState({ number: ME, triedNumber: ME, backFind });
+    joinFormClosed();
+    expect(box().triedNumber).toBe(ME);
+    dropBackFind();
+    expect(box()).toEqual(EMPTY);
+  });
+  it('the join form calls it when it closes (source check: it draws with React Native)', () => {
+    const quiet = readFileSync(resolve(__dirname, '../../src/onboarding/components/JoinQuiet.tsx'), 'utf8');
+    expect(quiet).toContain('useLayoutEffect(() => joinFormClosed, []);');
   });
 });
 

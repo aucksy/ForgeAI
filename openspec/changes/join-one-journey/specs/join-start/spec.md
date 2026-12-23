@@ -148,6 +148,10 @@ From every start, a member whose number is on no list SHALL reach "Become a memb
 - **WHEN** no gym has the number, and the member taps "Scan the QR code at your gym", scans, and taps "Join {gym}"
 - **THEN** the app joins with no second WhatsApp and shows "Become a member" and "Ask the desk to add me"
 
+#### Scenario: the join runs with a kept number
+- **WHEN** the number was verified a moment ago, and the member taps "Join {gym}" or "Switch to {gym}"
+- **THEN** the page shows a spinner with "Verifying your number…" until the answer comes, never an empty page, and no line about a WhatsApp message
+
 #### Scenario: number on no list, type the code
 - **WHEN** no gym has the number, and the member types the gym's code
 - **THEN** the same screens show, also when a remembered gym's card is on the Gym tab

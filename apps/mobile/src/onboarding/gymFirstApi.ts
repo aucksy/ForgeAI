@@ -295,7 +295,27 @@ function holdProof(proof: string, at: number): void {
   heldProof = { proof, at, mobile: useGymFirst.getState().triedNumber, code: verifyCode(), found: null, person: personNow() };
 }
 
-askWhoIsSignedIn(personNow);
+/**
+ * join-one-journey B2: she signed out, or another account signed in (findGymApi.forgetFound, called by the account
+ * store): the number goes from the join form, and a check or a card that names it ends.
+ */
+function forgetNumber(): void {
+  const s = useGymFirst.getState();
+  if (s.step !== 'form' || s.start) restartVerify();
+  useGymFirst.setState({ number: '', triedNumber: '' });
+}
+askWhoIsSignedIn(personNow, forgetNumber);
+
+/**
+ * The join form closed (JoinQuiet): what was typed or filled in goes, so the next join page starts with an empty box
+ * (join-one-journey B2). The number stays while something still needs it: the form also closes for the waiting card of
+ * WhatsApp and for a join on its way, and welcome back shows the gym that it found with this number (`backFind`).
+ */
+export function joinFormClosed(): void {
+  const s = useGymFirst.getState();
+  if (verifying || s.step !== 'form' || s.start || s.backFind) return;
+  useGymFirst.setState({ number: '', triedNumber: '' });
+}
 
 /**
  * join-one-journey B2, B3: a live proof for this gym and number, so WhatsApp is not needed: the one that this join took
@@ -417,7 +437,7 @@ export function clearJoined(): void {
   stopPoll();
   dropStartingCheck();
   const id = checkOnScreen();
-  useGymFirst.setState({ joined: null, held: null, ...START });
+  useGymFirst.setState({ joined: null, held: null, ...START, number: '', triedNumber: '' });
   dropLeft();
   void saveJoined(null);
   void saveHeld(null);
@@ -1408,5 +1428,5 @@ export function dropBackFind(): void {
   stopPoll();
   dropStartingCheck();
   backProof = null;
-  useGymFirst.setState({ backFind: null, ...START });
+  useGymFirst.setState({ backFind: null, ...START, number: '', triedNumber: '' });
 }

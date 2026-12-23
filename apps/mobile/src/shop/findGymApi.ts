@@ -103,8 +103,11 @@ let loose: { proof: string; mobile: string; at: number; person: string | null } 
 
 /** Who is signed in on this phone. gymFirstApi.ts tells it: this file also loads without the account store. */
 let signedInAs: () => string | null = () => null;
-export function askWhoIsSignedIn(ask: () => string | null): void {
+/** What else goes when the kept proofs go (forgetFound): the number in the join form. */
+let alsoForget: () => void = () => undefined;
+export function askWhoIsSignedIn(ask: () => string | null, forget: () => void = () => undefined): void {
   signedInAs = ask;
+  alsoForget = forget;
 }
 
 /** No gym has the number that she just verified: the proof waits, in memory only, for the gym that she joins next. */
@@ -191,6 +194,7 @@ export function forgetFound(): void {
   loose = null;
   taken = null;
   made = null;
+  alsoForget();
 }
 
 /**

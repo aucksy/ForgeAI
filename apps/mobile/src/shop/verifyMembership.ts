@@ -51,3 +51,30 @@ export type VerifyStep = 'form' | 'waiting' | 'saving' | 'checking' | 'notOnList
 export function verifyView(step: VerifyStep): 'verify' | 'notOnList' {
   return step === 'notOnList' ? 'notOnList' : 'verify';
 }
+
+/** Everything that the verify page can draw under its title. 'whatsapp' = the waiting card of a running message. */
+export type VerifyShows = 'form' | 'whatsapp' | 'checking' | 'notOnList' | 'opening' | 'taken';
+
+/**
+ * join-one-journey B2: what each step draws. `started` = a WhatsApp message runs for it. A join with a kept number has
+ * none: it draws its own spinner ('checking'), so no step can leave the page empty. PURE.
+ */
+export function verifyShows(step: VerifyStep, started: boolean): VerifyShows {
+  switch (step) {
+    case 'form':
+    case 'notOnList':
+    case 'taken':
+      return step;
+    case 'found':
+      return 'opening';
+    case 'waiting':
+    case 'saving':
+    case 'checking':
+      return started ? 'whatsapp' : 'checking';
+  }
+}
+
+/** Does the line under the title say "It takes one WhatsApp message"? Never for a join that needs none. PURE. */
+export function verifySaysWhatsApp(step: VerifyStep, started: boolean): boolean {
+  return step === 'form' || (started && step !== 'notOnList');
+}
