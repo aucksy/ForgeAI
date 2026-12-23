@@ -4,6 +4,7 @@
   "lane": "full",
   "family": "drop rows can be stored and shown but are hard to add, and several places treat a drop as just another set (rest, superset order, words, records, kg Target)",
   "findings": [
+    "O-04",
     "F280"
   ],
   "approved_by": "29 Nov 2026 19:08 IST: owner approved approval-page item 4b (Add drop set) as shown in the mock. Earlier words: Owner 28 Nov 2026: \"In the menu we are letting them add a warm-up set but no option to add a drop set. So this is a functionality you may have to build and add it in the menu as well. And again, ensure that no gaps left behind\" + 28 Nov 2026: \"heavy [Hevy] is right. If there's a drop set after a set, then there should not be no rest timer there. So build it that way.\"",

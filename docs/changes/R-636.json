@@ -4,6 +4,7 @@
   "lane": "full",
   "family": "the watch treats 'nobody touched the watch' as 'nobody is training' and 'dim' as 'nobody needs the heart rate'",
   "findings": [
+    "C-80",
     "O-05",
     "O-40",
     "F243 (step A)",

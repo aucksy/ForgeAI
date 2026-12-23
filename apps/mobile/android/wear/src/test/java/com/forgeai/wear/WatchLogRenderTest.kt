@@ -724,6 +724,12 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     assertNull(noReps.tapDone)
   }
 
+  /** R-873, W5: while a set is on its way (no rest runs), Done is grey, so a second tap can log nothing. */
+  @Test fun doneIsGreyWhileASetIsOnItsWay() {
+    assertNotNull("Done is a button before", seen("L67-before-sending", nextSet()).tapDone)
+    assertNull("Done is grey", seen("L67-sending", nextSet(), waitingFor(300L)).tapDone)
+  }
+
   /** F1, F5: with his numbers in the boxes there is no line, and Done is a button. */
   @Test
   fun aFirstTimeSetWithNumbersCanBeLogged() {

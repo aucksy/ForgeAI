@@ -4,6 +4,7 @@
  "lane": "full",
  "family": "The rest screen gives its best place to a button that he never uses, and the numbers that he wants in a rest are small or not there",
  "findings": [
+  "O-03",
   "openspec/changes/f378-watch-rest-screen",
   "F378"
  ],
