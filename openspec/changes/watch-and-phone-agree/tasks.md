@@ -111,17 +111,6 @@ watchOpen.test.ts, watchNextSet.test.ts, watchBridge.test.ts, watchDiag.test.ts,
 
 ## Open from build
 
-- Built on the plan's own words, please confirm: an item without `workoutStart` (an older phone app after a newer one, or a second phone
-  with an older app) removes the saved start time. The plan says "a start above 0 is saved" and does not say what an item without it does.
-  If the old start stayed, `sameWorkout` would compare each new set with that old workout and the watch would never send a set again. Design
-  section 3 ("absent means: an older phone app: the 10-minute rule") and L5 ask for this.
-  Answer: yes, confirmed 23 Dec 2026.
-- Same way: `itemOpen` in section 4 counts a locked item as closed (R-730: a locked workout is no workout on the watch), so a late start
-  message or card never opens a locked watch (L19).
-  Answer: yes, confirmed 23 Dec 2026.
-- Question (task 3.4, scenario R2): should "Rest over" also stay while the weight or reps box of the same set is EMPTY on the phone? The phone
-  names no row for a set that it could not save (`WorkoutCard.keep`: `done` is "" when `done.first.open`), so `WatchState.setKey` falls back to
-  the words "Set 3 of 4". These differ from the saved key, and the card and the screen go, though the set is not done. It happens when he clears a
-  box that has no grey number from an earlier workout behind it (`liveCard.ts` `tickValues`) and stops there or types slowly. Before 3.4 the
-  screen went in this case too; now the card goes with it. Built as task 3.4 says. A possible fix: also save `next.set` and the title at the rest's
-  end, and keep "Rest over" when the row is empty and both are the same.
+- An item without `workoutStart` (an older phone app after a newer one, or a second phone with an older app) removes the saved start time: right? Answer: yes (23 Dec 2026). If the old start stayed, `sameWorkout` would compare each new set with that old workout and the watch would never send a set again (design section 3, L5).
+- `itemOpen` in design section 4 counts a locked item as closed (R-730), so a late start message or card never opens a locked watch (L19): right? Answer: yes (23 Dec 2026).
+- Task 3.4, scenario R2: should "Rest over" also stay while the weight or reps box of the same set is EMPTY on the phone (the phone names no row then, so `WatchState.setKey` falls back to the words "Set 3 of 4")? Answer: no (23 Dec 2026). The member is at the phone in that moment and types; the screen went in this case before this change too; the watch shows the workout screen and the set can still be logged. Priority P4: no work now.
