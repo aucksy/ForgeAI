@@ -141,6 +141,7 @@ appId: com.mettleup.app
     element: "Start empty workout|Train by body part|Up next: .*"
     timeout: 15000
     optional: true
+# removed-check: Skip no longer opens the Gym tab, so its title must NOT show (asserted below); a routine name follows "Up next:"
 # in-view: the Workout tab, brought to its start by the look right above
 - extendedWaitUntil:
     visible: "Start empty workout|Train by body part|Up next: .*"
