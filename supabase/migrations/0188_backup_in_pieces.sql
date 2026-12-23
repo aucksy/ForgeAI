@@ -1,6 +1,6 @@
 -- 0188 F560 / R-1229 (24 Dec 2026): the nightly copy of all gyms is made in small pieces.
 -- NOT APPLIED LIVE. The live apply waits for the owner's yes naming this file (a live database change).
--- SQL Editor -> paste this file -> Run. Re-runnable. Apply after 0170 and 0174 (pg_cron).
+-- SQL Editor -> paste this file -> Run. Re-runnable. Apply after 0170, 0174 (pg_cron) and 0179.
 -- Do not call hq_backup_make in the SQL Editor: the record of looks (0097) shows a read by hand to every gym owner.
 -- Test: supabase/tests/0188_backup_in_pieces.sql (cloud only), scripts/backup/ci_drill.sh, ci_moment.sh, ci_big_copy.sh.
 --
@@ -23,6 +23,15 @@
 --     public._hq_backup_pieces(int);
 --   drop domain public."text/plain"; drop schema hq_stage cascade; notify pgrst, 'reload schema';
 set lock_timeout = '3s';
+
+-- 0179 first: without it the old way, which HQ still falls back to, copies PINs and sign-in codes.
+do $$
+begin
+  if not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = '_hq_backup_build'
+                   and p.prosrc like '%leftOut%') then
+    raise exception '0188: apply 0179_records_stay_guarded.sql first';
+  end if;
+end $$;
 
 -- ------------------------------------------------------------------ 1. the side table
 -- A schema of its own, so nothing that walks over all public tables (the copy itself, the restore) meets it.

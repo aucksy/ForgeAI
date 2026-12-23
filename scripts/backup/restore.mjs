@@ -44,7 +44,7 @@ export function readCopy(buffers) {
     if (!Array.isArray(rows) || rows.length !== snap.counts[t]) throw new Error(`Table ${t}: ${rows?.length} rows but the copy says ${snap.counts[t]}.`);
   }
   for (const t of Object.keys(snap.counts)) if (!(t in snap.tables)) throw new Error(`The copy counts table ${t} but does not hold it.`);
-  for (const k of ['authUsers', 'authIdentities']) if (k in snap && !Array.isArray(snap[k])) throw new Error(`The copy's ${k} is not a list.`);
+  for (const k of ['authUsers', 'authIdentities']) if (!Array.isArray(snap[k])) throw new Error(k in snap ? `The copy's ${k} is not a list.` : `The copy has no ${k}.`);
   return { text, snap };
 }
 
@@ -172,6 +172,9 @@ export function restoreSql(text, tag = quoteTag(text), size = BATCH) {
 --   psql "<connection string>" -v ON_ERROR_STOP=1 -f <this file>
 -- One transaction: it either restores everything and every count matches, or keeps nothing.
 begin;
+-- This file is UTF-8. Without this line psql on Windows reads it in its own code page: a Hindi name comes back broken, and
+-- every count still matches.
+set local client_encoding = 'UTF8';
 set local session_replication_role = replica;
 
 -- The copy without its rows: format, time, counts, and which columns came as base64.
@@ -297,6 +300,13 @@ begin
     update public.gym_sessions set ended_at = now() where ended_at is null;
     get diagnostics n = row_count;
     raise notice 'RESTORE: % open sign-ins ended (the copy holds no PINs; next steps: docs/BACKUP-RESTORE.md)', n;
+  end if;
+  -- 5. A table of this database that the copy does not know (a migration newer than the copy made it): say its name.
+  select string_agg(c.relname::text, ', ' order by c.relname) into bad from pg_class c
+   where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and not c.relispartition
+     and not (s->'counts' ? c.relname::text) and not (coalesce(s->'leftOut', '[]'::jsonb) ? c.relname::text);
+  if bad is not null then
+    raise warning 'RESTORE: not in this copy, so nothing was put back into: %. If step 4 emptied it, add its setup rows again from its migration (docs/BACKUP-RESTORE.md)', bad;
   end if;
   select coalesce(sum(n), 0) into total from mu_done where sch = 'public';
   raise notice 'RESTORE OK: % tables, % rows, % sign-in accounts (copy taken %)', ${tables.length}, total, ${listLength('authUsers')}, s->>'takenAt';

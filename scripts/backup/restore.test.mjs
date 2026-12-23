@@ -91,6 +91,22 @@ test('a big table goes in batches of at most the size; a row bigger than that go
 // ---------------------------------------------------------------- R-1224 (0179): PINs and codes are in no copy
 const v3 = { ...copy, format: 'mettleup-backup-2', leftOut: ['gym_signin_codes', 'gym_staff_pins'] };
 
+test('the SQL says its own encoding before any row, and names a table that the copy does not know (R-1229)', () => {
+  const sql = restoreSql(JSON.stringify({ ...copy, tables: { gyms: [{ name: 'आशा जिम' }] }, counts: { gyms: 1 } }), '$t$');
+  const at = sql.indexOf("set local client_encoding = 'UTF8';");
+  assert.ok(at > sql.indexOf('begin;') && at < sql.indexOf('आशा'));
+  assert.match(sql, /raise warning 'RESTORE: not in this copy, so nothing was put back into: %/);
+  assert.ok(sql.indexOf('RESTORE: not in this copy') < sql.indexOf('RESTORE OK'));
+});
+
+test('a copy without one of the two sign-in lists is refused', () => {
+  for (const k of ['authUsers', 'authIdentities']) {
+    const less = { ...copy };
+    delete less[k];
+    assert.throws(() => readCopy([Buffer.from(JSON.stringify(less))]), new RegExp(`has no ${k}`));
+  }
+});
+
 test('0179: rows in a left-out table stop the restore before its first write; open sign-ins end after the counts are checked', () => {
   const sql = restoreSql(JSON.stringify(v3), '$mutest$');
   const block = sql.slice(sql.indexOf('\ndo $$'));

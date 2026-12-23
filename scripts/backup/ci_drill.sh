@@ -46,7 +46,7 @@ SQL
 delete from public.phone_code_settings;
 insert into public.phone_code_settings(secret) values ('drill-secret-0123456789abcdef0123456789abcdef');
 insert into public.gym_staff(staff_id, gym_id, name, phone, role, created_at)
-  select '0d000000-0000-4000-8000-000000000002', gym_id, 'Drill Desk', '9000179001', 'staff', now() - interval '100 days'
+  select '0d000000-0000-4000-8000-000000000002', gym_id, 'Drill Desk आशा 💪', '9000179001', 'staff', now() - interval '100 days'
     from public.gyms where name = 'Drill Gym A' limit 1;
 insert into public.gym_sessions(staff_id, key_hash, device, created_at, last_seen_at, ended_at) values
   ('0d000000-0000-4000-8000-000000000002', public._hash_key('drill-open'), 'drill-open', now() - interval '100 days', now() - interval '7 days', null),
@@ -74,8 +74,11 @@ begin
       'select %L::text, count(*), md5(coalesce(string_agg(%s::text, chr(10) order by %s::text), '''')) from public.%I x',
       t.relname, j, j, t.relname);
   end loop;
-  return query select 'auth.users'::text, count(*), md5(coalesce(string_agg(id::text || email, ',' order by id), '')) from auth.users;
-  return query select 'auth.identities'::text, count(*), md5(coalesce(string_agg(user_id::text || provider || provider_id, ',' order by provider_id), '')) from auth.identities;
+  -- The whole row, without the one-time secrets that no copy holds and the two texts that the restore makes empty.
+  return query select 'auth.users'::text, count(*), md5(coalesce(string_agg((to_jsonb(u) - array['encrypted_password', 'confirmation_token',
+    'recovery_token', 'email_change_token_new', 'email_change_token_current', 'reauthentication_token', 'phone_change_token',
+    'email_change', 'phone_change'])::text, chr(10) order by u.id), '')) from auth.users u;
+  return query select 'auth.identities'::text, count(*), md5(coalesce(string_agg(to_jsonb(i)::text, chr(10) order by i.provider_id), '')) from auth.identities i;
 end $$;
 select * from pg_temp.fp();
 SQL
@@ -171,7 +174,8 @@ q -c 'truncate table public.gym_staff_pins;'
 echo "ok: a restore over a PIN left behind stops, names the table and writes nothing"
 
 if [ "$1" = "pieces" ]; then
-  q -f "$WORK/restore.sql"
+  # As on a Windows computer: psql starts in another code page, and the Hindi name must still come back right.
+  PGCLIENTENCODING=WIN1252 q -f "$WORK/restore.sql"
 else
   # The second way of docs/BACKUP-RESTORE.md (no psql, no database password): one do block runs the whole file.
   sed -e '/^begin;$/d' -e '/^commit;$/d' "$WORK/restore.sql" > "$WORK/plain.sql"
@@ -277,7 +281,11 @@ fs.writeFileSync(process.argv[3], text);
 JS
 wipe
 node scripts/backup/restore.mjs "$WORK/old.json" -o "$WORK/old.sql"
-q -f "$WORK/old.sql"
+# A table newer than the copy: the restore works and says its name.
+q -c 'create table public.drill_newer(a int)'
+q -f "$WORK/old.sql" 2> "$WORK/old.txt" || { cat "$WORK/old.txt"; echo "FAIL: the old copy was not restored"; exit 1; }
+grep -q 'nothing was put back into: drill_newer\. ' "$WORK/old.txt" || { cat "$WORK/old.txt"; echo "FAIL: the restore did not name the table that is not in the copy"; exit 1; }
+q -c 'drop table public.drill_newer'
 echo "$FINGERPRINT" | q -At > "$WORK/old.txt"
 diff -u "$WORK/before.txt" "$WORK/old.txt" || { echo "FAIL: the old copy did not bring back the same rows (diff above)"; exit 1; }
 OLD=$(q -At <<'SQL'

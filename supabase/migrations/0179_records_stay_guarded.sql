@@ -19,7 +19,7 @@
 --      format name stays. hq_backup_snapshot is not touched (it keeps 0170's 8 s).
 --
 -- Undo: run again ONLY these functions, never the whole files: _hq_backup_build of 0169 (that file's 55 s limit is
---   linked to the crash of 22 Dec 2026), hq_open_emergency of 0028, owner_alert_opened of 0098, hq_panel_push_instant of
+--   linked to the crash of 22 Dec 2026; after this undo the old way of the copy holds PINs and codes again), hq_open_emergency of 0028, owner_alert_opened of 0098, hq_panel_push_instant of
 --   0175. The alert kind may stay.
 
 set lock_timeout = '3s';
