@@ -13,7 +13,7 @@ import { cardRoute, type InboxAlert } from '../../src/crm/logic/alertInbox';
 import { BELL_VERB } from '../../src/crm/logic/bellGroups';
 import type { GymAlertKind } from '../../src/crm/logic/gymAlerts';
 import { arrivalLine, joinsToReviewIds, needsItems, needsLines } from '../../src/crm/logic/needsYou';
-import { donePage, findRequest, joinOpenStep, REQUEST_KINDS, REQUEST_WORDS, requestIdOf, requestRoute, type RequestFacts } from '../../src/crm/logic/openRequest';
+import { deskOpenStep, donePage, findRequest, findRow, joinOpenStep, REQUEST_KINDS, REQUEST_WORDS, requestIdOf, requestRoute, type RequestFacts } from '../../src/crm/logic/openRequest';
 import { deskPay, type JoinPay } from '../../src/crm/pay/payApi';
 import type { DateISO, Enquiry } from '../../src/crm/types';
 
@@ -137,8 +137,8 @@ describe('findRequest: the person behind the alert', () => {
     const rahul = alert('desk_ask', T, askLine('Rahul'));
     const mohan = alert('desk_ask', T + HOUR, askLine('Mohan'));
     const list = [asker('q-rahul', 'Rahul Jain', T, T + 24 * HOUR), asker('q-mohan', 'Mohan Das', T + HOUR, T + 25 * HOUR)];
-    expect(findRequest(rahul.id, facts([rahul, mohan], list))).toEqual({ state: 'open', rowId: 'q-rahul', join: false });
-    expect(findRequest(mohan.id, facts([rahul, mohan], list))).toEqual({ state: 'open', rowId: 'q-mohan', join: false });
+    expect(findRequest(rahul.id, facts([rahul, mohan], list))).toEqual({ state: 'open', rowId: 'q-rahul', join: false, desk: true });
+    expect(findRequest(mohan.id, facts([rahul, mohan], list))).toEqual({ state: 'open', rowId: 'q-mohan', join: false, desk: true });
     // Someone else's name between the two sends is never them.
     const sita = alert('desk_ask', T + 2 * HOUR, askLine('Sita'));
     expect(findRequest(sita.id, facts([sita], list))).toEqual({ state: 'list', anchor: 'needs-desk-asks' });
@@ -179,6 +179,44 @@ describe('findRequest: the person behind the alert', () => {
     expect(findRequest('nope', facts([], []))).toEqual({ state: 'none' });
     const news = alert('report_sent', T, 'Your report was sent.');
     expect(findRequest(news.id, facts([news], []))).toEqual({ state: 'today' });
+  });
+});
+
+// F478 (join-answer-fixes D5): a line of "Needs you" names its one row itself; no alert and no time to match.
+describe('findRow: the one request a line of "Needs you" names', () => {
+  const rows = (status: string) => [{ id: 'r1', status, createdAt: T }, { id: 'r2', status: 'pending', createdAt: T }];
+
+  it('it waits: its own row; a join says so, a desk request says so', () => {
+    const list = [joiner('e-neha', 'Neha Singh', T), asker('q-mohan', 'Mohan Das', T)];
+    expect(findRow({ kind: 'online-join', id: 'e-neha' }, facts([], list))).toEqual({ state: 'open', rowId: 'e-neha', join: true });
+    expect(findRow({ kind: 'desk-ask', id: 'q-mohan' }, facts([], list))).toEqual({ state: 'open', rowId: 'q-mohan', join: false, desk: true });
+    expect(findRow({ kind: 'phone-link', id: 'r1' }, facts([], [], { links: rows('pending') }))).toEqual({ state: 'open', rowId: 'r1', join: false });
+    expect(findRow({ kind: 'plan-request', id: 'r1' }, facts([], [], { plans: rows('pending') }))).toEqual({ state: 'open', rowId: 'r1', join: false });
+  });
+
+  it('finished on another device, gone or not read: not found, and never another person who waits', () => {
+    const done = [asker('q-mohan', 'Mohan Das', T, T, { status: 'joined' }), asker('q-sita', 'Sita Rao', T)];
+    expect(findRow({ kind: 'desk-ask', id: 'q-mohan' }, facts([], done))).toEqual({ state: 'none' });
+    expect(findRow({ kind: 'online-join', id: 'e1' }, facts([], [joiner('e1', 'Neha Singh', T, T, { status: 'lost' })]))).toEqual({ state: 'none' });
+    expect(findRow({ kind: 'desk-ask', id: 'gone' }, facts([], done))).toEqual({ state: 'none' });
+    expect(findRow({ kind: 'phone-link', id: 'r1' }, facts([], [], { links: rows('approved') }))).toEqual({ state: 'none' });
+    expect(findRow({ kind: 'plan-request', id: 'r1' }, facts([], [], { plans: null }))).toEqual({ state: 'none' });
+    expect(findRow({ kind: 'shop-order', id: 'o1' }, facts([], []))).toEqual({ state: 'none' });
+  });
+
+  it('a desk request that became a "Become a member" request in between opens the join row', () => {
+    const e = joiner('e1', 'Neha Singh', T, T, { deskAsk: { at: T, appMember: 'x', name: 'Neha Singh', oldRecord: null } });
+    expect(findRow({ kind: 'desk-ask', id: 'e1' }, facts([], [e]))).toEqual({ state: 'open', rowId: 'e1', join: true });
+  });
+});
+
+describe('deskOpenStep: the Add member form opens by itself only for a clean request', () => {
+  it('clean: the form; an old record, a same name or no internet: only the row', () => {
+    const clean = { showAdd: true, sameName: false, offline: false };
+    expect(deskOpenStep(clean)).toBe('add');
+    expect(deskOpenStep({ ...clean, showAdd: false })).toBe('row');
+    expect(deskOpenStep({ ...clean, sameName: true })).toBe('row');
+    expect(deskOpenStep({ ...clean, offline: true })).toBe('row');
   });
 });
 
@@ -260,7 +298,7 @@ describe('"Needs you" counts online join requests', () => {
   const lines = (n: number) => needsLines(needsItems({ planRequests: [], phoneLinks: ['l1'], shopOrders: [], onlineJoins: Array.from({ length: n }, (_, i) => `e${i}`) }));
 
   it('one and several, before the check-in numbers, to "Joined online"; none: no line', () => {
-    expect(lines(1)[0]).toEqual({ kind: 'online-join', count: 1, text: '1 online join request to review', to: '#needs-online-joins' });
+    expect(lines(1)[0]).toEqual({ kind: 'online-join', count: 1, text: '1 online join request to review', to: '#needs-online-joins', one: 'e0' });
     expect(lines(3)[0]!.text).toBe('3 online join requests to review');
     expect(lines(0).map((l) => l.kind)).toEqual(['phone-link']);
     expect(arrivalLine([{ kind: 'online-join', id: 'e1' }])).toBe('Someone sent the form to join your gym online. Open Today to see their request.');
