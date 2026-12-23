@@ -1,0 +1,40 @@
+# Review: f467-robot-gyms-go
+
+Two fresh read-only reviewers, 23 Dec 2026: goldfish-critic (plan against code and system map) and goldfish-promises (owner
+promises, legal texts, money). Both: no blocker, no way found to delete or hide RAM Fitness Club or Crispy Curves. Every point
+below was checked against the code by the managing chat before the plan changed.
+
+## Critic
+
+| # | Finding | Answer |
+|---|---|---|
+| 1 | "Used after its first day" protects nothing at 7 hours; the desk register's phones are never read; a gym with no staff passes | TRUE. Claim removed; rules added (D1). Its "require a robot staff row" would have broken the clean-up: 51 of 103 live robot gyms have none, only a test owner key. So: staff row or owner key |
+| 2 | A wrong delete leaves no name and no backup | TRUE. Every deleted code goes in the audit row (D2). "Cannot be brought back" is in the owner summary |
+| 3 | A real gym hidden by mistake has no way back | TRUE. By-hand steps in D8; the tighter rules make it less likely |
+| 4 | The check misses OWNER_PHONE, TRAINERS and the 900000 numbers | TRUE. D5 rule 2; 900000 is in the rules (16 live robot gyms use it) |
+| 5 | A stopped clean-up is seen by nobody | TRUE. Hiding ends at 14 hours, so robot gyms come back into HQ's list by themselves (D4). No new check |
+| 6 | The live proof uses the rules to check the rules | TRUE. Task 4.4 counts by name, whatever the rules say |
+| 7 | HQ's log would show no number | TRUE. The number goes in the reason, which the page shows; plain action words wait for the next HQ deploy |
+| 8 | No exact pattern for quoted names | TRUE. Pattern and its one exemption are in D5 rule 3, run on the repo; an unknown name is refused at run time |
+| 9 | "Iron Temple Fitness" gyms pile up | TRUE. The script renames its gym after the picture (D10) |
+| 10 | HQ's System page still counts robot gyms | TRUE, accepted in writing: unchanged from today |
+| 11 | Re-running 0172 brings the old versions back | TRUE. Header line in 0172, full undo in 0174 |
+| 12 | F-server-505, the step-name hit, the UAT exception | TRUE. Tasks 5.1, 2.2, 4.2 |
+| 13 | Numbers do not agree | TRUE. One set with dates |
+
+## Promises
+
+| # | Finding | Answer |
+|---|---|---|
+| 1 | A lifetime plan set by hand in HQ is not protected | TRUE (0030: no end date, no payment row). Rule added |
+| 2, 7, 8 | The register, no-phone members, and other phone tables | Rules added, except a no-phone member with no app account: 45 live robot gyms have them, so they cannot be told apart by that |
+| 3 | Same as critic 1 | Done |
+| 4 | Same as critic 2 | Done |
+| 5 | "Owner's yes, every time" needs a named exception | TRUE. Point 3 of the summary asks for a standing yes; GYM-DELETE.md gets the line (3.5) |
+| 6 | HQ hides a match at once | Accepted: the same tightened rules |
+| 9 | Members' online payments sit in the web database | Live read 23 Dec: 0 connected payment companies, 3 requests in all, none live. Read again before the live change (4.3) |
+| 10 | Leftovers | Listed under Out of scope |
+| 11 | A stranger could own a robot number | Accepted, in Out of scope |
+| 12 | 30-day promises break only on a wrong delete | Points 1 to 4 |
+
+Live check of the tightened rules, 23 Dec 2026 03:09 UTC (counts only): 103 "QA ..." gyms, 0 refused by any added rule.
