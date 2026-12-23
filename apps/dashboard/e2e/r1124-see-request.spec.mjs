@@ -13,7 +13,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { Refusal, TODAY, addMember, addPlan, expectFitsPhone, formNext, installAlertInbox, openApp, see, sheet, startOnlineGym } from './support.mjs';
+import { Refusal, TODAY, addMember, addPlan, deskSaves, expectFitsPhone, formNext, installAlertInbox, openApp, see, sheet, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -299,7 +299,7 @@ test.describe('on a computer', () => {
     await page.reload();
     await expect(page.getByTestId('bell-button').and(page.getByRole('button', { name: /^Notifications, 6 waiting/ }))).toHaveCount(1, { timeout: 15_000 });
     const anyForm = page.locator('[aria-modal="true"]');
-    const pushes = server.pushes.length;
+    const pushes = deskSaves(server);
 
     // Three desk requests wait. Mohan's is clean (no old record, no same name): his own Add member form opens (F478,
     // join-answer-fixes), and behind it only his row has the ring.
@@ -318,7 +318,7 @@ test.describe('on a computer', () => {
     // Closed before the next steps: an open form keeps every later request waiting.
     await add.getByTestId('member-form-close').click();
     await expect(add).toBeHidden();
-    expect(server.pushes.length).toBe(pushes);
+    expect(deskSaves(server)).toBe(pushes);
     expect(enquiryOf(server, 'ask-mohan').status).toBe('open');
 
     // An online payment is still open: the row, no form, and the payment is not closed.

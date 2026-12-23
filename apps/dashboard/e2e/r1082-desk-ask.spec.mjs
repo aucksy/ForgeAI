@@ -16,7 +16,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, TODAY, addMember, addPlan, expectFitsPhone, installAlertInbox, openApp, see, sell, sheet, startOnlineGym } from './support.mjs';
+import { NOW, TODAY, addMember, addPlan, deskSaves, expectFitsPhone, installAlertInbox, openApp, see, sell, sheet, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -223,7 +223,7 @@ test.describe('Members not on your list', () => {
     await see(alert);
     await expect(alert.getByTestId('bell-verb')).toHaveText('See request');
     await shot(page, '6-bell');
-    const pushes = server.pushes.length;
+    const pushes = deskSaves(server);
     await alert.getByTestId('bell-verb').tap();
     await expect(panel).toBeHidden();
     // F478 (join-answer-fixes): nobody else has his name or number, so his Add member form opens, filled in.
@@ -239,7 +239,7 @@ test.describe('Members not on your list', () => {
     await add.getByTestId('member-form-close').tap();
     await expect(add).toBeHidden();
     await expect(page.getByTestId('desk-ask-card')).toContainText('Mohan Das');
-    expect(server.pushes.length).toBe(pushes);
+    expect(deskSaves(server)).toBe(pushes);
     expect(enquiryOf(server, 'ask-mohan').status).toBe('open');
   });
 });
