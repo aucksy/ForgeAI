@@ -744,6 +744,16 @@ interface SavedDraft {
   kept: string | null | undefined;
 }
 
+/** The kept workout's place. `undefined` means "could not be read", never "none"; the log then says why. */
+async function readKeptDraft(): Promise<string | null | undefined> {
+  try {
+    return await getMeta(KEPT_DRAFT_KEY);
+  } catch (e) {
+    console.warn('[ForgeErr] the kept workout could not be read; it stays where it is', e);
+    return undefined;
+  }
+}
+
 /**
  * Read the saved workout: at once, after 300 ms, after 1,000 ms. 'failed' = it could not be read (never "there is
  * none"); 'busy' = a workout was begun during a wait.
@@ -754,8 +764,8 @@ async function readSavedDraft(busy: () => boolean): Promise<SavedDraft | 'failed
       await qaDraftRead();
       const raw = await getMeta(DRAFT_KEY);
       if (!raw) return { raw, kept: await getMeta(KEPT_DRAFT_KEY) };
-      // unread-ok: undefined means "could not be read", never "none"; the workout in `raw` still opens.
-      return { raw, kept: await getMeta(KEPT_DRAFT_KEY).catch(() => undefined) };
+      // Not read: the workout in `raw` still opens.
+      return { raw, kept: await readKeptDraft() };
     } catch (e) {
       if (i >= DRAFT_READ_WAITS_MS.length) {
         console.warn('[ForgeErr] the running workout could not be read', e);
@@ -788,8 +798,8 @@ async function keepUnreadDraft(): Promise<void> {
     useActiveWorkout.setState({ savedWorkout: 'kept' });
   } else if (useActiveWorkout.getState().savedWorkout === 'unread') {
     // D7b: the read works now and there was no workout in progress: the card says only what is true.
-    // unread-ok: undefined means "could not be read"; the card then stays as it is.
-    const kept = await getMeta(KEPT_DRAFT_KEY).catch(() => undefined);
+    // Not read: the card stays as it is.
+    const kept = await readKeptDraft();
     if (kept !== undefined) useActiveWorkout.setState({ savedWorkout: kept ? 'kept' : 'none' });
   }
 }
