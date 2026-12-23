@@ -1,6 +1,7 @@
 // R-630 slice B (design note docs/designs/R-630.md 3d): the terms tick is raised to the new notice, members with an
 // older tick are asked once per open until they tick, sharing with the gym pauses until then, and the tick is kept
 // on the server (0110) for the gym member and the account, resent until the server confirms.
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -25,13 +26,38 @@ const repo = (p: string) => readFileSync(resolve(__dirname, '../../../..', p), '
 const src = (p: string) => readFileSync(resolve(__dirname, '../../src', p), 'utf8');
 const NOW = Date.UTC(2026, 11, 2);
 
+const EN = 'docs/legal/privacy.body.html';
+const HI = 'docs/legal/privacy-hi.body.html';
+/** F378: a notice that asks nobody to tick again. Only for data that stays on the member's own device. */
+interface NoTick {
+  notice: string;
+  tick: string;
+  why: string;
+  en: string;
+  hi: string;
+}
+const NO_TICK_NEEDED = (JSON.parse(repo('docs/legal/no-tick-needed.json')) as { notices: NoTick[] }).notices;
+/** The sha256 of a notice's words, the same on every computer (line ends and the empty end do not count). */
+const fingerprint = (p: string) => createHash('sha256').update(repo(p).replace(/\r\n/g, '\n').trimEnd(), 'utf8').digest('hex');
+/** Null = the tick version belongs to this notice, else what is wrong. The same rule as tick_pair in scripts/legal_pages.py. */
+const tickProblem = (notice: string, tick: string, en: string, hi: string, list: NoTick[]): string | null => {
+  if (notice === tick) return null;
+  const e = list.find((x) => x.notice === notice);
+  if (!e) return `the notice of ${notice} needs a new tick, or an entry in docs/legal/no-tick-needed.json`;
+  if (e.tick !== tick) return `the entry of ${notice} keeps the tick of ${e.tick}, but the app says ${tick}`;
+  if (e.en !== en || e.hi !== hi) return `the notice of ${notice} has other words than its entry: read them again`;
+  return null;
+};
+
 describe('R-630 3d: the tick version is the notice date', () => {
   it('TERMS_AGREED_VERSION is the "Last updated" date of the English and Hindi notices', () => {
     const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const m = /Last updated: (\d{1,2}) ([A-Z][a-z]{2}) (\d{4})\./.exec(repo('docs/legal/privacy.body.html'));
     expect(m, 'the English notice has a "Last updated" line').not.toBeNull();
     const iso = `${m![3]}-${String(MONTHS.indexOf(m![2]) + 1).padStart(2, '0')}-${m![1].padStart(2, '0')}`;
-    expect(TERMS_AGREED_VERSION).toBe(iso);
+    // F378 (23 Dec 2026): or the notice stands in the small list docs/legal/no-tick-needed.json, for data that never
+    // leaves the member's own device: not saved, not sent.
+    expect(tickProblem(iso, TERMS_AGREED_VERSION, fingerprint(EN), fingerprint(HI), NO_TICK_NEEDED)).toBeNull();
     // R-893 (owner, 4 Dec 2026): the fee reminder line; members are asked to tick again.
     // R-917 (owner, 5 Dec 2026): the 5 Dec lines; 4 Dec was never released, so members tick once.
     // R-942 (owner, 8 Dec 2026): the 8 Dec privacy lines; members tick once.
@@ -44,7 +70,25 @@ describe('R-630 3d: the tick version is the notice date', () => {
     // R-1057/R-1058 (15 Dec 2026): sign-in required, Apple on iPhone, the tick at sign-in; notice dated 15 Dec.
     // R-1082 1b (21 Dec 2026): the desk request, the join photo kept, 1a's TestFlight lines; notice dated 21 Dec.
     expect(TERMS_AGREED_VERSION).toBe('2026-12-21');
-    expect(repo('docs/legal/privacy-hi.body.html')).toContain('आखिरी बदलाव: 21 दिसंबर 2026।');
+    // F378 (23 Dec 2026): the watch shows its own step count; the notice is dated 27 Dec, and nobody ticks again.
+    expect(repo(HI)).toContain('आखिरी बदलाव: 27 दिसंबर 2026।');
+  });
+
+  it('F378: a notice that needs no new tick is named with its exact date and its exact words', () => {
+    const [step] = NO_TICK_NEEDED;
+    const ok = [step!.notice, step!.tick, step!.en, step!.hi] as const;
+    expect(NO_TICK_NEEDED).toHaveLength(1);
+    expect(step!.why.length).toBeGreaterThan(20);
+    expect(tickProblem(...ok, NO_TICK_NEEDED)).toBeNull();
+    // A new date with no entry, the same date with other words (English or Hindi), and another tick version: all red.
+    expect(tickProblem('2026-12-28', step!.tick, step!.en, step!.hi, NO_TICK_NEEDED)).toContain('2026-12-28');
+    expect(tickProblem(step!.notice, step!.tick, 'other words', step!.hi, NO_TICK_NEEDED)).toContain('other words');
+    expect(tickProblem(step!.notice, step!.tick, step!.en, 'other words', NO_TICK_NEEDED)).toContain('other words');
+    expect(tickProblem(step!.notice, '2026-12-22', step!.en, step!.hi, NO_TICK_NEEDED)).toContain('2026-12-22');
+    expect(tickProblem(...ok, [])).toContain(step!.notice);
+    // Both notices promise it: the steps are not saved and not sent.
+    expect(repo(EN)).toContain('MettleUp does not save or send your steps.');
+    expect(repo(HI)).toContain('MettleUp आपके कदम न सेव करता है, न कहीं भेजता है।');
   });
 
   it('a tick for the old version no longer counts', () => {
