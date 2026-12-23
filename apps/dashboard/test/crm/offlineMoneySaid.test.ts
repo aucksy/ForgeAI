@@ -545,7 +545,7 @@ describe('every screen that asks for money says it, or has a written reason (D2)
     'assistant/execute.ts': 'saves a card that was confirmed; Cards.tsx draws the line before',
     'assistant/ui/useConversation.ts': 'hands the store to execute.ts, no screen',
   };
-  const ASKS = /\b(outstandingP|unpaidP)\b|\bbuildMessage\(|message: 'fees'|\b(recordPayment|sellMembership)\(/;
+  const ASKS = /\b(outstandingP|unpaidP|dueNowP|otherDueP|receiptDueP)\b|\bbuildMessage\(|message: 'fees'|\b(recordPayment|sellMembership)\(/;
 
   const files = (readdirSync(CRM, { recursive: true }) as string[])
     .map((f) => relative(CRM, join(CRM, f)).split('\\').join('/'))
