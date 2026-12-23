@@ -1,0 +1,434 @@
+# Design: Apple Watch screens
+
+Marks: [CODE] read in our code on 24 Dec 2026. [RUN] our run 51351120994. [SRC n] source at the end. [MEASURED] measured with our own font file.
+(e) = estimate. [NOT KNOWN] = the first picture run or a real watch answers it.
+Short names: SCREENS = `apps/mobile/targets/watch/Screens`, LINK = `apps/mobile/modules/forge-rest/ios/Link/Sources/WatchLink`,
+PICS = `apps/mobile/targets/watch-pictures`, WEAR = the Wear OS app in `apps/mobile/android/wear`.
+
+## 1. What differs from the Android watch, and why
+
+| Thing | Android watch | Apple Watch | Why |
+|---|---|---|---|
+| Time | Drawn by us, 34 of 456 px on the rest screen | Drawn by Apple in the top right corner. We draw none (option A) | No supported way hides it or changes its size: `.statusBarHidden` and `.toolbarVisibility(.hidden, for: .statusBar)` are unavailable on watchOS, `.persistentSystemOverlays(.hidden)` changes nothing; only the private `_statusBarHidden` does, and private code risks the App Store review [SRC 1, 2] |
+| "The time at the top can get larger" | 34 px, his pick | The free room goes to the countdown: 46 of 208 points = 22% of the screen width, 17% on Android | See section 2 |
+| Heart rate on the set, effort and "Not saved" screens | Beside the time | Top left, on the line of Apple's clock | The clock has the right corner |
+| Done | Round, 128 px | A wide pill, 176 × 44 points, with the same check mark | It fills the flat bottom of the screen and is easier to hit |
+| Rest ring | Full circle | A line that follows the rounded edge, open at the top right for Apple's clock | A circle would take the width that the words need. A closed line would touch the clock |
+| "Next: ..." on the rest screen | One line | One line; on the 40 mm watch two lines, broken after the comma | 162 points are too narrow for it [MEASURED] |
+| Marks | Our own drawings | Apple's symbols `checkmark`, `heart.fill`, `heart`, `shoeprints.fill`, `iphone.slash`, `iphone`, `lock.fill` | They are on the watch already |
+| "Not saved" after 10 seconds with no answer | Yes | No. The set waits on the watch and goes later | The link keeps every set |
+| The line at the crown | Middle of the right edge | Right edge at 36% of the height | The crown sits there |
+| Page "Get MettleUp on your phone" | Yes | None | The watch app comes and goes with the iPhone app |
+| "Not saved" when the workout closes before he logged the set | Goes away | Stays until OK | Else the set is lost without a word |
+| When Done sleeps | Until "Saved" plus 1 second | The first second after the set page or another set appears | The next set comes at once, before the phone answers |
+
+**The same as Android, on purpose** [CODE, `WatchLog.kt`, `LogScreens.kt`, `WatchState.kt`]
+
+| Thing | Both watches |
+|---|---|
+| The orange box before any tap | The box that the crown would change has the orange line and the warm fill: the reps, or the weight on a set with weight only. "Turn the crown" shows only after a tap or a turn |
+| Warm-up | No effort question after it |
+| "Not saved" in an open workout | It goes by itself when he logs that set on the phone |
+| Dim page | The box that he tapped keeps a thin line; the other one has none |
+| Countdown | The number changes in step with the end of the rest, not with the moment the page opened |
+| Orange line | It opens the boxes at once. "Rest over" shows only when a rest ran to its end by itself |
+| -15s | The rest never ends sooner than 1 second from now |
+| A rest that he started on the watch | It is there again after the watch app was closed |
+| A hold with no time | Done is grey, and the line says "Log this set on your phone" |
+| Numbers taken from the set above | They show in the boxes and in the orange line ("Next: set 2 of 3, 60 kg × 8 ›") |
+
+## 2. The time: two options, rest screen only
+
+- **Option A (my pick):** only Apple's clock. The exercise name stands under it, centred, with clear space, as he asked.
+- **Option B:** our own clock, 24 points SemiBold, `#D0D0D0`, in the middle of the top band. Apple's clock stays beside it. The time shows two times.
+
+Not offered: Apple moves its clock to the middle when an app puts a button in the top right corner ("the time moves out of the way and centers on
+screen" [SRC 3]). That would look like his Android pick, but we have no button for that corner, and the clock keeps its size. A fake button is no good reason.
+watchOS 11 and 26: the same rule, the clock stays. In the watchOS 26 beta it also stopped to hide when something overlaps it [SRC 2]. So nothing of ours may stand under it.
+
+## 3. Sizes and text
+
+**Minimum: watchOS 11.0** (foundation plan). Simulators on the cloud Mac (macos-26, Xcode 26.6, watchOS 26.5 [SRC 4]):
+
+| Watch | Simulator name | Points | Why |
+|---|---|---|---|
+| Smallest of watchOS 11 | `Apple Watch SE 3 (40mm)` | 162 × 197 | The place where words get cut |
+| Usual | `Apple Watch Series 11 (46mm)` | 208 × 248 | The large size of the newest watch. Which size is the most common one is [NOT KNOWN] |
+| Largest | `Apple Watch Ultra 3 (49mm)` | 211 × 257 | |
+
+The Mac has no watchOS 11 simulator: the look on watchOS 11 stays unproven in the cloud.
+
+**One drawing for all sizes.** All numbers below are points on a screen 208 wide ("c"). On each watch: points = c × (screen width / 208). All sizes have nearly the
+same shape (0.82), so one drawing fits. T = the live `safeAreaInsets.top` = the height of the band with Apple's clock. Content fills the screen under T down to the bottom edge
+(`.ignoresSafeArea(edges: [.bottom, .horizontal])`).
+
+**Line boxes.** Each text has a box of fixed height: 1.0 × its size for the countdown, the numbers in the boxes and the numbers of heart rate and steps; 1.2 × its size for all other text. (Android fixes nearly
+every line too. The font's own box is 1.37 × the size.) The `Text` stands in the middle of its box with `.fixedSize().frame(height:)`. The frame in `Fact` is this box.
+
+**The sums.** Made with a script that uses our own font file and the rules of this section. Points that the page needs under T / points left over / the largest T at which it still fits. T = 28 on 40 mm, 44 on 46 mm and 45 on
+49 mm are assumed; the real T is [NOT KNOWN], and the first run prints it. No text is cut in any row.
+
+| Page | 40 mm (room 169) | 46 mm (room 204) | 49 mm (room 212) |
+|---|---|---|---|
+| W01 set | 136 / 33 / 61 | 172 / 32 / 76 | 175 / 37 / 82 |
+| W06 new exercise + warm-up | 155 / 14 / 42 | 175 / 29 / 73 | 177 / 35 / 80 |
+| W11 long name, pounds | 149 / 20 / 48 | 189 / 15 / 59 | 192 / 20 / 65 |
+| W32 hold with no time | 137 / 32 / 60 | 172 / 32 / 76 | 175 / 37 / 82 |
+| **W33 long name + new exercise + warm-up** | **168 / 1 / 29** | 191 / 13 / 57 | 194 / 18 / 63 |
+| W12 effort | 155 / 14 / 42 | **195 / 9 / 53** | **198 / 14 / 59** |
+| W13 rest (kilograms or pounds) | 151 / 18 / 46 | 170 / 34 / 78 | 173 / 39 / 84 |
+| W20 rest, all sets done, both numbers | 152 / 17 / 45 | 188 / 16 / 60 | 191 / 21 / 66 |
+| W21 rest over | 120 / 49 / 77 | 153 / 51 / 95 | 155 / 57 / 102 |
+| W23 workout gone | 121 / 48 / 76 | 166 / 38 / 82 | 168 / 44 / 89 |
+| W25 kept, with a long name | 130 / 39 / 67 | 166 / 38 / 82 | 168 / 44 / 89 |
+| W27 nothing open | 112 / 57 / 85 | 120 / 84 / 128 | 122 / 90 / 135 |
+| W31 locked | 119 / 50 / 78 | 111 / 93 / 137 | 112 / 100 / 145 |
+
+W22, W26, W28, W29 and W30 have more than 35 points left on each size. The bold rows are the tightest ones.
+
+**When a page does not fit under the real T** (check "clash" or "edge" on W01 to W11, W32 or W33), change the numbers in `Look.swift` in this order, for all sizes, and stop as soon as it fits: the gap over Done 4 -> 3; the boxes 50 -> 46; Done 44 -> 40; the bottom margin 8 -> 6.
+With all four, W33 on 40 mm fits up to T = 38. If it still does not fit: on a page with a two-line name and a warm-up pill in two rows, "New exercise" is left out (Android leaves it out beside its small chip too). The effort page has room up to T = 42; above that its buttons go 38 -> 34. The countdown stays 46.
+
+**Text size.** Fixed sizes, made for the system's normal size. The text does not follow the member's text size setting. No large-text tests (his hard rule).
+
+**The font.** Manrope, the 4 files of WEAR `src/main/res/font`. Trap: all four files carry the same inner name, "Manrope-ExtraLight" [MEASURED], so `Font.custom` and `UIAppFonts` cannot tell
+them apart. Load each file by its path: `CGDataProvider(url:)` -> `CGFont` -> `CTFontCreateWithGraphicsFont` -> `Font(ctFont)`. Only the countdown, the numbers in the boxes and the numbers of heart rate and steps get the feature `tnum` = 1 (equal width numbers); all other text has normal numbers, because the long lines on 40 mm need the width.
+
+**One part draws every text: `Words`.** Input: text, size (c), weight, colour, room (width), most lines, smallest size, smallest size for one line, place to break. It measures with `CTLineGetTypographicBounds`:
+1. One line, from the size (never under the smallest) down in steps of 0.5 points to the smallest size for one line.
+2. Else 2 lines, then 3, up to the most lines, from the size down to the smallest size. It breaks at the given place, else at spaces.
+3. Nothing fits: it draws at the smallest size and marks the text as cut.
+Each line is its own `Text` with `.fixedSize()`. So the system never writes "…" by itself. Smallest size: 12 points = Apple's minimum [SRC 5]; only "Previous workout ..." may go down to 10.5. In the tables, "12" = 12 real points on the watch, on all sizes.
+
+**Words that do not fit** (all measured with the font file):
+
+| Words | At 12 points | Room on 40 mm | What we do |
+|---|---|---|---|
+| "Previous workout 62.5 kg × 8" (pounds: "137.5 lb × 10") | 158 (163) | 153, rest screen 150 | One line; the only text that may go down to 10.5 points. It shows at 10.9 on the 40 mm watch, 12 or more on all others. It is still larger than on his Android watch |
+| "Next: set 3 of 4, 62.5 kg × 8 ›" | 162 | 150 | Two lines on 40 mm, broken after the comma |
+| "New exercise" with the pill "Warm-up 1 of 2" | 180 with the pill | 153 | Two rows on 40 mm |
+| "Tap a number, then turn the crown" (step 4) | 195 | 153 | Not in this change. It needs 2 lines on every size |
+
+No word is changed.
+
+## 4. The look of each screen (c)
+
+Colours, bright: text `#FFFFFF`, grey `#A0A0A0`, accent `#F26B2A` (or the gym's colour, `settings.accent`), box `#161616` with a line `#4A4A4A` 1c, picked box `#2A1A12` with an
+accent line 2c, button `#1C1C1C`, track `#242424`, black background.
+Side margin 6 (8 on screens with the edge line, 10 on message pages). Bottom margin 8 (14 with the edge line). M / SB / B / XB = Medium, SemiBold, Bold, ExtraBold.
+
+**Top left heart rate** (set, effort, "Not saved"): starts at x 22, its middle at T × `barCentre` (0.5 at first; task A.11 sets it one time): `heart.fill` 11 accent, gap 4, number 15 B white. "Check strap" / "Reading…" 12 SB grey.
+
+**Next set**, from the top down
+| Part | Look |
+|---|---|
+| Exercise name | 2 under T; 19 XB white; one line down to 15 (never under 12), else two lines at 16; most 2 lines |
+| Set line | gap 2; 14 SB grey: "Set 2 of 4", "Set 3 of 3 · drop". A warm-up: "Warm-up 1 of 2" 14 B white in a pill, grey line 1, side space 7, 2 more above and below |
+| "New exercise" | In front of the set line, 14 B accent, then " · " grey; before the pill a gap of 6. The whole row has one size, from 14 down to 12 points; when it does not fit at 12, two rows at 14 (never under 12 points) with a gap of 2 |
+| Third line | gap 2; 14, its box stays there also when it is empty. The first that is true: "Log this set on your phone" (a row with no box and `open` true) SB accent; the missing words ("Set weight and reps first") SB accent; "Turn the crown" SB accent after a tap or a turn; else "Previous workout ..." M grey, down to 10.5 |
+| Boxes | gap 4; 50 high, corner 17, side space 9, at least 52 wide; number 32 XB white (28 when longer than 4 characters), unit 14 B grey; "×" 19 SB grey with 5 at each side. When both boxes are wider than the room, both numbers get smaller together, 1 step at a time, down to 22. The box that the crown would change (`outlined`) has the picked look, also before any tap |
+| Timed or distance set | In place of the boxes, in the same 50: "45 s" 26 XB white; "—" when it has no time or distance yet |
+| Done | At least 4 under the boxes; 176 × 44 pill at the bottom margin; accent, `checkmark` 20 B black. Grey (cannot log): `#1C1C1C`, mark `#6A6A6A` |
+| Crown line | Right edge, 3 wide, 40 long, middle at 36% of the height, 1.5 from the edge; accent at 40%, full after a tap or a turn; none on a timed set |
+
+**How hard was it?** Edge line, grey `#7A7A7A` 2, empties in 4 seconds. From the top: 2 under T "62.5 kg × 8" 14 SB grey; gap 1; "How hard was it?" 18 XB; gap 4; 2 rows of 4 buttons, each 44 × 38, corner 15, 3 between them both ways, number 17 B:
+6, 6.5, 7, 7.5 / 8, 8.5, 9, 10; gap 3; "6 easy · 10 max" 13 SB grey; at least 4; "Skip" 84 × 34 pill, 14 B, at the bottom margin.
+
+**Rest**
+| Part | Look |
+|---|---|
+| Edge line | 5 wide, its middle 4.5 from the edge, corner 0.26 × width. It starts at the right edge 6 under T, runs down, along the bottom, up the left side and ends in the middle of the top edge. Track `#242424`, accent for the part of the rest that is left; it empties toward its start |
+| Exercise name | The exercise of the NEXT set (its `title`), as on Android; Previous is the `last` of the same set. A row of 26 straight under T, so nothing moves when the pill comes; 17 B white, one line, in its middle. For 2 seconds after the answer "saved": a pill, 26 high, `checkmark` 13 accent + "Saved" 14 B. For 2 seconds after the set left with the phone not near (`phoneNear` false): the same pill with "Saved on your watch" |
+| Countdown | gap 1; 46 XB white, equal width numbers; 35 for "10:00" and longer, in the same height of 46 |
+| -15s, +15s | Circles of 40 at x 31 and 177, on the middle of the countdown, `#1C1C1C`, 13 SB grey; tap area 46 × 62 |
+| Previous | gap 3; 14 M grey, down to 10.5 |
+| The orange line | gap 3; 15 B accent with " ›", one line down to 12, else 2 lines broken after ", ". White while a finger is on it. Tap area: full width, 8 more above and below, never over -15s / +15s or the numbers. It works from 1 second after it first shows |
+| Heart rate, steps | At the bottom margin, at least 4 under the orange line, middles at 62 and 146, each 84 wide: number 23 B white, 1 under it a mark 11 and "bpm" / "steps" 13 M grey. One alone: middle 104. "Check strap", "Reading…" 14 SB grey in place of the number |
+
+All sets done while a rest runs: "All sets done. Tap Finish on your phone." 14 SB grey in most 2 lines in place of Previous, then "End rest ›". The name row shows the workout's name.
+The orange line follows the words of `WatchCopy.restLine` [CODE]: the next set with numbers; without numbers "Next: warm-up", "Next: final set", "Next: set 1 of 3"; else "End rest". On Apple Watch the next row is always known at once, so the wait of 3 seconds is not needed.
+
+**Rest over:** full accent, black text, edge line black 2 that empties in 5 seconds. "Rest over" 34 XB; gap 4; the set line 16 B; gap 2; Previous 14 SB, down to 10.5; gap 4; "Next" 15 B and the numbers 30 XB on one line with a gap of 6, or 26 XB on their own line with a gap of 1 when longer than 10 characters. When no set is left, the words of W26 stand in place of the set line, Previous and "Next": 16 B, most 3 lines. All in the middle of the room under T.
+
+**Message page** (one part for all the pages below): symbol 26 (grey; `iphone.slash` for "Not saved" and "Phone not connected", `iphone` for "Start a workout ...", `lock.fill`, `checkmark` accent), left out when the text needs more than 3 lines in all; gap 4; title 19 XB, one line down to 15, else 2 lines; gap 3; text 15 M
+grey, most 5 lines; gap 6; "OK" 100 × 40 pill where the table says so. Middle of the room under T. The locked page: one block for each sentence, each most 2 lines, gap 3 between them, no symbol when they need more than 3 lines together (on 40 mm it is 6 lines).
+
+| Picture | Title | Text | OK button |
+|---|---|---|---|
+| W22 | Not saved | Log this set on your phone: 62.5 kg × 8 | Yes |
+| W23 | Not saved | This workout is no longer on your phone, so this set was not saved: 62.5 kg × 8 | Yes |
+| W24 | Saved | Your phone already saved this set: 60 kg × 8 | Yes |
+| W25 | Saved | This workout is finished. Bench Press, set 3 is waiting on your phone. | Yes |
+| (part B) | Saved | This set was removed on your phone. Your phone kept your numbers. | Yes |
+| (part B) | Not saved | Add the weight on your phone. | Yes |
+| (part B) | 3 sets were not saved | the page for more sets, section 8 | Yes |
+| W26 | the workout's name | All sets done. Tap Finish on your phone. / Add an exercise on your phone. | No |
+| W27 | Start a workout on your phone | Open MettleUp on your phone. Your rest timer shows up here. | No |
+| W28 | Phone not connected | Keep your phone near you with Bluetooth on. | No |
+| W29 | Not saved | Update MettleUp on your iPhone to save these sets. | Yes |
+| W30 | Workout saved | Well done. See the details on your phone. | No |
+| W31 | the title the phone sends | the text the phone sends, one block for each sentence, most 4 | No |
+
+W22, W26 to W28 and W30: the words of `WatchCopy` (W22 also gives the numbers). W23, W24, W25, W29, "Add the weight on your phone." and "Saved on your watch": the words planned in `apple-watch-foundation`, design.md section 3. The words for more sets (section 8) are new. All of these go through the member-words skill before he sees them (task A.2).
+
+## 5. The crown (part B)
+
+Same rules as `LogMath` and `LogFlow` in WEAR `WatchLog.kt` [CODE], written again in Swift in `LINK/LogRules.swift`:
+1. Nothing tapped: the crown changes the reps; on a set with weight only, the weight; on a timed set nothing. That box has the orange line from the start.
+2. A tapped box stays picked until the other box is tapped, Done is tapped, or the row changes.
+3. Weight: one step of `row.step` on the step grid (22 with step 2.5 goes up to 22.5, down to 20), 0 to 2000. Reps: 1 to 999. An empty box starts from 0; reps go to 1.
+4. A turn in the first 700 ms after the screen woke changes nothing.
+5. One `WKInterfaceDevice.current().play(.click)` for each turn that changed the number shown. None at a limit, after a tap, or when the phone changes it.
+6. When the phone changes a number of the same row, that box takes the phone's number; the other box keeps his (`fromPhone`).
+7. **An empty set takes the numbers of the set above** (R-1164, the same as the Wear OS app after F510). A new member logs set 1 with 60 kg × 8; set 2 has no numbers of its own. The phone near: its next message brings 60 × 8. The phone away: the watch must do it.
+   - `LinkRow` gets one optional field, `from { setKey, w, bare }`, exactly the `PlanFrom` of `livePlan.ts` with its rule `fromAbove` and the words of `setWordsForm` [CODE, branch lab/f378-watch-rest-screen].
+   - When the shown row is `open`, has no `w` and no `r`, and a set with the key `from.setKey` of the same exercise and workout stands in the outbox, the boxes open with the numbers of that set. The outbox is enough: once the phone has answered, its message brings the numbers itself.
+   - Nothing is taken when the unit of that set is not the unit of the settings now.
+   - The words ("60 kg × 8", "60 kg each × 8", "+20 kg × 8", "8 reps with 20 kg assistance") are made from `from.w` when the weight is above 0 or `from.bare` is empty, else from `from.bare`, as in `OfflinePlan.kt`. They are the goal: they stand in the orange line and on "Rest over". The third line of the set page stays empty: it would read like a previous workout.
+   - **The taken numbers also count as the numbers that the phone sent.** So when the phone comes back with the same 60 × 8, his 62.5 stays (rule 6).
+   - An older phone app sends no `from`: the boxes stay empty, as in W03.
+
+The call [SRC 6], on the whole set page:
+`.focusable().focused($crownFocus).focusEffectDisabled().digitalCrownRotation(detent: $turn, from: -100_000, through: 100_000, by: 1, sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: false)`.
+`turn` is a `Double` that is never set back. In `.onChange(of: turn)`: `steps = Int(new.rounded()) - Int(old.rounded())`. `crownFocus` is set to true in `onAppear` and when the page comes back from rest. Apple's own click is off, because it would also click at a limit.
+How much turn one step needs feels different on a real watch: [NOT KNOWN]; the 2-minute check of step 4 asks it.
+
+## 6. The dim screen
+
+The screen is dim when `@Environment(\.isLuminanceReduced)` is true. SE 2 has no dim screen: it goes dark.
+- Black background everywhere. **No orange fill**, also on "Rest over" and on Done.
+- Text `#BDBDBD`, grey `#7A7A7A`, accent `#B9592C`, thinner weights (XB and B become Medium, the name SB). Boxes: no fill, no line; the box that he tapped keeps a line `#B9592C` 1. Done: a line `#4A4A4A` 1, mark `#7A7A7A`. Edge line 1.5, no track.
+- Not shown: -15s, +15s, " ›", "End rest", the crown line, "Turn the crown". The heart is the outline `heart` and does not move.
+- **We draw at most one time a minute,** and two times more: at the end of the rest and 5 seconds after it. So a rest that ends at 10:41:10 shows "Rest over" then, not at 10:42. `TimelineView(.explicit(...))` with the moments of `WatchPages.dimMoments(now:)`: the full minutes up to the end of the rest, the end, the end + 5 seconds. How exactly Apple keeps these moments on a dim screen is [NOT KNOWN].
+- **The countdown:** `Text(timerInterval: start...end, countsDown: true, showsHours: false)`, only when start is before end; else "0:00". Apple writes this text itself, also on the dim screen [SRC 7]. So he sees the real counter (L6) and our app draws nothing more. If the seconds count or show as dashes on the
+  dim screen of a real watch is [NOT KNOWN]. With the workout session of step 4 the app may also draw one time a second.
+- A tap on the dim screen only wakes it: each action does nothing while the screen is dim and in the first 700 ms after it woke.
+- Without a workout session Apple keeps an app on the screen for about 2 minutes after the wrist goes down, then shows the watch face [SRC 7]. So in part B a longer rest ends out of sight. Step 4 (workout session and buzz) solves it. That is one more reason why part B alone never goes to members.
+
+## 7. Which page shows (part B)
+
+`LINK/WatchPages.swift` (Foundation only, so its tests run on Linux) holds the engine, the picked box, his numbers, the rest and the times. `page(now:)` gives the first line that is true:
+
+| # | When | Page | Leaves by itself |
+|---|---|---|---|
+| 1 | The phone sent `lock` | Locked | When the phone takes the lock away |
+| 2 | The effort question is open | How hard was it? | After 4 seconds, or when the app stops being active |
+| 3 | A notice waits (section 8) | Its message page | No. OK. W22 also when he logs the set on the phone |
+| 4 | A set waits with the answer `update`, and he did not tap OK since the app started | W29 | No. OK |
+| 5 | A workout is open and a rest runs | Rest | At its end |
+| 6 | A workout is open, and the rest ran to its end by itself less than 5 seconds ago | Rest over | After 5 seconds |
+| 7 | `engine.shown` gives a row | Next set | No |
+| 8 | A workout is open, no row is left | W26 | When a set comes |
+| 9 | The news "saved" came less than 4 seconds ago | W30 | After 4 seconds |
+| 10 | The watch never heard from the phone, and `phoneNear` is false | W28 | When it hears from the phone |
+| 11 | Else | W27 | When a workout starts |
+
+**Phone away during a workout:** no page is in the way. The boxes, Done and the rest go on. That is the job of the link.
+There is no "exercise done" page: row 7 opens the first set of the next exercise, with "New exercise" by the rule of `LogFlow.named` / `newExercise` [CODE].
+
+**Done.**
+- The page gives back what it drew: `done(shown:w:r:now:)` with the workout, the row and the unit of the `SetFace`. A message that comes between drawing and tap cannot move the set to another row.
+- Done does nothing in the first second after the set page appeared or its set changed. So the second tap of a double tap on "Skip", on an effort number or on "OK" never logs a set.
+- No effort question after a warm-up: `WatchEngine.done` asks only when `row.askEffort` is true and `row.warm` is false.
+- Done is grey, with the words of the third line, when a number is missing, and for a row with no box and `open` true (a hold with no time, a distance with no number).
+
+**The phone is near** = `WCSession.isReachable`. `WatchSession.swift` puts it into `WatchPages.phoneNear` when the session starts and each time Apple says that it changed.
+**"Workout saved"** counts from the moment when the watch gets the first message with a new `ended.id` and `how` = "saved", while the message before it held that workout open. It is kept in memory only: after a new start the page does not show.
+
+**The rest.**
+1. Two sources: the phone's `rest`, and the watch's own rest, which starts at Done when `row.rest` is above 0. The later `startedAt` counts. When both began within 1 second of each other they are the same rest: the phone's end counts. A rest that began before one that already counted never comes back (the phone's stored message may still hold it).
+2. **His button counts more than the phone** for the rest it names, until the phone has heard it. For 3 seconds after the tap only the button counts: the phone needs up to 2 seconds. After that the newest phone message that came after the tap counts, and the button is forgotten. Two messages do not count: one whose end is an end from before his taps (the phone has not heard the button yet), and one with no rest while the set of that rest is still in the outbox. With the phone away the button stays too.
+3. A phone message with no rest ends the watch's own rest only when that set has left the outbox. So a message that was on its way at Done ends nothing. A message in which that workout is not open any more ends the rest and the button at once: he finished during the rest.
+4. The rest ran out by itself when its end passed on the watch, or when a message with no rest came less than 1 second before its end or after it. Only then "Rest over" shows. When the phone or his tap ended it earlier, the boxes open at once.
+5. The own rest, the newest button and the start of the newest rest go into `rest.json` through `LinkStorage`, at Done and at each button. After a new start the rest is there again, and a button that the phone has not heard goes to `askRest` again. A file with a rest that is over counts as empty.
+
+**-15s, +15s, the orange line** act on the watch at once.
+- +15s: the new end = the larger of the end and now, plus 15 seconds. -15s: the end minus 15 seconds, but at least now + 1 second. Start = the smaller of start and new end, so a countdown never has its end before its start. The orange line: the end = now, and the boxes open.
+- They go to the phone as one new field of `WatchState`: `restAsk { id, startedAt, endsAt, at }`. `startedAt` = the first start of that rest, `endsAt` = the wanted end, never "15 more", so a repeat changes nothing. The watch sends the newest one only, in each message, until the phone has heard it (point 2) or a newer rest starts. It does not stop at the end of the rest: the orange line sets the end to now, and the phone must still hear it. An older phone ignores the field.
+- The phone looks at it **after the sets of the same message are settled**, because the rest of a set starts only when the set is ticked:
+
+| On the phone | What it does | The id counts as used |
+|---|---|---|
+| A rest runs that began within 1 second of `startedAt`, and the wanted end is still to come | `addSec(difference)` | Yes |
+| The same, and the wanted end has passed | `skip()` | Yes |
+| No rest runs, or an older one, and the wanted end is still to come | Waits. Looks again at the next message and when a rest starts | No |
+| A newer rest runs, or no such rest runs and the wanted end has passed | Nothing | Yes |
+
+**When the app stops being active** (wrist down, another app): `scenePhase` is not `.active` -> `WatchPages.leaveScreen(now:)` calls `setEffort(id:rpe: nil)` for the open question. Reason: watchOS may pause the app, and the 4-second timer pauses with it; the set would leave late. It is safe on the disk in every case.
+
+**Who draws when.** No page has a clock of its own: it draws only from its face. In part B `WatchRoot.swift` stands around the page: a rest = `TimelineView(.periodic(from: <the end of the rest minus 1 hour>, by: 1))`, so the number changes in step with the end; the effort question and "Rest over" = every 0.25 seconds;
+all other pages = at `WatchPages.nextChange(now:)`. Seconds left are rounded up, as `RestText.secondsLeft` does. In part A there is no timeline: `now` is fixed in the sample.
+
+## 8. Notices: a set that was not saved is never forgotten
+
+An answer `noWorkout` or `unreadable` takes the set with its numbers out of the outbox. The page that says so must stay until he has seen it, also after the app ends.
+- New `LINK/Notices.swift`: a file `notices.json` through `LinkStorage`. One notice = the set, the kind of answer, the phone's numbers, and for `kept` one of three words: `finished` (that workout is not open any more), `weight` (the set has no weight, and the phone's newest rows still hold it), `removed` (else).
+- `WatchEngine.receive` writes the notices for `noWorkout`, `unreadable`, `differs` and `kept` **before** it calls `outbox.answer`. When that write fails, it does not call `outbox.answer`: the set stays, and the phone says its answer again. The id is the key, so a repeat makes no second notice.
+- When the disk refuses the set at Done, no notice can be written: W22 stands in memory until OK, and his numbers stay in the boxes.
+- `WatchEngine.notices` (oldest first) and `noticeSeen(id:)`, which OK calls. The form of `shown`, `done`, `setEffort`, `receive` and `waitingSets` does not change.
+- **W22 goes by itself** when the phone's newest message has the same workout open and no longer holds that row: he logged it there. When the workout closes first, the page stays until OK. All other notices wait for OK.
+- **More sets, one page.** Notices of the same workout with the same kind share one page. One set: the words of section 4. More sets: the title and text below, then one line for each set, "Bench Press, set 2: 62.5 kg × 8" (the set's `label` and numbers), 13 M white, down to 12, most 2 lines. The page scrolls with the crown; "OK" stands under the list and closes all of them.
+
+| Kind | Title | Text over the list |
+|---|---|---|
+| `noWorkout` | 3 sets were not saved | This workout is no longer on your phone. |
+| `unreadable` | 3 sets were not saved | Log these sets on your phone. |
+| `kept`, finished | Saved | This workout is finished. 3 sets are waiting on your phone. |
+| `kept`, removed | Saved | 3 sets were removed on your phone. Your phone kept your numbers. |
+| `kept`, weight | Not saved | Add the weight on your phone. |
+| `differs` | Saved | Your phone already saved these sets. (the list has the phone's numbers) |
+
+## 9. The picture job (part A)
+
+**Where it stands.** Branch `lab/apple-watch-design`, on top of `try/apple-watch-link`, because `WatchWords`, `LogRules` and `WatchFace` belong to that package: a Linux job compiles them in about 4 minutes, before a Mac is used. The Mac waits only for a green compile. The link's tests run after it; their result stands in the job summary and stops nothing. The branch name starts with `lab/`, because a design board for his yes must name a run of a `lab/` branch. PICS does not stand under `apps/mobile/qa`: a changed tool there starts the whole Android set two times. `targets/watch-pictures` has no `expo-target.config` file, so the app build does not see it.
+
+**A small project of its own.** `PICS/project.yml` makes an Xcode project with XcodeGen 2.49.1 (one pinned file with its checksum). It has the files of SCREENS, the fonts, the 4 LINK files `LinkTypes.swift` (for `LinkRow`; it needs no other file), `WatchWords.swift`, `LogRules.swift` and `WatchFace.swift`, and the sample files.
+No iPhone app, no npm, no link, no Apple account. Its id `com.mettleup.watchpictures` exists only in the simulator. The iPhone build alone took 26 minutes [RUN]; this job does not make it.
+
+**Pages without the link.** Each page takes a plain value from `LINK/WatchFace.swift` (words, numbers, `now`). Part A fills it from samples, part B from the engine. So the pictures show the same code that members get.
+
+**Start:** `simctl launch --terminate-running-process <udid> com.mettleup.watchpictures -picture W13-rest-a`. The app reads the name with `UserDefaults.standard.string(forKey: "picture")`.
+
+**The 37 pictures**
+
+| Name | Shows |
+|---|---|
+| W01-next-set | Bench Press, Set 2 of 4, Previous workout 20 kg × 15, 20 kg, 15 (the reps box has the orange line), heart rate 132 |
+| W02-weight-picked | The weight box picked, 22.5 kg, "Turn the crown" |
+| W03-no-numbers | Set 1 of 3, both boxes "—", "Set weight and reps first", grey Done |
+| W04-warm-up | Squat, pill "Warm-up 2 of 2", 40 kg, 10 |
+| W05-new-exercise | Incline Dumbbell Press, "New exercise · Set 1 of 3", 22.5 kg, 11 |
+| W06-new-exercise-warm-up | Squat, "New exercise", pill "Warm-up 1 of 2" |
+| W07-drop-set | "Set 3 of 3 · drop" |
+| W08-timed-set | Plank, "45 s", no boxes |
+| W09-weight-only / W10-reps-only | One box, picked |
+| W11-long-name-pounds | Single Arm Cable Lateral Raise With Rope, 137.5 lb, 10, Previous workout 137.5 lb × 10 |
+| W32-hold-no-time | Plank, Set 1 of 3, "—", "Log this set on your phone", grey Done |
+| W33-long-name-new-warm-up | The long name of W11, "New exercise", pill "Warm-up 1 of 2", 137.5 lb, 10, Previous workout 137.5 lb × 10 |
+| W12-effort | 20 kg × 15, 3 of 4 seconds left |
+| W13-rest-a / W14-rest-b | Option A and option B: Bench Press, 1:23, Next: set 3 of 4, 62.5 kg × 8, 132 bpm, 6,420 steps |
+| W15-rest-check-strap | "Check strap" left, steps right |
+| W16-rest-no-heart-no-steps | The bottom is empty: this is part B until step 4. Countdown 10:00 |
+| W17-rest-saved / W18-rest-set-waits | The pill "Saved" / "Saved on your watch" |
+| W19-rest-next-no-numbers | "Next: set 1 of 3 ›" |
+| W20-rest-all-sets-done | "All sets done. Tap Finish on your phone.", "End rest ›" |
+| W21-rest-over | Set 3 of 4, Next 62.5 kg × 8 |
+| W22 to W31 | The message pages of section 4: -not-saved, -workout-gone, -phone-has-other-numbers, -phone-kept-it, -all-sets-done, -nothing-open, -phone-not-connected, -phone-app-too-old, -workout-saved, -locked |
+| D01-next-set, D12-effort, D13-rest, D21-rest-over | The dim look, with `.environment(\.isLuminanceReduced, true)` |
+
+Files: `<40mm|46mm|49mm>-<name>.png`. One contact sheet for each size, `sheet-<size>.png`, 7 in a row with the name under each, and `sheet-options.png`: W13 and W14 side by side in all 3 sizes.
+
+**No wrong picture.** The page writes each text and box with its place into one line, `READY <name> <json>`, in `Documents/pictures.log`, after its first layout. `scripts/ci/watch_pictures.py` empties the log before each start, waits for the line with exactly this name (limit 40 seconds, one
+second try), then takes pictures until two in a row are the same and the check "ink" passes (most 6). So two equal black pictures from the start of the app never count. Else the picture is not kept and stands in the report as missing.
+Nothing moves in a picture: each face has a fixed `now`, and no page has a timeline of its own. Only Apple's clock can change; when the minute turns between two pictures, a third one settles it.
+
+**No cut text: 6 checks for each picture**, written to `report.md`:
+
+| Check | Finds |
+|---|---|
+| cut | A text that `Words` marked as cut, or wider than its room |
+| clash | Two texts or boxes that overlap by more than 1 point (a number in its own box does not count) |
+| edge | A text or box nearer than 2 points to the edge of the screen |
+| clock | A text of ours that touches Apple's clock. The clock = the bright pixels in the top right 45% of the band T that belong to no text of ours. It also prints T and the clock's height and middle. W21 is left out: its whole page is orange |
+| corner | Bright pixels that `simctl io <udid> screenshot --mask=ignored` has and `--mask=black` does not: something is cut by the round corner. When both pictures are always the same, the report says "corner: not proven" |
+| ink | A place where a text should stand and the picture is empty |
+
+**The check is tested too:** picture `X01-broken` has one text that is too long and two texts that overlap. The script must report "cut" and "clash" for it, or the job goes red with "the check is blind". X01 is in no contact sheet.
+A find in the 37 pictures never makes the job red. It stands in `report.md` and in the job's summary. Each find is then repaired, or explained in one sentence in `report.md`'s copy in this folder (`pictures.md`).
+
+## 10. Cloud time (e unless marked)
+
+| Part of the picture job | Minutes |
+|---|---|
+| Checkout, XcodeGen, Pillow; the 46 mm watch starts to boot | 2 |
+| Build of the watch app (about 15 small files), while the first watch boots | 4 |
+| Rest of the first boot | 1 |
+| Boot of the 40 mm and the 49 mm watch, 4 each (an iPhone and a watch together took 7 [RUN]) | 8 |
+| 112 pictures (37 in 3 sizes, and X01 one time), 6 seconds each | 11 |
+| Checks, sheets, upload | 2 |
+| **Together** | **28**; 33 when an iPhone must be paired; the job stops at 40 |
+
+**When time gets short.** Order: 46 mm, 40 mm, 49 mm; on each size W13 and W14 first. 34 minutes after the start of the JOB the script takes no new picture and lists what is missing. A watch that is not ready after 6 minutes is left out and named.
+No READY line for the first picture of the first size: the script makes an iPhone simulator, pairs it with the watch, starts both and goes on in the same run. A simulator that is not there is made from its device type and the newest watchOS.
+Part A: 1 Mac, 1 to 2 rounds = 30 to 60 minutes. Part B: 4 rounds of the watch job (35) + one whole iPhone run (348 [foundation plan]) = about 490. No money: the repo is public.
+
+## 11. Source of truth and refresh
+
+| Data | Truth | Refresh |
+|---|---|---|
+| Row, numbers, workout | `PhoneState`, minus the sets in the outbox | On each message; from the file at start |
+| His changed numbers and the picked box | Memory of the watch app | Gone when the row changes. When the app ends before Done they are gone: the phone's numbers show again |
+| Rest | The later of the phone's rest and the watch's own (section 7); the own rest and the newest button in `rest.json` | Each second; the moments of section 6 when dim |
+| Notices | `notices.json` on the watch | Until OK; W22 also until the phone has the set |
+| Phone near | `WCSession.isReachable` | When Apple says that it changed |
+| Heart rate, steps | none before step 4. Part A: sample numbers. Part B: the two places stay empty | none |
+
+Heart rate and steps need HealthKit and a permission: both belong to step 4, `apple-watch-health-and-testflight`.
+
+## 12. Android and iPhone
+
+Android: no change. iPhone: no new screen; the rest timer can be changed from the watch, only in a build with the watch switched on. iPhone has no Live Activity yet (`docs/ios/PARITY.yaml`, "still to do"), only the rest alert; when the Live Activity comes, it follows the same rest timer.
+
+## 13. What stays unproven in the cloud
+
+- The wrist going down during the effort question on a real watch, and that the set leaves at once. **Prove on a real watch.**
+- The dim screen: how bright it is, if the seconds count, and if "Rest over" comes at its second.
+- The feel of the crown, the clicks, and the buttons under a wet finger. The look on watchOS 11.
+- That a person finds the tap on the orange line without help.
+
+## User states
+
+| State | Applies? | Where |
+|---|---|---|
+| New member, empty boxes | Yes | "a set with no numbers" |
+| Phone away, phone app closed, slow link | Yes | "the phone is away" |
+| Watch app killed in the middle of a step | Yes | "the app ends while a notice waits", foundation scenarios |
+| Plan expired, no MettleUp Plus | Yes | "locked" |
+| Signed out | The phone sends "nothing open" | "nothing open" |
+| Second phone, new phone | In the link | Foundation scenarios |
+| Kilograms and pounds | Yes | W11 |
+| No gym, unverified, request pending, paused membership | No: the watch shows only the member's own workout, never gym data | none |
+
+## Impact map
+
+| Touched part | Also used by | Still-works scenario | Test or flow that proves it |
+|---|---|---|---|
+| `LinkRow` gets the field `from` | The rows of a member with earlier numbers | still works: the rows of a member with earlier numbers | `LinkTypesTests` with `contract-v1.json` (a row without `from` reads as before; an older watch app ignores it), `phoneState.test.ts` |
+| `WatchState` gets the field `restAsk` | An iPhone app from before this change | still works: an older iPhone app | `LinkTypesTests` with `contract-v1.json` |
+| `LinkEngine.swift` writes notices before it takes a set out, and asks no effort after a warm-up | No lost and no double sets | still works: no lost and no double sets | `LinkEngineTests`, `OutboxTests`, `BadConnectionTests` (run again) |
+| The phone's rest timer takes the watch's buttons | The rest card and the rest alert on iPhone | still works: the rest card and the rest alert on iPhone | `r720IphoneRestAlert.test.ts`, `phase2RestTimer.test.ts`, `restShift.test.ts` (run again) |
+| `restTimerStore` is called, not edited | The Wear OS app and the Android rest card | still works: the Wear OS app | `watchBridge.test.ts`, `restCard.test.ts`, `restDone.test.ts` (run again); no file under `apps/mobile/android/wear` in the change |
+| `targets/watch` gets the screens | The iPhone app of a member without a watch | still works: the iPhone app without a watch | `appleWatchSwitch.test.ts`, the switch-off step of `apple-watch.yml` |
+| `MettleUpWatchApp.swift` and `WatchSession.swift` of the foundation (test page) | The paired test of the link | still works: the paired test of the link | job `watch` of `apple-watch.yml` |
+| Fonts copied from the Wear OS app | none: a copy, the Wear files stay | none: no journey uses the copy | none |
+
+## Who sees what
+
+| Who | Sees | Can do |
+|---|---|---|
+| Aakash | The pictures of part A | Say yes, or say what to change |
+| Member with an iPhone, with or without an Apple Watch | The same app as before | The same as before |
+| Member with Android and Wear OS | The same apps as before | The same as before |
+| Owner, staff, trainer, HQ | Nothing new | Nothing new |
+| Builder, in a test build with the watch switched on | The working screens on the watch simulator | Everything of section 7 |
+
+## Other side
+
+| Action | Who must know | What their screen shows | How they are told | How fast |
+|---|---|---|---|---|
+| Done on the watch, phone near | iPhone app | The ticked row and the rest | Watch link | 2 s |
+| Done on the watch, phone away | iPhone app, later | The ticked row at the Done time | Watch link, when both can talk | 10 s after that |
+| -15s, +15s, orange line on the watch | iPhone app | The same rest end; the rest alert moves with it | `restAsk` | 2 s |
+| Set ticked, or number changed, on the phone | Watch app | The next row, or the new number in its box | Watch link | 2 s |
+| Workout finished on the phone | Watch app | "Workout saved" for 4 seconds, then "Start a workout on your phone" | Watch link | 2 s |
+| The phone could not save a set | Member, on the watch | A page with the numbers, until OK | The phone's answer | 2 s after the answer |
+
+## Sources (read 24 Dec 2026)
+
+1. https://developer.apple.com/forums/thread/858061 and /thread/682604 ("not possible for third-party apps to hide the time"). Read through the search result; the page itself refused our tool with "too many requests"
+2. https://developer.apple.com/forums/thread/796142 ("watchOS 26 system clock collision"), read the same way
+3. https://developer.apple.com/videos/play/wwdc2023/10138/ (chapter "Layout": "When you use this placement, the time moves out of the way and centers on screen.")
+4. https://raw.githubusercontent.com/actions/runner-images/main/images/macos/macos-26-arm64-Readme.md
+5. https://developer.apple.com/design/human-interface-guidelines/typography (watchOS: default 16, minimum 12)
+6. https://developer.apple.com/documentation/swiftui/view/digitalcrownrotation(detent:from:through:by:sensitivity:iscontinuous:ishapticfeedbackenabled:onchange:onidle:) (watchOS 9+)
+7. https://developer.apple.com/documentation/watchos-apps/designing-your-app-for-the-always-on-state
