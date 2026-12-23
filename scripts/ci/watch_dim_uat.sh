@@ -10,7 +10,7 @@
 # AmbientDiag.note), and from the screen picture (a dimmed app is not all black).
 #
 # Required (exit 1 if not): H-timeout, H-sleep, I-leave, I-over, I-call, I-notify, I-link, X-heal,
-# X-noloop, R-tick, R-end, N-wakelock, N-quiet, S-saver, R-restart (INFO when no try lands in its 5 s).
+# X-noloop, R-tick, R-end, N-wakelock, N-quiet, S-saver, R-restart (INFO when no try lands in its 5 s or the watch gave no answer).
 # INFO lines are recorded only.
 #
 # Usage: watch_dim_uat.sh <apk> <out-dir>
@@ -425,10 +425,16 @@ rr_saved() { # 1 = the rest is still saved, 0 = it is gone, ? = the file could n
   elif grep -q 'name="endsAt"' <<< "$x"; then echo 1
   else echo 0; fi
 }
-rr_card() { # 1 if "Rest over" (id 51002) is posted
-  local n
-  n="$(adb shell dumpsys notification --noredact 2>/dev/null | tr -d '\r')"
-  if grep -Eq "NotificationRecord.*pkg=$PKG.*id=51002( |$)" <<< "$n"; then echo 1; else echo 0; fi
+rr_card() { # 1 = "Rest over" (id 51002) is posted, 0 = it is not, ? = no answer from the watch
+  # As notif_up in watch_keep_screen_uat.sh: "not posted" needs a whole answer; an empty or cut one is asked again.
+  local n i
+  for i in 1 2 3 4; do
+    n="$(adb shell dumpsys notification --noredact 2>/dev/null | tr -d '\r')"
+    if grep -Eq "NotificationRecord.*pkg=$PKG.*id=51002( |$)" <<< "$n"; then echo 1; return; fi
+    if grep -q "Current Notification Manager state" <<< "$n" && grep -q "Ranking Config:" <<< "$n"; then echo 0; return; fi
+    sleep 1
+  done
+  echo "?"
 }
 RR=none
 RWHY=""
@@ -465,6 +471,10 @@ shot "R-restart"
 RSEEN="$(rr_log | tail -8 | cut -c1-220 | tr '\n' '|')"
 if [ "$RR" = "hit" ] && [ "$N" = "1" ] && [ "$S" = "0" ] && [ "$C" = "1" ]; then
   result R-restart PASS "the app started just after a rest had ended: one buzz, the rest is deleted, \"Rest over\" (51002) is there (try $((LEFT + 1)))"
+elif [ "$RR" = "hit" ] && [ "$N" = "1" ] && [ "$S" != "1" ] && [ "$C" != "0" ]; then
+  # Nothing is wrong in what was read, but a part of it was not answered: never a PASS.
+  result R-restart INFO "no answer from the watch: one buzz, rest still saved=$S (want 0), \"Rest over\" card=$C (want 1); WatchLinkTest proves the rule"
+  echo "::warning::Watch UAT R-restart: no answer from the watch (rest still saved=$S, card=$C)"
 elif [ "$RR" = "hit" ]; then
   result R-restart FAIL "the app started just after a rest had ended: buzz lines=$N (want 1), rest still saved=$S (want 0), \"Rest over\" card=$C (want 1). In front: $(front); last log lines: $RSEEN"
 elif [ "$RR" = "stuck" ]; then

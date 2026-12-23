@@ -536,7 +536,8 @@ private fun NextSetScreen(
       // under the round Done the screen's edge would cut it.
       // Review fix: the missing line wins over "Turn the crown" (the pick now stays, so a grey Done would otherwise
       // say nothing while a box is picked); the dim screen shows no crown hint (a turn there only wakes the watch).
-      val need = if (sending) null else LogMath.missing(e, w, r)
+      // R-1164: a set with no box on the watch and no row from the phone: "Log this set on your phone".
+      val need = if (sending) null else LogMath.missing(e, w, r) ?: LogMath.onPhone(snap)
       val hint = adjust != Adjust.NONE && !ambient
       val sub = when {
         need != null -> need

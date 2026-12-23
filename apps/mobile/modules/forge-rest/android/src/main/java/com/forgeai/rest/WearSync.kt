@@ -377,7 +377,8 @@ object WearSync {
    *
    * R-1161: the capability's watches are asked at once, as before. Then every signal is read (WatchSignalRead, up
    * to [FIRST_READ_MS]), and a connected watch that only the read finds (an older watch app, or a capability that
-   * does not answer) is asked too ([WearWire.openAlso]). No watch is asked twice.
+   * does not answer) is asked too ([WearWire.openAlso]), while this workout is still the open one
+   * ([WearWire.openStill]; the app gives the workout's card and start time just before this call). No watch is asked twice.
    */
   fun openWatch(ctx: Context, startedAt: Long) {
     if (unavailable()) return
@@ -396,14 +397,24 @@ object WearSync {
     }
     main.post {
       WatchSignalRead(app, FIRST_READ_MS) { r ->
-        // The lock may have come meanwhile (F56): then no more watches are asked.
-        if (lock(app) == null) {
+        // The lock may have come meanwhile (F56), or this workout was closed or replaced: then no more watches are asked.
+        if (!WearWire.openStill(lastArgs?.active == true, workoutStart(app), startedAt)) {
+          Log.i(TAG, "watch not asked again to open: this workout is not the open one any more")
+        } else if (lock(app) == null) {
           val seen = WearWire.watchesSeen(r.signals, System.currentTimeMillis())
           askToOpen(app, WearWire.openAlso(seen, asked), asked, data)
           if (asked.isEmpty()) Log.i(TAG, "no watch with the app to open (${WearWire.signalsWhy(r.signals, r.errs)})")
         }
       }.run()
     }
+  }
+
+  /** R-1161: the start time that [setWorkoutStart] saved last; 0 = none, or not read. */
+  private fun workoutStart(ctx: Context): Long = try {
+    ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(KEY_WORKOUT_START, 0L)
+  } catch (e: Exception) {
+    Log.w(TAG, "workout start not read", e)
+    0L
   }
 
   /** R-1161: asks each of [nodes] that is not in [asked] yet to open MettleUp, and notes it there. */

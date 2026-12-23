@@ -33,6 +33,10 @@ class SetSenderTest {
   /** false: no phone takes the message. */
   private var reachable = true
 
+  /** true: the message goes out, and the phone names no other set after it; the rows are in [lost]. */
+  private var silent = false
+  private val lost = mutableListOf<String>()
+
   /** true: the answer to a message waits in [answers]. */
   private var holdAnswer = false
   private val answers = mutableListOf<(Boolean) -> Unit>()
@@ -54,14 +58,14 @@ class SetSenderTest {
     now = { clock },
     startRest = { sec, at -> rests.add(sec to at) },
     transmit = { row, onSent ->
-      if (reachable) phone.receive(row)
-      if (holdAnswer) answers.add(onSent) else onSent(reachable)
+      if (silent) lost.add(row) else if (reachable) phone.receive(row)
+      if (holdAnswer) answers.add(onSent) else onSent(silent || reachable)
     },
     // As MainActivity.notSaved.
-    notSaved = { why ->
+    notSaved = { why, keepKey ->
       whyNot.add(why)
       LogBus.waiting = false
-      ui = LogFlow.notSaved(ui, clock)
+      ui = LogFlow.notSaved(ui, clock, keepKey)
     },
     awake = { on -> awakes.add(on) },
   )
@@ -116,6 +120,8 @@ class SetSenderTest {
     ui = LogUi()
     phone = FakePhone(ctx)
     reachable = true
+    silent = false
+    lost.clear()
     holdAnswer = false
     answers.clear()
     rests.clear()
@@ -264,6 +270,55 @@ class SetSenderTest {
     assertEquals("one rest, from the Done time", listOf(60 to t0), rests)
   }
 
+  /**
+   * The screen was away for 11 seconds and drew nothing, so its own check of the phone's row did not run before the
+   * 10-second timer: the timer itself reads the newest row.
+   */
+  @Test
+  fun elevenSecondsAwayWithTheRowMovedOnIsSaved() {
+    phone.sets = listOf(bench(4, 62.5, 6), squat())
+    phone.name()
+    sender.doneTapped()
+    after(1_000L)
+    sender.onStop(rebuild = false)
+    val sentAt = ui.sentAt
+    assertEquals(LogPhase.SENDING, ui.phase)
+    assertTrue(phone.set("bench-4").ticked)
+    after(12_000L)
+    sender.timeUp(sentAt)
+    assertEquals(LogPhase.IDLE, ui.phase)
+    assertEquals("Saved, now", clock, ui.savedAt)
+    assertTrue("no \"Not saved\"", whyNot.isEmpty())
+    assertFalse(LogBus.waiting)
+    assertTrue("\"Exercise done\" still comes", ui.exDone)
+    assertEquals("Bench Press", ui.doneExercise)
+    assertEquals(4, ui.doneSets)
+    // The timer of a set that is settled does nothing more.
+    val settled = ui
+    sender.timeUp(sentAt)
+    assertEquals(settled, ui)
+  }
+
+  @Test
+  fun elevenSecondsAwayWithTheSameRowIsNotSaved() {
+    askedOnSetTwo()
+    // The message is on its way and the phone does nothing with it.
+    reachable = false
+    holdAnswer = true
+    after(1_000L)
+    sender.onStop(rebuild = false)
+    assertEquals(LogPhase.SENDING, ui.phase)
+    after(12_000L)
+    // A timer of another set changes nothing.
+    sender.timeUp(ui.sentAt - 1L)
+    assertEquals(LogPhase.SENDING, ui.phase)
+    sender.timeUp(ui.sentAt)
+    assertEquals(LogPhase.NOT_SAVED, ui.phase)
+    assertEquals(listOf("no answer from the phone"), whyNot)
+    assertEquals(0L, ui.savedAt)
+    assertEquals("a late answer can still turn it into Saved", "bench-2", ui.sentKey)
+  }
+
   /** D8 */
   @Test
   fun theKeptSetSurvivesARebuild() {
@@ -364,21 +419,25 @@ class SetSenderTest {
     assertSentOnce("bench-2", 60.0, 9, null)
   }
 
-  /** D13: a box emptied on the phone changes nothing (the phone then names no row at all). */
+  /** D13: a box emptied on the phone changes nothing. R-1164: the phone still names the row then; an older one names none. */
   @Test
   fun aBoxEmptiedOnThePhoneChangesNothing() {
-    askedOnSetTwo()
-    val held = ui.held!!
-    val same = snap()
-    assertEquals("the same row with empty reps", 8, LogFlow.heldNow(held, same.copy(entry = same.entry!!.copy(r = null))).reps)
-    assertEquals("the same row with no weight", 60.0, LogFlow.heldNow(held, same.copy(entry = same.entry!!.copy(w = null))).weight!!, 1e-9)
-    after(2_000L)
-    phone.set("bench-2").r = null
-    phone.name()
-    assertEquals("", snap().row)
-    after(4_000L)
-    sender.send(null)
-    assertSentOnce("bench-2", 60.0, 8, null)
+    for (old in listOf(false, true)) {
+      startOver()
+      phone = FakePhone(ctx, old = old)
+      askedOnSetTwo()
+      val held = ui.held!!
+      val same = snap()
+      assertEquals("the same row with empty reps", 8, LogFlow.heldNow(held, same.copy(entry = same.entry!!.copy(r = null))).reps)
+      assertEquals("the same row with no weight", 60.0, LogFlow.heldNow(held, same.copy(entry = same.entry!!.copy(w = null))).weight!!, 1e-9)
+      after(2_000L)
+      phone.set("bench-2").r = null
+      phone.name()
+      assertEquals("old=$old", if (old) "" else "bench-2", LogMath.setKeyOf(snap().row))
+      after(4_000L)
+      sender.send(null)
+      assertSentOnce("bench-2", 60.0, 8, null)
+    }
   }
 
   @Test
@@ -436,5 +495,174 @@ class SetSenderTest {
     assertNull(ui.held)
     assertTrue(phone.sent.isEmpty())
     assertTrue(awakes.isEmpty())
+  }
+
+  // ---- R-1164 (openspec watch-first-sets): "Not saved" keeps his numbers. F9, F14 and F16 are its scenarios.
+
+  /** A new exercise is the next one: three sets with no numbers on the phone. No message is answered. */
+  private fun newExercise() {
+    phone.sets = (1..3).map { FakePhone.PhoneSet("new-$it", "Bench Press", "Set $it of 3", null, null) }
+    phone.name()
+    snap()
+    silent = true
+  }
+
+  /** He taps the weight and turns the crown to [w], then the reps to [r]. */
+  private fun dial(w: Double, r: Int) {
+    val s = snap()
+    val e = s.entry!!
+    val key = LogMath.setKeyOf(s.row)
+    ui = LogFlow.tapWeight(ui, e, key, clock)
+    ui = LogFlow.crown(ui, e, key, Math.round((w - (ui.weight ?: 0.0)) / e.step).toInt(), clock)
+    ui = LogFlow.tapReps(ui, e, key, clock)
+    ui = LogFlow.crown(ui, e, key, r - (ui.reps ?: 0), clock)
+  }
+
+  private fun doneWithEffort() {
+    sender.doneTapped()
+    assertEquals("Done was lit", LogPhase.EFFORT, ui.phase)
+    clock += 2_000L
+    sender.send(8.0)
+    assertEquals(LogPhase.SENDING, ui.phase)
+  }
+
+  /** As MainActivity: 10 seconds with no other set from the phone. */
+  private fun noAnswer() {
+    assertEquals(LogPhase.SENDING, ui.phase)
+    clock += LogMath.CONFIRM_MS
+    ui = LogFlow.notSaved(ui, clock, keepKey = true)
+  }
+
+  /** As MainActivity: OK on "Not saved". */
+  private fun ok() {
+    assertEquals(LogPhase.NOT_SAVED, ui.phase)
+    ui = LogFlow.dismiss(ui, clock)
+  }
+
+  /** As MainActivity: a new item reaches the boxes, and another set is the phone's yes to the set sent. */
+  private fun phoneSpoke() {
+    val s = snap()
+    s.entry?.let { ui = LogFlow.fromPhone(ui, it, LogMath.setKeyOf(s.row)) }
+    val waiting = ui.phase == LogPhase.SENDING || ui.phase == LogPhase.NOT_SAVED
+    if (waiting && LogMath.confirmed(ui.sentKey, s.row, s.workoutActive)) ui = LogFlow.confirmed(ui, clock)
+  }
+
+  private fun assertBoxes(key: String, w: Double, r: Int) {
+    val s = snap()
+    assertEquals(key, LogMath.setKeyOf(s.row))
+    assertEquals("the weight", w, LogMath.weight(ui, s.entry!!, key) ?: -1.0, 1e-9)
+    assertEquals("the reps", r, LogMath.repsNow(ui, s.entry!!, key))
+  }
+
+  /** The numbers of the newest message that got no answer. */
+  private fun assertLost(count: Int, key: String, w: Double, r: Int) {
+    assertEquals(count, lost.size)
+    assertEquals(key, keyOf(lost.last()))
+    assertEquals(w, logOf(lost.last()).getDouble("w"), 1e-9)
+    assertEquals(r, logOf(lost.last()).getInt("r"))
+  }
+
+  /** The phone names set 2 with [w] and [r]: it has set 1. */
+  private fun setTwoComes(w: Double, r: Int) {
+    phone.set("new-2").w = w
+    phone.set("new-2").r = r
+    phone.tick("new-1")
+    phoneSpoke()
+  }
+
+  /** F9: no answer in time, and a refusal: after OK his numbers are there, and a second Done sends them. */
+  @Test
+  fun notSavedKeepsTheNumbersOfAFirstTimeSet() {
+    for (refused in listOf(false, true)) {
+      startOver()
+      newExercise()
+      dial(60.0, 8)
+      doneWithEffort()
+      if (refused) ui = LogFlow.notSaved(ui, clock) else noAnswer()
+      ok()
+      assertBoxes("new-1", 60.0, 8)
+      doneWithEffort()
+      assertLost(2, "new-1", 60.0, 8)
+    }
+  }
+
+  /** F9: the phone names set 2 after all, before or after OK: set 2's own numbers show. */
+  @Test
+  fun aLateAnswerShowsTheNextSetsNumbers() {
+    for (okFirst in listOf(false, true)) {
+      startOver()
+      newExercise()
+      dial(60.0, 8)
+      doneWithEffort()
+      noAnswer()
+      if (okFirst) ok()
+      setTwoComes(62.5, 6)
+      assertBoxes("new-2", 62.5, 6)
+      assertNull(ui.sentSet)
+      if (!okFirst) {
+        assertEquals("\"Not saved\" turns into \"Saved\"", clock, ui.savedAt)
+        assertFalse("set 1's numbers are gone", ui.edited)
+      }
+    }
+  }
+
+  /** F9: a number typed on the phone after "Not saved" wins for that box; the other box keeps his. */
+  @Test
+  fun aNumberTypedOnThePhoneAfterNotSavedWins() {
+    newExercise()
+    dial(60.0, 8)
+    doneWithEffort()
+    noAnswer()
+    ok()
+    phone.set("new-1").w = 65.0
+    phone.name()
+    phoneSpoke()
+    assertBoxes("new-1", 65.0, 8)
+  }
+
+  /** F9: a set with its own numbers keeps the change that he made on the watch. */
+  @Test
+  fun notSavedKeepsAChangedNumber() {
+    phone.sets = benchSets()
+    phone.name()
+    silent = true
+    dial(62.5, 8)
+    doneWithEffort()
+    noAnswer()
+    ok()
+    assertBoxes("bench-2", 62.5, 8)
+  }
+
+  /** F14: a second Done for the same set gets no answer either: the numbers of the second one are there. */
+  @Test
+  fun aSecondDoneWithNoAnswerKeepsItsOwnNumbers() {
+    newExercise()
+    dial(65.0, 6)
+    doneWithEffort()
+    noAnswer()
+    ok()
+    dial(70.0, 5)
+    doneWithEffort()
+    assertLost(2, "new-1", 70.0, 5)
+    noAnswer()
+    assertEquals(LogPhase.NOT_SAVED, ui.phase)
+    ok()
+    assertBoxes("new-1", 70.0, 5)
+  }
+
+  /** F16: a corrected number after "Not saved", and then the phone names set 2: "Saved", with set 2's numbers. */
+  @Test
+  fun aCorrectedNumberIsSaved() {
+    newExercise()
+    dial(60.0, 8)
+    doneWithEffort()
+    noAnswer()
+    ok()
+    dial(62.5, 8)
+    doneWithEffort()
+    assertLost(2, "new-1", 62.5, 8)
+    setTwoComes(62.5, 8)
+    assertEquals("\"Saved\" shows", clock, ui.savedAt)
+    assertBoxes("new-2", 62.5, 8)
   }
 }

@@ -17,3 +17,16 @@ Short names as in design.md. "Moved" = the change `watch-first-sets`.
 | 9 | Minor | The red test must assert the wrong result itself | Right. `expected = AssertionError` also passes when the test breaks for another reason | tasks 1.3, 1.4, 1.5 |
 | 10 | Minor | A "Workout started" card for a workout that is closed already | Partly covered before: a late message for a start that the watch knew as closed was ignored. Two holes were open: the closing item did not name its start, and the card comes 4 seconds after `open` with no second look (`WorkoutStarted.open`) | design.md section 3 (`workoutStart` also on the closing item), section 4 (`cardDue`); spec S8; tasks 2.3, 3.3, 4.1 |
 | 11 | Minor | Too big for one change | Split as the main chat decided. This change has 31 tasks and lands first | proposal.md, tasks.md |
+
+## Fresh code review (task 4.8, 23 Dec 2026)
+
+The fixes are written, and no Kotlin test or watch run has proven them yet.
+
+| # | Find | What changed |
+|---|---|---|
+| 1 | The cloud check `K-done-home` counted a log line that is written before the set goes, so a set that the watch then refused was also a PASS | PASS now also needs exactly one line that `/forge/act/done` was sent or tried, and no "set not sent" line. A FAIL names what was missing (`watch_keep_screen_uat.sh`) |
+| 2 | An empty answer of the watch read as "the card is gone" or "MettleUp is not in front" | "Gone" needs a whole answer (the first line of the list and the section after it). An empty one is asked again, then the result is INFO or FAIL with "no answer from the watch". Also in `K-start-off`, `K-start-on`, `K-start-same`, `K-over-card`, `B-notice` and `R-restart` (`watch_dim_uat.sh`) |
+| 3 | A workout that was thrown away within about 4.5 seconds could still open MettleUp on the watch (the second round of `openWatch`) | The second round stops when that workout is not the open one any more: `WearWire.openStill`, with a test in `WearWireTest` |
+| 4 | After HOME the 10-second timer could run before the screen saw the phone's new row: a false "Not saved", and "Exercise done" was skipped | The timer asks `SetSender.timeUp`, which reads the newest row first. Two tests in `SetSenderTest` |
+| 5 | -15 near the end of a rest can buzz twice (watch ends at 1 s, the phone's "1 s from now" comes after) | Nothing: old, not from this change; own card in the next batch |
+| 6 | No test ran `WearLink.kt` (the counter of the link) | The file work is in `WearLink.Counter`, which needs no Android; same behaviour. New `WearLinkTest` with 4 tests |

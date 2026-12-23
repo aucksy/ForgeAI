@@ -2,6 +2,7 @@ package com.forgeai.rest
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -607,6 +608,16 @@ class WearWireTest {
     val away = WearWire.watchesSeen(sig(diag = mapOf("W" to now - 60_000L)), now)
     assertEquals(1, away.size)
     assertEquals(emptyList<String>(), WearWire.openAlso(away, emptySet()))
+  }
+
+  @Test
+  fun theSecondRoundAsksOnlyWhileThatWorkoutIsOpen() {
+    // Still open, the same start: a watch found by the full read is asked to open.
+    assertTrue(WearWire.openStill(open = true, startNow = now, startedAt = now))
+    // He threw the workout away while the signals were read (its start time stays saved): no.
+    assertFalse(WearWire.openStill(open = false, startNow = now, startedAt = now))
+    // He threw it away and started another one: that one asks by itself.
+    assertFalse(WearWire.openStill(open = true, startNow = now + 3_000L, startedAt = now))
   }
 
   // ------------------------------------------------------------------ R-1161: the counter of the link

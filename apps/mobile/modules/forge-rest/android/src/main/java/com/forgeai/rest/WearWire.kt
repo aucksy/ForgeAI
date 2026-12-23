@@ -401,6 +401,13 @@ internal object WearWire {
   fun openAlso(seen: List<WatchSeen>, asked: Collection<String>): List<String> =
     connectedAndWithApp(seen).second.filter { it !in asked }.distinct()
 
+  /**
+   * R-1161: may the second round of a workout start still ask a watch to open? Reading every signal takes some
+   * seconds: only while a workout is [open] and it is the one of this call ([startNow] = its start time now,
+   * [startedAt] = the start time that was asked for). Closed, or another workout began: no. PURE.
+   */
+  fun openStill(open: Boolean, startNow: Long, startedAt: Long): Boolean = open && startNow == startedAt
+
   // ------------------------------------------------------------------ R-1161: the counter of the link
   /**
    * R-1161: the next `seq` of the link: the phone's clock, or one more than the [saved] one when the clock is not

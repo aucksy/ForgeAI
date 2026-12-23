@@ -231,6 +231,23 @@ object SelfDim {
   fun toNextSecond(endsAt: Long, now: Long): Long = ((endsAt - now) % 1000L).let { if (it <= 0L) 1000L + it else it }
 
   /**
+   * R-1163: milliseconds to the next whole second of "Rest over", which counts up from [overAt]: 1 to 1000, also when
+   * the watch's clock went back. PURE.
+   */
+  fun toNextCountUpSecond(overAt: Long, now: Long): Long = 1000L - Math.floorMod(now - overAt, 1000L)
+
+  /**
+   * R-1163: how long the rest screen waits before it draws again, so that it draws once for each second: 20 ms after the
+   * next whole second of a countdown that ends at [endsAt], and never later than 300 ms after the end (the buzz comes
+   * from the screen then when the alarm is late). Later than that, once a second. Always 1 or more. PURE.
+   */
+  fun restWait(endsAt: Long, now: Long): Long = when {
+    now < endsAt -> minOf(toNextSecond(endsAt, now) + 20L, endsAt + 300L - now)
+    now < endsAt + 300L -> endsAt + 300L - now
+    else -> 1000L
+  }
+
+  /**
    * Wrist raise and wrist down from the accelerometer's z axis (out of the watch face; m/s²). Face up toward the
    * eyes reads about +7..+10, an arm hanging down about 0 (the left/right wrist setting turns x and y, never z).
    * RAISED: the face came up (over [upZ] for [raiseMs]) after being down in the last [raiseWindowMs]. LOWERED: the

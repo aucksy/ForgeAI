@@ -24,47 +24,66 @@ internal object WearLink {
   private const val TAG = "ForgeWear"
   private const val FILE = "forgeai_wear_link.json"
 
-  /** "" = not read yet in this process. */
-  private var id = ""
-  private var seq = 0L
+  private val counter = Counter(info = { Log.i(TAG, it) }, warn = { what, e -> Log.w(TAG, what, e) })
 
   /** The stamp of the next item; it is saved before the item goes. Never throws. */
   @Synchronized
   fun next(ctx: Context): Stamp {
     val app = ctx.applicationContext
-    if (id.isEmpty()) load(app)
-    seq = WearWire.nextSeq(seq, System.currentTimeMillis())
-    save(app)
-    return Stamp(id, seq)
+    return counter.next(
+      saved = { File(app.noBackupFilesDir, FILE) },
+      beside = {
+        val dir = app.noBackupFilesDir
+        File(dir, "$FILE.tmp")
+      },
+    )
   }
 
-  private fun load(app: Context) {
-    val saved = try {
-      val f = File(app.noBackupFilesDir, FILE)
-      if (f.exists()) WearWire.readLink(f.readText(Charsets.UTF_8)) else null
-    } catch (e: Exception) {
-      Log.w(TAG, "watch link not read", e)
-      null
-    }
-    if (saved == null) {
-      Log.i(TAG, "watch link: new id")
-      id = UUID.randomUUID().toString()
-      seq = 0L
-    } else {
-      id = saved.first
-      seq = saved.second
-    }
-  }
+  /** The id and the `seq` of one process, with their file. No Context in here, so a JVM test runs it (WearLinkTest). */
+  class Counter(
+    private val clock: () -> Long = { System.currentTimeMillis() },
+    private val info: (String) -> Unit,
+    private val warn: (String, Exception?) -> Unit,
+  ) {
+    /** "" = not read yet in this process. */
+    private var id = ""
+    private var seq = 0L
 
-  /** A write that fails is only logged: the value in memory still counts for this process. */
-  private fun save(app: Context) {
-    try {
-      val dir = app.noBackupFilesDir
-      val tmp = File(dir, "$FILE.tmp")
-      tmp.writeText(WearWire.linkText(id, seq), Charsets.UTF_8)
-      if (!tmp.renameTo(File(dir, FILE))) Log.w(TAG, "watch link not saved: rename refused")
-    } catch (e: Exception) {
-      Log.w(TAG, "watch link not saved", e)
+    /** [saved]: the file; [beside]: the new text is written there and then renamed over [saved]. */
+    fun next(saved: () -> File, beside: () -> File): Stamp {
+      if (id.isEmpty()) load(saved)
+      seq = WearWire.nextSeq(seq, clock())
+      save(saved, beside)
+      return Stamp(id, seq)
+    }
+
+    private fun load(file: () -> File) {
+      val saved = try {
+        val f = file()
+        if (f.exists()) WearWire.readLink(f.readText(Charsets.UTF_8)) else null
+      } catch (e: Exception) {
+        warn("watch link not read", e)
+        null
+      }
+      if (saved == null) {
+        info("watch link: new id")
+        id = UUID.randomUUID().toString()
+        seq = 0L
+      } else {
+        id = saved.first
+        seq = saved.second
+      }
+    }
+
+    /** A write that fails is only logged: the value in memory still counts for this process. */
+    private fun save(file: () -> File, beside: () -> File) {
+      try {
+        val tmp = beside()
+        tmp.writeText(WearWire.linkText(id, seq), Charsets.UTF_8)
+        if (!tmp.renameTo(file())) warn("watch link not saved: rename refused", null)
+      } catch (e: Exception) {
+        warn("watch link not saved", e)
+      }
     }
   }
 }

@@ -33,7 +33,7 @@ internal class SetSender(
   private val now: () -> Long,
   private val startRest: (sec: Int, startedAt: Long) -> Unit,
   private val transmit: (row: String, onSent: (Boolean) -> Unit) -> Unit,
-  private val notSaved: (why: String) -> Unit,
+  private val notSaved: (why: String, keepKey: Boolean) -> Unit,
   /** true: keep the CPU awake until the set is sent; false: let it go. */
   private val awake: (Boolean) -> Unit,
 ) {
@@ -72,7 +72,9 @@ internal class SetSender(
     val e = held.entry
     val at = if (held.at in 1L..t) held.at else t
     val last = e != null && !e.warm && held.setCount > 0 && held.setIndex == held.setCount
-    setUi(LogFlow.sent(ui(), held.key, t, last, held.title, held.setCount))
+    // R-1164: the set stays known until it is saved, so that "Not saved" gives his numbers back.
+    val sentSet = held.copy(entry = if (LogMath.setKeyOf(snap.row) == held.key) snap.entry ?: e else e)
+    setUi(LogFlow.sent(ui(), held.key, t, last, held.title, held.setCount).copy(sentSet = sentSet))
     LogBus.waiting = true
     if (e != null && LogFlow.startsOwnRest(held, snap)) startRest(e.rest, at)
     if (LogMath.confirmed(held.key, snap.row, true)) {
@@ -83,7 +85,23 @@ internal class SetSender(
     }
     transmit(LogMath.withLog(held.row, e, held.weight, held.reps, rpe, at = at)) { ok ->
       awake(false)
-      if (!ok && ui().phase == LogPhase.SENDING && ui().sentAt == t) notSaved("not sent")
+      if (!ok && ui().phase == LogPhase.SENDING && ui().sentAt == t) notSaved("not sent", false)
+    }
+  }
+
+  /**
+   * R-1160: [LogMath.CONFIRM_MS] after the set went at [sentAt]. With the screen away this can run before the screen has
+   * drawn the phone's newest row, so that row is read here: the phone took the set = Saved, else "Not saved".
+   */
+  fun timeUp(sentAt: Long) {
+    val u = ui()
+    if (u.phase != LogPhase.SENDING || u.sentAt != sentAt) return
+    val snap = snapshot()
+    if (LogMath.confirmed(u.sentKey, snap.row, snap.workoutActive)) {
+      LogBus.waiting = false
+      setUi(LogFlow.confirmed(u, now()))
+    } else {
+      notSaved("no answer from the phone", true)
     }
   }
 

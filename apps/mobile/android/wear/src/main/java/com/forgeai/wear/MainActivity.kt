@@ -105,7 +105,7 @@ class MainActivity : ComponentActivity() {
     now = { System.currentTimeMillis() },
     startRest = { sec, at -> WatchState.startLocalRest(this, sec, startedAt = at) },
     transmit = { row, cb -> WatchActions.logSet(this, row, cb) },
-    notSaved = { why -> notSaved(why) },
+    notSaved = { why, keepKey -> notSaved(why, keepKey) },
     awake = { on -> if (on) doneLock.acquire(6_000L) else if (doneLock.isHeld) doneLock.release() },
   )
 
@@ -325,7 +325,8 @@ class MainActivity : ComponentActivity() {
           // "Rest is over" counts up (live only; ambient redraws once a minute, and so does R-442's own dim).
           var counting = overAt > 0L && !ambient && !selfDim
           while (counting) {
-            delay(250L)
+            // R-1163: one redraw a second, in step with its digits.
+            delay(SelfDim.toNextCountUpSecond(overAt, System.currentTimeMillis()) + 20L)
             now = System.currentTimeMillis()
             counting = WatchState.snapshot.overAt > 0L
           }
@@ -367,15 +368,17 @@ class MainActivity : ComponentActivity() {
           // R-167 (Play: no USE_EXACT_ALARM): with "Alarms & reminders" off the end alarm can come
           // late; while this screen is up the buzz comes on time from here (onAlarm runs once).
           if (now >= endsAt + 300L) WatchState.onAlarm(this@MainActivity, endsAt)
-          // R-442: dimmed by the app itself (screen kept on, so no wake lock): one redraw a second, in step.
-          delay(if (selfDim && now < endsAt) SelfDim.toNextSecond(endsAt, now) + 20L else 200L)
+          // R-442, R-1163: bright, or dimmed by the app itself (screen kept on, so no wake lock): one redraw a second, in step.
+          delay(SelfDim.restWait(endsAt, now))
         }
       }
       // Watch logging: the clock and the effort ring move while a workout is open on screen.
       val ui = logUi
       val logging = snap.logFlow && snap.workoutActive && !dimmed
-      LaunchedEffect(logging, ui.phase, ambientTick) {
+      LaunchedEffect(logging, ui.phase, ambientTick, endsAt, overAt > 0L) {
         now = System.currentTimeMillis()
+        // R-1163: the rest's own clock (above) draws once a second; a second one here would draw twice.
+        if (ui.phase != LogPhase.EFFORT && (endsAt != null || overAt > 0L)) return@LaunchedEffect
         while (logging) {
           delay(if (ui.phase == LogPhase.EFFORT) 100L else 1_000L)
           now = System.currentTimeMillis()
@@ -391,7 +394,7 @@ class MainActivity : ComponentActivity() {
           }
           LogPhase.SENDING -> {
             delay((LogMath.CONFIRM_MS - (System.currentTimeMillis() - ui.sentAt)).coerceAtLeast(0L))
-            if (logUi.phase == LogPhase.SENDING && logUi.sentAt == ui.sentAt) notSaved("no answer from the phone", keepKey = true)
+            sender.timeUp(ui.sentAt)
           }
           else -> Unit
         }
@@ -772,6 +775,7 @@ class MainActivity : ComponentActivity() {
    * R-1160 / R-1161: workoutStart, openOnWatch and ringThroughDnd as in the phone's item; "eOn" = a set with boxes and the
    * effort question; "qaDone" = Done is tapped 500 ms after the item; "delayMs" (0 to 10000) = the item comes that much
    * later, also when this screen is gone by then.
+   * R-1164: "eEmpty" = the boxes of that set are empty; "qaDial" = the crown sets 60 kg and 8 reps 1 second after the item.
    */
   private fun qaWorkout(intent: Intent): Boolean {
     if (!SelfDim.testOs(Build.TYPE)) return false
@@ -794,7 +798,11 @@ class MainActivity : ComponentActivity() {
           j.optBoolean("saved", false),
           j.optBoolean("logFlow", false),
           if (j.optBoolean("eOn", false)) {
-            SetEntry(wOn = true, rOn = true, w = 60.0, r = 8, unit = "kg", step = 2.5, warm = false, rpe = true, rest = 60)
+            val empty = j.optBoolean("eEmpty", false)
+            SetEntry(
+              wOn = true, rOn = true, w = if (empty) null else 60.0, r = if (empty) null else 8, unit = "kg", step = 2.5,
+              warm = false, rpe = true, rest = 60, wNeed = empty,
+            )
           } else {
             null
           },
@@ -806,6 +814,7 @@ class MainActivity : ComponentActivity() {
         )
         AmbientDiag.note(ctx, "qa-workout", "seq ${j.optLong("seq", 0L)}")
         if (j.optBoolean("qaDone", false)) main.postDelayed({ sender.doneTapped() }, 500L)
+        if (j.optBoolean("qaDial", false)) main.postDelayed({ qaDial() }, 1_000L)
       }
       val delay = j.optLong("delayMs", 0L).coerceIn(0L, 10_000L)
       val app = applicationContext
@@ -815,6 +824,19 @@ class MainActivity : ComponentActivity() {
       Log.w("ForgeWear", "qa workout not read", e)
       false
     }
+  }
+
+  /** R-1164, only from [qaWorkout]: 60 kg and 8 reps with the crown, as he sets them in empty boxes; never on a dim screen. */
+  private fun qaDial() {
+    if (selfDim || ambient) {
+      Log.i("ForgeWear", "qa-dial skipped: dim")
+      return
+    }
+    logActions.onTapWeight()
+    logActions.onCrown(24)
+    logActions.onTapReps()
+    logActions.onCrown(8)
+    Log.i("ForgeWear", "qa-dial turned")
   }
 
   /** Dims the screen (the app's own dim state): lowest brightness, the dim screens. */

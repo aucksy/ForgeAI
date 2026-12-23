@@ -36,7 +36,9 @@ Then **tell Claude**: "WhatsApp secrets are in".
    with "Workers Scripts: Edit" in your Cloudflare account, or puts the secret in directly.
 2. Makes a random code secret and puts the SAME value in two places: the Worker secret
    `PHONE_CODE_SECRET`, and the gym server row `phone_code_settings` (after your yes to apply
-   migration 0061).
+   migration 0061). Both always change together: with two different values all gyms count as one internet
+   address again (migration 0178), with no error. After a change run
+   `select count(distinct ip) from (select ip from gym_access_log order by at desc limit 20) x;` (one = wrong).
 3. With your yes: applies the gym server change `supabase/migrations/0061_phone_codes.sql` and the
    Worker's table `deploy/panel/migrations/0012_phone_codes.sql`, then deploys the admin app and Worker.
 4. Tests it with one real code to your phone, then switches on the new-gym check

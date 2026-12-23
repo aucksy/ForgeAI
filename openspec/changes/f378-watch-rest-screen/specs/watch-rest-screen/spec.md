@@ -171,7 +171,7 @@ Play forms MUST be true.
 
 #### Scenario: The words are true
 - **WHEN** a member reads the privacy notice in English or Hindi
-- **THEN** it says that the watch shows the steps it counted, if allowed, and that they are not saved or sent
+- **THEN** it says that the watch shows the steps it counted, if allowed, that MettleUp does not save or send them, and how to turn it off
 
 #### Scenario: The store forms are true
 - **WHEN** the release with this change goes to Google Play

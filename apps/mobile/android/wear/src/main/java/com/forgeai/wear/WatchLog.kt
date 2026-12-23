@@ -78,6 +78,8 @@ data class LogUi(
   val baseR: Int? = null,
   /** R-1160: the set he tapped Done for, kept until it is sent ([SetSender]); null = none. */
   val held: HeldSet? = null,
+  /** R-1164: the set that went to the phone, until it is saved: "Not saved" gives his numbers back ([LogFlow.notSaved]). */
+  val sentSet: HeldSet? = null,
 )
 
 object LogMath {
@@ -173,6 +175,15 @@ object LogMath {
       noWeight -> "Set weight first"
       else -> null
     }
+  }
+
+  /**
+   * R-1164: the line over a grey Done for a set that the watch has no box for (a hold with no time, a distance with no
+   * number): the phone names no row for it, so it is logged there. True with every phone app; null for any other set. PURE.
+   */
+  fun onPhone(snap: WatchState.Snapshot): String? {
+    val e = snap.entry ?: return null
+    return if (snap.row.isBlank() && !e.wOn && !e.rOn) WatchCopy.TICK_IT_ON_YOUR_PHONE else null
   }
 
   /** R-674 item 11: the "Warm-up" chip, unless the set line already says it ("Warm-up 1 of 2"). PURE. */
@@ -465,7 +476,7 @@ object LogFlow {
 
   /** R-1160: the kept set's workout is closed: the question goes, nothing was sent. */
   fun closed(ui: LogUi, now: Long): LogUi =
-    ui.copy(adjust = Adjust.NONE, phase = LogPhase.IDLE, phaseAt = now, sentKey = "", held = null, edited = false)
+    ui.copy(adjust = Adjust.NONE, phase = LogPhase.IDLE, phaseAt = now, sentKey = "", held = null, edited = false, sentSet = null)
 
   /**
    * The set went to the phone: wait for its answer. [lastOfExercise]: it was the exercise's last
@@ -485,14 +496,32 @@ object LogFlow {
     held = null,
   )
 
-  fun confirmed(ui: LogUi, now: Long): LogUi = ui.copy(phase = LogPhase.IDLE, phaseAt = now, sentKey = "", savedAt = now)
+  /** Saved. R-1164: the numbers of the set that is saved now go (a late "Saved" after [notSaved] leaves none behind). */
+  fun confirmed(ui: LogUi, now: Long): LogUi = ui.copy(
+    phase = LogPhase.IDLE,
+    phaseAt = now,
+    sentKey = "",
+    savedAt = now,
+    edited = ui.edited && ui.rowKey != ui.sentKey,
+    sentSet = null,
+  )
 
   /**
    * The phone refused it, did not answer, or could not be reached. [keepKey] (no answer in time): the set may still
    * arrive late, so the key stays and a late confirm can still turn "Not saved" into "Saved".
+   * R-1164: his numbers come back into the boxes of that set (the phone's may be empty); a number typed on the phone
+   * after that still wins ([fromPhone]).
    */
-  fun notSaved(ui: LogUi, now: Long, keepKey: Boolean = false): LogUi =
-    ui.copy(phase = LogPhase.NOT_SAVED, phaseAt = now, sentKey = if (keepKey) ui.sentKey else "", exDone = false)
+  fun notSaved(ui: LogUi, now: Long, keepKey: Boolean = false): LogUi {
+    val back = ui.sentSet
+    val sentEntry = back?.entry
+    val own = if (back == null || sentEntry == null) {
+      ui
+    } else {
+      ui.copy(rowKey = back.key, weight = back.weight, reps = back.reps, edited = true, baseW = sentEntry.w, baseR = sentEntry.r)
+    }
+    return own.copy(phase = LogPhase.NOT_SAVED, phaseAt = now, sentKey = if (keepKey) ui.sentKey else "", exDone = false, sentSet = null)
+  }
 
   fun dismiss(ui: LogUi, now: Long): LogUi = ui.copy(phase = LogPhase.IDLE, phaseAt = now)
 
