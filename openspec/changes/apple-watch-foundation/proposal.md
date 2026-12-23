@@ -104,7 +104,7 @@ same rule for the counter, the install id and the workout id. They share four fi
 ## Gate
 
 Lane: Full
-Chat: local_302b035d-4121-4984-8113-2dab74c5261a
+Chat: 15d0f29c-bfe3-42f5-9ab4-97ead0671adb (the Watch Apps chat; the app shows it as local_302b035d-4121-4984-8113-2dab74c5261a)
 Source: new work
 Critic review: goldfish-critic, 23 Dec 2026, round 1, 14 finds, all answered (review.md)
 Preview: no: iPhone work, the Preview app is Android only
