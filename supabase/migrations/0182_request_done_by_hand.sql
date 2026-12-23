@@ -238,9 +238,10 @@ begin
       old := r.created_at < now() - interval '7 days';
       update public.gym_plan_requests
          set status = 'approved',
-             -- An old one: the time of the sale (never later than now: a desk's clock can be wrong), and seen already.
-             decided_at = case when old then to_timestamp(least((ms.data->>'createdAt')::numeric,
-                                                                extract(epoch from now()) * 1000) / 1000) else now() end,
+             -- Always now, never the day of the sale: owner_plan_requests (0044) hides answers older than 14 days, and
+             -- the panel then tells the desk to give back money that was paid online for a plan that was sold.
+             decided_at = now(),
+             -- An old one counts as seen: no line in the member's app.
              seen_at = case when old then now() end,
              decided_by = (select st.staff_id from public.gym_staff st
                             where st.gym_id = r.gym_id and st.staff_id::text = ms.data->>'soldBy'),

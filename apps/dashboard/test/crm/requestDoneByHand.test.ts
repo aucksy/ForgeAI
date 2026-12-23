@@ -33,9 +33,9 @@ import {
   twoPlansNote,
   type PlanRequestRow,
 } from '../../src/crm/logic/planRequests';
-import { renewDoneNote, soldPlanOf } from '../../src/crm/logic/renewPay';
+import { renewDoneNote, soldPlanOf, takenBackPays } from '../../src/crm/logic/renewPay';
 import { renewAsFee, sweepPaid, type SweepApi } from '../../src/crm/pay/PaidOnline';
-import type { PayRequest } from '../../src/crm/pay/payApi';
+import type { PayRequest, RenewPay } from '../../src/crm/pay/payApi';
 import type { MemberDraft, Membership, PlanDraft } from '../../src/crm/types';
 import { makeMembership, makePayment } from './fixtures';
 
@@ -418,6 +418,16 @@ describe('the money of a request that a hand sale closed (D7)', () => {
     expect(renewAsFee(paid, [hand], [{ id: 'another', membershipId: 'hand' }])).toBeNull();
     // The plan that Approve itself sold comes first, as today.
     expect(renewAsFee(paid, [hand, { ...hand, id: 'own', requestId: RID }], approved)?.ref).toBe('own');
+  });
+
+  it('the clean-up closed an old request with money waiting: the row is in the list, so nobody is told to give it back', () => {
+    // 0182 gives the row decidedAt = now, so owner_plan_requests still lists it (its SQL test: "13old-in-list").
+    const money = [paid as unknown as RenewPay];
+    const row = renewRow({ createdAt: ASKED - 90 * 24 * HOUR, status: 'approved', decidedAt: ASKED, membershipId: 'hand' });
+    expect(takenBackPays(money, [row])).toEqual([]);
+    expect(renewAsFee(paid, [hand], [row])?.ref).toBe('hand');
+    // Without the row the desk would read "taken back or declined. Give the money back" for a plan that was sold.
+    expect(takenBackPays(money, [])).toHaveLength(1);
   });
 
   it('nothing collected: one receipt; the desk took cash too: listed, never saved', async () => {

@@ -28,6 +28,7 @@ Reviewer: goldfish-critic (fresh, read only), 23 Dec 2026. It ran nothing. 15 fi
 | # | Finding | Answer | Commit |
 |---|---|---|---|
 | 1 must | A one-day pass sold by hand closed a request for 3 months, told the member "Approved ... till today" and stranded online money | Fixed. The server closes by itself only for the plan that was asked for, or 15 days or more (D0, the narrow rule), in the sale, the clean-up and the sample gym | HASH1 |
+| 2 must | The clean-up dated old answers to the day of the sale, so the desk's list hid them and money for a sold plan read "Give the money back" | Fixed. decided_at = now() for each; still no note and no line for the member (D3) | HASH2 |
 
 ### Who uses which rule (finding 1)
 

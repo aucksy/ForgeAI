@@ -45,7 +45,8 @@ The plan of a normal Approve fires it too. The later call of `owner_decide_plan_
 ### D3 One clean-up (0182)
 
 Once, in the migration, for each pending 'renew' request of a gym that is NOT suspended (0044's guard would raise SUSPENDED and stop the whole file): when a plan may close it (D0, the narrow rule) and was sold after it (`createdAt` in milliseconds is a number and later than created_at), set it approved with the plan that ends last, as D1.
-A request older than 7 days also gets decided_at = the sale's time, `seen_at` = now(), and its unsent row in `member_push_notes` is deleted in the same transaction: a member with an old request hears nothing and sees no old line. The live step runs between 10:00 and 19:00 India time and first counts them (a number only).
+Every closed request gets decided_at = now(), an old one too (code review, 23 Dec 2026): `owner_plan_requests` hides answers older than 14 days, and `takenBackPays` would then tell the desk "taken back or declined. Give the money back" for a plan that was sold. So the desk sees these lines for 14 days.
+A request older than 7 days also gets `seen_at` = now(), and its unsent row in `member_push_notes` is deleted in the same transaction: a member with an old request hears nothing and sees no old line. The live step runs between 10:00 and 19:00 India time and first counts them (a number only).
 
 ### D4 The question before a second sale (panel)
 

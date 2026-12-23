@@ -53,6 +53,10 @@ The server SHALL close a member's pending renewal request as approved when a new
 - **WHEN** 0182 runs and a pending renewal has a newer gym plan sold after it
 - **THEN** it is approved with that plan when it is the plan asked for or runs 15 days or more; a pending request with no such plan stays pending; a request older than 7 days closes with no note and no line in her app; a suspended gym is left as it is and does not stop the change
 
+#### Scenario: an old request with money paid online, on the day of the change
+- **WHEN** 0182 closes a request of 90 days ago with a plan sold 80 days ago, and money that was paid online for it has no receipt yet
+- **THEN** the request is in the desk's list as approved with that plan for 14 days, the money becomes the receipt of that plan or is listed under "Paid online, receipt not made", and the desk is never told to give it back
+
 #### Scenario: still works: a sale, an import, an offline sale and a backup restore are saved also when the close fails
 - **WHEN** the close raises any error
 - **THEN** the sale is saved and only a warning is written

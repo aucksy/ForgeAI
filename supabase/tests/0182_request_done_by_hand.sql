@@ -384,12 +384,17 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t182_is('13no-plan', pg_temp.t182_state(q6), open_gold);
   checks := checks + 1; fails := fails || pg_temp.t182_is('13day', pg_temp.t182_state(q7), open_gold);
   checks := checks + 1; fails := fails || pg_temp.t182_is('13suspended', pg_temp.t182_state(q5), open_gold);
-  -- Older than 7 days: closed with the time of the sale, no note, and no line in her app (it is marked as seen).
+  -- Older than 7 days: closed now, no note, and no line in her app (it is marked as seen).
   checks := checks + 1; fails := fails || pg_temp.t182_is('13old', pg_temp.t182_state(q4),
     'approved|ms-13d|pl-gold|Gold 3 months|' || to_char(td + 10, 'YYYY-MM-DD') || ' notes=0');
   checks := checks + 1; fails := fails || pg_temp.t182_is('13old-times',
-    (select (x.seen_at is not null)::text || ' ' || (abs(extract(epoch from (now() - interval '80 days') - x.decided_at)) < 1)::text
+    (select (x.seen_at is not null)::text || ' ' || (x.decided_at = now())::text
        from public.gym_plan_requests x where x.request_id = q4), 'true true');
+  -- Money that was paid online for that old request (kept outside this database) finds its plan only by this row: the
+  -- request is in the desk's list, approved, with the plan that was sold, although it and the sale are 80 days old.
+  checks := checks + 1; fails := fails || pg_temp.t182_is('13old-in-list',
+    (select concat_ws(' ', x->>'status', x->>'membershipId') from jsonb_array_elements(public.owner_plan_requests(ko)) x
+      where x->>'id' = q4::text), 'approved ms-13d');
   checks := checks + 1; fails := fails || pg_temp.t182_is('13new-unseen',
     (select (x.seen_at is null)::text || ' ' || (x.decided_at = now())::text from public.gym_plan_requests x where x.request_id = q), 'true true');
   -- Run once more: nothing is left to close, and nobody hears it twice.
