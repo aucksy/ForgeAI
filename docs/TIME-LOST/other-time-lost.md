@@ -14,6 +14,16 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 - Phone app and watch: their own entries of this day come with the notes of those chats.
 - Stops next time: the text and list tests of the panel run alone on the laptop (one file each) before a panel landing; one order of landings is written at the start of the night; a run is written down only after it was looked up.
 
+## 24 Dec 2026 (night of 23-24 Dec, IST): watch test branches, watch chat
+- Nothing of this was on main, and no landing waited for it.
+- PROCESS, about 9 min of the push line: the push check stopped try/apple-watch-link at 02:58, because two old tests that call a function next to a new one were not named in a commit. The function had not changed. The same miss stopped the night train of the app chat for about 20 min.
+- CLOUD, 5 machine minutes: run 51413564713 (TF-341), the library server refused a download (429); the part was started again.
+- Real app hole, 9 machine minutes: runs 51424049976 and 51424040344 (TF-344), an accidental tap could end a rest; found by its test, repaired the same night.
+- Red on purpose: run 51406654018, the old app with the new tests (exactly the 2 wanted reds).
+- Faulty tests of the same night: TF-340, TF-342 and TF-343 in time-lost-to-faulty-tests.md.
+- PROCESS, about 25 min of the push line: two uploads of the watch test branches were refused. At 04:27 the check "Phone-test words still in the app" met its limit of 600 s (four old test points at once, and the laptop was busy); at 05:11 one row of the fault list named the wrong commit (TF-344). The quick checks of this lane now read the fault rows too, and old test points go up one at a time.
+- Stops next time: the three quick checks (old tests, fixed dates, cards) run on a waiting branch right after its last commit; the watch build reads the kept libraries and tries a refused download again (e097caad6).
+
 ## 23 Dec 2026 (morning): the iPhone test cloud stopped two tests in the landing run, testing chat
 - Run 51226561325 (land/framework-final), TF-248: 122 machine minutes of two red groups; the landing waits about 90 min for a new run of only those two tests (51245768707). The other four groups were green and are not run again.
 - The new run 51245768707 went red too: a slow Mac met the 30 min limit in the last of 4 rest tests (31 machine minutes, about 40 min more wait).
