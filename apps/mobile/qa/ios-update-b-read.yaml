@@ -6,6 +6,14 @@ appId: com.mettleup.app
 ---
 - launchApp:
     clearState: false
+# TF-249 (51237391790): this phone has workouts and no account, so the app asks once to sign in (R-1057 S2, upgradeAsk.ts)
+# and offers "Not now". A phone that lost its data gets the welcome, which never has "Not now": then this ends red below.
+- extendedWaitUntil:
+    visible: "^Profile$|^Not now$"
+    timeout: 120000
+- tapOn:
+    text: "^Not now$"
+    optional: true
 # in-view: the tab bar is always on screen; a member whose data was lost would see the welcome instead.
 - extendedWaitUntil:
     visible: "^Profile$"
