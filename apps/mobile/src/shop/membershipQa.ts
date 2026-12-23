@@ -4,7 +4,7 @@
  * server cannot say "declined", so the device UAT photographs the card from this answer. The card says on screen that
  * it is a test answer. Store and GitHub release builds never set it.
  */
-import type { DeskPhotoStep } from './deskPhoto';
+import type { DeskPhotoAnswer, DeskPhotoStep } from './deskPhoto';
 import { FRONT_DESK_WORDS } from './frontDesk';
 import type { AskDeskAnswer } from './frontDesk';
 import type { DeskRead, MembershipAnswer } from './membership';
@@ -28,7 +28,11 @@ export function qaMembershipAnswer(gymName: string): MembershipAnswer | null {
   if (qa === 'declined') return { ok: false, problem: 'NOT_ON_ROSTER', gymName, joinDeclined: { at: null }, desk: QA_DESK };
   if (qa === 'waiting') return { ok: false, problem: 'NOT_ON_ROSTER', gymName, joinWaiting: { planName: 'Monthly', startsOn: null } };
   // R-1131 (join-one-journey B5): the plain card "Your number is not on the list".
-  if (qa === 'notlisted') return { ok: false, problem: 'NOT_ON_ROSTER', gymName };
+  if (qa === 'notlisted') {
+    // R-1135 (C7): after the made-up ask with deskphoto=..., the card of a waiting request, with or without a photo.
+    const deskAsk = qaDesk && qaPhoto && qaAskedAt != null ? { at: qaAskedAt, photo: qaHasPhoto } : null;
+    return deskAsk ? { ok: false, problem: 'NOT_ON_ROSTER', gymName, deskAsk } : { ok: false, problem: 'NOT_ON_ROSTER', gymName };
+  }
   if (qa === 'noplan') {
     return { ok: true, gymName, memberName: '', day: new Date().toISOString().slice(0, 10), current: null, next: null, lastEndedOn: null, visitsThisMonth: 0, pass: null, desk: QA_DESK, qaStandIn: true };
   }
@@ -62,17 +66,57 @@ export const QA_MEMBERSHIP_NOTE = FRONT_DESK_WORDS.qaTestAnswer;
  */
 let qaDesk = false;
 
+/**
+ * R-1135 (C7), QA builds only: `deskphoto=on|slow|fail|off`, read only together with `desk=sent` (the same gate): the
+ * page "Add your photo" and its card lines with no server. on: the photo is added or removed at once; slow: the same
+ * after QA_PHOTO_SLOW_MS, so "Sending…" and "Removing…" can be photographed; fail: no internet, each time. A change
+ * between these three keeps the request and its photo; `off`, `desk=off` or a closed app forgets both.
+ */
+type QaPhoto = 'on' | 'slow' | 'fail';
+let qaPhoto: QaPhoto | null = null;
+let qaHasPhoto = false;
+let qaAskedAt: number | null = null;
+export const QA_PHOTO_SLOW_MS = 8_000;
+
+function setQaDeskPhoto(v: string | undefined): void {
+  if (v === 'on' || v === 'slow' || v === 'fail') {
+    qaPhoto = v;
+    return;
+  }
+  qaPhoto = null;
+  qaHasPhoto = false;
+  qaAskedAt = null;
+}
+
+/** The made-up answer to a sent or a removed photo, or null (no stand-in: the real call is made). */
+export function qaDeskPhotoAnswer(what: 'send' | 'remove'): Promise<DeskPhotoAnswer> | null {
+  if (!qaDesk || !qaPhoto) return null;
+  if (qaPhoto === 'fail') return Promise.resolve<DeskPhotoAnswer>({ ok: false, problem: 'OFFLINE' });
+  const answer = (): DeskPhotoAnswer => {
+    qaHasPhoto = what === 'send';
+    return { ok: true, photo: qaHasPhoto };
+  };
+  return qaPhoto === 'slow' ? new Promise<DeskPhotoAnswer>((done) => setTimeout(() => done(answer()), QA_PHOTO_SLOW_MS)) : Promise.resolve(answer());
+}
+
 export function setQaDesk(p: Record<string, string | undefined>, isQaBuild: boolean): void {
   if (!isQaBuild || p.desk === 'off') {
     qaDesk = false;
+    setQaDeskPhoto(undefined);
     return;
   }
-  if (p.desk === 'sent') qaDesk = true;
+  if (p.desk !== 'sent') return;
+  qaDesk = true;
+  setQaDeskPhoto(p.deskphoto);
 }
 
 /** The made-up "Ask the desk" answer (sent, not linked), or null (no stand-in: the real call is made). */
 export function qaDeskAskAnswer(): AskDeskAnswer | null {
-  return qaDesk ? { ok: true, linked: false } : null;
+  if (!qaDesk) return null;
+  if (!qaPhoto) return { ok: true, linked: false };
+  // R-1135: as the server: the time of the FIRST ask stays with the request.
+  qaAskedAt ??= Date.now();
+  return { ok: true, linked: false, photo: qaHasPhoto, askedAt: qaAskedAt };
 }
 
 /** The made-up desk read while the stand-in is on: her request still waits. Null = read the server. */

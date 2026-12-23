@@ -38,7 +38,7 @@ import { askDeskFrom, askDeskShape, joinTicketFrom, notOnListFrom, relinkedFrom,
 import { matchesFromFoundGyms, signInAnswerFrom, type SignInAnswer } from '@/onboarding/phoneSignIn';
 import { addedAnswerFrom, addedClaimFrom, missingFunction, type AddedAnswer, type ClaimAnswer as AddedClaimAnswer } from './gymAddedYou';
 import { gymJoinDayFrom, type RecentWorkout } from './trainerRecent';
-import { qaDeskAskAnswer, qaDeskReadAnswer } from './membershipQa';
+import { qaDeskAskAnswer, qaDeskPhotoAnswer, qaDeskReadAnswer } from './membershipQa';
 import type { GymLink, GymOrder, Product } from './types';
 
 /**
@@ -852,12 +852,13 @@ async function deskPhotoCall(fn: 'member_desk_photo' | 'member_desk_photo_remove
 
 /** R-1135: add the photo of her face to her waiting desk request (it takes the place of the one before). `jpeg` = base64. */
 export function apiSendDeskPhoto(key: string, jpeg: string): Promise<DeskPhotoAnswer> {
-  return deskPhotoCall('member_desk_photo', { p_key: key, p_photo: jpeg });
+  // C7: QA builds only (qa-plan desk=sent&deskphoto=...), a made-up answer; never set in Preview or store builds.
+  return qaDeskPhotoAnswer('send') ?? deskPhotoCall('member_desk_photo', { p_key: key, p_photo: jpeg });
 }
 
 /** R-1135: remove that photo again. The request stays with the desk. */
 export function apiRemoveDeskPhoto(key: string): Promise<DeskPhotoAnswer> {
-  return deskPhotoCall('member_desk_photo_remove', { p_key: key });
+  return qaDeskPhotoAnswer('remove') ?? deskPhotoCall('member_desk_photo_remove', { p_key: key });
 }
 
 /**

@@ -83,13 +83,16 @@ His yes to the Preview build gets its own line here, in his words, with date and
 - [x] C6 `src/shop/MembershipCard.tsx`: line and link on the waiting card (test id `gym-desk-ask-photo`), under the card's line and above
   "Refresh", with `deskPhotoLine`; the link pushes `/desk-photo?from=card`, with `&has=1` for `photo: true`. Proof: flow D1. The card
   reads again when the page closes (focus).
-- [ ] C7 Test builds: `src/shop/membershipQa.ts` and `src/app/qa-plan.tsx`, `deskphoto=on|fail|off`, read only together with `desk=sent` and with
+- [x] C7 Test builds: `src/shop/membershipQa.ts` and `src/app/qa-plan.tsx`, `deskphoto=on|fail|off`, read only together with `desk=sent` and with
   the same gate as `setQaDesk`; proof: `test/shop/deskPhoto.test.ts` and flow D1. Without `deskphoto` every answer is as today.
   - The ask answers `{ok: true, linked: false, photo: <has>, askedAt: <time of the first ask>}`; `has` starts as false.
   - `on`: the send sets `has` to true and answers `{ok: true, photo: true}`; remove sets it to false and answers `{ok: true, removed: true}`.
     `fail`: both answer as with no internet, each time.
   - After the ask, `qaMembershipAnswer` with `mship=notlisted` has `deskAsk: {at: askedAt, photo: has}`. So the card shows "Add your photo" after
     skip and remove, "Change photo" after a send.
+  - `slow` (added in the build): as `on`, but each answer comes after 8 seconds, for the pictures of "Sending…" and "Removing…".
+  - `mettleup://desk-photo?from=card&qa=<state>` (added in the build) shows one state that a cloud phone cannot reach by itself; a store
+    build ignores `qa`.
   - One log line after our copy is made: `[desk-photo] 320x320, <n> bytes`.
 - [ ] C8 Words outside the page; proof: `test/lib/whatsNew.test.ts` and the words review 0.2.
   - `app.json`: in `cameraPermission` "a profile photo" becomes "a profile photo, a photo for your gym"; in `photosPermission` "your

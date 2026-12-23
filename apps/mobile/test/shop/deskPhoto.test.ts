@@ -1,7 +1,20 @@
 // R-1135 (F584, desk-ask-photo, task C1): the rules and the words of "Add your photo", the page after "Ask the desk to
 // add me": when it opens by itself (design D3, D4, D15), what each server answer shows (S5, S6, S12, S13, S15), the
 // line on the Gym tab's waiting card, and the final words.
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const h = vi.hoisted(() => ({ calls: [] as string[] }));
+
+vi.mock('@/cloud/client', () => ({
+  getSupabase: () => ({
+    rpc: (fn: string) => ({
+      abortSignal: async () => {
+        h.calls.push(fn);
+        return { data: { ok: true, photo: true }, error: null, status: 200 };
+      },
+    }),
+  }),
+}));
 
 import {
   DESK_PHOTO_WORDS as W,
@@ -16,7 +29,9 @@ import {
   deskPhotoState,
 } from '@/shop/deskPhoto';
 import type { AskDeskAnswer } from '@/shop/frontDesk';
+import { apiAskDesk, apiRemoveDeskPhoto, apiSendDeskPhoto } from '@/shop/gymApi';
 import type { MembershipAnswer } from '@/shop/membership';
+import { QA_PHOTO_SLOW_MS, qaDeskPhotoStep, qaMembershipAnswer, setQaDesk, setQaMembership } from '@/shop/membershipQa';
 
 const GYM = 'Crispy Curves';
 const ME = 'member-1';
@@ -162,5 +177,110 @@ describe('the words are final (design.md "Screen states")', () => {
     expect([W.removeYes, W.removeNo]).toEqual(['Remove photo', 'Keep photo']);
     expect(W.removed).toBe('Your photo is removed. Your request is still with the desk.');
     expect(W.removeFailed).toBe('We could not remove your photo. Please try again.');
+  });
+});
+
+describe('test builds open every state with no server; a store build ignores it (C7)', () => {
+  const on = (deskphoto?: string): void => setQaDesk({ desk: 'sent', deskphoto }, true);
+  const card = (): MembershipAnswer | null => qaMembershipAnswer(GYM);
+
+  beforeEach(() => {
+    h.calls.length = 0;
+    setQaDesk({ desk: 'off' }, true);
+    setQaMembership({ mship: 'notlisted' }, true);
+  });
+  afterEach(() => {
+    setQaDesk({ desk: 'off' }, true);
+    setQaMembership({ mship: 'off' }, true);
+  });
+
+  it('on: ask, send, remove: the card follows each answer, and no server is called', async () => {
+    on('on');
+    expect(card()).toEqual({ ok: false, problem: 'NOT_ON_ROSTER', gymName: GYM });
+    const first = await apiAskDesk('key-a');
+    // The page would open for this answer: a waiting request, no photo, and the time of the ask.
+    const due = deskPhotoDue(first, true, ME, null);
+    expect(due?.memberId).toBe(ME);
+    expect(first).toEqual({ ok: true, linked: false, photo: false, askedAt: due?.askedAt });
+    expect(deskPhotoLine(card(), true)?.link).toBe('Add your photo');
+    expect(await apiSendDeskPhoto('key-a', 'AAAA')).toEqual({ ok: true, photo: true });
+    expect(deskPhotoLine(card(), true)?.link).toBe('Change photo');
+    // The time of the first ask stays with the request.
+    expect(await apiAskDesk('key-a')).toEqual({ ...first, photo: true });
+    expect(await apiRemoveDeskPhoto('key-a')).toEqual({ ok: true, photo: false });
+    expect(deskPhotoLine(card(), true)?.link).toBe('Add your photo');
+    expect(h.calls).toEqual([]);
+  });
+
+  it('fail: both answer as with no internet, each time, and the photo that was sent stays', async () => {
+    on('on');
+    await apiAskDesk('key-a');
+    await apiSendDeskPhoto('key-a', 'AAAA');
+    on('fail');
+    for (let i = 0; i < 2; i += 1) {
+      expect(deskPhotoState(await apiSendDeskPhoto('key-a', 'AAAA'))).toBe('notSent');
+      expect(deskPhotoRemoveState(await apiRemoveDeskPhoto('key-a'))).toBe('removeFailed');
+    }
+    expect(deskPhotoLine(card(), true)?.link).toBe('Change photo');
+    expect(h.calls).toEqual([]);
+  });
+
+  it('slow: the answer comes after a while, so "Sending…" can be photographed', async () => {
+    const real = globalThis.setTimeout;
+    const waits: { ms: number | undefined; run: () => void }[] = [];
+    globalThis.setTimeout = ((run: () => void, ms?: number) => {
+      waits.push({ run, ms });
+      return 0;
+    }) as unknown as typeof setTimeout;
+    let answer: ReturnType<typeof apiSendDeskPhoto>;
+    try {
+      on('slow');
+      await apiAskDesk('key-a');
+      answer = apiSendDeskPhoto('key-a', 'AAAA');
+    } finally {
+      globalThis.setTimeout = real;
+    }
+    expect(waits.map((w) => w.ms)).toEqual([QA_PHOTO_SLOW_MS]);
+    // Nothing is added until then.
+    expect(deskPhotoLine(card(), true)?.link).toBe('Add your photo');
+    waits.forEach((w) => w.run());
+    expect(await answer).toEqual({ ok: true, photo: true });
+    expect(deskPhotoLine(card(), true)?.link).toBe('Change photo');
+  });
+
+  it('without deskphoto, or with off, every answer is as before', async () => {
+    for (const word of [undefined, 'off', 'other']) {
+      on('on');
+      await apiAskDesk('key-a');
+      on(word);
+      expect(await apiAskDesk('key-a')).toEqual({ ok: true, linked: false });
+      expect(card()).toEqual({ ok: false, problem: 'NOT_ON_ROSTER', gymName: GYM });
+    }
+    expect(h.calls).toEqual([]);
+    await apiSendDeskPhoto('key-a', 'AAAA');
+    expect(h.calls).toEqual(['member_desk_photo']);
+  });
+
+  it('deskphoto without desk=sent does nothing', async () => {
+    setQaDesk({ deskphoto: 'on' }, true);
+    await apiSendDeskPhoto('key-a', 'AAAA');
+    await apiRemoveDeskPhoto('key-a');
+    expect(h.calls).toEqual(['member_desk_photo', 'member_desk_photo_remove']);
+  });
+
+  it('negative: a store build makes the real calls and shows no state from a link', async () => {
+    setQaDesk({ desk: 'sent', deskphoto: 'on' }, false);
+    await apiSendDeskPhoto('key-a', 'AAAA');
+    await apiRemoveDeskPhoto('key-a');
+    await apiAskDesk('key-a');
+    expect(h.calls).toEqual(['member_desk_photo', 'member_desk_photo_remove', 'member_ask_desk']);
+    expect(qaDeskPhotoStep('joined', false)).toBeNull();
+  });
+
+  it('a test build opens one state from the link; a state with a photo, or an unknown word, does not', () => {
+    for (const s of ['getting', 'cannotUse', 'cameraRefused', 'noCamera', 'galleryFailed', 'joined', 'cannotAdd', 'removing', 'removed', 'removeFailed']) {
+      expect(qaDeskPhotoStep(s, true)).toBe(s);
+    }
+    for (const s of ['preview', 'sent', 'closed', 'other', '', undefined]) expect(qaDeskPhotoStep(s, true)).toBeNull();
   });
 });
