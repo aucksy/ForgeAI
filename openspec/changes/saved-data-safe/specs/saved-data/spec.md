@@ -11,15 +11,15 @@ The app SHALL keep a Plus record that the server confirmed for an account, when 
 
 #### Scenario: expired sign-in, offline
 - **WHEN** the sign-in expired and the phone is offline, and this phone's store shows no purchase
-- **THEN** Plus stays until its own end date, and the app asks again when it comes back after 1 minute
+- **THEN** Plus stays until its own end date (with no end date: 35 days after the last good check, 180 days for a lifetime plan), and the app asks again after 1 minute, open or at its return, at most 5 times in a row
 
 #### Scenario: really signed out
 - **WHEN** nobody is signed in on the phone
-- **THEN** a Plus record of an account goes away, as now
+- **THEN** a Plus record of an account goes away at once
 
 #### Scenario: another account signs in
 - **WHEN** another person signs in on the phone
-- **THEN** the first person's Plus does not count, as now
+- **THEN** the first person's Plus goes at once
 
 ### Requirement: A long workout is saved or named
 The app SHALL save a workout of up to 131,072 packed letters to the account, and SHALL say so when one is longer.
@@ -36,6 +36,10 @@ The app SHALL save a workout of up to 131,072 packed letters to the account, and
 - **WHEN** a workout is longer than 131,072 packed letters
 - **THEN** Settings shows "1 workout is too long to save to your account." with what to do, and never "Your workouts are saved" alone
 
+#### Scenario: Start over with a too-long workout
+- **WHEN** a member with a too-long workout taps "Start over"
+- **THEN** the app warns that something is not saved in the account, before it erases
+
 ### Requirement: An old phone never makes the saved copy poorer
 The app SHALL NOT send an item that nobody changed on this phone.
 
@@ -44,8 +48,12 @@ The app SHALL NOT send an item that nobody changed on this phone.
 - **THEN** the next scan sends nothing, and the server keeps the detail
 
 #### Scenario: after the app update
-- **WHEN** that phone gets the new app version and brings the copy back
-- **THEN** the detail shows on it
+- **WHEN** a signed-in phone runs a version that knows more set details than its last one
+- **THEN** it brings the copy back one time before it sends anything, and the detail shows on it
+
+#### Scenario: still works: rest times of two phones
+- **WHEN** a phone with its own rest time brings back a list without it
+- **THEN** the merged list goes to the account
 
 #### Scenario: a real edit
 - **WHEN** the member edits that workout on the old phone
@@ -74,6 +82,24 @@ The app SHALL NOT send an item that nobody changed on this phone.
 #### Scenario: the first starts cannot be read
 - **WHEN** a member imports a file again and the list of first starts cannot be read
 - **THEN** nothing is imported, and the import screen shows its error
+
+#### Scenario: the exercises of a workout cannot be read
+- **WHEN** a member deletes a workout and its exercises cannot be read
+- **THEN** nothing is deleted, and the app says that the delete failed
+
+### Requirement: A running workout is never lost
+
+#### Scenario: the first read fails
+- **WHEN** the app was closed in the middle of a workout and the first read at the next start fails
+- **THEN** the app reads again, and the workout opens
+
+#### Scenario: all reads fail, then a new workout
+- **WHEN** all 3 reads fail and the member starts and finishes a new workout
+- **THEN** the new workout is saved, and the older one opens at the next start
+
+#### Scenario: still works: close the app in the middle of a workout
+- **WHEN** a member closes the app in the middle of a workout and opens it
+- **THEN** the workout is there with all sets, and "Finish" saves it one time
 
 ### Requirement: Files and texts hold own workouts only
 
