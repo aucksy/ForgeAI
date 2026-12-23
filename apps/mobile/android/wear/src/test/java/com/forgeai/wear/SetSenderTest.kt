@@ -188,6 +188,51 @@ class SetSenderTest {
     assertEquals(4, ui.doneSets)
   }
 
+  /** What the watch shows now, with the phone near and nothing to ask. */
+  private fun screenNow(): LogScreen? {
+    val s = snap()
+    val kind = ScreenSelector.select(s, askHeartRate = false, askAlerts = false, phoneConnected = true)
+    return LogFlow.screen(kind, s, ui, clock)
+  }
+
+  /** The final set of Bench Press goes from the watch and is saved; Incline Press with 3 sets of [kg] comes next. */
+  private fun benchDoneThenIncline(kg: Double?) {
+    startOver()
+    val incline = (1..3).map { FakePhone.PhoneSet("incline-$it", "Incline Press", "Set $it of 3", kg, 8) }
+    phone.sets = listOf(bench(4, 62.5, 6)) + incline
+    phone.name()
+    sender.doneTapped()
+    sender.send(8.0)
+    assertEquals("the phone took it", listOf("bench-4"), phone.sent.map { keyOf(it) })
+    ui = LogFlow.confirmed(ui, clock)
+  }
+
+  /**
+   * R-873 (F309, F585; the owner thought that a raised suggested weight is the cause), W1 and W2: the set after the final
+   * set of an exercise opens at its weight and reps, with a higher, an equal, a lower and an empty weight.
+   */
+  @Test
+  fun theNextExerciseOpensAtItsWeightAndReps() {
+    val weights = listOf("higher" to 65.0, "equal" to 62.5, "lower" to 60.0, "empty" to null)
+    val shown = weights.map { (what, kg) ->
+      benchDoneThenIncline(kg)
+      "$what: ${screenNow()}"
+    }
+    assertEquals(weights.map { (what, _) -> "$what: ${LogScreen.NEXT_SET}" }, shown)
+  }
+
+  /** R-873, W3: the sets of the next exercise are ticked on the phone: after each one the watch shows the next boxes. */
+  @Test
+  fun setsTickedOnThePhoneLeadToTheNextBoxes() {
+    benchDoneThenIncline(65.0)
+    val shown = mutableListOf(screenNow())
+    phone.tick("incline-1")
+    shown.add(screenNow())
+    phone.tick("incline-2")
+    shown.add(screenNow())
+    assertEquals(List(3) { LogScreen.NEXT_SET }, shown)
+  }
+
   /** D5 */
   @Test
   fun thePhoneNamesAnEarlierSet() {
