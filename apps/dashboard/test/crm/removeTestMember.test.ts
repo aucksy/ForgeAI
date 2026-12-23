@@ -16,6 +16,7 @@ import {
   REMOVE_TEST_WORDS as W,
   START_FRESH_WORDS as F,
   startFreshDoneWords,
+  sureTyped,
 } from '../../src/crm/logic/removeTestMember';
 import { readStartFreshAnswer } from '../../src/crm/shop/api';
 import type { MemberDraft, Payment, PlanDraft } from '../../src/crm/types';
@@ -328,5 +329,53 @@ describe('F395 the answer, also after a second tap (E12)', () => {
   it('a first answer has again = false; a broken answer reads as nothing reset', () => {
     expect(readStartFreshAnswer({ ok: true, accounts: { reset: 0, kept: [] } }).again).toBe(false);
     expect(readStartFreshAnswer(null).accounts).toEqual({ reset: 0, kept: [] });
+  });
+});
+
+// ------------------------------------------------------------------ F476: a real member is protected (join-answer-fixes D4)
+
+describe('F476 the lock of the two test buttons', () => {
+  const NOT_TEST =
+    'Ravi Kumar does not use one of your test numbers, so they may be a real member. We did not delete anything. To test as a new member, join with one of your own test numbers.';
+  const SURE_FRESH =
+    'Ravi Kumar has no phone number, so we cannot tell if they are a test person or a real member. Nothing is deleted yet. If you go on, their MettleUp account and their records at this gym are deleted for good. To go on, type REMOVE.';
+  const SURE_REMOVE =
+    'Ravi Kumar does not use one of your test numbers, so they may be a real member. If you remove them, their payments, receipts and visits at this gym are deleted for good. To keep their records, use "Archive member" instead. To remove them, type REMOVE.';
+
+  it('knows both refusals, as the server sends them', () => {
+    expect(removeRefusal(new Error('NOT_TEST_PERSON'))).toBe('NOT_TEST_PERSON');
+    expect(removeRefusal({ message: 'P0001: NEEDS_SURE' })).toBe('NEEDS_SURE');
+    expect(removeRefusal(new Error('NOT_TEST_GYM'))).toBe('NOT_TEST_GYM');
+    expect(removeRefusal(new Error('NEEDS_SURE_X'))).toBe('OTHER');
+  });
+
+  it('says why, and what to do; "Start as a new member" and "Remove test member" have their own warning', () => {
+    expect(removeErrorWords(new Error('NOT_TEST_PERSON'), 'Ravi Kumar', true)).toBe(NOT_TEST);
+    expect(removeErrorWords(new Error('NEEDS_SURE'), 'Ravi Kumar', true)).toBe(SURE_FRESH);
+    expect(removeErrorWords(new Error('NEEDS_SURE'), 'Ravi Kumar')).toBe(SURE_REMOVE);
+    expect(W.typeRemove).toBe('Type REMOVE');
+    expect(W.resultTitle('Ravi Kumar')).toBe('You removed Ravi Kumar');
+    expect(W.resultDone).toBe('Done');
+  });
+
+  it('REMOVE in any letter case, with spaces around it; nothing else', () => {
+    for (const ok of ['REMOVE', 'remove', ' Remove ', 'reMOVE\n']) expect(sureTyped(ok), ok).toBe(true);
+    for (const no of ['', ' ', 'REMOV', 'REMOVED', 'RE MOVE', 'DELETE']) expect(sureTyped(no), no).toBe(false);
+  });
+
+  it('each line has its Hinglish, and the word to type stays REMOVE', () => {
+    setLang('hinglish');
+    try {
+      expect(removeErrorWords(new Error('NOT_TEST_PERSON'), 'Ravi', true)).toBe(
+        'Ravi aapke test numbers mein se koi number use nahi karte, isliye woh asli member ho sakte hain. Humne kuch delete nahi kiya. Naye member ki tarah test karne ke liye apne test number se join karein.',
+      );
+      expect(removeErrorWords(new Error('NEEDS_SURE'), 'Ravi', true)).toMatch(/^Ravi ka phone number nahi hai.* REMOVE type karein\.$/);
+      expect(removeErrorWords(new Error('NEEDS_SURE'), 'Ravi')).toMatch(/^Ravi aapke test numbers .*"Archive member" use karein\. Remove karne ke liye REMOVE type karein\.$/);
+      expect(W.typeRemove).toBe('REMOVE type karein');
+      expect(W.resultTitle('Ravi')).toBe('Aapne Ravi ko remove kar diya');
+      expect(W.resultDone).toBe('Theek hai');
+    } finally {
+      setLang('en');
+    }
   });
 });
