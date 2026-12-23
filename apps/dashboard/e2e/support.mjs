@@ -2001,12 +2001,12 @@ export function installAlertInbox(server) {
   };
   // The server's news kinds, as the newest _alert_needs says (0156, R-1003). apps/dashboard/test/crm/alertNeedsSameList.test.ts
   // holds this list equal to the server's. A test may swap box.info to show an older server (R-1003 before pictures).
-  box.info = ['paid_online', 'report_sent', 'member_joined', 'ai_credits_low', 'ai_members_limit', 'test_alert', 'fee_due'];
+  box.info = ['paid_online', 'report_sent', 'member_joined', 'ai_credits_low', 'ai_members_limit', 'test_alert', 'fee_due', 'plan_paid'];
   const DAY = 24 * 60 * 60 * 1000;
   const clock = () => box.now ?? NOW.getTime() + (Date.now() - started);
   const needs = (a) => (box.info.includes(a.kind) || (a.kind === 'friend_referred' && a.route !== '/enquiries') ? 'info' : 'action');
   const readerOf = (p) => (p.staffId ? String(p.staffId) : 'owner');
-  const visible = (p, a) => p.role === 'owner' || (a.kind !== 'member_complaint' && (!a.onlyFor || a.onlyFor === p.name));
+  const visible = (p, a) => p.role === 'owner' || (a.kind !== 'member_complaint' && !['support_open', 'plan_paid', 'plan_payment_refused'].includes(a.kind) && (!a.onlyFor || a.onlyFor === p.name));
   const mark = (reader, id) => {
     const k = `${reader}|${id}`;
     if (!box.marks.has(k)) box.marks.set(k, { readAt: null, openedAt: null, removedAt: null });
@@ -2077,6 +2077,8 @@ export function installAlertInbox(server) {
     m.readAt = m.readAt ?? now;
     if (fn === 'owner_alert_opened') {
       m.openedAt = m.openedAt ?? now;
+      // 0179 (R-1224): "MettleUp opened your records" leaves this person's list once they opened it.
+      if (a.kind === 'support_open') m.removedAt = m.removedAt ?? now;
       return { ok: true, opened: true };
     }
     const remove = args.p_remove !== false;

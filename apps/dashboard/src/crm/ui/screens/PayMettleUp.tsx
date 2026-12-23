@@ -10,7 +10,7 @@
  * none saved the screen says payment is not available yet and shows no QR code.
  * Words and rules: logic/payMettleUp.ts.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth, useRole } from '../../auth/AuthProvider';
 import { formatINR } from '../../logic/money';
@@ -38,7 +38,7 @@ import { errorWords } from '../../shop/logic';
 import { Button, Card, ChipToggle, EmptyState, ErrorBanner, NewDot, PageHeader, Pill, SectionTitle, TextField, Toast, color, font, space } from '../kit';
 import { useNewFeatures } from '../NewDots';
 import { settingsRowLit } from '../../logic/newDots';
-import { navigate } from '../router';
+import { navigate, useReopenCount } from '../router';
 
 const quiet = { margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary } as const;
 const small = { ...quiet, fontSize: 13, color: color.inkMuted } as const;
@@ -100,12 +100,15 @@ export function PayMettleUpScreen() {
   const [sending, setSending] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
+  // `quiet`: the page is on the screen already, so a look that fails leaves it as it is.
+  const refresh = useCallback(async (quiet = false) => {
     if (!key) return;
     try {
       setLoad({ state: 'ready', data: await loadPayMettleUp(key) });
     } catch (e: unknown) {
-      if (payNotLiveYet(e)) {
+      if (quiet) {
+        console.warn('[pay mettleup] the new look failed; the page stays as it is', e);
+      } else if (payNotLiveYet(e)) {
         console.info('[pay mettleup] the gym server has no 0060 yet; the screen says so');
         setLoad({ state: 'notLive' });
       } else {
@@ -117,6 +120,20 @@ export function PayMettleUpScreen() {
 
   useEffect(() => {
     void refresh();
+  }, [refresh]);
+
+  // R-1235: MettleUp answered while this page was open. The bell's "See why" (reopenPage), or a return to the app, reads it again.
+  const reopens = useReopenCount();
+  const firstReopens = useRef(reopens);
+  useEffect(() => {
+    if (reopens !== firstReopens.current) void refresh(true);
+  }, [reopens, refresh]);
+  useEffect(() => {
+    const onFront = () => {
+      if (document.visibilityState === 'visible') void refresh(true);
+    };
+    document.addEventListener('visibilitychange', onFront);
+    return () => document.removeEventListener('visibilitychange', onFront);
   }, [refresh]);
 
   useEffect(() => {
