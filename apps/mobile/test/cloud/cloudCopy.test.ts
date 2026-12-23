@@ -724,7 +724,7 @@ describe('the one bring-back after an app update loses nothing and returns nothi
     const { SEND_FIRST_MS } = await import('@/components/settings/sendFirst');
     // The 15 seconds pass in a moment; every other wait stays as it is.
     const real = globalThis.setTimeout;
-    const spy = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((f: () => void, ms?: number) => real(f, ms === SEND_FIRST_MS ? 50 : ms)) as typeof setTimeout);
+    const spy = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((f: () => void, ms?: number) => real(f, ms === SEND_FIRST_MS ? 50 : ms)) as unknown as typeof setTimeout);
     try {
       expect(await startOver()).toBe(true); // in doubt, the member is told
     } finally {

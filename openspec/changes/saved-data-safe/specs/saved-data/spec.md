@@ -51,6 +51,30 @@ The app SHALL NOT send an item that nobody changed on this phone.
 - **WHEN** a signed-in phone runs a version that knows more set details than its last one
 - **THEN** it brings the copy back one time before it sends anything, and the detail shows on it
 
+#### Scenario: the first copy after the update fails
+- **WHEN** the member saved a new workout, and the first copy after the update finds no internet, no sign-in or no server
+- **THEN** Settings says that 1 change is not saved yet (signed out: it asks to sign in again), and "Start over" warns before it erases
+
+#### Scenario: the first copy after the update is slow
+- **WHEN** the member taps "Start over" and that copy does not end within 15 seconds
+- **THEN** the app warns that something may not be saved, before it erases
+
+#### Scenario: deleted before or during a bring-back
+- **WHEN** the member deleted a workout or a weight on this phone, and the delete has not reached the account when a bring-back runs
+- **THEN** it stays deleted on the phone, and the delete goes to the account
+
+#### Scenario: still works: a later edit on another phone
+- **WHEN** a workout was deleted on this phone and edited on another phone after that
+- **THEN** the later edit comes back at the next bring-back
+
+#### Scenario: another phone chose "Start fresh"
+- **WHEN** this phone makes its first copy after the update
+- **THEN** its workouts, body weight and rest times stay on it
+
+#### Scenario: a workout that grew too long
+- **WHEN** the account holds an earlier, shorter copy of a workout that is now too long, and a bring-back runs
+- **THEN** the phone keeps its long version
+
 #### Scenario: still works: rest times of two phones
 - **WHEN** a phone with its own rest time brings back a list without it
 - **THEN** the merged list goes to the account
