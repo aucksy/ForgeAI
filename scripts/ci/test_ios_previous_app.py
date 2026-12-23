@@ -95,7 +95,7 @@ class Trial(unittest.TestCase):
         s = self.step("Update over the previous release on iPhone (Maestro, R-1099)")
         a = s.index('half ios-update-a-save save "$PREV_APP"')
         new = s.index('simctl install "$UDID" "$APP"')
-        b = s.index('half ios-update-b-read read ""')
+        b = s.index('half ios-update-b-read read "$APP" 1')
         self.assertTrue(a < new < b)
         self.assertNotIn("uninstall", s[a:b])
         self.assertLess(s.index('simctl install "$UDID" "$PREV_APP"'), a)
