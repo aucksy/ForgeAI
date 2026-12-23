@@ -1,9 +1,10 @@
 # iPhone (R-866 G5 iphone_pictures, 3 Dec 2026): the WhatsApp verify screens on a SMALL iPhone simulator (normal text
 # size), run by .github/workflows/ios.yml after ios-r866-new-person.yaml. No made-up WhatsApp answer (the iPhone test build has no 'phoneSignIn' stand-in): "Verify with
-# WhatsApp" asks the live server for a code for a made-up number (+91 90000 08660) and opens wa.me, which the simulator
+# WhatsApp" asks the live server for a code for a made-up number and opens wa.me, which the simulator
 # shows in Safari (no WhatsApp on it). Back in the app: "Verifying your number…" at once, then after 20 seconds
 # "We have not got your message yet" with R-866's line "In WhatsApp, make sure the message to MettleUp was sent ...".
 # Pictures ios-85..88 (the evidence is reading them). Each wait is optional, so one missing screen leaves the others.
+# NUM = a fresh number per run (TF-244, run 51200830341: one fixed number hit the live server's daily limit).
 # The Plan page's "Verify my number" card is never shown on iPhone (everything is open there, plan/memberPlan.ts).
 appId: com.mettleup.app
 ---
@@ -33,7 +34,7 @@ appId: com.mettleup.app
       FIND: "^Your mobile number$"
 - tapOn:
     id: "welcome-phone-number"
-- inputText: "9000008660"
+- inputText: "${NUM}"
 - runFlow:
     file: step-ios-numpad-close.yaml
     env:
