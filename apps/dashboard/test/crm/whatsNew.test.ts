@@ -74,6 +74,13 @@ describe('the list itself', () => {
     for (const fact of ['question is free', '1 AI credit', 'uses 3', '20 AI credits, once', '50 on Starter, 100 on Pro', 'Monthly plans get none']) expect(ai).toContain(fact);
   });
 
+  it('R-1189: the form of a request and the tap on an alert wait for their deploy, in the words of the plan', () => {
+    expect(ADMIN_NEWS_PENDING.find((e) => e.id === 'pending-desk-side')?.lines).toEqual([
+      { text: 'When you open a request to join, the form now starts at the step that needs you.' },
+      { text: "A tap on an alert about one person now opens that person's request, also when the admin app was open for days." },
+    ]);
+  });
+
   it('R-1180: the "Needs you" line and the join alert wait for 0175, in the words of the plan', () => {
     const [tap, joined, ...more] = ADMIN_NEWS_PENDING.find((e) => e.id === 'pending-join-answers')!.lines;
     expect(more).toEqual([]);
@@ -147,6 +154,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     // R-657 / R-658: their two lines wait for the next deploy (0106 goes live first).
     // 4 Dec 2026: R-779, R-658 and R-775 went out with that day's deploy; R-782's Play gym code waits for 0.81.0 on Play.
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
+      // R-1189: the first step of a request's form, and the tap on an alert; waits only for its own panel deploy.
+      'pending-desk-side',
       // R-1180: "Needs you" opens the person, and the join alert; waits for 0175 and the panel deploy right after it.
       'pending-join-answers',
       // R-999: the web page shows every plan up to 100; waits for 0154 and the deploy that ships it.

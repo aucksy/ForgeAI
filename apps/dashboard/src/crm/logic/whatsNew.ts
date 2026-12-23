@@ -958,6 +958,19 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-1189 (F582 and F583; owner, 23 Dec 2026: "did not really take me to the desired place, but just on the today
+    // section"): moves to ADMIN_NEWS at its own admin panel deploy; it waits for nothing else. Words: member-words.
+    id: 'pending-desk-side',
+    lines: [
+      {
+        text: 'When you open a request to join, the form now starts at the step that needs you.',
+      },
+      {
+        text: "A tap on an alert about one person now opens that person's request, also when the admin app was open for days.",
+      },
+    ],
+  },
+  {
     // R-1180 (F478 and F482, join-answer-fixes 3.6), 23 Dec 2026: moves to ADMIN_NEWS at the first admin panel deploy AFTER
     // migration 0175 is live (the second line is not true before it). Words: member-words, checked in the plan.
     id: 'pending-join-answers',

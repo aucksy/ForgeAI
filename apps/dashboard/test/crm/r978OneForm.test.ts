@@ -21,7 +21,7 @@ import {
   reopenPatch,
 } from '../../src/crm/logic/decline';
 import type { JoinPayState } from '../../src/crm/logic/joinPay';
-import { formTitle, mainButton, numberOnList, upiToFor } from '../../src/crm/logic/oneForm';
+import { formTitle, mainButton, numberOnList, ONE_FORM_WORDS, upiToFor } from '../../src/crm/logic/oneForm';
 import { journeyDone, journeyForm, journeySale, JourneyPlanError, saveMemberJourney } from '../../src/crm/logic/memberJourney';
 import { validateMember } from '../../src/crm/logic/members';
 import { memberPrefill } from '../../src/crm/logic/selfJoin';
@@ -119,6 +119,12 @@ describe('every entry point for a new person opens the one form', () => {
     expect(line).toBeGreaterThan(0);
     expect(line).toBeLessThan(form.indexOf("{step === 'number' && asking && askProps"));
     expect(form).toContain('prev && step !== firstShown ?');
+  });
+  it('R-1189: who asked, in the words of the plan, each with its Hinglish twin', () => {
+    expect(ONE_FORM_WORDS.deskAsk).toBe('{name} asked your gym to add them as a member. Their number is verified with WhatsApp.');
+    expect(ONE_FORM_WORDS.deskAskNoName).toBe('This person asked your gym to add them as a member. Their number is verified with WhatsApp.');
+    expect(HINGLISH[ONE_FORM_WORDS.deskAsk]).toContain('{name} ne');
+    expect(HINGLISH[ONE_FORM_WORDS.deskAskNoName]).toContain('WhatsApp se verify');
   });
   it('Approve on a request paid online: the one form with Plan and Payment locked, the money path unchanged', () => {
     const card = SRC('ui/JoinedOnlineCard.tsx');
