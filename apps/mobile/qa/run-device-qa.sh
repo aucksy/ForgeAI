@@ -362,7 +362,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p0 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u791 feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u1131 u791 feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2446,6 +2446,7 @@ part_uat() {
   part_u942
   part_u1011
   part_u1023
+  part_u1131
   part_u791
   part_u438
   part_u444
@@ -2937,6 +2938,29 @@ part_u1023() {
     log "u1023: no shop gym, flows skipped"; rc=1
   fi
   [ $rc = 0 ] || log "PART U1023 FAILED (flows uatr1023a-c3, uat1a, uat1akill)"
+  return $rc
+}
+
+# R-1131 (join-one-journey, tasks 3.2; design A5): the starts of a join from OUTSIDE the app. (play) Play's answer slow,
+# failed for a whole start, or old, each with the app opened from its icon; "Erase and start fresh" keeps the gym; the
+# gym's link into an account with a profile and no gym; the welcome closed while WhatsApp is open. (kill) the set-up app
+# closed while WhatsApp is open. Each starts from a new phone. Runs alone with only=u1131. Pictures rel-r1131*.png.
+part_u1131() {
+  local rc=0 ps pk
+  mkdir -p "$OUT/uat-release"
+  if qa_gym shop; then
+    # Their own made-up numbers for each try, as uat1a's (part u1023): the live server takes one number a few times a day.
+    ps=$(printf '9000%06d' $(( ($(date +%s) + 300000) % 1000000 )))
+    pk=$(printf '9000%06d' $(( ($(date +%s) + 600000) % 1000000 )))
+    log "u1131 phone numbers: $ps $pk"
+    uat_flow uatr1131p uat-join-start-play.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e PS="$ps" || rc=1
+    uat_flow uatr1131k uat-join-start-killed.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" -e PK="$pk" || rc=1
+  else
+    log "u1131: no shop gym, flows skipped"; rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1131*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1131*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R1131: $(find "$OUT/uat-release" -name 'rel-r1131*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
   return $rc
 }
 
@@ -5942,6 +5966,7 @@ qa_runs u709 && ! qa_runs uat && { upart u709 part_u709; }
 qa_runs u942 && ! qa_runs uat && { upart u942 part_u942; }
 qa_runs u1011 && ! qa_runs uat && { upart u1011 part_u1011; }
 qa_runs u1023 && ! qa_runs uat && { upart u1023 part_u1023; }
+qa_runs u1131 && ! qa_runs uat && { upart u1131 part_u1131; }
 qa_runs u791 && ! qa_runs uat && { upart u791 part_u791; }
 qa_runs u438 && ! qa_runs uat && { upart u438 part_u438; }
 qa_runs u444 && ! qa_runs uat && { upart u444 part_u444; }

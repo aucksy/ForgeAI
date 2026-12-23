@@ -188,7 +188,7 @@ jobs:
       - name: Phone-test fault lint
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/lint_files.py scripts/ci/flow_fault_lint.py scripts/ci/test_flow_fault_lint.py apps/mobile/qa/ apps/mobile/src/"
+          READS: "scripts/ci/lint_files.py scripts/ci/flow_fault_lint.py scripts/ci/test_flow_fault_lint.py docs/system-map/join-starts.json apps/mobile/qa/ apps/mobile/src/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_flow_fault_lint.py'
           python3 scripts/ci/flow_fault_lint.py

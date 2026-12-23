@@ -131,24 +131,22 @@ describe('item 5: several gyms in back mode open "Pick your gym" with no second 
 });
 
 describe('item 6: "Start training" lands by afterSetupPath; an iPhone with a lost gym code opens Find your gym', () => {
-  it('the mark is taken once', async () => {
+  it('the page and the way out of the welcome', async () => {
     // The file mocks connectGym for the account store (takeWelcomeDone); this check needs the real module.
+    // join-one-journey A3 (F481): the memory mark is gone (it was lost with a closed app, and a saved profile never set
+    // it); connectGym.findGymAskDue decides now (test/onboarding/findGymAsk.test.ts).
     const c = await vi.importActual<typeof import('@/onboarding/connectGym')>('@/onboarding/connectGym');
-    expect(c.takeIphoneCodeLost()).toBe(false);
-    c.markIphoneCodeLost();
-    expect(c.takeIphoneCodeLost()).toBe(true);
-    expect(c.takeIphoneCodeLost()).toBe(false);
     expect(c.findGymPath('iphonecode')).toBe('/find-gym?from=iphonecode');
     // R-1103 #1: every way out of the welcome lands on the Workout tab, with or without a gym.
     expect(c.afterSetupPath({ inGym: false })).toBe('/workout');
   });
-  it('wiring: the sign-in findGym answer marks it; the layout routes it; no Connect your gym call', () => {
+  it('wiring: the sign-in findGym answer opens the setup steps; the layout asks the rule; no Connect your gym call', () => {
     const w = src('onboarding/components/WelcomeScreen.tsx');
-    expect(w).toMatch(/if \(d\.kind === 'findGym'\) \{\s*markIphoneCodeLost\(\);/);
+    expect(w).toMatch(/if \(d\.kind === 'findGym'\) beginSteps\(/);
     const l = src('app/_layout.tsx');
-    expect(l).toMatch(/if \(codeLost\) router\.push\(findGymPath\('iphonecode'\) as never\);/);
+    expect(l).toContain('void joinPathAtStart({');
     expect(l).not.toContain('connectGymAfterWelcome(');
-    expect(l).not.toMatch(/Platform\.OS[^\n]*codeLost/);
+    expect(w + l + src('onboarding/connectGym.ts')).not.toMatch(/IphoneCodeLost\(/);
   });
 });
 

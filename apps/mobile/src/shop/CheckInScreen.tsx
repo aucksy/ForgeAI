@@ -59,7 +59,7 @@ import { readKeptMembership } from './membershipKept';
 import { qaMembershipAnswer } from './membershipQa';
 import { useGymShop } from './gymStore';
 import { GymNotFoundCard } from './GymNotFoundCard';
-import { takePendingCheckIn } from './pendingInvite';
+import { notePageTook, takePendingCheckIn } from './pendingInvite';
 import { takeCheckInNow } from './checkInNow';
 import { leave, shopInputStyle } from './ShopParts';
 import { useGymHydrated } from './shopSource';
@@ -140,7 +140,7 @@ export function CheckInScreen() {
 
   // This screen is open: a code kept from the welcome flow (app/_layout.tsx) has done its job.
   useEffect(() => {
-    takePendingCheckIn();
+    notePageTook('c', takePendingCheckIn());
   }, []);
 
   // R-1014 (lead, 12 Dec 2026): "not on the list" for a person whose join request this gym declined. Her Gym tab's
