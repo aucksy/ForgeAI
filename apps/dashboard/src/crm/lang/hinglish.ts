@@ -1985,6 +1985,12 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '+ {fee} joining fee': '+ {fee} joining fee',
   'Paid in full': 'Poora pay ho gaya',
   'Nothing due': 'Kuch baaki nahi',
+  'This plan is paid in full': 'Is plan ka poora pay ho gaya',
+  'Still due on this plan': 'Is plan par abhi baaki',
+  'Still due on their other plans': 'Unke doosre plans par abhi baaki',
+  'Booked, not started': 'Book hua, shuru nahi hua',
+  'To take this money, save this plan first. Then tap "Collect payment" on their page.':
+    'Yeh paisa lene ke liye pehle yeh plan save karein. Phir unke page par "Collect payment" dabayein.',
   'Goes to {upi}. Saved with this payment for the desk.': '{upi} par jayega. Desk ke liye is payment ke saath save hota hai.',
   'Nothing was saved.': 'Kuch save nahi hua.',
   'Checking…': 'Check ho raha hai…',

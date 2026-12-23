@@ -28,7 +28,7 @@ import { useCrm } from '../../store';
 import { useAuth, useRole } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
 import { addDays, formatDay, isValidDateISO } from '../../logic/dates';
-import { endDateForPlan } from '../../logic/membership';
+import { bookedForMember, dueNowForMember, endDateForPlan } from '../../logic/membership';
 import { discountPaise, DISCOUNT_REASON_MAX, DISCOUNT_REASONS, DUE_MAX_DAYS, PAID_UPFRONT,saleDefaults, saleWarning, validateSale, type SaleProblem } from '../../logic/selling';
 import { formatINR, parseRupeeInput } from '../../logic/money';
 import { DEFAULT_PAYMENT_METHOD, methodLabel, methodOptions } from '../../logic/payments';
@@ -64,6 +64,12 @@ export const SALE_WORDS = {
   noFee: 'No joining fee', // member-words
   paidInFull: 'Paid in full', // member-words
   nothingDue: 'Nothing due', // member-words
+  // R-1186: the member owes money on another plan too, so the form names the plan it speaks of.
+  thisPlanPaid: 'This plan is paid in full', // member-words
+  thisPlanDue: 'Still due on this plan', // member-words
+  otherPlansDue: 'Still due on their other plans', // member-words
+  otherPlansBooked: 'Booked, not started', // member-words
+  otherPlansHint: 'To take this money, save this plan first. Then tap "Collect payment" on their page.', // member-words
   /** Under "Paid by: UPI": the gym's UPI ID the money goes to, kept with the payment for the desk only. */
   goesTo: 'Goes to {upi}. Saved with this payment for the desk.', // member-words
   // R-978 ask B (owner, 10 Dec 2026: "not all the columns laid out in one go"): the joining fee box and the day the
@@ -106,6 +112,10 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
     () => (o.memberId ? snapshot.memberships.filter((m) => m.memberId === o.memberId) : []),
     [snapshot.memberships, o.memberId],
   );
+
+  // R-1186: this sale is not saved yet, so these are always the member's other plans. Both are 0 for a new person.
+  const otherDueP = useMemo(() => dueNowForMember(memberships, snapshot.payments, today), [memberships, snapshot.payments, today]);
+  const otherBookedP = useMemo(() => bookedForMember(memberships, snapshot.payments, today), [memberships, snapshot.payments, today]);
 
   // R-1097: the add-member form passes pickFirst false: no plan is picked unless the member picked one in the app.
   const [planId, setPlanId] = useState<string>(() => initialPlanFor(o.initialPlanId, plans, o.pickFirst !== false));
@@ -282,7 +292,7 @@ export function useSale(o: { memberId: string | null; initialPlanId?: string; in
     reference, setReference,
     upiWaiting, upiSeen: upiSeenP !== null && upiSeenP === collectP,
     setUpiSeen: (v: boolean) => { setUpiSeenP(v ? collectP : null); setProblem(null); },
-    baseP, listP, ownLower, ownHigher, discountP, shownDiscountP, priceP, joiningP, totalP, collectP, balanceP, dueNeeded,
+    baseP, listP, ownLower, ownHigher, discountP, shownDiscountP, priceP, joiningP, totalP, collectP, balanceP, dueNeeded, otherDueP, otherBookedP,
     upiTo, problem, setProblem, warned, check, input,
   };
 }
@@ -719,7 +729,9 @@ export function SalePaymentFields({
         </Row>
       ))}
 
-      {dueNeeded ? (
+      {totalP !== null && (sale.otherDueP > 0 || sale.otherBookedP > 0) ? (
+        <OtherPlansDue sale={sale} />
+      ) : dueNeeded ? (
         <Row>
           <span style={{ fontFamily: font.body, fontSize: 13, color: color.warning, fontWeight: 700, flex: 1 }}>Still due</span>
           <span style={{ fontFamily: font.mono, fontSize: 16, fontWeight: 700, color: color.warning }}>{formatINR(balanceP!)}</span>
@@ -743,6 +755,38 @@ export function SalePaymentFields({
         </button>
       )}
     </section>
+  );
+}
+
+/**
+ * R-1186: the member still owes on other plans, so "Nothing due" would be wrong. This plan first, then the money that
+ * is due now on the others, then the money for a plan that has not started.
+ */
+function OtherPlansDue({ sale }: { sale: Sale }) {
+  const { totalP, balanceP, dueNeeded, otherDueP, otherBookedP } = sale;
+  const row = (testId: string, label: string, value: string | null, ink: string) => (
+    <div data-testid={testId}>
+      <Row>
+        <span style={{ fontFamily: font.body, fontSize: 13, color: ink, fontWeight: 700, flex: 1 }}>{label}</span>
+        {value !== null && <span style={{ fontFamily: font.mono, fontSize: 16, fontWeight: 700, color: ink }}>{value}</span>}
+      </Row>
+    </div>
+  );
+  return (
+    <>
+      {dueNeeded
+        ? row('sale-this-plan', t(SALE_WORDS.thisPlanDue), formatINR(balanceP!), color.warning)
+        : totalP !== null && totalP > 0 && balanceP === 0
+          ? row('sale-this-plan', t(SALE_WORDS.thisPlanPaid), null, color.goodText)
+          : null}
+      {otherDueP > 0 && (
+        <>
+          {row('sale-other-due', t(SALE_WORDS.otherPlansDue), formatINR(otherDueP), color.warning)}
+          <div style={hintStyle}>{t(SALE_WORDS.otherPlansHint)}</div>
+        </>
+      )}
+      {otherBookedP > 0 && row('sale-other-booked', t(SALE_WORDS.otherPlansBooked), formatINR(otherBookedP), color.inkSecondary)}
+    </>
   );
 }
 
@@ -951,6 +995,8 @@ export function SellMembershipSheet({
                 <CheckRow testId="r978-check-member" label={t('Name')} value={view.member.fullName} />
                 <CheckRow testId="r978-check-plan" label={t('Plan')} value={planLine} onChange={() => go('plan')} />
                 <CheckRow testId="r978-check-payment" label={t('Payment')} value={payLine} onChange={() => go('payment')} />
+                {sale.otherDueP > 0 && <CheckRow testId="r978-check-other-due" label={t(SALE_WORDS.otherPlansDue)} value={formatINR(sale.otherDueP)} />}
+                {sale.otherBookedP > 0 && <CheckRow testId="r978-check-other-booked" label={t(SALE_WORDS.otherPlansBooked)} value={formatINR(sale.otherBookedP)} />}
               </div>
             </>
           )}
