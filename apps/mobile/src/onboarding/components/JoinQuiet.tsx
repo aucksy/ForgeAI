@@ -7,6 +7,8 @@
  * The check runs FIRST and the join waits for its proof (gymFirstApi.startJoinVerify).
  * Verified (from Find my gym with a fresh proof, InviteScreen): the phone row is locked "✓ Verified" and the button is
  * "Join <gym>". R-1059: Android AND iPhone, on the welcome and for the app's own joins (InviteScreen, host 'app').
+ * join-one-journey B2 (host 'app'): no gym had the number that she verified in Find my gym: it is filled in, and while it
+ * stays, a small line says that she does not need WhatsApp again and the button is "Join <gym>" too.
  */
 import { mobileInput } from '@forgeai/theme';
 import NetInfo from '@react-native-community/netinfo';
@@ -29,8 +31,8 @@ import { isLightLook } from '@/theme/brandTokens';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { GYM_FIRST_WORDS } from '../gymFirst';
-import { setVerifyNumber, startBackFind, startJoinVerify, useGymFirst, type VerifyHost } from '../gymFirstApi';
-import { allBenefitsOn, benefitsSummary, gotNoAnswer, JOIN_QUIET_WORDS as W, joinQuietFace, joinQuietNetStep, joinQuietRetryMs, joinQuietStack, lateNameFill, nameCheck, setAllBenefits } from '../joinQuiet';
+import { keptProof, setVerifyNumber, startBackFind, startJoinVerify, useGymFirst, type VerifyHost } from '../gymFirstApi';
+import { allBenefitsOn, benefitsSummary, gotNoAnswer, JOIN_QUIET_WORDS as W, joinQuietFace, joinQuietNetStep, joinQuietRetryMs, joinQuietStack, keptNumberFill, keptNumberTyped, lateNameFill, nameCheck, setAllBenefits } from '../joinQuiet';
 import { JOIN_VERIFIED_WORDS, VERIFY_LINES } from '../joinVerified';
 import { plusWords } from '../plusWords';
 import { isOffline } from '../signFirst';
@@ -64,7 +66,7 @@ export interface JoinQuietProps {
   fromGoogle: boolean;
   onOtherWays: () => void;
   /** Verified state (InviteScreen, from Find my gym): the number shown "98765 43210" and the join itself. */
-  verified?: { shown: string; onJoin: (name: string, choice: SharingChoice) => Promise<string | null> } | null;
+  verified?: { shown: string; onJoin: (name: { first: string; last: string }, choice: SharingChoice) => Promise<string | null> } | null;
   /** R-1059 (J2): who drew it: the welcome, or the app's own join (InviteScreen: a QR, a typed code, the door). */
   host?: VerifyHost;
   /** join-one-journey A4: `then` and `from` of the app's join page (joinQuiet.heldRoute), kept with the held join. */
@@ -141,6 +143,15 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
   const number = useGymFirst((s) => s.number);
   const storeError = useGymFirst((s) => s.error);
   const keep = held && code && held.code.toUpperCase() === code.toUpperCase() ? held : null;
+  // join-one-journey B2: the app's own join: the number that she verified a moment ago (its proof still counts).
+  const keptMobile = host === 'app' && !verified && code ? (keptProof(code)?.mobile ?? null) : null;
+  const noWhatsApp = keptNumberTyped(number, keptMobile);
+  useEffect(() => {
+    const fill = keptNumberFill(useGymFirst.getState().number, keptMobile);
+    if (fill) setVerifyNumber(fill);
+    // One time, when the page opens: a box that she empties to type another number stays empty.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const win = useWindowDimensions();
   const stack = joinQuietStack(win.width, win.fontScale);
 
@@ -255,7 +266,8 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
   }, [ask]);
 
   const face = joinQuietFace({ look: look.state, offline, verified: verified != null });
-  const shownError = error ?? (verified ? null : storeError);
+  // join-one-journey B3: the verified look too: a refused or offline join comes back to it with the engine's words.
+  const shownError = error ?? storeError;
 
   const join = async (): Promise<void> => {
     if (busy || look.state !== 'found') return;
@@ -274,7 +286,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
       const stop = beforeJoin ? await beforeJoin() : null;
       if (stop) return setError(stop);
       if (verified) {
-        const words = await verified.onJoin(`${first.trim()} ${last.trim()}`, choice);
+        const words = await verified.onJoin({ first: first.trim(), last: last.trim() }, choice);
         if (words) setError(words);
         return;
       }
@@ -477,6 +489,11 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
       </View>
 
       <View style={{ gap: space.xs, marginTop: -space.sm }}>
+        {noWhatsApp ? (
+          <Text style={small} testID="join-quiet-proof-kept">
+            {W.proofKept}
+          </Text>
+        ) : null}
         <InlineError message={shownError} />
         <Text style={small} testID="join-quiet-caption">
           {verified ? W.captionVerified : W.caption}
@@ -559,7 +576,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
 
       <View style={{ marginTop: 'auto', paddingTop: space.sm, gap: space.xs }}>
         <PrimaryButton
-          label={verified ? W.buttonVerified(gym.gymName) : back ? JOIN_VERIFIED_WORDS.backButton : W.button}
+          label={verified ? W.buttonVerified(gym.gymName) : noWhatsApp ? W.title(gym.gymName) : back ? JOIN_VERIFIED_WORDS.backButton : W.button}
           onPress={() => void join()}
           loading={busy}
           testID="join-quiet-go"

@@ -164,6 +164,11 @@ export function foundForJoin(): { joinCode: string; mobile: string | null } | nu
   return pending ? { joinCode: pending.gym.joinCode, mobile: pending.mobile } : null;
 }
 
+/** join-one-journey B3: when the phone got the waiting proof of the found gym `code`; null = none, or it is too old. */
+export function foundProofAt(code: string): number | null {
+  return pending && sameCode(pending.gym.joinCode, code) && Date.now() - pending.at < PROOF_MS ? pending.at : null;
+}
+
 /** R-782: a fresh Find my gym proof waits for the Join (that join links itself, so no verify pop-up). */
 export function proofWaiting(): boolean {
   return pending !== null && Date.now() - pending.at <= PROOF_MS;

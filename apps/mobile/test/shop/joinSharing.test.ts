@@ -74,11 +74,14 @@ describe('R-630 3e: the sharing box at joining', () => {
   });
 
   it('the choice is set before the join, and before the sheet opens the pause', () => {
-    const invite = srcOf('shop/InviteScreen.tsx');
     const at = (s: string, w: string) => s.indexOf(w);
-    expect(at(invite, 'applyJoinSharing(')).toBeGreaterThan(0);
-    expect(at(invite, 'applyJoinSharing(')).toBeLessThan(at(invite, 'void saveTermsAgreed(true)'));
-    expect(at(invite, 'applyJoinSharing(')).toBeLessThan(at(invite, 'joinFromInvite(code, joinName)'));
+    // join-one-journey B3: every join of the join page goes through joinHeldNow, which sets the choice first.
+    const engine = srcOf('onboarding/gymFirstApi.ts');
+    const held = engine.slice(at(engine, 'async function joinHeldNow'), at(engine, 'export async function startJoinVerify'));
+    expect(at(held, 'applyJoinSharing(saved')).toBeGreaterThan(0);
+    expect(at(held, 'applyJoinSharing(saved')).toBeLessThan(at(held, 'await joinGym(h.code, name)'));
+    expect(at(held, 'applyJoinSharing(saved')).toBeLessThan(at(held, 'joinFromInvite(h.code, name)'));
+    expect(at(held, 'applyJoinSharing(saved')).toBeLessThan(at(held, 'void sendPendingTick()'));
     // R-917: the welcome's join screen and phone sign-in's straight-in join set it before their join too.
     const welcomeJoin = srcOf('onboarding/components/GymFirstJoin.tsx');
     expect(at(welcomeJoin, 'applyJoinSharing(')).toBeGreaterThan(0);
@@ -94,11 +97,21 @@ describe('R-630 3e: the sharing box at joining', () => {
 
   it('a saved age under 18 stops the join before anything is sent, and says why and what to do', () => {
     const invite = srcOf('shop/InviteScreen.tsx');
-    expect(invite.indexOf('profileUnder18()')).toBeGreaterThan(0);
-    expect(invite.indexOf('profileUnder18()')).toBeLessThan(invite.indexOf('applyJoinSharing('));
-    // R-1023: the words go through show(): set on this screen, or handed back to the verified Quiet list that shows them.
-    expect(invite).toContain('return show(UNDER18_JOIN_WORDS)');
-    expect(invite).toMatch(/const show = \(w: string\): string \| null => \{\s*if \(quiet\) return w;\s*setError\(w\);/);
+    // join-one-journey B3: one stop for the three ways: the found gym, a first join, a switch.
+    expect(invite).toContain('return (await profileUnder18()) ? UNDER18_JOIN_WORDS : null;');
+    const part = (from: string, to: string) => invite.slice(invite.indexOf(from), invite.indexOf(to));
+    const found = part('const joinVerified = async', '// R-721 item 19');
+    expect(found).toMatch(/const stop = await under18Stop\(\);\s*if \(stop\) return stop;/);
+    expect(found.indexOf('if (stop) return stop;')).toBeLessThan(found.indexOf('startJoinVerify('));
+    expect(invite).toContain('beforeJoin={under18Stop}');
+    const change = part('const onJoin = async', "const standing = code && hydrated");
+    expect(change).toContain('const stop = await under18Stop();');
+    expect(change).toContain('return setError(stop);');
+    expect(change.indexOf('return setError(stop);')).toBeLessThan(change.indexOf('askSwitchFirst('));
+    // The Quiet list shows the words of both, and starts nothing.
+    const quiet = srcOf('onboarding/components/JoinQuiet.tsx');
+    expect(quiet).toMatch(/const words = await verified\.onJoin\([^;]*;\s*if \(words\) setError\(words\);\s*return;/);
+    expect(quiet).toMatch(/if \(stop\) return setError\(stop\);/);
     // member-words fresh reader (29 Nov 2026): say the rule first, and name the exact place to change the age.
     expect(UNDER18_JOIN_WORDS).toBe('You must be 18 or older to join. Your profile says you are under 18. If that is wrong, change your age in Settings → Your profile.');
     expect(UNDER18_JOIN_WORDS.split(/\s+/).length).toBeLessThanOrEqual(30);
@@ -130,9 +143,12 @@ describe('R-630 3e / R-917: the invite screen shows the Optional features, not a
 
   it('shows the switches (R-908 join look) and applies the choice, a hidden switch saved off', () => {
     expect(src).toContain('<JoinChoices');
-    expect(src).toContain('applyJoinSharing(');
-    // R-1023: the verified Quiet list hands in its own choice; this screen's switches otherwise.
-    expect(src).toContain('choiceToSave(quiet?.sharing ?? sharing, joinFeatures(Platform.OS))');
+    // join-one-journey B3: the verified Quiet list hands in its own choice, a switch this screen's switches; both are
+    // held, and joinHeldNow saves the held choice, a hidden switch off.
+    expect(src).toMatch(/const joinVerified = async \([^)]*choice: SharingChoice\)[\s\S]*?startJoinVerify\(\{[^}]*\bchoice,/);
+    expect(src).toMatch(/holdSwitch\(\{[^}]*choice: sharing \}\)/);
+    const engine = srcOf('onboarding/gymFirstApi.ts');
+    expect(engine).toMatch(/const saved = choiceToSave\(h\.choice, shownFeatures\(\{ os: Platform\.OS, machinesOn: true \}\)\);\s*applyJoinSharing\(saved, usePhonePrefs\.getState\(\)\);/);
   });
 
   it('never turns the trainer summary on by itself any more', () => {

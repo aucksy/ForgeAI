@@ -100,6 +100,7 @@ import {
   forgetGymFirst,
   holdSwitch,
   keptProof,
+  keptProofEnds,
   openVerify,
   setVerifyNumber,
   startBackFind,
@@ -382,6 +383,61 @@ describe('B2 (S09): welcome back with no gym code', () => {
     await verifyBack();
     await vi.waitFor(() => expect(useGymFirst.getState().backFind?.route?.kind).toBe('taken'));
     expect(looseProof()).toBeNull();
+  });
+});
+
+describe('B2, B3: the join page is drawn again when the 15 minutes end', () => {
+  it('a kept, a found and a taken proof end 15 minutes after the phone got them; with none there is no end', async () => {
+    expect(keptProofEnds('IRONPA')).toBeNull();
+    const made = Date.now();
+    keepLooseProof('p1', ME);
+    later(4 * MIN);
+    expect(keptProofEnds('IRONPA')).toBe(made + 15 * MIN);
+    srv.joinWords = 'You are offline. Try again when you have internet.';
+    await join(ME);
+    expect(keptProofEnds('IRONPA')).toBe(made + 15 * MIN);
+    later(11 * MIN);
+    expect(keptProofEnds('IRONPA')).toBeNull();
+    const found = Date.now();
+    rememberFound('p-found', GYM, ME);
+    later(1 * MIN);
+    expect(keptProofEnds('ironpa')).toBe(found + 15 * MIN);
+    expect(keptProofEnds('OTHER1')).toBeNull();
+    later(14 * MIN);
+    expect(keptProofEnds('IRONPA')).toBeNull();
+  });
+});
+
+describe('B2, B3: the join page (source checks: it draws with React Native)', () => {
+  const src = (p: string): string => readFileSync(resolve(__dirname, '../../src', p), 'utf8');
+  const page = src('shop/InviteScreen.tsx');
+  const quiet = src('onboarding/components/JoinQuiet.tsx');
+  it('a found gym: the "Verified" look stays while its proof lives, also after the join took it, with its own number', () => {
+    expect(page).toContain("const provenMobile = vFace.verified ? vFace.phone : kept?.found ? kept.mobile : '';");
+    expect(page).toContain("const quietVerified = fromFind && standing === 'fresh' && provenMobile !== '';");
+    expect(page).toContain('verified={{ shown: shownNumber(provenMobile), onJoin: joinVerified }}');
+  });
+  it('its button starts the one engine for that number, as the app\'s own join', () => {
+    const tap = page.slice(page.indexOf('const joinVerified = async'), page.indexOf('// R-721 item 19'));
+    expect(tap.indexOf('setVerifyNumber(provenMobile);')).toBeGreaterThan(tap.indexOf('under18Stop()'));
+    expect(tap.indexOf('await startJoinVerify(')).toBeGreaterThan(tap.indexOf('setVerifyNumber(provenMobile);'));
+    expect(tap).toMatch(/startJoinVerify\(\{[^}]*\}, 'app'\);/);
+    expect(quiet).toContain('await verified.onJoin({ first: first.trim(), last: last.trim() }, choice)');
+  });
+  it('a refused join is never silent: the verified look shows the words of the engine too', () => {
+    expect(quiet).toContain('const shownError = error ?? storeError;');
+  });
+  it('the page is drawn again when the proof ends', () => {
+    expect(page).toContain('const proofEnds = code ? keptProofEnds(code) : null;');
+    expect(page).toMatch(/if \(proofEnds == null\) return;\s*const t = setTimeout\([\s\S]{0,120}clearTimeout\(t\);\s*\}, \[proofEnds\]\);/);
+  });
+  it('the app\'s own join only: the empty box is filled one time, the line shows under it, and the button says "Join <gym>"', () => {
+    expect(quiet).toContain("const keptMobile = host === 'app' && !verified && code ? (keptProof(code)?.mobile ?? null) : null;");
+    expect(quiet).toMatch(/const fill = keptNumberFill\(useGymFirst\.getState\(\)\.number, keptMobile\);\s*if \(fill\) setVerifyNumber\(fill\);[\s\S]{0,200}\}, \[\]\);/);
+    expect(quiet).toMatch(/\{noWhatsApp \? \(\s*<Text style=\{small\} testID="join-quiet-proof-kept">\s*\{W\.proofKept\}/);
+    expect(quiet.indexOf('testID="join-quiet-proof-kept"')).toBeGreaterThan(quiet.indexOf('testID="join-quiet-phone"'));
+    expect(quiet.indexOf('testID="join-quiet-proof-kept"')).toBeLessThan(quiet.indexOf('testID="join-quiet-caption"'));
+    expect(quiet).toContain('noWhatsApp ? W.title(gym.gymName)');
   });
 });
 

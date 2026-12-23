@@ -7,7 +7,7 @@
  * screen shows verified, with "Join <gym>". R-1059: the same screen on iPhone too, and for the app's own joins. PURE.
  */
 import type { SharingChoice } from '@/shop/joinSharing';
-import { shownNumber, type VerifyStep } from '@/shop/verifyMembership';
+import { shownNumber, verifyNumber, type VerifyStep } from '@/shop/verifyMembership';
 
 import { GYM_FIRST_WORDS } from './gymFirst';
 import { isOffline, SIGN_FIRST_WORDS, type NetShape } from './signFirst';
@@ -35,6 +35,8 @@ export const JOIN_QUIET_WORDS = {
   verified: '✓ Verified',
   caption: 'Use the number you gave the gym. Your gym sees your name.',
   captionVerified: 'Your gym sees your name.',
+  /** join-one-journey B2: under the number box, while it holds the number that "Find my gym" just verified. */
+  proofKept: 'You verified this number a moment ago. You do not need WhatsApp again.',
   benefits: 'Additional benefits',
   allSwitch: 'All additional benefits',
   summaryAll: 'Trainer coaching, live gym crowd and gym news',
@@ -123,6 +125,17 @@ export function nameCheck(first: string, last: string): string | null {
   if (!first.trim()) return JOIN_QUIET_WORDS.firstMissing;
   if (!last.trim()) return JOIN_QUIET_WORDS.lastMissing;
   return null;
+}
+
+/** join-one-journey B2: the verified number that goes in the number box: into an empty box only, else null. PURE. */
+export function keptNumberFill(typed: string, kept: string | null): string | null {
+  return typed.trim() === '' ? kept : null;
+}
+
+/** join-one-journey B2: the box holds the number of the kept proof, so this join needs no WhatsApp. PURE. */
+export function keptNumberTyped(typed: string, kept: string | null): boolean {
+  const n = verifyNumber(typed);
+  return kept != null && n.ok && n.mobile === kept;
 }
 
 /** The name row's start: Google's parts when Google gave a first name, else the draft name split at the first space. PURE. */

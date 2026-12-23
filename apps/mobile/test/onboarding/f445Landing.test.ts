@@ -56,7 +56,6 @@ import { join } from 'node:path';
 
 import { resetFakes } from './eraseFakes';
 import { forgetGymFirst, takeLandOnGym, takeLandVerified, useGymFirst } from '@/onboarding/gymFirstApi';
-import { verifyPathAfterJoin } from '@/shop/verifiedNote';
 
 const SRC = join(__dirname, '..', '..', 'src');
 const read = (rel: string): string => readFileSync(join(SRC, rel), 'utf8');
@@ -188,24 +187,34 @@ describe('(f) the join screen', () => {
   });
   it('the Find my gym proof exits never ask for the card themselves: claimIfJoined does, once the proof linked THIS gym', () => {
     // Review of 1b: a waiting proof does not say for which gym, so `hadProof` never shows the card.
-    expect(invite).not.toMatch(/if \(hadProof\) showVerifiedNote\(/);
-    expect(invite).not.toMatch(/const to = afterJoinPath\(code, params\.then\);\s*router\.replace\(to\);[\s\S]{0,200}if \(to === '\/workout'\) showVerifiedNote\(/);
-    // The landings themselves are unchanged.
-    expect(invite).toMatch(/router\.dismissAll\(\);[\s\S]{0,200}router\.replace\('\/workout'\);/);
-    expect(invite).toMatch(/const to = afterJoinPath\(code, params\.then\);\s*router\.replace\(to\);/);
-    // The card's new place: after the link succeeded (noteFoundGym), for the gym it linked.
+    // join-one-journey B3: the join screen asks for it in ONE place, toVerified, which runs only on step 'found', and
+    // the engine sets that step only after the claim linked her (keptProof.test.ts: a refused link shows the cards).
+    expect(invite.match(/showVerifiedNote\(/g)).toHaveLength(1);
+    expect(toVerified).toContain('showVerifiedNote(gymName)');
+    expect(invite.match(/toVerified\(\)/g)).toHaveLength(1);
+    // The landings themselves are unchanged: the pages under a join from Connect your gym go, then the place of the join.
+    expect(toVerified).toMatch(/router\.dismissAll\(\);\s*router\.replace\(to as never\);/);
+    expect(toVerified).toContain("const to = code ? afterJoinPath(code, params.then) : '/shop';");
+    // A phone that is in the gym already (R-721): after the link succeeded (noteFoundGym), for the gym it linked.
     const api = read('shop/findGymApi.ts');
     expect(api).toMatch(/noteFoundGym\(link\.memberId[\s\S]{0,600}showVerifiedNote\(link\.gymName \|\| p\.gym\.gymName\);/);
   });
-  it('a join with no proof opens the verify screen; from the door with from=gym (and then=checkin kept)', () => {
-    expect(invite).toContain("router.replace(verifyPathAfterJoin({ checkIn: then === 'checkin', fromDoor }) as never);");
-    expect(verifyPathAfterJoin({ checkIn: false, fromDoor: false })).toBe('/verify-gym');
-    expect(verifyPathAfterJoin({ checkIn: true, fromDoor: false })).toBe('/verify-gym?then=checkin');
-    expect(verifyPathAfterJoin({ checkIn: false, fromDoor: true })).toBe('/verify-gym?from=gym');
-    expect(verifyPathAfterJoin({ checkIn: true, fromDoor: true })).toBe('/verify-gym?from=gym&then=checkin');
+  it('join-one-journey B3: no join without a proof: this screen never joins by itself, and the check-in and the door ride along', () => {
+    // Before: a join with no proof went first and /verify-gym came after it. Now the one engine verifies, then joins.
+    expect(invite).not.toMatch(/joinFromInvite\(|joinGym\(|\/verify-gym/);
+    const verifiedJoin = arrowOf(invite, 'const joinVerified = ');
+    expect(verifiedJoin).toContain('...heldRoute(routeWord(params.then), routeWord(params.from))');
+    expect(invite).toContain('route={heldRoute(routeWord(params.then), routeWord(params.from))}');
+    // From the door a verify that completes still goes back to the Gym tab; the check-in poster to its check-in.
+    expect(toVerified).toContain('if (fromDoor) return toGym();');
+    expect(arrowOf(invite, 'const toGym = ')).toMatch(/if \(fromDoor\) \{\s*requestGymSection\('gym'\);\s*return router\.replace\('\/shop'\);/);
   });
-  it('review of 1b: a Find my gym proof for another gym never skips the verify of this gym', () => {
-    expect(invite).toContain("const hadProof = proofWaiting() && (foundForJoin()?.joinCode ?? '').toUpperCase() === String(code ?? '').toUpperCase();");
-    expect(invite).not.toContain('const hadProof = proofWaiting();');
+  it('review of 1b: a Find my gym proof for another gym never skips the verify of this gym', async () => {
+    // The code of the gym is compared in one place for every join now.
+    const f = await import('@/shop/findGymApi');
+    f.rememberFound('p-a', { gymId: 'gym-a', gymName: 'Iron Paradise', joinCode: 'IRONPA', endsOn: null, pass: false }, '9876543210');
+    expect(f.takeProofFor('CRISPY', '9876543210')).toBeNull();
+    expect(f.takeProofFor('IRONPA', '9876543210')).toMatchObject({ proof: 'p-a' });
+    f.forgetFound();
   });
 });

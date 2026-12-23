@@ -196,6 +196,10 @@ describe('R-630 3d / R-908: the sheet (short, owner board 5 Dec 2026)', () => {
   });
 
   it('a join sends the tick to the gym at once', () => {
-    expect(src('shop/InviteScreen.tsx')).toContain('sendPendingTick(');
+    // join-one-journey B3: in the one engine, after the join went through.
+    const engine = src('onboarding/gymFirstApi.ts');
+    const held = engine.slice(engine.indexOf('async function joinHeldNow'), engine.indexOf('export async function startJoinVerify'));
+    expect(held.indexOf('void sendPendingTick();')).toBeGreaterThan(held.indexOf('if (words) return words;'));
+    expect(held.indexOf('if (words) return words;')).toBeGreaterThan(0);
   });
 });

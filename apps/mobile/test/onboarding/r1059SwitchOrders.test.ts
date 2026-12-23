@@ -167,8 +167,8 @@ describe('the app uses this order (source checks; both phones share this code)',
     const i = src('shop/InviteScreen.tsx');
     const at = i.indexOf("if (standing === 'other') {");
     const sw = i.slice(at, i.indexOf('\n    }\n', at));
-    expect(sw.indexOf('switchNameWords(quiet?.name ?? name)')).toBeGreaterThan(-1);
-    expect(sw.indexOf('switchNameWords(quiet?.name ?? name)')).toBeLessThan(sw.indexOf('askSwitchFirst('));
+    expect(sw.indexOf('switchNameWords(name)')).toBeGreaterThan(-1);
+    expect(sw.indexOf('switchNameWords(name)')).toBeLessThan(sw.indexOf('askSwitchFirst('));
   });
   it('B1: InviteScreen holds Back and iPhone swipe-back while the number is checked, as Find my gym does', () => {
     const i = src('shop/InviteScreen.tsx');

@@ -25,6 +25,7 @@ import {
   dropOlderFound,
   findGyms,
   forgetFound,
+  foundProofAt,
   keepLooseProof,
   looseProof,
   noteFoundFor,
@@ -317,6 +318,12 @@ export function keptProof(code: string): { mobile: string; at: number; found: Fo
   if (h && h.code.toUpperCase() === code.toUpperCase()) return { mobile: h.mobile, at: h.at, found: h.found };
   const l = looseProof();
   return l ? { mobile: l.mobile, at: l.at, found: null } : null;
+}
+
+/** When the proof that the join page of `code` shows as verified ends (the page is drawn again then). Null = none. */
+export function keptProofEnds(code: string): number | null {
+  const at = foundProofAt(code) ?? keptProof(code)?.at ?? null;
+  return at == null ? null : at + HELD_PROOF_MS;
 }
 
 function dropStartingCheck(): void {

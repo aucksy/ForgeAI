@@ -53,9 +53,12 @@ describe('R-891 Connect with my phone number', () => {
     const s = src('shop/InviteScreen.tsx');
     expect(s).toContain('joinClearsConnect(params.after)');
     expect(s).toMatch(/joinClearsConnect\(params\.after\)\s*&&\s*router\.canDismiss\(\)/);
-    // Every other join with a Find my gym proof still lands where it did; R-917: without one, the verify screen.
-    expect(s).toMatch(/const to = afterJoinPath\(code, params\.then\);\s*router\.replace\(to\);/);
-    expect(s).toContain('verifyPathAfterJoin(');
+    // Only after the join: join-one-journey B3, in toVerified, which runs once the number is linked. Every other join
+    // still lands where it did.
+    const done = s.slice(s.indexOf('const toVerified = '), s.indexOf('const later = '));
+    expect(done).toMatch(/joinClearsConnect\(params\.after\) && router\.canDismiss\(\)\) router\.dismissAll\(\);\s*router\.replace\(to as never\);/);
+    expect(done).toContain('const to = code ? afterJoinPath(code, params.then)');
+    expect(s.match(/dismissAll\(/g)).toHaveLength(1);
   });
 
   it('keeps the verify pop-up words exactly (owner likes them)', () => {

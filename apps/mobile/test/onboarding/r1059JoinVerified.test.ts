@@ -248,7 +248,7 @@ describe('the switch (J4, D1, D6, D8; source checks, both phones share this code
   });
   it('D2: the switch screen shows no 18+ box and never asks for it; the SPEC joinSwitch line shows instead', () => {
     const i = src('shop/InviteScreen.tsx');
-    expect(i).toContain("const notAgreed = quiet || standing === 'other' ? null : agreementWords(agreed);");
+    expect(i).toContain("const notAgreed = standing === 'other' ? null : agreementWords(agreed);");
     expect(i).toContain("tickLine={standing === 'other' ? GYM_FIRST_WORDS.switchTickLine : undefined}");
     const c = src('onboarding/components/GymFirstJoin.tsx');
     // The line replaces the box (one or the other, never both).
@@ -261,6 +261,13 @@ describe('the switch (J4, D1, D6, D8; source checks, both phones share this code
     const i = src('shop/InviteScreen.tsx');
     expect(i).not.toMatch(/const notAgreed = null/);
     expect(i).toMatch(/: agreementWords\(agreed\);/);
+    // join-one-journey B3: and the Quiet list asks its own question before every join, also on the verified look.
+    const q = src('onboarding/components/JoinQuiet.tsx');
+    const join = q.slice(q.indexOf('const join = async'), q.indexOf("if (face === 'loading')"));
+    expect(join.indexOf('await terms.check()')).toBeGreaterThan(-1);
+    expect(join.indexOf('if (tickWords) return setError(tickWords);')).toBeGreaterThan(join.indexOf('await terms.check()'));
+    expect(join.indexOf('if (tickWords) return setError(tickWords);')).toBeLessThan(join.indexOf('await verified.onJoin('));
+    expect(join.indexOf('await verified.onJoin(')).toBeLessThan(join.indexOf('await startJoinVerify('));
   });
 });
 
