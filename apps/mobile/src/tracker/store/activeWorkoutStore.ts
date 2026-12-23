@@ -62,6 +62,7 @@ import type { PriorBests } from '@/tracker/services/liveRecords';
 import { getRoutine } from '@/tracker/db/routineRepo';
 import { saveSessionEditsUnqueued } from '@/tracker/db/sessionEdit';
 import { easySets } from '@/tracker/plans/easyWeek';
+import { qaDraftRead } from '@/tracker/services/qaDraft';
 import { typesOf, type PlanSet, type PlanSetType } from '@/tracker/plans/routineSets';
 import type { RoutineExerciseExtras } from '@/tracker/db/folderRepo';
 import { getPlanNow, isEasyForRoutine } from '@/tracker/services/planState';
@@ -400,8 +401,18 @@ export interface LastRest {
     | { kind: 'round'; exKey: string; roundRestSec?: number | null };
 }
 
+/** R-1132 (D7b): what the phone knows of an earlier workout that is not on screen (see `savedWorkout`). */
+export type SavedWorkout = 'none' | 'unread' | 'kept';
+/** R-1132 (D7b): how `reopenSaved` ended: opened, another workout is open, it could not be opened, nothing is saved. */
+export type ReopenResult = 'open' | 'busy' | 'failed' | 'none';
+
 export interface ActiveWorkoutState {
   hydrated: boolean;
+  /**
+   * R-1132 (D7b), for the "Your earlier workout is saved" card (not persisted): 'unread' = all 3 reads of the saved
+   * workout failed; 'kept' = a workout lies set aside in KEPT_DRAFT_KEY; 'none' = nothing waits.
+   */
+  savedWorkout: SavedWorkout;
   active: boolean;
   /** True while finish() is committing to SQLite — blocks double-submit. */
   committing: boolean;
@@ -491,6 +502,8 @@ export interface ActiveWorkoutState {
 
   /** Load a persisted draft (call once on launch / when entering the Workout tab). */
   hydrate: () => Promise<void>;
+  /** R-1132 (D7b): open the earlier workout now (the card's button): the same restore as at the start of the app. */
+  reopenSaved: () => Promise<ReopenResult>;
   /** A blank workout (no exercises). Its Finish is remembered as the last empty workout (R-436). */
   startEmpty: () => void;
   /**
@@ -719,29 +732,37 @@ function previousFromNow(): PreviousFrom {
  * restore (the first read, the waits, the Targets) never takes its place.
  */
 let draftUnread = false;
+/**
+ * R-1132 (D7b): the restore that runs now. Two places ask for it at each start; each gets this one promise, so one
+ * never answers "no saved workout" while the other still opens it.
+ */
+let restoring: Promise<ReopenResult> | null = null;
 
 interface SavedDraft {
   raw: string | null;
-  /** The older workout set aside; read only when `raw` is empty. */
-  kept: string | null;
+  /** The older workout set aside; undefined = `raw` is there and this one could not be read. */
+  kept: string | null | undefined;
 }
 
 /**
- * Read the saved workout: at once, after 300 ms, after 1,000 ms. null = it could not be read (never "there is none"),
- * or a workout was begun during the wait (`busy`).
+ * Read the saved workout: at once, after 300 ms, after 1,000 ms. 'failed' = it could not be read (never "there is
+ * none"); 'busy' = a workout was begun during a wait.
  */
-async function readSavedDraft(busy: () => boolean): Promise<SavedDraft | null> {
+async function readSavedDraft(busy: () => boolean): Promise<SavedDraft | 'failed' | 'busy'> {
   for (let i = 0; ; i += 1) {
     try {
+      await qaDraftRead();
       const raw = await getMeta(DRAFT_KEY);
-      return { raw, kept: raw ? null : await getMeta(KEPT_DRAFT_KEY) };
+      if (!raw) return { raw, kept: await getMeta(KEPT_DRAFT_KEY) };
+      // unread-ok: undefined means "could not be read", never "none"; the workout in `raw` still opens.
+      return { raw, kept: await getMeta(KEPT_DRAFT_KEY).catch(() => undefined) };
     } catch (e) {
       if (i >= DRAFT_READ_WAITS_MS.length) {
         console.warn('[ForgeErr] the running workout could not be read', e);
-        return null;
+        return 'failed';
       }
       await new Promise<void>((resolve) => setTimeout(resolve, DRAFT_READ_WAITS_MS[i]));
-      if (busy()) return null;
+      if (busy()) return 'busy';
     }
   }
 }
@@ -754,6 +775,7 @@ async function readSavedDraft(busy: () => boolean): Promise<SavedDraft | null> {
  */
 async function keepUnreadDraft(): Promise<void> {
   if (!draftUnread) return;
+  await qaDraftRead();
   const raw = await getMeta(DRAFT_KEY);
   if (raw) {
     await getDb().withTransactionAsync(async () => {
@@ -762,6 +784,14 @@ async function keepUnreadDraft(): Promise<void> {
     });
   }
   draftUnread = false;
+  if (raw) {
+    useActiveWorkout.setState({ savedWorkout: 'kept' });
+  } else if (useActiveWorkout.getState().savedWorkout === 'unread') {
+    // D7b: the read works now and there was no workout in progress: the card says only what is true.
+    // unread-ok: undefined means "could not be read"; the card then stays as it is.
+    const kept = await getMeta(KEPT_DRAFT_KEY).catch(() => undefined);
+    if (kept !== undefined) useActiveWorkout.setState({ savedWorkout: kept ? 'kept' : 'none' });
+  }
 }
 
 async function persistDraft(s: ActiveWorkoutState): Promise<void> {
@@ -2284,8 +2314,148 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
     }
   };
 
+  /**
+   * Open the saved workout (`hydrate` at the start, `reopenSaved` from the card). `busy` = a workout is open (or, at the
+   * start, the restore has ended another way): the saved one is then left where it is.
+   */
+  async function restoreSaved(busy: () => boolean): Promise<ReopenResult> {
+    // v0.26.1 review: a failed read still ends the restore, or the start-up clean-up (and the
+    // watch card's catch-up) would wait for it for ever. R-1132 (D7): a broken read is tried 3 times and is never
+    // "no saved workout": what could not be read is kept (`keepUnreadDraft`) and opens at a later start.
+    // Before the first read, never after a failed one: by then a workout begun meanwhile may be in DRAFT_KEY.
+    draftUnread = true;
+    const saved = await readSavedDraft(busy);
+    // A first save of a new workout may have set it aside during the last read: then it is 'kept', not 'unread'.
+    if (saved === 'failed' && draftUnread) set({ savedWorkout: 'unread' });
+    // A workout may have been started (start-tap) during the await — don't clobber it.
+    if (busy()) {
+      set({ hydrated: true });
+      return 'busy';
+    }
+    if (typeof saved === 'string') {
+      set({ hydrated: true });
+      return saved;
+    }
+    let raw = saved.raw;
+    /** What still lies in the kept key (undefined = not known). */
+    let kept = saved.kept;
+    if (!raw && kept) {
+      // R-1132 (D7): no workout in progress, but an older one was set aside: it is the workout in progress now.
+      try {
+        raw = await enqueueWrite(async () => {
+          if (busy()) return null;
+          const now = await getMeta(DRAFT_KEY);
+          if (now) return now;
+          const text = await getMeta(KEPT_DRAFT_KEY);
+          if (text) {
+            await getDb().withTransactionAsync(async () => {
+              await setMeta(DRAFT_KEY, text);
+              await setMeta(KEPT_DRAFT_KEY, '');
+            });
+          }
+          // A workout begun during these writes sets this one aside again at its first save (`draftUnread` is true).
+          kept = null;
+          return text;
+        });
+      } catch (e) {
+        console.warn('[ForgeErr] the older workout could not be opened; it is tried again at the next start', e);
+      }
+      if (busy()) {
+        set({ hydrated: true });
+        return 'busy';
+      }
+    }
+    // A read of the kept key that failed leaves the card as it is; the workout that opens takes "could not open" away.
+    const left = (): SavedWorkout => (kept || (kept === undefined && get().savedWorkout === 'kept') ? 'kept' : 'none');
+    let opened = false;
+    if (raw) {
+      try {
+        const snap = JSON.parse(raw) as DraftSnapshot;
+        // HI-07: an edit left open by an older version is not a workout in progress — drop it.
+        if (snap && snap.editingSessionId) {
+          void enqueueWrite(async () => {
+            await keepUnreadDraft();
+            await setMeta(DRAFT_KEY, '');
+          }).catch(() => undefined);
+        } else if (snap && typeof snap.startedAt === 'number' && Array.isArray(snap.exercises)) {
+          // TG-11 (reopening mid-workout): the Targets are ready before the rows show hints.
+          // R-698 (H2): a workout with no routine day (an empty workout, "start again") waits for its cards'
+          // Targets too (an edit left open is dropped above and never gets here).
+          if ((snap.planDayId || snap.exercises.length > 0) && !snap.editingSessionId) {
+            await targetsBeforeHints(
+              snap.planDayId ?? null,
+              snap.exercises,
+              snap.easyWeek === true,
+              snap.previousFrom ?? null,
+              historyRoutineOf({ planDayId: snap.planDayId ?? null, routineId: snap.routineId ?? null }),
+            );
+            // A workout may have been started while they loaded — don't clobber it. One that was begun and ended
+            // meanwhile has set this one aside already (`draftUnread` is false): opening it too would double it.
+            if (busy() || !draftUnread) {
+              set({ hydrated: true });
+              return 'busy';
+            }
+          }
+          // R-1132 (D7): this workout IS the saved one: its own saves must never set it aside (it would open twice).
+          draftUnread = false;
+          opened = true;
+          set({
+            active: true,
+            savedWorkout: left(),
+            startedAt: snap.startedAt,
+            dayType: snap.dayType,
+            planDayId: snap.planDayId ?? null,
+            routineId: snap.routineId === undefined ? '' : snap.routineId,
+            workoutName: snap.workoutName ?? null,
+            previousFrom: snap.previousFrom ?? null,
+            easyWeek: snap.easyWeek === true,
+            // LW-26: a draft saved by an older version may hold a superset of one.
+            exercises: tidySupersets(snap.exercises),
+            // Pre-W4 drafts have none of these — they restore as a new workout.
+            editingSessionId: snap.editingSessionId ?? null,
+            editDateISO: snap.dateISO ?? null,
+            editNotes: snap.notes ?? null,
+            editEndedAt: snap.endedAt ?? null,
+            editOriginalDateISO: snap.originalDateISO ?? null,
+            pastLog: false,
+            // A workout paused when the app was closed is still paused (its clock stood still).
+            ...withSpans(pauseFromDraft(snap, snap.startedAt)),
+            pausedAuto: snap.pausedAuto === true && pauseFromDraft(snap, snap.startedAt).pausedAt != null,
+            autoSpan: autoSpanFromDraft(snap.autoSpan, pauseFromDraft(snap, snap.startedAt).pauses),
+            countedUntil:
+              typeof snap.countedUntil === 'number' && Number.isFinite(snap.countedUntil) && snap.countedUntil >= snap.startedAt
+                ? snap.countedUntil
+                : null,
+            startedEmpty: snap.startedEmpty === true,
+            emptyPrefill: Array.isArray(snap.emptyPrefill) ? snap.emptyPrefill.filter((k): k is string => typeof k === 'string') : null,
+          });
+        }
+      } catch (e) {
+        // corrupt draft — ignore, start clean
+        console.warn('[ForgeErr] The saved workout could not be read back, so it was not reopened.', e);
+      }
+    }
+    if (opened) {
+      set({ hydrated: true });
+      return 'open';
+    }
+    draftUnread = false;
+    set({ hydrated: true, savedWorkout: left() });
+    return kept ? 'failed' : 'none';
+  }
+
+  /** R-1132 (D7b): one restore at a time; `restoring` is the promise every caller waits for. */
+  function restoreOnce(busy: () => boolean): Promise<ReopenResult> {
+    const run = restoreSaved(busy).finally(() => {
+      restoring = null;
+    });
+    restoring = run;
+    return run;
+  }
+
   return {
     hydrated: false,
+    savedWorkout: 'none',
     active: false,
     committing: false,
     startedAt: null,
@@ -2316,112 +2486,23 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
     lastSaveReconciled: true,
 
     hydrate: async () => {
-      // Already hydrated, or a workout already begun in-memory — nothing to restore.
-      if (get().hydrated || get().active) {
+      // A workout already begun in-memory: nothing to restore.
+      if (get().active) {
         set({ hydrated: true });
         return;
       }
-      // v0.26.1 review: a failed read still ends the restore, or the start-up clean-up (and the
-      // watch card's catch-up) would wait for it for ever. R-1132 (D7): a broken read is tried 3 times and is never
-      // "no saved workout": what could not be read is kept (`keepUnreadDraft`) and opens at a later start.
-      const busy = (): boolean => get().active || get().hydrated;
-      // Before the first read, never after a failed one: by then a workout begun meanwhile may be in DRAFT_KEY.
-      draftUnread = true;
-      const saved = await readSavedDraft(busy);
-      // A workout may have been started (start-tap) during the await — don't clobber it.
-      if (busy()) {
-        set({ hydrated: true });
+      // R-1132 (D7b): a restore runs: wait for that one. Before the `hydrated` check: `reopenSaved` runs after it is set.
+      if (restoring) {
+        await restoring;
         return;
       }
-      let raw = saved?.raw ?? null;
-      if (saved?.kept) {
-        // R-1132 (D7): no workout in progress, but an older one was set aside: it is the workout in progress now.
-        try {
-          raw = await enqueueWrite(async () => {
-            if (busy() || (await getMeta(DRAFT_KEY))) return null;
-            const kept = await getMeta(KEPT_DRAFT_KEY);
-            if (!kept) return null;
-            await getDb().withTransactionAsync(async () => {
-              await setMeta(DRAFT_KEY, kept);
-              await setMeta(KEPT_DRAFT_KEY, '');
-            });
-            // A workout begun during these writes sets this one aside again at its first save (`draftUnread` is true).
-            return kept;
-          });
-        } catch (e) {
-          console.warn('[ForgeErr] the older workout could not be opened; it is tried again at the next start', e);
-        }
-        if (busy()) {
-          set({ hydrated: true });
-          return;
-        }
-      }
-      if (raw) {
-        try {
-          const snap = JSON.parse(raw) as DraftSnapshot;
-          // HI-07: an edit left open by an older version is not a workout in progress — drop it.
-          if (snap && snap.editingSessionId) {
-            void enqueueWrite(async () => {
-              await keepUnreadDraft();
-              await setMeta(DRAFT_KEY, '');
-            }).catch(() => undefined);
-          } else if (snap && typeof snap.startedAt === 'number' && Array.isArray(snap.exercises)) {
-            // TG-11 (reopening mid-workout): the Targets are ready before the rows show hints.
-            // R-698 (H2): a workout with no routine day (an empty workout, "start again") waits for its cards'
-            // Targets too (an edit left open is dropped above and never gets here).
-            if ((snap.planDayId || snap.exercises.length > 0) && !snap.editingSessionId) {
-              await targetsBeforeHints(
-                snap.planDayId ?? null,
-                snap.exercises,
-                snap.easyWeek === true,
-                snap.previousFrom ?? null,
-                historyRoutineOf({ planDayId: snap.planDayId ?? null, routineId: snap.routineId ?? null }),
-              );
-              // A workout may have been started while they loaded — don't clobber it.
-              if (get().active || get().hydrated) {
-                set({ hydrated: true });
-                return;
-              }
-            }
-            // R-1132 (D7): this workout IS the saved one: its own saves must never set it aside (it would open twice).
-            draftUnread = false;
-            set({
-              active: true,
-              startedAt: snap.startedAt,
-              dayType: snap.dayType,
-              planDayId: snap.planDayId ?? null,
-              routineId: snap.routineId === undefined ? '' : snap.routineId,
-              workoutName: snap.workoutName ?? null,
-              previousFrom: snap.previousFrom ?? null,
-              easyWeek: snap.easyWeek === true,
-              // LW-26: a draft saved by an older version may hold a superset of one.
-              exercises: tidySupersets(snap.exercises),
-              // Pre-W4 drafts have none of these — they restore as a new workout.
-              editingSessionId: snap.editingSessionId ?? null,
-              editDateISO: snap.dateISO ?? null,
-              editNotes: snap.notes ?? null,
-              editEndedAt: snap.endedAt ?? null,
-              editOriginalDateISO: snap.originalDateISO ?? null,
-              pastLog: false,
-              // A workout paused when the app was closed is still paused (its clock stood still).
-              ...withSpans(pauseFromDraft(snap, snap.startedAt)),
-              pausedAuto: snap.pausedAuto === true && pauseFromDraft(snap, snap.startedAt).pausedAt != null,
-              autoSpan: autoSpanFromDraft(snap.autoSpan, pauseFromDraft(snap, snap.startedAt).pauses),
-              countedUntil:
-                typeof snap.countedUntil === 'number' && Number.isFinite(snap.countedUntil) && snap.countedUntil >= snap.startedAt
-                  ? snap.countedUntil
-                  : null,
-              startedEmpty: snap.startedEmpty === true,
-              emptyPrefill: Array.isArray(snap.emptyPrefill) ? snap.emptyPrefill.filter((k): k is string => typeof k === 'string') : null,
-            });
-          }
-        } catch (e) {
-          // corrupt draft — ignore, start clean
-          console.warn('[ForgeErr] The saved workout could not be read back, so it was not reopened.', e);
-        }
-      }
-      if (saved) draftUnread = false;
-      set({ hydrated: true });
+      if (get().hydrated) return;
+      await restoreOnce(() => get().active || get().hydrated);
+    },
+
+    reopenSaved: async () => {
+      if (get().active) return 'busy';
+      return restoring ?? restoreOnce(() => get().active);
     },
 
     startEmpty: () => {

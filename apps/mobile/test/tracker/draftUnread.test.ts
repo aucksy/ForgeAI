@@ -1,7 +1,8 @@
 /**
  * R-1132 (D7): a running workout is never lost by a failed read. Before, one failed read at the start meant "no saved
  * workout", and the first save of the next workout wrote over it. Now the read is tried 3 times, and a workout that
- * could not be read is set aside before anything is written over it, and opens at a later start.
+ * could not be read is set aside before anything is written over it, and opens at a later start, or at once from the
+ * Workout tab's card (D7b, the last part of this file).
  *
  * Real SQLite (test/helpers/realDb.ts); a restart = fresh modules on the same database.
  */
@@ -133,7 +134,7 @@ describe('the first read fails', () => {
     expect((await restart()).getState().active).toBe(false);
   });
 
-  it('two callers at once, and only one of them meets the failed read: the workout opens one time', async () => {
+  it('two callers at once: one restore reads for both (D7b), and the workout opens one time', async () => {
     await closedInTheMiddle();
     vi.restoreAllMocks();
     warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -149,6 +150,7 @@ describe('the first read fails', () => {
     });
     const store = await storeOf();
     await Promise.all([store.getState().hydrate(), store.getState().hydrate()]);
+    expect(reads).toBe(1);
     expect(openWeight(store)).toBe(70);
     const card = store.getState().exercises[0];
     store.getState().updateSet(card.key, card.sets[0].key, { weightKg: 75 });
@@ -311,7 +313,7 @@ describe('a new workout begun while the app still reads', () => {
       vi.spyOn(db, 'getFirstAsync').mockImplementation(async (sql: string, ...params: unknown[]) => {
         tap();
         const row = await first(sql, ...params);
-        if (params.flat().includes(DRAFT)) read = true;
+        if (params.flat().includes(KEPT)) read = true; // D7b: the last read before the Targets
         return row;
       });
       vi.spyOn(db, 'getAllAsync').mockImplementation(async (sql: string, ...params: unknown[]) => {
@@ -369,5 +371,177 @@ describe('NEGATIVE: no failed read', () => {
     await store.getState().finish(null);
     expect(savedWeights()).toEqual([90]);
     expect(db.count('meta', `key = '${KEPT}'`)).toBe(0);
+  });
+});
+
+// ------------------------------------------------------------------ D7b: one opener, and the card's button
+
+/** A workout with 2 exercises, sets of 60 and 40 kg, was set aside, and the workout begun after it is finished. */
+async function twoExercisesKept(): Promise<void> {
+  const store = await startWith(60);
+  const { getExerciseById } = await import('@/db/repos/exerciseRepo');
+  const id = db.all<{ id: string }>("SELECT id FROM exercises WHERE name = 'Barbell Squat'")[0].id;
+  await store.getState().addExercise((await getExerciseById(id))!);
+  const card = store.getState().exercises[1];
+  store.getState().updateSet(card.key, card.sets[0].key, { weightKg: 40, reps: 8 });
+  store.getState().toggleDone(card.key, card.sets[0].key);
+  await settled();
+  db.raw.run("INSERT INTO meta(key, value) SELECT ?, value FROM meta WHERE key = ?", [KEPT, DRAFT]);
+  db.raw.run("UPDATE meta SET value = '' WHERE key = ?", [DRAFT]);
+}
+/** The same app run again, before anything asked for the saved workout. */
+async function freshApp(): Promise<Awaited<ReturnType<typeof storeOf>>> {
+  vi.restoreAllMocks();
+  warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  await bootRealApp({ db });
+  return storeOf();
+}
+const firstWeights = (s: Awaited<ReturnType<typeof storeOf>>) => s.getState().exercises.map((e) => e.sets[0].weightKg);
+const saved = (s: Awaited<ReturnType<typeof storeOf>>) => s.getState().savedWorkout;
+
+describe('two parts of the app open the kept workout at the same time', () => {
+  it('it opens one time with all sets, and no caller hears that there is no workout', async () => {
+    await twoExercisesKept();
+    const store = await freshApp();
+    let opened = 0;
+    store.subscribe((s, p) => {
+      if (s.active && !p.active) opened += 1;
+    });
+    const heard: boolean[] = [];
+    const caller = async (): Promise<void> => {
+      await store.getState().hydrate();
+      heard.push(store.getState().active);
+    };
+    // The second caller comes later too, while the first one moves the workout back or waits for its Targets.
+    const late = async (turns: number): Promise<void> => {
+      for (let i = 0; i < turns; i += 1) await Promise.resolve();
+      await caller();
+    };
+    await Promise.all([caller(), caller(), late(3), late(12), late(40)]);
+    expect(heard).toEqual([true, true, true, true, true]);
+    expect(opened).toBe(1);
+    expect(firstWeights(store)).toEqual([60, 40]);
+    expect(saved(store)).toBe('none');
+    await settled();
+    expect(metaValue(KEPT)).toBe('');
+    expect(await store.getState().finish(null)).toBeTruthy();
+    expect(savedWeights()).toEqual([40, 60]);
+    expect((await restart()).getState().active).toBe(false);
+  });
+});
+
+describe('the card of the Workout tab (D7b)', () => {
+  it('all reads fail: the app knows that the workout is kept, and "Try again" opens it when the read works', async () => {
+    await closedInTheMiddle();
+    const store = await restart(3);
+    expect(saved(store)).toBe('unread');
+    expect(await store.getState().reopenSaved()).toBe('open');
+    expect(openWeight(store)).toBe(70);
+    expect(store.getState().hydrated).toBe(true);
+    expect(saved(store)).toBe('none');
+    const card = store.getState().exercises[0];
+    store.getState().updateSet(card.key, card.sets[0].key, { weightKg: 72.5 });
+    await settled();
+    expect(weightIn(DRAFT)).toBe(72.5);
+    expect(metaValue(KEPT)).toBeNull();
+    expect(await store.getState().finish(null)).toBeTruthy();
+    expect(savedWeights()).toEqual([72.5]);
+    expect((await restart()).getState().active).toBe(false);
+  });
+
+  it('try again fails too: "failed", `hydrated` stays true all the time, and the workout stays on the phone', async () => {
+    await closedInTheMiddle();
+    const store = await restart(6);
+    const hydrated = new Set<boolean>();
+    store.subscribe((s) => void hydrated.add(s.hydrated));
+    expect(await store.getState().reopenSaved()).toBe('failed');
+    expect([...hydrated]).not.toContain(false);
+    expect(failed).toBe(6);
+    expect(saved(store)).toBe('unread');
+    expect(weightIn(DRAFT)).toBe(70);
+    expect(await store.getState().reopenSaved()).toBe('open');
+    expect(openWeight(store)).toBe(70);
+  });
+
+  it('two taps at once are one restore; a Start that waits for `hydrate` meanwhile finds the workout open', async () => {
+    await closedInTheMiddle();
+    const store = await restart(3);
+    const before = failed;
+    failReads = 1;
+    const taps = [store.getState().reopenSaved(), store.getState().reopenSaved()];
+    await store.getState().hydrate();
+    expect(store.getState().active).toBe(true);
+    expect(await Promise.all(taps)).toEqual(['open', 'open']);
+    expect(failed - before).toBe(1);
+    expect(openWeight(store)).toBe(70);
+  });
+
+  it.each(['finish', 'discard'] as const)('a new workout is open, an earlier one is kept: after %s it opens with its sets', async (end) => {
+    await closedInTheMiddle();
+    const store = await restart(3);
+    await startWith(90);
+    await settled();
+    expect(saved(store)).toBe('kept');
+    expect(await store.getState().reopenSaved()).toBe('busy');
+    expect(openWeight(store)).toBe(90);
+    if (end === 'finish') expect(await store.getState().finish(null)).toBeTruthy();
+    else await store.getState().discard();
+    expect(saved(store)).toBe('kept');
+    expect(await store.getState().reopenSaved()).toBe('open');
+    expect(openWeight(store)).toBe(70);
+    expect(store.getState().exercises[0].sets[0].done).toBe(true);
+    expect(saved(store)).toBe('none');
+    expect(metaValue(KEPT)).toBe('');
+    expect(await store.getState().finish(null)).toBeTruthy();
+    expect(savedWeights()).toEqual(end === 'finish' ? [70, 90] : [70]);
+  });
+
+  it('the app closed in the new workout: the next start opens that one and still knows the kept one', async () => {
+    await closedInTheMiddle();
+    await restart(3);
+    await startWith(90);
+    await settled();
+    const store = await restart();
+    expect(openWeight(store)).toBe(90);
+    expect(saved(store)).toBe('kept');
+  });
+
+  it('the kept workout cannot be moved back: "failed", it stays kept, and the next tap opens it', async () => {
+    await twoExercisesKept();
+    const store = await freshApp();
+    const real = db.runAsync.bind(db);
+    let broken = true;
+    vi.spyOn(db, 'runAsync').mockImplementation(async (sql: string, ...params: unknown[]) => {
+      if (broken && params.flat().includes(KEPT)) throw new Error('database or disk is full (code 13)');
+      return real(sql, ...params);
+    });
+    await store.getState().hydrate();
+    expect(store.getState().active).toBe(false);
+    expect(saved(store)).toBe('kept');
+    expect(await store.getState().reopenSaved()).toBe('failed');
+    expect(saved(store)).toBe('kept');
+    broken = false;
+    expect(await store.getState().reopenSaved()).toBe('open');
+    expect(firstWeights(store)).toEqual([60, 40]);
+  });
+
+  it('NEGATIVE: all reads fail on a phone with no saved workout: the first good read takes the card away', async () => {
+    let store = await restart(3);
+    expect(saved(store)).toBe('unread');
+    expect(await store.getState().reopenSaved()).toBe('none');
+    expect(saved(store)).toBe('none');
+    expect(store.getState().active).toBe(false);
+    // The same when a new workout begins first: its first save reads that there was none.
+    store = await restart(3);
+    await startWith(90);
+    await settled();
+    expect(saved(store)).toBe('none');
+    expect(metaValue(KEPT)).toBeNull();
+  });
+
+  it('NEGATIVE: no failed read: nothing waits, with or without a saved workout', async () => {
+    expect(saved(await restart())).toBe('none');
+    await closedInTheMiddle();
+    expect(saved(await restart())).toBe('none');
   });
 });

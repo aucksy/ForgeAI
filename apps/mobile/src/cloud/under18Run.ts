@@ -57,6 +57,10 @@ export async function runUnder18Job(link: GymLink | null): Promise<ReturnType<ty
             await setMeta(LAST_USER_KEY, '');
             await setMeta(MERGE_PENDING_KEY, '');
             await signOutAccount();
+            // R-1132 (F462, D7b): nobody is signed in now: the account's Plus record goes at once, as after a sign-out in Settings.
+            void import('@/plan/planSync')
+              .then((m) => m.followOwnedAfterAccountChange())
+              .catch((e: unknown) => console.warn('[account] could not check Plus after the sign-out', e));
             return r.data;
           }
           if (r.failure === 'offline') return 'offline';

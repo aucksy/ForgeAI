@@ -317,6 +317,7 @@
         "apps/mobile/src/app/ready.tsx",
         "apps/mobile/src/app/qa-dots.tsx",
         "apps/mobile/src/app/qa-fail.tsx",
+        "apps/mobile/src/app/qa-draft.tsx",
         "apps/mobile/src/app/qa-gymadded.tsx",
         "apps/mobile/src/app/qa-help.tsx",
         "apps/mobile/src/app/qa-look.tsx",

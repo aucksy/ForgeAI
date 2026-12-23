@@ -25,12 +25,26 @@
     "apps/mobile/src/plan/planSync.ts",
     "apps/mobile/src/cloud/account.ts",
     "apps/mobile/src/store/accountStore.ts",
-    "apps/mobile/test/plan/f462PlusStays.test.ts"
+    "apps/mobile/test/plan/f462PlusStays.test.ts",
+    "apps/mobile/src/app/(tabs)/workout.tsx",
+    "apps/mobile/src/app/qa-draft.tsx",
+    "apps/mobile/src/cloud/appleSignIn.ts",
+    "apps/mobile/src/cloud/under18Run.ts",
+    "apps/mobile/src/onboarding/store/onboardingStore.ts",
+    "apps/mobile/src/tracker/components/SavedWorkoutCard.tsx",
+    "apps/mobile/src/tracker/lib/savedWorkoutCard.ts",
+    "apps/mobile/src/tracker/services/qaDraft.ts",
+    "apps/mobile/test/onboarding/onboardingStore.test.ts",
+    "apps/mobile/test/tracker/qaDraft.test.ts",
+    "apps/mobile/test/tracker/savedWorkoutCard.test.ts",
+    "docs/system-map/features.json",
+    "scripts/ci/release_areas.json"
   ],
   "screens": [
     "MettleUp Plus",
     "Settings",
-    "Import"
+    "Import",
+    "Workout"
   ],
   "neighbour_screens": [],
   "touches": [],

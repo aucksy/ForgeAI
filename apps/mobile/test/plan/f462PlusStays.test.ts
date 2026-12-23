@@ -36,6 +36,9 @@ const h = vi.hoisted(() => {
       setItem: async (k: string, v: string) => void s.items.set(k, v),
       removeItem: async (k: string) => void s.items.delete(k),
     },
+    // expo-secure-store goes to the same stub: Apple's user id for the start check.
+    getItemAsync: async () => 'apple-user',
+    deleteItemAsync: async () => undefined,
     AppState: {
       currentState: 'active',
       addEventListener: (_: string, cb: (st: string) => void) => {
@@ -51,6 +54,8 @@ const h = vi.hoisted(() => {
     ownedTokens: vi.fn<(...a: string[]) => Promise<string>>(async () => '[]'),
     finish: vi.fn<(id: string) => Promise<string>>(async () => 'finished'),
     storeKitTestLaunch: () => true,
+    /** What Apple says of the sign-in at the start of the app (0 = taken back). */
+    appleState: 0,
     invoke: vi.fn(async () => {
       if (s.serverWait) await s.serverWait;
       return s.server === null ? { data: null, error: { message: 'offline' } } : { data: s.server, error: null };
@@ -86,7 +91,14 @@ vi.mock('@/db', () => ({
   setMeta: async (k: string, v: string) => void h.s.meta.set(k, v),
 }));
 vi.mock('@/cloud/client', () => ({
-  getSupabase: () => ({ auth: { getSession: async () => h.s.session }, functions: { invoke: h.invoke }, rpc: h.rpc }),
+  getSupabase: () => ({
+    auth: {
+      getSession: async () => h.s.session,
+      signOut: async () => void (h.s.session = { data: { session: null }, error: null }),
+    },
+    functions: { invoke: h.invoke },
+    rpc: h.rpc,
+  }),
 }));
 vi.mock('@/shop/gymStore', () => ({
   useGymShop: { getState: () => ({ link: null }), subscribe: () => () => undefined, persist: { hasHydrated: () => true } },
@@ -94,6 +106,13 @@ vi.mock('@/shop/gymStore', () => ({
 vi.mock('@/tracker/store/activeWorkoutStore', () => ({
   useActiveWorkout: { getState: () => ({ active: false, hydrated: true }), subscribe: () => () => undefined },
 }));
+// The two sign-outs the app does by itself (D7b): the real cloud/account.ts, appleSignIn.ts and under18Run.ts run.
+vi.mock('@react-native-google-signin/google-signin', () => ({ GoogleSignin: { signOut: async () => null }, isErrorWithCode: () => false, statusCodes: {} }));
+vi.mock('@/cloud/drive', () => ({ forgetDriveConfigure: () => undefined }));
+vi.mock('@/cloud/copyLocal', () => ({ clearCopyTables: async () => undefined, wakeWaitingCopies: async () => undefined }));
+vi.mock('@/cloud/copyApi', () => ({ apiUnder18Delete: async () => ({ ok: true, data: 'deleted' }) }));
+vi.mock('@/shop/gymApi', () => ({ apiGymUnder18Delete: async () => ({ ok: true, data: null }) }));
+vi.mock('expo-apple-authentication', () => ({ getCredentialStateAsync: async () => h.appleState }));
 vi.mock('@/tracker/services/restCard', () => ({ setWatchLock: () => undefined }));
 
 // The native module is loaded with require() inside a function, which vi.mock does not reach (as r899-apple-buy).
@@ -384,6 +403,33 @@ describe.each(['play', 'apple'] as const)('F462 Plus stays when the sign-in is n
       answer();
       expect(await running).toBe('unknown');
       await after;
+      expect(kept()).toBeNull();
+    });
+
+    it('Apple takes the sign-in back at the start of the app: the app signs out, and the record goes at once', async () => {
+      h.s.meta.set('member_account', JSON.stringify({ userId: 'u1', email: null, name: null, since: 1, way: 'apple' }));
+      const { checkAppleSignInAtStart } = await import('@/cloud/appleSignIn');
+      h.fakeRN.Platform.OS = 'ios';
+      try {
+        h.appleState = 1; // still allowed: nothing changes
+        expect(await checkAppleSignInAtStart()).toBe(false);
+        await settle();
+        expect(kept()?.by).toBe('u1');
+        h.appleState = 0;
+        expect(await checkAppleSignInAtStart()).toBe(true);
+      } finally {
+        h.fakeRN.Platform.OS = 'android';
+      }
+      expect(h.s.meta.get('member_account')).toBe('');
+      await settle();
+      expect(kept()).toBeNull();
+    });
+
+    it('the under-18 delete signs out: the record goes at once', async () => {
+      const { startUnder18Delete } = await import('@/cloud/under18Run');
+      expect(await startUnder18Delete(null)).toBe('deleted');
+      expect(h.s.meta.get('member_account')).toBe('');
+      await settle();
       expect(kept()).toBeNull();
     });
 

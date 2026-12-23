@@ -53,6 +53,7 @@ import { color, space, type } from '@/theme/tokens';
 import { EasyWeekNote } from '@/tracker/components/EasyWeekNote';
 import { GymWodCard } from '@/tracker/components/GymWodCard';
 import { MuscleTipNote } from '@/tracker/components/MuscleTipNote';
+import { SavedWorkoutCard } from '@/tracker/components/SavedWorkoutCard';
 import { SwitcherCard, takePendingImport, type SwitchApp } from '@/tracker/components/SwitcherCard';
 import { UpNextCard } from '@/tracker/components/UpNextCard';
 import { WorkoutRoutines } from '@/tracker/components/WorkoutRoutines';
@@ -485,6 +486,9 @@ export default function WorkoutScreen() {
           <PlanEndsCard hidden={notice !== 'planEnds'} onWant={want('planEnds')} />
           {/* R-320: a phone with Google Drive linked is told once that backups now go to the MettleUp account. */}
           <BackupMovedCard hidden={notice !== 'backup'} onWant={want('backup')} onDone={noticeClosed} />
+
+          {/* R-1132 (D7b): an earlier workout this phone could not open yet. No notice: nothing hides it, no close button. */}
+          <SavedWorkoutCard onOpen={goActive} />
 
           {card.kind !== 'none' ? (
             <UpNextCard card={card} onAction={onAction} starting={starting}>
