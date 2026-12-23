@@ -1313,6 +1313,10 @@ export async function joinAgain(): Promise<string | null> {
   useGymFirst.setState({ joiningAgain: true });
   try {
     stopPoll();
+    // On the welcome the join of the same gym is saved before the gym goes: the app can close while the account is
+    // looked up, and its next start then still knows the gym (resumeHeld).
+    const again = s.host === 'welcome' && s.joined ? heldAgain(s.joined, s.held) : null;
+    if (again) await saveHeld(again);
     gymLetGo(s.goneKey);
     try {
       await (await import('@/cloud/account')).forgetDeadAccount();
@@ -1321,25 +1325,25 @@ export async function joinAgain(): Promise<string | null> {
     }
     const now = useGymFirst.getState();
     if (now.step !== 'notOnList' || now.comeBack !== 'gone') return null;
-    const joined = now.joined;
-    if (now.host === 'welcome' && joined) {
-      const old = now.held;
-      const held: HeldJoin = old
-        ? { ...old, joined: false, at: Date.now() }
-        : { v: 1, code: joined.code, gymName: joined.gymName, first: joined.firstName, last: '', choice: startChoice(), joined: false, at: Date.now() };
+    if (again) {
       heldProof = null;
       dropLeft();
       void saveJoined(null);
-      await saveHeld(held);
-      useGymFirst.setState({ ...START, held, joined: { code: held.code, gymName: held.gymName, firstName: held.first }, number: '', triedNumber: '', attempt: 1 });
+      useGymFirst.setState({ ...START, held: again, joined: { code: again.code, gymName: again.gymName, firstName: again.first }, number: '', triedNumber: '', attempt: 1 });
       return null;
     }
-    const code = now.held?.code ?? joined?.code ?? null;
+    const code = now.held?.code ?? now.joined?.code ?? null;
     clearJoined();
     return code;
   } finally {
     useGymFirst.setState({ joiningAgain: false });
   }
+}
+
+/** The join of the same gym once more, not made yet: from the held one, else (an older join) from the verify step. */
+function heldAgain(joined: JoinedGym, old: HeldJoin | null): HeldJoin {
+  if (old) return { ...old, joined: false, at: Date.now() };
+  return { v: 1, code: joined.code, gymName: joined.gymName, first: joined.firstName, last: '', choice: startChoice(), joined: false, at: Date.now() };
 }
 
 /** The switches of a join form that nothing was chosen on yet: the shown ones on (as GymFirstJoin.joinFeaturesStart). */

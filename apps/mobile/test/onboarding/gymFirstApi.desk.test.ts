@@ -117,7 +117,8 @@ vi.mock('react-native', async () => {
   return stub as Record<string, unknown>;
 });
 
-import { adultHere, askDesk, askDeskFromTab, backToNumber, becomeMember, contactDesk, forgetGymFirst, joinAgain, letGoIfGone, readComeBack, restartVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
+import { adultHere, askDesk, askDeskFromTab, backToNumber, becomeMember, contactDesk, forgetGymFirst, GYM_HELD_KEY, joinAgain, letGoIfGone, readComeBack, restartVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
+import { parseHeldJoin } from '@/onboarding/joinQuiet';
 import { COME_BACK_WORDS, LEFT_KEY, notOnListShow } from '@/shop/comeBack';
 import { FRONT_DESK_WORDS, notOnListButtons } from '@/shop/frontDesk';
 import { UNLINKED_TEXT } from '@/shop/gym';
@@ -611,9 +612,23 @@ describe('F475: gymLetGo, "Join again" and "Skip for now"', () => {
     expect(await joinAgain()).toBeNull();
     expect(card().held).toMatchObject({ code: 'CRISPY', first: 'Asha', joined: false });
   });
+  it('on the welcome: the app closes while the account is looked up: the gym is not forgotten', async () => {
+    gone('welcome');
+    seen.holdNext = true;
+    const going = joinAgain();
+    await vi.waitFor(() => expect(seen.hold).not.toBeNull());
+    expect(linkNow()).toBeNull();
+    // What the phone keeps at this moment brings the join form of the same gym back (resumeHeld).
+    const kept = mem.get(GYM_HELD_KEY) ?? null;
+    expect(parseHeldJoin(kept, Date.now())).toMatchObject({ code: 'CRISPY', first: 'Asha', last: 'Rao', joined: false });
+    seen.hold!.release();
+    await going;
+    expect(card()).toMatchObject({ step: 'form', held: { code: 'CRISPY', joined: false } });
+  });
   it('in the app: nothing is held any more, and the page of that gym opens', async () => {
     gone('app');
     expect(await joinAgain()).toBe('CRISPY');
+    expect(mem.has(GYM_HELD_KEY)).toBe(false);
     expect(card()).toMatchObject({ held: null, joined: null, step: 'form', joiningAgain: false });
     expect(linkNow()).toBeNull();
   });
