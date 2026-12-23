@@ -303,10 +303,11 @@ class RoundParts(unittest.TestCase):
         late_on_old = run(4, "A", "2026-12-01T00:00:00Z")  # made last, but on older code
         read = lambda r: (REAL_JOBS, self.matrix, {})
         yes = lambda a, b: True
-        base, info, canary, _ = pg.newest_round([old_green, red, stopped, late_on_old], "D", yes, read)
-        self.assertEqual((base["id"], canary), (2, {"u444", "u401"}))
-        base, info, canary, _ = pg.newest_round([old_green], "D", yes, read)
-        self.assertEqual((base["id"], canary), (1, set()))
+        base, info, cut, notes = pg.newest_round([old_green, red, stopped, late_on_old], "D", yes, read)
+        self.assertEqual((base["id"], [r["id"] for r, _ in cut]), (2, [3]))
+        self.assertIn("u444 u401 must pass again", notes[0])
+        base, info, cut, _ = pg.newest_round([old_green], "D", yes, read)
+        self.assertEqual((base["id"], cut), (1, []))
         self.assertIsNotNone(info, "R-1099: a green round is read too")
         self.assertEqual(pg.newest_round([old_green, red], "D", lambda a, b: a != "B", read)[0]["id"], 1)
         bad = [dict(j, conclusion="failure") if j["name"] == "build" else j for j in REAL_JOBS]
@@ -1282,6 +1283,54 @@ class Verdict(Fakes):
         pg.lane_runs = lambda lane: [r] if r else []
         return self.judge()
 
+    # Review 23 Dec 2026, finding 5: a cancelled run shows its reds and proves nothing
+    def test_a_cancelled_newer_round_keeps_its_reds_and_proves_no_green(self):
+        self.all_green()
+        cut = {**self.round, "id": 90, "head_sha": "Q", "conclusion": "cancelled", "created_at": "2026-12-22T20:00:00Z"}
+        pg.lane_runs = lambda lane: [cut, self.round]
+        logs = {"9-uat-f": log_of("u942", reds="clip"), "2-gym-backup": log_of(self.PIECES["2-gym-backup"]
+                                                                              .replace("u1014", ""), reds="u1014"), "1-chain": None}
+        read = self.read_round
+
+        def reader(run):
+            jobs, matrix, old = read(run)
+            return (jobs, matrix, logs if run["id"] == 90 else old)
+
+        pg.round_reader = reader
+        v = self.judge()
+        self.assertIn("u1014 was red in run 90", v["fix"][0])
+        self.assertEqual((len(v["fix"]), v["runs"], [x["part"] for x in v["soft"]]), (1, ["u1014"], ["clip"]))
+        self.partial(5, "u1014", log_of("u1014"))
+        self.rows = [row("CLOUD", 90, "u1014")]
+        v = self.judge()
+        self.assertEqual((v["fix"], v["need"]), ([], []))
+        self.assertIn("round 90 was cancelled", " ".join(self.said))
+        logs["9-uat-f"] = log_of("u942 clip u439", end="Z [qa] SCAN FOUND crash: X\nZ [qa] status outside the u-parts: 1 (red u-parts: none)\n")
+        self.assertIn("run 90 () found crash", self.judge()["fix"][0])
+
+    def test_a_cancelled_partial_run_keeps_its_reds_and_proves_no_green(self):
+        self.all_green()
+        self.scope["parts"] = ["u942"]
+        self.partial(5, "u942,clip", log_of("u942", reds="clip"), c="cancelled")
+        v = self.judge()
+        self.assertEqual((v["runs"], v["fix"], [x["part"] for x in v["soft"]]), (["u942"], [], ["clip"]))
+        self.partial(6, "u942", log_of(reds="u942"), c="cancelled", at="2026-12-23T02:00:00Z")
+        self.partial(7, "u942", log_of("u942"), at="2026-12-23T03:00:00Z")
+        v = self.judge()
+        self.assertEqual((v["need"], len(v["fix"])), ([], 1), "red, then green: the row is owed")
+        self.assertIn("u942 was red in run 6", v["fix"][0])
+
+    def test_a_cancelled_journeys_run_keeps_its_red(self):
+        self.journeys.append({"id": 73, "head_sha": "S", "conclusion": "cancelled", "created_at": "2026-12-22T11:00:00Z"})
+        steps = []
+        pg.run_jobs = lambda rid: [{"name": "journeys", "conclusion": "cancelled", "steps": steps}]
+        j = lambda: pg.judge_journeys("S", self.rows, "2026-12-23")
+        self.assertEqual((j()["fix"], j()["need"]), ([], []), "stopped before any red: the older green run stands")
+        steps.append({"name": "Run the cross-role journeys", "conclusion": "failure"})
+        pg._CUT_RED.clear()
+        self.assertIn("names run 73", j()["fix"][0])
+        self.assertIn("run 73 is red", j()["need"][0])
+
     # the journeys
     def test_journeys(self):
         j = lambda: pg.judge_journeys("S", self.rows, "2026-12-23")
@@ -1613,6 +1662,29 @@ class IosVerdict(Fakes):
         self.assertEqual(self.check(), (0, ""))
         del self.ios[90]
         self.assertIn("ran in the piece of a crash", self.check()[1])
+
+    def test_a_cancelled_run_keeps_its_reds_and_proves_no_green(self):
+        """Review 23 Dec 2026, finding 5: a cancelled whole run, newer than the base; one group had no Mac yet."""
+        logs = {g: ios_log(ns) for g, ns in self.WHOLE.items()}
+        logs["join"], logs["gym"] = ios_log([], ["ios-r866"]), ios_log(self.WHOLE["gym"][:3], ["ios-r862-help"])
+        self.run_ios(90, None, logs, self.WHOLE, at="2026-12-22T20:00:00Z")
+        self.ios[90]["run"]["conclusion"] = "cancelled"
+        self.ios[90]["jobs"] = [j for j in self.ios[90]["jobs"] if j["name"] != "checks (plus)"]
+        rc, said = self.check()
+        self.assertIn("names run 90 and part ios-r866", said)
+        self.assertIn("`only` = ios-r866", said)
+        self.assertNotIn("a whole iPhone run", said, "the older whole run stands for the rest")
+        self.assertEqual(self.reds(), [("iphone", "iphone", "ios-r862-help", 90)])
+        self.trial(91, "ios-r866")
+        self.rows = [row("CLOUD", 90, "ios-r866")]
+        self.assertEqual(self.check(), (0, ""))
+        self.trial(92, "ios-r866", at="2026-12-23T02:00:00Z", red=["ios-r866"])
+        self.ios[92]["run"]["conclusion"] = "cancelled"
+        self.assertIn("names run 92 and part ios-r866", self.check()[1])
+        self.scope["ios"] = ["ios-r950"]
+        self.trial(93, "ios-r950")
+        self.ios[93]["run"]["conclusion"] = "cancelled"
+        self.assertIn("ios-r950 was touched", self.check()[1], "a green in a cancelled run proves nothing")
 
     def test_a_changed_file_asks_for_its_names_again(self):
         self.scope = {"ios_whole": [], "ios": ["ios-r950", "ios-r862-help"]}

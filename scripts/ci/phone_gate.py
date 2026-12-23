@@ -720,12 +720,11 @@ def report_red_parts(log, pieces, matrix, logs):
 
 def newest_round(runs, sha, anc, read):
     """(base round or None, (pieces, matrix, logs) / None when plain green / the error text when it could not be
-    read, the canary parts stopped rounds add, notes) for one phone lane. The base is the newest round (round_order)
-    on an ancestor of `sha` that ended green, red or timed out and whose plan and build jobs passed. Every cancelled
-    round newer than the base adds the canary parts (its red canary may have stopped it; critic 3). read(run) ->
-    (jobs, matrix, {shard: log})."""
+    read, [(round, (pieces, matrix, logs) or None)] of the cancelled rounds newer than the base, notes) for one phone
+    lane. The base is the newest round (round_order) on an ancestor of `sha` that ended green, red or timed out and
+    whose plan and build jobs passed. read(run) -> (jobs, matrix, {shard: log})."""
     import qa_shards
-    notes, canary = [], set()
+    notes, cut = [], []
     for r in sorted(runs, key=round_order, reverse=True):
         c = r.get("conclusion")
         if r.get("status") != "completed" or c not in ("success", "cancelled") + RED_END:
@@ -733,19 +732,18 @@ def newest_round(runs, sha, anc, read):
         try:
             if not anc(r.get("head_sha"), sha):
                 continue
-            if c == "cancelled":
-                canary |= set(qa_shards.CANARY.split())
-                notes.append(f"round {r.get('id')} was cancelled: {qa_shards.CANARY} must pass again")
-                continue
             jobs, matrix, logs = read(r)
         except Exception as e:  # noqa: BLE001 the newest round cannot be skipped unread: the gate blocks, naming it
-            return r, f"{type(e).__name__}: {e}", canary, notes
+            return r, f"{type(e).__name__}: {e}", cut, notes
         why, pieces = round_pieces(jobs, matrix, r)
-        if why:
+        if c == "cancelled":  # its red canary may have stopped it (critic 3)
+            cut.append((r, None if why else (pieces, matrix, logs)))
+            notes.append(f"round {r.get('id')} was cancelled: its reds count, and {qa_shards.CANARY} must pass again")
+        elif why:
             notes.append(f"round {r.get('id')}: {why}")
-            continue
-        return r, (pieces, matrix, logs), canary, notes
-    return None, None, canary, notes
+        else:
+            return r, (pieces, matrix, logs), cut, notes
+    return None, None, cut, notes
 
 
 _ROUNDS = {}
@@ -766,7 +764,7 @@ def round_reader(run):
 def _read_round(run):
     jobs = run_jobs(run["id"])
     plan = next((j for j in jobs if j.get("name") == "plan"), None)
-    matrix = matrix_from_plan_log(job_log(plan["id"])) if plan else None
+    matrix = matrix_from_plan_log(job_log_or_none(plan)) if plan else None
     logs = {}
     for j in jobs:
         m = PIECE.match(j.get("name") or "")
@@ -840,6 +838,11 @@ def part_state(p, log):
     return "finished" if any(w != "SKIPPED" for w in words) else "none"
 
 
+def reds_only(states):
+    """PURE. The states of a piece or a run that proves nothing: its reds stay, its greens do not count."""
+    return {p: "red" if s in ("red", "flaky") else "none" for p, s in states.items()}
+
+
 def read_piece(parts, log, concl="success", again=False):
     """PURE. (why the piece proves nothing or None, {part: state}, [(find type, text)]) of one phone's log: a piece of
     a round, or a job of a partial run. It proves something only when the runner reached its end by itself on its first
@@ -856,7 +859,7 @@ def read_piece(parts, log, concl="success", again=False):
            "something outside its parts failed" if outside != ["0"] and not finds else None)
     states = {p: part_state(p, log or "") for p in parts}
     if why:
-        states = {p: "red" if s in ("red", "flaky") else "none" for p, s in states.items()}
+        states = reds_only(states)
     if not why and concl == "failure" and not finds and set(states.values()) <= {"green", "flaky"}:
         why, states = "it failed with every part green", {p: "none" for p in parts}  # D3, 17 Dec 2026
     return why, states, finds
@@ -921,7 +924,7 @@ def fault_rows():
 
 
 def finished(run):
-    return run.get("status", "completed") == "completed" and run.get("conclusion") in ("success",) + RED_END
+    return run.get("status", "completed") == "completed" and run.get("conclusion") in ("success", "cancelled") + RED_END
 
 
 def runs_on(heads, kind):
@@ -934,7 +937,12 @@ def runs_on(heads, kind):
     return out
 
 
+CUT = "its run was cancelled"  # its reds count, its greens prove nothing
+
+
 def record(run, states, finds, why, again=False):
+    if run.get("conclusion") == "cancelled":
+        states, why = reds_only(states), CUT
     return {"run": run["id"], "url": run.get("html_url") or "", "sha": run.get("head_sha"), "why": why,
             "at": run.get("created_at") or "", "states": states, "finds": finds, "again": again}
 
@@ -1041,13 +1049,14 @@ def judge(sha, lane, strict, rows):
     reds that never block by themselves, "unread": the newest round, or its report job, must be read again first}."""
     _here()
     import flows_to_check as ftc
+    import qa_shards
     import release_scope as rs
     v = {"fix": [], "need": [], "runs": [], "soft": [], "unread": False}
     strict = rs.in_round(strict, own=True)
     heads, whole, recs, again, touched = paperwork_heads(sha), [], [], set(), set()
     here = [r for r in runs_on(heads, lane) if ", env " not in (r.get("display_title") or "")]
     rounds = {r["id"]: r for r in lane_runs(lane) + [r for r in here if run_kind(r.get("display_title")) == lane]}
-    base, info, canary, notes = newest_round(list(rounds.values()), sha, is_ancestor, round_reader)
+    base, info, cut, notes = newest_round(list(rounds.values()), sha, is_ancestor, round_reader)
     for n in notes[:6]:
         say(f"{lane}: passed over {n}")
     if isinstance(info, str):
@@ -1060,7 +1069,7 @@ def judge(sha, lane, strict, rows):
         sc = release_scope_of(base["head_sha"], sha)
         whole += sc["whole"]
         touched = rs.in_round({p.lower() for p in sc["parts"]})
-        again = canary | (named or set())
+        again = named or set()
         say(f"{lane}: newest finished round {base['id']} on {base['head_sha'][:12]} ({base.get('html_url')}); touched "
             f"since: {', '.join(sorted(touched, key=_part_order)) or 'none'}")
         rn = sc.get("runner")  # R-1069 D15 (owner, 17 Dec 2026): each check says how the test-runner edits count
@@ -1082,9 +1091,13 @@ def judge(sha, lane, strict, rows):
                          "knows, or the evidence did not reach it); start a new run, never 'Re-run failed jobs'")
     else:
         whole.append("no finished whole round on main covers this commit")
+    for r, info in cut:
+        got = round_records(r, info)[0] if info else []
+        recs += got
+        again |= set(qa_shards.CANARY.split()) | {p for x in got for p, s in x["states"].items() if s == "red"} & strict
     gone = rs.RETIRED_PARTS | {"uat", "none"}
     known = set(ftc.expected_order())
-    want = ({p for r in recs for p in r["states"]} | touched | again | strict) & known - gone
+    want = ({p for r in recs for p, s in r["states"].items() if s != "none" or r["why"] != CUT} | touched | again | strict) & known - gone
     for r in here:
         if partial_kind(r.get("display_title")) == lane:
             recs += partial_records(r)
@@ -1110,6 +1123,17 @@ def judge(sha, lane, strict, rows):
     return v
 
 
+_CUT_RED = {}
+
+
+def cut_red(run):
+    """A cancelled journeys run was already red: one of its jobs, or a step of it, had failed."""
+    if run["id"] not in _CUT_RED:
+        _CUT_RED[run["id"]] = any(x.get("conclusion") in RED_END for j in run_jobs(run["id"])
+                                  for x in [j, *(j.get("steps") or [])])
+    return _CUT_RED[run["id"]]
+
+
 def judge_journeys(sha, rows, today):
     """The newest finished journeys run on an ancestor (on main, or on a paperwork head) is green, and on the release
     when the changes reach a journey. Each red of the last 7 days, also when a later run is green, has its cause row."""
@@ -1118,7 +1142,8 @@ def judge_journeys(sha, rows, today):
     runs = {r["id"]: r for r in lane_runs("journeys") + [r for r in runs_on(heads, "journeys")
                                                          if journey_run(r.get("display_title"))]}
     done = [r for r in sorted(runs.values(), key=round_order, reverse=True)
-            if finished(r) and is_ancestor(r.get("head_sha"), sha)]
+            if finished(r) and is_ancestor(r.get("head_sha"), sha) and (
+                r["conclusion"] != "cancelled" or (r.get("created_at") or "") >= week_start(today) and cut_red(r))]
     for i, r in enumerate(done):
         if not plain_green(r) and (i == 0 or (r.get("created_at") or "") >= week_start(today)):
             why = cause_missing(rows, r["id"])
@@ -1254,13 +1279,16 @@ _IOS = {}
 def ios_records(run, whole):
     """(why the run says nothing, or None; one record for each of its group jobs). A whole run or a trial with no
     built app, or with a group that got no Mac, says nothing. A group of a whole run that ran again proves nothing; a
-    trial that ran again needs a row (as partial_records). A build that did not pass may have no log: never read."""
+    trial that ran again needs a row (as partial_records). A build that did not pass may have no log: never read. The
+    groups that a cancelled run had are read, whatever the others did."""
     key = (run["id"], int(run.get("run_attempt") or 1))
     if key not in _IOS:
         jobs = {j.get("name"): j for j in run_jobs(run["id"])}
         build = jobs.get("build") or {}
         groups = ios_groups_from_log(job_log(build["id"])) if build.get("conclusion") == "success" else None
-        lost = [g for g in groups or {} if (jobs.get(f"checks ({g})") or {}).get("conclusion")
+        if run.get("conclusion") == "cancelled":
+            groups = {g: ns for g, ns in (groups or {}).items() if f"checks ({g})" in jobs}
+        lost = [g for g in groups or {} if run.get("conclusion") != "cancelled" and (jobs.get(f"checks ({g})") or {}).get("conclusion")
                 not in ("success", "failure", "cancelled", "timed_out")]
         why = ("its build job did not pass" if groups is None else "its build job's log does not show the check groups"
                if not groups else f"group {lost[0]} did not run" if lost else None)
@@ -1297,7 +1325,7 @@ def judge_ios(sha, strict, rows):
     import flows_to_check as ftc
     import nightly
     v = {"fix": [], "need": [], "runs": [], "soft": []}
-    heads, recs, bases, scopes, main_whole = paperwork_heads(sha), [], {}, {}, None
+    heads, recs, bases, cut, scopes, main_whole = paperwork_heads(sha), [], {}, {}, {}, None
     here = runs_on(heads, "iphone")
     runs = sorted({r["id"]: r for r in main_runs("iphone") + here if finished(r)}.values(), key=round_order,
                   reverse=True)
@@ -1312,10 +1340,12 @@ def judge_ios(sha, strict, rows):
                 say(f"iPhone: run {r['id']}: the group with {', '.join(sorted(x['states'])[:6])} proves nothing: "
                     f"{x['why']}")
         recs.extend(got)
-        for p in {p for x in got for p in x["states"]}:
-            if p not in bases or round_order(r) > round_order(bases[p]):
-                bases[p] = r
-        return True
+        ended = r["conclusion"] != "cancelled"
+        into = bases if ended else cut
+        for p in {p for x in got for p, s in x["states"].items() if ended or s == "red"}:
+            if p not in into or round_order(r) > round_order(into[p]):
+                into[p] = r
+        return ended
 
     try:
         for title in (nightly.IOS_WHOLE_TITLE, *(f"iPhone trial only={n}" for n in nightly.IOS_NIGHT)):
@@ -1347,7 +1377,8 @@ def judge_ios(sha, strict, rows):
         base = bases.get(p)
         sc = scopes[base["id"]] if base else first
         touched = {p} if sc.get("ios_whole") or p in (sc.get("ios") or []) else set()
-        why = part_open(p, recs, base and base["id"], heads, strict, touched, set(), crashed)
+        again = {p} if p in strict and p in cut and (not base or round_order(cut[p]) > round_order(base)) else set()
+        why = part_open(p, recs, base and base["id"], heads, strict, touched, again, crashed)
         if why and (p in strict or p in touched or p in crashed):
             ask.setdefault(why, []).append(p)
         elif why:
