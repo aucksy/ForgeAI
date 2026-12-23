@@ -144,6 +144,6 @@ test('R-1231 HQ: the gym server is down: the System page cannot load, and the si
   await fixClock(page, NOW);
   await page.goto(`${HQ}/#system`);
   await see(page.getByRole('button', { name: 'Sign out of all devices' }));
-  await expect(page.locator('#main').getByRole('alert')).toBeVisible();
+  await see(page.locator('#main').getByRole('alert'));
   await shot(page, '5-server-down');
 });
