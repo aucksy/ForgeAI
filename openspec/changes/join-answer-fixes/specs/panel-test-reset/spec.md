@@ -85,7 +85,7 @@ A tap on a "Needs you" line SHALL open the one waiting person, or show the list 
 
 #### Scenario: another desk finished it
 - **WHEN** the request was finished a moment ago on another device
-- **THEN** no form opens, and a card says that the request was not found, with "Open Enquiries"
+- **THEN** no form opens, and a card says "This request is already finished.", with "Open Enquiries" for a join or a desk request, and "Open Members" for a pause, a renewal or a check-in number
 
 #### Scenario: no internet on a line
 - **WHEN** the panel is offline

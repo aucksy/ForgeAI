@@ -254,6 +254,20 @@ export function RequestLander({ request, onJoin, onDesk }: { request?: string; o
         </Row>
       </>
     );
+  } else if (asked.row && readOk && !offline) {
+    // A line of "Needs you" showed this row a moment ago, and the fresh lists no longer have it: somebody answered it.
+    // A pause, a renewal or a check-in number belongs to a member, so its next step is Members.
+    body = (
+      <>
+        <p style={{ ...line, fontWeight: 700 }}>{t(W.done)}</p>
+        <Row gap={space.sm}>
+          <Button data-testid="request-card-go" onClick={() => leave(inLists.current ? '/members' : '/enquiries')}>
+            {t(inLists.current ? W.openMembers : W.openEnquiries)}
+          </Button>
+          {close}
+        </Row>
+      </>
+    );
   } else {
     body = (
       <>

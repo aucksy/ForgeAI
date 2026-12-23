@@ -187,7 +187,7 @@ Hinglish twins: NOT_TEST_PERSON "{name} aapke test numbers mein se koi number us
 - several -> `landOn` and `ringRow` on that section;
 - shop orders, questions, messages -> their page, as now.
 
-`AskedRequest` gets an optional `row: {kind, id}`. Pure `findRow(row, facts)` in logic/openRequest.ts returns `open`, or `none` when it no longer waits. The existing "could not find this request" card then shows, with its next step.
+`AskedRequest` gets an optional `row: {kind, id}`. Pure `findRow(row, facts)` in logic/openRequest.ts returns `open`, or `none` when it no longer waits. The card then says "This request is already finished." with "Open Enquiries" (a join or a desk request) or "Open Members" (a pause, a renewal, a check-in number). Picture review, 23 Dec: "Look for the person in Enquiries" was a false step for a member.
 
 What opens:
 
