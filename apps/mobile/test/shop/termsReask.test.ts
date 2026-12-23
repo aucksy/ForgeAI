@@ -28,23 +28,34 @@ const NOW = Date.UTC(2026, 11, 2);
 
 const EN = 'docs/legal/privacy.body.html';
 const HI = 'docs/legal/privacy-hi.body.html';
-/** F378: a notice that asks nobody to tick again. Only for data that stays on the member's own device. */
-interface NoTick {
-  notice: string;
-  tick: string;
-  why: string;
-  en: string;
-  hi: string;
-}
-const NO_TICK_NEEDED = (JSON.parse(repo('docs/legal/no-tick-needed.json')) as { notices: NoTick[] }).notices;
+/** F378: the notices that ask nobody to tick again. Only for data that stays on the member's own device. */
+const NO_TICK_NEEDED = repo('docs/legal/no-tick-needed.json');
+const NO_TICK_FIELDS = ['notice', 'tick', 'why', 'en', 'hi'];
 /** The sha256 of a notice's words, the same on every computer (line ends and the empty end do not count). */
 const fingerprint = (p: string) => createHash('sha256').update(repo(p).replace(/\r\n/g, '\n').trimEnd(), 'utf8').digest('hex');
-/** Null = the tick version belongs to this notice, else what is wrong. The same rule as tick_pair in scripts/legal_pages.py. */
-const tickProblem = (notice: string, tick: string, en: string, hi: string, list: NoTick[]): string | null => {
+/** The entries of the list file; null = no file or a broken one. */
+const noTickEntries = (list: string | null): Record<string, unknown>[] | null => {
+  try {
+    const rows = (JSON.parse(list ?? '') as { notices?: unknown }).notices;
+    return Array.isArray(rows) ? (rows as Record<string, unknown>[]) : null;
+  } catch {
+    // quiet: a file that does not read is a problem line below, never "allowed".
+    return null;
+  }
+};
+/**
+ * Null = the tick version belongs to this notice, else what is wrong. The same rule as tick_problem in
+ * scripts/legal_pages.py: both run test/fixtures/no-tick-cases.json.
+ */
+const tickProblem = (notice: string, tick: string, en: string, hi: string, list: string | null): string | null => {
+  const rows = noTickEntries(list);
+  if (!rows) return 'docs/legal/no-tick-needed.json cannot be read';
+  if (rows.some((r) => NO_TICK_FIELDS.some((k) => typeof r?.[k] !== 'string' || (r[k] as string).trim() === '')))
+    return 'an entry of docs/legal/no-tick-needed.json has a missing field';
   if (notice === tick) return null;
-  const e = list.find((x) => x.notice === notice);
+  const e = rows.find((r) => r.notice === notice);
   if (!e) return `the notice of ${notice} needs a new tick, or an entry in docs/legal/no-tick-needed.json`;
-  if (e.tick !== tick) return `the entry of ${notice} keeps the tick of ${e.tick}, but the app says ${tick}`;
+  if (e.tick !== tick) return `the entry of ${notice} keeps the tick of ${String(e.tick)}, but the app says ${tick}`;
   if (e.en !== en || e.hi !== hi) return `the notice of ${notice} has other words than its entry: read them again`;
   return null;
 };
@@ -75,17 +86,17 @@ describe('R-630 3d: the tick version is the notice date', () => {
   });
 
   it('F378: a notice that needs no new tick is named with its exact date and its exact words', () => {
-    const [step] = NO_TICK_NEEDED;
-    const ok = [step!.notice, step!.tick, step!.en, step!.hi] as const;
-    expect(NO_TICK_NEEDED).toHaveLength(1);
-    expect(step!.why.length).toBeGreaterThan(20);
-    expect(tickProblem(...ok, NO_TICK_NEEDED)).toBeNull();
-    // A new date with no entry, the same date with other words (English or Hindi), and another tick version: all red.
-    expect(tickProblem('2026-12-28', step!.tick, step!.en, step!.hi, NO_TICK_NEEDED)).toContain('2026-12-28');
-    expect(tickProblem(step!.notice, step!.tick, 'other words', step!.hi, NO_TICK_NEEDED)).toContain('other words');
-    expect(tickProblem(step!.notice, step!.tick, step!.en, 'other words', NO_TICK_NEEDED)).toContain('other words');
-    expect(tickProblem(step!.notice, '2026-12-22', step!.en, step!.hi, NO_TICK_NEEDED)).toContain('2026-12-22');
-    expect(tickProblem(...ok, [])).toContain(step!.notice);
+    const { cases } = JSON.parse(repo('apps/mobile/test/fixtures/no-tick-cases.json')) as {
+      cases: { name: string; notice: string; tick: string; en: string; hi: string; list: string | null; says: string | null }[];
+    };
+    expect(cases.length).toBeGreaterThan(10);
+    for (const c of cases) {
+      const said = tickProblem(c.notice, c.tick, c.en, c.hi, c.list);
+      if (c.says === null) expect(said, c.name).toBeNull();
+      else expect(said ?? 'no problem', c.name).toContain(c.says);
+    }
+    // One entry today; another one is a decision, not a habit.
+    expect(noTickEntries(NO_TICK_NEEDED)).toHaveLength(1);
     // Both notices promise it: the steps are not saved and not sent.
     expect(repo(EN)).toContain('MettleUp does not save or send your steps.');
     expect(repo(HI)).toContain('MettleUp आपके कदम न सेव करता है, न कहीं भेजता है।');
