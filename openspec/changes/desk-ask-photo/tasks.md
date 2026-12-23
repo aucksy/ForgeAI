@@ -65,7 +65,7 @@ His yes to the Preview build gets its own line here, in his words, with date and
     'profile-photo' note is never taken as 'desk-photo', and the other way round.
   - `src/cloud/account.ts` `signOutAccount`: first line `clearDeskPhoto()`, its error is only logged. `src/backup/backupCoverage.ts`:
     `'mettleup.deskPhotoShown': 'for which desk request the photo page was shown'` (not backed up).
-- [ ] C4 `src/shop/DeskPhotoScreen.tsx`, route `src/app/desk-photo.tsx` (proof: flow D1): states S1 to S17, the `from` table and its clean-up
+- [x] C4 `src/shop/DeskPhotoScreen.tsx`, route `src/app/desk-photo.tsx` (proof: flow D1): states S1 to S17, the `from` table and its clean-up
   effect (design.md). Use `Screen`, `Card`, `PrimaryButton`, `GhostButton`, `TextLink`. Wait 260 ms before the camera opens,
   as `edit-profile.tsx` does. Test ids: `desk-photo-screen`, `-take`, `-gallery`, `-skip`, `-preview`, `-use`, `-again`, `-try-again`,
   `-without`, `-done`, `-remove`, `-note`.

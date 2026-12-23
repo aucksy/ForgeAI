@@ -164,7 +164,7 @@ Safe to run twice. The undo is written in the head. Every helper and trigger fun
 | S13 | `DECLINED` | The page closes; the page below shows its closed card | - |
 | S15 | `TOO_MANY`, `NO_PHOTO`, `NO_REQUEST`, `GYM_CLOSED`, `NO_GYM`, `BAD_PHOTO` | "We cannot add a photo to your request now. Please ask the front desk." | "Done" |
 | S16 | "Change photo" | S1 with the small line "Your photo is with your request." (no picture) | "Take a photo", "Choose from gallery", "Remove my photo", Back |
-| S17 | Remove | Question: "Remove your photo? The front desk will not see it any more. Your request stays with them." After: "Your photo is removed. Your request is still with the desk." Failed: "We could not remove your photo. Please try again." `JOINED`: S12 | "Remove photo", "Keep photo"; then "Done", or "Try again" |
+| S17 | Remove | Question: "Remove your photo? The front desk will not see it any more. Your request stays with them." While it runs, the button says "Removing…" (off). After: "Your photo is removed. Your request is still with the desk." Failed: "We could not remove your photo. Please try again." `JOINED`: S12 | "Remove photo", "Keep photo"; then "Done", or "Try again" |
 
 Gym tab waiting card, under its line and above "Refresh", only for adults: `photo: false` -> "Add a photo of your face, so the desk
 knows it is you." with the link "Add your photo"; `photo: true` -> "Your photo is with your request." with "Change photo"; no `photo`

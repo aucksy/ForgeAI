@@ -47,6 +47,7 @@ screens:
   - {route: "apps/mobile/src/app/calendar.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/connect-gym.tsx", scrolls: false}
   - {route: "apps/mobile/src/app/credits.tsx", scrolls: true}
+  - {route: "apps/mobile/src/app/desk-photo.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/edit-profile.tsx", scrolls: true}
   - {route: "apps/mobile/src/app/exercise/[id].tsx", scrolls: true}
   - {route: "apps/mobile/src/app/exercises.tsx", scrolls: true}

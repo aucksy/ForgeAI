@@ -88,6 +88,7 @@
         "apps/mobile/src/app/verify-gym.tsx",
         "apps/mobile/src/app/connect-gym.tsx",
         "apps/mobile/src/app/find-gym.tsx",
+        "apps/mobile/src/app/desk-photo.tsx",
         "apps/mobile/src/app/settings/gym.tsx",
         "apps/mobile/src/app/terms-changed.tsx",
         "apps/mobile/src/app/qa-signin.tsx",
