@@ -116,6 +116,14 @@ The form of a request with a verified number SHALL start at the first step that 
 - **WHEN** the person added a photo on the join page and the form starts after the name step
 - **THEN** the photo is saved with the member as before
 
+#### Scenario: The plan fails once, the photo stays (F593)
+- **WHEN** the desk saves a new person with a photo and a plan, the person is saved and the plan is not, and the desk presses the button again
+- **THEN** the plan and the photo are both saved, there is one member, and a photo that could not be saved is told on the form
+
+#### Scenario: Somebody who was on the list keeps their own photo
+- **WHEN** the desk chose "Same person", so the form made no new member
+- **THEN** the photo of that member does not change
+
 ### Requirement: A slow phone still opens the form
 For a request to join or to be added, the panel SHALL wait up to 8 seconds for fresh records before it shows only the row. For every other request it SHALL wait 3 seconds, as before. (Slice 1b)
 

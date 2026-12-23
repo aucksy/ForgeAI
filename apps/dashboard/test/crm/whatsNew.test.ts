@@ -156,6 +156,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
     expect(ADMIN_NEWS_PENDING.map((e) => e.id)).toEqual([
       // R-1190: the invite button on every page; waits for the panel deploy that ships it.
       'pending-invite-button',
+      // R-1191: the X on a news line on Today; waits only for its own panel deploy.
+      'pending-news-line-close',
       // R-1189: the first step of a request's form, and the tap on an alert; waits only for its own panel deploy.
       'pending-desk-side',
       // R-1180: "Needs you" opens the person, and the join alert; waits for 0175 and the panel deploy right after it.

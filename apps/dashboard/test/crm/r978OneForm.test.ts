@@ -421,6 +421,10 @@ describe('R-978 ask A: one journey, by hand or from a notification', () => {
     const failed = await saveMemberJourney(flaky, { person: draft(), linked: null, sale }).catch((e: unknown) => e);
     expect(failed).toBeInstanceOf(JourneyPlanError);
     const kept = (failed as JourneyPlanError).member;
+    // F593: the form keeps the photo of a member it made, for the press that sells the plan.
+    expect((failed as JourneyPlanError).created).toBe(true);
+    const known = await saveMemberJourney(flaky, { person: draft(), linked: kept, sale }).catch((e: unknown) => e);
+    expect((known as JourneyPlanError).created).toBe(false);
     const again = await saveMemberJourney(db, { person: draft(), linked: kept, sale });
     const snap = await db.load();
     expect(again.created).toBe(false);

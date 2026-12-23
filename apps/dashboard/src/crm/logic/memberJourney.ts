@@ -66,11 +66,14 @@ export interface JourneyResult {
 export class JourneyPlanError extends Error {
   readonly member: Member;
   readonly reason: unknown;
-  constructor(member: Member, reason: unknown) {
+  /** F593: this press made the member. Their photo is not saved yet: the press that sells the plan saves it. */
+  readonly created: boolean;
+  constructor(member: Member, reason: unknown, created = false) {
     super(reason instanceof Error ? reason.message : 'The plan was not saved.');
     this.name = 'JourneyPlanError';
     this.member = member;
     this.reason = reason;
+    this.created = created;
   }
 }
 
@@ -95,7 +98,7 @@ export async function saveMemberJourney(deps: JourneyDeps, input: JourneyInput):
     const sold = await deps.sellMembership({ ...input.sale, memberId: member.id });
     return { member, created, sold };
   } catch (e) {
-    throw new JourneyPlanError(member, e);
+    throw new JourneyPlanError(member, e, created);
   }
 }
 

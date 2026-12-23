@@ -22,7 +22,8 @@ export const ALL_HELP_ARTICLES = [
       'Today is the first page of the admin app. It shows what needs doing now. ' +
       'At the top, "Quick actions" holds your most-used buttons. Tap "Change buttons" to pick them. ' +
       '"Requests from the app" lists members who asked to pause or renew their plan. Tap Approve or Decline. Approving a renewal adds the fee to what they owe; they pay at the desk. ' +
-      'Cards below show "Money to collect", "Losing the habit", plans ending soon, "Birthdays today" and "Enquiries to call". Tap "See all" on a card for the full list. ' +
+      'Cards below show "Money to collect", "Losing the habit", plans ending soon, "Birthdays today" and "Enquiries to call". Tap "See all" for the full list. ' +
+      'Under "Latest from your members", tap the X to remove a news line. ' +
       '"Last week at your gym" can be sent to yourself or a partner with "Share on WhatsApp".',
     screens: ['apps/dashboard/src/crm/ui/screens/Today.tsx'],
   },

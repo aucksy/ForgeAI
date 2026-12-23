@@ -969,6 +969,15 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     ],
   },
   {
+    // R-1191 (F588, news-line-close): moves to ADMIN_NEWS at the first admin panel deploy with the X. Words: member-words.
+    id: 'pending-news-line-close',
+    lines: [
+      {
+        text: 'You can now remove a news line from “Latest from your members” on the Today page: tap the X on that line.',
+      },
+    ],
+  },
+  {
     // R-1189 (F582 and F583; owner, 23 Dec 2026: "did not really take me to the desired place, but just on the today
     // section"): moves to ADMIN_NEWS at its own admin panel deploy; it waits for nothing else. Words: member-words.
     id: 'pending-desk-side',

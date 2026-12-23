@@ -140,6 +140,33 @@ export function undoRemoved(inbox: AlertInbox, id: string): AlertInbox {
   return recount({ ...inbox, open, history: inbox.history.filter((x) => x.id !== id) });
 }
 
+/** An X (`removed`) or its Undo made here. `savedAt`: when the server had it (the same counter as the reads), else null. */
+export interface HereChange {
+  removed: boolean;
+  savedAt: number | null;
+}
+
+/**
+ * F588: a list that the server read BEFORE it had an X (or its Undo) must not take that X back on the screen. `startedAt`:
+ * when that read began, on the same counter. PURE.
+ */
+export function keepHere(inbox: AlertInbox, here: ReadonlyMap<string, HereChange>, startedAt: number, at: number): AlertInbox {
+  let out = inbox;
+  for (const [id, c] of here) {
+    if (c.savedAt !== null && c.savedAt < startedAt) continue;
+    out = c.removed ? markRemoved(out, id, at) : undoRemoved(out, id);
+  }
+  return out;
+}
+
+/**
+ * F588: the lines of Today that have an X: news only. A request stays until it is done. Today's fees line stays too: its
+ * X would also take the live "Due amount reminders" card out of the bell, and that card has no X there. PURE.
+ */
+export function canRemoveOnToday(a: Pick<InboxAlert, 'needs' | 'kind'>): boolean {
+  return a.needs === 'info' && a.kind !== 'fee_due';
+}
+
 /**
  * What the open panel shows (R-604: "nothing leaves the open panel while it is open"). `frozen`: the main list as it
  * was when the panel opened. Every card stays where it was; one that is done meanwhile (on this phone or another) gets

@@ -1,0 +1,88 @@
+{
+  "id": "R-1191",
+  "title": "A news line under \"Latest from your members\" on Today can be removed (F588); the photo of a new member stays when the plan fails once (F593)",
+  "lane": "standard",
+  "family": "NO-WAY-TO-CLOSE: a line that only tells news has no way to be put away",
+  "findings": [
+    "F588",
+    "F593",
+    "openspec/changes/news-line-close",
+    "openspec/changes/desk-side-of-joining"
+  ],
+  "approved_by": "\"And there was no way to remove it.\" (owner, 23 Dec 2026, 22:39 IST); ranked P2 by the main manager",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "file_boundary": [
+    "apps/dashboard/src/crm/ui/NeedsYou.tsx",
+    "apps/dashboard/src/crm/ui/BellInbox.tsx",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/test/crm/alertInbox.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/dashboard/e2e/bell-inbox-uat.spec.mjs",
+    "docs/changes/R-1191.json",
+    "docs/system-map/features.json",
+    "openspec/changes/news-line-close",
+    "apps/dashboard/src/crm/logic/alertInbox.ts",
+    "apps/dashboard/src/crm/logic/memberJourney.ts",
+    "apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx",
+    "apps/dashboard/test/crm/r978OneForm.test.ts",
+    "apps/dashboard/e2e/r1189-desk-side.spec.mjs",
+    "deploy/hq/english.js",
+    "deploy/panel/helpArticles.js",
+    "openspec/changes/desk-side-of-joining"
+  ],
+  "screens": [
+    "Gym panel > Today > Latest from your members",
+    "Gym panel > Add member > Check and save"
+  ],
+  "neighbour_screens": [
+    "Gym panel > the bell",
+    "Gym panel > Member messages"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "the gym panel only (a web page); no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/news-line-close/proposal.md; the same family was looked at: requests (must stay) and \"Joined online\" trials (own actions)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/news-line-close/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/news-line-close/review.md (goldfish-critic, 24 Dec 2026: 3 A, 7 B, 4 C)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/dashboard/test/crm/alertInbox.test.ts (F588) and two tests in e2e/bell-inbox-uat.spec.mjs: on the old code there is no X on Today ([data-testid=latest-alert-remove] has count 0), so they are red there; F593: r978OneForm.test.ts (JourneyPlanError.created does not exist on the old code) and \"F593\" in r1189-desk-side.spec.mjs (old code: 0 photos saved)"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": [],
+  "commits": []
+}

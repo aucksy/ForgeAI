@@ -18,6 +18,7 @@ import {
   JOIN_JPEG,
   NOW,
   OWNER,
+  Refusal,
   SIGN_IN_CODE,
   TODAY,
   addDeskPerson,
@@ -221,6 +222,45 @@ test.describe('the form opens at the step that needs the desk', () => {
     expect(server.rows('payment').filter((p) => p.memberId === neha.id).map((p) => p.amountP)).toEqual([150000]);
     await expect.poll(() => photos.length, { timeout: 15_000 }).toBe(1);
     expect(photos[0]).toMatchObject({ p_member: neha.id, p_jpeg: JOIN_JPEG });
+  });
+
+  // F593 (24 Dec 2026): the person is saved, the plan is refused, the desk presses again. The photo was lost without a word.
+  test('F593 phone, owner: the plan fails once; the second press saves the plan and also the photo', async ({ page }) => {
+    await payServer(page);
+    const { server, box, t } = await gym(page);
+    const photos = keepPhotos(server, 'join-neha');
+    asksToJoin(server, box, { n: 1, id: 'join-neha', name: 'Neha Singh', phone: '+919000077005', at: t - 20 * MIN });
+    await ready(page, server, { size: 'phone', n: 1 });
+    await seeRequest(page, 1);
+    const form = sheet(page, 'Membership request');
+    await requestOpensAt(form, 'payment');
+    await form.getByLabel('Received now').fill('1500');
+    await form.getByTestId('tile-sale-paid-by-cash').click();
+    await formNext(form);
+    await see(form.getByTestId('r978-step-body-check'));
+
+    const base = server.answer.bind(server);
+    server.answer = (fn, args) => {
+      if (fn === 'crm_push' && args.p_records.some((r) => r.k === 'membership')) throw new Refusal('TRY_AGAIN');
+      return base(fn, args);
+    };
+    await form.getByTestId('member-form-save').click();
+    await expect(form.getByRole('alert').filter({ hasText: 'Neha Singh is saved, but the plan was not.' })).toHaveCount(1, { timeout: 20_000 });
+    expect(photos).toHaveLength(0);
+    await shot(page, 'phone-owner-plan-failed-once');
+
+    server.answer = base;
+    await formStep(form, 'payment');
+    await form.getByLabel('Received now').fill('1500');
+    await form.getByTestId('tile-sale-paid-by-cash').click();
+    await formNext(form);
+    await form.getByTestId('member-form-save').click();
+    await see(page.getByTestId('r995-saved'), { timeout: 15_000 });
+    const people = server.rows('member').filter((m) => m.fullName === 'Neha Singh');
+    expect(people).toHaveLength(1);
+    expect(server.rows('membership').filter((m) => m.memberId === people[0].id)).toHaveLength(1);
+    await expect.poll(() => photos.length, { timeout: 15_000 }).toBe(1);
+    expect(photos[0]).toMatchObject({ p_member: people[0].id, p_jpeg: JOIN_JPEG });
   });
 
   test('R-1189 phone, owner: no name opens at the name; a number of somebody on the list opens at the number', async ({ page }) => {

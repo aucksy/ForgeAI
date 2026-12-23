@@ -171,6 +171,9 @@ export function MemberFormSheet({
   // (saved by saveMemberPhoto after the member is). Read once, as JoinPhoto.tsx does; used only while the form has
   // no photo and the desk has not taken or removed one, so a late answer never replaces the desk's own photo.
   const photoTouched = useRef(false);
+  // F593 (24 Dec 2026): the member this form made in a press whose plan then failed. The next press sells to them, so it
+  // makes nobody new, and the photo was lost without a word. A member who was on the list before keeps their own photo.
+  const madeHere = useRef<string | null>(null);
   const hasPhoto = useRef(false);
   hasPhoto.current = photo !== null;
   useEffect(() => {
@@ -359,7 +362,7 @@ export function MemberFormSheet({
         );
       }
       setSavedMember(done.member);
-      if (done.created && photo && photoKey) {
+      if ((done.created || madeHere.current === done.member.id) && photo && photoKey) {
         try {
           await saveMemberPhoto(photoKey, done.member.id, photo.blob);
         } catch (e) {
@@ -381,6 +384,7 @@ export function MemberFormSheet({
       if (e instanceof JourneyPlanError) {
         // R-978: the person stays saved; the button sells to them on the next press (never a second member).
         console.warn('[ForgeErr] one member form: the member saved but the plan did not', e.reason);
+        if (e.created) madeHere.current = e.member.id;
         setSavedMember(e.member);
         setStep('plan');
         setFormError(t(ONE_FORM_WORDS.planNotSaved, { name: e.member.fullName }) + (e.message ? ` ${e.message}` : ''));
