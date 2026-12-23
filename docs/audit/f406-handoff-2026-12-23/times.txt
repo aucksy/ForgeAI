@@ -1,0 +1,53 @@
+runs 4456
+land CI green n 232 median 15.7 max 165.1
+land CI results {'success': 235, 'failure': 56}
+2026-12-17 16 [('land/flaky-fence', 1422), ('land/system-map', 9138), ('land/phones-proof', 207), ('land/fix-list-records', 276), ('land/r1067-journeys-test', 111), ('land/preview-rule-config', 166), ('land/r1067-archive', 1439), ('land/f408-firebase-config', 118), ('land/preview-phone-builds', 882), ('land/faster-check', 719), ('land/wait-guard', 470), ('land/c7a-paperwork', 61), ('land/release-gate-per-test', 82), ('land/gym-card-offline-line', 223), ('land/r1081-iphone-testflight', 526), ('land/c6-fixlist-kinds', 176)]
+2026-12-18 14 [('land/c9-store-truth', 67), ('land/wait-guard-archive', 254), ('land/store-truth-api-archive', 88), ('land/c7b-robot-starts', 47), ('land/r1050-archive', 26), ('land/r1066-testlab-notested', 10), ('land/tf129-popup-cover', 275), ('land/r1066-archive', 12), ('land/r1075-protected-flow', 11), ('land/landing-train', 43), ('land/f406-phone-scope-tools', 24), ('land/cwg-short-pieces', 25), ('land/c11-rearm-fix', 11), ('land/c12a-a5', 1559)]
+2026-12-19 4 [('land/prepush-help-skip', 15), ('land/idroid-ipa', 10), ('land/r1099-behind-main', 45), ('land/r929-trial2', 10)]
+2026-12-20 22 [('land/r1099-land-on', 11), ('land/tf170-tryout-test', 17), ('land/r791-start-home', 43), ('land/c12a-rest', 11), ('land/r1099-no-large-text', 569), ('land/c12a-ios-alone', 43), ('land/c12a-r2', 49), ('land/r1099-affected-split', 203), ('land/r1099-words-not-comments', 22), ('land/r1099-12a-journeys-only', 186), ('land/r1099-bash-script-file', 11), ('land/r1099-r637-fix', 18), ('land/r1099-ios-night-fix', 11), ('land/lint-files-short-path', 45), ('land/f443-photo-check', 24), ('land/previous-not-last', 332), ('land/split-named-parts', 133), ('land/tryout-not-reached', 10), ('land/tf121-kept-card', 1186), ('land/stale-words-agree', 181), ('land/previous-family', 155), ('land/words-guard-order', 192)]
+2026-12-21 13 [('land/preview-parts-check', 29), ('land/soften-depth', 176), ('land/r637-subsee', 433), ('land/tf191-r917', 392), ('land/tf192-mock-clash', 398), ('land/r1082-panel', 201), ('land/faultlog-merge', 57), ('land/tf191-qr-prompt', 91), ('land/tf-batch-21dec', 181), ('land/f463-backup-in-time', 42), ('land/join-pay-off', 91), ('land/f395-start-fresh-back', 106), ('land/first-day-w1-panel', 362)]
+2026-12-22 9 [('land/f463-fail-fast', 11), ('land/f463-robot-gyms', 558), ('land/release-0.86.0', 28), ('land/first-day-w1-news', 468), ('land/r1124-see-request', 498), ('land/release-0.86.0b', 11), ('land/release-0.86.0c', 10), ('land/first-day-android-switch', 24), ('land/f470-two-cards', 967)]
+2026-12-23 9 [('land/first-day-iphone-switch', 10), ('land/after-086', 163), ('land/f463-backup-warning', 11), ('land/framework-final', 59), ('land/f463-own-limit', 18), ('land/f467-robot-gyms', 22), ('land/frc', 221), ('land/watch-test-place', 27), ('land/after-frc', 27)]
+first CI start to last green CI, median 82
+50126127629 iPhone trial only=ios-r1014 [land 05710092669a] jobs 3 machine-min 78 longest job 48 wall 89 attempt 1
+50126119201 Device QA (owner phone, api 34) [land 05710092669a] jobs 13 machine-min 1277 longest job 164 wall 396 attempt 2
+50126116294 Device QA (Android emulator) [land 05710092669a] jobs 13 machine-min 1274 longest job 159 wall 351 attempt 2
+50036727912 Device QA (owner phone, api 34) [land 129ae47f0837] jobs 13 machine-min 1329 longest job 166 wall 729 attempt 3
+50036724269 Device QA (Android emulator) [land 129ae47f0837] jobs 13 machine-min 1249 longest job 150 wall 637 attempt 2
+50012009862 iPhone trial only=ios-full-workout,ios-rest-alert,ios-share- jobs 5 machine-min 102 longest job 37 wall 617 attempt 4
+50012005385 Device QA (owner phone, api 34) [land c8ea848635e1] jobs 13 machine-min 1271 longest job 157 wall 341 attempt 1
+50012002281 Device QA (Android emulator) [land c8ea848635e1] jobs 13 machine-min 1234 longest job 153 wall 508 attempt 2
+49940423977 Device QA (owner phone, api 34) [land 0d7300de3f97] jobs 13 machine-min 1307 longest job 164 wall 203 attempt 1
+50537273587 Device QA (Android emulator) [land 9c776bc4155b] jobs 14 machine-min 1237 longest job 150 wall 160 attempt 1
+50521924333 iPhone trial only=ios-r1014 [land 2fa30b1f0d2f] jobs 4 machine-min 69 longest job 42 wall 130 attempt 1
+50521922802 iPhone trial only=ios-r950 [land 2fa30b1f0d2f] jobs 4 machine-min 61 longest job 36 wall 118 attempt 1
+50521919330 Device QA (owner phone, api 34) [land 2fa30b1f0d2f] jobs 14 machine-min 1278 longest job 165 wall 197 attempt 1
+50521917394 Device QA (Android emulator) [land 2fa30b1f0d2f] jobs 14 machine-min 1255 longest job 153 wall 177 attempt 1
+50493838172 Device QA (Android emulator) [land 75d7ec22f903] jobs 14 machine-min 1242 longest job 153 wall 185 attempt 1
+50461916241 Device QA (Android emulator) [land 09380f3d0bf8] jobs 14 machine-min 1219 longest job 150 wall 309 attempt 2
+50658320934 Device QA (owner phone, api 34) [land f70c296eb587] jobs 14 machine-min 1284 longest job 165 wall 317 attempt 1
+50658319292 Device QA (Android emulator) [land f70c296eb587] jobs 14 machine-min 1250 longest job 150 wall 230 attempt 1
+50655110326 iPhone trial only=ios-r1014 [land 76ffc340f2d4] jobs 4 machine-min 75 longest job 48 wall 347 attempt 1
+50648660915 Device QA (Android emulator) [land 6a6fb8cb350b] jobs 15 machine-min 1240 longest job 145 wall 169 attempt 1
+50621669027 iPhone trial only=ios-full-workout,ios-rest-alert,ios-gate-q jobs 6 machine-min 130 longest job 47 wall 188 attempt 1
+50621667486 Device QA (owner phone, api 34) [land 877e2185b3d1] jobs 14 machine-min 1293 longest job 165 wall 324 attempt 1
+50621666005 Device QA (Android emulator) [land 877e2185b3d1] jobs 14 machine-min 1249 longest job 162 wall 273 attempt 1
+50589016455 Device QA (owner phone, api 34) [land 64a7d7b168c2] jobs 14 machine-min 1288 longest job 163 wall 320 attempt 2
+50563340676 Device QA (Android emulator) [land 8c785886679d] jobs 14 machine-min 1226 longest job 148 wall 166 attempt 1
+50858048304 iPhone trial only=ios-r1014 [land 0928d1b5ad49] jobs 4 machine-min 71 longest job 42 wall 72 attempt 1
+50858043976 iPhone trial only=ios-gate-qr,ios-share-r858,ios-r783-cards, jobs 4 machine-min 64 longest job 63 wall 66 attempt 1
+50858038625 Device QA (owner phone, api 34) [land 0928d1b5ad49] jobs 14 machine-min 1275 longest job 156 wall 173 attempt 1
+50825139856 iPhone trial only=ios-r917 [land 51869b7fe193] jobs 4 machine-min 78 longest job 45 wall 78 attempt 1
+50805797995 iPhone trial only=ios-gate-qr,ios-share-r858,ios-r862-help [ jobs 4 machine-min 63 longest job 61 wall 100 attempt 1
+51155933683 Device QA (owner phone, api 34) [land 003c217e0043] jobs 14 machine-min 1317 longest job 172 wall 180 attempt 1
+51155929058 Device QA (Android emulator) [land 003c217e0043] jobs 14 machine-min 1246 longest job 163 wall 170 attempt 1
+51265576337 Cross-role journeys (owner phone, api 34) [land 62880d90ea9d jobs 2 machine-min 45 longest job 45 wall 45 attempt 1
+51265571326 iPhone trial only=ios-r1014 [land 62880d90ea9d] jobs 4 machine-min 48 longest job 47 wall 77 attempt 1
+51265567925 iPhone trial only=ios-r950 [land 62880d90ea9d] jobs 4 machine-min 50 longest job 49 wall 106 attempt 1
+51265564125 iPhone trial only=ios-full-workout,ios-rest-alert,ios-gate-q jobs 8 machine-min 368 longest job 134 wall 202 attempt 2
+51265558011 Device QA (Android emulator) [land 62880d90ea9d] jobs 14 machine-min 1273 longest job 163 wall 169 attempt 1
+51241925815 Device QA (Android emulator) [land cb936429563b] jobs 14 machine-min 1264 longest job 157 wall 172 attempt 1
+51226567430 iPhone trial only=ios-r1014 [land 85ddf47c5656] jobs 4 machine-min 73 longest job 44 wall 116 attempt 1
+51226564432 iPhone trial only=ios-r950 [land 85ddf47c5656] jobs 4 machine-min 73 longest job 44 wall 115 attempt 1
+51226558616 Device QA (owner phone, api 34) [land 85ddf47c5656] jobs 14 machine-min 1323 longest job 183 wall 193 attempt 1
+51226556471 Device QA (Android emulator) [land 85ddf47c5656] jobs 14 machine-min 1267 longest job 162 wall 168 attempt 1

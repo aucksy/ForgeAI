@@ -1,0 +1,18 @@
+import subprocess,io,zipfile,sys,os,re
+aid,out,*want=sys.argv[1:]
+def curl(*a): return subprocess.run(["curl","-sS",*a],capture_output=True).stdout
+tok=subprocess.run("gh auth token",shell=True,capture_output=True,text=True).stdout.strip()
+h=subprocess.run(["curl","-sS","-D","-","-o",os.devnull,"-K","-",f"https://api.github.com/repos/aucksy/ForgeAI/actions/artifacts/{aid}/zip"],input=f'header = "Authorization: Bearer {tok}"\n',capture_output=True,text=True).stdout
+url=re.search(r"(?im)^location: (\S+)",h).group(1)
+class R(io.RawIOBase):
+    def __init__(s): s.n=int(re.search(rb"(?i)content-range: bytes 0-0/(\d+)",curl("-D","-","-o",os.devnull,"-r","0-0",url)).group(1)); s.p=0
+    def seekable(s): return True
+    def readable(s): return True
+    def seek(s,o,w=0): s.p=o if w==0 else s.p+o if w==1 else s.n+o; return s.p
+    def tell(s): return s.p
+    def readinto(s,b):
+        if s.p>=s.n: return 0
+        d=curl("-r",f"{s.p}-{min(s.n,s.p+len(b))-1}",url); b[:len(d)]=d; s.p+=len(d); return len(d)
+z=zipfile.ZipFile(io.BufferedReader(R(),1<<20)); os.makedirs(out,exist_ok=True)
+for n in z.namelist():
+    if any(w in n for w in want): print(z.getinfo(n).file_size,n); open(os.path.join(out,os.path.basename(n)),"wb").write(z.read(n))

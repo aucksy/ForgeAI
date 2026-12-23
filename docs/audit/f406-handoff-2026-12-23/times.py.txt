@@ -1,0 +1,37 @@
+import json,subprocess,datetime as D,statistics as st,sys
+def gh(*a):
+    r=subprocess.run(['gh',*a],capture_output=True,text=True,encoding='utf-8');return json.loads(r.stdout or 'null')
+P=lambda s:D.datetime.fromisoformat(s.replace('Z','+00:00'))
+R='aucksy/ForgeAI'
+runs=[]
+for d in range(17,24):
+    for pg in range(1,8):
+        j=gh('api',f'repos/{R}/actions/runs?created=2026-12-{d}&per_page=100&page={pg}')
+        w=(j or {}).get('workflow_runs') or []
+        runs+=w
+        if len(w)<100: break
+print('runs',len(runs))
+ci=[r for r in runs if r['name']=='CI' and r['conclusion']=='success' and r['run_attempt']==1 and r['head_branch'].startswith('land/')]
+m=[(P(r['updated_at'])-P(r['created_at'])).seconds/60 for r in ci]
+print('land CI green n',len(m),'median',round(st.median(m),1),'max',round(max(m),1))
+allci=[r for r in runs if r['name']=='CI' and r['head_branch'].startswith('land/') and r['conclusion'] in('success','failure')]
+print('land CI results',{c:sum(r['conclusion']==c for r in allci) for c in('success','failure')})
+b={}
+for r in runs:
+    if r['head_branch'].startswith('land/') and r['name'] in('CI',) : b.setdefault(r['head_branch'],[]).append(r)
+per={}
+for k,v in b.items():
+    f=min(P(x['created_at']) for x in v); ok=[x for x in v if x['conclusion']=='success']
+    if ok:
+        l=max(P(x['updated_at']) for x in ok); per[k]=(f,(l-f).total_seconds()/60); 
+days={}
+for k,(f,x) in sorted(per.items(),key=lambda z:z[1][0]): days.setdefault((f+D.timedelta(hours=5.5)).date().isoformat(),[]).append((k,round(x)))
+for d,v in days.items(): print(d,len(v),v)
+print('first CI start to last green CI, median',round(st.median(x for _,x in per.values())))
+for r in runs:
+    t=r['display_title']
+    if r['conclusion']=='success' and '[land' in t and 'partial' not in t and ('Device QA' in t or 'journeys' in t or 'iPhone' in t):
+        js=[]
+        for pg in(1,): js+=gh('api',f"repos/{R}/actions/runs/{r['id']}/jobs?per_page=100&filter=latest")['jobs']
+        mins=[(P(j['completed_at'])-P(j['started_at'])).total_seconds()/60 for j in js if j['conclusion'] not in('skipped',None)]
+        print(r['id'],t[:60],'jobs',len(mins),'machine-min',round(sum(mins)),'longest job',round(max(mins)),'wall',round((P(r['updated_at'])-P(r['created_at'])).total_seconds()/60),'attempt',r['run_attempt'])
