@@ -28,6 +28,7 @@
 // a member page: purposes 'member' and 'join', F465). Codes last 10 minutes; a verified one never works again.
 
 import { CODE_MINUTES, GRAPH_VERSION, MAX_WRONG, PURPOSES, hmacHex, indianMobile, ipKey, senderMobile, limitFor, makeProof, newCode, phoneKey, sameText } from './phoneCode.js';
+import { markRobot } from './robotPhones.mjs';
 
 export const WA_PREFIX = 'MettleUp code';
 
@@ -201,6 +202,8 @@ async function start(request, env, now) {
 
   const secret = env.PHONE_CODE_SECRET;
   const pk = await phoneKey(secret, phone);
+  // F551: table phone_inbound marks our test robots; the limits (phone_code_asks) keep the plain key of phoneCode.js.
+  const rowKey = markRobot(phone, pk);
   // F465: a gym's Wi-Fi is one address. Members ('member' = the app, 'join' = the Become a member page) get 60 an
   // hour; owner PIN reset and gym sign-up ('pin', 'signup') keep 10. The two are counted apart (their own ip key), so
   // a busy gym never stops the owner's PIN reset (code review, 22 Dec 2026).
@@ -218,7 +221,7 @@ async function start(request, env, now) {
     // sent stays 0: a message TO us costs nothing, so the paid daily cap does not count it.
     await env.WEB.prepare('INSERT INTO phone_code_asks (at, phone_key, ip_key, sent) VALUES (?, ?, ?, 0)').bind(now, pk, ik).run();
     // A new tap replaces any waiting one for this number and purpose.
-    await env.WEB.prepare(`UPDATE phone_inbound SET state = 'dead' WHERE phone_key = ? AND purpose = ? AND state IN ${LIVE}`).bind(pk, purpose).run();
+    await env.WEB.prepare(`UPDATE phone_inbound SET state = 'dead' WHERE phone_key = ? AND purpose = ? AND state IN ${LIVE}`).bind(rowKey, purpose).run();
     // The code finds the row when the message arrives, so no two live rows share one.
     let code = null;
     let ck = null;
@@ -231,7 +234,7 @@ async function start(request, env, now) {
     if (!code) return refused(503, { error: 'TRY_AGAIN' }, 'no free code after 8 draws');
     const id = crypto.randomUUID();
     await env.WEB.prepare('INSERT INTO phone_inbound (id_key, phone_key, purpose, code_key, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)')
-      .bind(await idKey(secret, id), pk, purpose, ck, now, expiresAt)
+      .bind(await idKey(secret, id), rowKey, purpose, ck, now, expiresAt)
       .run();
     console.log(`[phone-inbound] started purpose=${purpose}`);
     return answer(200, { ok: true, id, code, waNumber, waText: inboundText(code, lang, purpose), expiresAt });
@@ -294,6 +297,25 @@ export function incomingTexts(body) {
 }
 
 /**
+ * F551 (R-1223): "a message reached us", one row for all of them, for any type of message and any sender. No person is
+ * in it. The alarm reads it (whatsappStatus.js); the queries above never see state 'heard'. Its own try: a fault here
+ * never stops the verifying. The daily clean-up takes it after 2 quiet days.
+ */
+async function noteHeard(env, body, now, log) {
+  try {
+    const messages = (Array.isArray(body?.entry) ? body.entry : [])
+      .flatMap((entry) => (Array.isArray(entry?.changes) ? entry.changes : []))
+      .some((change) => Array.isArray(change?.value?.messages) && change.value.messages.length > 0);
+    if (!messages) return;
+    await env.WEB.prepare("INSERT OR REPLACE INTO phone_inbound (id_key, phone_key, purpose, code_key, created_at, expires_at, state, verified_at) VALUES ('heard', 'heard', 'heard', 'heard', ?, ?, 'heard', ?)")
+      .bind(now, now, now)
+      .run();
+  } catch (e) {
+    log.warn('[phone-inbound] the "heard" row could not be written', e instanceof Error ? e.message : e);
+  }
+}
+
+/**
  * Called by whatsappHook.js for a SIGNED webhook POST only. Checks each incoming text message against the waiting
  * taps. Returns what happened per message (for the test): 'verified' | 'wrong_number' | 'no_code' | 'none'.
  * Never throws (Meta must always get its 200); never logs the number, the code or the text.
@@ -302,6 +324,8 @@ export async function inboundMessages(env, body, now = Date.now(), log = console
   const results = [];
   if (!inboundConfigured(env)) return results;
   const secret = env.PHONE_CODE_SECRET;
+  // Beside the verifying, not before it: a slow write never makes a person wait. It never throws.
+  const heard = noteHeard(env, body, now, log);
   for (const { from, text } of incomingTexts(body)) {
     try {
       const seen = {};
@@ -314,6 +338,7 @@ export async function inboundMessages(env, body, now = Date.now(), log = console
       results.push('none');
     }
   }
+  await heard;
   return results;
 }
 
@@ -362,7 +387,7 @@ export async function replyText(env, to, text, log = console, fetcher = fetch) {
 
 async function oneMessage(env, secret, from, text, now, log, seen = {}) {
   const sender = senderMobile(from);
-  const senderKey = sender ? await phoneKey(secret, sender) : null;
+  const senderKey = sender ? markRobot(sender, await phoneKey(secret, sender)) : null;
   const code = parseCode(text);
   if (code) {
     const row = await env.WEB.prepare(`SELECT id_key, phone_key, purpose, wrong_msgs FROM phone_inbound WHERE code_key = ? AND state IN ${LIVE} AND expires_at > ? ORDER BY created_at DESC LIMIT 1`)

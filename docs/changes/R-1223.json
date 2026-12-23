@@ -1,0 +1,87 @@
+{
+  "id": "R-1223",
+  "title": "When WhatsApp stops, Aakash gets an email, and HQ shows a red line (F551)",
+  "lane": "standard",
+  "family": "A door that every new member must pass depends on another company, and nobody was told when it stopped (PLAN-STATE-MISSING)",
+  "findings": [
+    "openspec/changes/whatsapp-stop-is-told",
+    "F551"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1223.json",
+    "deploy/panel/whatsappStatus.js",
+    "deploy/panel/whatsappStatus.test.mjs",
+    "deploy/panel/robotPhones.mjs",
+    "deploy/panel/robotPhones.test.mjs",
+    "deploy/panel/phoneInbound.js",
+    "deploy/panel/phoneInbound.test.mjs",
+    "deploy/panel/worker.js",
+    "deploy/hq/alarmMail.js",
+    "deploy/hq/alarmMail.test.mjs",
+    "deploy/hq/whatsappAlarm.js",
+    "deploy/hq/whatsappAlarm.test.mjs",
+    "deploy/hq/worker.js",
+    "deploy/hq/wrangler.jsonc",
+    "deploy/hq/api.js",
+    "deploy/hq/hq.test.mjs",
+    "apps/hq/public/logic.js",
+    "apps/hq/public/app.js",
+    "apps/hq/test/logic.test.mjs",
+    "apps/dashboard/e2e/hq-backup-uat.spec.mjs",
+    "scripts/watch/outage.mjs",
+    "scripts/watch/watch.test.mjs",
+    "docs/WHATSAPP-SETUP.md",
+    "docs/system-map/features.json",
+    "docs/legal/data-flows.json",
+    "openspec/changes/whatsapp-stop-is-told"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "the panel Worker, the HQ Worker, the HQ page and the outage watch only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/whatsapp-stop-is-told/proposal.md, \"What is wrong today\"; tasks.md 0.1 (live counts, 23 Dec 2026)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/whatsapp-stop-is-told/design.md (A, B); one more red line on HQ in the place and form of the read log's line"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/whatsapp-stop-is-told/review.md (goldfish-critic, 23 Dec 2026: 14 finds, each answered)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "red lines and green counts under tasks 1.1 to 1.7 in openspec/changes/whatsapp-stop-is-told/tasks.md"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "82c76c73c, 02ee301a1, 791119d73, c91e5dad2, 98efc923f, 684857bed, b95991847, 59e29fc3a (tasks 1.1 to 1.6a); CI on land/whatsapp-alarm is the proof"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "openspec/changes/whatsapp-stop-is-told/review.md, \"Code review 23 Dec 19:35\" (fresh reviewer: 10 finds, all fixed or named under Known limits)"
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
