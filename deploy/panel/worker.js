@@ -115,7 +115,7 @@ export default {
     if (url.pathname === '/api/move') return url.hostname === APP_HOST ? handleMove(request) : new Response('Not found', { status: 404 });
     // R-55: the block-proof address for the gym server (proxy.js).
     // R-153 step 2: a message sent or an offer started goes to members' phones at once (deploy/hq/push.js).
-    if (isProxyPath(url.pathname)) return pushAfter(request, url, env, ctx, await handleProxy(request, url));
+    if (isProxyPath(url.pathname)) return pushAfter(request, url, env, ctx, await handleProxy(request, url, env));
     const invite = /^\/j\/([A-Za-z0-9]{6})\/?$/.exec(url.pathname);
     // R-579: the gym's link is the smart app link with a gym: an iPhone goes straight to the App Store once it is set.
     const toStore = invite ? joinRedirect(env, request.headers.get('User-Agent')) : null;

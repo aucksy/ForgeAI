@@ -7,7 +7,29 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 19:43 IST (newest)
+## Admin Panel and HQ lane (sub-manager chat 11d67284): state, 23 Dec 2026, 20:30 IST
+
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something. Full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-admin.md.
+
+- DONE on main: records of the live receipt (R-1125, 67c58249a), both receipt changes archived.
+- IN ITS LANDING: group A of join-answer-fixes with database 0175 (F476, F478, F479, F482 and the instant "someone joined" alert, R-1180). Branch land/join-group-a, 8402c5b8d, CI 51357253167; browser parts 1 and 3 still run, all other parts green. After it: yes line that names 0175, tracker rows, tasks 3.5 and 4.1, message to the main manager.
+- F484 receipt link (R-1181, 0177): lab/f484-design c44436f3e, CI 51357514283: panel, database, browser parts 2 and 3 green; browser part 1 (job 158670009822) is red, not read yet. Pictures for his yes come from this run or the next one. Nothing goes to land/ before his yes.
+- Double renewal (R-1182, 0182, branch notes/money-batch-1): built; code review found 7 points; helper a45b554cba0e293cd repairs them. Red proof on the old code: run 51351302330.
+- Offline money that was refused (R-1183, branch notes/offline-money): built; code review found 8 points; helper a0ed044685c943c6b repairs them.
+- One line in deploy/panel/phoneInbound.js (REPLY.no_code): the main manager said yes; it goes with R-1182 after land/whatsapp-alarm is on main.
+- Audit: no extreme fault so far; helper abc29c48938f92a69 reads the last rows. Plan of the first batch, desk-money-true, is written (02b8a6782, branch notes/desk-money-words); its critic is next.
+- R-829: 8 of 108 members have a pass, so it goes late. R-947 goes last.
+- Newest order of Aakash (23 Dec, through the main manager): "All issues will be fixed in priority of what is most likely to happen, and the rare ones come last, unless it's an extreme data or security issue that should go first."
+
+## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 20:07 IST (newest)
+
+- Batch 1 (watch-and-phone-agree): all code and tests are in; main (f0b678979, with the repaired push check) is joined in. Pushed: lab/watch-and-phone-agree 67e886e82, push check clean. Task 1.4 proven (run 51345858460: the old code sent set 3 for set 2). Running: wear-build 51356632613 and ci 51356642285 (task 4.4; read every ::warning:: line), fresh review 4.8 (helper a71c7c4382748a909). Then land 4.6, phones 4.7, verify 4.9.
+- F510 (watch-first-sets): plan finished, 0 gate problems, on main with this commit. Build folders on top of batch 1: wt-watch-first-ts (branch lab/watch-first-sets, part 1, helper a84dd81a576db50de), wt-watch-first-native (part 2), wt-watch-first-wear (part 3); parts 2 and 3 start when the path file of task 1.1 is committed. The commit of task 1.2 runs alone in the cloud first (old fault). Lands only after batch 1 is on main. Known limit 1 (a second Done with other numbers on a ticked set says "Saved") stays: P4.
+- F378 (f378-watch-rest-screen): plan finished, 0 gate problems, on main with this commit; promises check answered in review.md (nobody ticks the terms again; new help article; website pictures). Board: https://claude.ai/artifact/Go88gtfURJsZWYy6BMdCMb. Build after F510 is on main; real pictures of the mix go to the main manager.
+- Apple Watch probe: run 51351120994 still runs. Then probe.txt into apple-watch-foundation task 1.5 and "ended" in CLOUD-SLOTS.md. Order after F378: the Apple Watch app, then batch 2.
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+
+## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 19:43 IST
 
 - His newest words (23 Dec 2026, 19:15 IST, chat a7b63c0c): the rest screen takes the top section of option B and the lower section of option A; "Once this is built and tested, let's start The Apple Watch app." Order: batch 1, F510, F378, Apple Watch app, batch 2.
 - Batch 1 (watch-and-phone-agree): both parts are joined in D:/Apps/ForgeAI/wt-watch-link (beaa44514, not pushed). Open: 1.4 (read run 51345858460, it must be green), 2.6 (helper a63f87c9e73437d77), then merge origin/main in (repaired push check 3e8f83639), push, one try-out 4.4, fresh review 4.8, land 4.6, phones 4.7, verify 4.9. Runs: 51345867298, 51346374987 (watch, still open at 19:33); 51346384754 (phone side) is green.
@@ -46,6 +68,17 @@ Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept her
 - Apple Watch (F318), plan apple-watch-foundation: written, critic round 1 found 14 points, 3 of them blockers; being repaired. Slice 0 (a throwaway test on a cloud Mac, about 118 minutes) may run tonight when no other iPhone run waits.
 - The 3 plans are in worktree wt-watch-plan, not committed. The 11 watch items of FIX-QUEUE.md, by reading only: 219 fixed, 54 fixed in code (needs one watch picture), 56 / 218 / 271 partly, 53 / 55 / 57 / 58 / 59 / 220 open.
 - Next: pictures to him; fix the critic's finds; commit the plans to main; build batch 1 in a fresh worktree; Apple Watch slice 0; critic for F378 after his pick; F353 plan last.
+
+## Mobile Apps lane (sub-manager chat ad838a12): state, 23 Dec 2026, 20:30 IST (newest; full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md, laptop only)
+- His newest order (23 Dec, 19:05 IST), his words: "All issues will be fixed in priority of what is most likely to happen, and the rare ones come last, unless it's an extreme data or security issue that should go first." Order for this lane: join part A, first-day wave 2, "Previous" words, Save routine and number boxes (R-1133), join groups B and C (P1), then the P2 audit items. No new saved-data part before join part A is on main. Payments stay off until F462 is on main. He has typed nothing in this chat himself.
+- Nothing of this lane is on main as code yet. Papers on main: join-one-journey, saved-data-safe, routine-save-number-boxes.
+- Join part A (R-1131): build/join-start at 24c5e9e45, folder wt-mobile-join-a, reviewed, 3 must-fix fixed. CI run 51359017728 is open. Next: when green, push the SAME head to lab/join-start (go given for 20:30; Android part u1131, iPhone ios-r1131 and ios-gate-qr), read the pictures, then the full phone round on land/join-start. Take 4daf25208 along when land/whatsapp-alarm is on main.
+- First-day wave 2 (F394, I22, G27, F465): build/first-day-w2 at c2398b853, folder wt-mobile-w2, join part A inside. CI run 51361992646 is open; a fresh review runs.
+- "Previous" words (R-1112): code tests green (51346910733); try-out on phones 51352721241 is open; then land/previous-words.
+- Saved data part 1 (R-1132, F462 and the running workout): build/saved-data at 4ccb34d41, folder wt-mobile-saved, CI run 51359457169 is open; a fresh review runs.
+- Save routine and number boxes (R-1133): a builder works in wt-mobile-routine, branch build/routine-save (tasks 1.1 to 1.4 and 3.1; not pushed).
+- After those: join group B (tasks 4.1 to 4.4) from build/first-day-w2 in a new folder wt-mobile-join-b, then group C. P0 to P4 stand beside each open audit item in mobile-audit-triage.md of the handoff folder; no P0.
+- Not proven: no cloud phone has run the new join tests; nobody has seen the iPhone "Done" bar. 5 checks on real phones after the next release are in READY-FOR-MY-YES.md.
 
 ## Mobile Apps lane: state, 23 Dec 2026, 18:30 IST
 
