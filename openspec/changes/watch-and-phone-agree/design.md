@@ -339,27 +339,27 @@ parity list gets the two function names and one sentence for the Apple Watch app
 
 | Touched part | Also used by | Still-works scenario | Test or flow that proves it |
 |---|---|---|---|
-| WatchState.onWorkout | "Workout saved" after Finish | N1 still works: "Workout saved" after Finish | WatchLinkTest `finishStillShowsWorkoutSaved` (new); apps/mobile/test/tracker/watchWorkoutSaved.test.ts |
-| WatchState.onWorkout | The locked watch (F56, R-730) | L19 still works: the locked watch | WatchLockTest (runs again); WatchLinkTest `lockedItemWithNewKeysOpensNothing` (new) |
-| WatchState.onWorkout | Workout service that keeps MettleUp in front | N2 still works: the watch keeps MettleUp in front during a workout | wear-build.yml job uat: watch_keep_screen_uat.sh (A-service, A-front) |
-| WatchState.onWorkout | Quiet workout icon on the watch face | N2 still works: the watch keeps MettleUp in front during a workout | wear-build.yml job uat: watch_keep_screen_uat.sh (A-notice) |
-| WatchState.onWorkout | The dim screen during a workout | N2 still works: the watch keeps MettleUp in front during a workout | wear-build.yml job uat: watch_dim_aod_off_uat.sh; SelfDimTest |
-| WatchState.recover | Reboot of the watch (BootReceiver) | R7 still works: a rest that still runs after a restart | WatchLinkTest `aRunningRestComesBackAfterARestart` (new) |
-| WatchState.recover | Update of the watch app (BootReceiver) | R7 still works: a rest that still runs after a restart | WatchLinkTest `aRunningRestComesBackAfterARestart` (new): the same call |
+| WatchState.onWorkout | "Workout saved" after Finish | still works: "Workout saved" after Finish (N1) | WatchLinkTest `finishStillShowsWorkoutSaved` (new); apps/mobile/test/tracker/watchWorkoutSaved.test.ts |
+| WatchState.onWorkout | The locked watch (F56, R-730) | still works: the locked watch (L19) | WatchLockTest (runs again); WatchLinkTest `lockedItemWithNewKeysOpensNothing` (new) |
+| WatchState.onWorkout | Workout service that keeps MettleUp in front | still works: the watch keeps MettleUp in front during a workout (N2) | wear-build.yml job uat: watch_keep_screen_uat.sh (A-service, A-front) |
+| WatchState.onWorkout | Quiet workout icon on the watch face | still works: the watch keeps MettleUp in front during a workout (N2) | wear-build.yml job uat: watch_keep_screen_uat.sh (A-notice) |
+| WatchState.onWorkout | The dim screen during a workout | still works: the watch keeps MettleUp in front during a workout (N2) | wear-build.yml job uat: watch_dim_aod_off_uat.sh; SelfDimTest |
+| WatchState.recover | Reboot of the watch (BootReceiver) | still works: a rest that still runs after a restart (R7) | WatchLinkTest `aRunningRestComesBackAfterARestart` (new) |
+| WatchState.recover | Update of the watch app (BootReceiver) | still works: a rest that still runs after a restart (R7) | WatchLinkTest `aRunningRestComesBackAfterARestart` (new): the same call |
 | MainActivity.onStop | The repair of a black screen by a rebuild (R-353, R-437) | D8 the watch screen is rebuilt during the effort question | SetSenderTest `theKeptSetSurvivesARebuild` (new); AmbientDiagTest (runs again) |
 | WatchSync.rest | The rest countdown that the phone starts | L12 the same item comes twice | WatchLinkTest, the onRest cases (new) |
 | WorkoutStarted.open | The "Workout started" card with its one buzz (R-237) | S1 a start with the switch on | WatchLinkTest; WorkoutStartedTest (runs again); watch_keep_screen_uat.sh K-start-on |
-| LogFlow and LogUi | The number on the next set screen | D9 still works: a number typed on the phone reaches the watch | WatchR689Test, WatchLogRenderTest (run again) |
-| LogFlow and LogUi | Crown and the two numbers | N8 still works: the two numbers and the crown on the next set | WatchLogTest, WatchR674Test (run again) |
+| LogFlow and LogUi | The number on the next set screen | still works: a number typed on the phone reaches the watch (D9) | WatchR689Test, WatchLogRenderTest (run again) |
+| LogFlow and LogUi | Crown and the two numbers | still works: the two numbers and the crown on the next set (N8) | WatchLogTest, WatchR674Test (run again) |
 | LogFlow and LogUi | "Exercise done" screen | D4 the last set of an exercise is ticked on the phone during the effort question | SetSenderTest `theLastSetTickedOnThePhone` (new); WatchLogTest |
 | LogFlow and LogUi | "Not saved" screen | D7 "Not saved": the phone is out of reach after Done | SetSenderTest `thePhoneIsAway` (new); WatchLogTest |
-| WearSync.workout and flush | An old watch app | L4 still works: an old watch app with a new phone app | watchContract.test.ts (new), WearWireTest (new cases) |
-| WatchSync | An old phone app | L5 still works: an old phone app with a new watch app | WatchLinkTest `oldPhone...` cases (new) |
-| WearSync.workout, WorkoutCard.keep | A set logged with the phone app closed (OfflineTick) | N3 still works: a set logged with the phone app closed | apps/mobile/test/tracker/offlineTick.test.ts (runs again, with a new case) |
-| WearSync.probeWatch | The phone's rest card channel (RestCard) and its one buzz | N4 still works: the phone's rest card and its one buzz | apps/mobile/qa/run-device-qa.sh (notif.py checks); watchBridge.test.ts |
-| WearWire watch signals | Install on watch, Update on watch (settings page, pop-ups) | N5 still works: Install on watch and Update on watch | WearWireTest signal-table cases (run again); watchInstall.test.ts, watchUpdate.test.ts, watchUpdateCard.test.ts |
-| restAlertPrefsStore, workoutPresence.ts | Settings switches, backup and restore | N6 still works: the two switches in Settings and in a backup | phase2RestPresence.test.ts, backupFormat.test.ts, backupRoundTrip.test.ts |
-| WEAR log lines | Support log in Help and feedback (F-phone-1718) | N7 still works: the support log | watchDiag.test.ts, AmbientDiagTest; watchContract.test.ts checks that no new `AmbientDiag.note` exists |
+| WearSync.workout and flush | An old watch app | still works: an old watch app with a new phone app (L4) | watchContract.test.ts (new), WearWireTest (new cases) |
+| WatchSync | An old phone app | still works: an old phone app with a new watch app (L5) | WatchLinkTest `oldPhone...` cases (new) |
+| WearSync.workout, WorkoutCard.keep | A set logged with the phone app closed (OfflineTick) | still works: a set logged with the phone app closed (N3) | apps/mobile/test/tracker/offlineTick.test.ts (runs again, with a new case) |
+| WearSync.probeWatch | The phone's rest card channel (RestCard) and its one buzz | still works: the phone's rest card and its one buzz (N4) | apps/mobile/qa/run-device-qa.sh (notif.py checks); watchBridge.test.ts |
+| WearWire watch signals | Install on watch, Update on watch (settings page, pop-ups) | still works: Install on watch and Update on watch (N5) | WearWireTest signal-table cases (run again); watchInstall.test.ts, watchUpdate.test.ts, watchUpdateCard.test.ts |
+| restAlertPrefsStore, workoutPresence.ts | Settings switches, backup and restore | still works: the two switches in Settings and in a backup (N6) | phase2RestPresence.test.ts, backupFormat.test.ts, backupRoundTrip.test.ts |
+| WEAR log lines | Support log in Help and feedback (F-phone-1718) | still works: the support log (N7) | watchDiag.test.ts, AmbientDiagTest; watchContract.test.ts checks that no new `AmbientDiag.note` exists |
 | Words "Open MettleUp on my watch", "Rest over" | Settings page, help article "Your watch", poster, member site | none: no word changes, and the help text becomes fully true | none: nothing to run |
 
 ## Cloud time

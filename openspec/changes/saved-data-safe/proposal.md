@@ -10,13 +10,14 @@
 |---|---|---|
 | 1 | MettleUp Plus paid on another phone can go away at app start, when the app cannot tell who is signed in (payments are off, so nobody is hurt yet) | Plus stays. The app asks again a minute later |
 | 2 | A very long workout (about 500 sets) is not saved to the account, and Settings says all is saved | It is saved up to about 2,000 sets. Above that, Settings says so |
-| 3 | Two phones, one with an old app: the old phone can remove new details (speed, incline, level) from the saved workout | The old phone never sends a workout that nobody touched there |
+| 3 | Two phones, one with an old app: the old phone can remove new details (speed, incline, level) from the saved workout | A phone with this version or a later one never does. A phone with an older app does it until it updates |
 | 4 | A delete that stops half-way keeps the workout but loses its records | All or nothing |
 | 5 | A repair after an update that stops half-way can lose a lift's records | All or nothing, one lift at a time |
 | 6 | One failed read can move imported workouts by hours, or import a workout twice | The app stops, changes nothing, and tries again |
 | 7 | With the sample data loaded, "Save my history", the gym's report and "Ask your own AI" mix sample workouts with real ones | Only the member's own workouts |
+| 8 | A workout that runs can be lost when the phone cannot read it at the app start (rare) | The app tries 3 times, and never writes over it |
 
-**Words that change:** one new line in Settings, only for a workout that is too long to save. No new screen.
+**Words that change:** one new line in Settings, only for a workout that is too long to save. "Start over" also warns about such a workout. No new screen.
 
 | Who | Sees | Can do |
 |---|---|---|
@@ -60,7 +61,7 @@ F462. What: at each app start the app logs "could not tell whether this phone ha
 - Lane: Full
 - Chat: ad838a12-23d2-4f33-8d21-6577c3d257a3
 - Source: my find (audit of 21 Nov 2026, and F462 found 20 Dec 2026)
-- Critic review: not done yet
+- Critic review: done 23 Dec 2026 by a fresh goldfish-critic: 15 findings, all answered in review.md
 - Preview: no: one line of words in Settings, all else is not visible
 - No new design: one line in the same place as the present backup line
 - Owner yes: "This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md." (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)

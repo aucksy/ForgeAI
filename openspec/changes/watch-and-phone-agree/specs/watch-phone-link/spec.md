@@ -51,12 +51,12 @@ they do not know.
 - **WHEN** the phone code writes a key, or the watch code reads a key, that the contract file does not name
 - **THEN** a test fails and names the key
 
-#### Scenario: L4 still works: an old watch app with a new phone app
+#### Scenario: still works: an old watch app with a new phone app (L4)
 - **WHEN** a watch app from before this change (0.81.0) gets items from a new phone app
 - **THEN** every key it reads is still there with the same name, type and meaning, and the counter still only rises
 - **AND** the watch does what it did before, with no second "Workout started" and no lost rest
 
-#### Scenario: L5 still works: an old phone app with a new watch app
+#### Scenario: still works: an old phone app with a new watch app (L5)
 - **WHEN** a new watch app gets items without `link`, `workoutStart`, `openOnWatch` or a workout-level `ringThroughDnd`
 - **THEN** it uses today's rules: the higher counter wins, the 10-minute rule joins the two start signals, the open switch
   counts as on, and the rest's own `ringThroughDnd` counts
@@ -158,7 +158,7 @@ connected. When the phone cannot get an answer, it SHALL keep the last answer.
 While the watch part is locked (no MettleUp Plus), the phone SHALL send the workout item with `locked` on and no set, and
 SHALL send no rest. It SHALL NOT ask the watch to open.
 
-#### Scenario: L19 still works: the locked watch
+#### Scenario: still works: the locked watch (L19)
 - **WHEN** a locked member starts a workout
 - **THEN** the watch shows the lock screen when he opens it, does not open by itself, and starts no rest and no workout notice
 - **AND** the new keys in the item change nothing on that screen
