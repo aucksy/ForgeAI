@@ -1120,6 +1120,17 @@
    "sha": "4892f0c0a4bb2e3d3688050148026c8fff39fa3a",
    "green_after": true,
    "why": "FLAKY ios-r985-whole-words (group workout)"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r673-c-after-life.yaml",
+   "part": "u673",
+   "date": "2026-12-23",
+   "run": 51226558616,
+   "red_run": 51226558616,
+   "sha": "4892f0c0a4bb2e3d3688050148026c8fff39fa3a",
+   "green_after": true,
+   "why": "uat-rel-r673-c-after-life: UNKNOWN: wanted text '${FIND}': not on the saved screen, nor after scrolling; the screen shows nothing readable"
   }
  ],
  "nights": [
