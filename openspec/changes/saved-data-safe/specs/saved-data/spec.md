@@ -1,0 +1,124 @@
+# saved-data
+
+## ADDED Requirements
+
+### Requirement: Plus stays when the sign-in is not known
+The app SHALL keep a Plus record that the server confirmed for an account, when it cannot tell who is signed in.
+
+#### Scenario: app start before the data is ready
+- **WHEN** a member paid on another phone, and the check starts before the phone's data is open
+- **THEN** the check waits for the data, and Plus stays
+
+#### Scenario: expired sign-in, offline
+- **WHEN** the sign-in expired and the phone is offline, and this phone's store shows no purchase
+- **THEN** Plus stays until its own end date, and the app asks again when it comes back after 1 minute
+
+#### Scenario: really signed out
+- **WHEN** nobody is signed in on the phone
+- **THEN** a Plus record of an account goes away, as now
+
+#### Scenario: another account signs in
+- **WHEN** another person signs in on the phone
+- **THEN** the first person's Plus does not count, as now
+
+### Requirement: A long workout is saved or named
+The app SHALL save a workout of up to 131,072 packed letters to the account, and SHALL say so when one is longer.
+
+#### Scenario: a workout of 600 sets
+- **WHEN** a member finishes or imports a workout of 600 sets
+- **THEN** it is sent to the account
+
+#### Scenario: the server still has the old limit
+- **WHEN** the server refuses the long workout
+- **THEN** all other changes are saved, Settings says that 1 change could not be saved, and the app tries again every 6 hours
+
+#### Scenario: longer than the new limit
+- **WHEN** a workout is longer than 131,072 packed letters
+- **THEN** Settings shows "1 workout is too long to save to your account." with what to do, and never "Your workouts are saved" alone
+
+### Requirement: An old phone never makes the saved copy poorer
+The app SHALL NOT send an item that nobody changed on this phone.
+
+#### Scenario: a detail this phone does not know
+- **WHEN** a bring-back holds a set detail that this app version cannot store
+- **THEN** the next scan sends nothing, and the server keeps the detail
+
+#### Scenario: after the app update
+- **WHEN** that phone gets the new app version and brings the copy back
+- **THEN** the detail shows on it
+
+#### Scenario: a real edit
+- **WHEN** the member edits that workout on the old phone
+- **THEN** the edit is sent, as now
+
+### Requirement: Deletes and record repairs are all or nothing
+
+#### Scenario: a delete stops half-way
+- **WHEN** the second step of a workout delete fails
+- **THEN** the workout and its records are both still there, and the app says that the delete failed
+
+#### Scenario: records fail after a delete
+- **WHEN** the workout is deleted and the record step fails
+- **THEN** the app says that it is deleted, and the records are worked out again later by themselves
+
+#### Scenario: the app closes during a record repair
+- **WHEN** the app is closed between the clear and the rebuild of a lift's records
+- **THEN** the old records are still there, and the next start repairs them
+
+### Requirement: A failed read changes nothing
+
+#### Scenario: the "done" mark cannot be read
+- **WHEN** the mark of the imported-times repair cannot be read
+- **THEN** no workout moves, a log line names it, and the next start tries again
+
+#### Scenario: the first starts cannot be read
+- **WHEN** a member imports a file again and the list of first starts cannot be read
+- **THEN** nothing is imported, and the import screen shows its error
+
+### Requirement: Files and texts hold own workouts only
+
+#### Scenario: sample data and one own workout
+- **WHEN** the sample data is loaded and the member logged one workout
+- **THEN** "Save my history", the gym's report and "Ask your own AI" hold that one workout only
+
+#### Scenario: sample data only
+- **WHEN** only the sample data is there
+- **THEN** "Save my history" says that there is nothing to save yet
+
+#### Scenario: the sample data is removed
+- **WHEN** the member removes the sample data
+- **THEN** the home screen widget is redrawn at once
+
+### Requirement: The neighbours stay the same
+
+#### Scenario: still works: a really signed-out phone loses the record
+- **WHEN** a member signs out
+- **THEN** Plus of that account is not open on this phone
+
+#### Scenario: still works: a backup file reads and restores
+- **WHEN** a member downloads the data and restores it
+- **THEN** all workouts come back
+
+#### Scenario: still works: sign in on a second phone brings all back
+- **WHEN** a member signs in on a second phone
+- **THEN** all workouts, routines and weights come back, with no doubles
+
+#### Scenario: still works: the backup line names the true reason
+- **WHEN** changes wait for the internet, the server or a sign-in
+- **THEN** the line names that reason, as now
+
+#### Scenario: still works: delete a workout
+- **WHEN** a member deletes a workout
+- **THEN** it leaves History, Health Connect and the widgets, and its photos go
+
+#### Scenario: still works: records after an edit
+- **WHEN** a member edits a past workout
+- **THEN** its records are right at once
+
+#### Scenario: still works: import the same file again
+- **WHEN** a member imports the same Hevy or Strong file again
+- **THEN** no workout comes twice
+
+#### Scenario: still works: the spreadsheet with no sample data is the same, letter for letter
+- **WHEN** a member with no sample data saves the history
+- **THEN** the file is the same as before this change

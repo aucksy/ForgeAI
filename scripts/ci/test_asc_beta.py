@@ -1,4 +1,5 @@
 """R-996: the pure parts of asc_beta.py (no network)."""
+import json
 import os
 import sys
 import unittest
@@ -39,6 +40,49 @@ class AscBetaTest(unittest.TestCase):
              {"id": "e", "attributes": {"name": "Friends test", "isInternalGroup": False}}]
         self.assertEqual(ab.pick_group(g, "Friends test")["id"], "e")
         self.assertIsNone(ab.pick_group(g[:2], "Friends test"))
+
+    # onboarding-signup-fixes task 4.3: the public link's limit
+    ON = {"id": "e", "attributes": {"name": "Friends test", "isInternalGroup": False, "publicLinkEnabled": True,
+                                    "publicLink": "https://testflight.apple.com/join/x", "publicLinkLimit": 5,
+                                    "publicLinkLimitEnabled": True}}
+
+    def test_link_limit_changes_only_the_limit(self):
+        body = ab.link_limit_body(self.ON, 1000)
+        self.assertEqual(body["data"]["id"], "e")
+        self.assertEqual(body["data"]["attributes"], {"publicLinkLimitEnabled": True, "publicLinkLimit": 1000})
+
+    def test_link_limit_refused(self):
+        for bad in (0, -1, ab.LINK_LIMIT_MAX + 1):
+            with self.assertRaises(ValueError):
+                ab.link_limit_body(self.ON, bad)
+        with self.assertRaises(ValueError):  # a link that is off stays off
+            ab.link_limit_body({"id": "e", "attributes": {"publicLinkEnabled": False}}, 1000)
+
+    def test_link_line(self):
+        self.assertIn("enabled = True; link = https://testflight.apple.com/join/x; limit = 5", ab.link_line(self.ON))
+        self.assertIn("enabled = False", ab.link_line({"attributes": {}}))
+
+    def _main(self, args, keep=1000):
+        calls, group = [], json.loads(json.dumps(self.ON))
+
+        def call(method, path, body=None, params=None):
+            calls.append((method, path))
+            if method == "PATCH":
+                group["attributes"]["publicLinkLimit"] = keep
+            return {"data": [group]}
+        real, ab.call = ab.call, call
+        try:
+            return ab.main(args), calls
+        finally:
+            ab.call = real
+
+    def test_link_limit_run_touches_no_build(self):
+        args = ["--app", "1", "--version", "0.86.0", "--link-limit", "1000"]
+        code, calls = self._main(args)
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, [("GET", "/betaGroups"), ("PATCH", "/betaGroups/e"), ("GET", "/betaGroups")])
+        with self.assertRaises(SystemExit):  # Apple kept the old number
+            self._main(args, keep=5)
 
 
 if __name__ == "__main__":

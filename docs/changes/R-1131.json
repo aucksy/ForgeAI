@@ -1,0 +1,77 @@
+{
+  "id": "R-1131",
+  "title": "Every way to join a gym leads to the same journey, and the app never loses the gym of the QR",
+  "lane": "full",
+  "family": "a start of the join journey that nobody walked; a failed answer counted as read",
+  "findings": [
+    "openspec/changes/join-one-journey",
+    "F481",
+    "F482",
+    "F483",
+    "F474",
+    "F475",
+    "F477",
+    "F465",
+    "F394",
+    "I22",
+    "G27"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [],
+  "screens": [
+    "Welcome",
+    "Sign in",
+    "Find your gym",
+    "Join gym",
+    "Gym tab",
+    "Verify with WhatsApp",
+    "Welcome back"
+  ],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript; the Play part is Android only",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/join-one-journey/proposal.md, Root cause and family"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/join-one-journey/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md (goldfish-critic 23 Dec 2026: 19 findings, all answered)"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
