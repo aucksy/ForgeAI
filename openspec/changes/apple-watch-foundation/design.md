@@ -97,11 +97,13 @@ after Done starts no rest; within 10 minutes the rest runs from the Done time, o
 A late set never touches a newer rest: when any set, from the phone or the watch, was ticked with a later time, or the running rest began after this set's Done time,
 the rest that runs stays as it is, with its alert and its "over" count. (Today's `afterTickRest(null)` would stop it [CODE restTimerStore.ts:190-196].)
 
+The words in the last two columns are the first draft. The final words stand in `apple-watch-screens` (design.md 4 and 8, 24 Dec 2026) for the watch, and in `watch-set-needs-answer` (R-1169) for the phone's card.
+
 | Case | What the phone does | Answer | Watch will say (step 3) | Phone will show (step 3) |
 |---|---|---|---|---|
 | Workout open, row not ticked, any age | Ticks the row with the frozen numbers, at the Done time | `saved` | "Saved" | The ticked row, as today |
 | Workout open, row already ticked, same numbers (weight, reps, seconds and metres) | Nothing | `already` | "Saved" | Nothing new |
-| Workout open, row already ticked, other numbers | The phone's numbers stay; the watch's are kept beside them | `differs` | "Your phone already saved this set: 60 kg × 8" | Under the row: "Your watch logged 62.5 kg × 8." with "Use 62.5 kg × 8" and "Keep 60 kg × 8" |
+| Workout open, row already ticked, other numbers | The phone's numbers stay; the watch's are kept beside them | `differs` | "Your phone already saved this set: 60 kg × 8" | Nothing: the phone's numbers stay, and the watch says so (page W24, "Already logged") |
 | Workout open, the row was removed or its exercise swapped | Keeps the set; adds nothing by itself | `kept` | "This set was removed on your phone. Your phone kept your numbers." | Card "1 set from your watch": "Bench Press, set 3: 62.5 kg × 8", "Add it", "Leave it out" |
 | Workout finished, and this row was saved in it (ticked on the phone, or saved with "Save them") | Nothing; the phone's numbers stay | `already` or `differs` | As in the two rows above | As in the two rows above, on the finished workout |
 | Workout finished, and this row is not in it | Keeps the set; never changes a finished workout by itself | `kept` | "This workout is finished. Bench Press, set 3 is waiting on your phone." | The same card on that workout and on the Workout tab. It shows the saved sets of that exercise beside "Add it" |
