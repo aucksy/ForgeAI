@@ -163,7 +163,7 @@ export function keepHere(inbox: AlertInbox, here: ReadonlyMap<string, HereChange
  * F588: the lines of Today that have an X: news only. A request stays until it is done. Today's fees line stays too: its
  * X would also take the live "Due amount reminders" card out of the bell, and that card has no X there. PURE.
  */
-export function canRemoveOnToday(a: Pick<InboxAlert, 'needs' | 'kind'>): boolean {
+export function canRemoveOnToday(a: Pick<GymAlert, 'kind'> & { needs?: unknown }): boolean {
   return a.needs === 'info' && a.kind !== 'fee_due';
 }
 

@@ -30,6 +30,7 @@ import {
   unreadIds,
   type AlertInbox,
   type HistoryFacts,
+  type HereChange,
   type InboxAlert,
 } from '../../src/crm/logic/alertInbox';
 import { enquirySearchEmpty, filterEnquiries, matchesEnquiry } from '../../src/crm/logic/enquiries';
@@ -216,16 +217,16 @@ describe('Today', () => {
     const before = inbox([joined('i1', NOW - MIN), joined('i2', NOW - 2 * MIN)], []);
     const ids = (b: AlertInbox) => b.open.map((a) => a.id);
     // Not saved yet, or saved after this read began (counter 3): the X stays.
-    expect(ids(keepHere(before, new Map([['i1', { removed: true, savedAt: null }]]), 3, NOW))).toEqual(['i2']);
-    expect(ids(keepHere(before, new Map([['i1', { removed: true, savedAt: 5 }]]), 3, NOW))).toEqual(['i2']);
+    expect(ids(keepHere(before, new Map<string, HereChange>([['i1', { removed: true, savedAt: null }]]), 3, NOW))).toEqual(['i2']);
+    expect(ids(keepHere(before, new Map<string, HereChange>([['i1', { removed: true, savedAt: 5 }]]), 3, NOW))).toEqual(['i2']);
     // Two X's: the first read after the first save does not know the second one yet.
-    const two = new Map([['i1', { removed: true, savedAt: 5 }], ['i2', { removed: true, savedAt: null }]]);
+    const two = new Map<string, HereChange>([['i1', { removed: true, savedAt: 5 }], ['i2', { removed: true, savedAt: null }]]);
     expect(ids(keepHere(inbox([joined('i2', NOW - 2 * MIN)], []), two, 6, NOW))).toEqual([]);
     // X, then Undo at once: a read that still has the X does not hide the line again.
     const gone = markRemoved(before, 'i1', NOW);
-    expect(ids(keepHere(gone, new Map([['i1', { removed: false, savedAt: null }]]), 3, NOW))).toEqual(['i1', 'i2']);
+    expect(ids(keepHere(gone, new Map<string, HereChange>([['i1', { removed: false, savedAt: null }]]), 3, NOW))).toEqual(['i1', 'i2']);
     // A read that began after the save: the server decides.
-    expect(ids(keepHere(before, new Map([['i1', { removed: true, savedAt: 5 }]]), 6, NOW))).toEqual(['i1', 'i2']);
+    expect(ids(keepHere(before, new Map<string, HereChange>([['i1', { removed: true, savedAt: 5 }]]), 6, NOW))).toEqual(['i1', 'i2']);
   });
 
   it('F588: only news has the X on Today; a request and the fees line of the day have none', () => {

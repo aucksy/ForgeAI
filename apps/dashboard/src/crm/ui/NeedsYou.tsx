@@ -777,7 +777,7 @@ export function LatestAlertsCard() {
           // R-561: a payment line in its own colour, with its mark and "Payment" label (as in the bell panel).
           const tone = paymentTone(a);
           const pay = tone ? paymentRowLook(tone) : null;
-          const canRemove = inbox !== null && 'needs' in a && canRemoveOnToday(a);
+          const canRemove = inbox !== null && canRemoveOnToday(a);
           return (
           <li key={a.id} style={{ display: 'flex', alignItems: 'stretch' }}>
             <button
