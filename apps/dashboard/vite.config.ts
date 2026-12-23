@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
@@ -18,10 +19,14 @@ function livePolicy(): Record<string, string> {
   return { 'Content-Security-Policy': m[1].trim(), ...(p ? { 'Permissions-Policy': p[1].trim() } : {}) };
 }
 
+const page = (file: string): string => fileURLToPath(new URL(`./${file}`, import.meta.url));
+
 export default defineConfig({
   // R-631 D2: the build copies the fonts into public/assets/fonts/, so pages never load letters from Google.
   plugins: [react(), selfHostFontsPlugin()],
-  build: { outDir: 'dist' },
+  // Two pages: the panel, and a member's private receipt (F484). receipt.html shares the paper's code with the panel, and
+  // never loads the panel's server client (test/crm/receiptBundle.test.ts).
+  build: { outDir: 'dist', rollupOptions: { input: { main: page('index.html'), receipt: page('receipt.html') } } },
   preview: {
     headers: livePolicy(),
     // Live journeys only (e2e-live/live.config.mjs sets XJ_API_PROXY): /api goes to the real panel

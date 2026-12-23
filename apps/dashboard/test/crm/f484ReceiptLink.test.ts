@@ -1,8 +1,8 @@
 /**
  * F484 (openspec/changes/receipt-link-on-whatsapp): "Send on WhatsApp" sends a short message with a private link to the
  * receipt. (a) the message, one case per scenario of specs/receipt-message with the whole text; (c) the six states of the
- * desk's button (design D11) and when the hook asks; (d) the desk's 4 lines in Hinglish. Part (b), the page's own logic,
- * comes with the page (task 3.5).
+ * desk's button (design D11) and when the hook asks; (d) the desk's lines in Hinglish. (b) the page behind the link: the same
+ * paper as the panel's for every kind of receipt, the pay part, the states with their words, and the address while printing.
  */
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -11,12 +11,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HINGLISH } from '../../src/crm/lang/hinglish';
 import { translate } from '../../src/crm/lang/lang';
 import { journeyDone } from '../../src/crm/logic/memberJourney';
+import { buildReceiptDoc } from '../../src/crm/logic/receiptDoc';
 import { receiptLinkMessage, receiptMessage } from '../../src/crm/logic/whatsapp';
 import { receiptLinkUrl, whatsAppHref } from '../../src/crm/shop/invite';
 import type { Membership, Payment } from '../../src/crm/types';
 import { ReceiptSend, type ReceiptSendProps } from '../../src/crm/ui/ReceiptSend';
 import { askOnce, followLink, keptLink, nextLinkState, RECEIPT_SEND_WORDS, sendLine, type LinkEvent, type LinkState } from '../../src/crm/ui/useReceiptLink';
-import { makeMember, makeMembership, makePayment } from './fixtures';
+import { ticketAddress } from '../../src/receipt/hideTicket';
+import { answerOf, docFromLink, isPhone, payPart, ticketOf, type LinkReceipt } from '../../src/receipt/receiptData';
+import { ReceiptView, StateCard } from '../../src/receipt/ReceiptPage';
+import { makeGym, makeMember, makeMembership, makePayment, VALID_GSTIN } from './fixtures';
 
 /** What the hook says while a button is drawn (the drawing test of part c); everything else of that file is the real one. */
 const hook = vi.hoisted(() => ({ state: { kind: 'none' } as unknown, asked: [] as unknown[] }));
@@ -128,6 +132,261 @@ describe('F484 (a): the short message with the link', () => {
     expect(done.message).toBe(receiptMessage(p, 'Sita Devi', upiGym, 70_000, { membership: m, memberPayments: [p] }));
     expect(journeyDone({ member, sold: { membership: m, payment: null } }, upiGym).linkMessage).toBeNull();
     expect(journeyDone({ member, sold: null }, upiGym).linkMessage).toBeNull();
+  });
+});
+
+/** One receipt as the panel has it. */
+interface Kind {
+  m: Membership | null;
+  p: Payment;
+  /** The member's other payments. */
+  others?: Payment[];
+  gym?: Partial<ReturnType<typeof makeGym>>;
+}
+const SITA = makeMember({ id: 'm1', fullName: 'Sita Devi', phone: '+919000117701' });
+const LOGO = { logoUrl: 'https://hdxzqbdiokjklnypfisq.supabase.co/storage/v1/object/public/logos/a.png', bg: '#FFFFFF' };
+const gymOf = (k: Kind) => makeGym({ name: 'Iron Temple', upiId: 'iron@okhdfc', ...k.gym });
+
+/** What the gym server answers for it: receipt_link_open of supabase 0177 (design D3), written again here. */
+function served(k: Kind, today: string): LinkReceipt {
+  const { m, p, others = [] } = k;
+  const g = gymOf(k);
+  const otherPaidP = m ? others.filter((o) => o.membershipId === m.id && !o.voided).reduce((sum, o) => sum + o.amountP, 0) : 0;
+  const due = m !== null && !m.cancelled && !p.voided && m.priceP + m.joiningFeeP - p.amountP - otherPaidP > 0;
+  const extensionLines = (m?.notes ?? '').split('\n').flatMap((line) => {
+    const e = /^\+(\d+) days \((.*)\): (\d{4}-\d{2}-\d{2}) -> (\d{4}-\d{2}-\d{2})$/.exec(line.trim());
+    if (e) return [`+${e[1]} days (${e[2]!.split(' - ')[0]}): ${e[3]} -> ${e[4]}`];
+    return /^Reward taken back: \S+ -> \S+$/.test(line.trim()) ? [line.trim()] : [];
+  });
+  return {
+    today, endsOn: '2027-03-18', otherPaidP,
+    gym: { name: g.name, address: g.address, phone: g.phone, ...LOGO, ...(p.gstinAtSale === undefined ? { gstin: g.gstin } : {}), ...(due && g.upiId ? { upiId: g.upiId } : {}) },
+    member: { fullName: SITA.fullName, phone: SITA.phone },
+    payment: {
+      receiptNo: p.receiptNo, amountP: p.amountP, method: p.method, paidOn: p.paidOn, reference: p.reference, note: p.note, voided: p.voided,
+      collectedByName: p.collectedByName ?? null, ...(p.gstinAtSale === undefined ? {} : { gstinAtSale: p.gstinAtSale }),
+    },
+    plan: m && {
+      planName: m.planName, priceP: m.priceP, joiningFeeP: m.joiningFeeP, listPriceP: m.importId ? m.priceP : m.listPriceP, startsOn: m.startsOn, endsOn: m.endsOn,
+      cancelled: m.cancelled, ptSessions: m.ptSessions ?? null, trainer: m.trainer ?? null, dueOn: m.dueOn ?? null, extensionLines,
+    },
+  };
+}
+
+const NOTES = '+7 days (Gift - extra days): 2027-01-18 -> 2027-01-25\nTell Rahul about the locker\n+3 days (Reward - Rahul joined): 2027-01-25 -> 2027-01-28\nReward taken back: 2027-01-28 -> 2027-01-25';
+/** The kinds of the scenario "every kind of receipt". */
+const KINDS: Record<string, Kind> = {
+  'part paid (his reported case)': { m: plan(), p: paid(100_000) },
+  'part paid with a pay-by day': { m: plan({ dueOn: '2026-12-26' }), p: paid(100_000) },
+  'paid in full': { m: plan(), p: paid(170_000) },
+  'the rest paid on other receipts, one of them cancelled, one for another plan': {
+    m: plan(), p: paid(50_000),
+    others: [paid(60_000, { id: 'p2' }), paid(20_000, { id: 'p3' }), paid(9_900, { id: 'p4', voided: true }), paid(9_900, { id: 'p5', membershipId: 'ms0' })],
+  },
+  'paid too much': { m: plan(), p: paid(100_000), others: [paid(100_000, { id: 'p2' })] },
+  'a discount and a joining fee': { m: plan({ listPriceP: 150_000, discountReason: 'Friend of Rahul' }), p: paid(170_000) },
+  'free days, a reward taken back and a staff note': { m: plan({ endsOn: '2027-01-25', notes: NOTES }), p: paid(170_000) },
+  'a PT pack with a trainer': { m: plan({ planName: 'PT 12', ptSessions: 12, trainer: 'Asha', joiningFeeP: 0 }), p: paid(120_000) },
+  'an imported plan whose sheet had another price': { m: plan({ planName: 'Imported plan', importId: 'imp1', listPriceP: 300_000, joiningFeeP: 0 }), p: paid(120_000, { importId: 'imp1', method: 'other', collectedByName: null }) },
+  'a cancelled plan with money not paid': { m: plan({ cancelled: true }), p: paid(100_000) },
+  'no plan': { m: null, p: paid(100_000, { membershipId: null, note: 'Locker for a year' }) },
+  'a tax invoice': { m: plan(), p: paid(100_000, { gstinAtSale: VALID_GSTIN }) },
+  'an old payment with no GST number of its own': { m: plan(), p: paid(100_000), gym: { gstin: VALID_GSTIN } },
+  'paid before the gym had a GST number': { m: plan(), p: paid(100_000, { gstinAtSale: null }), gym: { gstin: VALID_GSTIN } },
+  'a card, no address, no phone, no UPI ID': { m: plan(), p: paid(100_000, { method: 'card', reference: '4242' }), gym: { address: null, phone: null, upiId: null } },
+};
+/** The panel's own paper for the same payment. */
+const panelDoc = (k: Kind, today: string) => buildReceiptDoc({ gym: gymOf(k), payment: k.p, member: SITA, membership: k.m, memberPayments: [k.p, ...(k.others ?? [])], today });
+
+describe('F484 (b): the page shows the same paper as the panel', () => {
+  for (const [name, k] of Object.entries(KINDS)) {
+    it(name, () => {
+      for (const today of ['2026-12-19', '2027-02-01']) {
+        // Through JSON, as it comes over the internet: a field that is not there is really not there.
+        expect(docFromLink(JSON.parse(JSON.stringify(served(k, today))) as LinkReceipt), today).toEqual(panelDoc(k, today));
+      }
+    });
+  }
+
+  it("a cancelled receipt: the same, but the desk's reason is not there", () => {
+    const k: Kind = { m: plan(), p: paid(100_000, { voided: true, voidReason: 'Typed twice for Rahul' }) };
+    const doc = docFromLink(served(k, '2026-12-20'));
+    expect(doc).toEqual({ ...panelDoc(k, '2026-12-20'), voidReason: null });
+    const html = page(served(k, '2026-12-20'));
+    expect(html).toContain('Cancelled: this receipt does not count');
+    expect(html).not.toContain('Rahul');
+    expect(html).not.toContain('receipt-pay"');
+  });
+
+  it("the staff's words are not on the page", () => {
+    for (const k of Object.values(KINDS)) expect(page(served(k, '2026-12-19'))).not.toMatch(/Rahul|locker\b/);
+  });
+});
+
+/** The page with a receipt, as HTML with the plain characters. */
+function page(r: LinkReceipt, phone = true, canPrint = true): string {
+  return plainText(renderToStaticMarkup(createElement(ReceiptView, { receipt: r, phone, onPrint: canPrint ? () => {} : null })));
+}
+const plainText = (html: string) => html.replaceAll('&#x27;', "'").replaceAll('&quot;', '"').replaceAll('&amp;', '&');
+const DUE = () => served(KINDS['part paid (his reported case)']!, '2026-12-19');
+
+describe('F484 (b): paying what is due', () => {
+  it('money due and a UPI ID: this amount, to this gym, with the note that names this receipt', () => {
+    expect(payPart(DUE(), docFromLink(DUE()))).toEqual({
+      amountP: 70_000, upiId: 'iron@okhdfc', payee: 'Iron Temple', link: 'upi://pay?pa=iron@okhdfc&pn=Iron%20Temple&am=700.00&cu=INR&tn=Balance%20of%202026-27-0042',
+    });
+  });
+
+  it('nothing to pay: paid, paid too much, a cancelled plan or receipt, no plan, no UPI ID or one that cannot be used', () => {
+    const pay = (r: LinkReceipt) => payPart(r, docFromLink(r));
+    const withId = (r: LinkReceipt, upiId = 'iron@okhdfc') => ({ ...r, gym: { ...r.gym, upiId } });
+    // Also when an answer wrongly holds the UPI ID.
+    for (const name of ['paid in full', 'paid too much', 'a cancelled plan with money not paid', 'no plan']) expect(pay(withId(served(KINDS[name]!, '2026-12-19'))), name).toBeNull();
+    expect(pay(withId(served({ m: plan(), p: paid(100_000, { voided: true }) }, '2026-12-19')))).toBeNull();
+    expect(pay(served(KINDS['a card, no address, no phone, no UPI ID']!, '2026-12-19'))).toBeNull();
+    expect(pay(withId(DUE(), 'not a upi id'))).toBeNull();
+  });
+
+  it('a phone gets the button, a computer the QR code; both the UPI ID, who gets the money and "do not pay again"', () => {
+    const [phone, computer] = [page(DUE()), page(DUE(), false)];
+    expect(phone).toMatch(/<a [^>]*href="upi:\/\/pay\?pa=iron@okhdfc&pn=Iron%20Temple&am=700\.00&cu=INR&tn=Balance%20of%202026-27-0042"[^>]*>/);
+    expect(phone).toContain('Pay ₹700 with UPI');
+    expect(phone).toContain('If your UPI app does not open or refuses the payment, copy this UPI ID and pay inside your app:');
+    expect(phone).not.toContain('receipt-qr');
+    expect(computer).toContain('data-testid="receipt-qr"');
+    expect(computer).toContain('Scan this QR code with any UPI app on your phone to pay ₹700.');
+    expect(computer).toContain('You can also copy this UPI ID and pay inside your app:');
+    expect(computer).not.toContain('receipt-pay-button');
+    expect(computer).not.toContain('href="upi:');
+    for (const html of [phone, computer]) {
+      for (const words of [
+        '₹700 is still due on this plan', 'Is plan ka ₹700 abhi baaki hai', 'Copy UPI ID', 'UPI ID copy kijiye', 'This money goes to Iron Temple.', 'Yeh paisa Iron Temple ko jaata hai.',
+        'We do not see your payment here. After you pay, show the payment screen to the front desk. They add it, and then this receipt shows it.',
+        'If you have already paid, do not pay again, even if this receipt still shows an amount due. Ask the front desk to add your payment.',
+        'Agar aap pay kar chuke hain, to dobara pay mat kijiye, chahe yahan paisa abhi baaki dikhe. Front desk se apna payment add karne ko kahiye.',
+      ]) expect(html).toContain(words);
+      expect(html).not.toMatch(/I have paid/i);
+    }
+  });
+
+  it('under the paper: print, who can see it and until when; the line for a shared computer only on a computer; none of it printed', () => {
+    const [phone, computer] = [page(DUE()), page(DUE(), false)];
+    for (const html of [phone, computer]) {
+      expect(html).toContain('Print or save as PDF');
+      expect(html).toContain('Anyone who has this link can see this receipt, so keep it private. The link works until 18 Mar 2027.');
+      expect(html).toContain('Jiske paas yeh link hai, woh yeh receipt dekh sakta hai, isliye ise private rakhiye. Link 18 Mar 2027 tak chalega.');
+      const [paper, under] = html.split('class="no-print');
+      expect(paper).toContain('receipt-paper');
+      expect(under).toContain('receipt-print');
+      expect(html.split('class="no-print')).toHaveLength(2);
+    }
+    expect(computer).toContain('receipt-shared-computer');
+    expect(phone).not.toContain('receipt-shared-computer');
+    expect(page(DUE(), true, false)).not.toContain('receipt-print');
+  });
+
+  it('which device pays by a tap', () => {
+    for (const ua of ['Mozilla/5.0 (Linux; Android 16; Pixel 9)', 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X)', 'Mozilla/5.0 (iPad; CPU OS 12_0)', 'Mozilla/5.0 (iPod touch)']) expect(isPhone(ua, 5), ua).toBe(true);
+    expect(isPhone('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5)).toBe(true);
+    expect(isPhone('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 0)).toBe(false);
+    expect(isPhone('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 10)).toBe(false);
+  });
+});
+
+describe("F484 (b): the page's states", () => {
+  it('the part after # in the address', () => {
+    expect(ticketOf(`#${TICKET}`)).toEqual({ kind: 'ok', ticket: TICKET });
+    for (const none of ['', '#']) expect(ticketOf(none)).toEqual({ kind: 'none' });
+    for (const cut of [`#${TICKET.slice(1)}`, `#${TICKET}0`, `#${TICKET.toUpperCase()}`, `#${TICKET}\n`, '#x']) expect(ticketOf(cut), cut).toEqual({ kind: 'cut' });
+  });
+
+  it("the Worker's answers: only its own 404 ENDED says that the link does not work", () => {
+    const receipt = DUE();
+    expect(answerOf(200, { ok: true, receipt })).toEqual({ kind: 'receipt', receipt });
+    expect(answerOf(404, { error: 'ENDED' })).toEqual({ kind: 'ended' });
+    const others: [number, unknown][] = [[503, { error: 'NOT_READY' }], [503, { error: 'TRY_AGAIN' }], [500, null], [404, null], [404, { error: 'other' }], [200, { ok: true }], [200, null], [200, 'ok'], [503, { error: 'ENDED' }]];
+    for (const [status, body] of others) expect(answerOf(status, body), JSON.stringify([status, body])).toEqual({ kind: 'offline' });
+  });
+
+  it('each state has its words, in English with Hinglish under it, and its next step', () => {
+    const card = (kind: 'opening' | 'ended' | 'cut' | 'offline') => plainText(renderToStaticMarkup(createElement(StateCard, { kind, onRetry: () => {} })));
+    const want = {
+      opening: ['Opening your receipt…', 'Aapki receipt khul rahi hai…'],
+      ended: [
+        'This receipt link does not work', 'Yeh receipt link kaam nahi karta', "Receipt links work for 90 days. Ask your gym's front desk to send you a new one.",
+        'Receipt link 90 din chalte hain. Apne gym ke front desk se naya link maangiye.',
+      ],
+      cut: [
+        'Part of this receipt link is missing', 'Is receipt link ka kuch hissa chhoot gaya hai',
+        'Go back to the WhatsApp message from your gym and tap the whole link. If the receipt still does not open, ask the front desk to send it again.',
+        'Gym ke WhatsApp message par wapas jaakar poora link dabaiye. Receipt phir bhi na khule to front desk se dobara bhejne ko kahiye.',
+      ],
+      offline: [
+        'We could not load your receipt', 'Aapki receipt load nahi ho paayi',
+        "Make sure your phone or computer is connected to the internet, then tap “Try again”. If it still does not load, ask your gym's front desk.",
+        'Dekhiye ki internet chal raha hai, phir “Try again” dabaiye.', 'Dobara try kijiye',
+      ],
+    };
+    for (const kind of ['opening', 'ended', 'cut', 'offline'] as const) {
+      for (const words of want[kind]) expect(card(kind), kind).toContain(words);
+      expect(card(kind).includes('receipt-retry'), kind).toBe(kind === 'offline');
+      if (kind !== 'opening') expect(card(kind)).toContain(`data-testid="receipt-state-${kind}"`);
+    }
+  });
+});
+
+describe('F484 (b): the printed page holds no secret', () => {
+  /** A browser's address and its history entry, which a reload keeps. */
+  function browser(url: string) {
+    const at = new URL(url, 'https://app.mettleup.fit');
+    const win = {
+      location: at,
+      history: {
+        state: null as unknown,
+        replaceState(state: unknown, _title: string, to?: string | URL | null): void {
+          at.href = new URL(String(to), at).href;
+          win.history.state = state;
+        },
+      },
+    };
+    return win;
+  }
+
+  it('gone from the address while it prints, known to the page all the time, and back after it', () => {
+    const win = browser(`/r#${TICKET}`);
+    const address = ticketAddress(win);
+    address.hide();
+    address.hide();
+    expect(win.location.href).toBe('https://app.mettleup.fit/r');
+    expect(ticketOf(address.hash())).toEqual({ kind: 'ok', ticket: TICKET });
+    address.show();
+    address.show();
+    expect(win.location.href).toBe(`https://app.mettleup.fit/r#${TICKET}`);
+    expect(win.history.state).toBeNull();
+  });
+
+  it('a browser that never says that printing ended: a reload still opens the same receipt', () => {
+    const win = browser(`/r#${TICKET}`);
+    ticketAddress(win).hide();
+    const again = ticketAddress(win);
+    expect(win.location.hash).toBe(`#${TICKET}`);
+    expect(again.hash()).toBe(`#${TICKET}`);
+  });
+
+  it('another link opened in the same tab is the one that counts; an address with no secret stays as it is', () => {
+    const win = browser(`/r#${TICKET}`);
+    const address = ticketAddress(win);
+    const other = `#${'f'.repeat(48)}`;
+    win.location.hash = other;
+    expect(address.hash()).toBe(other);
+    address.hide();
+    address.show();
+    expect(win.location.hash).toBe(other);
+    const empty = browser('/r');
+    const none = ticketAddress(empty);
+    none.hide();
+    none.show();
+    expect([empty.location.href, none.hash()]).toEqual(['https://app.mettleup.fit/r', '']);
   });
 });
 

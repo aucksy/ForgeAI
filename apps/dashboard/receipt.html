@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#F3F4F7" />
+    <title>Your gym receipt</title>
+    <!-- F484 (openspec/changes/receipt-link-on-whatsapp): a member's private receipt, https://app.mettleup.fit/r#<secret>,
+         served by the panel's Worker (deploy/panel/receiptLink.js) with its own security policy. The secret stands after
+         the #, so no server, no other site and no preview robot ever gets it. The preview says the same for every receipt.
+         A second page of the panel's build: the paper is the panel's own component. No manifest: this is not an app. -->
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="referrer" content="no-referrer" />
+    <meta property="og:title" content="Your gym receipt" />
+    <meta property="og:description" content="Open this private link to see your receipt." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MettleUp" />
+    <meta property="og:image" content="https://mettleup.fit/brand/og-1200x630.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- R-631 D2: the letters come from our own site (scripts/selfHostFonts.mjs), never from Google. -->
+    <link rel="stylesheet" href="/assets/fonts/fonts.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/receipt/main.tsx"></script>
+  </body>
+</html>

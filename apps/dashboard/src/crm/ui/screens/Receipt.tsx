@@ -13,27 +13,12 @@ import { buildReceiptDoc, type ReceiptDoc } from '../../logic/receiptDoc';
 import { Button, Card, EmptyState, PageHeader, color, font, space } from '../kit';
 import { useOffline } from '../offlineContext';
 import { PAPER, ReceiptPaper } from '../ReceiptPaper';
+import { printPaper } from '../printPaper';
 import { ReceiptSend } from '../ReceiptSend';
 import { navigate } from '../router';
 import { receiptBackTo } from '../../logic/receiptDoc';
 import { WENT_TO_WORDS } from '../../logic/oneForm';
 import { t } from '../../lang/lang';
-
-/**
- * Prints once the gym's logo is drawn: "Print" tapped as the page opens must not give a paper with a hole where the logo
- * goes. With no logo, or one already here, it prints at once; it never waits longer than 1.5 seconds.
- */
-async function printPaper(): Promise<void> {
-  const logo = document.querySelector<HTMLImageElement>('.rcpt img');
-  if (logo && !logo.complete) {
-    await Promise.race([
-      // A logo that does not load is left off the paper (GymLogo), and the receipt still prints.
-      logo.decode().catch((e: unknown) => console.warn('[receipt] the logo did not load; printing without it', e)),
-      new Promise((done) => setTimeout(done, 1500)),
-    ]);
-  }
-  window.print();
-}
 
 export function ReceiptScreen({ paymentId }: { paymentId: string }) {
   const { snapshot, today, desk, allMemberViews } = useCrm();
