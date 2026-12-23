@@ -13,6 +13,7 @@ import {
   STATUS_WORDS,
   actionWords,
   ago,
+  aiCostRows,
   assistMonthWords,
   creditRowWords,
   billingBadge,
@@ -647,26 +648,33 @@ function webPageCard(g, id, data) {
       : null);
 }
 
-/** R-467: the gym's AI Assistant allowance a day (normal 50 requests, 10 spoken minutes; 0 = off for this gym). */
+/** R-467: the gym's AI Assistant allowance a day. R-1236: an empty box = the normal number of this gym, 0 = off. */
 function assistLimitPart(g, id, data) {
-  const a = data.assistAllowance;
+  const a = data.assistOwn;
   if (!a) return note('The AI Assistant daily limit can be set once its web database update (0015) is applied.', 'warn');
   const out = h('div');
-  const asks = h('input', { type: 'number', min: '0', max: '500', value: String(a.perDay), inputmode: 'numeric' });
-  const mins = h('input', { type: 'number', min: '0', max: '120', value: String(a.voiceMinutes), inputmode: 'numeric' });
+  const normal = data.assistNormal;
+  const box = (own, usual, max) => h('input', { type: 'number', min: '0', max, value: own === null ? '' : String(own), placeholder: `Normal: ${usual}`, inputmode: 'numeric' });
+  const asks = box(a.perDay, normal.perDay, '500');
+  const mins = box(a.voiceMinutes, normal.voiceMinutes, '120');
+  const own = (input) => (input.validity.badInput ? 'not a number' : input.value.trim() === '' ? null : Number(input.value));
+  const show = (v) => (v === null ? '' : String(v));
+  const whose = (v) => (v.perDay === null && v.voiceMinutes === null ? 'Normal limit.' : 'Set by MettleUp for this gym.');
+  const who = h('p', { class: 'muted' }, whose(a));
   const save = (body, words) => action(words, async () => {
     const r = await api('/api/gym/assist-limit', { gymId: id, ...body() });
-    asks.value = String(r.assistAllowance.perDay);
-    mins.value = String(r.assistAllowance.voiceMinutes);
-    out.replaceChildren(note(`Saved: ${r.assistAllowance.perDay} AI requests and ${r.assistAllowance.voiceMinutes} spoken minutes a day.`, 'good'));
+    asks.value = show(r.assistOwn.perDay);
+    mins.value = show(r.assistOwn.voiceMinutes);
+    who.textContent = whose(r.assistOwn);
+    out.replaceChildren(note(`Saved: ${r.assistOwn.perDay ?? normal.perDay} AI requests and ${r.assistOwn.voiceMinutes ?? normal.voiceMinutes} spoken minutes a day.`, 'good'));
   }, { out });
   return h('div', { class: 'stack' },
     h('h3', {}, 'Daily limit'),
-    h('p', { class: 'muted' }, a.own ? 'Set by MettleUp for this gym.' : 'Normal limit.'),
-    field('AI requests a day', asks, 'Normal: 50 (20 while the gym is in its free trial or has not paid). 0 switches the AI Assistant off for this gym.'),
-    field('Spoken minutes a day', mins, 'Normal: 10.'),
+    who,
+    field('AI requests a day', asks, `Leave it empty for the normal number: ${normal.perDay} now, because this gym ${normal.paid ? 'has a paid plan' : 'has no paid plan'} (50 with a paid plan, 20 without). 0 switches the AI Assistant off for this gym.`),
+    field('Spoken minutes a day', mins, 'Leave it empty for the normal number, 10.'),
     h('div', { class: 'row' },
-      save(() => ({ perDay: Number(asks.value), voiceMinutes: Number(mins.value) }), 'Save the limit'),
+      save(() => ({ perDay: own(asks), voiceMinutes: own(mins) }), 'Save the limit'),
       save(() => ({ perDay: null, voiceMinutes: null }), 'Back to normal')),
     out);
 }
@@ -750,10 +758,12 @@ async function systemPage() {
       stat('Members in registers', `${s.membersRegister}`, 'test gyms included'),
       stat('Members in the app', `${s.membersApp}`),
       stat('Devices signed in', `${s.liveDevices}`),
-      d.web ? stat('AI reads this month', `${d.web.aiThisMonth.calls}`, `about ${rupeesExact(d.web.aiThisMonth.rupees)}, ${d.web.aiThisMonth.failed} failed`) : null,
+      stat('AI cost this month', aiCostRows(d.aiCost).total, 'the parts are below'),
       d.web ? stat('Feedback', ...webTotalWords(d.web).feedback) : null,
       d.web ? stat('Leads', ...webTotalWords(d.web).leads) : null),
     d.web ? null : note('Feedback, leads and AI use could not be read right now.', 'warn'),
+    h('div', { class: 'card' }, h('h2', {}, 'AI cost this month'),
+      h('ul', { class: 'plain' }, aiCostRows(d.aiCost).rows.map((r) => h('li', {}, `${r.name}: ${r.words}`)))),
     h('div', { class: 'card' }, h('h2', {}, 'Member app downloads'),
       d.releases === null
         ? h('p', { class: 'muted' }, 'Download counts are not available right now. GitHub limits how often HQ can ask; they come back by themselves.')

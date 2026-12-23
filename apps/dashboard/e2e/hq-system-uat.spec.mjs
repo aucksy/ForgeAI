@@ -22,6 +22,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const NOW = new Date('2026-12-10T05:00:00Z');
 const SYSTEM = { dbBytes: 19 * 1024 * 1024, dbLimitBytes: 500 * 1024 * 1024, gyms: 6, gymsNew7: 1, membersRegister: 412, membersApp: 37, liveDevices: 9 };
 const WEB = { aiThisMonth: { calls: 120, failed: 2, rupees: 18.4 }, feedback: { new: 2, all: 40 }, leads: { new: 1, all: 9 } };
+const AI_COST = { columns: WEB.aiThisMonth, assist: { calls: 640, rupees: 41.2 }, help: { calls: 12, rupees: 3.05 }, english: { calls: 4, rupees: 0.6 } };
 const NEEDS = { leadsNew: 0, feedbackNew: 0, helpNeedsReply: 0, gymsNew: 0, paymentsWaiting: 0, paymentsToCheck: null };
 
 async function serve(page, web, signOut = () => [200, { ok: true }]) {
@@ -30,7 +31,7 @@ async function serve(page, web, signOut = () => [200, { ok: true }]) {
     if (url.pathname.startsWith('/api/')) {
       const answer = url.pathname === '/api/me' ? [200, { email: 'hq@test.example' }]
         : url.pathname === '/api/needs' ? [200, NEEDS]
-          : url.pathname === '/api/system' ? [200, { system: SYSTEM, web, releases: [], usage: null }]
+          : url.pathname === '/api/system' ? [200, { system: SYSTEM, web, releases: [], usage: null, aiCost: web ? AI_COST : { english: AI_COST.english } }]
             : url.pathname === '/api/gyms' ? [200, { gyms: [], groups: [] }]
               : url.pathname === '/api/sign-out-all' && route.request().method() === 'POST' ? signOut()
                 : [404, { error: 'NOT_FOUND' }];
@@ -73,6 +74,15 @@ for (const scheme of ['light', 'dark']) {
     await expect(stat(page, 'Feedback')).toContainText('2 new');
     await expect(stat(page, 'Feedback').locator('.stat-hint')).toHaveText('40 in the last 12 months');
     await expect(stat(page, 'Leads')).toContainText('1 new');
+    // R-1236: every AI cost, not only the column matching.
+    await expect(stat(page, 'AI cost this month')).toContainText('about ₹63.25');
+    const ai = page.locator('.card').filter({ has: page.getByRole('heading', { name: 'AI cost this month' }) });
+    await expect(ai.getByRole('listitem')).toHaveText([
+      'AI Assistant: about ₹41.20, 640 requests',
+      'Matching the columns of member lists: about ₹18.40, 120 reads, 2 failed',
+      'Answers to help questions: about ₹3.05, 12 answers',
+      'English helper in HQ: about ₹0.60, 4 uses',
+    ]);
     await expect(stat(page, 'Leads').locator('.stat-hint')).toHaveText('9 in all (won leads stay; others are deleted after 12 months)');
     const width = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(width, 'nothing wider than the phone').toBeLessThanOrEqual(390);
@@ -97,6 +107,8 @@ test('R-945 HQ System totals: none yet, and a website database that could not be
   await page.reload();
   await expect(page.locator('#main')).toContainText('Feedback, leads and AI use could not be read right now.');
   await expect(stat(page, 'Feedback')).toHaveCount(0);
+  await expect(stat(page, 'AI cost this month')).toContainText('at least ₹0.60');
+  await expect(page.locator('#main')).toContainText('AI Assistant: could not be read right now');
   await shot(page, '3-web-unread-light');
 });
 

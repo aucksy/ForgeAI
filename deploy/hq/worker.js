@@ -35,6 +35,7 @@ import { NEEDS_CALLS, needsMailDue, needsMailOn, runNeedsMail } from './needsMai
 import { OUTAGE_CALLS, outageAlarmDue, outageAlarmOn, runOutageAlarm } from './outageAlarm.js';
 import { runWhatsappAlarm, whatsappAlarmDue, whatsappAlarmOn } from './whatsappAlarm.js';
 import { roomStatus, runRoom } from './room.js';
+import { failedParts, noteCleanup, panelLeftovers } from './cleanupWatch.js';
 import { handleBilling, runBillingDaily, runBillingReconcile } from './billing.js';
 import { runUsageWeekly } from './usage.js';
 
@@ -196,6 +197,7 @@ export async function nightly(env, { fetchImpl = fetch, now = new Date(), backup
       web = { error: 'failed' };
     }
   }
+  const codes = env.WEB ? await panelLeftovers(env.WEB, now) : null; // R-1236: the panel's own clean-up, seen by its result
   try {
     const out = await rpc(env, 'hq_nightly_cleanup', { p_detail: web }, { fetchImpl });
     console.log('[hq-cron] clean-up done', JSON.stringify(out));
@@ -246,8 +248,10 @@ export async function nightly(env, { fetchImpl = fetch, now = new Date(), backup
         out.keepRules = { error: 'failed' };
       }
     }
+    await noteCleanup(env, failedParts(out, web, codes), now);
     return out;
   } catch (e) {
+    await noteCleanup(env, failedParts(null, web, codes), now);
     console.error('[hq-cron] gym server clean-up failed', e instanceof Error ? e.message : 'error');
     throw e;
   }

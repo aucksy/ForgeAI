@@ -513,10 +513,10 @@ export async function gymSpentUsd(db, gymId, month) {
   return row ? costUsd(Number(row.tin) || 0, Number(row.tout) || 0) : 0;
 }
 
-/** Did MettleUp HQ give this gym its own allowance (D1 assist_limits)? Unsure = no. */
+/** Did MettleUp HQ give this gym its own number of requests (D1 assist_limits; under 0 = only its spoken minutes, R-1236)? Unsure = no. */
 async function hqAllowance(db, gymId) {
   try {
-    return Boolean(await db.prepare('SELECT 1 AS x FROM assist_limits WHERE gym_id = ?').bind(gymId).first());
+    return Boolean(await db.prepare('SELECT 1 AS x FROM assist_limits WHERE gym_id = ? AND per_day >= 0').bind(gymId).first());
   } catch {
     return false; // quiet: gymAllowance logs the same unreadable table
   }

@@ -28,7 +28,9 @@ import {
 import { handleApi } from './api.js';
 import { refusalCode, rpc } from './db.js';
 import { clearReleaseMemo, releases, removeFiles } from './outside.js';
-import { checkMessage, cleanReply, costRupees, deleteRequestsInFeedback, needsReply, indiaDay, nightlyWeb, setAiLimit, aiLimits, aiUsageByGym, ASSIST_NORMAL, setFeedbackStatus, replyListOf, saveReply, listFeedback, MAX_TEAM_REPLIES } from './web.js';
+import { checkMessage, cleanReply, costRupees, deleteRequestsInFeedback, needsReply, indiaDay, nightlyWeb, setAiLimit, aiLimits, aiUsageByGym, ASSIST_NORMAL, ASSIST_UNPAID_PER_DAY, setFeedbackStatus, replyListOf, saveReply, listFeedback, MAX_TEAM_REPLIES } from './web.js';
+import { cleanupAlert, failedParts, panelLeftovers } from './cleanupWatch.js';
+import { aiCostRows, cleanupLines, needsLines, needsRose, needsTotal } from '../../apps/hq/public/logic.js';
 import worker, { CSP, PUBLIC_FILES, everyMinute, handle, nightly, sameOrigin, secure } from './worker.js';
 
 const enc = new TextEncoder();
@@ -682,8 +684,28 @@ test('D1 nightly clean-up: old feedback, old leads without a deal, old AI use', 
   assert.equal(db.raw.prepare('SELECT COUNT(*) AS n FROM leads').get().n, 2);
 });
 
+test('R-1236: the clean-up of the panel is seen by its result: crash reports, codes and taps past their time', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const now = new Date('2026-12-24T21:30:00Z');
+  const ago = (days) => now.getTime() - days * 86_400_000;
+  const seen = async (sql) => {
+    const db = d1(['0001_feedback.sql', '0012_phone_codes.sql', '0013_phone_inbound.sql']);
+    db.raw.exec(sql);
+    return panelLeftovers(db, now);
+  };
+  const crash = (days) => `INSERT INTO feedback (at, source, text, status) VALUES ('${new Date(ago(days)).toISOString()}', 'member', 'x', 'crash')`;
+  assert.deepEqual(await seen(crash(91)), { old: false }, 'the night of the 90th day may still come');
+  assert.deepEqual(await seen(crash(93)), { old: true });
+  assert.deepEqual(await seen(crash(93).replace("'crash')", "'new')")), { old: false }, 'normal feedback has its own time');
+  assert.deepEqual(await quiet(() => seen('DROP TABLE phone_codes')), { error: 'failed' });
+  // It counts on its own, also when the clean-up of the gym server fails.
+  assert.deepEqual(failedParts({ ok: true }, {}, { old: true }), ['codes']);
+  assert.deepEqual(failedParts({ ok: true }, {}, { old: false }), []);
+  assert.deepEqual(failedParts(null, {}, { old: true }), ['server', 'keep', 'door', 'ai', 'tests', 'codes']);
+  assert.match(cleanupLines({ failed: ['codes'], nights: 2, since: '2026-12-22T21:30:00.000Z' })[0].words, /Not deleted: old crash reports and WhatsApp codes\./);
+});
+
 test('the Cron Trigger: Cloudflare clean-up first, then the gym server, which writes both into its audit row', async () => {
-  const fakeWeb = { prepare: () => ({ bind: () => ({ run: async () => ({ meta: { changes: 2 } }) }) }) };
+  const fakeWeb = { prepare: () => ({ bind: () => ({ run: async () => ({ meta: { changes: 2 } }), first: async () => null }) }) };
   const net = fakeNet({ db: { hq_nightly_cleanup: (b) => ({ ok: true, web: b.p_detail }) } });
   const out = await quiet(() => nightly(env({ WEB: fakeWeb }), { fetchImpl: net.fetchImpl, now: new Date('2026-10-23T21:30:00Z') }));
   assert.deepEqual(out.web, { feedback: 2, leads: 2, aiUsage: 2 });
@@ -718,6 +740,30 @@ test('the Cron Trigger: Cloudflare clean-up first, then the gym server, which wr
   assert.deepEqual(kept4.keepRules, { error: 'failed' });
   const down = fakeNet({ dbFail: { hq_nightly_cleanup: 'boom' } });
   await assert.rejects(quiet(() => nightly(env(), { fetchImpl: down.fetchImpl })));
+  // R-1236: two bad nights in a row are kept for "Needs you"; a good night clears them; a file that is not live is no failure.
+  const box = new Map();
+  const BACKUP = { get: async (k) => (box.has(k) ? JSON.parse(box.get(k)) : null), put: async (k, v) => void box.set(k, v) };
+  const night = (net2, day) => quiet(() => nightly(env({ BACKUP }), { fetchImpl: net2.fetchImpl, backupOk: true, now: new Date(`2026-12-${day}T21:30:00Z`) })).catch(() => null);
+  const good = fakeNet({ db: { hq_nightly_cleanup: { ok: true }, hq_keep_rules_run: { ok: true } } });
+  const told = (day) => cleanupAlert({ BACKUP }, new Date(`2026-12-${day}T06:00:00Z`));
+  await night(keepDown, 20);
+  assert.equal(await told(21), null, 'one bad night: the next one makes it good');
+  await night(aiDown, 21);
+  assert.equal(await told(22), null, 'another part on another night is no second night');
+  await night(keepDown, 22);
+  await night(keepDown, 23);
+  assert.deepEqual(await told(24), { failed: ['keep'], nights: 2, since: '2026-12-22T21:30:00.000Z' });
+  // The gym server's own clean-up fails: the parts after it do not run, so all of them count, each with its own nights.
+  await night(down, 24);
+  assert.deepEqual(await told(25), { failed: ['keep'], nights: 3, since: '2026-12-22T21:30:00.000Z' });
+  await night(down, 25);
+  assert.deepEqual(await told(26), { failed: ['server', 'keep', 'door', 'ai', 'tests'], nights: 4, since: '2026-12-22T21:30:00.000Z' });
+  await night(good, 26);
+  assert.equal(await told(27), null);
+  // No night came to its end for over 54 hours.
+  assert.equal(await told(28), null);
+  assert.deepEqual(await told(29), { silentSince: '2026-12-26T21:30:00.000Z' });
+  assert.equal(await cleanupAlert({ BACKUP: { get: async () => null } }), null, 'before the first night with this code');
   assert.equal(indiaDay(new Date('2026-10-23T18:31:00Z')), '2026-10-24');
 });
 
@@ -1043,27 +1089,83 @@ test('AI credits: "Add AI credits" goes to hq_ai_grant as asked; bad input never
 test('AI Assistant daily limit (R-467): normal 50 requests and 10 minutes, HQ sets a gym\'s own, logged; same numbers as the panel', { skip: !sqlite && 'no node:sqlite here' }, async () => {
   const panel = await import('../panel/assist.js');
   assert.deepEqual(ASSIST_NORMAL, { perDay: panel.ASSIST_PER_DAY, voiceMinutes: panel.VOICE_MINUTES_PER_DAY });
+  assert.equal(ASSIST_UNPAID_PER_DAY, panel.TRIAL_PER_DAY);
   const web = d1(['0001_feedback.sql', '0002_leads.sql', '0003_ai_usage.sql', '0004_ai_limits.sql', '0006_hq_messages.sql', '0015_assist_usage.sql']);
   const net = fakeNet({ db: { hq_gym: { gymId: GYM, name: 'Iron', owners: [], recentHq: [] }, hq_ai_wallet: null, hq_log: null } });
-  const page = async () => (await (await api('GET', `/api/gym?id=${GYM}`, null, env({ WEB: web }), net)).json()).assistAllowance;
-  assert.deepEqual(await page(), { perDay: 50, voiceMinutes: 10, own: false });
+  const page = async () => (await (await api('GET', `/api/gym?id=${GYM}`, null, env({ WEB: web }), net)).json()).assistOwn;
+  assert.deepEqual(await page(), { perDay: null, voiceMinutes: null });
   const r = await api('POST', '/api/gym/assist-limit', { gymId: GYM, perDay: 80, voiceMinutes: '', reason: 'Big gym, asked on call' }, env({ WEB: web }), net);
   assert.equal(r.status, 200);
-  assert.deepEqual((await r.json()).assistAllowance, { perDay: 80, voiceMinutes: 10, own: true });
-  assert.deepEqual(await page(), { perDay: 80, voiceMinutes: 10, own: true });
+  assert.deepEqual((await r.json()).assistOwn, { perDay: 80, voiceMinutes: null });
+  assert.deepEqual(await page(), { perDay: 80, voiceMinutes: null });
+  // R-1236: what the panel reads then: 80, and its own normal minutes.
+  assert.deepEqual(await panel.gymAllowance(web, GYM, panel.TRIAL_PER_DAY), { perDay: 80, voiceSeconds: panel.VOICE_SECONDS_PER_DAY });
   const logged = JSON.parse(net.rpcCalls('hq_log')[0].init.body);
   assert.equal(logged.p_action, 'assist_limit_set');
   assert.deepEqual(logged.p_detail, { perDay: 80, voiceMinutes: null });
   // Back to normal.
   await api('POST', '/api/gym/assist-limit', { gymId: GYM, perDay: null, voiceMinutes: null }, env({ WEB: web }), net);
-  assert.deepEqual(await page(), { perDay: 50, voiceMinutes: 10, own: false });
+  assert.deepEqual(await page(), { perDay: null, voiceMinutes: null });
+  // R-1236: only the minutes are set: a gym without a paid plan keeps its 20 requests, and gets 50 on the day it pays.
+  await api('POST', '/api/gym/assist-limit', { gymId: GYM, perDay: null, voiceMinutes: 30 }, env({ WEB: web }), net);
+  assert.equal((await panel.gymAllowance(web, GYM, panel.TRIAL_PER_DAY)).perDay, 20);
+  assert.equal((await panel.gymAllowance(web, GYM, panel.ASSIST_PER_DAY)).perDay, 50);
+  assert.equal((await panel.gymAllowance(web, GYM)).voiceSeconds, 1800);
+  // 0 is a real number: off.
+  await api('POST', '/api/gym/assist-limit', { gymId: GYM, perDay: 0, voiceMinutes: null }, env({ WEB: web }), net);
+  assert.equal((await panel.gymAllowance(web, GYM)).perDay, 0);
   // Bad numbers never reach the table; before 0015 the page says not ready.
   for (const body of [{ gymId: 'x', perDay: 5 }, { gymId: GYM, perDay: 501 }, { gymId: GYM, perDay: -1 }, { gymId: GYM, voiceMinutes: 121 }, { gymId: GYM, perDay: 2.5 }]) {
     assert.equal((await api('POST', '/api/gym/assist-limit', body, env({ WEB: web }), net)).status, 400, JSON.stringify(body));
   }
   const old = d1();
-  assert.equal((await (await api('GET', `/api/gym?id=${GYM}`, null, env({ WEB: old }), net)).json()).assistAllowance, null);
+  assert.equal((await (await api('GET', `/api/gym?id=${GYM}`, null, env({ WEB: old }), net)).json()).assistOwn, null);
   assert.equal((await api('POST', '/api/gym/assist-limit', { gymId: GYM, perDay: 60 }, env({ WEB: old }), net)).status, 503);
+});
+
+test('R-1236 the gym page knows the normal AI numbers of a gym: 50 with a paid plan, 20 without', async () => {
+  const now = new Date('2026-12-24T05:00:00Z');
+  const normal = async (gym) => (await (await api('GET', `/api/gym?id=${GYM}`, null, env(), fakeNet({ db: { hq_gym: { gymId: GYM, name: 'Iron', owners: [], recentHq: [], ...gym } } }), now)).json()).assistNormal;
+  assert.deepEqual(await normal({}), { perDay: 20, voiceMinutes: 10, paid: false });
+  assert.deepEqual(await normal({ plan: 'pro', billing: 'monthly', paidUntil: '2026-12-23T18:29:59Z' }), { perDay: 20, voiceMinutes: 10, paid: false });
+  assert.deepEqual(await normal({ plan: 'pro', billing: 'monthly', paidUntil: '2027-01-23T18:29:59Z' }), { perDay: 50, voiceMinutes: 10, paid: true });
+  assert.deepEqual(await normal({ plan: 'pro', billing: 'lifetime', paidUntil: null }), { perDay: 50, voiceMinutes: 10, paid: true });
+});
+
+test('R-1236 System: the AI cost of the month holds the Assistant, the column matching, the help answers and the English helper', { skip: !sqlite && 'no node:sqlite here' }, async () => {
+  const web = d1(['0001_feedback.sql', '0002_leads.sql', '0003_ai_usage.sql', '0006_hq_messages.sql', '0008_help_answers.sql']);
+  web.raw.exec(`INSERT INTO ai_usage (day, gym_id, kind, provider, calls, tokens_in, tokens_out) VALUES
+      ('2026-12-02', '${GYM}', 'columns', 'gemini', 3, 1000000, 0), ('2026-12-03', '${GYM}', 'assist', '', 40, 10000000, 0),
+      ('2026-12-03', '${GYM}', 'assist-voice', '', 95, 0, 0), ('2026-12-03', 'v:x', 'voice', '', 9, 0, 0), ('2026-11-30', '${GYM}', 'assist', '', 500, 90000000, 0);
+    INSERT INTO help_usage (month, calls, tokens_in) VALUES ('2026-12', 5, 1000000), ('2026-11', 99, 90000000);`);
+  const kv = { get: async (k) => (k === 'english/month/2026-12' ? { calls: 2, rupees: 0.4 } : null), put: async () => undefined };
+  const j = await (await quiet(() => api('GET', '/api/system', null, env({ WEB: web, BACKUP: kv }), fakeNet({ db: { hq_system: {} } }), new Date('2026-12-24T05:00:00Z')))).json();
+  assert.equal(j.web.aiThisMonth.calls, 3, 'spoken feedback is no read of a list');
+  const { total, rows } = aiCostRows(j.aiCost);
+  assert.equal(total, 'about \u20b9119');
+  // The English helper's record and the help table cannot be read: never "0", and the Assistant's cost still shows.
+  web.raw.exec('DROP TABLE help_usage');
+  const broken = { get: async () => { throw new Error('down'); }, put: async () => undefined };
+  const j2 = await (await quiet(() => api('GET', '/api/system', null, env({ WEB: web, BACKUP: broken }), fakeNet({ db: { hq_system: {} } }), new Date('2026-12-24T05:00:00Z')))).json();
+  assert.equal(aiCostRows(j2.aiCost).total, 'at least \u20b9110');
+  assert.deepEqual(aiCostRows(j2.aiCost).rows.slice(2).map((r) => r.words), ['could not be read right now', 'could not be read right now']);
+  assert.deepEqual(rows.map((r) => r.words), ['about \u20b988.00, 40 requests', 'about \u20b922.00, 3 reads', 'about \u20b98.80, 5 answers', 'about \u20b90.40, 2 uses']);
+});
+
+test('R-1236 words: a part of the AI cost that could not be read, and the line about the nightly clean-up', () => {
+  const some = aiCostRows({ english: { calls: 0, rupees: 0 } });
+  assert.equal(some.total, 'at least \u20b90.00');
+  assert.equal(some.rows[0].words, 'could not be read right now');
+  assert.equal(aiCostRows(undefined).total, 'at least \u20b90.00', 'an older HQ server');
+  const c = { since: '2026-12-20T21:30:00.000Z', nights: 3, failed: ['web', 'keep'] };
+  const [line] = cleanupLines(c);
+  assert.match(line.words, /^The nightly clean-up has not worked for 3 nights in a row \(since 21 Dec 2026, 03:00\)\. Not deleted: old feedback, leads and AI counts; old gym and member records past their time in the privacy notice\. They stay longer than our privacy notice promises\. Tell Claude: nightly clean-up, web, keep\.$/);
+  for (const odd of [null, {}, { ...c, nights: 1 }, { ...c, failed: ['x'] }, { ...c, since: 'x' }]) assert.deepEqual(cleanupLines(odd), []);
+  assert.match(cleanupLines({ silentSince: c.since })[0].words, /^The nightly clean-up has not come to its end since 21 Dec 2026, 03:00\./);
+  assert.deepEqual(needsLines({ cleanup: c }).map((l) => l.key), ['cleanup']);
+  assert.equal(needsTotal({ cleanup: c }), 1);
+  assert.deepEqual(needsRose({ leadsNew: 0 }, { cleanup: c }).map((l) => l.key), ['cleanup']);
+  assert.deepEqual(needsRose({ cleanup: c }, { cleanup: { ...c, nights: 4 } }), []);
 });
 
 // ------------------------------------------------------------------ R-563 one gym's web page switch (0090)
@@ -1142,6 +1244,8 @@ test('storage line: the System page gets the last check, or null; the rest as be
   const { room, ...rest } = await system({ BACKUP: roomKv(record) });
   assert.deepEqual(room, record);
   const { room: _none, ...before } = none;
+  // R-1236: the English helper's cost comes from the same store.
+  before.aiCost.english = { calls: 0, tokensIn: 0, tokensOut: 0, rupees: 0 };
   assert.deepEqual(rest, before);
 });
 
