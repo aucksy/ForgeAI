@@ -1,0 +1,123 @@
+{
+  "id": "R-1135",
+  "title": "\"Ask the desk to add me\" also asks for a clear, new photo of the face",
+  "lane": "full",
+  "family": "new work: a photo with the request to the desk",
+  "findings": [
+    "openspec/changes/desk-ask-photo",
+    "F584"
+  ],
+  "approved_by": "not yet: the plan, the pictures of the new page, database step N and the panel deploy each need his yes. His idea: \"there should be a screen for them to capture their image, which can be then saved in the database.\" (23 Dec 2026, 22:39 IST)",
+  "status": "waiting",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/ios.yml",
+    ".github/workflows/qa-device.yml",
+    "PROGRESS.md",
+    "apps/mobile/app.json",
+    "apps/mobile/qa/ios-desk-photo.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/uat-desk-photo.yaml",
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/src/app/desk-photo.tsx",
+    "apps/mobile/src/app/find-gym.tsx",
+    "apps/mobile/src/app/qa-plan.tsx",
+    "apps/mobile/src/backup/backupCoverage.ts",
+    "apps/mobile/src/cloud/account.ts",
+    "apps/mobile/src/lib/pendingPick.ts",
+    "apps/mobile/src/lib/whatsNew.ts",
+    "apps/mobile/src/onboarding/gymFirstApi.ts",
+    "apps/mobile/src/shop/DeskPhotoScreen.tsx",
+    "apps/mobile/src/shop/MembershipCard.tsx",
+    "apps/mobile/src/shop/VerifyMembership.tsx",
+    "apps/mobile/src/shop/deskAskCard.ts",
+    "apps/mobile/src/shop/deskPhoto.ts",
+    "apps/mobile/src/shop/deskPhotoOpen.ts",
+    "apps/mobile/src/shop/deskPhotoSend.ts",
+    "apps/mobile/src/shop/frontDesk.ts",
+    "apps/mobile/src/shop/gymApi.ts",
+    "apps/mobile/src/shop/joinTerms.ts",
+    "apps/mobile/src/shop/membership.ts",
+    "apps/mobile/src/shop/membershipQa.ts",
+    "apps/mobile/test/lib/whatsNew.test.ts",
+    "apps/mobile/test/onboarding/deskPhotoAfterAsk.test.ts",
+    "apps/mobile/test/shop/deskAskCard.test.ts",
+    "apps/mobile/test/shop/deskPhoto.test.ts",
+    "apps/mobile/test/shop/deskPhotoSend.test.ts",
+    "apps/mobile/test/shop/frontDesk.test.ts",
+    "apps/mobile/test/shop/gymApi.test.ts",
+    "apps/mobile/test/shop/joinAgreement.test.ts",
+    "apps/mobile/test/shop/membership.test.ts",
+    "apps/mobile/test/shop/termsReask.test.ts",
+    "apps/mobile/test/tracker/phase3PhoneReview.test.ts",
+    "deploy/panel/helpArticles.js",
+    "docs/changes/R-1135.json",
+    "docs/legal/data-flows.json",
+    "docs/legal/privacy-hi.body.html",
+    "docs/legal/privacy.body.html",
+    "docs/qa/live-db-changes.txt",
+    "docs/release/live-db.json",
+    "docs/system-map/features.json",
+    "scripts/ci/qa_shards.py",
+    "supabase/migrations/N_desk_ask_photo.sql",
+    "supabase/tests/N_desk_ask_photo.sql",
+    "supabase/tests/security.sql",
+    "supabase/tests/uat_access_matrix.sql"
+  ],
+  "screens": [
+    "Add your photo",
+    "Gym tab"
+  ],
+  "neighbour_screens": [
+    "Find your gym",
+    "Verify with WhatsApp",
+    "Edit profile",
+    "Settings",
+    "Welcome",
+    "Join your gym"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "shared TypeScript",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/desk-ask-photo/proposal.md, Mentor view"
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": "plan: openspec/changes/desk-ask-photo/design.md; real pictures not made yet"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/desk-ask-photo/review.md: two fresh critics, 24 Dec 2026, both NOT READY; plan repaired after each the same day, tables in the file"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
