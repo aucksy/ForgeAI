@@ -97,3 +97,21 @@ Run 51413564713 (e49f22e4c), 7 round watch sizes, all picture checks green. Thre
 - Read by eye: normal, dim, "Check strap", no steps permission (heart rate in the middle), long name, "10:00" with 28,640 steps, "End rest", all sets done, "Saved", no line yet, the steps question on 3 sizes, "New exercise" on 4 pictures.
 - The gap between the clock and the exercise name, measured in the picture on the 456 px design: 22.0 (456 px), 21.5 (466 px), 21.9 (396 px, 198 dp), 22.8 (480 px). Option B, which he picked for the top part: 22. Option A: 17.
 - Dim screen: the same brightness as the picked picture, also the light heart mark.
+
+## Fresh eyes on the pictures (task 3.6), 24 Dec 2026, 02:28 IST
+
+By a helper that saw only pictures: before = the pictures of watch-first-sets (folder f510run), after = run 51430108458 (053378ab9). 16 finds; I looked at each picture myself. No repair is needed before the landing.
+
+| # | Find | Answer |
+|---|---|---|
+| 1 | New exercise: the tick stands where the arrow stood; an old habit can save a set too early | Accepted. The arrow page is what he asked to lose. The tick stands there on every other set too. What's new tells it. A wrong set is corrected on the phone, as today |
+| 2 | The orange line does not look like a button | As he picked (option A, lower part). Its tap area is 320 x 66 px of 456 |
+| 3, 15 | "No line yet" and "End rest" say little | As planned: the phone has not said yet what comes next; "End rest" comes then |
+| 4 | Is "Bench Press" done or next? | The name on a rest is always the exercise of the "Next" line |
+| 5 | All sets done: two instructions | Decided by the main manager, 24 Dec, 00:52 |
+| 6 | "Check strap" above "bpm" | Accepted: "bpm" names the place, so nothing jumps when the number comes back |
+| 7 | "steps" of what? | The question says "daily steps" one time; the picked picture has "steps" |
+| 8, 13, 14, 16 | Two like lines, the tip, the place of the heart rate, empty places | As picked, or as before this change |
+| 9 | Reps are picked first on a new exercise | As before on every set: reps change most. One tap on the weight box picks it |
+| 10 | "10:00" is near "+15s" | True: 7 to 9 px of 456 on the right, 14 to 17 on the left, on all sizes; only for a rest of 10 minutes or more. As before this change. P4, for a later watch batch |
+| 11, 12 | A long name is cut or tight | As before this change |
