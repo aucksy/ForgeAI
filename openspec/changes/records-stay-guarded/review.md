@@ -29,3 +29,10 @@ The split of the key (its finds 1, 4, 5, 7) leaves this change: it touches every
 (D:/Brain/Handoffs/2026-12-23-new-setup/websites/proof-key-split.md holds the design and the finds). Taken in here:
 2: the tag holds the gym too, with a test for a group of two (A3). 3: gym_sessions stays in the copy, the restore ends the open sign-ins, and the drill proves "Forgot PIN" for a person of 100 days (B1, B3, B5).
 6: opening the alert moves it to History (A2). 8: two lines in the restore steps (B4). 9: the words, the kind of job and the places are exact now (A5, A6, A8).
+
+## Code review 23 Dec, 20:15 (fresh reviewer, read-only)
+
+Seven finds, all taken. 1: 0179 without 0175 stops all pop-ups (C1). 2: in a group, the other branches point to a list without the opening (C2).
+3: no reason in the list when nobody looked (C3). 4: the web copy still holds hashes of sign-in codes (C4). 5: one sentence promised too much (C5).
+6: "Opened" after a tap on the X (C6). 7: the title on Today says "from your members" (C7).
+Right: the four older bodies differ only as planned; owners only; a second run is safe; a restore looks before it writes.

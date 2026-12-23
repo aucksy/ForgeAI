@@ -45,6 +45,16 @@ B6. The copies of the last 7 nights end by themselves.
 B7. Tests that change with this: supabase/tests/0052 (36-45), 0169 (83-87). 0156 stays (A2).
 B8. Undo, in the header of 0179: run only the `_hq_backup_build` block of 0169 (never the whole file: its 55 s limit is linked to the crash of 22 Dec), `hq_open_emergency` of 0028, `owner_alert_opened` of 0098, `hq_panel_push_instant` of 0175; the kind may stay.
 
+## C. After the code review of 23 Dec, 20:15 (7 finds)
+
+C1. 0179 stops at its top with a clear message when 0175 is not there: `to_regprocedure` of public._alert_joined_hold, _alert_joined_wanted and _alert_joined_words (the pattern of 0098). Its header says: never run 0175 again after 0179.
+C2. In the other branches of a group the line ends with "Open that gym to see why, under MettleUp access." (their own list does not hold the opening). In the opened gym it stays "See why under MettleUp access."
+C3. apps/dashboard/src/crm/auth/hqAccess.ts:131: an opening by HQ that ended with no look also shows its reason, in the form of lines 128 and 134.
+C4. deploy/hq/backup.js `copyWeb` leaves out the web tables `phone_codes` and `phone_code_asks` (codes that live 10 minutes), names them in the copy, and the restore of the web copy accepts a copy without them.
+C5. docs/BACKUP-RESTORE.md:26-27 and the comment at 0179:216: "The copy holds no PIN and no sign-in code. The key that proves a phone number is still in it, until its own change." No sentence says that a stolen copy opens no desk.
+C6. History shows the word "Seen" for this kind, when it was opened and also when it was closed with the X, now and after a reload (the server does not say which it was). Both are true.
+C7. The card on Today that lists new alerts (`LatestAlertsCard` in NeedsYou.tsx) says "Latest from your members and MettleUp" when its list holds this kind; else its title of today.
+
 ## Who sees what
 
 | Person | What they see | When |

@@ -33,6 +33,11 @@
 #### Scenario: a group of gyms
 - WHEN HQ opens the records of one branch
 - THEN the owner sees the alert, with that gym's name, in each branch of the group
+- AND in the other branches the line says to open that gym to see why
+
+#### Scenario: opened and nobody looked
+- WHEN HQ opened the records, read nothing, and the time ended
+- THEN the owner's list "MettleUp access" still shows the reason
 
 #### Scenario: not opened for a week
 - WHEN the owner does not open the panel for 8 days

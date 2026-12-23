@@ -20,6 +20,9 @@ Start only when 0175 and 0178 are on main; merge main first.
   - Green: `apps/hq/test/logic.test.mjs` 31, `helpPages.test.mjs` 7. `whatsNew.test.ts` and `helpArticles.test.mjs` need the cloud. The news line waits in ADMIN_NEWS_PENDING until 0179 is live.
 - [x] 1.7 `docs/changes/R-1224.json`, `docs/system-map`: card and rows. Proof: card check.
   - Card check 0 problems. Map: two support access promises are kept now (P-A7-panel-3-02, 3-04); two server rows name 0179.
+- [ ] 1.8 `supabase/migrations/0179_records_stay_guarded.sql` and `supabase/tests/0179_records_stay_guarded.sql`: design C1, C2, C5. Proof: the one-time database run.
+- [ ] 1.9 `apps/dashboard/src/crm/auth/hqAccess.ts`, `alertInbox.ts`, `ui/NeedsYou.tsx` and their tests, `e2e/r1003-uat.spec.mjs`: design C3, C6, C7. Proof: red and green unit tests; the pictures r1224-01, r1224-02.
+- [ ] 1.10 `deploy/hq/backup.js`, `deploy/hq/backup.test.mjs`, the web part of `scripts/backup/restore.mjs`, `docs/BACKUP-RESTORE.md`: design C4, C5. Proof: red and green tests.
 
 ## Live (after his yes, one step in each call)
 - [ ] 2.1 0179, then the panel deploy, then the HQ deploy. Proof: `docs/release/live-db.json` and the version page.
