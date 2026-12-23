@@ -86,8 +86,9 @@ test('R-1003 pictures: fees due leaves the bell number once seen; PIN changed st
 });
 
 // R-1224 (F552, supabase 0179): MettleUp opened the gym's records in an emergency. The owner's bell names it under Do now;
-// "See why" opens Help and feedback; from then on it is in History as Opened, also after a reload. Pictures r1224-*.
-test('R-1224 pictures: "MettleUp opened the records" in the bell, then Opened in History', async ({ page }) => {
+// "See why" opens Help and feedback; from then on it is in History as Seen, also after a reload. Today's card names MettleUp in its title while it lists it.
+// Pictures r1224-*.
+test('R-1224 pictures: "MettleUp opened the records" in the bell, then Seen in History', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   const server = await openApp(page);
   const box = installAlertInbox(server);
@@ -102,6 +103,7 @@ test('R-1224 pictures: "MettleUp opened the records" in the bell, then Opened in
   await page.reload();
   const bell = bellOf(page);
   await expect(bell).toHaveAttribute('aria-label', 'Notifications, 2 waiting for you', { timeout: 15_000 });
+  await see(page.getByRole('main').getByRole('heading', { name: 'Latest from your members and MettleUp' }));
   await bell.tap();
   await see(panelOf(page));
   const card = page.locator('[data-band="now"] [data-alert-card="so1"]');
@@ -114,7 +116,7 @@ test('R-1224 pictures: "MettleUp opened the records" in the bell, then Opened in
   await see(page.getByRole('heading', { name: 'MettleUp access' }));
   await expect(bell).toHaveAttribute('aria-label', 'Notifications, 1 waiting for you', { timeout: 15_000 });
 
-  // After a reload the server's own answer decides: still in History, still Opened, still out of the number.
+  // After a reload the server's own answer decides: still in History, still Seen, still out of the number.
   await page.reload();
   await expect(bell).toHaveAttribute('aria-label', 'Notifications, 1 waiting for you', { timeout: 15_000 });
   await bell.tap();
@@ -122,8 +124,9 @@ test('R-1224 pictures: "MettleUp opened the records" in the bell, then Opened in
   await expect(page.locator('[data-alert-card="so1"]')).toHaveCount(0);
   await panelOf(page).getByRole('button', { name: /^History/ }).tap();
   const past = page.locator('[data-history-card="so1"]');
-  await expect(past.locator('[data-history-tag]')).toHaveText('Opened');
+  await expect(past.locator('[data-history-tag]')).toHaveText('Seen');
+  await expect(past.locator('[data-history-time]')).toHaveText(/^Seen (just now|\d+ min ago)$/);
   await expect(past.locator('[data-history-line]')).toHaveText(line);
   await page.waitForTimeout(300);
-  await page.screenshot({ path: `${DIR}/r1224-02-history-opened.png` });
+  await page.screenshot({ path: `${DIR}/r1224-02-history-seen.png` });
 });

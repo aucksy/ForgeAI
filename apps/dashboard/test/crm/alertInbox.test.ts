@@ -182,30 +182,36 @@ describe('MettleUp opened the records', () => {
     expect(markRead(box, new Set(['s1'])).count).toBe(1);
   });
 
-  it('opened: at once in History as Opened, out of the number and off Today', () => {
+  it('opened: at once in History as Seen, out of the number and off Today', () => {
     const opened = markOpened(inbox([q('a1', NOW - MIN), support('s1', NOW - 2 * MIN)]), 's1', NOW);
     expect(opened.open.map((a) => a.id)).toEqual(['a1']);
     expect(opened.count).toBe(1);
     expect(opened.history[0]).toMatchObject({ id: 's1', left: 'opened', leftAt: NOW, done: true });
-    expect(historyTag(opened.history[0])).toBe('Opened');
+    expect(historyTag(opened.history[0])).toBe('Seen');
+    expect(historyWhen(opened.history[0], NOW).words).toBe('Seen {when}');
     expect(todayFromInbox(opened, new Set(), NOW).map((a) => a.id)).toEqual(['a1']);
   });
 
-  it('after a reload the server says "removed, not done": still Opened, and not back on Today', () => {
+  it('after a reload the server says "removed, not done": still Seen, and not back on Today', () => {
     const box = inbox([], [support('s1', NOW - 2 * MIN, { left: 'removed', leftAt: NOW - MIN, done: false })]);
     expect(box.history[0]).toMatchObject({ left: 'opened', leftAt: NOW - MIN, done: true });
-    expect(historyTag(box.history[0])).toBe('Opened');
-    expect(historyWhen(box.history[0], NOW).words).toBe('Opened {when}');
+    expect(historyTag(box.history[0])).toBe('Seen');
+    expect(historyWhen(box.history[0], NOW).words).toBe('Seen {when}');
     expect(todayFromInbox(box, new Set(), NOW)).toEqual([]);
     // The line keeps its words: they say where the reason is.
     expect(historyLine(box.history[0], box.history[0].line)).toEqual({ line: box.history[0].line, outcome: null });
   });
 
-  it('the X: Removed, nothing left to do; Undo puts it back, also after the list was read again', () => {
+  it('the X: Seen too, at once, in the open panel and after a reload (the server does not say which it was); Undo puts it back', () => {
     const removed = markRemoved(inbox([support('s1', NOW - MIN)]), 's1', NOW);
-    expect(historyTag(removed.history[0])).toBe(INBOX_WORDS.removedTag);
+    expect(historyTag(removed.history[0])).toBe('Seen');
+    expect(historyWhen(removed.history[0], NOW).words).toBe('Seen {when}');
+    const shown = historyWhileOpen(inbox([support('s1', NOW - MIN)]).open, [], new Map([['s1', NOW]]));
+    expect(historyTag(shown[0])).toBe('Seen');
+    expect(historyWhen(shown[0], NOW).words).toBe('Seen {when}');
     expect(undoRemoved(removed, 's1').open.map((a) => a.id)).toEqual(['s1']);
     const read = inbox([], [support('s1', NOW - MIN, { left: 'removed', leftAt: NOW, done: false })]);
+    expect(historyTag(read.history[0])).toBe('Seen');
     expect(undoRemoved(read, 's1').open.map((a) => a.id)).toEqual(['s1']);
   });
 
@@ -398,7 +404,7 @@ describe('the words', () => {
 
   it('every History word has its Hinglish, and is a full sentence', () => {
     const W = INBOX_WORDS;
-    for (const w of [...Object.values(HISTORY_OUTCOMES), W.old, W.historyHint, W.doneBy, W.doneAt, W.openedAt, W.removedAt, W.cameIn]) expect(HINGLISH[w], w).toBeTruthy();
+    for (const w of [...Object.values(HISTORY_OUTCOMES), W.old, W.historyHint, W.doneBy, W.doneAt, W.openedAt, W.removedAt, W.seen, W.seenAt, W.cameIn]) expect(HINGLISH[w], w).toBeTruthy();
     for (const w of Object.values(HISTORY_OUTCOMES)) expect(w).toMatch(/^[A-Z].*\.$/);
   });
 

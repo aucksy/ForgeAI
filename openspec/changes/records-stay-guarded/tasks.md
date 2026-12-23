@@ -23,7 +23,9 @@ Start only when 0175 and 0178 are on main; merge main first.
 - [x] 1.8 `supabase/migrations/0179_records_stay_guarded.sql` and `supabase/tests/0179_records_stay_guarded.sql`: design C1, C2, C5. Proof: the one-time database run.
   - Red: not run yet (no database on the laptop). By reading, the old 0179 fails check "1branchline"; a database without 0175 now stops 0179 with "0179 needs 0175 first".
   - Green: not run yet (the one-time cloud run, with 0175 joined in). The longest line for another branch is 211 letters; the limit is 220.
-- [ ] 1.9 `apps/dashboard/src/crm/auth/hqAccess.ts`, `alertInbox.ts`, `ui/NeedsYou.tsx` and their tests, `e2e/r1003-uat.spec.mjs`: design C3, C6, C7. Proof: red and green unit tests; the pictures r1224-01, r1224-02.
+- [x] 1.9 `apps/dashboard/src/crm/auth/hqAccess.ts`, `alertInbox.ts`, `ui/NeedsYou.tsx` and their tests, `e2e/r1003-uat.spec.mjs`: design C3, C6, C7. Proof: red and green unit tests; the pictures r1224-01, r1224-02.
+  - Red on the old code: hqAccess 1, alertInbox 4, gymAlerts 1 (the file has no `latestTitle` to read). Green: hqAccess 5, alertInbox 36, gymAlerts 18, 0 fail (plain Node, a small stand-in for vitest).
+  - Hinglish for "Seen" and "Seen {when}" is in `lang/hinglish.ts`. The real vitest run and the browser test with the pictures `r1224-01`, `r1224-02`: cloud, not run yet.
 - [ ] 1.10 `deploy/hq/backup.js`, `deploy/hq/backup.test.mjs`, the web part of `scripts/backup/restore.mjs`, `docs/BACKUP-RESTORE.md`: design C4, C5. Proof: red and green tests.
 
 ## Live (after his yes, one step in each call)

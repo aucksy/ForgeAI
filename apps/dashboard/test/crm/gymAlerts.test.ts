@@ -1,7 +1,7 @@
 /** R-506: the gym's alerts list (logic/gymAlerts.ts, from 0075 owner_alerts). */
 import { describe, expect, it } from 'vitest';
 
-import { ALERT_WORDS, questionAlertWords, trialAlertWords, alertAge, alertHref, alertNotice, alertShown, alertsFor, freshAlerts, gymAlertsFrom, latestAlerts, type GymAlert } from '../../src/crm/logic/gymAlerts';
+import { ALERT_WORDS, latestTitle, questionAlertWords, trialAlertWords, alertAge, alertHref, alertNotice, alertShown, alertsFor, freshAlerts, gymAlertsFrom, latestAlerts, type GymAlert } from '../../src/crm/logic/gymAlerts';
 
 const NOW = Date.UTC(2026, 10, 14, 6, 0, 0);
 const MIN = 60_000;
@@ -138,6 +138,11 @@ describe('gym alerts', () => {
   it('fresh eyes: a complaint is the owner\'s alone, never on the desk\'s Latest', () => {
     expect(alertsFor(list, 'owner').map((a) => a.id)).toEqual(['a2', 'a1', 'a3']);
     expect(alertsFor(list, 'staff').map((a) => a.id)).toEqual(['a1', 'a3']);
+  });
+
+  it('R-1224: the card on Today says that MettleUp is in it only when it lists "MettleUp opened your records"', () => {
+    expect(latestTitle(list)).toBe('Latest from your members');
+    expect(latestTitle([...list, { ...list[0], kind: 'support_open' }])).toBe('Latest from your members and MettleUp');
   });
 
   it('plain words', () => {

@@ -239,4 +239,11 @@ export const ALERT_WORDS = {
   // The same words as the server's pop-up (supabase 0179 hq_panel_push_instant).
   supportTitle: 'MettleUp: your records were opened',
   latest: 'Latest from your members',
+  // R-1224 (F552): while the card lists "MettleUp opened your records", which no member sent.
+  latestWithSupport: 'Latest from your members and MettleUp',
 } as const;
+
+/** The title of Today's card of new alerts, for what it lists. PURE. */
+export function latestTitle(list: readonly Pick<GymAlert, 'kind'>[]): string {
+  return list.some((a) => a.kind === 'support_open') ? ALERT_WORDS.latestWithSupport : ALERT_WORDS.latest;
+}

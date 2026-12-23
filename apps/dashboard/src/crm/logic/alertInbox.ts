@@ -62,7 +62,7 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 /**
  * R-1224 (F552, supabase 0179): "MettleUp opened your records" is a job on the server, so it never leaves the bell
  * unseen, but there is nothing to finish: once this person opened it, it is over. The server then keeps it off their
- * list as "removed, not done"; here it reads as Opened.
+ * list as "removed, not done", the same as after the X, so History cannot say which it was: it says "Seen" for both.
  */
 const overOnceOpened = (a: Pick<GymAlert, 'kind'>): boolean => a.kind === 'support_open';
 const LEFT: readonly AlertLeft[] = ['done', 'opened', 'removed', 'old'];
@@ -199,6 +199,8 @@ export const INBOX_WORDS = {
   done: 'Done',
   opened: 'Opened',
   removedTag: 'Removed',
+  // R-1224 (F552): "MettleUp opened your records", opened or closed with the X.
+  seen: 'Seen',
   notDoneYet: 'Not done yet',
   removedNotDone: 'Removed · Not done yet',
   // R-687 G5 round 4: the tag says what happened to the line, never its age (the time under it says that).
@@ -208,6 +210,7 @@ export const INBOX_WORDS = {
   doneAt: 'Done {when}',
   openedAt: 'Opened {when}',
   removedAt: 'Removed {when}',
+  seenAt: 'Seen {when}',
   cameIn: 'Came in {when}',
   removeLabel: 'Remove from your list: {line}',
   removeTitle: 'Remove',
@@ -440,7 +443,8 @@ export function historyLine(
 }
 
 /** The small tag a History line carries. PURE. */
-export function historyTag(a: Pick<InboxAlert, 'left' | 'done' | 'needs'>): string {
+export function historyTag(a: Pick<InboxAlert, 'left' | 'done' | 'needs'> & { kind?: InboxAlert['kind'] }): string {
+  if (a.kind && overOnceOpened({ kind: a.kind })) return INBOX_WORDS.seen;
   if (a.left === 'opened') return INBOX_WORDS.opened;
   if (a.left === 'old') return INBOX_WORDS.old;
   if (a.left === 'removed') return a.needs === 'action' && a.done === false ? INBOX_WORDS.removedNotDone : INBOX_WORDS.removedTag;
@@ -457,10 +461,11 @@ export function historyAt(a: Pick<InboxAlert, 'at' | 'left' | 'leftAt'>): number
 }
 
 /** Which time the History line shows, and its words: "Done 2 h ago", "Opened yesterday", "Came in 8 days ago". PURE. */
-export function historyWhen(a: Pick<InboxAlert, 'at' | 'left' | 'leftAt'>, now: number): { words: string; when: string } {
+export function historyWhen(a: Pick<InboxAlert, 'at' | 'left' | 'leftAt'> & { kind?: InboxAlert['kind'] }, now: number): { words: string; when: string } {
   const age = alertAge(historyAt(a), now);
   const when = age === 'Just now' || age === 'Yesterday' ? age.toLowerCase() : age;
   const W = INBOX_WORDS;
+  if (a.kind && overOnceOpened({ kind: a.kind })) return { words: W.seenAt, when };
   const words = a.left === 'old' ? W.cameIn : a.left === 'opened' ? W.openedAt : a.left === 'removed' ? W.removedAt : W.doneAt;
   return { words, when };
 }
