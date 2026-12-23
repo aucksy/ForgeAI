@@ -155,7 +155,7 @@ test('F465 (pure): members verifying with WhatsApp get 60 an hour per address; e
   // (d) Negative: the per-number limit is unchanged for members (3 an hour).
   const three = [ago(2 * 60_000), ago(5 * 60_000), ago(9 * 60_000)];
   assert.equal(limitFor({ phoneTimes: three, ipTimes: [] }, T0, { members: true }).error, 'TOO_MANY');
-  // (e) members without busyCode (the web "Become a member" page, Wave 1) answers TOO_MANY at 60.
+  // (e) members without busyCode answers TOO_MANY at 60 (no start uses this since 23 Dec 2026: the page has words now).
   assert.deepEqual(limitFor({ phoneTimes: [], ipTimes: asks(60) }, T0, { members: true }), { error: 'TOO_MANY', why: 'address: 60 an hour' });
 });
 

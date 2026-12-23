@@ -389,6 +389,7 @@
       too_many: 'Too many messages came from other numbers. Tap "Verify with WhatsApp" again.',
       TOO_SOON: 'Please wait a minute, then try again.',
       V_TOO_MANY: 'Too many tries for this number today. Please try again tomorrow.',
+      BUSY_HERE: 'Many people joined from this network in the last hour. Wait a few minutes and try again, or switch to mobile data.',
       V_OFF: 'We cannot verify numbers right now. Please try again later, or join at the gym desk.',
       gender: 'Gender (you can skip this)', male: 'Male', female: 'Female', other: 'Other',
       next: 'Next', back: 'Back',
@@ -500,6 +501,7 @@
       too_many: 'दूसरे नंबरों से बहुत मैसेज आए। "WhatsApp से वेरिफ़ाई करें" फिर से दबाएँ।',
       TOO_SOON: 'एक मिनट रुककर फिर कोशिश करें।',
       V_TOO_MANY: 'आज इस नंबर से बहुत बार कोशिश हो चुकी है। कल फिर कोशिश करें।',
+      BUSY_HERE: 'पिछले एक घंटे में इस नेटवर्क से बहुत लोग जुड़े हैं। कुछ मिनट रुककर फिर कोशिश करें, या मोबाइल डेटा पर जाएं।',
       V_OFF: 'अभी नंबर वेरिफ़ाई नहीं हो पा रहे हैं। थोड़ी देर बाद कोशिश करें, या जिम के काउंटर पर जॉइन करें।',
       gender: 'लिंग (चाहें तो छोड़ दें)', male: 'पुरुष', female: 'महिला', other: 'अन्य',
       next: 'आगे', back: 'पीछे',
@@ -1194,6 +1196,7 @@
         if (e === 'BAD_PHONE') say('phone-err', 'BAD_PHONE');
         else if (e === 'TOO_SOON') say('phone-err', 'TOO_SOON');
         else if (e === 'TOO_MANY') say('phone-err', 'V_TOO_MANY');
+        else if (e === 'BUSY_HERE') say('phone-err', 'BUSY_HERE');
         else if (e === 'NOT_AVAILABLE' || a.status === 503 || a.status === 404) say('phone-err', 'V_OFF');
         else say('phone-err', 'TRY_AGAIN');
       })
