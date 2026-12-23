@@ -162,7 +162,7 @@ export async function handle(request, env, deps = {}) {
     return redirect('/signed-out', [`${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`]);
   }
   if (url.pathname === '/signed-out') {
-    return page(200, 'Signed out', 'You are signed out of MettleUp HQ.', google ? { href: '/auth/login', text: 'Sign in again' } : null);
+    return page(200, 'Signed out', url.searchParams.get('all') === '1' ? 'This device is signed out of HQ. Your other devices are out in a minute or two.' : 'You are signed out of MettleUp HQ.', google ? { href: '/auth/login', text: 'Sign in again' } : null);
   }
 
   const who = await whoIsIt(request, env, { fetchImpl, nowSec });

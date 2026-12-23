@@ -47,9 +47,12 @@ export function needsReply(r) {
   return r.covered === 'no' || r.covered === 'none' || r.helped === 'no' || (r.covered === '' && r.status === 'question');
 }
 
-/** The same rule in SQL, for counting (keep it beside needsReply). */
-const NEEDS_REPLY_SQL =
-  "source IN ('member', 'admin') AND status NOT IN ('done', 'spam', 'crash') AND reply = '' " +
+/**
+ * The same rule in SQL, for counting (keep it beside needsReply). F554 (R-1231): the open statuses by name, so the index
+ * feedback_status finds them. "Needs you" asks every minute; with NOT IN it read every message, the finished ones too.
+ */
+export const NEEDS_REPLY_SQL =
+  "source IN ('member', 'admin') AND status IN ('new', 'bug', 'idea', 'question', 'praise') AND reply = '' " +
   "AND (covered IN ('no', 'none') OR helped = 'no' OR (covered = '' AND status = 'question'))";
 
 /** True when D1 said a column is missing (a migration not applied yet). PURE. */

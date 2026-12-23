@@ -5,7 +5,7 @@
 // is written to the same audit log first, with hq_log.
 // Answers: 200 JSON, or { error: CODE } with 400 (refused), 401 (FRESH: sign in again), 404, 503.
 
-import { isFresh } from './auth.js';
+import { isFresh, SESSION_COOKIE, signOutEverywhere } from './auth.js';
 import { DbError, rpc } from './db.js';
 import { releases, removeFiles } from './outside.js';
 import { fcmHelpReplyMessage, sendOne } from './push.js';
@@ -395,6 +395,25 @@ export async function handleApi(request, env, who, deps = {}) {
     // ------------------------------------------------------------------ actions
     const b = await readBody(request);
     if (!b) return refuse('BAD_REQUEST');
+
+    // R-1231 F561: end HQ's sign-in on every device. The sign-out first: when the audit line cannot be written, it stands.
+    if (route === 'POST /api/sign-out-all') {
+      if (env.AUTH_MODE === 'access') return refuse('NOT_HERE');
+      try {
+        await signOutEverywhere(env, Math.floor(now.getTime() / 1000));
+      } catch (e) {
+        console.error('[hq-api] sign out of all devices not saved', e instanceof Error ? e.message : 'error');
+        return refuse('SIGN_OUT_FAILED', 503);
+      }
+      try {
+        await log('sign_out_all');
+      } catch (e) {
+        console.error('[hq-api] sign out of all devices not written to the audit log', e instanceof Error ? e.message : 'error');
+      }
+      const out = json(200, { ok: true });
+      out.headers.append('Set-Cookie', `${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`);
+      return out;
+    }
 
     if (route === 'POST /api/feedback/status') {
       if (!env.WEB) return refuse('NO_WEB_DB', 503);

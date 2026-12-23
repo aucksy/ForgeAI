@@ -202,6 +202,8 @@ const ERRORS = {
   AI_NOT_READY: 'AI credits need the database update 0071 (waiting for your yes).',
   PAGE_NOT_READY: 'The web page switch for one gym needs the database update 0090 (waiting for your yes).',
   NOT_ENOUGH: 'The gym does not have that many credits to take back.',
+  SIGN_OUT_FAILED: 'You are not signed out: HQ could not save it. Try again in a minute.',
+  NOT_HERE: 'This works only with the Google sign-in.',
   BAD_LINK: 'A button needs both: words for the button, and an admin app page like /plans or an https:// address.',
 };
 
@@ -212,6 +214,7 @@ export function errorWords(code) {
 /** The audit log's action names, in plain words. */
 const ACTIONS = {
   sign_in: 'Signed in to HQ',
+  sign_out_all: 'Signed out of HQ on all devices',
   view_all_gyms: 'Looked at all gyms',
   view_gym: 'Looked at a gym',
   view_system: 'Looked at the System page',

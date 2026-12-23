@@ -704,9 +704,30 @@ function renderAccess(box, g, id) {
 }
 
 // ------------------------------------------------------------------ System
+/** R-1231 F561: a lost phone. The Google step comes first: a phone still in the Google account can sign in to HQ again. */
+function signInCard() {
+  const out = h('div');
+  return h('div', { class: 'card' }, h('h2', {}, 'Your sign-in to HQ'),
+    h('p', {}, 'Lost a phone or a computer? First remove it from ', h('a', { href: 'https://myaccount.google.com/device-activity', target: '_blank', rel: 'noopener noreferrer' }, 'your Google account'), ', or it can sign in to HQ again.'),
+    h('p', { class: 'muted' }, 'Then sign out of HQ on all devices, this one too. The others are out in a minute or two. To sign in again, our gym server must work.'),
+    action('Sign out of all devices', async () => {
+      await api('/api/sign-out-all', {});
+      location.href = '/signed-out?all=1';
+    }, { tone: 'danger', out, sure: 'Sign out of HQ on all devices, this one too?' }),
+    out);
+}
+
 async function systemPage() {
   loading();
-  const d = await api('/api/system');
+  let d;
+  try {
+    d = await api('/api/system');
+  } catch (e) {
+    // R-1231: a lost phone can be signed out also while the gym server is down.
+    fail(main, e);
+    main.append(signInCard());
+    return;
+  }
   const s = d.system;
   const mb = megabytes(s.dbBytes);
   const limitMb = megabytes(s.dbLimitBytes);
@@ -741,6 +762,7 @@ async function systemPage() {
       h('p', { class: 'muted' }, 'Not connected yet. App errors and site outages will show here.')),
     h('div', { class: 'card' }, h('h2', {}, 'Which app version members use'),
       h('p', { class: 'muted' }, 'Shows here once a later member app reports its version.')),
+    signInCard(),
   );
   // The bar's width, set from code (the page's strict rules allow no inline style in the markup).
   const fill = main.querySelector('.bar > span');
