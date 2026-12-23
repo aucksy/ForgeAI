@@ -18,6 +18,7 @@
       { "host": "github.com", "in": ["deploy/panel/worker.js", "deploy/panel/whatsNewFeed.js"], "kind": "server_no_personal_data", "why": "The web server fetches the app file and the release notes from MettleUp's public GitHub page. It sends no one's data: GitHub sees only Cloudflare's server." },
       { "host": "api.github.com", "in": ["deploy/panel/whatsNewFeed.js", "deploy/hq/outside.js"], "kind": "server_no_personal_data", "why": "The servers read MettleUp's own release notes and download counts. No personal data is sent." },
       { "host": "api.cloudflare.com", "in": ["deploy/hq/usage.js"], "kind": "server_no_personal_data", "why": "HQ asks Cloudflare how many requests all Workers served a day. Counts only." },
+      { "host": "www.google.com", "in": ["deploy/panel/phoneVisitors.mjs"], "kind": "server_no_personal_data", "why": "F480: part of the name that Google's search robot sends (\"+http://www.google.com/bot.html\"), in the test list of phones. Nothing is sent there." },
       { "host": "api.razorpay.com", "in": ["deploy/panel/razorpayTestMode.check.mjs"], "kind": "server_no_personal_data", "why": "A CI check with MettleUp's test key and made-up values; never run by the live servers." },
       { "host": "creativecommons.org", "in": ["apps/mobile/src/lib/credits.ts", "apps/mobile/src/tracker/catalog/media.ts"], "kind": "credit", "why": "Licence link shown on the credits screen." },
       { "host": "opensource.org", "in": ["apps/mobile/src/lib/credits.ts"], "kind": "credit", "why": "Licence link shown on the credits screen." },
