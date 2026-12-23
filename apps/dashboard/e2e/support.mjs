@@ -78,6 +78,8 @@ const ENTRY_FNS = ['owner_entry_machines', 'owner_add_entry_machine', 'owner_rem
 const SCHEDULE_FNS = ['owner_trainer_schedule', 'owner_save_trainer_profile', 'owner_book_pt', 'owner_cancel_pt'];
 /** T79 (0060, NOT APPLIED): Pay MettleUp, answered only when `payServer` is on. */
 const PAY_FNS = ['owner_pay_mettleup', 'owner_report_mettleup_payment'];
+/** F484 (0177): a receipt's private link, answered only when `receiptLinks` is on. */
+const RECEIPT_LINK_FNS = ['owner_receipt_link'];
 const TAPE = ['neck', 'shoulders', 'chest', 'arm', 'forearm', 'waist', 'hips', 'thigh', 'calf'];
 
 /** #49 step 2 (0025): the calls only a server with the workout offer answers. */
@@ -224,6 +226,15 @@ export class FakeServer {
     this.payTo = null;
     /** 0060 mettleup_payments of this gym, newest first. */
     this.mettlePayments = [];
+    /**
+     * F484: does this server have 0177 (a receipt's private link)? Off by default (PGRST202, like a server before it), so
+     * every older journey sends the plain message. `receiptLinkError`: the answer a test wants instead of a link: one of
+     * 0177's codes ('TOO_MANY', 'NO_MEMBER' ...), or 'FAULT' for a server that breaks. null = its real rules.
+     */
+    this.receiptLinks = false;
+    this.receiptLinkError = null;
+    /** The links it made, in order: { ticket, paymentId, phone, endsOn }. */
+    this.madeLinks = [];
   }
 
   /** 0035 _roster_member_ok: a live member record of this gym. */
@@ -468,6 +479,9 @@ export class FakeServer {
       throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     }
     if (!this.payServer && PAY_FNS.includes(fn)) {
+      throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
+    }
+    if (!this.receiptLinks && RECEIPT_LINK_FNS.includes(fn)) {
       throw new NoSuchFunction(`Could not find the function public.${fn} in the schema cache`);
     }
     if (!this.scheduleServer && SCHEDULE_FNS.includes(fn)) {
@@ -1157,6 +1171,21 @@ export class FakeServer {
         const hours = { week: h.week, special: (h.special ?? []).filter((s) => s.date >= plusDays(TODAY, -1)), note: h.note ?? null };
         this.timings = { hours, updatedByName: p.staffId ? p.name : null, updatedAt: NOW.getTime() };
         return { ...this.timings, canEdit: true };
+      }
+      case 'owner_receipt_link': {
+        // 0177's order of checks, on the records this server holds now (another desk's change counts at once).
+        if (this.receiptLinkError === 'FAULT') throw new Refusal('the server broke');
+        if (this.receiptLinkError) return { error: this.receiptLinkError };
+        const p = this.rows('payment').find((x) => x.id === args.p_payment);
+        if (!p) return { error: 'NOT_SAVED' };
+        if (p.voided) return { error: 'CANCELLED' };
+        const m = this.rows('member').find((x) => x.id === p.memberId);
+        const digits = (n) => String(n ?? '').replace(/\D/g, '').slice(-10);
+        if (!digits(m?.phone)) return { error: 'NO_MEMBER' };
+        if (digits(args.p_phone) !== digits(m.phone)) return { error: 'PHONE_CHANGED' };
+        const link = { ticket: (this.madeLinks.length + 1).toString(16).padStart(4, '0').padEnd(48, 'a1b2c3d4e5f6'), paymentId: p.id, phone: m.phone, endsOn: plusDays(TODAY, 89) };
+        this.madeLinks.push(link);
+        return { ok: true, ticket: link.ticket, endsOn: link.endsOn };
       }
       default:
         // Orders, messages, app members: an empty list, as for a new gym.        return [];
