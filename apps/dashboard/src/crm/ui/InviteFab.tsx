@@ -69,6 +69,7 @@ export function InviteFab() {
     <button
       type="button"
       data-invite-fab
+      data-testid="invite-fab"
       onClick={() => {
         navigate(INVITE_PATH);
         // Tapped from far down a long list: the invite page still opens at its top.
