@@ -461,6 +461,25 @@ describe('Back just after "Join": nothing goes on with the page closed', () => {
     await going;
     expect(useGymFirst.getState()).toMatchObject({ step: 'form', start: null });
   });
+  it('iPhone, /verify-gym from the Gym tab: she swipes back while the message is being made: it never opens', async () => {
+    oldGym();
+    openVerify('Old Gym', 'Asha', 'AAAAAA');
+    setVerifyNumber(ME);
+    const going = startVerify();
+    joinedPageClosed();
+    await going;
+    expect(useGymFirst.getState()).toMatchObject({ step: 'form', start: null });
+    // The next visit starts afresh and works.
+    openVerify('Old Gym', 'Asha', 'AAAAAA');
+    setVerifyNumber(ME);
+    await startVerify();
+    expect(useGymFirst.getState()).toMatchObject({ step: 'waiting' });
+    // A message that is already out stays: the answer is still read.
+    joinedPageClosed();
+    expect(useGymFirst.getState()).toMatchObject({ step: 'waiting' });
+    const page = readFileSync(resolve(__dirname, '../../src/app/verify-gym.tsx'), 'utf8');
+    expect(page).toContain('useEffect(() => joinedPageClosed, []);');
+  });
   it('negative: with nothing on its way, the words of the last try stay (the page is drawn again in the gym colours)', async () => {
     await joinedNotLinked();
     const words = useGymFirst.getState().error;

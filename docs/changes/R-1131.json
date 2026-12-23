@@ -36,6 +36,7 @@
     "apps/mobile/qa/uat-join-start-play.yaml",
     "apps/mobile/src/app/_layout.tsx",
     "apps/mobile/src/app/find-gym.tsx",
+    "apps/mobile/src/app/verify-gym.tsx",
     "apps/mobile/src/backup/backupCoverage.ts",
     "apps/mobile/src/cloud/qaGoogle.ts",
     "apps/mobile/src/components/NumberPadDone.tsx",

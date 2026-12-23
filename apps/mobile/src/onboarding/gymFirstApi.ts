@@ -800,10 +800,11 @@ export function restartVerify(): void {
  * join-one-journey (review of group B): the iPhone's swipe closed the join page of a member who is in the gym already
  * (Android's Back runs clearJoined). A tap that is still on its way there stops, so WhatsApp never opens over the page
  * that she moved to. A message that is already out, and the words of the last try, stay as they are.
+ * /verify-gym (from the Gym tab, no join held) closes the same way. A join that is not made yet is dropHeldJoin's part.
  */
 export function joinedPageClosed(): void {
   const s = useGymFirst.getState();
-  if (!verifying || s.host !== 'app' || !s.held?.joined) return;
+  if (!verifying || s.host !== 'app' || (s.held && !s.held.joined)) return;
   if (s.step === 'form' || s.step === 'waiting') restartVerify();
 }
 
