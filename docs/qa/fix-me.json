@@ -1109,6 +1109,17 @@
    "run": 51241760469,
    "sha": "7d2bbd75dc0d38e4252cfb66e21f44085fa7919d",
    "green_after": false
+  },
+  {
+   "kind": "iphone",
+   "flow": "ios-r985-whole-words.yaml",
+   "part": "ios-r985",
+   "date": "2026-12-23",
+   "run": 51226561325,
+   "red_run": 51226561325,
+   "sha": "4892f0c0a4bb2e3d3688050148026c8fff39fa3a",
+   "green_after": true,
+   "why": "FLAKY ios-r985-whole-words (group workout)"
   }
  ],
  "nights": [
@@ -1219,7 +1230,8 @@
    "51155939165.1",
    "51179421660.1",
    "51226564432.1",
-   "51226567430.1"
+   "51226567430.1",
+   "51226561325.1"
   ],
   "panel": [
    "49937445087.1",
