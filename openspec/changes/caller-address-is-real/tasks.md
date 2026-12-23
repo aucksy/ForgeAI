@@ -18,9 +18,9 @@ Commit subjects: `R-1221 F550: <what>`. Each test is red on the old code first; 
 - [x] 3.2 `deploy/hq/billing.js`: design C2. Proof: `node --test deploy/hq/billing.test.mjs`: 29 pass, 0 fail.
 
 ## 4. Papers
-- [ ] 4.1 `docs/changes/R-1221.json`, `docs/system-map` rows F-server-102, F-server-432, F-server-226 and the sign-in rows. Proof: card check and system map test.
-- [ ] 4.3 `docs/WHATSAPP-SETUP.md`: the line about the two secrets (design). Proof: git diff.
-- [ ] 4.2 `apps/dashboard/src/crm/logic/whatsNew.ts`: none: owners see no new thing until the panel's words for "idle" are live; that change writes the news. Proof: this line.
+- [x] 4.1 `docs/changes/R-1221.json`, `docs/system-map` rows F-server-102, F-server-432, F-server-226 and the sign-in rows. Proof: card check and system map test.
+- [x] 4.3 `docs/WHATSAPP-SETUP.md`: the line about the two secrets (design). Proof: git diff.
+- [x] 4.2 `apps/dashboard/src/crm/logic/whatsNew.ts`: none: owners see no new thing until the panel's words for "idle" are live; that change writes the news. Proof: this line.
 
 ## 5. Live (after his yes, one step in each call)
 - [ ] 5.1 Before: read the live bodies of the 8 changed functions and compare them with the files that the design names (`supabase/migrations/` 0010, 0011, 0022, 0028, 0048, 0122; schema only). A difference stops the step. Proof: a dated line for each function, same or different.
