@@ -119,6 +119,18 @@ A plan change that is due SHALL happen in the next night, also when online buyin
 - WHEN the day is in the future
 - THEN nothing changes
 
+#### Scenario: HQ's later choice wins
+- WHEN Starter is planned for a gym and HQ sets another plan, or no plan, before that day
+- THEN the plan that HQ set stays, and the planned change is gone
+
+#### Scenario: one odd gym does not stop the others
+- WHEN a planned change is due for a gym that has no plan, and other gyms have one due too
+- THEN the other gyms move, and the gym with no plan stays as it is
+
+#### Scenario: still works: HQ sets a plan
+- WHEN HQ sets a plan for a gym with no planned change
+- THEN the gym has that plan, and the HQ log has one new line
+
 #### Scenario: still works: the nightly reminders
 - WHEN online buying is on
 - THEN the reminders come as today, each once

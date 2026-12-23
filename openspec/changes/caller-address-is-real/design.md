@@ -52,6 +52,10 @@ A tap on the alert opens the sign-in page.
 
 **C1.** New function `public.hq_plan_changes_due(p_now timestamptz default now()) returns jsonb`: the first part of `hq_billing_daily` (0063:527), same
 guard, same `forgeai.hq` setting: `{"moved": n}`. Only `service_role` may call it.
+One condition is new: only a gym with `billing in ('monthly', 'yearly')` moves. `gyms_plan_billing_check` refuses a plan with billing null, and that
+one refusal would roll the call back for all gyms, every night.
+**C3.** `hq_set_plan` (0030:147) also deletes the gym's row in `gym_plan_changes`: HQ's own later choice replaces a switch planned earlier
+(0063:284 has the same rule for a payment).
 **C2.** `runBillingDaily` (deploy/hq/billing.js:416) calls it first, always. NOT_READY (0178 not live) = go on as today. Then, only with
 online buying on, `hq_billing_daily` for the reminders, unchanged: its own delete finds nothing left. Answer when buying is off:
 `{ skipped: 'not set up', moved: n }`; when it is on: `downgraded` = moved + what `hq_billing_daily` says, so the log stays true; an error in C1 is logged and does not stop the reminders.
@@ -59,8 +63,9 @@ online buying on, `hq_billing_daily` for the reminders, unchanged: its own delet
 ## Undo (in the header of 0178, as SQL)
 
 1. `update gym_sessions set ended_at = now() where ended_at is null and used_at < now() - interval '30 days'` (else a lost phone's sign-in comes back).
-2. The old bodies of the 8 changed functions, from the files that the design names.
-3. `drop function _session_live, _ip_form, hq_plan_changes_due`. The column stays.
+2. The old bodies of the 9 changed functions, from the files that the design names.
+3. `drop function _session_live, _ip_form, hq_plan_changes_due`.
+4. `alter table public.gym_sessions drop column if exists used_at`: if it stayed, a second 0178 later would read old dates and sign daily users out at once.
 
 ## When the two secrets are not the same
 
@@ -89,6 +94,7 @@ none: no action of one side needs an answer of the other; the panel's new words 
 | Phone alerts after a panel call (`pushAfter`) | sent | sent | still works: the pop-up after a message |
 | Web alerts of a signed-in browser | sent | sent | still works: web alerts for a live sign-in |
 | Nightly job of HQ: backup, clean-up, reminders, usage | runs in order | the same order | still works: the nightly reminders |
+| HQ sets a gym's plan by hand | a change planned earlier undoes it later | HQ's choice stays | still works: HQ sets a plan |
 | "Forgot PIN" after 90 quiet days | refuses also a person who worked each day | refuses only a person who did not use it | still works: Forgot PIN for a person who works each day |
 | The 10 devices of one person | the oldest sign-in ends | an unused one ends first | still works: ten devices |
 | Nightly backup | copies all columns | the new column too | still works: the restore drill |

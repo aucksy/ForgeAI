@@ -10,26 +10,30 @@
 --    asks who it is (staff_me), at most once an hour. Every sign-in of today starts with 30 full days. Old owner keys
 --    and web alerts (_web_push_live, 0076) do not change.
 -- C. A PLANNED PLAN CHANGE DOES NOT WAIT FOR ONLINE BUYING. hq_plan_changes_due() is the first part of 0063's
---    hq_billing_daily, on its own; HQ's nightly job calls it always (deploy/hq/billing.js).
+--    hq_billing_daily, on its own; HQ's nightly job calls it always (deploy/hq/billing.js). A plan that HQ sets by hand
+--    replaces a planned change, and one odd gym never stops the others.
 --
 -- NEW:     gym_sessions.used_at, _ip_form(text), _session_live(gym_sessions), hq_plan_changes_due(timestamptz).
 -- CHANGED: (each body is whole, from the file named; the changed lines are marked 0178)
 --          _caller_ip (0011), _staff, _owner_gym, _new_session (0010), owner_people (0122), crm_pull (0028),
---          staff_me (0048), staff_key_status (0022: new answer 'idle').
+--          staff_me (0048), staff_key_status (0022: new answer 'idle'), hq_set_plan (0030).
 --
 -- UNDO, in this order:
 --   1. The unused sign-ins end for good (else the sign-in of a lost phone comes back):
 --        update public.gym_sessions set ended_at = now()
 --         where ended_at is null and used_at < now() - interval '30 days';
---   2. Run the old "create or replace function" of the 8 changed functions again, from these files:
+--   2. Run the old "create or replace function" of the 9 changed functions again, from these files:
 --        0011_signin_fixes.sql: _caller_ip.   0010_signin_and_records.sql: _staff, _owner_gym, _new_session.
 --        0122_change_number.sql: owner_people.   0028_hq_breakglass_and_logs.sql: crm_pull.
 --        0048_security_fixes.sql: staff_me.   0022_key_status.sql: staff_key_status.
+--        0030_plans_and_trials.sql: hq_set_plan.
 --   3. drop function if exists public._session_live(public.gym_sessions);
 --      drop function if exists public._ip_form(text);
 --      drop function if exists public.hq_plan_changes_due(timestamptz);
 --      notify pgrst, 'reload schema';
---   The column used_at stays.
+--   4. alter table public.gym_sessions drop column if exists used_at;
+--      Reason: the old functions do not move used_at. If it stayed, a second 0178 later would read old dates and sign
+--      out at once the people who use the panel daily.
 
 set lock_timeout = '3s';
 
@@ -208,8 +212,10 @@ create or replace function public.staff_key_status(p_key text)
 $$;
 
 -- ------------------------------------------------------------------ C. planned plan changes, every night
--- The first part of 0063's hq_billing_daily, unchanged: a Starter bought while Pro was paid for starts when the Pro
--- days end. A lifetime gym keeps its plan. -> {"moved": n}
+-- The first part of 0063's hq_billing_daily: a Starter bought while Pro was paid for starts when the Pro days end.
+-- Only a gym that pays by month or year moves: a lifetime gym keeps its plan, and a gym with no plan stays without one
+-- (gyms_plan_billing_check refuses a plan with billing null; that one refusal would roll the call back for all gyms).
+-- hq_billing_daily is not made again: this call empties the table before it runs. -> {"moved": n}
 create or replace function public.hq_plan_changes_due(p_now timestamptz default now())
   returns jsonb language plpgsql volatile security definer set search_path = public as $$
 declare moved int := 0;
@@ -217,14 +223,48 @@ begin
   perform public._hq_guard();
   perform set_config('forgeai.hq', 'on', true);
   with d as (delete from public.gym_plan_changes pc where pc.from_at <= p_now returning pc.gym_id, pc.plan)
-  update public.gyms x set plan = d.plan from d where x.gym_id = d.gym_id and x.billing is distinct from 'lifetime';
+  update public.gyms x set plan = d.plan from d where x.gym_id = d.gym_id and x.billing in ('monthly', 'yearly');
   get diagnostics moved = row_count;
   perform set_config('forgeai.hq', 'off', true);
   return jsonb_build_object('moved', moved);
 end $$;
 
+-- 0030's hq_set_plan (HQ sets a gym's plan by hand). Changed: a switch planned earlier is dropped, the same rule as
+-- 0063's apply_gym_payment, so the nightly job never undoes HQ's own later choice.
+create or replace function public.hq_set_plan(p_actor text, p_gym uuid, p_plan text, p_billing text,
+    p_paid_until timestamptz, p_reason text)
+  returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare g public.gyms; why text; pu timestamptz := p_paid_until;
+begin
+  perform public._hq_guard();
+  select * into g from public.gyms where gym_id = p_gym for update;
+  if g.gym_id is null then raise exception 'GONE'; end if;
+  why := public._hq_reason(p_reason);
+  if p_plan is null then
+    if p_billing is not null or p_paid_until is not null then raise exception 'INVALID'; end if;
+  else
+    if p_plan not in ('starter', 'pro', 'ai') then raise exception 'INVALID'; end if;
+    if p_billing is null or p_billing not in ('monthly', 'yearly', 'lifetime') then raise exception 'INVALID'; end if;
+    if p_billing = 'lifetime' then
+      pu := null;  -- lifetime: paid for ever
+    elsif pu is null then
+      raise exception 'NEED_DATE';
+    elsif pu > now() + interval '3 years' then
+      raise exception 'BAD_DATE';
+    end if;
+  end if;
+  perform set_config('forgeai.hq', 'on', true);
+  update public.gyms set plan = p_plan, billing = p_billing, paid_until = pu where gym_id = p_gym;
+  delete from public.gym_plan_changes where gym_id = p_gym;  -- 0178: HQ's choice replaces a switch planned earlier.
+  perform set_config('forgeai.hq', 'off', true);
+  perform public._hq_log(p_actor, 'set_plan', p_gym, why,
+    jsonb_build_object('from', jsonb_build_object('plan', g.plan, 'billing', g.billing, 'paidUntil', g.paid_until),
+                       'to', jsonb_build_object('plan', p_plan, 'billing', p_billing, 'paidUntil', pu)));
+  return public._hq_gym_counts(p_gym);
+end $$;
+
 -- ------------------------------------------------------------------ grants
--- create or replace keeps the grants of the 8 changed functions; the internal ones are for nobody.
+-- create or replace keeps the grants of the 9 changed functions; the internal ones are for nobody.
 revoke all on function public._ip_form(text)                          from public, anon, authenticated;
 revoke all on function public._session_live(public.gym_sessions)      from public, anon, authenticated;
 revoke all on function public.hq_plan_changes_due(timestamptz)        from public, anon, authenticated;
