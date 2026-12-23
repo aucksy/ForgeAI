@@ -52,3 +52,4 @@ After review 3 (23 Dec 2026), 5 points and 2 refusals of the push check:
 - 5 (2.2b): both flows passed when the tick did not close the pad. Answer: on iPhone "Done" of the pad must show before the tick and be gone after it. On Android `uat-f420-save-routine.yaml` now makes its routine with Treadmill Run, starts it, and ticks from the Incline box with the keyboard open; pictures f420-05 and f420-06 must be read, because no flow of this repo has a safe check for this box. Not run on a phone yet.
 - 6 (push check): "Incline for set 1" is right on the phone, but is built from parts in the code. Answer: named on scripts/ci/stale-flow-words-allowlist.json.
 - 7 (push check): "New routine" is tapped by its hidden name `workout-new-routine` in both f420 flows. Answer: done.
+- 8 (D1): she taps "Start routine" during a slow save, opens "Add exercise" and is back before the save ends: the workout opens. Answer: leave it; she tapped Start, and the page is in front.
