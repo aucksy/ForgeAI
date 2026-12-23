@@ -14,7 +14,10 @@
   "status": "active",
   "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
   "dark": false,
-  "commits": [],
+  "commits": [
+    "21e318599",
+    "d97beaea7"
+  ],
   "file_boundary": [
     "apps/dashboard/e2e/alerts-uat.spec.mjs",
     "apps/dashboard/e2e/join-answer-bell.spec.mjs",
@@ -106,8 +109,8 @@
       "evidence": "6 of 6 red on the old code: cloud run 51341780834, 23 Dec 2026"
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Group A only (0175, the panel part). Cloud run 51388186285 on 21e318599: every job green (panel, database, check, all three browser parts, mobile). On main as d97beaea7, which adds only papers to it; tested there by run 51396114993. Groups B and C (the app) follow in another landing."
     },
     "G5_review": {
       "done": true,
@@ -200,8 +203,8 @@
       ]
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Browser tests on the built panel, phone and computer, light and dark (join-answer-panel, r1124-see-request; run 51388186285): one clean request opens its form, several open the list, a finished request says so, the reset pop-ups with REMOVE. Pictures read by the lane chat, 23 Dec 2026. The database test of 0175 is green in the same run. Not proven yet: the live alert in about 2 minutes and the live reset; they follow the deploy (task 4.3)."
     },
     "G7_delivered": {
       "done": false,
