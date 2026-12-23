@@ -1,6 +1,6 @@
 -- 0189 one alert for a new person (R-1189 slice 2, openspec/changes/desk-side-of-joining/design.md D8 to D12).
 -- Owner yes needed: NOT APPLIED LIVE. CI only until the owner's yes naming it (a live server change). Re-runnable.
--- Apply after 0175 (live), then the admin panel deploy in the same hour (the help and settings words).
+-- Apply after 0175 (live) and 0179 (hq_panel_push_instant below is the text of 0179), then the admin panel deploy in the same hour (the help and settings words).
 -- Tests: supabase/tests/0189_one_alert_for_a_new_person.sql, and 0075, 0076 (part 14), 0098, 0132, 0151, 0165, 0167.
 --
 -- WHAT: a person who joins in the app and then asks the desk (or sends the "Become a member" form, or types their number
@@ -15,10 +15,10 @@
 --   6. The words for a number that is not on the list end with "Tap to add them."
 --
 -- Undo: drop trigger gym_alerts_request_says_it on public.gym_alerts; drop function public._alert_request_says_it();
---   then run again ONLY these functions (never whole files): _alert_joined_line, _alert_joined_wanted and
---   hq_panel_push_instant of 0175, owner_alert_list of 0098, owner_alerts of 0095, _member_join_into of 0151; then drop
+--   then run again ONLY these functions (never whole files): _alert_joined_line and _alert_joined_wanted,
+--   those two of 0175, hq_panel_push_instant of 0179, owner_alert_list of 0098, owner_alerts of 0095, _member_join_into of 0151; then drop
 --   function public._alert_joined_shown(public.gym_alerts), public._alert_joined_heard(public.gym_alerts),
---   public._alert_request_people(public.gym_alerts), public._alert_joined_due(public.gym_alerts),
+--   public._alert_request_people(public.gym_alerts, uuid), public._alert_joined_due(public.gym_alerts),
 --   public._alert_joined_phone(uuid). Rows that were deleted do not come back; the request's row stands in their place.
 
 set lock_timeout = '3s';
@@ -59,9 +59,10 @@ $$;
 -- raises (the ids are compared as text).
 --   phone_link   the app member at the check-in poster
 --   desk_ask     the app member who asked, and each member with the same proven number and first name
---   online_join  each member whose app opened the form (a used ticket for the same number, in the 30 minutes before the
---                alert), and each member with the same proven number and first name
-create or replace function public._alert_request_people(a public.gym_alerts) returns setof uuid
+--   online_join  the member whose app sent this form (the newest used ticket for the same number, in the 30 minutes
+--                before the alert), and each member with the same proven number and first name
+-- p_only: look at this one member only (the push asks it for each join).
+create or replace function public._alert_request_people(a public.gym_alerts, p_only uuid default null) returns setof uuid
   language sql stable security definer set search_path = public as $$
   with r as (
     select public._norm_phone(e.data->>'phone') as ph,
@@ -73,17 +74,18 @@ create or replace function public._alert_request_people(a public.gym_alerts) ret
   )
   select m.member_id
     from public.gym_members m
-   where m.gym_id = a.gym_id and m.left_at is null
+   where m.gym_id = a.gym_id and m.left_at is null and (p_only is null or m.member_id = p_only)
      and ((a.kind = 'phone_link'
            and exists (select 1 from public.gym_phone_links l
                         where l.gym_id = a.gym_id and l.link_id::text = a.ref_id and l.app_member = m.member_id))
           or exists (select 1 from r
                       where r.asker = m.member_id::text
                          or (a.kind = 'online_join'
-                             and exists (select 1 from public.join_tickets t
-                                          where t.gym_id = a.gym_id and t.member_id = m.member_id and t.phone = r.ph
-                                            and t.used_at <= a.created_at
-                                            and t.used_at > a.created_at - interval '30 minutes'))
+                             and m.member_id = (select t.member_id from public.join_tickets t
+                                                 where t.gym_id = a.gym_id and t.phone = r.ph
+                                                   and t.used_at <= a.created_at
+                                                   and t.used_at > a.created_at - interval '30 minutes'
+                                                 order by t.used_at desc, t.created_at desc limit 1))
                          or (r.fname <> 'A member'
                              and lower(public._alert_first_name(m.name)) = lower(r.fname)
                              and public._alert_joined_phone(m.member_id) = r.ph)))
@@ -93,12 +95,12 @@ $$;
 -- the 24 hours before it that is still open (the web form first, the app after it).
 create or replace function public._alert_joined_heard(a public.gym_alerts) returns boolean
   language sql stable security definer set search_path = public as $$
-  select exists (
+  select case when a.ref_id ~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' then exists (
     select 1 from public.gym_alerts d
      where d.gym_id = a.gym_id and d.kind in ('desk_ask', 'online_join', 'phone_link')
        and (d.created_at >= a.created_at
             or (d.created_at >= a.created_at - interval '24 hours' and d.handled_at is null))
-       and exists (select 1 from public._alert_request_people(d) as p(member_id) where p.member_id::text = a.ref_id))
+       and exists (select 1 from public._alert_request_people(d, a.ref_id::uuid))) else false end
 $$;
 
 -- 0175's; changed: "a job about the same person came" is now _alert_joined_heard. Must this join still ring? Not when the
@@ -154,7 +156,7 @@ create trigger gym_alerts_request_says_it after insert on public.gym_alerts
 
 revoke all on function public._alert_joined_phone(uuid) from public, anon, authenticated;
 revoke all on function public._alert_joined_due(public.gym_alerts) from public, anon, authenticated;
-revoke all on function public._alert_request_people(public.gym_alerts) from public, anon, authenticated;
+revoke all on function public._alert_request_people(public.gym_alerts, uuid) from public, anon, authenticated;
 revoke all on function public._alert_joined_heard(public.gym_alerts) from public, anon, authenticated;
 revoke all on function public._alert_joined_wanted(public.gym_alerts) from public, anon, authenticated;
 revoke all on function public._alert_joined_shown(public.gym_alerts) from public, anon, authenticated;
@@ -162,7 +164,7 @@ revoke all on function public._alert_joined_line(text, boolean) from public, ano
 revoke all on function public._alert_request_says_it() from public, anon, authenticated;
 
 -- ------------------------------------------------------------------ 3. the push, the bell and the open panel
--- 0175's; changed (three places, each marked 0189 or _alert_joined_due): the time of a join, and what goes when the desk
+-- 0179's; changed (three places, each marked 0189 or _alert_joined_due): the time of a join, and what goes when the desk
 -- heard already.
 create or replace function public.hq_panel_push_instant(p_max int default 40)
   returns jsonb language plpgsql volatile security definer set search_path = public as $$
@@ -259,8 +261,10 @@ begin
                                                                'mettleup-test-' || a.alert_id));
         k := k + 1;
       elsif public._alert_visible(public._alert_viewer(a.gym_id, s.staff_id), a) and public._alert_pending_for(a, s.staff_id) then
-        mine := mine || jsonb_build_array(public._web_push_item(s, 'MettleUp: news from your members', a.line, a.route,
-                                                               'mettleup-alert-' || a.alert_id));
+        -- 0179: opened records are not news from members, so they have their own title.
+        mine := mine || jsonb_build_array(public._web_push_item(s,
+          case when a.kind = 'support_open' then 'MettleUp: your records were opened' else 'MettleUp: news from your members' end,
+          a.line, a.route, 'mettleup-alert-' || a.alert_id));
         k := k + 1;
       end if;
     end loop;

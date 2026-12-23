@@ -88,6 +88,7 @@ declare
   off_list text := ' joined your gym in the MettleUp app. Their phone number is not on your member list. Tap to add them.';
   see text := ' joined your gym in the MettleUp app. See them in Members using the app.';
   asks text := ' asked your gym to add them as a member. Their phone number is not on your list. You can add them or close the request.';
+  g2 uuid; t0 timestamptz; ms int; ms2 int;
   fails text := ''; checks int := 0; r jsonb; x text; sig text; k text;
 begin
   if to_regprocedure('public._alert_joined_due(public.gym_alerts)') is null then
@@ -212,6 +213,16 @@ begin
   perform pg_temp.t189_ticket(g, m, '9000189034', interval '4 minutes', true);
   perform pg_temp.t189_form(g, 't189-form-neha', 'Neha Gupta', '9000189034', interval '0');
   checks := checks + 1; fails := fails || pg_temp.t189_is('9ticket', pg_temp.t189_how(m) || ' ' || pg_temp.t189_round(g) || ' ' || pg_temp.t189_round(g), 'no row Neha sent the form. nothing');
+  -- Two persons with one number both opened the form: the row of the one who sent it goes, the other's stays.
+  m := pg_temp.t189_join(g, 'Lakshmi', interval '3 minutes', '9000189041');
+  m2 := pg_temp.t189_join(g, 'A member', interval '3 minutes', '9000189041');
+  perform pg_temp.t189_ticket(g, m, '9000189041', interval '2 minutes', true);
+  perform pg_temp.t189_ticket(g, m2, '9000189041', interval '1 minute', true);
+  perform pg_temp.t189_form(g, 't189-form-minu', 'Minu Das', '9000189041', interval '0');
+  checks := checks + 1; fails := fails || pg_temp.t189_is('9one number', pg_temp.t189_how(m) || ' ' || pg_temp.t189_how(m2) || ' ' || pg_temp.t189_round(g), 'waiting no row Minu sent the form.');
+  perform pg_temp.t189_age(m, interval '18 minutes');
+  update public.join_tickets set created_at = now() - interval '16 minutes' where member_id = m;  -- the form's wait is over
+  checks := checks + 1; fails := fails || pg_temp.t189_is('9the other', pg_temp.t189_seen(m) || ' ' || pg_temp.t189_round(g), '1/1 Lakshmi' || off_list);
   m := pg_temp.t189_join(g, 'Friend', interval '6 minutes', '9000189035');
   perform pg_temp.t189_form(g, 't189-form-omar', 'Omar Ali', '9000189035', interval '0');
   checks := checks + 1; fails := fails || pg_temp.t189_is('9noticket', pg_temp.t189_round(g), 'Friend' || off_list || ' | Omar sent the form.');
@@ -283,7 +294,7 @@ begin
     || (select sent_how from public.gym_alerts where tag = 'joined:not-an-id'), 'nothing none');
 
   -- 14. Nobody outside may call the helpers, and each reads with a fixed search path.
-  foreach sig in array array['_alert_joined_phone(uuid)', '_alert_joined_due(public.gym_alerts)', '_alert_request_people(public.gym_alerts)',
+  foreach sig in array array['_alert_joined_phone(uuid)', '_alert_joined_due(public.gym_alerts)', '_alert_request_people(public.gym_alerts, uuid)',
                              '_alert_joined_heard(public.gym_alerts)', '_alert_joined_wanted(public.gym_alerts)',
                              '_alert_joined_shown(public.gym_alerts)', '_alert_joined_line(text, boolean)', '_alert_request_says_it()',
                              '_member_join_into(uuid, uuid)', 'hq_panel_push_instant(int)'] loop
@@ -294,10 +305,34 @@ begin
     then fails := fails || ' 14:' || sig; end if;
   end loop;
 
+  -- 16. A big gym: 1,000 members, 50 joins that are due and 50 open requests. The push and the bell stay fast.
+  insert into public.gyms(name, join_code, crm_version) values ('T189 Big Gym', 'T189BG', 1) returning gym_id into g2;
+  insert into public.gym_owner_keys(gym_id, key_hash) values (g2, public._hash_key('t189-owner2'));
+  insert into public.gym_members(gym_id, name, key_hash, joined_at, last_seen)
+    select g2, 'Person ' || n, public._hash_key('t189-big-' || n), now() - interval '6 minutes', now() from generate_series(1, 1000) n;
+  insert into public.member_pending_phones(member_id, gym_id, phone)
+    select member_id, g2, (9100000000 + substr(name, 8)::int)::text from public.gym_members where gym_id = g2;
+  delete from public.gym_alerts x using public.gym_members y
+   where x.gym_id = g2 and x.tag = 'joined:' || y.member_id and substr(y.name, 8)::int > 50;
+  update public.gym_alerts set created_at = now() - interval '6 minutes' where gym_id = g2;
+  for n in 1..50 loop
+    perform pg_temp.t189_form(g2, 't189-big-' || n, 'Other ' || n, (9200000000 + n)::text, interval '20 minutes');
+  end loop;
+  t0 := clock_timestamp();
+  perform public.owner_alert_list('t189-owner2');
+  ms := 1000 * extract(epoch from clock_timestamp() - t0);
+  t0 := clock_timestamp();
+  perform pg_temp.t189_round(g2);
+  ms2 := 1000 * extract(epoch from clock_timestamp() - t0);
+  raise notice '0189 big gym: bell % ms, push % ms', ms, ms2;
+  checks := checks + 1; fails := fails || pg_temp.t189_is('16sent', (select count(*)::text from public.gym_alerts
+    where gym_id = g2 and tag like 'joined:%' and sent_at is not null), '50');
+  checks := checks + 1; if ms > 2000 or ms2 > 3000 then fails := fails || format(' 16slow:bell %s ms, push %s ms', ms, ms2); end if;
+
   -- 15. LAST (it breaks a helper for the rest of this transaction): the part that takes the row away fails. The request
   --     is saved, its alert goes, the member sees no error, and the "joined" row stays.
   m := pg_temp.t189_join(g, 'Yash', interval '3 minutes', '9000189040');
-  create or replace function public._alert_request_people(a public.gym_alerts) returns setof uuid
+  create or replace function public._alert_request_people(a public.gym_alerts, p_only uuid default null) returns setof uuid
     language plpgsql stable security definer set search_path = public as $f$ begin raise exception 't189 broken'; end $f$;
   r := public.member_ask_desk('t189-yash');
   checks := checks + 1; fails := fails || pg_temp.t189_is('15broken', concat_ws(' ', r->>'ok', r->>'sent',
