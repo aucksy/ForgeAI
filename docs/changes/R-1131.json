@@ -21,6 +21,7 @@
   "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
   "dark": false,
   "file_boundary": [
+    ".github/workflows/ci.yml",
     ".github/workflows/ios.yml",
     ".github/workflows/qa-device.yml",
     "apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/ForgePhoneModule.kt",
@@ -68,11 +69,15 @@
     "apps/mobile/test/shop/r782KeepReferrer.test.ts",
     "apps/mobile/test/shop/r966ReferrerFresh.test.ts",
     "docs/changes/R-1131.json",
+    "docs/system-map/features.json",
+    "docs/system-map/join-starts.json",
     "openspec/changes/apple-watch-foundation/proposal.md",
     "openspec/changes/join-one-journey/tasks.md",
     "openspec/changes/watch-and-phone-agree/proposal.md",
+    "scripts/ci/flow_fault_lint.py",
     "scripts/ci/flows_to_check.py",
     "scripts/ci/qa_shards.py",
+    "scripts/ci/test_flow_fault_lint.py",
     "scripts/ci/test_r874_test_guards.py",
     "scripts/ci/test_tryout_ios.py",
     "scripts/ci/whole-run-allowlist.json"
