@@ -88,7 +88,19 @@ Full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-admin.md; the orders of
 - The 3 plans are in worktree wt-watch-plan, not committed. The 11 watch items of FIX-QUEUE.md, by reading only: 219 fixed, 54 fixed in code (needs one watch picture), 56 / 218 / 271 partly, 53 / 55 / 57 / 58 / 59 / 220 open.
 - Next: pictures to him; fix the critic's finds; commit the plans to main; build batch 1 in a fresh worktree; Apple Watch slice 0; critic for F378 after his pick; F353 plan last.
 
-## Mobile Apps lane (sub-manager chat ad838a12): state, 23 Dec 2026, 23:16 IST (newest; full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md updates 22 to 33, laptop only)
+## Mobile Apps lane (sub-manager chat ad838a12): state, 23 Dec 2026, 23:45 IST (newest; full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md updates 34 to 41, laptop only)
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Nothing of this lane is on main yet. No new instruction from Aakash since his 12 notes (22:39).
+- Join part A (R-1131): lab run 51371648266 started again 23:26 (attempt 3), no red at 23:43. Then the night landing land/night-apps (4e63f1bca, wt-mobile-night, main in first), one full phone round, on main before 07:00.
+- "Previous" words (R-1112): run 51352721241, last phone jobs run; calendar tile, muscle sheet and profile pictures read and right; left: Ready page, lift row, iPhone.
+- Join group B (R-1131): complete on the laptop, cddba6649; second fresh review: no serious find, 4 small repairs go into the F580 build.
+- F580 (R-1134): cause found, plan openspec/changes/verify-tap-answers repaired after its critic (10fa128df, branch build/join-one-engine). A helper writes the picture tests of today (u580, ios-f580); then a small try-out, then the build.
+- F584 (R-1135): a helper writes the plan openspec/changes/desk-ask-photo on this branch; critic, real pictures and his yes come after.
+- F590: facts written (the app says "The message came from a different number"; a later button "Use another number").
+- Ready, not pushed (code pushes after Websites and Watch): build/join-one-engine, build/routine-save da5057ac2, build/first-day-w2 da5d6236b. Waits: saved workout d775355cd (R-1132), its flows.
+- Morning: list at 09:15 in STATE-mobile.md, Preview build with at most 5 proven things before 09:45.
+
+## Mobile Apps lane (sub-manager chat ad838a12): state, 23 Dec 2026, 23:16 IST (older; full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md updates 22 to 33, laptop only)
 Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
 - HOLD: no notes push to main until CLOUD-SLOTS.md says "join-group-a landed"; then at most one in 2 hours, never while a branch waits in land/.
 - "Previous" words (R-1112), lab run 51352721241: 31 good, 6 run, 1 red (iPhone "launch"), no app fault: the try-out skipped 3 store picture flows and still wanted their pictures (TF-300), and Apple's test helper XCTAutomationSupport crashed after 65 minutes (TF-301). Next: read the pictures, land.
