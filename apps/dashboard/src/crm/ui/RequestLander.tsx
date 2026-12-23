@@ -78,6 +78,10 @@ export function RequestLander({ request, onJoin, onDesk }: { request?: string; o
     },
     [asked, inbox, alerts, snapshot.enquiries, linkRows, planRows],
   );
+  // Check-in numbers and pause or renewal requests come with the lists, not with the gym's records: they wait for both.
+  const askedKind = asked?.row?.kind ?? (inbox ? [...inbox.open, ...inbox.history] : alerts).find((a) => a.id === asked?.id)?.kind;
+  const inLists = useRef(false);
+  inLists.current = askedKind !== undefined && ['phone-link', 'plan-request', 'phone_link', 'plan_request'].includes(askedKind);
   const rowId = found?.state === 'open' && undrawn !== asked ? found.rowId : null;
   const join = found?.state === 'open' && found.join;
   const desk = found?.state === 'open' && found.desk === true;
@@ -127,10 +131,12 @@ export function RequestLander({ request, onJoin, onDesk }: { request?: string; o
       // One look later, so what was read is drawn first.
       await pause(LOOK_MS);
     };
-    const records = until('records', () => live.current.refreshNow()).then(() => {
+    const lists = until('needs', () => live.current.refreshAll());
+    const records = until('records', () => live.current.refreshNow()).then(async () => {
+      if (inLists.current) await lists;
       if (on && !late) setSettled({ ask: asked, sure: true });
     });
-    void Promise.all([records, until('needs', () => live.current.refreshAll())]).then(() => {
+    void Promise.all([records, lists]).then(() => {
       if (on && !late) setRead({ ask: asked, ok: true });
     });
     return () => {

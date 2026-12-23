@@ -349,11 +349,12 @@ for (const size of Object.keys(SIZES)) {
       await expect(page).toHaveURL(/#\/questions/);
       await goTo(page, '/');
 
-      // Finished on another device a moment ago. (The page may ring the old row until the list is read again; this
-      // looks at the end: nothing is left to answer there.)
+      // Finished on another device a moment ago: the lists are read first, so the old row never rings and a card says it.
+      const gone = page.getByTestId('request-card');
       pause.status = 'declined';
       Object.assign(pause, { decidedAt: t, decidedBy: 'Sunita' });
       await tapLine(page, '1 plan request from the app to approve');
+      await expect(gone).toContainText('We could not find this request', { timeout: 15_000 });
       await expect(row(page, 'pr1')).toContainText('Declined', { timeout: 15_000 });
       await expect(row(page, 'pr1').getByRole('button')).toHaveCount(0);
       await expect(line(page, '1 plan request from the app to approve')).toHaveCount(0);
@@ -362,7 +363,9 @@ for (const size of Object.keys(SIZES)) {
 
       // And the number.
       Object.assign(link, { status: 'approved', decidedAt: t, decidedBy: 'Sunita' });
+      await gone.getByTestId('request-card-close').click();
       await tapLine(page, '1 check-in number to confirm');
+      await expect(gone).toContainText('We could not find this request', { timeout: 15_000 });
       await expect(row(page, 'l1')).toHaveCount(0, { timeout: 15_000 });
       await expect(line(page, '1 check-in number to confirm')).toHaveCount(0);
       await noForm(page);
