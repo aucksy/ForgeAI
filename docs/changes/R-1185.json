@@ -1,0 +1,87 @@
+{
+  "id": "R-1185",
+  "title": "The WhatsApp message says what the code is for",
+  "lane": "light",
+  "family": "WORDS-DO-NOT-SAY-WHAT-IT-DOES: all four purposes of the message and its answers",
+  "findings": [
+    "openspec/changes/message-says-why"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "commits": [
+    "21e318599",
+    "d97beaea7"
+  ],
+  "file_boundary": [
+    "deploy/panel/phoneInbound.js",
+    "deploy/panel/phoneInbound.test.mjs",
+    "docs/changes/R-1185.json",
+    "apps/dashboard/e2e/jointrial-uat.spec.mjs",
+    "apps/dashboard/e2e/journey-uat.spec.mjs",
+    "apps/dashboard/e2e/r448-uat.spec.mjs",
+    "apps/dashboard/e2e/r658-life-uat.spec.mjs",
+    "apps/dashboard/e2e/r658-uat.spec.mjs",
+    "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
+    "openspec/changes/message-says-why/proposal.md",
+    "openspec/changes/message-says-why/tasks.md",
+    "openspec/changes/message-says-why/specs/sign-in-code/spec.md",
+    "deploy/panel/phoneCode.test.mjs"
+  ],
+  "screens": [
+    "Verify with WhatsApp (admin panel)"
+  ],
+  "neighbour_screens": [
+    "Become a member page (web)",
+    "Phone sign-in (member app)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "all four purposes and all three answers changed together"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "no new design: only words in the same box"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "light lane; the words had a style check (member-words) and the main manager's own words, 23 Dec 2026"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "deploy/panel/phoneInbound.test.mjs asks for the new words; the old file has no MESSAGE"
+    },
+    "G4_build": {
+      "done": true,
+      "evidence": "Cloud run 51388186285 on 21e318599: every job green (panel, database, check, all three browser parts, mobile). On main as d97beaea7, which adds only papers to it; tested there by run 51396114993."
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Fresh code review of 843342a10 by a new reviewer, 23 Dec 2026: NOT PASS with 1 A and 1 B, both repaired in the next commit. A: the PIN answer now also says to write to us when a new PIN does not help. B: the join answer names us, not a front desk that the person may not know. Notes, no change: the short \"send it yourself\" line shows only the code; the number change uses the PIN words. Proven by the reviewer: the code is read in 8 forms of the message, no code uses the removed words, 26 of 26 tests. This was a review of code and words; it did not look at pictures.",
+      "feel_findings": [
+        {
+          "screen": "Verify with WhatsApp (admin panel)",
+          "what": "the PIN answer sends the person to set a new PIN, but does not say what to do when that does not help",
+          "status": "fixed",
+          "fix": "the answer now ends: If that does not work, or you are signed out again, write to us at contact@mettleup.fit."
+        },
+        {
+          "screen": "Become a member page (web)",
+          "what": "the join answer says to tell the gym's front desk, but the person may not know which gym",
+          "status": "fixed",
+          "fix": "the answer now says: write to us at contact@mettleup.fit."
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": true,
+      "evidence": "deploy/panel/phoneInbound.test.mjs 26 of 26 (the code is still read in each form of the message); browser test r448-uat and the join page test green in run 51388186285; the picture of the message box with the longer text was read, 23 Dec 2026. The live check of each message follows the deploy."
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  }
+}
