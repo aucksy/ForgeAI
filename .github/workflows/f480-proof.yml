@@ -14,8 +14,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [34, 28]
-    name: Android API ${{ matrix.api }} with Google Play
+        include:
+          - { api: 34, pages: new }
+          - { api: 28, pages: new }
+          - { api: 34, pages: old }
+    name: Android API ${{ matrix.api }}, ${{ matrix.pages }} pages
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -34,7 +37,8 @@ jobs:
             /apps/dashboard/public/
             /openspec/changes/phone-in-computer-mode/
             /apps/mobile/android/app/debug.keystore
-      - name: Round 2, the new pages
+      - name: The pages before the repair (this one must be red)
+        if: matrix.pages == 'old'
         run: |
           git fetch -q --depth 1 origin "$PAGES"
           git checkout -q "$PAGES" -- deploy/panel/appLink.js apps/dashboard/public/join.html apps/dashboard/public/get-app.html apps/dashboard/public/checkin.html
@@ -85,9 +89,14 @@ jobs:
           python3 -m pip install -q pillow
           python3 "$PROOF/sheets.py" "$OUT" || true
           cat "$OUT/table.md" >> "$GITHUB_STEP_SUMMARY" || true
+      - name: The button is as wide as on the phone (new pages green, old pages red)
+        run: |
+          got=$(cat "$OUT/size.txt"); echo "${{ matrix.pages }} pages: $got"
+          [ "${{ matrix.pages }}" = new ] && want=GREEN || want=RED
+          [ "$got" = "$want" ]
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: f480-api${{ matrix.api }}
+          name: f480-size-api${{ matrix.api }}-${{ matrix.pages }}
           path: proof-out
           retention-days: 30

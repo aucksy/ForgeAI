@@ -30,6 +30,10 @@ do not apply: account states (the pages know no account).
 - **WHEN** an Android tablet whose Chrome asks for computer pages by itself opens /j/CODE
 - **THEN** it gets the phone way
 
+#### Scenario: "Desktop site" is big enough to read
+- WHEN a phone draws the gym link, the app page or the check-in page for a wide screen ("Desktop site")
+- THEN the words and the button are as big as on the phone, and the button is on the screen without scrolling
+
 ### Requirement: A scanner's own view never loses the page
 In an app's own view the buttons on /j/CODE and /c/CODE SHALL never replace the page with an error.
 
@@ -43,26 +47,57 @@ In an app's own view the buttons on /j/CODE and /c/CODE SHALL never replace the 
 
 #### Scenario: a scanner that blocks other apps
 - **WHEN** the scanner opens nothing
-- **THEN** the button says "Opening..." at once, the page stays, and after 2.5 seconds it shows the Google Play link, the install steps and the gym code
+- **THEN** the button says "Opening..." at once, the page stays, and after 2.5 seconds it shows the install steps and the gym code, and no Google Play web link, which ends on an error page there
 
 #### Scenario: the app link in a scanner's own view
 - **WHEN** a person opens /app in a scanner's own view on an Android phone
 - **THEN** the page "Get the MettleUp app" shows and its button opens the Google Play app
 
 #### Scenario: a slow phone or a question on the screen
-- **WHEN** the MettleUp app opens slowly, or the phone asks which app to use
+- **WHEN** the MettleUp app opens slowly, or the phone asks which app to use, also when the member answers just before the next step
 - **THEN** Google Play does not open over it
+
+#### Scenario: a page that never has the focus
+- **WHEN** a member taps the button in an app that shows the page and never gives it the focus
+- **THEN** every step still runs, and the help shows when nothing opened
+
+#### Scenario: check-in with the MettleUp app in a scanner that opens only intent addresses
+- **WHEN** a member with MettleUp taps the check-in button there
+- **THEN** the page also tries the app's intent address, without a fallback, before it shows "Get the MettleUp app first"
 
 #### Scenario: check-in poster in a scanner's own view
 - **WHEN** a person without MettleUp taps the check-in button there
 - **THEN** the page stays and shows "Get the MettleUp app first"
+
+#### Scenario: Google Play does not open from the check-in poster page
+- **WHEN** a person taps "Get it on Google Play" there and nothing opens
+- **THEN** the page stays and shows how to install by hand
+
+#### Scenario: no web address of Google Play in a scanner's own view
+- **WHEN** /j/CODE, /app or /c/CODE is open in a scanner's own view, before or after the help shows
+- **THEN** no link on the page leads to Google Play's https address, and the page never goes there
+
+### Requirement: An old Chrome gets a button that works
+An Android browser with a Chrome number under 100 SHALL get the page with one button on /j/CODE and /app, never a jump.
+
+#### Scenario: old Chrome in normal mode opens the gym QR
+- **WHEN** Android Chrome 69 or 99 in normal mode opens /j/CODE or /app
+- **THEN** it sees the page with one button, and a tap opens the Google Play app
+
+#### Scenario: Samsung Internet with an old Chrome number
+- **WHEN** an Android browser of another maker with "Chrome/87" in its name opens /j/CODE or /app
+- **THEN** it gets the same page with one button
+
+#### Scenario: a newer phone skips the page
+- **WHEN** Android Chrome 100 or newer, or an Android browser with no Chrome number, opens /j/CODE or /app
+- **THEN** it gets one 302 to Google Play, as today
 
 ### Requirement: No dead end when Google Play does not help
 The page /j/CODE on an Android phone SHALL offer a next step when the button did not work.
 
 #### Scenario: Google Play did not open
 - **WHEN** the page is still in front 2 seconds after the tap
-- **THEN** it shows "Get it on Google Play", how to install by hand, and the help with the gym code
+- **THEN** it shows "Get it on Google Play" (not in a scanner's own view), how to install by hand, and the help with the gym code
 
 #### Scenario: old phone that Google Play refuses
 - **WHEN** the member tapped the button, Google Play said no, and the member comes back to the page
@@ -70,7 +105,11 @@ The page /j/CODE on an Android phone SHALL offer a next step when the button did
 
 #### Scenario: the member comes back to the page
 - **WHEN** the member tapped the button, left the page and returns to it
-- **THEN** "Get it on Google Play" shows, the "did not open" line does not show, and the gym code stays closed behind "Gym not showing in the app?"
+- **THEN** "Get it on Google Play" shows (not in a scanner's own view), the "did not open" line does not show, and the gym code stays closed behind "Gym not showing in the app?"
+
+#### Scenario: the member installs by hand
+- **WHEN** the tap opened nothing, the page shows the help, and the member leaves the page and comes back
+- **THEN** the install steps and the gym code are still there
 
 #### Scenario: the gym code steps match the app
 - **WHEN** the gym code is open
@@ -103,7 +142,7 @@ Nothing else on these pages SHALL change.
 - **THEN** it sees the QR code and both stores
 
 #### Scenario: still works: Android Chrome gym link goes to Google Play
-- **WHEN** Android Chrome in normal mode opens /j/CODE
+- **WHEN** Android Chrome 100 or newer in normal mode opens /j/CODE
 - **THEN** it gets one 302 to Google Play with the gym code
 
 #### Scenario: still works: wrong gym link

@@ -495,6 +495,9 @@ def new_page(where, page, then=None, wait=7):
         row["vals"] = e["vals"]
         time.sleep(1.5)
         row["shot_before"] = shot(row["name"] + "-1before")
+        b = wait_find(NEW_BTN[page][0], None, 8)
+        row["button"] = round((b["b"][2] - b["b"][0]) / W, 2) if b else None
+        print("   button is", row["button"], "of the screen", flush=True)
         sh("logcat -c; logcat -b events -c")
         t = now()
         row["tap"] = tap_page(NEW_BTN[page][0], t, 3, NEW_BTN[page][1])
@@ -664,3 +667,8 @@ if __name__ == "__main__":
     lines += [f"| {r['name']} | {esc(r['result'])} | {'yes' if code_kept(r) else 'no'} | {focus_line(r)} | {esc((r.get('front') or '').split('/')[0])} |" for r in ROWS]
     open(os.path.join(OUT, "table.md"), "w").write("\n".join(lines) + "\n")
     print("\n".join(lines))
+    if os.environ.get("ROUND") == "size":
+        # The round is red when a button is small, or was not measured.
+        bad = [(r["name"], r.get("button")) for r in ROWS if "normal" not in r["name"] and (r.get("button") or 0) < 0.7]
+        print("SIZE:", [(r["name"], r.get("button")) for r in ROWS], "| TOO SMALL:", bad, flush=True)
+        open(os.path.join(OUT, "size.txt"), "w").write("RED" if bad else "GREEN")
