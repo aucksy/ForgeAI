@@ -28,6 +28,8 @@ let running = false;
 export async function deskAskFrontOnce(now: number = Date.now()): Promise<'noLink' | 'noAsk' | 'tooSoon' | 'busy' | 'in' | 'waiting' | 'gone' | 'other'> {
   const link = useGymShop.getState().link;
   if (!link) return 'noLink';
+  /** She left, or joined another gym, while the gym was asked: the answer is not hers any more. */
+  const moved = (): boolean => useGymShop.getState().link?.memberKey !== link.memberKey;
   if (running) return 'busy';
   running = true;
   try {
@@ -42,6 +44,7 @@ export async function deskAskFrontOnce(now: number = Date.now()): Promise<'noLin
     if (lastReadAt != null && now - lastReadAt < DESK_ASK_FRONT_EVERY_MS) return 'tooSoon';
     lastReadAt = now;
     const r = await apiDeskRead(link.memberKey);
+    if (moved()) return 'other';
     if (r === 'waiting' || r === 'offline' || r === 'noAnswer') return 'waiting';
     if (r === 'gone') {
       gymLetGo(link.memberKey);
@@ -54,6 +57,7 @@ export async function deskAskFrontOnce(now: number = Date.now()): Promise<'noLin
     }
     // Keep the new answer (quiet: the card above already showed), so the next front reads nothing more.
     const m = await apiMembership(link.memberKey);
+    if (moved()) return 'other';
     if (m.ok) await keepMembership(link.memberId, m.data, { quiet: true });
     return r === 'in' ? 'in' : 'other';
   } catch (e) {

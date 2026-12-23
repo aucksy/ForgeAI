@@ -18,6 +18,8 @@ const h = vi.hoisted(() => ({
   /** Runs while the desk read is on its way (the member joins another gym). */
   during: null as (() => void) | null,
   membershipReads: 0,
+  /** Runs while the membership read is on its way. */
+  duringMembership: null as (() => void) | null,
   link: null as Record<string, string> | null,
   letGo: [] as (string | null)[],
   membership: null as unknown,
@@ -51,6 +53,7 @@ vi.mock('@/shop/gymApi', () => ({
   },
   apiMembership: async () => {
     h.membershipReads += 1;
+    h.duringMembership?.();
     return h.membership ? { ok: true, data: h.membership } : { ok: false, error: { kind: 'offline' } };
   },
 }));
@@ -97,6 +100,7 @@ beforeEach(async () => {
   h.deskRead = 'in';
   h.deskReads = 0;
   h.during = null;
+  h.duringMembership = null;
   h.membershipReads = 0;
   h.link = { ...LINK };
   h.letGo = [];
@@ -186,9 +190,28 @@ describe('the front read (deskAskFront)', () => {
     h.during = () => {
       h.link = { ...LINK, memberKey: 'mk-2', memberId: 'm-2', gymName: 'Crispy Curves' };
     };
-    expect(await deskAskFrontOnce(1_000_000)).toBe('gone');
-    expect(h.letGo).toEqual(['mk-1']);
+    expect(await deskAskFrontOnce(1_000_000)).toBe('other');
+    expect(h.letGo).toEqual([]);
     expect(h.link).toMatchObject({ memberKey: 'mk-2' });
+  });
+  it('negative: she joined another gym, or left, while the old gym was read: no card, no read, nothing is kept', async () => {
+    for (const next of [{ ...LINK, memberKey: 'mk-2', memberId: 'm-2', gymName: 'Crispy Curves' }, null]) {
+      resetDeskAskFrontForTests();
+      h.link = { ...LINK };
+      h.during = () => void (h.link = next);
+      expect(await deskAskFrontOnce(1_000_000)).toBe('other');
+      expect(shown()).toBeNull();
+      expect(h.membershipReads).toBe(0);
+      expect((await readKeptMembership('m-1'))?.answer).toMatchObject({ deskAsk: { at: 1_766_000_000_000 } });
+    }
+  });
+  it('negative: she joined another gym while her membership was read: the old answer is not kept', async () => {
+    h.deskRead = 'declined';
+    h.duringMembership = () => void (h.link = { ...LINK, memberKey: 'mk-2', memberId: 'm-2', gymName: 'Crispy Curves' });
+    expect(await deskAskFrontOnce(1_000_000)).toBe('other');
+    expect(h.membershipReads).toBe(1);
+    expect((await readKeptMembership('m-1'))?.answer).toMatchObject({ deskAsk: { at: 1_766_000_000_000 } });
+    expect(shown()).toBeNull();
   });
   it('F475, negative: every other answer keeps the gym', async () => {
     let at = 1_000_000;
@@ -358,6 +381,8 @@ describe('F475: the pages draw it (source: no screen renderer in these tests)', 
     const leave = part(g, 'const leave = ', '\n  };');
     expect(leave.indexOf('letGoIfGone();')).toBeGreaterThan(0);
     expect(leave.indexOf('letGoIfGone();')).toBeLessThan(leave.indexOf('restartVerify();'));
+    // "Skip for now" on that card opens the Workout tab, also after a check-in poster or from the Gym tab.
+    expect(leave).toMatch(/const gone = letGoIfGone\(\);[\s\S]*const next = gone \? '\/workout' : link \?/);
     expect(g).toContain('verifyPageMoves({');
     expect(g).toContain('verifyPageGym({');
     // Android's Back key on that card runs the same way as the arrow.
@@ -365,7 +390,11 @@ describe('F475: the pages draw it (source: no screen renderer in these tests)', 
   });
   it('the join page: every way out lets the gym go first; Back waits while "Join again" is at work', () => {
     const i = read('shop/InviteScreen.tsx');
-    expect(part(i, 'const toGym = ', '\n  };')).toMatch(/letGoIfGone\(\);\s*clearJoined\(\);/);
+    const toGym = part(i, 'const toGym = ', '\n  };');
+    expect(toGym).toMatch(/const gone = letGoIfGone\(\);\s*clearJoined\(\);/);
+    // "Skip for now" on that card opens the Workout tab, before the Gym tab and the check-in are looked at.
+    expect(toGym).toContain("if (gone) return router.replace('/workout');");
+    expect(toGym.indexOf('if (gone)')).toBeLessThan(toGym.indexOf('if (fromDoor)'));
     expect(part(i, 'const mine = s.host', '[code]')).toMatch(/if \(mine && !redrawn\) letGoIfGone\(\);\s*if \(mine && listCardLeft/);
     expect(part(i, 'const onBackPress = ', '\n  };')).toContain('if (useGymFirst.getState().joiningAgain) return;');
     expect(i).toContain("step === 'found' || joiningAgain);");
