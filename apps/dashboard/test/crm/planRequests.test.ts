@@ -177,7 +177,8 @@ describe('through the real desk tools (local store)', () => {
     snap = await db.load();
     expect(planFreeze(freezeRow({ rosterId: m.id }), snap.memberships)).toMatchObject({ alreadyDone: true });
 
-    const r = planRenewal(renewRow({ rosterId: m.id, planId: plan.id }), snap, TODAY, 'owner', { id: null, name: null });
+    // R-1182: she asked 2 hours after that first plan was sold, so it is no answer to her request.
+    const r = planRenewal(renewRow({ rosterId: m.id, planId: plan.id, createdAt: 2 * 3_600_000 }), snap, TODAY, 'owner', { id: null, name: null });
     expect(r.ok && !r.alreadyDone).toBe(true);
     if (!r.ok || r.alreadyDone) return;
     // The renewal starts the day after the paused plan's new end.

@@ -175,6 +175,12 @@ describe('partsToRead (Needs you)', () => {
     expect(partsToRead({ alertsOn: true, sinceFullMs: MIN, fresh: ['trainer_question'] }).parts).toEqual(['questions']);
   });
 
+  it('R-1182: an alert that left the list (answered at another desk, or closed by a hand sale) reads its list too', () => {
+    expect(partsToRead({ alertsOn: true, sinceFullMs: MIN, fresh: [], gone: ['plan_request'] })).toEqual({ parts: ['plan'], full: false });
+    expect(partsToRead({ alertsOn: true, sinceFullMs: MIN, fresh: ['plan_request'], gone: ['plan_request', 'phone_link', 'member_joined'] }).parts).toEqual(['plan', 'links']);
+    expect(partsToRead({ alertsOn: true, sinceFullMs: MIN, fresh: [], gone: [] }).parts).toEqual([]);
+  });
+
   it('every few minutes all lists anyway (another desk may have answered one); the first look reads them all', () => {
     expect(partsToRead({ alertsOn: true, sinceFullMs: LISTS_EVERY_MS, fresh: [] }).full).toBe(true);
     expect(partsToRead({ alertsOn: true, sinceFullMs: Infinity, fresh: [] }).parts).toHaveLength(4);
