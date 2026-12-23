@@ -83,7 +83,8 @@ export function ownView(userAgent) {
 /**
  * F480 D13: from this Chrome version on, a phone's browser hands our 302 to the Google Play app. An older one opens Google
  * Play as a web page inside itself, where nobody can install; after a TAP it does open the app, so it gets the page with the
- * button. Cloud phones (run 51337929530): 69 fails, 113 and 133 work; the exact number is being measured.
+ * button. Cloud phones, plain scans (runs 51337929530 and 51344012423): 69 and 74 never open the app, 83 did 8 of 8, 91 did 7 of
+ * 8, and 109, 113, 120 and 133 always. So the line is 100: above the one miss and below every version that always worked.
  */
 export const SKIP_FROM_CHROME = 100;
 
