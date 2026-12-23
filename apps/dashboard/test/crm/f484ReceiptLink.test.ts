@@ -162,6 +162,12 @@ describe('F484 (c): the states of the button (design D11)', () => {
       expect(nextLinkState({ kind }, { type: 'slow' })).toEqual({ kind });
       expect(nextLinkState({ kind }, look())).toEqual({ kind });
     }
+    // Neither a dropped internet nor a waiting record may bring the button back over them: it would send the plain message
+    // to the old number, or a cancelled receipt.
+    for (const kind of ['gone', 'moved'] as const) {
+      expect(nextLinkState({ kind }, look({ waiting: true, kept: link }))).toEqual({ kind });
+      expect(nextLinkState({ kind }, look({ server: false }))).toEqual({ kind });
+    }
   });
 });
 
@@ -253,7 +259,7 @@ describe("F484 (d): the desk's lines", () => {
       text: 'The receipt link is not ready yet. Wait a few seconds for it, or tap the button now to send the receipt as plain text.',
       moved: 'This member\'s mobile number was just changed. The new number shows here in a few seconds, and then "Send on WhatsApp" comes back.',
     });
-    expect(translate(RECEIPT_SEND_WORDS.ready, 'en', { name: greetingName('Sita Devi'), day: formatDay(link.endsOn) })).toBe(
+    expect(translate('en', RECEIPT_SEND_WORDS.ready, { name: greetingName('Sita Devi'), day: formatDay(link.endsOn) })).toBe(
       'This sends Sita a short message with a link to the full receipt. Anyone with the link can open it, without signing in, until 18 Mar 2027.',
     );
   });
