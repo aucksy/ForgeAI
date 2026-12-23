@@ -176,7 +176,7 @@ export function CreditsSheet({ wallet, onClose, plansOn, assistKey }: { wallet: 
           ) : (
             <PriceRow label={t('Questions, voice, drafts')} price={t('Free')} />
           )}
-          <PriceRow label={t('Message sent, member or payment saved')} price={t('1 credit')} />
+          <PriceRow label={t('Message sent, or member, renewal, extension, payment, enquiry or expense saved')} price={t('1 credit')} />
           {plansOn ? <PriceRow label={t('Workout plan saved')} price={t('{n} credits', { n: 3 })} /> : null}
         </section>
 
