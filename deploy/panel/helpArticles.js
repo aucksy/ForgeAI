@@ -120,11 +120,24 @@ export const ALL_HELP_ARTICLES = [
     title: 'See payments, dues and receipts (Money)',
     text:
       'Open Money. It has two tabs. ' +
-      '"Collections" lists every payment. Pick the period at the top, or search by receipt number, name or mobile. Tap a receipt number to open the printable receipt, then tap "Send on WhatsApp" or "Print". The receipt, printed or on WhatsApp, shows the amount paid, what is still due on the plan, the plan name, its dates and the plan total. ' +
-      '"Dues" shows "Who has dues" and how long each amount has been due. Tap "Collect" to take a payment. ' +
+      '"Collections" lists every payment. Pick the period at the top, or search by receipt number, name or mobile. Tap a receipt number to open the printable receipt, then tap "Send on WhatsApp" or "Print". ' +
+      '"Dues" shows who has dues and how long each amount has been due. Tap "Collect" to take a payment. ' +
       '"Download Excel file" saves the list. ' +
       'A wrong payment can be undone with "Cancel receipt". The amount goes back into the member\'s dues. "Show cancelled receipts" lists them.',
-    screens: ['apps/dashboard/src/crm/ui/screens/Money.tsx', 'apps/dashboard/src/crm/ui/screens/Receipt.tsx'],
+    screens: ['apps/dashboard/src/crm/ui/screens/Money.tsx'],
+  },
+  {
+    // F484 (openspec/changes/receipt-link-on-whatsapp). A short title and no new name in double quotes: HQ's rewrite
+    // instructions carry every title and name, and must stay under 9,000 letters (deploy/hq/english.test.mjs).
+    id: 'send-a-receipt',
+    who: 'owner',
+    title: 'Send a receipt',
+    text:
+      'Open the receipt and tap "Send on WhatsApp". The member gets a private link that opens this receipt on any phone or computer for 90 days. ' +
+      'If money is due and your UPI ID is saved, they can pay from there. The link always shows what is paid and due now. ' +
+      'If you sent it to a wrong number, correct the number on the member\'s page: the old link stops at once. ' +
+      'Send receipts from a computer that only your gym uses, because the link stays in its browser history.',
+    screens: ['apps/dashboard/src/crm/ui/screens/Receipt.tsx'],
   },
   {
     id: 'check-in-at-the-desk',
