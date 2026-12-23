@@ -20,11 +20,11 @@ import flows_to_check as F  # noqa: E402
 
 IOS_YML = os.path.join(ROOT, ".github", "workflows", "ios.yml")
 
-# The 21 trial names test_r874_test_guards.py pins (still works).
-TRIAL21 = ["ios-first-screens", "ios-full-workout", "ios-save-to-gallery", "ios-rest-alert", "ios-gate-qr",
+# The 22 trial names test_r874_test_guards.py pins (still works).
+TRIAL22 = ["ios-first-screens", "ios-full-workout", "ios-save-to-gallery", "ios-rest-alert", "ios-gate-qr",
            "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera", "ios-r866", "ios-r917", "ios-r942",
            "ios-r951", "ios-r899-plus", "ios-store-shots", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985",
-           "ios-r1023"]
+           "ios-r1023", "ios-update"]
 
 
 def wf_text():
@@ -119,18 +119,18 @@ class TrialNames(unittest.TestCase):
     def setUp(self):
         self.text = wf_text()
 
-    def test_still_works_the_21_trial_names(self):
-        self.assertEqual(sorted(F.IOS_TRIAL), sorted(TRIAL21))
-        for name in TRIAL21:
+    def test_still_works_the_22_trial_names(self):
+        self.assertEqual(sorted(F.IOS_TRIAL), sorted(TRIAL22))
+        for name in TRIAL22:
             for f in F.IOS_TRIAL[name]:
                 self.assertEqual(F.ios_trial_name(f), name, f)
         self.assertIsNone(F.ios_trial_name("tryout-samples/good.yaml"))
 
-    def test_trial_names_value_holds_exactly_21_and_no_tryout(self):
+    def test_trial_names_value_holds_exactly_22_and_no_tryout(self):
         m = re.search(r'TRIAL_NAMES="([^"]+)"', self.text)
         names = m.group(1).split()
-        self.assertEqual(len(names), 21)
-        self.assertEqual(sorted(names), sorted(TRIAL21))
+        self.assertEqual(len(names), 22)
+        self.assertEqual(sorted(names), sorted(TRIAL22))
         self.assertNotIn("ios-tryout", names)
 
     def test_name_check_lets_ios_tryout_through_only_in_a_round(self):

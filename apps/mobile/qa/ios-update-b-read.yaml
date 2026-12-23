@@ -1,0 +1,16 @@
+# iPhone only, R-1099 (faster-release-check D14), trial ios-update, second half: today's app was installed OVER the
+# previous release (no uninstall, no cleared data). It opens on the tabs, not on the welcome, and shows the workout saved
+# before the update. Never clearState here: that would test a new install.
+# needs: ios-update-a-save.yaml
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: false
+# in-view: the tab bar is always on screen; a member whose data was lost would see the welcome instead.
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 120000
+- assertNotVisible: "Welcome to MettleUp|Get stronger every week|Start fresh"
+- takeScreenshot: ios-update-02-opened-after-the-update
+- runFlow: ios-sub-update-read.yaml
+- takeScreenshot: ios-update-03-same-workout-after-the-update
