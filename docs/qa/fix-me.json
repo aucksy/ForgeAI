@@ -25,7 +25,8 @@
     51079274551,
     51080596138,
     51187175002,
-    51265449182
+    51265449182,
+    51283702042
    ],
    "sha": "61a06e9e4114e6e8b927f42dd19f4d95f54ac9c3",
    "why": "FLAKY r861-uat.spec.mjs > R861-2 data agreement section 3, before",
@@ -33,7 +34,7 @@
    "green_dates": [
     "2026-12-23"
    ],
-   "last_flaky_at": "2026-12-23T06:24:28Z"
+   "last_flaky_at": "2026-12-23T08:11:39Z"
   },
   {
    "kind": "panel",
@@ -78,7 +79,9 @@
    "sha": "2e4f69e3de0345d5526d993f97ab7665c738b625",
    "why": "FLAKY r448-uat.spec.mjs > R448-3 Verify with WhatsApp: coming back to the page > phone: the message says to come back; back on the page \"Checking your number\u2026\" and no send look; 20 s later what to do",
    "group": null,
-   "green_dates": [],
+   "green_dates": [
+    "2026-12-23"
+   ],
    "last_flaky_at": "2026-12-23T07:32:35Z"
   },
   {
@@ -1269,7 +1272,8 @@
    "51253076689.1",
    "51253497236.1",
    "51257355639.1",
-   "51265567925.1"
+   "51265567925.1",
+   "51265564125.1"
   ],
   "panel": [
    "49937445087.1",
@@ -2219,7 +2223,11 @@
    "51272568132.1",
    "51275621951.1",
    "51276948920.1",
-   "51279251918.1"
+   "51279251918.1",
+   "51283702042.1",
+   "51285689846.1",
+   "51285833181.1",
+   "51286137676.1"
   ]
  }
 }
