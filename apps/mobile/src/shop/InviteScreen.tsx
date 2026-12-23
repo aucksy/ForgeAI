@@ -43,6 +43,7 @@ import {
   clearJoined,
   dropHeldJoin,
   holdSwitch,
+  joinedPageClosed,
   keptProof,
   keptProofEnds,
   resumeHeldApp,
@@ -329,6 +330,8 @@ export function InviteScreen() {
     () => () => {
       const s = useGymFirst.getState();
       if (s.host === 'app' && s.held && !s.held.joined && s.step !== 'saving' && s.step !== 'checking' && s.step !== 'found') dropHeldJoin();
+      // The same for a member who is in the gym already: her membership is read, or the message is made.
+      joinedPageClosed();
     },
     [],
   );

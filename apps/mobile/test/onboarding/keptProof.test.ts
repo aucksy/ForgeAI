@@ -107,6 +107,7 @@ import {
   dropHeldJoin,
   forgetGymFirst,
   holdSwitch,
+  joinedPageClosed,
   joinFormClosed,
   keptProof,
   keptProofEnds,
@@ -432,6 +433,48 @@ describe('Back just after "Join": nothing goes on with the page closed', () => {
       expect(srv.checks).toEqual([]);
       expect(useGymFirst.getState()).toMatchObject(NOTHING);
     }
+  });
+  /** She joined, the link to the gym's list got no answer, and the page offers the verify form again. */
+  const joinedNotLinked = async (): Promise<void> => {
+    srv.claim = { ok: false, problem: 'OFFLINE' };
+    keepLooseProof('p1', ME);
+    await join(ME);
+    expect(useGymFirst.getState()).toMatchObject({ step: 'form', held: { joined: true } });
+    expect(srv.checks).toEqual([]);
+  };
+  it('iPhone: she is in the gym, and swipes back while her membership is read: no WhatsApp, and the next tap works', async () => {
+    await joinedNotLinked();
+    srv.duringMembership = joinedPageClosed;
+    await join(ME);
+    expect(srv.checks).toEqual([]);
+    expect(useGymFirst.getState()).toMatchObject({ step: 'form', start: null, held: { joined: true } });
+    srv.duringMembership = () => undefined;
+    await join(ME);
+    expect(srv.checks).toEqual([ME]);
+    expect(srv.joins).toHaveLength(1);
+  });
+  it('iPhone: the same while the WhatsApp message is being made: it never opens', async () => {
+    await joinedNotLinked();
+    setVerifyNumber(ME);
+    const going = startVerify();
+    joinedPageClosed();
+    await going;
+    expect(useGymFirst.getState()).toMatchObject({ step: 'form', start: null });
+  });
+  it('negative: with nothing on its way, the words of the last try stay (the page is drawn again in the gym colours)', async () => {
+    await joinedNotLinked();
+    const words = useGymFirst.getState().error;
+    expect(words).not.toBeNull();
+    joinedPageClosed();
+    expect(useGymFirst.getState().error).toBe(words);
+  });
+  it('negative: a join that is not made yet is not stopped here (dropHeldJoin does that), and the join page calls both', async () => {
+    const going = join(ME);
+    joinedPageClosed();
+    await going;
+    expect(srv.checks).toEqual([ME]);
+    const page = readFileSync(resolve(__dirname, '../../src/shop/InviteScreen.tsx'), 'utf8').replace(/\r\n/g, '\n');
+    expect(page).toMatch(/s\.step !== 'found'\) dropHeldJoin\(\);[^;]*joinedPageClosed\(\);\s*\},\s*\[\],/);
   });
   it('negative: she stays: the membership that is found opens the gym', async () => {
     srv.claim = { ok: false, problem: 'OFFLINE' };
