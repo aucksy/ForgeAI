@@ -179,7 +179,7 @@ for (const size of [{ name: 'phone', box: PHONE }, { name: 'computer', box: COMP
       await pic('1-today');
 
       // The same number on the Dues page.
-      await tile(page, 'Fees due').click();
+      await page.getByTestId('today-fees-due').click();
       await see(tile(page, 'Total due'), { timeout: 15_000 });
       await expect(tile(page, 'Total due')).toContainText('₹2,000');
       await expect(tile(page, 'Total due')).toContainText('2 members. Booked, not started: ₹3,000');

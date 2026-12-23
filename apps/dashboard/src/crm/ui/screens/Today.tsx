@@ -327,6 +327,7 @@ export function TodayScreen({ request }: { request?: string } = {}) {
         />
         {seeTotals && (
           <StatTile
+            data-testid="today-fees-due"
             label={t('Fees due')}
             value={formatINR(stats.duesTotalP)}
             tone={stats.duesTotalP > 0 ? 'warn' : undefined}

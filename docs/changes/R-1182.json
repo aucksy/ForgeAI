@@ -17,6 +17,7 @@
     "4407c9482"
   ],
   "file_boundary": [
+    "apps/dashboard/src/crm/ui/kit.tsx",
     "apps/dashboard/e2e/request-done-by-hand.spec.mjs",
     "apps/dashboard/e2e/support.mjs",
     "apps/dashboard/src/crm/data/adapter.ts",

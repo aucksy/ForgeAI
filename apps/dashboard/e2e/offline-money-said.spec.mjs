@@ -251,7 +251,7 @@ async function lookEverywhere(page, asha, end, name) {
   const queue = page.getByRole('dialog').filter({ hasText: '1 of 1: Asha Verma' });
   await expect(mark(queue)).toHaveText(SHORT);
   // No fee message for money that they may have paid: only the way to their page.
-  await expect(queue.getByRole('button', { name: 'Open their page' })).toHaveCount(1);
+  await expect(queue.getByTestId('held-open-page')).toHaveText('Open their page');
   await expect(queue.getByRole('link')).toHaveCount(0);
   await shot(page, `${name}-fee-messages`, false);
   await queue.getByRole('button', { name: 'Done' }).click();
