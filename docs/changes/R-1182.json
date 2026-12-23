@@ -43,6 +43,7 @@
     "apps/dashboard/test/crm/renewPay.test.ts",
     "apps/dashboard/test/crm/requestDoneByHand.test.ts",
     "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/mobile/test/d66TimedWork.test.ts",
     "deploy/panel/helpArticles.js",
     "deploy/panel/helpArticles.test.mjs",
     "docs/CLAUDE-NOTES.md",
