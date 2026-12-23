@@ -1,0 +1,82 @@
+# Design
+
+Code read at main fa454e372. All app paths are under apps/mobile/. The same code runs on Android and iPhone. The builder makes no decision.
+
+## D1. Plus stays when the sign-in is not known (F462)
+`src/plan/plusServer.ts`:
+- `mayAsk(): Promise<boolean | undefined>`. First `await initDb()` (from '@/db'; it joins the open that runs already), then as now. The whole read runs inside `withTimeout(..., SERVER_LIMIT_MS, undefined)`. A throw or a time-out = `undefined` (with the warning as now). `isCloudConfigured()` false = false.
+- `currentUserId()`: `const may = await mayAsk(); if (may === undefined) return undefined; if (!may) return null;` then as now.
+- `askPlusCheck`, `askPlanDay`: `if ((await mayAsk()) !== true) return null;`.
+
+`src/plan/playBilling.ts` `runCheck()`: new PURE `keepsUnknown(had, userId): boolean` = `had != null && had.by != null && userId === undefined`. Two places:
+- at `if (server === 'none')`: when `keepsUnknown(...)` -> `return 'unknown'` before `noteBought(null)`;
+- before the last `noteBought(null)` (store found nothing): the same.
+All else stays: `userId === null` (really signed out) clears; a record of another account clears.
+
+`src/plan/planSync.ts` `followOwned`: `const r = await pb.checkOwned(now); if (r === 'unknown') ownedAt = Date.now() - OWNED_EVERY_MS + OWNED_RETRY_MS;` with `const OWNED_RETRY_MS = 60_000;`. So the next return to the app after 1 minute asks again; not each return. With payments off nothing changes (the first line returns).
+
+## D2. A long workout is saved, or the app says so (R-947)
+`src/cloud/pack.ts`: `MAX_PACKED_CHARS = 131072` (0141). This may go before 0141 is live: the old server answers TOO_BIG, `sendBatch` then sends one by one, the long one waits 6 hours between tries and Settings already says "1 change could not be saved to your account..." (true). When 0141 goes live the item goes up by itself. Change the note above the constant.
+
+Above 131,072: `scanCopy` saves the count: new key `COPY_TOO_LONG_KEY = 'cloud_copy_too_long'` in accountMeta.ts beside LAST_COPY_KEY, value = JSON `{ n, w }` (n = all of `plan.tooBig`, w = the workouts in it), written when it differs from the kept value (after the queued job; `setMeta` as the other keys), '' when none. Each scan writes it anew, so another account never sees an old count. `planScan` puts an item in `tooBig` only when it is new or changed; change it: test the size BEFORE the "same hash" skip, so a too-long item is counted at each scan. A too-long item that was copied before (it was shorter): its state row stays, nothing is deleted.
+`CopyStatus` gets `tooLong: { n: number; w: number } | null` (a value that cannot be parsed = null). `copyStatusLine`: `tooLong` optional; after the "waiting" case and before "all saved": when it is there:
+`ACCOUNT_WORDS.tooLong(t)`: "1 workout is too long to save to your account. It stays on this phone only. To keep a copy, use \"Save my history\" in Settings, \"Save as a spreadsheet\"." / "{n} workouts are too long to save to your account. They stay on this phone only. To keep a copy, use \"Save my history\" in Settings, \"Save as a spreadsheet\"." then " Last saved: {when}." as the other lines do. When w is not n (a folder of routines is too long), the word is "item" / "items" and the last sentence is left out.
+
+## D3. An old phone never sends back a poorer copy (C-46)
+`src/cloud/copyLocal.ts` `applyInTransaction`: after the apply loop and before `remember`, when `plan.apply` is not empty: read `readLocalItems(tx)` once, and for each applied item (its own id, not skipped, not mapped) whose packed hash here differs from the server's hash: `localHash.set(key, <hash here>)`. The state row then holds what THIS phone could store, so the next scan sees no change and sends nothing. The edit time stays the server's.
+`planMerge` stays: at a later bring-back the hashes differ, the edit time is equal, so the server's version is applied again; after an app update the phone then stores all details. When the member edits that workout on the old phone, it is sent as now (the old phone cannot keep what it does not know; accepted).
+`readLocalItems` takes a `Tx`, so it works inside the transaction. Cost: one read of all items per bring-back.
+
+## D4. All or nothing (C-67)
+- `src/db/queuedWrites.ts` `deleteSession`: `enqueueWrite(() => getDb().withTransactionAsync(() => deleteSessionRow(...args)))`. The frozen repo is not touched. Its 2 callers (workoutDelete.ts, prRebuild.ts) are outside any queue job.
+- `src/tracker/services/workoutDelete.ts`: when `reconcile` fails, the exercises go to the outbox: new optional dep `later(ids)` = `keepOutbox(RECORDS_REBUILD_KIND, 'all', { ids }, { merge })` through a new exported `keepRecordsRebuild(ids)` in prRebuild.ts (move the 1 line from `rebuildRecordsSoon`). The outcome stays `{ deleted: true, recordsCatchUp: true }`.
+- `src/tracker/services/prRebuild.ts`: `fixSingleE1rmRecords`: the UPDATE, the reconcile and `setMeta` in one `withTransactionAsync`. `fixLongSetE1rmRecords`: each lift in its own transaction, as `fixLighterSetE1rmRecords` does. `reconcilePrsForExercises`: its call of `rebuildRecordLog` stays plain, because callers hold a transaction (the restore, the fix above) or not; so wrap at the callers that are queue jobs of their own: `sendRecordsRebuild`, `reconcileRecordStartsForSession`, `reconcileAllRecordStarts`, `deleteSessionAndReconcile`, `rebuildRecordsSoon`'s own `enqueueWrite` default, and `workoutDelete.reconcile`: `enqueueWrite(() => getDb().withTransactionAsync(() => reconcilePrsForExercises(ids)))` through one helper `reconcileInOneStep(ids)`. `copySync` passes its own `run`: it gets the helper as the job. Check with `git grep "reconcilePrsForExercises("` that no caller of the helper is already inside a transaction; `checkAndRecordPrs` (prRepo) opens none.
+
+## D5. A failed read changes nothing (D-87)
+- `importClockRepair.ts`: remove `.catch(() => null)` at the 3 reads. A throw leaves the mark clear; the header text already promises this. `previewImport` keeps its `.catch(() => 0)`; `runImport` then fails before it writes, and the import screen shows its present error.
+- `linkFolderRepair.ts`: the same at its 3 reads (:54, :57, :114).
+- `importKeys.ts` `originalStarts`: no catch on `getMeta`; `hevyImport.ts` `knownWorkouts`: no `.catch(() => [])` around `originalStarts()`. The preview or the import then shows its present error, and nothing is imported twice.
+- Traces: in `onboardingStore.openAndUpgrade` the 4 silent places (history index, single fix, long-set fix, the 2 `try` blocks of the clock and folder repair) and `backupStore.afterReplace` (clock repair) get `console.warn('[ForgeErr] start-up repair: <name> failed (tries again next start)', e)`. They still never block start-up.
+
+## D6. Own workouts only (D-68)
+- `historyExport.ts`: `exportedSessionIds` leaves out `demoSessionIds()` (import from '@/onboarding/db/dataActions', as coachNote.ts does; load it with `await import` when a static import makes a cycle). `readHistoryRows` is used by tests only: no change. `countWorkouts` for the card: `countOwnWorkouts()`.
+- `gymReportMake.ts` uses the same writer, so the gym's report follows.
+- `aiSummaryService.ts` `getAiSummaryWorkouts`: rows of `demoSessionIds()` are dropped.
+- Only sample workouts: "Nothing to save yet, log a workout first." and the "Ask your own AI" empty state, both as now.
+- `demoRemoval.ts`: after the removal `void refreshWidgets()` (its failure is logged).
+
+## Impact map
+
+| Touched part | Also used by | Still-works scenario | Proof |
+|---|---|---|---|
+| plusServer.ts, playBilling.ts | MettleUp Plus page, Restore purchases, sign-out, free month day | still works: a really signed-out phone loses the record | test/plan/r633-review.test.ts (sign-out, Restore purchases), test/plan/r1058FreeMonthAtSignIn.test.ts (free month day), test/plan/r899-apple-buy.test.ts (MettleUp Plus page) |
+| pack.ts limit | backup file (download my data), restore from a file | still works: a backup file reads and restores | test/cloud/pack.test.ts (backup file), test/cloud/undoRestore.test.ts (restore from a file) |
+| copySync.ts, copyLocal.ts | sign in on a new phone, start fresh, undo restore | still works: sign in on a second phone brings all back | test/cloud/cloudCopy.test.ts (sign in on a new phone), test/cloud/restoreChoice.test.ts (start fresh), test/cloud/undoRestore.test.ts (undo restore), qa/uat-rel-r1054-restore.yaml |
+| accountWords.ts | account card, backup stopped card | still works: the backup line names the true reason | test/cloud/accountWords.test.ts (account card), test/cloud/r942BackupNeverSilent.test.ts (backup stopped card) |
+| queuedWrites.ts, workoutDelete.ts | delete in History, coach delete, photos of a workout | still works: delete a workout | test/db/queuedWrites.test.ts (delete in History, photos of a workout), test/ai/deleteGuard.test.ts (coach delete) |
+| prRebuild.ts | edit a past workout, restore, import, records from a day | still works: records after an edit | test/db/editPast.test.ts (edit a past workout), test/cloud/restoreRepairs.test.ts (restore), test/db/phase3ReviewFixes.test.ts (records from a day), test/tracker/reimport.test.ts (import) |
+| importClockRepair.ts, linkFolderRepair.ts, importKeys.ts | Hevy import, Strong import, restore of an old backup | still works: import the same file again | test/tracker/reimport.test.ts (Hevy import), test/tracker/strongImport.test.ts (Strong import), test/cloud/restoreClockRepair.test.ts (restore of an old backup) |
+| historyExport.ts, aiSummaryService.ts | spreadsheet file, gym's report, ask your own AI | still works: the spreadsheet with no sample data is the same, letter for letter | test/tracker/historyExport.test.ts (spreadsheet file), test/tracker/importExportPhase8.test.ts (gym's report), qa/uat-rel-f61-ask-ai.yaml (ask your own AI), qa/uat-d.yaml |
+
+## Who sees what
+
+| Who | Sees | Can do |
+|---|---|---|
+| Member, signed in | the backup line as now | as now |
+| Member with a too-long workout | the new line | save it as a spreadsheet |
+| Paying member, sign-in not known | Plus stays open | as now |
+| Really signed out | Plus of the account goes, as now | sign in |
+| Sample data loaded | files and texts with own workouts only | as now |
+| Offline | no change; nothing is cleared | as now |
+
+## Other side
+
+| Action | Who must know | Their screen | How told | Target |
+|---|---|---|---|---|
+| Member sends the report to the gym | desk | the report file | as now | 60 s |
+| Member edits a workout on phone A | phone B | the workout | next bring-back | next app start |
+
+## Truth and refresh
+Plus: our server, then the store, then the kept record. The copy: the server by edit time. Records: worked out from the sets on the phone.
+
+States that do not apply: no gym, request pending, plan of the gym expired (no gym part is touched).
