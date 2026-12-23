@@ -958,6 +958,17 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-1190 (F586, invite-button-always-there): moves to ADMIN_NEWS at the first admin panel deploy with the button.
+    // Words: member-words, 24 Dec 2026.
+    id: 'pending-invite-button',
+    lines: [
+      {
+        text: 'Every page now has a button at the bottom right. It says “Invite & QR poster” on a computer and “Invite poster” on a phone. It opens your gym’s invite link and QR poster.',
+        go: { label: 'Open Invite members', path: '/settings/invite' },
+      },
+    ],
+  },
+  {
     // R-1180 (F478 and F482, join-answer-fixes 3.6), 23 Dec 2026: moves to ADMIN_NEWS at the first admin panel deploy AFTER
     // migration 0175 is live (the second line is not true before it). Words: member-words, checked in the plan.
     id: 'pending-join-answers',

@@ -1,0 +1,18 @@
+# Tasks
+
+## 1. Admin panel (apps/dashboard)
+- [x] 1.1 Move the three hooks to `src/crm/ui/cornerHooks.ts`; `AssistantFab.tsx` imports them. Proof: assistant-uat.spec.mjs
+- [x] 1.2 `src/crm/ui/InviteFab.tsx`, mounted in `CrmApp.tsx`; room in `AppShell.tsx`. Proof: invite-button-uat.spec.mjs
+- [x] 1.3 What's new line `pending-invite-button`; help step 1 of "invite-poster-and-gym-code". Proof: whatsNew.test.ts, helpArticles.test.mjs
+
+## 2. Tests
+- [x] 2.1 `test/crm/inviteFab.test.ts`: place and hidden pages
+- [x] 2.2 `e2e/invite-button-uat.spec.mjs`: every scenario above, pictures r1190-*.png
+
+## 3. Proof
+- [ ] 3.1 Critic; review.md
+- [ ] 3.2 Cloud run on lab/invite-button; read the pictures; fresh eyes
+- [ ] 3.3 land/ push; pictures and the yes line for the live deploy
+- [ ] 3.4 Live read after the deploy; verify.md
+
+## Open from build
