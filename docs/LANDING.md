@@ -127,6 +127,6 @@ prints every number it changed and every line it rewrote; commit messages keep t
 - **A red needs its row** in `docs/qa/test-faults.jsonl` before the check accepts a later green.
 - **A red gate on a tag:** repair or get his go, then "Re-run failed jobs" within one day (the signed build is kept one day).
 - `TOUCH LOST` and `TOOL DIED` in an iPhone log: Apple's test tool failed, the phone log proves it, and the test ran once
-  more by itself. No row is needed when that run is green.
+  more by itself (after a lost touch at most twice, each time only with that proof). No row is needed when that run is green.
 - **Every issue, at any stage,** goes through `D:\Brain\Dev-Framework\self-improving-protocol.md`: which stage missed it,
   and what changes in that stage.

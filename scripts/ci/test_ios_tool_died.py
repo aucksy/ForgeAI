@@ -22,13 +22,14 @@ STUB = """#!/bin/bash
 n=$(cat "$STATE" 2>/dev/null || echo 0); n=$((n+1)); echo $n > "$STATE"
 while [ $# -gt 0 ]; do [ "$1" = --debug-output ] && out="$2"; shift; done
 if [ $n = 1 ]; then mkdir -p "$out/1"; echo "$TOOL_LOG" > "$out/1/xctest_runner_1.log"; echo "$PHONE_LOG" > "$out/1/device-simulator.log"; echo "$FIRST"; exit 1; fi
+if [ $n = 2 ] && [ -n "$PHONE_LOG2" ]; then mkdir -p "$out/2"; echo "$PHONE_LOG2" > "$out/2/device-simulator.log"; exit 1; fi
 echo "Tap on Next... COMPLETED"; exit ${SECOND:-0}
 """
 
 
 @unittest.skipIf(os.name == "nt" or not shutil.which("bash"), "needs a Unix bash; runs in CI")
 class ToolDied(unittest.TestCase):
-    def run_flow(self, first, tool_log, name="ios-rest-alert", second="0", phone_log="", flow=None):
+    def run_flow(self, first, tool_log, name="ios-rest-alert", second="0", phone_log="", flow=None, phone_log2=""):
         text = (ROOT / ".github/workflows/ios.yml").read_text(encoding="utf-8")
         m = re.search(r"mwrap/maestro\" <<'WRAP'\n(.*?)\n\s*WRAP\n", text, re.S)
         self.assertIsNotNone(m, "the wrapper is not in ios.yml")
@@ -44,7 +45,7 @@ class ToolDied(unittest.TestCase):
                 p.chmod(0o755)
             env = {**os.environ, "HOME": str(d), "RUNNER_TEMP": str(d), "PATH": f"{d / 'bin'}:{os.environ['PATH']}",
                    "GITHUB_WORKSPACE": str(ROOT), "APP": "a.app", "IOS_NO_RETRY": no_retry, "STATE": str(d / "n"),
-                   "FIRST": first, "TOOL_LOG": tool_log, "PHONE_LOG": phone_log, "SECOND": second, "TRYOUT_FLOWS": ""}
+                   "FIRST": first, "TOOL_LOG": tool_log, "PHONE_LOG": phone_log, "PHONE_LOG2": phone_log2, "SECOND": second, "TRYOUT_FLOWS": ""}
             r = subprocess.run(["bash", str(d / "wrap"), "--device", "U", "test", flow or f"qa/{name}.yaml",
                                 "--debug-output", str(d / "out")], capture_output=True, text=True, env=env, cwd=d)
             return r.returncode, r.stdout, int((d / "n").read_text())
@@ -94,6 +95,22 @@ class ToolDied(unittest.TestCase):
         rc, out, runs = self.run_flow(self.RED, "all fine", second="1", phone_log=UP + CUT % "18")
         self.assertEqual((rc, runs), (1, 2), out)
         self.assertIn("FAILED TWICE", out)
+
+    def test_a_touch_dropped_in_the_new_run_too_gets_one_last_run(self):
+        # 23 Dec 2026: about 1 tap in 30 on a slow Mac, so a long flow can lose a tap twice
+        rc, out, runs = self.run_flow(self.RED, "all fine", phone_log=UP + CUT % "18", phone_log2=UP + CUT % "18")
+        self.assertEqual((rc, runs), (0, 3), out)
+        self.assertIn("TOUCH LOST ios-rest-alert", out)
+        self.assertNotIn("FLAKY", out)
+
+    def test_the_last_run_is_the_last_one(self):
+        rc, out, runs = self.run_flow(self.RED, "all fine", second="1", phone_log=UP + CUT % "18", phone_log2=UP + CUT % "18")
+        self.assertEqual((rc, runs), (1, 3), out)
+        self.assertIn("FAILED TWICE", out)
+
+    def test_a_red_new_run_with_a_normal_touch_end_gets_no_last_run(self):
+        rc, out, runs = self.run_flow(self.RED, "all fine", phone_log=UP + CUT % "18", phone_log2=UP)
+        self.assertEqual((rc, runs), (1, 2), out)
 
     def test_an_unprotected_flow_with_a_failed_step_is_still_flaky(self):
         rc, out, runs = self.run_flow("x... FAILED", "all fine", name="ios-first-screens")
