@@ -775,6 +775,7 @@ class MainActivity : ComponentActivity() {
    * R-1160 / R-1161: workoutStart, openOnWatch and ringThroughDnd as in the phone's item; "eOn" = a set with boxes and the
    * effort question; "qaDone" = Done is tapped 500 ms after the item; "delayMs" (0 to 10000) = the item comes that much
    * later, also when this screen is gone by then.
+   * R-1164: "eEmpty" = the boxes of that set are empty; "qaDial" = the crown sets 60 kg and 8 reps 1 second after the item.
    */
   private fun qaWorkout(intent: Intent): Boolean {
     if (!SelfDim.testOs(Build.TYPE)) return false
@@ -797,7 +798,11 @@ class MainActivity : ComponentActivity() {
           j.optBoolean("saved", false),
           j.optBoolean("logFlow", false),
           if (j.optBoolean("eOn", false)) {
-            SetEntry(wOn = true, rOn = true, w = 60.0, r = 8, unit = "kg", step = 2.5, warm = false, rpe = true, rest = 60)
+            val empty = j.optBoolean("eEmpty", false)
+            SetEntry(
+              wOn = true, rOn = true, w = if (empty) null else 60.0, r = if (empty) null else 8, unit = "kg", step = 2.5,
+              warm = false, rpe = true, rest = 60, wNeed = empty,
+            )
           } else {
             null
           },
@@ -809,6 +814,7 @@ class MainActivity : ComponentActivity() {
         )
         AmbientDiag.note(ctx, "qa-workout", "seq ${j.optLong("seq", 0L)}")
         if (j.optBoolean("qaDone", false)) main.postDelayed({ sender.doneTapped() }, 500L)
+        if (j.optBoolean("qaDial", false)) main.postDelayed({ qaDial() }, 1_000L)
       }
       val delay = j.optLong("delayMs", 0L).coerceIn(0L, 10_000L)
       val app = applicationContext
@@ -818,6 +824,19 @@ class MainActivity : ComponentActivity() {
       Log.w("ForgeWear", "qa workout not read", e)
       false
     }
+  }
+
+  /** R-1164, only from [qaWorkout]: 60 kg and 8 reps with the crown, as he sets them in empty boxes; never on a dim screen. */
+  private fun qaDial() {
+    if (selfDim || ambient) {
+      Log.i("ForgeWear", "qa-dial skipped: dim")
+      return
+    }
+    logActions.onTapWeight()
+    logActions.onCrown(24)
+    logActions.onTapReps()
+    logActions.onCrown(8)
+    Log.i("ForgeWear", "qa-dial turned")
   }
 
   /** Dims the screen (the app's own dim state): lowest brightness, the dim screens. */
