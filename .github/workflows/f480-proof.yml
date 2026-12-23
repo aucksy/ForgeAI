@@ -1,0 +1,85 @@
+# R-1220 F480, one-time proof on a cloud phone (openspec/changes/phone-in-computer-mode, tasks 1.4 and section 4).
+# Lives on the branch try/f480-proof only. Never on land/ or main.
+name: F480 proof (gym QR page on a cloud phone)
+on:
+  push:
+    branches: [try/f480-proof]
+permissions:
+  contents: read
+concurrency:
+  group: f480-proof
+  cancel-in-progress: true
+jobs:
+  phone:
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 28, 36]
+    name: Android API ${{ matrix.api }} with Google Play
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      OUT: ${{ github.workspace }}/proof-out
+      API: ${{ matrix.api }}
+      PROOF: openspec/changes/phone-in-computer-mode/proof
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /deploy/panel/
+            /apps/dashboard/public/
+            /openspec/changes/phone-in-computer-mode/
+            /apps/mobile/android/app/debug.keystore
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build the small test apps
+        run: bash "$PROOF/build.sh"
+      - name: Start the page server
+        run: |
+          mkdir -p "$OUT"
+          nohup node "$PROOF/server.mjs" > "$OUT/server.log" 2>&1 &
+          for i in $(seq 1 20); do grep -q ready "$OUT/server.log" && break; sleep 1; done
+          cat "$OUT/server.log"
+          UA_PC='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36'
+          UA_PHONE='Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36'
+          curl -sS -o /dev/null -w 'computer /j %{http_code}\n' -A "$UA_PC" localhost:8080/j/QA0002
+          curl -sS -o /dev/null -w 'computer /app %{http_code}\n' -A "$UA_PC" localhost:8080/app
+          curl -sS -o /dev/null -w 'phone /j %{http_code} %{redirect_url}\n' -A "$UA_PHONE" localhost:8080/j/QA0002
+          curl -sS -A "$UA_PC" "localhost:8080/t?a=market&how=iframe" | grep -c "market://"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: The proof
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 6G
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 "$PROOF/run.py" 2>&1 | tee "$OUT/run.log"
+      - name: Contact sheets and table
+        if: always()
+        run: |
+          python3 -m pip install -q pillow
+          python3 "$PROOF/sheets.py" "$OUT" || true
+          cat "$OUT/table.md" >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: f480-api${{ matrix.api }}
+          path: proof-out
+          retention-days: 30

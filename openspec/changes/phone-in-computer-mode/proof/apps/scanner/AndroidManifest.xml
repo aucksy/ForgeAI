@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="qa.scanner">
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="market"/></intent></queries>
+  <application android:label="QA Scanner" android:usesCleartextTraffic="true" android:theme="@android:style/Theme.Material.Light">
+    <activity android:name=".Main" android:exported="true" android:launchMode="singleTask" android:configChanges="orientation|screenSize">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+    </activity>
+  </application>
+</manifest>
