@@ -365,9 +365,9 @@ test('the web copy is read in ONE batch (one moment), and before the gym copy', 
 });
 
 // R-1224 (F552): the panel's sign-in codes live 10 minutes; their hashes have no place in a copy that is kept 7 days.
-test('the web copy leaves out the sign-in codes, never reads them, and names both tables', async () => {
+test('the web copy leaves out the sign-in codes, never reads them, and names the three tables', async () => {
   const kv = fakeKv();
-  const web = fakeD1({ leads: [{ id: 1 }], phone_code_asks: [{ at: 1, phone_key: 'ask-in-no-copy' }], phone_codes: [{ id: 'c1', code_hash: 'code-in-no-copy' }], phone_inbound: [{ id: 'i1' }] });
+  const web = fakeD1({ leads: [{ id: 1 }], phone_code_asks: [{ at: 1, phone_key: 'ask-in-no-copy' }], phone_codes: [{ id: 'c1', code_hash: 'code-in-no-copy' }], phone_inbound: [{ id: 'i1', code_hash: 'inbound-in-no-copy' }] });
   const read = [];
   const prepare = web.prepare;
   web.prepare = (sql) => { read.push(sql); return prepare(sql); };
@@ -376,14 +376,14 @@ test('the web copy leaves out the sign-in codes, never reads them, and names bot
   const text = new TextDecoder().decode(await new Response(kv.data.get('web/2026-11-04.json')).arrayBuffer());
   const copy = JSON.parse(text);
   assert.equal(copy.format, 'mettleup-web-1', 'the format name stays');
-  assert.deepEqual(copy.leftOut, ['phone_code_asks', 'phone_codes']);
-  assert.deepEqual(copy.counts, { leads: 1, phone_inbound: 1 });
-  assert.deepEqual(Object.keys(copy.tables), ['leads', 'phone_inbound']);
+  assert.deepEqual(copy.leftOut, ['phone_code_asks', 'phone_codes', 'phone_inbound']);
+  assert.deepEqual(copy.counts, { leads: 1 });
+  assert.deepEqual(Object.keys(copy.tables), ['leads']);
   assert.ok(!text.includes('in-no-copy'), 'no hash of a code or of a number that asked for one');
-  assert.ok(!read.some((sql) => /FROM "phone_code/.test(sql)), 'the two tables are not even read');
+  assert.ok(!read.some((sql) => /FROM "phone_(code|inbound)/.test(sql)), 'the three tables are not even read');
   const status = JSON.parse(kv.data.get('status'));
-  assert.equal(status.web.tables, 2);
-  assert.equal(status.web.rows, 2);
+  assert.equal(status.web.tables, 1);
+  assert.equal(status.web.rows, 1);
 });
 
 test('a failed night names the failed copy and keeps last night web size', async () => {

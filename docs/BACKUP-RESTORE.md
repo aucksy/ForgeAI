@@ -56,9 +56,9 @@ base64, about a third smaller than before; the restore turns them back.
 
 **The web database (R-844):** the panel's Cloudflare D1 database `forgeai-web` (online payments, payment links, sealed
 payment-company keys, leads, help questions, AI limits) is copied the same night into `web/<day>.json`, beside the gym
-copy. Before 9 Dec 2026 it was in no copy at all. Since R-1224 it leaves out the panel's sign-in codes, which live 10
-minutes (`phone_codes`, `phone_code_asks`), and names both tables under `leftOut`. An older copy that holds them is
-restored as before.
+copy. Before 9 Dec 2026 it was in no copy at all. Since R-1224 it leaves out the sign-in codes, which live 10
+minutes (`phone_codes`, `phone_code_asks`), and the "Verify with WhatsApp" tries, kept 2 days (`phone_inbound`). It names
+the three tables under `leftOut`. An older copy that holds them is restored as before.
 
 ## Switching it on (owner's yes; about 10 minutes, all free)
 1. **Make the store.** From `deploy/hq` (never `apps/dashboard`): `npx wrangler kv namespace create forgeai-backups`.

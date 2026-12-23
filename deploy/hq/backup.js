@@ -34,7 +34,7 @@ export const KEEP_DAYS = 7;
 export const FRESH_HOURS = 30; // the watch calls a backup "late" after this (nightly + 6 h of slack)
 export const WEB_FORMAT = 'mettleup-web-1';
 // R-1224 (F552): the panel's sign-in codes (deploy/panel/migrations/0012) live 10 minutes, so no copy holds them.
-export const WEB_LEFT_OUT = ['phone_code_asks', 'phone_codes'];
+export const WEB_LEFT_OUT = ['phone_code_asks', 'phone_codes', 'phone_inbound']; // phone_inbound: "Verify with WhatsApp" tries, kept 2 days
 
 /** The India calendar day of a moment, YYYY-MM-DD. PURE. */
 export function indiaDay(now) {

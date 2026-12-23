@@ -36,3 +36,4 @@ Seven finds, all taken. 1: 0179 without 0175 stops all pop-ups (C1). 2: in a gro
 3: no reason in the list when nobody looked (C3). 4: the web copy still holds hashes of sign-in codes (C4). 5: one sentence promised too much (C5).
 6: "Opened" after a tap on the X (C6). 7: the title on Today says "from your members" (C7).
 Right: the four older bodies differ only as planned; owners only; a second run is safe; a restore looks before it writes.
+Found in the build of 4: a third web table, `phone_inbound`, holds hashes of WhatsApp codes too. Left out as well (C4).
