@@ -129,8 +129,9 @@ export function messageKindsFor(
   more: { away?: boolean; yearsWithGym?: number | null } = {},
 ): MessageKind[] {
   const kinds: MessageKind[] = [];
-  if (v.outstandingP > 0) kinds.push('fees');
-  if (v.coversUntil && v.daysRemaining !== null && v.daysRemaining >= 0 && v.daysRemaining <= 15) kinds.push('ending');
+  if (v.dueNowP > 0) kinds.push('fees');
+  // R-1186: a member whose next plan is booked is renewed, so nobody asks them to renew.
+  if (v.renewsOn === null && v.coversUntil && v.daysRemaining !== null && v.daysRemaining >= 0 && v.daysRemaining <= 15) kinds.push('ending');
   if (v.state === 'expired') kinds.push('ended');
   if (more.away) kinds.push('away');
   if (birthday) kinds.push('birthday');
@@ -165,8 +166,8 @@ function englishLines(kind: MessageKind, v: MemberView, gym: GymWords, today: Da
   switch (kind) {
     case 'fees':
       return [
-        `${hi} ${formatINR(v.outstandingP)} of your fees is due. Please pay at the front desk or on UPI.`,
-        ...upiFor(gym, v.outstandingP, `${greetingName(v.member.fullName)} fees`.trim(), 'en'),
+        `${hi} ${formatINR(v.dueNowP)} of your fees is due. Please pay at the front desk or on UPI.`,
+        ...upiFor(gym, v.dueNowP, `${greetingName(v.member.fullName)} fees`.trim(), 'en'),
         sign,
       ];
     case 'ending': {
@@ -218,8 +219,8 @@ function hindiLines(kind: MessageKind, v: MemberView, gym: GymWords, today: Date
   switch (kind) {
     case 'fees':
       return [
-        `${hi} आपकी ${formatINR(v.outstandingP)} फ़ीस बाक़ी है। कृपया डेस्क पर या UPI से जमा करें।`,
-        ...upiFor(gym, v.outstandingP, `${greetingName(v.member.fullName)} fees`.trim(), 'hi'),
+        `${hi} आपकी ${formatINR(v.dueNowP)} फ़ीस बाक़ी है। कृपया डेस्क पर या UPI से जमा करें।`,
+        ...upiFor(gym, v.dueNowP, `${greetingName(v.member.fullName)} fees`.trim(), 'hi'),
         sign,
       ];
     case 'ending': {

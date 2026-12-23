@@ -15,8 +15,10 @@ Nothing heavy on the laptop: tests and builds run in GitHub Actions. Made-up peo
   test/crm/membership.test.ts, "still reports expiring when the renewal leaves a gap": change the name to "a booked renewal after a gap counts as renewed (owner, R-852 Q3, 2 Dec 2026)" and expect state 'active', renewsOn '2026-09-01', coversUntil '2026-07-30'.
   test/crm/ownerNumbers.test.ts:182, "a plan written down before it starts is owed from the day it was written down": the name becomes "a plan written down before it starts is owed from its first day (owner, R-852 Q2, 2 Dec 2026)", and it expects 0 on 2026-10-27, 0 on 2026-11-04 and 100_000 on 2026-11-05. The comment of `owedFrom` in ownerNumbers.ts says it too. test/crm/r692.test.ts stays as it is and stays green. In the hand-made views of homeTiles, launchFixes, membership and whatsapp tests (and any other that the type check in CI names) add `dueNowP` (the same number as `outstandingP`) and `renewsOn: null`.
   Done 23 Dec 2026: collections 42, ownerNumbers 22, membership 47, branches 13, passMembers 15, machines/entryMachineAdmin 46, homeTiles 6, launchFixes 15, whatsapp and r692 all green, one file at a time; deskMoneyTrue goes green with 1.4 and section 2.
-- [ ] 1.3 src/crm/logic/audience.ts, homeTiles.ts, attendance.ts, cameInToday.ts, weekSummary.ts, whatsapp.ts, src/crm/branches/logic.ts: D3, D5, D6 and the words of the Monday summary. Proof: 1.1; test/crm/attendance.test.ts, audience.test.ts, homeTiles.test.ts, launchFixes.test.ts, whatsapp.test.ts.
-- [ ] 1.4 src/crm/logic/payments.ts `savedPaymentWords` (D8); new src/crm/logic/appReach.ts (D9). Proof: 1.1.
+- [x] 1.3 src/crm/logic/audience.ts, homeTiles.ts, attendance.ts, cameInToday.ts, weekSummary.ts, whatsapp.ts, src/crm/branches/logic.ts: D3, D5, D6 and the words of the Monday summary. Proof: 1.1; test/crm/attendance.test.ts, audience.test.ts, homeTiles.test.ts, launchFixes.test.ts, whatsapp.test.ts.
+  Done 23 Dec 2026: attendance 93, audience 12, homeTiles 6, launchFixes 15, whatsapp 15, branches 13, passMembers 15, auditC7 27 green, one file at a time.
+- [x] 1.4 src/crm/logic/payments.ts `savedPaymentWords` (D8); new src/crm/logic/appReach.ts (D9). Proof: 1.1.
+  Done 23 Dec 2026: deskMoneyTrue 45 of 46 green; the last one (no screen reads `outstandingP` by itself) goes green with section 2.
 
 ## 2. Screens
 
