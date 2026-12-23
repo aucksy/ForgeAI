@@ -151,7 +151,7 @@ def with_words(rows):
 def known(sha, softs, rows, today):
     """(ids of the bugs, the unknown reds) on his list, from the real not_working.build."""
     items = nw.build(sha, softs, with_words(rows), today)["items"]
-    return [i["id"] for i in items if i["kind"] == "bug"], [i["id"] for i in items if i["kind"] != "bug"]
+    return [i["id"] for i in items if i["kind"] == "bug"], [i["id"] for i in items if i["kind"] == "unknown"]
 
 
 _ITEMS = {}
