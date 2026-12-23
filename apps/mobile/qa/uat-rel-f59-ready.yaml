@@ -18,24 +18,24 @@ appId: com.mettleup.app
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "(Muscles ready today|Every muscle is rested)\\. .* Opens the body map\\."
+      FIND: "(Muscles ready for your next workout|Every muscle is rested)\\. .* Opens the body map\\."
 # A workout was finished today (flow 9), so something is still resting.
-- assertVisible: "Muscles ready today\\. Still resting: .* Everything else is ready\\. Opens the body map\\."
+- assertVisible: "Muscles ready for your next workout\\. Still resting: .* Everything else is ready\\. Opens the body map\\."
 - runFlow:
     file: sub-see.yaml
     env:
       FIND: 'Quick workout for the time you have'
 - takeScreenshot: rel-f59-01-workout-tab-card
 # ---------------------------------------------------------------- 2. the Ready today page
-- tapOn: "Muscles ready today\\. .* Opens the body map\\."
+- tapOn: "Muscles ready for your next workout\\. .* Opens the body map\\."
 - extendedWaitUntil:
-    visible: "^Ready today$"
+    visible: "^Ready for your next workout$"
     timeout: 15000
     optional: true
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: '^Ready today$'
+      FIND: '^Ready for your next workout$'
 - runFlow:
     file: sub-see.yaml
     env:

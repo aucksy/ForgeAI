@@ -1,0 +1,117 @@
+{
+  "id": "R-1112",
+  "title": "The rest of the \"last workout\" family says \"previous\" (batch 1: member app, store texts, help article)",
+  "lane": "standard",
+  "family": "lowercase \"last workout/last time/last session\" and \"today\" for a workout in member words (owner hard rule); follow-up of R-1111 (global rule 21)",
+  "findings": [
+    "openspec/changes/previous-family",
+    "main chat brief 20 Dec 2026 (fix the family)",
+    "batch 1 decisions of 23 Dec 2026: design.md \"Batch 1 on fresh main\" (engine folder, dashboard, website, legal and marketing left out)"
+  ],
+  "approved_by": "owner hard rule (MettleUp rules, Words); engine words: owner \"okay go with A\" and \"Yes, fix all 4\" (20 Dec 2026, relayed by the main chat); all engine coach lines: owner \"A - ... fix the fucking damn thing.\" (20 Dec 2026, relayed)",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/qa/phase3-d.yaml",
+    "apps/mobile/qa/tools/compose_app_store_shots.py",
+    "apps/mobile/qa/uat-k4.yaml",
+    "apps/mobile/qa/uat-rel-f59-ready.yaml",
+    "apps/mobile/qa/uat-rel-r728-b-ready.yaml",
+    "apps/mobile/src/ai/localCoach.ts",
+    "apps/mobile/src/ai/system.ts",
+    "apps/mobile/src/app/(tabs)/coach.tsx",
+    "apps/mobile/src/app/calendar.tsx",
+    "apps/mobile/src/app/ready.tsx",
+    "apps/mobile/src/app/routines/[id].tsx",
+    "apps/mobile/src/components/analytics/MuscleSheet.tsx",
+    "apps/mobile/src/components/chat/SuggestedPrompts.tsx",
+    "apps/mobile/src/components/chat/payload.ts",
+    "apps/mobile/src/db/seed/chat.ts",
+    "apps/mobile/src/tracker/components/GymWodCard.tsx",
+    "apps/mobile/src/tracker/components/RoutineImportSteps.tsx",
+    "apps/mobile/src/tracker/components/WorkoutRoutines.tsx",
+    "apps/mobile/src/tracker/engine/progressTop.ts",
+    "apps/mobile/src/tracker/engine/progression.ts",
+    "apps/mobile/src/tracker/engine/readiness.ts",
+    "apps/mobile/src/tracker/services/coachNote.ts",
+    "apps/mobile/src/tracker/services/shareText.ts",
+    "apps/mobile/test/db/finishFirstWorkoutReal.test.ts",
+    "apps/mobile/test/tracker/coachNote.test.ts",
+    "apps/mobile/test/tracker/engine/readiness.test.ts",
+    "apps/mobile/test/tracker/f304SteadyLine.test.ts",
+    "apps/mobile/test/tracker/phase5ProgressTop.test.ts",
+    "apps/mobile/test/tracker/previousNotLast.test.ts",
+    "apps/mobile/test/tracker/shareText.test.ts",
+    "apps/mobile/test/tracker/v0281.test.ts",
+    "branding/mettleup/store/captions.json",
+    "branding/mettleup/store/listing-draft.txt",
+    "deploy/panel/helpArticles.js",
+    "docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md",
+    "docs/changes/R-1112.json",
+    "docs/ios/APP-STORE-LISTING.md",
+    "openspec/changes/previous-family/design.md",
+    "openspec/changes/previous-family/proposal.md",
+    "openspec/changes/previous-family/review.md",
+    "openspec/changes/previous-family/specs/member-words/spec.md",
+    "openspec/changes/previous-family/tasks.md"
+  ],
+  "screens": [
+    "Calendar",
+    "Routine page",
+    "Import from Hevy",
+    "Progress lift chart",
+    "Workout target",
+    "Finish coach line",
+    "Share text",
+    "Coach chat",
+    "Muscle sheet",
+    "Gym workout of the day card",
+    "Ready page",
+    "Store listing texts"
+  ],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "same code",
+    "why": "the words are in shared TypeScript; iPhone shows the same lines",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "repo-wide search 20 Dec 2026, again on main 23 Dec 2026; the lines of other lanes are handed over (proposal Out of scope)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/previous-family/design.md"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md (goldfish-critic 20 Dec 2026: 4 A, 5 B, 4 C; all answered)"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

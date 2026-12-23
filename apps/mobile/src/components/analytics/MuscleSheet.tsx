@@ -58,7 +58,7 @@ export function MuscleSheet({ muscle, days = 7, lastISO, onClose, onOpenExercise
     <Sheet
       visible={muscle != null}
       title={shown ? MUSCLE_LABEL[shown] : ''}
-      subtitle={detail ? `${setsText(detail.sets)} in the last ${days} days · last trained ${ago}` : undefined}
+      subtitle={detail ? `${setsText(detail.sets)} in the last ${days} days · trained ${ago}` : undefined}
       onClose={onClose}
     >
       {failed ? (
