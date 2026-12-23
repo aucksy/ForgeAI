@@ -129,6 +129,13 @@ object PhoneApp {
   fun missing(connected: Boolean, hasCapability: Boolean, seenBefore: Boolean, declared: Boolean = false): Boolean =
     connected && !hasCapability && (declared || !seenBefore)
 
+  /** R-1161 (P2): empty answers in a row after one more answer; an answer that names the app starts over. PURE. */
+  fun emptyInARow(before: Int, has: Boolean): Int = if (has) 0 else before + 1
+
+  /** R-1161 (P2): the same as [missing] on a connected phone, but only after two empty answers in a row. PURE. */
+  fun missingAfter(empty: Int, seenBefore: Boolean, declared: Boolean): Boolean =
+    empty >= 2 && missing(connected = true, hasCapability = false, seenBefore = seenBefore, declared = declared)
+
   /** The phone's Play Store page for [pkg] (the watch app has the phone app's package name). */
   fun playStoreUri(pkg: String): String = "market://details?id=$pkg"
 

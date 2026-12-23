@@ -189,9 +189,11 @@ class SetSenderTest {
     sender.send(8.0)
     assertSentOnce("bench-4", 62.5, 6, 8.0)
     assertFalse("no Squat set is sent or ticked", phone.set("squat-1").ticked)
-    assertTrue(ui.exDone)
-    assertEquals("Bench Press", ui.doneExercise)
-    assertEquals(4, ui.doneSets)
+    // What he sees then: the screen "Next exercise" with Squat (R-368 took the finished exercise's line away).
+    val now = snap()
+    val kind = ScreenSelector.select(now, askHeartRate = false, askAlerts = false, phoneConnected = true)
+    assertEquals(LogScreen.EXERCISE_DONE, LogFlow.screen(kind, now, ui, clock))
+    assertEquals("Squat", WatchCopy.card(now).exercise)
   }
 
   /** D5 */

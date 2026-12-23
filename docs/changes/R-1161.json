@@ -29,6 +29,12 @@
     "apps/mobile/test/tracker/phase2RestPresence.test.ts",
     "apps/mobile/test/tracker/restDone.test.ts",
     "apps/mobile/test/tracker/watchWorkoutSaved.test.ts",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt",
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/SetSenderTest.kt",
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLinkTest.kt",
+    "apps/mobile/test/backup/watchSwitchesBackup.test.ts",
+    "scripts/ci/watch_keep_screen_uat.sh",
     "docs/changes/R-1161.json",
     "openspec/changes/watch-and-phone-agree/tasks.md"
   ],

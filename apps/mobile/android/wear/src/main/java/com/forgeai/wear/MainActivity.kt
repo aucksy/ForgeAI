@@ -1055,14 +1055,12 @@ class MainActivity : ComponentActivity() {
             WatchState.markPhoneAppSeen(this)
             WatchState.markPhoneAppDeclared(this)
           }
-          emptyAppChecks = if (has) 0 else emptyAppChecks + 1
-          val missing = emptyAppChecks >= 2 &&
-            PhoneApp.missing(
-              connected = true,
-              hasCapability = has,
-              seenBefore = WatchState.phoneAppSeen(this),
-              declared = WatchState.phoneAppDeclared(this),
-            )
+          emptyAppChecks = PhoneApp.emptyInARow(emptyAppChecks, has)
+          val missing = PhoneApp.missingAfter(
+            emptyAppChecks,
+            seenBefore = WatchState.phoneAppSeen(this),
+            declared = WatchState.phoneAppDeclared(this),
+          )
           if (!missing) phoneAppRequest = PhoneApp.Request.IDLE
           phoneAppMissing = missing
         }
