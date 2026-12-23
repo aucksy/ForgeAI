@@ -357,6 +357,18 @@ describe('R-978 ask A: one journey, by hand or from a notification', () => {
     expect(fromRequest.opened).toMatchObject({ fullName: 'Riya Sharma', dialCode: '+91', phone: '9829041122', gender: 'female' });
   });
 
+  it('R-1189: a person whose app sent no name opens with an empty name box, so Next asks for the name', () => {
+    for (const none of ['App member', ' app  member ', '', undefined]) {
+      const opened = journeyForm({ fullName: none, phone: '+919829041122' }, TODAY);
+      expect(opened.fullName, String(none)).toBe('');
+      expect(opened.phone).toBe('9829041122');
+      const checked = validateMember(opened, TODAY);
+      expect(checked.ok ? null : checked.field, 'the name is asked for').toBe('fullName');
+    }
+    expect(journeyForm(memberPrefill({ ...request, name: 'App member' }), TODAY).fullName).toBe('');
+    expect(journeyForm({ fullName: 'App Membery' }, TODAY).fullName).toBe('App Membery');
+  });
+
   it('both ways write the same member, membership and payment rows (discount and the UPI ID included)', async () => {
     const byHand = await join(null);
     const fromRequest = await join(memberPrefill(request));
