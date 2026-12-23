@@ -8,14 +8,39 @@
 // to stop floods). Kept 1 year (the privacy notice says so).
 // R-149 (28 Oct 2026): optional `input` ('voice' | 'typed') from the member app's floating button
 // (migrations/0005_feedback_input.sql). Older apps never send it and keep working; it reads ''.
+// F553 (R-1225, 23 Dec 2026): a real message is saved, only a script is stopped. One gym's Wi-Fi is one address, so an
+// address may send 100 a day; from 800 messages in all, each address can still send its first 3; at 1,000 it closes.
+// "Delete our gym" has its own small limit and a busy day does not stop it. An install id is no limit here: a caller
+// makes it up.
 
 import { onceOf, withOnce } from './once.js';
 
 export const MAX_TEXT = 2000;
-export const PER_DAY = 20; // messages one network address, or one install, may send in 24 hours
+export const PER_ADDRESS = 100; // messages one network address may send in 24 hours
 export const ALL_PER_DAY = 1000; // all messages together in 24 hours (keeps the free database's limits safe)
+export const BUSY_FROM = 800; // from this many in all, an address may send only its first FIRST_WHEN_BUSY
+export const FIRST_WHEN_BUSY = 3;
+export const DELETE_PER_ADDRESS = 3; // "Delete our gym" requests from one address in 24 hours
+export const DELETE_PER_DAY = 200; // all of them together; they never use up the 1,000
+
+/** The words of a stop (F553). Both apps show them as they are, and the text stays in the box. */
+export const STOP_HERE = 'This message was not sent, because too many came from here today. Try again tomorrow, or email contact@mettleup.fit.';
+export const STOP_ALL = 'This message was not sent, because we got too many messages today. Try again tomorrow, or email contact@mettleup.fit.';
+
+/**
+ * The newest rows by id. A day holds at most 1,000 messages and 2,000 crash reports, so a count of the last 24 hours
+ * reads at most these 4,000 rows, never the whole year.
+ */
+export const NEWEST_ROWS = 'id > (SELECT COALESCE(MAX(id), 0) FROM feedback) - 4000';
 
 const SHORT = 120;
+
+const short = (v) => (typeof v === 'string' ? v.trim().slice(0, SHORT) : '');
+
+/** Is this the owner's "Delete our gym from MettleUp" (GymDataActions.tsx)? PURE. */
+export function isDeleteRequest(v) {
+  return v?.source === 'admin' && short(v.screen) === 'settings/delete-request';
+}
 
 /** The checked message, or a plain reason it was refused. PURE. */
 export function checkFeedback(body) {
@@ -25,7 +50,6 @@ export function checkFeedback(body) {
   if (text.length > MAX_TEXT) return { error: `Keep it under ${MAX_TEXT} letters.` };
   const source = body.source === 'admin' ? 'admin' : body.source === 'member' ? 'member' : null;
   if (!source) return { error: 'Unknown app.' };
-  const short = (v) => (typeof v === 'string' ? v.trim().slice(0, SHORT) : '');
   const gym = short(body.gym).toUpperCase();
   return {
     value: {
@@ -115,6 +139,103 @@ export async function onceAnswer(env, r, fallback = '') {
   });
 }
 
+/** 24 hours before `now`, as the table keeps times. PURE. */
+export function dayBefore(now) {
+  return new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
+}
+
+const ipHashOf = (request, env, now) =>
+  hashIp(request.headers.get('CF-Connecting-IP') || 'unknown', env.FEEDBACK_SALT, now.toISOString().slice(0, 10));
+
+const IS_DELETE = "source = 'admin' AND screen = 'settings/delete-request'";
+
+/** All messages and all delete requests of 24 hours, kept in this Worker's memory for a minute: a flood must not read
+ *  thousands of rows for each try. Messages saved here in that minute are added (countSaved). */
+const COUNT_KEEP_MS = 60_000;
+const counted = new WeakMap(); // env.WEB -> { until, all, deletes }
+
+async function dayCounts(env, now) {
+  const kept = counted.get(env.WEB);
+  if (kept && now.getTime() < kept.until && now.getTime() >= kept.until - COUNT_KEEP_MS) return kept;
+  const row = await env.WEB.prepare(
+    `SELECT COUNT(*) AS n, COALESCE(SUM(${IS_DELETE}), 0) AS deletes FROM feedback WHERE ${NEWEST_ROWS} AND at > ? AND status <> 'crash'`,
+  )
+    .bind(dayBefore(now))
+    .first();
+  const deletes = Number(row?.deletes) || 0;
+  const fresh = { until: now.getTime() + COUNT_KEEP_MS, all: (Number(row?.n) || 0) - deletes, deletes };
+  counted.set(env.WEB, fresh);
+  return fresh;
+}
+
+function countSaved(env, isDelete) {
+  const kept = counted.get(env.WEB);
+  if (kept) kept[isDelete ? 'deletes' : 'all'] += 1;
+}
+
+/**
+ * Which limit stops this message: '' (none) | 'here' (its address) | 'all' (the day) | 'delete' (delete requests of its
+ * address) | 'delete-all' (delete requests of the day). Crash reports (crash.js) have their own limits. The address code
+ * changes at 00:00 UTC, so an address has its limit for each UTC day.
+ */
+async function stopFor(env, ipHash, isDelete, now) {
+  const row = await env.WEB.prepare(
+    `SELECT COUNT(*) AS n FROM (SELECT 1 FROM feedback WHERE ip_hash = ? AND at > ? AND status <> 'crash'${
+      isDelete ? ` AND ${IS_DELETE}` : ''
+    } LIMIT ${isDelete ? DELETE_PER_ADDRESS : PER_ADDRESS})`,
+  )
+    .bind(ipHash, dayBefore(now))
+    .first();
+  const mine = Number(row?.n) || 0;
+  if (isDelete) {
+    if (mine >= DELETE_PER_ADDRESS) return 'delete';
+    return (await dayCounts(env, now)).deletes >= DELETE_PER_DAY ? 'delete-all' : '';
+  }
+  if (mine >= PER_ADDRESS) return 'here';
+  const { all } = await dayCounts(env, now);
+  return all >= ALL_PER_DAY || (all >= BUSY_FROM && mine >= FIRST_WHEN_BUSY) ? 'all' : '';
+}
+
+/** The refusal of a stop; the log gets its name only, never the text or the address. */
+function stopped(name) {
+  if (name === 'delete-all') console.error('[feedback] delete requests of the day are full: look at HQ, Delete requests');
+  else console.warn('[feedback] message stopped by the limit:', name);
+  return answer(429, { error: name === 'all' || name === 'delete-all' ? STOP_ALL : STOP_HERE });
+}
+
+/**
+ * F553: does a limit stop this message? Asked BEFORE the once-only id is written, so a refused try writes nothing.
+ * -> the refusal, or null = go on. A retry of a message whose first try is saved, or still runs, goes on too: withOnce
+ * gives it the first answer or "Still saving", never "not sent".
+ */
+export async function stoppedHere(request, env, now) {
+  if (request.method !== 'POST' || !env.WEB || !env.FEEDBACK_SALT) return null;
+  let body;
+  try {
+    body = JSON.parse((await request.clone().text()).slice(0, 20_000));
+  } catch {
+    return null; // quiet: takeMessage answers a bad body itself
+  }
+  let stop;
+  try {
+    stop = await stopFor(env, await ipHashOf(request, env, now), isDeleteRequest(body), now);
+  } catch (e) {
+    console.warn('[feedback] limits not read before the once-only id', e instanceof Error ? e.message : e);
+    return null; // takeMessage counts again and answers when the database is down
+  }
+  if (!stop) return null;
+  const o = await onceFields(request);
+  try {
+    const first = await env.WEB.prepare("SELECT state FROM once_keys WHERE scope = ? AND gym_id = '' AND actor = ? AND key = ?")
+      .bind(HELP_ONCE_SCOPE, o.sender, o.once)
+      .first();
+    if (first) return null;
+  } catch (e) {
+    console.warn('[feedback] once-only id not read', e instanceof Error ? e.message : e);
+  }
+  return stopped(stop);
+}
+
 /** POST /api/feedback -> 201 { ok: true } | 400/405/409/413/429/503 { error }. */
 export async function handleFeedback(request, env, now = new Date()) {
   const o = await onceFields(request);
@@ -122,6 +243,8 @@ export async function handleFeedback(request, env, now = new Date()) {
     const taken = await takeMessage(request, env, now);
     return taken.refused ?? answer(201, { ok: true });
   }
+  const refused = await stoppedHere(request, env, now);
+  if (refused) return refused;
   const r = await withOnce(env.WEB, { scope: HELP_ONCE_SCOPE, gym: '', actor: o.sender, key: o.once }, async () => {
     const taken = await takeMessage(request, env, now);
     if (taken.refused) return { done: false, value: taken.refused };
@@ -132,7 +255,7 @@ export async function handleFeedback(request, env, now = new Date()) {
 
 /**
  * Check, limit and save one message (also used by help.js, which then answers it).
- * -> { refused: Response } | { id: number | null, value, at }.
+ * -> { refused: Response } | { id: number | null, value, at, ipHash }.
  */
 export async function takeMessage(request, env, now = new Date()) {
   const refused = (status, body) => ({ refused: answer(status, body) });
@@ -155,27 +278,21 @@ export async function takeMessage(request, env, now = new Date()) {
   if (checked.error) return refused(400, { error: checked.error });
   const v = checked.value;
   const at = now.toISOString();
-  const ipHash = await hashIp(request.headers.get('CF-Connecting-IP') || 'unknown', env.FEEDBACK_SALT, at.slice(0, 10));
-  const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
+  const ipHash = await ipHashOf(request, env, now);
   let saved;
   try {
-    const row = await env.WEB.prepare(
-      // Crash reports (crash.js) share the table and have their own limits: they never use up these.
-      "SELECT COUNT(*) AS n, SUM(ip_hash = ?) AS ip, SUM(sender <> '' AND sender = ?) AS me FROM feedback WHERE at > ? AND status <> 'crash'",
-    )
-      .bind(ipHash, v.sender, dayAgo)
-      .first();
-    if (row && (row.n >= ALL_PER_DAY || row.ip >= PER_DAY || row.me >= PER_DAY)) {
-      return refused(429, { error: 'Too many messages today. Try again tomorrow.' });
-    }
+    const isDelete = isDeleteRequest(v);
+    const stop = await stopFor(env, ipHash, isDelete, now);
+    if (stop) return { refused: stopped(stop) };
     saved = await env.WEB.prepare(
       'INSERT INTO feedback (at, source, text, app, device, screen, gym, sender, ip_hash, input) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
       .bind(at, v.source, v.text, v.app, v.device, v.screen, v.gym, v.sender, ipHash, v.input)
       .run();
+    countSaved(env, isDelete);
   } catch (e) {
     console.error('[feedback] could not save', e);
     return refused(503, { error: 'Could not save. Try again.' });
   }
-  return { id: Number(saved?.meta?.last_row_id) || null, value: v, at };
+  return { id: Number(saved?.meta?.last_row_id) || null, value: v, at, ipHash };
 }

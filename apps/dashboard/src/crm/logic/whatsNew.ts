@@ -110,6 +110,13 @@ export const ADMIN_NEWS: readonly AdminNewsEntry[] = provenLinesOnly([
         text: "Invite members: your gym's QR poster now opens Google Play on more Android phones, also when the phone's browser is set to show computer pages.",
         go: { label: 'Open Invite members', path: '/settings/invite' },
       },
+      // R-1180 (F478 and F482): live with the panel deploy of 23 Dec 2026, 23:20 IST (0175 live at 23:12); the lines follow here.
+      {
+        text: 'On Today, a tap on a line under "Needs you" now opens that person\'s request. If several people wait, it shows their list.',
+      },
+      {
+        text: 'When someone joins your gym in the MettleUp app, you now get an alert within about 2 minutes, not the next day. It says if their phone number is on your member list.',
+      },
     ],
   },
   {
@@ -957,19 +964,6 @@ function notifyNewsSeen(): void {
  * the deploy day) in the same commit as the admin-panel deploy (R-333). Never shown before the change is live.
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
-  {
-    // R-1180 (F478 and F482, join-answer-fixes 3.6), 23 Dec 2026: moves to ADMIN_NEWS at the first admin panel deploy AFTER
-    // migration 0175 is live (the second line is not true before it). Words: member-words, checked in the plan.
-    id: 'pending-join-answers',
-    lines: [
-      {
-        text: 'On Today, a tap on a line under "Needs you" now opens that person\'s request. If several people wait, it shows their list.',
-      },
-      {
-        text: 'When someone joins your gym in the MettleUp app, you now get an alert within about 2 minutes, not the next day. It says if their phone number is on your member list.',
-      },
-    ],
-  },
   {
     // R-999 (F332, 11 Dec 2026): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0154 is live. If gym
     // web pages are still switched off then (pending-gym-web-pages), it waits for that entry instead. Words: member-words.

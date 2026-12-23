@@ -5,9 +5,9 @@
  * session key. When the key changes — sign in, sign out, start a gym online — CrmApp remounts the
  * whole panel on the new key, so no screen ever shows one gym's records under another gym's key.
  *
- * Going online sets the browser's own copy of the gym ASIDE (kept under a dated key, never
- * deleted), so signing out later lands on the welcome screen instead of resurrecting old local
- * records next to nothing.
+ * Going online takes the browser's own copy of the gym away, so signing out later lands on the welcome
+ * screen instead of resurrecting old local records next to nothing. R-1226 (F555): a copy that is safe
+ * online is deleted; one that was never sent is kept under a dated `-only-copy-` key and never deleted.
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -49,8 +49,11 @@ interface AuthContextValue {
   session: CloudGym | null;
   /** A one-off message for the welcome screen (e.g. "you were signed out"). */
   notice: string | null;
-  /** Keep a sign-in on this device. `online` false keeps the records in this browser for now. */
-  adopt: (s: SignedIn, opts: { online: boolean; demo?: boolean }) => void;
+  /**
+   * Keep a sign-in on this device. `online` false keeps the records in this browser for now. `sentText`: this
+   * browser's gym, exactly as stored, when it was just put online (GoOnlineCard only).
+   */
+  adopt: (s: SignedIn, opts: { online: boolean; demo?: boolean; sentText?: string | null }) => void;
   /** Sign this device out and forget its key. */
   signOut: () => Promise<void>;
   /** The key stopped working (removed, or signed out from another device). */
@@ -76,23 +79,28 @@ export function useCan(): (action: Action) => boolean {
   return useCallback((action: Action) => can(role, action), [role]);
 }
 
-/** Move this browser's own copy of the gym aside, if it holds anything. Never deletes it. */
-export function setAsideLocalGym(store: Storage | null = safeStorage()): void {
+/**
+ * Take this browser's own copy of the gym away. `sentText` = the stored text that was just put online: when the
+ * store still holds exactly that text, the records are safe online and no copy is made. Anything else (a save that
+ * came in later, or a gym that was never sent) is the only copy, so it is moved aside and never deleted.
+ */
+export function setAsideLocalGym(store: Storage | null = safeStorage(), sentText: string | null = null): void {
   if (!store) return;
   try {
     const raw = store.getItem(STORAGE_KEY);
     if (raw === null) return;
-    if (hasRecords(raw)) store.setItem(`${STORAGE_KEY}-before-online-${Date.now()}`, raw);
+    if (raw !== sentText && hasRecords(raw)) store.setItem(`${STORAGE_KEY}-only-copy-${Date.now()}`, raw);
     store.removeItem(STORAGE_KEY);
-  } catch {
-    // Storage blocked: nothing to set aside.
+  } catch (e) {
+    // Storage blocked: nothing to set aside. Storage full: the gym stays where it is, nothing is lost.
+    console.warn('[sign in] the gym kept in this browser was not set aside', e);
   }
 }
 
 function hasRecords(raw: string): boolean {
   try {
     const s = (JSON.parse(raw) as { snapshot?: Record<string, unknown[]> }).snapshot ?? {};
-    return ['members', 'plans', 'payments', 'visits'].some((k) => Array.isArray(s[k]) && s[k].length > 0);
+    return ['members', 'plans', 'payments', 'visits', 'enquiries', 'expenses', 'workoutPlans'].some((k) => Array.isArray(s[k]) && s[k].length > 0);
   } catch {
     return true; // unreadable: keep it, someone may want it
   }
@@ -122,7 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  const adopt = useCallback((s: SignedIn, opts: { online: boolean; demo?: boolean }) => {
+  const adopt = useCallback((s: SignedIn, opts: { online: boolean; demo?: boolean; sentText?: string | null }) => {
     if (isDemoLocked()) return; // R-119: the demo never takes over, or sets aside, a real gym
     const gym: CloudGym = {
       gymId: s.gymId,
@@ -133,7 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       online: opts.online,
       person: s.person,
     };
-    if (opts.online) setAsideLocalGym();
+    if (opts.online) setAsideLocalGym(undefined, opts.sentText);
     writeCloudGym(gym);
     setNotice(null);
     setSession(gym);

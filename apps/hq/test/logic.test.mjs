@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 import {
   webPageWords,
-  backupLine, webTotalWords,
+  backupLine, readLogLines, webTotalWords, whatsappLines,
   actionWords,
   ago,
   assistMonthWords,
@@ -489,6 +489,50 @@ test('backup line: one plain line per case, nothing when all is well, counted on
   assert.equal(needsTotal({}), 0);
   assert.deepEqual(needsRose({}, d).map((l) => l.key), ['backup']);
   assert.deepEqual(needsRose(d, d), [], 'the same line does not ring twice');
+});
+
+// F551 (R-1223): WhatsApp stopped, in the form of the read log's line. The state is deploy/hq/whatsappAlarm.js whatsappState.
+test('WhatsApp stopped: one red line in plain words, on Needs you and in the menu number', () => {
+  const since = '2026-12-23T06:05:00.000Z'; // 11:35 am India time
+  const well = { on: true, down: null, replies: null, since: null };
+  assert.deepEqual(whatsappLines(undefined), []);
+  assert.deepEqual(whatsappLines(well), []);
+  const cannot = 'New members cannot join, and owners cannot reset their PIN.';
+  const words = {
+    silent: `WhatsApp is not working since 23 Dec 2026, 11:35: people tried to verify, but no message has reached MettleUp. ${cannot} Tell Claude: whatsapp alarm, silent.`,
+    setup: `WhatsApp is not working since 23 Dec 2026, 11:35: a setting is missing on our server. ${cannot} Tell Claude: whatsapp alarm, setup.`,
+    database: `WhatsApp is not working since 23 Dec 2026, 11:35: our small database does not answer. ${cannot} Tell Claude: whatsapp alarm, database.`,
+    number: `WhatsApp is not working since 23 Dec 2026, 11:35: Meta says that the MettleUp number is not connected. ${cannot} Tell Claude: whatsapp alarm, number.`,
+  };
+  for (const [down, text] of Object.entries(words)) {
+    assert.deepEqual(whatsappLines({ ...well, down, since }), [{ key: 'whatsapp', n: 1, tone: 'bad', words: text, href: '#needs' }]);
+  }
+  const replies = 'the key for WhatsApp ended or was removed. Members can still verify, but MettleUp cannot answer them in WhatsApp. Tell Claude: whatsapp alarm, token.';
+  assert.deepEqual(whatsappLines({ ...well, replies: 'token', since }), [{ key: 'whatsapp-replies', n: 1, tone: 'bad', words: `WhatsApp replies are not working since 23 Dec 2026, 11:35: ${replies}`, href: '#needs' }]);
+  // Both: `since` is the big one's, so the small line says no time.
+  const both = { ...well, down: 'silent', replies: 'token', since };
+  assert.deepEqual(whatsappLines(both).map((l) => l.key), ['whatsapp', 'whatsapp-replies']);
+  assert.equal(whatsappLines(both)[1].words, `WhatsApp replies are not working: ${replies}`);
+  assert.equal(needsTotal({ leadsNew: 1, whatsapp: both }), 3);
+  assert.deepEqual(needsLines({ whatsapp: both }).map((l) => l.key), ['whatsapp', 'whatsapp-replies']);
+  assert.deepEqual(needsRose({ whatsapp: well }, { whatsapp: both }).map((l) => l.key), ['whatsapp', 'whatsapp-replies']);
+  assert.deepEqual(needsRose({ whatsapp: both }, { whatsapp: both }), []);
+});
+
+test('WhatsApp switched off on purpose: a calm grey line, never counted', () => {
+  const off = { whatsapp: { on: false } };
+  assert.deepEqual(whatsappLines(off.whatsapp), [{ key: 'whatsapp-off', n: 0, tone: 'muted', words: 'WhatsApp verifying is switched off.', href: '#needs' }]);
+  assert.equal(needsTotal(off), 0);
+  assert.deepEqual(needsLines(off), []);
+});
+
+test('the read log line stays as before beside the WhatsApp line; both are on top of every page', () => {
+  const readLog = { on: true, failing: true, failingSince: '2026-12-23T04:03:00.000Z', why: 'key' };
+  const d = { readLog, whatsapp: { on: true, down: 'silent', replies: null, since: '2026-12-23T06:05:00.000Z' } };
+  assert.deepEqual(needsLines(d).filter((l) => l.key === 'readlog'), readLogLines(readLog));
+  assert.equal(needsTotal(d), 2);
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.match(app, /const lines = \[\.\.\.whatsappLines\(d && d\.whatsapp\), \.\.\.readLogLines\(d && d\.readLog\)\];/);
 });
 
 // R-945 (D-20, 9 Dec 2026): the System page totals say what they count, so a smaller number overnight has a reason.

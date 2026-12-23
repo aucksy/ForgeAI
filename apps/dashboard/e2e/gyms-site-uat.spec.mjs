@@ -151,7 +151,8 @@ for (const [name, size] of [['phone', { width: 390, height: 844 }], ['computer',
       await expect(page.locator(ref)).toContainText(/(19|20)\d\d\./);
     }
     // The price cards: only Starter and Pro (R-474: the AI Assistant is a feature, not a price card).
-    await expect(page.locator('#assistant .as-credits')).toContainText('20 AI credits in your free trial');
+    await expect(page.locator('#assistant .as-credits')).toContainText('every gym gets 20 AI credits once');
+    await expect(page.locator('#assistant .as-credits')).toContainText('10 answers use 1 credit');
     const cards = page.locator('#cards');
     await cards.scrollIntoViewIfNeeded();
     await expect(cards.locator('.card')).toHaveCount(2);
