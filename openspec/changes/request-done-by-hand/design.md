@@ -68,6 +68,8 @@ Pure `handPauseFor(r, memberships)`: of the member's gym plans that are not canc
 
 The question comes at Approve and at Decline, as D4. "Yes, close the request" runs the new store action `markPauseByHand(membershipId, requestId)` (adapter, local, cloud: one line `Pause given by hand (app #<first 8>)` added with `appendNote`; no change of days and no stamp; the same refusals for a cancelled or missing plan as `extendMembership`), then `decidePlanRequest(..., 'approved', plan.id)`: the server finds the mark. "No, add {n} more days" runs today's Approve.
 
+Two desks on one pause (code review, 23 Dec 2026): `extendMembership`, INSIDE `this.update`, returns the plan unchanged when its notes already hold the mark of the request that the reason names (`markInReason`; the reason of an Approve ends in "(app #<first 8>)"). `cloud.ts` runs the action again after it pulled another desk's save, so the days are added once, also when the other desk tapped "Yes, close the request". This comes before the check for a later plan. Days given by hand have no mark and are always added.
+
 Staff (`useCan()('freeze')` is false), a pending pause:
 - `planFreeze` says `alreadyDone` (the owner added the days, the answer was lost): Approve stays, as it works for them today;
 - `handPauseFor` finds days: no button, and the line "The owner gave extra days for this. Only the owner can close it.";

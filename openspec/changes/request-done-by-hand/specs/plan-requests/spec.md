@@ -127,6 +127,10 @@ The panel SHALL ask before it adds days when the plan got extra days by hand aft
 - **WHEN** the owner taps "Yes, close the request"
 - **THEN** the last day of the plan does not change, the request is approved, and the member hears that the plan is paused, never "said no"
 
+#### Scenario: two desks approve one pause at the same second
+- **WHEN** two desks tap Approve on the same pause of 7 days before either answer is saved
+- **THEN** the plan gets 7 days, not 14, and both desks see the request as approved
+
 #### Scenario: a hand pause, then a renewal
 - **WHEN** the owner gave 7 days by hand on the old plan and the desk then renewed her
 - **THEN** Approve of the pause still asks

@@ -105,6 +105,11 @@ export function freezeReason(id: string): string {
   return `Freeze - asked in the app (${requestMark(id)})`;
 }
 
+/** The request's mark in a reason that freezeReason wrote ("app #1a2b3c4d"); null for a reason of the desk. PURE. */
+export function markInReason(reason: string): string | null {
+  return /\((app #[^\s)]{8})\)$/.exec(reason.trim())?.[1] ?? null;
+}
+
 /** The days a pause covers (first and last both count). PURE. */
 export function pauseDays(from: DateISO, to: DateISO): number {
   return diffDays(from, to) + 1;

@@ -19,6 +19,7 @@ import {
   approveErrorWords,
   closeNotDoneWords,
   doneByHand,
+  freezeReason,
   handPauseFor,
   newerPlanFor,
   pauseAskWords,
@@ -253,6 +254,48 @@ describe('two desks and no internet (online records)', () => {
     expect((e as AlreadyRenewedError).membership.id).toBe(sold.membership.id);
     expect(server.pushes).toBe(pushes);
     expect((await b.load()).memberships).toHaveLength(1);
+  });
+
+  it('two desks approve one pause in the same second: the days are added once', async () => {
+    const server = new Server();
+    const a = desk(server, ASKED + HOUR);
+    const asha = await a.createMember(draft());
+    const gold = await a.createPlan(goldDraft);
+    const { membership } = await a.sellMembership(byHand(asha.id, gold.id));
+    const b = desk(server, ASKED + HOUR);
+    const row = pauseRow({ rosterId: asha.id });
+    // Both desks looked before either saved: each one plans to add 7 days.
+    const [one, two] = [planFreeze(row, (await a.load()).memberships), planFreeze(row, (await b.load()).memberships)];
+    if (!one.ok || !two.ok) throw new Error('days were expected');
+    expect([one.alreadyDone, two.alreadyDone]).toEqual([false, false]);
+    await a.extendMembership(one.membershipId, one.days, one.reason);
+    const pushes = server.pushes;
+    // The save of the second desk is refused as old, and it runs again on the new records.
+    const second = await b.extendMembership(two.membershipId, two.days, two.reason);
+    expect(second.endsOn).toBe(addDays(membership.endsOn, 7));
+    expect(server.pushes, 'nothing more was saved').toBe(pushes);
+    const saved = (await desk(server, ASKED + 2 * HOUR).load()).memberships[0]!;
+    expect(saved.endsOn).toBe(addDays(membership.endsOn, 7));
+    expect(saved.notes?.split(requestMark(PID))).toHaveLength(2);
+    // Another pause, or days given by hand twice, are added as before.
+    await b.extendMembership(membership.id, 7, freezeReason(RID));
+    await b.extendMembership(membership.id, 2, 'Travel');
+    await b.extendMembership(membership.id, 2, 'Travel');
+    expect((await b.load()).memberships[0]?.endsOn).toBe(addDays(membership.endsOn, 18));
+  });
+
+  it('one desk said "Yes, close the request", the other "add the days": the mark is there, so no day is added', async () => {
+    const server = new Server();
+    const a = desk(server, ASKED + HOUR);
+    const asha = await a.createMember(draft());
+    const gold = await a.createPlan(goldDraft);
+    const { membership } = await a.sellMembership(byHand(asha.id, gold.id));
+    const b = desk(server, ASKED + HOUR);
+    await b.load();
+    await a.markPauseByHand(membership.id, PID);
+    // Then a renewal: the first plan is not the last one any more, and this is still no error.
+    await a.sellMembership(byHand(asha.id, gold.id, { startsOn: addDays(membership.endsOn, 1), requestId: 'press-2' }));
+    expect((await b.extendMembership(membership.id, 7, freezeReason(PID))).endsOn).toBe(membership.endsOn);
   });
 
   it('no internet: Approve sells nothing and keeps nothing to send later; a hand sale is kept, as today', async () => {
