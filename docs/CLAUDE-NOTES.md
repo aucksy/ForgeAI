@@ -88,7 +88,17 @@ Full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-admin.md; the orders of
 - The 3 plans are in worktree wt-watch-plan, not committed. The 11 watch items of FIX-QUEUE.md, by reading only: 219 fixed, 54 fixed in code (needs one watch picture), 56 / 218 / 271 partly, 53 / 55 / 57 / 58 / 59 / 220 open.
 - Next: pictures to him; fix the critic's finds; commit the plans to main; build batch 1 in a fresh worktree; Apple Watch slice 0; critic for F378 after his pick; F353 plan last.
 
-## Mobile Apps lane (sub-manager chat ad838a12): state, 23 Dec 2026, 23:45 IST (newest; full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md updates 34 to 41, laptop only)
+## Mobile Apps lane (sub-manager chat ad838a12): state, 24 Dec 2026, 00:01 IST (newest; full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md updates 34 to 45, laptop only)
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Nothing of this lane is on main yet. No new instruction from Aakash since his 12 notes (23 Dec 22:39).
+- Runs: join part A 51371648266 (no red so far), then the night landing land/night-apps (4e63f1bca, wt-mobile-night, main in first), on main before 07:00. "Previous" words 51352721241: last phone jobs.
+- Next batch in ONE branch: build/next-apps bcc009cd8 (wt-mobile-next) = join group B, first-day wave 2, Save routine, the F580 picture tests. Pushed in its turn (after Websites and Watch); then code tests, then only u580 and ios-f580.
+- F580 (R-1134): a helper builds group 1 of openspec/changes/verify-tap-answers and 4 small review repairs on build/join-one-engine; then a fresh review.
+- F584 (R-1135): plan ccbac4fe2 on this branch, critic NOT READY; decided: no automatic resend, no photo after the join from the app, the desk's "Remove" always wins, the photo is deleted only after a copy, agreement asked again is said in the summary. Next: repair the plan, member words, real pictures, his yes.
+- Privacy notice, progress photos point: "MettleUp never gets your photos" becomes "these photos" (English and Hindi) in the next small landing.
+- Morning: list at 09:15 in STATE-mobile.md, Preview build with at most 5 proven things before 09:45.
+
+## Mobile Apps lane (sub-manager chat ad838a12): state, 23 Dec 2026, 23:45 IST (older; full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md updates 34 to 41, laptop only)
 Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
 - Nothing of this lane is on main yet. No new instruction from Aakash since his 12 notes (22:39).
 - Join part A (R-1131): lab run 51371648266 started again 23:26 (attempt 3), no red at 23:43. Then the night landing land/night-apps (4e63f1bca, wt-mobile-night, main in first), one full phone round, on main before 07:00.
