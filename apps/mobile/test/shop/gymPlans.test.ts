@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { fromGymLine, gymPlanFromRow, gymPlansFromRow } from '@/shop/gymPlans';
+import { fromGymLine, gymPlanFromRow, gymPlansFromRow, keptLine } from '@/shop/gymPlans';
+import { parseFolderSettings } from '@/tracker/db/folderRepo';
 import { gymPlanKey, gymSyncSteps, leftGymSteps, planPrint, printOf, WOD_PLAN_ID, withPrint } from '@/tracker/lib/gymPlanSteps';
 import { MAX_ROUTINE_SETS } from '@/tracker/plans/routineSets';
 
@@ -49,6 +50,20 @@ describe('gym workout plans (OWNER-INBOX #6): reading the answer', () => {
     expect(fromGymLine({ gymName: "RAM'S FITNESS", byName: 'Ravi' })).toBe("From RAM'S FITNESS · Ravi");
     expect(fromGymLine({ gymName: 'G', byName: null })).toBe('From G');
     expect(fromGymLine({ gymName: 'G', byName: 'Ravi', gone: true })).toBe('No longer sent by G');
+  });
+});
+
+describe("R-1136: the line about the member's own changes", () => {
+  it('one, two, and three or more routines', () => {
+    expect(keptLine(['Push 1'])).toBe('Your own changes in Push 1 are kept.');
+    expect(keptLine(['Push 1', 'Legs'])).toBe('Your own changes in Push 1 and Legs are kept.');
+    expect(keptLine(['Push 1', 'Legs', 'Pull 1'])).toBe('Your own changes in 3 routines are kept.');
+  });
+  it('the kept names read back from the settings; a broken list is none', () => {
+    const read = (keptIn: unknown) => parseFolderSettings(JSON.stringify({ fromGym: { gymId: 'g1', planId: 'p1', version: 2, gymName: 'G', byName: null, keptIn } })).fromGym!;
+    expect(read(['Push 1', '', 7, 'Legs']).keptIn).toEqual(['Push 1', 'Legs']);
+    expect(read(Array.from({ length: 30 }, (_, i) => `R${i}`)).keptIn).toHaveLength(20);
+    for (const broken of [undefined, null, 'Push 1', {}, [], [''], [4]]) expect('keptIn' in read(broken)).toBe(false);
   });
 });
 

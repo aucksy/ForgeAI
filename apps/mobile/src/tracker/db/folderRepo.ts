@@ -82,6 +82,8 @@ export interface FromGym {
   gymName: string;
   byName: string | null;
   gone?: boolean;
+  /** R-1136: the routines in which the newest version kept the member's own changes (up to 20 names); absent = none. */
+  keptIn?: string[];
 }
 
 /** Audit Phase 4 (RP-19): what a routine row keeps besides sets and reps. */
@@ -131,7 +133,8 @@ export function parseFolderSettings(raw: string | null | undefined): FolderSetti
     if (Array.isArray(s.pageOrder) && s.pageOrder.length <= 500 && s.pageOrder.every((n) => typeof n === 'string')) out.pageOrder = s.pageOrder as string[];
     const g = s.fromGym as Partial<FromGym> | null | undefined;
     if (g && typeof g === 'object' && typeof g.gymId === 'string' && typeof g.planId === 'string' && typeof g.version === 'number' && typeof g.gymName === 'string') {
-      out.fromGym = { gymId: g.gymId, planId: g.planId, version: g.version, gymName: g.gymName, byName: typeof g.byName === 'string' ? g.byName : null, ...(g.gone === true ? { gone: true } : {}) };
+      const keptIn = (Array.isArray(g.keptIn) ? (g.keptIn as unknown[]) : []).filter((n): n is string => typeof n === 'string' && n !== '').slice(0, 20);
+      out.fromGym = { gymId: g.gymId, planId: g.planId, version: g.version, gymName: g.gymName, byName: typeof g.byName === 'string' ? g.byName : null, ...(g.gone === true ? { gone: true } : {}), ...(keptIn.length > 0 ? { keptIn } : {}) };
     }
     const e = s.easy as Partial<EasySchedule> | null | undefined;
     if (e && typeof e.every === 'number' && e.every >= 2 && typeof e.base === 'number' && Number.isFinite(e.base)) {

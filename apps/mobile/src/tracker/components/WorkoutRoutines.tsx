@@ -35,7 +35,7 @@ import { useRereadWhenFailed } from '@/lib/useRereadWhenFailed';
 import { countWord } from '@/lib/words';
 import { showIfRoutineLimit } from '@/plan/routineLimitPrompt';
 import { useGymFresh } from '@/shop/gymFresh';
-import { fromGymLine } from '@/shop/gymPlans';
+import { fromGymLine, keptLine } from '@/shop/gymPlans';
 import { useGymShop } from '@/shop/gymStore';
 import { accentTint } from '@/theme/tint';
 import { color, radius, space, type } from '@/theme/tokens';
@@ -731,6 +731,9 @@ export function WorkoutRoutines({
           {folders.map((f) => {
             const tag = folderTag(f, up);
             const open = isFolderOpen(saved, f, up, folders.length);
+            const from = f.settings.fromGym;
+            // R-1136: the newest version of the gym's plan kept what the member changed.
+            const kept = from?.keptIn && !from.gone ? keptLine(from.keptIn) : null;
             return (
               <View key={f.id} style={{ gap: space.sm }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
@@ -741,7 +744,7 @@ export function WorkoutRoutines({
                     }}
                     accessibilityRole="button"
                     accessibilityState={{ expanded: open }}
-                    accessibilityLabel={folderA11y(f, open, tag)}
+                    accessibilityLabel={folderA11y(f, open, tag, kept)}
                     style={{ flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm }}
                     testID="workout-routines-button"
                   >
@@ -757,6 +760,9 @@ export function WorkoutRoutines({
                         <Text style={{ flexBasis: '100%', fontFamily: type.body, fontSize: type.size.caption, color: f.settings.fromGym.gone ? color.inkMuted : color.accentBright }}>
                           {fromGymLine(f.settings.fromGym)}
                         </Text>
+                      ) : null}
+                      {kept ? (
+                        <Text style={{ flexBasis: '100%', fontFamily: type.body, fontSize: type.size.caption, color: color.accentBright }}>{kept}</Text>
                       ) : null}
                     </View>
                   </Pressable>

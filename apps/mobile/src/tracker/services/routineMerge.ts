@@ -273,15 +273,22 @@ export async function saveImportedFolder(
      * after the one they did last, not the folder's first. Default: today.
      */
     startISO?: string | null;
+    /**
+     * R-1136: a gym plan's new version: the folder's `fromGym.keptIn` says in which routines the member's own changes
+     * were kept, by the name the member sees; none kept takes the old names away.
+     */
+    noteKept?: boolean;
   },
 ): Promise<ImportSaveResult> {
   const db = getDb();
   const marks = readMarks(await getMeta(ROUTINE_MARKS_KEY).catch(() => null));
   const keptEdits: string[] = [];
+  const keptIn: string[] = [];
   let folderId = before?.id ?? uuid();
   await enqueueWrite(() =>
     db.withTransactionAsync(async () => {
       keptEdits.length = 0;
+      keptIn.length = 0;
       // R-721: the member's own routines may not grow past Basic's 4 (RoutineLimitError rolls the whole copy back;
       // the same routines again, or fewer, are always fine). A gym folder ("fromGym") never counts, so the gym's
       // plans and workout of the day are never refused.
@@ -348,7 +355,10 @@ export async function saveImportedFolder(
         if (keep[d]) {
           const merged = mergeRows(await rowsOfDay(dayId), r.exercises, marks[dayId]);
           rows = merged.rows;
-          if (merged.keptEdits) keptEdits.push(r.name);
+          if (merged.keptEdits) {
+            keptEdits.push(r.name);
+            keptIn.push(finalName);
+          }
           await db.runAsync('UPDATE plan_days SET plan_id = ?, day_type = ?, day_order = ?, name = ? WHERE id = ?', [folderId, r.dayType, order, finalName, dayId]);
           await db.runAsync('DELETE FROM plan_exercises WHERE plan_day_id = ?', [dayId]);
         } else {
@@ -370,11 +380,21 @@ export async function saveImportedFolder(
           const rows = await rowsOfDay(o.id);
           if (rows.some((r) => editedByMember(r, marks[o.id]))) {
             keptEdits.push(o.name);
+            keptIn.push(o.name);
             await db.runAsync('UPDATE plan_days SET day_order = ? WHERE id = ?', [end++, o.id]);
           } else {
             await db.runAsync('DELETE FROM plan_exercises WHERE plan_day_id = ?', [o.id]);
             await db.runAsync('DELETE FROM plan_days WHERE id = ?', [o.id]);
           }
+        }
+      }
+      if (opts.noteKept && before) {
+        const now = await db.getFirstAsync<{ settings: string | null }>('SELECT settings FROM workout_plans WHERE id = ?', [folderId]);
+        const settings = parseFolderSettings(now?.settings ?? null);
+        if (settings.fromGym) {
+          if (keptIn.length > 0) settings.fromGym.keptIn = keptIn.slice(0, 20);
+          else delete settings.fromGym.keptIn;
+          await db.runAsync('UPDATE workout_plans SET settings = ? WHERE id = ?', [JSON.stringify(settings), folderId]);
         }
       }
       for (const id of insertedByMember) await noteOwnRoutineUnqueued(id, folderId);

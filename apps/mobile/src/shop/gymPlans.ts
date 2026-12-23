@@ -55,6 +55,13 @@ export function gymPlansFromRow(raw: unknown): GymPlansAnswer | null {
   return { ok: true, gymId: str(r.gymId), gymName, plans };
 }
 
+/** R-1136: under a folder from the gym, when its newest version kept what the member changed in these routines. PURE. */
+export function keptLine(names: readonly string[]): string {
+  if (names.length === 1) return `Your own changes in ${names[0]} are kept.`;
+  if (names.length === 2) return `Your own changes in ${names[0]} and ${names[1]} are kept.`;
+  return `Your own changes in ${names.length} routines are kept.`;
+}
+
 /** Under a folder from the gym: "From RAM'S FITNESS · Ravi", or that it is no longer sent. PURE. */
 export function fromGymLine(g: { gymName: string; byName: string | null; gone?: boolean }): string {
   if (g.gone) return `No longer sent by ${g.gymName}`;

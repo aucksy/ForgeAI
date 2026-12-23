@@ -147,7 +147,8 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
         const { routines } = await resolveSharedRoutines(plan.file);
         if (routines.every((x) => x.exercises.length === 0)) continue;
         const fromGym: FromGym = { gymId, planId: plan.id, version: plan.version, gymName, byName: plan.byName };
-        await saveImportedFolder(before, before ? before.name : plan.name, routines, { ...(before?.settings ?? {}), fromGym }, { follow: false, todayISO: todayISO() });
+        // Only what the gym says: the save reads the folder's other settings itself, so a choice made meanwhile (Follow) stays.
+        await saveImportedFolder(before, before ? before.name : plan.name, routines, { fromGym }, { follow: false, todayISO: todayISO(), noteKept: true });
         known.add(gymPlanKey(gymId, plan.id));
         known = withPrint(known, gymPlanKey(gymId, plan.id), planPrint(plan));
       }
