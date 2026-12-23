@@ -1,0 +1,225 @@
+import Foundation
+
+// Every word of the Apple Watch app (plan apple-watch-screens, design.md sections 4 and 8). The words and the
+// functions give the same results as WatchCopy, LogMath and RestText of the Wear OS app.
+//
+// Minus sign U+2212, "×" U+00D7, "›" U+203A, "—" U+2014.
+
+enum WatchWords {
+  // MARK: Next set
+
+  static let newExercise = "New exercise"
+  static let warmUp = "Warm-up"
+  static let turnTheCrown = "Turn the crown"
+  static let logOnPhone = "Log this set on your phone"
+  static let setWeightAndReps = "Set weight and reps first"
+  static let setReps = "Set reps first"
+  static let setWeight = "Set weight first"
+  static let empty = "—"
+  static let times = "×"
+  static let dot = "·"
+  static let done = "Done"
+  static let repsLabel = "reps"
+  static let weightLabel = "weight"
+
+  // MARK: How hard was it?
+
+  static let howHard = "How hard was it?"
+  static let effortScale = "6 easy · 10 max"
+  static let skip = "Skip"
+
+  // MARK: Rest
+
+  static let minus15 = "−15s"
+  static let plus15 = "+15s"
+  static let minus15Spoken = "15 seconds less"
+  static let plus15Spoken = "15 seconds more"
+  static let saved = "Saved"
+  static let savedOnWatch = "Saved on your watch"
+  static let endRest = "End rest"
+  static let endRestSpoken = "End the rest and open the next set"
+  static let arrow = " ›"
+  static let bpm = "bpm"
+  static let steps = "steps"
+  static let checkStrap = "Check strap"
+  static let reading = "Reading…"
+
+  // MARK: Rest over
+
+  static let restOver = "Rest over"
+  static let next = "Next"
+
+  // MARK: Messages
+
+  static let ok = "OK"
+  static let notSaved = "Not saved"
+  static let allSetsDone = "All sets done. Tap Finish on your phone."
+  static let addAnExercise = "Add an exercise on your phone."
+  static let startAWorkout = "Start a workout on your phone"
+  static let nothingOpen = "Open MettleUp on your phone. Your rest timer shows up here."
+  static let phoneNotConnected = "Phone not connected"
+  static let keepPhoneNear = "Keep your phone near you with Bluetooth on."
+  static let updatePhoneApp = "Update MettleUp on your iPhone to save these sets."
+  static let workoutSaved = "Workout saved"
+  static let workoutSavedReason = "Well done. See the details on your phone."
+  static let lockTitle = "MettleUp Plus"
+
+  static let removedOnPhone = "This set was removed on your phone. Your phone kept your numbers."
+  static let addTheWeight = "Add the weight on your phone."
+
+  // More sets on one page (section 8).
+  static let workoutGoneMany = "This workout is no longer on your phone."
+  static let logTheseSets = "Log these sets on your phone."
+  static let alreadySavedMany = "Your phone already saved these sets."
+}
+
+// MARK: - Sentences with a number or a name in them
+
+extension WatchWords {
+  /// "Log this set on your phone: 62.5 kg × 8"
+  static func logThisSet(_ numbers: String) -> String { withNumbers(logOnPhone, numbers) }
+
+  /// "This workout is no longer on your phone, so this set was not saved: 62.5 kg × 8"
+  static func workoutGone(_ numbers: String) -> String {
+    withNumbers("This workout is no longer on your phone, so this set was not saved", numbers)
+  }
+
+  /// "Your phone already saved this set: 60 kg × 8"
+  static func alreadySaved(_ numbers: String) -> String { withNumbers("Your phone already saved this set", numbers) }
+
+  /// "This workout is finished. Bench Press, set 3 is waiting on your phone."
+  static func waitingOnPhone(_ label: String) -> String {
+    "This workout is finished. \(label) is waiting on your phone."
+  }
+
+  /// "3 sets were not saved"
+  static func setsNotSaved(_ count: Int) -> String { "\(count) sets were not saved" }
+
+  /// "This workout is finished. 3 sets are waiting on your phone."
+  static func setsWaiting(_ count: Int) -> String {
+    "This workout is finished. \(count) sets are waiting on your phone."
+  }
+
+  /// "3 sets were removed on your phone. Your phone kept your numbers."
+  static func setsRemoved(_ count: Int) -> String {
+    "\(count) sets were removed on your phone. Your phone kept your numbers."
+  }
+
+  /// "Bench Press, set 2: 62.5 kg × 8"
+  static func listLine(label: String, numbers: String) -> String {
+    numbers.isEmpty ? label : "\(label): \(numbers)"
+  }
+
+  private static func withNumbers(_ text: String, _ numbers: String) -> String {
+    numbers.isEmpty ? "\(text)." : "\(text): \(numbers)"
+  }
+}
+
+// MARK: - Numbers
+
+extension WatchWords {
+  /// "20", "22.5", "137.75"; "—" for an empty box.
+  static func num(_ v: Double?) -> String {
+    guard let v, v.isFinite, abs(v) < 1e12 else { return empty }
+    let hundredths = Int64((abs(v) * 100).rounded(.toNearestOrAwayFromZero))
+    let whole = hundredths / 100
+    let part = hundredths % 100
+    let sign = v < 0 && hundredths > 0 ? "-" : ""
+    if part == 0 { return "\(sign)\(whole)" }
+    if part % 10 == 0 { return "\(sign)\(whole).\(part / 10)" }
+    return "\(sign)\(whole).\(part < 10 ? "0" : "")\(part)"
+  }
+
+  /// "8"; "—" for an empty box.
+  static func reps(_ r: Int?) -> String {
+    guard let r else { return empty }
+    return "\(r)"
+  }
+
+  /// "62.5 kg × 8", the line of the effort page. A missing half is left out.
+  static func numbers(w: Double?, r: Int?, row: LinkRow, unit: String) -> String {
+    var parts: [String] = []
+    if row.wOn, let w { parts.append("\(num(w)) \(unit)") }
+    if row.rOn, let r { parts.append("\(r)") }
+    return parts.joined(separator: " \(times) ")
+  }
+
+  /// "Previous workout 20 kg × 15"; "" for "".
+  static func previous(_ last: String) -> String {
+    let text = trimmed(last)
+    return text.isEmpty ? "" : "Previous workout \(text)"
+  }
+
+  /// "1:23", "0:05", "10:00"; an hour or more reads "1:02:03".
+  static func clock(_ totalSeconds: Int64) -> String {
+    let all = max(0, totalSeconds)
+    let hours = all / 3600
+    let minutes = (all % 3600) / 60
+    let seconds = twoDigits(all % 60)
+    return hours > 0 ? "\(hours):\(twoDigits(minutes)):\(seconds)" : "\(minutes):\(seconds)"
+  }
+
+  /// "6,420"
+  static func count(_ n: Int) -> String {
+    let digits = Array("\(max(0, n))")
+    var text = ""
+    for (index, digit) in digits.enumerated() {
+      if index > 0, (digits.count - index) % 3 == 0 { text.append(",") }
+      text.append(digit)
+    }
+    return text
+  }
+
+  private static func twoDigits(_ n: Int64) -> String { n < 10 ? "0\(n)" : "\(n)" }
+}
+
+// MARK: - The orange line of the rest screen
+
+extension WatchWords {
+  /// "Next: set 3 of 4, 62.5 kg × 8", "Next: final set, ...", "Next: warm-up, ..."; without numbers only the place of
+  /// the set; "End rest" when no set is left (`next` is nil) or its place is not known. The page adds the arrow.
+  static func restLine(next: LinkRow?, goal: String) -> String {
+    guard let next else { return endRest }
+    let numbers = trimmed(goal)
+    let place = placeOfSet(next)
+    if place.isEmpty { return numbers.isEmpty ? endRest : "Next: \(numbers)" }
+    return numbers.isEmpty ? "Next: \(place)" : "Next: \(place), \(numbers)"
+  }
+
+  private static func placeOfSet(_ row: LinkRow) -> String {
+    if row.warm { return "warm-up" }
+    guard let (index, count) = setOf(row.set) else { return "" }
+    return index == count ? "final set" : "set \(index) of \(count)"
+  }
+
+  /// "Set 3 of 5" and "Set 3 of 5 · drop" -> (3, 5); nil for any other text.
+  static func setOf(_ label: String) -> (index: Int, count: Int)? {
+    let words = label.split(separator: " ")
+    guard let at = words.firstIndex(of: "Set"), at + 3 < words.count, words[at + 2] == "of",
+      let index = Int(words[at + 1]), let count = Int(words[at + 3].prefix { "0"..."9" ~= $0 }), count > 0
+    else { return nil }
+    return (index, count)
+  }
+}
+
+// MARK: - The locked page
+
+extension WatchWords {
+  /// One block for each sentence, most 4; the 4th takes what is left.
+  static func lockBlocks(_ text: String) -> [String] {
+    var all: [String] = []
+    var words: [Substring] = []
+    for word in text.split(whereSeparator: { $0.isWhitespace }) {
+      words.append(word)
+      if let end = word.last, ".!?".contains(end) {
+        all.append(words.joined(separator: " "))
+        words = []
+      }
+    }
+    if !words.isEmpty { all.append(words.joined(separator: " ")) }
+    if all.count <= 4 { return all }
+    return Array(all.prefix(3)) + [all.dropFirst(3).joined(separator: " ")]
+  }
+
+  static func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+}

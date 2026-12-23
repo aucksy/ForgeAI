@@ -1,0 +1,99 @@
+import Foundation
+
+// What a page of the watch draws (plan apple-watch-screens). A page gets one of these values and nothing else: the
+// picture job fills it from samples, the watch app from the link. So the pictures show the code that members get.
+//
+// Times are ms in Int64, as in LinkTypes.swift.
+
+enum Heart: Equatable, Sendable { case bpm(Int), reading, checkStrap }
+
+enum Box: Equatable, Sendable { case none, weight, reps }
+
+enum Pill: Equatable, Sendable { case none, saved, savedOnWatch }
+
+/// The raw value is the name of Apple's symbol.
+enum Symbol: String, Sendable {
+  case none = ""
+  case phoneOff = "iphone.slash"
+  case phone = "iphone"
+  case lock = "lock.fill"
+  case check = "checkmark"
+}
+
+struct SetFace: Equatable, Sendable {
+  var workout: Int64
+  var row: LinkRow
+  /// "kg" or "lb".
+  var unit: String
+  /// The numbers in the boxes now; nil = "—".
+  var w: Double?
+  var r: Int?
+  /// The box that he tapped, or turned with the crown; `.none` = nothing yet.
+  var picked: Box
+  /// The line says "New exercise".
+  var isNew: Bool
+  /// nil = nothing is drawn.
+  var heart: Heart?
+}
+
+struct EffortFace: Equatable, Sendable {
+  /// "62.5 kg × 8"
+  var line: String
+  /// The share of the 4 seconds that is left, 1 down to 0.
+  var left: Double
+  var heart: Heart?
+}
+
+struct RestFace: Equatable, Sendable {
+  var name: String
+  var startedAt: Int64
+  var endsAt: Int64
+  /// The page draws only from this moment.
+  var now: Int64
+  /// True in the samples: the dim countdown stands still.
+  var frozen: Bool
+  var pill: Pill
+  /// "" = none.
+  var previous: String
+  /// "" = none; else it stands in place of `previous`.
+  var status: String
+  /// The orange line without its arrow.
+  var line: String
+  /// False in the first second of the line.
+  var lineWorks: Bool
+  var heart: Heart?
+  var steps: Int?
+  /// Option B: our own clock in the middle of the top band.
+  var ownClock: Bool
+}
+
+struct RestOverFace: Equatable, Sendable {
+  var setLine: String
+  var previous: String
+  /// The numbers of the next set.
+  var goal: String
+  /// "" = none; else it stands in place of the set line, the previous numbers and "Next".
+  var status: String
+  /// The share of the 5 seconds that is left, 1 down to 0.
+  var left: Double
+}
+
+struct MessageFace: Equatable, Sendable {
+  var symbol: Symbol
+  var title: String
+  /// The text, one block for each part that starts on its own line.
+  var blocks: [String]
+  /// One line for each set, when one page speaks of more sets.
+  var list: [String]
+  /// The page has an "OK" button.
+  var ok: Bool
+  var heart: Heart?
+}
+
+enum WatchFace: Equatable, Sendable {
+  case set(SetFace)
+  case effort(EffortFace)
+  case rest(RestFace)
+  case restOver(RestOverFace)
+  case message(MessageFace)
+}
