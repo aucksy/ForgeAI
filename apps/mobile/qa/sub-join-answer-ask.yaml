@@ -1,0 +1,31 @@
+# Sub-flow (called with runFlow; not a part of its own). R-1131 (join-one-journey, task 6.7): from the open join screen of a
+# gym to "Request sent to <gym>": the form with PHONE, "Your number is not on the list", "Ask the desk to add me".
+# The caller set the made-up answers first: mettleup://qa-plan?find=none&desk=sent (test builds only).
+# PHONE and TGYM come from the caller. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- runFlow:
+    file: sub-join-quiet-form.yaml
+    env:
+      FIRST: "Priya"
+      LAST: "Sharma"
+      PHONE: "${PHONE}"
+# in-view: the card's title, the first thing on the page
+- extendedWaitUntil:
+    visible: "^Your number is not on the list$"
+    timeout: 45000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-ask-desk"
+- tapOn:
+    id: "verify-membership-ask-desk"
+# in-view: the card, the first thing on the page
+- extendedWaitUntil:
+    visible:
+      id: "verify-membership-asked"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Request sent to ${TGYM}$"

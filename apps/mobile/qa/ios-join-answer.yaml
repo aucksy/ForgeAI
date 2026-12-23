@@ -1,0 +1,872 @@
+# iPhone only. R-1131 (join-one-journey, task 6.7; design D1, D2; F475, F477): a member who waits for her gym's desk always gets the true
+# answer, and her join always ends in the right place. Run by ios.yml, name ios-r1131c (alone: its test build has the
+# 'memberPlan' stand-in, which the made-up desk answers need), with a fresh online test gym (CODE, TGYM). Pictures ios-r1131c-*.png.
+# Every join is a real one at that test gym. Only the desk's answer is made up (test builds: src/shop/membershipQa.ts):
+# mettleup://qa-plan?desk=sent|in|gone|noanswer|offline now, deskNext=... from the next start of the app.
+# Phone 1, from the welcome:
+#  1. The ask gets no answer, then no internet, each with its own words and "Try again"; then "Request sent to <gym>".
+#  2. The gym removed the join: "This phone is no longer joined to <gym>", "Join again" = the join form with her name.
+#  3. The gym removed it before she asks: the same card on the ask. "Skip for now" = the app, and the Gym tab says how to join.
+#  4. S18, the check-in poster: Join this gym, the desk adds her, and it ends at the check-in.
+# Phone 2, the set-up app:
+#  5. Request sent; still waiting; no answer; no internet; removed; "Join again" = the join form of the same gym.
+#  6. The desk adds her, "Refresh": the Workout tab with "Your <gym> membership is verified." (the owner's case). S22: the QR
+#     scanned again stays on "You're already in <gym>." with "Check in now".
+#  7. The phone still holds a join that the gym removed, and she scans the QR: the join form.
+#  8. App closed while the request waits, removed meanwhile, the QR opens the app: the join form.
+#  9. App closed, opened from its ICON, still waiting: the QR then opens the Gym tab with her card. There: still waiting, no
+#     answer, no internet, removed = the join screen with the reason.
+# 10. App closed, the desk added her, opened from its ICON: the Workout tab with the verified card. Later the same day the QR
+#     opens the "already in" page and it stays.
+# 11. App closed, no internet: the page stays as it is; once she is in, the next time at the front opens the Workout tab.
+# Not here, because no made-up answer can make them: an account that the gym deleted, a late answer of an old gym, a
+# switch between two gyms, a tapped note, under 18. Their proof is in the app's own tests (inviteLanding, deskAskFront, keptProof).
+# The numbers are made up, and no server is ever asked about them. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# ================================================================ 1. Phone 1: the ask with no answer
+- launchApp:
+    clearState: true
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 120000
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma"
+# TF-232: iOS's question "Open in MettleUp?" can come seconds after the link and then hides the page.
+- extendedWaitUntil:
+    visible: "^Open$"
+    timeout: 15000
+    optional: true
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- openLink: "mettleup://qa-plan?find=none&findGym=QA&findCode=${CODE}&desk=noanswer"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- openLink: "mettleup://j/${CODE}"
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Sign in to join ${TGYM}$"
+# The iPhone draws the box empty each time the screen shows, so one tap ticks it (as sub-phone-by-google.yaml).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "I'm 18 or older.*"
+- tapOn: "I'm 18 or older.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*Continue with Apple.*"
+- tapOn: ".*Continue with Apple.*"
+- runFlow:
+    file: ios-sub-join-quiet-form.yaml
+    env:
+      FIRST: "Priya"
+      LAST: "Sharma"
+      PHONE: "9876500173"
+# in-view: the card's title, the first thing on the page
+- extendedWaitUntil:
+    visible: "^Your number is not on the list$"
+    timeout: 45000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-ask-desk"
+- tapOn:
+    id: "verify-membership-ask-desk"
+# in-view: the line sits on the short card, above its button
+- extendedWaitUntil:
+    visible: "^The gym did not answer[.] Wait a moment, then tap “Try again”[.]$"
+    timeout: 20000
+- assertNotVisible: "^You are offline.*"
+- assertNotVisible:
+    id: "verify-membership-asked"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Try again$"
+- takeScreenshot: ios-r1131c-01-ask-no-answer
+- openLink: "mettleup://qa-plan?find=none&findGym=QA&findCode=${CODE}&desk=offline"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Try again$"
+- tapOn: "^Try again$"
+# in-view: the line sits on the short card, above its button
+- extendedWaitUntil:
+    visible: "^You are offline[.] Tap “Try again” when you are back online[.]$"
+    timeout: 20000
+- assertNotVisible: "^The gym did not answer.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Try again$"
+- takeScreenshot: ios-r1131c-02-ask-offline
+- openLink: "mettleup://qa-plan?find=none&findGym=QA&findCode=${CODE}&desk=sent"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Try again$"
+- tapOn: "^Try again$"
+# in-view: iOS's own question about notifications, in front of everything, after the first sent request.
+- tapOn:
+    text: "^Allow$"
+    optional: true
+# in-view: the card, the first thing on the page
+- extendedWaitUntil:
+    visible:
+      id: "verify-membership-asked"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Request sent to ${TGYM}$"
+- assertNotVisible: "^Try again$"
+- takeScreenshot: ios-r1131c-03-welcome-request-sent
+# ================================================================ 2. Removed, then "Join again" on the welcome
+- openLink: "mettleup://qa-plan?find=none&findGym=QA&findCode=${CODE}&desk=gone"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# The link brings the app to the front, and the card may have read the new answer by itself already ("comes back to the
+# app"); then there is no button any more. The strict check follows.
+# in-view: the card is short, its one button is in view
+- tapOn:
+    id: "verify-membership-try-again"
+    optional: true
+# in-view: the card, the first thing on the page
+- extendedWaitUntil:
+    visible:
+      id: "verify-membership-gone"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^This phone is no longer joined to ${TGYM}$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-join-again"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-skip"
+- assertNotVisible: "^You are offline.*"
+- takeScreenshot: ios-r1131c-04-welcome-gone
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-join-again"
+- tapOn:
+    id: "verify-membership-join-again"
+# in-view: the join form opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-name-row"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*Priya Sharma.*"
+- takeScreenshot: ios-r1131c-05-welcome-join-again
+# ================================================================ 3. Removed before she asks, then "Skip for now"
+# The desk answer is still "removed": a new join, then the ask says it.
+- runFlow:
+    file: ios-sub-join-quiet-form.yaml
+    env:
+      FIRST: "Priya"
+      LAST: "Sharma"
+      PHONE: "9876500173"
+# in-view: the card's title, the first thing on the page
+- extendedWaitUntil:
+    visible: "^Your number is not on the list$"
+    timeout: 45000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-ask-desk"
+- tapOn:
+    id: "verify-membership-ask-desk"
+# in-view: the card, the first thing on the page
+- extendedWaitUntil:
+    visible:
+      id: "verify-membership-gone"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^This phone is no longer joined to ${TGYM}$"
+- assertNotVisible: "^You are offline.*"
+- takeScreenshot: ios-r1131c-06-gone-on-the-ask
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-skip"
+- tapOn:
+    id: "verify-membership-skip"
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- assertNotVisible:
+    id: "verify-membership-gone"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "Start empty workout|Train by body part|Up next: .*"
+- takeScreenshot: ios-r1131c-07-skip-workout-tab
+- tapOn:
+    text: "^Gym$"
+    index: 0
+# in-view: the title at the top of the Gym tab
+- extendedWaitUntil:
+    visible: "^Join your gym$"
+    timeout: 30000
+- takeScreenshot: ios-r1131c-08-skip-gym-tab
+# ================================================================ 4. S18: the check-in poster
+- openLink: "mettleup://qa-plan?find=none&findGym=QA&findCode=${CODE}&desk=sent"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- openLink: "mettleup://c/${CODE}"
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^Join this gym$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Check in at ${TGYM}$"
+- takeScreenshot: ios-r1131c-09-poster
+# in-view: the button of the same short page, seen right above
+- tapOn:
+    id: "join-this-gym"
+# in-view: the join screen opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 45000
+- openLink: "mettleup://qa-plan?find=none&findGym=QA&findCode=${CODE}&desk=sent"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- runFlow:
+    file: ios-sub-join-answer-ask.yaml
+    env:
+      PHONE: "9876500173"
+- openLink: "mettleup://qa-plan?desk=in"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# The link brings the app to the front, and the card may have read the new answer by itself already ("comes back to the
+# app"); then there is no button any more. The strict check follows.
+# in-view: the card is short, its one button is in view
+- tapOn:
+    id: "verify-membership-try-again"
+    optional: true
+# in-view: the button of the short check-in page
+- extendedWaitUntil:
+    visible:
+      id: "check-in"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Check in at ${TGYM}$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Tap Check in when you are at the gym[.]$"
+- assertNotVisible: "^You're already in ${TGYM}[.]$"
+- assertNotVisible:
+    id: "verify-membership-asked"
+- takeScreenshot: ios-r1131c-10-poster-ends-at-check-in
+# ================================================================ 5. Phone 2: the set-up app
+- launchApp:
+    clearState: true
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 120000
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
+# TF-232: iOS's question "Open in MettleUp?" can come seconds after the link and then hides the page.
+- extendedWaitUntil:
+    visible: "^Open$"
+    timeout: 15000
+    optional: true
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# The iPhone draws the box empty each time the screen shows, so one tap ticks it (as sub-phone-by-google.yaml).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "I'm 18 or older.*"
+- tapOn: "I'm 18 or older.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*Continue with Apple.*"
+- tapOn: ".*Continue with Apple.*"
+# in-view: the title in the page's own header
+- extendedWaitUntil:
+    visible: "^Find your gym$"
+    timeout: 60000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-skip"
+- tapOn:
+    id: "find-gym-skip"
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+# One restart now, so the question that a phone with no stored account gets once ("Not now") is over before the real ones.
+- stopApp
+- launchApp
+- runFlow: ios-sub-not-now.yaml
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- openLink: "mettleup://j/${CODE}"
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "join-quiet"
+- openLink: "mettleup://qa-plan?find=none&findGym=QA&findCode=${CODE}&desk=sent"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- runFlow:
+    file: ios-sub-join-answer-ask.yaml
+    env:
+      PHONE: "9876500174"
+- takeScreenshot: ios-r1131c-11-request-sent
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-try-again"
+- tapOn:
+    id: "verify-membership-try-again"
+# in-view: the line of the short card
+- extendedWaitUntil:
+    visible: "^The desk has not replied yet[.] You will see it here as soon as they do[.]$"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Request sent to ${TGYM}$"
+- assertNotVisible: "^You are offline.*"
+- assertNotVisible: "^The gym did not answer.*"
+- takeScreenshot: ios-r1131c-12-still-waiting
+- openLink: "mettleup://qa-plan?desk=noanswer"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-try-again"
+- tapOn:
+    id: "verify-membership-try-again"
+# in-view: the line of the short card
+- extendedWaitUntil:
+    visible: "^The gym did not answer[.] Wait a moment, then tap “Refresh”[.]$"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Request sent to ${TGYM}$"
+- assertNotVisible: "^You are offline.*"
+- takeScreenshot: ios-r1131c-13-no-answer
+- openLink: "mettleup://qa-plan?desk=offline"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-try-again"
+- tapOn:
+    id: "verify-membership-try-again"
+# in-view: the line of the short card
+- extendedWaitUntil:
+    visible: "^You are offline[.] Tap “Refresh” when you are back online[.]$"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Request sent to ${TGYM}$"
+- assertNotVisible: "^The gym did not answer.*"
+- takeScreenshot: ios-r1131c-14-offline
+- openLink: "mettleup://qa-plan?desk=gone"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# The link brings the app to the front, and the card may have read the new answer by itself already ("comes back to the
+# app"); then there is no button any more. The strict check follows.
+# in-view: the card is short, its one button is in view
+- tapOn:
+    id: "verify-membership-try-again"
+    optional: true
+# in-view: the card, the first thing on the page
+- extendedWaitUntil:
+    visible:
+      id: "verify-membership-gone"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^This phone is no longer joined to ${TGYM}$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join again$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Skip for now$"
+- assertNotVisible: "^You are offline.*"
+- assertNotVisible:
+    id: "verify-membership-asked"
+- takeScreenshot: ios-r1131c-15-gone
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-join-again"
+- tapOn:
+    id: "verify-membership-join-again"
+# in-view: the join screen opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 45000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*${TGYM}.*"
+- assertNotVisible: "^You're already in ${TGYM}[.]$"
+- takeScreenshot: ios-r1131c-16-join-again
+# ================================================================ 6. The desk adds her: the Workout tab. S22
+- openLink: "mettleup://qa-plan?find=none&findGym=QA&findCode=${CODE}&desk=sent"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- runFlow:
+    file: ios-sub-join-answer-ask.yaml
+    env:
+      PHONE: "9876500174"
+- openLink: "mettleup://qa-plan?desk=in"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# The link brings the app to the front, and the card may have read the new answer by itself already ("comes back to the
+# app"); then there is no button any more. The strict check follows.
+# in-view: the card is short, its one button is in view
+- tapOn:
+    id: "verify-membership-try-again"
+    optional: true
+# in-view: the card is the first thing on the Workout tab
+- extendedWaitUntil:
+    visible: "^Your ${TGYM} membership is verified[.]$"
+    timeout: 30000
+# The page of the link is gone, not only covered.
+- assertNotVisible: "^You're already in ${TGYM}[.]$"
+- assertNotVisible:
+    id: "verify-membership-asked"
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 10000
+- takeScreenshot: ios-r1131c-17-added-workout-tab
+- openLink: "mettleup://j/${CODE}"
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^You're already in ${TGYM}[.]$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "invite-screen-button"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Check in now$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Open your gym$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^You're already in ${TGYM}[.]$"
+# The page asks the gym behind it. Nothing shows when that read ends, so this looks for 8 seconds at whether the page
+# goes away (the made-up answer comes at once, and a page that leaves does it then); the line must still be there.
+- extendedWaitUntil:
+    notVisible: "^You're already in ${TGYM}[.]$"
+    timeout: 8000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^You're already in ${TGYM}[.]$"
+- takeScreenshot: ios-r1131c-18-scan-again-stays
+# ================================================================ 7. A join that the gym removed, and a scan
+# The answer from the next start of the app; nothing changes on this page.
+- openLink: "mettleup://qa-plan?deskNext=gone"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^You're already in ${TGYM}[.]$"
+- stopApp
+- openLink: "mettleup://j/${CODE}"
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "join-quiet"
+- assertNotVisible: "^You're already in ${TGYM}[.]$"
+- takeScreenshot: ios-r1131c-19-removed-scan-join-form
+# ================================================================ 8. Closed while the request waits, removed meanwhile
+- openLink: "mettleup://qa-plan?find=none&findGym=QA&findCode=${CODE}&desk=sent"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- runFlow:
+    file: ios-sub-join-answer-ask.yaml
+    env:
+      PHONE: "9876500174"
+# The desk's answer from the next start of the app; nothing changes on this page (the join is made, so find goes off).
+- openLink: "mettleup://qa-plan?find=off&deskNext=gone"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the same short card, the first thing on the page
+- extendedWaitUntil:
+    visible:
+      id: "verify-membership-asked"
+    timeout: 20000
+- pressKey: Home
+- stopApp
+- openLink: "mettleup://j/${CODE}"
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "join-quiet"
+- assertNotVisible: "^You're already in ${TGYM}[.]$"
+- takeScreenshot: ios-r1131c-20-closed-removed-join-form
+# ================================================================ 9. Closed, opened from the icon, still waiting
+- openLink: "mettleup://qa-plan?find=none&findGym=QA&findCode=${CODE}&desk=sent"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- runFlow:
+    file: ios-sub-join-answer-ask.yaml
+    env:
+      PHONE: "9876500174"
+# The desk's answer from the next start of the app; nothing changes on this page (the join is made, so find goes off).
+- openLink: "mettleup://qa-plan?find=off&deskNext=sent"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the same short card, the first thing on the page
+- extendedWaitUntil:
+    visible:
+      id: "verify-membership-asked"
+    timeout: 20000
+- pressKey: Home
+- stopApp
+- launchApp
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- openLink: "mettleup://j/${CODE}"
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "gym-desk-ask-card"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your request is with the ${TGYM} desk$"
+- assertNotVisible: "^You're already in ${TGYM}[.]$"
+- takeScreenshot: ios-r1131c-21-icon-waiting-gym-tab
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-desk-ask-try-again"
+- tapOn:
+    id: "gym-desk-ask-try-again"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^The desk has not replied yet[.] You will see it here as soon as they do[.]$"
+- takeScreenshot: ios-r1131c-22-gym-tab-still-waiting
+- openLink: "mettleup://qa-plan?desk=noanswer"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-desk-ask-try-again"
+- tapOn:
+    id: "gym-desk-ask-try-again"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^The gym did not answer[.] Wait a moment, then tap “Refresh”[.]$"
+- assertNotVisible: "^You are offline.*"
+- takeScreenshot: ios-r1131c-23-gym-tab-no-answer
+- openLink: "mettleup://qa-plan?desk=offline"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-desk-ask-try-again"
+- tapOn:
+    id: "gym-desk-ask-try-again"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^You are offline[.] Tap “Refresh” when you are back online[.]$"
+- assertNotVisible: "^The gym did not answer.*"
+- takeScreenshot: ios-r1131c-24-gym-tab-offline
+- openLink: "mettleup://qa-plan?desk=gone"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-desk-ask-try-again"
+- tapOn:
+    id: "gym-desk-ask-try-again"
+# The read has ended when the card is gone.
+- extendedWaitUntil:
+    notVisible:
+      id: "gym-desk-ask-card"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^This phone is no longer joined to the gym[.] Join again with its code[.]$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join your gym$"
+- assertNotVisible: "^You are offline.*"
+- takeScreenshot: ios-r1131c-25-gym-tab-gone
+# ================================================================ 10. Closed, the desk added her, opened from the icon
+- openLink: "mettleup://qa-plan?find=none&findGym=QA&findCode=${CODE}&desk=sent"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- openLink: "mettleup://j/${CODE}"
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "join-quiet"
+- openLink: "mettleup://qa-plan?find=none&findGym=QA&findCode=${CODE}&desk=sent"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- runFlow:
+    file: ios-sub-join-answer-ask.yaml
+    env:
+      PHONE: "9876500174"
+# The desk's answer from the next start of the app; nothing changes on this page (the join is made, so find goes off).
+- openLink: "mettleup://qa-plan?find=off&deskNext=in"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the same short card, the first thing on the page
+- extendedWaitUntil:
+    visible:
+      id: "verify-membership-asked"
+    timeout: 20000
+- pressKey: Home
+- stopApp
+- launchApp
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+# in-view: the card is the first thing on the Workout tab
+- extendedWaitUntil:
+    visible: "^Your ${TGYM} membership is verified[.]$"
+    timeout: 30000
+# The page of the link is gone, not only covered.
+- assertNotVisible: "^You're already in ${TGYM}[.]$"
+- assertNotVisible:
+    id: "verify-membership-asked"
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 10000
+- takeScreenshot: ios-r1131c-26-icon-added-workout-tab
+# Later the same day: the phone closed the app, and the QR opens it.
+- stopApp
+- openLink: "mettleup://j/${CODE}"
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^You're already in ${TGYM}[.]$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "invite-screen-button"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Check in now$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Open your gym$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^You're already in ${TGYM}[.]$"
+# The page asks the gym behind it. Nothing shows when that read ends, so this looks for 8 seconds at whether the page
+# goes away (the made-up answer comes at once, and a page that leaves does it then); the line must still be there.
+- extendedWaitUntil:
+    notVisible: "^You're already in ${TGYM}[.]$"
+    timeout: 8000
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^You're already in ${TGYM}[.]$"
+- takeScreenshot: ios-r1131c-27-later-scan-stays
+# For the next join: the same way as in 7.
+- openLink: "mettleup://qa-plan?deskNext=gone"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^You're already in ${TGYM}[.]$"
+- stopApp
+- openLink: "mettleup://j/${CODE}"
+- runFlow:
+    file: ios-sub-open-prompt-id.yaml
+    env:
+      WAIT: "join-quiet"
+# ================================================================ 11. Closed, no internet, then she is in
+- openLink: "mettleup://qa-plan?find=none&findGym=QA&findCode=${CODE}&desk=sent"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- runFlow:
+    file: ios-sub-join-answer-ask.yaml
+    env:
+      PHONE: "9876500174"
+# The desk's answer from the next start of the app; nothing changes on this page (the join is made, so find goes off).
+- openLink: "mettleup://qa-plan?find=off&deskNext=offline"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the same short card, the first thing on the page
+- extendedWaitUntil:
+    visible:
+      id: "verify-membership-asked"
+    timeout: 20000
+- pressKey: Home
+- stopApp
+- openLink: "mettleup://j/${CODE}"
+- runFlow:
+    file: ios-sub-open-prompt.yaml
+    env:
+      WAIT: "^You're already in ${TGYM}[.]$"
+# The page shows a spinner while it asks the gym, so this line means that the read has ended.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "invite-screen-button"
+- assertNotVisible: "^You are offline.*"
+- assertNotVisible:
+    id: "join-quiet"
+- takeScreenshot: ios-r1131c-28-closed-offline-stays
+- openLink: "mettleup://qa-plan?desk=in"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# The app asks the gym each time it comes to the front, once a minute at most, and it asked at its start. So: to the
+# front again until the card shows, about 2 minutes at most; the strict check follows.
+- repeat:
+    while:
+      notVisible: "^Your ${TGYM} membership is verified[.]$"
+    times: 10
+    commands:
+      - pressKey: Home
+      - launchApp:
+          stopApp: false
+      # in-view: the card is the first thing on the Workout tab
+      - extendedWaitUntil:
+          visible: "^Your ${TGYM} membership is verified[.]$"
+          timeout: 12000
+          optional: true
+# in-view: the card is the first thing on the Workout tab
+- extendedWaitUntil:
+    visible: "^Your ${TGYM} membership is verified[.]$"
+    timeout: 30000
+# The page of the link is gone, not only covered.
+- assertNotVisible: "^You're already in ${TGYM}[.]$"
+- assertNotVisible:
+    id: "verify-membership-asked"
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 10000
+- takeScreenshot: ios-r1131c-29-back-online-workout-tab

@@ -362,7 +362,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p0 
 # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
 # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
 UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u420 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u1131 u1131g u580 u791 feel lbl"
+GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 uf438a uf438b ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u420 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u1131 u1131g u1131c u580 u791 feel lbl"
 qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
 QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
 QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
@@ -2448,6 +2448,7 @@ part_uat() {
   part_u1023
   part_u1131
   part_u1131g
+  part_u1131c
   part_u580
   part_u791
   part_u438
@@ -2983,6 +2984,24 @@ part_u1131g() {
   fi
   { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1131g*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1131g*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
   log "UAT R1131G: $(find "$OUT/uat-release" -name 'rel-r1131g*.png' | wc -l | tr -d ' ') pictures"
+  [ "$rc" = 0 ] || status=1
+  return $rc
+}
+
+# R-1131 (join-one-journey, task 6.7; design D1, D2; F475, F477): a member who waits for her gym's desk: added, still waiting,
+# removed, no answer, no internet; also with the app closed and opened from its icon or by the QR; and the check-in poster.
+# Two new phones, 9 real joins at the run's shop gym; only the desk's answer is made up. Runs alone with only=u1131c.
+# Pictures rel-r1131c-*.png.
+part_u1131c() {
+  local rc=0
+  mkdir -p "$OUT/uat-release"
+  if qa_gym shop; then
+    uat_flow uatr1131c uat-join-answer.yaml -e TCODE="$TCODE" -e TGYM="$TGYM" || rc=1
+  else
+    log "u1131c: no shop gym, flow skipped"; rc=1
+  fi
+  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "rel-r1131c*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "rel-r1131c*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
+  log "UAT R1131C: $(find "$OUT/uat-release" -name 'rel-r1131c*.png' | wc -l | tr -d ' ') pictures"
   [ "$rc" = 0 ] || status=1
   return $rc
 }
@@ -6038,6 +6057,7 @@ qa_runs u1011 && ! qa_runs uat && { upart u1011 part_u1011; }
 qa_runs u1023 && ! qa_runs uat && { upart u1023 part_u1023; }
 qa_runs u1131 && ! qa_runs uat && { upart u1131 part_u1131; }
 qa_runs u1131g && ! qa_runs uat && { upart u1131g part_u1131g; }
+qa_runs u1131c && ! qa_runs uat && { upart u1131c part_u1131c; }
 qa_runs u580 && ! qa_runs uat && { upart u580 part_u580; }
 qa_runs u791 && ! qa_runs uat && { upart u791 part_u791; }
 qa_runs u438 && ! qa_runs uat && { upart u438 part_u438; }

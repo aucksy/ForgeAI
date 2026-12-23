@@ -20,3 +20,10 @@
   - Test names on the pages: `verify-membership-gone`, `verify-membership-join-again`, `verify-membership-skip`, `invite-screen-button` ("Check in now"), `gym-desk-ask-card`.
   - Where a join ends is in shop/inviteLanding.ts (`openInvite`, `verifiedMeanwhile`). A saved finished join goes only when she is told that she is in (`forgetJoinedHeld`), leaves the page, or the gym removed the join; never on offline or no answer.
   - `verifiedShown(gym)` is memory only: a flow that wants the verified card twice for one gym needs a new app start.
+- Task 6.7, built (24 Dec 2026), no phone run yet:
+  - `deskNext=` is an addition to the plan: the answer from the NEXT start of the app. With only `desk=`, the answer is in memory, so it is lost when the app closes, or the open card shows it before the app closes.
+  - With a made-up desk answer, the Gym tab shows the card that belongs to it: her waiting request (also for `gone`, until she taps "Refresh"), or a test plan for `in`. So `desk=sent` alone now shows the waiting card there too; uat-lab-1b-desk.yaml does not open that tab.
+  - The flows: phone 1 = the welcome and the check-in poster, phone 2 = the set-up app. 9 real joins at the test gym, 29 pictures each (`rel-r1131c-01..29`, `ios-r1131c-01..29`). The names are the same on both phones.
+  - Alone: Android `only=u1131c` (qa-device.yml), iPhone `only=ios-r1131c` (ios.yml; it needs the `memberPlan` test build, so it runs with no other name).
+  - Not walked, because no made-up answer can make them: a deleted account, a late answer of an old gym, a switch between two gyms, a tapped note, under 18. Their proof is in inviteLanding.test.ts, deskAskFront.test.ts, gymApi.test.ts, deadAccount.test.ts and keptProof.test.ts.
+  - The first try-out answers these guesses: 17 minutes on Android and up to 55 on the iPhone; that the iPhone asks about notifications only once ("Allow"); that the cold QR link opens the page after the once-only "Not now" (one restart at the start of phone 2 takes that question away first).

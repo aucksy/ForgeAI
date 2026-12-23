@@ -40,6 +40,7 @@
     "apps/mobile/qa/ios-join-answer.yaml",
     "apps/mobile/qa/sub-join-answer-ask.yaml",
     "apps/mobile/qa/ios-sub-join-answer-ask.yaml",
+    "apps/mobile/qa/ios-sub-open-prompt-id.yaml",
     "apps/mobile/test/shop/qaDeskAnswers.test.ts",
     "apps/mobile/src/cloud/account.ts",
     "apps/mobile/src/cloud/copyApi.ts",

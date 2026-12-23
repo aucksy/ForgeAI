@@ -1,7 +1,7 @@
 """iPhone trial switches in one table (R-1099 12a A3.1, task 3.2). Seconds, no network.
 
 Spec "Each phone's app key covers everything that builds that app" (a trial switch change rebuilds the iPhone app) and
-"still works: the iPhone trial names (26 since R-1134)" (each trial's key keeps today's image part).
+"still works: the iPhone trial names (27 since R-1131 task 6.7)" (each trial's key keeps today's image part).
 """
 import os
 import re
@@ -17,13 +17,13 @@ IOS = ROOT / ".github" / "workflows" / "ios.yml"
 sys.path.insert(0, str(HERE))
 import ios_switches as S  # noqa: E402
 
-TABLE = "ios-r950:memberPlan ios-r1014:memberPlan ios-r1131-gym:memberPlan"
+TABLE = "ios-r950:memberPlan ios-r1014:memberPlan ios-r1131-gym:memberPlan ios-r1131c:memberPlan"
 
 
 def today_case(only: str) -> str:
     """What ios.yml's old line gave: case "${ONLY:-}" in *,ios-r950,*|*,ios-r1014,*) img="$img +memberPlan" ;; esac"""
-    # ios-r1131-gym (R-1131) came after that line; it needs the same switch.
-    return " +memberPlan" if any(f",{t}," in only for t in ("ios-r950", "ios-r1014", "ios-r1131-gym")) else ""
+    # ios-r1131-gym and ios-r1131c (R-1131) came after that line; they need the same switch.
+    return " +memberPlan" if any(f",{t}," in only for t in ("ios-r950", "ios-r1014", "ios-r1131-gym", "ios-r1131c")) else ""
 
 
 def new_image_part(only: str) -> str:
@@ -94,10 +94,10 @@ class Workflow(unittest.TestCase):
         self.assertIn('export TRIAL_SW="$(python3 scripts/ci/ios_switches.py "${ONLY:-}")"', self.text)
         self.assertIn("[s for s in os.environ.get('TRIAL_SW', '').split(',') if s]", self.text)
 
-    def test_still_works_the_26_trial_names_keep_todays_image_part(self):
+    def test_still_works_the_27_trial_names_keep_todays_image_part(self):
         m = re.search(r'TRIAL_NAMES="([^"]+)"', self.text)
         trials = m.group(1).split()
-        self.assertEqual(len(trials), 26)
+        self.assertEqual(len(trials), 27)
         for t in trials:
             self.assertEqual(new_image_part(f",{t},"), today_case(f",{t},"), t)
         self.assertEqual(new_image_part(""), today_case(""))

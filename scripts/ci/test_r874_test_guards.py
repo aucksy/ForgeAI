@@ -156,6 +156,7 @@ TRIAL = ["ios-r951", "ios-r942", "ios-first-screens", "ios-full-workout", "ios-s
          "ios-r1023",  # R-1023/R-1059: the iPhone draws the Quiet join screen (trial only)
          "ios-r1131",  # R-1131: the starts of a join on a new iPhone (trial only)
          "ios-r1131-gym",  # R-1131: a join from the Gym tab, number on no list (trial only, alone)
+         "ios-r1131c",  # R-1131: every answer of the desk to a member who waits (trial only, alone)
          "ios-f580",  # R-1134: pictures of the wait after the tap on Join and verify with WhatsApp (trial only)
          "ios-f420-save-routine"]  # R-1133: Save routine, and the treadmill's Incline box (trial only)
 
