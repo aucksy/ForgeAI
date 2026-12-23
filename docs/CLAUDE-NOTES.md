@@ -7,7 +7,16 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 19:28 IST (newest)
+## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 19:43 IST (newest)
+
+- His newest words (23 Dec 2026, 19:15 IST, chat a7b63c0c): the rest screen takes the top section of option B and the lower section of option A; "Once this is built and tested, let's start The Apple Watch app." Order: batch 1, F510, F378, Apple Watch app, batch 2.
+- Batch 1 (watch-and-phone-agree): both parts are joined in D:/Apps/ForgeAI/wt-watch-link (beaa44514, not pushed). Open: 1.4 (read run 51345858460, it must be green), 2.6 (helper a63f87c9e73437d77), then merge origin/main in (repaired push check 3e8f83639), push, one try-out 4.4, fresh review 4.8, land 4.6, phones 4.7, verify 4.9. Runs: 51345867298, 51346374987 (watch, still open at 19:33); 51346384754 (phone side) is green.
+- F510 (watch-first-sets): critic round 2 = 1 blocker, 5 fixes, 3 notes; helper a426f8b5f5438452c repairs the plan. Then gate.py, main, build.
+- F378 (f378-watch-rest-screen): critic round 2 answered in the plan (this commit). Left: promises check (helper a6435f8e607846dec), the design board (label "change f378-watch-rest-screen design, real pictures: run 51339177796"). Build after F510 is on main, then real pictures to the main manager.
+- Apple Watch probe: run 51351120994 (try/apple-watch-probe, started 19:34). Then probe.txt into apple-watch-foundation task 1.5 and "ended" in CLOUD-SLOTS.md.
+- Full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-watch.md. Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+
+## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 19:28 IST
 
 - F378 rest screen PICKED by Aakash (23 Dec 2026, 19:15 IST, his typed words, chat a7b63c0c): top part of option B (time, exercise name), lower part of option A. Steps come from the watch itself (main manager, 19:15). Plan: openspec/changes/f378-watch-rest-screen (critic round 2 and design board still open).
 - Order: batch 1 (watch-and-phone-agree), F510 (watch-first-sets), F378, then the Apple Watch app, then batch 2.

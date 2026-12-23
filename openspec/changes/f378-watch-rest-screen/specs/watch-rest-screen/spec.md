@@ -78,12 +78,16 @@ higher than the words. It MUST NOT lie over -15, +15, the countdown, the heart r
 - **WHEN** the rest runs, the screen is bright and the line shows
 - **THEN** a small arrow stands at its end; the dim screen shows no arrow
 
+#### Scenario: A second tap on the effort numbers
+- **WHEN** the member taps an effort number two times and the rest screen comes between the two taps
+- **THEN** the rest goes on
+
 #### Scenario: Screen reader
 - **WHEN** a screen reader reads the orange line
 - **THEN** it says the line and "End the rest and open the next set"
 
 #### Scenario: A tap that does not end the rest
-- **WHEN** the member taps the heart rate, the steps, the clock, the countdown or the upper half of "Previous"
+- **WHEN** the member taps the heart rate, the steps, the clock, the countdown or the space above the orange line
 - **THEN** nothing happens
 
 ### Requirement: The dim rest screen
@@ -128,7 +132,7 @@ it, and the watch is not locked. The number MUST go away when the day changes.
 
 #### Scenario: The workout ends
 - **WHEN** the workout ends or the watch app leaves the screen
-- **THEN** the watch app stops listening and forgets the number
+- **THEN** the watch app stops listening; the number is forgotten when the workout ends, and it is there again when the screen comes back in the same workout
 
 ### Requirement: One question about steps, one time
 The watch MUST ask for the steps permission one time, and only while no workout is open. The answer "no" MUST change nothing else.
@@ -141,6 +145,10 @@ The watch MUST ask for the steps permission one time, and only while no workout 
 - **WHEN** a workout is open, in a set, in a rest or between sets
 - **THEN** the question does not show
 
+#### Scenario: The workout starts while the question could show
+- **WHEN** the phone opens the watch app and the workout data comes a moment later
+- **THEN** the question does not show, and no tap meant for it can press Done
+
 #### Scenario: The member says no
 - **WHEN** the member taps "Not now", or "Don't allow" in the system question
 - **THEN** the question never comes back, the heart rate stands in the middle, and the rest timer works as before
@@ -151,7 +159,7 @@ The watch MUST ask for the steps permission one time, and only while no workout 
 
 #### Scenario: A new watch
 - **WHEN** a member installs the watch app for the first time
-- **THEN** the questions come in this order: heart rate (1 of 3), rest alerts (2 of 3), steps (3 of 3)
+- **THEN** the questions come in this order: heart rate (1 of 2), rest alerts (2 of 2), and then steps, with no number
 
 ### Requirement: Steps stay private
 Steps MUST NOT go into any log, any file on the watch, any message to the phone, any backup, or any server. The words in the privacy notice and in the Google
@@ -213,7 +221,7 @@ The parts around the rest screen MUST stay as they are.
 
 #### Scenario: still works: the first questions and the lock screen
 - **WHEN** a member opens the watch app for the first time, or the watch is locked
-- **THEN** the heart rate and rest alerts questions and the lock screen are as today; only "1 of 2" and "2 of 2" become "1 of 3" and "2 of 3"
+- **THEN** the heart rate and rest alerts questions and the lock screen are exactly as today
 
 #### Scenario: still works: a tap on the dim screen
 - **WHEN** the member taps the dim screen anywhere
