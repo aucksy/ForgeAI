@@ -24,6 +24,9 @@ What it does:
      source now (text that only moved to another file is not old). For a regex check, the WHOLE regex decides as
      well: when its pieces are no longer found together, in order, in the app source, it fails even if one short
      piece still appears somewhere else (G5 review, 13 Dec 2026).
+  5. Files that are not app source (workflows, workers, scripts): a unit test that names such a file and holds a text
+     that was in it before this change, and is now in no file that test names, fails too (TF-250, 23 Dec 2026: the watch
+     tests moved from release-apk.yml to ci.yml and an old test still looked for them in the old file).
 
 Run:  python3 scripts/ci/changed_words_guard.py [--base <sha>]     exit 1 lists file:line and the old text
 Test: python3 -m unittest discover -s scripts/ci -p 'test_changed_words_guard.py'
@@ -673,6 +676,51 @@ def run(root: Path, base: str) -> tuple[list[str], int]:
     return stale_hits(old, code, test_files(root), lambda: corpus_now(root)), len(names)
 
 
+FILE_NAME = re.compile(r"[\w.-]+/[\w.-]+\.(?:ya?ml|py|sh|json|gradle|xml|kt|swift|toml|js|mjs|cjs|ts)\b")
+
+
+def tail(path: str) -> str:
+    """How a test names a file: its folder and name ("workflows/ci.yml")."""
+    return "/".join(path.split("/")[-2:])
+
+
+def pin_hits(old: dict[str, str], now: dict[str, str], tests: dict[str, str]) -> list[str]:
+    """PURE. old = {changed file that is no app source: its text before}; now = {path: its text now} for each file a
+    test may name."""
+    out = []
+    for path, text in sorted(tests.items()):
+        tails = set(FILE_NAME.findall(text))
+        gone = [f for f in old if tail(f) in tails]
+        if not gone:
+            continue
+        named = "\n".join(t for f, t in now.items() if tail(f) in tails)
+        for n, line in enumerate(text.splitlines(), 1):
+            if JS_NEG.search(line) or line.lstrip().startswith(("//", "*", "it(", "test(", "describe(")):
+                continue
+            for m in STR_LIT.finditer(line):
+                pin = next(g for g in m.groups() if g is not None)
+                if len(pin) < MIN_CODE_PIN or pin in named:
+                    continue
+                f = next((f for f in gone if pin in old[f]), None)
+                if f:
+                    out.append(f'{path}:{n} looks for "{pin[:90]}", which this change took out of {f}')
+    return out
+
+
+def run_pins(root: Path, base: str) -> list[str]:
+    names = [n for n in git("diff", "--name-only", "--no-renames", "--diff-filter=MD", base, cwd=root).splitlines()
+             if not n.startswith(SRC_DIRS + ("docs/", "openspec/")) and not n.endswith(".md") and not TEST_NAME.search(n)]
+    tests = {p: t for p, t in test_files(root).items() if TEST_NAME.search(p)} if names else {}
+    tails = {x for t in tests.values() for x in FILE_NAME.findall(t)}
+    names = [n for n in names if tail(n) in tails]
+    if not names:
+        return []
+    old = {n: git("show", f"{base}:{n}", cwd=root) for n in names}
+    now = {f: (root / f).read_text(encoding="utf-8", errors="replace") for f in git("ls-files", cwd=root).splitlines()
+           if tail(f) in tails and (root / f).is_file()}
+    return pin_hits(old, now, tests)
+
+
 def main(argv=None) -> int:
     a = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     a.add_argument("--base", default="", help="compare from this commit (default: merge-base with origin/main)")
@@ -689,6 +737,12 @@ def main(argv=None) -> int:
         print("changed-words guard: no merge-base with origin/main; nothing to compare.")
         return 0
     hits, n = run(root, base)
+    pins = run_pins(root, base)
+    if pins:
+        print(f"changed-file check: {len(pins)} unit test line(s) look for text in a file that no longer has it:")
+        for h in pins:
+            print("  " + h)
+        print("Update the test in this change: name the file that has the text now.")
     rules = run_rules(root, base)
     if rules:
         print(f"changed-rule check: {len(rules)} old test(s) call code this change edits and are unchanged "
@@ -704,7 +758,7 @@ def main(argv=None) -> int:
             print("  " + h)
         print("Update this test in the same commit (or make it a negative check that the old text is gone).")
         return 1
-    if rules:
+    if rules or pins:
         return 1
     print(f"changed-words guard: no test expects removed app text ({n} app file(s) changed since {base[:12]}).")
     return 0
