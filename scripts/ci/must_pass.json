@@ -7,14 +7,13 @@
   "workout": {"android": ["w", "a", "b", "link", "longrest", "u709", "uf"],
               "iphone": ["ios-full-workout", "ios-rest-alert", "ios-r951"]},
   "saved_data": {"android": ["m", "ue", "ub", "ubk", "ud", "uh", "u942", "u632", "u704"], "iphone": ["ios-r942"]},
-  "money": {"android": ["u461"], "iphone": ["ios-r899-plus"]},
+  "money": {"android": ["u461"], "journeys": "whole", "iphone": ["ios-r899-plus"]},
   "member_and_desk": {"android": ["inv", "invf"], "journeys": "whole", "iphone": ["ios-gate-qr"]},
   "gym_privacy": {"ci_job": "database"},
   "app_updates": {"release_job": "update-proof"},
   "crashes": {"scan": ["crash", "anr", "app_error"]}
  },
  "_not_proven_yet": {
-  "XJ8": {"heading": "money", "kind": "journeys", "why": "The journey that proves the amount to pay (D11) has never been green. After its first green, money gets \"journeys\": \"whole\". Until then no test proves the amount."},
   "ios-update": {"heading": "app_updates", "kind": "iphone", "why": "The iPhone update trial (D14) has never been green. After its first green it joins \"iphone\" of app_updates and nightly.IOS_NIGHT. Until then the iPhone update is not proven."}
  }
 }

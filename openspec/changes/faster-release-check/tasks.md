@@ -36,7 +36,7 @@
 ## 4. Proof
 - [ ] 4.1 A practice release check on a night commit: the time from start to verdict, written in verify.md. More than 90
       minutes for the whole release = stop and report.
-- [ ] 4.2 The release playbook and docs/LANDING.md get the new rule; the old text goes out in the same push.
+- [x] 4.2 The release playbook and docs/LANDING.md get the new rule; the old text goes out in the same push.
 
 ## Builder notes for 2.2 to 2.10 (decided on 23 Dec 2026 after reading the code; nothing of this is built yet)
 

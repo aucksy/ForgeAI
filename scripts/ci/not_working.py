@@ -39,9 +39,7 @@ HEADINGS = {"sign_up": "signing up", "gym_join": "joining a gym", "workout": "do
             "saved_data": "saved data and backup", "money": "paying", "member_and_desk": "the member and the gym desk",
             "gym_privacy": "gym privacy", "app_updates": "updating the app", "crashes": "crashes"}
 # What no test has ever proven (must_pass.json "_not_proven_yet"): {name: (what he reads, the phone)}.
-UNPROVEN = {"XJ8": ("No test has proven yet that the phone shows the right amount to pay the gym.",
-                    "Android and iPhone, for a member who pays the gym"),
-            "ios-update": ("No test has proven yet that an update of the iPhone app keeps a member's workouts.",
+UNPROVEN = {"ios-update": ("No test has proven yet that an update of the iPhone app keeps a member's workouts.",
                            "the iPhone")}
 GO_LINE = re.compile(r'^\s*Go with known problems\s+v?(\S+)\s+\[(\w+)\]\s*:\s*["\u201c]([^"\u201c\u201d]*)["\u201d]'
                      r'\s*\(([^)]*)\)\s*\.?\s*$', re.M)
