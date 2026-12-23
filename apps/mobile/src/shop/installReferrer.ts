@@ -341,7 +341,8 @@ export async function keepGymCodeFromPlay(d: ReferrerDeps): Promise<string | 'la
     for (let asked = 0; ; asked += 1) {
       const got = await askPlay(d);
       // Read already on THIS install (or nobody can say when it began): nothing to do.
-      if (mark != null && referrerMarkValid(mark, installTime(got))) return null;
+      // Looked up again after each ask: she may have joined, left or erased meanwhile (closeReferrer).
+      if (referrerMarkValid(markTime(await d.getItem(REFERRER_DONE_KEY)), installTime(got))) return null;
       const step = referrerStep(got, now());
       // Logged (no member data: a kind, times and a yes/no), so a real Play install shows what Play gives.
       console.log(

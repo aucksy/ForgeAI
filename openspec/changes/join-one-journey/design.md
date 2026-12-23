@@ -15,7 +15,7 @@ The data file `docs/system-map/join-starts.json` holds these rows; the flow lint
 | S02 | Same, but the app is opened from the home screen, or later | Android | Play's answer | same | same (F483) | A1, A2 |
 | S03 | Same, through a phone maker's own scanner (Oppo) or an in-app browser | Android | Play's answer, when the page passed the code on | same | page side: F480, Websites chat | A2 + phone-in-computer-mode |
 | S04 | Same, with a second Google account or an old Play app | Android | often nothing | welcome, then Gym tab | no answer | A2 asks again; else S12 |
-| S05 | QR or poster, app installed | both | the link | welcome or /j/CODE | an account with a profile and no gym: after sign-in the Workout tab opened over the join, and the code was gone | `keepsLinkPage` in connectGym.ts: the page of the link stays, unless it is the gym she is in |
+| S05 | QR or poster, app installed | both | the link | welcome or /j/CODE | an account with a profile and no gym: after sign-in the Workout tab opened over the join, and the code was gone | `keepsLinkPage` in connectGym.ts: the page of the link stays when it took the waiting code (`notePageTook`), unless it is the gym she is in. After "Not your gym?" no code waits, so the Workout tab opens |
 | S06 | QR, app not installed, TestFlight or App Store install | iPhone | nothing (Apple passes nothing) | welcome -> sign in -> setup -> "Find your gym" | shown only for a NEW profile; lost when the app closes (F481) | A3 |
 | S07 | Same, the account has a profile with no gym | iPhone | nothing | app -> "Find your gym" | never shown (F481) | A3 |
 | S08 | Welcome back, saved gym, QR code known | both | the link | back mode of Join {gym} | none | regression |

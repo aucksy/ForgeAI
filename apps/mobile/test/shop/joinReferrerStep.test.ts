@@ -127,6 +127,13 @@ describe('F483 keepGymCodeFromPlay: only a real answer is marked as read', () =>
     const old = phone([failed('timeout'), answer()], { mark: INSTALL - 30 * D });
     expect(await m.keepGymCodeFromPlay(old.d)).toBe('RAMS01');
   });
+  it('she joined, left or erased while Play was asked: its late answer brings no gym', async () => {
+    const p = phone([failed('error'), answer()]);
+    // closeReferrer writes the mark during the first wait.
+    p.d.wait = async () => void p.store.set(m.REFERRER_DONE_KEY, String(NOW));
+    expect(await m.keepGymCodeFromPlay(p.d)).toBeNull();
+    expect(p.kept).toEqual([]);
+  });
   it('the old phone side (no new call): no answer there counts as "asked again"', async () => {
     const p = phone([failed('error')]);
     p.d.readAnswer = null;
@@ -244,10 +251,20 @@ describe('one opener: a Play code opens one time, never over a workout', () => {
   it('the 600 ms step and Play use the same opener: one screen', () => {
     // Whoever comes second finds no code: the opener TAKES the waiting code.
     expect(opener).toContain('const code = takePendingInvite();');
-    expect(layout.match(/takePendingInvite\(\)/g)?.length).toBe(1);
+    // The second place only turns a late Play code into the card on the Gym tab.
+    expect(layout.match(/takePendingInvite\(\)/g)?.length).toBe(2);
     expect(layout.match(/router\.push\(`\/j\/\$\{code\}`\)/g)?.length).toBe(1);
     expect(layout).toContain('const code = openWaitingInvite();');
-    expect(layout).toContain('setTimeout(openWaitingInvite, 1000);');
+    expect(layout).toContain('setTimeout(openPlayInvite, 1000);');
+    expect(layout).not.toContain('setTimeout(openWaitingInvite');
+  });
+  it('she said "Verify later" (a gym waits on the Gym tab): a late answer opens nothing', () => {
+    const keep = layout.slice(layout.indexOf('async function keepPlayCode('), layout.indexOf('async function qaPlayStandIn('));
+    expect(keep).toMatch(/case 'open':[\s\S]*?if \(await readPendingGym\(false\)\) return true;[\s\S]*?case 'switch':/);
+  });
+  it('a join that opened meanwhile: the late code is only the card', () => {
+    const late = layout.slice(layout.indexOf('function openPlayInvite('), layout.indexOf('async function keepPlayCode('));
+    expect(late).toMatch(/isJoinPage\(pathNow\)[\s\S]*?playCodeToGymTab\(code\)/);
   });
   it('no account and the old mark: nothing opens, no mark, asked again at the next start', () => {
     const toTab = layout.slice(layout.indexOf('async function playCodeToGymTab('), layout.indexOf('async function keepPlayCode('));

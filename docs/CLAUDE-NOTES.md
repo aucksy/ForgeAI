@@ -7,7 +7,27 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 19:09 IST (newest)
+## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 19:43 IST (newest)
+
+- His newest words (23 Dec 2026, 19:15 IST, chat a7b63c0c): the rest screen takes the top section of option B and the lower section of option A; "Once this is built and tested, let's start The Apple Watch app." Order: batch 1, F510, F378, Apple Watch app, batch 2.
+- Batch 1 (watch-and-phone-agree): both parts are joined in D:/Apps/ForgeAI/wt-watch-link (beaa44514, not pushed). Open: 1.4 (read run 51345858460, it must be green), 2.6 (helper a63f87c9e73437d77), then merge origin/main in (repaired push check 3e8f83639), push, one try-out 4.4, fresh review 4.8, land 4.6, phones 4.7, verify 4.9. Runs: 51345867298, 51346374987 (watch, still open at 19:33); 51346384754 (phone side) is green.
+- F510 (watch-first-sets): critic round 2 = 1 blocker, 5 fixes, 3 notes; helper a426f8b5f5438452c repairs the plan. Then gate.py, main, build.
+- F378 (f378-watch-rest-screen): critic round 2 answered in the plan (this commit). Left: promises check (helper a6435f8e607846dec), the design board (label "change f378-watch-rest-screen design, real pictures: run 51339177796"). Build after F510 is on main, then real pictures to the main manager.
+- Apple Watch probe: run 51351120994 (try/apple-watch-probe, started 19:34). Then probe.txt into apple-watch-foundation task 1.5 and "ended" in CLOUD-SLOTS.md.
+- Full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-watch.md. Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+
+## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 19:28 IST
+
+- F378 rest screen PICKED by Aakash (23 Dec 2026, 19:15 IST, his typed words, chat a7b63c0c): top part of option B (time, exercise name), lower part of option A. Steps come from the watch itself (main manager, 19:15). Plan: openspec/changes/f378-watch-rest-screen (critic round 2 and design board still open).
+- Order: batch 1 (watch-and-phone-agree), F510 (watch-first-sets), F378, then the Apple Watch app, then batch 2.
+- Batch 1: parts 1, 2 and 3.1 to 3.7 are built on lab branches; tests 4.1 and cloud checks 4.2 to 4.5 are being written; cloud runs 51345858460, 51345867298, 51346374987, 51346384754.
+- Full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-watch.md. Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+
+## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 19:09 IST
+- TOP-UP 23 Dec 2026, 19:14 IST. His order of work (ORDER.md, 19:05): most likely first, rare last, extreme data or security before all. For this lane: batch 1, then F510 (watch-first-sets), then F378 after his pick, then batch 2; the Apple Watch probe tonight.
+- Aakash has typed nothing in this chat. Two questions wait for him: the look A or B (my pick A); steps from the watch itself (my pick: live) or from the phone (stands still while the phone is in a pocket).
+- Batch 1: cloud runs 51345858460 (old fault), 51345867298 (fix), 51346374987 and 51346384754 (phone side): no result yet. Part 3 tasks 3.1 to 3.3 built (faf336b8e, local in wt-watch-link, not pushed). Helpers build 3.4 to 3.7 (wt-watch-link) and 4.2, 4.3, 4.5 (wt-watch-link2). Next: 4.1 by a fresh helper, join the two branches, 2.6, one try-out, review, land/.
+- F378 critic: 17 finds, my decisions in D:/Brain/Handoffs/2026-12-23-new-setup/f378-critic-round1.md. watch-first-sets critic: 16 finds, the planner repairs the plan. Apple probe: a timer pushes it at 19:29.
 - Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something. Full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-watch.md (laptop only).
 - F378 rest screen: real pictures (cloud run 51339177796) sent to Aakash in this chat at 18:51: today, A, B; my pick A. NO answer yet, no look is approved. The plan guard refuses app code for it until his pick; round 2 of the pictures was not made for that reason. Its plan is repaired (not on main); a critic checks it now.
 - Batch 1 watch-and-phone-agree (plan on main, 84f8b6688): part 1 built (1770325862 holds the old fault in a test, 032995a6e is the fix; branches lab/watch-old-fault and lab/watch-and-phone-agree). Part 2, the phone side, built (4e9235fb9, branch try/watch-link-phone). Cloud tests just started on all three (wear-build.yml; ci.yml on the last one): find them with gh run list --branch <name>. Part 3, the watch side (tasks 3.1 to 3.7, 4.1), is being built by a helper in wt-watch-link. Then: join the parts, tasks 2.6, 4.2, 4.3, 4.5, one try-out, a fresh review, land/, phone runs, verify. NOTHING of batch 1 is on main or proven yet.

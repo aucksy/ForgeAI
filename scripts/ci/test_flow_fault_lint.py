@@ -1,5 +1,7 @@
 """Tests for flow_fault_lint.py: each rule fails on the old flow that once turned a release run red (R-886, R-891),
 passes on its fix, and the repo's flows pass today."""
+import copy
+import json
 import sys
 import tempfile
 import unittest
@@ -378,6 +380,114 @@ class InUseLate(unittest.TestCase):
         twice = OLD_DENIED + _DENIED_TAIL.format(wait="")
         self.assertEqual(len(F.inuse_late(F.parse(twice, "old.yaml"), twice.splitlines(), "old.yaml",
                                           known={"old.yaml": 1})), 2)
+
+
+# R-1131: the lines that the old "proofs" of F481 (S06) and F483 (S02) rested on, as on main before the change.
+OLD_S06 = HEAD + '- launchApp:\n    clearState: true\n- openLink: "mettleup://find-gym?from=iphonecode"\n'
+OLD_S02 = HEAD + ('- clearState\n- openLink: "mettleup://qa-referrer?gym=${TCODE}&clickAgoH=${AGO}&installAgoH=0"\n'
+                  '- assertVisible: "Gym code .*"\n')
+_NEW_PHONE = "- launchApp:\n    clearState: true\n"
+_PLAY = '- openLink: "mettleup://qa-referrer?gym=ABC123&hold=1"\n'
+_GOOGLE = '- openLink: "mettleup://qa-google?answer=ok"\n'
+_ICON = "- stopApp\n- launchApp\n"
+
+
+class InsideStart(unittest.TestCase):
+    """R-1131 (F481, F483): a start of the join from outside the app was "proven" by a flow that starts inside it."""
+
+    def setUp(self):
+        self.rows = json.loads(F.STARTS.read_text(encoding="utf-8"))
+
+    def faults(self, row_id, qa=F.QA, **change):
+        rows = copy.deepcopy(self.rows)
+        row = next(r for r in rows if r["id"] == row_id)
+        for k, v in change.items():
+            if v is None and k == "waits":
+                row.pop(k, None)
+            else:
+                row[k] = v
+        return F.start_table_faults(rows, qa)
+
+    def test_the_real_table_passes(self):
+        self.assertEqual([r["id"] for r in self.rows], F.START_IDS)
+        self.assertEqual({r["id"] for r in self.rows if r["outside"]}, F.OUTSIDE_IDS)
+        self.assertEqual(F.start_file_faults(), [])
+
+    def test_the_old_proofs_of_s06_are_refused_by_name(self):
+        for flow in ("ios-gate-qr.yaml", "ios-r1060-door-light.yaml"):
+            found = self.faults("S06", proof=["apps/mobile/qa/" + flow])
+            self.assertEqual(len(found), 1, found)
+            self.assertIn("S06 QR, app not installed", found[0])
+            self.assertIn(f"{flow} starts inside the app, so it does not prove this start", found[0])
+            self.assertIn("find-gym?from=iphonecode", found[0])
+
+    def test_the_old_proof_of_s02_is_refused_by_name(self):
+        found = self.faults("S02", proof=["apps/mobile/qa/uat-rel-r966-referrer.yaml"])
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("uat-rel-r966-referrer.yaml starts inside the app, so it does not prove this start", found[0])
+
+    def test_the_old_words_themselves(self):
+        self.assertEqual(rules(OLD_S06), ["inside-start"])
+        self.assertIn("find-gym", F.outside_problem("S06", F.parse(OLD_S06)))
+        self.assertIsNotNone(F.outside_problem("S02", F.parse(OLD_S02)))
+        # Also from a new phone: the old S02 never closed the app after the link.
+        self.assertIn("icon", F.outside_problem("S02", F.parse(HEAD + _NEW_PHONE + _PLAY)))
+
+    def test_a_waiver_passes_the_flow_but_never_makes_it_a_proof(self):
+        ok = OLD_S06.replace("- openLink", "# inside-ok: only the look of this form\n- openLink")
+        self.assertEqual(rules(ok), [])
+        self.assertIsNotNone(F.outside_problem("S06", F.parse(ok)))
+        self.assertEqual(rules(OLD_S06.replace("- openLink", "# inside-ok: fine\n- openLink")), ["inside-start"])
+
+    def test_which_links_are_inside(self):
+        for link in ("mettleup://j/ABC123?from=door", "forgeai://j/ABC123?then=checkin&from=door",
+                     "mettleup://verify-gym?from=gym", "mettleup://c/ABC123?from=x", "mettleup://shop?from=x"):
+            self.assertEqual(rules(HEAD + f'- openLink: "{link}"\n'), ["inside-start"], link)
+            self.assertEqual(rules(HEAD + f'- openLink:\n    link: "{link}"\n'), ["inside-start"], link)
+        for link in ("mettleup://j/ABC123", "mettleup://find-gym", "forgeai://c/ABC123?go=1",
+                     "mettleup://qa-plan?find=off&from=x"):
+            self.assertEqual(rules(HEAD + f'- openLink: "{link}"\n'), [], link)
+
+    def test_an_inside_link_in_a_sub_flow_is_found(self):
+        with tempfile.TemporaryDirectory() as d:
+            qa = Path(d)
+            (qa / "sub.yaml").write_text(HEAD + '- openLink: "mettleup://find-gym?from=iphonecode"\n', encoding="utf-8")
+            (qa / "top.yaml").write_text(HEAD + _NEW_PHONE + "- runFlow: sub.yaml\n", encoding="utf-8")
+            self.assertIn("sub.yaml", F.outside_problem("S06", F.inline("top.yaml", qa)))
+
+    def test_s02_is_read_inside_one_new_phone_and_made_up_answers_do_not_count(self):
+        def ok(body):
+            return F.outside_problem("S02", F.parse(HEAD + body)) is None
+        self.assertTrue(ok(_NEW_PHONE + _PLAY + _ICON))
+        self.assertTrue(ok(_NEW_PHONE + _PLAY + _ICON + _GOOGLE))
+        self.assertTrue(ok(_NEW_PHONE + _PLAY + _ICON + _NEW_PHONE + _PLAY))
+        self.assertFalse(ok(_NEW_PHONE + _PLAY + _ICON + _PLAY))
+        self.assertFalse(ok(_NEW_PHONE + _PLAY + "- launchApp\n"))
+        self.assertFalse(ok(_NEW_PHONE + _PLAY + _NEW_PHONE + _ICON))
+        self.assertFalse(ok(_NEW_PHONE + _GOOGLE + _ICON))
+
+    def test_a_row_with_no_proof_fails(self):
+        found = self.faults("S05", proof=[])
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("S05 QR or poster, app installed: no proof", found[0])
+
+    def test_waits_passes_only_with_a_group_named(self):
+        for group in ("group B", "group C", "group D"):
+            self.assertEqual(self.faults("S05", proof=[], waits=group), [])
+        for group in ("", "later", "group", "group A", True):
+            self.assertEqual(len(self.faults("S05", proof=[], waits=group)), 1, group)
+        self.assertEqual(len(self.faults("S11", waits=None)), 1)
+        self.assertIn("remove 'waits'", self.faults("S05", waits="group B")[0])
+
+    def test_a_proof_that_does_not_exist_fails(self):
+        self.assertIn("does not exist", self.faults("S19", proof=["apps/mobile/qa/no-such-flow.yaml"])[0])
+
+    def test_a_row_cannot_go_away_or_turn_inside(self):
+        self.assertIn("S07 is in the table 0 times", F.start_table_faults([r for r in self.rows if r["id"] != "S07"])[0])
+        self.assertEqual(len(self.faults("S16", outside=False)), 1)
+
+    def test_a_store_row_needs_its_real_phone_line(self):
+        self.assertIn("real phone", self.faults("S01", realPhone=None)[0])
 
 
 class RepoPasses(unittest.TestCase):
