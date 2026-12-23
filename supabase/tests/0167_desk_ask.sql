@@ -49,7 +49,7 @@ declare
   fails text := ''; checks int := 0;
   r jsonb; x jsonb; e public.crm_records; e2 public.crm_records; gate jsonb; n int; v bigint; k text; bad text; kinds text[];
   m0 uuid; mb uuid; m3 uuid; m1 uuid; m2a uuid; m2b uuid; m9 uuid; m10 uuid; m12 uuid; m13 uuid; m14 uuid;
-  m17 uuid; m19 uuid; m20 uuid; m21 uuid; m22 uuid; m23 uuid; m24 uuid;
+  m17 uuid; m19 uuid; m20 uuid; m21 uuid; m22 uuid; m23 uuid; m24 uuid; m25 uuid;
 begin
   delete from public.phone_code_settings;
   insert into public.phone_code_settings(secret) values ('test-secret-r1082-0123456789abcdef0123456789ab');
@@ -373,6 +373,27 @@ begin
     end;
   end loop;
   checks := checks + 1; fails := fails || pg_temp.t167_is('30notekinds', bad, '');
+
+  -- 31. F482 (0175): her join alert went out an hour ago with "not on your member list". The desk adds the list record:
+  -- the record alone changes nothing. Then the first plan is sold: the bell line says the number is on the list, and
+  -- the alert is not sent again.
+  m25 := pg_temp.t167_member(g, 't167-k25', 'Rekha Pillai', '9001167025');
+  update public.gym_alerts set created_at = now() - interval '61 minutes', sent_at = now() - interval '1 hour', sent_how = 'instant'
+   where tag = 'joined:' || m25;
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (g, 'member', 't167-rekha', jsonb_build_object('fullName', 'Rekha Pillai', 'phone', '9001167025', 'createdAt', ms), 1);
+  checks := checks + 1; fails := fails || pg_temp.t167_is('31record', (select line from public.gym_alerts where tag = 'joined:' || m25),
+    'Rekha joined your gym in the MettleUp app. Their phone number is not on your member list.');
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (g, 'membership', 't167-rekha-m', jsonb_build_object('memberId', 't167-rekha', 'planName', 'Monthly',
+       'startsOn', to_char(d + 1, 'YYYY-MM-DD'), 'endsOn', to_char(d + 31, 'YYYY-MM-DD'), 'cancelled', false), 1);
+  checks := checks + 1; fails := fails || pg_temp.t167_is('31plan',
+    (select line || '|' || sent_how || '|' || (sent_at = now() - interval '1 hour')::text from public.gym_alerts where tag = 'joined:' || m25),
+    'Rekha joined your gym in the MettleUp app. Their phone number is on your member list.|instant|true');
+  -- 32. The owner's news about a number the desk changed (16-18) is another row: its words stay, and it stays in the summary.
+  checks := checks + 1; fails := fails || pg_temp.t167_is('32desknumber',
+    (select urgent::text || '|' || line from public.gym_alerts where gym_id = g and tag like 'desk_number:t167-asha:%'),
+    'false|Asha Rao''s number was changed after a request from the member app. They can now use the app as your member.');
 
   if fails = '' then raise exception 'RESULT PASS (% checks)', checks;
   else raise exception 'RESULT FAIL:%', fails; end if;
