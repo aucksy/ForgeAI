@@ -133,3 +133,70 @@ The alert SHALL name the person, say that they asked to be added, and say what t
 #### Scenario: still works: ask the desk sends one alert
 - **WHEN** the same person asks again within 24 hours
 - **THEN** one request and one alert exist, as now
+
+### Requirement: The desk hears at once that a person joined (F482)
+When a person joins the gym in the MettleUp app, in any way, the owner, the desk and the trainers SHALL get one alert within 120 seconds, also with the panel closed and also when the gym chose "Once a day" or "Once a week". The alert SHALL say if the person's phone number is on the member list.
+
+#### Scenario: verified from the Gym tab, on the list (owner's case F482)
+- **WHEN** a person joins, their number is on the member list, and the gym chose "Once a day"
+- **THEN** within 120 seconds each device with alerts on gets "{name} joined your gym in the MettleUp app. Their phone number is on your member list."
+
+#### Scenario: the number is not on the list
+- **WHEN** a person joins and their verified number is not on the member list
+- **THEN** the alert ends with "Their phone number is not on your member list."
+
+#### Scenario: no number, under 18, or a number that could not be linked
+- **WHEN** a person joins and the server cannot say if the number is theirs on the list
+- **THEN** the alert says "{name} joined your gym in the MettleUp app. See them in Members using the app."
+
+#### Scenario: the words wait for the number
+- **WHEN** the join is less than 60 seconds old
+- **THEN** no phone alert goes yet, and the next round sends it with the right words
+
+#### Scenario: the person asks the desk right after the join
+- **WHEN** the person taps "Ask the desk to add me" before the join alert went out
+- **THEN** only the desk request alert goes to the phones, and the bell shows both
+
+#### Scenario: many people join together
+- **WHEN** 4 or more joins of one gym are ready in one round
+- **THEN** each device gets one alert "{n} people joined your gym in the MettleUp app." and the bell shows a row for each person
+
+#### Scenario: three people join together
+- **WHEN** 3 joins are ready in one round
+- **THEN** each device gets 3 alerts, one for each person
+
+#### Scenario: the person left before the alert
+- **WHEN** the person leaves the gym or is reset before the alert went out
+- **THEN** no alert goes
+
+#### Scenario: the desk adds the person later
+- **WHEN** the desk adds a person whose alert said "not on your member list"
+- **THEN** the bell row says that the number is on the list, and no second alert goes
+
+#### Scenario: a tap on the alert
+- **WHEN** the desk taps the alert of one person, with the panel open or closed
+- **THEN** "Members using the app" opens at that person; an alert with a count opens the list
+
+#### Scenario: a gym with "Instantly"
+- **WHEN** the gym chose "Instantly"
+- **THEN** a join gives one alert, never two
+
+#### Scenario: every kind of alert keeps its agreed speed
+- **WHEN** a kind of alert has no agreed speed, or a speed that is not the agreed one
+- **THEN** the database test is red
+
+#### Scenario: still works: a reinstall makes no second alert
+- **WHEN** a signed-in member installs the app again and joins
+- **THEN** no new alert is made
+
+#### Scenario: still works: other alerts go at once
+- **WHEN** a complaint, a shop order, a friend or a test alert comes
+- **THEN** it goes in the next round, as now
+
+#### Scenario: still works: a request alert opens its request
+- **WHEN** the desk taps an alert about one request
+- **THEN** that request opens
+
+#### Scenario: still works: the alert choice saves
+- **WHEN** the owner changes "Once a day" to "Instantly" in Settings
+- **THEN** the choice saves and the new sentence shows a person who joins

@@ -260,9 +260,66 @@ The same migration as D4 replaces `member_ask_desk(text)`: copy it from 0167 and
 
 The tap on the push opens the panel, and the bell shows "See request", as now. The server sends English only, as now.
 
-`ORDER_ENDINGS` in alertInbox.ts gets two new rules: `/\s+You can add them or close the request\.$/` and `/\s+You can update the record or close the request\.$/`. The old rule stays for alerts already sent.
+`PERSON_AT_START.desk_ask` in alertInbox.ts becomes `/^(.+?) (?:says they are a member|asked your gym to add them as a member)/` (found 23 Dec: with the new words the bell could not find the person's name any more). `ORDER_ENDINGS` in alertInbox.ts gets two new rules: `/\s+You can add them or close the request\.$/` and `/\s+You can update the record or close the request\.$/`. The old rule stays for alerts already sent.
 
 Siblings that also say "Open Today" (online join, check-in number, "{n} new updates"): not changed. There the desk is told the place for several kinds, or the text belongs to other alerts. Follow-up, not this change.
+
+## D8. F482, desk side: the "someone joined" alert comes at once (supabase, apps/dashboard)
+
+Added 23 Dec 2026 (main manager; text and data from the Mobile chat). Same migration 0175. Applies to rows whose tag starts with `joined:` only. The other use of kind `member_joined` (tag `desk_number:`, 0167) keeps its words and its summary.
+
+**Today (read in code):** the row is made at the join, with urgent = false, so it waits for the summary (default 11:00 the next day).
+
+**1. The row.** `_alert_member_joined()` (copy of 0075): urgent = true. Everything else stays: kind, ref, tag, audience `all`, route `/members/app`, and the first words.
+
+**2. The words.** New pure `_alert_joined_line(p_name text, p_on boolean)`:
+
+| p_on | When | Line |
+|---|---|---|
+| true | the number is verified and `_r950_on_list(gym, number)` is true | {name} joined your gym in the MettleUp app. Their phone number is on your member list. |
+| false | a row in `member_pending_phones`, and `_r950_on_list` is false | {name} joined your gym in the MettleUp app. Their phone number is not on your member list. |
+| null | no number yet, under 18, or the number is on the list but could not be linked | {name} joined your gym in the MettleUp app. See them in Members using the app. |
+
+New `_alert_joined_words(p_member uuid)` works out p_on from the tables above and writes the line to the row with tag `joined:<p_member>` (only when the line is different). It never raises: `exception when others` is a warning, as in 0075. Two new triggers call it:
+- `gym_members_joined_words`, after update of `phone_checked_at`, `checkin_phone` on `gym_members`, when `new.left_at is null`;
+- `member_pending_phones_joined_words`, after insert, update or delete on `member_pending_phones` (delete uses `old.member_id`).
+So the row in the bell also becomes true later, when the desk adds the person. A later change of words sends no second alert, because `sent_at` stays.
+
+**3. The sending.** `hq_panel_push_instant(int)`: copy the version of 0098 and change only this, for rows with tag `joined:`:
+- a. In the row query: leave the row for the next round while `created_at > now() - interval '60 seconds'`. The Worker runs each minute, so the alert comes in 1 to 2 minutes with the right words.
+- b. Mark it `none` and send nothing when the app member has left or is gone (`not exists` in `gym_members` with the same gym, id and `left_at is null`).
+- c. Mark it `none` when this person's desk request already has its own alert: a `desk_ask` alert of this gym with `created_at >= ` the join row's, whose enquiry (`crm_records` kind `enquiry`, id = its `ref_id`) has `data->'deskAsk'->>'appMember'` = the join row's `ref_id`. The bell keeps both rows.
+- d. More than 3 such rows of one gym are ready in one round (after a to c, not handled): send ONE push to each browser that may see at least one of them: title as now, body `{n} people joined your gym in the MettleUp app.` with n = the number of rows, route `/members/app`, tag `mettleup-joined-` + the first row's alert id. Mark all of them `instant` (or `none` when no browser may see one). Keep their ids in an array, and skip them when the loop reaches them. The limit check (`cap`) is the same as for one row.
+- 3 or fewer: one push each, as now.
+The rule "older than 6 hours is late" stays. `hq_panel_digest_claim` does not change. Rows made before the migration keep urgent = false and go in their summary. No backfill.
+
+**4. A tap opens the person.** `public/sw.js` `pushNotice`: when the route is `/members/app`, the tag is `ONE_ALERT_TAG` and the body matches `/^(.{1,60}?) joined your gym in the MettleUp app/` with a name that does not start with "A " or "An ", the route is `/members/app/find/` + `encodeURIComponent(name)`. New `PERSON_ROUTE = /^\/members\/app\/find\/[A-Za-z0-9%._~!'()*-]{1,200}$/` is accepted next to `ROUTE` (the click reads the route again). In `NeedsYou.tsx` `ringAlerts`, one fresh `member_joined` alert uses `cardRoute(fresh[0], n.route)`. The bell card does this already.
+
+**5. Settings words** (`webPush.ts`, and the same facts nowhere else):
+
+| Key | Text |
+|---|---|
+| urgentOwner | These always come at once: complaints, new shop orders, a member waiting at the check-in poster, a person who joins your gym in the MettleUp app, a friend who wants to join, and a pause or renew request when the plan is about to end. |
+| urgentStaff | These always come at once: new shop orders, a member waiting at the check-in poster, a person who joins your gym in the MettleUp app, a friend who wants to join, a pause or renew request when the plan is about to end, and complaints sent to "Gym admin". |
+| rest | The rest (questions, messages, feedback, online payments, workout reports): |
+
+Words: member-words with a Gemini pass, 23 Dec 2026.
+
+**6. Who gets it.** Owner, desk and trainers (audience `all`), as today: the list "Members using the app" is open to all three.
+
+**7. Every alert kind has an agreed speed, and a test holds it.** New part "10. speeds" in `supabase/tests/0075_gym_alerts.sql`. "At once" = urgent true.
+
+| Kind | Agreed speed | Why |
+|---|---|---|
+| phone_link, shop_order, online_join, desk_ask, member_joined (tag `joined:`), friend_referred, page_question, pin_reset, fee_due | at once | a person waits, or a job for today |
+| member_complaint (new, and a reply in one; 0096 line 186) | at once | the owner must know |
+| plan_request | at once when the plan ends in 3 days or less, else the summary | R-509 |
+| trainer_question, member_question, member_feedback, paid_online, report_sent, member_joined (tag `desk_number:`), ai_credits_low, ai_members_limit | summary | his rule: questions and feedback come as a batch |
+| test_alert | at once, to one device | 0095 |
+
+The test reads the kinds from the check constraint of `gym_alerts` and fails when a kind has no row in its list. It reads the urgent value of each `_alert(` call from `pg_proc.prosrc` (newest functions) and compares. A call whose value is an expression counts as `depends`.
+
+**Limits.** A person who installs again and is signed out, and who proves the number later than 60 seconds after the join, can still cause one more alert; the bell line then goes (0151). An open panel tab rings at once with the first words, and the phone alert with the same tag replaces it.
 
 ## Impact map
 
@@ -286,6 +343,10 @@ Siblings that also say "Open Today" (online join, check-in number, "{n} new upda
 | WelcomeScreen back mode | verify later, pick your gym | still works: Verify later keeps the saved profile | qa/uat-rel-night-d-comeback.yaml (verify later), test/onboarding/r1061BackNoCode.test.ts (pick your gym) |
 | JoinQuiet | join form on the welcome | still works: other ways on the join form | qa/invite-a to invite-e (join form on the welcome) |
 | RequestLander | See request in the bell, push alert | still works: See request for a join | e2e/r1124-see-request.spec.mjs (bell, push alert) |
+| hq_panel_push_instant | complaint, shop order, friend and test alerts | still works: other alerts go at once | supabase/tests/0076_panel_web_push.sql, 0095_test_alert.sql, 0098_alerts_done_and_read.sql (complaint, shop order, friend, test alerts) |
+| gym_members and member_pending_phones triggers | reinstall joins up, desk adds the member | still works: a reinstall makes no second alert | supabase/tests/0151_reinstall_joins_up.sql, 0167_desk_ask.sql (reinstall, desk adds) |
+| sw.js pushNotice | request alerts, test alert | still works: a request alert opens its request | test/crm/webPush.test.ts (request alerts, test alert) |
+| webPush.ts words | Settings, Alerts | still works: the alert choice saves | e2e/alerts-uat.spec.mjs (Settings, Alerts) |
 | DeskAskCard | add as member, update number, close request | still works: desk buttons by hand | e2e/r1082-desk-ask.spec.mjs (add, update number, close) |
 | NeedsYou lines | shop orders, questions, messages | still works: other lines open their page | test/crm/needsYou.test.ts (shop orders, questions, messages) |
 
@@ -293,6 +354,7 @@ Siblings that also say "Open Today" (online join, check-in number, "{n} new upda
 
 | Who | Sees | Can do |
 |---|---|---|
+| Owner, desk, trainer when a person joins in the app | one alert in 1 to 2 minutes that says if the number is on the list; more than 3 in one minute: one alert with the count | tap: the person in Members |
 | Member, request waits, answer fails | the true reason | Refresh or Try again |
 | Member, join removed | "no longer joined" card | Join again, Skip for now |
 | Member, verified later | Workout tab with the card | See your membership |
@@ -306,6 +368,7 @@ Siblings that also say "Open Today" (online join, check-in number, "{n} new upda
 
 | Action | Who must know | Their screen | How told | Target |
 |---|---|---|---|---|
+| Person joins the gym in the app (any way) | owner, desk, trainers | bell row, "Members using the app" | alert on the phone, also with the panel closed and also with "Once a day" | 120 s; 10 s in an open panel |
 | Desk adds the member | member | Workout tab, verified card | app in front, Refresh, or the note | 10 s |
 | Owner resets a person | that phone | "no longer joined" card, or the join screen | next read | 10 s after the next open |
 | Member joins again and asks | desk | new row and alert | bell and push (now) | 60 s |
