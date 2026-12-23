@@ -260,6 +260,7 @@ for (const size of ['phone', 'computer']) {
       await pop.getByTestId('start-as-new-member-confirm').tap();
       await see(pop.getByText(`${KAVITA} does not use one of your test numbers, so they may be a real member. We did not delete anything. To test as a new member, join with one of your own test numbers.`, { exact: true }));
       await expect(pop.getByTestId('start-as-new-member-confirm')).toBeDisabled();
+      await expect(pop).not.toContainText('You cannot undo this'); // nothing goes, so nothing says what goes
       await expect(pop.getByTestId('remove-test-member-sure')).toHaveCount(0);
       expect(state.calls).toEqual([{ fn: 'fresh', sure: 'not sent' }]);
       await fits('in the refusal');

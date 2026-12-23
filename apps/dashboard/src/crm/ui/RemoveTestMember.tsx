@@ -367,12 +367,17 @@ export function RemoveTestMemberButton({
               {whoLine}
             </p>
           )}
-          <p style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
-            {F.body1(name)}
-          </p>
-          <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
-            <strong style={{ color: color.ink }}>{W.body2a}</strong> {F.body2b}
-          </p>
+          {/* F476, picture review point 7: after "We did not delete anything" the pop-up no longer says what it deletes. */}
+          {!refused && (
+            <>
+              <p style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+                {F.body1(name)}
+              </p>
+              <p style={{ margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
+                <strong style={{ color: color.ink }}>{W.body2a}</strong> {F.body2b}
+              </p>
+            </>
+          )}
         </Sheet>
       )}
     </div>

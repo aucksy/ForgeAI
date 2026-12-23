@@ -122,7 +122,11 @@
   ],
   "neighbour_screens": [
     "Enquiries (admin panel)",
-    "Settings, Alerts (admin panel)"
+    "Settings, Alerts (admin panel)",
+    "Add member form (admin panel)",
+    "Join request form (admin panel)",
+    "Check-in number (admin panel)",
+    "Test buttons (test gym only)"
   ],
   "gates": {
     "G0_family": {
@@ -147,7 +151,93 @@
     },
     "G5_review": {
       "done": true,
-      "evidence": "code review by a fresh helper and picture review by fresh-eyes-screens, 23 Dec 2026; answers in openspec/changes/join-answer-fixes/review.md"
+      "evidence": "code review by a fresh helper and picture review by fresh-eyes-screens, 23 Dec 2026; answers in openspec/changes/join-answer-fixes/review.md",
+      "feel_findings": [
+        {
+          "screen": "Test buttons (test gym only)",
+          "what": "1, 2, 23: the two red test buttons look the same and stand outside the card",
+          "status": "backlog",
+          "backlog_row": "F520"
+        },
+        {
+          "screen": "Today (admin panel)",
+          "what": "3: a request that a colleague finished says \"could not find\"",
+          "status": "fixed",
+          "fix": "b7ae2c4ba: \"This request is already finished.\" with a true next step"
+        },
+        {
+          "screen": "Add member form (admin panel)",
+          "what": "4, 12, 14: the phone form does not name the person, asks for the known number, and says \"Step 1 of 4\" under 5 steps",
+          "status": "backlog",
+          "backlog_row": "F520"
+        },
+        {
+          "screen": "Check-in number (admin panel)",
+          "what": "5, 19: the line \"at the desk with you\" is above the edge of the screen",
+          "status": "backlog",
+          "backlog_row": "F520"
+        },
+        {
+          "screen": "Today (admin panel)",
+          "what": "6: \"Update number on this record\" is the orange button",
+          "status": "not_a_problem",
+          "why": "this row has the look of R-1082, which this change does not touch; the tap now opens the right request, which is what the owner asked"
+        },
+        {
+          "screen": "Members (admin panel)",
+          "what": "7: the refused pop-up still says what it deletes",
+          "status": "fixed",
+          "fix": "the pop-up now shows only the refusal; the browser test looks for it"
+        },
+        {
+          "screen": "Today (admin panel)",
+          "what": "8, 9: the badge and the counts show other numbers than the list",
+          "status": "not_a_problem",
+          "why": "the badge is the number of the bell (one count everywhere, R-1007); the pretend server of the test gave 1 alert for 3 requests, the real server writes one alert for each request (0167)"
+        },
+        {
+          "screen": "Today (admin panel)",
+          "what": "10, 11, 20, 21: names, waiting time and repeats of the lines",
+          "status": "not_a_problem",
+          "why": "this row has the look of R-1082, which this change does not touch; the tap now opens the right request, which is what the owner asked"
+        },
+        {
+          "screen": "Join request form (admin panel)",
+          "what": "13: the join form does not say the price that was asked",
+          "status": "backlog",
+          "backlog_row": "F520"
+        },
+        {
+          "screen": "Members (admin panel)",
+          "what": "15, 16: the result shows in the pop-up and in a line after \"Done\"",
+          "status": "not_a_problem",
+          "why": "the approved plan (F476) keeps the line, so the owner can still read the next step when the pop-up is closed"
+        },
+        {
+          "screen": "Members (admin panel)",
+          "what": "17, 18: the REMOVE pop-up says things two times and names \"Archive member\"",
+          "status": "not_a_problem",
+          "why": "it is a last warning before a delete for good in the test gym; the words come from the approved plan"
+        },
+        {
+          "screen": "Today (admin panel)",
+          "what": "22: the square frame of the lit row",
+          "status": "not_a_problem",
+          "why": "this row has the look of R-1082, which this change does not touch; the tap now opens the right request, which is what the owner asked"
+        },
+        {
+          "screen": "Members (admin panel)",
+          "what": "24: the button that is off is hard to read in dark",
+          "status": "not_a_problem",
+          "why": "it is the standard look of a button that is off, in the whole panel"
+        },
+        {
+          "screen": "Bell (admin panel)",
+          "what": "25: the X of the bell card, and news cut at the end",
+          "status": "not_a_problem",
+          "why": "the bell card has the look of R-1124; the full news opens with a tap"
+        }
+      ]
     },
     "G6_proven": {
       "done": false,
