@@ -35,6 +35,7 @@ class ForgeListenerService : WearableListenerService() {
     if (event.path == WatchSync.PATH_OPEN) {
       // R-269: only MettleUp on the phone sends this: the phone app is there.
       WatchState.markPhoneAppSeen(applicationContext)
+      WatchState.clearPhoneAppDeclared(applicationContext)
       WorkoutStarted.onRequest(applicationContext, event.data)
     }
   }

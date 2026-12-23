@@ -3,6 +3,7 @@ package com.forgeai.wear
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.ContentObserver
@@ -768,6 +769,9 @@ class MainActivity : ComponentActivity() {
    * R-636, test builds of the watch's system ONLY ([SelfDim.testOs], the same guard as [SelfDim.QA_IDLE_KEY]):
    * the cloud watch check pushes a live workout update with `am start --es qaWorkout '<json>'`, as the phone's
    * DataLayer item would (the emulator has no paired phone). Ignored on a member's watch. Returns true if used.
+   * R-1160 / R-1161: workoutStart, openOnWatch and ringThroughDnd as in the phone's item; "eOn" = a set with boxes and the
+   * effort question; "qaDone" = Done is tapped 500 ms after the item; "delayMs" (0 to 10000) = the item comes that much
+   * later, also when this screen is gone by then.
    */
   private fun qaWorkout(intent: Intent): Boolean {
     if (!SelfDim.testOs(Build.TYPE)) return false
@@ -776,22 +780,36 @@ class MainActivity : ComponentActivity() {
     return try {
       val j = org.json.JSONObject(raw)
       qaPushAt = SystemClock.uptimeMillis()
-      WatchState.onWorkout(
-        this,
-        j.optBoolean("active", true),
-        j.optString("title", ""),
-        j.optLong("seq", 0L),
-        j.optString("text", ""),
-        j.optString("done", ""),
-        NextSet(j.optString("set", ""), j.optString("last", ""), j.optString("goal", "")),
-        j.optString("accent", ""),
-        j.optBoolean("saved", false),
-        j.optBoolean("logFlow", false),
-        null,
-        // R-730: the lock item, as the phone sends it (WearWire.lockedItem).
-        locked = j.optBoolean("locked", false),
-      )
-      AmbientDiag.note(this, "qa-workout", "seq ${j.optLong("seq", 0L)}")
+      val main = Handler(Looper.getMainLooper())
+      val push: (Context) -> Unit = { ctx ->
+        WatchState.onWorkout(
+          ctx,
+          j.optBoolean("active", true),
+          j.optString("title", ""),
+          j.optLong("seq", 0L),
+          j.optString("text", ""),
+          j.optString("done", ""),
+          NextSet(j.optString("set", ""), j.optString("last", ""), j.optString("goal", "")),
+          j.optString("accent", ""),
+          j.optBoolean("saved", false),
+          j.optBoolean("logFlow", false),
+          if (j.optBoolean("eOn", false)) {
+            SetEntry(wOn = true, rOn = true, w = 60.0, r = 8, unit = "kg", step = 2.5, warm = false, rpe = true, rest = 60)
+          } else {
+            null
+          },
+          // R-730: the lock item, as the phone sends it (WearWire.lockedItem).
+          locked = j.optBoolean("locked", false),
+          workoutStart = j.optLong("workoutStart", 0L),
+          openOnWatch = if (j.has("openOnWatch")) j.optBoolean("openOnWatch") else null,
+          ringThroughDnd = if (j.has("ringThroughDnd")) j.optBoolean("ringThroughDnd") else null,
+        )
+        AmbientDiag.note(ctx, "qa-workout", "seq ${j.optLong("seq", 0L)}")
+        if (j.optBoolean("qaDone", false)) main.postDelayed({ sender.doneTapped() }, 500L)
+      }
+      val delay = j.optLong("delayMs", 0L).coerceIn(0L, 10_000L)
+      val app = applicationContext
+      if (delay > 0L) main.postDelayed({ push(app) }, delay) else push(this)
       true
     } catch (e: Exception) {
       Log.w("ForgeWear", "qa workout not read", e)
@@ -1003,17 +1021,26 @@ class MainActivity : ComponentActivity() {
   /**
    * R-269: does the connected phone have MettleUp? Its app declares the capability
    * [PhoneApp.CAPABILITY]; a phone that already sent a workout counts as having it (older phone apps
-   * declare nothing). A failed lookup changes nothing.
+   * declare nothing). R-1161: but not when a check saw the capability after the phone's last new item: then the app was
+   * removed. Two empty answers in a row are needed. A failed lookup changes nothing.
    */
   private fun checkPhoneApp() {
     try {
       Wearable.getCapabilityClient(this).getCapability(PhoneApp.CAPABILITY, CapabilityClient.FILTER_REACHABLE)
         .addOnSuccessListener { info ->
           val has = info.nodes.isNotEmpty()
-          if (has) WatchState.markPhoneAppSeen(this)
+          if (has) {
+            WatchState.markPhoneAppSeen(this)
+            WatchState.markPhoneAppDeclared(this)
+          }
           emptyAppChecks = if (has) 0 else emptyAppChecks + 1
           val missing = emptyAppChecks >= 2 &&
-            PhoneApp.missing(connected = true, hasCapability = has, seenBefore = WatchState.phoneAppSeen(this))
+            PhoneApp.missing(
+              connected = true,
+              hasCapability = has,
+              seenBefore = WatchState.phoneAppSeen(this),
+              declared = WatchState.phoneAppDeclared(this),
+            )
           if (!missing) phoneAppRequest = PhoneApp.Request.IDLE
           phoneAppMissing = missing
         }

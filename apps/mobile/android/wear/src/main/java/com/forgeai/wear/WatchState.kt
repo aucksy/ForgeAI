@@ -503,6 +503,23 @@ object WatchState {
     if (!p.getBoolean("phoneAppSeen", false)) p.edit().putBoolean("phoneAppSeen", true).apply()
   }
 
+  /**
+   * R-1161: did a check see the phone app's capability after the phone's last new item? Then an empty answer means that
+   * the app was removed ([PhoneApp.missing]). A new item or a start message clears it: the app is there, so an empty
+   * answer after it is wrong, until a check sees the capability again.
+   */
+  fun phoneAppDeclared(ctx: Context): Boolean = prefs(ctx).getBoolean("phoneAppDeclared", false)
+
+  fun markPhoneAppDeclared(ctx: Context) {
+    val p = prefs(ctx)
+    if (!p.getBoolean("phoneAppDeclared", false)) p.edit().putBoolean("phoneAppDeclared", true).apply()
+  }
+
+  fun clearPhoneAppDeclared(ctx: Context) {
+    val p = prefs(ctx)
+    if (p.contains("phoneAppDeclared")) p.edit().remove("phoneAppDeclared").apply()
+  }
+
   /** A saved rest this far past its end reads as none. */
   private const val STALE_MS = 60_000L
 

@@ -23,6 +23,8 @@ object WatchSync {
       val m = DataMapItem.fromDataItem(item).dataMap
       // R-269: an item from MettleUp on the phone: the app is there (older phone apps declare no capability).
       WatchState.markPhoneAppSeen(ctx)
+      // R-1161: only a NEW item proves that it is there now: a removed phone app may leave its stored items behind.
+      if (fresh) WatchState.clearPhoneAppDeclared(ctx)
       val seq = m.getLong("seq", 0L)
       if (path == PATH_REST) {
         rest(ctx, m, seq, fresh)
