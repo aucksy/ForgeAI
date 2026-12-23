@@ -90,3 +90,10 @@ Tool: impact_scan.py on the 14 app and check files that differ from `lab/watch-f
 - "New exercise" is also the name of a form on the phone (make an exercise of your own). The two never stand on one screen: no change.
 - "Next exercise" stands in no text of the watch any more; the words are left in comments, in What's new and in the phone's superset code.
 - The watch's AndroidManifest.xml was in no row of the system map. It asks for the steps permission now, so it goes into F-watch-124.
+
+## Real pictures of the built app (tasks 3.4 and 3.5), 24 Dec 2026, 00:52 IST
+
+Run 51413564713 (e49f22e4c), 7 round watch sizes, all picture checks green. Three sheets for the main manager: D:/Brain/Handoffs/2026-12-23-new-setup/pictures-rest-screen.
+- Read by eye: normal, dim, "Check strap", no steps permission (heart rate in the middle), long name, "10:00" with 28,640 steps, "End rest", all sets done, "Saved", no line yet, the steps question on 3 sizes, "New exercise" on 4 pictures.
+- The gap between the clock and the exercise name, measured in the picture on the 456 px design: 22.0 (456 px), 21.5 (466 px), 21.9 (396 px, 198 dp), 22.8 (480 px). Option B, which he picked for the top part: 22. Option A: 17.
+- Dim screen: the same brightness as the picked picture, also the light heart mark.
