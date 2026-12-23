@@ -12,7 +12,7 @@
  *                the message, the big "Open WhatsApp again", "Start again".
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, AppState, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
@@ -20,57 +20,8 @@ import { showWaNumber, type CheckStart } from '@/shop/findGym';
 import { color, space, type } from '@/theme/tokens';
 
 import { useGymFirst } from '../gymFirstApi';
-import { CHECK_MS, NOT_AWAY, OPENING_MS, WA_CHECK_WORDS, awayAfter, waCheckPhase, type Away, type WaCheckPhase } from '../waCheckPhase';
+import { CHECK_MS, OPENING_MS, WA_CHECK_WORDS, type WaCheckPhase } from '../waCheckPhase';
 import { cardShown, checkView, dropTrack, subscribe, trackFor } from '../waCheckTrack';
-
-/**
- * The phase of the check while `active` (a check is waiting for the message): notes when the app goes to the
- * background and comes back, and moves from 'checking' to 'slow' on time. `problem`: a line from the server is on
- * screen. A new check (active off and on) starts at 'send' again. `openedAt` (R-1081 F422): when the app last opened
- * WhatsApp; 'opening' until the app leaves, or 'send' 4 seconds later if it is still in front.
- */
-export function useWaCheckPhase(active: boolean, problem: boolean, openedAt: number | null = null): WaCheckPhase {
-  const [away, setAway] = useState<Away>(NOT_AWAY);
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    if (!active) {
-      setAway(NOT_AWAY);
-      return;
-    }
-    const sub = AppState.addEventListener('change', (st) => {
-      const at = Date.now();
-      setNow(at);
-      setAway((s) => awayAfter(s, st, at));
-    });
-    // WhatsApp may already have covered the app before this listener started (it opens on the same tap): count that
-    // as leaving too, or the return would be missed and the screen would keep its "send" look.
-    if (AppState.currentState === 'background' || AppState.currentState === 'inactive') setAway((s) => awayAfter(s, AppState.currentState, Date.now()));
-    return () => sub.remove();
-  }, [active]);
-
-  // While checking, wake once when the 20 seconds are up.
-  const backAt = active ? away.backAt : null;
-  useEffect(() => {
-    if (backAt === null) return;
-    const left = backAt + CHECK_MS - Date.now();
-    if (left <= 0) return;
-    const timer = setTimeout(() => setNow(Date.now()), left + 50);
-    return () => clearTimeout(timer);
-  }, [backAt]);
-
-  // R-1081 F422: while "Opening WhatsApp…", wake once when the 4 seconds are up (still in front: the send look).
-  const opened = active ? openedAt : null;
-  useEffect(() => {
-    if (opened === null) return;
-    const left = opened + OPENING_MS - Date.now();
-    if (left <= 0) return;
-    const timer = setTimeout(() => setNow(Date.now()), left + 50);
-    return () => clearTimeout(timer);
-  }, [opened]);
-
-  return waCheckPhase(backAt, Math.max(now, Date.now()), problem, opened, active && away.away && away.backAt === null);
-}
 
 /**
  * verify-tap-answers (design D2): the phase of the running check, and `here` = the page with the button stays, because

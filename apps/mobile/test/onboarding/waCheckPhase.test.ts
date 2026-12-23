@@ -148,7 +148,7 @@ describe('the family: all 3 phone screens draw the shared waiting view', () => {
   it.each(screens)('%s uses WaCheckWaiting and the return tracker', (p) => {
     const src = read(p);
     expect(src).toContain('<WaCheckWaiting');
-    expect(src).toMatch(/useWaCheck(Phase)?\(/);
+    expect(src).toContain('useWaCheck(');
   });
 
   it.each(screens)('%s no longer draws its own "Send the message" title or Open WhatsApp button', (p) => {
@@ -164,7 +164,9 @@ describe('the family: all 3 phone screens draw the shared waiting view', () => {
     expect(view).toContain('ActivityIndicator');
     expect(view).toContain('accessibilityLiveRegion="polite"');
     expect(view).toContain('testID="wa-check-checking"');
-    expect(view).toContain('awayAfter(');
+    // The return from WhatsApp is noted outside React, once for all pages; the shared view reads that record.
+    expect(read('onboarding/waCheckTrack.ts')).toContain('awayAfter(t.away, state, now)');
+    expect(view).toContain('useSyncExternalStore(subscribe, read, read)');
     // A way out stays while checking (G2: someone who came back without sending).
     const at = view.indexOf("phase === 'checking' ?");
     const checking = view.slice(at, view.indexOf(') : (', at));

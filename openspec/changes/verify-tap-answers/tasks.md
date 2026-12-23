@@ -5,7 +5,7 @@ Read design.md first. `gymFirstApi.ts` gets only the reader of 1.3 and the test 
 ## 1. Code, apps/mobile (critic review done, review.md; start only when group 2 is committed)
 
 - [x] 1.1 Test first: `test/onboarding/verifyTapAnswers.test.ts`. (a) It lists every file under `src/` that IMPORTS `startCheck`, `startVerify`, `startJoinVerify` or `startBackFind` (by the import line, so an alias or `onPress={startVerify}` cannot hide; without `findGymApi.ts` and `gymFirstApi.ts`). Each page file must import `VerifyTapButton` AND (`useWaCheck` or `useVerifyHere`); InviteScreen and WelcomeScreen draw `JoinQuiet` and must import `useVerifyHere`. (b) `waCheckTrack`: two readers of one id always agree; inactive then active; background; a new id starts new; the start value 'background'. (c) `here` for each case x front / inactive / background / after 4 s. (d) `joinAsksWhatsApp`: kept proof, other number, other gym, old proof. (e) the scroll effect of WelcomeScreen depends on the two verify branches, not on the held join. Show (a) and (e) red on today's code.
-- [ ] 1.2 `src/onboarding/waCheckTrack.ts` (new), `src/onboarding/components/WaCheckWaiting.tsx`: design D2. Proof: test `verifyTapPages.test.ts` (one record for each id) and `waCheckPhase.test.ts`.
+- [x] 1.2 `src/onboarding/waCheckTrack.ts` (new), `src/onboarding/components/WaCheckWaiting.tsx`: design D2. Proof: test `verifyTapPages.test.ts` (one record for each id) and `waCheckPhase.test.ts`.
 - [x] 1.3 `src/onboarding/components/VerifyTapButton.tsx` (new), `joinAsksWhatsApp` in `gymFirstApi.ts`: design D1.
 - [x] 1.4 `src/onboarding/components/JoinQuiet.tsx`: the shared button, prop `here`, busy first, the places of the errors (D1, D4).
 - [x] 1.5 `src/onboarding/components/WelcomeScreen.tsx`: shown step, `here`, the scroll effect (D2, D3). Proof: test `verifyTapPages.test.ts` case (e) and the pictures of `qa/uat-verify-tap-answers.yaml`.
@@ -57,8 +57,8 @@ Pages, one line each (what is done, what is left):
 - PhoneBackup (1.7, its part): done. `accountBusy` is the account's own work: the usual label with the spinner. New: the tap
   also stops when the page closed while the 18+ tick was read. `verifyTapPages.test.ts` is green (41): all seven pages follow.
 - After each page also run `python scripts/ci/busy_reset_ratchet.py` (seconds): it found the spinner of "Switch to {gym}" left on.
-- Left, in this order: the clean-up (`useWaCheckPhase`,
-  repair b, the rest of 1.8, JUDGE=1, 2.7). One pattern on every page: `const wait = busy || here;`, on the number box
+- Left, in this order: repair b, the rest of 1.8 (the clean-up is done:
+  `useWaCheckPhase` is gone), JUDGE=1, 2.7). One pattern on every page: `const wait = busy || here;`, on the number box
   `editable={!wait}` and `if (wait) return;` first in its `onChangeText`, `opensWhatsApp={opens || here}`; a page with a check
   of its own also `formShown` and the card with `&& !here` (`formOrCard` in `verifyTapPages.test.ts` proves both).
 - The laptop's files have Windows line ends and the cloud's do not: a test that cuts source text at a line end can pass here and
@@ -79,9 +79,8 @@ Where the build differs from the plan, and why:
   because the made-up check of a test build has the same id each time.
 - `gone` also turns true when the waiting card was shown (`cardShown`). Without it, "Open WhatsApp" on the card after 4 s would
   bring the join page back for 4 s (spec: the card shows and stays).
-- `useWaCheckPhase` stays until its last caller has moved; then delete it with `NOT_AWAY`, `awayAfter`, `AppState` and
-  `waCheckPhase` in the imports of `WaCheckWaiting.tsx` (`waCheckPhase.test.ts` looks for `awayAfter(` there: point it at
-  `waCheckTrack.ts`).
+- `useWaCheckPhase` is gone. `waCheckPhase.test.ts` looks for the return tracker in `waCheckTrack.ts` now, and that the shared
+  view reads it.
 
 Decisions for the pages:
 - **Every page, the number.** The form now stays during the wait, and Find my gym, WelcomePhone and PhoneBackup read the number
