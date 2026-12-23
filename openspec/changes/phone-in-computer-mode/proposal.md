@@ -16,8 +16,10 @@ it when its browser asks for the computer version of a page ("Desktop site" in C
 |---|---|---|
 | Android member, browser in computer mode | The computer page with a QR and two stores | The page with one button, "Join in the app". It opens the Google Play app with the gym kept |
 | Android member, the scanner app shows the page itself | One button that can end on an error page | The same button. It opens the MettleUp app or the Google Play app. The page stays |
-| Google Play does not open | A small link after 2 seconds | The link, plus what to do by hand, plus the gym code |
-| Old phone that Google Play refuses | Nothing | "ask your gym's front desk to add you" |
+| On that page, Google Play does not open | A small link after 2 seconds | The link, plus what to do by hand, plus the gym code |
+| On that page, the member comes back because Google Play refused the old phone | Nothing | "ask your gym's front desk to add you" |
+| Gym code steps on that page | Wrong: they name a "Join" button that the app does not have | The real steps: "Gym", "Type a gym code", "Next" |
+| Android phone in normal mode | Straight to Google Play, no page | The same. This help shows only on phones in computer mode or in a scanner's own view |
 | iPhone or iPad in computer mode | "iPhone app coming soon" (wrong now) | The same TestFlight page as every iPhone |
 | A real computer | The QR page | The same |
 
@@ -41,12 +43,16 @@ My recommendation: build it now, alone, and put it live first.
   app only after a tap. So it gets the back-up page with one button.
 - Owner, 5 Dec 2026: the gym code is off this page: "I still don't understand the purpose of the gym code. On this screen at
   least." It shows only behind "Gym not showing in the app?" (his yes, 5 Dec, about 13:30 IST). Kept. New: that same help
-  opens by itself when the button did not work, or when the member comes back to the page.
+  opens by itself only when the button did not work. After a return to the page it stays closed, as he decided.
 - Owner, 17 Dec 2026: iPhones go to the TestFlight public link until the App Store. Now also in computer mode.
 - One language at a time, English or Hinglish (5 Dec 2026).
 
 ## Root cause
 
+Two things went wrong on his phone: (1) our computer page came up; (2) a tap on Google Play opened the store inside the browser.
+(1) is explained below. (2) is not explained yet: real Chrome normally gives that tap to the Google Play app, so the phone was in
+computer mode in a way that stops it, or in a scanner's own view. Task 1.4 runs TODAY'S page first on a cloud phone, in both, and
+writes what really happens here before the build is landed: WHAT TODAY'S PAGE DOES: (fill in, run id).
 What he saw: a new Android member got our computer page from the gym QR and could not install from there.
 Stage that should have caught it: the plan, user states (stage 2). docs/designs/R-1013.md (12 Dec) listed "Computer | any |
 page with QR + stores | unchanged" and no row for a phone that says it is a computer. onboarding-signup-fixes/design.md
@@ -70,6 +76,8 @@ switched on by the real menu, not a typed name.
 ## Out of scope
 
 - F483 (the QR journey is lost when the app is opened from the home screen) and F481, F482: Mobile Apps.
+- `get-app.html:7` and the member app's invite text still say that the iPhone app comes later. Told to the main manager.
+- Instagram, Facebook and the Google app keep today's button. No fault is known there.
 - The check-in page's words for iPhone ("Android phones for now"): Mobile Apps has the web words. Told to the main manager.
 - Android browsers in normal mode: they already go straight to Google Play. No change.
 
@@ -84,6 +92,6 @@ Lane: Full
 Chat: a0ba3353-c77b-4dc1-82e6-4af4abebe935
 Source: his test
 Owner yes: "This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md." (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)
-No new design: the page with one button exists since 5 Dec 2026; two help lines are added and an existing help block opens by itself
+No new design: the page with one button exists since 5 Dec 2026; two help lines are added, one line is corrected, and an existing help block opens by itself after a failed tap
 Preview: no: web pages of the panel Worker, no change in the Android app
-Critic review: not done yet
+Critic review: 23 Dec 2026, goldfish-critic, 3 serious, 11 A, 4 B, all answered in review.md and in this plan
