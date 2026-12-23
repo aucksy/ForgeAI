@@ -1,0 +1,367 @@
+# R-1131 (join-one-journey, design A5; F483, F358): the starts of a join on a NEW Android phone, each from outside the
+# app. Run by part u1131 (run-device-qa.sh) with the run's shop gym (TCODE / TGYM). Pictures rel-r1131-*.png.
+# The cloud phone has no Play install, so mettleup://qa-referrer?...&hold=1 stands in for Play (test builds only,
+# installReferrer.ts): it is saved on the phone and does nothing in that run. The app is then closed and opened from
+# its icon, with no link, and that start reads it as Play's answer.
+#  1. S01, S02 (his case F483): Play fails 2 times, then gives the gym. The sign-in screen shows at once, the gym's name
+#     comes in, and after the sign-in "Join <gym>" opens.
+#  2. Play fails at every ask of the first start (fails=4 = its 4 asks): the plain welcome. The next start gets the gym.
+#  3. NEGATIVE (F358): the gym link was tapped 500 hours before the install: the plain welcome stays.
+#  4. S23: "Erase and start fresh" on the sign-in screen: the gym of the QR is still there, and "Join <gym>" opens.
+#  5. S05: the gym's link opens the closed app on the welcome, then a sign-in to an account that has a profile and no
+#     gym (profile=nogym): "Join <gym>" shows and stays for 5 seconds; the Workout tab does not open over it.
+#  6. S17: the join of the welcome is closed while WhatsApp is open, and opened from the icon: the waiting card again.
+#     PS = this try's own made-up number (run-device-qa.sh); nothing is ever sent to it.
+# The Google answer is made up too (mettleup://qa-google, said on screen). It lives in memory only, so its link comes
+# after the start; it opens no page. The real Play answer is on READY-FOR-MY-YES.md (a real phone).
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# ================================================================ 1. S01, S02: Play is slow, opened from the icon
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the first screen of a new phone opens at its top
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+- stopApp
+# The gym link was tapped 1 hour before the install; the first 2 asks get no answer.
+- openLink: "mettleup://qa-referrer?gym=${TCODE}&clickAgoH=1&installAgoH=0&answer=unavailable&fails=2&hold=1"
+# in-view: the title at the top of the sign-in screen as the app opens
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+# hold=1 only saves the answer: this start asks nothing, so no gym shows.
+- assertNotVisible: "^Sign in to join .*"
+- stopApp
+- launchApp
+# in-view: the sign-in button sits at the bottom of the first screen, also while Play is asked (nothing waits for Play)
+- extendedWaitUntil:
+    visible:
+      id: "sign-first-google"
+    timeout: 60000
+# in-view: the title at the top of the sign-in screen; the gym's name comes in when Play has answered
+- extendedWaitUntil:
+    visible: "^Sign in to join ${TGYM}$"
+    timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Gym code ${TCODE}$"
+- takeScreenshot: rel-r1131-1-icon-start-gym-known
+# The made-up Google answer: a new account.
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma"
+- runFlow: sub-agree.yaml
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-google"
+- tapOn:
+    id: "sign-first-google"
+# in-view: the join screen opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Verify your gym membership to unlock MettleUp Plus$"
+- takeScreenshot: rel-r1131-2-icon-start-join
+# ================================================================ 2. Play fails at the whole first start
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the first screen of a new phone opens at its top
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+- stopApp
+# Play gives an error to the first 4 asks, which are all the asks of one start.
+- openLink: "mettleup://qa-referrer?gym=${TCODE}&clickAgoH=1&installAgoH=0&answer=error&fails=4&hold=1"
+# in-view: the title at the top of the sign-in screen as the app opens
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+# hold=1 only saves the answer: this start asks nothing, so no gym shows.
+- assertNotVisible: "^Sign in to join .*"
+- stopApp
+- launchApp
+# in-view: the title at the top of the sign-in screen
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: "^Finding your gym.*"
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 5000
+# in-view: the title at the top of the sign-in screen, not moved
+- assertVisible: "^Get stronger every week$"
+- assertNotVisible: "^Sign in to join .*"
+- assertNotVisible: "^Gym code .*"
+- takeScreenshot: rel-r1131-3-play-failed-plain
+# The next start asks Play again: nothing was marked as read.
+- stopApp
+- launchApp
+# in-view: the title at the top of the sign-in screen; the gym's name comes in when Play has answered
+- extendedWaitUntil:
+    visible: "^Sign in to join ${TGYM}$"
+    timeout: 60000
+- takeScreenshot: rel-r1131-4-second-start-gym-known
+# ================================================================ 3. NEGATIVE: an old tap
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the first screen of a new phone opens at its top
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+- stopApp
+# The gym link was tapped about 3 weeks before the install.
+- openLink: "mettleup://qa-referrer?gym=${TCODE}&clickAgoH=500&installAgoH=0&hold=1"
+# in-view: the title at the top of the sign-in screen as the app opens
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+# hold=1 only saves the answer: this start asks nothing, so no gym shows.
+- assertNotVisible: "^Sign in to join .*"
+- stopApp
+- launchApp
+# in-view: the title at the top of the sign-in screen
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: "^Finding your gym.*"
+    timeout: 15000
+- waitForAnimationToEnd:
+    timeout: 5000
+# in-view: the title at the top of the sign-in screen, not moved
+- assertVisible: "^Get stronger every week$"
+- assertNotVisible: "^Sign in to join .*"
+- assertNotVisible: "^Gym code .*"
+- assertNotVisible:
+    id: "join-quiet"
+- takeScreenshot: rel-r1131-5-old-tap-plain
+# ================================================================ 4. S23: "Erase and start fresh" on the sign-in screen
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the first screen of a new phone opens at its top
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+- stopApp
+# The gym link was tapped 1 hour before the install; Play answers at once.
+- openLink: "mettleup://qa-referrer?gym=${TCODE}&clickAgoH=1&installAgoH=0&hold=1"
+# in-view: the title at the top of the sign-in screen as the app opens
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+- waitForAnimationToEnd:
+    timeout: 3000
+# hold=1 only saves the answer: this start asks nothing, so no gym shows.
+- assertNotVisible: "^Sign in to join .*"
+- stopApp
+- launchApp
+# in-view: the title at the top of the sign-in screen; the gym's name comes in when Play has answered
+- extendedWaitUntil:
+    visible: "^Sign in to join ${TGYM}$"
+    timeout: 60000
+# The made-up refusal: this phone has the workouts of another account.
+- openLink: "mettleup://qa-google?answer=phone&end=4321"
+- runFlow: sub-agree.yaml
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-google"
+- tapOn:
+    id: "sign-first-google"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-erase"
+- takeScreenshot: rel-r1131-6-erase-offered
+# in-view: the look right above the picture just brought this link into view
+- tapOn:
+    id: "sign-first-erase"
+# in-view: Android's own question, in front of the page
+- extendedWaitUntil:
+    visible: "(?i)^Erase and start fresh$"
+    timeout: 15000
+# in-view: the button of Android's own question, in front of the page
+- tapOn: "(?i)^Erase and start fresh$"
+# in-view: the title at the top of the sign-in screen, behind Android's question
+- extendedWaitUntil:
+    visible: "^Sign in to join ${TGYM}$"
+    timeout: 60000
+# The erase is done when the refusal is gone (read only now, with Android's question closed).
+- extendedWaitUntil:
+    notVisible:
+      id: "sign-first-refused"
+    timeout: 60000
+# in-view: the title at the top of the sign-in screen: the gym is still there after the erase
+- extendedWaitUntil:
+    visible: "^Sign in to join ${TGYM}$"
+    timeout: 30000
+- takeScreenshot: rel-r1131-7-after-erase-gym-kept
+# Now a new account.
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma"
+- runFlow: sub-agree.yaml
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-google"
+- tapOn:
+    id: "sign-first-google"
+# in-view: the join screen opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Verify your gym membership to unlock MettleUp Plus$"
+- takeScreenshot: rel-r1131-8-after-erase-join
+# ================================================================ 5. S05: the link, then an account with a profile and no gym
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the first screen of a new phone opens at its top
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+- stopApp
+# The gym's QR opens the closed app.
+- openLink: "mettleup://j/${TCODE}"
+# in-view: the title at the top of the sign-in screen; the gym's name comes in when Play has answered
+- extendedWaitUntil:
+    visible: "^Sign in to join ${TGYM}$"
+    timeout: 60000
+# The made-up answer: this account has a profile and no gym, so the app opens by itself.
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
+- runFlow: sub-agree.yaml
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-google"
+- tapOn:
+    id: "sign-first-google"
+# in-view: the join screen opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Verify your gym membership to unlock MettleUp Plus$"
+# It stays: 5 seconds later the join is still on screen (the app decides 0.6 seconds after it opens).
+- extendedWaitUntil:
+    visible: "^__never__$"
+    timeout: 5000
+    optional: true
+# in-view: the join screen, not moved since it opened at its top
+- assertVisible:
+    id: "join-quiet"
+- assertNotVisible: "Start empty workout|Train by body part|Up next: .*"
+- assertNotVisible: "Kilograms or pounds\\?"
+- takeScreenshot: rel-r1131-9-link-join-stays
+# ================================================================ 6. S17: closed on the welcome while WhatsApp is open
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the first screen of a new phone opens at its top
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+- stopApp
+# The gym's QR opens the closed app.
+- openLink: "mettleup://j/${TCODE}"
+# in-view: the title at the top of the sign-in screen; the gym's name comes in when Play has answered
+- extendedWaitUntil:
+    visible: "^Sign in to join ${TGYM}$"
+    timeout: 60000
+# The made-up Google answer: a new account.
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma"
+- runFlow: sub-agree.yaml
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-google"
+- tapOn:
+    id: "sign-first-google"
+# in-view: the join screen opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Verify your gym membership to unlock MettleUp Plus$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-phone"
+- tapOn:
+    id: "join-quiet-phone"
+- eraseText: 15
+- inputText: "${PS}"
+- hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- tapOn:
+    id: "join-quiet-go"
+# The server answered with a code: the join screen gave way to the waiting card (or to what opened over the app).
+- extendedWaitUntil:
+    notVisible:
+      id: "join-quiet"
+    timeout: 30000
+- pressKey: Home
+- launchApp:
+    stopApp: false
+# in-view: the waiting card is the first thing on the page, in whichever of its looks it is now
+- extendedWaitUntil:
+    visible: "^Verifying your number…$|^We have not got your message yet$|^Send the message in WhatsApp$"
+    timeout: 30000
+- takeScreenshot: rel-r1131-10-welcome-waiting-card
+- pressKey: Home
+- stopApp
+- launchApp
+# in-view: the waiting card sits right under the join's title at the top of the welcome
+- extendedWaitUntil:
+    visible: "^Send the message in WhatsApp$"
+    timeout: 60000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "wa-check-waiting-open"
+- assertNotVisible:
+    id: "join-quiet"
+- assertNotVisible:
+    id: "sign-first-google"
+- takeScreenshot: rel-r1131-11-welcome-waiting-card-again

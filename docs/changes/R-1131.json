@@ -21,9 +21,17 @@
   "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
   "dark": false,
   "file_boundary": [
+    ".github/workflows/ios.yml",
+    ".github/workflows/qa-device.yml",
     "apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/ForgePhoneModule.kt",
     "apps/mobile/modules/forge-phone/android/src/main/java/com/forgeai/phone/InstallReferrer.kt",
     "apps/mobile/modules/forge-phone/android/src/test/java/com/forgeai/phone/InstallReferrerTest.kt",
+    "apps/mobile/qa/ios-gate-qr.yaml",
+    "apps/mobile/qa/ios-join-start-signin.yaml",
+    "apps/mobile/qa/ios-r1060-door-light.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    "apps/mobile/qa/uat-join-start-killed.yaml",
+    "apps/mobile/qa/uat-join-start-play.yaml",
     "apps/mobile/src/app/_layout.tsx",
     "apps/mobile/src/app/find-gym.tsx",
     "apps/mobile/src/backup/backupCoverage.ts",
@@ -62,7 +70,12 @@
     "docs/changes/R-1131.json",
     "openspec/changes/apple-watch-foundation/proposal.md",
     "openspec/changes/join-one-journey/tasks.md",
-    "openspec/changes/watch-and-phone-agree/proposal.md"
+    "openspec/changes/watch-and-phone-agree/proposal.md",
+    "scripts/ci/flows_to_check.py",
+    "scripts/ci/qa_shards.py",
+    "scripts/ci/test_r874_test_guards.py",
+    "scripts/ci/test_tryout_ios.py",
+    "scripts/ci/whole-run-allowlist.json"
   ],
   "screens": [
     "Welcome",

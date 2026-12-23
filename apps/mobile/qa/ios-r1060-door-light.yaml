@@ -149,6 +149,7 @@ appId: com.mettleup.app
     visible: "^Join your gym$"
     timeout: 20000
 # 4. Find my gym for an iPhone that lost its gym code.
+# inside-ok: only the look of this form; the start itself is walked by ios-join-start-signin.yaml
 - openLink: "mettleup://find-gym?from=iphonecode"
 - tapOn:
     text: "^Open$"
@@ -169,7 +170,13 @@ appId: com.mettleup.app
 - takeScreenshot: ios-60-light-find-lost-code
 - tapOn:
     id: "find-gym-skip"
-# in-view: the door's title at the top of the Gym tab, where Skip lands
+# R-1131 (design A3; his decision of 19 Dec 2026): Skip on this page opens the Workout tab, not the Gym tab.
+- scrollUntilVisible:
+    element: "Start empty workout|Train by body part|Up next: .*"
+    timeout: 15000
+    optional: true
+# in-view: the Workout tab, brought to its start by the look right above
 - extendedWaitUntil:
-    visible: "^Join your gym$"
-    timeout: 20000
+    visible: "Start empty workout|Train by body part|Up next: .*"
+    timeout: 30000
+- assertNotVisible: "^Join your gym$"

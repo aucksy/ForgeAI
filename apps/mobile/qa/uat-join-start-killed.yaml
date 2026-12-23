@@ -1,0 +1,105 @@
+# R-1131 (join-one-journey, design A4; S16): the phone closes the set-up app while WhatsApp is open, and the join comes
+# back. Run by part u1131 (run-device-qa.sh) with the run's shop gym (TCODE / TGYM). Pictures rel-r1131k-*.png.
+#  1. A set-up app with no gym (the made-up Google answer profile=nogym: a saved profile, no setup questions).
+#  2. The gym's link opens "Join <gym>"; the number, "Join and verify with WhatsApp": the waiting card.
+#  3. The app is closed and opened from its icon, with no link: the waiting card is there again, not an empty form, and
+#     not the Workout tab.
+# The live server gives the code of the message, as in uat-1a-signup.yaml; nothing is ever sent to the number. PK = this
+# try's own made-up number (run-device-qa.sh): the server takes one number only a few times a day.
+# The cloud phone has no WhatsApp, so a browser, a picker or nothing opens over the app: Home, then the app, as
+# uat-1a-signup.yaml does. The made-up sign-in stores no account, so the new start shows the once-only sign-in ask
+# first ("Not now"); a real member has an account and never meets it.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    text: "Wait"
+    optional: true
+# in-view: the first screen of a new phone opens at its top
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 60000
+# ================================================================ 1. a set-up app with no gym
+# The made-up answer: this account has a profile and no gym.
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
+- runFlow: sub-agree.yaml
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "sign-first-google"
+- tapOn:
+    id: "sign-first-google"
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+# ================================================================ 2. the join, up to the waiting card
+- openLink: "mettleup://j/${TCODE}"
+# in-view: the join screen opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 60000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Priya Sharma$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-phone"
+- tapOn:
+    id: "join-quiet-phone"
+- eraseText: 15
+- inputText: "${PK}"
+- hideKeyboard
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- tapOn:
+    id: "join-quiet-go"
+# The server answered with a code: the join screen gave way to the waiting card (or to what opened over the app).
+- extendedWaitUntil:
+    notVisible:
+      id: "join-quiet"
+    timeout: 30000
+- pressKey: Home
+- launchApp:
+    stopApp: false
+# in-view: the waiting card is the first thing on the page, in whichever of its looks it is now
+- extendedWaitUntil:
+    visible: "^Verifying your number…$|^We have not got your message yet$|^Send the message in WhatsApp$"
+    timeout: 30000
+- takeScreenshot: rel-r1131k-1-waiting-card
+# ================================================================ 3. closed, then opened from the icon
+- pressKey: Home
+- stopApp
+- launchApp
+# in-view: the once-only sign-in ask, or the waiting card at the top of its page
+- extendedWaitUntil:
+    visible: "^Not now$|^Send the message in WhatsApp$"
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: "upgrade-sign-in"
+    commands:
+      # in-view: the ask's "Not now" shows without scrolling (uat-1a-signup.yaml)
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+# in-view: the waiting card is the first thing on the join page that opened by itself
+- extendedWaitUntil:
+    visible: "^Send the message in WhatsApp$"
+    timeout: 45000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "wa-check-waiting-open"
+# NEGATIVE: not the form again.
+- assertNotVisible:
+    id: "join-quiet"
+- takeScreenshot: rel-r1131k-2-waiting-card-again
