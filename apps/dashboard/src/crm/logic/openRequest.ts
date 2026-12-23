@@ -15,6 +15,7 @@ import type { Enquiry } from '../types';
 import { MATCH_MS } from './alertHandled';
 import { alertPerson, cardRoute, type InboxAlert } from './alertInbox';
 import type { GymAlert, GymAlertKind } from './gymAlerts';
+import type { NeedsKind } from './needsYou';
 import { canApprove, joinPayFor, openJoinPays } from './joinPay';
 import { waitingDeskAsks } from './deskAsk';
 import { waitingOnlineJoins } from './selfJoin';
@@ -52,8 +53,8 @@ export interface RequestFacts {
 }
 
 export type FoundRequest =
-  /** It waits: the row to land on (its id), and whether it is a "Joined online" row. */
-  | { state: 'open'; rowId: string; join: boolean }
+  /** It waits: the row to land on (its id), and whether it is a "Joined online" row or a "Members not on your list" one. */
+  | { state: 'open'; rowId: string; join: boolean; desk?: true }
   /** Someone finished it, or it is gone. `how`: as History says it (alertInbox.ts historyLine). */
   | { state: 'done'; alert: GymAlert; how: string | null; by: string | null }
   /** The alert still waits and requests of its kind wait too, but which one is not sure: their section, no ring. */
@@ -118,11 +119,43 @@ export function findRequest(id: string, f: RequestFacts): FoundRequest {
     if (e && e.status !== 'open') return finished(e.status === 'joined' ? 'joined' : 'not_interested');
     // A desk request from someone who also sent "Become a member" waits in "Joined online" (the join request wins).
     if (e && waitingOnlineJoins([e]).length > 0) return { state: 'open', rowId: e.id, join: true };
-    if (e && waitingDeskAsks([e]).length > 0) return { state: 'open', rowId: e.id, join: false };
+    if (e && waitingDeskAsks([e]).length > 0) return { state: 'open', rowId: e.id, join: false, desk: true };
     waits = (alert.kind === 'desk_ask' ? waitingDeskAsks(list) : waitingOnlineJoins(list)).length;
   }
   if (past.done === true) return finished(null);
   return waits > 0 ? { state: 'list', anchor: SECTION[alert.kind]! } : { state: 'none' };
+}
+
+/** F478: one row that a line of "Needs you" names: its kind and its id (logic/needsYou.ts NeedsLine `one`). */
+export interface RequestRow {
+  kind: NeedsKind;
+  id: string;
+}
+
+/**
+ * The request a line of "Needs you" names, as the panel knows it now; 'none' when it no longer waits. The line has the
+ * row's own id, so no alert is needed and nobody else is ever opened. PURE.
+ */
+export function findRow(row: RequestRow, f: Pick<RequestFacts, 'enquiries' | 'links' | 'plans'>): FoundRequest {
+  if (row.kind === 'phone-link' || row.kind === 'plan-request') {
+    const r = ((row.kind === 'phone-link' ? f.links : f.plans) ?? []).find((x) => x.id === row.id);
+    return r?.status === 'pending' ? { state: 'open', rowId: r.id, join: false } : { state: 'none' };
+  }
+  if (row.kind !== 'online-join' && row.kind !== 'desk-ask') return { state: 'none' };
+  const mine = (f.enquiries ?? []).filter((e) => e.id === row.id);
+  // The join request wins, as in findRequest.
+  if (waitingOnlineJoins(mine).length > 0) return { state: 'open', rowId: row.id, join: true };
+  if (waitingDeskAsks(mine).length > 0) return { state: 'open', rowId: row.id, join: false, desk: true };
+  return { state: 'none' };
+}
+
+/**
+ * F478: what opening a desk request ("Ask the desk to add me") may do by itself. Clean (no old record, nobody on the
+ * list with the same name, and internet): the Add member form. Else only the row, which says what the desk must decide
+ * first. `showAdd` and the names are the row's own (logic/deskAsk.ts deskAskRow). PURE.
+ */
+export function deskOpenStep(x: { showAdd: boolean; sameName: boolean; offline: boolean }): 'add' | 'row' {
+  return x.showAdd && !x.sameName && !x.offline ? 'add' : 'row';
 }
 
 /**
