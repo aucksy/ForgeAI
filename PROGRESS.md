@@ -14,6 +14,10 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
 - R-1082/R-1099 1b desk-adds-missing-member (openspec/changes/desk-adds-missing-member, F445, task 7.12): after a
   verify the app opens on the Workout tab with "Your {gym} membership is verified." (Android and iPhone).
   What's new draft (member-words): 'After you verify your gym membership, the app now opens on the Workout tab, ready for your workout.'
+- R-1160/R-1161/R-1162 watch-and-phone-agree (openspec/changes/watch-and-phone-agree; Android phone app and Wear OS watch):
+  "Your watch and your phone now agree. Done on the watch always saves the set you finished. The
+  watch stays quiet at the start of a workout when you turn off 'Open MettleUp on my watch'."
+  (The release task runs these words through the member-words skill before a member reads them.)
 
 ### F438 part A (pick-exercises-by-body-part), on preview/pick-exercises-by-body-part, NOT on main yet
 - F438 A MEMBER APP: the Workout tab asks "Which body parts do you want to train?" (6 picture tiles in the gym's colour,
