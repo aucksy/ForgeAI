@@ -34,7 +34,7 @@ import { savedPaymentWords } from '../../src/crm/logic/payments';
 import { weekNumbers, weekSummaryText } from '../../src/crm/logic/weekSummary';
 import { buildMessage, messageKindsFor, receiptMessage } from '../../src/crm/logic/whatsapp';
 import type { Member, Membership, MemberView, Payment, Visit } from '../../src/crm/types';
-import { makeGym, makeMember, makeMembership, makePayment, makeVisit } from './fixtures';
+import { makeMember, makeMembership, makePayment, makeVisit } from './fixtures';
 
 const TODAY = '2026-12-23';
 
@@ -60,7 +60,7 @@ const viewOf = (ms: Membership[], payments: Payment[] = [], over: Partial<Member
   buildMemberView(makeMember({ id: 'm1', fullName: 'Dev Rao', ...over }), ms, payments, visits, TODAY);
 
 const snap = (members: Member[], memberships: Membership[], payments: Payment[] = [], visits: Visit[] = []): CrmSnapshot => ({
-  ...emptySnapshot(makeGym()),
+  ...emptySnapshot(0),
   members,
   memberships,
   payments,

@@ -147,7 +147,7 @@ describe('the ask tools', () => {
     const dev = cardOf(answerAsk('who_owes', { member: 'Dev' }, b));
     expect(dev.number).toBe('₹1,000');
     expect(dev.rows.map((r) => [r.label, r.detail?.vars?.amount])).toEqual([['Monthly', '₹1,000'], ['Booked, not started', '₹1,500']]);
-    expect(dev.followUps[0].request).toBe('Dev Patel paid 1000');
+    expect(dev.followUps[0]).toMatchObject({ request: 'Dev Patel paid 1000' });
   });
 
   it('R-1186: one member with booked money: "Owes" is what is due now, and the booked money has its own row', () => {
@@ -156,7 +156,7 @@ describe('the ask tools', () => {
     const arjun = cardOf(answerAsk('member_lookup', { member: 'Arjun' }, b));
     expect(row(arjun, 'owes')?.detail?.vars).toEqual({ amount: '₹0' });
     expect(row(arjun, 'booked')).toMatchObject({ label: 'Booked, not started', detail: { vars: { amount: '₹1,500' } } });
-    expect(arjun.followUps.map((f) => f.request)).toContain('Arjun Nair paid 1500'); // a member may pay early
+    expect(arjun.followUps).toContainEqual(expect.objectContaining({ request: 'Arjun Nair paid 1500' })); // a member may pay early
     // The desk reads "Owes" only when something is due now.
     expect(row(cardOf(answerAsk('member_lookup', { member: 'Arjun' }, { ...b, seeTotals: false })), 'owes')).toBeUndefined();
     expect(row(cardOf(answerAsk('member_lookup', { member: 'Pooja' }, b)), 'booked')).toBeUndefined();
