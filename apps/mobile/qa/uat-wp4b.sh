@@ -298,11 +298,11 @@ part_uk() {
 }
 
 uat_wp4b() {
-  if qa_runs ub; then part_ub; fi
-  if qa_runs uf; then part_uf; fi
-  if qa_runs ua; then part_ua; fi
-  if qa_runs uv; then part_uv; fi
-  if qa_runs ug; then part_ug; fi
-  if qa_runs uk; then part_uk; fi
+  if qa_runs ub; then oldpart_begin ub; part_ub; oldpart_end ub; fi
+  if qa_runs uf; then oldpart_begin uf; part_uf; oldpart_end uf; fi
+  if qa_runs ua; then oldpart_begin ua; part_ua; oldpart_end ua; fi
+  if qa_runs uv; then oldpart_begin uv; part_uv; oldpart_end uv; fi
+  if qa_runs ug; then oldpart_begin ug; part_ug; oldpart_end ug; fi
+  if qa_runs uk; then oldpart_begin uk; part_uk; oldpart_end uk; fi
   adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
 }

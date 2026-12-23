@@ -1,6 +1,8 @@
 {
   "_about": "R-932 (owner, 6 Dec 2026: fix this for good without compromising on accuracy of releases). Android phone-test flows (apps/mobile/qa/*.yaml) that must NOT run in the whole phone run, one reason each. scripts/ci/whole_run_flows.py (ci.yml) fails on a flow in neither the whole run nor this list, on an entry the whole run runs after all, and on an entry whose flow is gone.",
   "flows": {
+    "update-proof-read.yaml": "Release run only (release-apk.yml, job update-proof, R-1099 D12): reads the saved workout back on the published app after the in-place update; the script scripts/ci/update_proof.py runs it.",
+    "update-proof-save.yaml": "Release run only (release-apk.yml, job update-proof, R-1099 D12): saves a workout in the previous published release on a phone with no internet; the script scripts/ci/update_proof.py runs it.",
     "feel-start.yaml": "Feel picture pass (part feel, only=feel, R-654): opens a workout for the feel reviewers' pictures and never fails the run (part_feel returns 0), so it proves nothing in a release run.",
     "ios-first-screens.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml and the iPhone release gate); it drives the iPhone build and cannot run on the Android emulator.",
     "ios-full-workout.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml and the iPhone release gate); it drives the iPhone build and cannot run on the Android emulator.",

@@ -94,7 +94,7 @@
    ],
    "sha": "c3644b50fd9c3b5cd22ab0354fa73c04fb2c4510",
    "why": "uat-rel-r637-card-row: UNKNOWN: wanted text '${FIND}': not on the saved screen (no after-failure look); the screen shows '240 kg lifted \u00b7 1 set', 'Leg Extension', 'Quads', 'Previous: 17 Dec', 'Rest'",
-   "green_nights": 3,
+   "green_nights": 4,
    "red_nights": 0,
    "lane_red": {
     "owner": 0,
@@ -1074,6 +1074,17 @@
    "sha": "e08306df52156e2dccff0664624eeec099de81b1",
    "green_after": true,
    "why": "FLAKY ios-full-workout (group workout)"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r782-d-join.yaml",
+   "part": "u782",
+   "date": "2026-12-23",
+   "run": 51207575959,
+   "red_run": 51207575959,
+   "sha": "d9167486ab5baece4fdf406b9db0aa2a1056e651",
+   "green_after": true,
+   "why": "uat-rel-r782-d-join: WRONG TEST: text '^Join and verify with WhatsApp$' was found after scrolling (the after-failure look): the flow did not scroll to it"
   }
  ],
  "nights": [
@@ -1104,7 +1115,8 @@
   50694557458,
   50950348325,
   50950368162,
-  51010032162
+  51010032162,
+  51207575959
  ],
  "read": {
   "iphone": [
