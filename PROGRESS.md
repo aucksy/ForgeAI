@@ -23,8 +23,8 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   Before the release: the panel deploy with the new privacy words (task 3.8 sets its date), the "Health apps" form in Play
   (task 2.6). In the release: delete the `unreleased` line of the help article watch-rest-steps.
   What's new draft (in whatsNew.ts as the draft entry 0.87.0, hidden until app.json has that version): "On your watch, the
-  rest screen shows your heart rate and the steps of your day." and "Watch: Open MettleUp on your watch, tap Allow to see
-  steps. To end a rest, tap the bottom line."
+  rest screen shows your heart rate and the steps of your day." and "Watch: To see your steps, tap Allow when your watch
+  asks. To end a rest, tap the bottom line."
 - R-1164 watch-first-sets (openspec/changes/watch-first-sets; Android phone app and Wear OS watch):
   "You can now log a new exercise from your watch. Set the weight and reps with the crown, then tap Done. It also works
   when MettleUp is closed on your phone."

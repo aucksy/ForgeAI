@@ -212,7 +212,7 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStabi
       // R-1173 (F378): the rest screen. Android only: there is no Apple Watch app. The watch leaves out "On your watch, ".
       { text: 'On your watch, the rest screen shows your heart rate and the steps of your day.', androidOnly: true },
       // R-1173 (F378): the one-time question and the way to end a rest without Skip. The watch leaves out "Watch: ".
-      { text: 'Watch: Open MettleUp on your watch, tap Allow to see steps. To end a rest, tap the bottom line.', androidOnly: true },
+      { text: 'Watch: To see your steps, tap Allow when your watch asks. To end a rest, tap the bottom line.', androidOnly: true },
     ],
   },
   {
