@@ -369,6 +369,62 @@ internal object WearWire {
     return JSONObject().put("ok", ok).put("why", why.take(160)).put("nodes", arr).toString()
   }
 
+  // ------------------------------------------------------------------ R-1161: one rule for "has our app"
+  /** No watch is connected ([watchMode]). */
+  const val MODE_NONE = "none"
+  /** Every connected watch has the MettleUp watch app. */
+  const val MODE_APP = "app"
+  /** A connected watch lacks it: its copy of the rest card would buzz at each rest start. */
+  const val MODE_PLAIN = "plain"
+
+  /**
+   * R-1161: which watch is there, by the same signals as "Install on watch" and "Update on watch" ([watchesSeen]):
+   * [MODE_NONE], [MODE_APP] or [MODE_PLAIN]. Null = not known, so the caller keeps the last answer: the
+   * connected-watches question got no answer, or a connected watch shows no signal and the
+   * reachable-capability question got no answer (that watch may still have the app). PURE.
+   */
+  fun watchMode(signals: Signals, nowMs: Long): String? {
+    if (signals.connected == null) return null
+    val on = watchesSeen(signals, nowMs).filter { it.connected }
+    return when {
+      on.isEmpty() -> MODE_NONE
+      on.all { it.hasApp } -> MODE_APP
+      signals.capReachable == null -> null
+      else -> MODE_PLAIN
+    }
+  }
+
+  /**
+   * R-1161: the watches to ask to open at a workout start that were not asked yet ([asked]): connected now, and
+   * with the app by any signal ([watchesSeen]). A watch that is out of reach is never named. PURE.
+   */
+  fun openAlso(seen: List<WatchSeen>, asked: Collection<String>): List<String> =
+    connectedAndWithApp(seen).second.filter { it !in asked }.distinct()
+
+  // ------------------------------------------------------------------ R-1161: the counter of the link
+  /**
+   * R-1161: the next `seq` of the link: the phone's clock, or one more than the [saved] one when the clock is not
+   * ahead of it (moved back, or two items in one millisecond). So it only ever rises. PURE.
+   */
+  fun nextSeq(saved: Long, clock: Long): Long = maxOf(clock, saved + 1L)
+
+  /** R-1161: the saved install id and `seq` ([linkText]); null when there is no text or it is not a sane one. */
+  fun readLink(text: String?): Pair<String, Long>? {
+    if (text.isNullOrBlank()) return null
+    return try {
+      val o = JSONObject(text)
+      val id = if (o.isNull("id")) "" else o.optString("id", "")
+      val seq = o.optLong("seq", 0L)
+      if (id.isBlank() || seq <= 0L) null else Pair(id, seq)
+    } catch (e: Exception) {
+      // quiet: unreadable text starts a new link id, which the watch follows at once (WearLink logs it).
+      null
+    }
+  }
+
+  /** R-1161: what WearLink saves: {"id": the install's random text, "seq": the last one used}. */
+  fun linkText(id: String, seq: Long): String = JSONObject().put("id", id).put("seq", seq).toString()
+
   // ------------------------------------------------------------------ R-441: the watch's screen diary
   /**
    * R-441 (10 Nov 2026): the watch keeps a short screen diary (android/wear AmbientDiag.kt: screen

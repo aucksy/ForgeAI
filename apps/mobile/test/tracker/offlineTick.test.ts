@@ -269,6 +269,18 @@ describe('the native side (source checks; Kotlin builds only in cloud CI)', () =
     expect(card).toMatch(/if \(clockJson != null\) e\.putString\("clock", clockJson\)/);
     expect(mod).toMatch(/Function\("takeQueuedTicks"\)[\s\S]*?OfflineTick\.take\(c\)/);
   });
+  // N3 (watch-and-phone-agree): so an item sent with the app closed has the saved counter, start time and switches too.
+  it('the closed-app path reaches the watch only through WearSync, never with a put of its own', () => {
+    expect(offline).toMatch(/WorkoutCard\.keep\(ctx,/);
+    expect(card).toMatch(/internal fun keep\([\s\S]*?WearSync\.workout\(ctx, true,/);
+    for (const src of [offline, card]) {
+      expect(src).not.toMatch(/putDataItem|PutDataMapRequest|getDataClient|getMessageClient|com\.google\.android\.gms\.wearable/);
+    }
+    // One place writes the counter, the link id and the settings into what WearSync sends.
+    const sync = fs.readFileSync(path.join(DIR, 'WearSync.kt'), 'utf8');
+    expect(sync.match(/putDataItem\(/g)).toHaveLength(1);
+    expect(sync).toMatch(/internal fun workout\([\s\S]*?values\.putAll\(settings\)\s*put\(ctx, PATH_WORKOUT, values\)/);
+  });
   it('no block comment opens inside a KDoc (Kotlin block comments nest)', () => {
     for (const src of [offline, card, receiver, mod, fs.readFileSync(path.join(DIR, 'RestCard.kt'), 'utf8')]) {
       const docs = src.match(/\/\*\*[\s\S]*?\*\//g) ?? [];

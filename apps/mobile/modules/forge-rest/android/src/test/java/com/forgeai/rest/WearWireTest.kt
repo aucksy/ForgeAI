@@ -482,6 +482,90 @@ class WearWireTest {
     assertEquals("cap=fail:SecurityException", WearWire.step("cap", null, "SecurityException"))
     assertEquals("cap=fail:error", WearWire.step("cap", 2, "!!"))
   }
+  // ------------------------------------------------------------------ R-1161: one rule for "has our app"
+  private val watchX = listOf("X" to "Watch")
+
+  @Test
+  fun aWatchFoundByItsVersionOrLogItemHasTheApp() {
+    // L15: the capability answered with nothing (or failed), but an item only our watch app writes is there.
+    assertEquals("app", WearWire.watchMode(sig(connected = watchX, ver = setOf("X")), now))
+    assertEquals("app", WearWire.watchMode(sig(connected = watchX, diag = mapOf("X" to now - 60_000L)), now))
+    assertEquals("app", WearWire.watchMode(sig(connected = watchX, capR = null, capA = null, ver = setOf("X")), now))
+    assertEquals("app", WearWire.watchMode(sig(connected = watchX, capR = watchX), now))
+    // One of two connected watches lacks it: its copy of the card would buzz, so the quiet path.
+    assertEquals("plain", WearWire.watchMode(sig(connected = listOf("X" to "Watch", "Y" to "Other"), capR = watchX), now))
+  }
+
+  @Test
+  fun aConnectedWatchWithNoSignalIsPlain() {
+    // L16: every question answered, none says "our app": "plain", not "app".
+    assertEquals("plain", WearWire.watchMode(sig(connected = watchX), now))
+    // An item of ANOTHER watch says nothing about this one.
+    assertEquals("plain", WearWire.watchMode(sig(connected = watchX, ver = setOf("Y"), diag = mapOf("Y" to now - 60_000L)), now))
+  }
+
+  @Test
+  fun aWatchThatIsNotConnectedDoesNotCount() {
+    assertEquals("none", WearWire.watchMode(sig(), now))
+    // L17: a watch with the app, out of reach: no watch is here now.
+    assertEquals("none", WearWire.watchMode(sig(capA = listOf("X"), ver = setOf("X"), diag = mapOf("X" to now - 60_000L)), now))
+  }
+
+  @Test
+  fun noAnswerKeepsTheLastOne() {
+    // L18: the capability question failed and no other signal names the connected watch.
+    assertNull(WearWire.watchMode(sig(connected = watchX, capR = null), now))
+    assertNull(WearWire.watchMode(sig(connected = watchX, capR = null, capA = null, ver = null, diag = null), now))
+    // The connected watches are not known: never "none".
+    assertNull(WearWire.watchMode(sig(connected = null), now))
+    assertNull(WearWire.watchMode(sig(connected = null, capR = null, capA = null, ver = null, diag = null), now))
+    // The capability question failed with no watch connected: still "none".
+    assertEquals("none", WearWire.watchMode(sig(capR = null), now))
+  }
+
+  @Test
+  fun onlyConnectedWatchesNotYetAskedAreAskedToOpen() {
+    val three = listOf("X" to "Watch", "Y" to "Other", "Z" to "Third")
+    // X by its capability (asked at once), Y by its version item, Z has no app, W has the app but is away.
+    val seen = WearWire.watchesSeen(sig(connected = three, capR = watchX, ver = setOf("Y", "W"), diag = mapOf("W" to now - 60_000L)), now)
+    assertEquals(listOf("Y"), WearWire.openAlso(seen, setOf("X")))
+    // The capability question failed: both are asked now, each once.
+    assertEquals(listOf("X", "Y"), WearWire.openAlso(seen, emptySet()))
+    assertEquals(emptyList<String>(), WearWire.openAlso(seen, setOf("X", "Y")))
+    // L17: a watch that is away is never named, even alone.
+    val away = WearWire.watchesSeen(sig(diag = mapOf("W" to now - 60_000L)), now)
+    assertEquals(1, away.size)
+    assertEquals(emptyList<String>(), WearWire.openAlso(away, emptySet()))
+  }
+
+  // ------------------------------------------------------------------ R-1161: the counter of the link
+  @Test
+  fun theCounterOnlyRisesWhateverTheClockDoes() {
+    val day = 24L * 60L * 60_000L
+    // The clock runs forward: the clock.
+    assertEquals(now + 5_000L, WearWire.nextSeq(now, now + 5_000L))
+    // Two items in the same millisecond.
+    assertEquals(now + 1L, WearWire.nextSeq(now, now))
+    // L10: the clock is one day back: one more than the saved one, not the clock.
+    assertEquals(now + 1L, WearWire.nextSeq(now, now - day))
+    // The clock was far ahead and is right again: it still rises, item by item.
+    val ahead = WearWire.nextSeq(now, now + 400L * day)
+    assertEquals(now + 400L * day, ahead)
+    val back = WearWire.nextSeq(ahead, now + 1_000L)
+    assertEquals(ahead + 1L, back)
+    assertEquals(ahead + 2L, WearWire.nextSeq(back, now + 2_000L))
+    // The first item of a new install.
+    assertEquals(now, WearWire.nextSeq(0L, now))
+  }
+
+  @Test
+  fun theSavedLinkReadsBackAndBadTextIsNone() {
+    assertEquals(Pair("a-b-c", now), WearWire.readLink(WearWire.linkText("a-b-c", now)))
+    for (bad in listOf(null, "", "  ", "not json", "[1]", "{}", """{"id":"","seq":5}""", """{"id":null,"seq":5}""", """{"id":"a"}""", """{"id":"a","seq":-1}""", """{"id":"a","se""")) {
+      assertNull("$bad", WearWire.readLink(bad))
+    }
+  }
+
   // ------------------------------------------------------------------ R-730: the locked watch item
   @Test
   fun theLockedItemSaysItIsLocked() {
