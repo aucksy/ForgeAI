@@ -92,7 +92,10 @@ describe('(a) every page that starts the WhatsApp step', () => {
 
   it('the shared button: the words above it, the spinner with "Opening WhatsApp…", and one voice for the reader', () => {
     const b = read('onboarding/components/VerifyTapButton.tsx');
-    expect(b).toMatch(/<InlineError message=\{error\} \/>\s*<PrimaryButton/);
+    expect(b).toMatch(/<InlineError message=\{error\} \/>\s*<View[^]*?<PrimaryButton/);
+    // The page does not move under her finger: while it waits, the button keeps the height from before the tap.
+    expect(b).toMatch(/if \(!busy\) restHeight\.current = e\.nativeEvent\.layout\.height;/);
+    expect(b).toMatch(/minHeight=\{busy && restHeight\.current > 0 \? restHeight\.current : undefined\}/);
     expect(b).toContain('const opening = busy && opensWhatsApp;');
     expect(b).toContain('label={opening ? WA_CHECK_WORDS.opening : label}');
     expect(b).toContain('loading={busy}');
