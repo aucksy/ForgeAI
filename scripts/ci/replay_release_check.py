@@ -54,7 +54,7 @@ def scan_words():
         if "def scan_lines" in src:
             break
     mod = types.ModuleType("qa_report_new")
-    mod.__file__ = str(tf.ROOT / "apps/mobile/qa/qa_report.py")
+    mod.__file__ = os.path.join(tf.ROOT, "apps/mobile/qa/qa_report.py")
     exec(compile(src, "qa_report.py", "exec"), mod.__dict__)  # noqa: S102 our own file
     return mod.scan_lines
 
