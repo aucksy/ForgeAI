@@ -6288,7 +6288,14 @@ w_life699() {
   return 0
 }
 part_w() {
-  local ms
+  local ms i online=no
+  # 0. Run 51234797228 (w alone on a new phone): the clock moved before Android had checked its Wi-Fi. That check needs
+  # a valid certificate, so the phone stayed "no internet" and the app rightly said "You're offline".
+  for i in $(seq 1 45); do
+    adb shell dumpsys connectivity 2>/dev/null | grep -qE '(WIFI|CELLULAR).*[&: ]VALIDATED' && { online=yes; break; }
+    sleep 2
+  done
+  log "REAL WORKOUT: Android checked its internet before the clock moves: $online"
   # 1. The clock: Monday 1 March 2027, 10:00 in India (root on the google_apis image).
   adb root >/dev/null 2>&1 || true
   sleep 3
