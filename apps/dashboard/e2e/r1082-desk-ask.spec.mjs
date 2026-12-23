@@ -16,7 +16,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { NOW, TODAY, addMember, addPlan, deskSaves, expectFitsPhone, installAlertInbox, openApp, see, sell, sheet, startOnlineGym } from './support.mjs';
+import { JOIN_JPEG, NOW, TODAY, addMember, addPlan, deskSaves, expectFitsPhone, formStep, installAlertInbox, keepPhotos, openApp, requestOpensAt, see, sell, sheet, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -115,14 +115,14 @@ test.describe('Members not on your list', () => {
     await expectFitsPhone(page, 'on Today with Members not on your list');
     await shot(page, '1-card');
 
-    // Neha, a new number: "Add as member" opens Add member, the number filled in and marked verified.
+    // Neha, a new number: "Add as member" opens Add member at the plan (R-1189), the number filled in and verified.
     const neha = rowOf('Neha New');
     await neha.getByTestId('desk-ask-add').tap();
     const add = sheet(page, 'Add member');
-    await see(add.getByTestId('r978-step-body-number'));
-    await expect(add.getByLabel('Mobile number')).toHaveValue(/90000\s?88002/);
-    await expect(add).toContainText('This number is verified with WhatsApp.');
+    await requestOpensAt(add, 'plan', { phone: /90000\s?88002/ });
     await shot(page, '2-add-member');
+    await formStep(add, 'number');
+    await expect(add).toContainText('This number is verified with WhatsApp.');
     await add.getByTestId('member-form-close').tap();
     await expect(add).toBeHidden();
     await expect(rows).toHaveCount(5);
@@ -196,6 +196,8 @@ test.describe('Members not on your list', () => {
     const box = installAlertInbox(server);
     box.on = true;
     await startOnlineGym(page);
+    // R-1189: with a plan to sell the form opens at the plan; a gym with none opens at "Check and save".
+    await addPlan(page, { name: 'Monthly', price: '1500', joining: '0', months: '1' });
     const t = await page.evaluate(() => Date.now());
     const at = t - 15 * MIN;
     memberAsksDesk(server, { id: 'ask-mohan', name: 'Mohan Das', phone: '+919876543211', at });
@@ -229,7 +231,7 @@ test.describe('Members not on your list', () => {
     // F478 (join-answer-fixes): nobody else has his name or number, so his Add member form opens, filled in.
     const add = sheet(page, 'Add member');
     await see(add);
-    await expect(add.getByLabel('Mobile number')).toHaveValue(/98765\s?43211/);
+    await requestOpensAt(add, 'plan', { phone: /98765\s?43211/ });
     await expect(page.locator('#needs-desk-asks')).toBeInViewport({ timeout: 8_000 }); // in-view: the tap lands here
     await expect(page.getByTestId('desk-ask-card')).toContainText('Mohan Das');
     // R-1124: at his own row, with the ring.
@@ -246,11 +248,9 @@ test.describe('Members not on your list', () => {
 
 // R-1103 F452 + F453 (tasks 8.7 and 8.10, design P7 and P10): a real "Become a member" request, as 0077 self_join_send
 // writes it, for the gym's SECOND plan, with the photo she added on the join page. The owner, on a computer (the bill
-// sits beside the steps): the name step shows the photo row with her join photo; the plan step starts on her plan
-// with its own price and fee; the member is saved with that photo. Then a walk-in Members -> Add member starts with
+// sits beside the steps): the form opens at the payment (R-1189); the name step shows the photo row with her join
+// photo; the plan step has her plan with its own price and fee; the member is saved with that photo. Then a walk-in Members -> Add member starts with
 // no plan, and Next says "Tap a plan above, or tap “No plan now” to add them without a plan.".
-const JOIN_JPEG = `/9j/${'QUJD'.repeat(60)}`;
-
 function planIdOf(server, name) {
   const r = [...server.records.values()].find((x) => x.k === 'plan' && !x.x && x.d.name === name);
   if (!r) throw new Error(`no plan ${name}`);
@@ -273,22 +273,6 @@ function personAsksForQuarterly(server, { id, name, phone }) {
   server.records.set(`enquiry:${id}`, { k: 'enquiry', id, x: false, ver: server.version, d });
 }
 
-/** A gym server that keeps member photos (0043) and join photos (0148): the join photo only for `enquiryId`. */
-function keepPhotos(server, enquiryId) {
-  const saved = [];
-  const base = server.answer.bind(server);
-  server.answer = (fn, args) => {
-    if (fn === 'owner_member_photos') return [];
-    if (fn === 'owner_join_photo') return args.p_enquiry === enquiryId ? { photo: JOIN_JPEG } : { photo: null };
-    if (fn === 'owner_save_member_photo') {
-      saved.push(args);
-      return { memberId: args.p_member, jpeg: args.p_jpeg, updatedAt: Date.now() };
-    }
-    return base(fn, args);
-  };
-  return saved;
-}
-
 test.describe('Add member: the plan she picked, and her join photo (R-1103)', () => {
 
   test('F452 + F453: a Become a member request for the second plan starts on it with its photo; a walk-in starts with no plan', async ({ page }) => {
@@ -309,20 +293,18 @@ test.describe('Add member: the plan she picked, and her join photo (R-1103)', ()
 
     await page.getByRole('main').getByRole('button', { name: 'Make Asha Verma a member' }).click({ timeout: 15_000 });
     const req = sheet(page, 'Membership request');
-    await see(req.getByTestId('r978-step-body-number'));
-    await req.getByTestId('r978-next').click();
+    await requestOpensAt(req, 'payment');
 
     // F453: the photo row is on the name step, with the photo she added when joining.
-    await see(req.getByTestId('r978-step-body-name'));
+    await formStep(req, 'name');
     await expect(req.getByLabel('Full name')).toHaveValue('Asha Verma');
     await see(req.getByTestId('member-form-photo'));
     await expect(req.getByTestId('member-form-photo')).toHaveText('Change photo', { timeout: 15_000 });
     await see(req.getByTestId('member-form-photo-remove'));
     await shot(page, '8-name-step-join-photo');
-    await req.getByTestId('r978-next').click();
 
     // F452: the plan step starts on Quarterly (the gym's second plan) with its own price and fee.
-    await see(req.getByTestId('r978-step-body-plan'));
+    await formStep(req, 'plan');
     await expect(req.getByRole('radio', { name: /Quarterly/ })).toHaveAttribute('aria-checked', 'true');
     await expect(req.getByRole('radio', { name: /Monthly/ })).toHaveAttribute('aria-checked', 'false');
     const bill = req.getByTestId('r978-bill');
@@ -335,7 +317,7 @@ test.describe('Add member: the plan she picked, and her join photo (R-1103)', ()
     await shot(page, '9-plan-step-quarterly');
 
     // Saved: the member keeps the photo she added when joining.
-    await req.getByTestId('r978-next').click();
+    await formStep(req, 'payment');
     await see(req.getByRole('heading', { name: 'How much did they pay now?' }));
     await req.getByLabel('Received now').fill('4300');
     await req.getByTestId('tile-sale-paid-by-cash').click();

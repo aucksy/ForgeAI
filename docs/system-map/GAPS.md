@@ -9,7 +9,7 @@ The map (`features.json`, `journeys/`) was made by people and helpers: they name
 
 How to close a gap: add the file to the `entry` list of the feature it serves (or add a new feature with its journeys). The next run drops it from this page. These counts use more folders than COVERAGE.md (shared code, server functions, build plugins, Worker settings and robot actions too).
 
-**1,861 app code files: 1,451 in the map, 348 linked, 62 need a person; 4 map entries name a file that is gone.**
+**1,862 app code files: 1,452 in the map, 348 linked, 62 need a person; 4 map entries name a file that is gone.**
 
 | Area | Code files | In the map | Linked | Needs a person |
 |---|---|---|---|---|
@@ -18,7 +18,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 | Member app native modules | 29 | 20 | 2 | 7 |
 | Member app Android | 2 | 2 | 0 | 0 |
 | Watch app (Wear OS) | 27 | 25 | 0 | 2 |
-| Gym panel | 407 | 319 | 77 | 11 |
+| Gym panel | 408 | 320 | 77 | 11 |
 | Website pages | 20 | 20 | 0 | 0 |
 | HQ | 8 | 6 | 2 | 0 |
 | Website database changes (D1) | 20 | 8 | 7 | 5 |
@@ -29,7 +29,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 | Server functions (Supabase) | 6 | 0 | 6 | 0 |
 | Shared code | 12 | 0 | 12 | 0 |
 | Build and test robots | 42 | 27 | 0 | 15 |
-| All | 1861 | 1451 | 348 | 62 |
+| All | 1862 | 1452 | 348 | 62 |
 
 ## Needs a person (62)
 
@@ -337,7 +337,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `apps/dashboard/src/crm/gympage/photoUpload.ts`: F-panel-1106 Your web page: edit and publish the gym's free web page…. Named in their sources, not in their entry list.
 - `apps/dashboard/src/crm/gympage/preview.ts`: F-panel-1106 Your web page: edit and publish the gym's free web page…. Named in their sources, not in their entry list.
 - `apps/dashboard/src/crm/lang/hinglish.ts`: F-panel-1100 Panel frame: side menu, phone bottom bar and More, page…. Named in their sources, not in their entry list.
-- `apps/dashboard/src/crm/lang/lang.ts`: F-panel-3903 Test gym tools on a member page and the Joined in the app…; F-panel-505 Gym alerts: the bell's to-do list, 'Needs you' with a ring…; F-panel-501 This device: Dark or Light screen, English or Hinglish, put…; F-panel-504 Set up your gym: the new gym's steps with a progress ring…; F-panel-1118 Set up your gym: first steps list with progress ring…; and 176 more. Used by `apps/dashboard/src/crm/logic/removeTestMember.ts`, `apps/dashboard/src/crm/ui/LangToggle.tsx`, `apps/dashboard/src/crm/logic/challenges.ts` and 63 more (1 step away).
+- `apps/dashboard/src/crm/lang/lang.ts`: F-panel-3903 Test gym tools on a member page and the Joined in the app…; F-panel-505 Gym alerts: the bell's to-do list, 'Needs you' with a ring…; F-panel-501 This device: Dark or Light screen, English or Hinglish, put…; F-panel-504 Set up your gym: the new gym's steps with a progress ring…; F-panel-1118 Set up your gym: first steps list with progress ring…; and 176 more. Used by `apps/dashboard/src/crm/logic/removeTestMember.ts`, `apps/dashboard/src/crm/ui/LangToggle.tsx`, `apps/dashboard/src/crm/logic/challenges.ts` and 64 more (1 step away).
 - `apps/dashboard/src/crm/logic/bodyAreas.ts`: F-panel-737 Workout plans from the gym or trainer, with ready-made…. Used by `apps/dashboard/src/crm/logic/workoutPlans.ts` (1 step away).
 - `apps/dashboard/src/crm/logic/decline.ts`: F-panel-3904 Members not on your list (Today card and bell): a member's…; F-panel-623 Enquiries: people who asked about joining, chased by…; F-panel-508 Today's to-do cards: approve members' pause and renew…; F-panel-1116 Enquiries: add, follow up, thank, turn into a member; Bring…; F-panel-205 Bring a friend thank-you: give the inviting member free…; and 15 more. Used by `apps/dashboard/src/crm/logic/deskAsk.ts`, `apps/dashboard/src/crm/logic/enquiries.ts`, `apps/dashboard/src/crm/ui/DeskAskCard.tsx` and 3 more (1 step away).
 - `apps/dashboard/src/crm/logic/deskPhone.ts`: F-panel-628 Get started card on Today: the first setup steps for a new…; F-panel-1131 Settings: gym details and name, Member app and Sign-in &…; F-panel-320 Settings -> Gym tab: gym or branch details (name, phone…; F-panel-321 Settings -> Member app tab: gym app code, join trial…; F-panel-322 Settings -> Sign-in & data tab: put the gym online / sign…; and 1 more. Used by `apps/dashboard/src/crm/logic/getStarted.ts`, `apps/dashboard/src/crm/ui/screens/Settings.tsx` (1 step away).
@@ -380,7 +380,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `apps/dashboard/src/crm/ui/JoinPhoto.tsx`: F-panel-1116 Enquiries: add, follow up, thank, turn into a member; Bring…; F-panel-205 Bring a friend thank-you: give the inviting member free…; F-panel-211 Enquiries list: who to call today, call or WhatsApp with a…; F-panel-212 Add an enquiry by hand; F-panel-213 Make an enquiry a member (add member, sell plan, then the…; and 12 more. Used by `apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx`, `apps/dashboard/src/crm/ui/screens/Enquiries.tsx` (1 step away).
 - `apps/dashboard/src/crm/ui/JoinedNote.tsx`: F-panel-510 Members: the list with search and filters, one member's…; F-panel-406 Add a member (name and mobile needed; batch, joining date…; F-panel-407 Edit a member's details (never changes archived state or…; F-panel-408 Add a member from an enquiry or the "Become a member" page…; F-panel-409 Take a member photo with the desk camera while adding a…; and 24 more. Used by `apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx`, `apps/dashboard/src/crm/ui/screens/MemberDetail.tsx` (1 step away).
 - `apps/dashboard/src/crm/ui/MemberPhoto.tsx`: F-panel-1110 Members: list and filters, add or edit a member, member…; F-panel-510 Members: the list with search and filters, one member's…. Named in their sources, not in their entry list.
-- `apps/dashboard/src/crm/ui/addressChanges.ts`: F-panel-500 Move around the admin app (side menu, phone bottom bar…; F-panel-3903 Test gym tools on a member page and the Joined in the app…; F-panel-508 Today's to-do cards: approve members' pause and renew…; F-panel-711 'Needs you' on Today (count, badge, list, sound and browser…; F-panel-1109 What's new page, MettleUp HQ news in the bell, new-feature…; and 1 more. Used by `apps/dashboard/src/crm/ui/router.tsx`, `apps/dashboard/src/crm/ui/RemoveTestMember.tsx`, `apps/dashboard/src/crm/ui/RequestLander.tsx` and 1 more (1 step away).
+- `apps/dashboard/src/crm/ui/addressChanges.ts`: F-panel-500 Move around the admin app (side menu, phone bottom bar…; F-panel-505 Gym alerts: the bell's to-do list, 'Needs you' with a ring…; F-panel-3903 Test gym tools on a member page and the Joined in the app…; F-panel-508 Today's to-do cards: approve members' pause and renew…; F-panel-711 'Needs you' on Today (count, badge, list, sound and browser…; and 2 more. Used by `apps/dashboard/src/crm/ui/router.tsx`, `apps/dashboard/src/crm/ui/alertTaps.ts`, `apps/dashboard/src/crm/ui/RemoveTestMember.tsx` and 2 more (1 step away).
 - `apps/dashboard/src/crm/ui/deskPhotoImage.ts`: F-panel-1110 Members: list and filters, add or edit a member, member…; F-panel-510 Members: the list with search and filters, one member's…. Named in their sources, not in their entry list.
 - `apps/dashboard/src/crm/ui/forms/DueDaySheet.tsx`: F-panel-1110 Members: list and filters, add or edit a member, member…; F-panel-1112 Plans and memberships: make plans, sell or renew, extend…; F-panel-210 Diet plan on a member page: see the plan this member has…; F-panel-216 Entry machine number of a member, on the member page (see…; F-panel-225 Member page: status, what they owe, visits and training…; and 16 more. Used by `apps/dashboard/src/crm/ui/screens/MemberDetail.tsx` (1 step away).
 - `apps/dashboard/src/crm/ui/forms/MemberSheet.tsx`: F-panel-508 Today's to-do cards: approve members' pause and renew…; F-panel-1116 Enquiries: add, follow up, thank, turn into a member; Bring…; F-panel-205 Bring a friend thank-you: give the inviting member free…; F-panel-211 Enquiries list: who to call today, call or WhatsApp with a…; F-panel-212 Add an enquiry by hand; and 4 more. Used by `apps/dashboard/src/crm/ui/JoinedOnlineCard.tsx`, `apps/dashboard/src/crm/ui/screens/Enquiries.tsx` (1 step away).

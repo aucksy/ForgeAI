@@ -272,7 +272,8 @@ export function RequestSheet({
   onDeclined,
 }: {
   enquiry: Enquiry;
-  money: { amountP: number } | null;
+  /** `said`: they only say that they paid. */
+  money: { amountP: number; said?: boolean } | null;
   beforeDecline?: () => Promise<void>;
   locked?: OneFormOptions['locked'];
   onClose: () => void;
@@ -297,8 +298,9 @@ export function RequestSheet({
       />
     );
   }
+  // "paid online" only for real money that came in: not in test mode, and not when they only say that they paid.
   const intro = locked
-    ? t(ONE_FORM_WORDS.requestPaid, { name })
+    ? t(money && !money.said ? ONE_FORM_WORDS.requestPaid : ONE_FORM_WORDS.requestIntro, { name })
     : join?.paid
       ? t(ONE_FORM_WORDS.requestIntro, { name })
       : t(ONE_FORM_WORDS.requestNotPaid, { name });

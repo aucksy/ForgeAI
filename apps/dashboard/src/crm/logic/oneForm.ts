@@ -93,6 +93,9 @@ export const ONE_FORM_WORDS = {
   requestIntro: '{name} asked to become a member.', // member-words
   requestPaid: '{name} asked to become a member and paid online.', // member-words
   requestNotPaid: '{name} asked to become a member. They have not paid yet.', // member-words
+  // R-1189: "Ask the desk to add me"; the second one when the app sent no name.
+  deskAsk: '{name} asked your gym to add them as a member. Their number is verified with WhatsApp.', // member-words
+  deskAskNoName: 'This person asked your gym to add them as a member. Their number is verified with WhatsApp.', // member-words
 } as const;
 
 /**
@@ -121,6 +124,15 @@ export const WENT_TO_WORDS = {
 } as const;
 
 const nameKey = (s: string | null | undefined): string => String(s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+/**
+ * R-1189: did the person give a name? The server (0167) writes "App member" for someone whose app sent none, so the
+ * desk is asked for the real one. PURE.
+ */
+export function hasRealName(name: string | null | undefined): boolean {
+  const key = nameKey(name);
+  return key !== '' && key !== 'app member';
+}
 
 /**
  * A request or a new person whose mobile number is already on the list (G2 round 1: today's Approve silently put the

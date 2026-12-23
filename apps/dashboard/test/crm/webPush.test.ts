@@ -2,7 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { TAPS_LOCK } from '../../src/crm/ui/alertTaps';
 
 import {
   DEFAULT_ALERT_SETTINGS,
@@ -102,15 +104,94 @@ describe('alerts with the admin app closed: the words and checks', () => {
 // ---------------------------------------------------------------- the service worker, run with a stand-in browser
 type Listener = (e: Record<string, unknown>) => void;
 
+/** One open window of the stand-in browser. */
+interface FakeWindow {
+  url: string;
+  focused?: boolean;
+  visibilityState?: 'visible' | 'hidden';
+  messages?: unknown[];
+  /** R-1189: `now` answers the worker's question; `late` takes it only when it is in front; `never` is an old page. */
+  answers?: 'now' | 'late' | 'never';
+  /** R-1189: what the browser does with navigate(). */
+  navigates?: 'works' | 'throws' | 'null' | 'hangs';
+  /** The page that this window shows (by its address, or by the message it took). */
+  shows?: string;
+  /** R-1189: this page holds the lock of its version (alertTaps.ts TAPS_LOCK). */
+  lock?: string;
+  /** How many times it loaded again. */
+  loads?: number;
+}
+
+/** The part after `#` of an address ('/' when there is none). */
+const shownBy = (url: string): string => new URL(url).hash.slice(1) || '/';
+
+/** A message channel that delivers at once, so the fake clock of a test decides every wait. */
+class FakeChannel {
+  port1: { onmessage: ((e: { data: unknown }) => void) | null; close: () => void } = { onmessage: null, close: () => undefined };
+  port2 = { postMessage: (data: unknown) => this.port1.onmessage?.({ data }) };
+}
+
 function loadWorker(
-  windows: { url: string; focused?: boolean; navigated?: string[]; messages?: unknown[] }[] = [],
-  env: { origin?: string; fetch?: (url: string, init: RequestInit) => Promise<Response> } = {},
+  windows: FakeWindow[] = [],
+  env: { origin?: string; fetch?: (url: string, init: RequestInit) => Promise<Response>; openWindow?: 'works' | 'refused' } = {},
 ) {
   const listeners: Record<string, Listener> = {};
   const shown: { title: string; opts: Record<string, unknown> }[] = [];
   const opened: string[] = [];
   const fetched: { url: string; init: RequestInit }[] = [];
+  // As Chrome does: a tap gives ONE right, and focus() and openWindow() both use it up. navigate() needs none.
+  let right = false;
+  let front: FakeWindow | null = null;
+  const refuse = (why: string): never => {
+    throw Object.assign(new Error(why), { name: 'InvalidAccessError' });
+  };
+  const toFront = (w: FakeWindow) => {
+    if (!right) refuse('Not allowed to focus a window.');
+    right = false;
+    for (const x of windows) x.focused = false;
+    w.focused = true;
+    front = w;
+  };
+  const client = (w: FakeWindow) => {
+    let waiting: string | null = null;
+    return {
+      id: `window-${windows.indexOf(w)}`,
+      get url() {
+        return w.url;
+      },
+      get focused() {
+        return w.focused === true;
+      },
+      get visibilityState() {
+        return w.visibilityState ?? 'visible';
+      },
+      focus: async () => {
+        toFront(w);
+        if (waiting !== null) w.shows = waiting;
+      },
+      navigate: async (u: string) => {
+        const how = w.navigates ?? 'works';
+        if (how === 'throws') throw new TypeError('This service worker is not the client\u2019s active service worker.');
+        if (how === 'null') return null;
+        if (how === 'hangs') return new Promise<never>(() => undefined);
+        w.url = u;
+        w.shows = shownBy(u);
+        w.loads = (w.loads ?? 0) + 1;
+        return client(w);
+      },
+      postMessage: (m: unknown, ports?: { postMessage: (data: unknown) => void }[]) => {
+        (w.messages ??= []).push(m);
+        const { type, route } = m as { type?: string; route?: string };
+        if (type !== 'mettleup-open' || typeof route !== 'string') return;
+        if ((w.answers ?? 'now') === 'now') {
+          w.shows = route;
+          ports?.[0]?.postMessage({ ok: true });
+        } else if (w.answers === 'late') waiting = route;
+      },
+    };
+  };
   const self = {
+    navigator: { locks: { query: async () => ({ held: windows.flatMap((w, i) => (w.lock ? [{ name: w.lock, clientId: `window-${i}` }] : [])) }) } },
     location: { origin: env.origin ?? 'https://app.mettleup.fit' },
     addEventListener: (name: string, fn: Listener) => {
       listeners[name] = fn;
@@ -123,21 +204,16 @@ function loadWorker(
     },
     clients: {
       claim: async () => undefined,
-      matchAll: async () =>
-        windows.map((w) => ({
-          url: w.url,
-          focus: async () => {
-            w.focused = true;
-          },
-          navigate: async (u: string) => {
-            (w.navigated ??= []).push(u);
-          },
-          postMessage: (m: unknown) => {
-            (w.messages ??= []).push(m);
-          },
-        })),
+      matchAll: async () => windows.map(client),
       openWindow: async (u: string) => {
+        if (env.openWindow === 'refused' || !right) refuse('Not allowed to open a window.');
+        right = false;
         opened.push(u);
+        const w: FakeWindow = { url: u, shows: shownBy(u), focused: true };
+        for (const x of windows) x.focused = false;
+        windows.push(w);
+        front = w;
+        return client(w);
       },
     },
   };
@@ -146,13 +222,16 @@ function loadWorker(
     fetched.push({ url, init });
     return env.fetch ? env.fetch(url, init) : new Response('{"ok":true}');
   };
-  new Function('self', 'caches', 'fetch', src)(self, {}, fetchImpl);
+  new Function('self', 'caches', 'fetch', 'MessageChannel', src)(self, {}, fetchImpl, FakeChannel);
   const fire = async (name: string, e: Record<string, unknown>) => {
     let wait: Promise<unknown> = Promise.resolve();
+    right = name === 'notificationclick';
     listeners[name]({ ...e, waitUntil: (p: Promise<unknown>) => (wait = p) });
     await wait;
   };
-  return { fire, shown, opened, windows, fetched };
+  /** Where the desk ends: the window that this tap brought to the front, and the page it shows. */
+  const end = (): { window: FakeWindow | null; shows: string | null } => ({ window: front, shows: front ? (front.shows ?? shownBy(front.url)) : null });
+  return { fire, shown, opened, windows, fetched, end };
 }
 
 describe('the service worker shows an alert and opens its page', () => {
@@ -238,16 +317,144 @@ describe('the service worker shows an alert and opens its page', () => {
   });
 
   it('a tap opens the page in the open admin app tab, or a new one', async () => {
-    const tab = { url: 'https://app.mettleup.fit/#/', navigated: [] as string[] };
+    const tab: FakeWindow = { url: 'https://app.mettleup.fit/#/' };
     const w = loadWorker([{ url: 'https://other.example/' }, tab]);
     let closed = false;
     await w.fire('notificationclick', { notification: { data: { route: '/questions' }, close: () => (closed = true) } });
     expect(closed).toBe(true);
-    expect(tab.navigated).toEqual(['https://app.mettleup.fit/#/questions']);
+    expect(w.end()).toEqual({ window: tab, shows: '/questions' });
     expect(w.opened).toEqual([]);
     const none = loadWorker([]);
     await none.fire('notificationclick', { notification: { data: { route: '/shop' }, close: () => undefined } });
     expect(none.opened).toEqual(['https://app.mettleup.fit/#/shop']);
+  });
+});
+
+// ---------------------------------------------------------------- R-1189 (F582): a tap always ends at its page
+describe('R-1189: a tap on an alert ends in front of the desk, at the page of that alert', () => {
+  const REQUEST = '/request/0b8c1c1e-5790-4222-8333-000000001189';
+  const HOME = 'https://app.mettleup.fit/#/';
+  const warn = vi.fn();
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    warn.mockReset();
+    vi.spyOn(console, 'warn').mockImplementation(warn);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  /** One tap; every wait of the worker is over after 2 seconds. */
+  async function tap(windows: FakeWindow[], route = REQUEST, env: Parameters<typeof loadWorker>[1] = {}) {
+    const w = loadWorker(windows, env);
+    const done = w.fire('notificationclick', { notification: { data: { route }, close: () => undefined } });
+    await vi.advanceTimersByTimeAsync(2_000);
+    await done;
+    return w;
+  }
+
+  it('no window is open: a new one at the page', async () => {
+    const w = await tap([]);
+    expect(w.end().shows).toBe(REQUEST);
+    expect(w.opened).toEqual([`https://app.mettleup.fit/#${REQUEST}`]);
+  });
+
+  it('the open page answers: that window, at the page, not loaded again', async () => {
+    const page: FakeWindow = { url: 'https://app.mettleup.fit/#/members', answers: 'now', loads: 0 };
+    const w = await tap([page]);
+    expect(w.end()).toEqual({ window: page, shows: REQUEST });
+    expect(page.loads).toBe(0);
+    expect(w.opened).toEqual([]);
+    const m = page.messages?.[0] as { type: string; v: number; route: string; at: number };
+    expect(m).toMatchObject({ type: 'mettleup-open', v: 1, route: REQUEST });
+    expect(Math.abs(Date.now() - m.at)).toBeLessThan(60_000);
+  });
+
+  it('a page of this version that is busy (a browser question is open, or it sleeps): never loaded new, it takes the page itself', async () => {
+    const page: FakeWindow = { url: HOME, answers: 'late', lock: TAPS_LOCK, loads: 0 };
+    const w = await tap([page]);
+    expect(w.end()).toEqual({ window: page, shows: REQUEST });
+    expect(page.loads).toBe(0);
+    expect(w.opened).toEqual([]);
+  });
+
+  it('the lock of another tab, or of a page that knows only older addresses, does not count', async () => {
+    const page: FakeWindow = { url: HOME, answers: 'never', focused: true };
+    const other: FakeWindow = { url: HOME, lock: TAPS_LOCK };
+    expect((await tap([page, other])).end()).toEqual({ window: page, shows: REQUEST });
+    expect(page.loads).toBe(1);
+    const older: FakeWindow = { url: HOME, answers: 'never', lock: 'mettleup-alert-taps-v0' };
+    expect((await tap([older])).end().shows).toBe(REQUEST);
+    expect(older.loads).toBe(1);
+  });
+
+  it('an old page gives no answer: it loads new at the page, in front', async () => {
+    const page: FakeWindow = { url: HOME, answers: 'never', navigates: 'works' };
+    const w = await tap([page]);
+    expect(w.end()).toEqual({ window: page, shows: REQUEST });
+    expect(page.url).toMatch(/^https:\/\/app\.mettleup\.fit\/\?open=\d+#\/request\/0b8c1c1e-5790-4222-8333-000000001189$/);
+    expect(w.opened).toEqual([]);
+  });
+
+  it.each(['throws', 'null'] as const)('the browser does not move the old page (%s): a NEW window in front, at the page', async (navigates) => {
+    const page: FakeWindow = { url: HOME, answers: 'never', navigates };
+    const w = await tap([page]);
+    expect(w.end().window).not.toBe(page);
+    expect(w.end().shows).toBe(REQUEST);
+    expect(page.url).toBe(HOME);
+  });
+
+  it('slow internet: after 1 second the old page is in front, and the load ends there', async () => {
+    const page: FakeWindow = { url: HOME, answers: 'never', navigates: 'hangs' };
+    const w = loadWorker([page]);
+    const done = w.fire('notificationclick', { notification: { data: { route: REQUEST }, close: () => undefined } });
+    await vi.advanceTimersByTimeAsync(1_600);
+    expect(w.end().window).toBeNull();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(w.end().window).toBe(page);
+    await done;
+    expect(w.opened).toEqual([]);
+  });
+
+  it('a page of this version that sleeps, and nothing else works: it comes to the front and takes the page', async () => {
+    const page: FakeWindow = { url: HOME, answers: 'late', navigates: 'throws' };
+    const w = await tap([page], REQUEST, { openWindow: 'refused' });
+    expect(w.end()).toEqual({ window: page, shows: REQUEST });
+  });
+
+  it('an old page, and nothing else works: it comes to the front as it was, and the log says why', async () => {
+    const page: FakeWindow = { url: HOME, answers: 'never', navigates: 'throws' };
+    const w = await tap([page], REQUEST, { openWindow: 'refused' });
+    expect(w.end()).toEqual({ window: page, shows: '/' });
+    expect(warn).toHaveBeenCalled();
+  });
+
+  it.each(['https://app.mettleup.fit/j/ABC123', 'https://app.mettleup.fit/m/ABC123', 'https://app.mettleup.fit/demo', 'https://app.mettleup.fit/?demo=1'])(
+    'only %s is open: it stays as it is, and the admin app gets its own window',
+    async (url) => {
+      const page: FakeWindow = { url, focused: true };
+      const w = await tap([page]);
+      expect(w.end().window).not.toBe(page);
+      expect(w.end().shows).toBe(REQUEST);
+      expect(page.url).toBe(url);
+      expect(page.messages).toBeUndefined();
+    },
+  );
+
+  it('two windows of the admin app: the one in use, else the one that can be seen', async () => {
+    const other: FakeWindow = { url: HOME, visibilityState: 'hidden' };
+    const used: FakeWindow = { url: 'https://app.mettleup.fit/index.html#/plans', focused: true };
+    expect((await tap([other, used])).end()).toEqual({ window: used, shows: REQUEST });
+    const hidden: FakeWindow = { url: HOME, visibilityState: 'hidden' };
+    const seen: FakeWindow = { url: HOME, visibilityState: 'visible' };
+    expect((await tap([hidden, seen])).end()).toEqual({ window: seen, shows: REQUEST });
+  });
+
+  it.each([REQUEST, '/members/app/find/Vikram', '/questions', '/shop', '/member-messages/complaint', '/'])('%s opens its own page: closed, open, and from an old page', async (route) => {
+    expect((await tap([], route)).end().shows).toBe(route);
+    expect((await tap([{ url: 'https://app.mettleup.fit/#/plans', answers: 'now' }], route)).end().shows).toBe(route);
+    expect((await tap([{ url: 'https://app.mettleup.fit/#/plans', answers: 'never' }], route)).end().shows).toBe(route);
   });
 });
 

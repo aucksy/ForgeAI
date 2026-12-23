@@ -23,7 +23,8 @@ import {
   sell,
   sheet,
   startOnlineGym,
-  formNext,
+  formStep,
+  requestOpensAt,
   toCheck,
   openPageAfterSave,
 } from './support.mjs';
@@ -441,14 +442,12 @@ test.describe('the gym side', () => {
     await card.getByRole('button', { name: 'Make Neha Singh a member' }).tap({ timeout: 15_000 });
     const add = sheet(page, 'Membership request');
     await expect(add).toContainText('Neha asked to become a member. They have not paid yet.');
-    // R-978 redesign: the same steps, filled in from the request.
-    await expect(add.getByLabel('Mobile number')).toHaveValue(/90000\s?77005/);
-    await formNext(add);
-    await expect(add.getByLabel('Full name')).toHaveValue('Neha Singh');
-    await formNext(add);
+    // R-978 redesign: the same steps, filled in from the request. R-1189: it opens at the payment.
+    await requestOpensAt(add, 'payment', { phone: /90000\s?77005/, name: 'Neha Singh' });
+    await formStep(add, 'plan');
     await expect(add.getByRole('radio', { name: 'Monthly' })).toHaveAttribute('aria-checked', 'true');
     await expect(add.getByLabel('Starts on')).toHaveValue('2026-10-20');
-    await formNext(add);
+    await formStep(add, 'payment');
     await expect(add.getByLabel('Received now')).toHaveValue('');
     await expect(add.getByTestId('sale-total')).toContainText('₹2,000');
     await toCheck(add);

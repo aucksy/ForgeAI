@@ -1,0 +1,96 @@
+{
+  "id": "R-1189",
+  "title": "A tap on an alert opens that person, and a request to join starts at the step that still needs the desk",
+  "lane": "full",
+  "family": "PLAN-STATE-MISSING and JOURNEY-END-NOT-PLANNED: every alert tap ends at its page in every state of the open admin app, and every request form starts at the first open step",
+  "findings": [
+    "F581",
+    "F582",
+    "F583",
+    "openspec/changes/desk-side-of-joining"
+  ],
+  "approved_by": "\"So I want the onboarding side of these things to be prioritized\" and \"So this needs to be fixed also as part of the onboarding journey\" (23 Dec 2026, 22:39 IST, his 12 notes). Not a yes for a panel deploy, for database 0189 or for slice 3",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "commits": [],
+  "file_boundary": [
+    "apps/dashboard/e2e/join-answer-bell.spec.mjs",
+    "apps/dashboard/e2e/joinpay-uat.spec.mjs",
+    "apps/dashboard/e2e/jointrial-uat.spec.mjs",
+    "apps/dashboard/e2e/r1082-desk-ask.spec.mjs",
+    "apps/dashboard/e2e/r1124-see-request.spec.mjs",
+    "apps/dashboard/e2e/r1189-desk-side.spec.mjs",
+    "apps/dashboard/e2e/r978-uat.spec.mjs",
+    "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
+    "apps/dashboard/e2e/support.mjs",
+    "apps/dashboard/public/sw.js",
+    "apps/dashboard/src/crm/auth/PinForms.tsx",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "apps/dashboard/src/crm/logic/memberJourney.ts",
+    "apps/dashboard/src/crm/logic/oneForm.ts",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/src/crm/ui/NeedsYou.tsx",
+    "apps/dashboard/src/crm/ui/RequestLander.tsx",
+    "apps/dashboard/src/crm/ui/alertTaps.ts",
+    "apps/dashboard/src/crm/ui/forms/MemberFormSheet.tsx",
+    "apps/dashboard/src/crm/ui/forms/MemberSteps.tsx",
+    "apps/dashboard/src/crm/ui/openRequest.ts",
+    "apps/dashboard/src/crm/ui/screens/Enquiries.tsx",
+    "apps/dashboard/src/main.tsx",
+    "apps/dashboard/test/crm/alertTaps.test.ts",
+    "apps/dashboard/test/crm/openRequest.test.ts",
+    "apps/dashboard/test/crm/r978OneForm.test.ts",
+    "apps/dashboard/test/crm/r995Steps.test.ts",
+    "apps/dashboard/test/crm/webPush.test.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "docs/changes/R-1189.json",
+    "docs/system-map/GAPS.md",
+    "docs/system-map/features.json",
+    "docs/system-map/gaps.json"
+  ],
+  "screens": [
+    "Membership request form (admin panel)",
+    "Add member form from \"Ask the desk\" (admin panel)",
+    "Today opened from an alert (admin panel)"
+  ],
+  "neighbour_screens": [
+    "Add member form by hand (admin panel)",
+    "Sign-in and PIN question (admin panel)",
+    "Members (admin panel)"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/desk-side-of-joining/proposal.md Root cause; design.md section 1 (7 ways that end on Today, slice 1 closes 4)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/desk-side-of-joining/design.md D1 to D4; no new design: forms, rows and buttons that exist, plus one line of words above the first step of \"Ask the desk\""
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic, 23 Dec 2026: 3 A, 7 B, 4 C findings, all answered in openspec/changes/desk-side-of-joining/review.md before any code; no second round"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": "Section 1 (the tap), 23 Dec 2026, each run on the old code first: webPush.test.ts 11 of 41 red, alertTaps.test.ts 7 of 14 red on the missing wiring and words, openRequest.test.ts 2 of 39 red. Section 2 and the words, 24 Dec 2026, also red first: r995Steps.test.ts 14 of 31, r978OneForm.test.ts 2 of 35, 1 of 36 and 1 of 37 (the empty name box), whatsNew.test.ts 2 of 28; all green after. The browser test of task 3.2 is not written yet"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  }
+}

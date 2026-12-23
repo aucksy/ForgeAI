@@ -37,7 +37,7 @@ import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Pill, Row, SelectFie
 import { useBranches } from '../../branches/context';
 import { useAuth, useCan } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
-import { formTitle, mainButton, numberOnList, ONE_FORM_WORDS, type FormMode } from '../../logic/oneForm';
+import { formTitle, hasRealName, mainButton, numberOnList, ONE_FORM_WORDS, type FormMode } from '../../logic/oneForm';
 import { billMoneyFor } from '../../logic/memberFormPlan';
 import { formatINR } from '../../logic/money';
 import { noPlansWords, SalePaymentFields, SalePlanFields, useSale } from './SellMembershipSheet';
@@ -56,7 +56,7 @@ import { isPassMember, normalizePassCompany, passCompanyChoices, passCompanyKey,
 import { DayField } from '../DayField';
 import { formatDay } from '../../logic/dates';
 import { methodLabel } from '../../logic/payments';
-import { CheckRow, JourneyBill, StepHead, StepNav, STEP_KEYS, STEP_LABEL, stepAfter, stepBefore, stepOfField, type StepItem, type StepKey } from './MemberSteps';
+import { CheckRow, firstStep, JourneyBill, StepHead, StepNav, STEP_KEYS, STEP_LABEL, stepAfter, stepBefore, stepOfField, type StepItem, type StepKey } from './MemberSteps';
 
 /** The photo row on "Add member" (F107). */
 export const FORM_PHOTO_WORDS = {
@@ -79,7 +79,7 @@ export const FORM_PHOTO_WORDS = {
  */
 export interface OneFormOptions {
   mode: FormMode;
-  /** The line under the title ("Riya asked to become a member. They have not paid yet."). */
+  /** The line above the first step that opens ("Riya asked to become a member. They have not paid yet."). */
   intro?: string;
   /** The plan and start day the request picked. */
   planId?: string;
@@ -235,8 +235,24 @@ export function MemberFormSheet({
 
   // R-978 redesign: which step of the new-person form is open (hooks stay above the camera's early return).
   const compact = useIsCompact();
-  const [step, setStep] = useState<StepKey>('number');
-  const [reached, setReached] = useState(0);
+  // R-1189 (F583): a request opens at the first step that is not known yet; the steps before it show as done.
+  const [firstShown] = useState<StepKey>(() => {
+    const known = validateMember(form, today);
+    const wrong = known.ok ? [] : (known.all ?? [{ field: known.field, message: known.message }]).map((e) => e.field);
+    const number = normalizePhone(form.dialCode, form.phone);
+    return firstStep({
+      request: !editing && mode !== 'add',
+      verified: oneForm?.phoneChecked === true,
+      numberOk: !wrong.includes('phone'),
+      nameOk: !wrong.includes('fullName') && hasRealName(form.fullName),
+      onList: numberOnList(snapshot.members, number?.e164 ?? '', form.fullName).kind !== 'none',
+      locked: Boolean(locked),
+      sells: sale.plans.length > 0,
+      planPicked: Boolean(sale.plan),
+    });
+  });
+  const [step, setStep] = useState<StepKey>(firstShown);
+  const [reached, setReached] = useState(STEP_KEYS.indexOf(firstShown));
   // Save found a problem in the plan or the payment: open that step.
   useEffect(() => {
     if (!sale.problem) return;
@@ -781,7 +797,8 @@ export function MemberFormSheet({
               </>
             ) : null}
             {/* R-995 nit (board): a request's footer is Decline and the main button; the step bar goes back. */}
-            {mode === 'request' && oneForm?.footerLeft ? null : prev ? (
+            {/* R-1189: "Cancel" stands on the step that opened first, as it did on the number. */}
+            {mode === 'request' && oneForm?.footerLeft ? null : prev && step !== firstShown ? (
               <Button variant="ghost" onClick={() => go(prev)} data-testid="r978-back">
                 {t('Back')}
               </Button>
@@ -810,12 +827,13 @@ export function MemberFormSheet({
           {withSale && sale.problem && sale.problem.field === 'plan' && <ErrorBanner>{sale.problem.message}</ErrorBanner>}
           {withSale && sale.warned && <ErrorBanner>{sale.warned}</ErrorBanner>}
 
+          {/* R-1189: who asked, on the step that opened first. */}
+          {step === firstShown && !asking && oneForm?.intro ? (
+            <p data-testid="r1189-who-asked" style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary, overflowWrap: 'anywhere' }}>{oneForm.intro}</p>
+          ) : null}
           {step === 'number' && asking && askProps && <SameNumberAsk {...askProps} />}
           {step === 'number' && !asking && (
             <>
-              {oneForm?.intro ? (
-                <p style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary, overflowWrap: 'anywhere' }}>{oneForm.intro}</p>
-              ) : null}
               <StepHead n={stepNo} total={shown.length} title={t('What is their mobile number?')} line={t('We use it to find them, and to send WhatsApp messages.')} />
               {/* R-916 G5 feel review: one note at a time; the same-name question comes first. */}
               {sameName && (
@@ -900,6 +918,12 @@ export function MemberFormSheet({
           {step === 'payment' && withSale && (
             <>
               <StepHead n={stepNo} total={shown.length} title={t('How much did they pay now?')} line={null} />
+              {/* R-1189: a request can open here; on a phone the list of steps does not show, so the plan is named. */}
+              {compact && planLine ? (
+                <p data-testid="sale-plan-line" style={{ margin: `-${space.sm}px 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>
+                  {planLine}
+                </p>
+              ) : null}
               <p style={{ margin: `-${space.sm}px 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
                 {t('Total to pay is')} <strong data-testid="sale-total" style={{ color: color.ink }}>{total}</strong>
               </p>

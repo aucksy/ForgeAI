@@ -67,8 +67,8 @@ import { whatsAppHref } from '../../shop/invite';
 import type { Enquiry, Member } from '../../types';
 import { MemberFormSheet } from '../forms/MemberFormSheet';
 import { closeJoinPays, DeclineFlow, RequestSheet } from '../forms/MemberSheet';
-import { DECLINE_WORDS, declinedOf, moneyToGiveBack, reopenPatch } from '../../logic/decline';
-import { numberOnList } from '../../logic/oneForm';
+import { DECLINE_WORDS, declinedOf, firstName, moneyToGiveBack, reopenPatch } from '../../logic/decline';
+import { hasRealName, numberOnList, ONE_FORM_WORDS } from '../../logic/oneForm';
 import {
   Button,
   Card,
@@ -1217,10 +1217,15 @@ function ConvertFlow({
   // R-1082: a request from the app ("Ask the desk to add me") carries a number the member verified with WhatsApp.
   // Two desks on one request (review fix): refused before anything is saved when another desk already handled it, as
   // the "Joined online" form does (MemberSheet.tsx); the form shows its "already handled" line.
+  // R-1189: the form says who asked (its title is only "Add member"); an enquiry the desk typed has no such line.
+  const deskAskIntro =
+    deskAskOf(enquiry) === null
+      ? undefined
+      : hasRealName(enquiry.name) ? t(ONE_FORM_WORDS.deskAsk, { name: firstName(enquiry.name) }) : t(ONE_FORM_WORDS.deskAskNoName);
   return (
     <MemberFormSheet
       initial={memberPrefill(enquiry)}
-      oneForm={{ mode: 'enquiry', phoneChecked: deskAskOf(enquiry) !== null, beforeSave: deskAskBeforeSave({ updateEnquiry }, enquiry) }}
+      oneForm={{ mode: 'enquiry', intro: deskAskIntro, phoneChecked: deskAskOf(enquiry) !== null, beforeSave: deskAskBeforeSave({ updateEnquiry }, enquiry) }}
       onClose={closeUnlessSaved}
       onSaved={saved}
     />

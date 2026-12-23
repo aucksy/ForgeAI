@@ -66,3 +66,8 @@ export interface JoinToOpen {
 export function formIsOpen(): boolean {
   return document.querySelector('[aria-modal="true"]') !== null;
 }
+
+/** R-1189: the open sheet is the PIN question after a sign-in with a one-time code (auth/PinForms.tsx PinPrompt), not the desk's own work. */
+export function pinPromptIsOpen(): boolean {
+  return document.querySelector('[data-pin-prompt] [aria-modal="true"]') !== null;
+}
