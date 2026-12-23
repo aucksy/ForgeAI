@@ -38,6 +38,9 @@ sys.path.insert(0, HERE)
 RED = ("failure", "timed_out", "startup_failure")
 IOS_WORKFLOW = "ios.yml"
 IOS_WHOLE_TITLE = "iPhone build (simulator)"
+# R-1099 D7: must-pass iPhone names that ios.yml runs only as trials (its trial_only set), so no whole iPhone run has
+# them. One `only` value per run; r950 and r1014 run alone. ios-update joins the last one after its first green (D14).
+IOS_NIGHT = ("ios-r950", "ios-r1014", "ios-r998,ios-r917,ios-r1023,ios-r951,ios-r942")
 # lane -> (plain name, workflow file)
 LANES = (
     ("default", "Phone tests, default phone (Android 14)", "qa-device.yml"),
