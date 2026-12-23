@@ -27,6 +27,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: The picture checker's own tests
+        working-directory: scripts/ci
+        run: |
+          pip install --quiet pillow
+          python3 -m unittest discover -s . -p 'test_watch_pictures.py'
+
       - name: The package compiles
         run: swift build
 
