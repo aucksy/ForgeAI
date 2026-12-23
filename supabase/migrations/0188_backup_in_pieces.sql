@@ -1,6 +1,7 @@
 -- 0188 F560 / R-1229 (24 Dec 2026): the nightly copy of all gyms is made in small pieces.
 -- NOT APPLIED LIVE. The live apply waits for the owner's yes naming this file (a live database change).
 -- SQL Editor -> paste this file -> Run. Re-runnable. Apply after 0170 and 0174 (pg_cron).
+-- Do not call hq_backup_make in the SQL Editor: the record of looks (0097) shows a read by hand to every gym owner.
 -- Test: supabase/tests/0188_backup_in_pieces.sql (cloud only), scripts/backup/ci_drill.sh, ci_moment.sh, ci_big_copy.sh.
 --
 -- WHY: hq_backup_snapshot() (0052, 0135, 0169, 0170) builds the whole copy as ONE value in memory. It is cut at 8 s, because
@@ -11,7 +12,7 @@
 -- side table, all from ONE moment, with one piece in memory at a time. HQ (deploy/hq/backup.js) fetches piece after piece and
 -- stores the bytes one after the other. Joined, they are the same document as before: the restore does not change.
 --   _hq_backup_pieces(size)  the document, piece by piece. STABLE: every table is read from the moment of the calling statement.
---   hq_backup_make(size)     fills the side table; answers { takenAt, bytes, sizes: [bytes of piece 1, ...] }.
+--   hq_backup_make(size)     fills the side table; answers { takenAt, bytes, dbBytes, sizes: [bytes of piece 1, ...] }.
 --   hq_backup_ready()        the same answer again, or {}: for when the first answer got lost on the way.
 --   hq_backup_piece(n)       the raw text of one piece (Accept: text/plain, no JSON string around it).
 --   hq_backup_clear()        empties the side table; HQ calls it after the night, a timer at 22:10 UTC calls it too.
@@ -40,6 +41,7 @@ create unlogged table if not exists hq_stage.run (
   one      boolean     primary key default true check (one),
   taken_at timestamptz not null,
   bytes    bigint      not null,
+  db_bytes bigint      not null,  -- the database before this copy: HQ warns long before NO_ROOM
   sizes    int[]       not null
 );
 alter table hq_stage.pieces enable row level security;
@@ -52,7 +54,7 @@ create or replace function public._hq_backup_pieces(p_size int)
   returns setof text language plpgsql stable security definer set search_path = public as $$
 declare
   t       record;
-  r       record;
+  j       text;
   cols    text;
   b64     text[];
   buf     text[] := '{}';
@@ -102,8 +104,8 @@ begin
     n := 0;
     sep := '';
     -- A cursor: the rows come in small groups, never all at once.
-    for r in execute q loop
-      piece := sep || r.j;
+    for j in execute q loop
+      piece := sep || j;
       buf := array_append(buf, piece);
       used := used + octet_length(piece);
       n := n + 1;
@@ -158,7 +160,7 @@ begin
     select p.i::int, octet_length(p.x), p.x from public._hq_backup_pieces(p_size) with ordinality as p(x, i);
 
   select sum(bytes), array_agg(bytes order by n) into total, list from hq_stage.pieces;
-  insert into hq_stage.run(taken_at, bytes, sizes) values (now(), total, list);
+  insert into hq_stage.run(taken_at, bytes, db_bytes, sizes) values (now(), total, db_now, list);
   insert into public.hq_audit(actor, action, detail)
     values ('nightly-backup', 'backup', current_setting('hq.backup_counts')::jsonb
             || jsonb_build_object('pieces', cardinality(list), 'bytes', total));
@@ -169,7 +171,7 @@ create or replace function public.hq_backup_ready()
   returns jsonb language plpgsql stable security definer set search_path = public as $$
 begin
   perform public._hq_guard();
-  return coalesce((select jsonb_build_object('takenAt', r.taken_at, 'bytes', r.bytes, 'sizes', to_jsonb(r.sizes)) from hq_stage.run r),
+  return coalesce((select jsonb_build_object('takenAt', r.taken_at, 'bytes', r.bytes, 'dbBytes', r.db_bytes, 'sizes', to_jsonb(r.sizes)) from hq_stage.run r),
                   '{}'::jsonb);
 end $$;
 

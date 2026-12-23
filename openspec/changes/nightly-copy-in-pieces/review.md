@@ -21,3 +21,21 @@
 | 15 | Decisions left open | security definer on all; `run` UNLOGGED too; domain in a re-runnable block; `notify pgrst`; no edit of logic.js for the limit name (878 and 885 fit); spec: MODIFY "One full copy every night" and the 8 s watch rule, not only ADD; keep a running byte count |
 
 Verified right by the critic: STABLE with `for r in execute` reads on the snapshot of the calling INSERT; set_config(..., true) inside it; `return next` spills to disk; the "text/plain" domain; web first, gym second; the drill does not see hq_stage; the new HQ without 0188 takes the old way.
+
+## Code review (fresh helper, 24 Dec 2026 00:22): NOT PASS, 11 finds, all repaired before the first cloud run
+
+| # | Find | Answer |
+|---|---|---|
+| 1 | CI's plpgsql lint goes red on `r.j` (a record of a made-up query) | One text variable in the loop |
+| 2 | A make call by hand in the SQL editor would show a look at all gyms to every owner (0097) | Live step 2.1 has no call by hand; the first night makes the first copy |
+| 3 | A gateway's JSON answer (504) was taken as the database's final no | Final only with the database's own error code; test |
+| 4 | The last question about the pieces had no second try | It uses the same 3 tries; test |
+| 5 | The "100 MB" test made 80 MB | 1,500 photos, at least 101,000,000 bytes |
+| 6 | Nobody watched the NO_ROOM limit | `dbBytes` in the answer and the status; new limit `disk` in backupWatch.js; tests |
+| 7 | A lost answer gave 0% time | `makeMs` = until the pieces were found |
+| 8 | KV takes one write a second for a key | One more try after 1.1 s; test |
+| 9 | Memory readings could be only the sleep | Every 0.05 s, at least 40 |
+| 10 | No `why` when 0188 is missing | The status always says why |
+| 11 | "No call comes near 8 seconds" was false for the make | Spec text |
+
+Not proven before the first live night: the CPU time of the Worker over 15.2 MB.

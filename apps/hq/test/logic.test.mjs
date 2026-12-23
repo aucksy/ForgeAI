@@ -472,6 +472,9 @@ test('backup line: one plain line per case, nothing when all is well, counted on
   assert.deepEqual(backupLine({ kind: 'night-late', day: '2026-12-08' }), { key: 'backup', n: 1, tone: 'bad', href: '#system',
     words: 'The nightly backup has not run since 8 Dec 2026, so no newer copy is saved. Ask Claude now.' });
   assert.equal(backupLine({ kind: 'night-late' }).words, 'The nightly backup has not run for over a day, so no newer copy is saved. Ask Claude now.');
+  // R-1229: a good copy, but not in pieces any more.
+  assert.deepEqual(backupLine({ kind: 'old-way' }), { key: 'backup', n: 1, tone: 'warn', href: '#system',
+    words: 'Last night’s backup is good, but it was made the old way. The old way will stop working when the gyms grow. Ask Claude to look at it this week.' });
   assert.equal(backupLine({ kind: 'full', level: 80 }).words, 'Nightly backup is 80% full. Nothing is lost yet, but a night’s copy will soon fail. Ask Claude for the next step now.');
   assert.equal(backupLine({ kind: 'drill-late', daysLate: 5, lastDay: '2026-11-01' }).words,
     'The monthly restore check is 5 days late. Last proven: 1 Nov 2026. Ask Claude to run it.');

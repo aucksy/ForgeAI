@@ -1488,14 +1488,14 @@
       "who_sees": "MettleUp; anyone with MettleUp's Cloudflare login or the second account's login (no record of a look)",
       "why": "restore after a loss",
       "keep_for": "7 days (KV: every key is written with a 7-day expiry; R2: the bucket lock and lifecycle rule delete after 6 days)",
-      "how_deleted": "KV expires it; in R2 the bucket's lifecycle rule deletes it (HQ warns when a day older than 8 nights is still there)",
+      "how_deleted": "KV expires it; in R2 the bucket's lifecycle rule deletes it (HQ warns when a day older than 8 nights is still there). While it is made, the copy stands for some minutes in a closed side table of the same database (0188); HQ empties it after the copy, a timer at 03:40 India time does it again",
       "switch": "the BACKUP binding",
       "live_or_test": "live",
       "under18": "keep",
       "notice_section_en": "others, keep",
       "notice_section_hi": "hi-others, hi-keep",
       "source_link": "deploy/hq/backup.js",
-      "code": { "bindings": ["hq:kv_namespaces:BACKUP"], "markers": [{ "file": "deploy/hq/backup.js", "has": "KEEP_SECONDS = 7 * 24 * 60 * 60" }] }
+      "code": { "tables": ["supabase:hq_stage.pieces"], "bindings": ["hq:kv_namespaces:BACKUP"], "markers": [{ "file": "deploy/hq/backup.js", "has": "KEEP_SECONDS = 7 * 24 * 60 * 60" }] }
     },
     {
       "id": "workers-logs",

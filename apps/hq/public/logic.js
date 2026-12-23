@@ -872,6 +872,8 @@ export function backupLine(a) {
   }
   // G5 review (10 Dec 2026): no night has written its record for over 30 hours (the run never finished).
   if (a.kind === 'night-late') return line('bad', `The nightly backup has not run ${a.day ? `since ${longDay(a.day)}` : 'for over a day'}, so no newer copy is saved. Ask Claude now.`);
+  // R-1229: the copy in pieces (0188) did not work last night; the old way did, but it stops when the gyms grow.
+  if (a.kind === 'old-way') return line('warn', 'Last night’s backup is good, but it was made the old way. The old way will stop working when the gyms grow. Ask Claude to look at it this week.');
   if (a.kind === 'drill-failed') return line('bad', `The last restore check failed on ${longDay(a.day)}. The backup may not bring the data back. Ask Claude now.`);
   if (a.kind === 'keeping-long') return line('bad', 'Old backup copies are not being deleted. They may be kept longer than the 7 days the privacy notice promises. Ask Claude now.');
   if (a.kind === 'full' && a.limit === 'time' && Number(a.level) >= 80) return line('bad', 'The nightly backup now takes 80% of its time limit. Nothing is lost yet, but a night’s copy will soon fail. Ask Claude for the next step now.');
