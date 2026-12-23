@@ -1,0 +1,24 @@
+# Sub-flow (called with runFlow; not a part of its own). TF-251 (23 Dec 2026): iOS asks "Open in MettleUp?" for the first
+# link of a kind, some seconds after openLink, and keeps the question over every app until it is answered. Call this
+# right after openLink with WAIT = words of the page the link opens: it taps Open whenever the question is up, until
+# that page shows (about 60 s), and then the page must be there. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+- repeat:
+    while:
+      notVisible: "${WAIT}"
+    times: 30
+    commands:
+      # in-view: iOS's own question, a system alert in front of everything
+      - tapOn:
+          text: "^Open$"
+          optional: true
+      # in-view: a 2 s pause of the loop only; the strict wait follows the loop
+      - extendedWaitUntil:
+          visible: "${WAIT}"
+          timeout: 2000
+          optional: true
+# in-view: the page opens at its top with its title
+- extendedWaitUntil:
+    visible: "${WAIT}"
+    timeout: 30000

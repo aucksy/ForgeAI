@@ -956,6 +956,8 @@ jobs:
                 [ -d "$d" ] || continue
                 find "$d" -type f -name 'xctest_runner_*.log' -newer "$marker" -exec grep -lE "testHttpServer\] : Failed to get screenshot|testHttpServer\]' failed" {} + 2>/dev/null | grep -q . && died=1
               done
+              # TF-251: the simulator itself did not open a link ("simctl openurl" timed out on a slow Mac): no app step ran.
+              grep -q "Simulator device failed to open" "$log" && grep -q "Operation timed out" "$log" && died=1
             fi
             # TF-248 (the 5th time, after TF-104, 199, 215, 229): the test tool took its finger off the glass while a tap
             # was down, so iOS cancelled that touch and the app never got the tap. The phone's own log proves it: "digitizer

@@ -56,6 +56,14 @@ class ToolDied(unittest.TestCase):
         self.assertIn("TOOL DIED ios-rest-alert", out)
         self.assertNotIn("FLAKY", out)
 
+    def test_a_link_the_simulator_did_not_open_gets_one_new_run(self):   # TF-251
+        said = "Open forgeai://j/ABC...IllegalStateException\nSimulator device failed to open forgeai://j/ABC.\nOperation timed out"
+        rc, out, runs = self.run_flow(said, "all fine", name="ios-gate-qr")
+        self.assertEqual((rc, runs), (0, 2), out)
+        self.assertIn("TOOL DIED ios-gate-qr", out)
+        rc, out, runs = self.run_flow(said.replace("Operation timed out", "no app for this link"), "all fine", name="ios-gate-qr")
+        self.assertEqual((rc, runs), (1, 1), "a link that no app takes is a real red: " + out)
+
     def test_a_failed_step_is_never_run_again_even_with_a_dead_tool(self):
         rc, out, runs = self.run_flow('Assert that "Skip rest" is visible... FAILED', DIED)
         self.assertEqual((rc, runs), (1, 1), out)
