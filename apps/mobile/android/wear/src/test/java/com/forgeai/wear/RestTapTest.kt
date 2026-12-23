@@ -330,9 +330,11 @@ class RestTapTest {
     assertEquals(0, ended)
     // After 3 seconds the line says "End rest"; it waits its own second.
     at(start + 3_000L)
-    assertEquals("${WatchCopy.END_REST} ›", TextFit.shown["next"])
     tap(228f, 270f)
     assertEquals(0, ended)
+    // Read after a touch: nothing draws this window by itself, and a touch lays the changed words out first
+    // (ci 51413571718: read before it, these were still the words of the first draw).
+    assertEquals("${WatchCopy.END_REST} ›", TextFit.shown["next"])
     at(start + 4_100L)
     tap(228f, 270f)
     assertEquals(1, ended)
@@ -344,10 +346,11 @@ class RestTapTest {
     snap = resting.copy(title = "", text = "All sets done · Finish", next = NextSet.NONE, entry = null, row = "")
     pass(50L)
     at(start + 1_100L)
-    assertEquals(WatchCopy.ALL_SETS_DONE, TextFit.shown["status"])
-    assertEquals("${WatchCopy.END_REST} ›", TextFit.shown["next"])
     tap(228f, 290f)
     assertEquals(1, ended)
+    // Read after a touch, as in [noTapAreaWhileTheLineIsNotThere].
+    assertEquals(WatchCopy.ALL_SETS_DONE, TextFit.shown["status"])
+    assertEquals("${WatchCopy.END_REST} ›", TextFit.shown["next"])
   }
 
   /** Red when the effort screen loses its Skip (it had the same name on the rest screen). */
