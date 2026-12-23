@@ -75,16 +75,36 @@
       "evidence": "goldfish-critic, 23 Dec 2026, answered in review.md before any code"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/offline-money-said/tasks.md: the unit tests were written with each part and were red first; the browser test asks for lines that the old panel does not have"
     },
     "G4_build": {
       "done": false,
       "evidence": ""
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh code review of 6d79a21ca by a new reviewer, 23 Dec 2026: PASS, no A, 3 B, all repaired in 01a147730. All pictures of cloud run 51390975309 read by the lane chat, 23 Dec 2026: phone and computer, light and dark, owner and front desk; the numbers on Dues, the member's page, Members and Today agree.",
+      "feel_findings": [
+        {
+          "screen": "Collect payment (admin panel)",
+          "what": "a request that the desk links to a member on the list did not say that this member's money is not saved",
+          "status": "fixed",
+          "fix": "01a147730: the line stands above each step of the form"
+        },
+        {
+          "screen": "Bell (admin panel)",
+          "what": "the owner reads \"Ask the owner to check this member\" in the bar at the top",
+          "status": "not_a_problem",
+          "why": "an old line for both roles; the owner has the buttons beside it"
+        },
+        {
+          "screen": "Today (admin panel)",
+          "what": "the card \"Fees due today\" touches the quick buttons",
+          "status": "fixed",
+          "fix": "the card now has the same space under it as the other cards"
+        }
+      ]
     },
     "G6_proven": {
       "done": false,

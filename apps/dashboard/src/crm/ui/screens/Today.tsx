@@ -86,7 +86,7 @@ function FeesDueTodayLine() {
   );
   if (total === 0) return null;
   return (
-    <Card>
+    <Card style={{ marginBottom: space.lg }}>
       <div data-testid="fees-due-today" style={{ display: 'flex', alignItems: 'center', gap: space.md, flexWrap: 'wrap' }}>
         <div style={{ flex: '1 1 180px', minWidth: 0, fontFamily: font.body, fontSize: 15, fontWeight: 600, color: color.ink }}>
           {`Fees due today: ${total === 1 ? '1 member' : `${total} members`}`}

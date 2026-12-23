@@ -4,7 +4,8 @@
   "lane": "full",
   "family": "DONE-ON-ANOTHER-SCREEN: every waiting request that an older screen can also finish",
   "findings": [
-    "audit 23 Dec 2026: double renewal", "FN-B-alerts-panel-logic-2-b-02",
+    "audit 23 Dec 2026: double renewal",
+    "FN-B-alerts-panel-logic-2-b-02",
     "openspec/changes/request-done-by-hand"
   ],
   "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
@@ -86,16 +87,30 @@
       "evidence": "goldfish-critic, 23 Dec 2026, answered in review.md before any code"
     },
     "G3_tests_first": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "tests written first: 4407c9482 (database) and 9617adb83 (a second plan is sold), red on the old code"
     },
     "G4_build": {
       "done": false,
       "evidence": ""
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Fresh code review of 6d79a21ca by a new reviewer, 23 Dec 2026: PASS, no A, 3 B, all repaired in 01a147730. All pictures of cloud run 51390975309 read by the lane chat, 23 Dec 2026: phone and computer, light and dark.",
+      "feel_findings": [
+        {
+          "screen": "Plan requests on Today (admin panel)",
+          "what": "days by hand are not seen when the desk's clock is slow",
+          "status": "fixed",
+          "fix": "01a147730: up to an hour, as for a renewal"
+        },
+        {
+          "screen": "Plan requests on Today (admin panel)",
+          "what": "a workout reward was read as a pause, and the front desk lost Decline",
+          "status": "fixed",
+          "fix": "01a147730: a reward is never a pause"
+        }
+      ]
     },
     "G6_proven": {
       "done": false,
