@@ -2164,9 +2164,12 @@ export function liveStart(now: number = Date.now()): number {
   return now % 1000 === 0 ? now + 1 : now;
 }
 
-/** R-919 (B4): [at] is before the running pause began, and that pause is the app's (an idle hour). */
-function beforeAutoPause(s: { pausedAt: number | null; pausedAuto: boolean }, at: number): boolean {
-  return s.pausedAuto && s.pausedAt != null && at < s.pausedAt;
+/**
+ * R-919 (B4): [at] is before the running pause began, so it says nothing about that pause: the app's own (an idle
+ * hour), or the member's. A watch set done at 10:05 and received at 10:20 does not end the pause that she made at 10:10.
+ */
+function beforePause(s: { pausedAt: number | null }, at: number): boolean {
+  return s.pausedAt != null && at < s.pausedAt;
 }
 
 export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
@@ -2939,7 +2942,7 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
       // Review: typing a number is training again, like a tick (only the member's typing calls this).
       // R-919 (B4): a number kept for a moment BEFORE the app's pause began (a watch set saved later)
       // leaves that pause alone: the idle hour stays out, with "Count it".
-      if (get().pausedAuto && !beforeAutoPause(get(), when)) get().resumeWorkout(when);
+      if (get().pausedAuto && !beforePause(get(), when)) get().resumeWorkout(when);
       mutate((list) =>
         list.map((e) =>
           e.key === exKey
@@ -3213,8 +3216,8 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
         // tick's own moment (a tap kept by the phone with the app closed keeps its time).
         if (get().pausedAt != null) {
           const doneAt = get().exercises.find((e) => e.key === exKey)?.sets.find((x) => x.key === setKey)?.doneAt;
-          // R-919 (B4): a set done before the app's pause began (received later) leaves it alone.
-          if (!beforeAutoPause(get(), doneAt ?? Date.now())) get().resumeWorkout(doneAt ?? Date.now());
+          // R-919 (B4): a set done before the pause began (received later) leaves it alone.
+          if (!beforePause(get(), doneAt ?? Date.now())) get().resumeWorkout(doneAt ?? Date.now());
         }
       }
       return missing;
