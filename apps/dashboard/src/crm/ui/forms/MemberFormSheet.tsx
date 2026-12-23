@@ -33,6 +33,7 @@ import {
 } from '../../logic/members';
 import { batchKey, BATCH_MAX, listBatches, resolveBatch, type BatchCount } from '../../logic/batches';
 import { DuplicatePhoneError } from '../../data/adapter';
+import { STUCK_WORDS } from '../../data/cloud';
 import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Pill, Row, SelectField, Sheet, TextField, color, font, space, useIsCompact } from '../kit';
 import { useBranches } from '../../branches/context';
 import { useAuth, useCan } from '../../auth/AuthProvider';
@@ -262,6 +263,18 @@ export function MemberFormSheet({
     setStep((s) => (s === 'check' ? (sale.problem!.field === 'plan' || sale.problem!.field === 'startsOn' ? 'plan' : 'payment') : s));
   }, [sale.problem]);
 
+  /** The picked photo of a member this form made: saved, or the words why it was not. Null = nothing went wrong. */
+  const photoNotSaved = async (member: Member): Promise<string | null> => {
+    if (!photo || !photoKey) return null;
+    try {
+      await saveMemberPhoto(photoKey, member.id, photo.blob);
+      return null;
+    } catch (e) {
+      console.warn('[ForgeErr] add member: the member saved but the photo did not', e);
+      return FORM_PHOTO_WORDS.notSaved(member.fullName, e instanceof MemberPhotoError ? e.message : (photoServerWords(e) ?? errorWords(e)));
+    }
+  };
+
   const save = async () => {
     // "morning 6-8" typed as new joins the gym's existing "Morning 6-8", never a second chip.
     const typed = { ...form, batch: resolveBatch(form.batch, batches.map((b) => b.name)) ?? '' };
@@ -362,14 +375,11 @@ export function MemberFormSheet({
         );
       }
       setSavedMember(done.member);
-      if ((done.created || madeHere.current === done.member.id) && photo && photoKey) {
-        try {
-          await saveMemberPhoto(photoKey, done.member.id, photo.blob);
-        } catch (e) {
-          console.warn('[ForgeErr] add member: the member saved but the photo did not', e);
-          const why = e instanceof MemberPhotoError ? e.message : (photoServerWords(e) ?? errorWords(e));
+      if (done.created || madeHere.current === done.member.id) {
+        const notSaved = await photoNotSaved(done.member);
+        if (notSaved) {
           setAddedNoPhoto(done.member);
-          setFormError(FORM_PHOTO_WORDS.notSaved(done.member.fullName, why));
+          setFormError(notSaved);
           return;
         }
       }
@@ -386,6 +396,13 @@ export function MemberFormSheet({
         console.warn('[ForgeErr] one member form: the member saved but the plan did not', e.reason);
         if (e.created) madeHere.current = e.member.id;
         setSavedMember(e.member);
+        if (e.message === STUCK_WORDS) {
+          // No answer: the plan is kept on this device and goes by itself, so there is no next press. The photo goes now.
+          const notSaved = madeHere.current === e.member.id ? await photoNotSaved(e.member) : null;
+          madeHere.current = null;
+          setFormError(t(ONE_FORM_WORDS.planWaits, { name: e.member.fullName }) + (notSaved ? ` ${notSaved}` : ''));
+          return;
+        }
         setStep('plan');
         setFormError(t(ONE_FORM_WORDS.planNotSaved, { name: e.member.fullName }) + (e.message ? ` ${e.message}` : ''));
       } else if (e instanceof DuplicatePhoneError) {

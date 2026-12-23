@@ -29,6 +29,11 @@
     "apps/dashboard/test/crm/r978OneForm.test.ts",
     "apps/dashboard/e2e/r1189-desk-side.spec.mjs",
     "deploy/hq/english.js",
+    "apps/dashboard/src/crm/ui/kit.tsx",
+    "apps/dashboard/src/crm/logic/oneForm.ts",
+    "apps/dashboard/src/crm/lang/hinglish.ts",
+    "deploy/panel/phoneInbound.js",
+    "deploy/panel/phoneInbound.test.mjs",
     "deploy/panel/helpArticles.js",
     "openspec/changes/desk-side-of-joining"
   ],

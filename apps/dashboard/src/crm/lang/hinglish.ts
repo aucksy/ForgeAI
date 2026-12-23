@@ -1943,6 +1943,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Ask them for their own mobile number and type it here. Two members cannot share one number yet.': 'Unse unka apna mobile number poochhkar yahan type karein. Abhi do members ek number share nahi kar sakte.',
   'The plan goes on {name}’s page. No second member is made, and their name is not changed.': 'Plan {name} ke page par jayega. Doosra member nahi banega, aur unka naam nahi badlega.',
   '{name} is saved, but the plan was not. Check the plan and press the button again.': '{name} save ho gaye, lekin plan save nahi hua. Plan check karke button phir se dabayein.',
+  '{name} is saved. The internet dropped while we saved the plan and the payment. They are kept on this device and sent when the internet is back. Do not take the money again. You can close this form.':
+    '{name} ka naam save ho gaya. Plan aur payment save karte waqt internet chala gaya. Dono is device par rakhe hain aur internet aate hi chale jayenge. Paise dobara mat lijiye. Aap yeh form band kar sakte hain.',
   // R-1189: who asked, above the first step of an "Ask the desk to add me" form.
   '{name} asked your gym to add them as a member. Their number is verified with WhatsApp.':
     '{name} ne aapke gym se kaha hai ki unhe member bana lijiye. Unka number WhatsApp se verify ho chuka hai.',

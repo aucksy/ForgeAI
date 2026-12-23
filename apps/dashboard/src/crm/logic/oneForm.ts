@@ -90,6 +90,8 @@ export const ONE_FORM_WORDS = {
   ownNumber: 'Ask them for their own mobile number and type it here. Two members cannot share one number yet.', // member-words
   linked: 'The plan goes on {name}’s page. No second member is made, and their name is not changed.', // member-words
   planNotSaved: '{name} is saved, but the plan was not. Check the plan and press the button again.', // member-words
+  // The plan got no answer from the gym server: data/cloud.ts keeps it on this device and sends it (STUCK_WORDS).
+  planWaits: '{name} is saved. The internet dropped while we saved the plan and the payment. They are kept on this device and sent when the internet is back. Do not take the money again. You can close this form.', // member-words
   requestIntro: '{name} asked to become a member.', // member-words
   requestPaid: '{name} asked to become a member and paid online.', // member-words
   requestNotPaid: '{name} asked to become a member. They have not paid yet.', // member-words
