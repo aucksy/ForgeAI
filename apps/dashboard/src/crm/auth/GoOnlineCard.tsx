@@ -78,6 +78,41 @@ function readBrowserGym(): { raw: string | null; snap: CrmSnapshot | null } {
   }
 }
 
+/**
+ * Send this browser's gym up, then read it again: a check-in saved meanwhile (here or in another tab) goes up too.
+ * Three rounds at most, then `retire` (the old owner key), then one last look: a save that came in meanwhile is sent
+ * as well. Rows are written by id, so sending again only overwrites the same rows.
+ * Returns the stored text that the LAST good send carried, or null when the store could not be read (`send` then sends
+ * the panel's own records). R-1226: only that exact text may be deleted from this browser afterwards.
+ */
+export async function sendBrowserGym(
+  read: () => { raw: string | null; snap: CrmSnapshot | null },
+  send: (snap: CrmSnapshot | null) => Promise<void>,
+  retire: () => Promise<void>,
+): Promise<string | null> {
+  let sent: string | null = null;
+  let { raw, snap } = read();
+  for (let round = 0; round < 3; round += 1) {
+    await send(snap);
+    sent = snap ? raw : null;
+    const again = read();
+    if (again.raw === raw) break;
+    ({ raw, snap } = again);
+  }
+  await retire();
+  const last = read();
+  if (last.snap && last.raw !== sent) {
+    try {
+      await send(last.snap);
+      sent = last.raw;
+    } catch (e) {
+      // The gym goes online anyway: the text differs from `sent`, so it stays in this browser as an only copy.
+      console.warn('[go online] the last save of this browser was not sent; it is kept here', e);
+    }
+  }
+  return sent;
+}
+
 function GoOnlineCard() {
   const { snapshot } = useCrm();
   const pending = readCloudGym();
@@ -160,19 +195,14 @@ function PutOnlineCard() {
         online: false,
         person: signed.person,
       });
-      // Copy, then read the browser's copy again: a check-in saved meanwhile (here or in another
-      // tab) goes up too. Rows are written by id, so copying again only overwrites the same rows.
-      let { raw, snap } = readBrowserGym();
-      for (let round = 0; round < 3; round += 1) {
-        await uploadSnapshot(authApi.cloudApi, signed.sessionKey, snap ?? snapshot, signed.gymId);
-        const again = readBrowserGym();
-        if (again.raw === raw) break;
-        ({ raw, snap } = again);
-      }
-      // The old owner key stops working: from now on the way in is the Staff & sign-in list.
-      await authApi.retireOwnerKey(signed.sessionKey).catch(() => undefined);
+      const sentText = await sendBrowserGym(
+        readBrowserGym,
+        (snap) => uploadSnapshot(authApi.cloudApi, signed.sessionKey, snap ?? snapshot, signed.gymId),
+        // The old owner key stops working: from now on the way in is the Staff & sign-in list.
+        () => authApi.retireOwnerKey(signed.sessionKey).catch(() => undefined),
+      );
       navigate('/settings/people');
-      adopt(signed, { online: true, demo: false });
+      adopt(signed, { online: true, demo: false, sentText });
     } catch (e) {
       const carryOn = resuming || readCloudGym()?.person;
       setError(

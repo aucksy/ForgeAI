@@ -1,0 +1,76 @@
+{
+  "id": "R-1226",
+  "title": "A shared computer keeps no old member list and no details of the last person who joined (F555)",
+  "lane": "full",
+  "family": "Records and personal details stayed in the browser after they were safe on the server (PLAN-STATE-MISSING)",
+  "findings": [
+    "openspec/changes/signed-out-browser-keeps-nothing",
+    "F555",
+    "FN-L4-panel-auth-data-03"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1226.json",
+    "apps/dashboard/src/crm/auth/AuthProvider.tsx",
+    "apps/dashboard/src/crm/auth/GoOnlineCard.tsx",
+    "apps/dashboard/public/join-online.html",
+    "apps/dashboard/test/crm/signOutClean.test.ts",
+    "apps/dashboard/test/crm/r950Join.test.ts",
+    "apps/dashboard/e2e/joinerGone.mjs",
+    "apps/dashboard/e2e/online.spec.mjs",
+    "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
+    "apps/dashboard/e2e/joinpay-uat.spec.mjs",
+    "apps/dashboard/e2e/r950-join-uat.spec.mjs",
+    "docs/system-map/features.json",
+    "openspec/changes/signed-out-browser-keeps-nothing"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "gym panel and join web page only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/signed-out-browser-keeps-nothing/design.md A and B: every place that writes a gym copy (adopt: put online, sign in, Forgot PIN, branches) and every place the join page keeps the person (tab store, boxes, summary, photo, number line)"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/signed-out-browser-keeps-nothing/design.md (A, B, impact map); no screen and no word changes"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/signed-out-browser-keeps-nothing/review.md (goldfish-critic, 23 Dec 2026: 10 finds, each answered)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "apps/dashboard/test/crm/signOutClean.test.ts and r950Join.test.ts: first build red 10 and 2, code review changes red 4 and 1, now green 14 and 8 (lines in tasks.md 1.1 and 1.2; run on plain node, no packages in this folder, so CI runs them on vitest)"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "built, not committed; the browser tests (online, selfjoin-uat, joinpay-uat, r950-join-uat) have not run yet"
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "openspec/changes/signed-out-browser-keeps-nothing/review.md, \"Code review, 23 Dec 2026\": 5 finds, each answered; no screen and no word changes",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

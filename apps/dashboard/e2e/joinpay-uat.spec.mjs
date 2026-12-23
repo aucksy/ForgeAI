@@ -18,6 +18,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
+import { expectJoinerGone, expectJoinerHeld } from './joinerGone.mjs';
 import {
   NOW,
   TODAY,
@@ -167,6 +168,8 @@ test.describe('the person pays on the join page', () => {
     await noSideways(page);
     await shot(page, 'joinpay-page-1-online-on-phone');
 
+    const ravi = ['Ravi', 'Kumar', '9000077001', '90000 77001', PROOF];
+    await expectJoinerHeld(page, ravi);
     await page.locator('#send').click();
     expect(server.sent[0].pay).toBe('online');
     await expect(page.locator('#paybox')).toBeVisible();
@@ -179,6 +182,16 @@ test.describe('the person pays on the join page', () => {
     await see(page.locator('#done-close'));
     await noSideways(page);
     await shot(page, 'joinpay-page-2-test-mode-payment-step-phone');
+
+    // R-1226 (F555): the gym has the join, so the page holds nothing of the person; a reload still shows the payment.
+    await expectJoinerGone(page, ravi);
+    await page.reload();
+    await see(page.locator('#pay-open'));
+    await expect(page.locator('#pay-open')).toHaveText('Pay ₹2,000 now');
+    await expect(page.locator('#pay-open')).toHaveAttribute('href', 'https://rzp.io/i/mettleupjointest');
+    await expect(page.locator('#done-plan')).toContainText('Monthly');
+    await expect(page.locator('#done-pay')).toHaveText('Now pay ₹2,000. The money goes straight to Shakti Gym.');
+    await expectJoinerGone(page, ravi);
 
     // They pay on the company's page (a new tab), come back: the page has asked and says paid.
     const popup = page.waitForEvent('popup');
