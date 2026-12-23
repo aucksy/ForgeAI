@@ -80,4 +80,10 @@ Proof run: CI 51353130986 (86dae4e88, green).
 | the go-live day | sign-ins with no end 19, live by the new rule 19 | PASS: nobody was signed out |
 | rights | hq_plan_changes_due: only service_role; _session_live: not for anon or authenticated | PASS |
 | self-test, 21:12 IST | supabase/tests/0178 in the live editor, always undone | RESULT PASS (83 checks) |
-| 5.3 to 5.5 | panel deploy, HQ deploy, two callers, the night | open |
+| 5.3 panel, 22:20:57 IST | main 4d0f0f2b6, tag deploy-panel-20261223T164926Z, Worker version 9b9ecd3f; way back 7d14adcf | live |
+| 5.3 HQ, 22:25 IST | same commit, tag deploy-hq-20261223T165411Z, Worker version 9a69eba1; way back 142a7350 | live |
+| 5.4, 22:26 to 22:28 IST | one wrong sign-in for each of 3 robot numbers from one laptop: through our server, through our server with a typed-in x-mu-caller and x-forwarded-for, and straight to the gym server with the same typed-in headers. Read back: 3 tries, all 3 with the same real address, 0 with the typed-in address, 0 empty. A typed-in cf-connecting-ip gets 403 from Cloudflare on both ways | PASS: the laptop has its own address on both ways, so the two secrets are the same |
+| 5.4, other callers | gym_access_log in the 7 minutes after the deploy: 5 rows, 3 different addresses (counts only) | PASS |
+| 5.4, not done | a sign-in from a GitHub machine and two new robot gyms (gym_creator_ips); the same function _caller_ip() fills all of them | not needed for the go-live |
+| nobody signed out, 22:28 IST | live sign-ins 23 (19 before) | PASS |
+| 5.5 | the line of the plan changes in the nightly log | open |

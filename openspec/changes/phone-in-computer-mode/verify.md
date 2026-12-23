@@ -106,3 +106,18 @@ Lines are those of apps/dashboard/public/join.html; the same text is at get-app.
   in the rows above do not change. For every other scanner in the runs the rows are good.
 - The two low code finds (a turned phone, a screen width of 0) and the picture finds are repaired: tasks.md, part 8.
 - Row 40 is read live after the panel deploy.
+
+## Live, 23 Dec 2026 (panel deploy 22:20:57 IST, main 4d0f0f2b6, Worker version 9b9ecd3f)
+
+Read from outside at 22:21:55 IST for gym code 3A9DE2. The main manager chat read the live pages too: passed. In the first minute 2 of 18 reads still gave the old page (22:21:15).
+
+| Visitor | /j/ | /app | /c/ |
+|---|---|---|---|
+| Android Chrome | 302 to Google Play with the gym | 302 to Google Play | page |
+| Android Chrome 83 | page (before: 302) | page (before: 302) | page |
+| A phone maker's scanner view | page | page (before: 302) | page |
+| Computer mode, or a computer | page | page | page |
+| iPhone | 302 to TestFlight | 302 to TestFlight | page |
+| iPhone in computer mode | page | page | page |
+
+"Page" is the new page in all 14 cases. Row 40: the news line "Invite members: your gym's QR poster now opens Google Play on more Android phones" and its button show on What's new in the live panel (22:29 IST, Crispy Curves, a direct look by the owner's own sign-in): PASS. The help sentence went out in the same Worker; no live help answer was asked for.
