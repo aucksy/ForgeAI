@@ -1018,6 +1018,16 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     ],
   },
   {
+    // R-1189 slice 2 (F583, one alert for a new person): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration
+    // 0189 is live. Words: member-words.
+    id: 'pending-one-alert',
+    lines: [
+      {
+        text: 'For a new person in the app you now get one alert, not two. If they ask you to add them, you get only that alert.',
+      },
+    ],
+  },
+  {
     // R-657 (F291), 29 Nov 2026: moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0106 is live.
     id: 'pending-new-member-messages',
     lines: [

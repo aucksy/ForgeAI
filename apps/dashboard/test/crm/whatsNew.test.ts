@@ -96,6 +96,12 @@ describe('the list itself', () => {
     ]);
   });
 
+  it('R-1189: "one alert, not two" waits for 0189 and its deploy, in the words of the plan', () => {
+    expect(ADMIN_NEWS_PENDING.find((e) => e.id === 'pending-one-alert')?.lines).toEqual([
+      { text: 'For a new person in the app you now get one alert, not two. If they ask you to add them, you get only that alert.' },
+    ]);
+  });
+
   // R-555 (the safe panel deploy): what reaches owners and is ON in it, said once each; nothing about what stays off.
   it('the 14 Nov entry names what this deploy switches on, and never join payments or gym web pages (both off)', () => {
     const entry = ADMIN_NEWS.find((e) => e.id === '2026-11-14')!;
@@ -171,6 +177,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       'pending-desk-side',
       // R-1189 slice 1b: the button for the next request; waits only for its own panel deploy.
       'pending-next-request',
+      // R-1189 slice 2: one alert for a new person; waits for 0189 to be live.
+      'pending-one-alert',
       // R-950's phone step went out with the 10 Dec 2026 deploy.
       'pending-new-member-messages',
       'pending-number-is-not-identity',

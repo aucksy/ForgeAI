@@ -419,8 +419,8 @@ describe('where a card opens', () => {
     expect(alertPerson(card('phone_link', MEENA))).toBe('Meena');
     expect(alertPerson(card('paid_online', 'Neha paid online for Monthly. See it on Money.'))).toBe('Neha');
     expect(alertPerson(card('paid_online', 'Neha paid online. See it on Money.'))).toBe('Neha');
-    // F482 (0175): the three lines of "someone joined"; F479: both texts of the desk request, new and before 0175.
-    for (const end of ['See them in Members using the app.', 'Their phone number is on your member list.', 'Their phone number is not on your member list.']) {
+    // F482 (0175): the three lines of "someone joined", and the new end of 0189; F479: both texts of the desk request, new and before 0175.
+    for (const end of ['See them in Members using the app.', 'Their phone number is on your member list.', 'Their phone number is not on your member list.', 'Their phone number is not on your member list. Tap to add them.']) {
       expect(alertPerson(card('member_joined', `Vikram joined your gym in the MettleUp app. ${end}`)), end).toBe('Vikram');
     }
     expect(alertPerson(card('member_joined', 'A member joined your gym in the MettleUp app. Their phone number is on your member list.'))).toBeNull();
