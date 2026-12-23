@@ -66,3 +66,8 @@ Read design.md first. Group A = tasks 1 to 4 (database, panel). Group B = tasks 
 - [ ] 9.5 Push `land/join-answer-fixes`, read CI, fresh-eyes-screens review of the pictures. A fresh agent writes verify.md with one PASS row for each scenario. Archive after groups A, B and C are proven. No version, tag or release without the owner's word.
 
 ## Open from build
+
+- Question 1 (23 Dec 2026, group A, blocks every panel and database commit): the OpenSpec gate refuses commits of code for this change. Its reasons: (a) "## Root cause" in proposal.md has no text before its first "###" heading, and the gate counts at least 40 words there; (b) task 4.3 names no exact file; (c) tasks 9.3 and 9.4 name no proof. Please change these lines in the plan.
+- Question 2 (task 2.3, F476): read in code, not run: `MembersScreen` has a different `key` on `/members/find/<name>` and `/members/f/<filter>` (CrmApp.tsx 406 and 413). A reset there goes to `/members`, the page mounts again, and the clean-up of the old `RemovedNotice` sets the result to null, so no line shows. This is a second possible cause of "nothing happened". Proposal: clear the result only when the address is no longer `/members`, and add this start to the test of 1.1. Is this right?
+- Question 3 (task 2.2, design D4): design D4 calls the confirm button "Start as a new member", but on the screen that button says "Start as new". Proposal: keep "Start as new". Is this right?
+- Question 4 (task 3.5): the bell test in e2e/r1082-desk-ask.spec.mjs has one clean request (Mohan), so his Add member form now opens. Task 3.5 calls this file a regression only. Proposal: change that test to expect the form. Is this right?
