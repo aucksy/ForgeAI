@@ -7,7 +7,14 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 19:09 IST (newest)
+## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 19:28 IST (newest)
+
+- F378 rest screen PICKED by Aakash (23 Dec 2026, 19:15 IST, his typed words, chat a7b63c0c): top part of option B (time, exercise name), lower part of option A. Steps come from the watch itself (main manager, 19:15). Plan: openspec/changes/f378-watch-rest-screen (critic round 2 and design board still open).
+- Order: batch 1 (watch-and-phone-agree), F510 (watch-first-sets), F378, then the Apple Watch app, then batch 2.
+- Batch 1: parts 1, 2 and 3.1 to 3.7 are built on lab branches; tests 4.1 and cloud checks 4.2 to 4.5 are being written; cloud runs 51345858460, 51345867298, 51346374987, 51346384754.
+- Full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-watch.md. Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+
+## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 19:09 IST
 - TOP-UP 23 Dec 2026, 19:14 IST. His order of work (ORDER.md, 19:05): most likely first, rare last, extreme data or security before all. For this lane: batch 1, then F510 (watch-first-sets), then F378 after his pick, then batch 2; the Apple Watch probe tonight.
 - Aakash has typed nothing in this chat. Two questions wait for him: the look A or B (my pick A); steps from the watch itself (my pick: live) or from the phone (stands still while the phone is in a pocket).
 - Batch 1: cloud runs 51345858460 (old fault), 51345867298 (fix), 51346374987 and 51346384754 (phone side): no result yet. Part 3 tasks 3.1 to 3.3 built (faf336b8e, local in wt-watch-link, not pushed). Helpers build 3.4 to 3.7 (wt-watch-link) and 4.2, 4.3, 4.5 (wt-watch-link2). Next: 4.1 by a fresh helper, join the two branches, 2.6, one try-out, review, land/.
