@@ -52,7 +52,7 @@ class DayStepsTest {
 
   @Test
   fun theDayIsTheDayOfTheWatchsOwnTimeZone() {
-    // 23:50 and 00:05 in India are one afternoon in London.
+    // 23:50 and 00:05 in India are one evening in London.
     val counted = DaySteps(9000L, at(23, 23, 50))
     assertNull(StepsRule.shown(counted, at(24, 0, 5), india))
     assertEquals(9000L, StepsRule.shown(counted, at(24, 0, 5), TimeZone.getTimeZone("Europe/London")))
