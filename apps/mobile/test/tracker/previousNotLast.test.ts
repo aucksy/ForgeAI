@@ -61,7 +61,7 @@ describe('R-1111: member screens say "Previous", never "Last", for a workout', (
 
 /**
  * R-1112 (20 Dec 2026): the rest of the family. Lowercase "last time / last workout / last session" and
- * "your last ${...}" in member strings. The frozen src/engine folder is not read (the coach is off; plan decision,
+ * the word "last" before a name in member strings. The frozen src/engine folder is not read (the coach is off; plan decision,
  * 23 Dec 2026). Comments and console.log lines are skipped; `${...}` is taken out before the word scans.
  */
 function strings(src: string): string[] {
@@ -98,13 +98,13 @@ const FAMILY = [
 
 /** File, new words, old words: the lines the family scan above cannot see. */
 const NEW_WORDS: [string, string, string][] = [
-  ['src/tracker/engine/bodyMap.ts', 'trained ${agoText(day, todayISO)}', 'last trained'],
-  ['src/components/chat/SuggestedPrompts.tsx', 'What should I lift next?', 'lift today'],
-  ['src/components/chat/payload.ts', 'Next workout', "Today's workout"],
-  ['src/tracker/components/GymWodCard.tsx', 'Start this workout: ${wod.name} at ${today.gymName}', "today's workout"],
-  ['src/tracker/engine/readiness.ts', 'Muscles ready for your next workout', 'Muscles ready today'],
-  ['src/tracker/engine/readiness.ts', 'Train what you like in your next workout.', 'like today'],
-  ['src/app/ready.tsx', 'Ready for your next workout', 'Ready today'],
+  ['src/tracker/engine/bodyMap.ts', 'trained ${agoText(day, todayISO)}', 'last trained'], // old words on purpose
+  ['src/components/chat/SuggestedPrompts.tsx', 'What should I lift next?', 'lift today'], // old words on purpose
+  ['src/components/chat/payload.ts', 'Next workout', "Today's workout"], // old words on purpose
+  ['src/tracker/components/GymWodCard.tsx', 'Start this workout: ${wod.name} at ${today.gymName}', "today's workout"], // old words on purpose
+  ['src/tracker/engine/readiness.ts', 'Muscles ready for your next workout', 'Muscles ready today'], // old words on purpose
+  ['src/tracker/engine/readiness.ts', 'Train what you like in your next workout.', 'like today'], // old words on purpose
+  ['src/app/ready.tsx', 'Ready for your next workout', 'Ready today'], // old words on purpose
 ];
 
 describe('R-1112: the rest of the "last workout" family says "previous"', () => {
@@ -209,6 +209,6 @@ describe('R-1112 review: no source file brings the old words back', () => {
       "    'last time' */}",
       "const e = 'Previous workout';",
     ].join('\n');
-    expect(oldWords(sample)).toEqual(['Last workout: Push', 'Beat last time', 'Same as your last session', 'Your last ${name} was heavier', 'Start today’s workout']);
+    expect(oldWords(sample)).toEqual(['Last workout: Push', 'Beat last time', 'Same as your last session', 'Your last ${name} was heavier', 'Start today’s workout']); // old words on purpose
   });
 });

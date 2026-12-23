@@ -685,7 +685,7 @@ appId: com.mettleup.app
       - runFlow:
           file: sub-see.yaml
           env:
-            FIND: '^[A-Z][a-z]+day.s workout$'
+            FIND: '^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day.s workout$'
       - runFlow:
           file: sub-see-id.yaml
           env:

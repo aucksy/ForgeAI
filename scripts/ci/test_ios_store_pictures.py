@@ -29,7 +29,7 @@ sleep() { echo "WAITED $1"; }
 xcrun() { echo "$OUT/data"; }
 python3() { echo "1320x2868"; }
 maestro() {
-  local a flow=""
+  local a flow=""; echo "KEPT ${TRYOUT_KEEP:-none}"
   for a in "$@"; do case "$a" in *.yaml) flow=$(basename "$a" .yaml) ;; esac; done
   case " $SKIP " in *" $flow "*) echo "try-out: skipped apps/mobile/qa/$flow.yaml"; return 0 ;; esac
   case "$flow" in
@@ -94,6 +94,16 @@ class StorePictures(unittest.TestCase):
 
     def test_no_48_minute_wait_when_no_workout_was_opened(self):
         self.assertNotIn("WAITED", run(skip=["ios-store-b", "ios-store-c"])[1])
+
+    def test_the_chain_runs_whole_in_a_try_out(self):
+        # TF-303 (run 51371648266): A2 was unchanged and skipped, so B found an app with no workouts.
+        kept = re.findall(r"^KEPT (.*)$", run()[1], re.M)
+        self.assertEqual(len(kept), len(TAKES))
+        for line in kept:
+            self.assertEqual(sorted(line.split()), sorted(f + ".yaml" for f in TAKES))
+            self.assertNotIn("none", line)
+        with open(IOS_YML, encoding="utf-8") as f:
+            self.assertIn('case " ${TRYOUT_KEEP:-} " in', f.read())  # the maestro wrapper reads that list
 
     def test_the_step_names_the_right_flow(self):
         for flow, pics in TAKES.items():
