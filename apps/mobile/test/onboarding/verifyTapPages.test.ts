@@ -285,6 +285,25 @@ describe('VerifyMembership: the form stays until the app has left', () => {
   });
 });
 
+/** The pages with a check of their own: the form and the waiting card never show together, and never neither. */
+const formOrCard = (src: string): void => {
+  expect(src).toMatch(/const \{ phase, here \} = useWaCheck\(\w+, error !== null, openedAt\);/);
+  expect(src).toContain("const formShown = step.kind === 'form' || here;");
+  expect(src).toMatch(/\{formShown \? \(/);
+  expect(src).toMatch(/\{step\.kind === 'waiting' && !here \? \(\s*<WaCheckWaiting/);
+};
+
+describe('WelcomePhone: the form stays until the app has left', () => {
+  const p = read('onboarding/components/WelcomePhone.tsx');
+  it('the form or the card', () => formOrCard(p));
+  it('"Opening WhatsApp…" only after the number, the name and the 18+ tick', () => {
+    const go = p.slice(p.indexOf('const goOnce = async'), p.indexOf('const go = ()'));
+    expect(go.indexOf('setOpens(false);')).toBeGreaterThan(go.indexOf('SIGN_IN_NAME_ERROR'));
+    expect(go.indexOf('setOpens(true);')).toBeGreaterThan(go.indexOf('await agreement.check()'));
+    expect(go).toMatch(/setOpens\(true\);\s*const r = await startCheck\(mobile\);/);
+  });
+});
+
 describe('(e) the jump of the welcome', () => {
   const w = read('onboarding/components/WelcomeScreen.tsx');
 

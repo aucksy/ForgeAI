@@ -48,6 +48,14 @@ Pages, one line each (what is done, what is left):
   state, not a ref (it is read while drawing). `opensWhatsApp={opens || here}`: a page drawn afresh in the wait says it too.
 - VerifyMembership (1.6, its part): done. `noWhatsApp` stays as it was: /verify-gym never says that no WhatsApp is needed.
 - WelcomeScreen (1.5): done, with the two checks of 1.8 that read its text (`r917FreshEyes`, and `r917Build`).
+- WelcomePhone (1.7, its part): done, with `oneTermsBox` and `r998Returning` of 1.8. The iPhone link to a backup file stays
+  with the form for the moment that WhatsApp opens (else the page gets shorter under her finger).
+- Left, in this order: InviteScreen (1.6; repairs a, d), find-gym, PhoneBackup (1.7), then the clean-up (`useWaCheckPhase`,
+  repair b, the rest of 1.8, JUDGE=1, 2.7). One pattern on every page: `const wait = busy || here;`, on the number box
+  `editable={!wait}` and `if (wait) return;` first in its `onChangeText`, `opensWhatsApp={opens || here}`; a page with a check
+  of its own also `formShown` and the card with `&& !here` (`formOrCard` in `verifyTapPages.test.ts` proves both).
+- Stand-in runner of the laptop: it has no `toHaveBeenCalled`, `resetModules`, `toBeCloseTo`, `rejects`; the tests that use them
+  ran in no place yet for this change: they need the cloud.
 
 Built first: 1.1, 1.3, and 1.2 but for its last step.
 Next: 1.4, 1.5, 1.6, 1.7, then 1.8, the repairs a to d (below), JUDGE=1 (five places, "State, group 2"), 2.7.

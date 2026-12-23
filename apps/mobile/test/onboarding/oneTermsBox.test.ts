@@ -59,7 +59,8 @@ describe('the phone sign-in view has exactly one 18+ box', () => {
     expect(phone).toMatch(/setTickError\(null\);\s*\}\}\s*\/>\s*\) : null\}\s*<InlineError message=\{tickError\} \/>/);
     expect(phoneView()).toContain('onNeedTick={() => scrollRef.current?.scrollTo({ y: 0, animated: false })}');
     // Negative: the other lines (number, name, WhatsApp) stay by the button.
-    expect(phone).toMatch(/<InlineError message=\{error\} \/>\s*<PrimaryButton label=\{SIGN_IN\.go\}/);
+    // verify-tap-answers: the shared button draws them right above itself.
+    expect(phone).toMatch(/<VerifyTapButton label=\{SIGN_IN\.go\} busy=\{wait\} [^>]*error=\{error\}/);
   });
 
   it('ticking the one box lets Verify go on; no tick still stops it with the tick line', () => {
