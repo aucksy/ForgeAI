@@ -161,7 +161,7 @@ describe('the ask tools', () => {
     expect(row(cardOf(answerAsk('member_lookup', { member: 'Arjun' }, { ...b, seeTotals: false })), 'owes')).toBeUndefined();
     expect(row(cardOf(answerAsk('member_lookup', { member: 'Pooja' }, b)), 'booked')).toBeUndefined();
     // "Record a payment" asks for the money that is due now; for a member with only a booked plan, for that plan.
-    const asks = (who: string) => cardOf(answerAsk('member_lookup', { member: who }, b)).followUps.map((f) => f.request).filter((r) => r?.includes(' paid '));
+    const asks = (who: string) => cardOf(answerAsk('member_lookup', { member: who }, b)).followUps.map((f) => ('request' in f ? f.request : null)).filter((r) => r?.includes(' paid '));
     expect(asks('Dev')).toEqual([expect.stringMatching(/ paid 1000$/)]);
     expect(asks('Arjun')).toEqual([expect.stringMatching(/ paid 1500$/)]);
   });
