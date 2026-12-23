@@ -1,0 +1,40 @@
+# A small watch app of its own, only for the pictures of the Apple Watch pages (plan apple-watch-screens, part A).
+# XcodeGen makes the Xcode project from this file on the cloud Mac. No member ever gets this app.
+name: WatchPictures
+options:
+  deploymentTarget:
+    watchOS: "11.0"
+targets:
+  WatchPictures:
+    type: application
+    platform: watchOS
+    sources:
+      - path: PicturesApp.swift
+      - path: Samples.swift
+      - path: ../../targets/watch/Screens
+      - path: ../../targets/watch/fonts
+        buildPhase: resources
+        excludes:
+          - "*.md"
+      - path: ../../modules/forge-rest/ios/Link/Sources/WatchLink/LinkTypes.swift
+      - path: ../../modules/forge-rest/ios/Link/Sources/WatchLink/WatchWords.swift
+      - path: ../../modules/forge-rest/ios/Link/Sources/WatchLink/LogRules.swift
+      - path: ../../modules/forge-rest/ios/Link/Sources/WatchLink/WatchFace.swift
+    info:
+      path: Info.plist
+      properties:
+        WKApplication: true
+        WKWatchOnly: true
+        CFBundleDisplayName: MettleUp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mettleup.watchpictures
+        TARGETED_DEVICE_FAMILY: "4"
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+schemes:
+  WatchPictures:
+    build:
+      targets:
+        WatchPictures: all

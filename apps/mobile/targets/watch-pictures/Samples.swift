@@ -1,0 +1,153 @@
+import Foundation
+
+// The 37 faces of design.md section 9 (plan apple-watch-screens). The names are the names of the pictures. Only sample
+// numbers: nothing here comes from a member.
+
+enum Samples {
+  /// nil = there is no picture with this name.
+  static func face(_ name: String) -> WatchFace? {
+    switch name {
+    // MARK: Next set
+    case "W01-next-set", "D01-next-set":
+      return .set(benchPress())
+    case "W02-weight-picked":
+      return .set(benchPress(w: 22.5, picked: .weight))
+    case "W03-no-numbers":
+      return set(row("Bench Press", "Set 1 of 3", open: true))
+    case "W04-warm-up":
+      return set(row("Squat", "Warm-up 2 of 2", last: "40 kg × 10", w: 40, r: 10, warm: true))
+    case "W05-new-exercise":
+      return set(row("Incline Dumbbell Press", "Set 1 of 3", last: "20 kg × 12", w: 22.5, r: 11), isNew: true)
+    case "W06-new-exercise-warm-up":
+      return set(row("Squat", "Warm-up 1 of 2", last: "20 kg × 10", w: 20, r: 10, warm: true), isNew: true)
+    case "W07-drop-set":
+      return set(row("Bench Press", "Set 3 of 3 · drop", last: "15 kg × 10", w: 15, r: 12))
+    case "W08-timed-set":
+      return set(row("Plank", "Set 2 of 3", last: "40 s", goal: "45 s", boxes: .none))
+    case "W09-weight-only":
+      return set(row("Farmer's Walk", "Set 2 of 3", last: "24 kg", w: 24, boxes: .weight), picked: .weight)
+    case "W10-reps-only":
+      return set(row("Pull Up", "Set 2 of 3", last: "9 reps", r: 10, boxes: .reps), picked: .reps)
+    case "W11-long-name-pounds":
+      return set(row(longName, "Set 2 of 4", last: "137.5 lb × 10", w: 137.5, r: 10), unit: "lb")
+    case "W32-hold-no-time":
+      return set(row("Plank", "Set 1 of 3", open: true, boxes: .none))
+    case "W33-long-name-new-warm-up":
+      return set(
+        row(longName, "Warm-up 1 of 2", last: "137.5 lb × 10", w: 137.5, r: 10, warm: true), unit: "lb", isNew: true)
+
+    // MARK: How hard was it?
+    case "W12-effort", "D12-effort":
+      return .effort(EffortFace(line: "20 kg × 15", left: 0.75, heart: heart))
+
+    // MARK: Rest
+    case "W13-rest-a", "D13-rest":
+      return .rest(rest())
+    case "W14-rest-b":
+      // Our own clock stands beside Apple's here, so both must show the same time: this one picture takes the time of
+      // its start. It stands still after that, as all the others do.
+      return .rest(rest(now: Int64(Date().timeIntervalSince1970 * 1000), ownClock: true))
+    case "W15-rest-check-strap":
+      return .rest(rest(heart: .checkStrap))
+    case "W16-rest-no-heart-no-steps":
+      return .rest(rest(seconds: 600, of: 720, heart: nil, steps: nil))
+    case "W17-rest-saved":
+      return .rest(rest(pill: .saved))
+    case "W18-rest-set-waits":
+      return .rest(rest(pill: .savedOnWatch))
+    case "W19-rest-next-no-numbers":
+      return .rest(
+        rest(name: "Incline Dumbbell Press", previous: "", next: row("Incline Dumbbell Press", "Set 1 of 3", open: true)))
+    case "W20-rest-all-sets-done":
+      return .rest(rest(name: workoutName, previous: "", status: WatchWords.allSetsDone, next: nil))
+    case "W21-rest-over", "D21-rest-over":
+      return .restOver(
+        RestOverFace(
+          setLine: "Set 3 of 4", previous: WatchWords.previous("60 kg × 8"), goal: "62.5 kg × 8", status: "",
+          left: 0.8))
+
+    // MARK: Messages
+    case "W22-not-saved":
+      return message(
+        .phoneOff, WatchWords.notSaved, [WatchWords.logThisSet("62.5 kg × 8")], ok: true, heart: heart)
+    case "W23-workout-gone":
+      return message(
+        .phoneOff, WatchWords.notSaved, [WatchWords.workoutGone("62.5 kg × 8")], ok: true, heart: heart)
+    case "W24-phone-has-other-numbers":
+      return message(.check, WatchWords.saved, [WatchWords.alreadySaved("60 kg × 8")], ok: true)
+    case "W25-phone-kept-it":
+      return message(.check, WatchWords.saved, [WatchWords.waitingOnPhone("Bench Press, set 3")], ok: true)
+    case "W26-all-sets-done":
+      return message(.check, workoutName, [WatchWords.allSetsDone])
+    case "W27-nothing-open":
+      return message(.phone, WatchWords.startAWorkout, [WatchWords.nothingOpen])
+    case "W28-phone-not-connected":
+      return message(.phoneOff, WatchWords.phoneNotConnected, [WatchWords.keepPhoneNear])
+    case "W29-phone-app-too-old":
+      return message(.phoneOff, WatchWords.notSaved, [WatchWords.updatePhoneApp], ok: true, heart: heart)
+    case "W30-workout-saved":
+      return message(.check, WatchWords.workoutSaved, [WatchWords.workoutSavedReason])
+    case "W31-locked":
+      return message(.lock, WatchWords.lockTitle, WatchWords.lockBlocks(lockText))
+
+    default:
+      return nil
+    }
+  }
+
+  // MARK: - Parts
+
+  private static let heart = Heart.bpm(132)
+  private static let longName = "Single Arm Cable Lateral Raise With Rope"
+  private static let workoutName = "Push Day"
+  private static let lockText =
+    "The watch app is part of Plus. It is free if your gym uses MettleUp. Keep logging on your phone."
+
+  /// 23 Dec 2025, one fixed moment.
+  private static let fixedNow: Int64 = 1_766_500_000_000
+
+  private enum Boxes { case both, weight, reps, none }
+
+  private static func row(
+    _ title: String, _ set: String, last: String = "", goal: String = "", w: Double? = nil, r: Int? = nil,
+    open: Bool = false, warm: Bool = false, boxes: Boxes = .both
+  ) -> LinkRow {
+    LinkRow(
+      exKey: "ex-1", setKey: "set-1", label: title, title: title, set: set, last: last, goal: goal, values: nil,
+      open: open, wOn: boxes == .both || boxes == .weight, rOn: boxes == .both || boxes == .reps, w: w, r: r,
+      step: 2.5, warm: warm, wNeed: true, askEffort: true, rest: 120)
+  }
+
+  private static func set(
+    _ row: LinkRow, unit: String = "kg", picked: Box = .none, isNew: Bool = false
+  ) -> WatchFace {
+    .set(
+      SetFace(workout: 1, row: row, unit: unit, w: row.w, r: row.r, picked: picked, isNew: isNew, heart: heart))
+  }
+
+  private static func benchPress(w: Double = 20, picked: Box = .none) -> SetFace {
+    SetFace(
+      workout: 1, row: row("Bench Press", "Set 2 of 4", last: "20 kg × 15", w: 20, r: 15), unit: "kg", w: w, r: 15,
+      picked: picked, isNew: false, heart: heart)
+  }
+
+  private static let nextSet = row("Bench Press", "Set 3 of 4", last: "60 kg × 8", goal: "62.5 kg × 8", w: 62.5, r: 8)
+
+  private static func rest(
+    name: String = "Bench Press", now: Int64 = fixedNow, seconds: Int64 = 83, of total: Int64 = 120,
+    pill: Pill = .none, previous: String = WatchWords.previous("60 kg × 8"), status: String = "",
+    next: LinkRow? = nextSet, heart: Heart? = .bpm(132), steps: Int? = 6420, ownClock: Bool = false
+  ) -> RestFace {
+    let end = now + seconds * 1000
+    return RestFace(
+      name: name, startedAt: end - total * 1000, endsAt: end, now: now, frozen: true, pill: pill, previous: previous,
+      status: status, line: WatchWords.restLine(next: next, goal: next?.goal ?? ""), lineWorks: true, heart: heart,
+      steps: steps, ownClock: ownClock)
+  }
+
+  private static func message(
+    _ symbol: Symbol, _ title: String, _ blocks: [String], ok: Bool = false, heart: Heart? = nil
+  ) -> WatchFace {
+    .message(MessageFace(symbol: symbol, title: title, blocks: blocks, list: [], ok: ok, heart: heart))
+  }
+}
