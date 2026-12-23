@@ -4,7 +4,8 @@ an in-place update and keep their data (release-apk.yml job `update-proof`; docs
 
 Subcommands:
   fetch  --dest PATH            download the previous published release's APK (the same release the
-                                release checks compare against); writes found/tag to $GITHUB_OUTPUT
+                                release checks compare against); writes found/tag to $GITHUB_OUTPUT.
+                                On a tag, no earlier release is a failure: the proof never passes unrun
   static --old OLD --new NEW    read both APKs' signing blocks: Android 7-8 (v2) must see the SAME
                                 key in both; reports what Android 9+ (v3) see
   device --old OLD --new NEW --out DIR [--old-flows DIR]
@@ -236,10 +237,34 @@ def old_flow_dir(old_qa, new_qa, dest):
 
 # ---------------------------------------------------------------- subcommands
 
+def find_previous(tag, on_tag, tries=4):
+    """The release before `tag`. A failed read, or on a tag an empty answer, is tried again; the last error is raised."""
+    for left in range(tries - 1, -1, -1):
+        try:
+            prev = rc.previous_release(tag)
+            if prev or not on_tag or not left:
+                return prev
+            print("GitHub's releases list names no earlier release; trying again", flush=True)
+        except Exception as e:  # noqa: BLE001 - whatever went wrong, the list was not read
+            if not left:
+                raise
+            print(f"the releases list could not be read ({e}); trying again", flush=True)
+        time.sleep(15)
+
+
 def cmd_fetch(a):
     tag = os.environ.get("GITHUB_REF_NAME", "")
-    prev = rc.previous_release(tag)
+    on_tag = os.environ.get("GITHUB_REF", "").startswith("refs/tags/")
+    try:
+        prev = find_previous(tag, on_tag)
+    except Exception as e:  # noqa: BLE001 - no list = no proof, never "nothing to prove"
+        print(f"::error::The published releases could not be read, so the update cannot be proved: {e}")
+        return 1
     found, ptag = "false", ""
+    if not prev and on_tag:
+        print("::error::No earlier published release was found, so the update cannot be proved. MettleUp has earlier "
+              "releases: GitHub's list was empty or incomplete. Start this run again.")
+        return 1
     if not prev:
         print("::notice::No earlier published release: nothing to update from, so there is nothing to prove.")
     else:

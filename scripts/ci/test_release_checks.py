@@ -522,6 +522,49 @@ class UpdateKeepsTheWorkoutTests(unittest.TestCase):
         self.assertIn("Kg lifted 500", read)  # 62.5 x 8
         self.assertRegex(read, r'- assertVisible: "[^"]*Kg lifted 500')
 
+    def fetch(self, answers, ref="refs/tags/v0.88.0"):
+        """cmd_fetch with GitHub's answers in order (an exception is raised). -> (exit code, GITHUB_OUTPUT, reads)."""
+        import argparse
+        import tempfile
+        from unittest import mock
+        left, reads = list(answers), []
+
+        def previous(_tag):
+            reads.append(1)
+            a = left.pop(0) if len(left) > 1 else left[0]
+            if isinstance(a, Exception):
+                raise a
+            return a
+        with tempfile.TemporaryDirectory() as d:
+            out, dest = os.path.join(d, "out"), os.path.join(d, "previous.apk")
+            env = {"GITHUB_REF": ref, "GITHUB_REF_NAME": ref.rsplit("/", 1)[-1], "GITHUB_OUTPUT": out}
+            with mock.patch.dict(os.environ, env), mock.patch.object(up.time, "sleep"), \
+                    mock.patch.object(rc, "previous_release", previous), \
+                    mock.patch.object(rc, "download", lambda _u, p: open(p, "wb").close()):
+                code = up.cmd_fetch(argparse.Namespace(dest=dest))
+            said = ""
+            if os.path.exists(out):
+                with open(out, encoding="utf-8") as f:
+                    said = f.read()
+        return code, said, len(reads)
+
+    PREV = {"tag_name": "v0.87.0", "assets": [{"name": "mettleup-v0.87.0.apk", "browser_download_url": "u"}]}
+
+    def test_a_tag_with_no_earlier_release_is_red(self):
+        code, said, _ = self.fetch([None])
+        self.assertEqual((code, said), (1, ""))
+        self.assertEqual(self.fetch([None], ref="refs/heads/main")[:2], (0, "found=false\ntag=\n"))
+
+    def test_a_releases_list_that_cannot_be_read_is_red_after_retries(self):
+        for ref in ("refs/tags/v0.88.0", "refs/heads/main"):
+            code, said, reads = self.fetch([OSError("HTTP 503")], ref)
+            self.assertEqual((code, said), (1, ""))
+            self.assertGreater(reads, 1)
+
+    def test_one_bad_read_is_tried_again(self):
+        for first in (OSError("HTTP 503"), None):
+            self.assertEqual(self.fetch([first, self.PREV])[:2], (0, "found=true\ntag=v0.87.0\n"))
+
     def test_the_release_run_does_it_and_cannot_soft_fail(self):
         wf = _read(".github", "workflows", "release-apk.yml")
         action = _read(".github", "actions", "update-proof", "action.yml")
