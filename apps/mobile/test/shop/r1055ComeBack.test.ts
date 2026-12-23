@@ -254,7 +254,7 @@ describe('R-1055 rows 1-5 wired on the not-on-list card (source checks; both pho
     const g = src('onboarding/gymFirstApi.ts');
     const fn = g.slice(g.indexOf('export async function readComeBack'), g.indexOf('async function onFound'));
     expect(fn).toContain('if (comeBackReading ||');
-    expect(fn).toContain('apiRelink(link.memberKey)');
+    expect(fn).toContain('apiRelinkRead(link.memberKey)');
     expect(fn).toContain('apiMembership(link.memberKey)');
     // NEGATIVE: a come-back never starts a WhatsApp check.
     expect(fn).not.toMatch(/startCheck|startVerify|openWhatsApp/);

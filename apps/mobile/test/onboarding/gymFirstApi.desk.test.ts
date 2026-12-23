@@ -9,13 +9,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Ask =
   | { ok: true; linked: boolean; joinWaiting?: boolean }
-  | { ok: false; problem: 'NO_PROOF' | 'GYM_CLOSED' | 'TOO_MANY' | 'DECLINED' | 'OFFLINE' | 'OTHER' };
-type Read = 'in' | 'waiting' | 'declined' | 'notSent' | 'offline';
+  | { ok: false; problem: 'NO_PROOF' | 'GYM_CLOSED' | 'TOO_MANY' | 'DECLINED' | 'OFFLINE' | 'NO_ANSWER' | 'GONE' | 'OTHER' };
+type Read = 'in' | 'waiting' | 'declined' | 'notSent' | 'offline' | 'noAnswer' | 'gone';
 
 const seen = vi.hoisted(() => ({
   ask: { ok: true, linked: false } as unknown,
   read: 'waiting' as unknown,
-  relink: false,
+  relink: 'notLinked' as unknown,
+  membership: null as unknown,
+  forgets: 0,
   asks: 0,
   reads: 0,
   relinks: 0,
@@ -50,7 +52,7 @@ vi.mock('@/tracker/services/trainerVideos', () => ({ forgetTrainerVideos: async 
 vi.mock('@/shop/gymApi', () => ({
   apiClaimPhone: async () => null,
   apiFindGyms: async () => null,
-  apiMembership: async () => null,
+  apiMembership: () => held(() => seen.membership),
   apiAskDesk: () => {
     seen.asks += 1;
     return held(() => seen.ask);
@@ -59,9 +61,16 @@ vi.mock('@/shop/gymApi', () => ({
     seen.reads += 1;
     return held(() => seen.read);
   },
-  apiRelink: async () => {
+  apiRelinkRead: async () => {
     seen.relinks += 1;
     return seen.relink;
+  },
+}));
+vi.mock('@/cloud/account', () => ({
+  signOutAccount: async () => undefined,
+  forgetDeadAccount: () => {
+    seen.forgets += 1;
+    return held(() => undefined);
   },
 }));
 vi.mock('@/shop/findGymApi', async (orig) => ({
@@ -108,9 +117,11 @@ vi.mock('react-native', async () => {
   return stub as Record<string, unknown>;
 });
 
-import { adultHere, askDesk, askDeskFromTab, backToNumber, forgetGymFirst, readComeBack, restartVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
+import { adultHere, askDesk, askDeskFromTab, backToNumber, becomeMember, forgetGymFirst, joinAgain, letGoIfGone, readComeBack, restartVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
 import { COME_BACK_WORDS, LEFT_KEY } from '@/shop/comeBack';
 import { FRONT_DESK_WORDS } from '@/shop/frontDesk';
+import { UNLINKED_TEXT } from '@/shop/gym';
+import { gymLetGo } from '@/shop/gymActions';
 import { useGymShop } from '@/shop/gymStore';
 import { mem, resetFakes } from './eraseFakes';
 
@@ -134,7 +145,7 @@ function onCard(o: { adult?: boolean; left?: 'desk' | 'join' } = {}): void {
 beforeEach(() => {
   resetFakes();
   forgetGymFirst();
-  Object.assign(seen, { ask: { ok: true, linked: false }, read: 'waiting', relink: false, asks: 0, reads: 0, relinks: 0, under18: false, holdNext: false, hold: null });
+  Object.assign(seen, { ask: { ok: true, linked: false }, read: 'waiting', relink: 'notLinked', membership: null, forgets: 0, asks: 0, reads: 0, relinks: 0, under18: false, holdNext: false, hold: null });
   useGymShop.setState({ link: { memberKey: 'mk-1', joinCode: 'CRISPY', gymName: 'Crispy Curves' } as never });
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 });
@@ -403,5 +414,177 @@ describe('Back on the card: the number step with the number in the box (design E
     useGymFirst.setState({ comeBack: 'asked' });
     backToNumber();
     expect(useGymFirst.getState()).toMatchObject({ step: 'form', number: '9876500003', attempt: 1, comeBack: null });
+  });
+});
+
+/** join-one-journey F475 (task 6.4): the true reason of a failed answer, and "Join again" when the gym removed the join. */
+const GYM = { memberKey: 'mk-1', joinCode: 'CRISPY', gymName: 'Crispy Curves' };
+const NEW_GYM = { memberKey: 'mk-2', joinCode: 'OTHER1', gymName: 'Other Gym' };
+const heldJoin = { v: 1 as const, code: 'CRISPY', gymName: 'Crispy Curves', first: 'Asha', last: 'Rao', choice: {} as never, joined: true, at: 5 };
+const card = () => useGymFirst.getState();
+const linkNow = () => useGymShop.getState().link;
+
+describe('F475: Refresh says the true reason', () => {
+  it('the gym removed the join: gone, and the link stays until she taps (owner\'s case)', async () => {
+    seen.read = 'gone' satisfies Read;
+    onCard({ left: 'desk' });
+    await readComeBack();
+    expect(card()).toMatchObject({ comeBack: 'gone', goneKey: 'mk-1', reading: false, step: 'notOnList' });
+    expect(linkNow()).toMatchObject(GYM);
+  });
+  it('no internet and a gym error: each its own note, the mark of the request stays; the next answer counts', async () => {
+    onCard({ left: 'desk' });
+    for (const read of ['offline', 'noAnswer'] satisfies Read[]) {
+      seen.read = read;
+      await readComeBack();
+      expect(card()).toMatchObject({ comeBack: read, reading: false });
+      expect(card().left).not.toBeNull();
+    }
+    seen.read = 'waiting' satisfies Read;
+    await readComeBack();
+    expect(card().comeBack).toBe('deskWait');
+    expect(seen.asks).toBe(0);
+  });
+  it('under 18: linked goes in; not added verifies again; each failed read says its reason', async () => {
+    for (const relink of ['offline', 'noAnswer', 'gone'] as const) {
+      onCard({ adult: false, left: 'desk' });
+      useGymFirst.setState({ comeBack: null });
+      seen.relink = relink;
+      await readComeBack();
+      expect(card().comeBack).toBe(relink);
+    }
+    onCard({ adult: false, left: 'desk' });
+    useGymFirst.setState({ comeBack: null });
+    seen.relink = 'linked';
+    await readComeBack();
+    expect(card().step).toBe('found');
+  });
+  it('after the join page: each failed read says its reason; a server without the function: as before', async () => {
+    const cases = [
+      [{ ok: false, error: { kind: 'BAD_KEY' } }, 'gone'],
+      [{ ok: false, error: { kind: 'offline' }, unreached: true }, 'offline'],
+      [{ ok: false, error: { kind: 'offline' } }, 'noAnswer'],
+      [{ ok: false, error: { kind: 'other' } }, 'noAnswer'],
+      [{ ok: false, missing: true }, 'gaveUp'],
+      [{ ok: true, data: { ok: false, problem: 'NOT_ON_ROSTER', gymName: 'Crispy Curves', joinWaiting: { planName: '', startsOn: null } } }, 'sent'],
+    ] as const;
+    for (const [answer, note] of cases) {
+      onCard({ left: 'join' });
+      useGymFirst.setState({ comeBack: null });
+      seen.membership = answer;
+      await readComeBack();
+      expect(card().comeBack).toBe(note);
+    }
+  });
+  it('another reader noticed first: the link is gone already; Refresh, the ask and "Become a member" are never silent', async () => {
+    for (const tap of [readComeBack, askDesk, becomeMember]) {
+      onCard({ left: 'desk' });
+      useGymFirst.setState({ comeBack: 'asked' });
+      useGymShop.setState({ link: null } as never);
+      await tap();
+      expect(card()).toMatchObject({ comeBack: 'gone', goneKey: null });
+    }
+    expect(seen.reads + seen.asks).toBe(0);
+  });
+  it('the ask: GONE shows the card; NO_ANSWER says so and "Try again" asks again', async () => {
+    seen.ask = { ok: false, problem: 'NO_ANSWER' } satisfies Ask;
+    onCard();
+    await askDesk();
+    expect(card()).toMatchObject({ comeBack: 'noAnswer', askError: null, asking: false });
+    seen.ask = { ok: false, problem: 'GONE' } satisfies Ask;
+    await readComeBack();
+    expect(seen.asks).toBe(2);
+    expect(card()).toMatchObject({ comeBack: 'gone', goneKey: 'mk-1', asking: false });
+  });
+  it('negative: the gone card stays when the app comes to the front with no signal', async () => {
+    seen.read = 'gone' satisfies Read;
+    onCard({ left: 'desk' });
+    await readComeBack();
+    seen.read = 'offline' satisfies Read;
+    await readComeBack('appFront');
+    expect(card().comeBack).toBe('gone');
+    expect(seen.reads).toBe(1);
+  });
+  it('negative: under 18 and the join page also drop an answer for an attempt she left', async () => {
+    onCard({ left: 'join' });
+    useGymFirst.setState({ comeBack: null });
+    seen.membership = { ok: false, error: { kind: 'BAD_KEY' } };
+    seen.holdNext = true;
+    const first = readComeBack();
+    backToNumber();
+    seen.hold!.release();
+    await first;
+    expect(card()).toMatchObject({ step: 'form', comeBack: null, goneKey: null });
+  });
+});
+
+describe('F475: gymLetGo, "Join again" and "Skip for now"', () => {
+  it('a late answer of the old gym never removes the new gym; the present key goes, with the words for the Gym tab', () => {
+    useGymShop.setState({ link: NEW_GYM as never });
+    gymLetGo('mk-1');
+    gymLetGo(null);
+    expect(linkNow()).toMatchObject(NEW_GYM);
+    gymLetGo('mk-2');
+    expect(linkNow()).toBeNull();
+    expect(useGymShop.getState().notice).toBe(UNLINKED_TEXT);
+  });
+  const gone = (host: 'app' | 'welcome'): void => {
+    onCard({ left: 'desk' });
+    useGymFirst.setState({ host, comeBack: 'gone', goneKey: 'mk-1', held: heldJoin, joined: { code: 'CRISPY', gymName: 'Crispy Curves', firstName: 'Asha' } });
+  };
+  it('on the welcome: the join form of the same gym with her name; not joined; no proof; the dead account is asked for', async () => {
+    gone('welcome');
+    expect(await joinAgain()).toBeNull();
+    expect(linkNow()).toBeNull();
+    expect(seen.forgets).toBe(1);
+    expect(card()).toMatchObject({ step: 'form', comeBack: null, left: null, proof: null, number: '', joiningAgain: false, joined: { code: 'CRISPY' }, held: { code: 'CRISPY', first: 'Asha', last: 'Rao', joined: false } });
+    expect(JSON.parse(mem.get('forgeai-gym-held-join') ?? 'null')).toMatchObject({ code: 'CRISPY', joined: false });
+  });
+  it('on the welcome with no held join (an older join): a held join is made from it', async () => {
+    gone('welcome');
+    useGymFirst.setState({ held: null });
+    expect(await joinAgain()).toBeNull();
+    expect(card().held).toMatchObject({ code: 'CRISPY', first: 'Asha', joined: false });
+  });
+  it('in the app: nothing is held any more, and the page of that gym opens', async () => {
+    gone('app');
+    expect(await joinAgain()).toBe('CRISPY');
+    expect(card()).toMatchObject({ held: null, joined: null, step: 'form', joiningAgain: false });
+    expect(linkNow()).toBeNull();
+  });
+  it('busy while it runs, one at a time; a fault in between never leaves it busy', async () => {
+    gone('app');
+    seen.holdNext = true;
+    const first = joinAgain();
+    expect(card().joiningAgain).toBe(true);
+    expect(await joinAgain()).toBeNull();
+    await vi.waitFor(() => expect(seen.hold).not.toBeNull());
+    seen.hold!.release();
+    expect(await first).toBe('CRISPY');
+    expect(seen.forgets).toBe(1);
+    expect(card().joiningAgain).toBe(false);
+  });
+  it('negative: she switched to another gym meanwhile: that gym stays', async () => {
+    gone('app');
+    useGymShop.setState({ link: NEW_GYM as never });
+    await joinAgain();
+    expect(linkNow()).toMatchObject(NEW_GYM);
+  });
+  it('negative: Join again does nothing on any other card', async () => {
+    onCard({ left: 'desk' });
+    useGymFirst.setState({ comeBack: 'asked' });
+    expect(await joinAgain()).toBeNull();
+    expect(linkNow()).toMatchObject(GYM);
+    expect(seen.forgets).toBe(0);
+  });
+  it('Skip for now: the gym goes only from the gone card', () => {
+    onCard({ left: 'desk' });
+    useGymFirst.setState({ comeBack: 'asked', goneKey: null });
+    expect(letGoIfGone()).toBe(false);
+    expect(linkNow()).toMatchObject(GYM);
+    gone('welcome');
+    expect(letGoIfGone()).toBe(true);
+    expect(linkNow()).toBeNull();
+    expect(seen.forgets).toBe(0);
   });
 });

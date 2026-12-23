@@ -220,4 +220,8 @@ describe('the page (source checks: it draws with React Native)', () => {
     expect(ask).toMatch(/requestGymSection\('gym'\);\s*router\.replace\('\/shop'\);/);
     expect(page).toContain('askForCodeBox(link != null);');
   });
+  it('F475: the gym no longer knows this phone: that gym goes (never a newer one), then the Gym tab says so', () => {
+    const ask = page.slice(page.indexOf('const askTheDesk = '), page.indexOf('// Item 7: "Use another number"'));
+    expect(ask).toMatch(/const key = link\.memberKey;[\s\S]*askDeskAfterFind\(\)[\s\S]*if \(s\.gone\) gymLetGo\(key\);[\s\S]*if \(!stillHere\(\)\) return;[\s\S]*router\.replace\('\/shop'\)/);
+  });
 });

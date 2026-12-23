@@ -22,7 +22,7 @@ import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 
 import { getDb, getMeta, setMeta } from '@/db';
 
-import { LAST_ACCOUNT_LOOK_KEY, LAST_USER_KEY, MERGE_PENDING_KEY, NEEDS_SIGN_IN_KEY, ownerDecision, setStoredAccount, type StoredAccount } from './accountMeta';
+import { getStoredAccount, LAST_ACCOUNT_LOOK_KEY, LAST_USER_KEY, MERGE_PENDING_KEY, NEEDS_SIGN_IN_KEY, ownerDecision, setStoredAccount, type StoredAccount } from './accountMeta';
 import { ACCOUNT_WORDS, AccountError, copyFailureWords } from './accountWords';
 import { maskedAccount } from './accountLook';
 import { getSupabase } from './client';
@@ -229,6 +229,59 @@ export async function signOutAccount(): Promise<void> {
 }
 
 /**
+ * The phone half of "Delete my account": the records of the copy, whose copy it was, and the sign-in go. Workouts, the
+ * profile and settings stay. ONLY after the server said that the account is deleted, reset or gone (deleteAccount,
+ * forgetDeadAccount); never after a failed call. The caller stops the copy first.
+ */
+export async function forgetAccountHere(): Promise<void> {
+  await clearCopyTables();
+  await setMeta(LAST_USER_KEY, '');
+  await setMeta(MERGE_PENDING_KEY, '');
+  await signOutAccount();
+}
+
+/** How long a running copy may take to stop before forgetDeadAccount leaves everything as it is. */
+const DEAD_HALT_MS = 5000;
+
+/**
+ * join-one-journey F475: a member "started again" by the gym has no account any more, but the phone still stores it, so
+ * a later WhatsApp verify would stop and she would get no backup. Asks the server about the stored account; forgets it
+ * only on a clear 'reset' or 'gone' for the account that is still stored. Offline, too slow, an error, a server without
+ * the function, an odd answer, or a sign-in at work: nothing changes. True = forgotten. Never throws.
+ */
+export async function forgetDeadAccount(): Promise<boolean> {
+  try {
+    const { useAccount } = await import('@/store/accountStore');
+    const asked = await getStoredAccount();
+    if (!asked || useAccount.getState().busy) return false;
+    const { apiAccountState } = await import('./copyApi');
+    const r = await apiAccountState(asked.userId);
+    if (!r.ok || (r.data.state !== 'gone' && r.data.state !== 'reset')) return false;
+    const { haltCopyAndWait, setCopyPaused, stopWatchingCloudCopy, watchCloudCopy } = await import('./copySync');
+    // The account that is stored now must be the one that the server spoke about.
+    const same = async (): Promise<boolean> => !useAccount.getState().busy && (await getStoredAccount())?.userId === asked.userId;
+    if (!(await same())) return false;
+    stopWatchingCloudCopy();
+    let forgotten = false;
+    try {
+      if ((await haltCopyAndWait(DEAD_HALT_MS)) && (await same())) {
+        await forgetAccountHere();
+        forgotten = true;
+        useAccount.getState().accountForgotten();
+        console.log(`[account] the stored account is ${r.data.state} on the server; the phone forgot it`);
+      }
+    } finally {
+      setCopyPaused(false);
+      if (!forgotten) watchCloudCopy();
+    }
+    return forgotten;
+  } catch (e) {
+    console.warn('[ForgeErr] account: the stored account could not be looked up or forgotten', e);
+    return false;
+  }
+}
+
+/**
  * Delete the server copy and the account (Google Play's "Delete my account"). The phone's workouts
  * stay. 'kept': the account is also a gym's sign-in (an owner's, a trainer's, an older gym-sync
  * member's), so the server deleted only the copy and kept the sign-in.
@@ -261,10 +314,7 @@ export async function deleteAccount(): Promise<'deleted' | 'kept'> {
   }
   try {
     // The copy is gone on the server: this phone's record of it means nothing now.
-    await clearCopyTables();
-    await setMeta(LAST_USER_KEY, '');
-    await setMeta(MERGE_PENDING_KEY, '');
-    await signOutAccount();
+    await forgetAccountHere();
   } finally {
     // Signed out now: a copy finds nobody signed in and sends nothing.
     setCopyPaused(false);

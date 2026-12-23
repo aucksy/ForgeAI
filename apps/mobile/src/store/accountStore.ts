@@ -81,6 +81,8 @@ interface AccountState {
   signIn: (opts?: { fromWelcome?: boolean; phone?: PhoneSignIn; way?: 'google' | 'apple'; onPicked?: () => void }) => Promise<SignInOutcome>;
   bringBack: () => Promise<string>;
   signOut: () => Promise<void>;
+  /** The phone forgot an account that is gone on the server (cloud/account.forgetDeadAccount): nobody is signed in. */
+  accountForgotten: () => void;
   deleteAccount: () => Promise<string>;
 }
 
@@ -390,6 +392,8 @@ export const useAccount = create<AccountState>()((set, get) => ({
       set({ busy: false });
     }
   },
+
+  accountForgotten: () => set({ ...accountKnown(null), status: null, note: null }),
 
   deleteAccount: async () => {
     // Review (25 Nov): never while a sign-in is running (its end starts a copy).

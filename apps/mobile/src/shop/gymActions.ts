@@ -111,6 +111,16 @@ function lostKey(err: GymError): boolean {
 }
 
 /**
+ * join-one-journey F475: the gym said that it no longer knows `key` (the key that the caller asked with): the phone
+ * lets that gym go, with the same steps as every other gym call. A late answer of an old gym never removes a new one:
+ * nothing happens when the present link holds another key. No workout is deleted.
+ */
+export function gymLetGo(key: string | null): void {
+  if (!key || useGymShop.getState().link?.memberKey !== key) return;
+  lostKey({ kind: 'BAD_KEY' });
+}
+
+/**
  * Audit C6-6: this phone's id for the join it is trying (member_join's p_join_id, 0020). A retry
  * of the same code after a lost answer sends the same id, so the gym gives back the member it
  * already made (with a new key) instead of a second one on its list. Kept on the phone for 15

@@ -41,10 +41,11 @@ import {
 } from '@/shop/findGymApi';
 import { setQaDesk } from '@/shop/membershipQa';
 import { deskLink, deskMessage, FRONT_DESK_WORDS, joinPageUrl, splitName, ticketErrorWords, type AskDeskAnswer, type NotOnListAnswer } from '@/shop/frontDesk';
-import { apiAskDesk, apiClaimPhone, apiDeskRead, apiJoinTicket, apiMembership, apiNotOnList, apiPreview, apiRelink } from '@/shop/gymApi';
-import { joinFromInvite, joinGym } from '@/shop/gymActions';
+import { apiAskDesk, apiClaimPhone, apiDeskRead, apiJoinTicket, apiMembership, apiNotOnList, apiPreview, apiRelinkRead } from '@/shop/gymApi';
+import { failedRead } from '@/shop/gym';
+import { gymLetGo, joinFromInvite, joinGym } from '@/shop/gymActions';
 import { useGymShop } from '@/shop/gymStore';
-import { applyJoinSharing, type SharingChoice } from '@/shop/joinSharing';
+import { applyJoinSharing, joinStartChoice, type SharingChoice } from '@/shop/joinSharing';
 import { takePendingInvite } from '@/shop/pendingInvite';
 import { choiceToSave, shownFeatures } from '@/shop/termsReask';
 import { sendPendingTick } from '@/shop/termsTickRun';
@@ -146,6 +147,10 @@ interface GymFirstState {
    */
   left: LeftMark | null;
   comeBack: ComeBackNote | null;
+  /** join-one-journey F475: with comeBack 'gone', the gym key that got that answer (null = the link was gone already). */
+  goneKey: string | null;
+  /** join-one-journey F475: "Join again" is at work (its button waits; the page stays, also without its gym). */
+  joiningAgain: boolean;
   /** R-1055: when the proof the not-on-list card holds was made ("Become a member" needs one under 15 minutes). */
   proofAt: number | null;
   /** 1b (design E8): "Ask the desk to add me" is sending (the button says "Sending…"; a second tap does nothing). */
@@ -174,11 +179,12 @@ export interface BackFind {
 
 const START: Pick<
   GymFirstState,
-  'step' | 'start' | 'error' | 'noAnswer' | 'qa' | 'proof' | 'notOnList' | 'becoming' | 'becomeError' | 'saveFailed' | 'openedAt' | 'left' | 'comeBack' | 'proofAt' | 'asking' | 'reading' | 'askError' | 'askBlocked' | 'notYet'
+  'step' | 'start' | 'error' | 'noAnswer' | 'qa' | 'proof' | 'notOnList' | 'becoming' | 'becomeError' | 'saveFailed' | 'openedAt' | 'left' | 'comeBack' | 'goneKey' | 'proofAt' | 'asking' | 'reading' | 'askError' | 'askBlocked' | 'notYet'
 > = {
   step: 'form',
   left: null,
   comeBack: null,
+  goneKey: null,
   proofAt: null,
   asking: false,
   reading: false,
@@ -217,6 +223,7 @@ export const useGymFirst = create<GymFirstState>(() => ({
   landVerified: null,
   backupNote: false,
   backFind: null,
+  joiningAgain: false,
 }));
 
 // ------------------------------------------------------------------ "joined, verify next" kept on the phone
@@ -303,6 +310,8 @@ function holdProof(proof: string, at: number): void {
  */
 function forgetNumber(): void {
   const s = useGymFirst.getState();
+  // "Join again" forgets a dead account and then clears the page itself.
+  if (s.joiningAgain) return;
   if (s.step !== 'form' || s.start) restartVerify();
   useGymFirst.setState({ number: '', triedNumber: '' });
 }
@@ -1067,7 +1076,8 @@ export async function askDesk(): Promise<void> {
   const link = useGymShop.getState().link;
   // Review of 1b: `asking` is reset by Back (backToNumber) while a request is still on its way; the module flag is
   // not, so a new attempt's tap never sends a second request before the first one answers.
-  if (deskAsking || s.asking || s.reading || s.step !== 'notOnList' || !link) return;
+  if (deskAsking || s.asking || s.reading || s.step !== 'notOnList') return;
+  if (!link) return showGone(null);
   const mine = verifyRun;
   const gym = s.joined?.gymName || link.gymName || (s.notOnList?.ok ? s.notOnList.gymName : '');
   deskAsking = true;
@@ -1107,6 +1117,11 @@ export async function askDesk(): Promise<void> {
         // "Try again" with no left mark asks again (readComeBack).
         useGymFirst.setState({ comeBack: 'offline' });
         return;
+      case 'NO_ANSWER':
+        useGymFirst.setState({ comeBack: 'noAnswer' });
+        return;
+      case 'GONE':
+        return showGone(link.memberKey);
       default:
         useGymFirst.setState({ comeBack: null, askError: FRONT_DESK_WORDS.askFailed });
     }
@@ -1150,6 +1165,8 @@ export async function becomeMember(): Promise<void> {
   const s = useGymFirst.getState();
   if (s.becoming) return;
   const link = useGymShop.getState().link;
+  // F475: another reader let the gym go while the card was open: never a silent tap.
+  if (!link && !s.qa && s.step === 'notOnList') return showGone(null);
   const code = link?.joinCode || s.joined?.code || '';
   if (!code) return;
   const open = (url: string): void => {
@@ -1187,6 +1204,69 @@ function dropLeft(): void {
   AsyncStorage.removeItem(LEFT_KEY).catch((e: unknown) => console.warn('[gym-first] the come-back mark was not removed', e));
 }
 
+/** F475: the gym no longer knows this phone: the card says so, with "Join again". The link stays until she taps. */
+function showGone(key: string | null): void {
+  useGymFirst.setState({ comeBack: 'gone', goneKey: key, notYet: false, askError: null });
+}
+
+/**
+ * F475: she leaves the "no longer joined" card ("Skip for now", Back): the phone lets that gym go first. On any other
+ * card nothing happens. True when it was that card.
+ */
+export function letGoIfGone(): boolean {
+  const s = useGymFirst.getState();
+  if (s.step !== 'notOnList' || s.comeBack !== 'gone') return false;
+  gymLetGo(s.goneKey);
+  return true;
+}
+
+/**
+ * F475 "Join again": the old gym link goes, and an account that the gym deleted is forgotten (cloud/account), so the
+ * new join starts clean: she verifies with WhatsApp again before it. On the welcome the join form of the same gym shows
+ * by itself, with her name (null). In the app the code comes back, and its join page must open. Null also when she left
+ * the card meanwhile. One at a time. Never throws.
+ */
+export async function joinAgain(): Promise<string | null> {
+  const s = useGymFirst.getState();
+  if (s.joiningAgain || s.step !== 'notOnList' || s.comeBack !== 'gone') return null;
+  useGymFirst.setState({ joiningAgain: true });
+  try {
+    stopPoll();
+    gymLetGo(s.goneKey);
+    try {
+      await (await import('@/cloud/account')).forgetDeadAccount();
+    } catch (e) {
+      console.warn('[ForgeErr] join again: the stored account could not be looked up', e);
+    }
+    const now = useGymFirst.getState();
+    if (now.step !== 'notOnList' || now.comeBack !== 'gone') return null;
+    const joined = now.joined;
+    if (now.host === 'welcome' && joined) {
+      const old = now.held;
+      const held: HeldJoin = old
+        ? { ...old, joined: false, at: Date.now() }
+        : { v: 1, code: joined.code, gymName: joined.gymName, first: joined.firstName, last: '', choice: startChoice(), joined: false, at: Date.now() };
+      heldProof = null;
+      dropLeft();
+      void saveJoined(null);
+      await saveHeld(held);
+      useGymFirst.setState({ ...START, held, joined: { code: held.code, gymName: held.gymName, firstName: held.first }, number: '', triedNumber: '', attempt: 1 });
+      return null;
+    }
+    const code = now.held?.code ?? joined?.code ?? null;
+    clearJoined();
+    return code;
+  } finally {
+    useGymFirst.setState({ joiningAgain: false });
+  }
+}
+
+/** The switches of a join form that nothing was chosen on yet: the shown ones on (as GymFirstJoin.joinFeaturesStart). */
+function startChoice(): SharingChoice {
+  const keys = new Set(shownFeatures({ os: Platform.OS, machinesOn: true }).map((f) => f.key));
+  return joinStartChoice({ trainers: keys.has('trainers'), machines: keys.has('machines'), messages: keys.has('messages') });
+}
+
 let comeBackReading = false;
 
 /**
@@ -1202,40 +1282,50 @@ let comeBackReading = false;
 export async function readComeBack(how: 'tap' | 'appFront' = 'tap'): Promise<void> {
   const s = useGymFirst.getState();
   const link = useGymShop.getState().link;
-  // 1b: the ask itself found no signal (no mark was made): "Try again" asks again.
-  if (!comeBackReading && s.step === 'notOnList' && !s.left && s.comeBack === 'offline' && link) return askDesk();
-  if (comeBackReading || s.asking || s.step !== 'notOnList' || !s.left || !link) return;
+  if (comeBackReading || s.asking || s.step !== 'notOnList' || s.comeBack === 'gone') return;
+  // F475: another reader let the gym go while this card was open: say so, never a silent tap.
+  if (!link) return showGone(null);
+  // 1b: the ask itself got no answer (no mark was made): "Try again" asks again.
+  if (!s.left && (s.comeBack === 'offline' || s.comeBack === 'noAnswer')) return askDesk();
+  if (!s.left) return;
+  const mine = verifyRun;
+  // Review of 1b: an answer for an attempt she left (Back, Change, a new number) is dropped, as askDesk does.
+  const dropped = (): boolean => mine !== verifyRun || useGymFirst.getState().step !== 'notOnList';
   comeBackReading = true;
   useGymFirst.setState({ reading: true });
   try {
     // Under 18 (no proof kept, 0147): today's relink, then "verify again". proofAt, not proof: both are
     // set only for adults on real phones, and QA builds set proofAt alone (no real proof to keep).
     if (s.left.kind === 'desk' && s.proofAt == null) {
-      const linked = await apiRelink(link.memberKey);
-      const next = deskComeBack({ linked, under18: true });
+      const r = await apiRelinkRead(link.memberKey);
+      if (dropped()) return;
+      const next = deskComeBack({ linked: r === 'linked' ? true : r === 'notLinked' ? false : r, under18: true });
       if (next === 'found') return void (await onFound());
+      if (next === 'gone') return showGone(link.memberKey);
       useGymFirst.setState({ comeBack: next });
       return;
     }
     if (s.left.kind === 'desk') {
       // 1b (design E7, E9, F400): relink, then membership (a plan the desk sold links her too).
-      const mine = verifyRun;
       const read = await apiDeskRead(link.memberKey);
-      // Review of 1b: an answer for an attempt she left (Back, Change, a new number) is dropped, as askDesk does.
-      if (mine !== verifyRun || useGymFirst.getState().step !== 'notOnList') return;
+      if (dropped()) return;
       if (read === 'in') return void (await onFound());
       if (read === 'waiting') return void useGymFirst.setState({ comeBack: 'deskWait', notYet: how === 'tap' || useGymFirst.getState().notYet });
       if (read === 'declined') return void useGymFirst.setState({ comeBack: 'declined', notYet: false });
-      if (read === 'offline') return void useGymFirst.setState({ comeBack: 'offline', notYet: false });
+      if (read === 'offline' || read === 'noAnswer') return void useGymFirst.setState({ comeBack: read, notYet: false });
+      if (read === 'gone') return showGone(link.memberKey);
       // 'notSent' (closed, expired, or an old WhatsApp-flow mark): the card again with "Ask the desk to add me" (A5).
       dropLeft();
       useGymFirst.setState({ left: null, comeBack: null, notYet: false });
       return;
     }
     const m = await apiMembership(link.memberKey);
-    const view = comeBackView(m.ok ? m.data : 'error' in m && m.error.kind === 'offline' ? 'offline' : null);
+    if (dropped()) return;
+    // A server without the function: the gave-up line, as before.
+    const view = m.ok ? comeBackView(m.data) : 'missing' in m ? 'same' : comeBackView(failedRead(m));
     if (view === 'found') return void (await onFound());
-    useGymFirst.setState({ comeBack: view === 'sent' ? 'sent' : view === 'offline' ? 'offline' : 'gaveUp' });
+    if (view === 'gone') return showGone(link.memberKey);
+    useGymFirst.setState({ comeBack: view === 'same' ? 'gaveUp' : view });
     // F450: her join request arrived ("The front desk confirms your membership soon"): ask now, so the reply reaches her.
     if (view === 'sent') askWhenDrawn();
   } finally {
