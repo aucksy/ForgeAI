@@ -56,7 +56,7 @@ The time is a target for a watch in reach of the phone.
 | Watch, rest screen, no next set, or the phone does not answer for 3 seconds | (no line; Skip was there) | "End rest ›" |
 | Watch, rest screen, for a screen reader | "Skip" | "End the rest and open the next set" |
 | Watch, new question | - | "Steps", "Shows the steps of your day while you rest.", "Allow", "Not now" (no "1 of ..." line) |
-| Privacy notice, "Your watch" | (nothing about steps) | "If you allow it on the watch, the watch also shows the steps it counted today. Your steps are not saved or sent." |
+| Privacy notice, "Your watch" | (nothing about steps) | "If you allow it on the watch, the watch also shows the steps it counted today, during a workout. MettleUp does not save or send your steps. You can turn this off in the watch's settings." |
 
 The privacy notice changes in English and Hindi. It goes live with a panel deploy, before the app release. The deploy needs his yes.
 
@@ -116,4 +116,5 @@ The "Skip" button on the rest screen goes away. His yes: "Remove skip button" (2
 - Critic review: round 1 on 23 Dec 2026: 3 blockers, 11 fixes, 3 notes, all answered in review.md. Round 2 (steps from the watch) on 23 Dec 2026: 2 serious, 1 blocker, 10 fixes and notes, all answered in review.md
 - Preview: no: the preview build has no watch app
 - Design: real pictures of the actual build, `change f378-watch-rest-screen design, real pictures: run 51339177796` on lab/f378-design; picked by him on 23 Dec 2026, 19:15 IST: top part of B, lower part of A
+- Design board: https://claude.ai/artifact/Go88gtfURJsZWYy6BMdCMb (slug 7fe9b05c-500d-43d9-b539-ea083202dc96)
 - Owner yes: "Option A is good, but the bench press, that is the name of the exercise, is a bit closer to the time. I like how it is done in option B, specifically the top part, the time, the exercise name. So let's do that. So take the top section, the time and the exercise from the B, and I like the lower section in A. Once this is built and tested, let's start The Apple Watch app." (23 Dec 2026, 19:15 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)

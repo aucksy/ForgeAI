@@ -293,17 +293,74 @@ test('checkout: a refused link closes the checkout (a founding place is freed)',
 
 // ---------------------------------------------------------------- nightly + the message stub
 
-test('nightly billing: off = nothing asked; before 0063 = skipped quietly; messages are a stub that sends nothing', async () => {
-  let asked = 0;
-  assert.deepEqual(await runBillingDaily({}, { call: async () => { asked += 1; } }), { skipped: 'not set up' });
-  assert.equal(asked, 0);
-  assert.deepEqual(await runBillingDaily(ENV_RZP, { call: async () => { throw new DbError('NOT_READY', 400); } }), { skipped: 'migration 0063 not applied' });
-  const out = await runBillingDaily({ ...ENV_RZP, BILLING_MESSAGES: 'on' }, {
-    call: async () => ({ downgraded: 1, reminders: [{ gymId: 'g1', daysBefore: 7 }, { gymId: 'g2', daysBefore: 1 }] }),
-  });
-  assert.deepEqual(out, { downgraded: 1, reminders: 2, sent: 0 });
+/** A stand-in gym server for the nightly job: each function gets the answer of its own name (an Error is thrown). */
+function nightDb(answers) {
+  const asked = [];
+  const call = async (_env, fn, args) => {
+    asked.push(fn);
+    assert.deepEqual(args, {}, fn);
+    if (!(fn in answers)) throw new Error(`not expected: ${fn}`);
+    if (answers[fn] instanceof Error) throw answers[fn];
+    return answers[fn];
+  };
+  return { asked, call };
+}
+
+/** Runs the job with the log caught. -> {out, logs, errors} */
+async function night(env, call) {
+  const seen = { logs: [], errors: [] };
+  const { log, error } = console;
+  console.log = (...a) => seen.logs.push(a.join(' '));
+  console.error = (...a) => seen.errors.push(a.join(' '));
+  try {
+    seen.out = await runBillingDaily(env, { call });
+  } finally {
+    Object.assign(console, { log, error });
+  }
+  return seen;
+}
+
+test('nightly billing: before 0063 = skipped quietly; messages are a stub that sends nothing', async () => {
+  const none = nightDb({ hq_plan_changes_due: new DbError('NOT_READY', 400), hq_billing_daily: new DbError('NOT_READY', 400) });
+  const quiet = await night(ENV_RZP, none.call);
+  assert.deepEqual(quiet.out, { skipped: 'migration 0063 not applied' });
+  assert.deepEqual(quiet.errors, []);
+  const db = nightDb({ hq_plan_changes_due: { moved: 0 }, hq_billing_daily: { downgraded: 1, reminders: [{ gymId: 'g1', daysBefore: 7 }, { gymId: 'g2', daysBefore: 1 }] } });
+  assert.deepEqual((await night({ ...ENV_RZP, BILLING_MESSAGES: 'on' }, db.call)).out, { downgraded: 1, reminders: 2, sent: 0 });
   assert.equal(sendRenewalMessage({}, { daysBefore: 3 }).sent, false);
   assert.equal(sendRenewalMessage({ BILLING_MESSAGES: 'on' }, { daysBefore: 3 }).link, 'https://app.mettleup.fit/#/settings/mettleup');
+});
+
+test('F550: online buying off: the planned plan changes still happen, and nothing else is asked', async () => {
+  const db = nightDb({ hq_plan_changes_due: { moved: 2 } });
+  const seen = await night({}, db.call);
+  assert.deepEqual(seen.out, { skipped: 'not set up', moved: 2 });
+  assert.deepEqual(db.asked, ['hq_plan_changes_due']);
+  assert.ok(seen.logs.some((l) => l.includes('[billing-cron] plan changes 2')), 'the nightly log has the line');
+});
+
+test('F550: online buying on: plan changes first, then the reminders; the count holds both', async () => {
+  const db = nightDb({ hq_plan_changes_due: { moved: 2 }, hq_billing_daily: { downgraded: 1, reminders: [{ gymId: 'g1', daysBefore: 3 }] } });
+  assert.deepEqual((await night(ENV_RZP, db.call)).out, { downgraded: 3, reminders: 1, sent: 0 });
+  assert.deepEqual(db.asked, ['hq_plan_changes_due', 'hq_billing_daily']);
+});
+
+test('F550: before 0178 the job goes on as today, quietly', async () => {
+  const notYet = new DbError('NOT_READY', 400);
+  const off = await night({}, nightDb({ hq_plan_changes_due: notYet }).call);
+  assert.deepEqual([off.out, off.errors], [{ skipped: 'not set up', moved: 0 }, []]);
+  const on = await night(ENV_RZP, nightDb({ hq_plan_changes_due: notYet, hq_billing_daily: { downgraded: 1, reminders: [] } }).call);
+  assert.deepEqual([on.out, on.errors], [{ downgraded: 1, reminders: 0, sent: 0 }, []]);
+});
+
+test('F550: an error in the plan changes is logged and does not stop the reminders', async () => {
+  const db = nightDb({ hq_plan_changes_due: new DbError('OFFLINE', 503), hq_billing_daily: { downgraded: 0, reminders: [{ gymId: 'g1', daysBefore: 7 }] } });
+  const seen = await night(ENV_RZP, db.call);
+  assert.deepEqual(seen.out, { downgraded: 0, reminders: 1, sent: 0 });
+  assert.equal(seen.errors.length, 1);
+  assert.match(seen.errors[0], /plan changes failed OFFLINE/);
+  // Any other fault too, and with online buying off the job still answers.
+  assert.deepEqual((await night({}, nightDb({ hq_plan_changes_due: new Error('odd') }).call)).out, { skipped: 'not set up', moved: 0 });
 });
 
 // ---------------------------------------------------------------- nightly reconciliation (0064)
