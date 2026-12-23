@@ -14,7 +14,8 @@ const SHELL = '/';
 // F147: /f/<CODE> and friend.html, a member's "bring a friend" page, are never the panel's page either.
 // R-480 (13 Nov 2026): the 4 policy pages (refund, delivery, contact, about) and delete-account are site pages too.
 // R-513 (14 Nov 2026): /m/<CODE> and join-online.html, a gym's "Become a member" page, the same.
-const SKIP = /^\/(sb|api|j|c|f|m|app|home)(\/|$)|^\/(join|join-online|checkin|friend|privacy|terms|data-agreement|delete-account|refund|delivery|contact|about)(\.html)?$/;
+// F484 (23 Dec 2026): /r and receipt.html, a member's private receipt page: never answered or kept by the installed panel.
+const SKIP = /^\/(sb|api|j|c|f|m|r|app|home)(\/|$)|^\/(join|join-online|checkin|friend|receipt|privacy|terms|data-agreement|delete-account|refund|delivery|contact|about)(\.html)?$/;
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
