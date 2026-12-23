@@ -965,6 +965,16 @@ function notifyNewsSeen(): void {
  */
 export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
   {
+    // R-1224 (F552): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0179 is live. Words: member-words.
+    id: 'pending-opened-records-alert',
+    lines: [
+      {
+        text: 'You now get an alert in the bell at once if MettleUp opens your records in an emergency. The alert says for how many minutes, and the list “MettleUp access” shows the reason. Before, you saw this only when you opened that list.',
+        go: { label: 'Open Help and feedback', path: '/feedback' },
+      },
+    ],
+  },
+  {
     // R-999 (F332, 11 Dec 2026): moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0154 is live. If gym
     // web pages are still switched off then (pending-gym-web-pages), it waits for that entry instead. Words: member-words.
     id: 'pending-plan-lists',

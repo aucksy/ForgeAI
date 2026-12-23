@@ -40,6 +40,8 @@ export type BellBand = 'now' | 'today' | 'info';
 export const BELL_BAND: Readonly<Record<GymAlertKind, BellBand>> = {
   phone_link: 'now',
   pin_reset: 'now',
+  // R-1224: MettleUp opened the gym's records.
+  support_open: 'now',
   shop_order: 'now',
   online_join: 'now',
   // R-1097 1b (E15): a member is at the counter or waiting in the app to be added.
@@ -73,6 +75,7 @@ export const BELL_VERB: Readonly<Record<GymAlertKind, string | null>> = {
   // Fresh eyes (12 Dec 2026): the card says "Confirm it on Today"; its button says the same verb.
   phone_link: 'Confirm number',
   pin_reset: 'Check staff',
+  support_open: 'See why',
   shop_order: 'See order',
   // member-words pass: "Add member" sounded as if the tap adds them; it opens the join request on Today.
   online_join: 'See request',

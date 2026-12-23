@@ -214,6 +214,7 @@ describe('R-1007: one kind table for the bell groups', () => {
     expect(g.BELL_BAND?.fee_due).toBe('now');
     expect(g.BELL_BAND?.phone_link).toBe('now');
     expect(g.BELL_BAND?.pin_reset).toBe('now');
+    expect(g.BELL_BAND?.support_open).toBe('now');
     expect(g.BELL_BAND?.trainer_question).toBe('today');
     expect(g.BELL_BAND?.plan_request).toBe('today');
     expect(g.BELL_BAND?.paid_online).toBe('info');
@@ -242,6 +243,7 @@ describe('R-1007: one kind table for the bell groups', () => {
     }
     expect(g.BELL_VERB?.member_question).toBe('Reply');
     expect(g.BELL_VERB?.online_join).toBe('See request');
+    expect(g.BELL_VERB?.support_open).toBe('See why');
   });
 
   it('splits a list into the groups in board order, keeping each group in the list\'s order, leaving empty ones out', () => {

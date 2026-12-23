@@ -41,6 +41,10 @@ The database SHALL write the nightly copy as text pieces of about 6 MB into a cl
 - WHEN the copy is bigger than 16 pieces (or the smaller number of the big test)
 - THEN the night fails with "copy too big", and HQ warned at 60% and at 80%
 
+#### Scenario: no PIN and no sign-in code in the pieces
+- WHEN the copy is made in pieces
+- THEN the desk PINs and the sign-in codes are in no piece, the copy names both tables as left out, and the drill looks for the test values
+
 #### Scenario: nobody else can read the pieces
 - WHEN a member, an owner or a visitor asks for a piece
 - THEN the server refuses, and at 03:40 India time at the latest the side table is empty

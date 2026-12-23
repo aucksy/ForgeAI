@@ -18,7 +18,7 @@
 //     WRITTEN AS SOON AS IT FILLS, so the Worker's memory holds one part, never the whole copy.
 //   - the web database (R-844): the panel's Cloudflare D1 database forgeai-web (online payments, payment links, sealed
 //     payment-company keys, leads, help questions) is copied the same night, read through HQ's own WEB binding, as
-//     ONE file web/<day>.json. It is taken even when the gym copy fails, and the reverse.
+//     ONE file web/<day>.json, without the panel's sign-in codes (WEB_LEFT_OUT). It is taken even when the gym copy fails, and the reverse.
 //   - 7 days: KV keys carry a 7-day expiry; in R2 the bucket's own lifecycle rule deletes each day after 6 days. This
 //     Worker never deletes a copy (its key cannot); it only reports a day that is too old (privacy page: backups expire
 //     within 7 days; owner, 4 Nov 2026).
@@ -41,6 +41,8 @@ export const FRESH_HOURS = 30; // the watch calls a backup "late" after this (ni
 export const WEB_FORMAT = 'mettleup-web-1';
 export const MAX_PIECES = 16; // of about 6 MB (0188): more than this and the night fails, out loud
 export const PIECE_TRIES = 3; // repeated tries in one night, all pieces together
+// R-1224 (F552): the panel's sign-in codes (deploy/panel/migrations/0012) live 10 minutes, so no copy holds them.
+export const WEB_LEFT_OUT = ['phone_code_asks', 'phone_codes', 'phone_inbound']; // phone_inbound: "Verify with WhatsApp" tries, kept 2 days
 
 /** The India calendar day of a moment, YYYY-MM-DD. PURE. */
 export function indiaDay(now) {
@@ -122,12 +124,12 @@ export function oldestKept(now) {
   return indiaDay(new Date(now.getTime() - (KEEP_DAYS - 1) * 86_400_000));
 }
 
-/** Copy every table of the web database into one JSON file. -> { ok, bytes, tables, rows } or { ok: false, error }. */
+/** Copy every table of the web database, but not WEB_LEFT_OUT, into one JSON file that names those. -> { ok, bytes, tables, rows } or { ok: false, error }. */
 export async function copyWeb(db, store, day, at) {
   if (!db) return { ok: null, error: 'no web database binding' };
   try {
     const list = await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name").all();
-    const names = (list.results || []).map((r) => r.name);
+    const names = (list.results || []).map((r) => r.name).filter((name) => !WEB_LEFT_OUT.includes(name));
     const tables = {};
     const counts = {};
     let rows = 0;
@@ -139,7 +141,7 @@ export async function copyWeb(db, store, day, at) {
       counts[name] = tables[name].length;
       rows += tables[name].length;
     });
-    const text = JSON.stringify({ format: WEB_FORMAT, takenAt: at, counts, tables });
+    const text = JSON.stringify({ format: WEB_FORMAT, takenAt: at, leftOut: WEB_LEFT_OUT, counts, tables });
     await store.put(`web/${day}.json`, text, 'application/json');
     return { ok: true, bytes: new TextEncoder().encode(text).length, tables: names.length, rows };
   } catch (e) {

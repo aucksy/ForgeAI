@@ -49,7 +49,8 @@ alter table hq_stage.run    enable row level security;
 revoke all on all tables in schema hq_stage from public, anon, authenticated, service_role;
 
 -- ------------------------------------------------------------------ 2. the document, piece by piece
--- The list of tables, the bytea columns and the sign-in secrets left out are those of _hq_backup_build() (0169).
+-- The list of tables, the bytea columns, the two left-out tables (0179: no PIN and no sign-in code in a copy) and the
+-- sign-in secrets left out are those of _hq_backup_build() (0179). The test compares the two builds.
 create or replace function public._hq_backup_pieces(p_size int)
   returns setof text language plpgsql stable security definer set search_path = public as $$
 declare
@@ -67,15 +68,17 @@ declare
   packed  jsonb  := '{}'::jsonb;
   q       text;
   piece   text;
+  left_out  text[] := array['gym_signin_codes', 'gym_staff_pins'];
   drop_cols text[] := array['encrypted_password', 'confirmation_token', 'recovery_token', 'email_change_token_new',
     'email_change_token_current', 'reauthentication_token', 'phone_change_token'];
 begin
-  buf := array_append(buf, '{"format":"mettleup-backup-2","takenAt":' || to_json(now())::text || ',"tables":{');
+  buf := array_append(buf, '{"format":"mettleup-backup-2","takenAt":' || to_json(now())::text || ',"leftOut":' || to_json(left_out)::text || ',"tables":{');
 
   for t in
     select 0 as part, c.relname::text as name, c.oid
       from pg_class c join pg_namespace s on s.oid = c.relnamespace
      where s.nspname = 'public' and c.relkind in ('r', 'p') and not c.relispartition
+       and c.relname::text <> all(left_out)
     union all select 1, 'authUsers', null
     union all select 2, 'authIdentities', null
     order by 1, 2

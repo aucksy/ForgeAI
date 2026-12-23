@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # F560 / R-1229 (0188): a copy of over 100 MB (more than the 16 pieces of 6 MB that HQ takes at most; the copy of 22 Dec 2026 was 4.6 MB) inside the limits of the live server (0.5 GB).
-# Made-up rows: 1,500 photos of 60 kB as text and 200,000 small rows. Proves, and prints:
+# Made-up rows: 1,500 photos of 50 kB in a bytea column (as member_photos: base64 in the copy) and 200,000 small rows. Proves, and prints:
 #   1. the make call ends under its 55 s, and the memory of its own (RssAnon, read from outside every 0.05 s) grows less than 64 MB;
 #   2. every piece answers under 2 s through the Data API;
 #   3. the joined copy is restored by scripts/backup/restore.mjs with less than 128 MB of the database's own memory (as one
@@ -28,10 +28,10 @@ watch_memory() {
 peak() { sort -n "$1" | tail -1; }
 
 q <<'SQL'
-create table public.t188_photos(id int primary key, photo text);
+create table public.t188_photos(id int primary key, photo bytea);
 create table public.t188_small(id int primary key, member int, reps int, kg numeric, at timestamptz default now());
 insert into public.t188_photos
-  select g, (select string_agg(md5(g::text || ':' || k::text), '') from generate_series(1, 1900) k) from generate_series(1, 1500) g;
+  select g, (select decode(string_agg(md5(g::text || ':' || k::text), ''), 'hex') from generate_series(1, 3100) k) from generate_series(1, 1500) g;
 insert into public.t188_small(id, member, reps, kg) select g, g % 500, g % 12, (g % 200) * 0.5 from generate_series(1, 200000) g;
 SQL
 echo "database: $(q -At -c 'select pg_size_pretty(pg_database_size(current_database()))')"
