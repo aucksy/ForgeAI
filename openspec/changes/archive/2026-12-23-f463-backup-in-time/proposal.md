@@ -13,8 +13,9 @@ download). On 18 Dec it went over the limit, the database stopped it, and every 
 backup's log only said "answered 500", so nobody could see why.
 
 **My mentor view.**
-- Right fix: give the backup its own, longer time limit (55 seconds, just under Supabase's 60-second cap) AND make the
-  copy itself fast again (it was rewriting the whole copy once for each of its 121 tables).
+- Right fix: make the copy itself fast again (it was rewriting the whole copy once for each of its 121 tables) and keep
+  its time limit short, so a stuck copy can never take the server down. (The first plan gave it 55 seconds; on 21 Dec
+  that let the server run out of memory and restart, so since 22 Dec it is 8 seconds: 0170.)
 - The log will now say the database's own reason, so a future failure explains itself the same night.
 - The bigger lesson: HQ warned "80% of its time limit" from 16 Dec and the outage alarm opened on 19 Dec, and nobody
   acted. I propose (for your yes) that every chat start shows open outage alarms first.
@@ -41,13 +42,14 @@ separately, naming the file). The database change alone fixes tonight's copy.
 Is this the right problem? Yes: it is a launch blocker. Real gym data must not go live without a working backup.
 
 Is it the right fix, and does it fix the whole family? Four parts:
-1. The backup call gets its own 55 s limit. The Supabase Data API applies a called function's own statement_timeout
-   in place of the 8 s (documented; CI now proves it on its own Data API). Supabase caps API calls at 60 s, so 55 s.
+1. The backup call gets its own limit: 55 s in 0169, cut to 8 s in 0170 after the 21 Dec restart (tasks.md section 6).
+   The Supabase Data API applies a called function's own statement_timeout (documented; CI proves it on its own Data
+   API, both for a longer and for a shorter own limit).
 2. The copy is built in one pass. Today each of the 121 tables is added by rewriting the whole copy so far: the cost
    is about 121 times the copy's size, so every megabyte of growth costs about a hundred times over. CI measures old
    against new.
 3. Same family: the privacy keep-for clean-up (runs after a good backup) tries to give itself 120 s from inside, which
-   Postgres ignores; it has 8 s and a backlog of 4 nights. It gets the same 55 s.
+   Postgres ignores; it has 8 s and a backlog of 4 nights. It gets 55 s (still so: 0170 did not change it).
 4. The log keeps the database's own reason (code and message, never row details).
 
 What not to build: no new HQ button to run a backup by hand, no change to what is copied, no new store. Tonight's
@@ -66,7 +68,7 @@ Seen on the way, NOT in this change (I recommend each as its own tracker row, yo
   "Yes for Nightly backup"). Kept: the build stays STABLE and is called once.
 - Copies go to R2 in the second Cloudflare account; the Worker never deletes (owner's pick 1B, 2 Dec; G2 9 Dec).
   Unchanged.
-- Keep-for clean-up runs only after a good backup (R-944, owner yes 10 Dec). Unchanged; it gets the same time limit.
+- Keep-for clean-up runs only after a good backup (R-944, owner yes 10 Dec). Unchanged; it gets its own 55 s limit (0169).
 - Monthly restore drill on staging, run by Claude (owner's pick 2B). The first real drill is part of this change.
 - Every live database change needs his yes naming it (project rules). Asked separately.
 

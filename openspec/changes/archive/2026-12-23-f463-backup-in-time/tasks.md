@@ -109,7 +109,11 @@ watch limit, tests), docs. Nothing heavy on the laptop: CI runs the database job
   back to 8 s, so it would not have warned: DEFAULT_STMT_MS 8000, tests first. DONE: his yes "okay do all that" (23 Dec, about
   08:00 IST); deployed 08:06 IST from 66fa30674, tag deploy-hq-20261223T023557Z, version 142a7350-31f0-41e1-9a41-2c343765985e.
   Live read after: /backup/status good, /api/needs 200 with no backupAlert (read time 4.1 s of 8 s).
-- [ ] 5.6 First pass done 23 Dec 2026 (verify.md: 12 PASS, 4 FAIL, 1 NOT PROVEN; the four were spec wording left from 0169
+- [x] 5.8 (DONE 23 Dec 2026: CI 51230644920 all green, on main as 737285e8a; found by the second 5.6 pass) Row 5 was not proven: no test showed a call's OWN limit stopping it.
+  scripts/backup/ci_timeout_check.sh step 3b: a 3 s call with its own 1 s limit is stopped at 1 s, HTTP 500, 57014. Same push:
+  /backup/status after a failed night (backup.test.mjs) and the backup.js header (the Worker never deletes a copy).
+  Record: KV drill/last read 23 Dec 2026: {"at":"2026-12-22T21:59:34Z","ok":true}.
+- [x] 5.6 DONE 23 Dec 2026, third pass by a fresh agent: 18 of 18 PASS (verify.md). First pass done 23 Dec 2026 (verify.md: 12 PASS, 4 FAIL, 1 NOT PROVEN; the four were spec wording left from 0169
   plus the 55 s watch). Re-verify after 5.7 is deployed, then archive. A fresh agent runs openspec-verify-change and writes verify.md (one row per scenario, live rows with the
   dated reads); then archive.
 
@@ -125,7 +129,7 @@ memory at 8 s.
   catalog read (statement_timeout=8s on hq_backup_snapshot), live-db-changes.txt + live-db.json. Effect: the copy keeps
   failing, but the server cannot restart from it. HQ's room warning still divides by 55 s (env BACKUP_STMT_LIMIT_MS
   unset): fine until 6.3.
-- [ ] 6.2 Remove the robot-test gyms (his yes; Full lane; plan + critic first): which ones are robot-made (owner
+- [x] 6.2 Remove the robot-test gyms (his yes; Full lane; plan + critic first): which ones are robot-made (owner
   accounts, made by demo_start_gym, never paid, not DAB8DE / Crispy Curves / any real gym), delete in small batches.
   With them gone the copy is small and fits inside 8 s; the next good night replaces snap/2026-12-18.
   Plan: design D8 (22 Dec 2026). Steps:
@@ -147,9 +151,9 @@ memory at 8 s.
     The whole job (HQ -> Data API -> R2) is proven only by the 22 Dec 21:30 UTC run. Last night's web copy reached R2.
     Left outside the database: 180 blank D1 pay_gyms rows; pay_link_holds not counted. List of removed gyms: D:/Brain/Projects.
   - [x] 6.2e DONE (5.3 and 5.4 above). 23 Dec: /backup/status good, then 5.4 drill on that copy. If the night failed: D8 fallback run.
-- [ ] 6.3 F467: why robot gyms carry no test mark (scripts/ci/test_test_gym_mark.py passes, yet live has 0 marked),
+- 6.3 MOVED to its own change, openspec/changes/f467-robot-gyms-go (tracker F467; not part of this change): why robot gyms carry no test mark (scripts/ci/test_test_gym_mark.py passes, yet live has 0 marked),
   mark them where they are made, raise the nightly limit above the daily make rate (438/day now).
-- [ ] 6.4 Later change: a copy that never has to fit in memory in one piece (page by page), so real growth after
+- 6.4 MOVED OUT (later work, named in tracker row F463; not part of this change): a copy that never has to fit in memory in one piece (page by page), so real growth after
   launch cannot repeat this. Plan with a memory test at real size on a Nano-sized server.
 
 ## Open from build
