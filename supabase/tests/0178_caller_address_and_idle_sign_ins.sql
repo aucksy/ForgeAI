@@ -50,7 +50,7 @@ declare
   g uuid; s_own uuid; s_desk uuid; s_ten uuid; s_day uuid; s_gone uuid;
   ph_own text := '9000178001'; ph_desk text := '9000178002'; ph_ten text := '9000178003'; ph_day text := '9000178004';
   kown text := 't178-owner-key'; k text; k1 text; k2 text; r jsonb; c text; wrong text; i int; n int; due int; pu timestamptz;
-  g_due uuid; g_life uuid; g_later uuid; g_rem uuid; w public.gym_web_push;
+  g_due uuid; g_life uuid; g_later uuid; g_rem uuid; g_none uuid; g_two uuid; g_pro uuid; g_odd uuid; hq text := 'person@example.com'; w public.gym_web_push;
   fails text := ''; checks int := 0;
 begin
   delete from public.phone_code_settings;
@@ -245,7 +245,7 @@ begin
   -- ================================================================ C. planned plan changes
   -- 17. Due: Starter, the same paid-until date, no record lost. A lifetime gym keeps its plan. Not due yet: nothing.
   due := (select count(*) from public.gym_plan_changes pc join public.gyms x on x.gym_id = pc.gym_id
-           where pc.from_at <= now() and x.billing is distinct from 'lifetime');
+           where pc.from_at <= now() and x.billing in ('monthly', 'yearly'));
   pu := now() + interval '40 days';
   perform set_config('forgeai.hq', 'on', true);
   insert into public.gyms(name, join_code) values ('T178 Due', 'T178GD') returning gym_id into g_due;
@@ -269,6 +269,37 @@ begin
   fails := fails || pg_temp.t178_is('17again', public.hq_plan_changes_due()->>'moved', '0');
   checks := checks + 6;
 
+  -- 17a. HQ's own later choice wins. Starter is planned and due for three gyms: HQ takes the plan away from the first
+  --      and sets Pro for the second; the third moves to Starter.
+  perform set_config('forgeai.hq', 'on', true);
+  insert into public.gyms(name, join_code) values ('T178 None', 'T178GN') returning gym_id into g_none;
+  insert into public.gyms(name, join_code) values ('T178 Two', 'T178GT') returning gym_id into g_two;
+  insert into public.gyms(name, join_code) values ('T178 Pro', 'T178GP') returning gym_id into g_pro;
+  insert into public.gyms(name, join_code) values ('T178 Odd', 'T178GO') returning gym_id into g_odd;
+  update public.gyms set plan = 'pro', billing = 'monthly', paid_until = pu where gym_id in (g_none, g_two, g_pro);
+  perform set_config('forgeai.hq', 'off', true);
+  insert into public.gym_plan_changes(gym_id, plan, from_at)
+    select x, 'starter', now() - interval '1 hour' from unnest(array[g_none, g_two, g_pro]) x;
+  perform public.hq_set_plan(hq, g_none, null, null, null, 'T178 entered by mistake');
+  perform public.hq_set_plan(hq, g_pro, 'pro', 'monthly', pu, 'T178 stays on Pro');
+  fails := fails || pg_temp.t178_is('17aplanned', (select count(*) from public.gym_plan_changes where gym_id in (g_none, g_pro))::text, '0');
+  fails := fails || pg_temp.t178_is('17acall', pg_temp.t178_try('select public.hq_plan_changes_due()'), 'ok');
+  fails := fails || pg_temp.t178_is('17anone', (select coalesce(plan, 'none') || '|' || coalesce(billing, 'none') from public.gyms where gym_id = g_none), 'none|none');
+  fails := fails || pg_temp.t178_is('17apro', (select plan || '|' || billing || '|' || (paid_until = pu) from public.gyms where gym_id = g_pro), 'pro|monthly|true');
+  fails := fails || pg_temp.t178_is('17atwo', (select plan from public.gyms where gym_id = g_two), 'starter');
+  checks := checks + 5;
+
+  -- 17b. One odd gym does not stop the others: a due row, put in by hand, for a gym that has no plan.
+  perform set_config('forgeai.hq', 'on', true);
+  update public.gyms set plan = 'pro' where gym_id = g_two;
+  perform set_config('forgeai.hq', 'off', true);
+  insert into public.gym_plan_changes(gym_id, plan, from_at)
+    values (g_odd, 'starter', now() - interval '1 hour'), (g_two, 'starter', now() - interval '1 hour');
+  fails := fails || pg_temp.t178_is('17bcall', pg_temp.t178_try('select public.hq_plan_changes_due()'), 'ok');
+  fails := fails || pg_temp.t178_is('17bodd', (select coalesce(plan, 'none') from public.gyms where gym_id = g_odd), 'none');
+  fails := fails || pg_temp.t178_is('17btwo', (select plan from public.gyms where gym_id = g_two), 'starter');
+  checks := checks + 3;
+
   -- 18. The reminders come as before, each once; the old job finds no plan change left.
   r := public.hq_billing_daily();
   fails := fails || pg_temp.t178_is('18left', r->>'downgraded', '0');
@@ -280,10 +311,12 @@ begin
   select string_agg(p.role || ' ' || p.fn, ', ') into c
     from (select x.role, f.fn from unnest(array['anon', 'authenticated']) x(role),
                  unnest(array['public._caller_ip()', 'public._ip_form(text)', 'public._session_live(public.gym_sessions)', 'public._staff(text)',
-                              'public._owner_gym(text)', 'public._new_session(uuid,text)', 'public.hq_plan_changes_due(timestamptz)']) f(fn)) p
+                              'public._owner_gym(text)', 'public._new_session(uuid,text)', 'public.hq_plan_changes_due(timestamptz)',
+                              'public.hq_set_plan(text,uuid,text,text,timestamptz,text)']) f(fn)) p
    where has_function_privilege(p.role, p.fn, 'execute');
   fails := fails || pg_temp.t178_is('19nobody', coalesce(c, 'none'), 'none');
-  fails := fails || pg_temp.t178_is('19hq', has_function_privilege('service_role', 'public.hq_plan_changes_due(timestamptz)', 'execute')::text, 'true');
+  fails := fails || pg_temp.t178_is('19hq', (has_function_privilege('service_role', 'public.hq_plan_changes_due(timestamptz)', 'execute')
+    and has_function_privilege('service_role', 'public.hq_set_plan(text,uuid,text,text,timestamptz,text)', 'execute'))::text, 'true');
   fails := fails || pg_temp.t178_is('19panel', (has_function_privilege('anon', 'public.crm_pull(text,bigint)', 'execute')
     and has_function_privilege('anon', 'public.staff_me(text)', 'execute') and has_function_privilege('anon', 'public.staff_key_status(text)', 'execute')
     and has_function_privilege('anon', 'public.owner_people(text)', 'execute'))::text, 'true');
