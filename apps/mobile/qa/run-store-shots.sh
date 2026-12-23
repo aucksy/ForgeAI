@@ -81,6 +81,7 @@ if [ -n "$code" ]; then
   renamed=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$url/rest/v1/rpc/owner_rename_gym" -H "apikey: $key" -H "Content-Type: application/json" \
     -d "$(printf '{"p_key":"%s","p_name":"QA Test Gym"}' "$owner_key")")
   log "demo gym $code renamed to QA Test Gym: answer $renamed (200 = the server deletes it later; else it stays on HQ's list)"
+  [ "$renamed" = 200 ] || echo "::warning::Demo gym $code kept the name Iron Temple Fitness (answer $renamed). Delete it on HQ by hand."
 else
   status=1
 fi

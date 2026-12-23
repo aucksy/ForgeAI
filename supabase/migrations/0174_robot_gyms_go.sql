@@ -18,7 +18,7 @@
 -- Undo, in this order:
 --   a. select cron.unschedule('mettleup-robot-gyms');      -- stops the deletes at once
 --   b. HQ shows robot gyms again: run the hq_gyms block at the end of this file with its two texts exchanged, without
---      the "if position" line.
+--      the "if position" line and its "end if;".
 -- A real gym hidden by mistake: (a) first, then add its join code to the kept codes by a new migration. Another name for the
 -- gym also takes it out of the rules at once. A deleted gym cannot be brought back; hq_audit says whether this job took it.
 

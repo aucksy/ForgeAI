@@ -82,11 +82,12 @@ begin
   perform set_config('mettleup.gym_mark', 'off', true);
   insert into public.gyms(name, join_code, created_at) values ('QA UAT Gym', 'T174S1', now() - interval '14 hours 1 minute') returning gym_id into g; shown := shown || g;
   insert into public.gym_staff(gym_id, name, phone, role) values (g, 'QA Owner', rob, 'owner');
-  insert into public.gyms(name, join_code) values ('QA Fitness', 'T174S2') returning gym_id into g; shown := shown || g;
+  -- One minute old, like T174H1: a gym made at this very moment is never matched, so it would prove nothing.
+  insert into public.gyms(name, join_code, created_at) values ('QA Fitness', 'T174S2', now() - interval '1 minute') returning gym_id into g; shown := shown || g;
   insert into public.gym_staff(gym_id, name, phone, role) values (g, 'QA Owner', rob, 'owner');
-  insert into public.gyms(name, join_code) values ('QA UAT Gym', 'T174S3') returning gym_id into g; shown := shown || g;
+  insert into public.gyms(name, join_code, created_at) values ('QA UAT Gym', 'T174S3', now() - interval '1 minute') returning gym_id into g; shown := shown || g;
   insert into public.gym_staff(gym_id, name, phone, role) values (g, 'Real Owner', '9000174001', 'owner');
-  insert into public.gyms(name, join_code) values ('QA UAT Gym', 'T174S4') returning gym_id into g; shown := shown || g;
+  insert into public.gyms(name, join_code, created_at) values ('QA UAT Gym', 'T174S4', now() - interval '1 minute') returning gym_id into g; shown := shown || g;
   insert into public.gym_staff(gym_id, name, phone, role) values (g, 'QA Owner', rob, 'owner');
   insert into public.mettleup_payments(gym_id, plan, billing, price_paise, amount_paise, reference, method)
     values (g, 'starter', 'monthly', 99900, 99900, 'T174PAY001', 'upi');

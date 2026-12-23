@@ -67,7 +67,7 @@ def code_lines(name, text):
             if quotes % 2 == 1:
                 in_doc = not in_doc
             continue
-        if in_doc or line.strip().startswith("#"):
+        if in_doc or line.strip().startswith(("#", "//")):
             continue
         out.append((n, line))
     return out
@@ -87,6 +87,9 @@ def value_of(key, call):
 
 def faults(name, text, names, numbers):
     out = []
+    for n, line in code_lines(name, text):
+        if MAKER.search(line) and not CALL.search(line) and name not in REFUSES_ITSELF:
+            out.append(f"{name}:{n} names a gym maker in a way this check cannot read")
     for n, fn, call in makers(name, text):
         gym = value_of(NAME_KEY[fn], call)
         if gym is None:
@@ -111,7 +114,7 @@ def faults(name, text, names, numbers):
 
 
 def scanned():
-    files = [*QA.glob("*.py"), *QA.glob("*.sh"), *FLOWS.glob("*.yml")]
+    files = [p for kind in ("*.py", "*.sh", "*.js", "*.mjs") for p in QA.rglob(kind)] + [*FLOWS.glob("*.yml")]
     return [(p.name, p.read_text(encoding="utf-8")) for p in sorted(files)]
 
 
@@ -153,6 +156,7 @@ class TestRobotGyms(unittest.TestCase):
         self.assertTrue(bad("x.sh", ok.replace("9876500021", "9876599999")))
         self.assertTrue(bad("x.sh", """g=$(rpc gym_create_online "$body")"""))
         self.assertTrue(bad("x.yml", 'curl "$url/rest/v1/rpc/demo_start_gym" \\\n  -d \'{"p_name":"QA Brand New Gym"}\''))
+        self.assertTrue(bad("x.sh", 'fn=gym_create_online'))
         self.assertTrue(bad("other.py", 'g = xj.rpc("demo_start_gym", {"p_name": name})'))
         self.assertTrue(bad("uat_gym.py", 'TRAINERS = [("Tara Singh", "+919876599999")]'))
         self.assertTrue(bad("x.sh", 'python3 qa_gyms.py make A shop "QA Brand New Gym"'))

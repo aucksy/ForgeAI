@@ -69,6 +69,7 @@
      must be one of the 12. One exemption by file and text: "QA Gym" in run-device-qa.sh, a push title. (Run on the repo 23 Dec: the
      only other miss is xj_server.py's unused default "QA Journey Gym", fixed in 3.1.)
   4. A maker with no literal name is allowed only in qa_gyms.py and xj_server.py, where rule 1 holds; any other file fails.
+     So does a line that names a maker outside a plain call. Subfolders of apps/mobile/qa and .js/.mjs files are read too.
   5. One exemption: "Iron Temple Fitness" in run-store-shots.sh, which must be renamed by `owner_rename_gym` to one of the 12
      names later in the same file (D10).
   6. HQ's logic.js, hq_purge_qa_gyms and qa_gyms.py still hold no name pattern.
