@@ -36,7 +36,7 @@ import { usePhonePrefs } from '@/tracker/phone/phonePrefs';
 import { askGymMessages } from '@/shop/gymMessagesAsk';
 
 import { GYM_FIRST_WORDS, parseCheck, parseJoined, signInAfterVerify, verifyOutcome, watchProofSignIn, type JoinedGym } from './gymFirst';
-import { heldNextStep, parseHeldJoin, type HeldJoin } from './joinQuiet';
+import { heldJoinPath, heldNextStep, parseHeldJoin, type HeldJoin } from './joinQuiet';
 import { JOIN_VERIFIED_WORDS } from './joinVerified';
 import { showLaterNote } from './laterNote';
 import { numberCheckNow } from './numberTakenApi';
@@ -451,7 +451,8 @@ async function joinHeldNow(): Promise<string | null> {
  * twice (joinQuiet.heldNextStep). One at a time (R-972).
  */
 export async function startJoinVerify(
-  j: { code: string; gymName: string; first: string; last: string; choice: SharingChoice },
+  // join-one-journey A4: then/from = where the app's own join goes on to, kept with the held join.
+  j: { code: string; gymName: string; first: string; last: string; choice: SharingChoice; then?: string; from?: string },
   // R-1059 (J2): the app's own join (InviteScreen) is host 'app': found sets step 'found' and that screen leaves.
   host: VerifyHost = 'welcome',
 ): Promise<void> {
@@ -507,6 +508,61 @@ export async function resumeHeld(): Promise<HeldJoin | null> {
     return h;
   } catch (e) {
     console.warn('[gym-first] could not read the held join', e);
+    return null;
+  }
+}
+
+/** join-one-journey A4: a first join of the set-up app that the phone closed: its page again, or only its card. */
+export type HeldWaiting = { kind: 'open'; code: string; path: string } | { kind: 'remember'; held: HeldJoin };
+
+/**
+ * At start-up, set-up app (S16): the join she started before the phone closed the app. `open` = its WhatsApp check still
+ * runs (its page goes on by itself, resumeHeldApp); `remember` = the check is over, or was never sent. A switch never
+ * comes back (`linkCode`: she stays in her gym). A join that went through is left to its own screens. Null = nothing
+ * waits, or the join is on the screen now. Never throws.
+ */
+export async function appHeldWaiting(linkCode: string | null): Promise<HeldWaiting | null> {
+  try {
+    if (useGymFirst.getState().held) return null;
+    const raw = await AsyncStorage.getItem(GYM_HELD_KEY);
+    if (!raw) return null;
+    const h = parseHeldJoin(raw, Date.now());
+    if (h?.joined) return null;
+    if (!h || linkCode != null) {
+      await saveHeld(null);
+      return null;
+    }
+    const c = parseCheck(await AsyncStorage.getItem(GYM_CHECK_KEY), h.code, Date.now());
+    if (c?.host === 'app' && !droppedChecks.has(c.start.id)) return { kind: 'open', code: h.code, path: heldJoinPath(h) };
+    return { kind: 'remember', held: h };
+  } catch (e) {
+    console.warn('[gym-first] could not read the held join', e);
+    return null;
+  }
+}
+
+/** The held join became the card on the Gym tab (joinAtStart): its record goes, unless a new join started meanwhile. */
+export async function forgetSavedHeld(): Promise<void> {
+  if (!useGymFirst.getState().held) await saveHeld(null);
+}
+
+/**
+ * The join page of the set-up app opened for `code`, with no gym joined and nothing held in memory: the join that the
+ * phone closed comes back, with its running check (as resumeHeld on the welcome). Only for this code; another gym's
+ * record stays. A tap meanwhile wins, and nothing comes back for a page that closed (`stillHere`). Never throws.
+ */
+export async function resumeHeldApp(code: string, stillHere: () => boolean = () => true): Promise<HeldJoin | null> {
+  try {
+    if (useGymFirst.getState().held) return null;
+    const h = parseHeldJoin(await AsyncStorage.getItem(GYM_HELD_KEY), Date.now());
+    if (!h || h.joined || h.code.toUpperCase() !== code.toUpperCase() || useGymShop.getState().link) return null;
+    const s = useGymFirst.getState();
+    if (!stillHere() || s.held || s.step !== 'form' || s.start) return null;
+    useGymFirst.setState({ held: h, joined: { code: h.code, gymName: h.gymName, firstName: h.first }, host: 'app', ...START });
+    await resumeCheck('app', h.code);
+    return h;
+  } catch (e) {
+    console.warn('[gym-first] could not bring the held join back', e);
     return null;
   }
 }

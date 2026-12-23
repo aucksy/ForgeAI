@@ -710,7 +710,8 @@ export default function RootLayout() {
             }
           }
         }
-        // join-one-journey A3 (F481): with no link waiting, an iPhone account with no gym gets "Find your gym" once.
+        // join-one-journey A4 (S16) and A3 (F481): with no link waiting, a join that the phone closed comes back; else an
+        // iPhone account with no gym gets "Find your gym" once (onboarding/joinAtStart).
         if (!code && !checkIn)
           void joinPathAtStart({
             iphone: Platform.OS === 'ios',

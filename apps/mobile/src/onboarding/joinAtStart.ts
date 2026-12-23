@@ -1,13 +1,18 @@
 /**
- * join-one-journey A3: what the app opens by itself at its first screen when no gym link and no check-in poster waits.
- * The rules are pure (connectGym.findGymAskDue); this reads the phone and hands back the page, app/_layout.tsx opens it.
+ * join-one-journey A3 and A4: what the app opens by itself at its first screen when no gym link and no check-in poster
+ * waits: first the join that the phone closed while WhatsApp was open (both phones), then the iPhone's one "Find your
+ * gym". The rules are gymFirstApi.appHeldWaiting and connectGym.findGymAskDue; this reads the phone and hands back the
+ * page, app/_layout.tsx opens it.
  */
 import { getStoredAccount } from '@/cloud/accountMeta';
 import { useGymShop } from '@/shop/gymStore';
+import { setPendingInvite } from '@/shop/pendingInvite';
 
 import { findGymAskDue, findGymPath } from './connectGym';
 import { clearFindGymAsk, hasSignInPassed, readFindGymAsk, saveFindGymAsk } from './findGymAsk';
-import { readPendingGym } from './pendingGym';
+import { appHeldWaiting, forgetSavedHeld } from './gymFirstApi';
+import type { HeldJoin } from './joinQuiet';
+import { readPendingGym, savePendingGym } from './pendingGym';
 
 export interface JoinAtStart {
   iphone: boolean;
@@ -38,12 +43,29 @@ export async function joinPathAtStart(i: JoinAtStart): Promise<string | null> {
     if (i.onJoinPage) return null;
     // Unknown is not "in no gym": the gym link is read back first.
     if (!useGymShop.persist.hasHydrated()) await useGymShop.persist.rehydrate();
-    const inGym = useGymShop.getState().link != null;
+    const link = useGymShop.getState().link;
+    const inGym = link != null;
+    const held = await appHeldWaiting(link?.joinCode ?? null);
+    if (held?.kind === 'open') return held.path;
+    if (held) {
+      await rememberHeld(held.held);
+      return null;
+    }
     return (await findGymNow(i, inGym)) ? findGymPath('iphonecode') : null;
   } catch (e) {
     console.warn('[join at start] could not read what waits', e);
     return null;
   }
+}
+
+/**
+ * A4: the check of the closed join is over (the message was never sent): no screen opens. The Gym tab shows "Join {gym}"
+ * with the typed name; that card needs an account, so without one the gym's code waits like a tapped link.
+ */
+async function rememberHeld(h: HeldJoin): Promise<void> {
+  if (await hasAccount()) await savePendingGym({ joinCode: h.code, gymName: h.gymName, first: h.first, last: h.last });
+  else setPendingInvite(h.code, 'link');
+  await forgetSavedHeld();
 }
 
 /** A3: "Find your gym" once for each account with no gym; the ask is saved before the page opens. */

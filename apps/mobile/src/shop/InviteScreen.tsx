@@ -41,8 +41,8 @@ import { askSwitchFirst } from './leaveFlow';
 import { apiPreview } from './gymApi';
 import { claimIfJoined, foundForJoin, proofWaiting } from './findGymApi';
 import { JoinQuiet } from '@/onboarding/components/JoinQuiet';
-import { clearJoined, dropHeldJoin, holdSwitch, showBackupNoteOnce, useGymFirst } from '@/onboarding/gymFirstApi';
-import { quietStartName, verifiedFace } from '@/onboarding/joinQuiet';
+import { clearJoined, dropHeldJoin, holdSwitch, resumeHeldApp, showBackupNoteOnce, useGymFirst } from '@/onboarding/gymFirstApi';
+import { heldRoute, quietStartName, verifiedFace } from '@/onboarding/joinQuiet';
 import { switchNameWords } from '@/onboarding/switchJoin';
 import { inviteJoinView, inviteProgress, JOIN_VERIFIED_WORDS, laterPlan } from '@/onboarding/joinVerified';
 import { showLaterNote } from '@/onboarding/laterNote';
@@ -251,6 +251,19 @@ export function InviteScreen() {
   // J8 app bug: a join that already went through keeps the verify form after "Change" (inviteProgress).
   const progress = inviteProgress({ heldHere, step, switching, joined: held?.joined === true });
 
+  // join-one-journey A4 (S16): the phone closed the app while WhatsApp was open: the join she started for THIS gym comes
+  // back once, with its waiting card, and goes on by itself. Not over a fresh Find my gym proof.
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (standing !== 'fresh' || !code || quietVerified || resumed.current) return;
+    resumed.current = true;
+    let live = true;
+    void resumeHeldApp(code, () => live);
+    return () => {
+      live = false;
+    };
+  }, [standing, code, quietVerified]);
+
   /**
    * "Skip for now" after the proof joined: the Workout tab (R-1103 #9, owner 19 Dec 2026: skip lets her train, so no
    * Gym tab with a verify ask), or the check-in it came for. Opened from the Gym tab's card (`fromDoor`): back there.
@@ -383,6 +396,7 @@ export function InviteScreen() {
           fromGoogle={false}
           onOtherWays={toCodeBox}
           host="app"
+          route={heldRoute(Array.isArray(params.then) ? params.then[0] : params.then, Array.isArray(params.from) ? params.from[0] : params.from)}
           beforeJoin={under18Stop}
           onLater={(_gym, names) => laterWith(names ?? null)}
           onNames={(n) => {
