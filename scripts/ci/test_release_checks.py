@@ -445,5 +445,92 @@ class UpdateProofTests(unittest.TestCase):
         self.assertEqual(d["pastSignatures"], [])
 
 
+SOLOADER_CRASH = """12-22 13:56:47.878  5614  5614 E AndroidRuntime: FATAL EXCEPTION: main
+12-22 13:56:47.878  5614  5614 E AndroidRuntime: Process: com.mettleup.app, PID: 5614
+12-22 13:56:47.878  5614  5614 E AndroidRuntime: com.facebook.soloader.B: couldn't find DSO to load: libreactnative.so
+"""
+
+
+class UpdateKeepsTheWorkoutTests(unittest.TestCase):
+    """R-1099 (faster-release-check D12). The 0.86.0 release run (51067922264) was green while the app did not run once,
+    before or after the update: "not running" was a warning, and no workout was ever saved or read."""
+
+    def fails(self, rows):
+        return [c for c, lvl, _ in rows if lvl == "FAIL"]
+
+    def test_all_fine(self):
+        self.assertEqual(self.fails(up.judge_old(True, None, True) + up.judge_new(True, None, True)), [])
+
+    def test_the_workout_is_missing_after_the_update(self):
+        rows = up.judge_new(True, None, False)
+        self.assertEqual(self.fails(rows), ["workout"])
+        self.assertIn("NOT SHOWN after the update", rows[1][2])
+
+    def test_the_app_is_not_running_after_the_update(self):
+        self.assertEqual(self.fails(up.judge_new(False, None, False)), ["launch-new", "workout"])
+        # A crash counts even when Android has started the app again.
+        self.assertEqual(self.fails(up.judge_new(True, "couldn't find DSO", True)), ["launch-new"])
+
+    def test_no_saved_workout_is_red_and_never_blamed_on_the_new_version(self):
+        rows = up.judge_old(True, None, False)
+        self.assertEqual(self.fails(rows), ["workout-old"])
+        self.assertIn("says nothing about the new version", rows[1][2])
+        self.assertEqual(up.judge_new(True, None, None), up.judge_new(True, None, True)[:1])
+
+    def test_the_crash_is_named(self):
+        self.assertIn("couldn't find DSO to load: libreactnative.so", up.crash_line(SOLOADER_CRASH, "com.mettleup.app"))
+        self.assertIsNone(up.crash_line(SOLOADER_CRASH.replace("com.mettleup.app", "com.android.bluetooth"), "com.mettleup.app"))
+        self.assertIsNone(up.crash_line("", "com.mettleup.app"))
+
+    def test_the_arm_libraries_are_unpacked_only_where_the_emulator_needs_them(self):
+        arm = {"armeabi-v7a", "arm64-v8a"}
+        self.assertEqual(up.libs_to_unpack(["x86_64", "arm64-v8a"], arm), "arm64-v8a")
+        self.assertIsNone(up.libs_to_unpack(["arm64-v8a"], arm))
+        self.assertIsNone(up.libs_to_unpack(["x86_64"], arm))
+        self.assertIsNone(up.libs_to_unpack(["x86_64"], set()))
+
+    def test_the_old_app_is_driven_by_its_own_flows(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            old = os.path.join(tmp, "old")
+            os.makedirs(old)
+            with open(os.path.join(old, "sub-see.yaml"), "w", encoding="utf-8") as f:
+                f.write("old words")
+            got = up.old_flow_dir(old, up.QA_DIR, os.path.join(tmp, "a"))
+            with open(os.path.join(got, "sub-see.yaml"), encoding="utf-8") as f:
+                self.assertEqual(f.read(), "old words")
+            self.assertTrue(os.path.exists(os.path.join(got, up.SAVE_FLOW)))  # 0.86.0 has none: ours is used
+            with open(os.path.join(old, up.SAVE_FLOW), "w", encoding="utf-8") as f:
+                f.write("its own save")
+            with open(os.path.join(up.old_flow_dir(old, up.QA_DIR, os.path.join(tmp, "b")), up.SAVE_FLOW), encoding="utf-8") as f:
+                self.assertEqual(f.read(), "its own save")
+            self.assertEqual(up.old_flow_dir(os.path.join(tmp, "none"), up.QA_DIR, os.path.join(tmp, "c")), up.QA_DIR)
+
+    def test_the_two_flows_agree_and_every_sub_flow_exists(self):
+        import re
+        seen, todo = set(), [up.SAVE_FLOW, up.READ_FLOW]
+        while todo:
+            name = todo.pop()
+            if name in seen:
+                continue
+            seen.add(name)
+            text = _read("apps", "mobile", "qa", name)
+            todo += re.findall(r"(?:runFlow|file): ([\w-]+\.yaml)", text)
+        save, read = _read("apps", "mobile", "qa", up.SAVE_FLOW), _read("apps", "mobile", "qa", up.READ_FLOW)
+        self.assertIn('WEIGHT: " 62.5"', save)
+        self.assertIn('REPS: " 8"', save)
+        self.assertIn("Kg lifted 500", read)  # 62.5 x 8
+        self.assertRegex(read, r'- assertVisible: "[^"]*Kg lifted 500')
+
+    def test_the_release_run_does_it_and_cannot_soft_fail(self):
+        wf = _read(".github", "workflows", "release-apk.yml")
+        action = _read(".github", "actions", "update-proof", "action.yml")
+        self.assertIn("uses: ./.github/actions/update-proof", wf)
+        self.assertNotIn("wipe", wf)
+        self.assertNotIn("continue-on-error", wf + action)
+        self.assertIn("update_proof.py device", action)
+        self.assertIn("uses: ./.github/actions/install-maestro", action)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -406,26 +406,16 @@ jobs:
           done
           python3 scripts/ci/update_proof.py static --old "$RUNNER_TEMP/previous.apk" --new "dist/mettleup-${GITHUB_REF_NAME}.apk"
 
-      - name: Enable KVM
+      # The emulator half (KVM, Maestro, Android 14) is .github/actions/update-proof, shared with its try-out
+      # (update-proof-try.yml). Nothing here may soft-fail: the app not running, or the workout missing, is red.
+      - name: Save a workout, update the previous release in place, read the workout back
         if: steps.prev.outputs.found == 'true'
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-
-      # google_apis (not playstore) so `adb root` can write a marker into the app's data. The
-      # release APK carries ARM libraries only; Android 11+ x86_64 images translate ARM code.
-      - name: Update the previous release in place on an Android 14 emulator
-        if: steps.prev.outputs.found == 'true'
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: ./.github/actions/update-proof
         with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: python3 scripts/ci/update_proof.py device --old "$RUNNER_TEMP/previous.apk" --new "dist/mettleup-${GITHUB_REF_NAME}.apk" --out update-proof-out
+          old: ${{ runner.temp }}/previous.apk
+          old_tag: ${{ steps.prev.outputs.tag }}
+          new: dist/mettleup-${{ github.ref_name }}.apk
+          out: update-proof-out
 
       - name: Upload update-proof evidence
         if: always()
