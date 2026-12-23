@@ -19,6 +19,9 @@
  * rule, or the server holding newer edits, MERGE_PENDING_KEY is set: the next copy brings the server
  * copy in before anything on the phone is sent, so an older phone never overwrites a newer copy.
  *
+ * NEVER POORER (R-1132, C-46). A workout holding a detail this version cannot store is not sent back unless the member
+ * edits it, and the first copy after an update that knows more details (pack.ts SET_DETAIL_VERSION) brings back first.
+ *
  * RESTORE OR START FRESH (R-680). While the restore question is open (RESTORE_ASK_KEY) the copy does nothing. A
  * confirmed Start fresh (FRESH_PENDING_KEY) is sent before anything else and nothing else is sent until the server
  * answers it. A mark of another account is dropped, never acted on.
@@ -34,6 +37,7 @@ import { isDemoData } from '@/onboarding/db/dataActions';
 import { dataStamp } from '@/tracker/db/dataStamp';
 
 import {
+  COPY_DETAIL_KEY,
   COPY_FULL_KEY,
   COPY_TOO_LONG_KEY,
   FRESH_PENDING_KEY,
@@ -67,7 +71,7 @@ import {
   type ApplyResult,
   type QueuedRow,
 } from './copyLocal';
-import { packHash } from './pack';
+import { packHash, SET_DETAIL_VERSION } from './pack';
 
 /** The calls the copy needs; the real ones load lazily (tests pass their own). */
 export interface CopyApi {
@@ -310,6 +314,8 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
     const { rebuildRecordsSoon } = await import('@/tracker/services/prRebuild');
     await rebuildRecordsSoon(applied.exerciseIds, (job) => ownWrite(job));
   }
+  // R-1132 D3: this phone now holds every set detail this version knows.
+  await setMeta(COPY_DETAIL_KEY, String(SET_DETAIL_VERSION));
   const keptLocal = (plan as MergePlan | null)?.keptLocal ?? 0;
   return { ok: true, result: { ...applied, keptLocal, onServer: items.filter((s) => s.data != null).length } };
 }
@@ -377,6 +383,8 @@ async function copyOnce(why: string, opts: { force?: boolean }): Promise<void> {
     if (!(await restoreGoesFirst(why))) return;
     const before = foreignSeen;
     let force = opts.force === true;
+    // R-1132 D3: the first copy of an app that knows more set details: the saved copy comes back one time first.
+    if ((await getMeta(COPY_DETAIL_KEY)) !== String(SET_DETAIL_VERSION)) await setMeta(MERGE_PENDING_KEY, '1');
     if ((await getMeta(MERGE_PENDING_KEY)) === '1') {
       // Nothing on the phone is sent as new until the server's copy is in (a sign-in, a restore, ...).
       const back = await bringBackCopy();
@@ -461,6 +469,9 @@ async function restoreGoesFirst(why: string): Promise<boolean> {
     return false;
   }
   console.log(`[cloud copy] start fresh: ${r.data.trashed} saved item(s) moved to the 7-day trash`);
+  // R-1132 D3: nothing to bring back now. A bring-back would find only the empty rows Start fresh left on the server,
+  // and those would delete today's body weight, just typed in on this phone.
+  await setMeta(COPY_DETAIL_KEY, String(SET_DETAIL_VERSION));
   await setMeta(FRESH_PENDING_KEY, '');
   return true;
 }

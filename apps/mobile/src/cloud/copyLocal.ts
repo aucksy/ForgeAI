@@ -14,7 +14,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { getDb, getMeta, setMeta } from '@/db';
-import { COPY_TOO_LONG_KEY, MERGE_PENDING_KEY } from './accountMeta';
+import { COPY_DETAIL_KEY, COPY_TOO_LONG_KEY, MERGE_PENDING_KEY } from './accountMeta';
 import { enqueueWrite } from '@/db/writeQueue';
 import { uuid } from '@/lib/uuid';
 import { COARSE_OF } from '@/tracker/catalog/muscles';
@@ -329,8 +329,8 @@ export async function clearCopyTables(): Promise<void> {
   await enqueueWrite(async () => {
     await getDb().runAsync('DELETE FROM cloud_copy_queue');
     await getDb().runAsync('DELETE FROM cloud_copy_state');
-    // R-1132: what the last scan found for the account that goes.
-    await getDb().runAsync('DELETE FROM meta WHERE key = ?', [COPY_TOO_LONG_KEY]);
+    // R-1132: what the last scan and bring-back noted for the account that goes.
+    await getDb().runAsync('DELETE FROM meta WHERE key IN (?, ?)', [COPY_TOO_LONG_KEY, COPY_DETAIL_KEY]);
   });
 }
 
@@ -405,7 +405,10 @@ export async function applyInTransaction(tx: Tx, plan: MergePlan): Promise<Apply
     return ensureExercise(tx, 'Exercise from your copy', { id });
   };
 
-  /** R-444: items whose state row must carry the PHONE's hash, not the server's (a partial empty-workout list). */
+  /**
+   * Items whose state row must carry the PHONE's hash, not the server's: a partial empty-workout list (R-444) and a
+   * workout with a detail this version cannot store (R-1132 D3).
+   */
   const localHash = new Map<string, string>();
 
   for (const kind of ORDER) {
@@ -424,6 +427,16 @@ export async function applyInTransaction(tx: Tx, plan: MergePlan): Promise<Apply
   }
   for (const r of plan.remove) {
     if (await removeOne(tx, r.kind, r.id, touched)) result.removed++;
+  }
+  if (plan.apply.some((a) => a.kind === 'w')) {
+    // R-1132 D3 (C-46): the server's workout may hold a detail this version cannot store. The state row then holds what
+    // THIS phone has, so the next scan sees no change and the server keeps the detail. Workouts only: the merged rest
+    // times, profile and folders of this phone must still go up.
+    const here = new Map((await readLocalItems(tx)).filter((l) => l.kind === 'w').map((l) => [l.id, l.hash]));
+    for (const a of plan.apply) {
+      const hash = a.kind === 'w' && !notRemembered.has(`w:${a.id}`) ? here.get(a.id) : undefined;
+      if (hash && hash !== packHash(a.data)) localHash.set(`w:${a.id}`, hash);
+    }
   }
   // 'f' never comes back as a row (see ORDER): nothing to remember for it either.
   for (const a of plan.apply) if (a.kind === 'f') notRemembered.add(`f:${a.id}`);

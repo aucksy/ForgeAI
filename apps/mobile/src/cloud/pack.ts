@@ -40,6 +40,13 @@ export const PACK_VERSION = 1;
  */
 export const MAX_PACKED_CHARS = 131_072;
 
+/**
+ * R-1132 D3 (C-46): raise this by one with EACH change that adds a detail to a set (a new place in 'set' above). Every
+ * signed-in phone then brings its copy back one time before it sends anything, so a workout that the older app stored
+ * without the detail is full again before the member can edit it.
+ */
+export const SET_DETAIL_VERSION = 1;
+
 export type ItemKind = 'w' | 'r' | 'x' | 'p' | 'b' | 'm' | 'f' | 'u';
 export const ITEM_KINDS: readonly ItemKind[] = ['w', 'r', 'x', 'p', 'b', 'm', 'f', 'u'];
 

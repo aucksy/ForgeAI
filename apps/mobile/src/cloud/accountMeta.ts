@@ -32,6 +32,8 @@ export const LAST_USER_KEY = 'cloud_copy_owner';
  * bring-back that worked: until then nothing on the phone is sent as "new".
  */
 export const MERGE_PENDING_KEY = 'cloud_copy_merge_pending';
+/** R-1132 D3: the pack.ts SET_DETAIL_VERSION this phone last brought its copy back with. */
+export const COPY_DETAIL_KEY = 'cloud_copy_detail';
 
 /** What is too long for the account: all of it (`n`) and the workouts in it (`w`). */
 export interface TooLong {

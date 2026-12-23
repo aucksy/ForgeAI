@@ -33,6 +33,7 @@ export const META_LEFT_OUT: Readonly<Record<string, string>> = {
   cloud_copy_last_at: 'gym sign-in: cloud copy bookkeeping',
   cloud_copy_full: 'gym sign-in: cloud copy bookkeeping',
   cloud_copy_too_long: 'gym sign-in: cloud copy bookkeeping',
+  cloud_copy_detail: 'gym sign-in: cloud copy bookkeeping',
   member_account: 'gym sign-in of this phone',
   // R-1057 (D19): the masked last account on this phone, for "Sign in as <masked>" after a refused sign-in.
   last_account_look: 'R-1057: the masked account that last signed in on this phone (this phone only; never a full address)',

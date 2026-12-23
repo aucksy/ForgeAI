@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CopyApi } from '@/cloud/copySync';
 import { copyStatusLine } from '@/cloud/accountWords';
 import { classifyCopyError, type QueueOp, type SendFailure, type ServerItem } from '@/cloud/copyPlan';
-import type { ItemKind } from '@/cloud/pack';
+import type { ItemKind, ProfileRow } from '@/cloud/pack';
 import type { OnboardingInput } from '@/onboarding/form';
 import { bootRealApp, type RealDb } from '../helpers/realDb';
 
@@ -498,6 +498,143 @@ async function googleSignIn(server: FakeServer, userId: string): Promise<typeof 
   await (await import('@/cloud/account')).signInWithGoogle();
   return sync;
 }
+
+// R-1132 D3 (C-46): a newer app saved a detail that this version cannot read. It stays on the server.
+describe('the copy never drops what this version cannot read', () => {
+  /** The saved workout as a newer app would send it: one more place at the end of its first set. */
+  const withNewDetail = (data: string): string => {
+    const a = JSON.parse(data) as [[string, unknown[][]][], ...unknown[]];
+    const first = a[0][0][1][0];
+    while (first.length < 13) first.push(null);
+    first.push('a detail of a newer app');
+    return JSON.stringify(a);
+  };
+  const countGets = (server: FakeServer): (() => number) => {
+    let n = 0;
+    const get = server.api.get;
+    server.api.get = (...args) => {
+      n++;
+      return get(...args);
+    };
+    return () => n;
+  };
+  /** Phone A saves one workout, a newer app adds the detail; then a new phone B. */
+  async function newerCopyOnServer(): Promise<{ server: FakeServer; id: string; full: string }> {
+    await phone();
+    const id = await workout(T, [['Barbell Bench Press', 80, 5], ['Barbell Bench Press', 85, 3]]);
+    const server = new FakeServer();
+    const syncA = await signIn(server);
+    await syncA.scanCopy(() => T + DAY);
+    await syncA.drainCopy(() => T + DAY);
+    const row = server.rows.get(`w:${id}`)!;
+    const full = withNewDetail(row.data!);
+    server.rows.set(`w:${id}`, { ...row, data: full, editedAt: T + 2 * DAY });
+    await phone();
+    return { server, id, full };
+  }
+  const setsOf = (id: string): number => db.all<{ n: number }>('SELECT COUNT(*) AS n FROM set_entries WHERE session_id = ?', [id])[0].n;
+
+  it('bring back, then scan: nothing is sent; a real edit is sent; a second bring-back makes no doubles', async () => {
+    const { server, id, full } = await newerCopyOnServer();
+    const sync = await signIn(server);
+    expect((await sync.bringBackCopy(() => T + 3 * DAY)).ok).toBe(true);
+    expect(setsOf(id)).toBe(2);
+    expect((await sync.scanCopy(() => T + 3 * DAY + 1000))!.ops.filter((o) => o.kind === 'w')).toEqual([]);
+    await sync.drainCopy(() => T + 3 * DAY + 1000);
+    expect(server.rows.get(`w:${id}`)!.data).toBe(full);
+
+    // A second bring-back: the same workout once, and still nothing to send.
+    expect((await sync.bringBackCopy(() => T + 4 * DAY)).ok).toBe(true);
+    expect(workouts().map((w) => [w.id, w.sets])).toEqual([[id, 2]]);
+    expect((await sync.scanCopy(() => T + 4 * DAY + 1000))!.ops).toEqual([]);
+
+    // The member edits it here: it goes, and a bring-back before that never undoes the edit.
+    db.raw.run("UPDATE workout_sessions SET notes = 'edited here' WHERE id = ?", [id]);
+    const kept = await sync.bringBackCopy(() => T + 5 * DAY);
+    expect(kept.ok && kept.result.keptLocal).toBe(1);
+    expect((await sync.scanCopy(() => T + 5 * DAY + 1000))!.ops.map((o) => `${o.kind}:${o.id}`)).toEqual([`w:${id}`]);
+    await sync.drainCopy(() => T + 5 * DAY + 1000);
+    expect(server.rows.get(`w:${id}`)!.data).toContain('edited here');
+  });
+
+  it('still works: the rest times and the unit of this phone go into the merged copy', async () => {
+    await phone();
+    const { packPrefs, packProfile } = await import('@/cloud/pack');
+    const key = (name: string): string => `c:${db.all<{ k: string }>('SELECT catalog_key AS k FROM exercises WHERE name = ?', [name])[0].k}`;
+    db.raw.run('INSERT INTO exercise_prefs (exercise_id, rest_sec) VALUES (?, 150)', [exerciseId('Barbell Squat')]);
+    db.raw.run("UPDATE user_profile SET unit_system = 'imperial'");
+    const server = new FakeServer();
+    const bench = { ref: key('Barbell Bench Press'), rest_sec: 90, records_from: null };
+    const squat = { ref: key('Barbell Squat'), rest_sec: 150, records_from: null };
+    server.rows.set('p:all', { kind: 'p', id: 'all', v: 1, data: packPrefs([bench]), editedAt: T });
+    const profile = { name: 'Copy Owner', age: 30, height_cm: 175, goal: 'muscle', experience: 'intermediate', gym_name: '', member_since_iso: '2026-01-01', calorie_target: 2700, protein_target_g: 135, carbs_target_g: 370, fat_target_g: 75, unit_system: null, language: null, bio: null, link: null };
+    server.rows.set('u:me', { kind: 'u', id: 'me', v: 1, data: packProfile(profile as unknown as ProfileRow), editedAt: T });
+    const sync = await signIn(server);
+    expect((await sync.bringBackCopy(() => T + DAY)).ok).toBe(true);
+    await sync.scanCopy(() => T + DAY + 1000);
+    await sync.drainCopy(() => T + DAY + 1000);
+    expect(server.rows.get('p:all')!.data).toBe(packPrefs([bench, squat]));
+    expect(server.rows.get('u:me')!.data).toContain('imperial');
+  });
+
+  it('after an app update the copy comes back one time, before anything is sent, and the detail shows', async () => {
+    await phone();
+    const id = await workout(T, [['Barbell Bench Press', 80, 5]]);
+    db.raw.run('UPDATE set_entries SET machine_level = 7');
+    const server = new FakeServer();
+    const syncA = await signIn(server);
+    await syncA.scanCopy(() => T + DAY);
+    await syncA.drainCopy(() => T + DAY);
+    const full = server.rows.get(`w:${id}`)!.data;
+
+    // A phone whose app did not know the machine's level: it stored the workout without it, and says so by its hash.
+    db.raw.run('UPDATE set_entries SET machine_level = NULL');
+    const { readLocalItems } = await import('@/cloud/copyLocal');
+    const here = (await readLocalItems(db)).find((l) => l.kind === 'w')!;
+    db.raw.run("UPDATE cloud_copy_state SET hash = ? WHERE kind = 'w'", [here.hash]);
+    db.raw.run("DELETE FROM meta WHERE key = 'cloud_copy_detail'");
+    const gets = countGets(server);
+
+    // No internet: nothing goes up, and the next copy tries the bring-back again.
+    const sent = server.puts;
+    server.getFail = 'offline';
+    await syncA.copyNow('after the update, offline', { force: true });
+    expect(gets()).toBe(1);
+    expect(server.puts).toBe(sent);
+    expect(meta('cloud_copy_detail')).toBeUndefined();
+    server.getFail = null;
+
+    await syncA.copyNow('after the update', { force: true });
+    expect(gets()).toBe(2);
+    expect(db.all<{ l: number }>('SELECT machine_level AS l FROM set_entries')).toEqual([{ l: 7 }]);
+    expect(server.rows.get(`w:${id}`)!.data).toBe(full);
+    expect(meta('cloud_copy_merge_pending')).toBe('');
+
+    await syncA.copyNow('the second copy', { force: true });
+    expect(gets()).toBe(2);
+  });
+
+  it('DATA LOSS: after "Start fresh" there is nothing to bring back; its empty rows never delete the new rest times and weight', async () => {
+    await phone();
+    db.raw.run('INSERT INTO exercise_prefs (exercise_id, rest_sec) VALUES (?, 150)', [exerciseId('Barbell Squat')]);
+    const day = db.all<{ d: string }>('SELECT date_iso AS d FROM body_weight')[0].d;
+    const server = new FakeServer();
+    const saved = Date.now() - 3600_000;
+    for (const [kind, id, data] of [['p', 'all', '[["c:barbell_bench_press",90]]'], ['b', day, '[70]']] as const) server.rows.set(`${kind}:${id}`, { kind, id, v: 1, data, editedAt: saved });
+    // 0125: each saved row becomes an empty one, 1 ms newer.
+    server.api.startFresh = async () => {
+      for (const [k, r] of server.rows) server.rows.set(k, { ...r, data: null, editedAt: r.editedAt + 1 });
+      return { ok: true, data: { trashed: server.rows.size } };
+    };
+    const sync = await signIn(server);
+    await (await import('@/cloud/restoreAsk')).recordRestoreAnswer(ACCOUNT.userId, { choice: 'fresh', at: Date.now() });
+    await sync.copyNow('start fresh', { force: true });
+    expect(db.all('SELECT weight_kg FROM body_weight')).toEqual([{ weight_kg: 78 }]);
+    expect(db.all('SELECT rest_sec FROM exercise_prefs WHERE rest_sec IS NOT NULL')).toEqual([{ rest_sec: 150 }]);
+    expect(server.live('b').map((r) => r.data)).toEqual(['[78]']);
+    expect(server.live('p')).toHaveLength(1);
+  });
+});
 
 describe('review fixes: nothing is lost', () => {
   it('1. signing out keeps the copy records: the same person signing in again keeps a newer phone edit', async () => {
