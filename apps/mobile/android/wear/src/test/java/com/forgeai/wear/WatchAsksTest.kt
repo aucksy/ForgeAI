@@ -86,4 +86,40 @@ class WatchAsksTest {
     assertTrue("refused", WatchAsks.isAnswer(mapOf("p" to false), allowed = false))
     assertTrue("allowed", WatchAsks.isAnswer(mapOf("p" to true), allowed = true))
   }
+
+  // ---- T13: "Open settings", and the alerts question that is left
+
+  @Test
+  fun backFromTheWatchsSettingsIsOneAnswer() {
+    WatchAsks.sent(prefs(), "askedExact")
+    assertEquals("askedExact", WatchAsks.sentKey(prefs()))
+    assertFalse("nothing is saved while he is there", prefs().getBoolean("askedExact", false))
+    assertTrue(WatchAsks.settle(prefs()))
+    assertTrue("the answer is saved", prefs().getBoolean("askedExact", false))
+    assertEquals(1, prefs().getInt(WatchAsks.KEY_DONE, 0))
+    assertNull(WatchAsks.sentKey(prefs()))
+    assertFalse("a second time there is nothing to settle", WatchAsks.settle(prefs()))
+    assertEquals("one answer", 1, prefs().getInt(WatchAsks.KEY_DONE, 0))
+  }
+
+  @Test
+  fun aWorkoutWhileHeIsInTheSettingsIsNoAnswer() {
+    WatchAsks.sent(prefs(), "askedExact")
+    WatchAsks.dropSent(prefs())
+    assertFalse(WatchAsks.settle(prefs()))
+    assertFalse("the question comes back", prefs().getBoolean("askedExact", false))
+    assertFalse(prefs().contains(WatchAsks.KEY_DONE))
+  }
+
+  /** The tests run on Android 14 (robolectric.properties). */
+  @Test
+  fun theAlertsQuestionIsLeftUntilItsAnswer() {
+    assertTrue("a new install", WatchAsks.alertsLeft(ctx))
+    WatchAsks.answered(prefs(), "askedHr")
+    assertTrue("another answer changes nothing", WatchAsks.alertsLeft(ctx))
+    WatchAsks.answered(prefs(), "askedNotif")
+    assertFalse("answered", WatchAsks.alertsLeft(ctx))
+    prefs().edit().clear().putBoolean("asked", true).commit()
+    assertFalse("the old app asked it", WatchAsks.alertsLeft(ctx))
+  }
 }

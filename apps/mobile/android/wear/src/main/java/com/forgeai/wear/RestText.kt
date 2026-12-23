@@ -80,4 +80,7 @@ object RestText {
 
   /** How late a rest may arrive and still buzz ([buzzOnLateArrival]). */
   const val LATE_MS = 5_000L
+
+  /** R-1171: how late the rest's own alarm may come and still buzz ([WatchState.onAlarm]); later it is quiet. */
+  const val LATE_ALARM_MS = 5 * 60_000L
 }

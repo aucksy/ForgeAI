@@ -76,6 +76,11 @@ class MainActivity : ComponentActivity() {
    * after the phone opened the app ([WatchAsks.wait]). Else one would flash up before the first set.
    */
   private var askNow by mutableStateOf(false)
+  /**
+   * R-1171: one of these questions was left in this opening of the app, so the one about steps does not follow as one
+   * more: it comes at the next opening. The watch's own box and its settings do not end an opening ([onStop]).
+   */
+  private var asksHere by mutableStateOf(false)
   /** UAT 1 Nov 2026: "Rest alerts" has only the Alarms & reminders step left (notifications done). */
   private var alertsAlarmOnly by mutableStateOf(false)
   /** R-207: "Phone not connected" (two empty checks in a row; unknown counts as connected). */
@@ -366,19 +371,27 @@ class MainActivity : ComponentActivity() {
       }
       // F378: the question about steps, one time and only at a calm moment: no workout, not locked, MettleUp in front
       // for 3 seconds (15 after the phone opened it). It needs the watch's own "I can count steps".
-      val calm = onScreen && !snap.workoutActive && !snap.locked
+      // R-1171: nor after a locked workout, until one opens without the lock ([WatchState.Snapshot.lastLocked]).
+      val calm = onScreen && !snap.workoutActive && !snap.locked && !snap.lastLocked
+      // R-1171: a workout opened while he was in the watch's settings: that question is still to answer.
+      LaunchedEffect(snap.workoutActive) { if (snap.workoutActive) WatchAsks.dropSent(prefs()) }
       // R-1171: the questions about heart rate and alerts ([askNow]). [frontAt]: onStart takes the question away itself,
       // and after a quick stop and start nothing else here has changed, so without it the question would not come back.
       LaunchedEffect(calm, heldRead, linkAt, frontAt) {
         askNow = false
         if (!calm || !heldRead) return@LaunchedEffect
         delay(WatchAsks.wait(if (linkAt > 0L) SystemClock.elapsedRealtime() - linkAt else null))
+        // Back from the watch's settings with no workout open: that question is answered ([WatchAsks.sent]).
+        if (WatchAsks.settle(prefs())) {
+          refreshAsks()
+          Bridging.sync(this@MainActivity) // the alerts question may be the one ([WatchAsks.alertsLeft])
+        }
         askNow = true
       }
       val hrAsk = askHeartRate && askNow
       val alertsAsk = askAlerts && askNow
-      // The question about steps waits until these two have their answers, not only until they are off the screen.
-      val stepsAsk = askSteps && !askHeartRate && !askAlerts
+      // The question about steps waits for the next opening after these two have their answers ([asksHere]).
+      val stepsAsk = askSteps && !asksHere
       LaunchedEffect(calm, frontAt, linkAt, stepsAllowed, stepsCan) {
         askSteps = false
         if (!calm || stepsAllowed || stepsCan != true || stepsAsked()) return@LaunchedEffect
@@ -789,6 +802,7 @@ class MainActivity : ComponentActivity() {
     visible = false
     // F378: at once, not with the next drawing: nothing counts for a screen that is gone.
     stepCount.stop()
+    if (!boxOpen && WatchAsks.sentKey(prefs()) == null) asksHere = false
     val screenOn = try {
       (getSystemService(POWER_SERVICE) as PowerManager).isInteractive
     } catch (e: Exception) {
@@ -862,6 +876,8 @@ class MainActivity : ComponentActivity() {
     if (want == selfDimOn && !newlyReleased) return
     if (want != selfDimOn) {
       selfDimOn = want
+      holding = want
+      Bridging.sync(this) // R-1171: no copy of the phone's "Rest is over" while MettleUp holds the screen
       try {
         if (want) {
           window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -1154,7 +1170,7 @@ class MainActivity : ComponentActivity() {
    * R-207: whether a first-launch screen was answered (Allow or Not now). The old app asked both at
    * once on first open (pref "asked"): those watches count as asked for both.
    */
-  private fun asked(key: String): Boolean = prefs().getBoolean(key, false) || prefs().getBoolean("asked", false)
+  private fun asked(key: String): Boolean = prefs().getBoolean(key, false) || prefs().getBoolean(WatchAsks.KEY_ASKED_OLD, false)
 
   private fun answered(key: String) {
     WatchAsks.answered(prefs(), key)
@@ -1168,6 +1184,7 @@ class MainActivity : ComponentActivity() {
     askAlerts = notif || needExactAsk()
     alertsAlarmOnly = !notif && askAlerts
     askStep = WatchAsks.stepNow(prefs(), listOf(askHeartRate, notif, needExactAsk()).count { it })
+    if (askHeartRate || askAlerts) asksHere = true
   }
 
   private fun needNotifAsk(): Boolean =
@@ -1183,17 +1200,24 @@ class MainActivity : ComponentActivity() {
   private fun skipAlerts() {
     WatchAsks.answered(prefs(), KEY_ASKED_NOTIF, KEY_ASKED_EXACT)
     refreshAsks()
+    Bridging.sync(this) // R-1171: refused, so the phone's countdown is copied from now on
   }
 
-  /** Opens this app's "Alarms & reminders" switch (the rest's buzz on the second). */
+  /**
+   * Opens this app's "Alarms & reminders" switch (the rest's buzz on the second). R-1171, here and in the two below:
+   * answered when he is back from the settings ([WatchAsks.sent]), or at once when they do not open.
+   */
   private fun allowExactAlarms() {
-    answered(KEY_ASKED_EXACT)
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+      answered(KEY_ASKED_EXACT)
+      return
+    }
     try {
       startActivity(
         Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName"))
           .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
       )
+      WatchAsks.sent(prefs(), KEY_ASKED_EXACT)
     } catch (e: Exception) {
       Log.w("ForgeWear", "alarm settings did not open", e)
       try {
@@ -1201,8 +1225,10 @@ class MainActivity : ComponentActivity() {
           Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
+        WatchAsks.sent(prefs(), KEY_ASKED_EXACT)
       } catch (e2: Exception) {
         Log.w("ForgeWear", "app settings did not open", e2)
+        answered(KEY_ASKED_EXACT)
       }
     }
   }
@@ -1354,7 +1380,7 @@ class MainActivity : ComponentActivity() {
     daySteps = null
   }
 
-  /** The phone opened this app (its link, WearSync.openWatch): the workout can come a moment later. */
+  /** The phone (its link, WearSync.openWatch) or [WorkoutStarted] opened this app: the workout can come a moment later. */
   private fun noteLinkStart(intent: Intent?) {
     if (intent?.data?.scheme != LINK_SCHEME) return
     linkAt = SystemClock.elapsedRealtime()
@@ -1367,12 +1393,12 @@ class MainActivity : ComponentActivity() {
       requestAll(heartPermissions())
       return
     }
-    answered(KEY_ASKED_HR)
     try {
       startActivity(
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
           .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
       )
+      WatchAsks.sent(prefs(), KEY_ASKED_HR)
     } catch (e: Exception) {
       Log.w("ForgeWear", "app settings did not open", e)
       requestAll(heartPermissions())
@@ -1423,22 +1449,24 @@ class MainActivity : ComponentActivity() {
         Log.w("ForgeWear", "notification request failed", e)
       }
     }
-    answered(KEY_ASKED_NOTIF)
     try {
       startActivity(
         Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
           .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
           .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
       )
+      WatchAsks.sent(prefs(), KEY_ASKED_NOTIF)
     } catch (e: Exception) {
       Log.w("ForgeWear", "notification settings did not open", e)
+      answered(KEY_ASKED_NOTIF)
+      Bridging.sync(this)
     }
   }
 
   companion object {
     private const val READ_HEART_RATE = "android.permission.health.READ_HEART_RATE"
     private const val KEY_ASKED_HR = "askedHr"
-    private const val KEY_ASKED_NOTIF = "askedNotif"
+    private const val KEY_ASKED_NOTIF = WatchAsks.KEY_ASKED_NOTIF
     private const val KEY_ASKED_EXACT = "askedExact"
 
     /** F378: the question about steps was answered (or steps were allowed already). */
@@ -1488,6 +1516,11 @@ class MainActivity : ComponentActivity() {
     /** The screen is up (between onStart and onStop): [WorkoutStarted] then posts no card. */
     @Volatile
     var visible = false
+      private set
+
+    /** R-1171: MettleUp holds the screen itself now ([selfDimOn]), so it buzzes at a rest's end ([Bridging.tagsFor]). */
+    @Volatile
+    var holding = false
       private set
 
     /** R-353: the dim screen was entered at least once since the app started (always-on is on). */

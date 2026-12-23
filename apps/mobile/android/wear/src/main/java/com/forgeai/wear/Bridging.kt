@@ -15,6 +15,7 @@ import androidx.wear.phone.interactions.notifications.BridgingManager
  *    app may post notifications: then it shows its own countdown with Done / +15 s / Skip, and the
  *    copy (a DEFAULT notification on the phone since C5-3) would buzz at every rest start. With
  *    them refused this app can show no countdown and no buttons, so the phone's copy comes through.
+ * R-1171: two more reasons to keep one off ([tagsFor]).
  *
  * U-W1 (UAT, 17 Oct 2026): with this app's notifications refused, "rest-over" used to come through
  * too and this app stayed quiet (C5-6: one buzz, not two). But a Pixel Watch mutes a copied phone
@@ -52,10 +53,19 @@ object Bridging {
     return tags
   }
 
+  /**
+   * R-1171: what [sync] keeps off. The countdown also while the alerts question is still left ([alertsLeft]): he has
+   * refused nothing yet, and its copy would buzz at the start of each rest of his first workout. "Rest is over" also
+   * while MettleUp holds the screen itself ([holding]): then it buzzes from its own clock, and a copy would be a second
+   * buzz. When MettleUp is closed the copy stays, because one lost message would leave him with no buzz. PURE.
+   */
+  fun tagsFor(canPost: Boolean, alertsLeft: Boolean, onTime: Boolean, holding: Boolean): List<String> =
+    excludedTags(canPost || alertsLeft, onTime || holding)
+
   /** Apply the config if it changed since the last time (setConfig binds to a system service). */
   fun sync(ctx: Context) {
     val app = ctx.applicationContext
-    val tags = excludedTags(canPost(app), RestOnTime.ownOnTime(RestAlerts.plan(app)))
+    val tags = tagsFor(canPost(app), WatchAsks.alertsLeft(app), RestOnTime.ownOnTime(RestAlerts.plan(app)), MainActivity.holding)
     // U-W1: "exclude:" names differ from the old "exclude-over-card" / "all", so a watch updated
     // from an older version applies the new config once.
     val want = "exclude:" + tags.joinToString(",")

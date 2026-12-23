@@ -95,6 +95,23 @@ class WatchLockTest {
     assertEquals(0L, closed.savedAt)
   }
 
+  /** R-1171, T12: after a locked workout the watch asks nothing, until a workout opens without the lock. */
+  @Test
+  fun afterALockedWorkoutNothingIsAsked() {
+    val closing = DataMap().apply { putBoolean("active", false); putBoolean("saved", true) }
+    WatchSync.workout(ctx, lockedItem(), 1L)
+    assertTrue(snap().lastLocked)
+    WatchSync.workout(ctx, closing, 2L)
+    val closed = snap()
+    assertFalse("the lock page is gone", closed.locked)
+    assertTrue("his newest workout was locked", closed.lastLocked)
+    // Negative: an open workout with no lock, and the item that closes it.
+    WatchSync.workout(ctx, workoutItem(), 3L)
+    assertFalse(snap().lastLocked)
+    WatchSync.workout(ctx, closing, 4L)
+    assertFalse("the questions may come", snap().lastLocked)
+  }
+
   @Test
   fun anOlderPhoneAppWithNoLockKeyIsAWorkoutAsBefore() {
     WatchSync.workout(ctx, lockedItem(locked = false), 1L)

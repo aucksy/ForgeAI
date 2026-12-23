@@ -1,6 +1,8 @@
 package com.forgeai.wear
 
+import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 
 /**
  * R-1171 (openspec watch-questions-wait): the watch's first questions (heart rate, rest alerts, "Alarms & reminders")
@@ -13,6 +15,13 @@ import android.content.SharedPreferences
 object WatchAsks {
   /** How many questions of this round he has answered (preferences forgeai_watch_ui). */
   const val KEY_DONE = "asksDone"
+
+  /** The question for which he was sent to the watch's settings and is not back yet ([sent]); its value is that question's key. */
+  const val KEY_SENT = "asksSent"
+
+  /** The alerts question was answered; [KEY_ASKED_OLD] = the old app asked heart rate and alerts at once. */
+  const val KEY_ASKED_NOTIF = "askedNotif"
+  const val KEY_ASKED_OLD = "asked"
 
   /** "2 of 3" with [done] answered and [left] still to ask; null = one question only, which has no number. PURE. */
   fun step(done: Int, left: Int): String? = if (done + left < 2) null else "${done + 1} of ${done + left}"
@@ -44,5 +53,34 @@ object WatchAsks {
       return null
     }
     return step(p.getInt(KEY_DONE, 0), left)
+  }
+
+  /**
+   * The watch's settings opened for the question [key]. It counts as answered only when he is back with no workout open
+   * ([settle]); a workout that opens first drops it ([dropSent]), and the question comes back after that workout.
+   */
+  fun sent(p: SharedPreferences, key: String) = p.edit().putString(KEY_SENT, key).apply()
+
+  /** The question he is in the watch's settings for; null = none. */
+  fun sentKey(p: SharedPreferences): String? = p.getString(KEY_SENT, null)
+
+  /** He is back from the watch's settings: that question is answered. false = he was not sent there. */
+  fun settle(p: SharedPreferences): Boolean {
+    val key = sentKey(p) ?: return false
+    answered(p, key)
+    p.edit().remove(KEY_SENT).apply()
+    return true
+  }
+
+  /** A workout opened: what he did in the watch's settings is no answer. */
+  fun dropSent(p: SharedPreferences) {
+    if (p.contains(KEY_SENT)) p.edit().remove(KEY_SENT).apply()
+  }
+
+  /** Is the question about alerts still to be answered on this watch? Before Android 13 there is none. */
+  fun alertsLeft(ctx: Context): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
+    val p = ctx.applicationContext.getSharedPreferences("forgeai_watch_ui", Context.MODE_PRIVATE)
+    return !p.getBoolean(KEY_ASKED_NOTIF, false) && !p.getBoolean(KEY_ASKED_OLD, false)
   }
 }

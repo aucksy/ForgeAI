@@ -75,6 +75,11 @@ object WatchState {
     val locked: Boolean = false,
     /** R-1160: when the open workout started on the phone (its identity); 0 = unknown (an older phone app). */
     val workoutStart: Long = 0L,
+    /**
+     * R-1171: the newest workout that the phone opened was locked. It stays after that workout, until one opens without
+     * the lock: a member who cannot use the watch app is asked nothing. false = no workout seen yet.
+     */
+    val lastLocked: Boolean = false,
   )
 
   private val main = Handler(Looper.getMainLooper())
@@ -85,24 +90,25 @@ object WatchState {
 
   private fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+  /** The rest as it is saved, however long ago it ended (R-1171: a late alarm still finds it, [onAlarm]); null = none. */
+  private fun savedRest(p: android.content.SharedPreferences): Rest? {
+    val ends = p.getLong("endsAt", 0L)
+    if (ends <= 0L) return null
+    return Rest(
+      p.getLong("startedAt", ends),
+      ends,
+      p.getString("next", "") ?: "",
+      p.getBoolean("ringThroughDnd", false),
+      p.getString("restDone", "") ?: "",
+    )
+  }
+
   private fun read(ctx: Context): Snapshot {
     val p = prefs(ctx)
-    val ends = p.getLong("endsAt", 0L)
     val now = System.currentTimeMillis()
     // A rest whose end passed over a minute ago is over, alarm or not (the watch was restarted or
     // the app force-stopped mid-rest, so its alarm was lost): never a countdown stuck at 0:00.
-    val stale = ends > 0L && ends < now - STALE_MS
-    val rest = if (ends > 0L && !stale) {
-      Rest(
-        p.getLong("startedAt", ends),
-        ends,
-        p.getString("next", "") ?: "",
-        p.getBoolean("ringThroughDnd", false),
-        p.getString("restDone", "") ?: "",
-      )
-    } else {
-      null
-    }
+    val rest = savedRest(p)?.takeIf { it.endsAt >= now - STALE_MS }
     val next = NextSet(p.getString("set", "") ?: "", p.getString("last", "") ?: "", p.getString("goal", "") ?: "")
     val open = WorkoutLive.openOnScreen(p.getBoolean("active", false), p.getLong("workoutAt", 0L), now)
     // R-730: a locked workout is no workout on the watch (same freshness cap, so a silent phone lets it go too).
@@ -121,6 +127,7 @@ object WatchState {
       p.getString("done", "") ?: "",
       locked = open && locked,
       workoutStart = p.getLong("workoutStart", 0L),
+      lastLocked = p.getBoolean("lastLocked", false),
     )
   }
 
@@ -377,6 +384,8 @@ object WatchState {
     // R-1161: which workout this item speaks of, open or closed. An older phone app names none: then the start time
     // of an earlier one must not stand for this workout (SetSender would hold its sets back as another workout's).
     if (workoutStart > 0L) edit.putLong("workoutStart", workoutStart) else edit.remove("workoutStart")
+    // R-1171: an open item only, so the item that closes a locked workout leaves it ([Snapshot.lastLocked]).
+    if (active) edit.putBoolean("lastLocked", locked)
     if (openOnWatch != null) edit.putBoolean("s_openOnWatch", openOnWatch)
     if (ringThroughDnd != null) {
       edit.putBoolean("s_ringThroughDnd", ringThroughDnd)
@@ -428,7 +437,8 @@ object WatchState {
     if (!active) {
       // Workout finished or discarded: no rest may buzz after it, and (C5-9) a "Rest is over ·
       // Next: …" still up goes too (it stayed until its 2-minute timeout).
-      if (read(ctx).rest != null) saveRest(ctx, null)
+      // R-1171: also one that ended over a minute ago, or its late alarm could still buzz after Finish.
+      if (savedRest(p) != null) saveRest(ctx, null)
       RestAlerts.workoutEnded(ctx)
     }
     publish(ctx)
@@ -481,10 +491,13 @@ object WatchState {
     publish(ctx)
   }
 
-  /** The rest's alarm went off for [expected]. */
+  /**
+   * The rest's alarm went off for [expected]. R-1171: with "Alarms & reminders" off, MettleUp closed and the phone away
+   * this can be minutes late, and it is his only buzz: it counts up to [RestText.LATE_ALARM_MS] after the end.
+   */
   @Synchronized
   fun onAlarm(ctx: Context, expected: Long) {
-    val cur = read(ctx).rest
+    val cur = savedRest(prefs(ctx))
     if (cur == null || cur.endsAt != expected) {
       Log.i(TAG, "alarm for $expected: no such rest now")
       return
@@ -493,6 +506,13 @@ object WatchState {
     if (now < expected - EARLY_MS) {
       RestAlerts.arm(ctx, expected)
       Log.i(TAG, "alarm ${expected - now} ms early, armed again")
+      return
+    }
+    if (now - expected > RestText.LATE_ALARM_MS) {
+      saveRest(ctx, null)
+      RestAlerts.restCleared(ctx)
+      publish(ctx)
+      Log.i(TAG, "alarm ${now - expected} ms late: too old, no buzz")
       return
     }
     saveRest(ctx, null)
@@ -529,7 +549,7 @@ object WatchState {
     if (p.contains("phoneAppDeclared")) p.edit().remove("phoneAppDeclared").apply()
   }
 
-  /** A saved rest this far past its end reads as none. */
+  /** A saved rest this far past its end reads as none (only its own late alarm still finds it, [onAlarm]). */
   private const val STALE_MS = 60_000L
 
   /** An alarm that fires this much early is set again instead. */
