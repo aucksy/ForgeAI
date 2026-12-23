@@ -6,23 +6,23 @@
 |---|---|---|
 | A gym owner, when MettleUp opens the gym's records in an emergency | No message. The owner finds it only in the list "MettleUp access" | An alert at once in the bell, and a pop-up where alerts are on. It names the gym and the minutes. Owners of a group see it in each branch |
 | A gym owner who reads "MettleUp access", our home page or the agreement | "only when you let them". That is not true: HQ can open the records for up to 60 minutes | The true words, the same in all three places |
-| Somebody who gets hold of one nightly backup file | They can work out each staff PIN, and they have the key that proves any phone number | No PIN, no sign-in code, no open sign-in. The key in the file can no longer prove a number (after step 2) |
-| Us, after a disaster and a restore | PINs and sign-ins come back | Each owner and desk person signs in with WhatsApp and makes a new PIN. Members keep their accounts and workouts |
+| Somebody who gets hold of one nightly backup file | They can work out each staff PIN | No PIN and no sign-in code is in the file |
+| Us, after a disaster and a restore | PINs and open sign-ins come back | Each owner and desk person signs in with WhatsApp ("Forgot PIN") and makes a new PIN. Members keep their accounts and workouts |
 
 **Cost:** nothing. **Proven:** read in the code of the live server functions. No sign that a stranger ever opened a backup file.
-**It needs your yes for:** one database change (0179), one gym panel deploy, one HQ deploy. **Step 2, only you, 2 minutes:** one new
-key, put in two places. Until then the old key works as today, so nothing waits for it.
+**It needs your yes for:** one database change (0179), one gym panel deploy, one HQ deploy.
 
 ## Mentor view
 
 Right problem: this is trust. One gym owner who finds a silent look tells ten others. For the backup: leave the secrets out, do not
-lock the file. A lock needs a key that you must keep for years; with a lost key no backup opens. The first plan was wrong in one
-point: it also left out the key that finds each member's account, and a restore would then give every phone member an empty account.
-Now that key stays in the file, and it can only find an account; a second, new key proves the numbers. What not to build: a second
-approval for each look, or an email for each look. My recommendation: build it now, small.
+lock the file. A lock needs a key that you must keep for years; with a lost key no backup opens. One more secret stays in the file: the key
+that proves a phone number. To take it out we must change how every sign-in and every join is signed. A mistake there stops all joins,
+so I do it as its own change after the launch week. What not to build: a second approval for each look, or an email for each look.
+My recommendation: build this part now, small.
 
 ## Out of scope
 
+- The key that proves a phone number (phone_code_settings) stays in the copy. Own change after the launch; its design and the critic's finds are saved.
 - A look straight in the database (0097 `direct`) is not on the owner's card. Our rule forbids it for real gyms. The words say only what the
   card shows. Own row, after the launch.
 - HQ does not show how many devices of the owner have alerts on: the bell always has the line.
@@ -42,4 +42,4 @@ Source: audit list FN-L3-server-database-2-01, FN-B-alerts-server-database-1-a-0
 Owner yes: "This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md." (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)
 No new design: one more line in the bell that exists, and corrected words on one card
 Preview: no: no change in the Android app
-Critic review: 13 finds of 23 Dec answered in review.md; second look pending
+Critic review: 13 finds of 23 Dec answered in review.md; second look 23 Dec: 9 finds, answered in review.md

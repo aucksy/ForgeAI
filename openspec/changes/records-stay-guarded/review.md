@@ -22,3 +22,10 @@ signup_check_required comes back with phone_code_settings. 2: one row for each b
 9: B4. 10: the words promise only the alert "here"; the count of devices in HQ is out of scope. 11: the card says less; own row later (Out of scope).
 12: 0179 goes first, then the panel (Order live). 13: the restore stops on a full table; open sign-ins are left out too, so a tablet cannot set a PIN;
 the test values are searched in base64 too; both compares change (B3, B5, B7).
+
+## Second look, 23 Dec 2026 19:44 (goldfish-critic, 9 finds)
+
+The split of the key (its finds 1, 4, 5, 7) leaves this change: it touches every sign-in and join, so it gets its own change after the launch week
+(D:/Brain/Handoffs/2026-12-23-new-setup/websites/proof-key-split.md holds the design and the finds). Taken in here:
+2: the tag holds the gym too, with a test for a group of two (A3). 3: gym_sessions stays in the copy, the restore ends the open sign-ins, and the drill proves "Forgot PIN" for a person of 100 days (B1, B3, B5).
+6: opening the alert moves it to History (A2). 8: two lines in the restore steps (B4). 9: the words, the kind of job and the places are exact now (A5, A6, A8).

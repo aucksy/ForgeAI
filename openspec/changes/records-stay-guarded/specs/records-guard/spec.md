@@ -38,6 +38,10 @@
 - WHEN the owner does not open the panel for 8 days
 - THEN the alert is still in the bell, not in History
 
+#### Scenario: the owner opens the alert
+- WHEN the owner taps the alert
+- THEN Help and feedback opens, and the alert is in History and no longer in the bell's number; another owner still sees it
+
 #### Scenario: together with other news
 - WHEN this alert comes together with news from members
 - THEN the notice has the title "MettleUp: your records were opened" and this line first
@@ -52,11 +56,11 @@
 - WHEN an owner reads about access in any of these places, in any language of that place
 - THEN it says that MettleUp can open the records itself in an emergency, for up to one hour, and the card and the agreement say that an alert comes at once
 
-### Requirement: The backup holds no PIN, no sign-in and no key that proves a number
+### Requirement: The backup holds no PIN and no sign-in code
 
 #### Scenario: the nightly copy
 - WHEN the copy is made
-- THEN it holds no row of gym_staff_pins, gym_signin_codes, gym_sessions and phone_sign_key, also not in base64, and names them as left out
+- THEN it holds no row of gym_staff_pins and gym_signin_codes, also not in base64, and names them as left out
 
 #### Scenario: a new table with a secret
 - WHEN a later change adds a column with a name like secret, token, hash, pin, key or code
@@ -68,33 +72,23 @@
 
 #### Scenario: restore
 - WHEN the copy is restored into an empty database
-- THEN every other table is the same as before, the left-out tables are empty, and the tool prints the steps to do
+- THEN every other table is the same as before, the two left-out tables are empty, no desk or owner is signed in, and the tool prints the steps to do
 
 #### Scenario: restore into a database that has rows there
 - WHEN a left-out table is not empty in the target
 - THEN the tool stops before it writes, and says which table
 
+#### Scenario: still works: Forgot PIN after a restore
+- WHEN a person who was added 100 days ago, and signed in last week, uses "Forgot PIN" after a restore
+- THEN they get in and make a new PIN
+
 #### Scenario: still works: same account after a restore
-- WHEN a phone member signs in after a restore and a new signing key
+- WHEN a phone member signs in after a restore
 - THEN they get the same account with their workouts
 
 #### Scenario: still works: old copy
 - WHEN a copy from before this change is restored
 - THEN it works as before, with its tables
-
-### Requirement: The key that proves a number can change
-
-#### Scenario: before the new key
-- WHEN phone_sign_key has no row
-- THEN proofs, the caller address and the question credits work as today
-
-#### Scenario: during the change
-- WHEN the new key is in the database and the Worker still signs with the old one, inside `old_ok_until`
-- THEN a proof works
-
-#### Scenario: after the change
-- WHEN `old_ok_until` is past
-- THEN a message signed with the old key is refused, and one signed with the new key works
 
 #### Scenario: still works: PIN
 - WHEN an owner signs in with a PIN on the live server after the change
