@@ -28,6 +28,7 @@ PKG=com.mettleup.app
 ACT=$PKG/com.forgeai.wear.MainActivity
 DATA=/data/data/$PKG
 FF="$(cd "$(dirname "$0")/../.." && pwd)/apps/mobile/qa/feel_facts.py"
+VITAL="$(cd "$(dirname "$0")" && pwd)/watch_vital.py" # F378: the number above "bpm" or "steps" on the rest screen
 F="$OUT/feel"
 FACTS="$OUT/watch-facts.md"
 mkdir -p "$F"
@@ -115,7 +116,7 @@ heart() {
   local h
   h=$(grep -oE 'text="♥[^"]*"' "$1" 2>/dev/null | head -1 | sed -E 's/^text="//; s/"$//')
   if [ -z "$h" ]; then
-    h=$(python3 "$FF" vital "$1" bpm 2>/dev/null | cut -f2)
+    h=$(python3 "$VITAL" "$1" bpm 2>/dev/null | cut -f2)
     [ -z "$h" ] || h="♥ $h"
   fi
   [ -n "$h" ] || h=$(grep -oE 'text="[^"]*"' "$1" 2>/dev/null | sed -E 's/^text="//; s/"$//' \
@@ -609,7 +610,7 @@ d_until() { # seconds name what...: reads the screen until it is one of these
     [ "$SECONDS" -ge "$end" ] && return 1
   done
 }
-d_vital() { python3 "$FF" vital "$F/$1.xml" "$2" 2>/dev/null; } # name bpm|steps: "x y<TAB>words"
+d_vital() { python3 "$VITAL" "$F/$1.xml" "$2" 2>/dev/null; } # name bpm|steps: "x y<TAB>words"
 d_pic() { shot "$1"; state "$1"; log "picture $1 ($D_IS)"; }    # after d_look of the same name
 d_tap() { adb shell input tap "$(d_x "$1")" "$(d_x "$2")"; }
 d_front() { adb shell dumpsys window 2>/dev/null | grep mCurrentFocus | grep -c "$PKG" >/dev/null; }

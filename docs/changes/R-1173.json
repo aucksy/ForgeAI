@@ -30,6 +30,7 @@
   "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLogRenderTest.kt",
   "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchScreensRenderTest.kt",
   "scripts/ci/watch_dim_aod_off_uat.sh",
+  "scripts/ci/watch_vital.py",
   "scripts/ci/watch_feel.sh",
   "docs/legal/privacy.body.html",
   "docs/legal/privacy-hi.body.html",
