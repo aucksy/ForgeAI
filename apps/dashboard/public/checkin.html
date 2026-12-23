@@ -44,6 +44,7 @@
   .card h2 { font-size:16px; margin:0 0 8px; }
   ol { margin:0; padding-left:22px; line-height:1.55; }
   .note { color:var(--ink2); font-size:15px; line-height:1.45; margin:0; }
+  .note.late { margin-top:12px; }
   .hide { display:none !important; }
   .gap { height:12px; }
   .pill:focus-visible, .btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
@@ -68,6 +69,8 @@
       </ol>
       <div class="gap"></div>
       <a class="btn ghost" id="download" href="/app" data-t="download"></a>
+      <!-- F480: a scanner's own view in which Google Play did not open. -->
+      <p class="note late hide" id="by-hand" data-t="byHand"></p>
     </div>
 
     <!-- An iPhone or a computer: the front desk, once. -->
@@ -110,6 +113,7 @@
       step2: 'In Google Play, tap "Install".',
       step3: 'Join your gym in the app, then scan the poster again.',
       download: 'Get it on Google Play',
+      byHand: 'Google Play did not open? Open the Play Store app on your phone, search for "MettleUp" and install it.',
       noappTitle: 'Check in without the app',
       noappLine: 'The front desk can check you in.',
       deskTitle: 'Check in at the front desk',
@@ -131,6 +135,7 @@
       step2: 'Google Play mein "Install" par tap karein.',
       step3: 'App mein apna gym join karein, aur phir gym ka poster dobara scan karein.',
       download: 'Google Play se app download karein',
+      byHand: 'Google Play nahi khula? Apne phone mein Play Store app kholein, "MettleUp" search karein aur install karein.',
       noappTitle: 'Bina app ke check in karein',
       noappLine: 'Gym ka front desk aapka check in kar dega.',
       deskTitle: 'Front desk par check in karein',
@@ -345,8 +350,11 @@
     $('open').className = 'btn ghost';
   }
 
-  // F480: a scanner's own view: both buttons open the app beside the page, never in its place.
+  // F480: a scanner's own view: both buttons open the app beside the page, never in its place. Never the https address of
+  // Google Play: Google's page jumps to an intent:// address there, which can end on an error page.
   function armOwnView(c) {
+    var play = playAppLinks(c);
+    $('download').href = play[0];
     $('open').addEventListener('click', function (e) {
       e.preventDefault();
       // Some scanners open only intent:// addresses: the same screen that way too, with no fallback, so nothing else opens.
@@ -354,8 +362,7 @@
     });
     $('download').addEventListener('click', function (e) {
       e.preventDefault();
-      var play = playAppLinks(c);
-      openInApp([[play[0], 0], [play[1], 600]], 2000, function () { location.href = playForGym(c); });
+      openInApp([[play[0], 0], [play[1], 600]], 2000, function () { show('by-hand', true); });
     });
   }
 

@@ -31,7 +31,8 @@
 // pages ("Desktop site") sends a computer's name, so the Worker answers "other". The Worker cannot see touch; the PAGE asks the
 // phone itself (phoneKind in the PHONE block of join.html, get-app.html and checkin.html) and shows the phone way: on Android
 // one button that opens the app or the Google Play app, never the QR code. Every kind of visitor and its answer for every gym
-// link: phoneVisitors.mjs (appLink.test.mjs crosses the whole list with the links).
+// link: phoneVisitors.mjs (appLink.test.mjs crosses the whole list with the links). An Android Chrome under SKIP_FROM_CHROME
+// gets the page with the button too (D13): our 302 opens Google Play as a web page inside it, a tap opens the Play app.
 
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.mettleup.app';
 
@@ -80,11 +81,24 @@ export function ownView(userAgent) {
 }
 
 /**
- * R-1013: does /j/<CODE> skip the gym page for this visitor? Only an Android phone's real browser, and only while the Worker
- * var JOIN_LINK_PLAY is exactly "on". PURE.
+ * F480 D13: from this Chrome version on, a phone's browser hands our 302 to the Google Play app. An older one opens Google
+ * Play as a web page inside itself, where nobody can install; after a TAP it does open the app, so it gets the page with the
+ * button. Cloud phones (run 51337929530): 69 fails, 113 and 133 work; the exact number is being measured.
+ */
+export const SKIP_FROM_CHROME = 100;
+
+/** F480: an Android browser too old for the 302, by the "Chrome/<n>" in its name (Samsung Internet, Edge... carry one). PURE. */
+export function oldChrome(userAgent) {
+  const m = /\bChrome\/(\d+)/.exec(String(userAgent ?? ''));
+  return !!m && Number(m[1]) < SKIP_FROM_CHROME;
+}
+
+/**
+ * R-1013: does /j/<CODE> skip the gym page for this visitor? Only an Android phone's real browser, not too old for it
+ * (oldChrome), and only while the Worker var JOIN_LINK_PLAY is exactly "on". PURE.
  */
 export function joinSkipsPage(env, userAgent) {
-  return env?.JOIN_LINK_PLAY === 'on' && deviceOf(userAgent) === 'android' && !inAppBrowser(userAgent);
+  return env?.JOIN_LINK_PLAY === 'on' && deviceOf(userAgent) === 'android' && !inAppBrowser(userAgent) && !oldChrome(userAgent);
 }
 
 /**
@@ -153,14 +167,15 @@ export function joinRedirect(env, userAgent) {
 
 /**
  * GET /app (and /app/): the smart link without a gym. Android: Google Play. iPhone: iphoneTarget once one is set (App
- * Store, else TestFlight). Everyone else (an Android app's own view, a computer, a link preview): public/get-app.html with
+ * Store, else TestFlight). Everyone else (an Android app's own view, an old Chrome (F480 D13), a computer, a link preview): public/get-app.html with
  * window.__APP__ written in.
  */
 export async function handleAppLink(request, env) {
   const userAgent = request.headers.get('User-Agent');
   const device = deviceOf(userAgent);
   const inApp = ownView(userAgent);
-  if (device === 'android' && !inApp) return goTo(PLAY_URL);
+  const needsTap = oldChrome(userAgent) && !inAppBrowser(userAgent);
+  if (device === 'android' && !inApp && !needsTap) return goTo(PLAY_URL);
   const iphone = iphoneTarget(env);
   if (device === 'ios' && iphone) return goTo(iphone);
   // html_handling serves /get-app.html at /get-app. Never a "not modified": the page differs by phone.

@@ -6,7 +6,7 @@
 // Each row: name; ua (User-Agent); platform, touch (navigator.maxTouchPoints), coarse (the main pointer is a finger), short
 // (the short side of the screen, CSS px), chrome (window.chrome is there): what the page itself can ask; phone: true for a
 // phone or tablet; and the answer for each link in LINKS:
-//   'play'                 the Worker sends it to Google Play (302, no page)
+//   'play'                 the Worker sends it to Google Play (302, no page): Chrome 100 or newer, or no Chrome number
 //   'testflight'           the Worker sends it to the iPhone app's address (302: TestFlight now, the App Store once set)
 //   'page:ios>testflight'  the Worker cannot see that it is an iPhone; the page can, and goes to the same address
 //   'page:android'         the page, as an Android phone sees it
@@ -46,6 +46,13 @@ export const VISITORS = [
   { name: 'Oppo browser', ...androidPhone, ua: 'Mozilla/5.0 (Linux; Android 15; CPH2629 Build/UKQ1.231108.001) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/130.0.0.0 Mobile Safari/537.36', ...ANDROID },
   { name: 'Cubot phone', ...androidPhone, ua: 'Mozilla/5.0 (Linux; Android 12; CUBOT X30) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36', ...ANDROID },
   { name: 'Firefox on Android', ...androidPhone, platform: 'Linux aarch64', chrome: false, ua: 'Mozilla/5.0 (Android 14; Mobile; rv:133.0) Gecko/133.0 Firefox/133.0', ...ANDROID },
+
+  // Android, an older Chrome in normal mode: our 302 opens Google Play as a web page inside it, a tap opens the Play app
+  // (cloud phones, run 51337929530). SKIP_FROM_CHROME in appLink.js; other browsers by the "Chrome/<n>" in their name.
+  { name: 'Android Chrome 69', ...androidPhone, ua: 'Mozilla/5.0 (Linux; Android 9; Pixel 3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/69.0.3497.100 Mobile Safari/537.36', ...ANDROID_PAGE },
+  { name: 'Android Chrome 99', ...androidPhone, ua: 'Mozilla/5.0 (Linux; Android 11; RMX2185) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/99.0.4844.88 Mobile Safari/537.36', ...ANDROID_PAGE },
+  { name: 'Android Chrome 100', ...androidPhone, ua: 'Mozilla/5.0 (Linux; Android 11; RMX2185) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/100.0.4896.127 Mobile Safari/537.36', ...ANDROID },
+  { name: 'Samsung Internet with an old Chrome number', ...androidPhone, ua: 'Mozilla/5.0 (Linux; Android 10; SAMSUNG SM-A505F) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/14.2 Chrome/87.0.4280.141 Mobile Safari/537.36', ...ANDROID_PAGE },
 
   // Android, the browser asks for computer pages ("Desktop site"): it calls itself a computer.
   { name: 'Android Chrome in computer mode', ...androidPhone, ua: `${X11} Chrome/129.0.0.0 Safari/537.36`, ...ANDROID_PAGE },

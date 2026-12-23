@@ -7,19 +7,21 @@ it had options to get the app from Google Play or get the Apple app from the App
 Google Play, it opened the Google Play Store on the Chrome browser itself and not the Play Store for some reason." "So they
 couldn't install it." "which really broke the QR journey."
 
-**Likely cause (not proven, we do not have that phone):** the page with both stores is our page for computers. A phone gets
-it when its browser asks for the computer version of a page ("Desktop site" in Chrome).
+**Likely cause (made again on cloud phones; which app the member used is not known):** the page with both stores is our page for
+computers. A scanner app that shows the page itself and calls itself a computer gives both faults together: the computer page, and
+Google Play as a web page. Chrome with "Desktop site" on gives only the first fault. An old Chrome (69) gives only the second.
 
 **My view:** a clear bug that stops new members at the door. Fix the whole family: every phone gets the phone way.
 
 | Person | Today | After |
 |---|---|---|
 | Android member, browser in computer mode | The computer page with a QR and two stores | The page with one button, "Join in the app". It opens the Google Play app with the gym kept |
+| Android member with an old Chrome | Google Play opens inside the browser, no install | The page with one button; it opens the Google Play app |
 | Android member, the scanner app shows the page itself | One button that can end on an error page | The same button. It opens the MettleUp app or the Google Play app. The page stays |
-| On that page, Google Play does not open | A small link after 2 seconds | The link, plus what to do by hand, plus the gym code |
+| On that page, Google Play does not open | A small link after 2 seconds | The link, plus what to do by hand, plus the gym code. In a scanner's own view no link, because it ends on an error page there |
 | On that page, the member comes back because Google Play refused the old phone | Nothing | "ask your gym's front desk to add you" |
 | Gym code steps on that page | Wrong: they name a "Join" button that the app does not have | The real steps: "Gym", "Type a gym code", "Next" |
-| Android phone in normal mode | Straight to Google Play, no page | The same. This help shows only on phones in computer mode or in a scanner's own view |
+| Android phone in normal mode, Chrome 100 or newer | Straight to Google Play, no page | The same. This help shows only on phones in computer mode, with an old Chrome, or in a scanner's own view |
 | iPhone or iPad in computer mode | "iPhone app coming soon" (wrong now) | The same TestFlight page as every iPhone |
 | A real computer | The QR page | The same |
 
@@ -50,9 +52,8 @@ My recommendation: build it now, alone, and put it live first.
 ## Root cause
 
 Two things went wrong on his phone: (1) our computer page came up; (2) a tap on Google Play opened the store inside the browser.
-(1) is explained below. (2) is not explained yet: real Chrome normally gives that tap to the Google Play app, so the phone was in
-computer mode in a way that stops it, or in a scanner's own view. Task 1.4 runs TODAY'S page first on a cloud phone, in both, and
-writes what really happens here before the build is landed: WHAT TODAY'S PAGE DOES: (fill in, run id).
+(1) is explained below. (2) comes from a scanner's own view, or from an old Chrome:
+WHAT TODAY'S PAGE DOES (run 51337929530, cloud phones, Android 9, 14, 16): Chrome with "Desktop site" on shows the computer page, but a tap on Google Play opens the Play app. A scanner that shows the page itself and calls itself a computer shows the computer page AND opens Google Play as a web page in the same view: both faults together. Chrome 69 in normal mode opens Google Play as a web page after the scan. Which app the member used is not known.
 What he saw: a new Android member got our computer page from the gym QR and could not install from there.
 Stage that should have caught it: the plan, user states (stage 2). docs/designs/R-1013.md (12 Dec) listed "Computer | any |
 page with QR + stores | unchanged" and no row for a phone that says it is a computer. onboarding-signup-fixes/design.md
@@ -79,7 +80,7 @@ switched on by the real menu, not a typed name.
 - `get-app.html:7` and the member app's invite text still say that the iPhone app comes later. Told to the main manager.
 - Instagram, Facebook and the Google app keep today's button. No fault is known there.
 - The check-in page's words for iPhone ("Android phones for now"): Mobile Apps has the web words. Told to the main manager.
-- Android browsers in normal mode: they already go straight to Google Play. No change.
+- Android browsers in normal mode from Chrome 100 on: they already go straight to Google Play. No change.
 
 ## Removed or hidden
 
