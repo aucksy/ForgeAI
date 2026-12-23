@@ -909,7 +909,9 @@ class Fakes(unittest.TestCase):
 
     def setUp(self):
         import types
+        import card_ready
         import fix_me
+        self.bug_in = card_ready.bug_in
         import flows_to_check as ftc
         self.logs = {"2-gym-backup": END_LINES + REAL_2GYM, "9-uat-f": log_of("u942 clip u439"), "1-chain": log_of(SHARD1)}
         self.jobs = {}
@@ -944,7 +946,7 @@ class Fakes(unittest.TestCase):
                                 (fix_me, "today_ist", lambda: "2026-12-23")):
             self.addCleanup(setattr, mod, name, getattr(mod, name))
             setattr(mod, name, fake)
-        mods = {"card_ready": types.SimpleNamespace(release_items=lambda sha: self.items),
+        mods = {"card_ready": types.SimpleNamespace(release_items=lambda sha: self.items, fixed_in=card_ready.fixed_in),
                 "not_working": types.SimpleNamespace(build=self.build_list, has_go=lambda m: "Go with known" in (m or "")),
                 "database_job": types.SimpleNamespace(check=lambda sha: self.db)}
         saved = {m: sys.modules.get(m) for m in mods}
@@ -1222,6 +1224,36 @@ class Verdict(Fakes):
         self.list = "TF-901 has no member_sees"
         self.assertIn("TF-901", self.gate('Go with known problems: "yes"')[1])
 
+    def test_a_known_bug_is_never_silent_after_a_green_second_try(self):
+        """TF-161, 088, 121, 216 with the real list: a must-pass bug has its row, and its fix waits on another branch."""
+        import importlib.util
+        saved = {m: sys.modules[m] for m in ("not_working", "card_ready")}
+        self.addCleanup(sys.modules.update, saved)
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "not_working.py")
+        spec = importlib.util.spec_from_file_location("not_working", path)
+        real = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(real)
+        sys.modules["not_working"] = real
+        fake = sys.modules["card_ready"]
+        fake.bug_in = lambda r, sha: self.bug_in(r, sha, lambda x, y: pg.fixed_in(x, y))
+        self.partial(5, "u1014", log_of("u1014"))
+        self.here.append(dict(self.here[0], id=6, display_title=partial("u1014")))
+        self.partials[6] = self.partials[5]
+        self.fixes = {"abcdef1": set()}
+        self.rows = [row("APP_BUG", 51010032162, "u1014 card wrong offline", fix="abcdef1")]
+        rc, said = self.gate()
+        self.assertEqual(rc, 1)
+        self.assertIn("could not be made: The list is not complete", said)  # hole 6: ListStopped blocks, naming the row
+        self.assertIn("TF-900 (member_sees, phone, reach)", said)
+        self.assertEqual(self.gate(on_tag=False)[0], 1, "also before the tag")
+        self.rows[0].update(member_sees="The gym card is wrong offline.", phone="Android", reach="Members offline.")
+        rc, said = self.gate()
+        self.assertEqual((rc, "this version has known problems" in said), (1, True))
+        self.assertIn("The gym card is wrong offline.", " ".join(self.said))
+        self.assertEqual(self.gate('Go with known problems: "yes go" (24 Dec 2026, 10:15 IST)')[0], 0)
+        self.fixes = {"abcdef1": {"S"}}
+        self.assertEqual(self.gate()[0], 0, "the fix is in the release")
+
     def test_serious_and_item_bugs_the_database_job_and_the_fault_log(self):
         self.all_green()
         self.db = "the database job was red"
@@ -1372,6 +1404,13 @@ class IosVerdict(Fakes):
         self.assertIn("`only` = ios-r866", said)
         self.assertNotIn("a whole iPhone run", said)
         self.assertNotIn("ios-gate-qr", said, "a copied group keeps its own result")
+
+    def test_the_keyboard_fault_tf183_is_seen(self):
+        """f438b-routine sees the iPhone keyboard over the set box; it runs inside the must-pass name ios-r899-plus."""
+        self.ios[80]["logs"]["plus"] = ios_log(["ios-r899-plus"], extra="FLAKY f438b-routine\n")
+        self.assertIn("names run 80 and part ios-r899-plus", self.check()[1], "a second-try pass needs its row")
+        self.red_in_whole("plus", "ios-r899-plus", extra="##[error]f438b-routine failed (exit 1), see maestro-x.log\n")
+        self.assertIn("ios-r899-plus is red", self.check()[1])
 
     def test_another_red_is_soft_and_goes_to_the_owner(self):
         self.red_in_whole("gym", "ios-r862-help")

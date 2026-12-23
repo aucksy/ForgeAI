@@ -133,7 +133,7 @@ def unsorted(incs, rows):
 
 
 def is_open(r):
-    """PURE. A real app bug that is not fixed yet."""
+    """PURE. A real app bug with no fix yet. Is it in a version: card_ready.bug_in (its fix commit is not in it)."""
     return r.get("verdict") == "APP_BUG" and bool(OPEN_RE.match(str(r.get("fix", ""))))
 
 
@@ -151,7 +151,7 @@ def row_problems(r):
         p.append(f"verdict must be one of {', '.join(VERDICTS)}")
     if r.get("cause") not in CAUSES:
         p.append("cause must be a key of CAUSES in scripts/ci/test_faults.py (add a new kind there, with its lock)")
-    no_test = r.get("workflow") == "none" and is_open(r) and r.get("runs") == []
+    no_test = r.get("workflow") == "none" and r.get("verdict") == "APP_BUG" and r.get("runs") == []
     if not no_test and (not r.get("runs") or not all(isinstance(x, int) for x in r["runs"])):
         p.append("runs must list the red run ids")
     if not str(r.get("what", "")).strip():

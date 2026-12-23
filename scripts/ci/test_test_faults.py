@@ -159,7 +159,9 @@ class OwedLocksExpire(unittest.TestCase):
     def test_a_known_bug_no_test_shows_needs_no_run(self):
         self.assertEqual(tf.row_problems(self.bug(fix="open:F472", workflow="none", runs=[])), [])
         self.assertTrue(tf.row_problems(self.bug(fix="open:F472", runs=[])), "a test's own row names its run")
-        self.assertTrue(tf.row_problems(self.bug(workflow="none", runs=[])), "a fixed bug with no run is no row")
+        self.assertEqual(tf.row_problems(self.bug(workflow="none", runs=[])), [], "TF-246: also once its fix landed")
+        self.assertTrue(tf.row_problems(self.bug(fix=None, workflow="none", runs=[])), "it still needs its fix")
+        self.assertTrue(tf.row_problems(dict(row(1), workflow="none", runs=[])), "only an app bug")
 
     def test_run_minutes_must_be_a_number(self):
         r = row(1)

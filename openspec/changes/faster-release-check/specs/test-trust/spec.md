@@ -1,5 +1,25 @@
 ## ADDED Requirements
 
+### Requirement: A re-run never hides the first try
+"Re-run failed jobs" copies the other jobs under the new attempt number. A copied job SHALL keep its own result, and a red
+part or a scan find of an earlier attempt SHALL count as if no attempt followed it. Android and iPhone.
+
+#### Scenario: a red piece is green after the re-run
+- **WHEN** u942 is red in attempt 1 and "Re-run failed jobs" makes the whole round green
+- **THEN** u942 needs its cause row and a green run on the release commit; no copied piece is asked again
+
+### Requirement: A bug is open until its fix is in the release
+A real app bug SHALL be on the owner's list, and block when it is serious, while its fix is not in the released commit: not
+the fix commit itself, and no copy of it with the same git patch-id.
+
+#### Scenario: the fix waits on another branch and the second try is green
+- **WHEN** a must-pass red has an APP_BUG row whose fix commit is not in the release, and the part then passed
+- **THEN** the bug is on the owner's list and the tag waits for his go
+
+#### Scenario: the iPhone build holds a cherry-picked fix
+- **WHEN** the build branch has a commit with the same patch as the fix commit
+- **THEN** the bug counts as fixed in that release
+
 ### Requirement: Only the must-pass list blocks a release
 The release check SHALL block only for: a red or unproven name in scripts/ci/must_pass.json, a red or unproven journeys
 run, a blocking scan find, a fault in an item picked for this release, a serious app bug (lost data, money, access or
@@ -165,8 +185,8 @@ round's report job failed, the release check SHALL also re-run the parts that jo
 every part of a piece that passed but whose evidence the job found wrong; and, when the round had more than 2
 start-state resets, every part of each piece that had one (owner, 17 Dec 2026: "let's ensure that's not happening").
 A cause SHALL count only from a line the part check printed itself ("shard check: ..." or "SHARD CHECK FAILED: ..."),
-never from a step's script that the job log prints. It SHALL need a whole round, and say that "Re-run failed jobs" on
-that round may clear it, only when that log names no cause the check knows, when a report step before the part check
+never from a step's script that the job log prints. It SHALL need a whole round, and say
+never to use "Re-run failed jobs", only when that log names no cause the check knows, when a report step before the part check
 (checkout, evidence download, evidence gather) did not end green, when no piece's evidence reached the part check,
 when the report job timed out, was cancelled or is missing, or when a report step failed that the log does not explain;
 when that log cannot be read, the check SHALL name the round as unreadable and start nothing, as for any round it
@@ -226,18 +246,18 @@ cannot read.
 - **WHEN** a round is red while every piece passed, and its report job's evidence download step failed, or its part
   check says "has no shard-done.txt" for every piece
 - **THEN** a whole round on the release commit is needed, the block line says "red outside its pieces", and it says
-  that "Re-run failed jobs" on that round may clear it
+  to start a new run, never "Re-run failed jobs"
 
 #### Scenario: red only in the report job, and its log names no known cause
 - **WHEN** a round is red while every piece passed, and its report job's log prints the part check's script but no
   line the part check printed itself (the check did not run)
 - **THEN** a whole round on the release commit is needed, the block line says "red outside its pieces", and it says
-  that "Re-run failed jobs" on that round may clear it
+  to start a new run, never "Re-run failed jobs"
 
 #### Scenario: a red piece, and the report job timed out
 - **WHEN** a round is red in piece 8-x, and its report job timed out or was cancelled (its part check never ran)
-- **THEN** a whole round on the release commit is needed, and the block line says that "Re-run failed jobs" on that
-  round may clear it
+- **THEN** a whole round on the release commit is needed, and the block line says to start a new run, never
+  "Re-run failed jobs"
 
 #### Scenario: red only in the report job, and its log cannot be read
 - **WHEN** a round is red while every piece passed, and its report job's log cannot be read

@@ -859,10 +859,10 @@ def unknown_twice(rows, names, today):
 
 
 def fixed_in(row, sha, tested=None):
-    """The row's fix is a commit in the release `sha` (for a find: and not yet in the commit that was tested)."""
-    fix = str(row.get("fix") or "")
-    return bool(re.fullmatch(r"[0-9a-f]{7,40}", fix)) and is_ancestor(fix, sha) and not (
-        tested and is_ancestor(fix, tested))
+    """The row's fix, or a copy of it, is in the release `sha` (for a find: and not yet in the commit that was tested)."""
+    import card_ready
+    return card_ready.fixed_in(row, sha, is_ancestor) and not (
+        tested and card_ready.fixed_in(row, tested, is_ancestor))
 
 
 def find_open(rows, rec, kind, sha):

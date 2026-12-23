@@ -84,7 +84,15 @@ class List(unittest.TestCase):
             n.build(SHA, [], [{**CHART, "reach": " "}], TODAY)
 
     def test_a_fixed_bug_is_not_an_item(self):
-        got = n.build(SHA, [red("u1")], [row("APP_BUG", "U1", date="2026-12-20")], TODAY)
+        import card_ready
+        self.addCleanup(setattr, card_ready, "git_is_ancestor", card_ready.git_is_ancestor)
+        old = {**CHART, **row("APP_BUG", "U1", date="2026-12-19")}
+        card_ready.git_is_ancestor = lambda a, b: False
+        got = n.build(SHA, [red("u1")], [old], TODAY)
+        self.assertEqual([i["id"] for i in got["items"]], ["TF-900"], "TF-161: its fix is not in this version")
+        self.assertIn("The fix is ready, but it is not in this version.", got["text"])
+        card_ready.git_is_ancestor = lambda a, b: (a, b) == ("1234567", SHA)
+        got = n.build(SHA, [red("u1")], [old], TODAY)
         self.assertEqual(got["items"], [])
         self.assertIn("Fixed in this version after the test ran: 1 app fault.", got["text"])
 

@@ -397,37 +397,35 @@ def live_commits(commits):
     return out
 
 
-def fixed_in(row, sha, is_ancestor=None, subjects=None):
-    """Is the fix of this fault row in the version `sha`? A commit the land robot rebased is found by its subject."""
+def fixed_in(row, sha, is_ancestor=None, copied=None):
+    """Is the fix of this fault row in the version `sha`: its commit, or a copy of it (a rebase by the land robot, a
+    cherry-pick on an iPhone build branch) with the same patch."""
     fix = str(row.get("fix") or "")
     if not re.fullmatch(r"[0-9a-f]{7,40}", fix):
         return False
-    if (is_ancestor or git_is_ancestor)(fix, sha):
-        return True
-    return (subjects or _subject_in)(fix, sha)
+    return (is_ancestor or git_is_ancestor)(fix, sha) or (copied or patch_in)(fix, sha)
 
 
-def _subject_in(fix, sha):
-    subject = git("log", "-1", "--format=%s", fix)
-    since = git("log", "-1", "--format=%as", fix)
-    return bool(subject and since) and subject in _subjects(sha, since)
+def _patch_ids(*args):
+    diff = subprocess.run(["git", *args], cwd=ROOT, capture_output=True).stdout
+    ids = subprocess.run(["git", "patch-id", "--stable"], cwd=ROOT, input=diff, capture_output=True).stdout
+    return {line.split()[0] for line in ids.decode().splitlines()}
 
 
 @functools.lru_cache(maxsize=None)
-def _subjects(sha, since):
-    return frozenset(git("log", "--format=%s", f"--since={since} 00:00", sha).splitlines())
+def patch_in(fix, sha):
+    """A commit of `sha` has the same git patch-id as `fix`. Only commits since the fix that touch one of its files are
+    read (a copy touches them all). An unknown commit = False."""
+    files = git("show", "--format=", "--name-only", fix).splitlines()
+    return bool(files) and bool(_patch_ids("show", fix) & _patch_ids(
+        "log", "-p", "--full-diff", "--since=" + git("log", "-1", "--format=%aI", fix), sha, "--", files[-1]))
 
 
 def bug_in(row, sha, fixed=None):
-    """A real app bug that this version still has: not fixed, or fixed by a commit that is not in it. Rows written
-    before test_faults.BUG_FIELDS_START name lab commits that main holds squashed: those count as fixed."""
-    import test_faults as tf
+    """A real app bug that this version still has: not fixed, or fixed by a commit that is not in it."""
     if row.get("verdict") != "APP_BUG":
         return False
-    fix = str(row.get("fix") or "")
-    if not tf.SHA_RE.match(fix):
-        return not fix.startswith(HERE_ONLY)
-    return str(row.get("date", "")) >= tf.BUG_FIELDS_START and not (fixed or fixed_in)(row, sha)
+    return not str(row.get("fix") or "").startswith(HERE_ONLY) and not (fixed or fixed_in)(row, sha)
 
 
 def row_names(row, card_id, findings=()):

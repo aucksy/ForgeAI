@@ -87,15 +87,49 @@ class StillABug(unittest.TestCase):
         self.assertTrue(c.bug_in(bug(fix=None), A, no))
         self.assertTrue(c.bug_in(bug(fix="1234567"), A, no))
         self.assertFalse(c.bug_in(bug(fix="1234567"), A, yes))
-        self.assertFalse(c.bug_in(bug(fix="1234567", date="2026-12-20"), A, no))  # squashed on main, logged by lab commit
+        self.assertTrue(c.bug_in(bug(fix="1234567", date="2026-12-19"), A, no))  # TF-161: any date, its fix is not in it
         self.assertFalse(c.bug_in(bug(fix="none yet: hold/x is parked"), A, no))
         self.assertFalse(c.bug_in(bug(verdict="WRONG_TEST"), A, no))
 
-    def test_fixed_in_finds_a_rebased_commit_by_its_subject(self):
+    def test_fixed_in_finds_a_cherry_picked_copy(self):
         no = lambda a, b: False  # noqa: E731
         self.assertTrue(c.fixed_in(bug(fix="1234567"), A, no, lambda f, s: True))
         self.assertFalse(c.fixed_in(bug(fix="1234567"), A, no, lambda f, s: False))
         self.assertFalse(c.fixed_in(bug(), A, no, lambda f, s: True))
+
+    def test_patch_in_reads_real_commits(self):
+        """TF-246: the iPhone build of 0.86.0 holds the fix as a cherry-pick with another commit id."""
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            def git(*a):
+                got = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false", *a],
+                                     cwd=d, capture_output=True, text=True, check=True)
+                return got.stdout.strip()
+
+            def commit(name, text):
+                with open(os.path.join(d, name), "w", encoding="utf-8") as f:
+                    f.write(text)
+                git("add", name)
+                git("commit", "-qm", "R-1 same words")
+                return git("rev-parse", "HEAD")
+            git("init", "-q")
+            commit("a.txt", "one\n")
+            git("branch", "build")
+            fix = commit("a.txt", "two\n")
+            git("checkout", "-q", "build")
+            other = commit("a.txt", "one\nthree\n")
+            commit("a.txt", "one\n")
+            commit("b.txt", "x\n")
+            git("cherry-pick", fix)
+            for name, value in (("ROOT", d),):
+                self.addCleanup(setattr, c, name, getattr(c, name))
+                setattr(c, name, value)
+            head = git("rev-parse", "HEAD")
+            self.assertNotEqual(head, fix)
+            self.assertTrue(c.fixed_in({"fix": fix}, head))
+            self.assertFalse(c.fixed_in({"fix": fix}, other), "the same subject is not the same change")
+            self.assertFalse(c.fixed_in({"fix": "1234567"}, head), "an unknown commit is not fixed")
 
 
 class RealRunner(unittest.TestCase):
