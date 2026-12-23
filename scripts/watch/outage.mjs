@@ -11,6 +11,8 @@
 // R-601: HQ's direct-read record (hq.mettleup.fit/readlog/status) counts as down when it has failed for an hour
 // (same issue, same emails). And once, 30 days before the logs key ends, a reminder issue labelled "key-reminder"
 // (closed by itself when a new end date is saved).
+// F551: "Verify with WhatsApp" (app.mettleup.fit/api/whatsapp/status) is the second way beside HQ's own email
+// (deploy/hq/whatsappAlarm.js). It asks the panel itself, so it works with HQ down.
 import { pathToFileURL } from 'node:url';
 
 import { github, indiaTime } from './github.mjs';
@@ -20,6 +22,7 @@ export const OWNER = 'aucksy';
 export const LABEL = 'outage';
 export const REMINDER_LABEL = 'key-reminder';
 const READ_LOG_URL = 'https://hq.mettleup.fit/readlog/status';
+const WHATSAPP_URL = 'https://app.mettleup.fit/api/whatsapp/status';
 
 export const CHECKS = [
   { name: 'Website (mettleup.fit)', url: 'https://mettleup.fit/', ok: (s, t) => s === 200 && /<html/i.test(t) },
@@ -55,7 +58,60 @@ export const CHECKS = [
     ok: (s, t) => readLogOk(s, t),
     why: (s, t) => readLogWhy(t),
   },
+  {
+    // F551 (deploy/panel/whatsappStatus.js): "down" when nobody can verify. Not deployed yet (404) or switched off: no
+    // alarm. An answer of 500 or more: nobody can tell, so that is an alarm too, with its own words.
+    name: 'Verify with WhatsApp (app.mettleup.fit/api/whatsapp/status)',
+    url: WHATSAPP_URL,
+    ok: (s, t) => whatsappOk(s, t),
+    why: (s, t) => whatsappWhy(s, t),
+  },
+  {
+    // The same address: only our replies stopped, so its words must say that members are not affected.
+    name: 'WhatsApp replies (app.mettleup.fit/api/whatsapp/status)',
+    url: WHATSAPP_URL,
+    members: false,
+    ok: (s, t) => whatsappRepliesOk(s, t),
+    why: () => 'the key for WhatsApp ended or was removed: members can still verify, but MettleUp cannot answer them in WhatsApp. Tell Claude: whatsapp alarm, token',
+  },
 ];
+
+/** The panel's WhatsApp answer as JSON when it is switched on, else null (off, or not deployed yet). PURE. */
+function whatsappBody(status, text) {
+  try {
+    const b = JSON.parse(text);
+    return status === 200 && b && b.on === true ? b : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Can people verify with WhatsApp? Down when the panel says so, or when it answers with a server error. PURE. */
+export function whatsappOk(status, text) {
+  return status < 500 && !whatsappBody(status, text)?.down;
+}
+
+/** Do our replies go? With everything stopped the check above says it. PURE. */
+export function whatsappRepliesOk(status, text) {
+  const b = whatsappBody(status, text);
+  return !b?.replies || Boolean(b.down);
+}
+
+const WHATSAPP_WHY = {
+  silent: 'people tried to verify with WhatsApp, but no message has reached MettleUp',
+  setup: 'a setting is missing on our server',
+  database: 'our small database does not answer',
+  number: 'Meta says that the MettleUp number is not connected',
+};
+
+/** WhatsApp's trouble in plain words. PURE. */
+export function whatsappWhy(status, text) {
+  if (status >= 500) return `our server answered with an error (${status}), so we cannot see if WhatsApp messages still reach MettleUp. Tell Claude: whatsapp alarm, status`;
+  const { down } = whatsappBody(200, text) || {};
+  // Only a word that we know goes into the issue.
+  const known = Object.hasOwn(WHATSAPP_WHY, down);
+  return `${known ? WHATSAPP_WHY[down] : 'it stopped with an error'}. New members cannot join, and owners cannot reset their PIN. Tell Claude: whatsapp alarm${known ? `, ${down}` : ''}`;
+}
 
 /** The backup's answer: fine, or not switched on yet. PURE. */
 export function backupOk(status, text) {

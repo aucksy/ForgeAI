@@ -30,6 +30,7 @@ import { panelPushKey, runPanelPush } from './panelPush.js';
 import { backupStatus, runBackup } from './backup.js';
 import { readLogDue, runReadLog } from './readLog.js';
 import { noteReadLogRun, readLogStatus } from './readLogAlert.js';
+import { runWhatsappAlarm, whatsappAlarmDue, whatsappAlarmOn } from './whatsappAlarm.js';
 import { handleBilling, runBillingDaily, runBillingReconcile } from './billing.js';
 import { runUsageWeekly } from './usage.js';
 
@@ -335,5 +336,19 @@ export async function everyMinute(env, deps = {}) {
   } catch (e) {
     console.error('[hq-cron] admin app alerts failed', e instanceof Error ? e.message : 'error');
   }
-  return runPush(env, { ...deps, spent });
+  // F551: every 10 minutes, does WhatsApp still work? (whatsappAlarm.js: it emails the owner). Its one call is taken off the
+  // pop-ups' budget here, but it runs after them, so a slow or failed alarm never holds a pop-up back.
+  const alarm = whatsappAlarmDue(feedDeps.now) && whatsappAlarmOn(env);
+  if (alarm) spent += 1;
+  try {
+    return await runPush(env, { ...deps, spent });
+  } finally {
+    if (alarm) {
+      try {
+        await runWhatsappAlarm(env, feedDeps);
+      } catch (e) {
+        console.error('[hq-cron] WhatsApp alarm failed', e instanceof Error ? e.message : 'error');
+      }
+    }
+  }
 }

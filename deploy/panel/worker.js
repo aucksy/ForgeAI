@@ -74,6 +74,7 @@ import { deleteOldPhoneCodes, handlePhoneCode } from './phoneCode.js';
 import { deleteOldInbound } from './phoneInbound.js';
 import { deleteOldOnceKeys } from './once.js';
 import { handleWhatsAppHook } from './whatsappHook.js';
+import { handleWhatsAppStatus } from './whatsappStatus.js';
 import { handleProxy, isProxyPath, pushAfter } from './proxy.js';
 import { APP_HOST, APP_ORIGIN, handleMove, linksAnswer, routeFor } from './hosts.js';
 import { appBoot, deviceOf, goTo, handleAppLink, joinPlayTarget, joinRedirect, joinSkipsPage, ownView } from './appLink.js';
@@ -174,6 +175,8 @@ export default {
     if (url.pathname.startsWith('/api/phone-code/')) return handlePhoneCode(request, env, url, rpc, { ctx });
     // R-392: Meta's news about each WhatsApp message (delivered / failed + why). Logs only (whatsappHook.js).
     if (url.pathname === '/api/whatsapp/hook') return handleWhatsAppHook(request, env, url);
+    // F551: do WhatsApp messages still reach us? HQ's alarm and the outage watch read it (whatsappStatus.js).
+    if (url.pathname === '/api/whatsapp/status') return handleWhatsAppStatus(request, env);
     // R-539: where the friend invite and "Become a member" links point (join.mettleup.fit once JOIN_HOST is set).
     if (url.pathname === '/api/links') return linksAnswer(env);
     // F207: which built features are switched on, for the admin app to show (switches.js; GYM_PAGES today).

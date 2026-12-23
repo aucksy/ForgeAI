@@ -315,12 +315,34 @@ test('R-1184: the fifth try may still be the right one, and a try never wakes up
 }));
 
 test('R-1184: asks in the same moment keep the limits: one a minute for a number, 10 an hour for an address', quiet(async () => {
+  // Every ask reads the old asks before any of them writes, as `hold` does for the guesses above.
+  const heldAsks = async (s, asks) => {
+    const real = s.env.WEB;
+    const waiting = [];
+    s.env.WEB = {
+      prepare: (sql) => {
+        const st = real.prepare(sql);
+        if (!/^SELECT at FROM phone_code_asks WHERE ip_key/.test(sql)) return st;
+        return { bind: (...a) => ({ all: async () => {
+          const rows = await st.bind(...a).all();
+          await new Promise((go) => { waiting.push(go); });
+          return rows;
+        } }) };
+      },
+    };
+    const all = asks.map((ask) => ask());
+    while (waiting.length < asks.length) await new Promise((r) => { setImmediate(r); });
+    for (const go of waiting) go();
+    const out = await Promise.all(all);
+    s.env.WEB = real;
+    return out;
+  };
   const s = setup();
-  const same = await Promise.all(Array.from({ length: 30 }, (_, i) => sendCode(s, OWNER, 'pin', { ip: `10.0.1.${i}` })));
+  const same = await heldAsks(s, Array.from({ length: 30 }, (_, i) => () => sendCode(s, OWNER, 'pin', { ip: `10.0.1.${i}` })));
   assert.equal(same.filter((r) => r.status === 200).length, 1);
   assert.ok(same.filter((r) => r.status !== 200).every((r) => r.status === 429 && r.body.error === 'TOO_SOON'));
   assert.equal(s.WEB.sqlite.prepare('SELECT COUNT(*) AS n FROM phone_codes').get().n, 1);
-  const many = await Promise.all(Array.from({ length: 30 }, (_, i) => sendCode(s, `90000001${String(i).padStart(2, '0')}`, 'pin', { ip: '10.0.2.1' })));
+  const many = await heldAsks(s, Array.from({ length: 30 }, (_, i) => () => sendCode(s, `90000001${String(i).padStart(2, '0')}`, 'pin', { ip: '10.0.2.1' })));
   assert.equal(many.filter((r) => r.status === 200).length, LIMITS.perIpHour);
 }));
 
