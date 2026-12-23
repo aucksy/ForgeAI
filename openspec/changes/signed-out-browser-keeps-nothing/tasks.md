@@ -14,7 +14,7 @@ Commit subjects: `R-1226 F555: <what>`. Tests first; write the red and the green
   - After the code review (CLOSED and NO_GYM): red `r950Join.test.ts` 1 failed, 7 passed; green 8 passed, 0 failed. New browser test for both answers: CI.
 - [x] 1.3 `docs/changes/R-1226.json`, `docs/system-map/features.json`: card and map rows. Proof: card check in CI.
   - `python scripts/ci/card_check.py` (23 Dec 2026, this laptop): 322 cards, 0 problems. The same check runs in CI.
-- [ ] 1.4 Fresh code review of the whole diff, written in `review.md`. Proof: each find answered there.
+- [x] 1.4 Fresh code review of the whole diff, written in `review.md`. Proof: each find answered there.
 
 ## Live (after his yes, one step in each call)
 

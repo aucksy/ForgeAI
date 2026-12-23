@@ -1078,7 +1078,7 @@
       img.onload = function () { $('logo').innerHTML = ''; $('logo').appendChild(img); };
       img.src = b.logoUrl;
     }
-    if (gym.closed) { only('closed'); drawWords(); return; }
+    if (gym.closed) { forgetPerson(); save(); only('closed'); drawWords(); return; } // R-1226: a dead end too
     loadOffer();
     // The start day: kept if still allowed, else today (the gym server's today, India time).
     $('start').min = gym.today || '';

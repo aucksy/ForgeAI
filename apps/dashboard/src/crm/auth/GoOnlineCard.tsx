@@ -80,8 +80,10 @@ function readBrowserGym(): { raw: string | null; snap: CrmSnapshot | null } {
 
 /**
  * Send this browser's gym up, then read it again: a check-in saved meanwhile (here or in another tab) goes up too.
- * Three rounds at most, then `retire` (the old owner key), then one last look: a save that came in meanwhile is sent
- * as well. Rows are written by id, so sending again only overwrites the same rows.
+ * Three rounds at most, then `retire` (the old owner key), then it looks again: a save that came in meanwhile is sent
+ * as well, three times at most. Rows are written by id, so sending again only overwrites the same rows.
+ * Throws when a save could not be sent: the gym is not online yet, all of it is still in this browser, and the card says
+ * "Tap the button again to continue". A payment is never left behind without a word (code review, 23 Dec 2026).
  * Returns the stored text that the LAST good send carried, or null when the store could not be read (`send` then sends
  * the panel's own records). R-1226: only that exact text may be deleted from this browser afterwards.
  */
@@ -100,17 +102,14 @@ export async function sendBrowserGym(
     ({ raw, snap } = again);
   }
   await retire();
-  const last = read();
-  if (last.snap && last.raw !== sent) {
-    try {
-      await send(last.snap);
-      sent = last.raw;
-    } catch (e) {
-      // The gym goes online anyway: the text differs from `sent`, so it stays in this browser as an only copy.
-      console.warn('[go online] the last save of this browser was not sent; it is kept here', e);
-    }
+  for (let look = 0; look < 4; look += 1) {
+    const last = read();
+    if (!last.snap || last.raw === sent) return sent;
+    if (look === 3) break;
+    await send(last.snap);
+    sent = last.raw;
   }
-  return sent;
+  throw new Error('go online: this browser kept saving while its gym went up');
 }
 
 function GoOnlineCard() {

@@ -71,13 +71,14 @@ describe('R-950 join page', () => {
   });
 
   // R-1226 (F555): a shared phone or tablet keeps nothing of the last joiner. The tapped proof is in the e2e specs.
-  it('forgets the person at the 5 places: the join sent, a member already, a closed gym, no gym, a finished tab opened again', () => {
+  it('forgets the person at the 6 places: the join sent, a member already, a closed gym (sent, or on opening), no gym, a finished tab opened again', () => {
     expect(page).toContain("S.onceAct = ''; S.photo = ''; save();\n          forgetPerson(); save();");
     expect(page).toContain("if (e === 'MEMBER') { forgetPerson(); save(); only('member'); return; }");
     expect(page).toContain("if (e === 'CLOSED') { forgetPerson(); save(); only('closed'); return; }");
     expect(page).toContain("if (e === 'NO_GYM') { forgetPerson(); save(); $('title')");
     expect(page).toContain('if (S.done) { forgetPerson(); save(); }\n  drawWords();');
-    expect(page.split('forgetPerson();').length - 1).toBe(5);
+    expect(page).toContain("if (gym.closed) { forgetPerson(); save(); only('closed'); drawWords(); return; }");
+    expect(page.split('forgetPerson();').length - 1).toBe(6);
   });
 
   it('forgetPerson empties the person and keeps the join, the plan, the start day and the way back', () => {
