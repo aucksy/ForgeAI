@@ -75,7 +75,13 @@ describe('the watch keeps exactly those tags off, and buzzes itself (U-W1 / U-W5
     expect(bridging).toContain('if (ownOnTime) tags.add(TAG_OVER)');
     expect(bridging).toContain('if (canPost) tags.add(TAG_CARD)');
     const sync = fnBody(bridging, 'fun sync(ctx: Context)');
-    expect(sync).toContain('val tags = excludedTags(canPost(app), RestOnTime.ownOnTime(RestAlerts.plan(app)))');
+    // R-1171: also off while the alerts question is still left (the countdown), and while MettleUp holds the screen
+    // itself, because then it buzzes from its own clock ("Rest is over"). BridgingTest.kt pins what each case gives.
+    expect(bridging).toContain('excludedTags(canPost || alertsLeft, onTime || holding)');
+    expect(sync).toContain(
+      'val tags = tagsFor(canPost(app), WatchAsks.alertsLeft(app), RestOnTime.ownOnTime(RestAlerts.plan(app)), MainActivity.holding)',
+    );
+    expect(sync).not.toContain('excludedTags(');
     expect(sync).toContain('for (t in tags) b.addExcludedTag(t)');
     // No other exclusion anywhere: exactly these tags, nothing else.
     expect(bridging.match(/addExcludedTag\(/g)).toHaveLength(1);

@@ -343,6 +343,23 @@ class WatchLinkTest {
     assertEquals(0, started().size)
   }
 
+  /**
+   * R-1171, T14: the watch opens itself for a workout, and the "Workout started" card does it with a tap: both carry the
+   * address of the phone's link, which makes the questions wait 15 seconds.
+   */
+  @Test
+  fun theWatchsOwnOpeningCountsAsALinkStart() {
+    message(start)
+    val one = shadowOf(app).nextStartedActivity
+    assertEquals(MainActivity::class.java.name, one?.component?.className)
+    assertEquals("mettleup-watch", one?.data?.scheme)
+    pass(4_500L)
+    assertEquals("mettleup-watch", shadowOf(card(WorkoutStarted.ID)!!.contentIntent).savedIntent.data?.scheme)
+    // Negative: the rest's own card is no start of a workout, so it has no address.
+    phone.rest(startedAt = now() - 10_000L, endsAt = now() + 60_000L)
+    assertNull(shadowOf(card(RestAlerts.LIVE_ID)!!.contentIntent).savedIntent.data)
+  }
+
   /** S3, with and without the item that closed the first workout, and with the message before the second item. */
   @Test
   fun aSecondWorkoutOpensAgain() {
@@ -922,6 +939,50 @@ class WatchLinkTest {
     assertFalse("the rest is deleted", prefs().contains("endsAt"))
     WatchState.onAlarm(ctx, ends)
     assertEquals("the late alarm does not buzz again", 1, buzzes.size)
+  }
+
+  /** R-1171, T10: MettleUp is closed and the phone is away: the alarm that comes late buzzes, up to 5 minutes. */
+  @Test
+  fun aLateAlarmStillBuzzes() {
+    val ends = now() - 90_000L
+    saveRest(ends)
+    assertNull("a rest that is over so long never shows as running", WatchState.rest(ctx))
+    WatchState.onAlarm(ctx, ends)
+    assertEquals("90 seconds late: one buzz", 1, buzzes.size)
+    assertTrue("\"Rest over\" shows", shown(RestAlerts.OVER_ID))
+    assertEquals(ends, snap().overAt)
+    assertFalse("the rest is deleted", prefs().contains("endsAt"))
+    WatchState.onAlarm(ctx, ends)
+    assertEquals("a second alarm does not buzz", 1, buzzes.size)
+
+    // Negative: 5 minutes and 1 second late.
+    startOver()
+    val old = now() - 5L * 60_000L - 1_000L
+    saveRest(old)
+    WatchState.onAlarm(ctx, old)
+    assertTrue("later than 5 minutes: no buzz", buzzes.isEmpty())
+    assertFalse("no card", shown(RestAlerts.OVER_ID))
+    assertEquals(0L, snap().overAt)
+    assertFalse("the rest is deleted", prefs().contains("endsAt"))
+
+    // Negative: an alarm for another rest than the saved one.
+    startOver()
+    saveRest(now() - 90_000L)
+    WatchState.onAlarm(ctx, now() - 200_000L)
+    assertTrue("another rest: no buzz", buzzes.isEmpty())
+  }
+
+  /** R-1171: the workout is closed while a late alarm is on its way: the rest is gone, so nothing buzzes after Finish. */
+  @Test
+  fun aLateAlarmAfterFinishIsQuiet() {
+    phone.start(start, sets())
+    val ends = now() - 90_000L
+    saveRest(ends)
+    phone.close(saved = true)
+    assertFalse("the rest is deleted", prefs().contains("endsAt"))
+    WatchState.onAlarm(ctx, ends)
+    assertTrue("no buzz after Finish", buzzes.isEmpty())
+    assertFalse(shown(RestAlerts.OVER_ID))
   }
 
   /** R8 */
