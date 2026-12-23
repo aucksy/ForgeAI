@@ -22,12 +22,16 @@ The panel SHALL show a button at the bottom right of every page for the owner an
 - **WHEN** the gym has no AI Assistant, or the front desk is signed in
 - **THEN** the invite button stands in the AI Assistant button's place, with no empty gap
 
+#### Scenario: a tap from far down a page
+- **WHEN** a person taps the button after a long scroll
+- **THEN** Invite members opens at its top, with its title on the screen
+
 #### Scenario: the page scrolls on a phone
 - **WHEN** the page scrolls down
 - **THEN** the button shrinks to a 48 by 48 px QR square with the spoken name "Invite poster"; the words come back on the way up
 
 #### Scenario: hidden when it would be in the way
-- **WHEN** a sheet, a toast or the AI side panel is open, a phone's text box has the focus, or the page is Invite members or the AI Assistant
+- **WHEN** a sheet, a toast or the AI side panel is open, a phone's text box has the focus, or the page is Invite members, the check-in poster or the AI Assistant
 - **THEN** the button is not shown, and it comes back when that ends
 
 #### Scenario: Hinglish

@@ -45,7 +45,8 @@ Nothing.
 
 Lane: Standard
 Chat: 11d67284-c9be-4198-8f6c-df36abea49a8
-Source: his test
-Away: 23 Dec 2026
-Design board: real pictures of the build (r1190-*.png of the cloud run), shown to him before the live deploy
+Source: new work
+Owner yes: "in the right bottom corner above the AI assistant button, I want you to put the invite and QR code poster button" (23 Dec 2026, 22:39 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)
+No new design: one more button in the look of the buttons that exist, at the place that he named; he gets real pictures of the build (r1190-*.png) before the live deploy
+Critic review: goldfish-critic, 24 Dec 2026, 2 A, 3 B, 4 C, all answered in review.md
 Preview: no: the gym panel only, no change in the Android app

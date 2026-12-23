@@ -10,7 +10,7 @@
 - [x] 2.2 `e2e/invite-button-uat.spec.mjs`: every scenario above, pictures r1190-*.png
 
 ## 3. Proof
-- [ ] 3.1 Critic; review.md
+- [x] 3.1 Critic; `openspec/changes/invite-button-always-there/review.md`. Proof: review.md
 - [ ] 3.2 Cloud run on lab/invite-button; read the pictures; fresh eyes
 - [ ] 3.3 land/ push; pictures and the yes line for the live deploy
 - [ ] 3.4 Live read after the deploy; verify.md

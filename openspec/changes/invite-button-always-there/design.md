@@ -17,10 +17,12 @@ show for this person; else above it with a 12 px gap. Height 48 px. Under sheets
 | Who | Sees | Can do |
 |---|---|---|
 | Owner, AI Assistant on | Both buttons, invite above | Open either |
-| Owner, no AI Assistant or offline | The invite button in the AI button's place | Open the invite page (it works without internet as today) |
+| Owner, no AI Assistant or offline | The invite button in the AI button's place | Open the invite page (without internet it says that it needs the internet, as today) |
 | Front desk | The invite button in the AI button's place | Open the invite page (allowed today) |
 | Demo gym | No button | - |
-| Anyone on Invite members or on the AI Assistant's page | No button | - |
+| A trainer who signs in to the panel | The same as the front desk (they sign in as staff) | Open the invite page |
+| Owner of more branches, on All branches | The button | Open the invite page of the branch that is open now |
+| Anyone on Invite members, on the check-in poster's page or on the AI Assistant's page | No button | - |
 
 ## Other side
 
@@ -36,5 +38,5 @@ show for this person; else above it with a 12 px gap. Height 48 px. Under sheets
 | `AssistantFab.tsx`, `cornerHooks.ts` | The AI Assistant's button and side panel | still works: the AI Assistant button | `assistant-uat.spec.mjs`, `today-fit-uat.spec.mjs` |
 | `AppShell.tsx` bottom padding | Every page of the panel | still works: the end of every page | `invite-button-uat.spec.mjs` (4 pages, phone; Members, computer) and all browser journeys |
 | `CrmApp.tsx` | The demo gym | still works: the demo gym | `invite-button-uat.spec.mjs`, demo journeys |
-| "Invite poster" on Today | Quick buttons | still works: the quick buttons on Today | `quickactions.spec.mjs` |
-| Help article "Put up the join poster" | Help page, HQ's list of names | still works: the help article | `helpArticles.test.mjs`, `english.test.mjs` |
+| "Invite poster" on Today | Quick buttons | still works: the quick buttons on Today | `quickactions.spec.mjs`, and one tap in `invite-button-uat.spec.mjs` (an online gym) |
+| Help article "Put up the join poster" | the help article | still works: the help article | `helpArticles.test.mjs`; `english.test.mjs` for the list of names that HQ reads |

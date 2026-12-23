@@ -53,8 +53,8 @@
       "evidence": "openspec/changes/invite-button-always-there/design.md"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/invite-button-always-there/review.md (goldfish-critic, 24 Dec 2026: 2 A, 3 B, 4 C, each answered)"
     },
     "G3_tests_first": {
       "done": true,
@@ -78,5 +78,8 @@
       "evidence": ""
     }
   },
-  "escapes": []
+  "escapes": [],
+  "commits": [
+    "cc22ab6d3"
+  ]
 }

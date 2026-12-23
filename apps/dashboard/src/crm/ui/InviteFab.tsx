@@ -6,7 +6,7 @@
  *   gym without it), this button stands in its place, so no empty gap shows.
  * - Computer: always with its words. Phone: "Invite poster"; while the page scrolls down it shrinks to the QR square,
  *   as the AI Assistant's button does, and scrolling up brings the words back.
- * - Hidden: on Invite members itself, on the AI Assistant's page, beside the open side panel, while a sheet, a toast or
+ * - Hidden: on Invite members itself, on the check-in poster's page, on the AI Assistant's page, beside the open side panel, while a sheet, a toast or
  *   the undo bar shows, on a phone while the keyboard is up, and in the demo gym (it has no real link to give).
  * - It sets --invite-fab-space, which AppShell adds to the page's bottom padding, so the last row is never hidden.
  * - The quieter look (no fill in the gym panel's orange) keeps one loud button in the corner.
@@ -31,9 +31,10 @@ export function inviteBottom(compact: boolean, aboveAssistant: boolean): string 
   return compact ? `calc(${base + up}px + env(safe-area-inset-bottom))` : `${base + up}px`;
 }
 
-/** The pages with no button: the page it opens, and the AI Assistant's own page. PURE. */
+/** The pages with no button: the page it opens, the AI Assistant's page, and the check-in poster (another QR). PURE. */
 export function inviteHiddenOn(segments: readonly string[]): boolean {
-  return segments[0] === 'assistant' || (segments[0] === 'settings' && segments[1] === 'invite');
+  if (segments[0] === 'assistant') return true;
+  return (segments[0] === 'settings' && segments[1] === 'invite') || (segments[0] === 'attendance' && segments[1] === 'qr');
 }
 
 export function InviteFab() {
@@ -64,7 +65,11 @@ export function InviteFab() {
     <button
       type="button"
       data-invite-fab
-      onClick={() => navigate(INVITE_PATH)}
+      onClick={() => {
+        navigate(INVITE_PATH);
+        // Tapped from far down a long list: the invite page still opens at its top.
+        window.scrollTo(0, 0);
+      }}
       aria-label={words}
       style={{
         position: 'fixed',

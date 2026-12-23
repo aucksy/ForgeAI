@@ -21,13 +21,14 @@ describe('where the invite button stands', () => {
 });
 
 describe('the pages without the invite button', () => {
-  it('is not on the page it opens, nor on the AI Assistant page', () => {
+  it('is not on the page it opens, nor on the check-in poster page, nor on the AI Assistant page', () => {
     expect(inviteHiddenOn(['settings', 'invite'])).toBe(true);
+    expect(inviteHiddenOn(['attendance', 'qr'])).toBe(true);
     expect(inviteHiddenOn(['assistant'])).toBe(true);
   });
 
   it('is on every other page, Today and the other settings pages included', () => {
-    for (const page of [[], ['members'], ['members', 'm1'], ['money'], ['more'], ['settings'], ['settings', 'people'], ['invite']]) {
+    for (const page of [[], ['attendance'], ['members'], ['members', 'm1'], ['money'], ['more'], ['settings'], ['settings', 'people'], ['invite']]) {
       expect(inviteHiddenOn(page), `/${page.join('/')}`).toBe(false);
     }
   });
