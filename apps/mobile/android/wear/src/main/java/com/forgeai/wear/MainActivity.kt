@@ -66,9 +66,16 @@ class MainActivity : ComponentActivity() {
   private var ambient by mutableStateOf(false)
   /** Bumped once a minute in ambient (the screen redraws then). */
   private var ambientTick by mutableLongStateOf(0L)
-  /** R-207: the first-launch screens still to show (heart rate "1 of 2", rest alerts "2 of 2"). */
+  /** R-207: the first-launch screens that are left (heart rate, rest alerts). R-1171: they show only at [askNow]. */
   private var askHeartRate by mutableStateOf(false)
   private var askAlerts by mutableStateOf(false)
+  /** R-1171: the number on the question that shows ("2 of 3"), or null for one question ([WatchAsks.stepNow]). */
+  private var askStep by mutableStateOf<String?>(null)
+  /**
+   * R-1171: these questions may show now: no workout, the phone's stored items were read ([heldRead]), and 15 seconds
+   * after the phone opened the app ([WatchAsks.wait]). Else one would flash up before the first set.
+   */
+  private var askNow by mutableStateOf(false)
   /** UAT 1 Nov 2026: "Rest alerts" has only the Alarms & reminders step left (notifications done). */
   private var alertsAlarmOnly by mutableStateOf(false)
   /** R-207: "Phone not connected" (two empty checks in a row; unknown counts as connected). */
@@ -104,7 +111,7 @@ class MainActivity : ComponentActivity() {
   private var frontAt by mutableLongStateOf(0L)
   private var linkAt by mutableLongStateOf(0L)
 
-  /** F378: a touch made before this moment is dropped (uptime ms): "Not now" lies where the Done button is. */
+  /** F378, R-1171: a touch made before this moment is dropped (uptime ms): "Not now" lies where the Done button is. */
   private var dropTouchUntil = 0L
 
   /** Watch logging (3 Nov 2026): the logging screens' state ([LogFlow]); kept while the app runs. */
@@ -213,11 +220,21 @@ class MainActivity : ComponentActivity() {
         ambient = false
         wokeAt = SystemClock.uptimeMillis()
         AmbientDiag.note(this@MainActivity, "ambient-exit")
+        // R-1171: with the hold and Always-on ON the app's own dim and the watch's own dim state can meet (the hold ends
+        // on a dimmed screen, then the watch dims it too). Without this the screen came back at the lowest brightness.
+        if (selfDim || selfDimOn) brighten("ambient-exit")
       }
     },
   )
 
-  private val ask = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+  /**
+   * The answers of the watch's own box, here and in the two below. R-1171: the box is gone ([boxOpen]; a permission that
+   * is on already is answered with no box, so onResume does not come), and a box that was closed for him is no answer:
+   * nothing is saved, and the question comes back ([WatchAsks.isAnswer]).
+   */
+  private val ask = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+    boxOpen = false
+    if (!WatchAsks.isAnswer(result, hasHeartPermission())) return@registerForActivityResult
     hrAllowed = hasHeartPermission()
     if (!hrAllowed) {
       // Refused for good (no more dialogs): the next Allow opens the app's settings instead.
@@ -232,7 +249,10 @@ class MainActivity : ComponentActivity() {
     if (hrAllowed) WorkoutLive.onScreenUp(this)
   }
 
-  private val askNotif = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+  private val askNotif = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+    boxOpen = false
+    if (!WatchAsks.isAnswer(result, notificationsOn())) return@registerForActivityResult
+    val granted = result.values.any { it }
     if (!granted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
       !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)
     ) {
@@ -243,7 +263,9 @@ class MainActivity : ComponentActivity() {
   }
 
   /** F378: any answer to the system question about steps is the answer: it never comes again. */
-  private val askStepsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+  private val askStepsPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+    boxOpen = false
+    if (!WatchAsks.isAnswer(result, hasStepsPermission())) return@registerForActivityResult
     stepsAllowed = hasStepsPermission()
     stepsAnswered()
   }
@@ -345,6 +367,18 @@ class MainActivity : ComponentActivity() {
       // F378: the question about steps, one time and only at a calm moment: no workout, not locked, MettleUp in front
       // for 3 seconds (15 after the phone opened it). It needs the watch's own "I can count steps".
       val calm = onScreen && !snap.workoutActive && !snap.locked
+      // R-1171: the questions about heart rate and alerts ([askNow]). [frontAt]: onStart takes the question away itself,
+      // and after a quick stop and start nothing else here has changed, so without it the question would not come back.
+      LaunchedEffect(calm, heldRead, linkAt, frontAt) {
+        askNow = false
+        if (!calm || !heldRead) return@LaunchedEffect
+        delay(WatchAsks.wait(if (linkAt > 0L) SystemClock.elapsedRealtime() - linkAt else null))
+        askNow = true
+      }
+      val hrAsk = askHeartRate && askNow
+      val alertsAsk = askAlerts && askNow
+      // The question about steps waits until these two have their answers, not only until they are off the screen.
+      val stepsAsk = askSteps && !askHeartRate && !askAlerts
       LaunchedEffect(calm, frontAt, linkAt, stepsAllowed, stepsCan) {
         askSteps = false
         if (!calm || stepsAllowed || stepsCan != true || stepsAsked()) return@LaunchedEffect
@@ -501,15 +535,17 @@ class MainActivity : ComponentActivity() {
           prefs().edit().putInt(KEY_TIP_SHOWN, tipShown).apply()
         }
       }
-      // F378: for a moment after the question about steps goes (an answer, or a workout that opens), no new touch
-      // counts: a tap meant for "Not now" must not press Done. The same when it comes: the second tap on the card or
-      // question before it must not press "Not now", which is for ever.
-      val stepsQuestion = askSteps && ScreenSelector.select(
-        snap, askHeartRate, askAlerts, phoneConnected, phoneAppMissing, now, news = news.isNotEmpty(), askSteps = true,
-      ) == WatchScreenKind.PERMISSION_STEPS
-      DisposableEffect(stepsQuestion) {
-        if (stepsQuestion) dropTouches()
-        onDispose { if (stepsQuestion) dropTouches() }
+      // F378, R-1171: for a moment after a question goes (an answer, or a workout that opens), no new touch counts: a
+      // tap meant for "Not now" must not press Done. The same when it comes: the second tap on the card or question
+      // before it must not press "Not now", which is for ever. "Alarms & reminders" is a question of its own here.
+      val question = ScreenSelector.select(
+        snap, hrAsk, alertsAsk, phoneConnected, phoneAppMissing, now, news = news.isNotEmpty(), askSteps = stepsAsk,
+      ).takeIf {
+        it == WatchScreenKind.PERMISSION_HEART_RATE || it == WatchScreenKind.PERMISSION_ALERTS || it == WatchScreenKind.PERMISSION_STEPS
+      }
+      DisposableEffect(question, alertsAlarmOnly) {
+        if (question != null) dropTouches()
+        onDispose { if (question != null) dropTouches() }
       }
       WatchScreen(
         snap,
@@ -525,9 +561,10 @@ class MainActivity : ComponentActivity() {
         now,
         // Round 5: the age on the start-up clock; reading [heartWake] here redraws this line when the hold ends.
         bpmAgeMs = heartHold.ageMs(maxOf(SystemClock.elapsedRealtime(), heartWake)),
-        askHeartRate = askHeartRate,
-        askAlerts = askAlerts,
+        askHeartRate = hrAsk,
+        askAlerts = alertsAsk,
         alertsAlarmOnly = alertsAlarmOnly,
+        askStep = askStep,
         phoneConnected = phoneConnected,
         onAllowHeartRate = ::allowHeartRate,
         onSkipHeartRate = { answered(KEY_ASKED_HR) },
@@ -545,7 +582,7 @@ class MainActivity : ComponentActivity() {
           markNewsSeen()
           news = emptyList()
         },
-        askSteps = askSteps,
+        askSteps = stepsAsk,
         onAllowSteps = ::allowSteps,
         onSkipSteps = ::stepsAnswered,
         steps = StepsRule.shown(qaSteps ?: daySteps, now, TimeZone.getDefault()),
@@ -649,9 +686,10 @@ class MainActivity : ComponentActivity() {
   /**
    * R-1170: this screen has looked for a kept set. Not in the companion: the app's process lives on when he swipes
    * MettleUp away in a workout, and the next screen has to look again. A screen that was only rebuilt looks too; an open
-   * question, a set on its way or "Not saved" then stops [SetSender.resume].
+   * question, a set on its way or "Not saved" then stops [SetSender.resume]. R-1171: it also says that the phone's
+   * stored items were read, which the first questions wait for ([askNow]).
    */
-  private var heldRead = false
+  private var heldRead by mutableStateOf(false)
 
   /**
    * R-1170: the set that was on its way when the app was ended ([HeldStore]) goes, once for each screen. Only
@@ -674,7 +712,9 @@ class MainActivity : ComponentActivity() {
     // F378: allowed or not is read at each start (the watch's settings can change it); allowed = nothing left to ask.
     stepsAllowed = hasStepsPermission()
     if (stepsAllowed) stepsAnswered() else daySteps = null
+    // At once, not with the next drawing: a question that waited when the screen went must not show for a moment.
     askSteps = false
+    askNow = false
     frontAt = SystemClock.elapsedRealtime()
     stepCount.ask()
     // Battery guard: coming on screen (the watch's own wake, tilt-to-wake or a tap, after a let-go screen)
@@ -689,6 +729,8 @@ class MainActivity : ComponentActivity() {
 
   override fun onResume() {
     super.onResume()
+    // R-1171: in front again, so the watch's own Allow box is gone.
+    boxOpen = false
     // R-297: the screen is in front now (Android lets a foreground service start only then): an open
     // workout gets WorkoutService, which keeps MettleUp up instead of the watch face to the end.
     WorkoutLive.onScreenUp(this)
@@ -792,7 +834,12 @@ class MainActivity : ComponentActivity() {
     val blacked = blackedWorkout >= 0 && blackedWorkout == AmbientDiag.workoutCount
     // Written in the diary's why line only (R-636: a pause is no longer a reason to let go).
     val pausedNow = WatchCopy.paused(WatchState.setLine(this))
-    val mode = SelfDim.wanted(workoutOpen = open, onScreen = onScreen, aodOn = aod, saverOn = saver, blackedOut = blacked)
+    // R-1171: read at each check, so the hold ends within RECHECK_MS after alerts were allowed. A diary line with aod=1
+    // and hold=1 can only be this hold.
+    val mode = SelfDim.wanted(
+      workoutOpen = open, onScreen = onScreen, aodOn = aod, saverOn = saver, blackedOut = blacked,
+      canPost = Bridging.canPost(this),
+    )
     // Battery guard: held while someone uses the watch OR the workout keeps changing (R-636: phone or watch).
     val rel = if (mode) {
       SelfDim.releaseWhy(
@@ -823,11 +870,13 @@ class MainActivity : ComponentActivity() {
           if (why != SelfDim.WHY_CHANGE) inputAt = System.currentTimeMillis()
           startWrist()
         } else {
-          // The workout ended or nothing changed and nobody used the watch for 12 minutes (or Always-on came back):
-          // the screen is let go. Left dimmed, the watch's own timeout now turns it off; a touch makes it
-          // bright first (and, after "idle", holds it again).
+          // The workout ended or nothing changed and nobody used the watch for 12 minutes (or Always-on came back, or
+          // alerts were allowed with Always-on ON): the screen is let go. Left dimmed, the watch's own timeout now turns
+          // it off or dims it; a touch makes it bright first (and, after "idle", holds it again).
           window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
           stopWrist()
+          // R-1171: at Finish "Workout saved" and a question that is left are bright until that timeout.
+          if (SelfDim.finishBrightens(workoutOpen = open, selfDim = selfDim)) brighten("finish")
         }
       } catch (e: Exception) {
         Log.w("ForgeWear", "self dim not switched", e)
@@ -873,7 +922,7 @@ class MainActivity : ComponentActivity() {
     snap.entry?.let { logUi = LogFlow.fromPhone(logUi, it, LogMath.setKeyOf(snap.row)) }
     if (old == null || !SelfDim.workoutChanged(old, snap)) return
     val offWristMs = if (offWristAt > 0L) SystemClock.elapsedRealtime() - offWristAt else 0L
-    if (!SelfDim.countsChange(hrStatus, hrAllowed, offWristMs)) return
+    if (!SelfDim.countsChange(hrStatus, hrAllowed, offWristMs, heartLeft = askHeartRate)) return
     changeAt = System.currentTimeMillis()
     if (released == "idle" && onScreen) refreshSelfDim(SelfDim.WHY_CHANGE)
   }
@@ -1108,7 +1157,7 @@ class MainActivity : ComponentActivity() {
   private fun asked(key: String): Boolean = prefs().getBoolean(key, false) || prefs().getBoolean("asked", false)
 
   private fun answered(key: String) {
-    prefs().edit().putBoolean(key, true).apply()
+    WatchAsks.answered(prefs(), key)
     refreshAsks()
   }
 
@@ -1118,6 +1167,7 @@ class MainActivity : ComponentActivity() {
     val notif = needNotifAsk()
     askAlerts = notif || needExactAsk()
     alertsAlarmOnly = !notif && askAlerts
+    askStep = WatchAsks.stepNow(prefs(), listOf(askHeartRate, notif, needExactAsk()).count { it })
   }
 
   private fun needNotifAsk(): Boolean =
@@ -1131,7 +1181,7 @@ class MainActivity : ComponentActivity() {
   private fun needExactAsk(): Boolean = !exactAllowed && !prefs().getBoolean(KEY_ASKED_EXACT, false)
 
   private fun skipAlerts() {
-    prefs().edit().putBoolean(KEY_ASKED_NOTIF, true).putBoolean(KEY_ASKED_EXACT, true).apply()
+    WatchAsks.answered(prefs(), KEY_ASKED_NOTIF, KEY_ASKED_EXACT)
     refreshAsks()
   }
 
@@ -1243,10 +1293,25 @@ class MainActivity : ComponentActivity() {
   private fun hasHeartPermission(): Boolean =
     heartPermissions().any { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
+  /**
+   * R-1171: may the watch's own Allow box open now? One box at a time (two quick taps), and none over a workout: true is
+   * noted in [boxOpen] BEFORE the saved workout is read, and [WatchState.onWorkout] saves before it reads [boxOpen], so
+   * for a workout that comes in this moment one of the two always sees the other.
+   */
+  private fun mayOpenBox(): Boolean {
+    if (boxOpen) return false
+    boxOpen = true
+    if (!WatchState.workoutOpen(this)) return true
+    boxOpen = false
+    return false
+  }
+
   private fun requestAll(perms: List<String>) {
+    if (!mayOpenBox()) return
     try {
       ask.launch(perms.toTypedArray())
     } catch (e: Exception) {
+      boxOpen = false
       Log.w("ForgeWear", "permission request failed", e)
       answered(KEY_ASKED_HR)
     }
@@ -1266,16 +1331,18 @@ class MainActivity : ComponentActivity() {
     askSteps = false
   }
 
-  /** The question about steps comes or goes: no touch that begins in the next moment counts ([dispatchTouchEvent]). */
+  /** A question comes or goes: no touch that begins in the next moment counts ([dispatchTouchEvent]). */
   private fun dropTouches() {
     dropTouchUntil = SystemClock.uptimeMillis() + STEPS_NO_TOUCH_MS
   }
 
   /** "Allow": the watch's own question; its answer comes back in [askStepsPermission]. */
   private fun allowSteps() {
+    if (!mayOpenBox()) return
     try {
-      askStepsPermission.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+      askStepsPermission.launch(arrayOf(Manifest.permission.ACTIVITY_RECOGNITION))
     } catch (e: Exception) {
+      boxOpen = false
       Log.w("ForgeWear", "activity permission request failed", e)
       stepsAnswered()
     }
@@ -1292,6 +1359,7 @@ class MainActivity : ComponentActivity() {
     if (intent?.data?.scheme != LINK_SCHEME) return
     linkAt = SystemClock.elapsedRealtime()
     askSteps = false
+    askNow = false
   }
 
   private fun allowHeartRate() {
@@ -1346,10 +1414,12 @@ class MainActivity : ComponentActivity() {
       return
     }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !prefs().getBoolean("notifBlocked", false)) {
+      if (!mayOpenBox()) return
       try {
-        askNotif.launch(Manifest.permission.POST_NOTIFICATIONS)
+        askNotif.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
         return
       } catch (e: Exception) {
+        boxOpen = false
         Log.w("ForgeWear", "notification request failed", e)
       }
     }
@@ -1374,11 +1444,34 @@ class MainActivity : ComponentActivity() {
     /** F378: the question about steps was answered (or steps were allowed already). */
     private const val KEY_ASKED_STEPS = "askedSteps"
 
-    /** F378: how long no new touch counts after the question about steps comes or goes. */
+    /** F378, R-1171: how long no new touch counts after a question comes or goes. */
     private const val STEPS_NO_TOUCH_MS = 500L
 
     /** The scheme of the link the phone opens this app with (AndroidManifest.xml, WearSync.WATCH_OPEN_URI). */
-    private const val LINK_SCHEME = "mettleup-watch"
+    internal const val LINK_SCHEME = "mettleup-watch"
+
+    /** R-1171: the watch's own Allow box is open over this screen ([mayOpenBox] opens it, [closeBox] closes it). */
+    @Volatile
+    internal var boxOpen = false
+
+    /**
+     * R-1171: a workout began while the box is open: MettleUp comes to the front, which closes the box
+     * (launchMode singleTask). WorkoutStarted.open does nothing here, because MettleUp counts as visible under the box,
+     * and the phone's link does not come with "Open MettleUp on my watch" off. The link's address makes the questions
+     * wait 15 seconds, as after the phone's own link ([noteLinkStart]).
+     */
+    fun closeBox(ctx: Context) {
+      if (!boxOpen) return
+      try {
+        ctx.startActivity(
+          Intent(ctx, MainActivity::class.java)
+            .setData(Uri.parse("$LINK_SCHEME://workout"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        )
+      } catch (e: Exception) {
+        Log.w("ForgeWear", "the Allow box did not close", e)
+      }
+    }
 
     /** R-455: the dial tip's counters ([LogMath.tipOn]). */
     private const val KEY_DIAL_USES = "dialUses"

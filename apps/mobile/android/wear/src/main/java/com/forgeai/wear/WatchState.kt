@@ -420,6 +420,9 @@ object WatchState {
     if (began || fresher) {
       // R-437: the screen's self-heal starts over for each workout.
       if (!alreadyOpen) AmbientDiag.newWorkout()
+      // R-1171: the watch's own Allow box would stay over the first set. After the save above, so that a tap on Allow
+      // in this moment sees the workout or is seen here ([MainActivity.boxOpen]).
+      MainActivity.closeBox(ctx)
       WorkoutStarted.onWorkoutBegan(ctx, workoutStart, switchOn, alreadyOpen)
     }
     if (!active) {

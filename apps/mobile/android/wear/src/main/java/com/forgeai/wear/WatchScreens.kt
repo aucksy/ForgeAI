@@ -200,7 +200,8 @@ private fun rememberPx(): Px {
 
 /**
  * The whole watch screen, from state alone: MainActivity feeds it live, the render test feeds it
- * fixed states. [askHeartRate] / [askAlerts]: the first-launch permission screens are still to show.
+ * fixed states. [askHeartRate] / [askAlerts]: the first-launch permission screens are still to show (only with no
+ * workout open). [askStep]: the number on them, "2 of 3" ([WatchAsks.stepNow]); null = one question, no number.
  */
 @Composable
 internal fun WatchScreen(
@@ -213,6 +214,7 @@ internal fun WatchScreen(
   askHeartRate: Boolean = false,
   askAlerts: Boolean = false,
   alertsAlarmOnly: Boolean = false,
+  askStep: String? = null,
   phoneConnected: Boolean = true,
   onAllowHeartRate: () -> Unit = {},
   onSkipHeartRate: () -> Unit = {},
@@ -250,9 +252,7 @@ internal fun WatchScreen(
   val pal = remember(ambient, snap.accent) { paletteFor(ambient, snap.accent) }
   // "Rest is over" fills the screen with the gym's colour (MettleUp orange without a gym).
   val fill = remember(snap.accent) { paletteFor(false, snap.accent).accent }
-  // Watch logging (3 Nov 2026): heart rate is never asked for mid-workout (it shows only if allowed).
-  val askHr = askHeartRate && !(snap.workoutActive && snap.logFlow)
-  val kind = ScreenSelector.select(snap, askHr, askAlerts, phoneConnected, phoneAppMissing, now, news = news.isNotEmpty(), askSteps = askSteps)
+  val kind = ScreenSelector.select(snap, askHeartRate, askAlerts,phoneConnected, phoneAppMissing, now, news = news.isNotEmpty(), askSteps = askSteps)
   // Watch logging: the logging screens replace the workout screens when the phone app takes sets.
   val logScreen = LogFlow.screen(kind, snap, log, now)
   val orange = !ambient && (if (logScreen != null) logScreen == LogScreen.REST_OVER else kind == WatchScreenKind.REST_IS_OVER)
@@ -282,8 +282,8 @@ internal fun WatchScreen(
       return@Box
     }
     when (kind) {
-      WatchScreenKind.PERMISSION_HEART_RATE -> PermissionScreen(true, ambient, px, onAllowHeartRate, onSkipHeartRate)
-      WatchScreenKind.PERMISSION_ALERTS -> PermissionScreen(false, ambient, px, onAllowAlerts, onSkipAlerts, alarmOnly = alertsAlarmOnly)
+      WatchScreenKind.PERMISSION_HEART_RATE -> PermissionScreen(true, ambient, px, onAllowHeartRate, onSkipHeartRate, step = askStep)
+      WatchScreenKind.PERMISSION_ALERTS -> PermissionScreen(false, ambient, px, onAllowAlerts, onSkipAlerts, alarmOnly = alertsAlarmOnly, step = askStep)
       WatchScreenKind.PERMISSION_STEPS -> PermissionScreen(false, ambient, px, onAllowSteps, onSkipSteps, steps = true)
       WatchScreenKind.PHONE_NOT_CONNECTED -> PhoneNotConnectedScreen(ambient, px)
       WatchScreenKind.PHONE_APP_MISSING -> PhoneAppMissingScreen(ambient, px, phoneAppRequest, onGetPhoneApp)
@@ -1121,8 +1121,9 @@ internal fun PhoneAppMissingScreen(ambient: Boolean, px: Px, request: PhoneApp.R
 // ------------------------------------------------------------------ 4. permissions (the only taps)
 
 /**
- * First launch (screen 4): heart rate ("1 of 2") or rest alerts ("2 of 2"). Allow / Not now.
- * F378: [steps] = the one-time question about the steps of the day, with no "1 of 2" line (it comes on its own).
+ * First launch (screen 4): heart rate, rest alerts or "Alarms & reminders". Allow / Not now. R-1171: [step] = its number
+ * among the questions of this round ([WatchAsks.stepNow]); null = no number line.
+ * F378: [steps] = the one-time question about the steps of the day, which never has a number (it comes on its own).
  */
 @Composable
 internal fun PermissionScreen(
@@ -1133,6 +1134,7 @@ internal fun PermissionScreen(
   onNotNow: () -> Unit,
   alarmOnly: Boolean = false,
   steps: Boolean = false,
+  step: String? = null,
 ) {
   val pal = palette(ambient)
   Column(
@@ -1140,7 +1142,7 @@ internal fun PermissionScreen(
     verticalArrangement = Arrangement.spacedBy(px.dp(8f), Alignment.CenterVertically),
     horizontalAlignment = Alignment.CenterHorizontally,
   ) {
-    if (!steps) Line(if (heartRate) WatchCopy.STEP_HEART_RATE else WatchCopy.STEP_ALERTS, px, 15f, FontWeight.SemiBold, pal.grey, tabular = true, tag = "step")
+    if (step != null) Line(step, px, 15f, FontWeight.SemiBold, pal.grey, tabular = true, tag = "step")
     if (steps) {
       StrokeIcon(px.dp(34f), "stepsIcon", "steps", pal.accent) { fillIcon(STEPS_FILL, pal.accent) }
     } else if (heartRate) {

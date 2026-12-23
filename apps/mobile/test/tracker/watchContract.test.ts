@@ -615,7 +615,7 @@ describe('(f) a set that outlives the app waits for the phone\'s items (R-1170, 
 
   it('each new screen looks again: heldRead belongs to the screen, not to the app (swiped away, the app lives on)', () => {
     const main = watch['MainActivity.kt'];
-    const at = main.indexOf('private var heldRead = false');
+    const at = main.indexOf('private var heldRead by mutableStateOf(false)');
     expect(at).toBeGreaterThan(0);
     expect(at).toBeLessThan(main.indexOf('companion object'));
     expect(main.split('var heldRead')).toHaveLength(2);

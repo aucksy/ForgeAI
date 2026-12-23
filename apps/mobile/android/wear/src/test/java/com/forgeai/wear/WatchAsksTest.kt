@@ -1,0 +1,89 @@
+package com.forgeai.wear
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** R-1171 (openspec watch-questions-wait), T3 and T4: the number on a question, the wait after the link, the answer. */
+@RunWith(AndroidJUnit4::class)
+class WatchAsksTest {
+  private val ctx: Context = ApplicationProvider.getApplicationContext()
+
+  /** Read again each time, as a new start of the app does. */
+  private fun prefs(): SharedPreferences = ctx.getSharedPreferences("forgeai_watch_ui", Context.MODE_PRIVATE)
+
+  @Before
+  fun setUp() {
+    prefs().edit().clear().commit()
+  }
+
+  // ---- T3: the number
+
+  @Test
+  fun threeQuestionsCountToThree() {
+    assertEquals("1 of 3", WatchAsks.stepNow(prefs(), 3))
+    WatchAsks.answered(prefs(), "askedHr")
+    assertTrue("the answer is saved", prefs().getBoolean("askedHr", false))
+    assertEquals("2 of 3", WatchAsks.stepNow(prefs(), 2))
+    WatchAsks.answered(prefs(), "askedHr")
+    assertEquals("the same answer again counts one time", "2 of 3", WatchAsks.stepNow(prefs(), 2))
+    WatchAsks.answered(prefs(), "askedNotif")
+    assertEquals("3 of 3", WatchAsks.stepNow(prefs(), 1))
+    WatchAsks.answered(prefs(), "askedExact")
+    assertNull(WatchAsks.stepNow(prefs(), 0))
+    assertFalse("the round is over", prefs().contains(WatchAsks.KEY_DONE))
+    assertNull("one question months later has no number", WatchAsks.stepNow(prefs(), 1))
+  }
+
+  @Test
+  fun twoQuestionsCountToTwoAndOneHasNoNumber() {
+    assertEquals("1 of 2", WatchAsks.stepNow(prefs(), 2))
+    WatchAsks.answered(prefs(), "askedHr")
+    assertEquals("2 of 2", WatchAsks.stepNow(prefs(), 1))
+    assertNull(WatchAsks.step(done = 0, left = 1))
+  }
+
+  @Test
+  fun allowedInTheWatchsSettingsCountsOneLess() {
+    assertEquals("1 of 3", WatchAsks.stepNow(prefs(), 3))
+    // He allowed one there, with no page of ours: it is only gone.
+    assertEquals("1 of 2", WatchAsks.stepNow(prefs(), 2))
+  }
+
+  @Test
+  fun notNowOnAlertsIsOneAnswerForTwoKeys() {
+    WatchAsks.answered(prefs(), "askedNotif", "askedExact")
+    assertTrue(prefs().getBoolean("askedNotif", false) && prefs().getBoolean("askedExact", false))
+    assertEquals(1, prefs().getInt(WatchAsks.KEY_DONE, 0))
+    // Only the second key is new: still an answer.
+    prefs().edit().clear().putBoolean("askedNotif", true).commit()
+    WatchAsks.answered(prefs(), "askedNotif", "askedExact")
+    assertEquals(1, prefs().getInt(WatchAsks.KEY_DONE, 0))
+  }
+
+  // ---- T4: the wait after the phone's link, and what counts as an answer
+
+  @Test
+  fun aQuestionWaitsFifteenSecondsAfterTheLink() {
+    assertEquals("no link", 0L, WatchAsks.wait(null))
+    assertEquals(15_000L, WatchAsks.wait(0L))
+    assertEquals(11_000L, WatchAsks.wait(4_000L))
+    assertEquals("an old link", 0L, WatchAsks.wait(3_600_000L))
+  }
+
+  @Test
+  fun aBoxThatWasClosedForHimIsNoAnswer() {
+    assertFalse("closed, not allowed", WatchAsks.isAnswer(emptyMap(), allowed = false))
+    assertTrue("allowed already", WatchAsks.isAnswer(emptyMap(), allowed = true))
+    assertTrue("refused", WatchAsks.isAnswer(mapOf("p" to false), allowed = false))
+    assertTrue("allowed", WatchAsks.isAnswer(mapOf("p" to true), allowed = true))
+  }
+}

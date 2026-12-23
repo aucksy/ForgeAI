@@ -893,8 +893,6 @@ class WatchLayoutTest {
     assertEquals("Open settings", WatchCopy.OPEN_SETTINGS)
     assertEquals("Allow", WatchCopy.ALLOW)
     assertEquals("Not now", WatchCopy.NOT_NOW)
-    assertEquals("1 of 2", WatchCopy.STEP_HEART_RATE)
-    assertEquals("2 of 2", WatchCopy.STEP_ALERTS)
     assertEquals("Heart rate", WatchCopy.TITLE_HEART_RATE)
     assertEquals("Rest alerts", WatchCopy.TITLE_ALERTS)
     assertEquals("Shows how hard your heart works while you rest.", WatchCopy.REASON_HEART_RATE)

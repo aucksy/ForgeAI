@@ -61,6 +61,7 @@ class WatchLinkTest {
   @After
   fun tearDown() {
     RestAlerts.onBuzz = {}
+    MainActivity.boxOpen = false
   }
 
   /** Nothing saved, nothing on screen, no card and no opening left from before. */
@@ -317,6 +318,29 @@ class WatchLinkTest {
     assertTrue("no buzz", buzzes.isEmpty())
     assertTrue("he sees the workout when he opens the app himself", snap().workoutActive)
     assertTrue("the quiet icon is on the watch face", shown(WorkoutLive.ID))
+  }
+
+  /**
+   * R-1171, T9: the watch's own Allow box is open, "Open MettleUp on my watch" is off, and a workout comes: MettleUp opens
+   * itself one time, which closes the box. The link's address makes the questions wait.
+   */
+  @Test
+  fun aWorkoutClosesTheAllowBoxWithoutTheLink() {
+    fun started() = generateSequence { shadowOf(app).nextStartedActivity }
+      .filter { it.component?.className == MainActivity::class.java.name }.toList()
+    phone.openOnWatch = false
+    MainActivity.boxOpen = true
+    phone.start(start, sets())
+    val one = started()
+    assertEquals("MettleUp comes to the front one time", 1, one.size)
+    assertEquals("mettleup-watch", one[0].data?.scheme)
+    assertTrue("the workout is saved", snap().workoutActive)
+    // Negative: no box open, nothing is started.
+    startOver()
+    MainActivity.boxOpen = false
+    phone.openOnWatch = false
+    phone.start(start, sets())
+    assertEquals(0, started().size)
   }
 
   /** S3, with and without the item that closed the first workout, and with the message before the second item. */

@@ -1542,18 +1542,21 @@ e_control() { # K-hold-control: the same with alerts allowed. The watch dims Met
   fi
 }
 
-e_finish() { # K-hold-finish: Finish with the arm down, the watch's own dim state, then awake: the question is bright
-  local got b
+e_finish() { # K-hold-finish: Finish with the arm down is bright; so is the question after the watch's own dim state
+  local got b b0 b3 # the brightness at the end, before Finish, and 3 seconds after it
   FIRST=1 e_arm_down e-finish 0
   if [ "$E_READY" = "0" ] || [ "${E_FRONT%%/*}" != "$PKG" ]; then
     result K-hold-finish INFO "not decided: the set was not on screen before the arm went down ($E_IS), or MettleUp was not in front after it (\"$E_FRONT\")"
     return
   fi
+  b0="$(e_sbrt)"
   d_mark
   if ! d_item "$E_CLOSE"; then
     result K-hold-finish INFO "not decided: the item after Finish did not reach the app"
     return
   fi
+  sleep 3
+  b3="$(e_sbrt)"
   adb shell input keyevent KEYCODE_SLEEP
   sleep 5
   adb shell input keyevent KEYCODE_WAKEUP
@@ -1562,12 +1565,16 @@ e_finish() { # K-hold-finish: Finish with the arm down, the watch's own dim stat
   got="$E_IS"
   b="$(e_sbrt)"
   e_pic e-finish-ask
-  if ! d_line 'diag .* ambient-enter' || ! d_line 'diag .* ambient-exit'; then
+  if [ "${b3:0:3}" = "0.0" ]; then
+    result K-hold-finish FAIL "3 seconds after Finish MettleUp's screen is still at the lowest brightness ($b3)"
+  elif ! d_line 'diag .* ambient-enter' || ! d_line 'diag .* ambient-exit'; then
     result K-hold-finish INFO "not decided: the watch did not go into its own dim state and back (screen: $got, brightness $b)"
   elif [ "${b:0:3}" = "0.0" ]; then
     result K-hold-finish FAIL "awake again after Finish, but MettleUp's screen stays at the lowest brightness ($b)"
+  elif [ "${b0:0:3}" != "0.0" ] || [ "$b3" != "none" ]; then
+    result K-hold-finish INFO "not decided: brightness $b0 before Finish (a dimmed screen has 0.01) and $b3 three seconds after it"
   elif [ "$got" = "hr" ] && [ "$b" = "none" ]; then
-    result K-hold-finish PASS "Finish with the arm down: MettleUp was still in front, the first question came, and the screen is bright after the dim state"
+    result K-hold-finish PASS "Finish with the arm down: MettleUp was still in front, the screen was bright 3 seconds later, the first question came, and it is bright after the dim state"
   else
     result K-hold-finish INFO "not decided: screen $got, brightness $b"
   fi
