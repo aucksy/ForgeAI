@@ -161,6 +161,12 @@ class RealRunner(unittest.TestCase):
                            ("uat-rel-r482-f-setting-off.yaml", {"u482"}), ("uat-rel-r917-a-welcome-join.yaml", {"u917", "u1014"})):
             self.assertEqual(self.f.of(QA + name)[0], want, name)
 
+    def test_a_part_that_no_round_names_is_not_asked_again_each_release(self):
+        import release_scope as rs
+        names = {"u15", "ugym", "u336", "unight", "ulab1b", "u1014"}
+        self.assertEqual(rs.in_round(names), {"uatc", "u1014"})
+        self.assertEqual(rs.in_round(names, own=True), {"uatc", "u1014", "unight", "ulab1b"})
+
     def test_shared_tools_and_iphone(self):
         self.assertEqual(self.f.of(QA + "sub-start-blank.yaml"), (set(), set(), False, True))
         self.assertEqual(self.f.of(QA + "gate-demo.yaml")[0], set())

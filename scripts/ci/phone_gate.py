@@ -1009,6 +1009,7 @@ def judge(sha, lane, strict, rows):
     import flows_to_check as ftc
     import release_scope as rs
     v = {"fix": [], "need": [], "runs": [], "soft": [], "unread": False}
+    strict = rs.in_round(strict, own=True)
     heads, whole, recs, again, touched = paperwork_heads(sha), [], [], set(), set()
     here = [r for r in runs_on(heads, lane) if ", env " not in (r.get("display_title") or "")]
     rounds = {r["id"]: r for r in lane_runs(lane) + [r for r in here if run_kind(r.get("display_title")) == lane]}
@@ -1024,7 +1025,7 @@ def judge(sha, lane, strict, rows):
         recs, named = round_records(base, info)
         sc = release_scope_of(base["head_sha"], sha)
         whole += sc["whole"]
-        touched = {p.lower() for p in sc["parts"]}
+        touched = rs.in_round({p.lower() for p in sc["parts"]})
         again = canary | (named or set())
         say(f"{lane}: newest finished round {base['id']} on {base['head_sha'][:12]} ({base.get('html_url')}); touched "
             f"since: {', '.join(sorted(touched, key=_part_order)) or 'none'}")

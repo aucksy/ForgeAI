@@ -30,14 +30,7 @@ def workflow(name):
 
 
 def whole_round_parts():
-    """Every part of a WHOLE phone round (never flows_to_check.expected_order: it also lists run-alone parts)."""
-    out = set()
-    for _, parts in qa_shards.SHARDS:
-        out |= set(parts.split())
-    for split in (qa_shards.UAT_SPLIT, qa_shards.GATE_SPLIT):
-        for parts in split.values():
-            out |= set(parts.split())
-    return out - {"none"}
+    return qa_shards.whole_round_parts()
 
 
 def iphone_names(text):

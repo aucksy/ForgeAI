@@ -423,6 +423,25 @@ def git(*args):
                           errors="replace").stdout
 
 
+def in_round(parts, own=False, runs=None):
+    """The same parts under the names a whole round prints. The long chain "uatc" runs u15, ugym and u336 inside itself,
+    so uatc stands for a part whose every test it runs. A part that no round runs (ALONE_PARTS, lab parts) is left out of
+    the touched parts, or each release asks for it again; own=True keeps it: a release item's own test must be green."""
+    import flows_to_check as ftc
+    import qa_shards
+    whole, out = qa_shards.whole_round_parts(), set()
+    runs = runs or ftc.part_map()
+    for p in parts:
+        mine = [ps for f, ps in runs.items() if p in ps and not f.startswith("sub-")]
+        if p in whole:
+            out.add(p)
+        elif mine and all("uatc" in ps for ps in mine):
+            out.add("uatc")
+        elif own:
+            out.add(p)
+    return out
+
+
 def scope(base, head):
     """The release scope of base..head from git (the release job checks out the whole history)."""
     sys.path.insert(0, HERE)
