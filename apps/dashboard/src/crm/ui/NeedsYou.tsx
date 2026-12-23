@@ -611,7 +611,7 @@ export function NeedsYouCard() {
           <li key={l.kind}>
             <button
               type="button"
-              onClick={() => open(l)}
+              data-testid={`needs-you-${l.kind}`} onClick={() => open(l)}
               style={{
                 width: '100%',
                 minHeight: 44,

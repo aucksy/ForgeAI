@@ -345,6 +345,7 @@ for (const size of Object.keys(SIZES)) {
       await shot(page, size, '11-number-row');
 
       // Still works: a line without rows on Today opens its page.
+      await expect(page.getByTestId('needs-you-trainer-question')).toHaveText('1 member question to answer');
       await tapLine(page, '1 member question to answer');
       await expect(page).toHaveURL(/#\/questions/);
       await goTo(page, '/');
