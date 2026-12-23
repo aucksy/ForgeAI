@@ -75,6 +75,13 @@ two safety steps of 0179: a left-out table with rows stops it before the first w
   way without psql runs the file from one `do` block. Tests: `scripts/backup/restore.test.mjs` with odd numbers, quotes, brackets, slashes, Hindi and a row bigger than a batch.
 - `deploy/hq/backup.test.mjs`: one test for each line of B, with fakes that answer by function name and a store that refuses to write a key twice.
 
+## E. The backup note cannot hide a failed night (F566, 24 Dec 2026)
+
+- `backupStatus` in `deploy/hq/backup.js` (the public `/backup/status`) never writes. When it could not read its note it wrote "just started" over it: the
+  last good night was lost and a failed copy looked fine for 30 hours. Now: not readable = 503, no good night on record = not fresh.
+- `runBackup` writes "started" only over a note that it could read.
+- `scripts/watch/outage.mjs`: only a fresh copy is fine. A page, `setUp:false` or an error is an alarm: the backup runs since 4 Nov 2026.
+
 ## Who sees what
 
 | Who | What |

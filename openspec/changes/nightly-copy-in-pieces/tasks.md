@@ -11,6 +11,8 @@ Commit subjects: `R-1229 F560: <what>`. Tests first; write the red line under th
 - [x] 1.7 A fresh code review; its finds answered in `review.md`.
 - [ ] 1.8 `scripts/backup/restore.mjs`, `scripts/backup/restore.test.mjs`, `docs/BACKUP-RESTORE.md`: the restore in batches (design D). Proof: `node --test scripts/backup/restore.test.mjs`; both rounds of `ci_drill.sh`; the restore line of `ci_big_copy.sh` under 128 MB; a fresh review.
 
+- [x] 1.9 `deploy/hq/backup.js`, `deploy/hq/backup.test.mjs`, `scripts/watch/outage.mjs`, `scripts/watch/watch.test.mjs`: design E (F566; audit rows FN-B-run-server-ci-workflows-a-01 and FN-B-run-server-hq-gate-workers-b-01). Proof: the two test files, red before.
+
 ## Live (after his yes, one step in each call; not between 21:00 and 22:30 UTC)
 
 - [ ] 2.1 0188 in the SQL editor: compare the file, run, read back the five functions, their rights, the two tables and the timer. NO make call by hand (the record of looks, 0097, shows a read by hand to every gym owner): the first night makes the first copy, and the old way stands behind it. Proof: `docs/qa/live-db-changes.txt`.

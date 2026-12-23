@@ -48,6 +48,7 @@ function world({ downUrls = [], issues = [], d1Rows = [], isPrivate = true, what
     if (hq && (url === HQ_STATUS || url === hq.url)) return hq.answer(url);
     if (downUrls.includes(url)) return new Response('Bad gateway', { status: 502 });
     if (url.includes('/rest/v1/')) return new Response('[]', { status: 200 });
+    if (String(url).endsWith('/backup/status')) return new Response('{"setUp":true,"fresh":true,"lastRunOk":true}', { status: 200 });
     return new Response('<html><div id="root"></div></html>', { status: 200 });
   };
   return { fetchImpl, state, calls };
@@ -151,9 +152,11 @@ test('crash alerts stay off without the Cloudflare token, and open issues for ne
   }
 });
 
-test('the nightly backup check: alarms only when switched on and late or failed', async () => {
-  assert.equal(backupOk(200, '<html>sign in</html>'), true, 'not deployed yet');
-  assert.equal(backupOk(200, '{"setUp":false,"fresh":false}'), true, 'no KV namespace yet');
+test('the nightly backup check: anything but a fresh copy is an alarm (F566: also a backup that is unhooked)', async () => {
+  assert.equal(backupOk(200, '<html>sign in</html>'), false, 'the address is gone');
+  assert.equal(backupOk(200, '{"setUp":false,"fresh":false}'), false, 'the store is unhooked');
+  assert.equal(backupOk(200, 'null'), false);
+  assert.equal(backupOk(503, '{"setUp":true,"fresh":false}'), false);
   assert.equal(backupOk(200, '{"setUp":true,"fresh":true,"lastRunOk":true}'), true);
   assert.equal(backupOk(200, '{"setUp":true,"fresh":false,"lastRunOk":false}'), false);
   const check = CHECKS.find((c) => c.url.endsWith('/backup/status'));
