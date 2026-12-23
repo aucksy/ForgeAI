@@ -236,6 +236,16 @@ describe('Done ticks, or opens the app when the row has nothing to save', () => 
     expect(decideRestDone(r({ at: big - 20 * 60_000, log: { w: 80, r: 8, rpe: null, unit: 'kg' } }), w, noTarget, big).do).not.toBe('tick');
   });
 
+  // R-1164 (openspec watch-first-sets, list C): the fault as it is today. Task 1.4 turns this into "saved with its own Done time".
+  it('K1 as it is today: a watch set 20 minutes late, or exactly 3 hours, is lost without a word', () => {
+    const big = 1_000_000_000;
+    const w = { ...live([bench]), startedAt: big - 4 * 3_600_000 - 60_000 };
+    const L = { w: 82.5, r: 7, rpe: 8, unit: 'kg' as const };
+    const r = (p: Partial<Parameters<typeof decideRestDone>[0]>) => req({ workout: w.startedAt, log: L, ...p });
+    expect(decideRestDone(r({ at: big - 20 * 60_000 }), w, noTarget, big)).toEqual({ do: 'ignore' });
+    expect(decideRestDone(r({ at: big - 3 * 3_600_000 }), w, noTarget, big)).toEqual({ do: 'ignore' });
+  });
+
   it('a stale card (workout ended or changed, set gone) saves nothing', () => {
     expect(decideRestDone(req(), { ...live([bench]), active: false }, noTarget, now)).toEqual({ do: 'stale' });
     expect(decideRestDone(req({ workout: 999 }), live([bench]), noTarget, now)).toEqual({ do: 'stale' });
@@ -398,6 +408,34 @@ describe('the request kept for the app', () => {
     doneListener?.({ kind: 'done' }); // the next look with the app in front
     expect(opens).toEqual([['a', 's2', null, 'late']]);
     expect(sets()[1].done).toBe(false);
+  });
+
+  // R-1164 (openspec watch-first-sets, list C): the fault as it is today. Task 1.4 puts the right results here.
+  it('K1 as it is today: a watch set read 20 minutes late is taken from the phone and not saved', () => {
+    appState = 'active';
+    pending = { workout: 1_000_000, exKey: 'a', setKey: 's2', endsAt: 0, at: 3_800_000, open: false, label: 'Bench Press, set 2', log: '{"w":82.5,"r":7,"rpe":8,"unit":"kg"}' };
+    start();
+    useActiveWorkout.setState({ hydrated: true });
+    expect(pending).toBeNull(); // taken, so it cannot come back
+    expect(sets()[1]).toMatchObject({ done: false, weightKg: null, reps: null });
+    expect(ticks).toEqual([]);
+    expect(opens).toEqual([]);
+    expect(notes).toEqual([]);
+  });
+
+  it('K8 as it is today: a plank from the watch, 20 minutes late, only opens the set with the "late" note', () => {
+    appState = 'active';
+    // The watch showed the Target (65 s). After a cold start the Targets are not back, so the row hints the previous 60 s.
+    const plank: DraftExercise = { ...card('a', 'Plank', [row('s2')]), logType: 'time', previousSets: [{ weightKg: 0, reps: 0, durationSec: 60 }] };
+    expect(hintSignature(noTarget(plank, 's2'))).toBe('0|0|60|');
+    pending = { workout: 1_000_000, exKey: 'a', setKey: 's2', endsAt: 0, at: 3_800_000, open: false, label: 'Plank, set 1', values: '0|0|65|' };
+    useActiveWorkout.setState({ exercises: [plank] });
+    start();
+    useActiveWorkout.setState({ hydrated: true });
+    expect(opens).toEqual([['a', 's2', null, 'late']]);
+    expect(sets()[0].done).toBe(false);
+    expect(ticks).toEqual([]);
+    expect(notes).toEqual([]);
   });
 
   it('a stale request in the app on screen just opens the app; nothing is ticked', () => {
