@@ -89,7 +89,7 @@ describe("R-1081 F422 (design D4): 'opening' while the app opens WhatsApp, never
   });
 
   it('the gym verify screen reads openedAt from the store, set when WhatsApp opens and cleared when the save failed', () => {
-    expect(read('shop/VerifyMembership.tsx')).toContain("useWaCheckPhase(step === 'waiting', error !== null, openedAt)");
+    expect(read('shop/VerifyMembership.tsx')).toContain("useWaCheck(step === 'waiting' ? start : null, error !== null, openedAt)");
     const api = read('onboarding/gymFirstApi.ts');
     expect(api).toContain("useGymFirst.setState({ step: 'waiting', start: r.start, noAnswer: false, openedAt: Date.now() });");
     expect(api).toContain('useGymFirst.setState({ saveFailed: true, openedAt: null });');
@@ -148,7 +148,7 @@ describe('the family: all 3 phone screens draw the shared waiting view', () => {
   it.each(screens)('%s uses WaCheckWaiting and the return tracker', (p) => {
     const src = read(p);
     expect(src).toContain('<WaCheckWaiting');
-    expect(src).toContain('useWaCheckPhase(');
+    expect(src).toMatch(/useWaCheck(Phase)?\(/);
   });
 
   it.each(screens)('%s no longer draws its own "Send the message" title or Open WhatsApp button', (p) => {

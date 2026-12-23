@@ -46,6 +46,7 @@ Done: 2.1 to 2.5 and 2.8. No cloud run yet; the branch is not pushed. Next: 2.6,
 Pages, one line each (what is done, what is left):
 - JoinQuiet (1.4, repair c): done. Its two hosts pass `here`; they still draw the card from the store's step. `tapped` is a
   state, not a ref (it is read while drawing). `opensWhatsApp={opens || here}`: a page drawn afresh in the wait says it too.
+- VerifyMembership (1.6, its part): done. `noWhatsApp` stays as it was: /verify-gym never says that no WhatsApp is needed.
 
 Built first: 1.1, 1.3, and 1.2 but for its last step.
 Next: 1.4, 1.5, 1.6, 1.7, then 1.8, the repairs a to d (below), JUDGE=1 (five places, "State, group 2"), 2.7.

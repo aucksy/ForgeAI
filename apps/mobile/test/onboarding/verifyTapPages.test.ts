@@ -270,6 +270,21 @@ describe('JoinQuiet: the order of a tap, and where its words stand', () => {
   });
 });
 
+describe('VerifyMembership: the form stays until the app has left', () => {
+  const v = read('shop/VerifyMembership.tsx');
+  it('the shown step is drawn; everything else keeps the step of the store', () => {
+    expect(v).toContain("const shownStep = here ? 'form' : step;");
+    expect(v).toContain('const shows = verifyShows(shownStep, start != null);');
+    expect(v).toContain("phase={step === 'waiting' ? phase : 'checking'}");
+  });
+  it('a second tap in the same frame does nothing, and only a tap that asks WhatsApp says so', () => {
+    const go = v.slice(v.indexOf('const go = async'), v.indexOf('testID="verify-membership"'));
+    expect(go).toMatch(/if \(working\.current \|\| wait\) return;\s*working\.current = true;/);
+    expect(go).toMatch(/finally \{\s*working\.current = false;\s*setBusy\(false\);/);
+    expect(go).toContain('setOpens(verifyNumber(number).ok && joinAsksWhatsApp(null, number));');
+  });
+});
+
 describe('(e) the jump of the welcome', () => {
   const w = read('onboarding/components/WelcomeScreen.tsx');
 
