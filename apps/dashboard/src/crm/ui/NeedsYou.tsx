@@ -49,7 +49,7 @@ import {
   type NeedsLine,
 } from '../logic/needsYou';
 import { getAlertInbox, getAlerts, markAlertOpenedOnServer, markAlertsReadOnServer, removeAlertOnServer } from '../shop/alertsApi';
-import { markOpened, markRead, markRemoved, recount, todayFromInbox, undoRemoved, type AlertInbox } from '../logic/alertInbox';
+import { cardRoute, markOpened, markRead, markRemoved, recount, todayFromInbox, undoRemoved, type AlertInbox } from '../logic/alertInbox';
 import { turnOnPush } from '../shop/webPushApi';
 import { PUSH_WORDS } from '../logic/webPush';
 import { usePushLost } from '../logic/pushKeepAlive';
@@ -164,11 +164,16 @@ function ring(fresh: NeedsItem[]): void {
   notify(W.noticeTitle, arrivalLine(fresh), '/', 'mettleup-needs-you');
 }
 
+/** Where one alert opens: its request (R-1124), or, for a person who joined in the app, that person in the list (F482). */
+function oneRoute(a: GymAlert, route: string): string {
+  return a.kind === 'member_joined' ? cardRoute(a, route) : requestRoute(a, route);
+}
+
 /** One alert keeps its own tag (the same one the web push uses, so a pushed copy replaces it, never doubles). */
 function ringAlerts(fresh: GymAlert[]): void {
   const n = alertNotice(fresh);
-  // R-1124: a notice about one request opens that request, as the bell does.
-  if (n) notify(n.title, n.body, fresh.length === 1 ? requestRoute(fresh[0], n.route) : n.route, fresh.length === 1 ? `mettleup-alert-${fresh[0].id}` : 'mettleup-needs-you');
+  // R-1124, F482: a notice about one request or one new person opens them, as the bell does.
+  if (n) notify(n.title, n.body, fresh.length === 1 ? oneRoute(fresh[0], n.route) : n.route, fresh.length === 1 ? `mettleup-alert-${fresh[0].id}` : 'mettleup-needs-you');
 }
 
 export function NeedsYouProvider({ children }: { children: ReactNode }) {
@@ -706,7 +711,7 @@ export function LatestAlertsCard() {
               onClick={() => {
                 // R-604: opened from Today counts as opened (news then leaves this person's bell).
                 if (inbox) inboxDo.opened(a.id);
-                openPanelRoute(requestRoute(a, shown.route));
+                openPanelRoute(oneRoute(a, shown.route));
               }}
               style={{
                 width: '100%',
