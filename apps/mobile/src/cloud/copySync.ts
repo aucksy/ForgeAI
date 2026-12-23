@@ -53,7 +53,7 @@ import {
 } from './accountMeta';
 import type { CopyAnswer, CopyPage, PutAnswer } from './copyApi';
 import { isAccountBuild } from './config';
-import { nextTryAt, planMerge, planScan, type MergePlan, type QueueOp, type ScanPlan, type SendFailure, type ServerItem } from './copyPlan';
+import { nextTryAt, planBringBack, planScan, type MergePlan, type QueueOp, type ScanPlan, type SendFailure, type ServerItem } from './copyPlan';
 import {
   applyExclusive,
   dueOps,
@@ -63,6 +63,7 @@ import {
   markSent,
   queueSize,
   readLocalItems,
+  readQueuedDeletes,
   readState,
   wakeOfflineCopies,
   waitingReason,
@@ -305,7 +306,8 @@ export async function bringBackCopy(now: () => number = Date.now, pulled?: Serve
   let plan: MergePlan | null = null;
   const applied = await ownWrite(async () => {
     const db = getDb();
-    plan = planMerge(items, await readLocalItems(db), await readState(db), packHash, now());
+    // Read here, inside the job: a delete made while the copy was being read counts too.
+    plan = planBringBack(items, await readLocalItems(db), await readState(db), await readQueuedDeletes(db), packHash, now());
     return applyExclusive(plan);
   });
   if (applied.exerciseIds.length > 0) {

@@ -22,7 +22,7 @@ import { catalogEntry } from '@/tracker/catalog/exerciseCatalog';
 import { LAST_EMPTY_KEY, parseRemembered, serializeRemembered, type RememberedWorkout } from '@/tracker/services/emptyWorkoutMemory';
 import { ROUTINE_FROM_KEY, parseSavedFrom, serializeSavedFrom } from '@/tracker/services/routineFromWorkout';
 
-import type { LocalItem, MergeApply, MergePlan, QueueOp, ScanPlan, StateRow } from './copyPlan';
+import type { DeletedHere, LocalItem, MergeApply, MergePlan, QueueOp, ScanPlan, StateRow } from './copyPlan';
 import {
   EMPTY_WORKOUT_ID,
   exerciseRef,
@@ -257,6 +257,14 @@ export async function dueOps(now: number, limit: number, db: Tx = getDb()): Prom
     [now, limit],
   );
   return rows.map((r) => ({ kind: r.kind, id: r.item_id, data: r.data, editedAt: r.edited_at, attempts: r.attempts }));
+}
+
+/** What the member deleted on this phone and the server does not know yet. */
+export async function readQueuedDeletes(db: Tx = getDb()): Promise<DeletedHere[]> {
+  const rows = await db.getAllAsync<{ kind: ItemKind; item_id: string; edited_at: number }>(
+    'SELECT kind, item_id, edited_at FROM cloud_copy_queue WHERE data IS NULL',
+  );
+  return rows.map((r) => ({ kind: r.kind, id: r.item_id, editedAt: r.edited_at }));
 }
 
 /** Sent: out of the queue — unless a newer edit of it was queued while it was on its way. */

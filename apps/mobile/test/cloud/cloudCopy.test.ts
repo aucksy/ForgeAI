@@ -661,6 +661,72 @@ describe('the one bring-back after an app update loses nothing and returns nothi
     server.getFail = why;
   };
 
+  it('deleted offline, the delete still waits: the workout and the weight stay deleted', async () => {
+    const { server, sync, ids } = await copiedPhone(2);
+    await deleteHere(ids[0]);
+    db.raw.run('DELETE FROM body_weight');
+    fail(server, 'offline');
+    await sync.copyNow('leaving the app', { force: true });
+    expect(queued().map((q) => q.kind)).toEqual(['b', 'w']);
+    fail(server, null);
+    db.raw.run('UPDATE cloud_copy_queue SET next_try_at = 0');
+    updated();
+    for (const why of ['first', 'second']) {
+      await sync.copyNow(why, { force: true });
+      expect(workouts().map((w) => w.id)).toEqual([ids[1]]);
+      expect(db.all('SELECT * FROM body_weight')).toEqual([]);
+      expect(server.live('w').map((r) => r.id)).toEqual([ids[1]]);
+      expect(server.live('b')).toEqual([]);
+    }
+    expect(queued()).toEqual([]);
+  });
+
+  for (const full of [false, true]) {
+    it(`deleted while the saved copy is being read (${full ? 'a full bring-back' : 'after an update'}): it stays deleted`, async () => {
+      const { server, sync, ids } = await copiedPhone(2);
+      if (full) db.raw.run("INSERT INTO meta(key, value) VALUES('cloud_copy_merge_pending', '1') ON CONFLICT(key) DO UPDATE SET value = '1'");
+      else updated();
+      const get = server.api.get;
+      server.api.get = async (...args) => {
+        const page = await get(...args);
+        server.api.get = get;
+        await deleteHere(ids[0]);
+        return page;
+      };
+      await sync.copyNow('first', { force: true });
+      expect(workouts().map((w) => w.id)).toEqual([ids[1]]);
+      expect(server.live('w').map((r) => r.id)).toEqual([ids[1]]);
+    });
+  }
+
+  it('a weight deleted and typed in again before the copy: the new number stays', async () => {
+    const { server, sync } = await copiedPhone(1);
+    const day = db.all<{ d: string }>('SELECT date_iso AS d FROM body_weight')[0].d;
+    fail(server, 'offline');
+    db.raw.run('DELETE FROM body_weight');
+    await sync.copyNow('leaving the app', { force: true });
+    db.raw.run("INSERT INTO body_weight (id, date_iso, weight_kg) VALUES ('again', ?, 76)", [day]);
+    db.raw.run("INSERT INTO meta(key, value) VALUES('cloud_copy_merge_pending', '1') ON CONFLICT(key) DO UPDATE SET value = '1'");
+    fail(server, null);
+    await sync.copyNow('online', { force: true });
+    expect(db.all('SELECT weight_kg FROM body_weight')).toEqual([{ weight_kg: 76 }]);
+    expect(server.live('b').map((r) => r.data)).toEqual(['[76]']);
+  });
+
+  it('still works: deleted here long ago, edited on another phone later: the later edit comes back', async () => {
+    const { server, sync, ids } = await copiedPhone(2);
+    const row = server.rows.get(`w:${ids[0]}`)!;
+    await deleteHere(ids[0]);
+    await sync.copyNow('the delete goes', { force: true });
+    const tomb = server.rows.get(`w:${ids[0]}`)!;
+    expect(tomb.data).toBeNull();
+    server.rows.set(`w:${ids[0]}`, { ...row, editedAt: tomb.editedAt + 1 });
+    updated();
+    await sync.copyNow('first', { force: true });
+    expect(workouts().map((w) => w.id)).toEqual([ids[0], ids[1]]);
+    expect(server.live('w')).toHaveLength(2);
+  });
+
   it('DATA LOSS: a workout copied while short, now too long, copy records forgotten: the phone keeps the long one', async () => {
     const { sync, ids, server } = await copiedPhone(1);
     noteOf(ids[0], 131_100);
@@ -672,6 +738,28 @@ describe('the one bring-back after an app update loses nothing and returns nothi
     expect(workouts()[0].notes).toHaveLength(131_100);
     expect((await sync.copyStatus()).tooLong).toEqual({ n: 1, w: 1 });
     expect(server.live('w').map((r) => r.id)).toEqual(ids); // its short version stays in the account
+  });
+
+  it('an own exercise deleted here, used by a new workout of another phone: its name comes with it, and stays in the account', async () => {
+    await phone();
+    db.raw.run("INSERT INTO exercises (id, name, muscle_group, equipment, is_compound) VALUES ('own-1', 'My cable thing', 'back', 'cable', 0)");
+    await workout(T, [[BENCH, 80, 5]]);
+    const server = new FakeServer();
+    const sync = await signIn(server);
+    await sync.copyNow('before the update', { force: true });
+    fail(server, 'offline');
+    db.raw.run("DELETE FROM exercises WHERE id = 'own-1'");
+    await sync.copyNow('leaving the app', { force: true });
+    const { packWorkout } = await import('@/cloud/pack');
+    const other = { id: 'other', date_iso: '2026-10-05', started_at: T + 4 * DAY, ended_at: null, day_type: 'push', notes: null, source: 'manual', easy_week: null, title: null, routine_id: null };
+    const set = { exercise_id: 'own-1', set_number: 1, weight_kg: 10, reps: 10, is_warmup: 0, rpe: null, set_type: null, note: null, superset_group: null, duration_sec: null, distance_m: null, load_mode: null, card_index: null };
+    server.rows.set('w:other', { kind: 'w', id: 'other', v: 1, data: packWorkout(other, [set], (id) => `x:${id}`), editedAt: Date.now() });
+    updated();
+    fail(server, null);
+    db.raw.run('UPDATE cloud_copy_queue SET next_try_at = 0');
+    await sync.copyNow('first', { force: true });
+    expect(db.all('SELECT name FROM exercises WHERE id = ?', ['own-1'])).toEqual([{ name: 'My cable thing' }]);
+    expect(server.live('x').map((r) => r.id)).toEqual(['own-1']);
   });
 });
 

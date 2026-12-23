@@ -229,6 +229,46 @@ export function planMerge(
   return plan;
 }
 
+/** Deleted on this phone, with the edit time of the newest version that the delete covers. */
+export interface DeletedHere {
+  kind: ItemKind;
+  id: string;
+  editedAt: number;
+}
+
+/**
+ * planMerge, and what the member deleted on this phone stays deleted (R-1132): a delete still in the queue, or one no
+ * scan has seen yet (its copy record is here, the item is not). A version the server got after that comes back: the
+ * newest edit wins. When so much is gone that a scan would hold it back (planScan), it is not taken as deleted. PURE.
+ */
+export function planBringBack(
+  server: readonly ServerItem[],
+  local: readonly LocalItem[],
+  state: readonly StateRow[],
+  queuedDeletes: readonly DeletedHere[],
+  hashOf: (data: string) => string,
+  now: number,
+): MergePlan {
+  const gone = new Map(queuedDeletes.map((d) => [keyOf(d), d.editedAt]));
+  const scan = planScan(local, state, now);
+  if (!scan.needsMerge) {
+    const known = new Map(state.map((s) => [keyOf(s), s.editedAt]));
+    for (const f of scan.forget) gone.set(keyOf(f), Math.max(gone.get(keyOf(f)) ?? 0, known.get(keyOf(f)) ?? 0));
+  }
+  const kept: ServerItem[] = [];
+  const dropped: ServerItem[] = [];
+  for (const s of server) (s.data != null && (gone.get(keyOf(s)) ?? -1) >= s.editedAt ? dropped : kept).push(s);
+  const plan = planMerge(kept, local, state, hashOf, now);
+  // The member's own exercise, deleted here, but a workout of another phone that comes in now uses it: it comes too,
+  // else those sets would lose its name. Not remembered, so the next scan sends it over the waiting delete.
+  const coming = [...plan.apply];
+  for (const s of dropped) {
+    if (s.kind !== 'x' || s.data == null || !coming.some((a) => a.data.includes(`x:${s.id}`))) continue;
+    plan.apply.push({ kind: s.kind, id: s.id, data: s.data, editedAt: s.editedAt });
+  }
+  return plan;
+}
+
 // ------------------------------------------------------------------ retries
 
 /** Waits after a failed send: 30 s, 2 min, 8 min, 32 min, about 2 h, then every 6 h. PURE. */
