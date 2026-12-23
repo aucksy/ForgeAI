@@ -136,7 +136,7 @@ it again. Logging it again on the watch makes a new id and ticks it.
 |---|---|---|
 | The open workout, the finished workouts | The phone's local database | The app's own stores, as today |
 | Sets not yet answered | The watch's outbox file | Sent on Done, on launch, when the phone becomes reachable, on each new `PhoneState` |
-| Which ids were handled, and how | Table `watch_sets` on the phone | Read for every arriving set; `saved` and `already` rows are deleted after 90 days, others stay until the member acts |
+| Which ids were handled, and how | Table `watch_sets` on the phone | Read for every arriving set; `saved`, `already`, `noWorkout` and `unreadable` rows are deleted after 90 days, others stay until the member acts |
 | Which rows a workout had, and their numbers | Table `watch_workouts` on the phone, one line per workout | Written with each saved draft while the link is on; kept after Finish for 90 days |
 | What the watch shows | The newest `PhoneState`, minus the rows in the outbox | On each message, and read again at launch |
 
