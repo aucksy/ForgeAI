@@ -108,7 +108,7 @@
 },
 "features_by_file": {
   ".github/workflows/ci.yml": ["F-server-602","F-server-603","F-server-604"],
-  "apps/dashboard/src/crm/CrmApp.tsx": ["F-panel-107","F-panel-1100","F-panel-1102","F-panel-1104","F-panel-1105","F-panel-1106","F-panel-1107","F-panel-1109","F-panel-1110","F-panel-1111","F-panel-1112","F-panel-1113","F-panel-1114","F-panel-1115","F-panel-1116","F-panel-1117","F-panel-1118","F-panel-1119","F-panel-1120","F-panel-1122","F-panel-1123","F-panel-1124","F-panel-1125","F-panel-1126","F-panel-1127","F-panel-1128","F-panel-1129","F-panel-1130","F-panel-1131","F-panel-1132","F-panel-1133","F-panel-1134","F-panel-1135","F-panel-125"],
+  "apps/dashboard/src/crm/CrmApp.tsx": ["F-panel-107","F-panel-1100","F-panel-1102","F-panel-1104","F-panel-1105","F-panel-1106","F-panel-1107","F-panel-1109","F-panel-1110","F-panel-1111","F-panel-1112","F-panel-1113","F-panel-1114","F-panel-1115","F-panel-1116","F-panel-1117","F-panel-1118","F-panel-1119","F-panel-1120","F-panel-1122","F-panel-1123","F-panel-1124","F-panel-1125","F-panel-1126","F-panel-1127","F-panel-1128","F-panel-1129","F-panel-1130","F-panel-1131","F-panel-1132","F-panel-1133","F-panel-1134","F-panel-1135","F-panel-125","F-panel-918"],
   "apps/dashboard/src/crm/assistant/answer.ts": ["F-panel-901","F-panel-916"],
   "apps/dashboard/src/crm/assistant/api.ts": ["F-panel-1130","F-panel-907","F-panel-908","F-panel-909","F-panel-913","F-panel-917"],
   "apps/dashboard/src/crm/assistant/execute.ts": ["F-panel-902","F-panel-903"],
@@ -840,6 +840,7 @@
   "F-panel-915": ["apps/dashboard/src/crm/assistant/ui/Cards.tsx"],
   "F-panel-916": ["apps/dashboard/src/crm/assistant/answer.ts","apps/dashboard/src/crm/assistant/ui/Cards.tsx"],
   "F-panel-917": ["apps/dashboard/src/crm/assistant/api.ts"],
+  "F-panel-918": ["apps/dashboard/src/crm/CrmApp.tsx"],
   "F-panel-help-per-person": ["apps/dashboard/src/crm/logic/feedback.ts","apps/dashboard/src/crm/auth/AuthProvider.tsx","apps/dashboard/src/crm/shop/ShopProvider.tsx"],
   "F-phone-100": ["apps/mobile/src/app/_layout.tsx"],
   "F-phone-1005": ["apps/mobile/src/tracker/store/activeWorkoutStore.ts"],
