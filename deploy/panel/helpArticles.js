@@ -61,7 +61,7 @@ export const ALL_HELP_ARTICLES = [
     text:
       'To get a short sound and a pop-up on this computer or phone when something new arrives, tap "Turn on alerts" on the "Needs you" card at the top of Today and allow notifications. ' +
       'Alerts also come when the admin app is closed. ' +
-      'When someone joins your gym in the MettleUp app, you get one alert, also if you chose "Once a day". If their phone number is on your member list, it comes within about 2 minutes. ' +
+      'When someone joins your gym in the MettleUp app, you get one alert, even if you chose "Once a day". If their phone number is on your member list, it comes within about 2 minutes. ' +
       'If it is not, the alert waits about 5 minutes, because they may still send you a request. Then you get only the alert for that request. ' +
       'If many people join in one hour, the alerts come together every 10 minutes.',
   },
