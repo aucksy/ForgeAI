@@ -1,0 +1,108 @@
+{
+ "id": "R-1171",
+ "framework": 3,
+ "title": "The watch asks its questions when no workout is open: never over a set, never in place of Workout saved, with a true number; and MettleUp stays in front while alerts are not allowed",
+ "lane": "full",
+ "family": "A question of the watch app that stands over the workout, or that counts as answered although the member gave no answer",
+ "findings": [
+  "openspec/changes/watch-questions-wait",
+  "openspec/changes/f353-watch-start-journey (R-941, F353, change 1)"
+ ],
+ "touches": [
+  "screen",
+  "watch",
+  "workout_flow",
+  "notifications"
+ ],
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "The Wear OS app only; there is no Apple Watch app yet, and its screen plan asks for no permission. The rule goes to its later step for heart rate and steps.",
+  "parity": "docs/ios/PARITY.yaml watch-app",
+  "real_iphone": []
+ },
+ "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+ "status": "active",
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "also_sessions": [],
+ "dark": false,
+ "case": "A member installs MettleUp on his watch and does not open it. He starts his first workout on the phone, the watch opens, and \"Rest alerts, 2 of 2\" covers his first set. After Finish another question takes the place of \"Workout saved\". With the change he sees his first set at once, then \"Workout saved\", and then question 1 of 3. While alerts are not allowed MettleUp holds its own screen in a workout, so the watch face does not come over it and the questions can show after Finish.",
+ "screens": [
+  "Watch: Heart rate question",
+  "Watch: Rest alerts question",
+  "Watch: Alarms & reminders question"
+ ],
+ "neighbour_screens": [
+  "Watch: next set",
+  "Watch: rest timer",
+  "Watch: Rest over",
+  "Watch: Workout saved",
+  "Watch: Steps question",
+  "Watch: New on your watch",
+  "Watch: MettleUp Plus",
+  "Watch: Phone not connected"
+ ],
+ "file_boundary": [
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchAsks.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchScreens.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/Bridging.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/SelfDim.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchState.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/RestText.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WorkoutStarted.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchAsksTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLayoutTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLinkTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchScreensRenderTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/SelfDimTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/BridgingTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLockTest.kt",
+  "apps/mobile/test/tracker/watchBridge.test.ts",
+  "scripts/ci/watch_feel.sh",
+  ".github/workflows/watch-feel.yml",
+  "openspec/changes/watch-questions-wait/",
+  "openspec/changes/f353-watch-start-journey/proposal.md",
+  "openspec/changes/f378-watch-rest-screen/specs/watch-rest-screen/spec.md",
+  "docs/system-map/features.json",
+  "docs/system-map/impact.json",
+  "PROGRESS.md",
+  "docs/changes/R-1171.json"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/watch-questions-wait/proposal.md (root cause; the three questions, the steps question and the empty answer in one change)"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/watch-questions-wait/design.md; no new design: the same three pages, only the moment and the number change; the held screen uses the dim pages of today"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/watch-questions-wait/review.md: goldfish-critic, 24 Dec 2026, 2 P1, 5 P2, 6 P3, 1 P4, all answered"
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": ""
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}
