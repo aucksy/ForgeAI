@@ -11,4 +11,7 @@
 - [x] 1.5 `docs/qa/test-faults.jsonl` or `D:/Brain/Dev-Framework/misses-log.md`: one line for the fault; one row in `D:/Brain/Dev-Framework/gap-register.md` that names push-check-stops. Proof: the lines.
   Both written.
 
+- [x] 1.6 `scripts/ci/behind_main.py`, `scripts/ci/test_behind_main.py` (main manager, ANSWERS 19:45): the push is refused too when the FOLDER that types it holds old push check files (scripts/ci, scripts/githooks), at HEAD or on disk, because the laptop hook runs the push check from that folder. An own edit of the check, a tag, a delete and a release branch go. Proof: class OldFolder, 9 tests: new commit + old folder refused; new commit + new folder goes; a branch that edits the check goes.
+  Red before the code: the old file has no folder check, so "new commit + old folder" gave 0 (f0b678979 on 23 Dec is the real case). Green after: 9 of 9.
+
 ## Open from build

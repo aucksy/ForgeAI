@@ -6,7 +6,9 @@ copy, its own CI file, its own phone flows. Rules were written; nothing refused 
 
   1. git pre-push (the shim D:/Brain/tools/githooks/mettleup/pre-push runs MAIN's copy of this file, so an old branch
      cannot skip it): a branch push whose test or check files are behind origin/main is refused, with the command
-     that brings main in. Release branches (land/release-*), tags and deletes are let through.
+     that brings main in. Release branches (land/release-*), tags and deletes are let through. The folder is judged
+     too (push-check-stops, 23 Dec 2026): after this file, the hook runs the push check from the FOLDER, so a new commit pushed
+     from an old folder (f0b678979 from wt-watch-plan) still ran the old check, crashed and reached main.
   2. qa_dispatch.py (try-out rounds, Preview proofs, every phone run): refuses a branch that is behind main in its
      test or check files, or behind the branch it was made from (lab/ from preview/ or land/, preview/ from land/).
   3. land.py (the landing robot): a land/ branch behind main in its test or check files is rebased onto main FIRST,
@@ -21,6 +23,7 @@ Self-test: test_behind_main.py.
 """
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -35,6 +38,8 @@ CHECK_DIRS = ("scripts/ci/", "scripts/githooks/", ".github/workflows/", ".github
 CHECK_NAME = re.compile(r"(^|/)(test_[^/]+\.py|[^/]+\.(test|spec)\.(ts|tsx|js|jsx|mjs|cjs)"
                         r"|(vitest|playwright|jest)\.config\.[a-z]+)$")
 SHOW = 8  # file names shown in a refusal
+# What the laptop hook runs from the folder itself.
+PUSH_CHECK_DIRS = ("scripts/ci/", "scripts/githooks/")
 
 
 def is_check_file(path: str) -> bool:
@@ -131,6 +136,43 @@ def refusal(ref: str, stale: list[str], gaps: list[tuple[str, int]]) -> str | No
     return "\n".join(lines)
 
 
+def old_on_disk(git) -> list[str]:
+    """Push check files whose copy on disk is gone, or is an older version of main's: an edit of your own is neither."""
+    top = git("rev-parse", "--show-toplevel")
+    old = []
+    for name in git("-C", top, "diff", "--no-renames", "--name-only", "HEAD", "--", *PUSH_CHECK_DIRS).splitlines():
+        if not name:
+            continue
+        if not os.path.isfile(os.path.join(top, name)):
+            old.append(name)
+            continue
+        blob = git("-C", top, "hash-object", "--", name)
+        rows = git("-C", top, "log", "--no-renames", "--no-abbrev", "--format=", "--raw", MAIN, "--", name).splitlines()
+        blobs = [r.split()[3] for r in rows if r.startswith(":")]  # newest first
+        if blob in blobs[1:] and blob != blobs[0]:
+            old.append(name)
+    return old
+
+
+def folder_refusal(git) -> str | None:
+    """The refusal text when the folder that types the push holds old push check files (at HEAD or on disk), or None."""
+    stale = {n for n in behind_files(git, "HEAD") if n.startswith(PUSH_CHECK_DIRS)}
+    disk = set(old_on_disk(git))
+    if not stale and not disk:
+        return None
+    names = sorted(stale | disk)
+    more = f" and {len(names) - SHOW} more" if len(names) > SHOW else ""
+    lines = [f"REFUSED (R-1099, behind): this folder ({git('rev-parse', '--show-toplevel')}) would run the OLD push check.",
+             f"  main has a newer version of {len(names)} push check file(s): {', '.join(names[:SHOW])}{more}.",
+             "  Bring them in, then try again (or push from a folder that is up to date):",
+             "    git fetch origin"]
+    if stale:
+        lines.append("    git merge origin/main        (or: git rebase origin/main)")
+    if disk:
+        lines.append(f"    git checkout HEAD -- {' '.join(sorted(disk)[:SHOW])}")
+    return "\n".join(lines)
+
+
 def pre_push(stdin_text: str, git=run_git, fetch: bool = True) -> tuple[int, str]:
     """(exit code, text) for git's pre-push lines '<local ref> <local sha> <remote ref> <remote sha>'."""
     if fetch:
@@ -140,6 +182,7 @@ def pre_push(stdin_text: str, git=run_git, fetch: bool = True) -> tuple[int, str
             print(f"behind_main: could not fetch main ({e}); using the last copy of main", file=sys.stderr)
     out = []
     worst = 0
+    judged = False
     for ln in stdin_text.splitlines():
         parts = ln.split()
         if len(parts) != 4:
@@ -150,7 +193,13 @@ def pre_push(stdin_text: str, git=run_git, fetch: bool = True) -> tuple[int, str
         branch = ref[len("refs/heads/"):]
         if is_release(branch):
             continue
+        judged = True
         text = refusal(branch, behind_files(git, sha), [])
+        if text:
+            worst = 1
+            out.append(text)
+    if judged and not worst:  # the refusal above already brings main in
+        text = folder_refusal(git)
         if text:
             worst = 1
             out.append(text)
