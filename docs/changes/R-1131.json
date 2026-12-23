@@ -21,6 +21,7 @@
   "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
   "dark": false,
   "file_boundary": [
+    "apps/mobile/qa/uat-rel-r910-sees-switches.yaml",
     "apps/dashboard/public/privacy.html",
     "docs/legal/privacy.body.html",
     "docs/legal/privacy-hi.body.html",
