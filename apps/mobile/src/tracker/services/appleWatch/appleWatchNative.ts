@@ -19,6 +19,9 @@ interface NativeLink {
   settle(json: string): void | Promise<void>;
   /** "Erase all data": empty inbox, a new install id, and the watch hears that no workout is open. */
   clearAll(): void | Promise<void>;
+  /** What Apple says now. `installed` counts only when `active` is true. */
+  watchInfo(): { active?: boolean; paired?: boolean; installed?: boolean; reachable?: boolean };
+  /** New sets, or another state of the watch app (installed, removed, another watch). */
   addListener(event: 'onWatchSets', cb: () => void): { remove: () => void };
 }
 
@@ -52,6 +55,17 @@ export function appleWatchLinkOn(): boolean {
   }
 }
 
+/** Apple clearly says that no watch app is installed for this iPhone. No answer yet, or an error = false. Never throws. */
+export function noAppleWatchApp(): boolean {
+  try {
+    const info = N()?.watchInfo();
+    return info?.active === true && info.installed === false;
+  } catch (e) {
+    console.warn('[ForgeErr] the state of the Apple Watch app is not known; the link goes on', e);
+    return false;
+  }
+}
+
 export function publishToAppleWatch(state: PhoneState): void {
   try {
     N()?.publish(JSON.stringify(state));
@@ -62,15 +76,10 @@ export function publishToAppleWatch(state: PhoneState): void {
 
 /**
  * The sets that wait for an answer, in the native order: watch by watch, each in the order they were logged. Never sorted
- * here: two watches each count their own `n`.
+ * here: two watches each count their own `n`. Throws when the inbox cannot be read: that is not an empty inbox.
  */
 export function waitingWatchSets(): WatchSet[] {
-  try {
-    return parseWaitingSets(N()?.waitingSets() ?? '[]');
-  } catch (e) {
-    console.warn('[ForgeErr] the waiting Apple Watch sets were not read; they stay in the inbox', e);
-    return [];
-  }
+  return parseWaitingSets(JSON.parse(N()?.waitingSets() ?? '[]') as unknown);
 }
 
 export async function settleWatchSet(answer: SetAnswer): Promise<void> {
@@ -81,7 +90,7 @@ export async function clearAppleWatch(): Promise<void> {
   await N()?.clearAll();
 }
 
-/** New sets from the watch are in the inbox. Returns "stop listening". */
+/** New sets are in the inbox, or the watch app was installed or removed. Returns "stop listening". */
 export function onAppleWatchSets(cb: () => void): () => void {
   try {
     const sub = N()?.addListener('onWatchSets', () => cb());

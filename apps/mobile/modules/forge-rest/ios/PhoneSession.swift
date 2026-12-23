@@ -23,8 +23,9 @@ final class PhoneSession: NSObject, WCSessionDelegate, LinkTransport, @unchecked
   static let shared = PhoneSession()
 
   /// This build carries the link. The key is written only by plugins/apple-watch when METTLEUP_WATCH is 1; without it
-  /// nothing in this module touches WatchConnectivity.
-  static let linkOn: Bool = Bundle.main.object(forInfoDictionaryKey: "MettleUpWatchLink") as? Bool == true
+  /// nothing in this module touches WatchConnectivity. Also off where Apple has no link with a watch (an iPad).
+  static let linkOn: Bool =
+    Bundle.main.object(forInfoDictionaryKey: "MettleUpWatchLink") as? Bool == true && WCSession.isSupported()
 
   private let lock = NSLock()
   private var engine: PhoneEngine?
@@ -37,7 +38,7 @@ final class PhoneSession: NSObject, WCSessionDelegate, LinkTransport, @unchecked
 
   /// At launch, and each time the app comes to the front: what was not readable before the first unlock is now.
   func start(device: String?) {
-    guard Self.linkOn, WCSession.isSupported() else { return }
+    guard Self.linkOn else { return }
     let isFirst = locked {
       if let device { self.device = device }
       defer { activated = true }
@@ -133,6 +134,7 @@ final class PhoneSession: NSObject, WCSessionDelegate, LinkTransport, @unchecked
     }
     readStoredMessage()
     try? readyEngine().connected()
+    tellApp()
   }
 
   // The member changes to another watch. Without these two Apple ends the app.
@@ -142,9 +144,11 @@ final class PhoneSession: NSObject, WCSessionDelegate, LinkTransport, @unchecked
     session.activate()
   }
 
-  /// The watch app was installed or removed, or another watch was paired.
+  /// The watch app was installed or removed, or another watch was paired. The app sends nothing while there is no watch
+  /// app, so it must hear this: it asks `info` again and sends the newest state.
   func sessionWatchStateDidChange(_ session: WCSession) {
     if session.activationState == .activated, session.isWatchAppInstalled { try? readyEngine().connected() }
+    tellApp()
   }
 
   func sessionReachabilityDidChange(_ session: WCSession) {
@@ -169,14 +173,19 @@ final class PhoneSession: NSObject, WCSessionDelegate, LinkTransport, @unchecked
 
   // MARK: - Inside
 
+  /// The app looks at the waiting sets and at the state of the watch app. Never called while `locked`.
+  private func tellApp() {
+    let onSets = locked { listener?.onSets }
+    onSets?()
+  }
+
   private func received(_ message: [String: Any], fresh: Bool) -> Bool {
     do {
       let engine = try readyEngine()
       let got = engine.receive(message, fresh: fresh)
       if !engine.waitingSets.isEmpty {
         AwakeTime.begin()
-        let onSets = locked { listener?.onSets }
-        onSets?()
+        tellApp()
       }
       return got
     } catch {

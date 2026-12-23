@@ -66,7 +66,10 @@ function jsonObject(text: string | null): Record<string, unknown> {
   }
 }
 
-/** The answer this id got before; null = never handled. Throws when the database cannot be read. */
+/**
+ * The answer this id got before; null = never handled. Its label is empty when only the id was kept (`writeHandled`).
+ * Throws when the database cannot be read.
+ */
 export async function findHandled(id: string): Promise<SetAnswer | null> {
   const row = await getDb().getFirstAsync<{ answer: string; label: string | null; detail: string | null }>(
     'SELECT answer, label, detail FROM watch_sets WHERE id = ?',
@@ -92,9 +95,20 @@ export interface HandledRow {
   handledAt: number;
 }
 
-/** Note that a set was handled. The first answer of an id stands. */
+/**
+ * Note that a set was handled. The first answer of an id stands. A set with no workout here, or one that cannot be read,
+ * may be the old member's after an erase, and nobody has to act on it: only its id, the answer and the time are kept.
+ */
 export async function writeHandled(h: HandledRow): Promise<void> {
   const { set, answer } = h;
+  if (answer.a === 'noWorkout' || answer.a === 'unreadable') {
+    await getDb().runAsync('INSERT INTO watch_sets (id, answer, handled_at) VALUES (?, ?, ?) ON CONFLICT(id) DO NOTHING', [
+      set.id,
+      answer.a,
+      h.handledAt,
+    ]);
+    return;
+  }
   const detail = { w: answer.w, r: answer.r, unit: answer.unit, ...(h.phone ? { phone: h.phone } : {}) };
   await getDb().runAsync(
     `INSERT INTO watch_sets
@@ -152,6 +166,11 @@ export async function noteWorkout(state: { workout: number; line: WorkoutLine; a
        "rows" = excluded."rows", n_ticked = excluded.n_ticked, n_all = excluded.n_all, updated_at = excluded.updated_at`,
     [workout, JSON.stringify(line.rows), line.nTicked, line.nAll, at],
   );
+}
+
+/** The rows are no longer kept up to date: no note is better than an old one. A set after Finish is then `kept`. */
+export async function dropNote(workout: number): Promise<void> {
+  await getDb().runAsync('DELETE FROM watch_workouts WHERE workout = ?', [workout]);
 }
 
 /** What the DATABASE says about a workout; the store may know more (appleWatchLink.ts). */

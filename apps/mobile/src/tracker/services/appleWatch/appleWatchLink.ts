@@ -9,7 +9,8 @@
  * answer only after the saved workout was read back from the database and its row equals the row on the screen; the same
  * job then writes the set's id. Until then the set stays in the native inbox and on the watch, and is tried again.
  *
- * Started once by WorkoutPresenceHost. Android, and an iPhone build without the link: nothing runs.
+ * Started once by WorkoutPresenceHost. Android, an iPad, and an iPhone build without the link: nothing runs. While Apple
+ * says that no watch app is installed, nothing is sent and no rows are noted; a set that waits is handled all the same.
  */
 import { AppState } from 'react-native';
 
@@ -31,13 +32,14 @@ import { watchAccent } from '../restCard';
 import { WATCH_AT_MAX_MS } from '../restDone';
 import { rowFill, tickFromWatch } from '../restDoneRun';
 import { ongoingText, workoutJustSaved } from '../workoutPresence';
-import { appleWatchLinkOn, onAppleWatchSets, publishToAppleWatch, settleWatchSet, waitingWatchSets } from './appleWatchNative';
+import { appleWatchLinkOn, noAppleWatchApp, onAppleWatchSets, publishToAppleWatch, settleWatchSet, waitingWatchSets } from './appleWatchNative';
 import type { LinkEnded, SetAnswer, WatchSet } from './linkTypes';
 import { phoneState } from './phoneState';
 import { watchSetOutcome, type LinkWorkoutState, type SetNumbers, type WatchSetStep } from './watchSetOutcome';
 import {
   deleteOld,
   DRAFT_KEY,
+  dropNote,
   findHandled,
   initWatchLinkSchema,
   lineOf,
@@ -117,17 +119,19 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
   let ended: LinkEnded | null = null;
   let lastLock: 'locked' | 'open' | null = null;
 
-  const publish = (): void => {
+  /** `always`: also when Apple says that there is no watch app. */
+  const sendState = (always: boolean): void => {
     const w = useActiveWorkout.getState();
     // Before the saved workout and the saved choices are read back, "no workout" and the defaults are not known to be true.
     if (stopped || !w.hydrated || !SAVED_STORES.every((s) => s.persist.hasHydrated())) return;
     try {
+      // A lock never lands in the middle of an open workout (R-721). Followed also while nothing is sent.
+      const move = watchLockMove(!memberAccessNow().all, lastLock, w.active || !w.hydrated);
+      if (move) lastLock = move === 'lock' ? 'locked' : 'open';
+      if (!always && noAppleWatchApp()) return;
       const units = displayUnits();
       const prefs = useRestAlertPrefs.getState();
       const r = useRestTimer.getState();
-      // A lock never lands in the middle of an open workout (R-721).
-      const move = watchLockMove(!memberAccessNow().all, lastLock, w.active || !w.hydrated);
-      if (move) lastLock = move === 'lock' ? 'locked' : 'open';
       publishToAppleWatch(
         phoneState({
           settings: {
@@ -153,13 +157,14 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
       console.warn('[ForgeErr] the workout was not handed to the Apple Watch', e);
     }
   };
+  const publish = (): void => sendState(false);
 
   // ---------------------------------------------------------------- the note of the rows, for a set after Finish
 
   let notedRows: readonly DraftExercise[] | null = null;
   let notedText = '';
-  /** The newest rows that still go into the database; one job takes the newest. */
-  let toNote: { workout: number; line: ReturnType<typeof lineOf> } | null = null;
+  /** The newest rows that still go into the database; one job takes the newest. `line` null: the note is deleted. */
+  let toNote: { workout: number; line: ReturnType<typeof lineOf> | null } | null = null;
 
   const forgetNoted = (): void => {
     notedRows = null;
@@ -175,8 +180,11 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
     const w = useActiveWorkout.getState();
     // While Finish is saving, a change is not in the finished workout; when Finish fails, the next change brings it here.
     if (!liveWorkout(w) || w.startedAt == null || w.committing || w.exercises === notedRows) return;
-    notedRows = w.exercises;
-    const line = lineOf(w.exercises);
+    // No watch app: one time per workout the old note goes, because an old "ticked" would be a false proof after Finish.
+    // `notedRows` stays empty, so the rows are noted as soon as there is a watch app.
+    const none = noAppleWatchApp();
+    notedRows = none ? null : w.exercises;
+    const line = none ? null : lineOf(w.exercises);
     const text = JSON.stringify([w.startedAt, line]);
     if (text === notedText) return;
     notedText = text;
@@ -189,10 +197,12 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
       toNote = null;
       if (!now) return;
       await prepare();
+      const { workout, line: rows } = now;
+      if (!rows) return dropNote(workout);
       // Only a workout the database holds: during an erase the store still has the old one for a while. A new workout's
       // first save comes just after this job; its next change is noted.
-      if ((await readWorkoutState(now.workout)).kind !== 'draft') return forgetNoted();
-      await noteWorkout({ ...now, at: Date.now() });
+      if ((await readWorkoutState(workout)).kind !== 'draft') return forgetNoted();
+      await noteWorkout({ workout, line: rows, at: Date.now() });
     }).catch((e: unknown) => {
       // The next change of the workout tries again.
       forgetNoted();
@@ -243,14 +253,19 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
     return saved.kind === 'draft' ? { kind: 'unknown' } : saved;
   };
 
+  /** Would the rule tick this waiting set as the workout is now? Never one that this run has ticked already. */
+  const wouldTick = (o: WatchSet): boolean =>
+    !ticked.has(o.id) && !stuck.has(o.id) && watchSetOutcome(o, { kind: 'open', workout: useActiveWorkout.getState() }, null, Date.now()).do === 'tick';
+
   /** The rest after a late set: a newer set or a newer rest is never touched. */
   const restAfter = (set: WatchSet, at: number, waiting: readonly WatchSet[]): 'leave' | 'stop' | undefined => {
     const r = useRestTimer.getState();
     const newerTick = useActiveWorkout.getState().exercises.some((e) => e.sets.some((s) => s.done && s.doneAt != null && s.doneAt > at));
     // Running, or over with its "over" count still on the screen.
     const newerRest = (r.endsAt != null || r.overFrom != null) && r.startedAt != null && r.startedAt > at;
-    // Several sets together: only the newest may start a rest.
-    const newerWaits = waiting.some((o) => o.id !== set.id && o.workout === set.workout && o.at > set.at && !stuck.has(o.id));
+    // Several sets together: only the newest that is still ticked may start a rest. One for this same row never is.
+    const sameRowAs = (o: WatchSet): boolean => o.exKey === set.exKey && o.setKey === set.setKey;
+    const newerWaits = waiting.some((o) => o.id !== set.id && o.workout === set.workout && o.at > set.at && !sameRowAs(o) && wouldTick(o));
     if (newerTick || newerRest || newerWaits) return 'leave';
     return Date.now() - at > WATCH_AT_MAX_MS ? 'stop' : undefined;
   };
@@ -293,10 +308,13 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
     return true;
   };
 
-  /** The answer is in the database: the watch gets the newest rows first, then the answer. */
-  const settle = async (answer: SetAnswer): Promise<Outcome> => {
-    publish();
-    await settleWatchSet(answer);
+  /**
+   * The answer is in the database: the watch gets the newest rows first, then the answer. Always: the set shows that there
+   * is a watch app. The label is the set's own, because the database may hold only the id (`writeHandled`).
+   */
+  const settle = async (set: WatchSet, answer: SetAnswer): Promise<Outcome> => {
+    sendState(true);
+    await settleWatchSet({ ...answer, label: answer.label || set.label });
     return 'answered';
   };
 
@@ -343,7 +361,7 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
     });
     if (r === 'wait') return 'wait';
     ticked.delete(set.id);
-    return settle(r);
+    return settle(set, r);
   };
 
   const handleOne = async (set: WatchSet, waiting: readonly WatchSet[]): Promise<Outcome> => {
@@ -362,7 +380,7 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
       }
       return { handled: null, saved };
     });
-    if (read.handled) return settle(read.handled);
+    if (read.handled) return settle(set, read.handled);
     // The app may have moved on during the read.
     if (!read.saved || !ready()) return 'wait';
     const state = stateOf(set.workout, read.saved);
@@ -381,7 +399,7 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
           await prepare();
           return store(set, step.answer, step.sessionId, step.phone);
         });
-        return settle(answer);
+        return settle(set, answer);
       }
     }
   };
@@ -389,7 +407,15 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
   const round = async (): Promise<void> => {
     unsaved = false;
     failed = false;
-    const waiting = waitingWatchSets();
+    let waiting: WatchSet[];
+    try {
+      waiting = waitingWatchSets();
+    } catch (e) {
+      // Not an empty inbox: a set may wait in it, so the clock looks again.
+      failed = true;
+      console.warn('[ForgeErr] the waiting Apple Watch sets were not read; they stay in the inbox and are tried again', e);
+      return;
+    }
     // A set that must wait keeps the later sets of its workout behind it: they are saved in the order they were logged.
     const held = new Set<number>();
     for (const set of waiting) {
@@ -450,6 +476,13 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
 
   // ---------------------------------------------------------------- when
 
+  /** Everything once: at start, at the front, with a new set, and when the watch app was installed or removed. */
+  const look = (): void => {
+    note();
+    publish();
+    handle();
+  };
+
   const offs: (() => void)[] = [
     useActiveWorkout.subscribe((s, prev) => {
       if (liveWorkout(s)) ended = null;
@@ -458,9 +491,7 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
       }
       // The same workout may come back after an erase or a restore: it is noted again then.
       if (!liveWorkout(s)) forgetNoted();
-      note();
-      publish();
-      handle();
+      look();
     }),
     useRestTimer.subscribe(publish),
     useTargets.subscribe(publish),
@@ -470,22 +501,18 @@ export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
     // After the app's own listener has passed the new unit on (lib/useUnits).
     useSettings.subscribe(() => void Promise.resolve().then(publish)),
     ...SAVED_STORES.map((s) => s.persist.onFinishHydration(() => void Promise.resolve().then(publish).then(handle))),
-    onAppleWatchSets(handle),
+    onAppleWatchSets(look),
     onWriteDone(onSaved),
   ];
   const appState = AppState.addEventListener('change', (s) => {
-    if (s !== 'active') return;
-    publish();
-    handle();
+    if (s === 'active') look();
   });
 
   void ownWrite(async () => {
     await prepare();
     await deleteOld(Date.now());
   }).catch((e: unknown) => console.warn('[ForgeErr] old Apple Watch notes were not cleared away; tried again at the next start', e));
-  note();
-  publish();
-  handle();
+  look();
 
   return () => {
     stopped = true;
