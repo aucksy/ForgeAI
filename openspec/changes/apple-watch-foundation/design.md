@@ -177,6 +177,14 @@ hand only when its file is on the main branch [SRC 12]. Not a `lab/` branch: a p
 | P6 | How large may one message be, by each road? (16 KB and 64 KB tried) | The Apple pages read give no number: [NOT KNOWN] | 64 KB fits by both roads: 40 rows and 100 sets per message | Only 16 KB fits by one road: 20 rows and 30 sets per message on both |
 | P7 | Can the package be installed only inside our watch workflow, with a normal build free of it? | The package has its own iPhone part, `ExtensionStorage` [SRC 7], which Expo links into every build when the package is listed | Task 3.2 A: `apple-watch.yml` installs it; `package.json` stays untouched | Task 3.2 B: our own plugin, no package at all. `package.json` stays untouched here too |
 
+**Answers, round 1 (run 51351120994, 23 Dec 2026, about 55 minutes on 1 Mac):**
+- P1 = **yes**: prebuild makes the watch target, pod install passes, the iPhone app with the watch target builds for the simulator (the build step alone: 26 minutes).
+- P2 = **yes**: one app in `Watch/`, id `com.mettleup.app.watchkitapp`, companion `com.mettleup.app`, version 0.86.0 (1) in both, `WKApplication` true.
+- P7 = **yes**: `Podfile.lock` is the same with and without the package, no `ExtensionStorage`; with the switch off `watchos` stands 0 times in the project. So task 3.2 is built as **A**.
+- P3, P4 and P6 = **no answer yet**. The step ran out of its 20 minutes: the cloud Mac needed 7 minutes only to start the two devices, and it was still installing the apps. This is a fault of the probe, not a "no".
+  Round 2 has 45 minutes for that step and writes the time of each part. Learned for tasks 5.2 and 5.4: a paired test needs more than 20 minutes on this Mac, so its limit must be 45 or more.
+- P5 (signing) is task 1.4: it waits for his yes to a new App ID (READY-FOR-MY-YES.md).
+
 P5 stops before any upload (`destination` = `export`). It can create a lasting App ID in the owner's Apple account, so it needs the
 main manager's OK first. The id is the final one, so nothing is wasted.
 
