@@ -619,6 +619,20 @@ export interface CopyStatus {
   tooLong: TooLong | null;
 }
 
+/**
+ * R-1132: does this phone hold something that is surely or possibly not in the account and is not in the queue either?
+ * A bring-back that is still to come, or a change no scan has seen yet (the copy failed, waits for "Start fresh", or was
+ * already past its scan). For "Start over"; reads only.
+ */
+export async function hasUnqueuedChanges(): Promise<boolean> {
+  await initCloudCopySchema();
+  if (!(await getStoredAccount()) || (await isDemoData())) return false;
+  if ((await getMeta(MERGE_PENDING_KEY)) === '1') return true;
+  const db = getDb();
+  const p = planScan(await readLocalItems(db), await readState(db), Date.now());
+  return p.ops.length > 0 || p.needsMerge;
+}
+
 export async function copyStatus(): Promise<CopyStatus> {
   await initCloudCopySchema();
   const last = Number((await getMeta(LAST_COPY_KEY)) ?? '');

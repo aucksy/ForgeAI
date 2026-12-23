@@ -7,7 +7,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CopyApi } from '@/cloud/copySync';
-import { copyStatusLine } from '@/cloud/accountWords';
+import { ACCOUNT_WORDS, copyStatusLine } from '@/cloud/accountWords';
 import { classifyCopyError, type QueueOp, type SendFailure, type ServerItem } from '@/cloud/copyPlan';
 import type { ItemKind, ProfileRow } from '@/cloud/pack';
 import type { OnboardingInput } from '@/onboarding/form';
@@ -660,6 +660,34 @@ describe('the one bring-back after an app update loses nothing and returns nothi
     server.fail = why;
     server.getFail = why;
   };
+  const startOver = async (): Promise<boolean> => (await (await import('@/components/settings/sendFirst')).sendFirst()).unsent;
+
+  for (const why of ['offline', 'signed-out', 'not-ready'] as const) {
+    it(`DATA LOSS: it fails (${why}): a new workout counts as waiting, and "Start over" warns before it erases`, async () => {
+      const { server, sync } = await copiedPhone(1);
+      updated();
+      const fresh = await workout(T + 5 * DAY, [[BENCH, 90, 5]]);
+      fail(server, why);
+      const puts = server.puts;
+      expect(await startOver()).toBe(true);
+      const s = await sync.copyStatus();
+      expect(s.waiting).toBe(1);
+      expect(s.needsSignIn).toBe(why === 'signed-out');
+      expect(copyStatusLine(s, () => 'now')).toBe(
+        why === 'signed-out'
+          ? ACCOUNT_WORDS.needsSignIn
+          : '1 change is not saved to your account yet. It is safe on this phone, and MettleUp tries again by itself. Last saved: now.',
+      );
+      expect(server.puts).toBe(puts); // nothing goes up before the saved copy is in
+
+      fail(server, null);
+      expect(await startOver()).toBe(false);
+      expect(server.live('w').map((r) => r.id)).toContain(fresh);
+      const after = await sync.copyStatus();
+      expect(after.needsSignIn).toBe(false);
+      expect(copyStatusLine(after, () => 'now')).toBe(ACCOUNT_WORDS.allCopied('now'));
+    });
+  }
 
   it('it fails and nothing changed on this phone: nothing is named as waiting; the sign-in line goes when the read works', async () => {
     const { server, sync } = await copiedPhone(1);
@@ -670,6 +698,55 @@ describe('the one bring-back after an app update loses nothing and returns nothi
     fail(server, null);
     await sync.copyNow('signed in', { force: true });
     expect(await sync.copyStatus()).toMatchObject({ waiting: 0, needsSignIn: false });
+  });
+
+  it('a full bring-back is still to come: "Start over" warns', async () => {
+    const { server } = await copiedPhone(1);
+    db.raw.run("INSERT INTO meta(key, value) VALUES('cloud_copy_merge_pending', '1') ON CONFLICT(key) DO UPDATE SET value = '1'");
+    fail(server, 'offline');
+    expect(await startOver()).toBe(true);
+    fail(server, null);
+    expect(await startOver()).toBe(false);
+  });
+
+  it('the bring-back takes longer than "Start over" waits: it warns', async () => {
+    const { server, sync } = await copiedPhone(1);
+    updated();
+    const get = server.api.get;
+    let release = (): void => undefined;
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
+    server.api.get = async (...args) => {
+      await gate;
+      return get(...args);
+    };
+    const { SEND_FIRST_MS } = await import('@/components/settings/sendFirst');
+    // The 15 seconds pass in a moment; every other wait stays as it is.
+    const real = globalThis.setTimeout;
+    const spy = vi.spyOn(globalThis, 'setTimeout').mockImplementation(((f: () => void, ms?: number) => real(f, ms === SEND_FIRST_MS ? 50 : ms)) as typeof setTimeout);
+    try {
+      expect(await startOver()).toBe(true); // in doubt, the member is told
+    } finally {
+      spy.mockRestore();
+      release();
+    }
+    await sync.copyNow('the running copy ends');
+    expect(await startOver()).toBe(false);
+  });
+
+  it('"Start fresh" still waits for the server: "Start over" warns about the new workout', async () => {
+    await phone();
+    const server = new FakeServer();
+    server.api.startFresh = async () => ({ ok: false, failure: 'offline' });
+    const sync = await signIn(server);
+    await (await import('@/cloud/restoreAsk')).recordRestoreAnswer(ACCOUNT.userId, { choice: 'fresh', at: Date.now() });
+    await workout(T, [[BENCH, 80, 5]]);
+    expect(await startOver()).toBe(true);
+    server.api.startFresh = async () => ({ ok: true, data: { trashed: 0 } });
+    expect(await startOver()).toBe(false);
+    expect((await sync.copyStatus()).waiting).toBe(0);
+    expect(server.live('w')).toHaveLength(1);
   });
 
   it('deleted offline, the delete still waits: the workout and the weight stay deleted', async () => {
