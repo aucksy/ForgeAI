@@ -85,10 +85,10 @@ const letOldGo = (startedAt: number): void => {
 ## Impact map
 | Touched part | Also used by | Still-works scenario | Test or flow that proves it |
 |---|---|---|---|
-| LogMath.RPE, EffortScreen | Skip, the 4 seconds, warm-ups, the switch | still works: the effort question | SetSenderTest, WatchLogTest and WatchLayoutTest `effortGridSitsUnderTheTitleAndSkipStaysOnTheGlass` (run again); pictures L06, L43, L44 |
+| LogMath.RPE, EffortScreen | Skip, the 4 seconds, warm-ups, the switch | still works: the effort question (Skip; the 4 seconds; warm-ups get no question; the switch) | SetSenderTest, WatchLogTest and WatchLayoutTest `effortGridSitsUnderTheTitleAndSkipStaysOnTheGlass` (run again); pictures L06, L43, L44 |
 | WatchState.onRest, restOver, clearOver | "+15", "-15", the end of a rest, a rest from an old phone app | still works: the rest buttons | WatchLinkTest R1 to R8, `oldPhoneRestWorks`; RestTapTest (run again) |
-| SetSender.send, MainActivity.onStart, WatchSync.refresh | The first look at the phone's items; the screen closes, the arm goes down, the repair of a black screen | still works: the screen closes or is built again during the question | SetSenderTest D8, D11, D12; WatchLinkTest `aNewWatchAppReadsTheStoredItems`; `watchContract.test.ts` (f); checks K-done-home and K-done-rebuild |
-| startRestDone | The late set (K1 to K10), Done from the watch's rest card | still works: a waiting set of the open workout | restDone.test.ts, the cases K1 to K10 (run again) |
+| SetSender.send, MainActivity.onStart, WatchSync.refresh | The first look at the phone's items; the screen closes, the arm goes down, the repair of a black screen | still works: the screen closes or is built again during the question (the first look at the phone's items; the arm goes down; the repair of a black screen) | SetSenderTest D8, D11, D12; WatchLinkTest `aNewWatchAppReadsTheStoredItems`; `watchContract.test.ts` (f); checks K-done-home and K-done-rebuild |
+| startRestDone | The late set (K1 to K10), Done from the watch's rest card | still works: a waiting set of the open workout (the late set; Done from the watch's rest card) | restDone.test.ts, the cases K1 to K10 (run again) |
 | service_fg | Checks A-service and K-restore | none: they print the same words for "fg" and "bg" | none: read in the same run |
 
 ## Test cases
