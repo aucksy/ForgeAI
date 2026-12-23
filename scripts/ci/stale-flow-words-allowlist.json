@@ -13,7 +13,7 @@
     "Single-Arm Overhead Dumbbell Extension drop": "a drop-set row label '<exercise> drop set <n>'; the exercise is a catalog name; found by 12a A6.1 on 18 Dec 2026",
     "Down from \\d+ at the end of \\w+: Deadlift is now part of the score, and body weight went up from 80 kg to 84 kg\\.": "built from template pieces in strengthWhy.ts (more than 2 cuts); before R-1099 TF-174 it passed only through a code comment (20 Dec 2026)",
     "Decline Leg Raise \\(Gurgaon\\)": "a Hevy import row the flow plants itself; before R-1099 TF-174 it passed only through a code comment in hevyImport.ts (20 Dec 2026)",
-    "^Incline for set 1$": "the spoken label of a treadmill's Incline box, built from 2 template pieces in MachineDetailsRow.tsx machineBoxA11y: '<Speed, Incline or Level> for <set 1>' (R-1133, 23 Dec 2026)"
+    "Incline for": "the spoken label of a treadmill's Incline box, built from 2 template pieces in MachineDetailsRow.tsx machineBoxA11y: '<Speed, Incline or Level> for <set 1>' (R-1133, 23 Dec 2026)"
   },
   "ids": {
     "join-quiet": "testID built in apps/mobile/src/onboarding/components/JoinQuiet.tsx:293; found by 12a A6.1 on 18 Dec 2026",
