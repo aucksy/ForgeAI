@@ -35,7 +35,7 @@
   :root { --bg:#07080C; --surface:#12141B; --ink:#F4F5F8; --ink2:#B9BFCC; --muted:#8B92A3; --accent:#F0570F; --on-accent:#1F0D05; --line:#262A35; }
   * { box-sizing:border-box; }
   html,body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  main { max-width:440px; margin:0 auto; padding:28px 16px 40px; }
+  main { max-width:440px; margin:0 auto; padding:20px 16px 40px; }
   .mark { width:88px; height:88px; border-radius:20px; background:var(--surface); display:flex; align-items:center; justify-content:center; margin:0 auto 14px; }
   .mark img { width:56px; height:56px; }
   h1 { font-size:26px; line-height:1.2; text-align:center; margin:0 0 6px; text-wrap:balance; }
@@ -45,8 +45,8 @@
   .note { color:var(--muted); font-size:14px; line-height:1.45; margin:0; }
   .note + .note { margin-top:10px; }
   .stores { display:grid; gap:10px; margin-top:16px; }
-  .store { display:flex; align-items:center; gap:12px; min-height:60px; border-radius:14px; border:1px solid var(--line); background:#000; color:#fff; text-decoration:none; padding:10px 16px; }
-  .store svg { width:26px; height:26px; flex:0 0 auto; }
+  .store { display:flex; align-items:center; min-height:60px; border-radius:14px; border:1px solid var(--line); background:#000; color:#fff; text-decoration:none; padding:10px 16px; }
+  .store svg { width:26px; height:26px; flex:0 0 auto; margin-right:12px; } /* no flex gap: an old Chrome (under 84) has none */
   .store span { display:flex; flex-direction:column; line-height:1.15; }
   .store small { font-size:12px; opacity:.8; }
   .store b { font-size:18px; }
@@ -55,7 +55,7 @@
   .qr { width:220px; height:220px; margin:12px auto 4px; background:#fff; border-radius:12px; padding:8px; }
   .qr svg { width:100%; height:100%; display:block; }
   .addr { text-align:center; font-family:ui-monospace,Menlo,monospace; font-size:15px; color:var(--ink); margin:8px 0 0; word-break:break-all; }
-  .bar { display:flex; justify-content:flex-end; margin-bottom:12px; }
+  .bar { display:flex; justify-content:flex-end; margin-bottom:20px; }
   .pill { min-height:36px; padding:0 14px; border-radius:18px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
   .pill:focus-visible, .store:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
   .store.busy { opacity:.6; }
@@ -112,6 +112,7 @@
   </div>
   <!-- F480: an Android phone on which the button opened nothing. -->
   <p class="lead hide" id="by-hand" data-t="byHand"></p>
+  <p class="lead hide" id="old-phone" data-t="oldPhone"></p>
 </main>
 <script>
 (function () {
@@ -126,7 +127,8 @@
       langBtn: 'Hinglish', langAria: 'Show in Hinglish',
       plainTitle: 'Get the MettleUp app',
       plainLead: 'The free MettleUp app tracks your workouts and connects you with your gym.',
-      byHand: 'Google Play did not open? Open the Play Store app on your phone, search for "MettleUp" and install it.',
+      byHand: 'Google Play did not open? Open the Google Play app on your phone, search for "MettleUp", and install it. Then ask the gym\'s front desk for the gym code, so you can join your gym in the app.',
+      oldPhone: 'If Google Play says the MettleUp app does not work on your phone, ask the gym\'s front desk to add you as a member.',
       iosTitle: 'iPhone app coming soon',
       iosLead: 'When the iPhone app is out, this link will open it in the App Store.',
       nowTitle: 'What you can do now',
@@ -141,7 +143,8 @@
       langBtn: 'English', langAria: 'Show in English',
       plainTitle: 'MettleUp app download karein',
       plainLead: 'MettleUp ek free app hai jo aapke workouts track karta hai aur aapko aapke gym se jodta hai.',
-      byHand: 'Google Play nahi khula? Apne phone mein Play Store app kholein, "MettleUp" search karein aur install karein.',
+      byHand: 'Google Play nahi khula? Apne phone mein Google Play app kholein, "MettleUp" search karein aur use install karein. Phir gym ke front desk se gym code maangein aur app mein apna gym join karein.',
+      oldPhone: 'Agar Google Play kahe ki MettleUp app aapke phone par nahi chalega, to gym ke front desk se kahein ki woh aapko member bana dein.',
       iosTitle: 'iPhone app jald aa raha hai',
       iosLead: 'Jab iPhone app aa jayega, tab yahi link use App Store mein kholega.',
       nowTitle: 'Abhi aap kya kar sakte hain',
@@ -254,7 +257,7 @@
     // side is across there. (On Android the shape can be wrong: Chrome 113 gives the wide page first and its height later.)
     var turned = kind === 'ios' && wide > window.innerHeight;
     var across = kind === 'ios' ? (turned ? Math.max : Math.min)(screen.width, screen.height) : screen.width;
-    var by = kind === 'computer' ? 1 : wide / across;
+    var by = kind === 'computer' || !(across > 0) ? 1 : wide / across; // a browser can hide the size (0)
     main.style.zoom = by > 1.4 ? by : '';
     main.style.minHeight = by > 1.4 ? Math.floor(window.innerHeight / by) + 'px' : '';
   }
@@ -266,6 +269,8 @@
     window.addEventListener('resize', fit);
     window.addEventListener('load', fit);
     window.addEventListener('pageshow', fit);
+    // A turned phone can give its new width a moment after the page's: look once more.
+    window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
     if (window.ResizeObserver) new window.ResizeObserver(fit).observe(document.documentElement);
   }
   /* /PHONE */
@@ -323,6 +328,7 @@
       busy(false);
       if (!inApp) { failed = true; $('play').href = PLAY; }
       show('by-hand', true);
+      show('old-phone', true);
     };
     var cameBack = function () { if (tap.on && tap.left && document.visibilityState === 'visible') busy(false); };
     document.addEventListener('visibilitychange', cameBack);
