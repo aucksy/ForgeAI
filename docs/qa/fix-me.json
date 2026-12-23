@@ -1156,6 +1156,28 @@
    "sha": "b674c262646ade3e6e60b9c2f84005041a956ead",
    "green_after": true,
    "why": "FLAKY ios-r950-not-on-list (group join)"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r728-a-progress.yaml",
+   "part": "u728",
+   "date": "2026-12-23",
+   "run": 51265561086,
+   "red_run": 51265561086,
+   "sha": "b674c262646ade3e6e60b9c2f84005041a956ead",
+   "green_after": true,
+   "why": "uat-rel-r728-a-progress: UNKNOWN: wanted text '${FIND}': not on the saved screen, nor after scrolling; the screen shows 'Charts', 'Last 7 days', '2 workouts', '7 days', '30 days'"
+  },
+  {
+   "kind": "android",
+   "flow": "uat-rel-r795-coach-delete-card.yaml",
+   "part": null,
+   "date": "2026-12-23",
+   "run": 51265561086,
+   "red_run": 51265561086,
+   "sha": "b674c262646ade3e6e60b9c2f84005041a956ead",
+   "green_after": true,
+   "why": "[qa] PART UATR795 FAILED (uat-rel-r795-coach-delete-card.yaml: part-uatr795.log, uatr795-failed.png, uatr795-hierarchy.json)"
   }
  ],
  "nights": [
