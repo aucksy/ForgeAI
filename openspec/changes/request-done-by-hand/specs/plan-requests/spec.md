@@ -156,6 +156,10 @@ The panel SHALL ask before it adds days when the plan got extra days by hand aft
 - **WHEN** ₹4,500 was paid online for the request and the desk sells the plan by hand with nothing collected
 - **THEN** the online payment becomes the receipt of that plan, one time; when the desk also took cash, it is listed under "Paid online, receipt not made"
 
+#### Scenario: the plan of Approve was cancelled, then sold by hand
+- **WHEN** money was paid online for the request, the desk cancelled the plan that Approve sold and sold another one that the request now names
+- **THEN** the money goes to the plan that is on, never to the cancelled one
+
 #### Scenario: all or nothing is paid
 - **WHEN** the plan is fully paid, or nothing is paid
 - **THEN** the line is "This plan is fully paid, so there is nothing to collect." or "Collect the fee at the desk.", as today

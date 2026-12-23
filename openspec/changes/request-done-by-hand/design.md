@@ -82,7 +82,7 @@ Staff (`useCan()('freeze')` is false), a pending pause:
 
 ### D7 The money of a request that a hand sale closed
 
-- `pay/PaidOnline.tsx` `renewAsFee`: first the plan with `requestId` = the request (as today), else the plan with the `membershipId` of the approved request row, when it is the same member's plan. The sweep (`pay/paidOnlineJob.tsx`) gets the rows of `needs.planRows` as a new value `approved: readonly { id; membershipId }[]`. So real money that was paid online for the request becomes the receipt of the hand-sold plan, or is listed as "more than due" when the desk took cash too.
+- `pay/PaidOnline.tsx` `renewAsFee`: first the plan with `requestId` = the request that is not cancelled (code review, 23 Dec 2026: a cancelled one took the money), else the plan with the `membershipId` of the approved request row, when it is the same member's plan. The sweep (`pay/paidOnlineJob.tsx`) gets the rows of `needs.planRows` as a new value `approved: readonly { id; membershipId }[]`. So real money that was paid online for the request becomes the receipt of the hand-sold plan, or is listed as "more than due" when the desk took cash too.
 - `SoldPlan` gets `totalP` (price + joining fee). In `renewDoneNote`, last part (no online money): `unpaidP === 0` as today; `0 < unpaidP < totalP` gives "{money} is still due: collect it at the desk."; else null, as today.
 
 ### D8 "Joined online" after a hand sale

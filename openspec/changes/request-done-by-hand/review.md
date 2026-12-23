@@ -31,6 +31,7 @@ Reviewer: goldfish-critic (fresh, read only), 23 Dec 2026. It ran nothing. 15 fi
 | 2 must | The clean-up dated old answers to the day of the sale, so the desk's list hid them and money for a sold plan read "Give the money back" | Fixed. decided_at = now() for each; still no note and no line for the member (D3) | HASH2 |
 | 3 | Two desks that approve one pause at the same time added the days twice | Fixed. The store looks for the request's mark inside the save (D5) | HASH3 |
 | 4 | After a refused "Yes, close the request" the words said that the request must not be approved | Fixed. New words, and the normal buttons come back (D4) | HASH4 |
+| 5 | Online money went to a plan that was cancelled | Fixed. The first lookup skips cancelled plans (D7) | HASH5 |
 
 ### Who uses which rule (finding 1)
 

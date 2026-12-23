@@ -474,7 +474,14 @@ describe('the money of a request that a hand sale closed (D7)', () => {
     expect(renewAsFee(paid, [hand], [{ id: RID, membershipId: null }])).toBeNull();
     expect(renewAsFee(paid, [hand], [{ id: 'another', membershipId: 'hand' }])).toBeNull();
     // The plan that Approve itself sold comes first, as today.
-    expect(renewAsFee(paid, [hand, { ...hand, id: 'own', requestId: RID }], approved)?.ref).toBe('own');
+    const own = { ...hand, id: 'own', requestId: RID };
+    expect(renewAsFee(paid, [hand, own], approved)?.ref).toBe('own');
+    // It was cancelled, and the desk sold again by hand: the money goes to the plan that is on.
+    const off = { ...own, cancelled: true };
+    expect(renewAsFee(paid, [off, hand], approved)?.ref).toBe('hand');
+    // Cancelled and nothing sold after it: still found by the request row, so the money is listed and never lost.
+    expect(renewAsFee(paid, [off], [{ id: RID, membershipId: 'own' }])?.ref).toBe('own');
+    expect(renewAsFee(paid, [off])).toBeNull();
   });
 
   it('the clean-up closed an old request with money waiting: the row is in the list, so nobody is told to give it back', () => {

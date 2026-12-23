@@ -56,17 +56,18 @@ export interface ApprovedRequest {
  * membership, found by the sale's requestId = the plan request's id), or null while there is no such plan (not approved
  * yet, taken back, declined). Every other request as it is.
  * R-1182: a plan that the desk sold by hand has another id; the server closed the request with it. `approved` = the
- * request rows this panel knows, with the plan each one was approved with. PURE.
+ * request rows this panel knows, with the plan each one was approved with. A plan that Approve sold and the desk then
+ * cancelled is skipped: the row names the plan that was sold after it, or else still the cancelled one (listed). PURE.
  */
 export function renewAsFee(
   r: PayRequest,
-  memberships: readonly { id: string; memberId: string; requestId?: string | null }[],
+  memberships: readonly { id: string; memberId: string; requestId?: string | null; cancelled?: boolean }[],
   approved: readonly ApprovedRequest[] = [],
 ): PayRequest | null {
   if (r.kind !== 'renew') return r;
   const byHand = approved.find((x) => x.id === r.ref)?.membershipId;
   const sold =
-    memberships.find((m) => m.requestId === r.ref && m.memberId === r.memberId) ??
+    memberships.find((m) => m.requestId === r.ref && m.memberId === r.memberId && !m.cancelled) ??
     (byHand ? memberships.find((m) => m.id === byHand && m.memberId === r.memberId) : undefined);
   return sold && r.memberId ? { ...r, ref: sold.id } : null;
 }
