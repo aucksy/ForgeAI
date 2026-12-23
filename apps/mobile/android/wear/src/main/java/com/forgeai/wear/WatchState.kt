@@ -190,7 +190,8 @@ object WatchState {
 
   /**
    * After a reboot, an app update or a force-stop the rest's alarm and countdown are gone: a rest
-   * still in the future gets them back; one already over is dropped (no late buzz).
+   * still in the future gets them back; one that ended up to [RestText.LATE_MS] ago buzzes once now (R-1162); an
+   * older one is dropped (no late buzz).
    */
   @Synchronized
   fun recover(ctx: Context) {
@@ -207,7 +208,16 @@ object WatchState {
       return
     }
     val r = read(ctx).rest ?: return
-    if (r.endsAt > now) RestAlerts.restStarted(ctx, r) // alarm + countdown set again (idempotent)
+    if (r.endsAt > now) {
+      RestAlerts.restStarted(ctx, r) // alarm + countdown set again (idempotent)
+      return
+    }
+    // R-1162: it ended a moment ago and nobody told him: one buzz now. The rest goes first, so a late alarm for it
+    // ([onAlarm]) or a second start finds none.
+    saveRest(ctx, null)
+    Log.i(TAG, "rest ended ${now - r.endsAt} ms before the restart: one buzz")
+    restOver(ctx, r)
+    publish(ctx)
   }
 
   /** The saved rest, if one runs (or has not been alerted yet). */
@@ -220,8 +230,9 @@ object WatchState {
   /**
    * R-207: which set the "Rest is over" screen waits for: the row a tick on the phone logs next,
    * else (an older phone app) its "Set 3 of 5". The phone naming another row means it was logged.
+   * R-1161: the row's own key, not the whole row: that holds the weight and reps too, and a changed number is no other set.
    */
-  private fun setKey(done: String, set: String): String = done.ifEmpty { set }
+  private fun setKey(done: String, set: String): String = LogMath.setKeyOf(done).ifEmpty { done.ifEmpty { set } }
 
   /** The rest ran out and the watch buzzed: "Rest is over" until the phone logs the set or starts a rest. */
   private fun restOver(ctx: Context, r: Rest) {
@@ -233,8 +244,13 @@ object WatchState {
     RestAlerts.restOver(ctx, r, workoutDone(ctx))
   }
 
+  /** "Rest over" is done with. R-1161: its card and its screen always go together. */
   private fun clearOver(ctx: Context) {
-    prefs(ctx).edit().remove("overAt").remove("overKey").commit()
+    val p = prefs(ctx)
+    val wasUp = p.getLong("overAt", 0L) > 0L
+    p.edit().remove("overAt").remove("overKey").commit()
+    RestAlerts.overTapped(ctx)
+    if (wasUp) Log.i(TAG, "rest over card removed")
   }
 
   private fun saveRest(ctx: Context, r: Rest?) {
