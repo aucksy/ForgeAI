@@ -18,7 +18,7 @@ import { formatDayShort, isValidDateISO, type DateISO } from './dates';
 import { firstName } from './decline';
 import { emptyMemberForm, splitE164, type MemberFormDraft } from './members';
 import { formatINR } from './money';
-import { receiptMessage, type GymWords } from './whatsapp';
+import { receiptLinkMessage, receiptMessage, type GymWords, type ReceiptLink } from './whatsapp';
 
 /**
  * Step 3's boxes as the form opens: empty when added by hand, or filled with what the person already gave (a request
@@ -121,6 +121,8 @@ export interface JourneyDone {
   paymentId: string | null;
   /** Step 6: the message the member gets on WhatsApp if the desk taps Send (the receipt). Null: nothing to send. */
   message: string | null;
+  /** F484: the short message with the private link, once the gym server gave one. Null when `message` is null. */
+  linkMessage: ((link: ReceiptLink) => string) | null;
 }
 
 /**
@@ -141,17 +143,19 @@ export function saleNow(sold: JourneyResult['sold'], memberships: readonly Membe
 export function journeyDone(result: Pick<JourneyResult, 'member' | 'sold'>, gym: GymWords, stillDueP?: number, memberPayments?: readonly Payment[]): JourneyDone {
   const name = result.member.fullName;
   const sold = result.sold;
-  if (!sold) return { lines: [{ key: 'noPlan', values: { name } }], paymentId: null, message: null };
+  if (!sold) return { lines: [{ key: 'noPlan', values: { name } }], paymentId: null, message: null, linkMessage: null };
   // What they still owe: the member page passes its own total (a linked member may owe for an older plan too).
   const dueP = stillDueP ?? Math.max(0, sold.membership.priceP + sold.membership.joiningFeeP - (sold.payment?.amountP ?? 0));
   const lines: JourneyDone['lines'] = [{ key: 'member', values: { name } }];
   const p = sold.payment;
   if (p) lines.push({ key: 'receipt', values: { no: p.receiptNo, amount: formatINR(p.amountP) } });
   if (dueP > 0) lines.push({ key: 'due', values: { amount: formatINR(dueP) } });
+  const extra = { membership: sold.membership, memberPayments: memberPayments ?? (p ? [p] : []) };
   return {
     lines,
     paymentId: p?.id ?? null,
-    message: p ? receiptMessage(p, name, gym, dueP, { membership: sold.membership, memberPayments: memberPayments ?? [p] }) : null,
+    message: p ? receiptMessage(p, name, gym, dueP, extra) : null,
+    linkMessage: p ? (link) => receiptLinkMessage(p, name, gym, dueP, extra, link) : null,
   };
 }
 

@@ -27,7 +27,7 @@ import { methodLabel } from './payments';
 import { isPtMembership } from './pt';
 import { ASK_THE_DESK, discountWords, extensionWords, overpaidWords, payByLineOf, termAsSold } from './receiptDoc';
 import { longerPlanOffer, renewAmountP } from './renewOffer';
-import { payLines } from './upiPay';
+import { payLines, validUpiId } from './upiPay';
 import type { Membership, MemberView, Payment, Plan } from '../types';
 
 export type MessageKind = 'fees' | 'ending' | 'ended' | 'birthday' | 'welcome' | 'away' | 'anniversary';
@@ -298,6 +298,57 @@ export function receiptMessage(
   ].join('\n');
 }
 
+/** The private link to a receipt, as the gym server gave it, and the last day it opens (F484). */
+export interface ReceiptLink {
+  url: string;
+  endsOn: DateISO;
+}
+
+/**
+ * F484 (design D10): the short WhatsApp receipt with one private link. The whole receipt and the UPI payment for this plan
+ * are on the page behind the link; dues of other plans are only said here. With no link, `receiptMessage` above is sent as
+ * before. `stillDueP`: what the member owes on every plan. member-words. PURE.
+ */
+export function receiptLinkMessage(
+  p: Pick<Payment, 'amountP' | 'paidOn' | 'method' | 'receiptNo'>,
+  memberName: string,
+  gym: GymWords,
+  stillDueP: number,
+  extra: { membership: Membership | null; memberPayments: readonly Payment[] },
+  link: ReceiptLink,
+): string {
+  const m = extra.membership;
+  const upiId = validUpiId(gym.upiId);
+  const planDueP = m && !m.cancelled ? unpaidForMembership(m, extra.memberPayments) : 0;
+  const otherP = stillDueP - planDueP;
+  return [
+    `${hello(memberName)} we received your ${formatINR(p.amountP)} on ${formatDay(p.paidOn)} (${methodLabel(p.method)}). Receipt no. ${p.receiptNo}.`,
+    ...(m ? [linkPlanLine(m)] : []),
+    ...(planDueP > 0 ? [`${formatINR(planDueP)} is still due on this plan.${upiId ? ' You can pay it by UPI when you open the receipt.' : ''}`] : []),
+    ...(otherP > 0
+      ? [`${m ? `Other dues: ${formatINR(otherP)}.` : `${formatINR(otherP)} is still due.`} You can pay this at the front desk${upiId ? `, or by UPI to ${upiId}` : ''}.`]
+      : []),
+    `Open your full receipt here: ${link.url}`,
+    `Anyone with this link can see your receipt, so keep it private. It works until ${formatDay(link.endsOn)}.`,
+    'Thank you!',
+    signLine(gym),
+  ].join('\n');
+}
+
+/** F484: the plan in one line: its dates as sold, and the day it ends now when free days were added. PURE. */
+function linkPlanLine(m: Membership): string {
+  if (m.cancelled) return 'This plan was cancelled.';
+  const sold = termAsSold(m);
+  const now = sold.extensions.length > 0 ? ` It now ends on ${formatDay(m.endsOn)}.` : '';
+  return `${isPtMembership(m) ? 'Your PT pack' : 'Your plan'}: ${namedPlan(m)}${formatDay(sold.startsOn)} to ${formatDay(sold.endsOn)}.${now}`;
+}
+
+/** "Monthly, ", or nothing for an imported plan with no name of its own. PURE. */
+function namedPlan(m: Membership): string {
+  const name = m.planName.trim();
+  return name && name !== IMPORTED_PLAN_NAME ? `${name}, ` : '';
+}
+
 /** F455 (design D2-D7): the plan's lines of the WhatsApp receipt, in the printed receipt's terms. member-words. PURE. */
 function receiptPlanLines(m: Membership, memberPayments: readonly Payment[], stillDueP: number): string[] {
   // A cancelled plan has no total and nothing due on it; what is owed on other plans is still said.
@@ -309,8 +360,7 @@ function receiptPlanLines(m: Membership, memberPayments: readonly Payment[], sti
   const stop = (line: string) => (line.endsWith('.') ? line : `${line}.`);
   const sold = termAsSold(m);
   const dates = `${formatDay(sold.startsOn)} to ${formatDay(sold.endsOn)}`;
-  const name = m.planName.trim();
-  const named = name && name !== IMPORTED_PLAN_NAME ? `${name}, ` : '';
+  const named = namedPlan(m);
   const discount = discountWords(m);
   const payBy = payByLineOf(m, planDueP);
   const pt = isPtMembership(m);

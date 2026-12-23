@@ -153,6 +153,14 @@ export function joinOnlineMessage(gymName: string, joinCode: string, origin: str
 }
 
 /**
+ * F484: the private link to one receipt. What stands after "#" never leaves the browser that opens it, so the secret is in
+ * no request log and no link preview sees it. No name, number or amount is in the address. PURE.
+ */
+export function receiptLinkUrl(ticket: string): string {
+  return `${INVITE_ORIGIN}/r#${ticket}`;
+}
+
+/**
  * A wa.me link that opens WhatsApp with the message typed in: to one member's number, or with no
  * number (WhatsApp then asks who to send it to — a person, a group or the gym's broadcast list).
  * A number that is not a full international one (+ and country code) is left out rather than sent
