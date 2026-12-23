@@ -1,6 +1,6 @@
 /**
  * R-1014, QA builds only: a made-up Gym tab answer for the phone tests (mettleup://qa-plan?mship=declined|waiting|
- * noplan|off; app/qa-plan.tsx sets it only when applyQaPlan says this is a QA build). Until 0153 and 0161 are live the
+ * noplan|notlisted|off; app/qa-plan.tsx sets it only when applyQaPlan says this is a QA build). Until 0153 and 0161 are live the
  * server cannot say "declined", so the device UAT photographs the card from this answer. The card says on screen that
  * it is a test answer. Store and GitHub release builds never set it.
  */
@@ -9,7 +9,7 @@ import type { AskDeskAnswer } from './frontDesk';
 import type { DeskRead, MembershipAnswer } from './membership';
 import { planRequestsFromRow, type PlanRequestsAnswer } from './planRequest';
 
-type QaKind = 'declined' | 'waiting' | 'noplan';
+type QaKind = 'declined' | 'waiting' | 'noplan' | 'notlisted';
 let qa: QaKind | null = null;
 const QA_DESK = { phone: '+919000000001', whatsApp: false };
 
@@ -19,13 +19,15 @@ export function setQaMembership(p: Record<string, string | undefined>, isQaBuild
     qa = null;
     return;
   }
-  if (p.mship === 'declined' || p.mship === 'waiting' || p.mship === 'noplan') qa = p.mship;
+  if (p.mship === 'declined' || p.mship === 'waiting' || p.mship === 'noplan' || p.mship === 'notlisted') qa = p.mship;
 }
 
 /** The made-up answer for this gym, or null (no QA answer set). */
 export function qaMembershipAnswer(gymName: string): MembershipAnswer | null {
   if (qa === 'declined') return { ok: false, problem: 'NOT_ON_ROSTER', gymName, joinDeclined: { at: null }, desk: QA_DESK };
   if (qa === 'waiting') return { ok: false, problem: 'NOT_ON_ROSTER', gymName, joinWaiting: { planName: 'Monthly', startsOn: null } };
+  // R-1131 (join-one-journey B5): the plain card "Your number is not on the list".
+  if (qa === 'notlisted') return { ok: false, problem: 'NOT_ON_ROSTER', gymName };
   if (qa === 'noplan') {
     return { ok: true, gymName, memberName: '', day: new Date().toISOString().slice(0, 10), current: null, next: null, lastEndedOn: null, visitsThisMonth: 0, pass: null, desk: QA_DESK, qaStandIn: true };
   }

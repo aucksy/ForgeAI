@@ -47,7 +47,7 @@ export default function QaPlan() {
       console.log(`[QA] member plan: ${key}`);
       // "Find my gym": a made-up answer for the next check (find=found|none|off).
       if (p.find) setQaFind(p);
-      // R-1014: a made-up Gym tab answer (mship=declined|waiting|noplan|off) for the decline phone tests.
+      // R-1014: a made-up Gym tab answer (mship=declined|waiting|noplan|notlisted|off) for the decline phone tests.
       if (p.mship) setQaMembership(p, true);
       // R-1103 lab proof: a made-up "Request sent" for "Ask the desk to add me" (desk=sent|off).
       if (p.desk) setQaDesk(p, true);

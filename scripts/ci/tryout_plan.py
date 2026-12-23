@@ -41,7 +41,7 @@ LANE_FILES = (".github/workflows/qa-tryout.yml", ".github/actions/install-maestr
 LANE_DIRS = ("apps/mobile/qa/tryout-samples/", ".maestro/ios/tryout-samples/", "scripts/ci/tryout_samples/")
 # ios.yml "Trial names (R-874)": these trials run alone (their test build differs). Round 50533747745 handed ios-r950
 # and ios-r1014 to ios.yml with 39 other trials and the check refused the whole list.
-RUN_ALONE = ("ios-r950", "ios-r1014")
+RUN_ALONE = ("ios-r950", "ios-r1014", "ios-r1131-gym")
 RUN_ALONE_WHY = ("not tried in this round: {t} runs alone (its test build differs); push its change on a lab/ branch "
                  "of its own")
 LANE_TRYOUT_LINE = (".github/workflows/qa-device.yml", ".github/workflows/ios.yml")
