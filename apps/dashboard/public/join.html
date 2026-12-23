@@ -406,12 +406,15 @@
     if (on) $('open').setAttribute('aria-busy', 'true');
     else $('open').removeAttribute('aria-busy');
   }
+  // Google Play on the web. Never in a scanner's own view: Google's page itself jumps to an intent:// address, and a scanner
+  // that blocks other apps then shows an error page (cloud phones, run 51337929530).
+  function offerPlay() { if (!inApp) show('play-late-wrap', true); }
   // The tap opened nothing: Google Play on the web, how to install by hand, and the gym code. The tap is over: a person who
   // now leaves to install by hand and comes back still finds these steps (cameBack does nothing).
   function tapFailed() {
     tap.on = false;
     opening(false);
-    show('play-late-wrap', true);
+    offerPlay();
     show('by-hand', true);
     show('old-phone', true);
     openCodeHelp();
@@ -420,7 +423,7 @@
   function cameBack() {
     if (!tap.on || !tap.left || document.visibilityState !== 'visible') return;
     opening(false);
-    show('play-late-wrap', true);
+    offerPlay();
     show('by-hand', false);
     show('old-phone', true);
   }
@@ -429,7 +432,8 @@
   // (a browser that ignores the app link) shows the help (R-911 G2 A5, F480).
   function armJoin(c) {
     $('open').href = joinIntent(c, playForGym(c));
-    $('play-late').href = playForGym(c);
+    if (inApp) $('open').href = 'mettleup://j/' + c;
+    else $('play-late').href = playForGym(c);
     document.addEventListener('visibilitychange', cameBack);
     window.addEventListener('pageshow', cameBack);
     $('open').addEventListener('click', function (e) {

@@ -293,7 +293,7 @@ test('F480 the gym link in a scanner: the page\'s own addresses and times (D5)',
   assert.equal(p.els.open.textContent, 'Opening...');
   assert.equal(p.shown('by-hand'), false, 'no help before 2500 ms');
   p.at(2500);
-  for (const id of ['play-late-wrap', 'by-hand', 'old-phone', 'codehelp-panel']) assert.equal(p.shown(id), true, `${id} at 2500 ms`);
+  for (const id of ['by-hand', 'old-phone', 'codehelp-panel']) assert.equal(p.shown(id), true, `${id} at 2500 ms`);
   assert.equal(p.els.open.textContent, 'Join in the app');
 });
 
@@ -303,6 +303,8 @@ test('F480 the other taps: their own addresses and times (D7, D9, D10)', () => {
   assert.equal(p.shown('by-hand'), false);
   p.at(2000);
   assert.equal(p.shown('by-hand'), true, 'a real browser: the help at 2000 ms');
+  assert.equal(p.shown('play-late-wrap'), true, 'and Google Play on the web');
+  assert.equal(p.els['play-late'].href, PLAY_QA);
   assert.deepEqual(p.frames, []);
 
   p = openPage('get-app.html', '/app');
@@ -323,9 +325,55 @@ test('F480 the other taps: their own addresses and times (D7, D9, D10)', () => {
   p.tap('download');
   p.at(3199);
   assert.deepEqual(p.frames.slice(2), [[1200, PLAY_APP], [1800, MARKET]]);
-  assert.deepEqual(p.went, []);
+  assert.equal(p.shown('by-hand'), false);
   p.at(3200);
-  assert.deepEqual(p.went, [PLAY_QA]);
+  assert.equal(p.shown('by-hand'), true, 'how to install by hand, in place of leaving the page');
+  assert.deepEqual(p.went, []);
+});
+
+test('F480 a scanner\'s own view never points at the https address of Google Play, also after the help opened', () => {
+  // Google's page itself jumps to an intent:// address, and a scanner that blocks other apps then shows an error page.
+  const clean = (p, ids, when) => {
+    for (const id of ids) assert.doesNotMatch(decodeURIComponent(p.els[id].href ?? ''), /https:\/\/play\.google\.com/, `#${id} ${when}`);
+    assert.doesNotMatch(decodeURIComponent(p.frames.join(' ')), /https:/, when);
+    assert.deepEqual(p.went, [], when);
+  };
+  for (const [f, path, ids] of [['join.html', '/j/QA0002', ['open', 'play-late']], ['get-app.html', '/app', ['play']], ['checkin.html', '/c/QA0002', ['open', 'download']], ['checkin.html', '/c/QA0002?noapp=1', ['open', 'download']]]) {
+    const p = openPage(f, path);
+    clean(p, ids, `${path} at the start`);
+    let ms = 0;
+    for (const id of ids.filter((x) => x !== 'play-late')) {
+      for (const again of [1, 2]) {
+        assert.equal(p.tap(id), true, `${path} #${id}, tap ${again}: the page stops the link`);
+        p.at((ms += 5000));
+        clean(p, ids, `${path} after tap ${again} on #${id}`);
+      }
+    }
+    assert.equal(p.shown('by-hand'), true, path);
+    if (f === 'join.html') {
+      assert.equal(p.shown('play-late-wrap'), false, 'no "Get it on Google Play" in the help');
+      p.tap('open');
+      p.leave();
+      p.comeBack();
+      assert.equal(p.shown('play-late-wrap'), false, 'nor on return');
+      assert.equal(p.shown('old-phone'), true);
+    }
+  }
+});
+
+test('F480 an old Chrome in normal mode: /app shows the button (it never jumps); only a phone that the Worker took for a preview jumps', () => {
+  const ua = 'Mozilla/5.0 (Linux; Android 9; Pixel 3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/69.0.3497.100 Mobile Safari/537.36';
+  let p = openPage('get-app.html', '/app', { chrome: true, ua, app: { device: 'android', inApp: false } });
+  assert.deepEqual(p.went, []);
+  assert.match(p.els.play.href, /^intent:\/\/details\?id=com\.mettleup\.app#Intent;scheme=market;package=com\.android\.vending;/);
+  assert.equal(p.tap('play'), false);
+  p.at(2000);
+  assert.equal(p.els.play.href, PLAY);
+  p = openPage('get-app.html', '/app', { chrome: true, ua, app: { device: 'bot', inApp: false } });
+  assert.deepEqual(p.went, [PLAY]);
+  p = openPage('join.html', '/j/QA0002', { chrome: true, ua, app: { device: 'android', inApp: false } });
+  assert.deepEqual(p.went, []);
+  assert.equal(p.tap('open'), false);
 });
 
 test('F480 only an own view stops the link of the button', () => {
@@ -428,7 +476,7 @@ test('F480 tap failed, leave, come back: the install steps are still there', () 
   p.leave();
   p.at(30000);
   p.comeBack();
-  for (const id of ['by-hand', 'old-phone', 'play-late-wrap', 'codehelp-panel']) assert.equal(p.shown(id), true, id);
+  for (const id of ['by-hand', 'old-phone', 'codehelp-panel']) assert.equal(p.shown(id), true, id);
   // A new tap that does open something: the "did not open" line goes, as before.
   p.tap('open');
   p.leave();

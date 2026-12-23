@@ -639,3 +639,32 @@ test('F480 every kind of phone x every gym link: each has its answer, and the Wo
   assert.deepEqual(wrong, [], `phones with a wrong or missing answer:\n${wrong.join('\n')}`);
   assert.equal(new Set(VISITORS.map((v) => v.name)).size, VISITORS.length, 'each kind of visitor once');
 });
+
+test('F480 an old Chrome (under 100) gets the page with the button on /j/ and /app, every newer phone keeps the 302', async () => {
+  const rt = serverSays(GYM);
+  try {
+    const vars = { JOIN_LINK_PLAY: 'on', IPHONE_TEST_URL: TF };
+    const phone = (rest) => `Mozilla/5.0 (Linux; Android 9; SM-A505F) AppleWebKit/537.36 (KHTML, like Gecko) ${rest} Mobile Safari/537.36`;
+    for (const [name, skips] of [
+      ['Chrome/69.0.3497.100', false], ['Chrome/99.0.4844.88', false], ['Chrome/100.0.4896.127', true], ['Chrome/113.0.0.0', true], ['Chrome/133.0.0.0', true],
+      ['SamsungBrowser/14.2 Chrome/87.0.4280.141', false], ['SamsungBrowser/26.0 Chrome/122.0.0.0', true],
+      ['Chrome/98.0.4758.101 EdgA/98.0.1108.62', false], ['Chrome/130.0.0.0 EdgA/130.0.0.0', true],
+      ['Gecko/68.0 Firefox/68.0', true], ['Version/4.0', true],
+    ]) {
+      for (const [path, play] of [['/j/QA0002', playForGym('QA0002')], ['/app', PLAY_URL]]) {
+        rt.appended.length = 0;
+        const res = await ask(fakeEnv(vars).env, path, phone(name));
+        assert.equal(res.headers.get('Location'), skips ? play : null, `${name} ${path}`);
+        assert.equal(res.status, skips ? 302 : 200, `${name} ${path}`);
+        if (!skips) assert.match(rt.appended.join('') + (await res.text()), /"device":"android",[^<]*"inApp":false/, `${name} ${path}: a phone, not an own view`);
+      }
+      const poster = await ask(fakeEnv(vars).env, '/c/QA0002', phone(name));
+      assert.equal(poster.status, 200, `${name}: the check-in poster always gets the page, there is no 302`);
+    }
+    // Instagram keeps its way on /app (D4), also with an old number.
+    const insta = await ask(fakeEnv(vars).env, '/app', UA.instagram.replace('Chrome/130', 'Chrome/69'));
+    assert.equal(insta.headers.get('Location'), PLAY_URL);
+  } finally {
+    rt.restore();
+  }
+});

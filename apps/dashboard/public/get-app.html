@@ -22,7 +22,7 @@
   both stores), and link previews (WhatsApp, Facebook: the og: lines above). The Worker writes window.__APP__ in:
   {device, play, appStore, iphone, inApp}. The page checks the phone itself too: an iPad asking for the computer site says
   "Macintosh", and an in-app browser the Worker took for a preview still gets to the right store.
-  F480 (R-1220, 23 Dec 2026): an Android phone in computer mode and a scanner's own view see "Get the MettleUp app" with one
+  F480 (R-1220, 23 Dec 2026): an Android phone in computer mode, an old Chrome and a scanner's own view see "Get the MettleUp app" with one
   button, Google Play. It opens the Google Play app; when nothing opens, it becomes the web address and the page says how to
   install by hand.
   R-911 (5 Dec 2026): ONE language at a time with the member site's switch (as join.html; with no saved choice, Hinglish
@@ -272,8 +272,9 @@
   // F480: where the Worker sends every iPhone (TestFlight now, the App Store once it is set). An iPhone that calls itself a
   // computer gets the page, so the page sends it there. Only Apple's own addresses count.
   var IPHONE = typeof APP.iphone === 'string' && /^https:\/\/(apps\.apple\.com\/|testflight\.apple\.com\/join\/)/.test(APP.iphone) ? APP.iphone : '';
-  // A real browser in its normal mode: straight to Google Play, no page.
-  if (kind === 'android' && /Android/i.test(ua) && !inApp) { location.replace(PLAY); return; }
+  // A phone that the Worker took for something else: straight to Google Play. When the Worker itself says 'android', it gave
+  // the page on purpose (an old Chrome opens Google Play as a web page without a tap, appLink.js SKIP_FROM_CHROME).
+  if (kind === 'android' && /Android/i.test(ua) && !inApp && APP.device !== 'android') { location.replace(PLAY); return; }
   if (kind === 'ios' && IPHONE) { location.replace(IPHONE); return; }
   if (kind === 'ios' && STORE) { location.replace(STORE); return; }
   function changeLang() {
@@ -292,17 +293,17 @@
       else $('play').removeAttribute('aria-busy');
     };
     var failed = false;
-    // Nothing opened: from now on the button is the plain web address of Google Play.
+    // Nothing opened: from now on the button is the plain web address of Google Play. Not in a scanner's own view: Google's
+    // page jumps to an intent:// address there, which can end on an error page. Its button keeps trying the apps.
     var tapFailed = function () {
-      failed = true;
       busy(false);
-      $('play').href = PLAY;
+      if (!inApp) { failed = true; $('play').href = PLAY; }
       show('by-hand', true);
     };
     var cameBack = function () { if (tap.on && tap.left && document.visibilityState === 'visible') busy(false); };
     document.addEventListener('visibilitychange', cameBack);
     window.addEventListener('pageshow', cameBack);
-    $('play').href = playApp(PLAY);
+    $('play').href = inApp ? playAppLinks('')[0] : playApp(PLAY);
     $('play').addEventListener('click', function (e) {
       if (failed) return;
       busy(true);
