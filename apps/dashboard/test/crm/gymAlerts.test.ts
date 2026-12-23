@@ -50,6 +50,28 @@ describe('gym alerts', () => {
     expect(alertNotice(list)).toEqual({ title: ALERT_WORDS.noticeTitle, body: '3 new updates from your members. Open Today to see them.', route: '/' });
   });
 
+  // R-1224 (F552): the owner is told by name, never as "news from your members".
+  describe('MettleUp opened the records', () => {
+    const LINE = 'MettleUp opened the records of Iron Box for 30 minutes, only to read. See why under MettleUp access.';
+    const open = (id: string, at: number) => ({ id, kind: 'support_open', line: LINE, route: '/feedback', urgent: true, at });
+    const [support] = gymAlertsFrom({ ok: true, alerts: [open('s1', NOW - 3 * MIN)] }) as GymAlert[];
+    const TITLE = 'MettleUp: your records were opened';
+
+    it('the only new alert: its own title, its line, and the page with the list', () => {
+      expect(alertNotice([support])).toEqual({ title: TITLE, body: LINE, route: '/feedback' });
+    });
+
+    it('with news from members: its title and its line first, wherever it stands; only the others are counted', () => {
+      expect(alertNotice([list[0], support])).toEqual({ title: TITLE, body: `${LINE} You also have 1 new update from your members.`, route: '/feedback' });
+      expect(alertNotice([...list, support])?.body).toBe(`${LINE} You also have 3 new updates from your members.`);
+    });
+
+    it('opened two times: the newest line, never counted as news from members', () => {
+      const two = gymAlertsFrom({ ok: true, alerts: [open('s1', NOW - 3 * MIN), { ...open('s2', NOW), line: LINE.replace('30', '15') }] }) as GymAlert[];
+      expect(alertNotice(two)).toEqual({ title: TITLE, body: LINE.replace('30', '15'), route: '/feedback' });
+    });
+  });
+
   it('Today lists the last 24 hours, at most five', () => {
     expect(latestAlerts(list, NOW).map((a) => a.id)).toEqual(['a2', 'a1']);
     const many = Array.from({ length: 8 }, (_, i) => ({ ...list[0], id: `m${i}`, at: NOW - i * MIN }));

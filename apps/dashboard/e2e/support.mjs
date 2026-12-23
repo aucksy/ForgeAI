@@ -1964,7 +1964,7 @@ export function installAlertInbox(server) {
   const clock = () => box.now ?? NOW.getTime() + (Date.now() - started);
   const needs = (a) => (box.info.includes(a.kind) || (a.kind === 'friend_referred' && a.route !== '/enquiries') ? 'info' : 'action');
   const readerOf = (p) => (p.staffId ? String(p.staffId) : 'owner');
-  const visible = (p, a) => p.role === 'owner' || (a.kind !== 'member_complaint' && (!a.onlyFor || a.onlyFor === p.name));
+  const visible = (p, a) => p.role === 'owner' || (a.kind !== 'member_complaint' && a.kind !== 'support_open' && (!a.onlyFor || a.onlyFor === p.name));
   const mark = (reader, id) => {
     const k = `${reader}|${id}`;
     if (!box.marks.has(k)) box.marks.set(k, { readAt: null, openedAt: null, removedAt: null });
@@ -2035,6 +2035,8 @@ export function installAlertInbox(server) {
     m.readAt = m.readAt ?? now;
     if (fn === 'owner_alert_opened') {
       m.openedAt = m.openedAt ?? now;
+      // 0179 (R-1224): "MettleUp opened your records" leaves this person's list once they opened it.
+      if (a.kind === 'support_open') m.removedAt = m.removedAt ?? now;
       return { ok: true, opened: true };
     }
     const remove = args.p_remove !== false;

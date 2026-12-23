@@ -162,6 +162,60 @@ describe('what this person does', () => {
   });
 });
 
+// R-1224 (F552, supabase 0179): a job on the server, so it never leaves the bell unseen; opening it once is all there is.
+describe('MettleUp opened the records', () => {
+  const support = (id: string, at: number, extra: Record<string, unknown> = {}) => ({
+    id,
+    kind: 'support_open',
+    line: 'MettleUp opened the records of Iron Box for 30 minutes, only to read. See why under MettleUp access.',
+    route: '/feedback',
+    urgent: true,
+    at,
+    needs: 'action',
+    read: false,
+    ...extra,
+  });
+
+  it('it counts until this person opens it, also when they have seen it in the bell', () => {
+    const box = inbox([support('s1', NOW - 8 * 24 * 60 * MIN)]);
+    expect(box.count).toBe(1);
+    expect(markRead(box, new Set(['s1'])).count).toBe(1);
+  });
+
+  it('opened: at once in History as Opened, out of the number and off Today', () => {
+    const opened = markOpened(inbox([q('a1', NOW - MIN), support('s1', NOW - 2 * MIN)]), 's1', NOW);
+    expect(opened.open.map((a) => a.id)).toEqual(['a1']);
+    expect(opened.count).toBe(1);
+    expect(opened.history[0]).toMatchObject({ id: 's1', left: 'opened', leftAt: NOW, done: true });
+    expect(historyTag(opened.history[0])).toBe('Opened');
+    expect(todayFromInbox(opened, new Set(), NOW).map((a) => a.id)).toEqual(['a1']);
+  });
+
+  it('after a reload the server says "removed, not done": still Opened, and not back on Today', () => {
+    const box = inbox([], [support('s1', NOW - 2 * MIN, { left: 'removed', leftAt: NOW - MIN, done: false })]);
+    expect(box.history[0]).toMatchObject({ left: 'opened', leftAt: NOW - MIN, done: true });
+    expect(historyTag(box.history[0])).toBe('Opened');
+    expect(historyWhen(box.history[0], NOW).words).toBe('Opened {when}');
+    expect(todayFromInbox(box, new Set(), NOW)).toEqual([]);
+    // The line keeps its words: they say where the reason is.
+    expect(historyLine(box.history[0], box.history[0].line)).toEqual({ line: box.history[0].line, outcome: null });
+  });
+
+  it('the X: Removed, nothing left to do; Undo puts it back, also after the list was read again', () => {
+    const removed = markRemoved(inbox([support('s1', NOW - MIN)]), 's1', NOW);
+    expect(historyTag(removed.history[0])).toBe(INBOX_WORDS.removedTag);
+    expect(undoRemoved(removed, 's1').open.map((a) => a.id)).toEqual(['s1']);
+    const read = inbox([], [support('s1', NOW - MIN, { left: 'removed', leftAt: NOW, done: false })]);
+    expect(undoRemoved(read, 's1').open.map((a) => a.id)).toEqual(['s1']);
+  });
+
+  it('a removed job of another kind stays "Not done yet", as before', () => {
+    const box = inbox([], [q('a1', NOW - 2 * MIN, { left: 'removed', leftAt: NOW - MIN, done: false })]);
+    expect(historyTag(box.history[0])).toBe(INBOX_WORDS.removedNotDone);
+    expect(todayFromInbox(box, new Set(), NOW).map((a) => a.id)).toEqual(['a1']);
+  });
+});
+
 describe('the open panel stays still', () => {
   it('keeps every card in place; one done meanwhile gets its Done tag; nothing new slips in', () => {
     const frozen = inbox([q('a1', NOW - MIN), q('a2', NOW - 5 * MIN)]).open;

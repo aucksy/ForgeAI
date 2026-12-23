@@ -11,7 +11,9 @@ Start only when 0175 and 0178 are on main; merge main first.
 - [x] 1.3 `scripts/backup/restore.mjs`, its test, `scripts/backup/ci_drill.sh`, `docs/BACKUP-RESTORE.md`: design B3, B4, B5. Proof: the database job of CI.
   - Red then green: `restore.test.mjs` without the change 5 pass, 2 fail (both new tests); with it 7 pass, 0 fail.
   - The drill (`ci_drill.sh`): not run yet, no database on the laptop; the database job of CI proves it. More than B5: a PIN left behind stops the restore, and a copy from before 0179 is restored as before.
-- [ ] 1.4 `apps/dashboard/src/crm/logic/gymAlerts.ts`, `alertInbox.ts`, `alertHandled.ts`, `bellGroups.ts`, `alertNeedsSameList.test.ts` and their tests: design A2, A5. Proof: the unit tests; a picture of the bell with the line from the browser tests.
+- [x] 1.4 `apps/dashboard/src/crm/logic/gymAlerts.ts`, `alertInbox.ts`, `alertHandled.ts`, `bellGroups.ts`, `alertNeedsSameList.test.ts` and their tests: design A2, A5. Proof: the unit tests; a picture of the bell with the line from the browser tests.
+  - Red on the old code: alertInbox 4, gymAlerts 3, bellGroups 2, alertNeedsSameList 1 (the test files run in plain Node on the laptop with a small stand-in for vitest).
+  - Green with the change: the same 10. The real vitest run and the browser test with the pictures `r1224-01`, `r1224-02` (`e2e/r1003-uat.spec.mjs`): cloud, not run yet.
 - [ ] 1.5 Words, design A6: `ForgeAccessCard.tsx`, `screens/Settings.tsx`, `lang/hinglish.ts`, `public/home/index.html`, `public/data-agreement.html`. Proof: the unit tests; a picture of the card.
 - [ ] 1.6 `apps/hq/public/app.js` and its test: design A7. `whatsNew.ts`, `deploy/panel/helpArticles.js`: design A8. Proof: their tests.
 - [ ] 1.7 `docs/changes/R-1224.json`, `docs/system-map`: card and rows. Proof: card check.

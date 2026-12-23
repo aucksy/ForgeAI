@@ -1790,6 +1790,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Confirm number': 'Number confirm karo',
   'Fees were due on {day}. Open Dues on Money to see who still has to pay.': '{day} ko fees due thi. Kaun abhi baaki hai, Money ke Dues mein dekho.',
   'Check staff': 'Staff check karo',
+  'See why': 'Kyun, dekho',
   'See order': 'Order dekho',
   'Open enquiry': 'Enquiry kholo',
   '{verb}: {line}': '{verb}: {line}',

@@ -84,3 +84,46 @@ test('R-1003 pictures: fees due leaves the bell number once seen; PIN changed st
   await expect(bell).toHaveAttribute('aria-label', 'Notifications, 1 waiting for you', { timeout: 15_000 });
   await shot(page, '08-after-phone360-seen-1');
 });
+
+// R-1224 (F552, supabase 0179): MettleUp opened the gym's records in an emergency. The owner's bell names it under Do now;
+// "See why" opens Help and feedback; from then on it is in History as Opened, also after a reload. Pictures r1224-*.
+test('R-1224 pictures: "MettleUp opened the records" in the bell, then Opened in History', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const server = await openApp(page);
+  const box = installAlertInbox(server);
+  box.on = true;
+  await startOnlineGym(page);
+  const t = await page.evaluate(() => Date.now());
+  const line = 'MettleUp opened the records of Iron Box for 30 minutes, only to read. See why under MettleUp access.';
+  box.list.push(
+    { id: 'so1', kind: 'support_open', line, route: '/feedback', at: t - 2 * MIN, urgent: true },
+    { id: 'pr1', kind: 'pin_reset', line: 'Desk Sunita’s staff PIN was reset with a WhatsApp code. Was it her?', route: '/staff', at: t - 45 * MIN, urgent: true },
+  );
+  await page.reload();
+  const bell = bellOf(page);
+  await expect(bell).toHaveAttribute('aria-label', 'Notifications, 2 waiting for you', { timeout: 15_000 });
+  await bell.tap();
+  await see(panelOf(page));
+  const card = page.locator('[data-band="now"] [data-alert-card="so1"]');
+  await expect(card).toContainText(line);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${DIR}/r1224-01-bell-records-opened.png` });
+
+  await card.getByTestId('bell-verb').tap();
+  await expect.poll(() => page.evaluate(() => window.location.hash)).toBe('#/feedback');
+  await expect(page.getByRole('heading', { name: 'MettleUp access' })).toBeVisible();
+  await expect(bell).toHaveAttribute('aria-label', 'Notifications, 1 waiting for you', { timeout: 15_000 });
+
+  // After a reload the server's own answer decides: still in History, still Opened, still out of the number.
+  await page.reload();
+  await expect(bell).toHaveAttribute('aria-label', 'Notifications, 1 waiting for you', { timeout: 15_000 });
+  await bell.tap();
+  await see(panelOf(page));
+  await expect(page.locator('[data-alert-card="so1"]')).toHaveCount(0);
+  await panelOf(page).getByRole('button', { name: /^History/ }).tap();
+  const past = page.locator('[data-history-card="so1"]');
+  await expect(past.locator('[data-history-tag]')).toHaveText('Opened');
+  await expect(past.locator('[data-history-line]')).toHaveText(line);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${DIR}/r1224-02-history-opened.png` });
+});
