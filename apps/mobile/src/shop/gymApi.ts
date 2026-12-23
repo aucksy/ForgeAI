@@ -22,6 +22,7 @@ import { machineBusyFromRow, type MachineBusyAnswer, type PushWorkout } from './
 import { boardFromRow, type Board, type BoardDay } from './leaderboard';
 import { mateBoardFrom, mateProfileFrom, type MateBoard, type MateProfile, type MateShare } from './mateProfile';
 import type { GymHours } from '@forgeai/theme';
+import { deskPhotoAnswerFrom, type DeskPhotoAnswer } from './deskPhoto';
 import { deskReadOf, membershipFromRow, type DeskRead, type MembershipAnswer } from './membership';
 import { inboxFromRows, type InboxMessage } from './inbox';
 import { offerErrorOf, offersFromRow, type OffersAnswer } from './offer';
@@ -829,6 +830,34 @@ export async function apiAskDesk(key: string): Promise<AskDeskAnswer> {
   const a = askDeskFrom(r.data);
   if (!a.ok && a.problem === 'OTHER') reportDeskFailure('gym-tab/desk-ask-answer', new Error(`member_ask_desk answer ${askDeskShape(r.data)}`));
   return a;
+}
+
+/** R-1135: how long the page "Add your photo" waits for the server: a photo of about 20 KB. */
+const DESK_PHOTO_MS = 15_000;
+
+/** The answer to a sent or removed photo. The picture itself is never in a log line or an error report. */
+async function deskPhotoCall(fn: 'member_desk_photo' | 'member_desk_photo_remove', args: Record<string, unknown>): Promise<DeskPhotoAnswer> {
+  const r = await call(fn, args, DESK_PHOTO_MS);
+  if (!r.ok) {
+    if (r.noSuchFunction) return { ok: false, problem: 'NO_SERVER' };
+    const noAnswer = r.error.kind === 'offline' || r.error.kind === 'timeout';
+    if (noAnswer) console.warn(`[gym] ${fn}: no answer`, r.error.kind);
+    else reportDeskFailure('gym-tab/desk-photo-call', new Error(`${fn} ${r.error.kind}`));
+    return { ok: false, problem: noAnswer ? 'OFFLINE' : 'OTHER' };
+  }
+  const a = deskPhotoAnswerFrom(r.data);
+  if (!a.ok && a.problem === 'OTHER') reportDeskFailure('gym-tab/desk-photo-answer', new Error(`${fn} answer ${askDeskShape(r.data)}`));
+  return a;
+}
+
+/** R-1135: add the photo of her face to her waiting desk request (it takes the place of the one before). `jpeg` = base64. */
+export function apiSendDeskPhoto(key: string, jpeg: string): Promise<DeskPhotoAnswer> {
+  return deskPhotoCall('member_desk_photo', { p_key: key, p_photo: jpeg });
+}
+
+/** R-1135: remove that photo again. The request stays with the desk. */
+export function apiRemoveDeskPhoto(key: string): Promise<DeskPhotoAnswer> {
+  return deskPhotoCall('member_desk_photo_remove', { p_key: key });
 }
 
 /**

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { deskKind, FRONT_DESK_WORDS, notOnListButtons, notOnListFrom } from '@/shop/frontDesk';
+import { askDeskFrom, deskKind, FRONT_DESK_WORDS, notOnListButtons, notOnListFrom } from '@/shop/frontDesk';
 
 const OPEN = notOnListFrom({ ok: true, gymName: 'Crispy Curves', onList: false, joinOpen: true, deskPhone: '+919820012345', deskWhatsApp: true });
 const LAND = notOnListFrom({ ok: true, gymName: 'Crispy Curves', onList: false, joinOpen: false, deskPhone: '+912223456789' });
@@ -26,6 +26,23 @@ describe('notOnListButtons: adult -> ask, no desk; under 18 -> desk, no ask', ()
     expect(deskKind({ phone: '+919820012345', whatsApp: true })).toBe('whatsApp');
     expect(deskKind({ phone: '+912223456789', whatsApp: false })).toBe('call');
     expect(deskKind(null)).toBeNull();
+  });
+});
+
+describe('R-1135: the answer to "Ask the desk to add me" and the photo', () => {
+  const sent = { ok: true, linked: false, sent: true };
+  it('photo true or false and the time of the first ask are kept', () => {
+    expect(askDeskFrom({ ...sent, photo: false, askedAt: 7 })).toEqual({ ok: true, linked: false, photo: false, askedAt: 7 });
+    expect(askDeskFrom([{ ...sent, photo: true, askedAt: 7 }])).toEqual({ ok: true, linked: false, photo: true, askedAt: 7 });
+  });
+  it('an answer without them stays as today; NEGATIVE: null or a wrong kind is left out', () => {
+    expect(askDeskFrom(sent)).toEqual({ ok: true, linked: false });
+    expect(askDeskFrom({ ...sent, photo: null, askedAt: '7' })).toEqual({ ok: true, linked: false });
+    expect(askDeskFrom({ ...sent, photo: 1, askedAt: Number.NaN })).toEqual({ ok: true, linked: false });
+  });
+  it('on the list already, or an online request waits: nothing about a photo', () => {
+    expect(askDeskFrom({ ok: true, linked: true, photo: false, askedAt: 7 })).toEqual({ ok: true, linked: true });
+    expect(askDeskFrom({ ...sent, joinWaiting: true, photo: false, askedAt: 7 })).toEqual({ ok: true, linked: false, joinWaiting: true });
   });
 });
 

@@ -91,7 +91,8 @@ export function membershipFromRow(raw: unknown): MembershipAnswer | null {
     // 1b (design E2): her desk request waits, or the desk closed it as not a member (with the desk's contact).
     if (problem === 'NOT_ON_ROSTER' && isObj(r.deskAsk)) {
       const at = typeof r.deskAsk.at === 'number' && Number.isFinite(r.deskAsk.at) ? r.deskAsk.at : null;
-      return { ok: false, problem, gymName, deskAsk: { at } };
+      // R-1135: the photo's part only when the server says it (missing: no line about a photo on the card).
+      return { ok: false, problem, gymName, deskAsk: typeof r.deskAsk.photo === 'boolean' ? { at, photo: r.deskAsk.photo } : { at } };
     }
     if (problem === 'NOT_ON_ROSTER' && r.deskAskDeclined === true) {
       const desk = deskFrom(r);

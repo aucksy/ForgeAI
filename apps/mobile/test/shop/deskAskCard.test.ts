@@ -182,6 +182,11 @@ describe('join-one-journey B5 (S15): "Ask the desk to add me" on the plain "not 
     expect(membershipFromRow(membershipToRow(s.answer!))).toEqual(waiting);
   });
 
+  it('R-1135: the card made from the answer knows about the photo, so its line shows at once', () => {
+    expect(deskAskStep({ ok: true, linked: false, photo: false, askedAt: 5 }, GYM, 9).answer).toEqual({ ok: false, problem: 'NOT_ON_ROSTER', gymName: GYM, deskAsk: { at: 9, photo: false } });
+    expect(deskAskStep({ ok: true, linked: false, photo: true, askedAt: 5 }, GYM, 9).answer).toEqual({ ok: false, problem: 'NOT_ON_ROSTER', gymName: GYM, deskAsk: { at: 9, photo: true } });
+  });
+
   it('her join form waits already: that card; the desk closed her request: the declined card; both read again', () => {
     const j = deskAskStep({ ok: true, linked: false, joinWaiting: true }, GYM, 1);
     expect(j.reload).toBe(true);

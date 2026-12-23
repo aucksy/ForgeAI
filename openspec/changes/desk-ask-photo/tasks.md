@@ -52,7 +52,7 @@ His yes to the Preview build gets its own line here, in his words, with date and
 
 - [x] C1 Test first `test/shop/deskPhoto.test.ts`, then `src/shop/deskPhoto.ts` (design.md "App: parts"): each condition of
   D3 and D4; the card lines; every server answer -> its state (S5, S12, S13, S15); an unreadable answer -> S6; all words.
-- [ ] C2 `src/shop/frontDesk.ts` `askDeskFrom`: keep `photo` when it is true or false, and `askedAt` when it is a number. Tests:
+- [x] C2 `src/shop/frontDesk.ts` `askDeskFrom`: keep `photo` when it is true or false, and `askedAt` when it is a number. Tests:
   `test/shop/frontDesk.test.ts`, `membership.test.ts`, `deskAskCard.test.ts`, `gymApi.test.ts`; an answer without `photo` stays as today.
   - `src/shop/membership.ts`: `deskAsk: {at, photo?}`. `src/shop/deskAskCard.ts` `deskAskStep`: the card made from the answer gets it too.
   - `src/shop/gymApi.ts`: `apiSendDeskPhoto(key, jpeg)` and `apiRemoveDeskPhoto(key)` with `DESK_PHOTO_MS = 15_000`; a missing function

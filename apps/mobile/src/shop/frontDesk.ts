@@ -132,7 +132,13 @@ export function askDeskFrom(raw: unknown): AskDeskAnswer {
   if (r.ok !== true) return { ok: false, problem: 'OTHER' };
   if (r.linked === true) return { ok: true, linked: true };
   if (r.sent !== true) return { ok: false, problem: 'OTHER' };
-  return r.joinWaiting === true ? { ok: true, linked: false, joinWaiting: true } : { ok: true, linked: false };
+  if (r.joinWaiting === true) return { ok: true, linked: false, joinWaiting: true };
+  return {
+    ok: true,
+    linked: false,
+    ...(typeof r.photo === 'boolean' ? { photo: r.photo } : {}),
+    ...(typeof r.askedAt === 'number' && Number.isFinite(r.askedAt) ? { askedAt: r.askedAt } : {}),
+  };
 }
 
 /**

@@ -111,6 +111,8 @@ describe('My membership: the words', () => {
     for (const extra of [
       { joinWaiting: { planName: 'Monthly', startsOn: '2026-12-10' } },
       { deskAsk: { at: 1_766_000_000_000 } },
+      { deskAsk: { at: 1_766_000_000_000, photo: false } },
+      { deskAsk: { at: 1_766_000_000_000, photo: true } },
       { deskAskDeclined: true, joinOpen: true },
       { joinDeclined: { at: null } },
     ]) {

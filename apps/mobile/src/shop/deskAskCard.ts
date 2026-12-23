@@ -42,7 +42,7 @@ export function deskAskStep(r: AskDeskAnswer, gymName: string, nowMs: number): D
   });
   if (r.ok) {
     if (r.linked) return { answer: null, reload: true, line: null, blocked: false };
-    return r.joinWaiting ? card({ joinWaiting: { planName: '', startsOn: null } }) : card({ deskAsk: { at: nowMs } });
+    return r.joinWaiting ? card({ joinWaiting: { planName: '', startsOn: null } }) : card({ deskAsk: r.photo === undefined ? { at: nowMs } : { at: nowMs, photo: r.photo } });
   }
   if (r.problem === 'DECLINED') return card({ deskAskDeclined: true });
   const says = (line: string, blocked: boolean): DeskAskStep => ({ answer: null, reload: false, line, blocked });

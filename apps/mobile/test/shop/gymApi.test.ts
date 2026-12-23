@@ -22,7 +22,7 @@ vi.mock('@/cloud/client', () => ({
   }),
 }));
 
-import { apiAskDesk, apiDeskRead } from '@/shop/gymApi';
+import { apiAskDesk, apiDeskRead, apiRemoveDeskPhoto, apiSendDeskPhoto } from '@/shop/gymApi';
 import { membershipFromRow, membershipToRow } from '@/shop/membership';
 
 const ok = (data: unknown) => ({ data, error: null, status: 200 });
@@ -57,6 +57,10 @@ describe('apiAskDesk: each answer of member_ask_desk', () => {
   it('her "Joined online" request is still open: nothing new sent, joinWaiting', async () => {
     h.answers.push(ok({ ok: true, linked: false, sent: true, joinWaiting: true }));
     expect(await apiAskDesk('key-a')).toEqual({ ok: true, linked: false, joinWaiting: true });
+  });
+  it('R-1135: a server with the photo step says if the request has a photo, and the time of the first ask', async () => {
+    h.answers.push(ok({ ok: true, linked: false, sent: true, photo: false, askedAt: 1766040000000 }));
+    expect(await apiAskDesk('key-a')).toEqual({ ok: true, linked: false, photo: false, askedAt: 1766040000000 });
   });
   it('each refusal is told apart', async () => {
     for (const e of ['NO_PROOF', 'GYM_CLOSED', 'TOO_MANY', 'DECLINED'] as const) {
@@ -118,7 +122,45 @@ describe('apiDeskRead: relink, then membership (F400)', () => {
   });
 });
 
+describe('R-1135: the photo of her face goes with her request', () => {
+  it('send: her key and the picture, one call; remove: her key only', async () => {
+    h.answers.push(ok({ ok: true, photo: true }), ok({ ok: true, removed: true }));
+    expect(await apiSendDeskPhoto('key-a', '/9j/abc')).toEqual({ ok: true, photo: true });
+    expect(await apiRemoveDeskPhoto('key-a')).toEqual({ ok: true, photo: false });
+    expect(h.calls).toEqual([
+      { fn: 'member_desk_photo', args: { p_key: 'key-a', p_photo: '/9j/abc' } },
+      { fn: 'member_desk_photo_remove', args: { p_key: 'key-a' } },
+    ]);
+  });
+  it('a refusal keeps its own code; no internet, a server without the function and a broken answer are told apart', async () => {
+    h.answers.push(ok({ error: 'JOINED' }), lost, { data: null, error: { message: 'no function', code: 'PGRST202' }, status: 404 }, broken, ok({ ok: true }));
+    expect(await apiSendDeskPhoto('key-a', '/9j/abc')).toEqual({ ok: false, problem: 'JOINED' });
+    expect(await apiSendDeskPhoto('key-a', '/9j/abc')).toEqual({ ok: false, problem: 'OFFLINE' });
+    expect(await apiSendDeskPhoto('key-a', '/9j/abc')).toEqual({ ok: false, problem: 'NO_SERVER' });
+    expect(await apiSendDeskPhoto('key-a', '/9j/abc')).toEqual({ ok: false, problem: 'OTHER' });
+    expect(await apiSendDeskPhoto('key-a', '/9j/abc')).toEqual({ ok: false, problem: 'OTHER' });
+  });
+  it('negative: a failed send never writes the picture or her key in the log', async () => {
+    const seen: unknown[] = [];
+    const warn = vi.spyOn(console, 'warn');
+    warn.mockImplementation((...a: unknown[]) => void seen.push(...a));
+    h.answers.push(lost);
+    await apiSendDeskPhoto('key-secret', '/9j/PICTURE');
+    warn.mockRestore();
+    expect(seen.length).toBeGreaterThan(0);
+    expect(JSON.stringify(seen)).not.toMatch(/PICTURE|key-secret/);
+  });
+});
+
 describe('the membership answer keeps the desk request (kept copy reads back the same)', () => {
+  it('R-1135: photo true or false is kept too; anything else is left out', () => {
+    for (const photo of [true, false]) {
+      const a = membershipFromRow({ error: 'NOT_ON_ROSTER', gymName: 'G', deskAsk: { at: 5, photo } })!;
+      expect(a).toEqual({ ok: false, problem: 'NOT_ON_ROSTER', gymName: 'G', deskAsk: { at: 5, photo } });
+      expect(membershipFromRow(membershipToRow(a))).toEqual(a);
+    }
+    expect(membershipFromRow({ error: 'NOT_ON_ROSTER', gymName: 'G', deskAsk: { at: 5, photo: null } })).toEqual({ ok: false, problem: 'NOT_ON_ROSTER', gymName: 'G', deskAsk: { at: 5 } });
+  });
   it('deskAsk and deskAskDeclined survive membershipToRow -> membershipFromRow', () => {
     const waiting = membershipFromRow({ error: 'NOT_ON_ROSTER', gymName: 'Crispy Curves', deskAsk: { at: 1766040000000 } })!;
     expect(waiting).toEqual({ ok: false, problem: 'NOT_ON_ROSTER', gymName: 'Crispy Curves', deskAsk: { at: 1766040000000 } });
