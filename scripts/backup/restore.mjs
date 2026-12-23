@@ -282,13 +282,13 @@ ${tables.map((t) => table('public', t.key, t.start)).join('\n')}
 
 -- 3. Each count checked against the copy's own count, or nothing is kept.
 do $$
-declare s jsonb; bad text; total bigint; n int;
+declare s jsonb; bad text; total bigint; signed_out int;
 begin
   select j into s from mu_copy;
   select string_agg(format(' %s: %s of %s', w.tab, w.got, w.want), '' order by w.tab) into bad from (
-    select 'auth.users' as tab, (select coalesce(sum(n), 0) from mu_done where sch = 'auth' and tab = 'users') as got, ${listLength('authUsers')}::bigint as want
+    select 'auth.users' as tab, (select coalesce(sum(d.n), 0) from mu_done d where d.sch = 'auth' and d.tab = 'users') as got, ${listLength('authUsers')}::bigint as want
     union all
-    select 'auth.identities', (select coalesce(sum(n), 0) from mu_done where sch = 'auth' and tab = 'identities'), ${listLength('authIdentities')}
+    select 'auth.identities', (select coalesce(sum(d.n), 0) from mu_done d where d.sch = 'auth' and d.tab = 'identities'), ${listLength('authIdentities')}
     union all
     select c.key, (select coalesce(sum(d.n), 0) from mu_done d where d.sch = 'public' and d.tab = c.key), c.value::bigint from jsonb_each_text(s->'counts') c
   ) w where w.got <> w.want;
@@ -298,8 +298,8 @@ begin
   --    last_seen_at stays: "Forgot PIN" needs it (0123).
   if s ? 'leftOut' then
     update public.gym_sessions set ended_at = now() where ended_at is null;
-    get diagnostics n = row_count;
-    raise notice 'RESTORE: % open sign-ins ended (the copy holds no PINs; next steps: docs/BACKUP-RESTORE.md)', n;
+    get diagnostics signed_out = row_count;
+    raise notice 'RESTORE: % open sign-ins ended (the copy holds no PINs; next steps: docs/BACKUP-RESTORE.md)', signed_out;
   end if;
   -- 5. A table of this database that the copy does not know (a migration newer than the copy made it): say its name.
   select string_agg(c.relname::text, ', ' order by c.relname) into bad from pg_class c
@@ -308,7 +308,7 @@ begin
   if bad is not null then
     raise warning 'RESTORE: not in this copy, so nothing was put back into: %. If step 4 emptied it, add its setup rows again from its migration (docs/BACKUP-RESTORE.md)', bad;
   end if;
-  select coalesce(sum(n), 0) into total from mu_done where sch = 'public';
+  select coalesce(sum(d.n), 0) into total from mu_done d where d.sch = 'public';
   raise notice 'RESTORE OK: % tables, % rows, % sign-in accounts (copy taken %)', ${tables.length}, total, ${listLength('authUsers')}, s->>'takenAt';
 end $$;
 
