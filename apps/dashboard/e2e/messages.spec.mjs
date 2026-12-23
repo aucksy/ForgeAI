@@ -78,7 +78,7 @@ test('J35 messages & offers: a ready message in English and Hindi, to a group, o
   await startDemo(page);
 
   // ---- Today's nudge opens the ready message with its group picked.
-  const nudge = page.getByRole('button', { name: /^Remind them: \d+ plans? ends? this week$/ });
+  const nudge = page.getByRole('button', { name: /^Remind them: \d+ plans? ends? in the next 7 days$/ });
   await expect(nudge).toBeVisible();
   const ending = Number(/(\d+)/.exec((await nudge.getAttribute('aria-label')) ?? '')?.[1]);
   expect(ending).toBeGreaterThan(1);

@@ -14,6 +14,13 @@
   "dark": false,
   "commits": [],
   "file_boundary": [
+    "apps/dashboard/e2e/collections.spec.mjs",
+    "apps/dashboard/e2e/desk2.spec.mjs",
+    "apps/dashboard/e2e/dues.spec.mjs",
+    "apps/dashboard/e2e/launch-uat.spec.mjs",
+    "apps/dashboard/e2e/messages.spec.mjs",
+    "apps/dashboard/e2e/r450-uat.spec.mjs",
+    "apps/dashboard/e2e/r893-g6.spec.mjs",
     "apps/dashboard/src/crm/assistant/answer.ts",
     "apps/dashboard/src/crm/assistant/plan.ts",
     "apps/dashboard/src/crm/assistant/suggestions.ts",
