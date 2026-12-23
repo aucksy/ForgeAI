@@ -170,7 +170,9 @@ His yes to the Preview build gets its own line here, in his words, with date and
 - C3: when Android closes the app behind the camera, the picker's own first file can stay in the app's cache; we delete the one that the
   picker gives back. Pick: accept it (the cache is private to the app, and "Erase all data" empties it).
 - C4: "We could not send your photo ... continue without a photo" also shows when she changes a photo that is already with her request; then
-  the older photo stays with the desk. Pick: keep the final words. Answer:
-- C4: the page closes by itself for a member under 18 or with no gym (also from a link). Pick: keep it, as the card has the same rule. Answer:
+  the older photo stays with the desk. Pick: keep the final words. Answer: no, "without a photo" is not true there. With a photo already with
+  the request, the state says "We could not send your new photo. Please try again, or keep the photo that is with your request." and its
+  buttons are "Try again" and "Keep my photo" (closes the page, sends nothing). Built with D1.
+- C4: the page closes by itself for a member under 18 or with no gym (also from a link). Pick: keep it, as the card has the same rule. Answer: yes.
 - D1: "ask -> page" and the third run (the welcome) need C5. Pick: the first flow opens the page from the Gym tab card; the two steps are
-  added with C5. Answer:
+  added with C5. Answer: yes.
