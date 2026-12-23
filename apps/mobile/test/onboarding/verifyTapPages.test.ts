@@ -337,6 +337,25 @@ describe('Find my gym: the form stays until the app has left', () => {
   });
 });
 
+describe('Phone backup in Settings: the form stays until the app has left', () => {
+  const p = read('components/settings/PhoneBackup.tsx');
+  const go = p.slice(p.indexOf('const goOnce = async'), p.indexOf('const go = ()'));
+  it('the form or the card', () => {
+    expect(p).toContain('const { phase, here } = useWaCheck(start, error !== null, openedAt);');
+    expect(p).toMatch(/if \(start && !here\) \{\s*return \(\s*<WaCheckWaiting/);
+  });
+  it('the spinner before the 18+ tick is read, inside the try that clears it; "Opening WhatsApp…" only after the tick', () => {
+    const at = ['SIGN_IN_PHONE_ERROR', 'setOpens(false);', 'setStarting(true);', 'try {', 'await before()', 'if (!stillHere()) return;', 'setOpens(true);', 'await startCheck(mobile)', 'finally {', 'setStarting(false);'].map((x) => go.indexOf(x));
+    expect(at.every((x) => x > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+  });
+  it("must not: the account's own work (another sign-in) never says that WhatsApp opens", () => {
+    expect(p).toContain('const busy = starting || accountBusy;');
+    expect(p).toContain('opensWhatsApp={(starting && opens) || here}');
+    expect(p).toContain('busyLine={accountBusy ? PHONE_ACCOUNT_WORDS.saving : null}');
+  });
+});
+
 describe('(e) the jump of the welcome', () => {
   const w = read('onboarding/components/WelcomeScreen.tsx');
 
