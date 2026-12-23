@@ -91,7 +91,11 @@ export function deskPhotoKit(d: DeskPhotoDeps): DeskPhotoKit {
   };
   const inLine = <T>(job: () => Promise<T>): Promise<T> => {
     const run = calls.then(job, job);
-    calls = run.catch(() => undefined); // quiet: only the order; who asked gets the failure from `run`
+    // Only the order of the calls: who asked gets the failure from `run`.
+    calls = run.then(
+      () => undefined,
+      () => undefined,
+    );
     return run;
   };
 
