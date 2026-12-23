@@ -60,6 +60,23 @@ class Items(unittest.TestCase):
         self.assertEqual(i["bugs"], ["TF-900", "TF-901"])
         self.assertIn("TF-900, TF-901", i["problem"])
 
+    def test_a_number_only_in_the_story_of_a_bug_is_not_the_items_bug(self):
+        rows = [bug(fix="abc1234", what="found in the F12 chat, beside R-1"),
+                bug(id="TF-904", fix="abc1234", what="w", _subject="R-1 chart: the fix")]
+        self.assertEqual(item([], rows)["bugs"], ["TF-904"])
+
+    def test_a_sweep_keeps_only_the_cards_own_tests(self):
+        class Many(FakeFlows):
+            def of(self, path):
+                n = path.rsplit("/", 1)[-1]
+                return ({"u1"} if "-r1-" in n else {"p" + n}, set(), False, True)
+        run = lambda k: c.item_of("R-1", {"title": "T"}, [QA + "uat-rel-r1-a.yaml", QA + "fresh.yaml"] + [  # noqa: E731
+            QA + f"old{i}.yaml" for i in range(k)], [], Many(), exists=lambda p: True, new=lambda p: "fresh" in p)
+        self.assertEqual(run(40)["parts"], {"u1", "pfresh.yaml"})
+        self.assertIn("40 other parts", run(40)["title"])
+        self.assertEqual(len(run(10)["parts"]), 12)  # a normal card: every test it edited counts
+        self.assertEqual(run(10)["title"], "T")
+
     def test_unreadable_card_blocks(self):
         i = c.item_of("R-1", None, [], [], FakeFlows())
         self.assertIn("could not be read", i["problem"])

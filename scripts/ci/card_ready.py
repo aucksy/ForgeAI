@@ -372,6 +372,7 @@ def _readiness(head, cards_ref, iphone, runs, fetch_run):
 # its own tests and its open bugs block the release, in must_pass.json or not.
 
 REVERTS = re.compile(r"This reverts commit ([0-9a-f]{7,40})")
+SWEEP_PARTS = 12  # a card that edited the tests of more parts than this swept the test folder: see item_of
 SHARED_PARTS = 5  # a flow that more parts than this start themselves is a tool of the whole round, not one card's test
 PLUS_LOOP = re.compile(r"\bfor f in ([^;]*\bplus-monthly\b[^;]*);")  # ios.yml: the flows of the name ios-r899-plus
 HERE_ONLY = "none yet: hold/"  # a row's `fix`: the fault is on a parked branch, so it is in no version
@@ -428,9 +429,11 @@ def bug_in(row, sha, fixed=None):
     return not str(row.get("fix") or "").startswith(HERE_ONLY) and not (fixed or fixed_in)(row, sha)
 
 
-def row_names(row, card_id, findings=()):
-    """PURE. The fault row names the card (its fix, headline or story) or a tracker row that the card lists."""
-    text = " ".join(str(row.get(k) or "") for k in ("fix", "signature", "what"))
+def row_names(row, card_id, findings=(), subject=""):
+    """PURE. The bug belongs to the card (its fix, its headline or the subject of its fix commit) or to a tracker row that
+    the card lists. A number only in the story does not count: TF-138 stopped R-1088 for the words "F438 chat". Such a
+    bug is still on his list, and still blocks when it is serious."""
+    text = " ".join([str(row.get("fix") or ""), str(row.get("signature") or ""), subject or ""])
     ids = {card_id} | {f for x in findings or () for f in re.findall(r"\bF\d+\b", str(x))}
     return any(re.search(rf"\b{re.escape(i)}\b", text) for i in ids)
 
@@ -534,10 +537,12 @@ def is_flow(path):
 
 def item_of(cid, card, files, rows, flows, exists=None, new=None):
     """One release item from its card (None = unreadable), the files its own commits changed and the fault rows this
-    version still has. exists(path): the file is in the release; new(path): it was not in the last release."""
+    version still has. exists(path): the file is in the release; new(path): it was not in the last release.
+    A sweep (one commit of 0.86.0 edited 157 test files, so 3 cards got 79 parts each) keeps only the card's own tests:
+    a new file, or a file with the card's number in its name. The other edited tests are neighbours (D6)."""
     exists = exists or (lambda p: os.path.isfile(os.path.join(ROOT, p)))
     item = {"id": cid, "title": "", "parts": set(), "journeys": False, "ios": set(), "bugs": [], "problem": None}
-    why = []
+    why, edited = [], []
     if not isinstance(card, dict):
         why.append(f"the card of {cid} could not be read, so its tests and bugs are not known")
         card = {}
@@ -548,15 +553,22 @@ def item_of(cid, card, files, rows, flows, exists=None, new=None):
         if not is_flow(path) or not exists(path):
             continue
         parts, ios, journeys, run = flows.of(path)
-        item["parts"] |= parts
-        item["ios"] |= ios
+        own = bool(new and new(path)) or bool(re.search(rf"(?<![a-z0-9])[ru]{cid[2:]}(?!\d)", path.rsplit("/", 1)[-1]))
+        edited.append((own, parts, ios))
         item["journeys"] = item["journeys"] or journeys
         name = path.rsplit("/", 1)[-1]
         if not run:
             why.append(f"no test run includes its test {name}")
         elif not (parts or ios or journeys or flows.callers(name) or flows.direct.get(name)) and new and new(path):
             why.append(f"its new test {name} is in no part that the release check reads")
-    item["bugs"] = [r.get("id") for r in rows if row_names(r, cid, card.get("findings"))]
+    every = set().union(*(p for _, p, _i in edited)) if edited else set()
+    mine = [e for e in edited if e[0]] if len(every) > SWEEP_PARTS else edited
+    for _own, parts, ios in mine:
+        item["parts"] |= parts
+        item["ios"] |= ios
+    if len(mine) < len(edited):
+        item["title"] += f" (it also edited the tests of {len(every - item['parts'])} other parts: read as neighbours)"
+    item["bugs"] = [r.get("id") for r in rows if row_names(r, cid, card.get("findings"), r.get("_subject"))]
     if item["bugs"]:
         why.append(f"it has an open app bug ({', '.join(map(str, item['bugs']))}) in docs/qa/test-faults.jsonl")
     item["problem"] = "; ".join(why) or None
@@ -607,7 +619,8 @@ def _release_items(sha, base, cards_ref, rows):
         named = cc.commit_ids(csha, (msg or "").strip().split("\n")[0], claims, disowned, opn) & ids
         if any(is_code(f) for f in files) and not named & (carded | set(cards)):
             carded |= {c for c in named if int(c[2:]) >= cc.START}
-    bugs = [r for r in rows if bug_in(r, sha)]
+    bugs = [dict(r, _subject=git("log", "-1", "--format=%s", str(r.get("fix")))
+                 if re.fullmatch(r"[0-9a-f]{7,40}", str(r.get("fix") or "")) else "") for r in rows if bug_in(r, sha)]
     flows = Flows()
     new = lambda p: not git("ls-tree", base, "--", p)  # noqa: E731
     for cid in sorted(carded, key=lambda c: int(c[2:])):
