@@ -4,7 +4,7 @@
 - [x] 0.1 His answer on the must-pass list is in the Gate (23 Dec 2026, 08:08 IST).
 
 ## 1. End lines and the list (scripts, apps/mobile/qa)
-- [ ] 1.1 run-device-qa.sh: oldpart_begin / oldpart_end around each old part and uatc (D2); the SCAN lines (D5).
+- [x] 1.1 run-device-qa.sh: oldpart_begin / oldpart_end around each old part and uatc (D2); the SCAN lines (D5).
 - [ ] 1.2 Journey XJ8 (D11) in run-journeys and apps/dashboard/e2e-live, first in a try-out round.
 - [ ] 1.3 must_pass.json and test_must_pass.py (D1).
 - [ ] 1.4 Try-out on lab/: a, b, link, w, m, uf, ue, ub, ubk, ud, uh, uatc, inv, invf, longrest on both phones. Each prints one

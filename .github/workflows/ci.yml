@@ -421,7 +421,7 @@ jobs:
       - name: Release-speed scripts and the release-ready count (R-898)
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/release_ready.py scripts/ci/test_release_speed.py scripts/ci/test_release_cmd.py scripts/ci/test_nightly.py scripts/ci/test_fix_me.py scripts/ci/test_phone_gate.py scripts/ci/test_qa_label.py scripts/ci/card_check.py scripts/ci/card_fill.py scripts/ci/card_ready.py scripts/ci/ci_scope.py scripts/ci/fix_me.py scripts/ci/flows_to_check.py scripts/ci/nightly.py scripts/ci/phone_gate.py scripts/ci/playwright_flaky.py scripts/ci/precommit_fast.py scripts/ci/qa_dispatch.py scripts/ci/qa_label.py scripts/ci/red_flows.py scripts/ci/release_preflight.py scripts/ci/release_scope.py scripts/ci/qa_label_fixtures/ docs/qa/fix-me.json docs/changes/"
+          READS: "scripts/ci/release_ready.py scripts/ci/test_release_speed.py scripts/ci/test_release_cmd.py scripts/ci/test_nightly.py scripts/ci/test_fix_me.py scripts/ci/test_phone_gate.py scripts/ci/test_qa_label.py scripts/ci/test_part_end_lines.py scripts/ci/qa_shards.py apps/mobile/qa/ scripts/ci/card_check.py scripts/ci/card_fill.py scripts/ci/card_ready.py scripts/ci/ci_scope.py scripts/ci/fix_me.py scripts/ci/flows_to_check.py scripts/ci/nightly.py scripts/ci/phone_gate.py scripts/ci/playwright_flaky.py scripts/ci/precommit_fast.py scripts/ci/qa_dispatch.py scripts/ci/qa_label.py scripts/ci/red_flows.py scripts/ci/release_preflight.py scripts/ci/release_scope.py scripts/ci/qa_label_fixtures/ docs/qa/fix-me.json docs/changes/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_release_speed.py'
           # R-1050: the one release command (scripts/release.py), card readiness and card fill.
@@ -434,6 +434,8 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p 'test_phone_gate.py'
           # R-1070: the qa-labels reader the fix-me list stands on (downloads, the strict read).
           python3 -m unittest discover -s scripts/ci -p 'test_qa_label.py'
+          # R-1099: every phone-test part writes its own end line and every piece one scan line (the release check reads them).
+          python3 -m unittest discover -s scripts/ci -p 'test_part_end_lines.py'
           # R-929: also on land/ branches, whose commit is the one the robot puts on main (no CI runs on main then).
           if [ "${{ github.ref }}" = "refs/heads/main" ] || [ "${GITHUB_REF#refs/heads/land/}" != "$GITHUB_REF" ]; then
             git fetch --quiet --filter=blob:none --unshallow --tags origin 2>/dev/null || git fetch --quiet --filter=blob:none --tags origin || true
