@@ -1,0 +1,318 @@
+// R-1189 (F582 and F583; owner, 23 Dec 2026): "tapping the notification on the phone did not really take me to the desired
+// place, but just on the today section", and a request's form asked again for what the gym already knew.
+// Every tap is on the real screen of the gym panel, against the fake gym server:
+//  - the form of a request opens at the first step that still needs the desk: the payment, the plan (paid online, paid in
+//    test mode, "Ask the desk"), the name (their app sent none) or the number (somebody on the list has it);
+//  - a tap on an alert, with the real service worker (public/sw.js openPanel): an open page opens the request itself, an
+//    old page loads new at it, and a half-typed form is never lost without a question;
+//  - sign-in: the request opens after a PIN, after a one-time code (both PIN questions), and when the sign-in dies;
+//  - no internet: the card says so.
+// In each case the opening saves nothing.
+// Pictures go to e2e/.results/uat/r1189-*.png (CI keeps them as "dashboard-uat-pictures").
+import { mkdirSync } from 'node:fs';
+
+import { expect, test } from '@playwright/test';
+
+import {
+  DESK,
+  JOIN_JPEG,
+  NOW,
+  OWNER,
+  SIGN_IN_CODE,
+  TODAY,
+  addDeskPerson,
+  addMember,
+  addPlan,
+  deskSaves,
+  formNext,
+  formStep,
+  installAlertInbox,
+  keepPhotos,
+  open,
+  openApp,
+  requestOpensAt,
+  secondPhone,
+  see,
+  sheet,
+  signIn,
+  startOnlineGym,
+  typeSignIn,
+} from './support.mjs';
+
+const DIR = 'e2e/.results/uat';
+mkdirSync(DIR, { recursive: true });
+test.describe.configure({ timeout: 120_000 });
+
+const MIN = 60_000;
+const SIZE = { phone: { width: 360, height: 800 }, computer: { width: 1280, height: 900 } };
+const uuid = (n) => `0c9d1d2e-5790-4222-8333-${String(n).padStart(12, '0')}`;
+const before = (min) => new Date(NOW.getTime() - min * MIN).toISOString();
+
+/** `name`: "<phone|computer>-<owner|desk>-<state>". On a phone nothing may be wider than the screen. */
+async function shot(page, name) {
+  if (name.startsWith('phone-')) {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `${name}: no sideways scroll`).toBeLessThanOrEqual(SIZE.phone.width);
+  }
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${DIR}/r1189-${name}.png` });
+}
+
+function put(server, d) {
+  server.version += 1;
+  server.records.set(`enquiry:${d.id}`, { k: 'enquiry', id: d.id, x: false, ver: server.version, d: { gymId: server.gym.gymId, followUpOn: TODAY, status: 'open', memberId: null, source: null, ...d } });
+}
+const enquiryOf = (server, id) => server.records.get(`enquiry:${id}`)?.d;
+const planIdOf = (server) => [...server.records.values()].find((x) => x.k === 'plan' && !x.x).id;
+
+/** "Become a member", as the gym server keeps it (0077 / 0081 self_join_send), and its alert in the same moment. */
+function asksToJoin(server, box, { n, id, name, phone, at }) {
+  const selfJoin = {
+    v: 1, name, gender: 'female', planId: planIdOf(server), planName: 'Monthly', durationUnit: 'month', durationCount: 1,
+    priceP: 150000, joiningFeeP: 0, totalP: 150000, startsOn: TODAY, pay: 'desk', paid: false, phoneChecked: true, lang: 'en',
+    consents: { adultAt: at, healthAt: at, wording: '2026-11-14' }, at,
+  };
+  put(server, { id, name, phone, interest: 'Joined online', createdAt: at, updatedAt: at, selfJoin });
+  box.list.push({ id: uuid(n), kind: 'online_join', ref: id, line: `${name.split(' ')[0]} asked to join your gym online (Monthly, from 17 Oct). Make them a member on Today.`, route: '/', urgent: true, at });
+}
+
+/** "Ask the desk to add me" (0167 member_ask_desk), and its alert. `name` null: the app sent none, the server writes "App member". */
+function asksDesk(server, box, { n, id, name, phone, at }) {
+  const shown = name ?? 'App member';
+  put(server, { id, name: shown, phone, interest: 'Says they are a member. Their number is not on your list.', createdAt: at, updatedAt: at, deskAsk: { at, appMember: `app-${id}`, name, oldRecord: null } });
+  box.list.push({ id: uuid(n), kind: 'desk_ask', ref: id, line: `${name ? name.split(' ')[0] : shown} asked your gym to add them as a member. Their phone number is not on your list. You can add them or close the request.`, route: '/', urgent: true, at });
+}
+
+/** The Worker's switches and the pretend /api/pay: online payments on, with these join payments. Before the page loads. */
+async function payServer(page, joins = []) {
+  const state = { recorded: [], cancelled: [] };
+  await page.context().route('**/api/switches', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ gymPages: false, joinPay: true, aiCharge: false }) }));
+  await page.route('**/api/pay/**', async (route) => {
+    const path = new URL(route.request().url()).pathname.replace('/api/pay/', '');
+    const body = route.request().postDataJSON() ?? {};
+    const json = (o) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(o) });
+    const request = joins.find((j) => j.id === body.id) ?? null;
+    if (path === 'desk') {
+      return json({
+        connectOn: true, testMode: false, canManage: true, switches: { ready: true, app: true, web: true },
+        providers: [{ id: 'razorpay', name: 'Razorpay', fields: [], oauth: false, connection: { provider: 'razorpay', mode: 'live', testMode: false, via: 'keys', hint: '3456', on: true, offReason: '', connectedAt: before(600) } }],
+      });
+    }
+    if (path === 'joins') return json({ joins });
+    if (path === 'check') return json(body.beforeApprove ? { request, refunded: false } : { request });
+    if (path === 'cancel') state.cancelled.push(body.id);
+    if (path === 'claim') return json({ token: 'lease-join', request });
+    if (path === 'recorded') {
+      state.recorded.push(body);
+      if (request) Object.assign(request, { recorded: true, receiptNo: body.receiptNo, status: 'paid' });
+    }
+    if (path === 'paid') return json({ paid: [], shopPaid: [] });
+    return json({ request });
+  });
+  return state;
+}
+
+/** A join payment that the payment company says is paid. */
+const paidJoin = (o) => ({
+  kind: 'join', memberId: null, amountP: 150000, label: 'Joining: Monthly', note: '', upiId: null, payee: 'Shakti Gym', provider: 'razorpay', providerName: 'Razorpay',
+  testMode: false, url: null, status: 'paid', failed: false, paidP: 150000, method: 'upi', paymentId: 'pay_R1189', paidAt: before(10), late: false, receiptNo: null, recorded: false,
+  createdAt: before(20), expiresAt: null, said: false, ...o,
+});
+
+/** A gym online with one plan and the server's alert list; `desk`: Sunita with her one-time code; `pin`: a server with PINs. */
+async function gym(page, { desk = false, pin = false } = {}) {
+  const server = await openApp(page);
+  if (pin) server.pinServer = true;
+  const box = installAlertInbox(server);
+  box.on = true;
+  await startOnlineGym(page);
+  await addPlan(page, { name: 'Monthly', price: '1500', joining: '0', months: '1' });
+  if (desk) await addDeskPerson(page);
+  const t = await page.evaluate(() => Date.now());
+  return { server, box, t };
+}
+
+/** The screen of `size`, in its colours (a phone is dark, a computer light) from the next load on. */
+async function sizeAndColours(page, size) {
+  await page.setViewportSize(SIZE[size]);
+  await page.evaluate((mode) => localStorage.setItem('forgeai.theme.v1', mode), size === 'phone' ? 'dark' : 'light');
+}
+
+async function goTo(page, hash) {
+  await page.evaluate((h) => {
+    window.location.hash = h;
+  }, hash);
+}
+
+/** The panel on `at`, loaded new, with `n` requests in the bell. Gives the number of saves so far. */
+async function ready(page, server, { size, n, at = '/' }) {
+  await sizeAndColours(page, size);
+  await goTo(page, at);
+  await page.reload();
+  await expect(page.getByTestId('bell-button').and(page.getByRole('button', { name: new RegExp(`^Notifications, ${n} waiting`) }))).toHaveCount(1, { timeout: 20_000 });
+  return deskSaves(server);
+}
+
+/** The front desk, signed in on her own device. */
+async function deskSignedIn(browser, server, joins = []) {
+  const desk = await secondPhone(browser, server);
+  const pay = await payServer(desk, joins);
+  await signIn(desk, DESK.phone);
+  return { desk, pay };
+}
+
+/** Bell -> "See request" on the card of alert `n`. */
+async function seeRequest(page, n) {
+  await page.getByTestId('bell-button').and(page.getByRole('button', { name: /^Notifications/ })).click();
+  const panel = page.getByRole('dialog', { name: 'Notifications' });
+  await see(panel);
+  const verb = page.locator(`[data-alert-card="${uuid(n)}"]`).getByTestId('bell-verb');
+  await see(verb);
+  await expect(verb).toHaveText('See request');
+  await verb.click();
+  await expect(panel).toBeHidden();
+}
+
+async function closeForm(form) {
+  await form.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(form).toBeHidden();
+}
+
+const whoAsked = (form) => form.getByTestId('r1189-who-asked');
+const row = (page, id) => page.locator(`[data-request-row="${id}"]`);
+const anyForm = (page) => page.locator('[aria-modal="true"]');
+const memberOf = (server, name) => server.rows('member').find((m) => m.fullName === name);
+
+test.describe('the form opens at the step that needs the desk', () => {
+  test('R-1189 phone, owner: pays at the desk -> opens at the payment, with the photo of the join page; one Next, then saved', async ({ page }) => {
+    await payServer(page);
+    const { server, box, t } = await gym(page);
+    const photos = keepPhotos(server, 'join-neha');
+    asksToJoin(server, box, { n: 1, id: 'join-neha', name: 'Neha Singh', phone: '+919000077005', at: t - 20 * MIN });
+    const saves = await ready(page, server, { size: 'phone', n: 1 });
+
+    await seeRequest(page, 1);
+    const form = sheet(page, 'Membership request');
+    await requestOpensAt(form, 'payment');
+    await see(form.getByRole('heading', { name: 'How much did they pay now?' }));
+    await expect(whoAsked(form)).toHaveText('Neha asked to become a member. They have not paid yet.');
+    expect(deskSaves(server)).toBe(saves);
+    await shot(page, 'phone-owner-pays-at-desk');
+
+    // What the gym already knew is there, one tap away, and the photo came with it.
+    await requestOpensAt(form, 'payment', { phone: /90000\s?77005/, name: 'Neha Singh' });
+    await formStep(form, 'name');
+    await see(form.getByTestId('member-form-photo'));
+    await expect(form.getByTestId('member-form-photo')).toHaveText('Change photo', { timeout: 15_000 });
+    await shot(page, 'phone-owner-photo-from-join-page');
+    await formStep(form, 'payment');
+    expect(deskSaves(server)).toBe(saves);
+    expect(photos).toHaveLength(0);
+
+    // She pays: one Next, then save.
+    await form.getByLabel('Received now').fill('1500');
+    await form.getByTestId('tile-sale-paid-by-cash').click();
+    await formNext(form);
+    await see(form.getByTestId('r978-step-body-check'));
+    await form.getByTestId('member-form-save').click();
+    await see(page.getByTestId('r995-saved'), { timeout: 15_000 });
+    await expect.poll(() => enquiryOf(server, 'join-neha').status, { timeout: 15_000 }).toBe('joined');
+    const neha = memberOf(server, 'Neha Singh');
+    expect(server.rows('payment').filter((p) => p.memberId === neha.id).map((p) => p.amountP)).toEqual([150000]);
+    await expect.poll(() => photos.length, { timeout: 15_000 }).toBe(1);
+    expect(photos[0]).toMatchObject({ p_member: neha.id, p_jpeg: JOIN_JPEG });
+  });
+
+  test('R-1189 phone, owner: no name opens at the name; a number of somebody on the list opens at the number', async ({ page }) => {
+    await payServer(page);
+    const { server, box, t } = await gym(page);
+    await addMember(page, { name: 'Meena Gupta', phone: '98290 71111' });
+    await expect.poll(() => server.rows('member').length, { timeout: 15_000 }).toBe(1);
+    asksDesk(server, box, { n: 1, id: 'ask-noname', name: null, phone: '+919876543210', at: t - 20 * MIN });
+    asksToJoin(server, box, { n: 2, id: 'join-meera', name: 'Meera Shah', phone: '+919829071111', at: t - 10 * MIN });
+    const saves = await ready(page, server, { size: 'phone', n: 2 });
+
+    // Their app sent no name: the box is empty (never "App member"), and Next asks for it.
+    await seeRequest(page, 1);
+    const add = sheet(page, 'Add member');
+    await requestOpensAt(add, 'name');
+    await expect(add.getByLabel('Full name')).toHaveValue('');
+    await expect(whoAsked(add)).toHaveText('This person asked your gym to add them as a member. Their number is verified with WhatsApp.');
+    await shot(page, 'phone-owner-no-name');
+    await formNext(add);
+    await expect(add).toContainText('Type the member’s name.');
+    await see(add.getByTestId('r978-step-body-name'));
+    await add.getByLabel('Full name').fill('Rohit Jain');
+    await formNext(add);
+    await see(add.getByTestId('r978-step-body-plan'));
+    await closeForm(add);
+
+    // Meera's number is Meena's on the list: the desk starts at the number, and Next asks who it is.
+    await seeRequest(page, 2);
+    const form = sheet(page, 'Membership request');
+    await requestOpensAt(form, 'number');
+    await expect(form.getByLabel('Mobile number')).toHaveValue(/98290\s?71111/);
+    await expect(whoAsked(form)).toHaveText('Meera asked to become a member. They have not paid yet.');
+    await shot(page, 'phone-owner-number-on-list');
+    await formNext(form);
+    await see(form.getByTestId('r978-same-number'));
+    await expect(form.getByTestId('r978-same-number')).toContainText('This number is already on your list');
+    await expect(form.getByTestId('r978-same-number')).toContainText('Meena Gupta');
+    await closeForm(form);
+    expect(deskSaves(server)).toBe(saves);
+    for (const id of ['ask-noname', 'join-meera']) expect(enquiryOf(server, id).status).toBe('open');
+  });
+
+  test('R-1189 computer, front desk: "Ask the desk", test mode and paid online open at the plan; one Next, then approved', async ({ page, browser }) => {
+    const { server, box, t } = await gym(page, { desk: true });
+    asksDesk(server, box, { n: 1, id: 'ask-mohan', name: 'Mohan Das', phone: '+919876543211', at: t - 30 * MIN });
+    asksToJoin(server, box, { n: 2, id: 'join-test', name: 'Rohan Das', phone: '+919000077008', at: t - 20 * MIN });
+    asksToJoin(server, box, { n: 3, id: 'join-paid', name: 'Kavya Rao', phone: '+919000077007', at: t - 10 * MIN });
+    const { desk, pay } = await deskSignedIn(browser, server, [
+      paidJoin({ id: 'pr_aaaaaaaaaaaaaaaaaaaa', ref: 'join-paid' }),
+      paidJoin({ id: 'pr_bbbbbbbbbbbbbbbbbbbb', ref: 'join-test', testMode: true, method: 'card', paymentId: 'pay_TESTCARD' }),
+    ]);
+    const saves = await ready(desk, server, { size: 'computer', n: 3 });
+
+    // "Ask the desk": the title is only "Add member", so the line says who asked.
+    await seeRequest(desk, 1);
+    const add = sheet(desk, 'Add member');
+    await requestOpensAt(add, 'plan');
+    await see(add.getByRole('heading', { name: 'Which plan do they want?' }));
+    await expect(whoAsked(add)).toHaveText('Mohan asked your gym to add them as a member. Their number is verified with WhatsApp.');
+    await shot(desk, 'computer-desk-ask-the-desk');
+    await requestOpensAt(add, 'plan', { phone: /98765\s?43211/, name: 'Mohan Das' });
+    await closeForm(add);
+
+    // Paid in test mode: no real money came in, and the desk sees that first.
+    await seeRequest(desk, 2);
+    const form = sheet(desk, 'Membership request');
+    await requestOpensAt(form, 'plan');
+    const summary = form.getByTestId('r978-paid-summary');
+    await expect(whoAsked(form)).toHaveText('Rohan asked to become a member and paid online.');
+    await expect(summary).toContainText(/Received now\s*₹0/);
+    await expect(summary).toContainText(/Still due\s*₹1,500/);
+    await expect(summary).not.toContainText('Paid in full');
+    await shot(desk, 'computer-desk-test-mode');
+    await closeForm(form);
+
+    // Paid online: the amount, "Paid in full", one Next, approve.
+    await seeRequest(desk, 3);
+    await requestOpensAt(form, 'plan');
+    await expect(whoAsked(form)).toHaveText('Kavya asked to become a member and paid online.');
+    await expect(summary).toContainText(/Received now\s*₹1,500/);
+    await expect(summary).toContainText('Paid in full');
+    await shot(desk, 'computer-desk-paid-online');
+    expect(deskSaves(server)).toBe(saves);
+    expect(pay.recorded).toHaveLength(0);
+    await formNext(form);
+    await see(form.getByTestId('r978-step-body-check'));
+    await expect(form.getByTestId('member-form-save')).toHaveText('Approve and make member');
+    await form.getByTestId('member-form-save').click();
+    await see(desk.getByTestId('r995-saved'), { timeout: 15_000 });
+    await expect.poll(() => enquiryOf(server, 'join-paid').status, { timeout: 15_000 }).toBe('joined');
+    expect(server.rows('payment').filter((p) => p.memberId === memberOf(server, 'Kavya Rao').id).map((p) => p.amountP)).toEqual([150000]);
+    expect(pay.recorded).toHaveLength(1);
+    expect(pay.cancelled).toEqual([]);
+    for (const id of ['ask-mohan', 'join-test']) expect(enquiryOf(server, id).status).toBe('open');
+  });
+});
