@@ -312,8 +312,8 @@ begin
     select g2, 'Person ' || n, public._hash_key('t189-big-' || n), now() - interval '6 minutes', now() from generate_series(1, 1000) n;
   insert into public.member_pending_phones(member_id, gym_id, phone)
     select member_id, g2, (9100000000 + substr(name, 8)::int)::text from public.gym_members where gym_id = g2;
-  delete from public.gym_alerts x using public.gym_members y
-   where x.gym_id = g2 and x.tag = 'joined:' || y.member_id and substr(y.name, 8)::int > 50;
+  delete from public.gym_alerts where gym_id = g2 and alert_id not in
+    (select alert_id from public.gym_alerts where gym_id = g2 and tag like 'joined:%' order by alert_id limit 50);
   update public.gym_alerts set created_at = now() - interval '6 minutes' where gym_id = g2;
   for n in 1..50 loop
     perform pg_temp.t189_form(g2, 't189-big-' || n, 'Other ' || n, (9200000000 + n)::text, interval '20 minutes');
