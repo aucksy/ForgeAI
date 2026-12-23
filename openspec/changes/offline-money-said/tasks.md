@@ -3,8 +3,8 @@
 Read proposal.md, design.md and the spec first. Copy each word of the table "Words" letter by letter. Nothing heavy on the laptop. One builder.
 
 ## 1. Data
-- [ ] 1.1 Test first: apps/dashboard/test/crm/offlineMoneySaid.test.ts, with the helpers of offlineReview.test.ts (lines 325-350): each scenario of the second requirement; `stuckIds` and `heldMoneyOf` for a refused payment, a refused sale with and without money, and money behind a refused new member (its name comes from the item); totals; the counts for sign out and branches; the words of "Clear offline copy"; the guard with an old copy (the second read finds the member: it is sent); `refresh()` returns true when an item was held. Proof: red on today's code, then green.
-- [ ] 1.2 src/crm/data/outbox.ts: `stuckIds`, `heldMoneyOf`, D1, the words of D4. src/crm/data/cloud.ts: D3, D4, D5, D6. Proof: 1.1, and offlineReview, offlineDesk, offlinePayments and removeTestMember tests with no change to them.
+- [x] 1.1 Test first: apps/dashboard/test/crm/offlineMoneySaid.test.ts, with the helpers of offlineReview.test.ts (lines 325-350): each scenario of the second requirement; `stuckIds` and `heldMoneyOf` for a refused payment, a refused sale with and without money, and money behind a refused new member (its name comes from the item); totals; the counts for sign out and branches; the words of "Clear offline copy"; the guard with an old copy (the second read finds the member: it is sent); `refresh()` returns true when an item was held. Proof: red on today's code, then green.
+- [x] 1.2 src/crm/data/outbox.ts: `stuckIds`, `heldMoneyOf`, D1, the words of D4. src/crm/data/cloud.ts: D3, D4, D5, D6. Proof: 1.1, and offlineReview, offlineDesk, offlinePayments and removeTestMember tests with no change to them.
 
 ## 2. Screens
 - [ ] 2.1 src/crm/ui/offlineContext.ts, src/crm/store.tsx (D1); src/crm/auth/PeopleScreen.tsx and src/crm/branches/BranchSwitch.tsx read the new counts; src/crm/ui/offline.tsx: `HeldMoneyLine`, `HeldMoneyMark`, the bar's line, the question, no "Save as cancelled receipt" when `memberMissing`. The role comes from `useCan`, as the bar does today. Proof: 1.1 and 2.3.

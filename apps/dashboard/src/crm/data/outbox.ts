@@ -24,6 +24,7 @@
  */
 import type { CrmSnapshot } from './adapter';
 import type { CrmRecord } from './cloud';
+import { dateISOFromEpoch, formatDay } from '../logic/dates';
 import { findDuplicatePhone } from '../logic/members';
 import { formatINR } from '../logic/money';
 import { twoPlansNote } from '../logic/planRequests';
@@ -69,6 +70,10 @@ export interface OutboxItem {
    */
   held?: string | null;
   heldAt?: number;
+  /** R-1183 (D5): held because its member is neither on the server nor waiting here (memberMissingWords). */
+  memberMissing?: boolean;
+  /** sale: the member's name when it was sold, so the bar can still name them if they are gone. */
+  memberName?: string;
   /**
    * Not refused, just not sent yet, with the reason (the desk's clock was ahead; another person took
    * the money). It stays in the totals and is tried again on every look.
@@ -306,6 +311,81 @@ function isListKind(k: string): k is ListKind {
 }
 
 /**
+ * R-1183 (D1): the ids of what is NOT SAVED: refused by the server, or behind a new member the server refused
+ * (their plan and payment are never sent for nobody). Never in a total, never "waiting to send". PURE.
+ */
+export function stuckIds(items: readonly OutboxItem[]): Set<string> {
+  const refused = new Set(items.filter((i) => i.held && i.kind === 'member').map((i) => i.memberId));
+  return new Set(items.filter((i) => i.held || refused.has(i.memberId)).map((i) => i.id));
+}
+
+/** Money (or a plan with nothing paid: `amountP` 0) taken on this device that is not saved. */
+export interface HeldMoney {
+  memberId: string;
+  memberName: string;
+  amountP: number;
+  at: number;
+  /** A plan was sold with it. */
+  plan: boolean;
+  receiptNo: string | null;
+}
+
+/** The payment and the plan an item carries, if any. PURE. */
+function moneyIn(i: OutboxItem): { pay: Payment | undefined; plan: boolean } {
+  return {
+    pay: i.records.find((r) => r.k === 'payment' && !r.x)?.d as Payment | undefined,
+    plan: i.records.some((r) => r.k === 'membership' && !r.x),
+  };
+}
+
+/** The item carries money or a plan. PURE. */
+export function carriesMoneyOrPlan(i: OutboxItem): boolean {
+  const m = moneyIn(i);
+  return Boolean(m.pay) || m.plan;
+}
+
+/** The name kept on this device for a member (a refused new member is not in the records). PURE. */
+export function nameOnDevice(items: readonly OutboxItem[], memberId: string): string | undefined {
+  for (const i of items) {
+    if (i.memberId !== memberId) continue;
+    const m = i.records.find((r) => r.k === 'member' && !r.x)?.d as Member | undefined;
+    const name = m?.fullName || i.memberName;
+    if (name) return name;
+  }
+  return undefined;
+}
+
+/** R-1183 (D1): one line for each payment and each plan on this device that is not saved. PURE. */
+export function heldMoneyOf(items: readonly OutboxItem[], nameOf: (memberId: string) => string | undefined = () => undefined): HeldMoney[] {
+  const stuck = stuckIds(items);
+  return items
+    .filter((i) => stuck.has(i.id) && carriesMoneyOrPlan(i))
+    .map((i) => {
+      const { pay, plan } = moneyIn(i);
+      return {
+        memberId: i.memberId,
+        memberName: nameOnDevice(items, i.memberId) ?? nameOf(i.memberId) ?? 'A member',
+        amountP: Number(pay?.amountP) || 0,
+        at: i.at,
+        plan,
+        receiptNo: pay && typeof pay.receiptNo === 'string' ? pay.receiptNo : null,
+      };
+    });
+}
+
+/** R-1183 (D5): a plan whose member is not on the gym's list any more: what the bar says, by role. PURE. */
+export function memberMissingWords(i: OutboxItem, name: string, owner: boolean): string {
+  const amountP = Number(moneyIn(i).pay?.amountP) || 0;
+  const money = amountP > 0 ? ` ${formatINR(amountP)} from ${formatDay(dateISOFromEpoch(i.at))} is kept on this device.` : '';
+  const todo = !owner
+    ? 'Ask the owner.'
+    : amountP > 0
+      ? 'Add the member and this payment again by hand, then remove this one.'
+      : 'Add the member and the plan again by hand, then remove this one.';
+  return `Not saved: ${name} is not on your member list.${money} ${todo}`;
+}
+
+/**
  * The gym as this desk sees it: the server's rows with everything still waiting on top, in the
  * order it was done (a later change to the same record wins). A check-in waiting for a member who
  * already has one that day on the server shows once (one visit per member per day). PURE: returns a
@@ -314,7 +394,9 @@ function isListKind(k: string): k is ListKind {
 export function overlay(snap: CrmSnapshot, all: readonly OutboxItem[]): CrmSnapshot {
   // Review SHOULD 3: what the server refused is not money taken (yet): it shows in the banner only,
   // never in dues, totals, lists or exports.
-  const items = all.filter((i) => !i.held);
+  // R-1183 (D1): nor what waits behind a new member the server refused.
+  const stuck = stuckIds(all);
+  const items = all.filter((i) => !stuck.has(i.id));
   if (items.length === 0) return snap;
   const out: CrmSnapshot = {
     ...snap,
@@ -340,14 +422,15 @@ export function overlay(snap: CrmSnapshot, all: readonly OutboxItem[]): CrmSnaps
   return out;
 }
 
-/** Ids of every record still waiting (for the "Waiting to send" marks), and the counts. PURE. */
+/** Ids of every record still waiting (for the "Waiting to send" marks), and the counts (`held`: not saved, stuckIds). PURE. */
 export function waitingSummary(items: readonly OutboxItem[]): { ids: Set<string>; waiting: number; held: number; payments: number; paidP: number } {
   const ids = new Set<string>();
   let held = 0;
   let payments = 0;
   let paidP = 0;
+  const stuck = stuckIds(items);
   for (const i of items) {
-    if (i.held) {
+    if (stuck.has(i.id)) {
       held += 1;
       continue;
     }
@@ -366,7 +449,7 @@ export function waitingSummary(items: readonly OutboxItem[]): { ids: Set<string>
  * One line of the "See the list" review on the desk bar (owner #7, step 3 finish, 29 Oct 2026): what
  * the desk did, for whom, when, and where it stands. `state`: `sending` goes by itself when the
  * internet is back; `waits` is not refused but waits for a reason shown on the bar; `held` was refused
- * by the server and waits for the owner (never in the totals).
+ * by the server, or stands behind a refused new member, and waits for the owner (never in the totals).
  */
 export interface WaitingRow {
   id: string;
@@ -383,6 +466,7 @@ export interface WaitingRow {
 
 /** Everything on this device's waiting list, oldest first, for the desk to review. PURE. */
 export function waitingList(items: readonly OutboxItem[]): WaitingRow[] {
+  const stuck = stuckIds(items);
   return items
     .map((i): WaitingRow => {
       const pay = i.records.find((r) => r.k === 'payment' && !r.x)?.d as Payment | undefined;
@@ -395,7 +479,7 @@ export function waitingList(items: readonly OutboxItem[]): WaitingRow[] {
         name: mem && typeof mem.fullName === 'string' ? mem.fullName : null,
         amountP: pay && Number.isFinite(Number(pay.amountP)) ? Number(pay.amountP) : null,
         receiptNo: pay && typeof pay.receiptNo === 'string' ? pay.receiptNo : null,
-        state: i.held ? 'held' : i.waitReason ? 'waits' : 'sending',
+        state: stuck.has(i.id) ? 'held' : i.waitReason ? 'waits' : 'sending',
       };
     })
     .sort((a, b) => a.at - b.at);

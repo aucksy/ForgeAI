@@ -9,8 +9,9 @@
 import { useState } from 'react';
 
 import { useRole } from '../auth/AuthProvider';
-import type { DeskState } from '../data/cloud';
-import type { WaitingRow } from '../data/outbox';
+import type { DeskState, HeldItem } from '../data/cloud';
+import type { HeldMoney, WaitingRow } from '../data/outbox';
+import { dateISOFromEpoch, formatDay } from '../logic/dates';
 import { formatINR } from '../logic/money';
 import { Button, Card, EmptyState, PageHeader, Pill, color, font, space } from './kit';
 import { useOffline } from './offlineContext';
@@ -80,6 +81,51 @@ export function WaitingPill({ id }: { id: string }) {
   const { waitingIds } = useOffline();
   if (!waitingIds.has(id)) return null;
   return <Pill tone="warn">Waiting to send</Pill>;
+}
+
+/** The day the desk did it: "23 Dec 2026". PURE. */
+function takenDay(at: number): string {
+  return formatDay(dateISOFromEpoch(at));
+}
+
+/**
+ * R-1183: what the screens that take money say about a member's money (or plan) that is on this device and not saved.
+ * Several payments become one sum. Null when there is none. PURE.
+ */
+export function heldMoneyWords(rows: readonly HeldMoney[], owner: boolean): string | null {
+  if (rows.length === 0) return null;
+  const todo = owner ? 'The bar at the top of the page shows why.' : 'Ask the owner.';
+  const paid = rows.filter((r) => r.amountP > 0);
+  if (paid.length === 0) {
+    return `A plan was sold on ${takenDay(rows[0].at)} on this device, but it is not saved. Do not sell it again. ${todo}`;
+  }
+  const money = formatINR(paid.reduce((sum, r) => sum + r.amountP, 0));
+  const when = paid.length === 1 ? `on ${takenDay(paid[0].at)}` : `in ${paid.length} payments`;
+  return `${money} was taken ${when} on this device, but it is not saved. Do not take it or type it in again. ${todo}`;
+}
+
+/** Where a list only leads to the person (never an amount). */
+export const HELD_MONEY_SHORT_WORDS = 'A payment or plan of this member is not saved. Open their page first.';
+
+type MemberHeld = Pick<HeldItem, 'memberName' | 'moneyWithIt' | 'planWithIt'>;
+
+/** "₹2,000 taken on 23 Dec 2026", or "₹2,500 taken in 2 payments". PURE. */
+function moneyTaken(m: { amountP: number; at: number; n: number }): string {
+  return `${formatINR(m.amountP)} taken ${m.n === 1 ? `on ${takenDay(m.at)}` : `in ${m.n} payments`}`;
+}
+
+/** The bar, on the line of a refused new member: the money that waits with them. PURE. */
+export function heldMemberMoneyWords(h: MemberHeld): string | null {
+  return h.moneyWithIt ? `${moneyTaken(h.moneyWithIt)} waits with this member and is not saved.` : null;
+}
+
+/** The question before "Yes, remove it": names everything that goes. PURE. */
+export function removeHeldWords(h: MemberHeld): string {
+  if (h.moneyWithIt) {
+    return `Remove ${h.memberName} from this device for good? Their plan and ${moneyTaken(h.moneyWithIt)} will be gone too. They were never saved.`;
+  }
+  if (h.planWithIt) return `Remove ${h.memberName} from this device for good? Their plan will be gone too. It was never saved.`;
+  return 'Remove it from this device for good? It was never sent, so it will be gone.';
 }
 
 /**
@@ -266,12 +312,14 @@ export const CLEAR_DEVICE_WORDS = {
 
 /**
  * The confirm when something on this device has not reached the gym's records yet: what it is, and that clearing
- * deletes it for good while everything else stays safe online. PURE.
+ * deletes it for good while everything else stays safe online. `notSaved`: payments the server refused (R-1183). PURE.
  */
-export function clearDeviceWaitingWords(n: number, payments: number, paidP: number): string {
+export function clearDeviceWaitingWords(n: number, payments: number, paidP: number, notSaved = 0, notSavedP = 0): string {
   const money = payments > 0 ? `, including ${payments === 1 ? '1 payment' : `${payments} payments`} of ${formatINR(paidP)}` : '';
   const them = n === 1 ? 'It is' : 'They are';
-  return `${waitingWords(n)} from this device${money}. ${them} not in your gym’s records yet. Clearing deletes ${n === 1 ? 'it' : 'them'} for good. Everything else in your gym’s records stays safe online.`;
+  return `${waitingWords(n)} from this device${money}. ${them} not in your gym’s records yet. Clearing deletes ${n === 1 ? 'it' : 'them'} for good. Everything else in your gym’s records stays safe online.${
+    notSaved > 0 ? ` ${formatINR(notSavedP)} in ${notSaved === 1 ? '1 payment' : `${notSaved} payments`} was never saved. It will be gone too.` : ''
+  }`;
 }
 
 /** The confirm's red button: names what goes. PURE. */

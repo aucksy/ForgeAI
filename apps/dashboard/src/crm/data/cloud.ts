@@ -53,21 +53,27 @@ import { todayISO, type DateISO } from '../logic/dates';
 import { LocalCrmData, memoryStore, normalizeMember, SCHEMA_VERSION } from './local';
 import { isNetworkFailure, keyId, rowsToRecords, type SavedCopyStore, type SavedGym } from './savedCopy';
 import {
+  carriesMoneyOrPlan,
   deskClaimOwner,
   deskClaimRecord,
+  heldMoneyOf,
   isDeskClaim,
   isMoneyPush,
   isRemovedRefusal,
+  memberMissingWords,
   moneyMemberId,
+  nameOnDevice,
   nextDeskNo,
   overlay,
   replayRecords,
   roomyOutbox,
   R947_FULL_BROWSER,
+  stuckIds,
   unconfirmedReceiptIds,
   waitingList,
   waitingSummary,
   type DeskSeries,
+  type HeldMoney,
   type OutboxDoc,
   type OutboxItem,
   type OutboxKind,
@@ -415,6 +421,13 @@ export interface HeldItem {
   hasReceipt: boolean;
   /** This member's later items wait with it (a refused new member's plan and payment). */
   withIt: number;
+  /** R-1183: the member's name (from the item itself for a refused new member). */
+  memberName: string;
+  /** A refused new member only: the money and the plan that wait with them, and go when they are removed. */
+  moneyWithIt: { amountP: number; at: number; n: number } | null;
+  planWithIt: boolean;
+  /** Its member is not on the gym's list: it can never be sent, so no "Save as cancelled receipt". */
+  memberMissing: boolean;
 }
 
 /** Step 3: everything the banner and the screens need about this desk's waiting list. */
@@ -426,6 +439,10 @@ export interface DeskState {
   savedAt: number;
   /** Items not yet on the server, the refused ones included. */
   waiting: number;
+  /** R-1183: how many of them are not saved (refused, or behind a refused new member): they wait for the owner. */
+  stuck: number;
+  /** R-1183: the money and plans among those, for the lines beside the member. */
+  heldMoney: HeldMoney[];
   /** Refused by the server: kept on this device, with plain words (never in the totals). */
   held: HeldItem[];
   /** Not refused, not sent yet, with the reason (tried again on every look). */
@@ -550,6 +567,8 @@ export class CloudCrmData implements CrmData {
   /** Review SHOULD 4: the outbox could be read last time (no claims while it can't). */
   private outboxReadable = true;
   private seqSeen: Record<string, number> = {};
+  /** R-1183 (D6): what was not saved when the screens were last drawn (stuckKey). */
+  private drawnStuck = '';
 
   constructor(
     private readonly key: string,
@@ -585,24 +604,38 @@ export class CloudCrmData implements CrmData {
   /** Step 3: the whole picture for the banner and the "Waiting to send" marks. */
   deskState(): DeskState {
     const s = waitingSummary(this.items);
-    const heldMembers = new Set(this.items.filter((i) => i.held && i.kind === 'member').map((i) => i.memberId));
+    const stuck = stuckIds(this.items);
+    const onScreen = stuck.size > 0 && this.gym ? new Map(this.current().members.map((m) => [m.id, m.fullName])) : new Map<string, string>();
+    const heldMoney = heldMoneyOf(this.items, (id) => onScreen.get(id));
+    const owner = (this.opts.person?.role ?? this.opts.role) === 'owner';
     return {
       offline: this.offlineSince !== null,
       since: this.offlineSince,
       savedAt: this.savedAt,
       waiting: s.waiting,
+      stuck: s.held,
+      heldMoney,
       held: this.items
         .filter((i) => i.held)
-        .map((i) => ({
-          id: i.id,
-          kind: i.kind,
-          memberId: i.memberId,
-          words: i.held ?? '',
-          hasReceipt: i.records.some((r) => r.k === 'payment'),
-          withIt: heldMembers.has(i.memberId) && i.kind === 'member' ? this.items.filter((x) => !x.held && x.memberId === i.memberId).length : 0,
-        })),
+        .map((i) => {
+          const memberName = nameOnDevice(this.items, i.memberId) ?? onScreen.get(i.memberId) ?? 'A member';
+          const behind = i.kind === 'member' ? heldMoney.filter((h) => h.memberId === i.memberId) : [];
+          const paid = behind.filter((h) => h.amountP > 0);
+          return {
+            id: i.id,
+            kind: i.kind,
+            memberId: i.memberId,
+            words: i.memberMissing ? memberMissingWords(i, memberName, owner) : (i.held ?? ''),
+            hasReceipt: i.records.some((r) => r.k === 'payment'),
+            withIt: i.kind === 'member' ? this.items.filter((x) => !x.held && x.memberId === i.memberId).length : 0,
+            memberName,
+            moneyWithIt: paid.length > 0 ? { amountP: paid.reduce((sum, h) => sum + h.amountP, 0), at: paid[0].at, n: paid.length } : null,
+            planWithIt: behind.some((h) => h.plan),
+            memberMissing: i.memberMissing === true,
+          };
+        }),
       waits: this.items
-        .filter((i) => !i.held && i.waitReason)
+        .filter((i) => !stuck.has(i.id) && i.waitReason)
         .map((i) => ({ id: i.id, memberId: i.memberId, words: i.waitReason ?? '', clockAhead: i.waitReason === CLOCK_AHEAD_WORDS })),
       notes: [...this.notes],
       waitingIds: [...s.ids],
@@ -776,6 +809,24 @@ export class CloudCrmData implements CrmData {
     throw new BusyError('busy');
   }
 
+  /** R-1183 (D6): what is not saved right now, as one string. */
+  private stuckKey(): string {
+    return [...stuckIds(this.items)].sort().join(' ');
+  }
+
+  /** True once after something became, or stopped being, "not saved": the totals on the screen must follow. */
+  private stuckChanged(): boolean {
+    const now = this.stuckKey();
+    const changed = now !== this.drawnStuck;
+    this.drawnStuck = now;
+    return changed;
+  }
+
+  /** R-1183 (D5): the member of a plan sold here is on the server's list, or still waits here to be sent. */
+  private memberKnown(memberId: string): boolean {
+    return this.current(false).members.some((m) => m.id === memberId) || this.items.some((i) => i.kind === 'member' && i.memberId === memberId);
+  }
+
   /**
    * Step 3: send what this desk did offline, oldest first, each once. No internet again, a busy or
    * unknown failure (503, a login page on the wifi): stop, keep the rest for the next look. Refused by
@@ -795,6 +846,21 @@ export class CloudCrmData implements CrmData {
       if (!item.held && item.kind !== 'member' && heldMembers.has(item.memberId)) continue;
       let r: Replay;
       try {
+        // R-1183 (D5): a plan for a person who is not on the list is never sent. This copy can be old: read once more first.
+        if (item.kind === 'sale' && !this.memberKnown(item.memberId)) {
+          await this.pullNow();
+          await this.reloadOutbox();
+          if (!this.memberKnown(item.memberId)) {
+            console.warn('[offline desk] its member is not on the list; kept on this device', item.kind, item.id);
+            const name = nameOnDevice(this.items, item.memberId) ?? 'A member';
+            await this.markItem(item.id, { held: memberMissingWords(item, name, false), heldAt: this.now(), waitReason: null, memberMissing: true });
+            continue;
+          }
+        }
+        if (item.memberMissing) {
+          // Their member is on the list now: an ordinary waiting sale again, whatever the server says next.
+          await this.markItem(item.id, { held: null, memberMissing: false });
+        }
         r = await this.sendItem(item);
       } catch (e) {
         if (isOffline(e)) {
@@ -824,7 +890,7 @@ export class CloudCrmData implements CrmData {
           break;
         }
         console.warn('[offline desk] refused when sent; kept on this device', item.kind, item.id, e);
-        await this.markItem(item.id, { held: heldWords(e), heldAt: this.now(), waitReason: null });
+        await this.markItem(item.id, { held: heldWords(e), heldAt: this.now(), waitReason: null, memberMissing: false });
         if (item.kind === 'member') heldMembers.add(item.memberId);
         continue;
       }
@@ -834,7 +900,7 @@ export class CloudCrmData implements CrmData {
       }
       if (r.hold) {
         console.warn('[offline desk] cannot be sent yet; kept on this device', item.kind, item.id, r.hold);
-        await this.markItem(item.id, { held: `Not sent: ${r.hold} It is kept on this device. Ask the owner to check this member.`, heldAt: this.now(), waitReason: null });
+        await this.markItem(item.id, { held: `Not sent: ${r.hold} It is kept on this device. Ask the owner to check this member.`, heldAt: this.now(), waitReason: null, memberMissing: false });
         continue;
       }
       if (r.drop) console.warn('[offline desk] could not be sent; taken off the list', item.kind, item.id, r.drop);
@@ -853,10 +919,14 @@ export class CloudCrmData implements CrmData {
     return this.changeOutbox((doc) => ({ ...doc, items: doc.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) }));
   }
 
-  /** Review nit: a refused member or member change (personal details) leaves the device after 30 days. */
+  /**
+   * Review nit: a refused member or member change (personal details) leaves the device after 30 days. R-1183 (D3): a
+   * refused new member stays while a plan or payment waits with them (money is never dropped, nor sent for nobody).
+   */
   private async forgetOldHeld(): Promise<void> {
     const cutoff = this.now() - HELD_PERSONAL_DAYS * DAY_MS;
-    const old = this.items.filter((i) => i.held && (i.kind === 'member' || i.kind === 'memberEdit' || i.kind === 'checkIn') && (i.heldAt ?? i.at) < cutoff);
+    const old = this.items.filter((i) => i.held && (i.kind === 'member' || i.kind === 'memberEdit' || i.kind === 'checkIn') && (i.heldAt ?? i.at) < cutoff)
+      .filter((i) => i.kind !== 'member' || !this.items.some((x) => x.id !== i.id && x.memberId === i.memberId && carriesMoneyOrPlan(x)));
     if (old.length === 0) return;
     console.warn('[offline desk] refused items older than 30 days removed from this device', old.map((i) => i.id));
     const ids = new Set(old.map((i) => i.id));
@@ -957,7 +1027,8 @@ export class CloudCrmData implements CrmData {
       await this.reloadOutbox();
       let sent = false;
       if (this.offlineSince === null) sent = await this.flushOutbox();
-      return pulled || pendingSent || sent || this.items.length !== before;
+      const stuckChanged = this.stuckChanged();
+      return pulled || pendingSent || sent || stuckChanged || this.items.length !== before;
     });
   }
 
@@ -972,7 +1043,8 @@ export class CloudCrmData implements CrmData {
           throw e;
         }
       }
-      return this.flushOutbox(true);
+      const sent = await this.flushOutbox(true);
+      return this.stuckChanged() || sent;
     });
   }
 
@@ -994,6 +1066,8 @@ export class CloudCrmData implements CrmData {
       await this.reloadOutbox();
       const item = this.items.find((i) => i.id === id && i.held);
       if (!item) return;
+      // R-1183 (D5): this would send the plan of a person who does not exist (the button is not shown for it).
+      if (item.memberMissing) throw new Error(memberMissingWords(item, nameOnDevice(this.items, item.memberId) ?? 'A member', true));
       if (this.offlineSince !== null) await this.pullNow();
       const server = this.current(false);
       const reason = 'Not sent from the desk: refused by the server';
@@ -1023,13 +1097,18 @@ export class CloudCrmData implements CrmData {
     });
   }
 
-  /** Review SHOULD 3, owner only, after a confirm: take a refused item off this device for good. */
+  /**
+   * Review SHOULD 3, owner only, after a confirm: take a refused item off this device for good. R-1183 (D4): with a
+   * refused new member, everything of theirs goes in the same change (their plan and money are never sent for nobody).
+   */
   removeHeld(id: string): Promise<void> {
     return this.serial(async () => {
       await this.reloadOutbox();
-      if (!this.items.some((i) => i.id === id && i.held)) return;
+      const item = this.items.find((i) => i.id === id && i.held);
+      if (!item) return;
+      const all = item.kind === 'member';
       console.warn('[offline desk] a refused item was removed from this device by the owner', id);
-      await this.changeOutbox((doc) => ({ ...doc, items: doc.items.filter((i) => i.id !== id) }));
+      await this.changeOutbox((doc) => ({ ...doc, items: doc.items.filter((i) => i.id !== id && !(all && i.memberId === item.memberId)) }));
     });
   }
 
@@ -1140,6 +1219,7 @@ export class CloudCrmData implements CrmData {
           await this.quietly('waiting list not sent at start', () => this.flushOutbox(true));
         }
       }
+      this.drawnStuck = this.stuckKey();
       return clone(this.current());
     });
   }
@@ -1272,6 +1352,7 @@ export class CloudCrmData implements CrmData {
           at: this.now(),
           memberId: memberId || (changes.find((c) => c.k === 'member')?.id ?? ''),
           records: changes,
+          ...(kind === 'sale' && baseMember ? { memberName: baseMember.fullName } : {}),
           ...(extra.patch ? { patch: extra.patch, ...(baseMember ? { baseUpdatedAt: baseMember.updatedAt, baseValues } : {}) } : {}),
           ...(extra.money ? { takenBy: person ? { staffId: person.staffId, name: person.name } : null } : {}),
         };
