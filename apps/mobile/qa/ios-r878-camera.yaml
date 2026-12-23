@@ -12,6 +12,13 @@ appId: com.mettleup.app
 ---
 - launchApp:
     clearState: true
+# TF-251: iOS keeps "Open in MettleUp?" of an earlier flow that stopped half-way over the new app; close it first.
+- runFlow:
+    when:
+      visible: "^Open in .*MettleUp.*"
+    commands:
+      # in-view: a button of the question in front
+      - tapOn: "^Cancel$"
 # TF-242: iOS keeps its camera question from an earlier try over the new app; close it first.
 # in-view: iOS's own question in front of everything, or the first screen of a fresh install
 - extendedWaitUntil:
