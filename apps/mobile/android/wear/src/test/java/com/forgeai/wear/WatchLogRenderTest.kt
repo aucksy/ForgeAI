@@ -291,6 +291,19 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     Shot(nextSet(e = entry.copy(w = 10.0, r = 12, warm = true), n = NextSet("Warm-up 1 of 2", "10 kg × 12", "10 kg × 12"))),
   )
 
+  /** F248: a drop set has no rest before it, so it stands here right after the effort question, and it says "drop". */
+  @Test fun dropSet() {
+    both(
+      "L47-drop-set",
+      Shot(
+        nextSet(e = entry.copy(w = 40.0, r = 10), n = NextSet("Set 4 of 4 · drop", "", "40 kg × 10")),
+        clear = true,
+        whole = listOf("exercise", "setLabel"),
+      ),
+    )
+    assertEquals("Set 4 of 4 · drop", TextFit.shown["setLabel"])
+  }
+
   @Test fun adjustWeight() = both("L03-adjust-weight", Shot(nextSet(), editing.copy(adjust = Adjust.WEIGHT)))
 
   @Test fun adjustReps() = both("L04-adjust-reps", Shot(nextSet(), editing.copy(reps = 16, adjust = Adjust.REPS)))
