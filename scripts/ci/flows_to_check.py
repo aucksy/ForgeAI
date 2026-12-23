@@ -367,6 +367,7 @@ IOS_TRIAL = {
     "ios-r1131": ["ios-join-start-signin.yaml"],
     "ios-r1131-gym": ["ios-gym-tab-join.yaml"],
     "ios-f580": ["ios-verify-tap-answers.yaml"],
+    "ios-r1136-gym-change": ["ios-r1136-gym-change.yaml"],
     "ios-f420-save-routine": ["ios-f420-save-routine.yaml"],
     "ios-r998": ["ios-r998-returning.yaml"],
     "ios-update": ["ios-update-a-save.yaml", "ios-update-b-read.yaml"],

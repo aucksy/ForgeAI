@@ -1,0 +1,173 @@
+# iPhone only. R-1136 (openspec alerts-and-changes-in-time, task 3.2; design D6, D15): a tap on the gym's pop-up shows the
+# plan that the trainer just changed, and the app says that the member's own change is kept. Run by ios.yml, trial name
+# ios-r1136-gym-change, with a fresh online test gym (CODE). The Android twin is uat-r1136-gym-change.yaml.
+#  1. A new iPhone, set up with no account, joins the gym by its link (WhatsApp's answer is made up: find=found).
+#  2. The gym sends "QA Plan" (mettleup://qa-gym-note?step=1, test builds only, src/tracker/services/qaGymNote.ts). The
+#     member makes a change of their own in its routine "Push 1": 3 sets become 5, and the routine's page says 5 sets.
+#  3. The member is on Profile. The trainer changes the plan (step=2: 4 sets, and the Barbell Squat). A cloud iPhone gets
+#     no real pop-up from a server, so on an iPhone this link does what a tap on the pop-up does: the Workout tab opens
+#     and shows the new plan (01), and the folder says that the own change is kept (02).
+# An iPhone reads the folder's row as ONE label, its lines too (D6), so the line is read as the end of that label.
+# Pictures ios-r1136-*.png. The number is this flow's own, from the reserved list. No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# ================================================================ 1. a member of the test gym
+- launchApp:
+    clearState: true
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 120000
+- runFlow: ios-sub-welcome.yaml
+# The join of ios-sub-join-gym.yaml, with this flow's own number in the place of its fixed one.
+- openLink: "mettleup://qa-plan?find=found&findGym=QA&findCode=${CODE}"
+# in-view: iOS's own question "Open in MettleUp?", in front of everything
+- extendedWaitUntil:
+    visible: "^Open$"
+    timeout: 15000
+    optional: true
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- openLink: "forgeai://j/${CODE}"
+# TF-191: iOS can ask seconds after the link, and the link can take about 40 s to reach the app.
+- repeat:
+    while:
+      notVisible:
+        id: "join-quiet"
+    times: 45
+    commands:
+      # in-view: iOS's own question, a system alert in front of everything
+      - tapOn:
+          text: "^Open$"
+          optional: true
+      # in-view: a 2 s pause of the loop only; the strict wait for the join screen follows the loop
+      - extendedWaitUntil:
+          visible:
+            id: "join-quiet"
+          timeout: 2000
+          optional: true
+# in-view: the join screen fills the screen, whatever the scroll
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 90000
+- runFlow:
+    file: ios-sub-join-quiet-form.yaml
+    env:
+      FIRST: "Priya"
+      LAST: "Sharma"
+      PHONE: "9876500137"
+# Waits the gym's opening out and ends on the Workout tab.
+- runFlow: sub-after-join.yaml
+- openLink: "mettleup://qa-plan?find=off"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# ================================================================ 2. the gym's plan, and the member's own change
+- openLink: "mettleup://qa-gym-note?step=1"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the tab bar is pinned at the bottom of the tabs
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^QA Plan folder, .*"
+# "Barbell Bench Press" ends the label: the Barbell Squat of step=2 is not there yet.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Push 1, .*Barbell Bench Press$"
+# in-view: brought on screen by the step above
+- tapOn:
+    id: "workout-routines-open"
+    text: "^Push 1, .*"
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Edit routine$"
+- tapOn: "^Edit routine$"
+# in-view: DAY TYPE is near the top of the edit page just opened; the page before it has no such line
+- extendedWaitUntil:
+    visible: "^DAY TYPE$"
+    timeout: 20000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Increase Sets$"
+# Two sets more, not one: the trainer's next version has 4, so 5 is the member's own number.
+- tapOn:
+    id: "routines-button-2"
+    text: "^Increase Sets$"
+# in-view: the number sits between the two buttons, which the step above brought to the middle
+- extendedWaitUntil:
+    visible:
+      text: "^4$"
+      rightOf: "^Decrease Sets$"
+    timeout: 10000
+- tapOn:
+    id: "routines-button-2"
+    text: "^Increase Sets$"
+# in-view: the same row, nothing scrolled since
+- extendedWaitUntil:
+    visible:
+      text: "^5$"
+      rightOf: "^Decrease Sets$"
+    timeout: 10000
+# An iPhone has no Back key: the page's own arrow. The page saves each change by itself, and the routine's page reads
+# it from the phone again, so "5 sets" there proves that the change is saved.
+# in-view: the arrow is pinned at the top of the page
+- tapOn: "^Go back$"
+# in-view: the routine's page has its Start button pinned at the bottom; the edit page has another one
+- extendedWaitUntil:
+    visible:
+      id: "view-start-routine"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^5 sets.*"
+# in-view: the arrow is pinned at the top of the page
+- tapOn: "^Go back$"
+# in-view: the tab bar is pinned at the bottom of the tabs, and the routine's page has none
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 20000
+# ================================================================ 3. the trainer changes it: what a tap on the pop-up does
+# From another tab, so the Workout tab must open by itself.
+# in-view: the tab bar is pinned at the bottom of the tabs
+- tapOn: "^Profile$"
+# in-view: Profile's own button, at the top of the page just opened
+- extendedWaitUntil:
+    visible: "^Edit profile$"
+    timeout: 20000
+- openLink: "mettleup://qa-gym-note?step=2"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# Nothing here taps the Workout tab: it opens by itself, or the look below fails.
+- extendedWaitUntil:
+    notVisible: "^Edit profile$"
+    timeout: 30000
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Push 1, .*Barbell Squat$"
+# A phone that allows notifications drops the pop-up itself over the top of the app for some seconds: not in the picture.
+- extendedWaitUntil:
+    notVisible: ".*Your gym changed your workout plan: QA Plan[.].*"
+    timeout: 20000
+- takeScreenshot: ios-r1136-01-tap-shows-the-new-plan
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^QA Plan folder, .*Your own changes in Push 1 are kept[.]$"
+- takeScreenshot: ios-r1136-02-own-change-kept
