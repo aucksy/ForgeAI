@@ -5,7 +5,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { acrossBranches, branchSummary } from '../../src/crm/branches/logic';
 import type { CrmSnapshot } from '../../src/crm/data/adapter';
@@ -37,6 +37,16 @@ import type { Member, Membership, MemberView, Payment, Visit } from '../../src/c
 import { makeGym, makeMember, makeMembership, makePayment, makeVisit } from './fixtures';
 
 const TODAY = '2026-12-23';
+
+// The panel's own clock stands on the same day as the dates below (R-1050).
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(Date.parse('2026-12-23T12:00:00+05:30'));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
+
 const RS = 100;
 
 /** A plan of `rupees` with nothing paid. Started 1 Dec 2026 unless told otherwise. */
