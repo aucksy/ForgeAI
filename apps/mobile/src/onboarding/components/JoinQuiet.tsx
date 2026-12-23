@@ -65,8 +65,11 @@ export interface JoinQuietProps {
   /** The name came from Google: "From your Google account." before the one-letter line. */
   fromGoogle: boolean;
   onOtherWays: () => void;
-  /** Verified state (InviteScreen, from Find my gym): the number shown "98765 43210" and the join itself. */
-  verified?: { shown: string; onJoin: (name: { first: string; last: string }, choice: SharingChoice) => Promise<string | null> } | null;
+  /**
+   * Verified state (InviteScreen, from Find my gym): the number shown "98765 43210" and the join itself. `mobile` goes
+   * in the number box when the page opens: when the proof ends, she sees her number there and not an empty box.
+   */
+  verified?: { shown: string; mobile?: string; onJoin: (name: { first: string; last: string }, choice: SharingChoice) => Promise<string | null> } | null;
   /** R-1059 (J2): who drew it: the welcome, or the app's own join (InviteScreen: a QR, a typed code, the door). */
   host?: VerifyHost;
   /** join-one-journey A4: `then` and `from` of the app's join page (joinQuiet.heldRoute), kept with the held join. */
@@ -147,7 +150,7 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
   const keptMobile = host === 'app' && !verified && code ? (keptProof(code)?.mobile ?? null) : null;
   const noWhatsApp = keptNumberTyped(number, keptMobile);
   useEffect(() => {
-    const fill = keptNumberFill(useGymFirst.getState().number, keptMobile);
+    const fill = keptNumberFill(useGymFirst.getState().number, verified?.mobile ?? keptMobile);
     if (fill) setVerifyNumber(fill);
     // One time, when the page opens: a box that she empties to type another number stays empty.
     // eslint-disable-next-line react-hooks/exhaustive-deps

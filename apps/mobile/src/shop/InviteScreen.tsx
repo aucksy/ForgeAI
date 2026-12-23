@@ -389,7 +389,7 @@ export function InviteScreen() {
           start={quietStartName({ google: null, draft: name })}
           fromGoogle={false}
           onOtherWays={toCodeBox}
-          verified={{ shown: shownNumber(provenMobile), onJoin: joinVerified }}
+          verified={{ shown: shownNumber(provenMobile), mobile: provenMobile, onJoin: joinVerified }}
         />
       ) : quietFresh && code ? (
         <JoinQuiet

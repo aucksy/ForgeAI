@@ -118,7 +118,7 @@ import {
   useGymFirst,
   type VerifyHost,
 } from '@/onboarding/gymFirstApi';
-import { keptNumberFill } from '@/onboarding/joinQuiet';
+import { keptNumberFill, keptNumberTyped } from '@/onboarding/joinQuiet';
 import { becomeButton } from '@/shop/comeBack';
 import type { FoundGym } from '@/shop/findGym';
 import { claimIfJoined, foundForJoin, keepLooseProof, looseProof, proofWaiting, rememberFound } from '@/shop/findGymApi';
@@ -567,7 +567,7 @@ describe('B2, B3: the join page (source checks: it draws with React Native)', ()
   it('a found gym: the "Verified" look stays while its proof lives, also after the join took it, with its own number', () => {
     expect(page).toContain("const provenMobile = vFace.verified ? vFace.phone : kept?.found ? kept.mobile : '';");
     expect(page).toContain("const quietVerified = fromFind && standing === 'fresh' && provenMobile !== '';");
-    expect(page).toContain('verified={{ shown: shownNumber(provenMobile), onJoin: joinVerified }}');
+    expect(page).toContain('verified={{ shown: shownNumber(provenMobile), mobile: provenMobile, onJoin: joinVerified }}');
   });
   it('its button starts the one engine for that number, as the app\'s own join', () => {
     const tap = page.slice(page.indexOf('const joinVerified = async'), page.indexOf('// R-721 item 19'));
@@ -579,13 +579,29 @@ describe('B2, B3: the join page (source checks: it draws with React Native)', ()
   it('a refused join is never silent: the verified look shows the words of the engine too', () => {
     expect(quiet).toContain('const shownError = error ?? storeError;');
   });
+  it('the proof ends while the page is open: the box holds the verified number, and the join asks WhatsApp for it', async () => {
+    // The verified look draws no number box, but the page puts the number in it when it opens.
+    expect(quiet).toMatch(/verified\?: \{ shown: string; mobile\?: string; onJoin: /);
+    expect(quiet).toContain('keptNumberFill(useGymFirst.getState().number, verified?.mobile ?? keptMobile)');
+    rememberFound('p-found', GYM, ME);
+    const fill = keptNumberFill(useGymFirst.getState().number, keptProof('IRONPA')?.mobile ?? null);
+    if (fill) setVerifyNumber(fill);
+    later(16 * MIN);
+    expect(keptProof('IRONPA')).toBeNull();
+    expect(useGymFirst.getState().number).toBe(ME);
+    // The button names WhatsApp again: the line and "Join <gym>" need a live proof.
+    expect(keptNumberTyped(useGymFirst.getState().number, null)).toBe(false);
+    await startJoinVerify(JOIN, 'app');
+    expect(srv.checks).toEqual([ME]);
+    expect(srv.joins).toEqual([]);
+  });
   it('the page is drawn again when the proof ends', () => {
     expect(page).toContain('const proofEnds = code ? keptProofEnds(code) : null;');
     expect(page).toMatch(/if \(proofEnds == null\) return;\s*const t = setTimeout\([\s\S]{0,120}clearTimeout\(t\);\s*\}, \[proofEnds\]\);/);
   });
   it('the app\'s own join only: the empty box is filled one time, the line shows under it, and the button says "Join <gym>"', () => {
     expect(quiet).toContain("const keptMobile = host === 'app' && !verified && code ? (keptProof(code)?.mobile ?? null) : null;");
-    expect(quiet).toMatch(/const fill = keptNumberFill\(useGymFirst\.getState\(\)\.number, keptMobile\);\s*if \(fill\) setVerifyNumber\(fill\);[\s\S]{0,200}\}, \[\]\);/);
+    expect(quiet).toMatch(/const fill = keptNumberFill\(useGymFirst\.getState\(\)\.number, verified\?\.mobile \?\? keptMobile\);\s*if \(fill\) setVerifyNumber\(fill\);[\s\S]{0,200}\}, \[\]\);/);
     expect(quiet).toMatch(/\{noWhatsApp \? \(\s*<Text style=\{small\} testID="join-quiet-proof-kept">\s*\{W\.proofKept\}/);
     expect(quiet.indexOf('testID="join-quiet-proof-kept"')).toBeGreaterThan(quiet.indexOf('testID="join-quiet-phone"'));
     expect(quiet.indexOf('testID="join-quiet-proof-kept"')).toBeLessThan(quiet.indexOf('testID="join-quiet-caption"'));
