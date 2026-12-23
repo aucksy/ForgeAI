@@ -976,6 +976,39 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
     ],
   },
   {
+    // R-1190 (F586, invite-button-always-there): moves to ADMIN_NEWS at the first admin panel deploy with the button.
+    // Words: member-words, 24 Dec 2026.
+    id: 'pending-invite-button',
+    lines: [
+      {
+        text: 'Every page now has a button at the bottom right. It says “Invite & QR poster” on a computer and “Invite poster” on a phone. It opens your gym’s invite link and QR poster.',
+        go: { label: 'Open Invite members', path: '/settings/invite' },
+      },
+    ],
+  },
+  {
+    // R-1191 (F588, news-line-close): moves to ADMIN_NEWS at the first admin panel deploy with the X. Words: member-words.
+    id: 'pending-news-line-close',
+    lines: [
+      {
+        text: 'You can now remove a news line from “Latest from your members” on the Today page: tap the X on that line.',
+      },
+    ],
+  },
+  {
+    // R-1189 (F582 and F583; owner, 23 Dec 2026: "did not really take me to the desired place, but just on the today
+    // section"): moves to ADMIN_NEWS at its own admin panel deploy; it waits for nothing else. Words: member-words.
+    id: 'pending-desk-side',
+    lines: [
+      {
+        text: 'When you open a request to join, the form now starts at the step that needs you.',
+      },
+      {
+        text: "A tap on an alert about a request now opens that request, also when the admin app was open for days.",
+      },
+    ],
+  },
+  {
     // R-657 (F291), 29 Nov 2026: moves to ADMIN_NEWS at the first admin panel deploy AFTER migration 0106 is live.
     id: 'pending-new-member-messages',
     lines: [

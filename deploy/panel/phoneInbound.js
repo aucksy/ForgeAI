@@ -65,8 +65,8 @@ export const MESSAGE = {
     hinglish: 'MettleUp par naya gym banane ke liye. Yeh tabhi bhejo jab aapne khud maanga ho. Phir MettleUp page par wapas jao.',
   },
   member: {
-    en: 'to verify your number in the MettleUp app. Send this only if you asked for it. Then go back to the MettleUp app.',
-    hinglish: 'MettleUp app mein aapka number verify karne ke liye. Yeh tabhi bhejo jab aapne khud maanga ho. Phir MettleUp app par wapas jao.',
+    en: 'opens your gym membership and any saved workouts in the MettleUp app. Send this only if you started it in the app yourself. Then go back to the MettleUp app.',
+    hinglish: 'MettleUp app mein aapki gym membership aur saved workouts kholta hai. Yeh tabhi bhejo jab aapne khud app mein shuru kiya ho. Phir MettleUp app par wapas jao.',
   },
   join: {
     en: 'to join a gym. Send this only if you asked for it. Then go back to the MettleUp page.',
@@ -355,7 +355,7 @@ export const REPLY = {
 export const VERIFIED = {
   pin: 'Your number is verified. Go back to the MettleUp page to set your new PIN. If you did not ask for a new PIN, someone else may set it. Then open app.mettleup.fit now, tap "Forgot your PIN?" and set a new PIN yourself. If that does not work, or you are signed out again, write to us at contact@mettleup.fit.',
   signup: 'Your number is verified. Go back to the MettleUp page to set up your gym. If you did not ask for this, write to us at contact@mettleup.fit.',
-  member: 'Your number is verified. Go back to the MettleUp app to finish. If you did not ask for this, someone else may sign in with your number. Then write to us at contact@mettleup.fit.',
+  member: 'Your number is verified. Go back to the MettleUp app to finish. If you did not start this yourself, someone else can open your gym membership and any saved workouts. Write to us now at contact@mettleup.fit.',
   join: 'Your number is verified. Go back to the MettleUp page to finish joining. If you did not ask for this, write to us at contact@mettleup.fit.',
 };
 
