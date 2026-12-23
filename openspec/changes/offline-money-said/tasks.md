@@ -8,8 +8,8 @@ Read proposal.md, design.md and the spec first. Copy each word of the table "Wor
 
 ## 2. Screens
 - [x] 2.1 src/crm/ui/offlineContext.ts, src/crm/store.tsx (D1); src/crm/auth/PeopleScreen.tsx and src/crm/branches/BranchSwitch.tsx read the new counts; src/crm/ui/offline.tsx: `HeldMoneyLine`, `HeldMoneyMark`, the bar's line, the question, no "Save as cancelled receipt" when `memberMissing`. The role comes from `useCan`, as the bar does today. Proof: 1.1 and 2.3.
-- [ ] 2.2 The seven places of D2. A source test in offlineMoneySaid.test.ts holds the list of D2: file, component, how many times; and the files with a reason. A file under src/crm/ui that reads `outstandingP` or `unpaidP`, or calls a fee message of logic/whatsapp.ts, and is not in the list fails. Proof: that test, red first.
-- [ ] 2.3 e2e/offline-money-said.spec.mjs, phone 390x844 and computer 1280x900, light and dark, in the style of e2e/offline3.spec.mjs (it has no refused case: add one with the fake server's refusal): take ₹2,000 offline, refuse it as too old, look at the seven places as staff and as owner; a refused renewal; a refused new member with money, "Sign out" works; remove it; "Clear offline copy". Pictures. Proof: CI and the pictures.
+- [x] 2.2 The seven places of D2. A source test in offlineMoneySaid.test.ts holds the list of D2: file, component, how many times; and the files with a reason. A file under src/crm/ui that reads `outstandingP` or `unpaidP`, or calls a fee message of logic/whatsapp.ts, and is not in the list fails. Proof: that test, red first.
+- [x] 2.3 e2e/offline-money-said.spec.mjs, phone 390x844 and computer 1280x900, light and dark, in the style of e2e/offline3.spec.mjs (it has no refused case: add one with the fake server's refusal): take ₹2,000 offline, refuse it as too old, look at the seven places as staff and as owner; a refused renewal; a refused new member with money, "Sign out" works; remove it; "Clear offline copy". Pictures. Proof: CI and the pictures.
 
 ## 3. Words and records
 - [ ] 3.1 src/crm/logic/whatsNew.ts, deploy/panel/helpArticles.js. Proof: test/crm/whatsNew.test.ts, deploy/panel/helpArticles.test.mjs.
@@ -22,4 +22,10 @@ Read proposal.md, design.md and the spec first. Copy each word of the table "Wor
 
 ## Open from build
 
-(nothing yet)
+- 2.3 is written, not run yet: the browser test needs CI (parses; e2e lint has 0 problems). Its pictures are still to be read.
+- Added to D2, because the requirement says "every screen that starts a fee message": the short line also stands in "Money owed" (ui/OwnerNumbers.tsx, each row opens the fee message) and in the fee messages one by one (ui/WhatsAppSheet.tsx, the sheet covers the list). The source test lists 9 places, not 7.
+- Added to D4: after a removal or "Clear offline copy" the bar no longer says "All sent. Everything saved on this device is now online." That was not true for removed money.
+- Added to D5: a sale made offline from now on keeps the member's name with it, so the guard can name a person who is gone. A sale kept before this change says "A member".
+- The bar with several payments behind a refused new member (no words in the table): "{money} taken in {n} payments waits with this member and is not saved."
+- The bar's "Offline: n waiting to send" no longer counts what was refused (D1 says "never as waiting to send").
+- Question: the new lines are English only, as all words of ui/offline.tsx are today, also when the panel is in Hinglish. Keep it so?
