@@ -39,6 +39,7 @@ import { askSwitchFirst } from './leaveFlow';
 import { apiPreview } from './gymApi';
 import { claimIfJoined, foundForJoin, proofWaiting } from './findGymApi';
 import { JoinQuiet } from '@/onboarding/components/JoinQuiet';
+import { useVerifyHere } from '@/onboarding/components/WaCheckWaiting';
 import {
   clearJoined,
   dropHeldJoin,
@@ -230,6 +231,8 @@ export function InviteScreen() {
   const held = useGymFirst((s) => s.held);
   const step = useGymFirst((s) => s.step);
   const host = useGymFirst((s) => s.host);
+  // verify-tap-answers (D2): WhatsApp is opening and the app is still here: the page stays, its button waits.
+  const here = useVerifyHere();
   const heldHere = host === 'app' && held != null && code != null && held.code.toUpperCase() === code.toUpperCase();
   // R-1059 (J4, D6): a held switch shows the separate verify screen from its form step on.
   const switching = heldHere && standing === 'other';
@@ -391,6 +394,7 @@ export function InviteScreen() {
           code={code}
           start={quietStartName({ google: null, draft: name })}
           fromGoogle={false}
+          here={here}
           onOtherWays={toCodeBox}
           verified={{ shown: shownNumber(provenMobile), mobile: provenMobile, onJoin: joinVerified }}
         />
@@ -399,6 +403,7 @@ export function InviteScreen() {
           code={code}
           start={doorStartName({ account: quietStartName({ google: null, draft: name }), pending: pendingHere, code, fromDoor })}
           fromGoogle={false}
+          here={here}
           onOtherWays={toCodeBox}
           host="app"
           route={heldRoute(routeWord(params.then), routeWord(params.from))}

@@ -124,6 +124,7 @@ import { BackRow, OrangePill, OutlinePill, SubHeading, TextLink } from './Welcom
 import { WelcomePhone } from './WelcomePhone';
 import { qaGoogleExtra, SignFirst } from './SignFirst';
 import { JoinQuiet } from './JoinQuiet';
+import { useVerifyHere } from './WaCheckWaiting';
 import { JOIN_QUIET_WORDS, quietJoinShown, quietStartName, welcomeJoinView } from '../joinQuiet';
 import { firstScreen, isOffline } from '../signFirst';
 import { ACCOUNT_WAIT_MS, accountWaitStuck } from '../accountWait';
@@ -366,6 +367,8 @@ export function WelcomeScreen() {
   const joined = useGymFirst((s) => s.joined);
   const held = useGymFirst((s) => s.held);
   const joinStep = useGymFirst((s) => s.step);
+  // verify-tap-answers (D2): WhatsApp is opening and the app is still here: the join page stays, its button waits.
+  const here = useVerifyHere();
   // R-917: Play's install referrer is being read on the first start (at most 3 s): "Finding your gym…".
   const finding = useGymFirst((s) => s.finding);
   const playCode = useGymFirst((s) => s.playCode);
@@ -1011,6 +1014,7 @@ export function WelcomeScreen() {
                 code={quietCode}
                 start={quietStartName({ google: googleName, draft: draft.name })}
                 fromGoogle={googleName?.first != null}
+                here={here}
                 onLater={joinLater}
                 onGymName={(n) => {
                   quietGym.current = n;
@@ -1044,6 +1048,7 @@ export function WelcomeScreen() {
                   code={backFind.route.gym.joinCode}
                   start={{ first: backFind.first, last: backFind.last }}
                   fromGoogle={googleName?.first != null}
+                  here={here}
                   onOtherWays={() => joinLater('')}
                   verified={{ shown: `+91 ${shownNumber(useGymFirst.getState().triedNumber)}`, onJoin: joinBackFound }}
                 />
@@ -1055,6 +1060,7 @@ export function WelcomeScreen() {
                   code={null}
                   start={quietStartName({ google: googleName, draft: draft.name })}
                   fromGoogle={googleName?.first != null}
+                  here={here}
                   onLater={joinLater}
                   back={back}
                   onOtherWays={() => joinLater('')}

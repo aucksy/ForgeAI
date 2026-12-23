@@ -205,6 +205,71 @@ describe('(c) here: the page stays in place of the card', () => {
   });
 });
 
+describe('(f) the number stays the one that she verifies: the box takes no change while the tap works or the wait stands', () => {
+  /** What lets the number of a page change while it waits; [] = nothing. */
+  function loose(src: string): string[] {
+    const boxes = src.split('<TextInput').slice(1).map((b) => b.split('/>')[0]).filter((b) => b.includes('phoneBoxProps()'));
+    if (boxes.length === 0) return ['no number box found'];
+    const out: string[] = [];
+    if (!src.includes('const wait = busy || here;')) out.push('const wait = busy || here;');
+    for (const b of boxes) {
+      if (!b.includes('editable={!wait}')) out.push('editable={!wait}');
+      if (!/onChangeText=\{\(t\) => \{\s*if \(wait\) return;/.test(b)) out.push('if (wait) return;');
+    }
+    return out;
+  }
+  const PAGES = [JOIN_QUIET, 'shop/VerifyMembership.tsx', 'app/find-gym.tsx', 'onboarding/components/WelcomePhone.tsx', 'components/settings/PhoneBackup.tsx'];
+
+  it.each(PAGES)('%s', (p) => {
+    expect(loose(read(p))).toEqual([]);
+  });
+
+  it('negative: a box that can be typed in while it waits is found', () => {
+    expect(loose('const wait = busy || here; <TextInput value={n} onChangeText={(t) => setN(t)} {...phoneBoxProps()} />')).toEqual(['editable={!wait}', 'if (wait) return;']);
+    expect(loose('<View />')).toEqual(['no number box found']);
+  });
+});
+
+describe('JoinQuiet: the order of a tap, and where its words stand', () => {
+  const q = read(JOIN_QUIET);
+  const tap = q.slice(q.indexOf('const join = async'), q.indexOf("if (face === 'loading')"));
+  const order = (...parts: string[]): number[] => parts.map((p) => tap.indexOf(p));
+
+  it('name, number, then the spinner, then the 18+ tick and the age, and only then "Opening WhatsApp…"', () => {
+    const at = order('nameCheck(first, last)', '!typed.ok', 'setBusy(true)', 'await terms.check()', 'await beforeJoin()', 'setOpens(!verified', 'await startBackFind(', 'await startJoinVerify(', 'setBusy(false)');
+    expect(at.every((x) => x > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(tap.indexOf('try {')).toBeLessThan(tap.indexOf('await terms.check()'));
+  });
+
+  it('a second tap in the same frame does nothing: a ref is read first, and cleared at the end', () => {
+    expect(tap).toMatch(/^const join = async \(\): Promise<void> => \{\s*if \(working\.current \|\| wait \|\| /);
+    expect(tap).toMatch(/finally \{\s*working\.current = false;\s*setBusy\(false\);/);
+  });
+
+  it('only a tap that asks WhatsApp says so: not on the verified look, not with a kept proof, not after the join', () => {
+    expect(tap).toContain('setOpens(!verified && !keep?.joined && (!code || joinAsksWhatsApp(code, number)));');
+    expect(tap.indexOf('setOpens(false);')).toBeLessThan(tap.indexOf('nameCheck(first, last)'));
+  });
+
+  it('one line of words: at the number box when the page opens, at the button after a tap; never both', () => {
+    expect(q).toContain('<InlineError message={tapped ? null : shownError} />');
+    expect(q).toContain('error={tapped ? shownError : null}');
+    expect(tap).toContain('useGymFirst.setState({ error: null });');
+  });
+
+  it('a missing name: its words stand under the name boxes, and the first empty box gets the focus', () => {
+    expect(q.indexOf('<InlineError message={nameError} />')).toBeGreaterThan(q.indexOf('testID="join-quiet-last"'));
+    expect(q.indexOf('<InlineError message={nameError} />')).toBeLessThan(q.indexOf('testID="join-quiet-phone-verified"'));
+    expect(q).toContain('(first.trim() ? lastBox : firstBox).current?.focus();');
+  });
+
+  it('repair c: the line and "Join <gym>" follow the rule of the join on both hosts, until the proof ends', () => {
+    expect(q).toContain('const noWhatsApp = !verified && !!code && !joinAsksWhatsApp(code, number);');
+    expect(q).toMatch(/if \(proofEnds == null\) return;\s*const t = setTimeout\([\s\S]{0,120}clearTimeout\(t\);\s*\}, \[proofEnds\]\);/);
+  });
+});
+
 describe('(e) the jump of the welcome', () => {
   const w = read('onboarding/components/WelcomeScreen.tsx');
 

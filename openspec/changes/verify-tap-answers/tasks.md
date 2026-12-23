@@ -7,7 +7,7 @@ Read design.md first. `gymFirstApi.ts` gets only the reader of 1.3 and the test 
 - [x] 1.1 Test first: `test/onboarding/verifyTapAnswers.test.ts`. (a) It lists every file under `src/` that IMPORTS `startCheck`, `startVerify`, `startJoinVerify` or `startBackFind` (by the import line, so an alias or `onPress={startVerify}` cannot hide; without `findGymApi.ts` and `gymFirstApi.ts`). Each page file must import `VerifyTapButton` AND (`useWaCheck` or `useVerifyHere`); InviteScreen and WelcomeScreen draw `JoinQuiet` and must import `useVerifyHere`. (b) `waCheckTrack`: two readers of one id always agree; inactive then active; background; a new id starts new; the start value 'background'. (c) `here` for each case x front / inactive / background / after 4 s. (d) `joinAsksWhatsApp`: kept proof, other number, other gym, old proof. (e) the scroll effect of WelcomeScreen depends on the two verify branches, not on the held join. Show (a) and (e) red on today's code.
 - [ ] 1.2 `src/onboarding/waCheckTrack.ts` (new), `src/onboarding/components/WaCheckWaiting.tsx`: design D2.
 - [x] 1.3 `src/onboarding/components/VerifyTapButton.tsx` (new), `joinAsksWhatsApp` in `gymFirstApi.ts`: design D1.
-- [ ] 1.4 `src/onboarding/components/JoinQuiet.tsx`: the shared button, prop `here`, busy first, the places of the errors (D1, D4).
+- [x] 1.4 `src/onboarding/components/JoinQuiet.tsx`: the shared button, prop `here`, busy first, the places of the errors (D1, D4).
 - [ ] 1.5 `src/onboarding/components/WelcomeScreen.tsx`: shown step, `here`, the scroll effect (D2, D3).
 - [ ] 1.6 `src/shop/InviteScreen.tsx` (`progress` and `shownProgress`), `src/shop/VerifyMembership.tsx`: D2, D1.
 - [ ] 1.7 `src/app/find-gym.tsx`, `src/onboarding/components/WelcomePhone.tsx`, `src/components/settings/PhoneBackup.tsx`: the form shows while `form || here`, the card while `waiting && !here`, the button is busy while `busy || here` (D1, D2, D4).
@@ -43,7 +43,11 @@ Done: 2.1 to 2.5 and 2.8. No cloud run yet; the branch is not pushed. Next: 2.6,
 
 ## State, group 1: the foundation is built, the pages are NOT (24 Dec 2026)
 
-Built: 1.1, 1.3, and 1.2 but for its last step. No page uses the new parts yet, so the app behaves as before.
+Pages, one line each (what is done, what is left):
+- JoinQuiet (1.4, repair c): done. Its two hosts pass `here`; they still draw the card from the store's step. `tapped` is a
+  state, not a ref (it is read while drawing). `opensWhatsApp={opens || here}`: a page drawn afresh in the wait says it too.
+
+Built first: 1.1, 1.3, and 1.2 but for its last step.
 Next: 1.4, 1.5, 1.6, 1.7, then 1.8, the repairs a to d (below), JUDGE=1 (five places, "State, group 2"), 2.7.
 
 Where the build differs from the plan, and why:
@@ -83,6 +87,6 @@ Decisions for the pages:
 Repairs of the fresh review (own commits, title `R-1131: `, a unit test that is red before):
 - [ ] a. InviteScreen closes with `held.joined` and step `notOnList`: `clearJoined()`; never in step `checking`.
 - [ ] b. `askDeskAfterFind.ts` `linkNow`: on `checkMembership` read the membership once, as `onProof` does.
-- [ ] c. As above.
+- [x] c. As above.
 - [ ] d. The stops after each wait (`closed`): one pure function that runs the questions of a tap in order and stops when the page has
   closed; JoinQuiet `join`, InviteScreen `joinVerified` and `onJoin` use it. `keptProof.test.ts` 510-522 reads the old source text.
