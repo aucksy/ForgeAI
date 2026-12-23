@@ -476,6 +476,24 @@ describe('the card of the Workout tab (D7b)', () => {
     expect(openWeight(store)).toBe(70);
   });
 
+  it('a new workout is begun and thrown away while the tap still reads: the earlier one opens, and nothing is written over it', async () => {
+    await closedInTheMiddle();
+    const store = await restart(3);
+    failReads = 1;
+    const tap = store.getState().reopenSaved();
+    await vi.waitFor(() => expect(failed).toBe(4)); // the tap waits 300 ms before its next read
+    store.getState().startEmpty();
+    await store.getState().discard();
+    expect(weightIn(KEPT)).toBe(70);
+    expect(await tap).toBe('open');
+    expect(openWeight(store)).toBe(70);
+    await settled();
+    expect(weightIn(DRAFT)).toBe(70);
+    expect(metaValue(KEPT)).toBe('');
+    expect(await store.getState().finish(null)).toBeTruthy();
+    expect(savedWeights()).toEqual([70]);
+  });
+
   it.each(['finish', 'discard'] as const)('a new workout is open, an earlier one is kept: after %s it opens with its sets', async (end) => {
     await closedInTheMiddle();
     const store = await restart(3);

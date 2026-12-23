@@ -2356,7 +2356,9 @@ export const useActiveWorkout = create<ActiveWorkoutState>()((set, get) => {
               await setMeta(KEPT_DRAFT_KEY, '');
             });
           }
-          // A workout begun during these writes sets this one aside again at its first save (`draftUnread` is true).
+          // It lies in DRAFT_KEY and is not open yet. A workout begun and ended during the reads has cleared the mark;
+          // without it the next workout would be saved over this one. One begun from here on sets it aside again.
+          draftUnread = true;
           kept = null;
           return text;
         });
