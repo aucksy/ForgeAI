@@ -88,7 +88,7 @@ features:
     blocking: false
     covers:
       functions: [forge-rest.setWatchAccent, forge-rest.openWatch, forge-rest.watchAppState, forge-rest.installOnWatch, forge-rest.watchVersions, forge-rest.updateOnWatch, forge-rest.watchDiag,
-                  forge-rest.setWatchLock]
+                  forge-rest.setWatchLock, forge-rest.setWatchOpen, forge-rest.setWatchWorkout]
       gradle: [com.google.android.gms:play-services-wearable, androidx.wear:wear-remote-interactions, com.google.guava:listenablefuture]
 
   - id: watch-app

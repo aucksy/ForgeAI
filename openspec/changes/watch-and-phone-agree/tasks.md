@@ -111,6 +111,4 @@ watchOpen.test.ts, watchNextSet.test.ts, watchBridge.test.ts, watchDiag.test.ts,
 
 ## Open from build
 
-- From section 2 (23 Dec 2026): `scripts/ci/ios_parity.py`, a step of ci.yml, fails from the commit of task 2.5 on, because `forge-rest.setWatchOpen` and
-  `forge-rest.setWatchWorkout` are not yet in `docs/ios/PARITY.yaml`. The plan adds them only in task 4.5. Question: may the first line of 4.5 (the two names in
-  `functions` of `watch-link-phone-side`) come before the first ci.yml run of section 2? Without it that run is red.
+- From section 2 (23 Dec 2026): `scripts/ci/ios_parity.py`, a step of ci.yml, fails from the commit of task 2.5 on, because `forge-rest.setWatchOpen` and `forge-rest.setWatchWorkout` are not yet in `docs/ios/PARITY.yaml`. The plan adds them only in task 4.5. Question: may the first line of 4.5 (the two names in `functions` of `watch-link-phone-side`) come before the first ci.yml run of section 2? Without it that run is red. Answer: yes, done on 23 Dec 2026 in its own commit; task 4.5 keeps the rest.
