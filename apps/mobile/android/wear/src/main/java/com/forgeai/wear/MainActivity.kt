@@ -325,7 +325,8 @@ class MainActivity : ComponentActivity() {
           // "Rest is over" counts up (live only; ambient redraws once a minute, and so does R-442's own dim).
           var counting = overAt > 0L && !ambient && !selfDim
           while (counting) {
-            delay(250L)
+            // R-1163: one redraw a second, in step with its digits.
+            delay(SelfDim.toNextCountUpSecond(overAt, System.currentTimeMillis()) + 20L)
             now = System.currentTimeMillis()
             counting = WatchState.snapshot.overAt > 0L
           }
@@ -367,15 +368,17 @@ class MainActivity : ComponentActivity() {
           // R-167 (Play: no USE_EXACT_ALARM): with "Alarms & reminders" off the end alarm can come
           // late; while this screen is up the buzz comes on time from here (onAlarm runs once).
           if (now >= endsAt + 300L) WatchState.onAlarm(this@MainActivity, endsAt)
-          // R-442: dimmed by the app itself (screen kept on, so no wake lock): one redraw a second, in step.
-          delay(if (selfDim && now < endsAt) SelfDim.toNextSecond(endsAt, now) + 20L else 200L)
+          // R-442, R-1163: bright, or dimmed by the app itself (screen kept on, so no wake lock): one redraw a second, in step.
+          delay(SelfDim.restWait(endsAt, now))
         }
       }
       // Watch logging: the clock and the effort ring move while a workout is open on screen.
       val ui = logUi
       val logging = snap.logFlow && snap.workoutActive && !dimmed
-      LaunchedEffect(logging, ui.phase, ambientTick) {
+      LaunchedEffect(logging, ui.phase, ambientTick, endsAt, overAt > 0L) {
         now = System.currentTimeMillis()
+        // R-1163: the rest's own clock (above) draws once a second; a second one here would draw twice.
+        if (ui.phase != LogPhase.EFFORT && (endsAt != null || overAt > 0L)) return@LaunchedEffect
         while (logging) {
           delay(if (ui.phase == LogPhase.EFFORT) 100L else 1_000L)
           now = System.currentTimeMillis()
