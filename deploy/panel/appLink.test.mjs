@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { PLAY_URL, appBoot, appStoreUrl, deviceOf, inAppBrowser, iphoneTarget, iphoneTestUrl, joinPlayTarget, joinRedirect, joinSkipsPage, playForGym } from './appLink.js';
+import { LINKS, VISITORS } from './phoneVisitors.mjs';
 import worker from './worker.js';
 
 const UA = {
@@ -567,4 +568,63 @@ test('R-1080 F398 wrong code: Android Chrome and a computer get the 404 page; an
   } finally {
     rt.restore();
   }
+});
+
+// ---------------------------------------------------------------- F480 (R-1220): one list of phones for every gym link
+
+const PAGE_OF = { j: 'join.html', app: 'get-app.html', c: 'checkin.html' };
+
+/** The page's own PHONE block, run as plain script; null when the page has none (before F480). */
+function phoneBlock(file) {
+  const html = readFileSync(new URL(`../../apps/dashboard/public/${file}`, import.meta.url), 'utf8');
+  const m = /\/\* PHONE \*\/([\s\S]*?)\/\* \/PHONE \*\//.exec(html);
+  return m ? new Function(`${m[1]}; return { phoneKind: phoneKind, inOwnView: inOwnView };`)() : null;
+}
+
+/** What the pages asked before F480: the name in the User-Agent, and touch for a "Macintosh" (join.html:206-210, 9ab1ea55e). */
+function oldKind(v) {
+  if (/Android/i.test(v.ua)) return 'android';
+  return /iPhone|iPad|iPod/i.test(v.ua) || (/Macintosh/.test(v.ua) && v.touch > 1) ? 'ios' : 'computer';
+}
+
+test('F480 every kind of phone x every gym link: each has its answer, and the Worker and the page give it', async () => {
+  const known = ['play', 'testflight', 'page:ios>testflight', 'page:android', 'page:android-own', 'page:ios', 'page:computer', 'page:same', 'page:preview'];
+  const wrong = [];
+  const vars = { JOIN_LINK_PLAY: 'on', IPHONE_TEST_URL: TF };
+  const paths = { j: '/j/QA0002', app: '/app', c: '/c/QA0002', m: '/m/QA0002' };
+  const rt = serverSays(GYM);
+  try {
+    for (const v of VISITORS) {
+      for (const link of LINKS) {
+        const want = v[link];
+        const say = (got) => wrong.push(`${v.name} on "${link}": must get ${want}, gets ${got}`);
+        // (a) an answer for every link; (d) never the computer page for a phone.
+        if (!known.includes(want)) { say('no known answer in phoneVisitors.mjs'); continue; }
+        if (v.phone && want === 'page:computer') { say('a phone may never have this answer'); continue; }
+        // (b) the real Worker.
+        rt.appended.length = 0;
+        const res = await ask(fakeEnv(vars).env, paths[link], v.ua);
+        const to = res.headers.get('Location');
+        if (want === 'play' || want === 'testflight') {
+          const target = want === 'testflight' ? TF : link === 'j' ? playForGym('QA0002') : PLAY_URL;
+          if (res.status !== 302 || to !== target) say(`${res.status} ${to ?? 'a page'}`);
+          continue;
+        }
+        if (res.status !== 200) { say(`${res.status} ${to}`); continue; }
+        if (want === 'page:same' || want === 'page:preview') continue;
+        // (c) the page's own answer, with what this phone's browser tells it.
+        const boot = /window\.__APP__=(\{.*?\});<\/script>/.exec(rt.appended.join('') + (await res.text()));
+        const app = JSON.parse(boot[1]);
+        const block = phoneBlock(PAGE_OF[link]);
+        const kind = block ? block.phoneKind({ userAgent: v.ua, platform: v.platform, maxTouchPoints: v.touch }, v.coarse, v.short) : oldKind(v);
+        const own = block ? block.inOwnView(app, kind, v.ua, v.chrome) : false;
+        const got = `page:${kind}${kind === 'android' && own ? '-own' : ''}${kind === 'ios' && link !== 'c' && app.iphone === TF ? '>testflight' : ''}`;
+        if (got !== want) say(got);
+      }
+    }
+  } finally {
+    rt.restore();
+  }
+  assert.deepEqual(wrong, [], `phones with a wrong or missing answer:\n${wrong.join('\n')}`);
+  assert.equal(new Set(VISITORS.map((v) => v.name)).size, VISITORS.length, 'each kind of visitor once');
 });
