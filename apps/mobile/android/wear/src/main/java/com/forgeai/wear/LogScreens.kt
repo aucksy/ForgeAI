@@ -111,6 +111,13 @@ private const val ARROW_LINE = "M5 12h14"
 private const val ARROW_HEAD = "M13 6l6 6-6 6"
 private const val HEART_FILL = "M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"
 
+/** F378: two footprints, filled (24 x 24): the mark of the steps (the rest screen and the one-time question). */
+internal const val STEPS_FILL =
+  "M8.2 2.5c2 0 3.3 2 3.3 4.6 0 1.9-.6 3.2-.9 4.6l-4.2.6C6 10.900 4.900 9.300 4.900 6.900 4.900 4.300 6.200 2.500 8.200 2.500z" +
+    "M6.700 14l4-.6c.3 2-.3 3.700-1.800 3.900-1.400.2-2.200-1.200-2.200-3.300z" +
+    "M15.800 6.500c-2 0-3.300 2-3.300 4.600 0 1.900.6 3.200.9 4.600l4.200.6c.4-1.400 1.500-3 1.500-5.400 0-2.600-1.300-4.400-3.300-4.400z" +
+    "M17.300 18l-4-.6c-.3 2 .3 3.700 1.800 3.900 1.400.2 2.200-1.200 2.200-3.300z"
+
 /** The selected pill's warm fill and the unselected pill's dark fill (design). */
 private val WarmFill = Color(0xFF2A1A12)
 private val PillFill = Color(0xFF161616)
@@ -135,6 +142,10 @@ internal fun LogScreens(
   actions: LogActions,
   status: String?,
   dialTip: Boolean = false,
+  /** F378: what this watch can show at all ([LogLayout.vitalPlaces]) and the steps to show now (null = no number). */
+  heartCan: Boolean = false,
+  stepsCan: Boolean = false,
+  steps: Long? = null,
 ) {
   Box(Modifier.fillMaxSize()) {
     when (screen) {
@@ -301,7 +312,7 @@ private fun Centered(px: Px, top: Float, content: @Composable () -> Unit) {
   Box(Modifier.fillMaxWidth().padding(top = px.dp(top)), contentAlignment = Alignment.TopCenter) { content() }
 }
 
-private fun fillIcon(d: String, color: Color): ImageVector =
+internal fun fillIcon(d: String, color: Color): ImageVector =
   ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
     .addPath(pathData = addPathNodes(d), fill = SolidColor(color))
     .build()

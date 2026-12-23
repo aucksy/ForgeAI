@@ -86,6 +86,10 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
      * The ink near the round edge is checked by [checkRoundCapture].
      */
     val onGlass: List<String> = emptyList(),
+    /** F378: the one-time question about steps is still to ask. */
+    val askSteps: Boolean = false,
+    /** F378: tagged lines and the exact words they must show. */
+    val words: Map<String, String> = emptyMap(),
   )
 
   /** Each screen in its active and its ambient form. */
@@ -119,6 +123,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
           phoneAppRequest = s.phoneAppRequest,
           bpmAgeMs = s.bpmAgeMs,
           news = s.news,
+          askSteps = s.askSteps,
         )
       } }
     }
@@ -132,6 +137,7 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
     for (tag in s.whole) assertTrue("${file.name}: \"$tag\" was cut off with …", TextFit.cut[tag] == false)
     s.spoken?.let { assertEquals("${file.name}: what a screen reader says for the heart", it, TextFit.spoken["heart"]) }
     for (tag in s.onGlass) checkOnGlass(file.name, tag, size.px.toFloat())
+    for ((tag, words) in s.words) assertEquals("${file.name}: the words of \"$tag\"", words, TextFit.shown[tag])
   }
 
   /** R-730: [tag]'s line is where the member can read it on a round screen [w] px wide ([Shot.onGlass]). */
@@ -325,6 +331,21 @@ abstract class WatchScreensRenderBase(private val size: WatchSize) {
   // Never during a workout: the rest timer stays, the card waits.
   @Test fun newOnYourWatchWaitsForTheWorkout() =
     shot("17d-new-on-your-watch-not-during-rest", Shot(resting(), ring = true, news = news90, absent = newsTags), ambient = false)
+
+  // F378: the one-time question about steps, bright and dim: its words whole, and no "1 of 2" line (it stands alone).
+  private val stepsTags = listOf("title", "reason")
+
+  @Test fun permissionSteps() = both(
+    "21-permission-steps",
+    Shot(
+      idle, ring = false, askSteps = true, present = stepsTags, whole = stepsTags, onGlass = stepsTags, absent = listOf("step", "heart"),
+      words = mapOf("title" to "Steps", "reason" to "Shows the steps of your day while you rest."),
+    ),
+  )
+
+  // Never during a workout: the rest timer stays, the question waits.
+  @Test fun permissionStepsWaitsForTheWorkout() =
+    shot("21b-permission-steps-not-during-rest", Shot(resting(), ring = true, askSteps = true, absent = stepsTags), ambient = false)
 
   @Test fun longOvertime() = both("x9-long-overtime", Shot(workout("Bench Press", restSet).copy(overAt = now - 3_725_000L), ring = false))
 }
