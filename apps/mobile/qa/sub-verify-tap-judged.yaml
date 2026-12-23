@@ -11,9 +11,9 @@ appId: com.mettleup.app
     visible:
       id: "join-quiet-go"
     timeout: 2000
-# in-view: the words stand in the button just seen
+# in-view: the words stand in the button just seen (an iPhone may read the spinner before them)
 - extendedWaitUntil:
-    visible: "^Opening WhatsApp….*"
+    visible: ".*Opening WhatsApp….*"
     timeout: 1000
 - assertNotVisible:
     id: "wa-check-opening"

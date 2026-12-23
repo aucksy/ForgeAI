@@ -171,6 +171,7 @@ appId: com.mettleup.app
     id: "join-quiet-go"
     retryTapIfNoChange: false
     waitToSettleTimeoutMs: 0
+# removed-check: the optional look at the old card; its checks stand in the sub-flow below and are no longer optional
 - runFlow:
     file: sub-verify-tap-judged.yaml
 - takeScreenshot: uat-1a-04-opening

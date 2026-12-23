@@ -123,6 +123,7 @@ appId: com.mettleup.app
     file: sub-see-id.yaml
     env:
       FIND: "find-gym-none-code"
+# below: Try another number stands right under "Type a gym code" in the same card
 - runFlow:
     file: sub-find.yaml
     env:

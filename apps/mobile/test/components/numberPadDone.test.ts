@@ -41,7 +41,7 @@ describe('I22: NumberPadDone', () => {
     expect(tree[0].type).toBe('InputAccessoryView');
     expect(tree[0].props.nativeID).toBe('done-bar-find-gym');
     expect(tree.filter((x) => x.type === 'Text').map((x) => x.props.children)).toEqual(['Done']);
-    const button = tree.find((x) => x.props.testID === 'done-bar-find-gym-done');
+    const button = tree.find((x) => x.props.testID === 'pad-done-done-bar-find-gym');
     expect(button?.type).toBe('Pressable');
     expect(phone.closed).toBe(0);
     (button?.props.onPress as () => void)();
