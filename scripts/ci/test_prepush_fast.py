@@ -519,6 +519,9 @@ class LongScripts(unittest.TestCase):
         self.assertTrue(out.strip().endswith("END"), out[-400:])
 
 
+REAL_GIT = pf.git
+
+
 class ACrashNeverMeansYes(unittest.TestCase):
     # R-1222 (23 Dec 2026): on a full laptop the folder step took over 60 s, the check crashed and said "push allowed",
     # also for main. A crash stops a push to main; on another branch the push goes on, because land CI checks it.
@@ -528,7 +531,8 @@ class ACrashNeverMeansYes(unittest.TestCase):
         """(exit code, printed text) of one push whose parts are replaced by `patches`."""
         base = {"find_node": lambda: "", "cached": lambda key: False, "remember": lambda key: None,
                 "cache_key": lambda *a: "k", "run_steps": lambda *a, **k: ([], []), "run_syntax": lambda *a: [],
-                "run_extra": lambda *a, **k: [], "run_alone": lambda *a: ([], [])}
+                "run_extra": lambda *a, **k: [], "run_alone": lambda *a: ([], []),
+                "unknown_hold": lambda *a: None, "git": self.calm, "must_git": self.calm}
         base.update(patches)
         out = io.StringIO()
         with contextlib.redirect_stdout(out), mock.patch.multiple(pf, **base):
@@ -538,6 +542,12 @@ class ACrashNeverMeansYes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.sha = pf.git("rev-parse", "HEAD")
+
+    def calm(self, *a, **k):
+        """git with fixed answers where this machine's own state would decide: no changed file, a clean folder."""
+        if a[0] == "merge-base":
+            return self.sha
+        return "" if a[0] in ("status", "diff") else REAL_GIT(*a, **k)
 
     def boom(self, *a, **k):
         raise subprocess.TimeoutExpired("git", 60)
@@ -549,17 +559,17 @@ class ACrashNeverMeansYes(unittest.TestCase):
             returncode=0, stdout="", stderr="") if "direct-check" in cmd else real(cmd, **k))
 
     def test_a_crash_before_the_direct_check(self):
-        rc, out = self.go(self.MAIN, git=self.boom)
+        rc, out = self.go(self.MAIN, git=self.boom, must_git=self.boom)
         self.assertEqual(rc, 1, out)
         self.assertIn("run it again", out)
-        rc, out = self.go(self.LAND, git=self.boom)
+        rc, out = self.go(self.LAND, git=self.boom, must_git=self.boom)
         self.assertEqual(rc, 0, out)
         self.assertIn("prepush_fast (R-993) CRASHED, push allowed", out)
 
     def test_the_folder_step_fails(self):
         def no_copy(tmp, sha):
             raise RuntimeError("could not make a clean copy of the pushed commit")
-        dirty = lambda *a, **k: "dirty" if a[0] == "status" else pf.git(*a, **k)  # noqa: E731
+        dirty = lambda *a, **k: "dirty" if a[0] == "status" else self.calm(*a, **k)  # noqa: E731
         with self.no_direct_check():
             for ref, want, words in ((self.MAIN, 1, "run it again"), (self.LAND, 0, "push allowed")):
                 rc, out = self.go(ref, must_git=dirty, make_copy=no_copy)
@@ -582,7 +592,7 @@ class ACrashNeverMeansYes(unittest.TestCase):
         self.assertEqual(seen, [300])
 
     def test_clean_up_never_changes_the_answer(self):
-        dirty = lambda *a, **k: "dirty" if a[0] == "status" else pf.git(*a, **k)  # noqa: E731
+        dirty = lambda *a, **k: "dirty" if a[0] == "status" else self.calm(*a, **k)  # noqa: E731
         with self.no_direct_check():
             for problems, want in (([], 0), (["a red step"], 1)):
                 rc, out = self.go(self.MAIN, must_git=dirty, make_copy=lambda tmp, sha: None, run_capture=self.boom,
@@ -595,10 +605,17 @@ class ACrashNeverMeansYes(unittest.TestCase):
         def no_diff(*a, **k):
             if a[0] == "diff":
                 raise RuntimeError("git diff: error")
-            return pf.git(*a, **k)
+            return self.calm(*a, **k)
+
+        def no_merge_base(*a, **k):
+            if a[0] == "merge-base":
+                raise RuntimeError("git merge-base: error")
+            return self.calm(*a, **k)
         with self.no_direct_check():
             rc, out = self.go(self.MAIN, must_git=no_diff, remember=kept.append)
-        self.assertEqual((rc, kept), (1, []), out)
+            self.assertEqual((rc, kept), (1, []), out)
+            rc, out = self.go(self.MAIN, must_git=no_merge_base, remember=kept.append)
+            self.assertEqual((rc, kept), (1, []), out)
         with self.assertRaises(RuntimeError):
             pf.must_git("diff", "--name-only", "no-such-commit..HEAD")
         self.assertEqual(pf.must_git("rev-parse", "HEAD"), self.sha)
@@ -613,15 +630,23 @@ class ACrashNeverMeansYes(unittest.TestCase):
         def bad_log(*a, **k):
             if a[0] == "diff":
                 return pf.FAULT_LOG
-            if a[0] == "show":
+            if a[0] == "show":  # this push's copy and main's copy are both broken
                 return "{not json"
-            return "" if a[0] == "status" else pf.git(*a, **k)
+            return self.calm(*a, **k)
         with self.no_direct_check():
             rc, out = self.go(self.MAIN, must_git=bad_log)
             self.assertEqual(rc, 1, out)
             self.assertIn(pf.FAULT_LOG, out)
             rc, out = self.go(self.LAND, must_git=bad_log)
             self.assertEqual(rc, 0, out)
+
+    def test_the_copy_goes_before_git_is_asked(self):
+        # `git worktree remove` empties the target of a junction inside the copy, so the folder must be gone first.
+        seen = []
+        d = tempfile.mkdtemp()
+        with mock.patch.object(pf, "run_capture", lambda cmd, *a: seen.append(os.path.isdir(cmd[-1]))):
+            pf.drop_copy(d)
+        self.assertEqual(seen, [False])
 
     def test_a_full_disk_does_not_stop_a_clean_push(self):
         with mock.patch.object(pf, "cache_path", lambda: os.path.join(HERE, "no-such-folder", "x.json")):

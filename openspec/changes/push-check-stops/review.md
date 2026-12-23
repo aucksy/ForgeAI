@@ -9,3 +9,11 @@
 7. Task 1.4 could not prove its scenario: rewritten.
 8. `remember` and `find_node` could stop a good push: taken, D8 and D1.
 9. Two scenarios described things that do not run: words changed; the after-merge hook is named in docs/LANDING.md.
+
+# Code review, 23 Dec 2026 (fresh helper), 5 finds
+
+1. git's own remove empties the target of a junction (older than this change): fixed, the folder goes first; test.
+2. An error of `merge-base` made the range smaller on main: fixed; test.
+3. A broken pushed fault log passed when main's copy was broken too: fixed; test.
+4. Tests that read main's real fault log could go red by themselves: fixed, fixed answers.
+5. The laptop's own hook: `input=$(cat)` that fails gives no push lines: on the yes list with find 1 of the critic.

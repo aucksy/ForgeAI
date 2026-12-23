@@ -762,14 +762,16 @@ def make_copy(tmp, sha):
 
 
 def drop_copy(tmp):
-    """Remove that copy. Never raises: the answer of the checks stands."""
+    """Remove that copy. Never raises: the answer of the checks stands. rmtree first: `git worktree remove` follows a
+    Windows junction and empties the folder that it points to; rmtree removes only the link."""
     try:
-        run_capture(["git", "worktree", "remove", "--force", "--force", tmp], ROOT, dict(os.environ), 120)
-    except Exception:  # noqa: BLE001
-        pass
-    shutil.rmtree(tmp, ignore_errors=True)
-    if os.path.isdir(tmp):
-        print(f"  (could not remove {tmp}; remove it later)")
+        shutil.rmtree(tmp, ignore_errors=True)
+        if os.path.isdir(tmp):
+            print(f"  (could not remove {tmp}; remove it later)")
+        else:
+            run_capture(["git", "worktree", "remove", "--force", "--force", tmp], ROOT, dict(os.environ), 120)
+    except Exception as e:  # noqa: BLE001
+        print(f"  (could not clear {tmp}: {type(e).__name__})")
 
 
 def ci_before(ref, remote_sha, merge_base, parent, forced=False):
@@ -795,7 +797,8 @@ def check_push(p, python, node, fetch=True):
                            cwd=ROOT, capture_output=True, timeout=20)
         except subprocess.TimeoutExpired:
             print("  (could not fetch main in 20 s: using the local copy of origin/main)")
-    base = git("merge-base", "refs/remotes/origin/main", sha) or git("rev-parse", f"{sha}~1")
+    ask = must_git if to_main(ref) else git  # main: an error stops the push, it never makes the range smaller
+    base = ask("merge-base", "refs/remotes/origin/main", sha) or git("rev-parse", f"{sha}~1")
     if not base:
         raise RuntimeError("git cannot say where this push starts")
     if to_main(ref):
@@ -814,24 +817,24 @@ def check_push(p, python, node, fetch=True):
                        forced=p["remote_sha"] != ZERO and git("merge-base", p["remote_sha"], sha) != p["remote_sha"])
     if before != base and not git("rev-parse", "--verify", "--quiet", f"{before}^{{commit}}"):
         before = base  # the replaced commit is not here (pushed from elsewhere): the wider range, as before
+    import test_faults as tf
+    pushed, hold = None, None
+    if FAULT_LOG in files:  # read first: main's own copy may be the broken one that this push repairs
+        try:
+            pushed = tf.load(must_git("show", f"{sha}:{FAULT_LOG}"))
+        except ValueError as e:
+            if to_main(ref):  # R-1222: nothing reads it again before it is on main
+                print(f"prepush_fast (R-1222): the push is stopped: {FAULT_LOG} in this push cannot be read: {e}")
+                return 1
+            print(f"  (could not read {FAULT_LOG} in this push: {e})")
     try:
-        import test_faults as tf
-        main_rows = tf.load(git("show", f"refs/remotes/origin/main:{FAULT_LOG}"))
+        main_rows = tf.load(ask("show", f"refs/remotes/origin/main:{FAULT_LOG}"))
         today = time.strftime("%Y-%m-%d", time.gmtime())
         hold = unknown_hold(ref, main_rows, files, must_git("log", "-1", "--format=%B", sha), today)
-        if not hold and FAULT_LOG in files:  # machine-wait: a number main holds for another fault stops the push
-            text = must_git("show", f"{sha}:{FAULT_LOG}")
-            try:
-                pushed = tf.load(text)
-            except ValueError as e:
-                if to_main(ref):  # R-1222: nothing reads it again before it is on main
-                    print(f"prepush_fast (R-1222): the push is stopped: {FAULT_LOG} in this push cannot be read: {e}")
-                    return 1
-                raise
+        if not hold and pushed is not None:  # machine-wait: a number main holds for another fault stops the push
             hold = id_clash(ref, main_rows, pushed, files) or bad_rows(ref, pushed, files)
     except ValueError as e:  # a broken fault log is the check job's to report; it never traps the push here
-        hold = None
-        print(f"  (could not read {FAULT_LOG}: {e})")
+        print(f"  (could not read {FAULT_LOG} on origin/main: {e})")
     if hold:
         print(hold)
         return 1

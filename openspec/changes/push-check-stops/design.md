@@ -19,16 +19,16 @@ through `run_capture` (it kills the whole process tree; `git()` cannot tell a go
 the push stops with exit 1; on another branch the warning and exit 0, as today. Both run through D1: `make_copy` raises
 `RuntimeError("could not make a clean copy of the pushed commit")`. The call moves inside the `try` whose `finally` cleans up.
 
-**D4. Clean-up never changes the answer** (line 825). New function `drop_copy(tmp)`: `git worktree remove --force --force` through
-`run_capture` with 120 s, then `rmtree`, inside `try/except Exception`; if the folder still stands it prints `(could not remove <tmp>; remove it later)` and goes on.
+**D4. Clean-up never changes the answer** (line 825). New function `drop_copy(tmp)`: `rmtree`, then `git worktree remove --force --force`
+through `run_capture` with 120 s (git's own remove empties the target of a junction, so the folder goes first), inside `try/except Exception`; if the folder still stands it prints `(could not remove <tmp>; remove it later)` and goes on.
 
 **D6. A git error is a crash too.** New function `must_git(...)`: like `git()`, but it raises when git answers an error. Used for: the list
 of changed files (773), the message of the commit and the pushed fault log (780-784), HEAD and the dirty check (792-793), the tree in
-`cache_key` (708). An empty base (766) raises. Today an error there means "no files changed", so no check runs and the answer is "clean",
+`cache_key` (708). An empty base (766) raises; on main an error of `merge-base` raises too. Today an error there means "no files changed", so no check runs and the answer is "clean",
 and `remember` keeps that answer.
 
-**D7. A pushed fault log that cannot be read** stops a push to main; on another branch it stays a line of text, as today. Main's own copy that
-cannot be read stays a line of text everywhere.
+**D7. A pushed fault log that cannot be read** stops a push to main; on another branch it stays a line of text, as today. It is read before main's own copy, which
+stays, when it cannot be read, a line of text everywhere.
 
 **D8.** `remember` (734) never crashes on a full disk: it prints nothing and goes on; the next push checks again.
 
