@@ -229,7 +229,7 @@ export function CollectOnline(p: CollectOnlineProps) {
             </Button>
           )}
           {canSendToApp && (
-            <SendToApp memberId={p.memberId} memberName={p.memberName} busy={busy} sent={sentToApp} onSend={(reach) => makeLink(false, reach)} />
+            <SendToApp memberId={p.memberId} memberName={p.memberName} busy={busy} sent={sentToApp} onSend={(reach) => void makeLink(false, reach)} />
           )}
         </div>
       )}
