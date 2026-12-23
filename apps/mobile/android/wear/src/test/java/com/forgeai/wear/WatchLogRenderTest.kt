@@ -72,8 +72,6 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     /** Round 4 (the top row must not jump): the clock is at its one size; [fullHeart]: the heart words too. */
     val steadyRow: Boolean = false,
     val fullHeart: Boolean = false,
-    /** The one case with no room (largest text, inside the ring, "Check strap"): the clock may give a little, never below the normal size. */
-    val clockMayGive: Boolean = false,
     /** G5 round 7: what a screen reader must be given for the heart line ("" = its own words, a live number). */
     val spoken: String? = null,
   )
@@ -88,6 +86,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     TextFit.cut.clear()
     TextFit.size.clear()
     TextFit.spoken.clear()
+    TextFit.box.clear()
     captureRoboImage(file.absolutePath) {
       Scaled(s.fontScale) {
         WatchScreen(
@@ -112,11 +111,15 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     // (code review): the grey-heart check scans the row at this size too (it used the shot's, so a shorter strip).
     val k = if (s.fontScale != 1f) s.fontScale else org.robolectric.RuntimeEnvironment.getApplication().resources.configuration.fontScale
     if (s.greyHeart) checkGreyHeart(file, s.ring, ambient, k)
-    if (s.steadyRow) {
+    if (s.steadyRow && s.ring) {
+      // F378: the rest screen's own clock and heart rate: each one size, whatever the sensor says.
+      assertEquals("${file.name}: the clock's size", 34f, TextFit.size["clock"] ?: -1f, 0.01f)
+      val heart = TextFit.size["heart"] ?: -1f
+      if (s.fullHeart) assertEquals("${file.name}: the heart's size", 36f, heart, 0.01f)
+      else assertTrue("${file.name}: heart words at $heart px", heart in 18f..22f)
+    } else if (s.steadyRow) {
       val full = LogLayout.topBarText(k.coerceIn(1f, Px.LABEL_SCALE_MAX))
-      val clock = TextFit.size["clock"] ?: -1f
-      if (s.clockMayGive) assertTrue("${file.name}: the clock at $clock px", clock >= LogLayout.topBarText(1f) - 0.01f && clock <= full + 0.01f)
-      else assertEquals("${file.name}: the clock's size", full, clock, 0.01f)
+      assertEquals("${file.name}: the clock's size", full, TextFit.size["clock"] ?: -1f, 0.01f)
       if (s.fullHeart) assertEquals("${file.name}: the heart's size", full, TextFit.size["heart"] ?: -1f, 0.01f)
       // Words drawn smaller never go below 70 % of the normal size.
       TextFit.size["heart"]?.let { assertTrue("${file.name}: heart words at $it px", it >= LogLayout.topBarText(1f) * 0.7f - 0.01f) }
@@ -179,14 +182,20 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     val img = BitmapFactory.decodeFile(file.absolutePath)
     val w = img.width
     val k = RingMath.scale(w.toFloat())
-    val c = (w - 1) / 2f
-    val ringIn = (RingMath.RADIUS - RingMath.STROKE / 2f - 1f) * k
     // The row's bottom. Round 4 (code review): from the layout itself, not typed again here.
-    val bottom = (LogLayout.topBarBottom(fontScale.coerceIn(1f, Px.LABEL_SCALE_MAX)) * k).toInt()
+    var rows = 0 until (LogLayout.topBarBottom(fontScale.coerceIn(1f, Px.LABEL_SCALE_MAX)) * k).toInt()
+    var columns = 0 until w
+    if (ring) {
+      // F378: on the rest screen the heart rate, its mark and "bpm" stand in their own box (75 px each side, 304 to 372).
+      val heart = TextFit.box["heart"]
+      assertNotNull("${file.name}: the heart rate has no place on the screen", heart)
+      val middle = heart!!.center.x
+      rows = (305f * k).toInt() until (372f * k).toInt()
+      columns = (middle - 74f * k).toInt() until (middle + 74f * k).toInt()
+    }
     var orange = 0
     var white = 0
-    for (y in 0 until bottom) for (x in 0 until w) {
-      if (ring && kotlin.math.hypot(x - c, y - c) > ringIn) continue
+    for (y in rows) for (x in columns) {
       val p = img.getPixel(x, y)
       val red = (p shr 16) and 0xFF
       val g = (p shr 8) and 0xFF
@@ -336,8 +345,8 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
    * Round 4 (30 Nov 2026, code review and fresh eyes, important: the rest screen's top row jumped, the clock shrinking
    * when "Reading…" or "Check strap" came): in every heart state, bright and dim, inside the ring and not, normal and
    * largest text, the clock is drawn at its one size; a number at that size too; words never cut.
-   * Round 5: the one exception is "Check strap" inside the ring, where the clock may give some room at the largest
-   * text, never below the normal size (LogLayout.topRowFit), so the words stay whole.
+   * F378 (23 Dec 2026): on the rest screen the clock stands alone (34 px) and the heart rate below (36 px, words 18 to
+   * 22 px); there too neither changes its size with what the sensor says.
    */
   @Test fun theTopRowKeepsItsSize() {
     // The smallest, the usual and the widest round watch (24 pictures each).
@@ -350,7 +359,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     for (rest in listOf(false, true)) for (scale in listOf(1f)) for ((name, status, bpm) in states) {
       val snap = if (rest) resting() else nextSet()
       val tag = "L41-top-row-${if (rest) "rest" else "set"}-$name${if (scale > 1f) "-largest-text" else ""}"
-      both(tag, Shot(snap, bpm = bpm, ring = rest, status = status, fontScale = scale, present = listOf("heart", "clock"), whole = listOf("heart"), steadyRow = true, fullHeart = status == HeartRate.Status.READING, clockMayGive = rest && status == HeartRate.Status.OFF_WRIST))
+      both(tag, Shot(snap, bpm = bpm, ring = rest, status = status, fontScale = scale, present = listOf("heart", "clock"), whole = listOf("heart"), steadyRow = true, fullHeart = status == HeartRate.Status.READING))
     }
   }
 

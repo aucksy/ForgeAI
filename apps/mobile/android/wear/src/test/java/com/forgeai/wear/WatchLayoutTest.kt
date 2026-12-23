@@ -319,10 +319,37 @@ class WatchLayoutTest {
     // The 78 px "1:23" is about 144 px wide (156..300): the circles stay 15 px clear of it.
     assertTrue(LogLayout.STEP_CENTRE_X + LogLayout.STEP_CIRCLE / 2f <= 156f - 15f)
     // R-368: the countdown sits higher in its stack than before (its line top was 120 px); R-370 then moves the
-    // whole stack down, and Skip (292 + shift .. 382 + shift, 140 px wide) keeps its corners 16 px inside the glass.
+    // whole stack down.
     assertTrue(LogLayout.REST_CLOCK_TOP - LogLayout.REST_SHIFT < 120f)
-    val skipBottom = 292f + LogLayout.REST_SHIFT + 90f
-    assertTrue(kotlin.math.hypot(70f, skipBottom - c) <= c - 16f)
+    // F378 (23 Dec 2026): Skip is gone. The tap area of the orange line lies over neither the countdown nor
+    // -15 / +15 nor the two numbers, and the numbers' lowest line (the mark, 5 px, "steps" 54 px) is inside the ring.
+    val lineTop = LogLayout.END_REST_TOP
+    assertTrue(LogLayout.REST_CLOCK_TOP + 78f <= lineTop)
+    assertTrue(LogLayout.STEP_CENTRE_Y + LogLayout.STEP_TAP / 2f <= lineTop)
+    assertTrue(lineTop + LogLayout.END_REST_H <= LogLayout.VITAL_TOP)
+    val (heartX, stepsX) = LogLayout.vitalPlaces(heartCan = true, stepsCan = true)
+    assertEquals(c - heartX!!, stepsX!! - c, 4f)
+    val lowest = LogLayout.VITAL_TOP + LogLayout.VITAL_NUMBER_H + 24f
+    val half = (18f + 5f + 54f) / 2f
+    for (x in listOf(heartX - half, stepsX + half)) {
+      assertTrue("x=$x", kotlin.math.hypot(x - c, lowest - c) <= RingMath.RADIUS - RingMath.STROKE / 2f)
+    }
+  }
+
+  // F378: a second tap on an effort number (the rest screen came between the two) must not end the rest.
+  @Test
+  fun theOrangeLineTakesATapOnlyAfterOneSecond() {
+    val t = 1_761_650_000_000L
+    val shown = LogLayout.lineShownAt(startedAt = t - 5_000L, now = t)
+    assertEquals(t, shown)
+    for (ms in listOf(0L, 300L, 999L)) assertFalse("$ms ms", LogLayout.lineTaps(shown, t + ms))
+    for (ms in listOf(1_000L, 60_000L)) assertTrue("$ms ms", LogLayout.lineTaps(shown, t + ms))
+    // The first draw carries a time 900 ms old: the rest's own start counts.
+    assertEquals(t + 900L, LogLayout.lineShownAt(startedAt = t + 900L, now = t))
+    // The phone's clock is ahead: never more than one second.
+    assertEquals(t + 1_000L, LogLayout.lineShownAt(startedAt = t + 60_000L, now = t))
+    // The watch's clock went back a minute: the line still takes a tap.
+    assertTrue(LogLayout.lineTaps(shown, t - 60_000L))
   }
 
   @Test
