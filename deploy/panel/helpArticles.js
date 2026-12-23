@@ -287,8 +287,8 @@ export const ALL_HELP_ARTICLES = [
       'Type and tap the arrow, or tap the microphone and speak in Hindi or English. ' +
       'Questions, like "Who has not paid?", are free. ' +
       'A task, like a message or a payment, becomes a card. Nothing is sent or saved until you tap its button, which shows the credits it uses. ' +
-      'It can also write a workout plan for a member from your gym\'s exercises, for free. ' +
-      'The plan opens in Workout plans for you to change; saving it uses 3 credits. ' +
+      'It can also write a workout plan for a member from your gym\'s exercises. Writing it is free. ' +
+      'The plan opens in Workout plans for you to change. Saving it uses 3 credits. ' +
       'It cannot write diet plans yet. ' +
       'The credits at the top show how many you have.',
     screens: ['apps/dashboard/src/crm/ui/screens/Assistant.tsx'],

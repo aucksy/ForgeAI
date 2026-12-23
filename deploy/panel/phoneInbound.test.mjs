@@ -439,3 +439,32 @@ test('R-513: purpose "join" (the public "Become a member" page): page words, a j
   // The proof the gym server's self_join_send (supabase 0077) checks: purpose "join", the typed number.
   assert.deepEqual(got.body.proof.split('.').slice(0, 3), ['v1', 'join', OWNER]);
 }));
+
+// F551 (R-1223): one row for all says "a message reached us"; the alarm reads it (whatsappStatus.js).
+const heardRows = (s) => s.WEB.sqlite.prepare("SELECT * FROM phone_inbound WHERE state = 'heard'").all();
+
+test('F551: every signed message writes the ONE "heard" row, with nothing about a person', quiet(async () => {
+  const s = setup();
+  await metaSays(s, '919000000001', 'hello');
+  await metaSays(s, '919000000002', 'good morning', { now: T0 + 5000 });
+  const rows = heardRows(s);
+  assert.equal(rows.length, 1);
+  assert.deepEqual({ ...rows[0] }, { id_key: 'heard', phone_key: 'heard', purpose: 'heard', code_key: 'heard', created_at: T0 + 5000, expires_at: T0 + 5000, state: 'heard', wrong_msgs: 0, no_code: 0, sender_box: null, verified_at: T0 + 5000, proof_at: null });
+  const unsigned = setup();
+  await metaSays(unsigned, '919000000001', 'hello', { sign: false }).catch(() => {});
+  assert.equal(heardRows(unsigned).length, 0, 'anybody can post an unsigned one');
+}));
+
+test('F551: verifying goes on when the "heard" row cannot be written, and the fault is logged', quiet(async () => {
+  const s = setup();
+  const r = await startFor(s, OWNER);
+  const prepare = s.WEB.prepare;
+  s.WEB.prepare = (sql) => {
+    if (sql.includes("'heard'")) throw new Error('D1 write refused');
+    return prepare(sql);
+  };
+  const out = await metaSays(s, '919000000001', `MettleUp code ${r.body.code}`, { now: T0 + 1000 });
+  assert.ok(out.some((l) => l.includes('"heard"') && l.includes('D1 write refused')));
+  assert.ok((await statusOf(s, r.body.id, { now: T0 + 2000 })).body.proof, 'verified as before');
+  assert.equal(heardRows(s).length, 0);
+}));

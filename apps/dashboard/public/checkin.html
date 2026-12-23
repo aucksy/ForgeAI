@@ -117,7 +117,7 @@
       noappTitle: 'Check in without the app',
       noappLine: 'The front desk can check you in.',
       deskTitle: 'Check in at the front desk',
-      deskLineSoon: 'The MettleUp app is on Android phones for now. The front desk can check you in today.',
+      deskLineSoon: 'The iPhone app is coming soon. The front desk can check you in today.',
       deskLine: 'The front desk can check you in today.',
       badTitle: 'Poster not recognised',
       bad: 'This poster does not match any gym. Check in at the front desk and let them know the poster is not working.',
@@ -139,7 +139,7 @@
       noappTitle: 'Bina app ke check in karein',
       noappLine: 'Gym ka front desk aapka check in kar dega.',
       deskTitle: 'Front desk par check in karein',
-      deskLineSoon: 'Abhi MettleUp app sirf Android phones ke liye hai. Aaj gym ka front desk aapka check in kar dega.',
+      deskLineSoon: 'iPhone app jald aa raha hai. Aaj gym ka front desk aapka check in kar dega.',
       deskLine: 'Aaj gym ka front desk aapka check in kar dega.',
       badTitle: 'Yeh poster sahi nahi hai',
       bad: 'Yeh poster kisi gym ka nahi hai. Front desk par check in karein aur unhe batayein ki yeh poster kaam nahi kar raha hai.',
@@ -312,7 +312,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (n) { n.textContent = t(n.getAttribute('data-t')); });
     // The gym code only here: Google Play did not open, so the app cannot get the gym from it (F480).
     $('by-hand').textContent = t('byHand', { code: gym ? gym.joinCode : '' });
-    // "Android phones for now" only while the iPhone app is not in the App Store.
+    // "The iPhone app is coming soon" only while the iPhone app is not in the App Store.
     $('desk-line').textContent = t(STORE ? 'deskLine' : 'deskLineSoon');
     // textContent only: a gym's name is never read as HTML.
     var title = bad ? t('badTitle') : gym ? t('title', { gym: gym.gymName }) : t('start');
