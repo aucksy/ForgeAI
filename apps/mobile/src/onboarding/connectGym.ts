@@ -147,12 +147,13 @@ export function findGymAskDue(i: {
 
 /**
  * S05 (23 Dec 2026): a gym QR or a check-in poster opened the app on the welcome, and she signed in to an account that
- * has a profile already. The page of the link is on screen and has taken the waiting code, so a move to the Workout tab
- * would lose the join. It moves only when nothing is lost: another page, or "Join {gym}" of the gym she is in already
+ * has a profile already. The page of the link is on screen and has taken the waiting code (`took`, takePageTook), so a
+ * move to the Workout tab would lose the join. In every other case it moves: she said "Not your gym?" (the code was
+ * dropped, so the page took none), another page is open, or it is "Join {gym}" of the gym she is in already
  * (R-1103 round 2b: "You're already in {gym}"). PURE.
  */
-export function keepsLinkPage(path: string, linkedGymCode: string | null): boolean {
-  if (/^\/c\/[^/]+/.test(path)) return true;
-  const code = /^\/j\/([^/]+)/.exec(path)?.[1];
-  return code != null && code.toUpperCase() !== linkedGymCode?.trim().toUpperCase();
+export function keepsLinkPage(path: string, linkedGymCode: string | null, took: string | null): boolean {
+  if (!took || path.toUpperCase() !== took.toUpperCase()) return false;
+  if (/^\/c\//i.test(took)) return true;
+  return took.slice('/j/'.length).toUpperCase() !== linkedGymCode?.trim().toUpperCase();
 }

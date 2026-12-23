@@ -151,6 +151,21 @@ export function takePendingCheckIn(): string | null {
   return c;
 }
 
+/** The page of a link that took its waiting code when it opened ("/j/CODE" or "/c/CODE"), until the start step reads it. */
+let pageTook: string | null = null;
+
+/** InviteScreen and CheckInScreen: this page has the code now (null = none waited, so nothing would be lost). */
+export function notePageTook(page: 'j' | 'c', code: string | null): void {
+  if (code) pageTook = `/${page}/${code}`;
+}
+
+/** The page that took a waiting code, once (app/_layout.tsx, keepsLinkPage). */
+export function takePageTook(): string | null {
+  const p = pageTook;
+  pageTook = null;
+  return p;
+}
+
 /** Called after keepLinksOver put the links back (app/_layout.tsx: the welcome shows the gym, and Play is asked anew). */
 let onLinksKept: (() => void) | null = null;
 export function whenLinksKept(cb: (() => void) | null): void {

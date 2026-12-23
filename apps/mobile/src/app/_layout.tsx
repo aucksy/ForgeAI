@@ -88,6 +88,7 @@ import {
   restorePendingLinks,
   setPendingCheckIn,
   setPendingInvite,
+  takePageTook,
   takePendingCheckIn,
   takePendingInvite,
   whenLinksKept,
@@ -153,6 +154,17 @@ async function playCodeToGymTab(code: string): Promise<boolean> {
   return true;
 }
 
+/** A late code from Play, a second after its place was chosen: over a join that opened meanwhile it is only the card. */
+function openPlayInvite(): void {
+  const g = useGymFirst.getState();
+  if (pendingInviteFrom() === 'play' && (g.held != null || g.joined != null || isJoinPage(pathNow))) {
+    const code = takePendingInvite();
+    if (code) void playCodeToGymTab(code).catch((e: unknown) => console.warn('[ForgeErr] play referrer: the Gym tab card', e));
+    return;
+  }
+  openWaitingInvite();
+}
+
 /** Puts a gym code from Play where it belongs (referrerPlace). True only when the phone keeps it. */
 async function keepPlayCode(code: string, tap: 'fresh' | 'unknown', oldMark: boolean): Promise<boolean> {
   const setUp = useOnboarding.getState().status === 'ready';
@@ -177,11 +189,14 @@ async function keepPlayCode(code: string, tap: 'fresh' | 'unknown', oldMark: boo
       noteFinding(false, code);
       return pendingSaved();
     case 'open':
+      // A gym waits on the Gym tab already ("Verify later"): that is her answer, so nothing opens by itself.
+      if (await readPendingGym(false)) return true;
+    // falls through
     case 'switch':
       // Another gym's code opens the join screen in its switch state ("Switch to" / "Stay at"), never a silent move.
       setPendingInvite(code, 'play');
       // After the first screen has drawn (Play can answer before the navigator is up).
-      setTimeout(openWaitingInvite, 1000);
+      setTimeout(openPlayInvite, 1000);
       return pendingSaved();
   }
 }
@@ -295,7 +310,7 @@ useActiveWorkout.subscribe((s, prev) => {
   // join-one-journey A2: a gym code from Play that waited for the workout (or for its read-back) opens now.
   if (playInviteWaits && !workoutOpen()) {
     playInviteWaits = false;
-    setTimeout(openWaitingInvite, 1000);
+    setTimeout(openPlayInvite, 1000);
   }
 });
 // A gym logo pinned on the home screen follows the gym (OWNER-INBOX #11).
@@ -691,6 +706,7 @@ export default function RootLayout() {
         const justWelcomed = takeWelcomeDone();
         const fromWelcome = welcomeSeen;
         const onLink = linkOpened;
+        const pageTook = takePageTook();
         welcomeSeen = false;
         linkOpened = false;
         const importing = takeImportChosen();
@@ -701,7 +717,7 @@ export default function RootLayout() {
             if (path === '/shop') {
               requestGymSection('gym');
               router.replace('/shop');
-            } else if (onLink && !keepsLinkPage(pathNow, useGymShop.getState().link?.joinCode ?? null)) {
+            } else if (onLink && !keepsLinkPage(pathNow, useGymShop.getState().link?.joinCode ?? null, pageTook)) {
               // R-1103 lab round 2b: an explicit move, as the two branches above, only when a QR or join link opened
               // its screen under the welcome. Phone sign-in's straight-in, welcome back and a restore leave the welcome
               // with no landing mark, and the router was still on that link's screen ("You're already in <gym>").

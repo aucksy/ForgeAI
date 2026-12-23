@@ -49,7 +49,7 @@ import { showLaterNote } from '@/onboarding/laterNote';
 import { clearPendingGym, doorStartName, readPendingGym, savePendingGym, type PendingGym } from '@/onboarding/pendingGym';
 import { useGymShop } from './gymStore';
 import { showVerifiedNote, verifyPathAfterJoin } from './verifiedNote';
-import { takePendingInvite } from './pendingInvite';
+import { notePageTook, takePendingInvite } from './pendingInvite';
 import { sendPendingTick } from './termsTickRun';
 import { leave, shopInputStyle } from './ShopParts';
 import { useGymHydrated } from './shopSource';
@@ -92,7 +92,7 @@ export function InviteScreen() {
 
   // This screen is open: a code kept from the welcome flow (app/_layout.tsx) has done its job.
   useEffect(() => {
-    takePendingInvite();
+    notePageTook('j', takePendingInvite());
   }, []);
 
   // D10: from the door, the remembered gym's kept name fills the join screen when the account has none.
