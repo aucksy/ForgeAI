@@ -33,6 +33,9 @@ class FirstSetPathTest {
 
   /** The first Done of the path file. */
   private val done1 = 1_764_400_120_000L
+
+  /** The watch's time in these tests; a case moves it to the moment of each Done. */
+  private var clock = done1
   private var ui = LogUi()
   private var seq = 0L
 
@@ -65,15 +68,20 @@ class FirstSetPathTest {
     WatchSync.workout(ctx, m, seq)
   }
 
-  /** He taps the weight and turns the crown [weightSteps], then the reps and [repsSteps]. */
+  /** He taps the weight (when the set has that box) and turns the crown [weightSteps], then the reps and [repsSteps]. */
   private fun dial(weightSteps: Int, repsSteps: Int) {
     val e = snap().entry!!
     val row = key()
-    ui = LogFlow.tapWeight(ui, e, row, done1)
-    ui = LogFlow.crown(ui, e, row, weightSteps, done1)
-    ui = LogFlow.tapReps(ui, e, row, done1)
-    ui = LogFlow.crown(ui, e, row, repsSteps, done1)
+    if (e.wOn) {
+      ui = LogFlow.tapWeight(ui, e, row, clock)
+      ui = LogFlow.crown(ui, e, row, weightSteps, clock)
+    }
+    ui = LogFlow.tapReps(ui, e, row, clock)
+    ui = LogFlow.crown(ui, e, row, repsSteps, clock)
   }
+
+  /** A step of the path file by its name, with "." for one level deeper: "message1", "states.warmUp.message". */
+  private fun step(name: String): JSONObject = name.split(".").fold(path) { at, key -> at.getJSONObject(key) }
 
   // ---- compare parsed JSON, never text
 
@@ -119,7 +127,7 @@ class FirstSetPathTest {
   /** Every step in [steps] (its name -> what the watch wrote) is checked first; one failure names them all. */
   private fun assertSteps(steps: Map<String, String>) {
     val wrong = steps.flatMap { (name, got) ->
-      val d = differences(name, path.getJSONObject(name), got)
+      val d = differences(name, step(name), got)
       if (d.isNotEmpty()) println("first-set-path, the real JSON of $name: $got")
       d
     }
@@ -147,23 +155,54 @@ class FirstSetPathTest {
   }
 
   /**
-   * The fault of R-1164: the phone app of today names no row for a set with no numbers. He sets 60 kg and 8 reps with
-   * the crown, Done stays grey, and no line says why.
+   * F1, F2, F11: the whole path of the file on the watch, from the empty boxes of set 1 to "All sets done". Each item of
+   * the phone is read, each set goes once with its own numbers and the time of its own Done, and the next set shows the
+   * numbers of the set above. (A phone app from before names no row: [anOldPhoneAppStaysAsToday].)
    */
   @Test
-  fun todaysItem() {
-    give(JSONObject(path.getJSONObject("item1").toString()).put("done", ""))
-    assertEquals("Bench Press", snap().title)
-    assertNotNull("the boxes show", snap().entry)
-    assertNull("an empty weight", weightShown())
-    assertNull("empty reps", repsShown())
-    assertEquals("Set weight and reps first", missing())
+  fun thePathToItsEnd() {
+    val wrote = linkedMapOf<String, String>()
+    give(step("item1"))
+    assertShows("Bench Press", "Set 1 of 3", "b1", w = null, r = null, line = "Set weight and reps first")
+    assertNull("no numbers to name yet", restLine())
     dial(weightSteps = 24, repsSteps = 8)
-    assertEquals(60.0, weightShown()!!, 1e-9)
-    assertEquals(8, repsShown())
-    assertFalse("Done stays grey", canLog())
-    assertNull("and nothing says why", missing())
-    assertNull("a tap keeps no set", LogFlow.hold(ui, snap(), done1))
+    assertBoxes(60.0, 8)
+    wrote["message1"] = logSet("message1", done1, effort = 8.0)
+
+    phoneNames("item2")
+    assertShows("Bench Press", "Set 2 of 3", "b2", w = 60.0, r = 8, line = null)
+    assertEquals("Next: set 2 of 3, 60 kg × 8", restLine())
+    dial(weightSteps = 1, repsSteps = 0)
+    assertBoxes(62.5, 8)
+    wrote["message2"] = logSet("message2", 1_764_400_260_000L, effort = 8.0)
+
+    phoneNames("item3")
+    assertShows("Bench Press", "Set 3 of 3", "b3", w = 62.5, r = 8, line = null)
+    assertEquals("Next: final set, 62.5 kg × 8", restLine())
+    dial(weightSteps = 0, repsSteps = -2)
+    assertBoxes(62.5, 6)
+    wrote["message3"] = logSet("message3", 1_764_400_400_000L, effort = 9.0)
+
+    phoneNames("item4")
+    assertEquals("\"Exercise done\" comes first", LogScreen.EXERCISE_DONE, screen())
+    assertEquals("Bench Press", ui.doneExercise)
+    assertEquals(3, ui.doneSets)
+    ui = LogFlow.go(ui)
+    assertEquals(LogScreen.NEXT_SET, screen())
+    assertShows("Push-up", "Set 1 of 1", "p1", w = null, r = null, line = "Set reps first")
+    dial(weightSteps = 0, repsSteps = 12)
+    assertEquals(12, repsShown())
+    wrote["message4"] = logSet("message4", 1_764_400_540_000L, effort = 8.0)
+
+    phoneNames("item5")
+    assertNull("no boxes", snap().entry)
+    assertEquals("no set is named", "", snap().row)
+    assertEquals("", snap().title)
+    assertEquals("All sets done · Finish", snap().text)
+    assertTrue("the workout is still open", snap().workoutActive)
+    assertNull("a tap keeps no set", LogFlow.hold(ui, snap(), clock))
+
+    assertSteps(wrote)
   }
 
   /**
@@ -190,12 +229,15 @@ class FirstSetPathTest {
 
   private val sent = mutableListOf<String>()
 
+  /** The rests that the watch started itself: seconds to the moment that it counts from. */
+  private val rests = mutableListOf<Pair<Int, Long>>()
+
   private fun sender(): SetSender = SetSender(
     snapshot = { snap() },
     ui = { ui },
     setUi = { ui = it },
-    now = { done1 },
-    startRest = { _, _ -> },
+    now = { clock },
+    startRest = { sec, at -> rests.add(sec to at) },
     transmit = { row, onSent ->
       sent.add(row)
       onSent(true)
@@ -209,7 +251,63 @@ class FirstSetPathTest {
     val s = snap()
     s.entry?.let { ui = LogFlow.fromPhone(ui, it, LogMath.setKeyOf(s.row)) }
     val waiting = ui.phase == LogPhase.SENDING || ui.phase == LogPhase.NOT_SAVED
-    if (waiting && LogMath.confirmed(ui.sentKey, s.row, s.workoutActive)) ui = LogFlow.confirmed(ui, done1)
+    if (waiting && LogMath.confirmed(ui.sentKey, s.row, s.workoutActive)) ui = LogFlow.confirmed(ui, clock)
+  }
+
+  /** The logging screen that shows between two sets. */
+  private fun screen(): LogScreen? = LogFlow.screen(WatchScreenKind.BETWEEN_RESTS, snap(), ui, clock)
+
+  /** The line of the rest screen that names the next set. */
+  private fun restLine(): String? = WatchCopy.restNext(WatchCopy.card(snap()), warm = snap().entry?.warm == true)
+
+  /** The set on the screen. [line] says what is missing: Done is grey then, and a tap sends nothing; null: Done is lit. */
+  private fun assertShows(title: String, set: String, setKey: String, w: Double?, r: Int?, line: String?) {
+    assertEquals(title, snap().title)
+    assertEquals(set, snap().next.set)
+    assertEquals(setKey, key())
+    assertEquals("$setKey: the weight", w, weightShown())
+    assertEquals("$setKey: the reps", r, repsShown())
+    assertEquals("$setKey: the line at Done", line, missing())
+    assertEquals("$setKey: is Done lit", line == null, canLog())
+    if (line != null) {
+      val before = sent.size
+      sender().doneTapped()
+      assertEquals("$setKey: a grey Done sends nothing", before, sent.size)
+      assertEquals("$setKey: a grey Done asks nothing", LogPhase.IDLE, ui.phase)
+    }
+  }
+
+  /**
+   * He taps Done at [at] and picks [effort] 3 seconds later (null: the watch does not ask for this set). The set goes one
+   * time, also when he taps again, and the rest counts from Done. Gives what the watch wrote for the step [name].
+   */
+  private fun logSet(name: String, at: Long, effort: Double?): String {
+    sent.clear()
+    rests.clear()
+    clock = at
+    val sender = sender()
+    sender.doneTapped()
+    if (effort != null) {
+      assertEquals("$name: the effort question", LogPhase.EFFORT, ui.phase)
+      assertTrue("$name: nothing goes before the answer", sent.isEmpty())
+      clock = at + 3_000L
+      sender.send(effort)
+    }
+    assertEquals("$name: on its way", LogPhase.SENDING, ui.phase)
+    sender.doneTapped()
+    assertEquals("$name goes one time", 1, sent.size)
+    assertEquals("$name: the rest counts from Done", listOf(90 to at), rests)
+    assertEquals("$name: no \"Saved\" before the phone's answer", 0L, ui.savedAt)
+    return sent.single()
+  }
+
+  /** The phone's item [name] comes 1 second after the set went: another set (or none) means "Saved". */
+  private fun phoneNames(name: String) {
+    clock += 1_000L
+    give(step(name))
+    phoneSpoke()
+    assertEquals("$name: \"Saved\"", clock, ui.savedAt)
+    assertEquals(LogPhase.IDLE, ui.phase)
   }
 
   private fun firstTime(n: Int) = FakePhone.PhoneSet("bench-$n", "Bench Press", "Set $n of 3", null, null)
@@ -279,9 +377,107 @@ class FirstSetPathTest {
     dial(weightSteps = 24, repsSteps = 8)
     assertBoxes(60.0, 8)
     assertFalse(canLog())
+    assertNull("no line says why, as today", missing())
     assertNull("no new words for a set with boxes", LogMath.onPhone(snap()))
     sender().doneTapped()
     assertTrue("nothing is sent", sent.isEmpty())
     assertEquals(LogPhase.IDLE, ui.phase)
+  }
+
+  // ---- the other user states of the path file (design.md section 8, list J): what the watch reads and writes in each
+
+  /** A state that comes into the path file later needs its own case here. */
+  @Test
+  fun everyStateOfThePathFileHasItsCase() {
+    assertEquals(
+      setOf("warmUp", "repsOnly", "addedWeight", "pounds", "knownThenNew", "repsTyped", "otherRoutineMachine", "timedHold"),
+      path.getJSONObject("states").keys().asSequence().toSet(),
+    )
+  }
+
+  /** F4: 20 kg x 10 as a warm-up: no effort question, and the first working set starts empty. */
+  @Test
+  fun aWarmUpWithNoNumbers() {
+    give(step("states.warmUp.item"))
+    assertShows("Bench Press", "Warm-up 1 of 1", "w1", w = null, r = null, line = "Set weight and reps first")
+    dial(weightSteps = 8, repsSteps = 10)
+    assertBoxes(20.0, 10)
+    val message = logSet("states.warmUp.message", done1, effort = null)
+    phoneNames("states.warmUp.next")
+    assertShows("Bench Press", "Set 1 of 2", "b1", w = null, r = null, line = "Set weight and reps first")
+    assertSteps(mapOf("states.warmUp.message" to message))
+  }
+
+  /** F5: only a reps box: Done lights up with the reps. */
+  @Test
+  fun aSetWithOnlyReps() {
+    give(step("states.repsOnly.item"))
+    assertShows("Push-up", "Set 1 of 2", "p1", w = null, r = null, line = "Set reps first")
+    dial(weightSteps = 0, repsSteps = 12)
+    assertTrue("Done lights up", canLog())
+    assertSteps(mapOf("states.repsOnly.message" to logSet("states.repsOnly.message", done1, effort = 8.0)))
+  }
+
+  /** F5: the added weight may stay empty: the message then has no weight, none is made up. */
+  @Test
+  fun anAddedWeightThatStaysEmpty() {
+    give(step("states.addedWeight.item"))
+    assertShows("Weighted Pull-up", "Set 1 of 2", "u1", w = null, r = null, line = "Set reps first")
+    dial(weightSteps = 0, repsSteps = 8)
+    assertNull("no weight is made up", weightShown())
+    assertTrue("Done lights up", canLog())
+    assertSteps(mapOf("states.addedWeight.message" to logSet("states.addedWeight.message", done1, effort = 8.0)))
+  }
+
+  /** F6: 135 lb x 5, in steps of 5 lb: the message says lb, and the number is not changed into kg. */
+  @Test
+  fun aMemberWhoUsesPounds() {
+    give(step("states.pounds.item"))
+    assertShows("Bench Press", "Set 1 of 2", "b1", w = null, r = null, line = "Set weight and reps first")
+    dial(weightSteps = 27, repsSteps = 5)
+    assertBoxes(135.0, 5)
+    assertSteps(mapOf("states.pounds.message" to logSet("states.pounds.message", done1, effort = 8.0)))
+  }
+
+  /** A member with 500 workouts: the exercise that he knows is logged with one tap as today, then a new one is empty. */
+  @Test
+  fun aKnownExerciseThenANewOne() {
+    give(step("states.knownThenNew.item"))
+    assertShows("Barbell Row", "Set 1 of 1", "r1", w = 70.0, r = 10, line = null)
+    val message = logSet("states.knownThenNew.message", done1, effort = 8.0)
+    phoneNames("states.knownThenNew.next")
+    assertShows("Bench Press", "Set 1 of 1", "b1", w = null, r = null, line = "Set weight and reps first")
+    assertSteps(mapOf("states.knownThenNew.message" to message))
+  }
+
+  /** F2: 8 reps typed on the phone and no weight: "Set weight first" until he sets it; the reps stay his. */
+  @Test
+  fun repsTypedOnThePhoneAndNoWeight() {
+    give(step("states.repsTyped.item"))
+    assertShows("Bench Press", "Set 1 of 2", "b1", w = null, r = 8, line = "Set weight first")
+    dial(weightSteps = 16, repsSteps = 0)
+    assertBoxes(40.0, 8)
+    assertSteps(mapOf("states.repsTyped.message" to logSet("states.repsTyped.message", done1, effort = 8.0)))
+  }
+
+  /** A machine from another routine with no weight for this member: both boxes are empty. */
+  @Test
+  fun aMachineFromAnotherRoutine() {
+    give(step("states.otherRoutineMachine.item"))
+    assertShows("Leg Press", "Set 1 of 2", "l1", w = null, r = null, line = "Set weight and reps first")
+    dial(weightSteps = 12, repsSteps = 12)
+    assertBoxes(30.0, 12)
+    assertSteps(
+      mapOf("states.otherRoutineMachine.message" to logSet("states.otherRoutineMachine.message", done1, effort = 8.0)),
+    )
+  }
+
+  /** F7, its second half: a hold with its own time has no boxes and is logged with Done as today (the row goes as it came). */
+  @Test
+  fun aHoldWithItsOwnTime() {
+    give(step("states.timedHold.item"))
+    assertShows("Plank", "Set 1 of 1", "h1", w = null, r = null, line = null)
+    assertNull("it is logged here, not on the phone", LogMath.onPhone(snap()))
+    assertSteps(mapOf("states.timedHold.message" to logSet("states.timedHold.message", done1, effort = 8.0)))
   }
 }
