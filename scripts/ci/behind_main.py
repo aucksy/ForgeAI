@@ -19,7 +19,7 @@ Standalone on purpose: stdlib only, no import from scripts/ci, so main's copy ru
     python behind_main.py --pre-push < git's pre-push lines      exit 1 = refused
     python behind_main.py --head SHA [--base refs/remotes/origin/main]
     python behind_main.py --source BRANCH                          (after git fetch origin)
-Self-test: test_behind_main.py.
+Self-test: test_behind_main.py, test_behind_main_folder.py.
 """
 from __future__ import annotations
 
