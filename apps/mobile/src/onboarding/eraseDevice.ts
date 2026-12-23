@@ -358,6 +358,19 @@ function deviceSteps(): EraseStep[] {
       },
     },
     {
+      // R-1166: the sets of an Apple Watch: which ones were handled, the ones that still wait, and the workout the
+      // watch shows. Nothing to do on Android or without the link. The tables once more at the end: a set that was
+      // being handled just then may have left its line.
+      name: 'apple-watch',
+      run: async () => {
+        const { clearWatchSets } = await import('@/tracker/services/appleWatch/watchSetsRepo');
+        await clearWatchSets();
+        const { clearAppleWatch } = await import('@/tracker/services/appleWatch/appleWatchNative');
+        await clearAppleWatch();
+        await clearWatchSets();
+      },
+    },
+    {
       // R-632: always last, after every store above is reset: every other saved key the app owns, and the
       // sign-in session, except the few kept on purpose (eraseList.ts). Another library's keys stay.
       name: 'saved-keys',
