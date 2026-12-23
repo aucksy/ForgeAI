@@ -72,7 +72,9 @@ internal class SetSender(
     val e = held.entry
     val at = if (held.at in 1L..t) held.at else t
     val last = e != null && !e.warm && held.setCount > 0 && held.setIndex == held.setCount
-    setUi(LogFlow.sent(ui(), held.key, t, last, held.title, held.setCount))
+    // R-1164: the set stays known until it is saved, so that "Not saved" gives his numbers back.
+    val sentSet = held.copy(entry = if (LogMath.setKeyOf(snap.row) == held.key) snap.entry ?: e else e)
+    setUi(LogFlow.sent(ui(), held.key, t, last, held.title, held.setCount).copy(sentSet = sentSet))
     LogBus.waiting = true
     if (e != null && LogFlow.startsOwnRest(held, snap)) startRest(e.rest, at)
     if (LogMath.confirmed(held.key, snap.row, true)) {
