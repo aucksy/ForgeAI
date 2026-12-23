@@ -35,6 +35,7 @@ AREAS_PATH = os.path.join(HERE, "release_areas.json")
 QA_DIR = "apps/mobile/qa/"
 IOS_DIR = ".maestro/ios/"
 APP_JSON = "apps/mobile/app.json"
+WHATS_NEW = "apps/mobile/src/lib/whatsNew.ts"
 VERSION_LINE = re.compile(r'^\s*"version"\s*:\s*"[^"]*"\s*,?\s*$')
 # Owner 13 Dec 2026: no large-text tests. A part retired here is never asked for, even while the runner still has it.
 RETIRED_PARTS = {"p7", "p7big", "p7nav3"}
@@ -431,18 +432,23 @@ def scope(base, head):
         return {"whole": [f"could not list the files changed between {base[:12]} and {head[:12]}"], "parts": [],
                 "areas": [], "protected": [], "journeys": ["unknown change"], "ios_whole": ["unknown change"],
                 "ios": [], "flows": []}
+    # R-1099 D6: What's new and the version line touch no test part (the update-proof job covers updates), and part uat
+    # (the whole old set in one part) is never asked for: every flow it runs has a part of its own.
+    patch = git("diff", f"{base}..{head}", "--", APP_JSON) if APP_JSON in files else None
+    files = [f for f in files if f != WHATS_NEW and not (f == APP_JSON and version_only(patch))]
     rep = ftc.report(base, head, files)
+    rep["parts"] = [p for p in rep.get("parts", []) if p != "uat"]
+    pmap = {f: ps - {"uat"} for f, ps in ftc.part_map().items()}
     rep["ios_missing"] = sorted(f for f in rep["flows"] if f.startswith("ios-") and not any(
         ftc.ios_trial_name(g) for g in [f, *sorted(ftc.callers_of(f))]))
     jm = ftc.journeys_reached(rep["files"], rep["flows"])
     jhit = [f"journey {j}: {'; '.join(w[:2])}" for j, w in sorted(jm.items())]
-    patch = git("diff", f"{base}..{head}", "--", APP_JSON) if APP_JSON in files else None
     runner = None
     if RUNNER in files:
         runner = runner_scope(git_raw("diff", "-U0", f"{base}..{head}", "--", RUNNER),
                               git_raw("show", f"{base}:{RUNNER}"), git_raw("show", f"{head}:{RUNNER}"),
                               git_raw("show", f"{base}:{RUNNER_SOURCED}"), git_raw("show", f"{head}:{RUNNER_SOURCED}"))
-    return decide(files, load_areas(), rep, ftc.part_map(), patch, jhit, runner)
+    return decide(files, load_areas(), rep, pmap, patch, jhit, runner)
 
 
 def main(argv):

@@ -11,9 +11,9 @@
       end line; one part is broken on purpose, and only that part is red.
 
 ## 2. The verdict (scripts/ci)
-- [ ] 2.1 Fail-first tests from real rounds: 51010032162 (only u1014 asked), 50950348325 (red then green: asks for a row,
+- [x] 2.1 Fail-first tests from real rounds: 51010032162 (only u1014 asked), 50950348325 (red then green: asks for a row,
       not a run), a piece with no scan line, a database find, journeys red, a touched watch part not run.
-- [ ] 2.2 phone_gate.py D2 to D6 and D10 for Android; then the same functions in ios_gate.
+- [ ] 2.2 phone_gate.py D2 to D6 and D10 for Android (done, 23 Dec 2026); then the same functions in ios_gate (open).
 - [x] 2.3 test_faults.py: `serious` on APP_BUG rows, `fix: "open:R-<n>"`.
 - [ ] 2.4 nightly.py: the 3 extra iPhone runs (D7).
 - [ ] 2.7 scripts/ci/not_working.py and its test (D13); the fields member_sees, phone, reach in test_faults.py; the F472 row;
@@ -23,7 +23,7 @@
       red own flow blocks, a red shared part does not, a reverted card is no item, an open bug row that names it blocks.
 - [ ] 2.8 Trial ios-update (D14) and the kept simulator app; proof: it is red when the workout is deleted before the update.
 - [ ] 2.9 The gate reads ci.yml's database job (D15); a test with that job red, and one with it skipped.
-- [ ] 2.5 Remove the code of D9 and its tests.
+- [x] 2.5 Remove the code of D9 and its tests.
 - [ ] 2.6 Replay each row of the design's bug table, and run old and new check on the last 6 release commits side by
       side (verify.md). A real app bug outside the last table row that the new check lets through = stop and report.
 

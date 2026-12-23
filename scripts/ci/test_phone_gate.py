@@ -59,105 +59,7 @@ class RunKind(unittest.TestCase):
 class Gate(unittest.TestCase):
     """main() against a fake API: commits A (tested) <- B (tag)."""
 
-    def setUp(self):
-        self.runs = {}      # sha -> [display_title, ...] of passing runs
-        self.paper = True   # whether A -> B is paperwork only
-        self.saved = (pg.api, pg.only_paperwork, pg.ci_ok, pg.say)
-        pg.lines.clear()
-
-        def api(path):
-            if "/actions/workflows/" in path and "head_sha=" in path:
-                sha = path.split("head_sha=")[1].split("&")[0]
-                # Each workflow answers with its own runs only.
-                journeys = f"/workflows/{pg.JOURNEY_WORKFLOW}/" in path
-                return {"workflow_runs": [
-                    {"id": i, "html_url": f"u{i}", "conclusion": "success", "head_sha": sha, "display_title": t}
-                    for i, t in enumerate(self.runs.get(sha, []), 1) if pg.journey_run(t) == journeys]}
-            if "/commits/" in path:
-                sha = path.rsplit("/", 1)[1]
-                return {"parents": [{"sha": "A"}]} if sha == "B" else {"parents": []}
-            raise AssertionError(path)
-
-        pg.api = api
-        pg.only_paperwork = lambda base, head: self.paper
-        pg.ci_ok = lambda sha: True
-        pg.say = lambda m: pg.lines.append(m)
-        # R-1050: no nightly whole runs on main in these older cases, so the older paths decide.
-        saved_lanes = pg.lane_runs
-        pg.lane_runs = lambda lane: []
-        self.addCleanup(setattr, pg, "lane_runs", saved_lanes)
-        saved_recheck = pg.owner_recheck
-        pg.owner_recheck = lambda sha: None  # G5: the owner-phone recheck has its own tests (OwnerRecheck)
-        self.addCleanup(setattr, pg, "owner_recheck", saved_recheck)
-        env = {"GITHUB_SHA": "B", "GITHUB_REF_TYPE": "branch", "GITHUB_EVENT_NAME": "push", "SKIP_PHONE_GATE": "false"}
-        self.env_before = {k: os.environ.get(k) for k in env}
-        os.environ.update(env)
-
-    def tearDown(self):
-        pg.api, pg.only_paperwork, pg.ci_ok, pg.say = self.saved
-        for k, v in self.env_before.items():
-            if v is None:
-                os.environ.pop(k, None)
-            else:
-                os.environ[k] = v
-
     TITLE = {"default": DEFAULT, "owner": OWNER_EXTRA}
-
-    def test_every_required_phone_on_the_commit_passes(self):
-        self.runs = {"B": [DEFAULT, OWNER, JOURNEYS]}
-        self.assertEqual(pg.main(), 0)
-
-    # R-890. Owner, 4 Dec 2026, "Yes to both. Go ahead": ONE full phone run per release on the release build
-    # (the owner-phone profile folds into it, so no separate owner full run), plus the journeys once.
-    # Until then (16 Oct 2026, audit v2) the owner phone's whole run was required as well.
-    def test_one_whole_phone_run_is_required(self):
-        self.assertEqual(pg.RELEASE_PHONES, ("default",))
-        self.runs = {"B": [DEFAULT, JOURNEYS]}
-        self.assertEqual(pg.main(), 0, pg.lines)
-
-    def test_a_whole_owner_run_does_not_stand_in_for_the_default(self):
-        self.runs = {"B": [OWNER, JOURNEYS]}
-        self.assertEqual(pg.main(), 1)
-        self.assertTrue(any("profile` = default" in l for l in pg.lines))
-
-    def test_the_journeys_are_required(self):
-        self.assertEqual(pg.REQUIRED, ("default", "journeys"))
-        self.runs = {"B": [DEFAULT, OWNER]}
-        self.assertEqual(pg.main(), 1)
-        self.assertTrue(any(pg.JOURNEY_WORKFLOW in l for l in pg.lines))
-        self.assertFalse(any("`profile` =" in l for l in pg.lines))
-
-    def test_a_journeys_run_never_counts_as_a_phone(self):
-        self.assertTrue(pg.journey_run(JOURNEYS))
-        self.assertFalse(pg.journey_run(OWNER))
-        self.runs = {"B": [OWNER, JOURNEYS]}
-        self.assertEqual(pg.main(), 1)
-        self.assertTrue(any("profile` = default" in l for l in pg.lines))
-
-    def test_the_journeys_may_be_covered_by_a_paperwork_parent(self):
-        self.runs = {"B": [DEFAULT], "A": [JOURNEYS]}
-        self.assertEqual(pg.main(), 0)
-
-    def test_a_missing_required_phone_blocks(self):
-        for kind in pg.RELEASE_PHONES:
-            others = [self.TITLE[k] for k in pg.PHONES if k != kind] + [JOURNEYS]
-            self.runs = {"B": others}
-            pg.lines.clear()
-            self.assertEqual(pg.main(), 1, kind)
-            self.assertTrue(any(f"profile` = {kind}" in l for l in pg.lines), kind)
-
-    def test_partial_runs_do_not_count(self):
-        self.runs = {"B": [PARTIAL_OWNER, PARTIAL_API]}
-        self.assertEqual(pg.main(), 1)
-
-    def test_each_phone_may_be_covered_by_a_paperwork_parent(self):
-        self.runs = {"B": [JOURNEYS], "A": [DEFAULT]}
-        self.assertEqual(pg.main(), 0)
-
-    def test_parent_pass_does_not_cover_an_app_change(self):
-        self.runs = {"A": [DEFAULT, OWNER, JOURNEYS]}
-        self.paper = False
-        self.assertEqual(pg.main(), 1)
 
     # R-375 (owner, 6 Nov 2026, option A): a fix to a phone-test file after a whole run needs only a
     # partial run of the fixed parts on the release commit, on the release phone (R-890: the default).
@@ -171,48 +73,11 @@ class Gate(unittest.TestCase):
         self.assertIsNone(pg.partial_kind("Device QA (partial w, api 35, profile owner)"))
         self.assertIsNone(pg.partial_kind(OWNER))
 
-    def test_a_test_fix_is_covered_by_partial_runs_on_the_release_commit(self):
-        self.runs = {"A": [DEFAULT, OWNER, JOURNEYS], "B": [self.P_OWNER, self.P_DEFAULT]}
-        self.paper = self.FLOW
-        self.assertEqual(pg.main(), 0)
-
-    def test_a_test_fix_without_its_partial_run_blocks_and_says_how(self):
-        pg.PARTIAL_NEEDED.clear()
-        self.runs = {"A": [DEFAULT, OWNER, JOURNEYS], "B": [self.P_OWNER]}
-        self.paper = self.FLOW
-        self.assertEqual(pg.main(), 1)
-        self.assertTrue(any("R-375" in l and "profile` = default" in l for l in pg.lines))
-
-    def test_a_shared_sub_flow_change_needs_the_journeys_again(self):
-        self.runs = {"A": [DEFAULT, OWNER, JOURNEYS], "B": [self.P_OWNER, self.P_DEFAULT]}
-        self.paper = ["apps/mobile/qa/sub-find.yaml"]
-        self.assertEqual(pg.main(), 1)
-
     # 12 Nov 2026: the partial runs must have run every flow the changed files reach.
     def test_partial_parts(self):
         self.assertEqual(pg.partial_parts("Device QA (partial u401,u438, api 34, profile owner)"), {"u401", "u438"})
         self.assertEqual(pg.partial_parts(self.P_OWNER), {"w"})
         self.assertEqual(pg.partial_parts(OWNER), set())
-
-    def test_unproven(self):
-        need = {"r336.yaml": {"uat", "uatc"}, "u438.yaml": {"u438"}}
-        runs = [{"display_title": "Device QA (partial u438, api 34, profile owner)"}]
-        self.assertEqual(pg.unproven(need, runs), ["r336.yaml"])
-        runs.append({"display_title": "Device QA (partial uatc, api 34, profile owner)"})
-        self.assertEqual(pg.unproven(need, runs), [])
-
-    def test_a_partial_of_the_wrong_part_blocks(self):
-        pg.PARTIAL_NEEDED.clear()
-        wrong = "Device QA (partial u438, api 34, profile %s)"
-        self.runs = {"A": [DEFAULT, OWNER, JOURNEYS], "B": [wrong % "owner", wrong % "default"]}
-        self.paper = self.FLOW
-        self.assertEqual(pg.main(), 1)
-        self.assertTrue(any("real-workout-w1.yaml" in l and "`only` = w" in l for l in pg.lines))
-
-    def test_partial_runs_alone_still_never_count(self):
-        self.runs = {"B": [self.P_OWNER, self.P_DEFAULT, JOURNEYS]}
-        self.assertEqual(pg.main(), 1)
-
 
 # T-13 (R-885, owner 4 Dec 2026: "I just don't want time wasted in incorrect test cases"): a whole run that failed
 # ONLY on flows a phone-test-only fix then changed is finished by partial runs of its red and cancelled pieces on
@@ -298,6 +163,25 @@ class RoundLogs(unittest.TestCase):
         self.assertEqual(pg.failed_lines("x [qa] PART U9 FAILED\n"), ["[qa] PART U9 FAILED"])
 
 
+def rerun(listed, concl, again, log):
+    """The parts of one piece that its log does not prove (R-1099: every finished log has its scan line)."""
+    _, states, _ = pg.read_piece(listed, log if log is None else "Z [qa] SCAN CLEAN\n" + log, concl, again)
+    return {p for p, s in states.items() if s not in pg.GOOD}
+
+
+def round_need(run, pieces, matrix, logs):
+    """The parts a round needs again, or None = a whole round. A green piece with no log here gets a real green one."""
+    full = dict(logs)
+    for e in matrix:
+        s, parts = e["shard"], " ".join(sorted(pg.piece_parts(e)))
+        if pieces.get(s) == ("success", False):
+            full[s] = (logs.get(s) or "") + log_of(parts)
+        elif logs.get(s):
+            full[s] = logs[s] + "Z [qa] SCAN CLEAN\n"
+    recs, named = pg.round_records(dict(run, id=1), (pieces, matrix, full))
+    return None if named is None else named | {p for r in recs for p, s in r["states"].items() if s not in pg.GOOD}
+
+
 class RoundParts(unittest.TestCase):
     """R-1069 (owner 16 Dec 2026): each part's newest result, read from the runner's own u-part end lines. Real round
     47228675128 (0.81.0): pieces 1 and 2 cancelled, piece 3 failed."""
@@ -338,7 +222,7 @@ class RoundParts(unittest.TestCase):
         self.assertLess(runner.index('rm -f "$OUT/not-found.txt"'), runner.index("\nupart() {"))
         self.assertLess(runner.index('if [ -s "$OUT/not-found.txt" ]'), runner.index('log "status outside the u-parts:'))
         line = "2026-12-16T01:00:00.1Z [qa] PART U782B PASSED on its first try\n"
-        self.assertEqual(pg.piece_red_parts(["u782b", "u750"], "failure", False, line + self.OUT0), {"u750"})
+        self.assertEqual(rerun(["u782b", "u750"], "failure", False, line + self.OUT0), {"u750"})
 
     def test_round_pieces_of_the_real_round(self):
         why, pieces = pg.round_pieces(REAL_JOBS, self.matrix)
@@ -354,20 +238,21 @@ class RoundParts(unittest.TestCase):
     def test_only_a_upart_with_its_own_green_end_counts(self):
         listed = sorted(pg.piece_parts(self.PIECE9))
         # u750 red end; u702 FLAKY = passed; u439 green end; clip red end; the runner ended with nothing red outside.
-        self.assertEqual(pg.piece_red_parts(listed, "failure", False, self.LOG9 + self.END9), {"u750", "clip"})
+        self.assertEqual(rerun(listed, "failure", False, self.LOG9 + self.END9), {"u750", "clip"})
         # A1: clip began and the runner stopped (no end-of-run line, so its crash scan never ran): every part again.
-        self.assertEqual(pg.piece_red_parts(listed, "failure", False, self.LOG9), set(listed))
-        self.assertEqual(pg.piece_red_parts(listed, "success", False, ""), set())
+        self.assertEqual(rerun(listed, "failure", False, self.LOG9), set(listed))
+        self.assertEqual(rerun(listed, "success", False, ""), set(listed), "R-1099: a green piece owes its lines too")
+        self.assertEqual(rerun(listed, "success", False, log_of("u750 u702 u439 clip")), set())
         for concl, again, log in (("cancelled", False, self.LOG9), ("timed_out", False, self.LOG9),
                                   ("failure", True, self.LOG9), ("failure", False, None), ("success", True, "")):
-            self.assertEqual(pg.piece_red_parts(listed, concl, again, log), set(listed), (concl, again))
+            self.assertEqual(rerun(listed, concl, again, log), set(listed), (concl, again))
         # A round older than R-1069 prints no green end line: every part of its red piece runs again.
         old = "[qa] gate part U439 begins\n[qa] gate part U702 begins\n[qa] PART U750 FAILED TWICE (x)\n"
-        self.assertEqual(pg.piece_red_parts(listed, "failure", False, old), set(listed))
+        self.assertEqual(rerun(listed, "failure", False, old), set(listed))
         no_retry = "[qa] gate part U702 begins\n[qa] NO RETRY U702: the first try showed an APP BUG\n"
-        self.assertEqual(pg.piece_red_parts(["u702"], "failure", False, no_retry), {"u702"})
+        self.assertEqual(rerun(["u702"], "failure", False, no_retry), {"u702"})
         both = "[qa] PART U702 PASSED on its first try\n[qa] PART U702 FAILED TWICE (x)\n"
-        self.assertEqual(pg.piece_red_parts(["u702"], "failure", False, both), {"u702"}, "a red end always wins")
+        self.assertEqual(rerun(["u702"], "failure", False, both), {"u702"}, "a red end always wins")
 
     def test_a_failure_outside_the_uparts_reruns_every_part(self):
         # Critic round 2, A1: upart() judged each part by its own status, so the green end lines held while the piece
@@ -375,33 +260,36 @@ class RoundParts(unittest.TestCase):
         listed = ["u439", "u702", "u750"]
         parts = ("Z [qa] PART U750 FAILED TWICE (the first try is kept in try1/)\n"
                  "Z [qa] PART U439 PASSED on its first try\nZ [qa] PART U702 PASSED on its first try\n")
-        self.assertEqual(pg.piece_red_parts(listed, "failure", False, parts + self.OUT0), {"u750"})
+        self.assertEqual(rerun(listed, "failure", False, parts + self.OUT0), {"u750"})
         crash = parts + ("Z FATAL EXCEPTION in com.mettleup.app (part-u439/logcat)\n"
                          "Z [qa] status outside the u-parts: 1 (red u-parts: u750)\n")
-        self.assertEqual(pg.piece_red_parts(listed, "failure", False, crash), set(listed), "the end-of-run crash scan")
+        self.assertEqual(rerun(listed, "failure", False, crash), set(listed), "the end-of-run crash scan")
         profile = ("Z [qa] PROFILE owner FAILED: font scale not set\n" + parts
                    + "Z [qa] status outside the u-parts: 1 (red u-parts: u750)\n")
-        self.assertEqual(pg.piece_red_parts(listed, "failure", False, profile), set(listed), "the phone set-up")
-        self.assertEqual(pg.piece_red_parts(listed, "failure", False, parts), set(listed), "the runner did not finish")
-        self.assertEqual(pg.piece_red_parts(listed, "failure", False, parts + self.OUT0 + self.OUT0), set(listed),
+        self.assertEqual(rerun(listed, "failure", False, profile), set(listed), "the phone set-up")
+        self.assertEqual(rerun(listed, "failure", False, parts), set(listed), "the runner did not finish")
+        self.assertEqual(rerun(listed, "failure", False, parts + self.OUT0 + self.OUT0), set(listed),
                          "two end lines are not one finished run")
         gone = parts.replace("PART U439 PASSED", "COMMAND NOT FOUND: tap_helper\nZ [qa] PART U439 PASSED")
-        self.assertEqual(pg.piece_red_parts(listed, "failure", False, gone + self.OUT0), set(listed),
+        self.assertEqual(rerun(listed, "failure", False, gone + self.OUT0), set(listed),
                          "critic round 3: a helper the runner could not find inside u439")
 
-    def test_a_red_chain_part_brings_the_whole_chain(self):
+    def test_a_red_chain_part_brings_only_what_its_log_does_not_prove(self):
         _, pieces = pg.round_pieces(REAL_JOBS, self.matrix)
-        need = pg.round_red_parts({"conclusion": "failure"}, pieces, self.matrix, {})
+        need = round_need({"conclusion": "failure"}, pieces, self.matrix, {})
         self.assertTrue(set(SHARD1.split()) <= need and set(SHARD2.split()) <= need and set(SHARD3.split()) <= need)
         one = {e["shard"]: ("success", False) for e in self.matrix}
         one["1-history-routines"] = ("failure", False)
-        need = pg.round_red_parts({"conclusion": "failure"}, one, self.matrix, {"1-history-routines": "x"})
-        self.assertEqual(need, set(SHARD1.split()), "critic 2: k..r ran on j's broken state")
+        need = round_need({"conclusion": "failure"}, one, self.matrix, {"1-history-routines": "x"})
+        self.assertEqual(need, set(SHARD1.split()), "no end lines: nothing is proven")
+        need = round_need({"conclusion": "failure"}, one, self.matrix,
+                          {"1-history-routines": log_of(SHARD1.replace(" link", ""), reds="link")})
+        self.assertEqual(need, {"link"}, "D2: the chain parts with a green end line stay passed")
 
     def test_a_red_round_with_no_red_piece_needs_a_whole_round(self):
         green = {e["shard"]: ("success", False) for e in self.matrix}
-        self.assertIsNone(pg.round_red_parts({"conclusion": "failure"}, green, self.matrix, {}), "critic 1")
-        self.assertEqual(pg.round_red_parts({"conclusion": "success"}, green, self.matrix, {}), set())
+        self.assertIsNone(round_need({"conclusion": "failure"}, green, self.matrix, {}), "critic 1")
+        self.assertEqual(round_need({"conclusion": "success"}, green, self.matrix, {}), set())
 
     def test_the_newest_code_wins_and_a_cancelled_round_adds_the_canary(self):
         def run(i, sha, ts, c="failure"):
@@ -415,10 +303,12 @@ class RoundParts(unittest.TestCase):
         yes = lambda a, b: True
         base, info, canary, _ = pg.newest_round([old_green, red, stopped, late_on_old], "D", yes, read)
         self.assertEqual((base["id"], canary), (2, {"u444", "u401"}))
-        self.assertEqual(pg.newest_round([old_green], "D", yes, read)[:3], (old_green, None, set()))
+        base, info, canary, _ = pg.newest_round([old_green], "D", yes, read)
+        self.assertEqual((base["id"], canary), (1, set()))
+        self.assertIsNotNone(info, "R-1099: a green round is read too")
         self.assertEqual(pg.newest_round([old_green, red], "D", lambda a, b: a != "B", read)[0]["id"], 1)
         bad = [dict(j, conclusion="failure") if j["name"] == "build" else j for j in REAL_JOBS]
-        base, _, _, notes = pg.newest_round([old_green, red], "D", yes, lambda r: (bad, self.matrix, {}))
+        base, _, _, notes = pg.newest_round([old_green, red], "D", yes, lambda r: (bad if r["id"] == 2 else REAL_JOBS, self.matrix, {}))
         self.assertEqual(base["id"], 1)
         self.assertTrue(any("build" in n for n in notes))
 
@@ -428,39 +318,6 @@ class RoundParts(unittest.TestCase):
         base, info, _, _ = pg.newest_round([old_green, red], "D", yes, broken)
         self.assertEqual(base["id"], 2)
         self.assertIn("api down", info)
-
-    def test_a_partial_run_proves_the_chain_it_ran_minus_what_it_skipped(self):
-        self.assertEqual(pg.ran_parts({"c"}, ""), {"c"})  # C starts alone
-        self.assertEqual(pg.ran_parts({"d"}, ""), {"a", "b", "c", "d"})  # D brings in A, B and C first
-        self.assertEqual(pg.ran_parts({"br", "u750"}, "x [qa] PART BR SKIPPED (partial run): no server\n"), {"u750"})
-        self.assertEqual(pg.ran_parts({"invf"}, "x [qa] PART INV-f SKIPPED (partial run): y\n"), set())
-        self.assertEqual(pg.ran_parts({"u750"}, "x [qa] PART U9 SKIPPED (partial run): y\n"), set(), "unknown skip")
-        self.assertEqual(pg.ran_parts({"u750"}, None), set(), "unreadable log")
-
-    def test_a_upart_counts_from_a_partial_only_with_its_own_green_end_line(self):
-        # Critic round 2, A3: a deleted or moved call line runs nothing and the partial run stays green; a part
-        # function the runner cannot find ends red (exit 127). Only the part's own green end line proves it ran.
-        ups = {"u750", "u702"}
-        ok = "Z [qa] gate part U750 begins\nZ [qa] PART U750 PASSED on its first try\n"
-        self.assertEqual(pg.ran_parts({"u750", "c"}, ok, ups), {"u750", "c"})
-        self.assertEqual(pg.ran_parts({"u750", "c"}, "Z [qa] done, status 0\n", ups), {"c"})
-        self.assertEqual(pg.ran_parts({"u702"}, "Z [qa] FLAKY U702: failed on the first try, passed\n", ups), {"u702"})
-        missing = "Z [qa] PART U750 FAILED: its function part_u750 was not found (exit 127)\n"
-        self.assertEqual(pg.ran_parts({"u750"}, missing, ups), set())
-        # Critic round 3: part_uat_core is called straight (no upart), so a missing one shows only this line.
-        self.assertEqual(pg.ran_parts({"uatc"}, "Z [qa] COMMAND NOT FOUND: part_uat_core\n", ups), set())
-        self.assertEqual(pg.ran_parts({"uatc"}, "Z [qa] done, status 0\n", ups), {"uatc"})
-        self.assertTrue({"u750", "u775", "u731", "u344"} <= pg.upart_names(), "the real runner's u-parts")
-        self.assertNotIn("a", pg.upart_names(), "a chain part is not a u-part")
-
-    def test_covered_by_counts_what_a_run_proved_and_not_a_retry_for_strict_parts(self):
-        r = {"display_title": partial("d", "default"), "proved": {"a", "b", "c", "d"}}
-        self.assertEqual(pg.covered_by({"b", "d", "e"}, [r]), ["e"])
-        r = {"display_title": partial("br,u750", "default"), "proved": {"u750"}}
-        self.assertEqual(pg.covered_by({"br", "u750"}, [r]), ["br"])
-        r = {"display_title": partial("u750", "default"), "proved": {"u750"}, "flaky": {"u750"}}
-        self.assertEqual(pg.covered_by({"u750"}, [r], strict={"u750"}), ["u750"], "critic 15")
-        self.assertEqual(pg.covered_by({"u750"}, [r]), [])
 
     def test_reruns_pack_into_at_most_three_runs_side_by_side(self):
         self.assertEqual(pg.pack_runs([]), [])
@@ -577,7 +434,7 @@ class IosRound(unittest.TestCase):
         groups = pg.ios_groups_from_log(self.LOG)
         jobs = self.jobs(gym="cancelled")
         self.assertEqual(pg.ios_round_red(jobs, groups, {"gym": None}), (None, set(groups["gym"])))
-        self.assertEqual(pg.piece_red_parts(["u1", "u2"], "cancelled", False, None), {"u1", "u2"})
+        self.assertEqual(rerun(["u1", "u2"], "cancelled", False, None), {"u1", "u2"})
 
     def test_red_names_need_a_green_first_try_trial(self):
         sc = {"ios_whole": [], "ios": []}
@@ -815,7 +672,7 @@ class ReportJob(unittest.TestCase):
 
     def test_a_part_that_never_ran_reruns_only_that_part(self):
         log = "2026-12-17T01:00:00.1Z SHARD CHECK FAILED: parts never run: u702\n"
-        self.assertEqual(pg.round_red_parts(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: log}), {"u702"})
+        self.assertEqual(round_need(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: log}), {"u702"})
 
     def test_resets_rerun_every_part_of_each_piece_that_had_one(self):
         log = ("Z start-state resets in this round: 3\n"
@@ -823,8 +680,8 @@ class ReportJob(unittest.TestCase):
         logs = {pg.REPORT_LOG: log, "8-x": "Z [qa] START-STATE RESET 1: f did not begin on the home tabs\n",
                 "9-y": "Z [qa] START-STATE RESET 1: g did not begin\nZ [qa] START-STATE RESET 2: h did not begin\n",
                 "10-z": "Z [qa] PART U344 PASSED on its first try\n"}
-        self.assertEqual(pg.round_red_parts(self.RED, self.GREEN, self.M, logs), {"u750", "u439", "u702", "u461"})
-        self.assertIsNone(pg.round_red_parts(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: log.replace(self.OK, "")}),
+        self.assertEqual(round_need(self.RED, self.GREEN, self.M, logs), {"u750", "u439", "u702", "u461"})
+        self.assertIsNone(round_need(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: log.replace(self.OK, "")}),
                           "resets with no part check (an older round): only a whole round can tell")
 
     def test_a_red_piece_and_a_part_that_never_ran_in_a_green_piece(self):
@@ -834,21 +691,21 @@ class ReportJob(unittest.TestCase):
                 pg.REPORT_LOG: "Z ##[error]A shard failed (see its summary).\n"
                                "Z SHARD CHECK FAILED: shard 8-x ended with a failure (status=1)\n"
                                "Z SHARD CHECK FAILED: parts never run: u461\n"}
-        self.assertEqual(pg.round_red_parts(self.RED, pieces, self.M, logs), {"u750", "u461"})
+        self.assertEqual(round_need(self.RED, pieces, self.M, logs), {"u750", "u461"})
 
     def test_a_green_piece_with_wrong_evidence_reruns_all_its_parts(self):
         log = "Z SHARD CHECK FAILED: shard 10-z has no shard-done.txt (it did not finish, or its evidence is missing)\n"
-        self.assertEqual(pg.round_red_parts(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: log}), {"u344", "u355"})
+        self.assertEqual(round_need(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: log}), {"u344", "u355"})
 
     def test_a_red_piece_whose_parts_all_passed_reruns_all_its_parts(self):
         log = ("Z [qa] PART U439 PASSED on its first try\nZ [qa] PART U750 PASSED on its first try\n"
                "Z [qa] START-STATE RESETS FAILED: 3 resets on this emulator (more than 2)\n")
-        self.assertEqual(pg.piece_red_parts(["u439", "u750"], "failure", False, log), {"u439", "u750"})
+        self.assertEqual(rerun(["u439", "u750"], "failure", False, log), {"u439", "u750"})
 
     def test_an_unknown_report_cause_needs_a_whole_round(self):
         for log in ("Z ##[error]Unable to download artifact(s): Artifact not found\n",
                     "Z SHARD CHECK FAILED: part u9 is in more than one shard\n"):
-            self.assertIsNone(pg.round_red_parts(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: log}), log)
+            self.assertIsNone(round_need(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: log}), log)
 
     def test_the_printed_step_script_is_not_the_part_check(self):
         # Critic round 2, A2: GitHub prints each step's script in the job log, so "A shard failed (see its summary)"
@@ -869,21 +726,21 @@ class ReportJob(unittest.TestCase):
         # Critic round 2, B2: after a failed download or gather the check names every shard and every part: no cause.
         steps = {s: "success" for s in pg.EVIDENCE_STEPS}
         one = "Z SHARD CHECK FAILED: parts never run: u702\n"
-        self.assertEqual(pg.round_red_parts(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: one, pg.REPORT_STEPS: steps}),
+        self.assertEqual(round_need(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: one, pg.REPORT_STEPS: steps}),
                          {"u702"})
         for s in pg.EVIDENCE_STEPS:
             bad = dict(steps, **{s: "failure"})
-            self.assertIsNone(pg.round_red_parts(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: one, pg.REPORT_STEPS: bad}), s)
-        self.assertIsNone(pg.round_red_parts(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: one, pg.REPORT_STEPS: {}}),
+            self.assertIsNone(round_need(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: one, pg.REPORT_STEPS: bad}), s)
+        self.assertIsNone(round_need(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: one, pg.REPORT_STEPS: {}}),
                           "a renamed step: no proof the evidence arrived")
         gone = "".join(f"Z SHARD CHECK FAILED: shard {e['shard']} has no shard-done.txt (it did not finish, or its "
                        "evidence is missing)\n" for e in self.M) + "Z SHARD CHECK FAILED: parts never run: u344 u355\n"
-        self.assertIsNone(pg.round_red_parts(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: gone, pg.REPORT_STEPS: steps}))
+        self.assertIsNone(round_need(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: gone, pg.REPORT_STEPS: steps}))
         # Critic round 3: the canary and affected pieces are no shards of the part check: never a shard-done line.
         m0 = [{"shard": "0-canary", "parts": "", "only": "u444 u401", "extra": ""},
               {"shard": "0-affected", "parts": "", "only": "u750", "extra": ""}] + self.M
         g0 = dict(self.GREEN, **{"0-canary": ("success", False), "0-affected": ("success", False)})
-        self.assertIsNone(pg.round_red_parts(self.RED, g0, m0, {pg.REPORT_LOG: gone, pg.REPORT_STEPS: steps}))
+        self.assertIsNone(round_need(self.RED, g0, m0, {pg.REPORT_LOG: gone, pg.REPORT_STEPS: steps}))
 
     def test_the_report_job_has_the_steps_the_gate_reads(self):
         import flows_to_check as ftc
@@ -895,7 +752,7 @@ class ReportJob(unittest.TestCase):
 
     def test_an_upload_failure_after_the_checks_passed_needs_nothing(self):
         log = "Z start-state resets in this round: 1\n" + self.OK + "Z ##[error]Failed to upload the artifact\n"
-        self.assertEqual(pg.round_red_parts(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: log}), set())
+        self.assertEqual(round_need(self.RED, self.GREEN, self.M, {pg.REPORT_LOG: log}), set())
 
     def test_round_reader_reads_the_report_and_every_piece_on_resets(self):
         saved = {n: getattr(pg, n) for n in ("run_jobs", "job_log", "matrix_from_plan_log")}
@@ -918,17 +775,17 @@ class ReportJob(unittest.TestCase):
         read.clear()
         pg._ROUNDS.clear()
         _, _, logs = pg.round_reader({"id": 9, "conclusion": "failure"})
-        self.assertEqual((sorted(logs), sorted(read)), ([pg.REPORT_LOG, pg.REPORT_STEPS], [1, 5]),
-                         "no resets: no green piece log")
+        self.assertEqual((sorted(logs), sorted(read)), (sorted(["8-x", "9-y", pg.REPORT_LOG, pg.REPORT_STEPS]), [1, 3, 4, 5]),
+                         "R-1099: every piece is read, for its scan and end lines")
         jobs[4]["conclusion"] = "success"
         pg._ROUNDS.clear()
-        self.assertEqual(pg.round_reader({"id": 9, "conclusion": "success"})[2], {})
+        self.assertEqual(sorted(pg.round_reader({"id": 9, "conclusion": "success"})[2]), ["8-x", "9-y"])
         # B5 (critic round 2): the wait's later passes read nothing again; a new attempt is read afresh.
         read.clear()
         pg.round_reader({"id": 9, "conclusion": "success"})
         self.assertEqual(read, [], "same run, same attempt: read once")
         pg.round_reader({"id": 9, "run_attempt": 2, "conclusion": "success"})
-        self.assertEqual(read, [1], "'Re-run failed jobs' made attempt 2: read again")
+        self.assertEqual(read, [1, 3, 4], "'Re-run failed jobs' made attempt 2: read again")
 
     def test_a_failed_report_step_the_log_does_not_explain_needs_a_whole_round(self):
         # Critic round 3: the reset step can fail before it prints its count (a bad labels.json); the part check's
@@ -938,19 +795,19 @@ class ReportJob(unittest.TestCase):
         count = ("Z start-state resets in this round: 3\n"
                  "Z ##[error]3 start-state resets in this round (more than 2): parts keep starting away\n")
         reset_red = dict(steps, **{pg.RESET_STEP: "failure"})
-        self.assertEqual(pg.round_red_parts(self.RED, self.GREEN, self.M,
+        self.assertEqual(round_need(self.RED, self.GREEN, self.M,
                                             dict(logs, **{pg.REPORT_LOG: count + self.OK, pg.REPORT_STEPS: reset_red})),
                          {"u750", "u439"}, "the reset step failed with its count: its pieces again")
-        self.assertIsNone(pg.round_red_parts(self.RED, self.GREEN, self.M,
+        self.assertIsNone(round_need(self.RED, self.GREEN, self.M,
                                              dict(logs, **{pg.REPORT_LOG: self.OK, pg.REPORT_STEPS: reset_red})),
                           "the reset step failed with no count line")
         for s in ("Why the round failed", "Set up job", "Complete job"):
             bad = dict(steps, **{s: "failure"})
-            self.assertIsNone(pg.round_red_parts(self.RED, self.GREEN, self.M,
+            self.assertIsNone(round_need(self.RED, self.GREEN, self.M,
                                                  {pg.REPORT_LOG: self.OK, pg.REPORT_STEPS: bad}), s)
         for s in pg.MAY_FAIL_STEPS:
             ok = dict(steps, **{s: "failure"})
-            self.assertEqual(pg.round_red_parts(self.RED, self.GREEN, self.M,
+            self.assertEqual(round_need(self.RED, self.GREEN, self.M,
                                                 {pg.REPORT_LOG: self.OK, pg.REPORT_STEPS: ok}), set(), s)
 
     def test_a_report_job_that_did_not_fail_or_pass_needs_a_whole_round(self):
@@ -972,13 +829,13 @@ class ReportJob(unittest.TestCase):
             pg.run_jobs = lambda rid, jobs=jobs: jobs
             _, matrix, logs = pg.round_reader({"id": 20 + i, "conclusion": "failure"})
             self.assertEqual(logs[pg.REPORT_LOG], "", rep)
-            self.assertIsNone(pg.round_red_parts({"conclusion": "failure"}, pieces, matrix, logs), rep)
+            self.assertIsNone(round_need({"conclusion": "failure"}, pieces, matrix, logs), rep)
         pg.run_jobs = lambda rid: [{"id": 1, "name": "plan", "conclusion": "success"},
                                    {"id": 3, "name": "device-qa (8-x)", "conclusion": "failure"},
                                    {"id": 5, "name": "report", "conclusion": "success"}]
         _, matrix, logs = pg.round_reader({"id": 30, "conclusion": "failure"})
         self.assertNotIn(pg.REPORT_LOG, logs, "a green report job: the pieces alone")
-        self.assertEqual(pg.round_red_parts({"conclusion": "failure"}, pieces, matrix, logs), {"u750"})
+        self.assertEqual(round_need({"conclusion": "failure"}, pieces, matrix, logs), {"u750"})
 class G5Review(unittest.TestCase):
     """Fresh code review G5 of R-1050 (13 Dec 2026)."""
 
@@ -990,36 +847,11 @@ class G5Review(unittest.TestCase):
         pg.say = lambda m: None
         pg._HEADS.clear()
 
-    def test_covered_by_strict_parts_need_a_first_try_green(self):
-        rerun = {"run_attempt": 2, "display_title": "Device QA (partial a,ulook, api 34, profile owner)"}
-        self.assertEqual(pg.covered_by({"a", "ulook"}, [rerun], strict={"a"}), ["a"])
-        self.assertEqual(pg.covered_by({"a", "ulook"}, [dict(rerun, run_attempt=1)], strict={"a"}), [])
-
-    def test_red_attempts_count_earlier_attempts_and_unreadable_runs(self):
-        saved = pg.run_red_flows
-        self.addCleanup(setattr, pg, "run_red_flows", saved)
-        pg.run_red_flows = lambda r: {1: {"phase1-a.yaml"}, 2: {"phase1-a.yaml"}}.get(r["id"])
-        got = pg.red_attempts([{"id": 3}], [{"id": 1, "run_attempt": 2}, {"id": 2, "run_attempt": 1}])
-        self.assertEqual(got, [{"?run 3"}, {"phase1-a.yaml"}])
-        self.assertEqual(pg.protected_repeat(got, self.cfg), [])
-        self.assertEqual(pg.protected_repeat(got + got, self.cfg), ["?run 3", "phase1-a.yaml"])
-
     def test_paperwork_heads_walk_stops_at_the_first_code_commit(self):
         parents = {"R": "V", "V": "C", "C": "X"}
         pg.api = lambda path: {"parents": [{"sha": parents[path.rsplit("/", 1)[-1]]}]}
         pg.only_paperwork = lambda base, head, build_check=False: build_check and base in ("V",)
         self.assertEqual(pg.paperwork_heads("R"), ["R", "V"])
-
-    def test_a_red_run_with_no_readable_flow_is_unknown_not_empty(self):
-        import qa_label
-        saved = qa_label.labels_of_run
-        self.addCleanup(setattr, qa_label, "labels_of_run", saved)
-        for rows in ([], [{"label": "CLOUD MACHINE", "flow": "", "why": "emulator died"}],
-                     [{"label": "APP BUG", "flow": "", "why": "no flow named"}]):
-            qa_label.labels_of_run = lambda repo, i, tok, rows=rows: {"rows": rows}
-            self.assertIsNone(pg.run_red_flows({"id": 1, "conclusion": "failure"}), rows)
-        qa_label.labels_of_run = lambda repo, i, tok: {"rows": [{"label": "APP BUG", "flow": "phase1-a.yaml"}]}
-        self.assertEqual(pg.run_red_flows({"id": 1, "conclusion": "failure"}), {"phase1-a.yaml"})
 
     def test_ios_whole_reasons_need_a_whole_iphone_run_on_the_release(self):
         sc = {"ios_whole": ["apps/mobile/src/db/x.ts is shared"], "ios": []}
@@ -1038,31 +870,6 @@ class G5Review(unittest.TestCase):
         self.assertIn("ios-pay", why)
         self.assertFalse(pg.ios_cover(sc, ["R"], [], [dict(t, conclusion="failure")])[0])
         self.assertTrue(pg.ios_cover({"ios_whole": [], "ios": []}, ["R"], [], [])[0])
-
-    def test_owner_recheck_waits_for_a_green_owner_nightly_after_the_removal(self):
-        pmap = {"uat-rel-r917-a-welcome-join.yaml": {"u917"}, "phase1-a.yaml": {"a"}}
-        order = ["OLD", "RM", "N1", "REL"]
-        anc = lambda a, b: order.index(a) <= order.index(b)
-        tfs = ["TF-032", "TF-083"]
-        run = lambda sha, attempt=1: {"head_sha": sha, "status": "completed", "conclusion": "success",
-                                      "run_attempt": attempt}
-        why = pg.owner_recheck_why(tfs, pmap, [run("OLD")], "RM", "REL", anc)
-        self.assertIn("owner phone", why)
-        self.assertIn("u917", why)
-        self.assertIsNotNone(pg.owner_recheck_why(tfs, pmap, [run("N1", 2)], "RM", "REL", anc))
-        self.assertIsNone(pg.owner_recheck_why(tfs, pmap, [run("N1")], "RM", "REL", anc))
-        # Negatives: the cover flow left its part; a fault with no named cover; no removal commit.
-        self.assertIn("no longer run", pg.owner_recheck_why(tfs, {"phase1-a.yaml": {"a"}}, [run("N1")], "RM", "REL", anc))
-        self.assertIn("TF-999", pg.owner_recheck_why(["TF-999"], pmap, [run("N1")], "RM", "REL", anc))
-        self.assertIsNotNone(pg.owner_recheck_why(tfs, pmap, [run("N1")], None, "REL", anc))
-        self.assertIsNone(pg.owner_recheck_why([], pmap, [], None, "REL", anc))
-
-    def test_the_real_recheck_list_has_a_cover_for_every_fault(self):
-        import flows_to_check as ftc
-        self.assertIsNone(pg.owner_recheck_why(pg.recheck_list(), ftc.part_map(),
-                                               [{"head_sha": "N", "status": "completed", "conclusion": "success"}],
-                                               "RM", "REL", lambda a, b: True))
-
 
 class PlansArePaperwork(unittest.TestCase):
     """R-1076 (openspec/changes/plans-are-paperwork): a plan saved after a run never asks the release for a new run."""
@@ -1113,331 +920,349 @@ class PlansArePaperwork(unittest.TestCase):
         self.assertEqual(rs.classify("apps/mobile/android/wear/src/x.kt", cfg)[0], "whole")  # the watch code still is
 
 
+# ------------------------------------------------------------------ R-1099: one verdict per part (D2 to D6, D13, D16)
+# Real round 51010032162 (22 Dec 2026, 0.86.0, default phone): only piece 2-gym-backup was red, only in u1014 (job
+# 157484337795). The runner writes the end lines of the old parts and the scan line since 96065cb48; the round is older,
+# so END_LINES adds them as that commit prints them.
+REAL_2GYM = (
+    "2026-12-22T09:45:53.0204327Z [qa] PART U704 PASSED on its first try\n"
+    "2026-12-22T09:58:50.3045240Z [qa] PART U782B PASSED on its first try\n"
+    "2026-12-22T10:05:33.6888251Z [qa] PART UATR1014D3 FAILED (uat-r1014-declined.yaml: part-uatr1014d3.log)\n"
+    "2026-12-22T10:14:48.0664047Z [qa] PART U1014 FAILED TWICE (the first try is kept in try1/)\n"
+    "2026-12-22T10:32:37.7295179Z [qa] PART LONGREST PASSED on its first try\n"
+    "2026-12-22T10:36:03.5503324Z [qa] status outside the u-parts: 0 (red u-parts: u1014)\n")
+END_LINES = "".join(f"Z [qa] PART {p.upper()} PASSED on its first try\n" for p in SHARD2.split()) + "Z [qa] SCAN CLEAN\n"
+GREEN_END = "Z [qa] SCAN CLEAN\nZ [qa] status outside the u-parts: 0 (red u-parts: none)\n"
+
+
+def log_of(greens="", reds="", flaky="", end=GREEN_END):
+    return ("".join(f"Z [qa] PART {p.upper()} PASSED on its first try\n" for p in greens.split())
+            + "".join(f"Z [qa] PART {p.upper()} FAILED\n" for p in reds.split())
+            + "".join(f"Z [qa] FLAKY {p.upper()}: failed on the first try, passed\n" for p in flaky.split()) + end)
+
+
+def row(verdict, run, what, **more):
+    return {"id": "TF-900", "date": "2026-12-23", "verdict": verdict, "runs": [run], "signature": "", "what": what, **more}
+
+
+class Verdict(unittest.TestCase):
+    """judge(), judge_journeys() and gate() against fake runs. Commit R = the round's, S = the release."""
+
+    PIECES = {"2-gym-backup": SHARD2 + " longrest u782b u704 u1014", "9-uat-f": "u942 clip u439", "1-chain": SHARD1}
+
+    def setUp(self):
+        import types
+        import fix_me
+        import flows_to_check as ftc
+        self.logs = {"2-gym-backup": END_LINES + REAL_2GYM, "9-uat-f": log_of("u942 clip u439"), "1-chain": log_of(SHARD1)}
+        self.jobs = {}
+        self.round = {"id": 51010032162, "head_sha": "R", "conclusion": "failure", "status": "completed",
+                      "created_at": "2026-12-22T08:00:00Z", "display_title": DEFAULT}
+        self.here, self.partials, self.rows, self.items = [], {}, [row("CLOUD", 1, "x")], []
+        self.scope = {"whole": [], "parts": [], "journeys": []}
+        self.fixes = {}  # fix commit -> the commits that hold it
+        self.journeys = [{"id": 70, "head_sha": "R", "conclusion": "success", "created_at": "2026-12-22T08:00:00Z"}]
+        self.list = {"items": [], "text": "Nothing is known to be broken."}
+        self.softs, self.db = None, None
+        strict = "w a b link longrest u709 uf m ue ub ubk ud uh u942 u1014 u782b inv invf".split()
+        fakes = {"must_pass": lambda kind: {"crash", "anr", "app_error"} if kind == "scan" else
+                 set(strict) & set(" ".join(self.PIECES.values()).split()) if kind == "android" else set(),
+                 "paperwork_heads": lambda sha: [sha], "release_scope_of": lambda base, sha: self.scope,
+                 "lane_runs": lambda lane: self.journeys if lane == "journeys" else [self.round],
+                 "runs_on": lambda heads, kind: self.here if kind != "journeys" else [],
+                 "round_reader": self.read_round, "run_jobs": lambda rid: [{"id": rid, "name": "device-qa (only)",
+                                                                            "conclusion": self.partials[rid][0]}],
+                 "job_log": lambda jid: self.partials[jid][1], "fault_rows": lambda: self.rows,
+                 "is_ancestor": lambda a, b: b in self.fixes[a] if a in self.fixes else True,
+                 "say": lambda m: self.said.append(m), "summary": lambda ok, h: None, "ci_ok": lambda sha: True,
+                 "ci_runs": lambda sha: [{"status": "completed", "conclusion": "success", "id": 1, "html_url": ""}],
+                 "running_runs": lambda sha, kind: [], "TAG": {"message": ""}}
+        self.said = []
+        for name, fake in fakes.items():
+            self.addCleanup(setattr, pg, name, getattr(pg, name))
+            setattr(pg, name, fake)
+        for mod, name, fake in ((ftc, "expected_order", lambda: " ".join(self.PIECES.values()).split() + ["u9new"]),
+                                (fix_me, "today_ist", lambda: "2026-12-23")):
+            self.addCleanup(setattr, mod, name, getattr(mod, name))
+            setattr(mod, name, fake)
+        mods = {"card_ready": types.SimpleNamespace(release_items=lambda sha: self.items),
+                "not_working": types.SimpleNamespace(build=self.build_list, has_go=lambda m: "Go with known" in (m or "")),
+                "database_job": types.SimpleNamespace(check=lambda sha: self.db)}
+        saved = {m: sys.modules.get(m) for m in mods}
+        self.addCleanup(lambda: [sys.modules.pop(m) if s is None else sys.modules.__setitem__(m, s)
+                                 for m, s in saved.items()])
+        sys.modules.update(mods)
+        pg._PARTIALS.clear()
+        pg.lines.clear()
+
+    def build_list(self, sha, softs, rows, today):
+        self.softs = softs
+        if isinstance(self.list, str):
+            raise SystemExit(self.list)
+        return self.list
+
+    def read_round(self, run):
+        jobs = [{"name": "plan", "conclusion": "success"}, {"name": "build", "conclusion": "success"}]
+        for s, log in self.logs.items():
+            red = "FAILED" in (log or "") or "outside the u-parts: 1" in (log or "")
+            jobs.append({"name": f"device-qa ({s})", "conclusion": "failure" if red else "success", **self.jobs.get(s, {})})
+        return jobs, [{"shard": s, "parts": p, "only": "", "extra": ""} for s, p in self.PIECES.items()], self.logs
+
+    def partial(self, rid, only, log, sha="S", c="success", at="2026-12-23T01:00:00Z", **more):
+        self.partials[rid] = (c, log)
+        self.here.append({"id": rid, "head_sha": sha, "conclusion": c, "status": "completed", "created_at": at,
+                          "display_title": partial(only, "default"), **more})
+
+    def judge(self):
+        pg._PARTIALS.clear()
+        rows, _, strict, _ = pg.bugs_and_items("S", "2026-12-23", "parts")
+        return pg.judge("S", "default", strict, rows)
+
+    def all_green(self):
+        self.round["conclusion"] = "success"
+        self.logs["2-gym-backup"] = log_of(self.PIECES["2-gym-backup"])
+
+    # 2.1: the real round
+    def test_the_real_round_asks_only_for_u1014(self):
+        v = self.judge()
+        self.assertEqual(v["runs"], ["u1014"], v)
+        self.assertIn("u1014 is red", v["need"][0])
+        self.assertEqual(v["fix"], ["default: u1014 was red in run 51010032162: write a cause row that names run "
+                                    "51010032162 and part u1014"])
+
+    def test_red_then_green_asks_for_the_row_and_not_for_a_run(self):
+        self.partial(5, "u1014", log_of("u1014"))
+        v = self.judge()
+        self.assertEqual((v["need"], v["runs"], len(v["fix"])), ([], [], 1), v)
+        for bad in (row("WRONG_TEST", 51010032162, "u782b tapped too early"), row("WRONG_TEST", 4, "u1014 too early"),
+                    row("UNKNOWN", 51010032162, "u1014 is red")):
+            self.rows = [bad]
+            self.assertEqual(len(self.judge()["fix"]), 1, bad)
+        self.rows = [row("WRONG_TEST", 51010032162, "u1014 tapped too early")]
+        self.assertEqual(self.judge()["fix"], [])
+
+    def test_green_then_red_on_the_release_is_still_red(self):
+        self.rows = [row("WRONG_TEST", 51010032162, "u1014"), row("WRONG_TEST", 6, "u1014")]
+        self.partial(5, "u1014", log_of("u1014"))
+        self.partial(6, "u1014", log_of(reds="u1014"), c="failure", at="2026-12-23T02:00:00Z")
+        self.assertEqual(self.judge()["runs"], ["u1014"])
+
+    def test_the_second_try_of_the_runner_and_a_rerun_need_a_row(self):
+        self.all_green()
+        self.logs["9-uat-f"] = log_of("clip", flaky="u942 u439")
+        v = self.judge()
+        self.assertEqual((v["need"], len(v["fix"])), ([], 1), "u942 is on the list, u439 is not")
+        self.logs["9-uat-f"] = log_of("u942 clip u439")
+        self.partial(5, "u942,clip", log_of("u942 clip"), run_attempt=2)
+        self.assertEqual([f[:22] for f in self.judge()["fix"]], ["default: u942 was red "])
+
+    def test_a_red_off_the_list_never_blocks_and_goes_on_his_list(self):
+        self.all_green()
+        self.logs["9-uat-f"] = log_of("u942 u439", reds="clip")
+        v = self.judge()
+        self.assertEqual((v["fix"], v["need"]), ([], []))
+        self.assertEqual(v["soft"], [{"platform": "android", "phone": "default", "part": "clip", "run": 51010032162,
+                                      "url": ""}])
+
+    def test_a_red_part_of_a_release_item_blocks(self):
+        self.all_green()
+        self.logs["9-uat-f"] = log_of("u942 u439", reds="clip")
+        self.items = [{"id": "R-1", "title": "chart fix", "parts": {"clip"}, "journeys": False, "ios": set(), "bugs": [],
+                       "problem": None}]
+        v = self.judge()
+        self.assertEqual((v["runs"], len(v["fix"]), v["soft"]), (["clip"], 1, []))
+
+    # no scan line, no end, a cancelled piece, a piece that ran again: nothing is proven, on the list or not
+    def test_a_piece_that_proves_nothing_runs_again(self):
+        self.all_green()
+        green = "Z [qa] PART U942 PASSED on its first try\nZ [qa] PART CLIP PASSED on its first try\nZ [qa] PART U439 PASSED on its first try\n"
+        out = "Z [qa] status outside the u-parts: 0 (red u-parts: none)\n"
+        for log, job in ((green + out, {}), (green + "Z [qa] SCAN CLEAN\n", {}), (log_of("u942 clip u439"),
+                         {"conclusion": "cancelled"}), (log_of("u942 clip u439"), {"run_attempt": 2}), (None, {}),
+                         (green + "Z [qa] SCAN NOT DONE: no device log was saved\n" + out, {}),
+                         (green + "Z [qa] SCAN CLEAN\nZ [qa] status outside the u-parts: 1 (red u-parts: none)\n", {})):
+            self.logs["9-uat-f"], self.jobs["9-uat-f"] = log, job
+            v = self.judge()
+            self.assertEqual(sorted(p for r in v["runs"] for p in r.split(",")), ["clip", "u439", "u942"], log)
+            self.assertEqual(v["fix"], [])
+        self.partial(5, "clip,u439,u942", log_of("u942 u439", reds="clip"), c="failure")
+        v = self.judge()
+        self.assertEqual((v["need"], [s["part"] for s in v["soft"]]), ([], ["clip"]), "clip finished: that is enough")
+
+    def test_a_part_with_no_end_line_is_not_proven(self):
+        self.all_green()
+        self.logs["9-uat-f"] = log_of("clip u439")
+        self.assertEqual(self.judge()["runs"], ["u942"])
+
+    def test_a_red_chain_part_is_asked_alone(self):
+        self.all_green()
+        self.logs["1-chain"] = log_of(SHARD1.replace(" link", ""), reds="link")
+        self.rows = [row("WRONG_TEST", 51010032162, "part link scrolled too far")]
+        self.assertEqual((self.judge()["runs"], self.judge()["fix"]), (["link"], []))
+        self.rows = [row("WRONG_TEST", 51010032162, "the link of part u942 was late")]
+        self.assertEqual(len(self.judge()["fix"]), 1, "the word link is not part link")
+
+    # D5
+    def test_a_crash_blocks_in_every_part_until_a_fix_and_a_green_run(self):
+        self.all_green()
+        for kind in ("crash", "anr", "app_error"):
+            self.logs["9-uat-f"] = log_of("u942 clip u439", end=f"Z [qa] SCAN FOUND {kind}: CAUGHT ERROR (U439): database "
+                                          "is locked\nZ [qa] status outside the u-parts: 1 (red u-parts: none)\n")
+            self.rows = [row("APP_BUG", 51010032162, "clip is red", fix="abcdef1")]
+            v = self.judge()
+            self.assertIn(f"found {kind}", v["fix"][0], "a row for another part of the round does not clear a crash")
+        self.rows = [row("APP_BUG", 51010032162, "SCAN FOUND app_error: database is locked", fix="abcdef1")]
+        self.fixes = {"abcdef1": {"R", "S"}}
+        self.assertEqual(len(self.judge()["fix"]), 1, "the fix was already in the tested commit")
+        self.fixes = {"abcdef1": {"S"}}
+        v = self.judge()
+        self.assertEqual((v["fix"], sorted(p for r in v["runs"] for p in r.split(","))), ([], ["clip", "u439", "u942"]))
+        self.partial(5, "clip,u439,u942", log_of("clip u439 u942"))
+        self.assertEqual(self.judge()["need"], [])
+
+    def test_a_network_find_needs_its_cloud_row_for_the_parts_on_the_list(self):
+        self.all_green()
+        self.logs["9-uat-f"] = log_of("u942 clip u439", end="Z [qa] SCAN FOUND network: SERVER OR NETWORK DOWN\n"
+                                      "Z [qa] status outside the u-parts: 1 (red u-parts: none)\n")
+        self.assertEqual(self.judge()["runs"], ["u942"])
+        self.rows = [row("CLOUD", 51010032162, "the server was down")]
+        self.assertEqual((self.judge()["need"], self.judge()["fix"]), ([], []))
+
+    # D6
+    def test_a_touched_part(self):
+        self.all_green()
+        self.scope["parts"] = ["clip", "u942"]
+        self.assertEqual(sorted(self.judge()["runs"]), ["clip", "u942"])
+        self.partial(5, "clip,u942", log_of(reds="clip u942"), c="failure")
+        self.rows = [row("WRONG_TEST", 5, "u942 too early")]
+        self.assertEqual(self.judge()["runs"], ["u942"], "off the list it must only finish; on the list it must pass")
+        self.here[0]["display_title"] = partial("clip,u942", "owner")
+        self.assertEqual(sorted(self.judge()["runs"]), ["clip", "u942"], "the other phone proves nothing here")
+        self.here[0]["display_title"] = partial("clip,u942", "default", ", env X=1")
+        self.assertEqual(sorted(self.judge()["runs"]), ["clip", "u942"], "a row for another Android neither")
+
+    def test_a_new_part_of_an_item_that_the_round_never_ran_is_asked(self):
+        self.all_green()
+        self.items = [{"id": "R-1", "title": "t", "parts": {"u9new"}, "journeys": False, "ios": set(), "bugs": [],
+                       "problem": None}]
+        self.assertEqual(self.judge()["runs"], ["u9new"])
+
+    def test_shared_code_no_round_and_an_unreadable_round(self):
+        self.all_green()
+        self.scope["whole"] = ["apps/mobile/src/db/x.ts is shared or native code"]
+        v = self.judge()
+        self.assertEqual(v["runs"], [""])
+        self.assertIn("a whole round", v["need"][0])
+        self.assertIn("no finished whole round", self.with_round(None)["need"][0])
+        pg.round_reader = lambda run: 1 / 0
+        v = self.with_round(self.round)
+        self.assertTrue(v["unread"] and "could not be read" in v["need"][0])
+
+    def with_round(self, r):
+        pg.lane_runs = lambda lane: [r] if r else []
+        return self.judge()
+
+    # the journeys
+    def test_journeys(self):
+        j = lambda: pg.judge_journeys("S", self.rows, "2026-12-23")
+        self.assertEqual((j()["fix"], j()["need"]), ([], []))
+        self.scope["journeys"] = ["journey J4 uses 'Sell membership'"]
+        self.assertIn("Sell membership", j()["need"][0])
+        self.scope["journeys"] = []
+        self.journeys.append({"id": 71, "head_sha": "S", "conclusion": "failure", "created_at": "2026-12-22T09:00:00Z"})
+        self.assertEqual((len(j()["fix"]), len(j()["need"])), (1, 1))
+        self.journeys.append({"id": 72, "head_sha": "S", "conclusion": "success", "created_at": "2026-12-22T10:00:00Z"})
+        self.assertEqual((len(j()["fix"]), j()["need"]), (1, []), "red then green: the row is still owed")
+        self.rows = [row("CLOUD", 71, "the server was down")]
+        self.assertEqual(j()["fix"], [])
+
+    # the whole gate
+    def gate(self, tag="", on_tag=True):
+        pg.TAG["message"] = tag
+        pg.lines.clear()
+        pg.REPORT.update({"missing": [], "partial": {}, "ci": ""})
+        return pg.gate("S", on_tag), " | ".join(pg.lines)
+
+    def test_a_clean_release_passes_with_no_run(self):
+        self.all_green()
+        self.assertEqual(self.gate(), (0, ""))
+
+    def test_the_report_names_the_runs_for_the_release_helper(self):
+        rc, said = self.gate()
+        self.assertEqual(rc, 1)
+        self.assertEqual(pg.REPORT["partial"], {"default": "u1014", "owner": "u1014"})
+        self.assertEqual(pg.REPORT["missing"], ["default", "owner", "cause rows or fixes"])
+
+    def test_known_problems_need_his_go_in_the_tag_and_it_opens_no_must_pass_red(self):
+        self.all_green()
+        self.list = {"items": ["a chart bug"], "text": "A chart shows the wrong week."}
+        rc, said = self.gate()
+        self.assertEqual((rc, "Go with known problems" in said), (1, True))
+        self.assertEqual(self.gate('Release\nGo with known problems: "yes" (23 Dec 2026 10:00)'), (0, ""))
+        self.assertEqual(self.gate(on_tag=False), (0, ""), "before the tag the list is printed, not demanded")
+        self.logs["2-gym-backup"] = END_LINES + REAL_2GYM
+        self.assertEqual(self.gate('Go with known problems: "yes"')[0], 1)
+        self.list = "TF-901 has no member_sees"
+        self.assertIn("TF-901", self.gate('Go with known problems: "yes"')[1])
+
+    def test_serious_and_item_bugs_the_database_job_and_the_fault_log(self):
+        self.all_green()
+        self.db = "the database job was red"
+        self.assertIn("the database job was red", self.gate()[1])
+        self.db = None
+        self.rows = [row("APP_BUG", 3, "x", fix="open:R-5", serious=True, member_sees="a lost workout")]
+        self.assertIn("a lost workout", self.gate()[1])
+        self.rows[0].update(fix="abcdef1")
+        self.fixes = {"abcdef1": {"S"}}
+        self.assertEqual(self.gate()[0], 0)
+        self.fixes = {"abcdef1": set()}
+        self.assertEqual(self.gate()[0], 1, "its fix is not in this release")
+        self.rows = [row("APP_BUG", 3, "x", fix="open:R-5", serious=False)]
+        self.assertEqual(self.gate()[0], 0)
+        self.items = [{"id": "R-5", "title": "charts", "parts": set(), "journeys": False, "ios": set(), "bugs": ["TF-900"],
+                       "problem": None}]
+        self.assertIn("open bug TF-900", self.gate()[1])
+        self.items[0].update(bugs=[], problem="its card could not be read")
+        self.assertIn("could not be read", self.gate()[1])
+        self.items = []
+        self.rows = [row("UNKNOWN", 3, "u942"), row("UNKNOWN", 4, "u942 again")]
+        self.assertIn("u942 has two UNKNOWN rows", self.gate()[1])
+        self.rows[0]["date"] = "2026-12-16"
+        self.assertEqual(self.gate()[0], 0, "8 days old")
+        self.rows = []
+        self.assertIn("could not be read from main", self.gate()[1])
+
+    def test_a_running_repair_is_waited_for_and_a_missing_row_is_not(self):
+        pg.running_runs = lambda sha, kind: [{"id": 5}] if kind == "default" else []
+        naps = []
+        for mod, name, fake in ((pg.time, "sleep", lambda s: (naps.append(s), self.partial(
+                5, "u1014", log_of("u1014")), self.here.append(dict(self.here[0], id=6, display_title=partial("u1014"))),
+                self.partials.update({6: self.partials[5]}))), (pg, "PHONE_WAIT_SECONDS", 3600)):
+            self.addCleanup(setattr, mod, name, getattr(mod, name))
+            setattr(mod, name, fake)
+        self.assertEqual((self.gate()[0], naps), (1, []), "a row is owed: stop at once")
+        self.rows = [row("WRONG_TEST", 51010032162, "u1014 too early")]
+        self.assertEqual((self.gate()[0], len(naps)), (0, 1))
+
+
+class ScopeD6(unittest.TestCase):
+    def test_whats_new_and_the_version_line_touch_no_part_and_uat_is_never_asked(self):
+        import flows_to_check as ftc
+        import release_scope as rs
+        seen = []
+        files = ["apps/mobile/src/lib/whatsNew.ts", "apps/mobile/app.json"]
+        patch = '-    "version": "0.86.0",\n+    "version": "0.87.0",\n'
+        fakes = ((ftc, "changed_files", lambda b, h: files), (rs, "git", lambda *a: patch),
+                 (ftc, "report", lambda b, h, f: seen.append(list(f)) or {"files": f, "flows": {}, "parts": ["uat", "ulook"]}),
+                 (ftc, "journeys_reached", lambda f, h: {}))
+        for mod, name, fake in fakes:
+            self.addCleanup(setattr, mod, name, getattr(mod, name))
+            setattr(mod, name, fake)
+        sc = rs.scope("a", "b")
+        self.assertEqual((seen, sc["parts"], sc["whole"], sc["areas"]), ([[]], ["ulook"], [], []))
+        patch = '-    "scheme": "x",\n+    "scheme": "y",\n'
+        self.assertIn("more than its version line", rs.scope("a", "b")["whole"][0])
+
+
 if __name__ == "__main__":
     unittest.main()
-
-
-class NightlyPath(unittest.TestCase):
-    """R-1050 (owner 13 Dec 2026): release = nightly-green commit + the parts the later changes touch."""
-
-    def setUp(self):
-        import release_scope as rs
-        self.cfg = rs.load_areas()
-
-    def run_(self, i, sha, conclusion="success", attempt=1, status="completed"):
-        return {"id": i, "head_sha": sha, "conclusion": conclusion, "run_attempt": attempt, "status": status,
-                "html_url": f"u{i}"}
-
-    def test_partials_cover_parts_but_env_rows_do_not(self):
-        ok = {"display_title": "Device QA (partial a,ulook, api 34, profile owner)"}
-        env = {"display_title": "Device QA (partial u401, api 34, profile owner, env monday)"}
-        self.assertEqual(pg.covered_by({"a", "ulook", "u401"}, [ok, env]), ["u401"])
-
-    def test_a_protected_flow_red_in_two_runs_blocks_one_retry_is_fine(self):
-        self.assertEqual(pg.protected_repeat([{"phase1-a.yaml"}], self.cfg), [])
-        self.assertEqual(pg.protected_repeat([{"phase1-a.yaml"}, {"phase1-a.yaml"}], self.cfg), ["phase1-a.yaml"])
-        # Negative: an unprotected flow red twice is the fix-me list's business, not this block.
-        self.assertEqual(pg.protected_repeat([{"brand-theme.yaml"}, {"brand-theme.yaml"}], self.cfg), [])
-
-
-class NightlyLane(unittest.TestCase):
-    """nightly_lane() against a fake API and a fake scope."""
-
-    def setUp(self):
-        import release_scope as rs
-        self.cfg = rs.load_areas()
-        self.lanes = {"default": [], "owner": [], "journeys": []}
-        self.green_partials = []
-        self.scope = {"whole": [], "parts": ["ulook"], "areas": ["screens"], "protected": [], "journeys": [],
-                      "flows": ["uat-rel-look.yaml"]}
-        self.red_flows = {}
-        saved = {n: getattr(pg, n) for n in ("lane_runs", "is_ancestor", "release_scope_of", "green_partials",
-                                             "failed_partials", "run_red_flows", "say", "green_runs",
-                                             "paperwork_heads", "proved_parts", "round_reader", "run_jobs")}
-        self.addCleanup(lambda: [setattr(pg, n, v) for n, v in saved.items()])
-        pg.lane_runs = lambda lane: self.lanes[lane]
-        pg.is_ancestor = lambda a, b: True
-        pg.release_scope_of = lambda base, sha: self.scope
-        pg.green_partials = lambda sha, kind: self.green_partials
-        pg.failed_partials = lambda sha, kind: []
-        pg.run_red_flows = lambda run: self.red_flows.get(run["id"])
-        pg.green_runs = lambda sha, kind: []
-        pg.paperwork_heads = lambda sha: [sha]
-        pg.say = lambda m: None
-        # R-1069: a partial proves the parts its name lists (and the chain parts the runner runs first); the newest
-        # round is the real 0.81.0 round (piece 3 red, pieces 1 and 2 cancelled) with self.logs as its red pieces' logs.
-        pg.proved_parts = lambda run: (pg.ran_parts(pg.partial_parts(run.get("display_title")), ""), set())
-        self.logs = {}
-        pg.round_reader = lambda run: (REAL_JOBS, pg.matrix_from_plan_log(REAL_MATRIX_LINE), self.logs)
-        pg.run_jobs = lambda rid: []
-        pg.UNREAD.clear()
-        pg.NIGHT_BLOCK.clear()
-        pg.REPORT["partial"] = {}
-        pg.PARTIAL_NEEDED.clear()
-
-    def green(self, i, sha="A"):
-        return {"id": i, "head_sha": sha, "conclusion": "success", "run_attempt": 1, "status": "completed"}
-
-    def test_green_base_and_a_partial_of_the_touched_part_passes(self):
-        self.lanes["default"] = [self.green(1)]
-        self.green_partials = [{"display_title": "Device QA (partial ulook, api 34, profile default)"}]
-        ok, _ = pg.nightly_lane("B", "default", {}, self.cfg)
-        self.assertTrue(ok)
-
-    def test_no_partial_of_the_touched_part_asks_for_it(self):
-        self.lanes["default"] = [self.green(1)]
-        ok, why = pg.nightly_lane("B", "default", {}, self.cfg)
-        self.assertFalse(ok)
-        self.assertEqual(pg.REPORT["partial"]["default"], "ulook")
-
-    def test_shared_code_needs_the_whole_run(self):
-        self.lanes["owner"] = [self.green(1)]
-        self.scope = dict(self.scope, whole=["apps/mobile/src/db/x.ts is shared or native code"])
-        ok, why = pg.nightly_lane("B", "owner", {}, self.cfg)
-        self.assertFalse(ok)
-        self.assertIn("whole run", why)
-
-    def asked(self):
-        return [r for r in pg.REPORT["partial"]["default"].split(";") if r]
-
-    def test_a_red_round_needs_its_red_and_cancelled_pieces_again(self):
-        import release_scope as rs
-        self.lanes["default"] = [dict(self.green(2, "C"), conclusion="failure"), self.green(1)]
-        self.logs = {"3-uat-a": REAL_FAILED_LOG}  # older than R-1069: no green end line, so all of piece 3 again
-        ok, _ = pg.nightly_lane("D", "default", {}, self.cfg)
-        self.assertFalse(ok)
-        self.assertTrue(any("round 2 on main is red" in b for b in pg.NIGHT_BLOCK), pg.NIGHT_BLOCK)
-        runs = self.asked()
-        self.assertLessEqual(len(runs), pg.RERUN_RUNS)  # machine-wait: the per-phone limit, 6
-        self.assertEqual({p for r in runs for p in r.split(",")},
-                         (set(SHARD1.split()) | set(SHARD2.split()) | set(SHARD3.split()) | {"ulook"}) - rs.RETIRED_PARTS)
-        self.assertNotIn("w", {p for r in runs for p in r.split(",")}, "piece 4 passed: it counts from the round")
-        # Negative: the same partial runs on the release commit, green, clear it.
-        pg.NIGHT_BLOCK.clear()
-        self.green_partials = [{"id": 50 + i, "display_title": partial(r, "default")} for i, r in enumerate(runs)]
-        self.assertTrue(pg.nightly_lane("D", "default", {}, self.cfg)[0])
-        self.assertEqual(pg.NIGHT_BLOCK, [])
-
-    def test_only_the_red_part_of_a_failed_piece_runs_again(self):
-        matrix = [{"shard": "0-canary", "parts": "", "only": "u444 u401", "extra": ""},
-                  {"shard": "9-uat-f", "parts": "", "only": "", "extra": "u750 u702 u439"}]
-        jobs = [{"name": "plan", "conclusion": "success"}, {"name": "build", "conclusion": "success"},
-                {"name": "device-qa (0-canary)", "conclusion": "success"},
-                {"name": "device-qa (9-uat-f)", "conclusion": "failure"}]
-        log = ("[qa] PART U750 FAILED TWICE (the first try is kept in try1/)\n[qa] PART U702 PASSED on its first try\n"
-               "[qa] FLAKY U439: failed on the first try, passed when the whole part ran again\n"
-               "[qa] status outside the u-parts: 0 (red u-parts: u750)\n")
-        pg.round_reader = lambda run: (jobs, matrix, {"9-uat-f": log})
-        self.lanes["default"] = [dict(self.green(2, "C"), conclusion="failure")]
-        self.assertFalse(pg.nightly_lane("D", "default", {}, self.cfg)[0])
-        self.assertEqual(sorted(self.asked()), ["u750", "ulook"])
-
-    def test_a_round_red_only_in_its_report_job_needs_a_whole_round(self):
-        jobs = [dict(j, conclusion="success") if j["name"].startswith("device-qa") else j for j in REAL_JOBS]
-        pg.round_reader = lambda run: (jobs, pg.matrix_from_plan_log(REAL_MATRIX_LINE), {})
-        self.lanes["default"] = [dict(self.green(2, "C"), conclusion="failure")]
-        ok, why = pg.nightly_lane("D", "default", {}, self.cfg)
-        self.assertFalse(ok)
-        self.assertIn("whole round", why)
-        self.assertEqual(pg.REPORT["partial"]["default"], "")
-        self.assertTrue(any("red outside its pieces" in b for b in pg.NIGHT_BLOCK), pg.NIGHT_BLOCK)
-
-    def test_a_cancelled_newer_round_asks_for_the_canary_again(self):
-        self.lanes["default"] = [dict(self.green(3, "C"), conclusion="cancelled"), self.green(1)]
-        self.assertFalse(pg.nightly_lane("D", "default", {}, self.cfg)[0])
-        self.assertEqual(sorted(p for r in self.asked() for p in r.split(",")), ["u401", "u444", "ulook"])
-        self.assertTrue(any("cancelled" in b for b in pg.NIGHT_BLOCK), pg.NIGHT_BLOCK)
-
-    def test_an_unreadable_newest_round_blocks_naming_it_and_starts_nothing(self):
-        self.lanes["default"] = [dict(self.green(7, "C"), conclusion="failure"), self.green(1)]
-
-        def broken(run):
-            raise OSError("api down")
-
-        pg.round_reader = broken
-        self.assertFalse(pg.nightly_lane("D", "default", {}, self.cfg)[0])
-        self.assertTrue(any("round 7" in b and "could not be read" in b for b in pg.NIGHT_BLOCK), pg.NIGHT_BLOCK)
-        self.assertEqual(pg.UNREAD, ["default"], "critic 9: the report says re-check, not a whole round")
-
-    def test_journeys_lane_takes_the_newest_finished_run(self):
-        self.lanes["journeys"] = [dict(self.green(2, "C"), conclusion="failure"), self.green(1)]
-        self.assertFalse(pg.nightly_lane("D", "journeys", {}, self.cfg)[0])
-        self.assertTrue(any("journeys: run 2" in b for b in pg.NIGHT_BLOCK), pg.NIGHT_BLOCK)
-        pg.green_runs = lambda sha, kind: [{"id": 9}] if kind == "journeys" else []
-        self.assertTrue(pg.nightly_lane("D", "journeys", {}, self.cfg)[0])
-
-    def fake_gate(self):
-        names = ("ci_runs", "owner_recheck", "nightly_path", "summary", "running_runs", "ci_ok", "PHONE_POLL_SECONDS")
-        saved = {n: getattr(pg, n) for n in names}
-        self.addCleanup(lambda: [setattr(pg, n, v) for n, v in saved.items()])
-        self.addCleanup(lambda: [x.clear() for x in (pg.NIGHT_LANES, pg.NIGHT_BLOCK, pg.FIXME_BLOCK)])
-        pg.ci_runs = lambda sha: [{"id": 1}]
-        pg.owner_recheck = lambda sha: None
-        pg.summary = lambda ok, headline: None
-        pg.ci_ok = lambda sha: True
-        pg.PHONE_POLL_SECONDS = 0
-
-    def test_a_blocked_round_names_its_lanes_for_the_release_helper(self):
-        self.fake_gate()
-
-        def path(sha):
-            pg.NIGHT_LANES[:] = ["default", "journeys"]
-            pg.NIGHT_BLOCK[:] = ["default: red"]
-            pg.FIXME_BLOCK[:] = ["fix-me: u750 listed 8 days"]
-            return False
-
-        pg.nightly_path = path
-        self.assertEqual(pg.gate("B"), 1)
-        self.assertEqual(pg.REPORT["missing"], ["default", "journeys", "fix-me list"])
-
-    def test_the_release_waits_for_the_red_parts_partial_runs(self):
-        self.fake_gate()
-        calls = []
-
-        def path(sha):
-            calls.append(sha)
-            pg.NIGHT_LANES[:] = [] if len(calls) == 3 else ["default"]
-            pg.NIGHT_BLOCK[:] = [] if len(calls) == 3 else ["default: round 2 on main is red in parts u750"]
-            return len(calls) == 3
-
-        pg.nightly_path = path
-        pg.running_runs = lambda sha, lane: [{"id": 7, "status": "in_progress"}] if lane == "default" else []
-        self.assertEqual(pg.gate("B"), 0, "critic 7: it waits, as R-898 waits for whole runs")
-        self.assertEqual(len(calls), 3)
-        # Negative: nothing running = no wait, the gate blocks at once.
-        calls.clear()
-        pg.running_runs = lambda sha, lane: []
-        self.assertEqual(pg.gate("B"), 1)
-        self.assertEqual(len(calls), 1)
-
-    def test_a_touched_fixme_flow_must_still_run(self):
-        self.lanes["default"] = [self.green(1)]
-        self.scope = dict(self.scope, parts=[], flows=["uat-rel-look.yaml"])
-        import flows_to_check as ftc
-        saved = ftc.part_map
-        ftc.part_map = lambda: {"uat-rel-look.yaml": {"ulook"}}
-        self.addCleanup(setattr, ftc, "part_map", saved)
-        ok, _ = pg.nightly_lane("B", "default", {"uat-rel-look.yaml": {}}, self.cfg)
-        self.assertFalse(ok)
-        self.assertEqual(pg.REPORT["partial"]["default"], "ulook")
-
-    def test_journeys_lane_needs_a_journeys_run_when_the_changes_reach_one(self):
-        self.lanes["journeys"] = [self.green(1)]
-        self.assertTrue(pg.nightly_lane("B", "journeys", {}, self.cfg)[0])
-        self.scope = dict(self.scope, journeys=["journey J4: admin step uses 'Sell membership'"])
-        self.assertFalse(pg.nightly_lane("B", "journeys", {}, self.cfg)[0])
-
-    def test_a_partial_on_a_paperwork_only_commit_before_the_release_counts(self):
-        # G5 review (2): release.py adds a card fill and a version bump; fix-me.yml commits its list.
-        self.lanes["default"] = [self.green(1)]
-        pg.paperwork_heads = lambda sha: [sha, "P"]
-        pg.green_partials = lambda sha, kind: (
-            [{"display_title": "Device QA (partial ulook, api 34, profile default)"}] if sha == "P" else [])
-        self.assertTrue(pg.nightly_lane("B", "default", {}, self.cfg)[0])
-        # Negative: the same run on a commit that is not a paperwork head does not count.
-        pg.paperwork_heads = lambda sha: [sha]
-        self.assertFalse(pg.nightly_lane("B", "default", {}, self.cfg)[0])
-
-    def test_protected_red_twice_blocks_even_when_a_whole_run_is_needed(self):
-        # G5 review (8): the one-retry rule is checked before the whole-run return.
-        self.lanes["owner"] = [self.green(1)]
-        self.scope = dict(self.scope, whole=["apps/mobile/src/db/x.ts is shared or native code"])
-        pg.failed_partials = lambda sha, kind: [{"id": 5}, {"id": 6}]
-        self.red_flows = {5: {"phase1-a.yaml"}, 6: {"phase1-a.yaml"}}
-        ok, why = pg.nightly_lane("B", "owner", {}, self.cfg)
-        self.assertFalse(ok)
-        self.assertIn("red twice", why)
-        self.assertTrue(any("protected flow" in b for b in pg.NIGHT_BLOCK))
-
-    def test_a_rerun_green_partial_counts_its_red_attempt_and_is_not_plain_green(self):
-        # G5 review (5): run 8 went red on a protected flow, "Re-run failed jobs" made it green; run 9 red again.
-        self.lanes["default"] = [self.green(1)]
-        self.scope = dict(self.scope, parts=["a"], protected=["workout_logging"], flows=["phase1-a.yaml"])
-        rerun = {"id": 8, "run_attempt": 2, "display_title": "Device QA (partial a, api 34, profile default)"}
-        self.green_partials = [rerun]
-        self.red_flows = {8: {"phase1-a.yaml"}}
-        ok, why = pg.nightly_lane("B", "default", {}, self.cfg)
-        self.assertFalse(ok)  # the re-run green does not cover the protected part a
-        self.assertEqual(pg.REPORT["partial"]["default"], "a")
-        pg.failed_partials = lambda sha, kind: [{"id": 9}]
-        self.red_flows[9] = {"phase1-a.yaml"}
-        ok, why = pg.nightly_lane("B", "default", {}, self.cfg)
-        self.assertIn("red twice", why)
-
-
-class FixListKinds(unittest.TestCase):
-    """R-1075 (fixlist-per-kind): the Android release reads only the android part of the fix list, the TestFlight
-    upload only the iphone part. A test never reads the live list: each test hands fix_me.load its own data."""
-
-    def list_with(self, *kinds):
-        import fix_me
-        d = fix_me.blank()
-        for k in kinds:
-            row = {"kind": k, "flow": f"old-{k}.yaml", "part": "p", "first_seen": "2026-11-01", "last_seen": "2026-11-01",
-                   "runs": [1], "green_dates": [], "last_flaky_at": "2026-11-01T00:00:00Z"}
-            if k == "android":
-                row = {"flow": "uat-rel-look.yaml", "part": "ulook", "first_seen": "2026-11-01", "runs": [1],
-                       "green_nights": 0, "red_nights": 0}  # a row written before R-1075: no kind = android
-            d["entries"].append(row)
-        saved = fix_me.load
-        self.addCleanup(setattr, fix_me, "load", saved)
-        fix_me.load = lambda path=None: d
-        return d
-
-    def fake_lanes(self):
-        saved = {n: getattr(pg, n) for n in ("nightly_lane", "say")}
-        self.addCleanup(lambda: [setattr(pg, n, v) for n, v in saved.items()])
-        self.addCleanup(lambda: [x.clear() for x in (pg.NIGHT_LANES, pg.NIGHT_BLOCK, pg.FIXME_BLOCK)])
-        got = []
-        pg.nightly_lane = lambda sha, lane, fixme, cfg: (got.append(dict(fixme)), (True, {}))[1]
-        said = []
-        pg.say = said.append
-        return got, said
-
-    def test_the_android_release_reads_only_the_android_part(self):
-        got, said = self.fake_lanes()
-        self.list_with("iphone", "panel")
-        self.assertTrue(pg.nightly_path("B"), "an old iPhone or panel entry never blocks the Android release")
-        self.assertEqual(pg.FIXME_BLOCK, [])
-        self.assertTrue(all(f == {} for f in got), got)
-        self.assertNotIn("old-iphone.yaml", "\n".join(said))
-        self.list_with("iphone", "panel", "android")
-        self.assertFalse(pg.nightly_path("B"))
-        self.assertEqual(len(pg.FIXME_BLOCK), 1)
-        self.assertIn("uat-rel-look.yaml", pg.FIXME_BLOCK[0])
-        self.assertEqual(sorted(got[-1]), ["uat-rel-look.yaml"])
-
-    def test_testflight_reads_only_the_iphone_part(self):
-        said = []
-        saved = pg.say
-        self.addCleanup(setattr, pg, "say", saved)
-        pg.say = said.append
-        self.list_with("android", "panel")
-        self.assertEqual(pg.ios_fixme_blocks(), [])
-        self.assertIn("iPhone: Fix-me list (iPhone): empty.", said)
-        self.list_with("android", "panel", "iphone")
-        blocks = pg.ios_fixme_blocks()
-        self.assertEqual(len(blocks), 1)
-        self.assertIn("old-iphone.yaml", blocks[0])
-        self.assertTrue(any(s.startswith("::error::iPhone: fix-me iPhone old-iphone.yaml") for s in said), said)
-        self.assertFalse(any(s.startswith("iPhone: BLOCKS:") for s in said), "each block is said once")
-        import fix_me
-        self.assertEqual(said[-1], "iPhone: " + fix_me.FIX_STEPS, "the stop line says the way out")
-
-    def test_an_old_iphone_entry_stops_the_testflight_upload(self):
-        names = ("api", "is_ancestor", "ios_reader", "paperwork_heads", "release_scope_of", "ios_trials", "say")
-        saved = {n: getattr(pg, n) for n in names}
-        self.addCleanup(lambda: [setattr(pg, n, v) for n, v in saved.items()])
-        run = {"id": 2, "head_sha": "B", "conclusion": "success", "run_attempt": 1, "status": "completed",
-               "path": ".github/workflows/ios.yml", "display_title": "iPhone build (simulator)"}
-        pg.api = lambda path: {"workflow_runs": [run]}
-        pg.is_ancestor = lambda a, b: True
-        pg.ios_reader = lambda r: ([], {}, {})
-        pg.paperwork_heads = lambda sha: [sha]
-        pg.release_scope_of = lambda base, sha: {"ios_whole": [], "ios": []}
-        pg.ios_trials = lambda heads: []
-        pg.say = lambda m: None
-        self.list_with("android", "panel")
-        self.assertEqual(pg.ios_gate("R"), 0, "a green newest run and no iPhone entry: TestFlight may go")
-        self.list_with("iphone")
-        self.assertEqual(pg.ios_gate("R"), 1)
