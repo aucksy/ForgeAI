@@ -346,6 +346,9 @@ How the test reads the real source (part "10. speeds"):
 - Two people with the same first name: the tap opens "Members using the app" and marks nobody, because the alert has only a first name and must not mark the wrong person.
 - After 10 join alerts in one hour the next ones come together, one round each 10 minutes.
 
+**Known limit of D8 (found in the build, 23 Dec 2026).** A person who joins, installs the app again AND proves the number before the first alert has gone (40 to 110 seconds; in a busy hour up to 10 minutes more) gives no alert: the old entry counts as "left", and 0151 deletes the row of the new one. The person still stands in "Joined in the app". Accepted: a new install alone takes longer than this window.
+**Also from the build:** a person who has left gets no new words in the bell.
+
 ## Impact map
 
 | Touched part | Also used by | Still-works scenario | Proof |
