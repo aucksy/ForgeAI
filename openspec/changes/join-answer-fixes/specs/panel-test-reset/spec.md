@@ -217,6 +217,10 @@ When a person joins the gym in the MettleUp app, in any way, the owner, the desk
 - **WHEN** the summary time comes
 - **THEN** questions, feedback and the other news go in it, as now
 
+#### Scenario: a person who left joins again
+- **WHEN** a person who left the gym joins it again
+- **THEN** one new alert goes, as for any join
+
 #### Scenario: still works: other alerts go at once
 - **WHEN** a complaint, a shop order, a friend or a test alert comes
 - **THEN** it goes in the next round, as now
