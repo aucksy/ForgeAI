@@ -1550,7 +1550,7 @@ class IosVerdict(Fakes):
     WHOLE = {"launch": ["ios-first-screens", "ios-save-to-gallery", "ios-rest-alert"], "workout": ["ios-full-workout"],
              "gym": ["ios-gate-qr", "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera"],
              "plus": ["ios-r899-plus"], "join": ["ios-r866"]}
-    NIGHT = ("ios-r950", "ios-r1014", "ios-r998,ios-r917,ios-r1023,ios-r951,ios-r942")
+    NIGHT = ("ios-r950", "ios-r1014", "ios-r998,ios-r917,ios-r1023,ios-r951,ios-r942,ios-update")
 
     def setUp(self):
         super().setUp()
@@ -1688,7 +1688,7 @@ class IosVerdict(Fakes):
         self.ios[80]["logs"]["gym"] = ios_log(["ios-share-r858"])
         self.assertIn("ios-gate-qr is not proven", self.check()[1])
         del self.ios[83]
-        self.assertIn("ios-r1023, ios-r917, ios-r942, ios-r951, ios-r998", self.check()[1], "a night trial never ran")
+        self.assertIn("ios-r1023, ios-r917, ios-r942, ios-r951, ios-r998, ios-update", self.check()[1], "a night trial never ran")
 
     def test_a_crash_blocks_until_a_fix_and_a_green_run(self):
         crash = "##[error]MettleUp crashed: crash report MettleUp-1.ips\n"
