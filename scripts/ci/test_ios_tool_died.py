@@ -101,5 +101,17 @@ class ToolDied(unittest.TestCase):
         self.assertIn("FLAKY ios-first-screens", out)
 
 
+class OnePhoneAtATime(unittest.TestCase):
+    def test_a_step_turns_the_big_iphone_off_before_it_starts_a_small_one(self):
+        # TF-248: two phones on one slow Mac, and Apple's driver did not start on the small one (twice in one landing).
+        text = (ROOT / ".github/workflows/ios.yml").read_text(encoding="utf-8").replace("\r\n", "\n")
+        steps = [s for s in re.split(r"\n      - name: ", text) if 'simctl boot "$SMALL"' in s]
+        self.assertGreater(len(steps), 5)
+        for s in steps:
+            before = s[:s.index('simctl boot "$SMALL"')]
+            self.assertIn('simctl shutdown "$UDID"', before, s.splitlines()[0])
+            self.assertIn('simctl boot "$UDID"', s[len(before):], s.splitlines()[0])
+
+
 if __name__ == "__main__":
     unittest.main()

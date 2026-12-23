@@ -1661,6 +1661,7 @@ jobs:
             mkdir -p "$PREF"
             defaults write "$PREF/com.apple.Preferences" DidShowContinuousPathIntroduction -bool true || true
             defaults write "$PREF/com.apple.Preferences" KeyboardContinuousPathEnabled -bool false || true
+            xcrun simctl shutdown "$UDID" || true   # TF-248: one phone at a time on a slow Mac
             xcrun simctl boot "$SMALL"
             xcrun simctl bootstatus "$SMALL" -b
             # Run 47584670611: on a new simulator the first keyboard shows Apple's one-time "slide to type" tip, which
@@ -1677,6 +1678,8 @@ jobs:
             pkill -f "maestro-driver-ios" 2>/dev/null || true
             xcrun simctl shutdown "$SMALL" || true
             xcrun simctl delete "$SMALL" || true
+            xcrun simctl boot "$UDID" 2>/dev/null || true
+            xcrun simctl bootstatus "$UDID" -b || true
           fi
           ls -la "$OUT/shots" | grep "plus-" || true
           exit $bad
