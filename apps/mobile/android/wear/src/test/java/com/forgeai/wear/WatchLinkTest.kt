@@ -905,6 +905,38 @@ class WatchLinkTest {
     assertTrue("skip: no buzz", buzzes.isEmpty())
   }
 
+  /**
+   * R-1170 (openspec watch-small-faults): he taps "-15" with 10 seconds left, and the second that is left runs out on
+   * the watch. Only the end is moved here (the real clock cannot be): the start stays the one that the phone sent.
+   * The start of that rest and its end on the watch.
+   */
+  private fun minusFifteenRanOut(): Pair<Long, Long> {
+    val began = now() - 50_000L
+    phone.rest(startedAt = began, endsAt = now() + 10_000L)
+    WatchState.shiftRest(ctx, -15_000L)
+    val ended = now()
+    prefs().edit().putLong("endsAt", ended).commit()
+    WatchState.onAlarm(ctx, ended)
+    assertEquals("the watch's own end buzzes", 1, buzzes.size)
+    return Pair(began, ended)
+  }
+
+  /** X3: the phone's answer to "-15" ends a little later, a little before now, or up to 7.5 seconds after the watch's end. */
+  @Test
+  fun minusFifteenNearTheEndBuzzesOnce() {
+    for (later in listOf(800L, -300L, 7_000L)) {
+      startOver()
+      val (began, ended) = minusFifteenRanOut()
+      phone.rest(startedAt = began, endsAt = ended + later)
+      assertNull("$later: no countdown again", WatchState.rest(ctx))
+      phone.restGone(ended = true)
+      assertEquals("$later: one buzz", 1, buzzes.size)
+      assertNull("$later: no rest", WatchState.rest(ctx))
+      assertEquals("$later: the screen stays at \"Rest over\"", ended, snap().overAt)
+      assertTrue("$later: the card stays", shown(RestAlerts.OVER_ID))
+    }
+  }
+
   /** R8: with no rest running a tap changes nothing. */
   @Test
   fun theRestButtonsWithNoRestChangeNothing() {

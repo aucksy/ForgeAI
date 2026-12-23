@@ -13,6 +13,8 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { RPE_CHOICES } from '@/tracker/lib/rpe';
+
 type Kind = 'text' | 'number' | 'yes/no';
 /** File name -> its Kotlin. */
 type Sources = Record<string, string>;
@@ -586,5 +588,23 @@ describe('(f) the screen goes away during the effort question (D11, D12)', () =>
     expect(screenFaults(sample([keep, send, end].join('\n'), 'doneLock.acquire()'))).toHaveLength(1);
     expect(screenFaults(sample([keep, send, end].join('\n'), 'doneLock.acquire(60_000L)'))).toHaveLength(1);
     expect(screenFaults(sample([keep, send, end].join('\n'), ''))).toHaveLength(1);
+  });
+});
+
+/** (g) The numbers in the watch's `val RPE = listOf(...)`; null = there is no such line. */
+const watchEfforts = (code: string): number[] | null => {
+  const m = /\bval RPE = listOf\(([^)]*)\)/.exec(code);
+  return m ? m[1].split(',').map((n) => Number(n.trim())) : null;
+};
+
+describe('(g) "How hard was it?" has the same choices on both sides (R-1170, X1)', () => {
+  it('the watch has the list of the phone (rpe.ts RPE_CHOICES), in its order', () => {
+    expect(watchEfforts(watch['WatchLog.kt'])).toEqual([...RPE_CHOICES]);
+  });
+
+  it('finds a list without 9.5, and a list that is gone', () => {
+    expect(watchEfforts('  val RPE = listOf(6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 10.0)\n')).not.toEqual([...RPE_CHOICES]);
+    expect(watchEfforts('  val RPE = listOf(6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0)\n')).toEqual([...RPE_CHOICES]);
+    expect(watchEfforts('  val EFFORTS = 9\n')).toBeNull();
   });
 });

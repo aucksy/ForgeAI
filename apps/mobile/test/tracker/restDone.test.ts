@@ -662,6 +662,42 @@ describe('the request kept for the app', () => {
     expect(sets().some((s) => s.done)).toBe(false);
   });
 
+  // R-1170 (openspec watch-small-faults), X7: its note stood in place of the new workout's card until the app came to the front again.
+  it('X7: a new workout starts while a watch set of an older one waits: the phone lets it go at once', () => {
+    appState = 'active';
+    useActiveWorkout.setState({ active: false });
+    pending = lateSet({ at: 4_999_000 });
+    start();
+    useActiveWorkout.setState({ hydrated: true });
+    expect(pending).not.toBeNull();
+    useActiveWorkout.setState({ startedAt: 2_000_000, active: true, exercises: [card('a', 'Bench Press', [row('s1'), row('s2')])] });
+    expect(pending).toBeNull();
+    nothingShown();
+    expect(sets().some((s) => s.done)).toBe(false);
+  });
+
+  it('X7, still works: an edit, a past workout, or a pause of its own workout lets no waiting watch set go', () => {
+    appState = 'active';
+    for (const other of [{ editingSessionId: 'x' }, { pastLog: true }]) {
+      useActiveWorkout.setState({ hydrated: true, active: false, startedAt: 1_000_000, editingSessionId: null, pastLog: false });
+      pending = lateSet({ at: 4_999_000 });
+      start();
+      useActiveWorkout.setState({ active: true, startedAt: 2_000_000, ...other });
+      expect(pending).not.toBeNull();
+      nothingShown();
+      stop();
+    }
+    // Its own workout is open: a pause and going on are no new workout.
+    useActiveWorkout.setState({ hydrated: true, active: true, startedAt: 1_000_000, editingSessionId: null, pastLog: false });
+    pending = null;
+    start();
+    pending = lateSet({ at: 4_999_000 });
+    useActiveWorkout.setState({ pausedAt: 4_999_500 });
+    useActiveWorkout.setState({ pausedAt: null });
+    expect(pending).not.toBeNull();
+    expect(sets().some((s) => s.done)).toBe(false);
+  });
+
   it('a phone app whose native part cannot show the waiting Done: null, and the Done is taken as before', () => {
     pending = lateSet();
     expect(peekPendingDone()).toMatchObject({ setKey: 's2', at: LATE_AT, log: { w: 82.5, r: 7, rpe: 8, unit: 'kg' } });
