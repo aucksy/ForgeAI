@@ -15,7 +15,7 @@ The data file `docs/system-map/join-starts.json` holds these rows; the flow lint
 | S02 | Same, but the app is opened from the home screen, or later | Android | Play's answer | same | same (F483) | A1, A2 |
 | S03 | Same, through a phone maker's own scanner (Oppo) or an in-app browser | Android | Play's answer, when the page passed the code on | same | page side: F480, Websites chat | A2 + phone-in-computer-mode |
 | S04 | Same, with a second Google account or an old Play app | Android | often nothing | welcome, then Gym tab | no answer | A2 asks again; else S12 |
-| S05 | QR, app installed | both | the link | welcome or /j/CODE | none | regression |
+| S05 | QR or poster, app installed | both | the link | welcome or /j/CODE | an account with a profile and no gym: after sign-in the Workout tab opened over the join, and the code was gone | `keepsLinkPage` in connectGym.ts: the page of the link stays, unless it is the gym she is in |
 | S06 | QR, app not installed, TestFlight or App Store install | iPhone | nothing (Apple passes nothing) | welcome -> sign in -> setup -> "Find your gym" | shown only for a NEW profile; lost when the app closes (F481) | A3 |
 | S07 | Same, the account has a profile with no gym | iPhone | nothing | app -> "Find your gym" | never shown (F481) | A3 |
 | S08 | Welcome back, saved gym, QR code known | both | the link | back mode of Join {gym} | none | regression |
@@ -103,7 +103,7 @@ One opener (new `openWaitingInvite()` in `_layout.tsx`, used by the 600 ms start
 
 Spinner: "Finding your gym..." shows while the first ask runs, at most REFERRER_SPIN_MS, only when neither mark exists on the phone. The asks go on behind the sign-in screen. When the code comes there, the sign-in screen shows the gym's name (it does this today for a late code).
 
-QA stand-in (QA builds only): `mettleup://qa-referrer?gym=CODE&clickAgoH=N&installAgoH=M` keeps working. New: `&answer=ok|unavailable|timeout|error|blank`, `&tap=unknown`, `&fails=N` (the first N asks give `answer`, then `ok`), `&hold=1` = save the stand-in in AsyncStorage (`qa-play-stand-in`) and do nothing now; the next starts read it. So a flow can set it, kill the app, clear nothing, and open the app from its icon. A saved stand-in is removed by `&hold=0`.
+QA stand-in (QA builds only): `mettleup://qa-referrer?gym=CODE&clickAgoH=N&installAgoH=M` keeps working. New: `&answer=ok|unavailable|timeout|error|blank`, `&tap=unknown`, `&fails=N` (the first N asks give `answer`, then `ok`), `&hold=1` = save the stand-in in AsyncStorage (`mettleup-qa-play-stand-in`, kept by an erase) and do nothing now; the next starts read it. So a flow can set it, kill the app, clear nothing, and open the app from its icon. A saved stand-in is removed by `&hold=0`.
 
 ### A3. iPhone: "Find your gym" once, for each account with no gym
 The memory mark (`markIphoneCodeLost`, `takeIphoneCodeLost`) goes away. New PURE rule in `src/onboarding/connectGym.ts`:

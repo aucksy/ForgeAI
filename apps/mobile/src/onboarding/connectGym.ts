@@ -144,3 +144,15 @@ export function findGymAskDue(i: {
   const age = i.savedAskAt == null ? null : i.nowMs - i.savedAskAt;
   return age != null && age >= 0 && age < FIND_GYM_ASK_MS;
 }
+
+/**
+ * S05 (23 Dec 2026): a gym QR or a check-in poster opened the app on the welcome, and she signed in to an account that
+ * has a profile already. The page of the link is on screen and has taken the waiting code, so a move to the Workout tab
+ * would lose the join. It moves only when nothing is lost: another page, or "Join {gym}" of the gym she is in already
+ * (R-1103 round 2b: "You're already in {gym}"). PURE.
+ */
+export function keepsLinkPage(path: string, linkedGymCode: string | null): boolean {
+  if (/^\/c\/[^/]+/.test(path)) return true;
+  const code = /^\/j\/([^/]+)/.exec(path)?.[1];
+  return code != null && code.toUpperCase() !== linkedGymCode?.trim().toUpperCase();
+}

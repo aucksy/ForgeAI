@@ -194,8 +194,8 @@ export async function closeReferrer(nowMs: number = Date.now()): Promise<void> {
 
 // ------------------------------------------------------------------ QA builds only: the stand-in for Play
 
-/** The held stand-in ({ url, asked }). No app prefix: an erase on the welcome keeps it, as Play keeps its answer. */
-export const QA_REFERRER_KEY = 'qa-play-stand-in';
+/** The held stand-in ({ url, asked }), test builds only. An erase keeps it (eraseList.ts), as Play keeps its answer. */
+export const QA_REFERRER_KEY = 'mettleup-qa-play-stand-in';
 
 function qaReferrerParams(url: string | null | undefined, qaBuild: boolean): Record<string, string> | null {
   if (!qaBuild || !url || !/^[a-z]+:\/\/qa-referrer\b/i.test(url.trim())) return null;

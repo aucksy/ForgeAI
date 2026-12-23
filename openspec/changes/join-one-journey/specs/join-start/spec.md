@@ -35,6 +35,14 @@ A gym link, a typed code, a scan or a found number SHALL open "Join {gym}". The 
 - **WHEN** a member leaves the welcome by "Verify later", "Skip for now", a finished setup or a finished verify
 - **THEN** the Workout tab opens, with no verify ask
 
+#### Scenario: a gym link, then an account that has a profile and no gym (S05)
+- **WHEN** a gym's QR opens the app on the welcome, and the member signs in to an account that has a profile and no gym
+- **THEN** "Join {gym}" shows and stays; the Workout tab does not open over it
+
+#### Scenario: still works: a link of the member's own gym
+- **WHEN** the link is of the gym that the member is in after the sign-in
+- **THEN** the Workout tab opens
+
 ### Requirement: Android keeps asking Play for the gym (F483)
 The app SHALL count Play's answer as read only when Play really answered. A failed, late or empty answer SHALL be asked again.
 

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { afterSetupPath } from '../../src/onboarding/connectGym';
+import { afterSetupPath, keepsLinkPage } from '../../src/onboarding/connectGym';
 
 /**
  * R-1103 #1 and #9 (owner, 19 Dec 2026, combined Preview 1a + 1b + F438): "After Sign in process or skipping the sign
@@ -67,7 +67,21 @@ describe('R-1103 lab round 2b: the whole "stuck on the join link" family lands o
     expect(tail).toMatch(/const onLink = linkOpened;[\s\S]*?linkOpened = false;/);
     // join-one-journey A3: the lost-code branch before it went (joinPathAtStart asks for the gym); the rule is the same.
     expect(tail).toMatch(/if \(justWelcomed \|\| fromWelcome\) \{/);
-    expect(tail).toMatch(/\} else if \(onLink\) \{[\s\S]*?router\.replace\('\/workout'\);/);
+    // S05 (23 Dec 2026): the page of a join that is not done yet stays; the gym she is in already still moves.
+    expect(tail).toMatch(/\} else if \(onLink && !keepsLinkPage\([\s\S]*?router\.replace\('\/workout'\);/);
+  });
+
+  it('S05: a link of a gym she is not in, or a check-in poster, keeps its page (old code: the join was lost)', () => {
+    expect(keepsLinkPage('/j/RAMS01', null)).toBe(true);
+    expect(keepsLinkPage('/j/RAMS01', 'OTHER1')).toBe(true);
+    expect(keepsLinkPage('/c/RAMS01', 'RAMS01')).toBe(true);
+  });
+
+  it('negative: the gym she is in already, or any other page, moves to the Workout tab as before', () => {
+    expect(keepsLinkPage('/j/rams01', 'RAMS01')).toBe(false);
+    expect(keepsLinkPage('/', null)).toBe(false);
+    expect(keepsLinkPage('/journal', null)).toBe(false);
+    expect(keepsLinkPage('/workout', 'RAMS01')).toBe(false);
   });
 
   it('phone sign-in straight-in uses up a join link for the same gym, so it never opens "You\'re already in" after setup', () => {

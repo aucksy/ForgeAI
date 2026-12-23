@@ -53,7 +53,7 @@ import { startNoticeTaskSync } from '@/shop/noticeTaskSync';
 import { startPlanSync } from '@/plan/planSync';
 import { startGymAddedYou } from '@/shop/gymAddedYouApi';
 import { BACK_PICK_PATH, backPickWaiting } from '@/onboarding/backPick';
-import { afterSetupPath, takeWelcomeDone } from '@/onboarding/connectGym';
+import { afterSetupPath, keepsLinkPage, takeWelcomeDone } from '@/onboarding/connectGym';
 import { joinPathAtStart } from '@/onboarding/joinAtStart';
 import { takeImportChosen } from '@/tracker/services/switcher';
 import { applyProvenPhone, deviceProvenDeps } from '@/onboarding/provenPhone';
@@ -701,10 +701,11 @@ export default function RootLayout() {
             if (path === '/shop') {
               requestGymSection('gym');
               router.replace('/shop');
-            } else if (onLink) {
+            } else if (onLink && !keepsLinkPage(pathNow, useGymShop.getState().link?.joinCode ?? null)) {
               // R-1103 lab round 2b: an explicit move, as the two branches above, only when a QR or join link opened
               // its screen under the welcome. Phone sign-in's straight-in, welcome back and a restore leave the welcome
               // with no landing mark, and the router was still on that link's screen ("You're already in <gym>").
+              // A join of another gym, or a check-in, stays on screen (keepsLinkPage).
               // With no link the app already opens on the Workout tab, so nothing moves (an import there stays open).
               router.replace('/workout');
             }
