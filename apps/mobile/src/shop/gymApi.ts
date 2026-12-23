@@ -37,7 +37,7 @@ import { askDeskFrom, askDeskShape, joinTicketFrom, notOnListFrom, relinkedFrom,
 import { matchesFromFoundGyms, signInAnswerFrom, type SignInAnswer } from '@/onboarding/phoneSignIn';
 import { addedAnswerFrom, addedClaimFrom, missingFunction, type AddedAnswer, type ClaimAnswer as AddedClaimAnswer } from './gymAddedYou';
 import { gymJoinDayFrom, type RecentWorkout } from './trainerRecent';
-import { qaDeskAskAnswer, qaDeskReadAnswer } from './membershipQa';
+import { qaDeskAskAnswer, qaDeskReadAnswer, qaDeskStart } from './membershipQa';
 import type { GymLink, GymOrder, Product } from './types';
 
 /**
@@ -228,6 +228,9 @@ export async function apiCheckIn(key: string, code: string, phone: string | null
  * app simply shows nothing (the card stays hidden) until it has.
  */
 export async function apiMembership(key: string): Promise<GymResult<MembershipAnswer> | { ok: false; missing: true }> {
+  // QA builds only: the Gym tab card draws the made-up answer after this read, so the kept one is there first.
+  const kept = qaDeskStart();
+  if (kept) await kept;
   const r = await call('member_membership', { p_key: key }, READ_MS);
   if (!r.ok) return r.noSuchFunction ? { ok: false, missing: true } : r;
   const answer = membershipFromRow(r.data);
@@ -825,7 +828,9 @@ export async function apiRelinkRead(key: string): Promise<RelinkRead> {
  * the gym's panel as one request; a repeat keeps the same request. `linked`: the list has her number now.
  */
 export async function apiAskDesk(key: string): Promise<AskDeskAnswer> {
-  // R-1103 lab proof: QA builds only (qa-plan desk=sent), a made-up "sent"; never set in Preview or store builds.
+  // QA builds only (qa-plan desk=...): a made-up answer; never set in Preview or store builds (shop/membershipQa).
+  const kept = qaDeskStart();
+  if (kept) await kept;
   const qa = qaDeskAskAnswer();
   if (qa) return qa;
   const r = await call('member_ask_desk', { p_key: key }, WRITE_MS);
@@ -849,6 +854,8 @@ export async function apiAskDesk(key: string): Promise<AskDeskAnswer> {
  * call never reached a server, 'gone' when the gym no longer knows this phone, else 'noAnswer'. Never throws.
  */
 export async function apiDeskRead(key: string): Promise<DeskRead> {
+  const kept = qaDeskStart();
+  if (kept) await kept;
   const qa = qaDeskReadAnswer();
   if (qa) return qa;
   const rl = await call('member_relink', { p_key: key }, WRITE_MS);

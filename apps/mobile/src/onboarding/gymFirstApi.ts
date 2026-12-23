@@ -1475,7 +1475,7 @@ export function applyQaFindLink(url: string | null | undefined): boolean {
     if (p.slow) setQaSlow(p.slow); // R-1134: a slow answer; setQaSlow ignores it outside a QA build.
     // R-1103 lab proof (run 50458427235): desk=sent reached the welcome here, not app/qa-plan.tsx, so the made-up
     // "Request sent" was never set and the live server said NO_PROOF. Same gate as qa-plan.tsx (a 'memberPlan' QA build).
-    if (p.desk) setQaDesk(p, planBuild);
+    if (p.desk || p.deskNext) setQaDesk(p, planBuild);
     console.log(`[QA] gym-first find: ${p.find ?? 'none'}`);
     return true;
   } catch (e) {
