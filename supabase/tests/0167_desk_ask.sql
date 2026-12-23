@@ -102,7 +102,7 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t167_is('6alert',
     (select count(*)::text || '/' || min(audience) || '/' || bool_and(urgent)::text || '/' || min(line)
        from public.gym_alerts where gym_id = g and kind = 'desk_ask' and ref_id = e.id),
-    '1/all/true/Priya says they are a member, but their number is not on your list. Open "Today" to see the request.');
+    '1/all/true/Priya asked your gym to add them as a member. Their phone number is not on your list. You can add them or close the request.');
   checks := checks + 1; fails := fails || pg_temp.t167_is('7nonumber',
     (select (position('9001167001' in string_agg(line, ' ')) = 0)::text from public.gym_alerts where gym_id = g and kind = 'desk_ask'), 'true');
 
@@ -161,7 +161,7 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t167_is('13old',
     concat_ws('/', r->>'linked', e.data->'deskAsk'->>'oldRecord',
               (select min(line) from public.gym_alerts where gym_id = g and kind = 'desk_ask' and ref_id = e.id)),
-    'false/t167-old/Meera says they are a member. Their number is on an old record. Open "Today" to see the request.');
+    'false/t167-old/Meera asked your gym to add them as a member. Their phone number is on an old record. You can update the record or close the request.');
 
   -- 14. The desk sells her first plan: linked by itself, her request 'joined' with her record, one "joined" note, the
   -- pending number gone (0147's trigger, then E3).

@@ -5,10 +5,13 @@
 -- Design: openspec/changes/start-as-new-member/design.md (E1-E14). Made-up people only (names below, numbers
 -- 98111165xx, staff 98765165xx). The test gym has Crispy Curves' gym id (design E14); this is a throw-away CI database.
 
-create or replace function pg_temp.t165_go(p_key text, p_member text, p_app uuid default null, p_enq text default null) returns jsonb
+-- p_sure null = the 5th value is LEFT OUT, as a panel page from before 0175 calls it.
+create or replace function pg_temp.t165_go(p_key text, p_member text, p_app uuid default null, p_enq text default null,
+                                           p_sure boolean default null) returns jsonb
   language plpgsql as $$
 begin
-  return public.owner_start_test_member_fresh(p_key, p_member, p_app, p_enq);
+  if p_sure is null then return public.owner_start_test_member_fresh(p_key, p_member, p_app, p_enq); end if;
+  return public.owner_start_test_member_fresh(p_key, p_member, p_app, p_enq, p_sure);
 exception when others then
   return jsonb_build_object('err', sqlerrm);
 end $$;
@@ -76,10 +79,11 @@ declare
   am uuid; um uuid; uo uuid; an uuid; an_d uuid; un uuid; ua2 uuid;
   r jsonb; r3 jsonb; n0 int; n1 int; t text;
   ao uuid; uo1 uuid; uo2 uuid; ap uuid; up1 uuid;   -- c21, c22 (0171)
+  codes text[]; b1 uuid; b2 uuid; v1 uuid; ask1 text; ask2 text;   -- c23 to c30 (0175)
 begin
-  -- Tests first (F395 G3): until 0165 is built this file FAILS.
-  if to_regprocedure('public.owner_start_test_member_fresh(text,text,uuid,text)') is null then
-    raise exception 'RESULT FAIL: owner_start_test_member_fresh is missing (0165 not built)';
+  -- Tests first (F395 G3): until 0175 is built (the 5-value form) this file FAILS.
+  if to_regprocedure('public.owner_start_test_member_fresh(text,text,uuid,text,boolean)') is null then
+    raise exception 'RESULT FAIL: owner_start_test_member_fresh with p_sure is missing (0175 not built)';
   end if;
 
   -- ---------------------------------------------------------------- the gyms and staff
@@ -100,7 +104,10 @@ begin
     (s_owner, public._hash_key(kop)), (s_staff, public._hash_key(ks)), (s2_owner, public._hash_key(k2)), (r_owner, public._hash_key(krop));
 
   delete from public.phone_code_settings;
-  insert into public.phone_code_settings(secret) values (secret);
+  -- 0175: everybody reset below (c3 to c20) uses a listed test number, 9811116503 to 9811116520.
+  select array_agg(substr(encode(extensions.hmac('account:98111165' || lpad(i::text, 2, '0'), secret, 'sha256'), 'hex'), 1, 40)) into codes
+    from generate_series(3, 20) as i;
+  insert into public.phone_code_settings(secret, owner_test_codes) values (secret, codes);
 
   insert into public.crm_records(gym_id, kind, id, data, version) values
     (rid, 'member', 'm-r1', '{"fullName":"Rohan Verma","phone":"+919811116501"}', 1),
@@ -295,7 +302,7 @@ begin
   uo2 := pg_temp.t165_user(pg_temp.t165_pmail('9811116521', secret), 'phone', now()); perform pg_temp.t165_items(uo2, 3);
   insert into public.gym_staff(gym_id, name, phone, role) values (rid, 'Desk Omkar', '9811116521', 'staff');
   perform pg_temp.t165_app(rid, 'Omkar', '9811116521', null, true);
-  -- c22 Pari: the same, but her number is NOT listed: the Google account is kept as before 0171.
+  -- c22 Pari: the same, but her number is NOT listed: since 0175 the whole call is refused, also with p_sure.
   ap := pg_temp.t165_app(gid, 'Pari', '9811116522', null, true);
   up1 := pg_temp.t165_user('pari.t165@example.com', 'google', now()); perform pg_temp.t165_link(ap, up1);
   insert into public.gym_staff(gym_id, name, phone, role) values (rid, 'Desk Pari', '9811116522', 'staff');
@@ -307,10 +314,107 @@ begin
       (select count(*) from auth.users where id = uo1) + (select count(*) from public.member_items where member_id = uo1))::text, '0');
   fails := fails || pg_temp.t165_is('c21 the real phone account keeps its workouts', (
       (select count(*) from auth.users where id = uo2) + (select count(*) from public.member_items where member_id = uo2))::text, '4');
-  r := pg_temp.t165_go(kop, null, ap);
-  fails := fails || pg_temp.t165_is('c22 not listed: kept', (r->'accounts'->>'reset') || '/' || (r->'accounts'->'kept')::text, '0/["STAFF"]');
+  t := (pg_temp.t165_go(kop, null, ap)->>'err') || '/' || (pg_temp.t165_go(kop, null, ap, null, false)->>'err') || '/'
+       || (pg_temp.t165_go(kop, null, ap, null, true)->>'err');
+  fails := fails || pg_temp.t165_is('c22 not listed: refused, left out / false / true', t, 'NOT_TEST_PERSON/NOT_TEST_PERSON/NOT_TEST_PERSON');
+  fails := fails || pg_temp.t165_is('c22 app row and account still there', (
+      (select count(*) from public.gym_members where member_id = ap) + (select count(*) from auth.users where id = up1))::text, '2');
+  checks := checks + 5;
+
+  -- ---------------------------------------------------------------- c23 to c30 F476 (0175): the desk request, and the lock
+  select array_agg(substr(encode(extensions.hmac('account:' || x.num, secret, 'sha256'), 'hex'), 1, 40)) into codes
+    from unnest(array['9811116531', '9811116532', '9811116533', '9811116534']) as x(num);
+  update public.phone_code_settings set owner_test_codes = codes;
+
+  -- c23 (the owner's case) Uma and Veer joined in the app, are not on the list and asked the desk. Uma starts as new.
+  b1 := pg_temp.t165_app(gid, 'Uma', null, null, false);
+  b2 := pg_temp.t165_app(gid, 'Veer', null, null, false);
+  insert into public.member_pending_phones(member_id, gym_id, phone) values (b1, gid, '9811116531'), (b2, gid, '9811116532');
+  update public.gym_members set key_hash = public._hash_key('t165-uma') where member_id = b1;
+  update public.gym_members set key_hash = public._hash_key('t165-veer') where member_id = b2;
+  v1 := pg_temp.t165_user('uma.t165@example.com', 'google', now()); perform pg_temp.t165_link(b1, v1);
+  perform public.member_ask_desk('t165-uma');
+  perform public.member_ask_desk('t165-veer');
+  select id into ask1 from public.crm_records where gym_id = gid and kind = 'enquiry' and data->'deskAsk'->>'appMember' = b1::text;
+  select id into ask2 from public.crm_records where gym_id = gid and kind = 'enquiry' and data->'deskAsk'->>'appMember' = b2::text;
+  fails := fails || pg_temp.t165_is('c23 two requests to start with', (select count(*)::text from public.gym_alerts
+    where gym_id = gid and kind = 'desk_ask' and ref_id in (ask1, ask2)), '2');
+  r := pg_temp.t165_go(kop, null, b1);
+  fails := fails || pg_temp.t165_is('c23 reset, nothing extra needed', (r->'accounts'->>'reset') || '/' || coalesce(r->>'err', ''), '1/');
+  fails := fails || pg_temp.t165_is('c23 request, alert, app row and account gone', (
+      (select count(*) from public.crm_records where gym_id = gid and id = ask1 and not deleted)
+    + (select count(*) from public.gym_alerts where gym_id = gid and ref_id in (ask1, b1::text))
+    + (select count(*) from public.gym_members where member_id = b1)
+    + (select count(*) from auth.users where id = v1))::text, '0');
+  fails := fails || pg_temp.t165_is('c23 the other person''s request and alert stay', (
+      (select count(*) from public.crm_records where gym_id = gid and id = ask2 and not deleted)
+    + (select count(*) from public.gym_alerts where gym_id = gid and kind = 'desk_ask' and ref_id = ask2))::text, '2');
+  fails := fails || pg_temp.t165_is('c23 the reset is remembered for the phone', public.member_account_state(v1)->>'state', 'reset');
+  checks := checks + 5;
+
+  -- c24 Wali's request was already joined to another list person (Isha): it stays.
+  b1 := pg_temp.t165_app(gid, 'Wali', '9811116533', null, true);
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (gid, 'enquiry', 'ask-t165-wali', jsonb_build_object('name', 'Wali', 'phone', '+919811116533', 'status', 'joined',
+       'memberId', 'm-i', 'deskAsk', jsonb_build_object('at', 1, 'appMember', b1::text)), 1);
+  r := pg_temp.t165_go(kop, null, b1, null, false);
+  fails := fails || pg_temp.t165_is('c24 request of another list person stays', coalesce(r->>'err', 'ok') || '/' ||
+    (select count(*)::text from public.crm_records where gym_id = gid and id = 'ask-t165-wali' and not deleted), 'ok/1');
+  checks := checks + 1;
+
+  -- c25 one listed number on the list, another proven in the app: a possible real member. Refused with p_sure too.
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (gid, 'member', 'm-mix', '{"fullName":"Yash Mixed","phone":"+919811116534"}', 1),
+    (gid, 'enquiry', 'enq-real', '{"name":"Real Asker","phone":"+919811116598","memberId":null,"status":"new"}', 1);
+  b1 := pg_temp.t165_app(gid, 'Yash', '9811116599', 'm-mix', true);
+  v1 := pg_temp.t165_user('yash.t165@example.com', 'google', now()); perform pg_temp.t165_link(b1, v1);
+  t := (pg_temp.t165_go(kop, 'm-mix')->>'err') || '/' || (pg_temp.t165_go(kop, 'm-mix', null, null, true)->>'err') || '/'
+       || (pg_temp.t165_go(kop, null, b1, null, true)->>'err') || '/' || (pg_temp.t165_go(kop, null, null, 'enq-real', true)->>'err');
+  fails := fails || pg_temp.t165_is('c25 mixed by list id, by app id, and an enquiry with another number', t,
+    'NOT_TEST_PERSON/NOT_TEST_PERSON/NOT_TEST_PERSON/NOT_TEST_PERSON');
+  fails := fails || pg_temp.t165_is('c25 everything stays', (
+      (select count(*) from public.crm_records where gym_id = gid and id in ('m-mix', 'enq-real') and not deleted)
+    + (select count(*) from public.gym_members where member_id = b1)
+    + (select count(*) from auth.users where id = v1))::text, '4');
+  checks := checks + 2;
+
+  -- c26 no number at all: only with p_sure. c30 the second tap, with p_sure left out, gets the stored answer.
+  b1 := pg_temp.t165_app(gid, 'Zara', null, null, false);
+  v1 := pg_temp.t165_user('zara.t165@example.com', 'google', now()); perform pg_temp.t165_link(b1, v1);
+  t := (pg_temp.t165_go(kop, null, b1)->>'err') || '/' || (pg_temp.t165_go(kop, null, b1, null, false)->>'err');
+  fails := fails || pg_temp.t165_is('c26 no number: asks first', t, 'NEEDS_SURE/NEEDS_SURE');
+  fails := fails || pg_temp.t165_is('c26 nothing deleted yet', (
+      (select count(*) from public.gym_members where member_id = b1) + (select count(*) from auth.users where id = v1))::text, '2');
+  r := pg_temp.t165_go(kop, null, b1, null, true);
+  fails := fails || pg_temp.t165_is('c26 with p_sure: reset', (r->'accounts'->>'reset') || '/' || coalesce(r->>'err', ''), '1/');
+  fails := fails || pg_temp.t165_is('c26 app row and account gone', (
+      (select count(*) from public.gym_members where member_id = b1) + (select count(*) from auth.users where id = v1))::text, '0');
+  r := pg_temp.t165_go(kop, null, b1);
+  fails := fails || pg_temp.t165_is('c30 second tap: the same answer', (r->>'again') || '/' || (r->'accounts'->>'reset'), 'true/1');
+  checks := checks + 5;
+
+  -- c27 a number the gym knows only from the check-in poster (gym_phone_links), and one known only from the phone
+  -- sign-in account itself: both are other numbers.
+  b1 := pg_temp.t165_app(gid, 'Poster', null, null, false);
+  insert into public.gym_phone_links(gym_id, app_member, roster_id, phone) values (gid, b1, 'm-other', '+919811116597');
+  b2 := pg_temp.t165_app(gid, 'Signin', null, null, false);
+  v1 := pg_temp.t165_user(pg_temp.t165_pmail('9811116596', secret), 'phone', now()); perform pg_temp.t165_link(b2, v1);
+  t := (pg_temp.t165_go(kop, null, b1, null, true)->>'err') || '/' || (pg_temp.t165_go(kop, null, b2, null, true)->>'err');
+  fails := fails || pg_temp.t165_is('c27 poster number, sign-in number', t, 'NOT_TEST_PERSON/NOT_TEST_PERSON');
+  fails := fails || pg_temp.t165_is('c27 both rows and the account stay', (
+      (select count(*) from public.gym_members where member_id in (b1, b2)) + (select count(*) from auth.users where id = v1))::text, '3');
+  checks := checks + 2;
+
+  -- c28 an empty code list, and c29 no secret: nobody with a number is a test person.
+  select member_id into b2 from public.gym_members where key_hash = public._hash_key('t165-veer');
   update public.phone_code_settings set owner_test_codes = '{}';
-  checks := checks + 4;
+  t := (pg_temp.t165_go(kop, null, b2)->>'err') || '/' || (pg_temp.t165_go(kop, null, b2, null, true)->>'err');
+  fails := fails || pg_temp.t165_is('c28 empty list', t, 'NOT_TEST_PERSON/NOT_TEST_PERSON');
+  delete from public.phone_code_settings;
+  fails := fails || pg_temp.t165_is('c29 no secret', pg_temp.t165_go(kop, null, b2, null, true)->>'err', 'NOT_TEST_PERSON');
+  fails := fails || pg_temp.t165_is('c29 Veer still there', (select count(*)::text from public.gym_members where member_id = b2), '1');
+  insert into public.phone_code_settings(secret) values (secret);
+  checks := checks + 3;
 
   -- ---------------------------------------------------------------- c10 another member untouched (after every call)
   fails := fails || pg_temp.t165_is('c10 Isha untouched', (
