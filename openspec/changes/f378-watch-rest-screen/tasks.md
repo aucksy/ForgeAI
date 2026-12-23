@@ -1,7 +1,7 @@
 # Tasks: f378-watch-rest-screen (card R-1173, Full lane)
 
-Do not start before: `watch-and-phone-agree` and `watch-first-sets` are on main.
-Work in a fresh worktree of origin/main. Nothing heavy on the laptop. First push goes to `lab/f378-watch-rest-screen`, the landing to `land/f378-watch-rest-screen`.
+The build starts on top of the finished watch part of `watch-first-sets` (e6334356a, which holds `watch-and-phone-agree`), so that no time is lost (decision of the Watch Apps chat, 23 Dec 2026). The LANDING waits: nothing goes to land/ before both changes are on main.
+Work in the worktree `wt-watch-rest-screen`. Nothing heavy on the laptop. First push goes to `lab/f378-watch-rest-screen`, the landing to `land/f378-watch-rest-screen`.
 
 ## 1. Watch app (apps/mobile, Wear OS)
 

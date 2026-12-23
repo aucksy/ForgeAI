@@ -155,7 +155,7 @@ right, a tap on the orange line ends the rest; steps from the watch itself, aske
 
 1. `watch-and-phone-agree` is on main. 2. `watch-first-sets` is on main. 3. This change on main. 4. The privacy words live (his yes for the panel deploy).
 5. The release he picks. Going back: the watch app before this change works with every phone app, so it can be put back alone.
-`watch-first-sets` touches `RestScreen` and the once-a-second rest loop. This change starts from main after it and keeps both parts.
+`watch-first-sets` touches `RestScreen` and the once-a-second rest loop. This change starts from its finished watch part and keeps both parts; it lands after it.
 
 ## 9. Not known
 

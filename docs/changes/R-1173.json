@@ -1,0 +1,101 @@
+{
+ "id": "R-1173",
+ "title": "The rest screen on the Android watch: a larger clock, heart rate left, the steps of the day right, no Skip button; a tap on the bottom line ends the rest",
+ "lane": "full",
+ "family": "The rest screen gives its best place to a button that he never uses, and the numbers that he wants in a rest are small or not there",
+ "findings": [
+  "openspec/changes/f378-watch-rest-screen",
+  "F378"
+ ],
+ "touches": [
+  "watch",
+  "privacy"
+ ],
+ "approved_by": "\"Option A is good, but the bench press, that is the name of the exercise, is a bit closer to the time. I like how it is done in option B, specifically the top part, the time, the exercise name. So let's do that. So take the top section, the time and the exercise from the B, and I like the lower section in A. Once this is built and tested, let's start The Apple Watch app.\" (owner, 23 Dec 2026, 19:15 IST)",
+ "status": "active",
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "dark": false,
+ "file_boundary": [
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/DaySteps.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/StepCount.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchScreens.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
+  "apps/mobile/android/wear/src/main/AndroidManifest.xml",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/DayStepsTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/StepsPrivateTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/RestTapTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLayoutTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLogRenderTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchScreensRenderTest.kt",
+  "scripts/ci/watch_dim_aod_off_uat.sh",
+  "scripts/ci/watch_feel.sh",
+  "docs/legal/privacy.body.html",
+  "docs/legal/privacy-hi.body.html",
+  "docs/legal/data-flows.json",
+  "docs/legal/PRIVACY-AUDIT-2026-11-10.md",
+  "apps/dashboard/public/privacy.html",
+  "deploy/panel/helpArticles.js",
+  "docs/ios/PARITY.yaml",
+  "docs/system-map/features.json",
+  "docs/uat/INVENTORY.md",
+  "openspec/changes/f378-watch-rest-screen/tasks.md",
+  "docs/changes/R-1173.json"
+ ],
+ "screens": [
+  "Watch: rest timer",
+  "Watch: the question about steps"
+ ],
+ "neighbour_screens": [
+  "Watch: How hard was it?",
+  "Watch: next set",
+  "Watch: Rest is over",
+  "Watch: Exercise done",
+  "Watch: Heart rate question"
+ ],
+ "case": "A member rests between two sets and looks at the watch. The best place has a Skip button that he never uses. The heart rate is small beside the clock, and the steps are not there. With the change he sees the time large, his heart rate and his steps, and a tap on the bottom line still ends the rest.",
+ "iphone": {
+  "machine_tag": "",
+  "tag": "none",
+  "why": "the Wear OS app only; there is no Apple Watch app yet, and it copies this look (F318)",
+  "parity": "docs/ios/PARITY.yaml watch-app (task 2.7)",
+  "real_iphone": []
+ },
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/f378-watch-rest-screen/proposal.md (his words and the mentor view)"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/f378-watch-rest-screen/design.md; real pictures of cloud run 51339177796 and his pick of 23 Dec 2026, 19:15 IST"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/f378-watch-rest-screen/review.md (two critic rounds and the promises check, 23 Dec 2026, all answered)"
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "feel_findings": []
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}
