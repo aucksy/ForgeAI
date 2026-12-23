@@ -225,6 +225,11 @@ async function lookEverywhere(page, asha, end, name) {
   await page.getByRole('main').getByRole('button', { name: 'Collect', exact: true }).click();
   const collect = sheet(page, 'Collect payment');
   await expect(line(collect)).toHaveText(LINE + end);
+  // What they owe is not sure, so the full amount is never taken by a blank box, and nothing says "clears all dues".
+  await expect(collect).toContainText('Type only the money that you take now.');
+  await expect(collect).not.toContainText('This clears all dues');
+  await collect.getByRole('button', { name: 'Save payment' }).click();
+  await expect(collect).toContainText('Type the amount that you take now.');
   await shot(page, `${name}-collect`, false);
   await collect.getByRole('button', { name: 'Cancel' }).click();
   await expect(collect).toBeHidden();
@@ -245,6 +250,9 @@ async function lookEverywhere(page, asha, end, name) {
   await page.getByRole('button', { name: 'WhatsApp all 1, one by one' }).click();
   const queue = page.getByRole('dialog').filter({ hasText: '1 of 1: Asha Verma' });
   await expect(mark(queue)).toHaveText(SHORT);
+  // No fee message for money that they may have paid: only the way to their page.
+  await expect(queue.getByRole('button', { name: 'Open their page' })).toHaveCount(1);
+  await expect(queue.getByRole('link')).toHaveCount(0);
   await shot(page, `${name}-fee-messages`, false);
   await queue.getByRole('button', { name: 'Done' }).click();
   await expect(queue).toBeHidden();

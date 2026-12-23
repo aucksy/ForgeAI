@@ -20,3 +20,16 @@ Also: the owner summary says that an unpaid booked renewal, after any gap, count
 ## Second look, 23 Dec 2026
 
 All 7 blockers answered. One new blocker: the plan needed F484, but the build branch does not hold it. Answered: tasks.md starts from notes/offline-money, and section 4a names what changes when F484 joins. With that: READY.
+
+## Fresh eyes on 49 pictures of run 51428461687, 24 Dec 2026 (R-1182, R-1183 and R-1186 together)
+
+| Find | What changed |
+|---|---|
+| "Collect payment" said "do not take it again" and still filled in the full amount | The box is empty then: "Type only the money that you take now."; no "This clears all dues" |
+| The fee message asked for money that was taken already | One by one: "Open their page" stands in place of "Send on WhatsApp" for that member |
+| "Send to their app" left "Paid by" on Cash | It turns to UPI, as with the QR |
+| A request that could not be closed: the words were hard | "The request is still open. If the newer plan is the answer, do not press "Approve": it sells one more plan." |
+| A day pass offered as the answer to a monthly request, with the bright button on "Yes" | The bright button is then "No, sell one more plan" |
+| "Dues 2" beside 3 rows; "Total due" and the column differ by the booked plan | By design (R-1186): a booked row says "Not due yet" |
+| A receipt dated ahead of the day | Test data |
+| The other 12 (a new receipt number for a refused receipt, "Ask the owner" shown to the owner, booked money on All branches, a "Starts later" filter, Hinglish on Today, and others) | Backlog row, not in this change |

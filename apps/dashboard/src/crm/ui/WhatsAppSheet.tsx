@@ -21,6 +21,8 @@ import type { MemberView } from '../types';
 import { Button, ChipToggle, ErrorBanner, Sheet, TextField, color, font, radius, space } from './kit';
 import { LanguagePicker, useMessageLang } from './MessageLanguage';
 import { HeldMoneyMark } from './offline';
+import { useOffline } from './offlineContext';
+import { navigate } from './router';
 
 const body = { margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary } as const;
 
@@ -114,6 +116,7 @@ export function WhatsAppSheet({
 
 export function WhatsAppQueue({ views, kind, onClose }: { views: MemberView[]; kind: MessageKind; onClose: () => void }) {
   const { snapshot, today } = useCrm();
+  const { heldMoney } = useOffline();
   const [lang, setLang] = useMessageLang();
   // The list as it was when the queue opened. Working through it changes it (a member who pays
   // drops off "fees due"), and a live list would skip people or point past its end.
@@ -178,7 +181,21 @@ export function WhatsAppQueue({ views, kind, onClose }: { views: MemberView[]; k
             multiline
           />
           <div style={{ marginTop: space.lg }}>
-            <SendLink href={whatsAppHref(text, v.member.phone)} onSent={markSent} />
+            {/* R-1183: their dues are not sure, so no fee message goes out from here: their page says why. */}
+            {asksForMoney(kind) && heldMoney.some((h) => h.memberId === v.member.id) ? (
+              <Button
+                full
+                data-testid="held-open-page"
+                onClick={() => {
+                  onClose();
+                  navigate(`/members/${v.member.id}`);
+                }}
+              >
+                Open their page
+              </Button>
+            ) : (
+              <SendLink href={whatsAppHref(text, v.member.phone)} onSent={markSent} />
+            )}
           </div>
         </>
       )}

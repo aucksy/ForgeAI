@@ -23,6 +23,7 @@ Read proposal.md, design.md and the spec first. Copy each word of the table "Wor
 ## Open from build
 
 - 2.3 is written, not run yet: the browser test needs CI (parses; e2e lint has 0 problems). Its pictures are still to be read.
+  Answer: it ran in the cloud on 24 Dec 2026 and is green (run 51428461687).
 - Added to D2, because the requirement says "every screen that starts a fee message": the short line also stands in "Money owed" (ui/OwnerNumbers.tsx, each row opens the fee message) and in the fee messages one by one (ui/WhatsAppSheet.tsx, the sheet covers the list). The source test lists 9 places, not 7.
 - Added to D4: after a removal or "Clear offline copy" the bar no longer says "All sent. Everything saved on this device is now online." That was not true for removed money.
 - Added to D5: a sale made offline from now on keeps the member's name with it, so the guard can name a person who is gone. A sale kept before this change says "A member".

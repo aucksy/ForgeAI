@@ -382,7 +382,7 @@ export const PLAN_REQUEST_ASK_WORDS = {
   /** The request was answered at another desk while this list was old. */
   answered: 'Someone already answered this request. The list is up to date now.', // member-words
   /** "Yes, close the request" and the server says that this plan is no answer to it (NOT_DONE). */
-  notClosed: 'This plan did not close the request. "Approve" sells one more plan. Or leave the request open.', // member-words
+  notClosed: 'The request is still open. If the newer plan is the answer, do not press "Approve": it sells one more plan.', // member-words
 } as const;
 
 /** "Asha already has a newer plan: Gold 3 months, until 22 Mar 2027. Did this answer the request?" PURE. */

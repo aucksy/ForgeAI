@@ -51,6 +51,7 @@ import {
   takenBackPays,
   type RenewPayState,
 } from '../logic/renewPay';
+import { diffDays } from '../logic/dates';
 import { startVisiblePoll } from '../logic/visiblePoll';
 import { sweepSoon } from '../pay/paidOnlineJob';
 import { claimReceipt, markRecorded, PayRefused, renewPays, type RenewPay } from '../pay/payApi';
@@ -287,6 +288,8 @@ export function PlanRequestsCard() {
           const saidPay = payOf(money);
           const pending = r.status === 'pending';
           const q = pending && question?.id === r.id ? question : null;
+          // A few days (a day pass) seldom answers a request for another plan: the bright button is then the sale.
+          const short = q !== null && q.how === 'approve' && q.days === null && q.plan.planName !== r.planName && diffDays(q.plan.startsOn, q.plan.endsOn) < 7;
           // R-1182 (D5): only the owner may give free days, so the front desk sees its own line on a pause.
           const staff = pending && r.kind === 'freeze' && !canFreeze ? staffPause(r, snapshot.memberships) : 'open';
           return (
@@ -345,10 +348,10 @@ export function PlanRequestsCard() {
                   {q.days === null ? renewAskWords(r.memberName, q.plan) : pauseAskWords(r.memberName, q.days)}
                 </div>
                 <Row gap={space.sm}>
-                  <Button disabled={busy !== null} onClick={() => closeDone(r, q)} wrap data-testid="plan-request-close">
+                  <Button variant={short ? 'ghost' : 'primary'} disabled={busy !== null} onClick={() => closeDone(r, q)} wrap data-testid="plan-request-close">
                     {busy === r.id ? W.working : ASK.yes}
                   </Button>
-                  <Button variant="ghost" disabled={busy !== null} onClick={() => answer(r, q.how, true)} wrap data-testid="plan-request-again">
+                  <Button variant={short ? 'primary' : 'ghost'} disabled={busy !== null} onClick={() => answer(r, q.how, true)} wrap data-testid="plan-request-again">
                     {q.how === 'decline' ? ASK.declineAnyway : q.days === null ? ASK.sellAgain : addDaysAgainButton(pauseDays(r.from!, r.to!))}
                   </Button>
                 </Row>

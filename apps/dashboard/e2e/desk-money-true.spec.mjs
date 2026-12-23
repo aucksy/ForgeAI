@@ -435,6 +435,7 @@ for (const size of [{ name: 'phone', box: PHONE, theme: 'light' }, { name: 'comp
     await collect.getByTestId('send-to-app').click();
     await expect(collect.getByTestId('send-to-app-sent')).toHaveText('Sent. They see it under My membership in the MettleUp app. Tap Save payment when the money shows.', { timeout: 15_000 });
     expect(asked.map((b) => b.memberId)).toEqual(['dev', meena]);
+    await expect(collect.getByLabel('Paid by').locator('option:checked')).toHaveText('UPI'); // not cash: they pay this by UPI
     await shot(page, `${size.name}-22-send-to-app-yes`, false);
     await leaveCollect(collect);
 

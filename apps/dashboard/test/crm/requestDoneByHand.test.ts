@@ -621,7 +621,7 @@ describe('the words (design, table "Words")', () => {
       pauseStaff: 'Only the owner can approve a pause.',
       pauseStaffGiven: 'The owner gave extra days for this. Only the owner can close it.',
       answered: 'Someone already answered this request. The list is up to date now.',
-      notClosed: 'This plan did not close the request. "Approve" sells one more plan. Or leave the request open.',
+      notClosed: 'The request is still open. If the newer plan is the answer, do not press "Approve": it sells one more plan.',
     });
   });
 });

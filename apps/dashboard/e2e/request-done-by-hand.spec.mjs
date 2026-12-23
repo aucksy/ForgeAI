@@ -53,7 +53,7 @@ const REQ = '1a2b3c4d-0000-4000-8000-000000000001';
 const REQ2 = '2b3c4d5e-0000-4000-8000-000000000002';
 const REQ3 = '3c4d5e6f-0000-4000-8000-000000000003';
 const RENEW_ASK = 'Asha Verma already has a newer plan: Monthly, until 16 Nov 2026. Did this answer the request?';
-const NOT_CLOSED = 'This plan did not close the request. "Approve" sells one more plan. Or leave the request open.';
+const NOT_CLOSED = 'The request is still open. If the newer plan is the answer, do not press "Approve": it sells one more plan.';
 
 async function shot(page, name) {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));

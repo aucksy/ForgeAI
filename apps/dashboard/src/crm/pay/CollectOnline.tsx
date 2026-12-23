@@ -50,7 +50,7 @@ export interface CollectOnlineProps {
   note: string;
   memberName?: string;
   phone?: string | null;
-  /** The QR is on screen: the sheet switches "Paid by" to UPI. */
+  /** The QR is on screen, or a UPI request went to their app: the sheet switches "Paid by" to UPI. */
   onUpiShown?: () => void;
   /** R-978 redesign: Paid by UPI in the step form shows the QR at once (no "Show UPI QR" tap). */
   autoUpi?: boolean;
@@ -172,6 +172,8 @@ export function CollectOnline(p: CollectOnlineProps) {
         }
       } else {
         setSentToApp(reach);
+        // They pay this request by UPI: "Paid by" says so, or the receipt would say cash.
+        p.onUpiShown?.();
       }
       if (made.request.status === 'paid' && !made.request.recorded) void record(made.request);
     } catch (e) {

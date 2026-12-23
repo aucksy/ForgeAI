@@ -23,6 +23,7 @@
     "apps/dashboard/src/crm/logic/whatsNew.ts",
     "apps/dashboard/src/crm/store.tsx",
     "apps/dashboard/src/crm/ui/FeeDueCard.tsx",
+    "apps/dashboard/src/crm/ui/WhatsAppSheet.tsx",
     "apps/dashboard/src/crm/ui/forms/CollectPaymentSheet.tsx",
     "apps/dashboard/src/crm/ui/forms/SellMembershipSheet.tsx",
     "apps/dashboard/src/crm/ui/offline.tsx",

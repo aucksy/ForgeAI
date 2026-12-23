@@ -120,7 +120,7 @@ Pure `soldSinceJoin(memberId, since, memberships, today)` in joinPay.ts: a plan 
 | its buttons | Approve: Yes, close the request / No, sell one more plan. Decline: Yes, close the request / No, decline it |
 | Pause question | {name}'s plan already got {n} extra days after this request. Was that this pause? (1 day: "1 extra day") |
 | its buttons | Approve: Yes, close the request / No, add {n} more days (1 day: "No, add 1 more day"). Decline: Yes, close the request / No, decline it |
-| "Yes, close the request" was refused (NOT_DONE, a renewal) | This plan did not close the request. "Approve" sells one more plan. Or leave the request open. |
+| "Yes, close the request" was refused (NOT_DONE, a renewal) | The request is still open. If the newer plan is the answer, do not press "Approve": it sells one more plan. |
 | Pause, staff | Only the owner can approve a pause. |
 | Pause, staff, days were given by hand | The owner gave extra days for this. Only the owner can close it. |
 | Offline sale that meets another plan (D10) | {name} got two plans for the same days: one from this device without internet, and {plan}, until {day}. Open their page and cancel one if it is a mistake. |
