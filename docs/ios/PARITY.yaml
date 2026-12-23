@@ -22,7 +22,7 @@ features:
     blocking: false
     covers:
       functions: [forge-rest.show, forge-rest.clear, forge-rest.getState, forge-rest.setQuiet, forge-rest.setRestAllDone,
-                  forge-rest.setDoneTarget, forge-rest.takePendingDone, forge-rest.doneSettled, forge-rest.postDoneNote,
+                  forge-rest.setDoneTarget, forge-rest.takePendingDone, forge-rest.peekPendingDone, forge-rest.doneSettled, forge-rest.postDoneNote,
                   forge-rest.takeQueuedTicks, forge-rest.dismissRestOver, forge-rest.setAccent, forge-rest.setRestSound,
                   forge-rest.restBell, forge-rest.setRingThroughDnd, forge-rest.onRestChange, forge-rest.onOpenWorkout,
                   forge-rest.takeOpenRequest]
