@@ -37,7 +37,9 @@ function alert(kind: GymAlertKind, at: number, line: string, extra: Partial<Inbo
   return { id: `a-${at}`, kind, line, route: '/', urgent: true, at, needs: 'action', read: false, ...extra } as InboxAlert;
 }
 const joinLine = (first: string) => `${first} asked to join your gym online (Monthly, from 20 Oct). Make them a member on Today.`;
-const askLine = (first: string) => `${first} says they are a member, but their number is not on your list. Open "Today" to see the request.`;
+const askLine = (first: string) => `${first} asked your gym to add them as a member. Their phone number is not on your list. You can add them or close the request.`;
+// F479: the text before 0175, on alerts already sent.
+const askLineBefore = (first: string) => `${first} says they are a member, but their number is not on your list. Open "Today" to see the request.`;
 
 function person(id: string, name: string, createdAt: number, o: Record<string, unknown> = {}): Enquiry {
   return { id, gymId: 'g', name, phone: '+919000000000', interest: '', followUpOn: TODAY, status: 'open', memberId: null, source: null, createdAt, updatedAt: createdAt, ...o } as unknown as Enquiry;
@@ -142,6 +144,12 @@ describe('findRequest: the person behind the alert', () => {
     // Someone else's name between the two sends is never them.
     const sita = alert('desk_ask', T + 2 * HOUR, askLine('Sita'));
     expect(findRequest(sita.id, facts([sita], list))).toEqual({ state: 'list', anchor: 'needs-desk-asks' });
+  });
+
+  it('F479: an alert with the text before the new words still opens its own person', () => {
+    const mohan = alert('desk_ask', T, askLineBefore('Mohan'));
+    const list = [asker('q-rahul', 'Rahul Jain', T), asker('q-mohan', 'Mohan Das', T)];
+    expect(findRequest(mohan.id, facts([mohan], list))).toEqual({ state: 'open', rowId: 'q-mohan', join: false, desk: true });
   });
 
   it('a desk request from someone who also sent "Become a member" opens the join request', () => {
