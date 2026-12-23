@@ -66,6 +66,16 @@ export function upiPayLink(o: { upiId: string; payee: string; amountP: Paise; no
 }
 
 /**
+ * F484: the note of a payment made from a receipt's own page: "Balance of 2026-27-0042". That receipt is already paid, so
+ * the note says "Balance of" (payWords.ts upiReceiptNote names the NEXT receipt). UPI apps refuse "/". Empty with no
+ * number. PURE.
+ */
+export function upiBalanceNote(receiptNo: string | null | undefined): string {
+  const no = (receiptNo ?? '').trim().replace(/\//g, '-');
+  return no ? `Balance of ${no}` : '';
+}
+
+/**
  * The two lines added to a message: who to pay and how much, then the link. Null when the gym has
  * no usable UPI ID or there is nothing to pay. PURE.
  */
