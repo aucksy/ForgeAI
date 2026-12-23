@@ -8,11 +8,12 @@ import { messageGym, receiptMessage } from '../../logic/whatsapp';
 import { whatsAppHref } from '../../shop/invite';
 import { useMemo } from 'react';
 
+import { GymLogo } from '../../brand/GymLogo';
 import { useCrm } from '../../store';
 import { buildReceiptDoc, type ReceiptDoc } from '../../logic/receiptDoc';
 import { Button, Card, EmptyState, PageHeader, color, font, space } from '../kit';
 import { useOffline } from '../offlineContext';
-import { ReceiptPaper } from '../ReceiptPaper';
+import { PAPER, ReceiptPaper } from '../ReceiptPaper';
 import { navigate } from '../router';
 import { receiptBackTo } from '../../logic/receiptDoc';
 import { WENT_TO_WORDS } from '../../logic/oneForm';
@@ -125,7 +126,7 @@ export function ReceiptScreen({ paymentId }: { paymentId: string }) {
         )}
       </div>
 
-      <ReceiptPaper doc={doc} />
+      <ReceiptPaper doc={doc} logo={<GymLogo gymName={doc.gymName} size={48} testId="receipt-logo" borderColor={PAPER.rule} load={false} />} />
 
       <div className="no-print" style={{ display: 'grid', gap: space.md, marginTop: space.lg }}>
         {hasStaff && (

@@ -193,7 +193,7 @@ describe('Must NOT see: the UPI ID on anything the member gets', () => {
     // F470: what prints is one file. It must hold the paper, or this case would pass on nothing.
     const printed = SRC('ui/ReceiptPaper.tsx');
     expect(printed).toContain('print-sheet');
-    expect(receipt).toContain('<ReceiptPaper doc={doc} />');
+    expect(receipt).toContain('<ReceiptPaper doc={doc} logo={');
     expect(receipt).not.toContain('print-sheet');
     expect(printed).not.toContain('upiTo');
     expect(printed).not.toContain('discountReason');

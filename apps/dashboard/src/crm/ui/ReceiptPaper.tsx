@@ -7,7 +7,8 @@
  * It is paper on screen too, so its inks are fixed and not the theme's. Meaning is in words and lines, never only in a
  * colour: a black and white print says the same. The classes are `.rcpt*` in index.css.
  */
-import { GymLogo } from '../brand/GymLogo';
+import type { ReactNode } from 'react';
+
 import { formatINR } from '../logic/money';
 import { gymLine, planMoney, receiptFacts, type ReceiptDoc, type ReceiptFact } from '../logic/receiptDoc';
 
@@ -25,7 +26,8 @@ export const PAPER = {
   dash: '#9AA0AC',
 } as const;
 
-export function ReceiptPaper({ doc }: { doc: ReceiptDoc }) {
+/** `logo`: the gym's logo as the screen around the paper has it (the panel: GymLogo; the member's page: LogoTile), or nothing. */
+export function ReceiptPaper({ doc, logo }: { doc: ReceiptDoc; logo: ReactNode }) {
   return (
     <div className="print-sheet print-exact rcpt" data-testid="receipt-paper">
       <div className="rcpt-in">
@@ -36,7 +38,7 @@ export function ReceiptPaper({ doc }: { doc: ReceiptDoc }) {
           </div>
         )}
         <header className="rcpt-gym">
-          <GymLogo gymName={doc.gymName} size={48} testId="receipt-logo" borderColor={PAPER.rule} load={false} />
+          {logo}
           <div>
             <h2>{doc.gymName}</h2>
             <p>
