@@ -23,7 +23,8 @@
     "apps/dashboard/e2e/selfjoin-uat.spec.mjs",
     "openspec/changes/message-says-why/proposal.md",
     "openspec/changes/message-says-why/tasks.md",
-    "openspec/changes/message-says-why/specs/sign-in-code/spec.md"
+    "openspec/changes/message-says-why/specs/sign-in-code/spec.md",
+    "deploy/panel/phoneCode.test.mjs"
   ],
   "screens": [
     "Verify with WhatsApp (admin panel)"
