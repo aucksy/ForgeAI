@@ -373,7 +373,8 @@ describe('F476 the lock of the two test buttons', () => {
       expect(removeErrorWords(new Error('NEEDS_SURE'), 'Ravi')).toMatch(/^Ravi aapke test numbers .*"Archive member" use karein\. Remove karne ke liye REMOVE type karein\.$/);
       expect(W.typeRemove).toBe('REMOVE type karein');
       expect(W.resultTitle('Ravi')).toBe('Aapne Ravi ko remove kar diya');
-      expect(W.resultDone).toBe('Theek hai');
+      // Not "Theek hai" of design D4: the panel has one Hinglish word for "Done" on every button (tasks.md, Question 5).
+      expect(W.resultDone).toBe('Ho gaya');
     } finally {
       setLang('en');
     }
