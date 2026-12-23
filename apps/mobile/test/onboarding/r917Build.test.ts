@@ -19,7 +19,7 @@ describe('R-917 A: a gym code waiting opens the join screen first', () => {
   const welcome = read('onboarding/components/WelcomeScreen.tsx');
   it('the welcome draws the join screen when a code waits, before the main screen and never phone sign-in first', () => {
     // R-1059 (B2): the Quiet join screen (JoinQuiet) replaced the R-917 GymFirstJoin on the welcome, both phones.
-    const join = welcome.indexOf("joinView === 'quiet' && quietCode ? (");
+    const join = welcome.indexOf(") : !started && shownJoinView === 'quiet' && quietCode ? (");
     const main = welcome.indexOf('testID="welcome-main"');
     expect(join).toBeGreaterThan(0);
     expect(main).toBeGreaterThan(join);
@@ -48,7 +48,8 @@ describe('R-917 A: a gym code waiting opens the join screen first', () => {
   it('the verify step is drawn from the store, so a gym-colour redraw keeps it', () => {
     expect(welcome).toContain('const joined = useGymFirst((s) => s.joined);');
     // R-1023: the held Quiet list join shows the Quiet list's own waiting face instead.
-    expect(welcome).toContain("!started && joined && joinView !== 'quiet' ? (");
+    expect(welcome).toContain("const joinVerifyShown = !started && !otherView && joined != null && shownJoinView !== 'quiet';");
+    expect(welcome).toContain(') : joinVerifyShown && joined ? (');
     expect(welcome).toContain('void resumeJoined();');
   });
 });

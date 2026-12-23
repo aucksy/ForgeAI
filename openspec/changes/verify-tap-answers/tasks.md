@@ -8,7 +8,7 @@ Read design.md first. `gymFirstApi.ts` gets only the reader of 1.3 and the test 
 - [ ] 1.2 `src/onboarding/waCheckTrack.ts` (new), `src/onboarding/components/WaCheckWaiting.tsx`: design D2. Proof: test `verifyTapPages.test.ts` (one record for each id) and `waCheckPhase.test.ts`.
 - [x] 1.3 `src/onboarding/components/VerifyTapButton.tsx` (new), `joinAsksWhatsApp` in `gymFirstApi.ts`: design D1.
 - [x] 1.4 `src/onboarding/components/JoinQuiet.tsx`: the shared button, prop `here`, busy first, the places of the errors (D1, D4).
-- [ ] 1.5 `src/onboarding/components/WelcomeScreen.tsx`: shown step, `here`, the scroll effect (D2, D3). Proof: test `verifyTapPages.test.ts` case (e) and the pictures of `qa/uat-verify-tap-answers.yaml`.
+- [x] 1.5 `src/onboarding/components/WelcomeScreen.tsx`: shown step, `here`, the scroll effect (D2, D3). Proof: test `verifyTapPages.test.ts` case (e) and the pictures of `qa/uat-verify-tap-answers.yaml`.
 - [ ] 1.6 `src/shop/InviteScreen.tsx` (`progress` and `shownProgress`), `src/shop/VerifyMembership.tsx`: D2, D1. Proof: test `verifyTapPages.test.ts` case (a) and `onboardingNight.test.ts` 200.
 - [ ] 1.7 `src/app/find-gym.tsx`, `src/onboarding/components/WelcomePhone.tsx`, `src/components/settings/PhoneBackup.tsx`: the form shows while `form || here`, the card while `waiting && !here`, the button is busy while `busy || here` (D1, D2, D4). Proof: test `verifyTapPages.test.ts` case (a) and its case for the number box.
 - [ ] 1.8 Tests that read the old source text and must follow in the same commit: `test/onboarding/r917FreshEyes.test.ts` 96-102, `onboardingNight.test.ts` 200, `oneTermsBox.test.ts` 62, `waCheckPhase.test.ts` 92 and 151. Never weaken a check: the same promise on the new text. Run one at a time: verifyTapAnswers, waCheckPhase, joinQuiet, keptProof, r1059JoinVerified, and these four.
@@ -47,6 +47,7 @@ Pages, one line each (what is done, what is left):
 - JoinQuiet (1.4, repair c): done. Its two hosts pass `here`; they still draw the card from the store's step. `tapped` is a
   state, not a ref (it is read while drawing). `opensWhatsApp={opens || here}`: a page drawn afresh in the wait says it too.
 - VerifyMembership (1.6, its part): done. `noWhatsApp` stays as it was: /verify-gym never says that no WhatsApp is needed.
+- WelcomeScreen (1.5): done, with the two checks of 1.8 that read its text (`r917FreshEyes`, and `r917Build`).
 
 Built first: 1.1, 1.3, and 1.2 but for its last step.
 Next: 1.4, 1.5, 1.6, 1.7, then 1.8, the repairs a to d (below), JUDGE=1 (five places, "State, group 2"), 2.7.
