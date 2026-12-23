@@ -152,14 +152,15 @@ appId: com.mettleup.app
     timeout: 15000
 # Scrolled DOWN first, as a member does (phone run 43564289562, his large-text profile): the Undo bar used to take
 # the tip's place inside the page and land above the screen, so Undo was missed. It now floats at the bottom of the
-# screen, above the tab bar, whatever the scroll. Add centred (sub-find), then the page pushed up a fifth of the
-# screen more (a slow swipe, no fling), so the tip's top is off or near the top edge.
+# screen, above the tab bar, whatever the scroll. Add centred (sub-find), then the page pushed up a tenth of the
+# screen more (a slow swipe, no fling), so the tip's top is off or near the top edge. It was a fifth: Add then ended
+# at y 82 of 2400, under the clock line, and the tap missed it twice (owner run 49954327954, 17 Dec; TF-223).
 - runFlow:
     file: sub-find.yaml
     env:
       FIND: '^Add$'
 - swipe:
-    start: 50%, 70%
+    start: 50%, 60%
     end: 50%, 50%
     duration: 1000
 - waitForAnimationToEnd:

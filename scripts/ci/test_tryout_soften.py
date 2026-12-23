@@ -81,7 +81,7 @@ class Wrap(unittest.TestCase):
         self.assertEqual(len(ws), 3)
         for w in ws:
             self.assertIs(w["optional"], True)
-            self.assertEqual(w["when"], {True: "${output.tw <= 3}"})  # YAML reads `true:` as True
+            self.assertEqual(w["when"], {True: "${(output.tw || 0) <= 3}"})  # YAML reads `true:` as True
         for n, w in enumerate(ws, 1):
             self.assertEqual(w["commands"][-1], {"evalScript": "${output.s_%d = 1}" % n})
         self.assertEqual(ws[1]["commands"][0], {"tapOn": "Start"})  # S unchanged and strict
@@ -94,7 +94,7 @@ class Wrap(unittest.TestCase):
             "- evalScript: ${output.s_1 = 0}",
             "- runFlow:",
             "    when:",
-            "      true: ${output.tw <= 3}",
+            "      true: ${(output.tw || 0) <= 3}",
             '    label: "T1 tapOn: \\"Start\\""',
             "    optional: true",
             "    commands:",
@@ -122,11 +122,20 @@ class Wrap(unittest.TestCase):
             if m:
                 expr = _re.sub(r"output\.(\w+)", r"out.get('\1', 0)", m.group(2)).replace("||", "or")
                 out[m.group(1)] = eval(expr)
-            if "true: ${output.tw <= 3}" in ln:
+            if "true: ${(output.tw || 0) <= 3}" in ln:
                 checked += 1
                 self.assertLessEqual(out.get("tw", 0), 3, f"level {checked} would be skipped")
         self.assertEqual(checked, 5)
         self.assertEqual(out.get("tw"), 0)
+
+    def test_the_first_step_runs_with_no_reset_before_it(self):
+        # TF-209 (run 50838910829): with no section mark nothing sets output.tw before step 1, and undefined <= 3 is
+        # false in the phone's script, so launchApp was skipped. Every condition must count an unset value as 0.
+        import tryout_soften as S
+        out, _, _ = S.soften_text("appId: x\n---\n- launchApp\n- tapOn: \"A\"\n")
+        self.assertNotIn(S.RESET, out)
+        conds = [ln.strip() for ln in out.split("\n") if ln.strip().startswith("true:")]
+        self.assertEqual(conds, ["true: ${(output.tw || 0) <= 3}"] * 2)
 
     def test_an_optional_tap_stays_unwrapped(self):
         text, steps, _ = soften(flow("- tapOn:\n    text: Skip\n    optional: true", "- launchApp"))

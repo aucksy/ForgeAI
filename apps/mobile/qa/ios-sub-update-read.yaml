@@ -1,0 +1,42 @@
+# Sub-flow (called with runFlow; not a part of its own), iPhone, R-1099 (faster-release-check D14): from the tabs, open
+# the workout ios-share-r858-a.yaml saved (Dips, 16, 15 and 8 reps) from Profile and read its three sets. Called by
+# ios-update-a-save.yaml in the previous release and by ios-update-b-read.yaml after the update, so both read the same
+# words. DAY = the day it was saved ("Wednesday, 23 Dec 2026"), given by the workflow, so a run over midnight still reads
+# the right card. The demo history ends the day before, so only this workout carries DAY.
+appId: com.mettleup.app
+---
+- tapOn:
+    text: "^Profile$"
+    index: 0
+    waitToSettleTimeoutMs: 300
+# in-view: Profile's header button, at the top of the page just opened.
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 30000
+# The backup card can sit on top (ios-full-workout.yaml, R-943): look down for up to 60 s, then sub-find checks it.
+- scrollUntilVisible:
+    element: '.*${DAY}.*Dips.*'
+    timeout: 60000
+    optional: true
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: '.*${DAY}.*Dips.*'
+- tapOn:
+    text: '.*${DAY}.*Dips.*'
+    index: 0
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Set 1: 16 reps.*'
+- assertVisible: 'Set 1: 16 reps.*'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Set 2: 15 reps.*'
+- assertVisible: 'Set 2: 15 reps.*'
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: 'Set 3: 8 reps.*'
+- assertVisible: 'Set 3: 8 reps.*'

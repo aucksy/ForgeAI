@@ -4,25 +4,38 @@ an in-place update and keep their data (release-apk.yml job `update-proof`; docs
 
 Subcommands:
   fetch  --dest PATH            download the previous published release's APK (the same release the
-                                release checks compare against); writes found/tag to $GITHUB_OUTPUT
+                                release checks compare against); writes found/tag to $GITHUB_OUTPUT.
+                                On a tag, no earlier release is a failure: the proof never passes unrun
   static --old OLD --new NEW    read both APKs' signing blocks: Android 7-8 (v2) must see the SAME
                                 key in both; reports what Android 9+ (v3) see
-  device --old OLD --new NEW --out DIR
-                                on a running emulator (adb on PATH): install OLD, launch it, write a
-                                marker into its data, `adb install -r` NEW, then require: install
-                                succeeded, same firstInstallTime, the new versionName, the marker
-                                survived, and the package's signature moved to the new key with the
-                                old key in its past signatures (dumpsys).
+  device --old OLD --new NEW --out DIR [--old-flows DIR]
+                                on a running emulator (adb and maestro on PATH): install OLD, launch
+                                it, save a real workout on its screens, write a marker into its data,
+                                `adb install -r` NEW, then require: install succeeded, same
+                                firstInstallTime, the new versionName, the marker survived, the
+                                package's signature moved to the new key with the old key in its past
+                                signatures (dumpsys), the app RUNNING, and the same workout on the new
+                                version's screens (R-1099, faster-release-check D12).
+
+R-1099 (23 Dec 2026): up to 0.86.0 "the app is not running" was only a warning, and neither version ever ran here:
+the published APK holds ARM libraries only, and React Native's loader (SoLoader) looks inside the APK for the
+emulator's own kind (x86_64), so both versions stopped at start-up ("couldn't find DSO to load: libreactnative.so").
+A real phone is ARM and never meets this. unpack_libs() puts the APK's own ARM libraries into the app's library
+folder on the emulator (where Android itself puts them for an app that asks for it); the APK is not changed.
 
 Exit 0 = proven, 1 = not. No secrets are used or needed: everything here is public.
 """
 import argparse
 import os
+import posixpath
 import re
+import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 import time
+import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import release_checks as rc  # noqa: E402
@@ -31,6 +44,12 @@ import release_checks as rc  # noqa: E402
 PKG = "com.mettleup.app"
 APK_SIG_BLOCK_MAGIC = b"APK Sig Block 42"
 V2_ID, V3_ID, V31_ID = 0x7109871A, 0xF05368C0, 0x1B93AD61
+
+# The phone's name for an APK library folder (installed library folder: .../lib/<this>).
+ISA = {"arm64-v8a": "arm64", "armeabi-v7a": "arm", "x86_64": "x86_64", "x86": "x86"}
+QA_DIR = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "apps", "mobile", "qa"))
+SAVE_FLOW, READ_FLOW = "update-proof-save.yaml", "update-proof-read.yaml"
+FLOW_LIMIT_S = 900  # one Maestro flow; ARM code is translated here, so the app is slower than on a phone
 
 results = []
 
@@ -149,12 +168,103 @@ def parse_dumpsys(text):
     }
 
 
+# ---------------------------------------------------------------- the app runs, the workout is there (pure)
+
+def libs_to_unpack(phone_abis, apk_abis):
+    """The APK library folder the emulator must have unpacked, or None when its own kind is in the APK. PURE."""
+    if not apk_abis or not phone_abis or phone_abis[0] in apk_abis:
+        return None
+    return next((a for a in phone_abis if a in apk_abis), None)
+
+
+def crash_line(crash_log, pkg):
+    """The first line that says why `pkg` crashed (`logcat -b crash`), or None. PURE."""
+    lines = [re.sub(r"^.*? E AndroidRuntime: ?", "", ln).rstrip() for ln in (crash_log or "").splitlines()]
+    for i, ln in enumerate(lines):
+        if ln.startswith(f"Process: {pkg},"):
+            return next((x.strip() for x in lines[i + 1:] if x.strip()), "it crashed")
+    if re.search(rf">>> {re.escape(pkg)} <<<", crash_log or ""):
+        return "a native crash (tombstone)"
+    return None
+
+
+def judge_old(running, crash, saved):
+    """[(check, level, text)] for the previous release: without a saved workout nothing can be proved. PURE."""
+    out = []
+    if running and not crash:
+        out.append(("launch-old", "PASS", "previous release is running after launch"))
+    else:
+        out.append(("launch-old", "FAIL", "the previous release does not run on this test phone, so its update cannot be proved"
+                                          f"{': ' + crash if crash else ''}. This says nothing about the new version"))
+    if saved:
+        out.append(("workout-old", "PASS", "a workout was saved in the previous release (Barbell Bench Press 62.5 kg x 8)"))
+    else:
+        out.append(("workout-old", "FAIL", "the test could not save a workout in the previous release, so its update cannot "
+                                           "be proved (see save-*.log and the pictures). This says nothing about the new version"))
+    return out
+
+
+def judge_new(running, crash, shown):
+    """[(check, level, text)] for the updated app: it must run, and show the saved workout (shown None = none was
+    saved, which judge_old has already failed). PURE."""
+    out = []
+    if running and not crash:
+        out.append(("launch-new", "PASS", "updated app is running after launch"))
+    else:
+        out.append(("launch-new", "FAIL", "the app is NOT RUNNING after the update"
+                                          f"{': ' + crash if crash else ' (see logcat.txt)'}"))
+    if shown is None:
+        return out
+    if shown:
+        out.append(("workout", "PASS", "the workout saved in the previous release is on the updated app's screens"))
+    else:
+        out.append(("workout", "FAIL", "the workout saved in the previous release is NOT SHOWN after the update "
+                                       "(see read-*.log and the pictures)"))
+    return out
+
+
+def old_flow_dir(old_qa, new_qa, dest):
+    """The folder the save flow runs from: the previous release's own copy of the phone-test flows (its screens, its
+    words), plus our two flows when that release has none yet. This checkout's folder when there is no old copy."""
+    if not old_qa or not os.path.isdir(old_qa):
+        return new_qa
+    shutil.copytree(old_qa, dest, dirs_exist_ok=True)
+    for name in (SAVE_FLOW, READ_FLOW):
+        if not os.path.exists(os.path.join(dest, name)):
+            shutil.copy(os.path.join(new_qa, name), os.path.join(dest, name))
+    return dest
+
+
 # ---------------------------------------------------------------- subcommands
+
+def find_previous(tag, on_tag, tries=4):
+    """The release before `tag`. A failed read, or on a tag an empty answer, is tried again; the last error is raised."""
+    for left in range(tries - 1, -1, -1):
+        try:
+            prev = rc.previous_release(tag)
+            if prev or not on_tag or not left:
+                return prev
+            print("GitHub's releases list names no earlier release; trying again", flush=True)
+        except Exception as e:  # noqa: BLE001 - whatever went wrong, the list was not read
+            if not left:
+                raise
+            print(f"the releases list could not be read ({e}); trying again", flush=True)
+        time.sleep(15)
+
 
 def cmd_fetch(a):
     tag = os.environ.get("GITHUB_REF_NAME", "")
-    prev = rc.previous_release(tag)
+    on_tag = os.environ.get("GITHUB_REF", "").startswith("refs/tags/")
+    try:
+        prev = find_previous(tag, on_tag)
+    except Exception as e:  # noqa: BLE001 - no list = no proof, never "nothing to prove"
+        print(f"::error::The published releases could not be read, so the update cannot be proved: {e}")
+        return 1
     found, ptag = "false", ""
+    if not prev and on_tag:
+        print("::error::No earlier published release was found, so the update cannot be proved. MettleUp has earlier "
+              "releases: GitHub's list was empty or incomplete. Start this run again.")
+        return 1
     if not prev:
         print("::notice::No earlier published release: nothing to update from, so there is nothing to prove.")
     else:
@@ -226,11 +336,86 @@ def dumpsys():
     return adb("shell", "dumpsys", "package", PKG)[1]
 
 
+def unpack_libs(apk):
+    """Emulator only (see the top of this file): the installed app's library folder gets the APK's own ARM libraries.
+    True when nothing is needed or every library is in place."""
+    phone = [a for a in adb("shell", "getprop", "ro.product.cpu.abilist")[1].strip().split(",") if a]
+    with zipfile.ZipFile(apk) as z:
+        names = [n for n in z.namelist() if re.fullmatch(r"lib/[^/]+/[^/]+\.so", n)]
+        abi = libs_to_unpack(phone, {n.split("/")[1] for n in names})
+        if not abi:
+            return True
+        base = next((ln[len("package:"):].strip() for ln in adb("shell", "pm", "path", PKG)[1].splitlines()
+                     if ln.startswith("package:") and ln.strip().endswith("/base.apk")), None)
+        if not base:
+            report("libraries", "WARN", "the installed APK's place could not be read")
+            return False
+        dest = posixpath.join(posixpath.dirname(base), "lib", ISA[abi])
+        with tempfile.TemporaryDirectory() as tmp:
+            files = []
+            for n in names:
+                if n.split("/")[1] == abi:
+                    files.append(os.path.join(tmp, n.split("/")[2]))
+                    with z.open(n) as src, open(files[-1], "wb") as out:
+                        shutil.copyfileobj(src, out)
+            adb("shell", "mkdir", "-p", dest)
+            code, said = adb("push", *files, dest + "/")
+    adb("shell", f"chown -R system:system {dest} && chmod 755 {dest} {dest}/* && restorecon -RF {dest}")
+    there = [x for x in adb("shell", "ls", dest)[1].split() if x.endswith(".so")]
+    ok = code == 0 and len(there) >= len(files)
+    report("libraries", "INFO" if ok else "WARN", f"{len(there)} of {len(files)} {abi} libraries of the APK unpacked for this emulator"
+                                                  + ("" if ok else f": {said.strip()[-300:]}"))
+    return ok
+
+
+def offline():
+    """No internet for the whole proof: the published app opens without an account only then, and a test phone sends
+    nothing to the live server."""
+    adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
+    adb("shell", "svc", "wifi", "disable")
+    adb("shell", "svc", "data", "disable")
+
+
+def crashed():
+    return crash_line(adb("logcat", "-b", "crash", "-d", timeout=120)[1], PKG)
+
+
+def alive():
+    code, pid = adb("shell", "pidof", PKG)
+    return code == 0 and pid.strip() != ""
+
+
+def flow(name, folder, out_dir, label, before_retry=None):
+    """Runs one Maestro flow, a second time when it fails (a slow cloud phone; a workout that is gone fails both)."""
+    for n in (1, 2):
+        shots = os.path.abspath(os.path.join(out_dir, f"{label}-{n}"))
+        os.makedirs(shots, exist_ok=True)
+        try:
+            p = subprocess.run(["maestro", "test", "--test-output-dir", shots, os.path.join(os.path.abspath(folder), name)],
+                               cwd=shots, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=FLOW_LIMIT_S)
+            code, said = p.returncode, (p.stdout or "") + (p.stderr or "")
+        except subprocess.TimeoutExpired as e:
+            code, said = 124, f"{e.stdout or ''}\nstopped after {FLOW_LIMIT_S} s"
+        except FileNotFoundError:
+            code, said = 127, "maestro is not installed on this machine"
+        with open(os.path.join(out_dir, f"{label}-{n}.log"), "w", encoding="utf-8") as f:
+            f.write(said)
+        print(f"--- {name}, try {n}: {'passed' if code == 0 else 'failed'}\n" + "\n".join(said.splitlines()[-25:]), flush=True)
+        adb("shell", "screencap", "-p", f"/sdcard/{label}-{n}.png")
+        adb("pull", f"/sdcard/{label}-{n}.png", os.path.join(out_dir, f"{label}-{n}-end.png"))
+        if code == 0:
+            if n == 2:
+                report(label, "WARN", f"{name} passed only on its second try")
+            return True
+        if n == 1 and before_retry:
+            before_retry()
+    return False
+
+
 def launch(out_dir, label):
     adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
     time.sleep(25)
-    code, pid = adb("shell", "pidof", PKG)
-    running = code == 0 and pid.strip() != ""
+    running = alive()
     adb("shell", "screencap", "-p", f"/sdcard/{label}.png")
     adb("pull", f"/sdcard/{label}.png", os.path.join(out_dir, f"{label}.png"))
     return running
@@ -252,6 +437,11 @@ def cmd_device(a):
     old_hash = java_hash_hex(old_cert) if old_cert else None
     new_hash = java_hash_hex(new_cert) if new_cert else None
 
+    have_root = adb("root")[0] == 0
+    if have_root:
+        adb("wait-for-device", timeout=120)
+        time.sleep(3)
+    offline()
     adb("uninstall", PKG)
     code, out = adb("install", a.old)
     if "Success" not in out:
@@ -261,17 +451,23 @@ def cmd_device(a):
     before = parse_dumpsys(dumpsys())
     report("install-old", "PASS", f"previous release installed: versionName {before['versionName']} "
                                   f"versionCode {before['versionCode']}, firstInstallTime {before['firstInstallTime']}")
-    ran = launch(a.out, "1-previous-release")
-    report("launch-old", "PASS" if ran else "WARN", "previous release " + ("is running after launch" if ran else
-                                                                          "was not running 25 s after launch"))
+    unpack_libs(a.old)
+    # "Alarms & reminders" is off on a fresh install and the first rest asks for it: this member said yes.
+    adb("shell", "appops", "set", PKG, "SCHEDULE_EXACT_ALARM", "allow")
+    adb("logcat", "-b", "crash", "-c")
+    ran, why = launch(a.out, "1-previous-release"), crashed()
+    saved = False
+    if ran and not why:
+        flows = old_flow_dir(a.old_flows, QA_DIR, os.path.join(tempfile.mkdtemp(), "qa"))
+        saved = flow(SAVE_FLOW, flows, a.out, "save", before_retry=lambda: adb("shell", "pm", "clear", PKG))
+    for r in judge_old(ran, why, saved):
+        report(*r)
 
     # A marker in the app's private data (google_apis images allow adb root; release builds forbid run-as).
     token = f"forgeai-update-proof-{int(time.time())}"
     marker = f"/data/data/{PKG}/files/update-proof-marker"
     have_marker = False
-    if adb("root")[0] == 0:
-        adb("wait-for-device", timeout=120)
-        time.sleep(3)
+    if have_root:
         adb("shell", f"mkdir -p /data/data/{PKG}/files && echo {token} > {marker}")
         have_marker = adb("shell", "cat", marker)[1].strip() == token
     if have_marker:
@@ -332,9 +528,17 @@ def cmd_device(a):
     else:
         report("new-key", "INFO", f"no key change for API {sdk} in this build (debug-signed): signatures {after['signatures']}")
 
-    ran = launch(a.out, "2-new-release")
-    report("launch-new", "PASS" if ran else "WARN", "updated app " + ("is running after launch" if ran else
-                                                                     "was not running 25 s after launch (see logcat)"))
+    if a.wipe:  # update-proof-try.yml only: the saved workout is gone, so the proof below must go red
+        adb("shell", "pm", "clear", PKG)
+    unpack_libs(a.new)
+    adb("logcat", "-b", "crash", "-c")
+    ran, why = launch(a.out, "2-new-release"), crashed()
+    shown = False if saved else None  # nothing saved: already red above, and there is nothing to look for
+    if saved and ran and not why:
+        shown = flow(READ_FLOW, QA_DIR, a.out, "read")
+        ran, why = alive(), crashed()
+    for r in judge_new(ran, why, shown):
+        report(*r)
     return finish(a.out)
 
 
@@ -342,6 +546,8 @@ def finish(out_dir):
     code, log = adb("logcat", "-d", timeout=120)
     with open(os.path.join(out_dir, "logcat.txt"), "w", encoding="utf-8") as f:
         f.write(log)
+    with open(os.path.join(out_dir, "verdict.txt"), "w", encoding="utf-8") as f:
+        f.write("".join(f"{c} {lvl}: {text}\n" for c, lvl, text in results))
     rc.results[:] = results
     rc.write_summary("Update proof: previous release -> this build on an emulator")
     failed = [r for r in results if r[1] == "FAIL"]
@@ -363,6 +569,8 @@ def main():
     d.add_argument("--old", required=True)
     d.add_argument("--new", required=True)
     d.add_argument("--out", required=True)
+    d.add_argument("--old-flows", default="", help="the previous release's own apps/mobile/qa folder")
+    d.add_argument("--wipe", action="store_true", help="try-out only: empty the app after the update (must go red)")
     a = ap.parse_args()
     return {"fetch": cmd_fetch, "static": cmd_static, "device": cmd_device}[a.cmd](a)
 

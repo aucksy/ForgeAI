@@ -1,0 +1,19 @@
+{
+ "_about": "R-1099 faster-release-check D1 (his yes, 23 Dec 2026, 08:08 IST). The ONLY names that block a release when red or not proven, on the same phone. android = parts of a whole phone round (qa_shards.py), on both phone profiles. iphone = ios.yml check names of the whole run or of the night set (nightly.IOS_NIGHT). journeys = the qa-journeys.yml run, whole. ci_job = a job of ci.yml. release_job = a job of release-apk.yml. scan = the scan types that block in every part, on this list or not. test_must_pass.py checks every name. A new part may join after 2 first-try greens in whole rounds. release_areas.json still says which parts a changed file must run; it no longer says what blocks.",
+ "headings": {
+  "sign_up": {"android": ["u203", "u1011", "u1023"], "iphone": ["ios-r866", "ios-r998"]},
+  "gym_join": {"android": ["u1014", "u782", "u782b", "u239", "u917"],
+               "iphone": ["ios-gate-qr", "ios-r917", "ios-r1014", "ios-r1023", "ios-r950"]},
+  "workout": {"android": ["w", "a", "b", "link", "longrest", "u709", "uf"],
+              "iphone": ["ios-full-workout", "ios-rest-alert", "ios-r951"]},
+  "saved_data": {"android": ["m", "ue", "ub", "ubk", "ud", "uh", "u942", "u632", "u704"], "iphone": ["ios-r942"]},
+  "money": {"android": ["u461"], "journeys": "whole", "iphone": ["ios-r899-plus"]},
+  "member_and_desk": {"android": ["inv", "invf"], "journeys": "whole", "iphone": ["ios-gate-qr"]},
+  "gym_privacy": {"ci_job": "database"},
+  "app_updates": {"release_job": "update-proof"},
+  "crashes": {"scan": ["crash", "anr", "app_error"]}
+ },
+ "_not_proven_yet": {
+  "ios-update": {"heading": "app_updates", "kind": "iphone", "why": "The iPhone update trial (D14) has never been green. After its first green it joins \"iphone\" of app_updates and nightly.IOS_NIGHT. Until then the iPhone update is not proven."}
+ }
+}

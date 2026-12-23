@@ -8,10 +8,11 @@ appId: com.mettleup.app
 - openLink: "mettleup://plus"
 # Run 47615156005: iOS asked "Open in MettleUp?" a moment AFTER the optional tap had looked for it, so the pop-up
 # stayed over every later flow. Wait for it first (it does not always come).
+# Run 50984956156 (small iPhone, slow Mac): it came after those 10 s. So wait for the pop-up OR the page, up to 60 s.
+# removed-check: nothing is loosened; the same page words are checked again, strictly, right after the tap below
 - extendedWaitUntil:
-    visible: "^Open$"
-    timeout: 10000
-    optional: true
+    visible: "^Open$|^Your plan$|^MettleUp Plus$|^Get MettleUp Plus$|Loading prices from Apple.*"
+    timeout: 60000
 - tapOn:
     text: "^Open$"
     optional: true
