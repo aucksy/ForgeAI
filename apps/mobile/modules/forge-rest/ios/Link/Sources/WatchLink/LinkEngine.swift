@@ -65,6 +65,8 @@ final class WatchEngine: @unchecked Sendable {
   private var outbox: Outbox
   /// The newest message of the phone, kept on the disk: after a restart the watch goes on with no phone near.
   private var phone: PhoneState?
+  /// Answers in the phone's previous message for sets that are not here. The phone has heard that once.
+  private var confirmed: Set<String> = []
 
   /// `watch` is the watch's install id. After making the engine, call `connected()` as soon as the session is active.
   init(
@@ -166,11 +168,13 @@ final class WatchEngine: @unchecked Sendable {
   }
 
   /// A set the phone said nothing about, or an answer the phone still repeats for a set that has left. Answers for sets
-  /// that stay (`update`, unknown kinds) are no reason: the two apps would write to each other without an end.
+  /// that stay (`update`, unknown kinds) are no reason: the two apps would write to each other without an end. Each such
+  /// answer is confirmed one time: only its own watch can end it, and that watch may be gone for ever.
   private func phoneMustHear(after answers: [SetAnswer]) -> Bool {
     let answered = Set(answers.map { $0.id })
-    let held = Set(outbox.sets.map { $0.id })
-    return outbox.waiting(max: maxSets).sets.contains { !answered.contains($0.id) } || !answered.isSubset(of: held)
+    let gone = answered.subtracting(outbox.sets.map { $0.id })
+    defer { confirmed = gone }
+    return outbox.waiting(max: maxSets).sets.contains { !answered.contains($0.id) } || !gone.isSubset(of: confirmed)
   }
 
   /// Only inside `locked`. A failure loses nothing: the sets stay in the outbox for the next call.
@@ -234,11 +238,11 @@ final class PhoneEngine: @unchecked Sendable {
       if let rows = new.workout?.rows, rows.count > maxRows {
         new.workout?.rows = Array(rows.prefix(maxRows))
       }
-      let old = latest
-      if new == old && !unsent { return }
+      let before = latest
+      if new == before && !unsent { return }
       latest = new
       unsent = true
-      guard let old, let lastSentAt, !Self.isUrgent(from: old, to: new) else { return send() }
+      guard let old = before, let lastSentAt, !Self.isUrgent(from: old, to: new) else { return send() }
       let passed = clock.now() - lastSentAt
       // A negative time means that the clock was set back: send now.
       guard passed >= 0 && passed < Self.everyMs else { return send() }
@@ -277,6 +281,8 @@ final class PhoneEngine: @unchecked Sendable {
   }
 
   /// The answer for one set, only after the read-back of design.md section 3. When it throws, the set still waits.
+  /// Publish the state without the set's row first: this sends at once, and with the older state the watch would show
+  /// the row of a saved set as the next one again.
   func settle(id: String, answer: SetAnswer) throws {
     try locked {
       try inbox.settle(id: id, answer: answer)

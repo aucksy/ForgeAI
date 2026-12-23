@@ -12,13 +12,16 @@ final class MemoryStorage: LinkStorage, @unchecked Sendable {
   private(set) var files: [String: Data] = [:]
   /// Every write fails while this is true.
   var isFull = false
+  /// So many writes still work: for an app that ends between two of them.
+  var writesLeft = Int.max
 
   func read(_ name: String) throws -> Data? {
     files[name]
   }
 
   func write(_ data: Data, to name: String) throws {
-    if isFull { throw DiskFull() }
+    if isFull || writesLeft == 0 { throw DiskFull() }
+    writesLeft -= 1
     files[name] = data
   }
 

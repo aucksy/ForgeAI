@@ -7,8 +7,8 @@ import XCTest
 /// up messages, both apps restart at bad moments, and both disks refuse some writes. Afterwards the connection is good
 /// again, and every set must be in the phone's workout one time, with its own numbers.
 ///
-/// Red when: the watch lets a set go at "got it"; the inbox forgets a set before it is settled; a settled id is not
-/// offered again; an older message is used; an id or a number changes on the way.
+/// Red when: the watch lets a set go at "got it"; the inbox forgets a set before it is settled; an older message is used;
+/// an id or a number changes on the way.
 ///
 /// To run one workout again: WATCH_LINK_SEED=<the seed of the failure>.
 final class BadConnectionTests: XCTestCase {
@@ -99,14 +99,19 @@ private final class BadConnection {
 
   /// Every set for which Done said "saved on the watch".
   private(set) var logged: [WatchSet] = []
+  /// Every set for which the phone said "got it".
+  private var arrived: Set<String> = []
   private(set) var restarts = 0
   private(set) var lost = 0
 
   init(seed: UInt64) throws {
     var dice = Dice(seed: seed)
     let count = 3 + dice.roll(4)
+    // Every second set asks for its effort, so restarts and lost messages also hit an open question.
     rows = (0..<count).map { number in
-      Make.row("s\(number)", ex: "ex-\(number % 2)", w: 40 + Double(number) * 2.5, r: 5 + number)
+      Make.row(
+        "s\(number)", ex: "ex-\(number % 2)", w: 40 + Double(number) * 2.5, r: 5 + number, askEffort: number % 2 == 1
+      )
     }
     self.dice = dice
     watch = try WatchEngine(watch: "watch-1", app: "1", storage: watchDisk, transport: fromWatch, clock: clock)
@@ -187,7 +192,9 @@ private final class BadConnection {
 
   private func deliver(_ message: [String: Any], toPhone: Bool) {
     if toPhone {
-      _ = phone.receive(message, fresh: true)
+      if phone.receive(message, fresh: true), let state = try? watchState(message) {
+        arrived.formUnion(state.sets.map { $0.id })
+      }
     } else {
       watch.receive(message, fresh: true)
     }
@@ -250,11 +257,16 @@ private final class BadConnection {
 
   // MARK: The rules of the test
 
-  /// At every moment, a set that Done called saved is still on the watch, or the phone has written its id.
+  /// At every moment, a set that Done called saved is still on the watch, or the phone has written its id. The same for
+  /// a set that the phone called "got it" and the phone's inbox.
   private func nothingIsLost() throws {
     let onTheWatch = Set(watch.waitingSets.map { $0.id })
     for set in logged where !onTheWatch.contains(set.id) && handled[set.id] == nil {
       throw Broken(description: "\(set.setKey) left the watch before the phone had handled it")
+    }
+    let inTheInbox = Set(phone.waitingSets.map { $0.id })
+    for id in arrived where !inTheInbox.contains(id) && handled[id] == nil {
+      throw Broken(description: "\(id) left the inbox before it was handled")
     }
   }
 

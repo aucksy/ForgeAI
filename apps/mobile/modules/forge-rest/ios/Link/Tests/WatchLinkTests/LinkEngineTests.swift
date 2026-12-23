@@ -150,6 +150,41 @@ final class LinkEngineTests: XCTestCase {
     XCTAssertEqual(pair.watch.waitingSets.count, 0)
   }
 
+  // Scenario: the watch app ends between its two writes at an answer. Red when: the set leaves the outbox before the new
+  // state is on the disk; the old state would then show the row of the saved set as the next one again.
+  func testTheWatchAppEndsBetweenTheStateAndTheAnswer() throws {
+    let pair = try Pair()
+    pair.open(threeRows)
+    try pair.done()
+    pair.exchange()
+    pair.phone.publish(Make.state([Make.row("s2", w: 62.5), Make.row("s3", w: 65)]))
+    try pair.settleAll(.saved)
+    pair.watchDisk.writesLeft = 1
+    pair.watch.receive(try XCTUnwrap(pair.fromPhone.context), fresh: true)
+
+    pair.watchDisk.writesLeft = Int.max
+    let again = try pair.watchAgain()
+    XCTAssertEqual(again.waitingSets.map { $0.setKey }, ["s1"])
+    XCTAssertEqual(again.state?.workout?.rows.map { $0.setKey }, ["s2", "s3"])
+    XCTAssertEqual(again.shown?.row.setKey, "s2")
+  }
+
+  // Scenario: a watch is gone for ever and never confirms its answers. Red when: the other watch answers every message
+  // of the phone because of them.
+  func testAnAnswerForAnotherWatchIsConfirmedOneTime() throws {
+    let pair = try Pair()
+    pair.open(threeRows)
+    let foreign = [Make.answer("a set of another watch", .saved)]
+    let seq = pair.clock.now() + 1000
+    pair.watch.receive(try LinkWire.pack(Make.state(threeRows, seq: seq, answers: foreign)), fresh: true)
+    XCTAssertEqual(pair.fromWatch.mail.count, 1)
+    for later in 1...3 {
+      let again = Make.state(threeRows, seq: seq + Int64(later), answers: foreign)
+      pair.watch.receive(try LinkWire.pack(again), fresh: true)
+    }
+    XCTAssertEqual(pair.fromWatch.mail.count, 1)
+  }
+
   // Red when: a set that could not be written is called "got it", or its message cannot come by the other road.
   func testAFullPhoneDiskDoesNotLoseASet() throws {
     let pair = try Pair()
