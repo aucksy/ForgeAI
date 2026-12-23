@@ -312,6 +312,17 @@ describe('a picture taken while Android closed the app is kept', () => {
     expect(await takePendingPick('progress-photo', { store, pending })).toBeNull();
   });
 
+  it("R-1135: a profile photo is never taken as the desk's photo, and the other way round", async () => {
+    const pending = async () => shot;
+    for (const [asked, other] of [['profile-photo', 'desk-photo'], ['desk-photo', 'profile-photo']] as const) {
+      const store = memoryStore();
+      void launchFor(asked, () => new Promise<never>(() => undefined), store);
+      await Promise.resolve();
+      expect(await takePendingPick(other, { store, pending })).toBeNull();
+      expect((await takePendingPick(asked, { store, pending }))?.uri).toBe('file:///cache/ImagePicker/a.jpg');
+    }
+  });
+
   it('a pick that came back normally is never added a second time; a cancelled or failed one gives nothing', async () => {
     const store = memoryStore();
     await launchFor('progress-photo', async () => shot, store);
@@ -329,15 +340,17 @@ describe('a picture taken while Android closed the app is kept', () => {
       const text = readFileSync(f, 'utf8');
       for (const m of text.matchAll(/ImagePicker\.(launchImageLibraryAsync|launchCameraAsync)\(/g)) {
         launches += 1;
-        expect(text.slice(Math.max(0, (m.index ?? 0) - 80), m.index), relative(SRC, f)).toMatch(/launchFor\('(progress-photo|exercise-media|chat-photo|profile-photo|workout-photo)', \(\) =>\s*$/);
+        expect(text.slice(Math.max(0, (m.index ?? 0) - 80), m.index), relative(SRC, f)).toMatch(/launchFor\('(progress-photo|exercise-media|chat-photo|profile-photo|workout-photo|desk-photo)', \(\) =>\s*$/);
       }
     }
-    expect(launches).toBe(9); // progress photo ×2, exercise photo/video ×2, chat meal photo, profile photo ×2 (R2), workout photo ×2 (15 Oct 2026)
+    expect(launches).toBe(11); // progress photo ×2, exercise photo/video ×2, chat meal photo, profile photo ×2 (R2), workout photo ×2 (15 Oct 2026), desk photo ×2 (R-1135)
     expect(read('app/photos/index.tsx')).toContain('keepPendingPhoto()');
     // EX-13 (audit Phase 4): the form takes back only the picture noted for its own exercise.
     expect(read('app/library/new.tsx')).toContain("keepPendingMedia(editId ?? 'new')");
     expect(read('app/(tabs)/coach.tsx')).toContain("takePendingPick('chat-photo')");
     expect(read('app/edit-profile.tsx')).toContain('keepPendingProfilePhoto()');
+    // R-1135: the desk photo that Android left behind is deleted, never used (design D14).
+    expect(read('shop/deskPhotoSend.ts')).toContain("takePendingPick('desk-photo')");
     // 15 Oct 2026: a workout takes back only the picture noted for that same workout.
     expect(read('tracker/components/WorkoutPhotos.tsx')).toContain('keepPendingWorkoutPhoto(sessionId)');
   });

@@ -142,11 +142,14 @@ describe('R-1135: the photo of her face goes with her request', () => {
   });
   it('negative: a failed send never writes the picture or her key in the log', async () => {
     const seen: unknown[] = [];
-    const warn = vi.spyOn(console, 'warn');
-    warn.mockImplementation((...a: unknown[]) => void seen.push(...a));
+    const before = console.warn;
+    console.warn = (...a: unknown[]) => void seen.push(...a);
     h.answers.push(lost);
-    await apiSendDeskPhoto('key-secret', '/9j/PICTURE');
-    warn.mockRestore();
+    try {
+      await apiSendDeskPhoto('key-secret', '/9j/PICTURE');
+    } finally {
+      console.warn = before;
+    }
     expect(seen.length).toBeGreaterThan(0);
     expect(JSON.stringify(seen)).not.toMatch(/PICTURE|key-secret/);
   });

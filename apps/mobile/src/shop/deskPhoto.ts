@@ -102,11 +102,12 @@ const PHOTO_ERRORS = ['JOINED', 'DECLINED', 'TOO_MANY', 'NO_PHOTO', 'NO_REQUEST'
 
 /**
  * The answer to a sent or a removed photo. NO_SERVER: this gym's server has no such function yet. OFFLINE: no internet,
- * or no answer in time. OTHER: a server error, or an answer that cannot be read.
+ * or no answer in time. OTHER: a server error, or an answer that cannot be read. NO_FILE: our copy is gone from the
+ * phone (it emptied its cache), so she takes or chooses a photo again.
  */
 export type DeskPhotoAnswer =
   | { ok: true; photo: boolean }
-  | { ok: false; problem: (typeof PHOTO_ERRORS)[number] | 'NO_SERVER' | 'OFFLINE' | 'OTHER' };
+  | { ok: false; problem: (typeof PHOTO_ERRORS)[number] | 'NO_SERVER' | 'OFFLINE' | 'OTHER' | 'NO_FILE' };
 
 /** member_desk_photo `{ok, photo: true}` or member_desk_photo_remove `{ok, removed}`, checked. PURE. */
 export function deskPhotoAnswerFrom(raw: unknown): DeskPhotoAnswer {
@@ -122,10 +123,11 @@ export function deskPhotoAnswerFrom(raw: unknown): DeskPhotoAnswer {
 }
 
 /** What the page shows after the send. An answer that cannot be read is "not sent": her photo stays, she can try again. PURE. */
-export function deskPhotoState(a: DeskPhotoAnswer): 'sent' | 'notSent' | 'joined' | 'closed' | 'cannotAdd' {
+export function deskPhotoState(a: DeskPhotoAnswer): 'sent' | 'notSent' | 'joined' | 'closed' | 'cannotAdd' | 'cannotUse' {
   if (a.ok) return a.photo ? 'sent' : 'notSent';
   if (a.problem === 'JOINED') return 'joined';
   if (a.problem === 'DECLINED') return 'closed';
+  if (a.problem === 'NO_FILE') return 'cannotUse';
   return a.problem === 'OFFLINE' || a.problem === 'OTHER' ? 'notSent' : 'cannotAdd';
 }
 

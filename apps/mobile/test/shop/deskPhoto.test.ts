@@ -72,6 +72,10 @@ describe('every server answer has its state', () => {
     expect(deskPhotoState({ ok: false, problem: 'NO_SERVER' })).toBe('cannotAdd');
   });
 
+  it('our copy is gone from the phone -> S7: take or choose another', () => {
+    expect(deskPhotoState({ ok: false, problem: 'NO_FILE' })).toBe('cannotUse');
+  });
+
   it('no internet, or an answer that cannot be read -> S6 (her photo stays, she can try again)', () => {
     expect(deskPhotoState({ ok: false, problem: 'OFFLINE' })).toBe('notSent');
     for (const raw of [null, undefined, '', 'ok', 7, {}, [], { ok: true }, { ok: 'yes', photo: true }, { error: 'SOMETHING_NEW' }]) expect(state(raw)).toBe('notSent');

@@ -102,6 +102,7 @@ export const STORAGE_LEFT_OUT: Readonly<Record<string, string>> = {
   'mettleup.newDotsSeen.v1': 'which new-feature dots this phone has cleared (F198; a new phone shows them again, still inside their 30 days)',
   'apple_user_id': "R-1057: Apple's user id for the start check of an Apple sign-in (phone secure store; a new phone gets it again at sign-in)",
   'install_mark': 'R-1054: marks a normal start on this install (kept in the phone key store, never backed up); a restored phone lacks it, so sign-in comes first',
+  'mettleup.deskPhotoShown': 'for which desk request the photo page was shown',
   'mettleup-look': 'light or dark, a choice about this phone (a new phone starts on "Automatic")',
   'forgeai.askTrainer.seenReplies': 'which trainer replies this phone has already shown (R-319; the replies live with the gym)',
   'forgeai.askTrainer.alertedReplies': 'which gym replies this phone already popped up (R-533; the replies live with the gym)',

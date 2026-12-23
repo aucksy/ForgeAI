@@ -57,7 +57,7 @@ His yes to the Preview build gets its own line here, in his words, with date and
   - `src/shop/membership.ts`: `deskAsk: {at, photo?}`. `src/shop/deskAskCard.ts` `deskAskStep`: the card made from the answer gets it too.
   - `src/shop/gymApi.ts`: `apiSendDeskPhoto(key, jpeg)` and `apiRemoveDeskPhoto(key)` with `DESK_PHOTO_MS = 15_000`; a missing function
     (PGRST202) = S15. The picture is never logged and never in an error report.
-- [ ] C3 Test first `test/shop/deskPhotoSend.test.ts`, then `src/shop/deskPhotoSend.ts` (design.md "App: parts", "Files"). Cases: the sizes
+- [x] C3 Test first `test/shop/deskPhotoSend.test.ts`, then `src/shop/deskPhotoSend.ts` (design.md "App: parts", "Files"). Cases: the sizes
   of D7; a real JPEG with a place in it: no place and no phone model in our bytes, a turned picture is upright; the picker's file is
   deleted, a file outside the app's cache never; one send at a time; a failed send keeps the file; `clearDeskPhoto()` leaves no file
   and no note. The pick is `launchFor('desk-photo', launch)`; the gallery asks no question about access.
@@ -160,3 +160,9 @@ His yes to the Preview build gets its own line here, in his words, with date and
   browser fills them in (simpleapps108 window).
 
 ## Open from build
+
+- C3: the unit test proves that no place, time or phone model is in our bytes (`src/shop/jpegClean.ts` drops every note, whatever the
+  phone writes) and that the square is cut from the upright picture of the phone's own reader. That a sideways photo is upright on a real
+  phone is seen in D3 only. Pick: keep it like this.
+- C3: when Android closes the app behind the camera, the picker's own first file can stay in the app's cache; we delete the one that the
+  picker gives back. Pick: accept it (the cache is private to the app, and "Erase all data" empties it).

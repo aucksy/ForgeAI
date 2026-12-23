@@ -38,6 +38,7 @@
     "apps/mobile/src/shop/frontDesk.ts",
     "apps/mobile/src/shop/gymApi.ts",
     "apps/mobile/src/shop/joinTerms.ts",
+    "apps/mobile/src/shop/jpegClean.ts",
     "apps/mobile/src/shop/membership.ts",
     "apps/mobile/src/shop/membershipQa.ts",
     "apps/mobile/test/lib/whatsNew.test.ts",

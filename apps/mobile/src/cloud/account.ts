@@ -212,6 +212,8 @@ export async function hasLiveSignIn(): Promise<boolean> {
  * empties it first (signInWithGoogle).
  */
 export async function signOutAccount(): Promise<void> {
+  // R-1135: a photo of her face that was not sent yet never stays on the phone after a sign-out.
+  await import('@/shop/deskPhotoSend').then((m) => m.clearDeskPhoto()).catch((e: unknown) => console.warn('[account] the desk photo files were not deleted', e));
   try {
     if (isCloudConfigured()) await getSupabase().auth.signOut({ scope: 'local' });
   } catch (e) {
