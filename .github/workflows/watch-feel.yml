@@ -1,73 +1,159 @@
 name: Watch feel round (R-663, test only)
 
-# R-663: drives the MettleUp watch app on a Wear OS emulator through real workout moments (rest timer,
-# leaving the app, the dim screen, the rest running out, next set, weight and reps on the crown, Done,
-# effort, a warm-up) and keeps a picture, screen tree and saved state of each step for
-# fresh reviewers (scripts/ci/watch_feel.sh). Uses the watch APK built by the wear-build run named in the
-# wear_run input (default 46114742749, from before R-674 / R-689): one run on an old APK (before) and one on a
-# new one (after) give the before and after pictures (R-674 / R-689 G6). Manual only. Builds nothing, releases
-# nothing.
+# LAB BRANCH lab/f378-design ONLY: pictures of the F378 rest screen, never merged.
 on:
   workflow_dispatch:
     inputs:
       api:
-        description: "Wear OS emulator API level (34 = Wear OS 5)"
         required: false
         default: "34"
       wear_run:
-        description: "Wear OS build run id whose mettleup-wear APK is driven (46114742749 = before R-674 / R-689)"
         required: false
-        default: "46114742749"
+        default: ""
 
 permissions:
   contents: read
   actions: read
 
 jobs:
-  feel:
+  render:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 40
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Get the watch APK (wear-build run ${{ inputs.wear_run || '46114742749' }})
-        uses: actions/download-artifact@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
         with:
-          name: mettleup-wear
-          run-id: ${{ inputs.wear_run || '46114742749' }}
-          github-token: ${{ github.token }}
-          path: wear
+          node-version: 20
+          cache: npm
 
-      - name: Pick the APK
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: Exercise pictures (RepDB, fetched at build time)
+        uses: ./.github/actions/exercise-pictures
+
+      - name: Work out the version
+        id: version
         run: |
-          find wear -type f | sort
-          APK=$(find wear -name '*.apk' | sort | head -1)
-          [ -n "$APK" ] || { echo "::error::no APK in the artifact"; exit 1; }
-          echo "APK=$GITHUB_WORKSPACE/$APK" >> "$GITHUB_ENV"
-          sha256sum "$APK"
+          set -euo pipefail
+          VERSION="$(python3 -c 'import json; print(json.load(open("apps/mobile/app.json"))["expo"]["version"])')"
+          CODE="$(python3 scripts/ci/release_checks.py --version-code "$VERSION")"
+          # R-167: the watch's own versionCode (1_000_000_000 + the phone's), as the release builds it.
+          WEAR_CODE="$(python3 scripts/ci/release_checks.py --wear-version-code "$VERSION")"
+          echo "versionName ${VERSION}-wear.${GITHUB_RUN_NUMBER}, versionCode $CODE (watch $WEAR_CODE)"
+          echo "name=${VERSION}-wear.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "wear_code=$WEAR_CODE" >> "$GITHUB_OUTPUT"
 
+      # R-723 (owner, 30 Nov 2026): the watch's one-time "New on your watch" card. Its lines (at most 2) are this
+      # version's watch lines in apps/mobile/src/lib/whatsNew.ts, the same source as the phone's What's new; none
+      # = no card. Written into the watch app's resources before it is tested and built (scripts/ci/watch_news.py).
+      - name: The watch's "New on your watch" lines
+        run: |
+          python3 scripts/ci/watch_news.py "${{ steps.version.outputs.name }}" apps/mobile/src/lib/whatsNew.ts \
+            apps/mobile/android/wear/src/main/res/values/watch_news.xml
+          cat apps/mobile/android/wear/src/main/res/values/watch_news.xml
+
+      - name: Draw the rest screens
+        working-directory: apps/mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew -PwithWear=true :wear:testDebugUnitTest --tests '*WatchLog*Test.restDesign' --continue --no-daemon --stacktrace
+      - name: Upload the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: f378-render, path: apps/mobile/android/wear/build/outputs/watch-screens, retention-days: 14 }
+
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: Exercise pictures (RepDB, fetched at build time)
+        uses: ./.github/actions/exercise-pictures
+
+      - name: Work out the version
+        id: version
+        run: |
+          set -euo pipefail
+          VERSION="$(python3 -c 'import json; print(json.load(open("apps/mobile/app.json"))["expo"]["version"])')"
+          CODE="$(python3 scripts/ci/release_checks.py --version-code "$VERSION")"
+          # R-167: the watch's own versionCode (1_000_000_000 + the phone's), as the release builds it.
+          WEAR_CODE="$(python3 scripts/ci/release_checks.py --wear-version-code "$VERSION")"
+          echo "versionName ${VERSION}-wear.${GITHUB_RUN_NUMBER}, versionCode $CODE (watch $WEAR_CODE)"
+          echo "name=${VERSION}-wear.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "wear_code=$WEAR_CODE" >> "$GITHUB_OUTPUT"
+
+      # R-723 (owner, 30 Nov 2026): the watch's one-time "New on your watch" card. Its lines (at most 2) are this
+      # version's watch lines in apps/mobile/src/lib/whatsNew.ts, the same source as the phone's What's new; none
+      # = no card. Written into the watch app's resources before it is tested and built (scripts/ci/watch_news.py).
+      - name: The watch's "New on your watch" lines
+        run: |
+          python3 scripts/ci/watch_news.py "${{ steps.version.outputs.name }}" apps/mobile/src/lib/whatsNew.ts \
+            apps/mobile/android/wear/src/main/res/values/watch_news.xml
+          cat apps/mobile/android/wear/src/main/res/values/watch_news.xml
+
+      - name: Build the watch app
+        working-directory: apps/mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew -PwithWear=true :wear:assembleRelease -PappVersionName="${{ steps.version.outputs.name }}" \
+            -PappVersionCode="${{ steps.version.outputs.code }}" -PwearVersionCode="${{ steps.version.outputs.wear_code }}" --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with: { name: f378-apk, path: "apps/mobile/android/wear/build/outputs/apk/release/*.apk", retention-days: 14 }
+
+  watch:
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [wearos_small_round, wearos_large_round]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: f378-apk, path: apk }
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-
-      - name: Drive the watch on the Wear OS emulator
-        uses: reactivecircus/android-emulator-runner@v2
+      - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ inputs.api || '34' }}
+          api-level: 34
           target: android-wear
           arch: x86_64
-          profile: wearos_large_round
-          disable-animations: true
+          profile: ${{ matrix.profile }}
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/ci/watch_feel.sh "$APK" "$GITHUB_WORKSPACE/watch-feel"
-
-      - name: Upload
-        if: always()
+          script: bash scripts/ci/watch_feel.sh "$(find $GITHUB_WORKSPACE/apk -name '*.apk' | head -1)" "$GITHUB_WORKSPACE/watch-feel"
+      - if: always()
         uses: actions/upload-artifact@v4
-        with:
-          name: watch-feel-${{ inputs.wear_run || '46114742749' }}
-          path: watch-feel
-          retention-days: 7
+        with: { name: "f378-watch-${{ matrix.profile }}", path: watch-feel, retention-days: 14 }

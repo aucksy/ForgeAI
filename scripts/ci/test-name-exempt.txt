@@ -473,3 +473,4 @@ pick-tray  # F438 (19 Dec 2026): the picked-exercise tray; the Preview proof rea
 pick-tray-*  # F438 (19 Dec 2026): one per picked exercise, numbered at run time; the Preview proof removes one
 pick-chip-*  # F438 (19 Dec 2026): one body-part chip per part, built at run time; uat-rel-f438a-pick taps chips by their words
 verify-membership-declined  # R-1082 1b (E11): this card shows only after the gym's desk closes a request as 'not a member', so no cloud phone flow reaches it; its view, buttons and lines are pinned in apps/mobile/test/shop/comeBack.test.ts
+endRest  # R-1173 / F378 (23 Dec 2026), picture branch lab/f378-design only, never merged: scripts/ci/watch_feel.sh taps it on the cloud watch by its place; the real build gets a click test (task 1.7 of f378-watch-rest-screen)

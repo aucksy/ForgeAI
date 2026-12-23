@@ -70,6 +70,10 @@ object WatchState {
      * (the phone's lock item, WearSync.workoutLocked): the "needs MettleUp Plus" screen, and no workout work.
      */
     val locked: Boolean = false,
+    /** F378: today's steps from the phone (null = none sent: the side stays empty). */
+    val steps: Int? = null,
+    /** F378 lab only: which rest screen is drawn (0 = today's, 1 = A, 2 = B). */
+    val restLook: Int = 0,
   )
 
   private val main = Handler(Looper.getMainLooper())
@@ -115,6 +119,8 @@ object WatchState {
       readEntry(p),
       p.getString("done", "") ?: "",
       locked = open && locked,
+      steps = p.getLong("steps", -1L).takeIf { it >= 0L }?.toInt(),
+      restLook = p.getLong("restLook", 0L).toInt(),
     )
   }
 

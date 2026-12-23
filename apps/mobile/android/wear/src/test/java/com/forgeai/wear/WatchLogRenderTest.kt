@@ -359,8 +359,36 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
       whole = listOf("exercise"),
     ),
   )
-}
 
+  /** F378 lab pictures: today's rest screen and options A and B, each state, bright and dim. */
+  @Test fun restDesign() {
+    // Every picture is drawn, then all faults are told at once.
+    val faults = mutableListOf<String>()
+    fun both(name: String, s: Shot) {
+      for (dim in listOf(false, true)) try {
+        shot(if (dim) "$name-ambient" else name, s, dim)
+      } catch (e: AssertionError) {
+        faults += e.message ?: name
+      }
+    }
+    val lift = NextSet("Set 3 of 4", "60 kg × 8", "62.5 kg × 8")
+    val e = entry.copy(w = 62.5, r = 8)
+    val rest = nextSet("Bench Press", e, lift).copy(rest = WatchState.Rest(startedAt = now - 37_000L, endsAt = now + 83_000L, next = ""), steps = 6_420)
+    both("F378-0-today", Shot(rest, ring = true))
+    for ((n, look) in listOf("A" to 1, "B" to 2)) {
+      val s = rest.copy(restLook = look)
+      val all = listOf("clock", "heart", "steps", "countdown")
+      both("F378-$n-1-heart-and-steps", Shot(s, ring = true, present = all, whole = all + "restExercise"))
+      both("F378-$n-2-big-numbers", Shot(s.copy(steps = 18_964, title = "Incline Dumbbell Press"), bpm = 188.0, ring = true, present = all, whole = all))
+      both("F378-$n-3-reading", Shot(s, bpm = null, status = HeartRate.Status.WAITING, ring = true, present = all, whole = all))
+      both("F378-$n-4-check-strap", Shot(s, bpm = null, status = HeartRate.Status.OFF_WRIST, ring = true, present = all, whole = all))
+      both("F378-$n-5-no-steps", Shot(s.copy(steps = null), ring = true, present = listOf("heart"), absent = listOf("steps")))
+      both("F378-$n-6-saved", Shot(s, LogUi(savedAt = now - 600L), ring = true, present = all))
+      both("F378-$n-7-his-text-size", Shot(s, fontScale = 1.3f, ring = true, present = all, whole = all))
+    }
+    assertTrue(faults.joinToString("\n"), faults.isEmpty())
+  }
+}
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

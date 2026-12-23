@@ -1,0 +1,69 @@
+{
+  "id": "R-1173",
+  "title": "Android watch, rest screen: no Skip button, heart rate on the left, steps on the right, a larger clock (F378)",
+  "lane": "full",
+  "family": "The rest screen gives its lower space to a button he never uses, and does not show the two numbers he looks for while he rests",
+  "findings": [
+    "F378"
+  ],
+  "approved_by": "\"a change I want to make in android: I never used skip button. Remove skip button and use that to show heart rate on left and steps on right. time at the top can get larger. designs to be approved\" (owner, 23 Dec 2026). This is the yes to remove Skip from the rest screen. The look is NOT approved yet.",
+  "status": "waiting",
+  "waiting_reason": "The look needs his yes. This branch makes the pictures only; it is never merged as it is. The plan is written after his pick.",
+  "session_id": "local_302b035d-4121-4984-8113-2dab74c5261a",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchState.kt"
+  ],
+  "screens": [
+    "watch rest screen"
+  ],
+  "neighbour_screens": [
+    "watch effort screen",
+    "watch set screen",
+    "watch rest notification card"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "Wear OS only; the Apple Watch app (F318) copies the approved look later",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": false,
+      "evidence": ""
+    },
+    "G2_goldfish": {
+      "done": false,
+      "evidence": ""
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

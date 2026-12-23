@@ -213,6 +213,8 @@ load() {
     <boolean name="ringThroughDnd" value="false" />
     <string name="restDone"></string>
     <boolean name="phoneAppSeen" value="true" />
+    <long name="steps" value="${STEPS:--1}" />
+    <long name="restLook" value="${LOOK:-0}" />
 </map>
 EOF
   cat > /tmp/wu.xml <<EOF
@@ -261,255 +263,21 @@ done
 adb shell am force-stop $GMS 2>/dev/null || true
 sleep 3
 
-# ---------------- Part A: rest, leaving the app, the dim screen, the rest running out ----------------
-log "Part A"
-rest_set; ENDS_IN=75; load a1
-snap a1-rest
-tapw a1 '^[+] ?15' && { sleep 1; snap a1-plus15; }
-tapw a1 '^[-−–] ?15' && { sleep 1; snap a1-minus15; }
-tapw a1 'skip' && { sleep 1; snap a1-skip-1s; sleep 5; snap a1-skip-6s; }
-
-rest_set; ENDS_IN=90; load a2
-snap a2-rest
-adb shell input keyevent KEYCODE_HOME
-sleep 3
-snap a2-home-3s
-sleep 10
-snap a2-home-13s
-adb shell am start -n $ACT >/dev/null 2>&1
-sleep 3
-snap a2-back
-
-log "A3 dim screen"
-rest_set; ENDS_IN=120; load a3
+# ---------------- F378 lab: the rest screens in the real app ----------------
 adb shell settings put global ambient_enabled 1 || true
-adb shell settings put secure doze_always_on 1 2>/dev/null || true
-adb shell svc power stayon false || true
-snap a3-awake
-adb shell input keyevent KEYCODE_SLEEP
-sleep 5
-snap a3-dim-5s
-sleep 35
-snap a3-dim-40s
-adb logcat -d 2>/dev/null | grep -E "ForgeWear|HeartRate|ambient" | tail -40 > "$OUT/logcat-a3-dim.txt" || true
-adb shell input keyevent KEYCODE_WAKEUP
-sleep 2
-snap a3-wake
-
-log "A4 rest runs out"
-adb shell svc power stayon true || true
-rest_set; ENDS_IN=12; load a4
-snap a4-rest
-sleep 11
-snap a4-over-1s
-sleep 5
-snap a4-over-6s
-sleep 15
-snap a4-over-21s
-
-log "A5 left alone (dim allowed): 3 min always-on screen on, then 2 min always-on screen off"
-rest_set; ENDS_IN=400; load a5
-adb shell svc power stayon false || true
-adb shell settings put system screen_off_timeout 15000 || true
-for m in 1 2 3; do sleep 60; snap a5-aod-on-${m}min; done
-adb shell settings put global ambient_enabled 0 || true
-adb shell settings put secure doze_always_on 0 2>/dev/null || true
-adb shell input keyevent KEYCODE_WAKEUP
-adb shell am start -n $ACT >/dev/null 2>&1
-for m in 1 2; do sleep 60; snap a5-aod-off-${m}min; done
-adb shell input keyevent KEYCODE_WAKEUP
-sleep 2
-snap a5-wake
-sleep 2
-touch_wake
-sleep 2
-snap a5-touch-wake
-adb shell settings put global ambient_enabled 1 || true
-adb shell settings put secure doze_always_on 1 2>/dev/null || true
-adb shell svc power stayon true || true
-adb shell settings put system screen_off_timeout 1800000 || true
-adb logcat -d > "$OUT/logcat-part-a.txt" 2>/dev/null || true
-adb logcat -c || true
-
-# T20 (R-665): left alone for 20 minutes, the way a member puts the arm down between sets.
-log "A6 left alone 20 min (dim allowed, always-on screen on): a rest of 90 s that ends on its own"
-rest_set; ENDS_IN=90; load a6
-adb shell svc power stayon false || true
-adb shell settings put system screen_off_timeout 15000 || true
-snap a6-start
-for m in $(seq 1 20); do
-  sleep 60
-  case $m in
-    1|2|5|10|15|20) snap a6-alone-${m}min ;;
-    *) tree a6-alone-${m}min && state a6-alone-${m}min ;;
-  esac
+adb shell settings put secure doze_always_on 1 || true
+for look in 0 1 2; do
+  rest_set; ENDS_IN=140; STEPS=6420; LOOK=$look; OPEN_WAIT=14; load "r$look"
+  snap "r$look-rest"
+  adb shell input keyevent KEYCODE_SLEEP; sleep 5
+  shot "r$look-dim"
+  adb shell input keyevent KEYCODE_WAKEUP; sleep 2
+  if [ "$look" != 0 ]; then
+    # A real tap on the "Next: ..." line must end the rest and open the next set.
+    rest_set; ENDS_IN=140; load "t$look"
+    adb shell input tap $((WW/2)) $((WH*272/456)); sleep 2
+    snap "r$look-after-next-tap"
+  fi
 done
-adb shell input keyevent KEYCODE_WAKEUP
-sleep 2
-snap a6-wake
-sleep 2
-touch_wake
-sleep 2
-snap a6-touch-wake
-adb shell svc power stayon true || true
-adb shell settings put system screen_off_timeout 1800000 || true
-adb logcat -d > "$OUT/logcat-part-a6.txt" 2>/dev/null || true
-adb logcat -c || true
-
-# ---------------- Part B: next set, weight and reps, Done, effort ----------------
-log "Part B"
-
-main_set; ENDS_IN=0; load b1
-snap b1-next-set
-sleep 8
-snap b1-next-set-11s
-tapw b1 "$DONE_RE" && { sleep 1; snap b1-done-1s; }
-tapw b1 '^7' && { sleep 1; snap b1-effort-7-1s; sleep 4; snap b1-effort-7-5s; sleep 8; snap b1-effort-7-13s; }
-tapw b1 '.' && { sleep 2; snap b1-after-ok; }
-
-main_set; ENDS_IN=0; load b2
-tapw b2 "$DONE_RE" && { sleep 1; snap b2-done-1s; sleep 5; snap b2-effort-untouched-6s; sleep 10; snap b2-effort-untouched-16s; }
-
-warm_set; ENDS_IN=0; load b3
-snap b3-warm-up
-tapw b3 'kg' && { sleep 1; snap b3-weight-tapped; crown 3; sleep 1; snap b3-weight-crown-up3; }
-tapw b3 "$REPS_RE" && { sleep 1; snap b3-reps-tapped; crown -2; sleep 1; snap b3-reps-crown-down2; }
-sleep 4
-snap b3-after-change-4s
-tapw b3 "$DONE_RE" && { sleep 1; snap b3-done-1s; sleep 5; snap b3-done-6s; sleep 8; snap b3-done-14s; }
-
-empty_warm; ENDS_IN=0; load b4
-snap b4-empty-warm-up
-tapw b4 "$DONE_RE" && { sleep 1; snap b4-done-tapped; }
-tapw b4 'lb' && { sleep 1; crown 4; sleep 1; snap b4-weight-crown-up4; }
-tapw b4 '^[-—–]$|^0$|reps' && { sleep 1; crown 5; sleep 1; snap b4-reps-crown-up5; }
-sleep 4
-tapw b4 "$DONE_RE" && { sleep 1; snap b4-done-after-typing-1s; sleep 12; snap b4-done-after-typing-13s; }
-
-# B5 (largest text) removed by R-1050: no large-text tests (owner hard rule 13 Dec 2026).
-
-log "B6 every button once (fresh moment before each tap)"
-for moment in main_set warm_set; do
-  $moment; ENDS_IN=0; load "b6-$moment"
-  tree "b6-$moment-start"
-  n=0
-  python3 "$FF" clicks "$F/b6-$moment-start.xml" | head -8 > "$OUT/b6-$moment-buttons.txt"
-  mapfile -t rows < "$OUT/b6-$moment-buttons.txt"  # read first: adb in the loop would eat a loop's input
-  for row in "${rows[@]}"; do
-    xy=${row%%$'\t'*}
-    what=${row#*$'\t'}
-    n=$((n + 1))
-    $moment; ENDS_IN=0; OPEN_WAIT=5 load "b6-$moment-$n"
-    log "b6 $moment: tap $n '$what' at $xy"
-    adb shell input tap $xy
-    sleep 2
-    snap "b6-$moment-t$n"
-  done
-done
-
-# T19 (R-665): a drop set. Set 2 Done with effort 8, then set 3 is a drop set: less weight, straight after set 2.
-log "B7 drop set: set 2 Done, effort 8, then the phone's next screens before and for the drop set"
-main_set; ENDS_IN=0; load b7
-tapw b7 "$DONE_RE" && { sleep 1; snap b7-done-1s; }
-tapw b7 '^8' && { sleep 1; snap b7-effort-8-1s; sleep 4; snap b7-effort-8-5s; }
-tapw b7 '.' && { sleep 2; snap b7-after-ok; }
-DROP_ROW='{"workout":42,"exKey":"b","setKey":"b3","open":false,"values":"50|8","label":"Bench Press, set 3"}'
-rest_set; GOAL="50 kg × 8"; EW=50; ER=8; REST=120; ENDS_IN=110; ROW=$DROP_ROW; load b7-rest
-snap b7-rest-before-drop
-rest_set; LAST=""; GOAL="50 kg × 8"; EW=50; ER=8; ENDS_IN=0; ROW=$DROP_ROW; load b7-drop
-snap b7-drop-set
-sleep 8
-snap b7-drop-set-9s
-
-adb logcat -d > "$OUT/logcat-part-b.txt" 2>/dev/null || true
-adb logcat -c || true
-# ---------------- Part C (R-674 / R-689 G6) ----------------
-log "Part C"
-log "C0 a fresh set, no tap: the crown changes the reps (the reps box starts picked)"
-main_set; ENDS_IN=0; load c0
-snap c0-start
-crown -1
-sleep 1
-snap c0-crown-no-tap
-
-log "C1 the crown pick after a wait (before R-674 the pick let go after 3 s)"
-main_set; ENDS_IN=0; load c1
-snap c1-start
-tapw c1 'kg' && { sleep 1; snap c1-weight-tapped; sleep 6; crown 2; sleep 1; snap c1-weight-crown-up2-after-7s; }
-tapw c1 "$REPS_RE" && { sleep 1; snap c1-reps-tapped; sleep 6; crown -1; sleep 1; snap c1-reps-crown-down1-after-7s; }
-
-log "C2 the screen dims for 2 minutes with the weight box picked, then comes back"
-main_set; ENDS_IN=0; load c2
-tapw c2 'kg' && { sleep 1; snap c2-weight-tapped; }
-adb shell settings put global ambient_enabled 1 || true
-adb shell settings put secure doze_always_on 1 2>/dev/null || true
-adb shell svc power stayon false || true
-adb shell input keyevent KEYCODE_SLEEP
-sleep 5
-snap c2-dim-5s
-sleep 115
-snap c2-dim-2min
-adb shell input keyevent KEYCODE_WAKEUP
-sleep 2
-snap c2-wake
-touch_wake
-sleep 2
-snap c2-touch-wake
-crown 1
-sleep 1
-snap c2-crown-up1-after-dim
-adb shell svc power stayon true || true
-
-log "C3 leaving the app with the weight box picked, and coming back"
-main_set; ENDS_IN=0; load c3
-tapw c3 'kg' && { sleep 1; snap c3-weight-tapped; }
-adb shell input keyevent KEYCODE_HOME
-sleep 3
-snap c3-home-3s
-sleep 10
-adb shell am start -n $ACT >/dev/null 2>&1
-sleep 3
-snap c3-back
-crown 1
-sleep 1
-snap c3-crown-up1-after-back
-
-log "C4 Done, then effort 7 tapped at once (where B1's effort screen showed the 7)"
-E7=$(python3 "$FF" clicks "$F/b1-done-1s.xml" 2>/dev/null | awk -F'\t' 'tolower($2) ~ /^7( |$)/ {print $1; exit}')
-main_set; ENDS_IN=0; load c4
-tapw c4 "$DONE_RE" && {
-  sleep 1
-  if [ -n "$E7" ]; then log "c4: tap effort 7 at $E7"; adb shell input tap $E7; else log "c4: no effort 7 found on b1-done-1s"; fi
-  sleep 1; snap c4-effort-7-tapped; sleep 5; snap c4-after-7s; sleep 10; snap c4-after-17s
-}
-
-log "C5 empty boxes under a grey Done (the phone says the weight is needed)"
-empty_warm; WNEED=true; ENDS_IN=0; load c5-both
-snap c5-empty-weight-and-reps
-tapw c5 "$DONE_RE" && { sleep 1; snap c5-grey-done-tapped; }
-main_set; EW=""; WNEED=true; ENDS_IN=0; load c5-weight
-snap c5-no-weight
-main_set; ER=-1; ENDS_IN=0; load c5-reps
-snap c5-no-reps
-
-adb logcat -d > "$OUT/logcat-part-c.txt" 2>/dev/null || true
-adb logcat -c || true
-
-log "C6 the phone check switched back on (no phone exists)"
-for c in $comps; do
-  log "phone check on: pm enable $c -> $(adb shell pm enable "$c" 2>&1 | tr -d '\r')"
-done
-adb shell am force-stop $GMS 2>/dev/null || true
-sleep 5
-main_set; ENDS_IN=0; OPEN_WAIT=3 load c6
-snap c6-open-3s
-sleep 5
-snap c6-open-8s
-sleep 12
-snap c6-open-20s
-adb logcat -d > "$OUT/logcat-part-c6.txt" 2>/dev/null || true
-cat "$OUT/logcat-part-a.txt" "$OUT/logcat-part-a6.txt" "$OUT/logcat-part-b.txt" "$OUT/logcat-part-c.txt" "$OUT/logcat-part-c6.txt" 2>/dev/null | grep -E "ForgeWear|sent|not sent|could not log|phone check" | tail -400 > "$OUT/logcat-app.txt" || true
-rm -f "$F"/_now.xml
-log "done: $(ls "$F" | grep -c png) pictures"
-ls -la "$F" | tail -5
-[ "$(ls "$F" | grep -c png)" -gt 20 ]
+tail -80 "$FACTS"
+exit 0

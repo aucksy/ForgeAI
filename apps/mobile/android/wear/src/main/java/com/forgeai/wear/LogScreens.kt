@@ -140,7 +140,7 @@ internal fun LogScreens(
     when (screen) {
       LogScreen.NEXT_SET -> NextSetScreen(snap, card, heart, ambient, px, now, ui, actions, dialTip)
       LogScreen.EFFORT -> EffortScreen(snap, card, heart, ambient, px, now, ui, actions)
-      LogScreen.REST -> snap.rest?.let { RestScreen(it, card, heart, ambient, px, now, ui, actions, status, snap.entry?.warm == true, LogMath.nextKnown(ui.sentKey, snap.row)) }
+      LogScreen.REST -> snap.rest?.let { RestScreen(it, card, heart, ambient, px, now, ui, actions, status, snap.entry?.warm == true, LogMath.nextKnown(ui.sentKey, snap.row), snap.steps, snap.restLook) }
       LogScreen.REST_OVER -> RestOverScreen(snap, card, ambient, px, now, status)
       LogScreen.EXERCISE_DONE -> ExerciseDoneScreen(snap, card, heart, ambient, px, now, ui, actions)
       LogScreen.NOT_SAVED -> NotSavedScreen(heart, ambient, px, now, actions)
@@ -712,10 +712,12 @@ private fun RestScreen(
   status: String?,
   warmNext: Boolean = false,
   nextKnown: Boolean = true,
+  steps: Int? = null,
+  look: Int = 0,
 ) {
   val ink = logInk(ambient)
   Ring(RingMath.RADIUS, if (ambient) RingMath.AMBIENT_STROKE else RingMath.STROKE, ink.track, ink.acc, RestText.fractionLeft(now, rest.startedAt, rest.endsAt), "ring")
-  TopBar(px, now, heart, ambient, ink.grey, ink, ring = true)
+  if (look == 0) TopBar(px, now, heart, ambient, ink.grey, ink, ring = true) else RestClock(px, now, ambient, ink, look)
   val savedChip = LogFlow.showSaved(ui, now)
   // R-354: the small lines 2 px bigger at the normal text size (as before at the largest).
   val k = px.labelScale
@@ -763,7 +765,85 @@ private fun RestScreen(
     // Review fix: nothing until the phone has named the next row (the card still holds the set just done).
     (if (nextKnown) WatchCopy.restNext(card, warmNext) ?: card.next else null)?.let { Centered(px, 246f + LogLayout.REST_SHIFT) { Line(it, px, LogLayout.grown(24f, 22f, k), if (ambient) FontWeight.Medium else FontWeight.Bold, ink.acc, lineHeight = 1.2f, tabular = true, maxWidth = 330f, tag = "next", minSize = 16f) } }
   }
-  if (!ambient) PillButton(px, 158f, 292f + LogLayout.REST_SHIFT, 140f, 90f, WatchCopy.SKIP, false, "skipRest", actions.onSkipRest)
+  if (look == 0) {
+    if (!ambient) PillButton(px, 158f, 292f + LogLayout.REST_SHIFT, 140f, 90f, WatchCopy.SKIP, false, "skipRest", actions.onSkipRest)
+    return
+  }
+  // F378 (owner, 23 Dec 2026: "Remove skip button and use that to show heart rate on left and steps on right"): a tap on
+  // the "Next: ..." line ends the rest, as Skip did.
+  if (!ambient) {
+    Box(
+      Modifier.at(px, 68f, 238f, 320f, 80f).clickable(onClick = actions.onSkipRest)
+        .semantics { contentDescription = "End the rest and open the next set" }.testTag("endRest"),
+    )
+  }
+  RestVitals(px, heart, steps, ambient, ink, look)
+}
+
+/** F378: the time of day alone at the top of the rest screen, larger (22 px before). */
+@Composable
+private fun RestClock(px: Px, now: Long, ambient: Boolean, ink: LogInk, look: Int) {
+  val minute = now / 60_000L
+  val format = TimeTextDefaults.timeFormat()
+  val time = remember(minute, format) { android.text.format.DateFormat.format(format, now).toString() }
+  Centered(px, 44f) {
+    Line(time, px, if (look == 1) 38f else 34f, FontWeight.SemiBold, if (ambient) ink.grey else Color(0xFFD0D0D0), spacing = 0f, lineHeight = 1.15f, tabular = true, tag = "clock")
+  }
+}
+
+/** Two footprints, filled (24 x 24). */
+private const val STEPS_FILL =
+  "M8.2 2.5c2 0 3.3 2 3.3 4.6 0 1.9-.6 3.2-.9 4.6l-4.2.6C6 10.900 4.900 9.300 4.900 6.900 4.900 4.300 6.200 2.500 8.200 2.500z" +
+    "M6.700 14l4-.6c.3 2-.3 3.700-1.800 3.900-1.400.2-2.200-1.200-2.200-3.300z" +
+    "M15.800 6.500c-2 0-3.300 2-3.300 4.600 0 1.900.6 3.200.9 4.600l4.200.6c.4-1.400 1.500-3 1.500-5.400 0-2.600-1.300-4.400-3.300-4.400z" +
+    "M17.300 18l-4-.6c-.3 2 .3 3.700 1.800 3.900 1.400.2 2.200-1.200 2.200-3.300z"
+
+/** F378: heart rate left, today's steps right, where Skip was; one alone sits in the middle, none = nothing. */
+@Composable
+private fun RestVitals(px: Px, heart: WatchCopy.HeartLine?, steps: Int?, ambient: Boolean, ink: LogInk, look: Int) {
+  val alone = heart == null || steps == null
+  val number = if (ambient) DimHeart.numberInk(palette(true)) else ink.ink
+  if (heart != null) {
+    val word = heart.text.removePrefix(WatchCopy.HEART).trim()
+    val digits = word.all { it.isDigit() || it == '—' }
+    val live = if (ambient) DimHeart.markInk(palette(true), heart.waiting) else HeartInk.mark(ink.acc, ink.grey, heart.waiting)
+    Vital(px, if (alone) 228f else 152f, word, digits, "bpm", HEART_FILL, live, if (heart.waiting) ink.grey else number, ambient, ink, look, "heart", heartSpeech(heart))
+  }
+  if (steps != null) {
+    val text = String.format(java.util.Locale.US, "%,d", steps)
+    Vital(px, if (alone) 228f else 300f, text, true, "steps", STEPS_FILL, ink.grey, number, ambient, ink, look, "steps", Modifier)
+  }
+}
+
+@Composable
+private fun Vital(
+  px: Px, centreX: Float, text: String, digits: Boolean, unit: String, icon: String, iconInk: Color, textInk: Color,
+  ambient: Boolean, ink: LogInk, look: Int, tag: String, speech: Modifier,
+) {
+  val weight = if (ambient) FontWeight.Medium else FontWeight.Bold
+  val room = 150f
+  Box(Modifier.at(px, centreX - room / 2f, 304f, room, 76f), contentAlignment = Alignment.TopCenter) {
+    if (look == 1) {
+      // A: the number, its small name under it.
+      Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.height(px.dp(42f)), contentAlignment = Alignment.Center) {
+          Line(text, px, if (digits) 36f else 22f, weight, textInk, modifier = speech, spacing = -0.02f, lineHeight = 1.1f, tabular = true, maxWidth = room, tag = tag, minSize = 18f)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          StrokeIcon(px.dp(18f), "${tag}Icon", "${tag}A", iconInk) { fillIcon(icon, iconInk) }
+          Spacer(Modifier.width(px.dp(5f)))
+          Line(unit, px, 20f, FontWeight.Medium, ink.grey, lineHeight = 1.2f, tag = "${tag}Unit")
+        }
+      }
+    } else {
+      // B: the mark and the number in one line, no words.
+      Row(Modifier.height(px.dp(58f)), verticalAlignment = Alignment.CenterVertically) {
+        StrokeIcon(px.dp(26f), "${tag}Icon", "${tag}B", iconInk) { fillIcon(icon, iconInk) }
+        Spacer(Modifier.width(px.dp(6f)))
+        Line(text, px, if (digits) 38f else 22f, weight, textInk, modifier = speech, spacing = -0.02f, lineHeight = 1.1f, tabular = true, maxWidth = room - 32f, tag = tag, minSize = 18f)
+      }
+    }
+  }
 }
 
 /**
