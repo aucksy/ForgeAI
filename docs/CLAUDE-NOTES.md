@@ -7,6 +7,15 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## Mobile Apps lane: state, 23 Dec 2026, 18:55 IST
+
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- join-one-journey: 19 critic findings fixed, on main (fa454e372). Part A builds: helper ab86dff284f888b04, worktree wt-mobile-join-a, branch build/join-start, high effort. Then a fresh review, the try-out round on lab/join-start through scripts/ci/qa_dispatch.py, a slot in CLOUD-SLOTS.md, land/join-start. Then part B (wt-mobile-join-b), C, D.
+- R-1112 "Previous": built (build/previous-words, 01e4f66b5 + ac04de4f7), reviewed now by helper ac7993143b790e150. Blocker: scripts/ci/flow_syntax.py (Websites chat) does not know "addMedia"; asked the main manager. With no answer: take the 2 F443 flows out, land the words alone. Phone parts: Android d, u728, u878, n, r, i, l; iPhone ios-store-a2.
+- saved-data-safe (F462 money, R-947 app part, C-46, C-67, D-87, D-68): plan written, critic NOT run yet (goldfish-critic, extra high, when a place is free). Then build, Full lane, high effort. Payments must stay off until F462 is on main (the main manager holds that).
+- F420 "Save routine" + F472 (iPhone numbers in KG/REPS boxes): facts in D:/Brain/Handoffs/2026-12-23-new-setup/mobile-small-batch.md. Next plan: join them with C-50 and B-43 (batch 7 of mobile-audit-triage.md). F420 has a plan and a yes in first-day-fixes; its patch needs a set of failed saves. F471 items 1 and 3 go into group C of join-one-journey (same cards). F443: 15 full runs with 0 errors, so the row can close. F473: no app fault found (24 of 61 runs read).
+- At most 2 helpers at once (ANSWERS.md in the handoff folder).
+
 ## Mobile Apps lane: state, 23 Dec 2026, 18:20 IST (newest; full state in D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md)
 Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
 - Building is OPEN: the main manager said "passed". F480 belongs to the Websites chat.
