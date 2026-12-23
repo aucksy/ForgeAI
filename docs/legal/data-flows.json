@@ -16,8 +16,10 @@
       { "host": "reportaproblem.apple.com", "in": ["apps/dashboard/public/refund.html", "apps/dashboard/public/terms.html", "docs/legal/refund.body.html", "docs/legal/terms.body.html"], "kind": "link", "why": "R-899: the refund and terms pages tell an iPhone buyer where to ask Apple for a refund. It is a link the person opens; nothing is sent from MettleUp." },
       { "host": "github.com", "in": ["apps/mobile/src/lib/credits.ts"], "kind": "credit", "why": "Licence and source links on the credits screen." },
       { "host": "github.com", "in": ["deploy/panel/worker.js", "deploy/panel/whatsNewFeed.js"], "kind": "server_no_personal_data", "why": "The web server fetches the app file and the release notes from MettleUp's public GitHub page. It sends no one's data: GitHub sees only Cloudflare's server." },
+      { "host": "graph.facebook.com", "in": ["deploy/panel/whatsappStatus.js"], "kind": "server_no_personal_data", "why": "R-1223: the web server asks Meta if MettleUp's own WhatsApp number works. It sends no one's number or message." },
       { "host": "api.github.com", "in": ["deploy/panel/whatsNewFeed.js", "deploy/hq/outside.js"], "kind": "server_no_personal_data", "why": "The servers read MettleUp's own release notes and download counts. No personal data is sent." },
       { "host": "api.cloudflare.com", "in": ["deploy/hq/usage.js"], "kind": "server_no_personal_data", "why": "HQ asks Cloudflare how many requests all Workers served a day. Counts only." },
+      { "host": "www.google.com", "in": ["deploy/panel/phoneVisitors.mjs"], "kind": "server_no_personal_data", "why": "F480: part of the name that Google's search robot sends (\"+http://www.google.com/bot.html\"), in the test list of phones. Nothing is sent there." },
       { "host": "api.razorpay.com", "in": ["deploy/panel/razorpayTestMode.check.mjs"], "kind": "server_no_personal_data", "why": "A CI check with MettleUp's test key and made-up values; never run by the live servers." },
       { "host": "creativecommons.org", "in": ["apps/mobile/src/lib/credits.ts", "apps/mobile/src/tracker/catalog/media.ts"], "kind": "credit", "why": "Licence link shown on the credits screen." },
       { "host": "opensource.org", "in": ["apps/mobile/src/lib/credits.ts"], "kind": "credit", "why": "Licence link shown on the credits screen." },
@@ -90,6 +92,7 @@
       { "key": "supabase:public.keep_rules", "why": "R-944 (0136): one row per server table saying how long it is kept (table name, date column, days, the notice line). No person." },
       { "key": "supabase:public.qa_gym_key", "why": "R-653 (0120): one row, the fingerprint of the cloud test runs' own secret, so only they can mark a gym as a test gym. No person." },
       { "key": "supabase:public.phone_code_settings", "why": "0099 and 0171 (F395): one settings row: the server's own secret for coding numbers, and the coded form (never the number) of the owner's few test numbers, set by hand. No member's or gym's number." },
+      { "key": "supabase:public.test_account_resets", "why": "0175 (F474): the random id of a MettleUp account that a test gym's \"Start as a new member\" deleted, and when, so the tester's phone can say it was reset. Kept 1 year. The account is gone, so the id points to nobody: no name, number or e-mail." },
       { "key": "supabase:public.shop_products", "why": "A gym's shop items (name, price, picture). No person." },
       { "key": "supabase:public.gym_groups", "why": "The name of a group of gym branches. No person." },
       { "key": "panel:hq_messages", "why": "MettleUp's own news lines to gyms (title, text, link). No person." },
@@ -99,6 +102,7 @@
     ],
     "bindings": [
       { "key": "hq:assets:ASSETS", "why": "HQ's own page files (apps/hq/public). No data." },
+      { "key": "hq:send_email:ALARM_MAIL", "why": "F551 (R-1223): an email from HQ to MettleUp's own address when WhatsApp stops or works again (what broke and since when). It can send to that one address only. No person." },
       { "key": "panel:assets:ASSETS", "why": "The admin app's and websites' own page files. No data." },
       { "key": "panel:services:HQ_PUSH", "why": "A call from MettleUp's web server to MettleUp's HQ Worker, inside Cloudflare. What it carries is in the rows it serves (gym-popups-fcm, mettleup-billing)." }
     ]
@@ -1690,7 +1694,7 @@
       "platform": "Android, Wear OS",
       "who_sees": "the member",
       "why": "log a workout from the watch",
-      "keep_for": "on the phone as phone-local-db; on the watch until the workout is handed over",
+      "keep_for": "on the phone as phone-local-db; on the watch until the workout is handed over; the two switch choices, the start time of the newest workout and a random link id stay on the watch until the watch app is uninstalled",
       "how_deleted": "as phone-local-db; uninstall the watch app",
       "switch": "the watch app is installed",
       "live_or_test": "live",

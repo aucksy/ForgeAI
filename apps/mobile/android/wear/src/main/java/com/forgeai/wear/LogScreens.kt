@@ -654,7 +654,9 @@ private fun EffortScreen(
   actions: LogActions,
 ) {
   val ink = logInk(ambient)
-  val e = snap.entry
+  // R-1160: the set that will be sent (kept at Done), not the one the phone names by now.
+  val held = ui.held?.let { LogFlow.heldNow(it, snap) }
+  val e = held?.entry ?: snap.entry
   val rowKey = LogMath.setKeyOf(snap.row)
   Ring(218f, if (ambient) 2f else 4f, ink.track, if (ambient) Color(0xFF4A4A4A) else Color(0xFF7A7A7A), LogFlow.effortLeft(ui, now), "effortRing")
   TopBar(px, now, heart, ambient, ink.grey, ink)
@@ -665,7 +667,9 @@ private fun EffortScreen(
   Centered(px, LogLayout.effortTop(k)) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(px.dp(2f))) {
       if (e != null) {
-        val line = LogMath.setLine(LogMath.weight(ui, e, rowKey), LogMath.repsNow(ui, e, rowKey), e)
+        val w = if (held != null) held.weight else LogMath.weight(ui, e, rowKey)
+        val r = if (held != null) held.reps else LogMath.repsNow(ui, e, rowKey)
+        val line = LogMath.setLine(w, r, e)
         if (line.isNotEmpty()) Line(line, px, setSize, FontWeight.SemiBold, ink.grey, lineHeight = 1.15f, tabular = true, tag = "effortSet")
       } else if (card.next != null) {
         Line(card.next, px, setSize, FontWeight.SemiBold, ink.grey, lineHeight = 1.15f, tabular = true)

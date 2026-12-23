@@ -79,5 +79,38 @@ LIVE since 8 Nov 2026 (owner yes, R-405). How it was switched on (all live steps
    https://app.mettleup.fit/api/whatsapp/hook).
 4. wrangler.jsonc var `WHATSAPP_INBOUND_NUMBER` = the business number people send to (digits, 91 + 10 digits), then
    deploy the panel Worker. `/api/phone-code/status` then answers `{available: true, mode: "inbound"}`.
-Off again: empty `WHATSAPP_INBOUND_NUMBER` (the old "we send a code" way comes back if its token works), or
-`PHONE_CODES` = `off` for both.
+Off again, on purpose: `PHONE_CODES` = `off`, then deploy. This is the one switch: the alarm below then stays quiet. An
+empty `WHATSAPP_INBOUND_NUMBER` counts as a lost setting and starts the alarm.
+
+## The alarm (F551, 23 Dec 2026)
+
+Every 10 minutes HQ asks the panel `https://app.mettleup.fit/api/whatsapp/status` (open to all: no person, number or count
+in it). After 2 bad answers in a row the owner gets one email from alarm@mettleup.fit, a reminder each 24 hours, and one
+email when it works again (at most one such pair a day for each fault). HQ shows a red line. GitHub's outage watch asks the same address by
+itself and opens an "outage" issue, so an alarm also comes when HQ or the email fails.
+
+| Word | What it means | What to do |
+|---|---|---|
+| `silent` | 5 or more people started to verify after the last message that reached us, and none came | Send "hello" from a phone to our number and open the address again: a new `heardAt` = messages come. If not: WhatsApp Manager (a warning on the number), then Meta app -> WhatsApp -> Configuration (the webhook address and the field `messages`), then the Worker log for "bad signature" (`WHATSAPP_APP_SECRET` changed) |
+| `setup` | `WHATSAPP_INBOUND_NUMBER`, `PHONE_CODE_SECRET`, `WHATSAPP_APP_SECRET` or the database binding `WEB` is missing | Put it back and deploy the panel Worker |
+| `database` | The small database (D1 `forgeai-web`, table `phone_inbound`) cannot be read | Cloudflare status page, then the D1 page of the account |
+| `number` | Meta says that our number is DISCONNECTED, BANNED or DELETED | WhatsApp Manager -> Phone numbers |
+| `status` (only from GitHub's watch) | The address itself answers 500 or more, so nobody can tell | The Worker log of the panel, then the last panel deploy |
+| `token` (in `replies`) | Meta refuses `WHATSAPP_TOKEN` (or it is missing). People can still verify; they get no answer in WhatsApp | A new permanent token (step 2 at the top), then `npx wrangler secret put WHATSAPP_TOKEN` in deploy/panel |
+
+`sure: false` = "I cannot know": Meta did not say how the number is, or there is no message and no try in the last 2 days.
+The Worker log has the reason ("[whatsapp-status]"). `silent` ends only with a new message. `keyOk: true` = Meta took our key;
+this alone ends `token`. A new message shows in the answer after up to 60 seconds, Meta's word after up to 5 minutes.
+
+Not seen by any of this: D1 refuses writes (the free daily limit of the account; it ends at 05:30 India time). Reads still work, so
+the answer looks well, also to GitHub's watch. Cloudflare sends its own email when the limit is reached; the Worker log says
+"[phone-inbound] D1 could not be used".
+
+Our own iPhone and Android tests start tries and never send. They use the numbers 9876500100 to 9876500199 only
+(deploy/panel/robotPhones.mjs); their rows are marked `robot-` and the alarm leaves them out. Tries before 24 Dec 2026, 06:00 India
+time are never counted (`COUNT_FROM`). A new test that starts a real try takes a number from there.
+
+The alarm keeps two entries in HQ's KV store (binding BACKUP): `alarm/whatsapp-down` and `alarm/whatsapp-replies`, times in
+milliseconds (deploy/hq/whatsappAlarm.js). To see the real email: set the first one to
+`{"badSince":<ms>,"why":"silent","badRuns":1,"checkedAt":<ms, 10 minutes ago>,"told":false,"test":true}`; within 10 minutes the
+email comes with "TEST: " before its subject, and the entry is gone.

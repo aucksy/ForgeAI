@@ -111,7 +111,6 @@ import { JOIN_VERIFIED_WORDS, laterPlan } from '../joinVerified';
 import { showLaterNote } from '../laterNote';
 import { savePendingGym } from '../pendingGym';
 import { backPickWaiting } from '../backPick';
-import { markIphoneCodeLost } from '../connectGym';
 import { BACK_FIND_WORDS, backWords, welcomeBackOf, type WelcomeBack } from '../welcomeBack';
 import { takePendingInvite } from '@/shop/pendingInvite';
 import { welcomeGymChecked, welcomeGymKept } from '../welcomeGym';
@@ -527,8 +526,9 @@ export function WelcomeScreen() {
     AccessibilityInfo.announceForAccessibility(heldGym ? JOIN_QUIET_WORDS.title(heldGym) : GYM_FIRST_WORDS.verifyTitle);
   }, [joinedCode]);
   // R-917: a gym code Play's referrer kept during the welcome is kept like a link (the join screen opens).
+  // join-one-journey A2: once the setup steps started they stay; "Join {gym}" then opens after "Start training".
   useEffect(() => {
-    if (playCode && !gym.code && !joined) gym.keep(playCode, null, null);
+    if (playCode && !started && !gym.code && !joined) gym.keep(playCode, null, null);
     // gym.keep only sets state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playCode]);
@@ -1051,12 +1051,9 @@ export function WelcomeScreen() {
                   // R-1061 (scenario H): back with no gym code draws the back-mode join screen too; its WhatsApp proof
                   // finds her gym by her number (gymFirstApi.startBackFind). No longer straight to the Gym tab door.
                   if (d.kind === 'setup') beginSteps(d.skipName);
-                  // D15/D25 (final-merge item 6): iPhone with the gym code lost: the setup steps, then the app opens
-                  // Find my gym in its "Find your gym" form (_layout takes the mark after "Start training").
-                  if (d.kind === 'findGym') {
-                    markIphoneCodeLost();
-                    beginSteps((d.name.full ?? '').trim().length > 0);
-                  }
+                  // D15/D25, join-one-journey A3: iPhone with no gym code: the setup steps, then the app opens Find my
+                  // gym in its "Find your gym" form (onboarding/joinAtStart, from the account itself).
+                  if (d.kind === 'findGym') beginSteps((d.name.full ?? '').trim().length > 0);
                   // D-S15 / final-merge item 2: back mode (d.kind 'back') shows JoinQuiet in back mode (setBack above);
                   // a join, "Verify later" or Back finishes it through finishWelcomeBack().
                 }}

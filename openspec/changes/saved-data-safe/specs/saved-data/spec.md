@@ -121,6 +121,17 @@ The app SHALL NOT send an item that nobody changed on this phone.
 - **WHEN** a member closes the app in the middle of a workout and opens it
 - **THEN** the workout is there with all sets, and "Finish" saves it one time
 
+### Requirement: The member's own pause stays
+A set that was done before a running pause began SHALL NOT end that pause, also when the pause was made by hand.
+
+#### Scenario: a watch set from before the pause arrives late
+- **WHEN** a set is done on the watch at 10:05, the member taps Pause on the phone at 10:10, and the set reaches the phone at 10:20
+- **THEN** the set is saved with its own time, the workout stays paused since 10:10, and the break is not counted as workout time
+
+#### Scenario: still works: a set done after the pause began
+- **WHEN** the workout is paused by hand at 10:10 and a set is done at 10:15
+- **THEN** the pause ends at 10:15, as before
+
 ### Requirement: Files and texts hold own workouts only
 
 #### Scenario: sample data and one own workout

@@ -71,7 +71,7 @@ export default function ReadyScreen() {
   const palette = readyPalette();
 
   return (
-    <Screen title="Ready today" subtitle="Which muscles have rested enough to train" onBack={() => goBack(router, '/workout')}>
+    <Screen title="Ready for your next workout" subtitle="Which muscles have rested enough to train" onBack={() => goBack(router, '/workout')}>
       <View style={{ gap: space.lg }}>
         {failed ? (
           <EmptyState icon="dumbbell" title="Couldn't read your workouts" body="Please go back and open this page again." />

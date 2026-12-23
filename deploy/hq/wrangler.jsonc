@@ -94,6 +94,9 @@
   // of the last 48 hours that the payment company says are paid but no webhook brought. Does nothing until
   // var BILLING is "test" and the company's keys are set (below).
   "triggers": { "crons": ["30 21 * * *", "* * * * *", "15 22 * * *"] },
+  // F551 (R-1223): the alarm email (alarmMail.js), to the owner only: this binding can send to no other address. Needs, in the
+  // Cloudflare dashboard, that address verified and mettleup.fit allowed to send email (Email Service, free).
+  "send_email": [{ "name": "ALARM_MAIL", "destination_address": "simpleapps108@gmail.com" }],
   // The nightly backup (backup.js, launch audit 3 Nov 2026) runs in the 21:30 trigger above, before the clean-up.
   // Its store: free KV namespace forgeai-backups (made 4 Nov 2026 with the owner's yes). Docs: docs/BACKUP-RESTORE.md.
   "kv_namespaces": [{ "binding": "BACKUP", "id": "998066b50d4f403b99883b30f83f06cb" }],

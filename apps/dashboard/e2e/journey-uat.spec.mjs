@@ -262,7 +262,7 @@ async function serveJoin(page) {
     const url = new URL(route.request().url());
     const json = (body) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
     if (url.pathname === '/api/phone-code/inbound/start') {
-      return json({ ok: true, id: '0b7c6f0e-1111-4222-8333-944455556666', code: '123456', waNumber: '919000000000', waText: 'MettleUp code 123456. After you send this, go back to the MettleUp page.', expiresAt: Date.now() + 600000 });
+      return json({ ok: true, id: '0b7c6f0e-1111-4222-8333-944455556666', code: '123456', waNumber: '919000000000', waText: 'MettleUp code 123456 to join a gym. Send this only if you asked for it. Then go back to the MettleUp page.', expiresAt: Date.now() + 600000 });
     }
     if (url.pathname === '/api/phone-code/inbound/status') return json({ ok: true, state: 'waiting', expiresAt: Date.now() + 600000 });
     if (url.pathname === '/vendor/qrcode-generator-2.0.4.js') return route.fulfill({ status: 200, contentType: 'text/javascript', body: readFileSync(new URL('vendor/qrcode-generator-2.0.4.js', PUB)) });

@@ -1,0 +1,106 @@
+"""TF-300: the App Store picture step asks only for the pictures of the flows that ran.
+
+A try-out round skips the store flows that did not change, but the step still wanted all 8 pictures, so
+"ios / checks (launch)" went red with no fault in the app (run 51352721241). The step's own script runs here with a
+stand-in for Maestro and for sleep. Seconds, no phone, no network.
+"""
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+import yaml
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+IOS_YML = os.path.join(ROOT, ".github", "workflows", "ios.yml")
+
+# Which flow takes which picture, read from the flows themselves by test_the_step_names_the_right_flow.
+TAKES = {"ios-store-a1": [], "ios-store-a2": ["ios-s6-up-next"], "ios-store-b": ["ios-s1-logging", "ios-s2-record"],
+         "ios-store-c": ["ios-s4-finish"], "ios-store-c2": ["ios-s7-history"], "ios-store-d1": ["ios-s5-muscles"],
+         "ios-store-d2": ["ios-s3-chart"], "ios-store-d3": ["ios-s8-gym"]}
+ALL = sorted(p for ps in TAKES.values() for p in ps)
+
+STAND_INS = r"""
+save_tree() { :; }
+sleep() { echo "WAITED $1"; }
+xcrun() { echo "$OUT/data"; }
+python3() { echo "1320x2868"; }
+maestro() {
+  local a flow=""
+  for a in "$@"; do case "$a" in *.yaml) flow=$(basename "$a" .yaml) ;; esac; done
+  case " $SKIP " in *" $flow "*) echo "try-out: skipped apps/mobile/qa/$flow.yaml"; return 0 ;; esac
+  case "$flow" in
+%s
+  esac
+  return 0
+}
+"""
+
+
+def script():
+    with open(IOS_YML, encoding="utf-8") as f:
+        wf = yaml.safe_load(f)
+    for job in wf["jobs"].values():
+        for s in job.get("steps", []):
+            if s.get("id") == "store_shots":
+                return s["run"]
+    raise AssertionError("no store_shots step in ios.yml")
+
+
+def run(skip=(), lost=()):
+    """The step with some flows skipped by the try-out and some pictures lost by a flow that ran."""
+    cases = "\n".join("    %s) for p in %s; do case \" $LOST \" in *\" $p \"*) ;; *) echo x > \"$OUT/shots/$p.png\" ;; "
+                      "esac; done ;;" % (f, " ".join(ps)) for f, ps in TAKES.items() if ps)
+    with tempfile.TemporaryDirectory() as d:
+        out = d.replace("\\", "/")
+        os.makedirs(os.path.join(d, "shots"))
+        os.makedirs(os.path.join(d, "maestro-store"))
+        with open(os.path.join(d, "store-hevy.csv"), "w") as f:
+            f.write("x\n")
+        with open(os.path.join(d, "save_tree.sh"), "w") as f:
+            f.write(":\n")
+        path = os.path.join(d, "step.sh")
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(STAND_INS % cases + script())
+        env = dict(os.environ, OUT=out, RUNNER_TEMP=out, GITHUB_WORKSPACE=out, HOME=out, UDID="u", STORE_WAIT_MIN="48",
+                   SKIP=" ".join(skip), LOST=" ".join(lost), TRYOUT_FLOWS="x" if skip else "")
+        r = subprocess.run([shutil.which("bash"), "step.sh"], cwd=d, env=env, capture_output=True, text=True,
+                           encoding="utf-8", timeout=60)
+        return r.returncode, r.stdout + r.stderr
+
+
+class StorePictures(unittest.TestCase):
+    def test_a_try_out_does_not_ask_for_pictures_of_skipped_flows(self):
+        # Run 51352721241: c2, d1 and d3 did not change.
+        rc, log = run(skip=["ios-store-c2", "ios-store-d1", "ios-store-d3"])
+        self.assertEqual(rc, 0, log)
+        self.assertNotIn("missing picture", log)
+
+    def test_a_flow_that_ran_in_a_try_out_still_owes_its_picture(self):
+        rc, log = run(skip=["ios-store-c2", "ios-store-d1", "ios-store-d3"], lost=["ios-s3-chart"])
+        self.assertEqual(rc, 1, log)
+        self.assertEqual(re.findall(r"missing picture (\S+)", log), ["ios-s3-chart"])
+
+    def test_a_full_run_wants_every_picture_and_waits_for_the_workout(self):
+        rc, log = run()
+        self.assertEqual(rc, 0, log)
+        self.assertIn("WAITED 2880", log)
+        rc, log = run(lost=ALL)
+        self.assertEqual(rc, 1, log)
+        self.assertEqual(sorted(re.findall(r"missing picture (\S+)", log)), ALL)
+
+    def test_no_48_minute_wait_when_no_workout_was_opened(self):
+        self.assertNotIn("WAITED", run(skip=["ios-store-b", "ios-store-c"])[1])
+
+    def test_the_step_names_the_right_flow(self):
+        for flow, pics in TAKES.items():
+            with open(os.path.join(ROOT, "apps", "mobile", "qa", flow + ".yaml"), encoding="utf-8") as f:
+                taken = set(re.findall(r"takeScreenshot: (\S+)", f.read()))
+            self.assertEqual([p for p in ALL if p in taken], sorted(pics), flow)
+
+
+if __name__ == "__main__":
+    unittest.main()

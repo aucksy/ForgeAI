@@ -32,7 +32,7 @@ on:
     # whole run, unchanged. A trial never stands in for a whole run (its name says "iPhone trial").
     inputs:
       only:
-        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023/R-1059: the iPhone draws the Quiet join screen), ios-update (R-1099: today's app over the previous release, the saved workout is still there; the first run builds the previous app, about 40 min more). Empty = the whole run."
+        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023/R-1059: the iPhone draws the Quiet join screen), ios-r1131 (R-1131: Find your gym after a sign-in with no gym), ios-update (R-1099: today's app over the previous release, the saved workout is still there; the first run builds the previous app, about 40 min more). Empty = the whole run."
         required: false
         default: ''
       update_without_workout:
@@ -110,7 +110,7 @@ jobs:
         env:
           TRYOUT_FLOWS: ${{ inputs.tryout_flows }}
         run: |
-          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950 ios-r1014 ios-r791 ios-r998 ios-r985 ios-r1023 ios-update"
+          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950 ios-r1014 ios-r791 ios-r998 ios-r985 ios-r1023 ios-r1131 ios-update"
           only=$(printf '%s' "$ONLY_RAW" | tr -d ' ')
           bad=0
           [ -n "$only" ] || bad=1
@@ -162,13 +162,13 @@ jobs:
               ("workout", ["ios-full-workout", "ios-r791", "ios-r985"]),
               ("gym", ["ios-gate-qr", "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera"]),
               ("plus", ["ios-r899-plus"]),
-              ("join", ["ios-r917", "ios-r942", "ios-r951", "ios-r998", "ios-r866", "ios-r950", "ios-r1014", "ios-r1023"]),
+              ("join", ["ios-r917", "ios-r942", "ios-r951", "ios-r998", "ios-r866", "ios-r950", "ios-r1014", "ios-r1023", "ios-r1131"]),
               # R-1099 (D14): its own Mac, for it takes today's app off and may build the previous release's app.
               ("update", ["ios-update"]),
               # R-1099 12a A1.4: a try-out round's flows with no trial name (trial only, never in a whole run).
               ("tryout", ["ios-tryout"]),
           ]
-          trial_only = {"ios-tryout", "ios-update", "ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023"}
+          trial_only = {"ios-tryout", "ios-update", "ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023", "ios-r1131"}
           trial = os.environ.get("TRIAL") == "1"
           asked = [n for n in os.environ.get("ONLY", "").split(",") if n]
           out = []
@@ -1163,6 +1163,7 @@ jobs:
             if [ $rc -eq 0 ]; then echo "ok      $1"; else echo "::error::$1 failed (exit $rc), see maestro-$1.log"; fi
             return $rc
           }
+          skipped() { grep -q "^try-out: skipped " "$OUT/maestro-$1.log" 2>/dev/null; }
           bad=0
           # Fail-soft (try 4): every picture part runs on its own and keeps its picture, or its failure screen
           # and log, so one bad step never loses the others. Only the finish (C) needs B's open workout.
@@ -1179,8 +1180,11 @@ jobs:
             bad=1
           fi
           if run ios-store-b; then
-            echo "workout open at $(date -u +%H:%M) UTC: waiting $STORE_WAIT_MIN min (a real-length workout)"
-            sleep $(( STORE_WAIT_MIN * 60 ))
+            # TF-300: a skipped B opened no workout, so there is nothing to wait for.
+            if ! skipped ios-store-b; then
+              echo "workout open at $(date -u +%H:%M) UTC: waiting $STORE_WAIT_MIN min (a real-length workout)"
+              sleep $(( STORE_WAIT_MIN * 60 ))
+            fi
             run ios-store-c || bad=1
           else
             bad=1
@@ -1191,8 +1195,15 @@ jobs:
           done
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-store" -name 'ios-s*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
-          for p in ios-s1-logging ios-s2-record ios-s3-chart ios-s4-finish ios-s5-muscles ios-s6-up-next ios-s7-history ios-s8-gym; do
-            if [ -f "$OUT/shots/$p.png" ]; then echo "ok      $p ($(python3 -c "import struct,sys;d=open(sys.argv[1],'rb').read(24);print('%dx%d'%struct.unpack('>II',d[16:24]))" "$OUT/shots/$p.png"))"; else echo "::error::missing picture $p"; bad=1; fi
+          # TF-300: a try-out round skips the store flows that did not change (the maestro wrapper writes "try-out:
+          # skipped" in that flow's log), so their pictures are not asked for. A flow that ran still owes its pictures.
+          for pair in ios-s1-logging:ios-store-b ios-s2-record:ios-store-b ios-s3-chart:ios-store-d2 \
+            ios-s4-finish:ios-store-c ios-s5-muscles:ios-store-d1 ios-s6-up-next:ios-store-a2 \
+            ios-s7-history:ios-store-c2 ios-s8-gym:ios-store-d3; do
+            p=${pair%%:*}; f=${pair#*:}
+            if [ -f "$OUT/shots/$p.png" ]; then echo "ok      $p ($(python3 -c "import struct,sys;d=open(sys.argv[1],'rb').read(24);print('%dx%d'%struct.unpack('>II',d[16:24]))" "$OUT/shots/$p.png"))"
+            elif skipped "$f"; then echo "skipped $p: $f did not run in this try-out"
+            else echo "::error::missing picture $p"; bad=1; fi
           done
           ls -la "$OUT/shots/" | grep -E 'ios-s.*-any|still-open' || true
           exit $bad
@@ -1763,9 +1774,10 @@ jobs:
           set +e
           run_r917() {  # $1 device, $2 tag
             wait_trust "$1"
-            # A fresh 10-digit number per run and size (9, then 9 digits from the run id and the size): one fixed number
+            # F551: from the robots' list (deploy/panel/robotPhones.mjs), so the WhatsApp alarm leaves this try out.
+            # A number per run and size (98765001, then 2 digits from the run id and the size): one fixed number
             # hit the live server's per-number daily limit on the third start of a day (trial 47649913666, small).
-            num=$(python3 -c "import sys,zlib;print('9'+str((int(sys.argv[1])*7+zlib.crc32(sys.argv[2].encode()))%10**9).zfill(9))" "$GITHUB_RUN_ID" "$2")
+            num=$(python3 -c "import sys,zlib;print('98765001'+str((int(sys.argv[1])*7+zlib.crc32(sys.argv[2].encode()))%100).zfill(2))" "$GITHUB_RUN_ID" "$2")
             maestro --device "$1" test -e CODE="$code" -e TAG="$2" -e NUM="$num" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r917-join.yaml" \
               --test-output-dir "$OUT/maestro-r917-$2" --debug-output "$OUT/maestro-r917-$2" > "$OUT/maestro-r917-$2.log" 2>&1
             if [ $? -eq 0 ]; then echo "ok      ios-r917-join ($2)"; else echo "::error::ios-r917-join ($2) failed, see maestro-r917-$2.log"; bad=1; fi
@@ -2238,6 +2250,58 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b || true
           exit $bad
 
+      # R-1131 (join-one-journey, tasks 3.2; design A3, A5; F481): the starts of a join on a new iPhone, from outside the app:
+      # ios-join-start-signin.yaml (Apple sign-in with a new account, then with a saved profile: "Find your gym" once; the
+      # gym's link into a saved profile: the join stays). The big iPhone at normal text. Trial only.
+      - name: R-1131 a new iPhone finds its gym after the sign-in (Maestro)
+        id: r1131
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-r1131,')
+        continue-on-error: true
+        timeout-minutes: 35
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          wait_trust() {
+            for i in $(seq 1 48); do
+              n=$(xcrun simctl spawn "$1" log show --last 20s --style compact \
+                    --predicate 'process == "trustd" AND eventMessage CONTAINS "SecKeyVerifySignature"' 2>/dev/null | grep -c SecKeyVerifySignature)
+              echo "trustd on $1: $n signature checks in the last 20 s"
+              [ "${n:-0}" -eq 0 ] && return 0
+              sleep 10
+            done
+            echo "::warning::trustd on $1 still busy after 8 minutes"
+          }
+          cfg="$GITHUB_WORKSPACE/apps/mobile/app.json"
+          url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabaseUrl',''))" "$cfg")
+          key=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra'].get('supabasePublishableKey',''))" "$cfg")
+          g=$(curl -s -X POST "$url/rest/v1/rpc/gym_create_online" -H "apikey: $key" -H "Content-Type: application/json" \
+            -d '{"p_gym_name":"QA Invite Gym","p_name":"QA Owner","p_phone":"9876500011"}')
+          sess=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('sessionKey',''))" 2>/dev/null || true)
+          [ -n "$sess" ] && echo "::add-mask::$sess"
+          code=$(printf '%s' "$g" | python3 -c "import json,sys;print(json.load(sys.stdin).get('joinCode',''))" 2>/dev/null || true)
+          [ -n "$code" ] || { echo "::error::could not make the R-1131 test gym: $(printf '%s' "$g" | head -c 120)"; exit 1; }
+          echo "R-1131 test gym $code"
+          set +e
+          xcrun simctl ui "$UDID" content_size large || true
+          # F382 (runs 48965186582, 48971166191): alone in a trial the big iPhone's first server call stalled (no answer
+          # in 10 s) while the small one, opened once and left 30 s first, passed. The big one gets the same warm-up.
+          xcrun simctl launch "$UDID" com.mettleup.app || true
+          sleep 30
+          xcrun simctl terminate "$UDID" com.mettleup.app || true
+          wait_trust "$UDID"
+          maestro --device "$UDID" test -e CODE="$code" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-join-start-signin.yaml" \
+            --test-output-dir "$OUT/maestro-r1131" --debug-output "$OUT/maestro-r1131" > "$OUT/maestro-r1131.log" 2>&1
+          rc=$?
+          set -e
+          export TREE_HIDE="$(printf '%s\n%s\n%s' "$code" "$sess" "$key")"
+          . "$RUNNER_TEMP/save_tree.sh"; save_tree ios-join-start-signin $rc
+          tail -40 "$OUT/maestro-r1131.log"
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT/maestro-r1131" -name 'ios-r1131-*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          ls -la "$OUT/shots" | grep "ios-r1131" || true
+          if [ $rc -ne 0 ]; then echo "::error::ios-join-start-signin failed (exit $rc), see maestro-r1131.log"; fi
+          exit $rc
+
       # R-1099 12a A1.4 (task 1.10 c): the try-out round's tried iPhone flows that have no trial name (trial name
       # ios-tryout, group "tryout", never in a whole run). Each runs on the big and then the small iPhone with -e TAG,
       # from the softened copy (the maestro wrapper swaps the path). A flow that holds ${CODE} gets a fresh marked test
@@ -2508,8 +2572,8 @@ jobs:
             --test-output-dir "$OUT/maestro-r866" --debug-output "$OUT/maestro-r866" > "$OUT/maestro-r866-new-person.log" 2>&1
           [ $? -eq 0 ] && echo "ok      ios-r866-new-person" || { echo "::error::ios-r866-new-person failed, see maestro-r866-new-person.log"; bad=1; }
           tail -30 "$OUT/maestro-r866-new-person.log"
-          # TF-244: a fresh number per run, as for ios-r917 (one fixed number hit the live server's daily limit).
-          num=$(python3 -c "import sys,zlib;print('9'+str((int(sys.argv[1])*7+zlib.crc32(sys.argv[2].encode()))%10**9).zfill(9))" "$GITHUB_RUN_ID" r866)
+          # TF-244: a fresh number per run, as for ios-r917 (one fixed number hit the live server's daily limit). F551: the robots' list.
+          num=$(python3 -c "import sys,zlib;print('98765001'+str((int(sys.argv[1])*7+zlib.crc32(sys.argv[2].encode()))%100).zfill(2))" "$GITHUB_RUN_ID" r866)
           maestro --device "$SMALL" test -e NUM="$num" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-r866-verify.yaml" \
             --test-output-dir "$OUT/maestro-r866" --debug-output "$OUT/maestro-r866" > "$OUT/maestro-r866-verify.log" 2>&1
           [ $? -eq 0 ] && echo "ok      ios-r866-verify" || { echo "::error::ios-r866-verify failed, see maestro-r866-verify.log"; bad=1; }
@@ -2637,6 +2701,7 @@ jobs:
           O_R998: ${{ steps.r998.outcome }}
           O_R985: ${{ steps.r985.outcome }}
           O_R1023: ${{ steps.r1023.outcome }}
+          O_R1131: ${{ steps.r1131.outcome }}
           O_UPDATE: ${{ steps.ios_update.outcome }}
           O_TRYOUT: ${{ steps.tryout_run.outcome }}
           O_R899: ${{ steps.r899_plus.outcome }}
@@ -2646,7 +2711,7 @@ jobs:
           for pair in "ios-first-screens:$O_FIRST" "ios-full-workout:$O_WORKOUT" "ios-save-to-gallery:$O_GALLERY" \
                       "ios-rest-alert:$O_REST" "ios-gate-qr:$O_GATE" "ios-share-r858:$O_SHARE" \
                       "ios-r783-cards:$O_R783" "ios-r862-help:$O_R862" "ios-r878-camera:$O_R878" "ios-r866:$O_R866" \
-                      "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" "ios-r950:$O_R950" "ios-r1014:$O_R1014" "ios-r791:$O_R791" "ios-r998:$O_R998" "ios-r985:$O_R985" "ios-r1023:$O_R1023" "ios-update:$O_UPDATE" "ios-tryout:$O_TRYOUT" \
+                      "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" "ios-r950:$O_R950" "ios-r1014:$O_R1014" "ios-r791:$O_R791" "ios-r998:$O_R998" "ios-r985:$O_R985" "ios-r1023:$O_R1023" "ios-r1131:$O_R1131" "ios-update:$O_UPDATE" "ios-tryout:$O_TRYOUT" \
                       "ios-r899-plus:$O_R899" "ios-store-shots:$O_STORE"; do
             n=${pair%%:*}; o=${pair#*:}
             [ "$n" = ios-full-workout ] && [ "$o" = success ] && [ "$O_R731" != success ] && o="sizes run: ${O_R731:-did not run}"
@@ -2697,6 +2762,7 @@ jobs:
           F_R950: ${{ steps.r950.outcome }}
           F_R1014: ${{ steps.r1014.outcome }}
           F_R1023: ${{ steps.r1023.outcome }}
+          F_R1131: ${{ steps.r1131.outcome }}
           F_IOS_UPDATE: ${{ steps.ios_update.outcome }}
           F_TRYOUT: ${{ steps.tryout_run.outcome }}
           F_R998: ${{ steps.r998.outcome }}
@@ -2734,6 +2800,7 @@ jobs:
                    "r950|ios-r950|maestro-r950-*.log|$F_R950" \
                    "r1014|ios-r1014|maestro-r1014-*.log|$F_R1014" \
                    "r1023|ios-r1023|maestro-r1023-*.log|$F_R1023" \
+                   "r1131|ios-r1131|maestro-r1131.log|$F_R1131" \
                    "ios_update|ios-update|maestro-ios-update-*.log|$F_IOS_UPDATE" \
                    "tryout_run|ios-tryout|maestro-tryout-*.log|$F_TRYOUT" \
                    "r998|ios-r998|maestro-r998-*.log|$F_R998" \

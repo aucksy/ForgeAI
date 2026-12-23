@@ -55,7 +55,35 @@ export const REMOVE_TEST_WORDS = {
       'Some edits for {name} on this computer are still saving to the internet. Wait a moment for them to finish saving, then try again.',
       { name },
     ), // member-words
+  // F476 (join-answer-fixes, design D4): the lock that protects a possible real member, and the result pop-up.
+  errNotTest: (name: string) =>
+    t(
+      '{name} does not use one of your test numbers, so they may be a real member. We did not delete anything. To test as a new member, join with one of your own test numbers.',
+      { name },
+    ), // member-words
+  sureFresh: (name: string) =>
+    t(
+      '{name} has no phone number, so we cannot tell if they are a test person or a real member. Nothing is deleted yet. If you go on, their MettleUp account and their records at this gym are deleted for good. To go on, type REMOVE.',
+      { name },
+    ), // member-words
+  sureRemove: (name: string) =>
+    t(
+      '{name} does not use one of your test numbers, so they may be a real member. If you remove them, their payments, receipts and visits at this gym are deleted for good. To keep their records, use "Archive member" instead. To remove them, type REMOVE.',
+      { name },
+    ), // member-words
+  get typeRemove() {
+    return t('Type REMOVE'); // member-words
+  },
+  resultTitle: (name: string) => t('You removed {name}', { name }), // member-words
+  get resultDone() {
+    return t('Done'); // member-words
+  },
 };
+
+/** The owner typed REMOVE in the box (any letter case, spaces around it cut). PURE. */
+export function sureTyped(text: string): boolean {
+  return text.trim().toUpperCase() === 'REMOVE';
+}
 
 /**
  * F395 (owner, 16-17 Dec 2026): "Start as a new member", next to "Remove test member" on the Crispy Curves test gym.
@@ -179,21 +207,25 @@ export function canShowRemove(i: RemoveShowInput): boolean {
 }
 
 /** The refusal codes the server sends, plus the panel's own "changes still saving". */
-export type RemoveRefusal = 'NOT_TEST_GYM' | 'OWNER_ONLY' | 'SAVING' | 'OTHER';
+export type RemoveRefusal = 'NOT_TEST_GYM' | 'OWNER_ONLY' | 'SAVING' | 'NOT_TEST_PERSON' | 'NEEDS_SURE' | 'OTHER';
 
 /** Which refusal an error is. PURE. */
 export function removeRefusal(err: unknown): RemoveRefusal {
   const msg =
     typeof err === 'string' ? err : err && typeof (err as { message?: unknown }).message === 'string' ? (err as { message: string }).message : '';
-  for (const code of ['NOT_TEST_GYM', 'OWNER_ONLY', 'SAVING'] as const) {
+  for (const code of ['NOT_TEST_GYM', 'OWNER_ONLY', 'SAVING', 'NOT_TEST_PERSON', 'NEEDS_SURE'] as const) {
     if (new RegExp(`(^|[^A-Z_])${code}($|[^A-Z_])`).test(msg)) return code;
   }
   return 'OTHER';
 }
 
-/** The pop-up's error line for an error, naming the member. PURE. */
-export function removeErrorWords(err: unknown, name: string): string {
+/** The pop-up's error line for an error, naming the member. `fresh`: the "Start as a new member" pop-up. PURE. */
+export function removeErrorWords(err: unknown, name: string, fresh = false): string {
   switch (removeRefusal(err)) {
+    case 'NOT_TEST_PERSON':
+      return REMOVE_TEST_WORDS.errNotTest(name);
+    case 'NEEDS_SURE':
+      return fresh ? REMOVE_TEST_WORDS.sureFresh(name) : REMOVE_TEST_WORDS.sureRemove(name);
     case 'NOT_TEST_GYM':
       return REMOVE_TEST_WORDS.errRealGym;
     case 'OWNER_ONLY':

@@ -133,14 +133,15 @@ describe('R-1060 Find my gym (verify, find mode), both phones', () => {
     expect(all).not.toMatch(/\bcheck(s|ing)? (your|the|this) number/i);
   });
 
-  it('iPhone code lost (P, D15, G1): Find your gym, scan again, Type a gym code, Skip', async () => {
+  it('iPhone asks for the gym (P, D15, G1): Find your gym, scan, Type a gym code, Skip', async () => {
     const m = await load('@/shop/findGym');
     const w = m.FIND_GYM as Record<string, string>;
     expect(w.titleIphoneCode).toBe('Find your gym');
+    // join-one-journey A3 (F481): the page also opens for a person who never scanned a code, so the words changed.
     expect(w.introIphoneCode).toBe(
-      'You scanned a gym’s QR, but the App Store does not pass the gym on to the app. Use the phone number you gave your gym, and we find it.',
+      'Does your gym use MettleUp? Type the phone number that you gave your gym, and we find it. If you scanned a QR code before you installed the app, scan it again: the App Store does not pass it on.',
     );
-    expect(w.scanAgain).toBe('Scan the gym’s QR again');
+    expect(w.scanAgain).toBe('Scan the QR code at your gym');
     const s = src('app/find-gym.tsx');
     expect(s).toContain("from === 'iphonecode'");
     expect(s).toContain('FIND_GYM.scanAgain');

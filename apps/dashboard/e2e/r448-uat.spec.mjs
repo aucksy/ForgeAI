@@ -71,9 +71,9 @@ async function fakeWorker(page, { on = true } = {}) {
       w.state = 'waiting';
       w.hint = null;
       const now = await page.evaluate(() => Date.now());
-      // The Worker's R-448 message: the code first, then what to do after Send.
-      const next = body.lang === 'hinglish' ? 'Yeh bhejne ke baad MettleUp page par wapas jao.' : 'After you send this, go back to the MettleUp page.';
-      return json(200, { ok: true, id: `0b8c1c1e-1111-4222-8333-${String(w.starts.length).padStart(12, '0')}`, code: CODE, waNumber: WA_NUMBER, waText: `MettleUp code ${CODE}. ${next}`, expiresAt: now + 10 * 60_000 });
+      // The Worker's message (R-1185): the code first, then what it is for and what to do after Send.
+      const next = body.lang === 'hinglish' ? 'aapke gym panel ke naye PIN ke liye. Yeh tabhi bhejo jab aapne khud maanga ho. Phir MettleUp page par wapas jao.' : 'for a new PIN for your gym panel. Send this only if you asked for it. Then go back to the MettleUp page.';
+      return json(200, { ok: true, id: `0b8c1c1e-1111-4222-8333-${String(w.starts.length).padStart(12, '0')}`, code: CODE, waNumber: WA_NUMBER, waText: `MettleUp code ${CODE} ${next}`, expiresAt: now + 10 * 60_000 });
     }
     if (url.pathname.endsWith('/inbound/status')) {
       w.polls++;
@@ -331,10 +331,10 @@ test.describe('R448-3 Verify with WhatsApp: coming back to the page', () => {
     const popup = page.waitForEvent('popup');
     await forgot.getByRole('button', { name: 'Verify with WhatsApp' }).click();
     const wa = await popup;
-    expect(decodeURIComponent(new URL(wa.url()).searchParams.get('text'))).toBe(`MettleUp code ${CODE}. After you send this, go back to the MettleUp page.`);
+    expect(decodeURIComponent(new URL(wa.url()).searchParams.get('text'))).toBe(`MettleUp code ${CODE} for a new PIN for your gym panel. Send this only if you asked for it. Then go back to the MettleUp page.`);
     await wa.close();
     await page.bringToFront();
-    await expect(forgot).toContainText(`MettleUp code ${CODE}. After you send this, go back to the MettleUp page.`);
+    await expect(forgot).toContainText(`MettleUp code ${CODE} for a new PIN for your gym panel. Send this only if you asked for it. Then go back to the MettleUp page.`);
     await expect(forgot).toContainText(`WhatsApp did not open? Send "MettleUp code ${CODE}" to +91 90000 99999 yourself.`);
     const status = forgot.getByRole('status');
     await expect(status).toContainText('Waiting for your message');
@@ -394,7 +394,7 @@ test.describe('R448-3 Verify with WhatsApp: coming back to the page', () => {
     await (await popup).close();
     await page.bringToFront();
     expect(w.starts.at(-1).lang).toBe('hinglish');
-    await expect(page.getByText(`MettleUp code ${CODE}. Yeh bhejne ke baad MettleUp page par wapas jao.`)).toBeVisible();
+    await expect(page.getByText(`MettleUp code ${CODE} aapke gym panel ke naye PIN ke liye. Yeh tabhi bhejo jab aapne khud maanga ho. Phir MettleUp page par wapas jao.`)).toBeVisible();
     await leaveAndComeBack(page);
     const hiForm = page.getByRole('form', { name: 'PIN bhool gaye?' });
     await expect(hiForm.getByRole('status')).toContainText('Aapka number verify ho raha hai…');

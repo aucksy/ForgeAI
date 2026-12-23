@@ -172,7 +172,9 @@ describe('R-917 E: a member of another gym (F324)', () => {
   it('a set-up start reads Play\'s referrer and asks gymFirstStart (another gym = the switch screen; same gym = nothing)', () => {
     const layout = read('app/_layout.tsx');
     expect(layout).toContain('readDetails: nat.installReferrerDetails');
-    expect(layout).toContain("const where = gymFirstStart({ codeWaiting: code, setUp: true, linkedGymCode: link?.joinCode ?? null });");
+    // join-one-journey A2: the table of referrerPlace (test/shop/joinReferrerStep.test.ts) decides now, gymFirstStart no longer.
+    expect(layout).toContain('readAnswer: qa ?');
+    expect(layout).toContain('referrerPlace({');
     expect(layout).toContain("if ((status !== 'welcome' && status !== 'ready') || referrerAsked) return;");
   });
   it('after a join without a proof: the verify screen, never the old pop-up', () => {

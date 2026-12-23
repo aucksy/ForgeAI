@@ -134,7 +134,7 @@ describe("Today's page after today's routine is done", () => {
   it('says so instead of only offering Start', async () => {
     const { doneToday } = await import('@/tracker/lib/todayLink');
     expect(doneToday({ headline: 'Push 1 is in the books — chest got their work today. Now go eat.' })).toBe(true);
-    expect(doneToday({ headline: "Push 1 today — chest on the menu. Let's move some iron." })).toBe(false);
+    expect(doneToday({ headline: "Push 1 is next — chest on the menu. Let's move some iron." })).toBe(false);
     expect(doneToday(null)).toBe(false);
   });
 });

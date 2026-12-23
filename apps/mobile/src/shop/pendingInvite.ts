@@ -45,6 +45,14 @@ export function inviteCodeFromUrl(url: string | null | undefined): string | null
 }
 
 let pending: string | null = null;
+/**
+ * join-one-journey A2: where the waiting code came from. A tapped link opens at once, as always; a code that Play gave
+ * late waits while a workout is open (app/_layout.tsx openWaitingInvite). Null = nothing waits.
+ */
+export type InviteFrom = 'link' | 'play';
+let pendingFrom: InviteFrom | null = null;
+/** Did the phone keep the last write? (pendingSaved) */
+let savedOk = true;
 
 /** Where the waiting codes are saved, and for how long they wait. */
 export const PENDING_LINK_STORAGE_KEY = 'forgeai-pending-link';
@@ -55,14 +63,23 @@ let saving: Promise<void> = Promise.resolve();
 function saveWaiting(): void {
   const invite = pending;
   const checkIn = pendingCheckIn;
+  const play = invite && pendingFrom === 'play' ? { from: 'play' } : {};
   saving = saving.then(async () => {
     try {
       if (!invite && !checkIn) await AsyncStorage.removeItem(PENDING_LINK_STORAGE_KEY);
-      else await AsyncStorage.setItem(PENDING_LINK_STORAGE_KEY, JSON.stringify({ invite, checkIn, at: Date.now() }));
+      else await AsyncStorage.setItem(PENDING_LINK_STORAGE_KEY, JSON.stringify({ invite, checkIn, at: Date.now(), ...play }));
+      savedOk = true;
     } catch (e) {
+      savedOk = false;
       console.warn('[ForgeErr] pending gym link: could not save', e);
     }
   });
+}
+
+/** Did the phone save what waits now? A gym code from Play is marked as read only then. Never throws. */
+export async function pendingSaved(): Promise<boolean> {
+  await saving;
+  return savedOk;
 }
 
 /**
@@ -74,23 +91,33 @@ export async function restorePendingLinks(nowMs: number = Date.now()): Promise<v
   try {
     const raw = await AsyncStorage.getItem(PENDING_LINK_STORAGE_KEY);
     if (!raw) return;
-    const v = JSON.parse(raw) as { invite?: unknown; checkIn?: unknown; at?: unknown } | null;
+    const v = JSON.parse(raw) as { invite?: unknown; checkIn?: unknown; at?: unknown; from?: unknown } | null;
     const at = typeof v?.at === 'number' ? v.at : NaN;
     if (!(nowMs - at >= 0 && nowMs - at < PENDING_LINK_KEEP_MS)) {
       await AsyncStorage.removeItem(PENDING_LINK_STORAGE_KEY);
       return;
     }
     const ok = (c: unknown) => (typeof c === 'string' && CODE.test(c) ? c.toUpperCase() : null);
-    pending = pending ?? ok(v?.invite);
+    if (!pending) {
+      pending = ok(v?.invite);
+      pendingFrom = pending ? (v?.from === 'play' ? 'play' : 'link') : null;
+    }
     pendingCheckIn = pendingCheckIn ?? ok(v?.checkIn);
   } catch (e) {
     console.warn('[ForgeErr] pending gym link: could not read', e);
   }
 }
 
-export function setPendingInvite(code: string | null): void {
+/** `from` left out: the code already waiting keeps where it came from; any other code counts as a link. */
+export function setPendingInvite(code: string | null, from?: InviteFrom): void {
+  pendingFrom = code == null ? null : (from ?? (code === pending ? pendingFrom : null) ?? 'link');
   pending = code;
   saveWaiting();
+}
+
+/** Where the waiting code came from, or null when none waits. */
+export function pendingInviteFrom(): InviteFrom | null {
+  return pending ? pendingFrom : null;
 }
 
 /** The waiting code, left waiting (the welcome screen shows a code kept from a link or typed there). */
@@ -102,6 +129,7 @@ export function peekPendingInvite(): string | null {
 export function takePendingInvite(): string | null {
   const c = pending;
   pending = null;
+  pendingFrom = null;
   if (c) saveWaiting();
   return c;
 }
@@ -121,4 +149,49 @@ export function takePendingCheckIn(): string | null {
   pendingCheckIn = null;
   if (c) saveWaiting();
   return c;
+}
+
+/** The page of a link that took its waiting code when it opened ("/j/CODE" or "/c/CODE"), until the start step reads it. */
+let pageTook: string | null = null;
+
+/** InviteScreen and CheckInScreen: this page has the code now (null = none waited, so nothing would be lost). */
+export function notePageTook(page: 'j' | 'c', code: string | null): void {
+  if (code) pageTook = `/${page}/${code}`;
+}
+
+/** The page that took a waiting code, once (app/_layout.tsx, keepsLinkPage). */
+export function takePageTook(): string | null {
+  const p = pageTook;
+  pageTook = null;
+  return p;
+}
+
+/** Called after keepLinksOver put the links back (app/_layout.tsx: the welcome shows the gym, and Play is asked anew). */
+let onLinksKept: (() => void) | null = null;
+export function whenLinksKept(cb: (() => void) | null): void {
+  onLinksKept = cb;
+}
+
+/**
+ * join-one-journey A2 (S23): an erase on the sign-in screens ("Erase and start fresh") must not lose the gym of the QR
+ * that brought her here: the waiting gym link and check-in (in memory, else saved) are put back after it, also when it
+ * fails. A tapped link wins over a code that Play gave meanwhile. No Play mark is written. Never for the erase in
+ * Settings, which leaves no gym behind.
+ */
+export async function keepLinksOver<T>(run: () => Promise<T>): Promise<T> {
+  await restorePendingLinks();
+  const invite = pending;
+  const from = pendingFrom;
+  const checkIn = pendingCheckIn;
+  try {
+    return await run();
+  } finally {
+    if (invite && (!pending || pendingFrom === 'play')) {
+      pending = invite;
+      pendingFrom = from;
+    }
+    pendingCheckIn = pendingCheckIn ?? checkIn;
+    if (pending || pendingCheckIn) saveWaiting();
+    onLinksKept?.();
+  }
 }

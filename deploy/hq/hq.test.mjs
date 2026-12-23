@@ -484,6 +484,16 @@ test('trial and plan: bad input is refused before the database is asked', async 
   assert.equal(net.calls.length, 0);
 });
 
+// F551 (R-1223): the WhatsApp alarm's state goes to the page with the rest; without the store the page shows no line.
+test('needs: says how WhatsApp is, from the two alarm entries', async () => {
+  const net = fakeNet({ db: { hq_gyms: [] } });
+  const kept = { 'alarm/whatsapp-down': { badSince: Date.UTC(2026, 11, 23, 6, 5), why: 'silent', badRuns: 2, told: true } };
+  const BACKUP = { get: async (k) => kept[k] ?? null };
+  const body = await (await api('GET', '/api/needs', null, env({ BACKUP }), net)).json();
+  assert.deepEqual(body.whatsapp, { on: true, down: 'silent', replies: null, since: '2026-12-23T06:05:00.000Z' });
+  assert.equal('whatsapp' in (await (await api('GET', '/api/needs', null, env(), net)).json()), false);
+});
+
 // ------------------------------------------------------------------ payments to MettleUp (0060, T79)
 test('payments: before 0060 the page is told it needs the update; after it, list, confirm and reject go to the database', async () => {
   const before = fakeNet({ dbMissing: ['hq_mettleup_payments', 'hq_payment_details', 'hq_mettleup_payments_waiting'], db: { hq_gyms: [] } });
