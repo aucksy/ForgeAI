@@ -41,6 +41,16 @@ Typed in the main manager chat (a7b63c0c). His words, whole:
 What I did: tracker rows F580 to F592. Order (his rule: most likely first, onboarding first): F580, F581 + F582, F583, F584 (new screen, pictures first); then F585 (watch), F586, F587 with F484, F588; later F592, F590, F589. F591 is live since F147.
 He also said that night: the main manager takes all build decisions while he sleeps; a build that can wait, waits for him.
 
+## Admin Panel and HQ lane (sub-manager chat 11d67284): state, 24 Dec 2026, 00:23 IST (newest)
+
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- F586 / R-1190, the invite and QR poster button on every page: built on lab/invite-button (cc22ab6d3). Next: critic, cloud run, real pictures to him before the live deploy.
+- R-1182, R-1183, R-1186 (requests done by hand, money without internet, true dues): cloud run 51401274490, all browser tests green; one code-style line repaired. Next: code review, fresh eyes, then landing only when the main manager says so. The database step 0182 needs his own yes.
+- R-1189 (F581, F582, F583, the desk side of joining): slice 1 is built on the laptop; the browser test is in work. Next: code review, cloud run.
+- R-1187 (HQ storage alarm): green, waits for the landing robot.
+- The join group (R-1180, R-1185) is live since 23 Dec, 23:20; the ringing proof comes in the morning.
+- After these: F587 with F484, F588, F592, the room plan, audit batches 2 and 3.
+
 ## Admin Panel and HQ lane (sub-manager chat 11d67284): state, 23 Dec 2026, 22:50 IST
 
 Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
