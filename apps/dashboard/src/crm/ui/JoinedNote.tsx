@@ -11,15 +11,14 @@
 
 import { useState } from 'react';
 
-import { color, gradients } from '../../theme';
+import { color } from '../../theme';
 import { t } from '../lang/lang';
-import { journeyDone, JOURNEY_WORDS, SAVED_WORDS, saleNow, savedView, type JourneyResult, type SavedKind, type SavedLine } from '../logic/memberJourney';
-import { validateE164 } from '../logic/members';
+import { journeyDone, JOURNEY_WORDS, SAVED_WORDS, saleNow, savedView, type JourneyDone, type JourneyResult, type SavedKind, type SavedLine } from '../logic/memberJourney';
 import { messageGym } from '../logic/whatsapp';
-import { whatsAppHref } from '../shop/invite';
 import { navigate } from './router';
 import { useCrm } from '../store';
 import { Button, Card, PageHeader, Pill, Row, font, space } from './kit';
+import { noteLink, ReceiptSend } from './ReceiptSend';
 
 type Joined = Pick<JourneyResult, 'member' | 'sold'> & { back?: boolean; online?: boolean };
 
@@ -75,7 +74,6 @@ export function SavedScreen({ done, stillDueP, onOpenPage, onAddAnother }: { don
     hasPayment: Boolean(pay),
   });
   const note = journeyDone({ ...done, sold: saleNow(done.sold, snapshot.memberships, snapshot.payments) }, messageGym(snapshot), stillDueP, snapshot.payments.filter((p) => p.memberId === done.member.id));
-  const phone = validateE164(done.member.phone);
   return (
     <>
       <PageHeader title={t(SAVED_WORDS.screen)} />
@@ -101,11 +99,7 @@ export function SavedScreen({ done, stillDueP, onOpenPage, onAddAnother }: { don
             )}
           </div>
           <div style={{ display: 'grid', gap: space.sm }}>
-            {v.receipt && note.message && phone && (
-              <a href={whatsAppHref(note.message, phone)} target="_blank" rel="noreferrer" data-testid="r978-joined-whatsapp" style={waStyle}>
-                {t(SAVED_WORDS.sendReceipt)}
-              </a>
-            )}
+            {v.receipt && <SendReceipt done={done} note={note} look="saved" />}
             <Button variant="ghost" full onClick={onOpenPage} data-testid="r995-saved-open-page">
               {say(v.openPage)}
             </Button>
@@ -141,7 +135,6 @@ export function JoinedNote({ done, memberId, stillDueP }: { done: Joined | null;
   // R-978: "No plan yet: sell one from this page" goes once a plan is sold from this page (it was true only at joining).
   if (!done.sold && snapshot.memberships.some((m) => m.memberId === memberId)) return null;
   const note = journeyDone({ ...done, sold: saleNow(done.sold, snapshot.memberships, snapshot.payments) }, messageGym(snapshot), stillDueP, snapshot.payments.filter((p) => p.memberId === done.member.id));
-  const phone = validateE164(done.member.phone);
   return (
     <Card style={{ marginBottom: space.lg, borderColor: color.accentBright }}>
       <div data-testid="r978-joined-note" style={{ fontFamily: font.body, fontSize: 14, lineHeight: '21px', color: color.ink, display: 'grid', gap: space.sm }}>
@@ -155,20 +148,36 @@ export function JoinedNote({ done, memberId, stillDueP }: { done: Joined | null;
         </span>
         <Row gap={space.sm}>
           {note.paymentId && (
-            <a href={`#/receipts/${note.paymentId}`} data-testid="r978-joined-receipt" style={linkStyle}>
+            <a href={`#/receipts/${note.paymentId}`} data-testid="r978-joined-receipt" style={noteLink}>
               {t(JOURNEY_WORDS.openReceipt)}
             </a>
           )}
-          {note.message && phone && (
-            <a href={whatsAppHref(note.message, phone)} target="_blank" rel="noreferrer" data-testid="r978-joined-whatsapp" style={linkStyle}>
-              {t(JOURNEY_WORDS.sendReceipt)}
-            </a>
-          )}
+          <SendReceipt done={done} note={note} look="link" />
         </Row>
       </div>
     </Card>
   );
 }
 
-const linkStyle: React.CSSProperties = { minHeight: 44, display: 'inline-flex', alignItems: 'center', color: color.accentBright, fontFamily: font.body, fontSize: 14, fontWeight: 700 };
-const waStyle: React.CSSProperties = { display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 48, padding: '0 20px', borderRadius: 999, background: gradients.ember, color: '#1F0D05', fontFamily: font.body, fontWeight: 700, fontSize: 15, textDecoration: 'none' };
+/**
+ * "Send receipt on WhatsApp" for the payment just taken; nothing when no money was taken or its receipt was cancelled since.
+ * The number is the member's number now, not the one at the moment of saving: it may be corrected while this shows (F484).
+ */
+function SendReceipt({ done, note, look }: { done: Joined; note: JourneyDone; look: 'saved' | 'link' }) {
+  const { snapshot } = useCrm();
+  if (!note.paymentId || !note.message || !note.linkMessage) return null;
+  return (
+    <ReceiptSend
+      paymentId={note.paymentId}
+      memberId={done.member.id}
+      membershipId={done.sold?.membership.id ?? null}
+      memberName={done.member.fullName}
+      phone={snapshot.members.find((m) => m.id === done.member.id)?.phone ?? null}
+      label={t(look === 'saved' ? SAVED_WORDS.sendReceipt : JOURNEY_WORDS.sendReceipt)}
+      look={look}
+      testId="r978-joined-whatsapp"
+      text={note.message}
+      linkText={note.linkMessage}
+    />
+  );
+}

@@ -4,8 +4,7 @@
  */
 
 import { validateE164 } from '../../logic/members';
-import { messageGym, receiptMessage } from '../../logic/whatsapp';
-import { whatsAppHref } from '../../shop/invite';
+import { messageGym, receiptLinkMessage, receiptMessage, type ReceiptLink } from '../../logic/whatsapp';
 import { useMemo } from 'react';
 
 import { GymLogo } from '../../brand/GymLogo';
@@ -14,11 +13,11 @@ import { buildReceiptDoc, type ReceiptDoc } from '../../logic/receiptDoc';
 import { Button, Card, EmptyState, PageHeader, color, font, space } from '../kit';
 import { useOffline } from '../offlineContext';
 import { PAPER, ReceiptPaper } from '../ReceiptPaper';
+import { ReceiptSend } from '../ReceiptSend';
 import { navigate } from '../router';
 import { receiptBackTo } from '../../logic/receiptDoc';
 import { WENT_TO_WORDS } from '../../logic/oneForm';
 import { t } from '../../lang/lang';
-import { gradients } from '../../../theme';
 
 /**
  * Prints once the gym's logo is drawn: "Print" tapped as the page opens must not give a paper with a hole where the logo
@@ -74,7 +73,9 @@ export function ReceiptScreen({ paymentId }: { paymentId: string }) {
   }, [snapshot, paymentId]);
   const hasStaff = Boolean(upiTo || staff.reason || staff.note);
 
-  const waHref = useMemo(() => {
+  // The receipt as a WhatsApp message to the member (the print stays the record): never for a cancelled one, and only with
+  // a number that can be written to. F484: `ReceiptSend` puts the private link in it when the gym server gives one.
+  const send = useMemo(() => {
     const payment = snapshot.payments.find((p) => p.id === paymentId);
     const member = payment ? snapshot.members.find((m) => m.id === payment.memberId) : undefined;
     if (!payment || !member || payment.voided || !validateE164(member.phone)) return null;
@@ -85,7 +86,16 @@ export function ReceiptScreen({ paymentId }: { paymentId: string }) {
       membership: payment.membershipId ? (snapshot.memberships.find((m) => m.id === payment.membershipId) ?? null) : null,
       memberPayments: snapshot.payments.filter((p) => p.memberId === member.id),
     };
-    return whatsAppHref(receiptMessage(payment, member.fullName, messageGym(snapshot), stillDueP, extra), member.phone);
+    const gym = messageGym(snapshot);
+    return {
+      paymentId: payment.id,
+      memberId: member.id,
+      membershipId: payment.membershipId,
+      memberName: member.fullName,
+      phone: member.phone,
+      text: receiptMessage(payment, member.fullName, gym, stillDueP, extra),
+      linkText: (link: ReceiptLink) => receiptLinkMessage(payment, member.fullName, gym, stillDueP, extra, link),
+    };
   }, [snapshot, paymentId, allMemberViews]);
 
   if (!doc) {
@@ -150,13 +160,8 @@ export function ReceiptScreen({ paymentId }: { paymentId: string }) {
           </section>
         )}
         <div style={{ display: 'flex', gap: space.sm, flexWrap: 'wrap' }}>
-          {/* Step 4: the receipt as a WhatsApp message to the member (the print stays the record). */}
-          {waHref && !offline && (
-            <a href={waHref} target="_blank" rel="noreferrer" style={waMain}>
-              Send on WhatsApp
-            </a>
-          )}
-          <Button variant={waHref && !offline ? 'ghost' : 'primary'} disabled={unconfirmed} onClick={() => void printPaper()}>
+          {send && !offline && <ReceiptSend {...send} label="Send on WhatsApp" look="main" />}
+          <Button variant={send && !offline ? 'ghost' : 'primary'} disabled={unconfirmed} onClick={() => void printPaper()}>
             Print
           </Button>
         </div>
@@ -181,18 +186,3 @@ const staffBox: React.CSSProperties = {
   background: color.surfaceSunken,
 };
 const staffRow: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', gap: space.md, fontFamily: font.body, fontSize: 14, color: color.inkSecondary, overflowWrap: 'anywhere' };
-const waMain: React.CSSProperties = {
-  flex: 1,
-  display: 'inline-flex',
-  justifyContent: 'center',
-  alignItems: 'center',
-  minHeight: 44,
-  padding: '0 20px',
-  borderRadius: 999,
-  background: gradients.ember,
-  color: '#1F0D05',
-  fontFamily: font.body,
-  fontWeight: 700,
-  fontSize: 14,
-  textDecoration: 'none',
-};

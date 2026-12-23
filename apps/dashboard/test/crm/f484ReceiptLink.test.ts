@@ -4,17 +4,29 @@
  * desk's button (design D11) and when the hook asks; (d) the desk's 4 lines in Hinglish. Part (b), the page's own logic,
  * comes with the page (task 3.5).
  */
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HINGLISH } from '../../src/crm/lang/hinglish';
 import { translate } from '../../src/crm/lang/lang';
-import { formatDay } from '../../src/crm/logic/dates';
 import { journeyDone } from '../../src/crm/logic/memberJourney';
-import { greetingName, receiptLinkMessage, receiptMessage } from '../../src/crm/logic/whatsapp';
+import { receiptLinkMessage, receiptMessage } from '../../src/crm/logic/whatsapp';
 import { receiptLinkUrl, whatsAppHref } from '../../src/crm/shop/invite';
 import type { Membership, Payment } from '../../src/crm/types';
-import { askOnce, followLink, keptLink, nextLinkState, RECEIPT_SEND_WORDS, type LinkEvent, type LinkState } from '../../src/crm/ui/useReceiptLink';
+import { ReceiptSend, type ReceiptSendProps } from '../../src/crm/ui/ReceiptSend';
+import { askOnce, followLink, keptLink, nextLinkState, RECEIPT_SEND_WORDS, sendLine, type LinkEvent, type LinkState } from '../../src/crm/ui/useReceiptLink';
 import { makeMember, makeMembership, makePayment } from './fixtures';
+
+/** What the hook says while a button is drawn (the drawing test of part c); everything else of that file is the real one. */
+const hook = vi.hoisted(() => ({ state: { kind: 'none' } as unknown, asked: [] as unknown[] }));
+vi.mock('../../src/crm/ui/useReceiptLink', async (real) => ({
+  ...(await real<typeof import('../../src/crm/ui/useReceiptLink')>()),
+  useReceiptLink: (o: unknown) => {
+    hook.asked.push(o);
+    return hook.state;
+  },
+}));
 
 const TICKET = '0123456789abcdef'.repeat(3);
 const link = { url: receiptLinkUrl(TICKET), endsOn: '2027-03-18' };
@@ -251,25 +263,109 @@ describe('F484 (c): when the desk asks for the link', () => {
   });
 });
 
+describe('F484 (c): what the desk sees in each state', () => {
+  /** The button of Sita's receipt in one state, as HTML. */
+  function drawn(state: LinkState, o: Partial<ReceiptSendProps> = {}): string {
+    hook.state = state;
+    const props: ReceiptSendProps = {
+      paymentId: 'p1', memberId: 'm1', membershipId: 'ms1', memberName: 'Sita Devi', phone: '+91 90001 17701', label: 'Send on WhatsApp',
+      look: 'main', text: 'the plain message', linkText: (l) => `short, ${l.url}`, ...o,
+    };
+    return renderToStaticMarkup(createElement(ReceiptSend, props));
+  }
+  const PLAIN = `href="${whatsAppHref('the plain message', '+919000117701')}"`;
+  const note = (html: string) => />([^<]*)<\/p>/.exec(html)?.[1]?.replaceAll('&#x27;', "'").replaceAll('&quot;', '"') ?? null;
+
+  it('none: the button and the message of today, and no new line', () => {
+    const html = drawn({ kind: 'none' }, { testId: 'r978-joined-whatsapp', look: 'saved' });
+    expect(html).toContain(PLAIN);
+    expect(html).toContain('data-testid="r978-joined-whatsapp"');
+    expect(note(html)).toBeNull();
+  });
+
+  it('making: a grey button that cannot be tapped, with no address and never the id of the real one', () => {
+    for (const how of ['main', 'saved', 'link'] as const) {
+      const html = drawn({ kind: 'making' }, { testId: 'r978-joined-whatsapp', look: how });
+      expect(html).toMatch(/^<button type="button" disabled="" data-testid="f484-making"[^>]*>Making the receipt link…<\/button>$/);
+    }
+  });
+
+  it('ready: the short message to the number of this screen, and who can open the link; text: the plain one', () => {
+    const ready = drawn(READY);
+    expect(ready).toContain(`href="${whatsAppHref(`short, ${link.url}`, '+919000117701')}"`);
+    expect(ready).toContain('class="no-print" data-testid="f484-send-note"');
+    expect(note(ready)).toContain('This sends Sita a short message');
+    expect(ready).not.toContain('plain');
+    const late = drawn({ kind: 'text' });
+    expect(late).toContain(PLAIN);
+    expect(note(late)).toBe(RECEIPT_SEND_WORDS.text);
+  });
+
+  it('gone: nothing at all; moved: only its line; no usable number: nothing', () => {
+    expect(drawn({ kind: 'gone' })).toBe('');
+    const html = drawn({ kind: 'moved' });
+    expect(html).not.toContain('<a');
+    expect(html).not.toContain('<button');
+    expect(note(html)).toContain('and then "Send on WhatsApp" comes back.');
+    for (const phone of [null, '', '12345']) for (const s of [READY, { kind: 'moved' } as const]) expect(drawn(s, { phone }), String(phone)).toBe('');
+  });
+
+  it('the number that is asked for is the number in the WhatsApp address', () => {
+    hook.asked = [];
+    expect(drawn(READY, { phone: '+919000117702' })).toContain('https://wa.me/919000117702?');
+    expect(hook.asked).toEqual([{ paymentId: 'p1', memberId: 'm1', membershipId: 'ms1', phone: '+919000117702' }]);
+  });
+});
+
 describe("F484 (d): the desk's lines", () => {
+  /** The line as the desk reads it. */
+  const reads = (lang: 'en' | 'hinglish', state: LinkState, name: string, label: string) => {
+    const l = sendLine(state, name, label);
+    return l && translate(lang, l.words, l.values);
+  };
+
   it('the words of design D11', () => {
     expect(RECEIPT_SEND_WORDS).toEqual({
       making: 'Making the receipt link…',
       ready: 'This sends {name} a short message with a link to the full receipt. Anyone with the link can open it, without signing in, until {day}.',
+      readyNoName: 'This sends the member a short message with a link to the full receipt. Anyone with the link can open it, without signing in, until {day}.',
       text: 'The receipt link is not ready yet. Wait a few seconds for it, or tap the button now to send the receipt as plain text.',
-      moved: 'This member\'s mobile number was just changed. The new number shows here in a few seconds, and then "Send on WhatsApp" comes back.',
+      moved: 'This member\'s mobile number was just changed. The new number shows here in a few seconds, and then "{label}" comes back.',
     });
-    expect(translate('en', RECEIPT_SEND_WORDS.ready, { name: greetingName('Sita Devi'), day: formatDay(link.endsOn) })).toBe(
+    expect(reads('en', READY, 'Sita Devi', 'Send on WhatsApp')).toBe(
       'This sends Sita a short message with a link to the full receipt. Anyone with the link can open it, without signing in, until 18 Mar 2027.',
+    );
+    for (const kind of ['none', 'making', 'gone'] as const) expect(reads('en', { kind }, 'Sita Devi', 'Send on WhatsApp'), kind).toBeNull();
+  });
+
+  it('a member with no name to greet (none typed, or only "Mr"): "the member", never an empty gap', () => {
+    for (const name of ['', '  ', 'Mr']) {
+      expect(reads('en', READY, name, 'Send on WhatsApp')).toMatch(/^This sends the member a short message with a link /);
+      expect(reads('hinglish', READY, name, 'Send on WhatsApp')).toMatch(/^Member ko ek chhota message jaayega .* 18 Mar 2027 tak /);
+    }
+  });
+
+  it('the line for a changed number names the button by the label it has on that screen', () => {
+    const moved: LinkState = { kind: 'moved' };
+    for (const label of ['Send on WhatsApp', 'Send receipt on WhatsApp']) {
+      expect(reads('en', moved, 'Sita Devi', label)).toBe(
+        `This member's mobile number was just changed. The new number shows here in a few seconds, and then "${label}" comes back.`,
+      );
+    }
+    expect(reads('hinglish', moved, 'Sita Devi', 'Receipt WhatsApp par bhejiye')).toBe(
+      'Is member ka mobile number abhi badla gaya hai. Naya number kuch second mein yahan dikhega, phir "Receipt WhatsApp par bhejiye" button wapas aa jaayega.',
     );
   });
 
-  it('each one has its Hinglish', () => {
+  it('each one has its Hinglish, with the same values in it', () => {
+    const values = (line: string) => (line.match(/\{\w+\}/g) ?? []).sort();
     expect(Object.values(RECEIPT_SEND_WORDS).map((en) => HINGLISH[en])).toEqual([
       'Receipt ka link ban raha hai…',
       '{name} ko ek chhota message jaayega jismein poori receipt ka link hai. Link se koi bhi {day} tak bina sign in receipt khol sakta hai.',
+      'Member ko ek chhota message jaayega jismein poori receipt ka link hai. Link se koi bhi {day} tak bina sign in receipt khol sakta hai.',
       'Receipt ka link abhi taiyaar nahi hai. Kuch second rukiye, ya abhi button dabaiye aur receipt text mein jaayegi.',
-      'Is member ka mobile number abhi badla gaya hai. Naya number kuch second mein yahan dikhega, phir receipt bhejne ka button wapas aa jaayega.',
+      'Is member ka mobile number abhi badla gaya hai. Naya number kuch second mein yahan dikhega, phir "{label}" button wapas aa jaayega.',
     ]);
+    for (const en of Object.values(RECEIPT_SEND_WORDS)) expect(values(HINGLISH[en] ?? ''), en).toEqual(values(en));
   });
 });

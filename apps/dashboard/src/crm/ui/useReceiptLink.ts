@@ -9,9 +9,9 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { isDemoLocked } from '../../lib/demoLock';
-import { isValidDateISO, todayISO, type DateISO } from '../logic/dates';
+import { formatDay, isValidDateISO, todayISO, type DateISO } from '../logic/dates';
 import { validateE164 } from '../logic/members';
-import type { ReceiptLink } from '../logic/whatsapp';
+import { greetingName, type ReceiptLink } from '../logic/whatsapp';
 import { isNoSuchFunction } from '../logic/workoutOffer';
 import { ownerReceiptLink } from '../shop/api';
 import { receiptLinkUrl } from '../shop/invite';
@@ -23,8 +23,10 @@ import { useOffline } from './offlineContext';
 export const RECEIPT_SEND_WORDS = {
   making: 'Making the receipt link…',
   ready: 'This sends {name} a short message with a link to the full receipt. Anyone with the link can open it, without signing in, until {day}.',
+  /** The same line for a member with no name to greet. */
+  readyNoName: 'This sends the member a short message with a link to the full receipt. Anyone with the link can open it, without signing in, until {day}.',
   text: 'The receipt link is not ready yet. Wait a few seconds for it, or tap the button now to send the receipt as plain text.',
-  moved: `This member's mobile number was just changed. The new number shows here in a few seconds, and then "Send on WhatsApp" comes back.`,
+  moved: `This member's mobile number was just changed. The new number shows here in a few seconds, and then "{label}" comes back.`,
 } as const;
 
 /**
@@ -32,6 +34,23 @@ export const RECEIPT_SEND_WORDS = {
  * text: today's message, and the line that says the link is late. gone: no button. moved: no button, only its line.
  */
 export type LinkState = { kind: 'none' | 'making' | 'text' | 'gone' | 'moved' } | { kind: 'ready'; link: ReceiptLink };
+
+/** The line under the button for t(), or null when there is none. `label`: the button's own words in that place. PURE. */
+export function sendLine(state: LinkState, memberName: string, label: string): { words: string; values: Record<string, string> } | null {
+  switch (state.kind) {
+    case 'ready': {
+      const name = greetingName(memberName);
+      const day = formatDay(state.link.endsOn);
+      return name ? { words: RECEIPT_SEND_WORDS.ready, values: { name, day } } : { words: RECEIPT_SEND_WORDS.readyNoName, values: { day } };
+    }
+    case 'text':
+      return { words: RECEIPT_SEND_WORDS.text, values: {} };
+    case 'moved':
+      return { words: RECEIPT_SEND_WORDS.moved, values: { label } };
+    default:
+      return null;
+  }
+}
 
 export type LinkEvent =
   /** The screen draws: `server` = an online gym that can make links and has internet; `waiting` = the payment, the member or the plan is not sent yet. */
