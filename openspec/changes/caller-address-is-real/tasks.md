@@ -4,6 +4,7 @@ Commit subjects: `R-1221 F550: <what>`. Each test is red on the old code first; 
 
 ## 1. Database (supabase)
 - [ ] 1.1 `supabase/tests/0178_caller_address_and_idle_sign_ins.sql`: one check for each scenario that the database answers, in the form of `supabase/tests/0173_gym_day_limits.sql`; addresses are set with `set_config('request.headers', ...)` as in 0048's test. Proof: red without 0178 (CI database job).
+  NOT RUN yet: no database on the laptop; the CI database job runs it. Red by reading: without 0178 `_caller_ip()` answers the shared address and `used_at` does not exist.
 - [ ] 1.2 `supabase/migrations/0178_caller_address_and_idle_sign_ins.sql`: design A2, B1 to B4, C1, with a header: what, why, and the undo of the design as SQL. Whole new bodies copied from the versions named in the design. Grants as before; `_session_live` for nobody. Proof: the CI database job is green, 0178 runs twice.
 
 ## 2. Our server (deploy/panel)
