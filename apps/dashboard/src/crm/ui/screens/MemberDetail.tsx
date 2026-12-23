@@ -23,11 +23,11 @@ import {
   RHYTHM_WINDOW_DAYS,
 } from '../../logic/attendance';
 import { addDays, diffDays, formatDay, formatDayShort, relativeDay } from '../../logic/dates';
-import { daysLeftTile, historyLine, isChased, STATE_LABEL, stateTone, toMembershipView, unpaidForMembership } from '../../logic/membership';
+import { bookedP, daysLeftTile, historyLine, isChased, receiptDueP, STATE_LABEL, stateTone, toMembershipView, unpaidForMembership } from '../../logic/membership';
 import { formatINR } from '../../logic/money';
 import { formatPhone } from '../../logic/members';
 import { memberBatch } from '../../logic/batches';
-import { methodLabel } from '../../logic/payments';
+import { methodLabel, savedPaymentWords } from '../../logic/payments';
 import {
   canUndoPtSession,
   endedPtPacksWithSessionsLeft,
@@ -416,10 +416,19 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
     </div>
   );
 
+  // R-1186: the receipt of the plan just sold asks for that plan and for what is due now on their other plans.
+  const joinedDueP = receiptDueP(
+    joined.done?.sold?.membership.id ?? null,
+    snapshot.memberships.filter((m) => m.memberId === memberId),
+    snapshot.payments.filter((p) => p.memberId === memberId),
+    today,
+  );
+  const laterP = bookedP(view);
+
   if (joined.saved && joined.done) {
     return (
       <>
-        <SavedScreen done={joined.done} stillDueP={view.outstandingP} onOpenPage={joined.openPage} onAddAnother={() => setAddingAnother(true)} />
+        <SavedScreen done={joined.done} stillDueP={joinedDueP} onOpenPage={joined.openPage} onAddAnother={() => setAddingAnother(true)} />
         {addingAnother && <MemberFormSheet onClose={() => setAddingAnother(false)} onSaved={(m) => navigate(`/members/${m.id}`)} />}
       </>
     );
@@ -482,7 +491,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
       )}
 
       {/* R-978: just joined (any way in): the same note, receipt and optional WhatsApp message. */}
-      <JoinedNote done={joined.done} memberId={member.id} stillDueP={view.outstandingP} />
+      <JoinedNote done={joined.done} memberId={member.id} stillDueP={joinedDueP} />
 
       {/* R-916: added from an app entry whose number is not confirmed yet: the next step, and "Separate them". */}
       <AppNumberNote member={member} split={appSplit} />
@@ -526,6 +535,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
                   ) : (
                     <> ({relativeDay(current.endsOn, today)})</>
                   )}
+                  {/* R-1186: the next plan is booked, after any gap; the last day above stays true. */}
+                  {view.renewsOn && ` · renewed, starts ${formatDay(view.renewsOn)}`}
                 </>
               ) : (
                 'No membership yet.'
@@ -556,9 +567,19 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
       <Grid min={150}>
         <StatTile
           label="Dues"
-          value={view.outstandingP > 0 ? formatINR(view.outstandingP) : '—'}
-          tone={view.outstandingP > 0 ? 'warn' : undefined}
-          sub={view.outstandingP > 0 ? 'Still to pay' : passCompany ? t('No dues on a pass') : 'Fully paid'}
+          value={view.dueNowP > 0 ? formatINR(view.dueNowP) : laterP > 0 ? formatINR(laterP) : '—'}
+          tone={view.dueNowP > 0 ? 'warn' : undefined}
+          sub={
+            view.dueNowP > 0
+              ? laterP > 0
+                ? `Still to pay. Booked, not started: ${formatINR(laterP)}`
+                : 'Still to pay'
+              : laterP > 0
+                ? 'Booked, not started'
+                : passCompany
+                  ? t('No dues on a pass')
+                  : 'Fully paid'
+          }
         />
         <StatTile
           label="Last visit"
@@ -570,7 +591,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
         <StatTile
           label={daysTile?.label ?? ''}
           value={daysTile?.value ?? '—'}
-          tone={!passCompany && view.coversUntil && view.daysRemaining !== null && view.daysRemaining <= 7 ? 'warn' : undefined}
+          tone={!passCompany && !view.renewsOn && view.coversUntil && view.daysRemaining !== null && view.daysRemaining <= 7 ? 'warn' : undefined}
           sub={daysTile?.sub}
         />
         <StatTile
@@ -846,13 +867,7 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
         <CollectPaymentSheet
           view={view}
           onClose={() => setCollecting(false)}
-          onCollected={(payment) =>
-            flash(
-              payment.offline
-                ? `Payment saved on this device. Receipt ${payment.receiptNo}. It goes online when the internet is back.`
-                : `Payment saved. Receipt ${payment.receiptNo}.`,
-            )
-          }
+          onCollected={(payment) => flash(savedPaymentWords(payment))}
         />
       )}
       {cancelling && (
