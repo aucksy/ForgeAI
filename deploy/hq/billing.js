@@ -11,7 +11,8 @@
 //   POST /billing/checkout        {key, plan, billing}  -> {url, amountPaise, kind, reuse} | {error}
 //   POST /billing/hook/razorpay   Razorpay webhook (X-Razorpay-Signature = hex HMAC-SHA256(raw body, secret))
 //   POST /billing/hook/cashfree   Cashfree webhook (x-webhook-signature = base64 HMAC-SHA256(timestamp + raw body))
-//   nightly (worker.js scheduled) runBillingDaily: due downgrades + plan-end reminders (messages: a stub, off)
+//   nightly (worker.js scheduled) runBillingDaily: due downgrades (also with online buying off, 0178) + plan-end
+//     reminders (messages: a stub, off)
 //   nightly, its own Cron Trigger (worker.js BILLING_CRON) runBillingReconcile: asks the company about every
 //     link we opened in the last 48 hours that is still open here; one it says is paid goes through
 //     hq_billing_paid, the same single path as the webhook (0064; a payment already applied is a harmless
@@ -412,15 +413,38 @@ export function sendRenewalMessage(env, item) {
   return { sent: false, reason, daysBefore: item && item.daysBefore, link: PAY_NOW_URL };
 }
 
-/** The nightly billing job: due downgrades and the 7/3/1-day reminders. Never throws. */
+/**
+ * F550 (0178): the planned plan changes whose day has come (a Starter bought while Pro was still paid for).
+ * Before 0178 is live: 0, quietly. Any other fault is logged and answers 0. Never throws. -> how many gyms moved
+ */
+async function planChangesDue(env, { fetchImpl, call }) {
+  try {
+    const out = await call(env, 'hq_plan_changes_due', {}, { fetchImpl });
+    const moved = Number(out && out.moved) || 0;
+    console.log('[billing-cron] plan changes', moved);
+    return moved;
+  } catch (e) {
+    const code = e instanceof DbError ? e.code : 'UNKNOWN';
+    if (code !== 'NOT_READY') console.error('[billing-cron] plan changes failed', code);
+    return 0;
+  }
+}
+
+/**
+ * The nightly billing job: due plan changes, always (they do not wait for online buying); then, only with online
+ * buying on, the 7/3/1-day reminders. Never throws.
+ */
 export async function runBillingDaily(env, { fetchImpl = fetch, call = rpc } = {}) {
-  if (!billingSettings(env).on) return { skipped: 'not set up' };
+  const moved = await planChangesDue(env, { fetchImpl, call });
+  if (!billingSettings(env).on) return { skipped: 'not set up', moved };
   try {
     const out = await call(env, 'hq_billing_daily', {}, { fetchImpl });
     const reminders = Array.isArray(out && out.reminders) ? out.reminders : [];
     const sent = reminders.map((r) => sendRenewalMessage(env, r));
-    console.log('[billing-cron] downgrades', Number(out && out.downgraded) || 0, 'reminders', reminders.length, 'messages sent', sent.filter((x) => x.sent).length);
-    return { downgraded: Number(out && out.downgraded) || 0, reminders: reminders.length, sent: 0 };
+    // hq_billing_daily still moves what is due (before 0178 it is the only one that does), so the count holds both.
+    const downgraded = moved + (Number(out && out.downgraded) || 0);
+    console.log('[billing-cron] downgrades', downgraded, 'reminders', reminders.length, 'messages sent', sent.filter((x) => x.sent).length);
+    return { downgraded, reminders: reminders.length, sent: 0 };
   } catch (e) {
     const code = e instanceof DbError ? e.code : 'UNKNOWN';
     if (code === 'NOT_READY') return { skipped: 'migration 0063 not applied' };
