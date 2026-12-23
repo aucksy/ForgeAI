@@ -342,15 +342,21 @@ const LATE = {
   en: {
     opening: 'Opening...',
     join: 'Join in the app',
-    byHand: 'Google Play did not open? Open the Play Store app on your phone, search for "MettleUp" and install it.',
-    oldPhone: "If the Play Store says the app does not work on your phone, ask your gym's front desk to add you as a member.",
+    byHand: 'Google Play did not open? Open the Google Play app on your phone, search for "MettleUp", and install it. Then open the app and join your gym with the gym code below.',
+    byHandApp: 'Google Play did not open? Open the Google Play app on your phone, search for "MettleUp", and install it. Then ask the gym\'s front desk for the gym code, so you can join your gym in the app.',
+    byHandCheckin: 'Google Play did not open? Open the Google Play app on your phone, search for "MettleUp", and install it. Then open the app and type your gym code QA0002 to join your gym.',
+    oldPhone: 'If Google Play says the MettleUp app does not work on your phone, ask the gym\'s front desk to add you as a member.',
+    yourCode: 'Your gym code',
     codeHow: 'Open the MettleUp app and finish the first steps. Tap "Gym", tap "Type a gym code", type this code, and tap "Next":',
   },
   hinglish: {
     opening: 'Khul raha hai...',
     join: 'App mein join karein',
-    byHand: 'Google Play nahi khula? Apne phone mein Play Store app kholein, "MettleUp" search karein aur install karein.',
-    oldPhone: 'Agar Play Store kahe ki app aapke phone par kaam nahi karta, to apne gym ke front desk se kahein ki aapko member ke taur par add karein.',
+    byHand: 'Google Play nahi khula? Apne phone mein Google Play app kholein, "MettleUp" search karein aur use install karein. Phir app kholein aur neeche diye gaye gym code se apna gym join karein.',
+    byHandApp: 'Google Play nahi khula? Apne phone mein Google Play app kholein, "MettleUp" search karein aur use install karein. Phir gym ke front desk se gym code maangein aur app mein apna gym join karein.',
+    byHandCheckin: 'Google Play nahi khula? Apne phone mein Google Play app kholein, "MettleUp" search karein aur use install karein. Phir app kholein aur apna gym join karne ke liye gym code QA0002 type karein.',
+    oldPhone: 'Agar Google Play kahe ki MettleUp app aapke phone par nahi chalega, to gym ke front desk se kahein ki woh aapko member bana dein.',
+    yourCode: 'Aapka gym code',
     codeHow: 'MettleUp app kholein aur shuru ke steps poore karein. "Gym" par tap karein, "Type a gym code" par tap karein, yeh code type karein, aur "Next" par tap karein:',
   },
 };
@@ -427,6 +433,8 @@ for (const lang of ['en', 'hinglish']) {
     await expect(v.p.locator('#play-late')).toHaveAttribute('href', PLAY_QA);
     await expect(v.p.locator('#by-hand')).toHaveText(W.byHand);
     await expect(v.p.locator('#old-phone')).toHaveText(W.oldPhone);
+    await expect(v.p.locator('#help'), 'no "opens by itself" beside an install by hand').toBeHidden();
+    await expect(v.p.locator('#codehelp-toggle')).toHaveText(W.yourCode);
     await see(v.p.locator('#code'));
     await expect(v.p.locator('#code')).toHaveText('QA0002');
     await expect(v.p.locator('#codehelp-panel')).toContainText(W.codeHow);
@@ -480,7 +488,8 @@ for (const lang of ['en', 'hinglish']) {
     await shot(v.p, `f480-app-computer-mode-${lang}`);
     expect(await tapNow(v.p, '#play')).toMatchObject({ busy: 'true', dim: true, held: false });
     await see(v.p.locator('#by-hand'));
-    await expect(v.p.locator('#by-hand')).toHaveText(W.byHand);
+    await expect(v.p.locator('#by-hand')).toHaveText(W.byHandApp);
+    await expect(v.p.locator('#old-phone')).toHaveText(W.oldPhone);
     await expect(v.p.locator('#play')).toHaveAttribute('href', PLAY);
     expect(await v.p.locator('#play').getAttribute('aria-busy')).toBeNull();
     await expectFitsPhone(v.p, 'app page, tap failed');
@@ -542,6 +551,7 @@ test("R911-4 (F480) a scanner's own view: a tap never replaces the page, and the
       await expect(v.p.locator('#getapp')).toBeHidden();
       expect(await tapNow(v.p, '#open')).toMatchObject({ held: true });
       await see(v.p.locator('#getapp'));
+      expect(await readText(v.p), 'no gym code before Google Play failed').not.toContain('QA0002');
       expect(await frames(v.p)).toEqual(['mettleup://c/QA0002', 'intent://c/QA0002#Intent;scheme=mettleup;package=com.mettleup.app;end']);
       expect(v.went).toEqual([url]);
       await shot(v.p, `f480-checkin-${name}${query.replace(/\W/g, '-')}-${lang}`);
@@ -550,7 +560,7 @@ test("R911-4 (F480) a scanner's own view: a tap never replaces the page, and the
       if (!query) {
         expect(await tapNow(v.p, '#download')).toMatchObject({ held: true });
         await see(v.p.locator('#by-hand'));
-        await expect(v.p.locator('#by-hand')).toHaveText(W.byHand);
+        await expect(v.p.locator('#by-hand')).toHaveText(W.byHandCheckin);
         expect((await frames(v.p)).slice(2)).toEqual([PLAY_APP_QA, MARKET_QA]);
         expect(await webPlay(v.p)).toEqual([]);
         expect([v.stores, v.went]).toEqual([[], [url]]);
