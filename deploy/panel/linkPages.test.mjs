@@ -76,7 +76,7 @@ test('R-917 the gym link page uses the owner\'s approved prototype words where i
   assert.equal(W.join, 'App mein join karein');
   assert.equal(W.help, 'Phone mein app nahi hai? Yeh button pehle Google Play kholega. Ise install karne ke baad aapka gym app mein apne aap khul jayega.');
   assert.equal(W.trouble, 'App mein aapka gym nahi dikh raha?');
-  assert.equal(W.codeHow, 'MettleUp app kholein, "Gym" par tap karein, yeh code type karein, aur "Join" par tap karein:');
+  assert.equal(W.codeHow, 'MettleUp app kholein aur shuru ke steps poore karein. "Gym" par tap karein, "Type a gym code" par tap karein, yeh code type karein, aur "Next" par tap karein:');
   assert.equal(W.copy, 'Copy karein');
   assert.equal(W.iTitle, 'iPhone app jald aa raha hai');
   assert.equal(W.langBtn, 'English');
@@ -95,14 +95,194 @@ test('R-917 the switch: the member site\'s key, saved as \'hinglish\' (an old \'
   }
 });
 
-test('R-911 no gym code on the gym link page until "Gym not showing in the app?" is tapped', () => {
+test('R-911 no gym code on the gym link page until "Gym not showing in the app?" is tapped, or Join opened nothing (F480)', () => {
   const html = page('join.html');
   assert.doesNotMatch(html, /id="code-head"|Or type your gym|Your gym’s code/);
   assert.doesNotMatch(html, /id="getapp"/, 'no 3-step "get the app" list');
-  // The code reaches the screen in one place only: the help line's tap handler (owner yes, 5 Dec 2026 ~13:30 IST).
-  const writes = html.match(/textContent = [^;]*joinCode/g) || [];
-  assert.deepEqual(writes, ['textContent = gym.joinCode']);
-  assert.match(html, /\$\('codehelp-toggle'\)\.addEventListener\('click', function \(\) \{[\s\S]*?textContent = gym\.joinCode/);
+  // The code reaches the screen in one place only, openCodeHelp, called by the help line's tap (owner yes, 5 Dec 2026 ~13:30
+  // IST) and by a Join tap that opened nothing (F480), and by nothing else.
+  const writes = html.match(/textContent = [^;]*(joinCode|\bcode\b)[^;]*/g) || [];
+  assert.deepEqual(writes, ['textContent = gym ? gym.joinCode : code']);
+  assert.match(html, /function openCodeHelp\(\) \{\s*\$\('code'\)\.textContent = gym \? gym\.joinCode : code;/);
+  assert.equal((html.match(/openCodeHelp\(\)/g) || []).length, 3, 'openCodeHelp: written once, called twice');
+  assert.match(html, /\$\('codehelp-toggle'\)\.addEventListener\('click', function \(\) \{\s*if [^\n]*openCodeHelp\(\)/);
+  assert.match(html, /function tapFailed\(\) \{[^}]*openCodeHelp\(\);\s*\}/);
+  assert.doesNotMatch(/function cameBack\(\) \{([\s\S]*?)\n {2}\}/.exec(html)[1], /openCodeHelp/, 'the code stays closed on return');
+});
+
+// ---------------------------------------------------------------- F480 (R-1220): the PHONE block
+
+const phoneText = (f) => {
+  const m = /\/\* PHONE \*\/[\s\S]*?\/\* \/PHONE \*\//.exec(page(f));
+  assert.ok(m, `${f} has its PHONE block`);
+  return m[0];
+};
+
+test('F480 the PHONE block is the same on the three pages', () => {
+  for (const f of ['get-app.html', 'checkin.html']) assert.equal(phoneText(f), phoneText('join.html'), f);
+});
+
+/** The PHONE block in a made-up browser: its own clock, focus and visibility. `at(ms)` runs the clock up to that moment. */
+function phonePage() {
+  const heard = { document: {}, window: {} };
+  const on = (who) => ({
+    addEventListener: (n, f) => (heard[who][n] ??= []).push(f),
+    removeEventListener: (n, f) => (heard[who][n] = (heard[who][n] || []).filter((x) => x !== f)),
+  });
+  const say = (who, n) => [...(heard[who][n] || [])].forEach((f) => f());
+  const frames = [];
+  const w = { now: 0, focus: true, timers: [], id: 0 };
+  const document = {
+    ...on('document'),
+    visibilityState: 'visible',
+    hasFocus: () => w.focus,
+    getElementById: () => null,
+    createElement: () => ({ style: {}, setAttribute() {}, set src(a) { frames.push([w.now, a]); } }),
+    body: { appendChild() {} },
+  };
+  const setTimeout = (f, ms) => { w.id += 1; w.timers.push({ id: w.id, t: w.now + ms, f }); return w.id; };
+  const clearTimeout = (id) => { w.timers = w.timers.filter((x) => x.id !== id); };
+  const api = new Function('document', 'window', 'setTimeout', 'clearTimeout', `${phoneText('join.html')}; return { phoneKind, inOwnView, playAppLinks, newTap, afterTap, openInApp };`)(document, on('window'), setTimeout, clearTimeout);
+  return {
+    ...api,
+    frames,
+    at(ms) {
+      for (;;) {
+        const next = w.timers.filter((x) => x.t <= ms).sort((a, b) => a.t - b.t || a.id - b.id)[0];
+        if (!next) break;
+        w.timers = w.timers.filter((x) => x !== next);
+        w.now = next.t;
+        next.f();
+      }
+      w.now = ms;
+    },
+    leave() { document.visibilityState = 'hidden'; say('document', 'visibilitychange'); },
+    comeBack() { document.visibilityState = 'visible'; say('document', 'visibilitychange'); },
+    question() { w.focus = false; },
+    answered() { w.focus = true; say('window', 'focus'); },
+  };
+}
+
+test('F480 phoneKind: each rule, one case each side', () => {
+  const { phoneKind } = phonePage();
+  const X11 = 'Mozilla/5.0 (X11; Linux x86_64) Chrome/129.0.0.0 Safari/537.36';
+  const WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0.0.0 Safari/537.36';
+  const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18.1 Safari/605.1.15';
+  const kind = (userAgent, platform, maxTouchPoints, coarse, short) => phoneKind({ userAgent, platform, maxTouchPoints }, coarse, short);
+  for (const [why, got, want] of [
+    ['1 the word Android', kind('Linux; Android 14; Pixel 8', '', 0, false, 0), 'android'],
+    ['2 iPhone', kind('iPhone; CPU iPhone OS 18_1', 'iPhone', 0, false, 0), 'ios'],
+    ['2 iPad', kind('iPad; CPU OS 17_6', 'iPad', 5, true, 820), 'ios'],
+    ['2 iPod', kind('iPod touch', 'iPod', 5, true, 320), 'ios'],
+    ['3 no touch', kind(X11, 'Linux armv81', 0, true, 412), 'computer'],
+    ['3 touch not known', kind(X11, 'Linux armv81', undefined, true, 412), 'computer'],
+    ['3 a Chromebook', kind('X11; CrOS aarch64 14541.0.0', 'Linux aarch64', 10, true, 400), 'computer'],
+    ['4 an Android chip and a finger', kind(X11, 'Linux armv81', 5, true, 800), 'android'],
+    ['4 aarch64', kind(X11, 'Linux aarch64', 5, true, 800), 'android'],
+    ['4 an Android chip, no matchMedia, a small screen', kind(WIN, 'Linux armv8l', 5, false, 599), 'android'],
+    ['4 an Android chip, matchMedia false and screen size 0', kind(X11, 'Linux armv81', 5, false, 0), 'android'],
+    ['4 before 5: "Macintosh" on an Android chip', kind(MAC, 'Linux armv8l', 5, true, 412), 'android'],
+    ['4 an ARM computer with a mouse and a big touch screen', kind(X11, 'Linux aarch64', 10, false, 600), 'computer'],
+    ['5 an iPhone in computer mode', kind(MAC, 'MacIntel', 5, true, 390), 'ios'],
+    ['5 matchMedia false and screen size 0', kind(MAC, 'MacIntel', 2, false, 0), 'ios'],
+    ['5 one touch point is no iPhone', kind(MAC, 'MacIntel', 1, false, 900), 'computer'],
+    ['6 a finger and Linux', kind(X11, 'Linux x86_64', 5, true, 800), 'android'],
+    ['6 a finger and a small screen', kind(WIN, 'Win32', 5, true, 499), 'android'],
+    ['6 a Windows tablet', kind(WIN, 'Win32', 10, true, 500), 'computer'],
+    ['7 a Linux laptop with a touch screen', kind(X11, 'Linux x86_64', 10, false, 400), 'computer'],
+    ['7 a Windows laptop with a touch screen', kind(WIN, 'Win32', 10, false, 864), 'computer'],
+    ['7 nothing known', kind('', '', 5, false, 0), 'computer'],
+  ]) assert.equal(got, want, why);
+});
+
+test("F480 inOwnView: the Worker's word, or a computer's name with no window.chrome; only on Android", () => {
+  const { inOwnView } = phonePage();
+  const X11 = 'Mozilla/5.0 (X11; Linux x86_64) Chrome/129.0.0.0 Safari/537.36';
+  assert.equal(inOwnView({ inApp: true }, 'android', 'Linux; Android 13; wv)', false), true);
+  assert.equal(inOwnView({}, 'android', X11, false), true);
+  assert.equal(inOwnView({}, 'android', X11, true), false, 'real Chrome in computer mode');
+  for (const name of ['Firefox/133.0', 'SamsungBrowser/26.0', 'Edg/130.0', 'EdgA/130.0', 'OPR/85.0', 'Android 14']) assert.equal(inOwnView({}, 'android', `${X11} ${name}`, false), false, name);
+  for (const kind of ['ios', 'computer']) assert.equal(inOwnView({ inApp: true }, kind, X11, false), false, kind);
+});
+
+test('F480 the Google Play app: the address names it, and carries the gym when there is one', () => {
+  const { playAppLinks } = phonePage();
+  assert.deepEqual(playAppLinks('QA0002'), [
+    'intent://details?id=com.mettleup.app&referrer=gym%3DQA0002#Intent;scheme=market;package=com.android.vending;end',
+    'market://details?id=com.mettleup.app&referrer=gym%3DQA0002',
+  ]);
+  assert.deepEqual(playAppLinks(''), ['intent://details?id=com.mettleup.app#Intent;scheme=market;package=com.android.vending;end', 'market://details?id=com.mettleup.app']);
+});
+
+test('F480 afterTap: nothing opens over the app, over a question, or twice', () => {
+  const steps = [['mettleup', 0], ['play', 1200], ['market', 1800]];
+  const start = () => {
+    const p = phonePage();
+    const late = [];
+    const tapIt = () => p.openInApp(steps, 2500, () => late.push('help'));
+    tapIt();
+    return { p, late, tapIt };
+  };
+
+  let { p, late, tapIt } = start();
+  p.at(2499);
+  assert.deepEqual(p.frames, [[0, 'mettleup'], [1200, 'play'], [1800, 'market']], 'nothing opened: every address in its turn');
+  assert.deepEqual(late, []);
+  p.at(2500);
+  assert.deepEqual(late, ['help']);
+
+  // The app opens slowly: the page is left after 1.1 s, and nothing comes after it.
+  ({ p, late, tapIt } = start());
+  p.at(1100);
+  p.leave();
+  p.at(9000);
+  assert.deepEqual([p.frames.length, late], [1, []], 'a slow app start');
+
+  // Back before 1200 ms: the app did open, so Google Play does not.
+  ({ p, late, tapIt } = start());
+  p.at(500);
+  p.leave();
+  p.at(900);
+  p.comeBack();
+  p.at(9000);
+  assert.deepEqual([p.frames.length, late], [1, []], 'left and back at once');
+
+  // "Open with?" (the page is seen, without focus): it waits. The person picks the app: nothing more.
+  ({ p, late, tapIt } = start());
+  p.question();
+  p.at(5000);
+  assert.deepEqual([p.frames.length, late], [1, []], 'nothing opens over the question');
+  p.answered();
+  p.at(5300);
+  p.leave();
+  p.at(9000);
+  assert.deepEqual([p.frames.length, late], [1, []], 'the app was picked');
+
+  // The question is closed with no answer: the steps go on 600 ms later, with the same time between them.
+  ({ p, late, tapIt } = start());
+  p.question();
+  p.at(5000);
+  p.answered();
+  p.at(5599);
+  assert.equal(p.frames.length, 1);
+  p.at(6899);
+  assert.deepEqual(p.frames.slice(1), [[5600, 'play'], [6200, 'market']]);
+  assert.deepEqual(late, []);
+  p.at(6900);
+  assert.deepEqual(late, ['help']);
+
+  // Two taps: only the second tap's steps run, also after a return to the page.
+  ({ p, late, tapIt } = start());
+  p.at(1000);
+  tapIt();
+  p.at(9000);
+  assert.deepEqual(p.frames, [[0, 'mettleup'], [1000, 'mettleup'], [2200, 'play'], [2800, 'market']]);
+  assert.deepEqual(late, ['help']);
+  p.leave();
+  p.comeBack();
+  tapIt();
+  p.at(20000);
+  assert.deepEqual([p.frames.length, late.length], [7, 2], 'a tap after a return starts again');
 });
 
 test('R-911 the family: every public page people read shows one language (friend.html is the one later card)', () => {

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { PLAY_URL, appBoot, appStoreUrl, deviceOf, inAppBrowser, iphoneTarget, iphoneTestUrl, joinPlayTarget, joinRedirect, joinSkipsPage, playForGym } from './appLink.js';
+import { PLAY_URL, appBoot, appStoreUrl, deviceOf, inAppBrowser, iphoneTarget, iphoneTestUrl, joinPlayTarget, joinRedirect, joinSkipsPage, ownView, playForGym } from './appLink.js';
 import { LINKS, VISITORS } from './phoneVisitors.mjs';
 import worker from './worker.js';
 
@@ -69,7 +69,8 @@ test('APP_STORE_URL: empty today; only an apps.apple.com app address counts', ()
 });
 
 test('appBoot: what the pages are told, and a store address can never close the script tag', () => {
-  assert.equal(appBoot({}, 'ios'), `<script>window.__APP__={"device":"ios","play":"${PLAY_URL}","appStore":""};</script>`);
+  assert.equal(appBoot({}, 'ios'), `<script>window.__APP__={"device":"ios","play":"${PLAY_URL}","appStore":"","iphone":"","inApp":false};</script>`);
+  assert.equal(appBoot({}, 'android', true), `<script>window.__APP__={"device":"android","play":"${PLAY_URL}","appStore":"","iphone":"","inApp":true};</script>`);
   assert.match(appBoot({ APP_STORE_URL: STORE }, 'other'), new RegExp(`"appStore":"${STORE.replace(/[./]/g, '\\$&')}"`));
   assert.doesNotMatch(appBoot({ APP_STORE_URL: 'https://apps.apple.com/app/</script>' }, 'other').slice(8, -9), /<\//);
 });
@@ -112,6 +113,11 @@ test('/app on Android (Chrome, Samsung Internet, an OPPO, a Facebook in-app brow
       }
     }
     assert.deepEqual(seen, [], 'Android never waits for a page');
+    // F480: a scanner's own view gets the page with one button; Instagram and the Google app keep Google Play.
+    const own = await ask(env, '/app', UA.anyWebView);
+    assert.equal(own.status, 200);
+    assert.match(await own.text(), /"device":"android",[^<]*"inApp":true\};/);
+    for (const k of ['instagram', 'googleApp']) assert.equal((await ask(env, '/app', UA[k])).headers.get('Location'), PLAY_URL, k);
   }
 });
 
@@ -123,7 +129,7 @@ test('/app on an iPhone or iPad: "coming soon" while APP_STORE_URL is empty; str
     assert.equal(res.headers.get('Vary'), 'User-Agent');
     assert.match(res.headers.get('Content-Type'), /^text\/html/);
     const html = await res.text();
-    assert.match(html, /window\.__APP__=\{"device":"ios","play":"[^"]+","appStore":""\};<\/script><\/head>/, k);
+    assert.match(html, /window\.__APP__=\{"device":"ios","play":"[^"]+","appStore":"","iphone":"","inApp":false\};<\/script><\/head>/, k);
     assert.match(html, /iPhone app coming soon/);
   }
   const out = fakeEnv({ APP_STORE_URL: STORE });
@@ -143,7 +149,7 @@ test('/app on a computer (Windows, Mac, no User-Agent): the QR page with both st
       const res = await ask(env, '/app', ua);
       assert.equal(res.status, 200, String(ua));
       const html = await res.text();
-      assert.ok(html.includes(`window.__APP__=${JSON.stringify({ device: 'other', play: PLAY_URL, appStore: store })}`), String(ua));
+      assert.ok(html.includes(`window.__APP__=${JSON.stringify({ device: 'other', play: PLAY_URL, appStore: store, iphone: store, inApp: false })}`), String(ua));
       assert.match(html, /id="computer"/);
       assert.match(html, /id="qr"/);
       assert.match(html, /Google Play/);
@@ -268,6 +274,10 @@ test('R-1080 F398 the switches in wrangler.jsonc: JOIN_LINK_PLAY "off" or "on" (
 test('R-1013 in-app browsers: every Android WebView (Instagram, Facebook, the Google app, any app) keeps the page; real browsers do not', () => {
   for (const k of ['facebookInApp', 'instagram', 'googleApp', 'anyWebView', 'facebookOld', 'snapchat', 'line', 'tiktok']) assert.equal(inAppBrowser(UA[k]), true, k);
   for (const k of ['androidChrome', 'samsung', 'oppo', 'cubot', 'iphoneSafari', 'windows']) assert.equal(inAppBrowser(UA[k]), false, k);
+  // F480: an app's own view is every one of these but Instagram, Facebook and the Google app.
+  for (const k of ['anyWebView', 'snapchat', 'line', 'tiktok']) assert.equal(ownView(UA[k]), true, k);
+  for (const k of ['facebookInApp', 'facebookOld', 'instagram', 'googleApp', 'androidChrome', 'samsung', 'oppo', 'iphoneSafari', 'windows']) assert.equal(ownView(UA[k]), false, k);
+  assert.equal(ownView(null), false);
   assert.equal(inAppBrowser(''), false);
   assert.equal(inAppBrowser(null), false);
 });
@@ -347,7 +357,7 @@ test('R-1013 /j/<CODE> with the switch on: in-app browsers, iPhones, computers a
       const res = await ask(env, '/j/QA0002', UA[k]);
       assert.equal(res.status, 200, k);
       assert.deepEqual(seen, ['/join'], k);
-      assert.ok(rt.appended.includes(appBoot(vars, device)), `${k} is told it is "${device}"`);
+      assert.ok(rt.appended.includes(appBoot(vars, device, ownView(UA[k]))), `${k} is told it is "${device}"`);
     }
     // Once the App Store app is out, an iPhone still goes to the App Store (R-579), switch or not.
     const ios = await ask(fakeEnv({ JOIN_LINK_PLAY: 'on', APP_STORE_URL: STORE }).env, '/j/QA0002', UA.iphoneSafari);
@@ -444,8 +454,8 @@ test('R-1080 F398 iphoneTestUrl: only https://testflight.apple.com/join/<letters
   assert.equal(iphoneTarget({ APP_STORE_URL: STORE }), STORE);
   assert.equal(iphoneTarget({ APP_STORE_URL: STORE, IPHONE_TEST_URL: TF }), STORE, 'App Store address wins later');
   assert.equal(iphoneTarget({ IPHONE_TEST_URL: 'https://example.com/join/x' }), '');
-  // The pages keep "App Store coming soon": appBoot never carries the TestFlight link.
-  assert.equal(appBoot({ IPHONE_TEST_URL: TF }, 'ios'), appBoot({}, 'ios'));
+  // The pages keep "App Store coming soon": the appStore field never carries the TestFlight link (F480: `iphone` does).
+  assert.match(appBoot({ IPHONE_TEST_URL: TF }, 'ios'), /"appStore":"","iphone":"https:\/\/testflight\.apple\.com\/join\/g6kf32E3"/);
 });
 
 test('R-1080 F398 Android browser goes to Play: Chrome (and a Chrome tab from Lens or the Google app) with the switch on -> 302 with gym%3D<code>', async () => {
@@ -474,7 +484,7 @@ test('R-1080 F398 Android in-app browser keeps the page: any "; wv)" WebView, In
       assert.equal(res.status, 200, k);
       assert.equal(res.headers.get('Location'), null, k);
       assert.deepEqual(seen, ['/join'], k);
-      assert.ok(rt.appended.includes(appBoot(vars, 'android')), k);
+      assert.ok(rt.appended.includes(appBoot(vars, 'android', ownView(UA[k]))), k);
     }
   } finally {
     rt.restore();
@@ -578,7 +588,8 @@ const PAGE_OF = { j: 'join.html', app: 'get-app.html', c: 'checkin.html' };
 function phoneBlock(file) {
   const html = readFileSync(new URL(`../../apps/dashboard/public/${file}`, import.meta.url), 'utf8');
   const m = /\/\* PHONE \*\/([\s\S]*?)\/\* \/PHONE \*\//.exec(html);
-  return m ? new Function(`${m[1]}; return { phoneKind: phoneKind, inOwnView: inOwnView };`)() : null;
+  const quiet = { addEventListener() {} };
+  return m ? new Function('document', 'window', `${m[1]}; return { phoneKind, inOwnView };`)(quiet, quiet) : null;
 }
 
 /** What the pages asked before F480: the name in the User-Agent, and touch for a "Macintosh" (join.html:206-210, 9ab1ea55e). */
