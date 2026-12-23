@@ -146,7 +146,7 @@ export interface MergePlan {
   remember: StateRow[];
   /** Server duplicates of a workout (the same content twice): deleted on the server. */
   serverDeletes: QueueOp[];
-  /** Phone versions newer than the server's: the next scan sends them. */
+  /** Phone versions newer than the server's: the next scan sends them (one too long for the account stays here only). */
   keptLocal: number;
 }
 
@@ -168,8 +168,13 @@ export function planMerge(
   for (const l of local) if (l.kind === 'w' && !byContent.has(`w:${l.hash}`)) byContent.set(`w:${l.hash}`, l);
   const serverKeys = new Set(server.map(keyOf));
 
-  /** When the phone's version was made: its last copy's time if unchanged since, else now (edited since), else the guess. */
+  /**
+   * When the phone's version was made. Too long for the account (R-1132): always after its last copy, because the
+   * account can only hold an earlier, shorter one; so that one never replaces it. Else its last copy's time
+   * if unchanged since, else now (edited since), else the guess.
+   */
   const localEdit = (l: LocalItem): number => {
+    if (l.data.length > MAX_PACKED_CHARS) return Number.POSITIVE_INFINITY;
     const s = known.get(keyOf(l));
     if (!s) return l.guess;
     return s.hash === l.hash ? s.editedAt : Number.POSITIVE_INFINITY;

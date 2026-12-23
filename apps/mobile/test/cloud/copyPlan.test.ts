@@ -173,6 +173,17 @@ describe('bring back: the restore merge', () => {
     expect(p.apply.map((a) => a.id)).toEqual(['a']);
   });
 
+  it('DATA LOSS: the phone’s workout is too long for the account: an earlier copy or a delete never replaces it, also with no copy record', () => {
+    const long = w('a', 'x'.repeat(MAX_PACKED_CHARS + 1), 100);
+    const p = merge([sv('a', '["short"]', 300)], [long]);
+    expect(p.apply).toEqual([]);
+    expect(p.remember).toEqual([]);
+    expect(p.keptLocal).toBe(1);
+    expect(merge([sv('a', null, 300)], [long]).remove).toEqual([]);
+    // One letter less fits: the newest edit wins, as always.
+    expect(merge([sv('a', '["short"]', 300)], [w('a', 'x'.repeat(MAX_PACKED_CHARS), 100)]).apply).toHaveLength(1);
+  });
+
   it('the same text on both: nothing written, just remembered', () => {
     const p = merge([sv('a', '["A"]', 300)], [w('a', '["A"]')]);
     expect(p.apply).toEqual([]);

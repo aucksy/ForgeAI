@@ -636,6 +636,45 @@ describe('the copy never drops what this version cannot read', () => {
   });
 });
 
+// R-1132 D3: the first copy after an app update reads the whole saved copy one time, for the set details only.
+describe('the one bring-back after an app update loses nothing and returns nothing deleted', () => {
+  const BENCH = 'Barbell Bench Press';
+  /** This phone's app was just updated to one that knows more set details. */
+  const updated = (): void => db.raw.run("DELETE FROM meta WHERE key = 'cloud_copy_detail'");
+  const deleteHere = async (id: string): Promise<void> => {
+    await (await import('@/db/queuedWrites')).deleteSession(id);
+  };
+  /** A phone whose workouts (one a day) are all in the account. */
+  async function copiedPhone(n: number): Promise<{ server: FakeServer; sync: typeof import('@/cloud/copySync'); ids: string[] }> {
+    await phone();
+    const ids: string[] = [];
+    for (let i = 0; i < n; i++) ids.push(await workout(T + i * DAY, [[BENCH, 80 + i, 5]]));
+    const server = new FakeServer();
+    const sync = await signIn(server);
+    await sync.copyNow('before the update', { force: true });
+    expect(server.live('w')).toHaveLength(n);
+    expect(queued()).toEqual([]);
+    return { server, sync, ids };
+  }
+  const fail = (server: FakeServer, why: SendFailure | null): void => {
+    server.fail = why;
+    server.getFail = why;
+  };
+
+  it('DATA LOSS: a workout copied while short, now too long, copy records forgotten: the phone keeps the long one', async () => {
+    const { sync, ids, server } = await copiedPhone(1);
+    noteOf(ids[0], 131_100);
+    await (await import('@/cloud/copyLocal')).forgetCopiedState((await import('@/db')).getDb());
+    const back = await sync.bringBackCopy();
+    expect(back.ok && back.result.keptLocal).toBe(1);
+    expect(workouts()[0].notes).toHaveLength(131_100);
+    await sync.copyNow('after', { force: true });
+    expect(workouts()[0].notes).toHaveLength(131_100);
+    expect((await sync.copyStatus()).tooLong).toEqual({ n: 1, w: 1 });
+    expect(server.live('w').map((r) => r.id)).toEqual(ids); // its short version stays in the account
+  });
+});
+
 describe('review fixes: nothing is lost', () => {
   it('1. signing out keeps the copy records: the same person signing in again keeps a newer phone edit', async () => {
     await phone();
