@@ -30,6 +30,7 @@ from pathlib import Path
 
 QA_DIR = Path(__file__).resolve().parent
 OWNER_PHONE = "9876500001"  # the same made-up owner mobile part INV-f uses
+PAY_URL = "https://app.mettleup.fit/api/pay"
 
 
 def config():
@@ -232,6 +233,37 @@ def check_brand(st, accent):
     return f"brand accent {a}"
 
 
+def pay_api(path, body):
+    """POST to the panel Worker's payment API, the address the member app itself calls (src/shop/memberPay.ts PAY_URL)."""
+    req = urllib.request.Request(f"{PAY_URL}/{path}", data=json.dumps(body).encode("utf-8"), method="POST",
+                                 headers={"Content-Type": "application/json", "User-Agent": "MettleUp-QA-journeys"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"pay/{path} answered {e.code}: {e.read().decode('utf-8', 'replace')[:200]}") from None
+
+
+def check_pay_none(st, name, phone):
+    """Journey 8: `name`, already on the gym's list, joins as a second app member (no phone needed), the desk confirms
+    the number, and the payment API shows them no request, though another member of the gym has one open. `fees` true
+    proves the server knows who they are, so an empty list is not just an unlinked member. The key is never printed."""
+    me = rpc("member_join", {"p_code": st["joinCode"], "p_name": name}) or {}
+    key = me.get("memberKey") or ""
+    need(len(key) >= 16, f"'{name}' could not join the gym")
+    rpc("member_check_in", {"p_key": key, "p_code": st["joinCode"], "p_phone": phone})
+    for q in rpc("owner_phone_links", {"p_key": st["key"]}) or []:
+        if q.get("status") == "pending" and q.get("memberName") == name:
+            rpc("owner_decide_phone_link", {"p_key": st["key"], "p_link": q["id"], "p_decision": "approved"})
+    a = pay_api("mine", {"memberKey": key})
+    need(a.get("on") is True, f"online payments answered on={a.get('on')} ({a.get('why')})")
+    need(a.get("fees") is True, f"'{name}' is not linked to the gym's list, so an empty answer proves nothing")
+    asked = a.get("requests")
+    need(asked == [], f"'{name}' sees {len(asked or [])} request(s), expected none: "
+         + ", ".join(f"{r.get('label')} {r.get('amountP')}" for r in asked or []))
+    return f"'{name}' is linked and sees no payment request"
+
+
 CHECKS = {
     "stock": (check_stock, "<product> <n>"),
     "order": (check_order, "<product> <status> <qty> [cancelled-by|-] [remember-as]"),
@@ -242,6 +274,7 @@ CHECKS = {
     "visit": (check_visit, "<member name> <source app|desk|import>"),
     "visits-today": (check_visits_total, "<n>"),
     "brand": (check_brand, "<#RRGGBB>"),
+    "pay-none": (check_pay_none, "<member name> <mobile>"),
 }
 
 
