@@ -398,13 +398,15 @@ begin
   select id into ask1 from public.crm_records where gym_id = gid and kind = 'enquiry' and data->'deskAsk'->>'appMember' = k1::text;
   select id into ask2 from public.crm_records where gym_id = gid and kind = 'enquiry' and data->'deskAsk'->>'appMember' = k2::text;
   fails := fails || pg_temp.t132_is('10a two requests, two alerts', pg_temp.t132_asks(gid, array[ask1, ask2]), '2/2');
+  fails := fails || pg_temp.t132_is('10a2 F482 both have a join alert in the bell, so 10d proves that hers goes', (select count(*)::text
+    from public.gym_alerts where gym_id = gid and tag in ('joined:' || k1, 'joined:' || k2) and urgent), '2');
   fails := fails || pg_temp.t132_is('10b a listed number needs nothing extra', pg_temp.t132_rm(kop, null, k1), 'ok');
   fails := fails || pg_temp.t132_is('10c her request and its alert are gone', pg_temp.t132_asks(gid, array[ask1]), '0/0');
   fails := fails || pg_temp.t132_is('10d no other alert about her, and the request is remembered as removed', (
       (select count(*) from public.gym_alerts where gym_id = gid and ref_id in (k1::text, ask1))::text || '/' ||
       (select count(*) from public.removed_test_records where gym_id = gid and id = ask1)::text), '0/1');
   fails := fails || pg_temp.t132_is('10e the other person''s request and alert stay', pg_temp.t132_asks(gid, array[ask2]), '1/1');
-  checks := checks + 5;
+  checks := checks + 6;
 
   -- Farid's request was already joined to another list person (Anita): it stays.
   k3 := pg_temp.t132_app(gid, 't132-k3', 'Farid Ali', '9811113403');
