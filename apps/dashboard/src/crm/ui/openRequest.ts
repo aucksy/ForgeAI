@@ -5,13 +5,15 @@
  */
 import { useSyncExternalStore } from 'react';
 
-import { requestIdOf } from '../logic/openRequest';
+import { requestIdOf, type RequestRow } from '../logic/openRequest';
 import { navigate } from './router';
 
 /** One ask: which alert, and when it was tapped. A second tap on the same alert is a new ask. */
 export interface AskedRequest {
   id: string;
   at: number;
+  /** F478: asked by a line of "Needs you", which names the row itself: no alert to look up (`id` is the row's). */
+  row?: RequestRow;
 }
 
 let asked: AskedRequest | null = null;
@@ -24,6 +26,11 @@ function set(next: AskedRequest | null): void {
 
 export function askRequest(id: string): void {
   set({ id, at: Date.now() });
+}
+
+/** F478: the one request a line of "Needs you" names. */
+export function askRow(kind: RequestRow['kind'], id: string): void {
+  set({ id, at: Date.now(), row: { kind, id } });
 }
 
 /** This ask is over (landed, or its card was closed); a newer ask stays. */
@@ -49,7 +56,7 @@ export function openPanelRoute(route: string): void {
   if (id) askRequest(id);
 }
 
-/** A join request to open: its enquiry, and when it was landed on. A new object is a new tap. */
+/** A join request or a desk request to open: its enquiry, and when it was landed on. A new object is a new tap. */
 export interface JoinToOpen {
   id: string;
   at: number;

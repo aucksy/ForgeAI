@@ -7,21 +7,62 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
-## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 19:43 IST (newest)
+## R-1260. His 12 notes before he went to sleep - 23 Dec 2026, 22:39 IST
 
-- His newest words (23 Dec 2026, 19:15 IST, chat a7b63c0c): the rest screen takes the top section of option B and the lower section of option A; "Once this is built and tested, let's start The Apple Watch app." Order: batch 1, F510, F378, Apple Watch app, batch 2.
-- Batch 1 (watch-and-phone-agree): both parts are joined in D:/Apps/ForgeAI/wt-watch-link (beaa44514, not pushed). Open: 1.4 (read run 51345858460, it must be green), 2.6 (helper a63f87c9e73437d77), then merge origin/main in (repaired push check 3e8f83639), push, one try-out 4.4, fresh review 4.8, land 4.6, phones 4.7, verify 4.9. Runs: 51345867298, 51346374987 (watch, still open at 19:33); 51346384754 (phone side) is green.
-- F510 (watch-first-sets): critic round 2 = 1 blocker, 5 fixes, 3 notes; helper a426f8b5f5438452c repairs the plan. Then gate.py, main, build.
-- F378 (f378-watch-rest-screen): critic round 2 answered in the plan (this commit). Left: promises check (helper a6435f8e607846dec), the design board (label "change f378-watch-rest-screen design, real pictures: run 51339177796"). Build after F510 is on main, then real pictures to the main manager.
-- Apple Watch probe: run 51351120994 (try/apple-watch-probe, started 19:34). Then probe.txt into apple-watch-foundation task 1.5 and "ended" in CLOUD-SLOTS.md.
-- Full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-watch.md. Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+Typed in the main manager chat (a7b63c0c). His words, whole:
 
-## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 19:28 IST
+> Few other items that you can put into the build pipeline. There is no view receipt option, so there is a receipt fix that was planned or already done, I'm not sure. But in the admin panel, in the money tab, they can cancel a receipt, but there is no way to view the receipt, right? Similarly, for the admin users to send the receipt, we were sending just text, but now we changed the plan to send them a link to click and then view the receipt, which they can probably download for safekeeping, which was the plan already, I guess. So that's one.
+>
+> I'm thinking even for add me to the list journey, there should be a screen for them to capture their image, which can be then saved in the database. We can show them a convincing message. Please share your picture for our record or something like that. And then we can use the same module we have, which lets them take a photograph or use it from the gallery. But it's just that their face picture should be clear and recent. This is for record keeping and identification.
+>
+> Yeah, there is this another little problem with onboarding journey. On this screen where someone clicks on verify with WhatsApp, where we have terms and conditions also. So when the user taps on verify with WhatsApp, the screen scrolls to the top and does not really tell the user what's going on. And then after a few seconds, the WhatsApp suddenly opens, or that screen briefly comes, which has a button that says open WhatsApp. So here we need a bit of polish. I just want that do not break what's already working. Okay, so just please fix it accurately and test it properly.
+>
+> There's one item you can put in backlog. It's not a high priority. When user shares their workout or anything to the social media, we have a toggle for them to be able to remove the gym name. That option gotta go because it's the gym that is paying us and not the members, and the gym is paying for their app usage too. So this toggle gotta go, but it can go later.
+>
+> Okay, there's a watch app issue that I forgot to report, so now it's gotta be fixed in Android watch I mean, and then also the iPhone watch app. So if that's not built, then this needs to be taken care of. So the issue is that and I'm not sure if this is the cause, but this is the cause according to me, if the app or the logic that we have increased the weight in the suggested weight range, then the watch app stopped giving me the option to select the weight and rep. It just started giving me the value of the next set that I should do and just an arrow button, which then takes you to the screen where I can actually change the weight and reps. This issue happened before also. I don't remember why. This can also go into the backlog. and prioritized accordingly with the criteria that we have already.
+>
+> This is a edge case scenario. May not be that edge case. People do this. So we have to consider if users may have two different WhatsApp accounts or two different WhatsApp apps altogether. So I do not know how we will deal with this. You can backlog this and prioritize it according to the criteria we have.
+>
+> I want you to review the admin side of the onboarding journey. I think it's not polished today. So both become a member journey or add me to the list journey, or in fact, any journey that ends with admin user action. So any journey that ends with admin user having to action it, we already built a system where the action button will be visible in the notification bar. But after they tap the action button, the journey is not very refined. So I want the onboarding side of these things to be prioritized, and rest can be planned, but can be prioritized as the less likely scenarios. I mean, you can have an agent analyze all these journeys that ends with a required action by the admin user, and then we can prioritize basis which ones are most likely. But the onboarding ones, which is the become a member or add me to the list journey, should be prioritized.
+>
+> There was this issue that I feel you may have already fixed, but there was an inconsistency on when I was receiving notification on my phone for the admin app and when was it sent to the desktop app, and then tapping the notification on the phone did not really take me to the desired place, but just on the today section. So do check that when you're rebuilding the admin side of the action journeys.
+>
+> Okay, this is also another issue that we have not fixed. We send a notification to the admin panel that a user has joined the app. I wonder we do that as soon as someone completes the WhatsApp verification, or maybe it's done when someone signs in using Google. But then if they end up doing the become a member or add me to the list journey, then we send another notification. So I feel like we should send them only one notification - Ideally, we should wait because the user will end up doing either become a member journey or add me to the list journey. And if they skip that and they choose not to do it, then we can send the first notification. So, and there can be edge case scenario here that our framework hopefully can find. So this needs to be fixed also as part of the onboarding journey. And as the rule goes, everything onboarding related goes first, but this actually is not that high of a priority. So yeah.
+>
+> Hey, I think a few days ago when I was testing the app, there was a scenario on the today section of the admin app where there was a card that just kept sitting there about a user who joined in the app or did some action. I'm not sure what was that. And there was no way to remove it. It was just sitting there. I need you to look into these kind of scenarios and see if something is just not polished enough there. And if it's just a polish issue, then we can backlog it. Or if this is a different kind of bigger user experience issue, we can probably prioritize it according to our criteria.
+>
+> On the admin panel in the right bottom corner above the AI assistant button, I want you to put the invite and QR code poster button, because that will be used a lot of the times, and to go again and again in the today section to get it is just a pain. So I'm not sure how that will be done on the phone, but on the desktop it will be easy. There's a lot of space on the right hand side. This is a high priority item because I also need it every day for testing, but not above the onboarding fixes. And yes, this will be applicable to all the admin panels, not just the test gem.
+>
+> This is just an idea to be backlogged. Bring a friend functionality should have some reward of some extra days they get in their plan, which can be enabled from admin panel.
+>
+>
+> Okay, now I'm going to sleep.
 
-- F378 rest screen PICKED by Aakash (23 Dec 2026, 19:15 IST, his typed words, chat a7b63c0c): top part of option B (time, exercise name), lower part of option A. Steps come from the watch itself (main manager, 19:15). Plan: openspec/changes/f378-watch-rest-screen (critic round 2 and design board still open).
-- Order: batch 1 (watch-and-phone-agree), F510 (watch-first-sets), F378, then the Apple Watch app, then batch 2.
-- Batch 1: parts 1, 2 and 3.1 to 3.7 are built on lab branches; tests 4.1 and cloud checks 4.2 to 4.5 are being written; cloud runs 51345858460, 51345867298, 51346374987, 51346384754.
-- Full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-watch.md. Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+What I did: tracker rows F580 to F592. Order (his rule: most likely first, onboarding first): F580, F581 + F582, F583, F584 (new screen, pictures first); then F585 (watch), F586, F587 with F484, F588; later F592, F590, F589. F591 is live since F147.
+He also said that night: the main manager takes all build decisions while he sleeps; a build that can wait, waits for him.
+
+## Admin Panel and HQ lane (sub-manager chat 11d67284): state, 23 Dec 2026, 22:50 IST
+
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+Full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-admin.md; the orders of the main manager: ANSWERS.md there.
+
+- LIVE since 22:20: R-1184 (sign-in code limits). Papers: openspec/changes/archive/2026-12-23-pin-code-tries.
+- In its landing test: land/join-group-a 21e318599 (R-1180 with database step 0175, R-1185 words). Live yes exists.
+- In its cloud test: lab/r1182-money 6d79a21ca (R-1182, R-1183, database step 0182). Then fresh review, land, his yes.
+- On the laptop: R-1187 (HQ storage line, review PASS, small repairs), R-1186 (desk money words, tests 3.1 and papers left),
+  R-1188 (sign-in: known devices). F484: 8 pictures wait for a cloud run.
+- Night rule (his words, 22:20): main decides tonight; no new live step without his yes.
+
+## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 21:11 IST (newest)
+
+- TOP-UP 21:15 IST: no new words from Aakash since 19:15. F378: 1.6 (91b2afa3a), 1.7 (3bbdeff45), 1.9 (33034c2e0) built, not tested; helper a1f79c5619b60c158 builds 1.8. F510: helper a19bac7af28c143d6 builds 2.7, helper a6a104e3e12e20823 does the fresh review (8c60fade3..481b831ad). Batch 1: watcher bihlx1hj6 on wear-build 51363116098. Next: read the batch 1 result and pictures (4.4); fix the F510 review finds, merge 2.7 and main, push lab/watch-first-sets when lab/join-start and land/pin-code-limit have their machines, then the old-fault runs; F378 group 2 and tasks 3.2, 3.3, then its lab push. Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something (23 Dec 2026).
+- His newest words (23 Dec 2026, 19:15 IST, chat a7b63c0c): the rest screen takes the top section of option B and the lower section of option A; "Once this is built and tested, let's start The Apple Watch app." Steps come from the watch itself (main manager, 19:15). Order: batch 1, F510, F378, Apple Watch app, batch 2.
+- Batch 1 (watch-and-phone-agree): lab/watch-and-phone-agree 8c60fade3. ci 51363127736 GREEN. wear-build 51363116098: build and unit tests green, its 3 cloud watches run (task 4.4: read every ::warning:: line and the pictures, compare with run 49168349819). Task 4.8 ticked in 2d35c0236 (local, wt-watch-link). Then land/watch-and-phone-agree: GO of the Websites chat for a FULL phone round, second in line after land/join-start, together with F510 when that is green by then.
+- F510 (watch-first-sets): ALL parts joined in wt-watch-first-native, 481b831ad (tasks 1.1 to 1.7, 2.1 to 2.6, 3.1 to 3.7, with batch 1 in it). Running: fresh review 4.4; task 2.7 (phone test part uf510) in wt-watch-first-wear. Then: fix the finds, merge 2.7 and origin/main in, push as lab/watch-first-sets, start wear-build.yml and ci.yml (4.1). lab/watch-first-old-fault 46a13e38f is pushed, its runs were stopped (machines full): start wear-build.yml and ci.yml on it when lab/join-start has its machines; its T-draws number goes into tasks 3.1 and 3.6.
+- F378 (f378-watch-rest-screen, card R-1173): built in wt-watch-rest-screen (branch lab/f378-watch-rest-screen, on top of the watch part of F510): 1.1 to 1.5 done (3b7ad1bea); a helper builds 1.6, 1.7, 1.9; then 1.8, then groups 2 and 3. It lands after F510. Pictures of the build go to the main manager.
+- Apple Watch probe, round 1: P1, P2, P7 = yes; P3, P4, P6 = no answer (out of time). Round 2 is committed (fa3d39fd0, wt-watch-apple-probe), not pushed: it waits for GO in CLOUD-SLOTS.md. P5 waits for his yes to one App ID.
+- No new lab/ or build/ push before Mobile's lab/join-start has its machines; Watch is next then (main manager, 20:45).
+- Full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-watch.md (laptop only; it holds the two gap lines of F510). Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something (23 Dec 2026).
 
 ## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 19:09 IST
 - TOP-UP 23 Dec 2026, 19:14 IST. His order of work (ORDER.md, 19:05): most likely first, rare last, extreme data or security before all. For this lane: batch 1, then F510 (watch-first-sets), then F378 after his pick, then batch 2; the Apple Watch probe tonight.
@@ -46,6 +87,31 @@ Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept her
 - Apple Watch (F318), plan apple-watch-foundation: written, critic round 1 found 14 points, 3 of them blockers; being repaired. Slice 0 (a throwaway test on a cloud Mac, about 118 minutes) may run tonight when no other iPhone run waits.
 - The 3 plans are in worktree wt-watch-plan, not committed. The 11 watch items of FIX-QUEUE.md, by reading only: 219 fixed, 54 fixed in code (needs one watch picture), 56 / 218 / 271 partly, 53 / 55 / 57 / 58 / 59 / 220 open.
 - Next: pictures to him; fix the critic's finds; commit the plans to main; build batch 1 in a fresh worktree; Apple Watch slice 0; critic for F378 after his pick; F353 plan last.
+
+## Mobile Apps lane (sub-manager chat ad838a12): state, 23 Dec 2026, 22:49 IST (newest; full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md updates 22 to 29, laptop only)
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Nothing of this lane is on main yet. Night rule: Aakash sleeps, the main manager decides builds; a release, money, a removal and live steps wait for Aakash.
+- "Previous" words (R-1112): lab run 51352721241, 25 good, 11 run, no red. Then a look at the pictures, then land.
+- Join part A (R-1131): lab run 51371648266 was stopped twice for live fixes (no fault). Start again with "gh run rerun 51371648266 --failed" when "Previous" has under 5 jobs left. Its 9 good jobs and the built apps are kept.
+- Night landing: branch land/night-apps, 4e63f1bca, folder wt-mobile-night, NOT pushed: main + join part A + "Previous" + watch batch 1 (8c60fade3). Push only when join part A is green; one FULL phone round; goal on main before 07:00. 4daf25208 comes in when the WhatsApp alarm is on main. wear-build.yml by hand once.
+- Preview build on 24 Dec: a fresh helper proves it with pictures, then the link and at most 5 things to try before 09:45. At 09:15 the morning list in STATE-mobile.md.
+- Join group B (R-1131): folder wt-mobile-join-b, head 7d87016fd: 4.1 to 4.4 and all 7 review points built; a helper writes the phone tests 5.1 and the help text 5.2. Then a fresh review of 2b26417e5..HEAD, main in, CI.
+- Save routine (R-1133): da5057ac2 ready, not pushed. First-day wave 2: da5d6236b ready, not pushed. Saved workout (R-1132): d775355cd, flows not written. Pushes go one chat at a time (Websites, Admin, Watch, Mobile).
+- His new notes of 23 Dec 22:39 (main code after join part A): F580 "Verify with WhatsApp" must show at once what happens (pictures of today first, root cause first, built on group B); F584 photo step in "Add me to the list" (new screen: real pictures for his yes; a member can skip); F590 two WhatsApps; F589 the gym name switch in Share goes away (his order is the yes).
+
+## Mobile Apps lane (sub-manager chat ad838a12): state, 23 Dec 2026, 20:48 IST (older; full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md, laptop only)
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- His newest order (23 Dec, 19:05 IST), his words: "All issues will be fixed in priority of what is most likely to happen, and the rare ones come last, unless it's an extreme data or security issue that should go first." Order for this lane: join part A, first-day wave 2, "Previous" words, Save routine and number boxes (R-1133), join groups B and C (P1), then the P2 audit items. No new saved-data part before join part A is on main. Payments stay off until F462 is on main. He has typed nothing in this chat himself.
+- Preview build: for the 10 AM report on 24 Dec, after "Previous" words and join part A are on main; first a fresh helper proves each scenario on the built app with pictures; then the link and at most 5 things to try. Not ready at 9:45: one line why. No release, no tag.
+- Nothing of this lane is on main as code yet.
+- UPDATE 21:10 IST (wins over the lines below; details: STATE-mobile.md update 22): the go for lab/join-start came at 20:59; the push of 24c5e9e45 runs in the background, read "git ls-remote origin refs/heads/lab/join-start" first. "Previous" try-out 51352721241 still runs; green = push land/previous-words at once. My CI runs of build/saved-data, build/first-day-w2 and build/routine-save were stopped to free machines (app code tests of the first two were green); push them again later. Save routine: review points repaired 690855672, phone tests 766b94fe8 (local); still to build: open the new folder after Save, a tick closes the number pad of the Speed and Incline box, Duplicate saves an open note. Join group B: 4.1 built dccb3bb33 (local, wt-mobile-join-b), 4.2 next. Kept-workout card built c3ba9a10b (local, wt-mobile-saved), its phone tests are not written.
+- Join part A (R-1131): build/join-start 24c5e9e45, CI 51359017728 GREEN. Next: push the same head to lab/join-start (the go is asked: another landing goes first), read pictures (Android u1131, iPhone ios-r1131, ios-gate-qr), then land/join-start with the full phone round. Take 4daf25208 along when land/whatsapp-alarm is on main.
+- First-day wave 2: build/first-day-w2; review done, no serious find; 5ff1e6c85 (2 small repairs) is local in wt-mobile-w2; CI 51361992646 of the version before it runs. Before the next push bring main in after the Admin change of deploy/panel/phoneCode.js.
+- "Previous" words (R-1112): CI green 51346910733; try-out on phones 51352721241 runs; then land/previous-words.
+- Saved data part 1 (R-1132): build/saved-data 4ccb34d41, app code tests green in CI 51359457169 (journeys run). Review: 1 must-fix (two openers can lose a kept workout) plus a card for the member = design D7b, task 3.4 (plan 61286c152, local in wt-mobile-saved); a builder works on it.
+- Save routine and number boxes (R-1133): build/routine-save e978d5f77 pushed, CI open; a fresh review and the phone tests (u420, ios-f420) are with 2 helpers. The help article names "Save routine" only at the app release (PROGRESS.md says it).
+- After those: join group B (tasks 4.1 to 4.4) from build/first-day-w2 in a new folder wt-mobile-join-b, then group C.
+- Not proven: no cloud phone has run the new join tests; nobody has seen the iPhone "Done" bar. 5 checks on real phones after the next release are in READY-FOR-MY-YES.md.
 
 ## Mobile Apps lane: state, 23 Dec 2026, 18:30 IST
 
