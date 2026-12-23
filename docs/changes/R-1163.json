@@ -1,0 +1,79 @@
+{
+ "id": "R-1163",
+ "title": "The bright rest screen on the watch draws once a second, when the digits change",
+ "lane": "full",
+ "family": "A screen loop that wakes on a fixed short time and not on the moment when its number changes",
+ "findings": [
+  "openspec/changes/watch-first-sets",
+  "docs/system-map/FIX-QUEUE.md item 57"
+ ],
+ "touches": [
+  "watch",
+  "workout_flow"
+ ],
+ "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+ "status": "active",
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "dark": false,
+ "file_boundary": [
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/SelfDim.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/RestTickTest.kt",
+  "scripts/ci/watch_dim_aod_off_uat.sh",
+  "openspec/changes/watch-first-sets",
+  "docs/changes/R-1163.json"
+ ],
+ "screens": [
+  "Watch: rest timer",
+  "Watch: Rest over"
+ ],
+ "neighbour_screens": [
+  "Watch: next set",
+  "Watch: effort question",
+  "Watch: dim rest"
+ ],
+ "case": "He rests 90 seconds with the screen bright. The digits change once a second, but the watch draws the same picture about 5 times a second.",
+ "iphone": {
+  "machine_tag": "",
+  "tag": "none",
+  "why": "the Wear OS app only; there is no Apple Watch app yet",
+  "parity": "docs/ios/PARITY.yaml watch-app (no change)",
+  "real_iphone": []
+ },
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/watch-first-sets/design.md section 1"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/watch-first-sets/design.md"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/watch-first-sets/review.md (goldfish-critic, 2 rounds on 23 Dec 2026, all finds answered)"
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "feel_findings": []
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}

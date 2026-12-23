@@ -1,0 +1,119 @@
+{
+ "id": "R-1164",
+ "title": "The first set of a new exercise can be logged on the watch, and a watch set that the phone reads late is saved",
+ "lane": "full",
+ "family": "The phone's list of sets was made when only the phone could tick a set, so three places stop at a set with no numbers, and a late watch set was thrown away",
+ "findings": [
+  "openspec/changes/watch-first-sets",
+  "OWNER-INBOX F510"
+ ],
+ "touches": [
+  "watch",
+  "workout_flow"
+ ],
+ "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+ "status": "active",
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "dark": false,
+ "file_boundary": [
+  "apps/mobile/src/tracker/services/livePlan.ts",
+  "apps/mobile/src/tracker/lib/previousSource.ts",
+  "apps/mobile/src/tracker/services/restDone.ts",
+  "apps/mobile/src/tracker/services/restDoneRun.ts",
+  "apps/mobile/src/tracker/services/restCard.ts",
+  "apps/mobile/test/fixtures/first-set-path.json",
+  "apps/mobile/test/fixtures/watch-link-contract.json",
+  "apps/mobile/test/tracker/firstSetPath.test.ts",
+  "apps/mobile/test/tracker/firstSetNative.test.ts",
+  "apps/mobile/test/tracker/offlineTick.test.ts",
+  "apps/mobile/test/tracker/restDone.test.ts",
+  "apps/mobile/test/tracker/watchContract.test.ts",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/OfflinePlan.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/OfflineTick.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearWire.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WearSync.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/WorkoutCard.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/RestCard.kt",
+  "apps/mobile/modules/forge-rest/android/src/main/java/com/forgeai/rest/ForgeRestModule.kt",
+  "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/FirstSetPathTest.kt",
+  "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/WearWireTest.kt",
+  "apps/mobile/modules/forge-rest/android/src/test/java/com/forgeai/rest/OfflinePlanTest.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLog.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/SetSender.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/FirstSetPathTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/SetSenderTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLogRenderTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/FakePhone.kt",
+  "scripts/ci/watch_keep_screen_uat.sh",
+  "scripts/ci/whole-run-allowlist.json",
+  "scripts/ci/qa_shards.py",
+  ".github/workflows/qa-device.yml",
+  "apps/mobile/qa/run-device-qa.sh",
+  "apps/mobile/qa/watch_done.py",
+  "apps/mobile/qa/uat-rel-f510-a.yaml",
+  "apps/mobile/qa/uat-rel-f510-b.yaml",
+  "deploy/panel/helpArticles.js",
+  "docs/system-map/features.json",
+  "docs/ios/PARITY.yaml",
+  "docs/designs/R-764.md",
+  "PROGRESS.md",
+  "openspec/changes/watch-first-sets",
+  "docs/changes/R-1164.json"
+ ],
+ "screens": [
+  "Watch: next set",
+  "Watch: Not saved"
+ ],
+ "neighbour_screens": [
+  "Watch: effort question",
+  "Watch: rest timer",
+  "Phone: workout card in the notifications",
+  "Phone: workout screen"
+ ],
+ "case": "A new member starts his first workout with Bench Press. The watch shows two empty boxes. He sets 60 kg and 8 reps with the crown, but Done stays grey, so he must take out his phone.",
+ "iphone": {
+  "machine_tag": "",
+  "tag": "none",
+  "why": "the Wear OS app only; there is no Apple Watch app yet",
+  "parity": "docs/ios/PARITY.yaml watch-app (task 1.7)",
+  "real_iphone": []
+ },
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/watch-first-sets/design.md section 1"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/watch-first-sets/design.md"
+  },
+  "G2_goldfish": {
+   "done": true,
+   "evidence": "openspec/changes/watch-first-sets/review.md (goldfish-critic, 2 rounds on 23 Dec 2026, all finds answered)"
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": "",
+   "feel_findings": []
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}
