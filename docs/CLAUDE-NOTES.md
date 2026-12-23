@@ -7,6 +7,16 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## Watch Apps lane (sub-manager chat local_302b035d = 15d0f29c): state, 23 Dec 2026, 19:09 IST (newest)
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something. Full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-watch.md (laptop only).
+- F378 rest screen: real pictures (cloud run 51339177796) sent to Aakash in this chat at 18:51: today, A, B; my pick A. NO answer yet, no look is approved. The plan guard refuses app code for it until his pick; round 2 of the pictures was not made for that reason. Its plan is repaired (not on main); a critic checks it now.
+- Batch 1 watch-and-phone-agree (plan on main, 84f8b6688): part 1 built (1770325862 holds the old fault in a test, 032995a6e is the fix; branches lab/watch-old-fault and lab/watch-and-phone-agree). Part 2, the phone side, built (4e9235fb9, branch try/watch-link-phone). Cloud tests just started on all three (wear-build.yml; ci.yml on the last one): find them with gh run list --branch <name>. Part 3, the watch side (tasks 3.1 to 3.7, 4.1), is being built by a helper in wt-watch-link. Then: join the parts, tasks 2.6, 4.2, 4.3, 4.5, one try-out, a fresh review, land/, phone runs, verify. NOTHING of batch 1 is on main or proven yet.
+- Batch 1b watch-first-sets (F510: the first set of a new exercise cannot be logged on the watch): plan written, not on main, critic runs.
+- Apple Watch slice 0: commit 9e4655e79 on try/apple-watch-probe goes up at 19:29 by itself (slot GO from 19:30). The push starts the run. Then read probe.txt and write the answers into apple-watch-foundation (task 1.5).
+- On his yes list (READY-FOR-MY-YES.md): the look A or B; one App ID; one rule line; one guard line for picture branches.
+- Before each builder starts: the guard's own check on the plan must show 0 problems (misses-log, 23 Dec, PLAN-FORM-CHECKED-TOO-LATE). App files are saved only with Write or Edit.
+- Later: batch 2 (items 53, 55, effort 9.5) needs pictures and his yes; a picture closes item 54; item 219 closes with proof; F353 plan last.
+
 ## Watch Apps lane (sub-manager chat local_302b035d): state, 23 Dec 2026, 18:32 IST
 - Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
 - Setup and his orders: as in the Mobile Apps section. Full state of this lane: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-watch.md (laptop only). Read it first after a compact, with COMMON-RULES.md, AISD-CARD.md, OWNERS.md and ANSWERS.md there. The AISD test PASSED: this lane may build. Limit: 2 helpers at once.
