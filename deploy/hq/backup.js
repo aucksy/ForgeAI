@@ -413,11 +413,8 @@ export async function runBackup(env, { fetchImpl = fetch, now = new Date(), cloc
   let prev = {};
   try {
     prev = (await kv.get('status', 'json')) || {};
-  } catch {
-    prev = {}; // quiet: a missing or broken status only loses "last good", which this run rewrites
-  }
-  // First, so a run that is stopped in the middle leaves a trace (backupWatch.js 'night-late').
-  try {
+    // First, so a run that is stopped in the middle leaves a trace (backupWatch.js 'night-late'). F566: only over a note that
+    // could be read, else the last good night would be lost.
     await kv.put('status', JSON.stringify({ ...prev, started: at }));
   } catch (e) {
     console.warn('[backup] start not written', said(e));
@@ -488,30 +485,23 @@ export async function runBackup(env, { fetchImpl = fetch, now = new Date(), cloc
 export async function backupStatus(env, now = new Date()) {
   const headers = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
   if (!env.BACKUP) return new Response(JSON.stringify({ setUp: false, fresh: false }), { status: 200, headers });
-  let s = null;
+  let s = {};
+  let status = 200;
   try {
-    s = await env.BACKUP.get('status', 'json');
-  } catch {
-    s = null; // quiet: reported as "not fresh" below
+    s = (await env.BACKUP.get('status', 'json')) || {};
+  } catch (e) {
+    console.error('[backup] note not readable', said(e));
+    status = 503; // the watch asks again, and then says so
   }
-  // Just deployed, no night yet: remember when we were first asked, and give the first copy the same 30 hours
-  // (so the watch does not alarm on the day of the deploy, but does if the nightly run never happens).
-  if (!s) {
-    s = { ok: null, waitingSince: now.toISOString() };
-    try {
-      await env.BACKUP.put('status', JSON.stringify(s));
-    } catch {
-      // quiet: asked again on the next watch run
-    }
-  }
+  // F566 (24 Dec 2026): this public look never writes. It wrote "just started" when it could not read the note, so the last
+  // good night was lost and a failed copy looked fine for 30 hours.
   const lastGoodAt = s.lastGoodAt || null;
-  const since = lastGoodAt || s.waitingSince || null;
-  const hours = since ? (now.getTime() - Date.parse(since)) / 3_600_000 : null;
+  const hours = lastGoodAt ? (now.getTime() - Date.parse(lastGoodAt)) / 3_600_000 : null;
   const body = {
     setUp: true,
     lastRunOk: s.ok === true ? true : s.ok === false ? false : null,
     lastGoodAt,
     fresh: hours !== null && hours <= FRESH_HOURS,
   };
-  return new Response(JSON.stringify(body), { status: 200, headers });
+  return new Response(JSON.stringify(body), { status, headers });
 }

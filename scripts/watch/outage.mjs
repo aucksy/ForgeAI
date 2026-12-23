@@ -47,8 +47,7 @@ export const CHECKS = [
   },
   {
     // The nightly backup (deploy/hq/backup.js, launch audit 3 Nov 2026): "down" when last night's copy failed or
-    // is older than 30 hours. Before the backup is deployed and switched on, this address answers with the
-    // sign-in page (not this JSON) or setUp:false: that is "not switched on yet", never an alarm.
+    // is older than 30 hours. It runs since 4 Nov 2026, so every other answer (setUp:false, a page) is an alarm too (F566).
     name: 'Nightly backup (hq.mettleup.fit/backup/status)',
     url: 'https://hq.mettleup.fit/backup/status',
     ok: (s, t) => backupOk(s, t),
@@ -118,16 +117,15 @@ export function whatsappWhy(status, text) {
   return `${known ? WHATSAPP_WHY[down] : 'it stopped with an error'}. New members cannot join, and owners cannot reset their PIN. Tell Claude: whatsapp alarm${known ? `, ${down}` : ''}`;
 }
 
-/** The backup's answer: fine, or not switched on yet. PURE. */
+/** The backup's answer: fine only with a fresh copy. PURE. */
 export function backupOk(status, text) {
   let b;
   try {
     b = JSON.parse(text);
   } catch {
-    return true; // not deployed yet: the sign-in page answers
+    return false; // not our answer: the backup is unhooked, or HQ is down
   }
-  if (!b || typeof b !== 'object' || !('fresh' in b) || b.setUp === false) return true;
-  return status === 200 && b.fresh === true;
+  return status === 200 && b?.fresh === true;
 }
 
 /** The read log's answer as JSON, or null (not deployed yet). PURE. */

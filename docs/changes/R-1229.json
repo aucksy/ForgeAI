@@ -6,7 +6,8 @@
   "findings": [
     "openspec/changes/nightly-copy-in-pieces",
     "F560",
-    "F463"
+    "F463",
+    "F566"
   ],
   "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
   "status": "active",
@@ -30,7 +31,9 @@
     "docs/BACKUP-RESTORE.md",
     "docs/legal/data-flows.json",
     "docs/system-map/features.json",
-    "openspec/changes/nightly-copy-in-pieces"
+    "openspec/changes/nightly-copy-in-pieces",
+    "scripts/watch/outage.mjs",
+    "scripts/watch/watch.test.mjs"
   ],
   "screens": [
     "HQ > Needs you, the backup line"

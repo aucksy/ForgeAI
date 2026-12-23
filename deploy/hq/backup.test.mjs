@@ -166,13 +166,11 @@ test('F463: dbWhy reads the Data API answer, a gateway page, or nothing', () => 
   assert.equal(dbWhy(JSON.stringify({ code: '57014', message: 'a\n  b'.repeat(100) })).length, 160);
 });
 
-test('/backup/status: public, only fresh or not and when; waits 30 h for the first night, then alarms', async () => {
+test('/backup/status: public, only fresh or not and when; no good night on record = an alarm', async () => {
   assert.deepEqual(await (await backupStatus(env(), NIGHT)).json(), { setUp: false, fresh: false });
   const kv = fakeKv();
-  const first = await (await backupStatus(env({ BACKUP: kv }), NIGHT)).json();
-  assert.equal(first.fresh, true, 'just deployed: no alarm yet');
+  assert.equal((await (await backupStatus(env({ BACKUP: kv }), NIGHT)).json()).fresh, false, 'no night on record');
   const later = new Date(NIGHT.getTime() + (FRESH_HOURS + 1) * 3600000);
-  assert.equal((await (await backupStatus(env({ BACKUP: kv }), later)).json()).fresh, false, 'no night ever ran');
   await quiet(() => runWhole(env({ BACKUP: kv }), { fetchImpl: fakeDb('{"format":"mettleup-backup-1","tables":{}}'), now: later }));
   const after = await (await backupStatus(env({ BACKUP: kv }), new Date(later.getTime() + 3600000))).json();
   assert.deepEqual(Object.keys(after).sort(), ['fresh', 'lastGoodAt', 'lastRunOk', 'setUp']);
@@ -190,6 +188,38 @@ test('/backup/status: public, only fresh or not and when; waits 30 h for the fir
   assert.equal(res.status, 200);
   assert.match(res.headers.get('Content-Security-Policy'), /default-src 'self'/);
   assert.equal(typeof (await res.json()).fresh, 'boolean');
+});
+
+test('F566: a public look never writes the note: when it cannot be read for a moment, the last good night stays on record', async () => {
+  const kv = fakeKv();
+  await quiet(() => runWhole(env({ BACKUP: kv }), { fetchImpl: fakeDb('{"format":"mettleup-backup-1","tables":{}}'), now: NIGHT }));
+  const before = await kv.get('status');
+  const real = kv.get;
+  let writes = 0;
+  const put = kv.put;
+  kv.put = async (...a) => { writes += 1; return put.call(kv, ...a); };
+  kv.get = async () => { throw new Error('KV down'); };
+  const res = await quiet(() => backupStatus(env({ BACKUP: kv }), NIGHT));
+  assert.equal(res.status, 503);
+  assert.equal((await res.json()).fresh, false);
+  kv.get = async (k, ...a) => (k === 'status' ? null : real.call(kv, k, ...a)); // KV says "nothing here" by mistake
+  assert.equal((await (await backupStatus(env({ BACKUP: kv }), NIGHT)).json()).fresh, false);
+  kv.get = real;
+  assert.equal(writes, 0);
+  assert.equal(await kv.get('status'), before);
+});
+
+test('F566: the night cannot read its note: it does not write "started" over it', async () => {
+  const kv = fakeKv();
+  await quiet(() => runWhole(env({ BACKUP: kv }), { fetchImpl: fakeDb('{"format":"mettleup-backup-1","tables":{}}'), now: NIGHT }));
+  const real = kv.get;
+  const put = kv.put;
+  const notes = [];
+  kv.get = async (k, ...a) => { if (k === 'status') throw new Error('KV down'); return real.call(kv, k, ...a); };
+  kv.put = async (k, v, ...a) => { if (k === 'status') notes.push(JSON.parse(v)); return put.call(kv, k, v, ...a); };
+  await quiet(() => runWhole(env({ BACKUP: kv }), { fetchImpl: fakeDb('{"format":"mettleup-backup-1","tables":{}}'), now: new Date(NIGHT.getTime() + 24 * 3600000) }));
+  assert.equal(notes.length, 1, 'only the result at the end');
+  assert.equal(notes[0].ok, true);
 });
 
 test('the Cron Trigger at 03:00 runs the backup first, then the clean-up', async () => {
