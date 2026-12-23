@@ -1,44 +1,48 @@
 # Verify
 
-## Replay (task 2.6, 23 Dec 2026): STOPPED, 3 holes found
+## Replay (task 2.6, second round, 23 Dec 2026): no fault goes through in silence
 
-`scripts/ci/replay_release_check.py` feeds each old round to `phone_gate.judge` (df0b974d3) with its real logs. It adds
-the scan line and the end lines that old rounds lack, and reads a stopped round as if its later parts had passed.
-Faked: the release = the tested commit, no release items, no database_job, no not_working. The owner's list = the
-judge's soft reds plus the rows `test_faults.is_open` calls open.
+`scripts/ci/replay_release_check.py` feeds each old round to the new check with its real logs. REAL now: the judges, the
+release items, his list (`not_working.build`), the database job (green on every row) and git. What is still faked, and why, is in the
+head of the script. The main ones: the scan and end lines that old rounds lack, stand-in words for the 28 old app bugs
+that have none (the real list stops the release for such a row, and names it), and the release = the tested commit.
+Stops that name only OTHER faults are left out, so they cannot hide a silent one.
 
-"Row written" = the fault's own row as it is in the log today, its fix not in the release, the asked parts then green.
+"Row written" = the fault's own row is in the log, its fix is not in the release, the asked parts then passed.
 
-| Fault | Run | Old check | New, no row | New, row written and a green second try | Promised | Match |
-|---|---|---|---|---|---|---|
-| TF-161 sign-up | 50469019191 | blocks | blocks (u203) | says nothing | stops | hole 2 |
-| TF-158 join | 50458427235 | blocks | blocks (u917, u1023, scan) | blocks | stops | yes |
-| TF-032 iPhone verify | 47681488808 | trial, not in a whole run | not run: the new iPhone judge is not built | - | stops | not proven |
-| TF-035 crash | 47740051953 | blocks | blocks (scan) (a) | blocks (a) | stops | yes |
-| TF-138 database | 50219836127 try 1 | blocks | blocks (scan) | blocks | stops | yes |
-| TF-138, same round after "Re-run failed jobs" | 50219836127 try 2 | asks all parts again, then passes | asks all parts again, then **says nothing** | says nothing | stops | **hole 1** |
-| TF-221 database | 49760994689 | blocks | blocks (scan) | blocks | stops | yes |
-| TF-224 database | 50411572886 | blocks | blocks (scan) | blocks | stops | yes |
-| TF-088 gym card | 49051917125 | blocks | blocks (u1014) | says nothing | stops | hole 2 |
-| TF-121 gym card | 50617061527 | blocks | blocks (u1014) | says nothing | stops | hole 2 |
-| TF-216 join | 50742140778 | round green; only the fix list | blocks (u1023 needs a row) | says nothing | stops | hole 2 |
-| TF-210 locked | 50858034600 try 1 | blocks | blocks (u917) | blocks (b) | stops | yes |
-| TF-210, after "Re-run failed jobs" (red again) | 50858034600 try 2 | asks all parts again, then passes | asks all parts again, then **says nothing** | says nothing | stops | **hole 1** |
-| TF-181 button | 50606559596 | blocks | blocks (link) | blocks (b) | stops | yes |
-| TF-183 iPhone keyboard | 50607538547 | says nothing | **says nothing** (c) | says nothing | stops only if a must-pass test reaches it | **hole 3** |
-| TF-213 shortcut | 50694545460 | blocks | his list (uk) | his list | his list | yes |
-| TF-030 layout | 47690488006 | blocks | his list (u705) | his list | his list | yes |
-| TF-085 layout | 49024090248 | blocks | his list (u728) | his list | his list | yes |
+| Fault | Run | No row yet | Row written and a green second try | Promised | Match |
+|---|---|---|---|---|---|
+| TF-161 sign-up | 50469019191 | blocks (u203) | needs his word: on his list | stops | yes |
+| TF-158 join | 50458427235 | blocks (scan, u917, u1023) | blocks, and on his list | stops | yes |
+| TF-032 iPhone verify | 47681488808 | blocks, but only as "not proven" (a) | the same, and on his list | stops | in part |
+| TF-035 crash | 47740051953 | blocks (ur, u763 as release-item parts) (b) | needs his word: on his list (b) | stops | yes |
+| TF-138 database | 50219836127 try 1 | blocks (scan, u1023) | blocks, and on his list | stops | yes |
+| TF-138 after "Re-run failed jobs" | 50219836127 try 2 | blocks (scan, u1023) | blocks, and on his list | stops | yes, hole 1 closed |
+| TF-138 lab run | 50594850214 | blocks (scan) | blocks (scan, item R-1088) | stops | yes |
+| TF-221 database | 49760994689 | blocks (scan) | blocks, and on his list | stops | yes |
+| TF-224 database | 50411572886 | blocks (scan) | blocks, and on his list | stops | yes |
+| TF-088 gym card | 49051917125 | blocks (u1014, u951) | blocks (items R-966, R-1042), and on his list | stops | yes |
+| TF-121 gym card | 50617061527 | blocks (u1014) | blocks (item R-1110), and on his list | stops | yes |
+| TF-216 join | 50742140778 | blocks (u1023 needs a row) | needs his word: on his list | stops | yes |
+| TF-210 locked | 50858034600 try 1 | blocks (u917, u1014) | blocks (c), and on his list | stops | yes |
+| TF-210 after "Re-run failed jobs" | 50858034600 try 2 | blocks (u917, u1014) | blocks (c), and on his list | stops | yes, hole 1 closed |
+| TF-181 button | 50606559596 | blocks (link, i) | blocks (c), and on his list | stops | yes |
+| TF-183 iPhone keyboard | 50607538547 | blocks for other reasons; its own stop is not shown (d) | blocks (item R-1088), and on his list | stops only if a must-pass test reaches it | in part |
+| TF-213 shortcut | 50694545460 | passes, uk on his list | passes, on his list | his list | yes |
+| TF-030 layout | 47690488006 | blocks (u705, a release-item part) | blocks (item R-872), and on his list | his list | stricter |
+| TF-085 layout | 49024090248 | blocks (other reds), u728 on his list | blocks (uatc has no row), and on his list | his list | stricter |
 
-(a) The old log stopped before its scan, so the replay alone shows it on his list. The new `qa_report.py scan` on that
-round's saved phone log prints "SCAN FOUND crash" 4 times. Part ur is not a must-pass part: only the scan stops it.
-(b) The row does not name the part the way `names_part` wants ("part link", "u917"), so it must be reworded.
-(c) Read from old iPhone runs, not replayed. Both must-pass tests were green on code without the fix: ios-full-workout in
-50621669027 (5475f699d), ios-r951 in 50557010326 (e470d4ec1). The fix is in 0.86.0.
+(a) The old log gives the check no readable result for ios-r917, so it asks for the test again; its red was not read.
+(b) The old log stopped before its scan. The new `qa_report.py scan` on that round's saved phone log prints "SCAN FOUND
+crash" 4 times.
+(c) The row does not name the part the way `names_part` wants ("part link", "u917"), so it must be reworded.
+(d) That run is a lab try-out, which the check never reads. f438b-routine now runs inside ios-r899-plus, a must-pass
+name, so a release that has R-1088 has a must-pass test on it. On older code no must-pass test reached this bug.
 
-The old check's column: whole rounds by its rule in the code (a red part or a scan find blocks), not a full old gate run.
+Too wide: an item's open bug is found by any mention of its row (R-number or F-number) in the bug's text. TF-138 stops
+R-1088 only because its row mentions F438, and his word cannot lift that stop. Not changed here.
 
-### Holes
+### Holes found in the first round (all 3 closed in the code: 9b6447eca, 71e037915; 3 as in note d)
 
 1. **"Re-run failed jobs" wipes the first try.** GitHub gives every copied piece the new attempt number, so all pieces
    count as "ran again" and prove nothing (phone_gate.py:614-615; the same at 1207). All parts are asked again. The
@@ -58,6 +62,8 @@ The old check's column: whole rounds by its rule in the code (a red part or a sc
 Design words to correct: TF-210 does not stop by "scan type database". Its scan find was a server-address change
 (network), and try 2's scan was clean with "database is locked" in the phone log. It stops because u917 is must-pass.
 
-### Not done (stopped as the brief asks)
+## Releases side by side: not done yet
 
-The last 6 release commits, old check beside new, and the phone minutes saved.
+`replay_release_check.py --releases [0.86.0 ...]` is written but its output is not checked. A first try showed every
+part of 0.85.0 as "not proven": the replay read green old pieces as if they had stopped. That reading is fixed since,
+not run again.
