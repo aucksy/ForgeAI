@@ -939,7 +939,7 @@ jobs:
             "$REAL" "$@"; rc=$?
           fi
           if [ $rc -ne 0 ] && [ $driver = 0 ] && [ -n "$name" ]; then
-            protected=0
+            protected=${KEEP_APP:-0}   # KEEP_APP=1 (the read half of ios-update): never a new install, a new run only on proof
             # A pattern matches the flow's name with or without its "ios-" start (r878-camera-b is ios-r878-camera-b).
             set -f
             for pat in ${IOS_NO_RETRY:-}; do
@@ -975,6 +975,7 @@ jobs:
             lost=""; [ $died = 0 ] && lost=$(touch_lost)
             # A flow that continues the workout of the flow before it ("stopApp: false") needs the app as it is.
             keepapp=0; [ -f "$flow" ] && [ "$(grep -oE '^ +(clearState: true|stopApp: false)' "$flow" | head -1 | tr -d ' ')" = "stopApp:false" ] && keepapp=1
+            [ "${KEEP_APP:-0}" = 1 ] && keepapp=1
             if [ $protected = 1 ] && [ $died = 0 ] && [ -z "$lost" ]; then
               echo "$name is on the do-not-retry list (IOS_NO_RETRY): no second try"
             elif [ -z "$dev" ] || [ -z "${APP:-}" ] || [ -z "$bundle" ]; then
@@ -1253,6 +1254,7 @@ jobs:
         run: |
           export MAESTRO_CLI_NO_ANALYTICS=1
           mkdir -p "$OUT/shots/rest-series" "$RUNNER_TEMP/series"
+          since=$(date '+%Y-%m-%d %H:%M:%S')   # the log check below reads all four flows, also after a slow or a new run
           bad=0
           for part in ios-rest-alert ios-rest-alert-open ios-rest-alert-closed ios-rest-alert-denied; do
             rm -rf "$RUNNER_TEMP/series/$part"; mkdir -p "$RUNNER_TEMP/series/$part"
@@ -1275,13 +1277,13 @@ jobs:
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-ios-rest-alert* -name 'ios-3*.png' \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
           # What the iPhone's notification service logged for MettleUp (kept for reading, not judged).
-          xcrun simctl spawn "$UDID" log show --last 20m --style compact \
+          xcrun simctl spawn "$UDID" log show --start "$since" --style compact \
             --predicate 'process == "usernotificationsd" AND eventMessage CONTAINS "com.mettleup.app"' \
             > "$OUT/rest-alert-notification-log.txt" 2>&1 || true
           grep -ciE "deliver|present" "$OUT/rest-alert-notification-log.txt" || true
           # Part 2 is judged here, not in Maestro (it cannot see the iPhone's banner over an open app):
           # each alert that lands with MettleUp in front logs "shown" or "hidden". "shown" = two alerts.
-          xcrun simctl spawn "$UDID" log show --last 20m --style compact --info --debug \
+          xcrun simctl spawn "$UDID" log show --start "$since" --style compact --info --debug \
             --predicate 'eventMessage CONTAINS "[ForgeRest]"' > "$OUT/rest-alert-app-log.txt" 2>&1 || true
           shown=$(grep -c "app in front: shown" "$OUT/rest-alert-app-log.txt" || true)
           hidden=$(grep -c "app in front: hidden" "$OUT/rest-alert-app-log.txt" || true)
@@ -2390,8 +2392,8 @@ jobs:
           DAY=$(python3 -c "import datetime as d; n = d.datetime.now(); print(n.strftime('%A, ') + str(n.day) + n.strftime(' %b %Y'))")
           ver() { /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$1/Info.plist"; }
           echo "previous app $(ver "$PREV_APP") ($PREV_TAG), today's app $(ver "$APP"), day $DAY"
-          half() {  # $1 flow, $2 log tag, $3 the app a second try installs (empty = no second try)
-            APP="$3" maestro --device "$UDID" test -e DAY="$DAY" "$QA/$1.yaml" \
+          half() {  # $1 flow, $2 log tag, $3 the app a second try installs, $4 = 1: keep the installed app and its workouts
+            KEEP_APP="${4:-0}" APP="$3" maestro --device "$UDID" test -e DAY="$DAY" "$QA/$1.yaml" \
               --test-output-dir "$OUT/maestro-ios-update-$2" --debug-output "$OUT/maestro-ios-update-$2" > "$OUT/maestro-ios-update-$2.log" 2>&1
             local rc=$?
             tail -40 "$OUT/maestro-ios-update-$2.log"
@@ -2416,7 +2418,7 @@ jobs:
           now=$(ver "$(xcrun simctl get_app_container "$UDID" $B app)")
           echo "installed now: $now"
           [ "$now" = "$(ver "$APP")" ] || { echo "::error::the phone still has $now"; exit 1; }
-          half ios-update-b-read read ""; rc=$?
+          half ios-update-b-read read "$APP" 1; rc=$?   # a new run only with the proof that the tool failed
           echo "workouts in the phone's own store after the update: $(count)"
           find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-ios-update-* \( -name 'ios-update-*.png' -o -name 'ios-5*.png' \) \
             -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null
