@@ -58,10 +58,10 @@ class SetSenderTest {
       if (holdAnswer) answers.add(onSent) else onSent(reachable)
     },
     // As MainActivity.notSaved.
-    notSaved = { why ->
+    notSaved = { why, keepKey ->
       whyNot.add(why)
       LogBus.waiting = false
-      ui = LogFlow.notSaved(ui, clock)
+      ui = LogFlow.notSaved(ui, clock, keepKey)
     },
     awake = { on -> awakes.add(on) },
   )
@@ -262,6 +262,55 @@ class SetSenderTest {
     assertEquals(LogPhase.NOT_SAVED, ui.phase)
     assertEquals(listOf("not sent"), whyNot)
     assertEquals("one rest, from the Done time", listOf(60 to t0), rests)
+  }
+
+  /**
+   * The screen was away for 11 seconds and drew nothing, so its own check of the phone's row did not run before the
+   * 10-second timer: the timer itself reads the newest row.
+   */
+  @Test
+  fun elevenSecondsAwayWithTheRowMovedOnIsSaved() {
+    phone.sets = listOf(bench(4, 62.5, 6), squat())
+    phone.name()
+    sender.doneTapped()
+    after(1_000L)
+    sender.onStop(rebuild = false)
+    val sentAt = ui.sentAt
+    assertEquals(LogPhase.SENDING, ui.phase)
+    assertTrue(phone.set("bench-4").ticked)
+    after(12_000L)
+    sender.timeUp(sentAt)
+    assertEquals(LogPhase.IDLE, ui.phase)
+    assertEquals("Saved, now", clock, ui.savedAt)
+    assertTrue("no \"Not saved\"", whyNot.isEmpty())
+    assertFalse(LogBus.waiting)
+    assertTrue("\"Exercise done\" still comes", ui.exDone)
+    assertEquals("Bench Press", ui.doneExercise)
+    assertEquals(4, ui.doneSets)
+    // The timer of a set that is settled does nothing more.
+    val settled = ui
+    sender.timeUp(sentAt)
+    assertEquals(settled, ui)
+  }
+
+  @Test
+  fun elevenSecondsAwayWithTheSameRowIsNotSaved() {
+    askedOnSetTwo()
+    // The message is on its way and the phone does nothing with it.
+    reachable = false
+    holdAnswer = true
+    after(1_000L)
+    sender.onStop(rebuild = false)
+    assertEquals(LogPhase.SENDING, ui.phase)
+    after(12_000L)
+    // A timer of another set changes nothing.
+    sender.timeUp(ui.sentAt - 1L)
+    assertEquals(LogPhase.SENDING, ui.phase)
+    sender.timeUp(ui.sentAt)
+    assertEquals(LogPhase.NOT_SAVED, ui.phase)
+    assertEquals(listOf("no answer from the phone"), whyNot)
+    assertEquals(0L, ui.savedAt)
+    assertEquals("a late answer can still turn it into Saved", "bench-2", ui.sentKey)
   }
 
   /** D8 */

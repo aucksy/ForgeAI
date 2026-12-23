@@ -33,7 +33,7 @@ internal class SetSender(
   private val now: () -> Long,
   private val startRest: (sec: Int, startedAt: Long) -> Unit,
   private val transmit: (row: String, onSent: (Boolean) -> Unit) -> Unit,
-  private val notSaved: (why: String) -> Unit,
+  private val notSaved: (why: String, keepKey: Boolean) -> Unit,
   /** true: keep the CPU awake until the set is sent; false: let it go. */
   private val awake: (Boolean) -> Unit,
 ) {
@@ -83,7 +83,23 @@ internal class SetSender(
     }
     transmit(LogMath.withLog(held.row, e, held.weight, held.reps, rpe, at = at)) { ok ->
       awake(false)
-      if (!ok && ui().phase == LogPhase.SENDING && ui().sentAt == t) notSaved("not sent")
+      if (!ok && ui().phase == LogPhase.SENDING && ui().sentAt == t) notSaved("not sent", false)
+    }
+  }
+
+  /**
+   * R-1160: [LogMath.CONFIRM_MS] after the set went at [sentAt]. With the screen away this can run before the screen has
+   * drawn the phone's newest row, so that row is read here: the phone took the set = Saved, else "Not saved".
+   */
+  fun timeUp(sentAt: Long) {
+    val u = ui()
+    if (u.phase != LogPhase.SENDING || u.sentAt != sentAt) return
+    val snap = snapshot()
+    if (LogMath.confirmed(u.sentKey, snap.row, snap.workoutActive)) {
+      LogBus.waiting = false
+      setUi(LogFlow.confirmed(u, now()))
+    } else {
+      notSaved("no answer from the phone", true)
     }
   }
 
