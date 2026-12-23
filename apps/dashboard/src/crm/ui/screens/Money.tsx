@@ -74,7 +74,7 @@ import {
 import { Link, navigate, useReopenCount } from '../router';
 import { useLandOnFound } from '../landOn';
 import { foundExactly } from '../../logic/alertInbox';
-import { WaitingPill } from '../offline';
+import { HeldMoneyLine, WaitingPill } from '../offline';
 import { DayField } from '../DayField';
 import type { DueRow } from '../../logic/collections';
 import { dueState, payByWords } from '../../logic/feeDue';
@@ -876,6 +876,7 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
                     </Button>
                   </div>
                 </Row>
+                <HeldMoneyLine memberId={p.member.id} style={{ marginTop: space.sm }} />
               </div>
             ))}
           </div>
@@ -906,6 +907,7 @@ function Dues({ onToast }: { onToast: (msg: string) => void }) {
                           <Pill tone="muted">Archived</Pill>
                         </span>
                       )}
+                      <HeldMoneyLine memberId={p.member.id} style={{ marginTop: space.xs, maxWidth: 320 }} />
                     </Td>
                     <Td mono>{formatPhone(p.member.phone)}</Td>
                     <Td>{ageLabel(p.oldestAgeDays)}</Td>

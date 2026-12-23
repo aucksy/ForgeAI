@@ -20,6 +20,7 @@ import { useCrm } from '../store';
 import type { MemberView } from '../types';
 import { Button, ChipToggle, ErrorBanner, Sheet, TextField, color, font, radius, space } from './kit';
 import { LanguagePicker, useMessageLang } from './MessageLanguage';
+import { HeldMoneyMark } from './offline';
 
 const body = { margin: 0, fontFamily: font.body, fontSize: 14, color: color.inkSecondary } as const;
 
@@ -159,6 +160,7 @@ export function WhatsAppQueue({ views, kind, onClose }: { views: MemberView[]; k
             {`${sent.size} sent so far`}
             {skipped > 0 ? ` · ${skipped} without a full mobile number left out` : ''}
           </p>
+          {kind === 'fees' && <HeldMoneyMark memberId={v.member.id} style={{ marginTop: space.sm }} />}
           <div style={{ marginTop: space.md }}>
             <LanguagePicker
               value={lang}

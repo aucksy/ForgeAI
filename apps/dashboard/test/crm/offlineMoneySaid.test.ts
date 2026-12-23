@@ -2,6 +2,9 @@
  * offline-money-said (R-1183, 23 Dec 2026): money taken with no internet that the server refused is said where the
  * desk asks for money, is never dropped by itself, and is never sent for a person who does not exist.
  */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import type { RecordPaymentInput, SellMembershipInput } from '../../src/crm/data/adapter';
@@ -377,5 +380,46 @@ describe('a sale for nobody is not sent (D5)', () => {
     server.refuse = () => 'MEMBER_REMOVED';
     await desk.refresh();
     expect(desk.deskState().list).toEqual([]);
+  });
+});
+
+describe('every screen that asks for money says it, or has a written reason (D2)', () => {
+  const UI = join(process.cwd(), 'src/crm/ui');
+  /** File, component, how many places. */
+  const PLACES: [string, 'HeldMoneyLine' | 'HeldMoneyMark', number][] = [
+    ['screens/MemberDetail.tsx', 'HeldMoneyLine', 1],
+    ['screens/Money.tsx', 'HeldMoneyLine', 2], // the phone card and the table row of Dues
+    ['forms/CollectPaymentSheet.tsx', 'HeldMoneyLine', 1],
+    ['forms/SellMembershipSheet.tsx', 'HeldMoneyLine', 1],
+    ['screens/Today.tsx', 'HeldMoneyMark', 2], // the fee rows; came in today
+    ['FeeDueCard.tsx', 'HeldMoneyMark', 1],
+    ['screens/Members.tsx', 'HeldMoneyMark', 2], // the table row and the phone card
+    ['OwnerNumbers.tsx', 'HeldMoneyMark', 1], // "Money owed": each row opens the fee message
+    ['WhatsAppSheet.tsx', 'HeldMoneyMark', 1], // the fee messages one by one: the sheet covers the list
+  ];
+  const REASONS: Record<string, string> = {
+    'screens/Attendance.tsx': 'a mark only; the money is asked on the member page',
+    'forms/DueDaySheet.tsx': 'sets a day, takes no money',
+    'screens/Receipt.tsx': 'a saved receipt',
+  };
+  const ASKS = /\b(outstandingP|unpaidP)\b|\bbuildMessage\(|message: 'fees'/;
+
+  const files = (readdirSync(UI, { recursive: true }) as string[])
+    .map((f) => relative(UI, join(UI, f)).split('\\').join('/'))
+    .filter((f) => /\.tsx?$/.test(f));
+  const text = (f: string) => readFileSync(join(UI, f), 'utf8');
+
+  it.each(PLACES)('%s shows %s', (file, component, times) => {
+    expect(text(file).split(`<${component} `).length - 1).toBe(times);
+  });
+
+  it('no other file asks for money without the line or a reason', () => {
+    const known = new Set([...PLACES.map(([f]) => f), ...Object.keys(REASONS)]);
+    expect(files.length).toBeGreaterThan(50);
+    expect(files.filter((f) => ASKS.test(text(f)) && !known.has(f))).toEqual([]);
+  });
+
+  it('a reason is only for a file that still needs one', () => {
+    for (const f of Object.keys(REASONS)) expect(ASKS.test(text(f)), f).toBe(true);
   });
 });

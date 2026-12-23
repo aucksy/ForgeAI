@@ -42,6 +42,7 @@ import { CollectOnline } from '../../pay/CollectOnline';
 import { upiReceiptNote } from '../../pay/payWords';
 import { t } from '../../lang/lang';
 import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space, useIsCompact } from '../kit';
+import { HeldMoneyLine } from '../offline';
 import { isPtPlan, ptPlanLine } from '../../logic/pt';
 import { DayField } from '../DayField';
 import { CheckRow, ChoiceTiles, JourneyBill, StepHead, StepNav, STEP_KEYS, STEP_LABEL, SELL_STEPS, sellStepAfter, sellStepBefore, sellStepOfProblem, type StepItem, type StepKey } from './MemberSteps';
@@ -908,6 +909,8 @@ export function SellMembershipSheet({
         </>
       }
     >
+      {/* R-1183: a plan or money taken here that the server refused: said before the desk sells it again. */}
+      <HeldMoneyLine memberId={view.member.id} style={{ marginBottom: space.md }} />
       <div style={{ display: 'grid', gap: space.lg, gridTemplateColumns: compact ? 'minmax(0, 1fr)' : '190px minmax(0, 1fr) 240px', alignItems: 'start' }}>
         <StepNav items={items} current={step} reached={reached} compact={compact} onPick={go} />
         <div data-testid={`r978-step-body-${step}`} style={{ minWidth: 0 }}>

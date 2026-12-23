@@ -61,7 +61,7 @@ import {
   font,
   space,
 } from '../kit';
-import { WaitingMoneyLine } from '../offline';
+import { HeldMoneyMark, WaitingMoneyLine } from '../offline';
 import { NumbersSection } from '../OwnerNumbers';
 import { WhatsAppSheet } from '../WhatsAppSheet';
 import { cameInWithProblem, type CameInRow } from '../../logic/cameInToday';
@@ -418,12 +418,14 @@ export function TodayScreen({ request }: { request?: string } = {}) {
           ) : (
             <div style={{ display: 'grid', gap: space.sm }}>
               {duesList.map((v) => (
-                <PersonRow
-                  key={v.member.id}
-                  member={v.member}
-                  detail={t('{amount} due', { amount: formatINR(v.outstandingP) })}
-                  tone={color.warning}
-                />
+                <div key={v.member.id}>
+                  <PersonRow
+                    member={v.member}
+                    detail={t('{amount} due', { amount: formatINR(v.outstandingP) })}
+                    tone={color.warning}
+                  />
+                  <HeldMoneyMark memberId={v.member.id} style={{ marginLeft: 32 + space.md }} />
+                </div>
               ))}
             </div>
           )}
@@ -511,6 +513,7 @@ function CameInCard() {
                   <div style={{ fontFamily: font.body, fontSize: 12, color: r.noPlan ? color.criticalText : color.warning, textWrap: 'pretty' }}>
                     {cameInDetail(r)}
                   </div>
+                  <HeldMoneyMark memberId={r.view.member.id} />
                 </div>
               </span>
             </Link>

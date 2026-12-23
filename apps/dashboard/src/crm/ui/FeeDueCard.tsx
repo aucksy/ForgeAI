@@ -18,6 +18,7 @@ import { feeDueRows, feeDueTitle, FEE_DUE_WORDS as W, snoozeRange, weekdayDay, t
 import { formatPhone } from '../logic/members';
 import { useCrm } from '../store';
 import { color, font, radius, space, TOUCH } from './kit';
+import { HeldMoneyMark } from './offline';
 import { Link } from './router';
 
 const UNDO_MS = 5000;
@@ -176,6 +177,7 @@ export function FeeDueCard({ day }: { day: DateISO }) {
                   ) : (
                     <span style={{ fontSize: 13, color: color.inkSecondary }}>{t(W.noNumber)}</span>
                   )}
+                  <HeldMoneyMark memberId={r.memberId} />
                 </span>
                 {snoozeRange(today, r.endsOn) ? (
                   <button

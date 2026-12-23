@@ -72,6 +72,7 @@ import {
   space,
   useIsCompact,
 } from './kit';
+import { HeldMoneyMark } from './offline';
 import { Link, navigate, Redirect, replace } from './router';
 import { WhatsAppSheet } from './WhatsAppSheet';
 import { DayField } from './DayField';
@@ -866,6 +867,7 @@ function MemberLine({ row, first, compact, onWhatsApp }: { row: ListRow; first: 
           <span style={{ display: 'grid', minWidth: 0 }}>
             <span style={{ fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink, overflowWrap: 'anywhere' }}>{member.fullName}</span>
             <span style={{ fontFamily: font.body, fontSize: 12, color: detailColor, textWrap: 'pretty' }}>{row.detail}</span>
+            {row.message === 'fees' && <HeldMoneyMark memberId={member.id} />}
           </span>
         </span>
       </Link>

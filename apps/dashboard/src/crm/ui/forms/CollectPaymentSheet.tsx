@@ -23,6 +23,7 @@ import type { MemberView, Payment, PaymentMethod } from '../../types';
 import { EARLIEST_DATE as EARLIEST_SENSIBLE_DAY } from '../../data/adapter';
 import { newRequestId } from '../../data/local';
 import { Button, ErrorBanner, Grid, Row, SelectField, Sheet, TextField, color, font, space } from '../kit';
+import { HeldMoneyLine } from '../offline';
 import { nextReceiptNo } from '../../logic/receipts';
 import { CollectOnline } from '../../pay/CollectOnline';
 import type { PayRequest } from '../../pay/payApi';
@@ -203,6 +204,7 @@ export function CollectPaymentSheet({
         From <strong style={{ color: color.ink }}>{view.member.fullName}</strong> ·{' '}
         {formatINR(view.outstandingP)} due in total
       </div>
+      <HeldMoneyLine memberId={view.member.id} style={{ marginTop: space.sm }} />
 
       <SelectField
         label="For which membership"

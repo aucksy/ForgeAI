@@ -89,7 +89,7 @@ import {
   useIsCompact,
 } from '../kit';
 import { Link, navigate } from '../router';
-import { WaitingPill } from '../offline';
+import { HeldMoneyLine, WaitingPill } from '../offline';
 import { RemoveTestMemberButton } from '../RemoveTestMember';
 import { NEEDS_INTERNET_WORDS, useOffline } from '../offlineContext';
 import { DeskCameraSheet } from '../DeskCameraSheet';
@@ -579,6 +579,8 @@ export function MemberDetailScreen({ memberId }: { memberId: string }) {
           sub={`Since ${formatDay(member.joinedOn)}`}
         />
       </Grid>
+      {/* R-1183: money taken here that the server refused: under "Still to pay", and also when nothing is due. */}
+      <HeldMoneyLine memberId={member.id} style={{ marginTop: space.sm }} />
 
       <div style={{ height: space.lg }} />
 

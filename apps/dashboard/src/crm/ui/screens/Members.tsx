@@ -41,6 +41,7 @@ import {
   space,
   useIsCompact,
 } from '../kit';
+import { HeldMoneyMark } from '../offline';
 import { Link, navigate, useReopenCount } from '../router';
 import { useLandOnFound } from '../landOn';
 import { foundExactly } from '../../logic/alertInbox';
@@ -483,6 +484,7 @@ function MemberRow({
               {formatPhone(member.phone)}
             </div>
             {memberBatch(member) && <BatchLine name={memberBatch(member) as string} />}
+            <HeldMoneyMark memberId={member.id} style={{ maxWidth: 260 }} />
           </div>
         </Row>
       </td>
@@ -576,6 +578,7 @@ function MemberCardBody({ view, today, appText }: { view: MemberView; today: str
                 </span>
               )}
             </div>
+            <HeldMoneyMark memberId={member.id} style={{ marginTop: 2 }} />
             {appText !== null && (
               <div style={{ fontFamily: font.body, fontSize: 12, color: color.inkMuted, marginTop: 2 }}>{appText}</div>
             )}
