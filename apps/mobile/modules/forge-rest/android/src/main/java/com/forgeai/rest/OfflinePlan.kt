@@ -10,6 +10,18 @@ import org.json.JSONObject
  * preferences, the clock and the cards.
  */
 internal object OfflinePlan {
+  /**
+   * How long a Done counts: the plan that the app left may place it, and one that the plan cannot place waits this
+   * long for the app (the same 3 hours as LATE_MAX_AGE_MS in restDone.ts).
+   */
+  const val PLAN_MAX_MS = 3L * 60L * 60_000L
+
+  /**
+   * A second Done for the same set, this soon after the first one reached the phone, corrects it. The watch says
+   * "Not saved" after 10 seconds, so he has time to turn the crown.
+   */
+  const val FIX_MS = 45_000L
+
   /** What the plan says about the tapped row and the one after it. */
   class Step(
     val workout: Long,
@@ -101,6 +113,79 @@ internal object OfflinePlan {
       .put("at", at)
       // Watch logging: the app saves the numbers chosen on the watch (restDone.ts decideQueuedTick).
       .apply { step.log?.let { put("log", it) } }
+
+  // ------------------------------------------------------------------ a second Done for the same set
+  /**
+   * He tapped Done again for the same set: the new numbers, with the Done time (`at`) of the first Done, and with its
+   * effort when he picked none this time. Null = nothing to correct: the same numbers, or a number is missing in the
+   * new Done. PURE.
+   */
+  fun fixLog(entry: WatchEntry?, old: String?, new: String?): String? {
+    if (new == null || !canSave(entry, new)) return null
+    val n = JSONObject(new)
+    val o = try {
+      if (old.isNullOrEmpty()) JSONObject() else JSONObject(old)
+    } catch (e: Exception) {
+      // quiet: first numbers that do not read back could not be saved; the new ones are complete, so they count.
+      JSONObject()
+    }
+    if (!n.has("rpe") && o.has("rpe")) n.put("rpe", o.getDouble("rpe"))
+    if (o.has("at")) n.put("at", o.getLong("at"))
+    val same = n.optString("unit") == o.optString("unit") && listOf("w", "r", "rpe").all { n.optDouble(it, -1.0) == o.optDouble(it, -1.0) }
+    return if (same) null else n.toString()
+  }
+
+  /**
+   * The queue with the new numbers in its newest entry, when that is this set and it came at most [FIX_MS] ago;
+   * null = this Done changes nothing. PURE.
+   */
+  fun corrected(queue: JSONArray, step: Step, now: Long): JSONArray? {
+    val k = queue.length() - 1
+    val q = queue.optJSONObject(k) ?: return null
+    if (!sameRow(q, step) || now - q.optLong("at", 0L) !in 0L..FIX_MS) return null
+    val log = fixLog(step.entry, str(q, "log"), step.log) ?: return null
+    // A copy: the queue that waits stays as it is until this one is written.
+    return JSONArray(queue.toString()).apply { getJSONObject(k).put("log", log) }
+  }
+
+  // ------------------------------------------------------------------ a Done that the plan cannot place
+  /**
+   * The boxes of a row that the plan cannot place: from the card that still names it ([cardDone], the live card's row
+   * JSON), else from the plan; null = not known. PURE.
+   */
+  fun entryOf(cardDone: String?, plan: JSONObject?, exKey: String, setKey: String): WatchEntry? {
+    val card = try {
+      if (cardDone.isNullOrEmpty()) null else JSONObject(cardDone)
+    } catch (e: Exception) {
+      // quiet: a card row that does not read back names no boxes; the plan may still know them.
+      null
+    }
+    val rows = ArrayList<JSONObject>()
+    if (card != null) rows.add(card)
+    val steps = plan?.optJSONArray("steps")
+    if (steps != null) {
+      for (k in 0 until steps.length()) steps.optJSONObject(k)?.let { rows.add(it) }
+    }
+    for (row in rows) {
+      if (str(row, "exKey") != exKey || str(row, "setKey") != setKey) continue
+      val entry = WearWire.entry(row.optJSONObject("watch")?.optJSONObject("entry"))
+      if (entry != null) return entry
+    }
+    return null
+  }
+
+  /**
+   * One Done waits for the app. The first complete one stays: with no plan the phone names no next set, so a later
+   * Done for "the same set" is another set. PURE.
+   */
+  fun place(old: RestCard.PendingDone?, new: RestCard.PendingDone, entry: WatchEntry?): RestCard.PendingDone {
+    if (old == null || old.open || old.workout != new.workout || new.at - old.at !in 0L..PLAN_MAX_MS) return new
+    if (new.open || old.exKey != new.exKey || old.setKey != new.setKey || !canSave(entry, new.log)) return old
+    // He corrects a number: his new numbers, the time of the first Done.
+    if (new.at - old.at <= FIX_MS) return fixLog(entry, old.log, new.log)?.let { new.copy(at = old.at, log = it) } ?: old
+    // The first one has no watch numbers, or lacks the weight: it could not be saved as he did it.
+    return if (canSave(entry, old.log)) old else new
+  }
 
   /** [v] as the app writes a weight: "60", "62.5"; at most two decimals for kg, one for lb. */
   private fun weightText(v: Double, unit: String): String {

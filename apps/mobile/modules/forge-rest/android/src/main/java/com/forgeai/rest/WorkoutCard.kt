@@ -162,6 +162,10 @@ object WorkoutCard {
     }
   }
 
+  /** R-1164: the row JSON last kept ([keep]); null when none. Preferences only, no lock, as [plan]. */
+  internal fun keptDone(ctx: Context): String? =
+    ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("done", null)
+
   /**
    * Post or update the card — or, while a rest card or "Rest is over" is up, only keep its words
    * for later (one at a time). False when it could not be posted (the app then uses its old card).

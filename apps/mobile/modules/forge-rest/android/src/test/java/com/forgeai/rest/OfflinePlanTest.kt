@@ -4,6 +4,7 @@ import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -166,6 +167,184 @@ class OfflinePlanTest {
     // The app took it already (and did not give a new plan yet): empty boxes, never a guess.
     val s = find(plan(openRow("bench", "b1", 1), openRow("bench", "b2", 2, kgForm), end), "bench", "b1", log("60", 8))!!
     assertEquals("Set 2 of 3 · add reps in the app", OfflinePlan.nextRow(s, JSONArray()).text)
+  }
+
+  // ------------------------------------------------------------------ a second Done for the same set
+  private val t0 = 1764400120000L
+
+  /** The numbers of a watch Done at [at]; [w] or [rpe] null = not in it. */
+  private fun said(w: Double?, r: Int, at: Long, rpe: Int? = null, unit: String = "kg"): String {
+    val o = JSONObject().put("r", r).put("unit", unit).put("at", at)
+    if (w != null) o.put("w", w)
+    if (rpe != null) o.put("rpe", rpe)
+    return o.toString()
+  }
+
+  private val needsWeight = WearWire.entry(JSONObject(boxes()))
+  private val noWeightNeeded = WearWire.entry(JSONObject(boxes(wNeed = false)))
+
+  private fun step(set: String, log: String?, ex: String = "bench", inWorkout: Long = workout): OfflinePlan.Step =
+    OfflinePlan.Step(inWorkout, ex, set, null, "Bench Press", 90, JSONObject(openRow("bench", "b2", 2, kgForm)), log, needsWeight)
+
+  private fun assertSaid(log: String?, w: Double, r: Int, at: Long) {
+    assertNotNull("there are numbers", log)
+    val o = JSONObject(log!!)
+    assertEquals(w, o.getDouble("w"), 0.0)
+    assertEquals(r, o.getInt("r"))
+    assertEquals(at, o.getLong("at"))
+  }
+
+  @Test
+  fun theSameRowWaitsOnce() {
+    val queue = JSONArray().put(OfflinePlan.queueEntry(step("b1", said(60.0, 8, t0)), t0))
+    assertTrue(OfflinePlan.alreadyWaiting(queue, step("b1", said(60.0, 8, t0))))
+    assertFalse("another set", OfflinePlan.alreadyWaiting(queue, step("b2", said(60.0, 8, t0))))
+    assertFalse("another exercise", OfflinePlan.alreadyWaiting(queue, step("b1", said(60.0, 8, t0), ex = "row")))
+    assertFalse("another workout", OfflinePlan.alreadyWaiting(queue, step("b1", said(60.0, 8, t0), inWorkout = workout + 1L)))
+    assertFalse("nothing waits", OfflinePlan.alreadyWaiting(JSONArray(), step("b1", said(60.0, 8, t0))))
+  }
+
+  @Test
+  fun newNumbersKeepTheTimeOfTheFirstDone() {
+    val first = said(60.0, 8, t0, rpe = 8)
+    assertSaid(OfflinePlan.fixLog(needsWeight, first, said(62.5, 8, t0 + 40_000L, rpe = 9)), 62.5, 8, t0)
+    // Other numbers and no effort this time: the first effort stays.
+    val noEffort = OfflinePlan.fixLog(needsWeight, first, said(62.5, 8, t0 + 40_000L))
+    assertSaid(noEffort, 62.5, 8, t0)
+    assertEquals(8.0, JSONObject(noEffort!!).getDouble("rpe"), 0.0)
+    // Only the effort is another one, or only the units.
+    assertEquals(9.0, JSONObject(OfflinePlan.fixLog(needsWeight, first, said(60.0, 8, t0 + 1L, rpe = 9))!!).getDouble("rpe"), 0.0)
+    assertEquals("lb", JSONObject(OfflinePlan.fixLog(needsWeight, first, said(60.0, 8, t0 + 1L, unit = "lb"))!!).getString("unit"))
+  }
+
+  @Test
+  fun theSameNumbersOrAMissingOneCorrectNothing() {
+    val first = said(60.0, 8, t0, rpe = 8)
+    assertNull("the same numbers at another time", OfflinePlan.fixLog(needsWeight, first, said(60.0, 8, t0 + 40_000L, rpe = 8)))
+    assertNull("the same numbers and no effort now", OfflinePlan.fixLog(needsWeight, first, said(60.0, 8, t0 + 40_000L)))
+    assertNull("no watch numbers", OfflinePlan.fixLog(needsWeight, first, null))
+    assertNull("no weight, and this set needs one", OfflinePlan.fixLog(needsWeight, first, said(null, 9, t0 + 40_000L)))
+    assertNotNull("no weight, and this set needs none", OfflinePlan.fixLog(noWeightNeeded, first, said(null, 9, t0 + 40_000L)))
+  }
+
+  @Test
+  fun firstNumbersThatAreNotThereOrDoNotReadBackAreCorrected() {
+    assertSaid(OfflinePlan.fixLog(needsWeight, null, said(60.0, 8, t0)), 60.0, 8, t0)
+    assertSaid(OfflinePlan.fixLog(needsWeight, "not json", said(60.0, 8, t0)), 60.0, 8, t0)
+  }
+
+  @Test
+  fun aSecondDoneCorrectsTheSetThatWaits() {
+    val queue = JSONArray().put(OfflinePlan.queueEntry(step("b1", said(60.0, 8, t0)), t0))
+    val again = step("b1", said(62.5, 8, t0 + 40_000L))
+    val fixed = OfflinePlan.corrected(queue, again, t0 + 40_000L)
+    assertNotNull(fixed)
+    assertEquals("one set, not two", 1, fixed!!.length())
+    assertSaid(fixed.getJSONObject(0).getString("log"), 62.5, 8, t0)
+    assertEquals("its own time stays", t0, fixed.getJSONObject(0).getLong("at"))
+    assertEquals("b1", fixed.getJSONObject(0).getString("setKey"))
+    // The next set follows the corrected numbers.
+    val next = OfflinePlan.nextRow(again, fixed)
+    assertEquals("Set 2 of 3 · 62.5 kg × 8", next.text)
+    assertEquals("62.5", WearWire.watchLines(next.doneJson).entry!!.w)
+    assertEquals(8L, WearWire.watchLines(next.doneJson).entry!!.r)
+    // The queue that was read is not changed: it counts when the new one is written.
+    assertSaid(queue.getJSONObject(0).getString("log"), 60.0, 8, t0)
+  }
+
+  @Test
+  fun aSecondDoneCorrectsForFortyFiveSeconds() {
+    val queue = JSONArray().put(OfflinePlan.queueEntry(step("b1", said(60.0, 8, t0)), t0))
+    val again = step("b1", said(62.5, 8, t0 + 40_000L))
+    assertNotNull("exactly 45 seconds", OfflinePlan.corrected(queue, again, t0 + 45_000L))
+    assertNull("1 ms more", OfflinePlan.corrected(queue, again, t0 + 45_001L))
+    assertNull("90 seconds", OfflinePlan.corrected(queue, again, t0 + 90_000L))
+    assertNull("the clock went back", OfflinePlan.corrected(queue, again, t0 - 1L))
+    assertNull("the same numbers", OfflinePlan.corrected(queue, step("b1", said(60.0, 8, t0 + 40_000L)), t0 + 40_000L))
+    assertNull("nothing waits", OfflinePlan.corrected(JSONArray(), again, t0 + 40_000L))
+  }
+
+  @Test
+  fun onlyTheNewestSetIsCorrected() {
+    val queue = JSONArray()
+      .put(OfflinePlan.queueEntry(step("b1", said(60.0, 8, t0)), t0))
+      .put(OfflinePlan.queueEntry(step("b2", said(60.0, 7, t0 + 10_000L)), t0 + 10_000L))
+    assertNull("set 1 again", OfflinePlan.corrected(queue, step("b1", said(62.5, 8, t0 + 20_000L)), t0 + 20_000L))
+    assertNull("another workout", OfflinePlan.corrected(queue, step("b2", said(62.5, 7, t0 + 20_000L), inWorkout = workout + 1L), t0 + 20_000L))
+    val fixed = OfflinePlan.corrected(queue, step("b2", said(62.5, 7, t0 + 20_000L)), t0 + 20_000L)
+    assertSaid(fixed!!.getJSONObject(0).getString("log"), 60.0, 8, t0)
+    assertSaid(fixed.getJSONObject(1).getString("log"), 62.5, 7, t0 + 10_000L)
+  }
+
+  // ------------------------------------------------------------------ a Done that the plan cannot place
+  private fun waits(set: String, log: String?, at: Long, ex: String = "bench", inWorkout: Long = workout, open: Boolean = false): RestCard.PendingDone =
+    RestCard.PendingDone(inWorkout, ex, set, 0L, at, open, "Bench Press, $set", null, log)
+
+  @Test
+  fun aSecondDoneSoonAfterCorrectsTheOneThatWaits() {
+    val first = waits("b4", said(65.0, 6, t0), t0)
+    val kept = OfflinePlan.place(first, waits("b4", said(65.0, 5, t0 + 40_000L), t0 + 40_000L), needsWeight)
+    assertSaid(kept.log, 65.0, 5, t0)
+    assertEquals(t0, kept.at)
+    // Exactly 45 seconds counts as a correction, 1 ms more does not.
+    assertSaid(OfflinePlan.place(first, waits("b4", said(65.0, 5, t0 + 45_000L), t0 + 45_000L), needsWeight).log, 65.0, 5, t0)
+    assertEquals(first, OfflinePlan.place(first, waits("b4", said(65.0, 5, t0 + 45_001L), t0 + 45_001L), needsWeight))
+    // The same numbers again: nothing changes.
+    assertEquals(first, OfflinePlan.place(first, waits("b4", said(65.0, 6, t0 + 40_000L), t0 + 40_000L), needsWeight))
+  }
+
+  @Test
+  fun theFirstCompleteDoneStays() {
+    val first = waits("b4", said(65.0, 6, t0), t0)
+    assertEquals("90 seconds later", first, OfflinePlan.place(first, waits("b4", said(70.0, 5, t0 + 90_000L), t0 + 90_000L), needsWeight))
+    assertEquals("another set", first, OfflinePlan.place(first, waits("b5", said(70.0, 5, t0 + 20_000L), t0 + 20_000L), needsWeight))
+    assertEquals("another exercise", first, OfflinePlan.place(first, waits("b4", said(70.0, 5, t0 + 20_000L), t0 + 20_000L, ex = "row"), needsWeight))
+    for (after in listOf(20_000L, 180_000L)) {
+      assertEquals("one without watch numbers", first, OfflinePlan.place(first, waits("b4", null, t0 + after), needsWeight))
+      assertEquals("one that only opens the app", first, OfflinePlan.place(first, waits("b4", null, t0 + after, open = true), needsWeight))
+    }
+    // A hold without watch numbers can be saved, so another set does not take its place.
+    val hold = waits("h1", null, t0, ex = "plank")
+    assertEquals(hold, OfflinePlan.place(hold, waits("b4", said(65.0, 6, t0 + 60_000L), t0 + 60_000L), needsWeight))
+  }
+
+  @Test
+  fun theNewDoneTakesThePlaceOfOneThatIsOver() {
+    val first = waits("b4", said(65.0, 6, t0), t0)
+    val other = waits("c1", said(20.0, 10, t0 + 60_000L), t0 + 60_000L, inWorkout = workout + 1L)
+    assertEquals("nothing waits", first, OfflinePlan.place(null, first, needsWeight))
+    assertEquals("another workout", other, OfflinePlan.place(first, other, needsWeight))
+    val threeHours = 3L * 60L * 60_000L
+    val old = waits("b5", said(70.0, 5, t0 + threeHours + 1L), t0 + threeHours + 1L)
+    assertEquals("older than 3 hours", old, OfflinePlan.place(first, old, needsWeight))
+    assertEquals("exactly 3 hours", first, OfflinePlan.place(first, old.copy(at = t0 + threeHours), needsWeight))
+    val back = waits("b5", said(70.0, 5, t0 - 1L), t0 - 1L)
+    assertEquals("the clock went back", back, OfflinePlan.place(first, back, needsWeight))
+    val opened = waits("b4", null, t0, open = true)
+    val next = waits("b5", said(70.0, 5, t0 + 60_000L), t0 + 60_000L)
+    assertEquals("the first one only opens the app", next, OfflinePlan.place(opened, next, needsWeight))
+  }
+
+  @Test
+  fun aDoneThatCouldNotBeSavedGivesWayToACompleteOne() {
+    val complete = waits("b4", said(60.0, 8, t0 + 180_000L), t0 + 180_000L)
+    val noWeight = waits("b4", said(null, 8, t0), t0)
+    assertEquals("the first one lacks the weight", complete, OfflinePlan.place(noWeight, complete, needsWeight))
+    assertEquals("the first one has no watch numbers", complete, OfflinePlan.place(waits("b4", null, t0), complete, needsWeight))
+    // The weight is not needed: the first one is complete, and it stays.
+    assertEquals(noWeight, OfflinePlan.place(noWeight, complete, noWeightNeeded))
+  }
+
+  @Test
+  fun theBoxesOfASetComeFromTheCardAndElseFromThePlan() {
+    val p = plan(openRow("bench", "b1", 1), openRow("pull", "u1", 1, box = boxes(wNeed = false)), end)
+    assertEquals(true, OfflinePlan.entryOf(null, p, "bench", "b1")?.wNeed)
+    assertEquals(false, OfflinePlan.entryOf("not json", p, "pull", "u1")?.wNeed)
+    // The card still names a set that the plan does not have.
+    assertEquals(true, OfflinePlan.entryOf(openRow("bench", "b9", 9), p, "bench", "b9")?.wNeed)
+    assertEquals("the card names another set", false, OfflinePlan.entryOf(openRow("bench", "b9", 9), p, "pull", "u1")?.wNeed)
+    assertNull(OfflinePlan.entryOf(null, p, "bench", "b7"))
+    assertNull(OfflinePlan.entryOf(null, null, "bench", "b1"))
   }
 
   // ------------------------------------------------------------------ the words

@@ -36,7 +36,10 @@ object OfflineTick {
   /** At most this many ticks wait for the app (more than any workout has). */
   private const val MAX_QUEUED = 100
   private const val LOG_TAG = "ForgeRest"
-  /** C5-11: a live card (words or plan) older than this belongs to a forgotten workout. */
+  /**
+   * C5-11: after a phone restart a live card (words or plan) older than this is not put back ([RestCard.recover]): it
+   * belongs to a forgotten workout. R-1164: only for that card; a Done may use the plan for [OfflinePlan.PLAN_MAX_MS].
+   */
   const val STALE_MS = 60L * 60_000L
 
   private fun str(o: JSONObject, k: String): String? = OfflinePlan.str(o, k)
@@ -57,23 +60,27 @@ object OfflineTick {
 
   /**
    * The tap with the app closed. True when it was handled here (ticked and moved on, or already
-   * waiting: a second tap, or a watch's lagging copy of the card); false = not placed by the plan.
+   * waiting: a second tap, or a watch's lagging copy of the card; R-1164: a second tap soon after the
+   * first corrects its numbers); false = not placed by the plan.
    */
   @Synchronized
   fun run(ctx: Context, intent: Intent): Boolean {
     // C5-11 (16 Oct 2026): a workout left open and forgotten kept its card, and a stray tap days
-    // later logged a set and started a rest that rang. A card whose words and plan are over
-    // [STALE_MS] old is not acted on here: the tap waits for the app with the "Open ForgeAI" note.
-    if (!WorkoutCard.keptWithin(ctx, STALE_MS)) {
-      android.util.Log.i(LOG_TAG, "tap with the app closed on a card over ${STALE_MS / 60_000L} min old: left for the app")
+    // later logged a set and started a rest that rang. A card whose words and plan are over 3 hours
+    // old ([OfflinePlan.PLAN_MAX_MS]; 60 minutes until R-1164) is not acted on here: the tap waits for
+    // the app with the "Open ForgeAI" note. An idle hour before it is paused first ([WorkoutCard.settled]).
+    // [STALE_MS], 60 minutes, is only for the card after a phone restart.
+    if (!WorkoutCard.keptWithin(ctx, OfflinePlan.PLAN_MAX_MS)) {
+      android.util.Log.i(LOG_TAG, "tap with the app closed on a card over ${OfflinePlan.PLAN_MAX_MS / 60_000L} min old: left for the app")
       return false
     }
     val s = find(ctx, intent) ?: return false
     val now = System.currentTimeMillis()
-    when (enqueue(ctx, s, now)) {
+    val queued = enqueue(ctx, s, now)
+    when (queued) {
       Queued.ALREADY -> return true
       Queued.FULL -> return false
-      Queued.ADDED -> Unit
+      Queued.ADDED, Queued.FIXED -> Unit
     }
     val nextEx = str(s.next, "exKey")
     val nextSet = str(s.next, "setKey")
@@ -85,6 +92,15 @@ object OfflineTick {
     // The live card's words move on to the next row (shown now, or when the rest is over). R-1164: this Done waits
     // already ([enqueue]), so a next set with no numbers can take the ones of the set above it.
     val next = OfflinePlan.nextRow(s, waiting(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)))
+    if (queued == Queued.FIXED) {
+      // The first Done started the rest and moved the clock already: only the numbers change, and the watch hears the
+      // next set again.
+      WearSync.sendNextAgain()
+      WorkoutCard.keep(ctx, str(s.next, "title") ?: "Workout in progress", next.text, str(s.next, "image"), next.doneJson)
+      WorkoutCard.restore(ctx)
+      android.util.Log.i(LOG_TAG, "second tap with the app closed: ${s.exKey}/${s.setKey} corrected for the app")
+      return true
+    }
     // R-55 (review): a tick while the workout was paused resumes it at the tick (the app's own rule,
     // activeWorkoutStore), so a paused clock starts running again from the time it showed.
     // R-731 (C-64): an idle hour that came before this tick is paused first (back-dated, as the app
@@ -139,7 +155,8 @@ object OfflineTick {
     }
   }
 
-  private enum class Queued { ADDED, ALREADY, FULL }
+  /** What [enqueue] did; FIXED (R-1164) = the set waits already and its numbers were corrected. */
+  private enum class Queued { ADDED, FIXED, ALREADY, FULL }
 
   /** The ticks that wait for the app, oldest first; empty when there are none or they do not read back. */
   private fun waiting(p: android.content.SharedPreferences): JSONArray =
@@ -153,6 +170,12 @@ object OfflineTick {
   private fun enqueue(ctx: Context, s: OfflinePlan.Step, at: Long): Queued {
     val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     val arr = waiting(p)
+    // R-1164: a second Done for the newest set, soon after the first, with other numbers: he corrected them.
+    val fixed = OfflinePlan.corrected(arr, s, at)
+    if (fixed != null) {
+      p.edit().putString("ticks", fixed.toString()).commit()
+      return Queued.FIXED
+    }
     if (OfflinePlan.alreadyWaiting(arr, s)) return Queued.ALREADY
     // Review fix: a row the app already took (a watch's late copy of the card, tapped after the
     // app read the queue but before it posted a new plan) is not ticked or rested a second time.

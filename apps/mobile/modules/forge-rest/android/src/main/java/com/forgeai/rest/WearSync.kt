@@ -218,6 +218,14 @@ object WearSync {
     put(ctx, PATH_WORKOUT, values)
   }
 
+  /**
+   * R-1164: the next [workout] call goes to the watch also when it says the same as the one before: a corrected set
+   * must be answered, and the next set can have numbers of its own that did not change. Sends nothing by itself.
+   */
+  fun sendNextAgain() {
+    lastWorkout = null
+  }
+
   /** F56: the workout as a locked watch sees it (same item, only the words; an older watch app shows them too). */
   private fun workoutLocked(ctx: Context, title: String, text: String) {
     val accent = accent(ctx)
