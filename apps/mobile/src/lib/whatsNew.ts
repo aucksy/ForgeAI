@@ -213,6 +213,8 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStabi
       { text: 'On your watch, the rest screen shows your heart rate and the steps of your day.', androidOnly: true },
       // R-1173 (F378): the one-time question and the way to end a rest without Skip. The watch leaves out "Watch: ".
       { text: 'Watch: To see your steps, tap Allow when your watch asks. To end a rest, tap the bottom line.', androidOnly: true },
+      // R-873 (F309, F585): no screen with an arrow before the first set of the next exercise.
+      { text: 'Watch: After your rest, the next exercise opens with its weight and reps ready for you to change.', androidOnly: true },
     ],
   },
   {

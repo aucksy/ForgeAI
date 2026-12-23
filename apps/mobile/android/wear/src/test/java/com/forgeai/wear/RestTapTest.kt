@@ -111,7 +111,6 @@ class RestTapTest {
           onPlus15 = { plus += 1 },
           onSkipRest = { ended += 1 },
           onOk = { others += 1 },
-          onGo = { others += 1 },
         ),
         steps = if (stepsOn) 6420L else null,
         stepsCan = stepsOn,

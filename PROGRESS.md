@@ -22,6 +22,9 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   rest screen has a large clock, the heart rate left, the steps of the day right and no Skip; a tap on the bottom line ends the rest.
   Before the release: the panel deploy with the new privacy words (task 3.8 sets its date), the "Health apps" form in Play
   (task 2.6). In the release: delete the `unreleased` line of the help article watch-rest-steps.
+- R-873 watch-weight-reps-always (openspec/changes/watch-weight-reps-always, F309 and F585; Wear OS watch only, NOT on main yet): the
+  watch opens each set at its weight and reps, also the first one of the next exercise ("New exercise" in the set line). The screen
+  "Next exercise" with the arrow is gone. What's new line: in whatsNew.ts, version 0.87.0.
   What's new draft (in whatsNew.ts as the draft entry 0.87.0, hidden until app.json has that version): "On your watch, the
   rest screen shows your heart rate and the steps of your day." and "Watch: To see your steps, tap Allow when your watch
   asks. To end a rest, tap the bottom line."

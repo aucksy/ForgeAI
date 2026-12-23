@@ -8,9 +8,6 @@ data class HeldSet(
   val key: String,
   val workout: Long,
   val entry: SetEntry?,
-  val title: String,
-  val setIndex: Int,
-  val setCount: Int,
   val weight: Double?,
   val reps: Int?,
   /** When he tapped Done (ms): the set carries it and the rest starts from it, not from the effort's end (R-674). */
@@ -37,11 +34,16 @@ internal class SetSender(
   /** true: keep the CPU awake until the set is sent; false: let it go. */
   private val awake: (Boolean) -> Unit,
 ) {
-  /** Done on "Next set": the effort question when the phone asks for it, else the set goes now. */
+  /**
+   * Done on "Next set": the effort question when the phone asks for it, else the set goes now. R-873: a late second tap,
+   * in the first [LogMath.DONE_WAKE_MS] after "Saved", does nothing: with no rest the next set is there already.
+   */
   fun doneTapped() {
     val u = ui()
     if (u.phase == LogPhase.SENDING || u.phase == LogPhase.EFFORT) return
-    val held = LogFlow.hold(u, snapshot(), now()) ?: return
+    val t = now()
+    if (u.savedAt > 0L && t - u.savedAt in 0L until LogMath.DONE_WAKE_MS) return
+    val held = LogFlow.hold(u, snapshot(), t) ?: return
     setUi(LogFlow.done(u, held.entry, held.at).copy(held = held))
     if (ui().phase == LogPhase.EFFORT) awake(true) else send(null)
   }
@@ -71,10 +73,9 @@ internal class SetSender(
     }
     val e = held.entry
     val at = if (held.at in 1L..t) held.at else t
-    val last = e != null && !e.warm && held.setCount > 0 && held.setIndex == held.setCount
     // R-1164: the set stays known until it is saved, so that "Not saved" gives his numbers back.
     val sentSet = held.copy(entry = if (LogMath.setKeyOf(snap.row) == held.key) snap.entry ?: e else e)
-    setUi(LogFlow.sent(ui(), held.key, t, last, held.title, held.setCount).copy(sentSet = sentSet))
+    setUi(LogFlow.sent(ui(), held.key, t).copy(sentSet = sentSet))
     LogBus.waiting = true
     if (e != null && LogFlow.startsOwnRest(held, snap)) startRest(e.rest, at)
     if (LogMath.confirmed(held.key, snap.row, true)) {

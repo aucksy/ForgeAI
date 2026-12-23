@@ -222,38 +222,113 @@ class WatchLogTest {
     assertEquals(LogScreen.BETWEEN, LogFlow.screen(WatchScreenKind.REST_IS_OVER, snap("over", entry = null), LogUi(), 6_001L))
   }
 
-  @Test fun exerciseDoneShowsOnceTheNextExerciseIsNamed() {
-    val ui = LogUi(exDone = true, doneExercise = "Bench Press", doneSets = 4)
-    assertEquals(LogScreen.EXERCISE_DONE, LogFlow.screen(WatchScreenKind.BETWEEN_RESTS, snap(title = "Incline Press"), ui, 0L))
-    // The phone still names the old exercise: no "Exercise done" yet.
-    assertEquals(LogScreen.NEXT_SET, LogFlow.screen(WatchScreenKind.BETWEEN_RESTS, snap(title = "Bench Press"), ui, 0L))
-    // Go (or a swipe) moves on.
-    assertEquals(LogScreen.NEXT_SET, LogFlow.screen(WatchScreenKind.BETWEEN_RESTS, snap(title = "Incline Press"), LogFlow.go(ui), 0L))
+  /** R-873 S3 (W1, W2): whatever the numbers, the set line and the wait for the phone, a named set is at its boxes. */
+  @Test fun aNamedSetIsAlwaysAtItsBoxes() {
+    val wrong = mutableListOf<String>()
+    var cases = 0
+    for (w in listOf(null, 0.0, 22.5)) for (r in listOf(null, 8)) {
+      for (line in listOf("Set 1 of 3", "Set 3 of 3", "Warm-up 1 of 2", "Set 3 of 3 · drop")) {
+        for (phase in listOf(LogPhase.IDLE, LogPhase.SENDING)) {
+          val a = named("Bench Press", "Set 3 of 3", "bench-3")
+          val b = named("Incline Press", line, "incline-1").copy(entry = e.copy(w = w, r = r))
+          val ui = LogFlow.named(LogFlow.named(LogUi(phase = phase, sentKey = "bench-3"), a), b)
+          val got = LogFlow.screen(WatchScreenKind.BETWEEN_RESTS, b, ui, 0L)
+          cases += 1
+          if (got != LogScreen.NEXT_SET) wrong += "$w kg, $r reps, $line, $phase: $got"
+        }
+      }
+    }
+    assertEquals(48, cases)
+    assertEquals(emptyList<String>(), wrong)
+  }
+
+  /** An item of the phone: [set] is its set line, [start] the start of its workout. */
+  private fun named(title: String, set: String, key: String, start: Long = 100L) =
+    snap(title = title).copy(row = "{\"exKey\":\"$title\",\"setKey\":\"$key\"}", next = NextSet(set, "", ""), workoutStart = start)
+
+  /** Does the set line say "New exercise" at each of [items], one after the other? */
+  private fun newAt(vararg items: WatchState.Snapshot): List<Boolean> {
+    var ui = LogUi()
+    return items.map {
+      ui = LogFlow.named(ui, it)
+      LogFlow.newExercise(ui, it)
+    }
+  }
+
+  /** N1 (W1, W3, W6): only the first set of an exercise that comes after another one. */
+  @Test fun newExerciseIsSaidOnItsFirstSetOnly() {
+    val b1 = named("Bench Press", "Set 1 of 2", "b1")
+    val b2 = named("Bench Press", "Set 2 of 2", "b2")
+    val i1 = named("Incline Press", "Set 1 of 2", "i1")
+    val i2 = named("Incline Press", "Set 2 of 2", "i2")
+    assertEquals(listOf(false, false, true, false), newAt(b1, b2, i1, i2))
+    assertEquals("the same item two times", listOf(false, true, true), newAt(b2, i1, i1))
+    assertEquals("a superset: A1, B1, A2, B2", listOf(false, true, false, false), newAt(b1, i1, b2, i2))
+  }
+
+  /** N2 (W7): the warm-up is the first set, so set 1 after it is not. */
+  @Test fun aWarmUpIsTheFirstSetOfANewExercise() {
+    val a = named("Bench Press", "Set 3 of 3", "b3")
+    val w1 = named("Squat", "Warm-up 1 of 2", "w1")
+    val w2 = named("Squat", "Warm-up 2 of 2", "w2")
+    val s1 = named("Squat", "Set 1 of 3", "s1")
+    assertEquals(listOf(false, true, false, false), newAt(a, w1, w2, s1))
+  }
+
+  /** N3 (W8): the first exercise of a workout is not "new", also when the watch saw another workout before it. */
+  @Test fun theFirstExerciseOfAWorkoutIsNotNew() {
+    val old = named("Bench Press", "Set 3 of 3", "b3", start = 100L)
+    val first = named("Squat", "Set 1 of 3", "s1", start = 900L)
+    val closed = WatchState.Snapshot(rest = null, workoutActive = false, title = "")
+    assertEquals(listOf(false, false), newAt(old, first))
+    assertEquals(listOf(false, false, false), newAt(old, closed, first))
+    val again = named("Bench Press", "Set 1 of 3", "b1", start = 900L)
+    assertEquals("an exercise of the workout before is new here", listOf(false, false, true), newAt(old, first, again))
+  }
+
+  /** N4 (W9): the watch app opened in the middle of a workout has seen no exercise before this one. */
+  @Test fun aFreshStartOfTheAppSaysNothing() {
+    assertEquals(listOf(false), newAt(named("Barbell Row", "Set 1 of 4", "r1")))
+    assertFalse("nothing noted yet", LogFlow.newExercise(LogUi(), named("Barbell Row", "Set 1 of 4", "r1")))
+  }
+
+  /** N5: an item with no set has the workout's name as its title; that is no exercise. */
+  @Test fun anItemWithNoSetIsNoExercise() {
+    val a = named("Bench Press", "Set 3 of 3", "b3")
+    val none = snap(entry = null, title = "Push day").copy(row = "", next = NextSet.NONE, workoutStart = 100L)
+    val b = named("Squat", "Set 1 of 3", "s1")
+    assertEquals(listOf(false, false), newAt(none, a))
+    assertEquals(listOf(false, false, false), newAt(a, none, a))
+    assertEquals(listOf(false, false, true), newAt(a, none, b))
+  }
+
+  /** N6: he adds a set (the count changes), or takes back a set of the exercise before. */
+  @Test fun anAddedSetAndATakenBackSet() {
+    val a3 = named("Bench Press", "Set 3 of 3", "b3")
+    val i1 = named("Incline Press", "Set 1 of 3", "i1")
+    assertEquals(listOf(false, true, true), newAt(a3, i1, named("Incline Press", "Set 1 of 4", "i1")))
+    assertEquals("back to Bench Press, then on again", listOf(false, true, false, false), newAt(a3, i1, a3, i1))
   }
 
   @Test fun sentThenConfirmedShowsSavedForTwoSeconds() {
-    var ui = LogFlow.sent(LogUi(), "set-2", 1_000L, lastOfExercise = false, exercise = "Bench Press", sets = 4)
+    var ui = LogFlow.sent(LogUi(), "set-2", 1_000L)
     assertEquals(LogPhase.SENDING, ui.phase)
     assertEquals("set-2", ui.sentKey)
-    assertFalse(ui.exDone)
     ui = LogFlow.confirmed(ui, 2_000L)
     assertEquals(LogPhase.IDLE, ui.phase)
     assertTrue(LogFlow.showSaved(ui, 3_999L))
     assertFalse(LogFlow.showSaved(ui, 4_000L))
   }
 
-  @Test fun notSavedDropsExerciseDone() {
-    val ui = LogFlow.sent(LogUi(), "set-4", 0L, lastOfExercise = true, exercise = "Bench Press", sets = 4)
-    assertTrue(ui.exDone)
-    val ns = LogFlow.notSaved(ui, 1L)
+  @Test fun notSavedForgetsTheSetAndOkEndsIt() {
+    val ns = LogFlow.notSaved(LogFlow.sent(LogUi(), "set-4", 0L), 1L)
     assertEquals(LogPhase.NOT_SAVED, ns.phase)
-    assertFalse(ns.exDone)
-    assertEquals(LogPhase.IDLE, LogFlow.dismiss(ns, 2L).phase)
     assertEquals("", ns.sentKey)
+    assertEquals(LogPhase.IDLE, LogFlow.dismiss(ns, 2L).phase)
   }
 
   @Test fun noAnswerKeepsTheKeySoALateConfirmStillCounts() {
-    val ui = LogFlow.sent(LogUi(), "set-4", 0L, lastOfExercise = false, exercise = "Bench Press", sets = 4)
+    val ui = LogFlow.sent(LogUi(), "set-4", 0L)
     val ns = LogFlow.notSaved(ui, 1L, keepKey = true)
     assertEquals(LogPhase.NOT_SAVED, ns.phase)
     assertEquals(ui.sentKey, ns.sentKey)
@@ -267,11 +342,9 @@ class WatchLogTest {
   }
 
   @Test fun memberWordsStayPlain() {
-    assertEquals("4 sets done", LogMath.setsDone(4))
-    assertEquals("1 set done", LogMath.setsDone(1))
     val words = listOf(
       WatchCopy.NOT_SAVED, WatchCopy.TICK_IT_ON_YOUR_PHONE, WatchCopy.HOW_HARD, WatchCopy.EFFORT_SCALE,
-      WatchCopy.TURN_THE_CROWN, WatchCopy.NEXT_EXERCISE, WatchCopy.SAVED, WatchCopy.SKIP, WatchCopy.DIAL_TIP,
+      WatchCopy.TURN_THE_CROWN, WatchCopy.NEW_EXERCISE, WatchCopy.SAVED, WatchCopy.SKIP, WatchCopy.DIAL_TIP,
       LogMath.crownHint(Adjust.WEIGHT, e), LogMath.crownHint(Adjust.REPS, e),
     )
     for (w in words) {

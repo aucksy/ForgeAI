@@ -618,7 +618,6 @@ class MainActivity : ComponentActivity() {
       WatchActions.send(this, "skip", "", quiet = true)
     },
     onOk = { logUi = LogFlow.dismiss(logUi, System.currentTimeMillis()) },
-    onGo = { logUi = LogFlow.go(logUi) },
   )
 
   /** R-455: the new log state; a pill tapped or the dial's first turn counts toward retiring the tip. */
@@ -844,6 +843,8 @@ class MainActivity : ComponentActivity() {
   private fun onSnapshot(snap: WatchState.Snapshot) {
     val old = lastSnap
     lastSnap = snap
+    // R-873: "Not saved" goes once he logged that set on the phone; the set line knows when an exercise is new.
+    logUi = LogFlow.named(LogFlow.movedOn(logUi, old, snap, System.currentTimeMillis()), snap)
     // R-689: a change made on the phone after he touched a number here reaches the watch's copy of the row.
     snap.entry?.let { logUi = LogFlow.fromPhone(logUi, it, LogMath.setKeyOf(snap.row)) }
     if (old == null || !SelfDim.workoutChanged(old, snap)) return

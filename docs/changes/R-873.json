@@ -12,30 +12,54 @@
   "iphone": {
     "machine_tag": "none",
     "tag": "none",
-    "why": "Wear OS watch app only; no iPhone watch app.",
+    "why": "Wear OS watch app only; no Apple Watch app yet. Its plan (apple-watch-foundation) has the same rule: no such screen.",
     "parity": "",
     "real_iphone": []
   },
-  "findings": [],
-  "approved_by": "",
-  "status": "waiting",
-  "session_id": "7f322364-2657-4ca7-84db-a8cb31e9b165",
+  "findings": [
+    "openspec/changes/watch-weight-reps-always",
+    "F309",
+    "F585"
+  ],
+  "approved_by": "\"Okay, there's a watch app issue that I forgot to report, so now it's gotta be fixed in Android watch I mean, and then also the iPhone watch app.\" (owner, 23 Dec 2026, 22:39 IST)",
+  "status": "active",
+  "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
   "also_sessions": [],
-  "project_path": "D:/Apps/_wt_rv",
+  "project_path": "D:/Apps/ForgeAI/wt-watch-rest-screen",
   "dark": false,
-  "file_boundary": [],
+  "file_boundary": [
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLog.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/SetSender.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
+    "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLayout.kt",
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/SetSenderTest.kt",
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/FirstSetPathTest.kt",
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLogTest.kt",
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchNextExerciseTest.kt",
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/RestTapTest.kt",
+    "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLogRenderTest.kt",
+    "apps/mobile/src/lib/whatsNew.ts",
+    "docs/OWNER-INBOX.md",
+    "docs/system-map/features.json",
+    "docs/system-map/FIX-QUEUE.md",
+    "docs/system-map/FIX-QUEUE.json",
+    "PROGRESS.md",
+    "openspec/changes/watch-weight-reps-always/tasks.md",
+    "docs/changes/R-873.json"
+  ],
   "gates": {
     "G0_family": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/watch-weight-reps-always/proposal.md (his words and the mentor view)"
     },
     "G1_design": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/watch-weight-reps-always/design.md; option A of his row F309 (3 Dec 2026)"
     },
     "G2_goldfish": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/watch-weight-reps-always/review.md (10 finds, all answered, 23 Dec 2026)"
     },
     "G3_tests_first": {
       "done": false,
@@ -62,5 +86,16 @@
   "gate_log": [],
   "owner_decision": "Owner, 3 Dec 2026, photo of the watch during Chest Dip ('Next exercise / Chest Dip / Previous 9 reps / Next 10 reps' and a round arrow): \"I don't know why we have that screen in between that requires the user to tap the arrow for it to proceed to the screen where they can actually change the rep numbers.\" Removing or changing the screen needs his yes first (hard rule ask-before-removing-anything).",
   "facts": "The screen is LogScreen.EXERCISE_DONE (LogScreens.kt, 'Next exercise' + Go arrow, swipe left also works). It shows after the rest when the last set logged on the watch ended an exercise and the phone names a new one (WatchLog.screen: ui.exDone). Built in R-368 (5 Nov 2026).",
-  "waiting_for": "His pick: A) drop the screen; go straight to the set screen with a 'New exercise' line on top; or B) keep it but move on by itself after 3 s. Then NEXT RELEASE (not 0.81.0)."
+  "waiting_for": "",
+  "screens": [
+    "Watch: next set (first set of the next exercise)",
+    "Watch: Next exercise (gone)"
+  ],
+  "neighbour_screens": [
+    "Watch: rest timer",
+    "Watch: Rest is over",
+    "Watch: How hard was it?",
+    "Watch: Not saved"
+  ],
+  "case": "He logs the final set of Bench Press on the watch. After the rest the watch shows only the name of the next exercise, its numbers and an arrow; he must tap the arrow to reach the weight and the reps. It comes back after each rest when he logs the next sets on the phone. With the change the watch opens the next exercise at its weight and reps, with the words \"New exercise\"."
 }

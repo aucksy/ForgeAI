@@ -53,7 +53,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     val edgeRing: Boolean = false,
     val fontScale: Float = 1f,
     val bpm: Double? = 132.0,
-    /** R-354: the round Done / Go button must have clear space above it (nothing touching or cut). */
+    /** R-354: the round Done button must have clear space above it (nothing touching or cut). */
     val clear: Boolean = false,
     /** R-368: tagged lines that must show whole (no "…"): a long name shrinks instead of being cut. */
     val whole: List<String> = emptyList(),
@@ -211,7 +211,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     // The button is the first row with a solid accent band 30 px wide on the centre line (orange text is not).
     val half = (15f * k).toInt()
     val top = ((200f * k).toInt() until w).firstOrNull { y -> ((cx - half)..(cx + half)).all { accent(img.getPixel(it, y)) } } ?: -1
-    assertTrue("${file.name}: no Done / Go button found", top > 0)
+    assertTrue("${file.name}: no Done button found", top > 0)
     // Skip the button's own anti-aliased rim (3 rows), then look up for anything drawn.
     var y = top - 3
     while (y > 0 && (((w * 0.15f).toInt())..((w * 0.85f).toInt())).none { x -> img.getPixel(x, y).let { p -> maxOf((p shr 16) and 0xFF, (p shr 8) and 0xFF, p and 0xFF) > 16 } }) y--
@@ -317,8 +317,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
 
   // R-1160: the question shows the set kept at Done, bright and dim, whatever the phone names by now.
   private val held = HeldSet(
-    row = row, key = "set-2", workout = 0L, entry = entry.copy(w = 60.0, r = 8), title = "Bench Press",
-    setIndex = 2, setCount = 4, weight = 60.0, reps = 8, at = now - 1_600L,
+    row = row, key = "set-2", workout = 0L, entry = entry.copy(w = 60.0, r = 8), weight = 60.0, reps = 8, at = now - 1_600L,
   )
   private val asking = LogUi(phase = LogPhase.EFFORT, phaseAt = now - 1_600L, held = held)
 
@@ -354,12 +353,51 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     Shot(nextSet(n = NextSet("Set 3 of 4", "20 kg × 15", "20 kg × 16")).copy(overAt = now - 1_500L), edgeRing = true),
   )
 
-  @Test fun exerciseDone() = both(
-    "L10-exercise-done",
+  /** R-873 (F309, F585): the watch's own notes when the phone names [title] at [set] after Bench Press. */
+  private fun after(title: String, set: String) =
+    LogUi(exercise = ExerciseNow(name = title, first = LogMath.setName(set), seen = setOf("Bench Press", title), isNew = true))
+
+  /** The first set of the next exercise is at its boxes, with "New exercise" in the set line (before: a screen with an arrow). */
+  @Test fun newExercise() {
+    both(
+      "L10-new-exercise",
+      Shot(
+        nextSet("Incline Dumbbell Press", entry.copy(w = 22.5, r = 11), NextSet("Set 1 of 3", "22.5 kg × 10", "22.5 kg × 11")),
+        after("Incline Dumbbell Press", "Set 1 of 3"),
+        clear = true,
+        whole = listOf("exercise", "newExercise", "setLabel", "previous"),
+      ),
+    )
+    assertEquals("New exercise", TextFit.shown["newExercise"])
+    assertEquals("Set 1 of 3", TextFit.shown["setLabel"])
+  }
+
+  /** It starts with a warm-up: the words stand beside the pill, never on it. */
+  @Test fun newExerciseWarmUp() {
+    both(
+      "L48-new-exercise-warm-up",
+      Shot(
+        nextSet("Squat", entry.copy(w = 40.0, r = 10, warm = true), NextSet("Warm-up 1 of 2", "40 kg × 10", "40 kg × 10")),
+        after("Squat", "Warm-up 1 of 2"),
+        clear = true,
+        whole = listOf("exercise", "newExercise", "setLabel"),
+      ),
+    )
+    val words = TextFit.box["newExercise"]!!
+    val pill = TextFit.box["setLabel"]!!
+    assertTrue("\"New exercise\" $words touches the warm-up line $pill", words.right < pill.left)
+  }
+
+  /** The tip for a new member keeps its line under it. */
+  @Test fun newExerciseTip() = both(
+    "L49-new-exercise-tip",
     Shot(
-      nextSet("Incline Dumbbell Press", entry.copy(w = 22.5, r = 10), NextSet("Set 1 of 3", "22.5 kg × 10", "22.5 kg × 11")),
-      LogUi(exDone = true, doneExercise = "Bench Press", doneSets = 4),
+      nextSet("Incline Dumbbell Press", entry.copy(w = 22.5, r = 11), NextSet("Set 1 of 3", "22.5 kg × 10", "22.5 kg × 11")),
+      after("Incline Dumbbell Press", "Set 1 of 3"),
+      tip = true,
       clear = true,
+      whole = listOf("exercise", "newExercise", "setLabel", "dialTip"),
+      absent = listOf("previous"),
     ),
   )
 
@@ -656,15 +694,18 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     assertNotNull(s.tapDone)
   }
 
-  @Test fun longNameExerciseDone() = both(
-    "L22-long-name-exercise-done",
-    Shot(
-      nextSet("Single-Arm Dumbbell Bulgarian Split Squat (Rear Foot Elevated)", entry.copy(w = 22.5, r = 10), NextSet("Set 1 of 3", "22.5 kg × 10", "22.5 kg × 11")),
-      LogUi(exDone = true, doneExercise = "Bench Press", doneSets = 4),
-      clear = true,
-      whole = listOf("exercise"),
-    ),
-  )
+  @Test fun longNameNewExercise() {
+    val name = "Single-Arm Dumbbell Bulgarian Split Squat (Rear Foot Elevated)"
+    both(
+      "L22-long-name-new-exercise",
+      Shot(
+        nextSet(name, entry.copy(w = 22.5, r = 11), NextSet("Set 1 of 3", "22.5 kg × 10", "22.5 kg × 11")),
+        after(name, "Set 1 of 3"),
+        clear = true,
+        whole = listOf("exercise", "newExercise", "setLabel"),
+      ),
+    )
+  }
 }
 
 

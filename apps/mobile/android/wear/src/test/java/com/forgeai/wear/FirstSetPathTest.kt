@@ -184,10 +184,7 @@ class FirstSetPathTest {
     wrote["message3"] = logSet("message3", 1_764_400_400_000L, effort = 9.0)
 
     phoneNames("item4")
-    assertEquals("\"Exercise done\" comes first", LogScreen.EXERCISE_DONE, screen())
-    assertEquals("Bench Press", ui.doneExercise)
-    assertEquals(3, ui.doneSets)
-    ui = LogFlow.go(ui)
+    // R-873 (F309, F585): the next exercise opens at its boxes, with no screen before them.
     assertEquals(LogScreen.NEXT_SET, screen())
     assertShows("Push-up", "Set 1 of 1", "p1", w = null, r = null, line = "Set reps first")
     dial(weightSteps = 0, repsSteps = 12)
@@ -271,6 +268,8 @@ class FirstSetPathTest {
     assertEquals("$setKey: is Done lit", line == null, canLog())
     if (line != null) {
       val before = sent.size
+      // R-873: past the second in which Done sleeps after "Saved", so the missing number is what stops it.
+      clock += LogMath.DONE_WAKE_MS
       sender().doneTapped()
       assertEquals("$setKey: a grey Done sends nothing", before, sent.size)
       assertEquals("$setKey: a grey Done asks nothing", LogPhase.IDLE, ui.phase)

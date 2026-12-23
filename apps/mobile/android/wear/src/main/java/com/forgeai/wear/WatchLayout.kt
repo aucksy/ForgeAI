@@ -283,7 +283,8 @@ object WatchCopy {
 
   /** R-455: the one-time tip on the first set of an exercise, in place of "Previous ..." ([LogMath.showsTip]). */
   const val DIAL_TIP = "Tap a number, then turn the crown"
-  const val NEXT_EXERCISE = "Next exercise"
+  /** R-873: in the set line, on the first set of an exercise that comes after another one ([LogFlow.newExercise]). */
+  const val NEW_EXERCISE = "New exercise"
   const val NEXT = "Next"
   /** R-674 item 11: written out (a lone "W" read as "weight"). */
   const val WARM_UP_CHIP = "Warm-up"

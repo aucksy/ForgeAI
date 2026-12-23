@@ -8,8 +8,8 @@ Card R-873 (rows F309 and F585). Branch `lab/f378-watch-rest-screen`, after its 
 - [ ] 1.2 `apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLog.kt`, `SetSender.kt`: design.md 2, points 1 to 4, 8, 9 and 10. Proof: tests S3 and N1 to N6 in `WatchLogTest.kt`, S4 to S7 in `SetSenderTest.kt`
 - [ ] 1.3 `LogScreens.kt`, `MainActivity.kt`, `WatchLayout.kt` in the same folder: design.md 2, points 1, 5, 6, 7 and 8. Proof: pictures L10, L22, L48, L49 in `WatchLogRenderTest.kt`
 - [ ] 1.4 Old tests that name the old screen: `FirstSetPathTest.kt` (lines of item4), `SetSenderTest.kt` (`theLastSetTickedOnThePhone` and the two lines about "Exercise done"), `WatchLogTest.kt`, `WatchNextExerciseTest.kt`, `RestTapTest.kt` (it passes `onGo`), `WatchLogRenderTest.kt` (L10, L22). Proof: green test run in `wear-build.yml`
-- [ ] 1.5 `apps/mobile/src/lib/whatsNew.ts`: one watch line, "Watch: A new exercise opens at its weight and reps. No extra tap." Proof: test `apps/mobile/test/lib/whatsNew.test.ts` in `ci.yml`
-- [ ] 1.6 `openspec/changes/apple-watch-foundation/proposal.md`, the row of slice 2: no "exercise done" screen; a named set always opens at its boxes. Proof: review of the text
+- [ ] 1.5 `apps/mobile/src/lib/whatsNew.ts`: one watch line, "Watch: After your rest, the next exercise opens with its weight and reps ready for you to change." (member-words, 23 Dec 2026) Proof: test `apps/mobile/test/lib/whatsNew.test.ts` in `ci.yml`
+- [x] 1.6 `openspec/changes/apple-watch-foundation/proposal.md`, the row of slice 2: no "exercise done" screen; a named set always opens at its boxes. Proof: review of the text
 
 - [ ] 1.7 The neighbour specs: `openspec/changes/f378-watch-rest-screen/specs/watch-rest-screen/spec.md` and its design.md name the "exercise done" screen as a neighbour: take it out. `openspec/changes/watch-and-phone-agree/specs/watch-workout/spec.md`, D4: the watch shows the boxes of Squat (edit it where that change stands when this one lands: in its folder, or in `openspec/specs` when it is archived). Proof: review of the text
 

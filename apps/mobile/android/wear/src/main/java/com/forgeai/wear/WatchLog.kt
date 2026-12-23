@@ -11,8 +11,9 @@ import kotlin.math.roundToLong
  * Watch logging (3 Nov 2026, the owner's approved design "MettleUp Watch Logging"): the member logs
  * a set on the watch. Screens: 1 Next set (weight and reps pills, the round Done), 2a/2b the crown
  * changes the tapped number, 3 optional effort (RPE, only with "Track RPE" on in the phone app),
- * 4 "Saved" then the rest timer (-15 / +15 / Skip), 5 Rest is over (about 5 s), 6 Exercise done,
- * 7 Not saved. Everything here is pure (no Android types): WatchLogTest covers it on the JVM.
+ * 4 "Saved" then the rest timer (-15 / +15), 5 Rest is over (about 5 s), 7 Not saved. (6, "Exercise done", asked for
+ * a tap before the first set of the next exercise: R-873 took it away.) Everything here is pure (no Android types):
+ * WatchLogTest covers it on the JVM.
  *
  * The phone stays the owner of the data. The watch sends the row the phone named (its JSON, as
  * sent) plus the numbers shown ({w, r, rpe, unit}); the phone ticks it exactly as a tick on its own
@@ -49,7 +50,20 @@ enum class Adjust { NONE, WEIGHT, REPS }
 enum class LogPhase { IDLE, EFFORT, SENDING, NOT_SAVED }
 
 /** The screens of the log flow. [BETWEEN]: the older "between rests" screen (no set to log). */
-enum class LogScreen { NEXT_SET, EFFORT, REST, REST_OVER, EXERCISE_DONE, NOT_SAVED, BETWEEN }
+enum class LogScreen { NEXT_SET, EFFORT, REST, REST_OVER, NOT_SAVED, BETWEEN }
+
+/** R-873: the exercise the phone names now ([LogFlow.named]), for the words "New exercise" ([LogFlow.newExercise]). */
+data class ExerciseNow(
+  /** The start time of its workout. */
+  val of: Long = 0L,
+  val name: String = "",
+  /** The set it was named with first: "Set 1", "Warm-up 1". */
+  val first: String = "",
+  /** Every exercise the phone named in this workout. */
+  val seen: Set<String> = emptySet(),
+  /** Named for the first time, after another exercise. */
+  val isNew: Boolean = false,
+)
 
 /**
  * The watch's own part of the flow (the rest comes from the phone, or [WatchState.startLocalRest]).
@@ -69,10 +83,7 @@ data class LogUi(
   val sentAt: Long = 0L,
   /** When the phone confirmed the last set ("Saved" shows [LogMath.SAVED_MS]); 0 = none. */
   val savedAt: Long = 0L,
-  /** The last set of an exercise was logged here: after its rest, "Exercise done" (screen 6). */
-  val exDone: Boolean = false,
-  val doneExercise: String = "",
-  val doneSets: Int = 0,
+  val exercise: ExerciseNow = ExerciseNow(),
   /** R-689: what the phone had sent when the watch took its copy ([LogFlow.own]); a later phone change shows. */
   val baseW: Double? = null,
   val baseR: Int? = null,
@@ -105,6 +116,9 @@ object LogMath {
 
   /** No word from the phone this long after Done: "Not saved". */
   const val CONFIRM_MS = 10_000L
+
+  /** R-873: Done sleeps this long after "Saved" (ms), so a late second tap never logs the next set. */
+  const val DONE_WAKE_MS = 1_000L
 
   /** One crown detent's worth of scroll (px); a turn moves one step per this much. */
   const val CROWN_PX = 36f
@@ -223,6 +237,9 @@ object LogMath {
   /** R-455: "Set 1 of 4" or "Warm-up 1 of 2": the first set the watch shows for an exercise. PURE. */
   fun firstSet(label: String): Boolean = FIRST_SET.containsMatchIn(label.trim())
 
+  /** R-873: "Set 1" of "Set 1 of 4", which is the same set when he adds one ("Set 1 of 5"). PURE. */
+  fun setName(label: String): String = label.substringBefore(" of ").trim()
+
   /**
    * R-455: the tip ("Tap a number, then turn the dial") in place of "Previous ..." on the Next set screen: tip
    * still [on], the first set of the exercise, a number to change, nothing being changed now (then the dial's own
@@ -334,9 +351,6 @@ object LogMath {
     return steps to (total - steps * CROWN_PX)
   }
 
-  /** "4 sets done" / "1 set done". */
-  fun setsDone(n: Int): String = if (n == 1) "1 set done" else "$n sets done"
-
   /**
    * The rest clock: "1:23", bright or dimmed. R-341 (owner, 5 Nov 2026: "in the dim mode, it's not showing the
    * real counter"): the dimmed screen said "2 min"; it now shows the same seconds, ticking each second (MainActivity).
@@ -424,16 +438,12 @@ object LogFlow {
     val w = e?.let { LogMath.weight(ui, it, key) }
     val r = e?.let { LogMath.repsNow(ui, it, key) }
     if (!LogMath.canLog(snap.row, e, w, r)) return null
-    val card = WatchCopy.card(snap)
     val mine = ui.edited && ui.rowKey == key
     return HeldSet(
       row = snap.row,
       key = key,
       workout = LogMath.workoutOf(snap.row),
       entry = e,
-      title = snap.title,
-      setIndex = card.setIndex,
-      setCount = card.setCount,
       weight = w,
       reps = r,
       at = now,
@@ -478,20 +488,14 @@ object LogFlow {
   fun closed(ui: LogUi, now: Long): LogUi =
     ui.copy(adjust = Adjust.NONE, phase = LogPhase.IDLE, phaseAt = now, sentKey = "", held = null, edited = false, sentSet = null)
 
-  /**
-   * The set went to the phone: wait for its answer. [lastOfExercise]: it was the exercise's last
-   * set ("Exercise done" after the rest); [exercise] / [sets] for that screen.
-   */
-  fun sent(ui: LogUi, rowKey: String, now: Long, lastOfExercise: Boolean, exercise: String, sets: Int): LogUi = ui.copy(
+  /** The set went to the phone: wait for its answer. */
+  fun sent(ui: LogUi, rowKey: String, now: Long): LogUi = ui.copy(
     adjust = Adjust.NONE,
     phase = LogPhase.SENDING,
     phaseAt = now,
     sentKey = rowKey,
     sentAt = now,
     savedAt = 0L,
-    exDone = lastOfExercise,
-    doneExercise = if (lastOfExercise) exercise else "",
-    doneSets = if (lastOfExercise) sets else 0,
     edited = false,
     held = null,
   )
@@ -520,13 +524,40 @@ object LogFlow {
     } else {
       ui.copy(rowKey = back.key, weight = back.weight, reps = back.reps, edited = true, baseW = sentEntry.w, baseR = sentEntry.r)
     }
-    return own.copy(phase = LogPhase.NOT_SAVED, phaseAt = now, sentKey = if (keepKey) ui.sentKey else "", exDone = false, sentSet = null)
+    return own.copy(phase = LogPhase.NOT_SAVED, phaseAt = now, sentKey = if (keepKey) ui.sentKey else "", sentSet = null)
   }
 
   fun dismiss(ui: LogUi, now: Long): LogUi = ui.copy(phase = LogPhase.IDLE, phaseAt = now)
 
-  /** Go (or a swipe) on "Exercise done". */
-  fun go(ui: LogUi): LogUi = ui.copy(exDone = false, doneExercise = "", doneSets = 0)
+  /**
+   * R-873: "Not saved" hides the boxes, so it goes by itself once he logged that set on the phone: from [old] to [snap]
+   * the phone names another set, or the workout closed. With a set that may still arrive ([LogUi.sentKey]), the answer
+   * decides, not this ([LogMath.confirmed]). PURE.
+   */
+  fun movedOn(ui: LogUi, old: WatchState.Snapshot?, snap: WatchState.Snapshot, now: Long): LogUi {
+    if (ui.phase != LogPhase.NOT_SAVED || ui.sentKey.isNotEmpty() || old == null) return ui
+    val closed = old.workoutActive && !snap.workoutActive
+    return if (closed || LogMath.setKeyOf(old.row) != LogMath.setKeyOf(snap.row)) dismiss(ui, now) else ui
+  }
+
+  /**
+   * R-873: remembers the exercise the phone names, and each one it named in this workout, for [newExercise]. An item
+   * that names no set changes nothing (its title is the workout's name). PURE.
+   */
+  fun named(ui: LogUi, snap: WatchState.Snapshot): LogUi {
+    if (!snap.workoutActive) return ui.copy(exercise = ExerciseNow())
+    val name = snap.title.trim()
+    if (snap.entry == null || name.isEmpty()) return ui
+    val was = if (snap.workoutStart == ui.exercise.of) ui.exercise else ExerciseNow(of = snap.workoutStart)
+    if (name == was.name) return ui
+    val isNew = was.seen.isNotEmpty() && name !in was.seen
+    return ui.copy(exercise = ExerciseNow(was.of, name, LogMath.setName(snap.next.set), was.seen + name, isNew))
+  }
+
+  /** R-873: does the set line say "New exercise"? On the first set of an exercise that comes after another one. PURE. */
+  fun newExercise(ui: LogUi, snap: WatchState.Snapshot): Boolean =
+    ui.exercise.isNew && ui.exercise.name == snap.title.trim() && LogMath.firstSet(snap.next.set) &&
+      LogMath.setName(snap.next.set) == ui.exercise.first
 
   /**
    * Which log-flow screen shows, or null for the older screens (the phone app does not take sets
@@ -541,7 +572,7 @@ object LogFlow {
       ui.phase == LogPhase.EFFORT -> LogScreen.EFFORT
       kind == WatchScreenKind.REST_TIMER -> LogScreen.REST
       kind == WatchScreenKind.REST_IS_OVER && now - snap.overAt in 0L until LogMath.OVER_MS -> LogScreen.REST_OVER
-      ui.exDone && ui.phase != LogPhase.SENDING && snap.entry != null && snap.title.trim() != ui.doneExercise.trim() -> LogScreen.EXERCISE_DONE
+      // R-873 (F309, F585): a named set opens at its weight and reps, also the first one of the next exercise.
       snap.entry != null -> LogScreen.NEXT_SET
       else -> LogScreen.BETWEEN
     }
