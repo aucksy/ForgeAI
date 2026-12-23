@@ -52,3 +52,10 @@ No serious find: no normal way for a real gym to match the rules. Read only; the
 | 5 | The "touched after a day" rules do not protect at the first run | Known, written in D1 |
 | 6 | A failed rename of the store-picture gym is easy to miss | TRUE. The run now shows a warning; the pictures are still good, so the run stays green |
 | 7 | The gym-maker check missed subfolders, .js/.mjs files and a function name in a variable | TRUE. It now reads them all and fails on a maker it cannot read |
+
+Landing run, 23 Dec 2026: CI 51240742061 green on 38ff3cba2 (database, check, panel, mobile and the three journeys jobs;
+0174 test PASS with 40 checks, 0172 test PASS with 15, restore drill 125 tables identical). Device QA 51241925815 green, all
+10 parts. On main as d54b860c4 and 898a60d10, 06:49 UTC.
+
+Live reads before the change, 23 Dec 06:49 UTC, nothing changed: 175 gyms; 151 "QA ..." gyms over 1 hour old, 0 refused by the
+new rules; 0 other gyms matched; DAB8DE and 3A9DE2 there and not matched. Web database: 0 connected payment companies.

@@ -65,12 +65,12 @@
       "evidence": "scripts/ci/test_test_gym_mark.py run on the laptop 23 Dec before the fix: 3 of 7 fail (xj_server.py names 'QA Journey Gym', no refusal in the gym makers, the store-picture gym never renamed); 7 of 7 pass after. supabase/tests/0174_robot_gyms_go.sql cannot pass without 0174 (no such job, no AGE rule)."
     },
     "G4_build": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "d54b860c4 and 898a60d10 on main, 23 Dec 2026"
     },
     "G5_review": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/f467-robot-gyms-go/review.md, Code review: fresh reviewer, no serious find, 7 findings answered"
     },
     "G6_proven": {
       "done": false,
