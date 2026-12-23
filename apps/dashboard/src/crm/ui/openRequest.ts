@@ -6,7 +6,8 @@
 import { useSyncExternalStore } from 'react';
 
 import { requestIdOf, type RequestRow } from '../logic/openRequest';
-import { navigate } from './router';
+import { pathFromHash } from './addressChanges';
+import { navigate, replace } from './router';
 
 /** One ask: which alert, and when it was tapped. A second tap on the same alert is a new ask. */
 export interface AskedRequest {
@@ -54,6 +55,14 @@ export function openPanelRoute(route: string): void {
   const id = requestIdOf(route);
   navigate(id ? '/' : route);
   if (id) askRequest(id);
+}
+
+/**
+ * After a sign-in the panel starts at Today, but the address of a request (an alert opened while signed out) stays: Today
+ * then opens it. The sign-in forms put "/" there in every case, so the request was lost (cloud run 51419730508).
+ */
+export function homeAfterSignIn(): void {
+  if (requestIdOf(pathFromHash(window.location.hash)) === null) replace('/');
 }
 
 /** A join request or a desk request to open: its enquiry, and when it was landed on. A new object is a new tap. */

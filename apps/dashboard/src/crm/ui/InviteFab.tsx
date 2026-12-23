@@ -7,7 +7,8 @@
  * - Computer: always with its words. Phone: "Invite poster"; while the page scrolls down it shrinks to the QR square,
  *   as the AI Assistant's button does, and scrolling up brings the words back.
  * - Hidden: on Invite members itself, on the check-in poster's page, on the AI Assistant's page, beside the open side panel, while a sheet, a toast or
- *   the undo bar shows, on a phone while the keyboard is up, and in the demo gym (it has no real link to give).
+ *   the undo bar shows, on a phone while the keyboard is up, and in a gym with no real link to give: the demo gym, and
+ *   a gym that is kept only in this browser.
  * - It sets --invite-fab-space, which AppShell adds to the page's bottom padding, so the last row is never hidden.
  * - The quieter look (no fill in the gym panel's orange) keeps one loud button in the corner.
  */
@@ -15,6 +16,7 @@ import { useEffect } from 'react';
 
 import { useAssistant } from '../assistant/useAssistant';
 import { useOpener } from '../assistant/ui/parts';
+import { useAuth } from '../auth/AuthProvider';
 import { useDemo } from '../demo/demoMode';
 import { t } from '../lang/lang';
 import { useOverlayShowing, useScrollingDown, useTyping } from './cornerHooks';
@@ -43,7 +45,9 @@ export function InviteFab() {
   const { segments } = useRoute();
   const { panel } = useOpener();
   const demo = useDemo() !== null;
-  const hiddenHere = demo || inviteHiddenOn(segments);
+  // The demo that starts on the Welcome page is such a gym too: it lives in this browser and has no link.
+  const online = useAuth().session?.online === true;
+  const hiddenHere = demo || !online || inviteHiddenOn(segments);
   const overlay = useOverlayShowing(!hiddenHere);
   const typing = useTyping(compact && !hiddenHere);
   const down = useScrollingDown(compact && !hiddenHere);

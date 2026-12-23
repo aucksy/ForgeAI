@@ -47,7 +47,10 @@
     "docs/changes/R-1189.json",
     "docs/system-map/GAPS.md",
     "docs/system-map/features.json",
-    "docs/system-map/gaps.json"
+    "docs/system-map/gaps.json",
+    "apps/dashboard/src/crm/auth/SignInForms.tsx",
+    "apps/dashboard/src/crm/auth/ForgotPin.tsx",
+    "apps/dashboard/src/crm/ui/InviteFab.tsx"
   ],
   "screens": [
     "Membership request form (admin panel)",

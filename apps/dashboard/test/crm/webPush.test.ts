@@ -191,7 +191,8 @@ function loadWorker(
     };
   };
   const self = {
-    navigator: { locks: { query: async () => ({ held: windows.flatMap((w, i) => (w.lock ? [{ name: w.lock, clientId: `window-${i}` }] : [])) }) } },
+    // As Chrome does it: the id of a lock is not the id of its page (cloud run 51419730508).
+    navigator: { locks: { query: async () => ({ held: windows.flatMap((w, i) => (w.lock ? [{ name: w.lock, clientId: `not-the-page-${i}` }] : [])) }) } },
     location: { origin: env.origin ?? 'https://app.mettleup.fit' },
     addEventListener: (name: string, fn: Listener) => {
       listeners[name] = fn;

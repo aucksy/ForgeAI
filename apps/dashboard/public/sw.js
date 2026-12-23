@@ -207,25 +207,30 @@ const ASK_V = 1;
 /** How long an old page may load new before it comes to the front (the load then ends in front of the desk). */
 const LOAD_MS = 1000;
 
-/** The open window of the admin app: the one in use, else one that can be seen, else the first. Never a gym's join page or the demo gym. Pure. */
-function panelWindow(list) {
-  const ours = list.filter((c) => {
+/** The open windows of the admin app. Never a gym's join page or the demo gym. Pure. */
+function panelWindows(list) {
+  return list.filter((c) => {
     const u = new URL(c.url);
     return u.origin === self.location.origin && (u.pathname === '/' || u.pathname === '/index.html') && u.searchParams.get('demo') !== '1';
   });
+}
+
+/** Of these windows, the one in use, else one that can be seen, else the first. Pure. */
+function panelWindow(ours) {
   return ours.find((c) => c.focused) || ours.find((c) => c.visibilityState === 'visible') || ours[0] || null;
 }
 
 /**
- * True when the open page is of a version that takes this kind of message, also when it is busy now: a browser question
- * is open on it, the phone put it to sleep, or the computer is slow. Such a page holds the lock of its version
- * (src/crm/ui/alertTaps.ts TAPS_LOCK) for as long as it lives. It is never loaded new, so nothing typed is lost: the
- * message waits in it. False in a browser without locks. Never throws.
+ * True when every open page of the admin app is of a version that takes this kind of message, also when one is busy now:
+ * a browser question is open on it, the phone put it to sleep, or the computer is slow. Such a page holds one lock of its
+ * version (src/crm/ui/alertTaps.ts TAPS_LOCK) for as long as it lives. It is never loaded new, so nothing typed is lost:
+ * the message waits in it. The locks are counted: Chrome gives a lock another id than the page (cloud run 51419730508).
+ * False in a browser without locks. Never throws.
  */
-async function takesTaps(page) {
+async function takesTaps(pages) {
   try {
     const { held } = await self.navigator.locks.query();
-    return held.some((l) => l.name === `mettleup-alert-taps-v${ASK_V}` && l.clientId === page.id);
+    return held.filter((l) => l.name === `mettleup-alert-taps-v${ASK_V}`).length >= pages.length;
   } catch {
     // No locks in this browser: the page is taken as an old one, as before.
     return false;
@@ -288,12 +293,13 @@ async function openPanel(route) {
       return false;
     }
   };
-  const page = panelWindow(await self.clients.matchAll({ type: 'window', includeUncontrolled: true }));
+  const pages = panelWindows(await self.clients.matchAll({ type: 'window', includeUncontrolled: true }));
+  const page = panelWindow(pages);
   if (!page) {
     await newWindow();
     return;
   }
-  const win = (await askPage(page, route)) || (await takesTaps(page)) ? page : await loadNew(page, route);
+  const win = (await askPage(page, route)) || (await takesTaps(pages)) ? page : await loadNew(page, route);
   if (win) {
     try {
       await (win === 'slow' ? page : win).focus();

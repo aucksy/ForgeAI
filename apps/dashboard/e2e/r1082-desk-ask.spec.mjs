@@ -231,12 +231,12 @@ test.describe('Members not on your list', () => {
     // F478 (join-answer-fixes): nobody else has his name or number, so his Add member form opens, filled in.
     const add = sheet(page, 'Add member');
     await see(add);
-    await requestOpensAt(add, 'plan', { phone: /98765\s?43211/ });
     await expect(page.locator('#needs-desk-asks')).toBeInViewport({ timeout: 8_000 }); // in-view: the tap lands here
     await expect(page.getByTestId('desk-ask-card')).toContainText('Mohan Das');
-    // R-1124: at his own row, with the ring.
+    // R-1124: at his own row, with the ring (the next tap of the desk takes the ring away, so it is read first).
     await expect(page.locator('[data-request-row="ask-mohan"]')).toHaveAttribute('data-found-ring', '');
     await shot(page, '7-bell-lands');
+    await requestOpensAt(add, 'plan', { phone: /98765\s?43211/ });
     // Opening saved nothing: he still waits after the form is closed.
     await add.getByTestId('member-form-close').tap();
     await expect(add).toBeHidden();

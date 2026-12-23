@@ -95,9 +95,17 @@ export function listenForAlertTaps(): void {
     window.history.replaceState(null, '', `${window.location.pathname}${window.location.hash}`);
   }
   if (!('serviceWorker' in navigator)) return;
-  navigator.serviceWorker.addEventListener('message', (e: MessageEvent) => onAlertMessage(e.data, e.ports[0]));
-  navigator.serviceWorker.startMessages();
-  document.addEventListener('input', onInput, true);
-  // Kept until the page closes. "shared": every open tab of the panel may hold it.
-  navigator.locks?.request(TAPS_LOCK, { mode: 'shared' }, () => new Promise<never>(() => undefined)).catch((err: unknown) => console.warn('[alerts] the page could not hold its lock', err));
+  // This runs before React draws: a browser that lacks a part of it must never leave the whole admin app blank (cloud run
+  // 51419730508). Without it a tap loads the page new, as before R-1189.
+  try {
+    navigator.serviceWorker.addEventListener('message', (e: MessageEvent) => onAlertMessage(e.data, e.ports?.[0]));
+    navigator.serviceWorker.startMessages?.();
+    document.addEventListener('input', onInput, true);
+    // Kept until the page closes. "shared": every open tab of the panel may hold it.
+    navigator.locks
+      ?.request(TAPS_LOCK, { mode: 'shared' }, () => new Promise<never>(() => undefined))
+      .catch((err: unknown) => console.warn('[alerts] the page could not hold its lock', err));
+  } catch (err) {
+    console.warn('[alerts] this browser cannot take a tap on an alert in the open page', err);
+  }
 }

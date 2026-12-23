@@ -161,6 +161,12 @@ describe('the start of the page', () => {
     listenForAlertTaps();
     expect(replaced).toEqual([]);
   });
+  it('a browser that lacks a part of it still starts the admin app (run 51419730508: the whole page stayed blank)', () => {
+    vi.stubGlobal('navigator', { serviceWorker: { addEventListener: () => undefined } });
+    expect(() => listenForAlertTaps()).not.toThrow();
+    vi.stubGlobal('navigator', { serviceWorker: { addEventListener: () => undefined, startMessages: () => { throw new Error('refused'); } } });
+    expect(() => listenForAlertTaps()).not.toThrow();
+  });
 });
 
 describe('a form is open: nothing typed is lost without a question', () => {
