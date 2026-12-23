@@ -1,0 +1,502 @@
+{
+  "about": [
+    "The path of a set with no numbers on the phone: phone app (JS) -> phone, native part (REST) -> watch (WEAR) -> back (R-1164, openspec watch-first-sets, design.md section 6).",
+    "Written by hand before the first run. Each step is proven from both sides: the test of the writer makes the step with the real code and compares it, the test of the reader uses it as input.",
+    "Only part 1 of the change edits this file. When the real code gives another value, print the real JSON of the step and tell part 1.",
+    "Compare parsed JSON, never text, also inside the fields 'done' and 'log': there the JSON stands as text, as it does on the real way. Compare numbers by value (60 is 60.0).",
+    "An item is what WearWire.workoutItem gives, with no gym colour: without the switches and 'workoutStart' (WearSync.settings) and without 'seq' and 'link' (WearSync.flush).",
+    "A card has the arguments of showWorkoutCard; its plan stands apart in 'plan', and the workout clock is left out. A message is the data of /forge/act/done.",
+    "The phone hears each Done at the moment of the Done, so 'at' of the request and 'at' inside 'log' are the same here.",
+    "item2 to item5 and each 'next' are what the phone sends while its app is closed (OfflinePlan.nextRow). With the app open the row of set 2 has 'open' false and 'values'.",
+    "The old code gives other values for a set with no numbers: the plan has 1 step, its rest and the 'rest' of the boxes are 0, there is no 'from', and 'done' in the item is empty."
+  ],
+  "input": {
+    "startedAt": 1764400000001,
+    "units": "metric",
+    "trackRpe": true,
+    "defaultRestSec": 90,
+    "exercises": [
+      {
+        "key": "bench", "name": "Bench Press", "logType": "weight_reps", "incrementKg": 2.5, "restSec": 90, "previousSets": [],
+        "sets": [
+          { "key": "b1", "weightKg": null, "reps": null, "isWarmup": false, "done": false },
+          { "key": "b2", "weightKg": null, "reps": null, "isWarmup": false, "done": false },
+          { "key": "b3", "weightKg": null, "reps": null, "isWarmup": false, "done": false }
+        ]
+      },
+      {
+        "key": "push", "name": "Push-up", "logType": "reps", "incrementKg": 2.5, "restSec": 90, "previousSets": [],
+        "sets": [{ "key": "p1", "weightKg": null, "reps": null, "isWarmup": false, "done": false }]
+      }
+    ]
+  },
+  "phoneCard": {
+    "title": "Bench Press",
+    "text": "Set 1 of 3 · add reps in the app",
+    "image": null,
+    "done": "{\"workout\":1764400000001,\"exKey\":\"bench\",\"setKey\":\"b1\",\"open\":true,\"values\":null,\"label\":\"Bench Press, set 1\",\"watch\":{\"set\":\"Set 1 of 3\",\"last\":\"\",\"goal\":\"\",\"entry\":{\"wOn\":true,\"rOn\":true,\"w\":null,\"r\":null,\"unit\":\"kg\",\"step\":2.5,\"warm\":false,\"rpe\":true,\"rest\":90,\"wNeed\":true}}}"
+  },
+  "plan": {
+    "workout": 1764400000001,
+    "steps": [
+      {
+        "exKey": "bench", "setKey": "b1", "open": true, "values": null, "label": "Bench Press, set 1",
+        "title": "Bench Press", "text": "Set 1 of 3 · add reps in the app", "image": null,
+        "watch": { "set": "Set 1 of 3", "last": "", "goal": "", "entry": { "wOn": true, "rOn": true, "w": null, "r": null, "unit": "kg", "step": 2.5, "warm": false, "rpe": true, "rest": 90, "wNeed": true } },
+        "rest": 90, "from": null
+      },
+      {
+        "exKey": "bench", "setKey": "b2", "open": true, "values": null, "label": "Bench Press, set 2",
+        "title": "Bench Press", "text": "Set 2 of 3 · add reps in the app", "image": null,
+        "watch": { "set": "Set 2 of 3", "last": "", "goal": "", "entry": { "wOn": true, "rOn": true, "w": null, "r": null, "unit": "kg", "step": 2.5, "warm": false, "rpe": true, "rest": 90, "wNeed": true } },
+        "rest": 90, "from": { "setKey": "b1", "w": "{w} kg × {r}", "bare": null }
+      },
+      {
+        "exKey": "bench", "setKey": "b3", "open": true, "values": null, "label": "Bench Press, set 3",
+        "title": "Bench Press", "text": "Set 3 of 3 · add reps in the app", "image": null,
+        "watch": { "set": "Set 3 of 3", "last": "", "goal": "", "entry": { "wOn": true, "rOn": true, "w": null, "r": null, "unit": "kg", "step": 2.5, "warm": false, "rpe": true, "rest": 90, "wNeed": true } },
+        "rest": 90, "from": { "setKey": "b2", "w": "{w} kg × {r}", "bare": null }
+      },
+      {
+        "exKey": "push", "setKey": "p1", "open": true, "values": null, "label": "Push-up, set 1",
+        "title": "Push-up", "text": "Set 1 of 1 · add reps in the app", "image": null,
+        "watch": { "set": "Set 1 of 1", "last": "", "goal": "", "entry": { "wOn": false, "rOn": true, "w": null, "r": null, "unit": "kg", "step": 2.5, "warm": false, "rpe": true, "rest": 90, "wNeed": false } },
+        "rest": 90, "from": null
+      },
+      {
+        "exKey": null, "setKey": null, "open": false, "values": null, "label": null,
+        "title": "Workout in progress", "text": "All sets done · Finish", "image": null, "watch": null, "rest": 0
+      }
+    ]
+  },
+  "item1": {
+    "active": true,
+    "title": "Bench Press",
+    "text": "Set 1 of 3 · add reps in the app",
+    "done": "{\"workout\":1764400000001,\"exKey\":\"bench\",\"setKey\":\"b1\",\"open\":true,\"values\":null,\"label\":\"Bench Press, set 1\"}",
+    "set": "Set 1 of 3", "last": "", "goal": "", "accent": "", "saved": false, "logFlow": true,
+    "eOn": true, "eWOn": true, "eROn": true, "eW": "", "eR": -1, "eUnit": "kg", "eStep": "2.5", "eWarm": false, "eRpe": true, "eRest": 90, "eWNeed": true
+  },
+  "message1": {
+    "workout": 1764400000001, "exKey": "bench", "setKey": "b1", "open": true, "values": null, "label": "Bench Press, set 1",
+    "log": { "w": 60, "r": 8, "rpe": 8, "unit": "kg", "at": 1764400120000 }
+  },
+  "tap1": {
+    "workout": 1764400000001, "exKey": "bench", "setKey": "b1", "endsAt": 0, "at": 1764400120000, "open": false,
+    "label": "Bench Press, set 1", "values": null,
+    "log": "{\"w\":60,\"r\":8,\"rpe\":8,\"unit\":\"kg\",\"at\":1764400120000}"
+  },
+  "queue1": [
+    {
+      "workout": 1764400000001, "exKey": "bench", "setKey": "b1", "values": null, "label": "Bench Press, set 1", "at": 1764400120000,
+      "log": "{\"w\":60,\"r\":8,\"rpe\":8,\"unit\":\"kg\",\"at\":1764400120000}"
+    }
+  ],
+  "item2": {
+    "active": true,
+    "title": "Bench Press",
+    "text": "Set 2 of 3 · 60 kg × 8",
+    "done": "{\"workout\":1764400000001,\"exKey\":\"bench\",\"setKey\":\"b2\",\"open\":true,\"values\":null,\"label\":\"Bench Press, set 2\"}",
+    "set": "Set 2 of 3", "last": "", "goal": "60 kg × 8", "accent": "", "saved": false, "logFlow": true,
+    "eOn": true, "eWOn": true, "eROn": true, "eW": "60", "eR": 8, "eUnit": "kg", "eStep": "2.5", "eWarm": false, "eRpe": true, "eRest": 90, "eWNeed": true
+  },
+  "message2": {
+    "workout": 1764400000001, "exKey": "bench", "setKey": "b2", "open": true, "values": null, "label": "Bench Press, set 2",
+    "log": { "w": 62.5, "r": 8, "rpe": 8, "unit": "kg", "at": 1764400260000 }
+  },
+  "item3": {
+    "active": true,
+    "title": "Bench Press",
+    "text": "Set 3 of 3 · 62.5 kg × 8",
+    "done": "{\"workout\":1764400000001,\"exKey\":\"bench\",\"setKey\":\"b3\",\"open\":true,\"values\":null,\"label\":\"Bench Press, set 3\"}",
+    "set": "Set 3 of 3", "last": "", "goal": "62.5 kg × 8", "accent": "", "saved": false, "logFlow": true,
+    "eOn": true, "eWOn": true, "eROn": true, "eW": "62.5", "eR": 8, "eUnit": "kg", "eStep": "2.5", "eWarm": false, "eRpe": true, "eRest": 90, "eWNeed": true
+  },
+  "message3": {
+    "workout": 1764400000001, "exKey": "bench", "setKey": "b3", "open": true, "values": null, "label": "Bench Press, set 3",
+    "log": { "w": 62.5, "r": 6, "rpe": 9, "unit": "kg", "at": 1764400400000 }
+  },
+  "item4": {
+    "active": true,
+    "title": "Push-up",
+    "text": "Set 1 of 1 · add reps in the app",
+    "done": "{\"workout\":1764400000001,\"exKey\":\"push\",\"setKey\":\"p1\",\"open\":true,\"values\":null,\"label\":\"Push-up, set 1\"}",
+    "set": "Set 1 of 1", "last": "", "goal": "", "accent": "", "saved": false, "logFlow": true,
+    "eOn": true, "eWOn": false, "eROn": true, "eW": "", "eR": -1, "eUnit": "kg", "eStep": "2.5", "eWarm": false, "eRpe": true, "eRest": 90, "eWNeed": false
+  },
+  "message4": {
+    "workout": 1764400000001, "exKey": "push", "setKey": "p1", "open": true, "values": null, "label": "Push-up, set 1",
+    "log": { "r": 12, "rpe": 8, "unit": "kg", "at": 1764400540000 }
+  },
+  "item5": {
+    "active": true, "title": "", "text": "All sets done · Finish", "done": "",
+    "set": "", "last": "", "goal": "", "accent": "", "saved": false, "logFlow": true, "eOn": false
+  },
+  "queueAll": [
+    {
+      "workout": 1764400000001, "exKey": "bench", "setKey": "b1", "values": null, "label": "Bench Press, set 1", "at": 1764400120000,
+      "log": "{\"w\":60,\"r\":8,\"rpe\":8,\"unit\":\"kg\",\"at\":1764400120000}"
+    },
+    {
+      "workout": 1764400000001, "exKey": "bench", "setKey": "b2", "values": null, "label": "Bench Press, set 2", "at": 1764400260000,
+      "log": "{\"w\":62.5,\"r\":8,\"rpe\":8,\"unit\":\"kg\",\"at\":1764400260000}"
+    },
+    {
+      "workout": 1764400000001, "exKey": "bench", "setKey": "b3", "values": null, "label": "Bench Press, set 3", "at": 1764400400000,
+      "log": "{\"w\":62.5,\"r\":6,\"rpe\":9,\"unit\":\"kg\",\"at\":1764400400000}"
+    },
+    {
+      "workout": 1764400000001, "exKey": "push", "setKey": "p1", "values": null, "label": "Push-up, set 1", "at": 1764400540000,
+      "log": "{\"r\":12,\"rpe\":8,\"unit\":\"kg\",\"at\":1764400540000}"
+    }
+  ],
+  "states": {
+    "warmUp": {
+      "about": "A new exercise that starts with a warm-up, 20 kg x 10: no effort question, and the first working set stays empty (plan and next).",
+      "input": {
+        "startedAt": 1764400000001, "units": "metric", "trackRpe": true, "defaultRestSec": 90,
+        "exercises": [
+          {
+            "key": "bench", "name": "Bench Press", "logType": "weight_reps", "incrementKg": 2.5, "restSec": 90, "previousSets": [],
+            "sets": [
+              { "key": "w1", "weightKg": null, "reps": null, "isWarmup": true, "done": false },
+              { "key": "b1", "weightKg": null, "reps": null, "isWarmup": false, "done": false },
+              { "key": "b2", "weightKg": null, "reps": null, "isWarmup": false, "done": false }
+            ]
+          }
+        ]
+      },
+      "card": {
+        "title": "Bench Press", "text": "Warm-up 1 of 1 · add reps in the app", "image": null,
+        "done": "{\"workout\":1764400000001,\"exKey\":\"bench\",\"setKey\":\"w1\",\"open\":true,\"values\":null,\"label\":\"Bench Press, warm-up 1\",\"watch\":{\"set\":\"Warm-up 1 of 1\",\"last\":\"\",\"goal\":\"\",\"entry\":{\"wOn\":true,\"rOn\":true,\"w\":null,\"r\":null,\"unit\":\"kg\",\"step\":2.5,\"warm\":true,\"rpe\":false,\"rest\":90,\"wNeed\":true}}}"
+      },
+      "plan": {
+        "workout": 1764400000001,
+        "steps": [
+          {
+            "exKey": "bench", "setKey": "w1", "open": true, "values": null, "label": "Bench Press, warm-up 1",
+            "title": "Bench Press", "text": "Warm-up 1 of 1 · add reps in the app", "image": null,
+            "watch": { "set": "Warm-up 1 of 1", "last": "", "goal": "", "entry": { "wOn": true, "rOn": true, "w": null, "r": null, "unit": "kg", "step": 2.5, "warm": true, "rpe": false, "rest": 90, "wNeed": true } },
+            "rest": 90, "from": null
+          },
+          {
+            "exKey": "bench", "setKey": "b1", "open": true, "values": null, "label": "Bench Press, set 1",
+            "title": "Bench Press", "text": "Set 1 of 2 · add reps in the app", "image": null,
+            "watch": { "set": "Set 1 of 2", "last": "", "goal": "", "entry": { "wOn": true, "rOn": true, "w": null, "r": null, "unit": "kg", "step": 2.5, "warm": false, "rpe": true, "rest": 90, "wNeed": true } },
+            "rest": 90, "from": null
+          },
+          {
+            "exKey": "bench", "setKey": "b2", "open": true, "values": null, "label": "Bench Press, set 2",
+            "title": "Bench Press", "text": "Set 2 of 2 · add reps in the app", "image": null,
+            "watch": { "set": "Set 2 of 2", "last": "", "goal": "", "entry": { "wOn": true, "rOn": true, "w": null, "r": null, "unit": "kg", "step": 2.5, "warm": false, "rpe": true, "rest": 90, "wNeed": true } },
+            "rest": 90, "from": { "setKey": "b1", "w": "{w} kg × {r}", "bare": null }
+          },
+          {
+            "exKey": null, "setKey": null, "open": false, "values": null, "label": null,
+            "title": "Workout in progress", "text": "All sets done · Finish", "image": null, "watch": null, "rest": 0
+          }
+        ]
+      },
+      "item": {
+        "active": true, "title": "Bench Press", "text": "Warm-up 1 of 1 · add reps in the app",
+        "done": "{\"workout\":1764400000001,\"exKey\":\"bench\",\"setKey\":\"w1\",\"open\":true,\"values\":null,\"label\":\"Bench Press, warm-up 1\"}",
+        "set": "Warm-up 1 of 1", "last": "", "goal": "", "accent": "", "saved": false, "logFlow": true,
+        "eOn": true, "eWOn": true, "eROn": true, "eW": "", "eR": -1, "eUnit": "kg", "eStep": "2.5", "eWarm": true, "eRpe": false, "eRest": 90, "eWNeed": true
+      },
+      "message": {
+        "workout": 1764400000001, "exKey": "bench", "setKey": "w1", "open": true, "values": null, "label": "Bench Press, warm-up 1",
+        "log": { "w": 20, "r": 10, "unit": "kg", "at": 1764400120000 }
+      },
+      "saved": { "exKey": "bench", "setKey": "w1", "weightKg": 20, "reps": 10, "rpe": null, "doneAt": 1764400120000 },
+      "next": {
+        "active": true, "title": "Bench Press", "text": "Set 1 of 2 · add reps in the app",
+        "done": "{\"workout\":1764400000001,\"exKey\":\"bench\",\"setKey\":\"b1\",\"open\":true,\"values\":null,\"label\":\"Bench Press, set 1\"}",
+        "set": "Set 1 of 2", "last": "", "goal": "", "accent": "", "saved": false, "logFlow": true,
+        "eOn": true, "eWOn": true, "eROn": true, "eW": "", "eR": -1, "eUnit": "kg", "eStep": "2.5", "eWarm": false, "eRpe": true, "eRest": 90, "eWNeed": true
+      }
+    },
+    "repsOnly": {
+      "about": "An exercise with only a reps box.",
+      "input": {
+        "startedAt": 1764400000001, "units": "metric", "trackRpe": true, "defaultRestSec": 90,
+        "exercises": [
+          {
+            "key": "push", "name": "Push-up", "logType": "reps", "incrementKg": 2.5, "restSec": 90, "previousSets": [],
+            "sets": [
+              { "key": "p1", "weightKg": null, "reps": null, "isWarmup": false, "done": false },
+              { "key": "p2", "weightKg": null, "reps": null, "isWarmup": false, "done": false }
+            ]
+          }
+        ]
+      },
+      "card": {
+        "title": "Push-up", "text": "Set 1 of 2 · add reps in the app", "image": null,
+        "done": "{\"workout\":1764400000001,\"exKey\":\"push\",\"setKey\":\"p1\",\"open\":true,\"values\":null,\"label\":\"Push-up, set 1\",\"watch\":{\"set\":\"Set 1 of 2\",\"last\":\"\",\"goal\":\"\",\"entry\":{\"wOn\":false,\"rOn\":true,\"w\":null,\"r\":null,\"unit\":\"kg\",\"step\":2.5,\"warm\":false,\"rpe\":true,\"rest\":90,\"wNeed\":false}}}"
+      },
+      "item": {
+        "active": true, "title": "Push-up", "text": "Set 1 of 2 · add reps in the app",
+        "done": "{\"workout\":1764400000001,\"exKey\":\"push\",\"setKey\":\"p1\",\"open\":true,\"values\":null,\"label\":\"Push-up, set 1\"}",
+        "set": "Set 1 of 2", "last": "", "goal": "", "accent": "", "saved": false, "logFlow": true,
+        "eOn": true, "eWOn": false, "eROn": true, "eW": "", "eR": -1, "eUnit": "kg", "eStep": "2.5", "eWarm": false, "eRpe": true, "eRest": 90, "eWNeed": false
+      },
+      "message": {
+        "workout": 1764400000001, "exKey": "push", "setKey": "p1", "open": true, "values": null, "label": "Push-up, set 1",
+        "log": { "r": 12, "rpe": 8, "unit": "kg", "at": 1764400120000 }
+      },
+      "saved": { "exKey": "push", "setKey": "p1", "weightKg": 0, "reps": 12, "rpe": 8, "doneAt": 1764400120000 }
+    },
+    "addedWeight": {
+      "about": "Body weight and added weight, and he leaves the weight empty: Done works, the message has no weight, and 0 (none) is saved.",
+      "input": {
+        "startedAt": 1764400000001, "units": "metric", "trackRpe": true, "defaultRestSec": 90,
+        "exercises": [
+          {
+            "key": "pull", "name": "Weighted Pull-up", "logType": "weighted", "incrementKg": 2.5, "restSec": 90, "previousSets": [],
+            "sets": [
+              { "key": "u1", "weightKg": null, "reps": null, "isWarmup": false, "done": false },
+              { "key": "u2", "weightKg": null, "reps": null, "isWarmup": false, "done": false }
+            ]
+          }
+        ]
+      },
+      "card": {
+        "title": "Weighted Pull-up", "text": "Set 1 of 2 · add reps in the app", "image": null,
+        "done": "{\"workout\":1764400000001,\"exKey\":\"pull\",\"setKey\":\"u1\",\"open\":true,\"values\":null,\"label\":\"Weighted Pull-up, set 1\",\"watch\":{\"set\":\"Set 1 of 2\",\"last\":\"\",\"goal\":\"\",\"entry\":{\"wOn\":true,\"rOn\":true,\"w\":null,\"r\":null,\"unit\":\"kg\",\"step\":2.5,\"warm\":false,\"rpe\":true,\"rest\":90,\"wNeed\":false}}}"
+      },
+      "item": {
+        "active": true, "title": "Weighted Pull-up", "text": "Set 1 of 2 · add reps in the app",
+        "done": "{\"workout\":1764400000001,\"exKey\":\"pull\",\"setKey\":\"u1\",\"open\":true,\"values\":null,\"label\":\"Weighted Pull-up, set 1\"}",
+        "set": "Set 1 of 2", "last": "", "goal": "", "accent": "", "saved": false, "logFlow": true,
+        "eOn": true, "eWOn": true, "eROn": true, "eW": "", "eR": -1, "eUnit": "kg", "eStep": "2.5", "eWarm": false, "eRpe": true, "eRest": 90, "eWNeed": false
+      },
+      "message": {
+        "workout": 1764400000001, "exKey": "pull", "setKey": "u1", "open": true, "values": null, "label": "Weighted Pull-up, set 1",
+        "log": { "r": 8, "rpe": 8, "unit": "kg", "at": 1764400120000 }
+      },
+      "saved": { "exKey": "pull", "setKey": "u1", "weightKg": 0, "reps": 8, "rpe": 8, "doneAt": 1764400120000 }
+    },
+    "pounds": {
+      "about": "A member who uses pounds, 135 lb x 5: the phone stores 61.235 kg and shows 135 lb.",
+      "input": {
+        "startedAt": 1764400000001, "units": "imperial", "trackRpe": true, "defaultRestSec": 90,
+        "exercises": [
+          {
+            "key": "bench", "name": "Bench Press", "logType": "weight_reps", "incrementKg": 2.5, "restSec": 90, "previousSets": [],
+            "sets": [
+              { "key": "b1", "weightKg": null, "reps": null, "isWarmup": false, "done": false },
+              { "key": "b2", "weightKg": null, "reps": null, "isWarmup": false, "done": false }
+            ]
+          }
+        ]
+      },
+      "card": {
+        "title": "Bench Press", "text": "Set 1 of 2 · add reps in the app", "image": null,
+        "done": "{\"workout\":1764400000001,\"exKey\":\"bench\",\"setKey\":\"b1\",\"open\":true,\"values\":null,\"label\":\"Bench Press, set 1\",\"watch\":{\"set\":\"Set 1 of 2\",\"last\":\"\",\"goal\":\"\",\"entry\":{\"wOn\":true,\"rOn\":true,\"w\":null,\"r\":null,\"unit\":\"lb\",\"step\":5,\"warm\":false,\"rpe\":true,\"rest\":90,\"wNeed\":true}}}"
+      },
+      "item": {
+        "active": true, "title": "Bench Press", "text": "Set 1 of 2 · add reps in the app",
+        "done": "{\"workout\":1764400000001,\"exKey\":\"bench\",\"setKey\":\"b1\",\"open\":true,\"values\":null,\"label\":\"Bench Press, set 1\"}",
+        "set": "Set 1 of 2", "last": "", "goal": "", "accent": "", "saved": false, "logFlow": true,
+        "eOn": true, "eWOn": true, "eROn": true, "eW": "", "eR": -1, "eUnit": "lb", "eStep": "5", "eWarm": false, "eRpe": true, "eRest": 90, "eWNeed": true
+      },
+      "message": {
+        "workout": 1764400000001, "exKey": "bench", "setKey": "b1", "open": true, "values": null, "label": "Bench Press, set 1",
+        "log": { "w": 135, "r": 5, "rpe": 8, "unit": "lb", "at": 1764400120000 }
+      },
+      "saved": { "exKey": "bench", "setKey": "b1", "weightKg": 61.235, "reps": 5, "rpe": 8, "doneAt": 1764400120000 }
+    },
+    "knownThenNew": {
+      "about": "A member with 500 workouts: an exercise that he knows shows its numbers and is logged as today, then a new exercise starts with empty boxes (plan and next).",
+      "input": {
+        "startedAt": 1764400000001, "units": "metric", "trackRpe": true, "defaultRestSec": 90,
+        "exercises": [
+          {
+            "key": "row", "name": "Barbell Row", "logType": "weight_reps", "incrementKg": 2.5, "restSec": 90,
+            "previousSets": [{ "weightKg": 70, "reps": 10 }],
+            "sets": [{ "key": "r1", "weightKg": null, "reps": null, "isWarmup": false, "done": false }]
+          },
+          {
+            "key": "bench", "name": "Bench Press", "logType": "weight_reps", "incrementKg": 2.5, "restSec": 90, "previousSets": [],
+            "sets": [{ "key": "b1", "weightKg": null, "reps": null, "isWarmup": false, "done": false }]
+          }
+        ]
+      },
+      "card": {
+        "title": "Barbell Row", "text": "Set 1 of 1 · 70 kg × 10", "image": null,
+        "done": "{\"workout\":1764400000001,\"exKey\":\"row\",\"setKey\":\"r1\",\"open\":false,\"values\":\"70|10||\",\"label\":\"Barbell Row, set 1\",\"watch\":{\"set\":\"Set 1 of 1\",\"last\":\"70 kg × 10\",\"goal\":\"70 kg × 10\",\"entry\":{\"wOn\":true,\"rOn\":true,\"w\":70,\"r\":10,\"unit\":\"kg\",\"step\":2.5,\"warm\":false,\"rpe\":true,\"rest\":90,\"wNeed\":true}}}"
+      },
+      "plan": {
+        "workout": 1764400000001,
+        "steps": [
+          {
+            "exKey": "row", "setKey": "r1", "open": false, "values": "70|10||", "label": "Barbell Row, set 1",
+            "title": "Barbell Row", "text": "Set 1 of 1 · 70 kg × 10", "image": null,
+            "watch": { "set": "Set 1 of 1", "last": "70 kg × 10", "goal": "70 kg × 10", "entry": { "wOn": true, "rOn": true, "w": 70, "r": 10, "unit": "kg", "step": 2.5, "warm": false, "rpe": true, "rest": 90, "wNeed": true } },
+            "rest": 90
+          },
+          {
+            "exKey": "bench", "setKey": "b1", "open": true, "values": null, "label": "Bench Press, set 1",
+            "title": "Bench Press", "text": "Set 1 of 1 · add reps in the app", "image": null,
+            "watch": { "set": "Set 1 of 1", "last": "", "goal": "", "entry": { "wOn": true, "rOn": true, "w": null, "r": null, "unit": "kg", "step": 2.5, "warm": false, "rpe": true, "rest": 90, "wNeed": true } },
+            "rest": 90, "from": null
+          },
+          {
+            "exKey": null, "setKey": null, "open": false, "values": null, "label": null,
+            "title": "Workout in progress", "text": "All sets done · Finish", "image": null, "watch": null, "rest": 0
+          }
+        ]
+      },
+      "item": {
+        "active": true, "title": "Barbell Row", "text": "Set 1 of 1 · 70 kg × 10",
+        "done": "{\"workout\":1764400000001,\"exKey\":\"row\",\"setKey\":\"r1\",\"open\":false,\"values\":\"70|10||\",\"label\":\"Barbell Row, set 1\"}",
+        "set": "Set 1 of 1", "last": "70 kg × 10", "goal": "70 kg × 10", "accent": "", "saved": false, "logFlow": true,
+        "eOn": true, "eWOn": true, "eROn": true, "eW": "70", "eR": 10, "eUnit": "kg", "eStep": "2.5", "eWarm": false, "eRpe": true, "eRest": 90, "eWNeed": true
+      },
+      "message": {
+        "workout": 1764400000001, "exKey": "row", "setKey": "r1", "open": false, "values": "70|10||", "label": "Barbell Row, set 1",
+        "log": { "w": 70, "r": 10, "rpe": 8, "unit": "kg", "at": 1764400120000 }
+      },
+      "saved": { "exKey": "row", "setKey": "r1", "weightKg": 70, "reps": 10, "rpe": 8, "doneAt": 1764400120000 },
+      "next": {
+        "active": true, "title": "Bench Press", "text": "Set 1 of 1 · add reps in the app",
+        "done": "{\"workout\":1764400000001,\"exKey\":\"bench\",\"setKey\":\"b1\",\"open\":true,\"values\":null,\"label\":\"Bench Press, set 1\"}",
+        "set": "Set 1 of 1", "last": "", "goal": "", "accent": "", "saved": false, "logFlow": true,
+        "eOn": true, "eWOn": true, "eROn": true, "eW": "", "eR": -1, "eUnit": "kg", "eStep": "2.5", "eWarm": false, "eRpe": true, "eRest": 90, "eWNeed": true
+      }
+    },
+    "repsTyped": {
+      "about": "He typed 8 reps on the phone and no weight: the watch says 'Set weight first' until he sets it.",
+      "input": {
+        "startedAt": 1764400000001, "units": "metric", "trackRpe": true, "defaultRestSec": 90,
+        "exercises": [
+          {
+            "key": "bench", "name": "Bench Press", "logType": "weight_reps", "incrementKg": 2.5, "restSec": 90, "previousSets": [],
+            "sets": [
+              { "key": "b1", "weightKg": null, "reps": 8, "isWarmup": false, "done": false },
+              { "key": "b2", "weightKg": null, "reps": null, "isWarmup": false, "done": false }
+            ]
+          }
+        ]
+      },
+      "card": {
+        "title": "Bench Press", "text": "Set 1 of 2 · add the weight in the app", "image": null,
+        "done": "{\"workout\":1764400000001,\"exKey\":\"bench\",\"setKey\":\"b1\",\"open\":true,\"values\":null,\"label\":\"Bench Press, set 1\",\"watch\":{\"set\":\"Set 1 of 2\",\"last\":\"\",\"goal\":\"\",\"entry\":{\"wOn\":true,\"rOn\":true,\"w\":null,\"r\":8,\"unit\":\"kg\",\"step\":2.5,\"warm\":false,\"rpe\":true,\"rest\":90,\"wNeed\":true}}}"
+      },
+      "item": {
+        "active": true, "title": "Bench Press", "text": "Set 1 of 2 · add the weight in the app",
+        "done": "{\"workout\":1764400000001,\"exKey\":\"bench\",\"setKey\":\"b1\",\"open\":true,\"values\":null,\"label\":\"Bench Press, set 1\"}",
+        "set": "Set 1 of 2", "last": "", "goal": "", "accent": "", "saved": false, "logFlow": true,
+        "eOn": true, "eWOn": true, "eROn": true, "eW": "", "eR": 8, "eUnit": "kg", "eStep": "2.5", "eWarm": false, "eRpe": true, "eRest": 90, "eWNeed": true
+      },
+      "message": {
+        "workout": 1764400000001, "exKey": "bench", "setKey": "b1", "open": true, "values": null, "label": "Bench Press, set 1",
+        "log": { "w": 40, "r": 8, "rpe": 8, "unit": "kg", "at": 1764400120000 }
+      },
+      "saved": { "exKey": "bench", "setKey": "b1", "weightKg": 40, "reps": 8, "rpe": 8, "doneAt": 1764400120000 }
+    },
+    "otherRoutineMachine": {
+      "about": "A machine from another routine: the routine asks for 12 reps and has no weight for this member, so both boxes are empty ('Set weight and reps first').",
+      "input": {
+        "startedAt": 1764400000001, "units": "metric", "trackRpe": true, "defaultRestSec": 90,
+        "exercises": [
+          {
+            "key": "press", "name": "Leg Press", "logType": "weight_reps", "incrementKg": 2.5, "restSec": 90, "previousSets": [],
+            "sets": [
+              { "key": "l1", "weightKg": null, "reps": null, "isWarmup": false, "done": false, "plan": { "reps": 12 } },
+              { "key": "l2", "weightKg": null, "reps": null, "isWarmup": false, "done": false, "plan": { "reps": 12 } }
+            ]
+          }
+        ]
+      },
+      "card": {
+        "title": "Leg Press", "text": "Set 1 of 2 · add reps in the app", "image": null,
+        "done": "{\"workout\":1764400000001,\"exKey\":\"press\",\"setKey\":\"l1\",\"open\":true,\"values\":null,\"label\":\"Leg Press, set 1\",\"watch\":{\"set\":\"Set 1 of 2\",\"last\":\"\",\"goal\":\"\",\"entry\":{\"wOn\":true,\"rOn\":true,\"w\":null,\"r\":null,\"unit\":\"kg\",\"step\":2.5,\"warm\":false,\"rpe\":true,\"rest\":90,\"wNeed\":true}}}"
+      },
+      "item": {
+        "active": true, "title": "Leg Press", "text": "Set 1 of 2 · add reps in the app",
+        "done": "{\"workout\":1764400000001,\"exKey\":\"press\",\"setKey\":\"l1\",\"open\":true,\"values\":null,\"label\":\"Leg Press, set 1\"}",
+        "set": "Set 1 of 2", "last": "", "goal": "", "accent": "", "saved": false, "logFlow": true,
+        "eOn": true, "eWOn": true, "eROn": true, "eW": "", "eR": -1, "eUnit": "kg", "eStep": "2.5", "eWarm": false, "eRpe": true, "eRest": 90, "eWNeed": true
+      },
+      "message": {
+        "workout": 1764400000001, "exKey": "press", "setKey": "l1", "open": true, "values": null, "label": "Leg Press, set 1",
+        "log": { "w": 30, "r": 12, "rpe": 8, "unit": "kg", "at": 1764400120000 }
+      },
+      "saved": { "exKey": "press", "setKey": "l1", "weightKg": 30, "reps": 12, "rpe": 8, "doneAt": 1764400120000 }
+    },
+    "timedHold": {
+      "about": "A hold of 60 seconds with its own time: logged as today. It has no boxes, so the message has no 'log' and the picked effort does not travel.",
+      "input": {
+        "startedAt": 1764400000001, "units": "metric", "trackRpe": true, "defaultRestSec": 90,
+        "exercises": [
+          {
+            "key": "plank", "name": "Plank", "logType": "time", "incrementKg": 2.5, "restSec": 90, "previousSets": [],
+            "sets": [{ "key": "h1", "weightKg": null, "reps": null, "durationSec": 60, "isWarmup": false, "done": false }]
+          }
+        ]
+      },
+      "card": {
+        "title": "Plank", "text": "Set 1 of 1 · 1:00", "image": null,
+        "done": "{\"workout\":1764400000001,\"exKey\":\"plank\",\"setKey\":\"h1\",\"open\":false,\"values\":\"none\",\"label\":\"Plank, set 1\",\"watch\":{\"set\":\"Set 1 of 1\",\"last\":\"\",\"goal\":\"1:00\",\"entry\":{\"wOn\":false,\"rOn\":false,\"w\":null,\"r\":null,\"unit\":\"kg\",\"step\":2.5,\"warm\":false,\"rpe\":true,\"rest\":90,\"wNeed\":false}}}"
+      },
+      "item": {
+        "active": true, "title": "Plank", "text": "Set 1 of 1 · 1:00",
+        "done": "{\"workout\":1764400000001,\"exKey\":\"plank\",\"setKey\":\"h1\",\"open\":false,\"values\":\"none\",\"label\":\"Plank, set 1\"}",
+        "set": "Set 1 of 1", "last": "", "goal": "1:00", "accent": "", "saved": false, "logFlow": true,
+        "eOn": true, "eWOn": false, "eROn": false, "eW": "", "eR": -1, "eUnit": "kg", "eStep": "2.5", "eWarm": false, "eRpe": true, "eRest": 90, "eWNeed": false
+      },
+      "message": { "workout": 1764400000001, "exKey": "plank", "setKey": "h1", "open": false, "values": "none", "label": "Plank, set 1" },
+      "saved": { "exKey": "plank", "setKey": "h1", "weightKg": null, "reps": null, "durationSec": 60, "rpe": null, "doneAt": 1764400120000 }
+    }
+  },
+  "wordsAbout": [
+    "'form' is what setWordsForm gives for the 'type' and 'mode'; 'w' and 'r' are the numbers in the log of the watch, in 'unit'; 'out' is the text for them (the same as setInWords).",
+    "weight_reps has no line with an empty weight: such a Done is refused (canSave). reps has no line with a weight: that row has no weight box."
+  ],
+  "words": [
+    { "type": "weight_reps", "mode": "one", "form": { "w": "{w} kg × {r}", "bare": null }, "w": 0, "r": 1, "unit": "kg", "out": "0 kg × 1" },
+    { "type": "weight_reps", "mode": "one", "form": { "w": "{w} kg × {r}", "bare": null }, "w": 0, "r": 8, "unit": "kg", "out": "0 kg × 8" },
+    { "type": "weight_reps", "mode": "one", "form": { "w": "{w} kg × {r}", "bare": null }, "w": 62.5, "r": 1, "unit": "kg", "out": "62.5 kg × 1" },
+    { "type": "weight_reps", "mode": "one", "form": { "w": "{w} kg × {r}", "bare": null }, "w": 62.5, "r": 8, "unit": "kg", "out": "62.5 kg × 8" },
+    { "type": "weight_reps", "mode": "one", "form": { "w": "{w} lb × {r}", "bare": null }, "w": 0, "r": 1, "unit": "lb", "out": "0 lb × 1" },
+    { "type": "weight_reps", "mode": "one", "form": { "w": "{w} lb × {r}", "bare": null }, "w": 0, "r": 8, "unit": "lb", "out": "0 lb × 8" },
+    { "type": "weight_reps", "mode": "one", "form": { "w": "{w} lb × {r}", "bare": null }, "w": 62.5, "r": 1, "unit": "lb", "out": "62.5 lb × 1" },
+    { "type": "weight_reps", "mode": "one", "form": { "w": "{w} lb × {r}", "bare": null }, "w": 62.5, "r": 8, "unit": "lb", "out": "62.5 lb × 8" },
+    { "type": "weight_reps", "mode": "both", "form": { "w": "{w} kg each × {r}", "bare": null }, "w": 0, "r": 1, "unit": "kg", "out": "0 kg each × 1" },
+    { "type": "weight_reps", "mode": "both", "form": { "w": "{w} kg each × {r}", "bare": null }, "w": 0, "r": 8, "unit": "kg", "out": "0 kg each × 8" },
+    { "type": "weight_reps", "mode": "both", "form": { "w": "{w} kg each × {r}", "bare": null }, "w": 62.5, "r": 1, "unit": "kg", "out": "62.5 kg each × 1" },
+    { "type": "weight_reps", "mode": "both", "form": { "w": "{w} kg each × {r}", "bare": null }, "w": 62.5, "r": 8, "unit": "kg", "out": "62.5 kg each × 8" },
+    { "type": "weight_reps", "mode": "both", "form": { "w": "{w} lb each × {r}", "bare": null }, "w": 0, "r": 1, "unit": "lb", "out": "0 lb each × 1" },
+    { "type": "weight_reps", "mode": "both", "form": { "w": "{w} lb each × {r}", "bare": null }, "w": 0, "r": 8, "unit": "lb", "out": "0 lb each × 8" },
+    { "type": "weight_reps", "mode": "both", "form": { "w": "{w} lb each × {r}", "bare": null }, "w": 62.5, "r": 1, "unit": "lb", "out": "62.5 lb each × 1" },
+    { "type": "weight_reps", "mode": "both", "form": { "w": "{w} lb each × {r}", "bare": null }, "w": 62.5, "r": 8, "unit": "lb", "out": "62.5 lb each × 8" },
+    { "type": "reps", "mode": "one", "form": { "w": null, "bare": "{reps}" }, "w": null, "r": 1, "unit": "kg", "out": "1 rep" },
+    { "type": "reps", "mode": "one", "form": { "w": null, "bare": "{reps}" }, "w": null, "r": 8, "unit": "kg", "out": "8 reps" },
+    { "type": "reps", "mode": "one", "form": { "w": null, "bare": "{reps}" }, "w": null, "r": 1, "unit": "lb", "out": "1 rep" },
+    { "type": "reps", "mode": "one", "form": { "w": null, "bare": "{reps}" }, "w": null, "r": 8, "unit": "lb", "out": "8 reps" },
+    { "type": "weighted", "mode": "one", "form": { "w": "+{w} kg × {r}", "bare": "{reps}" }, "w": null, "r": 1, "unit": "kg", "out": "1 rep" },
+    { "type": "weighted", "mode": "one", "form": { "w": "+{w} kg × {r}", "bare": "{reps}" }, "w": null, "r": 8, "unit": "kg", "out": "8 reps" },
+    { "type": "weighted", "mode": "one", "form": { "w": "+{w} kg × {r}", "bare": "{reps}" }, "w": 0, "r": 1, "unit": "kg", "out": "1 rep" },
+    { "type": "weighted", "mode": "one", "form": { "w": "+{w} kg × {r}", "bare": "{reps}" }, "w": 0, "r": 8, "unit": "kg", "out": "8 reps" },
+    { "type": "weighted", "mode": "one", "form": { "w": "+{w} kg × {r}", "bare": "{reps}" }, "w": 62.5, "r": 1, "unit": "kg", "out": "+62.5 kg × 1" },
+    { "type": "weighted", "mode": "one", "form": { "w": "+{w} kg × {r}", "bare": "{reps}" }, "w": 62.5, "r": 8, "unit": "kg", "out": "+62.5 kg × 8" },
+    { "type": "weighted", "mode": "one", "form": { "w": "+{w} lb × {r}", "bare": "{reps}" }, "w": null, "r": 1, "unit": "lb", "out": "1 rep" },
+    { "type": "weighted", "mode": "one", "form": { "w": "+{w} lb × {r}", "bare": "{reps}" }, "w": null, "r": 8, "unit": "lb", "out": "8 reps" },
+    { "type": "weighted", "mode": "one", "form": { "w": "+{w} lb × {r}", "bare": "{reps}" }, "w": 0, "r": 1, "unit": "lb", "out": "1 rep" },
+    { "type": "weighted", "mode": "one", "form": { "w": "+{w} lb × {r}", "bare": "{reps}" }, "w": 0, "r": 8, "unit": "lb", "out": "8 reps" },
+    { "type": "weighted", "mode": "one", "form": { "w": "+{w} lb × {r}", "bare": "{reps}" }, "w": 62.5, "r": 1, "unit": "lb", "out": "+62.5 lb × 1" },
+    { "type": "weighted", "mode": "one", "form": { "w": "+{w} lb × {r}", "bare": "{reps}" }, "w": 62.5, "r": 8, "unit": "lb", "out": "+62.5 lb × 8" },
+    { "type": "assisted", "mode": "one", "form": { "w": "{reps} with {w} kg assistance", "bare": "{reps}" }, "w": null, "r": 1, "unit": "kg", "out": "1 rep" },
+    { "type": "assisted", "mode": "one", "form": { "w": "{reps} with {w} kg assistance", "bare": "{reps}" }, "w": null, "r": 8, "unit": "kg", "out": "8 reps" },
+    { "type": "assisted", "mode": "one", "form": { "w": "{reps} with {w} kg assistance", "bare": "{reps}" }, "w": 0, "r": 1, "unit": "kg", "out": "1 rep" },
+    { "type": "assisted", "mode": "one", "form": { "w": "{reps} with {w} kg assistance", "bare": "{reps}" }, "w": 0, "r": 8, "unit": "kg", "out": "8 reps" },
+    { "type": "assisted", "mode": "one", "form": { "w": "{reps} with {w} kg assistance", "bare": "{reps}" }, "w": 62.5, "r": 1, "unit": "kg", "out": "1 rep with 62.5 kg assistance" },
+    { "type": "assisted", "mode": "one", "form": { "w": "{reps} with {w} kg assistance", "bare": "{reps}" }, "w": 62.5, "r": 8, "unit": "kg", "out": "8 reps with 62.5 kg assistance" },
+    { "type": "assisted", "mode": "one", "form": { "w": "{reps} with {w} lb assistance", "bare": "{reps}" }, "w": null, "r": 1, "unit": "lb", "out": "1 rep" },
+    { "type": "assisted", "mode": "one", "form": { "w": "{reps} with {w} lb assistance", "bare": "{reps}" }, "w": null, "r": 8, "unit": "lb", "out": "8 reps" },
+    { "type": "assisted", "mode": "one", "form": { "w": "{reps} with {w} lb assistance", "bare": "{reps}" }, "w": 0, "r": 1, "unit": "lb", "out": "1 rep" },
+    { "type": "assisted", "mode": "one", "form": { "w": "{reps} with {w} lb assistance", "bare": "{reps}" }, "w": 0, "r": 8, "unit": "lb", "out": "8 reps" },
+    { "type": "assisted", "mode": "one", "form": { "w": "{reps} with {w} lb assistance", "bare": "{reps}" }, "w": 62.5, "r": 1, "unit": "lb", "out": "1 rep with 62.5 lb assistance" },
+    { "type": "assisted", "mode": "one", "form": { "w": "{reps} with {w} lb assistance", "bare": "{reps}" }, "w": 62.5, "r": 8, "unit": "lb", "out": "8 reps with 62.5 lb assistance" }
+  ]
+}
