@@ -17,7 +17,7 @@ Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept her
 - The 3 plans are in worktree wt-watch-plan, not committed. The 11 watch items of FIX-QUEUE.md, by reading only: 219 fixed, 54 fixed in code (needs one watch picture), 56 / 218 / 271 partly, 53 / 55 / 57 / 58 / 59 / 220 open.
 - Next: pictures to him; fix the critic's finds; commit the plans to main; build batch 1 in a fresh worktree; Apple Watch slice 0; critic for F378 after his pick; F353 plan last.
 
-## Mobile Apps lane: state, 23 Dec 2026, 18:55 IST
+## Mobile Apps lane: state, 23 Dec 2026, 18:30 IST
 
 - Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
 - join-one-journey: 19 critic findings fixed, on main (fa454e372). Part A builds: helper ab86dff284f888b04, worktree wt-mobile-join-a, branch build/join-start, high effort. Then a fresh review, the try-out round on lab/join-start through scripts/ci/qa_dispatch.py, a slot in CLOUD-SLOTS.md, land/join-start. Then part B (wt-mobile-join-b), C, D.
