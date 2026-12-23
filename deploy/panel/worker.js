@@ -74,9 +74,10 @@ import { deleteOldPhoneCodes, handlePhoneCode } from './phoneCode.js';
 import { deleteOldInbound } from './phoneInbound.js';
 import { deleteOldOnceKeys } from './once.js';
 import { handleWhatsAppHook } from './whatsappHook.js';
+import { handleWhatsAppStatus } from './whatsappStatus.js';
 import { handleProxy, isProxyPath, pushAfter } from './proxy.js';
 import { APP_HOST, APP_ORIGIN, handleMove, linksAnswer, routeFor } from './hosts.js';
-import { appBoot, deviceOf, goTo, handleAppLink, joinPlayTarget, joinRedirect, joinSkipsPage } from './appLink.js';
+import { appBoot, deviceOf, goTo, handleAppLink, joinPlayTarget, joinRedirect, joinSkipsPage, ownView } from './appLink.js';
 import { wellKnownResponse } from './wellKnown.js';
 
 const SUPABASE = 'https://hdxzqbdiokjklnypfisq.supabase.co';
@@ -174,6 +175,8 @@ export default {
     if (url.pathname.startsWith('/api/phone-code/')) return handlePhoneCode(request, env, url, rpc, { ctx });
     // R-392: Meta's news about each WhatsApp message (delivered / failed + why). Logs only (whatsappHook.js).
     if (url.pathname === '/api/whatsapp/hook') return handleWhatsAppHook(request, env, url);
+    // F551: do WhatsApp messages still reach us? HQ's alarm and the outage watch read it (whatsappStatus.js).
+    if (url.pathname === '/api/whatsapp/status') return handleWhatsAppStatus(request, env);
     // R-539: where the friend invite and "Become a member" links point (join.mettleup.fit once JOIN_HOST is set).
     if (url.pathname === '/api/links') return linksAnswer(env);
     // F207: which built features are switched on, for the admin app to show (switches.js; GYM_PAGES today).
@@ -347,7 +350,8 @@ async function joinPage(request, env, ctx, url, code, kind = JOIN) {
   // R-579: the invite page shows each kind of phone its own way to the app (the visitor's kind and the stores).
   // R-911: the check-in page too (its iPhone line follows the App Store).
   const byDevice = kind === JOIN || kind === CHECKIN;
-  if (byDevice) rw = rw.on('head', { element: (e) => e.append(appBoot(env, deviceOf(request.headers.get('User-Agent'))), { html: true }) });
+  const ua = request.headers.get('User-Agent');
+  if (byDevice) rw = rw.on('head', { element: (e) => e.append(appBoot(env, deviceOf(ua), ownView(ua)), { html: true }) });
   if (gym !== undefined) {
     // Inside a <script>: "<" escaped so a gym name can never close the tag.
     const json = JSON.stringify(gym).replace(/</g, '\\u003c');

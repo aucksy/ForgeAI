@@ -338,6 +338,16 @@ class CodePlan(unittest.TestCase):
         self.assertEqual(got["unit"], {})
         self.assertEqual(got["worker"], [])
 
+    def test_the_test_that_reads_every_file_runs_with_a_worker_change(self):
+        """R-1222: F480 landed red because no import leads from deploy/panel/phoneVisitors.mjs to dataFlows.test.ts."""
+        import tryout_plan as TP
+        self.assertTrue(os.path.exists(os.path.join(os.path.dirname(os.path.dirname(HERE)), TP.READS_ALL)), "the test moved: change READS_ALL")
+        got = TP.code_plan_of_repo("A\tdeploy/panel/phoneVisitors.mjs", {})
+        self.assertIn(TP.READS_ALL, got["unit"]["apps/dashboard"])
+        read = ["deploy/hq/wrangler.jsonc", "apps/mobile/src/a.ts", "docs/legal/data-flows.json"]
+        other = ["apps/mobile/test/a.test.ts", "deploy/panel/a.test.mjs", "apps/dashboard/e2e/a.spec.mjs", "docs/x.md", "scripts/a.py"]
+        self.assertEqual(TP.read_by_it(read + other), set(read))
+
     def test_a_worker_test_reaching_a_changed_file(self):
         reaches = {"deploy/panel/worker.test.mjs": {"deploy/panel/worker.js"},
                    "deploy/panel/sub/deep.test.mjs": {"deploy/panel/worker.js"}}

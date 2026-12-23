@@ -3,7 +3,7 @@
 // stuck on Meta's side), but messages people send to us are free and still arrive.
 //
 //   POST /api/phone-code/inbound/start  {phone, purpose: 'pin'|'signup'|'member' (R-458, the member app)|'join' (R-513), website}
-//        -> {ok, id, code, waNumber, waText: "MettleUp code 123456. After you send this, go back to the MettleUp page.", expiresAt}
+//        -> {ok, id, code, waNumber, waText: "MettleUp code 123456 for a new PIN for your gym panel. Send this only if ...", expiresAt}
 //        (R-448: an optional `lang: 'hinglish'` gives the next step in Hinglish)
 //   GET  /api/phone-code/inbound/status?id=<id>
 //        -> {ok, state: 'waiting'|'verified'|'wrong_number'|'expired'|'too_many', expiresAt?, hint?, proof?}
@@ -28,6 +28,7 @@
 // a member page: purposes 'member' and 'join', F465). Codes last 10 minutes; a verified one never works again.
 
 import { CODE_MINUTES, GRAPH_VERSION, MAX_WRONG, PURPOSES, hmacHex, indianMobile, ipKey, senderMobile, limitFor, makeProof, newCode, phoneKey, sameText } from './phoneCode.js';
+import { markRobot } from './robotPhones.mjs';
 
 export const WA_PREFIX = 'MettleUp code';
 
@@ -42,13 +43,9 @@ const LIVE = "('waiting','wrong_number')";
  * The message the person sends. R-448 (10 Nov 2026): after tapping Send people stayed in WhatsApp waiting for an
  * answer (our reply is refused by Meta while 131042 lasts), so the message itself now says what to do next. Only
  * "MettleUp code 123456" is read (parseCode finds it anywhere in the text), so a short message still works.
+ * R-1185 (23 Dec 2026): it also names what the code does (MESSAGE below), so nobody sends it without knowing.
  * `lang` 'hinglish' when the page is in Hinglish. PURE.
- */
-export const NEXT_STEP = {
-  en: 'After you send this, go back to the MettleUp page.',
-  hinglish: 'Yeh bhejne ke baad MettleUp page par wapas jao.',
-};
-/**
+ *
  * R-458 (12 Nov 2026): purpose 'member' ("Find my gym by my number", supabase 0068) is started from the MettleUp
  * member APP, not the admin page, so its message and reply say "app". Inbound only: phoneCode.js (codes WE send)
  * keeps its own PURPOSES, so no paid send can ever go to a member's number from this.
@@ -57,13 +54,28 @@ export const NEXT_STEP = {
 // R-513 (14 Nov 2026): purpose 'join' is the public "Become a member" page (app.mettleup.fit/m/<CODE>, selfJoin.js,
 // supabase 0077). A web page, so its message and reply say "page" like 'pin' and 'signup'.
 export const INBOUND_PURPOSES = ['pin', 'signup', 'member', 'join'];
-export const NEXT_STEP_APP = {
-  en: 'After you send this, go back to the MettleUp app.',
-  hinglish: 'Yeh bhejne ke baad MettleUp app par wapas jao.',
+/** What the code does, and where to go after it. No digit in any of them (it could be read as the code). */
+export const MESSAGE = {
+  pin: {
+    en: 'for a new PIN for your gym panel. Send this only if you asked for it. Then go back to the MettleUp page.',
+    hinglish: 'aapke gym panel ke naye PIN ke liye. Yeh tabhi bhejo jab aapne khud maanga ho. Phir MettleUp page par wapas jao.',
+  },
+  signup: {
+    en: 'to set up a new gym on MettleUp. Send this only if you asked for it. Then go back to the MettleUp page.',
+    hinglish: 'MettleUp par naya gym banane ke liye. Yeh tabhi bhejo jab aapne khud maanga ho. Phir MettleUp page par wapas jao.',
+  },
+  member: {
+    en: 'to verify your number in the MettleUp app. Send this only if you asked for it. Then go back to the MettleUp app.',
+    hinglish: 'MettleUp app mein aapka number verify karne ke liye. Yeh tabhi bhejo jab aapne khud maanga ho. Phir MettleUp app par wapas jao.',
+  },
+  join: {
+    en: 'to join a gym. Send this only if you asked for it. Then go back to the MettleUp page.',
+    hinglish: 'gym join karne ke liye. Yeh tabhi bhejo jab aapne khud maanga ho. Phir MettleUp page par wapas jao.',
+  },
 };
 export const inboundText = (code, lang = 'en', purpose = 'pin') => {
-  const next = purpose === 'member' ? NEXT_STEP_APP : NEXT_STEP;
-  return `${WA_PREFIX} ${code}. ${lang === 'hinglish' ? next.hinglish : next.en}`;
+  const words = MESSAGE[purpose] ?? MESSAGE.pin;
+  return `${WA_PREFIX} ${code} ${lang === 'hinglish' ? words.hinglish : words.en}`;
 };
 
 /** The business number from the var, as digits with the country code ("91XXXXXXXXXX"), or null. PURE. */
@@ -190,6 +202,8 @@ async function start(request, env, now) {
 
   const secret = env.PHONE_CODE_SECRET;
   const pk = await phoneKey(secret, phone);
+  // F551: table phone_inbound marks our test robots; the limits (phone_code_asks) keep the plain key of phoneCode.js.
+  const rowKey = markRobot(phone, pk);
   // F465: a gym's Wi-Fi is one address. Members ('member' = the app, 'join' = the Become a member page) get 60 an
   // hour; owner PIN reset and gym sign-up ('pin', 'signup') keep 10. The two are counted apart (their own ip key), so
   // a busy gym never stops the owner's PIN reset (code review, 22 Dec 2026).
@@ -207,7 +221,7 @@ async function start(request, env, now) {
     // sent stays 0: a message TO us costs nothing, so the paid daily cap does not count it.
     await env.WEB.prepare('INSERT INTO phone_code_asks (at, phone_key, ip_key, sent) VALUES (?, ?, ?, 0)').bind(now, pk, ik).run();
     // A new tap replaces any waiting one for this number and purpose.
-    await env.WEB.prepare(`UPDATE phone_inbound SET state = 'dead' WHERE phone_key = ? AND purpose = ? AND state IN ${LIVE}`).bind(pk, purpose).run();
+    await env.WEB.prepare(`UPDATE phone_inbound SET state = 'dead' WHERE phone_key = ? AND purpose = ? AND state IN ${LIVE}`).bind(rowKey, purpose).run();
     // The code finds the row when the message arrives, so no two live rows share one.
     let code = null;
     let ck = null;
@@ -220,7 +234,7 @@ async function start(request, env, now) {
     if (!code) return refused(503, { error: 'TRY_AGAIN' }, 'no free code after 8 draws');
     const id = crypto.randomUUID();
     await env.WEB.prepare('INSERT INTO phone_inbound (id_key, phone_key, purpose, code_key, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)')
-      .bind(await idKey(secret, id), pk, purpose, ck, now, expiresAt)
+      .bind(await idKey(secret, id), rowKey, purpose, ck, now, expiresAt)
       .run();
     console.log(`[phone-inbound] started purpose=${purpose}`);
     return answer(200, { ok: true, id, code, waNumber, waText: inboundText(code, lang, purpose), expiresAt });
@@ -283,6 +297,25 @@ export function incomingTexts(body) {
 }
 
 /**
+ * F551 (R-1223): "a message reached us", one row for all of them, for any type of message and any sender. No person is
+ * in it. The alarm reads it (whatsappStatus.js); the queries above never see state 'heard'. Its own try: a fault here
+ * never stops the verifying. The daily clean-up takes it after 2 quiet days.
+ */
+async function noteHeard(env, body, now, log) {
+  try {
+    const messages = (Array.isArray(body?.entry) ? body.entry : [])
+      .flatMap((entry) => (Array.isArray(entry?.changes) ? entry.changes : []))
+      .some((change) => Array.isArray(change?.value?.messages) && change.value.messages.length > 0);
+    if (!messages) return;
+    await env.WEB.prepare("INSERT OR REPLACE INTO phone_inbound (id_key, phone_key, purpose, code_key, created_at, expires_at, state, verified_at) VALUES ('heard', 'heard', 'heard', 'heard', ?, ?, 'heard', ?)")
+      .bind(now, now, now)
+      .run();
+  } catch (e) {
+    log.warn('[phone-inbound] the "heard" row could not be written', e instanceof Error ? e.message : e);
+  }
+}
+
+/**
  * Called by whatsappHook.js for a SIGNED webhook POST only. Checks each incoming text message against the waiting
  * taps. Returns what happened per message (for the test): 'verified' | 'wrong_number' | 'no_code' | 'none'.
  * Never throws (Meta must always get its 200); never logs the number, the code or the text.
@@ -291,18 +324,21 @@ export async function inboundMessages(env, body, now = Date.now(), log = console
   const results = [];
   if (!inboundConfigured(env)) return results;
   const secret = env.PHONE_CODE_SECRET;
+  // Beside the verifying, not before it: a slow write never makes a person wait. It never throws.
+  const heard = noteHeard(env, body, now, log);
   for (const { from, text } of incomingTexts(body)) {
     try {
       const seen = {};
       const result = await oneMessage(env, secret, from, text, now, log, seen);
       results.push(result);
-      const reply = result === 'verified' && seen.purpose === 'member' ? REPLY.verified_app : REPLY[result];
+      const reply = result === 'verified' ? VERIFIED[seen.purpose] ?? VERIFIED.join : REPLY[result];
       if (reply) await replyText(env, from, reply, log, fetcher);
     } catch (e) {
       log.error(`[phone-inbound] message from=${tail(from)} could not be checked`, e instanceof Error ? e.message : e);
       results.push('none');
     }
   }
+  await heard;
   return results;
 }
 
@@ -312,10 +348,15 @@ export async function inboundMessages(env, body, now = Date.now(), log = console
  * refuses (for example its 131042 billing block), the page still turns green by itself. Never logs the number or text.
  */
 export const REPLY = {
-  verified: 'Your phone number is successfully verified for MettleUp. Go back to the MettleUp page to finish.',
-  // R-458: the same words for a check started in the member app (purpose 'member').
-  verified_app: 'Your phone number is successfully verified for MettleUp. Go back to the MettleUp app to finish.',
-  no_code: 'We could not find your MettleUp code in this message. Go back to the MettleUp page, tap "Open WhatsApp again" and send the message without changes.',
+  // Members in the app read this too, so it names no page and no app.
+  no_code: 'We could not find your MettleUp code in this message. Go back to MettleUp, tap "Open WhatsApp again" and send the message without changes.',
+};
+/** R-1185: the answer says what the code opened, and what to do if you did not ask for it. */
+export const VERIFIED = {
+  pin: 'Your number is verified. Go back to the MettleUp page to set your new PIN. If you did not ask for a new PIN, someone else may set it. Then open app.mettleup.fit now, tap "Forgot your PIN?" and set a new PIN yourself. If that does not work, or you are signed out again, write to us at contact@mettleup.fit.',
+  signup: 'Your number is verified. Go back to the MettleUp page to set up your gym. If you did not ask for this, write to us at contact@mettleup.fit.',
+  member: 'Your number is verified. Go back to the MettleUp app to finish. If you did not ask for this, someone else may sign in with your number. Then write to us at contact@mettleup.fit.',
+  join: 'Your number is verified. Go back to the MettleUp page to finish joining. If you did not ask for this, write to us at contact@mettleup.fit.',
 };
 
 export async function replyText(env, to, text, log = console, fetcher = fetch) {
@@ -346,7 +387,7 @@ export async function replyText(env, to, text, log = console, fetcher = fetch) {
 
 async function oneMessage(env, secret, from, text, now, log, seen = {}) {
   const sender = senderMobile(from);
-  const senderKey = sender ? await phoneKey(secret, sender) : null;
+  const senderKey = sender ? markRobot(sender, await phoneKey(secret, sender)) : null;
   const code = parseCode(text);
   if (code) {
     const row = await env.WEB.prepare(`SELECT id_key, phone_key, purpose, wrong_msgs FROM phone_inbound WHERE code_key = ? AND state IN ${LIVE} AND expires_at > ? ORDER BY created_at DESC LIMIT 1`)

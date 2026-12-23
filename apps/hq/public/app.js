@@ -60,6 +60,7 @@ import {
   titleWithCount,
   trialPicks,
   webPageWords,
+  whatsappLines,
   webTotalWords,
   when,
   cleanMobile,
@@ -188,12 +189,13 @@ function loading() {
 }
 
 // R-601: the read log's red warning, the logs key reminder, or the grey "off" line, on top of every page.
+// F551: above it, WhatsApp's red line (or its grey "switched off" line).
 // Filled from /api/needs (every minute, refreshNeeds).
 const banner = document.createElement('div');
 banner.className = 'banner';
 banner.hidden = true;
 function renderBanner(d) {
-  const lines = readLogLines(d && d.readLog);
+  const lines = [...whatsappLines(d && d.whatsapp), ...readLogLines(d && d.readLog)];
   banner.replaceChildren(...lines.map((l) => (l.tone === 'muted' ? h('p', { class: 'muted' }, l.words) : note(l.words, l.tone))));
   banner.hidden = lines.length === 0;
 }
@@ -603,7 +605,7 @@ function creditsCard(g, id, data) {
     data.assistMonth ? h('p', { class: 'muted' }, `AI cost this month: about ${rupeesExact(data.assistMonth.rupees)}.`) : null,
     recent.length
       ? h('ul', { class: 'plain' }, recent.map((r) => h('li', {}, `${when(new Date(r.at).toISOString())} · ${creditRowWords(r)}`)))
-      : h('p', { class: 'muted' }, 'No credits added or used yet. The owner gets 20 starter credits the first time they open the AI Assistant, and 100 free every month while on a paid yearly or lifetime plan.'),
+      : h('p', { class: 'muted' }, 'No credits added or used yet. The owner gets 20 starter credits the first time they open the AI Assistant, and free credits every month while on a paid yearly or lifetime plan: 50 on Starter, 100 on Pro.'),
     h('h3', {}, 'Add AI credits'),
     h('div', { class: 'stack' },
       field('Credits', howMany, 'Packs: 50 (₹149), 150 (₹399), 500 (₹999). A minus number takes free credits back.'),
@@ -934,7 +936,7 @@ function alertsControl() {
     out);
 }
 
-const NEEDS_ICONS = { help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', usage: 'system', readlog: 'system', 'readlog-key': 'system' };
+const NEEDS_ICONS = { help: 'feedback', leads: 'leads', gyms: 'gyms', feedback: 'feedback', payments: 'pay', checks: 'pay', usage: 'system', readlog: 'system', 'readlog-key': 'system', whatsapp: 'system', 'whatsapp-replies': 'system' };
 
 async function needsPage(withLoading = true) {
   if (withLoading) loading();

@@ -172,6 +172,9 @@ declare
     'owner_test_gym_status','owner_remove_test_member','owner_test_removed_ids',
     -- 0165 (F395): "Start as a new member" on the owner's TEST gym (checks the key itself via _owner_gym; owner only).
     'owner_start_test_member_fresh',
+    -- 0175 (F474): "is this account still here, reset by its test gym, or gone" for an app whose sign-in is lost. It
+    -- takes the account's random id and answers one word (and, for a reset, its time); never a name, number or e-mail.
+    'member_account_state',
     -- 0146 (R-914): remove the older of a "Possible duplicate" pair, or keep both (checks the key itself: _owner_only_gym).
     'owner_app_member_twin'];
   -- 0032: the member's own cloud copy and "Delete my account" (each acts on auth.uid() only).
@@ -229,6 +232,19 @@ begin
               and not has_function_privilege('anon', p.oid, 'execute')
               and not (p.proname = any(auth_only_ok)) order by 1 loop
     fails := fails || ' 4:signed-in users can call ' || x;
+  end loop;
+  checks := checks + 1;
+
+  -- 4b. 0175: the table of reset accounts has no grants; the lock and the reset are for the server only.
+  if has_table_privilege('anon', 'public.test_account_resets', 'select, insert, update, delete')
+     or has_table_privilege('authenticated', 'public.test_account_resets', 'select, insert, update, delete') then
+    fails := fails || ' 4b:apps can use test_account_resets'; end if;
+  foreach x in array array['anon', 'authenticated'] loop
+    if has_function_privilege(x, 'public._test_person(uuid, text, uuid[], text)', 'execute')
+       or has_function_privilege(x, 'public._test_account_reset(uuid)', 'execute') then
+      fails := fails || ' 4b:' || x || ' can call the test reset''s own functions'; end if;
+    if not has_function_privilege(x, 'public.member_account_state(uuid)', 'execute') then
+      fails := fails || ' 4b:' || x || ' cannot ask member_account_state'; end if;
   end loop;
   checks := checks + 1;
 

@@ -234,8 +234,9 @@ const PERSON_AT_START: Record<string, RegExp> = {
   phone_link: /^(.+?) typed their number at the check-in poster/,
   paid_online: /^(.+?) paid online/,
   member_joined: /^(.+?) joined your gym in the MettleUp app/,
-  // R-1097 1b (E1): "{first} says they are a member, but their number is not on your list. ..." and the old-record line.
-  desk_ask: /^(.+?) says they are a member/,
+  // R-1097 1b (E1), F479 (0175): "{name} asked your gym to add them as a member. ..."; alerts sent before it start
+  // "{first} says they are a member".
+  desk_ask: /^(.+?) (?:says they are a member|asked your gym to add them as a member)/,
 };
 
 /**
@@ -417,6 +418,9 @@ const ORDER_ENDINGS: readonly RegExp[] = [
   /\s+Open it to read the reply\.$/,
   // R-1097 1b (E1): the desk request's order.
   /\s+Open "Today" to see the request\.$/,
+  // F479 (0175): what the desk can do, in the new words; the line above stays for alerts already sent.
+  /\s+You can add them or close the request\.$/,
+  /\s+You can update the record or close the request\.$/,
 ];
 /** The friend line's order is inside its last sentence: "Ravi already asked about joining: call them from Enquiries today." */
 const FRIEND_ORDER = /: call them from Enquiries today\.$/;

@@ -1789,6 +1789,12 @@ export async function setClock(page, time) {
 }
 
 /**
+ * How many saves the desk made. The panel also saves this computer's own receipt series ("deskseries-…") by itself, some
+ * moments after a load: that is not a save of the desk, so a "nothing was saved" check never counts it (TF-360).
+ */
+export const deskSaves = (server) => server.pushes.filter((p) => p.some((r) => !(r.k === 'enquiry' && String(r.id).startsWith('deskseries-')))).length;
+
+/**
  * R-887 (T-06): scroll a thing into view, then check it is visible: the browser twin of the phone flows' sub-see.yaml.
  * Use it for anything below the fold, and always for parts that load only when they come near the screen (Training
  * progress, R-540). Retries the scroll until the check passes or `timeout` runs out (a card that renders late).

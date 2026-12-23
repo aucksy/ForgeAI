@@ -444,7 +444,17 @@ describe('where a card opens', () => {
     expect(alertPerson(card('phone_link', MEENA))).toBe('Meena');
     expect(alertPerson(card('paid_online', 'Neha paid online for Monthly. See it on Money.'))).toBe('Neha');
     expect(alertPerson(card('paid_online', 'Neha paid online. See it on Money.'))).toBe('Neha');
-    expect(alertPerson(card('member_joined', 'Vikram joined your gym in the MettleUp app. See them in Members using the app.'))).toBe('Vikram');
+    // F482 (0175): the three lines of "someone joined"; F479: both texts of the desk request, new and before 0175.
+    for (const end of ['See them in Members using the app.', 'Their phone number is on your member list.', 'Their phone number is not on your member list.']) {
+      expect(alertPerson(card('member_joined', `Vikram joined your gym in the MettleUp app. ${end}`)), end).toBe('Vikram');
+    }
+    expect(alertPerson(card('member_joined', 'A member joined your gym in the MettleUp app. Their phone number is on your member list.'))).toBeNull();
+    for (const line of [
+      'Simran asked your gym to add them as a member. Their phone number is not on your list. You can add them or close the request.',
+      'Simran asked your gym to add them as a member. Their phone number is on an old record. You can update the record or close the request.',
+      'Simran says they are a member, but their number is not on your list. Open "Today" to see the request.',
+      'Simran says they are a member. Their number is on an old record. Open "Today" to see the request.',
+    ]) expect(alertPerson(card('desk_ask', line)), line).toBe('Simran');
     // No name the server knew: nobody to search for.
     expect(alertPerson(card('phone_link', 'A member typed their number at the check-in poster. Confirm it on Today.'))).toBeNull();
     expect(alertPerson(card('page_question', 'A visitor asked for a call, from the chat on your web page. Open Enquiries to call them.'))).toBeNull();

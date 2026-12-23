@@ -743,7 +743,47 @@ export function needsLines(d) {
   const out = lines.filter(([, n]) => Number(n) > 0).map(([key, n, words, href]) => ({ key, n: Number(n), words: words(Number(n)), href }));
   const u = usageLine(d && d.usageAlert);
   const b = backupLine(d && d.backupAlert);
-  return [...out, ...(u ? [u] : []), ...(b ? [b] : []), ...readLogLines(d && d.readLog).filter((l) => l.n > 0)];
+  return [...out, ...(u ? [u] : []), ...(b ? [b] : []), ...[...whatsappLines(d && d.whatsapp), ...readLogLines(d && d.readLog)].filter((l) => l.n > 0)];
+}
+
+// F551 (R-1223): "Verify with WhatsApp" stopped (deploy/hq/whatsappAlarm.js, which also emails the owner).
+const WHATSAPP_WHY = {
+  silent: 'people tried to verify, but no message has reached MettleUp',
+  setup: 'a setting is missing on our server',
+  database: 'our small database does not answer',
+  number: 'Meta says that the MettleUp number is not connected',
+};
+
+/**
+ * WhatsApp's lines for the top of every HQ page and for Needs you, from /api/needs whatsapp { on, down, replies, since }.
+ * Each as readLogLines below. `since` is the time of the bigger fault, so with both the replies line says none. PURE.
+ */
+export function whatsappLines(w) {
+  if (!w || typeof w !== 'object') return [];
+  if (w.on === false) return [{ key: 'whatsapp-off', n: 0, tone: 'muted', words: 'WhatsApp verifying is switched off.', href: '#needs' }];
+  const since = when(w.since) ? ` since ${when(w.since)}` : '';
+  const out = [];
+  if (Object.hasOwn(WHATSAPP_WHY, w.down)) {
+    out.push({
+      key: 'whatsapp',
+      n: 1,
+      tone: 'bad',
+      words: `WhatsApp is not working${since}: ${WHATSAPP_WHY[w.down]}. New members cannot join, and owners cannot reset their PIN. `
+        + `Tell Claude: whatsapp alarm, ${w.down}.`,
+      href: '#needs',
+    });
+  }
+  if (w.replies === 'token') {
+    out.push({
+      key: 'whatsapp-replies',
+      n: 1,
+      tone: 'bad',
+      words: `WhatsApp replies are not working${out.length ? '' : since}: the key for WhatsApp ended or was removed. `
+        + 'Members can still verify, but MettleUp cannot answer them in WhatsApp. Tell Claude: whatsapp alarm, token.',
+      href: '#needs',
+    });
+  }
+  return out;
 }
 
 // R-601: the direct-read record (deploy/hq/readLogAlert.js). Supabase keeps its logs about a day, so a failure
@@ -854,7 +894,7 @@ export function backupLine(a) {
 export function needsTotal(d) {
   if (!d) return 0;
   return [d.helpNeedsReply, d.leadsNew, d.gymsNew, d.paymentsWaiting, d.paymentsToCheck, usageLine(d.usageAlert) ? 1 : 0, backupLine(d.backupAlert) ? 1 : 0,
-    readLogLines(d.readLog).filter((l) => l.n > 0).length].reduce((a, n) => a + (Number(n) || 0), 0);
+    [...whatsappLines(d.whatsapp), ...readLogLines(d.readLog)].filter((l) => l.n > 0).length].reduce((a, n) => a + (Number(n) || 0), 0);
 }
 
 /** "(3) MettleUp HQ" - the number first in the browser tab, nothing when 0. PURE. */
@@ -867,7 +907,7 @@ export function titleWithCount(base, n) {
 /** Which counts went UP since the last look (for the sound and the pop-up). First look: none. PURE. */
 export function needsRose(before, now) {
   if (!before || !now) return [];
-  const was = (key) => (['usage', 'backup', 'readlog', 'readlog-key'].includes(key) ? (needsLines(before).some((l) => l.key === key) ? 1 : 0)
+  const was = (key) => (['usage', 'backup', 'readlog', 'readlog-key', 'whatsapp', 'whatsapp-replies'].includes(key) ? (needsLines(before).some((l) => l.key === key) ? 1 : 0)
     : Number(before[{ help: 'helpNeedsReply', leads: 'leadsNew', gyms: 'gymsNew', feedback: 'feedbackNew', payments: 'paymentsWaiting', checks: 'paymentsToCheck' }[key]]) || 0);
   return needsLines(now).filter((l) => l.n > was(l.key));
 }

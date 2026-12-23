@@ -7,7 +7,7 @@ import { createHmac } from 'node:crypto';
 import { test } from 'node:test';
 
 import { MAX_WRONG, PURPOSES, handlePhoneCode, hmacHex } from './phoneCode.js';
-import { INBOUND_PURPOSES, NEXT_STEP, REPLY, deleteOldInbound, inboundMessages, inboundNumber, inboundText, openPhone, parseCode, sealPhone, stateOf } from './phoneInbound.js';
+import { INBOUND_PURPOSES, MESSAGE, REPLY, VERIFIED, deleteOldInbound, inboundMessages, inboundNumber, inboundText, openPhone, parseCode, sealPhone, stateOf } from './phoneInbound.js';
 import { sqliteD1 } from './sqliteD1.mjs';
 import { handleWhatsAppHook } from './whatsappHook.js';
 
@@ -78,14 +78,32 @@ test('the code parser: "MettleUp code 123456", any case, spaces, ":" or "-", not
 });
 
 test('R-448: the message carries the next step, and the code is still found in it (English, Hinglish, old short)', quiet(async () => {
-  assert.equal(inboundText('482913'), 'MettleUp code 482913. After you send this, go back to the MettleUp page.');
-  assert.equal(inboundText('482913', 'hinglish'), 'MettleUp code 482913. Yeh bhejne ke baad MettleUp page par wapas jao.');
+  assert.equal(inboundText('482913'), 'MettleUp code 482913 for a new PIN for your gym panel. Send this only if you asked for it. Then go back to the MettleUp page.');
+  assert.equal(inboundText('482913', 'hinglish'), 'MettleUp code 482913 aapke gym panel ke naye PIN ke liye. Yeh tabhi bhejo jab aapne khud maanga ho. Phir MettleUp page par wapas jao.');
   assert.equal(inboundText('482913', 'xx'), inboundText('482913'));
   for (const text of [inboundText('482913'), inboundText('482913', 'hinglish'), 'MettleUp code 482913']) assert.equal(parseCode(text), '482913', text);
-  assert.ok(!/\d/.test(NEXT_STEP.en + NEXT_STEP.hinglish), 'no digit in the next step (it could be read as the code)');
+  // R-1185: each message names what its code does, asks for care, says where to go, and is still read right.
+  const does = { pin: /new PIN/, signup: /set up a new gym/, member: /verify your number in the MettleUp app/, join: /join a gym/ };
+  assert.deepEqual(Object.keys(MESSAGE), INBOUND_PURPOSES);
+  for (const purpose of INBOUND_PURPOSES) {
+    const { en, hinglish } = MESSAGE[purpose];
+    assert.ok(!/\d/.test(en + hinglish), 'no digit after the code (it could be read as the code)');
+    assert.match(en, does[purpose]);
+    assert.match(en, /Send this only if you asked for it\. Then go back to the MettleUp (page|app)\.$/);
+    assert.match(hinglish, /Yeh tabhi bhejo jab aapne khud maanga ho\./);
+    assert.equal(/\bapp\./.test(en), purpose === 'member', 'only the message from the app says "app"');
+    for (const lang of ['en', 'hinglish']) assert.equal(parseCode(inboundText('482913', lang, purpose)), '482913');
+    assert.match(VERIFIED[purpose], /^Your number is verified\. .*If you did not ask for /);
+  }
+  assert.match(VERIFIED.pin, /open app\.mettleup\.fit now, tap "Forgot your PIN\?" and set a new PIN yourself\. If that does not work, or you are signed out again, write to us at contact@mettleup\.fit\.$/);
+  // Each other answer names a person who really reads it: us, not a gym that he may not know.
+  for (const purpose of ['signup', 'member', 'join']) assert.match(VERIFIED[purpose], /write to us at contact@mettleup\.fit\.$/);
+  // Members in the app read this one too.
+  assert.ok(!/\b(page|app)\b/i.test(REPLY.no_code));
+  assert.match(REPLY.no_code, /Go back to MettleUp, tap "Open WhatsApp again"/);
   const s = setup();
   const hi = await call(s, '/api/phone-code/inbound/start', { phone: '90000 00002', purpose: 'pin', website: '', lang: 'hinglish' });
-  assert.equal(hi.body.waText, `MettleUp code ${hi.body.code}. ${NEXT_STEP.hinglish}`);
+  assert.equal(hi.body.waText, `MettleUp code ${hi.body.code} ${MESSAGE.pin.hinglish}`);
   // The whole long message, sent as it was typed in, verifies; so does an old short one.
   const r = await startFor(s, '90000 00001', 'pin');
   await metaSays(s, '919000000001', r.body.waText, { now: T0 + 5000 });
@@ -124,7 +142,7 @@ test('start: an id, a 6-digit code, the wa.me number and text, 10 minutes; nothi
   assert.match(r.body.code, /^\d{6}$/);
   assert.equal(r.body.waNumber, '919000099999');
   // R-448: the message says what to do after Send (the code comes first; only it is read).
-  assert.equal(r.body.waText, `MettleUp code ${r.body.code}. After you send this, go back to the MettleUp page.`);
+  assert.equal(r.body.waText, `MettleUp code ${r.body.code} ${MESSAGE.pin.en}`);
   assert.equal(r.body.expiresAt, T0 + 10 * 60_000);
   const dump = JSON.stringify(s.WEB.sqlite.prepare('SELECT * FROM phone_inbound').all()) + JSON.stringify(s.WEB.sqlite.prepare('SELECT * FROM phone_code_asks').all());
   assert.ok(!dump.includes(OWNER) && !dump.includes(r.body.code) && !dump.includes(r.body.id), 'no number, code or id in D1');
@@ -369,8 +387,8 @@ test('reply (owner 8 Nov 2026): a checked message gets "Done" back on WhatsApp; 
   assert.equal((await inboundMessages(s.env, hookBody('919000000001', text), T0 + 2000, silent, fake))[0], 'verified');
   assert.equal(sent.length, 2);
   assert.equal(sent[1].url, 'https://graph.facebook.com/v27.0/111/messages');
-  assert.deepEqual(sent[1].body, { messaging_product: 'whatsapp', recipient_type: 'individual', to: '919000000001', type: 'text', text: { preview_url: false, body: REPLY.verified } });
-  assert.match(REPLY.verified, /Go back to the MettleUp page/);
+  assert.deepEqual(sent[1].body, { messaging_product: 'whatsapp', recipient_type: 'individual', to: '919000000001', type: 'text', text: { preview_url: false, body: VERIFIED.pin } });
+  assert.match(VERIFIED.pin, /Go back to the MettleUp page to set your new PIN/);
 }));
 
 test('reply: Meta refusing it (131042) or no send key changes nothing; the page still turns green', quiet(async () => {
@@ -395,13 +413,10 @@ test('R-458: purpose "member" (the member app\'s "Find my gym by my number"): ap
   };
   const r = await startFor(s, OWNER, 'member');
   assert.equal(r.status, 200);
-  assert.equal(r.body.waText, `MettleUp code ${r.body.code}. After you send this, go back to the MettleUp app.`);
-  assert.equal(inboundText('123456', 'hinglish', 'member'), 'MettleUp code 123456. Yeh bhejne ke baad MettleUp app par wapas jao.');
-  // The admin page's words are unchanged.
-  assert.equal(inboundText('123456'), 'MettleUp code 123456. After you send this, go back to the MettleUp page.');
+  assert.equal(r.body.waText, `MettleUp code ${r.body.code} ${MESSAGE.member.en}`);
   assert.equal((await inboundMessages(s.env, hookBody('919000000001', `MettleUp code ${r.body.code}`), T0 + 1000, silent, fake))[0], 'verified');
-  assert.equal(sent[0].text.body, REPLY.verified_app);
-  assert.match(REPLY.verified_app, /Go back to the MettleUp app to finish\./);
+  assert.equal(sent[0].text.body, VERIFIED.member);
+  assert.match(VERIFIED.member, /Go back to the MettleUp app to finish\./);
   const got = await statusOf(s, r.body.id, { now: T0 + 2000 });
   assert.deepEqual(got.body.proof.split('.').slice(0, 3), ['v1', 'member', OWNER]);
   // Codes WE send (paid, phoneCode.js) never take 'member': only 'pin' and 'signup'.
@@ -417,10 +432,39 @@ test('R-513: purpose "join" (the public "Become a member" page): page words, a j
   };
   const r = await startFor(s, OWNER, 'join');
   assert.equal(r.status, 200);
-  assert.equal(r.body.waText, `MettleUp code ${r.body.code}. After you send this, go back to the MettleUp page.`);
+  assert.equal(r.body.waText, `MettleUp code ${r.body.code} ${MESSAGE.join.en}`);
   assert.equal((await inboundMessages(s.env, hookBody('919000000001', `MettleUp code ${r.body.code}`), T0 + 1000, silent, fake))[0], 'verified');
-  assert.equal(sent[0].text.body, REPLY.verified);
+  assert.equal(sent[0].text.body, VERIFIED.join);
   const got = await statusOf(s, r.body.id, { now: T0 + 2000 });
   // The proof the gym server's self_join_send (supabase 0077) checks: purpose "join", the typed number.
   assert.deepEqual(got.body.proof.split('.').slice(0, 3), ['v1', 'join', OWNER]);
+}));
+
+// F551 (R-1223): one row for all says "a message reached us"; the alarm reads it (whatsappStatus.js).
+const heardRows = (s) => s.WEB.sqlite.prepare("SELECT * FROM phone_inbound WHERE state = 'heard'").all();
+
+test('F551: every signed message writes the ONE "heard" row, with nothing about a person', quiet(async () => {
+  const s = setup();
+  await metaSays(s, '919000000001', 'hello');
+  await metaSays(s, '919000000002', 'good morning', { now: T0 + 5000 });
+  const rows = heardRows(s);
+  assert.equal(rows.length, 1);
+  assert.deepEqual({ ...rows[0] }, { id_key: 'heard', phone_key: 'heard', purpose: 'heard', code_key: 'heard', created_at: T0 + 5000, expires_at: T0 + 5000, state: 'heard', wrong_msgs: 0, no_code: 0, sender_box: null, verified_at: T0 + 5000, proof_at: null });
+  const unsigned = setup();
+  await metaSays(unsigned, '919000000001', 'hello', { sign: false }).catch(() => {});
+  assert.equal(heardRows(unsigned).length, 0, 'anybody can post an unsigned one');
+}));
+
+test('F551: verifying goes on when the "heard" row cannot be written, and the fault is logged', quiet(async () => {
+  const s = setup();
+  const r = await startFor(s, OWNER);
+  const prepare = s.WEB.prepare;
+  s.WEB.prepare = (sql) => {
+    if (sql.includes("'heard'")) throw new Error('D1 write refused');
+    return prepare(sql);
+  };
+  const out = await metaSays(s, '919000000001', `MettleUp code ${r.body.code}`, { now: T0 + 1000 });
+  assert.ok(out.some((l) => l.includes('"heard"') && l.includes('D1 write refused')));
+  assert.ok((await statusOf(s, r.body.id, { now: T0 + 2000 })).body.proof, 'verified as before');
+  assert.equal(heardRows(s).length, 0);
 }));
