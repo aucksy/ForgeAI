@@ -70,7 +70,7 @@
       <div class="gap"></div>
       <a class="btn ghost" id="download" href="/app" data-t="download"></a>
       <!-- F480: a scanner's own view in which Google Play did not open. -->
-      <p class="note late hide" id="by-hand" data-t="byHand"></p>
+      <p class="note late hide" id="by-hand"></p>
     </div>
 
     <!-- An iPhone or a computer: the front desk, once. -->
@@ -109,11 +109,11 @@
       title: 'Check in at {gym}',
       open: 'Check in with the MettleUp app',
       getTitle: 'Get the MettleUp app first',
-      step1: 'Tap "Get it on Google Play" below.',
-      step2: 'In Google Play, tap "Install".',
-      step3: 'Join your gym in the app, then scan the poster again.',
+      step1: 'Tap the button below to open Google Play.',
+      step2: 'Tap "Install" to get the MettleUp app.',
+      step3: 'Open the app and join your gym. Then scan the check-in poster again with your phone\'s camera.',
       download: 'Get it on Google Play',
-      byHand: 'Google Play did not open? Open the Play Store app on your phone, search for "MettleUp" and install it.',
+      byHand: 'Google Play did not open? Open the Google Play app on your phone, search for "MettleUp", and install it. Then open the app and type your gym code {code} to join your gym.',
       noappTitle: 'Check in without the app',
       noappLine: 'The front desk can check you in.',
       deskTitle: 'Check in at the front desk',
@@ -131,11 +131,11 @@
       title: '{gym} mein check in karein',
       open: 'MettleUp app se check in karein',
       getTitle: 'Pehle MettleUp app download karein',
-      step1: 'Neeche "Get it on Google Play" par tap karein.',
-      step2: 'Google Play mein "Install" par tap karein.',
-      step3: 'App mein apna gym join karein, aur phir gym ka poster dobara scan karein.',
+      step1: 'Google Play kholne ke liye neeche button par tap karein.',
+      step2: 'MettleUp app lene ke liye "Install" par tap karein.',
+      step3: 'App kholein aur apna gym join karein. Phir apne phone ke camera se check-in poster dobara scan karein.',
       download: 'Google Play se app download karein',
-      byHand: 'Google Play nahi khula? Apne phone mein Play Store app kholein, "MettleUp" search karein aur install karein.',
+      byHand: 'Google Play nahi khula? Apne phone mein Google Play app kholein, "MettleUp" search karein aur use install karein. Phir app kholein aur apna gym join karne ke liye gym code {code} type karein.',
       noappTitle: 'Bina app ke check in karein',
       noappLine: 'Gym ka front desk aapka check in kar dega.',
       deskTitle: 'Front desk par check in karein',
@@ -253,7 +253,7 @@
     // side is across there. (On Android the shape can be wrong: Chrome 113 gives the wide page first and its height later.)
     var turned = kind === 'ios' && wide > window.innerHeight;
     var across = kind === 'ios' ? (turned ? Math.max : Math.min)(screen.width, screen.height) : screen.width;
-    var by = kind === 'computer' ? 1 : wide / across;
+    var by = kind === 'computer' || !(across > 0) ? 1 : wide / across; // a browser can hide the size (0)
     main.style.zoom = by > 1.4 ? by : '';
     main.style.minHeight = by > 1.4 ? Math.floor(window.innerHeight / by) + 'px' : '';
   }
@@ -265,6 +265,8 @@
     window.addEventListener('resize', fit);
     window.addEventListener('load', fit);
     window.addEventListener('pageshow', fit);
+    // A turned phone can give its new width a moment after the page's: look once more.
+    window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
     if (window.ResizeObserver) new window.ResizeObserver(fit).observe(document.documentElement);
   }
   /* /PHONE */
@@ -308,6 +310,8 @@
     $('lang').lang = lang === 'hinglish' ? 'en' : 'hi-Latn';
     $('lang').setAttribute('aria-label', t('langAria'));
     Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function (n) { n.textContent = t(n.getAttribute('data-t')); });
+    // The gym code only here: Google Play did not open, so the app cannot get the gym from it (F480).
+    $('by-hand').textContent = t('byHand', { code: gym ? gym.joinCode : '' });
     // "Android phones for now" only while the iPhone app is not in the App Store.
     $('desk-line').textContent = t(STORE ? 'deskLine' : 'deskLineSoon');
     // textContent only: a gym's name is never read as HTML.
