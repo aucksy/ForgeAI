@@ -84,6 +84,8 @@ def classify(path, cfg):
     """PURE. ('whole', why) | ('area', name) | ('flow', None) | ('ios', None) | ('skip', why) for one changed file."""
     if path.startswith(NOTES_AND_PLANS):
         return "skip", "not shipped (notes or plans)"
+    if path.startswith("supabase/tests/") or (path.startswith("deploy/") and re.search(r"\.test\.m?js$", path)):
+        return "skip", "not shipped (a test of the server code)"
     if _match(path, cfg["whole_run"]):
         return "whole", f"{path} is shared or native code (the whole-run list)"
     if path.startswith(QA_DIR) and path.endswith(".yaml"):

@@ -1110,6 +1110,20 @@ class ReleaseScope(unittest.TestCase):
         rep = {"flows": {"phase7-bigtext.yaml": ["x"]}, "parts": ["p7"], "broad": [], "unmapped": [], "ios": []}
         self.assertNotIn("p7", self.decide(["apps/mobile/src/app/stats.tsx"], rep)["parts"])
 
+    def test_server_code_asks_for_sign_in_money_and_journeys_never_a_whole_round(self):
+        # 23 Dec 2026: each panel change asked for 2 whole Android rounds and a whole iPhone run, though the phone build
+        # holds none of that code. The night's whole rounds still run everything against the live server.
+        cfg = rs.load_areas()
+        self.assertEqual(rs.classify("deploy/panel/phoneInbound.js", cfg), ("area", "server"))
+        self.assertTrue(cfg["areas"]["server"]["protected"] and cfg["areas"]["server"]["journeys"])
+        for a in ("login", "money"):
+            self.assertLessEqual(set(cfg["areas"][a]["flows"]), set(cfg["areas"]["server"]["flows"]))
+        self.assertEqual(rs.flow_area("apps/mobile/qa/plus-monthly.yaml", cfg), "money")
+        self.assertEqual(rs.classify("deploy/panel/helpArticles.js", cfg), ("area", "admin_panel"))
+        for p in ("deploy/panel/hosts.test.mjs", "supabase/tests/security.sql", "deploy/hq/worker.js"):
+            self.assertEqual(rs.classify(p, cfg)[0], "skip", p)
+        self.assertEqual(rs.classify("supabase/migrations/0172_x.sql", cfg)[0], "whole")
+
     def test_admin_panel_change_needs_the_journeys_not_phone_parts(self):
         d = self.decide(["apps/dashboard/src/crm/Sell.tsx"])
         self.assertEqual((d["whole"], d["parts"]), ([], []))

@@ -15,7 +15,6 @@
     "apps/mobile/plugins/*",
     "plugins/*",
     "packages/*",
-    "deploy/*",
     "supabase/*",
     "apps/mobile/index.js",
     "apps/mobile/google-services.json",
@@ -352,10 +351,11 @@
       "journeys": true,
       "paths": [
         "apps/dashboard/src/*",
-        "apps/dashboard/public/*"
+        "apps/dashboard/public/*", "deploy/panel/helpArticles.js"
       ],
       "flows": []
-    }
+    },
+    "server": {"protected": true, "journeys": true, "paths": ["deploy/panel/*"], "flows": ["*sign-in*", "*signin*", "*verify*", "*r448*", "*r866*", "*google*", "*r203*", "*join*", "*r630*", "*r658*", "invite-*", "checkin-*", "*r1023*", "*r239*", "*welcome*", "step-onboard-*", "*pay*", "*plus*", "store-*", "ios-store-*", "*shop*", "*sell*", "*membership*", "*credits*", "*r1011*", "*f79*", "*help-repl*"]}
   },
   "protected_flows_always": [
     "uat-rel-r448*",

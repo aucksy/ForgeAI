@@ -79,4 +79,5 @@ is 1,362 phone minutes on each of the two Android phones.
   From this change on, the night has it.
 - Not a proof of the speed: the replay reads old runs. The first real release check is the proof.
 - Found by it, repaired: a card that swept many files got 79 parts (now 7); parts that no round runs were asked for.
-- Found by it, still open: a change of the gym panel alone asks for a whole iPhone run (0.86.0: `deploy/panel/hosts.test.mjs`).
+- Found by it, repaired: a change of the gym panel's server code asked for whole rounds on all phones, though the phone
+  build holds none of it. It now asks for the sign-in, money and journey tests; its unit tests and help texts ask less.
