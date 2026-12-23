@@ -180,6 +180,10 @@ export async function adoptSignIn(account: StoredAccount, otherPersonWords: stri
   void import('@/plan/planSync')
     .then((m) => m.followPlanDayAfterSignIn())
     .catch((e: unknown) => console.warn('[account] could not send the free month start', e));
+  // R-1132 (F462): another person's Plus on this phone goes now, not at the next hourly check.
+  void import('@/plan/planSync')
+    .then((m) => m.followOwnedAfterAccountChange())
+    .catch((e: unknown) => console.warn('[account] could not check Plus after the sign-in', e));
   return account;
 }
 

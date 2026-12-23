@@ -19,7 +19,13 @@
   "file_boundary": [
     "apps/mobile/src/tracker/store/activeWorkoutStore.ts",
     "apps/mobile/src/backup/backupCoverage.ts",
-    "apps/mobile/test/tracker/draftUnread.test.ts"
+    "apps/mobile/test/tracker/draftUnread.test.ts",
+    "apps/mobile/src/plan/plusServer.ts",
+    "apps/mobile/src/plan/playBilling.ts",
+    "apps/mobile/src/plan/planSync.ts",
+    "apps/mobile/src/cloud/account.ts",
+    "apps/mobile/src/store/accountStore.ts",
+    "apps/mobile/test/plan/f462PlusStays.test.ts"
   ],
   "screens": [
     "MettleUp Plus",

@@ -16,18 +16,30 @@ import { withTimeout } from './playBilling';
 
 const SERVER_LIMIT_MS = 8_000;
 
-/** Whether this phone has an account or a gym: only then may it talk to our server. */
-async function mayAsk(): Promise<boolean> {
+/**
+ * Whether this phone has an account or a gym: only then may it talk to our server. R-1132 (F462): undefined = it could
+ * not be told (the phone's data did not open or could not be read in time); that is never "no account". The check can
+ * start before the phone's data is open, so it waits for it first (initDb joins the open that runs already).
+ */
+async function mayAsk(): Promise<boolean | undefined> {
   if (!isCloudConfigured()) return false;
-  try {
-    const { getStoredAccount } = await import('@/cloud/accountMeta');
-    if ((await getStoredAccount()) != null) return true;
-    const { isCloudActive } = await import('@/cloud/session');
-    return await isCloudActive();
-  } catch (e) {
-    console.warn('[plan] could not tell whether this phone has an account', e);
-    return false;
-  }
+  let why: unknown = 'no answer in time';
+  const read = async (): Promise<boolean | undefined> => {
+    try {
+      const { initDb } = await import('@/db');
+      await initDb();
+      const { getStoredAccount } = await import('@/cloud/accountMeta');
+      if ((await getStoredAccount()) != null) return true;
+      const { isCloudActive } = await import('@/cloud/session');
+      return await isCloudActive();
+    } catch (e) {
+      why = e;
+      return undefined;
+    }
+  };
+  const may = await withTimeout<boolean | undefined>(read(), SERVER_LIMIT_MS, undefined);
+  if (may === undefined) console.warn('[plan] could not tell whether this phone has an account', why);
+  return may;
 }
 
 /**
@@ -38,7 +50,9 @@ async function mayAsk(): Promise<boolean> {
  */
 export async function currentUserId(): Promise<string | null | undefined> {
   try {
-    if (!(await mayAsk())) return null;
+    const may = await mayAsk();
+    if (may === undefined) return undefined;
+    if (!may) return null;
     const read = async (): Promise<string | null | undefined> => {
       const { getSupabase } = await import('@/cloud/client');
       const { data, error } = await getSupabase().auth.getSession();
@@ -76,7 +90,7 @@ export function askRow(t: PlusToken): Record<string, string> {
 /** plus-check's raw answer (playBilling.serverOwned reads it), or null when it was not asked or did not answer. */
 export async function askPlusCheck(tokens: readonly PlusToken[]): Promise<unknown> {
   try {
-    if (!(await mayAsk())) return null;
+    if ((await mayAsk()) !== true) return null;
     const { getSupabase } = await import('@/cloud/client');
     const call = getSupabase()
       .functions.invoke('plus-check', { body: { tokens: tokens.map(askRow) } })
@@ -99,7 +113,7 @@ export async function askPlusCheck(tokens: readonly PlusToken[]): Promise<unknow
 /** member_plan_day's answer {ok, today, trialStartedOn}, or null. Sends only the free month's first day. */
 export async function askPlanDay(trialStart: string | null): Promise<{ today: string | null; trialStartedOn: string | null } | null> {
   try {
-    if (!(await mayAsk())) return null;
+    if ((await mayAsk()) !== true) return null;
     const { getSupabase } = await import('@/cloud/client');
     const ac = new AbortController();
     const t = setTimeout(() => ac.abort(), SERVER_LIMIT_MS);

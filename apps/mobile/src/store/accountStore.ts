@@ -87,6 +87,13 @@ export interface PhoneSignIn {
   mobile10: string;
 }
 
+/** R-1132 (F462): nobody is signed in now: the account's Plus record goes at once. Never waits, never throws. */
+function plusAfterSignOut(): void {
+  void import('@/plan/planSync')
+    .then((m) => m.followOwnedAfterAccountChange())
+    .catch((e: unknown) => console.warn('[account] could not check Plus after the sign-out', e));
+}
+
 const GOALS: readonly Goal[] = ['muscle', 'fat_loss', 'strength', 'general'];
 const LEVELS: readonly OnboardingInput['experience'][] = ['beginner', 'intermediate', 'advanced'];
 
@@ -346,6 +353,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
       stopWatchingCloudCopy();
       const { signOutAccount } = await import('@/cloud/account');
       await signOutAccount();
+      plusAfterSignOut();
       set({ account: null, status: null, note: null });
     } catch (e) {
       console.warn('[account] sign-out failed', e);
@@ -363,6 +371,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
       const { deleteAccount } = await import('@/cloud/account');
       const what = await deleteAccount();
       stopWatchingCloudCopy();
+      plusAfterSignOut();
       const words = what === 'kept' ? ACCOUNT_WORDS.deletedKeptSignIn : ACCOUNT_WORDS.deleted;
       set({ account: null, status: null, note: words });
       return words;

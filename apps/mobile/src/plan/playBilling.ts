@@ -242,6 +242,15 @@ export function boughtBelongsTo(b: { by: string | null }, userId: string | null)
   return b.by == null || b.by === userId;
 }
 
+/**
+ * R-1132 (F462): a record the server confirmed for an account stays when the sign-in could not be told (`userId`
+ * undefined): the store or the server finding nothing then says nothing about that account. A record of this phone's
+ * own store (`by` null) and a phone that is really signed out (`userId` null) are not kept by this. PURE.
+ */
+export function keepsUnknown(had: { by: string | null } | null, userId: string | null | undefined): boolean {
+  return had != null && had.by != null && userId === undefined;
+}
+
 /** A promise that gives `fallback` when it has not answered in `ms` (A5: no check ever hangs the page). */
 export function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
   return new Promise<T>((resolve) => {
@@ -373,6 +382,8 @@ async function runCheck(): Promise<OwnedCheck> {
     return 'owned';
   }
   if (server === 'none') {
+    // R-1132 (F462): "owns nothing" was asked without knowing whose account it is.
+    if (keepsUnknown(useMemberPlan.getState().bought, userId)) return 'unknown';
     noteBought(null);
     return play?.pending ? 'pending' : 'none';
   }
@@ -393,6 +404,8 @@ async function runCheck(): Promise<OwnedCheck> {
     // Nothing on this Google account, but a record the server checked for THIS account (bought on another phone,
     // A13) is kept until its own bound runs out: a server that is away never locks a paying member.
     if (had && had.by != null && had.by === userId) return 'owned';
+    // R-1132 (F462): the same when the sign-in could not be told (it expired and the phone is offline).
+    if (keepsUnknown(had, userId)) return 'unknown';
     noteBought(null);
     return play.pending ? 'pending' : 'none';
   }
