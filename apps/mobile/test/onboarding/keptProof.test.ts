@@ -109,6 +109,7 @@ import {
   forgetGymFirst,
   holdSwitch,
   joinAsksWhatsApp,
+  joinBackFound,
   joinedPageClosed,
   joinFormClosed,
   keptProof,
@@ -136,7 +137,7 @@ const JOIN = { code: 'IRONPA', gymName: 'Iron Paradise', first: 'Asha', last: 'R
 
 const later = (ms: number): void => void vi.setSystemTime(Date.now() + ms);
 const signedInAs = (userId: string | null): void => useAccount.setState({ account: userId ? ({ userId } as never) : null });
-const oldGym = (): void => useGymShop.setState({ link: { gymId: 'gym-old', gymName: 'Old Gym', memberId: 'm-old', memberKey: 'k-old', joinCode: 'AAAAAA', name: 'Asha Rao' } as never });
+const oldGym = (): void => void useGymShop.setState({ link: { gymId: 'gym-old', gymName: 'Old Gym', memberId: 'm-old', memberKey: 'k-old', joinCode: 'AAAAAA', name: 'Asha Rao' } as never });
 async function join(number: string, more: Partial<typeof JOIN> = {}, host: VerifyHost = 'app'): Promise<void> {
   setVerifyNumber(number);
   await startJoinVerify({ ...JOIN, ...more }, host);
@@ -739,6 +740,13 @@ describe('B2 (S09): welcome back with no gym code', () => {
     await join(ME);
     expect(srv.checks).toEqual([ME]);
     expect(srv.claims).toEqual(['wa-chk-1']);
+  });
+  it('one gym found under another first name: "Join" takes the two names of the join page as they stand', async () => {
+    const backFind = { ...BACK, route: { kind: 'verified' as const, gym: GYM } };
+    useGymFirst.setState({ number: ME, triedNumber: ME, backFind, qa: true });
+    expect(await joinBackFound({ first: 'Asha Rani', last: 'D Souza' }, JOIN.choice)).toBeNull();
+    expect(srv.joins).toEqual([{ code: 'IRONPA', name: 'Asha Rani D Souza' }]);
+    useGymFirst.setState({ qa: false });
   });
   it('the number signs in another account: nothing is kept', async () => {
     srv.taken = 'taken';

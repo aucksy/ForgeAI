@@ -1446,7 +1446,7 @@ async function joinBackGym(gym: FoundGym, b: BackFind, proof: string | null): Pr
 }
 
 /** "Join <gym>" on the verified join screen she reached from back mode (one gym found, another name): she confirms. */
-export async function joinBackFound(name: string, choice: SharingChoice): Promise<string | null> {
+export async function joinBackFound(name: { first: string; last: string }, choice: SharingChoice): Promise<string | null> {
   const b = useGymFirst.getState().backFind;
   const r = b?.route;
   if (!b || !r || r.kind !== 'verified') return GYM_FIRST_WORDS.verifyError;
@@ -1456,9 +1456,8 @@ export async function joinBackFound(name: string, choice: SharingChoice): Promis
     useGymFirst.setState({ ...START, backFind: { ...b, route: null } });
     return GYM_FIRST_WORDS.verifyError;
   }
-  const parts = name.trim().split(/\s+/);
-  const first = parts[0] ?? b.first;
-  const last = parts.slice(1).join(' ') || b.last;
+  const first = name.first.trim() || b.first;
+  const last = name.last.trim() || b.last;
   backProof = null;
   return joinBackGym(r.gym, { ...b, first, last, choice }, proof);
 }
