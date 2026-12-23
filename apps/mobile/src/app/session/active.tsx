@@ -33,7 +33,7 @@ import { buttonLabel, headerScrolls } from '@/tracker/lib/narrowWindow';
 import { EntryBar, useEntryBar } from '@/tracker/components/EntryBar';
 import { DragList, type DragWrap } from '@/tracker/components/DragList';
 import { autoScrollStep, edgeSpeed } from '@/tracker/lib/dragOrder';
-import { scrollAboveKeyboard } from '@/lib/keyboardRoom';
+import { scrollIntoSight } from '@/tracker/lib/scrollIntoSight';
 import { ExerciseLogCard } from '@/tracker/components/ExerciseLogCard';
 import { RecordToast } from '@/tracker/components/RecordToast';
 import { RestTimerBar } from '@/tracker/components/RestTimerBar';
@@ -301,10 +301,15 @@ export default function ActiveWorkoutScreen() {
     const sub = Keyboard.addListener('keyboardDidShow', (e) => {
       const box = TextInput.State?.currentlyFocusedInput?.();
       if (!box) return;
-      box.measureInWindow((_x, y, _w, h) => {
-        const by = scrollAboveKeyboard(y + h, e.endCoordinates.screenY);
-        if (by > 0) scrollRef.current?.scrollTo({ y: scrollY.current + by, animated: true });
-      });
+      // 0.86.0 (22 Dec 2026): the list ends above the keyboard (the bottom bar is between them), so its own end counts.
+      const reveal = (listBottom: number): void =>
+        box.measureInWindow((_x, y, _w, h) => {
+          const by = scrollIntoSight(y + h, e.endCoordinates.screenY, listBottom);
+          if (by > 0) scrollRef.current?.scrollTo({ y: scrollY.current + by, animated: true });
+        });
+      const list = scrollRef.current?.getNativeScrollRef?.();
+      if (!list) return reveal(Number.NaN);
+      list.measureInWindow((_x: number, top: number, _w: number, h: number) => reveal(h > 0 ? top + h : Number.NaN));
     });
     return () => sub.remove();
   }, []);
