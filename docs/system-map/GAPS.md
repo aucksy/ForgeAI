@@ -9,7 +9,7 @@ The map (`features.json`, `journeys/`) was made by people and helpers: they name
 
 How to close a gap: add the file to the `entry` list of the feature it serves (or add a new feature with its journeys). The next run drops it from this page. These counts use more folders than COVERAGE.md (shared code, server functions, build plugins, Worker settings and robot actions too).
 
-**1,869 app code files: 1,460 in the map, 347 linked, 62 need a person; 4 map entries name a file that is gone.**
+**1,870 app code files: 1,460 in the map, 347 linked, 63 need a person; 4 map entries name a file that is gone.**
 
 | Area | Code files | In the map | Linked | Needs a person |
 |---|---|---|---|---|
@@ -28,10 +28,10 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 | Database changes (Supabase) | 160 | 104 | 48 | 8 |
 | Server functions (Supabase) | 6 | 0 | 6 | 0 |
 | Shared code | 12 | 0 | 12 | 0 |
-| Build and test robots | 42 | 27 | 0 | 15 |
-| All | 1869 | 1460 | 347 | 62 |
+| Build and test robots | 43 | 27 | 0 | 16 |
+| All | 1870 | 1460 | 347 | 63 |
 
-## Needs a person (62)
+## Needs a person (63)
 
 ### Member app (11)
 
@@ -104,11 +104,12 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `supabase/migrations/0164_member_number_taken.sql`: database change: no function or table shared with a database change the map knows. Touches: function member_number_taken.
 - `supabase/migrations/0173_gym_day_limits.sql`: database change: no function or table shared with a database change the map knows.
 
-### Build and test robots (15)
+### Build and test robots (16)
 
 - `.github/actions/exercise-pictures/action.yml`: build or test robot: a script cannot tell its features.
 - `.github/actions/install-maestro/action.yml`: build or test robot: a script cannot tell its features.
 - `.github/actions/update-proof/action.yml`: build or test robot: a script cannot tell its features.
+- `.github/workflows/db-proof.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/ios-beta-review.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/ios-key-check.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/ios-release.yml`: build or test robot: a script cannot tell its features.
