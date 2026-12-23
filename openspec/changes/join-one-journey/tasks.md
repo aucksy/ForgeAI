@@ -10,7 +10,7 @@ Read design.md and design-answers.md first. Tests first: each new test is red on
 
 ## 2. Group A, iPhone and the closed app (apps/mobile)
 - [ ] 2.1 `src/onboarding/connectGym.ts` `findGymAskDue`; remove `markIphoneCodeLost` and `takeIphoneCodeLost` and their calls; `_layout.tsx` as A3; `find-gym.tsx`: clear the saved ask, "Skip" and Back to the Workout tab with from=iphonecode; words in `findGym.ts`. Proof: new test/onboarding/findGymAsk.test.ts, one case for each scenario of "iPhone asks for the gym one time", with swipe back, scan then "Verify later", the "other account" card, and a remembered gym; onboardingNight.test.ts:137-147 and r1060GymDoor.test.ts:140 follow the new rule and words. State: code and tests written, CI open.
-- [ ] 2.2 `src/cloud/qaGoogle.ts` and `SignFirst.tsx`: `&profile=nogym` (A3). Proof: r1057SignIn.test.ts, new case; a store build ignores it.
+- [ ] 2.2 `src/cloud/qaGoogle.ts` and `SignFirst.tsx`: `&profile=nogym` (A3). Proof: r1057SignIn.test.ts, new case; a store build ignores it. State: code and tests written, CI open.
 - [ ] 2.3 `gymFirstApi.ts` `appHeldWaiting`, `resumeHeldApp`; `_layout.tsx`; `InviteScreen.tsx`: A4. Proof: new test/onboarding/heldAppResume.test.ts: open, remember, switch dropped, joined, another gym, `then` and `from` kept, no account; red on main.
 
 ## 3. Group A, the start table, the lint, the flows

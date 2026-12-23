@@ -257,6 +257,13 @@ export function SignFirst({
       // R-1081 (1.10 answer): the real refused state for a phone-number account; "Sign in as ..." opens the phone screen.
       if (qa.answer === 'phone') return qaPhoneRefusal(qa, ACCOUNT_WORDS.otherPerson);
       lastName.current = googleNameParts({ givenName: qa.first, familyName: qa.last, name: [qa.first, qa.last].filter(Boolean).join(' ') });
+      // join-one-journey A3: the account "has a profile with no gym": the app opens by itself. The welcome only (`onApp`
+      // is set on a phone that is set up already: never set up again over its data).
+      if (qa.profile === 'nogym' && !onApp) {
+        const { finishStraightIn } = await import('../phoneSignInApi');
+        await finishStraightIn(lastName.current.full ?? 'Priya', '');
+        return { kind: 'signed-in', setUp: false, copyFailed: false, note: null };
+      }
       return { kind: 'signed-in', setUp: true, copyFailed: false, note: null };
     }
     if (useAccount.getState().busy) return { kind: 'busy' };
