@@ -1,0 +1,436 @@
+/**
+ * R-1166 (openspec apple-watch-foundation, design.md 2 and 3): the app's side of the link with the Apple Watch.
+ *
+ *   out  each change of the workout, the rest, the Targets, the settings or the plan goes to the watch as one message
+ *        (`phoneState`); the native engine limits how often it is really sent
+ *   in   each set of the watch is ticked in the workout it was logged for, one time, and only then answered
+ *
+ * NEVER LOST, NEVER TWICE. A tick in memory is no proof: a failed save leaves it on the screen only. So a set gets its
+ * answer only after the saved workout was read back from the database and its row equals the row on the screen; the same
+ * job then writes the set's id. Until then the set stays in the native inbox and on the watch, and is tried again.
+ *
+ * Started once by WorkoutPresenceHost. Android, and an iPhone build without the link: nothing runs.
+ */
+import { AppState } from 'react-native';
+
+import { getMeta } from '@/db';
+import { enqueueWrite, onWriteDone } from '@/db/writeQueue';
+import { displayUnits } from '@/lib/units';
+import { watchLockMove } from '@/plan/memberPlan';
+import { memberAccessNow, useMemberPlan } from '@/plan/memberPlanStore';
+import { WATCH_LOCKED } from '@/plan/planWords';
+import { useSettings } from '@/store/settingsStore';
+import { appliedBrand, appliedBrandPalette } from '@/theme/brandTokens';
+
+import { isCorrecting, useActiveWorkout, type ActiveWorkoutState, type DraftExercise, type DraftSet } from '../../store/activeWorkoutStore';
+import { useRestAlertPrefs } from '../../store/restAlertPrefsStore';
+import { useRestTimer } from '../../store/restTimerStore';
+import { useTargets } from '../../store/targetStore';
+import { useTrackerPrefs } from '../../store/trackerPrefsStore';
+import { watchAccent } from '../restCard';
+import { WATCH_AT_MAX_MS } from '../restDone';
+import { rowFill, tickFromWatch } from '../restDoneRun';
+import { ongoingText, workoutJustSaved } from '../workoutPresence';
+import { appleWatchLinkOn, onAppleWatchSets, publishToAppleWatch, settleWatchSet, waitingWatchSets } from './appleWatchNative';
+import type { LinkEnded, SetAnswer, WatchSet } from './linkTypes';
+import { phoneState } from './phoneState';
+import { watchSetOutcome, type LinkWorkoutState, type SetNumbers, type WatchSetStep } from './watchSetOutcome';
+import {
+  deleteOld,
+  DRAFT_KEY,
+  findHandled,
+  initWatchLinkSchema,
+  lineOf,
+  noteWorkout,
+  readWorkoutState,
+  writeHandled,
+  type SavedWorkout,
+} from './watchSetsRepo';
+
+export interface AppleWatchLinkDeps {
+  /** What follows a tick (record alert, rest, superset hand-off): `tickFollowUp.afterTick`. */
+  afterTick: (exKey: string, setKey: string, watchAt?: number, rest?: 'leave' | 'stop') => void;
+}
+
+type TickStep = Extract<WatchSetStep, { do: 'tick' }>;
+
+/** What one look at a set came to. `wait`: no answer; the set is tried again when something changes. */
+type Outcome = 'answered' | 'wait';
+
+/**
+ * The sets this run of the app has ticked and not answered yet. Such a set is never judged again: when its save failed
+ * and the member then unticked the row, the rule would tick it a second time. Kept when the link is started again.
+ */
+const ticked = new Map<string, SetAnswer>();
+/** Sets whose tick did nothing although the rule said it would: not tried again in this run, so nothing goes round. */
+const stuck = new Set<string>();
+
+/** Our own write jobs that `onWriteDone` has not told yet: they never start a new look at the sets. */
+let ownDone = 0;
+function ownWrite<T>(fn: () => Promise<T>): Promise<T> {
+  return enqueueWrite(async () => {
+    const r = await fn();
+    ownDone += 1; // only on success: a failed job tells "failed", not "done"
+    return r;
+  });
+}
+
+const liveWorkout = (s: ActiveWorkoutState): boolean => s.active && s.startedAt != null && !isCorrecting(s);
+
+/** Is this the workout that is open now, and not being finished? */
+const isOpen = (s: ActiveWorkoutState, workout: number): boolean => liveWorkout(s) && s.startedAt === workout && !s.committing;
+
+function rowIn(exercises: readonly DraftExercise[], set: WatchSet): DraftSet | null {
+  return exercises.find((e) => e?.key === set.exKey)?.sets?.find((s) => s?.key === set.setKey) ?? null;
+}
+
+/** Does the saved row hold exactly what the row on the screen holds (also: is it gone in both)? */
+function sameRow(a: DraftSet | null, b: DraftSet | null): boolean {
+  if (!a || !b) return a === b;
+  return (
+    a.done === b.done &&
+    (a.doneAt ?? null) === (b.doneAt ?? null) &&
+    (a.weightKg ?? null) === (b.weightKg ?? null) &&
+    (a.reps ?? null) === (b.reps ?? null) &&
+    (a.durationSec ?? null) === (b.durationSec ?? null) &&
+    (a.distanceM ?? null) === (b.distanceM ?? null)
+  );
+}
+
+/** The stores that are saved on the phone and read back at start (R-1161: never send a default for a saved choice). */
+const SAVED_STORES = [useRestAlertPrefs, useTrackerPrefs, useSettings, useMemberPlan] as const;
+
+let started = false;
+
+/** Start the link. Returns the stop function. */
+export function startAppleWatchLink(deps: AppleWatchLinkDeps): () => void {
+  if (started || !appleWatchLinkOn()) return () => undefined;
+  started = true;
+  ownDone = 0;
+  let stopped = false;
+
+  // ---------------------------------------------------------------- out: the phone's state
+
+  let ended: LinkEnded | null = null;
+  let lastLock: 'locked' | 'open' | null = null;
+
+  const publish = (): void => {
+    const w = useActiveWorkout.getState();
+    // Before the saved workout and the saved choices are read back, "no workout" and the defaults are not known to be true.
+    if (stopped || !w.hydrated || !SAVED_STORES.every((s) => s.persist.hasHydrated())) return;
+    try {
+      const units = displayUnits();
+      const prefs = useRestAlertPrefs.getState();
+      const r = useRestTimer.getState();
+      // A lock never lands in the middle of an open workout (R-721).
+      const move = watchLockMove(!memberAccessNow().all, lastLock, w.active || !w.hydrated);
+      if (move) lastLock = move === 'lock' ? 'locked' : 'open';
+      publishToAppleWatch(
+        phoneState({
+          settings: {
+            ringThroughDnd: prefs.ringThroughDnd,
+            openOnWatch: prefs.watchOpen,
+            accent: watchAccent(appliedBrand(), appliedBrandPalette()) ?? '',
+            askEffort: useTrackerPrefs.getState().advancedSets,
+          },
+          units,
+          lock: lastLock === 'locked' ? WATCH_LOCKED : null,
+          workout:
+            liveWorkout(w) && w.startedAt != null
+              ? { startedAt: w.startedAt, exercises: w.exercises, workoutName: w.workoutName, pausedAt: w.pausedAt }
+              : null,
+          text: ongoingText(w.exercises, null),
+          ended,
+          rest: { endsAt: r.endsAt, startedAt: r.startedAt, durationSec: r.durationSec, nextLabel: r.nextLabel },
+          defaultRestSec: r.defaultSec,
+          fillFor: rowFill,
+        }),
+      );
+    } catch (e) {
+      console.warn('[ForgeErr] the workout was not handed to the Apple Watch', e);
+    }
+  };
+
+  // ---------------------------------------------------------------- the note of the rows, for a set after Finish
+
+  let notedRows: readonly DraftExercise[] | null = null;
+  let notedText = '';
+  /** The newest rows that still go into the database; one job takes the newest. */
+  let toNote: { workout: number; line: ReturnType<typeof lineOf> } | null = null;
+
+  const note = (): void => {
+    const w = useActiveWorkout.getState();
+    // While Finish is saving, a change is not in the finished workout; when Finish fails, the next change brings it here.
+    if (!liveWorkout(w) || w.startedAt == null || w.committing || w.exercises === notedRows) return;
+    notedRows = w.exercises;
+    const line = lineOf(w.exercises);
+    const text = JSON.stringify([w.startedAt, line]);
+    if (text === notedText) return;
+    notedText = text;
+    const queued = toNote != null;
+    toNote = { workout: w.startedAt, line };
+    // The job stands in the queue now, so it runs before Finish's own job.
+    if (queued) return;
+    void ownWrite(async () => {
+      const now = toNote;
+      toNote = null;
+      if (!now) return;
+      await initWatchLinkSchema();
+      await noteWorkout({ ...now, at: Date.now() });
+    }).catch((e: unknown) => {
+      // The next change of the workout tries again.
+      notedRows = null;
+      notedText = '';
+      console.warn('[ForgeErr] the rows of the workout were not noted for late Apple Watch sets', e);
+    });
+  };
+
+  // ---------------------------------------------------------------- in: the sets of the watch
+
+  let busy = false;
+  let again = false;
+  /** A set waits because the saved workout did not hold its row yet, and what was saved then. */
+  let unsaved = false;
+  let savedThen: string | null = null;
+
+  /** May a set touch the workout now? Not while the app starts, saves a Finish, or corrects an old workout. */
+  const ready = (): boolean => {
+    const w = useActiveWorkout.getState();
+    return !stopped && w.hydrated && !w.committing && !isCorrecting(w);
+  };
+
+  /** Where the set's workout stands: the store knows the open one, the database the others. */
+  const stateOf = (workout: number, saved: SavedWorkout): LinkWorkoutState => {
+    const w = useActiveWorkout.getState();
+    if (isOpen(w, workout)) return { kind: 'open', workout: w };
+    // A saved open workout that is not open in the app: it could not be read back. Nobody may say that it is gone.
+    return saved.kind === 'draft' ? { kind: 'unknown' } : saved;
+  };
+
+  /** The rest after a late set: a newer set or a newer rest is never touched. */
+  const restAfter = (set: WatchSet, at: number, waiting: readonly WatchSet[]): 'leave' | 'stop' | undefined => {
+    const r = useRestTimer.getState();
+    const newerTick = useActiveWorkout.getState().exercises.some((e) => e.sets.some((s) => s.done && s.doneAt != null && s.doneAt > at));
+    const newerRest = r.endsAt != null && r.startedAt != null && r.startedAt > at;
+    // Several sets together: only the newest may start a rest.
+    const newerWaits = waiting.some((o) => o.id !== set.id && o.workout === set.workout && o.at > set.at && !stuck.has(o.id));
+    if (newerTick || newerRest || newerWaits) return 'leave';
+    return Date.now() - at > WATCH_AT_MAX_MS ? 'stop' : undefined;
+  };
+
+  /** Tick the row with the set's own numbers, at its Done time. All in one go: nothing may come between rule and tick. */
+  const tick = (set: WatchSet, step: TickStep, waiting: readonly WatchSet[]): boolean => {
+    const { exKey, setKey, fill, log, patch, rpe, at } = step;
+    const rest = restAfter(set, at, waiting);
+    const over = useRestTimer.getState().overFrom;
+    ticked.set(set.id, step.answer);
+    try {
+      const w = useActiveWorkout.getState();
+      if (Object.keys(patch).length > 0) w.updateSet(exKey, setKey, patch, at);
+      if (log) tickFromWatch(exKey, setKey, log, fill, at);
+      else {
+        if (rpe != null) w.setRpe(exKey, setKey, rpe);
+        w.toggleDone(exKey, setKey, fill, at);
+      }
+    } catch (e) {
+      console.warn('[ForgeErr] something failed while an Apple Watch set was ticked', e);
+    }
+    if (rowIn(useActiveWorkout.getState().exercises, set)?.done !== true) {
+      ticked.delete(set.id);
+      stuck.add(set.id);
+      console.warn('[ForgeErr] an Apple Watch set was not ticked; it waits until the app starts again');
+      return false;
+    }
+    try {
+      deps.afterTick(exKey, setKey, at, rest);
+      // The tick itself cleared the "over" count of a rest that is not this set's.
+      if (rest === 'leave' && useRestTimer.getState().overFrom !== over) useRestTimer.setState({ overFrom: over });
+    } catch (e) {
+      console.warn('[ForgeErr] the rest or record after an Apple Watch set failed; the set is ticked', e);
+    }
+    return true;
+  };
+
+  /** The answer is in the database: the watch gets the newest rows first, then the answer. */
+  const settle = async (answer: SetAnswer): Promise<Outcome> => {
+    publish();
+    await settleWatchSet(answer);
+    return 'answered';
+  };
+
+  const store = async (set: WatchSet, answer: SetAnswer, sessionId: string | null, phone: SetNumbers | null): Promise<SetAnswer> => {
+    await writeHandled({ set, answer, sessionId, phone, handledAt: Date.now() });
+    return (await findHandled(set.id)) ?? answer; // the first answer of an id stands
+  };
+
+  /**
+   * The read-back, and the id in the same job. `mine`: the answer of a set this run has ticked; null: the row was ticked
+   * on the phone (`already`, `differs`).
+   */
+  const confirm = async (set: WatchSet, mine: SetAnswer | null): Promise<Outcome> => {
+    const r = await ownWrite(async (): Promise<SetAnswer | 'wait'> => {
+      await initWatchLinkSchema();
+      const saved = await readWorkoutState(set.workout);
+      const raw = await getMeta(DRAFT_KEY);
+      const w = useActiveWorkout.getState();
+      const open = isOpen(w, set.workout);
+      if (open) {
+        const same = saved.kind === 'draft' && sameRow(rowIn(saved.exercises, set), rowIn(w.exercises, set));
+        if (!same) {
+          // Set here, inside the job: the save that brings the row may be the very next one in the queue.
+          unsaved = true;
+          savedThen = raw;
+          return 'wait';
+        }
+        // Also when the member has unticked or removed the row since: the set was saved, the change is the member's.
+        if (mine) return store(set, mine, null, null);
+        const step = watchSetOutcome(set, { kind: 'open', workout: w }, null, Date.now());
+        // The row changed since it was judged: judge again.
+        if (step.do !== 'answer' || (step.answer.a !== 'already' && step.answer.a !== 'differs')) {
+          again = true;
+          return 'wait';
+        }
+        return store(set, step.answer, null, step.phone);
+      }
+      // The workout ended between the tick and this read.
+      if (mine && saved.kind === 'finished') return store(set, mine, saved.sessionId, null);
+      if (mine && saved.kind === 'none' && ready()) return store(set, { ...mine, a: 'noWorkout' }, null, null);
+      if (!mine) again = true;
+      return 'wait';
+    });
+    if (r === 'wait') return 'wait';
+    ticked.delete(set.id);
+    return settle(r);
+  };
+
+  const handleOne = async (set: WatchSet, waiting: readonly WatchSet[]): Promise<Outcome> => {
+    const mine = ticked.get(set.id);
+    if (mine) return confirm(set, mine);
+    const read = await ownWrite(async () => {
+      await initWatchLinkSchema();
+      const handled = await findHandled(set.id);
+      return { handled, saved: handled ? null : await readWorkoutState(set.workout) };
+    });
+    if (read.handled) return settle(read.handled);
+    // The app may have moved on during the read.
+    if (!read.saved || !ready()) return 'wait';
+    const state = stateOf(set.workout, read.saved);
+    const step = watchSetOutcome(set, state, null, Date.now());
+    switch (step.do) {
+      case 'wait':
+      case 'repeat':
+        return 'wait';
+      case 'tick':
+        return tick(set, step, waiting) ? confirm(set, step.answer) : 'wait';
+      case 'answer': {
+        if (step.answer.a === 'already' || step.answer.a === 'differs') {
+          if (state.kind === 'open') return confirm(set, null);
+        }
+        const answer = await ownWrite(async () => {
+          await initWatchLinkSchema();
+          return store(set, step.answer, step.sessionId, step.phone);
+        });
+        return settle(answer);
+      }
+    }
+  };
+
+  const round = async (): Promise<void> => {
+    unsaved = false;
+    const waiting = waitingWatchSets();
+    // A set that must wait keeps the later sets of its workout behind it: they are saved in the order they were logged.
+    const held = new Set<number>();
+    for (const set of waiting) {
+      if (!ready()) return;
+      if (held.has(set.workout) || stuck.has(set.id)) continue;
+      let outcome: Outcome;
+      try {
+        outcome = await handleOne(set, waiting);
+      } catch (e) {
+        outcome = 'wait';
+        console.warn('[ForgeErr] an Apple Watch set could not be handled; it waits and is tried again', e);
+      }
+      if (outcome !== 'answered') held.add(set.workout);
+    }
+  };
+
+  /** Look at the waiting sets: one look at a time; asked for during a look = one more after it. */
+  const handle = (): void => {
+    if (stopped) return;
+    again = true;
+    if (busy) return;
+    busy = true;
+    void (async () => {
+      try {
+        while (again && !stopped) {
+          again = false;
+          await round();
+        }
+      } finally {
+        busy = false;
+      }
+    })();
+  };
+
+  /**
+   * Someone saved something. Only of interest while a set waits for the save of its row, and only when the saved workout
+   * really changed: the cloud copy also writes after each save, and the two would wake each other without end.
+   */
+  const onSaved = (): void => {
+    if (ownDone > 0) {
+      ownDone -= 1;
+      return;
+    }
+    if (!unsaved) return;
+    getMeta(DRAFT_KEY).then(
+      (raw) => {
+        if (unsaved && raw !== savedThen) handle();
+      },
+      (e: unknown) => console.warn('[ForgeErr] the saved workout could not be read; the Apple Watch set waits', e),
+    );
+  };
+
+  // ---------------------------------------------------------------- when
+
+  const offs: (() => void)[] = [
+    useActiveWorkout.subscribe((s, prev) => {
+      if (liveWorkout(s)) ended = null;
+      else if (liveWorkout(prev) && prev.startedAt != null) {
+        ended = { id: prev.startedAt, how: workoutJustSaved(prev, s) ? 'saved' : 'discarded' };
+      }
+      note();
+      publish();
+      handle();
+    }),
+    useRestTimer.subscribe(publish),
+    useTargets.subscribe(publish),
+    useMemberPlan.subscribe(publish),
+    useTrackerPrefs.subscribe(publish),
+    useRestAlertPrefs.subscribe(publish),
+    // After the app's own listener has passed the new unit on (lib/useUnits).
+    useSettings.subscribe(() => void Promise.resolve().then(publish)),
+    ...SAVED_STORES.map((s) => s.persist.onFinishHydration(() => void Promise.resolve().then(publish))),
+    onAppleWatchSets(handle),
+    onWriteDone(onSaved),
+  ];
+  const appState = AppState.addEventListener('change', (s) => {
+    if (s !== 'active') return;
+    publish();
+    handle();
+  });
+
+  void ownWrite(async () => {
+    await initWatchLinkSchema();
+    await deleteOld(Date.now());
+  }).catch((e: unknown) => console.warn('[ForgeErr] old Apple Watch notes were not cleared away; tried again at the next start', e));
+  note();
+  publish();
+  handle();
+
+  return () => {
+    stopped = true;
+    for (const off of offs) off();
+    appState.remove();
+    started = false;
+  };
+}
