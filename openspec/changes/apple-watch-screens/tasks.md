@@ -130,6 +130,7 @@ final class WatchPages {
 - May a line break inside "62.5 kg × 8"? Answer: no. A number stays with its unit and its "×".
 - What do the dim set and effort pages show where design.md is silent? Answer: "Previous workout ..." in place of "Turn the crown"; effort numbers with no fill and no line; "Skip" and "OK" with the line of Done.
 - Sizes that design.md does not give? Answer: number to unit 2c (as on Android), "OK" 16 B, the pill "Saved" with fill `#1C1C1C`, 9c at its sides and 4c after its mark; the heart mark also stands before "Check strap" and "Reading…" at the top left.
-- Which mark do W23 to W26, W29 and W30 have? Answer: `iphone.slash` for "Not saved", `checkmark` for "Saved", "Workout saved" and "All sets done"; the rule of 3 lines can leave it out.
+- Which mark do W23 to W26, W29 and W30 have? Answer: `iphone.slash` for "Not saved", `checkmark` for "Already logged", "Workout saved" and "All sets done", `iphone` for "Set waiting on phone" and "Update your phone app" (he must open the phone); the rule of 3 lines can leave it out.
 - What if a font file is missing in the app? Answer: every text is reported as cut, so no picture with a wrong font passes unseen.
 - The gym's own colour? Answer: not in part A; `Paint` in `SCREENS/Look.swift` has the accent in one place for part B.
+- Were the new words read by Gemini, as task A.2 asks? Answer: yes, on 24 Dec 2026, 00:50, after the build of A.2. Its plainer words stand in design.md sections 4 and 8 and in `WatchWords.swift`; the names of the functions changed with them (`loggedOnPhone`, `finishedOne`, `setsAlreadyLogged`).

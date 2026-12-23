@@ -59,7 +59,8 @@ enum Samples {
       return .rest(
         rest(name: "Incline Dumbbell Press", previous: "", next: row("Incline Dumbbell Press", "Set 1 of 3", open: true)))
     case "W20-rest-all-sets-done":
-      return .rest(rest(name: workoutName, previous: "", status: WatchWords.allSetsDone, next: nil))
+      return .rest(
+        rest(name: WatchWords.allSetsDoneShort, previous: "", status: WatchWords.tapFinish, next: nil))
     case "W21-rest-over", "D21-rest-over":
       return .restOver(
         RestOverFace(
@@ -74,9 +75,9 @@ enum Samples {
       return message(
         .phoneOff, WatchWords.notSaved, [WatchWords.workoutGone("62.5 kg × 8")], ok: true, heart: heart)
     case "W24-phone-has-other-numbers":
-      return message(.check, WatchWords.saved, [WatchWords.alreadySaved("60 kg × 8")], ok: true)
+      return message(.check, WatchWords.alreadyLogged, [WatchWords.loggedOnPhone("60 kg × 8")], ok: true)
     case "W25-phone-kept-it":
-      return message(.check, WatchWords.saved, [WatchWords.waitingOnPhone("Bench Press, set 3")], ok: true)
+      return message(.phone, WatchWords.setWaiting, [WatchWords.finishedOne("Bench Press, set 3")], ok: true)
     case "W26-all-sets-done":
       return message(.check, workoutName, [WatchWords.allSetsDone])
     case "W27-nothing-open":
@@ -84,7 +85,7 @@ enum Samples {
     case "W28-phone-not-connected":
       return message(.phoneOff, WatchWords.phoneNotConnected, [WatchWords.keepPhoneNear])
     case "W29-phone-app-too-old":
-      return message(.phoneOff, WatchWords.notSaved, [WatchWords.updatePhoneApp], ok: true, heart: heart)
+      return message(.phone, WatchWords.updateTitle, [WatchWords.updatePhoneApp], ok: true, heart: heart)
     case "W30-workout-saved":
       return message(.check, WatchWords.workoutSaved, [WatchWords.workoutSavedReason])
     case "W31-locked":

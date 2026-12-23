@@ -237,7 +237,7 @@ Each screen SHALL have its moment, and the watch SHALL go on when the phone is a
 
 #### Scenario: the phone app is too old
 - WHEN the phone answers that it cannot read the sets of this watch app
-- THEN the watch says "Update MettleUp on your iPhone to save these sets.", and the sets stay on the watch
+- THEN the watch says "Update your phone app" and "Your sets are safe on your watch. Update MettleUp on your iPhone to send them.", and the sets stay on the watch
 
 #### Scenario: locked
 - WHEN the phone says that he needs MettleUp Plus
@@ -252,7 +252,7 @@ A page about a set that the phone did not save, or saved in another way, SHALL s
 
 #### Scenario: three sets of one deleted workout
 - WHEN three sets wait and the phone answers that their workout is no longer there
-- THEN one page says "3 sets were not saved" with all three sets and their numbers, and one OK closes it
+- THEN one page says "3 sets not saved" with all three sets and their numbers, and one OK closes it
 
 #### Scenario: he logs the set on the phone after all
 - WHEN "Not saved" shows for a set and he logs that set on the phone
@@ -260,7 +260,7 @@ A page about a set that the phone did not save, or saved in another way, SHALL s
 
 #### Scenario: the phone needs the weight
 - WHEN the phone keeps a set because its weight is missing, and the set is still in the workout
-- THEN the watch says "Add the weight on your phone.", and never that the set was removed
+- THEN the watch says "Weight needed" and "This set needs a weight. Add it on your phone.", and never that the set was removed
 
 #### Scenario: the app ends while a notice waits
 - WHEN the watch app ends or the watch restarts before he tapped OK

@@ -59,59 +59,65 @@ enum WatchWords {
   static let nothingOpen = "Open MettleUp on your phone. Your rest timer shows up here."
   static let phoneNotConnected = "Phone not connected"
   static let keepPhoneNear = "Keep your phone near you with Bluetooth on."
-  static let updatePhoneApp = "Update MettleUp on your iPhone to save these sets."
+  static let updateTitle = "Update your phone app"
+  static let updatePhoneApp = "Your sets are safe on your watch. Update MettleUp on your iPhone to send them."
   static let workoutSaved = "Workout saved"
   static let workoutSavedReason = "Well done. See the details on your phone."
   static let lockTitle = "MettleUp Plus"
 
-  static let removedOnPhone = "This set was removed on your phone. Your phone kept your numbers."
-  static let addTheWeight = "Add the weight on your phone."
+  static let alreadyLogged = "Already logged"
+  static let setWaiting = "Set waiting on phone"
+  static let deletedOnPhone = "You deleted this set on your phone. Open your phone to add it back."
+  static let weightNeeded = "Weight needed"
+  static let addTheWeight = "This set needs a weight. Add it on your phone."
 
   // More sets on one page (section 8).
   static let workoutGoneMany = "This workout is no longer on your phone."
   static let logTheseSets = "Log these sets on your phone."
-  static let alreadySavedMany = "Your phone already saved these sets."
+  static let finishedMany = "You finished this workout. Open your phone to add these sets."
+  static let deletedMany = "You deleted these sets on your phone. Open your phone to add them back."
+  static let addTheWeights = "These sets need a weight. Add it on your phone."
+  static let alreadyLoggedMany = "You logged these sets on your phone. We kept your phone's numbers."
+
+  // The rest after the final set: the place of the exercise name, and the line under the countdown.
+  static let allSetsDoneShort = "All sets done"
+  static let tapFinish = "Tap Finish on your phone"
 }
 
 // MARK: - Sentences with a number or a name in them
 
 extension WatchWords {
   /// "Log this set on your phone: 62.5 kg × 8"
-  static func logThisSet(_ numbers: String) -> String { withNumbers(logOnPhone, numbers) }
+  static func logThisSet(_ numbers: String) -> String {
+    numbers.isEmpty ? "\(logOnPhone)." : "\(logOnPhone): \(numbers)"
+  }
 
-  /// "This workout is no longer on your phone, so this set was not saved: 62.5 kg × 8"
+  /// "This workout is no longer on your phone. Your set was 62.5 kg × 8."
   static func workoutGone(_ numbers: String) -> String {
-    withNumbers("This workout is no longer on your phone, so this set was not saved", numbers)
+    numbers.isEmpty ? workoutGoneMany : "\(workoutGoneMany) Your set was \(numbers)."
   }
 
-  /// "Your phone already saved this set: 60 kg × 8"
-  static func alreadySaved(_ numbers: String) -> String { withNumbers("Your phone already saved this set", numbers) }
-
-  /// "This workout is finished. Bench Press, set 3 is waiting on your phone."
-  static func waitingOnPhone(_ label: String) -> String {
-    "This workout is finished. \(label) is waiting on your phone."
+  /// "You logged this set on your phone. We kept 60 kg × 8."
+  static func loggedOnPhone(_ numbers: String) -> String {
+    let text = "You logged this set on your phone."
+    return numbers.isEmpty ? text : "\(text) We kept \(numbers)."
   }
 
-  /// "3 sets were not saved"
-  static func setsNotSaved(_ count: Int) -> String { "\(count) sets were not saved" }
+  /// "You finished this workout. Open your phone to add Bench Press, set 3."
+  static func finishedOne(_ label: String) -> String { "You finished this workout. Open your phone to add \(label)." }
 
-  /// "This workout is finished. 3 sets are waiting on your phone."
-  static func setsWaiting(_ count: Int) -> String {
-    "This workout is finished. \(count) sets are waiting on your phone."
-  }
+  /// "3 sets not saved"
+  static func setsNotSaved(_ count: Int) -> String { "\(count) sets not saved" }
 
-  /// "3 sets were removed on your phone. Your phone kept your numbers."
-  static func setsRemoved(_ count: Int) -> String {
-    "\(count) sets were removed on your phone. Your phone kept your numbers."
-  }
+  /// "3 sets waiting on phone"
+  static func setsWaiting(_ count: Int) -> String { "\(count) sets waiting on phone" }
+
+  /// "3 sets already logged"
+  static func setsAlreadyLogged(_ count: Int) -> String { "\(count) sets already logged" }
 
   /// "Bench Press, set 2: 62.5 kg × 8"
   static func listLine(label: String, numbers: String) -> String {
     numbers.isEmpty ? label : "\(label): \(numbers)"
-  }
-
-  private static func withNumbers(_ text: String, _ numbers: String) -> String {
-    numbers.isEmpty ? "\(text)." : "\(text): \(numbers)"
   }
 }
 

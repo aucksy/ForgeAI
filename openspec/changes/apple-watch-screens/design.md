@@ -145,7 +145,7 @@ Side margin 6 (8 on screens with the edge line, 10 on message pages). Bottom mar
 | The orange line | gap 3; 15 B accent with " ›", one line down to 12, else 2 lines broken after ", ". White while a finger is on it. Tap area: full width, 8 more above and below, never over -15s / +15s or the numbers. It works from 1 second after it first shows |
 | Heart rate, steps | At the bottom margin, at least 4 under the orange line, middles at 62 and 146, each 84 wide: number 23 B white, 1 under it a mark 11 and "bpm" / "steps" 13 M grey. One alone: middle 104. "Check strap", "Reading…" 14 SB grey in place of the number |
 
-All sets done while a rest runs: "All sets done. Tap Finish on your phone." 14 SB grey in most 2 lines in place of Previous, then "End rest ›". The name row shows the workout's name.
+All sets done while a rest runs (as on Android since 24 Dec 2026): the name row says "All sets done", "Tap Finish on your phone" 14 SB grey stands in place of Previous, then "End rest ›". "Add an exercise on your phone." can take 2 lines there, under the workout's name.
 The orange line follows the words of `WatchCopy.restLine` [CODE]: the next set with numbers; without numbers "Next: warm-up", "Next: final set", "Next: set 1 of 3"; else "End rest". On Apple Watch the next row is always known at once, so the wait of 3 seconds is not needed.
 
 **Rest over:** full accent, black text, edge line black 2 that empties in 5 seconds. "Rest over" 34 XB; gap 4; the set line 16 B; gap 2; Previous 14 SB, down to 10.5; gap 4; "Next" 15 B and the numbers 30 XB on one line with a gap of 6, or 26 XB on their own line with a gap of 1 when longer than 10 characters. When no set is left, the words of W26 stand in place of the set line, Previous and "Next": 16 B, most 3 lines. All in the middle of the room under T.
@@ -156,20 +156,20 @@ grey, most 5 lines; gap 6; "OK" 100 × 40 pill where the table says so. Middle o
 | Picture | Title | Text | OK button |
 |---|---|---|---|
 | W22 | Not saved | Log this set on your phone: 62.5 kg × 8 | Yes |
-| W23 | Not saved | This workout is no longer on your phone, so this set was not saved: 62.5 kg × 8 | Yes |
-| W24 | Saved | Your phone already saved this set: 60 kg × 8 | Yes |
-| W25 | Saved | This workout is finished. Bench Press, set 3 is waiting on your phone. | Yes |
-| (part B) | Saved | This set was removed on your phone. Your phone kept your numbers. | Yes |
-| (part B) | Not saved | Add the weight on your phone. | Yes |
-| (part B) | 3 sets were not saved | the page for more sets, section 8 | Yes |
+| W23 | Not saved | This workout is no longer on your phone. Your set was 62.5 kg × 8. | Yes |
+| W24 | Already logged | You logged this set on your phone. We kept 60 kg × 8. | Yes |
+| W25 | Set waiting on phone | You finished this workout. Open your phone to add Bench Press, set 3. | Yes |
+| (part B) | Set waiting on phone | You deleted this set on your phone. Open your phone to add it back. | Yes |
+| (part B) | Weight needed | This set needs a weight. Add it on your phone. | Yes |
+| (part B) | 3 sets not saved | the page for more sets, section 8 | Yes |
 | W26 | the workout's name | All sets done. Tap Finish on your phone. / Add an exercise on your phone. | No |
 | W27 | Start a workout on your phone | Open MettleUp on your phone. Your rest timer shows up here. | No |
 | W28 | Phone not connected | Keep your phone near you with Bluetooth on. | No |
-| W29 | Not saved | Update MettleUp on your iPhone to save these sets. | Yes |
+| W29 | Update your phone app | Your sets are safe on your watch. Update MettleUp on your iPhone to send them. | Yes |
 | W30 | Workout saved | Well done. See the details on your phone. | No |
 | W31 | the title the phone sends | the text the phone sends, one block for each sentence, most 4 | No |
 
-W22, W26 to W28 and W30: the words of `WatchCopy` (W22 also gives the numbers). W23, W24, W25, W29, "Add the weight on your phone." and "Saved on your watch": the words planned in `apple-watch-foundation`, design.md section 3. The words for more sets (section 8) are new. All of these go through the member-words skill before he sees them (task A.2).
+W22, W26 to W28 and W30: the words of `WatchCopy` (W22 also gives the numbers). W23, W24, W25, W29, the three pages marked "part B" and section 8: the member-words skill made them plainer than the first plan of `apple-watch-foundation`, design.md section 3 (24 Dec 2026, with Gemini): "Saved" stands only for a set that is in the workout, and each page says what he can do. "Saved on your watch" stays.
 
 ## 5. The crown (part B)
 
@@ -271,12 +271,12 @@ An answer `noWorkout` or `unreadable` takes the set with its numbers out of the 
 
 | Kind | Title | Text over the list |
 |---|---|---|
-| `noWorkout` | 3 sets were not saved | This workout is no longer on your phone. |
-| `unreadable` | 3 sets were not saved | Log these sets on your phone. |
-| `kept`, finished | Saved | This workout is finished. 3 sets are waiting on your phone. |
-| `kept`, removed | Saved | 3 sets were removed on your phone. Your phone kept your numbers. |
-| `kept`, weight | Not saved | Add the weight on your phone. |
-| `differs` | Saved | Your phone already saved these sets. (the list has the phone's numbers) |
+| `noWorkout` | 3 sets not saved | This workout is no longer on your phone. |
+| `unreadable` | 3 sets not saved | Log these sets on your phone. |
+| `kept`, finished | 3 sets waiting on phone | You finished this workout. Open your phone to add these sets. |
+| `kept`, removed | 3 sets waiting on phone | You deleted these sets on your phone. Open your phone to add them back. |
+| `kept`, weight | Weight needed | These sets need a weight. Add it on your phone. |
+| `differs` | 3 sets already logged | You logged these sets on your phone. We kept your phone's numbers. (the list has the phone's numbers) |
 
 ## 9. The picture job (part A)
 
@@ -311,7 +311,7 @@ No iPhone app, no npm, no link, no Apple account. Its id `com.mettleup.watchpict
 | W16-rest-no-heart-no-steps | The bottom is empty: this is part B until step 4. Countdown 10:00 |
 | W17-rest-saved / W18-rest-set-waits | The pill "Saved" / "Saved on your watch" |
 | W19-rest-next-no-numbers | "Next: set 1 of 3 ›" |
-| W20-rest-all-sets-done | "All sets done. Tap Finish on your phone.", "End rest ›" |
+| W20-rest-all-sets-done | "All sets done", "Tap Finish on your phone", "End rest ›" |
 | W21-rest-over | Set 3 of 4, Next 62.5 kg × 8 |
 | W22 to W31 | The message pages of section 4: -not-saved, -workout-gone, -phone-has-other-numbers, -phone-kept-it, -all-sets-done, -nothing-open, -phone-not-connected, -phone-app-too-old, -workout-saved, -locked |
 | D01-next-set, D12-effort, D13-rest, D21-rest-over | The dim look, with `.environment(\.isLuminanceReduced, true)` |
