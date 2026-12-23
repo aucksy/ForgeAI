@@ -59,7 +59,11 @@ describe('comeBackView', () => {
   });
   itBuilt('offline: never "Request sent" on a guess', () => {
     expect(comeBackView('offline')).toBe('offline');
-    expect(comeBackView(null)).toBe('offline');
+  });
+  itBuilt('join-one-journey F475: a gym error is "noAnswer", a removed join is "gone"; neither is "offline"', () => {
+    expect(comeBackView('noAnswer')).toBe('noAnswer');
+    expect(comeBackView(null)).toBe('noAnswer');
+    expect(comeBackView('gone')).toBe('gone');
   });
   itBuilt('negative: a declined request is never "sent"', () => {
     expect(comeBackView(DECLINED)).toBe('same');
@@ -78,6 +82,9 @@ describe('the front desk come-back (B7)', () => {
   });
   itBuilt('under 18: verify the number again', () => {
     expect(deskComeBack({ linked: false, under18: true })).toBe('verifyAgain');
+  });
+  itBuilt('join-one-journey F475, under 18: offline, a gym error and a removed join each say their own reason, never "verify again"', () => {
+    for (const linked of ['offline', 'noAnswer', 'gone'] as const) expect(deskComeBack({ linked, under18: true })).toBe(linked);
   });
 });
 

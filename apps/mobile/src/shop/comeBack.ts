@@ -6,16 +6,17 @@
  * "left for the join page" mark (gym code, kind, time; never a number) survives a killed app for 24 hours. PURE.
  */
 import { FRONT_DESK_WORDS, type NotOnListButtons } from './frontDesk';
-import type { MembershipAnswer } from './membership';
+import type { FailedRead, MembershipAnswer } from './membership';
 import type { VerifyStep } from './verifyMembership';
 
 export const LEFT_KEY = 'forgeai-gym-left';
 
 /**
  * R-1055: what the not-on-list card says after she came back (null = nothing yet). 1b (design E8, E11): 'asked' = her
- * "Ask the desk to add me" request was sent; 'declined' = the desk closed it as not a member.
+ * "Ask the desk to add me" request was sent; 'declined' = the desk closed it as not a member. join-one-journey F475:
+ * 'noAnswer' = the gym's server was slow or failed; 'gone' = the gym removed this join.
  */
-export type ComeBackNote = 'sent' | 'gaveUp' | 'deskWait' | 'offline' | 'verifyAgain' | 'asked' | 'declined';
+export type ComeBackNote = 'sent' | 'gaveUp' | 'deskWait' | 'verifyAgain' | 'asked' | 'declined' | FailedRead;
 
 export interface LeftMark {
   code: string;
@@ -38,6 +39,15 @@ export const COME_BACK_WORDS = {
   deskLine: 'When the desk adds your number, tap Try again.',
   tryAgain: 'Try again',
   offline: 'You are offline. Tap “Try again” when you are back online.',
+  // join-one-journey F475 (words final, 22 Dec 2026): 'offline' is said only when the call never reached a server.
+  noAnswer: 'The gym did not answer. Wait a moment, then tap “Try again”.',
+  // The same two for each place whose button says Refresh: the Gym tab card and "Request sent".
+  cardOffline: 'You are offline. Tap “Refresh” when you are back online.',
+  cardNoAnswer: 'The gym did not answer. Wait a moment, then tap “Refresh”.',
+  // The gym removed the join: this phone's key is no longer known there.
+  goneTitle: (gym: string) => `This phone is no longer joined to ${gym.trim() || 'your gym'}`,
+  goneLine: "This phone's link to the gym has ended. Join again to connect to the gym.",
+  joinAgain: 'Join again',
   // 1b (design E9 and "Words", final; it replaces the R-1055 line): the app promises itself, never a push (review P6).
   deskNotYet: 'The desk has not replied yet. You will see it here as soon as they do.',
   tryingAgain: 'Trying again…',
@@ -71,17 +81,18 @@ export function isComeBack(prev: string, next: string): boolean {
   return prev === 'background' && next === 'active';
 }
 
-/** After the join page: what the one membership read says. A declined request is never "sent". PURE. */
-export function comeBackView(a: MembershipAnswer | 'offline' | null): 'sent' | 'found' | 'same' | 'offline' {
-  if (a == null || a === 'offline') return 'offline';
+/** After the join page: what the one membership read says (null = no answer to read). A declined request is never "sent". PURE. */
+export function comeBackView(a: MembershipAnswer | FailedRead | null): 'sent' | 'found' | 'same' | FailedRead {
+  if (a == null) return 'noAnswer';
+  if (typeof a === 'string') return a;
   if (a.ok) return 'found';
   if (a.problem === 'NOT_ON_ROSTER' && a.joinWaiting && !a.joinDeclined) return 'sent';
   return 'same';
 }
 
 /** After the front desk: one relink read (no proof needed). Under 18 verifies the number again. PURE. */
-export function deskComeBack(i: { linked: boolean | 'offline'; under18: boolean }): 'found' | 'deskWait' | 'offline' | 'verifyAgain' {
-  if (i.linked === 'offline') return 'offline';
+export function deskComeBack(i: { linked: boolean | FailedRead; under18: boolean }): 'found' | 'deskWait' | 'verifyAgain' | FailedRead {
+  if (typeof i.linked === 'string') return i.linked;
   if (i.linked) return 'found';
   return i.under18 ? 'verifyAgain' : 'deskWait';
 }
@@ -128,6 +139,8 @@ export interface NotOnListIn {
   /** The desk's button kind from the not-on-list answer, any age (frontDesk.deskKind); null when none is known. */
   deskKnown: 'whatsApp' | 'call' | null;
   comeBack: ComeBackNote | null;
+  /** join-one-journey F475: her "Ask the desk to add me" request was sent (adults), so a failed read keeps "Request sent". */
+  asked?: boolean;
   /** 1b (E9): the read after "Try again" found the request still waiting. */
   notYet: boolean;
   /** 1b (E8): the words under the ask (no proof, gym closed, too many, failed). */
@@ -139,9 +152,9 @@ export interface NotOnListIn {
 }
 
 export interface NotOnListShow {
-  /** 'sent' = the join form arrived; 'asked' = her desk request waits; 'declined' = E11; 'card' = the card itself. */
-  view: 'sent' | 'asked' | 'declined' | 'card';
-  /** The lines under the title ('asked', 'declined'); empty on the card. */
+  /** 'sent' = the join form arrived; 'asked' = her desk request waits; 'declined' = E11; 'gone' = F475; 'card' = the card itself. */
+  view: 'sent' | 'asked' | 'declined' | 'gone' | 'card';
+  /** The lines under the title ('asked', 'declined', 'gone'); empty on the card. */
   lines: string[];
   /** The card's come-back line (testID verify-membership-come-back); null = none. */
   note: string | null;
@@ -162,6 +175,11 @@ export interface NotOnListShow {
 export function notOnListShow(i: NotOnListIn): NotOnListShow {
   const none = { note: null, tryAgain: false, become: null, ask: null, desk: null, askAtDesk: false } as const;
   if (i.comeBack === 'sent') return { ...none, view: 'sent', lines: [] };
+  if (i.comeBack === 'gone') return { ...none, view: 'gone', lines: [COME_BACK_WORDS.goneLine] };
+  // F475: a sent request never looks lost: the same view, with the reason of the failed read.
+  if (i.asked && (i.comeBack === 'offline' || i.comeBack === 'noAnswer')) {
+    return { ...none, view: 'asked', lines: [i.comeBack === 'offline' ? COME_BACK_WORDS.cardOffline : COME_BACK_WORDS.cardNoAnswer], tryAgain: true };
+  }
   if (i.comeBack === 'asked' || i.comeBack === 'deskWait') {
     const lines = i.comeBack === 'deskWait' && i.notYet ? [COME_BACK_WORDS.deskNotYet] : FRONT_DESK_WORDS.askedLines(i.gymName);
     return { ...none, view: 'asked', lines, tryAgain: true };
@@ -176,12 +194,12 @@ export function notOnListShow(i: NotOnListIn): NotOnListShow {
       desk: i.deskKnown ? { kind: i.deskKnown, main: b == null } : null,
     };
   }
-  const offline = i.comeBack === 'offline';
-  const note = offline ? COME_BACK_WORDS.offline : i.askError ?? (i.comeBack === 'gaveUp' ? COME_BACK_WORDS.gaveUp : null);
-  const become = i.comeBack === 'verifyAgain' ? 'verifyAgain' : b === 'become' && offline ? null : b;
-  const ask = i.buttons.ask && !i.askBlocked && !offline && i.comeBack !== 'verifyAgain' ? (become == null ? 'main' : 'ghost') : null;
+  const failed = i.comeBack === 'offline' ? COME_BACK_WORDS.offline : i.comeBack === 'noAnswer' ? COME_BACK_WORDS.noAnswer : null;
+  const note = failed ?? i.askError ?? (i.comeBack === 'gaveUp' ? COME_BACK_WORDS.gaveUp : null);
+  const become = i.comeBack === 'verifyAgain' ? 'verifyAgain' : b === 'become' && failed ? null : b;
+  const ask = i.buttons.ask && !i.askBlocked && !failed && i.comeBack !== 'verifyAgain' ? (become == null ? 'main' : 'ghost') : null;
   // Under 18: today's desk button (main unless "Become a member" shows). Adults: only after GYM_CLOSED / TOO_MANY.
   const kind = i.buttons.desk ?? (i.askBlocked ? i.deskKnown : null);
   const desk = kind ? { kind, main: i.buttons.desk ? !i.buttons.become : become == null } : null;
-  return { view: 'card', lines: [], note, tryAgain: offline, become, ask, desk, askAtDesk: !desk && !i.buttons.ask };
+  return { view: 'card', lines: [], note, tryAgain: failed != null, become, ask, desk, askAtDesk: !desk && !i.buttons.ask };
 }
