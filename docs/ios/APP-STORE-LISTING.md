@@ -74,7 +74,7 @@ BETTER WITH YOUR GYM
 • Ask the gym desk to pause or renew your plan from the app.
 • You also get your trainer's workout and diet plans, the gym's shop, and a monthly challenge with a leaderboard, if your gym offers these.
 
-There are no ads. Download MettleUp and start your first workout today.
+There are no ads. Download MettleUp and start your first workout.
 ```
 
 **Description, from the first build that sells MettleUp Plus (IPHONE_PAYMENTS_LIVE on; R-899).**
@@ -87,7 +87,7 @@ METTLEUP PLUS (OPTIONAL)
 • MettleUp Plus adds the extra features. Buy it monthly or yearly, or once for life. The App Store shows the price in your local currency before you pay.
 • Payment is taken from your Apple ID. Monthly and yearly plans renew automatically unless you cancel at least 24 hours before the end of the current period. Manage or cancel in your Apple ID settings.
 
-There are no ads. Download MettleUp and start your first workout today.
+There are no ads. Download MettleUp and start your first workout.
 
 Terms of Use: https://mettleup.fit/terms.html
 Apple's standard licence (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/

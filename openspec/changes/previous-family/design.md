@@ -84,7 +84,7 @@ tool descriptions (get_todays_workout) stay: the AI reads them, members do not.
 | S1 | captions.json shot 1 | `Beat your\n*last workout*` / `Last time's weight and reps on every set.` | `Beat your\n*previous workout*` / `Your previous weight and reps on every set.` |
 | S2 | captions.json shot 3 | `Today vs your\n*last workout*` / `Total kg lifted, next to last time.` | `This workout vs\nyour *previous one*` / `Total kg lifted, next to your previous workout.` |
 | S3 | out/shot-01.png, out/shot-03.png, out/panorama-01-02-2160.png | old captions baked in | re-made with compose.py from the committed raw/01-03.png and the new captions (resvg-py and fonttools are installed); each picture read before commit. If the phone screen inside raw/03.png shows "last time", the caption still changes and the screen is owed with the next store pictures run |
-| S4 | listing-draft.txt SHORT, FULL1, FULL9-FULL12 | "beat last time's weight", "BEAT LAST TIME", "today's weight", "since last time" | "beat your previous weight" (SHORT: `Gym log and workout planner: beat your previous weight on every set, offline.`, 77 letters), "BEAT YOUR PREVIOUS WORKOUT", "the weight and reps for this workout", "since your previous workout" (SHORT stays at most 80 letters) |
+| S4 | listing-draft.txt SHORT, FULL1, FULL9-FULL12 | "beat last time's weight", "BEAT LAST TIME", "today's weight", "since last time" | "beat your previous weight" (SHORT: `Gym log & workout planner: beat your previous weight on every set, even offline.`, 80 letters), "BEAT YOUR PREVIOUS WORKOUT", "the weight and reps for this workout", "since your previous workout" (SHORT stays at most 80 letters) |
 
 The "screen" notes in captions.json follow the same words. The live Play listing changes only at his next upload.
 
@@ -129,15 +129,22 @@ other lanes.** They got the exact lines. The store picture files (S3) need a ren
 
 | # | File | Old | New |
 |---|---|---|---|
-| N1 | apps/mobile/src/components/analytics/MuscleSheet.tsx | `· last trained ${ago}` | `· trained ${ago}` |
+| N1 | apps/mobile/src/components/analytics/MuscleSheet.tsx (words in tracker/engine/bodyMap.ts trainedText) | `· last trained ${ago}`; `· last trained never` | `· trained ${ago}`; `· not trained yet`; nothing when the days could not be read |
 | N2 | apps/mobile/src/components/chat/SuggestedPrompts.tsx | `Today's workout`; `What should I lift today?` | `Next workout`; `What should I lift next?` |
 | N3 | apps/mobile/src/components/chat/payload.ts | `Today's workout` | `Next workout` |
-| N4 | apps/mobile/src/tracker/components/GymWodCard.tsx (screen reader) | `today's workout at ${gym}` | `this workout at ${gym}` |
+| N4 | apps/mobile/src/tracker/components/GymWodCard.tsx (screen reader) | `today's workout at ${gym}` | `Start this workout: ${name} at ${gym}` |
 | N5 | apps/mobile/src/tracker/engine/readiness.ts | `Train what you like today.`; `Muscles ready today` | `Train what you like in your next workout.`; `Muscles ready for your next workout` |
 | N6 | apps/mobile/src/app/ready.tsx (page title) | `Ready today` | `Ready for your next workout` |
 | N7 | deploy/panel/helpArticles.js, the unreleased "ready" article | the card and page names of N5 and N6 | the new names |
 | N8 | docs/ios/APP-STORE-LISTING.md | the same family | the words of the Play listing |
 | N9 | apps/mobile/qa/tools/compose_app_store_shots.py, picture 1 | `last workout`; `Last time sits beside every set.` | `previous workout`; `Your previous weight and reps on every set.` (the file name stays: members never see it) |
+| N10 | apps/mobile/src/shop/checkIn.ts (after a check-in, a routine with no name) | `Start today’s workout` | `Start your next workout` |
+| N11 | apps/mobile/src/app/exercise/[id].tsx ("Start records fresh?") | `will count from today's workouts on.` | `will count from today.` |
+| N12 | apps/mobile/src/ai/orchestrator.ts (coach help, coach off) | `What's my workout today?` | `What's my next workout?` |
+| N13 | deploy/panel/helpArticles.js "The kg to beat box" | `today's target` | `your target for this workout` |
+| N14 | listing-draft.txt and APP-STORE-LISTING.md, last line | `start your first workout today.` | `start your first workout.` |
+
+N10 to N14 and the "not trained yet" words come from the fresh review of 23 Dec 2026.
 
 N2 needs one matching line. A tap on a prompt sends its label as the member's message, and the offline coach found the
 plan by the word "today". So isTodaysWorkout in apps/mobile/src/ai/localCoach.ts also takes the exact text "next workout".

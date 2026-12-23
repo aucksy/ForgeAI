@@ -132,7 +132,7 @@ export function BodyMapSection({ sets, index, onOpenExercise }: BodyMapSectionPr
       <MuscleSheet
         muscle={open}
         days={days}
-        lastISO={open && last ? last.get(open) : undefined}
+        lastDays={last}
         onClose={() => setOpen(null)}
         onOpenExercise={(id) => {
           setOpen(null);
