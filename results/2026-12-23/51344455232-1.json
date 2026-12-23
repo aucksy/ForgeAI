@@ -1,0 +1,1258 @@
+[
+ {
+  "test": "apps/mobile/qa/ios-r783-cards.yaml",
+  "kind": "ios",
+  "profile": "big",
+  "verdict": "not tried (machine)",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "88da161bf1b637cee0808c2a349947992beb69f7",
+   "4902935723da1766f963ba4d40bb5f366f6782c8",
+   "3945c8523ef8bf759cd1167d35b03969de9f6e71",
+   "646cbf19f464de5d4b6aeeeabe31132336c299fe",
+   "778871a9f0333793ed18bcb4ec173a79a1e65ed9",
+   "2e23c5a08c9583823091f67930a3feedba5abed5",
+   "6ac1ca19232e0fea362d9f4fd664a92daed5b1e9"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/mobile/qa/ios-r783-cards.yaml",
+  "kind": "android",
+  "profile": "phone",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "88da161bf1b637cee0808c2a349947992beb69f7",
+   "4902935723da1766f963ba4d40bb5f366f6782c8",
+   "3945c8523ef8bf759cd1167d35b03969de9f6e71",
+   "646cbf19f464de5d4b6aeeeabe31132336c299fe",
+   "778871a9f0333793ed18bcb4ec173a79a1e65ed9",
+   "2e23c5a08c9583823091f67930a3feedba5abed5",
+   "6ac1ca19232e0fea362d9f4fd664a92daed5b1e9"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/mobile/qa/ios-r783-cards.yaml",
+  "kind": "ios",
+  "profile": "small",
+  "verdict": "not tried (machine)",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "88da161bf1b637cee0808c2a349947992beb69f7",
+   "4902935723da1766f963ba4d40bb5f366f6782c8",
+   "3945c8523ef8bf759cd1167d35b03969de9f6e71",
+   "646cbf19f464de5d4b6aeeeabe31132336c299fe",
+   "778871a9f0333793ed18bcb4ec173a79a1e65ed9",
+   "2e23c5a08c9583823091f67930a3feedba5abed5",
+   "6ac1ca19232e0fea362d9f4fd664a92daed5b1e9"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/mobile/qa/phase3-d.yaml",
+  "kind": "android",
+  "profile": "default",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "a02ba98f576d2559c12da595efa2d0a54eeb1020",
+   "2e23c5a08c9583823091f67930a3feedba5abed5",
+   "a178b424856779443475e973a1b73c7a83761660",
+   "2b5bc8b086642dbca6b3fe0fbc2e0c816921dc62"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/mobile/qa/phase3-d.yaml",
+  "kind": "android",
+  "profile": "owner",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "a02ba98f576d2559c12da595efa2d0a54eeb1020",
+   "2e23c5a08c9583823091f67930a3feedba5abed5",
+   "a178b424856779443475e973a1b73c7a83761660",
+   "2b5bc8b086642dbca6b3fe0fbc2e0c816921dc62"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/mobile/qa/phase3-d.yaml",
+  "kind": "android",
+  "profile": "phone",
+  "verdict": "not tried (machine)",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "a02ba98f576d2559c12da595efa2d0a54eeb1020",
+   "2e23c5a08c9583823091f67930a3feedba5abed5",
+   "a178b424856779443475e973a1b73c7a83761660",
+   "2b5bc8b086642dbca6b3fe0fbc2e0c816921dc62"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/mobile/qa/uat-lab-1b-desk.yaml",
+  "kind": "android",
+  "profile": "default",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "9adb911ba40a27c17bae15ad17cadd6c06e139cd",
+   "2e23c5a08c9583823091f67930a3feedba5abed5",
+   "b64ccd40769315da7f1febf1aeadafa68ed769c6",
+   "2b5bc8b086642dbca6b3fe0fbc2e0c816921dc62"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/mobile/qa/uat-lab-1b-desk.yaml",
+  "kind": "android",
+  "profile": "owner",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "9adb911ba40a27c17bae15ad17cadd6c06e139cd",
+   "2e23c5a08c9583823091f67930a3feedba5abed5",
+   "b64ccd40769315da7f1febf1aeadafa68ed769c6",
+   "2b5bc8b086642dbca6b3fe0fbc2e0c816921dc62"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/mobile/qa/uat-lab-1b-desk.yaml",
+  "kind": "android",
+  "profile": "phone",
+  "verdict": "not tried (machine)",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "9adb911ba40a27c17bae15ad17cadd6c06e139cd",
+   "2e23c5a08c9583823091f67930a3feedba5abed5",
+   "b64ccd40769315da7f1febf1aeadafa68ed769c6",
+   "2b5bc8b086642dbca6b3fe0fbc2e0c816921dc62"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/mobile/qa/uat-lab-1b-icon.yaml",
+  "kind": "android",
+  "profile": "default",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "1b2058227a0fc8a47c5b33709881287e1070f5f0",
+   "06969feb60d7b5e6c7a5f848812aa62a69f6dfac",
+   "5fe92df322d576857a42c879bb80cd0c5a7cf014",
+   "2e23c5a08c9583823091f67930a3feedba5abed5",
+   "c69a30c5d8f750b42a7022671a9ad991fb25db43",
+   "3e67feb709ec4a74a44a277a2ed4913e88900295",
+   "6ac1ca19232e0fea362d9f4fd664a92daed5b1e9",
+   "c81bffb8eb3526e09237afd3eaa9d730d689e26c",
+   "b64ccd40769315da7f1febf1aeadafa68ed769c6",
+   "2b5bc8b086642dbca6b3fe0fbc2e0c816921dc62",
+   "a1aa71a59b98743011ae57c369bec0ba75b9fe5a",
+   "7645e67a0e90e58d63a4ff78c4eac0ce3500cd14",
+   "552ae39d44dabaeae8d329794eb443c81cb3a0eb",
+   "08502581bab53ea246c754e174e262971c13448c",
+   "17c7fe797cd30e784377eab58f540892cec24a16"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/mobile/qa/uat-lab-1b-icon.yaml",
+  "kind": "android",
+  "profile": "owner",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "1b2058227a0fc8a47c5b33709881287e1070f5f0",
+   "06969feb60d7b5e6c7a5f848812aa62a69f6dfac",
+   "5fe92df322d576857a42c879bb80cd0c5a7cf014",
+   "2e23c5a08c9583823091f67930a3feedba5abed5",
+   "c69a30c5d8f750b42a7022671a9ad991fb25db43",
+   "3e67feb709ec4a74a44a277a2ed4913e88900295",
+   "6ac1ca19232e0fea362d9f4fd664a92daed5b1e9",
+   "c81bffb8eb3526e09237afd3eaa9d730d689e26c",
+   "b64ccd40769315da7f1febf1aeadafa68ed769c6",
+   "2b5bc8b086642dbca6b3fe0fbc2e0c816921dc62",
+   "a1aa71a59b98743011ae57c369bec0ba75b9fe5a",
+   "7645e67a0e90e58d63a4ff78c4eac0ce3500cd14",
+   "552ae39d44dabaeae8d329794eb443c81cb3a0eb",
+   "08502581bab53ea246c754e174e262971c13448c",
+   "17c7fe797cd30e784377eab58f540892cec24a16"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/mobile/qa/uat-lab-1b-icon.yaml",
+  "kind": "android",
+  "profile": "phone",
+  "verdict": "not tried (machine)",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "1b2058227a0fc8a47c5b33709881287e1070f5f0",
+   "06969feb60d7b5e6c7a5f848812aa62a69f6dfac",
+   "5fe92df322d576857a42c879bb80cd0c5a7cf014",
+   "2e23c5a08c9583823091f67930a3feedba5abed5",
+   "c69a30c5d8f750b42a7022671a9ad991fb25db43",
+   "3e67feb709ec4a74a44a277a2ed4913e88900295",
+   "6ac1ca19232e0fea362d9f4fd664a92daed5b1e9",
+   "c81bffb8eb3526e09237afd3eaa9d730d689e26c",
+   "b64ccd40769315da7f1febf1aeadafa68ed769c6",
+   "2b5bc8b086642dbca6b3fe0fbc2e0c816921dc62",
+   "a1aa71a59b98743011ae57c369bec0ba75b9fe5a",
+   "7645e67a0e90e58d63a4ff78c4eac0ce3500cd14",
+   "552ae39d44dabaeae8d329794eb443c81cb3a0eb",
+   "08502581bab53ea246c754e174e262971c13448c",
+   "17c7fe797cd30e784377eab58f540892cec24a16"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/mobile/qa/uat-rel-12c-ask-reply.yaml",
+  "kind": "android",
+  "profile": "default",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "3df7f45bbb27cc51451a68e4cdb950d6cd19d084",
+   "2e23c5a08c9583823091f67930a3feedba5abed5",
+   "2b5bc8b086642dbca6b3fe0fbc2e0c816921dc62"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/mobile/qa/uat-rel-12c-ask-reply.yaml",
+  "kind": "android",
+  "profile": "owner",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "3df7f45bbb27cc51451a68e4cdb950d6cd19d084",
+   "2e23c5a08c9583823091f67930a3feedba5abed5",
+   "2b5bc8b086642dbca6b3fe0fbc2e0c816921dc62"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/mobile/qa/uat-rel-12c-ask-reply.yaml",
+  "kind": "android",
+  "profile": "phone",
+  "verdict": "not tried (machine)",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "3df7f45bbb27cc51451a68e4cdb950d6cd19d084",
+   "2e23c5a08c9583823091f67930a3feedba5abed5",
+   "2b5bc8b086642dbca6b3fe0fbc2e0c816921dc62"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard",
+  "kind": "typecheck",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "437f437d0cd5b8e01423f9d343d78350c53cfacf"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/test/crm/a62DeviceProof.test.ts",
+  "kind": "unit",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "abfaec701f8463d09d2ef3984ae7331bbe862552",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/test/crm/askQuestions.test.ts",
+  "kind": "unit",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "dd7574bada1cfa0642684116ededa984f292e212",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/test/crm/crashReport.test.ts",
+  "kind": "unit",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "eba0e6b15762704fc3fc8e8c5746659895fa6419",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/test/crm/demoGym.test.ts",
+  "kind": "unit",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "276c8680cb9b1307ce3f7bf246c2ef476deef4b2",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/test/crm/demoShowcase.test.ts",
+  "kind": "unit",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "6788e08cf30c6c1630bc21547871deead360c208",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/test/crm/hqNews.test.ts",
+  "kind": "unit",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "08ce100a46993a2d2f3fc491b55cbc788734bfe3",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/test/crm/memberMessages.test.ts",
+  "kind": "unit",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "4b82db04a50604200025cfe26c5b442ae7966153",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/test/crm/memberPhoto.test.ts",
+  "kind": "unit",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "285e0ea16f592ac3e331bdb0ff03392e80dee94a",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/test/crm/newDots.test.ts",
+  "kind": "unit",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "b9133e8d79775ddfd04075b844affe84eaa36e6e",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/test/crm/ownerNumbers.test.ts",
+  "kind": "unit",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "17f3b662a3b506470fd54fe667ca46ca69a9e1df",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/test/crm/whatsNew.test.ts",
+  "kind": "unit",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "dbd04ee7bee255ed41a9a0cea02ae5e900cf362d",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "test",
+  "kind": "worker",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "dc6f362e0bc108f7734aafe0c4093856afb43f38:test",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/e2e/desk.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "e079e831b4d2448e66d809bf43a180fbfd091051",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/e2e/alerts-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "bde5e4b3e5258493df86667adb090582dd4d3591",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/e2e/assistant-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "4e531a6715001af2addf0e8d178d6dc5f7b2c728",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/e2e/bell-a-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "0de1e9de11b559fcc8d94534ef33a65c4aad75dd",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/e2e/bell-inbox-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "10f07b55c3726a5596efa35f45e905a1729a2dd2",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/e2e/iphone-install-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "8f9189762500726fec5c06dca46cea1fece54627",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/e2e/r1124-see-request.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "93caab5f5e05e20187ef73415772e085202a34b6",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/e2e/r450-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "af2730d5a4892a0c75428801399a4c995b984d31",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/e2e/r579-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "d30c41bd1631b5737e30cb9a84c043e0930e79db",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/e2e/r861-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "2736df46a0312cd1d967bf6af8bf0f4551afda6f",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/e2e/r866-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "e515a4ac419879d4bc5e3301a26d737d4734499f",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/e2e/r911-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "667bf0e587d6a7bc85b150ec0af2b5daf227ddd4",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/e2e/start-fresh-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "a142b5598b87af11da78d0288b9f2dcb6805a4ee",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/e2e/today-handled-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "5b275287688f9696abe75298902d83c82c7ed667",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/e2e/trainers-uat.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "472e9dbe0595f62fa38d0043222749acc3aba520",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ },
+ {
+  "test": "apps/dashboard/e2e/whatsnew.spec.mjs",
+  "kind": "panel",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "ab6a1e281c8cd63e9e18598f4aa3073031fd2a92",
+   "1e06b8eedc77a3970304e63f65af917996f7922c"
+  ],
+  "app_key": "d0837c8af9e611e8d4339de7cd275854619647ac,01490aab43e52fabf4e1c19d986c32c9ecdf1a5b",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f480-phone-links",
+  "sha": "dc6f362e0bc108f7734aafe0c4093856afb43f38",
+  "run_id": 51344455232,
+  "round": 1,
+  "minutes": {
+   "build": 1.7,
+   "setup": 0.4,
+   "tests": 193.2,
+   "wait": 24.6
+  },
+  "date": "2026-12-23"
+ }
+]
