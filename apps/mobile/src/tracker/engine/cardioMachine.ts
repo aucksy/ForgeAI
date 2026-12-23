@@ -49,8 +49,10 @@ export const MACHINE_FIELDS: Readonly<Record<MachineKind, readonly MachineField[
   rower: ['level'],
 };
 
-/** What a box takes: never below 0, never above the top (a typo, not a machine). Speed: in miles; km/h goes to 70. */
+/** What a box takes: never below 0, never above the top (a typo, not a machine). Speed: in miles. */
 export const FIELD_MAX: Readonly<Record<MachineField, number>> = { speed: 40, incline: 40, level: 100 };
+/** The top speed in km/h: 40 mph as the box shows it, so a speed fits its box in both units (R-1133). */
+const SPEED_MAX_KMH = 64.4;
 
 const timed = (t: LogType | null | undefined): boolean => t === 'time' || t === 'distance' || t === 'time_distance';
 
@@ -94,14 +96,15 @@ export function speedUnit(u: UnitSystem = displayUnits()): 'km/h' | 'mph' {
 
 /**
  * What the member typed in a box → the number, or null when blank or not a number a machine
- * shows. A comma works as a decimal point ("8,5"). `miles`: the speed box shows mph (top 40), else km/h (top 70, the
- * stored top, so a speed typed as 40 mph can still be read and changed as 64.4 km/h). PURE.
+ * shows. A comma works as a decimal point ("8,5"). `miles`: the speed box shows mph (top 40), else km/h (top
+ * 64.4, the same speed). PURE.
  */
 export function parseMachineValue(text: string, field: MachineField, miles = false): number | null {
   const t = text.trim().replace(',', '.');
   if (t === '' || !/^\d*\.?\d*$/.test(t) || t === '.') return null;
   const v = Number(t);
-  if (!Number.isFinite(v) || v < 0 || v > (miles ? FIELD_MAX : STORED_MAX)[field]) return null;
+  const top = field === 'speed' && !miles ? SPEED_MAX_KMH : FIELD_MAX[field];
+  if (!Number.isFinite(v) || v < 0 || v > top) return null;
   return v;
 }
 

@@ -248,6 +248,14 @@ describe('F420: the buttons of the editor (source check)', () => {
     expect(forNew.indexOf('routines-save-routine')).toBeLessThan(forNew.indexOf('routines-start-routine'));
     expect(forNew.match(/ disabled=\{routine\.exercises\.length === 0\}/g)).toHaveLength(2);
   });
+  it('a change that failed is told above "Save routine" too, with Try again (review, 23 Dec 2026)', () => {
+    const [forNew, forOld] = block.split(') : (');
+    expect(src).toContain("const saveErrorLine = saveError ? (");
+    expect(forNew.indexOf('{saveErrorLine}')).toBeGreaterThan(0);
+    expect(forNew.indexOf('{saveErrorLine}')).toBeLessThan(forNew.indexOf('routines-save-routine'));
+    expect(forOld).not.toContain('{saveErrorLine}');
+    expect(src.split('{saveErrorLine}')).toHaveLength(3);
+  });
   it('still works: edit an existing routine: only "Start routine"', () => {
     const [, forOld] = block.split(') : (');
     expect(forOld).toContain('routines-start-routine');

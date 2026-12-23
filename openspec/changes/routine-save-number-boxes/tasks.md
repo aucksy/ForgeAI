@@ -15,18 +15,18 @@ Read design.md first. Tests first: red on main, then green. Nothing heavy on the
 - [ ] 2.3 Try-out on `lab/routine-save` (scripts/ci/qa_dispatch.py for Android), then 2 clean runs. Regression: Android u420, u709, u721, f438a (it makes a new routine and starts it), g (v0260-g, a new routine), f438b, r700, redesign-r, uat-f3; iPhone ios-f420-save-routine, ios-full-workout, ios-r791, ios-r899-plus, ios-r951 and the 3 ios-rest-alert flows. Proof: run ids.
 
 ## 3. Close
-- [x] 3.1 Help article "routines" in deploy/panel/helpArticles.js names "Save routine" (patch 0003 of the try branch; read it, under 120 words). What's new draft: "New routine: a Save routine button." features.json: routineNew.ts, boxText.ts. Check: the help and map tests in CI.
+- [x] 3.1 Help article "routines" in deploy/panel/helpArticles.js names "Save routine" at the app release, not before (see O3; patch 0003 of the try branch; read it, under 120 words). What's new draft: "New routine: a Save routine button." features.json: routineNew.ts, boxText.ts. Check: the help and map tests in CI.
 - [ ] 3.2 openspec/changes/first-day-fixes/tasks.md: F420 lines point to this change. Proof: the changed lines, named in verify.md.
 - [ ] 3.3 Push `land/routine-save`; CI; fresh-eyes review of the pictures; fix; main. Proof: run ids.
 - [ ] 3.4 A fresh helper writes verify.md, one row for each scenario with its exact title and PASS. Then archive. No version, no tag.
 
 ## Open from build
 Built, please confirm:
-- Coming back from "Add exercise" the page reads the routine again, which put the old value back under the line "It is still shown here". The failed change is now kept on the page (`keepFailed`). Pick: keep.
-- D4 said that the edit of an entry uses the shared function. It did its own check, so `src/app/measures/index.tsx` changed too. Pick: keep.
-- The patch drew its own grey "Start routine". `GhostButton` can be off since 22 Dec, so it is used. Pick: keep.
+- Coming back from "Add exercise" the page reads the routine again, which put the old value back under the line "It is still shown here". The failed change is now kept on the page (`keepFailed`). Pick: keep. Answer: keep.
+- D4 said that the edit of an entry uses the shared function. It did its own check, so `src/app/measures/index.tsx` changed too. Pick: keep. Answer: keep.
+- The patch drew its own grey "Start routine". `GhostButton` can be off since 22 Dec, so it is used. Pick: keep. Answer: keep.
 
 Open, not built:
-- O1 (D3): a speed of 65 to 70 km/h shows as 40.4 to 43.5 after a change to miles. That box refuses each deleted letter, and an open page keeps the old number. Option A: the top in km/h is 64.4 (= 40 mph), so both units agree. Option B: leave it; no treadmill runs that fast. Pick: A, one number.
-- O2 (D1): the line "Couldn't save your last change" is at the top of the page and "Save routine" is at the bottom, so a member with many exercises may see only that nothing happened. Option A: show the same line above "Save routine" too. Option B: leave it. Pick: A.
-- O3 (3.1): the help article names "Save routine". A panel deploy before the app release shows members a button that they do not have. Pick: hold the article until the app release that has the button.
+- O1 (D3): a speed of 65 to 70 km/h shows as 40.4 to 43.5 after a change to miles. That box refuses each deleted letter, and an open page keeps the old number. Option A: the top in km/h is 64.4 (= 40 mph), so both units agree. Option B: leave it; no treadmill runs that fast. Pick: A, one number. Answer: A, built.
+- O2 (D1): the line "Couldn't save your last change" is at the top of the page and "Save routine" is at the bottom, so a member with many exercises may see only that nothing happened. Option A: show the same line above "Save routine" too. Option B: leave it. Pick: A. Answer: A, built, with its "Try again".
+- O3 (3.1): the help article names "Save routine". A panel deploy before the app release shows members a button that they do not have. Pick: hold the article until the app release that has the button. Answer: the article keeps words that are true for both app versions, so no panel deploy waits; PROGRESS.md says to name the button at the app release.

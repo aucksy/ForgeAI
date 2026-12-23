@@ -543,6 +543,13 @@ export default function RoutineEditorScreen() {
     );
   };
 
+  const saveErrorLine = saveError ? (
+    <View style={{ gap: space.sm }}>
+      <InlineError message="Couldn't save your last change. It is still shown here." />
+      <GhostButton label="Try again" onPress={retrySaves} />
+    </View>
+  ) : null;
+
   return (
     <Screen
       scroll={false}
@@ -594,12 +601,7 @@ export default function RoutineEditorScreen() {
           contentContainerStyle={{ gap: space.lg, paddingBottom: space.xxl }}
         >
           {/* RP-15: a change that could not be saved stays on screen with Try again */}
-          {saveError ? (
-            <View style={{ gap: space.sm }}>
-              <InlineError message="Couldn't save your last change. It is still shown here." />
-              <GhostButton label="Try again" onPress={retrySaves} />
-            </View>
-          ) : null}
+          {saveErrorLine}
 
           {/* name */}
           <TextInput
@@ -849,6 +851,8 @@ export default function RoutineEditorScreen() {
           <View style={{ gap: space.md, marginTop: space.sm }}>
             {isNew ? (
               <>
+                {/* R-1133: here too, or a member at the end of a long routine sees only that nothing happened. */}
+                {saveErrorLine}
                 {/* F420: a new routine is saved first; Start is the second choice. */}
                 <PrimaryButton
                   label="Save routine"

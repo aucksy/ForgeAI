@@ -44,8 +44,15 @@ describe('C-50: what a box shows after a key', () => {
       if (text === '') break;
     }
   });
+  it('the top speed is the same in both units: no km/h goes in that the miles box refuses after a change of units', () => {
+    expect(typedMachineText('6', '65', 'speed')).toBe('6');
+    expect(typedMachineText('64.', '64.5', 'speed')).toBe('64.');
+    const top = withMachineField(null, 'speed', parseMachineValue('64.4', 'speed'), 'metric');
+    const inMiles = machineBoxText(top, 'speed', 'imperial');
+    expect(typedMachineText('', inMiles, 'speed', true)).toBe(inMiles);
+  });
   it('every number a box takes is saved and comes back the same', () => {
-    for (const [text, field, units] of [['70', 'speed', 'metric'], ['40', 'speed', 'imperial'], ['40', 'incline', 'metric'], ['100', 'level', 'metric']] as const) {
+    for (const [text, field, units] of [['64.4', 'speed', 'metric'], ['40', 'speed', 'imperial'], ['40', 'incline', 'metric'], ['100', 'level', 'metric']] as const) {
       const value = parseMachineValue(typedMachineText('', text, field, units === 'imperial'), field, units === 'imperial');
       expect(machineBoxText(withMachineField(null, field, value, units), field, units)).toBe(text);
     }
