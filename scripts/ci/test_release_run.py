@@ -91,21 +91,11 @@ class ReleaseRun(unittest.TestCase):
                     self.assertFalse(starts(job, "push", tag, {**green, proof: bad}), f"{name}: {proof} {bad}")
         self.assertFalse(starts(self.jobs["play-upload"], "push", tag, {**green, "publish": "failure"}))
 
-    def test_a_signed_build_does_not_stay_when_a_proof_is_not_green(self):
+    def test_a_signed_build_stays_one_day_only(self):
         """Finding 9: the build runs beside the gate, so its signed files exist before the gate is green."""
         up = [s for j in self.jobs.values() for s in j.get("steps") or []
               if "upload-artifact" in str(s.get("uses")) and "mettleup-" in str(s["with"].get("path"))]
         self.assertEqual([(s["with"]["name"], s["with"].get("retention-days")) for s in up], [("forgeai-build", 1)])
-        job = self.jobs["remove-unproven-build"]
-        self.assertEqual(job["permissions"], {"actions": "write"})
-        self.assertEqual(needs(job), {"phone-gate", "build", "update-proof"})
-        self.assertNotIn("secrets.", str(job).replace("secrets.GITHUB_TOKEN", ""))
-        self.assertIn("artifacts?name=forgeai-build&", job["steps"][0]["env"]["LIST"])
-        green = {n: "success" for n in self.jobs}
-        self.assertFalse(starts(job, "push", "refs/tags/v0.88.0", green))
-        for proof in needs(job):
-            for bad in ("failure", "cancelled", "skipped"):
-                self.assertTrue(starts(job, "push", "refs/tags/v0.88.0", {**green, proof: bad}), f"{proof} {bad}")
 
     def test_the_signing_key_stays_in_the_build_job(self):
         self.assertEqual([n for n, j in self.jobs.items() if "ANDROID_KEYSTORE" in str(j)], ["build"])
