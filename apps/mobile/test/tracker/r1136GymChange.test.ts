@@ -302,3 +302,37 @@ describe.each([
     expect(gym.asks[c.slot]).toBe(0);
   });
 });
+
+describe('the open page reads again (D4)', () => {
+  /** The text from `from` up to and including the next `to`. */
+  const part = (src: string, from: string, to: string): string => {
+    const at = src.indexOf(from);
+    expect(at).toBeGreaterThan(-1);
+    return src.slice(at, src.indexOf(to, at) + to.length);
+  };
+  it('the Workout tab: a new number asks again, and so does the app coming to the front; the listener goes with the page', () => {
+    const src = read('tracker/components/WorkoutRoutines.tsx');
+    expect(src).toContain('const planNews = useGymFresh((s) => s.workout_plan);');
+    const effect = part(src, 'const planNews = ', '[gymLink, planNews]');
+    expect(effect).toContain('syncGymPlans(gymLink)');
+    expect(effect).toContain("AppState.addEventListener('change', (st) => {\n        if (st === 'active') ask();");
+    expect(effect).toContain('alive = false;\n        front.remove();');
+  });
+  it('the Body page: a new number asks again', () => {
+    const src = read('app/measures/index.tsx');
+    expect(src).toContain("const measureNews = useGymFresh((s) => s.measurement);");
+    expect(part(src, 'const load = useCallback(', '[gymLink, readPhotos, measureNews]')).toContain('syncGymMeasures(gymLink)');
+  });
+  it('the Diet plan page: a new number asks again; one that came during a read makes one more round, never a loop off-line', () => {
+    const src = read('shop/DietPlanScreen.tsx');
+    expect(src).toContain('const dietNews = useGymFresh((s) => s.diet_plan);');
+    expect(part(src, 'useFocusEffect(\n', '[refresh, dietNews]')).toContain('void refresh(false);');
+    const refresh = part(src, 'const refresh = useCallback(', '[link],');
+    expect(refresh).toContain("n = freshNumber('diet_plan');");
+    expect(refresh).toContain("while (freshNumber('diet_plan') !== n)");
+    // The mark itself stays without internet, so a page that asked for it would never stop.
+    expect(src).not.toContain('freshWanted');
+    // An error never leaves the pull spinner or the page busy.
+    expect(refresh).toContain('} finally {\n        running.current = false;\n        setPulling(false);');
+  });
+});

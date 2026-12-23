@@ -20,7 +20,7 @@ import { DragGrip } from './DragGrip';
 import { DragList } from './DragList';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState, type MutableRefObject } from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { AppState, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Icon, LoadError, Skeleton, askConfirm, type IconName } from '@/components/ui';
@@ -34,6 +34,7 @@ import { tell } from '@/lib/tell';
 import { useRereadWhenFailed } from '@/lib/useRereadWhenFailed';
 import { countWord } from '@/lib/words';
 import { showIfRoutineLimit } from '@/plan/routineLimitPrompt';
+import { useGymFresh } from '@/shop/gymFresh';
 import { fromGymLine } from '@/shop/gymPlans';
 import { useGymShop } from '@/shop/gymStore';
 import { accentTint } from '@/theme/tint';
@@ -419,20 +420,30 @@ export function WorkoutRoutines({
 
   // OWNER-INBOX #6: workout plans the member's gym sent arrive as folders (at most every 10 min).
   const gymLink = useGymShop((st) => st.link);
+  // R-1136: the gym's pop-up said that a plan changed: ask again at once, also with this tab open under the pop-up.
+  const planNews = useGymFresh((s) => s.workout_plan);
   useFocusEffect(
     useCallback(() => {
       // R-946: back on this screen, New routine may be tapped again.
       newRoutineBusy.current = false;
       let alive = true;
-      void syncGymPlans(gymLink).then((did) => {
-        if (alive && did) changed();
+      const ask = (): void => {
+        void syncGymPlans(gymLink).then((did) => {
+          if (alive && did) changed();
+        });
+      };
+      ask();
+      // R-1136: the app comes back to the front with this tab open (the 10 minutes still count there).
+      const front = AppState.addEventListener('change', (st) => {
+        if (st === 'active') ask();
       });
       return () => {
         alive = false;
+        front.remove();
       };
       // changed only calls stable setters and the tab's callback.
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [gymLink]),
+    }, [gymLink, planNews]),
   );
   const openPlan = (): void => router.push('/plus');
   const failed = (title: string) => (e: unknown): void => {

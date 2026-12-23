@@ -15,6 +15,7 @@ import { color, radius, space, type } from '@/theme/tokens';
 import { readGymDiets, syncGymDiets } from '@/tracker/services/gymBodySync';
 
 import { DIET_DOCTOR_LINE, dietProblemWords, dietTargetsWords, type GymDietPlan, type GymDietsCopy, type GymProblem } from './gymBody';
+import { freshNumber, useGymFresh } from './gymFresh';
 import { GymOnly } from './GymOnly';
 import { useGymShop } from './gymStore';
 import { QuietLine, leave } from './ShopParts';
@@ -41,27 +42,42 @@ function GymDiet() {
       if (running.current) return;
       running.current = true;
       if (byPull) setPulling(true);
-      const kept = await readGymDiets(link);
-      setCopy((c) => (c === undefined ? kept : c));
-      const r = await syncGymDiets(link, { force: byPull });
-      if (r.kind === 'fresh') {
-        setCopy(r.copy);
-        setProblem(null);
-      } else if (r.kind === 'problem') {
-        setProblem(r.problem);
-      } else {
-        setCopy(kept);
+      try {
+        let n: number;
+        let force = byPull;
+        do {
+          n = freshNumber('diet_plan');
+          const kept = await readGymDiets(link);
+          setCopy((c) => (c === undefined ? kept : c));
+          const r = await syncGymDiets(link, { force });
+          force = false;
+          if (r.kind === 'fresh') {
+            setCopy(r.copy);
+            setProblem(null);
+          } else if (r.kind === 'problem') {
+            setProblem(r.problem);
+          } else {
+            // Read again: another page may have kept a newer copy meanwhile.
+            setCopy(await readGymDiets(link));
+          }
+          // R-1136: a pop-up about a change landed during this read: one more round.
+        } while (freshNumber('diet_plan') !== n);
+      } finally {
+        running.current = false;
+        setPulling(false);
       }
-      running.current = false;
-      setPulling(false);
     },
     [link],
   );
 
+  // R-1136: the gym's pop-up said that the diet plan changed: this page reads again at once.
+  const dietNews = useGymFresh((s) => s.diet_plan);
   useFocusEffect(
     useCallback(() => {
       void refresh(false);
-    }, [refresh]),
+      // dietNews is here only to read again.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [refresh, dietNews]),
   );
 
   const gymName = link?.gymName ?? 'Your gym';
