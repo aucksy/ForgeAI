@@ -31,6 +31,8 @@ import {
   startOnlineGym,
   personSteps,
   formNext,
+  formStep,
+  requestOpensAt,
   toCheck,
   sell,
   secondPhone,
@@ -376,20 +378,26 @@ for (const size of ['phone', 'computer']) {
       /**
        * The steps as the desk sees them, the same both ways: Number, Name, Plan, Payment (Discount behind "Give a
        * discount", the joining fee box closed, Payment reference once money is typed), Check (More details closed).
-       * `typed`: what the desk types on Number and Name (a request comes filled in).
+       * `typed`: what the desk types on Number and Name. A request comes filled in and opens at the payment (R-1189).
        */
       async function sameSteps(form, typed, shotName) {
-        await see(form.getByRole('heading', { name: 'What is their mobile number?' }));
-        if (typed) await form.getByLabel('Mobile number').fill(typed.phone);
-        await tap(form.getByTestId('r978-next'));
-        await see(form.getByRole('heading', { name: 'What is their name?' }));
-        if (typed) await form.getByLabel('Full name').fill(typed.name);
-        await tap(form.getByTestId('r978-next'));
+        if (typed) {
+          await see(form.getByRole('heading', { name: 'What is their mobile number?' }));
+          await form.getByLabel('Mobile number').fill(typed.phone);
+          await tap(form.getByTestId('r978-next'));
+          await see(form.getByRole('heading', { name: 'What is their name?' }));
+          await form.getByLabel('Full name').fill(typed.name);
+          await tap(form.getByTestId('r978-next'));
+        } else {
+          await requestOpensAt(form, 'payment', { name: 'Riya Sharma' });
+          await formStep(form, 'plan');
+        }
         await see(form.getByRole('heading', { name: 'Which plan do they want?' }));
         // R-1103 #6: by hand the desk picks the plan; a request comes with the plan the member picked.
         if (typed) await tap(form.getByRole('radio', { name: 'Monthly' }));
         await expect(form.getByRole('radio', { name: 'Monthly' })).toHaveAttribute('aria-checked', 'true');
-        await tap(form.getByTestId('r978-next'));
+        if (typed) await tap(form.getByTestId('r978-next'));
+        else await formStep(form, 'payment');
         await see(form.getByRole('heading', { name: 'How much did they pay now?' }));
         await expect(form.getByLabel('Discount (optional)')).toHaveCount(0);
         await tap(form.getByTestId('sale-give-discount'));
@@ -626,11 +634,7 @@ test('R-978 life event: two desks on one request; a decline at one desk stops th
   await go(page, '/enquiries');
   await page.getByRole('main').getByRole('button', { name: 'Make Riya Sharma a member' }).tap();
   const req = sheet(page, 'Membership request');
-  await see(req.getByRole('heading', { name: 'What is their mobile number?' }));
-  await req.getByTestId('r978-next').tap();
-  await req.getByTestId('r978-next').tap();
-  await see(req.getByRole('heading', { name: 'Which plan do they want?' }));
-  await req.getByTestId('r978-next').tap();
+  await requestOpensAt(req, 'payment');
   await req.getByLabel('Received now').fill('2000');
   await req.getByTestId('tile-sale-paid-by-cash').tap();
   await req.getByTestId('r978-next').tap();
