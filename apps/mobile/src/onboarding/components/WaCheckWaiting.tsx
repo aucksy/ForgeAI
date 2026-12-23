@@ -11,7 +11,7 @@
  *  - 'slow':     still nothing 20 seconds after coming back: "We have not got your message yet", what to check,
  *                the message, the big "Open WhatsApp again", "Start again".
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, AppState, Text, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton } from '@/components/ui';
@@ -19,7 +19,9 @@ import { InlineError } from '@/components/ui/InlineError';
 import { showWaNumber, type CheckStart } from '@/shop/findGym';
 import { color, space, type } from '@/theme/tokens';
 
+import { useGymFirst } from '../gymFirstApi';
 import { CHECK_MS, NOT_AWAY, OPENING_MS, WA_CHECK_WORDS, awayAfter, waCheckPhase, type Away, type WaCheckPhase } from '../waCheckPhase';
+import { cardShown, checkView, dropTrack, subscribe, trackFor } from '../waCheckTrack';
 
 /**
  * The phase of the check while `active` (a check is waiting for the message): notes when the app goes to the
@@ -68,6 +70,54 @@ export function useWaCheckPhase(active: boolean, problem: boolean, openedAt: num
   }, [opened]);
 
   return waCheckPhase(backAt, Math.max(now, Date.now()), problem, opened, active && away.away && away.backAt === null);
+}
+
+/**
+ * verify-tap-answers (design D2): the phase of the running check, and `here` = the page with the button stays, because
+ * WhatsApp is opening and the app has not left yet. `start`: the check that waits for the message; null = none. Every
+ * page reads the same record (waCheckTrack.ts). `problem` and `openedAt`: as waCheckPhase.
+ */
+export function useWaCheck(start: CheckStart | null, problem: boolean, openedAt: number | null): { phase: WaCheckPhase; here: boolean } {
+  const id = start?.id ?? null;
+  const read = useCallback(() => (id === null ? null : trackFor(id)), [id]);
+  const track = useSyncExternalStore(subscribe, read, read);
+  const [now, setNow] = useState(() => Date.now());
+
+  // While checking, wake once when the 20 seconds are up; while "Opening WhatsApp…", once when the 4 seconds are up.
+  const backAt = track?.away.backAt ?? null;
+  const opened = id === null ? null : openedAt;
+  const wakeAt = backAt !== null ? backAt + CHECK_MS : opened !== null ? opened + OPENING_MS : null;
+  useEffect(() => {
+    if (wakeAt === null) return;
+    const left = wakeAt - Date.now();
+    if (left <= 0) return;
+    const timer = setTimeout(() => setNow(Date.now()), left + 50);
+    return () => clearTimeout(timer);
+  }, [wakeAt]);
+
+  // The check ended on this page, or another one took its place: its record goes. Not when the page only closes: the
+  // gym's colours draw it afresh, and the check goes on.
+  const was = useRef<string | null>(null);
+  useEffect(() => {
+    if (was.current !== null && was.current !== id) dropTrack(was.current);
+    was.current = id;
+  }, [id]);
+
+  const view = checkView(track, Math.max(now, Date.now()), problem, opened);
+  // The card was on the screen: it stays, also when "Open WhatsApp" on it is tapped.
+  const card = id !== null && view.phase !== 'opening';
+  useEffect(() => {
+    if (card && id !== null) cardShown(id);
+  }, [card, id]);
+  return view;
+}
+
+/** `here` for the pages of the join store (the welcome, the join page, "Verify your gym membership"). */
+export function useVerifyHere(): boolean {
+  const start = useGymFirst((s) => (s.step === 'waiting' ? s.start : null));
+  const problem = useGymFirst((s) => s.error !== null);
+  const openedAt = useGymFirst((s) => s.openedAt);
+  return useWaCheck(start, problem, openedAt).here;
 }
 
 type Props = {

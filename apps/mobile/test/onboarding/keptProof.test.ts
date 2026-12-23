@@ -108,6 +108,7 @@ import {
   dropHeldJoin,
   forgetGymFirst,
   holdSwitch,
+  joinAsksWhatsApp,
   joinedPageClosed,
   joinFormClosed,
   keptProof,
@@ -863,5 +864,50 @@ describe('B3: a gym that "Find my gym" found goes through the same engine', () =
     await claimIfJoined(useGymShop.getState().link);
     expect(srv.claims).toEqual(['wa-chk-1']);
     expect(srv.found).toEqual([]);
+  });
+});
+
+describe('verify-tap-answers: joinAsksWhatsApp says before the tap what the tap will do', () => {
+  /** The reader first, then the join for real: they must agree, and the reader takes nothing. */
+  async function agrees(asks: boolean, number: string, code = 'IRONPA'): Promise<void> {
+    expect(joinAsksWhatsApp(code, number)).toBe(asks);
+    expect(joinAsksWhatsApp(code, number)).toBe(asks);
+    await join(number, { code });
+    expect(srv.checks.length).toBe(asks ? 1 : 0);
+  }
+
+  it('a number that no gym had, verified a moment ago: no WhatsApp, for any gym', async () => {
+    keepLooseProof('p-1', ME);
+    await agrees(false, ME, 'OTHERG');
+  });
+  it('the number of the gym that "Find my gym" found: no WhatsApp for that gym', async () => {
+    rememberFound('p-1', GYM, ME);
+    await agrees(false, ME);
+  });
+  it('negative: that number, but another gym: WhatsApp', async () => {
+    rememberFound('p-1', GYM, ME);
+    await agrees(true, ME, 'OTHERG');
+  });
+  it('negative: another number: WhatsApp', async () => {
+    keepLooseProof('p-1', ME);
+    await agrees(true, '9123456789');
+  });
+  it('negative: the proof is 16 minutes old: WhatsApp', async () => {
+    keepLooseProof('p-1', ME);
+    later(16 * MIN);
+    await agrees(true, ME);
+  });
+  it('a refused join keeps its proof: the next tap needs no WhatsApp, on the welcome too', async () => {
+    keepLooseProof('p-1', ME);
+    srv.joinWords = 'The gym is closed.';
+    await join(ME, {}, 'welcome');
+    expect(useGymFirst.getState()).toMatchObject({ step: 'form', error: 'The gym is closed.' });
+    expect(joinAsksWhatsApp('IRONPA', ME)).toBe(false);
+    expect(joinAsksWhatsApp('OTHERG', ME)).toBe(true);
+    expect(joinAsksWhatsApp(null, ME)).toBe(false);
+  });
+  it('a number that is not complete yet: the button keeps its usual words', () => {
+    keepLooseProof('p-1', ME);
+    expect(joinAsksWhatsApp('IRONPA', '98765')).toBe(true);
   });
 });

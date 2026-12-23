@@ -4,9 +4,9 @@ Read design.md first. `gymFirstApi.ts` gets only the reader of 1.3 and the test 
 
 ## 1. Code, apps/mobile (critic review done, review.md; start only when group 2 is committed)
 
-- [ ] 1.1 Test first: `test/onboarding/verifyTapAnswers.test.ts`. (a) It lists every file under `src/` that IMPORTS `startCheck`, `startVerify`, `startJoinVerify` or `startBackFind` (by the import line, so an alias or `onPress={startVerify}` cannot hide; without `findGymApi.ts` and `gymFirstApi.ts`). Each page file must import `VerifyTapButton` AND (`useWaCheck` or `useVerifyHere`); InviteScreen and WelcomeScreen draw `JoinQuiet` and must import `useVerifyHere`. (b) `waCheckTrack`: two readers of one id always agree; inactive then active; background; a new id starts new; the start value 'background'. (c) `here` for each case x front / inactive / background / after 4 s. (d) `joinAsksWhatsApp`: kept proof, other number, other gym, old proof. (e) the scroll effect of WelcomeScreen depends on the two verify branches, not on the held join. Show (a) and (e) red on today's code.
+- [x] 1.1 Test first: `test/onboarding/verifyTapAnswers.test.ts`. (a) It lists every file under `src/` that IMPORTS `startCheck`, `startVerify`, `startJoinVerify` or `startBackFind` (by the import line, so an alias or `onPress={startVerify}` cannot hide; without `findGymApi.ts` and `gymFirstApi.ts`). Each page file must import `VerifyTapButton` AND (`useWaCheck` or `useVerifyHere`); InviteScreen and WelcomeScreen draw `JoinQuiet` and must import `useVerifyHere`. (b) `waCheckTrack`: two readers of one id always agree; inactive then active; background; a new id starts new; the start value 'background'. (c) `here` for each case x front / inactive / background / after 4 s. (d) `joinAsksWhatsApp`: kept proof, other number, other gym, old proof. (e) the scroll effect of WelcomeScreen depends on the two verify branches, not on the held join. Show (a) and (e) red on today's code.
 - [ ] 1.2 `src/onboarding/waCheckTrack.ts` (new), `src/onboarding/components/WaCheckWaiting.tsx`: design D2.
-- [ ] 1.3 `src/onboarding/components/VerifyTapButton.tsx` (new), `joinAsksWhatsApp` in `gymFirstApi.ts`: design D1.
+- [x] 1.3 `src/onboarding/components/VerifyTapButton.tsx` (new), `joinAsksWhatsApp` in `gymFirstApi.ts`: design D1.
 - [ ] 1.4 `src/onboarding/components/JoinQuiet.tsx`: the shared button, prop `here`, busy first, the places of the errors (D1, D4).
 - [ ] 1.5 `src/onboarding/components/WelcomeScreen.tsx`: shown step, `here`, the scroll effect (D2, D3).
 - [ ] 1.6 `src/shop/InviteScreen.tsx` (`progress` and `shownProgress`), `src/shop/VerifyMembership.tsx`: D2, D1.
@@ -40,3 +40,49 @@ Done: 2.1 to 2.5 and 2.8. No cloud run yet; the branch is not pushed. Next: 2.6,
   airplane mode went on, near the end of the app's 15 s wait. Pictures 21 to 23 may show only the end of that wait. The
   6 minutes for `u580` in qa_shards.py are a first guess; write the real minutes there after the first run.
 - No picture with no internet on the iPhone: no flow or step here switches a simulator's internet off.
+
+## State, group 1: the foundation is built, the pages are NOT (24 Dec 2026)
+
+Built: 1.1, 1.3, and 1.2 but for its last step. No page uses the new parts yet, so the app behaves as before.
+Next: 1.4, 1.5, 1.6, 1.7, then 1.8, the repairs a to d (below), JUDGE=1 (five places, "State, group 2"), 2.7.
+
+Where the build differs from the plan, and why:
+- The tests of group 1 are in `test/onboarding/verifyTapPages.test.ts`; `verifyTapAnswers.test.ts` holds those of 2.1 with
+  its own made-up phone. 1.1 (d) is in `keptProof.test.ts`, where the joins run for real: the reader must agree with the join.
+- **Red on purpose until the pages follow:** 3 of the 17 in `verifyTapPages.test.ts` ((a) the page list, (e) twice). Do not
+  push this branch to the test robot before 1.7 is done.
+- `waCheckTrack.ts` keeps one record for each id, not one in all: two open pages with a check of their own (a join page, Settings
+  above it) would take one record from each other at every draw, without end. A check that ends drops its record (`dropTrack`),
+  because the made-up check of a test build has the same id each time.
+- `gone` also turns true when the waiting card was shown (`cardShown`). Without it, "Open WhatsApp" on the card after 4 s would
+  bring the join page back for 4 s (spec: the card shows and stays).
+- `useWaCheckPhase` stays until its last caller has moved; then delete it with `NOT_AWAY`, `awayAfter`, `AppState` and
+  `waCheckPhase` in the imports of `WaCheckWaiting.tsx` (`waCheckPhase.test.ts` looks for `awayAfter(` there: point it at
+  `waCheckTrack.ts`).
+
+Decisions for the pages:
+- **Every page, the number.** The form now stays during the wait, and Find my gym, WelcomePhone and PhoneBackup read the number
+  box again when the proof arrives. So the number box takes no change while `busy || here`; else a proof could go with
+  another number than the one that WhatsApp verified. The join store is safe (`triedNumber`).
+- **JoinQuiet.** `here: boolean` is a required prop (the test looks for it), `here={here}` on all five `<JoinQuiet>`. A ref stops
+  a second tap in one frame (today its `finally` clears the spinner of the first). Order: name, number, then busy, then the 18+ tick,
+  `beforeJoin`, then `opens`. `opens` = `!verified && !keep?.joined && (!code || joinAsksWhatsApp(code, number))` with a complete
+  number: `code` null there means welcome back with no gym code, which always asks, and must NOT reach the reader as null.
+  At a tap clear the store's error too, or the old line jumps from the number box to the button. The name words get their own state.
+- **Repair c.** `noWhatsApp` = `!verified && !!code && !joinAsksWhatsApp(code, number)` for both hosts; keep `keptNumberFill` for the
+  app only. The reader is no React state: draw the page again when the proof ends (`keptProofEnds`, as InviteScreen does).
+- **VerifyMembership.** `opensWhatsApp` = a complete number and `joinAsksWhatsApp(null, number)`: a kept proof opens no WhatsApp.
+  Draw `verifyShows` and `verifySaysWhatsApp` from `here ? 'form' : step`; the same ref against a second tap.
+- **WelcomeScreen.** Names that the test expects: `here`, `shownStep`, `shownJoinView`, `joinVerifyShown`, `backVerifyShown`,
+  `verifyPage`. The effect moves down, after `otherView` and before the first early `return`. `joinBack` and `stepsNow` keep `joinView`
+  (the store's step). For the back branch the reader hears `backWords(back, true).title`.
+- **InviteScreen.** Only the branch that draws `VerifyMembership` uses `shownProgress`; `onboardingNight.test.ts` 200 then stays green.
+- **find-gym.** The scan, code and Skip buttons of the iPhone's own ask stay with the form too (`step.kind === 'form' || here`).
+- **PhoneBackup.** `opens` turns true only after `before()` (the 18+ tick), not from `starting` alone.
+
+Repairs of the fresh review (own commits, title `R-1131: `, a unit test that is red before):
+- [ ] a. InviteScreen closes with `held.joined` and step `notOnList`: `clearJoined()`; never in step `checking`.
+- [ ] b. `askDeskAfterFind.ts` `linkNow`: on `checkMembership` read the membership once, as `onProof` does.
+- [ ] c. As above.
+- [ ] d. The stops after each wait (`closed`): one pure function that runs the questions of a tap in order and stops when the page has
+  closed; JoinQuiet `join`, InviteScreen `joinVerified` and `onJoin` use it. `keptProof.test.ts` 510-522 reads the old source text.
