@@ -623,7 +623,7 @@ export default function RoutineEditorScreen() {
   const saveErrorLine = saveError ? (
     <View style={{ gap: space.sm }}>
       <InlineError message="Couldn't save your last change. It is still shown here." />
-      <GhostButton label="Try again" disabled={retryBusy} onPress={() => void retrySaves()} />
+      <GhostButton label="Try again" disabled={retryBusy} onPress={() => void retrySaves()} testID="routines-save-try-again" />
     </View>
   ) : null;
 
@@ -921,6 +921,7 @@ export default function RoutineEditorScreen() {
           <GhostButton
             label="Add exercise"
             icon="plus"
+            testID="routines-add-exercise"
             onPress={() => {
               commitNotes();
               commitName(); // persist a pending rename before we leave the field
