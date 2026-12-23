@@ -9,9 +9,9 @@
 #  STEP=tap     Back to the join screen, a wait of 15 s, the second tap (20). Runner: airplane mode ON at once.
 #  STEP=offline 21 at once, 22 the offline card, 23 after the wait ended with no internet. Runner: airplane mode OFF.
 #  STEP=online  24 the top of the page, 25 its button.
-# NO JUDGEMENT of what the pictures show: they are read. Only the way to the button is strict, and that the server
-# answered (after picture 05). JUDGE=1 adds sub-verify-tap-judged.yaml right after the tap; JUDGE=0 until the button is
-# built.
+# The pictures are read. Strict: the way to the button, the check right after the tap (JUDGE=1 adds
+# sub-verify-tap-judged.yaml; the runner sets it since the button is built), and that the server answered (after picture
+# 05). JUDGE=0 takes only the pictures.
 # TIMES: the marks count from the moment Maestro gives the tap back, not from the finger; the true times stand in the
 # maestro.log of the part. The tap has no settle wait and no second try (a second try would hide a tap that does nothing).
 # The cloud phone has no WhatsApp: the app opens wa.me in a browser.
@@ -111,7 +111,7 @@ appId: com.mettleup.app
       - takeScreenshot: rel-r1134-04-2-seconds
       - evalScript: "${(function () { while (Date.now() < output.t0 + 4000) {} return 1; })()}"
       - takeScreenshot: rel-r1134-05-4-seconds
-      # The answer came: today a card takes the page's place, then the browser opens; the join screen is gone in both.
+      # The answer came: the browser opens over the join screen, which stays until then (4 s later a card, if none opens).
       # Strict: when the server gave no code, nothing after this line would show what a member sees.
       - extendedWaitUntil:
           notVisible:

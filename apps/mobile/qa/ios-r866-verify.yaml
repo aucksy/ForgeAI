@@ -60,9 +60,10 @@ appId: com.mettleup.app
 - tapOn: "^Verify with WhatsApp$"
 # Wait for the server's answer before leaving: the code request can take more than 5 s on the runner, and a Home press
 # while it is still running made iOS drop it ("No internet" on return, trial 47544069286). With an answer, wa.me opens
-# in Safari and the form is no longer in front.
+# in Safari and the form is no longer in front. R-1134: the tapped button says "Opening WhatsApp…" from the tap until the
+# app has left, so the wait ends only when both words are gone.
 - extendedWaitUntil:
-    notVisible: "^Verify with WhatsApp$"
+    notVisible: "^Verify with WhatsApp$|^Opening WhatsApp….*"
     timeout: 30000
     optional: true
 - takeScreenshot: ios-86-after-verify-tap

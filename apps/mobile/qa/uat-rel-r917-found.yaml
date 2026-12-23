@@ -4,8 +4,9 @@
 # Called with TGYM and SHOT from the caller. No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
+# The gym's own opening, not the "Opening WhatsApp…" of the tapped button (R-1134).
 - extendedWaitUntil:
-    visible: "^Opening .*"
+    visible: "^Opening ${TGYM}.*"
     timeout: 10000
     optional: true
 - takeScreenshot: ${SHOT}-4-opening

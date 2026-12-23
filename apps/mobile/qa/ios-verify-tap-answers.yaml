@@ -5,8 +5,8 @@
 # The Android twin is uat-verify-tap-answers.yaml; the pictures have the same numbers:
 #  00 before; 01 at once, 02 at 0.5 s, 03 at 1 s, 04 at 2 s, 05 at 4 s; 06 as the answer comes, 07 at 3 s after it (Safari,
 #  the stand-in for WhatsApp); 08 at once after the return, 09 at 0.3 s, 10 at 1 s.
-# NO JUDGEMENT of what the pictures show: they are read. JUDGE=1 adds sub-verify-tap-judged.yaml right after the tap;
-# JUDGE=0 until the button is built. No picture with no internet: nothing here switches a simulator's internet off.
+# The pictures are read. JUDGE=1 (set by the trial since the button is built) adds sub-verify-tap-judged.yaml right after
+# the tap; JUDGE=0 takes only the pictures. No picture with no internet: nothing here switches a simulator's internet off.
 # TIMES: the marks count from the moment Maestro gives the tap back, not from the finger, and on the iPhone Maestro first
 # waits (up to 3 s) for a still screen; the true times stand in the maestro.log of the trial. No `env:` default (trap 22).
 appId: com.mettleup.app
@@ -122,7 +122,7 @@ appId: com.mettleup.app
 - takeScreenshot: ios-r1134-04-2-seconds
 - evalScript: "${(function () { while (Date.now() < output.t0 + 4000) {} return 1; })()}"
 - takeScreenshot: ios-r1134-05-4-seconds
-# The answer came: today a card takes the page's place, then Safari opens. Optional: a new simulator can lose its first
+# The answer came: Safari opens over the join screen, which stays until then. Optional: a new simulator can lose its first
 # server call (F382), and the picture then shows the words of that.
 - extendedWaitUntil:
     notVisible:

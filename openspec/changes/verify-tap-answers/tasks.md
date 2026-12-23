@@ -21,7 +21,7 @@ Read design.md first. `gymFirstApi.ts` gets only the reader of 1.3 and the test 
 - [x] 2.4 The red check, `qa/sub-verify-tap-judged.yaml`, called only with `JUDGE=1` (set in the part and the trial after group 1): right after the tap `join-quiet-go` is in view, "Opening WhatsApp…" is in view, `wa-check-opening` and `wa-check-waiting-open` are not.
 - [x] 2.5 Wire both as commit c34813cd9 did (`git show c34813cd9 --stat`): qa-device.yml text, run-device-qa.sh (GATE_PARTS, part_uat, part_u580, qa_runs), qa_shards.py, ios.yml (11 places), flows_to_check.py, test_ios_switches.py, test_r874_test_guards.py, test_tryout_ios.py (24 names become 25), whole-run-allowlist.json. Not land.py and not tryout_plan.py (it need not run alone).
 - [ ] 2.6 Try-out round on this code: read the pictures, write the real times into design.md. Proof: the pictures `rel-r1134-*.png` and `ios-r1134-*.png`, times in `design.md`.
-- [ ] 2.7 Old steps that change: `uat-1a-signup.yaml` 161-177 looks for `wa-check-opening` before WhatsApp and is optional, so it would pass and prove nothing: after group 1 it calls `sub-verify-tap-judged.yaml` in that place. Read `ios-r1023-join.yaml`, `ios-r917-join.yaml`, `uat-join-start-killed.yaml`, `uat-r658-wa-check.yaml` for the same.
+- [x] 2.7 Old steps that change: `uat-1a-signup.yaml` 161-177 looks for `wa-check-opening` before WhatsApp and is optional, so it would pass and prove nothing: after group 1 it calls `sub-verify-tap-judged.yaml` in that place. Read `ios-r1023-join.yaml`, `ios-r917-join.yaml`, `uat-join-start-killed.yaml`, `uat-r658-wa-check.yaml` for the same.
 - [x] 2.8 The return on Android is part of the pictures of 2.2 (at once after `launchApp stopApp: false`, 0.3 s, 1 s): "Verifying your number…", never the join page or an empty page first.
 
 ## 3. Close
@@ -35,13 +35,19 @@ Done: 2.1 to 2.5 and 2.8. No cloud run yet; the branch is not pushed. Next: 2.6,
 - Android: `gh workflow run qa-device.yml --ref <branch> -f only=u580 -f profile=owner` (his phone; the default is a
   bigger screen). Pictures `rel-r1134-*.png` in uat-release.
 - iPhone: `gh workflow run ios.yml --ref <branch> -f only=ios-f580`. Pictures `ios-r1134-*.png`, log `maestro-f580.log`.
-- JUDGE=0 stands in `part_u580` (four calls) and in the step `f580` of ios.yml (one call). Set all five to 1 after group 1.
+- JUDGE=1 stands in all five places since the button is built: `part_u580` (four calls), the step `f580` of ios.yml (one call).
+- 2.7: `uat-1a-signup.yaml` calls `sub-verify-tap-judged.yaml` with a slow answer (`slow=6000`), and turns it off again. Read and
+  right as they are: `ios-r1023-join`, `ios-r917-join`, `uat-join-start-killed`, `uat-join-start-play`, `uat-r658-wa-check`. Found on
+  the way: `ios-r866-verify` waited only until "Verify with WhatsApp" was gone, which is now at the tap, so it would have left
+  while the server was still asked; `uat-rel-r917-found` and `uat-rel-night-g-found-join` took "Opening WhatsApp…" for the gym's
+  own opening. All three follow.
+- To read in 2.6 on the iPhone: Maestro may wait up to 3 s after the tap; the judged look then has about 3 s left of the 6.
 - To read in 2.6: the runner rests 10 s before every flow (`free_maestro`), so picture 21 comes more than 10 s after
   airplane mode went on, near the end of the app's 15 s wait. Pictures 21 to 23 may show only the end of that wait. The
   6 minutes for `u580` in qa_shards.py are a first guess; write the real minutes there after the first run.
 - No picture with no internet on the iPhone: no flow or step here switches a simulator's internet off.
 
-## State, group 1: the foundation is built, the pages are NOT (24 Dec 2026)
+## State, group 1: built (24 Dec 2026)
 
 Pages, one line each (what is done, what is left):
 - JoinQuiet (1.4, repair c): done. Its two hosts pass `here`; they still draw the card from the store's step. `tapped` is a
@@ -59,7 +65,7 @@ Pages, one line each (what is done, what is left):
 - After each page also run `python scripts/ci/busy_reset_ratchet.py` (seconds): it found the spinner of "Switch to {gym}" left on.
 - 1.8: done. Every test that reads the text of a changed file was run on a copy with Unix line ends (128 files); the red cases
   left are only those that the laptop's stand-in cannot run. No test looks any more for a line that this change took away.
-- Left, in this order: JUDGE=1, 2.7). One pattern on every page: `const wait = busy || here;`, on the number box
+- Left: 2.6, the try-out round in the cloud. One pattern on every page: `const wait = busy || here;`, on the number box
   `editable={!wait}` and `if (wait) return;` first in its `onChangeText`, `opensWhatsApp={opens || here}`; a page with a check
   of its own also `formShown` and the card with `&& !here` (`formOrCard` in `verifyTapPages.test.ts` proves both).
 - The laptop's files have Windows line ends and the cloud's do not: a test that cuts source text at a line end can pass here and
@@ -68,13 +74,11 @@ Pages, one line each (what is done, what is left):
   ran in no place yet for this change: they need the cloud.
 
 Built first: 1.1, 1.3, and 1.2 but for its last step.
-Next: 1.4, 1.5, 1.6, 1.7, then 1.8, the repairs a to d (below), JUDGE=1 (five places, "State, group 2"), 2.7.
+Then 1.4 to 1.8, the repairs a to d (below), JUDGE=1 and 2.7: all done.
 
 Where the build differs from the plan, and why:
 - The tests of group 1 are in `test/onboarding/verifyTapPages.test.ts`; `verifyTapAnswers.test.ts` holds those of 2.1 with
   its own made-up phone. 1.1 (d) is in `keptProof.test.ts`, where the joins run for real: the reader must agree with the join.
-- **Red on purpose until the pages follow:** 3 of the 17 in `verifyTapPages.test.ts` ((a) the page list, (e) twice). Do not
-  push this branch to the test robot before 1.7 is done.
 - `waCheckTrack.ts` keeps one record for each id, not one in all: two open pages with a check of their own (a join page, Settings
   above it) would take one record from each other at every draw, without end. A check that ends drops its record (`dropTrack`),
   because the made-up check of a test build has the same id each time.
