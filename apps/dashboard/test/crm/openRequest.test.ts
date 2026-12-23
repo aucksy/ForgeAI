@@ -258,10 +258,10 @@ describe('F478 wiring: a line opens its one request', () => {
 });
 
 describe('donePage: the button of a finished request names the page its words name', () => {
-  it('both ways out of the card end the ask at the tap, so a quick Back never shows the old card', () => {
+  it('every way out of the card ends the ask at the tap, so a quick Back never shows the old card', () => {
     const card = src('ui/RequestLander.tsx');
     expect(card).toMatch(/navigate\(to\);\s+endRequest\(asked\);/);
-    expect(card.match(/data-testid="request-card-go" onClick=\{\(\) => leave\(/g)).toHaveLength(2);
+    expect(card.match(/data-testid="request-card-go" onClick=\{\(\) => leave\(/g)).toHaveLength(3); // F478: also a row that another device answered
   });
 
 
