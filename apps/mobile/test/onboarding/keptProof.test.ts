@@ -498,6 +498,36 @@ describe('Back just after "Join": nothing goes on with the page closed', () => {
     const page = readFileSync(resolve(__dirname, '../../src/shop/InviteScreen.tsx'), 'utf8').replace(/\r\n/g, '\n');
     expect(page).toMatch(/s\.step !== 'found'\) dropHeldJoin\(\);[^;]*joinedPageClosed\(\);\s*\},\s*\[\],/);
   });
+  it('she joined, her number is not on the list, and the page closes (iPhone swipe): the card and the join go with it', async () => {
+    const { listCardLeft } = await import('@/onboarding/joinVerified');
+    const at = (redrawn: boolean): boolean => {
+      const s = useGymFirst.getState();
+      return listCardLeft({ joined: s.held?.joined === true, step: s.step, redrawn });
+    };
+    srv.claim = { ok: false, problem: 'NOT_ON_ROSTER' };
+    keepLooseProof('p1', ME);
+    // While the join is checked: it colours the app, so its own page is drawn again. That is no leaving.
+    let during = true;
+    const stop = useGymFirst.subscribe((s) => {
+      if (s.step === 'checking') during = during && !at(false);
+    });
+    await join(ME);
+    stop();
+    expect(during).toBe(true);
+    expect(useGymFirst.getState()).toMatchObject({ step: 'notOnList', held: { joined: true } });
+    // The gym's colours, or dark at sunset: the same page comes back with its card.
+    expect(at(true)).toBe(false);
+    expect(at(false)).toBe(true);
+    clearJoined();
+    expect(useGymFirst.getState()).toMatchObject(NOTHING);
+    // Must not: a join that is not made (dropHeldJoin does that), and the verify form after "Change".
+    expect(listCardLeft({ joined: false, step: 'notOnList', redrawn: false })).toBe(false);
+    for (const step of ['form', 'waiting', 'saving', 'checking', 'found', 'taken']) expect(listCardLeft({ joined: true, step, redrawn: false })).toBe(false);
+    const page = readFileSync(resolve(__dirname, '../../src/shop/InviteScreen.tsx'), 'utf8').replace(/\r\n/g, '\n');
+    expect(page).toMatch(/const look = useGymTheme\.getState\(\)\.epoch;\s*return \(\) => \{/);
+    expect(page).toContain('const redrawn = useGymTheme.getState().epoch !== look;');
+    expect(page).toContain('if (mine && listCardLeft({ joined: s.held?.joined === true, step: s.step, redrawn })) clearJoined();');
+  });
   it('negative: she stays: the membership that is found opens the gym', async () => {
     srv.claim = { ok: false, problem: 'OFFLINE' };
     keepLooseProof('p1', ME);

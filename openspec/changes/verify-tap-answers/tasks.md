@@ -52,7 +52,7 @@ Pages, one line each (what is done, what is left):
   with the form for the moment that WhatsApp opens (else the page gets shorter under her finger).
 - InviteScreen (1.6, its part): done. `shownProgress` only chooses between the join page and the verify page; a switch and a
   member who is in the gym already stay on the verify page, which holds its own form.
-- Left, in this order: repairs a and d (InviteScreen), find-gym, PhoneBackup (1.7), then the clean-up (`useWaCheckPhase`,
+- Left, in this order: repair d (JoinQuiet, InviteScreen), find-gym, PhoneBackup (1.7), then the clean-up (`useWaCheckPhase`,
   repair b, the rest of 1.8, JUDGE=1, 2.7). One pattern on every page: `const wait = busy || here;`, on the number box
   `editable={!wait}` and `if (wait) return;` first in its `onChangeText`, `opensWhatsApp={opens || here}`; a page with a check
   of its own also `formShown` and the card with `&& !here` (`formOrCard` in `verifyTapPages.test.ts` proves both).
@@ -97,7 +97,7 @@ Decisions for the pages:
 - **PhoneBackup.** `opens` turns true only after `before()` (the 18+ tick), not from `starting` alone.
 
 Repairs of the fresh review (own commits, title `R-1131: `, a unit test that is red before):
-- [ ] a. `src/shop/InviteScreen.tsx`: InviteScreen closes with `held.joined` and step `notOnList`: `clearJoined()`; never in step `checking`. Proof: a new test case in `test/onboarding/keptProof.test.ts`.
+- [x] a. `src/shop/InviteScreen.tsx`: InviteScreen closes with `held.joined` and step `notOnList`: `clearJoined()`; never in step `checking`, and not when the app draws all its pages again (gym colours, dark at sunset: `epoch` of `theme/gymTheme.ts`): the same page comes back then. Rule `listCardLeft`. Proof: a new test case in `test/onboarding/keptProof.test.ts`.
 - [ ] b. `askDeskAfterFind.ts` `linkNow`: on `checkMembership` read the membership once, as `onProof` does. Proof: a new case in the unit test of that file.
 - [x] c. As above.
 - [ ] d. `src/onboarding/components/JoinQuiet.tsx`, `src/shop/InviteScreen.tsx`, with a unit test: the stops after each wait (`closed`): one pure function that runs the questions of a tap in order and stops when the page has

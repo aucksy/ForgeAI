@@ -27,6 +27,7 @@ import { ActivityIndicator, BackHandler, Platform, Pressable, Text, TextInput, V
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
 import { InlineError } from '@/components/ui/InlineError';
 import { getProfile } from '@/db/repos/userRepo';
+import { useGymTheme } from '@/theme/gymTheme';
 import { color, space, type } from '@/theme/tokens';
 
 import { afterJoinPath, codeFromInvite, inviteStanding, previewErrorText, type GymPreview } from './gym';
@@ -55,7 +56,7 @@ import {
 } from '@/onboarding/gymFirstApi';
 import { heldRoute, quietStartName, verifiedFace } from '@/onboarding/joinQuiet';
 import { switchNameWords } from '@/onboarding/switchJoin';
-import { inviteJoinView, inviteProgress, JOIN_VERIFIED_WORDS, laterPlan } from '@/onboarding/joinVerified';
+import { inviteJoinView, inviteProgress, JOIN_VERIFIED_WORDS, laterPlan, listCardLeft } from '@/onboarding/joinVerified';
 import { showLaterNote } from '@/onboarding/laterNote';
 import { clearPendingGym, doorStartName, readPendingGym, savePendingGym, type PendingGym } from '@/onboarding/pendingGym';
 import { useGymShop } from './gymStore';
@@ -340,6 +341,17 @@ export function InviteScreen() {
     },
     [],
   );
+  // The same swipe on "Your number is not on the list": the card goes, as with Back. `epoch`: the app draws all its pages
+  // again (theme/gymTheme.ts), and this one comes back.
+  useEffect(() => {
+    const look = useGymTheme.getState().epoch;
+    return () => {
+      const s = useGymFirst.getState();
+      const redrawn = useGymTheme.getState().epoch !== look;
+      const mine = s.host === 'app' && code != null && s.held?.code.toUpperCase() === code.toUpperCase();
+      if (mine && listCardLeft({ joined: s.held?.joined === true, step: s.step, redrawn })) clearJoined();
+    };
+  }, [code]);
 
   useEffect(() => {
     if (heldHere && step === 'found') toVerified();
