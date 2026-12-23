@@ -69,6 +69,8 @@ appId: com.mettleup.app
     file: sub-see.yaml
     env:
       FIND: 'Still resting: .*'
+# removed-check: nothing is loosened here; this line is as on main. R-1112 only changed the page title words above, and
+# flow_weaken.py then pairs this check with the title check.
 - assertVisible: "Ready: .*"
 - takeScreenshot: rel-f59-03-ready-page-lists
 # ---------------------------------------------------------------- 3. Quick workout
