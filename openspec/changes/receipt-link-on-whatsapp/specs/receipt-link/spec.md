@@ -97,6 +97,10 @@ The link SHALL work for 90 days, and SHALL stop at once when the receipt or the 
 - WHEN the payment row is deleted, or the member's record is deleted
 - THEN the link says "This receipt link does not work"
 
+#### Scenario: a member asked to be erased
+- **WHEN** the erase step emptied the member's number, or the number is null or missing
+- **THEN** each of their links shows "This receipt link does not work", also a link that is one day old
+
 #### Scenario: an archived member
 - WHEN the desk archives the member
 - THEN the link still opens the receipt

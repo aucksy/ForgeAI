@@ -21,3 +21,22 @@ Reviewer: goldfish-critic (fresh, read only), 23 Dec 2026, on 71f6a5c0d. It ran 
 | 15 should | Two security policies could go out | Fixed, with a test (D7, 2.1) |
 | 16 small | An old offline helper can keep the page | Under Known limits |
 | 17 should | The owner was not asked about the lines that leave the message | Fixed. One question in the owner summary, and one line on the yes list |
+
+## Second review: privacy and promises (goldfish-promises), 23 Dec 2026
+
+It read files only and ran nothing. 12 findings, 6 of them block. The security core is sound.
+
+| # | Finding | Answer |
+|---|---|---|
+| 1 block | A link of an erased member can still open; a null number can let it open | Fixed. Null, empty or missing number = ENDED, `is distinct from` (D3), three checks (1.1), the erase step (4.5), a scenario |
+| 2 block | Help and notice can go live before the link exists | Fixed. 0177 live first (6.1 before 5.4), a stop line in 6.2, the way back in D13 |
+| 3 block | The new notice date breaks two app tests, and members are asked to tick again | Fixed. 4.3 raises the version with its tests; one date together with F378, so members tick one time |
+| 4 block | Wrong section number, and another Hindi word for section | Fixed. 4E, and the word that the notice uses |
+| 5 block | No named yes for the lines that leave the message | A Gate line waits for his words; until then only lab/ |
+| 6 block | The help article is too long and misses the safety line | Fixed. A new short article 'send-a-receipt' |
+| 7 | The print test can pass with a printed secret | Fixed. A red control first, decoded text (5.2), one real print (6.3) |
+| 8 | The notice does not say how to stop a link; desk messages also go from computers | Fixed in both languages |
+| 9 | A shared computer keeps the link in its history | One line on computers, with a check |
+| 10 | Under 18 was missing | Fixed. The data-flow row says "keep"; a threat row |
+| 11 | A desk person who left can open sent links | Known limit; the owner summary says it |
+| 12 | The desk line promised a link that never comes; the made-up server was too kind | Fixed. State none with no line; the server compares the number |
