@@ -69,7 +69,7 @@ begin
   select string_agg(distinct a.audience || '/' || a.urgent || '/' || a.route || '/' || a.line, ' | ') into bad
     from public.gym_alerts a where a.gym_id in (ga, ga2) and a.kind = 'support_open';
   fails := fails || pg_temp.t179_is('1line', bad,
-    'owner/true//feedback/MettleUp opened the records of T179 Gym One for 30 minutes, only to read. See why under MettleUp access.');
+    'owner/true//feedback/MettleUp opened the records of T179 Gym One for 30 minutes in an emergency, only to read them. See why under MettleUp access.');
   fails := fails || pg_temp.t179_is('1tag', (select string_agg(a.tag, ',' order by a.tag) from public.gym_alerts a where a.kind = 'support_open' and a.gym_id in (ga, ga2)),
     (select string_agg(x.t, ',' order by x.t) from (select 'support_open:' || h.grant_id || ':' || g.id as t
        from public.hq_grants h, unnest(array[ga, ga2]) as g(id) where h.gym_id = ga and h.opened_by = 'hq') x));

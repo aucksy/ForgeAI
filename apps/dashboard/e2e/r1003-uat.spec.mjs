@@ -94,7 +94,7 @@ test('R-1224 pictures: "MettleUp opened the records" in the bell, then Opened in
   box.on = true;
   await startOnlineGym(page);
   const t = await page.evaluate(() => Date.now());
-  const line = 'MettleUp opened the records of Iron Box for 30 minutes, only to read. See why under MettleUp access.';
+  const line = 'MettleUp opened the records of Iron Box for 30 minutes in an emergency, only to read them. See why under MettleUp access.';
   box.list.push(
     { id: 'so1', kind: 'support_open', line, route: '/feedback', at: t - 2 * MIN, urgent: true },
     { id: 'pr1', kind: 'pin_reset', line: 'Desk Sunita’s staff PIN was reset with a WhatsApp code. Was it her?', route: '/staff', at: t - 45 * MIN, urgent: true },

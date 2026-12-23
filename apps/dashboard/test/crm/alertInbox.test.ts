@@ -167,7 +167,7 @@ describe('MettleUp opened the records', () => {
   const support = (id: string, at: number, extra: Record<string, unknown> = {}) => ({
     id,
     kind: 'support_open',
-    line: 'MettleUp opened the records of Iron Box for 30 minutes, only to read. See why under MettleUp access.',
+    line: 'MettleUp opened the records of Iron Box for 30 minutes in an emergency, only to read them. See why under MettleUp access.',
     route: '/feedback',
     urgent: true,
     at,

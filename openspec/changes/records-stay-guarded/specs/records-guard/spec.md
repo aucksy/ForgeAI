@@ -52,9 +52,9 @@
 
 ### Requirement: The words about access are true
 
-#### Scenario: the card, Settings, the home page and the agreement
+#### Scenario: the card, Settings and the home page
 - WHEN an owner reads about access in any of these places, in any language of that place
-- THEN it says that MettleUp can open the records itself in an emergency, for up to one hour, and the card and the agreement say that an alert comes at once
+- THEN it says that MettleUp can open the records itself in an emergency, for up to one hour, and the card says that an alert comes at once; the agreement already names the emergency and keeps its words and its version, so no owner has to accept again
 
 ### Requirement: The backup holds no PIN and no sign-in code
 

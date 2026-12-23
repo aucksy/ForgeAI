@@ -52,7 +52,7 @@ describe('gym alerts', () => {
 
   // R-1224 (F552): the owner is told by name, never as "news from your members".
   describe('MettleUp opened the records', () => {
-    const LINE = 'MettleUp opened the records of Iron Box for 30 minutes, only to read. See why under MettleUp access.';
+    const LINE = 'MettleUp opened the records of Iron Box for 30 minutes in an emergency, only to read them. See why under MettleUp access.';
     const open = (id: string, at: number) => ({ id, kind: 'support_open', line: LINE, route: '/feedback', urgent: true, at });
     const [support] = gymAlertsFrom({ ok: true, alerts: [open('s1', NOW - 3 * MIN)] }) as GymAlert[];
     const TITLE = 'MettleUp: your records were opened';

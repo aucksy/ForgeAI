@@ -5,7 +5,7 @@
 | Who | Today | After |
 |---|---|---|
 | A gym owner, when MettleUp opens the gym's records in an emergency | No message. The owner finds it only in the list "MettleUp access" | An alert at once in the bell, and a pop-up where alerts are on. It names the gym and the minutes. Owners of a group see it in each branch |
-| A gym owner who reads "MettleUp access", our home page or the agreement | "only when you let them". That is not true: HQ can open the records for up to 60 minutes | The true words, the same in all three places |
+| A gym owner who reads "MettleUp access", Settings or our home page | "only when you let them". That is not true: HQ can open the records for up to 60 minutes | The true words, the same in all three places |
 | Somebody who gets hold of one nightly backup file | They can work out each staff PIN | No PIN and no sign-in code is in the file |
 | Us, after a disaster and a restore | PINs and open sign-ins come back | Each owner and desk person signs in with WhatsApp ("Forgot PIN") and makes a new PIN. Members keep their accounts and workouts |
 

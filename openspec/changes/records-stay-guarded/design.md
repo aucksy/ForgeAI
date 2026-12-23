@@ -13,7 +13,7 @@ alertInbox.ts `markOpened` (line 125): for kind 'support_open' it calls moveToHi
 A3. `hq_open_emergency` (newest: 0028:219), whole body again. After the grant row, for each gym in `public._branch_ids(p_gym)` it
 inserts one row in gym_alerts itself, NOT through `_alert` (that one hides a fault): kind 'support_open', ref_id the grant id, tag
 'support_open:<grant_id>:<gym_id>' (gym_alerts.tag is unique in the whole table, 0075:48), audience 'owner', urgent true, route '/feedback' (the page that holds the card "MettleUp access"), line:
-"MettleUp opened the records of <gym name> for <n> minutes, only to read. See why under MettleUp access."
+"MettleUp opened the records of <gym name> for <n> minutes in an emergency, only to read them. See why under MettleUp access."
 A fault there stops the opening: no look without the message. A gym with nobody signed up: the row is written, the opening works.
 A4. The pop-up goes by the job that sends urgent alerts each minute (hq_panel_push_instant; base: the body of 0175). One change: the
 title for this kind is "MettleUp: your records were opened". All other kinds keep their title.
@@ -22,12 +22,12 @@ kind; with others at the same time this alert is named first and the title is it
 members"). alertHandled.ts and bellGroups.ts: HANDLED_BY 'info', band 'now', verb 'See why'. Put it on the KNOWN list of alertNeedsSameList.test.ts beside pin_reset.
 A panel without the new kind drops the row (gymAlerts.ts:111): no harm, only no line until the panel deploy.
 A6. Words (all through the skill member-words; English, and Hinglish or Hindi where the place has it):
-- ForgeAccessCard.tsx `intro`: "MettleUp sees only your gym's totals (how many members, check-ins and money in all), never a member's name or number. MettleUp support can read your records when you let them, for one hour at most. In an emergency, such as a data leak or a legal order, MettleUp can open them for up to one hour, and you get an alert here at once. Nobody at MettleUp can change your records from there. Each time is listed below."
+- ForgeAccessCard.tsx `intro`: "MettleUp sees only your gym's totals (how many members, check-ins and money in all), never a member's name or number. MettleUp support can read your records when you let them, for one hour at most. In an emergency, such as a data leak or a legal order, MettleUp can open them itself for up to one hour, only to read them, never to change them. You then get an alert in the bell at once. The list below shows each time and the reason."
 - Settings.tsx (391-396): "MettleUp support can look at your records when you let them, or in an emergency, for up to one hour. To let them, or to see when they looked, open Help and feedback, MettleUp access." (the link stays on the last words).
 - public/home/index.html:990: "They open your member list only when you let them in, or in an emergency, for up to 1 hour." Hindi: "वे आपकी मेंबर लिस्ट तभी खोलते हैं जब आप एक्सेस दें, या इमरजेंसी में, ज़्यादा से ज़्यादा 1 घंटे के लिए।"
-- public/data-agreement.html:38: after "write down why" add "The owner gets an alert in the admin app at once." New "Last updated" line. There is one agreement file, in English.
+- public/data-agreement.html: NOT changed (Websites chat, 23 Dec 2026). Its section 4 already says that we open the records ourselves in an emergency, for up to 1 hour, so it is true. A changed word there needs a new version, a database file, and each owner must accept again (auth/terms.ts:16-20). An alert more is not worth that.
 A7. HQ (apps/hq/public/app.js:693, 698): "the gym owner gets an alert at once and sees your reason".
-A8. News for owners (whatsNew.ts), one line, go to '/feedback'. helpArticles.js: lines 473 and 1069 (the two places that name "MettleUp access") get the sentence: "In an emergency MettleUp can open them itself, for up to one hour, and you get an alert."
+A8. News for owners (whatsNew.ts), one line, go to '/feedback'. helpArticles.js: lines 473 and 1069 (the two places that name "MettleUp access") get the sentence: "In an emergency, MettleUp can open them itself for up to one hour, only to read them, and you get an alert in the bell at once."
 
 ## B. The backup holds no PIN and no sign-in code
 
@@ -69,11 +69,11 @@ B8. Undo, in the header of 0179: run only the `_hq_backup_build` block of 0169 (
 | Part | Today | After | Scenario |
 |---|---|---|---|
 | Bell and push of all other kinds | work | not changed | still works: another alert |
-| "PIN changed" alert | a job in the bell | same | still works: PIN alert |
+| "PIN changed" alert | a job in the bell | same | still works: PIN alert (the job stays in the bell until it is done; `alertInbox.test.ts`, `gymAlerts.test.ts`) |
 | HQ emergency access: reasons, minutes, audit log | works | same, plus the alert | still works: open and close |
 | Phone proof (join, sign-in, Forgot PIN), caller address | work | not touched | still works: PIN |
-| Member accounts and "take your workouts back" | found with phone_code_settings | same, never changed | still works: same account after a restore |
-| Nightly backup, the size watch, HQ's backup card | read counts and sizes | 2 tables fewer | still works: nightly copy |
+| Member accounts and "take your workouts back" | found with phone_code_settings | same, never changed | still works: same account after a restore (found again with the restored phone_code_settings; `ci_drill.sh`) |
+| Nightly backup, the size watch, HQ's backup card | read counts and sizes | 2 tables fewer | still works: nightly copy (counts and sizes are read as before; `supabase/tests/0052_hq_backup.sql`, `0169_backup_in_time.sql`) |
 | Restore of an older copy with these tables | works | works | still works: old copy |
 
 ## Order live

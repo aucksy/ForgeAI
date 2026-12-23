@@ -82,7 +82,7 @@ begin
   insert into public.gym_alerts(gym_id, kind, ref_id, tag, audience, urgent, line, route)
     select b.id, 'support_open', x.grant_id::text, 'support_open:' || x.grant_id || ':' || b.id, 'owner', true,
            'MettleUp opened the records of ' || (select left(btrim(g.name), 80) from public.gyms g where g.gym_id = p_gym)
-             || ' for ' || p_minutes || ' minutes, only to read. See why under MettleUp access.', '/feedback'
+             || ' for ' || p_minutes || ' minutes in an emergency, only to read them. See why under MettleUp access.', '/feedback'
       from unnest(public._branch_ids(p_gym)) as b(id);
   perform public._hq_log(a, 'support_open', p_gym, left(btrim(p_reason), 500),
     jsonb_build_object('reasonKind', p_reason_kind, 'minutes', p_minutes, 'grantId', x.grant_id));

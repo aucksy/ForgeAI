@@ -21,11 +21,13 @@ test('J51a the owner lets MettleUp support look for an hour, sees it listed, and
   await startOnlineGym(page);
   // R-449: an owner who looks under Settings → Sign-in & data is told where it is now.
   await openSettings(page, 'Sign-in & data');
-  await expect(page.getByRole('link', { name: 'Help and feedback → MettleUp access' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Help and feedback, MettleUp access' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'MettleUp access' })).toHaveCount(0);
   await open(page, 'Help and feedback');
   await expect(page.getByRole('heading', { name: 'MettleUp access' })).toBeVisible();
   await expect(page.getByText('never a member’s name or number', { exact: false })).toBeVisible();
+  // R-1224: MettleUp can open the records itself in an emergency, and the owner is told at once.
+  await expect(page.getByText('You then get an alert in the bell at once', { exact: false })).toBeVisible();
   const card = page.getByRole('main');
   await expect(card.getByText('MettleUp has never opened your records.')).toBeVisible();
 

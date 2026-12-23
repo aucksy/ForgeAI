@@ -14,13 +14,16 @@ Start only when 0175 and 0178 are on main; merge main first.
 - [x] 1.4 `apps/dashboard/src/crm/logic/gymAlerts.ts`, `alertInbox.ts`, `alertHandled.ts`, `bellGroups.ts`, `alertNeedsSameList.test.ts` and their tests: design A2, A5. Proof: the unit tests; a picture of the bell with the line from the browser tests.
   - Red on the old code: alertInbox 4, gymAlerts 3, bellGroups 2, alertNeedsSameList 1 (the test files run in plain Node on the laptop with a small stand-in for vitest).
   - Green with the change: the same 10. The real vitest run and the browser test with the pictures `r1224-01`, `r1224-02` (`e2e/r1003-uat.spec.mjs`): cloud, not run yet.
-- [ ] 1.5 Words, design A6: `ForgeAccessCard.tsx`, `screens/Settings.tsx`, `lang/hinglish.ts`, `public/home/index.html`, `public/data-agreement.html`. Proof: the unit tests; a picture of the card.
-- [ ] 1.6 `apps/hq/public/app.js` and its test: design A7. `whatsNew.ts`, `deploy/panel/helpArticles.js`: design A8. Proof: their tests.
-- [ ] 1.7 `docs/changes/R-1224.json`, `docs/system-map`: card and rows. Proof: card check.
+- [x] 1.5 Words, design A6: `ForgeAccessCard.tsx`, `screens/Settings.tsx`, `lang/hinglish.ts`, `public/home/index.html`, `test/crm/accessWords.test.ts`. The agreement is not changed. Proof: the unit tests; a picture of the card.
+  - Red 5, then green 5 for `accessWords.test.ts` (plain Node, a small stand-in for vitest). Words: member-words with the style pass. `lang/hinglish.ts` holds none of these words. Vitest and the pictures: cloud, not run yet.
+- [x] 1.6 `apps/hq/public/app.js` and its test: design A7. `whatsNew.ts`, `deploy/panel/helpArticles.js`: design A8. Proof: their tests.
+  - Green: `apps/hq/test/logic.test.mjs` 31, `helpPages.test.mjs` 7. `whatsNew.test.ts` and `helpArticles.test.mjs` need the cloud. The news line waits in ADMIN_NEWS_PENDING until 0179 is live.
+- [x] 1.7 `docs/changes/R-1224.json`, `docs/system-map`: card and rows. Proof: card check.
+  - Card check 0 problems. Map: two support access promises are kept now (P-A7-panel-3-02, 3-04); two server rows name 0179.
 
 ## Live (after his yes, one step in each call)
 - [ ] 2.1 0179, then the panel deploy, then the HQ deploy. Proof: `docs/release/live-db.json` and the version page.
-- [ ] 2.2 Crispy Curves (standing yes): HQ opens the records for 15 minutes with the reason "test of the alert"; the owner's bell shows the line; then close. Proof: picture.
+- [ ] 2.2 Crispy Curves (standing yes): HQ opens the records for 15 minutes with the reason "test of the alert"; the owner's bell shows the line; then close. Written in `verify.md`. Proof: picture.
 - [ ] 2.3 The next nightly copy: HQ shows it as good; `leftOut` holds the names (keys only, no rows). Proof: the read in verify.md.
 
 ## Open from build

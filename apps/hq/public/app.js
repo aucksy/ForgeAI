@@ -690,12 +690,12 @@ function renderAccess(box, g, id) {
   const minutes = select([['15', '15 minutes'], ['30', '30 minutes'], ['60', '60 minutes']], '30');
   box.replaceChildren(h('div', { class: 'card' },
     h('h2', {}, 'Support access'),
-    h('p', { class: 'muted' }, 'Closed. Normally the gym opens it (Settings → Your data → “Let MettleUp support look”). Open it yourself only in an emergency: it is read-only, it ends by itself, and the gym owner sees it with your reason.'),
+    h('p', { class: 'muted' }, 'Closed. Normally the gym opens it (Help and feedback → “Let MettleUp support look”). Open it yourself only in an emergency: it is read-only, it ends by itself, and the gym owner gets an alert at once and sees your reason.'),
     field('Reason', kind), field('What happened', reason), field('For how long', minutes),
     action('Open in an emergency', async () => {
       await api('/api/access/open', { gymId: id, reasonKind: kind.value, reason: reason.value, minutes: Number(minutes.value) });
       await gymPage(id);
-    }, { tone: 'danger', out, sure: 'Open support access in an emergency? It is read-only, it ends by itself, and the gym owner sees it with your reason.' }),
+    }, { tone: 'danger', out, sure: 'Open support access in an emergency? It is read-only, it ends by itself, and the gym owner gets an alert at once and sees your reason.' }),
     out));
 }
 
