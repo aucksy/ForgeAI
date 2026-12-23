@@ -8,6 +8,7 @@ import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
 import { alertTapPath } from '@/lib/alertRoute';
+import { gymSaidChanged } from '@/shop/gymFresh';
 import { requestGymSection } from '@/shop/gymSectionRequest';
 import { NOTICE_ROUTE } from '@/shop/noticeAlerts';
 import { shopTapLanding } from '@/shop/verifiedNote';
@@ -46,6 +47,8 @@ export function WorkoutPresenceHost() {
     void useActiveWorkout.getState().hydrate().catch(() => undefined);
 
     const openWorkout = (route: string, data?: unknown): void => {
+      // R-1136: a pop-up about a changed plan or new measurements: the page it opens reads the gym at once.
+      gymSaidChanged(data, true);
       // v0.27.0: a workout reminder opens the Workout tab.
       if (route === '/workout') {
         setTimeout(() => router.navigate('/workout'), 300);
