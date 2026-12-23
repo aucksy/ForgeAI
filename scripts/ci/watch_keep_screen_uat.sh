@@ -21,7 +21,7 @@
 #   B  workout over: the service and the notice must be gone; screen off for HOLD_S, wake: what is
 #      in front (recorded).
 # Required (exit 1 if not): A-service, A-notice, A-screen-off, A-front, K-start-off, K-start-on,
-# K-start-same, K-over-card, K-done-home, K-done-rebuild (these six: INFO when their own set-up failed 3 times
+# K-start-same, K-over-card, K-done-home, K-done-killed, K-done-rebuild (these seven: INFO when their own set-up failed 3 times
 # or the watch gave no answer),
 # B-service, B-notice, and K-first-set (R-1164: a set with no numbers on the phone is set with the crown and
 # logged; INFO when its own set-up failed 3 times; pictures K-first-set-1 to -3 are read by a person).
@@ -55,12 +55,19 @@ resumed() {
 wakefulness() {
   adb shell dumpsys power 2>/dev/null | grep -m1 -E "mWakefulness=" | tr -d '\r' | sed 's/.*mWakefulness=//'
 }
-service_fg() { # prints "fg", "bg" or "none"
-  local s
-  s="$(adb shell dumpsys activity services $PKG 2>/dev/null | tr -d '\r')"
-  if ! grep -q "WorkoutService" <<< "$s"; then echo none
-  elif grep -A30 "WorkoutService" <<< "$s" | grep -q "isForeground=true"; then echo fg
-  else echo bg; fi
+service_fg() { # prints "fg", "bg" or "none"; ? = no answer from the watch
+  # R-1170: "none" needs an answer. Android writes the line below first in each one; an empty answer is asked again.
+  local s i
+  for i in 1 2 3 4; do
+    s="$(adb shell dumpsys activity services $PKG 2>/dev/null | tr -d '\r')"
+    if grep -q "WorkoutService" <<< "$s"; then
+      if grep -A30 "WorkoutService" <<< "$s" | grep "isForeground=true" >/dev/null; then echo fg; else echo bg; fi
+      return
+    fi
+    if grep -q "ACTIVITY MANAGER SERVICES" <<< "$s"; then echo none; return; fi
+    sleep 1
+  done
+  echo "?"
 }
 notif_up() { # id: 1 = this notification of the app is posted, 0 = it is not, ? = no answer from the watch
   # Read into a variable first: under pipefail a `grep -q` that stops early fails the whole pipe.
@@ -573,6 +580,55 @@ else
 fi
 k_log > "$OUT/K-done-home-log.txt" || true
 
+# R-1170: the watch ends MettleUp while it asks "How hard was it?" (an app update, a crash). An app that is ended writes
+# no "stop" line, so the case writes its own mark in the watch's log just before. The set was kept at Done: when MettleUp
+# opens again it goes, one time, without an effort. Old code: nothing was kept, no such line came, and the set was lost.
+# The cloud has no phone, so the set rightly stays kept after this; SetSenderTest proves that it goes once it was sent.
+log "K-done-killed"
+K_BACK='set sent without effort: the app was ended during the question'
+K_DONE=0
+for PAUSE in 1.5 1 0.8; do
+  adb shell am force-stop $PKG
+  sleep 1
+  K_WHY="MettleUp did not come to the front before the case"
+  k_bring || continue
+  sleep 3
+  K_WHY="the item that closes the workout was not taken"
+  k_close || continue
+  K_LAST=$(($(k_now) + KSEQ))
+  k_mark
+  k_item "\"active\":true,\"text\":\"Set 3 of 4\",\"set\":\"Set 3 of 4\",\"workoutStart\":$K_LAST,\"openOnWatch\":true,\"done\":\"{\\\"setKey\\\":\\\"qa-set-$KSEQ\\\",\\\"workout\\\":$K_LAST}\",\"eOn\":true,\"qaDone\":true"
+  K_WHY="the pushed item did not reach the app"
+  k_wait 10 k_line 'diag .* new-intent' || continue
+  sleep "$PAUSE"
+  adb shell "log -p i -t ForgeUat k-kill; am force-stop $PKG"
+  K_WHY="the mark of the end of the app is not in the watch's log"
+  k_wait 5 k_line 'ForgeUat *: k-kill' || continue
+  K_GAP=$(($(k_ms 'ForgeUat *: k-kill') - $(k_ms 'diag .* new-intent')))
+  K_WHY="the app was not ended inside the question (it ended $K_GAP ms after the item; it has to be 700 to 4300)"
+  if [ "$K_GAP" -lt 700 ] || [ "$K_GAP" -gt 4300 ]; then continue; fi
+  K_WHY="MettleUp did not come to the front again after it was ended"
+  k_bring || continue
+  k_wait 15 k_line "$K_BACK"
+  sleep 4 # the set must not go a second time
+  K_LOG="$(k_log)"
+  K_N="$(k_in "$K_BACK")"
+  K_SENT="$(k_in "$K_MSG")"
+  K_NOT="$(k_in 'ForgeWear *: set not sent')"
+  K_DONE=1
+  break
+done
+shot "K-done-killed"
+if [ "$K_DONE" = "0" ]; then
+  k_undecided K-done-killed "SetSenderTest.theAppIsEndedDuringTheQuestion"
+elif [ "$K_N" = "1" ] && [ "$K_SENT" = "1" ] && [ "$K_NOT" = "0" ]; then
+  result K-done-killed PASS "the app was ended $K_GAP ms after the item, inside the effort question: at its next start the kept set went once, without an effort ($(grep -oE "$K_MSG.*" <<< "$K_LOG" | cut -c1-120))"
+else
+  result K-done-killed FAIL "the app was ended $K_GAP ms after the item, inside the effort question: at its next start the line for the kept set is there $K_N times and the message /forge/act/done $K_SENT times (both have to be 1), \"set not sent\" $K_NOT times (it has to be 0). $(k_seen)"
+fi
+k_log > "$OUT/K-done-killed-log.txt" || true
+k_close || true # the next start then drops the set that is still kept: its workout is closed
+
 # The watch rebuilds MettleUp's screen while it asks "How hard was it?" (scenario D8). A small step of the watch's text
 # size makes that rebuild on every version (the same path as a new language, or as the app's own repair of a black
 # screen); it is no test of large text, and it is put back after the case. The question must live on in the new screen
@@ -780,8 +836,11 @@ shot "B-1-workout-over"
 adb shell dumpsys activity services $PKG > "$OUT/B-services.txt" 2>&1 || true
 adb shell dumpsys notification --noredact > "$OUT/B-notifications.txt" 2>&1 || true
 S="$(service_fg)"
-[ "$S" = "none" ] && result B-service PASS "after the workout WorkoutService is gone" \
-  || result B-service FAIL "after the workout WorkoutService is still '$S'"
+case "$S" in
+  none) result B-service PASS "after the workout WorkoutService is gone" ;;
+  "?") result B-service FAIL "no answer from the watch about its services (asked 4 times)" ;;
+  *) result B-service FAIL "after the workout WorkoutService is still '$S'" ;;
+esac
 case "$(notice_up)" in
   0) result B-notice PASS "after the workout the notice is gone" ;;
   1) result B-notice FAIL "after the workout the notice (id 51004) is still posted" ;;
