@@ -70,6 +70,8 @@ object WatchState {
      * (the phone's lock item, WearSync.workoutLocked): the "needs MettleUp Plus" screen, and no workout work.
      */
     val locked: Boolean = false,
+    /** R-1160: when the open workout started on the phone (its identity); 0 = unknown (an older phone app). */
+    val workoutStart: Long = 0L,
   )
 
   private val main = Handler(Looper.getMainLooper())
@@ -115,6 +117,7 @@ object WatchState {
       readEntry(p),
       p.getString("done", "") ?: "",
       locked = open && locked,
+      workoutStart = p.getLong("workoutStart", 0L),
     )
   }
 

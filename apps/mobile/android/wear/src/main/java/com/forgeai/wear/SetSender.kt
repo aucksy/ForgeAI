@@ -1,6 +1,31 @@
 package com.forgeai.wear
 
-/** Sends a set logged on the watch. No screen in here, so a JVM test drives it with a fake phone. */
+import android.util.Log
+
+/** The set as it was when he tapped Done. */
+data class HeldSet(
+  val row: String,
+  val key: String,
+  val workout: Long,
+  val entry: SetEntry?,
+  val title: String,
+  val setIndex: Int,
+  val setCount: Int,
+  val weight: Double?,
+  val reps: Int?,
+  /** When he tapped Done (ms): the set carries it and the rest starts from it, not from the effort's end (R-674). */
+  val at: Long,
+  /** He changed this box on the watch: a number typed on the phone later does not replace it. */
+  val wMine: Boolean = false,
+  val rMine: Boolean = false,
+)
+
+/**
+ * Sends a set logged on the watch. No screen in here, so a JVM test drives it with a fake phone (SetSenderTest).
+ *
+ * R-1160: Done keeps the set it was tapped for ([LogUi.held]). Before, the end of the effort question read the newest
+ * row again: when the phone had ticked the set in those 4 seconds, the watch sent the NEXT set as done.
+ */
 internal class SetSender(
   private val snapshot: () -> WatchState.Snapshot,
   private val ui: () -> LogUi,
@@ -12,51 +37,57 @@ internal class SetSender(
   /** true: keep the CPU awake until the set is sent; false: let it go. */
   private val awake: (Boolean) -> Unit,
 ) {
-  /** R-674: when he pressed Done; the set carries it ("at") and the rest starts from it, not from the effort's end. */
-  private var doneAt = 0L
-
   /** Done on "Next set": the effort question when the phone asks for it, else the set goes now. */
   fun doneTapped() {
-    val snap = snapshot()
-    val e = snap.entry
-    val key = LogMath.setKeyOf(snap.row)
     val u = ui()
     if (u.phase == LogPhase.SENDING || u.phase == LogPhase.EFFORT) return
-    val w = e?.let { LogMath.weight(u, it, key) }
-    val r = e?.let { LogMath.repsNow(u, it, key) }
-    if (!LogMath.canLog(snap.row, e, w, r)) return
-    doneAt = now()
-    val next = LogFlow.done(u, e, doneAt)
-    setUi(next)
-    if (next.phase != LogPhase.EFFORT) send(null)
+    val held = LogFlow.hold(u, snapshot(), now()) ?: return
+    setUi(LogFlow.done(u, held.entry, held.at).copy(held = held))
+    if (ui().phase == LogPhase.EFFORT) awake(true) else send(null)
   }
 
-  /** The screen goes away. Nothing yet: the effort question's timer is the screen's own. */
-  @Suppress("UNUSED_PARAMETER")
-  fun onStop(rebuild: Boolean) = Unit
+  /** The screen goes away: the set goes now. A rebuild of the screen keeps the question. */
+  fun onStop(rebuild: Boolean) {
+    if (rebuild || ui().phase != LogPhase.EFFORT) return
+    Log.i(TAG, "set sent without effort: the screen closed")
+    send(null)
+  }
 
   /**
-   * The set goes to the phone with the numbers shown ([LogMath.withLog]); the rest starts here at
-   * once (it still runs if the phone does not answer). [rpe]: the effort picked, or null.
+   * The kept set goes to the phone ([LogMath.withLog]), whatever set the phone names by now; the rest starts here at
+   * once when the phone has not started one (it still runs if the phone does not answer). [rpe]: the effort picked, or
+   * null. Nothing kept (it went already): nothing happens.
    */
   fun send(rpe: Double?) {
     val snap = snapshot()
-    val e = snap.entry
-    val key = LogMath.setKeyOf(snap.row)
-    val u = ui()
-    val w = e?.let { LogMath.weight(u, it, key) }
-    val r = e?.let { LogMath.repsNow(u, it, key) }
+    val held = LogFlow.heldNow(ui().held ?: return, snap)
     val t = now()
-    // R-674: the Done time, so the phone's rest and the watch's own rest start when he finished the set.
-    val at = if (doneAt in 1L..t) doneAt else t
-    val payload = LogMath.withLog(snap.row, e, w, r, rpe, at = at)
-    val card = WatchCopy.card(snap)
-    val last = e != null && !e.warm && card.setCount > 0 && card.setIndex == card.setCount
-    setUi(LogFlow.sent(u, key, t, last, snap.title, card.setCount))
+    if (!LogFlow.sameWorkout(held, snap)) {
+      Log.i(TAG, "set not sent: its workout is closed")
+      LogBus.waiting = false
+      setUi(LogFlow.closed(ui(), t))
+      awake(false)
+      return
+    }
+    val e = held.entry
+    val at = if (held.at in 1L..t) held.at else t
+    val last = e != null && !e.warm && held.setCount > 0 && held.setIndex == held.setCount
+    setUi(LogFlow.sent(ui(), held.key, t, last, held.title, held.setCount))
     LogBus.waiting = true
-    if (e != null) startRest(e.rest, at)
-    transmit(payload) { ok ->
+    if (e != null && LogFlow.startsOwnRest(held, snap)) startRest(e.rest, at)
+    if (LogMath.confirmed(held.key, snap.row, true)) {
+      // The phone named another set before this one went: no later row can confirm it, so it counts as taken now.
+      Log.i(TAG, "set kept from Done sent: the phone named another set first")
+      LogBus.waiting = false
+      setUi(LogFlow.confirmed(ui(), t))
+    }
+    transmit(LogMath.withLog(held.row, e, held.weight, held.reps, rpe, at = at)) { ok ->
+      awake(false)
       if (!ok && ui().phase == LogPhase.SENDING && ui().sentAt == t) notSaved("not sent")
     }
+  }
+
+  private companion object {
+    const val TAG = "ForgeWear"
   }
 }

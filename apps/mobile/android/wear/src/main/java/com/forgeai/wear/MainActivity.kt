@@ -86,6 +86,16 @@ class MainActivity : ComponentActivity() {
   /** R-723: this version's "New on your watch" lines while the card is still to close; empty = no card ([WatchNews]). */
   private var news by mutableStateOf<List<String>>(emptyList())
 
+  /**
+   * R-1160: with the wrist down the watch's processor sleeps and the effort question's 4 seconds would wait for the
+   * next wrist raise. This lock keeps it awake until the set is sent, never longer than 6 seconds after Done.
+   */
+  private val doneLock by lazy {
+    (getSystemService(POWER_SERVICE) as PowerManager)
+      .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mettleup:set-done")
+      .apply { setReferenceCounted(false) }
+  }
+
   /** R-1160: Done and the effort question's answer go through here ([SetSender] holds no screen, so a test drives it). */
   private val sender = SetSender(
     snapshot = { WatchState.snapshot },
@@ -95,7 +105,7 @@ class MainActivity : ComponentActivity() {
     startRest = { sec, at -> WatchState.startLocalRest(this, sec, startedAt = at) },
     transmit = { row, cb -> WatchActions.logSet(this, row, cb) },
     notSaved = { why -> notSaved(why) },
-    awake = { },
+    awake = { on -> if (on) doneLock.acquire(6_000L) else if (doneLock.isHeld) doneLock.release() },
   )
 
   /**
@@ -635,6 +645,10 @@ class MainActivity : ComponentActivity() {
     watchAodSetting(false)
     refreshSelfDim("stop")
     if (selfDim) brighten("stop")
+    // R-1160: the effort question's timer dies with this screen. A rebuild (the watch's language changed, or our own
+    // repair in onResume) hands the question to the new screen; any other close sends the kept set now.
+    if (isChangingConfigurations) keptLogUi = logUi
+    sender.onStop(isChangingConfigurations)
     super.onStop()
   }
 
