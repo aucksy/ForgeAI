@@ -4,9 +4,15 @@ before push"). Seconds; no network, no git writes.
 
 Run: python3 -m unittest discover -s scripts/ci -p 'test_prepush_fast.py'
 """
+import contextlib
+import io
 import os
+import subprocess
 import sys
+import tempfile
+import types
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -512,6 +518,158 @@ class LongScripts(unittest.TestCase):
         self.assertEqual(rc, 0, out[-400:])
         self.assertTrue(out.strip().endswith("END"), out[-400:])
 
+
+REAL_GIT = pf.git
+
+
+class ACrashNeverMeansYes(unittest.TestCase):
+    # R-1222 (23 Dec 2026): on a full laptop the folder step took over 60 s, the check crashed and said "push allowed",
+    # also for main. A crash stops a push to main; on another branch the push goes on, because land CI checks it.
+    MAIN, LAND = "refs/heads/main", "refs/heads/land/x"
+
+    def go(self, ref, **patches):
+        """(exit code, printed text) of one push whose parts are replaced by `patches`."""
+        base = {"find_node": lambda: "", "cached": lambda key: False, "remember": lambda key: None,
+                "cache_key": lambda *a: "k", "run_steps": lambda *a, **k: ([], []), "run_syntax": lambda *a: [],
+                "run_extra": lambda *a, **k: [], "run_alone": lambda *a: ([], []),
+                "unknown_hold": lambda *a: None, "git": self.calm, "must_git": self.calm}
+        base.update(patches)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), mock.patch.multiple(pf, **base):
+            rc = pf.guarded_push({"sha": self.sha, "ref": ref, "remote_sha": ZERO}, sys.executable, fetch=False)
+        return rc, out.getvalue()
+
+    @classmethod
+    def setUpClass(cls):
+        cls.sha = pf.git("rev-parse", "HEAD")
+
+    def calm(self, *a, **k):
+        """git with fixed answers where this machine's own state would decide: no changed file, a clean folder."""
+        if a[0] == "merge-base":
+            return self.sha
+        return "" if a[0] in ("status", "diff") else REAL_GIT(*a, **k)
+
+    def boom(self, *a, **k):
+        raise subprocess.TimeoutExpired("git", 60)
+
+    def no_direct_check(self):
+        """land.py says yes, so the push gets to the steps after it."""
+        real = subprocess.run
+        return mock.patch.object(pf.subprocess, "run", lambda cmd, **k: types.SimpleNamespace(
+            returncode=0, stdout="", stderr="") if "direct-check" in cmd else real(cmd, **k))
+
+    def test_a_crash_before_the_direct_check(self):
+        rc, out = self.go(self.MAIN, git=self.boom, must_git=self.boom)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("run it again", out)
+        rc, out = self.go(self.LAND, git=self.boom, must_git=self.boom)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("prepush_fast (R-993) CRASHED, push allowed", out)
+
+    def test_the_folder_step_fails(self):
+        def no_copy(tmp, sha):
+            raise RuntimeError("could not make a clean copy of the pushed commit")
+        dirty = lambda *a, **k: "dirty" if a[0] == "status" else self.calm(*a, **k)  # noqa: E731
+        with self.no_direct_check():
+            for ref, want, words in ((self.MAIN, 1, "run it again"), (self.LAND, 0, "push allowed")):
+                rc, out = self.go(ref, must_git=dirty, make_copy=no_copy)
+                self.assertEqual(rc, want, out)
+                self.assertIn(words, out)
+                self.assertIn("clean copy", out)
+
+    def test_a_half_made_folder_is_not_good(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(pf, "run_capture", lambda *a: (128, "fatal")):
+            with self.assertRaises(RuntimeError):
+                pf.make_copy(d, self.sha)
+        with mock.patch.object(pf, "run_capture", lambda *a: (None, "")):
+            with self.assertRaises(RuntimeError):
+                pf.make_copy("x", self.sha)
+
+    def test_the_folder_step_gets_300_seconds(self):
+        seen = []
+        with mock.patch.object(pf, "run_capture", lambda cmd, cwd, env, t: (seen.append(t), (0, ""))[1]):
+            pf.make_copy("x", self.sha)
+        self.assertEqual(seen, [300])
+
+    def test_clean_up_never_changes_the_answer(self):
+        dirty = lambda *a, **k: "dirty" if a[0] == "status" else self.calm(*a, **k)  # noqa: E731
+        with self.no_direct_check():
+            for problems, want in (([], 0), (["a red step"], 1)):
+                rc, out = self.go(self.MAIN, must_git=dirty, make_copy=lambda tmp, sha: None, run_capture=self.boom,
+                                  run_steps=lambda *a, **k: (problems, []))
+                self.assertEqual(rc, want, out)
+
+    def test_a_git_error_is_never_clean(self):
+        kept = []
+
+        def no_diff(*a, **k):
+            if a[0] == "diff":
+                raise RuntimeError("git diff: error")
+            return self.calm(*a, **k)
+
+        def no_merge_base(*a, **k):
+            if a[0] == "merge-base":
+                raise RuntimeError("git merge-base: error")
+            return self.calm(*a, **k)
+        with self.no_direct_check():
+            rc, out = self.go(self.MAIN, must_git=no_diff, remember=kept.append)
+            self.assertEqual((rc, kept), (1, []), out)
+            rc, out = self.go(self.MAIN, must_git=no_merge_base, remember=kept.append)
+            self.assertEqual((rc, kept), (1, []), out)
+        with self.assertRaises(RuntimeError):
+            pf.must_git("diff", "--name-only", "no-such-commit..HEAD")
+        self.assertEqual(pf.must_git("rev-parse", "HEAD"), self.sha)
+
+    def test_a_push_line_is_never_skipped(self):
+        got = pf.parse_pushes(f"HEAD^{{/fix bug}} {A} refs/heads/main {B}\n\n")
+        self.assertEqual(got, [{"sha": A, "ref": "refs/heads/main", "remote_sha": B}])
+        with self.assertRaises(ValueError):
+            pf.parse_pushes("refs/heads/main\n")
+
+    def test_a_pushed_fault_log_that_cannot_be_read(self):
+        def bad_log(*a, **k):
+            if a[0] == "diff":
+                return pf.FAULT_LOG
+            if a[0] == "show":  # this push's copy and main's copy are both broken
+                return "{not json"
+            return self.calm(*a, **k)
+        with self.no_direct_check():
+            rc, out = self.go(self.MAIN, must_git=bad_log)
+            self.assertEqual(rc, 1, out)
+            self.assertIn(pf.FAULT_LOG, out)
+            rc, out = self.go(self.LAND, must_git=bad_log)
+            self.assertEqual(rc, 0, out)
+
+    def test_the_copy_goes_before_git_is_asked(self):
+        # `git worktree remove` empties the target of a junction inside the copy, so the folder must be gone first.
+        seen = []
+        d = tempfile.mkdtemp()
+        with mock.patch.object(pf, "run_capture", lambda cmd, *a: seen.append(os.path.isdir(cmd[-1]))):
+            pf.drop_copy(d)
+        self.assertEqual(seen, [False])
+
+    def test_a_full_disk_does_not_stop_a_clean_push(self):
+        with mock.patch.object(pf, "cache_path", lambda: os.path.join(HERE, "no-such-folder", "x.json")):
+            pf.remember("k")
+
+    def test_a_crash_before_the_branch_is_known_is_red(self):
+        me = os.path.join(HERE, "prepush_fast.py")
+        r = subprocess.run([sys.executable, me], input="one-word\n", capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("run it again", r.stdout)
+        r = subprocess.run([sys.executable, me, "--ci-steps"], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 1, r.stdout)
+
+    def test_still_works_a_clean_push_and_a_refused_one(self):
+        with self.no_direct_check():
+            rc, out = self.go(self.MAIN)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("clean", out)
+        real = subprocess.run
+        with mock.patch.object(pf.subprocess, "run", lambda cmd, **k: types.SimpleNamespace(
+                returncode=2, stdout="refused", stderr="") if "direct-check" in cmd else real(cmd, **k)):
+            rc, out = self.go(self.MAIN)
+        self.assertEqual(rc, 2, out)
 
 if __name__ == "__main__":
     unittest.main()
