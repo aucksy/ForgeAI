@@ -15,15 +15,23 @@ by other sessions."
    member and front desk, crashes, app updates, gym privacy) cannot give an answer, that item is not proven: say so to him.
 
 ## Parts and their proof
-Updated 23 Dec 2026, 08:25 IST. The release check is being built (openspec/changes/faster-release-check).
+Closed 23 Dec 2026, 16:00 IST. "Proven" = seen in a real cloud run. "Real work" = the first real use proves it.
 
 | Part | State | Proof, or the real work that proves it |
 |---|---|---|
-| Night runs, landing robot, fault log, one second try, first-try pictures | works | in daily use |
-| Last fixes: new run when Apple's test tool dies, camera question, certificate wait, rest and verify tests | in the landing queue | iPhone runs 51200830341, 51219494966 |
-| Release check: one must-pass list, items of this release, his go-or-stop list | being built | first release after it lands |
-| One end line for each old test part, one crash line for each piece | being built | next whole Android round |
-| Release run without repeated tests | being built | next release tag |
-| Update keeps a saved workout (Android, iPhone) | being built | next release (Android); first iPhone night run |
-| The amount a member sees when the desk asks to pay | being built | first journeys run |
-| iPhone names that ran only as trials, now each night | being built | first iPhone night run |
+| Night runs, landing robot, fault log, one second try, first-try pictures | proven | in daily use |
+| New run when Apple's test tool dies, camera question, certificate wait, rest and verify tests | proven | iPhone run 51265564125 (gym part green on attempt 2) |
+| The big landing (release check, last test repairs) | on main since 15:35 (71f3d9a6e) | Android 51265558011; Android with his settings 51265561086 (its one red, U795, repaired and green alone: 51298184782, 51298224607); iPhone 51265564125, 51265571326, 51265567925; journeys 51265576337 |
+| One end line for each test part, one crash line for each piece | proven | Android run 51265558011: 119 parts, 10 clean crash scans |
+| Update keeps a saved workout, Android | proven as a try-out | 51238211191; the first real release runs it for real |
+| Update keeps a saved workout, iPhone | proven both ways | green 51252899367 and 51285380212; red on purpose without the workout 51252904949 |
+| The amount a member sees when the desk asks to pay (journey J8) | proven | 51265576337 |
+| Follow-up fixes: last run after a second lost tap, link prompt, "In use" wait, refused download, push checks | in the cloud test now; lands after it | iPhone run 51304022889 |
+| Release check: one must-pass list, items of this release, his go-or-stop list | real work | the first night round after the landing, then the first release |
+| Release run without repeated tests | real work | the next release tag |
+| iPhone names that ran only as trials, now each night | real work | the first iPhone night run |
+
+## Open after the closing (weekly testing review, not a project)
+- The shared look step (sub-see, sub-see-id) accepts a strip of a button; about 400 taps use it (TF-223, TF-254).
+- An UNKNOWN red that is green later must still be read (TF-254 waited one day).
+- ios-r783-cards does not photograph the two gym cards: its member is in no gym.
