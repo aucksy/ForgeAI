@@ -114,7 +114,11 @@ export function notOnListButtons(a: NotOnListAnswer | null, under18: boolean): N
  * found path). `joinWaiting`: her "Joined online" request is still open, so nothing new was sent. PURE.
  */
 export type AskDeskAnswer =
-  | { ok: true; linked: boolean; joinWaiting?: boolean }
+  /**
+   * R-1135: `photo` = the request has a photo of her face (true) or not (false); missing = an older server, or a request
+   * that takes no photo. `askedAt` = the time of the first ask of this request (epoch ms).
+   */
+  | { ok: true; linked: boolean; joinWaiting?: boolean; photo?: boolean; askedAt?: number }
   | { ok: false; problem: 'NO_PROOF' | 'GYM_CLOSED' | 'TOO_MANY' | 'DECLINED' | 'OFFLINE' | 'OTHER' };
 
 const ASK_ERRORS = ['NO_PROOF', 'GYM_CLOSED', 'TOO_MANY', 'DECLINED'] as const;

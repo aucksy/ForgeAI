@@ -55,8 +55,11 @@ export type MembershipAnswer =
       joinDeclined?: { at: number | null } | null;
       /** R-1014 (0161): the gym's front desk, sent with a declined request. */
       desk?: Desk | null;
-      /** 1b (0167, design E2): her "Ask the desk to add me" request waits at the desk; `at` = epoch ms or null. */
-      deskAsk?: { at: number | null } | null;
+      /**
+       * 1b (0167, design E2): her "Ask the desk to add me" request waits at the desk; `at` = epoch ms or null. R-1135:
+       * `photo` = a photo of her face is with it (true) or not (false); missing = the request takes no photo.
+       */
+      deskAsk?: { at: number | null; photo?: boolean } | null;
       /** 1b (0167, design E2, E11): the desk closed her request as not a member (30 days); the desk comes with it. */
       deskAskDeclined?: boolean;
       /** 1b (0167, E11 build): with deskAskDeclined, the gym takes members online ("Become a member"). Missing = no. */
