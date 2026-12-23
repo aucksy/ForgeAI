@@ -18,6 +18,13 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   "Your watch and your phone now agree. Done on the watch always saves the set you finished. The
   watch stays quiet at the start of a workout when you turn off 'Open MettleUp on my watch'."
   (The release task runs these words through the member-words skill before a member reads them.)
+- R-1173 f378-watch-rest-screen (openspec/changes/f378-watch-rest-screen, F378; Wear OS watch only, NOT on main yet): the
+  rest screen has a large clock, the heart rate left, the steps of the day right and no Skip; a tap on the bottom line ends the rest.
+  Before the release: the panel deploy with the new privacy words (task 3.8 sets its date), the "Health apps" form in Play
+  (task 2.6). In the release: delete the `unreleased` line of the help article watch-rest-steps.
+  What's new draft (in whatsNew.ts as the draft entry 0.87.0, hidden until app.json has that version): "On your watch, the
+  rest screen shows your heart rate and the steps of your day." and "Watch: Open MettleUp on your watch, tap Allow to see
+  steps. To end a rest, tap the bottom line."
 
 ### F438 part A (pick-exercises-by-body-part), on preview/pick-exercises-by-body-part, NOT on main yet
 - F438 A MEMBER APP: the Workout tab asks "Which body parts do you want to train?" (6 picture tiles in the gym's colour,
