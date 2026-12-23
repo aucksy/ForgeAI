@@ -18,4 +18,5 @@ Reviewer: goldfish-critic (fresh, read only), 23 Dec 2026. It ran nothing. 15 fi
 | 12 | The push has no year | Fixed in the summary |
 | 13 | Tasks left decisions open | Fixed |
 | 14 | Scenarios with no test | Added in the spec and in 1.1, 2.1, 3.4 |
+| build | A plan sold up to 7 days BEFORE the request also matched rule D0 | Fixed 23 Dec: it must be sold after the request (server clock; the panel allows 1 hour) |
 | 15 | Other screens that do the same job | Table in the design |

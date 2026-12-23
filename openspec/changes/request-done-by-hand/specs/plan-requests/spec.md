@@ -76,6 +76,10 @@ The panel SHALL ask before it sells when the member has a newer gym plan than th
 - **WHEN** the list on this desk is old and the desk taps Approve
 - **THEN** the panel reads the requests again, sells nothing, and says "Someone already answered this request. The list is up to date now."
 
+#### Scenario: a plan from before the request
+- **WHEN** she joined on Monday, asks to renew on Thursday, and the desk taps Approve or Decline
+- **THEN** no question comes, and on the server her old plan can never close the request
+
 #### Scenario: a desk with a wrong clock
 - **WHEN** the clock of the desk that sold by hand is 10 minutes slow
 - **THEN** the question comes at the other desk all the same

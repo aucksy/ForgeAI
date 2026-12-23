@@ -20,6 +20,8 @@ A plan ANSWERS a renewal request of the same gym and list id when ALL are true:
 - `startsOn` is on or after the request's India day minus 7 days (the same guard as `_r950_joined` in 0147). So a plan that ran already and is only typed in now never answers it;
 - `endsOn` is today or later (`_ist_today()`; the panel's `today`).
 
+The plan must also be sold AFTER the request (she joined on Monday, asked on Thursday: Monday's plan is no answer). The server knows it by its own clock (0182, found in the build). The panel uses `createdAt` of the plan: at or after the request's time minus 1 hour, so a desk clock that is up to 1 hour slow changes nothing; a plan with no `createdAt` gives no question.
+
 In SQL this is `_plan_answers_request(p_data jsonb, p_asked timestamptz) returns boolean`; in the panel the pure `answersRequest(m, r, today)`. A value that is missing or cannot be read gives false.
 
 ### D1 The server closes a renewal when a plan is saved (0182)
@@ -43,7 +45,7 @@ A request older than 7 days also gets decided_at = the sale's time, `seen_at` = 
 
 ### D4 The question before a second sale (panel)
 
-Pure `newerPlanFor(r, memberships, today)` in planRequests.ts: the plan that answers the request (D0) and has another requestId than the request; of several, the one that ends last. It does not compare the desk's clock with the server's time, so a slow clock changes nothing.
+Pure `newerPlanFor(r, memberships, today)` in planRequests.ts: the plan that answers the request (D0) and has another requestId than the request; of several, the one that ends last. The 1 hour of D0 covers a slow desk clock.
 
 "Approve" and "Decline" on a pending row, both kinds, in this order:
 1. Send what waits on this desk and read the gym's records and the requests again (the store's `refresh()`, then `needs.refresh(['plan'])` awaited, which gives back the rows). No internet: the words of `failed`, nothing is sold. The row is no longer pending: nothing is sold, and the row says the existing line "Someone already answered this request. The list is up to date now."
@@ -158,7 +160,7 @@ Pure `soldSinceJoin(memberId, since, memberships, today)` in joinPay.ts: a plan 
 | Request taken back by the member before the sale | Nothing to close |
 | Many records (5,000 members, an import of 1,000 plans) | The trigger reads the pending request first, by its own index, and stops there for a member with none |
 | Import with an open request | Stays open; the member hears nothing |
-| A desk whose clock is 10 minutes slow | The same behaviour: no clock is compared |
+| A desk whose clock is 10 minutes slow | The same behaviour: up to 1 hour is allowed (D0) |
 | Old panel, new database | The hand sale closes the request; Approve as today |
 | New panel, old database | The question protects; the request can stay open |
 
