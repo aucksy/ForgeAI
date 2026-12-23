@@ -196,6 +196,8 @@ test.describe('Members not on your list', () => {
     const box = installAlertInbox(server);
     box.on = true;
     await startOnlineGym(page);
+    // R-1189: with a plan to sell the form opens at the plan; a gym with none opens at "Check and save".
+    await addPlan(page, { name: 'Monthly', price: '1500', joining: '0', months: '1' });
     const t = await page.evaluate(() => Date.now());
     const at = t - 15 * MIN;
     memberAsksDesk(server, { id: 'ask-mohan', name: 'Mohan Das', phone: '+919876543211', at });
