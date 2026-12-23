@@ -1,19 +1,13 @@
 # Sub-flow (called with runFlow by uat-f420-save-routine.yaml and ios-f420-save-routine.yaml; not a part of its own):
 # on the Workout tab, bring the saved routine's own button "Start routine New routine" into view. The demo follows a
-# plan, so a routine put in "My routines" lands in a folder that is shut (isFolderOpen, workoutTab.ts): this opens
-# that folder once. A folder that is open already is left alone. No `env:` here (trap 22).
+# plan, so a new "My routines" would be shut there (isFolderOpen, workoutTab.ts); "Save routine" opens it (R-1133).
+# So nothing here taps the folder: when it is shut, this fails, and that is the bug. No `env:` here (trap 22).
 appId: com.mettleup.app
 ---
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Start routine New routine$|^My routines folder, 1 routine, shut$"
-- runFlow:
-    when:
-      visible: "^My routines folder, 1 routine, shut$"
-    commands:
-      # in-view: sub-find centred the shut folder's row just above
-      - tapOn: "^My routines folder, 1 routine, shut$"
+      FIND: "^My routines folder, 1 routine, open$"
 - runFlow:
     file: sub-find.yaml
     env:

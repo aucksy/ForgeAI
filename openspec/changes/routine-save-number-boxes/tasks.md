@@ -10,11 +10,11 @@ Read design.md first. Tests first: red on main, then green. Nothing heavy on the
 
 ## 2. Phone tests, apps/mobile/qa
 - [ ] 2.1 Flows `uat-f420-save-routine.yaml` and `ios-f420-save-routine.yaml` from the patch. Join them to the runs by hand as D:/Brain/Handoffs/2026-12-23-new-setup/mobile-small-batch.md says ("Patch 0002 does not fit"): u420 in run-device-qa.sh, scripts/ci/qa_shards.py, the iPhone trial names in .github/workflows/ios.yml, flows_to_check.py, the allowlist, and their tests. Proof: the scripts/ci tests of these files.
-  State 23 Dec 2026: written and joined (part u420, iPhone trial ios-f420-save-routine, 23 trial names); the scripts/ci tests of these files are green. Not run on a phone yet. Changed from the patch: a routine put in "My routines" lands in a shut folder, so the flows open it (`sub-f420-new-routine-card.yaml`).
+  State 23 Dec 2026: written and joined (part u420, iPhone trial ios-f420-save-routine, 23 trial names); the scripts/ci tests of these files are green. Not run on a phone yet. "Save routine" opens the folder of the saved routine, so the flows look for the open folder and never tap it (`sub-f420-new-routine-card.yaml`).
 - [ ] 2.2 Pictures for F472: `apps/mobile/qa/ios-full-workout.yaml` takes one picture with typed and grey numbers side by side, before (main build) and after. Proof: the 2 pictures.
   State 23 Dec 2026: written, picture `ios-17-typed-and-grey-numbers` (set 1 saved, set 2 grey). No picture taken yet, before or after.
 - [ ] 2.2b A refused number leaves the box: at the end of `apps/mobile/qa/uat-rel-r709-machine.yaml` (Android) and in `apps/mobile/qa/ios-f420-save-routine.yaml` (iPhone; add a treadmill to its routine and start it): type 4, then 5 as incline, read 4 in the box, tick, read "incline 4%" in History. Proof: run ids, pictures.
-  State 23 Dec 2026: written in both flows. Not run on a phone yet.
+  State 23 Dec 2026: written in both flows. The iPhone flow ticks straight from the Incline box; picture 05b must show the number pad closed. Not run on a phone yet.
 - [ ] 2.3 Try-out on `lab/routine-save` (scripts/ci/qa_dispatch.py for Android), then 2 clean runs. Regression: Android u420, u709, u721, f438a (it makes a new routine and starts it), g (v0260-g, a new routine), f438b, r700, redesign-r, uat-f3; iPhone ios-f420-save-routine, ios-full-workout, ios-r791, ios-r899-plus, ios-r951 and the 3 ios-rest-alert flows. Proof: run ids.
 
 ## 3. Close
@@ -35,7 +35,11 @@ Open, not built:
 - O3 (3.1): the help article names "Save routine". A panel deploy before the app release shows members a button that they do not have. Pick: hold the article until the app release that has the button. Answer: the article keeps words that are true for both app versions, so no panel deploy waits; PROGRESS.md says to name the button at the app release.
 
 Open after review 2 (23 Dec 2026):
-- O4 (D3): an older set of 68.5 km/h can now be deleted key by key. While its box shows "68." or "68", nothing is saved for the speed, because 68 is above the top. Option A: leave it; the next key gives a number that is saved. Option B: the first delete empties the box. Pick: A.
-- O5 (D1): "Duplicate routine" saves an open name first, but not an open note, so the copy misses that note (the routine itself gets it when its page closes). Option A: save the notes there too, one line. Option B: leave it. Pick: A, not built (outside the review's points).
-- O6 (D1): when the save of an open note or name fails, "Start routine" still starts the workout, as it did before for the name; the workout then has the older note. Option A: leave it, a start is never blocked. Option B: Start stays on the page, as "Save routine" does. Pick: A.
-- O7 (D1): "Try again" is grey for at least 0.4 seconds, so a retry that fails at once is seen. Pick: keep.
+- O4 (D3): an older set of 68.5 km/h can now be deleted key by key. While its box shows "68." or "68", nothing is saved for the speed, because 68 is above the top. Option A: leave it; the next key gives a number that is saved. Option B: the first delete empties the box. Pick: A. Answer: leave it.
+- O5 (D1): "Duplicate routine" saves an open name first, but not an open note, so the copy misses that note (the routine itself gets it when its page closes). Option A: save the notes there too, one line. Option B: leave it. Pick: A. Answer: yes, built.
+- O6 (D1): when the save of an open note or name fails, "Start routine" still starts the workout, as it did before for the name; the workout then has the older note. Option A: leave it, a start is never blocked. Option B: Start stays on the page, as "Save routine" does. Pick: A. Answer: leave it.
+- O7 (D1): "Try again" is grey for at least 0.4 seconds, so a retry that fails at once is seen. Pick: keep. Answer: keep.
+
+Asked by the phone-test helper (23 Dec 2026):
+- Folder (D1): for a member who follows a plan, a new "My routines" folder is shut on the Workout tab, so after "Save routine" she saw only "My routines, 1 routine". Should "Save routine" open the folder of the saved routine? Answer: yes, built. Only that folder opens, with the store that the Workout tab uses (`folderOpenStore`); what she chose for every other folder stays.
+- Number pad (D3): on iPhone a tick lets go of the set boxes, but not of the Speed, Incline or Level box, so the number pad may stay open. Should the tick let go of these too? Answer: yes, built, on both phones (`machineBoxCursor.ts`). A number is saved with each key, so nothing typed is lost.

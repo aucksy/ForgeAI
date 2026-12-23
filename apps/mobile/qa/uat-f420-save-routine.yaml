@@ -1,8 +1,9 @@
 # Part U420, F420 (owner test 17 Dec 2026; openspec change routine-save-number-boxes, R-1133): a new routine shows
 # "Save routine" first. Negative: with no exercises "Save routine" and "Start routine" are both off. Happy path: one
 # exercise, "Save routine" with "Start routine" under it, the tap goes back to the Workout tab and the routine is
-# there. Regression: an existing routine's edit page still shows only "Start routine". Pictures f420-*.png. Starts
-# from a fresh install with the demo (gate-demo.yaml), so it runs alone. No `env:` default here (trap 22).
+# there, its folder open with no tap. Regression: an existing routine's edit page still shows only "Start routine".
+# Pictures f420-*.png. Starts from a fresh install with the demo (gate-demo.yaml), so it runs alone. No `env:` default
+# here (trap 22).
 appId: com.mettleup.app
 ---
 - runFlow: gate-demo.yaml

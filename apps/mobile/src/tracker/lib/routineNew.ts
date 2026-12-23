@@ -34,21 +34,27 @@ export function looksNew(r: { name: string; exercises: readonly unknown[] }): bo
 /**
  * "Save routine": (a) save every typed note, (b) save a typed name, (c) wait for every save still running, then
  * (d) stay when any change is not saved (the editor already shows "Couldn't save your last change", with Try again)
- * or when the member went on to another page meanwhile (going back would close THAT page), or (e) leave. Returns what
- * happened.
+ * or when the member went on to another page meanwhile (going back would close THAT page), or (e) open the routine's
+ * folder on the Workout tab and leave. For a member with a plan a new "My routines" is shut there, so without this she
+ * would not see the routine she just saved. A folder that cannot be read never holds her here. Returns what happened.
  */
 export async function saveNewRoutine(d: {
   commitNotes: () => void;
   commitName: () => void;
   pending: () => Promise<unknown>[];
   failed: () => boolean;
+  /** The id of the folder that holds the routine, or null. */
+  folder: () => Promise<string | null>;
   inFront: () => boolean;
+  openFolder: (folderId: string) => void;
   leave: () => void;
 }): Promise<'left' | 'stayed'> {
   d.commitNotes();
   d.commitName();
   await Promise.allSettled(d.pending());
+  const folderId = await d.folder().catch(() => null);
   if (d.failed() || !d.inFront()) return 'stayed';
+  if (folderId) d.openFolder(folderId);
   d.leave();
   return 'left';
 }

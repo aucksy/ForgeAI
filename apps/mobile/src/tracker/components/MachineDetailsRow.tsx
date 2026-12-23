@@ -6,8 +6,9 @@
  * Not a hint and not filled by a tick: the boxes hold only what the member typed (a hint a tick
  * would not save would mislead). Intervals are simply more sets, each with its own speed.
  */
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import type { TextInput as TextInputType } from 'react-native';
 
 import { TapSelectInput } from '@/components/TapSelectInput';
 import { useUnits } from '@/lib/useUnits';
@@ -24,6 +25,7 @@ import {
 } from '../engine/cardioMachine';
 import { useActiveWorkout } from '../store/activeWorkoutStore';
 import { boxTopPad } from './boxText';
+import { dropCursor, holdCursor } from './machineBoxCursor';
 
 const BOX_W = 64;
 const BOX_H = 40;
@@ -91,6 +93,7 @@ function MachineBox({
   onValue: (v: number | null) => void;
 }) {
   const { fontScale } = useWindowDimensions();
+  const boxRef = useRef<TextInputType>(null);
   const [text, setText] = useState(stored);
   // Follow the store when it changes from elsewhere (an edit loaded), never mid-typing ("8.").
   useEffect(() => {
@@ -102,6 +105,7 @@ function MachineBox({
   return (
     <Pressable accessible={false} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48 }} testID="machine-details-row-button">
       <TapSelectInput
+        ref={boxRef}
         value={text}
         onChangeText={(t) => {
           // C-50: a number the app would not save never stays in the box.
@@ -109,6 +113,9 @@ function MachineBox({
           setText(kept);
           onValue(parseMachineValue(kept, field, miles));
         }}
+        // R-1133: a tick lets go of this box too, as it does of the set's own boxes (SetRow onTick).
+        onFocus={() => holdCursor(boxRef)}
+        onBlur={() => dropCursor(boxRef)}
         keyboardType="decimal-pad"
         // R-79: a multi-line box lets a drag that starts on it scroll the page (see SetRow).
         multiline

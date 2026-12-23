@@ -2,10 +2,11 @@
 # ios-f420-save-routine) on the big and the small iPhone at normal text. TAG = big | small.
 # 1. The iPhone twin of uat-f420-save-routine.yaml: fresh install, demo, "New routine" in "My routines". Negative: both
 #    buttons are off with no exercises. Dumbbell Curl and Treadmill Run added: "Save routine" with "Start routine"
-#    under it; the tap goes back to the Workout tab and the routine is there. Regression: Push Day A's edit page still
-#    shows only "Start routine".
+#    under it; the tap goes back to the Workout tab and the routine is there, its folder open with no tap. Regression:
+#    Push Day A's edit page still shows only "Start routine".
 # 2. The saved routine is started. The treadmill's Incline box: 4, then 5 (45 is over the top of 40): the box keeps 4.
-#    The set is ticked, and the workout's page in History says "incline 4%".
+#    The set is ticked straight from the Incline box, which closes the number pad (picture 05b), and the workout's page
+#    in History says "incline 4%".
 # Pictures ios-f420-${TAG}-*.png. No `env:` default here (trap 22).
 appId: com.mettleup.app
 ---
@@ -171,15 +172,23 @@ appId: com.mettleup.app
     visible: "Minimise workout. It keeps running."
     timeout: 30000
 # ---------------------------------------------------------------- a refused number leaves the box (C-50)
+# A treadmill set needs a distance or a time before its tick, so the distance goes in first.
 - runFlow:
     file: sub-find.yaml
     env:
-      FIND: "^Incline for set 1$"
+      FIND: "^Treadmill Run set 1 distance, kilometres$"
 # Centring can park a row under the top bar on iPhone (run 47042792015): pull the page down a little first.
 - swipe:
     start: "50%, 45%"
     end: "50%, 53%"
     duration: 600
+- tapOn: "^Treadmill Run set 1 distance, kilometres$"
+- inputText: "2"
+# The number pad is open now and the Incline box is under the distance box: centred, it is clear of the pad.
+- runFlow:
+    file: sub-find.yaml
+    env:
+      FIND: "^Incline for set 1$"
 - tapOn: "^Incline for set 1$"
 - inputText: "4"
 - runFlow: sub-r709-pause.yaml
@@ -189,24 +198,17 @@ appId: com.mettleup.app
 - assertVisible: "^4$"
 - assertNotVisible: "^45$"
 - takeScreenshot: ios-f420-${TAG}-05-incline-keeps-4
-# A treadmill set needs a distance or a time before its tick. The tick then closes this box's number pad.
+# ---------------------------------------------------------------- the tick, straight from the Incline box
+# The number pad is open and the cursor is in Incline. The tick is in the row right above that box: sub-see moves
+# nothing when it is in view, and nothing else is tapped. The tick must close the pad; picture 05b shows it.
 - runFlow:
     file: sub-see.yaml
     env:
-      FIND: "^Treadmill Run set 1 distance, kilometres$"
-- tapOn: "^Treadmill Run set 1 distance, kilometres$"
-- inputText: "2"
-- runFlow:
-    file: sub-find.yaml
-    env:
       FIND: "^Mark Treadmill Run set 1 complete$"
-- swipe:
-    start: "50%, 45%"
-    end: "50%, 53%"
-    duration: 600
 - tapOn:
     id: "set-tick-Treadmill Run-set 1"
     waitToSettleTimeoutMs: 300
+- takeScreenshot: ios-f420-${TAG}-05b-right-after-the-tick
 - runFlow: sub-popup-gone.yaml
 # In use opens by itself after a set on a machine, and late on a slow simulator: give it its time, then close it.
 - extendedWaitUntil:

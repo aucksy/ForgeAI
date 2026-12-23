@@ -88,6 +88,7 @@ import { dayTypeLabel } from '@/tracker/services/finishSummary';
 import { swapContextFor } from '@/tracker/services/plansService';
 import { askAboutOpenWorkout, showActiveWorkout } from '@/tracker/services/workoutStart';
 import { useActiveWorkout } from '@/tracker/store/activeWorkoutStore';
+import { useFolderOpen } from '@/tracker/store/folderOpenStore';
 import { useRestTimer } from '@/tracker/store/restTimerStore';
 import { useTrackerPrefs } from '@/tracker/store/trackerPrefsStore';
 import { isRepRangeChoice, rangeForRow, type RepRangeChoice } from '@/tracker/engine/repRanges';
@@ -372,8 +373,10 @@ export default function RoutineEditorScreen() {
           commitName,
           pending: () => [...pendingSaves.current.keys()],
           failed: () => failedKeys.current.size > 0,
+          folder: async () => (await folderOfRoutine(id))?.id ?? null,
           // A Start tapped while the saves ran is about to open the workout from this page.
           inFront: () => onPage.current && !starting.current,
+          openFolder: (folderId) => useFolderOpen.getState().setOpen(folderId, true),
           leave: () => {
             onPage.current = false;
             forgetNewRoutine(id);
@@ -503,6 +506,7 @@ export default function RoutineEditorScreen() {
 
   const onDuplicateTo = (folderId: string | null): void => {
     setDupTo(null);
+    commitNotes(); // R-1133: a typed note too. The copy is made after these saves (one write queue).
     commitName();
     setTimeout(() => {
       // C3-24: "My routines" (null when he has none yet) is that folder, made now — never the

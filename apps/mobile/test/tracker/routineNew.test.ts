@@ -23,6 +23,7 @@ import {
   trackSave,
   unsavedKeys,
 } from '@/tracker/lib/routineNew';
+import { cleanOpenMap, isFolderOpen } from '@/tracker/lib/workoutTab';
 
 describe('F420: which routine counts as new', () => {
   it('a routine just made by "New routine" (that name, no exercises) is new', () => {
@@ -45,7 +46,7 @@ describe('F420: which routine counts as new', () => {
 });
 
 describe('F420: Save routine', () => {
-  function rig(opts: { fail?: boolean; away?: boolean } = {}) {
+  function rig(opts: { fail?: boolean; away?: boolean; folder?: () => Promise<string | null> } = {}) {
     const calls: string[] = [];
     const pending: Promise<unknown>[] = [];
     let failed = false;
@@ -71,7 +72,11 @@ describe('F420: Save routine', () => {
           return [...pending];
         },
         failed: () => failed,
+        folder: opts.folder ?? (async () => 'mine'),
         inFront: () => !opts.away,
+        openFolder: (folderId: string) => {
+          calls.push(`open ${folderId}`);
+        },
         leave: () => calls.push('leave'),
       },
     };
@@ -80,7 +85,39 @@ describe('F420: Save routine', () => {
   it('Save a new routine: notes, name, wait for the saves, then go back', async () => {
     const r = rig();
     expect(await saveNewRoutine(r.deps)).toBe('left');
-    expect(r.calls).toEqual(['notes', 'name', 'wait', 'note saved', 'leave']);
+    expect(r.calls).toEqual(['notes', 'name', 'wait', 'note saved', 'open mine', 'leave']);
+  });
+
+  it('The saved routine shows for a member with a plan: its folder is open, every other folder stays as it was', async () => {
+    // What the Workout tab keeps: she shut "Old lifts" on another day and never touched the others.
+    let kept: Record<string, boolean> = { old: false };
+    const up = { folderId: 'plan', nextId: 'push' };
+    const shown = (): string[] =>
+      ['plan', 'old', 'mine', 'other'].filter((id) => isFolderOpen(kept, { id, following: id === 'plan' }, up, 4));
+    expect(shown()).toEqual(['plan']);
+    const r = rig();
+    await saveNewRoutine({ ...r.deps, openFolder: (id: string) => void (kept = cleanOpenMap({ ...kept, [id]: true })) });
+    expect(shown()).toEqual(['plan', 'mine']);
+    expect(kept).toEqual({ old: false, mine: true });
+  });
+
+  it('negative: a save that fails, or a member on another page, opens no folder', async () => {
+    for (const opts of [{ fail: true }, { away: true }]) {
+      const r = rig(opts);
+      await saveNewRoutine(r.deps);
+      expect(r.calls.filter((c) => c.startsWith('open'))).toEqual([]);
+    }
+  });
+
+  it('negative: the folder is not known, or cannot be read: the page still goes back, and no folder opens', async () => {
+    const unread = async (): Promise<string | null> => {
+      throw new Error('database is locked');
+    };
+    for (const folder of [async () => null, unread]) {
+      const r = rig({ folder });
+      expect(await saveNewRoutine(r.deps)).toBe('left');
+      expect(r.calls).toEqual(['notes', 'name', 'wait', 'note saved', 'leave']);
+    }
   });
 
   it('A typed note is kept by Save: its save is waited for before leaving', async () => {
@@ -157,7 +194,9 @@ describe('R-1133: a change that could not be saved is never forgotten', () => {
       },
       pending: () => saves,
       failed: () => e.failed.size > 0,
+      folder: async () => 'mine',
       inFront: () => true,
+      openFolder: () => calls.push('open'),
       leave: () => calls.push('leave'),
     });
     expect(out).toBe('stayed');
@@ -362,6 +401,19 @@ describe('R-1133: the page itself uses these rules (source check, review 2)', ()
     expect(part('const onStart = ', '\n  };').match(/onPage\.current = false;\n\s*showActiveWorkout\(router\);/g)).toHaveLength(2);
     expect(part('label="Add exercise"', '/>')).toMatch(/onPage\.current = false;\n\s*router\.push\(/);
     expect(part('onBack={() => {', '}}')).toMatch(/onPage\.current = false;\n\s*goBack\(/);
+  });
+
+  it('"Save routine" opens the folder that holds the routine, the way the Workout tab keeps it', () => {
+    inOrder(part('const onSaveNew = ', '\n  };'), [
+      'folder: async () => (await folderOfRoutine(id))?.id ?? null,',
+      'openFolder: (folderId) => useFolderOpen.getState().setOpen(folderId, true),',
+      'leave: () => {',
+    ]);
+    expect(src.match(/setOpen\(/g)).toHaveLength(1);
+  });
+
+  it('"Duplicate routine" saves the typed notes and the name before the copy is made', () => {
+    inOrder(part('const onDuplicateTo = ', '\n  };'), ['commitNotes();', 'commitName();', 'duplicateRoutineTo(id, folderId)']);
   });
 
   it('a removed exercise drops its failed change and the line is read again', () => {
