@@ -137,9 +137,10 @@ function madeUpBrowser({ focus = true } = {}) {
     visibilityState: 'visible',
     hasFocus: () => w.focus,
     getElementById: () => null,
+    querySelector: () => ({ style: {} }),
     querySelectorAll: () => [],
     createElement: () => ({ style: {}, setAttribute() {}, set src(a) { frames.push([w.now, a]); } }),
-    documentElement: { style: { setProperty() {} } },
+    documentElement: { clientWidth: 412, style: { setProperty() {} } },
     body: { appendChild() {} },
     head: { appendChild() {} },
   };
@@ -224,6 +225,29 @@ function openPage(file, path, { chrome = false, focus = true, ua = X11_NAME, app
     },
   };
 }
+
+test('F480 "Desktop site": the page is drawn as big as on the phone; every other view keeps its size', () => {
+  // [who, kind, the page's width and height, the screen, zoom, least height]
+  const rows = [
+    ['a phone in computer mode', 'android', 980, 1742, [412, 915], 980 / 412, 732],
+    ['the same phone, turned', 'android', 980, 420, [915, 412], '', ''],
+    ['a phone in its own size', 'android', 412, 732, [412, 915], '', ''],
+    ['an iPhone in computer mode', 'ios', 980, 1650, [390, 844], 980 / 390, 656],
+    ['an iPhone, turned (its screen width stays 390)', 'ios', 844, 340, [390, 844], '', ''],
+    ['an iPad in computer mode', 'ios', 820, 1100, [820, 1180], '', ''],
+    ['a computer with a small window on a big screen', 'computer', 1280, 700, [600, 900], '', ''],
+  ];
+  for (const [who, kind, wide, high, [width, height], zoom, least] of rows) {
+    const g = { ...madeUpBrowser().globals, screen: { width, height } };
+    g.document.documentElement.clientWidth = wide;
+    g.window.innerHeight = high;
+    const main = { style: { zoom: 'old', minHeight: 'old' } };
+    g.document.querySelector = (what) => (what === 'main' ? main : null);
+    new Function(...Object.keys(g), `${phoneText('join.html')}; keepPhoneSize(${JSON.stringify(kind)});`)(...Object.values(g));
+    assert.equal(main.style.zoom, zoom, `${who}: zoom`);
+    assert.equal(main.style.minHeight, least === '' ? '' : `${least}px`, `${who}: height`);
+  }
+});
 
 test('F480 phoneKind: each rule, one case each side', () => {
   const { phoneKind } = phonePage();

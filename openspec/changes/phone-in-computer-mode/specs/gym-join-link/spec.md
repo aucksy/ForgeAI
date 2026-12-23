@@ -30,6 +30,10 @@ do not apply: account states (the pages know no account).
 - **WHEN** an Android tablet whose Chrome asks for computer pages by itself opens /j/CODE
 - **THEN** it gets the phone way
 
+#### Scenario: "Desktop site" is big enough to read
+- WHEN a phone draws the gym link, the app page or the check-in page for a wide screen ("Desktop site")
+- THEN the words and the button are as big as on the phone, and the button is on the screen without scrolling
+
 ### Requirement: A scanner's own view never loses the page
 In an app's own view the buttons on /j/CODE and /c/CODE SHALL never replace the page with an error.
 

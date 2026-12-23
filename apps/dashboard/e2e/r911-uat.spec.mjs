@@ -598,6 +598,28 @@ test('R911-4 (F480) an old Chrome in normal mode: the page with one button, whic
   await v.context.close();
 });
 
+// "Desktop site" on a real phone: the browser draws the page 980 px wide and shrinks it to the 412 px screen. The words and
+// the button must be as big as on the phone, and the button must be on the screen.
+for (const [name, url, button] of [['link', LINK, '#open'], ['app', 'https://app.mettleup.fit/app', '#play'], ['checkin', 'https://app.mettleup.fit/c/QA0002', '#open']]) {
+  test(`R911-4 (F480) "Desktop site" is big enough to read: ${name}`, async ({ browser }) => {
+    const wide = { width: 980, height: 1742 };
+    const context = await browser.newContext({ userAgent: UA.computerMode, viewport: wide, screen: { width: 412, height: 915 }, hasTouch: true, locale: 'en-IN', deviceScaleFactor: 1 });
+    await serve(context, { device: 'other', inApp: false });
+    await tells(context, ANDROID_CHROME);
+    const p = await context.newPage();
+    await p.goto(url);
+    await see(p.locator(button));
+    const box = await p.locator(button).boundingBox();
+    const shrink = 412 / 980;
+    expect(box.height * shrink, 'the button on the phone, in px').toBeGreaterThanOrEqual(44);
+    expect(box.width * shrink, 'the button is almost as wide as the phone').toBeGreaterThan(300);
+    expect(box.y + box.height, 'the button is on the screen').toBeLessThanOrEqual(wide.height);
+    await expectFitsPhone(p, `Desktop site, ${name}`);
+    await shot(p, `f480-desktop-site-${name}`);
+    await context.close();
+  });
+}
+
 test('R911-4 (F480) who must not change: a touch laptop, a computer, Instagram; an iPhone in computer mode goes to TestFlight', async ({ browser }) => {
   // A laptop with a touch screen: the QR code, and never the TestFlight link.
   const laptop = { ua: UA.windows, phone: { platform: 'Win32', touch: 10, chrome: true }, viewport: COMPUTER, touch: false, device: 'other', iphone: TF, inApp: false };

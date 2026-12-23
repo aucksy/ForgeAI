@@ -47,6 +47,14 @@ A helper that builds changes only the files named here; an open question goes in
 - [ ] 5.3 D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md gets the panel deploy as its first line, with what else goes live, and the 2-minute real phone check: Chrome, "Desktop site" on, scan the test gym's QR, tap, install, open, and see "Join {gym}" (this also proves that Google gives the app the tap time); proof: the line.
 - [ ] 5.4 After the deploy, live reads of app.mettleup.fit/j/3A9DE2, /app and /c/3A9DE2 for the rows of phoneVisitors.mjs, with date and time, in verify.md by a fresh agent; proof: verify.md.
 
+## Part 2, after the first landing (23 Dec 2026, evening): "Desktop site" is big enough to read
+
+Found in the pictures of round 2 (r2-api28-05, r2-api34-05): the right page came, but the browser draws it 980 px wide and shrinks it, so the words were about 6 px high
+and on Android 9 the button was cut by the lower edge.
+- [x] 6.1 `keepPhoneSize` in the PHONE block of join.html, get-app.html and checkin.html: when a phone draws the page more than 1.4 times wider than its screen, `main` is drawn bigger by that number and its least height is the screen's. Proof: linkPages.test.mjs "Desktop site" (7 rows: a phone, turned, own size, iPhone, iPhone turned, iPad, computer).
+- [ ] 6.2 Three browser tests in r911-uat.spec.mjs: button at least 44 px high on the phone, almost as wide as the phone, on the screen. Proof: the CI run and its pictures.
+- [ ] 6.3 One round of the cloud phones (Android 9 and 14), "Desktop site" on, /j/, /app, /c/. Proof: the pictures.
+
 ## Open from build
 
 Built as small additions to the plan's text (say no, and they change):

@@ -245,6 +245,23 @@
     });
     afterTap(lateMs, late);
   }
+  // "Desktop site" draws the page for a wide screen and then shrinks it to the phone: the words get too small to read, and the
+  // button goes below the screen. This draws the page as big as on the phone. A computer, and a phone that shows the page in
+  // its own size, get no change.
+  function phoneSize(kind, main) {
+    var wide = document.documentElement.clientWidth;
+    // An iPhone gives its upright width also when it is turned, so the page's own shape says which side is across.
+    var across = wide > window.innerHeight ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+    var by = kind === 'computer' ? 1 : wide / across;
+    main.style.zoom = by > 1.4 ? by : '';
+    main.style.minHeight = by > 1.4 ? Math.floor(window.innerHeight / by) + 'px' : '';
+  }
+  function keepPhoneSize(kind) {
+    var main = document.querySelector('main');
+    var fit = function () { phoneSize(kind, main); };
+    fit();
+    window.addEventListener('resize', fit);
+  }
   /* /PHONE */
   var LANG = 'mettleup.site.lang';
   var lang = 'en';
@@ -268,6 +285,7 @@
   }
   var ua = navigator.userAgent || '';
   var kind = phoneKind(navigator, !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches, Math.min(screen.width, screen.height));
+  keepPhoneSize(kind);
   var inApp = inOwnView(APP, kind, ua, !!window.chrome);
   // F480: where the Worker sends every iPhone (TestFlight now, the App Store once it is set). An iPhone that calls itself a
   // computer gets the page, so the page sends it there. Only Apple's own addresses count.
