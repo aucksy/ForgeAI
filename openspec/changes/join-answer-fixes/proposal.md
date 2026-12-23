@@ -55,6 +55,8 @@
 
 ## Root cause
 
+All of these reached the owner in his own test of joining a gym. The common cause is in our plans, not in one line of code. The older plans described the good path of one side only. They did not list what the phone shows after a reset, after a failed answer, or when the app was closed while the desk worked. They also did not give a time for "the desk is told". Each problem below names the stage that missed it, why, its type, the fix of that stage, and the proof on the old plan.
+
 ### F475: false offline line
 What he saw: "You are offline" on working Wi-Fi. Stage: user states of desk-adds-missing-member (E9). Why: the plan had one "no answer" state, so every refusal went into it. Type: ERROR-STATE-MISNAMED (new). Stage fix: a plan lists each kind of failed answer with its own words. Re-run on the old plan: E9 has no row for BAD_KEY or a server error, so it is flagged.
 

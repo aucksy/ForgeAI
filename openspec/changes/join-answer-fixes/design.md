@@ -162,7 +162,7 @@ Live read already on record: the 3 test numbers were set on 22 Dec 2026, 09:13 I
 
 Panel (RemoveTestMember.tsx):
 - `NOT_TEST_PERSON` in the "Start as a new member" pop-up: the line below, and the confirm button goes off.
-- `NEEDS_SURE` in either pop-up: the warning of that pop-up, a text box with the label "Type REMOVE", and the confirm button ("Remove member" or "Start as a new member") stays off until the box holds REMOVE (any letter case, spaces cut). It then sends `p_sure: true`.
+- `NEEDS_SURE` in either pop-up: the warning of that pop-up, a text box with the label "Type REMOVE", and the confirm button ("Remove member" or "Start as new", the names on the screen today) stays off until the box holds REMOVE (any letter case, spaces cut). It then sends `p_sure: true`.
 - Success: `RemovedNotice` also opens a pop-up on Members with the same result text and one button "Done". So the result shows at any scroll place. "Done" closes the pop-up; the line under the header stays as now.
 
 Not proven: what he saw. Reading the code, the line draws at the top of Members, and the "Only in the app" row can be far below. Task 1.1 reproduces it first.
