@@ -86,8 +86,17 @@ class MainActivity : ComponentActivity() {
   /** R-723: this version's "New on your watch" lines while the card is still to close; empty = no card ([WatchNews]). */
   private var news by mutableStateOf<List<String>>(emptyList())
 
-  /** R-674: when he pressed Done; the set carries it ("at") and the rest starts from it, not from the effort's end. */
-  private var doneAt = 0L
+  /** R-1160: Done and the effort question's answer go through here ([SetSender] holds no screen, so a test drives it). */
+  private val sender = SetSender(
+    snapshot = { WatchState.snapshot },
+    ui = { logUi },
+    setUi = { logUi = it },
+    now = { System.currentTimeMillis() },
+    startRest = { sec, at -> WatchState.startLocalRest(this, sec, startedAt = at) },
+    transmit = { row, cb -> WatchActions.logSet(this, row, cb) },
+    notSaved = { why -> notSaved(why) },
+    awake = { },
+  )
 
   /**
    * R-455: the one-time tip "Tap a number, then turn the dial": how often the member started changing a number
@@ -367,7 +376,7 @@ class MainActivity : ComponentActivity() {
         when (ui.phase) {
           LogPhase.EFFORT -> {
             delay((LogMath.EFFORT_MS - (System.currentTimeMillis() - ui.phaseAt)).coerceAtLeast(0L))
-            if (logUi.phase == LogPhase.EFFORT && logUi.phaseAt == ui.phaseAt) sendSet(null)
+            if (logUi.phase == LogPhase.EFFORT && logUi.phaseAt == ui.phaseAt) sender.send(null)
           }
           LogPhase.SENDING -> {
             delay((LogMath.CONFIRM_MS - (System.currentTimeMillis() - ui.sentAt)).coerceAtLeast(0L))
@@ -491,9 +500,9 @@ class MainActivity : ComponentActivity() {
         onEntry { e, key -> setLog(LogFlow.crown(logUi, e, key, steps, System.currentTimeMillis())) }
       }
     },
-    onDone = ::doneTapped,
-    onRpe = { v -> if (logUi.phase == LogPhase.EFFORT) sendSet(v) },
-    onSkipEffort = { if (logUi.phase == LogPhase.EFFORT) sendSet(null) },
+    onDone = { sender.doneTapped() },
+    onRpe = { v -> if (logUi.phase == LogPhase.EFFORT) sender.send(v) },
+    onSkipEffort = { if (logUi.phase == LogPhase.EFFORT) sender.send(null) },
     onMinus15 = {
       WatchState.shiftRest(this, -15_000L)
       WatchActions.send(this, "sub", "", quiet = true)
@@ -523,45 +532,6 @@ class MainActivity : ComponentActivity() {
     val snap = WatchState.snapshot
     val e = snap.entry ?: return
     block(e, LogMath.setKeyOf(snap.row))
-  }
-
-  /** Done on "Next set": the effort question when the phone asks for it, else the set goes now. */
-  private fun doneTapped() {
-    val snap = WatchState.snapshot
-    val e = snap.entry
-    val key = LogMath.setKeyOf(snap.row)
-    if (logUi.phase == LogPhase.SENDING || logUi.phase == LogPhase.EFFORT) return
-    val w = e?.let { LogMath.weight(logUi, it, key) }
-    val r = e?.let { LogMath.repsNow(logUi, it, key) }
-    if (!LogMath.canLog(snap.row, e, w, r)) return
-    doneAt = System.currentTimeMillis()
-    val u = LogFlow.done(logUi, e, doneAt)
-    logUi = u
-    if (u.phase != LogPhase.EFFORT) sendSet(null)
-  }
-
-  /**
-   * The set goes to the phone with the numbers shown ([LogMath.withLog]); the rest starts here at
-   * once (it still runs if the phone does not answer). [rpe]: the effort picked, or null.
-   */
-  private fun sendSet(rpe: Double?) {
-    val snap = WatchState.snapshot
-    val e = snap.entry
-    val key = LogMath.setKeyOf(snap.row)
-    val w = e?.let { LogMath.weight(logUi, it, key) }
-    val r = e?.let { LogMath.repsNow(logUi, it, key) }
-    val t = System.currentTimeMillis()
-    // R-674: the Done time, so the phone's rest and the watch's own rest start when he finished the set.
-    val at = if (doneAt in 1L..t) doneAt else t
-    val payload = LogMath.withLog(snap.row, e, w, r, rpe, at = at)
-    val card = WatchCopy.card(snap)
-    val last = e != null && !e.warm && card.setCount > 0 && card.setIndex == card.setCount
-    logUi = LogFlow.sent(logUi, key, t, last, snap.title, card.setCount)
-    LogBus.waiting = true
-    if (e != null) WatchState.startLocalRest(this, e.rest, startedAt = at)
-    WatchActions.logSet(this, payload) { ok ->
-      if (!ok && logUi.phase == LogPhase.SENDING && logUi.sentAt == t) notSaved("not sent")
-    }
   }
 
   private fun notSaved(why: String, keepKey: Boolean = false) {

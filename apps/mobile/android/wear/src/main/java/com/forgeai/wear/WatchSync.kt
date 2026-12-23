@@ -24,23 +24,28 @@ object WatchSync {
       WatchState.markPhoneAppSeen(ctx)
       val seq = m.getLong("seq", 0L)
       if (path == PATH_REST) {
-        WatchState.onRest(
-          ctx,
-          m.getLong("startedAt", 0L),
-          m.getLong("endsAt", 0L),
-          m.getString("next", "") ?: "",
-          m.getBoolean("ended", false),
-          m.getBoolean("ringThroughDnd", false),
-          seq,
-          // C5-2: the row the countdown's Done ticks ("" = none; an older phone app sends none).
-          m.getString("done", "") ?: "",
-        )
+        rest(ctx, m, seq)
       } else {
         workout(ctx, m, seq)
       }
     } catch (e: Exception) {
       Log.w(TAG, "phone item not read", e)
     }
+  }
+
+  /** A /forge/rest item's keys into [WatchState.onRest] (R-1160: its own function, as [workout]). */
+  internal fun rest(ctx: Context, m: com.google.android.gms.wearable.DataMap, seq: Long) {
+    WatchState.onRest(
+      ctx,
+      m.getLong("startedAt", 0L),
+      m.getLong("endsAt", 0L),
+      m.getString("next", "") ?: "",
+      m.getBoolean("ended", false),
+      m.getBoolean("ringThroughDnd", false),
+      seq,
+      // C5-2: the row the countdown's Done ticks ("" = none; an older phone app sends none).
+      m.getString("done", "") ?: "",
+    )
   }
 
   /** A /forge/workout item's keys into [WatchState.onWorkout] (R-730: its own function, so a JVM test reads a real item). */
