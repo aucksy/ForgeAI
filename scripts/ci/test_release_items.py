@@ -174,10 +174,19 @@ class RealRunner(unittest.TestCase):
         self.assertEqual(self.f.of(QA + "ios-r950-not-on-list.yaml")[1], {"ios-r950"})
         self.assertTrue(self.f.of(QA + "xj-6-relaunch.yaml")[2])
 
+    def test_a_step_file_of_the_iphone_flows_and_a_flow_of_the_release_run_are_run(self):
+        """Review of 23 Dec 2026, finding 2: R-1099 was blocked for ever by plus-sub-open-plan and update-proof-save."""
+        for name in ("plus-sub-open-plan.yaml", "plus-sub-buy.yaml", "apple-signin-close.yaml"):
+            self.assertEqual(self.f.of(".maestro/ios/" + name), (set(), {"ios-r899-plus"}, False, True), name)
+        for name in ("update-proof-save.yaml", "update-proof-read.yaml"):
+            i = c.item_of("R-1099", {"title": "t"}, [QA + name], [], self.f, new=lambda p: True)
+            self.assertIsNone(i["problem"], name)
+
     def test_no_flow_of_today_is_lost(self):
         for name in ("store-b.yaml", "watchlock-p3.yaml", "xc-1-old-seed.yaml"):
             self.assertTrue(self.f.of(QA + name)[3], name)
-        self.assertFalse(self.f.of(QA + "no-such-flow.yaml")[3])
+        for name in ("no-such-flow.yaml", "xc-4e-late-tap.yaml"):  # the second is in a list of a script, nothing runs it
+            self.assertFalse(self.f.of(QA + name)[3], name)
 
 
 if __name__ == "__main__":

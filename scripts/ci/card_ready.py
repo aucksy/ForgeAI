@@ -375,6 +375,7 @@ REVERTS = re.compile(r"This reverts commit ([0-9a-f]{7,40})")
 SWEEP_PARTS = 12  # a card that edited the tests of more parts than this swept the test folder: see item_of
 SHARED_PARTS = 5  # a flow that more parts than this start themselves is a tool of the whole round, not one card's test
 PLUS_LOOP = re.compile(r"\bfor f in ([^;]*\bplus-monthly\b[^;]*);")  # ios.yml: the flows of the name ios-r899-plus
+UPDATE_PROOF = "scripts/ci/update_proof.py"
 HERE_ONLY = "none yet: hold/"  # a row's `fix`: the fault is on a parked branch, so it is in no version
 
 
@@ -488,6 +489,13 @@ class Flows:
         for flow in (p.name for p in ftc.QA.glob("*.yaml")):
             for sub in ftc.sub_flows(flow):
                 self.called.setdefault(sub, set()).add(flow)
+        for p in ftc.MAESTRO_IOS.glob("*.yaml"):  # an iPhone flow and the step files beside it (sub_flows reads qa/ only)
+            for sub in re.findall(r"(?:file|runFlow):\s*['\"]?(?:\./)?([\w.-]+\.yaml)", p.read_text(encoding="utf-8")):
+                self.called.setdefault(sub, set()).add(p.name)
+        # The release run's own update proof starts these two flows itself (release-apk.yml, job update-proof).
+        with open(os.path.join(ROOT, UPDATE_PROOF), encoding="utf-8") as fh:
+            for sub in re.findall(r"[\"']([\w-]+\.yaml)[\"']", fh.read()):
+                self.called.setdefault(sub, set()).add(os.path.basename(UPDATE_PROOF))
         self.memo = {}
         self.others = ""
         for folder, ends in ((".github/workflows", (".yml",)), ("apps/mobile/qa", (".sh",)), ("scripts", (".sh",))):
@@ -518,8 +526,9 @@ class Flows:
         parts = parts or parts_in_text(name, self.runner, self.known)
         if len(parts) > SHARED_PARTS:
             return set(), set(), False, True
-        own = self.f.ios_trial_name(name) or ("ios-r899-plus" if name in self.plus else None)
-        ios = {own} if own else {n for n in map(self.f.ios_trial_name, callers) if n}
+        ios_name = lambda n: self.f.ios_trial_name(n) or ("ios-r899-plus" if n in self.plus else None)  # noqa: E731
+        own = ios_name(name)
+        ios = {own} if own else {n for n in map(ios_name, callers) if n}
         shared = not own and len(ios) > 1
         ios = set() if shared else ios
         journeys = name in self.journeys
