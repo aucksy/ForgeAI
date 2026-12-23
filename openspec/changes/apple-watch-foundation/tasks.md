@@ -82,7 +82,7 @@ The branch name starts with `try/`, NOT `lab/`: a push to `lab/**` starts a whol
 - 4.5: sets of two watches. Answer: the order of the native inbox is kept (watch by watch); the phone does not sort again.
 - 4.5: a set whose tick does nothing although the rule said "tick" (never seen; a guard). Answer: it is not tried again in this run of the app and gets no answer; it waits until the next start.
 - 4.5: several sets of one workout wait together. Answer: a set with a newer one of the same workout behind it uses `'leave'`, so only the newest one can start a rest and no alert is planned in between.
-- 4.5: `onWriteDone` with a set that waits for its save: the link reads the saved draft first and looks again only when its text has changed, so the cloud copy and the link can never wake each other without end.
+- 4.5: `onWriteDone` with a set that waits for its save. Answer: the link reads the saved draft first and looks again only when its text has changed, so the cloud copy and the link can never wake each other without end.
 - 4.5: a publish also waits until the unit setting and the plan are read back, not only the two stores named in the plan. Answer: yes, or a member who uses pounds would see kilos for a moment, and the lock could be wrong.
 - 4.7: a set that is being handled during an erase could leave its line in the table. Answer: `clearWatchSets()` runs a second time after the native `clearAll()`.
 - 4.5, an old gap of the app: when the saved workout cannot be read at start, the app shows no open workout; if the member then starts a new one, it is saved over the old one. A watch set of the old one then gets `noWorkout`. Answer: not changed here (`activeWorkoutStore.ts` is outside this change); it needs its own card.
