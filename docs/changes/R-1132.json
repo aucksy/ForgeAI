@@ -43,7 +43,18 @@
     "apps/mobile/qa/run-device-qa.sh",
     "apps/mobile/qa/sub-saved-workout-restart.yaml",
     "apps/mobile/qa/uat-saved-workout.yaml",
-    "scripts/ci/qa_shards.py"
+    "scripts/ci/qa_shards.py",
+    ".github/workflows/ios.yml",
+    "apps/mobile/qa/ios-saved-workout.yaml",
+    "apps/mobile/qa/ios-sub-saved-workout-new.yaml",
+    "apps/mobile/qa/ios-sub-saved-workout-restart.yaml",
+    "scripts/ci/flows_to_check.py",
+    "scripts/ci/land.py",
+    "scripts/ci/test_ios_switches.py",
+    "scripts/ci/test_r874_test_guards.py",
+    "scripts/ci/test_tryout_ios.py",
+    "scripts/ci/tryout_plan.py",
+    "scripts/ci/whole-run-allowlist.json"
   ],
   "screens": [
     "MettleUp Plus",

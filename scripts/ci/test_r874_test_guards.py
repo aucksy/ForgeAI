@@ -154,7 +154,8 @@ TRIAL = ["ios-r951", "ios-r942", "ios-first-screens", "ios-full-workout", "ios-s
          "ios-r985",  # R-985: whole-word titles and tabs at large text (trial only)
          "ios-update",  # R-1099: today's app over the previous release (trial only, never in a whole run)
          "ios-r1023",  # R-1023/R-1059: the iPhone draws the Quiet join screen (trial only)
-         "ios-r1131"]  # R-1131: the starts of a join on a new iPhone (trial only)
+         "ios-r1131",  # R-1131: the starts of a join on a new iPhone (trial only)
+         "ios-r1132"]  # R-1132: the earlier workout is saved and opens again (trial only, alone)
 
 
 class Workflow(unittest.TestCase):
