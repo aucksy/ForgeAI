@@ -242,8 +242,9 @@ describe('MembershipCard.tsx (source: no screen renderer in these tests)', () =>
     expect(ask).toContain('if (deskSendBusy.current) return;');
     expect(ask).toMatch(/latest\.current\.next\(\);\s*setShown\(\{ answer: step\.answer, keptAt: null \}\);\s*await keepMembership\(link\.memberId, step\.answer, \{ quiet: true \}\);/);
     expect(ask.indexOf('setTries')).toBeGreaterThan(ask.indexOf('await keepMembership'));
-    // F450: the notification question only after a sent request, never after a refusal.
-    expect(ask).toContain('if (r.ok && !r.linked) askWhenDrawn();');
+    // F450: the notification question only after a sent request, never after a refusal; R-1135: when the photo page opens,
+    // the question waits for its close (each case: test/onboarding/deskPhotoAfterAsk.test.ts).
+    expect(ask).toContain('await afterDeskAsk(r, link.memberId, () => onTab.current);');
   });
 
   it('Refresh reads the request (apiDeskRead), says "Refreshing…" and is off while it runs; a second tap does nothing', () => {

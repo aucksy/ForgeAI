@@ -253,7 +253,7 @@ describe('R-1055 rows 1-5 wired on the not-on-list card (source checks; both pho
     expect(fn).not.toMatch(/startCheck|startVerify|openWhatsApp/);
     const v = src('shop/VerifyMembership.tsx');
     // 1b proof find (21 Dec 2026): the app coming back by itself reads as 'appFront' (keeps the sent lines).
-    expect(v).toContain("if (isComeBack(prev, next)) void readComeBack('appFront');");
+    expect(v).toContain("if (!deskPhotoPage.open && isComeBack(prev, next)) void readComeBack('appFront');");
   });
   it('Request sent card: title, the two lines, Continue; no "Become a member" there (no double payment)', () => {
     const v = src('shop/VerifyMembership.tsx');

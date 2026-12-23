@@ -76,9 +76,11 @@ import {
   type ReferrerAnswer,
 } from '@/shop/installReferrer';
 import { getStoredAccount } from '@/cloud/accountMeta';
-import { appCheckWaiting, applyQaFindLink, noteFinding, takeLandOnGym, takeLandVerified, useGymFirst } from '@/onboarding/gymFirstApi';
+import { appCheckWaiting, applyQaFindLink, noteFinding, takeDeskPhotoNext, takeLandOnGym, takeLandVerified, useGymFirst } from '@/onboarding/gymFirstApi';
 import { readPendingGym, savePendingGym } from '@/onboarding/pendingGym';
 import { apiPreview } from '@/shop/gymApi';
+import { deskPhotoAfterWelcome } from '@/shop/deskPhotoOpen';
+import { clearDeskPhoto } from '@/shop/deskPhotoSend';
 import { showVerifiedNote } from '@/shop/verifiedNote';
 import {
   inviteCodeFromUrl,
@@ -665,6 +667,8 @@ export default function RootLayout() {
     if (status !== 'ready') return;
     let live = true;
     const t = setTimeout(() => {
+      // R-1135: a photo for the desk that Android left behind when it closed the app is never kept or sent.
+      clearDeskPhoto().catch((e: unknown) => reportCaught('desk-photo/clear', e));
       // C6-7: a link saved before the app was closed during setup comes back first (never throws).
       void restorePendingLinks().then(() => {
         if (!live) return;
@@ -695,9 +699,12 @@ export default function RootLayout() {
         const code = openWaitingInvite();
         const checkIn = takePendingCheckIn();
         if (checkIn) router.push(`/c/${checkIn}`);
+        // R-1135: she asked the desk on the welcome: "Add your photo" is the first page of the app (opened below, on top
+        // of the tab that she lands on), and nothing else opens by itself with it.
+        const photoNext = takeDeskPhotoNext();
         // R-917 addendum (G2 A2): the phone closed the app during a WhatsApp check on "Verify your gym membership":
         // that screen opens again with its waiting card (a link opened just now goes first).
-        if (!code && !checkIn)
+        if (!code && !checkIn && !photoNext)
           void appCheckWaiting(useGymShop.getState().link?.joinCode ?? null).then((w) => {
             if (w && live) router.push('/verify-gym' as never);
           });
@@ -727,9 +734,11 @@ export default function RootLayout() {
             }
           }
         }
+        if (photoNext)
+          deskPhotoAfterWelcome(photoNext, { waits: Boolean(code || checkIn || backPickWaiting()), verified: verifiedAt !== null, live: () => live }).catch((e: unknown) => reportCaught('desk-photo/open', e));
         // join-one-journey A4 (S16) and A3 (F481): with no link waiting, a join that the phone closed comes back; else an
         // iPhone account with no gym gets "Find your gym" once (onboarding/joinAtStart).
-        if (!code && !checkIn)
+        if (!code && !checkIn && !photoNext)
           void joinPathAtStart({
             iphone: Platform.OS === 'ios',
             fromWelcome: justWelcomed || fromWelcome,

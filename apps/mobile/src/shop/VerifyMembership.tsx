@@ -17,12 +17,14 @@ import { VerifyTapButton } from '@/onboarding/components/VerifyTapButton';
 import { useWaCheck, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { GYM_FIRST_WORDS, signInAfterVerify } from '@/onboarding/gymFirst';
 import { numberTakenButtons } from '@/onboarding/numberTaken';
-import { askDesk, becomeMember, contactDesk, joinAsksWhatsApp, keptProof, openWhatsApp, readComeBack, restartVerify, setVerifyNumber, startVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
+import { askDesk, becomeMember, contactDesk, joinAsksWhatsApp, keptProof, openWhatsApp, readComeBack, restartVerify, setVerifyNumber, startVerify, takeDeskPhotoNext, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
 import { JOIN_QUIET_WORDS, keptNumberTyped } from '@/onboarding/joinQuiet';
 import { useAccount } from '@/store/accountStore';
 import { color, radius, space, type } from '@/theme/tokens';
 
 import { COME_BACK_WORDS, isComeBack, notOnListShow, type NotOnListShow } from './comeBack';
+import { deskPhotoPage } from './deskPhoto';
+import { openDeskPhoto } from './deskPhotoOpen';
 import { FIND_GYM } from './findGym';
 import { deskKind, FRONT_DESK_WORDS, notOnListBody, notOnListButtons } from './frontDesk';
 import { shownNumber, verifyNumber, verifyPrivacyLine, verifySaysWhatsApp, verifyShows } from './verifyMembership';
@@ -92,11 +94,20 @@ export function VerifyMembership({ gymName, onLater, title, joinCode }: { gymNam
     if (!left) return;
     let prev: string = AppState.currentState;
     const sub = AppState.addEventListener('change', (next) => {
-      if (isComeBack(prev, next)) void readComeBack('appFront');
+      // R-1135: not while the photo page is on top: back from the camera, this page never moves her away from it.
+      if (!deskPhotoPage.open && isComeBack(prev, next)) void readComeBack('appFront');
       prev = next;
     });
     return () => sub.remove();
   }, [left]);
+  // R-1135: the desk has her request: "Add your photo" opens on top (an ask on the welcome waits for app/_layout.tsx).
+  const host = useGymFirst((s) => s.host);
+  const photoNext = useGymFirst((s) => s.photoNext);
+  useEffect(() => {
+    if (host !== 'app' || !photoNext) return;
+    const next = takeDeskPhotoNext();
+    if (next) void openDeskPhoto(next, 'ask');
+  }, [host, photoNext]);
   // R-972: shown only on the send look; after the member comes back, R-658's "Checking your number…" step still runs.
   const saveFailed = useGymFirst((s) => s.saveFailed);
   const configured = useAccount((s) => s.configured);

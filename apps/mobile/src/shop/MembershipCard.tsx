@@ -16,7 +16,7 @@ import { NamedGhost } from './VerifyMembership';
 import { TextLink } from '@/onboarding/components/WelcomeParts';
 import { GYM_FIRST_WORDS } from '@/onboarding/gymFirst';
 import { pendingGymWords } from '@/onboarding/pendingGym';
-import { adultHere, askDeskFromTab, askWhenDrawn, tryAnotherNumber } from '@/onboarding/gymFirstApi';
+import { adultHere, askDeskFromTab, tryAnotherNumber } from '@/onboarding/gymFirstApi';
 import { clockTime } from '@/lib/date';
 import { color, space, type } from '@/theme/tokens';
 
@@ -24,6 +24,7 @@ import { deskLink, deskMessage, FRONT_DESK_WORDS, type Desk, type DeskWhy } from
 import { COME_BACK_WORDS } from './comeBack';
 import { DESK_DECLINED_WORDS, deskAskLines, deskAskOffered, deskAskStep, deskAskWaiting, deskDeclinedButtons, deskTryAgainStep } from './deskAskCard';
 import { deskPhotoLine } from './deskPhoto';
+import { afterDeskAsk } from './deskPhotoOpen';
 import { apiDeskRead, apiMembership, apiRelink } from './gymApi';
 import { refreshGymReminders } from './gymReminders';
 import { GymReportPanel } from './GymReportPanel';
@@ -93,6 +94,8 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
   const [deskSending, setDeskSending] = useState(false);
   const [askNote, setAskNote] = useState<{ line: string; blocked: boolean } | null>(null);
   const deskSendBusy = useRef(false);
+  /** R-1135: she looks at this tab now: the photo page opens by itself only here, never over a page she went to. */
+  const onTab = useRef(false);
   // 1b (E11 build): "Join a different gym" under the closed-request card opens the join card there (as the door does).
   const [otherOpen, setOtherOpen] = useState(false);
   // R-966 G5: a pull or a come-back is a re-check, not a new visit: what shows stays up while it re-reads.
@@ -178,11 +181,13 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
   useFocusEffect(
     useCallback(() => {
       let live = true;
+      onTab.current = true;
       void adultHere().then((yes) => {
         if (live) setAdult(yes);
       });
       return () => {
         live = false;
+        onTab.current = false;
       };
     }, []),
   );
@@ -231,7 +236,8 @@ export function MembershipCard({ link, refreshKey = 0 }: { link: GymLink; refres
         await keepMembership(link.memberId, step.answer, { quiet: true });
       }
       if (step.reload) setTries((n) => n + 1);
-      if (r.ok && !r.linked) askWhenDrawn();
+      // R-1135: "Add your photo" opens now; else the phone's question about notifications, as before.
+      await afterDeskAsk(r, link.memberId, () => onTab.current);
     } finally {
       deskSendBusy.current = false;
       setDeskSending(false);

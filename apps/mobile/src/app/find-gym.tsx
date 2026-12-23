@@ -48,9 +48,10 @@ import { BubbleRoom } from '@/components/BubbleRoom';
 import { VERIFY_PROMPT } from '@/shop/verifyPrompt';
 import { CONNECT_GYM, findNoneCard, findNoneShows, joinPathFromFind } from '@/onboarding/connectGym';
 import { clearFindGymAsk } from '@/onboarding/findGymAsk';
-import { adultHere, askWhenDrawn } from '@/onboarding/gymFirstApi';
+import { adultHere } from '@/onboarding/gymFirstApi';
 import { askDeskAfterFind } from '@/shop/askDeskAfterFind';
 import { deskAskStep } from '@/shop/deskAskCard';
+import { afterDeskAsk } from '@/shop/deskPhotoOpen';
 import { FRONT_DESK_WORDS } from '@/shop/frontDesk';
 import { requestGymSection } from '@/shop/gymSectionRequest';
 import { useGymShop } from '@/shop/gymStore';
@@ -367,7 +368,7 @@ export default function FindGymScreen() {
         if (s.line) return setAskNote({ line: s.line, blocked: s.blocked });
         requestGymSection('gym');
         router.replace('/shop');
-        if (r.ok && !r.linked) askWhenDrawn();
+        await afterDeskAsk(r, link.memberId);
       } finally {
         if (stillHere()) setAskSending(false);
       }

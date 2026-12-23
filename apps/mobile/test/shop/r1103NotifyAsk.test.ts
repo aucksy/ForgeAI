@@ -37,7 +37,9 @@ describe('F450: when the phone asks for notifications', () => {
   it('the moments that help ask: the desk request sent, a join request found sent, the first workout', () => {
     const api = src('onboarding/gymFirstApi.ts');
     // F450 (design P9): each sent-request moment asks only after its view has drawn (askWhenDrawn, the next frame).
-    expect(api).toMatch(/useGymFirst\.setState\(\{ comeBack: 'asked' \}\);[\s\S]{0,200}askWhenDrawn\(\);/);
+    expect(api).toMatch(/useGymFirst\.setState\(\{ comeBack: 'asked' \}\);[\s\S]{0,250}if \(welcome\) askWhenDrawn\(\);/);
+    // R-1135: in the set-up app the question waits for "Add your photo" when that page opens (deskPhotoAfterAsk.test.ts).
+    expect(api).toMatch(/useGymFirst\.setState\(\{ photoNext: next \}\);\s*else if \(!welcome\) askWhenDrawn\(\);/);
     expect(api).toMatch(/if \(r\.joinWaiting\) \{\s*useGymFirst\.setState\(\{ comeBack: 'sent' \}\);\s*return askWhenDrawn\(\);/);
     expect(api).toContain("if (view === 'sent') askWhenDrawn();");
     const offer = src('shop/GymIconOffer.tsx');

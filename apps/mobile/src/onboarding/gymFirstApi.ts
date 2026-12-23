@@ -40,6 +40,8 @@ import {
   takeProofFor,
 } from '@/shop/findGymApi';
 import { setQaDesk } from '@/shop/membershipQa';
+import type { DeskPhotoNext } from '@/shop/deskPhoto';
+import { deskPhotoAfterAsk } from '@/shop/deskPhotoSend';
 import { deskLink, deskMessage, FRONT_DESK_WORDS, joinPageUrl, splitName, ticketErrorWords, type AskDeskAnswer, type NotOnListAnswer } from '@/shop/frontDesk';
 import { apiAskDesk, apiClaimPhone, apiDeskRead, apiJoinTicket, apiMembership, apiNotOnList, apiPreview, apiRelink } from '@/shop/gymApi';
 import { joinFromInvite, joinGym } from '@/shop/gymActions';
@@ -107,6 +109,12 @@ interface GymFirstState {
    * tab with "Your {gym} membership is verified." (app/_layout.tsx takes it with takeLandVerified). Memory only.
    */
   landVerified: string | null;
+  /**
+   * R-1135 (desk-ask-photo): the request that "Add your photo" opens for (askDesk). The set-up app opens it at once
+   * (VerifyMembership.tsx); an ask on the welcome waits here until the app shows (app/_layout.tsx). Not in START: a
+   * reset of the verify screen keeps it. Memory only: after a closed app the card on the Gym tab is the way.
+   */
+  photoNext: DeskPhotoNext | null;
   /**
    * R-1081 F421 (design D6, review B1): signing in with the proof ended in failure (the sign-in itself answered an
    * error, also after the 20-second cap). The app shows PHONE_ACCOUNT_WORDS.backupOff once after landing
@@ -215,6 +223,7 @@ export const useGymFirst = create<GymFirstState>(() => ({
   playCode: null,
   landOnGym: false,
   landVerified: null,
+  photoNext: null,
   backupNote: false,
   backFind: null,
 }));
@@ -1087,7 +1096,13 @@ export async function askDesk(): Promise<void> {
       noteLeft('desk');
       useGymFirst.setState({ comeBack: 'asked' });
       // F450: "You will see it here as soon as they reply": the moment the phone's notification question helps.
-      askWhenDrawn();
+      const welcome = useGymFirst.getState().host === 'welcome';
+      if (welcome) askWhenDrawn();
+      // R-1135: "Add your photo" opens next, on the welcome only when the app shows. In the set-up app the question
+      // waits until that page closes. She went Back meanwhile (verifyRun): no page.
+      const next = await deskPhotoAfterAsk(r, link.memberId, await adultHere());
+      if (next && mine === verifyRun) useGymFirst.setState({ photoNext: next });
+      else if (!welcome) askWhenDrawn();
       return;
     }
     switch (r.problem) {
@@ -1294,6 +1309,13 @@ export function takeLandOnGym(): boolean {
   const l = useGymFirst.getState().landOnGym;
   if (l) useGymFirst.setState({ landOnGym: false });
   return l;
+}
+
+/** R-1135: the request that "Add your photo" opens for, once (then null). */
+export function takeDeskPhotoNext(): DeskPhotoNext | null {
+  const next = useGymFirst.getState().photoNext;
+  if (next) useGymFirst.setState({ photoNext: null });
+  return next;
 }
 
 /**

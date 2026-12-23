@@ -154,7 +154,7 @@ describe('iPhone asks for the gym one time (F481)', () => {
 describe('app/_layout.tsx opens the page', () => {
   it('only when no link and no check-in waits, and only while this start is still on', () => {
     const l = src('app/_layout.tsx');
-    expect(l).toMatch(/if \(!code && !checkIn\)\s*void joinPathAtStart\(\{/);
+    expect(l).toMatch(/if \(!code && !checkIn && !photoNext\)\s*void joinPathAtStart\(\{/);
     expect(l).toContain("iphone: Platform.OS === 'ios',");
     expect(l).toContain('fromWelcome: justWelcomed || fromWelcome,');
     expect(l).toContain('if (path && live) router.push(path as never);');
