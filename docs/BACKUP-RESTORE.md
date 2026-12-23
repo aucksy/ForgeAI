@@ -11,7 +11,7 @@ Every night at 03:00 India time, HQ's existing Cron Trigger takes one copy of al
 | The read | One call to `hq_backup_snapshot()` (migration 0052) with the HQ key HQ already holds. Every public table, read in one go, so the copy is consistent. Sign-in accounts too, **without** password hashes or tokens. | Free, no new secret |
 | The store | Cloudflare KV, binding `BACKUP`, keys `snap/<India day>/part/<n>` + `snap/<day>/meta`. Stored byte for byte. Every key expires after 7 days, so KV deletes old copies by itself. | Free plan: 1 GB, 1,000 writes a day. A copy uses a handful of writes. |
 | The alarm | `https://hq.mettleup.fit/backup/status` says only fresh / not fresh. The watch workflow reads it and opens a GitHub issue ("Outage: Nightly backup") when last night failed or the newest copy is over 30 hours old. | Free |
-| The proof | CI's database job runs `scripts/backup/ci_drill.sh` on every push: copy, wipe everything, restore, and every table must match row for row. | Free |
+| The proof | CI's database job runs `scripts/backup/ci_drill.sh` on every push: copy, wipe everything, restore, and every table must match row for row (the two left-out tables must be empty). It also proves the phone member's same account, "Forgot PIN" and an old copy after a restore. | Free |
 
 Code: `deploy/hq/backup.js` (+ `backup.test.mjs`), `supabase/migrations/0052_hq_backup.sql` (+ `supabase/tests/0052_hq_backup.sql`),
 `0135_backup_one_moment.sql`, `0169_backup_in_time.sql` (each with its test in `supabase/tests`; 0169 also
@@ -22,6 +22,12 @@ Code: `deploy/hq/backup.js` (+ `backup.test.mjs`), `supabase/migrations/0052_hq_
 Logos can be uploaded again; desk photos and report files would be lost if the whole project were lost. Copying
 them needs a second step (Storage list + download per file), which the free plan's 50 calls per run cannot do in one
 night for a big gym. Left out on purpose for now; revisit when Supabase Pro (which keeps its own daily backups) is decided.
+
+**Also not in the copy (0179, R-1224):** staff PINs (`gym_staff_pins`) and sign-in codes (`gym_signin_codes`), so a
+stolen copy opens no desk. The copy names both tables under `leftOut`. Sign-ins (`gym_sessions`) stay in it, because
+"Forgot PIN" needs to know when a person last signed in; the restore ends every open one. The secret in
+`phone_code_settings` stays in it too, because it finds each phone member's account. What to do after a restore: "After
+every restore" below. A copy from before 0179 still has both tables and is restored as before.
 
 **Limits (R-844, 9 Dec 2026):** the copy is written to the store part by part as it arrives (20 MB at a time), so
 the Worker's memory never holds the whole copy. What is left: the database builds the copy as ONE value (Postgres
@@ -125,16 +131,27 @@ stops at the first table that has rows (on purpose).
 5. **Restore into STAGING, never live.** Supabase (staging) -> Connect -> copy the "Session pooler" connection string, then
    `psql "<staging connection string>" -v ON_ERROR_STOP=1 -f restore.sql`.
    It ends with `RESTORE OK: <n> tables, <rows> rows, <accounts> sign-in accounts`. If any table already has rows,
-   or any count differs, it stops and keeps nothing.
+   or any count differs, it stops and keeps nothing. If staff PINs or sign-in codes are there, it stops before it writes
+   and prints the command that empties them; run that command only on staging or a new project, never live.
+   Then read "After every restore" below; the tool of step 3 prints the same steps.
 6. **Check the gym's totals** on staging against what the live admin app showed that morning: number of members,
    this month's money collected, today's check-ins, open dues. Write the result and the date in PROGRESS.md.
 7. **Drill only, never on a real restore:** wipe staging (every public table, auth.identities, auth.users) and delete `part-*.json` and `restore.sql`.
+
+## After every restore (a copy with `leftOut`, since 0179)
+1. **Nobody has a PIN and nobody is signed in.** Each person taps "Forgot PIN" and proves the number with WhatsApp to
+   make a new PIN. A very old owner key (`gym_owner_keys`) still opens its gym.
+2. **Never change the secret in `phone_code_settings`.** It came back with the copy, and it finds each phone member's
+   account: with another secret every phone member gets a new, empty account. The Worker's `PHONE_CODE_SECRET` must be
+   the same value.
+3. **Pop-ups for owners stop** until each owner signs in and switches alerts on again (the push job removes browsers
+   whose sign-in has ended). On a real restore, tell the owners.
 
 ## Restoring for real (the live project is lost or corrupted)
 Steps 1 to 6 (step 4, the setup rows, too), into a NEW Supabase project with every migration applied. **Never do step 7's
 wipe here:** only delete the downloaded files. (Never restore over the damaged one: the restore refuses
 a non-empty database on purpose). Then point the apps at the new project (app config, Worker `SUPABASE_URL` vars and
-keys). Email-and-password accounts need "Forgot password"; Google sign-ins work as before. Everything after the copy's
+keys), and follow "After every restore" above. Email-and-password accounts need "Forgot password"; Google sign-ins work as before. Everything after the copy's
 time is lost: at most one day.
 
 

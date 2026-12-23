@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { downloadDay, quoteTag, readCopy, readWeb, restoreSql, sqliteValue, summary, webRestoreSql, webSummary } from './restore.mjs';
+import { afterRestore, downloadDay, quoteTag, readCopy, readWeb, restoreSql, sqliteValue, summary, webRestoreSql, webSummary } from './restore.mjs';
 
 const copy = { format: 'mettleup-backup-1', takenAt: '2026-11-04T03:00:00Z', counts: { gyms: 1, shop_orders: 0 },
   authUsers: [{ id: 'u1' }], authIdentities: [], tables: { gyms: [{ gym_id: 'g1', name: "Ram's $$ gym" }], shop_orders: [] } };
@@ -42,6 +42,48 @@ test('copy format 2 (0135) is read; its base64 bytea columns are turned back ins
   assert.match(sql, /'mettleup-backup-1', 'mettleup-backup-2'/);
   assert.match(sql, /pg_temp\.mu_unpack\(s->'tables'->t, s->'b64'->t\)/);
   assert.ok(sql.includes(String.raw`to_jsonb('\x' || encode(decode(r->>c, 'base64'), 'hex'))`), 'one backslash in the SQL');
+});
+
+// ---------------------------------------------------------------- R-1224 (0179): PINs and codes are in no copy
+const v3 = { ...copy, format: 'mettleup-backup-2', leftOut: ['gym_signin_codes', 'gym_staff_pins'] };
+
+test('0179: rows in a left-out table stop the restore before its first write; open sign-ins end after the counts are checked', () => {
+  const sql = restoreSql(JSON.stringify(v3), '$mutest$');
+  const block = sql.slice(sql.indexOf('\ndo $$'));
+  const at = (what) => {
+    const i = block.indexOf(what);
+    assert.ok(i >= 0, `not in the restore file: ${what}`);
+    return i;
+  };
+  // Read from the copy itself, so a copy without "leftOut" (before 0179) goes on as before (proven by ci_drill.sh).
+  assert.ok(at("jsonb_array_elements_text(s->'leftOut')") < at("mu_put('auth', 'users'"));
+  assert.ok(at('truncate table %;') < at("mu_put('auth', 'users'"), 'the message says how to empty the table');
+  assert.ok(at("if s ? 'leftOut' then") > at('RESTORE FAILED, nothing kept'));
+  assert.ok(at('update public.gym_sessions set ended_at = now() where ended_at is null') > at("if s ? 'leftOut' then"));
+});
+
+test('0179: the tool prints the steps after a restore; for a copy from before 0179 it prints none', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { mkdtempSync, rmSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const dir = mkdtempSync(join(tmpdir(), 'r1224-'));
+  const run = (snap) => {
+    writeFileSync(join(dir, 'copy.json'), JSON.stringify(snap));
+    return execFileSync(process.execPath, [fileURLToPath(new URL('./restore.mjs', import.meta.url)), join(dir, 'copy.json'), '-o', join(dir, 'restore.sql')], { encoding: 'utf8' });
+  };
+  try {
+    const out = run(v3);
+    assert.ok(out.includes(afterRestore(v3)));
+    for (const words of [/gym_signin_codes, gym_staff_pins/, /Forgot PIN/, /gym_owner_keys/, /Never change the secret in phone_code_settings/, /PHONE_CODE_SECRET/, /alerts on again/]) assert.match(out, words);
+    const old = run(copy);
+    assert.equal(afterRestore(copy), '');
+    assert.doesNotMatch(old, /Forgot PIN|After the restore/);
+    assert.match(old, /Next: psql/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('web copy: read, refused when cut or miscounted, and turned into SQLite inserts with every value kind', () => {

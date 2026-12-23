@@ -13,7 +13,9 @@
 //   - every table must be EMPTY first (a restore never mixes with live rows; it stops otherwise);
 //   - sign-in accounts first (auth.users, auth.identities), then every public table in the copy;
 //   - counters (identity columns) are moved past the restored rows;
-//   - each table's restored row count must equal the count stored in the copy, or NOTHING is kept.
+//   - each table's restored row count must equal the count stored in the copy, or NOTHING is kept;
+//   - a copy with "leftOut" (since 0179: no staff PINs, no sign-in codes): those tables must be empty too, and every
+//     open sign-in ends (an open desk tablet could set a PIN without the old one). Then follow the printed steps.
 // The target must have the same migrations applied as the database the copy came from.
 // Full drill: docs/BACKUP-RESTORE.md. CI proves the round trip on every push: scripts/backup/ci_drill.sh.
 import { randomBytes } from 'node:crypto';
@@ -57,6 +59,20 @@ export function summary(snap) {
   return [
     `Copy taken ${snap.takenAt}: ${Object.keys(snap.tables).length} tables, ${rows} rows, ${snap.authUsers?.length ?? 0} sign-in accounts.`,
     ...Object.entries(snap.counts).filter(([, n]) => n > 0).map(([t, n]) => `  ${t}: ${n}`),
+  ].join('\n');
+}
+
+/** What the person must know and do after a restore (0179, R-1224). '' for a copy that leaves nothing out. PURE. */
+export function afterRestore(snap) {
+  if (!Array.isArray(snap.leftOut)) return '';
+  return [
+    `After the restore (this copy leaves out: ${snap.leftOut.join(', ')}):`,
+    '  1. Nobody has a PIN and nobody is signed in. Each person uses "Forgot PIN" and the WhatsApp code to make a new PIN.',
+    '     A very old owner key (gym_owner_keys) still opens its gym.',
+    "  2. Never change the secret in phone_code_settings. It came back with the copy, and it finds each phone member's",
+    '     account: with another secret each of them gets a new, empty account. The Worker secret PHONE_CODE_SECRET must',
+    '     be the same value.',
+    '  3. Pop-ups for owners stop until each owner signs in and switches alerts on again.',
   ].join('\n');
 }
 
@@ -121,9 +137,25 @@ declare
   bad text := '';
   total bigint := 0;
   col text;
+  has boolean;
+  not_empty text[] := '{}';
 begin
   select j into s from mu_copy;
   if s->>'format' not in (${FORMATS.map((f) => `'${f}'`).join(', ')}) then raise exception 'RESTORE: not a MettleUp backup copy'; end if;
+
+  -- 0. Tables that the copy leaves out (0179): they must be empty here, else old PINs or codes would open the restored
+  --    gyms. A copy from before 0179 has no "leftOut": nothing to check.
+  for t in select jsonb_array_elements_text(s->'leftOut') loop
+    if to_regclass(format('public.%I', t)) is null then
+      raise exception 'RESTORE: table public.% is not on this database (apply every migration first)', t;
+    end if;
+    execute format('select exists (select 1 from public.%I)', t) into has;
+    if has then not_empty := array_append(not_empty, format('public.%I', t)); end if;
+  end loop;
+  if cardinality(not_empty) > 0 then
+    raise exception 'RESTORE: % already has rows, and this copy leaves that out. Nothing was written. Make sure that this is the new database and never the live one, then empty it: truncate table %;',
+      array_to_string(not_empty, ', '), array_to_string(not_empty, ', ');
+  end if;
 
   -- 1. Sign-in accounts. Password hashes and one-time tokens were never copied: blank them the way the
   --    sign-in service expects (an empty text, not null), so the account loads; email-and-password accounts
@@ -147,6 +179,14 @@ begin
   end loop;
 
   if bad <> '' then raise exception 'RESTORE FAILED, nothing kept:%', bad; end if;
+
+  -- 3. The copy holds no PIN (0179): end every open sign-in, or an open desk tablet could set one without the old PIN.
+  --    last_seen_at stays: "Forgot PIN" needs it (0123).
+  if s ? 'leftOut' then
+    update public.gym_sessions set ended_at = now() where ended_at is null;
+    get diagnostics n = row_count;
+    raise notice 'RESTORE: % open sign-ins ended (the copy holds no PINs; next steps: docs/BACKUP-RESTORE.md)', n;
+  end if;
   raise notice 'RESTORE OK: % tables, % rows, % sign-in accounts (copy taken %)',
     (select count(*) from jsonb_object_keys(s->'tables')), total, jsonb_array_length(coalesce(s->'authUsers', '[]')), s->>'takenAt';
 end $$;
@@ -271,6 +311,8 @@ async function main(argv) {
   writeFileSync(file, restoreSql(text));
   console.log(summary(snap));
   console.log(`Wrote ${file}. Next: psql "<STAGING connection string>" -v ON_ERROR_STOP=1 -f ${file}`);
+  const steps = afterRestore(snap);
+  if (steps) console.log(steps);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
