@@ -399,6 +399,6 @@ describe('the PIN question after a sign-in is not an open form of the desk', () 
     expect(pin.slice(pin.indexOf('export function PinPrompt'))).toContain('<div data-pin-prompt');
     const lander = src('ui/RequestLander.tsx');
     expect(lander).toContain('if (!pinPromptIsOpen()) waited = true;');
-    expect(lander).toContain("closest('[data-pin-prompt]')");
+    expect(lander).toContain(`closest('[data-pin-prompt], [aria-modal="true"]')`); // work inside an open form is no touch of the page
   });
 });
