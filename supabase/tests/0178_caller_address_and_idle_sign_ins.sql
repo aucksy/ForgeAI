@@ -290,6 +290,8 @@ begin
   checks := checks + 5;
 
   -- 17b. One odd gym does not stop the others: a due row, put in by hand, for a gym that has no plan.
+  --      (The delete: on a server where 17a fails its rows stay, and the next insert would stop the test with no name.)
+  delete from public.gym_plan_changes where gym_id in (g_none, g_two, g_pro, g_odd);
   perform set_config('forgeai.hq', 'on', true);
   update public.gyms set plan = 'pro' where gym_id = g_two;
   perform set_config('forgeai.hq', 'off', true);
