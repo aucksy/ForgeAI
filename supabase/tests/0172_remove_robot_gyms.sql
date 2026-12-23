@@ -87,6 +87,12 @@ begin
   insert into public.gym_payment_ledger(gym_id, plan, billing, source, reference, amount_paise, paid_until)
     values (g, 'starter', 'monthly', 'manual', 'T172LEDGER1', 99900, now());
 
+  -- Since 0174 a robot gym needs a staff row or an owner key: with a key, each neighbour still breaks only its own rule.
+  insert into public.gym_owner_keys(gym_id, key_hash)
+    select x.gym_id, extensions.digest('t172-key-' || x.gym_id, 'sha256') from public.gyms x
+     where (x.gym_id = r2 or x.gym_id = any(keep)) and not exists (select 1 from public.gym_staff s where s.gym_id = x.gym_id)
+    on conflict do nothing;
+
   -- 1. The default call only counts, and counts exactly the three.
   select count(*) into total from public.gyms;
   r := public.hq_remove_robot_gyms();
@@ -116,7 +122,7 @@ begin
   -- 4. One audit row, with codes and counts only.
   checks := checks + 1;
   if (select count(*) from public.hq_audit where actor = 'f463-robot-gyms' and at >= now()
-        and detail = jsonb_build_object('deleted', 2, 'accessLogDeleted', 2, 'firstCode', 'T172R1', 'lastCode', 'T172R2')) <> 1 then
+        and detail = jsonb_build_object('deleted', 2, 'accessLogDeleted', 2, 'codes', 'T172R1,T172R2')) <> 1 then
     fails := fails || ' 4:audit';
   end if;
 
@@ -131,11 +137,11 @@ begin
 
   -- 6. Only the server key may call it.
   checks := checks + 1;
-  if has_function_privilege('anon', 'public.hq_remove_robot_gyms(int, boolean)', 'execute')
-     or has_function_privilege('authenticated', 'public.hq_remove_robot_gyms(int, boolean)', 'execute')
-     or has_function_privilege('anon', 'public._robot_gym_ids()', 'execute')
-     or has_function_privilege('authenticated', 'public._robot_gym_ids()', 'execute')
-     or not has_function_privilege('service_role', 'public.hq_remove_robot_gyms(int, boolean)', 'execute') then
+  if has_function_privilege('anon', 'public.hq_remove_robot_gyms(int, boolean, interval)', 'execute')
+     or has_function_privilege('authenticated', 'public.hq_remove_robot_gyms(int, boolean, interval)', 'execute')
+     or has_function_privilege('anon', 'public._robot_gym_ids(interval)', 'execute')
+     or has_function_privilege('authenticated', 'public._robot_gym_ids(interval)', 'execute')
+     or not has_function_privilege('service_role', 'public.hq_remove_robot_gyms(int, boolean, interval)', 'execute') then
     fails := fails || ' 6:grants';
   end if;
 

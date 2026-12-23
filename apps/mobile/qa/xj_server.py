@@ -30,6 +30,10 @@ from pathlib import Path
 
 QA_DIR = Path(__file__).resolve().parent
 OWNER_PHONE = "9876500001"  # the same made-up owner mobile part INV-f uses
+# The only names a test may give a gym (F467): the server deletes a gym with one of these names and robot phone
+# numbers once it is 7 hours old. The same list is in _robot_gym_ids (0174); scripts/ci/test_test_gym_mark.py compares them.
+ROBOT_GYM_NAMES = ("QA UAT Gym", "QA Help Gym", "QA Push Gym", "QA Invite Gym", "QA Second Gym", "QA Check-in Gym",
+                   "QA Journey Gym A", "QA Journey Gym B", "QA Conditions Gym", "QA Test Gym", "QA BRAND GYM", "QA Inbox Gym")
 PAY_URL = "https://app.mettleup.fit/api/pay"
 
 
@@ -55,20 +59,28 @@ def rpc(fn, args):
     return json.loads(body) if body.strip() else None
 
 
+def known_robot_name(name):
+    """False, and says so, for a name the server's clean-up does not know: such a gym would stay for ever."""
+    if name in ROBOT_GYM_NAMES:
+        return True
+    print(f"NOT A ROBOT GYM NAME: '{name}'. Add it to _robot_gym_ids (0174) first.")
+    return False
+
+
 def mark_test_gym(code):
     """R-653 (C-01): mark a gym this run just made as a TEST gym, so the night job deletes it after a day and HQ
-    hides it. The server knows a test gym only by this mark (never by its name). Needs the secret QA_GYM_KEY (the
-    GitHub secret of the same name); without it the gym is NOT marked: it stays on the server and shows in HQ (the
-    safe side). Never prints the key. Returns True when the gym is marked."""
+    hides it. Needs the secret QA_GYM_KEY (the GitHub secret of the same name). Never prints the key. Returns True
+    when the gym is marked. Without the mark the server's clean-up deletes it within about 13 hours (0174)."""
     key = os.environ.get("QA_GYM_KEY", "")
     if not key:
-        print(f"TEST GYM NOT MARKED ({code}): no QA_GYM_KEY, so it stays on the server and shows in HQ")
+        print(f"TEST GYM NOT MARKED ({code}): no QA_GYM_KEY; the server's clean-up deletes it within about 13 hours (0174)")
         return False
     r = rpc("qa_mark_test_gym", {"p_code": code, "p_key": key}) or {}
     if r.get("ok"):
         print(f"TEST GYM MARKED ({code})")
         return True
-    print(f"TEST GYM NOT MARKED ({code}): {r.get('error') or 'no answer'}")
+    print(f"TEST GYM NOT MARKED ({code}): {r.get('error') or 'no answer'}; "
+          "the server's clean-up deletes it within about 13 hours (0174)")
     return False
 
 
@@ -284,7 +296,9 @@ def main(argv):
         return 2
     cmd, slot = argv[0], argv[1]
     if cmd == "new-gym":
-        name = argv[2] if len(argv) > 2 else "QA Journey Gym"
+        name = argv[2] if len(argv) > 2 else "QA Journey Gym A"
+        if not known_robot_name(name):
+            return 1
         g = rpc("gym_create_online", {"p_gym_name": name, "p_name": "QA Owner", "p_phone": OWNER_PHONE,
                                       "p_device": "QA journeys (run-journeys.sh)"})
         key = (g or {}).get("sessionKey") or ""

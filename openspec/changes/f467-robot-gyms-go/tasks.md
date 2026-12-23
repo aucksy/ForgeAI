@@ -5,7 +5,7 @@ step), apps/mobile/qa (name refusal, store-picture rename, words), apps/hq (one 
 
 ## 1. Database (supabase)
 
-- [ ] 1.1 supabase/tests/0174_robot_gyms_go.sql, written first, in the shape of supabase/tests/0172_remove_robot_gyms.sql
+- [x] 1.1 supabase/tests/0174_robot_gyms_go.sql, written first, in the shape of supabase/tests/0172_remove_robot_gyms.sql
   (one do block, always ends in an error, "RESULT PASS (n checks)"; header says CI only). Checks: (1) the command text of
   cron job mettleup-robot-gyms, run with `execute`, deletes a robot gym made 7 h 1 min ago with its staff and member rows,
   keeps one made 6 h 59 min ago, and adds one hq_audit row whose detail codes hold its join code and whose reason is "Deleted 1
@@ -23,18 +23,18 @@ step), apps/mobile/qa (name refusal, store-picture rename, words), apps/hq (one 
   gym_phone_links and gym_page_asks; no staff row and no owner key; plus one positive: a robot gym whose register member has
   phone 9000000293 is matched. Serves the clean-up and HQ scenarios. Proof: fails before 1.2 (no such job), passes after, in the CI
   database job.
-- [ ] 1.2 supabase/migrations/0174_robot_gyms_go.sql: header in the 0172 style (why, what, how to undo per design D8, "NOT
+- [x] 1.2 supabase/migrations/0174_robot_gyms_go.sql: header in the 0172 style (why, what, how to undo per design D8, "NOT
   APPLIED LIVE until docs/release/live-db.json says so"), `set lock_timeout = '3s';`, then design D1, D2, D3 and D4 in
   that order, revokes and grants as in 0172 for the new signatures, `notify pgrst, 'reload schema';`. Proof: 1.1 passes
   in the CI database job; every older supabase test still passes.
-- [ ] 1.3 supabase/tests/0172_remove_robot_gyms.sql: check 6 signatures become `(int, boolean, interval)` and `(interval)`; check 4
+- [x] 1.3 supabase/tests/0172_remove_robot_gyms.sql: check 6 signatures become `(int, boolean, interval)` and `(interval)`; check 4
   detail becomes `{deleted: 2, accessLogDeleted: 2, codes: 'T172R1,T172R2'}`; before check 1 every gym of this test without a staff row
   (T172 codes, DAB8DE, 3A9DE2) gets a gym_owner_keys row, so each neighbour still breaks only its own rule. The header of
   supabase/migrations/0172_remove_robot_gyms.sql gets the "REPLACED BY 0174" line. Proof: RESULT PASS in the CI database job.
 
 ## 2. The code check (scripts, .github)
 
-- [ ] 2.1 scripts/ci/test_test_gym_mark.py rewritten per design D5. The scan is a function that takes (file name, text,
+- [x] 2.1 scripts/ci/test_test_gym_mark.py rewritten per design D5. The scan is a function that takes (file name, text,
   names, numbers) and returns the faults, so the tests can feed it samples. A maker line holds demo_start_gym or
   gym_create_online plus `rpc(`, `rpc `, `_rpc ` or `curl`; its literals are read from that line and the next 3: p_gym_name for
   gym_create_online, p_name for demo_start_gym, p_phone for both. Tests: the repo is clean; a sample with "QA Brand New Gym"
@@ -43,7 +43,7 @@ step), apps/mobile/qa (name refusal, store-picture rename, words), apps/hq (one 
   (ios.yml 8, qa_gyms.py, xj_server.py, run-device-qa.sh, run-store-shots.sh); the store demo is renamed; no name pattern in
   HQ, hq_purge_qa_gyms or qa_gyms.py. Proof: run on the laptop before 3.1 it fails naming xj_server.py and "QA Journey Gym";
   after 3.1 it passes.
-- [ ] 2.2 .github/workflows/ci.yml: the step is renamed "Test gyms use names and numbers the clean-up knows"; its comment says
+- [x] 2.2 .github/workflows/ci.yml: the step is renamed "Test gyms use names and numbers the clean-up knows"; its comment says
   what D5 checks; READS becomes "scripts/ci/test_test_gym_mark.py apps/mobile/qa/ .github/workflows/
   apps/hq/public/logic.js supabase/migrations/". The old step name in scripts/ci/test_cloud_checks_guard_main.py line 40 changes to the new one
   (openspec/changes/faster-check/design.md belongs to another change and stays). Proof:
@@ -51,27 +51,27 @@ step), apps/mobile/qa (name refusal, store-picture rename, words), apps/hq (one 
 
 ## 3. Words that are now wrong (apps/mobile/qa, apps/hq)
 
-- [ ] 3.1 apps/mobile/qa/xj_server.py: ROBOT_GYM_NAMES and the refusal in `new-gym` (design D5 rule 1); the unused default name
+- [x] 3.1 apps/mobile/qa/xj_server.py: ROBOT_GYM_NAMES and the refusal in `new-gym` (design D5 rule 1); the unused default name
   becomes "QA Journey Gym A". The mark_test_gym docstring and its
   "NOT MARKED" line end with "the server's clean-up deletes it within about 13 hours (0174)". Proof: 2.1 passes.
-- [ ] 3.2 apps/mobile/qa/qa_gyms.py: `make` refuses a name that is not in xj.ROBOT_GYM_NAMES; the "Deleting" part of the docstring says: "The server deletes every gym with a robot
+- [x] 3.2 apps/mobile/qa/qa_gyms.py: `make` refuses a name that is not in xj.ROBOT_GYM_NAMES; the "Deleting" part of the docstring says: "The server deletes every gym with a robot
   name and robot phone numbers once it is 7 hours old, 4 times a day (0174, _robot_gym_ids). A new gym name or owner number
   goes into those rules first. A test gym that must live longer needs another name." The comment in `make` and the two
   clean-up texts say "the server deletes them once 7 hours old". Proof: 2.1 passes; the journeys job's qa-gyms-left.txt shows
   the new words.
-- [ ] 3.3 apps/hq/public/logic.js: the comment above testKind adds "or by the database's robot-gym rules (0174)"; ACTIONS gets
+- [x] 3.3 apps/hq/public/logic.js: the comment above testKind adds "or by the database's robot-gym rules (0174)"; ACTIONS gets
   `remove_robot_gyms: 'Deleted fake gyms made by our test robots'`. It goes live with the next HQ deploy he asks for, not with this
   change. Proof: apps/hq/test/logic.test.mjs passes in CI, with one added line for these words.
-- [ ] 3.4 apps/mobile/qa/run-store-shots.sh: the rename of design D10 after `run_flow store-d`, in place of the mark line; the comment
+- [x] 3.4 apps/mobile/qa/run-store-shots.sh: the rename of design D10 after `run_flow store-d`, in place of the mark line; the comment
   above it says why. Proof: 2.1 passes; the script passes `bash -n` in CI.
-- [ ] 3.5 docs/launch/GYM-DELETE.md: under the "owner's yes, every time" line: "One exception: fake gyms made by our own test robots
+- [x] 3.5 docs/launch/GYM-DELETE.md: under the "owner's yes, every time" line: "One exception: fake gyms made by our own test robots
   are deleted by the database 4 times a day (0174), with his standing yes of 23 Dec 2026." Proof: test by reading it back on main.
 
 ## 4. Land and live
 
-- [ ] 4.1 docs/changes: a new card with the next free R number (R-1126 when still free), lane full, iphone tag none, this
+- [x] 4.1 docs/changes: a new card with the next free R number (R-1126 when still free), lane full, iphone tag none, this
   change's files as its boundary. Proof: the card check passes in CI.
-- [ ] 4.2 Push to land/f467-robot-gyms and read the CI run: database, check, panel and journeys jobs green. A fresh reviewer
+- [x] 4.2 Push to land/f467-robot-gyms and read the CI run: database, check, panel and journeys jobs green. A fresh reviewer
   reads the diff for a way to delete a real gym; every real finding is fixed. No Android or iPhone UAT with pictures: no app screen, word or phone test step changes; the journeys
   job of this run proves the tests still make their gyms. Proof: run id and review in review.md.
 - [ ] 4.3 Ask the owner for his yes naming the live database change 0174. Then, in the Supabase SQL editor (personal Chrome,
@@ -88,7 +88,7 @@ step), apps/mobile/qa (name refusal, store-picture rename, words), apps/hq (one 
 
 ## 5. Records and closing
 
-- [ ] 5.1 docs/system-map/features.json: a new server feature "Robot test gyms are hidden on HQ and deleted once 7 hours old"
+- [x] 5.1 docs/system-map/features.json: a new server feature "Robot test gyms are hidden on HQ and deleted once 7 hours old"
   naming 0172, 0174 and scripts/ci/test_test_gym_mark.py; F-server-323 and F-server-208 name 0174; F-server-505's name says it deletes gyms with the test
   mark, not gyms by name. Proof: the system map test
   passes in CI.

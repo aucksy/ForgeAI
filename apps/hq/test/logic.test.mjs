@@ -86,6 +86,7 @@ test('every refusal has plain words; an unknown one has a safe sentence', () => 
   }
   assert.equal(errorWords('relation does not exist'), 'Something went wrong. Try again, or tell Claude.');
   assert.equal(actionWords('support_view'), 'Looked at a gym’s records (support access)');
+  assert.equal(actionWords('remove_robot_gyms'), 'Deleted fake gyms made by our test robots');
   assert.equal(actionWords('something_new'), 'something_new');
 });
 

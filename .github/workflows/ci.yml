@@ -355,12 +355,12 @@ jobs:
           READS: "scripts/ci/busy_reset_ratchet.py scripts/ci/test_busy_reset_ratchet.py"
         run: python3 -m unittest discover -s scripts/ci -p 'test_busy_reset_ratchet.py'
 
-      # R-653 (C-01): every gym a test makes on the live server is MARKED as a test gym, and nothing (HQ, the night
-      # job, the gym maker) recognises a test gym by its name. Seconds.
-      - name: Test gyms go by their mark, never their name
+      # F467 (before it R-653): every gym a test makes on the live server has a name and an owner number that the
+      # server's clean-up knows (_robot_gym_ids, 0174), so it is deleted by itself. Seconds.
+      - name: Test gyms use names and numbers the clean-up knows
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/test_test_gym_mark.py apps/mobile/qa/ apps/hq/public/logic.js supabase/migrations/"
+          READS: "scripts/ci/test_test_gym_mark.py apps/mobile/qa/ .github/workflows/ apps/hq/public/logic.js supabase/migrations/"
         run: python3 -m unittest discover -s scripts/ci -p 'test_test_gym_mark.py'
 
       # System map upkeep (keep-system-map-current, 16 Dec 2026): the weekly gap list's own tests

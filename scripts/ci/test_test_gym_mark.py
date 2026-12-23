@@ -1,74 +1,199 @@
-"""R-653 (C-01, 29 Nov 2026): the guard for the family "test gyms recognised by their name".
+"""F467 (23 Dec 2026; before it R-653, C-01): a test can only make a gym that the server's clean-up knows.
 
-1. Every place a test run makes a gym on the live server (demo_start_gym / gym_create_online under apps/mobile/qa)
-   also MARKS it as a test gym (xj_server.mark_test_gym, `qa_gyms.py register` or `qa_gyms.py mark`), so the night
-   job can delete it by the mark.
-2. Nothing recognises a test or demo gym by a NAME or owner-number pattern any more: not HQ (testKind), not the
-   night job (the newest hq_purge_qa_gyms), not the phone-test gym maker.
-Seconds; reads files only.
+The database deletes a robot test's gym once it is 7 hours old and hides it on HQ until then (0174). It knows one by
+the rules in _robot_gym_ids: one of 12 exact names AND only robot phone numbers (and nine more rules). A test that made
+a gym with another name or number would leave it on the live server for ever. So, read from the newest migration that
+holds _robot_gym_ids:
+
+1. Every place a test makes a gym (demo_start_gym / gym_create_online under apps/mobile/qa and in the workflows) uses a
+   known name and a known owner number. A place with no plain name is allowed only in qa_gyms.py and xj_server.py,
+   which refuse an unknown name before they call the server.
+2. Every quoted "QA ... Gym" there is a known name.
+3. The store pictures' "Iron Temple Fitness" gym is renamed to a known name once its pictures are taken.
+4. HQ, the marked-gym night job and qa_gyms.py still go by no name pattern (R-653).
+Seconds; reads files only, never the server.
 """
+import contextlib
+import io
+import os
 import re
+import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 QA = ROOT / "apps" / "mobile" / "qa"
-MAKERS = re.compile(r"\b(demo_start_gym|gym_create_online)\b")
-MARKS = re.compile(r"mark_test_gym|qa_gyms\.py\"? (register|mark)\b")
+FLOWS = ROOT / ".github" / "workflows"
+MIGRATIONS = ROOT / "supabase" / "migrations"
+sys.path.insert(0, str(QA))
+import qa_gyms  # noqa: E402
+import xj_server as xj  # noqa: E402
+
+MAKER = re.compile(r"\b(demo_start_gym|gym_create_online)\b")
+CALL = re.compile(r"rpc[ (/]|\bcurl\b")
+NAME_KEY = {"demo_start_gym": "p_name", "gym_create_online": "p_gym_name"}
+QUOTED_NAME = re.compile(r"""(["'])(QA [A-Za-z -]*(?:Gym|GYM)(?: [A-Z])?)\1""")
+REFUSES_ITSELF = ("qa_gyms.py", "xj_server.py")
+STORE_FILE, STORE_NAME = "run-store-shots.sh", "Iron Temple Fitness"
+NOT_A_GYM = {("run-device-qa.sh", "QA Gym")}  # the title of a test push
 
 
-def code_lines(path):
+def newest_with(text):
+    return [p for p in sorted(MIGRATIONS.glob("*.sql")) if text in p.read_text(encoding="utf-8")][-1]
+
+
+def function_body(head):
+    sql = newest_with(head).read_text(encoding="utf-8")
+    body = sql[sql.index(head):]
+    start = body.index("$$")
+    return body[start:body.index("$$", start + 2)]
+
+
+def known():
+    """(names, numbers) the database's rules hold."""
+    body = function_body("create or replace function public._robot_gym_ids(")
+    listed = re.search(r"g\.name in \(([^)]*)\)", body).group(1)
+    return set(re.findall(r"'([^']+)'", listed)), set(re.findall(r"'(\d{10})'", body))
+
+
+def code_lines(name, text):
     """(line number, text) of lines that are not comments or docstring prose."""
-    out = []
-    in_doc = False
-    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        s = line.strip()
-        quotes = line.count('"""') if path.suffix == ".py" else 0
+    out, in_doc = [], False
+    for n, line in enumerate(text.splitlines(), 1):
+        quotes = line.count('"""') if name.endswith(".py") else 0
         if quotes:
             if quotes % 2 == 1:
                 in_doc = not in_doc
             continue
-        if in_doc or s.startswith("#"):
+        if in_doc or line.strip().startswith(("#", "//")):
             continue
         out.append((n, line))
     return out
 
 
-class TestGymMark(unittest.TestCase):
-    def test_every_gym_a_test_makes_is_marked(self):
-        missing = []
-        for path in sorted(list(QA.glob("*.py")) + list(QA.glob("*.sh"))):
-            lines = code_lines(path)
-            for i, (n, line) in enumerate(lines):
-                if not MAKERS.search(line) or "rpc(" not in line and "curl" not in line and "_rpc " not in line:
-                    continue
-                window = " ".join(t for _, t in lines[i:i + 40])
-                if not MARKS.search(window):
-                    missing.append(f"{path.relative_to(ROOT)}:{n}")
-        self.assertEqual(missing, [], "a test makes a gym here but never marks it as a test gym (R-653)")
+def makers(name, text):
+    """(line number, function, the call's own text) of every place that makes a gym."""
+    lines = code_lines(name, text)
+    return [(n, MAKER.search(line).group(1), "\n".join(t for _, t in lines[i:i + 4]))
+            for i, (n, line) in enumerate(lines) if MAKER.search(line) and CALL.search(line)]
+
+
+def value_of(key, call):
+    hit = re.search(rf'"{key}"\s*:\s*"([^"]*)"', call)
+    return hit.group(1) if hit else None
+
+
+def faults(name, text, names, numbers):
+    out = []
+    for n, line in code_lines(name, text):
+        if MAKER.search(line) and not CALL.search(line) and name not in REFUSES_ITSELF:
+            out.append(f"{name}:{n} names a gym maker in a way this check cannot read")
+    for n, fn, call in makers(name, text):
+        gym = value_of(NAME_KEY[fn], call)
+        if gym is None:
+            if name not in REFUSES_ITSELF:
+                out.append(f"{name}:{n} makes a gym with no plain name here")
+        elif gym not in names and (name, gym) != (STORE_FILE, STORE_NAME):
+            out.append(f"{name}:{n} makes a gym called '{gym}'")
+        phone = value_of("p_phone", call)
+        if fn == "gym_create_online" and phone is None and name not in REFUSES_ITSELF:
+            out.append(f"{name}:{n} makes a gym with no plain owner number here")
+        if phone is not None and phone[-10:] not in numbers:
+            out.append(f"{name}:{n} makes a gym with the owner number {phone}")
+    for n, line in code_lines(name, text):
+        for _, gym in QUOTED_NAME.findall(line):
+            if gym not in names and (name, gym) not in NOT_A_GYM:
+                out.append(f"{name}:{n} names '{gym}'")
+        staff = re.match(r"(OWNER_PHONE|TRAINERS)\s*=(.*)", line)
+        for phone in re.findall(r'"\+?(\d{10,12})"', staff.group(2)) if staff else []:
+            if phone[-10:] not in numbers:
+                out.append(f"{name}:{n} {staff.group(1)} holds {phone}")
+    return out
+
+
+def scanned():
+    files = [p for kind in ("*.py", "*.sh", "*.js", "*.mjs") for p in QA.rglob(kind)] + [*FLOWS.glob("*.yml")]
+    return [(p.name, p.read_text(encoding="utf-8")) for p in sorted(files)]
+
+
+def store_gym_is_renamed(text, names):
+    lines = [t for _, t in code_lines(STORE_FILE, text)]
+    shot = next((i for i, t in enumerate(lines) if re.search(r"\brun_flow store-d\b", t)), None)
+    if shot is None:
+        return False
+    return any("owner_rename_gym" in t and any(f'"{n}"' in " ".join(lines[i:i + 4]) for n in names)
+               for i, t in enumerate(lines) if i > shot)
+
+
+class TestRobotGyms(unittest.TestCase):
+    def setUp(self):
+        self.names, self.numbers = known()
+
+    def test_the_rules_are_read(self):
+        self.assertEqual((len(self.names), len(self.numbers)), (12, 6))
+
+    def test_every_gym_a_test_makes_is_known_to_the_clean_up(self):
+        found = [f for name, text in scanned() for f in faults(name, text, self.names, self.numbers)]
+        self.assertEqual(found, [], "the clean-up would never delete this gym: add it to _robot_gym_ids (0174) first")
 
     def test_found_the_known_makers(self):
         # The check above must really look at the places that make gyms (a check that finds nothing proves nothing).
-        found = set()
-        for path in list(QA.glob("*.py")) + list(QA.glob("*.sh")):
-            for _, line in code_lines(path):
-                if MAKERS.search(line) and ("rpc(" in line or "curl" in line or "_rpc " in line):
-                    found.add(path.name)
-        for name in ("qa_gyms.py", "xj_server.py", "run-device-qa.sh", "run-store-shots.sh"):
-            self.assertIn(name, found)
+        count = {name: len(makers(name, text)) for name, text in scanned()}
+        self.assertGreaterEqual(count["ios.yml"], 8)
+        self.assertGreaterEqual(count["run-device-qa.sh"], 3)
+        for name in (*REFUSES_ITSELF, STORE_FILE):
+            self.assertGreaterEqual(count[name], 1, name)
 
-    def test_nothing_goes_by_a_gym_name(self):
+    def test_unknown_gyms_are_caught(self):
+        def bad(name, text):
+            return faults(name, text, self.names, self.numbers)
+        ok = """g=$(rpc gym_create_online '{"p_gym_name":"QA Help Gym","p_name":"QA Owner","p_phone":"9876500021"}')"""
+        self.assertEqual(bad("x.sh", ok), [])
+        self.assertTrue(bad("x.sh", ok.replace("QA Help Gym", "QA Brand New Gym")))
+        self.assertTrue(bad("x.sh", ok.replace("QA Help Gym", "Power House")))
+        self.assertTrue(bad("x.sh", ok.replace("9876500021", "9876599999")))
+        self.assertTrue(bad("x.sh", """g=$(rpc gym_create_online "$body")"""))
+        self.assertTrue(bad("x.yml", 'curl "$url/rest/v1/rpc/demo_start_gym" \\\n  -d \'{"p_name":"QA Brand New Gym"}\''))
+        self.assertTrue(bad("x.sh", 'fn=gym_create_online'))
+        self.assertTrue(bad("other.py", 'g = xj.rpc("demo_start_gym", {"p_name": name})'))
+        self.assertTrue(bad("uat_gym.py", 'TRAINERS = [("Tara Singh", "+919876599999")]'))
+        self.assertTrue(bad("x.sh", 'python3 qa_gyms.py make A shop "QA Brand New Gym"'))
+
+    def test_the_gym_makers_refuse_an_unknown_name(self):
+        self.assertEqual(set(xj.ROBOT_GYM_NAMES), self.names)
+
+        def run(call):
+            said = io.StringIO()
+            with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, {"XJ_STATE_DIR": d}), \
+                    mock.patch.object(xj, "rpc", return_value={}) as server, contextlib.redirect_stdout(said):
+                code = call()
+            return code, server.called, said.getvalue()
+
+        for call in (lambda: xj.main(["new-gym", "A", "QA Second Branch"]),
+                     lambda: qa_gyms.main(["make", "A", "shop", "QA Second Branch"])):
+            code, called, said = run(call)
+            self.assertEqual((code, called), (1, False))
+            self.assertIn("NOT A ROBOT GYM NAME: 'QA Second Branch'", said)
+        for call in (lambda: xj.main(["new-gym", "A"]),
+                     lambda: xj.main(["new-gym", "A", "QA Journey Gym B"]),
+                     lambda: qa_gyms.main(["make", "A", "shop", "QA Test Gym"])):
+            self.assertTrue(run(call)[1], "a known name must reach the server")
+
+    def test_the_store_picture_gym_is_renamed(self):
+        text = (QA / STORE_FILE).read_text(encoding="utf-8")
+        self.assertIn(STORE_NAME, text)
+        self.assertTrue(store_gym_is_renamed(text, self.names))
+        self.assertFalse(store_gym_is_renamed(text.replace("owner_rename_gym", "owner_gym"), self.names))
+
+    def test_nothing_else_goes_by_a_gym_name(self):
         hq = (ROOT / "apps" / "hq" / "public" / "logic.js").read_text(encoding="utf-8")
         self.assertNotRegex(hq, r"TEST_NAME|DEMO_NAME|98765000")
-        migrations = sorted((ROOT / "supabase" / "migrations").glob("*.sql"))
-        newest = [p for p in migrations if "function public.hq_purge_qa_gyms()" in p.read_text(encoding="utf-8")][-1]
-        body = newest.read_text(encoding="utf-8")
-        body = body[body.index("function public.hq_purge_qa_gyms()"):]
-        body = body[:body.index("$$;")]
+        body = function_body("function public.hq_purge_qa_gyms()")
         self.assertNotIn("name like", body.lower())
         self.assertIn("is_test", body)
-        maker = (QA / "qa_gyms.py").read_text(encoding="utf-8")
-        self.assertNotIn('startswith("QA ")', maker)
+        self.assertNotIn('startswith("QA ")', (QA / "qa_gyms.py").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

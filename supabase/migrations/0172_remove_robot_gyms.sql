@@ -1,4 +1,5 @@
 -- 0172 F463 task 6.2 (22 Dec 2026): a one-off tool that removes the robot-test gyms, so the nightly copy is small again.
+-- REPLACED BY 0174. Do not run this file again.
 -- NOT APPLIED LIVE until docs/release/live-db.json says so. SQL Editor -> paste this file -> Run. Re-runnable.
 -- Applying this file deletes NOTHING. Apply after 0171. Test: supabase/tests/0172_remove_robot_gyms.sql.
 --

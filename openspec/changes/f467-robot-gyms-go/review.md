@@ -38,3 +38,24 @@ below was checked against the code by the managing chat before the plan changed.
 | 12 | 30-day promises break only on a wrong delete | Points 1 to 4 |
 
 Live check of the tightened rules, 23 Dec 2026 03:09 UTC (counts only): 103 "QA ..." gyms, 0 refused by any added rule.
+
+## Code review (task 4.2, fresh reviewer, 23 Dec 2026, on 1b40e94c6)
+
+No serious find: no normal way for a real gym to match the rules. Read only; the SQL tests run in CI.
+
+| # | Finding | Answer |
+|---|---|---|
+| 1 | The HQ "real gym is not hidden" checks could not fail (gyms made at the test's own now()) | TRUE. The three gyms are now one minute old |
+| 2 | paid_until, plan and billing are not tested alone | Not possible: gyms_plan_billing_check (0030) lets no gym have one without a plan and a billing. The plan test covers a gym with no end date |
+| 3 | The written undo for HQ left an "end if;" behind | TRUE. Header of 0174 corrected |
+| 4 | A demo gym (owner key only, no staff) that a visitor names exactly like a robot gym, with no real phone in it, is deleted | Accepted: 51 of 103 live robot gyms are made this way and cannot be told apart. Named to the owner in the live yes question |
+| 5 | The "touched after a day" rules do not protect at the first run | Known, written in D1 |
+| 6 | A failed rename of the store-picture gym is easy to miss | TRUE. The run now shows a warning; the pictures are still good, so the run stays green |
+| 7 | The gym-maker check missed subfolders, .js/.mjs files and a function name in a variable | TRUE. It now reads them all and fails on a maker it cannot read |
+
+Landing run, 23 Dec 2026: CI 51240742061 green on 38ff3cba2 (database, check, panel, mobile and the three journeys jobs;
+0174 test PASS with 40 checks, 0172 test PASS with 15, restore drill 125 tables identical). Device QA 51241925815 green, all
+10 parts. On main as d54b860c4 and 898a60d10, 06:49 UTC.
+
+Live reads before the change, 23 Dec 06:49 UTC, nothing changed: 175 gyms; 151 "QA ..." gyms over 1 hour old, 0 refused by the
+new rules; 0 other gyms matched; DAB8DE and 3A9DE2 there and not matched. Web database: 0 connected payment companies.
