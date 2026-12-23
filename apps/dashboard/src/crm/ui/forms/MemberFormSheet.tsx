@@ -33,11 +33,12 @@ import {
 } from '../../logic/members';
 import { batchKey, BATCH_MAX, listBatches, resolveBatch, type BatchCount } from '../../logic/batches';
 import { DuplicatePhoneError } from '../../data/adapter';
+import { STUCK_WORDS } from '../../data/cloud';
 import { Button, CheckField, ChipToggle, ErrorBanner, Grid, Pill, Row, SelectField, Sheet, TextField, color, font, space, useIsCompact } from '../kit';
 import { useBranches } from '../../branches/context';
 import { useAuth, useCan } from '../../auth/AuthProvider';
 import { takerOf } from '../../auth/permissions';
-import { formTitle, mainButton, numberOnList, ONE_FORM_WORDS, type FormMode } from '../../logic/oneForm';
+import { formTitle, hasRealName, mainButton, numberOnList, ONE_FORM_WORDS, type FormMode } from '../../logic/oneForm';
 import { billMoneyFor } from '../../logic/memberFormPlan';
 import { formatINR } from '../../logic/money';
 import { noPlansWords, SalePaymentFields, SalePlanFields, useSale } from './SellMembershipSheet';
@@ -56,7 +57,7 @@ import { isPassMember, normalizePassCompany, passCompanyChoices, passCompanyKey,
 import { DayField } from '../DayField';
 import { formatDay } from '../../logic/dates';
 import { methodLabel } from '../../logic/payments';
-import { CheckRow, JourneyBill, StepHead, StepNav, STEP_KEYS, STEP_LABEL, stepAfter, stepBefore, stepOfField, type StepItem, type StepKey } from './MemberSteps';
+import { CheckRow, firstStep, JourneyBill, StepHead, StepNav, STEP_KEYS, STEP_LABEL, stepAfter, stepBefore, stepOfField, type StepItem, type StepKey } from './MemberSteps';
 
 /** The photo row on "Add member" (F107). */
 export const FORM_PHOTO_WORDS = {
@@ -79,7 +80,7 @@ export const FORM_PHOTO_WORDS = {
  */
 export interface OneFormOptions {
   mode: FormMode;
-  /** The line under the title ("Riya asked to become a member. They have not paid yet."). */
+  /** The line above the first step that opens ("Riya asked to become a member. They have not paid yet."). */
   intro?: string;
   /** The plan and start day the request picked. */
   planId?: string;
@@ -90,7 +91,8 @@ export interface OneFormOptions {
    * Paid online: Plan and Payment are locked text (this node), and the main button runs this Approve (the money path
    * stays the server's: claim, refund check, receipt). `linked` = the member the desk said is the same person.
    */
-  locked?: { summary: ReactNode; approve: (person: MemberDraft, linked: Member | null) => Promise<JourneyResult> };
+  /** `paid`: real money came in (not a test payment, not only "I have paid"). */
+  locked?: { summary: ReactNode; paid: boolean; approve: (person: MemberDraft, linked: Member | null) => Promise<JourneyResult> };
   /** Decline, on the left of the footer (requests only). */
   footerLeft?: ReactNode;
   /** The quiet button's words ("Not now" on a request; "Cancel" otherwise). */
@@ -171,6 +173,9 @@ export function MemberFormSheet({
   // (saved by saveMemberPhoto after the member is). Read once, as JoinPhoto.tsx does; used only while the form has
   // no photo and the desk has not taken or removed one, so a late answer never replaces the desk's own photo.
   const photoTouched = useRef(false);
+  // F593 (24 Dec 2026): the member this form made in a press whose plan then failed. The next press sells to them, so it
+  // makes nobody new, and the photo was lost without a word. A member who was on the list before keeps their own photo.
+  const madeHere = useRef<string | null>(null);
   const hasPhoto = useRef(false);
   hasPhoto.current = photo !== null;
   useEffect(() => {
@@ -201,7 +206,8 @@ export function MemberFormSheet({
     () => (fromApp && !sameNameOk ? sameNameOnList(fromApp.fullName ?? '', memberViews.map((v) => v.member)) : null),
     [fromApp, sameNameOk, memberViews],
   );
-  /** Added, but the photo did not save: the sheet stays open to say so, with one "Done" button. */
+  /** Added, but the photo did not save, or the plan waits on this device: the sheet stays open to say so, with one
+   * "Done" button (no second press, no Decline). */
   const [addedNoPhoto, setAddedNoPhoto] = useState<Member | null>(null);
   useEffect(() => {
     if (!photo) return;
@@ -235,13 +241,41 @@ export function MemberFormSheet({
 
   // R-978 redesign: which step of the new-person form is open (hooks stay above the camera's early return).
   const compact = useIsCompact();
-  const [step, setStep] = useState<StepKey>('number');
-  const [reached, setReached] = useState(0);
+  // R-1189 (F583): a request opens at the first step that is not known yet; the steps before it show as done.
+  const [firstShown] = useState<StepKey>(() => {
+    const known = validateMember(form, today);
+    const wrong = known.ok ? [] : (known.all ?? [{ field: known.field, message: known.message }]).map((e) => e.field);
+    const number = normalizePhone(form.dialCode, form.phone);
+    return firstStep({
+      request: !editing && mode !== 'add',
+      verified: oneForm?.phoneChecked === true,
+      numberOk: !wrong.includes('phone'),
+      nameOk: !wrong.includes('fullName') && hasRealName(form.fullName),
+      onList: numberOnList(snapshot.members, number?.e164 ?? '', form.fullName).kind !== 'none',
+      locked: Boolean(locked),
+      sells: sale.plans.length > 0,
+      planPicked: Boolean(sale.plan),
+    });
+  });
+  const [step, setStep] = useState<StepKey>(firstShown);
+  const [reached, setReached] = useState(STEP_KEYS.indexOf(firstShown));
   // Save found a problem in the plan or the payment: open that step.
   useEffect(() => {
     if (!sale.problem) return;
     setStep((s) => (s === 'check' ? (sale.problem!.field === 'plan' || sale.problem!.field === 'startsOn' ? 'plan' : 'payment') : s));
   }, [sale.problem]);
+
+  /** The picked photo of a member this form made: saved, or the words why it was not. Null = nothing went wrong. */
+  const photoNotSaved = async (member: Member): Promise<string | null> => {
+    if (!photo || !photoKey) return null;
+    try {
+      await saveMemberPhoto(photoKey, member.id, photo.blob);
+      return null;
+    } catch (e) {
+      console.warn('[ForgeErr] add member: the member saved but the photo did not', e);
+      return FORM_PHOTO_WORDS.notSaved(member.fullName, e instanceof MemberPhotoError ? e.message : (photoServerWords(e) ?? errorWords(e)));
+    }
+  };
 
   const save = async () => {
     // "morning 6-8" typed as new joins the gym's existing "Morning 6-8", never a second chip.
@@ -343,14 +377,11 @@ export function MemberFormSheet({
         );
       }
       setSavedMember(done.member);
-      if (done.created && photo && photoKey) {
-        try {
-          await saveMemberPhoto(photoKey, done.member.id, photo.blob);
-        } catch (e) {
-          console.warn('[ForgeErr] add member: the member saved but the photo did not', e);
-          const why = e instanceof MemberPhotoError ? e.message : (photoServerWords(e) ?? errorWords(e));
+      if (done.created || madeHere.current === done.member.id) {
+        const notSaved = await photoNotSaved(done.member);
+        if (notSaved) {
           setAddedNoPhoto(done.member);
-          setFormError(FORM_PHOTO_WORDS.notSaved(done.member.fullName, why));
+          setFormError(notSaved);
           return;
         }
       }
@@ -365,7 +396,19 @@ export function MemberFormSheet({
       if (e instanceof JourneyPlanError) {
         // R-978: the person stays saved; the button sells to them on the next press (never a second member).
         console.warn('[ForgeErr] one member form: the member saved but the plan did not', e.reason);
+        if (e.created) madeHere.current = e.member.id;
         setSavedMember(e.member);
+        if (e.message === STUCK_WORDS) {
+          // No answer: the plan is kept on this device and goes by itself, so there is no next press: only "Done", which
+          // hands the member on (their request closes). Said first: the photo may take long on a weak line.
+          const waits = t(ONE_FORM_WORDS.planWaits, { name: e.member.fullName });
+          setAddedNoPhoto(e.member);
+          setFormError(waits);
+          const notSaved = madeHere.current === e.member.id ? await photoNotSaved(e.member) : null;
+          madeHere.current = null;
+          if (notSaved) setFormError(`${waits} ${notSaved}`);
+          return;
+        }
         setStep('plan');
         setFormError(t(ONE_FORM_WORDS.planNotSaved, { name: e.member.fullName }) + (e.message ? ` ${e.message}` : ''));
       } else if (e instanceof DuplicatePhoneError) {
@@ -417,7 +460,7 @@ export function MemberFormSheet({
     }
   };
 
-  // Once the member is added (photo not saved), every way out hands the saved member on: an
+  // Once the member is added (photo not saved, or the plan waits here), every way out hands the saved member on: an
   // enquiry being converted links to them through onSaved.
   const close = () => {
     if (addedNoPhoto) onSaved?.(addedNoPhoto, null);
@@ -704,7 +747,7 @@ export function MemberFormSheet({
     return p ? formatPhone(p.e164) : form.phone.trim() ? `${form.dialCode} ${form.phone.trim()}` : '';
   })();
   const planLine = locked
-    ? t('Plan and payment as they paid online')
+    ? t(locked.paid ? 'Plan and payment as they paid online' : 'The person chose this plan online, and you cannot change it here.')
     : pass
       ? t('Comes with a pass: {company}', { company: normalizePassCompany(passCompany) ?? '—' })
       : withSale && sale.plan
@@ -755,7 +798,7 @@ export function MemberFormSheet({
       sale={sale}
       withSale={withSale}
       money={billMoneyFor(step, { withSale, planPicked: Boolean(sale.plan) })}
-      note={locked ? t('Paid online. The plan and the amount are as they paid.') : pass || noPlan ? t('No plan now, so nothing to pay.') : null}
+      note={locked ? t(locked.paid ? 'Paid online. The plan and the amount are as they paid.' : 'The person chose this plan online, and you cannot change it here.') : pass || noPlan ? t('No plan now, so nothing to pay.') : null}
     />
   );
 
@@ -781,7 +824,8 @@ export function MemberFormSheet({
               </>
             ) : null}
             {/* R-995 nit (board): a request's footer is Decline and the main button; the step bar goes back. */}
-            {mode === 'request' && oneForm?.footerLeft ? null : prev ? (
+            {/* R-1189: "Cancel" stands on the step that opened first, as it did on the number. */}
+            {mode === 'request' && oneForm?.footerLeft ? null : prev && step !== firstShown ? (
               <Button variant="ghost" onClick={() => go(prev)} data-testid="r978-back">
                 {t('Back')}
               </Button>
@@ -810,12 +854,13 @@ export function MemberFormSheet({
           {withSale && sale.problem && sale.problem.field === 'plan' && <ErrorBanner>{sale.problem.message}</ErrorBanner>}
           {withSale && sale.warned && <ErrorBanner>{sale.warned}</ErrorBanner>}
 
+          {/* R-1189: who asked, on the step that opened first. */}
+          {step === firstShown && !asking && oneForm?.intro ? (
+            <p data-testid="r1189-who-asked" style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary, overflowWrap: 'anywhere' }}>{oneForm.intro}</p>
+          ) : null}
           {step === 'number' && asking && askProps && <SameNumberAsk {...askProps} />}
           {step === 'number' && !asking && (
             <>
-              {oneForm?.intro ? (
-                <p style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary, overflowWrap: 'anywhere' }}>{oneForm.intro}</p>
-              ) : null}
               <StepHead n={stepNo} total={shown.length} title={t('What is their mobile number?')} line={t('We use it to find them, and to send WhatsApp messages.')} />
               {/* R-916 G5 feel review: one note at a time; the same-name question comes first. */}
               {sameName && (
@@ -900,6 +945,12 @@ export function MemberFormSheet({
           {step === 'payment' && withSale && (
             <>
               <StepHead n={stepNo} total={shown.length} title={t('How much did they pay now?')} line={null} />
+              {/* R-1189: a request can open here; on a phone the list of steps does not show, so the plan is named. */}
+              {compact && planLine ? (
+                <p data-testid="sale-plan-line" style={{ margin: `-${space.sm}px 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>
+                  {planLine}
+                </p>
+              ) : null}
               <p style={{ margin: `-${space.sm}px 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
                 {t('Total to pay is')} <strong data-testid="sale-total" style={{ color: color.ink }}>{total}</strong>
               </p>

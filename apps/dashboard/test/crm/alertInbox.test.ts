@@ -11,6 +11,7 @@ import {
   INBOX_WORDS,
   alertInboxFrom,
   alertPerson,
+  canRemoveOnToday,
   cardRoute,
   foundExactly,
   historyAt,
@@ -19,6 +20,7 @@ import {
   historyWhen,
   historyWhileOpen,
   isExactly,
+  keepHere,
   markOpened,
   markRead,
   markRemoved,
@@ -28,6 +30,7 @@ import {
   unreadIds,
   type AlertInbox,
   type HistoryFacts,
+  type HereChange,
   type InboxAlert,
 } from '../../src/crm/logic/alertInbox';
 import { enquirySearchEmpty, filterEnquiries, matchesEnquiry } from '../../src/crm/logic/enquiries';
@@ -199,6 +202,38 @@ describe('Today', () => {
     );
     expect(todayFromInbox(box, new Set(['i2']), NOW).map((a) => a.id)).toEqual(['a1', 'i1', 'r1']);
     expect(todayFromInbox(box, new Set(), NOW, 2).map((a) => a.id)).toEqual(['a1', 'i1']);
+  });
+  it('F588: the X takes a news line off Today and into History; Undo brings it back; a request stays', () => {
+    const today = (b: AlertInbox) => todayFromInbox(b, new Set(), NOW).map((a) => a.id);
+    const box = inbox([q('a1', NOW - MIN), joined('i1', NOW - 2 * MIN)], []);
+    const without = markRemoved(box, 'i1', NOW);
+    expect(today(without)).toEqual(['a1']);
+    expect(without.history.map((a) => [a.id, a.left])).toEqual([['i1', 'removed']]);
+    expect(today(undoRemoved(without, 'i1'))).toEqual(['a1', 'i1']);
+    expect(today(markRemoved(box, 'a1', NOW))).toEqual(['a1', 'i1']);
+  });
+
+  it('F588: a list the server read before the X (or its Undo) never takes it back; a newer one decides', () => {
+    const before = inbox([joined('i1', NOW - MIN), joined('i2', NOW - 2 * MIN)], []);
+    const ids = (b: AlertInbox) => b.open.map((a) => a.id);
+    // Not saved yet, or saved after this read began (counter 3): the X stays.
+    expect(ids(keepHere(before, new Map<string, HereChange>([['i1', { removed: true, savedAt: null }]]), 3, NOW))).toEqual(['i2']);
+    expect(ids(keepHere(before, new Map<string, HereChange>([['i1', { removed: true, savedAt: 5 }]]), 3, NOW))).toEqual(['i2']);
+    // Two X's: the first read after the first save does not know the second one yet.
+    const two = new Map<string, HereChange>([['i1', { removed: true, savedAt: 5 }], ['i2', { removed: true, savedAt: null }]]);
+    expect(ids(keepHere(inbox([joined('i2', NOW - 2 * MIN)], []), two, 6, NOW))).toEqual([]);
+    // X, then Undo at once: a read that still has the X does not hide the line again.
+    const gone = markRemoved(before, 'i1', NOW);
+    expect(ids(keepHere(gone, new Map<string, HereChange>([['i1', { removed: false, savedAt: null }]]), 3, NOW))).toEqual(['i1', 'i2']);
+    // A read that began after the save: the server decides.
+    expect(ids(keepHere(before, new Map<string, HereChange>([['i1', { removed: true, savedAt: 5 }]]), 6, NOW))).toEqual(['i1', 'i2']);
+  });
+
+  it('F588: only news has the X on Today; a request and the fees line of the day have none', () => {
+    expect(canRemoveOnToday({ needs: 'info', kind: 'member_joined' })).toBe(true);
+    expect(canRemoveOnToday({ needs: 'info', kind: 'paid_online' })).toBe(true);
+    expect(canRemoveOnToday({ needs: 'action', kind: 'member_question' })).toBe(false);
+    expect(canRemoveOnToday({ needs: 'info', kind: 'fee_due' })).toBe(false);
   });
 });
 

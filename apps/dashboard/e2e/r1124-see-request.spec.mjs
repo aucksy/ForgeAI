@@ -13,7 +13,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { Refusal, TODAY, addMember, addPlan, deskSaves, expectFitsPhone, formNext, installAlertInbox, openApp, see, sheet, startOnlineGym } from './support.mjs';
+import { Refusal, TODAY, addMember, addPlan, deskSaves, expectFitsPhone, installAlertInbox, openApp, requestOpensAt, see, sheet, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -133,10 +133,8 @@ test.describe('on a phone', () => {
     await tapVerb(page, 1, 'See request');
     const form = sheet(page, 'Membership request');
     await see(form);
-    await expect(form.getByLabel('Mobile number')).toHaveValue(/90000\s?77005/);
+    await requestOpensAt(form, 'payment', { phone: /90000\s?77005/, name: 'Neha Singh' });
     await shot(page, '1-phone-join-form');
-    await formNext(form);
-    await expect(form.getByLabel('Full name')).toHaveValue('Neha Singh');
     await form.getByRole('button', { name: 'Close' }).tap();
     await expect(form).toBeHidden();
     expect(enquiryOf(server, 'join-neha').status).toBe('open');
@@ -150,7 +148,7 @@ test.describe('on a phone', () => {
     // Again, with Today already open: it opens again, for the person tapped.
     await tapVerb(page, 2, 'See request');
     await see(form);
-    await expect(form.getByLabel('Mobile number')).toHaveValue(/90000\s?77006/);
+    await requestOpensAt(form, 'payment', { phone: /90000\s?77006/, name: 'Ravi Kumar' });
     await form.getByRole('button', { name: 'Close' }).tap();
     await expect(form).toBeHidden();
 
@@ -191,7 +189,7 @@ test.describe('on a phone', () => {
     await page.goto('about:blank');
     await page.goto(`./#/request/${uuid(1)}`);
     await see(form, { timeout: 20_000 });
-    await expect(form.getByLabel('Mobile number')).toHaveValue(/90000\s?77005/);
+    await requestOpensAt(form, 'payment', { phone: /90000\s?77005/, name: 'Neha Singh' });
     await expect(page).toHaveURL(/#\/$/);
     await shot(page, '4-phone-from-push');
     await page.reload();
@@ -313,7 +311,7 @@ test.describe('on a computer', () => {
     const add = sheet(page, 'Add member');
     await see(add);
     await expect(anyForm).toHaveCount(1);
-    await expect(add.getByLabel('Mobile number')).toHaveValue(/98765\s?43211/);
+    await requestOpensAt(add, 'plan', { phone: /98765\s?43211/ });
     await shot(page, '9-computer-desk-request');
     // Closed before the next steps: an open form keeps every later request waiting.
     await add.getByTestId('member-form-close').click();
@@ -340,6 +338,7 @@ test.describe('on a computer', () => {
     await tapVerb(page, 4, 'See request');
     const form = sheet(page, 'Membership request');
     await see(form);
+    await requestOpensAt(form, 'plan');
     await expect(form).toContainText('Kavya asked to become a member and paid online.');
     await shot(page, '11-computer-paid-form');
     await form.getByRole('button', { name: 'Close' }).click();
