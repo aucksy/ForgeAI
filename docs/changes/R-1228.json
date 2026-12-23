@@ -58,15 +58,15 @@
     },
     "G3_tests_first": {
       "done": true,
-      "evidence": "deploy/hq/outageAlarm.test.mjs red before (module missing), 22 of 22 after; 6 faults put into the code on purpose are each caught"
+      "evidence": "deploy/hq/outageAlarm.test.mjs red before (module missing), 26 of 26 after; 6 faults put into the code on purpose are each caught"
     },
     "G4_build": {
       "done": false,
       "evidence": ""
     },
     "G5_review": {
-      "done": false,
-      "evidence": "",
+      "done": true,
+      "evidence": "openspec/changes/outage-check-on-time/review.md \"Code review\": a fresh helper found 5; 1 to 3 repaired with tests that were red first, 4 and 5 are known limits",
       "feel_findings": []
     },
     "G6_proven": {
