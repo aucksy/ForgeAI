@@ -693,6 +693,13 @@ export interface MemberView {
   daysRemaining: number | null;
   /** Total still owed across every membership this member has ever bought. */
   outstandingP: Paise;
+  /**
+   * R-1186: the part of `outstandingP` that is due now. A plan that has not started is "booked", not due, until its
+   * first day or its pay-by day (logic/membership.ts `owedSince`). The booked part is `bookedP(view)`.
+   */
+  dueNowP: Paise;
+  /** R-1186: the first day of their next booked gym plan when one plan runs now ("renewed, starts 2 Jan"), else null. */
+  renewsOn: DateISO | null;
   /** Most recent check-in day, or null if they have never checked in. */
   lastVisitOn: DateISO | null;
   /** Whole days since `lastVisitOn`; null when they have never visited. */
