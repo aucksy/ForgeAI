@@ -253,12 +253,15 @@ class ForgeRestModule : Module() {
 
     Function("showWorkoutCard") { title: String, text: String, image: String?, done: String?, plan: String?, clock: String? ->
       val c = ctx ?: return@Function false
-      WorkoutCard.show(c, title, text, image, done, plan, clock)
+      val shown = WorkoutCard.show(c, title, text, image, done, plan, clock)
+      OfflineTick.forgetTaken(c, plan) // after the lock of WorkoutCard: OfflineTick.run takes the two locks in the other order
+      shown
     }
 
     Function("hideWorkoutCard") { title: String, text: String, image: String?, done: String?, plan: String?, clock: String? ->
       val c = ctx ?: return@Function false
       WorkoutCard.hide(c, title, text, image, done, plan, clock)
+      OfflineTick.forgetTaken(c, plan) // after the lock of WorkoutCard, as in showWorkoutCard
       true
     }
 

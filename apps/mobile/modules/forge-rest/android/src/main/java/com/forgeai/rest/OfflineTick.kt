@@ -214,6 +214,27 @@ object OfflineTick {
     return raw
   }
 
+  /**
+   * R-1164: the app gave a new [plan] (JSON; null = none came with this post). A set in it that the app took before was
+   * unticked, so a Done for it counts again ([OfflinePlan.forgetTaken]).
+   *
+   * Call it with no lock of [WorkoutCard] held: [run] holds the lock of this object and then takes that one, so the
+   * other order could freeze the app. That is why ForgeRestModule calls it and not the card.
+   */
+  @Synchronized
+  fun forgetTaken(ctx: Context, plan: String?) {
+    if (plan == null) return
+    try {
+      val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+      val taken = takenKeys(p)
+      if (taken.isEmpty()) return
+      val left = OfflinePlan.forgetTaken(taken, JSONObject(plan))
+      if (left.size != taken.size) p.edit().putString("taken", JSONArray(left).toString()).commit()
+    } catch (e: Exception) {
+      android.util.Log.w(LOG_TAG, "taken sets not compared with the new plan", e)
+    }
+  }
+
   private const val MAX_TAKEN = 100
 
   internal fun keyOf(workout: Long, exKey: String, setKey: String): String = "$workout|$exKey|$setKey"

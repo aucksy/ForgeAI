@@ -276,6 +276,21 @@ class OfflinePlanTest {
     assertSaid(fixed.getJSONObject(1).getString("log"), 62.5, 7, t0 + 10_000L)
   }
 
+  // ------------------------------------------------------------------ a set that he unticked
+  @Test
+  fun aTakenSetThatTheNewPlanNamesMayBeLoggedAgain() {
+    val b1 = OfflineTick.keyOf(workout, "bench", "b1")
+    val b2 = OfflineTick.keyOf(workout, "bench", "b2")
+    val otherWorkout = OfflineTick.keyOf(workout + 1L, "bench", "b2")
+    val otherExercise = OfflineTick.keyOf(workout, "row", "b2")
+    // He unticked set 2: the app names it again. The end row of the plan names no set.
+    val p = plan(openRow("bench", "b2", 2), openRow("bench", "b3", 3), end)
+    assertEquals(listOf(b1, otherWorkout, otherExercise), OfflinePlan.forgetTaken(listOf(b1, b2, otherWorkout, otherExercise), p))
+    assertEquals("nothing of the plan was taken", listOf(b1), OfflinePlan.forgetTaken(listOf(b1), p))
+    assertEquals("a plan with no rows", listOf(b1, b2), OfflinePlan.forgetTaken(listOf(b1, b2), JSONObject("""{"workout":$workout}""")))
+    assertEquals(emptyList<String>(), OfflinePlan.forgetTaken(emptyList(), p))
+  }
+
   // ------------------------------------------------------------------ a Done that the plan cannot place
   private fun waits(set: String, log: String?, at: Long, ex: String = "bench", inWorkout: Long = workout, open: Boolean = false): RestCard.PendingDone =
     RestCard.PendingDone(inWorkout, ex, set, 0L, at, open, "Bench Press, $set", null, log)

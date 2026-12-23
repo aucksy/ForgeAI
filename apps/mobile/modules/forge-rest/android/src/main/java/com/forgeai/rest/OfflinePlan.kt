@@ -148,6 +148,23 @@ internal object OfflinePlan {
     return JSONArray(queue.toString()).apply { getJSONObject(k).put("log", log) }
   }
 
+  /**
+   * The rows that the app took ([OfflineTick.keyOf]), without the ones that its new [plan] names. The app names only
+   * sets that are not ticked, so he unticked such a set, and it may be logged again. PURE.
+   */
+  fun forgetTaken(taken: List<String>, plan: JSONObject): List<String> {
+    val workout = plan.optLong("workout", 0L)
+    val steps = plan.optJSONArray("steps") ?: return taken
+    val named = HashSet<String>()
+    for (k in 0 until steps.length()) {
+      val s = steps.optJSONObject(k) ?: continue
+      val exKey = str(s, "exKey") ?: continue
+      val setKey = str(s, "setKey") ?: continue
+      named.add(OfflineTick.keyOf(workout, exKey, setKey))
+    }
+    return taken.filter { it !in named }
+  }
+
   // ------------------------------------------------------------------ a Done that the plan cannot place
   /**
    * The boxes of a row that the plan cannot place: from the card that still names it ([cardDone], the live card's row
