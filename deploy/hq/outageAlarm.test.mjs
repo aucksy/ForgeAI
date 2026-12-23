@@ -136,28 +136,30 @@ test('a second stop within 2 hours waits until the 2 hours are over; a later one
 
 test('the words: one part, two parts, a reminder, minutes and hours', () => {
   const row = { badSince: T0 - 24 * MIN };
-  assert.deepEqual(outageMail({ down: { panel: row }, still: {}, back: {}, rest: {} }), {
+  assert.deepEqual(outageMail({ down: { panel: row }, still: {}, back: {} }), {
     subject: 'MettleUp is down: the gym panel',
     text: 'Since 23 Dec 2026, 10:24 am (India time) this does not answer: the gym panel. Members or gyms may not be able to use it now. Tell Claude: outage, panel. You get one more email when it works again.',
   });
-  const two = outageMail({ down: { panel: row, data: { badSince: T0 } }, still: {}, back: {}, rest: {} });
+  const two = outageMail({ down: { panel: row, data: { badSince: T0 } }, still: {}, back: {} });
   assert.equal(two.subject, 'MettleUp is down: the gym panel and the gym server');
   assert.match(two.text, /^Since 23 Dec 2026, 10:24 am .*Tell Claude: outage, panel, data\./);
-  const three = outageMail({ down: { panel: row, data: row, signin: row }, still: {}, back: {}, rest: {} });
+  const three = outageMail({ down: { panel: row, data: row, signin: row }, still: {}, back: {} });
   assert.equal(three.subject, 'MettleUp is down: the gym panel, the gym server and the member sign-in');
-  assert.match(outageMail({ down: {}, still: { site: row }, back: {}, rest: {} }).subject, /^Still down: the website$/);
-  const back = (ms, rest = {}) => outageMail({ down: {}, still: {}, back: { site: { badSince: T0, goodSince: T0 + ms } }, rest });
+  assert.match(outageMail({ down: {}, still: { site: row }, back: {} }).subject, /^Still down: the website$/);
+  const back = (ms, bad = [], open = []) => outageMail({ down: {}, still: {}, back: { site: { badSince: T0, goodSince: T0 + ms } }, bad, open });
   assert.deepEqual(back(MIN), { subject: 'MettleUp works again', text: 'The website: down for about 1 minute.' });
   assert.equal(back(89 * MIN).text, 'The website: down for about 89 minutes.');
   assert.equal(back(3 * HOUR).text, 'The website: down for about 3 hours.');
-  assert.deepEqual(back(20 * MIN, { data: row }), { subject: 'Works again: the website', text: 'The website: down for about 20 minutes. Still down: the gym server.' });
+  assert.deepEqual(back(20 * MIN, ['data']), { subject: 'Works again: the website', text: 'The website: down for about 20 minutes. Not good now: the gym server.' });
+  // Another part was told and had its first good answer now: not bad, but not "MettleUp works again" yet either.
+  assert.deepEqual(back(20 * MIN, [], ['data']), { subject: 'Works again: the website', text: 'The website: down for about 20 minutes.' });
 });
 
 test('two kinds in one check: one email, the new stop first', () => {
-  const m = outageMail({ down: { site: { badSince: T0 } }, still: {}, back: { panel: { badSince: T0, goodSince: T0 + 20 * MIN } }, rest: {} });
+  const m = outageMail({ down: { site: { badSince: T0 } }, still: {}, back: { panel: { badSince: T0, goodSince: T0 + 20 * MIN } }, bad: ['site'] });
   assert.equal(m.subject, 'MettleUp is down: the website');
   assert.equal(m.text.split('\n').length, 2);
-  assert.match(m.text, /\nThe gym panel: down for about 20 minutes\. Still down: the website\.$/);
+  assert.match(m.text, /\nThe gym panel: down for about 20 minutes\. Not good now: the website\.$/);
 });
 
 // ------------------------------------------------------------------ whole checks
@@ -247,6 +249,37 @@ test('Cloudflare refuses the email: the next check tries again (KV takes one wri
   w.mailFails = false;
   assert.equal((await w.check(at(5))).at(-1), 'MettleUp works again');
   assert.match(w.mails.at(-1).text, /about 30 minutes/); // to the first good check, not to the email
+});
+
+test('the time in the email is the start of this trouble, not of an old short one', () => {
+  assert.equal(walk('bgggbb').row.badSince, at(4));
+  assert.equal(walk('bgbgb').row.badSince, at(0)); // now and then, all one trouble
+  assert.equal(walk('bbgb').row.badSince, at(0)); // told and not yet back
+});
+
+test('"MettleUp works again" only when all 4 parts are good', async () => {
+  const w = hq();
+  // The gym server: told, back, and then bad again inside its 2 quiet hours. The website: told and back in that time.
+  for (const [n, ...down] of [[0, 'data'], [1, 'data'], [2], [3], [4, 'site'], [5, 'site', 'data'], [6, 'data'], [7, 'data']]) await w.check(at(n), ...down);
+  assert.deepEqual(w.mails.map((m) => m.subject), ['MettleUp is down: the gym server', 'MettleUp works again', 'MettleUp is down: the website', 'Works again: the website']);
+  assert.match(w.mails.at(-1).text, /Not good now: the gym server\.$/);
+});
+
+test('written first, then sent: when only the write fails, no email goes', async () => {
+  const w = hq();
+  await w.check(at(0), 'site');
+  w.env.BACKUP.put = async () => { throw new Error('KV PUT failed: daily limit'); };
+  for (const n of [1, 2, 3]) assert.deepEqual(await w.check(at(n), 'site'), []);
+});
+
+test('a part that never answers is bad after its time limit', async () => {
+  const w = hq();
+  const real = w.fetchImpl;
+  w.fetchImpl = (url, init) => (String(url) === 'https://mettleup.fit/'
+    ? new Promise((_, no) => { init.signal.addEventListener('abort', () => no(new Error('aborted'))); })
+    : real(url, init));
+  await logged(() => runOutageAlarm(w.env, { fetchImpl: w.fetchImpl, now: at(0), wait: async () => {}, askMs: 20 }));
+  assert.deepEqual(Object.keys(w.entry().parts), ['site']);
 });
 
 test('KV does not answer: no email, a log line, nothing thrown', async () => {

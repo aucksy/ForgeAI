@@ -38,7 +38,7 @@ pop-ups have no time limit. `sendAlarmMail` (deploy/hq/alarmMail.js, R-1223) nev
 |---|---|---|---|
 | none | good | none | - |
 | none | bad | last "b", badSince now, told false, goodSince and mailedAt null | - |
-| told false | bad, not in trouble | last + "b"; badSince now if `last` held no "b", else kept | - |
+| told false | bad, not in trouble | last + "b"; badSince now if `last` held no "b" or ended in "gg", else kept | - |
 | told false | bad, in trouble, mailedAt null or 2 hours old | last + "b", told true, mailedAt now | down |
 | told false | bad, in trouble, mailedAt younger than 2 hours | last + "b" (quiet; the next bad check after the 2 hours sends) | - |
 | told false | good | last + "g". When no "b" is left in it: the row goes away, or, if mailedAt is younger than 2 hours, last is "" and badSince null | - |
@@ -67,8 +67,8 @@ under 90 minutes, else "<n> hours".
 |---|---|---|
 | down | MettleUp is down: <parts> | Since <time> this does not answer: <parts>. Members or gyms may not be able to use it now. Tell Claude: outage, <keys>. You get one more email when it works again. |
 | still down | Still down: <parts> | the same text |
-| works again, nothing else told | MettleUp works again | <Parts>: down for about <long>. |
-| works again, other parts told | Works again: <parts> | <Parts>: down for about <long>. Still down: <other parts>. |
+| works again, all 4 parts good and none waits for its second good answer | MettleUp works again | <Parts>: down for about <long>. |
+| works again, else | Works again: <parts> | <Parts>: down for about <long>. Not good now: <parts that are bad in this check>. |
 
 Two kinds in one check: the subject of the first in the order down, still down, works again; the texts one below the other, each on its own line.
 
@@ -109,6 +109,9 @@ that hangs cannot hold back the check that watches it. `everyMinute` waits for b
 - The panel counts as good when its first page answers. A page whose app file is broken is not seen here; each deploy is looked at by hand.
 - A short stop of less than about 10 minutes gives no email. That is wanted.
 - A part that fails now and then all day: at most 12 "down" and 12 "works again" emails a day.
+
+- Killed between the write and the email (very rare): the next email about that part is the reminder, 24 hours later.
+- When Google does not answer the pop-ups for over 20 seconds, the check waits behind them, and two such checks could say "down" wrongly. A time limit for the pop-ups is its own small row.
 
 ## Impact map
 

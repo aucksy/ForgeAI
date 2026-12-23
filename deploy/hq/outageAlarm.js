@@ -55,10 +55,10 @@ const first = (rows) => Math.min(...Object.values(rows).map((r) => r.badSince));
 const upper = (text) => text[0].toUpperCase() + text.slice(1);
 
 /**
- * The one email of a check, or null. Each argument: { <key>: row }. `down`: new stops; `still`: reminders; `back`: they work
- * again (their rows from before, with goodSince); `rest`: told earlier and still down. PURE.
+ * The one email of a check, or null. { <key>: row }: `down` new stops, `still` reminders, `back` they work again (their rows
+ * from before, with goodSince). Keys: `bad` every part that is bad in this check, `open` told, and good only once. PURE.
  */
-export function outageMail({ down, still, back, rest }) {
+export function outageMail({ down, still, back, bad = [], open = [] }) {
   const mails = [];
   for (const [rows, subject] of [[down, 'MettleUp is down: '], [still, 'Still down: ']]) {
     const keys = Object.keys(rows);
@@ -70,11 +70,10 @@ export function outageMail({ down, still, back, rest }) {
   }
   const again = Object.keys(back);
   if (again.length > 0) {
-    const others = Object.keys(PARTS).filter((k) => k in down || k in still || k in rest);
     const long = howLong(Math.max(...Object.values(back).map((r) => r.goodSince - r.badSince)));
     mails.push({
-      subject: others.length > 0 ? `Works again: ${list(again)}` : 'MettleUp works again',
-      text: `${upper(list(again))}: down for about ${long}.${others.length > 0 ? ` Still down: ${list(others)}.` : ''}`,
+      subject: bad.length + open.length > 0 ? `Works again: ${list(again)}` : 'MettleUp works again',
+      text: `${upper(list(again))}: down for about ${long}.${bad.length > 0 ? ` Not good now: ${list(bad)}.` : ''}`,
     });
   }
   return mails.length > 0 ? { subject: mails[0].subject, text: mails.map((m) => m.text).join('\n') } : null;
@@ -101,15 +100,17 @@ export function partStep(row, good, now) {
   }
   const trouble = row.last.endsWith('b') || last.split('b').length - 1 >= 3;
   const tell = trouble && !quiet;
+  // Two good answers in a row ended the trouble before, so this one starts now.
+  const same = row.last.includes('b') && !row.last.endsWith('gg');
   return {
-    row: { ...row, last, badSince: row.last.includes('b') ? row.badSince : now, told: tell, mailedAt: tell ? now : row.mailedAt },
+    row: { ...row, last, badSince: same ? row.badSince : now, told: tell, mailedAt: tell ? now : row.mailedAt },
     mail: tell ? 'down' : null,
   };
 }
 
-async function askOnce(part, panel, fetchImpl) {
+async function askOnce(part, panel, fetchImpl, askMs) {
   const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), ASK_MS);
+  const timer = setTimeout(() => stop.abort(), askMs);
   try {
     const headers = { 'User-Agent': 'mettleup-watch', ...(part.key ? { apikey: KEY } : {}) };
     const r = await fetchImpl(part.url(panel), { cache: 'no-store', headers, signal: stop.signal });
@@ -122,8 +123,8 @@ async function askOnce(part, panel, fetchImpl) {
 }
 
 /** { site: true, panel: false, ... }: a part that fails is asked one more time, 5 seconds later. */
-async function askAll(env, fetchImpl, wait) {
-  const ask = async (keys) => Promise.all(keys.map(async (k) => [k, await askOnce(PARTS[k], env.PANEL_ORIGIN, fetchImpl)]));
+async function askAll(env, fetchImpl, wait, askMs) {
+  const ask = async (keys) => Promise.all(keys.map(async (k) => [k, await askOnce(PARTS[k], env.PANEL_ORIGIN, fetchImpl, askMs)]));
   const good = Object.fromEntries(await ask(Object.keys(PARTS)));
   const bad = Object.keys(good).filter((k) => !good[k]);
   if (bad.length > 0) {
@@ -137,10 +138,10 @@ const isRow = (row) => Boolean(row && typeof row.last === 'string' && typeof row
 const save = (kv, parts, now) => (Object.keys(parts).length > 0 ? kv.put(OUTAGE_KEY, JSON.stringify({ checkedAt: now, parts })) : kv.delete(OUTAGE_KEY));
 
 /** One check. Never throws. `now` in ms. */
-export async function runOutageAlarm(env, { fetchImpl = fetch, now = Date.now(), wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+export async function runOutageAlarm(env, { fetchImpl = fetch, now = Date.now(), wait = (ms) => new Promise((r) => setTimeout(r, ms)), askMs = ASK_MS } = {}) {
   if (!outageAlarmOn(env)) return;
   try {
-    const good = await askAll(env, fetchImpl, wait);
+    const good = await askAll(env, fetchImpl, wait, askMs);
     const line = `[outage-alarm] ${Object.keys(PARTS).map((k) => `${k} ${good[k] ? 'ok' : 'BAD'}`).join(', ')}`;
     if (Object.values(good).every(Boolean)) console.log(line);
     else console.warn(line);
@@ -149,7 +150,7 @@ export async function runOutageAlarm(env, { fetchImpl = fetch, now = Date.now(),
     const entry = await kv.get(OUTAGE_KEY, 'json');
     if (entry?.test === true) {
       await kv.delete(OUTAGE_KEY); // first, so it can go out once only
-      const none = { down: {}, still: {}, back: {}, rest: {} };
+      const none = { down: {}, still: {}, back: {} };
       for (const m of [outageMail({ ...none, down: { site: { badSince: now } } }), outageMail({ ...none, back: { site: { badSince: now - 12 * MIN, goodSince: now } } })]) {
         await sendAlarmMail(env, { ...m, subject: `TEST: ${m.subject}` });
       }
@@ -159,7 +160,7 @@ export async function runOutageAlarm(env, { fetchImpl = fetch, now = Date.now(),
 
     const next = {};
     const undo = {}; // the rows when the email could not be sent
-    const mail = { down: {}, still: {}, back: {}, rest: {} };
+    const mail = { down: {}, still: {}, back: {}, bad: Object.keys(PARTS).filter((k) => !good[k]), open: [] };
     for (const k of Object.keys(PARTS)) {
       const before = isRow(entry?.parts?.[k]) ? entry.parts[k] : null;
       const s = partStep(before, good[k], now);
@@ -168,11 +169,11 @@ export async function runOutageAlarm(env, { fetchImpl = fetch, now = Date.now(),
         // Not sent: this result still counts, but nobody was told, so the next check with the same result sends it.
         undo[k] = { ...before, last: (before.last + (good[k] ? 'g' : 'b')).slice(-6), badSince: before.badSince ?? now };
         mail[s.mail][k] = s.mail === 'back' ? before : s.row;
-      } else if (s.row?.told) mail.rest[k] = s.row;
+      } else if (s.row?.told && good[k]) mail.open.push(k);
     }
     if (JSON.stringify(next) === JSON.stringify(entry?.parts ?? {})) return;
+    const words = outageMail(mail); // before the write, so nothing slow stands between the write and the email
     await save(kv, next, now);
-    const words = outageMail(mail);
     if (!words) return;
     if (await sendAlarmMail(env, words)) {
       console.log('[outage-alarm] email sent:', words.subject);

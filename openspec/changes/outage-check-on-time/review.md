@@ -18,3 +18,13 @@
 | 12 | Wrong test file name | Right. Tasks name the right files |
 | 13 | Gaps in the words | Right. B has time format, minutes and hours, and the end = first good check |
 | 14 | GitHub's issue says "every 10 minutes" | Right. In D1 |
+
+## Code review (fresh helper, 23 Dec 2026 23:46): NOT PASS, 5 finds; 1 to 3 repaired with tests, red first
+
+| # | Find | Answer |
+|---|---|---|
+| 1 | "MettleUp works again" while another part is bad and not told | Repaired: only when all 4 parts are good; else "Works again: <part>. Not good now: <others>" |
+| 2 | "Since" kept the time of an old short fault | Repaired: two good answers in a row end the trouble |
+| 3 | "Written first, then sent" and "a part that never answers" had no test | Two tests added |
+| 4 | Killed between the write and the email | The words are made before the write now; the rest is a known limit |
+| 5 | Pop-ups that hang can make the check say "down" wrongly | Known limit; own row for a time limit on the pop-ups |
