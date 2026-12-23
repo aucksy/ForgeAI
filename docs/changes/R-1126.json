@@ -73,8 +73,8 @@
       "evidence": "openspec/changes/f467-robot-gyms-go/review.md, Code review: fresh reviewer, no serious find, 7 findings answered"
     },
     "G6_proven": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "openspec/changes/f467-robot-gyms-go/verify.md: both timed runs of 23 Dec 2026 succeeded live (69 gyms in 1,529 ms, 124 in 1,865 ms), both kept gyms there, 0 robot gyms over 14 hours, HQ shows 2 gyms and hides 37 test gyms (page read 20:56 IST). Database test 0174: 40 checks, CI 51353130986. Open: the nightly copy after a clean-up, due 24 Dec 03:00 IST"
     },
     "G7_delivered": {
       "done": false,

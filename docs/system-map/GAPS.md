@@ -9,7 +9,7 @@ The map (`features.json`, `journeys/`) was made by people and helpers: they name
 
 How to close a gap: add the file to the `entry` list of the feature it serves (or add a new feature with its journeys). The next run drops it from this page. These counts use more folders than COVERAGE.md (shared code, server functions, build plugins, Worker settings and robot actions too).
 
-**1,859 app code files: 1,450 in the map, 346 linked, 63 need a person; 4 map entries name a file that is gone.**
+**1,860 app code files: 1,450 in the map, 347 linked, 63 need a person; 4 map entries name a file that is gone.**
 
 | Area | Code files | In the map | Linked | Needs a person |
 |---|---|---|---|---|
@@ -22,14 +22,14 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 | Website pages | 20 | 20 | 0 | 0 |
 | HQ | 8 | 6 | 2 | 0 |
 | Website database changes (D1) | 20 | 8 | 7 | 5 |
-| Panel server | 44 | 37 | 7 | 0 |
+| Panel server | 45 | 37 | 8 | 0 |
 | HQ server | 20 | 18 | 1 | 1 |
 | Gate server | 2 | 2 | 0 | 0 |
 | Database changes (Supabase) | 157 | 101 | 47 | 9 |
 | Server functions (Supabase) | 6 | 0 | 6 | 0 |
 | Shared code | 12 | 0 | 12 | 0 |
 | Build and test robots | 42 | 27 | 0 | 15 |
-| All | 1859 | 1450 | 346 | 63 |
+| All | 1860 | 1450 | 347 | 63 |
 
 ## Needs a person (63)
 
@@ -123,7 +123,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `.github/workflows/watch-lock.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/whatsapp-test-reply.yml`: build or test robot: a script cannot tell its features.
 
-## Linked: check, then add to the map (346)
+## Linked: check, then add to the map (347)
 
 ### Member app (185)
 
@@ -413,11 +413,12 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `deploy/panel/migrations/0018_join_ref_index.sql`: F-server-124 Connect the gym's own payment company: the owner types the…; F-server-126 Collect a payment online at the desk: make a payment link…; F-server-130 Payment company webhook: the company tells us a link was…. Shares pay_requests with `deploy/panel/migrations/0011_payments.sql`.
 - `deploy/panel/migrations/0019_feed_marks.sql`: F-server-124 Connect the gym's own payment company: the owner types the…; F-server-126 Collect a payment online at the desk: make a payment link…; F-server-130 Payment company webhook: the company tells us a link was…. Shares pay_requests with `deploy/panel/migrations/0011_payments.sql`.
 
-### Panel server (7)
+### Panel server (8)
 
 - `deploy/panel/assistCatalogue.d.ts`: F-server-119 Owner's AI Assistant: the owner's typed or spoken sentence…; F-web-124 AI Assistant for the gym owner: ask in words or by voice…. Named in their sources, not in their entry list.
 - `deploy/panel/gymPage.d.ts`: F-server-141 Gym's own free web page (join.mettleup.fit/<gym>): the…; F-web-113 A gym's own free web page (join.mettleup.fit/<gym>): plans…. Named in their sources, not in their entry list.
 - `deploy/panel/once.js`: F-server-112 Send feedback: both apps post a message; it is kept in…; F-web-117 Send feedback from the member app or the admin app; F-server-107 Join online: the gym's "Become a member" page (/m/CODE)…; F-web-111 Become a member online (/m/CODE): see the gym's plans and…; F-server-verify-busy-network Verify with WhatsApp limit per network address: 60 starts…; and 61 more. Used by `deploy/panel/feedback.js`, `deploy/panel/selfJoin.js`, `deploy/panel/gymPageServe.js` and 2 more (1 step away).
+- `deploy/panel/phoneVisitors.mjs`: F-server-109 Smart app link (/app): Android goes to Google Play, an…; F-server-624 Gym link /j/CODE and /app: Android Chrome 100 or newer (QR…; F-web-105 Get the app: one smart link (/app) sends Android to Play…; F-web-108 Join your gym by invite link (/j/CODE): a page with the…; F-web-109 Check in at the gym by link or QR (/c/CODE): a page that…. Named in their sources, not in their entry list.
 - `deploy/panel/plural.js`: F-server-122 AI workout plan writer: the assistant writes a plan for one…; F-web-125 AI writes a workout plan for a member from the gym's own…; F-server-108 Pay online on the join page: tells the page whether this…; F-web-112 Pay online on the join page: is online pay offered, pay…; F-server-119 Owner's AI Assistant: the owner's typed or spoken sentence…; and 1 more. Used by `deploy/panel/assistPlan.js`, `deploy/panel/joinPay.js`, `deploy/panel/assist.js` (1 step away).
 - `deploy/panel/removeTestMember.js`: F-server-124 Connect the gym's own payment company: the owner types the…; F-server-125 Connect a payment company by signing in (Razorpay or…; F-server-126 Collect a payment online at the desk: make a payment link…; F-server-128 Member pays in the app: the member sees what can be paid…; F-server-130 Payment company webhook: the company tells us a link was…; and 7 more. Used by `deploy/panel/pay.js` (1 step away).
 - `deploy/panel/renewPay.js`: F-server-124 Connect the gym's own payment company: the owner types the…; F-server-125 Connect a payment company by signing in (Razorpay or…; F-server-126 Collect a payment online at the desk: make a payment link…; F-server-128 Member pays in the app: the member sees what can be paid…; F-server-130 Payment company webhook: the company tells us a link was…; and 7 more. Used by `deploy/panel/pay.js` (1 step away).
