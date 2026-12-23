@@ -26,9 +26,41 @@ export function gymPlanKey(gymId: string, planId: string): string {
 }
 
 /**
+ * R-1136: the print of a plan's routines (FNV-1a, 32 bit, and the length of the text). It says if a plan that the
+ * member deleted changed since. Not the version: the gym's version also goes up when the trainer only gives the plan to
+ * one more member. PURE.
+ */
+export function planPrint(plan: GymPlan): string {
+  const text = JSON.stringify(plan.file.routines);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
+  return `${h.toString(16).padStart(8, '0')}-${text.length}`;
+}
+
+/** The print kept for this plan in the known list ('<gym>:<plan>#<print>'), or null. PURE. */
+export function printOf(known: ReadonlySet<string>, key: string): string | null {
+  for (const k of known) {
+    if (!k.startsWith(`${key}#`)) continue;
+    const print = k.slice(key.length + 1);
+    if (/^[0-9a-f]{8}-\d+$/.test(print)) return print;
+  }
+  return null;
+}
+
+/** The known list with this print of the plan, and no older one. PURE. */
+export function withPrint(known: ReadonlySet<string>, key: string, print: string): Set<string> {
+  const out = new Set(known);
+  for (let old = printOf(out, key); old !== null; old = printOf(out, key)) out.delete(`${key}#${old}`);
+  out.add(`${key}#${print}`);
+  return out;
+}
+
+/**
  * What to do with this gym's plans and the folders already on the phone. PURE.
  * Release review fixes: `known` holds the plans this phone already made a folder for; one whose
- * folder is gone now was deleted by the member and never comes back. A folder from another gym
+ * folder is gone now was deleted by the member. R-1136: it comes back only after a tap on the pop-up
+ * of its change (`tapped`), and at most one plan at a time: the pop-up does not say which plan it
+ * means, so it is the plan that the gym changed most recently. A folder from another gym
  * (the member switched gyms) is relabelled "No longer sent", as it gets no more updates.
  */
 export function gymSyncSteps<F extends FolderLite>(
@@ -36,12 +68,21 @@ export function gymSyncSteps<F extends FolderLite>(
   plans: readonly GymPlan[],
   folders: readonly F[],
   known: ReadonlySet<string> = new Set(),
+  tapped = false,
 ): GymSyncStep<F>[] {
   const mine = folders.filter((f) => f.settings.fromGym?.gymId === gymId && f.settings.fromGym.planId !== WOD_PLAN_ID);
   const steps: GymSyncStep<F>[] = [];
+  // `version` is one counter for the whole gym: the highest one is the newest change.
+  const newest = plans.reduce<GymPlan | null>((top, p) => (top === null || p.version > top.version ? p : top), null);
   for (const plan of plans) {
     const before = mine.find((f) => f.settings.fromGym?.planId === plan.id) ?? null;
-    if (!before && known.has(gymPlanKey(gymId, plan.id))) continue;
+    const key = gymPlanKey(gymId, plan.id);
+    if (!before && known.has(key)) {
+      const deleted = printOf(known, key);
+      // No tap; or another plan is the newest change; or deleted before R-1136 (nobody can know if it changed); or the
+      // plan has the routines that the member deleted: it stays away.
+      if (!tapped || plan !== newest || deleted === null || deleted === planPrint(plan)) continue;
+    }
     const was = before?.settings.fromGym;
     if (was && was.version === plan.version && !was.gone) continue;
     steps.push({ kind: 'save', plan, before });

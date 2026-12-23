@@ -8,7 +8,7 @@
  *  - a plan no longer sent (withdrawn, or no longer for this member, or the member left or switched
  *    gyms) keeps its folder — workouts point at its routines — relabelled "No longer sent by <gym>",
  *    and is no longer updated;
- *  - a folder the member deleted never comes back (GYM_PLANS_KNOWN_KEY).
+ *  - a folder the member deleted comes back on this phone only after a tap on the pop-up of its change (GYM_PLANS_KNOWN_KEY).
  * Offline, an older server (no 0024) or a "see the desk" answer change nothing.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -17,12 +17,12 @@ import { hasFeature } from '@forgeai/theme';
 
 import { todayISO } from '@/lib/date';
 import { apiGymPlans } from '@/shop/gymApi';
-import { freshCovered, freshNumber, freshWanted } from '@/shop/gymFresh';
+import { freshCovered, freshNumber, freshWanted, planTapGym } from '@/shop/gymFresh';
 import type { GymPlan } from '@/shop/gymPlans';
 import type { GymLink } from '@/shop/types';
 
 import { listFolders, setFolderSettings, type FromGym } from '../db/folderRepo';
-import { gymPlanKey, gymSyncSteps, leftGymSteps, type FolderLite, type GymSyncStep } from '../lib/gymPlanSteps';
+import { gymPlanKey, gymSyncSteps, leftGymSteps, planPrint, printOf, withPrint, type FolderLite, type GymSyncStep } from '../lib/gymPlanSteps';
 import { resolveSharedRoutines } from './plansService';
 import { saveImportedFolder } from './routineMerge';
 import { forgetTrainerVideos, saveTrainerVideos } from './trainerVideos';
@@ -37,7 +37,10 @@ let runId = 0;
 /** How often the member left a gym in this app run: a look that waited for a read asks no old gym (R-1136). */
 let retires = 0;
 
-/** The gym plans this phone made a folder for, as gymPlanKey()s: a deleted one never comes back. Erase all data removes it. */
+/**
+ * The gym plans this phone made a folder for, as gymPlanKey()s, and beside each one the print of its routines (R-1136:
+ * '<gym>:<plan>#<print>'), so a deleted one comes back only after a tap and only when it changed. Erase all data removes it.
+ */
 export const GYM_PLANS_KNOWN_KEY = 'forgeai-gym-plans-known';
 
 async function readKnown(): Promise<Set<string>> {
@@ -104,6 +107,7 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
   lastAsked = { key: link.memberKey, at: now };
   const id = ++runId;
   const n = freshNumber('workout_plan');
+  const tap = planTapGym();
   const mine: Promise<boolean> = (async () => {
     try {
       const r = await apiGymPlans(link.memberKey);
@@ -129,11 +133,13 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
       // F148: the trainer's video links in every plan sent now (a link taken off goes too).
       await saveTrainerVideos('plans', plans.flatMap((p) => p.videos));
       const folders = await listFolders();
-      const known = await readKnown();
-      const knownAtStart = known.size;
+      let known = await readKnown();
+      const knownAtStart = [...known].sort().join('\n');
       // Folders already on the phone count as known (a phone that synced before this list existed).
       for (const f of folders) if (f.settings.fromGym) known.add(gymPlanKey(f.settings.fromGym.gymId, f.settings.fromGym.planId));
-      const steps = gymSyncSteps(gymId, plans, folders, known);
+      // The gym of the ANSWER, never of the link: an old pop-up of another gym brings nothing back, on a cold start too.
+      const tapped = tap !== null && (tap === '' || tap === gymId);
+      const steps = gymSyncSteps(gymId, plans, folders, known, tapped);
       await markGone(steps);
       for (const step of steps) {
         if (step.kind === 'gone') continue;
@@ -143,8 +149,17 @@ export function syncGymPlans(link: GymLink | null, opts: { force?: boolean; now?
         const fromGym: FromGym = { gymId, planId: plan.id, version: plan.version, gymName, byName: plan.byName };
         await saveImportedFolder(before, before ? before.name : plan.name, routines, { ...(before?.settings ?? {}), fromGym }, { follow: false, todayISO: todayISO() });
         known.add(gymPlanKey(gymId, plan.id));
+        known = withPrint(known, gymPlanKey(gymId, plan.id), planPrint(plan));
       }
-      if (known.size !== knownAtStart) {
+      for (const plan of plans) {
+        const key = gymPlanKey(gymId, plan.id);
+        const from = folders.find((f) => f.settings.fromGym?.gymId === gymId && f.settings.fromGym.planId === plan.id)?.settings.fromGym;
+        // On the phone in this version: its print. Deleted before R-1136 (no print): the print now, so its NEXT change can
+        // come back. Deleted with a print: nothing, that print is the plan as the member deleted it.
+        const print = from ? from.version === plan.version : known.has(key) && printOf(known, key) === null;
+        if (print) known = withPrint(known, key, planPrint(plan));
+      }
+      if ([...known].sort().join('\n') !== knownAtStart) {
         // Its own catch: a failed write must not hide the folders just saved (forgetWorkoutFolders below).
         await AsyncStorage.setItem(GYM_PLANS_KNOWN_KEY, JSON.stringify([...known])).catch((e: unknown) => console.warn('[ForgeErr] gym plans: saving the known list', e));
       }

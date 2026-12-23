@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { fromGymLine, gymPlanFromRow, gymPlansFromRow } from '@/shop/gymPlans';
-import { gymPlanKey, gymSyncSteps, leftGymSteps } from '@/tracker/lib/gymPlanSteps';
+import { gymPlanKey, gymSyncSteps, leftGymSteps, planPrint, printOf, WOD_PLAN_ID, withPrint } from '@/tracker/lib/gymPlanSteps';
 import { MAX_ROUTINE_SETS } from '@/tracker/plans/routineSets';
 
 const ex = { name: 'Bench Press', catalogKey: 'bench_press', logType: 'weight_reps', sets: 3, repMin: 6, repMax: 10, primary: ['chest'] };
@@ -83,5 +83,67 @@ describe('gym workout plans: what to save', () => {
     const plan = gymPlanFromRow(row())!;
     expect(gymSyncSteps('g1', [plan], [], new Set([gymPlanKey('g1', 'wp-1')]))).toEqual([]);
     expect(gymSyncSteps('g1', [plan], [], new Set([gymPlanKey('g2', 'wp-1')])).map((s) => s.kind)).toEqual(['save']);
+  });
+});
+
+describe('R-1136: a deleted plan that the gym changed comes back after a tap, at most one, never one that did not change', () => {
+  const planOf = (id: string, version: number, ...names: string[]) => gymPlanFromRow(row({ id, version, routines: [{ name: 'Push', dayType: 'push', exercises: names.map((name) => ({ ...ex, name })) }] }))!;
+  const folderOf = (planId: string, version: number) => ({ id: `f-${planId}`, name: planId, settings: { fromGym: { gymId: 'g1', planId, version, gymName: 'G', byName: null } } });
+  const key = (id: string): string => gymPlanKey('g1', id);
+  /** The known list of a phone: these plans, each with the print it was deleted with (null: before this app version). */
+  const known = (...of: [string, ReturnType<typeof planOf> | null][]): Set<string> => {
+    let k = new Set(of.map(([id]) => key(id)));
+    for (const [id, was] of of) if (was) k = withPrint(k, key(id), planPrint(was));
+    return k;
+  };
+  const saved = (steps: ReturnType<typeof gymSyncSteps>): (string | null)[][] => steps.map((s) => (s.kind === 'save' ? [s.plan.id, s.before?.id ?? null] : [s.kind, null]));
+  const A2 = planOf('a', 2, 'Bench Press');
+  const A5 = planOf('a', 5, 'Bench Press', 'Squat');
+
+  it('(a) deleted, new routines, the highest version, tapped: one new folder', () => {
+    expect(gymSyncSteps('g1', [A5, planOf('b', 3, 'Row')], [folderOf('b', 3)], known(['a', A2], ['b', null]), true)).toEqual([{ kind: 'save', plan: A5, before: null }]);
+  });
+  it('(b) the same with no tap: it stays away', () => {
+    expect(gymSyncSteps('g1', [A5], [], known(['a', A2]), false)).toEqual([]);
+    expect(gymSyncSteps('g1', [A5], [], known(['a', A2]))).toEqual([]);
+  });
+  it('(c) the same routines with a higher version (given to one more member), tapped: it stays away', () => {
+    expect(gymSyncSteps('g1', [planOf('a', 9, 'Bench Press')], [], known(['a', A2]), true)).toEqual([]);
+  });
+  it('(d) A deleted and changed, then B changed, tapped: only B', () => {
+    expect(saved(gymSyncSteps('g1', [A5, planOf('b', 6, 'Row')], [folderOf('b', 3)], known(['a', A2], ['b', null]), true))).toEqual([['b', 'f-b']]);
+  });
+  it('(e) two plans deleted before this app version, B changed, tapped: only B', () => {
+    expect(saved(gymSyncSteps('g1', [A5, planOf('c', 4, 'Curl'), planOf('b', 6, 'Row')], [folderOf('b', 3)], known(['a', null], ['c', null], ['b', null]), true))).toEqual([['b', 'f-b']]);
+  });
+  it('(f) A deleted, a new plan N, tapped: only N', () => {
+    for (const was of [A2, null]) expect(saved(gymSyncSteps('g1', [A5, planOf('n', 7, 'Row')], [], known(['a', was]), true))).toEqual([['n', null]]);
+  });
+  it('(g) deleted before this app version, the highest version, tapped: it stays away (nobody can know if it changed)', () => {
+    expect(gymSyncSteps('g1', [A5], [], known(['a', null]), true)).toEqual([]);
+  });
+  it('(h) A and B deleted and both changed, tapped: one, the newest change', () => {
+    const steps = gymSyncSteps('g1', [A5, planOf('b', 6, 'Row', 'Curl')], [], known(['a', A2], ['b', planOf('b', 3, 'Row')]), true);
+    expect(saved(steps)).toEqual([['b', null]]);
+  });
+  it('(i) the folder of the workout of the day is never touched', () => {
+    const wod = folderOf(WOD_PLAN_ID, 1);
+    expect(gymSyncSteps('g1', [], [wod], new Set([key(WOD_PLAN_ID)]), true)).toEqual([]);
+    expect(saved(gymSyncSteps('g1', [A5], [wod], known(['a', A2]), true))).toEqual([['a', null]]);
+  });
+  it("another gym's list says nothing about this gym's plan", () => {
+    const other = withPrint(new Set([key('a'), gymPlanKey('g2', 'a')]), gymPlanKey('g2', 'a'), planPrint(A2));
+    expect(gymSyncSteps('g1', [A5], [], other, true)).toEqual([]);
+  });
+  it('the print: the routines only, 8 hex letters and a length; one per plan in the list', () => {
+    expect(planPrint(A2)).toMatch(/^[0-9a-f]{8}-\d+$/);
+    expect(planPrint(planOf('a', 99, 'Bench Press'))).toBe(planPrint(A2));
+    expect(planPrint(A5)).not.toBe(planPrint(A2));
+    const one = withPrint(new Set([key('a'), key('ab')]), key('a'), planPrint(A2));
+    const two = withPrint(one, key('a'), planPrint(A5));
+    expect([...two].sort()).toEqual([key('a'), `${key('a')}#${planPrint(A5)}`, key('ab')].sort());
+    expect([printOf(two, key('a')), printOf(two, key('ab')), printOf(two, key('x'))]).toEqual([planPrint(A5), null, null]);
+    // The list it was given stays as it was.
+    expect(printOf(one, key('a'))).toBe(planPrint(A2));
   });
 });

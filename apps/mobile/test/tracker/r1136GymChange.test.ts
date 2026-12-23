@@ -336,3 +336,90 @@ describe('the open page reads again (D4)', () => {
     expect(refresh).toContain('} finally {\n        running.current = false;\n        setPulling(false);');
   });
 });
+
+describe('a deleted plan that the gym changed (D5)', () => {
+  const V1 = planOf('a', 1, 'Bench Press');
+  const V2 = planOf('a', 2, 'Bench Press', 'Squat');
+  const V3 = planOf('a', 3, 'Bench Press', 'Squat', 'Barbell Row');
+  const printKept = (): string | undefined => (JSON.parse(kept(GYM_PLANS_KNOWN_KEY) || '[]') as string[]).find((k) => k.startsWith('g1:a#'));
+  const look = (at: number): Promise<boolean> => syncGymPlans(LINK, { now: T0 + at * 20 * MIN });
+
+  it('deleted, then changed: it stays away with no tap, and comes back with the tap', async () => {
+    gym.now.plans = plansAre([V1]);
+    await look(0);
+    deleteFolder('a');
+    gym.now.plans = plansAre([V2]);
+    await onPushArrived(planPush());
+    expect(await look(1)).toBe(false);
+    expect(names()).toEqual([]);
+    tapPlan();
+    expect(await look(1)).toBe(true);
+    expect(names()).toEqual(['Plan a']);
+    // Deleted once more and tapped again: the same version stays away.
+    deleteFolder('a');
+    tapPlan();
+    expect(await look(2)).toBe(false);
+    expect(names()).toEqual([]);
+  });
+  it('the print stays the one it was deleted with, however often the gym is read with no tap', async () => {
+    gym.now.plans = plansAre([V1]);
+    await look(0);
+    const was = printKept();
+    expect(was).toBeTruthy();
+    deleteFolder('a');
+    gym.now.plans = plansAre([V2]);
+    await look(1);
+    await look(2);
+    expect(printKept()).toBe(was);
+  });
+  it('deleted before this app version: a read keeps its print, a tap brings nothing, the next change with a tap does', async () => {
+    mem.set(GYM_PLANS_KNOWN_KEY, JSON.stringify(['g1:a']));
+    gym.now.plans = plansAre([V2]);
+    tapPlan();
+    expect(await look(0)).toBe(false);
+    expect([names(), printKept() !== undefined]).toEqual([[], true]);
+    gym.now.plans = plansAre([V3]);
+    tapPlan();
+    expect(await look(1)).toBe(true);
+    expect(names()).toEqual(['Plan a']);
+  });
+  it('a phone that has the plan from an older app version gets its print at the first read', async () => {
+    phone.folders = [{ id: 'f1', name: 'Plan a', settings: { fromGym: { gymId: 'g1', planId: 'a', version: 1, gymName: 'G', byName: null } }, routines: [] }];
+    gym.now.plans = plansAre([V1]);
+    await look(0);
+    deleteFolder('a');
+    gym.now.plans = plansAre([V2]);
+    tapPlan();
+    expect(await look(1)).toBe(true);
+  });
+  it("a tap on another gym's old pop-up: one ask, nothing comes back, with the app open and after a cold start", async () => {
+    gym.now.plans = plansAre([V1]);
+    await look(0);
+    deleteFolder('a');
+    gym.now.plans = plansAre([V2]);
+    tapPlan('g-old');
+    expect(await look(0)).toBe(false);
+    expect([gym.asks.plans, names()]).toEqual([2, []]);
+    // Cold start: the tap is there before the first read of the app.
+    resetGymPlansSyncForTests();
+    resetGymFreshForTests();
+    tapPlan('g-old');
+    expect(await look(1)).toBe(false);
+    expect([gym.asks.plans, names()]).toEqual([3, []]);
+    // A pop-up that names no gym counts.
+    resetGymPlansSyncForTests();
+    tapPlan('');
+    expect(await look(2)).toBe(true);
+  });
+  it('off-line at the tap: the deleted plan comes back at the next look with internet', async () => {
+    gym.now.plans = plansAre([V1]);
+    await look(0);
+    deleteFolder('a');
+    tapPlan();
+    gym.now.plans = OFFLINE;
+    expect(await look(0)).toBe(false);
+    gym.now.plans = plansAre([V2]);
+    expect(await look(0)).toBe(true);
+    expect(names()).toEqual(['Plan a']);
+  });
+});
