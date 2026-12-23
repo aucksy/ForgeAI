@@ -1,0 +1,211 @@
+# Part UAT, verify-tap-answers tasks 2.2 and 2.8 (R-1134, F580, owner 23 Dec 2026: "the screen scrolls to the top and does
+# not really tell the user what's going on"): a row of pictures from the tap on "Join and verify with WhatsApp" until the
+# member is back from WhatsApp, on the owner phone profile the run sets. Run by part u580 (run-device-qa.sh), which calls
+# this file once for each STEP and switches the internet off and on between them (as part u1023 does):
+#  STEP=main    a new phone, the gym's code, 18+, Google (stand-in), the number, a slow answer (mettleup://qa-plan?slow=6000,
+#               test builds only); the button in view, then the tap. Pictures: 00 before; 01 at once, 02 at 0.5 s, 03 at
+#               1 s, 04 at 2 s, 05 at 4 s; 06 as the answer comes, 07 at 3 s after it (the browser); 08 at once after the
+#               return, 09 at 0.3 s, 10 at 1 s.
+#  STEP=tap     Back to the join screen, a wait of 15 s, the second tap (20). Runner: airplane mode ON at once.
+#  STEP=offline 21 at once, 22 the offline card, 23 after the wait ended with no internet. Runner: airplane mode OFF.
+#  STEP=online  24 the top of the page, 25 its button.
+# NO JUDGEMENT of what the pictures show: they are read. Only the way to the button is strict, and that the server
+# answered (after picture 05). JUDGE=1 adds sub-verify-tap-judged.yaml right after the tap; JUDGE=0 until the button is
+# built.
+# TIMES: the marks count from the moment Maestro gives the tap back, not from the finger; the true times stand in the
+# maestro.log of the part. The tap has no settle wait and no second try (a second try would hide a tap that does nothing).
+# The cloud phone has no WhatsApp: the app opens wa.me in a browser.
+# P1A = this try's own made-up number (run-device-qa.sh), for the live server takes one number a few times a day. STEP=tap
+# asks no server: the internet is off before its wait ends. TCODE / TGYM = the run's shop gym. No `env:` default (trap 22).
+appId: com.mettleup.app
+---
+- runFlow:
+    when:
+      true: ${STEP == 'main'}
+    commands:
+      - launchApp:
+          clearState: true
+      - tapOn:
+          text: "Wait"
+          optional: true
+      # in-view: the first screen of a fresh install
+      - extendedWaitUntil:
+          visible: "^Skip$|Get stronger every week|Sign in to join.*"
+          timeout: 60000
+      # in-view: the first screen of a fresh install, just opened
+      - tapOn:
+          text: "^Skip$"
+          optional: true
+      - openLink: "mettleup://qa-google?answer=ok&first=Sita&last=Sharma"
+      - openLink: "mettleup://j/${TCODE}"
+      # in-view: the top of SignFirst as the gym's preview arrives
+      - extendedWaitUntil:
+          visible: "^Sign in to join ${TGYM}$"
+          timeout: 60000
+      - runFlow:
+          file: sub-see.yaml
+          env:
+            FIND: "I.m 18 or older.*"
+      - tapOn: "I.m 18 or older.*"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "sign-first-google"
+      - tapOn:
+          id: "sign-first-google"
+      # in-view: the join screen opens at its top
+      - extendedWaitUntil:
+          visible:
+            id: "join-quiet"
+          timeout: 60000
+      # in-view: the Name row sits right under the lead at the top of the join screen just opened
+      - extendedWaitUntil:
+          visible: "^Sita Sharma$"
+          timeout: 15000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "join-quiet-phone"
+      - tapOn:
+          id: "join-quiet-phone"
+      - eraseText: 15
+      - inputText: "${P1A}"
+      - runFlow:
+          when:
+            notVisible: "^${P1A}$"
+          commands:
+            # in-view: the number box was brought into view by the look above
+            - tapOn:
+                id: "join-quiet-phone"
+            - eraseText: 15
+            - inputText: "${P1A}"
+      - hideKeyboard
+      # The real answer of the live server comes 6 seconds later (test builds only).
+      - openLink: "mettleup://qa-plan?slow=6000"
+      # "Verify later" stands under the button: with it in view the whole button is in view.
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "join-quiet-later"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "join-quiet-go"
+      - takeScreenshot: rel-r1134-00-before-tap
+      # in-view: the button was brought into view by the looks above, and the picture moves nothing
+      - tapOn:
+          id: "join-quiet-go"
+          retryTapIfNoChange: false
+          waitToSettleTimeoutMs: 0
+      - evalScript: "${output.t0 = Date.now()}"
+      - takeScreenshot: rel-r1134-01-at-once
+      - runFlow:
+          when:
+            true: ${JUDGE == '1'}
+          file: sub-verify-tap-judged.yaml
+      - evalScript: "${(function () { while (Date.now() < output.t0 + 500) {} return 1; })()}"
+      - takeScreenshot: rel-r1134-02-half-second
+      - evalScript: "${(function () { while (Date.now() < output.t0 + 1000) {} return 1; })()}"
+      - takeScreenshot: rel-r1134-03-1-second
+      - evalScript: "${(function () { while (Date.now() < output.t0 + 2000) {} return 1; })()}"
+      - takeScreenshot: rel-r1134-04-2-seconds
+      - evalScript: "${(function () { while (Date.now() < output.t0 + 4000) {} return 1; })()}"
+      - takeScreenshot: rel-r1134-05-4-seconds
+      # The answer came: today a card takes the page's place, then the browser opens; the join screen is gone in both.
+      # Strict: when the server gave no code, nothing after this line would show what a member sees.
+      - extendedWaitUntil:
+          notVisible:
+            id: "join-quiet"
+          timeout: 30000
+      - evalScript: "${output.t0 = Date.now()}"
+      - takeScreenshot: rel-r1134-06-answer
+      - evalScript: "${(function () { while (Date.now() < output.t0 + 3000) {} return 1; })()}"
+      - takeScreenshot: rel-r1134-07-browser
+      # The browser stands in for WhatsApp. Leave it and come back, as uat-r658-wa-check.yaml does.
+      - pressKey: Home
+      - launchApp:
+          stopApp: false
+      - evalScript: "${output.t0 = Date.now()}"
+      - takeScreenshot: rel-r1134-08-return-at-once
+      - evalScript: "${(function () { while (Date.now() < output.t0 + 300) {} return 1; })()}"
+      - takeScreenshot: rel-r1134-09-return-0-3-second
+      - evalScript: "${(function () { while (Date.now() < output.t0 + 1000) {} return 1; })()}"
+      - takeScreenshot: rel-r1134-10-return-1-second
+- runFlow:
+    when:
+      true: ${STEP == 'tap'}
+    commands:
+      # Back on the waiting card = "Start again": the join screen again (uat-1a-signup.yaml, step 5).
+      - pressKey: Back
+      # in-view: the join screen opens again at its top
+      - extendedWaitUntil:
+          visible:
+            id: "join-quiet"
+          timeout: 15000
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "join-quiet-phone"
+      - runFlow:
+          when:
+            notVisible: "^${P1A}$"
+          commands:
+            # in-view: the number box was brought into view by the look above
+            - tapOn:
+                id: "join-quiet-phone"
+            - eraseText: 15
+            - inputText: "${P1A}"
+            - hideKeyboard
+      # The longest wait: the runner needs these seconds to switch the internet off.
+      - openLink: "mettleup://qa-plan?slow=15000"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "join-quiet-later"
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "join-quiet-go"
+      # in-view: the button was brought into view by the looks above, and the picture moves nothing
+      - tapOn:
+          id: "join-quiet-go"
+          retryTapIfNoChange: false
+          waitToSettleTimeoutMs: 0
+      - takeScreenshot: rel-r1134-20-tap-before-offline
+- runFlow:
+    when:
+      true: ${STEP == 'offline'}
+    commands:
+      - takeScreenshot: rel-r1134-21-offline-at-once
+      # in-view: the offline card takes the join screen's place at its top
+      - extendedWaitUntil:
+          visible:
+            id: "join-quiet-offline"
+          timeout: 15000
+          optional: true
+      - takeScreenshot: rel-r1134-22-offline
+      # A pause, until the 15 seconds are over and the app asked with no internet.
+      - extendedWaitUntil:
+          visible: "^__never__$"
+          timeout: 12000
+          optional: true
+      - takeScreenshot: rel-r1134-23-offline-no-answer
+- runFlow:
+    when:
+      true: ${STEP == 'online'}
+    commands:
+      # in-view: the join screen takes the offline card's place at its top
+      - extendedWaitUntil:
+          visible:
+            id: "join-quiet"
+          timeout: 60000
+          optional: true
+      - takeScreenshot: rel-r1134-24-online-top
+      - scrollUntilVisible:
+          element:
+            id: "join-quiet-go"
+          direction: DOWN
+          timeout: 15000
+          visibilityPercentage: 100
+          optional: true
+      - takeScreenshot: rel-r1134-25-online-button
