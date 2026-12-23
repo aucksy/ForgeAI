@@ -1,0 +1,96 @@
+{
+ "id": "R-1170",
+ "framework": 3,
+ "title": "Small faults of the Android watch app: effort 9.5, one buzz after -15s, a set that outlives the app, no old note over a new workout's card",
+ "lane": "full",
+ "family": "The watch and the phone each keep a copy of the same thing (the effort list, the end of a rest, a set that waits) and nothing compares them",
+ "findings": [
+  "openspec/changes/watch-small-faults",
+  "FN-B-truth-watch-app-a-04",
+  "FIX-QUEUE item 56 (C-73, what is left of R-822)"
+ ],
+ "touches": [
+  "screen",
+  "watch",
+  "workout_flow",
+  "notifications"
+ ],
+ "iphone": {
+  "machine_tag": "none",
+  "tag": "none",
+  "why": "The Wear OS app and the Android phone's note only; there is no Apple Watch app yet. The one shared TypeScript change does nothing on iPhone: no watch set can wait there.",
+  "parity": "docs/ios/PARITY.yaml watch-app",
+  "real_iphone": []
+ },
+ "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+ "status": "active",
+ "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+ "also_sessions": [],
+ "dark": false,
+ "case": "A member does a heavy set, taps Done on the watch and wants 9.5 for how hard it was. The watch offers 9 and 10 only. With 10 seconds of rest left he taps -15s, and the watch buzzes two times. With the change he picks 9.5 and gets one buzz.",
+ "screens": [
+  "Watch: How hard was it?"
+ ],
+ "neighbour_screens": [
+  "Watch: rest timer",
+  "Watch: Rest is over",
+  "Watch: next set",
+  "Watch: Not saved"
+ ],
+ "file_boundary": [
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchLog.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/LogScreens.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchState.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/RestText.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/SetSender.kt",
+  "apps/mobile/android/wear/src/main/java/com/forgeai/wear/MainActivity.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLogTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/WatchLinkTest.kt",
+  "apps/mobile/android/wear/src/test/java/com/forgeai/wear/SetSenderTest.kt",
+  "apps/mobile/src/tracker/services/restDoneRun.ts",
+  "apps/mobile/test/tracker/watchContract.test.ts",
+  "apps/mobile/test/tracker/restDone.test.ts",
+  "scripts/ci/watch_keep_screen_uat.sh",
+  "openspec/changes/watch-small-faults/",
+  "docs/system-map/features.json",
+  "docs/system-map/FIX-QUEUE.md",
+  "PROGRESS.md",
+  "docs/changes/R-1170.json",
+  "docs/changes/R-822.json"
+ ],
+ "gates": {
+  "G0_family": {
+   "done": true,
+   "evidence": "openspec/changes/watch-small-faults/proposal.md (root cause and what is left out, each with its reason)"
+  },
+  "G1_design": {
+   "done": true,
+   "evidence": "openspec/changes/watch-small-faults/design.md; no new design: one more button in the grid of eight"
+  },
+  "G2_goldfish": {
+   "done": false,
+   "evidence": ""
+  },
+  "G3_tests_first": {
+   "done": false,
+   "evidence": ""
+  },
+  "G4_build": {
+   "done": false,
+   "evidence": ""
+  },
+  "G5_review": {
+   "done": false,
+   "evidence": ""
+  },
+  "G6_proven": {
+   "done": false,
+   "evidence": ""
+  },
+  "G7_delivered": {
+   "done": false,
+   "evidence": ""
+  }
+ },
+ "escapes": []
+}
