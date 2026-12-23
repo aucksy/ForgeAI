@@ -567,6 +567,8 @@ export async function startJoinVerify(
   try {
     useGymFirst.setState({ held, joined: { code: j.code, gymName: j.gymName, firstName: j.first.trim() }, host, error: null });
     await saveHeld(held);
+    // She went Back meanwhile (dropHeldJoin, clearJoined): nothing goes on, and the kept proof waits for the next join.
+    if (mine !== verifyRun) return;
     const kept = proofForJoin(j.code, n.mobile);
     const next = heldNextStep({ joined: held.joined, proofLive: kept != null });
     if (kept != null) {
@@ -577,6 +579,7 @@ export async function startJoinVerify(
     if (next === 'membership') {
       const link = useGymShop.getState().link;
       const m = link ? await apiMembership(link.memberKey) : null;
+      if (mine !== verifyRun) return;
       if (m && afterMembershipRead(m.ok ? m.data : null) === 'found') return onFound();
     }
     await startChecked(n.mobile, mine);

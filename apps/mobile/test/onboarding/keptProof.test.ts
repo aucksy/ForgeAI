@@ -19,6 +19,9 @@ const srv = vi.hoisted(() => ({
   under18: false,
   found: [] as { memberId: string; gymName: string; endsOn: string | null }[],
   search: [] as unknown[],
+  /** What "My membership" answers, and what happens on the phone while it is asked. */
+  membership: { ok: false, error: { kind: 'offline' } } as unknown,
+  duringMembership: (): void => undefined,
 }));
 
 vi.mock('@/shop/gymApi', () => ({
@@ -27,7 +30,10 @@ vi.mock('@/shop/gymApi', () => ({
     return srv.claim;
   },
   apiFindGyms: async () => ({ ok: true, gyms: srv.search, nameCheck: false }),
-  apiMembership: async () => ({ ok: false, error: { kind: 'offline' } }),
+  apiMembership: async () => {
+    srv.duringMembership();
+    return srv.membership;
+  },
   apiNotOnList: async () => ({ ok: true, gymName: 'Iron Paradise', onList: false, joinOpen: true, desk: null }),
   apiPreview: async () => ({ ok: true, data: { gymName: 'Iron Paradise', joinCode: 'IRONPA', brand: null } }),
 }));
@@ -98,6 +104,7 @@ import { mem, resetFakes } from './eraseFakes';
 import {
   clearJoined,
   dropBackFind,
+  dropHeldJoin,
   forgetGymFirst,
   holdSwitch,
   joinFormClosed,
@@ -136,7 +143,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-12-23T10:00:00Z'));
   resetFakes();
   forgetGymFirst();
-  Object.assign(srv, { checks: [], joins: [], joinWords: null, claims: [], claim: { ok: true }, taken: 'free', under18: false, found: [], search: [] });
+  Object.assign(srv, { checks: [], joins: [], joinWords: null, claims: [], claim: { ok: true }, taken: 'free', under18: false, found: [], search: [], membership: { ok: false, error: { kind: 'offline' } }, duringMembership: () => undefined });
   useGymShop.setState({ link: null });
   signedInAs('u1');
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -387,6 +394,68 @@ describe('B2: the number in the box never goes to the next person, and an older 
   it('the join form calls it when it closes (source check: it draws with React Native)', () => {
     const quiet = readFileSync(resolve(__dirname, '../../src/onboarding/components/JoinQuiet.tsx'), 'utf8');
     expect(quiet).toContain('useLayoutEffect(() => joinFormClosed, []);');
+  });
+});
+
+describe('Back just after "Join": nothing goes on with the page closed', () => {
+  const NOTHING = { held: null, joined: null, step: 'form', start: null, error: null };
+  it('Back while the join is being kept on the phone: no join, no claim, and the proof waits for the next join', async () => {
+    keepLooseProof('p1', ME);
+    const going = join(ME);
+    dropHeldJoin();
+    await going;
+    expect(useGymFirst.getState()).toMatchObject(NOTHING);
+    expect(srv.joins).toEqual([]);
+    expect(srv.claims).toEqual([]);
+    expect(looseProof()).toMatchObject({ proof: 'p1', mobile: ME });
+    await join(ME);
+    expect(srv.checks).toEqual([]);
+    expect(srv.claims).toEqual(['p1']);
+  });
+  it('the same with a number that is not verified: no WhatsApp message is asked for', async () => {
+    const going = join(ME);
+    dropHeldJoin();
+    await going;
+    expect(srv.checks).toEqual([]);
+    expect(useGymFirst.getState()).toMatchObject(NOTHING);
+  });
+  it('she is in the gym, and leaves while her membership is read: no WhatsApp, and the closed page is not "found"', async () => {
+    for (const answer of [{ ok: false, error: { kind: 'offline' } }, { ok: true, data: { ok: true } }]) {
+      forgetGymFirst();
+      useGymShop.setState({ link: null });
+      Object.assign(srv, { membership: { ok: false, error: { kind: 'offline' } }, duringMembership: () => undefined, claim: { ok: false, problem: 'OFFLINE' }, checks: [] });
+      keepLooseProof(`p-${answer.ok}`, ME);
+      await join(ME);
+      expect(useGymFirst.getState().held?.joined).toBe(true);
+      Object.assign(srv, { membership: answer, duringMembership: clearJoined });
+      await join(ME);
+      expect(srv.checks).toEqual([]);
+      expect(useGymFirst.getState()).toMatchObject(NOTHING);
+    }
+  });
+  it('negative: she stays: the membership that is found opens the gym', async () => {
+    srv.claim = { ok: false, problem: 'OFFLINE' };
+    keepLooseProof('p1', ME);
+    await join(ME);
+    srv.membership = { ok: true, data: { ok: true } };
+    await join(ME);
+    expect(srv.checks).toEqual([]);
+    expect(srv.joins).toHaveLength(1);
+    expect(useGymFirst.getState().step).toBe('found');
+  });
+  it('the pages stop after each wait when they have closed (source check: they draw with React Native)', () => {
+    const src = (p: string): string => readFileSync(resolve(__dirname, '../../src', p), 'utf8').replace(/\r\n/g, '\n');
+    const quiet = src('onboarding/components/JoinQuiet.tsx');
+    const page = src('shop/InviteScreen.tsx');
+    for (const s of [quiet, page]) expect(s).toMatch(/closed\.current = false;\s*return \(\) => \{\s*closed\.current = true;\s*\};\s*\}, \[\]\);/);
+    const tap = quiet.slice(quiet.indexOf('const join = async'), quiet.indexOf("if (face === 'loading')"));
+    expect(tap).toMatch(/const tickWords = await terms\.check\(\);\s*if \(closed\.current\) return;/);
+    expect(tap).toMatch(/await beforeJoin\(\) : null;\s*if \(closed\.current\) return;/);
+    const found = page.slice(page.indexOf('const joinVerified = async'), page.indexOf('// R-721 item 19'));
+    expect(found).toMatch(/if \(stop\) return stop;\s*if \(closed\.current\) return null;\s*setVerifyNumber/);
+    const change = page.slice(page.indexOf('const onJoin = async'), page.indexOf('const standing ='));
+    expect(change).toMatch(/const stop = await under18Stop\(\);\s*if \(closed\.current\) return;/);
+    expect(change).toMatch(/await askSwitchFirst\(code, newGym\);\s*if \(closed\.current\) return;/);
   });
 });
 

@@ -154,6 +154,14 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
   }, []);
   // The next join page, and the next person on this phone, never find this number in the box.
   useLayoutEffect(() => joinFormClosed, []);
+  // Back just after the button: a tap that still waits (the 18+ tick, the age) stops, so no join starts with its page closed.
+  const closed = useRef(false);
+  useLayoutEffect(() => {
+    closed.current = false;
+    return () => {
+      closed.current = true;
+    };
+  }, []);
   const win = useWindowDimensions();
   const stack = joinQuietStack(win.width, win.fontScale);
 
@@ -281,11 +289,13 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, verified = nul
     // D10: the number first, with the way on ("or tap Verify later") where that link shows.
     if (!verified && onLater && !verifyNumber(number).ok) return setError(JOIN_VERIFIED_WORDS.phoneError);
     const tickWords = await terms.check();
+    if (closed.current) return;
     if (tickWords) return setError(tickWords);
     setError(null);
     setBusy(true);
     try {
       const stop = beforeJoin ? await beforeJoin() : null;
+      if (closed.current) return;
       if (stop) return setError(stop);
       if (verified) {
         const words = await verified.onJoin({ first: first.trim(), last: last.trim() }, choice);

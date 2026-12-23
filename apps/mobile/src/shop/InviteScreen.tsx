@@ -21,7 +21,7 @@
  * through onboarding/gymFirstApi.ts: the number is verified first, then the join, then the link to the gym's list.
  */
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Platform, Pressable, Text, TextInput, View } from 'react-native';
 
 import { Card, GhostButton, PrimaryButton, Screen } from '@/components/ui';
@@ -100,6 +100,14 @@ export function InviteScreen() {
   const nameTouched = useRef(false);
   // R-782 item 4: the name box shows only after "Change" (or when the app does not know the name).
   const [editingName, setEditingName] = useState(false);
+  // Back just after "Join" or "Switch": a tap that still waits stops, so nothing is joined or held with this page closed.
+  const closed = useRef(false);
+  useLayoutEffect(() => {
+    closed.current = false;
+    return () => {
+      closed.current = true;
+    };
+  }, []);
 
   // This screen is open: a code kept from the welcome flow (app/_layout.tsx) has done its job.
   useEffect(() => {
@@ -170,6 +178,7 @@ export function InviteScreen() {
     setError(null);
     // G5 code review (29 Nov 2026): a member whose saved age is under 18 does not join (nothing is sent).
     const stop = await under18Stop();
+    if (closed.current) return;
     if (stop) {
       setBusy(false);
       return setError(stop);
@@ -185,6 +194,7 @@ export function InviteScreen() {
       }
       const newGym = look.state === 'found' ? look.gym.gymName : code;
       const a = await askSwitchFirst(code, newGym);
+      if (closed.current) return;
       setBusy(false);
       if (a === 'stayed') return;
       if (a !== 'go') return setError(a);
@@ -344,6 +354,7 @@ export function InviteScreen() {
     if (!code || look.state !== 'found') return null;
     const stop = await under18Stop();
     if (stop) return stop;
+    if (closed.current) return null;
     setVerifyNumber(provenMobile);
     await startJoinVerify({ code, gymName: look.gym.gymName, first: n.first, last: n.last, choice, ...heldRoute(routeWord(params.then), routeWord(params.from)) }, 'app');
     return null;
