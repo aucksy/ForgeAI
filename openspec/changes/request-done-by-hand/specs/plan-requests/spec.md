@@ -108,9 +108,9 @@ The panel SHALL ask before it sells when the member has a newer gym plan than th
 - **WHEN** one desk sells on the member's page while another taps Approve
 - **THEN** one plan is sold and the second desk sees the question
 
-#### Scenario: the database change is not live
-- **WHEN** the server answers NOT_DONE to "Yes, close the request"
-- **THEN** the row says "<name> already has a newer plan, so do not approve this request. You can leave it open."
+#### Scenario: the server does not take the plan as the answer
+- **WHEN** the server answers NOT_DONE to "Yes, close the request", because the database change is not live or because it saved the plan before the request
+- **THEN** the row says "This plan did not close the request. "Approve" sells one more plan. Or leave the request open.", the request stays open, and the row shows Approve and Decline again
 
 #### Scenario: still works: the sell sheet, the member form and the assistant sell as today
 - **WHEN** the desk sells on the member's page, in the member form, through the assistant, or a second plan on purpose

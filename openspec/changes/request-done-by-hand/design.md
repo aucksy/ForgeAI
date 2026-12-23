@@ -59,7 +59,7 @@ Pure `newerPlanFor(r, memberships, today)` in planRequests.ts: the plan that ans
 
 `data/local.ts` `sellMembership`, INSIDE `this.update` and after the once-only check: when `forRequest` is given and `sellAnyway` is not, and `newerPlanFor` finds a plan, throw `AlreadyRenewedError(membership)` (exported from data/adapter.ts). `cloud.ts` runs the action again after it pulled another desk's save, so two desks at the same second cannot sell twice. The card catches that error and shows the same question. `forRequest` and `sellAnyway` are never written into the saved plan.
 
-Server without 0182: "Yes, close the request" gets `NOT_DONE`. For this button only, the row then says the words of the table and keeps the request open.
+The server may refuse "Yes, close the request" with `NOT_DONE`: it has no 0182 yet, or, with 0182 live, it saved the plan before the request (this panel allows a slow clock of 1 hour, the server does not). For this button only (`closeErrorWords`), the row then says the words of the table "Words", the request stays open, and the row has its Approve and Decline again (code review, 23 Dec 2026: the old words said that the request must not be approved, as if it was not real). Approve then asks the same question first, and "No, sell one more plan" sells: a sale with no question stays impossible. A pause keeps the words of a failed Approve: its mark is saved, so a second tap closes it.
 
 ### D5 The question before a second pause (panel, no database part)
 
@@ -120,7 +120,7 @@ Pure `soldSinceJoin(memberId, since, memberships, today)` in joinPay.ts: a plan 
 | its buttons | Approve: Yes, close the request / No, sell one more plan. Decline: Yes, close the request / No, decline it |
 | Pause question | {name}'s plan already got {n} extra days after this request. Was that this pause? (1 day: "1 extra day") |
 | its buttons | Approve: Yes, close the request / No, add {n} more days (1 day: "No, add 1 more day"). Decline: Yes, close the request / No, decline it |
-| Server without 0182 | {name} already has a newer plan, so do not approve this request. You can leave it open. |
+| "Yes, close the request" was refused (NOT_DONE, a renewal) | This plan did not close the request. "Approve" sells one more plan. Or leave the request open. |
 | Pause, staff | Only the owner can approve a pause. |
 | Pause, staff, days were given by hand | The owner gave extra days for this. Only the owner can close it. |
 | Offline sale that meets another plan (D10) | {name} got two plans for the same days: one from this device without internet, and {plan}, until {day}. Open their page and cancel one if it is a mistake. |

@@ -50,6 +50,7 @@ const REQ = '1a2b3c4d-0000-4000-8000-000000000001';
 const REQ2 = '2b3c4d5e-0000-4000-8000-000000000002';
 const REQ3 = '3c4d5e6f-0000-4000-8000-000000000003';
 const RENEW_ASK = 'Asha Verma already has a newer plan: Monthly, until 16 Nov 2026. Did this answer the request?';
+const NOT_CLOSED = 'This plan did not close the request. "Approve" sells one more plan. Or leave the request open.';
 
 async function shot(page, name) {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
@@ -178,8 +179,10 @@ for (const size of [{ name: 'phone', box: PHONE }, { name: 'computer', box: COMP
 
       // The server has no 0182 yet: it does not know this plan. The request stays open, and the words say what to do.
       await ask(page, REQ).getByTestId('plan-request-close').click();
-      await expect(r).toContainText('Asha Verma already has a newer plan, so do not approve this request. You can leave it open.', { timeout: 15_000 });
-      await expect(r.getByTestId('plan-request-approve')).toHaveCount(1);
+      await expect(r).toContainText(NOT_CLOSED, { timeout: 15_000 });
+      await expect(ask(page, REQ)).toHaveCount(0);
+      await expect(r.getByTestId('plan-request-approve')).toBeEnabled();
+      await expect(r.getByTestId('plan-request-decline')).toBeEnabled();
       await shot(page, `${size.name}-${theme}-2-server-without-0182`);
 
       // 0182 is live: the same answer closes it with the plan that was sold by hand.

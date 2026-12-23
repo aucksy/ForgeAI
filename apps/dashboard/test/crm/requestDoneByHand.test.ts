@@ -17,7 +17,7 @@ import {
   addDaysAgainButton,
   answersRequest,
   approveErrorWords,
-  closeNotDoneWords,
+  closeErrorWords,
   doneByHand,
   freezeReason,
   handPauseFor,
@@ -429,6 +429,20 @@ describe('what the card asks about (D4, D5)', () => {
     expect(doneByHand(pauseRow(), [plan(own)], TODAY)).toBeNull();
   });
 
+  it('"Yes, close the request" is refused (NOT_DONE), also with 0182 live: true words, and the request can still be answered', () => {
+    // A plan the server saved 10 minutes before the request: this panel allows a slow clock of 1 hour, the server does not.
+    const early = plan({ id: 'early', createdAt: ASKED - 10 * MIN, updatedAt: ASKED - 10 * MIN });
+    expect(doneByHand(renewRow(), [early], TODAY)?.plan.id).toBe('early');
+    // The gym server's refusal is an object with a message, or an Error.
+    for (const e of [new Error('NOT_DONE'), { message: 'NOT_DONE', code: 'P0001' }]) {
+      expect(closeErrorWords('renew', e)).toBe(PLAN_REQUEST_ASK_WORDS.notClosed);
+      expect(closeErrorWords('freeze', e), 'a pause: its mark was saved, so a second tap closes it').toBe(approveErrorWords(e));
+    }
+    for (const e of [new Error('GONE'), new Error('ALREADY_DECIDED'), new TypeError('Failed to fetch')]) {
+      expect(closeErrorWords('renew', e)).toBe(approveErrorWords(e));
+    }
+  });
+
   it('front desk staff: 3 states of a pause', () => {
     expect(staffPause(pauseRow(), [plan()])).toBe('owner');
     expect(staffPause(pauseRow(), [plan(given)])).toBe('given');
@@ -564,7 +578,6 @@ describe('the words (design, table "Words")', () => {
     expect(pauseAskWords('Asha', 1)).toBe("Asha's plan already got 1 extra day after this request. Was that this pause?");
     expect(addDaysAgainButton(7)).toBe('No, add 7 more days');
     expect(addDaysAgainButton(1)).toBe('No, add 1 more day');
-    expect(closeNotDoneWords('Asha')).toBe('Asha already has a newer plan, so do not approve this request. You can leave it open.');
     expect(twoPlansNote('Asha', plan)).toBe(
       'Asha got two plans for the same days: one from this device without internet, and Gold 3 months, until 22 Mar 2027. Open their page and cancel one if it is a mistake.',
     );
@@ -575,6 +588,7 @@ describe('the words (design, table "Words")', () => {
       pauseStaff: 'Only the owner can approve a pause.',
       pauseStaffGiven: 'The owner gave extra days for this. Only the owner can close it.',
       answered: 'Someone already answered this request. The list is up to date now.',
+      notClosed: 'This plan did not close the request. "Approve" sells one more plan. Or leave the request open.',
     });
   });
 });
