@@ -1,0 +1,28 @@
+[
+ {
+  "test": "apps/mobile",
+  "kind": "typecheck",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "579fe78e5ae7e7f6602bdea7a1b024cd62961f73"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/watch-and-phone-agree",
+  "sha": "032995a6e23e16db06ad487df35493ff0ba18367",
+  "run_id": 51345848511,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.1,
+   "tests": 2.4,
+   "wait": 4.5
+  },
+  "date": "2026-12-23"
+ }
+]
