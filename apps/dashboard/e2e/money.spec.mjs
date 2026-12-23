@@ -20,7 +20,7 @@ import {
   threeSales,
   tile,
 } from './support.mjs';
-import { sellSave, sellTo } from './support.mjs';
+import { see, sellSave, sellTo } from './support.mjs';
 
 /** One person's row in Money -> Dues (phone layout): name, amount, Collect. */
 function duesRow(page, name) {

@@ -7,7 +7,7 @@
  *    deploy/panel/appLink.js, once the Worker var JOIN_LINK_PLAY is on); the app opens the gym after install.
  *  - An iPhone without the app: TestFlight (F480; the App Store once it is set). The gym does not open by itself after
  *    that install: the member taps the link again.
- *  - A computer or an in-app browser (Instagram...): the link's web page (deploy/panel/join.html) shows the gym, how to
+ *  - A computer or an in-app browser (Instagram...): the web page of the link (deploy/panel/join.html) has the gym's name, how to
  *    get the app, and the code to type as the fallback.
  * No name or number rides in the link: it is forwarded, printed and photographed. The app fills
  * in the member's name from their own profile.

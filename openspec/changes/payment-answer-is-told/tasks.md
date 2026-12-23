@@ -11,6 +11,7 @@
 - [x] 1.9 `apps/dashboard/src/crm/assistant/execute.ts`, `apps/dashboard/src/crm/lang/hinglish.ts`, `apps/dashboard/test/crm/assistant/planExecute.test.ts`, `apps/dashboard/e2e/assistant-uat.spec.mjs`: design D. The proof runs in the cloud.
 - [x] 1.8 A fresh review of the plan and the code; its finds answered in `review.md`.
 - [x] 1.10 Repairs of the first landing run (51438653287, job "panel", 7 reds, all of them in the tests and the words of the batch): `deploy/hq/outageAlarm.test.mjs`, `deploy/hq/pushWait.test.mjs`, `deploy/hq/readLogAlert.test.mjs`, `deploy/hq/whatsappAlarm.test.mjs`, `docs/legal/data-flows.json`, `deploy/panel/helpArticles.js`, `apps/dashboard/src/crm/logic/whatsNew.ts`. Proof: `node --test` of each file.
+- [x] 1.11 Repairs of the third landing run (51452773880): `apps/dashboard/e2e/pay-mettleup-uat.spec.mjs` (the desk's line stands in the list before the desk signs in), and an app fault that the test J70 found in the new floating "Invite poster" button: `apps/dashboard/src/crm/ui/cornerHooks.ts` waits 350 ms after a text box before the button comes back, so it no longer takes the tap. Proof: `apps/dashboard/e2e/timings.spec.mjs` (J70), red 2 of 2 before.
 
 ## Live (after his yes, one step in each call)
 

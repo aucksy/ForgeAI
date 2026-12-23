@@ -4,6 +4,16 @@ Delays that were not a faulty test: cloud machines, release paperwork, process m
 
 
 
+## 24 Dec 2026 (night of 23-24 Dec, IST): gym panel, HQ and server landings, main manager chat
+- PROCESS, about 60 min of the panel line: land/night-all went red two times (51438653287, 7 reds; 51448660265, 3 reds). Causes: test rules only (a news line too long, a web address without a row in the data list, help texts over the word limit, a type in a new test). No app bug. The invite batch went first, so only this batch and the desk money batch behind it waited.
+- PROCESS, small: lab/desk-money-true red at the type check (51424964696). No landing waited.
+- REAL BUGS, caught before main: 51419730508 (gym panel, 3 app faults; 2 wrong tests came after them in 51427925281), 51415576417 and 51421512078 (two faults in the restore of the new night copy). All repaired.
+- PROCESS, Store screens on main, started by hand: 51448405677 red because the test app file was missing on the machine; 51450325085 red too, its cause is not read yet. No landing waited.
+- PROCESS, code commits stopped at 00:00 to 00:15: the plan check became stricter by a date in its own code, and no chat knew it.
+- Slow, not red: Android part 8 on both phones ran 4 h 15 min, and three test branches started phone rounds that nobody needed. All were stopped.
+- Phone app and watch: their own entries of this day come with the notes of those chats.
+- Stops next time: the text and list tests of the panel run alone on the laptop (one file each) before a panel landing; one order of landings is written at the start of the night; a run is written down only after it was looked up.
+
 ## 23 Dec 2026 (morning): the iPhone test cloud stopped two tests in the landing run, testing chat
 - Run 51226561325 (land/framework-final), TF-248: 122 machine minutes of two red groups; the landing waits about 90 min for a new run of only those two tests (51245768707). The other four groups were green and are not run again.
 - The new run 51245768707 went red too: a slow Mac met the 30 min limit in the last of 4 rest tests (31 machine minutes, about 40 min more wait).

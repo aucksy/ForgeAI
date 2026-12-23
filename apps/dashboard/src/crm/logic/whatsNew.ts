@@ -1013,6 +1013,8 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
       {
         text: 'Members with an iPhone can now join in the app too. Your gym’s link opens TestFlight, Apple’s free app. They install MettleUp there, then tap your link again.',
         go: { label: 'Open Invite members', path: '/settings/invite' },
+        // R-765 (A-62): it names the iPhone, so it waits for its proof on a real iPhone (device, date, what was seen).
+        deviceFix: { on: 'iPhone' },
       },
     ],
   },

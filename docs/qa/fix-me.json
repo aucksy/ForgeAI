@@ -33,15 +33,23 @@
     51353394987,
     51357760196,
     51360956171,
-    51370979821
+    51370979821,
+    51400577673,
+    51416041364,
+    51418493680,
+    51418618035,
+    51437680602,
+    51438653287,
+    51443093033,
+    51445788946,
+    51450433821,
+    51452773880
    ],
    "sha": "61a06e9e4114e6e8b927f42dd19f4d95f54ac9c3",
    "why": "FLAKY r861-uat.spec.mjs > R861-2 data agreement section 3, before",
    "group": null,
-   "green_dates": [
-    "2026-12-23"
-   ],
-   "last_flaky_at": "2026-12-23T15:37:28Z"
+   "green_dates": [],
+   "last_flaky_at": "2026-12-23T22:25:01Z"
   },
   {
    "kind": "panel",
@@ -148,6 +156,58 @@
     "2026-12-23"
    ],
    "last_flaky_at": "2026-12-22T06:39:05Z"
+  },
+  {
+   "kind": "panel",
+   "flow": "r526-uat.spec.mjs > R526-4 phone: the bottom bar stays, the ring on More, More in the same groups, the page fits 390 px",
+   "part": null,
+   "area": null,
+   "first_seen": "2026-12-23",
+   "last_seen": "2026-12-23",
+   "runs": [
+    51437680602
+   ],
+   "sha": "dd7d97b656f8d267c9e5feb5251697325f70d6af",
+   "why": "FLAKY r526-uat.spec.mjs > R526-4 phone: the bottom bar stays, the ring on More, More in the same groups, the page fits 390 px",
+   "group": null,
+   "green_dates": [
+    "2026-12-23"
+   ],
+   "last_flaky_at": "2026-12-23T21:04:09Z"
+  },
+  {
+   "kind": "panel",
+   "flow": "bell-inbox-uat.spec.mjs > F588: two lines removed one after the other stay away; without internet the line comes back and says so",
+   "part": null,
+   "area": null,
+   "first_seen": "2026-12-23",
+   "last_seen": "2026-12-23",
+   "runs": [
+    51445788946
+   ],
+   "sha": "3832e50e46bcb55a714b74508f36c20b9d31193e",
+   "why": "FLAKY bell-inbox-uat.spec.mjs > F588: two lines removed one after the other stay away; without internet the line comes back and says so",
+   "group": null,
+   "green_dates": [
+    "2026-12-23"
+   ],
+   "last_flaky_at": "2026-12-23T21:47:10Z"
+  },
+  {
+   "kind": "panel",
+   "flow": "bell-inbox-uat.spec.mjs > F588 phone: a news line on Today can be removed, with Undo; a request cannot",
+   "part": null,
+   "area": null,
+   "first_seen": "2026-12-23",
+   "last_seen": "2026-12-23",
+   "runs": [
+    51452773880
+   ],
+   "sha": "08ba210c9a7550e278b1ea33c57b761b13f2a086",
+   "why": "FLAKY bell-inbox-uat.spec.mjs > F588 phone: a news line on Today can be removed, with Undo; a request cannot",
+   "group": null,
+   "green_dates": [],
+   "last_flaky_at": "2026-12-23T22:25:01Z"
   }
  ],
  "protected_reds": [
@@ -1304,38 +1364,10 @@
    "51265567925.1",
    "51265564125.1",
    "51265564125.2",
-   "51303562844.1"
+   "51303562844.1",
+   "51437837853.1"
   ],
   "panel": [
-   "49976855775.1",
-   "49977558111.1",
-   "49977709724.1",
-   "49978842210.1",
-   "49978943543.1",
-   "49979071693.1",
-   "49982179663.1",
-   "49982901568.1",
-   "49985697774.1",
-   "49985733625.1",
-   "49988835634.1",
-   "49989100855.1",
-   "49989737381.1",
-   "49990408476.1",
-   "49990886671.1",
-   "49996402396.1",
-   "49996409293.1",
-   "49999817365.1",
-   "50004124971.1",
-   "50004467893.1",
-   "50006016156.1",
-   "50006183252.1",
-   "50012497317.1",
-   "50012497565.1",
-   "50012803753.1",
-   "50013122060.2",
-   "50014044831.1",
-   "50016065153.1",
-   "50016199843.1",
    "50021039595.1",
    "50021048369.1",
    "50023432690.1",
@@ -2306,7 +2338,36 @@
    "51371852537.1",
    "51372192882.1",
    "51372815644.1",
-   "51374373163.1"
+   "51374373163.1",
+   "51375762179.1",
+   "51379751471.1",
+   "51381337940.1",
+   "51382734846.1",
+   "51384242792.1",
+   "51384643683.1",
+   "51385582493.1",
+   "51388186285.1",
+   "51389324634.1",
+   "51391622917.1",
+   "51392933044.1",
+   "51393423602.1",
+   "51396114993.1",
+   "51397054603.1",
+   "51397404045.1",
+   "51398659419.1",
+   "51399901633.1",
+   "51400577673.1",
+   "51409433914.1",
+   "51416041364.1",
+   "51418493680.1",
+   "51418618035.1",
+   "51437680602.1",
+   "51438653287.1",
+   "51443093033.1",
+   "51445788946.1",
+   "51448660265.1",
+   "51450433821.1",
+   "51452773880.1"
   ]
  }
 }

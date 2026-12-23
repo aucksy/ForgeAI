@@ -256,12 +256,13 @@ test('R-1235 pictures: the answer to a payment is in the bell, and "See why" sho
   await expect(page.getByTestId('pay-status').first()).toContainText('Confirmed: paid until 24 Jan 2027');
 
   await addDeskPerson(page);
+  // The desk's own list holds a line for the desk, so an empty answer cannot pass as proof. It stands there before the desk signs in:
+  // the panel asks for the list at sign-in and then once a minute (NEEDS_POLL_MS), so a later line would race the wait (TF-258).
+  box.list.push({ id: 'pl9', kind: 'phone_link', line: 'Meena typed their number at the check-in poster. Confirm it on Today.', route: '/', at: t - 60_000, urgent: true });
   const desk = await secondPhone(browser, server);
   await signIn(desk, DESK.phone);
-  // The desk's own list is read and holds a line for the desk, so an empty answer cannot pass as proof.
-  box.list.push({ id: 'pl9', kind: 'phone_link', line: 'Meena typed their number at the check-in poster. Confirm it on Today.', route: '/', at: t - 60_000, urgent: true });
   const deskBell = desk.getByRole('button', { name: /^Notifications/ });
-  await expect(deskBell).toHaveAttribute('aria-label', 'Notifications, 1 waiting for you', { timeout: 60_000 });
+  await expect(deskBell).toHaveAttribute('aria-label', 'Notifications, 1 waiting for you', { timeout: 15_000 });
   await deskBell.tap();
   await expect(desk.locator('[data-alert-card="pl9"]')).toHaveCount(1);
   await expect(desk.locator('[data-alert-card="pp1"], [data-alert-card="pp2"]')).toHaveCount(0);
