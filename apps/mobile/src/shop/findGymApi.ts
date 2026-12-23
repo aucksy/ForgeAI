@@ -8,6 +8,10 @@
  * link appears) hands it in once and keeps the plan the search showed, so every paid feature opens at once.
  * Kept only in memory: a proof is a one-time pass, never written to the phone. If the app is closed in between,
  * the gym's desk confirms the number the usual way (0048). Shared code: Android and iPhone alike.
+ *
+ * join-one-journey B2, B3: one proof serves the join that follows it, so she verifies with WhatsApp one time. No gym
+ * found: `keepLooseProof` keeps it for the gym whose QR or code comes next. The join takes it with `takeProofFor`, also
+ * the proof of a found gym, so `claimIfJoined` is left with the joins that do not go through onboarding/gymFirstApi.ts.
  */
 import { noteFoundGym } from '@/plan/memberPlanStore';
 
@@ -60,7 +64,17 @@ export async function checkStatus(id: string): Promise<CheckStatus | null> {
     console.warn('[find-gym] status refused', r.status);
     return r.status === 400 || r.status === 404 ? { state: 'expired' } : null;
   }
-  return checkStatusFrom(r.body);
+  const s = checkStatusFrom(r.body);
+  if (s.state === 'verified' && s.proof) made = { proof: s.proof, at: Date.now() };
+  return s;
+}
+
+/** join-one-journey B2: the last proof that this phone got, and when. Its 15 minutes count from here. */
+let made: { proof: string; at: number } | null = null;
+
+/** When this phone got the proof; now, for a proof that did not come through checkStatus. */
+export function proofMadeAt(proof: string): number {
+  return made?.proof === proof ? made.at : Date.now();
 }
 
 // ------------------------------------------------------------------ the link after "Join <gym>"
@@ -68,16 +82,81 @@ export async function checkStatus(id: string): Promise<CheckStatus | null> {
 interface Pending {
   proof: string;
   gym: FoundGym;
-  until: number;
+  /** When the phone got the proof (proofMadeAt). */
+  at: number;
   /** R-1023 (G2 B14): the checked number, for the verified Quiet list's locked phone row. */
   mobile: string | null;
 }
 let pending: Pending | null = null;
 const PROOF_MS = 15 * 60 * 1000;
 
-/** The member tapped "Join <gym>" on a found gym: keep the proof (memory only) for the link after the join. */
+/** The member tapped "Join <gym>" on a found gym: keep the proof (memory only) for the join and its link. */
 export function rememberFound(proof: string, gym: FoundGym, mobile: string | null = null): void {
-  pending = { proof, gym, until: Date.now() + PROOF_MS, mobile };
+  pending = { proof, gym, at: proofMadeAt(proof), mobile };
+  loose = null;
+}
+
+/** join-one-journey B2: a proof that no gym had the number for, and the account that was signed in (null = none). */
+let loose: { proof: string; mobile: string; at: number; person: string | null } | null = null;
+
+/** Who is signed in on this phone. gymFirstApi.ts tells it: this file also loads without the account store. */
+let signedInAs: () => string | null = () => null;
+export function askWhoIsSignedIn(ask: () => string | null): void {
+  signedInAs = ask;
+}
+
+/** No gym has the number that she just verified: the proof waits, in memory only, for the gym that she joins next. */
+export function keepLooseProof(proof: string, mobile: string | null): void {
+  loose = mobile ? { proof, mobile, at: proofMadeAt(proof), person: signedInAs() } : null;
+}
+
+/** The waiting proof and its number. Null after 15 minutes, and when another account (or none) is signed in now. */
+export function looseProof(): { proof: string; mobile: string; at: number } | null {
+  if (loose && (Date.now() - loose.at >= PROOF_MS || loose.person !== signedInAs())) loose = null;
+  return loose ? { proof: loose.proof, mobile: loose.mobile, at: loose.at } : null;
+}
+
+/** The found gym whose proof a join took: its end date opens MettleUp Plus once the link went through (noteFoundFor). */
+let taken: { proof: string; gym: FoundGym } | null = null;
+
+const sameCode = (a: string, b: string): boolean => a.trim().toUpperCase() === b.trim().toUpperCase();
+
+/**
+ * join-one-journey B2, B3: the kept proof for a join of `code` with this number: the found gym's own, else the loose
+ * one. What it returns is gone from here, so nothing can hand it in a second time. `at` = when the phone got it.
+ */
+export function takeProofFor(code: string, mobile: string): { proof: string; mobile: string; at: number; found: FoundGym | null } | null {
+  const p = pending;
+  if (p && p.mobile === mobile && sameCode(p.gym.joinCode, code) && Date.now() - p.at < PROOF_MS) {
+    pending = null;
+    taken = { proof: p.proof, gym: p.gym };
+    return { proof: p.proof, mobile, at: p.at, found: p.gym };
+  }
+  const l = looseProof();
+  if (!l || l.mobile !== mobile) return null;
+  loose = null;
+  return { ...l, found: null };
+}
+
+/**
+ * This proof goes in for `code` now. What an older search kept for the same gym is over: its number is not claimed
+ * after the join, and its end date is not noted.
+ */
+export function dropOlderFound(code: string, proof: string): void {
+  if (pending && pending.proof !== proof && sameCode(pending.gym.joinCode, code)) pending = null;
+  if (taken && taken.proof !== proof) taken = null;
+}
+
+/** The link went through for a gym that the search found: the plan it showed opens MettleUp Plus now, as claimIfJoined. */
+export function noteFoundFor(link: GymLink | null): void {
+  const t = taken;
+  if (!t || !link || link.gymId !== t.gym.gymId) return;
+  taken = null;
+  try {
+    noteFoundGym(link.memberId, link.gymName || t.gym.gymName, t.gym.pass ? null : t.gym.endsOn);
+  } catch (e) {
+    console.warn('[find-gym] the found plan could not be noted', e);
+  }
 }
 
 /** R-1023: the gym the waiting proof is for and its number (joinQuiet.verifiedFace decides; proofWaiting says fresh). */
@@ -85,14 +164,17 @@ export function foundForJoin(): { joinCode: string; mobile: string | null } | nu
   return pending ? { joinCode: pending.gym.joinCode, mobile: pending.mobile } : null;
 }
 
-/** For the tests and Erase all data. */
 /** R-782: a fresh Find my gym proof waits for the Join (that join links itself, so no verify pop-up). */
 export function proofWaiting(): boolean {
-  return pending !== null && Date.now() <= pending.until;
+  return pending !== null && Date.now() - pending.at <= PROOF_MS;
 }
 
+/** Every kept proof goes: an erase, Leave gym, a sign-out, another account. The next person never gets this number. */
 export function forgetFound(): void {
   pending = null;
+  loose = null;
+  taken = null;
+  made = null;
 }
 
 /**
@@ -104,7 +186,7 @@ export async function claimIfJoined(link: GymLink | null): Promise<void> {
   const p = pending;
   if (!p || !link || link.gymId !== p.gym.gymId) return;
   pending = null;
-  if (Date.now() > p.until) {
+  if (Date.now() - p.at > PROOF_MS) {
     console.warn('[find-gym] the check ran out before the join; the desk confirms the number instead');
     return;
   }

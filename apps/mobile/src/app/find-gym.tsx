@@ -40,7 +40,7 @@ import {
   type CheckStart,
   type FoundGym,
 } from '@/shop/findGym';
-import { checkStatus, findGyms, qaFindAnswer, rememberFound, startCheck } from '@/shop/findGymApi';
+import { checkStatus, findGyms, keepLooseProof, qaFindAnswer, rememberFound, startCheck } from '@/shop/findGymApi';
 import { RECOMMEND_BUTTON, recommendMessage } from '@/shop/recommendGym';
 import { color, radius, space, type } from '@/theme/tokens';
 import { BubbleRoom } from '@/components/BubbleRoom';
@@ -150,7 +150,7 @@ export default function FindGymScreen() {
     };
   }, []);
 
-  const search = useCallback(async (proof: string, first: string): Promise<void> => {
+  const search = useCallback(async (proof: string, first: string, mobile: string | null): Promise<void> => {
     setStep({ kind: 'checking' });
     // Final-merge item 7 (D18, G6): the proven number signs in ANOTHER MettleUp account: nothing is searched or
     // joined; "This number is on another account" (J's screen) offers another number or Verify later.
@@ -174,6 +174,8 @@ export default function FindGymScreen() {
       return;
     }
     setError(null);
+    // join-one-journey B2: no gym found: the proof waits 15 minutes for the gym whose QR or code she uses next.
+    if (a.gyms.length === 0) keepLooseProof(proof, mobile);
     // R-1060 (G3): on a list under another first name: ask for it once, then she verifies again.
     if (a.gyms.length === 0 && a.nameCheck) {
       setNameCheck(true);
@@ -247,7 +249,7 @@ export default function FindGymScreen() {
         if (!s) return;
         if (s.state === 'verified' && s.proof) {
           live = false;
-          await search(s.proof, firstNameOf(name));
+          await search(s.proof, firstNameOf(name), mobile10(phone));
           return;
         }
         if (s.state === 'verified') {
@@ -271,7 +273,7 @@ export default function FindGymScreen() {
       clearInterval(timer);
       sub.remove();
     };
-    // `name` is read when the proof arrives; a change while waiting is fine.
+    // `name` is read when the proof arrives; a change while waiting is fine. The number box is not shown while waiting.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waiting, search]);
 

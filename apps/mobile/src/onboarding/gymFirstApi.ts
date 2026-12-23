@@ -19,7 +19,22 @@ import { PHONE_ACCOUNT_WORDS } from '@/cloud/phoneAccount';
 import { useRestoreAsk } from '@/cloud/restoreAsk';
 import { applyQaPlan, isQaJoinProofBuild } from '@/plan/memberPlanStore';
 import { checkProblemWords, findProblemWords, firstNameOf, stateWords, whatsAppLink, type CheckStart, type FoundGym } from '@/shop/findGym';
-import { checkStatus, findGyms, noteQaFound, qaFindAnswer, setQaFind, startCheck } from '@/shop/findGymApi';
+import {
+  askWhoIsSignedIn,
+  checkStatus,
+  dropOlderFound,
+  findGyms,
+  forgetFound,
+  keepLooseProof,
+  looseProof,
+  noteFoundFor,
+  noteQaFound,
+  proofMadeAt,
+  qaFindAnswer,
+  setQaFind,
+  startCheck,
+  takeProofFor,
+} from '@/shop/findGymApi';
 import { setQaDesk } from '@/shop/membershipQa';
 import { deskLink, deskMessage, FRONT_DESK_WORDS, joinPageUrl, splitName, ticketErrorWords, type NotOnListAnswer } from '@/shop/frontDesk';
 import { apiAskDesk, apiClaimPhone, apiDeskRead, apiJoinTicket, apiMembership, apiNotOnList, apiPreview, apiRelink } from '@/shop/gymApi';
@@ -247,13 +262,63 @@ function checkOnScreen(): string | null {
 }
 let verifyRun = 0;
 
-/** R-1023: the proof of the last check, memory only (never saved), for a join or claim retry while it lives (B9). */
-let heldProof: { proof: string; at: number } | null = null;
+/**
+ * R-1023: the proof of the last check, memory only (never saved), for a join or claim retry while it lives (B9).
+ * join-one-journey B2: with its gym code, its number, and when the phone got it (never a new time for an old proof).
+ * `found` = the gym that "Find my gym" showed for it.
+ */
+interface HeldProof {
+  proof: string;
+  at: number;
+  mobile: string;
+  code: string;
+  found: FoundGym | null;
+  /** The account that was signed in (null = none): the next person on this phone never gets it. */
+  person: string | null;
+}
+let heldProof: HeldProof | null = null;
 /** R-950: the server takes a proof for about 20 minutes; 15 keeps a margin. */
 const HELD_PROOF_MS = 15 * 60 * 1000;
-function liveProof(): string | null {
-  return heldProof && Date.now() - heldProof.at < HELD_PROOF_MS ? heldProof.proof : null;
+const personNow = (): string | null => useAccount.getState().account?.userId ?? null;
+function liveProof(): HeldProof | null {
+  return heldProof && Date.now() - heldProof.at < HELD_PROOF_MS && heldProof.person === personNow() ? heldProof : null;
 }
+/** The gym that a verify is for now: the held join, else the gym on the verify screen, else the phone's gym. */
+function verifyCode(): string {
+  const s = useGymFirst.getState();
+  return s.held?.code ?? s.joined?.code ?? useGymShop.getState().link?.joinCode ?? '';
+}
+function holdProof(proof: string, at: number): void {
+  if (heldProof?.proof === proof) return;
+  heldProof = { proof, at, mobile: useGymFirst.getState().triedNumber, code: verifyCode(), found: null, person: personNow() };
+}
+
+askWhoIsSignedIn(personNow);
+
+/**
+ * join-one-journey B2, B3: a live proof for this gym and number, so WhatsApp is not needed: the one that this join took
+ * already (a refused or offline join keeps it), else the one that "Find my gym" kept. It is held from now on.
+ */
+function proofForJoin(code: string, mobile: string): string | null {
+  const h = liveProof();
+  if (h && h.mobile === mobile && h.code.toUpperCase() === code.toUpperCase()) return h.proof;
+  const t = takeProofFor(code, mobile);
+  if (!t) return null;
+  heldProof = { ...t, code, person: personNow() };
+  return t.proof;
+}
+
+/**
+ * join-one-journey B2, B3, for the join page of `code`: the number that a live proof is for. `found` = the gym that
+ * "Find my gym" showed for it, once the join took that proof. Null = the join needs WhatsApp.
+ */
+export function keptProof(code: string): { mobile: string; at: number; found: FoundGym | null } | null {
+  const h = liveProof();
+  if (h && h.code.toUpperCase() === code.toUpperCase()) return { mobile: h.mobile, at: h.at, found: h.found };
+  const l = looseProof();
+  return l ? { mobile: l.mobile, at: l.at, found: null } : null;
+}
+
 function dropStartingCheck(): void {
   verifyRun += 1;
   verifying = false;
@@ -365,6 +430,8 @@ export function forgetGymFirst(): void {
   void saveJoined(null);
   void saveHeld(null);
   heldProof = null;
+  // join-one-journey B2: the number that "Find my gym" verified goes too.
+  forgetFound();
   void deleteSavedCheck(id);
 }
 
@@ -471,10 +538,11 @@ export async function startJoinVerify(
   try {
     useGymFirst.setState({ held, joined: { code: j.code, gymName: j.gymName, firstName: j.first.trim() }, host, error: null });
     await saveHeld(held);
-    const next = heldNextStep({ joined: held.joined, proofLive: same && liveProof() != null && s.triedNumber === n.mobile });
-    if (next === 'join' || next === 'claim') {
+    const kept = proofForJoin(j.code, n.mobile);
+    const next = heldNextStep({ joined: held.joined, proofLive: kept != null });
+    if (kept != null) {
       useGymFirst.setState({ triedNumber: n.mobile });
-      await onProof(liveProof() as string);
+      await onProof(kept);
       return;
     }
     if (next === 'membership') {
@@ -612,6 +680,13 @@ export async function startVerify(): Promise<void> {
   verifying = true;
   const mine = verifyRun;
   try {
+    // join-one-journey B2: she verified this number a moment ago (a switch, /verify-gym): no second WhatsApp.
+    const kept = proofForJoin(verifyCode(), n.mobile);
+    if (kept != null) {
+      useGymFirst.setState({ error: null, triedNumber: n.mobile });
+      await onProof(kept);
+      return;
+    }
     await startChecked(n.mobile, mine);
   } finally {
     if (mine === verifyRun) verifying = false;
@@ -777,6 +852,8 @@ let takenAskedFor: string | null = null;
 async function onProof(proof: string): Promise<void> {
   // R-1061: back mode with no gym code: the proof finds her gym by her number first.
   if (!useGymFirst.getState().held && useGymFirst.getState().backFind) return onBackProof(proof);
+  // join-one-journey B2: a kept proof keeps its own time, so "Become a member" never offers a proof that is too old.
+  const at = heldProof?.proof === proof ? heldProof.at : proofMadeAt(proof);
   // R-1059 (J1, J11, D18): after EVERY proof while signed in: a number that signs in another account never joins.
   if (takenAskedFor !== proof) {
     takenAskedFor = proof;
@@ -791,14 +868,16 @@ async function onProof(proof: string): Promise<void> {
       // Review fix (15 Dec 2026): no answer after one retry never joins blind. The proof is kept in memory (the
       // check does not use it up), so the button asks again without a second WhatsApp while it lives.
       takenAskedFor = null;
-      if (useGymFirst.getState().held && heldProof?.proof !== proof) heldProof = { proof, at: Date.now() };
+      if (useGymFirst.getState().held) holdProof(proof, at);
       useGymFirst.setState({ ...START, error: GYM_FIRST_WORDS.verifyError });
       return;
     }
   }
+  // join-one-journey B3: only this proof links her to this gym, also when an older search found the gym by another number.
+  dropOlderFound(verifyCode(), proof);
   // R-1023: a held join (check first) joins now, once, before the claim (joinQuiet.heldNextStep).
   if (useGymFirst.getState().held) {
-    if (heldProof?.proof !== proof) heldProof = { proof, at: Date.now() };
+    holdProof(proof, at);
     useGymFirst.setState({ step: 'checking' });
     const words = await joinHeldNow();
     if (words) {
@@ -831,7 +910,7 @@ async function onProof(proof: string): Promise<void> {
       outcome = verifyOutcome(await apiClaimPhone(link.memberKey, proof));
       if (outcome === 'found') return onFound();
     }
-    useGymFirst.setState({ step: 'notOnList', proof: adult ? proof : null, proofAt: adult ? Date.now() : null, notOnList: a.ok ? a : null, comeBack: null });
+    useGymFirst.setState({ step: 'notOnList', proof: adult ? proof : null, proofAt: adult ? at : null, notOnList: a.ok ? a : null, comeBack: null });
     return;
   }
   if (outcome === 'checkMembership') {
@@ -1058,6 +1137,8 @@ export async function readComeBack(how: 'tap' | 'appFront' = 'tap'): Promise<voi
  */
 async function onFound(): Promise<void> {
   dropLeft();
+  // join-one-journey B3: the gym came from "Find my gym": MettleUp Plus opens now, with the end date that it showed.
+  noteFoundFor(useGymShop.getState().link);
   const s = useGymFirst.getState();
   if (s.host === 'app' || !s.joined) {
     useGymFirst.setState({ step: 'found' });
@@ -1221,6 +1302,8 @@ async function backGo(gyms: FoundGym[], proof: string | null): Promise<void> {
   }
   // Final-merge item 5: several gyms: Find my gym's "Pick your gym" gets the list (no second WhatsApp).
   if (route.kind === 'pick') holdBackPick(route.gyms, proof);
+  // join-one-journey B2 (S09): no gym has the number: a QR or a code in the next minutes needs no second WhatsApp.
+  if (route.kind === 'none' && proof) keepLooseProof(proof, useGymFirst.getState().triedNumber);
   useGymFirst.setState({ ...START, qa: proof == null, backFind: { ...b, route } });
 }
 
