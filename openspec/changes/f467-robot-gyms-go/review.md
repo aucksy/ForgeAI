@@ -59,3 +59,18 @@ Landing run, 23 Dec 2026: CI 51240742061 green on 38ff3cba2 (database, check, pa
 
 Live reads before the change, 23 Dec 06:49 UTC, nothing changed: 175 gyms; 151 "QA ..." gyms over 1 hour old, 0 refused by the
 new rules; 0 other gyms matched; DAB8DE and 3A9DE2 there and not matched. Web database: 0 connected payment companies.
+
+## Live step (task 4.3), 23 Dec 2026
+
+Owner's yes: "Yes", about 12:22 IST. Run about 12:25 IST from main 898a60d10, "Success. No rows returned".
+
+| Read | Before | After |
+|---|---|---|
+| Gyms | 177 | 177 (applying deletes nothing) |
+| HQ list, time | 938 ms | 558 ms |
+| HQ list, shown / hidden | not read | 2 shown (DAB8DE, 3A9DE2), 175 hidden, every hidden one named "QA ..." |
+| Timed job | none | mettleup-robot-gyms, 20 3,9,15,21 * * *, active |
+| Functions | 0172 versions | hashes match the file; anon and authenticated refused |
+| Dry run at 7 hours | - | 42 matched, 135 kept |
+
+The two timing reads left two view_all_gyms rows in hq_audit, actor f467-timing-check@example.com.

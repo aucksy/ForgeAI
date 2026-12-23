@@ -74,7 +74,7 @@ step), apps/mobile/qa (name refusal, store-picture rename, words), apps/hq (one 
 - [x] 4.2 Push to land/f467-robot-gyms and read the CI run: database, check, panel and journeys jobs green. A fresh reviewer
   reads the diff for a way to delete a real gym; every real finding is fixed. No Android or iPhone UAT with pictures: no app screen, word or phone test step changes; the journeys
   job of this run proves the tests still make their gyms. Proof: run id and review in review.md.
-- [ ] 4.3 Ask the owner for his yes naming the live database change 0174. Then, in the Supabase SQL editor (personal Chrome,
+- [x] 4.3 Ask the owner for his yes naming the live database change 0174. Then, in the Supabase SQL editor (personal Chrome,
   project hdxzqbdiokjklnypfisq in the address): read the gym count and that 3A9DE2 and DAB8DE exist; count the "QA ..." gyms over 1 hour old
   that the new rules refuse (0 wanted, each one explained); read that the web database holds no connected payment company for a "QA ..." gym; run
   the file, time one hq_gyms call before and after, record it in
