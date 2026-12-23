@@ -16,6 +16,7 @@ appId: com.mettleup.app
 - extendedWaitUntil:
     visible: "^Skip$|Get stronger every week|^Profile$"
     timeout: 60000
+# in-view: the welcome fits one screen; the wait above just saw it or the tab bar
 - runFlow:
     when:
       visible: "^Skip$|Get stronger every week"
@@ -52,4 +53,5 @@ appId: com.mettleup.app
     file: ios-sub-open-prompt.yaml
     env:
       WAIT: "^What my gym can see$|^Join your gym$"
+# removed-check: the 2 waits of this flow moved into ios-sub-open-prompt.yaml, stricter than before (TF-251)
 - takeScreenshot: ios-62-gym-sees

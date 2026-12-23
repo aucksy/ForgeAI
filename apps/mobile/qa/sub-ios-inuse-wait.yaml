@@ -1,0 +1,16 @@
+# Sub-flow (iPhone; called with runFlow right after a set's tick): "In use" opens BY ITSELF after a rest starts on a
+# bench, bar or machine move, but only when the record note has faded (R-304, R-357). A look before that moment sees the
+# rest bar and goes on, and the next tap lands on "In use" (TF-119, TF-243, TF-252). So this waits for the page itself, up
+# to 20 s, closes it, and then the rest bar must be there. For a flow with one tick; loops use sub-ios-inuse-close.yaml.
+appId: com.mettleup.app
+---
+# in-view: In use is a full page over everything
+- extendedWaitUntil:
+    visible: '.*[Ii]n use\. .*Back in .*'
+    timeout: 20000
+    optional: true
+- runFlow: sub-ios-inuse-close.yaml
+# in-view: the rest bar is pinned at the foot of the workout page
+- extendedWaitUntil:
+    visible: "Skip rest"
+    timeout: 10000

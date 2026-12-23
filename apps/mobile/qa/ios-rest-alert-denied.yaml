@@ -72,16 +72,9 @@ appId: com.mettleup.app
     waitToSettleTimeoutMs: 300
 - runFlow: sub-popup-gone.yaml
 # TF-119 (17 Dec 2026): on a slow simulator In use opened after the close step's 2 s look and covered "Skip rest"
-# (run 49861271417). Wait up to 5 s for it here, once, then close it (the shared step keeps 2 s for loops).
-- extendedWaitUntil:
-    visible: '.*[Ii]n use\. .*Back in .*'
-    timeout: 5000
-    optional: true
-- runFlow:
-    file: sub-ios-inuse-close.yaml
-- extendedWaitUntil:
-    visible: "Skip rest"
-    timeout: 10000
+# (run 49861271417). The shared step waits for it, closes it, and then "Skip rest" must be there (TF-252).
+# removed-check: the wait for "Skip rest" moved into this sub-flow, as strict as before
+- runFlow: sub-ios-inuse-wait.yaml
 # in-view: the rest bar sits pinned above "Finish workout"; the line is part of it (no scroll).
 - extendedWaitUntil:
     visible: ".*Notifications are off.*"

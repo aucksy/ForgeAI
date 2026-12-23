@@ -735,12 +735,14 @@ def remember(key):
         json.dump(keys, f)
 
 
-def ci_before(ref, remote_sha, merge_base, parent):
+def ci_before(ref, remote_sha, merge_base, parent, forced=False):
     """PURE. The base ci.yml's range steps read (`steps.range.outputs.base || github.event.before`), so the laptop
     runs them on the SAME range as CI (R-1099, F438 CI 50490143107): a land/ branch -> the merge base with main (the
-    "Push range" step); any other branch -> the commit this push replaces; a new branch (before is all zeros) ->
+    "Push range" step), and so does a push that moves a
+    branch (forced: the replaced commit is no part of it, so its range holds what others landed on main, TF-252 day);
+    any other branch -> the commit this push replaces; a new branch (before is all zeros) ->
     the parent commit, as the steps' own `base=HEAD~1` fallback does."""
-    if ref.startswith("refs/heads/land/"):
+    if forced or ref.startswith("refs/heads/land/"):
         return merge_base
     if remote_sha and remote_sha != ZERO:
         return remote_sha
@@ -769,7 +771,8 @@ def check_push(p, python, node, fetch=True):
                       "Push to land/<topic> instead.")
             return 2
     files = [f for f in git("diff", "--name-only", "--diff-filter=AMR", f"{base}..{sha}").splitlines() if f]
-    before = ci_before(ref, p["remote_sha"], base, git("rev-parse", f"{sha}~1") or base)
+    before = ci_before(ref, p["remote_sha"], base, git("rev-parse", f"{sha}~1") or base,
+                       forced=p["remote_sha"] != ZERO and git("merge-base", p["remote_sha"], sha) != p["remote_sha"])
     if before != base and not git("rev-parse", "--verify", "--quiet", f"{before}^{{commit}}"):
         before = base  # the replaced commit is not here (pushed from elsewhere): the wider range, as before
     try:

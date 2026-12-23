@@ -127,7 +127,7 @@ jobs:
       # own "before". No merge base on a land branch = red (a land branch must never pass half-checked).
       - name: Push range (R-929)
         id: range
-        if: ${{ steps.checkout.outcome == 'success' && startsWith(github.ref, 'refs/heads/land/') }}
+        if: ${{ steps.checkout.outcome == 'success' && (startsWith(github.ref, 'refs/heads/land/') || (github.event.forced && github.ref != 'refs/heads/main')) }}
         env:
           READS: ".github/workflows/ci.yml"
         run: |
@@ -170,9 +170,10 @@ jobs:
       - name: Phone-test scroll lint
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         env:
-          READS: "scripts/ci/lint_files.py scripts/ci/flow_scroll_lint.py scripts/ci/flow_direction_lint.py scripts/ci/flows_to_check.py scripts/ci/test_flow_tools.py scripts/ci/test_flow_direction_lint.py scripts/ci/test_qa_system_ui.py scripts/ci/flow-scroll-baseline.json scripts/ci/flow-direction-baseline.json apps/mobile/qa/ apps/mobile/src/"
+          READS: "scripts/ci/download_retry.sh scripts/ci/test_download_retry.py scripts/ci/lint_files.py scripts/ci/flow_scroll_lint.py scripts/ci/flow_direction_lint.py scripts/ci/flows_to_check.py scripts/ci/test_flow_tools.py scripts/ci/test_flow_direction_lint.py scripts/ci/test_qa_system_ui.py scripts/ci/flow-scroll-baseline.json scripts/ci/flow-direction-baseline.json apps/mobile/qa/ apps/mobile/src/"
         run: |
           python3 -m unittest discover -s scripts/ci -p 'test_flow_tools.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_download_retry.py'
           python3 scripts/ci/flow_scroll_lint.py
           # R-994 (flow-scroll TF-033/TF-070): no downward centring right after a two-way look (own baseline)
           python3 -m unittest discover -s scripts/ci -p 'test_flow_direction_lint.py'
@@ -951,7 +952,7 @@ jobs:
         working-directory: apps/mobile/android
         run: |
           chmod +x gradlew
-          ./gradlew -PwithWear=true :wear:testReleaseUnitTest :forge-rest:testReleaseUnitTest --no-daemon --stacktrace
+          bash ../../../scripts/ci/download_retry.sh ./gradlew -PwithWear=true :wear:testReleaseUnitTest :forge-rest:testReleaseUnitTest --no-daemon --stacktrace
       - name: Upload watch unit-test reports (on failure)
         if: failure()
         uses: actions/upload-artifact@v4

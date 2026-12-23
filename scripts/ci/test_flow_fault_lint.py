@@ -348,6 +348,21 @@ class InUseLate(unittest.TestCase):
         self.assertEqual(len(found), 1, found)
         self.assertIn("inuse-late", found[0])
 
+    def test_tf252_the_loop_that_ends_at_its_first_look_fails(self):
+        old = HEAD + """- repeat:
+    while:
+      notVisible: "Skip rest"
+    times: 5
+    commands:
+      - runFlow:
+          file: sub-ios-inuse-close.yaml
+- tapOn:
+    text: "15 seconds more"
+"""
+        bar = old.replace("tapOn:\n    text: \"15 seconds more\"", "assertVisible: \"Skip rest\"")
+        for flow in (old, bar):
+            self.assertEqual(len(F.inuse_late(F.parse(flow, "f.yaml"), flow.splitlines(), "f.yaml", known={})), 1, flow)
+
     def test_its_fix_passes(self):
         self.assertEqual(F.inuse_late(F.parse(NEW_DENIED, "f.yaml"), NEW_DENIED.splitlines(), "f.yaml", known={}), [])
 

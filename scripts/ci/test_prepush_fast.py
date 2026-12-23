@@ -92,6 +92,9 @@ class SameRangeAsCi(unittest.TestCase):
     def test_other_branch_reads_only_this_push(self):
         self.assertEqual(pf.ci_before("refs/heads/lab/f438", "a" * 40, "m" * 40, "p" * 40), "a" * 40)
 
+    def test_a_moved_branch_reads_its_own_commits_only(self):
+        self.assertEqual(pf.ci_before("refs/heads/fix/x", "a" * 40, "m" * 40, "p" * 40, forced=True), "m" * 40)
+
     def test_new_other_branch_reads_the_last_commit(self):
         self.assertEqual(pf.ci_before("refs/heads/lab/new", self.Z, "m" * 40, "p" * 40), "p" * 40)
 
