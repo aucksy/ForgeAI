@@ -17,6 +17,7 @@ import {
   fieldLabel,
   machineBoxText,
   parseMachineValue,
+  typedMachineText,
   withMachineField,
   type MachineDetails,
   type MachineField,
@@ -59,6 +60,7 @@ export const MachineDetailsRow = memo(function MachineDetailsRow({
         <MachineBox
           key={field}
           field={field}
+          miles={units === 'imperial'}
           stored={machineBoxText(machine, field, units)}
           label={fieldLabel(field, units)}
           a11y={machineBoxA11y(field, spoken)}
@@ -74,12 +76,15 @@ export const MachineDetailsRow = memo(function MachineDetailsRow({
 
 function MachineBox({
   field,
+  miles,
   stored,
   label,
   a11y,
   onValue,
 }: {
   field: MachineField;
+  /** The speed box shows mph, not km/h. */
+  miles: boolean;
   stored: string;
   label: string;
   a11y: string;
@@ -89,8 +94,8 @@ function MachineBox({
   const [text, setText] = useState(stored);
   // Follow the store when it changes from elsewhere (an edit loaded), never mid-typing ("8.").
   useEffect(() => {
-    const typed = parseMachineValue(text, field);
-    const shown = parseMachineValue(stored, field);
+    const typed = parseMachineValue(text, field, miles);
+    const shown = parseMachineValue(stored, field, miles);
     if (typed !== shown) setText(stored);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stored]);
@@ -99,9 +104,10 @@ function MachineBox({
       <TapSelectInput
         value={text}
         onChangeText={(t) => {
-          const clean = t.replace(/[^\d.,]/g, '').slice(0, 5);
-          setText(clean);
-          onValue(parseMachineValue(clean, field));
+          // C-50: a number the app would not save never stays in the box.
+          const kept = typedMachineText(text, t, field, miles);
+          setText(kept);
+          onValue(parseMachineValue(kept, field, miles));
         }}
         keyboardType="decimal-pad"
         // R-79: a multi-line box lets a drag that starts on it scroll the page (see SetRow).

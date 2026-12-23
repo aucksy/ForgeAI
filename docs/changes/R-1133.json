@@ -21,7 +21,9 @@
     "apps/mobile/src/tracker/components/SetRow.tsx",
     "apps/mobile/src/tracker/components/MachineDetailsRow.tsx",
     "apps/mobile/test/tracker/boxText.test.ts",
-    "apps/mobile/test/tracker/f438TickClosesKeyboard.test.ts"
+    "apps/mobile/test/tracker/f438TickClosesKeyboard.test.ts",
+    "apps/mobile/src/tracker/engine/cardioMachine.ts",
+    "apps/mobile/test/tracker/machineBoxTyping.test.ts"
   ],
   "screens": [
     "Edit routine",

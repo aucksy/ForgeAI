@@ -5,7 +5,7 @@ Read design.md first. Tests first: red on main, then green. Nothing heavy on the
 ## 1. Code, apps/mobile
 - [x] 1.1 D1: `src/app/routines/[id].tsx`, `src/tracker/lib/routineNew.ts`. Proof: test/tracker/routineNew.test.ts (from the patch) plus "note fails, name saves, page stays" (red with the patch as it is), "Try again saves every failed change", "a newer name replaces a failed older name", "sets A fails, sets B is saved, Try again: the phone still holds B", "a removed row is not saved again".
 - [x] 1.2 D2: new `src/tracker/components/boxText.ts`; `src/tracker/components/SetRow.tsx`, `src/tracker/components/MachineDetailsRow.tsx`. Proof: new test/tracker/boxText.test.ts: iPhone 44 high, size 16 gives 10; Android 0; a tall font never gives less than 0; a source check that both boxes use it.
-- [ ] 1.3 D3: `src/tracker/engine/cardioMachine.ts`, MachineDetailsRow.tsx. Proof: test of `typedMachineText`: 45 keeps 4, "8.5." keeps 8.5, "8," stays, empty stays, level 100 goes and 101 keeps 10; speed 45 goes in km/h and not in miles; "64.4" in km/h can be deleted letter by letter; red on main by the box test. cardioMachineReal.test.ts green.
+- [x] 1.3 D3: `src/tracker/engine/cardioMachine.ts`, MachineDetailsRow.tsx. Proof: test of `typedMachineText`: 45 keeps 4, "8.5." keeps 8.5, "8," stays, empty stays, level 100 goes and 101 keeps 10; speed 45 goes in km/h and not in miles; "64.4" in km/h can be deleted letter by letter; red on main by the box test. cardioMachineReal.test.ts green.
 - [ ] 1.4 D4: `src/tracker/engine/measurements.ts`, `src/app/measures/add.tsx`. Proof: the measurements test: 150 is bad, 75 is good, 0.5 is bad, waist 150 is good; body fat 150 with a bad neck shows both sentences.
 
 ## 2. Phone tests, apps/mobile/qa

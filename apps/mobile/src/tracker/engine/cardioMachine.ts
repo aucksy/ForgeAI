@@ -49,7 +49,7 @@ export const MACHINE_FIELDS: Readonly<Record<MachineKind, readonly MachineField[
   rower: ['level'],
 };
 
-/** What a box takes: never below 0, never above the top (a typo, not a machine). */
+/** What a box takes: never below 0, never above the top (a typo, not a machine). Speed: in miles; km/h goes to 70. */
 export const FIELD_MAX: Readonly<Record<MachineField, number>> = { speed: 40, incline: 40, level: 100 };
 
 const timed = (t: LogType | null | undefined): boolean => t === 'time' || t === 'distance' || t === 'time_distance';
@@ -94,14 +94,26 @@ export function speedUnit(u: UnitSystem = displayUnits()): 'km/h' | 'mph' {
 
 /**
  * What the member typed in a box → the number, or null when blank or not a number a machine
- * shows. A comma works as a decimal point ("8,5"). PURE.
+ * shows. A comma works as a decimal point ("8,5"). `miles`: the speed box shows mph (top 40), else km/h (top 70, the
+ * stored top, so a speed typed as 40 mph can still be read and changed as 64.4 km/h). PURE.
  */
-export function parseMachineValue(text: string, field: MachineField): number | null {
+export function parseMachineValue(text: string, field: MachineField, miles = false): number | null {
   const t = text.trim().replace(',', '.');
   if (t === '' || !/^\d*\.?\d*$/.test(t) || t === '.') return null;
   const v = Number(t);
-  if (!Number.isFinite(v) || v < 0 || v > FIELD_MAX[field]) return null;
+  if (!Number.isFinite(v) || v < 0 || v > (miles ? FIELD_MAX : STORED_MAX)[field]) return null;
   return v;
+}
+
+/**
+ * C-50 (R-1133): what a box shows after a key. The new text (digits, a dot or a comma, 5 at most) when the app can save
+ * it, or when it is empty or only the start of a number (a lone "." or ","); else the text that was there. So the box
+ * never shows a number that is not saved: 45 as an incline keeps 4, "8.5." keeps 8.5. PURE.
+ */
+export function typedMachineText(old: string, next: string, field: MachineField, miles = false): string {
+  const text = next.replace(/[^\d.,]/g, '').slice(0, 5);
+  if (text === '' || text === '.' || text === ',') return text;
+  return parseMachineValue(text, field, miles) != null ? text : old;
 }
 
 /** Stored bounds: speed is kept in km/h, so 40 mph typed is about 64 km/h stored. */
