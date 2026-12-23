@@ -2,7 +2,7 @@
 
 By a fresh helper that did not build it, 24 Dec 2026. Build checked: 053378ab9. Nothing was run for this check; every proof below was read.
 
-**Result: 47 scenarios. PASS 33, NOT PROVEN 8, WAITS 6, FAIL 0.** No set lost, doubled or saved with wrong numbers was found. No promise is missing from the code.
+**Result: 47 scenarios. PASS 36, NOT PROVEN 8, WAITS 3, FAIL 0.** No set lost, doubled or saved with wrong numbers was found. No promise is missing from the code.
 
 Proofs, with their short names:
 - **T** = watch unit tests of wear-build 51430108458 (1,100 tests, 0 failures). `Class.test`.
@@ -34,7 +34,7 @@ The three FAIL lines of W (K-rest-mix, K-rest-mix-dim, K-rest-mix-end) are the k
 | 16 | Screen reader | `EndRestArea` contentDescription | T RestTapTest (the exact spoken words); W d-mix-bright: the screen tree has the line and "End the rest and open the next set". They are two stops for a screen reader. No talking screen reader was run | PASS |
 | 17 | A tap that does not end the rest | `Vital` takes the tap; exact tap area | T RestTapTest.aTapBesideTheLineEndsNothing (heart, steps, clock, countdown, just above the line); W K-end-rest: 5 taps, rest runs on | PASS |
 | 18 | Dim and bright | `RestScreen` | T `both()` compares every line, bright and dim, at most 1.5 px; W d-mix-bright.xml and d-mix-dim.xml: bpm, steps and 6,420 at the same place, -15/+15 gone | PASS |
-| 19 | Tap on the dim screen | no tap area when dim; MainActivity `dispatchTouchEvent` | T RestTapTest.theDimScreenTakesNoTap: the rest goes on. The waking itself on the real app is D-tap-safe | WAITS: uat round (D-tap-safe) |
+| 19 | Tap on the dim screen | no tap area when dim; MainActivity `dispatchTouchEvent` | T RestTapTest.theDimScreenTakesNoTap: the rest goes on. The waking itself on the real app is D-tap-safe | PASS: UAT run 51430108458 (24 Dec 2026, 053378ab9), all 3 cloud watches: the waking tap on the line did not end the rest; a bright tap on the old place of Skip did not end it; the bright tap on the line did |
 | 20 | No jump between bright and dim | `vitalPlaces` with `heartCan` (allowed and a sensor there) | Rules only: T DayStepsTest.bothNumbersStandSideBySide, WatchLayoutTest.aSensorThatIsOffDrawsNoDimHeartLine | NOT PROVEN: no picture and no watch run shows a rest with the heart rate gone and the steps still right |
 | 21 | Words on the app's own dim screen | `Vital`, `DimHeart` | P 198dp-L55-ambient "Reading...", 198dp-L56-ambient "Check strap", grey, same place | PASS |
 | 22 | Steps are allowed | StepCount.kt (STEPS_DAILY) | W, no phone, the watch's own count: 130 (d-not-saved-gone), 140 in the next rest (d-steps-1), 220 (d-steps-2). The walk is the emulator's own | PASS |
@@ -61,8 +61,8 @@ The three FAIL lines of W (K-rest-mix, K-rest-mix-dim, K-rest-mix-end) are the k
 | 43 | still works: next set and not saved screens | `TopBar` | C: L01 to L05, L11 to L18, L36, L39 are the same; no steps in W d-end-after, d-not-saved | PASS |
 | 44 | still works: the phone's rest ends with the watch | phone: RestActionReceiver.kt, workoutPresence.ts | Phone code not changed by this plan | NOT PROVEN: no run has a watch and a phone together; restDone.test, named in the plan, tests Done, not this |
 | 45 | still works: the first questions and the lock screen | `PermissionScreen`, `ScreenSelector` | C: 08, 09, 09b, 20, 20c are the same; T WatchLockTest | PASS |
-| 46 | still works: a tap on the dim screen | MainActivity `dispatchTouchEvent` | T RestTapTest.theDimScreenTakesNoTap | WAITS: uat round (D-tap-safe) |
-| 47 | still works: the open workout stays on screen | WorkoutService | None yet | WAITS: uat round (watch_keep_screen_uat) |
+| 46 | still works: a tap on the dim screen | MainActivity `dispatchTouchEvent` | T RestTapTest.theDimScreenTakesNoTap | PASS: UAT run 51430108458 (24 Dec 2026, 053378ab9), all 3 cloud watches: the waking tap on the line did not end the rest; a bright tap on the old place of Skip did not end it; the bright tap on the line did |
+| 47 | still works: the open workout stays on screen | WorkoutService | None yet | PASS: UAT run 51430108458 (24 Dec 2026, 053378ab9), all 3 cloud watches: A-front, the wake after 75 s with the screen off shows MettleUp |
 
 ## Neighbours that still work
 

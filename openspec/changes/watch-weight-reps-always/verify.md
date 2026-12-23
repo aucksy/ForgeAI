@@ -2,7 +2,7 @@
 
 By a fresh helper that did not build it, 24 Dec 2026. Build checked: 053378ab9 (the folder's tip changes no app code after it). Nothing was run for this check; every proof below was read.
 
-**Result: 19 scenarios. PASS 17, NOT PROVEN 1, WAITS 1, FAIL 0.** No set lost, doubled or saved with wrong numbers was found. No promise is missing from the code.
+**Result: 19 scenarios. PASS 18, NOT PROVEN 1, WAITS 0, FAIL 0.** No set lost, doubled or saved with wrong numbers was found. No promise is missing from the code.
 
 Proofs, with their short names:
 - **T** = watch unit tests of wear-build 51430108458 (1,100 tests, 0 failures). `Class.test`. SetSenderTest runs the real sender, sync and state with a pretend phone.
@@ -24,7 +24,7 @@ Files: `WatchLog.kt`, `SetSender.kt`, `LogScreens.kt`, `MainActivity.kt`, `Watch
 | 7 | W7 the exercise starts with a warm-up | `newExercise` compares with the first set named; the pill in `NextSetScreen` | T WatchLogTest.aWarmUpIsTheFirstSetOfANewExercise (warm-up 1 yes, warm-up 2 and set 1 no); P L48 on 7 sizes: "New exercise" beside the pill "Warm-up 1 of 2", 40 kg × 10; the test measures that they do not touch | PASS |
 | 8 | W8 the first exercise of a workout | `named` starts again with each workout's start time | T WatchLogTest.theFirstExerciseOfAWorkoutIsNotNew (with and without a closed item between two workouts); P L01, L23 have no such words | PASS |
 | 9 | W9 the watch app starts in the middle of a workout | the same | T WatchLogTest.aFreshStartOfTheAppSaysNothing, aNamedSetIsAlwaysAtItsBoxes | PASS |
-| 10 | W10 the dim screen | `NextSetScreen` (`ambient`), MainActivity `dispatchTouchEvent` | P L10-ambient: the same line and 22.5 × 11 in grey, Done as a thin ring, 7 sizes. The tap: by code Done and the boxes take no tap in the dim look, and the first touch is eaten for every screen | WAITS: uat round (D-touch, D-tap-safe) for "a tap only wakes it" |
+| 10 | W10 the dim screen | `NextSetScreen` (`ambient`), MainActivity `dispatchTouchEvent` | P L10-ambient: the same line and 22.5 × 11 in grey, Done as a thin ring, 7 sizes. The tap: by code Done and the boxes take no tap in the dim look, and the first touch is eaten for every screen | PASS: UAT run 51430108458 (24 Dec 2026, 053378ab9), all 3 cloud watches: D-touch and D-tap-safe, a tap on the dim screen only wakes it |
 | 11 | W11 "Not saved", and he logs the set on the phone | `LogFlow.movedOn`, MainActivity `onSnapshot` | T SetSenderTest.notSavedGoesWhenHeLogsTheSetOnThePhone (stays with the same set, goes with set 3 and its 62.5 kg × 6), notSavedDoesNotReachTheNextWorkout; W K-not-saved: d-not-saved, then d-not-saved-gone shows the rest with "Next: set 2 of 3, 22.5 kg × 10" | PASS |
 | 12 | still works: a late answer after "Not saved" | `movedOn` leaves it to `confirmed` while a set may still arrive | T SetSenderTest.aLateAnswerStillSaysSaved, WatchLogTest.sentThenConfirmedShowsSavedForTwoSeconds | PASS |
 | 13 | still works: the rest after the final set | `WatchCopy.restLine`, `RestScreen` | T WatchNextExerciseTest.restAfterTheLastSetOfANamesExerciseBSetOne, theLoggingFlowFollowsTheNextExercise (rest first, then the boxes); WatchLayoutTest.theOrangeLineNamesTheNextSetWithItsNumbers; W d-not-saved-gone (name of the exercise and "Next: ..." with numbers); P L60 "Next: set 1 of 3" | PASS |
