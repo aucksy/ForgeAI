@@ -3,11 +3,13 @@
  * kept membership answer says her "Ask the desk to add me" request waits (`deskAsk`), one fresh read of it
  * (gymApi.apiDeskRead), at most once a minute. 'in': the Workout tab's "Your {gym} membership is verified." card
  * (shop/verifiedNote.ts; at most once per app run) and the new answer is kept. 'waiting' or offline: nothing (the next
- * front tries again). The app stays where it is (it opens on the Workout tab). This is how the iPhone member, who gets
+ * front tries again); a slow or failed gym counts as waiting too. 'gone' (join-one-journey F475: the gym removed this
+ * join): the phone lets the gym go, and the Gym tab says so. The app stays where it is (it opens on the Workout tab). This is how the iPhone member, who gets
  * no note until F444, learns it.
  */
 import { AppState } from 'react-native';
 
+import { gymLetGo } from './gymActions';
 import { apiDeskRead, apiMembership } from './gymApi';
 import { useGymShop } from './gymStore';
 import { keepMembership, readKeptMembership } from './membershipKept';
@@ -20,7 +22,7 @@ let lastReadAt: number | null = null;
 let running = false;
 
 /** One front: reads only when the kept answer has `deskAsk`. Returns what it did (for tests). Never throws. */
-export async function deskAskFrontOnce(now: number = Date.now()): Promise<'noLink' | 'noAsk' | 'tooSoon' | 'busy' | 'in' | 'waiting' | 'other'> {
+export async function deskAskFrontOnce(now: number = Date.now()): Promise<'noLink' | 'noAsk' | 'tooSoon' | 'busy' | 'in' | 'waiting' | 'gone' | 'other'> {
   const link = useGymShop.getState().link;
   if (!link) return 'noLink';
   if (running) return 'busy';
@@ -31,7 +33,11 @@ export async function deskAskFrontOnce(now: number = Date.now()): Promise<'noLin
     if (lastReadAt != null && now - lastReadAt < DESK_ASK_FRONT_EVERY_MS) return 'tooSoon';
     lastReadAt = now;
     const r = await apiDeskRead(link.memberKey);
-    if (r === 'waiting' || r === 'offline') return 'waiting';
+    if (r === 'waiting' || r === 'offline' || r === 'noAnswer') return 'waiting';
+    if (r === 'gone') {
+      gymLetGo(link.memberKey);
+      return 'gone';
+    }
     if (r === 'in') showVerifiedNote(link.gymName);
     // Keep the new answer (quiet: the card above already showed), so the next front reads nothing more.
     const m = await apiMembership(link.memberKey);

@@ -46,6 +46,7 @@ import {
   dropHeldJoin,
   holdSwitch,
   joinedPageClosed,
+  letGoIfGone,
   keptProof,
   keptProofEnds,
   resumeHeldApp,
@@ -259,6 +260,8 @@ export function InviteScreen() {
    * Gym tab with a verify ask), or the check-in it came for. Opened from the Gym tab's card (`fromDoor`): back there.
    */
   const toGym = (): void => {
+    // F475: on the "no longer joined" card the phone lets that gym go first.
+    letGoIfGone();
     clearJoined();
     showBackupNoteOnce();
     void clearPendingGym();
@@ -315,6 +318,7 @@ export function InviteScreen() {
   };
   /** Android Back (D8): a switch keeps her old gym; a fresh join is "Verify later"; while checking, Back waits. */
   const onBackPress = (): void => {
+    if (useGymFirst.getState().joiningAgain) return;
     if (!progress) return leave(router, '/shop');
     if (step === 'saving' || step === 'checking' || step === 'found') return;
     if (switching) return stayOld();
@@ -322,8 +326,10 @@ export function InviteScreen() {
   };
   // Review fix B1 (15 Dec 2026), as Find my gym (R-1060, D8): while the number is being checked, Back waits. Both
   // phones: Android's back button is held, and iPhone's edge swipe-back is off for the same moment (on again after it).
+  // F475: Back also waits while "Join again" is at work.
+  const joiningAgain = useGymFirst((s) => s.joiningAgain);
   const navigation = useNavigation();
-  const backWaits = progress && (step === 'saving' || step === 'checking' || step === 'found');
+  const backWaits = progress && (step === 'saving' || step === 'checking' || step === 'found' || joiningAgain);
   useEffect(() => {
     navigation.setOptions({ gestureEnabled: !backWaits });
     if (!backWaits) return;
@@ -348,6 +354,8 @@ export function InviteScreen() {
       const s = useGymFirst.getState();
       const redrawn = useGymTheme.getState().epoch !== look;
       const mine = s.host === 'app' && code != null && s.held?.code.toUpperCase() === code.toUpperCase();
+      // F475: off the "no longer joined" card: the phone lets that gym go, as "Skip for now" does.
+      if (mine && !redrawn) letGoIfGone();
       if (mine && listCardLeft({ joined: s.held?.joined === true, step: s.step, redrawn })) clearJoined();
     };
   }, [code]);

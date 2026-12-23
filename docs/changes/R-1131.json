@@ -157,7 +157,11 @@
     "scripts/ci/test_flow_fault_lint.py",
     "scripts/ci/test_r874_test_guards.py",
     "scripts/ci/test_tryout_ios.py",
-    "scripts/ci/whole-run-allowlist.json"
+    "scripts/ci/whole-run-allowlist.json",
+    "apps/mobile/src/shop/comeBack.ts",
+    "apps/mobile/src/shop/deskAskFront.ts",
+    "apps/mobile/test/onboarding/backupNote.test.ts",
+    "apps/mobile/test/shop/deskAskFront.test.ts"
   ],
   "screens": [
     "Welcome",

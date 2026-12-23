@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  backPressAction,
+  backPressAction, backStepOf,
   becomeButton,
   COME_BACK_WORDS,
   comeBackView,
@@ -279,6 +279,7 @@ describe('R-1055 rows 1-5 wired on the not-on-list card (source checks; both pho
     expect(COME_BACK_WORDS.tryAgain).toBe('Try again');
   });
   it('Android Back on the Request sent card is Continue (D8)', () => {
-    expect(src('onboarding/components/WelcomeScreen.tsx')).toContain("useGymFirst.getState().comeBack === 'sent' ? 'sent' : joinStep");
+    expect(src('onboarding/components/WelcomeScreen.tsx')).toContain('backMovesOn(backStepOf({ step: joinStep, comeBack: useGymFirst.getState().comeBack,');
+    expect(backPressAction({ where: 'joinW', step: backStepOf({ step: 'notOnList', comeBack: 'sent', joiningAgain: false }) })).toBe('continue');
   });
 });

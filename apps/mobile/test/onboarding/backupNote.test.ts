@@ -64,7 +64,7 @@ describe('the backup note flag (D6, B1)', () => {
     expect(api).toMatch(/export function showBackupNoteOnce\(\): boolean \{\s*if \(!useGymFirst\.getState\(\)\.backupNote\) return false;\s*useGymFirst\.setState\(\{ backupNote: false \}\);\s*showLaterNote\(PHONE_ACCOUNT_WORDS\.backupOff\);/);
     expect(api).toMatch(/if \(r === 'in'\) \{\s*clearJoined\(\);\s*showBackupNoteOnce\(\);/);
     expect(read('onboarding/components/WelcomeScreen.tsx')).toMatch(/if \(r === 'in'\) \{\s*clearJoined\(\);\s*showBackupNoteOnce\(\);/);
-    expect(read('shop/InviteScreen.tsx')).toMatch(/const toGym = \(\): void => \{\s*clearJoined\(\);\s*showBackupNoteOnce\(\);/);
+    expect(read('shop/InviteScreen.tsx')).toMatch(/const toGym = \(\): void => \{\s*(\/\/.*\s*)?letGoIfGone\(\);\s*clearJoined\(\);\s*showBackupNoteOnce\(\);/);
   });
 });
 

@@ -172,7 +172,7 @@ describe('the app uses this order (source checks; both phones share this code)',
   });
   it('B1: InviteScreen holds Back and iPhone swipe-back while the number is checked, as Find my gym does', () => {
     const i = src('shop/InviteScreen.tsx');
-    expect(i).toContain("const backWaits = progress && (step === 'saving' || step === 'checking' || step === 'found');");
+    expect(i).toContain("const backWaits = progress && (step === 'saving' || step === 'checking' || step === 'found' || joiningAgain);");
     expect(i).toContain('navigation.setOptions({ gestureEnabled: !backWaits });');
     expect(i).toContain("BackHandler.addEventListener('hardwareBackPress', () => true)");
   });

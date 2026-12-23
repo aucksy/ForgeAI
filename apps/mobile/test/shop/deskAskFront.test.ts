@@ -3,6 +3,8 @@
  * reader that saves a membership over a kept `deskAsk` answer shows "Your {gym} membership is verified." (the
  * background refresh, PlanEndsCard), except the Gym tab's own MembershipCard (quiet). Plus one front read when the
  * kept answer still has `deskAsk` (at most once a minute).
+ * join-one-journey F475 (task 6.5): a slow or failed gym counts as waiting; a join that the gym removed is let go. And the
+ * pages: the "no longer joined" card, its two buttons, Back on it, and the Gym tab card.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,8 +13,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({
   mem: new Map<string, string>(),
-  deskRead: 'in' as 'in' | 'waiting' | 'declined' | 'notSent' | 'offline',
+  deskRead: 'in' as 'in' | 'waiting' | 'declined' | 'notSent' | 'offline' | 'noAnswer' | 'gone',
   deskReads: 0,
+  /** Runs while the desk read is on its way (the member joins another gym). */
+  during: null as (() => void) | null,
+  membershipReads: 0,
+  link: null as Record<string, string> | null,
+  letGo: [] as (string | null)[],
   membership: null as unknown,
 }));
 // react-native and AsyncStorage resolve to ONE stub file in this lane (vitest.config.ts): one mock for both.
@@ -27,23 +34,43 @@ vi.mock('@react-native-async-storage/async-storage', () => {
 vi.mock('@/onboarding/store/onboardingStore', () => ({ useOnboarding: { getState: () => ({ demo: false }) } }));
 vi.mock('@/plan/memberPlanStore', () => ({ noteMembership: () => undefined }));
 vi.mock('@/shop/gymStore', () => ({
-  useGymShop: { getState: () => ({ link: { memberKey: 'mk-1', memberId: 'm-1', gymName: 'Iron Paradise', joinCode: 'ABC123', gymId: 'g-1', name: 'Asha' } }) },
+  useGymShop: { getState: () => ({ link: h.link }) },
+}));
+// The real rule of gymActions.gymLetGo: only the gym that holds this key goes.
+vi.mock('@/shop/gymActions', () => ({
+  gymLetGo: (key: string | null) => {
+    h.letGo.push(key);
+    if (key && h.link?.memberKey === key) h.link = null;
+  },
 }));
 vi.mock('@/shop/gymApi', () => ({
   apiDeskRead: async () => {
     h.deskReads += 1;
+    h.during?.();
     return h.deskRead;
   },
-  apiMembership: async () => (h.membership ? { ok: true, data: h.membership } : { ok: false, error: { kind: 'offline' } }),
+  apiMembership: async () => {
+    h.membershipReads += 1;
+    return h.membership ? { ok: true, data: h.membership } : { ok: false, error: { kind: 'offline' } };
+  },
 }));
 
+import { backPressAction, backStepOf, verifyPageGym, verifyPageMoves } from '@/shop/comeBack';
 import type { MembershipAnswer } from '@/shop/membership';
 import { DESK_ASK_FRONT_EVERY_MS, deskAskFrontOnce, resetDeskAskFrontForTests } from '@/shop/deskAskFront';
 import { deskAddedHer, keepMembership, readKeptMembership } from '@/shop/membershipKept';
 import { resetVerifiedNoteForTests, useVerifiedNote } from '@/shop/verifiedNote';
 
 const SRC = join(__dirname, '..', '..', 'src');
-const read = (rel: string): string => readFileSync(join(SRC, rel), 'utf8');
+const read = (rel: string): string => readFileSync(join(SRC, rel), 'utf8').replace(/\r\n/g, '\n');
+const LINK = { memberKey: 'mk-1', memberId: 'm-1', gymName: 'Iron Paradise', joinCode: 'ABC123', gymId: 'g-1', name: 'Asha' };
+/** The text of a page from one line up to another one; '' when the first line is not there. */
+const part = (s: string, from: string, to: string): string => {
+  const a = s.indexOf(from);
+  if (a < 0) return '';
+  const b = s.indexOf(to, a + from.length);
+  return s.slice(a, b < 0 ? undefined : b);
+};
 
 const ASKED: MembershipAnswer = { ok: false, problem: 'NOT_ON_ROSTER', gymName: 'Iron Paradise', deskAsk: { at: 1_766_000_000_000 } };
 const MEMBER: MembershipAnswer = {
@@ -63,6 +90,10 @@ beforeEach(async () => {
   h.mem.clear();
   h.deskRead = 'in';
   h.deskReads = 0;
+  h.during = null;
+  h.membershipReads = 0;
+  h.link = { ...LINK };
+  h.letGo = [];
   h.membership = MEMBER;
   resetVerifiedNoteForTests();
   resetDeskAskFrontForTests();
@@ -124,6 +155,45 @@ describe('the front read (deskAskFront)', () => {
     expect(shown()).toBeNull();
     expect((await readKeptMembership('m-1'))?.answer).toMatchObject({ deskAsk: { at: 1_766_000_000_000 } });
   });
+  it('F475: the gym is slow or fails -> as waiting: nothing changes, no second read, the next front tries again', async () => {
+    h.deskRead = 'noAnswer';
+    expect(await deskAskFrontOnce(1_000_000)).toBe('waiting');
+    expect(shown()).toBeNull();
+    expect(h.membershipReads).toBe(0);
+    expect(h.letGo).toEqual([]);
+    expect((await readKeptMembership('m-1'))?.answer).toMatchObject({ deskAsk: { at: 1_766_000_000_000 } });
+    h.deskRead = 'in';
+    expect(await deskAskFrontOnce(1_000_000 + DESK_ASK_FRONT_EVERY_MS)).toBe('in');
+    expect(shown()).toBe('Iron Paradise');
+  });
+  it('F475: the gym removed the join -> the phone lets the gym go; no membership read, no card', async () => {
+    h.deskRead = 'gone';
+    expect(await deskAskFrontOnce(1_000_000)).toBe('gone');
+    expect(h.letGo).toEqual(['mk-1']);
+    expect(h.link).toBeNull();
+    expect(h.membershipReads).toBe(0);
+    expect(shown()).toBeNull();
+    expect(await deskAskFrontOnce(1_000_000 + 2 * DESK_ASK_FRONT_EVERY_MS)).toBe('noLink');
+  });
+  it('F475, negative: a late answer of the old gym never removes the new gym', async () => {
+    h.deskRead = 'gone';
+    h.during = () => {
+      h.link = { ...LINK, memberKey: 'mk-2', memberId: 'm-2', gymName: 'Crispy Curves' };
+    };
+    expect(await deskAskFrontOnce(1_000_000)).toBe('gone');
+    expect(h.letGo).toEqual(['mk-1']);
+    expect(h.link).toMatchObject({ memberKey: 'mk-2' });
+  });
+  it('F475, negative: every other answer keeps the gym', async () => {
+    let at = 1_000_000;
+    for (const a of ['waiting', 'offline', 'noAnswer', 'declined', 'notSent', 'in'] as const) {
+      await keepMembership('m-1', ASKED, { quiet: true });
+      h.deskRead = a;
+      await deskAskFrontOnce((at += DESK_ASK_FRONT_EVERY_MS));
+    }
+    expect(h.deskReads).toBe(6);
+    expect(h.letGo).toEqual([]);
+  });
   it('no deskAsk kept -> no read', async () => {
     await keepMembership('m-1', NOT_ON_LIST, { quiet: true });
     expect(await deskAskFrontOnce(1_000_000)).toBe('noAsk');
@@ -137,5 +207,96 @@ describe('the front read (deskAskFront)', () => {
   });
   it('is started from app/_layout.tsx when the app is ready', () => {
     expect(read('app/_layout.tsx')).toMatch(/if \(!\(ready && status === 'ready'\) \|\| useOnboarding\.getState\(\)\.demo\) return;[\s\S]{0,200}import\('@\/shop\/deskAskFront'\)/);
+  });
+});
+
+describe('F475: Back on the "no longer joined" card', () => {
+  const on = (comeBack: Parameters<typeof backStepOf>[0]['comeBack'], joiningAgain = false, step: Parameters<typeof backStepOf>[0]['step'] = 'notOnList') =>
+    backPressAction({ where: 'joinW', step: backStepOf({ step, comeBack, joiningAgain }) });
+  it('Back is "Skip for now", never the number step', () => {
+    expect(on('gone')).toBe('skip');
+  });
+  it('Back waits while "Join again" is at work', () => {
+    expect(on('gone', true)).toBe('wait');
+  });
+  it('still works: every other card as before', () => {
+    expect(on('sent')).toBe('continue');
+    for (const c of [null, 'asked', 'deskWait', 'declined', 'offline', 'noAnswer', 'gaveUp', 'verifyAgain'] as const) expect(on(c)).toBe('form');
+    expect(on(null, false, 'form')).toBe('later');
+    expect(on(null, false, 'waiting')).toBe('startAgain');
+    expect(on(null, false, 'checking')).toBe('wait');
+  });
+});
+
+describe('F475: the verify page when the phone has no gym any more', () => {
+  const page = { hasLink: false, joiningAgain: false, leaving: false, step: 'notOnList' as const, hasJoined: true };
+  it('another reader let the gym go while her card was open: the card says so', () => {
+    expect(verifyPageMoves(page)).toBe('sayGone');
+  });
+  it('"Join again" and "Skip for now" go their own way: the page never moves her to the Gym tab', () => {
+    expect(verifyPageMoves({ ...page, joiningAgain: true })).toBe('stay');
+    expect(verifyPageMoves({ ...page, leaving: true })).toBe('stay');
+    expect(verifyPageMoves({ ...page, leaving: true, step: 'form', hasJoined: false })).toBe('stay');
+  });
+  it('still works: no gym and no card -> the Gym tab; with a gym the page stays', () => {
+    expect(verifyPageMoves({ ...page, step: 'form' })).toBe('gymTab');
+    expect(verifyPageMoves({ ...page, hasJoined: false })).toBe('gymTab');
+    expect(verifyPageMoves({ ...page, hasLink: true })).toBe('stay');
+  });
+  it('the page keeps the gym name of the card, so it is never empty', () => {
+    expect(verifyPageGym({ linkGym: 'Iron Paradise', joinedGym: 'Old', step: 'form' })).toBe('Iron Paradise');
+    expect(verifyPageGym({ linkGym: null, joinedGym: 'Iron Paradise', step: 'notOnList' })).toBe('Iron Paradise');
+    expect(verifyPageGym({ linkGym: null, joinedGym: 'Iron Paradise', step: 'form' })).toBeNull();
+    expect(verifyPageGym({ linkGym: null, joinedGym: null, step: 'notOnList' })).toBeNull();
+  });
+});
+
+describe('F475: the pages draw it (source: no screen renderer in these tests)', () => {
+  it('the card: title, line, "Join again" (waits while it is at work), "Skip for now"', () => {
+    const v = read('shop/VerifyMembership.tsx');
+    const gone = part(v, "if (show.view === 'gone') {", "if (show.view === '");
+    expect(gone).toContain('testID="verify-membership-gone"');
+    expect(gone).toContain('{COME_BACK_WORDS.goneTitle(gymName)}');
+    expect(gone).toContain('show.lines.map(');
+    expect(gone).toMatch(/<PrimaryButton label=\{COME_BACK_WORDS\.joinAgain\} loading=\{joiningAgain\} onPress=\{onJoinAgain\} testID="verify-membership-join-again" \/>/);
+    expect(gone).toMatch(/<NamedGhost label=\{FRONT_DESK_WORDS\.skip\} disabled=\{joiningAgain\} onPress=\{onLater\} testID="verify-membership-skip" \/>/);
+    // Negative: no way to pay, no second request on it.
+    expect(gone).not.toMatch(/becomeButtons|askDesk|deskButton|readComeBack/);
+    expect(v).toContain('void (onJoinAgain ? onJoinAgain() : joinAgain())');
+  });
+  it('a sent request never looks lost: the card knows that an adult asked the desk', () => {
+    expect(read('shop/VerifyMembership.tsx')).toContain("asked: left?.kind === 'desk' && !under18,");
+  });
+  it('the verify page: "Join again" opens the join page; "Skip for now" and Back let the gym go first', () => {
+    const g = read('app/verify-gym.tsx');
+    expect(g).toContain('onJoinAgain={rejoin}');
+    expect(part(g, 'const rejoin = ', '\n  };')).toMatch(/const code = await joinAgain\(\);\s*if \(code\) router\.replace\(`\/j\/\$\{code\}` as never\);\s*\} finally \{/);
+    const leave = part(g, 'const leave = ', '\n  };');
+    expect(leave.indexOf('letGoIfGone();')).toBeGreaterThan(0);
+    expect(leave.indexOf('letGoIfGone();')).toBeLessThan(leave.indexOf('restartVerify();'));
+    expect(g).toContain('verifyPageMoves({');
+    expect(g).toContain('verifyPageGym({');
+    // Android's Back key on that card runs the same way as the arrow.
+    expect(part(g, "addEventListener('hardwareBackPress'", 'return () => sub.remove();')).toMatch(/at === 'joining' \|\| at === 'gone'\) \{\s*backHere\.current\(\);\s*return true;/);
+  });
+  it('the join page: every way out lets the gym go first; Back waits while "Join again" is at work', () => {
+    const i = read('shop/InviteScreen.tsx');
+    expect(part(i, 'const toGym = ', '\n  };')).toMatch(/letGoIfGone\(\);\s*clearJoined\(\);/);
+    expect(part(i, 'const mine = s.host', '[code]')).toMatch(/if \(mine && !redrawn\) letGoIfGone\(\);\s*if \(mine && listCardLeft/);
+    expect(part(i, 'const onBackPress = ', '\n  };')).toContain('if (useGymFirst.getState().joiningAgain) return;');
+    expect(i).toContain("step === 'found' || joiningAgain);");
+  });
+  it('the welcome: "Skip for now" lets the gym go, and the profile keeps no gym name', () => {
+    const w = read('onboarding/components/WelcomeScreen.tsx');
+    expect(part(w, 'const verifyLater = ', '\n  };')).toContain("if (letGoIfGone()) return void finishOnGymTab(first, '');");
+    expect(part(w, 'const joinLater = ', '\n  };')).toContain("if (h?.joined) return void finishOnGymTab(first, letGoIfGone() ? '' : h.gymName);");
+    expect(part(w, 'const onStart = ', '\n  };')).toMatch(/letGoIfGone\(\);\s*clearJoined\(\);/);
+    expect(w).toContain('backStepOf({ step: joinStep, comeBack: useGymFirst.getState().comeBack, joiningAgain: useGymFirst.getState().joiningAgain })');
+  });
+  it('the Gym tab card: a removed join on a read, on "Refresh" and on the ask lets the gym go', () => {
+    const c = read('shop/MembershipCard.tsx');
+    expect(c).toMatch(/r\.error\.kind === 'BAD_KEY'\) \{[\s\S]{0,400}gymLetGo\(link\.memberKey\);/);
+    expect(part(c, 'const deskTryAgain = ', '\n  };')).toContain('if (step.gone) return gymLetGo(link.memberKey);');
+    expect(part(c, 'const askTheDesk = ', '\n  };')).toContain('if (step.gone) return gymLetGo(link.memberKey);');
   });
 });

@@ -17,7 +17,7 @@ import { VerifyTapButton } from '@/onboarding/components/VerifyTapButton';
 import { useWaCheck, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { GYM_FIRST_WORDS, signInAfterVerify } from '@/onboarding/gymFirst';
 import { numberTakenButtons } from '@/onboarding/numberTaken';
-import { askDesk, becomeMember, contactDesk, joinAsksWhatsApp, keptProof, openWhatsApp, readComeBack, restartVerify, setVerifyNumber, startVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
+import { askDesk, becomeMember, contactDesk, joinAgain, joinAsksWhatsApp, keptProof, openWhatsApp, readComeBack, restartVerify, setVerifyNumber, startVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
 import { JOIN_QUIET_WORDS, keptNumberTyped } from '@/onboarding/joinQuiet';
 import { useAccount } from '@/store/accountStore';
 import { color, radius, space, type } from '@/theme/tokens';
@@ -58,8 +58,22 @@ export function NamedGhost({ testID, ...rest }: GhostButtonProps & { testID: str
  * `title`: R-1023 (G2 B10/B11): a held Quiet-list join shows its waiting cards under "Join <gym>", not the verify title.
  * `joinCode`: join-one-journey B2: the gym of the app's held join (InviteScreen, "Switch to <gym>"): a number that she
  * verified a moment ago needs no WhatsApp. Never from /verify-gym: she comes there to verify another number.
+ * `onJoinAgain`: join-one-journey F475: "Join again" on the "no longer joined" card, for a page that must open the join
+ * page itself (/verify-gym). Without it the page under the card becomes the join form (the welcome, InviteScreen).
  */
-export function VerifyMembership({ gymName, onLater, title, joinCode }: { gymName: string; onLater: () => void; title?: string; joinCode?: string }) {
+export function VerifyMembership({
+  gymName,
+  onLater,
+  title,
+  joinCode,
+  onJoinAgain,
+}: {
+  gymName: string;
+  onLater: () => void;
+  title?: string;
+  joinCode?: string;
+  onJoinAgain?: () => Promise<void>;
+}) {
   const step = useGymFirst((s) => s.step);
   const start = useGymFirst((s) => s.start);
   const error = useGymFirst((s) => s.error);
@@ -82,6 +96,7 @@ export function VerifyMembership({ gymName, onLater, title, joinCode }: { gymNam
   const comeBack = useGymFirst((s) => s.comeBack);
   const proofAt = useGymFirst((s) => s.proofAt);
   const left = useGymFirst((s) => s.left);
+  const joiningAgain = useGymFirst((s) => s.joiningAgain);
   // 1b (design E8, E9): the desk request's busy flags and words.
   const asking = useGymFirst((s) => s.asking);
   const reading = useGymFirst((s) => s.reading);
@@ -244,11 +259,15 @@ export function VerifyMembership({ gymName, onLater, title, joinCode }: { gymNam
           gymName={gymName}
           asking={asking}
           reading={reading}
+          joiningAgain={joiningAgain}
+          onJoinAgain={() => void (onJoinAgain ? onJoinAgain() : joinAgain())}
           show={notOnListShow({
             gymName,
             buttons: notOnListButtons(notOnList, under18),
             deskKnown: notOnList?.ok ? deskKind(notOnList.desk) : null,
             comeBack,
+            // F475: under 18 no request goes from the app, so their card keeps its own words.
+            asked: left?.kind === 'desk' && !under18,
             notYet,
             askError,
             askBlocked,
@@ -285,6 +304,8 @@ function NotOnListCard({
   gymName,
   asking,
   reading,
+  joiningAgain,
+  onJoinAgain,
   show,
 }: {
   tried: string;
@@ -296,6 +317,8 @@ function NotOnListCard({
   gymName: string;
   asking: boolean;
   reading: boolean;
+  joiningAgain: boolean;
+  onJoinAgain: () => void;
   show: NotOnListShow;
 }) {
   const body = { fontFamily: type.body, fontSize: type.size.body, lineHeight: 22, color: color.inkSecondary } as const;
@@ -339,6 +362,25 @@ function NotOnListCard({
           />
         </Card>
         <NamedGhost label={FRONT_DESK_WORDS.skip} onPress={onLater} testID="verify-membership-skip" />
+      </View>
+    );
+  }
+  // join-one-journey F475: the gym removed this join: "Join again" starts a new one of the same gym; "Skip for now" goes on.
+  if (show.view === 'gone') {
+    return (
+      <View style={{ gap: space.md }}>
+        <Card style={{ gap: space.md }}>
+          <Text accessibilityRole="header" style={head} testID="verify-membership-gone">
+            {COME_BACK_WORDS.goneTitle(gymName)}
+          </Text>
+          {show.lines.map((l) => (
+            <Text key={l} style={body}>
+              {l}
+            </Text>
+          ))}
+          <PrimaryButton label={COME_BACK_WORDS.joinAgain} loading={joiningAgain} onPress={onJoinAgain} testID="verify-membership-join-again" />
+        </Card>
+        <NamedGhost label={FRONT_DESK_WORDS.skip} disabled={joiningAgain} onPress={onLater} testID="verify-membership-skip" />
       </View>
     );
   }

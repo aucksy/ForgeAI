@@ -105,7 +105,8 @@ export function becomeButton(i: { buttons: NotOnListButtons; proofAtMs: number |
 }
 
 export type BackWhere = 'joinW' | 'back' | 'joinSwitch' | 'verifyForm' | 'signFirst';
-export type BackStep = VerifyStep | 'sent' | 'taken';
+/** 'gone' = the "no longer joined" card; 'joining' = its "Join again" is at work (join-one-journey F475). */
+export type BackStep = VerifyStep | 'sent' | 'taken' | 'gone' | 'joining';
 /** 'form' (1b, design E10): back to the number step with the tried number in the box, never into the app. */
 export type BackAction = 'later' | 'oldGym' | 'wait' | 'skip' | 'continue' | 'startAgain' | 'system' | 'form';
 
@@ -127,9 +128,34 @@ export function backPressAction(i: { where: BackWhere; step: BackStep }): BackAc
       return 'form';
     case 'sent':
       return 'continue';
+    case 'gone':
+      return 'skip';
+    case 'joining':
+      return 'wait';
     default:
       return 'later';
   }
+}
+
+/** The step that Back sees: the not-on-list step has two cards with their own way on, 'sent' and 'gone' (F475). PURE. */
+export function backStepOf(i: { step: VerifyStep; comeBack: ComeBackNote | null; joiningAgain: boolean }): BackStep {
+  if (i.joiningAgain) return 'joining';
+  return i.step === 'notOnList' && (i.comeBack === 'sent' || i.comeBack === 'gone') ? i.comeBack : i.step;
+}
+
+/**
+ * join-one-journey F475: /verify-gym when the phone has no gym any more. 'stay' = she goes on by her own tap ("Join
+ * again", "Skip for now"), or there is a gym; 'sayGone' = another reader let the gym go while her card was open, so the
+ * card says it; 'gymTab' = nothing to verify. PURE.
+ */
+export function verifyPageMoves(i: { hasLink: boolean; joiningAgain: boolean; leaving: boolean; step: VerifyStep; hasJoined: boolean }): 'stay' | 'sayGone' | 'gymTab' {
+  if (i.hasLink || i.joiningAgain || i.leaving) return 'stay';
+  return i.step === 'notOnList' && i.hasJoined ? 'sayGone' : 'gymTab';
+}
+
+/** The gym that /verify-gym names: the phone's gym, or the card's own gym when the phone let it go. Null = draw nothing. PURE. */
+export function verifyPageGym(i: { linkGym: string | null; joinedGym: string | null; step: VerifyStep }): string | null {
+  return i.linkGym ?? (i.step === 'notOnList' ? i.joinedGym : null);
 }
 
 /** What the not-on-list card is asked to draw (VerifyMembership's NotOnListCard reads this). */
