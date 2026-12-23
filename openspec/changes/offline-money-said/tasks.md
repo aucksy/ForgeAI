@@ -14,7 +14,7 @@ Read proposal.md, design.md and the spec first. Copy each word of the table "Wor
 ## 3. Words and records
 - [x] 3.1 src/crm/logic/whatsNew.ts, deploy/panel/helpArticles.js. Proof: test/crm/whatsNew.test.ts, deploy/panel/helpArticles.test.mjs.
 - [x] 3.2 docs/system-map: the offline desk rows. Proof: the diff.
-- [ ] 3.3 One read of the live database, numbers only and no member rows: how many live plans have a member id that is not on their gym's list. More than 0: tell the main manager. Proof: the number with its time in verify.md.
+- [x] 3.3 One read of the live database, numbers only and no member rows: how many live plans have a member id that is not on their gym's list. More than 0: tell the main manager. Proof: the number with its time in verify.md. Done 23 Dec 2026, 21:10: 0 of 29.
 
 ## 4. Check and go live
 - [ ] 4.1 Fresh code review, pictures read, land/ branch, CI green.
