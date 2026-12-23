@@ -19,7 +19,7 @@ on:
         required: false
         default: "46114742749"
       part:
-        description: "Large watch: all = every part (about 50 minutes), rest = only the rest screen checks of F378 (about 10)"
+        description: "all = every part, rest = rest screen and first workout, first = only the first workout (R-1171, about 40 minutes), battery = only the battery of the held screen (small watch, about 70)"
         required: false
         default: "all"
 
@@ -30,16 +30,18 @@ permissions:
 jobs:
   feel:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     # F378 (R-1173): also the SMALL round watch, only for the checks of the rest screen (part D of the script): its
     # places are the ones that can touch there. Side by side, so the run takes no longer than the large one.
+    # R-1171: with part=first both watches run only part E. With part=battery there is no large watch at all.
+    # The large watch takes its part from the input (an include for it would bring it back in a battery run).
     strategy:
       fail-fast: false
       matrix:
+        profile: ${{ fromJSON(inputs.part == 'battery' && '["wearos_small_round"]' || '["wearos_large_round","wearos_small_round"]') }}
         include:
-          - { profile: wearos_large_round, part: "${{ inputs.part || 'all' }}", tag: "" }
-          - { profile: wearos_small_round, part: rest, tag: "-small" }
-    name: feel (${{ matrix.profile }}, ${{ matrix.part }})
+          - { profile: wearos_small_round, part: "${{ (inputs.part == 'first' || inputs.part == 'battery') && inputs.part || 'rest' }}", tag: "-small" }
+    name: feel (${{ matrix.profile }}, ${{ matrix.part || inputs.part || 'all' }})
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -79,7 +81,7 @@ jobs:
           profile: ${{ matrix.profile }}
           disable-animations: true
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/ci/watch_feel.sh "$APK" "$GITHUB_WORKSPACE/watch-feel" "${{ matrix.part }}"
+          script: bash scripts/ci/watch_feel.sh "$APK" "$GITHUB_WORKSPACE/watch-feel" "${{ matrix.part || inputs.part || 'all' }}"
 
       - name: Upload
         if: always()

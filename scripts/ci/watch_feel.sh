@@ -18,7 +18,11 @@
 #     steps. Part D is the only part with verdicts: PASS, FAIL or INFO lines in results.txt. FAIL only when the app is
 #     proven wrong (the run is red then); INFO when the watch or this script could not do or see a step.
 #
-# Usage: watch_feel.sh <apk> <out-dir> [all|rest]   ("rest" = only part D, about 5 minutes)
+#  E. (R-1171) The first workout on a watch where MettleUp was never opened and has no permission: which page shows, what
+#     is in front with the arm down, and who buzzes. Verdicts as in part D. About 35 minutes.
+#
+# Usage: watch_feel.sh <apk> <out-dir> [all|rest|first|battery]
+#   all = parts A to E, rest = parts D and E, first = only part E, battery = only the battery of the held screen (an hour)
 set -uo pipefail
 
 APK="$1"
@@ -192,12 +196,14 @@ watch_now() { # the watch's clock in seconds; 0 = no answer (an empty answer wou
 # load <name>: stop the app, write one workout moment as the phone leaves it, open the app.
 # Set before: TITLE SETL LAST GOAL EW ER UNIT WARM RPE REST ENDS_IN (s, 0 = no rest) ROW
 # ASKED_STEPS=1 before it (F378): the question about steps was answered already.
+# FIRST=1 before it (R-1171): no question was answered yet. START_ARGS: more words for `am start` (the phone's link).
 load() {
   local now ends started
   adb shell am force-stop $PKG
   sleep 1
   now=$(($(watch_now) * 1000))
   if [ "${ENDS_IN:-0}" -gt 0 ]; then ends=$((now + ENDS_IN * 1000)); started=$((now - 20000)); else ends=0; started=0; fi
+  E_ENDS=$ends # part E reads the buzz against it
   cat > /tmp/w.xml <<EOF
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
@@ -244,12 +250,14 @@ EOF
   adb push /tmp/w.xml /data/local/tmp/forgeai_watch.xml >/dev/null
   adb push /tmp/wu.xml /data/local/tmp/forgeai_watch_ui.xml >/dev/null
   for f in forgeai_watch.xml forgeai_watch_ui.xml; do
+    if [ "${FIRST:-0}" = "1" ] && [ "$f" = "forgeai_watch_ui.xml" ]; then adb shell rm -f "$DATA/shared_prefs/$f"; continue; fi
     adb shell "cp /data/local/tmp/$f $DATA/shared_prefs/$f && chown $OWNER $DATA/shared_prefs/$f && chmod 660 $DATA/shared_prefs/$f && chcon $CTX $DATA/shared_prefs/$f"
   done
   # R-1170: a set of the moment before that no phone took is kept on the watch, and the next start would send it again.
   adb shell rm -f $DATA/shared_prefs/forgeai_watch_done.xml || true
   adb shell input keyevent KEYCODE_WAKEUP
-  adb shell am start -W -n $ACT >/dev/null 2>&1 || true
+  # shellcheck disable=SC2086 # START_ARGS is several words
+  adb shell am start -W -n $ACT ${START_ARGS:-} >/dev/null 2>&1 || true
   sleep "${OPEN_WAIT:-6}"  # run 1: at 3 s the system "Starting..." splash still showed
   log "loaded $1 ($TITLE, $SETL, $EW $UNIT x $ER, warm-up $WARM, effort $RPE, rest $REST s, rest left ${ENDS_IN:-0} s)"
 }
@@ -588,7 +596,8 @@ d_wait() { # seconds condition...: 0 as soon as the condition holds, 1 when the 
 d_is() { # tree file: question | rest | set | logged | calm (no workout open) | other | ?
   case "$(words "$1")" in
     *"your daily steps"*) echo question ;;
-    *"1 of 2|"*|*"2 of 2|"*|*"New on your watch"*|*"MettleUp Plus"*) echo other ;;
+    *"Shows how hard your heart works"*|*"Your watch buzzes when rest is over"*|*"Turn on Alarms"*) echo other ;;
+    *"New on your watch"*|*"MettleUp Plus"*) echo other ;;
     *"How hard"*|*"Not saved"*) echo logged ;;
     *"End the rest"*|*"15s"*|*"Next: set"*|*"Next: warm"*|*"Next: final"*) echo rest ;;
     *"Start a workout"*|*"Phone not connected"*|*"Get MettleUp"*) echo calm ;;
@@ -702,6 +711,20 @@ d_restore() { # the watch as it was before part D, also when the script stops ea
   adb shell am force-stop $GMS 2>/dev/null || true
 }
 trap d_restore EXIT
+d_begin() { # the watch as parts D and E need it; d_restore takes it back
+  D_OPEN=1
+  adb logcat -G 16M >/dev/null 2>&1 || true
+  adb logcat -c || true
+  adb shell svc power stayon true || true
+  adb shell settings put system screen_off_timeout 1800000 || true
+  # C6 switched the phone check on again. With no phone it would put "Phone not connected" in the place of the set.
+  for c in $comps; do adb shell pm disable "$c" >/dev/null 2>&1 || true; done
+  adb shell am force-stop $GMS 2>/dev/null || true
+  # Google's page "Simulated data". From Wear OS 4 on, the walk may do nothing: then K-steps says so.
+  adb shell am broadcast -a whs.USE_SYNTHETIC_PROVIDERS $WHS >/dev/null 2>&1 || true
+  adb shell am broadcast -a whs.synthetic.user.START_WALKING $WHS >/dev/null 2>&1 || true
+  sleep 3
+}
 
 # The line "End rest" in a screen's words. Its tap area lies over it, so the tree then has only the words of the tap area
 # (they are there only while a line shows and takes a tap); the picture shows the line itself.
@@ -1329,28 +1352,514 @@ d_tap_safe() { # K-steps-tap: a workout comes while the question is up, and a ta
   result K-steps-tap INFO "not decided: $why"
 }
 
-d_sum() { # the last word on part D: how many of each, and the name of each check that is not PASS (INFO is not red)
+d_sum() { # the last word on parts D and E: how many of each, and the name of each check that is not PASS (INFO is not red)
   awk '/^(PASS|INFO|FAIL) / { n[$1]++; sub(/:$/, "", $2); if ($1 != "PASS") rest = rest (rest ? ", " : "") $2 " (" $1 ")" }
-    END { printf "Part D: %d PASS, %d INFO, %d FAIL\n", n["PASS"], n["INFO"], n["FAIL"]; print "Not PASS: " (rest ? rest : "none") }' "$RES"
+    END { printf "Parts D and E: %d PASS, %d INFO, %d FAIL\n", n["PASS"], n["INFO"], n["FAIL"]; print "Not PASS: " (rest ? rest : "none") }' "$RES"
+}
+
+# ---------------- Part E (R-1171): the first workout on a watch where MettleUp was never opened ----------------
+# Plan: openspec watch-questions-wait, tasks 1.1 and 1.2. Each check starts from a new install: no permission, and nothing
+# saved as answered. A FAIL needs proof that the app is wrong; a look that is missing or could not be read is INFO.
+E_IS="?"      # what the newest look shows: hr | alerts | alarms | saved, or a word of d_is
+E_NO=""       # the "1 of 3" of a question page, "" = no number
+E_BOX=""      # the package that shows the watch's own Allow box
+E_CLOSE='"title":"","active":false,"saved":true' # the phone's item after Finish
+e_bright() { # the watch as the looks need it: lit, arm up, Always-on on
+  d_aod 1
+  adb shell svc power stayon true || true
+  adb shell settings put system screen_off_timeout 1800000 || true
+  adb shell input keyevent KEYCODE_WAKEUP || true
+  d_arm "$D_UP"
+}
+e_fresh() { # MettleUp as on the day of its install: no permission, nothing saved. 1 = the watch did not do it
+  adb shell am force-stop $PKG || true
+  adb uninstall $PKG >/dev/null 2>&1 || true
+  if [ "$(adb shell pm list packages 2>/dev/null | tr -d '\r' | grep -cx "package:$PKG")" != "0" ]; then
+    log "new install: the old app is still there"
+    return 1
+  fi
+  adb install "$APK" >/dev/null 2>&1 || { log "new install: the app did not install"; return 1; }
+  if [ "$SDK" -ge 34 ]; then adb shell appops set $PKG SCHEDULE_EXACT_ALARM deny || true; fi
+  OWNER=$(adb shell stat -c %u:%g $DATA | tr -d '\r')
+  CTX=$(adb shell ls -Zd $DATA | awk '{print $1}' | tr -d '\r')
+  if [ -z "$OWNER" ] || [ -z "$CTX" ]; then log "new install: no data folder"; return 1; fi
+  adb shell "mkdir -p $DATA/shared_prefs && chown $OWNER $DATA/shared_prefs && chmod 771 $DATA/shared_prefs && chcon $CTX $DATA/shared_prefs"
+}
+e_look() { # name: d_look, and which question it is
+  local w
+  d_look "$1"
+  w="$(words "$F/$1.xml")"
+  E_NO=""
+  case "$w" in
+    *"Shows how hard your heart works"*) E_IS=hr ;;
+    *"Your watch buzzes when rest is over"*) E_IS=alerts ;;
+    *"Turn on Alarms"*) E_IS=alarms ;;
+    *"Workout saved"*) E_IS=saved ;;
+    *) E_IS="$D_IS" ;;
+  esac
+  case "$E_IS" in hr|alerts|alarms) E_NO="$(tr '|' '\n' <<< "$w" | grep -m1 -xE '[0-9] of [0-9]')" || true ;; esac
+}
+e_until() { # seconds name what...: looks until the screen is one of these
+  local end=$((SECONDS + $1)) name="$2" w
+  shift 2
+  while :; do
+    e_look "$name"
+    for w in "$@"; do [ "$E_IS" = "$w" ] && return 0; done
+    [ "$SECONDS" -ge "$end" ] && return 1
+  done
+}
+e_looks() { # name count: E_READ looks could be read, E_SETS of them show a set, E_BAD = a question that showed
+  local i
+  E_READ=0; E_SETS=0; E_BAD=""
+  for i in $(seq 1 "$2"); do
+    e_look "$1"
+    [ "$E_IS" = "?" ] && continue
+    E_READ=$((E_READ + 1))
+    case "$E_IS" in
+      set) E_SETS=$((E_SETS + 1)) ;;
+      hr|alerts|alarms|question) E_BAD="${E_BAD:-$E_IS${E_NO:+, \"$E_NO\"}}" ;;
+    esac
+  done
+}
+e_pic() { shot "$1"; state "$1"; log "picture $1 ($E_IS${E_NO:+, $E_NO})"; } # after e_look of the same name
+e_box() { # 0 = the watch's own Allow box is in front; its package goes into E_BOX
+  local w
+  w="$(adb shell dumpsys window 2>/dev/null | tr -d '\r' | grep mCurrentFocus | grep GrantPermissionsActivity)" || true
+  [ -n "$w" ] || return 1
+  E_BOX="$(grep -oE '[a-zA-Z0-9_.]+/' <<< "$w" | head -1)"
+  E_BOX="${E_BOX%/}"
+}
+e_front() { # the app and screen in front, "" = the watch did not say
+  adb shell dumpsys window 2>/dev/null | tr -d '\r' | grep mCurrentFocus | grep -oE '[a-zA-Z0-9_.]+/[a-zA-Z0-9_.]+' | head -1
+}
+e_wake() { adb shell dumpsys power 2>/dev/null | tr -d '\r' | grep -oE 'mWakefulness=[A-Za-z]+' | head -1 | cut -d= -f2; }
+e_sbrt() { # the brightness that MettleUp's window asks for: a number, none (the watch decides) or ? (no window read)
+  adb shell dumpsys window windows 2>/dev/null | tr -d '\r' | awk -v p="$PKG/" '
+    /Window #/ { on = index($0, p) > 0; if (on) seen = 1 }
+    on && match($0, /sbrt=[0-9.]+/) { v = substr($0, RSTART + 5, RLENGTH - 5) }
+    END { print (v != "" ? v : (seen ? "none" : "?")) }'
+}
+e_key() { # key: 1 = saved as true on the watch, 0 = it is not, ? = no answer
+  local x
+  x="$(adb shell "cat $DATA/shared_prefs/forgeai_watch_ui.xml 2>/dev/null; echo; echo e-end" 2>/dev/null | tr -d '\r')"
+  if grep -q "name=\"$1\" value=\"true\"" <<< "$x"; then echo 1
+  elif grep -q 'e-end' <<< "$x"; then echo 0
+  else echo "?"; fi
+}
+e_new_set() { d_item "$D_SET,\"active\":true,\"workoutStart\":$(($(watch_now) * 1000)),\"openOnWatch\":true"; } # a new workout
+
+e_closing() { # name seconds [picture]: Finish on the phone, then looks until a question shows. 1 = the item did not come
+  # E_GOT = the question ("" = none), E_GOTNO = its number, E_SAVED = 1 when "Workout saved" was read, E_LAST = the last
+  # screen, E_END = the end of the last look, in ms after the item (0 = the watch's log gave no time)
+  local end a b
+  E_GOT=""; E_GOTNO=""; E_SAVED=0; E_LAST="?"; E_END=0
+  d_mark
+  d_item "$E_CLOSE" || return 1
+  end=$((SECONDS + $2))
+  [ -z "${3:-}" ] || shot "$3" & # beside the first look: "Workout saved" stands 4 seconds
+  while :; do
+    e_look "$1"
+    [ "$E_IS" = "?" ] || E_LAST="$E_IS"
+    case "$E_IS" in
+      saved) E_SAVED=1 ;;
+      hr|alerts|alarms) E_GOT="$E_IS"; E_GOTNO="$E_NO"; break ;;
+    esac
+    [ "$SECONDS" -ge "$end" ] && break
+  done
+  wait
+  D_COPY="$(d_log)"
+  a="$(d_ms "diag .* qa-workout seq $DSEQ")"; b="$(d_ms "look-$D_LOOK-end-")"
+  if [ "$a" != "0" ] && [ "$b" != "0" ]; then E_END=$((b - a)); fi
+}
+e_early() { [ -n "$E_GOT" ] && [ "$E_END" -gt 0 ] && [ "$E_END" -lt 3500 ]; } # half a second for a slow cloud watch
+
+e_arm_down() { # name alerts(0|1): an open workout, the arm down for 3 minutes, nobody touches the watch
+  # E_READY = 1 when the set was on screen before; E_FRONT = what is in front at the end, E_WAKE = the power state then
+  E_READY=0; E_FRONT=""; E_WAKE=""
+  e_bright
+  e_fresh || return 1
+  if [ "$2" = "1" ]; then adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true; fi
+  d_mark
+  main_set; ENDS_IN=0; load "$1"
+  if e_until 20 "$1-before" set; then E_READY=1; fi
+  e_pic "$1-before"
+  # Only now the watch's own timeout: a slow start must not run into it. Never the sleep key: that turns the screen off
+  # by force, and no app can hold against it.
+  adb shell svc power stayon false || true
+  adb shell settings put system screen_off_timeout 15000 || true
+  d_arm "$D_DOWN"
+  sleep 180
+  E_FRONT="$(e_front)"
+  E_WAKE="$(e_wake)"
+  shot "$1"
+  adb shell svc power stayon true || true
+  adb shell settings put system screen_off_timeout 1800000 || true
+}
+
+e_hold() { # K-hold-front and K-hold-allow: no alerts, Always-on on. MettleUp stays, until alerts are allowed
+  local on=0 i=0
+  e_arm_down e-hold 0
+  d_line 'diag .* self-dim-on' && on=1
+  if [ "$E_READY" = "0" ] || [ -z "$E_FRONT" ]; then
+    result K-hold-front INFO "not decided: the set was not on screen before the arm went down ($E_IS), or the watch did not say what is in front (\"$E_FRONT\")"
+  elif [ "${E_FRONT%%/*}" != "$PKG" ]; then
+    result K-hold-front FAIL "no alerts, Always-on on, arm down for 3 minutes: in front is $E_FRONT, not MettleUp"
+  elif [ "$on" = "0" ]; then
+    result K-hold-front FAIL "no alerts, Always-on on, arm down for 3 minutes: MettleUp is in front ($E_WAKE), but it does not hold the screen (no self-dim-on)"
+  elif [ "$E_WAKE" = "Awake" ]; then
+    result K-hold-front PASS "no alerts, Always-on on, arm down for 3 minutes: MettleUp is in front, holds the screen, brightness $(e_sbrt)"
+  else
+    result K-hold-front INFO "MettleUp is in front and held the screen (self-dim-on), but the power state is \"$E_WAKE\", not Awake"
+  fi
+  if [ "$on" = "0" ] || [ "${E_FRONT%%/*}" != "$PKG" ]; then
+    result K-hold-allow INFO "not decided: MettleUp did not hold the screen before alerts were allowed"
+    return
+  fi
+  d_mark
+  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
+  i=$SECONDS
+  if d_wait 20 d_line 'diag .* self-dim-off'; then
+    i=$((SECONDS - i))
+    if [ "$i" -le 10 ]; then result K-hold-allow PASS "alerts allowed in the workout: the hold ended after $i s"
+    else result K-hold-allow INFO "alerts allowed in the workout: the hold ended, but only after $i s"; fi
+  elif d_front && adb shell dumpsys package $PKG 2>/dev/null | tr -d '\r' | grep -c 'POST_NOTIFICATIONS: granted=true' >/dev/null; then
+    result K-hold-allow FAIL "alerts allowed in the workout, and MettleUp still holds the screen after 20 s"
+  else
+    result K-hold-allow INFO "not decided: MettleUp left the screen, or the watch did not take the permission"
+  fi
+}
+
+e_control() { # K-hold-control: the same with alerts allowed. The watch dims MettleUp by itself, as before
+  e_arm_down e-control 1
+  if d_line 'diag .* self-dim-on'; then
+    result K-hold-control FAIL "alerts are allowed and Always-on is on, and MettleUp holds the screen itself (self-dim-on)"
+  elif [ "$E_READY" = "0" ] || [ -z "$E_FRONT" ]; then
+    result K-hold-control INFO "not decided: the set was not on screen before the arm went down ($E_IS), or the watch did not say what is in front"
+  elif [ "${E_FRONT%%/*}" = "$PKG" ]; then
+    result K-hold-control INFO "alerts allowed, Always-on on, arm down for 3 minutes: MettleUp is in front ($E_WAKE)"
+  else
+    result K-hold-control INFO "alerts allowed, Always-on on, arm down for 3 minutes: in front is $E_FRONT ($E_WAKE), not MettleUp"
+  fi
+}
+
+e_finish() { # K-hold-finish: Finish with the arm down, the watch's own dim state, then awake: the question is bright
+  local got b
+  FIRST=1 e_arm_down e-finish 0
+  if [ "$E_READY" = "0" ] || [ "${E_FRONT%%/*}" != "$PKG" ]; then
+    result K-hold-finish INFO "not decided: the set was not on screen before the arm went down ($E_IS), or MettleUp was not in front after it (\"$E_FRONT\")"
+    return
+  fi
+  d_mark
+  if ! d_item "$E_CLOSE"; then
+    result K-hold-finish INFO "not decided: the item after Finish did not reach the app"
+    return
+  fi
+  adb shell input keyevent KEYCODE_SLEEP
+  sleep 5
+  adb shell input keyevent KEYCODE_WAKEUP
+  d_wait 10 d_line 'diag .* ambient-exit' || true
+  e_until 30 e-finish-ask hr || true
+  got="$E_IS"
+  b="$(e_sbrt)"
+  e_pic e-finish-ask
+  if ! d_line 'diag .* ambient-enter' || ! d_line 'diag .* ambient-exit'; then
+    result K-hold-finish INFO "not decided: the watch did not go into its own dim state and back (screen: $got, brightness $b)"
+  elif [ "${b:0:3}" = "0.0" ]; then
+    result K-hold-finish FAIL "awake again after Finish, but MettleUp's screen stays at the lowest brightness ($b)"
+  elif [ "$got" = "hr" ] && [ "$b" = "none" ]; then
+    result K-hold-finish PASS "Finish with the arm down: MettleUp was still in front, the first question came, and the screen is bright after the dim state"
+  else
+    result K-hold-finish INFO "not decided: screen $got, brightness $b"
+  fi
+}
+
+e_want() { # the number of the first question on this watch
+  if [ "$SDK" -ge 34 ]; then echo "1 of 3"; else echo "1 of 2"; fi
+}
+e_ask_first() { # K-ask-first: the first workout, opened by the phone's link: the set, and no question
+  E_FIRST_OK=0
+  e_bright
+  if ! e_fresh; then result K-ask-first INFO "not decided: no new install"; return; fi
+  d_mark
+  main_set; ENDS_IN=0
+  FIRST=1 OPEN_WAIT=1 START_ARGS="-a android.intent.action.VIEW -d mettleup-watch://workout" load e-first
+  e_looks e-first-set 6
+  e_pic e-first-set
+  E_FIRST_OK=1
+  if [ -n "$E_BAD" ]; then result K-ask-first FAIL "the first workout on a new install: a question stands over the set ($E_BAD)"
+  elif [ "$E_READ" -ge 4 ] && [ "$E_SETS" = "$E_READ" ]; then result K-ask-first PASS "the first workout on a new install: $E_SETS looks, each one the set, no question"
+  else result K-ask-first INFO "not decided: $E_READ of 6 looks could be read, $E_SETS of them the set (last: $E_IS)"; fi
+}
+e_ask_after() { # K-ask-after: Finish: "Workout saved", then the first question with a true number
+  E_Q1=0
+  if [ "$E_FIRST_OK" = "0" ] || ! e_closing e-question-1 40 e-saved; then
+    result K-ask-after INFO "not decided: no workout was open, or the item after Finish did not reach the app"
+    return
+  fi
+  e_pic e-question-1
+  [ "$E_GOT" = "hr" ] && E_Q1=1
+  if e_early; then result K-ask-after FAIL "Finish: a question ($E_GOT) was read $E_END ms after it, in the place of \"Workout saved\""
+  elif [ -n "$E_GOT" ] && { [ "$E_GOT" != "hr" ] || [ "$E_GOTNO" != "$(e_want)" ]; }; then
+    result K-ask-after FAIL "the first question after Finish is $E_GOT with \"$E_GOTNO\" (want: hr with \"$(e_want)\")"
+  elif [ "$E_SAVED" = "0" ]; then result K-ask-after INFO "not decided: \"Workout saved\" was not read (last: $E_LAST, question: \"$E_GOT\", $E_END ms)"
+  elif [ -z "$E_GOT" ] && [ "$E_LAST" = "calm" ]; then result K-ask-after FAIL "\"Workout saved\" showed, and no question came in 40 s"
+  elif [ -n "$E_GOT" ] && [ "$E_END" -gt 0 ] && [ "$E_END" -le 20000 ]; then
+    result K-ask-after PASS "Finish: \"Workout saved\", then the heart rate question with \"$E_GOTNO\", read $E_END ms after Finish"
+  else result K-ask-after INFO "not decided: question \"$E_GOT\", last screen $E_LAST, read at $E_END ms"; fi
+}
+e_ask_middle() { # K-ask-middle: a workout starts while question 2 stands there; it comes back after it with its number
+  local i no
+  if [ "$E_Q1" = "0" ]; then result K-ask-middle INFO "not decided: the first question was not on screen"; return; fi
+  for i in 1 2 3; do
+    e_look e-question-2
+    [ "$E_IS" = "hr" ] && tapw e-q1 '^not now$'
+    e_until 6 e-question-2 alerts && break
+  done
+  e_pic e-question-2
+  if [ "$E_IS" != "alerts" ]; then result K-ask-middle INFO "not decided: the alerts question was not seen after \"Not now\" ($E_IS)"; return; fi
+  no="$E_NO"
+  d_mark
+  if ! e_new_set; then result K-ask-middle INFO "not decided: the new workout did not reach the app"; return; fi
+  e_looks e-middle-set 3
+  e_pic e-middle-set
+  if [ -n "$E_BAD" ]; then result K-ask-middle FAIL "a workout started at question 2, and the question stands over the set ($E_BAD)"; return; fi
+  if [ "$E_SETS" -lt 3 ]; then result K-ask-middle INFO "not decided: $E_SETS of 3 looks show the set (last: $E_IS)"; return; fi
+  if ! e_closing e-question-2-again 40; then result K-ask-middle INFO "the set showed; the item after Finish did not reach the app"; return; fi
+  e_pic e-question-2-again
+  if [ -z "$E_GOT" ] && [ "$E_LAST" = "calm" ]; then result K-ask-middle FAIL "question 2 did not come back in 40 s after the workout"
+  elif [ -z "$E_GOT" ]; then result K-ask-middle INFO "the set showed; the screen after the workout could not be read ($E_LAST)"
+  elif [ "$E_GOT" = "alerts" ] && [ "$E_GOTNO" = "$no" ]; then result K-ask-middle PASS "a workout started at question 2: the set in 3 looks, then the same question with \"$no\" again"
+  else result K-ask-middle FAIL "after the workout came $E_GOT with \"$E_GOTNO\", not the alerts question with \"$no\""; fi
+}
+e_ask_link() { # K-ask-link: the phone's link opened the app and the workout comes late: the question waits 15 s
+  local looks="" t0 n is s e t early=0 late=0 first=0 bad=0
+  e_bright
+  if ! e_fresh; then result K-ask-link INFO "not decided: no new install"; return; fi
+  t0=$SECONDS
+  d_mark
+  adb shell am start -n $ACT -a android.intent.action.VIEW -d mettleup-watch://workout >/dev/null 2>&1 || true
+  while [ $((SECONDS - t0)) -lt 40 ]; do
+    e_look e-link
+    looks="$looks $D_LOOK:$E_IS"
+    case "$E_IS" in hr|alerts|alarms) break ;; esac
+  done
+  e_pic e-link
+  D_COPY="$(d_log)"
+  t="$(d_ms 'diag .* create')" # the app notes the link right after this line
+  for n in $looks; do
+    is="${n#*:}"; n="${n%%:*}"
+    s="$(d_ms "look-$n-start-")"; e="$(d_ms "look-$n-end-")"
+    if [ "$t" = "0" ] || [ "$s" = "0" ] || [ "$e" = "0" ]; then continue; fi
+    s=$((s - t)); e=$((e - t))
+    if [ "$is" = "calm" ]; then
+      late=$s
+      [ "$s" -ge 7000 ] && [ "$s" -lt 14500 ] && early=$s
+    fi
+    case "$is" in hr|alerts|alarms) first=$e; [ "$e" -lt 14500 ] && bad=$e ;; esac
+  done
+  if [ "$bad" -gt 0 ]; then
+    result K-ask-link FAIL "the phone's link opened a new install, and a question was there after $bad ms already (it has to wait 15 s for the workout)"
+  elif [ "$first" = "0" ] && [ "$late" -ge 25000 ]; then
+    result K-ask-link FAIL "the phone's link opened a new install, no workout came, and there was still no question $late ms after the start"
+  elif [ "$first" = "0" ] || [ "$early" = "0" ]; then
+    result K-ask-link INFO "not decided: question read at $first ms, a page without a question read at $early ms (it has to be 7000 to 14500)"
+  elif ! e_new_set; then
+    result K-ask-link INFO "the question waited ($early ms: none, read at $first ms); the late workout did not reach the app"
+  else
+    e_looks e-link-set 3
+    e_pic e-link-set
+    if [ -n "$E_BAD" ]; then result K-ask-link FAIL "the late workout came, and the question stands over the set ($E_BAD)"
+    elif [ "$E_SETS" -ge 2 ]; then result K-ask-link PASS "opened by the phone's link: no question at $early ms, read at $first ms, and the late workout shows its set"
+    else result K-ask-link INFO "the question waited; the set of the late workout could not be read ($E_IS)"; fi
+  fi
+}
+e_to_box() { # name: a new install, a normal start, a tap on "Allow" of the heart rate question. 0 = the box is open
+  local i
+  e_bright
+  e_fresh || return 1
+  d_mark
+  adb shell am start -n $ACT >/dev/null 2>&1 || true
+  e_until 30 "$1" hr || return 1
+  for i in 1 2 3; do
+    e_box && return 0
+    tapw "$1" '^allow$' || true
+    d_wait 8 e_box && return 0
+  done
+  return 1
+}
+e_ask_dialog() { # K-ask-dialog: a workout closes the watch's own box; nothing counts as answered
+  local k
+  if ! e_to_box e-dialog; then result K-ask-dialog INFO "not decided: the watch's own box was not seen (screen: $E_IS)"; return; fi
+  shot e-dialog
+  d_mark
+  if ! e_new_set; then result K-ask-dialog INFO "not decided: the workout did not reach the app (box: $E_BOX)"; return; fi
+  e_looks e-dialog-set 3
+  e_pic e-dialog-set
+  k="$(e_key askedHr)"
+  if [ "$k" = "1" ]; then result K-ask-dialog FAIL "a workout closed the box of $E_BOX, and the question is saved as answered"; return; fi
+  if [ -n "$E_BAD" ]; then result K-ask-dialog FAIL "a workout came while the box was open, and a question stands over the set ($E_BAD)"; return; fi
+  if [ "$E_SETS" = "0" ] || [ "$k" != "0" ]; then result K-ask-dialog INFO "not decided: the set was not read after the box ($E_IS), saved answer: $k"; return; fi
+  if ! e_closing e-dialog-after 25; then result K-ask-dialog INFO "the set showed, nothing saved; the item after Finish did not reach the app"; return; fi
+  e_pic e-dialog-after
+  if [ -z "$E_GOT" ] && [ "$E_LAST" = "calm" ]; then result K-ask-dialog FAIL "after the workout the question did not come back in 25 s"
+  elif [ -z "$E_GOT" ]; then result K-ask-dialog INFO "the set showed, nothing saved; the screen after the workout could not be read ($E_LAST)"
+  elif [ "$E_GOT" = "hr" ] && [ "$E_GOTNO" = "$(e_want)" ]; then result K-ask-dialog PASS "a workout closed the box of $E_BOX: the set, nothing saved as answered, then the same question with \"$E_GOTNO\""
+  else result K-ask-dialog FAIL "after the workout came $E_GOT with \"$E_GOTNO\", not hr with \"$(e_want)\""; fi
+}
+e_ask_swipe() { # K-ask-swipe: what does a swipe over the watch's own box count as? Only measured
+  local k
+  if ! e_to_box e-swipe; then result K-ask-swipe INFO "not decided: the watch's own box was not seen (screen: $E_IS)"; return; fi
+  adb shell input swipe $((WW * 5 / 100)) $((WH / 2)) $((WW * 95 / 100)) $((WH / 2)) 300 || true
+  sleep 4
+  if e_box; then result K-ask-swipe INFO "not decided: the box of $E_BOX stayed after the swipe"; shot e-swipe-after; return; fi
+  e_look e-swipe-after
+  e_pic e-swipe-after
+  k="$(e_key askedHr)"
+  case "$k" in
+    1) result K-ask-swipe INFO "a swipe over the box: saved as answered (screen after it: $E_IS \"$E_NO\")" ;;
+    0) result K-ask-swipe INFO "a swipe over the box: asked again (screen after it: $E_IS \"$E_NO\")" ;;
+    *) result K-ask-swipe INFO "not decided: the watch did not say what is saved" ;;
+  esac
+}
+e_rest_end() { # seconds: waits until this long after the end of the rest of [load], then reads the buzz
+  # E_N = how many "rest buzz" lines, E_LATE = how late the first one came (ms), E_ALARM = how late the first line about
+  # the alarm came (ms, "" = no such line), D_COPY = the app's log
+  local t
+  while [ $(($(watch_now) * 1000)) -lt $((E_ENDS + $1 * 1000)) ]; do sleep 2; done
+  D_COPY="$(d_log)"
+  E_N="$(grep -c 'rest buzz' <<< "$D_COPY")" || true
+  t="$(d_ms 'rest buzz')"; E_LATE=$((t - E_ENDS))
+  t="$(d_ms 'alarm for|rest over')"; E_ALARM=""
+  [ "$t" = "0" ] || E_ALARM=$((t - E_ENDS))
+}
+e_buzz_open() { # check what: one buzz, 2 s late at most, with MettleUp in front
+  if [ -z "$D_COPY" ]; then result "$1" INFO "not decided: the watch's log could not be read"
+  elif [ "$E_N" = "0" ] && ! d_front; then result "$1" INFO "not decided: no buzz, but MettleUp was not in front either ($(e_front))"
+  elif [ "$E_N" = "0" ]; then result "$1" FAIL "no permission, $2: the rest ended without a buzz"
+  elif [ "$E_N" != "1" ]; then result "$1" FAIL "no permission, $2: $E_N buzzes at the end of one rest"
+  elif [ "$E_LATE" -gt 2000 ]; then result "$1" FAIL "no permission, $2: the buzz came $E_LATE ms late"
+  else result "$1" PASS "no permission, $2: one buzz, $E_LATE ms after the end of the rest"; fi
+}
+e_ask_buzz() { # K-ask-buzz, K-ask-buzz-dim: a rest ends with MettleUp in front, bright and dim
+  e_bright
+  if ! e_fresh; then result K-ask-buzz INFO "not decided: no new install"; return; fi
+  d_mark
+  main_set; FIRST=1 ENDS_IN=40 load e-buzz
+  shot e-buzz
+  e_rest_end 8
+  e_buzz_open K-ask-buzz "MettleUp in front, bright"
+  if ! e_fresh; then result K-ask-buzz-dim INFO "not decided: no new install"; return; fi
+  d_mark
+  main_set; FIRST=1 ENDS_IN=40 load e-buzz-dim
+  adb shell svc power stayon false || true
+  adb shell settings put system screen_off_timeout 15000 || true
+  d_arm "$D_DOWN"
+  sleep 20
+  shot e-buzz-dim
+  e_rest_end 8
+  e_buzz_open K-ask-buzz-dim "MettleUp in front, arm down"
+  e_bright
+}
+e_buzz_closed_run() { # alerts(0|1): a rest ends with MettleUp closed. Sets E_V (PASS, FAIL, INFO) and E_VW (its words)
+  E_V=INFO; E_VW="no new install"
+  e_bright
+  e_fresh || return
+  if [ "$1" = "1" ]; then adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true; fi
+  d_mark
+  main_set; FIRST=1 ENDS_IN=40 load "e-closed-$1"
+  adb shell input keyevent KEYCODE_HOME
+  e_rest_end 240
+  if [ "$E_N" -ge 2 ]; then E_V=FAIL; E_VW="$E_N buzzes"
+  elif [ "$E_N" = "1" ]; then E_V=PASS; E_VW="one buzz, $E_LATE ms late"
+  elif [ -z "$E_ALARM" ]; then E_VW="the alarm did not come in 4 minutes"
+  elif [ "$E_ALARM" -gt 60000 ]; then E_VW="the alarm came $E_ALARM ms late and was silent (over 60 s; build 2 repairs this, then this is a FAIL)"
+  else E_V=FAIL; E_VW="the alarm came $E_ALARM ms late, and no buzz"; fi
+}
+e_buzz_closed() { # K-ask-buzz-closed: without and with the alerts permission
+  local v w
+  e_buzz_closed_run 0; v="$E_V"; w="without alerts: $E_VW"
+  e_buzz_closed_run 1; w="$w; with alerts: $E_VW"
+  case "$v$E_V" in
+    *FAIL*) v=FAIL ;;
+    PASSPASS) v=PASS ;;
+    *) v=INFO ;;
+  esac
+  result K-ask-buzz-closed "$v" "MettleUp closed, Alarms & reminders off, no phone. $w"
+}
+
+# ---------------- The battery of the held screen (R-1171, task 1.5): part=battery only, never in a normal round ----------
+e_battery_half() { # check alerts(0|1) minutes: an open workout, arm down; a new set with a rest of 90 s every 5 minutes
+  local m t0 left w b awake=0 read=0 locks bright
+  e_bright
+  if ! e_fresh; then result "$1" INFO "not measured: no new install"; return; fi
+  if [ "$2" = "1" ]; then adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true; fi
+  adb shell svc power stayon false || true
+  adb shell settings put system screen_off_timeout 15000 || true
+  d_arm "$D_DOWN"
+  adb shell dumpsys battery unplug || true
+  adb shell dumpsys batterystats --reset >/dev/null 2>&1 || true
+  t0=$SECONDS
+  for m in $(seq 1 "$3"); do
+    if [ $(((m - 1) % 5)) = 0 ]; then
+      main_set; SETL="Set $(((m - 1) / 5 % 4 + 1)) of 4"; ENDS_IN=90; load "$1"
+      [ "$m" = "1" ] && shot "$1-start"
+    fi
+    left=$((t0 + m * 60 - SECONDS))
+    [ "$left" -gt 0 ] && sleep "$left"
+    w="$(e_wake)"; b="$(e_sbrt)"
+    [ -n "$w" ] && read=$((read + 1))
+    [ "$w" = "Awake" ] && awake=$((awake + 1))
+    echo "$1 minute $m: mWakefulness=${w:-?} front=$(e_front) sbrt=$b" >> "$OUT/battery.txt"
+  done
+  shot "$1-end"
+  adb shell dumpsys batterystats $PKG > "$OUT/$1-batterystats.txt" 2>/dev/null || true
+  adb shell dumpsys power > "$OUT/$1-power.txt" 2>/dev/null || true
+  locks="$(tr -d '\r' < "$OUT/$1-batterystats.txt" | grep -E '^ *Wake lock .*(partial|window|full)' | sed -E 's/^ *Wake lock //; s/ realtime.*//' | head -8 | paste -sd ';' -)" || true
+  bright="$(grep "^$1 minute" "$OUT/battery.txt" | grep -oE 'sbrt=.*' | sort | uniq -c | sort -rn | awk '{ print $2 " in " $1 " min" }' | paste -sd ',' -)" || true
+  result "$1" INFO "screen on $awake of $read minutes, brightness ${bright:-not read}, wake locks of MettleUp: ${locks:-none listed}"
+}
+e_battery() {
+  log "Battery of the held screen"
+  d_begin
+  : > "$OUT/battery.txt"
+  e_battery_half K-hold-battery 0 45
+  e_battery_half K-hold-battery-control 1 15
+  adb logcat -d > "$OUT/logcat-battery.txt" 2>/dev/null || true
+  d_restore
+  adb shell dumpsys battery reset || true
+}
+
+e_first() { # part E in its order
+  E_T0=$SECONDS
+  log "Part E: the first workout"
+  if [ "$SDK" -lt 33 ]; then
+    result K-first INFO "part E left out: alerts need no permission on this watch (API $SDK)"
+    return
+  fi
+  d_begin
+  d_front_face
+  e_hold
+  e_control
+  e_finish
+  e_ask_first
+  e_ask_after
+  e_ask_middle
+  e_ask_link
+  e_ask_dialog
+  e_ask_swipe
+  e_ask_buzz
+  e_buzz_closed
+  adb logcat -d > "$OUT/logcat-part-e.txt" 2>/dev/null || true
+  d_restore
+  log "Part E took $((SECONDS - E_T0)) s"
 }
 
 if [ "$F378" = "0" ]; then
-  result K-F378 INFO "part D left out: this watch app is older than the new rest screen"
-else
+  result K-F378 INFO "parts D and E left out: this watch app is older than the new rest screen"
+elif [ "$PART" = "all" ] || [ "$PART" = "rest" ]; then
   log "Part D"
   D_T0=$SECONDS
-  D_OPEN=1
-  adb logcat -G 16M >/dev/null 2>&1 || true
-  adb logcat -c || true
-  adb shell svc power stayon true || true
-  adb shell settings put system screen_off_timeout 1800000 || true
-  # C6 switched the phone check on again. With no phone it would put "Phone not connected" in the place of the set.
-  for c in $comps; do adb shell pm disable "$c" >/dev/null 2>&1 || true; done
-  adb shell am force-stop $GMS 2>/dev/null || true
-  # Google's page "Simulated data". From Wear OS 4 on, the walk may do nothing: then K-steps says so.
-  adb shell am broadcast -a whs.USE_SYNTHETIC_PROVIDERS $WHS >/dev/null 2>&1 || true
-  adb shell am broadcast -a whs.synthetic.user.START_WALKING $WHS >/dev/null 2>&1 || true
-  sleep 3
+  d_begin
   OPEN_WAIT=3 # the checks below wait for what they need
   d_rest_mix
   d_end_rest
@@ -1362,27 +1871,36 @@ else
   d_gone
   d_link
   d_tap_safe
-  d_front_face
   adb logcat -d > "$OUT/logcat-part-d.txt" 2>/dev/null || true
   d_restore
   log "Part D took $((SECONDS - D_T0)) s"
 fi
-{
+D_LINES="$(wc -l < "$RES")"
+if [ "$F378" = "1" ]; then
+  if [ "$PART" = "battery" ]; then e_battery; else e_first; fi
+fi
+if [ "$D_LINES" -gt 0 ]; then {
   echo "## Part D: the checks of the rest screen (F378 / R-1173)"
   echo
-  sed 's/^/- /' "$RES"
-} >> "$FACTS"
+  head -n "$D_LINES" "$RES" | sed 's/^/- /'
+  echo
+} >> "$FACTS"; fi
+if [ "$(wc -l < "$RES")" -gt "$D_LINES" ]; then {
+  echo "## Part E: the first workout (R-1171)"
+  echo
+  tail -n +"$((D_LINES + 1))" "$RES" | sed 's/^/- /'
+} >> "$FACTS"; fi
 
-cat "$OUT/logcat-part-a.txt" "$OUT/logcat-part-a6.txt" "$OUT/logcat-part-b.txt" "$OUT/logcat-part-c.txt" "$OUT/logcat-part-c6.txt" "$OUT/logcat-part-d.txt" 2>/dev/null | grep -E "ForgeWear|sent|not sent|could not log|phone check" | tail -600 > "$OUT/logcat-app.txt" || true
+cat "$OUT/logcat-part-a.txt" "$OUT/logcat-part-a6.txt" "$OUT/logcat-part-b.txt" "$OUT/logcat-part-c.txt" "$OUT/logcat-part-c6.txt" "$OUT/logcat-part-d.txt" "$OUT/logcat-part-e.txt" 2>/dev/null | grep -E "ForgeWear|sent|not sent|could not log|phone check" | tail -600 > "$OUT/logcat-app.txt" || true
 rm -f "$F"/_now.xml
 PICTURES="$(ls "$F" | grep -c png)"
 log "done: $PICTURES pictures"
 ls -la "$F" | tail -5
-echo "---- results of part D ----"
+echo "---- results of parts D and E ----"
 cat "$RES"
 d_sum
 if [ "$FAILS" -gt 0 ]; then
-  echo "::error::Watch rest screen: $FAILS check(s) failed (see results.txt)"
+  echo "::error::Watch rest screen and first workout: $FAILS check(s) failed (see results.txt)"
   exit 1
 fi
 [ "$PART" != "all" ] || [ "$PICTURES" -gt 20 ]

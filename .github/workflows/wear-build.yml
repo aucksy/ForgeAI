@@ -28,6 +28,7 @@ on:
       - 'apps/mobile/modules/forge-phone/android/src/test/**'
       - 'apps/mobile/modules/forge-phone/android/build.gradle'
       - '.github/workflows/wear-build.yml'
+      - 'scripts/ci/watch_first_open_uat.sh'
       - 'scripts/ci/watch_keep_screen_uat.sh'
       - 'scripts/ci/watch_dim_uat.sh'
       - 'scripts/ci/watch_dim_aod_off_uat.sh'
@@ -283,7 +284,7 @@ jobs:
   uat:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 78
     # R-577 (15 Nov 2026): also the SMALL round watch (wearos_small_round, 384 px) on API 34, so every
     # UAT below also runs on the smallest screen (R-1050: no largest-text leg any more). Legs run side by side:
     # wall time stays that of one leg.
@@ -311,6 +312,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # R-1171: before it, on the same emulator, the first workout on a new install (scripts/ci/watch_first_open_uat.sh).
       - name: Workout keeps MettleUp in front (Always-on screen off)
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -319,7 +321,7 @@ jobs:
           arch: x86_64
           profile: ${{ matrix.profile }}
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash scripts/ci/watch_keep_screen_uat.sh "$(ls $GITHUB_WORKSPACE/apk/*.apk | head -1)" "$GITHUB_WORKSPACE/watch-uat"
+          script: bash scripts/ci/watch_first_open_uat.sh "$(ls $GITHUB_WORKSPACE/apk/*.apk | head -1)" "$GITHUB_WORKSPACE/watch-uat/first-open"; F=$?; bash scripts/ci/watch_keep_screen_uat.sh "$(ls $GITHUB_WORKSPACE/apk/*.apk | head -1)" "$GITHUB_WORKSPACE/watch-uat" && exit $F
 
       # R-353 / R-364: Always-on screen ON: the workout dims, and still dims after a call, leaving the
       # app, another app on top, a notification and the phone link dropping; the black-screen self-heal,
