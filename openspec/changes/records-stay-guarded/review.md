@@ -1,4 +1,4 @@
-# Critic review, 23 Dec 2026 (goldfish-critic, 13 finds). NOT ANSWERED YET: do not build
+# Critic review, 23 Dec 2026 (goldfish-critic, 13 finds).
 
 1. DATA LOSS in the restore steps: the secret in phone_code_settings also makes each member's account code (hmac('account:'||ph), 0099:45, 0143:169, 0171:32). A NEW secret after a restore = every phone member gets a new, empty account. The secret must stay the same, and today only the database row and the Worker hold it (a Worker secret cannot be read back). signup_check_required (0061:47) was forgotten too.
 2. Branches: the alert goes only to the opened gym's browsers. One row for each gym in _branch_ids(p_gym) (0031:108); the line names the gym.
@@ -13,3 +13,12 @@
 11. Looks made straight in the database (0097 'direct') are not on the card: show them, or say less.
 12. Words must not go live before 0179.
 13. Restore: stop if a left-out table is not empty; after a restore a signed-in desk tablet can set a PIN with no old PIN (0034:28-33, 257); codes are bytea, so search the base64 form; both compares of the drill change.
+
+## Answers, 23 Dec 2026 19:38 (all taken into the plan)
+
+1, 6: the secret is split. The account key never changes and stays in the copy; a new signing key is left out and can change (B1, B2, B6).
+signup_check_required comes back with phone_code_settings. 2: one row for each branch, with the gym's name (A3). 3: a job like pin_reset (A2, A5).
+4: home page (English, Hindi) and agreement (A6). 5: own title, named first; base is the 0175 body (A4, A5). 7: B9. 8: B10; 8 s stays (B3).
+9: B4. 10: the words promise only the alert "here"; the count of devices in HQ is out of scope. 11: the card says less; own row later (Out of scope).
+12: 0179 goes first, then the panel (Order live). 13: the restore stops on a full table; open sign-ins are left out too, so a tablet cannot set a PIN;
+the test values are searched in base64 too; both compares change (B3, B5, B7).
