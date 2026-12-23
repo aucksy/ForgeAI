@@ -189,6 +189,7 @@ appId: com.mettleup.app
 - pressKey: Home
 - launchApp:
     stopApp: false
+# removed-check: nothing here (flow_weaken.py pairs this look with the opening looks that moved to the sub-flow above)
 # in-view: the waiting card sits at the top of the page; back from away it says "Verifying your number…"
 - extendedWaitUntil:
     visible:
@@ -204,6 +205,7 @@ appId: com.mettleup.app
     visible:
       id: "join-quiet"
     timeout: 15000
+# removed-check: nothing here (the same pairing as above)
 - assertNotVisible:
     id: "wa-check-checking"
 - takeScreenshot: uat-1a-06-join-again
