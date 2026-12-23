@@ -328,3 +328,29 @@ describe('the service worker shows a test alert and says so', () => {
     expect(down.fetched).toHaveLength(2);
   });
 });
+
+describe('F484 (R-1181): the service worker leaves the private receipt page alone', () => {
+  /** True when the worker answers this page itself (and so may keep a copy); false when the browser goes to the network. */
+  const answers = async (path: string) => {
+    let took = false;
+    const w = loadWorker([], { fetch: async () => new Response('', { status: 503 }) });
+    const request = { method: 'GET', url: `https://app.mettleup.fit${path}`, mode: 'navigate' };
+    await w.fire('fetch', {
+      request,
+      respondWith: (p: Promise<unknown>) => {
+        took = true;
+        void Promise.resolve(p).catch(() => undefined);
+      },
+    });
+    return took;
+  };
+
+  it('/r, /receipt and /api/receipt are never answered or kept by it', async () => {
+    for (const path of ['/r', '/r/', '/receipt', '/receipt.html', '/api/receipt']) expect(await answers(path), path).toBe(false);
+  });
+
+  it('still works: the panel pages open through it, the join, check-in and friend pages do not', async () => {
+    for (const path of ['/', '/members', '/renewals', '/receipts', '/settings/mettleup/receipt/7']) expect(await answers(path), path).toBe(true);
+    for (const path of ['/j/QA0002', '/c/QA0002', '/f/ABCDEFGH', '/m/QA0002', '/join', '/privacy']) expect(await answers(path), path).toBe(false);
+  });
+});
