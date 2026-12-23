@@ -1,0 +1,37 @@
+# iPhone only. Sub-flow (called with runFlow; not a part of its own): from the page "Add your photo" (R-1135), tap the
+# button FROM, choose the picture number INDEX in the iPhone's photo picker (as ios-save-to-gallery.yaml), and confirm the
+# square on the page "Move and Scale". Ends on the preview. Pictures ${SHOT}-gallery and ${SHOT}-crop.
+# The crop page: the app asks for a square (allowsEditing), so expo-image-picker 56.0.25 opens Apple's older picker
+# (UIImagePickerController), which shows it after every picture; its button is "Choose". The step is taken only when that
+# page is there. "Choose from gallery" and "Choose another" are the app's own buttons, so the match is the whole word.
+# No `env:` default (trap 22).
+appId: com.mettleup.app
+---
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "${FROM}"
+# in-view: the iPhone's own picker covers the whole screen
+- extendedWaitUntil:
+    visible: '(?i)^photos$|^collections$|^albums$|^cancel$|photo, .*'
+    timeout: 20000
+# R-1041: the picker can stay on "Loading..." for many seconds on a busy cloud Mac; wait for a named photo.
+- extendedWaitUntil:
+    visible: '(?i)^photo, .*'
+    timeout: 60000
+- takeScreenshot: ${SHOT}-gallery
+# in-view: a picture in the picker, seen right above
+- tapOn:
+    text: '(?i)^photo, .*'
+    index: ${INDEX}
+# in-view: the button of the crop page, or the heading right under the photo
+- extendedWaitUntil:
+    visible: "(?i)^choose$|^Is your face clear[?]$"
+    timeout: 30000
+# in-view: a page of the iPhone in front of the app; it does not scroll
+- runFlow:
+    when:
+      visible: "(?i)^choose$"
+    commands:
+      - takeScreenshot: ${SHOT}-crop
+      # in-view: the button of the crop page, seen right above
+      - tapOn: "(?i)^choose$"

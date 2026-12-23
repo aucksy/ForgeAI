@@ -1,0 +1,961 @@
+# iPhone only. R-1135 (desk-ask-photo, task D2): "Add your photo", from the Gym tab card. Run by ios.yml, name ios-r1135
+# (alone: its test build has the 'memberPlan' stand-in, which the made-up answers need), with a fresh online test gym
+# (CODE, TGYM) and two sample pictures in the iPhone's photos. Pictures ios-r1135-*.png.
+#  1. The join of a number on no list, copied from ios-gym-tab-join.yaml (its pictures are there).
+#  2. The Gym tab card: no photo line before "Ask the desk to add me"; after it "Add a photo of your face ...".
+#  3. The page; the swipe from the left edge = skip; a photo from the gallery, another one, "Use this photo", "Your photo is added",
+#     and the card says "Your photo is with your request."
+#  4. "Change photo": the question "Remove your photo?", keep, then remove; the card says "Add your photo" again.
+#  5. A slow network: "Sending...". 6. No internet with a photo already there: "Keep my photo"; a remove that fails.
+#  7. No internet with no photo yet: "Continue without a photo". 8. The camera is refused.
+#  9. The states that a cloud phone cannot reach by itself, one picture each (a link that only test builds answer).
+# NOT HERE until task C5 is built: the page that opens by itself after the ask, and the ask at the end of the welcome.
+# Every answer of the desk is made up (mship=notlisted, desk=sent, deskphoto=on|slow|fail): no photo leaves the phone.
+# No `env:` default here (trap 22).
+appId: com.mettleup.app
+---
+# ================================================================ 1. A member joins a gym with a number on no list (as R-1131)
+# iPhone: the photos stay closed for the app and the camera question is still open (Maestro allows everything otherwise).
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: allow
+      photos: deny
+      camera: unset
+# in-view: the title at the top of the first screen of a new phone
+- extendedWaitUntil:
+    visible: "^Get stronger every week$"
+    timeout: 120000
+# The made-up answer: this account has a profile and no gym, so the app opens by itself.
+- openLink: "mettleup://qa-google?answer=ok&first=Priya&last=Sharma&profile=nogym"
+# TF-232: iOS's question "Open in MettleUp?" can come seconds after the link and then hides the page.
+- extendedWaitUntil:
+    visible: "^Open$"
+    timeout: 15000
+    optional: true
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# The iPhone draws the box empty each time the screen shows, so one tap ticks it (as sub-phone-by-google.yaml).
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "I'm 18 or older.*"
+- tapOn: "I'm 18 or older.*"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: ".*Continue with Apple.*"
+- tapOn: ".*Continue with Apple.*"
+# in-view: the title in the page's own header
+- extendedWaitUntil:
+    visible: "^Find your gym$"
+    timeout: 60000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-skip"
+- tapOn:
+    id: "find-gym-skip"
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+- openLink: "mettleup://qa-plan?find=none"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+- tapOn:
+    text: "^Gym$"
+    index: 0
+# in-view: the door's title at the top of the Gym tab
+- extendedWaitUntil:
+    visible: "^Join your gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-gym-card-verify"
+- tapOn:
+    id: "join-gym-card-verify"
+# in-view: the number box is the first field of Find my gym as it opens
+- extendedWaitUntil:
+    visible:
+      id: "find-gym-phone"
+    timeout: 30000
+# in-view: the number box is the first field of the page, seen right above
+- tapOn:
+    id: "find-gym-phone"
+- eraseText: 20
+- inputText: "9876501131"
+# The iPhone number pad has no return key and `hideKeyboard` fails on it (step-ios-numpad-close.yaml).
+- runFlow:
+    file: step-ios-numpad-close.yaml
+    env:
+      AWAY: "We look for your number on the member lists of gyms that use MettleUp[.].*"
+      NEXT: "^Verify with WhatsApp$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-go"
+- tapOn:
+    id: "find-gym-go"
+# in-view: the answer card takes the form's place at the top of the page
+- extendedWaitUntil:
+    visible: "^Which gym do you train at[?]$"
+    timeout: 20000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-none-code"
+# The made-up answer goes off; the page stays under the link. The number that she verified is kept.
+- openLink: "mettleup://qa-plan?find=off"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "find-gym-none-code"
+- tapOn:
+    id: "find-gym-none-code"
+# The Gym tab, with the code box open: the "Type a gym code" link gave way to it.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Gym code$"
+- assertNotVisible:
+    id: "join-gym-card-set-typing"
+# in-view: the code box, brought into view right above
+- tapOn: "Gym code"
+- inputText: "${CODE}"
+- runFlow:
+    when:
+      notVisible: "^${CODE}$"
+    commands:
+      # in-view: the same box, tapped right above
+      - tapOn: "Gym code"
+      - eraseText: 10
+      - inputText: "${CODE}"
+# in-view: the code box, typed in right above
+- assertVisible: "^${CODE}$"
+# The keyboard can cover "Join with this code" on an iPhone; its Go key does the same (JoinGymCard onSubmitEditing).
+- pressKey: Enter
+# in-view: the join screen opens at its top
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 45000
+# The number is filled in, and the page says that WhatsApp is not needed again.
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^9876501131$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-proof-kept"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Join ${TGYM}$"
+- assertNotVisible: "^Join and verify with WhatsApp$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- tapOn:
+    id: "join-quiet-go"
+# The join is the real one; "not on the list" after it is the made-up answer. The old app opened the waiting card here.
+# in-view: the card's title, read where the member lands
+- extendedWaitUntil:
+    visible: "^Your number is not on the list$"
+    timeout: 45000
+- assertNotVisible:
+    id: "wa-check-waiting-open"
+- assertNotVisible: "^Send the message in WhatsApp$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-become"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-ask-desk"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "verify-membership-skip"
+- tapOn:
+    id: "verify-membership-skip"
+- extendedWaitUntil:
+    notVisible:
+      id: "verify-membership-skip"
+    timeout: 15000
+# ================================================================ The Gym tab card
+- extendedWaitUntil:
+    visible: "Put .* on your home screen"
+    timeout: 5000
+    optional: true
+# in-view: a sheet over the app, not a part of the page
+- runFlow:
+    when:
+      visible: "Put .* on your home screen"
+    commands:
+      # in-view: the sheet's own button, in front of everything
+      - tapOn:
+          text: "^Not now$"
+          index: 0
+# in-view: the tab bar is pinned at the bottom of every tab
+- extendedWaitUntil:
+    visible: "^Gym$"
+    timeout: 60000
+- tapOn:
+    text: "^Gym$"
+    index: 0
+# in-view: the Gym tab's own sub-tab, at its top
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Verify your membership$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "membership-verify"
+# ================================================================ 2. The ask, and the card of her request
+- openLink: "mettleup://qa-plan?mship=notlisted&desk=sent&deskphoto=on"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the top of the Gym tab, as the page or the link closes
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your number is not on the list$"
+# NEGATIVE: before the ask there is no request, so there is no photo line.
+- assertNotVisible:
+    id: "gym-desk-ask-photo"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "membership-ask-desk"
+- tapOn:
+    id: "membership-ask-desk"
+# The request may bring the iPhone's own question about notifications.
+- extendedWaitUntil:
+    visible: "(?i).*would like to send you notifications.*"
+    timeout: 8000
+    optional: true
+- runFlow:
+    when:
+      visible: "(?i).*would like to send you notifications.*"
+    commands:
+      # in-view: a button of the question in front
+      - tapOn: "^Allow$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-desk-ask-photo"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Add a photo of your face, so the desk knows it is you[.]$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Add your photo$"
+- assertNotVisible: "^Change photo$"
+- assertNotVisible:
+    id: "membership-ask-desk"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-desk-ask-try-again"
+- takeScreenshot: ios-r1135-01-card-add
+# ================================================================ 3. Add a photo from the gallery
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-desk-ask-photo"
+- tapOn:
+    id: "gym-desk-ask-photo"
+# in-view: the page fills the screen as it opens
+- extendedWaitUntil:
+    visible:
+      id: "desk-photo-screen"
+    timeout: 20000
+# in-view: the heading at the top of the page
+- extendedWaitUntil:
+    visible: "^Help the desk know it is you$"
+    timeout: 20000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your request is with the ${TGYM} desk[.]$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Only the staff at ${TGYM} can see this photo[.].*"
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Take a photo$"
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Choose from gallery$"
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Skip for now$"
+- assertNotVisible:
+    id: "desk-photo-remove"
+- takeScreenshot: ios-r1135-02-page-ask
+# The iPhone's swipe from the left edge is the same as "Skip for now".
+- swipe:
+    start: "1%, 50%"
+    end: "90%, 50%"
+    duration: 500
+- extendedWaitUntil:
+    notVisible:
+      id: "desk-photo-screen"
+    timeout: 15000
+# in-view: the top of the Gym tab, as the page or the link closes
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Add a photo of your face, so the desk knows it is you[.]$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Add your photo$"
+- assertNotVisible: "^Change photo$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-desk-ask-photo"
+- tapOn:
+    id: "gym-desk-ask-photo"
+# in-view: the page fills the screen as it opens
+- extendedWaitUntil:
+    visible:
+      id: "desk-photo-screen"
+    timeout: 20000
+- runFlow:
+    file: ios-sub-desk-photo-gallery.yaml
+    env:
+      FROM: "desk-photo-gallery"
+      INDEX: "0"
+      SHOT: "ios-r1135-03"
+# in-view: the heading right under the photo
+- extendedWaitUntil:
+    visible: "^Is your face clear[?]$"
+    timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "desk-photo-preview"
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Use this photo$"
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Choose another$"
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Skip for now$"
+- assertNotVisible: "^Take another$"
+- takeScreenshot: ios-r1135-04-preview
+- runFlow:
+    file: ios-sub-desk-photo-gallery.yaml
+    env:
+      FROM: "desk-photo-again"
+      INDEX: "1"
+      SHOT: "ios-r1135-05"
+# in-view: the heading right under the photo
+- extendedWaitUntil:
+    visible: "^Is your face clear[?]$"
+    timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "desk-photo-preview"
+- takeScreenshot: ios-r1135-06-preview-another
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "desk-photo-use"
+# in-view: the one line of this page is at its top
+- extendedWaitUntil:
+    visible: "^Your photo is added[.] The staff at ${TGYM} can see it with your request[.]$"
+    timeout: 20000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "desk-photo-preview"
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Done$"
+- takeScreenshot: ios-r1135-07-sent
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "desk-photo-done"
+# in-view: the top of the Gym tab, as the page or the link closes
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-desk-ask-photo"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your photo is with your request[.]$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Change photo$"
+- assertNotVisible: "^Add your photo$"
+- takeScreenshot: ios-r1135-08-card-change
+# ================================================================ 4. Change photo, and remove
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-desk-ask-photo"
+- tapOn:
+    id: "gym-desk-ask-photo"
+# in-view: the page fills the screen as it opens
+- extendedWaitUntil:
+    visible:
+      id: "desk-photo-screen"
+    timeout: 20000
+# in-view: the first line of the page
+- extendedWaitUntil:
+    visible: "^Your photo is with your request[.]$"
+    timeout: 20000
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Remove my photo$"
+- assertNotVisible:
+    id: "desk-photo-skip"
+- takeScreenshot: ios-r1135-09-page-change
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "desk-photo-remove"
+# in-view: the question is a pop-up in front of the page
+- extendedWaitUntil:
+    visible: "^Remove your photo[?]$"
+    timeout: 20000
+# in-view: the words of the pop-up in front
+- assertVisible: "^The front desk will not see it any more[.] Your request stays with them[.]$"
+- takeScreenshot: ios-r1135-10-remove-question
+# in-view: a button of the pop-up in front
+- tapOn: "^Keep photo$"
+- extendedWaitUntil:
+    notVisible: "^Remove your photo[?]$"
+    timeout: 10000
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Remove my photo$"
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "desk-photo-remove"
+# in-view: a button of the pop-up in front
+- extendedWaitUntil:
+    visible: "^Remove photo$"
+    timeout: 20000
+# in-view: a button of the pop-up in front
+- tapOn: "^Remove photo$"
+# in-view: the one line of this page is at its top
+- extendedWaitUntil:
+    visible: "^Your photo is removed[.] Your request is still with the desk[.]$"
+    timeout: 20000
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Done$"
+- takeScreenshot: ios-r1135-11-removed
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "desk-photo-done"
+# in-view: the top of the Gym tab, as the page or the link closes
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-desk-ask-photo"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Add a photo of your face, so the desk knows it is you[.]$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Add your photo$"
+- assertNotVisible: "^Change photo$"
+- takeScreenshot: ios-r1135-12-card-add-again
+# ================================================================ 5. A slow network: "Sending…"
+- openLink: "mettleup://qa-plan?desk=sent&deskphoto=slow"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the top of the Gym tab, as the page or the link closes
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-desk-ask-photo"
+- tapOn:
+    id: "gym-desk-ask-photo"
+# in-view: the page fills the screen as it opens
+- extendedWaitUntil:
+    visible:
+      id: "desk-photo-screen"
+    timeout: 20000
+- runFlow:
+    file: ios-sub-desk-photo-gallery.yaml
+    env:
+      FROM: "desk-photo-gallery"
+      INDEX: "0"
+      SHOT: "ios-r1135-13"
+# in-view: the heading right under the photo
+- extendedWaitUntil:
+    visible: "^Is your face clear[?]$"
+    timeout: 30000
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "desk-photo-use"
+    waitToSettleTimeoutMs: 300
+# in-view: the one line of this page is at its top
+- extendedWaitUntil:
+    visible: "^Sending your photo…$"
+    timeout: 5000
+# The made-up answer comes after 8 seconds.
+- takeScreenshot: ios-r1135-14-sending
+# in-view: the one line of this page is at its top
+- extendedWaitUntil:
+    visible: "^Your photo is added[.].*"
+    timeout: 20000
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "desk-photo-done"
+# in-view: the top of the Gym tab, as the page or the link closes
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-desk-ask-photo"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your photo is with your request[.]$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Change photo$"
+- assertNotVisible: "^Add your photo$"
+# ================================================================ 6. No internet with a photo already there: the earlier photo stays
+- openLink: "mettleup://qa-plan?desk=sent&deskphoto=fail"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the top of the Gym tab, as the page or the link closes
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-desk-ask-photo"
+- tapOn:
+    id: "gym-desk-ask-photo"
+# in-view: the page fills the screen as it opens
+- extendedWaitUntil:
+    visible:
+      id: "desk-photo-screen"
+    timeout: 20000
+- runFlow:
+    file: ios-sub-desk-photo-gallery.yaml
+    env:
+      FROM: "desk-photo-gallery"
+      INDEX: "1"
+      SHOT: "ios-r1135-15"
+# in-view: the heading right under the photo
+- extendedWaitUntil:
+    visible: "^Is your face clear[?]$"
+    timeout: 30000
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "desk-photo-use"
+# in-view: the one line of this page is at its top
+- extendedWaitUntil:
+    visible: "^We could not send your new photo[.] Please try again, or keep the photo that is with your request[.]$"
+    timeout: 20000
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Try again$"
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Keep my photo$"
+- assertNotVisible: "^Continue without a photo$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "desk-photo-preview"
+- takeScreenshot: ios-r1135-16-not-sent-keep-mine
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "desk-photo-try-again"
+# in-view: the one line of this page is at its top
+- extendedWaitUntil:
+    visible: "^We could not send your new photo[.] Please try again, or keep the photo that is with your request[.]$"
+    timeout: 20000
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "desk-photo-without"
+# in-view: the top of the Gym tab, as the page or the link closes
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-desk-ask-photo"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Your photo is with your request[.]$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Change photo$"
+- assertNotVisible: "^Add your photo$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-desk-ask-photo"
+- tapOn:
+    id: "gym-desk-ask-photo"
+# in-view: the page fills the screen as it opens
+- extendedWaitUntil:
+    visible:
+      id: "desk-photo-screen"
+    timeout: 20000
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "desk-photo-remove"
+# in-view: a button of the pop-up in front
+- extendedWaitUntil:
+    visible: "^Remove photo$"
+    timeout: 20000
+# in-view: a button of the pop-up in front
+- tapOn: "^Remove photo$"
+# in-view: the one line of this page is at its top
+- extendedWaitUntil:
+    visible: "^We could not remove your photo[.] Please try again[.]$"
+    timeout: 20000
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Try again$"
+- takeScreenshot: ios-r1135-17-remove-failed
+# The answers come now, slowly: "Try again" shows "Removing…", then the photo is gone.
+- openLink: "mettleup://qa-plan?desk=sent&deskphoto=slow"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the one line of this page is at its top
+- extendedWaitUntil:
+    visible: "^We could not remove your photo[.] Please try again[.]$"
+    timeout: 20000
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "desk-photo-try-again"
+    waitToSettleTimeoutMs: 300
+# in-view: the buttons of this page are pinned at its bottom
+- extendedWaitUntil:
+    visible: "^Removing…$"
+    timeout: 5000
+- takeScreenshot: ios-r1135-18-removing
+# in-view: the one line of this page is at its top
+- extendedWaitUntil:
+    visible: "^Your photo is removed[.].*"
+    timeout: 20000
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "desk-photo-done"
+# in-view: the top of the Gym tab, as the page or the link closes
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-desk-ask-photo"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Add a photo of your face, so the desk knows it is you[.]$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Add your photo$"
+- assertNotVisible: "^Change photo$"
+# ================================================================ 7. No internet with no photo yet
+- openLink: "mettleup://qa-plan?desk=sent&deskphoto=fail"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the top of the Gym tab, as the page or the link closes
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-desk-ask-photo"
+- tapOn:
+    id: "gym-desk-ask-photo"
+# in-view: the page fills the screen as it opens
+- extendedWaitUntil:
+    visible:
+      id: "desk-photo-screen"
+    timeout: 20000
+- runFlow:
+    file: ios-sub-desk-photo-gallery.yaml
+    env:
+      FROM: "desk-photo-gallery"
+      INDEX: "0"
+      SHOT: "ios-r1135-19"
+# in-view: the heading right under the photo
+- extendedWaitUntil:
+    visible: "^Is your face clear[?]$"
+    timeout: 30000
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "desk-photo-use"
+# in-view: the one line of this page is at its top
+- extendedWaitUntil:
+    visible: "^We could not send your photo[.] Please try again[.] You can also continue without a photo and add it later on the Gym tab[.]$"
+    timeout: 20000
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Try again$"
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Continue without a photo$"
+- assertNotVisible: "^Keep my photo$"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "desk-photo-preview"
+- takeScreenshot: ios-r1135-20-not-sent
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "desk-photo-try-again"
+# in-view: the one line of this page is at its top
+- extendedWaitUntil:
+    visible: "^We could not send your photo[.] Please try again[.] You can also continue without a photo and add it later on the Gym tab[.]$"
+    timeout: 20000
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "desk-photo-without"
+# in-view: the top of the Gym tab, as the page or the link closes
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-desk-ask-photo"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Add a photo of your face, so the desk knows it is you[.]$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Add your photo$"
+- assertNotVisible: "^Change photo$"
+# ================================================================ 8. The camera is refused
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-desk-ask-photo"
+- tapOn:
+    id: "gym-desk-ask-photo"
+# in-view: the page fills the screen as it opens
+- extendedWaitUntil:
+    visible:
+      id: "desk-photo-screen"
+    timeout: 20000
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "desk-photo-take"
+# in-view: the iPhone's own question, in front of everything
+- extendedWaitUntil:
+    visible: "(?i).*would like to access the camera.*"
+    timeout: 20000
+- takeScreenshot: ios-r1135-21-camera-question
+# in-view: a button of the question in front
+- tapOn: "(?i)^don.t allow$"
+# in-view: the one line of this page is at its top
+- extendedWaitUntil:
+    visible: "^MettleUp cannot use your camera[.] Allow the camera in your phone's settings, or choose a photo from your gallery[.]$"
+    timeout: 20000
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Choose from gallery$"
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Open settings$"
+- assertNotVisible:
+    id: "desk-photo-take"
+- takeScreenshot: ios-r1135-22-camera-refused
+# in-view: the buttons of this page are pinned at its bottom
+- tapOn:
+    id: "desk-photo-skip"
+# in-view: the top of the Gym tab, as the page or the link closes
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "gym-desk-ask-photo"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Add a photo of your face, so the desk knows it is you[.]$"
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Add your photo$"
+- assertNotVisible: "^Change photo$"
+# ================================================================ 9. The states that a cloud phone cannot reach by itself
+# inside-ok: a picture of one state; the steps above walk the real way to this page
+- openLink: "mettleup://desk-photo?from=card&qa=getting"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the one line of this page is at its top
+- extendedWaitUntil:
+    visible: "^Getting your photo ready…$"
+    timeout: 20000
+- takeScreenshot: ios-r1135-23-getting
+# in-view: the arrow is in the page's own header
+- tapOn: "^Go back$"
+# in-view: the top of the Gym tab, as the page or the link closes
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+# inside-ok: a picture of one state; the steps above walk the real way to this page
+- openLink: "mettleup://desk-photo?from=card&qa=cannotUse"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the one line of this page is at its top
+- extendedWaitUntil:
+    visible: "^We could not use this photo[.] Please take or choose another one[.]$"
+    timeout: 20000
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Take a photo$"
+- takeScreenshot: ios-r1135-24-cannot-use
+# in-view: the arrow is in the page's own header
+- tapOn: "^Go back$"
+# in-view: the top of the Gym tab, as the page or the link closes
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+# inside-ok: a picture of one state; the steps above walk the real way to this page
+- openLink: "mettleup://desk-photo?from=card&qa=noCamera"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the one line of this page is at its top
+- extendedWaitUntil:
+    visible: "^This phone has no camera[.] Choose a photo from your gallery[.]$"
+    timeout: 20000
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Choose from gallery$"
+- takeScreenshot: ios-r1135-25-no-camera
+# in-view: the arrow is in the page's own header
+- tapOn: "^Go back$"
+# in-view: the top of the Gym tab, as the page or the link closes
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+# inside-ok: a picture of one state; the steps above walk the real way to this page
+- openLink: "mettleup://desk-photo?from=card&qa=galleryFailed"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the one line of this page is at its top
+- extendedWaitUntil:
+    visible: "^We could not open your gallery[.] Please try again, or take a photo[.]$"
+    timeout: 20000
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Take a photo$"
+- takeScreenshot: ios-r1135-26-gallery-failed
+# in-view: the arrow is in the page's own header
+- tapOn: "^Go back$"
+# in-view: the top of the Gym tab, as the page or the link closes
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+# inside-ok: a picture of one state; the steps above walk the real way to this page
+- openLink: "mettleup://desk-photo?from=card&qa=joined"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the one line of this page is at its top
+- extendedWaitUntil:
+    visible: "^${TGYM} added you to their member list[.] To add or change your photo, please ask the front desk[.]$"
+    timeout: 20000
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Done$"
+- takeScreenshot: ios-r1135-27-joined
+# in-view: the arrow is in the page's own header
+- tapOn: "^Go back$"
+# in-view: the top of the Gym tab, as the page or the link closes
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+# inside-ok: a picture of one state; the steps above walk the real way to this page
+- openLink: "mettleup://desk-photo?from=card&qa=cannotAdd"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the one line of this page is at its top
+- extendedWaitUntil:
+    visible: "^We cannot add a photo to your request now[.] Please ask the front desk[.]$"
+    timeout: 20000
+# in-view: the buttons of this page are pinned at its bottom
+- assertVisible: "^Done$"
+- takeScreenshot: ios-r1135-28-cannot-add
+# in-view: the arrow is in the page's own header
+- tapOn: "^Go back$"
+# in-view: the top of the Gym tab, as the page or the link closes
+- extendedWaitUntil:
+    visible: "^My gym$"
+    timeout: 30000
+- openLink: "mettleup://qa-plan?mship=off&desk=off"
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true

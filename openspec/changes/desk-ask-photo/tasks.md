@@ -108,9 +108,15 @@ His yes to the Preview build gets its own line here, in his words, with date and
   photo". Third run: the ask on the welcome -> "Request sent" -> "Skip for now" -> the app opens with the page on top -> skip -> Workout tab.
   Copy the gallery picture from `uat-rel-r634-g-photos-kept.yaml`, camera refused from `p0-permissions-off.yaml`, the welcome from
   `uat-lab-1b-desk.yaml`.
+  - State 24 Dec 2026: written and wired, not run on a phone yet. Done: from the Gym tab card: gallery, crop page, preview, another
+    photo, sent, change, remove, slow, no internet (with and without an earlier photo), camera refused, and 6 states by link; pictures
+    `rel-r1135-*.png`. Waits for C5: "ask -> page" and the third run (the welcome). Then this box is ticked.
 - [ ] D2 `apps/mobile/qa/ios-desk-photo.yaml`, `ios-r1135` in `ios.yml` (TRIAL_NAMES), a flow with the answers of D1: ask -> page -> gallery
   (picture added with `simctl addmedia`, as `ios-save-to-gallery.yaml`; before it `simctl privacy booted revoke photos com.mettleup.app`,
   which gives less than "Limited access") -> preview -> use -> card; swipe = skip; camera refused.
+  - State 24 Dec 2026: written and wired (trial `ios-r1135`, alone), not run on a phone yet; the same steps as D1, pictures
+    `ios-r1135-*.png`. The flow's own launch also keeps the photos closed (`photos: deny`): Maestro allows everything otherwise. Waits
+    for C5: "ask -> page".
 - [ ] D3 Try-out round of flows D1 and D2 on `lab/desk-ask-photo`: all faults in one run, target 2 rounds. The log line of 3 test
   pictures says over 30 KB on average: stop and report.
 - [ ] D4 Push `land/desk-ask-photo`, read CI: every row of the impact map. The whole phone set runs.
@@ -172,7 +178,10 @@ His yes to the Preview build gets its own line here, in his words, with date and
 - C4: "We could not send your photo ... continue without a photo" also shows when she changes a photo that is already with her request; then
   the older photo stays with the desk. Pick: keep the final words. Answer: no, "without a photo" is not true there. With a photo already with
   the request, the state says "We could not send your new photo. Please try again, or keep the photo that is with your request." and its
-  buttons are "Try again" and "Keep my photo" (closes the page, sends nothing). Built with D1.
+  buttons are "Try again" and "Keep my photo" (closes the page, sends nothing). Built.
 - C4: the page closes by itself for a member under 18 or with no gym (also from a link). Pick: keep it, as the card has the same rule. Answer: yes.
 - D1: "ask -> page" and the third run (the welcome) need C5. Pick: the first flow opens the page from the Gym tab card; the two steps are
   added with C5. Answer: yes.
+- D2: the crop page of the iPhone is Apple's own ("Move and Scale"); its button "Choose" is known from Apple's picker, not seen in our
+  build. The flow takes that step only when the button is there. Pick: read the picture `ios-r1135-03-crop` of the first try-out round (D3).
+- D1: part u1135 is in shard 2 with a guess of 15 minutes. Pick: put the real time in `qa_shards.py` after D3.

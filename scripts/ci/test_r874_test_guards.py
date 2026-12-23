@@ -132,7 +132,7 @@ class IphoneList(unittest.TestCase):
 
     def test_changed_numpad_step_lists_gate_qr(self):
         rep = F.report("", "", ["apps/mobile/qa/step-ios-numpad-close.yaml"])
-        self.assertEqual(rep["ios"], ["ios-gate-qr", "ios-r1131-gym", "ios-r866"])
+        self.assertEqual(rep["ios"], ["ios-gate-qr", "ios-r1131-gym", "ios-r1135", "ios-r866"])
 
     def test_env_values_are_filled_into_a_sub_flow(self):
         self.assertEqual(F.expand_env("Mark ${EX} ${ROW} complete", {"EX": "Dips", "ROW": "set 1"}),
@@ -156,6 +156,7 @@ TRIAL = ["ios-r951", "ios-r942", "ios-first-screens", "ios-full-workout", "ios-s
          "ios-r1023",  # R-1023/R-1059: the iPhone draws the Quiet join screen (trial only)
          "ios-r1131",  # R-1131: the starts of a join on a new iPhone (trial only)
          "ios-r1131-gym",  # R-1131: a join from the Gym tab, number on no list (trial only, alone)
+         "ios-r1135",  # R-1135: Add your photo from the Gym tab card (trial only, alone)
          "ios-f580",  # R-1134: pictures of the wait after the tap on Join and verify with WhatsApp (trial only)
          "ios-f420-save-routine"]  # R-1133: Save routine, and the treadmill's Incline box (trial only)
 
