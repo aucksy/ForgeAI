@@ -161,6 +161,11 @@ Also: encrypted in transit = Yes; deletion = both ways, URL https://mettleup.fit
 phone READ_WEIGHT, READ_STEPS, READ_SLEEP, WRITE_EXERCISE, WRITE_ACTIVE_CALORIES_BURNED; **the watch app's
 READ_HEART_RATE / BODY_SENSORS must be declared too if the watch bundle uploads it (check the Health apps form lists it).**
 ACTIVITY_RECOGNITION (watch app only, F378, 23 Dec 2026): the steps of the day on the rest screen.
+**Read live in Play Console on 23 Dec 2026, 23:27 IST (nothing changed):** "Health apps" (last edited 13 Nov 2026) names WRITE_EXERCISE,
+WRITE_ACTIVE_CALORIES_BURNED, READ_WEIGHT, READ_STEPS, READ_SLEEP, READ_HEART_RATE and BODY_SENSORS, with "Activity and fitness" and "Nutrition
+and weight management" ticked, and a text for each permission; the two heart rate texts name the watch app. ACTIVITY_RECOGNITION is not there:
+no uploaded build asks for it yet. "Data safety" (last edited 25 Nov 2026): 8 data types, encrypted in transit, deletion link given; the store page
+names "Health info and Fitness info" as collected. The steps on the watch stay on the watch, so "Data safety" needs no new line.
 Service providers (Supabase, Cloudflare, Google, Groq, Anthropic, Meta) are not "sharing" in Play's terms.
 
 ## 5. Decisions only the owner can make

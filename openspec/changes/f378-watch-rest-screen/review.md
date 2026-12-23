@@ -68,3 +68,17 @@ steps from the phone fall away with that.
 | P4-6 | Two taps on "Allow": the second answer is "no" | `onResume` reads the permission and can only switch the steps on; StepsPrivateTest |
 | P4-7 | The log check does not read the two files that draw the number | It reads LogScreens.kt and WatchScreens.kt too |
 | P4-8 | K-steps-tap can say PASS for a tap that hit the old question | PASS only when "askedSteps" is not saved after the tap; else INFO |
+
+## Fresh code review (task 3.6, with watch-weight-reps-always), 23 Dec 2026, 23:26 IST
+
+By a helper that did not build it; the whole report: code-review.md. No serious find: no way to lose a set, to save it two times or with wrong numbers.
+
+| # | Find | Answer |
+|---|---|---|
+| 1 | No test covers the one line in MainActivity that calls `movedOn` and `named` | Two new checks on the cloud watch: K-new-exercise and K-not-saved in `scripts/ci/watch_feel.sh` |
+| 2 | "Not saved" also goes when he adds a warm-up or moves the exercise on the phone | Accepted, known limit in the design: his numbers stay in the boxes |
+| 3 | The screen is built again during "Not saved" in the same moment as the phone moves on | Accepted, known limit: "Not saved" stays until OK |
+| 4 | The scenario "Tap with the phone away" says more than the app does | The scenario is corrected; the app acts as before this change |
+| 5 | The step service refuses one time: no new try until the screen comes back | Accepted: the place stays empty, the rest works |
+| 6 | What's new line 1 is not true for a member who said no | "can show" |
+| 7 | An old comment at `restNext` | Corrected |

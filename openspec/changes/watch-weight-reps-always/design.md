@@ -62,7 +62,7 @@ fun newExercise(ui: LogUi, snap: WatchState.Snapshot): Boolean =
 
 The stack keeps its height (no new row), so nothing on the screen moves.
 
-**Known limits:** an exercise that comes back in the same workout does not say "New exercise". When the watch app starts in the middle of a workout, the words are missing until the next change (W9). When he swaps the first exercise before its first set, the new one says "New exercise". As today and not in this change: with the phone out of reach, a tap on the bottom line of the rest screen leads to "Phone not connected"; a dim "Rest over" can stay up to a minute, until the watch draws again.
+**Known limits:** an exercise that comes back in the same workout does not say "New exercise". When the watch app starts in the middle of a workout, the words are missing until the next change (W9). When he swaps the first exercise before its first set, the new one says "New exercise". While "Not saved" shows, a warm-up that he adds, or an exercise that he deletes or moves on the phone, also takes "Not saved" away: his numbers stay in the boxes. When the watch builds its screen again in the same moment as the phone moves on, "Not saved" stays until OK. As today and not in this change: with the phone out of reach, a tap on the bottom line of the rest screen leads to "Phone not connected"; a dim "Rest over" can stay up to a minute, until the watch draws again.
 
 ## 3. Each screen has a job
 

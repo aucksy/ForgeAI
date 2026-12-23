@@ -877,6 +877,61 @@ d_end_rest() { # K-end-rest: taps beside the line do nothing (also where Skip wa
   fi
 }
 
+D_NEXT='"title":"Incline Press","last":"20 kg \u00d7 10","goal":"22.5 kg \u00d7 10","eOn":true'
+d_new_exercise() { # R-873. K-new-exercise: the next exercise opens at its boxes. K-not-saved: "Not saved" goes when the phone moves on
+  local w
+  # Bench Press stands on the screen after d_end_rest; the app has to have seen it, so it is sent once more.
+  if ! d_item "$D_SET" || ! d_until 15 d-new-before set; then
+    result K-new-exercise INFO "not decided: the set of the exercise before was not on screen ($D_IS)"
+    result K-not-saved INFO "not decided: K-new-exercise did not get to its screen"
+    return
+  fi
+  d_mark
+  if ! d_item "$D_NEXT,\"text\":\"Set 1 of 3\",\"set\":\"Set 1 of 3\",\"done\":\"{\\\"workout\\\":42,\\\"exKey\\\":\\\"i\\\",\\\"setKey\\\":\\\"i1\\\",\\\"open\\\":false}\""; then
+    result K-new-exercise INFO "not decided: the item of the next exercise did not reach the app"
+    result K-not-saved INFO "not decided: K-new-exercise did not get to its screen"
+    return
+  fi
+  d_until 15 d-new-exercise set || true
+  d_pic d-new-exercise
+  w="$(words "$F/d-new-exercise.xml")"
+  if [ "$D_IS" != "set" ]; then
+    result K-new-exercise INFO "not decided: the set screen could not be read ($D_IS, words: $w)"
+  elif [[ "$w" == *"Incline Press"* && "$w" == *"New exercise"* && "$w" == *"Set 1 of 3"* ]]; then
+    result K-new-exercise PASS "the next exercise is at its boxes with no tap, with \"New exercise\" and \"Set 1 of 3\""
+  else
+    result K-new-exercise FAIL "the next exercise does not say \"New exercise\" at its boxes (words: $w)"
+  fi
+  # Done with no phone near: "Not saved". Then the phone names set 2, as after a tick on the phone.
+  d_mark
+  d_item "$D_NEXT,\"text\":\"Set 1 of 3\",\"set\":\"Set 1 of 3\",\"qaDone\":true,\"done\":\"{\\\"workout\\\":42,\\\"exKey\\\":\\\"i\\\",\\\"setKey\\\":\\\"i1\\\",\\\"open\\\":false}\"" || true
+  if ! d_wait 25 d_line 'set logged here not saved: not sent'; then
+    result K-not-saved INFO "not decided: the watch did not say \"not sent\" in 25 s"
+    return
+  fi
+  d_until 8 d-not-saved logged || true
+  d_pic d-not-saved
+  w="$(words "$F/d-not-saved.xml")"
+  if [[ "$w" != *"Not saved"* ]]; then
+    result K-not-saved INFO "not decided: \"Not saved\" was not read on the screen ($D_IS, words: $w)"
+    return
+  fi
+  if ! d_item "$D_NEXT,\"text\":\"Set 2 of 3\",\"set\":\"Set 2 of 3\",\"done\":\"{\\\"workout\\\":42,\\\"exKey\\\":\\\"i\\\",\\\"setKey\\\":\\\"i2\\\",\\\"open\\\":false}\""; then
+    result K-not-saved INFO "not decided: the item of set 2 did not reach the app"
+    return
+  fi
+  d_until 15 d-not-saved-gone set rest || true
+  d_pic d-not-saved-gone
+  w="$(words "$F/d-not-saved-gone.xml")"
+  if [ "$D_IS" = "set" ] || [ "$D_IS" = "rest" ]; then
+    result K-not-saved PASS "\"Not saved\" went by itself when the phone named the next set (now: $D_IS)"
+  elif [[ "$w" == *"Not saved"* ]]; then
+    result K-not-saved FAIL "\"Not saved\" stays 15 s after the phone named the next set"
+  else
+    result K-not-saved INFO "not decided: the screen could not be read after set 2 came ($D_IS, words: $w)"
+  fi
+}
+
 d_number() { d_vital "$1" steps | cut -f2 | tr -d ','; }
 d_steps() { # K-steps-listen + K-steps: the watch's own count, only while MettleUp is up in a workout
   local n1="" n2="" i e stopped=0 back=0 left=0
@@ -1208,6 +1263,7 @@ else
   OPEN_WAIT=3 # the checks below wait for what they need
   d_rest_mix
   d_end_rest
+  d_new_exercise
   d_steps
   d_ask
   d_no

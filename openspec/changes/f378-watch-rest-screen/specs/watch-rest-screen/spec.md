@@ -60,7 +60,8 @@ higher than the words. It MUST NOT lie over -15, +15, the countdown, the heart r
 
 #### Scenario: Tap with the phone away
 - **WHEN** the member taps "Next: ..." and the phone is out of reach
-- **THEN** the watch opens the next set at once, as Skip does today
+- **THEN** the rest ends on the watch at once, as with Skip today, and the watch does not buzz for it
+- **AND** the watch then shows "Phone not connected" when it knows that the phone is away, else the next set, both as today
 
 #### Scenario: The next set has no numbers
 - **WHEN** the next set is known but has no weight and reps

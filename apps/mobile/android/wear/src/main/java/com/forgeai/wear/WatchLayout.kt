@@ -390,7 +390,7 @@ object WatchCopy {
   /**
    * R-674 item 11: the rest screen's line names the set that comes next and its numbers: "Next: set 3 of 4,
    * 62.5 kg × 8", "Next: final set, ...", "Next: warm-up, ..."; the numbers alone when the phone sent no set
-   * count; null when it sent no numbers (the screen then keeps [SetCard.next]).
+   * count; null when it sent no numbers ([restLine] then says the set's place alone).
    */
   fun restNext(c: SetCard, warm: Boolean): String? {
     val goal = c.next?.removePrefix("Next ")?.trim().orEmpty()
