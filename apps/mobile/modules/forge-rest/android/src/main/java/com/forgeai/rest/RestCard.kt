@@ -208,7 +208,20 @@ object RestCard {
     val values: String?,
     /** Watch logging: the numbers logged on the watch (JSON), null = the card's numbers. */
     val log: String? = null,
-  )
+  ) {
+    /** What the app gets, the same for `takePendingDone` and `peekPendingDone` (restCard.ts `parsePendingDone`). PURE. */
+    fun toMap(): Map<String, Any?> = mapOf(
+      "workout" to workout.toDouble(),
+      "exKey" to exKey,
+      "setKey" to setKey,
+      "endsAt" to endsAt.toDouble(),
+      "at" to at.toDouble(),
+      "open" to open,
+      "label" to label,
+      "values" to values,
+      "log" to log,
+    )
+  }
 
   /** Set by the module while JS is alive: (kind, endsAt, startedAt). */
   @Volatile var listener: ((String, Long, Long) -> Unit)? = null
@@ -782,6 +795,13 @@ object RestCard {
     cancelOver(ctx)
     return true
   }
+
+  /**
+   * R-1164: the kept Done tap, only looked at (null = none): the tap and its note stay, and [takePending] still gives
+   * it. An "open" Done that still rides on the launch intent is not seen here ([captureDoneIntent] is for the take).
+   */
+  @Synchronized
+  fun peekPending(ctx: Context): PendingDone? = pending(ctx)
 
   /** The kept Done tap, taken ONCE by the app (null = none). The app is up: its note goes. */
   @Synchronized

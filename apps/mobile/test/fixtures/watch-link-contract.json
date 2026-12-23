@@ -23,7 +23,7 @@
       { "key": "active", "type": "yes/no", "writer": ["WearWire.workoutItem", "WearWire.lockedItem"], "absentMeans": "no = no workout is open", "since": "0.81.0" },
       { "key": "title", "type": "text", "writer": ["WearWire.workoutItem", "WearWire.lockedItem"], "absentMeans": "empty = no exercise name to show", "since": "0.81.0" },
       { "key": "text", "type": "text", "writer": ["WearWire.workoutItem", "WearWire.lockedItem"], "absentMeans": "empty = no set line to show", "since": "0.81.0" },
-      { "key": "done", "type": "text", "writer": ["WearWire.workoutItem", "WearWire.lockedItem"], "absentMeans": "empty = there is no set that a tap can save", "since": "0.81.0" },
+      { "key": "done", "type": "text", "writer": ["WearWire.workoutItem", "WearWire.lockedItem"], "absentMeans": "empty = there is no set that a tap can save", "since": "0.81.0", "note": "`open` true: a set with no numbers; it may come back only with `log`" },
       { "key": "set", "type": "text", "writer": ["WearWire.workoutItem", "WearWire.lockedItem"], "absentMeans": "empty = an older phone app: the watch shows 'text'", "since": "0.81.0" },
       { "key": "last", "type": "text", "writer": ["WearWire.workoutItem", "WearWire.lockedItem"], "absentMeans": "empty = no numbers of the previous time to show", "since": "0.81.0" },
       { "key": "goal", "type": "text", "writer": ["WearWire.workoutItem", "WearWire.lockedItem"], "absentMeans": "empty = no goal to show", "since": "0.81.0" },
