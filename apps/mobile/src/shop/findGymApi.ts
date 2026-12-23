@@ -47,6 +47,7 @@ export const findGyms = apiFindGyms;
 
 /** Start the WhatsApp check for this 10-digit number. */
 export async function startCheck(mobile10: string): Promise<{ ok: true; start: CheckStart } | { ok: false; problem: CheckProblem }> {
+  if (qaSlowMs > 0 && isQaJoinProofBuild()) await new Promise<void>((done) => setTimeout(done, qaSlowMs));
   const r = await fetchJson(`${CHECK_BASE}/start`, { method: 'POST', body: JSON.stringify({ phone: mobile10, purpose: 'member', website: '' }) });
   if (!r) return { ok: false, problem: 'OFFLINE' };
   const start = r.status >= 200 && r.status < 300 ? checkStartFrom(r.body) : null;
@@ -249,6 +250,20 @@ export function setQaFind(p: Record<string, string | undefined>): void {
   // R-917: the app opening after the welcome's found verify reads the same qa-plan link again (cloud phone run
   // 47579886852): the same answer keeps the stand-in plan; only a different answer clears it.
   if (JSON.stringify(qaFind) !== before) qaFoundDone = false;
+}
+
+/** R-1134, QA builds only: how long startCheck waits before it asks the server. */
+let qaSlowMs = 0;
+
+/**
+ * R-1134, QA builds only (mettleup://qa-plan?slow=6000, or slow=off): the real answer of "Verify with WhatsApp" comes this
+ * much later, 0 to 15000 ms, so a phone test can take pictures of the wait. Gives back the time that counts now.
+ */
+export function setQaSlow(slow: string | undefined): number {
+  if (!isQaJoinProofBuild()) return 0;
+  if (slow === 'off') qaSlowMs = 0;
+  else if (slow && /^\d+$/.test(slow)) qaSlowMs = Math.min(Number(slow), 15000);
+  return qaSlowMs;
 }
 
 /** The made-up answer, when a QA link set one (never in a store build: qa-plan applies only in QA builds). */

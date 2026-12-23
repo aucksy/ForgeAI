@@ -34,6 +34,7 @@ import {
   proofMadeAt,
   qaFindAnswer,
   setQaFind,
+  setQaSlow,
   startCheck,
   takeProofFor,
 } from '@/shop/findGymApi';
@@ -1313,6 +1314,7 @@ export function applyQaFindLink(url: string | null | undefined): boolean {
     // R-1059: the 'joinProof' stand-in reads only the made-up answer ('memberPlan' also the plan's test switch).
     const planBuild = applyQaPlan(p);
     if ((planBuild || isQaJoinProofBuild()) && p.find) setQaFind(p);
+    if (p.slow) setQaSlow(p.slow); // R-1134: a slow answer; setQaSlow ignores it outside a QA build.
     // R-1103 lab proof (run 50458427235): desk=sent reached the welcome here, not app/qa-plan.tsx, so the made-up
     // "Request sent" was never set and the live server said NO_PROOF. Same gate as qa-plan.tsx (a 'memberPlan' QA build).
     if (p.desk) setQaDesk(p, planBuild);

@@ -2,7 +2,7 @@
  * F56 MettleUp Plus device UAT link (R-461), QA builds only (the 'memberPlan' stand-in written into app.json by
  * qa-device.yml): mettleup://qa-plan?gate=1&day=26 turns the plan on for this phone and makes today day 26 of
  * the free month. Also: bought=monthly|yearly|lifetime|none, staff=<gym>, gym=<gym>&ends=YYYY-MM-DD&lock=1|0,
- * today=YYYY-MM-DD, reset=1 (memberPlan.qaPlanFrom); coach=cards (R-795: the coach chat with "Delete this?" cards, ai/qaCoach.ts); find=found|none|off (&findGym, &findCode) for "Find my gym". Store and GitHub release builds ignore it. Goes straight
+ * today=YYYY-MM-DD, reset=1 (memberPlan.qaPlanFrom); coach=cards (R-795: the coach chat with "Delete this?" cards, ai/qaCoach.ts); find=found|none|off (&findGym, &findCode) for "Find my gym"; slow=<ms>|off (R-1134: "Verify with WhatsApp" gets its real answer later). Store and GitHub release builds ignore it. Goes straight
  * back to where the member was (a Redirect stacks a second copy of the tabs, R-336).
  */
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -11,7 +11,7 @@ import { useEffect } from 'react';
 import { applyQaCoach } from '@/ai/qaCoach';
 import { applyQaPlan, isQaJoinProofBuild, isQaPlanBuild } from '@/plan/memberPlanStore';
 import { useChat } from '@/store/chatStore';
-import { setQaFind } from '@/shop/findGymApi';
+import { setQaFind, setQaSlow } from '@/shop/findGymApi';
 import { setQaDesk, setQaMembership } from '@/shop/membershipQa';
 import { seedQaRoutines } from '@/tracker/services/qaRoutines';
 
@@ -56,6 +56,8 @@ export default function QaPlan() {
       setQaFind(p);
       console.log(`[QA] join proof: ${p.find}`);
     }
+    // R-1134: a slow answer for the pictures between the tap and WhatsApp (0 outside a QA build).
+    if (p.slow) console.log(`[QA] slow answer: ${setQaSlow(p.slow)} ms`);
     if (router.canGoBack()) router.back();
     else router.replace('/workout');
     // `key` stands for params.
