@@ -29,6 +29,8 @@
     "apps/dashboard/src/crm/logic/payments.ts",
     "apps/dashboard/src/crm/logic/weekSummary.ts",
     "apps/dashboard/src/crm/logic/whatsapp.ts",
+    "apps/dashboard/src/crm/pay/CollectOnline.tsx",
+    "apps/dashboard/src/crm/pay/SendToApp.tsx",
     "apps/dashboard/src/crm/types.ts",
     "apps/dashboard/src/crm/ui/OwnerNumbers.tsx",
     "apps/dashboard/src/crm/ui/forms/SellMembershipSheet.tsx",

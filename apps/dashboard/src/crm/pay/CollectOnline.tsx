@@ -13,7 +13,8 @@
  *     says paid, the receipt is saved by itself (onPaid) with the company's payment id. If the sheet is
  *     closed first, the receipt is made the next time the admin app checks, on any page (paidOnlineJob.tsx, R-775).
  *  3. "Send to their app" (server on, no company connected): a UPI-only request the member sees on My
- *     membership in the MettleUp app. The desk still taps Save payment when the money shows.
+ *     membership in the MettleUp app. The desk still taps Save payment when the money shows. SendToApp.tsx (R-1186)
+ *     holds the button and its words: grey when the app cannot reach this member.
  * Test mode: every company link says "Test mode: no real money moves." until MettleUp switches live on, and a test
  * payment never becomes a receipt (payment sweep R-542: anyone can "pay" a test link with a test card).
  */
@@ -31,6 +32,7 @@ import { navigate } from '../ui/router';
 import { PayQr } from './PayQr';
 import { CLAIM_MS, sweepSoon } from './paidOnlineJob';
 import { PayRefused, checkRequest, claimReceipt, makeRequest, markRecorded, tenDigits, type PayRequest } from './payApi';
+import { SendToApp, type SentReach } from './SendToApp';
 import { payCaption, requestLine } from './payWords';
 import { activeProvider, useDeskPay } from './useDeskPay';
 
@@ -72,7 +74,7 @@ export function CollectOnline(p: CollectOnlineProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
-  const [sentToApp, setSentToApp] = useState(false);
+  const [sentToApp, setSentToApp] = useState<SentReach | null>(null);
   const saving = useRef(false);
   const amountOk = p.amountP !== null && p.amountP >= 100;
 
@@ -81,7 +83,7 @@ export function CollectOnline(p: CollectOnlineProps) {
     setShown(p.autoUpi && upiId ? 'upi' : 'none');
     setReq(null);
     setError(null);
-    setSentToApp(false);
+    setSentToApp(null);
   }, [p.amountP, p.payRef, p.autoUpi, upiId]);
 
   const record = useCallback(
@@ -128,7 +130,10 @@ export function CollectOnline(p: CollectOnlineProps) {
   }, [key, req, record]);
 
   if (!amountOk) return null;
-  if (p.quietWhenEmpty && !upiId && !(provider && p.payRef)) return null;
+  // R-1186: no box when it holds nothing for this person. Only the owner can add the UPI ID, so only the owner reads it.
+  const canPayHere = Boolean(upiId) || Boolean(provider && p.payRef);
+  if (!canPayHere && (p.quietWhenEmpty || !canManage)) return null;
+  const canSendToApp = serverOn && !provider && p.kind === 'fee' && Boolean(p.payRef) && Boolean(upiId);
   const amount = p.amountP as Paise;
   const payee = gym.name;
 
@@ -137,7 +142,7 @@ export function CollectOnline(p: CollectOnlineProps) {
     p.onUpiShown?.();
   };
 
-  const makeLink = async (online: boolean) => {
+  const makeLink = async (online: boolean, reach: SentReach = 'maybe') => {
     if (!key || !p.payRef) return;
     setBusy(true);
     setError(null);
@@ -166,7 +171,7 @@ export function CollectOnline(p: CollectOnlineProps) {
           );
         }
       } else {
-        setSentToApp(true);
+        setSentToApp(reach);
       }
       if (made.request.status === 'paid' && !made.request.recorded) void record(made.request);
     } catch (e) {
@@ -211,30 +216,22 @@ export function CollectOnline(p: CollectOnlineProps) {
 
       {error && <ErrorBanner>{error}</ErrorBanner>}
 
-      {shown === 'none' && (
+      {(shown === 'none' || (canSendToApp && sentToApp)) && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: space.sm }}>
-          {upiId && (
+          {shown === 'none' && upiId && (
             <Button variant="ghost" onClick={showUpi}>
               {t('Show UPI QR for {amount}', { amount: formatINR(amount) })}
             </Button>
           )}
-          {provider && p.payRef && (
+          {shown === 'none' && provider && p.payRef && (
             <Button variant="ghost" disabled={busy} needsInternet onClick={() => makeLink(true)}>
               {busy ? t('Making the link…') : t('Make a payment link')}
             </Button>
           )}
-          {serverOn && !provider && p.kind === 'fee' && p.payRef && upiId && !sentToApp && (
-            <Button variant="quiet" disabled={busy} needsInternet onClick={() => makeLink(false)}>
-              {t('Send to their app')}
-            </Button>
+          {canSendToApp && (
+            <SendToApp memberId={p.memberId} memberName={p.memberName} busy={busy} sent={sentToApp} onSend={(reach) => makeLink(false, reach)} />
           )}
         </div>
-      )}
-
-      {sentToApp && (
-        <p style={{ margin: 0, fontFamily: font.body, fontSize: 13, color: color.goodText }}>
-          {t('Sent. They see it under My membership in the MettleUp app. Tap Save payment when the money shows.')}
-        </p>
       )}
 
       {shown === 'none' && !upiId && canManage && (

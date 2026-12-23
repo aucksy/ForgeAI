@@ -1054,6 +1054,10 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Send to their app': 'Unke app mein bhejo',
   'Sent. They see it under My membership in the MettleUp app. Tap Save payment when the money shows.':
     'Bhej diya. Unhe MettleUp app mein My membership mein dikhega. Paisa dikhe tab Save payment dabao.',
+  'Sent. If {name} has the MettleUp app, they see it under My membership. Tap Save payment when the money shows.':
+    'Bhej diya. Agar {name} ke paas MettleUp app hai, to unhe yeh My membership mein dikhega. Paisa dikhe tab Save payment dabayein.',
+  'This cannot reach {name} in the MettleUp app. Show the UPI QR, or take the payment here.':
+    'Yeh {name} tak MettleUp app mein nahi pahunch sakta. UPI QR dikhayein, ya payment yahin lein.',
   'Add your gym’s UPI ID in Settings to show a UPI QR here.': 'Yahan UPI QR dikhane ke liye Settings mein apne gym ka UPI ID daalo.',
   'Open payments': 'Payments kholo',
   'UPI QR code to pay {amount}': '{amount} pay karne ka UPI QR code',
