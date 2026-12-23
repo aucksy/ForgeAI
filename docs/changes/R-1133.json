@@ -32,7 +32,21 @@
     "deploy/panel/helpArticles.js",
     "docs/system-map/features.json",
     "PROGRESS.md",
-    "openspec/changes/routine-save-number-boxes/tasks.md"
+    "openspec/changes/routine-save-number-boxes/tasks.md",
+    "apps/mobile/qa/uat-f420-save-routine.yaml",
+    "apps/mobile/qa/ios-f420-save-routine.yaml",
+    "apps/mobile/qa/sub-f420-new-routine-card.yaml",
+    "apps/mobile/qa/uat-rel-r709-machine.yaml",
+    "apps/mobile/qa/ios-full-workout.yaml",
+    "apps/mobile/qa/run-device-qa.sh",
+    ".github/workflows/ios.yml",
+    ".github/workflows/qa-device.yml",
+    "scripts/ci/qa_shards.py",
+    "scripts/ci/flows_to_check.py",
+    "scripts/ci/whole-run-allowlist.json",
+    "scripts/ci/test_r874_test_guards.py",
+    "scripts/ci/test_tryout_ios.py",
+    "scripts/ci/test_ios_switches.py"
   ],
   "screens": [
     "Edit routine",

@@ -32,7 +32,7 @@ on:
     # whole run, unchanged. A trial never stands in for a whole run (its name says "iPhone trial").
     inputs:
       only:
-        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023/R-1059: the iPhone draws the Quiet join screen), ios-update (R-1099: today's app over the previous release, the saved workout is still there; the first run builds the previous app, about 40 min more). Empty = the whole run."
+        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023/R-1059: the iPhone draws the Quiet join screen), ios-f420-save-routine (R-1133 Save routine on a new routine and the treadmill's Incline box, big and small iPhone), ios-update (R-1099: today's app over the previous release, the saved workout is still there; the first run builds the previous app, about 40 min more). Empty = the whole run."
         required: false
         default: ''
       update_without_workout:
@@ -110,7 +110,7 @@ jobs:
         env:
           TRYOUT_FLOWS: ${{ inputs.tryout_flows }}
         run: |
-          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950 ios-r1014 ios-r791 ios-r998 ios-r985 ios-r1023 ios-update"
+          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950 ios-r1014 ios-r791 ios-r998 ios-r985 ios-r1023 ios-f420-save-routine ios-update"
           only=$(printf '%s' "$ONLY_RAW" | tr -d ' ')
           bad=0
           [ -n "$only" ] || bad=1
@@ -159,7 +159,7 @@ jobs:
           import json, os
           groups = [
               ("launch", ["ios-first-screens", "ios-save-to-gallery", "ios-rest-alert", "ios-store-shots"]),
-              ("workout", ["ios-full-workout", "ios-r791", "ios-r985"]),
+              ("workout", ["ios-full-workout", "ios-r791", "ios-r985", "ios-f420-save-routine"]),
               ("gym", ["ios-gate-qr", "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera"]),
               ("plus", ["ios-r899-plus"]),
               ("join", ["ios-r917", "ios-r942", "ios-r951", "ios-r998", "ios-r866", "ios-r950", "ios-r1014", "ios-r1023"]),
@@ -168,7 +168,7 @@ jobs:
               # R-1099 12a A1.4: a try-out round's flows with no trial name (trial only, never in a whole run).
               ("tryout", ["ios-tryout"]),
           ]
-          trial_only = {"ios-tryout", "ios-update", "ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023"}
+          trial_only = {"ios-tryout", "ios-update", "ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023", "ios-f420-save-routine"}
           trial = os.environ.get("TRIAL") == "1"
           asked = [n for n in os.environ.get("ONLY", "").split(",") if n]
           out = []
@@ -1951,6 +1951,57 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b || true
           exit $bad
 
+      # F420, C-50 (R-1133, 23 Dec 2026): a new routine shows "Save routine" first; an existing one only "Start routine"; the
+      # treadmill's Incline box keeps 4 when 45 is typed. Big and small iPhone, ios-f420-save-routine.yaml. No server
+      # call. Trial only.
+      - name: F420 Save routine and the Incline box on the small and big iPhone (Maestro)
+        id: f420
+        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-f420-save-routine,')
+        continue-on-error: true
+        timeout-minutes: 50
+        working-directory: ${{ env.OUT }}/shots
+        run: |
+          export MAESTRO_CLI_NO_ANALYTICS=1
+          rt=$(xcrun simctl list runtimes -j | python3 -c "
+          import json, sys
+          rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
+          rs.sort(key=lambda r: [int(x) for x in r['version'].split('.')])
+          print(rs[-1]['identifier'] if rs else '')")
+          SMALL=""
+          for t in "iPhone SE (3rd generation)" "iPhone 16e" "iPhone 13 mini" "iPhone SE (2nd generation)"; do
+            SMALL=$(xcrun simctl create "F420 small" "$t" "$rt" 2>/dev/null) && { echo "small iPhone: $t ($rt)"; break; }
+            SMALL=""
+          done
+          [ -n "$SMALL" ] || { echo "::error::no small iPhone simulator could be made"; exit 1; }
+          bad=0
+          set +e
+          run_f420() {  # $1 device, $2 tag
+            maestro --device "$1" test -e TAG="$2" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-f420-save-routine.yaml" \
+              --test-output-dir "$OUT/maestro-f420-$2" --debug-output "$OUT/maestro-f420-$2" > "$OUT/maestro-f420-$2.log" 2>&1
+            if [ $? -eq 0 ]; then echo "ok      ios-f420-save-routine ($2)"; else echo "::error::ios-f420-save-routine ($2) failed, see maestro-f420-$2.log"; bad=1; fi
+            tail -25 "$OUT/maestro-f420-$2.log"
+          }
+          xcrun simctl ui "$UDID" content_size large || true
+          run_f420 "$UDID" big
+          pkill -f "maestro-driver-ios" 2>/dev/null || true
+          xcrun simctl terminate "$UDID" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
+          xcrun simctl shutdown "$UDID" 2>/dev/null || true
+          xcrun simctl boot "$SMALL"
+          xcrun simctl bootstatus "$SMALL" -b
+          xcrun simctl ui "$SMALL" appearance light || true
+          xcrun simctl ui "$SMALL" content_size large || true
+          xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+          xcrun simctl install "$SMALL" "$APP"
+          run_f420 "$SMALL" small
+          set -e
+          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-f420-* -name 'ios-f420-*.png' \
+            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
+          ls -la "$OUT/shots" | grep "ios-f420" || true
+          xcrun simctl shutdown "$SMALL" || true
+          xcrun simctl boot "$UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$UDID" -b || true
+          exit $bad
+
       # R-985 G5 (11 Dec 2026): the Exercises title and an exercise page's tabs keep whole words, on the big iPhone at
       # normal text and the small iPhone at normal text, both light (R-1050: no largest-text runs),
       # ios-r985-whole-words.yaml. No server call. Trial only.
@@ -2637,6 +2688,7 @@ jobs:
           O_R998: ${{ steps.r998.outcome }}
           O_R985: ${{ steps.r985.outcome }}
           O_R1023: ${{ steps.r1023.outcome }}
+          O_F420: ${{ steps.f420.outcome }}
           O_UPDATE: ${{ steps.ios_update.outcome }}
           O_TRYOUT: ${{ steps.tryout_run.outcome }}
           O_R899: ${{ steps.r899_plus.outcome }}
@@ -2646,7 +2698,7 @@ jobs:
           for pair in "ios-first-screens:$O_FIRST" "ios-full-workout:$O_WORKOUT" "ios-save-to-gallery:$O_GALLERY" \
                       "ios-rest-alert:$O_REST" "ios-gate-qr:$O_GATE" "ios-share-r858:$O_SHARE" \
                       "ios-r783-cards:$O_R783" "ios-r862-help:$O_R862" "ios-r878-camera:$O_R878" "ios-r866:$O_R866" \
-                      "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" "ios-r950:$O_R950" "ios-r1014:$O_R1014" "ios-r791:$O_R791" "ios-r998:$O_R998" "ios-r985:$O_R985" "ios-r1023:$O_R1023" "ios-update:$O_UPDATE" "ios-tryout:$O_TRYOUT" \
+                      "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" "ios-r950:$O_R950" "ios-r1014:$O_R1014" "ios-r791:$O_R791" "ios-r998:$O_R998" "ios-r985:$O_R985" "ios-r1023:$O_R1023" "ios-f420-save-routine:$O_F420" "ios-update:$O_UPDATE" "ios-tryout:$O_TRYOUT" \
                       "ios-r899-plus:$O_R899" "ios-store-shots:$O_STORE"; do
             n=${pair%%:*}; o=${pair#*:}
             [ "$n" = ios-full-workout ] && [ "$o" = success ] && [ "$O_R731" != success ] && o="sizes run: ${O_R731:-did not run}"
@@ -2697,6 +2749,7 @@ jobs:
           F_R950: ${{ steps.r950.outcome }}
           F_R1014: ${{ steps.r1014.outcome }}
           F_R1023: ${{ steps.r1023.outcome }}
+          F_F420: ${{ steps.f420.outcome }}
           F_IOS_UPDATE: ${{ steps.ios_update.outcome }}
           F_TRYOUT: ${{ steps.tryout_run.outcome }}
           F_R998: ${{ steps.r998.outcome }}
@@ -2734,6 +2787,7 @@ jobs:
                    "r950|ios-r950|maestro-r950-*.log|$F_R950" \
                    "r1014|ios-r1014|maestro-r1014-*.log|$F_R1014" \
                    "r1023|ios-r1023|maestro-r1023-*.log|$F_R1023" \
+                   "f420|ios-f420-save-routine|maestro-f420-*.log|$F_F420" \
                    "ios_update|ios-update|maestro-ios-update-*.log|$F_IOS_UPDATE" \
                    "tryout_run|ios-tryout|maestro-tryout-*.log|$F_TRYOUT" \
                    "r998|ios-r998|maestro-r998-*.log|$F_R998" \

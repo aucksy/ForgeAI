@@ -10,8 +10,11 @@ Read design.md first. Tests first: red on main, then green. Nothing heavy on the
 
 ## 2. Phone tests, apps/mobile/qa
 - [ ] 2.1 Flows `uat-f420-save-routine.yaml` and `ios-f420-save-routine.yaml` from the patch. Join them to the runs by hand as D:/Brain/Handoffs/2026-12-23-new-setup/mobile-small-batch.md says ("Patch 0002 does not fit"): u420 in run-device-qa.sh, scripts/ci/qa_shards.py, the iPhone trial names in .github/workflows/ios.yml, flows_to_check.py, the allowlist, and their tests. Proof: the scripts/ci tests of these files.
+  State 23 Dec 2026: written and joined (part u420, iPhone trial ios-f420-save-routine, 23 trial names); the scripts/ci tests of these files are green. Not run on a phone yet. Changed from the patch: a routine put in "My routines" lands in a shut folder, so the flows open it (`sub-f420-new-routine-card.yaml`).
 - [ ] 2.2 Pictures for F472: `apps/mobile/qa/ios-full-workout.yaml` takes one picture with typed and grey numbers side by side, before (main build) and after. Proof: the 2 pictures.
+  State 23 Dec 2026: written, picture `ios-17-typed-and-grey-numbers` (set 1 saved, set 2 grey). No picture taken yet, before or after.
 - [ ] 2.2b A refused number leaves the box: at the end of `apps/mobile/qa/uat-rel-r709-machine.yaml` (Android) and in `apps/mobile/qa/ios-f420-save-routine.yaml` (iPhone; add a treadmill to its routine and start it): type 4, then 5 as incline, read 4 in the box, tick, read "incline 4%" in History. Proof: run ids, pictures.
+  State 23 Dec 2026: written in both flows. Not run on a phone yet.
 - [ ] 2.3 Try-out on `lab/routine-save` (scripts/ci/qa_dispatch.py for Android), then 2 clean runs. Regression: Android u420, u709, u721, f438a (it makes a new routine and starts it), g (v0260-g, a new routine), f438b, r700, redesign-r, uat-f3; iPhone ios-f420-save-routine, ios-full-workout, ios-r791, ios-r899-plus, ios-r951 and the 3 ios-rest-alert flows. Proof: run ids.
 
 ## 3. Close

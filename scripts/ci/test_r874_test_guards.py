@@ -153,7 +153,8 @@ TRIAL = ["ios-r951", "ios-r942", "ios-first-screens", "ios-full-workout", "ios-s
          "ios-r998",  # R-998: the returning member's backup-file link (trial only)
          "ios-r985",  # R-985: whole-word titles and tabs at large text (trial only)
          "ios-update",  # R-1099: today's app over the previous release (trial only, never in a whole run)
-         "ios-r1023"]  # R-1023/R-1059: the iPhone draws the Quiet join screen (trial only)
+         "ios-r1023",  # R-1023/R-1059: the iPhone draws the Quiet join screen (trial only)
+         "ios-f420-save-routine"]  # R-1133: Save routine, and the treadmill's Incline box (trial only)
 
 
 class Workflow(unittest.TestCase):

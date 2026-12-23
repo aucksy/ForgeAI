@@ -123,6 +123,8 @@ appId: com.mettleup.app
 - assertVisible:
     text: 'Mark .* set 2 complete'
     below: 'This workout so far: .*'
+# F472 (R-1133): set 1's saved numbers and set 2's grey ones side by side, for the height of the number in its box.
+- takeScreenshot: ios-17-typed-and-grey-numbers
 - tapOn:
     text: 'Mark .* set 2 complete'
     below: 'This workout so far: .*'

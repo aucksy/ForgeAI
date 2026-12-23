@@ -62,7 +62,7 @@ UAT_SPLIT = {
     "3-uat-a": "u788 u792 u366 u952 usel u517 uage u484",                    # 66 + 64 = ~130
     "4-workout": "uatc u763 u461 u630 u444 uf438a u401",                     # W 16 + uatc 72 + 35 + F438 ~20 (guess until its first run) = ~143
     "5-uat-b": "u725 ulook u917 u951 u438 u456 u862m u690 u501",             # ~129
-    "6-uat-c": "u673 u576 u782 u194 u957 u1011 u775 u721 u198 u404",         # ~129
+    "6-uat-c": "u673 u576 u782 u194 u957 u1011 u775 u721 u420 u198 u404",    # ~133 (u420: R-1133)
     "7-uat-d": "u454 u891 u638 u637 u634 u791 u355 u1023 u632 u76",          # ~129
     "8-uat-e": "u482 u709 u344 u436 u858 u878 u203 u729 u705 upic u239",     # ~133 (u239 moved here for F438)
     "9-uat-f": "u781 u750 u702 u439 u731 u795 u698 u452 u199 u942",          # + clip 10 = ~130
@@ -95,9 +95,10 @@ PART_MINUTES = {
     # u951 (R-951, 9 Dec 2026: u727-sized plus a Hevy import), u957 (R-957, 10 Dec 2026: the same import, no life events),
     # u782b, longrest (two rests asleep + a 2-min timeout), clip, anim (dnd measured in run 47260695427: ~6).
     # u917 + R-966 (10 Dec 2026): three more flows (Profile number, stale and fresh Play code), ~3 min more.
+    # u420 (R-1133, 23 Dec 2026): one flow from the demo, a guess until its first run.
     "u673": 41.0, "u750": 23.2, "u702": 19.1, "u782": 17.8, "u788": 16.5, "u792": 11.4, "u731": 10.8,
     "u763": 10.2, "u878": 9.9, "u917": 12.0, "u727": 8.5, "u775": 6.9, "u698": 6.6, "u891": 20.4, "u862": 4.0,
-    "u862m": 5.0, "u795": 8.0, "u701": 8.0, "u76": 4.0, "u858": 12.0, "u721": 5.0, "u729": 6.0, "u781": 25.0,
+    "u862m": 5.0, "u795": 8.0, "u701": 8.0, "u76": 4.0, "u858": 12.0, "u721": 5.0, "u420": 4.0, "u729": 6.0, "u781": 25.0,
     "u782b": 10.0, "u791": 9.0, "u951": 10.0, "u957": 10.0, "u952": 8.0, "u1014": 7.0, "dnd": 6.0, "longrest": 10.0, "anim": 4.0, "clip": 10.0,
 }
 SHARD_BASE = {"1-history-routines": 122.0, "2-gym-backup": 57.0, "3-uat-a": 66.0, "4-workout": 16.0,
