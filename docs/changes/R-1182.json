@@ -11,7 +11,10 @@
   "status": "active",
   "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
   "dark": false,
-  "commits": [],
+  "commits": [
+    "95925d017",
+    "4407c9482"
+  ],
   "file_boundary": [
     "apps/dashboard/e2e/request-done-by-hand.spec.mjs",
     "apps/dashboard/e2e/support.mjs",
