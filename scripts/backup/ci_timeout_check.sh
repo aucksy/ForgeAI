@@ -5,7 +5,8 @@
 # PostgREST lifts into the call ("hoisted function settings"). This script:
 #   1. gives service_role a 2 s limit here (as live gives it 8 s) and reloads the Data API's settings;
 #   2. a 3 s function WITHOUT its own limit must be stopped: HTTP 500, code 57014 (the live failure);
-#   3. the same function WITH its own 55 s limit must answer 200;
+#   3. the same function WITH its own 55 s limit must answer 200, and WITH its own 1 s limit must be stopped at 1 s
+#      (57014): that is how 0170's 8 s stops a copy that has grown too big;
 #   4. the real hq_backup_snapshot(), held up 3 s by a lock on one table, must answer 200 with a whole copy (before
 #      0169 it was stopped at 2 s like step 2).
 # Everything it adds is removed at the end, pass or fail. Runs in the ci.yml "database" job, before the restore drill.
@@ -19,6 +20,7 @@ cleanup() {
 alter role service_role reset statement_timeout;
 drop function if exists public.t169_sleep_plain();
 drop function if exists public.t169_sleep_own();
+drop function if exists public.t170_sleep_short();
 drop table if exists public.t169_lock;
 notify pgrst, 'reload schema';
 notify pgrst, 'reload config';
@@ -45,8 +47,10 @@ create table public.t169_lock(id int);
 create function public.t169_sleep_plain() returns int language sql volatile as $$ select 1 from pg_sleep(3) $$;
 create function public.t169_sleep_own() returns int language sql volatile set statement_timeout = '55s'
   as $$ select 1 from pg_sleep(3) $$;
-revoke all on function public.t169_sleep_plain(), public.t169_sleep_own() from public, anon, authenticated;
-grant execute on function public.t169_sleep_plain(), public.t169_sleep_own() to service_role;
+create function public.t170_sleep_short() returns int language sql volatile set statement_timeout = '1s'
+  as $$ select 1 from pg_sleep(3) $$;
+revoke all on function public.t169_sleep_plain(), public.t169_sleep_own(), public.t170_sleep_short() from public, anon, authenticated;
+grant execute on function public.t169_sleep_plain(), public.t169_sleep_own(), public.t170_sleep_short() to service_role;
 alter role service_role set statement_timeout = '2s';
 notify pgrst, 'reload schema';
 notify pgrst, 'reload config';
@@ -72,6 +76,14 @@ if [ "$code" != "200" ]; then
   exit 1
 fi
 echo "ok: with its own 55 s limit, the 3 s call answers 200 after ${secs}s"
+
+# 3b. A shorter limit of its own stops it, before the role's 2 s would (0170: 8 s on the backup call).
+read -r code secs <<< "$(call t170_sleep_short)"
+if [ "$code" != "500" ] || ! grep -q '57014' "$WORK/t170_sleep_short.out" || ! awk -v s="$secs" 'BEGIN { exit !(s < 1.8) }'; then
+  echo "RESULT FAIL: a function's own 1 s limit did not stop it at 1 s (HTTP $code after ${secs}s: $(head -c 200 "$WORK/t170_sleep_short.out"))"
+  exit 1
+fi
+echo "ok: with its own 1 s limit, the 3 s call is stopped: HTTP $code after ${secs}s ($(head -c 120 "$WORK/t170_sleep_short.out"))"
 
 # 4. The real backup call, held up 3 s by a lock (past the 2 s), must still bring a whole copy.
 psql "$DB_URL" -X -q -c "begin; lock table public.t169_lock in access exclusive mode; select pg_sleep(3.5); commit;" > /dev/null &
