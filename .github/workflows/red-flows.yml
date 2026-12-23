@@ -19,6 +19,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # R-1099 D13: the list of what is not working asks which fixes are in main's history
       - name: Flows red on main for more than 24 h
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -38,3 +40,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 scripts/ci/nightly.py report --ref main
+      # 22 Dec 2026 (framework closing, fix 5): every red test run of the last 7 days that has no row in the fault log.
+      # The step (and so this run) is red until each one is explained; before, only a release looked.
+      - name: Failed tests nobody has explained
+        if: ${{ !cancelled() }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          echo "## Failed tests nobody has explained" >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/ci/test_faults.py scan --since "$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)" | tee -a "$GITHUB_STEP_SUMMARY"

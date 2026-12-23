@@ -15,6 +15,10 @@ last v* tag, whichever is later) is unsorted, so the log cannot fall behind.
 A row: {"id": "TF-001", "date": "2026-12-06", "workflow": "ci.yml", "signature": "<failed job: step; ...>",
         "runs": [47619356038], "verdict": one of VERDICTS, "cause": one of CAUSES, "what": "<one plain line>",
         "fix": "<commit>", "lock": "<commit that makes the cause fail fast next time>" or "owed:<card>"}
+An APP_BUG row (from 24 Dec 2026, R-1099 faster-release-check) also has "serious": true or false (true = a member
+loses data, money, access or privacy: it blocks a release wherever the test is), "member_sees", "phone" and "reach"
+(the owner's list before a tag, not_working.py). A real bug that is not fixed yet: "fix": "open:R-<card>" or
+"open:F<tracker row>"; one that no test shows: "workflow": "none" and "runs": [].
 A new kind of fault gets a new CAUSES entry here (with what its lock is), never a free-text cause.
 Self-test: python3 -m unittest discover -s scripts/ci -p 'test_test_faults.py'
 """
@@ -68,9 +72,12 @@ CAUSES = {
 
 # R-1044: the nightly whole runs (nightly.yml) are qa-device.yml / qa-journeys.yml runs on main, so a red night is
 # an incident here like any other (scan prints its row ready to fill).
-GUARD_FILES = ("ci.yml", "qa-device.yml", "qa-journeys.yml", "ios-release.yml", "release-apk.yml")
+GUARD_FILES = ("ci.yml", "qa-device.yml", "qa-journeys.yml", "ios-release.yml", "release-apk.yml", "ios.yml")
 RED = ("failure", "timed_out", "startup_failure")
 SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
+OPEN_RE = re.compile(r"^open:(R-\d+|F\d+)$")  # a real app bug that is not fixed yet, by its card or tracker row
+BUG_FIELDS_START = "2026-12-24"  # APP_BUG rows from this day owe "serious" and BUG_WORDS (D4, D13)
+BUG_WORDS = ("member_sees", "phone", "reach")
 
 
 # ---------------------------------------------------------------- pure
@@ -80,7 +87,7 @@ def wf_file(r):
 
 
 def guards(r):
-    """PURE. A run that guards main: a guarding workflow, on main or a v* tag; whole phone runs only. A try-out round
+    """PURE. A run that guards main: a guarding workflow, on main or a v* tag; whole phone runs only (iPhone too, 22 Dec 2026). A try-out round
     (R-1099 12a A1.9: its name starts "Try-out") is counted apart, never a guard."""
     if (r.get("display_title") or "").startswith("Try-out"):
         return False
@@ -90,6 +97,8 @@ def guards(r):
     if b != "main" and not re.match(r"^v\d", b):
         return False
     if wf_file(r) == "qa-device.yml" and "(partial " in (r.get("display_title") or ""):
+        return False
+    if wf_file(r) == "ios.yml" and (r.get("display_title") or "").startswith("iPhone trial"):
         return False
     return True
 
@@ -123,6 +132,16 @@ def unsorted(incs, rows):
     return [i for i in incs if not all(x in known for x in i["runs"])]
 
 
+def is_open(r):
+    """PURE. A real app bug with no fix yet. Is it in a version: card_ready.bug_in (its fix commit is not in it)."""
+    return r.get("verdict") == "APP_BUG" and bool(OPEN_RE.match(str(r.get("fix", ""))))
+
+
+def missing_words(r):
+    """PURE. The fields the owner's list needs and this row lacks."""
+    return [k for k in BUG_WORDS if not str(r.get(k) or "").strip()]
+
+
 def row_problems(r):
     """PURE. Why a log row is not acceptable (empty = fine)."""
     p = []
@@ -132,18 +151,24 @@ def row_problems(r):
         p.append(f"verdict must be one of {', '.join(VERDICTS)}")
     if r.get("cause") not in CAUSES:
         p.append("cause must be a key of CAUSES in scripts/ci/test_faults.py (add a new kind there, with its lock)")
-    if not r.get("runs") or not all(isinstance(x, int) for x in r["runs"]):
+    no_test = r.get("workflow") == "none" and r.get("verdict") == "APP_BUG" and r.get("runs") == []
+    if not no_test and (not r.get("runs") or not all(isinstance(x, int) for x in r["runs"])):
         p.append("runs must list the red run ids")
     if not str(r.get("what", "")).strip():
         p.append("what: one plain line")
     if r.get("verdict") != "CLOUD" and r.get("cause") not in ("inherited-red", "unknown"):
-        if not SHA_RE.match(str(r.get("fix", ""))):
-            p.append("fix must be the commit that fixed it")
+        if not SHA_RE.match(str(r.get("fix", ""))) and not is_open(r):
+            p.append("fix must be the commit that fixed it, or on an APP_BUG row 'open:R-<card>' or 'open:F<row>'")
         lock = str(r.get("lock", ""))
         if not (SHA_RE.match(lock) or re.match(r"^owed:R-\d+$", lock) or lock == "n/a: app bug"):
             p.append("lock must be a commit, 'owed:R-<card>', or 'n/a: app bug' for an app bug")
         if lock == "n/a: app bug" and r.get("verdict") != "APP_BUG":
             p.append("'n/a: app bug' is a lock only on an APP_BUG row (R-993): build the lock or write owed:R-<card>")
+    new_bug = r.get("verdict") == "APP_BUG" and str(r.get("date", "")) >= BUG_FIELDS_START
+    if (new_bug or "serious" in r) and not isinstance(r.get("serious"), bool):
+        p.append("serious must be true (a member loses data, money, access or privacy) or false")
+    if new_bug or is_open(r):
+        p += [f"{k}: one plain line for the owner's list" for k in missing_words(r)]
     if "run_minutes" in r and not isinstance(r["run_minutes"], (int, float)):
         p.append("run_minutes must be a number (filled by: test_faults.py minutes)")
     if "line" in r:
@@ -657,6 +682,8 @@ def scan_lines(since, rows, taken=()):
             {"id": f"TF-{nxt:03d}", "date": i["date"], "workflow": i["workflow"], "signature": i["signature"][:200],
              "runs": i["runs"], "verdict": "?", "cause": "?", "what": "?", "fix": "?", "lock": "?"}))
         nxt += 1
+    if left:
+        lines.append("  an APP_BUG row also needs: serious (true or false), " + ", ".join(BUG_WORDS))
     return not left, lines
 
 

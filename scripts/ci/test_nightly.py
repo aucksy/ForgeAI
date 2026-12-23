@@ -3,6 +3,7 @@ never-repeat rules of the nightly start (scripts/ci/nightly.py, scripts/ci/qa_di
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nightly as n  # noqa: E402
@@ -58,6 +59,75 @@ class Report(unittest.TestCase):
         lines, red = n.report_rows(runs, "a" * 40)
         self.assertFalse(red)
         self.assertNotIn("test-faults", "\n".join(lines))
+
+
+class IphoneNightSets(unittest.TestCase):
+    """R-1099 D7: must-pass names that no whole iPhone run has are started each night."""
+    ONLY = n.IOS_NIGHT[0]
+
+    def test_decision(self):
+        t, a = n.night_title(self.ONLY), "a" * 40
+        self.assertEqual(n.ios_night_decision([], a, self.ONLY), (True, "started"))
+        for r, go in ((run(9, IOS, t, conclusion="failure"), False), (run(9, IOS, t, conclusion="cancelled"), True),
+                      (run(9, IOS, t, sha="b" * 40), True), (run(9, IOS, "iPhone trial only=ios-r866"), True),
+                      (run(9, IOS, t, sha="b" * 40, status="queued", conclusion=None), False)):
+            self.assertEqual(n.ios_night_decision([r], a, self.ONLY)[0], go, r)
+
+    def start(self, broken=None):
+        posts = []
+
+        class Pg:
+            REPO, JOURNEY_WORKFLOW = "o/r", "qa-journeys.yml"
+            api = staticmethod(lambda p: {"sha": "a" * 40} if "/commits/" in p else {"workflow_runs": []})
+
+            @staticmethod
+            def api_post(path, body):
+                if (body.get("inputs") or {}).get("only") == broken and broken:
+                    raise OSError("no")
+                posts.append((path.split("/workflows/")[1], body))
+        with mock.patch.object(n, "_setup", lambda: Pg), mock.patch.object(qd, "main", lambda a: 0), \
+                mock.patch.object(n, "_summary", lambda x: None), mock.patch("builtins.print"):
+            return n.start("main"), posts
+
+    def test_start_sends_one_run_per_set(self):
+        rc, posts = self.start()
+        self.assertEqual(rc, 0)
+        self.assertEqual([b["inputs"]["only"] for w, b in posts if w == "ios.yml/dispatches"], list(n.IOS_NIGHT))
+
+    def test_one_broken_set_does_not_stop_the_others(self):
+        rc, posts = self.start(broken=n.IOS_NIGHT[0])
+        self.assertEqual(rc, 1)
+        self.assertEqual(len([1 for w, _b in posts if w == "ios.yml/dispatches"]), len(n.IOS_NIGHT) - 1)
+
+    def test_ios_yml_knows_each_name_and_the_run_name(self):
+        with open(os.path.join(n.HERE, "..", "..", ".github", "workflows", "ios.yml"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("iPhone trial only={0}", text)
+        known = text.split("trial_only = {", 1)[1].split("}", 1)[0]
+        for name in ",".join(n.IOS_NIGHT).split(","):
+            self.assertIn(f'"{name}"', known)
+
+    def test_a_red_night_set_turns_the_morning_red(self):
+        lines, red = n.report_rows([run(1, IOS, n.night_title(self.ONLY), conclusion="failure")], "a" * 40)
+        self.assertTrue(red)
+        self.assertIn(f"| iPhone night set: {self.ONLY} | **RED** |", "\n".join(lines))
+
+
+class NotWorkingList(unittest.TestCase):
+    """R-1099 D13: the owner's list is under the morning table."""
+
+    def test_list_or_a_plain_word(self):
+        with mock.patch("not_working.list_now", lambda s, pg: {"text": "LIST", "read": "READ"}):
+            self.assertIn("LIST", n.not_working_lines("a" * 40, None))
+
+        def stop(_s, _pg):
+            raise ValueError("TF-9 needs words")
+        with mock.patch("not_working.list_now", stop):
+            self.assertIn("could not be made: TF-9 needs words", "\n".join(n.not_working_lines("a" * 40, None)))
+
+    def test_the_morning_run_has_the_whole_history(self):
+        with open(os.path.join(n.HERE, "..", "..", ".github", "workflows", "red-flows.yml"), encoding="utf-8") as f:
+            self.assertIn("fetch-depth: 0", f.read())
 
 
 class NeverCancelNeverRepeat(unittest.TestCase):

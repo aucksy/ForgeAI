@@ -20,6 +20,8 @@ R-898 (owner 4 Dec 2026: "optimize everything"; every gate kept):
     (ci.yml), the phone run (the partial parts the gate names, else a whole run; through qa_dispatch.py, so a twin
     already queued or running is never started twice) and the journeys; then prints exactly what is still missing.
     Run it again when those runs end; PASS writes the stamp as before.
+  - 22 Dec 2026 (framework closing, fix 2): run it BEFORE any release test starts; the STILL MISSING lines are the
+    whole list, Android and iPhone (phone_gate.py --ios, information only: TestFlight has its own gate).
   - prints the daily red-flow list (red_flows.py, flows red on main for more than 24 h) as a warning.
 
 R-928 (owner 6 Dec 2026: "I want these wrong test cases issues tracked and analysed"): FAILs while any red run
@@ -150,6 +152,17 @@ def missing_lines(report: dict) -> list[str]:
     return out
 
 
+def ios_lines(rc: int, out: str) -> list[str]:
+    """What TestFlight still needs, from `phone_gate.py --ios`: its error lines, or one line saying it is ready. PURE."""
+    if rc == 0:
+        return ["iPhone (TestFlight): ready"]
+    need = [f"STILL MISSING for iPhone (TestFlight): {l.split('::error::', 1)[1].strip()}" for l in out.splitlines()
+            if "::error::" in l]
+    if not need or "Traceback (most recent call last)" in out:
+        need.append("iPhone (TestFlight): the check stopped early, so this list may be short; run the preflight again")
+    return need
+
+
 def start(plan: list[tuple], ref: str, sha: str) -> list[str]:
     """Start each planned run on `ref` (never a twin of one queued or running). Lines saying what happened."""
     sys.path.insert(0, str(HERE))
@@ -237,6 +250,9 @@ def main(argv: list[str]) -> int:
     if not env["GITHUB_TOKEN"]:
         print("FAIL: no GitHub token (GITHUB_TOKEN or git credential fill): the phone gate cannot read the runs")
         return 1
+    ios = subprocess.Popen([sys.executable, str(HERE / "phone_gate.py"), "--ios"], cwd=ROOT,
+                           env={**env, "PHONE_GATE_REPORT": ""}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                           text=True, encoding="utf-8", errors="replace")
     pg = subprocess.run([sys.executable, str(HERE / "phone_gate.py")], cwd=ROOT, env=env, capture_output=True,
                         text=True, encoding="utf-8", errors="replace")
     results["phone gate (phone_gate.py)"] = pg.returncode == 0
@@ -255,6 +271,9 @@ def main(argv: list[str]) -> int:
                 print(f"DISPATCH: {line}")
         for line in missing_lines(report):
             print(f"STILL MISSING: {line}")
+    ios_out = ios.communicate()[0]
+    for line in ios_lines(ios.returncode, ios_out):
+        print(line)
     try:
         sys.path.insert(0, str(HERE))
         import red_flows

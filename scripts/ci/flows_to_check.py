@@ -74,8 +74,8 @@ def git(*args) -> str:
 
 # ------------------------------------------------------------------ which part runs which flow
 
-def part_map() -> dict[str, set[str]]:
-    """flow file -> the parts that run it (directly or through a sub-flow)."""
+def part_map(subs: bool = True) -> dict[str, set[str]]:
+    """flow file -> the parts that run it (directly or through a sub-flow; subs False = directly only)."""
     text = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in RUNNERS if p.is_file())
     lines = text.splitlines()
     funcs: dict[str, list[str]] = {}
@@ -134,7 +134,7 @@ def part_map() -> dict[str, set[str]]:
         for f in flows_of(body, set()):
             by_flow.setdefault(f, set()).add(part)
     # Sub-flows: a flow covers every sub-flow it runs.
-    for f in list(by_flow):
+    for f in list(by_flow) if subs else ():
         for sub in sub_flows(f):
             by_flow.setdefault(sub, set()).update(by_flow[f])
     return {f: p for f, p in by_flow.items() if (QA / f).is_file()}
@@ -365,6 +365,7 @@ IOS_TRIAL = {
     "ios-r1014": ["ios-r1014-declined.yaml"],
     "ios-r1023": ["ios-r1023-join.yaml"],
     "ios-r998": ["ios-r998-returning.yaml"],
+    "ios-update": ["ios-update-a-save.yaml", "ios-update-b-read.yaml"],
     "ios-r866": ["ios-r866-new-person.yaml", "ios-r866-verify.yaml"],
 }
 # A trial name that leans on another one (the R-783 cards read the member the gate QR flow made).
