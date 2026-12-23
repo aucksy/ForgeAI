@@ -44,6 +44,22 @@ describe('C-50: what a box shows after a key', () => {
       if (text === '') break;
     }
   });
+  it('an older set above the top (68.5 km/h, 43.5 mph) can be deleted key by key, and nothing above the top goes in (review 2)', () => {
+    for (const [shown, miles] of [['68.5', false], ['68,5', false], ['43.5', true]] as const) {
+      let text: string = shown;
+      while (text !== '') {
+        const shorter = text.slice(0, -1);
+        const got = typedMachineText(text, shorter, 'speed', miles);
+        expect(got).toBe(shorter);
+        if (got !== shorter) break;
+        text = got;
+      }
+    }
+    expect(typedMachineText('68', '685', 'speed')).toBe('68');
+    expect(typedMachineText('68.5', '685', 'speed')).toBe('68.5');
+    expect(typedMachineText('68.5', '69', 'speed')).toBe('68.5');
+    expect(typedMachineText('10.5', '105', 'incline')).toBe('10.5');
+  });
   it('the top speed is the same in both units: no km/h goes in that the miles box refuses after a change of units', () => {
     expect(typedMachineText('6', '65', 'speed')).toBe('6');
     expect(typedMachineText('64.', '64.5', 'speed')).toBe('64.');

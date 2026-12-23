@@ -30,3 +30,9 @@ Open, not built:
 - O1 (D3): a speed of 65 to 70 km/h shows as 40.4 to 43.5 after a change to miles. That box refuses each deleted letter, and an open page keeps the old number. Option A: the top in km/h is 64.4 (= 40 mph), so both units agree. Option B: leave it; no treadmill runs that fast. Pick: A, one number. Answer: A, built.
 - O2 (D1): the line "Couldn't save your last change" is at the top of the page and "Save routine" is at the bottom, so a member with many exercises may see only that nothing happened. Option A: show the same line above "Save routine" too. Option B: leave it. Pick: A. Answer: A, built, with its "Try again".
 - O3 (3.1): the help article names "Save routine". A panel deploy before the app release shows members a button that they do not have. Pick: hold the article until the app release that has the button. Answer: the article keeps words that are true for both app versions, so no panel deploy waits; PROGRESS.md says to name the button at the app release.
+
+Open after review 2 (23 Dec 2026):
+- O4 (D3): an older set of 68.5 km/h can now be deleted key by key. While its box shows "68." or "68", nothing is saved for the speed, because 68 is above the top. Option A: leave it; the next key gives a number that is saved. Option B: the first delete empties the box. Pick: A.
+- O5 (D1): "Duplicate routine" saves an open name first, but not an open note, so the copy misses that note (the routine itself gets it when its page closes). Option A: save the notes there too, one line. Option B: leave it. Pick: A, not built (outside the review's points).
+- O6 (D1): when the save of an open note or name fails, "Start routine" still starts the workout, as it did before for the name; the workout then has the older note. Option A: leave it, a start is never blocked. Option B: Start stays on the page, as "Save routine" does. Pick: A.
+- O7 (D1): "Try again" is grey for at least 0.4 seconds, so a retry that fails at once is seen. Pick: keep.

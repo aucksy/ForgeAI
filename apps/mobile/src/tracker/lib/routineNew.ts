@@ -34,21 +34,31 @@ export function looksNew(r: { name: string; exercises: readonly unknown[] }): bo
 /**
  * "Save routine": (a) save every typed note, (b) save a typed name, (c) wait for every save still running, then
  * (d) stay when any change is not saved (the editor already shows "Couldn't save your last change", with Try again)
- * or (e) leave. Returns what happened.
+ * or when the member went on to another page meanwhile (going back would close THAT page), or (e) leave. Returns what
+ * happened.
  */
 export async function saveNewRoutine(d: {
   commitNotes: () => void;
   commitName: () => void;
   pending: () => Promise<unknown>[];
   failed: () => boolean;
+  inFront: () => boolean;
   leave: () => void;
 }): Promise<'left' | 'stayed'> {
   d.commitNotes();
   d.commitName();
   await Promise.allSettled(d.pending());
-  if (d.failed()) return 'stayed';
+  if (d.failed() || !d.inFront()) return 'stayed';
   d.leave();
   return 'left';
+}
+
+/** The change that saves a typed note, or null when the row is gone or already holds that note. PURE. */
+export function openNote(typed: Readonly<Record<string, string>>, shown: RoutineFull | null, rowId: string): { note: string | null } | null {
+  const row = shown?.exercises.find((x) => x.id === rowId);
+  const text = typed[rowId]?.trim();
+  if (!row || text == null || text === (row.note ?? '')) return null;
+  return { note: text || null };
 }
 
 // ---------------------------------------------------------------- the changes that could not be saved
@@ -61,12 +71,27 @@ export function rowKeys(rowId: string, patch: RoutineExercisePatch): string[] {
   return (Object.keys(patch) as (keyof RoutineExercisePatch)[]).filter((f) => patch[f] !== undefined).map((f) => `${rowId}:${f}`);
 }
 
+/** What a save that worked has settled: its own keys, and with a set list the set count, which is written with it. */
+function settledKeys(keys: readonly string[]): string[] {
+  return keys.flatMap((k) => (k.endsWith(':sets') ? [k, k.replace(/:sets$/, ':targetSets')] : [k]));
+}
+
 /** Runs one save: its keys leave `failed` when it works and join it when it does not. Never rejects. */
 export function trackSave(failed: Set<string>, keys: readonly string[], job: () => Promise<unknown>): Promise<void> {
   return job().then(
-    () => keys.forEach((k) => failed.delete(k)),
+    () => settledKeys(keys).forEach((k) => failed.delete(k)),
     () => keys.forEach((k) => failed.add(k)),
   );
+}
+
+/** An exercise was removed: nothing of it is left to save. */
+export function forgetRow(failed: Set<string>, rowId: string): void {
+  for (const f of failedByRow(failed).get(rowId) ?? []) failed.delete(`${rowId}:${f}`);
+}
+
+/** Every change the phone may not hold yet: the ones that failed and the ones being saved right now. PURE. */
+export function unsavedKeys(failed: ReadonlySet<string>, saving: ReadonlyMap<unknown, readonly string[]>): Set<string> {
+  return new Set([...failed, ...[...saving.values()].flat()]);
 }
 
 export type RetryWrite =
@@ -120,16 +145,17 @@ export function retryWrites(failed: Set<string>, shown: RoutineFull): RetryWrite
 }
 
 /**
- * The page reads the routine again when the member comes back from "Add exercise". A change that could not be saved is
- * not in that read, so it is kept from the page: it "is still shown here", and "Try again" still has it. PURE.
+ * The page reads the routine again when the member comes back from "Add exercise". A change that could not be saved, or
+ * is still being saved, may be missing from that read, so it is kept from the page (`unsaved`, from `unsavedKeys`): it
+ * "is still shown here", and "Try again" still has it. PURE.
  */
-export function keepFailed(read: RoutineFull, shown: RoutineFull | null, failed: ReadonlySet<string>): RoutineFull {
-  if (!shown || shown.id !== read.id || failed.size === 0) return read;
-  const byRow = failedByRow(failed);
+export function keepFailed(read: RoutineFull, shown: RoutineFull | null, unsaved: ReadonlySet<string>): RoutineFull {
+  if (!shown || shown.id !== read.id || unsaved.size === 0) return read;
+  const byRow = failedByRow(unsaved);
   return {
     ...read,
-    name: failed.has('name') ? shown.name : read.name,
-    dayType: failed.has('dayType') ? shown.dayType : read.dayType,
+    name: unsaved.has('name') ? shown.name : read.name,
+    dayType: unsaved.has('dayType') ? shown.dayType : read.dayType,
     exercises: read.exercises.map((row) => {
       const fields = byRow.get(row.id);
       const was = fields && shown.exercises.find((x) => x.id === row.id);

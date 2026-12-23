@@ -11,14 +11,17 @@ import type { RoutineFull } from '@/tracker/db/folderRepo';
 import type { RoutineExercisePatch } from '@/tracker/db/routineRepo';
 import {
   forgetNewRoutine,
+  forgetRow,
   isNewRoutine,
   keepFailed,
   looksNew,
   markNewRoutine,
+  openNote,
   retryWrites,
   rowKeys,
   saveNewRoutine,
   trackSave,
+  unsavedKeys,
 } from '@/tracker/lib/routineNew';
 
 describe('F420: which routine counts as new', () => {
@@ -42,7 +45,7 @@ describe('F420: which routine counts as new', () => {
 });
 
 describe('F420: Save routine', () => {
-  function rig(opts: { fail?: boolean } = {}) {
+  function rig(opts: { fail?: boolean; away?: boolean } = {}) {
     const calls: string[] = [];
     const pending: Promise<unknown>[] = [];
     let failed = false;
@@ -68,6 +71,7 @@ describe('F420: Save routine', () => {
           return [...pending];
         },
         failed: () => failed,
+        inFront: () => !opts.away,
         leave: () => calls.push('leave'),
       },
     };
@@ -89,6 +93,13 @@ describe('F420: Save routine', () => {
   it('Save fails: the editor stays (its "Couldn\'t save" line shows) and does not go back', async () => {
     const r = rig({ fail: true });
     expect(await saveNewRoutine(r.deps)).toBe('stayed');
+    expect(r.calls).not.toContain('leave');
+  });
+
+  it('a slow save, and the member went on to another page: nothing goes back, or that page would close (review 2)', async () => {
+    const r = rig({ away: true });
+    expect(await saveNewRoutine(r.deps)).toBe('stayed');
+    expect(r.calls).toContain('note saved');
     expect(r.calls).not.toContain('leave');
   });
 });
@@ -146,6 +157,7 @@ describe('R-1133: a change that could not be saved is never forgotten', () => {
       },
       pending: () => saves,
       failed: () => e.failed.size > 0,
+      inFront: () => true,
       leave: () => calls.push('leave'),
     });
     expect(out).toBe('stayed');
@@ -228,12 +240,132 @@ describe('R-1133: a change that could not be saved is never forgotten', () => {
     expect(e.row(e.phone, 'a').note).toBe('Slow down');
   });
 
+  it('a removed exercise takes its failed change along, and only its own (review 2)', async () => {
+    const e = editor();
+    e.broken = true;
+    await e.change('a', { note: 'Slow down', restSec: 90 });
+    await e.change('b', { note: 'Pause' });
+    forgetRow(e.failed, 'a');
+    expect([...e.failed]).toEqual(['b:note']);
+    forgetRow(e.failed, 'b');
+    expect(e.failed.size).toBe(0);
+  });
+
+  it('"Sets +" fails, then a set list with its count is saved: nothing is left to save (review 2)', async () => {
+    const e = editor();
+    e.broken = true;
+    await e.change('a', { targetSets: 4 });
+    await e.change('b', { targetSets: 5 });
+    e.broken = false;
+    await e.change('a', { sets: [{ type: 'warmup' }, { type: 'normal' }] });
+    expect([...e.failed]).toEqual(['b:targetSets']);
+  });
+
+  it('negative: a set count that is saved never hides a set list that failed', async () => {
+    const e = editor();
+    e.broken = true;
+    await e.change('a', { sets: [{ type: 'warmup' }] });
+    e.broken = false;
+    await e.change('a', { targetSets: 4 });
+    expect([...e.failed]).toEqual(['a:sets']);
+  });
+
+  it('a save that runs while the page is read again keeps its value; when it fails, Try again saves the newest (review 2)', async () => {
+    const e = editor();
+    await e.change('a', { note: 'Old' });
+    const keys = rowKeys('a', { note: 'New' });
+    e.page = { ...e.page, exercises: e.page.exercises.map((x) => (x.id === 'a' ? { ...x, note: 'New' } : x)) };
+    let fail = (): void => undefined;
+    const run = trackSave(e.failed, keys, () => new Promise<void>((_, no) => (fail = () => no(new Error('database is locked')))));
+    const saving = new Map([[run, keys]]);
+    e.page = keepFailed(structuredClone(e.phone), e.page, unsavedKeys(e.failed, saving));
+    expect(e.row(e.page, 'a').note).toBe('New');
+    fail();
+    await run;
+    await e.tryAgain();
+    expect(e.row(e.phone, 'a').note).toBe('New');
+  });
+
+  it('a typed note: saved when it differs from the row, trimmed; an emptied note is removed', () => {
+    const r = editor().page;
+    expect(openNote({ a: ' Slow down ' }, r, 'a')).toEqual({ note: 'Slow down' });
+    expect(openNote({ a: '  ' }, r, 'a')).toBeNull();
+    expect(openNote({}, r, 'a')).toBeNull();
+    expect(openNote({ gone: 'Slow down' }, r, 'gone')).toBeNull();
+    const noted = { ...r, exercises: r.exercises.map((x) => ({ ...x, note: 'Slow down' })) };
+    expect(openNote({ a: 'Slow down ' }, noted, 'a')).toBeNull();
+    expect(openNote({ a: '' }, noted, 'a')).toEqual({ note: null });
+  });
+
   it('negative: another routine never takes over a failed change', async () => {
     const e = editor();
     e.broken = true;
     await e.rename('Push day');
     const copy = { ...structuredClone(e.phone), id: 'r2', name: 'New routine (copy)' };
     expect(keepFailed(copy, e.page, e.failed).name).toBe('New routine (copy)');
+  });
+});
+
+describe('R-1133: the page itself uses these rules (source check, review 2)', () => {
+  const src = readFileSync(join(__dirname, '..', '..', 'src/app/routines/[id].tsx'), 'utf8').replace(/\r\n/g, '\n');
+  /** The page's text from `from` to the next `to`; both must be there. */
+  const part = (from: string, to: string): string => {
+    const at = src.indexOf(from);
+    const end = src.indexOf(to, at + from.length);
+    expect(at, from).toBeGreaterThan(-1);
+    expect(end, to).toBeGreaterThan(-1);
+    return src.slice(at, end);
+  };
+  const inOrder = (text: string, words: readonly string[]): void => {
+    let at = -1;
+    for (const w of words) {
+      const next = text.indexOf(w, at + 1);
+      expect(next, w).toBeGreaterThan(at);
+      at = next;
+    }
+  };
+
+  it('a second read keeps the failed changes and the ones being saved, before and after the read', () => {
+    const read = part('const reload = useCallback(', '}, [id]);');
+    inOrder(read, [
+      'const unsavedBefore = unsavedKeys(failedKeys.current, pendingSaves.current);',
+      'getRoutine(id)',
+      'new Set([...unsavedBefore, ...unsavedKeys(failedKeys.current, pendingSaves.current)])',
+      'keepFailed(r, routineRef.current, unsaved)',
+      'setRoutine(shown)',
+    ]);
+    expect(part('const save = (', '\n  };')).toContain('pendingSaves.current.set(run, keys);');
+  });
+
+  it('"Try again" saves what the page shows, and is off while it runs, in both places of the line', () => {
+    const retry = part('const retrySaves = ', '\n  };');
+    inOrder(retry, ['retrying.current) return;', 'setRetryBusy(true);', 'retryWrites(failedKeys.current, shown)', 'await Promise.all(', 'finally', 'setRetryBusy(false);']);
+    expect(part('const saveErrorLine = ', ') : null;')).toMatch(/label="Try again" disabled=\{retryBusy\} onPress=\{\(\) => void retrySaves\(\)\}/);
+  });
+
+  it('Start, Add exercise and Back save the typed notes and the name; Start waits for the saves', () => {
+    expect(src).toContain('const commitNotes = (): void => Object.keys(notes).forEach(commitNote);');
+    inOrder(part('const onStart = ', '\n  };'), ['commitNotes();', 'commitName();', 'await Promise.all([...pendingSaves.current.keys()]);', 'startFromPlanDay(id)']);
+    inOrder(part('label="Add exercise"', '/>'), ['commitNotes();', 'commitName();', 'router.push(']);
+    inOrder(part('onBack={() => {', '}}'), ['commitNotes();', 'commitName();', 'goBack(router']);
+  });
+
+  it('a swipe or Android Back saves a typed note too', () => {
+    inOrder(part('const pendingNotes = useRef(', '[id],'), ['openNote(pendingNotes.current, routineRef.current, rowId)', 'updateRoutineExercise(rowId, patch)']);
+  });
+
+  it('"Save routine" runs once, and goes back only while this page is in front', () => {
+    const onSave = part('const onSaveNew = ', '\n  };');
+    inOrder(onSave, ['runGuarded(', 'savingRoutine,', 'inFront: () => onPage.current && !starting.current,', "goBack(router, '/workout');", "=== 'left'", 'setSavingNew(false);']);
+    expect(part("addListener('beforeRemove'", '[navigation]')).toContain('onPage.current = false;');
+    inOrder(part('useFocusEffect(\n    useCallback(', '}, []),'), ['onPage.current = true;', 'return () => {', 'onPage.current = false;']);
+    expect(part('const onStart = ', '\n  };').match(/onPage\.current = false;\n\s*showActiveWorkout\(router\);/g)).toHaveLength(2);
+    expect(part('label="Add exercise"', '/>')).toMatch(/onPage\.current = false;\n\s*router\.push\(/);
+    expect(part('onBack={() => {', '}}')).toMatch(/onPage\.current = false;\n\s*goBack\(/);
+  });
+
+  it('a removed exercise drops its failed change and the line is read again', () => {
+    inOrder(part('const onRemove = ', '\n  };'), ['removeRoutineExercise(peId)', 'forgetRow(failedKeys.current, peId);', 'showUnsaved();', '.catch(']);
   });
 });
 

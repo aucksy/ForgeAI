@@ -94,6 +94,9 @@ export function speedUnit(u: UnitSystem = displayUnits()): 'km/h' | 'mph' {
   return u === 'imperial' ? 'mph' : 'km/h';
 }
 
+/** The highest number a box takes. */
+const boxTop = (field: MachineField, miles: boolean): number => (field === 'speed' && !miles ? SPEED_MAX_KMH : FIELD_MAX[field]);
+
 /**
  * What the member typed in a box → the number, or null when blank or not a number a machine
  * shows. A comma works as a decimal point ("8,5"). `miles`: the speed box shows mph (top 40), else km/h (top
@@ -103,20 +106,27 @@ export function parseMachineValue(text: string, field: MachineField, miles = fal
   const t = text.trim().replace(',', '.');
   if (t === '' || !/^\d*\.?\d*$/.test(t) || t === '.') return null;
   const v = Number(t);
-  const top = field === 'speed' && !miles ? SPEED_MAX_KMH : FIELD_MAX[field];
-  if (!Number.isFinite(v) || v < 0 || v > top) return null;
+  if (!Number.isFinite(v) || v < 0 || v > boxTop(field, miles)) return null;
   return v;
 }
+
+/** A typed text as a number, or null when it is not one. No top. */
+const typedNumber = (text: string): number | null => (/^(\d+[.,]?\d*|[.,]\d+)$/.test(text) ? Number(text.replace(',', '.')) : null);
 
 /**
  * C-50 (R-1133): what a box shows after a key. The new text (digits, a dot or a comma, 5 at most) when the app can save
  * it, or when it is empty or only the start of a number (a lone "." or ","); else the text that was there. So the box
- * never shows a number that is not saved: 45 as an incline keeps 4, "8.5." keeps 8.5. PURE.
+ * never shows a number that is not saved: 45 as an incline keeps 4, "8.5." keeps 8.5. The one exception: a box that
+ * already holds a number above its top (an older set of 68.5 km/h) lets it be deleted, key by key. PURE.
  */
 export function typedMachineText(old: string, next: string, field: MachineField, miles = false): string {
   const text = next.replace(/[^\d.,]/g, '').slice(0, 5);
   if (text === '' || text === '.' || text === ',') return text;
-  return parseMachineValue(text, field, miles) != null ? text : old;
+  if (parseMachineValue(text, field, miles) != null) return text;
+  const was = typedNumber(old);
+  const now = typedNumber(text);
+  const deleting = was != null && now != null && was > boxTop(field, miles) && text.length < old.length && now <= was;
+  return deleting ? text : old;
 }
 
 /** Stored bounds: speed is kept in km/h, so 40 mph typed is about 64 km/h stored. */
