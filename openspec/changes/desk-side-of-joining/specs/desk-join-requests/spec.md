@@ -37,6 +37,14 @@ A tap on an alert on a phone or a computer SHALL bring the admin app to the fron
 - **WHEN** the only open window of our address is a gym's join page, a "Become a member" page or the demo gym
 - **THEN** that window stays as it is, and the admin app opens in its own window
 
+#### Scenario: The open page is busy
+- **WHEN** the open page shows a browser question, for example "Can you see the money?", or the phone put it to sleep, and the desk taps an alert
+- **THEN** the page comes to the front and is not loaded new, and the alert opens when the page is free, within 60 seconds
+
+#### Scenario: A reply is half typed
+- **WHEN** the desk typed a reply on the Questions page and taps an alert that opens another page
+- **THEN** the panel asks the question of the next scenario, and "Cancel" keeps the reply and the alert
+
 #### Scenario: A form is open on another page
 - **WHEN** the desk types a new member on the Members page and taps an alert
 - **THEN** the panel asks "A form is open on this page. Open the alert now? What you typed in the form will be lost." and "Cancel" keeps the form and the alert

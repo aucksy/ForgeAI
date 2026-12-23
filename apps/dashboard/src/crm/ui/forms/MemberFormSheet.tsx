@@ -918,6 +918,12 @@ export function MemberFormSheet({
           {step === 'payment' && withSale && (
             <>
               <StepHead n={stepNo} total={shown.length} title={t('How much did they pay now?')} line={null} />
+              {/* R-1189: a request can open here; on a phone the list of steps does not show, so the plan is named. */}
+              {compact && planLine ? (
+                <p data-testid="sale-plan-line" style={{ margin: `-${space.sm}px 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>
+                  {planLine}
+                </p>
+              ) : null}
               <p style={{ margin: `-${space.sm}px 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, color: color.inkSecondary }}>
                 {t('Total to pay is')} <strong data-testid="sale-total" style={{ color: color.ink }}>{total}</strong>
               </p>

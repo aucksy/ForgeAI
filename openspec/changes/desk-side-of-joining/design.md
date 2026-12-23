@@ -116,7 +116,8 @@ Order = how often a normal gym meets it. This order is my judgement: no gym's nu
 1. **Pick the window.** `clients.matchAll({ type: 'window', includeUncontrolled: true })`. `panelWindow(list)` keeps windows with our origin and a panel path: `/` or `/index.html`, and no `demo=1` in the query. It takes the one with `focused`, else the one with `visibilityState === 'visible'`, else the first. None: `clients.openWindow(url)`. End.
 2. **Ask the page, WITHOUT focus.** `postMessage({ type: 'mettleup-open', v: 1, route, at: Date.now() }, [port])`. Wait for `{ ok: true }` on the port, at most `ASK_MS = 700`. Then close the port.
 3. **It answered:** `focus()`. End.
-4. **No answer** (an old page, or a page that sleeps): `navigate(new URL('/?open=' + Date.now() + '#' + route, self.location.origin).href)`. The new query makes a full load, so the newest page comes. It gives a window: `focus()` that window. End. It gives nothing for `LOAD_MS = 1000` and does not fail: `focus()` the window of step 1; the load ends in front of the desk. End.
+4. **No answer, but the page holds the lock `mettleup-alert-taps-v1`** (`navigator.locks`, held by `alertTaps.ts` while the page lives; the worker finds it by the id of the window): the page is of this version and only busy: a browser question is open on it, it sleeps, or the computer is slow. `focus()` it. The message waits in the page, and it takes it within 60 seconds. It is never loaded new, so nothing typed is lost (code review B1, 24 Dec 2026). End.
+   **No answer and no lock** (an old page, or a browser without locks): `navigate(new URL('/?open=' + Date.now() + '#' + route, self.location.origin).href)`. The new query makes a full load, so the newest page comes. It gives a window: `focus()` that window. End. It gives nothing for `LOAD_MS = 1000` and does not fail: `focus()` the window of step 1; the load ends in front of the desk. End.
 5. **`navigate` throws or gives null:** log, then `clients.openWindow(url)`. The right to open a window is still unused here. End.
 6. **`openWindow` throws:** log, then `focus()` the window of step 1. The message of step 2 is still in that page's queue, so a page of this version takes the route when it wakes.
 
@@ -142,7 +143,7 @@ On a phone and a tablet nothing changes: `new Notification`, as now. Browser rul
 The sound of the open page stays as it is.
 
 ### D3. A form is open (`ui/alertTaps.ts` `openFromAlert(route)`)
-1. A question is needed when `formIsOpen()` is true, `pinPromptIsOpen()` (D3b) is false, and NOT (the page is Today, `pathFromHash(window.location.hash) === '/'`, and the route is `/` or `/request/<id>`). On Today these two routes leave the form where it is. Every other route, for example `/shop` or `/members/app/find/Vikram`, leaves Today and closes the form.
+1. A question is needed when `formIsOpen()` is true or words stand in a text box that the desk typed in on the page itself, for example a reply in "Questions" (code review B4, 24 Dec 2026), `pinPromptIsOpen()` (D3b) is false, the alert's page is not the page that is open already, and NOT (the page is Today, `pathFromHash(window.location.hash) === '/'`, and the route is `/` or `/request/<id>`). On Today these two routes leave the form where it is. Every other route, for example `/shop` or `/members/app/find/Vikram`, leaves Today and closes the form.
 2. No question needed: `openPanelRoute(route)` at once, also when the page is still hidden.
 3. Question needed and the page is visible: `window.confirm` with the words of section 6. "Cancel": nothing moves, and the bell keeps the alert. "OK": `openPanelRoute(route)`.
 4. Question needed and the page is hidden: keep the route (a newer one replaces it) and do step 1 again at `visibilitychange` when the page is visible. After 60 seconds the kept route is dropped. Browser rule: a question on a hidden page is answered "Cancel" by the browser itself.
@@ -310,7 +311,7 @@ The two settings lines have 212 and 216 letters; the test allows 220. Each panel
 
 **What's new for gyms**
 - Slice 1: "When you open a request to join, the form now starts at the step that needs you."
-- Slice 1: "A tap on an alert about one person now opens that person's request, also when the admin app was open for days."
+- Slice 1: "A tap on an alert about a request now opens that request, also when the admin app was open for days."
 - Slice 1b: "After you save a new member, a button opens the next request to join of the day."
 - Slice 2: "For a new person in the app you now get one alert, not two. If they ask you to add them, you get only that alert."
 

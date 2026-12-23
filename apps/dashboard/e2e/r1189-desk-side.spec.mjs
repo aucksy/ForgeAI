@@ -194,6 +194,7 @@ test.describe('the form opens at the step that needs the desk', () => {
     const form = sheet(page, 'Membership request');
     await requestOpensAt(form, 'payment');
     await see(form.getByRole('heading', { name: 'How much did they pay now?' }));
+    await expect(form.getByTestId('sale-plan-line')).toContainText(', from '); // the plan is named before money is taken
     await expect(whoAsked(form)).toHaveText('Neha asked to become a member. They have not paid yet.');
     expect(deskSaves(server)).toBe(saves);
     await shot(page, 'phone-owner-pays-at-desk');
@@ -288,7 +289,7 @@ test.describe('the form opens at the step that needs the desk', () => {
     const form = sheet(desk, 'Membership request');
     await requestOpensAt(form, 'plan');
     const summary = form.getByTestId('r978-paid-summary');
-    await expect(whoAsked(form)).toHaveText('Rohan asked to become a member and paid online.');
+    await expect(whoAsked(form)).toHaveText('Rohan asked to become a member.');
     await expect(summary).toContainText(/Received now\s*₹0/);
     await expect(summary).toContainText(/Still due\s*₹1,500/);
     await expect(summary).not.toContainText('Paid in full');
@@ -383,6 +384,18 @@ test.describe('a tap on an alert, with the real service worker', () => {
     await tapAlertAndAnswer(page, `/request/${uuid(2)}`, true);
     await requestOpensAt(form, 'payment', { name: 'Ravi Kumar' });
     await expect(add).toHaveCount(0);
+    expect(await readMark(page)).toBe('same page');
+
+    // A browser question is open, so the page cannot answer the worker. It is not loaded new: the alert waits for the desk.
+    await closeForm(form);
+    let question = null;
+    page.once('dialog', (d) => { question = d; });
+    await page.evaluate(() => { setTimeout(() => window.confirm('Can you see the money?'), 0); });
+    await expect.poll(() => question?.message() ?? null, { timeout: 15_000 }).toBe('Can you see the money?');
+    const [worker] = page.context().serviceWorkers();
+    await worker.evaluate((r) => openPanel(r), `/request/${uuid(1)}`);
+    await question.accept();
+    await requestOpensAt(form, 'payment', { name: 'Neha Singh' });
     expect(await readMark(page)).toBe('same page');
     expect(deskSaves(server)).toBe(saves);
   });

@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HINGLISH } from '../../src/crm/lang/hinglish';
-import { ALERT_ASK, listenForAlertTaps, onAlertMessage, openFromAlert, PERSON_ROUTE, ROUTE, safeAlertRoute, TAP_MS } from '../../src/crm/ui/alertTaps';
+import { ALERT_ASK, listenForAlertTaps, onAlertMessage, openFromAlert, PERSON_ROUTE, ROUTE, safeAlertRoute, TAP_MS, TAPS_LOCK } from '../../src/crm/ui/alertTaps';
 
 const REQUEST = '/request/0b8c1c1e-5790-4222-8333-000000001189';
 const VIKRAM = '/members/app/find/Vikram';
@@ -20,6 +20,7 @@ const T = Date.UTC(2026, 9, 17, 4, 30, 0);
 const page = { hash: '#/', search: '', state: 'visible', form: false, asked: [] as string[], answer: true };
 let onVisible: (() => void)[] = [];
 let replaced: string[] = [];
+let onInput: ((e: unknown) => void) | undefined;
 
 /** The desk looks at the page again. */
 function look(): void {
@@ -64,6 +65,7 @@ beforeEach(() => {
     },
     querySelector: (selector: string) => (selector === '[aria-modal="true"]' && page.form ? {} : null),
     addEventListener: (name: string, fn: () => void) => {
+      if (name === 'input') onInput = fn as unknown as (e: unknown) => void;
       if (name === 'visibilitychange' && !onVisible.includes(fn)) onVisible.push(fn);
     },
     removeEventListener: (_name: string, fn: () => void) => {
@@ -106,6 +108,11 @@ describe('the open page answers the service worker', () => {
     onAlertMessage('mettleup-open', undefined);
     expect(page.hash).toBe('#/plans');
   });
+  it('holds the lock that the service worker looks for', () => {
+    const sw = readFileSync(join(__dirname, '../../public/sw.js'), 'utf8');
+    expect(sw).toContain('l.name === `mettleup-alert-taps-v${ASK_V}`');
+    expect(TAPS_LOCK).toBe(`mettleup-alert-taps-v${/const ASK_V = (\d+);/.exec(sw)?.[1]}`);
+  });
   it('takes the same addresses as the service worker', () => {
     const sw = readFileSync(join(__dirname, '../../public/sw.js'), 'utf8');
     const inWorker = (name: string) => new RegExp(`const ${name} = (/.+/);`).exec(sw)?.[1];
@@ -120,7 +127,14 @@ describe('the start of the page', () => {
   it('listens to the worker, and takes "?open=" out of the address (the page after # stays)', () => {
     let heard: ((e: { data: unknown; ports: unknown[] }) => void) | undefined;
     let started = 0;
+    const held: unknown[] = [];
     vi.stubGlobal('navigator', {
+      locks: {
+        request: (name: string, how: { mode: string }, hold: () => Promise<never>) => {
+          held.push([name, how.mode]);
+          return hold();
+        },
+      },
       serviceWorker: {
         addEventListener: (name: string, fn: (e: { data: unknown; ports: unknown[] }) => void) => {
           if (name === 'message') heard = fn;
@@ -133,6 +147,7 @@ describe('the start of the page', () => {
     page.search = '?open=5';
     page.hash = `#${REQUEST}`;
     listenForAlertTaps();
+    expect(held).toEqual([[TAPS_LOCK, 'shared']]);
     expect(replaced).toEqual([`/#${REQUEST}`]);
     expect(started).toBe(1);
     const answers: unknown[] = [];
@@ -210,6 +225,32 @@ describe('a form is open: nothing typed is lost without a question', () => {
     look();
     expect(page.asked).toEqual([]);
     expect(page.hash).toBe('#/members');
+  });
+  it('the page of the alert is open already: no question, and the form stays', () => {
+    page.form = true;
+    page.hash = '#/shop';
+    openFromAlert('/shop');
+    expect(page.asked).toEqual([]);
+    expect(page.hash).toBe('#/shop');
+  });
+  it('a reply typed on the page itself: it asks; sent, empty or gone from the page, or a search box: it does not', () => {
+    vi.stubGlobal('navigator', { serviceWorker: { addEventListener: () => undefined, startMessages: () => undefined } });
+    listenForAlertTaps();
+    page.hash = '#/questions';
+    page.answer = false;
+    const reply = { tagName: 'TEXTAREA', isConnected: true, value: 'We open at 6' };
+    onInput?.({ target: { tagName: 'INPUT', isConnected: true, value: 'Neha' } });
+    onInput?.({ target: reply });
+    openFromAlert('/shop');
+    expect(page.asked).toEqual([ALERT_ASK]);
+    expect(page.hash).toBe('#/questions');
+    reply.value = ' ';
+    openFromAlert('/shop');
+    expect(page.hash).toBe('#/shop');
+    Object.assign(reply, { value: 'We open at 6', isConnected: false });
+    openFromAlert('/plans');
+    expect(page.hash).toBe('#/plans');
+    expect(page.asked).toHaveLength(1);
   });
   it('the words, in English and in Hinglish', () => {
     expect(ALERT_ASK).toBe('A form is open on this page. Open the alert now? What you typed in the form will be lost.');

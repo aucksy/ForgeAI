@@ -966,7 +966,7 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
         text: 'When you open a request to join, the form now starts at the step that needs you.',
       },
       {
-        text: "A tap on an alert about one person now opens that person's request, also when the admin app was open for days.",
+        text: "A tap on an alert about a request now opens that request, also when the admin app was open for days.",
       },
     ],
   },

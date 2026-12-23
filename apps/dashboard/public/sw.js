@@ -202,6 +202,8 @@ self.addEventListener('push', (e) => {
 // but just on the today section". A tap ends at its page in every case that a browser allows.
 /** How long the open page may take to say that it opens the alert itself. */
 const ASK_MS = 700;
+/** The kind of the message. A new kind of address needs a higher number, here and in src/crm/ui/alertTaps.ts. */
+const ASK_V = 1;
 /** How long an old page may load new before it comes to the front (the load then ends in front of the desk). */
 const LOAD_MS = 1000;
 
@@ -212,6 +214,22 @@ function panelWindow(list) {
     return u.origin === self.location.origin && (u.pathname === '/' || u.pathname === '/index.html') && u.searchParams.get('demo') !== '1';
   });
   return ours.find((c) => c.focused) || ours.find((c) => c.visibilityState === 'visible') || ours[0] || null;
+}
+
+/**
+ * True when the open page is of a version that takes this kind of message, also when it is busy now: a browser question
+ * is open on it, the phone put it to sleep, or the computer is slow. Such a page holds the lock of its version
+ * (src/crm/ui/alertTaps.ts TAPS_LOCK) for as long as it lives. It is never loaded new, so nothing typed is lost: the
+ * message waits in it. False in a browser without locks. Never throws.
+ */
+async function takesTaps(page) {
+  try {
+    const { held } = await self.navigator.locks.query();
+    return held.some((l) => l.name === `mettleup-alert-taps-v${ASK_V}` && l.clientId === page.id);
+  } catch {
+    // No locks in this browser: the page is taken as an old one, as before.
+    return false;
+  }
 }
 
 /** Ask the open page to open the alert (src/crm/ui/alertTaps.ts): true when it answered in time. Never throws. */
@@ -228,7 +246,7 @@ function askPage(page, route) {
       if (e.data && e.data.ok === true) end(true);
     };
     try {
-      page.postMessage({ type: 'mettleup-open', v: 1, route, at: Date.now() }, [channel.port2]);
+      page.postMessage({ type: 'mettleup-open', v: ASK_V, route, at: Date.now() }, [channel.port2]);
     } catch (err) {
       console.warn('[sw] could not ask the open page', err);
       end(false);
@@ -275,7 +293,7 @@ async function openPanel(route) {
     await newWindow();
     return;
   }
-  const win = (await askPage(page, route)) ? page : await loadNew(page, route);
+  const win = (await askPage(page, route)) || (await takesTaps(page)) ? page : await loadNew(page, route);
   if (win) {
     try {
       await (win === 'slow' ? page : win).focus();

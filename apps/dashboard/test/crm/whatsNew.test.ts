@@ -77,7 +77,7 @@ describe('the list itself', () => {
   it('R-1189: the form of a request and the tap on an alert wait for their deploy, in the words of the plan', () => {
     expect(ADMIN_NEWS_PENDING.find((e) => e.id === 'pending-desk-side')?.lines).toEqual([
       { text: 'When you open a request to join, the form now starts at the step that needs you.' },
-      { text: "A tap on an alert about one person now opens that person's request, also when the admin app was open for days." },
+      { text: "A tap on an alert about a request now opens that request, also when the admin app was open for days." },
     ]);
   });
 

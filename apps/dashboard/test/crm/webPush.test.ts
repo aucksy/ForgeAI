@@ -4,6 +4,8 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { TAPS_LOCK } from '../../src/crm/ui/alertTaps';
+
 import {
   DEFAULT_ALERT_SETTINGS,
   PUSH_WORDS,
@@ -114,6 +116,8 @@ interface FakeWindow {
   navigates?: 'works' | 'throws' | 'null' | 'hangs';
   /** The page that this window shows (by its address, or by the message it took). */
   shows?: string;
+  /** R-1189: this page holds the lock of its version (alertTaps.ts TAPS_LOCK). */
+  lock?: string;
   /** How many times it loaded again. */
   loads?: number;
 }
@@ -151,6 +155,7 @@ function loadWorker(
   const client = (w: FakeWindow) => {
     let waiting: string | null = null;
     return {
+      id: `window-${windows.indexOf(w)}`,
       get url() {
         return w.url;
       },
@@ -186,6 +191,7 @@ function loadWorker(
     };
   };
   const self = {
+    navigator: { locks: { query: async () => ({ held: windows.flatMap((w, i) => (w.lock ? [{ name: w.lock, clientId: `window-${i}` }] : [])) }) } },
     location: { origin: env.origin ?? 'https://app.mettleup.fit' },
     addEventListener: (name: string, fn: Listener) => {
       listeners[name] = fn;
@@ -363,6 +369,24 @@ describe('R-1189: a tap on an alert ends in front of the desk, at the page of th
     const m = page.messages?.[0] as { type: string; v: number; route: string; at: number };
     expect(m).toMatchObject({ type: 'mettleup-open', v: 1, route: REQUEST });
     expect(Math.abs(Date.now() - m.at)).toBeLessThan(60_000);
+  });
+
+  it('a page of this version that is busy (a browser question is open, or it sleeps): never loaded new, it takes the page itself', async () => {
+    const page: FakeWindow = { url: HOME, answers: 'late', lock: TAPS_LOCK, loads: 0 };
+    const w = await tap([page]);
+    expect(w.end()).toEqual({ window: page, shows: REQUEST });
+    expect(page.loads).toBe(0);
+    expect(w.opened).toEqual([]);
+  });
+
+  it('the lock of another tab, or of a page that knows only older addresses, does not count', async () => {
+    const page: FakeWindow = { url: HOME, answers: 'never', focused: true };
+    const other: FakeWindow = { url: HOME, lock: TAPS_LOCK };
+    expect((await tap([page, other])).end()).toEqual({ window: page, shows: REQUEST });
+    expect(page.loads).toBe(1);
+    const older: FakeWindow = { url: HOME, answers: 'never', lock: 'mettleup-alert-taps-v0' };
+    expect((await tap([older])).end().shows).toBe(REQUEST);
+    expect(older.loads).toBe(1);
   });
 
   it('an old page gives no answer: it loads new at the page, in front', async () => {

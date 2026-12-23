@@ -2,7 +2,7 @@
  * R-1189 (F582, owner, 23 Dec 2026): "tapping the notification on the phone did not really take me to the desired place,
  * but just on the today section". The page's side of a tap on an alert. The service worker (public/sw.js openPanel) asks
  * the open page first: the page answers and opens the alert itself, so nothing loads again and nothing typed is lost.
- * A page that does not answer in time is loaded new by the worker.
+ * A page that does not answer in time is loaded new by the worker, unless it holds TAPS_LOCK: then it is only busy.
  */
 import { t } from '../lang/lang';
 import { requestIdOf } from '../logic/openRequest';
@@ -15,6 +15,8 @@ export const PERSON_ROUTE = /^\/members\/app\/find\/[A-Za-z0-9%._~!'()*-]{1,400}
 
 /** The newest kind of message this page knows. A page from before a new kind of address gives no answer, so it loads new. */
 const KNOWN_V = 1;
+/** Held by this page while it lives, so the worker knows a page that is only busy (public/sw.js takesTaps). */
+export const TAPS_LOCK = `mettleup-alert-taps-v${KNOWN_V}`;
 /** An older tap is over: a page that slept for an hour never jumps to an old alert. */
 export const TAP_MS = 60_000;
 
@@ -26,10 +28,25 @@ export function safeAlertRoute(route: unknown): string | null {
   return ROUTE.test(route) || PERSON_ROUTE.test(route) ? route : null;
 }
 
+/** A box for longer words outside a pop-up (a reply, a note) that the desk typed in last. */
+let typedIn: { isConnected: boolean; value: string } | null = null;
+
+function onInput(e: Event): void {
+  const box = e.target as (HTMLTextAreaElement | null);
+  if (box?.tagName === 'TEXTAREA') typedIn = box;
+}
+
+/** Words of the desk stand in a box on the page itself: another page loses them. */
+function wordsWait(): boolean {
+  return typedIn !== null && typedIn.isConnected && typedIn.value.trim() !== '';
+}
+
 /** Opening `route` would close a form of the desk. On Today, Today itself and a request leave the form where it is. */
 function closesAForm(route: string): boolean {
-  if (!formIsOpen() || pinPromptIsOpen()) return false;
-  const onToday = pathFromHash(window.location.hash) === '/';
+  if (pinPromptIsOpen() || !(formIsOpen() || wordsWait())) return false;
+  const here = pathFromHash(window.location.hash);
+  if (route === here) return false; // the page of the alert is open already: nothing closes
+  const onToday = here === '/';
   return !(onToday && (route === '/' || requestIdOf(route) !== null));
 }
 
@@ -80,4 +97,7 @@ export function listenForAlertTaps(): void {
   if (!('serviceWorker' in navigator)) return;
   navigator.serviceWorker.addEventListener('message', (e: MessageEvent) => onAlertMessage(e.data, e.ports[0]));
   navigator.serviceWorker.startMessages();
+  document.addEventListener('input', onInput, true);
+  // Kept until the page closes. "shared": every open tab of the panel may hold it.
+  navigator.locks?.request(TAPS_LOCK, { mode: 'shared' }, () => new Promise<never>(() => undefined)).catch((err: unknown) => console.warn('[alerts] the page could not hold its lock', err));
 }
