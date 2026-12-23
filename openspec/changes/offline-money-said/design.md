@@ -105,7 +105,7 @@ In `flushOutbox()`, before `sendItem`, for an item that carries a plan record (k
 
 | Touched part | Also used by | Still-works scenario | Proof |
 | --- | --- | --- | --- |
-| outbox.ts overlay, waitingSummary, waitingList | Today, sign out, branch switch, "Clear offline copy" | still works: sign out and the branch switch wait for what is still to send | apps/dashboard/test/crm/offlineReview.test.ts, offlineDesk.test.ts; new cases in offlineMoneySaid.test.ts |
+| outbox.ts overlay, waitingSummary, waitingList | sign out, branch switch, the counts of what waits | still works: sign out and the branch switch wait for what is still to send | apps/dashboard/test/crm/offlineReview.test.ts, offlineDesk.test.ts; new cases in offlineMoneySaid.test.ts |
 | cloud.ts flushOutbox, forgetOldHeld, removeHeld | sending what waits, check-ins, member edits | still works: what waits is sent once and in order, check-ins and member edits too | apps/dashboard/test/crm/offlineDesk.test.ts, offlinePayments.test.ts, offlineReview.test.ts; e2e/offline3.spec.mjs |
 | offline.tsx DeskBar | the bar, "Save as cancelled receipt" | still works: the bar and "Save as cancelled receipt" | apps/dashboard/test/crm/offlineReview.test.ts; e2e/offline3.spec.mjs |
 | Money.tsx, MemberDetail.tsx, Today.tsx, Members.tsx, FeeDueCard.tsx, CollectPaymentSheet.tsx, SellMembershipSheet.tsx | dues totals, exports | still works: dues totals and exports leave refused money out | apps/dashboard/test/crm/offlineReview.test.ts |
