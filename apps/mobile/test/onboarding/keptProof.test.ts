@@ -544,13 +544,19 @@ describe('Back just after "Join": nothing goes on with the page closed', () => {
     const page = src('shop/InviteScreen.tsx');
     for (const s of [quiet, page]) expect(s).toMatch(/closed\.current = false;\s*return \(\) => \{\s*closed\.current = true;\s*\};\s*\}, \[\]\);/);
     const tap = quiet.slice(quiet.indexOf('const join = async'), quiet.indexOf("if (face === 'loading')"));
-    expect(tap).toMatch(/const tickWords = await terms\.check\(\);\s*if \(closed\.current\) return;/);
-    expect(tap).toMatch(/await beforeJoin\(\) : null;\s*if \(closed\.current\) return;/);
+    // Repair d: one function asks them in order and stops at a closed page (tapQuestions.test.ts proves it).
+    expect(tap).toContain('await tapQuestions(() => closed.current, [() => terms.check(), () => beforeJoin?.() ?? null]);');
+    expect(tap).toMatch(/if \(asked\.kind === 'closed'\) return;\s*if \(asked\.kind === 'words'\) return setError\(asked\.words\);\s*setOpens\(/);
+    expect(tap.split('await ')).toHaveLength(5);
     const found = page.slice(page.indexOf('const joinVerified = async'), page.indexOf('// R-721 item 19'));
-    expect(found).toMatch(/if \(stop\) return stop;\s*if \(closed\.current\) return null;\s*setVerifyNumber/);
+    expect(found).toMatch(/await tapQuestions\(\(\) => closed\.current, \[under18Stop\]\);\s*if \(asked\.kind !== 'go'\) return asked\.kind === 'words' \? asked\.words : null;\s*setVerifyNumber/);
     const change = page.slice(page.indexOf('const onJoin = async'), page.indexOf('const standing ='));
-    expect(change).toMatch(/const stop = await under18Stop\(\);\s*if \(closed\.current\) return;/);
-    expect(change).toMatch(/await askSwitchFirst\(code, newGym\);\s*if \(closed\.current\) return;/);
+    // A switch: the age, the name, then the open orders; "Stay" is no words.
+    const order = ['const asks: TapQuestion[] = [under18Stop];', 'switchNameWords(name)', 'await askSwitchFirst(code, newGym)', 'await tapQuestions(() => closed.current, asks);', "if (asked.kind === 'closed') return;", 'setBusy(false);', 'holdSwitch('].map((x) => change.indexOf(x));
+    expect(order.every((x) => x > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(change).toContain("return a === 'go' || stayed ? null : a;");
+    expect(change).toContain("if (stayed || standing !== 'other') return;");
   });
 });
 
@@ -775,7 +781,8 @@ describe('B2, B3: the join page (source checks: it draws with React Native)', ()
   });
   it('its button starts the one engine for that number, as the app\'s own join', () => {
     const tap = page.slice(page.indexOf('const joinVerified = async'), page.indexOf('// R-721 item 19'));
-    expect(tap.indexOf('setVerifyNumber(provenMobile);')).toBeGreaterThan(tap.indexOf('under18Stop()'));
+    expect(tap.indexOf('setVerifyNumber(provenMobile);')).toBeGreaterThan(tap.indexOf('[under18Stop]'));
+    expect(tap).toContain('[under18Stop]');
     expect(tap.indexOf('await startJoinVerify(')).toBeGreaterThan(tap.indexOf('setVerifyNumber(provenMobile);'));
     expect(tap).toMatch(/startJoinVerify\(\{[^}]*\}, 'app'\);/);
     expect(quiet).toContain('await verified.onJoin({ first: first.trim(), last: last.trim() }, choice)');

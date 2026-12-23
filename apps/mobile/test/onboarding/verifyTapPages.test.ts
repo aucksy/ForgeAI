@@ -236,10 +236,10 @@ describe('JoinQuiet: the order of a tap, and where its words stand', () => {
   const order = (...parts: string[]): number[] => parts.map((p) => tap.indexOf(p));
 
   it('name, number, then the spinner, then the 18+ tick and the age, and only then "Opening WhatsApp…"', () => {
-    const at = order('nameCheck(first, last)', '!typed.ok', 'setBusy(true)', 'await terms.check()', 'await beforeJoin()', 'setOpens(!verified', 'await startBackFind(', 'await startJoinVerify(', 'setBusy(false)');
+    const at = order('nameCheck(first, last)', '!typed.ok', 'setBusy(true)', 'await tapQuestions(', 'terms.check()', 'beforeJoin?.()', 'setOpens(!verified', 'await startBackFind(', 'await startJoinVerify(', 'setBusy(false)');
     expect(at.every((x) => x > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-    expect(tap.indexOf('try {')).toBeLessThan(tap.indexOf('await terms.check()'));
+    expect(tap.indexOf('try {')).toBeLessThan(tap.indexOf('terms.check()'));
   });
 
   it('a second tap in the same frame does nothing: a ref is read first, and cleared at the end', () => {

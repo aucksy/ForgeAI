@@ -58,6 +58,7 @@ import { heldRoute, quietStartName, verifiedFace } from '@/onboarding/joinQuiet'
 import { switchNameWords } from '@/onboarding/switchJoin';
 import { inviteJoinView, inviteProgress, JOIN_VERIFIED_WORDS, laterPlan, listCardLeft } from '@/onboarding/joinVerified';
 import { showLaterNote } from '@/onboarding/laterNote';
+import { tapQuestions, type TapQuestion } from '@/onboarding/tapQuestions';
 import { clearPendingGym, doorStartName, readPendingGym, savePendingGym, type PendingGym } from '@/onboarding/pendingGym';
 import { useGymShop } from './gymStore';
 import { showVerifiedNote } from './verifiedNote';
@@ -180,32 +181,26 @@ export function InviteScreen() {
     setBusy(true);
     setError(null);
     // G5 code review (29 Nov 2026): a member whose saved age is under 18 does not join (nothing is sent).
-    const stop = await under18Stop();
-    if (closed.current) return;
-    if (stop) {
-      setBusy(false);
-      return setError(stop);
-    }
+    const asks: TapQuestion[] = [under18Stop];
+    const newGym = look.state === 'found' ? look.gym.gymName : code;
+    let stayed = false;
     // R-1059 (J4, D1, D6, scenario E): a switch asks about open orders FIRST, then holds the switch and opens the
     // verify screen. Nothing is joined, cancelled or changed before her WhatsApp proof (gymFirstApi.joinHeldNow).
     if (standing === 'other') {
       // Review fix (15 Dec 2026): the name first, with the normal join's own words; an empty name never holds a switch.
-      const noName = switchNameWords(name);
-      if (noName) {
-        setBusy(false);
-        return setError(noName);
-      }
-      const newGym = look.state === 'found' ? look.gym.gymName : code;
-      const a = await askSwitchFirst(code, newGym);
-      if (closed.current) return;
-      setBusy(false);
-      if (a === 'stayed') return;
-      if (a !== 'go') return setError(a);
-      const parts = name.trim().split(/\s+/);
-      holdSwitch({ code, gymName: newGym, first: parts[0] ?? '', last: parts.slice(1).join(' '), choice: sharing });
-      return;
+      asks.push(() => switchNameWords(name), async () => {
+        const a = await askSwitchFirst(code, newGym);
+        stayed = a === 'stayed';
+        return a === 'go' || stayed ? null : a;
+      });
     }
+    const asked = await tapQuestions(() => closed.current, asks);
+    if (asked.kind === 'closed') return;
     setBusy(false);
+    if (asked.kind === 'words') return setError(asked.words);
+    if (stayed || standing !== 'other') return;
+    const parts = name.trim().split(/\s+/);
+    holdSwitch({ code, gymName: newGym, first: parts[0] ?? '', last: parts.slice(1).join(' '), choice: sharing });
   };
 
   const standing = code && hydrated ? inviteStanding(link, code) : null;
@@ -372,9 +367,8 @@ export function InviteScreen() {
    */
   const joinVerified = async (n: { first: string; last: string }, choice: SharingChoice): Promise<string | null> => {
     if (!code || look.state !== 'found') return null;
-    const stop = await under18Stop();
-    if (stop) return stop;
-    if (closed.current) return null;
+    const asked = await tapQuestions(() => closed.current, [under18Stop]);
+    if (asked.kind !== 'go') return asked.kind === 'words' ? asked.words : null;
     setVerifyNumber(provenMobile);
     await startJoinVerify({ code, gymName: look.gym.gymName, first: n.first, last: n.last, choice, ...heldRoute(routeWord(params.then), routeWord(params.from)) }, 'app');
     return null;

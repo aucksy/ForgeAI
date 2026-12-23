@@ -221,11 +221,9 @@ describe('the switch (J4, D1, D6, D8; source checks, both phones share this code
     require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../../src', rel), 'utf8') as string;
   it('Switch asks about open orders first, then holds the switch for the verify screen (no join there)', () => {
     const i = src('shop/InviteScreen.tsx');
-    // Only the switch block itself (it ends at its own closing brace); the first join below it shares the sharing
-    // choice before its own join, which is not the switch.
-    const at = i.indexOf("if (standing === 'other') {");
-    const sw = i.slice(at, i.indexOf('\n    }\n', at));
-    expect(sw).toContain('return null;');
+    // The whole tap (join-one-journey: a first join never goes through it): only a switch that she agreed to is held.
+    const sw = i.slice(i.indexOf('const onJoin = async'), i.indexOf('const standing = code && hydrated'));
+    expect(sw).toContain("if (stayed || standing !== 'other') return;");
     expect(sw.indexOf('askSwitchFirst(code, newGym)')).toBeGreaterThan(-1);
     expect(sw.indexOf('askSwitchFirst(code, newGym)')).toBeLessThan(sw.indexOf('holdSwitch('));
     expect(sw).not.toMatch(/joinFromInvite|askAndSwitchGym|applyJoinSharing/);
@@ -264,9 +262,10 @@ describe('the switch (J4, D1, D6, D8; source checks, both phones share this code
     // join-one-journey B3: and the Quiet list asks its own question before every join, also on the verified look.
     const q = src('onboarding/components/JoinQuiet.tsx');
     const join = q.slice(q.indexOf('const join = async'), q.indexOf("if (face === 'loading')"));
-    expect(join.indexOf('await terms.check()')).toBeGreaterThan(-1);
-    expect(join.indexOf('if (tickWords) return setError(tickWords);')).toBeGreaterThan(join.indexOf('await terms.check()'));
-    expect(join.indexOf('if (tickWords) return setError(tickWords);')).toBeLessThan(join.indexOf('await verified.onJoin('));
+    expect(join.indexOf('await tapQuestions(() => closed.current, [() => terms.check(), ')).toBeGreaterThan(-1);
+    const words = join.indexOf("if (asked.kind === 'words') return setError(asked.words);");
+    expect(words).toBeGreaterThan(join.indexOf('terms.check()'));
+    expect(words).toBeLessThan(join.indexOf('await verified.onJoin('));
     expect(join.indexOf('await verified.onJoin(')).toBeLessThan(join.indexOf('await startJoinVerify('));
   });
 });

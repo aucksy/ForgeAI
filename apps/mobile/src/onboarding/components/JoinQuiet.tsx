@@ -36,6 +36,7 @@ import { allBenefitsOn, benefitsSummary, gotNoAnswer, JOIN_QUIET_WORDS as W, joi
 import { JOIN_VERIFIED_WORDS, VERIFY_LINES } from '../joinVerified';
 import { plusWords } from '../plusWords';
 import { isOffline } from '../signFirst';
+import { tapQuestions } from '../tapQuestions';
 import { backWords, type WelcomeBack } from '../welcomeBack';
 import { verifyNumber } from '@/shop/verifyMembership';
 import { joinFeatures, joinFeaturesStart } from './GymFirstJoin';
@@ -334,12 +335,9 @@ export function JoinQuiet({ code, start, fromGoogle, onOtherWays, here, verified
     working.current = true;
     setBusy(true);
     try {
-      const tickWords = await terms.check();
-      if (closed.current) return;
-      if (tickWords) return setError(tickWords);
-      const stop = beforeJoin ? await beforeJoin() : null;
-      if (closed.current) return;
-      if (stop) return setError(stop);
+      const asked = await tapQuestions(() => closed.current, [() => terms.check(), () => beforeJoin?.() ?? null]);
+      if (asked.kind === 'closed') return;
+      if (asked.kind === 'words') return setError(asked.words);
       setOpens(!verified && !keep?.joined && (!code || joinAsksWhatsApp(code, number)));
       if (verified) {
         const words = await verified.onJoin({ first: first.trim(), last: last.trim() }, choice);
