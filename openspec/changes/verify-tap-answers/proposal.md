@@ -10,6 +10,7 @@ After this change:
 - The page stays where it is. The button turns at once into a spinner with "Opening WhatsApp…", until WhatsApp opens.
 - No other page comes in between. When she comes back from WhatsApp, the page says "Verifying your number…", as today.
 - If the phone gets no answer, the words show right above the button, and the button works again.
+- If the gym refuses the join after the check, the reason stays near the top, as today.
 - "Open WhatsApp" shows only when WhatsApp did not open within 4 seconds.
 - The same on every page that has this button, on Android and iPhone.
 
@@ -88,7 +89,7 @@ Not touched: server, panel, HQ, watch, database. The desk sees and gets the same
 - Lane: Full
 - Chat: ad838a12-23d2-4f33-8d21-6577c3d257a3
 - Source: his test, 23 Dec 2026, 22:39 (F580)
-- Critic review: to do
+- Critic review: done 23 Dec 2026, NOT READY, 11 points; all answered in design.md D1 to D4 (review.md)
 - Preview: no: no new page and no new words; the button uses the spinner and the words that the app has
 - No new design: the same button with its spinner
 - Owner yes: "So here we need a bit of polish. I just want that do not break what's already working. Okay, so just please fix it accurately and test it properly." (23 Dec 2026, 22:39 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)

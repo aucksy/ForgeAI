@@ -1,17 +1,17 @@
 # Tasks: verify-tap-answers
 
-Read design.md first. No task changes `gymFirstApi.ts`, the server, or any words.
+Read design.md first. `gymFirstApi.ts` gets only the reader of 1.3 and the test link of 2.1. No task changes the server or any words.
 
-## 1. Code, apps/mobile (after the critic review)
+## 1. Code, apps/mobile (critic review done, review.md; start only when group 2 is committed)
 
-- [ ] 1.1 Test first: `test/onboarding/verifyTapAnswers.test.ts`. (a) It lists every file under `src/` that calls `startCheck(`, `startVerify(`, `startJoinVerify(` or `startBackFind(` (whole words: `restartVerify(` is not one; without `findGymApi.ts` and `gymFirstApi.ts`), and each page file must draw `VerifyTapButton` (InviteScreen: it draws `JoinQuiet`). (b) `openingHere` and the shown step for each step x front / inactive / background / after 4 s. (c) the scroll effect of WelcomeScreen depends on the verify page, not on the held join. Show it red on today's code.
-- [ ] 1.2 `src/onboarding/waCheckPhase.ts` (`openingHere`), `src/onboarding/components/WaCheckWaiting.tsx` (`useWaCheck`), `src/onboarding/shownStep.ts` (new): design D2.
-- [ ] 1.3 `src/onboarding/components/VerifyTapButton.tsx` (new): design D1.
-- [ ] 1.4 `src/onboarding/components/JoinQuiet.tsx`: prop `opening?: boolean`, the shared button, busy first, one error line (D1, D4).
-- [ ] 1.5 `src/onboarding/components/WelcomeScreen.tsx`: shown step, `opening`, the scroll effect (D2, D3).
-- [ ] 1.6 `src/shop/InviteScreen.tsx`, `src/shop/VerifyMembership.tsx`: D2, D1.
-- [ ] 1.7 `src/app/find-gym.tsx`, `src/onboarding/components/WelcomePhone.tsx`, `src/components/settings/PhoneBackup.tsx`: D2, D1, D4.
-- [ ] 1.8 Small tests, one at a time: verifyTapAnswers, waCheckPhase, joinQuiet, keptProof, r1059JoinVerified.
+- [ ] 1.1 Test first: `test/onboarding/verifyTapAnswers.test.ts`. (a) It lists every file under `src/` that IMPORTS `startCheck`, `startVerify`, `startJoinVerify` or `startBackFind` (by the import line, so an alias or `onPress={startVerify}` cannot hide; without `findGymApi.ts` and `gymFirstApi.ts`). Each page file must import `VerifyTapButton` AND (`useWaCheck` or `useVerifyHere`); InviteScreen and WelcomeScreen draw `JoinQuiet` and must import `useVerifyHere`. (b) `waCheckTrack`: two readers of one id always agree; inactive then active; background; a new id starts new; the start value 'background'. (c) `here` for each case x front / inactive / background / after 4 s. (d) `joinAsksWhatsApp`: kept proof, other number, other gym, old proof. (e) the scroll effect of WelcomeScreen depends on the two verify branches, not on the held join. Show (a) and (e) red on today's code.
+- [ ] 1.2 `src/onboarding/waCheckTrack.ts` (new), `src/onboarding/components/WaCheckWaiting.tsx`: design D2.
+- [ ] 1.3 `src/onboarding/components/VerifyTapButton.tsx` (new), `joinAsksWhatsApp` in `gymFirstApi.ts`: design D1.
+- [ ] 1.4 `src/onboarding/components/JoinQuiet.tsx`: the shared button, prop `here`, busy first, the places of the errors (D1, D4).
+- [ ] 1.5 `src/onboarding/components/WelcomeScreen.tsx`: shown step, `here`, the scroll effect (D2, D3).
+- [ ] 1.6 `src/shop/InviteScreen.tsx` (`progress` and `shownProgress`), `src/shop/VerifyMembership.tsx`: D2, D1.
+- [ ] 1.7 `src/app/find-gym.tsx`, `src/onboarding/components/WelcomePhone.tsx`, `src/components/settings/PhoneBackup.tsx`: the form shows while `form || here`, the card while `waiting && !here`, the button is busy while `busy || here` (D1, D2, D4).
+- [ ] 1.8 Tests that read the old source text and must follow in the same commit: `test/onboarding/r917FreshEyes.test.ts` 96-102, `onboardingNight.test.ts` 200, `oneTermsBox.test.ts` 62, `waCheckPhase.test.ts` 92 and 151. Never weaken a check: the same promise on the new text. Run one at a time: verifyTapAnswers, waCheckPhase, joinQuiet, keptProof, r1059JoinVerified, and these four.
 
 ## 2. Phone tests
 
@@ -21,12 +21,13 @@ Read design.md first. No task changes `gymFirstApi.ts`, the server, or any words
 - [ ] 2.4 The red check, `qa/sub-verify-tap-judged.yaml`, called only with `JUDGE=1` (set in the part and the trial after group 1): right after the tap `join-quiet-go` is in view, "Opening WhatsApp…" is in view, `wa-check-opening` and `wa-check-waiting-open` are not.
 - [ ] 2.5 Wire both as commit c34813cd9 did (`git show c34813cd9 --stat`): qa-device.yml text, run-device-qa.sh (GATE_PARTS, part_uat, part_u580, qa_runs), qa_shards.py, ios.yml (11 places), flows_to_check.py, test_ios_switches.py, test_r874_test_guards.py, test_tryout_ios.py (24 names become 25), whole-run-allowlist.json. Not land.py and not tryout_plan.py (it need not run alone).
 - [ ] 2.6 Try-out round on this code: read the pictures, write the real times into design.md.
-- [ ] 2.7 Old steps that change: `uat-1a-signup.yaml` step 4 looks for `wa-check-opening` before WhatsApp; after group 1 the words are in the button. Read `ios-r1023-join.yaml`, `ios-r917-join.yaml`, `uat-join-start-killed.yaml`, `uat-r658-wa-check.yaml` for the same.
+- [ ] 2.7 Old steps that change: `uat-1a-signup.yaml` 161-177 looks for `wa-check-opening` before WhatsApp and is optional, so it would pass and prove nothing: after group 1 it calls `sub-verify-tap-judged.yaml` in that place. Read `ios-r1023-join.yaml`, `ios-r917-join.yaml`, `uat-join-start-killed.yaml`, `uat-r658-wa-check.yaml` for the same.
+- [ ] 2.8 The return on Android is part of the pictures of 2.2 (at once after `launchApp stopApp: false`, 0.3 s, 1 s): "Verifying your number…", never the join page or an empty page first.
 
 ## 3. Close
 
 - [ ] 3.1 Fresh review, pictures of every door at his phone settings, `docs/system-map/features.json` row F-phone-934, What's new line, PROGRESS.md.
 
-## State, 23 Dec 2026
+## State, 23 Dec 2026, 23:32
 
-Cause found by reading the code and its history; plan written. No app code changed. Group 2 not started. Next step: 2.1.
+Plan repaired after the critic (review.md). No app code changed. Next: group 2 (2.1 to 2.5) on today's code, then group 1.

@@ -18,37 +18,57 @@ keeps its words with a small spinner, and the card replaces the page before What
 
 ## D1. One shared button: `src/onboarding/components/VerifyTapButton.tsx` (new)
 
-Props: `label`, `busy`, `opensWhatsApp`, `error`, `onPress`, `testID`. It draws, in this order:
+Props: `label`, `busy`, `opensWhatsApp`, `error`, `onPress`, `testID`, `icon?`. It draws, in this order:
 `<InlineError message={error} />`, then `<PrimaryButton label={busy && opensWhatsApp ? WA_CHECK_WORDS.opening : label}
-loading={busy} onPress={onPress} testID={testID} />`. `useAnnounce(busy && opensWhatsApp ? WA_CHECK_WORDS.opening : null)`
-says it out loud. `loading` turns the button off, so a second tap does nothing. `opensWhatsApp` is false for a join with a
-kept proof and for the verified look: these keep "Join {gym}" with the spinner. All test names stay.
+icon={icon} loading={busy} onPress={onPress} testID={testID} />`. `useAnnounce(busy && opensWhatsApp ? WA_CHECK_WORDS.opening :
+null)` says it out loud. `loading` turns the button off, so a second tap does nothing. All test names and icons stay.
 
-## D2. The page stays until the app has left
+`busy` = the page's own busy flag OR `here` (D2). Never the busy flag of something else.
+`opensWhatsApp` is a state of the page, `false` at the start of each tap. It turns `true` only AFTER the name, number and
+18+ tick are right, and only when this tap will ask WhatsApp:
 
-- `waCheckPhase.ts`: `openingHere(phase, inBackground)` = `phase === 'opening' && !inBackground`. PURE.
-- `WaCheckWaiting.tsx`: `useWaCheck(active, problem, openedAt)` returns `{ phase, here }`; it is `useWaCheckPhase` plus one
-  state `inBackground`, set by the same listener. Both `away` and `inBackground` START from `AppState.currentState`, so a
-  page that is drawn behind WhatsApp never draws the button first. 'inactive' (iPhone's question) keeps the page.
-- `shownStep.ts` (new): `useShownStep()` reads the join store and returns `{ step, phase, here }`; `step` is 'form' while the
-  store says 'waiting' and `here` is true, else the store's own step. The store and `gymFirstApi.ts` do not change.
-- `WelcomeScreen.tsx`: `welcomeJoinView` and the welcome-back branch (`joinStep !== 'form'`) take the shown step; `JoinQuiet`
-  gets `opening={here}`. Android's Back on the join page works as during the wait: "Verify later".
-- `InviteScreen.tsx`: only `inviteProgress` takes the shown step, and `JoinQuiet` gets `opening={here}`. The Back rules and the
-  effects keep the store's step.
-- `VerifyMembership.tsx`: `verifyShows` takes the shown step; the button is busy while `busy || here`.
-- `find-gym.tsx`, `WelcomePhone.tsx`, `PhoneBackup.tsx`: the form shows while `form || here`, the card while `waiting && !here`.
+| Page | `opensWhatsApp` after the checks |
+|---|---|
+| JoinQuiet | not `verified`, and no kept proof for this gym and this number (new pure reader `joinAsksWhatsApp(code, number)` in `gymFirstApi.ts`: the same proof rule as `startJoinVerify`, which only reads; both hosts), and the held join is not joined yet |
+| VerifyMembership, find-gym, WelcomePhone | true |
+| PhoneBackup | true from its own `starting` flag; the account's own `busy` keeps the usual label with the spinner |
+
+## D2. The page stays until the app has left: ONE tracker for each check
+
+Today each page that draws the waiting card has its own tracker (`useWaCheckPhase`, React state). Two pages can then
+disagree. So the state moves out of React:
+- `src/onboarding/waCheckTrack.ts` (new): one module-level record `{ id, away: Away, gone: boolean }` for the check that runs
+  now (`id` = `start.id`), one `AppState` listener (added at the first check, kept), `trackFor(id)` (starts a new record only
+  for a new id, and reads `AppState.currentState` one time at that moment: background or inactive counts as left),
+  `subscribe` and `snapshot` for `useSyncExternalStore`. `gone` turns true at the first 'background' and stays true for this id.
+- `WaCheckWaiting.tsx`: `useWaCheck(start: CheckStart | null, problem, openedAt)` returns `{ phase, here }` from that record.
+  `phase` = `waCheckPhase(...)` with the rules of today, not changed. `here` = `phase === 'opening' && !gone`. The two timers
+  (20 s, 4 s) stay in the hook. `useWaCheckPhase` goes away; its callers use `useWaCheck`.
+- 'inactive' (iPhone's question) keeps the page. 'inactive' and then 'active' = "Verifying your number…", as today, on
+  every page, because the record is shared.
+- Pages of the join store (WelcomeScreen, InviteScreen, VerifyMembership) read `here` through one hook `useVerifyHere()` in
+  `WaCheckWaiting.tsx` (start, error and openedAt from the store). What they DRAW: `shownStep = here ? 'form' : step`.
+- Everything that is not drawing keeps the store's own step: Back, the swipe, the effects, "Back waits", the resume of a
+  check. In `InviteScreen` that means two names: `progress` (store's step: Back and effects, as today) and `shownProgress`
+  (only for what is drawn). In `WelcomeScreen` Back does what it does today for the store's step.
+- The store and the join steps in `gymFirstApi.ts` do not change (only the new reader of D1 and the test link of task 2.1).
 
 ## D3. The jump
 
-`WelcomeScreen.tsx` 531-538: the effect runs when the VERIFY PAGE comes on the screen (`!started && joined != null &&
-joinView !== 'quiet'`) or its gym changes, never because a join is held. The words that it says out loud stay.
+`WelcomeScreen.tsx` 531-538: the effect runs when the VERIFY PAGE comes on the screen or its gym changes, never because a join
+is held. The verify page is on the screen in two branches: `!started && joined && joinView !== 'quiet'`, and welcome back
+with no gym code when the shown step is not 'form' (the critic: this branch never went to its title). The words that it says
+out loud stay.
 
-## D4. The tap answers before anything is read
+## D4. Errors stand where she looks
 
-`JoinQuiet.join` and `PhoneBackup.goOnce` set busy BEFORE the 18+ tick is read, inside the `try` that clears it.
-The error line of `JoinQuiet` moves from under the number box to D1 (one line, never two).
-Point for the critic: a missing name opens the name boxes above the button; if they were shut, the button moves down.
+- `JoinQuiet` gets one ref `tapped`, false when the page opens, true at each tap of the button.
+- An error that is there when the page opens (a refused join, no answer after the check) stays under the number box, as today.
+- After a tap (`tapped`), the error stands above the button (D1). One line, never two.
+- A missing name: the words stand under the name boxes, the boxes open, and the first empty box gets the focus; the phone then
+  brings it into view. They do not stand at the button.
+- A wrong number or a missing 18+ tick: above the button.
+- `JoinQuiet.join` and `PhoneBackup.goOnce` set busy BEFORE the 18+ tick is read, inside the `try` that clears it.
 
 ## Who sees what
 
