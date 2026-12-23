@@ -822,8 +822,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Back to Settings': 'Settings par wapas',
   'Turn on the member app first': 'Pehle member app chalu karo',
   'Your gym’s link': 'Aapke gym ka link',
-  'A member taps it on their phone. The MettleUp app opens on “Join {gym}”. One more tap and they are in. No app yet: on Android the link gets it from Google Play, and your gym opens by itself after install. The iPhone app is coming soon, so add iPhone members at the desk for now. Gym not showing in their app? Give them code {code}.':
-    'Member apne phone par ise tap kare. MettleUp app “Join {gym}” par khulegi. Ek aur tap aur woh jud jayenge. App nahi hai: Android par link Google Play se app dilata hai, aur install ke baad aapka gym apne aap khulta hai. iPhone app jaldi aa rahi hai, tab tak iPhone members ko desk par add karein. App mein gym nahi dikh raha? Unhe code {code} dein.',
+  'A member taps it on their phone. The MettleUp app opens on “Join {gym}”. One more tap and they are in. No app yet: on Android the link gets it from Google Play, and your gym opens by itself after install. On an iPhone the link opens TestFlight, Apple’s free app for apps that are not in the App Store yet. They install MettleUp there, then tap your link again. Gym not showing in their app? Give them code {code}.':
+    'Member apne phone par ise tap kare. MettleUp app “Join {gym}” par khulegi. Ek aur tap aur woh jud jayenge. App nahi hai: Android par link Google Play se app dilata hai, aur install ke baad aapka gym apne aap khulta hai. iPhone par link TestFlight kholta hai. Yeh Apple ki free app hai, un apps ke liye jo abhi App Store mein nahi hain. Member wahan MettleUp install kare, phir aapke link par dobara tap kare. App mein gym nahi dikh raha? Unhe code {code} dein.',
   'Send on WhatsApp': 'WhatsApp par bhejo',
   'Message copied.': 'Message copy ho gaya.',
   'Copy message': 'Message copy karo',
