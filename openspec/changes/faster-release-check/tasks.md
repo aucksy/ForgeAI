@@ -1,13 +1,13 @@
 # Tasks (written for a medium-effort builder)
 
 ## 0. Before the build
-- [ ] 0.1 His answer on the must-pass list is in the Gate, with date and time.
+- [x] 0.1 His answer on the must-pass list is in the Gate (23 Dec 2026, 08:08 IST).
 
 ## 1. End lines and the list (scripts, apps/mobile/qa)
 - [ ] 1.1 run-device-qa.sh: oldpart_begin / oldpart_end around each old part and uatc (D2); the SCAN lines (D5).
-- [ ] 1.2 New part upay (D11); add it to UAT_SPLIT and PART_MINUTES.
+- [ ] 1.2 Journey XJ8 (D11) in run-journeys and apps/dashboard/e2e-live, first in a try-out round.
 - [ ] 1.3 must_pass.json and test_must_pass.py (D1).
-- [ ] 1.4 Try-out on lab/: a, b, link, w, m, uf, ue, ub, ubk, ud, uh, uatc, upay, longrest on both phones. Each prints one
+- [ ] 1.4 Try-out on lab/: a, b, link, w, m, uf, ue, ub, ubk, ud, uh, uatc, inv, invf, longrest on both phones. Each prints one
       end line; one part is broken on purpose, and only that part is red.
 
 ## 2. The verdict (scripts/ci)
@@ -16,6 +16,11 @@
 - [ ] 2.2 phone_gate.py D2 to D6 and D10 for Android; then the same functions in ios_gate.
 - [ ] 2.3 test_faults.py: `serious` on APP_BUG rows, `fix: "open:R-<n>"`.
 - [ ] 2.4 nightly.py: the 3 extra iPhone runs (D7).
+- [ ] 2.7 scripts/ci/not_working.py and its test (D13); the fields member_sees, phone, reach in test_faults.py; the F472 row;
+      the last step of the nightly run; the `Go with known problems:` line in phone_gate.py (tests: missing, present, and
+      present with a must-pass red, which still blocks).
+- [ ] 2.8 Trial ios-update (D14) and the kept simulator app; proof: it is red when the workout is deleted before the update.
+- [ ] 2.9 The gate reads ci.yml's database job (D15); a test with that job red, and one with it skipped.
 - [ ] 2.5 Remove the code of D9 and its tests.
 - [ ] 2.6 Replay each row of the design's bug table, and run old and new check on the last 6 release commits side by
       side (verify.md). A real app bug outside the last table row that the new check lets through = stop and report.

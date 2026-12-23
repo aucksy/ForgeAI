@@ -29,9 +29,10 @@ the RELEASE verdict. release_areas.json keeps its paths: they still say which pa
 | gym_join | u1014 u782 u782b u239 u917 | ios-gate-qr ios-r917 ios-r1014 ios-r1023 ios-r950 |
 | workout | w a b link longrest u709 uf | ios-full-workout ios-rest-alert ios-r951 |
 | saved_data | m ue ub ubk ud uh u942 u632 u704 | ios-r942 |
-| money | u461 upay (new, D11) | ios-r899-plus |
-| member_and_desk | the journeys run (qa-journeys.yml), whole | (none) |
-| app_updates | the release run's update-proof job (D12) | (none) |
+| money | u461, journey XJ8 (new, D11) | ios-r899-plus |
+| member_and_desk | the journeys run (qa-journeys.yml), whole; inv invf | ios-gate-qr |
+| gym_privacy | ci.yml's database job (D15) | the same job |
+| app_updates | the release run's update-proof job (D12) | ios-update (new, D14) |
 | crashes | the scan of every piece (D5) | a crash report of any group |
 
 The lint `test_must_pass.py` reads the parts of a WHOLE round (qa_shards SHARDS + UAT_SPLIT + GATE_SPLIT), not
@@ -74,7 +75,7 @@ release_preflight passes `--no-affected`.
 
 **D7. iPhone names that run only as trials.** ios-r998, r917, r1014, r1023, r950, r951 and r942 are not in a whole iPhone
 run (ios.yml trial_only). nightly.py starts them each night as 3 more runs: r950 alone, r1014 alone, the other five
-together. The gate reads the newest result per name on an ancestor; a changed file that reaches the name asks for it again.
+and ios-update together. The gate reads the newest result per name on an ancestor; a changed file that reaches the name asks for it again.
 
 **D8. The release run repeats nothing.** release-apk.yml loses its typecheck and mobile unit tests; the gate's own
 ci_ok blocks publish. The watch unit tests, test_release_checks and test_update_proof are NOT in ci.yml today: they move
@@ -87,11 +88,38 @@ paperwork_heads, qa_dispatch). No line-count check.
 
 **D10. Fault rows are read from origin/main** by preflight and by the release run, so a row written after the tag counts.
 
-**D11. Gym payment gets its own part.** uat-rel-f79-pay.yaml moves out of uatc into a new part `upay` with its own start
-(fresh install, the test gym). uatc (72 min) stays outside the list.
+**D11. The amount to pay gets a real test.** uat-rel-f79-pay.yaml proves no amount: its test gym never asks for a payment.
+A new journey XJ8 in qa-journeys.yml: the gym sets a UPI ID, the desk uses Collect payment and "Send to their app" for a
+plan of a fixed price, the phone's plan card shows that exact amount and the gym's name; a second member of the same gym
+sees no request. If the live server refuses this for a test gym: stop and report.
 
 **D12. The update proof reads real data.** update_proof.py saves a workout in the old version, updates, opens the app and
 reads the workout back. "The app is not running after the update" becomes a failure (today a warning).
+
+**D13. He sees what is not working, and decides, before the tag.** `scripts/ci/not_working.py` prints one plain list for the
+release commit. Sources: the red parts of the night round and their rows, and every open APP_BUG row (`fix: "open:..."`)
+of docs/qa/test-faults.jsonl. A known bug that no test shows gets a row too (workflow "none"; the first one is F472, typed
+numbers at the top of the iPhone weight and reps boxes). An APP_BUG row has three new fields: `member_sees`, `phone`,
+`reach`. A row without them stops the list with its id, so nothing is left out silently.
+- Each real bug: what a member sees, the phone, the reach, and the chat's pick (go or stop).
+- Faulty tests and cloud faults: one line with the count. Unknown cause: its own line, "cause not known".
+- The nightly run prints the list in its last step, so it is ready before he asks.
+- List empty: the release goes on. List not empty: the tag message needs the line `Go with known problems: "<his words>"
+  (date time)`, and the phone gate in release-apk.yml refuses the tag without it. A must-pass red cannot be waved through
+  by this line: that is the 6th item, which he has not approved.
+- No guard on his laptop changes.
+
+**D14. iPhone and the headings (the main chat's review, 23 Dec).**
+| Heading | iPhone proof |
+|---|---|
+| app_updates | NEW trial `ios-update`: install the previous release's simulator app, save a workout, install the new app over it, open it, read the workout. ios.yml keeps the simulator app of each release as a release file; the first one is built once from the 0.86.0 tag. It runs in the night set (D7) |
+| member_and_desk | ios-gate-qr joins a real online test gym and checks in through the QR with the desk's yes on the live server. The gym's screen is the same for both phones, so the journeys prove that side |
+| money, paying the gym | the pay card has no iPhone-only code (PayPanel.tsx and memberPay.ts have no platform branch), so XJ8 on Android proves the amount. A platform branch added there later fails a small test, which then asks for an iPhone test |
+
+**D15. Check-in by QR and gym privacy.** QR check-in blocks in three places: parts inv and invf (added to
+member_and_desk), journeys XJ4b and XJ5b, and ios-gate-qr. Gym privacy is proven in ci.yml's database job: 135 files in
+supabase/tests, 63 of them with a second gym or its member. The release needs that job green on the newest build check
+that covers the supabase folder; a build check that skipped the job points to the run that ran it.
 
 **Not in this change:** shorter pieces (its own change later: a whole round of about 90 minutes needs uatc split first).
 
@@ -105,7 +133,7 @@ reads the workout back. "The app is not running after the update" becomes a fail
 | TF-210 database locked after "Verify later" (green on the second try) | stops at the second time | stops: scan type database (D5), and needs a cause (D3) |
 | TF-181 start button off screen | stops | stops: part link is on the list |
 | TF-183 iPhone keyboard covers the set box | not in a whole run | stops only if ios-full-workout or ios-r951 reaches it; task 2.6 checks this |
-| TF-213, 030, 085 wrong shortcut page, layout | stops | does not stop; a line in the release message |
+| TF-213, 030, 085 wrong shortcut page, layout | stops | on his list before the tag; he decides |
 
 ## Impact map
 
@@ -125,7 +153,7 @@ reads the workout back. "The app is not running after the update" becomes a fail
 
 | Role | Sees |
 |---|---|
-| Owner | the plain list of what failed outside the must-pass list, in the release message |
+| Owner | after "release", before the tag: the plain list of what is not working, with my pick; he says go or stop (D13) |
 | Claude chats | one line per part: passed, red and blocks, red and does not block (why) |
 | Members, gyms, HQ | nothing new |
 
@@ -134,7 +162,7 @@ reads the workout back. "The app is not running after the update" becomes a fail
 | Action | Who must know | How | How fast |
 |---|---|---|---|
 | A must-pass part is red | the release chat | the check names the part and the one run to start | when the round ends |
-| A red outside the list | the owner | one line in the release message | before the tag |
+| A real or unknown fault outside the list, or a known open bug | the owner | the list in chat; the release waits for his go | at once: the night run made it |
 
 Source of truth: GitHub run logs, docs/qa/test-faults.jsonl, scripts/ci/must_pass.json. Android and iPhone use the same
 rules; only the names differ.

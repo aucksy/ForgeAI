@@ -6,7 +6,7 @@ run, a blocking scan find, a red part with no cause row, a serious app bug, or a
 
 #### Scenario: a chart test is red
 - **WHEN** a part outside the list is red and its row has a cause other than UNKNOWN
-- **THEN** the check passes and prints one plain line about it
+- **THEN** the check does not block by itself; a real or unknown fault goes on the owner's list, and the tag waits for his go
 
 #### Scenario: the gym join test is red
 - **WHEN** part u1014 is red
@@ -23,6 +23,49 @@ run, a blocking scan find, a red part with no cause row, a serious app bug, or a
 #### Scenario: a serious bug outside the list
 - **WHEN** a part outside the list has an APP_BUG row with serious true, or with no serious value
 - **THEN** the check blocks
+
+### Requirement: The owner knows what is not working before the tag
+After the owner says "release" and before the tag, the check SHALL give a plain list of every real app bug, unknown fault
+and known open bug in that version, and the tag SHALL wait for his go when the list is not empty.
+
+#### Scenario: nothing is wrong
+- **WHEN** the list is empty or holds only faulty tests and cloud faults
+- **THEN** the release goes on without waiting, and he is told that nothing is known to be broken
+
+#### Scenario: a real bug outside the must-pass list
+- **WHEN** the night round shows a real app bug in a chart
+- **THEN** the list says what a member sees, on which phone, how many people it can touch, and a pick; no tag is accepted
+  without his quoted go
+
+#### Scenario: a known open bug that no test shows
+- **WHEN** the version still has the iPhone fault of the typed numbers (F472)
+- **THEN** it is on the list
+
+#### Scenario: the cause is not known
+- **WHEN** a red has an UNKNOWN row
+- **THEN** the list says that the cause is not known
+
+#### Scenario: his go does not open the must-pass list
+- **WHEN** a must-pass part is red and the tag message has his go line
+- **THEN** the check still blocks
+
+#### Scenario: he says stop
+- **WHEN** he answers stop
+- **THEN** no tag is made
+
+### Requirement: One gym never sees another gym's members
+The release SHALL need the database job of ci.yml green for the released supabase folder.
+
+#### Scenario: a privacy test fails
+- **WHEN** one file in supabase/tests does not end with RESULT PASS
+- **THEN** nothing is published
+
+### Requirement: The phone shows the amount the desk asked for
+The journeys SHALL prove the amount of a payment request on the member's phone.
+
+#### Scenario: the desk asks a member to pay
+- **WHEN** the desk sends a payment request of a fixed amount to one member
+- **THEN** that member's plan card shows the same amount, and another member sees no request
 
 ### Requirement: A crash always blocks
 A blocking scan find SHALL stop the release in every part, on the list or not.
@@ -68,7 +111,7 @@ The release run SHALL rely on the build check of its commit and SHALL NOT run th
 The release run SHALL fail when a workout saved in the previous version is not shown after the update.
 
 #### Scenario: update in place
-- **WHEN** the new version installs over the previous one
+- **WHEN** the new version installs over the previous one, on Android or on iPhone
 - **THEN** the app is running and the saved workout is shown; anything else fails the release
 
 ### Requirement: Still works around the release check

@@ -20,14 +20,20 @@ is best for faster releases, let's do it."
 | Gym join | A person opens the gym's link or scans the QR, and joins. A declined person sees it. A person the gym added can join. |
 | Workout | A full real workout: warm-up, sets, rest, the rest alert, finish. The numbers are saved. Start, set boxes and finish can always be tapped. |
 | Saved data | Backup and restore bring everything back. Past workouts stay. Erase deletes only when asked. |
-| Money | MettleUp Plus locks and unlocks the right things. The price shows (iPhone test). Paying the gym shows the right amount. |
-| Member and front desk together | A member joins, checks in or orders, and the gym's screen shows it, and the other way round. |
+| Money | MettleUp Plus locks and unlocks the right things. The price shows (iPhone test). When the desk asks a member to pay, the phone shows the right amount (a new test: today no phone test proves the amount). |
+| Member and front desk together | A member joins, checks in with the QR or orders, and the gym's screen shows it, and the other way round. |
+| Gym privacy | One gym never sees another gym's members. The build check tests the database rules for this on every version. |
 | Crashes | No crash and no freeze in any test, also in the tests outside this list. A database error at the start of the app counts as a crash. |
-| App updates | The new version installs over the old one, opens, and a saved workout is still there. |
+| App updates | The new version installs over the old one, opens, and a saved workout is still there. On Android and on iPhone (the iPhone test is new). |
 
 **What moves to the fix list (it no longer stops a release).** The watch, charts, themes and light mode, routines screens,
 target suggestions, help and AI chat, "bring a friend", and notifications other than the rest alert. They still run
-every night. Each release shows you what failed there, one plain line each.
+every night.
+
+**You decide when something is not working.** After you say "release" and before the app goes out, you get a plain list of
+what is not working: what a member sees, on which phone, how many people it can touch, and my pick. Known open bugs are on
+it too, not only failed tests. Faulty tests are one line together. If the cause is not known, the list says so. You say go
+or stop. When nothing is wrong, the release goes on by itself. The list is made each night, so it is ready when you ask.
 
 **What changes for you.** You release the version that was tested last night. From your "release" to the app on Play:
 about 1 hour, also when one must-pass test must run again (an estimate; the first release with it measures it). If you
@@ -42,8 +48,7 @@ not tested. And on 13 Dec a real gym join bug was marked "faulty test" by mistak
 
 **Money.** Rs 0. The cloud machines are free for this project.
 
-**Questions for you:** one. Is the must-pass list right? A: yes, as above (my pick). B: also put the watch on the list;
-then a watch test that fails stops the phone app's release too.
+**Questions for you:** none open. You said yes to the list on 23 Dec 2026, 08:08 IST. The watch stays off the list.
 
 ## Mentor view
 
@@ -64,7 +69,10 @@ then a watch test that fails stops the phone app's release too.
    does not block; (d) a new test passes twice before it can block; (e) release from the version that passed overnight,
    plus tests of what changed. Goal about 1 hour. Replace old gate code, add no layer.
 3. He sees the must-pass list in plain words before it goes live.
-4. Never release without his "release" (global rule 10). The tag guard does not change here.
+4. "No, I'm good with the list that you have prepared. Just ensure that these are the major items. You know what? We can have a rule about these major items. However, I still want to be able to know before release what's not working to decide whether release should stop or not."
+   (23 Dec 2026, 08:08 IST, main chat.) So: the list stands, and he says go or stop before the tag when anything is not
+   working. Whether the list becomes a hard or a normal rule is his answer to the main chat; no rule is saved here.
+5. Never release without his "release" (global rule 10). The tag guard does not change here.
 
 ## Out of scope
 
@@ -81,5 +89,5 @@ Owner and Claude chats only. No member, gym or HQ screen changes. Nothing users 
 - Source: new work
 - Chat: 934d14cf-54bc-4a3a-b0ea-42336fae3446
 - Critic review: goldfish-critic, 23 Dec 2026, 10 A, 11 B, 4 C; all answered (review.md)
-- Owner yes: pending (the direction has his yes of 22 Dec; the must-pass list waits for his answer)
+- Owner yes: "No, I'm good with the list that you have prepared. Just ensure that these are the major items. You know what? We can have a rule about these major items. However, I still want to be able to know before release what's not working to decide whether release should stop or not." (23 Dec 2026 08:08 IST, main chat 6917e0ed; the direction: 22 Dec 2026 17:54 IST)
 - No new design: no screen changes; scripts, workflows and one list file only
