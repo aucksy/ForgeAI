@@ -1,10 +1,12 @@
 package com.forgeai.wear
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.LocalDensity
@@ -100,15 +102,45 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
   }
 
   /**
-   * F378: the rest screen, measured on the boxes of its lines. Fails when two lines overlap, a line is cut, a line
-   * reaches the ring, a number is not at its place, the orange line says something else, or the space between the clock
-   * and the exercise name (the owner's point) is not the one of the picture he picked.
+   * F378: the drawn letters of the line [tag] in the picture (px). The box of a line is higher than its letters (the
+   * font's own space above and below), so the boxes of two lines can touch while their letters are far apart. The rows
+   * above the letters (a quarter of the text size) and below them are left out: a neighbour's letters may stand there.
    */
-  private fun checkRest(name: String, s: Shot, ambient: Boolean) {
+  private fun letters(img: Bitmap, tag: String, box: Rect): Rect? {
+    val em = (TextFit.size[tag] ?: 0f) * size.px / RingMath.DESIGN_PX
+    val columns = maxOf(0, box.left.toInt()) until minOf(img.width, kotlin.math.ceil(box.right).toInt())
+    val rows = maxOf(0, (box.top + 0.25f * em).toInt()) until minOf(img.height, (box.bottom - 0.05f * em).toInt())
+    var left = Int.MAX_VALUE
+    var top = Int.MAX_VALUE
+    var right = -1
+    var bottom = -1
+    for (y in rows) for (x in columns) {
+      val p = img.getPixel(x, y)
+      if (maxOf((p shr 16) and 0xFF, (p shr 8) and 0xFF, p and 0xFF) <= 70) continue
+      left = minOf(left, x)
+      top = minOf(top, y)
+      right = maxOf(right, x)
+      bottom = maxOf(bottom, y)
+    }
+    return if (right < 0) null else Rect(left.toFloat(), top.toFloat(), right + 1f, bottom + 1f)
+  }
+
+  /**
+   * F378: the rest screen, measured on the letters of its lines in the picture. Fails when two lines overlap, a line is
+   * cut, a line reaches the ring, a number is not at its place, the orange line says something else, or the exercise
+   * name stands closer to the clock than in the picture the owner picked (his point, 23 Dec 2026).
+   */
+  private fun checkRest(file: File, s: Shot, ambient: Boolean) {
+    val name = file.name
     val scale = size.px / RingMath.DESIGN_PX
-    val boxes = TextFit.box.toList()
     for (tag in listOf("clock", "countdown")) assertTrue("$name: \"$tag\" is not drawn", TextFit.box[tag] != null)
-    for ((tag, cut) in TextFit.cut) assertTrue("$name: \"$tag\" was cut off with …", !cut || tag in s.mayCut)
+    for ((tag, cut) in TextFit.cut) assertTrue("$name: \"$tag\" was cut off", !cut || tag in s.mayCut)
+    val img = BitmapFactory.decodeFile(file.absolutePath)
+    val boxes = TextFit.box.toList().map { (tag, box) ->
+      val drawn = letters(img, tag, box)
+      assertNotNull("$name: no letters of \"$tag\" in the picture, at $box", drawn)
+      tag to drawn!!
+    }
     for (i in boxes.indices) for (j in i + 1 until boxes.size) {
       val (tagA, a) = boxes[i]
       val (tagB, b) = boxes[j]
@@ -122,9 +154,12 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
       val far = kotlin.math.hypot(x - c, y - c)
       assertTrue("$name: \"$tag\" $b reaches the ring ($far px from the middle, at most $inside)", far <= inside)
     }
-    // The space under the clock: 96 - (44 + 34 x 1.15) = 12.9 px of the design, one real pixel more or less.
-    TextFit.box["restExercise"]?.let { exercise ->
-      assertEquals("$name: the space between the clock and the exercise name", 12.9f * scale, exercise.top - TextFit.box["clock"]!!.bottom, 1.01f)
+    // The space under the clock, letters to letters, px of the design. In his pick (picture B) it is 21.4 to 23.5 on the
+    // 7 watches, 19 for a very long name (smaller letters, but tall ones); in picture A it was 17, "a bit closer".
+    val drawn = boxes.toMap()
+    drawn["restExercise"]?.let { exercise ->
+      val space = (exercise.top - drawn.getValue("clock").bottom) / scale
+      assertTrue("$name: $space px between the clock and the exercise name", space in 18.5f..25.5f)
     }
     // The sizes and the places of his pick: heart rate left and steps right, one alone in the middle.
     assertEquals("$name: the clock's size", 34f, TextFit.size["clock"] ?: -1f, 0.01f)
@@ -166,7 +201,7 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
       }
     }
     checkRoundCapture(file, size.dp, s.ring, s.edgeRing, size.px)
-    if (s.ring) checkRest(file.name, s, ambient)
+    if (s.ring) checkRest(file, s, ambient)
     if (s.clear && !ambient) checkClearAboveButton(file)
     // 30 Nov 2026 G5 round 3: the time + heart row (words now) stays inside the ring / glass; checkRoundCapture
     // leaves the top fifth out, so this checks it on its own.
@@ -259,7 +294,11 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     }
     var orange = 0
     var white = 0
+    // F378: a corner of that box lies over the ring, which is orange; the ring is not part of the heart rate.
+    val c = (w - 1) / 2f
+    val inside = if (ring) (RingMath.RADIUS - RingMath.STROKE / 2f) * k - 2f else Float.MAX_VALUE
     for (y in rows) for (x in columns) {
+      if (kotlin.math.hypot(x - c, y - c) > inside) continue
       val p = img.getPixel(x, y)
       val red = (p shr 16) and 0xFF
       val g = (p shr 8) and 0xFF

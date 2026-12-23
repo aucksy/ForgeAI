@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -952,7 +953,9 @@ private fun Vital(
     contentAlignment = Alignment.TopCenter,
   ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-      Box(Modifier.height(px.dp(LogLayout.VITAL_NUMBER_H)), contentAlignment = Alignment.Center) {
+      // The font's own box around a number is higher than this place: it may stand out below, so the tail of the comma
+      // in "6,420" is never cut off. The words ("Check strap") stand in the middle.
+      Box(Modifier.height(px.dp(LogLayout.VITAL_NUMBER_H)).wrapContentHeight(if (digits) Alignment.Top else Alignment.CenterVertically, unbounded = true)) {
         Line(text, px, if (digits) 36f else 22f, if (ambient) FontWeight.Medium else FontWeight.Bold, textInk, modifier = speech, spacing = -0.02f, lineHeight = 1.1f, tabular = true, maxWidth = room, tag = tag, minSize = 18f)
       }
       Row(verticalAlignment = Alignment.CenterVertically) {

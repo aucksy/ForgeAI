@@ -208,6 +208,8 @@ export const WHATS_NEW_LOG: readonly WhatsNewEntry[] = provenLinesOnly(withStabi
     // this entry. The watch code changed, so the release owes a watch line (release_notes_check.py).
     version: '0.87.0',
     date: '27 Dec 2026',
+    // The release also carries repairs (the watch and the phone agree on a set, R-1160 to R-1164).
+    stability: true,
     lines: [
       // R-1173 (F378): the rest screen. Android only: there is no Apple Watch app. The watch leaves out "On your watch, ".
       { text: 'On your watch, the rest screen can show your heart rate and the steps of your day.', androidOnly: true },

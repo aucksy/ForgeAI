@@ -1,5 +1,6 @@
 package com.forgeai.wear
 
+import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.InputDevice
@@ -8,9 +9,12 @@ import android.view.ViewGroup
 import android.view.Window
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsNode
@@ -18,6 +22,10 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.android.asCoroutineDispatcher
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -81,6 +89,14 @@ class RestTapTest {
   private lateinit var content: ViewGroup
   private var root: RootForTest? = null
 
+  // This test draws its own frames ([pass]). Compose's own loop is one for all tests, and Robolectric empties the main
+  // queue after each test: when a frame waits there, that loop never wakes up again, and from the second test on the
+  // screen stays as it was first drawn (wear-build 51400780378: 9 of 10 tests red for that reason).
+  private val main = Handler(Looper.getMainLooper()).asCoroutineDispatcher().immediate
+  private val frames = BroadcastFrameClock()
+  private lateinit var recomposer: Recomposer
+  private lateinit var drawing: Job
+
   @Before
   fun open() {
     TextFit.shown.clear()
@@ -88,7 +104,9 @@ class RestTapTest {
     val activity = controller.get()
     activity.requestWindowFeature(Window.FEATURE_NO_TITLE)
     activity.window.setDecorFitsSystemWindows(false)
-    activity.setContent {
+    recomposer = Recomposer(main + frames)
+    drawing = CoroutineScope(main + frames).launch { recomposer.runRecomposeAndApplyChanges() }
+    activity.setContent(parent = recomposer) {
       root = LocalView.current as RootForTest
       WatchScreen(
         snap,
@@ -128,9 +146,25 @@ class RestTapTest {
   @After
   fun close() {
     controller.pause().stop().destroy()
+    recomposer.cancel()
+    drawing.cancel()
+    shadowOf(Looper.getMainLooper()).idle()
   }
 
-  private fun pass(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
+  /** What the test changed is drawn, [ms] go by, and what came in that time is drawn too. */
+  private fun pass(ms: Long) {
+    frame()
+    shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
+    frame()
+  }
+
+  private fun frame() {
+    Snapshot.sendApplyNotifications()
+    shadowOf(Looper.getMainLooper()).idle()
+    frames.sendFrame(SystemClock.uptimeMillis() * 1_000_000L)
+    // The layout after it: one frame of the screen.
+    shadowOf(Looper.getMainLooper()).idleFor(20L, TimeUnit.MILLISECONDS)
+  }
 
   private fun send(action: Int, down: Long, x: Float, y: Float) {
     val e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
