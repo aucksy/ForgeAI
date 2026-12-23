@@ -1,0 +1,73 @@
+{
+  "id": "R-1138",
+  "title": "WhatsApp check: the message came from another number, and the app says what to do",
+  "lane": "standard",
+  "family": "STATE-WITH-NO-WAY-OUT",
+  "findings": [
+    "openspec/changes/other-whatsapp-number",
+    "F590"
+  ],
+  "approved_by": "His question F590, 23 Dec 2026; words and one button in a style we have are decided by the chat",
+  "status": "active",
+  "session_id": "ad838a12-23d2-4f33-8d21-6577c3d257a3",
+  "dark": false,
+  "file_boundary": [
+    "apps/mobile/src/shop/findGym.ts",
+    "apps/mobile/src/shop/findGymApi.ts",
+    "apps/mobile/src/shop/VerifyMembership.tsx",
+    "apps/mobile/src/onboarding/waCheckPhase.ts",
+    "apps/mobile/src/onboarding/waCheckTrack.ts",
+    "apps/mobile/src/onboarding/gymFirstApi.ts",
+    "apps/mobile/src/onboarding/components/WaCheckWaiting.tsx",
+    "apps/mobile/src/onboarding/components/JoinQuiet.tsx",
+    "apps/mobile/src/onboarding/components/WelcomePhone.tsx",
+    "apps/mobile/src/app/find-gym.tsx",
+    "apps/mobile/src/components/settings/PhoneBackup.tsx",
+    "deploy/panel/phoneInbound.js",
+    "deploy/panel/phoneInbound.test.mjs",
+    "deploy/panel/helpArticles.js",
+    "apps/dashboard/public/join-online.html",
+    "openspec/changes/other-whatsapp-number"
+  ],
+  "screens": [
+    "The waiting card of the WhatsApp number check",
+    "Web join page"
+  ],
+  "neighbour_screens": [],
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "No new design (Gate line in the proposal)"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "review.md of the change, 24 Dec 2026"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
