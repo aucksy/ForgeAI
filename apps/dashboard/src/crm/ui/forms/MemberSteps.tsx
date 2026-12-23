@@ -39,6 +39,37 @@ export function stepBefore(k: StepKey, withPayment: boolean): StepKey | null {
   return i >= 0 ? STEP_KEYS[i] : null;
 }
 
+/** What the form knows when it opens (R-1189, design D4). */
+export interface FirstStepFacts {
+  /** A request, or an enquiry; not a new person typed by hand. */
+  request: boolean;
+  /** The person verified the number with WhatsApp. */
+  verified: boolean;
+  numberOk: boolean;
+  /** A valid name that the person gave (never "App member"). */
+  nameOk: boolean;
+  /** Somebody on the member list has this number: the desk is asked who it is, never passed. */
+  onList: boolean;
+  /** Paid online. */
+  locked: boolean;
+  /** The gym sells at least one plan. */
+  sells: boolean;
+  /** The plan of the request is picked and still sold. */
+  planPicked: boolean;
+}
+
+/**
+ * R-1189: the step a form opens at: the first one that is not known yet. Paid online opens at the plan, never later:
+ * only that step shows the money, and the desk sees it before it can approve. PURE.
+ */
+export function firstStep(f: FirstStepFacts): StepKey {
+  if (!f.request || !f.verified || !f.numberOk || f.onList) return 'number';
+  if (!f.nameOk) return 'name';
+  if (f.locked) return 'plan';
+  if (!f.sells) return 'check';
+  return f.planPicked ? 'payment' : 'plan';
+}
+
 /** Save found a wrong box: the step it is on (the rarely used boxes are under More details, on Check). PURE. */
 export function stepOfField(field: string): StepKey {
   return field === 'phone' || field === 'dialCode' ? 'number' : field === 'fullName' || field === 'joinedOn' ? 'name' : 'check';

@@ -6,7 +6,8 @@
 import { useSyncExternalStore } from 'react';
 
 import { requestIdOf, type RequestRow } from '../logic/openRequest';
-import { navigate } from './router';
+import { pathFromHash } from './addressChanges';
+import { navigate, replace } from './router';
 
 /** One ask: which alert, and when it was tapped. A second tap on the same alert is a new ask. */
 export interface AskedRequest {
@@ -56,6 +57,14 @@ export function openPanelRoute(route: string): void {
   if (id) askRequest(id);
 }
 
+/**
+ * After a sign-in the panel starts at Today, but the address of a request (an alert opened while signed out) stays: Today
+ * then opens it. The sign-in forms put "/" there in every case, so the request was lost (cloud run 51419730508).
+ */
+export function homeAfterSignIn(): void {
+  if (requestIdOf(pathFromHash(window.location.hash)) === null) replace('/');
+}
+
 /** A join request or a desk request to open: its enquiry, and when it was landed on. A new object is a new tap. */
 export interface JoinToOpen {
   id: string;
@@ -65,4 +74,9 @@ export interface JoinToOpen {
 /** A sheet is open (kit.tsx Sheet): the desk's own work is never covered, and its keyboard never taken away. */
 export function formIsOpen(): boolean {
   return document.querySelector('[aria-modal="true"]') !== null;
+}
+
+/** R-1189: the open sheet is the PIN question after a sign-in with a one-time code (auth/PinForms.tsx PinPrompt), not the desk's own work. */
+export function pinPromptIsOpen(): boolean {
+  return document.querySelector('[data-pin-prompt] [aria-modal="true"]') !== null;
 }
