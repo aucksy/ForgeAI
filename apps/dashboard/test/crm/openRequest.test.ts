@@ -82,8 +82,10 @@ describe('every verb of the bell that opens Today opens its own request', () => 
   it('the bell, the older list, "Latest from your members" and the pop-up all use it', () => {
     expect(src('ui/WhatsNew.tsx')).toMatch(/openCardPage\(requestRoute\(a, route\)\)/);
     expect(src('ui/WhatsNew.tsx')).toMatch(/onGo\(requestRoute\(a, cardRoute\(a, shown\.route\)\)\)/);
-    expect(src('ui/NeedsYou.tsx')).toMatch(/openPanelRoute\(requestRoute\(a, shown\.route\)\)/);
-    expect(src('ui/NeedsYou.tsx')).toMatch(/requestRoute\(fresh\[0\], n\.route\)/);
+    expect(src('ui/NeedsYou.tsx')).toMatch(/openPanelRoute\(oneRoute\(a, shown\.route\)\)/);
+    expect(src('ui/NeedsYou.tsx')).toMatch(/fresh\.length === 1 \? oneRoute\(fresh\[0\], n\.route\) : n\.route/);
+    // F482: a person who joined opens in Members using the app, at them; every other kind as before.
+    expect(src('ui/NeedsYou.tsx')).toMatch(/a\.kind === 'member_joined' \? cardRoute\(a, route\) : requestRoute\(a, route\)/);
     for (const f of ['JoinedOnlineCard', 'DeskAskCard', 'PhoneLinksCard', 'PlanRequestsCard']) {
       expect(src(`ui/${f}.tsx`), f).toMatch(/data-request-row=\{[a-z.]+\} tabIndex=\{-1\}/);
     }
