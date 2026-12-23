@@ -1,4 +1,4 @@
-# Tasks (supabase, deploy/hq, apps/hq, scripts/backup)
+# Tasks (supabase, deploy, apps/hq, scripts, .github, docs)
 
 Commit subjects: `R-1229 F560: <what>`. Tests first; write the red line under the task. Database tests run in the cloud only (try/copy-in-pieces-db).
 
@@ -13,6 +13,10 @@ Commit subjects: `R-1229 F560: <what>`. Tests first; write the red line under th
 ## Live (after his yes, one step in each call; not between 21:00 and 22:30 UTC)
 
 - [ ] 2.1 0188 in the SQL editor: compare the file, run, read back, self-test. Then `select public.hq_backup_make()` one time by day, its time and size read, then `select public.hq_backup_clear()`. Proof: `docs/qa/live-db-changes.txt`.
-- [ ] 2.2 HQ deploy. Proof: the version.
+- [ ] 2.2 HQ deploy from `deploy/hq` (`npx --offline wrangler deploy`, the way back noted first). Proof: the live version in `docs/qa/live-db-changes.txt` next to 0188, HQ opens, `/backup/status` answers.
 - [ ] 2.3 The morning after: the KV entry `status` has `ok: true`, `how: "pieces"`; `/backup/status` is fresh; the side tables are empty; the CPU time of the 03:00 run in Cloudflare. Proof: `verify.md`.
 - [ ] 2.4 One real restore of that copy on the test project (the monthly drill). Proof: the drill table in `docs/BACKUP-RESTORE.md`.
+
+## Open from build
+
+None.

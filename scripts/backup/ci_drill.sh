@@ -3,7 +3,8 @@
 # on the throw-away local Supabase that already has every migration applied. The full round trip:
 #   1. some rows: two demo gyms (gym, owner key, shop) and one Google-style sign-in account;
 #   2. a fingerprint of every public table and the sign-in accounts;
-#   3. tonight's copy, exactly the way the HQ Worker takes it (hq_backup_snapshot, migration 0052);
+#   3. tonight's copy, exactly the way the HQ Worker takes it: in pieces, through the Data API (0188), cut small here so
+#      there are many; then all of it one more time with the old way (hq_backup_snapshot, 0052), which HQ still falls back to;
 #   4. WIPE everything (every public table, every sign-in account);
 #   5. the restore file from scripts/backup/restore.mjs, run with psql;
 #   6. the fingerprint again: it must be identical, table by table.
@@ -12,6 +13,7 @@ set -euo pipefail
 DB_URL="${DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
 WORK="$(mktemp -d)"
 q() { psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 "$@"; }
+. scripts/backup/pieces.sh
 
 q <<'SQL'
 select public.demo_start_gym('Drill Gym A');
@@ -41,11 +43,18 @@ select * from pg_temp.fp();
 SQL
 )
 
+# round <pieces|whole>: fingerprint, copy, wipe, restore, fingerprint.
+round() {
 echo "$FINGERPRINT" | q -At > "$WORK/before.txt"
-q -At -c 'select public.hq_backup_snapshot()' > "$WORK/copy.json"
+if [ "$1" = "pieces" ]; then
+  pieces_copy "$WORK/copy.json" '{"p_size":20000}'
+  [ "$PIECES" -ge 3 ] || { echo "RESULT FAIL: only $PIECES pieces, so this proves nothing"; exit 1; }
+else
+  q -At -c 'select public.hq_backup_snapshot()' > "$WORK/copy.json"
+fi
 echo "copy: $(wc -c < "$WORK/copy.json") bytes; tables with rows: $(grep -c '|[1-9]' "$WORK/before.txt")"
 # R-844 (0135): bytea columns (the demo shops' key fingerprints) travel as base64 and must come back as the same bytes.
-grep -q '"b64": {"[a-z0-9_]*": \["' "$WORK/copy.json" || { echo "FAIL: no bytea column was packed as base64 (0135)"; exit 1; }
+grep -Eq '"b64": ?\{"[a-z0-9_]*": \["' "$WORK/copy.json" || { echo "FAIL: no bytea column was packed as base64 (0135)"; exit 1; }
 
 # Wipe: every public table and every sign-in account (triggers and foreign keys paused for this session).
 q <<'SQL'
@@ -69,11 +78,14 @@ q -f "$WORK/restore.sql"
 echo "$FINGERPRINT" | q -At > "$WORK/after.txt"
 
 if diff -u "$WORK/before.txt" "$WORK/after.txt"; then
-  echo "RESULT PASS: every table and sign-in account came back identical ($(wc -l < "$WORK/before.txt") checked)"
+  echo "RESULT PASS ($1): every table and sign-in account came back identical ($(wc -l < "$WORK/before.txt") checked)"
 else
   echo "RESULT FAIL: the restore did not bring back the same rows (diff above)"
   exit 1
 fi
+}
+round pieces
+round whole
 
 # A second restore into the now-full database must refuse and change nothing.
 if q -f "$WORK/restore.sql" 2> "$WORK/again.txt"; then echo "FAIL: a restore over live rows was allowed"; exit 1; fi
