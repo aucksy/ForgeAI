@@ -77,6 +77,17 @@ export const ALL_HELP_ARTICLES = [
       '"History" keeps the last 7 days. Each person has their own list.',
   },
   {
+    // R-1235 (F569): "Pay MettleUp" is live since 7 Nov 2026 (0060) and had no help.
+    id: 'pay-mettleup-plan',
+    who: 'owner',
+    title: 'How to pay MettleUp for your gym plan',
+    text:
+      'Open Settings, then "Pay MettleUp". 1. Pick your plan. 2. Pay by UPI or bank transfer to the details on that page. ' +
+      '3. Send the reference number. The page shows "Waiting for confirmation". When MettleUp confirms the payment, you see the date that your plan is paid until. ' +
+      'If MettleUp could not confirm it, your plan does not change. The page says why, and you can send the details again.',
+    screens: ['apps/dashboard/src/crm/ui/screens/PayMettleUp.tsx'],
+  },
+  {
     id: 'add-a-member',
     who: 'owner',
     title: 'Add a new member, or find one',
@@ -456,9 +467,10 @@ export const ALL_HELP_ARTICLES = [
     text:
       '1. Tap the invite poster button at the bottom right. It opens "Invite members". ' +
       '2. Under "Front-desk QR poster", tap "Print poster", or "Download picture" for a print shop. ' +
-      '3. To send the link instead, tap "Send on WhatsApp", "Copy link" or "Copy message". ' +
-      'Members scan the poster with their phone camera, get the MettleUp app, and tap Join. ' +
-      'If a member cannot install the app, give them your gym code or add them at the desk. ' +
+      '3. To send the link, tap "Send on WhatsApp" or "Copy link". ' +
+      'Members scan the poster, get the MettleUp app, and tap Join. ' +
+      'An iPhone gets it from TestFlight, Apple\'s free app; after the install, they scan again. ' +
+      'If a member cannot install the app, add them at the desk. ' +
       'Members can also type your gym code (6 letters or numbers, shown on that page) in the app. ' +
       'To invite one member, open them in Members and tap "Share app link". ' +
       'The separate check-in poster is in Visits, under "Check-in QR".',
@@ -483,8 +495,8 @@ export const ALL_HELP_ARTICLES = [
       'Open Settings (on a phone, under More). It has three tabs. ' +
       '"Gym": Language (English or Hinglish), the card to put the admin app on your phone or computer, then under "Gym details" your gym name, phone, address, GSTIN and UPI ID. Tap "Save details". ' +
       '"Member app": your gym code, and links to branding, gym timings, challenges and busy machines. ' +
-      '"Sign-in & data": "Staff & sign-in", "Download a backup" (an Excel file of all your gym data), "Your gym’s records" (how many members, memberships sold, payments and check-ins are saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
-      '"MettleUp access" is on Help and feedback.',
+      '"Sign-in & data": "Staff & sign-in", "Download a backup" (an Excel file of all your gym data), "Your gym’s records" (how much is saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
+      '"MettleUp access", on Help and feedback, lists each time MettleUp opened your records.',
     screens: ['apps/dashboard/src/crm/ui/screens/Settings.tsx'],
   },
   {
@@ -1089,10 +1101,10 @@ export const ALL_HELP_ARTICLES = [
     text:
       'Member app: tap the small round button on the edge of any screen, or open Profile, tap Settings, then "Help and feedback". ' +
       'Type, or tap Speak and talk in Hindi or English, then tap Send. ' +
-      'To hide the round button, turn off "Show the feedback button on every screen" on that page. You can also drag it up or down. ' +
-      'Admin app: tap More, then "Help and feedback", type your message, then tap Send. ' +
-      'A question may get an answer at once. Tap Yes or No to say if it helped. Every message is read. ' +
-      'Owners: "MettleUp access", lower on that page, lets MettleUp support read your records for one hour, and lists every time they looked.',
+      'To hide the round button, turn off "Show the feedback button on every screen" there. ' +
+      'Admin app: tap More, then "Help and feedback". ' +
+      'A question may get an answer at once. Every message is read. ' +
+      'Owners: "MettleUp access", lower on that page, lets MettleUp support read your records for one hour, and lists each time they looked. In an emergency, MettleUp can open them itself for up to one hour, only to read them. You then get an alert in the bell at once.',
     screens: ['apps/mobile/src/app/settings/feedback.tsx', 'apps/dashboard/src/crm/ui/screens/Feedback.tsx'],
   },
   {
@@ -1126,7 +1138,6 @@ export function helpArticlesFor(env) {
 
 export const NO_HELP_SCREENS = {
   'apps/dashboard/src/crm/ui/screens/MettleUpReceipt.tsx': 'Not live yet (billing step 3: one MettleUp receipt, opened from Pay MettleUp; server 0063 is not applied). Its help goes in the Pay MettleUp article when that goes live.',
-  'apps/dashboard/src/crm/ui/screens/PayMettleUp.tsx': 'Not live yet (T79 Pay MettleUp: server 0060 is not applied and MettleUp has not added its payment details); the screen says so itself. Its help article is written when it goes live.',
   'apps/dashboard/src/crm/ui/screens/EntryMachines.tsx': 'Not live yet (F103 entry machines: server 0059 and the gate are not switched on); the screen says so itself. Its help article is written when it goes live.',
   'apps/mobile/src/app/_layout.tsx': 'The app frame around every screen; nothing to tap.',
   'apps/mobile/src/app/(tabs)/_layout.tsx': 'The bottom tab bar frame; each tab has its own article.',

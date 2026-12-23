@@ -54,6 +54,13 @@ test('the service worker gets words, a safe page and a tag', () => {
   assert.equal(pushMessage({ body: 'B', route: 'https://evil.example' }).route, '/');
 });
 
+test('R-1235: MettleUp\u2019s answer to a payment is not called news from members; every other alert keeps its title', () => {
+  const news = 'MettleUp: news from your members';
+  assert.equal(pushMessage({ title: news, body: 'B', route: '/settings/mettleup' }).title, 'Your MettleUp plan payment');
+  assert.equal(pushMessage({ title: news, body: 'B', route: '/settings' }).title, news);
+  assert.equal(pushMessage({ body: 'B', route: '/people' }).title, news);
+});
+
 test('R-533: a question alert says "workout question" and "Member questions", old line or new', () => {
   const want = 'Asha asked a workout question. Open Member questions to reply.';
   assert.equal(pushMessage({ body: 'Asha asked a trainer a question. Open Questions to reply.' }).body, want);
