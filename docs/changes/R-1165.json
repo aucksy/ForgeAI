@@ -1,0 +1,72 @@
+{
+  "id": "R-1165",
+  "title": "Apple Watch probe: can the iPhone build carry a watch app, and do the two talk (throwaway branch, never merged)",
+  "lane": "full",
+  "family": "Questions about Apple's tools that no document answers; each is asked once in the cloud before any watch code is built on it",
+  "findings": [
+    "openspec/changes/apple-watch-foundation"
+  ],
+  "approved_by": "Owner yes: \"we start building apple watch app now after a change I want to make in android\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "15d0f29c-bfe3-42f5-9ab4-97ead0671adb",
+  "dark": false,
+  "file_boundary": [
+    ".github/workflows/try-apple-watch-probe.yml",
+    "apps/mobile/app.json",
+    "apps/mobile/modules/forge-probe/expo-module.config.json",
+    "apps/mobile/modules/forge-probe/ios/ForgeProbe.podspec",
+    "apps/mobile/modules/forge-probe/ios/ForgeProbeModule.swift",
+    "apps/mobile/plugins/apple-watch/withAppleWatch.js",
+    "apps/mobile/src/app/_layout.tsx",
+    "apps/mobile/targets/watch/App.swift",
+    "apps/mobile/targets/watch/Info.plist",
+    "apps/mobile/targets/watch/expo-target.config.js",
+    "docs/changes/R-1165.json",
+    "openspec/changes/apple-watch-foundation/proposal.md"
+  ],
+  "screens": [],
+  "neighbour_screens": [],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "none",
+    "why": "a throwaway probe on a try/ branch; no member gets this code",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": false,
+      "evidence": ""
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/apple-watch-foundation/design.md section 6"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/apple-watch-foundation/review.md (round 1, 23 Dec 2026, 14 finds, all answered)"
+    },
+    "G3_tests_first": {
+      "done": false,
+      "evidence": ""
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": ""
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}

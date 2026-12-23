@@ -1,0 +1,307 @@
+name: Apple Watch probe
+
+# R-1165 slice 0 (openspec/changes/apple-watch-foundation, section 1). Throwaway: this file and its branch are never
+# merged. It answers P1, P2, P3, P4, P6 and P7 on one Mac; P5 (signing) is task 1.4 and is not here. Every answer is a
+# line that starts with PROBE; all of them are in probe.txt of the artifact apple-watch-probe.
+on:
+  push:
+    branches: [try/apple-watch-probe]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-watch-probe
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      CI: 1
+      EXPO_NO_TELEMETRY: 1
+      OUT: ${{ github.workspace }}/probe-out
+    steps:
+      # Step 1: the same steps as ios.yml, with the switch off. When one fails, nothing after it has an input.
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Every later step reads this helper: `say` keeps an answer, `asks` names the questions of the step, so a step
+      # that stops early still logs a line for each.
+      - name: Tools and the answer helper
+        run: |
+          mkdir -p "$OUT"
+          cat > "$RUNNER_TEMP/probe.sh" <<'SH'
+          say() { echo "PROBE $*" | tee -a "$OUT/probe.txt"; }
+          asks() { ASKED="$*"; trap 'rc=$?; for q in $ASKED; do grep -q "^PROBE $q " "$OUT/probe.txt" 2>/dev/null || say "$q no: the step stopped early with code $rc"; done' EXIT; }
+          SH
+          sw_vers
+          xcodebuild -version
+          pod --version
+          xcrun simctl list runtimes
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: Exercise pictures (RepDB, fetched at build time)
+        uses: ./.github/actions/exercise-pictures
+
+      - name: Step 1, the iPhone project with the switch off
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform ios --clean --no-install
+
+      - name: Step 1, CocoaPods with the switch off (P2-off)
+        working-directory: apps/mobile/ios
+        run: |
+          set -o pipefail
+          . "$RUNNER_TEMP/probe.sh"; asks P2-off
+          pod install 2>&1 | tee "$OUT/pod-install-1.log"
+          cp Podfile.lock "$OUT/Podfile.lock.A"
+          n=$( { grep -o watchos MettleUp.xcodeproj/project.pbxproj || true; } | wc -l | tr -d ' ')
+          if [ "$n" = 0 ]; then say "P2-off yes: watchos is in the project 0 times"; else say "P2-off no: watchos is in the project $n times"; fi
+
+      # Step 2: the package is on the machine, the switch is still off. Nothing of it may reach the build.
+      - name: Step 2, the package installed and the switch off (P7)
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          set -o pipefail
+          . "$RUNNER_TEMP/probe.sh"; asks P7
+          npm install --no-save @bacons/apple-targets@5.0.0 2>&1 | tee "$OUT/npm-install.log"
+          cd apps/mobile
+          npx expo prebuild --platform ios --clean --no-install
+          cd ios
+          pod install 2>&1 | tee "$OUT/pod-install-2.log"
+          cp Podfile.lock "$OUT/Podfile.lock.B"
+          words=$(grep -c ExtensionStorage Podfile.lock || true)
+          if diff "$OUT/Podfile.lock.A" Podfile.lock > "$OUT/podfile-lock.diff" && [ "$words" = 0 ]; then
+            say "P7 yes: Podfile.lock is the same and ExtensionStorage is not in it"
+          else
+            say "P7 no: ExtensionStorage lines=$words, difference: $( { grep '^[<>]' "$OUT/podfile-lock.diff" || true; } | head -12 | tr '\n' ' ')"
+          fi
+
+      # Step 3: the switch is on. No -sdk: it would build the watch app with the iPhone's SDK.
+      - name: Step 3, the project with the watch app
+        id: project
+        continue-on-error: true
+        timeout-minutes: 12
+        env:
+          METTLEUP_WATCH: '1'
+        run: |
+          set -o pipefail
+          . "$RUNNER_TEMP/probe.sh"; asks P1-project
+          [ -d node_modules/@bacons/apple-targets ] || { say "P1-project no: the package is not installed"; exit 1; }
+          cd apps/mobile
+          npx expo prebuild --platform ios --clean --no-install 2>&1 | tee "$OUT/prebuild-watch.log"
+          cd ios
+          cp MettleUp.xcodeproj/project.pbxproj "$OUT/project-watch.pbxproj"
+          pod install 2>&1 | tee "$OUT/pod-install-3.log"
+          grep -q watchos MettleUp.xcodeproj/project.pbxproj || { say "P1-project no: prebuild made no watch target"; exit 1; }
+          say "P1-project yes: prebuild made a watch target and pod install passed"
+
+      - name: Step 3, build for the simulator (P1)
+        continue-on-error: true
+        timeout-minutes: 60
+        env:
+          METTLEUP_WATCH: '1'
+        run: |
+          . "$RUNNER_TEMP/probe.sh"; asks P1
+          [ "${{ steps.project.outcome }}" = success ] || { say "P1 no: there is no project with a watch target (see P1-project)"; exit 1; }
+          cd apps/mobile/ios
+          if ! xcodebuild -workspace MettleUp.xcworkspace -scheme MettleUp -configuration Release \
+               -destination 'generic/platform=iOS Simulator' \
+               -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+               build > "$OUT/xcodebuild.log" 2>&1; then
+            grep -E "error:|\*\* BUILD FAILED" "$OUT/xcodebuild.log" | head -60 || true
+            tail -150 "$OUT/xcodebuild.log"
+            say "P1 no: the build failed: $(grep -m1 'error:' "$OUT/xcodebuild.log" || true)"
+            exit 1
+          fi
+          tail -5 "$OUT/xcodebuild.log"
+          APP=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Release-iphonesimulator/*.app | head -1)
+          [ -n "$APP" ] || { say "P1 no: the build passed but made no iPhone app"; exit 1; }
+          echo "APP=$APP" >> "$GITHUB_ENV"
+          say "P1 yes: the iPhone app with a watch target builds for the simulator"
+
+      - name: Step 4, the watch app inside the iPhone app (P2)
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          . "$RUNNER_TEMP/probe.sh"; asks P2
+          [ -n "${APP:-}" ] || { say "P2 no: there is no built app"; exit 1; }
+          python3 - "$APP" > "$RUNNER_TEMP/p2.txt" <<'PY'
+          import glob, plistlib, sys
+          def info(app):
+              with open(app + "/Info.plist", "rb") as f:
+                  return plistlib.load(f)
+          def version(i):
+              return "%s (%s)" % (i.get("CFBundleShortVersionString"), i.get("CFBundleVersion"))
+          found = glob.glob(sys.argv[1] + "/Watch/*.app")
+          if len(found) != 1:
+              print("no: %d apps in Watch/" % len(found))
+          else:
+              w, p = info(found[0]), info(sys.argv[1])
+              ok = (w.get("CFBundleIdentifier") == "com.mettleup.app.watchkitapp"
+                    and w.get("WKCompanionAppBundleIdentifier") == p.get("CFBundleIdentifier") == "com.mettleup.app"
+                    and w.get("WKApplication") is True and version(w) == version(p))
+              print("%s: id=%s companion=%s version=%s iPhone version=%s WKApplication=%s" % (
+                  "yes" if ok else "no", w.get("CFBundleIdentifier"), w.get("WKCompanionAppBundleIdentifier"),
+                  version(w), version(p), w.get("WKApplication")))
+          PY
+          say "P2 $(cat "$RUNNER_TEMP/p2.txt")"
+          WATCH_APP=$(ls -d "$APP"/Watch/*.app | head -1)
+          [ -n "$WATCH_APP" ] || exit 1
+          cp "$WATCH_APP/Info.plist" "$OUT/watch-Info.plist"
+          echo "WATCH_APP=$WATCH_APP" >> "$GITHUB_ENV"
+
+      - name: Step 5, a paired iPhone and watch talk (P3, P6)
+        id: talk
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          . "$RUNNER_TEMP/probe.sh"; asks P3 P6
+          [ -n "${WATCH_APP:-}" ] || { say "P3 no: there is no watch app to install"; say "P6 no: there is no watch app to install"; exit 1; }
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys, re
+          d = json.load(sys.stdin)['devices']
+          def pick(pat):
+              best = None
+              for rt, devs in d.items():
+                  if 'iOS' not in rt: continue
+                  for x in devs:
+                      if re.match(pat, x['name']):
+                          key = (rt, x['name'])
+                          if best is None or key > best[0]: best = (key, x['udid'])
+              return best
+          best = pick(r'iPhone \d+ Pro Max$') or pick(r'iPhone \d+( Pro)?$')
+          print(best[1] if best else '')")
+          [ -n "$UDID" ] || { say "P3 no: there is no iPhone simulator"; exit 1; }
+          xcrun simctl list runtimes -j > "$RUNNER_TEMP/runtimes.json"
+          python3 - "$RUNNER_TEMP/runtimes.json" > "$RUNNER_TEMP/watch.txt" <<'PY'
+          import json, sys
+          best = None
+          for r in json.load(open(sys.argv[1]))["runtimes"]:
+              if not r.get("isAvailable") or ".watchOS-" not in r["identifier"]:
+                  continue
+              types = sorted(t["identifier"] for t in r.get("supportedDeviceTypes", [])
+                             if t["name"].startswith("Apple Watch Series 11"))
+              key = [int(n) for n in r["version"].split(".")]
+              if types and (best is None or key > best[0]):
+                  best = (key, types[-1], r["identifier"])
+          print("%s %s" % best[1:] if best else "")
+          PY
+          read -r WTYPE WRUNTIME < "$RUNNER_TEMP/watch.txt" || true
+          [ -n "${WRUNTIME:-}" ] || { say "P3 no: no watchOS on this Mac has an Apple Watch Series 11"; exit 1; }
+          WATCH=$(xcrun simctl create "Probe Watch" "$WTYPE" "$WRUNTIME")
+          { echo "UDID=$UDID"; echo "WATCH=$WATCH"; } >> "$GITHUB_ENV"
+          PAIR=$(xcrun simctl pair "$WATCH" "$UDID")
+          # This iPhone can come with another watch; ours must be the active one.
+          xcrun simctl pair_activate "$PAIR" || true
+          xcrun simctl boot "$UDID"
+          xcrun simctl boot "$WATCH"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl bootstatus "$WATCH" -b
+          xcrun simctl list pairs | tee "$OUT/pairs.txt"
+          for d in "phone $UDID" "watch $WATCH"; do
+            set -- $d
+            nohup xcrun simctl spawn "$2" log stream --level debug --style compact \
+              --predicate 'eventMessage CONTAINS "PROBE " OR process == "wcd"' > "$OUT/$1-simulator.log" 2>&1 &
+          done
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl install "$WATCH" "$WATCH_APP"
+          sleep 10
+          xcrun simctl launch "$UDID" com.mettleup.app
+          sleep 5
+          xcrun simctl launch "$WATCH" com.mettleup.app.watchkitapp
+          sleep 120
+          keep_logs() {
+            cp "$(xcrun simctl get_app_container "$UDID" com.mettleup.app data)/Documents/probe.log" "$OUT/phone-probe.log" || true
+            cp "$(xcrun simctl get_app_container "$WATCH" com.mettleup.app.watchkitapp data)/Documents/probe.log" "$OUT/watch-probe.log" || true
+          }
+          keep_logs
+          # Tries that fail take longer: up to 2 more minutes, until both sides have sent everything.
+          for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if grep -q "all sent" "$OUT/phone-probe.log" && grep -q "all sent" "$OUT/watch-probe.log"; then break; fi
+            sleep 10
+            keep_logs
+          done
+          xcrun simctl io "$UDID" screenshot "$OUT/phone.png" || true
+          xcrun simctl io "$WATCH" screenshot "$OUT/watch.png" || true
+          python3 - "$OUT" > "$RUNNER_TEMP/talk.txt" <<'PY'
+          import os, re, sys
+          def lines(side):
+              text = ""
+              for name in (side + "-probe.log", side + "-simulator.log"):
+                  path = os.path.join(sys.argv[1], name)
+                  if os.path.exists(path):
+                      with open(path, encoding="utf-8", errors="replace") as f:
+                          text += f.read() + "\n"
+              return text
+          logs = {"phone": lines("phone"), "watch": lines("watch")}
+          def answer(way, road, size):
+              sender, receiver = way.split("->")
+              name = re.escape("%s %s %s " % (way, road, size))
+              arrived = re.search(name + "received", logs[receiver])
+              replied = re.search(name + "replied", logs[sender])
+              errors = sorted(set(re.findall(name + r"error=(\S+)", logs[sender])))
+              sent = re.search(name + r".*?bytes=(\d+)", logs[sender])
+              text = "%s %s %s %s bytes=%s" % ("yes" if arrived else "no", way, road, size, sent.group(1) if sent else "never-sent")
+              if road == "sendMessage":
+                  text += " reply=" + ("yes" if replied else "no")
+              return bool(arrived), text + (" error=" + ",".join(errors) if errors else "")
+          ways, roads = ("watch->phone", "phone->watch"), ("sendMessage", "context")
+          small = [answer(w, r, "small") for w in ways for r in roads]
+          print("P3 %s: %s" % ("yes" if all(a for a, _ in small) else "no", "; ".join(t for _, t in small)))
+          for w in ways:
+              for r in roads:
+                  for s in ("16KB", "60KB", "64KB-whole", "64KB-text"):
+                      print("P6 " + answer(w, r, s)[1])
+          PY
+          while IFS= read -r line; do say "$line"; done < "$RUNNER_TEMP/talk.txt"
+
+      - name: Step 6, a watch message to a closed iPhone app (P4)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          . "$RUNNER_TEMP/probe.sh"; asks P4
+          [ "${{ steps.talk.outcome }}" = success ] || { say "P4 no: step 5 did not finish, so there is no running pair"; exit 1; }
+          FILE="$(xcrun simctl get_app_container "$UDID" com.mettleup.app data)/Documents/probe.log"
+          count() { local n; n=$(grep -c "PROBE P4 $1" "$FILE" 2>/dev/null || true); echo "${n:-0}"; }
+          js=$(count js-started); native=$(count native-started); wake=$(count "wake message received")
+          xcrun simctl terminate "$UDID" com.mettleup.app
+          sleep 3
+          xcrun simctl launch --terminate-running-process "$WATCH" com.mettleup.app.watchkitapp -probe wake
+          sleep 60
+          cp "$FILE" "$OUT/phone-probe.log" || true
+          cp "$(xcrun simctl get_app_container "$WATCH" com.mettleup.app.watchkitapp data)/Documents/probe.log" "$OUT/watch-probe.log" || true
+          js2=$(count js-started); native2=$(count native-started); wake2=$(count "wake message received")
+          facts="js-started $js then $js2, native-started $native then $native2, wake received $wake then $wake2"
+          if [ "$js" = 0 ]; then say "P4 not known: js-started did not show at a normal start ($facts)"
+          elif [ "$js2" -gt "$js" ]; then say "P4 yes: $facts"
+          else say "P4 no: $facts"; fi
+
+      # A step that ran out of time could not log its own line.
+      - name: All answers
+        if: always()
+        run: |
+          mkdir -p "$OUT"; touch "$OUT/probe.txt"
+          for q in P2-off P7 P1 P2 P3 P6 P4; do
+            grep -q "^PROBE $q " "$OUT/probe.txt" || echo "PROBE $q no answer: its step did not run or ran out of time" >> "$OUT/probe.txt"
+          done
+          tee -a "$GITHUB_STEP_SUMMARY" < "$OUT/probe.txt"
+
+      - name: Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apple-watch-probe
+          path: ${{ env.OUT }}
+          retention-days: 30
+          if-no-files-found: warn

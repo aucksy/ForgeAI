@@ -1,3 +1,5 @@
+import { requireOptionalNativeModule } from 'expo-modules-core';
+requireOptionalNativeModule('ForgeProbe')?.started();
 import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import { Stack, router, type ErrorBoundaryProps } from 'expo-router';
