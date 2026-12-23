@@ -1728,6 +1728,97 @@ e_ask_swipe() { # K-ask-swipe: what does a swipe over the watch's own box count 
     *) result K-ask-swipe INFO "not decided: the watch did not say what is saved" ;;
   esac
 }
+e_ask_steps() { # K-ask-steps: "Not now" to all; the steps question comes at the next opening, not right after these
+  local i t0 late=0 last="?"
+  e_bright
+  if ! e_fresh; then result K-ask-steps INFO "not decided: no new install"; return; fi
+  d_mark
+  adb shell am start -n $ACT >/dev/null 2>&1 || true
+  if ! e_until 30 e-steps hr; then result K-ask-steps INFO "not decided: the first question was not seen ($E_IS)"; return; fi
+  for i in 1 2 3 4 5 6; do # "Not now" on "Rest alerts" answers "Alarms & reminders" too: two pages are enough
+    case "$E_IS" in hr|alerts|alarms) tapw e-steps '^not now$' || true ;; *) break ;; esac
+    t0=$SECONDS
+    sleep 1
+    e_until 6 e-steps hr alerts alarms calm question || true
+    [ "$(e_key askedHr)$(e_key askedNotif)$(e_key askedExact)" = "111" ] && break
+  done
+  if [ "$(e_key askedHr)$(e_key askedNotif)$(e_key askedExact)" != "111" ]; then
+    e_pic e-steps
+    result K-ask-steps INFO "not decided: the questions did not all get \"Not now\" (screen: $E_IS)"
+    return
+  fi
+  while [ "$E_IS" != "question" ] && [ $((SECONDS - t0)) -lt 10 ]; do
+    i=$((SECONDS - t0)) # the start of the look: the page was there at that time or later
+    e_look e-steps
+    [ "$E_IS" = "calm" ] && late=$i
+  done
+  e_pic e-steps
+  if d_line 'diag .* stop '; then result K-ask-steps INFO "not decided: MettleUp left the screen by itself, so a new opening began"; return; fi
+  if [ "$E_IS" = "question" ]; then
+    result K-ask-steps FAIL "the steps question came as one more question, $((SECONDS - t0)) s after the last \"Not now\", in the same opening"
+    return
+  fi
+  adb shell input keyevent KEYCODE_HOME
+  if ! d_wait 12 d_line 'diag .* stop '; then result K-ask-steps INFO "not decided: MettleUp did not leave the screen after HOME"; return; fi
+  sleep 2
+  adb shell am start -n $ACT >/dev/null 2>&1 || true
+  for i in 1 2 3 4 5 6 7 8; do
+    e_until 3 e-steps-again question && break
+    [ "$E_IS" = "?" ] || last="$E_IS"
+  done
+  e_pic e-steps-again
+  if [ "$E_IS" = "question" ] && [ "$late" -ge 5 ]; then
+    result K-ask-steps PASS "three answers, no steps question ${late} s later; it came at the next opening"
+  elif [ "$E_IS" = "question" ]; then
+    result K-ask-steps INFO "the steps question came at the next opening; the page 5 to 10 s after the last answer could not be read"
+  elif d_line 'steps: not available'; then
+    result K-ask-steps INFO "this image cannot count steps"
+  elif [ "$D_CAN" = "yes" ] && [ "$last" = "calm" ] && [ "$(d_key)" = "0" ]; then
+    result K-ask-steps FAIL "this watch counts steps, and at the next opening the steps question did not come"
+  else
+    result K-ask-steps INFO "not decided: no steps question at the next opening (screen: $last, this image counts steps: $D_CAN)"
+  fi
+}
+e_away() { local w; w="$(e_front)"; [ -n "$w" ] && [ "${w%%/*}" != "$PKG" ]; } # 0 = another app is in front
+e_ask_settings() { # K-ask-settings: a workout comes while he is in the watch's settings: "Open settings" is no answer
+  local i no k page
+  if [ "$SDK" -lt 34 ]; then result K-ask-settings INFO "left out: Alarms & reminders are on from the start on this watch (API $SDK)"; return; fi
+  e_bright
+  if ! e_fresh; then result K-ask-settings INFO "not decided: no new install"; return; fi
+  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true # "Not now" to alerts would answer this page too
+  d_mark
+  adb shell am start -n $ACT >/dev/null 2>&1 || true
+  e_until 30 e-settings hr alarms || true
+  for i in 1 2 3; do
+    [ "$E_IS" = "hr" ] || break
+    tapw e-settings '^not now$' || true
+    e_until 6 e-settings alarms && break
+  done
+  e_pic e-settings
+  if [ "$E_IS" != "alarms" ]; then result K-ask-settings INFO "not decided: the question about Alarms & reminders was not seen ($E_IS)"; return; fi
+  no="$E_NO"
+  for i in 1 2 3; do
+    tapw e-settings '^open settings$' || true
+    d_wait 8 e_away && break
+  done
+  if ! e_away; then result K-ask-settings INFO "not decided: the settings page did not open ($(e_front))"; return; fi
+  page="$(e_front)"
+  shot e-settings-page
+  d_mark
+  if ! e_new_set; then result K-ask-settings INFO "not decided: the workout did not reach the app (in front: $page)"; return; fi
+  e_looks e-settings-set 3
+  e_pic e-settings-set
+  k="$(e_key askedExact)"
+  if [ "$k" = "1" ]; then result K-ask-settings FAIL "a workout came while $page was open, nothing was changed there, and the question is saved as answered"; return; fi
+  if [ -n "$E_BAD" ]; then result K-ask-settings FAIL "a workout came while $page was open, and a question stands over the set ($E_BAD)"; return; fi
+  if [ "$E_SETS" = "0" ] || [ "$k" != "0" ]; then result K-ask-settings INFO "not decided: the set was not read after $page ($E_IS), saved answer: $k"; return; fi
+  if ! e_closing e-settings-after 25; then result K-ask-settings INFO "the set showed, nothing saved; the item after Finish did not reach the app"; return; fi
+  e_pic e-settings-after
+  if [ -z "$E_GOT" ] && [ "$E_LAST" = "calm" ]; then result K-ask-settings FAIL "after the workout the question did not come back in 25 s"
+  elif [ -z "$E_GOT" ]; then result K-ask-settings INFO "the set showed, nothing saved; the screen after the workout could not be read ($E_LAST)"
+  elif [ "$E_GOT" = "alarms" ] && [ "$E_GOTNO" = "$no" ]; then result K-ask-settings PASS "a workout came while $page was open: the set, nothing saved as answered, then the same question with \"$no\""
+  else result K-ask-settings FAIL "after the workout came $E_GOT with \"$E_GOTNO\", not alarms with \"$no\""; fi
+}
 e_rest_end() { # seconds: waits until this long after the end of the rest of [load], then reads the buzz
   # E_N = how many "rest buzz" lines, E_LATE = how late the first one came (ms), E_ALARM = how late the first line about
   # the alarm came (ms, "" = no such line), D_COPY = the app's log
@@ -1736,7 +1827,7 @@ e_rest_end() { # seconds: waits until this long after the end of the rest of [lo
   D_COPY="$(d_log)"
   E_N="$(grep -c 'rest buzz' <<< "$D_COPY")" || true
   t="$(d_ms 'rest buzz')"; E_LATE=$((t - E_ENDS))
-  t="$(d_ms 'alarm for|rest over')"; E_ALARM=""
+  t="$(d_ms 'alarm for|alarm [0-9]+ ms late|rest over')"; E_ALARM=""
   [ "$t" = "0" ] || E_ALARM=$((t - E_ENDS))
 }
 e_buzz_open() { # check what: one buzz, 2 s late at most, with MettleUp in front
@@ -1776,10 +1867,11 @@ e_buzz_closed_run() { # alerts(0|1): a rest ends with MettleUp closed. Sets E_V 
   main_set; FIRST=1 ENDS_IN=40 load "e-closed-$1"
   adb shell input keyevent KEYCODE_HOME
   e_rest_end 240
+  if [ "$E_N" = "0" ] && [ -n "$E_ALARM" ]; then sleep 10; e_rest_end 240; fi # the buzz comes a moment after the alarm
   if [ "$E_N" -ge 2 ]; then E_V=FAIL; E_VW="$E_N buzzes"
   elif [ "$E_N" = "1" ]; then E_V=PASS; E_VW="one buzz, $E_LATE ms late"
   elif [ -z "$E_ALARM" ]; then E_VW="the alarm did not come in 4 minutes"
-  elif [ "$E_ALARM" -gt 60000 ]; then E_VW="the alarm came $E_ALARM ms late and was silent (over 60 s; build 2 repairs this, then this is a FAIL)"
+  elif [ "$E_ALARM" -gt 300000 ]; then E_VW="the alarm came $E_ALARM ms late and was silent, as it has to be after 5 minutes"
   else E_V=FAIL; E_VW="the alarm came $E_ALARM ms late, and no buzz"; fi
 }
 e_buzz_closed() { # K-ask-buzz-closed: without and with the alerts permission
@@ -1854,6 +1946,8 @@ e_first() { # part E in its order
   e_ask_link
   e_ask_dialog
   e_ask_swipe
+  e_ask_steps
+  e_ask_settings
   e_ask_buzz
   e_buzz_closed
   adb logcat -d > "$OUT/logcat-part-e.txt" 2>/dev/null || true
