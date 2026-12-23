@@ -19,6 +19,8 @@
 - [ ] 2.7 scripts/ci/not_working.py and its test (D13); the fields member_sees, phone, reach in test_faults.py; the F472 row;
       the last step of the nightly run; the `Go with known problems:` line in phone_gate.py (tests: missing, present, and
       present with a must-pass red, which still blocks).
+- [ ] 2.10 Release items (D16): a function in card_ready.py gives the cards, their own flows and their bug rows; tests: a
+      red own flow blocks, a red shared part does not, a reverted card is no item, an open bug row that names it blocks.
 - [ ] 2.8 Trial ios-update (D14) and the kept simulator app; proof: it is red when the workout is deleted before the update.
 - [ ] 2.9 The gate reads ci.yml's database job (D15); a test with that job red, and one with it skipped.
 - [ ] 2.5 Remove the code of D9 and its tests.

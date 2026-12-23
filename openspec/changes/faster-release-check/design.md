@@ -45,20 +45,22 @@ FAILED`, adds a red X to UPART_REDS, puts the saved status back). No second try 
 "status outside the u-parts" then holds only start-up, fixtures and the scan. A red must-pass chain part asks for that part
 only; the runner walks the chain from A to it.
 
-**D3. Red then green passes, but says why.** Every red part of the round, also one that then passed, needs a cause row in
-docs/qa/test-faults.jsonl before the tag. That costs minutes, no cloud time. A must-pass part with two UNKNOWN rows in 7
-days blocks until the cause is found. The rules "red then green twice in 7 days" and "7 days on the fix list" go out of
+**D3. Red then green passes, but says why.** A red must-pass or release-item part (D16), also one that then passed, needs a
+cause row in docs/qa/test-faults.jsonl before the tag. That costs minutes, no cloud time. Two UNKNOWN rows for such a part
+in 7 days block until the cause is found. Any other red never blocks: with no row, or an UNKNOWN row, it goes on his list
+as "cause not known" (hard rule, 23 Dec 2026). The rules "red then green twice in 7 days" and "7 days on the fix list" go out of
 the release check; they stay as report lines and in the weekly review.
 
 **D4. What clears a red.** One rule, no new proof field:
 
 | Red part | Clears when |
 |---|---|
-| outside the list | a cause row that is not UNKNOWN, and not a serious APP_BUG |
-| must-pass | the same, and a green run of that part on the SAME phone on the release commit |
+| neither must-pass nor a release item | it never blocks; it goes on his list (D13) |
+| must-pass or a release item (D16) | a cause row that is not UNKNOWN, and a green run of that part on the SAME phone on the release commit |
 
 A picture is read before the row is written, as the fault log rules already ask. A row can say `fix: "open:R-<n>"` for a
-real small bug that is not fixed yet. `serious` (true or false) is required on APP_BUG rows from now on; no value blocks.
+real small bug that is not fixed yet. `serious` (true or false) is required on new APP_BUG rows. Serious means that a member loses data, money, access or
+privacy: these are his major items, so it blocks wherever the test is. An old row with no value goes on his list.
 
 **D5. Crashes.** The scan writes one line for each piece: `[qa] SCAN CLEAN` or `[qa] SCAN FOUND <type>: ...`. No line = the
 piece is not proven, so its parts run again. These types block: a Java or native crash, not responding, and a caught
@@ -101,7 +103,8 @@ release commit. Sources: the red parts of the night round and their rows, and ev
 of docs/qa/test-faults.jsonl. A known bug that no test shows gets a row too (workflow "none"; the first one is F472, typed
 numbers at the top of the iPhone weight and reps boxes). An APP_BUG row has three new fields: `member_sees`, `phone`,
 `reach`. A row without them stops the list with its id, so nothing is left out silently.
-- Each real bug: what a member sees, the phone, the reach, and the chat's pick (go or stop).
+- Each real bug: what a member sees, the phone, who and how many (`reach`), since when, and the chat's pick (go or stop)
+  with the reason.
 - Faulty tests and cloud faults: one line with the count. Unknown cause: its own line, "cause not known".
 - The nightly run prints the list in its last step, so it is ready before he asks.
 - List empty: the release goes on. List not empty: the tag message needs the line `Go with known problems: "<his words>"
@@ -120,6 +123,13 @@ numbers at the top of the iPhone weight and reps boxes). An APP_BUG row has thre
 member_and_desk), journeys XJ4b and XJ5b, and ios-gate-qr. Gym privacy is proven in ci.yml's database job: 135 files in
 supabase/tests, 63 of them with a second gym or its member. The release needs that job green on the newest build check
 that covers the supabase folder; a build check that skipped the job points to the run that ran it.
+
+**D16. The items picked for this release block.** card_ready.py already finds the cards whose code is in the release since
+the last tag (`code_ids`). For each of these cards the gate takes (1) the phone flows and journeys that the card's own
+commits added or changed, as parts, and (2) each open APP_BUG row that names the card, or the tracker row in the card's
+`findings`. A red in (1) or any row in (2) blocks, on every phone, also outside must_pass.json. The parts that a card only
+touches through a shared file are NOT its items: they stay under D6. A card whose code is out of the release (reverted, or
+switched off with its switch named in the card) is not an item. The check prints the items it read, so a missing one shows.
 
 **Not in this change:** shorter pieces (its own change later: a whole round of about 90 minutes needs uatc split first).
 

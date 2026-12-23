@@ -2,10 +2,11 @@
 
 ### Requirement: Only the must-pass list blocks a release
 The release check SHALL block only for: a red or unproven name in scripts/ci/must_pass.json, a red or unproven journeys
-run, a blocking scan find, a red part with no cause row, a serious app bug, or a touched part that has not finished.
+run, a blocking scan find, a fault in an item picked for this release, a serious app bug (lost data, money, access or
+privacy), or a touched part that has not finished. No other failure SHALL block by itself.
 
 #### Scenario: a chart test is red
-- **WHEN** a part outside the list is red and its row has a cause other than UNKNOWN
+- **WHEN** a part outside the list, of no item in this release, is red, with any cause or with no row
 - **THEN** the check does not block by itself; a real or unknown fault goes on the owner's list, and the tag waits for his go
 
 #### Scenario: the gym join test is red
@@ -21,8 +22,23 @@ run, a blocking scan find, a red part with no cause row, a serious app bug, or a
 - **THEN** the check blocks and names that part
 
 #### Scenario: a serious bug outside the list
-- **WHEN** a part outside the list has an APP_BUG row with serious true, or with no serious value
+- **WHEN** a part outside the list has an APP_BUG row with serious true
 - **THEN** the check blocks
+
+### Requirement: Every item picked for this release works
+A red test or an open bug of an item whose code is in the release SHALL block it, in must_pass.json or not.
+
+#### Scenario: a chart fix of this release is red
+- **WHEN** this release holds a chart fix, and the flow that its card added is red
+- **THEN** the check blocks and names the item
+
+#### Scenario: an open bug on a feature of this release
+- **WHEN** an open APP_BUG row names a card or tracker row in this release
+- **THEN** the check blocks until the bug is fixed or the item is out of the release
+
+#### Scenario: a chart test is red and no chart work is in this release
+- **WHEN** the red flow belongs to no item of this release
+- **THEN** the check does not block; the fault goes on the owner's list
 
 ### Requirement: The owner knows what is not working before the tag
 After the owner says "release" and before the tag, the check SHALL give a plain list of every real app bug, unknown fault
@@ -42,8 +58,8 @@ and known open bug in that version, and the tag SHALL wait for his go when the l
 - **THEN** it is on the list
 
 #### Scenario: the cause is not known
-- **WHEN** a red has an UNKNOWN row
-- **THEN** the list says that the cause is not known
+- **WHEN** a red outside the must-pass list and the release items has an UNKNOWN row or no row
+- **THEN** it does not block by itself; the list says that the cause is not known and gives a pick
 
 #### Scenario: his go does not open the must-pass list
 - **WHEN** a must-pass part is red and the tag message has his go line
@@ -78,11 +94,11 @@ A blocking scan find SHALL stop the release in every part, on the list or not.
 - **WHEN** a piece has no scan line
 - **THEN** its parts count as not proven
 
-### Requirement: Each red has a cause before the tag
-Every red part SHALL have a cause row before the tag, also when it then passed.
+### Requirement: Each must-pass red has a cause before the tag
+A red part that is must-pass or a release item SHALL have a cause row before the tag, also when it then passed.
 
 #### Scenario: red then green with no row
-- **WHEN** a part failed and then passed on the same commit and no row names the run
+- **WHEN** a must-pass part failed and then passed on the same commit and no row names the run
 - **THEN** the check blocks and asks for the row, not for a new run
 
 #### Scenario: two unknown causes
