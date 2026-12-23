@@ -109,10 +109,12 @@ revoke all on function public._test_account_reset(uuid) from public, anon, authe
 --   'other'  at least one known number is not: also when it cannot be read as an Indian mobile, when the list of test
 --            numbers is empty, and when there is no secret. Possibly a real member.
 --   'none'   no number is known.
--- Known numbers: on the list record; on their app rows, proven or only typed; waiting after "not on the list" (0147);
--- typed at the check-in poster (0048, unless the desk said no); on the enquiry named, on enquiries of the list person
--- and on their own desk requests (0167). A phone sign-in account linked to an app row (0151) holds the same code in its
--- e-mail: a code that is not a test number means 'other' too.
+-- Known numbers (more than the removal deletes, on purpose): on the list record, and on any list record that remembers
+-- one of their app rows (appMemberId or appUserId: the desk added them by hand); on their app rows, proven or only
+-- typed; waiting after "not on the list" (0147); typed at the check-in poster (0048, unless the desk said no); on the
+-- enquiry named, on enquiries of the list person and on their own desk requests (0167), also one that was joined to a
+-- list person. A phone sign-in account linked to an app row (0151) holds the same code in its e-mail: a code that is
+-- not a test number means 'other' too.
 create or replace function public._test_person(p_gym uuid, p_list text, p_apps uuid[], p_enquiry text) returns text
   language plpgsql stable security definer set search_path = public as $$
 declare
@@ -130,7 +132,8 @@ begin
     into n_all, n_other
     from (
       select r.data->>'phone' as raw from public.crm_records r
-       where r.gym_id = p_gym and r.kind = 'member' and r.id = p_list and not r.deleted
+       where r.gym_id = p_gym and r.kind = 'member' and not r.deleted
+         and (r.id = p_list or r.data->>'appMemberId' = any(p_apps::text[]) or r.data->>'appUserId' = any(p_apps::text[]))
       union all
       select m.checkin_phone from public.gym_members m where m.gym_id = p_gym and m.member_id = any(p_apps)
       union all
@@ -146,8 +149,7 @@ begin
          and (r.id = p_enquiry
               or r.data->>'memberId' = p_list
               or (jsonb_typeof(r.data->'deskAsk') = 'object'
-                  and r.data->'deskAsk'->>'appMember' = any(p_apps::text[])
-                  and coalesce(r.data->>'memberId', '') in ('', coalesce(p_list, ''))))
+                  and r.data->'deskAsk'->>'appMember' = any(p_apps::text[])))
     ) x
    where x.raw ~ '[[:digit:]]';
   if n_other > 0 then return 'other'; end if;
@@ -214,7 +216,8 @@ begin
   end if;
 
   -- 0134: their app rows are ONLY the one named and those remembered for the list person (roster id, its app user id,
-  -- a phone link). Never by number: two accounts can share one number, and a number typed at join proves nothing (0121).
+  -- a phone link the desk APPROVED: 0175, a waiting or declined one may be another member who typed this number at the
+  -- poster). Never by number: two accounts can share one number, and a number typed at join proves nothing (0121).
   select coalesce(array_agg(m.member_id), '{}') into apps
     from public.gym_members m
    where m.gym_id = g
@@ -222,7 +225,8 @@ begin
           or (l.id is not null and (m.roster_id = l.id
                                     or m.member_id::text = l.data->>'appUserId'
                                     or exists (select 1 from public.gym_phone_links pl
-                                                where pl.gym_id = g and pl.app_member = m.member_id and pl.roster_id = l.id))));
+                                                where pl.gym_id = g and pl.app_member = m.member_id and pl.roster_id = l.id
+                                                  and pl.status = 'approved'))));
 
   -- 0175: anybody who is not proven a test person goes only with p_sure (the owner typed REMOVE). Nothing is deleted yet.
   if not coalesce(p_sure, false) and public._test_person(g, l.id, apps, e0.id) is distinct from 'test' then
@@ -396,7 +400,8 @@ declare
 begin
   if st.staff_id is not null and st.role <> 'owner' then raise exception 'OWNER_ONLY'; end if;
   if num_nonnulls(p_member, p_app_member, p_enquiry) <> 1 then raise exception 'INVALID'; end if;
-  select * into gr from public.gyms where gym_id = g;
+  -- 0175: locked, so no other desk can save a real number on this person between the check below and the removal.
+  select * into gr from public.gyms where gym_id = g for update;
   if gr.status = 'suspended' then raise exception 'SUSPENDED'; end if;
   if not coalesce(gr.owner_test_gym, false) then raise exception 'NOT_TEST_GYM'; end if;
   -- Second lock (owner, 17 Dec 2026: "ensure this is only crispy curves"): only the Crispy Curves gym, whatever flag
@@ -418,7 +423,8 @@ begin
     end if;
   end if;
 
-  -- Their app rows: 0134's rule, copied (only the one named and those remembered for the list person; never by number).
+  -- Their app rows: the rule of owner_remove_test_member, copied (only the one named and those remembered for the list
+  -- person; never by number).
   select coalesce(array_agg(m.member_id), '{}') into apps
     from public.gym_members m
    where m.gym_id = g
@@ -426,7 +432,8 @@ begin
           or (l.id is not null and (m.roster_id = l.id
                                     or m.member_id::text = l.data->>'appUserId'
                                     or exists (select 1 from public.gym_phone_links pl
-                                                where pl.gym_id = g and pl.app_member = m.member_id and pl.roster_id = l.id))));
+                                                where pl.gym_id = g and pl.app_member = m.member_id and pl.roster_id = l.id
+                                                  and pl.status = 'approved'))));
 
   -- 0175: the lock, before anything is deleted. A person with any other number is refused, whatever p_sure says; a person
   -- with no number needs p_sure (the owner typed REMOVE). Nobody found: skipped, so a second tap gets its answer below.

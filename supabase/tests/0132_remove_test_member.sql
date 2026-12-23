@@ -451,6 +451,28 @@ begin
     || '/' || (select (not deleted)::text from public.crm_records where gym_id = gid and id = 'enq-real'), 'NEEDS_SURE/true');
   checks := checks + 6;
 
+  -- (review, 23 Dec) A member with no number typed a test person's number at the poster: the link waits, or was declined.
+  -- They are another person: removing the test person never takes them along. An approved link does belong to him.
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (gid, 'member', 'm-typed', '{"fullName":"Typed Person","phone":"+919811113401"}', 1);
+  k4 := pg_temp.t132_app(gid, 't132-k7', 'Waits');
+  k5 := pg_temp.t132_app(gid, 't132-k8', 'Declined');
+  k6 := pg_temp.t132_app(gid, 't132-k9', 'Approved');
+  insert into public.gym_phone_links(gym_id, app_member, roster_id, phone, status, decided_at) values
+    (gid, k4, 'm-typed', '+919811113401', 'pending', null), (gid, k5, 'm-typed', '+919811113401', 'declined', now()),
+    (gid, k6, 'm-typed', '+919811113401', 'approved', now());
+  mixed := pg_temp.t132_rm(kop, 'm-typed');
+  fails := fails || pg_temp.t132_is('10u a waiting and a declined poster link belong to other people', mixed || '/'
+    || (select count(*) from public.gym_members where member_id in (k4, k5))::text || '/'
+    || (select count(*) from public.gym_members where member_id = k6)::text, 'ok/2/0');
+  -- (review, 23 Dec) No number in the app, but the desk's own record of them has a real one: never "no phone number".
+  k6 := pg_temp.t132_app(gid, 't132-k10', 'Seeta');
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (gid, 'member', 'm-seeta', jsonb_build_object('fullName', 'Seeta', 'phone', '+919811113496', 'appMemberId', k6::text), 1);
+  fails := fails || pg_temp.t132_is('10v a real number on the record that remembers the app row',
+    public._test_person(gid, null, array[k6], null) || '/' || pg_temp.t132_rm(kop, null, k6), 'other/NEEDS_SURE');
+  checks := checks + 2;
+
   -- An empty list, a list with only an empty value, and no secret at all: nobody is a proven test person.
   update public.phone_code_settings set owner_test_codes = '{}';
   fails := fails || pg_temp.t132_is('10q empty list', pg_temp.t132_rm(kop, null, k2), 'NEEDS_SURE');
