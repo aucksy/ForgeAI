@@ -88,7 +88,9 @@ export const ALL_HELP_ARTICLES = [
       'To renew: 1. Open Members and tap the member. 2. Tap "Renew". 3. Pick the plan, type the amount in "Received now", pick "Paid by", then tap "Confirm". ' +
       'A member with no plan shows "Sell membership" instead of "Renew". ' +
       'To collect money still due: 1. Open the member. 2. Tap "Collect payment" (it shows only when money is due). 3. Type the "Amount received", pick "Paid by", then tap "Save payment". ' +
-      'To see who still owes money, open Money, then Dues. Never enter a payment twice to test it.',
+      'To see who owes money, open Money, then Dues. Never enter a payment twice to test it. ' +
+      // R-1183 (offline-money-said 3.1): there is no article of its own on work without internet; this is where the desk looks.
+      'If a payment taken without internet could not be saved, the member\'s page, Dues and "Collect payment" say so. The line shows only on the device that took the money.',
   },
   {
     id: 'online-payments',

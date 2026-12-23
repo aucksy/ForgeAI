@@ -12,8 +12,8 @@ Read proposal.md, design.md and the spec first. Copy each word of the table "Wor
 - [x] 2.3 e2e/offline-money-said.spec.mjs, phone 390x844 and computer 1280x900, light and dark, in the style of e2e/offline3.spec.mjs (it has no refused case: add one with the fake server's refusal): take ₹2,000 offline, refuse it as too old, look at the seven places as staff and as owner; a refused renewal; a refused new member with money, "Sign out" works; remove it; "Clear offline copy". Pictures. Proof: CI and the pictures.
 
 ## 3. Words and records
-- [ ] 3.1 src/crm/logic/whatsNew.ts, deploy/panel/helpArticles.js. Proof: test/crm/whatsNew.test.ts, deploy/panel/helpArticles.test.mjs.
-- [ ] 3.2 docs/system-map: the offline desk rows. Proof: the diff.
+- [x] 3.1 src/crm/logic/whatsNew.ts, deploy/panel/helpArticles.js. Proof: test/crm/whatsNew.test.ts, deploy/panel/helpArticles.test.mjs.
+- [x] 3.2 docs/system-map: the offline desk rows. Proof: the diff.
 - [ ] 3.3 One read of the live database, numbers only and no member rows: how many live plans have a member id that is not on their gym's list. More than 0: tell the main manager. Proof: the number with its time in verify.md.
 
 ## 4. Check and go live
@@ -31,3 +31,6 @@ Read proposal.md, design.md and the spec first. Copy each word of the table "Wor
 - Question: the new lines are English only, as all words of ui/offline.tsx are today, also when the panel is in Hinglish. Keep it so? Answer: yes (sub-manager, 23 Dec 2026). The whole offline part is English today, and half of it in Hinglish reads worse. All its words together are a later item, P4.
 - Code review 23 Dec 20:30: all 8 findings repaired (review.md). 2.3 now plays the real refusals and still needs its first CI run.
 - No browser picture yet of three places from that review: the assistant's card, a renewal request's row, and the "one by one" messages for plans ending. The source test proves the first two are in the code; the pictures belong to 4.1.
+- 3.1: proof 23 Dec 2026, after the merge with request-done-by-hand: whatsNew.test.ts, helpArticles.test.mjs and deploy/hq/english.test.mjs green on the laptop. The help has no article on working without internet, and a new title does not fit (HQ's list of titles and names holds 9,000 letters). So the two sentences stand in "Renew a membership or collect a payment". The news waits in ADMIN_NEWS_PENDING as `pending-offline-money-said`.
+- 3.2: docs/system-map/features.json, rows F-panel-1023 (the waiting list) and F-panel-502 (the bar and the lines).
+- After the merge the list test of D2 ("no other file asks for money") failed once in the first run on the laptop and passed (51 of 51) in two later runs with no change. The reason was not seen; that run took 9.8 seconds in place of 0.5, so a slow disk and the 5 second limit is likely, not proven.

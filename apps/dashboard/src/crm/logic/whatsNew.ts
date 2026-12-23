@@ -1052,4 +1052,14 @@ export const ADMIN_NEWS_PENDING: readonly AdminNewsEntry[] = [
       },
     ],
   },
+  {
+    // R-1183 (offline-money-said 3.1), 23 Dec 2026: moves to ADMIN_NEWS with the first admin panel deploy that ships it (no
+    // migration). Words: the table in the change's design.md.
+    id: 'pending-offline-money-said',
+    lines: [
+      {
+        text: 'If a payment taken without internet could not be saved, the member\'s page, Dues and "Collect payment" now say so on that device.',
+      },
+    ],
+  },
 ];
