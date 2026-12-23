@@ -893,6 +893,28 @@
      }
     },
     {
+     "id": "receipt-link",
+     "what": "A private link to one receipt: scrambled copies of its secret and of the member's number",
+     "from": "admin panel",
+     "to": "gym server (receipt_links)",
+     "platform": "web",
+     "who_sees": "anyone who has the link sees that one receipt",
+     "why": "the member gets the real receipt on WhatsApp without an app or a sign-in; the link stops when the member's number changes",
+     "keep_for": "90 days",
+     "how_deleted": "the nightly keep-rules job; with the gym; by the erase step of one member",
+     "switch": "staff open a receipt that can be sent on WhatsApp",
+     "live_or_test": "not deployed",
+     "under18": "keep",
+     "notice_section_en": "collect/B, keep",
+     "notice_section_hi": "hi-collect/B, hi-keep",
+     "source_link": "supabase/migrations/0177_receipt_links.sql",
+     "code": {
+      "tables": [
+       "supabase:public.receipt_links"
+      ]
+     }
+    },
+    {
      "id": "join-photo",
      "what": "Join online (R-950): a photo of the person's face they chose to add on the gym's join page (a small square picture made on their phone)",
      "from": "website (join-online page)",
@@ -976,7 +998,7 @@
     },
     {
       "id": "desk-whatsapp-messages",
-      "what": "Ready-made WhatsApp messages the desk sends a member or staff member from the staff's own WhatsApp: fee reminders and pay links, invites, sign-in codes, 'message this member'",
+      "what": "Ready-made WhatsApp messages the desk sends a member or staff member from the staff's own WhatsApp: fee reminders and pay links, receipts, invites, sign-in codes, 'message this member'",
       "from": "admin app",
       "to": "Meta (WhatsApp), from the staff's own WhatsApp to the person's number",
       "platform": "web",
