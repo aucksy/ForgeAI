@@ -99,7 +99,7 @@ Hidden from what he sees: robot gyms on HQ's gym list and count. Needs his yes (
   requests in all, 0 connected payment companies). Not in the gym copy. `trial_phones` rows: robots make none (0 on 23 Dec).
 - HQ's System page still counts robot gyms; two of its four tiles already say so. Unchanged from today.
 - Someone who types a robot gym name and a robot phone number when signing up loses only that new gym. Accepted: both are
-  made up and written nowhere for the public. The same holds for a website demo gym or a "turn on the shop" gym with exactly a robot
+  made up and written nowhere for the public. The same holds for a "turn on the shop" gym with exactly a robot
   name and no real phone (design, "Risk taken").
 - The try-out planner leaving out flows when the test key is empty: a separate idea.
 - The page-by-page backup (F463 task 6.4).
