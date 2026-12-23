@@ -70,7 +70,9 @@ MUST_RUN = {"Flows and journeys that check what you changed (R-895)": 600,
             # lints are the same kind (a phone flow against the app): never left to CI either.
             "Phone-test scroll lint": 600,
             "Phone-test words still in the app (TF-031)": 600,
-            "Phone-test tap lint (R-874)": 600}
+            "Phone-test tap lint (R-874)": 600,
+            # 22 Dec 2026 (framework closing, fix 4): tests that still expect words or code this push removed.
+            "Stale-test guards (R-1050)": 600}
 # Steps of the check job before "Set up Node" that are not run here, with the reason (the self-test needs one).
 LEFT_OUT = {
     "Push range (R-929)": "this script works out the same range itself",
@@ -231,6 +233,19 @@ def id_clash(ref, main_rows, pushed_rows, files):
             + "\n  ".join(probs))
 
 
+def bad_rows(ref, pushed_rows, files):
+    """None, or the refusal line when a push to land/ or main changes the fault log and a row in it is not valid: the
+    check job on main is red for every chat then (TF-217, TF-226, and once more on 22 Dec 2026). PURE."""
+    import land
+    import test_faults as tf
+    branch = ref[len("refs/heads/"):] if ref.startswith("refs/heads/") else ref
+    if not (to_main(ref) or branch.startswith(land.LAND_PREFIX)) or FAULT_LOG not in files:
+        return None
+    probs = [f"{r.get('id')}: {p}" for r in pushed_rows for p in tf.row_problems(r)]
+    return (f"prepush_fast: the push of {ref} is stopped: a fault row is not valid.\n  " + "\n  ".join(probs)
+            if probs else None)
+
+
 PY_TEST = re.compile(r"^scripts/(.*/)?test_[^/]+\.py$")
 NODE_TEST = re.compile(r"^(deploy|scripts|apps/hq/test)/.*\.test\.mjs$")
 VITEST = re.compile(r"^apps/(mobile|dashboard)/.*\.test\.tsx?$")
@@ -388,6 +403,14 @@ def extra_plan(files, node, version, quick_names, base, sha, path=CI):
     return cmds, notes
 
 
+def must_run_name(cmd):
+    """PURE. The MUST_RUN step an extra_plan() line stands for (it runs there when the step itself is not a quick
+    step), else None. Such a line gets the step's own limit and stops the push when it does not finish."""
+    if "flows_to_check.py" in cmd:
+        return R895
+    return R1050 if "changed_words_guard.py" in cmd or "fixed_dates_guard.py" in cmd else None
+
+
 def run_extra(work, files, python, node, base, sha, quick_names=None):
     """Run extra_plan()'s lines in `work`: problem strings (notes and passes are printed)."""
     import shlex
@@ -409,7 +432,11 @@ def run_extra(work, files, python, node, base, sha, quick_names=None):
             continue
         argv = shlex.split(c)
         argv[0] = {"python3": python, "node": node}.get(argv[0], argv[0])
-        rc, out = run_capture(argv, work, env, TEST_TIMEOUT)
+        name = must_run_name(c)
+        rc, out = run_capture(argv, work, env, MUST_RUN[name] if name else TEST_TIMEOUT)
+        if rc is None and name:
+            problems.append(on_timeout(name, "")[1])
+            continue
         if rc is None:
             print(f"  {c}: over {TEST_TIMEOUT} s here; land CI runs it", flush=True)
             continue
@@ -751,7 +778,8 @@ def check_push(p, python, node, fetch=True):
         today = time.strftime("%Y-%m-%d", time.gmtime())
         hold = unknown_hold(ref, main_rows, files, git("log", "-1", "--format=%B", sha), today)
         if not hold and FAULT_LOG in files:  # machine-wait: a number main holds for another fault stops the push
-            hold = id_clash(ref, main_rows, tf.load(git("show", f"{sha}:{FAULT_LOG}")), files)
+            pushed = tf.load(git("show", f"{sha}:{FAULT_LOG}"))
+            hold = id_clash(ref, main_rows, pushed, files) or bad_rows(ref, pushed, files)
     except ValueError as e:  # a broken fault log is the check job's to report; it never traps the push here
         hold = None
         print(f"  (could not read {FAULT_LOG} on origin/main: {e})")

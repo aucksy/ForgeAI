@@ -49,6 +49,18 @@ class Checkout(unittest.TestCase):
         self.assertEqual(R.repo_of("https://example.com/x"), "")
 
 
+class IphoneLines(unittest.TestCase):
+    """22 Dec 2026: the list of what a release still needs names the iPhone tests too, before anything starts."""
+
+    def test_ready_missing_and_unreadable(self):
+        self.assertEqual(R.ios_lines(0, "iPhone: ok"), ["iPhone (TestFlight): ready"])
+        out = "iPhone: newest run 1\n::error::iPhone: a whole iPhone run is needed\n::error::iPhone: BLOCKS x\n"
+        self.assertEqual(R.ios_lines(1, out), ["STILL MISSING for iPhone (TestFlight): iPhone: a whole iPhone run is needed",
+                                               "STILL MISSING for iPhone (TestFlight): iPhone: BLOCKS x"])
+        self.assertIn("stopped early", R.ios_lines(1, "")[0])
+        self.assertIn("stopped early", R.ios_lines(1, out + "Traceback (most recent call last):\n")[-1])
+
+
 class FaultLog(unittest.TestCase):
     """R-928: the release stops while a red run that guards main is unsorted, or the runs cannot be read."""
 
