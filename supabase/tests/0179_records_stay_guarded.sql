@@ -4,6 +4,8 @@
 --   "RESULT PASS (n checks)"  - everything worked; the error only undoes the test rows;
 --   "RESULT FAIL: ..."         - the checks that failed (label:what came back).
 -- Before 0179 checks 1, 3, 5, 6 and 8 to 12 fail: no alert was made, and the copy held both tables.
+-- 0179 also stops at its own top when 0175 is not there (its helpers send every pop-up). A test after every migration
+-- cannot show that; a database without 0175 does: 0179 ends with "0179 needs 0175 first".
 -- Check 12 (part B2 of the design) goes red when a later change adds a column whose name sounds like a secret, until
 -- somebody writes here why it may be in the nightly copy, or leaves its table out in _hq_backup_build.
 -- The copy -> wipe -> restore round trip is scripts/backup/ci_drill.sh.
@@ -61,15 +63,20 @@ begin
   perform public.owner_save_web_push(ko, 'https://fcm.googleapis.com/fcm/send/t179-browser-own001', pk, au);
   perform public.owner_save_web_push(kd, 'https://fcm.googleapis.com/fcm/send/t179-browser-dsk002', pk, au);
 
-  -- 1. HQ opens one branch: one urgent line for the owners in each branch of the group, with that gym's name.
+  -- 1. HQ opens one branch: one urgent line for the owners in each branch of the group, with that gym's name. The list
+  --    "MettleUp access" with the reason is in the opened gym, so the other branch says to open that gym.
   r := public.hq_open_emergency(hq, ga, 'leak', 'A data leak was reported to us', 30);
-  checks := checks + 7;
+  checks := checks + 8;
   fails := fails || pg_temp.t179_is('1open', r->>'open', 'true');
   fails := fails || pg_temp.t179_is('1rows', (select count(*)::text from public.gym_alerts where kind = 'support_open' and gym_id in (ga, ga2, gb, gz)), '2');
   select string_agg(distinct a.audience || '/' || a.urgent || '/' || a.route || '/' || a.line, ' | ') into bad
-    from public.gym_alerts a where a.gym_id in (ga, ga2) and a.kind = 'support_open';
+    from public.gym_alerts a where a.gym_id = ga and a.kind = 'support_open';
   fails := fails || pg_temp.t179_is('1line', bad,
     'owner/true//feedback/MettleUp opened the records of T179 Gym One for 30 minutes in an emergency, only to read them. See why under MettleUp access.');
+  select string_agg(distinct a.audience || '/' || a.urgent || '/' || a.route || '/' || a.line, ' | ') into bad
+    from public.gym_alerts a where a.gym_id = ga2 and a.kind = 'support_open';
+  fails := fails || pg_temp.t179_is('1branchline', bad,
+    'owner/true//feedback/MettleUp opened the records of T179 Gym One for 30 minutes in an emergency, only to read them. Open that gym to see why, under MettleUp access.');
   fails := fails || pg_temp.t179_is('1tag', (select string_agg(a.tag, ',' order by a.tag) from public.gym_alerts a where a.kind = 'support_open' and a.gym_id in (ga, ga2)),
     (select string_agg(x.t, ',' order by x.t) from (select 'support_open:' || h.grant_id || ':' || g.id as t
        from public.hq_grants h, unnest(array[ga, ga2]) as g(id) where h.gym_id = ga and h.opened_by = 'hq') x));

@@ -2,14 +2,18 @@
 -- no PIN and no sign-in code. Plan: openspec/changes/records-stay-guarded.
 -- NOT APPLIED LIVE. The live apply waits for the owner's yes naming this file (a live database change).
 -- SQL Editor -> paste this file -> Run. Re-runnable. Apply after 0175 and 0178: hq_panel_push_instant below is 0175's
--- body and calls 0175's helpers (_alert_joined_hold, _alert_joined_wanted, _alert_joined_words).
+-- body and calls 0175's helpers (_alert_joined_hold, _alert_joined_wanted, _alert_joined_words). Without them no pop-up
+-- would go out at all, so this file stops at its top when 0175 is not there.
+-- NEVER RUN 0175 AGAIN AFTER THIS FILE: it would put back its own hq_panel_push_instant, and the pop-up "your records
+-- were opened" would lose its title.
 -- Test: supabase/tests/0179_records_stay_guarded.sql. Round trip of the copy: scripts/backup/ci_drill.sh.
 --
 -- WHAT:
 --   1. A new alert kind, support_open. It is a job like pin_reset (_alert_needs is not changed), so it never leaves the
 --      bell unseen. owner_alert_opened: once a person opened it, it goes to that person's History.
 --   2. hq_open_emergency writes one urgent alert, owners only, for each branch of the business. If it cannot be written,
---      the records do not open.
+--      the records do not open. The reason is in the opened gym's own list, so the other branches' line says to open
+--      that gym.
 --   3. hq_panel_push_instant: the pop-up of this kind has its own title. Every other kind keeps its title.
 --   4. _hq_backup_build: gym_staff_pins and gym_signin_codes are not in the copy; the new field leftOut names them. The
 --      format name stays. hq_backup_snapshot is not touched (it keeps 0170's 8 s).
@@ -19,6 +23,15 @@
 --   0175. The alert kind may stay.
 
 set lock_timeout = '3s';
+
+do $$
+begin
+  if to_regprocedure('public._alert_joined_hold(uuid)') is null
+     or to_regprocedure('public._alert_joined_wanted(public.gym_alerts)') is null
+     or to_regprocedure('public._alert_joined_words(uuid)') is null then
+    raise exception '0179 needs 0175 first (its _alert_joined_ helpers): without them no pop-up is sent. Nothing was changed.';
+  end if;
+end $$;
 
 -- ------------------------------------------------------------------ 0075's alert kinds + 'support_open' (0121 pattern)
 do $$
@@ -82,7 +95,9 @@ begin
   insert into public.gym_alerts(gym_id, kind, ref_id, tag, audience, urgent, line, route)
     select b.id, 'support_open', x.grant_id::text, 'support_open:' || x.grant_id || ':' || b.id, 'owner', true,
            'MettleUp opened the records of ' || (select left(btrim(g.name), 80) from public.gyms g where g.gym_id = p_gym)
-             || ' for ' || p_minutes || ' minutes in an emergency, only to read them. See why under MettleUp access.', '/feedback'
+             || ' for ' || p_minutes || ' minutes in an emergency, only to read them. '
+             || case when b.id = p_gym then 'See why under MettleUp access.'
+                     else 'Open that gym to see why, under MettleUp access.' end, '/feedback'
       from unnest(public._branch_ids(p_gym)) as b(id);
   perform public._hq_log(a, 'support_open', p_gym, left(btrim(p_reason), 500),
     jsonb_build_object('reasonKind', p_reason_kind, 'minutes', p_minutes, 'grantId', x.grant_id));
@@ -213,7 +228,8 @@ declare
   bvals  jsonb[] := '{}';
   users  jsonb;
   idents jsonb;
-  -- 0179: in no copy, so a stolen file opens no desk. Keep the order: the tests and scripts/backup read this list.
+  -- 0179: The copy holds no PIN and no sign-in code. The key that proves a phone number is still in it, until its own
+  -- change. Keep the order: the tests and scripts/backup read this list.
   left_out text[] := array['gym_signin_codes', 'gym_staff_pins'];
   drop_cols text[] := array['encrypted_password', 'confirmation_token', 'recovery_token', 'email_change_token_new',
     'email_change_token_current', 'reauthentication_token', 'phone_change_token'];
