@@ -46,7 +46,8 @@ command_not_found_handle() {
 qa_failfast() {
   [ "${QA_FAILFAST:-}" = 1 ] || return 0
   # R-884 (T-03): inside a u-part that may still run again whole (upart below), fail fast waits for its end.
-  [ -z "${UPART:-}" ] || return 0
+  # R-1099: the same inside an old part (oldpart_begin checks before it starts).
+  [ -z "${UPART:-}${OLDPART:-}" ] || return 0
   # R-1069: a red u-part keeps status as it was and goes on UPART_REDS (upart below)
   [ -z "${UPART_REDS:-}" ] || status=1
   [ "${status:-0}" != 0 ] || return 0
@@ -61,9 +62,36 @@ qa_failfast() {
   for tag in data_app_crash data_app_native_crash data_app_anr; do
     adb shell dumpsys dropbox --print "$tag" >> "$OUT/dropbox.txt" 2>/dev/null || true
   done
-  python3 "$QA_DIR/qa_report.py" scan "$OUT" >> "$OUT/timeline.txt" 2>&1 || true
+  python3 "$QA_DIR/qa_report.py" scan "$OUT" 2>&1 | tee -a "$OUT/timeline.txt" || true
   python3 "$QA_DIR/qa_report.py" skipped "$OUT" > /dev/null 2>&1 || true
   exit 1
+}
+# R-1099 (D2, 23 Dec 2026): the parts that upart() (below) does not run (A ... M, UH ... UK, UAT, UATC, UGYM, U15, LBL,
+# W, FEEL, MK) get an end line of their own too, so the release check counts each part, never the whole piece:
+# oldpart_begin X saves `status` and clears it; oldpart_end X writes "PART X PASSED on its first try", or "PART X FAILED"
+# when ANY step of the part was red, puts a red X on UPART_REDS and the saved status back. No second try is added here.
+# A part skipped for a missing server function (qa_server_missing, partial run) gets no end line: it proves nothing.
+UPART_REDS=""  # R-1069: the parts that ended red (upart and oldpart_end); the run ends red when any did (its last lines)
+OLDPART=""
+oldpart_begin() {  # $1 = part name
+  qa_failfast
+  OLDPART=$1; OLDPART_SAVED=$status; OLDPART_SKIPPED=""; status=0
+  OLDPART_MISSING=$(cat "$OUT/not-found.txt" 2>/dev/null | wc -l)
+}
+oldpart_end() {  # $1 = the same part name
+  local up
+  up=$(echo "$1" | tr '[:lower:]' '[:upper:]')
+  if [ "$OLDPART" != "$1" ]; then
+    status=1; log "OLD PART FAILED: oldpart_end $1 has no oldpart_begin (open: ${OLDPART:-none})"; return 0
+  fi
+  # a command the shell could not find inside this part (command_not_found_handle): the part did not do all its steps
+  [ "$(cat "$OUT/not-found.txt" 2>/dev/null | wc -l)" = "$OLDPART_MISSING" ] || status=1
+  if [ "$status" != 0 ]; then
+    log "PART $up FAILED"; UPART_REDS="$UPART_REDS $1"
+  elif [ -z "$OLDPART_SKIPPED" ]; then
+    log "PART $up PASSED on its first try"
+  fi
+  status=$OLDPART_SAVED; OLDPART=""
 }
 # ---------------------------------------------------------------- the run's OWN gyms (9 Nov 2026)
 # The fixed test gyms FORGE1 ("ForgeAI Test Gym") and RAMS01 ("RAM'S FITNESS CLUB IMPACT") are gone
@@ -421,6 +449,7 @@ qa_server_missing() {
     status=1
     log "PART $1 FAILED: $2"
   else
+    OLDPART_SKIPPED=1
     log "PART $1 SKIPPED (partial run): $2"
   fi
 }
@@ -509,6 +538,7 @@ if [ -n "$QA_SHARD_LIST" ] && qa_any_old && ! qa_runs a; then
 fi
 # ---------------------------------------------------------------- part A
 if qa_runs a; then
+oldpart_begin a
 log "part A start"
 maestro test --format junit --output "$OUT/part-a.xml" --test-output-dir "$OUT/part-a" "$QA_DIR/phase1-a.yaml" \
   > "$OUT/part-a.log" 2>&1 || { status=1; log "PART A FAILED"; }
@@ -597,10 +627,12 @@ python3 "$QA_DIR/notif.py" alone "$OUT/notifications-during-rest.txt" >> "$OUT/t
 # v0.26.1: the rest card was showing during the rest (what a paired watch would show); Phase 6:
 # with its three buttons in the order Done, +15 s, Skip (the next set exists, so Done shows).
 python3 "$QA_DIR/notif.py" card "$OUT/notifications-during-rest.txt" "Rest 0:30" >> "$OUT/timeline.txt" || status=1
+oldpart_end a
 fi  # part a
 
 # ---------------------------------------------------------------- part B
 if qa_runs b; then
+oldpart_begin b
 adb shell cmd statusbar expand-notifications
 sleep 2
 adb exec-out screencap -p > "$OUT/b-shade.png"
@@ -617,10 +649,12 @@ free_maestro
 log "part B start"
 maestro test --format junit --output "$OUT/part-b.xml" --test-output-dir "$OUT/part-b" "$QA_DIR/phase1-b.yaml" \
   > "$OUT/part-b.log" 2>&1 || { status=1; log "PART B FAILED"; }
+oldpart_end b
 fi  # part b
 
 # ---------------------------------------------------------------- part C (Phase 2 exercises)
 if qa_runs c; then
+oldpart_begin c
 adb shell cmd statusbar collapse >/dev/null 2>&1 || true
 # Part B's Maestro driver can still hold its port right after B ends; a third session then
 # fails "Failed to bind to address :36609" before its first step. Stop it and let it go.
@@ -628,10 +662,12 @@ free_maestro
 log "part C start"
 maestro test --format junit --output "$OUT/part-c.xml" --test-output-dir "$OUT/part-c" "$QA_DIR/phase2-c.yaml" \
   > "$OUT/part-c.log" 2>&1 || { status=1; log "PART C FAILED"; }
+oldpart_end c
 fi  # part c
 
 # ---------------------------------------------------------------- part D (Phase 3 progress)
 if qa_runs d; then
+oldpart_begin d
 # Two SAMPLE pictures in the phone's gallery for the progress-photo steps (they say "Sample
 # photo" on them). Media scan so Android's photo picker lists them.
 push_fixture "$QA_DIR/fixtures/sample-progress-1.png" /sdcard/Pictures/forgeai-sample-1.png
@@ -645,26 +681,32 @@ free_maestro
 log "part D start"
 maestro test --format junit --output "$OUT/part-d.xml" --test-output-dir "$OUT/part-d" "$QA_DIR/phase3-d.yaml" \
   > "$OUT/part-d.log" 2>&1 || { status=1; log "PART D FAILED"; }
+oldpart_end d
 fi  # part d
 
 # ---------------------------------------------------------------- part E (records live + share)
 if qa_runs e; then
+oldpart_begin e
 free_maestro
 log "part E start"
 maestro test --format junit --output "$OUT/part-e.xml" --test-output-dir "$OUT/part-e" "$QA_DIR/phase3-e.yaml" \
   > "$OUT/part-e.log" 2>&1 || { status=1; log "PART E FAILED"; }
+oldpart_end e
 fi  # part e
 
 # ---------------------------------------------------------------- part F (v0.25.1: figure + best pace)
 if qa_runs f; then
+oldpart_begin f
 free_maestro
 log "part F start"
 maestro test --format junit --output "$OUT/part-f.xml" --test-output-dir "$OUT/part-f" "$QA_DIR/v0251-f.yaml" \
   > "$OUT/part-f.log" 2>&1 || { status=1; log "PART F FAILED"; }
+oldpart_end f
 fi  # part f
 
 # ---------------------------------------------------------------- part G (v0.26.0: routines and plans)
 if qa_runs g; then
+oldpart_begin g
 # A routine file "someone shared", in Downloads, for the import steps.
 push_fixture "$QA_DIR/fixtures/qa-shared.forgeai.json" /sdcard/Download/qa-shared.forgeai.json
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Download/qa-shared.forgeai.json" >/dev/null 2>&1 || true
@@ -674,10 +716,12 @@ log "downloads: $(wait_media qa-shared 1 20 downloads) routine file"
 free_maestro
 log "part G start"
 maestro test --format junit --output "$OUT/part-g.xml" --test-output-dir "$OUT/part-g" "$QA_DIR/v0260-g.yaml"   > "$OUT/part-g.log" 2>&1 || { status=1; log "PART G FAILED"; }
+oldpart_end g
 fi  # part g
 
 # ---------------------------------------------------------------- part H (v0.26.1: the watch's rest card)
 if qa_runs h; then
+oldpart_begin h
 # The cloud phone cannot pair a watch. A watch shows exactly the phone's swipe-away alerts and
 # runs their buttons on the phone, so the card, its buttons and the end alert are proven here.
 free_maestro
@@ -750,10 +794,12 @@ python3 "$QA_DIR/notif.py" over-text "$OUT/h-after-rest-app-open.txt" "Bench Pre
 sleep 65
 adb shell dumpsys notification --noredact > "$OUT/h-after-over-timeout.txt"
 python3 "$QA_DIR/notif.py" live-back "$OUT/h-after-over-timeout.txt" >> "$OUT/timeline.txt" || status=1
+oldpart_end h
 fi  # part h
 
 # ---------------------------------------------------------------- part H3 (v0.37.1, audit C1)
 if qa_runs h3; then
+oldpart_begin h3
 # The live workout card with ForgeAI CLOSED (Android stopped it in the background). Owner decision
 # (5 Dec 2026): the card has NO button ("Complete set" saved the suggested numbers in one tap).
 # H3A leaves the app on set 4 (the last) and goes home; the script stops the app's process and
@@ -812,18 +858,22 @@ r910_lines=$(grep -c 'ForgeRest' "$OUT/h3-r910-l3-logcat.txt" 2>/dev/null || tru
 log "R910 L3: after 10 minutes open, app process '$r910_pid' (empty = stopped), ForgeRest log lines ${r910_lines:-0} (about $(( ${r910_lines:-0} / 10 )) a minute)"
 [ -n "$r910_pid" ] || { status=1; log "R910 L3 FAILED: the app stopped while left open"; }
 adb shell svc power stayon false >/dev/null 2>&1 || true
+oldpart_end h3
 fi  # part h3
 
 # ---------------------------------------------------------------- part P1 (15 Oct 2026: plates and bars)
 if qa_runs p1; then
+oldpart_begin p1
 free_maestro
 log "part P1 start"
 maestro test --format junit --output "$OUT/part-p1.xml" --test-output-dir "$OUT/part-p1" "$QA_DIR/p1-plates.yaml" > "$OUT/part-p1.log" 2>&1 || { status=1; log "PART P1 FAILED"; }
 adb shell input keyevent KEYCODE_HOME
+oldpart_end p1
 fi  # part p1
 
 # ---------------------------------------------------------------- part P2 (15 Oct 2026: pause the workout)
 if qa_runs p2; then
+oldpart_begin p2
 # Paused, the duration must not move: its accessibility label is read twice, 70 s apart.
 # The 70 s wait reads the SCREEN: keep it awake (review).
 adb shell svc power stayon true >/dev/null 2>&1 || true
@@ -848,10 +898,12 @@ else
   log "PART P2A FAILED"
 fi
 adb shell input keyevent KEYCODE_HOME
+oldpart_end p2
 fi  # part p2
 
 # ---------------------------------------------------------------- part I (v0.27.0: the rest of Phase 5)
 if qa_runs i; then
+oldpart_begin i
 # A Strong export "someone made" (older layout, pounds and miles), in Downloads, for the import.
 push_fixture "$QA_DIR/fixtures/qa-strong.csv" /sdcard/Download/qa-strong.csv
 adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
@@ -876,6 +928,7 @@ adb shell dumpsys alarm | grep -c "com.mettleup.app" > "$OUT/i-alarm-count.txt" 
 log "dumpsys alarm lines mentioning the app after part I (not an alarm count): $(cat "$OUT/i-alarm-count.txt" 2>/dev/null)"
 adb shell dumpsys appwidget > "$OUT/i-appwidget.txt" 2>/dev/null || true
 log "home-screen widget list saved (i-appwidget.txt); ForgeAI widget lines: $(grep -c 'com.forgeai.phone.TodayWidget' "$OUT/i-appwidget.txt" 2>/dev/null)"
+oldpart_end i
 fi  # part i
 
 # ---------------------------------------------------------------- widget link (audit Phase 6, PH-09)
@@ -953,10 +1006,12 @@ widget_link() {
   fi
 }
 if qa_runs link; then
+oldpart_begin link
 widget_link 1 "forgeai://workout/start"
 widget_link 2 "forgeai://workout/start?routine=not-a-routine"
 free_maestro
 adb shell input keyevent KEYCODE_HOME
+oldpart_end link
 fi  # part link
 
 # ---------------------------------------------------------------- part I2 (audit Phase 6, PH-01: notifications off)
@@ -964,6 +1019,7 @@ fi  # part link
 # "Turn on notifications". Blocked here by taking the notification permission away (Android stops the app);
 # given back right after, for the parts that follow.
 if qa_runs i2; then
+oldpart_begin i2
 adb shell pm revoke "$PKG" android.permission.POST_NOTIFICATIONS > "$OUT/i2-revoke.txt" 2>&1 || log "NOTIFICATIONS OFF: could not revoke the permission ($(tr -d '\r' < "$OUT/i2-revoke.txt"))"
 sleep 2
 free_maestro
@@ -979,22 +1035,26 @@ else
   status=1
 fi
 adb shell input keyevent KEYCODE_HOME
+oldpart_end i2
 fi  # part i2
 
 # ---------------------------------------------------------------- part J (v0.28.0: the member's own Hevy routines)
 # A real-format Hevy .csv (text dates) with two routines, free workouts and an old name.
 if qa_runs j; then
+oldpart_begin j
 push_fixture "$QA_DIR/fixtures/qa-hevy.csv" /sdcard/Download/qa-hevy.csv
 adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
 free_maestro
 log "part J start"
 maestro test --format junit --output "$OUT/part-j.xml" --test-output-dir "$OUT/part-j" "$QA_DIR/v0280-j.yaml"   > "$OUT/part-j.log" 2>&1 || { status=1; log "PART J FAILED"; }
+oldpart_end j
 fi  # part j
 
 # ---------------------------------------------------------------- part J2 (v0.40.0: press, hold, drag a routine)
 # The flow brings Push A and Pull A on screen; then a real finger's touch events (down, hold, move, up)
 # moves Push A below Pull A, the screen is read back, and the same drag puts it back.
 if qa_runs j2; then
+oldpart_begin j2
 free_maestro
 log "part J2 start"
 if maestro test --format junit --output "$OUT/part-j2.xml" --test-output-dir "$OUT/part-j2" "$QA_DIR/v0400-j2.yaml" > "$OUT/part-j2.log" 2>&1; then
@@ -1062,6 +1122,7 @@ else
   log "PART J2 FAILED"
 fi
 adb shell input keyevent KEYCODE_HOME
+oldpart_end j2
 fi  # part j2
 
 # ---------------------------------------------------------------- part J3 (15 Oct 2026: drag an exercise mid-workout)
@@ -1070,6 +1131,7 @@ fi  # part j2
 # as J2 holds the 2nd exercise's name row and drags it above the 1st; the order is read back
 # (drag_check.py ex-names) and j3-end.yaml discards the workout.
 if qa_runs j3; then
+oldpart_begin j3
 free_maestro
 log "part J3 start"
 # The live workout's clock ticks every second, so `uiautomator dump` can fail to find an idle
@@ -1192,11 +1254,13 @@ free_maestro
 maestro test --format junit --output "$OUT/j3-end.xml" --test-output-dir "$OUT/j3-end" "$QA_DIR/j3-end.yaml" > "$OUT/j3-end.log" 2>&1 \
   || log "J3 end: no workout to discard, or the discard flow failed (j3-end.log)"
 adb shell input keyevent KEYCODE_HOME
+oldpart_end j3
 fi  # part j3
 
 # ---------------------------------------------------------------- part K (v0.28.0: an export shared to ForgeAI)
 # The Files app, as a person shares a file (qa-hevy.csv was pushed to Downloads for part J).
 if qa_runs k; then
+oldpart_begin k
 qa_runs j || push_fixture "$QA_DIR/fixtures/qa-hevy.csv" /sdcard/Download/qa-hevy.csv
 adb shell am force-stop dev.mobile.maestro >/dev/null 2>&1 || true
 adb shell am force-stop dev.mobile.maestro.test >/dev/null 2>&1 || true
@@ -1206,6 +1270,7 @@ log "part K start"
 maestro test --format junit --output "$OUT/part-k.xml" --test-output-dir "$OUT/part-k" "$QA_DIR/v0280-k.yaml"   > "$OUT/part-k.log" 2>&1 || { status=1; log "PART K FAILED"; }
 adb logcat -d -s ForgeShare:W > "$OUT/k-share-log.txt" 2>/dev/null || true
 log "share errors logged: $(grep -c 'ForgeShare' "$OUT/k-share-log.txt" 2>/dev/null)"
+oldpart_end k
 fi  # part k
 
 # ---------------------------------------------------------------- part L (v0.29.0: Import routines from a Hevy link)
@@ -1213,6 +1278,7 @@ fi  # part k
 # Audit Phase 4: first his Hevy HISTORY of those routines (two rounds of Push 1 → … → Leg 2), so
 # the folder takes his real rotation and Today after Push 1 is Pull 1, as on his phone.
 if qa_runs l; then
+oldpart_begin l
 push_fixture "$QA_DIR/fixtures/qa-jaipur.csv" /sdcard/Download/qa-jaipur.csv
 adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
 log "downloads: $(wait_media qa-jaipur 1 20 downloads) Jaipur history file"
@@ -1220,6 +1286,7 @@ adb shell am force-stop dev.mobile.maestro >/dev/null 2>&1 || true
 adb shell am force-stop dev.mobile.maestro.test >/dev/null 2>&1 || true
 log "part L start"
 maestro test --format junit --output "$OUT/part-l.xml" --test-output-dir "$OUT/part-l" "$QA_DIR/v0290-l.yaml"   > "$OUT/part-l.log" 2>&1 || { status=1; log "PART L FAILED"; }
+oldpart_end l
 fi  # part l
 
 # ---------------------------------------------------------------- part N (audit Phase 3: History holds everything)
@@ -1227,10 +1294,12 @@ fi  # part l
 # workouts), an old workout's edit (⋯ → Edit workout) asks before Back throws it away, Log a past
 # workout. Saves nothing, so part M's count holds.
 if qa_runs n; then
+oldpart_begin n
 free_maestro
 log "part N start"
 maestro test --format junit --output "$OUT/part-n.xml" --test-output-dir "$OUT/part-n" "$QA_DIR/audit3-n.yaml" \
   > "$OUT/part-n.log" 2>&1 || { status=1; log "PART N FAILED"; }
+oldpart_end n
 fi  # part n
 
 # ---------------------------------------------------------------- part P9 (audit Phase 9: beyond Hevy)
@@ -1239,6 +1308,7 @@ fi  # part n
 # count afresh). Then the app icon's long-press shortcuts must be in Android's shortcut list:
 # "Log body weight", and "Start …" / "Resume workout" (Shortcuts.kt, from the Today widget's answer).
 if qa_runs p9; then
+oldpart_begin p9
 free_maestro
 log "part P9 start"
 maestro test --format junit --output "$OUT/part-p9.xml" --test-output-dir "$OUT/part-p9" "$QA_DIR/phase9-p.yaml" \
@@ -1251,6 +1321,7 @@ else
   status=1
   log "APP ICON SHORTCUTS: MISSING from dumpsys shortcut (p9-shortcuts.txt)"
 fi
+oldpart_end p9
 fi  # part p9
 
 # ---------------------------------------------------------------- part R (the 3-tab redesign, photographed)
@@ -1263,6 +1334,7 @@ fi  # part p9
 # (r-*.png) are gathered in qa-out/redesign/ (Maestro writes them into the part's output folder,
 # or on an older Maestro the working folder).
 if qa_runs r; then
+oldpart_begin r
 free_maestro
 qa_gym shop || true
 log "part R start (shop gym $TCODE)"
@@ -1272,6 +1344,7 @@ mkdir -p "$OUT/redesign"
 { find "$OUT/part-r" -name "r-*.png" 2>/dev/null; find "$PWD" -maxdepth 1 -name "r-*.png" 2>/dev/null; } \
   | while read -r f; do cp "$f" "$OUT/redesign/" 2>/dev/null; done
 log "REDESIGN TOUR: $(find "$OUT/redesign" -name "r-*.png" 2>/dev/null | wc -l | tr -d ' ') screenshots in qa-out/redesign/"
+oldpart_end r
 fi  # part r
 
 # ---------------------------------------------------------------- part BR (gym branding, Level 1)
@@ -1295,6 +1368,7 @@ br_probe() {
     -d '{"p_key":"qa-probe","p_accent":null,"p_bg":null,"p_logo_url":null,"p_heading":null}' 2>/dev/null || echo "000"
 }
 BR_PROBE=$(qa_runs br && br_probe)
+qa_runs br && oldpart_begin br
 if ! qa_runs br; then
   :
 elif [ "$BR_PROBE" = "404" ] || [ "$BR_PROBE" = "no-config" ]; then
@@ -1350,6 +1424,7 @@ sys.exit(0 if plain_run >= 2 else 1)
     log "PART BR FAILED: the start-up screen was not switched (br-splash-log.txt)"
   fi
 fi
+qa_runs br && oldpart_end br
 
 # ---------------------------------------------------------------- part INV (v0.38.0: invite link)
 # The gym's invite link opens the app on "Join <gym>" (invite-a..d.yaml): join the run's shop gym
@@ -1373,6 +1448,7 @@ inv_open() {
   sleep 3
 }
 INV_PROBE=$(qa_runs inv && inv_probe)
+qa_runs inv && oldpart_begin inv
 if ! qa_runs inv; then
   :
 elif [ "$INV_PROBE" != "200" ]; then
@@ -1411,6 +1487,7 @@ else
   { find "$OUT"/part-inv-* -name "inv-*.png" 2>/dev/null; find "$PWD" -maxdepth 1 -name "inv-*.png" 2>/dev/null; }     | while read -r f; do cp "$f" "$OUT/invite/" 2>/dev/null; done
   log "INVITE TOUR: $(find "$OUT/invite" -name "inv-*.png" 2>/dev/null | wc -l | tr -d ' ') screenshots in qa-out/invite/"
 fi
+qa_runs inv && oldpart_end inv
 
 # ---------------------------------------------------------------- part INV-f (QR self check-in, 15 Oct 2026)
 # The gym's check-in poster link /c/<CODE> opens "Check in at <gym>" (checkin-f1..f3.yaml). A fresh
@@ -1428,6 +1505,7 @@ ci_probe() {
 inv_url=${inv_url:-$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra']['supabaseUrl'])" "$QA_DIR/../app.json" 2>/dev/null)}
 inv_key=${inv_key:-$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['expo']['extra']['supabasePublishableKey'])" "$QA_DIR/../app.json" 2>/dev/null)}
 CI_PROBE=$(qa_runs invf && ci_probe)
+qa_runs invf && oldpart_begin invf
 if ! qa_runs invf; then
   :
 elif [ "$CI_PROBE" = "404" ] || [ "$CI_PROBE" = "no-config" ]; then
@@ -1487,16 +1565,19 @@ print(json.dumps({'p_key': key, 'p_base': 0, 'p_records': [{'k': 'member', 'id':
       | while read -r f; do cp "$f" "$OUT/invite/" 2>/dev/null; done
   fi
 fi
+qa_runs invf && oldpart_end invf
 
 # ---------------------------------------------------------------- part P0 (audit toolkit: permission off)
 # The camera permission is taken away in the flow's own launchApp; Android's camera question must
 # appear and the app must explain a refusal. Runs before part M, whose reinstall could leave the
 # app on its welcome screen; part M reinstalls anyway, and later launches allow every permission.
 if qa_runs p0; then
+oldpart_begin p0
 free_maestro
 log "part P0 start"
 maestro test --format junit --output "$OUT/part-p0.xml" --test-output-dir "$OUT/part-p0" "$QA_DIR/p0-permissions-off.yaml" > "$OUT/part-p0.log" 2>&1 || { status=1; log "PART P0 FAILED"; }
 adb shell input keyevent KEYCODE_HOME
+oldpart_end p0
 fi  # part p0
 
 # ---------------------------------------------------------------- part M (backup survives a reinstall)
@@ -1672,8 +1753,10 @@ part_m() {
   fi
 }
 if qa_runs m; then
+oldpart_begin m
 log "part M start"
 part_m
+oldpart_end m
 fi  # part m
 
 # Picture + screen tree helpers for the feel parts and the gate parts that photograph a state (R-654,
@@ -1759,18 +1842,23 @@ uat_notif() {  # granted=true|false of ForgeAI's notification permission
 
 # UH: a past workout logged from Calendar and saved, edited and saved, deleted (uat-h.yaml).
 if qa_runs uh; then
+  oldpart_begin uh
   uat_part uh uat-h.yaml && log "UAT UH: a past workout logged + saved, edited + saved (kept after a restart) and deleted, each checked on screen"
+  oldpart_end uh
 fi
 
 # UR: start while one is open (Resume / Discard and start new), untick keeps the numbers, Remove set
 # and swipe Delete each undone, Finish with a set fewer -> Update routine (uat-r.yaml).
 if qa_runs ur; then
+  oldpart_begin ur
   uat_part ur uat-r.yaml && log "UAT UR: Resume / Discard and start new, untick kept, Remove set + Undo, swipe + Undo, Update routine, each checked on screen"
+  oldpart_end ur
 fi
 
 # UN: "Rest alerts are off" during a workout, notifications taken away as a member would (pm revoke).
 # Given back after, as part I2 does.
 if qa_runs un; then
+  oldpart_begin un
   uat_passed ur || gate_flow un_seed gate-demo.yaml || true
   adb shell pm revoke "$PKG" android.permission.POST_NOTIFICATIONS > "$OUT/un-revoke.txt" 2>&1 || log "UAT UN: could not revoke the notification permission ($(tr -d '\r' < "$OUT/un-revoke.txt"))"
   sleep 2
@@ -1789,6 +1877,7 @@ if qa_runs un; then
     status=1
     log "UAT UN FAILED: the notification permission could not be given back ($(tr -d '\r' < "$OUT/un-grant.txt"))"
   fi
+  oldpart_end un
 fi
 
 # UD: remove the demo with an own workout, load-demo questions, import Replace + Undo, Save my
@@ -1796,6 +1885,7 @@ fi
 # the file it shares (the app's cache, read as root on this google_apis image) must hold the 12
 # workouts the Profile counted.
 if qa_runs ud; then
+  oldpart_begin ud
   push_fixture "$QA_DIR/fixtures/qa-hevy.csv" /sdcard/Download/qa-hevy.csv
   adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
   log "downloads: $(wait_media qa-hevy 1 20 downloads) Hevy file for UD"
@@ -1834,19 +1924,23 @@ print(len({(r.get('title'), r.get('start_time'), r.get('end_time')) for r in row
     adb shell input keyevent KEYCODE_BACK
     sleep 2
   fi
+  oldpart_end ud
 fi
 
 # UE: Erase all data as a solo member (and the app reopens on the welcome), the welcome's "From Hevy"
 # opening the import by itself (U-M2), Erase as a member of the run's own shop gym (qa_gym shop) (uat-e.yaml).
 if qa_runs ue; then
+  oldpart_begin ue
   uat_passed ud || gate_flow ue_seed gate-demo.yaml || true
   qa_gym shop || true
   uat_part ue uat-e.yaml -e "TCODE=$TCODE" -e "TGYM=$TGYM" && log "UAT UE: erase (solo, then as a member of $TGYM $TCODE) and the Hevy import opening by itself, each checked on screen"
+  oldpart_end ue
 fi
 # UBK (R-123): restore qa-backup.zip (qa/tools/make_backup_zip.py, as ForgeAI 0.55.2 writes one)
 # from a fresh install's welcome screen, check the routines' order and the settings, then "Save a
 # backup": the share sheet is in front and the app's cache holds mettleup-backup-<date>.zip.
 if qa_runs ubk; then
+  oldpart_begin ubk
   # 1 Nov 2026: first, the welcome's gym code is checked with the live gym at once: ZZZZZ9 -> "No gym
   # has the code", the run's shop gym's code -> "<its name> found" (welcome-gym.yaml). uat-bk.yaml starts afresh.
   qa_gym shop || true
@@ -1877,6 +1971,7 @@ print(z.testzip() is None, b['app'], b['counts']['workouts'], ','.join(names), l
     fi
     log "UAT UBK: welcome -> Restore from a backup -> summary -> Restore; routines in order, name, lb, weekly goal 5, Large step + Strength; Save a backup -> share sheet"
   fi
+  oldpart_end ubk
 fi
 # UAT WP4b: ub uf ua uv ug uk (qa/uat-wp4b.sh).
 # shellcheck source=uat-wp4b.sh
@@ -5766,7 +5861,6 @@ phone_restore() {
   fi
   log "phone put back for the second try: clock $(adb shell date 2>/dev/null | tr -d '\r'), settings$PH_VALS, size ${PH_SIZE:-default}, density ${PH_DENS:-default}, dark mode ${PH_NIGHT:-?}"
 }
-UPART_REDS=""  # R-1069: the u-parts that ended red (upart); the run ends red when any did (its last lines)
 upart() {  # $1 = u-part name, $2 = its function (named on the line for flows_to_check.py): runs it, and once
   # more whole when the first try is red (T-03)
   local n="$1" fn="${2:-part_$1}" up prev first f w0 rc
@@ -5819,10 +5913,10 @@ upart() {  # $1 = u-part name, $2 = its function (named on the line for flows_to
   return 1
 }
 qa_runs u701 && ! qa_runs uat && { upart u701 part_u701; }
-qa_runs uat && { log "gate part UAT begins"; part_uat; }
-qa_runs uatc && ! qa_runs uat && { log "gate part UATC begins"; part_uat_core; }
+qa_runs uat && { log "gate part UAT begins"; oldpart_begin uat; part_uat; oldpart_end uat; }
+qa_runs uatc && ! qa_runs uat && { log "gate part UATC begins"; oldpart_begin uatc; part_uat_core; oldpart_end uatc; }
 qa_runs u355 && ! qa_runs uat && { upart u355 part_u355; }
-qa_runs ugym && ! qa_runs uat && { log "gate part UGYM begins"; part_ugym || status=1; }
+qa_runs ugym && ! qa_runs uat && { log "gate part UGYM begins"; oldpart_begin ugym; part_ugym || status=1; oldpart_end ugym; }
 qa_runs u344 && ! qa_runs uat && { upart u344 part_u344; }
 qa_runs u358 && ! qa_runs uat && { upart u358 part_u358; }
 qa_runs u366 && ! qa_runs uat && { upart u366 part_u366; }
@@ -5922,9 +6016,9 @@ part_lbl() {
   printf '<testsuites><testsuite name="lbl" tests="2" failures="%s"></testsuite></testsuites>\n' "$rc" > "$OUT/part-lbl.xml"
   [ "$rc" = 0 ] || status=1
 }
-qa_runs lbl && { log "gate part LBL begins"; part_lbl; }
+qa_runs lbl && { log "gate part LBL begins"; oldpart_begin lbl; part_lbl; oldpart_end lbl; }
 # R-359/R-345 (5 Nov 2026): the In use journey alone (pictures rel-345/357/359), with only=u15.
-qa_runs u15 && ! qa_runs uat && { log "gate part U15 begins"; uat_flow uat15 uat-rel-15-inuse-journey.yaml || status=1; }
+qa_runs u15 && ! qa_runs uat && { log "gate part U15 begins"; oldpart_begin u15; uat_flow uat15 uat-rel-15-inuse-journey.yaml || status=1; oldpart_end u15; }
 qa_runs u76 && ! qa_runs uat && { upart u76 part_u76; }
 # R-1051 (F346, 14 Dec 2026): "MettleUp could not start" on a cold start (nightly 49177022695, shard 4: a force stop,
 # then a link opened the app and its first database read failed with "doesn't contain valid id"). The app now opens
@@ -6194,7 +6288,24 @@ w_life699() {
   return 0
 }
 part_w() {
-  local ms
+  local ms i online=no
+  # 0. This part's clock is months ahead, so Android's own internet check fails (it needs a valid certificate). Android
+  # repeats that check whenever a Google service reports a failed call: the phone then says "no internet" and the app
+  # rightly shows "You're offline" (runs 51234797228 and 51241760469, TF-247). So Android's check is off from here
+  # on (the parts after this one keep this clock). The networks connect again: Android reads this switch only then.
+  adb shell settings put global captive_portal_mode 0 >/dev/null 2>&1 || true
+  adb shell svc wifi disable >/dev/null 2>&1 || true
+  adb shell svc data disable >/dev/null 2>&1 || true
+  sleep 3
+  adb shell svc wifi enable >/dev/null 2>&1 || true
+  adb shell svc data enable >/dev/null 2>&1 || true
+  for i in $(seq 1 30); do
+    # Only a live network's own line counts; an app's waiting request also holds the words WIFI and VALIDATED.
+    adb shell dumpsys connectivity 2>/dev/null | tr -d '\r' > "$OUT/w-network.txt"
+    grep -qE '^ *NetworkAgentInfo.*WIFI.*[&: ]VALIDATED' "$OUT/w-network.txt" && { online=yes; break; }
+    sleep 2
+  done
+  log "REAL WORKOUT: the phone is online before the clock moves: $online"
   # 1. The clock: Monday 1 March 2027, 10:00 in India (root on the google_apis image).
   adb root >/dev/null 2>&1 || true
   sleep 3
@@ -6275,7 +6386,9 @@ part_w() {
 
 if qa_runs w; then
   log "part W start"
+  oldpart_begin w
   part_w
+  oldpart_end w
 fi
 
 # ---------------------------------------------------------------- part FEEL (R-654, audit v2 pilot)
@@ -6502,7 +6615,9 @@ part_feel() {
 }
 if qa_runs feel; then
   log "part FEEL start"
+  oldpart_begin feel
   part_feel
+  oldpart_end feel
 fi
 
 # ---------------------------------------------------------------- part MK (audit v2 B1: Monkey)
@@ -6563,7 +6678,9 @@ part_mk() {
 }
 if qa_runs mk; then
   log "part MK start"
+  oldpart_begin mk
   part_mk
+  oldpart_end mk
 fi
 
 # ---------------------------------------------------------------- crash / ANR / JS-error check
@@ -6584,9 +6701,9 @@ python3 "$QA_DIR/qa_report.py" scan "$OUT" | tee -a "$OUT/timeline.txt"
 # Every step Maestro did not run (a conditional whose condition was false, an optional tap whose
 # target was not on screen), as SKIPPED lines in the timeline (audit QA-10).
 python3 "$QA_DIR/qa_report.py" skipped "$OUT" | tee -a "$OUT/timeline.txt"
-# R-1069 (critic round 2, A1): a red u-part left status as it was (upart), so this line says whether anything OUTSIDE
-# the u-parts failed (start-up, an old part, a fixture, the crash scan above): the release gate counts a green u-part
-# end line of a red piece only when it says 0. Then the run ends red when any u-part was red. Critic round 3: a
+# R-1069 (critic round 2, A1): a red part left status as it was (upart, and since R-1099 oldpart_end), so this line says
+# whether anything OUTSIDE the parts failed (start-up, a fixture, the crash scan above): the release gate counts a green
+# end line of a red piece only when it says 0. Then the run ends red when any part was red. Critic round 3: a
 # command the shell could not find anywhere in the run counts as outside the u-parts (every part of the piece again).
 if [ -s "$OUT/not-found.txt" ]; then
   status=1; log "COMMAND NOT FOUND in this run: $(sort -u "$OUT/not-found.txt" | tr '\n' ' ')"

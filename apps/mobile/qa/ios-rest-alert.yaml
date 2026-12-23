@@ -1,7 +1,7 @@
 # iPhone only (R-720, 30 Nov 2026; owner: "The app need to make the sound even when it's not in foreground").
 # Part 1 of 3, run by .github/workflows/ios.yml after ios-full-workout.yaml (never by the Android QA scripts):
-# fresh install -> notifications allowed -> demo data -> today's routine "Start" -> tick set 1 -> rest cut
-# to under 40 s -> the Home button (MettleUp in the background) -> "Rest is over" must arrive on the home
+# fresh install -> notifications allowed -> demo data -> today's routine "Start" -> tick set 1 -> rest moved
+# with +15, +15, -15 -> the Home button (MettleUp in the background) -> "Rest is over" must arrive on the home
 # screen. ios.yml photographs the screen every 2 s meanwhile (shots/rest-series/).
 # Part 2: ios-rest-alert-open.yaml (app open: no banner). Part 3: ios-rest-alert-closed.yaml (app closed).
 appId: com.mettleup.app
@@ -73,14 +73,34 @@ appId: com.mettleup.app
     text: 'Mark .* complete'
     index: 0
     waitToSettleTimeoutMs: 300
-- runFlow: sub-ios-rest-short.yaml
+# TF-244 (run 51200830341): sub-ios-rest-short.yaml cut the rest to 17 s, one look on the slow Mac took 20 s, and the
+# rest ended with MettleUp still in front, where the iPhone rightly shows no banner. So this flow makes the rest LONGER
+# (90 + 15 + 15 - 15 s) and goes Home at once. Both buttons still move the one scheduled alert.
+- runFlow: sub-popup-gone.yaml
+- repeat:
+    while:
+      notVisible: "Skip rest"
+    times: 5
+    commands:
+      - runFlow:
+          file: sub-ios-inuse-close.yaml
+# in-view: the rest bar is pinned at the foot of the workout page
+- tapOn:
+    text: "15 seconds more"
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    text: "15 seconds more"
+    waitToSettleTimeoutMs: 300
+- tapOn:
+    text: "15 seconds less"
+    waitToSettleTimeoutMs: 300
 - takeScreenshot: ios-30-rest-short
 # ---------------------------------------------------------------- Home: MettleUp in the background
 - pressKey: Home
 # The banner comes from the iPhone itself, over the home screen. Wait past the rest's end.
 - extendedWaitUntil:
     visible: ".*Rest is over.*"
-    timeout: 75000
+    timeout: 130000
     optional: true
 - takeScreenshot: ios-31-home-rest-over
 # in-view: the iPhone's own banner over the home screen (it never scrolls). Its text is one line

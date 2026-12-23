@@ -1,0 +1,55 @@
+# R-1099 (faster-release-check D12): the release run's update proof (scripts/ci/update_proof.py), step 2 of 2. The app
+# is open. The Profile must count ONE workout and its card must be the one update-proof-save.yaml saved: Barbell Bench
+# Press, 1 set, 62.5 x 8 = 500 kg lifted. Run once by the save flow on the previous version, and by the script after
+# the update on the new version. Nothing here is optional except what may stand in front of the app.
+appId: com.mettleup.app
+---
+- tapOn:
+    text: "Wait"
+    optional: true
+# A phone used with no account may meet the sign-in screen once after an update (R-1058); with no internet its
+# "Start a workout" opens the app.
+# in-view: the tab bar, or the sign-in screen just opened at its top
+- extendedWaitUntil:
+    visible: "^Profile$|^You.re offline$"
+    timeout: 180000
+# in-view: the card's title, on the screen just opened
+- runFlow:
+    when:
+      visible: "^You.re offline$"
+      notVisible: "^Profile$"
+    commands:
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "sign-first-offline-go"
+      - tapOn:
+          id: "sign-first-offline-go"
+- extendedWaitUntil:
+    visible: "^Profile$"
+    timeout: 60000
+- tapOn:
+    text: "^Profile$"
+    index: 0
+- extendedWaitUntil:
+    visible: "Edit profile"
+    timeout: 60000
+    optional: true  # then sub-see
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: 'Edit profile'
+- runFlow:
+    file: sub-see.yaml
+    env:
+      FIND: "^Workouts: 1$"
+- takeScreenshot: update-03-profile-one-workout
+# The workout cards sit under the header and the charts
+- scrollUntilVisible:
+    element: ".*Kg lifted 500[.].*1 set Barbell Bench Press.*Open"
+    direction: DOWN
+    speed: 60
+    timeout: 90000
+# in-view: the scroll above ends with the card on the screen
+- assertVisible: ".*Kg lifted 500[.].*1 set Barbell Bench Press.*Open"
+- takeScreenshot: update-04-the-saved-workout

@@ -1,0 +1,8 @@
+# iPhone only, R-1099 (faster-release-check D14), trial ios-update, first half: in the PREVIOUS release's app, on a clean
+# install, save one workout (ios-share-r858-a.yaml's steps: demo data, then Dips 16, 15 and 8 typed and ticked, finished)
+# and read it back there. ios.yml then installs today's app over it and runs ios-update-b-read.yaml.
+appId: com.mettleup.app
+---
+- runFlow: ios-share-r858-a.yaml
+- runFlow: ios-sub-update-read.yaml
+- takeScreenshot: ios-update-01-saved-in-the-previous-release

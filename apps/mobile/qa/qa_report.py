@@ -166,6 +166,45 @@ def expected_errors(out):
     return rules
 
 
+# R-1099 (D5): the release check reads one line per find from the job log: "[qa] SCAN FOUND <type>: <text>", or one
+# "[qa] SCAN CLEAN". A crash, anr or app_error find stops a release; network does not when its cloud row is written.
+SCAN_TYPES = ("crash", "anr", "app_error", "network", "other")
+SCAN_MAX = 10  # lines of one type; the count of the rest is in one more line of that type
+
+
+def scan_type(finding):
+    """The type of one finding of scan() (its first words name what it is)."""
+    head = finding.split("\n", 1)[0]
+    if head.startswith("SERVER OR NETWORK DOWN"):
+        return "network"
+    if head.startswith("CAUGHT ERROR") and SERVER_FALLBACK.search(head):
+        return "network"  # the app moved to its next server address in a part that failed
+    if head.startswith("ANR "):
+        return "anr"
+    if head.startswith("DROPBOX REPORT"):
+        return "anr" if "data_app_anr" in head else "crash"
+    if head.startswith("MAESTRO CRASH/ANR REPORT"):
+        return "anr" if "anr-report" in head else "crash"
+    if head.startswith(("APP CRASH", "NATIVE CRASH")):
+        return "crash"
+    if head.startswith(("JS ERROR", "CAUGHT ERROR", "UNHANDLED JS ERROR")):
+        return "app_error"
+    return "other"
+
+
+def scan_lines(findings):
+    """The release check's lines for these findings (one line each, never cut to nothing for any type)."""
+    if not findings:
+        return ["[qa] SCAN CLEAN"]
+    lines = []
+    for kind in SCAN_TYPES:
+        mine = [" ".join(f.split())[:300] for f in findings if scan_type(f) == kind]
+        lines += [f"[qa] SCAN FOUND {kind}: {f}" for f in mine[:SCAN_MAX]]
+        if len(mine) > SCAN_MAX:
+            lines.append(f"[qa] SCAN FOUND {kind}: {len(mine) - SCAN_MAX} more (scan.txt)")
+    return lines
+
+
 def scan(out):
     findings, warns = [], []
     expected = expected_errors(out)
@@ -281,6 +320,8 @@ def scan(out):
     if warns:
         lines.append(f"[qa] JS warnings (not failing): {len(warns)}")
         lines += ["[qa]   " + w for w in warns[:20]]
+    # No device log at all = nothing was scanned: no end line, so the piece counts as not proven.
+    lines += scan_lines(uniq) if uniq or logs else ["[qa] SCAN NOT DONE: no device log was saved"]
     text = "\n".join(lines)
     print(text)
     with open(os.path.join(out, "scan.txt"), "w", encoding="utf-8") as f:
