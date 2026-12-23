@@ -732,7 +732,7 @@ export const ALL_HELP_ARTICLES = [
     who: 'member',
     title: 'The kg to beat box on each exercise',
     text:
-      'Each exercise has a box above its sets with your previous total (weight times reps, added up) and your target for this workout. ' +
+      'Each exercise has a box above its sets with your previous total (weight times reps) and your target for this workout. ' +
       'A bar shows what you have done, for example "410 kg done · 355 kg to go". ' +
       'When you finish every set and beat or match your previous total, it turns green and shows both totals: "Done 840 kg · Previous 720 kg". ' +
       'When the weight goes up, the target asks for fewer reps, so it can be lower than your previous total. ' +
