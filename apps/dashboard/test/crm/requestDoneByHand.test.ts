@@ -18,6 +18,7 @@ import {
   answersRequest,
   approveErrorWords,
   closeNotDoneWords,
+  doneByHand,
   handPauseFor,
   newerPlanFor,
   pauseAskWords,
@@ -27,6 +28,7 @@ import {
   PLAN_REQUEST_DESK_WORDS,
   renewAskWords,
   requestMark,
+  staffPause,
   twoPlansNote,
   type PlanRequestRow,
 } from '../../src/crm/logic/planRequests';
@@ -340,6 +342,35 @@ describe('a pause that was given by hand (D5)', () => {
     await db.cancelMembership(membership.id, null);
     await expect(db.markPauseByHand(membership.id, PID)).rejects.toThrow(/cancelled/);
     await expect(db.markPauseByHand('nobody', PID)).rejects.toThrow(/no longer exists/);
+  });
+});
+
+describe('what the card asks about (D4, D5)', () => {
+  const plan = (over: Partial<Membership> = {}): Membership =>
+    makeMembership({ memberId: 'mem_1', startsOn: TODAY, endsOn: '2027-03-22', createdAt: ASKED + HOUR, updatedAt: ASKED + HOUR, ...over });
+  const given = { extraDaysAt: ASKED + HOUR, extraDays: 7, notes: '+7 days (Travel): 2027-03-15 -> 2027-03-22' };
+  const own = { notes: `+7 days (Freeze - asked in the app (${requestMark(PID)})): 2027-03-15 -> 2027-03-22`, extraDaysAt: ASKED + HOUR, extraDays: 7 };
+
+  it('a renewal by hand, or a pause by hand; nothing for a request that nobody did', () => {
+    const p = plan({ id: 'by-hand' });
+    expect(doneByHand(renewRow(), [p], TODAY)).toEqual({ plan: p, days: null });
+    const q = plan({ id: 'days', ...given });
+    expect(doneByHand(pauseRow(), [q], TODAY)).toEqual({ plan: q, days: 7 });
+    expect(doneByHand(renewRow(), [plan({ createdAt: ASKED - 3 * HOUR })], TODAY)).toBeNull();
+    expect(doneByHand(pauseRow(), [p], TODAY)).toBeNull();
+  });
+
+  it('never when an earlier Approve of this request is saved already, but a cancelled sale of it does not count', () => {
+    const byHandPlan = plan({ id: 'by-hand' });
+    expect(doneByHand(renewRow(), [plan({ id: 'own', requestId: RID }), byHandPlan], TODAY)).toBeNull();
+    expect(doneByHand(renewRow(), [plan({ id: 'own', requestId: RID, cancelled: true }), byHandPlan], TODAY)?.plan.id).toBe('by-hand');
+    expect(doneByHand(pauseRow(), [plan(own)], TODAY)).toBeNull();
+  });
+
+  it('front desk staff: 3 states of a pause', () => {
+    expect(staffPause(pauseRow(), [plan()])).toBe('owner');
+    expect(staffPause(pauseRow(), [plan(given)])).toBe('given');
+    expect(staffPause(pauseRow(), [plan(own)])).toBe('open');
   });
 });
 

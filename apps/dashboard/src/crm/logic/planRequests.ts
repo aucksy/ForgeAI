@@ -205,6 +205,37 @@ export function handPauseFor(r: Pick<PlanRequestRow, 'kind' | 'from' | 'rosterId
   return best ? { plan: best.plan, days: best.days } : null;
 }
 
+/** R-1182 (D4, D5): what the desk did by hand already. `days`: the extra days of a pause; null for a renewal. */
+export interface DoneByHand {
+  plan: Membership;
+  days: number | null;
+}
+
+/**
+ * R-1182 (D4, D5): what to ask about before Approve or Decline goes on, or null: go on as before. A sale or extra days
+ * that an earlier Approve of this same request saved (its answer was lost) are never asked about. PURE.
+ */
+export function doneByHand(r: PlanRequestRow, memberships: readonly Membership[], today: DateISO): DoneByHand | null {
+  if (r.kind === 'renew') {
+    if (memberships.some((m) => m.requestId === r.id && !m.cancelled)) return null;
+    const plan = newerPlanFor(r, memberships, today);
+    return plan ? { plan, days: null } : null;
+  }
+  const own = planFreeze(r, memberships);
+  return own.ok && own.alreadyDone ? null : handPauseFor(r, memberships);
+}
+
+/**
+ * R-1182 (D5): what the front desk, who may not give free days, can do with a pending pause: 'open' = Approve and
+ * Decline (the days of this request are there already), 'given' = nothing (the owner gave days by hand), 'owner' =
+ * Decline only. PURE.
+ */
+export function staffPause(r: PlanRequestRow, memberships: readonly Membership[]): 'open' | 'given' | 'owner' {
+  const own = planFreeze(r, memberships);
+  if (own.ok && own.alreadyDone) return 'open';
+  return handPauseFor(r, memberships) ? 'given' : 'owner';
+}
+
 export type RenewPlan =
   | { ok: true; alreadyDone: true; membershipId: string }
   | { ok: true; alreadyDone: false; input: SellMembershipInput; startsOn: DateISO; endsOn: DateISO }

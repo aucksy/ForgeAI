@@ -18,7 +18,7 @@ Nothing heavy on the laptop: tests and builds run in GitHub Actions. Made-up peo
 
 - [ ] 3.1 src/crm/ui/PlanRequestsCard.tsx: the question state for one row, both kinds, D4 and D5 for Approve and Decline; the staff lines; focus goes to the first button of the question; `data-testid` "plan-request-ask", "plan-request-close", "plan-request-again". Proof: 3.4.
 - [ ] 3.2 src/crm/ui/NeedsYou.tsx: D6. src/crm/ui/JoinedOnlineCard.tsx and `MakeMemberFlow` in src/crm/ui/screens/Enquiries.tsx: D8. Proof: 3.4 and e2e/joinpay-uat.spec.mjs.
-- [ ] 3.3 src/crm/demo/demoServer.ts: D9. Proof: the demo server's test in apps/dashboard/test/crm.
+- [x] 3.3 src/crm/demo/demoServer.ts: D9. Proof: the demo server's test in apps/dashboard/test/crm.
 - [ ] 3.4 Browser test: apps/dashboard/e2e/request-done-by-hand.spec.mjs, phone 390x844 and computer 1280x900, light and dark: renew by hand on the member's page, back to Today, the request is gone (pretend server with 0182) and then the question (pretend server without it); Yes; No; Decline with its question; an old list that another desk answered; the pause; staff (3 states); the joined-online question at Approve and at Make member. Count the calls: no `crm_push` with a second plan after Yes. Pictures of each question. Proof: CI and the pictures.
 
 ## 4. Words and records
