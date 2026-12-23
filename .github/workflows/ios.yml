@@ -1158,6 +1158,9 @@ jobs:
           export MAESTRO_CLI_NO_ANALYTICS=1
           . "$RUNNER_TEMP/save_tree.sh"
           python3 "$GITHUB_WORKSPACE/apps/mobile/qa/tools/make_store_hevy.py" "$OUT/store-hevy.csv" --today "$(date +%F)"
+          # TF-303: these eight are one chain (A1 opens the app, A2 loads its workouts, B starts one, C finishes it). A
+          # try-out that skipped the unchanged A2 left B an empty app, so when one is tried, all of them run.
+          export TRYOUT_KEEP="${TRYOUT_KEEP:-} ios-store-a1.yaml ios-store-a2.yaml ios-store-b.yaml ios-store-c.yaml ios-store-c2.yaml ios-store-d1.yaml ios-store-d2.yaml ios-store-d3.yaml "
           run() {
             maestro --device "$UDID" test "$GITHUB_WORKSPACE/apps/mobile/qa/$1.yaml" \
               --test-output-dir "$OUT/maestro-store" --debug-output "$OUT/maestro-store" > "$OUT/maestro-$1.log" 2>&1
