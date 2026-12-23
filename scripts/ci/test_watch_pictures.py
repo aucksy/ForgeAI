@@ -45,8 +45,9 @@ class Facts(unittest.TestCase):
         self.assertEqual(len(wp.edge(page(fact("name", [1, 50, 100, 20], "x")))), 1)
         self.assertEqual(len(wp.edge(page(fact("done", [80, 200, 47, 47.5])))), 1)
 
-    def test_37_names_each_one_time_and_his_two_first(self):
-        self.assertEqual((len(wp.NAMES), len(set(wp.NAMES)), wp.NAMES[:2]), (37, 37, ("W13-rest-a", "W14-rest-b")))
+    def test_41_names_each_one_time_his_two_first_and_the_four_of_r1168_last(self):
+        self.assertEqual((len(wp.NAMES), len(set(wp.NAMES)), wp.NAMES[:2]), (41, 41, ("W13-rest-a", "W14-rest-b")))
+        self.assertEqual(wp.NAMES[-4:], ("W41-question", "W42-tip", "W43-news", "W44-nothing-open-with-link"))
 
     def test_only_a_whole_line_with_the_exact_name_counts(self):
         with tempfile.TemporaryDirectory() as d:

@@ -54,6 +54,8 @@
   "apps/mobile/targets/watch/Screens/RestOverPage.swift",
   "apps/mobile/targets/watch/Screens/MessagePage.swift",
   "apps/mobile/targets/watch/Screens/WatchPageView.swift",
+  "apps/mobile/targets/watch/Screens/QuestionPage.swift",
+  "apps/mobile/targets/watch/Screens/NewsPage.swift",
   "apps/mobile/targets/watch/fonts/README.md",
   "apps/mobile/targets/watch/fonts/manrope_medium.ttf",
   "apps/mobile/targets/watch/fonts/manrope_semibold.ttf",

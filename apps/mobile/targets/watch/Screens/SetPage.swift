@@ -132,6 +132,11 @@ private struct SetPageBody: View {
     let line = LogRules.thirdLine(shownFace)
     if line.text.isEmpty {
       Gap(lineSize * Look.loose)
+    } else if line.text == WatchWords.tapThenTurn {
+      // One line only at the full size, so it has two lines on every watch.
+      Words(
+        "third", line.text, size: screen.c(13), weight: paint.weight(.semibold), color: paint.accent, room: room,
+        lines: 2, leastOfOne: screen.c(13), breakAfter: ", ")
     } else if line.loud {
       Words(
         "third", line.text, size: screen.c(14), weight: paint.weight(.semibold), color: paint.accent, room: room)
@@ -142,10 +147,13 @@ private struct SetPageBody: View {
     }
   }
 
-  /// The dim screen does not say "Turn the crown": nothing can be turned there.
+  /// The dim screen does not say "Turn the crown" and has no tip: nothing can be tapped or turned there.
   private var shownFace: SetFace {
     var shown = face
-    if paint.dim { shown.picked = .none }
+    if paint.dim {
+      shown.picked = .none
+      shown.tip = false
+    }
     return shown
   }
 

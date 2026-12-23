@@ -44,6 +44,8 @@ enum LogRules {
     if onPhone(face.row) { return (WatchWords.logOnPhone, true) }
     if let words = missing(face.row, w: face.w, r: face.r) { return (words, true) }
     if face.picked != .none { return (WatchWords.turnTheCrown, true) }
+    // A row with no box has no number to tap.
+    if face.tip && (face.row.wOn || face.row.rOn) { return (WatchWords.tapThenTurn, true) }
     return (WatchWords.previous(face.row.last), false)
   }
 }

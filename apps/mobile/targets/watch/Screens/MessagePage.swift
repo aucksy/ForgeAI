@@ -4,6 +4,7 @@ import SwiftUI
 struct MessagePage: View {
   let face: MessageFace
   var onOK: () -> Void = {}
+  var onLink: () -> Void = {}
   @Environment(\.isLuminanceReduced) private var dim
 
   var body: some View {
@@ -35,8 +36,16 @@ struct MessagePage: View {
         lines: face.blocks.count > 1 ? 2 : 5)
     }
     let textLines = blocks.reduce(0) { $0 + $1.fit.lines.count }
+    let title = Words(
+      "title", face.title, size: screen.c(19), weight: paint.weight(.extrabold), color: paint.ink, room: room,
+      lines: 2, leastOfOne: screen.c(15))
+    let link = linkWords(screen, paint, room)
+    let textHeight = blocks.reduce(title.height) { $0 + screen.c(3) + $1.height }
+    // With a link the symbol goes when the page has no room for it. The tap area may reach the bottom margin.
+    let withLink = screen.c(30) + textHeight + screen.c(6) + link.height + 2 * screen.c(Look.bottom)
+    let symbolFits = face.link.isEmpty || withLink <= screen.room
     return VStack(spacing: 0) {
-      if face.symbol != .none && textLines <= 3 {
+      if face.symbol != .none && textLines <= 3 && symbolFits {
         Mark(
           tag: "symbol", name: face.symbol.rawValue, size: screen.c(26),
           color: face.symbol == .check ? paint.accent : paint.grey
@@ -44,12 +53,14 @@ struct MessagePage: View {
         .frame(height: screen.c(26))
         Gap(screen.c(4))
       }
-      Words(
-        "title", face.title, size: screen.c(19), weight: paint.weight(.extrabold), color: paint.ink, room: room,
-        lines: 2, leastOfOne: screen.c(15))
+      title
       Gap(screen.c(3))
       VStack(spacing: screen.c(3)) {
         ForEach(Array(blocks.enumerated()), id: \.offset) { _, words in words }
+      }
+      if !face.link.isEmpty {
+        Gap(screen.c(6))
+        linkButton(link, room)
       }
       if !face.list.isEmpty {
         Gap(screen.c(6))
@@ -60,6 +71,23 @@ struct MessagePage: View {
         okButton(screen, paint)
       }
     }
+  }
+
+  /// One line; the 40 mm watch needs two, because no text goes under Apple's 12 points. No arrow on the dim screen.
+  private func linkWords(_ screen: Screen, _ paint: Paint, _ room: CGFloat) -> Words {
+    Words(
+      "link", paint.dim ? face.link : face.link + WatchWords.arrow, size: screen.c(14), weight: paint.weight(.bold),
+      color: paint.accent, room: room, lines: 2)
+  }
+
+  /// The tap area is at least 40 points high and as wide as the text. It reaches over the gaps around the words and
+  /// takes no room of its own.
+  private func linkButton(_ words: Words, _ room: CGFloat) -> some View {
+    let height = max(40, words.height)
+    return Tap(face.link, action: onLink) {
+      words.frame(width: room, height: height)
+    }
+    .padding(.vertical, (words.height - height) / 2)
   }
 
   private func list(_ screen: Screen, _ paint: Paint, _ room: CGFloat) -> some View {

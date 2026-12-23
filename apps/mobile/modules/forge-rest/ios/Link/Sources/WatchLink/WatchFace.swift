@@ -34,6 +34,8 @@ struct SetFace: Equatable, Sendable {
   var isNew: Bool
   /// nil = nothing is drawn.
   var heart: Heart?
+  /// "Tap a number, then turn the crown" stands in the place of the previous numbers.
+  var tip: Bool = false
 }
 
 struct EffortFace: Equatable, Sendable {
@@ -88,6 +90,26 @@ struct MessageFace: Equatable, Sendable {
   /// The page has an "OK" button.
   var ok: Bool
   var heart: Heart?
+  /// A small line under the text that he can tap, without its arrow; "" = none.
+  var link: String = ""
+}
+
+struct QuestionFace: Equatable, Sendable {
+  var title: String
+  var text: String
+  /// The smaller text under `text`.
+  var small: String
+  /// The words on the two buttons.
+  var no: String
+  var yes: String
+}
+
+struct NewsFace: Equatable, Sendable {
+  var title: String
+  /// One or two; the page shows no more.
+  var lines: [String]
+  /// The words on the button.
+  var ok: String
 }
 
 enum WatchFace: Equatable, Sendable {
@@ -96,4 +118,6 @@ enum WatchFace: Equatable, Sendable {
   case rest(RestFace)
   case restOver(RestOverFace)
   case message(MessageFace)
+  case question(QuestionFace)
+  case news(NewsFace)
 }

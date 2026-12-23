@@ -82,6 +82,18 @@ enum WatchWords {
   // The rest after the final set: the place of the exercise name, and the line under the countdown.
   static let allSetsDoneShort = "All sets done"
   static let tapFinish = "Tap Finish on your phone"
+
+  // MARK: The question, the tip and the news
+
+  static let vitalsTitle = "Heart rate and steps"
+  static let vitalsText = "See both as you rest. MettleUp stays on screen and saves workouts to Apple Health."
+  static let vitalsSmall = "Starting a workout stops other workout apps on your watch."
+  static let notNow = "Not now"
+  static let allow = "Allow"
+  static let showVitals = "Show heart rate and steps"
+  static let tapThenTurn = "Tap a number, then turn the crown"
+  static let newsTitle = "New on your watch"
+  static let gotIt = "Got it"
 }
 
 // MARK: - Sentences with a number or a name in them

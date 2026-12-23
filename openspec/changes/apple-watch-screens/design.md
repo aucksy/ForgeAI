@@ -289,7 +289,7 @@ No iPhone app, no npm, no link, no Apple account. Its id `com.mettleup.watchpict
 
 **Start:** `simctl launch --terminate-running-process <udid> com.mettleup.watchpictures -picture W13-rest-a`. The app reads the name with `UserDefaults.standard.string(forKey: "picture")`.
 
-**The 37 pictures**
+**The 41 pictures**
 
 | Name | Shows |
 |---|---|
@@ -315,6 +315,7 @@ No iPhone app, no npm, no link, no Apple account. Its id `com.mettleup.watchpict
 | W21-rest-over | Set 3 of 4, Next 62.5 kg × 8 |
 | W22 to W31 | The message pages of section 4: -not-saved, -workout-gone, -phone-has-other-numbers, -phone-kept-it, -all-sets-done, -nothing-open, -phone-not-connected, -phone-app-too-old, -workout-saved, -locked |
 | D01-next-set, D12-effort, D13-rest, D21-rest-over | The dim look, with `.environment(\.isLuminanceReduced, true)` |
+| W41-question, W42-tip, W43-news, W44-nothing-open-with-link | The four pages for R-1168 (tasks.md A.13), taken last |
 
 Files: `<40mm|46mm|49mm>-<name>.png`. One contact sheet for each size, `sheet-<size>.png`, 7 in a row with the name under each, and `sheet-options.png`: W13 and W14 side by side in all 3 sizes.
 
@@ -334,7 +335,7 @@ Nothing moves in a picture: each face has a fixed `now`, and no page has a timel
 | ink | A place where a text should stand and the picture is empty |
 
 **The check is tested too:** picture `X01-broken` has one text that is too long and two texts that overlap. The script must report "cut" and "clash" for it, or the job goes red with "the check is blind". X01 is in no contact sheet.
-A find in the 37 pictures never makes the job red. It stands in `report.md` and in the job's summary. Each find is then repaired, or explained in one sentence in `report.md`'s copy in this folder (`pictures.md`).
+A find in the 41 pictures never makes the job red. It stands in `report.md` and in the job's summary. Each find is then repaired, or explained in one sentence in `report.md`'s copy in this folder (`pictures.md`).
 
 ## 10. Cloud time (e unless marked)
 
@@ -344,9 +345,9 @@ A find in the 37 pictures never makes the job red. It stands in `report.md` and 
 | Build of the watch app (about 15 small files), while the first watch boots | 4 |
 | Rest of the first boot | 1 |
 | Boot of the 40 mm and the 49 mm watch, 4 each (an iPhone and a watch together took 7 [RUN]) | 8 |
-| 112 pictures (37 in 3 sizes, and X01 one time), 6 seconds each | 11 |
+| 124 pictures (41 in 3 sizes, and X01 one time), 6 seconds each | 12 |
 | Checks, sheets, upload | 2 |
-| **Together** | **28**; 33 when an iPhone must be paired; the job stops at 40 |
+| **Together** | **29**; 34 when an iPhone must be paired; the job stops at 40 |
 
 **When time gets short.** Order: 46 mm, 40 mm, 49 mm; on each size W13 and W14 first. 34 minutes after the start of the JOB the script takes no new picture and lists what is missing. A watch that is not ready after 6 minutes is left out and named.
 No READY line for the first picture of the first size: the script makes an iPhone simulator, pairs it with the watch, starts both and goes on in the same run. A simulator that is not there is made from its device type and the newest watchOS.

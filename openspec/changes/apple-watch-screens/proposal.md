@@ -30,7 +30,7 @@
 
 | Who | Sees after this change | Can do |
 |---|---|---|
-| Aakash | Real pictures of 37 watch screens in 3 watch sizes | Say yes, or say what to change |
+| Aakash | Real pictures of 41 watch screens in 3 watch sizes | Say yes, or say what to change |
 | Member with an iPhone | The same app as before | The same as before |
 | Member with an Android phone and watch | The same apps as before | The same as before |
 | Gym owner, staff, trainer, HQ | Nothing new | Nothing new |

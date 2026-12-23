@@ -5,7 +5,7 @@
     python3 scripts/ci/watch_pictures.py run --app <WatchPictures.app> --out <folder>
 
 `start` finds (or makes) the first watch simulator, starts its boot and returns at once. `run` installs the picture app
-(apps/mobile/targets/watch-pictures) on 3 watch sizes and takes the 37 pictures of each. The app writes one line
+(apps/mobile/targets/watch-pictures) on 3 watch sizes and takes the 41 pictures of each. The app writes one line
 "READY <name> <json>" with the place of each text and box; no line with exactly this name = no picture. Six checks read
 the pictures; their finds stand in report.md and never make the job red. Red only when no picture was made, or when the
 picture made wrong on purpose (X01-broken) is not found to be wrong: then the checks are blind.
@@ -31,7 +31,8 @@ NAMES = FIRST + (
     "W18-rest-set-waits", "W19-rest-next-no-numbers", "W20-rest-all-sets-done", "W21-rest-over", "W22-not-saved",
     "W23-workout-gone", "W24-phone-has-other-numbers", "W25-phone-kept-it", "W26-all-sets-done", "W27-nothing-open",
     "W28-phone-not-connected", "W29-phone-app-too-old", "W30-workout-saved", "W31-locked",
-    "D01-next-set", "D12-effort", "D13-rest", "D21-rest-over")
+    "D01-next-set", "D12-effort", "D13-rest", "D21-rest-over",
+    "W41-question", "W42-tip", "W43-news", "W44-nothing-open-with-link")   # these four for R-1168
 BROKEN = "X01-broken"
 FULL_PAGE = "W21-rest-over"            # the whole page is orange: no clock check, and it proves that the corner mask works
 LAST_PICTURE_AT = 34 * 60              # seconds after the start of the job
