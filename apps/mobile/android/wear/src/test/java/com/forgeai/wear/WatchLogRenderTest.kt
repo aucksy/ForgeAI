@@ -627,6 +627,13 @@ abstract class WatchLogRenderBase(private val size: WatchSize) {
     both("L63-rest-no-line-yet", Shot(resting(), waitingFor(2_900L), ring = true, stepsCan = true, steps = 6_420L, line = "", absent = listOf("next")))
   }
 
+  /** The gym's colour takes the place of orange (also the green and the blue picture of the website). */
+  @Test fun restInTheGymsColour() {
+    for ((name, colour) in listOf("L64-rest-gym-green" to "#16A34A", "L65-rest-gym-navy" to "#1E3A8A")) {
+      both(name, Shot(resting().copy(accent = BrandColour.accentFor(colour)), ring = true, stepsCan = true, steps = 6_420L, present = heart + steps, line = nextLine))
+    }
+  }
+
   // R-455 (owner, 12 Nov 2026: make it clear the numbers can be changed with the dial): the one-time tip in place
   // of Previous on an exercise's first set, at the normal and the largest text, and with the longest name.
   // Every Next set capture above also shows the pills' thin outline and the dim dial arc at the right edge.
