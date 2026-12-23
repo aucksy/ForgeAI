@@ -110,7 +110,7 @@ Pure `soldSinceJoin(memberId, since, memberships, today)` in joinPay.ts: a plan 
 | Joined online, paid | Add member and sell by hand | Asks (D8); the row stays on Today until then: known limit |
 | Joined online, not paid | The same | Asks at the save of a plan (D8) |
 | "Ask the desk to add me" | Any first sale | Closes since 0167 |
-| Check-in number to confirm | Typing the number on the member's page | Not read yet: task 5.3 reads it and writes the answer here |
+| Check-in number to confirm | Typing the number on the member's page | Mostly stays open, by code read 23 Dec 2026. No save on the member's page closes `gym_phone_links` directly. One case does: the member also has an open "ask the desk" request and proved that same number in the app; then the save links them and closes both (supabase/migrations/0167_desk_ask.sql 431-486, through `_r950_link`, 0147_r950_front_desk.sql 143-159). Else it closes when the member proves the number in the app (0068_member_find_gym.sql 142-144, 0100_gym_added_you.sql 248-250) or the desk answers it (src/crm/ui/PhoneLinksCard.tsx 53-71; 0048_security_fixes.sql 242-267). A late answer sells nothing and adds no days, so no question is needed here |
 
 ## Words
 

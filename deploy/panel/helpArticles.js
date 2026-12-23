@@ -19,11 +19,13 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'Use the Today page',
     text:
-      'Today is the first page of the admin app. It shows what needs doing now. ' +
-      'At the top, "Quick actions" holds your most-used buttons. Tap "Change buttons" to pick them. ' +
-      '"Requests from the app" lists members who asked to pause or renew their plan. Tap Approve or Decline. Approving a renewal adds the fee to what they owe; they pay at the desk. ' +
-      'Cards below show "Money to collect", "Losing the habit", plans ending soon, "Birthdays today" and "Enquiries to call". Tap "See all" on a card for the full list. ' +
-      '"Last week at your gym" can be sent to yourself or a partner with "Share on WhatsApp".',
+      'Today shows what needs doing now. ' +
+      'At the top are your "Quick actions". Tap "Change buttons" to pick them. ' +
+      // R-1182 (request-done-by-hand 4.1): the last two sentences are true from migration 0182 and the panel deploy after it.
+      '"Requests from the app" lists members who asked to pause or renew their plan. Tap Approve or Decline. Approve adds the renewal fee to their dues; they pay at the desk. ' +
+      'If you renewed the member on their page, the request closes by itself. If you already gave the days of a pause by hand, Approve asks you first, so the days are not added twice. ' +
+      'Cards below show "Money to collect", "Losing the habit", plans ending soon, "Birthdays today" and "Enquiries to call". Tap "See all" for the full list. ' +
+      '"Share on WhatsApp" sends "Last week at your gym".',
     screens: ['apps/dashboard/src/crm/ui/screens/Today.tsx'],
   },
   {

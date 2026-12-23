@@ -150,6 +150,8 @@ describe('the 16 Nov 2026 deploy (R-600)', () => {
       // R-911: the simpler gym link page waits for the deploy that ships it.
       'pending-simpler-link-page',
       // R-916 went out with its own deploy on 5 Dec 2026 (in that day's entry).
+      // R-1182: a renewal by hand closes the request; waits for 0182 and the panel deploy after it.
+      'pending-request-done-by-hand',
     ]);
     // The waiting recipient lines use the words the member app (shop/gymMessages.ts TO_WORDS) and the panel
     // (memberMessages.ts) show.

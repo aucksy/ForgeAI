@@ -4,7 +4,7 @@
   "lane": "full",
   "family": "DONE-ON-ANOTHER-SCREEN: every waiting request that an older screen can also finish",
   "findings": [
-    "audit 23 Dec 2026: double renewal",
+    "audit 23 Dec 2026: double renewal", "FN-B-alerts-panel-logic-2-b-02",
     "openspec/changes/request-done-by-hand"
   ],
   "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
