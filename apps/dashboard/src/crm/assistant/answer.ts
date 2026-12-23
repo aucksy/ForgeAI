@@ -18,7 +18,7 @@ import { formatINR, sumPaise, type Paise } from '../logic/money';
 import { methodLabel } from '../logic/payments';
 import { busyHours, newMembers, owedListOn, stoppedComingOn } from '../logic/ownerNumbers';
 import { isPassMember } from '../logic/passMembers';
-import { coverageStartsOn } from '../logic/membership';
+import { bookedP, coverageStartsOn } from '../logic/membership';
 import { cleanTrainer, gymTerms, ptLeft, runningPtPacks } from '../logic/pt';
 import { countOf, oneOrMany } from '../logic/plural';
 import { lastWeek, weekNumbers } from '../logic/weekSummary';
@@ -407,7 +407,7 @@ function listGroup(input: ListInput, d: AnswerData): Listed | AnswerResult {
         .map((r) => byId.get(r.member.id))
         .filter((v): v is MemberView => v !== undefined);
       headline = line('Members who owe fees');
-      detail = (v) => line('{amount}', { amount: formatINR(v.outstandingP) });
+      detail = (v) => line('{amount}', { amount: formatINR(v.dueNowP) });
       seeAll = page('dues');
       break;
     }
@@ -485,6 +485,12 @@ export function pickMember(typed: string, views: readonly MemberView[], chosenId
   };
 }
 
+/** R-1186: the money for a plan that has not started stands apart, never in what the member owes. */
+function bookedRows(v: MemberView): AnswerRow[] {
+  const amount = bookedP(v);
+  return amount > 0 ? [plainRow('booked', 'Booked, not started', line('{amount}', { amount: formatINR(amount) }))] : [];
+}
+
 // ------------------------------------------------------------------ who_owes
 
 function whoOwes(input: ToolInputs['who_owes'], d: AnswerData, chosenId?: string | null): AnswerResult {
@@ -508,9 +514,10 @@ function whoOwes(input: ToolInputs['who_owes'], d: AnswerData, chosenId?: string
   const v = p.view;
   const mine = dues.find((r) => r.member.id === v.member.id);
   if (!mine || mine.totalP <= 0) {
-    return card('who_owes', line('{name} owes nothing.', { name: v.member.fullName }), formatINR(0), [], page('member-profile', v.member.id));
+    return card('who_owes', line('{name} owes nothing.', { name: v.member.fullName }), formatINR(0), bookedRows(v), page('member-profile', v.member.id));
   }
   const rows = mine.terms.map((t) => plainRow(t.membership.id, t.membership.planName, line('{amount} · from {day}', { amount: formatINR(t.unpaidP), day: formatDay(t.membership.startsOn) })));
+  rows.push(...bookedRows(v));
   return card('who_owes', line('{name} owes', { name: v.member.fullName }), formatINR(mine.totalP), rows, page('member-profile', v.member.id), [
     { label: line('Record a payment'), request: `${v.member.fullName} paid ${Math.round(mine.totalP / 100)}` },
   ]);
@@ -647,7 +654,9 @@ function memberLookup(input: ToolInputs['member_lookup'], d: AnswerData, chosenI
   if (v.current) rows.push(plainRow('plan', 'Plan', line('{plan}', { plan: v.current.planName })));
   const ends = endsDetail(v, today);
   if (ends) rows.push(plainRow('ends', 'Plan', ends));
-  if (d.seeTotals || v.outstandingP > 0) rows.push(plainRow('owes', 'Owes', line('{amount}', { amount: formatINR(v.outstandingP) })));
+  if (v.renewsOn) rows.push(plainRow('renewed', 'Plan', line('Renewed, starts {day}', { day: formatDay(v.renewsOn) })));
+  if (d.seeTotals || v.dueNowP > 0) rows.push(plainRow('owes', 'Owes', line('{amount}', { amount: formatINR(v.dueNowP) })));
+  rows.push(...bookedRows(v));
   rows.push(plainRow('visit', 'Visits', visitDetail(v)));
   const pack = runningPtPacks(s.memberships.filter((m) => m.memberId === v.member.id), today)[0];
   if (pack) rows.push(plainRow('pt', 'Personal training', oneOrMany(ptLeft(pack), line('1 session left'), line('{n} sessions left', { n: ptLeft(pack) }))));
@@ -673,7 +682,7 @@ function weekSummary(input: ToolInputs['week_summary'], d: AnswerData): AnswerRe
     plainRow('sold', 'Plans sold', line('{n}', { n: n.plansSold })),
     plainRow('visits', 'Check-ins', line('{n}', { n: n.checkIns })),
     plainRow('enquiries', 'Enquiries', line('{n}', { n: n.enquiries })),
-    plainRow('ending', 'Plans ending this week', line('{n}', { n: n.endingThisWeek })),
+    plainRow('ending', 'Plans ending in the next 7 days', line('{n}', { n: n.endingThisWeek })),
   ];
   if (d.seeTotals) rows.splice(0, 0, plainRow('collected', 'Collected', line('{amount}', { amount: formatINR(n.collectedP) })), plainRow('dues', 'Fees due today', oneOrMany(n.duesPeople, line('{amount} · 1 member', { amount: formatINR(n.duesP) }), line('{amount} · {n} members', { amount: formatINR(n.duesP), n: n.duesPeople }))));
   const headline = input.week === 'this_week' ? line('This week, {when}', { when: rangeWords(n) }) : line('Last week, {when}', { when: rangeWords(n) });

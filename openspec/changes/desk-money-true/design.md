@@ -60,7 +60,9 @@ In OwnerNumbers.tsx the Excel column "Owed since" uses `owedSince(t.membership, 
 | All branches "Fees due" | lateMembers | unchanged, follows D2 | no |
 | Assistant: "who owes" list (answer.ts:410) | outstandingP | dueNowP | no |
 | Assistant: one member (answer.ts:650) | outstandingP | "Owes" = dueNowP, shown as today to staff only when more than 0 | its own row when more than 0 |
+| Assistant: "who owes" for one member (answer.ts, `whoOwes`) | owedListOn | follows D2 | its own row "Booked, not started" when more than 0, as on the member card |
 | Assistant: "Record a payment" (answer.ts:659) | outstandingP | unchanged: a draft the desk checks | - |
+| Assistant: the draft of "Record a payment" (plan.ts) | owedListOn | `duesByMember(duesLedger(…))`, every unpaid plan, so a member with only a booked plan can still pay early | - |
 | Assistant: today's idea "Fees due" | owedListOn | follows D2 | no |
 | Excel of the Dues page | all rows of the list | unchanged; the column "Age" says "Booked, not started" | yes, its own group |
 | demo/showcase.ts:280 | outstandingP | dueNowP | - |

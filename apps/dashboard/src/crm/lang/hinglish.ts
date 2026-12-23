@@ -1392,7 +1392,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   '{festival} is expected tomorrow (the moon decides the day)': '{festival} kal hone ki ummeed hai (din chaand se tay hota hai)',
   '{festival} is around {days} days away': '{festival} lagbhag {days} din mein hai',
   '{festival} is in {days} days': '{festival} {days} din mein hai',
-  'Plans ending this week: {n}': 'Is hafte khatam hone wale plans: {n}',
+  'Plans ending in the next 7 days: {n}': 'Agle 7 din mein khatam hone wale plans: {n}',
   'Fees due: {n} members, {amount}': 'Fees baaki: {n} members, {amount}',
   'Fees due: 1 member, {amount}': 'Fees baaki: 1 member, {amount}',
   'Not seen for {days}+ days: {n}': '{days}+ din se nahi aaye: {n}',
