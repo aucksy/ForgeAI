@@ -191,6 +191,6 @@ His yes to the Preview build gets its own line here, in his words, with date and
 - D1: part u1135 is in shard 2 with a guess of 15 minutes. Pick: put the real time in `qa_shards.py` after D3.
 - C5: when she leaves the Gym tab before the desk's answer (up to 15 seconds on a slow network), the page does not open over the page that
   she is on, for example a workout; the question about notifications comes as before, and the card on the Gym tab offers "Add your photo".
-  Built like this. Pick: keep it. Answer:
+  Built like this. Pick: keep it. Answer: yes, keep it.
 - C5: after an ask on the welcome that has a photo page to open, no other page opens by itself at that start (a WhatsApp check or a join
-  that waits), also when the photo page itself does not open, for example for an age under 18. Pick: keep it, as task C5 says. Answer:
+  that waits), also when the photo page itself does not open, for example for an age under 18. Pick: keep it, as task C5 says. Answer: yes, keep it.
