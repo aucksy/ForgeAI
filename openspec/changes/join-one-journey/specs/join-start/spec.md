@@ -66,6 +66,14 @@ The app SHALL count Play's answer as read only when Play really answered. A fail
 - **WHEN** the install is less than 7 days old and Play gives a gym code but no tap time
 - **THEN** "Join {gym}" opens on the welcome; a set-up app with no gym only shows its card on the Gym tab; a phone in another gym sees nothing
 
+#### Scenario: updated from 0.86, set up with no gym
+- **WHEN** the phone holds the read mark of the older app, was installed less than 7 days ago, and Play gives a gym code
+- **THEN** no screen opens; with an account the Gym tab shows the card "Join {gym}"; with no account nothing shows, and Play is asked again at the next start
+
+#### Scenario: a phone backup put the old mark back
+- **WHEN** a new install, set up in a gym, holds a mark that is older than the install, and Play gives the code of another gym with a fresh tap
+- **THEN** the switch screen of the other gym opens one time
+
 #### Scenario: still works: a stale gym link is ignored
 - **WHEN** Play says that the link was tapped more than 7 days before the install (his case F358)
 - **THEN** the normal welcome shows
