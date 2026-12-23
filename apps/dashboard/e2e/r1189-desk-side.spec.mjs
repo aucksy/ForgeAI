@@ -316,3 +316,259 @@ test.describe('the form opens at the step that needs the desk', () => {
     for (const id of ['ask-mohan', 'join-test']) expect(enquiryOf(server, id).status).toBe('open');
   });
 });
+
+const ALERT_ASK = 'A form is open on this page. Open the alert now? What you typed in the form will be lost.';
+
+/** A tap on a push alert: the real service worker of the built panel opens `route` (public/sw.js openPanel). */
+async function tapAlert(page, route) {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          await navigator.serviceWorker.ready;
+          return navigator.serviceWorker.controller !== null;
+        }),
+      { timeout: 20_000 },
+    )
+    .toBe(true);
+  const [worker] = page.context().serviceWorkers();
+  expect(worker, 'the service worker of the panel runs').toBeTruthy();
+  await worker.evaluate((r) => openPanel(r), route);
+}
+
+/** The same tap over a half-typed form: the panel asks first, and the desk answers. */
+async function tapAlertAndAnswer(page, route, yes) {
+  const asked = [];
+  page.once('dialog', (d) => {
+    asked.push(d.message());
+    void (yes ? d.accept() : d.dismiss());
+  });
+  await tapAlert(page, route);
+  await expect.poll(() => asked, { timeout: 15_000 }).toEqual([ALERT_ASK]);
+}
+
+const setMark = (page) => page.evaluate(() => { window.r1189Mark = 'same page'; });
+const readMark = (page) => page.evaluate(() => window.r1189Mark ?? null);
+
+test.describe('a tap on an alert, with the real service worker', () => {
+  test('R-1189 computer, owner on Members: the open page opens the request with no load; a half-typed form asks first', async ({ page }) => {
+    await payServer(page);
+    const { server, box, t } = await gym(page);
+    asksToJoin(server, box, { n: 1, id: 'join-neha', name: 'Neha Singh', phone: '+919000077005', at: t - 20 * MIN });
+    asksToJoin(server, box, { n: 2, id: 'join-ravi', name: 'Ravi Kumar', phone: '+919000077006', at: t - 10 * MIN });
+    const saves = await ready(page, server, { size: 'computer', n: 2, at: '/members' });
+    await setMark(page);
+
+    await tapAlert(page, `/request/${uuid(1)}`);
+    const form = sheet(page, 'Membership request');
+    await requestOpensAt(form, 'payment', { name: 'Neha Singh' });
+    await expect(page).toHaveURL(/\/#\/$/);
+    expect(await readMark(page)).toBe('same page');
+    await shot(page, 'computer-owner-alert-on-members');
+    await closeForm(form);
+
+    // A half-typed form on Members: "Cancel" keeps every word.
+    await goTo(page, '/members');
+    await page.getByRole('button', { name: '+ Add member' }).first().click();
+    const add = sheet(page, 'Add member');
+    await see(add.getByTestId('r978-step-body-number'));
+    await add.getByLabel('Mobile number').fill('98290 41188');
+    await tapAlertAndAnswer(page, `/request/${uuid(2)}`, false);
+    await expect(add.getByLabel('Mobile number')).toHaveValue(/98290\s?41188/);
+    await expect(page).toHaveURL(/#\/members$/);
+    await expect(form).toHaveCount(0);
+    await shot(page, 'computer-owner-cancel-keeps-the-form');
+
+    // "OK" opens the request.
+    await tapAlertAndAnswer(page, `/request/${uuid(2)}`, true);
+    await requestOpensAt(form, 'payment', { name: 'Ravi Kumar' });
+    await expect(add).toHaveCount(0);
+    expect(await readMark(page)).toBe('same page');
+    expect(deskSaves(server)).toBe(saves);
+  });
+
+  test('R-1189 phone, owner: an old page that does not answer loads new, at the request', async ({ page }) => {
+    // A page from before R-1189 hears no message of the worker; the page that the worker loads ("?open=") does.
+    await page.addInitScript(() => {
+      if (typeof ServiceWorkerContainer === 'undefined' || /[?&]open=/.test(window.location.search)) return;
+      const add = EventTarget.prototype.addEventListener;
+      ServiceWorkerContainer.prototype.addEventListener = function (type, ...rest) {
+        if (type !== 'message') add.call(this, type, ...rest);
+      };
+    });
+    await payServer(page);
+    const { server, box, t } = await gym(page);
+    asksToJoin(server, box, { n: 1, id: 'join-neha', name: 'Neha Singh', phone: '+919000077005', at: t - 20 * MIN });
+    const saves = await ready(page, server, { size: 'phone', n: 1, at: '/members' });
+    await setMark(page);
+
+    await tapAlert(page, `/request/${uuid(1)}`);
+    const form = sheet(page, 'Membership request');
+    await see(form, { timeout: 20_000 });
+    await requestOpensAt(form, 'payment', { name: 'Neha Singh' });
+    expect(await readMark(page)).toBe(null);
+    await expect(page).toHaveURL(/:\d+\/#\/$/);
+    await shot(page, 'phone-owner-old-page-loaded-new');
+    expect(deskSaves(server)).toBe(saves);
+    expect(enquiryOf(server, 'join-neha').status).toBe('open');
+  });
+
+  test('R-1189 phone, front desk: a half-typed request on Today stays under a tap on another request; the shop asks', async ({ page, browser }) => {
+    const { server, box, t } = await gym(page, { desk: true });
+    asksToJoin(server, box, { n: 1, id: 'join-neha', name: 'Neha Singh', phone: '+919000077005', at: t - 20 * MIN });
+    asksToJoin(server, box, { n: 2, id: 'join-ravi', name: 'Ravi Kumar', phone: '+919000077006', at: t - 10 * MIN });
+    const { desk } = await deskSignedIn(browser, server);
+    const saves = await ready(desk, server, { size: 'phone', n: 2 });
+    await seeRequest(desk, 1);
+    const form = sheet(desk, 'Membership request');
+    await requestOpensAt(form, 'payment');
+    await form.getByLabel('Received now').fill('700');
+
+    await tapAlertAndAnswer(desk, '/shop', false);
+    await expect(form.getByLabel('Received now')).toHaveValue('700');
+    await expect(desk).toHaveURL(/#\/$/);
+
+    // Another request: no question, and the form is not touched.
+    const asked = [];
+    desk.on('dialog', (d) => {
+      asked.push(d.message());
+      void d.dismiss();
+    });
+    await tapAlert(desk, `/request/${uuid(2)}`);
+    // The panel has read again and could land now: it waits for the form.
+    await desk.waitForTimeout(3_500);
+    await expect(form).toHaveCount(1);
+    await expect(form.getByLabel('Received now')).toHaveValue('700');
+    await expect(whoAsked(form)).toContainText('Neha');
+    expect(asked).toEqual([]);
+    await shot(desk, 'phone-desk-form-stays');
+
+    // Closed by the desk: Ravi's row is shown, and no second form jumps up.
+    await closeForm(form);
+    await expect(row(desk, 'join-ravi')).toHaveAttribute('data-found-ring', '', { timeout: 15_000 });
+    await expect(anyForm(desk)).toHaveCount(0);
+    await shot(desk, 'phone-desk-then-the-other-row');
+    expect(deskSaves(server)).toBe(saves);
+  });
+
+  test('R-1189 phone, owner: no internet: the card says so; with internet again the request opens', async ({ page }) => {
+    await payServer(page);
+    const { server, box, t } = await gym(page);
+    asksToJoin(server, box, { n: 1, id: 'join-neha', name: 'Neha Singh', phone: '+919000077005', at: t - 20 * MIN });
+    const saves = await ready(page, server, { size: 'phone', n: 1 });
+    const form = sheet(page, 'Membership request');
+    const card = page.getByTestId('request-card');
+
+    // The pretend server answers inside the browser, so it is switched off too. This device never read alert 97.
+    await page.context().setOffline(true);
+    server.disconnect();
+    await tapAlert(page, `/request/${uuid(97)}`);
+    await expect(card).toContainText('You have no internet, so we cannot open this request. Connect to the internet, then tap "Try again".', { timeout: 15_000 });
+    await expect(card.getByTestId('request-card-again')).toHaveText('Try again');
+    await expect(form).toHaveCount(0);
+    await shot(page, 'phone-owner-no-internet');
+    await card.getByTestId('request-card-close').click();
+    await expect(card).toHaveCount(0);
+
+    await page.context().setOffline(false);
+    server.reconnect();
+    await expect(page.getByRole('status').filter({ hasText: 'Offline: ' })).toBeHidden({ timeout: 20_000 });
+    await tapAlert(page, `/request/${uuid(1)}`);
+    await requestOpensAt(form, 'payment', { name: 'Neha Singh' });
+    expect(deskSaves(server)).toBe(saves);
+  });
+});
+
+test.describe('signed out: the request opens after the sign-in', () => {
+  /** The address that an alert opens, on a device where the panel is closed. */
+  async function coldAddress(page, n) {
+    await page.goto('about:blank');
+    await page.goto(`./#/request/${uuid(n)}`);
+    await see(page.getByRole('button', { name: 'Sign in', exact: true }), { timeout: 15_000 });
+  }
+
+  test('R-1189 phone, owner: signed out -> PIN -> the request opens', async ({ page }) => {
+    await payServer(page);
+    const { server, box, t } = await gym(page, { pin: true });
+    asksToJoin(server, box, { n: 1, id: 'join-neha', name: 'Neha Singh', phone: '+919000077005', at: t - 20 * MIN });
+    await open(page, 'Staff & sign-in');
+    await page.getByRole('button', { name: 'Sign out of this device' }).click();
+    await sheet(page, 'Sign out of this device?').getByRole('button', { name: 'Sign out' }).click();
+    await see(page.getByText('You are signed out of this device.'));
+    await sizeAndColours(page, 'phone');
+    const saves = deskSaves(server);
+
+    await coldAddress(page, 1);
+    await typeSignIn(page, OWNER.phone, OWNER.pin);
+    const form = sheet(page, 'Membership request');
+    await see(form, { timeout: 20_000 });
+    await requestOpensAt(form, 'payment', { phone: /90000\s?77005/, name: 'Neha Singh' });
+    await expect(page).toHaveURL(/#\/$/);
+    await shot(page, 'phone-owner-after-pin');
+    expect(deskSaves(server)).toBe(saves);
+  });
+
+  test('R-1189 phone, front desk with no PIN: one-time code -> "Set your own PIN" -> "Not now" -> the request opens', async ({ page, browser }) => {
+    const { server, box, t } = await gym(page, { desk: true, pin: true });
+    asksToJoin(server, box, { n: 1, id: 'join-neha', name: 'Neha Singh', phone: '+919000077005', at: t - 20 * MIN });
+    const desk = await secondPhone(browser, server);
+    await payServer(desk);
+    await sizeAndColours(desk, 'phone');
+    const saves = deskSaves(server);
+
+    await coldAddress(desk, 1);
+    await typeSignIn(desk, DESK.phone, SIGN_IN_CODE);
+    const ask = sheet(desk, 'Set your own PIN');
+    await see(ask, { timeout: 15_000 });
+    const form = sheet(desk, 'Membership request');
+    await expect(form).toHaveCount(0);
+    await shot(desk, 'phone-desk-set-your-own-pin');
+    await ask.getByRole('button', { name: 'Not now' }).tap();
+    await expect(ask).toBeHidden();
+    await requestOpensAt(form, 'payment', { phone: /90000\s?77005/, name: 'Neha Singh' });
+    await shot(desk, 'phone-desk-after-code');
+    expect(deskSaves(server)).toBe(saves);
+  });
+
+  test('R-1189 computer, front desk with a PIN: one-time code -> "Choose a new PIN?" -> "Keep my old PIN" -> the request opens', async ({ page, browser }) => {
+    const { server, box, t } = await gym(page, { desk: true, pin: true });
+    server.people.get(DESK.phone.replace(/\s/g, '')).pin = '424242';
+    asksToJoin(server, box, { n: 1, id: 'join-neha', name: 'Neha Singh', phone: '+919000077005', at: t - 20 * MIN });
+    const desk = await secondPhone(browser, server);
+    await payServer(desk);
+    await sizeAndColours(desk, 'computer');
+    const saves = deskSaves(server);
+
+    await coldAddress(desk, 1);
+    await typeSignIn(desk, DESK.phone, SIGN_IN_CODE);
+    const ask = sheet(desk, 'Choose a new PIN?');
+    await see(ask, { timeout: 15_000 });
+    const form = sheet(desk, 'Membership request');
+    await expect(form).toHaveCount(0);
+    await shot(desk, 'computer-desk-choose-a-new-pin');
+    await ask.getByRole('button', { name: 'Keep my old PIN' }).click();
+    await expect(ask).toBeHidden();
+    await requestOpensAt(form, 'payment', { phone: /90000\s?77005/, name: 'Neha Singh' });
+    await shot(desk, 'computer-desk-after-code');
+    expect(deskSaves(server)).toBe(saves);
+  });
+
+  test('R-1189 phone, owner: the sign-in dies while the request opens -> sign in -> the request opens', async ({ page }) => {
+    await payServer(page);
+    const { server, box, t } = await gym(page, { pin: true });
+    asksToJoin(server, box, { n: 1, id: 'join-neha', name: 'Neha Singh', phone: '+919000077005', at: t - 20 * MIN });
+    const saves = await ready(page, server, { size: 'phone', n: 1 });
+
+    // Signed out from another device: this one finds it out when it reads again for the tapped alert.
+    for (const key of [...server.sessions.keys()]) server.endSession(key);
+    await tapAlert(page, `/request/${uuid(1)}`);
+    await see(page.getByRole('status').filter({ hasText: 'You were signed out of this gym.' }), { timeout: 20_000 });
+    const form = sheet(page, 'Membership request');
+    await expect(form).toHaveCount(0);
+    await shot(page, 'phone-owner-sign-in-died');
+    await typeSignIn(page, OWNER.phone, OWNER.pin);
+    await see(form, { timeout: 20_000 });
+    await requestOpensAt(form, 'payment', { phone: /90000\s?77005/, name: 'Neha Singh' });
+    expect(deskSaves(server)).toBe(saves);
+  });
+});
