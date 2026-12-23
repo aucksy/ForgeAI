@@ -20,7 +20,7 @@ import { TextLink } from '@/onboarding/components/WelcomeParts';
 import { adultHere, askWhenDrawn } from '@/onboarding/gymFirstApi';
 import { color, radius, space, type } from '@/theme/tokens';
 
-import { DESK_PHOTO_WORDS as W, deskPhotoPage, deskPhotoRemoveState, deskPhotoState, type DeskPhotoFrom, type DeskPhotoStep } from './deskPhoto';
+import { DESK_PHOTO_WORDS as W, deskPhotoNotSent, deskPhotoPage, deskPhotoRemoveState, deskPhotoState, type DeskPhotoFrom, type DeskPhotoStep } from './deskPhoto';
 import { clearDeskPhoto, pickDeskPhoto, removeDeskPhoto, sendDeskPhoto, type DeskPhotoHow } from './deskPhotoSend';
 import { useGymShop } from './gymStore';
 
@@ -92,8 +92,9 @@ export function DeskPhotoScreen({ from, first, home }: { from: DeskPhotoFrom; fi
 
   const name = gym ?? '';
   const plain = plainLine(step, name);
+  const notSent = deskPhotoNotSent(home);
   // The steps that change with no tap of hers are spoken; the first page and the preview are read as they are.
-  useAnnounce(step === 'getting' ? W.getting : step === 'sending' ? W.sendingLine : step === 'sent' ? W.sent(name) : step === 'notSent' ? W.notSent : plain?.line);
+  useAnnounce(step === 'getting' ? W.getting : step === 'sending' ? W.sendingLine : step === 'sent' ? W.sent(name) : step === 'notSent' ? notSent.line : plain?.line);
 
   const pick = async (by: DeskPhotoHow): Promise<void> => {
     if (busy.current) return;
@@ -213,7 +214,7 @@ export function DeskPhotoScreen({ from, first, home }: { from: DeskPhotoFrom; fi
         <View style={{ flexDirection: 'row', gap: space.md }}>
           {step === 'sent' ? <Icon name="check" size={22} color={color.goodText} /> : null}
           <Text style={[body, { color: color.ink, flex: 1 }]} testID="desk-photo-note">
-            {step === 'sent' ? W.sent(name) : W.notSent}
+            {step === 'sent' ? W.sent(name) : notSent.line}
           </Text>
         </View>
       )}
@@ -269,7 +270,7 @@ export function DeskPhotoScreen({ from, first, home }: { from: DeskPhotoFrom; fi
         return (
           <>
             <PrimaryButton label={W.tryAgain} onPress={() => void send()} testID="desk-photo-try-again" />
-            <TextLink label={W.without} onPress={close} testID="desk-photo-without" />
+            <TextLink label={notSent.leave} onPress={close} testID="desk-photo-without" />
           </>
         );
       case 'cameraRefused':

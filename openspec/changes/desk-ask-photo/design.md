@@ -154,7 +154,7 @@ Safe to run twice. The undo is written in the head. Every helper and trigger fun
 | S3 | Preview | The square photo, large. Heading: "Is your face clear?" Text: "When you tap “Use this photo”, we send it to the {gym} front desk with your request." | "Use this photo" (main), "Take another" (from the gallery: "Choose another"), "Skip for now" |
 | S4 | Sending | "Sending your photo…" The photo stays | "Sending…" (off); Back closes |
 | S5 | Sent | "Your photo is added. The staff at {gym} can see it with your request." | "Done" |
-| S6 | Not sent (no internet, slow, server error) | The photo stays. "We could not send your photo. Please try again. You can also continue without a photo and add it later on the Gym tab." | "Try again" (main), "Continue without a photo" |
+| S6 | Not sent (no internet, slow, server error) | The photo stays. "We could not send your photo. Please try again. You can also continue without a photo and add it later on the Gym tab." When a photo is already with the request: "We could not send your new photo. Please try again, or keep the photo that is with your request." | "Try again" (main), "Continue without a photo"; with a photo already there "Keep my photo" (closes the page, sends nothing) |
 | S7 | Cannot be used | "We could not use this photo. Please take or choose another one." | S1 buttons |
 | S8 | Camera refused | "MettleUp cannot use your camera. Allow the camera in your phone's settings, or choose a photo from your gallery." | "Choose from gallery" (main), "Open settings", "Skip for now" |
 | S9 | No camera | "This phone has no camera. Choose a photo from your gallery." | "Choose from gallery", "Skip for now" |

@@ -24,6 +24,7 @@ import {
   deskPhotoFrom,
   deskPhotoKey,
   deskPhotoLine,
+  deskPhotoNotSent,
   deskPhotoPage,
   deskPhotoRemoveState,
   deskPhotoState,
@@ -159,6 +160,14 @@ describe('the words are final (design.md "Screen states")', () => {
     expect(W.sent(GYM)).toBe('Your photo is added. The staff at Crispy Curves can see it with your request.');
     expect(W.notSent).toBe('We could not send your photo. Please try again. You can also continue without a photo and add it later on the Gym tab.');
     expect([W.tryAgain, W.without, W.done]).toEqual(['Try again', 'Continue without a photo', 'Done']);
+  });
+
+  it('S6 with an earlier photo on the request: it stays, so nothing says "without a photo"', () => {
+    expect(deskPhotoNotSent('change')).toEqual({
+      line: 'We could not send your new photo. Please try again, or keep the photo that is with your request.',
+      leave: 'Keep my photo',
+    });
+    expect(deskPhotoNotSent('ask')).toEqual({ line: W.notSent, leave: 'Continue without a photo' });
   });
 
   it('S7 to S15: what went wrong, and the way on', () => {

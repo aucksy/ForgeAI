@@ -94,6 +94,11 @@ photo". The app SHALL not send a photo by itself later. After the page is closed
 - **THEN** the page keeps the photo and says "We could not send your photo. Please try again. You can also continue without a photo and add it later on the Gym tab."
 - **AND** "Try again" sends the same photo, and the desk sees it within 70 seconds
 
+#### Scenario: a new photo cannot be sent and the request has a photo already
+- **WHEN** she opened the page with "Change photo" and the send of the new photo has no good answer
+- **THEN** the page says "We could not send your new photo. Please try again, or keep the photo that is with your request."
+- **AND** "Keep my photo" closes the page and sends nothing, so the photo that was with the request stays
+
 #### Scenario: the answer got lost
 - **WHEN** the server stored the photo but the answer did not arrive, or the app was closed while it was sending
 - **THEN** "Try again" gets a yes and the server keeps one photo, and the next start of the app sends nothing

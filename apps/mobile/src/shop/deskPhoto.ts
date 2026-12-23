@@ -33,6 +33,8 @@ export const DESK_PHOTO_WORDS = {
   notSent: 'We could not send your photo. Please try again. You can also continue without a photo and add it later on the Gym tab.',
   tryAgain: 'Try again',
   without: 'Continue without a photo',
+  notSentNew: 'We could not send your new photo. Please try again, or keep the photo that is with your request.',
+  keepMine: 'Keep my photo',
   cannotUse: 'We could not use this photo. Please take or choose another one.',
   cameraRefused: "MettleUp cannot use your camera. Allow the camera in your phone's settings, or choose a photo from your gallery.",
   openSettings: 'Open settings',
@@ -129,6 +131,11 @@ export function deskPhotoState(a: DeskPhotoAnswer): 'sent' | 'notSent' | 'joined
   if (a.problem === 'DECLINED') return 'closed';
   if (a.problem === 'NO_FILE') return 'cannotUse';
   return a.problem === 'OFFLINE' || a.problem === 'OTHER' ? 'notSent' : 'cannotAdd';
+}
+
+/** S6, "not sent": a request that has a photo already ("Change photo") keeps that one, so its words never say "without". PURE. */
+export function deskPhotoNotSent(home: 'ask' | 'change'): { line: string; leave: string } {
+  return home === 'change' ? { line: DESK_PHOTO_WORDS.notSentNew, leave: DESK_PHOTO_WORDS.keepMine } : { line: DESK_PHOTO_WORDS.notSent, leave: DESK_PHOTO_WORDS.without };
 }
 
 /** What the page shows after "Remove photo". PURE. */
