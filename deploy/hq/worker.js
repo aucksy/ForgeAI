@@ -30,6 +30,7 @@ import { panelPushKey, runPanelPush } from './panelPush.js';
 import { backupStatus, runBackup } from './backup.js';
 import { readLogDue, runReadLog } from './readLog.js';
 import { noteReadLogRun, readLogStatus } from './readLogAlert.js';
+import { roomStatus, runRoom } from './room.js';
 import { handleBilling, runBillingDaily, runBillingReconcile } from './billing.js';
 import { runUsageWeekly } from './usage.js';
 
@@ -270,6 +271,8 @@ export default {
     // R-601: the direct-read record's health, no sign-in: on or off, failing for an hour or not, the key's end date
     // (readLogAlert.js). The watch workflow reads it and emails the owner through a GitHub issue.
     if (url.pathname === '/readlog/status' && request.method === 'GET') return secure(await readLogStatus(env));
+    // R-1187 HQ: storage line, no sign-in: two yes or no values (room.js). The watch workflow reads it.
+    if (url.pathname === '/room/status' && request.method === 'GET') return secure(await roomStatus(env));
     // Billing step 3 (billing.js, OFF until its settings exist): the owner's online purchase (forwarded by the
     // gym panel) and the payment company's webhook. No HQ sign-in: a signature or the owner's key proves them.
     if (url.pathname.startsWith('/billing/')) return secure(await handleBilling(request, env));
@@ -328,6 +331,12 @@ export async function everyMinute(env, deps = {}) {
       console.error('[hq-cron] direct-read record failed', e instanceof Error ? e.message : 'error');
     }
     await noteReadLogRun(env, pulled, feedDeps.now);
+  }
+  // R-1187 HQ: storage line: once an hour, how full our storage is (room.js; at most 1 call, never throws).
+  try {
+    spent += (await runRoom(env, feedDeps)).calls;
+  } catch (e) {
+    console.error('[hq-cron] storage check failed', e instanceof Error ? e.message : 'error');
   }
   try {
     const panel = await runPanelPush(env, feedDeps);

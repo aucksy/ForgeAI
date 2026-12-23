@@ -1,6 +1,6 @@
 {
 "_note": "Made by scripts/ci/system_map.py (OpenSpec change keep-system-map-current) in .github/workflows/system-map.yml, every Monday, on demand and after map edits. Never edit by hand. files[path] = an app code file no features.json entry list names: status linked (how: sources = rows naming it in their file# sources; uses = the nearest mapped files that use it, hops steps up; database = mapped database changes sharing a function or the rarest shared table) or needs-person (why). gone[path] = a file an entry list names that is no longer in the code. GAPS.md is the same list for people.",
-"counts": {"app_files": 1860, "gone": 4, "in_map": 1450, "linked": 347, "needs_person": 63},
+"counts": {"app_files": 1861, "gone": 4, "in_map": 1452, "linked": 346, "needs_person": 63},
 "areas": {
   "Member app": {"files": 1061, "in_map": 865, "linked": 185, "needs_person": 11},
   "Member app build plugins": {"files": 2, "in_map": 0, "linked": 0, "needs_person": 2},
@@ -9,10 +9,10 @@
   "Watch app (Wear OS)": {"files": 27, "in_map": 25, "linked": 0, "needs_person": 2},
   "Gym panel": {"files": 407, "in_map": 319, "linked": 77, "needs_person": 11},
   "Website pages": {"files": 20, "in_map": 20, "linked": 0, "needs_person": 0},
-  "HQ": {"files": 8, "in_map": 6, "linked": 2, "needs_person": 0},
+  "HQ": {"files": 8, "in_map": 7, "linked": 1, "needs_person": 0},
   "Website database changes (D1)": {"files": 20, "in_map": 8, "linked": 7, "needs_person": 5},
   "Panel server": {"files": 45, "in_map": 37, "linked": 8, "needs_person": 0},
-  "HQ server": {"files": 20, "in_map": 18, "linked": 1, "needs_person": 1},
+  "HQ server": {"files": 21, "in_map": 19, "linked": 1, "needs_person": 1},
   "Gate server": {"files": 2, "in_map": 2, "linked": 0, "needs_person": 0},
   "Database changes (Supabase)": {"files": 157, "in_map": 101, "linked": 47, "needs_person": 9},
   "Server functions (Supabase)": {"files": 6, "in_map": 0, "linked": 6, "needs_person": 0},
@@ -123,7 +123,6 @@
   "apps/dashboard/src/theme.ts": {"area": "Gym panel", "feature_count": 7, "features": ["F-panel-1105", "F-panel-1136", "F-panel-501", "F-panel-1113", "F-panel-319", "F-panel-513", "F-panel-807"], "hops": 1, "how": "uses", "status": "linked", "via": ["apps/dashboard/src/crm/brand/PhonePreview.tsx", "apps/dashboard/src/crm/demo/lockdown.ts", "apps/dashboard/src/crm/ui/ThemeToggle.tsx", "apps/dashboard/src/crm/ui/screens/Receipt.tsx", "apps/dashboard/src/crm/shop/AppMembers.tsx"], "via_count": 5},
   "apps/dashboard/src/types.ts": {"area": "Gym panel", "status": "needs-person", "why": "the files that use it are not in the map either (4 steps checked)"},
   "apps/dashboard/src/vite-env.d.ts": {"area": "Gym panel", "status": "needs-person", "why": "no app code imports it"},
-  "apps/hq/public/logic.js": {"area": "HQ", "feature_count": 2, "features": ["F-hq-101", "F-hq-104"], "how": "sources", "status": "linked"},
   "apps/hq/public/style.css": {"area": "HQ", "feature_count": 1, "features": ["F-hq-100"], "how": "sources", "status": "linked"},
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/RestOnTime.kt": {"area": "Watch app (Wear OS)", "status": "needs-person", "why": "Kotlin, Java or Swift file: no import links are followed"},
   "apps/mobile/android/wear/src/main/java/com/forgeai/wear/WatchNews.kt": {"area": "Watch app (Wear OS)", "status": "needs-person", "why": "Kotlin, Java or Swift file: no import links are followed"},

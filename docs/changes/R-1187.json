@@ -1,0 +1,111 @@
+{
+  "id": "R-1187",
+  "title": "HQ: storage line",
+  "lane": "standard",
+  "family": "ONLY-SEEN-WHEN-SOMEBODY-LOOKS: a number that is on a page but tells nobody when it matters; the same way as the backup line and the read log line",
+  "findings": [
+    "openspec/changes/hq-storage-line"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)",
+  "status": "active",
+  "session_id": "11d67284-c9be-4198-8f6c-df36abea49a8",
+  "dark": false,
+  "commits": [],
+  "file_boundary": [
+    ".github/workflows/watch.yml",
+    "apps/hq/public/app.js",
+    "apps/hq/public/logic.js",
+    "apps/hq/test/logic.test.mjs",
+    "deploy/hq/api.js",
+    "deploy/hq/hq.test.mjs",
+    "deploy/hq/readLogAlert.test.mjs",
+    "deploy/hq/room.js",
+    "deploy/hq/room.test.mjs",
+    "deploy/hq/worker.js",
+    "docs/changes/R-1187.json",
+    "docs/system-map/GAPS.md",
+    "docs/system-map/features.json",
+    "docs/system-map/gaps.json",
+    "openspec/changes/hq-storage-line/design.md",
+    "openspec/changes/hq-storage-line/proposal.md",
+    "openspec/changes/hq-storage-line/review.md",
+    "openspec/changes/hq-storage-line/specs/hq-storage-line/spec.md",
+    "openspec/changes/hq-storage-line/tasks.md",
+    "scripts/watch/outage.mjs",
+    "scripts/watch/watch.test.mjs"
+  ],
+  "screens": [
+    "Needs you (HQ)",
+    "System (HQ)",
+    "Log (HQ)"
+  ],
+  "neighbour_screens": [
+    "The red number on the HQ menu"
+  ],
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "proposal.md Mentor view; design.md: the same way as the backup line and the read log line"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/hq-storage-line/design.md; no new design: one more line in a list that exists, one line on the System page"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "goldfish-critic, 23 Dec 2026, two rounds, answered in review.md before any code"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "red on the old code first (the red line is under each task in tasks.md): deploy/hq/room.test.mjs, deploy/hq/hq.test.mjs (3 new tests), apps/hq/test/logic.test.mjs, scripts/watch/watch.test.mjs"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": ""
+    },
+    "G5_review": {
+      "done": true,
+      "evidence": "Fresh review 23 Dec 2026: PASS, no A, 6 B, 6 C; B1 to B6 repaired",
+      "feel_findings": [
+        {
+          "screen": "Needs you (HQ)",
+          "what": "The urgent email could come while HQ showed no line, because HQ could not read its own record",
+          "status": "fixed",
+          "fix": "New line: \"HQ could not read its last storage check. Ask Claude to look at it now.\""
+        },
+        {
+          "screen": "Needs you (HQ)",
+          "what": "\"HQ could not check how full our storage is since {time}\" reads like one failed try",
+          "status": "fixed",
+          "fix": "\"HQ has not been able to check how full our storage is since {time}. Ask Claude to look at it now.\""
+        },
+        {
+          "screen": "Needs you (HQ)",
+          "what": "The change from 60% to 80% gave no sound and no pop-up",
+          "status": "fixed",
+          "fix": "Each level has its own key, so 60% to 80% gives the sound and the pop-up"
+        },
+        {
+          "screen": "System (HQ)",
+          "what": "\"Last check\" did not say that failed checks are not counted",
+          "status": "fixed",
+          "fix": "\"Last good check: {time}.\""
+        },
+        {
+          "screen": "Log (HQ)",
+          "what": "The hourly check added 24 rows a day and hid the real ones",
+          "status": "fixed",
+          "fix": "Its rows are not drawn, and one line says \"The hourly storage check is not listed.\"; \"Show older\" still works"
+        }
+      ]
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  }
+}

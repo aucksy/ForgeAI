@@ -9,7 +9,7 @@ The map (`features.json`, `journeys/`) was made by people and helpers: they name
 
 How to close a gap: add the file to the `entry` list of the feature it serves (or add a new feature with its journeys). The next run drops it from this page. These counts use more folders than COVERAGE.md (shared code, server functions, build plugins, Worker settings and robot actions too).
 
-**1,860 app code files: 1,450 in the map, 347 linked, 63 need a person; 4 map entries name a file that is gone.**
+**1,861 app code files: 1,452 in the map, 346 linked, 63 need a person; 4 map entries name a file that is gone.**
 
 | Area | Code files | In the map | Linked | Needs a person |
 |---|---|---|---|---|
@@ -20,16 +20,16 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 | Watch app (Wear OS) | 27 | 25 | 0 | 2 |
 | Gym panel | 407 | 319 | 77 | 11 |
 | Website pages | 20 | 20 | 0 | 0 |
-| HQ | 8 | 6 | 2 | 0 |
+| HQ | 8 | 7 | 1 | 0 |
 | Website database changes (D1) | 20 | 8 | 7 | 5 |
 | Panel server | 45 | 37 | 8 | 0 |
-| HQ server | 20 | 18 | 1 | 1 |
+| HQ server | 21 | 19 | 1 | 1 |
 | Gate server | 2 | 2 | 0 | 0 |
 | Database changes (Supabase) | 157 | 101 | 47 | 9 |
 | Server functions (Supabase) | 6 | 0 | 6 | 0 |
 | Shared code | 12 | 0 | 12 | 0 |
 | Build and test robots | 42 | 27 | 0 | 15 |
-| All | 1860 | 1450 | 347 | 63 |
+| All | 1861 | 1452 | 346 | 63 |
 
 ## Needs a person (63)
 
@@ -123,7 +123,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `.github/workflows/watch-lock.yml`: build or test robot: a script cannot tell its features.
 - `.github/workflows/whatsapp-test-reply.yml`: build or test robot: a script cannot tell its features.
 
-## Linked: check, then add to the map (347)
+## Linked: check, then add to the map (346)
 
 ### Member app (185)
 
@@ -398,9 +398,8 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `apps/dashboard/src/main.tsx`: F-panel-1100 Panel frame: side menu, phone bottom bar and More, page…. Named in their sources, not in their entry list.
 - `apps/dashboard/src/theme.ts`: F-panel-1105 Branding: gym logo and colours for the member app, logo…; F-panel-1136 Demo gym at /demo: made-up sample gym in page memory…; F-panel-501 This device: Dark or Light screen, English or Hinglish, put…; F-panel-1113 Money: collect a payment, dues and collections tabs…; F-panel-319 Member receipt: printable receipt for one payment (two…; and 2 more. Used by `apps/dashboard/src/crm/brand/PhonePreview.tsx`, `apps/dashboard/src/crm/demo/lockdown.ts`, `apps/dashboard/src/crm/ui/ThemeToggle.tsx` and 2 more (1 step away).
 
-### HQ (2)
+### HQ (1)
 
-- `apps/hq/public/logic.js`: F-hq-101 Needs you: one list of what waits (leads, feedback, new…; F-hq-104 All gyms: list of every gym with search, filter, sort…. Named in their sources, not in their entry list.
 - `apps/hq/public/style.css`: F-hq-100 HQ menu and page frame: side menu, phone bottom bar, page…. Named in their sources, not in their entry list.
 
 ### Website database changes (D1) (7)

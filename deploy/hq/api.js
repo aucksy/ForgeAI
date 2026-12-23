@@ -15,6 +15,7 @@ import { cleanMobile } from '../../packages/theme/src/indianMobile.ts';
 import { lastCheck as usageLastCheck, usageAlert } from './usage.js';
 import { backupAlert } from './backupWatch.js';
 import { readLogState } from './readLogAlert.js';
+import { roomAlert, roomRecord } from './room.js';
 import {
   AI_LIMIT_MAX,
   aiLimits,
@@ -246,7 +247,9 @@ export async function handleApi(request, env, who, deps = {}) {
       const rel = await releases(env, { fetchImpl, nowMs: now.getTime() });
       // R-519: the last weekly Cloudflare free-limit check (usage.js), or null before the first one.
       const usage = await usageLastCheck(env);
-      return json(200, { system: sys, web, releases: rel, usage });
+      // R-1187 HQ: storage line: the last hourly check (room.js), or null before the first one.
+      const room = await roomRecord(env);
+      return json(200, { system: sys, web, releases: rel, usage, room });
     }
 
     if (route === 'GET /api/feedback') {
@@ -301,6 +304,9 @@ export async function handleApi(request, env, who, deps = {}) {
         // R-601: the direct-read record (readLogAlert.js): { on:false } or { on, failing, failingSince, why, keyEnds,
         // renewNow }. HQ shows a red line, the key reminder, or a grey "off" line.
         readLog: await readLogState(env, now),
+        // R-1187 HQ: storage line (room.js): the list of lines { kind, space, level, pct, mb, limitMb, since }, or
+        // [{ kind: 'unreadable' }]; left out when there is none.
+        room: (await roomAlert(env, now)) || undefined,
       });
     }
 

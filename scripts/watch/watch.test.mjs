@@ -1,16 +1,18 @@
 // node --test scripts/watch  (CI: ci.yml "Panel Worker tests"). #34 alerts, 28 Oct 2026.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { fenceSafe, issueFor, main as crashMain, newKinds, sigOfTitle } from './crashes.mjs';
-import { CHECKS, backupOk, main as outageMain, plan, reportBody, runCheck, titleFor } from './outage.mjs';
+import { CHECKS, NOTICES, backupOk, main as outageMain, noticePlan, plan, reportBody, runCheck, titleFor } from './outage.mjs';
 
+const HQ_STATUS = 'https://hq.mettleup.fit/room/status';
 const quiet = { tries: 2, gapMs: 0, timeoutMs: 1000, wait: async () => undefined };
 
 /** A fake internet: the sites answer as told; GitHub keeps issues in memory. */
-function world({ downUrls = [], issues = [], d1Rows = [], isPrivate = true } = {}) {
+function world({ downUrls = [], issues = [], d1Rows = [], isPrivate = true, hq = null } = {}) {
   const calls = [];
-  const state = { issues: issues.map((i) => ({ ...i })), next: 100, labels: new Set() };
+  const state = { issues: issues.map((i) => ({ ...i })), next: Math.max(99, ...issues.map((i) => Number(i.number) || 0)) + 1, labels: new Set() };
   const json = (status, body) => new Response(body == null ? null : JSON.stringify(body), { status });
   const fetchImpl = async (url, init = {}) => {
     const method = init.method ?? 'GET';
@@ -42,6 +44,7 @@ function world({ downUrls = [], issues = [], d1Rows = [], isPrivate = true } = {
       assert.match(JSON.parse(init.body).sql, /^SELECT /);
       return json(200, { success: true, result: [{ results: d1Rows }] });
     }
+    if (hq && (url === HQ_STATUS || url === hq.url)) return hq.answer(url);
     if (downUrls.includes(url)) return new Response('Bad gateway', { status: 502 });
     if (url.includes('/rest/v1/')) return new Response('[]', { status: 200 });
     return new Response('<html><div id="root"></div></html>', { status: 200 });
@@ -155,4 +158,136 @@ test('the nightly backup check: alarms only when switched on and late or failed'
   const check = CHECKS.find((c) => c.url.endsWith('/backup/status'));
   const late = async () => new Response('{"setUp":true,"fresh":false}', { status: 200 });
   assert.match(await runCheck(check, { fetchImpl: late, ...quiet }), /failed or is late/);
+});
+
+// R-1187 HQ: storage line: two notices with their own words (label hq-notice), never an outage.
+const LOOK = 'HQ has a new line for you';
+const URGENT = 'HQ has an urgent line for you';
+const says = (look, urgent) => () => new Response(JSON.stringify({ look, urgent }), { status: 200 });
+const hush = async (fn) => {
+  const was = [console.log, console.error];
+  console.log = console.error = () => {};
+  try {
+    return await fn();
+  } finally {
+    [console.log, console.error] = was;
+  }
+};
+/** One run of the watch over the issues of the run before. */
+const watchOnce = async (answer, issues = [], more = {}, opts = {}) => {
+  const w = world({ issues, hq: { answer }, ...more });
+  await hush(() => outageMain({ env: { ...env, ...more.env }, fetchImpl: w.fetchImpl, checkOpts: { ...quiet, tries: 3 }, ...opts }));
+  return w;
+};
+const open = (w) => w.state.issues.filter((i) => i.state === 'open').map((i) => i.title);
+
+test('HQ notice, the plan: only OPEN issues count', () => {
+  const issue = (number, title) => ({ number, title, state: 'open' });
+  assert.deepEqual(noticePlan({ look: true, urgent: false }, []), { open: ['look'], close: [] });
+  assert.deepEqual(noticePlan({ look: true, urgent: false }, [issue(4, LOOK)]), { open: [], close: [] });
+  assert.deepEqual(noticePlan({ look: false, urgent: true }, [issue(4, LOOK)]), { open: ['urgent'], close: [{ number: 4, kind: 'look' }] });
+  assert.deepEqual(noticePlan({ look: false, urgent: false }, [issue(4, LOOK), issue(5, URGENT), issue(6, 'Something else')]), { open: [], close: [{ number: 4, kind: 'look' }, { number: 5, kind: 'urgent' }] });
+  for (const odd of [null, undefined, {}, { look: 1, urgent: 0 }, { look: true }]) assert.deepEqual(noticePlan(odd, [issue(4, LOOK)]), { open: [], close: [] });
+});
+
+test('HQ notice: look opens one, still look opens none, look to urgent swaps, both false closes, look again is a NEW issue', async () => {
+  let w = await watchOnce(says(true, false));
+  assert.deepEqual(open(w), [LOOK]);
+  assert.deepEqual(w.state.issues[0].labels, ['hq-notice']);
+  assert.equal(w.state.issues[0].body, 'There is a new line under Needs you in HQ. Open hq.mettleup.fit and read it. This notice closes by itself after two days. If you close it before, a new one comes.\n\n@aucksy');
+  w = await watchOnce(says(true, false), w.state.issues);
+  assert.equal(w.state.issues.length, 1);
+  assert.equal(w.state.issues[0].comments.length, 0);
+  w = await watchOnce(says(false, true), w.state.issues);
+  assert.deepEqual(open(w), [URGENT]);
+  assert.deepEqual(w.state.issues[0].comments, ['This notice is closed. It does not mean that the line in HQ is solved. Open hq.mettleup.fit to see it.']);
+  assert.equal(w.state.issues[1].body, 'There is an urgent line under Needs you in HQ. Open hq.mettleup.fit and read it now. This notice closes by itself when the line is solved. If you close it before, a new one comes.\n\n@aucksy');
+  w = await watchOnce(says(false, false), w.state.issues);
+  assert.deepEqual(open(w), []);
+  assert.deepEqual(w.state.issues[1].comments, ['The urgent line in HQ is gone.']);
+  const later = w.state.issues.map((i, n) => ({ ...i, number: n + 1 }));
+  w = await watchOnce(says(true, false), later);
+  assert.deepEqual(open(w), [LOOK]);
+  assert.equal(w.state.issues.length, 3, 'a new issue, so a new email');
+});
+
+test('HQ notice: the sign-in page, no connection and an odd answer do nothing; three 503 = urgent', async () => {
+  const issues = [{ number: 1, state: 'open', title: LOOK, labels: ['hq-notice'], comments: [] }];
+  const cases = [
+    () => new Response('<html>Sign in</html>', { status: 200 }),
+    () => { throw new TypeError('fetch failed'); },
+    () => new Response('{"look":"yes"}', { status: 200 }),
+    () => new Response('<html>Service unavailable</html>', { status: 503 }),
+    () => new Response('', { status: 404 }),
+  ];
+  for (const answer of cases) {
+    const w = await watchOnce(answer, issues);
+    assert.deepEqual(open(w), [LOOK]);
+    assert.ok(!w.calls.some((c) => /^(POST|PATCH)/.test(c)));
+  }
+  const cannot = () => new Response('{"error":true}', { status: 503 });
+  assert.deepEqual(open(await watchOnce(cannot)), [URGENT]);
+  let n = 0;
+  const once = () => (++n < 3 ? cannot() : says(false, false)());
+  assert.deepEqual(open(await watchOnce(once)), [], 'the third try worked');
+  assert.equal(n, 3);
+});
+
+test('HQ notice: an unexpected answer leaves one log line with its status and none of its text', async () => {
+  for (const [status, text] of [[200, '<html>Sign in</html>'], [404, 'secret words'], [503, 'Service unavailable']]) {
+    const w = world({ hq: { answer: () => new Response(text, { status }) } });
+    const lines = [];
+    const was = [console.log, console.error];
+    console.log = console.error = (...a) => lines.push(a.join(' '));
+    try {
+      await outageMain({ env, fetchImpl: w.fetchImpl, checkOpts: { ...quiet, tries: 3 } });
+    } finally {
+      [console.log, console.error] = was;
+    }
+    assert.deepEqual(lines.filter((l) => /HQ notice/.test(l)), [`[outage] HQ notice: unexpected answer (HTTP ${status}), nothing opened or closed`]);
+    assert.ok(!lines.some((l) => l.includes(text)));
+  }
+});
+
+test('HQ notice: an outage at the same time keeps its own issue and words', async () => {
+  const admin = { downUrls: ['https://app.mettleup.fit/'] };
+  let w = await watchOnce(says(false, true), [], admin);
+  assert.deepEqual(open(w), ['Outage: Admin app not answering', URGENT]);
+  assert.match(w.state.issues[0].body, /Members or gyms may not be able to open it now/);
+  w = await watchOnce(says(false, true), w.state.issues);
+  assert.deepEqual(open(w), [URGENT]);
+  assert.match(w.state.issues[0].comments[0], /^Everything answers again/);
+  assert.deepEqual(w.state.issues[1].comments, []);
+});
+
+test('HQ notice: GitHub refusing the notice never stops the outage alert', async () => {
+  const w = world({ hq: { answer: says(true, false) }, downUrls: ['https://app.mettleup.fit/'] });
+  const fetchImpl = async (url, init) => (String(url).includes('labels=hq-notice') ? new Response('no', { status: 500 }) : w.fetchImpl(url, init));
+  const out = await hush(() => outageMain({ env, fetchImpl, checkOpts: quiet }));
+  assert.equal(out.step.kind, 'open');
+  assert.deepEqual(open(w), ['Outage: Admin app not answering']);
+});
+
+test('HQ notice: a hand-started run can read another address; the schedule reads the real one', async () => {
+  const url = 'https://raw.example/look.json';
+  const answer = (u) => (u === url ? says(true, false)() : says(false, false)());
+  const w = await watchOnce(answer, [], { hq: { url, answer }, env: { ROOM_STATUS_URL: url } });
+  assert.deepEqual(open(w), [LOOK]);
+  assert.ok(!w.calls.includes(`GET ${HQ_STATUS}`));
+  const timed = await watchOnce(answer, [], { hq: { url, answer }, env: { ROOM_STATUS_URL: '' } });
+  assert.deepEqual(open(timed), []);
+  assert.ok(timed.calls.includes(`GET ${HQ_STATUS}`));
+  const yml = readFileSync(new URL('../../.github/workflows/watch.yml', import.meta.url), 'utf8');
+  assert.match(yml, /workflow_dispatch:\s+inputs:\s+room_url:/);
+  assert.match(yml, /ROOM_STATUS_URL: \$\{\{ inputs\.room_url \}\}/);
+});
+
+test('HQ notice: no notice says what the line is about, or uses the words of an outage', () => {
+  assert.deepEqual(Object.keys(NOTICES), ['look', 'urgent']);
+  for (const n of Object.values(NOTICES)) {
+    for (const words of [n.title, n.body, n.closed]) {
+      assert.ok(words.length > 10);
+      assert.doesNotMatch(words, /not affected|everything answers again|storage|database|space|room|full|\d/i);
+    }
+  }
 });

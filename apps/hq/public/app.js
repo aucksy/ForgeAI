@@ -35,9 +35,11 @@ import {
   indiaDayOf,
   matchesSearch,
   needsLines,
+  logRows,
   needsRose,
   needsTotal,
   readLogLines,
+  roomSystemLines,
   NOT_CHECKED_WORDS,
   PAY_STATUS_CHOICES,
   CHECK_LIST_CHOICES,
@@ -710,7 +712,9 @@ async function systemPage() {
     h('h1', {}, 'System'),
     h('div', { class: 'card' }, h('h2', {}, 'Gym server storage'),
       h('p', {}, `${mb} MB of the free ${limitMb} MB`),
-      h('div', { class: 'bar', role: 'img', 'aria-label': `${mb} of ${limitMb} MB used` }, h('span', { class: mb / limitMb > 0.8 ? 'bad' : '', style: null, 'data-pct': String(Math.min(100, Math.round((mb / limitMb) * 100))) }))),
+      h('div', { class: 'bar', role: 'img', 'aria-label': `${mb} of ${limitMb} MB used` }, h('span', { class: mb / limitMb > 0.8 ? 'bad' : '', style: null, 'data-pct': String(Math.min(100, Math.round((mb / limitMb) * 100))) })),
+      // R-1187 HQ: storage line: when HQ last checked by itself (deploy/hq/room.js).
+      roomSystemLines(d.room).map((words) => h('p', { class: 'muted' }, words))),
     h('div', { class: 'stats' },
       stat('Gyms', `${s.gyms}`, `${s.gymsNew7} new this week, test gyms included`),
       stat('Members in registers', `${s.membersRegister}`, 'test gyms included'),
@@ -1263,7 +1267,8 @@ async function payDetailsCard(box) {
 async function logPage(before = null, list = null) {
   if (!list) loading();
   const d = await api(`/api/audit${before ? `?before=${before}` : ''}`);
-  const rows = d.rows.map((r) => h('tr', {},
+  // R-1187: the hourly storage check's own rows are not drawn. "Show older" below still counts every row.
+  const rows = logRows(d.rows).map((r) => h('tr', {},
     h('td', {}, when(r.at)), h('td', { 'data-label': 'What' }, actionWords(r.action)), h('td', { 'data-label': 'Gym' }, r.gymName || ''), h('td', { 'data-label': 'Reason' }, r.reason || ''), h('td', { class: 'muted', 'data-label': 'Who' }, r.actor), h('td', { class: 'muted', 'data-label': 'From' }, r.ip || '')));
   if (list) {
     list.append(...rows);
@@ -1272,6 +1277,7 @@ async function logPage(before = null, list = null) {
     show(
       h('h1', {}, 'Log'),
       h('p', { class: 'lead' }, 'Everything done in HQ, and every look at a gym. Nobody can change or delete a line. Kept 2 years.'),
+      h('p', { class: 'muted' }, 'The hourly storage check is not listed.'),
       h('div', { class: 'table-wrap' }, h('table', { class: 'stack-table' }, h('thead', {}, h('tr', {}, ['When', 'What', 'Gym', 'Reason', 'Who', 'From'].map((t) => h('th', {}, t)))), list)),
       h('div', { id: 'more' }));
   }
