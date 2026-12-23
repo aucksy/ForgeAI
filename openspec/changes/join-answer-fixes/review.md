@@ -1,0 +1,27 @@
+# Critic review
+
+Reviewer: goldfish-critic (fresh, read only), 22 Dec 2026. It read the change folder at a55ca47b0 and the code. It ran nothing. Result: 1 serious, 7 must fix, 6 should fix, 1 small.
+
+Not seen by the critic: F479 (design D7), cause d of F477, and the "Welcome back" journey (design D6, group C). They came after the review started. The brief allowed one review.
+
+| # | Finding | Answer |
+|---|---|---|
+| 1 serious | The automatic erase could delete a real member's only copy (routines, photos, an unfinished workout) | Fixed. `gone` never erases. Only the owner's reset erases, and not when a workout is newer than the reset (D3, 8.2) |
+| 2 must | The removal test passes with 0 checks after the new migration | Fixed. Both signature lines change; the proof needs more than 0 checks (1.2) |
+| 3 must | The new table has no `keep_rules` row, so CI fails | Fixed (D3, 1.3) |
+| 4 must | "Join again" after a reset ends in a dead end, because the phone still stores the deleted account | Fixed. `forgetDeadAccount()` runs first (D1, 6.3), with a scenario |
+| 5 must | The "not backed up" card cannot show after the account is forgotten | Fixed. The one-time sign-in screen shows (D3) |
+| 6 must | Empty page after set-up, because the start gate stays closed | Fixed. `openRestoreGate(true)` after the erase (D3, 8.3), with a scenario |
+| 7 must | "You are offline" still shows for a server timeout | Fixed. Offline only when the call did not reach a server (D1, 6.1) |
+| 8 must | A late answer of the old gym can remove the new gym | Fixed. `gymLetGo(key)` (D1, 6.3), with a scenario |
+| 9 should | A member who scans to check in later that day is sent to the Workout tab | Fixed. The saved hold is cleared at each `in`; a gym already announced stays (D2, 6.4, 7.2) |
+| 10 should | The spinner can take 45 seconds | Fixed. 5 second limit (D2, 7.2) |
+| 11 should | "Must not run first" had no method | Fixed. `leaving` ref (D1, 6.4) |
+| 12 should | A sent request looks lost when an answer fails | Fixed. The "Request sent" view stays (D1, 6.2) |
+| 13 should | The second question could erase during a Google sign-in | Fixed (D3, 8.3) |
+| 14 should | New pop-ups need a design; two releases need two changes | Partly. He sees real build pictures before each part goes live (4.2, 9.3). One change stays, because the managing chat asked for one; groups A and B+C ship and are proven apart |
+| 15 small | "The gym removed this phone" can be untrue | Fixed. New line (D1) |
+
+Not verified by anyone yet: whether CI runs all migrations twice (task 1.3 reads it first), and the live database.
+
+After the review (managing chat, 22 Dec 2026): the lock of D4 changed. A person with no number is not refused; "Start as a new member" asks for the typed word. Groups B and C wait for a second critic on D2 cause d, D6 and D3 (erase and forget) before any build.
