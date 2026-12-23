@@ -13,6 +13,7 @@
   "dark": false,
   "file_boundary": [
     "docs/changes/R-1220.json",
+    "docs/legal/data-flows.json",
     "deploy/panel/phoneVisitors.mjs",
     "deploy/panel/appLink.js",
     "deploy/panel/worker.js",
