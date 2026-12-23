@@ -10,8 +10,14 @@
  *
  * F395 (17 Dec 2026): "Start as a new member" sits above it, same rules and style. It also deletes the MettleUp app
  * account made for the test (supabase 0165, Crispy Curves only); Members then shows startFreshDoneWords' line.
+ *
+ * F476 (join-answer-fixes, design D4, supabase 0175): a possible real member is protected. The server refuses
+ * "Start as a new member" for someone with a number outside the owner's test numbers, and asks for the typed word
+ * REMOVE in the other doubtful cases; `p_sure` is sent only after REMOVE is typed. The result also opens as a pop-up
+ * on Members, so the owner sees it wherever he had scrolled to.
  */
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { flushSync } from 'react-dom';
 
 import { useAuth, useRole } from '../auth/AuthProvider';
 import { isDemoLocked } from '../../lib/demoLock';
@@ -19,16 +25,19 @@ import {
   canShowRemove,
   removeBlockedByWaiting,
   removeErrorWords,
+  removeRefusal,
   removeWhoLine,
   REMOVE_TEST_WORDS as W,
   START_FRESH_WORDS as F,
   startFreshDoneWords,
+  sureTyped,
   type WhoOther,
 } from '../logic/removeTestMember';
 import { payCall } from '../pay/payApi';
 import { removeTestMember, startTestMemberFresh, testGymStatus, type RemoveTarget } from '../shop/api';
 import { useCrm } from '../store';
-import { Button, color, ErrorBanner, font, radius, Sheet, space } from './kit';
+import { pathFromHash } from './addressChanges';
+import { Button, color, ErrorBanner, font, radius, Sheet, space, TextField } from './kit';
 import { useOffline } from './offlineContext';
 import { navigate } from './router';
 
@@ -59,7 +68,8 @@ function useTestGymStatus(key: string | null): boolean | null {
 
 // warn: F395 3.2 review (A3): a result that did not finish the job (an app account kept, or none found) gets the
 // panel's amber warning border (as MemberSheet and Attendance use), so it never looks like full success.
-let notice: { line: string; warn: boolean } | null = null;
+// popup: F476, the result pop-up is still open; "Done" closes it and the line stays.
+let notice: { name: string; line: string; warn: boolean; popup: boolean } | null = null;
 let removedCount = 0;
 const listeners = new Set<() => void>();
 const tell = () => listeners.forEach((l) => l());
@@ -75,32 +85,56 @@ export function useRemovedCount(): number {
   return useSyncExternalStore(subscribe, () => removedCount);
 }
 
-/** "You removed … completely." under the Members header, once; gone when the owner leaves Members. */
+const closeResult = () => {
+  if (notice) notice = { ...notice, popup: false };
+  tell();
+};
+
+const resultBox = (warn: boolean): CSSProperties => ({
+  border: `1px solid ${warn ? color.warning : color.border}`,
+  borderRadius: radius.md,
+  padding: `${space.md}px ${space.lg}px`,
+  fontFamily: font.body,
+  fontSize: 14,
+  color: color.ink,
+});
+
+/**
+ * The result of a removal: a pop-up first (F476: it shows at any scroll place), and the same words under the Members
+ * header until the owner leaves Members.
+ */
 export function RemovedNotice() {
   const note = useSyncExternalStore(subscribe, () => notice);
   useEffect(
     () => () => {
-      notice = null;
+      // F476: a reset from /members/find/<name> or /members/f/<filter> goes to /members, and that page is built again
+      // (another key in CrmApp). The result must outlive that, so it goes only when the address has left /members.
+      if (pathFromHash(window.location.hash) !== '/members') notice = null;
     },
     [],
   );
   if (!note) return null;
   return (
-    <div
-      role="status"
-      data-warn={note.warn ? 'true' : undefined}
-      style={{
-        border: `1px solid ${note.warn ? color.warning : color.border}`,
-        borderRadius: radius.md,
-        padding: `${space.md}px ${space.lg}px`,
-        marginBottom: space.lg,
-        fontFamily: font.body,
-        fontSize: 14,
-        color: color.ink,
-      }}
-    >
-      {note.line}
-    </div>
+    <>
+      <div role="status" data-warn={note.warn ? 'true' : undefined} style={{ ...resultBox(note.warn), marginBottom: space.lg }}>
+        {note.line}
+      </div>
+      {note.popup && (
+        <Sheet
+          title={W.resultTitle(note.name)}
+          onClose={closeResult}
+          footer={
+            <Button data-testid="removed-result-done" onClick={closeResult}>
+              {W.resultDone}
+            </Button>
+          }
+        >
+          <div data-testid="removed-result" style={resultBox(note.warn)}>
+            {note.line}
+          </div>
+        </Sheet>
+      )}
+    </>
   );
 }
 
@@ -144,6 +178,10 @@ export function RemoveTestMemberButton({
   const [freshOpen, setFreshOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // F476: what is typed in the "Type REMOVE" box; null = the server did not ask for it.
+  const [sure, setSure] = useState<string | null>(null);
+  // F476: NOT_TEST_PERSON. Trying again cannot help, so the confirm button of this pop-up goes off.
+  const [refused, setRefused] = useState(false);
 
   if (!key) return null;
 
@@ -156,34 +194,53 @@ export function RemoveTestMemberButton({
       visits: snapshot.visits,
     });
 
-  const start = () => {
+  /** Each pop-up opens clean: no answer of an earlier try, and an empty REMOVE box only when the server asks again. */
+  const clean = () => {
     setError(blocked ? W.errSaving(name) : null);
+    setSure(null);
+    setRefused(false);
+  };
+
+  const start = () => {
+    clean();
     setOpen(true);
   };
 
   const startFresh = () => {
-    setError(blocked ? W.errSaving(name) : null);
+    clean();
     setFreshOpen(true);
   };
 
+  const confirmOff = busy || offline || blocked || refused || (sure !== null && !sureTyped(sure));
+
   const confirm = async (fresh = false) => {
-    if (busy) return;
+    if (busy || refused || (sure !== null && !sureTyped(sure))) return;
     if (blocked) return setError(W.errSaving(name));
+    const typed = sure !== null;
     setBusy(true);
     setError(null);
     let done = W.done(name);
     let warn = false;
     try {
       if (fresh) {
-        const ans = await startTestMemberFresh(key, target);
+        const ans = await startTestMemberFresh(key, target, typed);
         done = startFreshDoneWords(name, ans.accounts);
         warn = ans.accounts.reset === 0 || ans.accounts.kept.length > 0;
       } else {
-        await removeTestMember(key, target);
+        await removeTestMember(key, target, typed);
       }
     } catch (e) {
       console.warn(fresh ? '[start-as-new-member] refused' : '[remove-test-member] refused', e instanceof Error ? e.message : e);
-      setError(removeErrorWords(e, name));
+      const why = removeRefusal(e);
+      if (why === 'NEEDS_SURE') {
+        setSure(''); // the warning and the box show (sureBox)
+      } else {
+        if (why === 'NOT_TEST_PERSON') {
+          setSure(null);
+          setRefused(true);
+        }
+        setError(removeErrorWords(e, name, fresh));
+      }
       setBusy(false);
       return;
     }
@@ -195,14 +252,29 @@ export function RemoveTestMemberButton({
       console.warn('[remove-test-member] payment rows not cleared', e instanceof Error ? e.message : e);
     }
     await refreshNow().catch((e: unknown) => console.warn('[remove-test-member] refresh after removing', e));
-    notice = { line: done, warn };
+    // F476: this pop-up closes completely first. The result pop-up keeps the page's scroll setting it finds and puts it
+    // back on "Done"; opened over this one it would find "locked" and leave the page behind locked.
+    flushSync(() => {
+      setBusy(false);
+      setOpen(false);
+      setFreshOpen(false);
+    });
+    notice = { name, line: done, warn, popup: true };
     removedCount += 1;
     tell();
-    setBusy(false);
-    setOpen(false);
-    setFreshOpen(false);
     navigate('/members');
   };
+
+  /** F476, NEEDS_SURE: the warning of this pop-up and the box; the confirm button stays off until REMOVE is typed. */
+  const sureBox = (fresh: boolean) =>
+    sure === null ? null : (
+      <>
+        <ErrorBanner>{fresh ? W.sureFresh(name) : W.sureRemove(name)}</ErrorBanner>
+        <div data-testid="remove-test-member-sure" style={{ margin: `-${space.md}px 0 ${space.lg}px` }}>
+          <TextField label={W.typeRemove} value={sure} onChange={setSure} />
+        </div>
+      </>
+    );
 
   // F395: "Start as a new member" is "Remove test member" with the server call that also resets the app account.
   const confirmFresh = () => confirm(true);
@@ -214,6 +286,7 @@ export function RemoveTestMemberButton({
         gridColumn: '1 / -1',
         borderTop: compactCaption ? undefined : `1px solid ${color.border}`,
         paddingTop: compactCaption ? 0 : space.sm,
+        textAlign: 'left', // the Members table's last cell is right-aligned, and the pop-ups inside took that over
       }}
       onClick={(e) => e.stopPropagation()}
     >
@@ -243,7 +316,7 @@ export function RemoveTestMemberButton({
                 data-testid="remove-test-member-confirm"
                 tone="danger"
                 needsInternet
-                disabled={busy || offline || blocked}
+                disabled={confirmOff}
                 onClick={() => void confirm()}
               >
                 {busy ? W.removing : W.remove}
@@ -252,6 +325,7 @@ export function RemoveTestMemberButton({
           }
         >
           {error && <ErrorBanner>{error}</ErrorBanner>}
+          {sureBox(false)}
           {whoLine && (
             <p data-testid="remove-test-member-who" style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>
               {whoLine}
@@ -278,7 +352,7 @@ export function RemoveTestMemberButton({
                 data-testid="start-as-new-member-confirm"
                 tone="danger"
                 needsInternet
-                disabled={busy || offline || blocked}
+                disabled={confirmOff}
                 onClick={() => void confirmFresh()}
               >
                 {busy ? F.busy : F.confirm}
@@ -287,6 +361,7 @@ export function RemoveTestMemberButton({
           }
         >
           {error && <ErrorBanner>{error}</ErrorBanner>}
+          {sureBox(true)}
           {whoLine && (
             <p data-testid="start-as-new-member-who" style={{ margin: `0 0 ${space.md}px`, fontFamily: font.body, fontSize: 14, fontWeight: 600, color: color.ink }}>
               {whoLine}

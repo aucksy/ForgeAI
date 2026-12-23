@@ -81,6 +81,14 @@ async function testGymRoutes(page, state, server) {
 /** The one-time line on Members. */
 const notice = (page, text) => page.getByRole('status').filter({ hasText: text });
 
+/** F476: the result opens as a pop-up with the same words; "Done" closes it and the line stays on Members. */
+async function closeResult(page, name, words) {
+  const result = sheet(page, `You removed ${name}`);
+  await expect(result.getByTestId('removed-result')).toContainText(words);
+  await result.getByTestId('removed-result-done').tap();
+  await expect(result).toHaveCount(0);
+}
+
 for (const size of ['phone', 'computer']) {
   test.describe(size, () => {
     // The computer is a computer (isMobile off; touch stays on for the shared helpers' tap()). With phone emulation at
@@ -139,6 +147,7 @@ for (const size of ['phone', 'computer']) {
       // 3. Done: an account was deleted; Members shows the done line with the phone step.
       await fresh.tap();
       await sheet(page, 'Start Asha Verma again as a new member?').getByTestId('start-as-new-member-confirm').tap();
+      await closeResult(page, 'Asha Verma', 'Asha Verma can start again as a new member.');
       await see(notice(page, 'Asha Verma can start again as a new member. We deleted their MettleUp app account. Now clear the app on their phone.'));
       await expect(notice(page, 'Asha Verma can start again')).not.toHaveAttribute('data-warn', 'true'); // full success: no amber
       await expect(notice(page, 'Asha Verma can start again')).toContainText('"Clear storage"');
@@ -152,6 +161,7 @@ for (const size of ['phone', 'computer']) {
       await addMember(page, { name: 'Bala Iyer', phone: '98290 41002' });
       await main.getByTestId('start-as-new-member').tap();
       await sheet(page, 'Start Bala Iyer again as a new member?').getByTestId('start-as-new-member-confirm').tap();
+      await closeResult(page, 'Bala Iyer', 'because it is also used by gym staff.');
       await see(notice(page, 'You removed Bala Iyer from this gym. We kept their MettleUp app account, because it is also used by gym staff.'));
       await expect(notice(page, 'You removed Bala Iyer')).toHaveAttribute('data-warn', 'true'); // amber: the job is not finished
       await expect(notice(page, 'You removed Bala Iyer')).toContainText(PHONE_STEP_END);
@@ -162,6 +172,7 @@ for (const size of ['phone', 'computer']) {
       await addMember(page, { name: 'Chitra Das', phone: '98290 41003' });
       await main.getByTestId('start-as-new-member').tap();
       await sheet(page, 'Start Chitra Das again as a new member?').getByTestId('start-as-new-member-confirm').tap();
+      await closeResult(page, 'Chitra Das', 'because it is also used by another gym member.');
       await see(notice(page, 'You removed Chitra Das from this gym and deleted 1 of their MettleUp app accounts. We kept another one, because it is also used by another gym member.'));
       await expect(notice(page, 'You removed Chitra Das')).toHaveAttribute('data-warn', 'true'); // amber: the job is not finished
       await shot('members-mixed');
@@ -171,6 +182,7 @@ for (const size of ['phone', 'computer']) {
       await addMember(page, { name: 'Dev Malhotra', phone: '98290 41004' });
       await main.getByTestId('start-as-new-member').tap();
       await sheet(page, 'Start Dev Malhotra again as a new member?').getByTestId('start-as-new-member-confirm').tap();
+      await closeResult(page, 'Dev Malhotra', 'We could not find a MettleUp app account to delete from here.');
       await see(notice(page, 'You removed Dev Malhotra from this gym. We could not find a MettleUp app account to delete from here.'));
       await expect(notice(page, 'You removed Dev Malhotra')).toHaveAttribute('data-warn', 'true'); // amber: the job is not finished
       await expect(notice(page, 'You removed Dev Malhotra')).toContainText(
@@ -183,6 +195,7 @@ for (const size of ['phone', 'computer']) {
       await addMember(page, { name: 'Esha Kapoor', phone: '98290 41005' });
       await main.getByTestId('remove-test-member').tap();
       await sheet(page, 'Remove Esha Kapoor completely?').getByTestId('remove-test-member-confirm').tap();
+      await closeResult(page, 'Esha Kapoor', 'You removed Esha Kapoor and everything your gym had about them.');
       await see(notice(page, 'You removed Esha Kapoor and everything your gym had about them. Their MettleUp app account and workouts stay, and they can join your gym again as a new member with your gym code.'));
       // 3.2 review: the removed person leaves the list (the pretend server forgets them, as the real one does).
       await expect(main.getByText('Esha Kapoor', { exact: true })).toHaveCount(0);

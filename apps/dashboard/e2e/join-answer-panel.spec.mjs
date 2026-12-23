@@ -6,12 +6,16 @@
 //  - 25 people are "Only in the app" (newest first), so the last one, with a waiting desk request, is far down. The
 //    reset is done from /members, /members/find/<name> and /members/f/<filter>; each time the result is on the screen
 //    with no scrolling.
-// Pictures go to e2e/.results/uat/f476-<size>-<state>.png (CI keeps them as "dashboard-uat-pictures").
+//  - The lock (design D4, supabase 0175), with a pretend server that refuses as the real one does: a person with a
+//    number outside the test list, a person with no number, and a listed test person. Nothing with p_sure is sent
+//    before REMOVE is typed.
+// Pictures go to e2e/.results/uat/f476-<size>-<state>.png (CI keeps them as "dashboard-uat-pictures"); the pop-ups
+// of the lock in light and dark.
 import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { TODAY, expectFitsPhone, openApp, see, settle, sheet, startOnlineGym } from './support.mjs';
+import { TODAY, addMember, expectFitsPhone, openApp, see, settle, sheet, startOnlineGym, themeByEvents } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -66,13 +70,27 @@ function forget(server, a) {
   return server.version;
 }
 
-/** The test-gym calls, answered on this page. Every call is written down in `state.calls`. */
+/** The lock's answer (design D4 table): the refusal code, or null when the call may go on. */
+function lock(kind, fn, sure) {
+  if (kind === 'test') return null;
+  if (kind === 'other' && fn === 'fresh') return 'NOT_TEST_PERSON';
+  return sure === true ? null : 'NEEDS_SURE';
+}
+
+/**
+ * The test-gym calls, answered on this page. Every call is written down in `state.calls`. `state.kind` is what the
+ * lock says about the person: 'test' (all numbers on the test list), 'other' (one is not), 'none' (no number).
+ * `state.fault` answers the next call with a server fault, once.
+ */
 async function testGymRoutes(page, state, server) {
   await page.route(/\/rest\/v1\/rpc\/owner_test_gym_status/, (r) => r.fulfill(json(true)));
   await page.route(/\/rest\/v1\/rpc\/owner_test_removed_ids/, (r) => r.fulfill(json([])));
   const answer = (fn) => (r) => {
     const a = r.request().postDataJSON() ?? {};
     state.calls.push({ fn, sure: a.p_sure ?? 'not sent' });
+    const refusal = state.fault ? 'SOMETHING_BROKE' : lock(state.kind, fn, a.p_sure);
+    state.fault = false;
+    if (refusal) return r.fulfill(json({ message: refusal, code: 'P0001', details: null, hint: null }, 400));
     const version = forget(server, a);
     return r.fulfill(json({ ok: true, version, removed: REMOVED, ...(fn === 'fresh' ? { accounts: { reset: 1, kept: [] } } : {}) }));
   };
@@ -107,7 +125,7 @@ const shoot = async (page, name) => {
 /** A test gym online; `people` are in the app only. */
 async function testGym(page, people) {
   await page.addInitScript(() => localStorage.setItem('forgeai.theme.v1', 'light'));
-  const state = { calls: [] };
+  const state = { calls: [], kind: 'test', fault: false };
   const server = await openApp(page);
   await testGymRoutes(page, state, server);
   await startOnlineGym(page);
@@ -201,5 +219,118 @@ for (const size of ['phone', 'computer']) {
         await expect(result).toHaveCount(0);
       });
     }
+
+    test(`F476 ${size}: a possible real member is protected; REMOVE is typed before anything is sent`, async ({ page }) => {
+      test.setTimeout(180_000);
+      const KAVITA = 'Kavita Nair'; // a number outside the test list
+      const NIKHIL = 'Nikhil Rao'; // no number at all
+      const ASHA = 'Asha Verma'; // on the gym's list, with a listed test number
+      const { state } = await testGym(page, [
+        appPerson('app-kavita', KAVITA, '+919811122233', '2026-10-16T08:00:00Z'),
+        appPerson('app-nikhil', NIKHIL, null, '2026-10-15T08:00:00Z'),
+      ]);
+      const find = (name) => go(page, `/members/find/${encodeURIComponent(name)}`);
+      const both = async (name) => {
+        await shoot(page, `${size}-${name}-light`);
+        await themeByEvents(page, 'dark');
+        await shoot(page, `${size}-${name}-dark`);
+        await themeByEvents(page, 'light');
+      };
+      const fits = async (where) => {
+        if (size === 'phone') await expectFitsPhone(page, where);
+      };
+      const done = async (name, words) => {
+        const result = sheet(page, `You removed ${name}`);
+        await expect(result.getByTestId('removed-result')).toContainText(words);
+        return result;
+      };
+
+      // 1. "Start as a new member" for a possible real member: refused for good, nothing is deleted.
+      state.kind = 'other';
+      await find(KAVITA);
+      const kavitaFresh = appRow(page, KAVITA).getByTestId('start-as-new-member');
+      await see(kavitaFresh);
+      await kavitaFresh.tap();
+      let pop = sheet(page, `Start ${KAVITA} again as a new member?`);
+      await pop.getByTestId('start-as-new-member-confirm').tap();
+      await see(pop.getByText(`${KAVITA} does not use one of your test numbers, so they may be a real member. We did not delete anything. To test as a new member, join with one of your own test numbers.`, { exact: true }));
+      await expect(pop.getByTestId('start-as-new-member-confirm')).toBeDisabled();
+      await expect(pop.getByTestId('remove-test-member-sure')).toHaveCount(0);
+      expect(state.calls).toEqual([{ fn: 'fresh', sure: 'not sent' }]);
+      await fits('in the refusal');
+      await both('refused');
+      await pop.getByTestId('start-as-new-member-keep').tap();
+      await expect(pop).toHaveCount(0);
+
+      // 2. "Remove test member" for the same person: she is still there; the warning, and REMOVE first.
+      await see(appRow(page, KAVITA).getByTestId('remove-test-member'));
+      await appRow(page, KAVITA).getByTestId('remove-test-member').tap();
+      pop = sheet(page, `Remove ${KAVITA} completely?`);
+      const remove = pop.getByTestId('remove-test-member-confirm');
+      const box = pop.getByTestId('remove-test-member-sure').getByLabel('Type REMOVE');
+      await expect(box).toHaveCount(0); // the pop-up opens clean
+      await remove.tap();
+      const warning = pop.getByText(`${KAVITA} does not use one of your test numbers, so they may be a real member. If you remove them, their payments, receipts and visits at this gym are deleted for good. To keep their records, use "Archive member" instead. To remove them, type REMOVE.`, { exact: true });
+      await see(warning);
+      await see(box);
+      await expect(remove).toBeDisabled();
+      await box.fill('REMOV');
+      await expect(remove).toBeDisabled();
+      expect(state.calls).toHaveLength(2);
+      expect(state.calls[1]).toEqual({ fn: 'remove', sure: 'not sent' });
+      await fits('in Remove test member with the REMOVE box');
+      await both('remove-sure');
+      // REMOVE is typed (any letter case, spaces cut). The server has a fault: the reason shows, she stays, and what
+      // he typed stays, so he only taps again.
+      await box.fill(' remove ');
+      await expect(remove).toBeEnabled();
+      state.fault = true;
+      await remove.tap();
+      await see(pop.getByText(`We could not remove ${KAVITA}. Check your internet connection and try again.`, { exact: true }));
+      await expect(box).toHaveValue(' remove ');
+      await expect(warning).toHaveCount(1);
+      await expect(remove).toBeEnabled();
+      await remove.tap();
+      let result = await done(KAVITA, `You removed ${KAVITA} and everything your gym had about them.`);
+      expect(state.calls.slice(2)).toEqual([{ fn: 'remove', sure: true }, { fn: 'remove', sure: true }]);
+      await fits('in the result pop-up');
+      await both('removed-result');
+      await result.getByTestId('removed-result-done').tap();
+      await expect(result).toHaveCount(0);
+
+      // 3. "Start as a new member" for a person with no number: REMOVE first, then it works.
+      state.kind = 'none';
+      state.calls.length = 0;
+      await find(NIKHIL);
+      const nikhilFresh = appRow(page, NIKHIL).getByTestId('start-as-new-member');
+      await see(nikhilFresh);
+      await nikhilFresh.tap();
+      pop = sheet(page, `Start ${NIKHIL} again as a new member?`);
+      const again = pop.getByTestId('start-as-new-member-confirm');
+      await again.tap();
+      await see(pop.getByText(`${NIKHIL} has no phone number, so we cannot tell if they are a test person or a real member. Nothing is deleted yet. If you go on, their MettleUp account and their records at this gym are deleted for good. To go on, type REMOVE.`, { exact: true }));
+      await expect(again).toBeDisabled();
+      expect(state.calls).toEqual([{ fn: 'fresh', sure: 'not sent' }]);
+      await fits('in Start as a new member with the REMOVE box');
+      await both('fresh-sure');
+      await pop.getByTestId('remove-test-member-sure').getByLabel('Type REMOVE').fill('REMOVE');
+      await again.tap();
+      result = await done(NIKHIL, `${NIKHIL} can start again as a new member.`);
+      expect(state.calls.slice(1)).toEqual([{ fn: 'fresh', sure: true }]);
+      await result.getByTestId('removed-result-done').tap();
+      await expect(result).toHaveCount(0);
+
+      // 4. A listed test number needs nothing extra: the first tap removes, with no box.
+      state.kind = 'test';
+      state.calls.length = 0;
+      await addMember(page, { name: ASHA, phone: '98290 41001' });
+      await see(page.getByRole('main').getByTestId('remove-test-member'));
+      await page.getByRole('main').getByTestId('remove-test-member').tap();
+      await sheet(page, `Remove ${ASHA} completely?`).getByTestId('remove-test-member-confirm').tap();
+      result = await done(ASHA, `You removed ${ASHA} and everything your gym had about them.`);
+      expect(state.calls).toEqual([{ fn: 'remove', sure: 'not sent' }]);
+      await result.getByTestId('removed-result-done').tap();
+      await expect(result).toHaveCount(0);
+    });
   });
 }
