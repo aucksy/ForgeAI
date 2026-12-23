@@ -701,6 +701,9 @@ d_restore() { # the watch as it was before part D, also when the script stops ea
 }
 trap d_restore EXIT
 
+# The line "End rest" in a screen's words. Its tap area lies over it, so the tree then has only the words of the tap area
+# (they are there only while a line shows and takes a tap); the picture shows the line itself.
+D_END='End rest|End the rest and open the next set'
 d_rest_mix() { # K-rest-mix: heart rate left, steps right, bright and on the app's own dim screen; long name; "End rest"
   local s h sx sy hx hy e ds dh dsx dsy dhx dhy w strap
   d_aod 0
@@ -792,11 +795,11 @@ d_rest_mix() { # K-rest-mix: heart rate left, steps right, bright and on the app
     while :; do
       d_look d-mix-end-rest
       w="$(words "$F/d-mix-end-rest.xml")"
-      grep -q "End rest" <<< "$w" && break
+      grep -qE "$D_END" <<< "$w" && break
       [ "$SECONDS" -ge "$e" ] && break
     done
     d_pic d-mix-end-rest
-    if grep -q "End rest" <<< "$w" && grep -q "All sets done" <<< "$w"; then
+    if grep -qE "$D_END" <<< "$w" && grep -q "All sets done" <<< "$w"; then
       result K-rest-mix-end PASS "all sets done and a rest runs: \"All sets done...\" and the line \"End rest\""
     elif [ "$D_IS" = "rest" ] && grep -q "All sets done" <<< "$w"; then
       result K-rest-mix-end FAIL "all sets done and a rest runs, but the line \"End rest\" does not show in 15 s (words: $w)"
