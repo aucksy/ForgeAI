@@ -23,7 +23,12 @@
     "apps/mobile/test/tracker/boxText.test.ts",
     "apps/mobile/test/tracker/f438TickClosesKeyboard.test.ts",
     "apps/mobile/src/tracker/engine/cardioMachine.ts",
-    "apps/mobile/test/tracker/machineBoxTyping.test.ts"
+    "apps/mobile/test/tracker/machineBoxTyping.test.ts",
+    "apps/mobile/src/tracker/engine/measurements.ts",
+    "apps/mobile/src/tracker/lib/measuresView.ts",
+    "apps/mobile/src/app/measures/add.tsx",
+    "apps/mobile/src/app/measures/index.tsx",
+    "apps/mobile/test/tracker/phase3Progress.test.ts"
   ],
   "screens": [
     "Edit routine",

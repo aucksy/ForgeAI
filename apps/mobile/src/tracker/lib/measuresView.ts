@@ -35,7 +35,7 @@ export interface EntryPlan {
   weightKg: number | null;
   /** Measurements to log, stored units (cm or %). */
   measures: Partial<Record<MeasureKind, number>>;
-  /** Boxes that hold something that is not a number, by their label. */
+  /** Boxes that hold something that is not a number, or a body fat outside 1 to 75, by their label. */
   bad: string[];
   /** True when nothing at all was typed. */
   empty: boolean;
