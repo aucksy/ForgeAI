@@ -571,8 +571,8 @@ export const ALL_HELP_ARTICLES = [
       '2. Tap "Verify with my phone number", "Scan the QR code at your gym" or "Type a gym code". ' +
       '3. Switch off "Additional benefits" if you do not want them. ' +
       '4. Tap "Join and verify with WhatsApp", send the message, then come back. Already verified? Tap the join button. ' +
-      'The join screen asks you to verify your gym membership. If Google or Apple shared your name, it is filled in. ' +
-      'If you leave before verifying, the Gym tab keeps your gym\'s card. Tap "Verify with WhatsApp" to carry on. ' +
+      'If the app shows "Which gym do you train at?", tap "Scan the QR code at your gym" or "Type a gym code". ' +
+      'If you leave before verifying, tap "Verify with WhatsApp" on your gym\'s card in the Gym tab. ' +
       'If your gym does not use MettleUp yet, tap "Recommend MettleUp to my gym".',
     screens: [
       'apps/mobile/src/app/(tabs)/shop.tsx',
