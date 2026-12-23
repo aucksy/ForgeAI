@@ -8,7 +8,8 @@ Commit subjects: `R-1225 F553: <what>`. Tests first; write the red and the green
 - [x] 1.2 `deploy/panel/help.js`, `deploy/panel/help.test.mjs`: design A6 and B. Proof: red and green unit tests for the scenarios of "Free AI answers have an end", the retry, the delete request.
   - Red (23 Dec 2026): `node --test help.test.mjs` with the old help.js, and a small stand-in for the AI package outside the repo: 12 pass, 8 fail (sixth question, 60 for one address, 300 in all, false key, counts not readable, delete request, address at its limit, read of the whole table).
   - Green (23 Dec 2026): help.test.mjs 20 pass, helpOnce.test.mjs 7, helpCredits.test.mjs 8, feedback.test.mjs 16; 0 fail. The run with the real AI package is for CI.
-- [ ] 1.3 `docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md`, `docs/launch/FEEDBACK.md`, `docs/system-map/features.json`, `docs/changes/R-1225.json`: design C. Proof: card check in CI.
+- [x] 1.3 `docs/audit/AI-ASSISTANT-REVIEW-2026-12-12.md`, `docs/launch/FEEDBACK.md`, `docs/system-map/features.json`, `docs/changes/R-1225.json`: design C. Proof: card check in CI.
+  - Green (23 Dec 2026): card_check.py 322 cards, 0 problems. No row of features.json states an old limit, so that file did not change.
 - [ ] 1.4 Fresh code review of the whole diff, written in `review.md`. Proof: each find answered there.
 
 ## Live (after his yes, one step in each call)
