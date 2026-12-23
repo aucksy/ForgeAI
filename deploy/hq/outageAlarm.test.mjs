@@ -31,9 +31,12 @@ const logged = async (fn) => {
   }
 };
 
+// The every-minute run also holds the hourly storage check (R-1187, room.js). With a record it asks only at minute 5.
+const ROOM = ['room/last', JSON.stringify({ firstTryAt: '2026-12-23T00:05:00.000Z', at: '2026-12-23T05:05:00.000Z', storeLevel: 0, fileLevel: 0 })];
+
 /** HQ with a KV store that takes one write a second for a key, four parts, and a mail box. */
 function hq() {
-  const w = { data: new Map(), writes: 0, mails: [], down: new Set(), kvRefuses: false, mailFails: false, asked: [], waits: [], lastWrite: -Infinity, clock: 0 };
+  const w = { data: new Map([ROOM]), writes: 0, mails: [], down: new Set(), kvRefuses: false, mailFails: false, asked: [], waits: [], lastWrite: -Infinity, clock: 0 };
   const change = (fn) => async (...a) => {
     if (w.kvRefuses) throw new Error('KV put failed');
     if (w.clock - w.lastWrite < 1000) throw new Error('KV PUT failed: 429 Too Many Requests');
@@ -358,8 +361,9 @@ test('the pop-ups of that minute go before the check, with 8 calls less to use',
   assert.ok(maxAt[T0 + MIN] - maxAt[T0] >= OUTAGE_CALLS, `${maxAt[T0]} and ${maxAt[T0 + MIN]}`);
 });
 
-test('the gym server hangs before the pop-ups: the check still runs', async () => {
+for (const [name, first] of [['', 'hq_panel_push_instant'], [', also in the first storage check (R-1187)', 'hq_system']]) test(`the gym server hangs before the pop-ups: the check still runs${name}`, async () => {
   const w = hq();
+  if (first === 'hq_system') w.data.delete(ROOM[0]);
   // The staff alerts are the first job that asks the gym server; they need their key.
   const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
   Object.assign(w.env, EVERY, { VAPID_PRIVATE_JWK: JSON.stringify(privateKey.export({ format: 'jwk' })) });
@@ -386,7 +390,7 @@ test('the gym server hangs before the pop-ups: the check still runs', async () =
     const askedWhileHanging = w.asked.length;
     letGo();
     await run;
-    assert.equal(hanging[0], 'hq_panel_push_instant');
+    assert.equal(hanging[0], first);
     assert.equal(askedWhileHanging, 4);
   });
   assert.equal(w.asked.length, 4); // once, not again after the pop-ups

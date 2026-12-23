@@ -5,7 +5,7 @@ import { test } from 'node:test';
 
 import {
   webPageWords,
-  backupLine, readLogLines, webTotalWords, whatsappLines,
+  backupLine, STORAGE_CHECK_ACTOR, logRows, readLogLines, roomLines, roomSystemLines, webTotalWords, whatsappLines, when,
   actionWords,
   ago,
   assistMonthWords,
@@ -544,4 +544,68 @@ test('web totals: feedback is the last 12 months; leads keep won ones, others 12
     feedback: ['2 new', '40 in the last 12 months'],
     leads: ['1 new', '9 in all (won leads stay; others are deleted after 12 months)'],
   });
+});
+
+// R-1187 HQ: storage line (deploy/hq/room.js judges; these are the words).
+test('storage line: the exact words of every line, in the list and in the red number', () => {
+  const full = (space, level, extra) => ({ kind: 'full', space, level, pct: level + 3, mb: level * 10 + 30, limitMb: 1000, since: null, ...extra });
+  const since = '2026-12-23T08:05:00.000Z';
+  const cases = [
+    [full('store', 60), 'room-store-60', 'warn', 'Our storage is 63% full (630 of 1000 MB). Nothing is lost. Ask Claude to plan more space before it reaches 80%.'],
+    [full('store', 80), 'room-store-80', 'bad', 'Our storage is 83% full (830 of 1000 MB). When it is full, nothing new can be saved. Ask Claude for more space now.'],
+    [full('files', 60), 'room-files-60', 'warn', 'Our picture storage is 63% full (630 of 1000 MB). Ask Claude to plan more space.'],
+    [full('files', 80), 'room-files-80', 'bad', 'Our picture storage is 83% full (830 of 1000 MB). When it is full, new pictures cannot be saved. Ask Claude for more space now.'],
+    [{ kind: 'blind', space: null, level: null, pct: null, mb: null, limitMb: null, since }, 'room-blind', 'bad', `HQ has not been able to check how full our storage is since ${when(since)}. Ask Claude to look at it now.`],
+    [{ kind: 'unreadable' }, 'room-unreadable', 'bad', 'HQ could not read its last storage check. Ask Claude to look at it now.'],
+    [full('store', 80, { since }), 'room-store-80', 'bad', `Our storage is 83% full (830 of 1000 MB). When it is full, nothing new can be saved. Ask Claude for more space now. Last checked: ${when(since)}.`],
+    [full('store', 60, { since }), 'room-store-60', 'warn', 'Our storage is 63% full (630 of 1000 MB). Nothing is lost. Ask Claude to plan more space before it reaches 80%.'],
+  ];
+  assert.match(when(since), /23 Dec 2026, 13:35/, 'India time');
+  for (const [line, key, tone, words] of cases) assert.deepEqual(roomLines([line]), [{ key, n: 1, tone, words, href: '#system' }]);
+  const d = { leadsNew: 2, room: [full('store', 60), full('files', 60)] };
+  assert.deepEqual(needsLines(d).map((l) => l.key), ['leads', 'room-store-60', 'room-files-60']);
+  assert.equal(needsTotal(d), 4);
+  assert.deepEqual(needsRose({ leadsNew: 2 }, d).map((l) => l.key), ['room-store-60', 'room-files-60']);
+  assert.deepEqual(needsRose(d, d), [], 'the same line does not ring twice');
+  const rang = (before, now) => needsRose({ room: before }, { room: now }).map((l) => l.key);
+  for (const space of ['store', 'files']) {
+    assert.deepEqual(rang([full(space, 60)], [full(space, 80)]), [`room-${space}-80`], '60 to 80 rings');
+    assert.deepEqual(rang([full(space, 80)], [full(space, 80)]), []);
+    assert.deepEqual(rang([full(space, 80)], [full(space, 60)]), [], 'down is not a new line');
+  }
+  for (const l of [{ kind: 'unreadable' }, { kind: 'blind', since }]) {
+    assert.deepEqual(rang([], [l]), [`room-${l.kind}`]);
+    assert.deepEqual(rang([l], [l]), []);
+  }
+});
+
+test('storage line: no line for an empty or odd value; the other lines and their count stay', () => {
+  for (const odd of [undefined, null, [], {}, 'x', 5, [null], [{}], [{ kind: 'new' }], [{ kind: 'full', space: 'store', level: 0, pct: 40, mb: 1, limitMb: 2 }],
+    [{ kind: 'full', space: 'other', level: 60, pct: 60, mb: 1, limitMb: 2 }], [{ kind: 'full', space: 'store', level: 60, pct: null, mb: null, limitMb: null }], [{ kind: 'blind', since: 'x' }]]) {
+    assert.deepEqual(roomLines(odd), []);
+    assert.deepEqual(needsLines({ leadsNew: 2, room: odd }), needsLines({ leadsNew: 2 }));
+    assert.equal(needsTotal({ leadsNew: 2, room: odd }), 2);
+  }
+});
+
+test('HQ Log: the rows of the hourly storage check are not drawn; "Show older" still counts every row', () => {
+  const rows = [{ id: 3, actor: STORAGE_CHECK_ACTOR }, { id: 2, actor: 'hq@example.com' }, { id: 1, actor: null }];
+  assert.deepEqual(logRows(rows).map((r) => r.id), [2, 1]);
+  assert.deepEqual(logRows(Array.from({ length: 100 }, (_, i) => ({ id: i, actor: STORAGE_CHECK_ACTOR }))), []);
+  assert.equal(rows.length, 3, 'the list itself is not changed');
+  const app = readFileSync(new URL('../public/app.js', import.meta.url), 'utf8');
+  const page = app.slice(app.indexOf('async function logPage'), app.indexOf('const MORE_PAGES'));
+  assert.match(page, /logRows\(d\.rows\)\.map/);
+  assert.match(page, /The hourly storage check is not listed\./);
+  assert.match(page, /const last = d\.rows\.length \? d\.rows\[d\.rows\.length - 1\]\.id : null;/);
+  assert.match(page, /d\.rows\.length === 100 && last \? action\('Show older'/);
+});
+
+test('storage line on the System page: the last check; pictures only with a number; nothing without a record', () => {
+  const at = '2026-12-23T08:05:00.000Z';
+  assert.deepEqual(roomSystemLines(null), []);
+  assert.deepEqual(roomSystemLines(undefined), []);
+  assert.deepEqual(roomSystemLines({ at: null, firstTryAt: at }), [], 'no check ever worked');
+  assert.deepEqual(roomSystemLines({ at, fileMb: null, fileLimitMb: null }), [`Checked every hour. Last good check: ${when(at)}.`]);
+  assert.deepEqual(roomSystemLines({ at, fileMb: 0, fileLimitMb: 1000 }), [`Checked every hour. Last good check: ${when(at)}.`, 'Pictures: 0 of 1000 MB.']);
 });

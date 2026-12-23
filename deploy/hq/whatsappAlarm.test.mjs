@@ -27,18 +27,22 @@ const quietly = async (fn) => {
 };
 
 /** HQ with a KV store, a panel that says `answer`, and a mail box. */
+// The every-minute run also holds the hourly storage check (R-1187, room.js). With a record it asks only at minute 5.
+const ROOM = ['room/last', JSON.stringify({ firstTryAt: '2026-12-23T00:05:00.000Z', at: '2026-12-23T05:05:00.000Z', storeLevel: 0, fileLevel: 0 })];
+
 function hq() {
-  const w = { data: new Map(), writes: 0, mails: [], answer: FINE, kvRefuses: false, mailFails: false, asked: [], waits: 0 };
+  const w = { data: new Map([ROOM]), writes: 0, mails: [], answer: FINE, kvRefuses: false, mailFails: false, asked: [], waits: 0 };
   const change = (fn) => async (...a) => {
     if (w.kvRefuses) throw new Error('KV put failed');
     w.writes += 1;
     fn(...a);
   };
+  const alarmPut = change((k, v) => w.data.set(k, v));
   w.env = {
     PANEL_ORIGIN: 'https://app.mettleup.fit',
     BACKUP: {
       get: async (k, type) => (w.data.has(k) ? (type === 'json' ? JSON.parse(w.data.get(k)) : w.data.get(k)) : null),
-      put: change((k, v) => w.data.set(k, v)),
+      put: (k, v) => (k === ROOM[0] ? w.data.set(k, v) : alarmPut(k, v)), // `writes` counts the alarm's own
       delete: change((k) => w.data.delete(k)),
     },
     ALARM_MAIL: {

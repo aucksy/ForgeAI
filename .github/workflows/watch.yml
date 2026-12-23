@@ -14,6 +14,11 @@ on:
   schedule:
     - cron: '7-57/10 * * * *'
   workflow_dispatch:
+    inputs:
+      room_url:
+        description: 'For a test only: another address to read the HQ notice from'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -38,4 +43,6 @@ jobs:
       - name: Check every part answers
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Empty on the schedule: the script then reads the real HQ address.
+          ROOM_STATUS_URL: ${{ inputs.room_url }}
         run: node scripts/watch/outage.mjs
