@@ -1,6 +1,6 @@
 {
 "_note": "Made by scripts/ci/system_map.py (OpenSpec change keep-system-map-current) in .github/workflows/system-map.yml, every Monday, on demand and after map edits. Never edit by hand. files[path] = an app code file no features.json entry list names: status linked (how: sources = rows naming it in their file# sources; uses = the nearest mapped files that use it, hops steps up; database = mapped database changes sharing a function or the rarest shared table) or needs-person (why). gone[path] = a file an entry list names that is no longer in the code. GAPS.md is the same list for people.",
-"counts": {"app_files": 1859, "gone": 4, "in_map": 1450, "linked": 346, "needs_person": 63},
+"counts": {"app_files": 1860, "gone": 4, "in_map": 1450, "linked": 347, "needs_person": 63},
 "areas": {
   "Member app": {"files": 1061, "in_map": 865, "linked": 185, "needs_person": 11},
   "Member app build plugins": {"files": 2, "in_map": 0, "linked": 0, "needs_person": 2},
@@ -11,7 +11,7 @@
   "Website pages": {"files": 20, "in_map": 20, "linked": 0, "needs_person": 0},
   "HQ": {"files": 8, "in_map": 6, "linked": 2, "needs_person": 0},
   "Website database changes (D1)": {"files": 20, "in_map": 8, "linked": 7, "needs_person": 5},
-  "Panel server": {"files": 44, "in_map": 37, "linked": 7, "needs_person": 0},
+  "Panel server": {"files": 45, "in_map": 37, "linked": 8, "needs_person": 0},
   "HQ server": {"files": 20, "in_map": 18, "linked": 1, "needs_person": 1},
   "Gate server": {"files": 2, "in_map": 2, "linked": 0, "needs_person": 0},
   "Database changes (Supabase)": {"files": 157, "in_map": 101, "linked": 47, "needs_person": 9},
@@ -351,6 +351,7 @@
   "deploy/panel/migrations/0019_feed_marks.sql": {"area": "Website database changes (D1)", "feature_count": 3, "features": ["F-server-124", "F-server-126", "F-server-130"], "how": "database", "shared": ["pay_requests"], "status": "linked", "via": ["deploy/panel/migrations/0011_payments.sql"], "via_count": 1},
   "deploy/panel/migrations/0020_once_keys.sql": {"area": "Website database changes (D1)", "status": "needs-person", "touches": ["once_keys"], "why": "database change: no function or table shared with a database change the map knows"},
   "deploy/panel/once.js": {"area": "Panel server", "feature_count": 66, "features": ["F-server-112", "F-web-117", "F-server-107", "F-web-111", "F-server-verify-busy-network", "F-server-141", "F-server-142", "F-server-144", "F-web-113", "F-web-114", "F-web-115", "F-server-113", "F-web-118", "F-server-100", "F-server-101", "F-server-102", "F-server-103", "F-server-104", "F-server-105", "F-server-106", "F-server-108", "F-server-109", "F-server-110", "F-server-111", "F-server-114"], "hops": 1, "how": "uses", "status": "linked", "via": ["deploy/panel/feedback.js", "deploy/panel/selfJoin.js", "deploy/panel/gymPageServe.js", "deploy/panel/help.js", "deploy/panel/worker.js"], "via_count": 5},
+  "deploy/panel/phoneVisitors.mjs": {"area": "Panel server", "feature_count": 5, "features": ["F-server-109", "F-server-624", "F-web-105", "F-web-108", "F-web-109"], "how": "sources", "status": "linked"},
   "deploy/panel/plural.js": {"area": "Panel server", "feature_count": 6, "features": ["F-server-122", "F-web-125", "F-server-108", "F-web-112", "F-server-119", "F-web-124"], "hops": 1, "how": "uses", "status": "linked", "via": ["deploy/panel/assistPlan.js", "deploy/panel/joinPay.js", "deploy/panel/assist.js"], "via_count": 3},
   "deploy/panel/removeTestMember.js": {"area": "Panel server", "feature_count": 12, "features": ["F-server-124", "F-server-125", "F-server-126", "F-server-128", "F-server-130", "F-server-131", "F-server-132", "F-web-126", "F-web-127", "F-web-128", "F-web-129", "F-web-131"], "hops": 1, "how": "uses", "status": "linked", "via": ["deploy/panel/pay.js"], "via_count": 1},
   "deploy/panel/renewPay.js": {"area": "Panel server", "feature_count": 12, "features": ["F-server-124", "F-server-125", "F-server-126", "F-server-128", "F-server-130", "F-server-131", "F-server-132", "F-web-126", "F-web-127", "F-web-128", "F-web-129", "F-web-131"], "hops": 1, "how": "uses", "status": "linked", "via": ["deploy/panel/pay.js"], "via_count": 1},
