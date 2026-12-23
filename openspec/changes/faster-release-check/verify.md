@@ -3,7 +3,7 @@
 ## Replay (task 2.6, second round, 23 Dec 2026): no fault goes through in silence
 
 `scripts/ci/replay_release_check.py` feeds each old round to the new check with its real logs. REAL now: the judges, the
-release items, his list (`not_working.build`), the database job (green on every row) and git. What is still faked, and why, is in the
+release items, his list (`not_working.build`), the database job (green on the 17 Android rows, not asked for the 2 iPhone rows) and git. What is still faked, and why, is in the
 head of the script. The main ones: the scan and end lines that old rounds lack, stand-in words for the 28 old app bugs
 that have none (the real list stops the release for such a row, and names it), and the release = the tested commit.
 Stops that name only OTHER faults are left out, so they cannot hide a silent one.
