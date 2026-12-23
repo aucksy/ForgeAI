@@ -13,6 +13,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
+import { expectJoinerGone, expectJoinerHeld } from './joinerGone.mjs';
 import {
   NOW,
   TODAY,
@@ -20,6 +21,7 @@ import {
   addPlan,
   expectFitsPhone,
   openApp,
+  see,
   sell,
   sheet,
   startOnlineGym,
@@ -114,6 +116,9 @@ async function servePage(page, gym, { checks = ['waiting', 'waiting', 'verified'
   }, gym);
   return { sent, started };
 }
+
+/** R-1226: Ravi Kumar, as the page could still hold him. */
+const RAVI = ['Ravi', 'Kumar', '9000077001', '90000 77001', PROOF];
 
 const SIZES = { phone: { width: 390, height: 844 }, computer: { width: 1280, height: 900 } };
 
@@ -285,13 +290,32 @@ test('R-513 page, phone: a reload half-way keeps the steps done; an open enquiry
   await page.locator('#photo-skip').click();
   await page.locator('#adult').check();
   await page.locator('#health').check();
-  await page.locator('#send').click();
+  await expectJoinerHeld(page, RAVI);
+  // Two taps on Send make one join (R-950).
+  await page.locator('#send').evaluate((b) => {
+    b.click();
+    b.click();
+  });
   await expect(page.locator('#done')).toBeVisible();
   await expect(page.locator('#done-plan')).toHaveText('Your plan: Monthly, starting 14 Nov 2026.');
   expect(sent).toHaveLength(1);
+  // R-1226 (F555): the gym has the join, so this phone holds nothing of the person.
+  await expectJoinerGone(page, RAVI);
   // A reload after sending still says it was sent.
   await page.reload();
   await expect(page.locator('#done')).toBeVisible();
+  await expect(page.locator('#done-plan')).toHaveText('Your plan: Monthly, starting 14 Nov 2026.');
+  await expectJoinerGone(page, RAVI);
+  // R-1226: a tab from before this fix (a finished join that still holds the person) is emptied when it opens.
+  await page.evaluate((proof) => {
+    const key = 'mettleup.join.QA0002';
+    const kept = JSON.parse(sessionStorage.getItem(key));
+    Object.assign(kept, { name: 'Ravi Kumar', first: 'Ravi', last: 'Kumar', phone: '90000 77001', gender: 'male', proof, proofPhone: '9000077001', proofExp: Date.now() + 600000 });
+    sessionStorage.setItem(key, JSON.stringify(kept));
+  }, PROOF);
+  await page.reload();
+  await expect(page.locator('#done-plan')).toHaveText('Your plan: Monthly, starting 14 Nov 2026.');
+  await expectJoinerGone(page, RAVI);
   await shot(page, 'selfjoin-page-uat-open-enquiry-sent-phone');
 });
 
@@ -310,6 +334,8 @@ test('R-513 page, phone: already a member here, renew instead', async ({ page })
   await expect(page.locator('#member')).toBeVisible();
   await expect(page.locator('#member')).toContainText('This number is already a member of this gym. You can renew your plan instead.');
   await expect(page.locator('#member')).toContainText('Renew at the gym desk, or in the MettleUp app: Gym → "My gym" → "Renew my plan".');
+  // R-1226 (F555): the page says so and holds nothing of the person.
+  await expectJoinerGone(page, ['Asha', 'Verma', '9000077002', '90000 77002', PROOF]);
   await shot(page, 'selfjoin-page-uat-already-member-phone');
   await page.locator('#lang').click();
   await expect(page.locator('#member h2')).toHaveText('यह नंबर पहले से इस जिम का मेंबर है। आप इसके बजाय अपना प्लान रिन्यू कर सकते हैं।');
@@ -318,8 +344,32 @@ test('R-513 page, phone: already a member here, renew instead', async ({ page })
   await page.locator('#other-number').click();
   await expect(page.locator('#step1')).toBeVisible();
   await expect(page.locator('#phone')).toHaveValue('');
+  await expect(page.locator('#first')).toHaveValue('');
   await expect(page.locator('#verify')).toBeVisible();
 });
+
+// R-1226 (F555): the gym closed joining, or its link ended, while the person typed. The page is a dead end there.
+for (const [error, card] of [['CLOSED', '#closed'], ['NO_GYM', '#none']]) {
+  test(`R-1226 page, phone: ${error} at Send, the page says so and forgets the person, also after a reload`, async ({ page }) => {
+    await page.setViewportSize(SIZES.phone);
+    await servePage(page, GYM, { sends: [[409, { error }]] });
+    await page.goto('https://app.mettleup.fit/m/QA0002');
+    await aboutYou(page);
+    await page.locator('#next1').click();
+    await page.locator('input[name=plan][value=plan-month]').check();
+    await page.locator('#next2').click();
+    await page.locator('#photo-skip').click();
+    await page.locator('#adult').check();
+    await page.locator('#health').check();
+    await expectJoinerHeld(page, RAVI);
+    await page.locator('#send').click();
+    await see(page.locator(card));
+    await expectJoinerGone(page, RAVI);
+    await page.reload();
+    await expect(page.locator('#title')).toHaveText('Shakti Gym');
+    await expectJoinerGone(page, RAVI);
+  });
+}
 
 test('R-513 page, phone and computer: a paused gym, and a wrong code', async ({ page }) => {
   await servePage(page, { gymName: 'Shakti Gym', joinCode: 'QA0002', brand: {}, closed: true });
@@ -567,16 +617,21 @@ for (const lang of ['en', 'hi']) {
     await expect(page.locator('#send-err')).toHaveText(
       lang === 'hi' ? 'पक्का नहीं हो पाया कि यह भेजा गया या नहीं। फिर से कोशिश करें।' : 'We could not confirm this was sent. Try again.',
     );
+    // R-1226: not sent for sure, so every typed box stays.
+    await expectJoinerHeld(page, RAVI);
     await shot(page, `r946-join-1-lost-answer-phone-${lang}`);
 
     await page.locator('#send').click();
     await expect(page.locator('#send-err')).toHaveText(
       lang === 'hi' ? 'अभी सेव हो रहा है। थोड़ा रुकें, फिर दोबारा भेजने से पहले चेक करें।' : 'Still saving. Wait a moment, then check before sending again.',
     );
+    await expectJoinerHeld(page, RAVI);
+    await expect(page.locator('#health')).toBeChecked();
     await shot(page, `r946-join-2-still-saving-phone-${lang}`);
 
     await page.locator('#send').click();
     await expect(page.locator('#done')).toBeVisible(); // in-view
+    await expectJoinerGone(page, RAVI);
     await shot(page, `r946-join-3-sent-phone-${lang}`);
     expect(sent).toHaveLength(3);
     expect(sent[0].once).toMatch(/^[A-Za-z0-9]{16}-[0-9a-f]{8}$/);
