@@ -26,7 +26,7 @@ Closed 23 Dec 2026, 16:00 IST. "Proven" = seen in a real cloud run. "Real work" 
 | Update keeps a saved workout, Android | proven as a try-out | 51238211191; the first real release runs it for real |
 | Update keeps a saved workout, iPhone | proven both ways | green 51252899367 and 51285380212; red on purpose without the workout 51252904949 |
 | The amount a member sees when the desk asks to pay (journey J8) | proven | 51265576337 |
-| Follow-up fixes: last run after a second lost tap, link prompt, "In use" wait, refused download, push checks | in the cloud test now; lands after it | iPhone run 51304022889 |
+| Follow-up fixes: last run after a second lost tap, link prompt, "In use" wait, refused download, push checks | on main since 16:40 (b5721a345) | iPhone run 51304022889 green with no second try; code checks 51315263990. The new try after a refused download has not been needed in the cloud yet |
 | Release check: one must-pass list, items of this release, his go-or-stop list | real work | the first night round after the landing, then the first release |
 | Release run without repeated tests | real work | the next release tag |
 | iPhone names that ran only as trials, now each night | real work | the first iPhone night run |
@@ -34,4 +34,4 @@ Closed 23 Dec 2026, 16:00 IST. "Proven" = seen in a real cloud run. "Real work" 
 ## Open after the closing (weekly testing review, not a project)
 - The shared look step (sub-see, sub-see-id) accepts a strip of a button; about 400 taps use it (TF-223, TF-254).
 - An UNKNOWN red that is green later must still be read (TF-254 waited one day).
-- ios-r783-cards does not photograph the two gym cards: its member is in no gym.
+- ios-r783-cards: right after ios-gate-qr it shows both gym cards (51304022889); on a whole run ios-share-r858 runs in between and takes the member out of the gym, so it shows "Join your gym".
