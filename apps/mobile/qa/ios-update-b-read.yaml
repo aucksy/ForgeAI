@@ -8,9 +8,11 @@ appId: com.mettleup.app
     clearState: false
 # TF-249 (51237391790): this phone has workouts and no account, so the app asks once to sign in (R-1057 S2, upgradeAsk.ts)
 # and offers "Not now". A phone that lost its data gets the welcome, which never has "Not now": then this ends red below.
+# in-view: the tab bar is always on screen, and the sign-in question fits one screen (picture of run 51237391790)
 - extendedWaitUntil:
     visible: "^Profile$|^Not now$"
     timeout: 120000
+# in-view: on the big iPhone the sign-in question fits one screen (same picture)
 - tapOn:
     text: "^Not now$"
     optional: true
