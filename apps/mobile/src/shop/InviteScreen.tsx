@@ -382,7 +382,7 @@ export function InviteScreen() {
       ) : look.state === 'none' ? (
         <GymNotFoundCard code={code} onClose={toCodeBox} />
       ) : progress && look.state === 'found' ? (
-        <VerifyMembership gymName={look.gym.gymName} onLater={switching ? stayOld : later} />
+        <VerifyMembership gymName={look.gym.gymName} joinCode={held?.code} onLater={switching ? stayOld : later} />
       ) : quietVerified && code ? (
         <JoinQuiet
           code={code}

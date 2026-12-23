@@ -673,11 +673,12 @@ let switchOk: string | null = null;
 /**
  * R-1059 (J4, D1, D6, scenario E): "Switch to <gym>" after the orders question: the switch is HELD (nothing joined,
  * nothing cancelled) and the separate verify screen shows (host 'app'). The proof joins and lets the old gym go.
+ * join-one-journey B2: a number that she verified a moment ago is in the box, so this join asks for no second WhatsApp.
  */
 export function holdSwitch(j: { code: string; gymName: string; first: string; last: string; choice: SharingChoice }): void {
   switchOk = j.code.toUpperCase();
   const held: HeldJoin = { v: 1, ...j, joined: false, at: Date.now() };
-  useGymFirst.setState({ held, joined: { code: j.code, gymName: j.gymName, firstName: j.first.trim() }, host: 'app', ...START, number: '', triedNumber: '', attempt: 1 });
+  useGymFirst.setState({ held, joined: { code: j.code, gymName: j.gymName, firstName: j.first.trim() }, host: 'app', ...START, number: keptProof(j.code)?.mobile ?? '', triedNumber: '', attempt: 1 });
 }
 
 /** "Not your gym? Other ways to start" while a join is held: the held join, its check and its proof go. */

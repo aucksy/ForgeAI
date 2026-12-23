@@ -74,7 +74,11 @@ export function verifyShows(step: VerifyStep, started: boolean): VerifyShows {
   }
 }
 
-/** Does the line under the title say "It takes one WhatsApp message"? Never for a join that needs none. PURE. */
-export function verifySaysWhatsApp(step: VerifyStep, started: boolean): boolean {
-  return step === 'form' || (started && step !== 'notOnList');
+/**
+ * Does the line under the title say "It takes one WhatsApp message"? Never for a join that needs none. `noWhatsApp` =
+ * the number box holds the number that she verified a moment ago. PURE.
+ */
+export function verifySaysWhatsApp(step: VerifyStep, started: boolean, noWhatsApp = false): boolean {
+  if (step === 'form') return !noWhatsApp;
+  return started && step !== 'notOnList';
 }

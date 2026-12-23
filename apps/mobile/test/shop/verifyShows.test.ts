@@ -50,6 +50,29 @@ describe('the line "It takes one WhatsApp message"', () => {
     expect(verifySaysWhatsApp('saving', false)).toBe(false);
     expect(verifySaysWhatsApp('found', false)).toBe(false);
     expect(verifySaysWhatsApp('notOnList', true)).toBe(false);
-    expect(page).toContain('{verifySaysWhatsApp(step, start != null) ? GYM_FIRST_WORDS.verifyBody(gymName) : gymName}');
+    expect(page).toContain('{verifySaysWhatsApp(step, start != null, noWhatsApp) ? GYM_FIRST_WORDS.verifyBody(gymName) : gymName}');
+  });
+  it('not on the form while the box holds a number that she verified a moment ago', () => {
+    expect(verifySaysWhatsApp('form', false, true)).toBe(false);
+    expect(verifySaysWhatsApp('form', false, false)).toBe(true);
+    // A message that runs still says it.
+    expect(verifySaysWhatsApp('waiting', true, true)).toBe(true);
+  });
+});
+
+describe('"Switch to <gym>" with a number that she verified a moment ago (join-one-journey B2)', () => {
+  const invite = readFileSync(resolve(__dirname, '../../src/shop/InviteScreen.tsx'), 'utf8').replace(/\r\n/g, '\n');
+  const door = readFileSync(resolve(__dirname, '../../src/app/verify-gym.tsx'), 'utf8');
+  it('only the join page asks for the kept number; /verify-gym never does', () => {
+    expect(invite).toContain('<VerifyMembership gymName={look.gym.gymName} joinCode={held?.code} onLater={switching ? stayOld : later} />');
+    expect(door).toContain('<VerifyMembership ');
+    expect(door).not.toContain('joinCode=');
+    expect(page).toContain('const noWhatsApp = keptNumberTyped(number, joinCode ? (keptProof(joinCode)?.mobile ?? null) : null);');
+  });
+  it('the form says that WhatsApp is not needed, and its button says "Join <gym>"', () => {
+    const form = page.slice(page.indexOf("{shows === 'form' ?"), page.indexOf("{shows === 'whatsapp'"));
+    expect(form).toMatch(/\{noWhatsApp \? \(\s*<Text style=\{small\} testID="verify-membership-proof-kept">\s*\{JOIN_QUIET_WORDS\.proofKept\}/);
+    expect(form).toContain('label={noWhatsApp ? JOIN_QUIET_WORDS.title(gymName) : GYM_FIRST_WORDS.verifyButton}');
+    expect(form).toContain('{noWhatsApp ? null : <Text style={small}>{FIND_GYM.how}</Text>}');
   });
 });

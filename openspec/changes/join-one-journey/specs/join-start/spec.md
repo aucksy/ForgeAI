@@ -152,6 +152,10 @@ From every start, a member whose number is on no list SHALL reach "Become a memb
 - **WHEN** the number was verified a moment ago, and the member taps "Join {gym}" or "Switch to {gym}"
 - **THEN** the page shows a spinner with "Verifying your number…" until the answer comes, never an empty page, and no line about a WhatsApp message
 
+#### Scenario: "Switch to {gym}" with a kept number
+- **WHEN** a member who has a gym verified her number a moment ago, and taps "Switch to {gym}"
+- **THEN** her number is in the box with "You verified this number a moment ago. You do not need WhatsApp again.", the button says "Join {gym}", and no line speaks of a WhatsApp message; with another number the button is "Verify with WhatsApp"
+
 #### Scenario: number on no list, type the code
 - **WHEN** no gym has the number, and the member types the gym's code
 - **THEN** the same screens show, also when a remembered gym's card is on the Gym tab

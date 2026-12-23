@@ -16,7 +16,8 @@ import { NumberTaken } from '@/onboarding/components/NumberTaken';
 import { useWaCheckPhase, WaCheckWaiting } from '@/onboarding/components/WaCheckWaiting';
 import { GYM_FIRST_WORDS, signInAfterVerify } from '@/onboarding/gymFirst';
 import { numberTakenButtons } from '@/onboarding/numberTaken';
-import { askDesk, becomeMember, contactDesk, openWhatsApp, readComeBack, restartVerify, setVerifyNumber, startVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
+import { askDesk, becomeMember, contactDesk, keptProof, openWhatsApp, readComeBack, restartVerify, setVerifyNumber, startVerify, tryAnotherNumber, useGymFirst } from '@/onboarding/gymFirstApi';
+import { JOIN_QUIET_WORDS, keptNumberTyped } from '@/onboarding/joinQuiet';
 import { useAccount } from '@/store/accountStore';
 import { color, radius, space, type } from '@/theme/tokens';
 
@@ -52,13 +53,18 @@ export function NamedGhost({ testID, ...rest }: GhostButtonProps & { testID: str
   );
 }
 
-/** `title`: R-1023 (G2 B10/B11): a held Quiet-list join shows its waiting cards under "Join <gym>", not the verify title. */
-export function VerifyMembership({ gymName, onLater, title }: { gymName: string; onLater: () => void; title?: string }) {
+/**
+ * `title`: R-1023 (G2 B10/B11): a held Quiet-list join shows its waiting cards under "Join <gym>", not the verify title.
+ * `joinCode`: join-one-journey B2: the gym of the app's held join (InviteScreen, "Switch to <gym>"): a number that she
+ * verified a moment ago needs no WhatsApp. Never from /verify-gym: she comes there to verify another number.
+ */
+export function VerifyMembership({ gymName, onLater, title, joinCode }: { gymName: string; onLater: () => void; title?: string; joinCode?: string }) {
   const step = useGymFirst((s) => s.step);
   const start = useGymFirst((s) => s.start);
   // join-one-journey B2: what this step draws; a join with a kept number has no WhatsApp message (`start` is null).
   const shows = verifyShows(step, start != null);
   const number = useGymFirst((s) => s.number);
+  const noWhatsApp = keptNumberTyped(number, joinCode ? (keptProof(joinCode)?.mobile ?? null) : null);
   const tried = useGymFirst((s) => s.triedNumber);
   const attempt = useGymFirst((s) => s.attempt);
   const error = useGymFirst((s) => s.error);
@@ -138,7 +144,7 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
         {/* R-950: on the not-on-list card the sub line is the gym's name (approved prototype); also on a join that
             needs no WhatsApp message. */}
         <Text style={{ ...body, fontSize: type.size.body, lineHeight: 22 }}>
-          {verifySaysWhatsApp(step, start != null) ? GYM_FIRST_WORDS.verifyBody(gymName) : gymName}
+          {verifySaysWhatsApp(step, start != null, noWhatsApp) ? GYM_FIRST_WORDS.verifyBody(gymName) : gymName}
         </Text>
       </View>
       {qa ? <Text style={{ ...body, fontFamily: type.bodySemi, color: color.accent }}>{FIND_GYM.testBuild}</Text> : null}
@@ -160,9 +166,14 @@ export function VerifyMembership({ gymName, onLater, title }: { gymName: string;
             testID="verify-membership-number"
             style={inputStyle()}
           />
+          {noWhatsApp ? (
+            <Text style={small} testID="verify-membership-proof-kept">
+              {JOIN_QUIET_WORDS.proofKept}
+            </Text>
+          ) : null}
           <InlineError message={error} />
-          <PrimaryButton label={GYM_FIRST_WORDS.verifyButton} loading={busy} onPress={() => void go()} testID="verify-membership-go" />
-          <Text style={small}>{FIND_GYM.how}</Text>
+          <PrimaryButton label={noWhatsApp ? JOIN_QUIET_WORDS.title(gymName) : GYM_FIRST_WORDS.verifyButton} loading={busy} onPress={() => void go()} testID="verify-membership-go" />
+          {noWhatsApp ? null : <Text style={small}>{FIND_GYM.how}</Text>}
           <Text style={small} testID="verify-membership-privacy">
             {verifyPrivacyLine(signsInToo)}
           </Text>

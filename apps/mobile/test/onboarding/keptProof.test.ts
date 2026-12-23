@@ -460,11 +460,12 @@ describe('Back just after "Join": nothing goes on with the page closed', () => {
 });
 
 describe('B2: a switch and /verify-gym use the kept proof too', () => {
-  it('a switch to another gym: no second WhatsApp', async () => {
+  it('a switch to another gym: her number is in the box, and no second WhatsApp', async () => {
     oldGym();
     keepLooseProof('p1', ME);
     holdSwitch(JOIN);
-    setVerifyNumber(ME);
+    // Nobody types: what the page fills in is what the tap sends.
+    expect(useGymFirst.getState()).toMatchObject({ step: 'form', number: ME, triedNumber: '' });
     await startVerify();
     expect(srv.checks).toEqual([]);
     expect(srv.joins).toEqual([{ code: 'IRONPA', name: 'Asha Rao' }]);
@@ -480,6 +481,34 @@ describe('B2: a switch and /verify-gym use the kept proof too', () => {
     expect(srv.checks).toEqual(['9000000001']);
     expect(srv.joins).toEqual([]);
     expect(useGymShop.getState().link?.joinCode).toBe('AAAAAA');
+  });
+  it('a switch with no kept number, an old one, or the number of another account: the box is empty', () => {
+    oldGym();
+    holdSwitch(JOIN);
+    expect(useGymFirst.getState().number).toBe('');
+    keepLooseProof('p1', ME);
+    later(16 * MIN);
+    holdSwitch(JOIN);
+    expect(useGymFirst.getState().number).toBe('');
+    keepLooseProof('p2', ME);
+    signedInAs('u2');
+    holdSwitch(JOIN);
+    expect(useGymFirst.getState().number).toBe('');
+  });
+  it('the switch that she leaves takes the number out of the box, and the proof waits for her next join', () => {
+    oldGym();
+    keepLooseProof('p1', ME);
+    holdSwitch(JOIN);
+    expect(useGymFirst.getState().number).toBe(ME);
+    dropHeldJoin();
+    expect(useGymFirst.getState()).toMatchObject({ held: null, number: '', triedNumber: '' });
+    expect(keptProof('IRONPA')).toMatchObject({ mobile: ME });
+  });
+  it('/verify-gym opens with an empty box, also with a kept number: she came to verify another one', () => {
+    oldGym();
+    keepLooseProof('p1', ME);
+    openVerify('Old Gym', 'Asha', 'AAAAAA');
+    expect(useGymFirst.getState().number).toBe('');
   });
   it('/verify-gym: no answer about the number keeps the proof for the next tap', async () => {
     oldGym();
