@@ -109,6 +109,39 @@ describe('C1-1: a past workout being logged starts no rest timer', () => {
   });
 });
 
+describe('R-1166: a set that comes late from an Apple Watch', () => {
+  const twoSets = (now: number): void =>
+    live({
+      exercises: [
+        card('a', [
+          row('a1', { weightKg: 60, reps: 8, done: true, doneAt: now - 120_000 }),
+          row('a2', { weightKg: 60, reps: 8, done: true, doneAt: now - 30_000 }),
+          row('a3'),
+        ], { restSec: 90 }),
+      ],
+    });
+
+  it("'leave' with a running rest keeps its end and schedules nothing", () => {
+    const now = Date.now();
+    twoSets(now);
+    const endsAt = now + 60_000;
+    useRestTimer.setState({ endsAt, startedAt: now - 30_000, durationSec: 90, source: { exKey: 'a', setKey: 'a2' } });
+    afterTick('a', 'a1', now - 120_000, 'leave');
+    const s = useRestTimer.getState();
+    expect({ endsAt: s.endsAt, startedAt: s.startedAt, source: s.source }).toEqual({ endsAt, startedAt: now - 30_000, source: { exKey: 'a', setKey: 'a2' } });
+    expect(restStarts).toHaveLength(0);
+  });
+
+  it("'stop' ends an older rest and starts none", () => {
+    const now = Date.now();
+    twoSets(now);
+    useRestTimer.setState({ endsAt: now + 60_000, startedAt: now - 60_000, durationSec: 120 });
+    afterTick('a', 'a2', now - 30_000, 'stop');
+    expect(useRestTimer.getState().endsAt).toBeNull();
+    expect(restStarts).toHaveLength(0);
+  });
+});
+
 describe('C1-2: "Count it" stays counted', () => {
   it('after Count it, the once-a-minute idle check does not pause the workout again from the old tick', () => {
     const now = Date.now();
