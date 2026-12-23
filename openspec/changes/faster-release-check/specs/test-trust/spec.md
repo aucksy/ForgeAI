@@ -190,7 +190,8 @@ never to use "Re-run failed jobs", only when that log names no cause the check k
 (checkout, evidence download, evidence gather) did not end green, when no piece's evidence reached the part check,
 when the report job timed out, was cancelled or is missing, or when a report step failed that the log does not explain;
 when that log cannot be read, the check SHALL name the round as unreadable and start nothing, as for any round it
-cannot read.
+cannot read. When every phone piece passed and only the report job is red, the check SHALL ask for "Re-run failed jobs"
+on that round and not for a whole round, unless the report job was already red in a second try.
 
 #### Scenario: only the red u-part
 - **WHEN** a failed piece's log shows u750 FAILED TWICE, u702 PASSED on its first try and u439 FLAKY
@@ -245,14 +246,14 @@ cannot read.
 #### Scenario: red only in the report job, and its evidence did not arrive
 - **WHEN** a round is red while every piece passed, and its report job's evidence download step failed, or its part
   check says "has no shard-done.txt" for every piece
-- **THEN** a whole round on the release commit is needed, the block line says "red outside its pieces", and it says
-  to start a new run, never "Re-run failed jobs"
+- **THEN** no phone part runs again for it: the check says to press "Re-run failed jobs" on that round (only its report
+  job runs; the phone pieces keep their own first results) and starts nothing. Red there a second time = a whole round
 
 #### Scenario: red only in the report job, and its log names no known cause
 - **WHEN** a round is red while every piece passed, and its report job's log prints the part check's script but no
   line the part check printed itself (the check did not run)
-- **THEN** a whole round on the release commit is needed, the block line says "red outside its pieces", and it says
-  to start a new run, never "Re-run failed jobs"
+- **THEN** no phone part runs again for it: the check says to press "Re-run failed jobs" on that round (only its report
+  job runs; the phone pieces keep their own first results) and starts nothing. Red there a second time = a whole round
 
 #### Scenario: a red piece, and the report job timed out
 - **WHEN** a round is red in piece 8-x, and its report job timed out or was cancelled (its part check never ran)

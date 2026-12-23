@@ -14,11 +14,16 @@ sys.path.insert(0, os.path.dirname(HERE))
 import card_check as cc  # noqa: E402
 import card_fill as cf  # noqa: E402
 import card_ready as cr  # noqa: E402
+import not_working as nw  # noqa: E402
 import release as rel  # noqa: E402
 
 GOOD = 'Owner, 20 Dec 2026 21:05 IST: "release 0.85.0 with everything approved today"'
 APP = '{\n  "expo": {\n    "name": "MettleUp",\n    "version": "0.84.0",\n    "android": {}\n  }\n}\n'
 WN = "export const WHATS_NEW_LOG = [\n  {\n    version: '0.85.0',\n    date: '21 Dec 2026',\n    lines: [],\n  },\n]\n"
+
+
+GO = 'Go with known problems: "go, the chart can wait" (20 Dec 2026 21:05)'
+LIST = "Known problems in this version (aaaaaaaaa): 1.\n\n1. The chart shows the wrong week.\n" + "   - more\n" * 9
 
 
 class FakeOps:
@@ -50,9 +55,25 @@ class FakeOps:
         return {"ok": self.ready, "missing": [] if self.ready else ["R-901: G4 (a green build check, ci.yml) names no run id"],
                 "code_ids": ["R-901"], "notes": []}
 
-    def phone_gate(self, sha): self._c("phone_gate", sha); return self.gate, "gate lines"
+    known = ()  # the phones that have a known problem: the real phone_gate.owner_go decides on the message
+
+    def _phone(self, name, sha, message):
+        import types
+        import phone_gate as pg
+        self._c(name, sha, message)
+        self.said, stub, real = [], types.SimpleNamespace(
+            build=lambda *a: {"items": ["b"], "text": LIST}, has_go=nw.has_go), sys.modules.get("not_working")
+        pg.TAG["message"], say, pg.say = message, pg.say, self.said.append
+        sys.modules["not_working"] = stub
+        try:
+            why = pg.owner_go(sha, [], [], "2026-12-23", True) if name in self.known else None
+        finally:
+            sys.modules["not_working"], pg.say = real, say
+        return why is None and self.gate, "\n".join(self.said + ([f"::error::{why}"] if why else [])) or "gate lines"
+
+    def phone_gate(self, sha, message): return self._phone("phone_gate", sha, message)
     def ios_gate_built(self): return self.ios_built
-    def ios_gate(self, sha): self._c("ios_gate", sha); return True, "ok"
+    def ios_gate(self, sha, message): return self._phone("ios_gate", sha, message)
     def read(self, path): return self.files[path]
     def write(self, path, text): self._c("write", path); self.files[path] = text
     def tags(self): return ["v0.83.0", "v0.84.0"]
@@ -104,6 +125,39 @@ class ReleaseCommand(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("STOPPED at step 3", text)
         self.assertFalse(MUTATING & {c[0] for c in ops.calls})
+
+    def test_known_problems_need_his_go_before_the_tag(self):
+        """R-1099: the tag used to be made first and refused by the build after it."""
+        for phone in ("phone_gate", "ios_gate"):
+            for go in (True, False):
+                ops = FakeOps(ios_built=True)
+                ops.known = (phone,)
+                rc, text = run(ops, go=go)
+                self.assertEqual(rc, 1, (phone, text))
+                self.assertIn("step 3", text)
+                self.assertIn("Go with known problems", text)
+                self.assertIn("The chart shows the wrong week.", text, "the whole list, not its last lines")
+                self.assertFalse(MUTATING & {c[0] for c in ops.calls}, phone)
+                for approval in (f"{GOOD}\n{GO}", f"{GOOD} {GO}"):
+                    ops = FakeOps(ios_built=True)
+                    ops.known = (phone,)
+                    rc, text = run(ops, approval=approval, go=go)
+                    self.assertEqual(rc, 0, text)
+                    self.assertIn("The chart shows the wrong week.", text)
+        tag = [c for c in ops.calls if c[0] == "tag_and_push"] or [c for c in ops.calls if c[0] == phone]
+        self.assertTrue(nw.has_go(tag[0][-1]))
+
+    def test_the_checks_read_the_very_message_the_tag_gets(self):
+        ops = FakeOps(ios_built=True)
+        self.assertEqual(run(ops, approval=f"{GOOD} {GO}", go=True)[0], 0)
+        got = {c[0]: c[-1] for c in ops.calls if c[0] in ("phone_gate", "ios_gate", "tag_and_push")}
+        self.assertEqual(len(got), 3)
+        self.assertEqual(len(set(got.values())), 1, got)
+        env = rel.Ops._gate_env
+        saved = os.environ.get("GITHUB_TOKEN")
+        os.environ["GITHUB_TOKEN"] = "x"
+        self.addCleanup(lambda: os.environ.pop("GITHUB_TOKEN") if saved is None else os.environ.update(GITHUB_TOKEN=saved))
+        self.assertEqual(env(rel.Ops(), "S", "the message")["TAG_MESSAGE"], "the message")
 
     def test_no_whats_new_entry_stops_before_bump(self):
         ops = FakeOps(wn=WN.replace("0.85.0", "0.84.0"))

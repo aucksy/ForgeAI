@@ -17,7 +17,7 @@ The gate waits for a build check or a phone run that is going on (R-898), and PH
 still missing, as JSON, for release_preflight.py --dispatch.
 
 Env: GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_REF, GITHUB_REF_TYPE, GITHUB_REF_NAME,
-     GITHUB_EVENT_NAME, SKIP_PHONE_GATE ("true" to skip; honoured only for workflow_dispatch),
+     GITHUB_EVENT_NAME, TAG_MESSAGE (release.py: the message of the tag it is about to make), SKIP_PHONE_GATE ("true" to skip; honoured only for workflow_dispatch),
      QA_WORKFLOW (default qa-device.yml), GITHUB_STEP_SUMMARY (optional).
 Exit 0 = pass, 1 = blocked.
 """
@@ -55,7 +55,8 @@ PAPERWORK_DIRS = ("docs/", "notes/", "openspec/", "apps/mobile/test/", "scripts/
 MAX_WALK = 25  # 13 Dec 2026 (owner blanket OK to change the gate): notes and card pushes after a run must not force a new run; every file in between is still checked
 QA_DIR = "apps/mobile/qa/"
 APP_JSON = "apps/mobile/app.json"
-TAG = {"message": ""}  # the message of the release tag (tag_commit)
+TAG = {"message": ""}  # the message of the release tag (tag_commit), or of the coming one (TAG_MESSAGE)
+NO_GO = "the tag message has no line 'Go with known problems:"
 VERSION_LINE = re.compile(r'^\s*"version"\s*:\s*"[^"]*"\s*,?\s*$')
 
 lines = []
@@ -1003,7 +1004,7 @@ def part_open(p, recs, base_id, heads, strict, touched, again, crashed):
 def judge(sha, lane, strict, rows):
     """The verdict of one phone (D2 to D6). strict = its must-pass and release-item parts. {"fix": blocks that need a
     row or a fix, "need": blocks that need runs, "runs": the `only` lists to start ([""] = a whole round), "soft": the
-    reds that never block by themselves, "unread": the newest round could not be read}."""
+    reds that never block by themselves, "unread": the newest round, or its report job, must be read again first}."""
     _here()
     import flows_to_check as ftc
     import release_scope as rs
@@ -1034,7 +1035,14 @@ def judge(sha, lane, strict, rows):
         for r in recs:
             if r["why"]:
                 say(f"{lane}: the piece with {', '.join(sorted(r['states'])[:6])} proves nothing: {r['why']}")
-        if named is None:
+        pieces, _, logs = info
+        if (named is None and REPORT_LOG in logs and int(base.get("run_attempt") or 1) == 1
+                and set(pieces.values()) == {("success", False)}):
+            # Every phone piece keeps its own first result, so only the report job runs again. Red there twice = a round.
+            v["unread"] = True
+            v["need"].append(f"{lane}: only the report job of round {base['id']} is red: press 'Re-run failed jobs' on "
+                             f"round {base['id']} ({base.get('html_url')}), then run the release check again")
+        elif named is None:
             whole.append(f"round {base['id']} is red outside its pieces (its report job names no cause this check "
                          "knows, or the evidence did not reach it); start a new run, never 'Re-run failed jobs'")
     else:
@@ -1125,7 +1133,7 @@ def bugs_and_items(sha, today, key):
 
 def owner_go(sha, softs, rows, today, on_tag):
     """None, or why the tag must wait: the list of what is not working (D13) is not empty and the tag message has no
-    go from him. Before the tag the list is only printed."""
+    go from him. on_tag: a tag, or release.py about to make one; any other check only prints the list."""
     import not_working
     try:
         got = not_working.build(sha, softs, rows, today)
@@ -1135,8 +1143,7 @@ def owner_go(sha, softs, rows, today, on_tag):
         say(l)
     REPORT["not_working"] = got["text"] if got["items"] else ""
     if got["items"] and on_tag and not not_working.has_go(TAG["message"]):
-        return ("this version has known problems and the tag message has no line "
-                "'Go with known problems: \"<his words>\" (date time)'")
+        return f"this version has known problems and {NO_GO} \"<his words>\" (date time)'"
     return None
 
 
@@ -1373,11 +1380,14 @@ def main():
     sha = os.environ.get("GITHUB_SHA", "")
     if ref_type == "tag":
         sha = tag_commit(ref_name, sha)
+    on_tag = ref_type == "tag"
+    if not on_tag and os.environ.get("TAG_MESSAGE"):
+        on_tag, TAG["message"] = True, os.environ["TAG_MESSAGE"]
     say(f"commit under release: {sha[:12]} ({ref_type} {ref_name})")
 
     if "--ios" in sys.argv[1:]:
-        return ios_gate(sha, on_tag=ref_type == "tag")
-    rc = gate(sha, on_tag=ref_type == "tag")
+        return ios_gate(sha, on_tag)
+    rc = gate(sha, on_tag)
     write_report(sha)
     return rc
 

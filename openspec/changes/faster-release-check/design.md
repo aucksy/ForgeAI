@@ -108,7 +108,8 @@ numbers at the top of the iPhone weight and reps boxes). An APP_BUG row has thre
 - Faulty tests and cloud faults: one line with the count. Unknown cause: its own line, "cause not known".
 - The nightly run prints the list in its last step, so it is ready before he asks.
 - List empty: the release goes on. List not empty: the tag message needs the line `Go with known problems: "<his words>"
-  (date time)`, and the phone gate in release-apk.yml refuses the tag without it. A must-pass red cannot be waved through
+  (date time)`, and the phone gate in release-apk.yml refuses the tag without it. release.py gives both
+  phone checks the message of the coming tag, so it stops before the tag is made. A must-pass red cannot be waved through
   by this line: that is the 6th item, which he has not approved.
 - No guard on his laptop changes.
 

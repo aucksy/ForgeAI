@@ -1224,6 +1224,66 @@ class Verdict(Fakes):
         self.list = "TF-901 has no member_sees"
         self.assertIn("TF-901", self.gate('Go with known problems: "yes"')[1])
 
+    def test_a_coming_tag_is_judged_with_its_message_before_it_exists(self):
+        got = []
+        saved = {n: getattr(pg, n) for n in ("gate", "ios_gate", "write_report")}
+        self.addCleanup(lambda: [setattr(pg, n, f) for n, f in saved.items()])
+        pg.gate = lambda sha, on_tag=False: got.append((sha, on_tag, pg.TAG["message"])) or 0
+        pg.ios_gate, pg.write_report = pg.gate, lambda sha: None
+        env, argv = dict(os.environ), sys.argv
+        self.addCleanup(lambda: (os.environ.clear(), os.environ.update(env), setattr(sys, "argv", argv)))
+        os.environ.update(GITHUB_REF_TYPE="branch", GITHUB_REF_NAME="release-command", GITHUB_SHA="S",
+                          GITHUB_EVENT_NAME="push", SKIP_PHONE_GATE="false")
+        for more in ([], ["--ios"]):
+            sys.argv = ["phone_gate.py"] + more
+            for message in ("", "Release 0.85.0"):
+                os.environ["TAG_MESSAGE"], pg.TAG["message"] = message, ""
+                pg.main()
+        self.assertEqual(got, [("S", False, ""), ("S", True, "Release 0.85.0")] * 2)
+
+    # step 2: only the report job is red
+    def test_a_round_red_only_in_its_report_job_is_run_again_there(self):
+        self.all_green()
+        self.round["conclusion"] = "failure"
+        self.logs[pg.REPORT_LOG] = ""
+        read = self.read_round
+        def with_report(run):
+            jobs, matrix, logs = read(run)
+            return [j for j in jobs if "@" not in j["name"]], matrix, logs
+        pg.round_reader = with_report
+        v = self.judge()
+        self.assertEqual(v["runs"], [], "no phone run is needed")
+        self.assertIn("press 'Re-run failed jobs' on round 51010032162", v["need"][0])
+        self.assertNotIn("whole round", v["need"][0])
+        self.assertEqual(self.gate()[0], 1)
+        self.assertEqual((pg.REPORT["missing"], pg.REPORT["partial"]), (["re-check"], {}), "the helper starts nothing")
+        self.scope["parts"] = ["u439"]
+        v = self.judge()
+        self.assertEqual((v["runs"], len(v["need"])), (["u439"], 2), "a touched part still runs on its own")
+        self.scope["parts"] = []
+        self.round["run_attempt"] = 2  # it was red there twice: the same button does not help
+        self.assertIn("a whole round", self.judge()["need"][0])
+        self.round["run_attempt"] = 1
+        # a red phone part: never that button
+        self.logs["2-gym-backup"] = END_LINES + REAL_2GYM
+        v = self.judge()
+        self.assertNotIn("press 'Re-run", " ".join(v["need"]))
+        self.assertEqual(v["runs"], [""])
+
+    def test_the_report_job_run_again_and_green_needs_no_new_round(self):
+        self.rerun_round(log_of("u942 clip u439"), "")
+        green, new = log_of("u942 clip u439"), "2026-12-18T07:08:48Z"
+        jobs = [dict(j, conclusion="success", run_attempt=2) for j in self.tries] + [
+            {"id": n, "name": n, "conclusion": "success", "run_attempt": 2, "started_at": self.tries[0]["started_at"]}
+            for n in ("plan", "build")] + [
+            {"id": "report", "name": "report", "conclusion": "success", "run_attempt": 2, "started_at": new}]
+        self.tries = [dict(j, conclusion="success") for j in self.tries] + [
+            {"id": "r1", "name": "report", "conclusion": "failure", "run_attempt": 1, "started_at": "2026-12-18T06:00:00Z"}]
+        pg.run_jobs = lambda rid: jobs
+        pg.job_log = lambda jid: green if jid == "first" else self.logs.get(jid, "")
+        v = self.judge()
+        self.assertEqual((v["fix"], v["need"], v["runs"]), ([], [], []))
+
     def test_a_known_bug_is_never_silent_after_a_green_second_try(self):
         """TF-161, 088, 121, 216 with the real list: a must-pass bug has its row, and its fix waits on another branch."""
         import importlib.util

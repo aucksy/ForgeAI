@@ -13,7 +13,9 @@ the reason in plain words; the dry run (the default) prints every step and chang
   2. cards: card_fill.py writes missing G4 proof from green ci.yml runs (pushed straight to main: cards are
      paperwork), then card_ready.py: every card with code in the release has every gate its lane owes, with run ids
      that passed on this code (TF-099, TF-100: 0.84.0 was refused twice, late, on unfinished cards).
-  3. phone gate: scripts/ci/phone_gate.py on the release commit, called as it is (read-only, never waits). The
+  3. phone gate: scripts/ci/phone_gate.py on the release commit with the message the tag will get (read-only, never
+     waits). When its list of known problems is not empty, --approval must also hold his line
+     Go with known problems: "<his words>" (<date time>), or the release stops here, before the tag. The
      iPhone gate (phone_gate.py --ios) must exist and pass, or there is no TestFlight step this time.
   4. version: <version> is above apps/mobile/app.json and every v* tag; whatsNew.ts holds a <version> entry and
      release_notes_check.py --strict passes; then the "version" line alone is bumped and pushed straight to main
@@ -177,19 +179,19 @@ class Ops:
         import card_ready
         return card_ready.readiness("HEAD", "HEAD", iphone=iphone)
 
-    def _gate_env(self, sha):
+    def _gate_env(self, sha, message):
         import release_preflight as rp
         env = {**os.environ, "GITHUB_TOKEN": rp.token(), "GITHUB_REPOSITORY": self.repo(), "GITHUB_SHA": sha,
                "GITHUB_REF_TYPE": "branch", "GITHUB_REF_NAME": "release-command", "GITHUB_EVENT_NAME": "push",
-               "SKIP_PHONE_GATE": "false", "CI_WAIT_SECONDS": "0", "PHONE_WAIT_SECONDS": "0", "CI_DISPATCH_REF": ""}
+               "TAG_MESSAGE": message, "SKIP_PHONE_GATE": "false", "CI_WAIT_SECONDS": "0", "PHONE_WAIT_SECONDS": "0", "CI_DISPATCH_REF": ""}
         env.pop("GITHUB_STEP_SUMMARY", None)
         rp.cert_env(env)
         if not env["GITHUB_TOKEN"]:
             raise Stop("no GitHub token (GITHUB_TOKEN or git credential fill): the phone gate cannot read the runs")
         return env
 
-    def phone_gate(self, sha):
-        r = sh(sys.executable, os.path.join(CI, "phone_gate.py"), env=self._gate_env(sha))
+    def phone_gate(self, sha, message):
+        r = sh(sys.executable, os.path.join(CI, "phone_gate.py"), env=self._gate_env(sha, message))
         return r.returncode == 0, (r.stdout + r.stderr).strip()
 
     def ios_gate_built(self):
@@ -198,8 +200,8 @@ class Ops:
         except OSError:
             return False
 
-    def ios_gate(self, sha):
-        r = sh(sys.executable, os.path.join(CI, "phone_gate.py"), "--ios", env=self._gate_env(sha))
+    def ios_gate(self, sha, message):
+        r = sh(sys.executable, os.path.join(CI, "phone_gate.py"), "--ios", env=self._gate_env(sha, message))
         return r.returncode == 0, (r.stdout + r.stderr).strip()
 
     def read(self, rel):
@@ -237,6 +239,19 @@ def unpause(ops, version, out):
     except Exception as e:  # noqa: BLE001 said in plain words; the owner's step is named
         out(f"  COULD NOT remove {PAUSE_FILE} ({e}): delete it on main by hand, or nothing else lands")
     return False
+
+
+def tag_message(version, approval):
+    """The message of the release tag. His go for the known problems (not_working.GO_LINE) gets a line of its own."""
+    words = re.sub(r"\s*(?=Go with known problems:)", "\n\n", approval.strip())
+    return f"Release {version}\n\nApproval (quoted): {words}"
+
+
+def gate_lines(log, last):
+    """What to show of a phone check: its last lines, and always the whole list of what is not working."""
+    got = [ln for ln in log.splitlines() if ln.strip()]
+    first = next((i for i, ln in enumerate(got) if ln.startswith("Known problems in this version")), len(got))
+    return got[min(first, max(0, len(got) - last)):]
 
 
 def run(version, approval, go=False, iphone=True, card=None, ops=None, out=print):
@@ -305,16 +320,20 @@ def run(version, approval, go=False, iphone=True, card=None, ops=None, out=print
         code_ids = r.get("code_ids") or []
 
         out(f"Step 3. Phone gate on {sha[:12]} (phone_gate.py, read-only)")
-        ok, log = ops.phone_gate(sha)
-        tail = [ln for ln in log.splitlines() if ln.strip()][-8:]
-        for ln in tail:
+        import phone_gate as pg
+        message = tag_message(version, approval)  # the checks read the very message that the tag gets
+        ok, log = ops.phone_gate(sha, message)
+        for ln in gate_lines(log, 8):
             out(f"  | {ln[:220]}")
         if not ok:
             stop(3, "the phone gate did not pass on the release commit (its lines above say what is missing)")
         if iphone:
-            ok, log = ops.ios_gate(sha)
-            for ln in [x for x in log.splitlines() if x.strip()][-4:]:
+            ok, log = ops.ios_gate(sha, message)
+            for ln in gate_lines(log, 4):
                 out(f"  | iPhone: {ln[:220]}")
+            if pg.NO_GO in log:  # both phones read the one tag, so his go must be in it before it is made
+                stop(3, "the iPhone list above has known problems and there is no go from him: add the line to "
+                        "--approval, or run with --no-iphone")
             if not ok:
                 out("  iPhone gate did not pass: no TestFlight step this run")
                 iphone = False
@@ -359,7 +378,7 @@ def run(version, approval, go=False, iphone=True, card=None, ops=None, out=print
         out(f"  {'tag' if go else 'would tag'} v{version} on {sha[:12] if go else 'the bump commit'} and push it: "
             "starts release-apk.yml (build, GitHub release, Play testing tracks via play-upload.yml)")
         if go:
-            ops.tag_and_push(version, sha, f"Release {version}\n\nApproval (quoted): {approval.strip()}")
+            ops.tag_and_push(version, sha, message)
             paused = unpause(ops, version, out)
         if iphone:
             out(f"  {'start' if go else 'would start'} ios-release.yml on v{version} (TestFlight)")
