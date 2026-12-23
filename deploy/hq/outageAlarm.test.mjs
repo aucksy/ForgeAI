@@ -1,5 +1,5 @@
 // node --test deploy/hq/outageAlarm.test.mjs. F559 (R-1228): when a part of MettleUp stops, an email tells the owner.
-// KV, the four parts and the email sender are stand-ins; nothing real is reached. One test for each row of design.md A1.
+// KV, the five parts and the email sender are stand-ins; nothing real is reached. One test for each row of design.md A1.
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { mock, test } from 'node:test';
@@ -18,6 +18,8 @@ const PAGES = {
   'https://app.mettleup.fit/': ['panel', '<html><div id="root"></div></html>'],
   'https://app.mettleup.fit/sb/rest/v1/gyms?select=gym_id&limit=1': ['data', '[]'],
   'https://app.mettleup.fit/sb/auth/v1/health': ['signin', '{"name":"GoTrue"}'],
+  // The panel's own answer for a code that no gym has: a 404 page that says "no such gym" (deploy/panel/worker.js joinPage).
+  'https://app.mettleup.fit/j/000000': ['join', '<html><script>window.__GYM__=null;</script></html>', 404],
 };
 
 const logged = async (fn) => {
@@ -34,7 +36,7 @@ const logged = async (fn) => {
 // The every-minute run also holds the hourly storage check (R-1187, room.js). With a record it asks only at minute 5.
 const ROOM = ['room/last', JSON.stringify({ firstTryAt: '2026-12-23T00:05:00.000Z', at: '2026-12-23T05:05:00.000Z', storeLevel: 0, fileLevel: 0 })];
 
-/** HQ with a KV store that takes one write a second for a key, four parts, and a mail box. */
+/** HQ with a KV store that takes one write a second for a key, five parts, and a mail box. */
 function hq() {
   const w = { data: new Map([ROOM]), writes: 0, mails: [], down: new Set(), kvRefuses: false, mailFails: false, asked: [], waits: [], lastWrite: -Infinity, clock: 0 };
   const change = (fn) => async (...a) => {
@@ -62,11 +64,11 @@ function hq() {
     },
   };
   w.fetchImpl = async (url, init) => {
-    const [key, text] = PAGES[String(url)] ?? [];
+    const [key, text, status = 200] = PAGES[String(url)] ?? [];
     w.asked.push({ key, init });
     if (!key) throw new Error(`unknown address ${url}`);
     if (w.down.has(key)) return new Response('bad gateway', { status: 502 });
-    return new Response(text, { status: 200 });
+    return new Response(text, { status });
   };
   const wait = async (ms) => {
     w.waits.push(ms);
@@ -167,21 +169,21 @@ test('two kinds in one check: one email, the new stop first', () => {
 
 // ------------------------------------------------------------------ whole checks
 
-test('a good day: 4 asks, no write, one log line; the key goes only to the gym server', async () => {
+test('a good day: 5 asks, no write, one log line; the key goes only to the gym server', async () => {
   const w = hq();
   await w.check(at(0));
-  assert.deepEqual(w.asked.map((a) => a.key).sort(), ['data', 'panel', 'signin', 'site']);
+  assert.deepEqual(w.asked.map((a) => a.key).sort(), ['data', 'join', 'panel', 'signin', 'site']);
   assert.equal(w.writes, 0);
-  assert.deepEqual(w.lines, ['[outage-alarm] site ok, panel ok, data ok, signin ok']);
+  assert.deepEqual(w.lines, ['[outage-alarm] site ok, panel ok, data ok, signin ok, join ok']);
   for (const a of w.asked) assert.equal(Boolean(a.init.headers.apikey), a.key === 'data' || a.key === 'signin', a.key);
 });
 
 test('a part stops: asked twice in each check, told after the second check, one email for all parts', async () => {
   const w = hq();
   assert.deepEqual(await w.check(at(0), 'panel', 'data'), []);
-  assert.equal(w.asked.length, 6);
+  assert.equal(w.asked.length, 7);
   assert.deepEqual(w.waits, [5000]);
-  assert.deepEqual(w.lines, ['[outage-alarm] site ok, panel BAD, data BAD, signin ok']);
+  assert.deepEqual(w.lines, ['[outage-alarm] site ok, panel BAD, data BAD, signin ok, join ok']);
   assert.deepEqual(await w.check(at(1), 'panel', 'data'), ['MettleUp is down: the gym panel and the gym server']);
   assert.deepEqual(await w.check(at(2), 'panel', 'data'), ['MettleUp is down: the gym panel and the gym server']);
   await w.check(at(3));
@@ -212,6 +214,24 @@ test('200 with the wrong page is bad: a sign-in wall, an error page, an object i
     await w.check(at(0));
     assert.deepEqual(Object.keys(w.entry().parts), [key]);
   }
+});
+
+test('F564 the join page: it must open AND ask the gym server; the page alone is not enough', async () => {
+  const url = 'https://app.mettleup.fit/j/000000';
+  for (const [text, status, bad] of [
+    ['<html><script>window.__GYM__=null;</script></html>', 404, false],
+    ['<html><script>window.__GYM__={"gymName":"Made by hand"};</script></html>', 200, false], // never a false alarm
+    ['<html>no gym answer in the page</html>', 200, true], // the page opens, but the gym server did not answer in 3 seconds
+    ['Not found', 404, true], // the address is gone
+    ['error 1101', 500, true],
+  ]) {
+    const w = hq();
+    const real = w.fetchImpl;
+    w.fetchImpl = async (u, init) => (String(u) === url ? new Response(text, { status }) : real(u, init));
+    await w.check(at(0));
+    assert.deepEqual(Object.keys(w.entry()?.parts ?? {}), bad ? ['join'] : [], text);
+  }
+  assert.equal(outageMail({ down: { join: { badSince: T0 } }, still: {}, back: {} }).subject, 'MettleUp is down: the join page');
 });
 
 test('two parts, one bad check each: no email', async () => {
@@ -260,7 +280,7 @@ test('the time in the email is the start of this trouble, not of an old short on
   assert.equal(walk('bbgb').row.badSince, at(0)); // told and not yet back
 });
 
-test('"MettleUp works again" only when all 4 parts are good', async () => {
+test('"MettleUp works again" only when all 5 parts are good', async () => {
   const w = hq();
   // The gym server: told, back, and then bad again inside its 2 quiet hours. The website: told and back in that time.
   for (const [n, ...down] of [[0, 'data'], [1, 'data'], [2], [3], [4, 'site'], [5, 'site', 'data'], [6, 'data'], [7, 'data']]) await w.check(at(n), ...down);
@@ -323,10 +343,10 @@ test('it runs in the minutes that end in 8 only, and not without KV or an addres
   await logged(() => everyMinute(w.env, { fetchImpl: w.fetchImpl, now: () => T0 + 5 * MIN }));
   assert.equal(w.asked.filter((a) => a.key).length, 0);
   await logged(() => everyMinute(w.env, { fetchImpl: w.fetchImpl, now: () => T0 }));
-  assert.equal(w.asked.filter((a) => a.key).length, 4);
+  assert.equal(w.asked.filter((a) => a.key).length, 5);
 });
 
-test('the pop-ups of that minute go before the check, with 8 calls less to use', async () => {
+test('the pop-ups of that minute go before the check, with 10 calls less to use', async () => {
   const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const account = { type: 'service_account', project_id: 'forgeai-d7eea', client_email: 'push@forgeai-d7eea.iam.gserviceaccount.com', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }), token_uri: 'https://oauth2.googleapis.com/token' };
   const page = { jobId: 'j1', kind: 'message', refId: '11111111-1111-1111-1111-111111111111', gymId: 'g1', gymName: 'QA Gym', title: 'Closed on Sunday', body: 'Diwali', msgKind: 'closed', last: true, tokens: ['phone-1'] };
@@ -355,7 +375,7 @@ test('the pop-ups of that minute go before the check, with 8 calls less to use',
     };
     const { result } = await logged(() => everyMinute(w.env, { fetchImpl, now: () => now }));
     assert.equal(result.sent, 1);
-    assert.deepEqual(order, now === T0 ? ['pop-up', 'check', 'check', 'check', 'check'] : ['pop-up']);
+    assert.deepEqual(order, now === T0 ? ['pop-up', 'check', 'check', 'check', 'check', 'check'] : ['pop-up']);
   }
   // The first of the two runs also pays one call for the access token.
   assert.ok(maxAt[T0 + MIN] - maxAt[T0] >= OUTAGE_CALLS, `${maxAt[T0]} and ${maxAt[T0 + MIN]}`);
@@ -375,7 +395,7 @@ for (const [name, first] of [['', 'hq_panel_push_instant'], [', also in the firs
   const fetchImpl = async (url, init) => {
     if (PAGES[String(url)]) {
       const answer = w.fetchImpl(url, init);
-      if (w.asked.length === 4) done();
+      if (w.asked.length === 5) done();
       return answer;
     }
     hanging.push(String(url).split('/').at(-1));
@@ -391,7 +411,7 @@ for (const [name, first] of [['', 'hq_panel_push_instant'], [', also in the firs
     letGo();
     await run;
     assert.equal(hanging[0], first);
-    assert.equal(askedWhileHanging, 4);
+    assert.equal(askedWhileHanging, 5);
   });
-  assert.equal(w.asked.length, 4); // once, not again after the pop-ups
+  assert.equal(w.asked.length, 5); // once, not again after the pop-ups
 });
