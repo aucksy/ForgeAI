@@ -3,15 +3,16 @@
 Read design.md first. Tests first: red on main, then green. Nothing heavy on the laptop. Area: apps/mobile.
 
 ## 1. Code, apps/mobile
-- [ ] 1.1 D1: `src/app/routines/[id].tsx`, `src/tracker/lib/routineNew.ts`. Proof: test/tracker/routineNew.test.ts (from the patch) plus "note fails, name saves, page stays" (red with the patch as it is), "Try again saves every failed change", "a newer name replaces a failed older name".
+- [ ] 1.1 D1: `src/app/routines/[id].tsx`, `src/tracker/lib/routineNew.ts`. Proof: test/tracker/routineNew.test.ts (from the patch) plus "note fails, name saves, page stays" (red with the patch as it is), "Try again saves every failed change", "a newer name replaces a failed older name", "sets A fails, sets B is saved, Try again: the phone still holds B", "a removed row is not saved again".
 - [ ] 1.2 D2: new `src/tracker/components/boxText.ts`; `src/tracker/components/SetRow.tsx`, `src/tracker/components/MachineDetailsRow.tsx`. Proof: new test/tracker/boxText.test.ts: iPhone 44 high, size 16 gives 10; Android 0; a tall font never gives less than 0; a source check that both boxes use it.
-- [ ] 1.3 D3: `src/tracker/engine/cardioMachine.ts`, MachineDetailsRow.tsx. Proof: test of `typedMachineText`: 45 keeps 4, "8.5." keeps 8.5, "8," stays, empty stays, level 100 goes and 101 keeps 10; red on main by the box test. cardioMachineReal.test.ts green.
-- [ ] 1.4 D4: `src/tracker/engine/measurements.ts`, `src/app/measures/add.tsx`. Proof: the measurements test: 150 is bad, 75 is good, 0.5 is bad, waist 150 is good.
+- [ ] 1.3 D3: `src/tracker/engine/cardioMachine.ts`, MachineDetailsRow.tsx. Proof: test of `typedMachineText`: 45 keeps 4, "8.5." keeps 8.5, "8," stays, empty stays, level 100 goes and 101 keeps 10; speed 45 goes in km/h and not in miles; "64.4" in km/h can be deleted letter by letter; red on main by the box test. cardioMachineReal.test.ts green.
+- [ ] 1.4 D4: `src/tracker/engine/measurements.ts`, `src/app/measures/add.tsx`. Proof: the measurements test: 150 is bad, 75 is good, 0.5 is bad, waist 150 is good; body fat 150 with a bad neck shows both sentences.
 
 ## 2. Phone tests, apps/mobile/qa
 - [ ] 2.1 Flows `uat-f420-save-routine.yaml` and `ios-f420-save-routine.yaml` from the patch. Join them to the runs by hand as D:/Brain/Handoffs/2026-12-23-new-setup/mobile-small-batch.md says ("Patch 0002 does not fit"): u420 in run-device-qa.sh, scripts/ci/qa_shards.py, the iPhone trial names in .github/workflows/ios.yml, flows_to_check.py, the allowlist, and their tests. Proof: the scripts/ci tests of these files.
 - [ ] 2.2 Pictures for F472: `apps/mobile/qa/ios-full-workout.yaml` takes one picture with typed and grey numbers side by side, before (main build) and after. Proof: the 2 pictures.
-- [ ] 2.3 Try-out on `lab/routine-save` (scripts/ci/qa_dispatch.py for Android), then 2 clean runs. Regression: Android u420, u721, f438a, f438b, r700, redesign-r, uat-f3; iPhone ios-f420-save-routine, ios-full-workout, ios-r791, ios-r899-plus, ios-r951 and the 3 ios-rest-alert flows. Proof: run ids.
+- [ ] 2.2b A refused number leaves the box: at the end of `apps/mobile/qa/uat-rel-r709-machine.yaml` (Android) and in `apps/mobile/qa/ios-f420-save-routine.yaml` (iPhone; add a treadmill to its routine and start it): type 4, then 5 as incline, read 4 in the box, tick, read "incline 4%" in History. Proof: run ids, pictures.
+- [ ] 2.3 Try-out on `lab/routine-save` (scripts/ci/qa_dispatch.py for Android), then 2 clean runs. Regression: Android u420, u709, u721, f438a (it makes a new routine and starts it), g (v0260-g, a new routine), f438b, r700, redesign-r, uat-f3; iPhone ios-f420-save-routine, ios-full-workout, ios-r791, ios-r899-plus, ios-r951 and the 3 ios-rest-alert flows. Proof: run ids.
 
 ## 3. Close
 - [ ] 3.1 Help article "routines" in deploy/panel/helpArticles.js names "Save routine" (patch 0003 of the try branch; read it, under 120 words). What's new draft: "New routine: a Save routine button." features.json: routineNew.ts, boxText.ts. Check: the help and map tests in CI.
