@@ -47,7 +47,7 @@ name: Build & Release (APK + AAB)
 #     on its screens, then `adb install -r` this build: must update in place with the same firstInstallTime,
 #     the marker in its data intact, the signature moved to the new key, the app running and the same
 #     workout on its screens (scripts/ci/update_proof.py, R-1099 D12).
-#  4. publish: tags only, and only when 1-3 passed.
+#  4. publish: a pushed tag only (never a run started by hand, not even on a tag), and only when 1-3 passed.
 on:
   push:
     tags:
@@ -427,10 +427,14 @@ jobs:
           retention-days: 30
 
   # The one door out: a job starts only when every job it needs is green, so a red or stopped gate, build or update
-  # proof publishes nothing, and play-upload (needs publish) sends nothing (scripts/ci/test_release_run.py).
+  # proof publishes nothing, and play-upload (needs publish) sends nothing (scripts/ci/test_release_run.py). Only a
+  # PUSHED tag: a run started by hand on a tag may skip the phone gate, so it never sends anything out.
   publish:
     needs: [phone-gate, build, update-proof]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: >-
+      github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+      && needs.phone-gate.result == 'success' && needs.build.result == 'success'
+      && needs.update-proof.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write # required to create the Release
@@ -455,8 +459,11 @@ jobs:
   # this run (play-upload.yml's own `workflow_run` trigger never fired after a tag). Only after "publish"
   # succeeded, so only a gated, released build ever reaches Play. Never production (play_upload.py).
   play-upload:
-    needs: publish
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [phone-gate, build, update-proof, publish]
+    if: >-
+      github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+      && needs.phone-gate.result == 'success' && needs.build.result == 'success'
+      && needs.update-proof.result == 'success' && needs.publish.result == 'success'
     permissions:
       contents: read
       id-token: write # play-upload.yml swaps GitHub's token for Google's (Workload Identity Federation)

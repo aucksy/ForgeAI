@@ -43,6 +43,19 @@ def runs(job):
     return "\n".join(s.get("run") or "" for s in job.get("steps") or [])
 
 
+def starts(job, event, ref, results):
+    """Does GitHub start this job? Its `if` with github.event_name, github.ref and needs.*.result filled in; without a
+    status function GitHub adds success(): every needed job green. PURE."""
+    cond = " ".join(str(job.get("if") or "success()").split())
+    green = all(results.get(n) == "success" for n in needs(job))
+    text = re.sub(r"needs\.([\w-]+)\.result", lambda m: repr(results[m.group(1)] if m.group(1) in needs(job) else ""), cond)
+    text = text.replace("github.event_name", repr(event)).replace("github.ref", repr(ref))
+    text = text.replace("&&", " and ").replace("||", " or ")
+    ok = eval(text, {"__builtins__": {}}, {  # noqa: S307 - our own workflow file
+        "startsWith": lambda a, b: a.startswith(b), "always": lambda: True, "success": lambda: green})
+    return bool(ok) and (green or "always()" in cond)
+
+
 def test_patterns(text):
     """The test files a workflow's text runs (unittest patterns). PURE."""
     return set(re.findall(r"-p ['\"]?(test_[\w*]+\.py)", text))
@@ -55,14 +68,36 @@ class ReleaseRun(unittest.TestCase):
     def test_publish_waits_for_the_gate_the_build_and_the_update_proof(self):
         self.assertEqual(needs(self.jobs["publish"]), {"phone-gate", "build", "update-proof"})
 
+    def senders(self):
+        """Every job that can send something out: it writes to the repository or signs in elsewhere, or calls a workflow."""
+        out = {n for n, j in self.jobs.items() if j.get("uses") or "action-gh-release" in str(j)
+               or {"contents", "id-token", "packages", "deployments"}
+               & {k for k, v in (j.get("permissions") or {}).items() if v == "write"}}
+        self.assertEqual(out, {"publish", "play-upload"})
+        return out
+
+    def test_only_a_pushed_tag_with_every_proof_green_sends_something_out(self):
+        """Review of 23 Dec 2026, finding 1: a run started by hand on a tag, with the phone gate skipped, published."""
+        green = {n: "success" for n in self.jobs}
+        tag = "refs/tags/v0.88.0"
+        for name in self.senders():
+            job = self.jobs[name]
+            self.assertTrue(starts(job, "push", tag, green), name)
+            self.assertFalse(starts(job, "workflow_dispatch", tag, green), name)
+            self.assertFalse(starts(job, "push", "refs/heads/main", green), name)
+            for proof in ("phone-gate", "build", "update-proof"):
+                self.assertIn(f"needs.{proof}.result == 'success'", str(job["if"]), name)
+                for bad in ("failure", "cancelled", "skipped"):
+                    self.assertFalse(starts(job, "push", tag, {**green, proof: bad}), f"{name}: {proof} {bad}")
+        self.assertFalse(starts(self.jobs["play-upload"], "push", tag, {**green, "publish": "failure"}))
+
     def test_nothing_goes_out_when_one_of_them_is_not_green(self):
         for name, job in self.jobs.items():
-            sends = "action-gh-release" in str(job) or "play-upload.yml" in str(job.get("uses"))
-            if not sends:
+            if name not in self.senders():
                 continue
             self.assertLessEqual({"phone-gate", "build", "update-proof"}, upstream(self.jobs, name), name)
             # always() / failure() / !cancelled() would start the job after a red one.
-            self.assertEqual(job.get("if"), "startsWith(github.ref, 'refs/tags/v')", name)
+            self.assertNotRegex(str(job.get("if")), r"always\(|failure\(|cancelled\(", name)
         for name in ("phone-gate", "build", "update-proof", "publish"):
             self.assertFalse(self.jobs[name].get("continue-on-error"), name)
             self.assertNotIn("always()", str(self.jobs[name].get("if")), name)
