@@ -17,7 +17,7 @@ Read proposal.md, design.md and the spec first. Copy each word of the table "Wor
 
 ## 4. Check and go live
 - [ ] 4.1 Fresh code review, pictures read, land/ branch, CI green.
-- [ ] 4.2 One line in READY-FOR-MY-YES.md for the panel deploy (together with request-done-by-hand).
+- [ ] 4.2 One line in READY-FOR-MY-YES.md for the panel deploy (together with request-done-by-hand). Proof: the line in D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md, and after his yes the picture of the live line.
 
 ## Open from build
 
