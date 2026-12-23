@@ -1089,6 +1089,9 @@ jobs:
             echo "::error::no small iPhone simulator could be made"; bad=1
           else
             pkill -f "maestro-driver-ios" 2>/dev/null || true
+            # TF-248: with the big iPhone still on, one slow Mac carried two phones and Apple's driver did not start on
+            # the small one (51226561325, 51245768707). One phone at a time, like the other small-iPhone steps.
+            xcrun simctl shutdown "$UDID" || true
             xcrun simctl boot "$SMALL"
             xcrun simctl bootstatus "$SMALL" -b
             xcrun simctl ui "$SMALL" content_size large || true
@@ -1098,6 +1101,8 @@ jobs:
             pkill -f "maestro-driver-ios" 2>/dev/null || true
             xcrun simctl shutdown "$SMALL" || true
             xcrun simctl delete "$SMALL" || true
+            xcrun simctl boot "$UDID" 2>/dev/null || true
+            xcrun simctl bootstatus "$UDID" -b || true
           fi
           ls -la "$OUT/shots" | grep "r731-" || true
           exit $bad
