@@ -50,18 +50,23 @@ Nothing heavy on the laptop: tests and builds run in GitHub Actions. Made-up peo
 - [ ] 4.1 Run the impact scan again on the changed files. Fresh code review (Full lane) with every real find fixed. land/ branch, CI green. Proof: the run id.
 - [ ] 4.2 Still works: the runs of the tests in the design's impact map, each named with its result in verify.md. Proof: the run id.
 
-## 4a. After F484 joins (receipt-link-on-whatsapp; before land/)
+## 4a. When F484 joins (receipt-link-on-whatsapp)
+
+Decision (main chat, 23 Dec 2026): F484 waits for the owner's look at its pictures, so this change lands first. The merge of F484 does these tasks, on its own branch.
 
 - [ ] 4a.1 Merge F484 in. In src/crm/ui/screens/Receipt.tsx `receiptDueP` goes into `send` in place of `waHref`. Proof: test/crm/f484ReceiptLink.test.ts, not changed.
 - [ ] 4a.2 test/crm/deskMoneyTrue.test.ts: the `receiptDueP` cases of 1.1 also through `receiptLinkMessage` (booked money on another plan gives no "Other dues"). Proof: the file, green in CI.
 - [ ] 4a.3 The browser tests f484-receipt-link and f484-receipt-page run and stay as they are (one plan each). Proof: the run id.
-- [ ] 4a.4 Task 5.2 (the six help edits) is done now, not before: its old words are the words after F484.
+- [x] 4a.4 The help edits of 5.2 are made on the text of today (F484 comes later and starts from this text).
 
 ## 5. Words, records and going live
 
-- [ ] 5.1 src/crm/logic/whatsNew.ts: the entry `pending-desk-money-true` in ADMIN_NEWS_PENDING with the four lines of the design; it moves to ADMIN_NEWS in the deploy commit. Proof: test/crm/whatsNew.test.ts.
-- [ ] 5.2 deploy/panel/helpArticles.js: the six edits of the help table in the design, old words out and new words in, in one commit. Proof: deploy/panel/helpArticles.test.mjs (under 45,000) and deploy/hq/english.test.mjs (admin list under 9,000).
-- [ ] 5.3 docs/system-map: the rows F-panel-107, F-panel-619, F-panel-707, F-panel-713, F-panel-735, F-panel-1107, F-panel-1110, F-panel-1112 and F-panel-1113 say how it works now. docs/changes/R-852.json: which of its picks are built and which stay. Proof: the diff.
+- [x] 5.1 src/crm/logic/whatsNew.ts: the entry `pending-desk-money-true` in ADMIN_NEWS_PENDING with the four lines of the design; it moves to ADMIN_NEWS in the deploy commit. Proof: test/crm/whatsNew.test.ts.
+  Done 23 Dec 2026: the entry with the four lines. Not run on the laptop; whatsNew.test.ts runs in CI.
+- [x] 5.2 deploy/panel/helpArticles.js: the six edits of the help table in the design, old words out and new words in, in one commit. Proof: deploy/panel/helpArticles.test.mjs (under 45,000) and deploy/hq/english.test.mjs (admin list under 9,000).
+  Done 23 Dec 2026: five edits on the text of today, 4 letters less in total; the article has 112 words. The quoted name "Who has dues" stays. The two length tests run in CI.
+- [x] 5.3 docs/system-map: the rows F-panel-107, F-panel-619, F-panel-707, F-panel-713, F-panel-735, F-panel-1107, F-panel-1110, F-panel-1112 and F-panel-1113 say how it works now. docs/changes/R-852.json: which of its picks are built and which stay. Proof: the diff.
+  Done 23 Dec 2026: the nine rows; R-852 has a note about what is built (Q2, Q3 in the panel) and what stays.
 - [ ] 5.4 Picture review: a fresh-eyes review of all pictures of 3.1; every real find fixed. A fresh agent runs openspec-verify-change and writes verify.md, one row for each scenario. Proof: verify.md.
 - [ ] 5.5 One yes line for the panel deploy in D:/Brain/Handoffs/2026-12-23-new-setup/READY-FOR-MY-YES.md: "Put the money-at-the-desk fixes live in the gym panel. 'Fees due' can go down that day, because plans that have not started leave it." After his yes: deploy, then the live proof on Crispy Curves with made-up test members, with date and time. Proof: the line, and the live pictures in verify.md.
 
@@ -73,4 +78,4 @@ Nothing heavy on the laptop: tests and builds run in GitHub Actions. Made-up peo
 4. Task 2.2, plan line: a member whose cover is already a chain ("renewed till ...") and who also has a later plan after a gap gets both parts: "renewed till ... (...) · renewed, starts ...". The plan names only the line after "(in 2 days)". Question: keep both? Answer (main chat, 23 Dec 2026): yes.
 5. For task 2.6, not built yet: the assistant's "who owes" for ONE member (answer.ts, whoOwes) also reads `owedListOn`, so for a member with only a booked plan it now says "Arjun owes nothing.", and for Dev it leaves the booked plan out. The plan names only the list and the member card. Question: add the row "Booked, not started" there too? Proposed: yes, with the same label as the member card. Answer (main chat, 23 Dec 2026): yes; built in 2.6.
 6. Task 2.5, a member with no name: the Hinglish list has 'This member' as 'Yeh member' already, for another page, and one English line can have one Hinglish line only. So the new line starts that name with a capital Y in the middle of the sentence. A member always has a name, so nobody should see it. Question: leave it? Answer (main chat, 23 Dec 2026): small letter; built in SendToApp.tsx ("yeh member").
-7. The same line in English: the words table says "This member" when the name is empty, so English reads "This cannot reach This member in the MettleUp app", and the Hinglish line reads "Yeh yeh member tak". Nobody should see either. Question: a small "this member" in English too? Proposed: yes. Not changed.
+7. The same line in English: the words table says "This member" when the name is empty, so English reads "This cannot reach This member in the MettleUp app", and the Hinglish line reads "Yeh yeh member tak". Nobody should see either. Question: a small "this member" in English too? Proposed: yes. Answer (main chat, 23 Dec 2026): yes; built in SendToApp.tsx.
