@@ -366,5 +366,32 @@ class ChangedRule(unittest.TestCase):
         self.assertEqual(G.rule_hits(edits, {"apps/mobile/test/x.test.ts": other}, {}, set()), [])
 
 
+class ChangedFile(unittest.TestCase):
+    """TF-250 (23 Dec 2026): a text moved from one workflow to another; the old test read the old file only."""
+
+    REL, CI = ".github/workflows/release-apk.yml", ".github/workflows/ci.yml"
+    T = "apps/mobile/test/tracker/watchBridge.test.ts"
+    OLD = """it('release-apk.yml runs them', () => {
+  const rel = root('.github/workflows/release-apk.yml');
+  const tests = rel.indexOf('the watch tests of today');
+  expect(rel).not.toContain('continue-on-error: x');
+"""
+
+    def hits(self, test):
+        return G.pin_hits({self.REL: "run: the watch tests of today\\ncontinue-on-error: x"},
+                          {self.REL: "nothing", self.CI: "run: the watch tests of today"}, {self.T: test})
+
+    def test_the_moved_text_is_found_before_the_push(self):
+        got = self.hits(self.OLD)
+        self.assertEqual(len(got), 1, got)
+        self.assertIn(":3 looks for", got[0])
+
+    def test_a_test_that_names_the_new_file_passes(self):
+        self.assertEqual(self.hits(self.OLD + "root('.github/workflows/ci.yml')"), [])
+
+    def test_a_test_of_another_file_passes(self):
+        self.assertEqual(self.hits(self.OLD.replace("release-apk.yml", "other.yml")), [])
+
+
 if __name__ == "__main__":
     unittest.main()
