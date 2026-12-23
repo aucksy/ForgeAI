@@ -15,7 +15,7 @@ import { mkdirSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { TODAY, addMember, addPlan, expectFitsPhone, formNext, installAlertInbox, openApp, see, settle, sheet, startOnlineGym } from './support.mjs';
+import { TODAY, addMember, addPlan, deskSaves, expectFitsPhone, formNext, installAlertInbox, openApp, see, settle, sheet, startOnlineGym } from './support.mjs';
 
 const DIR = 'e2e/.results/uat';
 mkdirSync(DIR, { recursive: true });
@@ -95,7 +95,7 @@ async function tapLine(page, text) {
 }
 
 /** Everything a desk could have answered or saved so far. */
-const savedSoFar = (server) => ({ pushes: server.pushes.length, answers: server.log.filter((c) => /^owner_(decide|send|save|answer)_/.test(c.fn)).map((c) => c.fn) });
+const savedSoFar = (server) => ({ pushes: deskSaves(server), answers: server.log.filter((c) => /^owner_(decide|send|save|answer)_/.test(c.fn)).map((c) => c.fn) });
 
 /** No form is open, also after the page has read everything it asked for. */
 async function noForm(page) {
