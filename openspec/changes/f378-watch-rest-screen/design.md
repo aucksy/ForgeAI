@@ -25,11 +25,11 @@ All sizes are px on the watch app's own 456 px canvas. Function names are from b
 | D4 | Steps = Health Services data type `STEPS_DAILY`: the watch's own count since midnight. Permission `android.permission.ACTIVITY_RECOGNITION` on every Wear OS version. | Google's page lists it so (read 23 Dec 2026). Live, needs no phone, no new library. |
 | D5 | New class `WEAR/StepCount.kt`, built like `HeartRate.kt`: `passiveMonitoringClient.setPassiveListenerCallback` for `STEPS_DAILY`, then `flushAsync()` in `onRegistered`. `stop()` calls `clearPassiveListenerCallbackAsync()`. | A callback gets the data at once, not in batches. |
 | D6 | It listens only while: the screen is up, steps are allowed, the watch can count, a workout is open with the logging screens, and the watch is not locked. A new rest calls `flush()` one more time. | Battery and privacy: nothing runs outside a workout. |
-| D7 | The number lives in `MainActivity` state only. It is NOT in `WatchState.Snapshot`, NOT in preferences, NOT in a log, NOT in any item or message to the phone. | A new step count is not activity: a field in the snapshot would move the 12-minute wait before the screen is let go (`SelfDim.workoutChanged`). Nothing to back up, nothing to send. |
+| D7 | The number lives in `MainActivity` state only, until the workout ends (also when the screen goes off and on in between). It is NOT in `WatchState.Snapshot`, NOT in preferences, NOT in a log, NOT in any item or message to the phone. | A new step count is not activity: a field in the snapshot would move the 12-minute wait before the screen is let go (`SelfDim.workoutChanged`). Nothing to back up, nothing to send. |
 | D8 | The number hides when it is 0 or less, or from another calendar day on the watch. No age limit. | A member who sits still has a number that is old and still right. |
-| D9 | The question about steps is asked one time: `ScreenSelector` shows `PERMISSION_STEPS` only when no workout is open. "Allow" opens the system question; any answer, and "Not now", store `askedSteps`. The old key `asked` does not count for it. | "Ask one time, at a calm moment, never in the middle of a set" (main manager, 23 Dec 2026). |
+| D9 | The question about steps is asked one time: `ScreenSelector` shows `PERMISSION_STEPS` only when no workout is open. "Allow" opens the system question; any answer, "Not now", and a permission that is already on when the app starts all store `askedSteps`. It shows only after MettleUp was in front for 3 seconds with no workout (15 seconds after a start by the `mettleup-watch` link, because the workout data can come later than the start). For 500 ms after it goes away the screen takes no tap: "Not now" lies where the Done button is. The old key `asked` does not count for it. | "Ask one time, at a calm moment, never in the middle of a set" (main manager, 23 Dec 2026). |
 | D10 | The question shows only when the watch says that it can count steps (`getCapabilitiesAsync`, `STEPS_DAILY in supportedDataTypesPassiveMonitoring`). No answer or an error = no question, and it tries again at the next start of the app. | Never ask for something that the watch cannot give. |
-| D11 | Which side a number has is decided by what this watch can show at all, not by the reading of the moment: `heartCan` = heart rate allowed and the status is not `NO_SENSOR`; `stepsCan` = steps allowed and the watch can count. | Nothing jumps when a reading comes or goes. |
+| D11 | Which side a number has is decided by what this watch can show at all, not by the reading of the moment: `heartCan` = heart rate allowed and the status is not `NO_SENSOR`; `stepsCan` = steps allowed and the watch has not said that it cannot count (no answer yet = can, and the listener tries anyway, as `HeartRate.kt` does). | Nothing jumps when a reading comes or goes. |
 | D12 | The privacy words change first (panel deploy), then the app release. | A notice must be true on the day the app does it. |
 
 ## 3. The look
@@ -48,10 +48,15 @@ they never go to main.
 | Marks | heart: `HEART_FILL`; footprints: `STEPS_FILL` of commit 920a48192 |
 | Colours of the heart rate | bright `HeartInk.mark(...)`, dim `DimHeart.markInk(...)` and `DimHeart.numberInk(...)`, as in commit 920a48192 |
 | One alone (D11) | middle 228 |
+| Press | no grey box: `clickable` with `indication = null`; while a finger is down the line is white (`ink.ink`) |
+| When it works | from 1 second after the line first shows in this rest: a second tap on the effort numbers (y 216 to 280) must not end the rest |
+| Dim screen | "Next: ..." shows as today, with no arrow; "End rest" does not show, because a tap there only wakes the watch |
 | The arrow | " ›" at the end of the orange line, bright only, part of the same text |
-| Tap area "endRest" | x 68, y 246, 320 wide, 58 high (it ends where the number boxes start) |
+| Tap area "endRest" | x 68, y 238, 320 wide, 66 high: it starts 1 px under -15 / +15 (they end at 237) and ends where the number boxes start |
 
 Rules for the builder:
+- The numbers in this table are the ones of commit 920a48192, read with `git show 920a48192:<file>`. The file that lies in the folder `wt-watch-f378-design` has later, unsaved
+  tries (45 px, 148 / 304). He never saw them. Do not use them.
 - **The gap under the clock is his point.** The empty space between the bottom of the clock's digits and the top of the exercise name must be the same as in
   picture `large-F378-B-1-heart-and-steps-round.png` (1 px more or less). If something does not fit, make the numbers at the bottom smaller. Never make
   this gap smaller.
@@ -81,7 +86,7 @@ New in `WEAR/WatchLayout.kt`, `WatchCopy.restLine(card: SetCard, warm: Boolean, 
 | The phone has not named the next set, 3 seconds or more | "End rest" |
 
 The warm row, then the final row, win over "set x of y". The screen adds " ›" when bright. When the words "All sets done..." show (tag "status"), they stand 8 px
-higher (`Centered(px, 212f + REST_SHIFT)`, line height 1.15) and "End rest" stands at `260f + REST_SHIFT`; in all other cases the line stands where "Next" stands today.
+higher (`Centered(px, 212f + REST_SHIFT)`, line height 1.15; in this case both lines keep the size of text size 1.0) and "End rest" stands at `260f + REST_SHIFT`; in all other cases the line stands where "Next" stands today.
 
 ### The steps
 New file `WEAR/DaySteps.kt`:
@@ -132,7 +137,7 @@ The two tables in proposal.md are the source. Source of truth for each fact:
 | WatchState.rest | "Rest is over" screen and its one buzz | still works: Rest is over | RestOnTimeTest, WatchLinkTest, WatchLogRenderTest |
 | RestTimerScreen | The older rest screen (phone apps from before 3 Nov 2026) | still works: the older rest screen | WatchScreensRenderTest |
 | ScreenSelector | Heart rate and alerts questions, "New on your watch", "Workout saved", lock screen | still works: the first questions and the lock screen | WatchLayoutTest (runs again, with the new cases of task 1.4); WatchLockTest |
-| PermissionScreen | The two questions of today | still works: the first questions and the lock screen | WatchScreensRenderTest: only "1 of 3" and "2 of 3" change |
+| PermissionScreen | The two questions of today | still works: the first questions and the lock screen | WatchScreensRenderTest: no picture of them changes |
 | watch_dim_aod_off_uat.sh | The check "a tap on the dim screen only wakes it" taps the old place of Skip | still works: a tap on the dim screen | the check itself, with the new place (task 3.2) |
 | WorkoutService | The open workout service needs heart rate allowed | still works: the open workout stays on screen | watch_keep_screen_uat.sh (runs again) |
 | Phone page "Steps today" (F-phone-1227) | none: no code change; its words "Your steps stay on this phone" stay true | none: nothing to run | none |
@@ -157,7 +162,6 @@ right, a tap on the orange line ends the rest; steps from the watch itself, aske
 - If a person finds the tap on the orange line without help. The pictures cannot show it. "What's new" says it in one line, and he tries it in the test build.
 - Whether each watch gives the number at once after `flushAsync()`, or only at the next step. Until it comes, the right side is empty.
 - How much battery it needs. Not measured: no cloud watch has a real battery. Task 3.7 has the check for his own watch.
-- If the watch app is stopped by force in a workout, the watch system can keep our listener until the next start. Our next `start()` replaces it.
 
 Sources, read on 23 Dec 2026: developer.android.com, Health Services pages "Monitor health and fitness data in the background", "Permissions and data types",
 "Simulated data", and the reference of `PassiveMonitoringClient` and `DataType`.
