@@ -22,15 +22,17 @@
 // was never sent (so typing a code there answers exactly like a wrong code). The limits count every ask,
 // sent or not, so they answer the same too. Only numbers on a gym's staff list get a real message.
 //
-// CODES. crypto-random, kept only as HMAC-SHA256(secret, id + code), 10 minutes, 5 wrong tries then dead,
+// CODES. crypto-random, kept only as HMAC-SHA256(secret, id + code), 10 minutes, 5 tries then dead,
 // one use, compared in constant time. A right code gives a PROOF the gym server checks itself (0061):
 // "v1.<purpose>.<phone>.<expires>.<nonce>.<hmac>", 15 minutes, one use. The app never just says "verified".
 // LOGS: every send result and error, never the code, the number or the token.
 //
 // 8 Nov 2026: "Verify with WhatsApp" (phoneInbound.js) flips the direction: the person sends US the code, which is
-// free and not blocked by Meta. /status then answers {available: true, mode: 'inbound'}; this file's send path stays.
+// free and not blocked by Meta. /status then answers {available: true, mode: 'inbound'}.
+// R-1184 (23 Dec 2026): while that way is set up, /send and /verify are closed (NOT_AVAILABLE), also when its table cannot
+// be read: no screen uses them then. They answer again when "Verify with WhatsApp" is not set up.
 
-import { handleInbound, inboundAvailable } from './phoneInbound.js';
+import { handleInbound, inboundAvailable, inboundConfigured } from './phoneInbound.js';
 import { indianMobile as typedMobile } from '../../packages/theme/src/indianMobile.ts';
 
 export const CODE_MINUTES = 10;
@@ -247,14 +249,14 @@ export async function handlePhoneCode(request, env, url, rpc, { fetcher = fetch,
   if (path === '/api/phone-code/status') {
     if (request.method !== 'GET') return answer(405, { error: 'BAD_REQUEST' });
     // 8 Nov 2026: "Verify with WhatsApp" (the person sends US a message, phoneInbound.js) wins when it is on;
-    // the old "we send you a code" stays as it was underneath.
-    if (await inboundAvailable(env)) return answer(200, { available: true, mode: 'inbound' });
+    // set up but not readable = nothing is available, never the old "we send you a code" (R-1184).
+    if (inboundConfigured(env)) return answer(200, (await inboundAvailable(env)) ? { available: true, mode: 'inbound' } : { available: false });
     return answer(200, (await isAvailable(env, now)) ? { available: true, mode: 'send' } : { available: false });
   }
   if (path.startsWith('/api/phone-code/inbound/')) return handleInbound(request, env, path, url, { now });
-  if (path === '/api/phone-code/send') return send(request, env, rpc, fetcher, now, ctx);
-  if (path === '/api/phone-code/verify') return verify(request, env, now);
-  return answer(404, { error: 'NOT_FOUND' });
+  if (path !== '/api/phone-code/send' && path !== '/api/phone-code/verify') return answer(404, { error: 'NOT_FOUND' });
+  if (inboundConfigured(env)) return refused(503, { error: 'NOT_AVAILABLE' }, 'closed while "Verify with WhatsApp" is set up');
+  return path === '/api/phone-code/send' ? send(request, env, rpc, fetcher, now, ctx) : verify(request, env, now);
 }
 
 const NEUTRAL = { ok: true };
@@ -283,7 +285,17 @@ async function send(request, env, rpc, fetcher, now, ctx) {
     const over = limitFor({ phoneTimes, ipTimes }, now);
     if (over) return refused(429, over.error === 'TOO_SOON' ? { error: 'TOO_SOON', retryAfter: over.retryAfter } : { error: 'TOO_MANY' }, over.why ?? 'one a minute');
     // Counted before anything else, so every later answer costs one ask, account or not.
-    const ins = await env.WEB.prepare('INSERT INTO phone_code_asks (at, phone_key, ip_key, sent) VALUES (?, ?, ?, 0)').bind(now, pk, ik).run();
+    // R-1184: the limits stand in the same step that writes the ask, so asks in the same moment cannot all pass.
+    const ins = await env.WEB.prepare(
+      'INSERT INTO phone_code_asks (at, phone_key, ip_key, sent) SELECT ?1, ?2, ?3, 0' +
+        ' WHERE (SELECT COUNT(*) FROM phone_code_asks WHERE phone_key = ?2 AND at > ?4) < ?5' +
+        ' AND (SELECT COUNT(*) FROM phone_code_asks WHERE phone_key = ?2 AND at > ?6) < ?7' +
+        ' AND (SELECT COUNT(*) FROM phone_code_asks WHERE phone_key = ?2 AND at > ?8) < ?9' +
+        ' AND (SELECT COUNT(*) FROM phone_code_asks WHERE ip_key = ?3 AND at > ?6) < ?10',
+    )
+      .bind(now, pk, ik, now - MIN, LIMITS.perMinute, now - HOUR, LIMITS.perHour, now - DAY, LIMITS.perDay, LIMITS.perIpHour)
+      .run();
+    if (Number(ins?.meta?.changes ?? 0) !== 1) return refused(429, { error: 'TOO_SOON', retryAfter: 60 }, 'another ask took the place in the same moment');
     askId = ins?.meta?.last_row_id;
     const cap = dailyCap(env);
     if ((await sentToday(env, now)) >= cap) {
@@ -378,7 +390,7 @@ async function verify(request, env, now) {
   let row;
   try {
     row = await env.WEB.prepare(
-      'SELECT id, code_hash, wrong_tries FROM phone_codes WHERE phone_key = ? AND purpose = ? AND used_at IS NULL AND dead = 0 AND expires_at > ? AND wrong_tries < ? ORDER BY created_at DESC LIMIT 1',
+      'SELECT id, code_hash FROM phone_codes WHERE phone_key = ? AND purpose = ? AND used_at IS NULL AND dead = 0 AND expires_at > ? AND wrong_tries < ? ORDER BY created_at DESC LIMIT 1',
     )
       .bind(pk, purpose, now, MAX_WRONG)
       .first();
@@ -387,14 +399,32 @@ async function verify(request, env, now) {
     return answer(503, { error: 'NOT_AVAILABLE' });
   }
   if (!row) return refused(400, { error: 'WRONG_CODE', triesLeft: 0 }, 'no live code (expired, used, dead or never sent)');
+  // R-1184: the try is taken in ONE database step BEFORE the code is compared, and it never wakes up a code that died.
+  let taken;
+  try {
+    taken = await env.WEB.prepare(
+      'UPDATE phone_codes SET wrong_tries = wrong_tries + 1, dead = CASE WHEN wrong_tries + 1 >= ? THEN 1 ELSE 0 END WHERE id = ? AND used_at IS NULL AND dead = 0 AND wrong_tries < ? RETURNING wrong_tries',
+    )
+      .bind(MAX_WRONG, row.id, MAX_WRONG)
+      .first();
+  } catch (e) {
+    console.error('[phone-code] the try could not be counted', e instanceof Error ? e.message : e);
+    return answer(503, { error: 'TRY_AGAIN' });
+  }
+  if (!taken) return refused(400, { error: 'WRONG_CODE', triesLeft: 0 }, 'no try left (used or dead)');
   const ok = code.length === 6 && sameText(await codeHash(secret, row.id, code), row.code_hash);
   if (!ok) {
-    const tries = Number(row.wrong_tries) + 1;
-    await env.WEB.prepare('UPDATE phone_codes SET wrong_tries = ?, dead = ? WHERE id = ?').bind(tries, tries >= MAX_WRONG ? 1 : 0, row.id).run();
+    const tries = Number(taken.wrong_tries);
     return refused(400, { error: 'WRONG_CODE', triesLeft: Math.max(0, MAX_WRONG - tries) }, `wrong code (${tries} of ${MAX_WRONG})`);
   }
   // One use: only the first of two parallel right answers gets the proof.
-  const used = await env.WEB.prepare('UPDATE phone_codes SET used_at = ? WHERE id = ? AND used_at IS NULL').bind(now, row.id).run();
+  let used;
+  try {
+    used = await env.WEB.prepare('UPDATE phone_codes SET used_at = ? WHERE id = ? AND used_at IS NULL').bind(now, row.id).run();
+  } catch (e) {
+    console.error('[phone-code] the code could not be marked as used', e instanceof Error ? e.message : e);
+    return answer(503, { error: 'TRY_AGAIN' });
+  }
   if (Number(used?.meta?.changes ?? 0) !== 1) return refused(400, { error: 'WRONG_CODE', triesLeft: 0 }, 'already used');
   const { proof, expiresAt } = await makeProof(secret, purpose, phone, now);
   console.log(`[phone-code] code right purpose=${purpose}; proof given`);

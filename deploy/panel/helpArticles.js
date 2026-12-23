@@ -46,10 +46,22 @@ export const ALL_HELP_ARTICLES = [
     title: 'See what is waiting for you (Needs you)',
     text:
       'In the admin app, the Today menu item shows a red number when something waits for you: plan pause or renew requests from the app, requests to join online, check-in numbers to confirm, and new shop orders. Member questions have their own Questions menu item with its own number. ' +
-      'At the top of Today, the "Needs you" card lists them; tap a line to go to it. ' +
-      'The page title in the browser tab also shows the number. ' +
-      'To get a short sound and a pop-up on this computer or phone when something new arrives, tap "Turn on alerts" on that card and allow notifications. ' +
-      'Alerts work while the admin app is open in a tab.',
+      // R-1180 (F478, join-answer-fixes 3.6): a line opens its one request. The alert words moved to the next article.
+      'At the top of Today, the "Needs you" card lists what waits. A tap on a line opens that person\'s request. If several people wait, it shows their list. ' +
+      'For a person who asked the desk, the Add member form opens. Nothing is saved until you save it. ' +
+      'The page title in the browser tab also shows the number.',
+  },
+  {
+    // R-1180 (F482, supabase 0175): its own article, because one article holds at most 120 words. The panel deploy that
+    // ships it runs right after migration 0175.
+    id: 'alerts-when-someone-joins',
+    who: 'owner',
+    title: 'Alerts when someone joins',
+    text:
+      'To get a short sound and a pop-up on this computer or phone when something new arrives, tap "Turn on alerts" on the "Needs you" card at the top of Today and allow notifications. ' +
+      'Alerts also come when the admin app is closed. ' +
+      'When someone joins your gym in the MettleUp app, an alert comes within about 2 minutes, also if you chose "Once a day". It says if their phone number is on your member list. ' +
+      'If many people join in one hour, the alerts come together every 10 minutes. Tap an alert to open the person in Members.',
   },
   {
     // R-604 (owner, 16 Nov 2026, "yes alerts fix"): the bell as each person's to-do list (ui/BellInbox.tsx,
@@ -58,9 +70,9 @@ export const ALL_HELP_ARTICLES = [
     who: 'owner',
     title: 'The bell: what is waiting for you',
     text:
-      'In the admin app, the bell at the top right lists what is waiting for you. Its number counts messages, questions and requests nobody has handled, and news you have not seen. ' +
+      'The bell at the top right of the admin app lists what waits for you. Its number counts messages, questions and requests nobody handled, and unseen news. ' +
       'A message or request stays until someone handles it. News, like a new member or an online payment, stays until you tap it, or for 7 days. ' +
-      'Tap a line to open its page. "See request" opens that person\'s request on Today. Nothing is approved until you tap a button there. Tap the X beside a line to hide it. It still waits in its page and on Today. Tap Undo to put it back. ' +
+      'Tap a line to open its page. "See request" opens that person\'s request on Today. For a person who asked the desk, the Add member form opens. Nothing is saved until you save it. Tap a line\'s X to hide it. It still waits in its page and on Today. Undo brings it back. ' +
       '"History" keeps the last 7 days. Each person has their own list.',
   },
   {
@@ -445,6 +457,7 @@ export const ALL_HELP_ARTICLES = [
       '2. Under "Front-desk QR poster", tap "Print poster", or "Download picture" for a print shop. ' +
       '3. To send the link instead, tap "Send on WhatsApp", "Copy link" or "Copy message". ' +
       'Members scan the poster with their phone camera, get the MettleUp app, and tap Join. ' +
+      'If a member cannot install the app, give them your gym code or add them at the desk. ' +
       'Members can also type your gym code (6 letters or numbers, shown on that page) in the app. ' +
       'To invite one member, open them in Members and tap "Share app link". ' +
       'The separate check-in poster is in Visits, under "Check-in QR".',

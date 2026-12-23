@@ -80,6 +80,8 @@ export interface NeedsLine {
   text: string;
   /** Where the line takes you: a place on Today ('#…' anchor) or a page ('/shop'). */
   to: string;
+  /** F478: the one request that waits, for the kinds with rows on Today; null when several wait, or for a page. */
+  one: string | null;
 }
 
 export const NEEDS_WORDS = {
@@ -120,23 +122,24 @@ export function countIds(prefix: string, n: number): string[] {
 /** The lines at the top of Today, only the kinds that have something. PURE. */
 export function needsLines(items: readonly NeedsItem[]): NeedsLine[] {
   const count = (k: NeedsKind) => items.filter((i) => i.kind === k).length;
+  const only = (k: NeedsKind) => (count(k) === 1 ? items.find((i) => i.kind === k)!.id : null);
   const lines: NeedsLine[] = [];
   const plan = count('plan-request');
-  if (plan) lines.push({ kind: 'plan-request', count: plan, text: `${plural(plan, 'plan request', 'plan requests')} from the app to approve`, to: '#needs-plan-requests' });
+  if (plan) lines.push({ kind: 'plan-request', count: plan, text: `${plural(plan, 'plan request', 'plan requests')} from the app to approve`, to: '#needs-plan-requests', one: only('plan-request') });
   // R-1124 (owner, 22 Dec 2026: "in the case of become a member journey, nothing comes on the top").
   const join = count('online-join');
-  if (join) lines.push({ kind: 'online-join', count: join, text: `${plural(join, 'online join request', 'online join requests')} to review`, to: '#needs-online-joins' });
+  if (join) lines.push({ kind: 'online-join', count: join, text: `${plural(join, 'online join request', 'online join requests')} to review`, to: '#needs-online-joins', one: only('online-join') });
   const phone = count('phone-link');
-  if (phone) lines.push({ kind: 'phone-link', count: phone, text: `${plural(phone, 'check-in number', 'check-in numbers')} to confirm`, to: '#needs-phone-links' });
+  if (phone) lines.push({ kind: 'phone-link', count: phone, text: `${plural(phone, 'check-in number', 'check-in numbers')} to confirm`, to: '#needs-phone-links', one: only('phone-link') });
   // R-1097 1b (E15): Today's "Members not on your list" section (Today.tsx, id needs-desk-asks).
   const desk = count('desk-ask');
-  if (desk) lines.push({ kind: 'desk-ask', count: desk, text: `${plural(desk, 'member', 'members')} not on your list asked to be added`, to: '#needs-desk-asks' });
+  if (desk) lines.push({ kind: 'desk-ask', count: desk, text: `${plural(desk, 'member', 'members')} not on your list asked to be added`, to: '#needs-desk-asks', one: only('desk-ask') });
   const shop = count('shop-order');
-  if (shop) lines.push({ kind: 'shop-order', count: shop, text: `${plural(shop, 'new shop order', 'new shop orders')} to get ready`, to: '/shop' });
+  if (shop) lines.push({ kind: 'shop-order', count: shop, text: `${plural(shop, 'new shop order', 'new shop orders')} to get ready`, to: '/shop', one: null });
   const q = count('trainer-question');
-  if (q) lines.push({ kind: 'trainer-question', count: q, text: `${plural(q, 'member question', 'member questions')} to answer`, to: '/questions' });
+  if (q) lines.push({ kind: 'trainer-question', count: q, text: `${plural(q, 'member question', 'member questions')} to answer`, to: '/questions', one: null });
   const m = count('member-message');
-  if (m) lines.push({ kind: 'member-message', count: m, text: `${plural(m, 'member message', 'member messages')} to reply to`, to: '/member-messages' });
+  if (m) lines.push({ kind: 'member-message', count: m, text: `${plural(m, 'member message', 'member messages')} to reply to`, to: '/member-messages', one: null });
   return lines;
 }
 
@@ -169,7 +172,7 @@ export function arrivalLine(items: readonly NeedsItem[]): string {
   if (k === 'plan-request') return 'A member asked to pause or renew their plan.';
   if (k === 'online-join') return 'Someone sent the form to join your gym online. Open Today to see their request.';
   if (k === 'phone-link') return 'A member typed their number at the check-in poster. Confirm it on Today.';
-  if (k === 'desk-ask') return 'Someone says they are your member, but their number is not on your list. Open Today to see the request.';
+  if (k === 'desk-ask') return 'Someone asked your gym to add them as a member. Their phone number is not on your list. You can add them or close the request.';
   if (k === 'shop-order') return 'A new shop order came in.';
   if (k === 'member-message') return 'A member sent your gym a message. Open Member messages to reply.';
   return 'A member asked a workout question. Open Member questions to reply.';

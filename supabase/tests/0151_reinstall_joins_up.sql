@@ -46,8 +46,23 @@ create or replace function pg_temp.t151_live(p_gym uuid, p_first text) returns t
    where gym_id = p_gym and left_at is null and public._first_name_key(name) = lower(p_first)
 $$;
 
+-- F482 (section 14): the HQ round one minute after the join (now() stands still, so the waiting join alerts of this gym
+-- are set back by hand); then who was told what.
+create or replace function pg_temp.t151_round(p_gym uuid) returns text
+  language plpgsql as $$
+declare r jsonb;
+begin
+  perform set_config('request.jwt.claims', '', true);
+  update public.gym_alerts set created_at = now() - interval '1 minute'
+   where gym_id = p_gym and sent_at is null and tag like 'joined:%';
+  r := public.hq_panel_push_instant(40);
+  return coalesce((select string_agg(x->>'body', ' | ' order by (x->>'body') collate "C") from jsonb_array_elements(r->'sends') x
+                    where x->>'endpoint' like '%t151-browser-bell'), 'nothing');
+end $$;
+
 do $$
 declare
+  g3 uuid; see text := ' joined your gym in the MettleUp app. See them in Members using the app.';
   g uuid; g2 uuid;
   ua uuid := gen_random_uuid(); ub uuid := gen_random_uuid(); uc uuid := gen_random_uuid();
   r jsonb; r2 jsonb; k1 text; k2 text;
@@ -233,6 +248,60 @@ begin
     (select count(*) from public.gym_member_signins where member_id = m2)::text, '0');
   checks := checks + 1; fails := fails || pg_temp.t151_is('13merged',
     (select count(*) from public.member_terms_ticks where member_id = o)::text, '0');
+
+  -- 14. F482 (0175): the join alert goes at once now, so the same person must not ring twice. One browser on.
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.gyms(name, join_code, crm_version) values ('T151 Bell', 'T151BL', 1) returning gym_id into g3;
+  insert into public.gym_owner_keys(gym_id, key_hash) values (g3, public._hash_key('t151-bell-owner'));
+  perform public.owner_save_web_push('t151-bell-owner', 'https://fcm.googleapis.com/fcm/send/t151-browser-bell', repeat('B', 87), repeat('A', 22));
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (g3, 'member', 't151-nila', '{"fullName":"Nila Sen","phone":"+919000151009"}', 1);
+  -- 14a. Installs the app again, signed in: the same entry (0151 reuse), so no new row and no second alert.
+  perform pg_temp.t151_as(ub);
+  r := public.member_join('T151BL', 'Mona Das', null, gen_random_uuid());
+  x := pg_temp.t151_round(g3);
+  checks := checks + 1; fails := fails || pg_temp.t151_is('14first', x, 'Mona' || see);
+  perform pg_temp.t151_as(ub);
+  r2 := public.member_join('T151BL', 'Mona', null, gen_random_uuid());
+  x := pg_temp.t151_round(g3);
+  checks := checks + 1; fails := fails || pg_temp.t151_is('14reuse',
+    (r2->>'memberId' = r->>'memberId')::text || '/' || x || '/' || (select count(*)::text from public.gym_alerts where gym_id = g3 and tag like 'joined:%'),
+    'true/nothing/1');
+  -- 14b. Installs again signed out, and proves the number before the round: the two entries join up, the new row goes,
+  --      nothing is sent, and a later proof does not make the row again.
+  insert into public.gym_members(gym_id, name, key_hash, joined_at, last_seen, checkin_phone, phone, phone_checked_at, roster_id)
+    values (g3, 'Nila Sen', public._hash_key('t151-nila-old'), now() - interval '20 days', now() - interval '15 days',
+            '+919000151009', '+919000151009', now() - interval '20 days', 't151-nila') returning member_id into o;
+  update public.gym_alerts set created_at = now() - interval '20 days', sent_at = now() - interval '20 days', sent_how = 'instant'
+   where tag = 'joined:' || o;
+  perform pg_temp.t151_as(null);
+  r := public.member_join('T151BL', 'Nila', null, gen_random_uuid());
+  nw := (r->>'memberId')::uuid;
+  r2 := public.member_claim_phone(r->>'memberKey', pg_temp.t151_proof('9000151009', repeat('5', 32)));
+  x := pg_temp.t151_round(g3);
+  checks := checks + 1; fails := fails || pg_temp.t151_is('14joinup',
+    concat_ws('/', r2->>'ok', (select left_reason from public.gym_members where member_id = o), x,
+              (select count(*)::text from public.gym_alerts where tag = 'joined:' || nw)), 'true/merged/nothing/0');
+  update public.gym_members set checkin_phone = '+919000151009', phone_checked_at = now() where member_id = nw;
+  insert into public.member_pending_phones(member_id, gym_id, phone) values (nw, g3, '9000151010');
+  delete from public.member_pending_phones where member_id = nw;
+  x := pg_temp.t151_round(g3);
+  checks := checks + 1; fails := fails || pg_temp.t151_is('14norow',
+    x || '/' || (select count(*)::text from public.gym_alerts where tag = 'joined:' || nw), 'nothing/0');
+  -- 14c. Left the gym and joins again: a new entry, and exactly ONE new alert.
+  perform pg_temp.t151_as(null);
+  r := public.member_join('T151BL', 'Omar Ali', null, gen_random_uuid());
+  x := pg_temp.t151_round(g3);
+  checks := checks + 1; fails := fails || pg_temp.t151_is('14omar', x, 'Omar' || see);
+  perform pg_temp.t151_as(null);
+  perform public.member_leave(r->>'memberKey');
+  r2 := public.member_join('T151BL', 'Omar Ali', null, gen_random_uuid());
+  x := pg_temp.t151_round(g3);
+  checks := checks + 1; fails := fails || pg_temp.t151_is('14again',
+    (r2->>'memberId' <> r->>'memberId')::text || '/' || x || '/' || (select count(*)::text from public.gym_alerts
+       where tag in ('joined:' || (r->>'memberId'), 'joined:' || (r2->>'memberId'))), 'true/Omar' || see || '/2');
+  x := pg_temp.t151_round(g3);
+  checks := checks + 1; fails := fails || pg_temp.t151_is('14onlyone', x, 'nothing');
 
   perform set_config('request.jwt.claims', '', true);
   if fails = '' then

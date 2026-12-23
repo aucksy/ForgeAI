@@ -16,6 +16,7 @@
 | F476 | A reset leaves the request to the desk. You may see no result. | The request and its alert go too. A pop-up shows the result and the next step for the phone. |
 | F479 | The alert ends with: Open "Today" to see the request. | It says who asks, why, and what the desk can do. No "Today". |
 | "Welcome back" journey | Nobody planned it as one journey. I found 7 more faults in it. | One table holds each way in, each button and each end. All 7 are fixed. |
+| F482, desk | The gym hears about a new member in the summary of the next day. | An alert within about 2 minutes. It says if the number is on the member list. |
 | F478 | A tap on a "Needs you" line only scrolls. | One person waits: their form opens. Several wait: the list opens with a ring around it. |
 
 **Who sees what**
@@ -54,6 +55,8 @@
 
 ## Root cause
 
+All of these reached the owner in his own test of joining a gym. The common cause is in our plans, not in one line of code. The older plans described the good path of one side only. They did not list what the phone shows after a reset, after a failed answer, or when the app was closed while the desk worked. They also did not give a time for "the desk is told". Each problem below names the stage that missed it, why, its type, the fix of that stage, and the proof on the old plan.
+
 ### F475: false offline line
 What he saw: "You are offline" on working Wi-Fi. Stage: user states of desk-adds-missing-member (E9). Why: the plan had one "no answer" state, so every refusal went into it. Type: ERROR-STATE-MISNAMED (new). Stage fix: a plan lists each kind of failed answer with its own words. Re-run on the old plan: E9 has no row for BAD_KEY or a server error, so it is flagged.
 
@@ -71,6 +74,9 @@ What he saw: "Welcome back" on a new install. Stage: user states of start-as-new
 
 ### F479: the alert says "Open Today"
 What he saw: "Even for the notification, I think it was not appropriate." Stage: words. Why: the alert's words were copied from older alerts, and nobody read them as a desk person who sees only the notification. Type: COPIED-WORDS (new). Stage fix: a plan that sends a notification shows its full text and answers three questions: who, why, what can I do. Re-run: "Open Today" does not answer the third question, so it is flagged.
+
+### F482, desk side: no alert that someone joined
+What he saw: "the admin app did not receive any sort of notification about anyone joining the app". Cause (read in code): the alert is made, but as news for the daily summary at 11:00. Stage: plan. The audit note R-509 of 14 Nov put joins in the summary. The plan of 17 Dec (onboarding-signup-fixes, design line 207) wrote "as today (bell) | unchanged" where a time must stand, and nobody looked how fast "today" was. The old test 0075 "1joined" held the wrong speed. Why: rule skipped. Type: HANDOFF-UNTIMED (third time). Stage fix: the plan check refuses "as today" or "unchanged" with no number in "Other side" (draft: aisd-proof/otherside_time_check.py; the guard waits for his yes), and a database test holds the agreed speed of every alert kind. Re-run: the draft refuses the exact old line.
 
 ### "Welcome back" was never planned as a journey
 What he said: "because I entered this welcome back journey, we did not plan it, we did not work on it". Stage: user states. Why: its two ways in came from two older plans (R-1054 and R-1061), and each plan covered only its own part. Type: JOURNEY-NOT-WALKED (new). Stage fix: one table with every way in, button and end (design D6). Re-run: neither old plan has it, so it is flagged.
@@ -91,18 +97,18 @@ What he said: "because I entered this welcome back journey, we did not plan it, 
 
 Roles: member, owner, desk staff. Trainer, HQ and watches: no change. Surfaces: Android app, iPhone app, gym panel, database.
 
-Out of scope: receipts, the words of other alerts (joins, check-in numbers, orders), other "no internet" texts that already separate their errors, phone backup settings.
+Out of scope: receipts, the words of other alerts (check-in numbers, orders), other "no internet" texts that already separate their errors, phone backup settings.
 
 Removals: none. "Start as a new member" stays visible; it now refuses a person with a number that is not a test number.
 
-Groups: **A** (tasks 1 to 4: F476, F478, F479) goes live alone and needs no app version. **B** (tasks 5 to 7: F475, F477) and **C** (task 8: "Welcome back" with F474) ship in the next app version, with one proof (task 9). The server part of C is in A's database change, so that the owner clicks Run once. No app uses it before C ships, so it changes nothing until then.
+Groups: **A** (tasks 1 to 4: F476, F478, F479, and the desk side of F482) goes live alone and needs no app version. **B** (tasks 5 to 7: F475, F477) and **C** (task 8: "Welcome back" with F474) ship in the next app version, with one proof (task 9). The server part of C is in A's database change, so that the owner clicks Run once. No app uses it before C ships, so it changes nothing until then.
 
 ## Gate
 
 - Lane: Full
 - Chat: 11d67284-c9be-4198-8f6c-df36abea49a8 (group A; the plan was written by cf9cab3f-fd31-4a35-9191-164ba5eaa22b)
 - Source: his test (22 Dec 2026)
-- Critic review: goldfish-critic, 22 Dec 2026, 15 findings (1 serious, 7 must fix, 6 should fix, 1 small): 14 fixed in the plan, 1 partly taken (the split). See review.md. The critic read the plan before F479, F477 cause d and group C (design D6, D7) were added; these parts had no outside review
+- Critic review: goldfish-critic, 22 Dec 2026, 15 findings (1 serious, 7 must fix, 6 should fix, 1 small): 14 fixed in the plan, 1 partly taken (the split). See review.md. The critic read the plan before F479, F477 cause d and group C (design D6, D7) were added; these parts had no outside review. Second critic on design D8 only (join alert, F482), 23 Dec 2026: 15 findings, 0 serious, 4 must fix; all answered in review.md
 - Groups B and C wait for a second critic on D2 cause d, D6 and D3 (erase and forget) before any build.
 - Preview: no: group A changes no member app. Task 5.1 changes this line to "yes" before any group B or C code, so they cannot land without his "Preview yes"
 - No new design: the new card and pop-ups use the existing parts and layouts. He still sees real pictures of the build before each goes live: panel at task 4.2, app in the Preview (task 9.3)
