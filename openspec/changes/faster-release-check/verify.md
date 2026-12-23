@@ -62,8 +62,21 @@ R-1088 only because its row mentions F438, and his word cannot lift that stop. N
 Design words to correct: TF-210 does not stop by "scan type database". Its scan find was a server-address change
 (network), and try 2's scan was clean with "database is locked" in the phone log. It stops because u917 is must-pass.
 
-## Releases side by side: not done yet
+## Releases side by side (23 Dec 2026)
 
-`replay_release_check.py --releases [0.86.0 ...]` is written but its output is not checked. A first try showed every
-part of 0.85.0 as "not proven": the replay read green old pieces as if they had stopped. That reading is fixed since,
-not run again.
+`replay_release_check.py --releases` asked the new check what it would have wanted for six past releases. One whole round
+is 1,362 phone minutes on each of the two Android phones.
+
+| Release | Android, phone minutes the new check asks for (two phones together) | Stops the release |
+|---|---|---|
+| 0.86.0 | 80 (its own 4 new tests) | R-1088, open bug TF-246 (its fix was already in the iPhone build; see below) |
+| 0.85.0 | 20 | R-1047, open bug |
+| 0.84.0 | 189 to 238 | R-1042, open bug |
+| 0.83.0 | 1,384 to 2,724 (a night round for one phone was missing) | none |
+| 0.82.0, 0.81.0 | whole rounds: the files that the check reads did not exist yet, so this says nothing | not a fair test |
+
+- iPhone: each of these releases needs a whole iPhone run, because no night round with all iPhone tests existed then.
+  From this change on, the night has it.
+- Not a proof of the speed: the replay reads old runs. The first real release check is the proof.
+- Found by it, repaired: a card that swept many files got 79 parts (now 7); parts that no round runs were asked for.
+- Found by it, still open: a change of the gym panel alone asks for a whole iPhone run (0.86.0: `deploy/panel/hosts.test.mjs`).
