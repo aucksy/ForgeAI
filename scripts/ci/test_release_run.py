@@ -100,7 +100,7 @@ class ReleaseRun(unittest.TestCase):
         self.assertEqual(job["permissions"], {"actions": "write"})
         self.assertEqual(needs(job), {"phone-gate", "build", "update-proof"})
         self.assertNotIn("secrets.", str(job).replace("secrets.GITHUB_TOKEN", ""))
-        self.assertIn("name=forgeai-build", runs(job))
+        self.assertIn("artifacts?name=forgeai-build&", job["steps"][0]["env"]["LIST"])
         green = {n: "success" for n in self.jobs}
         self.assertFalse(starts(job, "push", "refs/tags/v0.88.0", green))
         for proof in needs(job):
