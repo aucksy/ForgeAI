@@ -1,0 +1,91 @@
+"""R-1167: the checks of scripts/ci/watch_pictures.py find a wrong Apple Watch picture and leave a good one alone.
+
+    python3 -m unittest discover -s scripts/ci -p 'test_watch_pictures.py'
+"""
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import watch_pictures as wp
+
+PILLOW = importlib.util.find_spec("PIL") is not None
+
+
+def fact(tag, frame, text="", inside="", cut=False, room=200.0):
+    return {"tag": tag, "text": text, "size": 17.0, "room": room if text else 0, "width": frame[2] if text else 0,
+            "cut": cut, "frame": frame, "inside": inside}
+
+
+def page(*facts):
+    return {"T": 44.0, "width": 208.0, "height": 248.0, "facts": list(facts)}
+
+
+NAME = fact("name", [50, 50, 100, 20], "Bench Press")
+BOX = fact("repsBox", [110, 140, 70, 50])
+REPS = fact("reps", [130, 150, 30, 30], "15", inside="repsBox")
+
+
+class Facts(unittest.TestCase):
+    def test_a_good_page_has_no_finds(self):
+        good = page(NAME, BOX, REPS)
+        self.assertEqual((wp.cut(good), wp.clash(good), wp.edge(good)), ([], [], []))
+
+    def test_a_cut_text_is_found(self):
+        self.assertEqual(len(wp.cut(page(fact("name", [5, 50, 190, 20], "Long", cut=True)))), 1)
+        self.assertEqual(len(wp.cut(page(fact("name", [5, 50, 190, 20], "Long", room=150.0)))), 1)
+
+    def test_two_texts_over_each_other_are_found_but_not_a_number_in_its_box(self):
+        self.assertEqual(len(wp.clash(page(NAME, fact("set", [60, 65, 80, 20], "Set 2 of 4")))), 1)
+        self.assertEqual(wp.clash(page(NAME, fact("set", [60, 69.5, 80, 20], "Set 2 of 4"))), [], "half a point is allowed")
+        self.assertEqual(len(wp.clash(page(BOX, fact("reps", [130, 150, 30, 30], "15")))), 1, "it does not say that it stands in the box")
+
+    def test_a_text_at_the_edge_is_found(self):
+        self.assertEqual(len(wp.edge(page(fact("name", [1, 50, 100, 20], "x")))), 1)
+        self.assertEqual(len(wp.edge(page(fact("done", [80, 200, 47, 47.5])))), 1)
+
+    def test_37_names_each_one_time_and_his_two_first(self):
+        self.assertEqual((len(wp.NAMES), len(set(wp.NAMES)), wp.NAMES[:2]), (37, 37, ("W13-rest-a", "W14-rest-b")))
+
+    def test_only_a_whole_line_with_the_exact_name_counts(self):
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d) / "pictures.log"
+            self.assertIsNone(wp.facts_of(log, "W01-next-set"))
+            log.write_text("READY W01-next-set-b {}\nREADY W01-next-set " + json.dumps(page(NAME)), encoding="utf-8")
+            self.assertIsNone(wp.facts_of(log, "W01-next-set"), "the line has no end yet")
+            log.write_text("READY W01-next-set " + json.dumps(page(NAME)) + "\nUNKNOWN W99\n", encoding="utf-8")
+            self.assertEqual(wp.facts_of(log, "W01-next-set")["T"], 44.0)
+            self.assertEqual(wp.facts_of(log, "W99"), "unknown")
+
+
+@unittest.skipUnless(PILLOW, "needs Pillow")
+class Pixels(unittest.TestCase):
+    def draw(self, *boxes):
+        from PIL import Image, ImageDraw
+        img = Image.new("RGB", (416, 496))
+        for x, y, w, h in boxes:
+            ImageDraw.Draw(img).rectangle([x * 2, y * 2, (x + w) * 2 - 1, (y + h) * 2 - 1], fill=(255, 255, 255))
+        return img
+
+    def test_an_empty_place_is_found(self):
+        facts = page(NAME)
+        self.assertEqual(wp.no_ink(self.draw(), facts), ["name"])
+        self.assertEqual(wp.no_ink(self.draw((60, 55, 40, 10)), facts), [])
+
+    def test_apples_clock_is_measured_and_a_text_on_it_is_found(self):
+        time_ = (150, 16, 40, 12)
+        finds, seen = wp.clock(self.draw(time_, (60, 55, 40, 10)), page(NAME))
+        self.assertEqual((finds, seen["clock"], seen["middle"]), ([], [150.0, 16.0, 40.0, 12.0], 22.0))
+        near = page(fact("heart", [120, 14, 45, 16], "132"))
+        self.assertEqual(len(wp.clock(self.draw(time_), near)[0]), 1)
+
+    def test_the_round_corner_is_measured(self):
+        square, rounded = self.draw((0, 0, 10, 10)), self.draw((5, 5, 5, 5))
+        finds, _, lost = wp.check("W01-next-set", page(), square, rounded)
+        self.assertEqual((lost, list(finds)), (300, [wp.CORNER]))
+        self.assertEqual(wp.check(wp.FULL_PAGE, page(), square, rounded)[0], {}, "the orange page is not a find")
+
+
+if __name__ == "__main__":
+    unittest.main()

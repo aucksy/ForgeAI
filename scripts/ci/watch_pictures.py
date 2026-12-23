@@ -1,0 +1,417 @@
+#!/usr/bin/env python3
+"""R-1167 (plan apple-watch-screens, design.md sections 9 and 10): real pictures of the Apple Watch pages, on a cloud Mac.
+
+    python3 scripts/ci/watch_pictures.py start
+    python3 scripts/ci/watch_pictures.py run --app <WatchPictures.app> --out <folder>
+
+`start` finds (or makes) the first watch simulator, starts its boot and returns at once. `run` installs the picture app
+(apps/mobile/targets/watch-pictures) on 3 watch sizes and takes the 37 pictures of each. The app writes one line
+"READY <name> <json>" with the place of each text and box; no line with exactly this name = no picture. Six checks read
+the pictures; their finds stand in report.md and never make the job red. Red only when no picture was made, or when the
+picture made wrong on purpose (X01-broken) is not found to be wrong: then the checks are blind.
+Self-test of the checks: python3 -m unittest discover -s scripts/ci -p 'test_watch_pictures.py' (needs Pillow).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+APP_ID = "com.mettleup.watchpictures"
+SIZES = (("46mm", "Apple Watch Series 11 (46mm)"), ("40mm", "Apple Watch SE 3 (40mm)"), ("49mm", "Apple Watch Ultra 3 (49mm)"))
+FIRST = ("W13-rest-a", "W14-rest-b")   # his question for the morning: these two before all others
+NAMES = FIRST + (
+    "W01-next-set", "W02-weight-picked", "W03-no-numbers", "W04-warm-up", "W05-new-exercise", "W06-new-exercise-warm-up",
+    "W07-drop-set", "W08-timed-set", "W09-weight-only", "W10-reps-only", "W11-long-name-pounds", "W32-hold-no-time",
+    "W33-long-name-new-warm-up", "W12-effort", "W15-rest-check-strap", "W16-rest-no-heart-no-steps", "W17-rest-saved",
+    "W18-rest-set-waits", "W19-rest-next-no-numbers", "W20-rest-all-sets-done", "W21-rest-over", "W22-not-saved",
+    "W23-workout-gone", "W24-phone-has-other-numbers", "W25-phone-kept-it", "W26-all-sets-done", "W27-nothing-open",
+    "W28-phone-not-connected", "W29-phone-app-too-old", "W30-workout-saved", "W31-locked",
+    "D01-next-set", "D12-effort", "D13-rest", "D21-rest-over")
+BROKEN = "X01-broken"
+FULL_PAGE = "W21-rest-over"            # the whole page is orange: no clock check, and it proves that the corner mask works
+LAST_PICTURE_AT = 34 * 60              # seconds after the start of the job
+BOOT_LIMIT = 6 * 60
+READY_LIMIT = 40
+CUT, CLASH, EDGE, CLOCK, CORNER, INK = "cut", "clash", "edge", "clock", "corner", "ink"
+
+
+# ---- the checks (PURE but for the picture; no simulator) -------------------------------------------------------------
+
+def luminance(img):
+    return img.convert("L")
+
+
+def pixels(frame, scale: float, size: tuple[int, int]) -> tuple[int, int, int, int]:
+    """[x, y, w, h] in points -> the box in pixels, inside the picture."""
+    x, y, w, h = frame
+    left, top = max(0, int(x * scale)), max(0, int(y * scale))
+    right, bottom = min(size[0], int(round((x + w) * scale))), min(size[1], int(round((y + h) * scale)))
+    return left, top, max(left, right), max(top, bottom)
+
+
+def texts(facts: dict) -> list[dict]:
+    return [f for f in facts["facts"] if f.get("text")]
+
+
+def no_ink(img, facts: dict) -> list[str]:
+    """The tags of the texts whose place in the picture has one flat colour."""
+    grey, scale = luminance(img), img.width / facts["width"]
+    empty = []
+    for f in texts(facts):
+        box = pixels(f["frame"], scale, img.size)
+        if box[2] <= box[0] or box[3] <= box[1]:
+            empty.append(f["tag"])
+            continue
+        low, high = grey.crop(box).getextrema()
+        if high - low < 40:
+            empty.append(f["tag"])
+    return empty
+
+
+def cut(facts: dict) -> list[str]:
+    return [f'"{f["text"]}" ({f["tag"]}): {f["width"]:.1f} wide, room {f["room"]:.1f}' + (", cut" if f["cut"] else "")
+            for f in texts(facts) if f["cut"] or (f["room"] > 0 and f["width"] > f["room"] + 0.5)]
+
+
+def holders(fact: dict, by_tag: dict) -> set[str]:
+    """The boxes around this text, from the inner one to the outer one."""
+    seen: set[str] = set()
+    tag = fact.get("inside", "")
+    while tag and tag not in seen:
+        seen.add(tag)
+        tag = by_tag.get(tag, {}).get("inside", "")
+    return seen
+
+
+def overlap(a, b) -> tuple[float, float]:
+    return (min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]), min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]))
+
+
+def clash(facts: dict) -> list[str]:
+    all_facts = facts["facts"]
+    by_tag = {f["tag"]: f for f in all_facts}
+    found = []
+    for i, a in enumerate(all_facts):
+        for b in all_facts[i + 1:]:
+            if a["tag"] in holders(b, by_tag) or b["tag"] in holders(a, by_tag):
+                continue
+            wide, high = overlap(a["frame"], b["frame"])
+            if wide > 1 and high > 1:
+                found.append(f'{a["tag"]} and {b["tag"]} lie over each other: {wide:.1f} × {high:.1f} points')
+    return found
+
+
+def edge(facts: dict) -> list[str]:
+    found = []
+    for f in facts["facts"]:
+        x, y, w, h = f["frame"]
+        near = min(x, y, facts["width"] - x - w, facts["height"] - y - h)
+        if near < 2:
+            found.append(f'{f["tag"]}: {near:.1f} points from the edge of the screen')
+    return found
+
+
+def clock(img, facts: dict) -> tuple[list[str], dict]:
+    """Apple's clock: the bright pixels in the top right 45% of the band T that belong to nothing of ours."""
+    grey, scale, band = luminance(img), img.width / facts["width"], facts["T"]
+    left, bottom = int(img.width * 0.55), int(band * scale)
+    ours = [pixels((f["frame"][0] - 1, f["frame"][1] - 1, f["frame"][2] + 2, f["frame"][3] + 2), scale, img.size)
+            for f in facts["facts"]]
+    data = grey.load()
+    spots = [(x, y) for y in range(bottom) for x in range(left, img.width)
+             if data[x, y] > 110 and not any(l <= x < r and t <= y < b for l, t, r, b in ours)]
+    if not spots:
+        return [], {"T": band, "clock": None}
+    x0, x1 = min(s[0] for s in spots) / scale, (max(s[0] for s in spots) + 1) / scale
+    y0, y1 = min(s[1] for s in spots) / scale, (max(s[1] for s in spots) + 1) / scale
+    place = (x0, y0, x1 - x0, y1 - y0)
+    around = (x0 - 2, y0 - 2, x1 - x0 + 4, y1 - y0 + 4)   # what lies under our text was taken away above
+    found = []
+    for f in texts(facts):
+        wide, high = overlap(f["frame"], around)
+        if wide > 0 and high > 0:
+            found.append(f'{f["tag"]} touches Apple\'s clock')
+    return found, {"T": band, "clock": [round(v, 1) for v in place], "middle": round((y0 + y1) / 2, 1)}
+
+
+def corner(square, rounded) -> int:
+    """How many bright pixels the round corner of the glass takes away."""
+    from PIL import ImageChops
+    lost = ImageChops.subtract(luminance(square), luminance(rounded))
+    return sum(lost.histogram()[41:])
+
+
+def check(name: str, facts: dict, square, rounded) -> tuple[dict[str, list[str]], dict, int]:
+    """Every find of one picture, what the clock check measured, and the pixels that the corner takes."""
+    finds = {CUT: cut(facts), CLASH: clash(facts), EDGE: edge(facts), CLOCK: [], CORNER: [], INK: []}
+    finds[INK] = [f"nothing is drawn where {tag} should stand" for tag in no_ink(square, facts)]
+    seen: dict = {"T": facts["T"], "clock": None}
+    if not name.endswith("rest-over"):
+        finds[CLOCK], seen = clock(square, facts)
+    lost = corner(square, rounded) if rounded is not None else 0
+    if lost > 3 and not name.endswith("rest-over"):
+        finds[CORNER] = [f"the round corner takes {lost} bright pixels away"]
+    return {k: v for k, v in finds.items() if v}, seen, lost
+
+
+# ---- the simulator ---------------------------------------------------------------------------------------------------
+
+def sim(*args: str, limit: int = 90) -> subprocess.CompletedProcess:
+    cmd = ["xcrun", "simctl", *args]
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=limit)
+    except subprocess.TimeoutExpired:
+        r = subprocess.CompletedProcess(cmd, 124, "", f"no end after {limit} s")
+    if r.returncode != 0:
+        print(f"simctl {' '.join(args[:3])} -> {r.returncode}: {(r.stderr or r.stdout).strip()[:400]}", flush=True)
+    return r
+
+
+def listed(kind: str):
+    return json.loads(sim("list", "-j", kind).stdout or "{}").get(kind)
+
+
+def newest_runtime(platform: str) -> str:
+    found = [r for r in listed("runtimes") or [] if r.get("isAvailable") and f".{platform}-" in r["identifier"]]
+    if not found:
+        raise SystemExit(f"::error::This Mac has no {platform} simulator.")
+    return max(found, key=lambda r: [int(n) for n in r["version"].split(".")])["identifier"]
+
+
+def device(platform: str, name: str) -> str:
+    """The simulator with exactly this name in the newest system; made from its device type when it is not there."""
+    runtime = newest_runtime(platform)
+    for d in (listed("devices") or {}).get(runtime, []):
+        if d["name"] == name and d.get("isAvailable", True):
+            return d["udid"]
+    kind = next((t["identifier"] for t in listed("devicetypes") or [] if t["name"] == name), None)
+    if kind is None:
+        raise LookupError(f"this Xcode knows no {name}")
+    made = sim("create", name, kind, runtime)
+    if made.returncode != 0:
+        raise LookupError(f"{name} could not be made: {made.stderr.strip()[:200]}")
+    return made.stdout.strip()
+
+
+def ready_to_use(udid: str) -> bool:
+    return sim("bootstatus", udid, "-b", limit=BOOT_LIMIT).returncode == 0
+
+
+def install(udid: str, app: str) -> bool:
+    return sim("install", udid, app, limit=180).returncode == 0
+
+
+def log_file(udid: str) -> Path | None:
+    r = sim("get_app_container", udid, APP_ID, "data")
+    return Path(r.stdout.strip()) / "Documents" / "pictures.log" if r.returncode == 0 and r.stdout.strip() else None
+
+
+def shot(udid: str, path: Path, mask: str):
+    from PIL import Image
+    path.unlink(missing_ok=True)
+    r = sim("io", udid, "screenshot", "--type=png", f"--mask={mask}", str(path), limit=30)
+    if r.returncode != 0 or not path.exists():
+        return None
+    with Image.open(path) as img:
+        return img.convert("RGB")
+
+
+def facts_of(log: Path, name: str) -> dict | None | str:
+    """The facts of this picture, "unknown" when the app does not know the name, None when no whole line is there yet."""
+    if not log.exists():
+        return None
+    for line in reversed(log.read_text(encoding="utf-8", errors="replace").split("\n")[:-1]):
+        if line.startswith(f"READY {name} "):
+            return json.loads(line[len(f"READY {name} "):])
+        if line.strip() == f"UNKNOWN {name}":
+            return "unknown"
+    return None
+
+
+def picture(udid: str, name: str, work: Path):
+    """(facts, square picture, picture with round corners) or a text that says why there is none."""
+    why = "the app never said READY"
+    for _ in range(2):
+        log = log_file(udid)
+        if log is None:
+            return "the app is not on the watch"
+        log.unlink(missing_ok=True)
+        sim("launch", "--terminate-running-process", udid, APP_ID, "-picture", name)
+        facts, end = None, time.time() + READY_LIMIT
+        while facts is None and time.time() < end:
+            facts = facts_of(log, name)
+            if facts is None:
+                time.sleep(0.3)
+        if facts == "unknown":
+            return "the app does not know this name"
+        if facts is None:
+            continue
+        before = None
+        for _ in range(6):
+            now = shot(udid, work / "shot.png", "ignored")
+            if now is not None and before is not None and now.tobytes() == before.tobytes() and not no_ink(now, facts):
+                return facts, now, shot(udid, work / "round.png", "black")
+            before = now if now is not None else before
+            time.sleep(0.4)
+        why = "no two pictures in a row were the same with all texts drawn"
+        if before is not None and name != BROKEN:
+            before.save(work / f"rejected-{name}.png")
+            why += f"; empty: {', '.join(no_ink(before, facts)) or 'none'}"
+    return why
+
+
+def pair_with_iphone(watch: str) -> bool:
+    """Only when the watch does not start our app alone: the same watch again, with an iPhone beside it."""
+    print("No READY line from a watch without an iPhone. Its log, then the same watch with an iPhone:", flush=True)
+    print(sim("spawn", watch, "log", "show", "--last", "3m", "--style", "compact", "--predicate",
+              'process == "WatchPictures" OR eventMessage CONTAINS "watchpictures"', limit=90).stdout[-6000:], flush=True)
+    sim("shutdown", watch)
+    phone = next((p["phone"]["udid"] for p in (listed("pairs") or {}).values() if p["watch"]["udid"] == watch), None)
+    if phone is None:
+        kinds = [t for t in listed("devicetypes") or [] if t["name"].startswith("iPhone 17")]
+        if not kinds:
+            return False
+        made = sim("create", "Pictures iPhone", kinds[0]["identifier"], newest_runtime("iOS"))
+        phone = made.stdout.strip()
+        if made.returncode != 0 or sim("pair", watch, phone).returncode != 0:
+            return False
+    sim("boot", phone)
+    return ready_to_use(watch) and ready_to_use(phone)
+
+
+# ---- the job ---------------------------------------------------------------------------------------------------------
+
+def sheet(files: list[tuple[str, Path]], columns: int, out: Path) -> None:
+    from PIL import Image, ImageDraw, ImageFont
+    if not files:
+        return
+    images = [(name, Image.open(path).convert("RGB")) for name, path in files]
+    wide, high = max(i.width for _, i in images) + 24, max(i.height for _, i in images) + 56
+    rows = (len(images) + columns - 1) // columns
+    page = Image.new("RGB", (wide * columns, high * rows), (70, 70, 70))
+    pen, font = ImageDraw.Draw(page), ImageFont.load_default(size=22)
+    for k, (name, image) in enumerate(images):
+        x, y = (k % columns) * wide + 12, (k // columns) * high + 12
+        page.paste(image, (x, y))
+        pen.text((x, y + image.height + 6), name, fill=(255, 255, 255), font=font)
+    page.save(out, optimize=True)
+
+
+def report(done: dict, missing: dict, corner_proven: bool, broken: dict | None, out: Path) -> str:
+    lines = ["# Apple Watch pictures", ""]
+    for size, watch in SIZES:
+        made, gone = done.get(size, {}), missing.get(size, {})
+        lines += [f"## {size} ({watch}): {len(made)} of {len(NAMES)} pictures", ""]
+        clocks = [m["clock"] for m in made.values() if m["clock"].get("clock")]
+        if made:
+            lines.append(f"- The band of Apple's clock (T): {sorted({m['clock']['T'] for m in made.values()})} points.")
+        if clocks:
+            middles = sorted({c["middle"] for c in clocks})
+            lines.append(f"- Apple's clock [x, y, width, height]: {clocks[0]['clock']}; its middle: {middles[0]} to {middles[-1]}"
+                         f" = {middles[0] / clocks[0]['T']:.3f} of T.")
+        for name, why in gone.items():
+            lines.append(f"- MISSING {name}: {why}")
+        finds = [(name, kind, text) for name, m in made.items() for kind, all_ in m["finds"].items() for text in all_]
+        lines += ["", "No finds." if made and not finds else ""]
+        if finds:
+            lines += ["| Picture | Check | Find |", "|---|---|---|"] + [f"| {n} | {k} | {t} |" for n, k, t in finds]
+        lines.append("")
+    lines.append("corner: proven (the round mask changes the orange page)" if corner_proven else "corner: not proven")
+    lines.append(f"{BROKEN} (wrong on purpose): " + (json.dumps(broken, ensure_ascii=False) if broken else "no picture"))
+    text = "\n".join(lines) + "\n"
+    (out / "report.md").write_text(text, encoding="utf-8")
+    return text
+
+
+def run(app: str, out: Path) -> int:
+    started = float(os.environ.get("JOB_START") or time.time())
+    out.mkdir(parents=True, exist_ok=True)
+    work = out / "work"
+    work.mkdir(exist_ok=True)
+    done: dict[str, dict] = {}
+    missing: dict[str, dict] = {}
+    broken, corner_proven, paired = None, False, False
+    for size, watch in SIZES:
+        made, gone = done.setdefault(size, {}), missing.setdefault(size, {})
+        names = list(NAMES)
+        if size == SIZES[0][0]:
+            names.insert(len(FIRST), BROKEN)
+        problem = None
+        if time.time() - started > LAST_PICTURE_AT:
+            problem = "no time left"
+        else:
+            try:
+                udid = device("watchOS", watch)
+                if not ready_to_use(udid):
+                    problem = f"the watch was not ready after {BOOT_LIMIT // 60} minutes"
+                elif not install(udid, app):
+                    problem = "the app could not be installed"
+            except LookupError as e:
+                problem = str(e)
+        if problem:
+            gone["all"] = problem
+            print(f"{size}: {problem}", flush=True)
+            continue
+        for name in names:
+            if time.time() - started > LAST_PICTURE_AT:
+                gone[name] = "no time left"
+                continue
+            got = picture(udid, name, work)
+            if isinstance(got, str) and "READY" in got and not made and not paired and size == SIZES[0][0]:
+                paired = True
+                if pair_with_iphone(udid) and install(udid, app):
+                    got = picture(udid, name, work)
+            if isinstance(got, str):
+                gone[name] = got
+                print(f"{size} {name}: MISSING, {got}", flush=True)
+                continue
+            facts, square, rounded = got
+            finds, seen, lost = check(name, facts, square, rounded)
+            if name == BROKEN:
+                broken = finds
+                square.save(out / f"{size}-{name}.png", optimize=True)
+                continue
+            if name == FULL_PAGE and lost > 3:
+                corner_proven = True
+            square.save(out / f"{size}-{name}.png", optimize=True)
+            made[name] = {"finds": finds, "clock": seen, "facts": facts}
+            print(f"{size} {name}: {'; '.join(k for k in finds) or 'ok'} ({time.time() - started:.0f} s)", flush=True)
+        sim("shutdown", udid)
+        in_order = sorted(made, key=lambda n: (n[0] == "D", n))
+        sheet([(n, out / f"{size}-{n}.png") for n in in_order], 7, out / f"sheet-{size}.png")
+    sheet([(f"{size} {n}", out / f"{size}-{n}.png") for size, _ in SIZES for n in FIRST if n in done.get(size, {})], 2,
+          out / "sheet-options.png")
+    (out / "facts.json").write_text(json.dumps(done, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(report(done, missing, corner_proven, broken, out))
+    if not any(done.values()):
+        print("::error::No picture was made.")
+        return 1
+    if not broken or CUT not in broken or CLASH not in broken:
+        print(f"::error::The check is blind: {BROKEN} was not found to be cut and to clash.")
+        return 1
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("start")
+    r = commands.add_parser("run")
+    r.add_argument("--app", required=True)
+    r.add_argument("--out", required=True, type=Path)
+    a = parser.parse_args()
+    if a.command == "start":
+        udid = device("watchOS", SIZES[0][1])
+        sim("boot", udid)
+        print(f"{SIZES[0][1]} {udid} starts", flush=True)
+        return 0
+    return run(a.app, a.out)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

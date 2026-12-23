@@ -1,0 +1,115 @@
+name: Apple Watch pictures
+
+# R-1167 (plan apple-watch-screens, part A): real pictures of the Apple Watch pages for the owner's yes, on 3 watch sizes.
+# Lives only on the branch lab/apple-watch-design. No iPhone app, no Apple account, no signing. A Linux job compiles the
+# shared rules first, so a small fault never costs Mac time; a red test of the link stops nothing here (apple-watch.yml
+# guards it). A find in a picture never makes the job red: it stands in report.md and in the summary.
+on:
+  push:
+    branches: [lab/apple-watch-design]
+
+concurrency:
+  group: apple-watch-screens
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  kit:
+    name: kit (the shared rules compile)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/mobile/modules/forge-rest/ios/Link
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: The package compiles
+        run: swift build
+
+      - name: Package tests (told, never red)
+        run: |
+          if swift test > "$RUNNER_TEMP/test.log" 2>&1; then said="green"; else said="RED (tells only)"; fi
+          tail -40 "$RUNNER_TEMP/test.log"
+          {
+            echo "Link tests: $said"
+            grep -E "error: |failed \(" "$RUNNER_TEMP/test.log" | head -20 || true
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  pictures:
+    name: pictures (3 watch sizes)
+    needs: kit
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      OUT: ${{ github.workspace }}/watch-pictures
+    steps:
+      - name: The clock of the job
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Tools (Pillow, XcodeGen)
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT" "$RUNNER_TEMP/xcodegen"
+          xcodebuild -version
+          pip install --quiet pillow
+          cd "$RUNNER_TEMP/xcodegen"
+          curl -fsSL --retry 4 --retry-delay 5 -o xcodegen.zip \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  xcodegen.zip" | shasum -a 256 -c -
+          unzip -q xcodegen.zip
+          XCODEGEN=$(find "$PWD" -type f -name xcodegen -path '*bin*' | head -1)
+          [ -n "$XCODEGEN" ] || { echo "::error::No xcodegen in the file."; exit 1; }
+          chmod +x "$XCODEGEN"
+          echo "XCODEGEN=$XCODEGEN" >> "$GITHUB_ENV"
+
+      # The first watch boots while the app is built.
+      - name: The first watch starts
+        run: python3 scripts/ci/watch_pictures.py start
+
+      - name: Make the project
+        working-directory: apps/mobile/targets/watch-pictures
+        run: '"$XCODEGEN" generate'
+
+      - name: Build the picture app
+        working-directory: apps/mobile/targets/watch-pictures
+        run: |
+          set -o pipefail
+          if ! xcodebuild -project WatchPictures.xcodeproj -scheme WatchPictures -configuration Release \
+               -destination 'generic/platform=watchOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
+               ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO build > "$OUT/build.log" 2>&1; then
+            { echo "The picture app does not compile:"; grep -E "error:" "$OUT/build.log" | sort -u | head -60; } | tee -a "$GITHUB_STEP_SUMMARY"
+            tail -60 "$OUT/build.log"
+            exit 1
+          fi
+          tail -3 "$OUT/build.log"
+          APP=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Release-watchsimulator/*.app | head -1)
+          [ -n "$APP" ] || { echo "::error::The build passed but made no app."; exit 1; }
+          echo "APP=$APP" >> "$GITHUB_ENV"
+
+      - name: Pictures and checks
+        run: python3 -u scripts/ci/watch_pictures.py run --app "$APP" --out "$OUT"
+
+      - name: The report in the summary
+        if: always()
+        run: '[ ! -f "$OUT/report.md" ] || cat "$OUT/report.md" >> "$GITHUB_STEP_SUMMARY"'
+
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apple-watch-pictures
+          path: watch-pictures
+          if-no-files-found: warn
+          retention-days: 14
