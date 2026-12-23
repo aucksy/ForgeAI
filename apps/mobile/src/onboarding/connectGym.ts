@@ -64,6 +64,17 @@ export function findNoneCard(from: string | undefined): 'list' | 'tell' {
   return from === 'verify' || from === 'connect' ? 'list' : 'tell';
 }
 
+/**
+ * join-one-journey B1, B5: the same, with a gym on this phone: "Type a gym code" and "Tell my gym" cannot help her, so
+ * she sees that her number is not on her gym's list ('inGym'), as on the Gym tab, with "Try another number". `ask` =
+ * "Ask the desk to add me": adults only, and gone when another ask cannot help now (deskAskCard.deskAskStep). PURE.
+ */
+export function findNoneShows(i: { from: string | undefined; inGym: boolean; adult: boolean; askBlocked: boolean }): { card: 'list' | 'tell' | 'inGym'; ask: boolean } {
+  const card = findNoneCard(i.from);
+  if (card === 'list' || !i.inGym) return { card, ask: false };
+  return { card: 'inGym', ask: i.adult && !i.askBlocked };
+}
+
 /** R-891: the Join screen for a gym Find my gym found; from Connect your gym it also says so (after=connect). PURE. */
 export function joinPathFromFind(joinCode: string, from: string | undefined): string {
   return `/j/${joinCode}?from=find${from === 'connect' ? '&after=connect' : ''}`;

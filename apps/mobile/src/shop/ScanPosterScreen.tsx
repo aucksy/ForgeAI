@@ -29,9 +29,9 @@ export function ScanPosterScreen() {
   const typeCode = useCallback(() => {
     // join-one-journey B1: the Gym tab has the code box. Not "back": Find my gym opens this scanner in its own place, so
     // the page under it can be another one.
-    askForCodeBox();
+    askForCodeBox(inGym);
     router.replace('/shop');
-  }, [router]);
+  }, [router, inGym]);
 
   const onRead = useCallback(
     (data: string): boolean => {

@@ -192,7 +192,7 @@ describe('R-1060 Find my gym (verify, find mode), both phones', () => {
     // With no camera, the scanner's own "Type a gym code" opens the Gym tab, where the code box is: the page under the
     // scanner can be the Workout tab now.
     const scanner = src('shop/ScanPosterScreen.tsx');
-    expect(scanner).toMatch(/askForCodeBox\(\);\s*router\.replace\('\/shop'\);/);
+    expect(scanner).toMatch(/askForCodeBox\(inGym\);\s*router\.replace\('\/shop'\);/);
   });
 
   it('the code box opens over a remembered gym (join-one-journey B1)', async () => {

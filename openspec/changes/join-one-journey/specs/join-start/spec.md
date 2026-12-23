@@ -160,6 +160,10 @@ From every start, a member whose number is on no list SHALL reach "Become a memb
 - **WHEN** no gym has the number, and the member types the gym's code
 - **THEN** the same screens show, also when a remembered gym's card is on the Gym tab
 
+#### Scenario: number on no list, the member has a gym
+- **WHEN** a member who has a gym opens "Find my gym", and no gym has her number
+- **THEN** the page says "Your number is not on the list" with the line of the Gym tab card, "Try another number" and, for adults, "Ask the desk to add me", which sends the number that she verified just now; a sent request opens the Gym tab; "Type a gym code" does not show
+
 #### Scenario: another number on the join screen
 - **WHEN** the member changes the number on "Join {gym}"
 - **THEN** WhatsApp verifies the new number

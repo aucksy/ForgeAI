@@ -46,8 +46,16 @@ import { RECOMMEND_BUTTON, recommendMessage } from '@/shop/recommendGym';
 import { color, radius, space, type } from '@/theme/tokens';
 import { BubbleRoom } from '@/components/BubbleRoom';
 import { VERIFY_PROMPT } from '@/shop/verifyPrompt';
-import { CONNECT_GYM, findNoneCard, joinPathFromFind } from '@/onboarding/connectGym';
+import { CONNECT_GYM, findNoneCard, findNoneShows, joinPathFromFind } from '@/onboarding/connectGym';
 import { clearFindGymAsk } from '@/onboarding/findGymAsk';
+import { adultHere, askWhenDrawn } from '@/onboarding/gymFirstApi';
+import { askDeskAfterFind } from '@/shop/askDeskAfterFind';
+import { deskAskStep } from '@/shop/deskAskCard';
+import { FRONT_DESK_WORDS } from '@/shop/frontDesk';
+import { requestGymSection } from '@/shop/gymSectionRequest';
+import { useGymShop } from '@/shop/gymStore';
+import { membershipView } from '@/shop/membership';
+import { keepMembership } from '@/shop/membershipKept';
 import { askForCodeBox } from '@/shop/scanPoster';
 import { shownNumber } from '@/shop/verifyMembership';
 import { NumberTaken } from '@/onboarding/components/NumberTaken';
@@ -118,6 +126,21 @@ export default function FindGymScreen() {
   const [qa, setQa] = useState(false);
   const asking = useRef(false);
   const tap = useOneAtATime();
+  // join-one-journey B1, B5: she has a gym and no gym has her number: the ask to that gym's desk, and its words.
+  const link = useGymShop((s) => s.link);
+  const [adult, setAdult] = useState(false);
+  const [askSending, setAskSending] = useState(false);
+  const [askNote, setAskNote] = useState<{ line: string; blocked: boolean } | null>(null);
+  const askTap = useOneAtATime();
+  useEffect(() => {
+    let live = true;
+    void adultHere().then((yes) => {
+      if (live) setAdult(yes);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   // The number and first name the member already gave the app (both can be changed here).
   useEffect(() => {
@@ -304,14 +327,42 @@ export default function FindGymScreen() {
 
   const typeCode = (): void => {
     // G1: the code box opens on the Gym tab door (the App Store reviewer types the demo gym's code there).
-    askForCodeBox();
+    askForCodeBox(link != null);
     router.replace('/shop');
   };
 
   const restart = (): void => {
+    // An ask that still runs never moves her away from the number box.
+    askTap.drop();
+    setAskSending(false);
+    setAskNote(null);
     setError(null);
     setStep({ kind: 'form' });
   };
+
+  /**
+   * join-one-journey B1, B5: "Ask the desk to add me", with the answers and words of the Gym tab card (deskAskStep). A
+   * sent, waiting or closed request is kept and opens the Gym tab, whose card shows it; else the words show here.
+   */
+  const askTheDesk = (): Promise<void> =>
+    askTap.go(async (stillHere) => {
+      if (!link) return;
+      setAskSending(true);
+      setAskNote(null);
+      try {
+        const r = await askDeskAfterFind();
+        if (!r) return;
+        const s = deskAskStep(r, link.gymName, Date.now());
+        if (s.answer) await keepMembership(link.memberId, s.answer, { quiet: true });
+        if (!stillHere()) return;
+        if (s.line) return setAskNote({ line: s.line, blocked: s.blocked });
+        requestGymSection('gym');
+        router.replace('/shop');
+        if (r.ok && !r.linked) askWhenDrawn();
+      } finally {
+        if (stillHere()) setAskSending(false);
+      }
+    });
 
   // Item 7: "Use another number" on the taken card: an empty number box (the taken number would only be refused again).
   const anotherNumber = (): void => {
@@ -319,6 +370,9 @@ export default function FindGymScreen() {
     setError(null);
     setStep({ kind: 'form' });
   };
+
+  const none = findNoneShows({ from, inGym: link != null, adult, askBlocked: askNote?.blocked === true });
+  const notListed = link ? membershipView({ ok: false, problem: 'NOT_ON_ROSTER', gymName: link.gymName }) : null;
 
   const body = { fontFamily: type.body, fontSize: type.size.sub, lineHeight: 20, color: color.inkSecondary } as const;
   const small = { fontFamily: type.body, fontSize: type.size.caption, lineHeight: 17, color: color.inkMuted } as const;
@@ -434,6 +488,32 @@ export default function FindGymScreen() {
             <Text style={body}>{VERIFY_PROMPT.notOnList}</Text>
             <PrimaryButton label={VERIFY_PROMPT.tryAgain} onPress={restart} testID="find-gym-restart" />
             <GhostButton label={FIND_GYM.skip} onPress={leave} />
+          </Card>
+        ) : step.kind === 'none' && none.card === 'inGym' && link && notListed ? (
+          <Card style={{ gap: space.sm }}>
+            {/* join-one-journey B1, B5: she has a gym: the title and line of the Gym tab card, and its two ways on. */}
+            <View style={{ gap: space.sm }} testID="find-gym-none-in-gym">
+              <Text accessibilityRole="header" style={heading}>
+                {notListed.title}
+              </Text>
+              {notListed.lines.map((line) => (
+                <Text key={line} style={body}>
+                  {line}
+                </Text>
+              ))}
+            </View>
+            {askNote ? (
+              <Text accessibilityLiveRegion="polite" style={{ ...body, color: color.ink }} testID="find-gym-ask-note">
+                {askNote.line}
+              </Text>
+            ) : null}
+            <PrimaryButton label={FIND_GYM.tryAnother} onPress={restart} testID="find-gym-in-gym-another" />
+            {none.ask ? (
+              <View style={{ gap: space.xs }}>
+                <GhostButton label={askSending ? FRONT_DESK_WORDS.sending : FRONT_DESK_WORDS.askDesk} disabled={askSending} onPress={() => void askTheDesk()} testID="find-gym-ask-desk" />
+                <Text style={{ ...small, textAlign: 'center' }}>{FRONT_DESK_WORDS.askWhat(link.gymName)}</Text>
+              </View>
+            ) : null}
           </Card>
         ) : step.kind === 'none' ? (
           <Card style={{ gap: space.sm }}>

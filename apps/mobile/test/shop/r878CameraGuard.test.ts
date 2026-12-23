@@ -221,7 +221,7 @@ describe('R-878 G5: no dead ends after "no camera"', () => {
     s.askForCodeBox();
     expect(s.takeCodeBoxAsk()).toBe(true);
     expect(s.takeCodeBoxAsk()).toBe(false);
-    expect(src('src/shop/ScanPosterScreen.tsx')).toMatch(/askForCodeBox\(\)/);
+    expect(src('src/shop/ScanPosterScreen.tsx')).toMatch(/askForCodeBox\(inGym\)/);
     for (const f of ['src/components/settings/JoinGymCard.tsx']) expect(src(f), f).toMatch(/takeCodeBoxAsk\(\)/);
   });
   it('welcome step: once the camera failed, the scan box does not come back', () => {
