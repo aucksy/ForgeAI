@@ -38,7 +38,9 @@
 | A member asks to be added | Desk | The same alert as now, in about 1 minute |
 | The desk adds the member | Member | Workout tab with the verified card, within 10 seconds of opening the app |
 
-**No new screen.** Two known cards get buttons that we already have, and new words.
+**One default changes (my decision, you can say no):** sometimes Google Play gives the gym but not the time of the scan. Today the app then drops the gym. After this change, a phone that is just set up opens "Join {gym}", with "Not your gym? Other ways to start". A phone that is already set up only gets a card on the Gym tab. A scan that we know is old is still ignored, as you asked on 10 Dec.
+
+**No new screen.** Three known cards get buttons that we already have, and new words.
 
 **Not proven yet:** what really happened on the Oppo phone and on that iPhone. The fix closes every way in the code that can lose the gym. Only a real install from the store proves the last part, so each phone gets one 2-minute check for you. Nobody waits for it.
 
@@ -91,7 +93,7 @@ Out of scope: a search by gym name; the look of the join screen; push for member
 
 Removals: none. "Recommend MettleUp to my gym", "Try another number" and "Not now" stay.
 
-Changed default: a gym link with no known tap time, on an install that is less than 7 days old, now opens the join on a new phone (before: ignored). A known old tap is still ignored (F358).
+Changed default: a gym link with no known tap time, on an install that is less than 7 days old, now opens the join on the welcome, and gives a card on the Gym tab in a set-up app (before: ignored). A known old tap is still ignored (F358).
 
 Groups, each lands alone, in this order: **A** never lose the gym (tasks 1 to 3). **B** one journey (tasks 4 and 5). **C** true answers and landing (task 6). **D** welcome back and first-day wave 2 (tasks 7 and 8). This change replaces groups B and C of join-answer-fixes and section 5 of first-day-fixes; do not build those there.
 
@@ -100,7 +102,7 @@ Groups, each lands alone, in this order: **A** never lose the gym (tasks 1 to 3)
 - Lane: Full
 - Chat: local sub-manager chat Mobile Apps, ad838a12-23d2-4f33-8d21-6577c3d257a3
 - Source: his test and new members at the gym launch (23 Dec 2026)
-- Critic review: not done yet
+- Critic review: goldfish-critic, 23 Dec 2026, 19 findings (3 serious, 9 must fix, 6 should fix, 1 small): all 19 fixed in the plan (review.md)
 - Preview: no: his message of 23 Dec 2026, 17:23 IST puts these fixes into the main code; the evening Preview build of main shows them to him, and nothing waits for it
-- No new design: no new screen, card or pop-up; two known cards get buttons that the Gym tab already has, and new words
+- No new design: no new screen, card or pop-up; three known cards get buttons that the Gym tab already has, and new words
 - Owner yes: "This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md." (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)

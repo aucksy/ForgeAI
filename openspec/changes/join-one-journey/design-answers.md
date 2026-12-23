@@ -6,6 +6,7 @@ Taken over on 23 Dec 2026 from join-answer-fixes (groups B and C; critic of 22 D
 - D3, server part: `test_account_resets` and `member_account_state` come with migration 0175 (Admin chat). The app works without it: an old server gives "Welcome back", as now.
 - D6 rows 9 and 12 (no gym has the number): the proof is kept (design.md B2), so a scan in the next 15 minutes needs no second WhatsApp.
 - D6, iPhone: rows 8 to 15 were read in code only. Task 7.1 walks each of them on an iPhone simulator BEFORE the fixes, because F481 showed that this reading can be wrong.
+- D3 and D6 fault 1: the erase runs inside `keepLinksOver` (design.md A2), so the gym of the QR stays (S23).
 - D1 "Join again" and D2 fix b use `finishInvite`; the start-up order in _layout.tsx is: verified landing, skip landing, waiting link, check-in link, running verify (/verify-gym), held join (A4), "Find your gym" (A3).
 
 ## D1. F475: one result for each kind of failed answer (apps/mobile)
@@ -36,7 +37,7 @@ Words (final; clarity pass with Gemini on 22 Dec 2026, facts corrected by hand):
 | cardOffline | You are offline. Tap “Refresh” when you are back online. |
 | cardNoAnswer | The gym did not answer. Wait a moment, then tap “Refresh”. |
 | goneTitle(gym) | This phone is no longer joined to {gym} |
-| goneLine | This phone's link to the gym has ended. Join again to send your name and number to the desk. |
+| goneLine | This phone's link to the gym has ended. Join again to connect to the gym. |
 | joinAgain | Join again |
 
 The `card...` pair is for each place whose button says "Refresh": the Gym tab, and the "Request sent" view.

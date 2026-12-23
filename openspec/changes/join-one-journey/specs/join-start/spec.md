@@ -52,11 +52,19 @@ The app SHALL count Play's answer as read only when Play really answered. A fail
 
 #### Scenario: Play answers on a later day
 - **WHEN** the app is set up with no gym, was installed less than 7 days ago, and Play answers now
-- **THEN** "Join {gym}" opens one time; with a workout open it waits for the next start
+- **THEN** "Join {gym}" opens one time, never twice; with a workout open it waits until the workout ends
+
+#### Scenario: Play answers during a join
+- **WHEN** the member scanned the QR, waits for WhatsApp, and Play answers now
+- **THEN** no second join screen opens, and the running join goes on
+
+#### Scenario: reset or erased on the welcome, came by the QR
+- **WHEN** the owner reset the person, or the person tapped "Erase and start fresh", and the app was opened or installed by the gym's QR
+- **THEN** the new member screens open, and after sign-in "Join {gym}" opens
 
 #### Scenario: Play does not say when the link was tapped
 - **WHEN** the install is less than 7 days old and Play gives a gym code but no tap time
-- **THEN** "Join {gym}" opens on a new phone; a phone that is in another gym stays there and sees nothing
+- **THEN** "Join {gym}" opens on the welcome; a set-up app with no gym only shows its card on the Gym tab; a phone in another gym sees nothing
 
 #### Scenario: still works: a stale gym link is ignored
 - **WHEN** Play says that the link was tapped more than 7 days before the install (his case F358)
@@ -68,7 +76,7 @@ The app SHALL count Play's answer as read only when Play really answered. A fail
 
 #### Scenario: update from an older version
 - **WHEN** a member of the launch week has no gym, installed less than 7 days ago, and updates
-- **THEN** the app asks Play one more time
+- **THEN** the app asks Play one more time, and only the card "Join {gym}" shows on the Gym tab; no screen opens by itself
 
 #### Scenario: the code cannot be saved
 - **WHEN** the phone refuses to save the gym code
@@ -90,7 +98,7 @@ After a sign-in with no gym and no gym link, the iPhone app SHALL open "Find you
 - **THEN** "Find your gym" shows at the next start, for 7 days
 
 #### Scenario: skip
-- **WHEN** the member taps "Skip" or Back
+- **WHEN** the member taps "Skip" or Back, swipes back, or scans and then taps "Verify later"
 - **THEN** the Workout tab opens, and "Find your gym" does not open by itself again
 
 #### Scenario: verify later on the join screen
@@ -124,6 +132,14 @@ From every start, a member whose number is on no list SHALL reach "Become a memb
 - **WHEN** the member scans 20 minutes after the verify
 - **THEN** the join asks for WhatsApp again, with no error
 
+#### Scenario: "Become a member" long after the verify
+- **WHEN** the proof was 14 minutes old at the join and the member taps "Become a member" 6 minutes later
+- **THEN** the card asks to verify the number again; the tap never fails without words
+
+#### Scenario: another person on the same phone
+- **WHEN** a member verified a number, signed out or erased, and another person signs in
+- **THEN** the first person's number is not filled in and not used
+
 #### Scenario: the gym does not use MettleUp
 - **WHEN** no gym has the number
 - **THEN** "Recommend MettleUp to my gym", "Try another number" and "Not now" are still there
@@ -134,7 +150,7 @@ From every start, a member whose number is on no list SHALL reach "Become a memb
 
 #### Scenario: joined, number not on the list, later
 - **WHEN** the member opens the Gym tab after "Skip for now"
-- **THEN** the card says that the number is not on the list, and its button opens the newest journey
+- **THEN** the card says that the number is not on the list, and it offers "Verify with WhatsApp" and, for adults, "Ask the desk to add me"
 
 #### Scenario: under 18
 - **WHEN** the member is under 18
@@ -157,7 +173,7 @@ A join that waits for WhatsApp SHALL come back when the phone closed the app.
 
 #### Scenario: closed in WhatsApp, app already set up
 - **WHEN** the member started a join in the set-up app, sent the message, and the phone closed the app
-- **THEN** the next start opens "Join {gym}" with the waiting card, and the join goes on by itself
+- **THEN** the next start opens "Join {gym}" with the waiting card, and the join goes on by itself; a join from a check-in poster ends at the check-in, one from the Gym tab on the Gym tab
 
 #### Scenario: closed, and the message was never sent
 - **WHEN** the app opens after the code of the message ended
