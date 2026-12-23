@@ -52,7 +52,7 @@ F420, his test 17 Dec 2026. Stage: user states and action polish of the RP-15 pl
 - Lane: Full
 - Chat: ad838a12-23d2-4f33-8d21-6577c3d257a3
 - Source: his test (F420), my find (F472, C-50)
-- Critic review: not done yet
+- Critic review: done 23 Dec 2026 by a fresh goldfish-critic: 7 findings, all answered in review.md
 - Preview: no: one more button in a style we have, spacing; his words of 23 Dec 2026 leave these to me
 - No new design: one button in the present block, text position
 - Owner yes: "This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md." (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)

@@ -52,7 +52,7 @@ show the set that will be sent. The kept set SHALL survive a rebuild of the watc
 - **WHEN** the watch app rebuilds its screen while the effort question is open
 - **THEN** the same set with the same numbers and the same Done time is sent once
 
-#### Scenario: D9 still works: a number typed on the phone reaches the watch
+#### Scenario: still works: a number typed on the phone reaches the watch (D9)
 - **WHEN** the member changes the reps of the open set on the phone before he taps Done on the watch
 - **THEN** the watch shows the new reps, and Done sends them
 - **AND** a number that he set on the watch stays
@@ -160,7 +160,7 @@ still runs, it SHALL set its alarm and countdown again, as today.
 - **WHEN** the watch app starts and the saved rest ended 60 seconds ago
 - **THEN** the rest is deleted and nothing buzzes
 
-#### Scenario: R7 still works: a rest that still runs after a restart
+#### Scenario: still works: a rest that still runs after a restart (R7)
 - **WHEN** the watch app starts and the saved rest ends in 40 seconds
 - **THEN** the countdown is back and one buzz comes at its end
 
@@ -213,36 +213,36 @@ heart rate. They SHALL NOT go into the watch screen log that a member can send t
 ### Requirement: The neighbours stay the same
 The change SHALL NOT alter the screens and signals below.
 
-#### Scenario: N1 still works: "Workout saved" after Finish
+#### Scenario: still works: "Workout saved" after Finish (N1)
 - **WHEN** the member taps Finish on the phone
 - **THEN** the watch shows "Workout saved" for about 4 seconds, and no rest buzzes after it
 
-#### Scenario: N2 still works: the watch keeps MettleUp in front during a workout
+#### Scenario: still works: the watch keeps MettleUp in front during a workout (N2)
 - **WHEN** a workout is open and the member raises his wrist
 - **THEN** MettleUp is in front, dim or bright, and the quiet icon is on the watch face
 
-#### Scenario: N8 still works: the two numbers and the crown on the next set
+#### Scenario: still works: the two numbers and the crown on the next set (N8)
 - **WHEN** the member taps the weight or the reps on the watch and turns the crown
 - **THEN** that number changes by one step for each click, and Done sends the changed numbers
 - **AND** the next set starts with the phone's numbers, with nothing picked
 
-#### Scenario: N3 still works: a set logged with the phone app closed
+#### Scenario: still works: a set logged with the phone app closed (N3)
 - **WHEN** Android closed the phone app and the member taps Done on the watch
 - **THEN** the phone starts the rest itself, names the next set to the watch and saves the set once when the app opens
 - **AND** this holds for the last set of the workout too, however late the app opens
 
-#### Scenario: N4 still works: the phone's rest card and its one buzz
+#### Scenario: still works: the phone's rest card and its one buzz (N4)
 - **WHEN** a rest runs and ends with a watch connected
 - **THEN** the phone shows one card, and the watch gives one end buzz, not two
 
-#### Scenario: N5 still works: Install on watch and Update on watch
+#### Scenario: still works: Install on watch and Update on watch (N5)
 - **WHEN** the member opens Settings, "Your watch"
 - **THEN** the page shows the same install and update states as today for the same signals
 
-#### Scenario: N6 still works: the two switches in Settings and in a backup
+#### Scenario: still works: the two switches in Settings and in a backup (N6)
 - **WHEN** the member changes a switch, or restores a backup with a switch off
 - **THEN** the switch shows the saved choice, and the watch follows that choice at the next start
 
-#### Scenario: N7 still works: the support log
+#### Scenario: still works: the support log (N7)
 - **WHEN** a member sends "Add my watch's screen log"
 - **THEN** it holds the same kinds of lines as today
