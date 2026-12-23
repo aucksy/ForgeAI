@@ -95,7 +95,7 @@ What he said: "because I entered this welcome back journey, we did not plan it, 
 
 Roles: member, owner, desk staff. Trainer, HQ and watches: no change. Surfaces: Android app, iPhone app, gym panel, database.
 
-Out of scope: receipts, the words of other alerts (joins, check-in numbers, orders), other "no internet" texts that already separate their errors, phone backup settings.
+Out of scope: receipts, the words of other alerts (check-in numbers, orders), other "no internet" texts that already separate their errors, phone backup settings.
 
 Removals: none. "Start as a new member" stays visible; it now refuses a person with a number that is not a test number.
 
@@ -106,7 +106,7 @@ Groups: **A** (tasks 1 to 4: F476, F478, F479, and the desk side of F482) goes l
 - Lane: Full
 - Chat: 11d67284-c9be-4198-8f6c-df36abea49a8 (group A; the plan was written by cf9cab3f-fd31-4a35-9191-164ba5eaa22b)
 - Source: his test (22 Dec 2026)
-- Critic review: goldfish-critic, 22 Dec 2026, 15 findings (1 serious, 7 must fix, 6 should fix, 1 small): 14 fixed in the plan, 1 partly taken (the split). See review.md. The critic read the plan before F479, F477 cause d and group C (design D6, D7) were added; these parts had no outside review
+- Critic review: goldfish-critic, 22 Dec 2026, 15 findings (1 serious, 7 must fix, 6 should fix, 1 small): 14 fixed in the plan, 1 partly taken (the split). See review.md. The critic read the plan before F479, F477 cause d and group C (design D6, D7) were added; these parts had no outside review. Second critic on design D8 only (join alert, F482), 23 Dec 2026: 15 findings, 0 serious, 4 must fix; all answered in review.md
 - Groups B and C wait for a second critic on D2 cause d, D6 and D3 (erase and forget) before any build.
 - Preview: no: group A changes no member app. Task 5.1 changes this line to "yes" before any group B or C code, so they cannot land without his "Preview yes"
 - No new design: the new card and pop-ups use the existing parts and layouts. He still sees real pictures of the build before each goes live: panel at task 4.2, app in the Preview (task 9.3)
