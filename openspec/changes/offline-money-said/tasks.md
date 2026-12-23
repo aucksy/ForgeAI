@@ -28,4 +28,4 @@ Read proposal.md, design.md and the spec first. Copy each word of the table "Wor
 - Added to D5: a sale made offline from now on keeps the member's name with it, so the guard can name a person who is gone. A sale kept before this change says "A member".
 - The bar with several payments behind a refused new member (no words in the table): "{money} taken in {n} payments waits with this member and is not saved."
 - The bar's "Offline: n waiting to send" no longer counts what was refused (D1 says "never as waiting to send").
-- Question: the new lines are English only, as all words of ui/offline.tsx are today, also when the panel is in Hinglish. Keep it so?
+- Question: the new lines are English only, as all words of ui/offline.tsx are today, also when the panel is in Hinglish. Keep it so? Answer: yes (sub-manager, 23 Dec 2026). The whole offline part is English today, and half of it in Hinglish reads worse. All its words together are a later item, P4.
