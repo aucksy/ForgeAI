@@ -7,6 +7,16 @@ backlog. Newest on top. Entries 3-21 were moved here from docs/OWNER-INBOX.md wi
 
 Older entries are moved automatically (scripts/trim_notes.py, newest 40 kept here) to docs/CLAUDE-NOTES-ARCHIVE.md: grep it before saying something was never said.
 
+## Mobile Apps lane (sub-manager chat): state, 23 Dec 2026 evening
+- Setup: 1 main manager chat (local_df4b6dfa) and 4 sub-manager chats. His order of 23 Dec, 17:23 IST, relayed in COMMON-RULES.md: "I AM NOT THE BOTTLENECK". It is his yes to plan, build and land the fixes in START-HERE.md. Releases, live deploys, live database changes, money, removals and new screens still need his own yes.
+- Full state of this lane: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md (laptop only). Read it first after a compact, with COMMON-RULES.md, AISD-CARD.md and OWNERS.md there.
+- Done: the AISD answer for F481 went to the main manager. WAITING for "passed"; no build before it.
+- F481, PROVEN: the plan gym-links-open-the-app (tasks.md line 320) named ios-gate-qr and ios-r1060-door-light as proof, but both jump to the last screen with a test link. No iPhone test finishes a sign-in with no gym code. App cause NOT PROVEN: a saved profile with no gym, or the "gym code lost" mark (memory only) lost when the app closes.
+- Stage fix, OPEN (only a dry script so far): one data file of all join starts in docs/system-map, and a unit test that refuses a start with no walked phone test.
+- Running: no cloud run. 6 read-only helpers of this chat: F480 + F483 causes; all join starts and desk alerts; batch F420, F472, F462, F471 (with F443, F473); 111 phone audit items; R-1112 words; ios-store-review plan check.
+- Next: one join plan for F480 to F483 (it takes in F474, F475, F477, the F465 words, F394, I22, G27), the critic, then the desk alert text and data to the main manager for the Admin chat.
+- Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+
 ## R-1099 the release check gets faster: owner order (22 Dec 2026)
 - He typed in the main chat, 22 Dec 2026, 17:54 IST: "Yeah, man, do it. I want this released. And yes, optimize the release process. We have to make things faster. The release process have been really, really slow. So whatever you think is best for faster releases, let's do it."
 - First job of the testing chat after the 23 Dec launch. The 5 points he read: (a) passed means passed: only the failed test runs again, not its group; (b) a short must-pass list blocks a release: sign-up, gym join, workout, saved data, money, crashes, app updates; the rest goes on a fix list; (c) a red proven a faulty test, with a picture, does not block; (d) a new test passes twice before it can block; (e) release from the version that passed overnight, plus tests of what changed. Goal: about 1 hour (an estimate, so measure it). Replace old gate code, add no layer.
