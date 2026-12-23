@@ -51,12 +51,16 @@ export function scannerNoCamera(inGym: boolean): { line: string; typeCode: boole
 }
 
 /**
- * "Type a gym code" on the scanner's no-camera card closes the scanner and opens the code box on the screen it
- * closes to (Connect your gym, or the Gym tab's Join your gym card). One ask, taken once.
+ * "Type a gym code" on the scanner's no-camera card, and on Find my gym, opens the Gym tab with the code box open
+ * (its Join your gym card). One ask, taken once.
  */
 let codeBoxAsked = false;
 export function askForCodeBox(): void {
   codeBoxAsked = true;
+}
+/** join-one-journey B1: is the code box asked for? The ask stays for the box (the Gym tab door looks here first). */
+export function peekCodeBoxAsk(): boolean {
+  return codeBoxAsked;
 }
 export function takeCodeBoxAsk(): boolean {
   const asked = codeBoxAsked;

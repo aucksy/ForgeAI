@@ -6,9 +6,9 @@
  * gym server which MettleUp gyms list this number, with the member's first name, and a plan running today or a
  * pass (supabase 0068 member_find_gyms). R-1060 (approved onboarding prototype): a found gym opens its join screen
  * straight away (several: "Pick your gym"); after the join the same proof links the gym's list to the app
- * (member_claim_phone). Not found: "Your gym is not on MettleUp yet" with "Recommend MettleUp to my gym" (the member's
- * own share menu), "Try another number" and "Not now". The old found card, "Tell my gym" and the gym name and city
- * boxes are gone (D24).
+ * (member_claim_phone). Not found (join-one-journey B1): "Which gym do you train at?" with the scan, "Type a gym code",
+ * "Try another number", "Recommend MettleUp to my gym" (the member's own share menu) and "Not now". The old found card,
+ * "Tell my gym" and the gym name and city boxes are gone (D24).
  * member-words skill, 12 Nov 2026 (brief + Gemini pass). Shared code: Android and iPhone alike.
  */
 
@@ -199,10 +199,11 @@ export const FIND_GYM = {
   // R-1060: several gyms have her number (a found gym otherwise opens its join screen straight away).
   pickTitle: 'Pick your gym',
   pickBody: 'Your number is on the member list of more than one gym. Pick the gym where you train.',
-  // R-1060 (findNone, approved prototype): no gym on MettleUp has the number.
-  noneTitle: 'Your gym is not on MettleUp yet',
+  // R-1060 (findNone), join-one-journey B1 (F482): no gym on MettleUp has the number. Her gym can still use MettleUp
+  // (she is new there, or it has another number), so the card asks for the gym and never says that it is not here.
+  noneTitle: 'Which gym do you train at?',
   noneBody: (phone: string): string =>
-    `No gym on MettleUp has ${phone} on its member list. Your gym may not use MettleUp yet, or it may have another number for you.`,
+    `No gym on MettleUp has ${phone} on its member list. If your gym uses MettleUp, scan its QR code or type its code. Then you can ask the desk to add you.`,
   tryAnother: 'Try another number',
   notNow: 'Not now',
   noneSmall: 'Everything else works without a gym. Your workouts are saved to your account.',

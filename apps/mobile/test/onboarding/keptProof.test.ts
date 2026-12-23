@@ -467,6 +467,34 @@ describe('B3: a gym that "Find my gym" found goes through the same engine', () =
     expect(srv.checks).toEqual([ME]);
     expect(proofWaiting()).toBe(true);
   });
+  it('she tapped "Join", went Back and scans the QR of that gym: its number is ready, and no second WhatsApp', async () => {
+    rememberFound('p-found', GYM, ME);
+    const made = Date.now();
+    later(5 * MIN);
+    expect(keptProof('ironpa')).toEqual({ mobile: ME, at: made, found: null });
+    // The page of another gym never gets it.
+    expect(keptProof('OTHER1')).toBeNull();
+    await join(ME);
+    expect(srv.checks).toEqual([]);
+    expect(srv.claims).toEqual(['p-found']);
+    expect(useGymFirst.getState().step).toBe('found');
+  });
+  it('the same after 16 minutes, with no number, or with another account: the box stays empty', () => {
+    rememberFound('p-found', GYM, ME);
+    later(16 * MIN);
+    expect(keptProof('IRONPA')).toBeNull();
+    rememberFound('p-found', GYM);
+    expect(keptProof('IRONPA')).toBeNull();
+    rememberFound('p-found', GYM, ME);
+    signedInAs('u2');
+    expect(keptProof('IRONPA')).toBeNull();
+  });
+  it('a later search with another number that no gym has: the found gym keeps its own number, another gym gets the later one', () => {
+    rememberFound('p-found', GYM, ME);
+    keepLooseProof('p1', '9000000001');
+    expect(keptProof('IRONPA')).toMatchObject({ mobile: ME });
+    expect(keptProof('OTHER1')).toMatchObject({ mobile: '9000000001' });
+  });
   it('the gym refuses the link: the newest cards, never silence, and no end date is noted', async () => {
     srv.claim = { ok: false, problem: 'NOT_ON_ROSTER' };
     rememberFound('p-found', GYM, ME);

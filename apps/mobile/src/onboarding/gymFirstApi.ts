@@ -25,6 +25,7 @@ import {
   dropOlderFound,
   findGyms,
   forgetFound,
+  foundNumberFor,
   foundProofAt,
   keepLooseProof,
   looseProof,
@@ -311,13 +312,14 @@ function proofForJoin(code: string, mobile: string): string | null {
 
 /**
  * join-one-journey B2, B3, for the join page of `code`: the number that a live proof is for. `found` = the gym that
- * "Find my gym" showed for it, once the join took that proof. Null = the join needs WhatsApp.
+ * "Find my gym" showed for it, once the join took that proof. Null = the join needs WhatsApp. A gym that was found
+ * counts before the join too: she went Back from its join page, and then scanned the QR of the same gym.
  */
 export function keptProof(code: string): { mobile: string; at: number; found: FoundGym | null } | null {
   const h = liveProof();
   if (h && h.code.toUpperCase() === code.toUpperCase()) return { mobile: h.mobile, at: h.at, found: h.found };
-  const l = looseProof();
-  return l ? { mobile: l.mobile, at: l.at, found: null } : null;
+  const k = foundNumberFor(code) ?? looseProof();
+  return k ? { mobile: k.mobile, at: k.at, found: null } : null;
 }
 
 /** When the proof that the join page of `code` shows as verified ends (the page is drawn again then). Null = none. */
@@ -1308,7 +1310,7 @@ async function backGo(gyms: FoundGym[], proof: string | null): Promise<void> {
     return;
   }
   // Final-merge item 5: several gyms: Find my gym's "Pick your gym" gets the list (no second WhatsApp).
-  if (route.kind === 'pick') holdBackPick(route.gyms, proof);
+  if (route.kind === 'pick') holdBackPick(route.gyms, proof, useGymFirst.getState().triedNumber);
   // join-one-journey B2 (S09): no gym has the number: a QR or a code in the next minutes needs no second WhatsApp.
   if (route.kind === 'none' && proof) keepLooseProof(proof, useGymFirst.getState().triedNumber);
   useGymFirst.setState({ ...START, qa: proof == null, backFind: { ...b, route } });

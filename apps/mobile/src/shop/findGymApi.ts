@@ -86,13 +86,15 @@ interface Pending {
   at: number;
   /** R-1023 (G2 B14): the checked number, for the verified Quiet list's locked phone row. */
   mobile: string | null;
+  /** The account that was signed in (null = none), for foundNumberFor. */
+  person: string | null;
 }
 let pending: Pending | null = null;
 const PROOF_MS = 15 * 60 * 1000;
 
 /** The member tapped "Join <gym>" on a found gym: keep the proof (memory only) for the join and its link. */
 export function rememberFound(proof: string, gym: FoundGym, mobile: string | null = null): void {
-  pending = { proof, gym, at: proofMadeAt(proof), mobile };
+  pending = { proof, gym, at: proofMadeAt(proof), mobile, person: signedInAs() };
   loose = null;
 }
 
@@ -167,6 +169,15 @@ export function foundForJoin(): { joinCode: string; mobile: string | null } | nu
 /** join-one-journey B3: when the phone got the waiting proof of the found gym `code`; null = none, or it is too old. */
 export function foundProofAt(code: string): number | null {
   return pending && sameCode(pending.gym.joinCode, code) && Date.now() - pending.at < PROOF_MS ? pending.at : null;
+}
+
+/**
+ * join-one-journey B2: the number that the search found the gym `code` with, to fill it in on the join page of that gym
+ * when she comes there another way (its QR, its code). Null for another gym, after 15 minutes, and for another account.
+ */
+export function foundNumberFor(code: string): { mobile: string; at: number } | null {
+  const at = foundProofAt(code);
+  return at != null && pending?.mobile && pending.person === signedInAs() ? { mobile: pending.mobile, at } : null;
 }
 
 /** R-782: a fresh Find my gym proof waits for the Join (that join links itself, so no verify pop-up). */
