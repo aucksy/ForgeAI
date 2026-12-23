@@ -34,7 +34,7 @@ Nothing heavy on the laptop: tests and builds run in GitHub Actions. Made-up peo
 
 ## Open from build
 
-- 3.4 is written (apps/dashboard/e2e/request-done-by-hand.spec.mjs) and never run yet: its first run is a try-out round in CI, then read the pictures and tick it.
+- 3.4 is written (apps/dashboard/e2e/request-done-by-hand.spec.mjs) and never run yet (nor are the two cases of the code review: a day pass, and a refused "Yes"): its first run is a try-out round in CI, then read the pictures and tick it.
 - 3.2, D8: the Make member question sits in RequestSheet (ui/forms/MemberSheet.tsx), which MakeMemberFlow and the Enquiries page both open, not in Enquiries.tsx; `beforeSave` of the one member form now gets the linked member and the sale.
 - 3.1: "No, sell one more plan", "No, add ... more days" and "No, decline it" also read everything again first (the plan says it only for the first tap), so a request that another desk answered while the question was open is never sold twice.
 - 3.3: the sample gym's renewal request is never later than 10 minutes before the page opened (it was always 6:50 am), so a sale by hand closes it at any hour.

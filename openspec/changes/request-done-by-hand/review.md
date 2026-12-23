@@ -32,6 +32,8 @@ Reviewer: goldfish-critic (fresh, read only), 23 Dec 2026. It ran nothing. 15 fi
 | 3 | Two desks that approve one pause at the same time added the days twice | Fixed. The store looks for the request's mark inside the save (D5) | HASH3 |
 | 4 | After a refused "Yes, close the request" the words said that the request must not be approved | Fixed. New words, and the normal buttons come back (D4) | HASH4 |
 | 5 | Online money went to a plan that was cancelled | Fixed. The first lookup skips cancelled plans (D7) | HASH5 |
+| 6 | The pretend server of the browser test closed any request with any plan | Fixed. It follows the rules of 0182 (D0 wide and narrow, saved after the request, no later plan); new cases: a day pass, and a refused "Yes" with 0182 live. Written, not run yet | HASH6 |
+| 7 | Tests missing: clean-up with money waiting, two desks on one pause, NOT_DONE with 0182 live | Added with findings 2, 3 and 4 (supabase/tests/0182, requestDoneByHand.test.ts), and 4 also in the browser test | HASH2, HASH3, HASH4, HASH6 |
 
 ### Who uses which rule (finding 1)
 
