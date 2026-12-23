@@ -1,0 +1,145 @@
+# iPhone, verify-tap-answers task 2.3 (R-1134, F580, owner 23 Dec 2026): a row of pictures from the tap on "Join and verify
+# with WhatsApp" until the member is back from WhatsApp, on a SMALL iPhone at normal text (the page is longer than the
+# screen there, so a jump shows). Run by .github/workflows/ios.yml (trial name ios-f580) with a fresh ONLINE test gym the
+# workflow made ("QA Invite Gym"): CODE, and NUM = this run's own made-up number (one number a few times a day, TF-244).
+# The Android twin is uat-verify-tap-answers.yaml; the pictures have the same numbers:
+#  00 before; 01 at once, 02 at 0.5 s, 03 at 1 s, 04 at 2 s, 05 at 4 s; 06 as the answer comes, 07 at 3 s after it (Safari,
+#  the stand-in for WhatsApp); 08 at once after the return, 09 at 0.3 s, 10 at 1 s.
+# NO JUDGEMENT of what the pictures show: they are read. JUDGE=1 adds sub-verify-tap-judged.yaml right after the tap;
+# JUDGE=0 until the button is built. No picture with no internet: nothing here switches a simulator's internet off.
+# TIMES: the marks count from the moment Maestro gives the tap back, not from the finger, and on the iPhone Maestro first
+# waits (up to 3 s) for a still screen; the true times stand in the maestro.log of the trial. No `env:` default (trap 22).
+appId: com.mettleup.app
+---
+- launchApp:
+    clearState: true
+# in-view: the first screen of a fresh install
+- extendedWaitUntil:
+    visible: "^Skip$|Get stronger every week"
+    timeout: 120000
+- stopApp
+# The gym's link opens the closed app; the sub-flow answers iOS's "Open in MettleUp?" and goes to the join screen.
+- openLink: "forgeai://j/${CODE}"
+- runFlow: ios-sub-welcome-quiet.yaml
+# The real answer of the live server comes 6 seconds later (test builds only). Before the form is filled, for iOS's
+# question can come seconds after the link (TF-232) and would cover the button.
+- openLink: "mettleup://qa-plan?slow=6000"
+# in-view: iOS's own question, in front of everything
+- extendedWaitUntil:
+    visible: "^Open$"
+    timeout: 15000
+    optional: true
+# in-view: iOS's own question, in front of everything
+- tapOn:
+    text: "^Open$"
+    optional: true
+# in-view: the join screen fills the screen, whatever the scroll
+- extendedWaitUntil:
+    visible:
+      id: "join-quiet"
+    timeout: 20000
+- runFlow:
+    when:
+      notVisible:
+        id: "join-quiet-first"
+    commands:
+      - runFlow:
+          file: sub-see-id.yaml
+          env:
+            FIND: "join-quiet-name-row"
+      - tapOn:
+          id: "join-quiet-name-row"
+# The keyboard's own Return key closes it; hideKeyboard cannot on the iPhone (run 49414016062).
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-first"
+- tapOn:
+    id: "join-quiet-first"
+- eraseText: 45
+- inputText: "Neha"
+- pressKey: Enter
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-last"
+- tapOn:
+    id: "join-quiet-last"
+- eraseText: 45
+- inputText: "QA"
+- pressKey: Enter
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-phone"
+- tapOn:
+    id: "join-quiet-phone"
+- eraseText: 15
+- inputText: "${NUM}"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-done"
+- tapOn:
+    id: "join-quiet-done"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-later"
+# The 18+ box shows only when this phone has no tick yet (this test build came in by "Other ways to start"); it stands
+# just above the button.
+# in-view: the box stands just above the button, and "Verify later" under it was just brought into view
+- runFlow:
+    when:
+      visible: "I'm 18 or older.*"
+    file: sub-agree.yaml
+# "Verify later" stands under the button: with it in view the whole button is in view.
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-later"
+- runFlow:
+    file: sub-see-id.yaml
+    env:
+      FIND: "join-quiet-go"
+- takeScreenshot: ios-r1134-00-before-tap
+# in-view: the button was brought into view by the looks above, and the picture moves nothing
+- tapOn:
+    id: "join-quiet-go"
+    retryTapIfNoChange: false
+    waitToSettleTimeoutMs: 0
+- evalScript: "${output.t0 = Date.now()}"
+- takeScreenshot: ios-r1134-01-at-once
+- runFlow:
+    when:
+      true: ${JUDGE == '1'}
+    file: sub-verify-tap-judged.yaml
+- evalScript: "${(function () { while (Date.now() < output.t0 + 500) {} return 1; })()}"
+- takeScreenshot: ios-r1134-02-half-second
+- evalScript: "${(function () { while (Date.now() < output.t0 + 1000) {} return 1; })()}"
+- takeScreenshot: ios-r1134-03-1-second
+- evalScript: "${(function () { while (Date.now() < output.t0 + 2000) {} return 1; })()}"
+- takeScreenshot: ios-r1134-04-2-seconds
+- evalScript: "${(function () { while (Date.now() < output.t0 + 4000) {} return 1; })()}"
+- takeScreenshot: ios-r1134-05-4-seconds
+# The answer came: today a card takes the page's place, then Safari opens. Optional: a new simulator can lose its first
+# server call (F382), and the picture then shows the words of that.
+- extendedWaitUntil:
+    notVisible:
+      id: "join-quiet"
+    timeout: 30000
+    optional: true
+- evalScript: "${output.t0 = Date.now()}"
+- takeScreenshot: ios-r1134-06-answer
+- evalScript: "${(function () { while (Date.now() < output.t0 + 3000) {} return 1; })()}"
+- takeScreenshot: ios-r1134-07-browser
+# The browser stands in for WhatsApp. Leave it and come back, as uat-r658-wa-check.yaml does.
+- pressKey: Home
+- launchApp:
+    stopApp: false
+- evalScript: "${output.t0 = Date.now()}"
+- takeScreenshot: ios-r1134-08-return-at-once
+- evalScript: "${(function () { while (Date.now() < output.t0 + 300) {} return 1; })()}"
+- takeScreenshot: ios-r1134-09-return-0-3-second
+- evalScript: "${(function () { while (Date.now() < output.t0 + 1000) {} return 1; })()}"
+- takeScreenshot: ios-r1134-10-return-1-second
