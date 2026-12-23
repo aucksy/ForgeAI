@@ -24,7 +24,40 @@ CHART = row("APP_BUG", "U637", id="TF-901", fix="open:F9", serious=False, member
             phone="Android, every phone", reach="Every member who opens a chart.")
 
 
+class Unproven(unittest.TestCase):
+    """Review 23 Dec 2026, finding 6: what no test has ever proven is said, each time, until it is proven."""
+
+    def test_each_name_of_not_proven_yet_is_an_item(self):
+        with open(os.path.join(n.HERE, "must_pass.json"), encoding="utf-8") as f:
+            names = json.load(f)["_not_proven_yet"]
+        self.assertEqual(n.not_proven(), names)
+        got = n.build(SHA, [], [], TODAY)
+        self.assertEqual([i["id"] for i in got["items"]], [f"not proven: {k}" for k in names])
+        for k, v in names.items():
+            self.assertIn(k, n.UNPROVEN, "write its plain words")
+            self.assertNotIn(k, got["text"])
+        self.assertNotIn("Nothing is known to be broken", got["text"])
+
+    def test_a_new_name_without_plain_words_is_still_said(self):
+        self.addCleanup(setattr, n, "not_proven", n.not_proven)
+        n.not_proven = lambda: {"XJ9": {"heading": "money", "kind": "journeys", "why": "x"}}
+        got = n.build(SHA, [], [], TODAY)
+        self.assertEqual(len(got["items"]), 1)
+        self.assertIn("No test has proven this yet: paying.", got["text"])
+
+
 class List(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(setattr, n, "not_proven", n.not_proven)
+        n.not_proven = dict
+
+    def test_an_anr_of_the_cloud_phone_is_said(self):
+        got = n.build(SHA, [red("anr")], [row("CLOUD", "x", what="SCAN FOUND anr: the cloud phone stood still")], TODAY)
+        self.assertEqual(got["items"], [])
+        self.assertIn("The app stopped responding in a test, because the cloud phone stood still. The release needs the "
+                      "same tests green after that: https://x/1", got["text"])
+        self.assertNotIn("1 cloud fault", got["text"])
+
     def test_nothing_is_wrong(self):
         self.assertEqual(n.build(SHA, [], [], TODAY), {"items": [], "text": n.NOTHING})
 

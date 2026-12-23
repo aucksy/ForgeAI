@@ -904,10 +904,11 @@ def fixed_in(row, sha, tested=None):
 
 def find_open(rows, rec, kind, sha):
     """None when a blocking find (D5) has its row and its fix, else what is missing. The row says "SCAN FOUND <type>":
-    a row for a red part of the same run never clears a crash."""
+    a row for a red part of the same run never clears a crash. An anr of the cloud phone has no fix: its CLOUD row is
+    enough, and like every find it then needs a later green run of the piece's parts."""
     mine = [r for r in rows_of(rows, rec["run"]) if r.get("verdict") != "UNKNOWN" and
             f"scan found {kind}" in f"{r.get('signature') or ''} {r.get('what') or ''}".lower()]
-    if any(fixed_in(r, sha, rec["sha"]) for r in mine):
+    if any(kind == "anr" and r["verdict"] == "CLOUD" or fixed_in(r, sha, rec["sha"]) for r in mine):
         return None
     return ("its fix commit is not in this release, or was already in the tested commit" if mine else
             f"write a cause row that names the run and says 'SCAN FOUND {kind}', with its fix commit")
@@ -1000,6 +1001,7 @@ def judge_records(lane, recs, strict, rows, sha, platform="android"):
                 fix.append(f"{lane}: run {r['run']} ({r['url']}) found {kind}: {text[:160]}; {why}")
             else:
                 crashed.update({p: r["run"] for p in r["states"]})
+                softs.append(soft(lane, kind, r, platform))  # said on his list, by its row
         other = [f"{k}: {t}" for k, t in r["finds"] if k not in blocking]
         if other and not any(x.get("verdict") == "CLOUD" for x in rows_of(rows, r["run"])):
             hit = strict & set(r["states"])

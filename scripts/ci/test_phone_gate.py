@@ -1241,6 +1241,25 @@ class Verdict(Fakes):
         self.partial(5, "clip,u439,u942", log_of("clip u439 u942"))
         self.assertEqual(self.judge()["need"], [])
 
+    def test_an_anr_of_the_cloud_phone_clears_with_its_row_and_a_later_green_run(self):
+        """Review 23 Dec 2026, finding 7: a cloud fault has no fix commit, so it could never clear."""
+        self.all_green()
+        for kind in ("anr", "crash"):
+            self.logs["9-uat-f"] = log_of("u942 clip u439", end=f"Z [qa] SCAN FOUND {kind}: MettleUp is not responding\n"
+                                          "Z [qa] status outside the u-parts: 1 (red u-parts: none)\n")
+            self.rows = [row("CLOUD", 51010032162, f"SCAN FOUND {kind}: the cloud phone stood still")]
+            v = self.judge()
+            self.assertEqual(len(v["fix"]), 0 if kind == "anr" else 1, "a crash always needs a fix")
+        self.logs["9-uat-f"] = self.logs["9-uat-f"].replace("crash", "anr")
+        self.rows = [row("CLOUD", 51010032162, "u942 was late")]
+        self.assertEqual(len(self.judge()["fix"]), 1, "the row must name the anr")
+        self.rows = [row("CLOUD", 51010032162, "SCAN FOUND anr: the cloud phone stood still")]
+        v = self.judge()
+        self.assertEqual(sorted(p for r in v["runs"] for p in r.split(",")), ["clip", "u439", "u942"])
+        self.assertEqual([x["part"] for x in v["soft"]], ["anr"], "it is shown on his list")
+        self.partial(5, "clip,u439,u942", log_of("clip u439 u942"))
+        self.assertEqual((self.judge()["need"], self.judge()["fix"]), ([], []))
+
     def test_a_network_find_needs_its_cloud_row_for_the_parts_on_the_list(self):
         self.all_green()
         self.logs["9-uat-f"] = log_of("u942 clip u439", end="Z [qa] SCAN FOUND network: SERVER OR NETWORK DOWN\n"
@@ -1443,6 +1462,7 @@ class Verdict(Fakes):
         spec = importlib.util.spec_from_file_location("not_working", path)
         real = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(real)
+        real.not_proven = dict
         sys.modules["not_working"] = real
         fake = sys.modules["card_ready"]
         fake.bug_in = lambda r, sha: self.bug_in(r, sha, lambda x, y: pg.fixed_in(x, y))

@@ -36,6 +36,11 @@ PHONES = {"default": "the standard Android test phone", "owner": "the Android te
 HEADINGS = {"sign_up": "signing up", "gym_join": "joining a gym", "workout": "doing a workout",
             "saved_data": "saved data and backup", "money": "paying", "member_and_desk": "the member and the gym desk",
             "gym_privacy": "gym privacy", "app_updates": "updating the app", "crashes": "crashes"}
+# What no test has ever proven (must_pass.json "_not_proven_yet"): {name: (what he reads, the phone)}.
+UNPROVEN = {"XJ8": ("No test has proven yet that the phone shows the right amount to pay the gym.",
+                    "Android and iPhone, for a member who pays the gym"),
+            "ios-update": ("No test has proven yet that an update of the iPhone app keeps a member's workouts.",
+                           "the iPhone")}
 GO_LINE = re.compile(r'^\s*Go with known problems:\s*["\u201c]([^"\u201c\u201d]*)["\u201d]\s*\(([^)]*)\)\s*\.?\s*$', re.M)
 
 
@@ -99,6 +104,12 @@ def must_names():
     return out
 
 
+def not_proven():
+    """must_pass.json "_not_proven_yet": {name: {heading, kind, why}}."""
+    with open(os.path.join(HERE, "must_pass.json"), encoding="utf-8") as f:
+        return json.load(f).get("_not_proven_yet") or {}
+
+
 def part_name(part, must, root=ROOT):
     """What a part tests, in plain words: its must-pass heading, else the title of the card it is named after."""
     p = str(part or "").lower()
@@ -144,14 +155,23 @@ def _unknown(reds, row, must, today):
             "url": reds[0].get("url") or ""}
 
 
+def _unproven(name, entry):
+    head = HEADINGS.get(entry.get("heading"), str(entry.get("heading")).replace("_", " "))
+    sees, phone = UNPROVEN.get(name) or (f"No test has proven this yet: {head}.",
+                                         PHONES.get(entry.get("kind"), "Android"))
+    return {"id": f"not proven: {name}", "kind": "not_proven", "sees": sees, "phone": phone,
+            "reach": "Not known. No fault was seen.", "since": "the first version", "pick": "go",
+            "why": "Try it once by hand on a phone before you say go.", "serious": False, "url": ""}
+
+
 def _count(n, one, many):
     return f"{n} {one if n == 1 else many}"
 
 
 def build(sha, soft, rows, today):
     """{"items": [...], "text": what the owner reads}. soft = the red tests: [{"platform": "android"|"iphone", "phone",
-    "part", "run", "url"}]. rows = the fault log. items holds only what needs his word (real app bugs, unknown causes):
-    no items = the release goes on. Raises ListStopped when a bug row cannot be said in plain words."""
+    "part", "run", "url"}]. rows = the fault log. items holds only what needs his word (real app bugs, unknown causes,
+    what no test has proven yet): no items = the release goes on. Raises ListStopped when a bug row cannot be said in plain words."""
     import card_ready
     import test_faults as tf
     bugs = [r for r in rows if card_ready.bug_in(r, sha)]
@@ -160,7 +180,7 @@ def build(sha, soft, rows, today):
         raise ListStopped("The list is not complete. These app bugs need plain words in docs/qa/test-faults.jsonl "
                           "first: " + "; ".join(bare))
     ids, must = {r.get("id") for r in bugs}, must_names()
-    faulty, cloud, fixed, unknown = set(), set(), set(), {}
+    faulty, cloud, fixed, still, unknown = set(), set(), set(), set(), {}
     for red in soft or []:
         mine = rows_for(red, rows)
         key = (red.get("platform"), str(red.get("part")).lower())
@@ -172,7 +192,7 @@ def build(sha, soft, rows, today):
         elif "APP_BUG" in kinds:
             fixed.add(key)
         elif kinds == {"CLOUD"}:
-            cloud.add(key)
+            (still if key[1] == "anr" else cloud).add(red.get("url") if key[1] == "anr" else key)
         else:
             faulty.add(key)
     items = [_bug(r, today) for r in sorted(bugs, key=lambda r: (r.get("serious") is not True, str(r.get("date"))))]
@@ -180,10 +200,11 @@ def build(sha, soft, rows, today):
         # One phone's red with no row = not looked into, whatever the row of the other phone says.
         row = None if any(r is None for _red, r in pairs) else pairs[0][1]
         items.append(_unknown([red for red, _r in pairs], row, must, today))
-    return {"items": items, "text": _text(sha, items, len(faulty), len(cloud), len(fixed))}
+    items += [_unproven(name, entry) for name, entry in not_proven().items()]
+    return {"items": items, "text": _text(sha, items, len(faulty), len(cloud), len(fixed), sorted(still))}
 
 
-def _text(sha, items, faulty, cloud, fixed):
+def _text(sha, items, faulty, cloud, fixed, still=()):
     out = []
     if not items:
         out.append(NOTHING)
@@ -199,6 +220,9 @@ def _text(sha, items, faulty, cloud, fixed):
             if n]
     if tail:
         out.append(f"Not a fault in the app: {' and '.join(tail)}.")
+    if still:
+        out.append("The app stopped responding in a test, because the cloud phone stood still. The release needs the "
+                   f"same tests green after that: {', '.join(still)}")
     if fixed:
         out.append(f"Fixed in this version after the test ran: {_count(fixed, 'app fault', 'app faults')}.")
     if items:
