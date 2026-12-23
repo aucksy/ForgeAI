@@ -1251,6 +1251,37 @@ d_link() { # K-steps-link: the phone's link opened the app and no workout comes:
   fi
 }
 
+d_front_face() { # K-front-no-alerts (R-1171): what is in front 3 minutes after the arm goes down, with no permission at all?
+  # Only a measurement, never red. The "Workout in progress" sign needs the alerts permission; without that sign Wear OS 5
+  # may put the watch face over MettleUp. The same with every permission is part of watch_keep_screen_uat.sh.
+  local p front
+  for p in POST_NOTIFICATIONS BODY_SENSORS health.READ_HEART_RATE; do
+    adb shell pm revoke $PKG android.permission.$p >/dev/null 2>&1 || true
+  done
+  d_aod 1
+  d_mark
+  rest_set; ENDS_IN=0; ASKED_STEPS=1 load d-front
+  if ! d_until 20 d-front-before set rest || ! d_front; then
+    d_pic d-front-before
+    result K-front-no-alerts INFO "not decided: the set was not on screen before the arm went down ($D_IS)"
+  else
+    d_pic d-front-before
+    adb shell input keyevent KEYCODE_SLEEP
+    sleep 180
+    front="$(adb shell dumpsys window 2>/dev/null | tr -d '\r' | grep -m1 mCurrentFocus | grep -oE '[a-zA-Z0-9_.]+/[a-zA-Z0-9_.]+' | head -1)"
+    shot d-front-after
+    if [ "${front%%/*}" = "$PKG" ]; then
+      result K-front-no-alerts INFO "no permission, Always-on on, arm down for 3 minutes: MettleUp is in front"
+    else
+      result K-front-no-alerts INFO "no permission, Always-on on, arm down for 3 minutes: in front is ${front:-nothing that can be read}, not MettleUp"
+    fi
+    adb shell input keyevent KEYCODE_WAKEUP
+  fi
+  for p in POST_NOTIFICATIONS BODY_SENSORS health.READ_HEART_RATE; do
+    adb shell pm grant $PKG android.permission.$p >/dev/null 2>&1 || true
+  done
+}
+
 d_tap_safe() { # K-steps-tap: a workout comes while the question is up, and a tap falls at once where Done is
   local i t a b after why="" x y start key
   if [ "$D_ASKED" = "0" ]; then
@@ -1331,6 +1362,7 @@ else
   d_gone
   d_link
   d_tap_safe
+  d_front_face
   adb logcat -d > "$OUT/logcat-part-d.txt" 2>/dev/null || true
   d_restore
   log "Part D took $((SECONDS - D_T0)) s"
