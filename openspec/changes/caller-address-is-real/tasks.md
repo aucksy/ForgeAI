@@ -12,8 +12,9 @@ Commit subjects: `R-1221 F550: <what>`. Each test is red on the old code first; 
 - [x] 2.2 `deploy/panel/proxy.js`, `deploy/panel/worker.js`: design A1. Proof: `node --test deploy/panel/proxy.test.mjs`: 13 pass, 0 fail.
 
 ## 3. HQ (deploy/hq)
-- [ ] 3.1 `deploy/hq/billing.test.mjs`: buying off = plan changes still run; NOT_READY; an error does not stop the reminders. The two old assertions of the test "nightly billing" (lines 298 and 300) change: buying off asks only `hq_plan_changes_due`; each call gets an answer by its name. Proof: red first.
-- [ ] 3.2 `deploy/hq/billing.js`: design C2. Proof: `node --test deploy/hq/billing.test.mjs`.
+- [x] 3.1 `deploy/hq/billing.test.mjs`: buying off = plan changes still run; NOT_READY; an error does not stop the reminders. The two old assertions of the test "nightly billing" (lines 298 and 300) change: buying off asks only `hq_plan_changes_due`; each call gets an answer by its name. Proof: red first.
+  Red on the old code (23 Dec 2026): buying off, wanted `moved: 2`, got no such field; buying on, `downgraded: 1`, wanted `3`; an error, `0 !== 1` log lines.
+- [x] 3.2 `deploy/hq/billing.js`: design C2. Proof: `node --test deploy/hq/billing.test.mjs`: 29 pass, 0 fail.
 
 ## 4. Papers
 - [ ] 4.1 `docs/changes/R-1221.json`, `docs/system-map` rows F-server-102, F-server-432, F-server-226 and the sign-in rows. Proof: card check and system map test.
