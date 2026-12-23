@@ -199,6 +199,12 @@ export function startRestDone(deps: RestDoneDeps): () => void {
     }
   };
 
+  /** R-1170: a new workout is open: a Done that waits for an older one is let go, so its note no longer hides this workout's card. */
+  const letOldGo = (startedAt: number): void => {
+    const waits = peekPendingDone();
+    if (waits && waits.workout !== startedAt) takePendingDone();
+  };
+
   const offCard = onRestCardChange((c) => {
     if (c.kind === 'done') run(true);
   });
@@ -206,7 +212,9 @@ export function startRestDone(deps: RestDoneDeps): () => void {
     if (s === 'active') run(false);
   });
   const offStore = useActiveWorkout.subscribe((s, prev) => {
-    if (s.hydrated && !prev.hydrated) run(false);
+    if (!s.hydrated) return;
+    if (!prev.hydrated) run(false);
+    else if (s.active && !s.editingSessionId && !s.pastLog && s.startedAt != null && s.startedAt !== prev.startedAt) letOldGo(s.startedAt);
   });
   run(false);
   return () => {
