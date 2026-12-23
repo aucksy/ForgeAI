@@ -136,15 +136,24 @@ describe('the phone\'s watch link and the QA script agree (U-W2 / U-W5)', () => 
 describe('the watch tests gate CI (U-W4)', () => {
   const root = (p: string): string => read(`../../${p}`);
 
-  it('release-apk.yml runs them before the build that makes and signs the watch APK', () => {
+  // They run in release-apk.yml before its build, or (R-1099, 23 Dec 2026: no test runs twice in a release) in ci.yml,
+  // and then the release's phone gate must ask for a green ci.yml before anything is published.
+  it('a release needs them green before anything is published', () => {
+    const cmd = ':wear:testReleaseUnitTest :forge-rest:testReleaseUnitTest';
     const rel = root('.github/workflows/release-apk.yml');
-    const tests = rel.indexOf(':wear:testReleaseUnitTest :forge-rest:testReleaseUnitTest');
-    const build = rel.indexOf('- name: Build release APK + AAB (+ watch APK + watch AAB)');
+    const inRelease = rel.includes(cmd);
+    const home = inRelease ? rel : root('.github/workflows/ci.yml');
+    const tests = home.indexOf(cmd);
     expect(tests).toBeGreaterThan(0);
-    expect(build).toBeGreaterThan(tests);
     // Not allowed to fail quietly.
-    const step = rel.slice(rel.lastIndexOf('- name:', tests), tests);
+    const step = home.slice(home.lastIndexOf('- name:', tests), tests);
     expect(step).not.toContain('continue-on-error');
+    if (inRelease) {
+      expect(rel.indexOf('- name: Build release APK + AAB (+ watch APK + watch AAB)')).toBeGreaterThan(tests);
+    } else {
+      expect(rel).toMatch(/\n {2}publish:\s*\n {4}needs: \[phone-gate, /);
+      expect(root('scripts/ci/phone_gate.py')).toMatch(/if not stops and not ci_ok\(sha\):/);
+    }
   });
 
   it('wear-build.yml runs on pushes that touch the watch or the phone watch link', () => {
