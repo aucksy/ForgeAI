@@ -9,10 +9,6 @@ A private link that carries a person's data SHALL use a secret made by the serve
 - WHEN someone opens /j, /c, /f, /m or an old forgeai address after this change
 - THEN each opens the same page as before
 
-#### Scenario: still works: the friend form's limit and the Become a member form's limit keep their own counts
-- WHEN 100 wrong receipt links were opened from one address
-- THEN a friend form and a "Become a member" form from the same address are still accepted
-
 ### Requirement: The desk makes a private link for one receipt
 The gym server SHALL make a link with 192 random bits, keep only its hash, and give the secret once to a signed-in person of that gym.
 The examples of this spec use made-up people: the gym Iron Temple with the UPI ID iron@okhdfc, and Sita Devi, who paid ₹1,000 of ₹1,700 on 19 Dec 2026 by UPI.
@@ -70,6 +66,10 @@ The page SHALL draw the approved two-card receipt with the same component and ru
 - WHEN Sita taps "Print or save as PDF"
 - THEN one page comes out with only the paper on it
 
+#### Scenario: the printed page holds no secret
+- WHEN she prints the page or saves it as a PDF, by the button or by the browser's own menu, with headers and footers on
+- THEN the paper holds no part of the secret, and after it the page still opens the same receipt when it is loaded again
+
 ### Requirement: The link shows this receipt and nothing else
 The answer SHALL hold only the fields of design D3.
 
@@ -94,8 +94,20 @@ The link SHALL work for 90 days, and SHALL stop at once when the receipt or the 
 - THEN it works on 18 Mar 2027 and says "This receipt link does not work" on 19 Mar 2027, India time
 
 #### Scenario: the receipt or the member is deleted
-- WHEN the payment row is deleted, or the member is removed from the gym's list
+- WHEN the payment row is deleted, or the member's record is deleted
 - THEN the link says "This receipt link does not work"
+
+#### Scenario: an archived member
+- WHEN the desk archives the member
+- THEN the link still opens the receipt
+
+#### Scenario: the same number written in another way
+- WHEN the desk saves the same mobile number with spaces or +91
+- THEN the link still works
+
+#### Scenario: the number was corrected on this page or by another desk
+- WHEN the desk taps for a receipt while the screen still has the old, wrong number
+- THEN the server makes no link, the button goes, the screen reads the new number, and then the button sends to the new number
 
 #### Scenario: sent to a wrong number
 - WHEN the desk corrects the member's mobile number
@@ -109,10 +121,9 @@ The link SHALL work for 90 days, and SHALL stop at once when the receipt or the 
 - WHEN someone opens a link with 48 other characters
 - THEN the page says the same words as for an ended link, so nobody can tell the two apart
 
-#### Scenario: guessing
-- WHEN one network address opens 100 wrong links in 24 hours
-- THEN the next opening says "Please try again tomorrow" with "ask your gym's front desk"
-- AND 1000 openings of good links from one address are never stopped
+#### Scenario: many wrong links from one network
+- WHEN 1000 wrong or ended links were opened from one network address
+- THEN a good link from the same address still opens
 
 ### Requirement: Every dead end has a next step
 Each state of design's table "The page's states" SHALL show its words, in English with Hinglish under it, and its next step.
@@ -134,11 +145,15 @@ When money is due on this plan and the gym has a UPI ID, the page SHALL offer a 
 
 #### Scenario: paying on a phone
 - WHEN ₹700 is due and Sita opens the link on Android or an iPhone
-- THEN she sees "Pay ₹700 with UPI", which opens her UPI app with iron@okhdfc, ₹700 and "Receipt 2026-27-0042", and under it the UPI ID with "Copy UPI ID"
+- THEN she sees "Pay ₹700 with UPI", which opens her UPI app with iron@okhdfc, ₹700 and "Balance of 2026-27-0042", and under it the UPI ID with "Copy UPI ID"
 
 #### Scenario: paying on a computer
 - WHEN ₹700 is due and she opens the link on a computer
 - THEN she sees a QR code with the same payment and the UPI ID to copy, and no "Pay with UPI" button
+
+#### Scenario: paid already, not added yet
+- WHEN she paid by UPI and the desk has not added it
+- THEN the page still shows ₹700 due, and says "If you have already paid, do not pay again, even if this receipt still shows an amount due. Ask the front desk to add your payment."
 
 #### Scenario: nothing to pay
 - WHEN nothing is due, the plan or the receipt is cancelled, there is no plan, or the gym has no UPI ID

@@ -25,7 +25,7 @@ private link, and the link opens the same two-card receipt in the member's brows
 > – Iron Temple
 
 **Safety:** the link holds a secret of 48 random characters. It opens only this one receipt. It ends after 90 days, or at once when the receipt or the
-member is deleted, or the member's mobile number is changed. A cancelled receipt shows "Cancelled".
+member's record is deleted, or the member's mobile number is changed. The desk cannot stop only one forwarded link. A cancelled receipt shows "Cancelled".
 
 | Who | What they see | What they can do |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ member is deleted, or the member's mobile number is changed. A cancelled receipt
 PDF" button, one small line about the link, and the short messages for a link that does not work. A cancelled receipt leaves out the desk's reason. You see real
 pictures of these before they go live.
 
-Questions: none.
+One question for you: some lines leave the WhatsApp message, because the receipt page shows them (who took the money, discount, plan total, "pay the rest by", the UPI link). Is that right? My pick: yes.
 
 ## Mentor view
 
@@ -113,7 +113,7 @@ picture, but that screen tells the desk so and gives the steps; it is not this g
 ## What Changes
 
 - Database, one step (0177): one small table with scrambled link codes, and two functions: make a link (desk), open a link (the page).
-- Panel Worker: the page `/r` and the call `/api/receipt`, with a limit on wrong links.
+- Panel Worker: the page `/r` and the call `/api/receipt`.
 - Panel: "Send on WhatsApp" on the receipt and on the "Saved" step makes the link first, with today's words as the way back.
 - A new public page that draws the approved receipt, the pay part and the messages.
 - Privacy notice (English and Hindi), help article, "What's new", system map.
@@ -152,7 +152,7 @@ senders, the logo part, sw.js, vite.config.ts, hinglish.ts, whatsNew.ts. docs/le
 - Chat: 11d67284-c9be-4198-8f6c-df36abea49a8
 - Source: his test
 - Owner yes: "This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md." (23 Dec 2026, 17:23 IST, chat a7b63c0c-b1e8-4e1f-a053-5ff39e1c7217)
-- Critic review: not yet
+- Critic review: goldfish-critic, 23 Dec 2026, 17 findings (2 serious for privacy, 8 that block the build): all answered in review.md. The privacy and promises critic (goldfish-promises) comes before the build
 - Preview: no: it changes the admin panel and a web page, not the Android app
 - No new design: the receipt is the approved two-card receipt with the same part of the code. New around it, not yet approved: the pay-by-UPI part, Print or save as PDF, and the dead-link messages. He sees real pictures of them from lab/ first; nothing goes to land/ before his yes. (Text decided by the main manager, 23 Dec 2026, 18:31 IST; this is not his approval of the new parts)
 - Pictures seen and his words: not yet (task 5.3)
