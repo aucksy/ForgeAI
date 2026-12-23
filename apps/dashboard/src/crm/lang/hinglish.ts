@@ -896,6 +896,8 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Approve makes them a member with their plan. Nothing is saved as paid.': 'Approve karne par yeh plan ke saath member ban jaate hain. Kuch bhi paid save nahi hota.',
   'Can you see {amount} from {name} in your bank or UPI app? Approve saves it as paid.':
     'Kya aapke bank ya UPI app mein {name} ke {amount} dikh rahe hain? Approve karne par yeh paid save hoga.',
+  '{name} already has a plan that was sold at the desk: {plan}, until {day}. If you approve, they get one more plan. Do you want one more plan?':
+    '{name} ke paas pehle se desk par becha hua plan hai: {plan}, {day} tak. Approve karne par unhe ek aur plan milega. Kya aap ek aur plan dena chahenge?',
   '{name} paid {paid}, but the plan is {total}. Approve saves {paid} as paid; the rest stays due.':
     '{name} ne {paid} pay kiya, par plan {total} ka hai. Approve karne par {paid} paid save hoga; baaki due rahega.',
   '{total} paid by UPI, they say · Check your bank before approving': 'Inke hisaab se {total} UPI se pay kiya · Approve se pehle apna bank check karo',

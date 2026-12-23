@@ -170,7 +170,7 @@ export function Routes({ online }: { online: boolean }) {
   const { snapshot, memberViews, today } = useCrm();
   const { newCount } = useShop();
   // R-319 item 8a: everything waiting (plan requests, numbers to confirm, new orders) badges Today.
-  const { total: needsTotal } = useNeedsYou();
+  const { total: needsTotal, planRows } = useNeedsYou();
   const route = useRoute();
   const role = useRole();
   // #41: an owner with 2 or more branches gets "All branches" (totals and lists across branches).
@@ -335,7 +335,7 @@ export function Routes({ online }: { online: boolean }) {
       {/* F103 step 2: keeps entry machines in step with sales, renewals and the nightly sweep; nothing without a machine. */}
       {online && !demo && <EntryMachineJob />}
       {/* R-775 (D-66): online payments become receipts on every page, not only while Today is open. */}
-      {online && !demo && <PaidOnlineJob />}
+      {online && !demo && <PaidOnlineJob planRows={planRows} />}
       {/* F201: asks the gym's server for the AI credits; the floating button and the side panel (owner only). */}
       <AssistantWatch />
       <AssistantFab />

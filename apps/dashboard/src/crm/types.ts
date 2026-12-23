@@ -226,6 +226,13 @@ export interface Membership extends GymScoped {
   dueSnoozedBy?: string | null;
   dueSnoozedByName?: string | null;
   dueSnoozedAt?: number | null;
+  /**
+   * R-1182: when extra days (a freeze, a gift) were last given to this plan in the panel, and how many. The time tells
+   * whether a pause that a member asked for in the app was given by hand already (logic/planRequests.ts handPauseFor).
+   * Absent: none given, or given before 23 Dec 2026, or by the server (a reward).
+   */
+  extraDaysAt?: number | null;
+  extraDays?: number | null;
   createdAt: number;
   updatedAt: number;
 }

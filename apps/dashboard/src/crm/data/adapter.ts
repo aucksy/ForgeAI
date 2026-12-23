@@ -127,6 +127,14 @@ export interface SellMembershipInput {
    * R-978: the UPI ID the money went to (logic/oneForm.ts upiToFor). Kept only on UPI money; never printed.
    */
   upiTo?: string | null;
+  /**
+   * R-1182: this sale is the Approve of a renewal request from the app (its id, and when the member asked, epoch ms).
+   * The store then refuses it with AlreadyRenewedError when the desk already sold a plan for it by hand. Only a
+   * question to the store: never saved.
+   */
+  forRequest?: { id: string; createdAt: number } | null;
+  /** R-1182: the desk answered "No, sell one more plan": sell it all the same. Never saved. */
+  sellAnyway?: boolean;
 }
 
 export interface SellMembershipResult {
@@ -184,6 +192,17 @@ export class DuplicatePhoneError extends Error {
   constructor(public readonly existing: Member) {
     super('A member with this mobile number already exists.');
     this.name = 'DuplicatePhoneError';
+  }
+}
+
+/**
+ * R-1182: Approve of a renewal request, but the desk already sold this member a newer plan (`membership`). Nothing was
+ * sold. The screen asks whether that plan answered the request.
+ */
+export class AlreadyRenewedError extends Error {
+  constructor(public readonly membership: Membership) {
+    super('This member already has a newer plan.');
+    this.name = 'AlreadyRenewedError';
   }
 }
 

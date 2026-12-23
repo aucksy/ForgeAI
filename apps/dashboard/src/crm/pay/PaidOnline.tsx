@@ -45,14 +45,29 @@ export function stuckWhy(
   return null;
 }
 
+/** R-1182: an approved renewal request and the plan it was approved with (null: not known). */
+export interface ApprovedRequest {
+  id: string;
+  membershipId: string | null;
+}
+
 /**
  * R-950: a paid renewal (kind 'renew', ref = the plan request) as the fee of the plan Approve sold for it (ref = that
  * membership, found by the sale's requestId = the plan request's id), or null while there is no such plan (not approved
- * yet, taken back, declined). Every other request as it is. PURE.
+ * yet, taken back, declined). Every other request as it is.
+ * R-1182: a plan that the desk sold by hand has another id; the server closed the request with it. `approved` = the
+ * request rows this panel knows, with the plan each one was approved with. PURE.
  */
-export function renewAsFee(r: PayRequest, memberships: readonly { id: string; memberId: string; requestId?: string | null }[]): PayRequest | null {
+export function renewAsFee(
+  r: PayRequest,
+  memberships: readonly { id: string; memberId: string; requestId?: string | null }[],
+  approved: readonly ApprovedRequest[] = [],
+): PayRequest | null {
   if (r.kind !== 'renew') return r;
-  const sold = memberships.find((m) => m.requestId === r.ref && m.memberId === r.memberId);
+  const byHand = approved.find((x) => x.id === r.ref)?.membershipId;
+  const sold =
+    memberships.find((m) => m.requestId === r.ref && m.memberId === r.memberId) ??
+    (byHand ? memberships.find((m) => m.id === byHand && m.memberId === r.memberId) : undefined);
   return sold && r.memberId ? { ...r, ref: sold.id } : null;
 }
 
@@ -86,6 +101,8 @@ export async function sweepPaid(
     day: DateISO;
     taker: { id: string | null; name: string | null };
     save: (input: RecordPaymentInput) => Promise<{ receiptNo?: string | null }>;
+    /** R-1182: the approved renewal requests (a plan sold by hand is found by them). */
+    approved?: readonly ApprovedRequest[];
   },
   api: SweepApi = SERVER,
 ): Promise<{ r: PayRequest; why: StuckWhy }[]> {
@@ -113,7 +130,7 @@ export async function sweepPaid(
     }
     // R-950: a renewal paid in the member app becomes the receipt of the plan Approve sold for it (that sale carries the
     // plan request's id). Not approved yet, or taken back: nothing here ("Requests from the app" shows it).
-    const r = renewAsFee(paidReq, ctx.snap.memberships);
+    const r = renewAsFee(paidReq, ctx.snap.memberships, ctx.approved);
     if (!r || r.kind === 'join' || r.kind === 'shop' || !r.memberId) continue;
     const memberId = r.memberId;
     const why = stuckWhy(r, ctx.snap.memberships, ctx.unpaid);
