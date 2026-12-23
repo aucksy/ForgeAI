@@ -1018,7 +1018,7 @@ export function twinWords(older: AppMember, newer: AppMember) {
     keep: 'Keep both',
     title: `Remove the older ${name}?`,
     body1: `This removes the ${name} who joined on ${joinedOld} and has not opened the app since ${seenOld}. The newer ${name}, who joined on ${joinedNew}, stays on your list.`,
-    body2: 'Only do this if both are the same person. You cannot undo it. If you remove the wrong person, they need to join again with your gym code.',
+    body2: 'Only do this if both are the same person. Ask them first. You cannot undo it. If you remove the wrong person, they need to join again with your gym code.',
     cancel: 'Cancel',
     removing: 'Removing…',
     done: `We removed the older one. ${name} now shows once.`,

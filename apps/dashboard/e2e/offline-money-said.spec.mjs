@@ -10,6 +10,7 @@
 //     takes all of it, and nothing of it is ever sent.
 //     The same mobile typed in "Add member" again: a warning.
 //  4. "Clear offline copy" names the money that was never saved.
+//  5. A renewal request on Today, and the assistant's payment and renewal cards: the line for her, none for another member.
 // Pictures go to e2e/.results/uat/r1183-*.png (CI keeps them as "dashboard-uat-pictures").
 import { mkdirSync } from 'node:fs';
 
@@ -113,6 +114,59 @@ function planEndsSoon(server, box, day) {
   const [plan] = server.rows('membership');
   saveElsewhere(server, 'membership', { ...plan, dueOn: day, endsOn: daysBefore(day, -2) });
   box.list.push({ id: 'fd1', kind: 'fee_due', line: '1 member has a fee due today.', route: '/money/dues', at: Date.parse(`${day}T09:30:00+05:30`), urgent: true });
+}
+
+/** Renewal requests from the app (0044): the rows stand on Today. A test only reads them, it never answers one. */
+function renewalRequests(server) {
+  const rows = [];
+  const base = server.answer.bind(server);
+  server.answer = (fn, args) => (fn === 'owner_plan_requests' ? rows.map((r) => ({ ...r })) : base(fn, args));
+  return {
+    add(id, memberName) {
+      const m = server.rows('member').find((x) => x.fullName === memberName);
+      const [plan] = server.rows('plan');
+      rows.push({
+        id, kind: 'renew', from: null, to: null, planId: plan.id, planName: plan.name, status: 'pending', createdAt: NOW.getTime() - 3_600_000,
+        decidedAt: null, rosterId: m.id, memberName, decidedBy: null, membershipId: null, startsOn: null, endsOn: null,
+      });
+    },
+  };
+}
+
+/**
+ * The AI Assistant on the pretend server (0071), and its answers: "<first name> paid 500" makes a payment card,
+ * "Renew <first name>" a renewal card. Nothing reaches a real AI. `spent`: each time a card was confirmed.
+ */
+async function installAssistant(page, server) {
+  const spent = [];
+  const base = server.answer.bind(server);
+  server.answer = (fn, args) => {
+    if (fn === 'owner_ai_wallet') {
+      return {
+        ok: true, balance: 84, free_left: 34, monthly_free: 100, plan: 'pro', billing: 'yearly', trial: false, month: '2026-10', low_at: 5,
+        packs: [{ credits: 50, inr: 149 }], recent: [],
+      };
+    }
+    if (fn === 'owner_ai_task_save') return { ok: true, id: args.p_id, status: 'drafted' };
+    if (fn === 'owner_ai_tasks') return { ok: true, tasks: [] };
+    if (fn === 'owner_ai_spend') {
+      spent.push(args);
+      throw new Refusal('NO_CREDITS');
+    }
+    return base(fn, args);
+  };
+  await page.route('**/api/assist', async (route) => {
+    const text = String(route.request().postDataJSON().text ?? '');
+    const pay = /^(\w+) paid 500/.exec(text);
+    const renew = /^Renew (\w+)/.exec(text);
+    const actions = pay
+      ? [{ tool: 'record_payment', input: { member: pay[1], amount: 500, method: 'cash', note: '' } }]
+      : renew
+        ? [{ tool: 'renew', input: { member: renew[1], plan: '', months: 0, amount_paid: 0, method: 'none' } }]
+        : [{ tool: 'cannot_do', input: { reason: 'I did not understand that.' } }];
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ actions, note: '', left: 40, masked: 0 }) });
+  });
+  return { spent };
 }
 
 /** Another screen size. The colour switch sits in a menu on a phone and in the top bar on a computer: wait for the right one. */
@@ -470,4 +524,62 @@ test('R-1183 "Clear offline copy" names the money that was never saved', async (
   await ask.getByRole('button', { name: 'Delete it and clear' }).tap();
   await expect(bar(page)).toHaveCount(0, { timeout: 15_000 });
   await expect(page.getByText('All sent.')).toHaveCount(0); // it was deleted, not sent
+});
+
+test('R-1183 phone: a renewal request on Today and the payment and renewal cards of the assistant say the refused money of that member only', async ({ page }) => {
+  test.setTimeout(240_000);
+  const { server, box, asha } = await gym(page);
+  await addMember(page, { name: 'Ravi Kumar', phone: '98290 22222' });
+  await sell(page, { received: '1000' });
+  planEndsSoon(server, box, TODAY);
+  const requests = renewalRequests(server);
+  requests.add('1a2b3c4d-0000-4000-8000-000000000001', 'Asha Verma');
+  requests.add('2b3c4d5e-0000-4000-8000-000000000002', 'Ravi Kumar');
+  const { spent } = await installAssistant(page, server);
+  // The panel remembers for the life of the page that this server had no requests, so it is opened again.
+  await go(page, '/');
+  await page.reload();
+  const row = (id) => page.locator(`[data-request-row^="${id}"]`);
+  await see(row('1a2b3c4d'), { timeout: 15_000 });
+  await expect(row('1a2b3c4d')).toContainText('Asha Verma');
+  await expect(line(page)).toHaveCount(0); // nothing was refused yet
+
+  await go(page, `/members/${asha}`);
+  await goOffline(page, server);
+  await collect2000(page);
+  takeReceiptNumber(server);
+  await goOnline(page, server);
+  await expect(bar(page)).toContainText('Another receipt already has the number 2026-27/D1-0001.', { timeout: 15_000 });
+
+  // Today: the line on her request, beside Approve; none on his.
+  await go(page, '/');
+  await see(row('1a2b3c4d').getByTestId('plan-request-approve'), { timeout: 15_000 });
+  await expect(line(row('1a2b3c4d'))).toHaveText(LINE + OWNER_END);
+  await see(row('2b3c4d5e').getByTestId('plan-request-approve'));
+  await expect(row('2b3c4d5e')).toContainText('Ravi Kumar');
+  await expect(line(row('2b3c4d5e'))).toHaveCount(0);
+  await expectFitsPhone(page, 'on Today with the line on a renewal request');
+  await shot(page, 'phone-renewal-requests');
+
+  // The assistant: a payment card and a renewal card of each. No card is confirmed.
+  await go(page, '/assistant');
+  await see(page.getByRole('heading', { level: 1, name: 'AI Assistant' }), { timeout: 15_000 });
+  const paid = server.rows('payment').length;
+  for (const card of [
+    { title: 'Record a payment', button: /^Save payment/, words: (name) => `${name} paid 500 in cash`, picture: 'payment' },
+    { title: 'Renew a plan', button: /^Save renewal/, words: (name) => `Renew ${name}`, picture: 'renewal' },
+  ]) {
+    for (const who of [{ first: 'Asha', full: 'Asha Verma', held: true }, { first: 'Ravi', full: 'Ravi Kumar', held: false }]) {
+      await page.getByLabel('Ask or give a task', { exact: true }).last().fill(card.words(who.first));
+      await page.getByRole('button', { name: 'Ask the AI Assistant' }).last().click();
+      const shown = page.getByRole('main').getByRole('article', { name: card.title }).filter({ hasText: who.full });
+      await see(shown.getByRole('button', { name: card.button }), { timeout: 15_000 });
+      if (who.held) await expect(line(shown)).toHaveText(LINE + OWNER_END);
+      else await expect(line(shown)).toHaveCount(0);
+      await expectFitsPhone(page, `on the ${card.picture} card of ${who.full}`);
+      await shot(page, `phone-assistant-${card.picture}-${who.first.toLowerCase()}`);
+    }
+  }
+  expect(spent).toEqual([]);
+  expect(server.rows('payment')).toHaveLength(paid);
 });

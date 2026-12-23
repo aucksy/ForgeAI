@@ -100,7 +100,7 @@ describe('R-914: the older of two same-name app entries is a possible duplicate'
     expect(w.body1).toBe(
       'This removes the Ravi Kumar who joined on 1 Dec and has not opened the app since 2 Dec. The newer Ravi Kumar, who joined on 2 Dec, stays on your list.',
     );
-    expect(w.body2).toBe('Only do this if both are the same person. You cannot undo it. If you remove the wrong person, they need to join again with your gym code.');
+    expect(w.body2).toBe('Only do this if both are the same person. Ask them first. You cannot undo it. If you remove the wrong person, they need to join again with your gym code.');
     expect(w.done).toBe('We removed the older one. Ravi Kumar now shows once.');
     expect(w.kept).toBe('We kept both, and we will not ask you about these two again.');
   });
