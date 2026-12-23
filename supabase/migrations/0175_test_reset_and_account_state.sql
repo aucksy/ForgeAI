@@ -1,8 +1,9 @@
--- 0175 join-answer-fixes, group A (openspec/changes/join-answer-fixes/design.md D3, D4, D7).
+-- 0175 join-answer-fixes, group A (openspec/changes/join-answer-fixes/design.md D3, D4, D7, D8).
 -- Owner yes needed: NOT APPLIED LIVE. CI only until the owner's yes naming it (a live server change). Re-runnable.
 -- Apply after 0134, 0167, 0171 and 0173 (all live).
 -- Tests: supabase/tests/0132_remove_test_member.sql (section 10), 0165_start_test_member_fresh.sql (c22 to c30),
--- 0167_desk_ask.sql, 0175_account_state.sql, 0136_keep_rules.sql, 0173_gym_day_limits.sql, security.sql.
+-- 0167_desk_ask.sql, 0175_account_state.sql, 0136_keep_rules.sql, 0173_gym_day_limits.sql, security.sql; for F482
+-- 0075_gym_alerts.sql (the speed of every alert kind), 0076_panel_web_push.sql (part 14), 0151_reinstall_joins_up.sql.
 --
 -- WHAT:
 --   F476 "Remove test member" and "Start as a new member" also take the person's "Ask the desk to add me" request and
@@ -18,8 +19,19 @@
 --   F474 test_account_resets: which MettleUp accounts "Start as a new member" deleted, and when (1 year, no name, number
 --     or e-mail). member_account_state: an app whose sign-in is lost asks if its account is here, reset or gone.
 --   F479 member_ask_desk: the two alert texts say who asks, for what, and what the desk can do.
+--   F482 "X joined your gym in the MettleUp app" goes to the phones at once (40 to 110 seconds after the join), not in the
+--     next day's summary, and says if the number is on the member list. The words follow the number (2 triggers), but
+--     never send a second alert. More than 3 at one time: one push with the count. After 10 in an hour: one round each
+--     10 minutes. Nothing goes when the person left, or asked the desk or stood at the poster after the join. Rows made
+--     before this file (urgent = false) go in their summary as before.
 --
--- Undo: drop function public.owner_remove_test_member(text, text, uuid, text, boolean);
+-- Undo of F482: drop trigger gym_members_joined_words on public.gym_members; drop trigger
+--   member_pending_phones_joined_words on public.member_pending_phones; then run again ONLY the function
+--   _alert_member_joined of 0075, and ONLY the functions hq_panel_push_instant and hq_panel_digest_claim of 0098 (never
+--   the whole files: later files replaced their other functions); then drop function public._alert_joined_on_member(),
+--   public._alert_joined_on_pending(), public._alert_joined_words(uuid), public._alert_joined_line(text, boolean),
+--   public._alert_joined_hold(uuid), public._alert_joined_wanted(public.gym_alerts).
+-- Undo of the rest: drop function public.owner_remove_test_member(text, text, uuid, text, boolean);
 --   drop function public.owner_start_test_member_fresh(text, text, uuid, text, boolean); then re-run 0134, and ONLY the
 --   function owner_start_test_member_fresh of 0171 with its two grant lines, ONLY _test_account_reset of 0165, and ONLY
 --   member_ask_desk of 0167 followed by 0173 (its limit of 100). Then drop function public._test_person(uuid, text,
@@ -635,5 +647,276 @@ begin
 end $$;
 revoke all on function public.member_ask_desk(text) from public;
 grant execute on function public.member_ask_desk(text) to anon, authenticated;
+
+-- ------------------------------------------------------------------ F482: "someone joined" comes at once
+-- For the rows with tag 'joined:<member id>' only (the other use of kind member_joined, tag 'desk_number:', stays as it
+-- is). The words, from the finished first name. p_on: true = the proven number is on the gym's list, false = it is not,
+-- null = nobody can say. PURE.
+create or replace function public._alert_joined_line(p_name text, p_on boolean) returns text
+  language sql immutable set search_path = public as $$
+  select p_name || ' joined your gym in the MettleUp app. '
+      || case when p_on then 'Their phone number is on your member list.'
+              when not p_on then 'Their phone number is not on your member list.'
+              else 'See them in Members using the app.' end
+$$;
+
+-- 0075's; changed: urgent, so it goes at once whatever the gym's summary setting.
+create or replace function public._alert_member_joined() returns trigger
+  language plpgsql security definer set search_path = public as $$
+begin
+  if new.left_at is not null then return new; end if;
+  perform public._alert(new.gym_id, 'member_joined', new.member_id::text, 'joined:' || new.member_id, 'all', true,
+    public._alert_joined_line(public._alert_first_name(new.name), null),
+    '/members/app');
+  return new;
+exception when others then
+  raise warning 'alert for member % joining not made: %', new.member_id, sqlerrm;
+  return new;
+end $$;
+
+-- Writes the words that are true now into this person's join alert. It only changes a row that is there (0151 deletes
+-- the row of a reinstall), and never sent_at, so no second alert. A person who is gone or has left: nothing. Never
+-- raises, and waits 1 second at most: a member's verify or the desk's save never fails because of an alert.
+create or replace function public._alert_joined_words(p_member uuid) returns void
+  language plpgsql volatile security definer set search_path = public set lock_timeout = '1s' as $$
+declare m public.gym_members; ph text; is_on boolean; words text;
+begin
+  select * into m from public.gym_members where member_id = p_member;
+  if m.member_id is null or m.left_at is not null then return; end if;
+  if m.phone_checked_at is not null and public._r950_on_list(m.gym_id, public._norm_phone(m.checkin_phone)) then
+    is_on := true;
+  else
+    select pp.phone into ph from public.member_pending_phones pp where pp.member_id = p_member;
+    if ph is not null and not public._r950_on_list(m.gym_id, ph) then is_on := false; end if;
+  end if;
+  words := public._alert_joined_line(public._alert_first_name(m.name), is_on);
+  update public.gym_alerts set line = words where tag = 'joined:' || p_member and line is distinct from words;
+exception when others then
+  raise warning 'words of the join alert for member % not changed: %', p_member, sqlerrm;
+end $$;
+
+create or replace function public._alert_joined_on_member() returns trigger
+  language plpgsql security definer set search_path = public as $$
+begin
+  perform public._alert_joined_words(new.member_id);
+  return null;
+end $$;
+drop trigger if exists gym_members_joined_words on public.gym_members;
+create trigger gym_members_joined_words after update of phone_checked_at, checkin_phone on public.gym_members
+  for each row when (new.left_at is null) execute function public._alert_joined_on_member();
+
+create or replace function public._alert_joined_on_pending() returns trigger
+  language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'DELETE' then
+    perform public._alert_joined_words(old.member_id);
+  else
+    perform public._alert_joined_words(new.member_id);
+  end if;
+  return null;
+end $$;
+drop trigger if exists member_pending_phones_joined_words on public.member_pending_phones;
+create trigger member_pending_phones_joined_words after insert or update or delete on public.member_pending_phones
+  for each row execute function public._alert_joined_on_pending();
+
+-- A busy hour at this gym: 10 or more join alerts went out in the last hour, the newest less than 10 minutes ago. Then
+-- the next ones wait and come together (at most one round each 10 minutes).
+create or replace function public._alert_joined_hold(p_gym uuid) returns boolean
+  language sql stable security definer set search_path = public as $$
+  select count(*) >= 10 and coalesce(max(x.sent_at) > now() - interval '10 minutes', false)
+    from public.gym_alerts x
+   where x.gym_id = p_gym and x.tag like 'joined:%' and x.sent_how = 'instant' and x.sent_at > now() - interval '1 hour'
+$$;
+
+-- Must this join still ring? Not when the person left, or when a job about the same person came after the join (a
+-- request to the desk, or a number at the check-in poster): that alert rings, and the bell keeps both rows.
+create or replace function public._alert_joined_wanted(a public.gym_alerts) returns boolean
+  language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.gym_members m
+                  where m.gym_id = a.gym_id and m.member_id::text = a.ref_id and m.left_at is null)
+     and not exists (select 1 from public.gym_alerts d
+                       join public.crm_records e on e.gym_id = d.gym_id and e.kind = 'enquiry' and e.id = d.ref_id
+                      where d.gym_id = a.gym_id and d.kind = 'desk_ask' and d.created_at >= a.created_at
+                        and e.data->'deskAsk'->>'appMember' = a.ref_id)
+     and not exists (select 1 from public.gym_alerts p
+                       join public.gym_phone_links l on l.gym_id = p.gym_id and l.link_id::text = p.ref_id
+                      where p.gym_id = a.gym_id and p.kind = 'phone_link' and p.created_at >= a.created_at
+                        and l.app_member::text = a.ref_id)
+$$;
+
+revoke all on function public._alert_joined_line(text, boolean) from public, anon, authenticated;
+revoke all on function public._alert_joined_words(uuid) from public, anon, authenticated;
+revoke all on function public._alert_joined_on_member() from public, anon, authenticated;
+revoke all on function public._alert_joined_on_pending() from public, anon, authenticated;
+revoke all on function public._alert_joined_hold(uuid) from public, anon, authenticated;
+revoke all on function public._alert_joined_wanted(public.gym_alerts) from public, anon, authenticated;
+revoke all on function public._alert_member_joined() from public, anon, authenticated;
+
+-- 0098's; the lines marked F482 are new. A join waits 40 seconds, so its words can name the number; more than 3 joins of
+-- one gym (or more than one round can send) come as one push with the count.
+create or replace function public.hq_panel_push_instant(p_max int default 40)
+  returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare
+  cap int := least(greatest(coalesce(p_max, 40), 1), 200);
+  a public.gym_alerts;
+  s public.gym_web_push;
+  res jsonb := '[]'::jsonb;
+  mine jsonb;
+  n int := 0;
+  k int;
+  skip uuid[] := '{}';  -- F482: joins that already went together with an earlier one
+  ids uuid[];
+  b int;
+begin
+  perform public._hq_guard();
+  delete from public.gym_web_push w where not public._web_push_live(w);
+  update public.gym_alerts x set sent_at = now(), sent_how = 'late'
+   where x.sent_at is null and x.created_at < now() - interval '6 hours'
+     and (x.urgent or exists (select 1 from public.gym_alert_settings z where z.gym_id = x.gym_id and z.mode = 'instant'));
+  for a in
+    select x.* from public.gym_alerts x
+     where x.sent_at is null and x.created_at >= now() - interval '6 hours'
+       and (x.urgent or exists (select 1 from public.gym_alert_settings z where z.gym_id = x.gym_id and z.mode = 'instant'))
+       -- F482: a join waits 40 seconds for its number, and longer in a busy hour.
+       and (x.tag not like 'joined:%'
+            or (x.created_at <= now() - interval '40 seconds' and not public._alert_joined_hold(x.gym_id)))
+     order by x.created_at, x.alert_id
+     limit 200
+     for update of x skip locked
+  loop
+    if a.alert_id = any(skip) then continue; end if;
+    -- 0098: already done before its turn came: nobody needs to hear of it.
+    if a.kind <> 'test_alert' and a.handled_at is not null then
+      update public.gym_alerts set sent_at = now(), sent_how = 'none' where alert_id = a.alert_id;
+      continue;
+    end if;
+    -- F482: a person joined.
+    if a.tag like 'joined:%' then
+      if not public._alert_joined_wanted(a) then
+        update public.gym_alerts set sent_at = now(), sent_how = 'none' where alert_id = a.alert_id;
+        continue;
+      end if;
+      -- Every join of this gym that is ready now, locked, so a second run at the same time cannot take one of them.
+      select coalesce(array_agg(y.alert_id order by y.created_at, y.alert_id)
+                        filter (where public._alert_joined_wanted(y.al)), '{}'::uuid[])
+        into ids
+        from (select x.alert_id, x.created_at, x as al from public.gym_alerts x
+               where x.gym_id = a.gym_id and x.tag like 'joined:%' and x.urgent and x.sent_at is null
+                 and x.handled_at is null and x.created_at >= now() - interval '6 hours'
+                 and x.created_at <= now() - interval '40 seconds'
+                 for update of x skip locked) y;
+      select count(*) into b from public.gym_web_push w where w.gym_id = a.gym_id;
+      if cardinality(ids) > 3 or (cardinality(ids) > 1 and cardinality(ids) * b > cap) then
+        -- One push with the count, to each browser whose person may see one of them and has not read it.
+        mine := '[]'::jsonb;
+        k := 0;
+        for s in select w.* from public.gym_web_push w
+                  where w.gym_id = a.gym_id
+                    and exists (select 1 from public.gym_alerts x
+                                 where x.alert_id = any(ids)
+                                   and public._alert_visible(public._alert_viewer(w.gym_id, w.staff_id), x)
+                                   and public._alert_pending_for(x, w.staff_id))
+                  order by w.created_at loop
+          mine := mine || jsonb_build_array(public._web_push_item(s, 'MettleUp: news from your members',
+            format('%s people joined your gym in the MettleUp app.', cardinality(ids)), '/members/app',
+            'mettleup-joined-' || ids[1]));
+          k := k + 1;
+        end loop;
+        exit when k > 0 and n > 0 and n + k > cap;
+        update public.gym_alerts set sent_at = now(), sent_how = case when k > 0 then 'instant' else 'none' end
+         where alert_id = any(ids);
+        res := res || mine;
+        n := n + k;
+        skip := skip || ids;
+        exit when n >= cap;
+        continue;
+      end if;
+      -- One push for this person, with the words that are true now (a new list record alone changes no row).
+      perform public._alert_joined_words(a.ref_id::uuid);
+      a.line := coalesce((select x.line from public.gym_alerts x where x.alert_id = a.alert_id), a.line);
+    end if;
+    mine := '[]'::jsonb;
+    k := 0;
+    for s in select w.* from public.gym_web_push w
+              where w.gym_id = a.gym_id and (a.sub_id is null or w.sub_id = a.sub_id) order by w.created_at loop
+      if a.kind = 'test_alert' then
+        mine := mine || jsonb_build_array(public._web_push_item(s, 'MettleUp: test alert', a.line, a.route,
+                                                               'mettleup-test-' || a.alert_id));
+        k := k + 1;
+      elsif public._alert_visible(public._alert_viewer(a.gym_id, s.staff_id), a) and public._alert_pending_for(a, s.staff_id) then
+        mine := mine || jsonb_build_array(public._web_push_item(s, 'MettleUp: news from your members', a.line, a.route,
+                                                               'mettleup-alert-' || a.alert_id));
+        k := k + 1;
+      end if;
+    end loop;
+    exit when k > 0 and n > 0 and n + k > cap;
+    update public.gym_alerts set sent_at = now(), sent_how = case when k > 0 then 'instant' else 'none' end
+     where alert_id = a.alert_id;
+    res := res || mine;
+    n := n + k;
+    exit when n >= cap;
+  end loop;
+  return jsonb_build_object('ok', true, 'sends', res);
+end $$;
+
+-- 0098's; changed (F482, two places): a join that waits for its own alert is never taken by the summary.
+create or replace function public.hq_panel_digest_claim(p_gym uuid, p_slot bigint, p_max int default 40)
+  returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare
+  cap int := least(greatest(coalesce(p_max, 40), 1), 200);
+  slot timestamptz;
+  ids uuid[];
+  s public.gym_web_push;
+  v jsonb;
+  one public.gym_alerts;
+  n int;
+  res jsonb := '[]'::jsonb;
+begin
+  perform public._hq_guard();
+  if p_gym is null or p_slot is null or p_slot < 0 or p_slot > 32503680000000 then raise exception 'INVALID'; end if;
+  slot := to_timestamp(p_slot::double precision / 1000);
+  if slot > now() + interval '1 minute' then raise exception 'INVALID'; end if;
+  if not exists (select 1 from public.gyms where gym_id = p_gym) then raise exception 'INVALID'; end if;
+  insert into public.gym_alert_settings(gym_id) values (p_gym) on conflict (gym_id) do nothing;
+  update public.gym_alert_settings set last_digest_at = now()
+   where gym_id = p_gym and mode <> 'instant' and (last_digest_at is null or last_digest_at < slot);
+  if not found then return jsonb_build_object('ok', true, 'claimed', false, 'sends', '[]'::jsonb); end if;
+  update public.gym_alerts set sent_at = now(), sent_how = 'late'
+   where gym_id = p_gym and sent_at is null and created_at <= now() - interval '8 days';
+  -- 0098: what was done before the summary went is sent to nobody.
+  update public.gym_alerts set sent_at = now(), sent_how = 'none'
+   where gym_id = p_gym and sent_at is null and created_at < slot and kind <> 'test_alert' and handled_at is not null
+     and not (urgent and tag like 'joined:%');
+  -- A test alert is never part of a summary (it goes at once, to its own browser).
+  select array_agg(alert_id) into ids from public.gym_alerts
+   where gym_id = p_gym and sent_at is null and created_at < slot and kind <> 'test_alert'
+     and not (urgent and tag like 'joined:%');
+  if ids is null then return jsonb_build_object('ok', true, 'claimed', true, 'sends', '[]'::jsonb); end if;
+  update public.gym_alerts set sent_at = now(), sent_how = 'digest' where alert_id = any(ids);
+  for s in select w.* from public.gym_web_push w where w.gym_id = p_gym order by w.created_at loop
+    exit when jsonb_array_length(res) >= cap;
+    continue when not public._web_push_live(s);
+    v := public._alert_viewer(p_gym, s.staff_id);
+    -- 0098: only what this browser's person has not read, opened or removed (and nobody has done).
+    select count(*) into n from public.gym_alerts a
+     where a.alert_id = any(ids) and public._alert_visible(v, a) and public._alert_pending_for(a, s.staff_id);
+    continue when n = 0;
+    if n = 1 then
+      select a.* into one from public.gym_alerts a
+       where a.alert_id = any(ids) and public._alert_visible(v, a) and public._alert_pending_for(a, s.staff_id) limit 1;
+      res := res || jsonb_build_array(public._web_push_item(s, 'MettleUp: news from your members', one.line, one.route,
+                                                           'mettleup-alert-' || one.alert_id));
+    else
+      res := res || jsonb_build_array(public._web_push_item(s, 'MettleUp: news from your members',
+        format('%s new updates from your members. Open the admin app to see them.', n), '/', 'mettleup-digest'));
+    end if;
+  end loop;
+  return jsonb_build_object('ok', true, 'claimed', true, 'sends', res);
+end $$;
+
+revoke all on function public.hq_panel_push_instant(int) from public, anon, authenticated;
+revoke all on function public.hq_panel_digest_claim(uuid, bigint, int) from public, anon, authenticated;
+grant execute on function public.hq_panel_push_instant(int) to service_role;
+grant execute on function public.hq_panel_digest_claim(uuid, bigint, int) to service_role;
 
 notify pgrst, 'reload schema';
