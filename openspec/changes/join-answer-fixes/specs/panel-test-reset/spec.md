@@ -135,34 +135,58 @@ The alert SHALL name the person, say that they asked to be added, and say what t
 - **THEN** one request and one alert exist, as now
 
 ### Requirement: The desk hears at once that a person joined (F482)
-When a person joins the gym in the MettleUp app, in any way, the owner, the desk and the trainers SHALL get one alert within 120 seconds, also with the panel closed and also when the gym chose "Once a day" or "Once a week". The alert SHALL say if the person's phone number is on the member list.
+When a person joins the gym in the MettleUp app, in any way, the owner, the desk and the trainers SHALL get one alert within 120 seconds, also with the panel closed and also when the gym chose "Once a day" or "Once a week". The alert SHALL say if the person's phone number is on the member list. After 10 join alerts of one gym in one hour, the next joins SHALL come together, at most one round each 10 minutes.
 
-#### Scenario: verified from the Gym tab, on the list (owner's case F482)
-- **WHEN** a person joins, their number is on the member list, and the gym chose "Once a day"
+#### Scenario: joins and verifies in one go, on the list (owner's case F482)
+- **WHEN** a person joins and verifies in one go, their number is on the member list, and the gym chose "Once a day"
 - **THEN** within 120 seconds each device with alerts on gets "{name} joined your gym in the MettleUp app. Their phone number is on your member list."
+
+#### Scenario: joined before, verifies later from the Gym tab
+- **WHEN** a person who joined without a number, and already gave an alert, verifies later
+- **THEN** the bell row says if the number is on the list, and no second alert goes
 
 #### Scenario: the number is not on the list
 - **WHEN** a person joins and their verified number is not on the member list
 - **THEN** the alert ends with "Their phone number is not on your member list."
 
-#### Scenario: no number, under 18, or a number that could not be linked
+#### Scenario: no number, under 18 and not on the list, or a number that could not be linked
 - **WHEN** a person joins and the server cannot say if the number is theirs on the list
 - **THEN** the alert says "{name} joined your gym in the MettleUp app. See them in Members using the app."
 
 #### Scenario: the words wait for the number
-- **WHEN** the join is less than 60 seconds old
+- **WHEN** the join is less than 40 seconds old
 - **THEN** no phone alert goes yet, and the next round sends it with the right words
 
 #### Scenario: the person asks the desk right after the join
 - **WHEN** the person taps "Ask the desk to add me" before the join alert went out
 - **THEN** only the desk request alert goes to the phones, and the bell shows both
 
+#### Scenario: the person waits at the check-in poster right after the join
+- **WHEN** the person scans the check-in poster and must be linked, before the join alert went out
+- **THEN** only the check-in alert goes to the phones, and the bell shows both
+
+#### Scenario: a busy hour
+- **WHEN** 10 join alerts of one gym went out in the last hour and the newest is less than 10 minutes old
+- **THEN** the next joins wait, and then come in one round
+
+#### Scenario: two rounds run at the same time
+- **WHEN** a second round starts before the first one ends
+- **THEN** no join is sent twice
+
+#### Scenario: more devices than one round can send
+- **WHEN** 2 or 3 joins times the devices of the gym is more than one round can send
+- **THEN** each device gets one alert with the count
+
+#### Scenario: the summary runs while a join waits
+- **WHEN** the summary goes out and a join is less than 40 seconds old
+- **THEN** the summary leaves it, and the join gets its own alert
+
 #### Scenario: many people join together
 - **WHEN** 4 or more joins of one gym are ready in one round
 - **THEN** each device gets one alert "{n} people joined your gym in the MettleUp app." and the bell shows a row for each person
 
 #### Scenario: three people join together
-- **WHEN** 3 joins are ready in one round
+- **WHEN** 3 joins are ready in one round and one round can send them all
 - **THEN** each device gets 3 alerts, one for each person
 
 #### Scenario: the person left before the alert
@@ -170,12 +194,12 @@ When a person joins the gym in the MettleUp app, in any way, the owner, the desk
 - **THEN** no alert goes
 
 #### Scenario: the desk adds the person later
-- **WHEN** the desk adds a person whose alert said "not on your member list"
+- **WHEN** the desk adds a person whose alert said "not on your member list" and sells the plan, or the member's app reads again
 - **THEN** the bell row says that the number is on the list, and no second alert goes
 
 #### Scenario: a tap on the alert
 - **WHEN** the desk taps the alert of one person, with the panel open or closed
-- **THEN** "Members using the app" opens at that person; an alert with a count opens the list
+- **THEN** "Members using the app" opens at that person; an alert with a count, or a first name that two people have, opens the list and marks nobody
 
 #### Scenario: a gym with "Instantly"
 - **WHEN** the gym chose "Instantly"
@@ -188,6 +212,10 @@ When a person joins the gym in the MettleUp app, in any way, the owner, the desk
 #### Scenario: still works: a reinstall makes no second alert
 - **WHEN** a signed-in member installs the app again and joins
 - **THEN** no new alert is made
+
+#### Scenario: still works: the summary
+- **WHEN** the summary time comes
+- **THEN** questions, feedback and the other news go in it, as now
 
 #### Scenario: still works: other alerts go at once
 - **WHEN** a complaint, a shop order, a friend or a test alert comes
