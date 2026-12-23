@@ -50,7 +50,7 @@ Read design.md and design-answers.md first. Tests first: each new test is red on
 - [ ] 7.4 Flows `uat-restore-reset.yaml`, `uat-welcome-back.yaml`, `ios-welcome-back.yaml` with `qa-backup?state=reset|gone|here`. Proof: run ids, pictures. The real server delete is read live after migration 0175 is live.
 
 ## 8. Group D, first-day wave 2 (apps/mobile)
-- [ ] 8.1 F394: tasks 5.1 to 5.4 of openspec/changes/first-day-fixes, exactly as written there. Proof: test/onboarding/accountWait.test.ts, accountStuck.test.tsx.
+- [ ] 8.1 F394: tasks 5.1 to 5.4 of openspec/changes/first-day-fixes, exactly as written there. Proof: test/onboarding/accountWait.test.ts, accountStuck.test.ts. State 23 Dec 2026: built on build/first-day-w2; no test has run yet (cloud), no picture of the card yet.
 - [ ] 8.2 I22: task 5.5 there (`src/components/NumberPadDone.tsx`). Proof: the walk test over every phone box.
 - [ ] 8.3 G27: task 5.6 there. Proof: test/onboarding/g27SkipForNow.test.ts and the source-text negative test.
 - [ ] 8.4 Push `land/join-back`; regression uat-rel-r1054-restore, uat-rel-night-d-comeback, uat-rel-r1011-a-gym. Proof: CI, run ids, fresh review of pictures.
@@ -72,3 +72,6 @@ Read design.md and design-answers.md first. Tests first: each new test is red on
 - 2.3: `open` also returns `path` (the page with `then` and `from`), and the start-up part of A4 lives in onboarding/joinAtStart.ts, so a test runs it. Answer: yes.
 - 2.3: "still live (parseCheck)" includes the present grace of 1 hour after the code of the message ends. So up to 1 hour after that the join page opens and the server's answer shows there; only later it is the card on the Gym tab. Pick: keep, because a message that she sent in time still counts. Answer: yes.
 - 2.3, not a part of this task, read in code and not proven: a gym link that opens the app on the welcome, then a sign-in to an account that already has a profile with no gym. The join page that the router opened takes the waiting code, and 600 ms later the app moves to the Workout tab (`onLink` in _layout.tsx), so the join can be lost, on both phones. Answer: real, by reading (InviteScreen and CheckInScreen take the code when they open). Fixed 23 Dec 2026 with `keepsLinkPage` (design A5 row S05); task 3.2 walks it: link plus profile=nogym, both phones.
+- 8.1: the plan names accountStuck.test.tsx, but the test lane runs only `*.test.ts` files, so that test would never run. Pick: accountStuck.test.ts, which reads the card's tree.
+- 8.1: the plan says that a read is ignored when the account is known already. But Settings > Backup reads the account again each time it opens (AccountCard.tsx), so a sign-out in the background would not show there. Pick: a read is ignored only when a newer read, a sign-in or a sign-out is in the store already. Each scenario of the plan still holds.
+- 8.1: the plan does not say what a sign-in after "Sign in again" does to `ready`. Pick: a sign-in sets `ready` and `configured` to true, because the account is known then. A sign-out and "delete my account" also stop an older read.

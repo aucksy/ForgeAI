@@ -103,6 +103,7 @@ import {
   type WelcomeProblem,
   type WelcomeStep,
 } from '../welcomeSteps';
+import { AccountStuck } from './AccountStuck';
 import { ErasedNote } from './ErasedNote';
 import { RadioList, type RadioOption } from './RadioList';
 import { backupFileLinkShown, SIGN_IN } from '../phoneSignIn';
@@ -123,6 +124,7 @@ import { qaGoogleExtra, SignFirst } from './SignFirst';
 import { JoinQuiet } from './JoinQuiet';
 import { JOIN_QUIET_WORDS, quietJoinShown, quietStartName, welcomeJoinView } from '../joinQuiet';
 import { firstScreen, isOffline } from '../signFirst';
+import { ACCOUNT_WAIT_MS, ACCOUNT_WAIT_WORDS, accountWaitStuck } from '../accountWait';
 import { GYM_FIRST_WORDS } from '../gymFirst';
 import { backToNumber, backTryAnother, clearJoined, dropBackFind,dropHeldJoin, joinBackFound, restartVerify, resumeHeld, resumeJoined, showBackupNoteOnce, useGymFirst } from '../gymFirstApi';
 import { backPressAction, type BackStep } from '@/shop/comeBack';
@@ -304,6 +306,11 @@ export function WelcomeScreen() {
   useEffect(() => {
     if (!useAccount.getState().ready) void useAccount.getState().init().catch((e: unknown) => console.warn('[welcome] account check failed', e));
   }, []);
+  // F394: that read failed, or gave no answer in 15 s (accountWait): a card with "Try again" and "Sign in again".
+  const accountFailed = useAccount((s) => s.failed);
+  const [accountGaveUp, setAccountGaveUp] = useState(false);
+  const [waitedMs, setWaitedMs] = useState(0);
+  const [waitTry, setWaitTry] = useState(0);
   const inGym = useGymShop((s) => s.link != null);
   // F203: "Continue with phone number" (off in store builds: nothing on this screen changes then).
   const phoneOn = usePhoneSignInShown();
@@ -743,7 +750,8 @@ export function WelcomeScreen() {
     // R-1054: the build's own config, at once (the store's `configured` waited for a load nothing ran on a gym link).
     // A QA build has no Google client id; its 'googleSignIn' stand-in answers the Google tap, so the cloud phone sees SignFirst.
     canSignIn: isAccountBuild() || hasQaGoogleStandIn(qaGoogleExtra()),
-    accountReady,
+    // F394: after "Sign in again" the view no longer waits for the read; the sign-in writes the account.
+    accountReady: accountReady || accountGaveUp,
     signedIn: signedInAccount || signFirstPassed,
     othersChosen: othersOpen,
     keptWorkouts: kept,
@@ -751,6 +759,24 @@ export function WelcomeScreen() {
     // D20: only a test build (QA stand-in) keeps the old start view behind "Other ways to start".
     qaBuild: hasQaGoogleStandIn(qaGoogleExtra()),
   });
+  // F394: 15 s from the moment the wait shows, and again from each "Try again".
+  const accountWaiting = !started && firstView === 'wait';
+  useEffect(() => {
+    if (!accountWaiting) return;
+    setWaitedMs(0);
+    const t = setTimeout(() => setWaitedMs(ACCOUNT_WAIT_MS), ACCOUNT_WAIT_MS);
+    return () => clearTimeout(t);
+  }, [accountWaiting, waitTry]);
+  const accountStuck = accountWaitStuck({ ready: accountReady, failed: accountFailed, waitedMs });
+  const stuckShown = accountWaiting && accountStuck;
+  useEffect(() => {
+    if (stuckShown) AccessibilityInfo.announceForAccessibility(`${ACCOUNT_WAIT_WORDS.title}. ${ACCOUNT_WAIT_WORDS.line}`);
+  }, [stuckShown]);
+  const retryAccount = (): void => {
+    setWaitedMs(0);
+    setWaitTry((n) => n + 1);
+    void useAccount.getState().init().catch((e: unknown) => console.warn('[welcome] account check failed again', e));
+  };
   const has = (b: StartButton): boolean => shown.includes(b);
   // Integration (R-1057 + R-1059): S's firstScreen says 'steps' once signed in (J's branch said 'today'). J's join
   // screen and back mode show after the sign-in screen, so both views count as "past the sign-in screen".
@@ -1028,6 +1054,10 @@ export function WelcomeScreen() {
                   onOtherWays={() => joinLater('')}
                 />
               )}
+            </Animated.View>
+          ) : !started && firstView === 'wait' && accountStuck ? (
+            <Animated.View key="accountStuck" entering={FadeIn.duration(motion.base)} style={{ flexGrow: 1 }}>
+              <AccountStuck onRetry={retryAccount} onSignIn={() => setAccountGaveUp(true)} />
             </Animated.View>
           ) : !started && firstView === 'wait' ? (
             // R-1054: a moment while the account store reads this phone (signed in or not decides the first view).
