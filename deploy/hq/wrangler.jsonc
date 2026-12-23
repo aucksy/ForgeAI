@@ -71,6 +71,9 @@
     // R-563: where HQ asks whether gym web pages are switched on for every gym (the panel Worker's GET /api/switches,
     // its GYM_PAGES var). Only shown on a gym's page, next to that gym's own "Web page" switch.
     "PANEL_ORIGIN": "https://app.mettleup.fit",
+    // R-1228: "off" holds the WhatsApp alarm (whatsappAlarm.js) back until the live count of whatsapp-stop-is-told, task
+    // 2.5, is done and the phone tests use the reserved numbers (1.6b). Then take this line out and deploy HQ.
+    "WHATSAPP_ALARM": "off",
     // R-601: the day the logs key (secret SUPABASE_LOGS_TOKEN, R-595) ends. HQ and the watch remind the owner from
     // 30 days before. With a new key, write its end date here and deploy HQ.
     "SUPABASE_LOGS_TOKEN_EXPIRES": "2027-11-14",

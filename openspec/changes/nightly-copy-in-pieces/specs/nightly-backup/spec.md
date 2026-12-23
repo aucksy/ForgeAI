@@ -50,8 +50,12 @@ The database SHALL write the nightly copy as text pieces of about 6 MB into a cl
 - THEN it answers the whole copy as before, cut at 8 seconds
 
 #### Scenario: still works: the restore
-- WHEN CI wipes the test database and restores the joined pieces with the unchanged restore.mjs
-- THEN every table and sign-in account is identical
+- WHEN CI wipes the test database and restores the joined pieces with restore.mjs, with psql or from one `do` block
+- THEN every table and sign-in account is identical, a restore over live rows is refused, and a wrong count keeps nothing
+
+#### Scenario: a big copy can come back on the small server
+- WHEN a copy of 105 MB is restored
+- THEN the database needs less than 128 MB of memory for it, and every row is back
 
 #### Scenario: still works: the clean-up after the copy
 - WHEN the 03:00 run fires

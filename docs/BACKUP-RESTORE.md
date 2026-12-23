@@ -49,7 +49,8 @@ takes at most 16 pieces (`MAX_PIECES` in `deploy/hq/backup.js`), about 96 MB, if
 before, so everything below stays the same. HQ's "Needs you" warns at 60% and 80% of each of the three, and when a
 good night had to use the old way. The side table (`hq_stage`, no key but the server's own reads it) is emptied by HQ after
 the copy and by a database timer at 03:40 India time. The database refuses to make pieces that could bring it over 450 MB of
-its free 500 MB ("NO_ROOM"). Proof in CI: `scripts/backup/ci_drill.sh` (both ways), `ci_moment.sh`, `ci_big_copy.sh` (100 MB).
+its free 500 MB ("NO_ROOM"). The restore SQL puts the rows back in batches of about 4 MB in one transaction: as one value, a
+copy of 105 MB needed 1,114 MB of the database's memory (cloud test, 24 Dec 2026). Proof in CI: `scripts/backup/ci_drill.sh` (both ways), `ci_moment.sh`, `ci_big_copy.sh` (100 MB).
 
 **One moment (0135):** every table and the sign-in accounts are read from one moment of the database, so a payment
 and its receipt are both in a copy or both out. Bytea columns (member desk photos, key fingerprints) are packed as
@@ -126,10 +127,12 @@ stops at the first table that has rows (on purpose).
    raise exception 'not empty'; end if; set local session_replication_role = replica; select string_agg(format('public.%I',
    relname), ', ') into l from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r','p');
    execute 'truncate table ' || l; end $$;`
-   **No psql or database password?** (23 Dec 2026, his personal Chrome): make two text tables on staging, load the copy
-   and the restore SQL as base64 CSV rows with Table Editor -> Insert -> Import data from CSV, check the md5, then
-   `execute` the restore SQL in one `do` block in the SQL editor. Before loading, turn on row level security on both
-   tables and revoke all on them from anon and authenticated. Drop both tables in the wipe.
+   **No psql or database password?** (23 Dec 2026, his personal Chrome; since R-1229 the rows stand inside the restore SQL, so
+   one table is enough): make one text table on staging, load the restore SQL without its two lines `begin;` and `commit;` as
+   base64 CSV rows with Table Editor -> Insert -> Import data from CSV, check the md5, then `execute` it in one `do` block in
+   the SQL editor (CI proves this way too: `ci_drill.sh`, second round). Before loading, turn on row level security on the
+   table and revoke all on it from anon and authenticated. Drop it in the wipe. This way holds the whole file in the
+   database's memory: for a copy over 20 MB use psql.
 5. **Restore into STAGING, never live.** Supabase (staging) -> Connect -> copy the "Session pooler" connection string, then
    `psql "<staging connection string>" -v ON_ERROR_STOP=1 -f restore.sql`.
    It ends with `RESTORE OK: <n> tables, <rows> rows, <accounts> sign-in accounts`. If any table already has rows,

@@ -16,6 +16,7 @@ import { lastCheck as usageLastCheck, usageAlert } from './usage.js';
 import { backupAlert } from './backupWatch.js';
 import { readLogState } from './readLogAlert.js';
 import { whatsappState } from './whatsappAlarm.js';
+import { roomAlert, roomRecord } from './room.js';
 import {
   AI_LIMIT_MAX,
   aiLimits,
@@ -247,7 +248,9 @@ export async function handleApi(request, env, who, deps = {}) {
       const rel = await releases(env, { fetchImpl, nowMs: now.getTime() });
       // R-519: the last weekly Cloudflare free-limit check (usage.js), or null before the first one.
       const usage = await usageLastCheck(env);
-      return json(200, { system: sys, web, releases: rel, usage });
+      // R-1187 HQ: storage line: the last hourly check (room.js), or null before the first one.
+      const room = await roomRecord(env);
+      return json(200, { system: sys, web, releases: rel, usage, room });
     }
 
     if (route === 'GET /api/feedback') {
@@ -305,6 +308,9 @@ export async function handleApi(request, env, who, deps = {}) {
         // F551: does WhatsApp work (whatsappAlarm.js): { on:false } or { on, down, replies, since }; left out when it
         // cannot be read. HQ shows a red line, or a grey "switched off" line.
         whatsapp: await whatsappState(env),
+        // R-1187 HQ: storage line (room.js): the list of lines { kind, space, level, pct, mb, limitMb, since }, or
+        // [{ kind: 'unreadable' }]; left out when there is none.
+        room: (await roomAlert(env, now)) || undefined,
       });
     }
 

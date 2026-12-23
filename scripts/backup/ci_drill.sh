@@ -6,7 +6,7 @@
 #   3. tonight's copy, exactly the way the HQ Worker takes it: in pieces, through the Data API (0188), cut small here so
 #      there are many; then all of it one more time with the old way (hq_backup_snapshot, 0052), which HQ still falls back to;
 #   4. WIPE everything (every public table, every sign-in account);
-#   5. the restore file from scripts/backup/restore.mjs, run with psql;
+#   5. the restore file from scripts/backup/restore.mjs, run with psql, and the second time from one do block (SQL editor);
 #   6. the fingerprint again: it must be identical, table by table.
 # A restore drill with REAL data, on the staging project, is docs/BACKUP-RESTORE.md.
 set -euo pipefail
@@ -47,7 +47,7 @@ SQL
 round() {
 echo "$FINGERPRINT" | q -At > "$WORK/before.txt"
 if [ "$1" = "pieces" ]; then
-  pieces_copy "$WORK/copy.json" '{"p_size":20000}'
+  pieces_copy "$WORK/copy.json" '{"p_size":6000}'
   [ "$PIECES" -ge 3 ] || { echo "RESULT FAIL: only $PIECES pieces, so this proves nothing"; exit 1; }
 else
   q -At -c 'select public.hq_backup_snapshot()' > "$WORK/copy.json"
@@ -73,8 +73,30 @@ commit;
 SQL
 if [ "$(q -At -c 'select count(*) from public.gyms')" != "0" ]; then echo "FAIL: the wipe did not wipe"; exit 1; fi
 
+# A copy whose count says one gym more than it holds: refused at the end, and nothing is kept.
+node --input-type=module -e '
+import { readFileSync, writeFileSync } from "node:fs";
+const { membersOf, restoreSql } = await import(process.cwd() + "/scripts/backup/restore.mjs");
+const text = readFileSync(process.argv[1], "utf8");
+const at = [...membersOf(text, 0)].find((m) => m.key === "counts");
+const counts = JSON.parse(text.slice(at.start, at.end));
+counts.gyms += 1;
+writeFileSync(process.argv[2], restoreSql(text.slice(0, at.start) + JSON.stringify(counts) + text.slice(at.end)));
+' "$WORK/copy.json" "$WORK/wrong.sql"
+if q -f "$WORK/wrong.sql" 2> "$WORK/wrong.txt"; then echo "RESULT FAIL: a restore with a wrong count was accepted"; exit 1; fi
+grep -q 'RESTORE FAILED, nothing kept: gyms: ' "$WORK/wrong.txt" || { cat "$WORK/wrong.txt"; echo "RESULT FAIL: wrong refusal of a wrong count"; exit 1; }
+if [ "$(q -At -c 'select (select count(*) from public.gyms) + (select count(*) from auth.users)')" != "0" ]; then echo "RESULT FAIL: the refused restore kept rows"; exit 1; fi
+
 node scripts/backup/restore.mjs "$WORK/copy.json" -o "$WORK/restore.sql"
-q -f "$WORK/restore.sql"
+if [ "$1" = "pieces" ]; then
+  q -f "$WORK/restore.sql"
+else
+  # The second way of docs/BACKUP-RESTORE.md (no psql, no database password): one do block runs the whole file.
+  q -v sql="$(sed -e '/^begin;$/d' -e '/^commit;$/d' "$WORK/restore.sql")" <<'SQL'
+select set_config('mu.sql', :'sql', false) \g /dev/null
+do $$ begin execute current_setting('mu.sql'); end $$;
+SQL
+fi
 echo "$FINGERPRINT" | q -At > "$WORK/after.txt"
 
 if diff -u "$WORK/before.txt" "$WORK/after.txt"; then

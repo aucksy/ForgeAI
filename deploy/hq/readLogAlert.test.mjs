@@ -258,7 +258,8 @@ test('the every-minute run notes a failed pull at :03 (and only then)', async ()
     return new Response('[]', { status: 200 });
   };
   await quietly(() => everyMinute(env, { fetchImpl, now: () => T0 + MIN }));
-  assert.equal(kv.writes, 0, ':44 is not a read-log minute');
+  // Its own key: the hourly storage check (room.js) keeps another record in the same store.
+  assert.equal(kv.data.has(HEALTH_KEY), false, ':44 is not a read-log minute');
   await quietly(() => everyMinute(env, { fetchImpl, now: () => T0 }));
   assert.deepEqual(JSON.parse(kv.data.get(HEALTH_KEY)), { failingSince: '2026-11-16T08:43:00.000Z', why: 'key' });
 });

@@ -743,7 +743,7 @@ export function needsLines(d) {
   const out = lines.filter(([, n]) => Number(n) > 0).map(([key, n, words, href]) => ({ key, n: Number(n), words: words(Number(n)), href }));
   const u = usageLine(d && d.usageAlert);
   const b = backupLine(d && d.backupAlert);
-  return [...out, ...(u ? [u] : []), ...(b ? [b] : []), ...[...whatsappLines(d && d.whatsapp), ...readLogLines(d && d.readLog)].filter((l) => l.n > 0)];
+  return [...out, ...(u ? [u] : []), ...(b ? [b] : []), ...[...whatsappLines(d && d.whatsapp), ...readLogLines(d && d.readLog)].filter((l) => l.n > 0), ...roomLines(d && d.room)];
 }
 
 // F551 (R-1223): "Verify with WhatsApp" stopped (deploy/hq/whatsappAlarm.js, which also emails the owner).
@@ -888,6 +888,48 @@ export function backupLine(a) {
   return null;
 }
 
+// R-1187 HQ: storage line (deploy/hq/room.js judges once an hour; these are the words).
+const ROOM_WORDS = {
+  store: {
+    60: ' Nothing is lost. Ask Claude to plan more space before it reaches 80%.',
+    80: ' When it is full, nothing new can be saved. Ask Claude for more space now.',
+  },
+  files: {
+    60: ' Ask Claude to plan more space.',
+    80: ' When it is full, new pictures cannot be saved. Ask Claude for more space now.',
+  },
+};
+
+/** Who the hourly storage check is in the HQ log (deploy/hq/room.js asks with this name). */
+export const STORAGE_CHECK_ACTOR = 'storage-check@mettleup.fit';
+
+/** The rows the Log page draws: all but the hourly storage check's own (24 a day). PURE. */
+export function logRows(rows) {
+  return rows.filter((r) => r.actor !== STORAGE_CHECK_ACTOR);
+}
+
+/** The storage lines for Needs you, from /api/needs room. Each { key, n, tone, words, href }; odd values give none. PURE. */
+export function roomLines(list) {
+  const line = (key, tone, words) => ({ key: `room-${key}`, n: 1, tone, words, href: '#system' });
+  return (Array.isArray(list) ? list : []).flatMap((l) => {
+    const since = when(l && l.since);
+    if (l && l.kind === 'blind' && since) return [line('blind', 'bad', `HQ has not been able to check how full our storage is since ${since}. Ask Claude to look at it now.`)];
+    if (l && l.kind === 'unreadable') return [line('unreadable', 'bad', 'HQ could not read its last storage check. Ask Claude to look at it now.')];
+    const end = l && l.kind === 'full' && ROOM_WORDS[l.space] && ROOM_WORDS[l.space][l.level];
+    if (!end || ![l.pct, l.mb, l.limitMb].every(Number.isFinite)) return [];
+    const start = `Our ${l.space === 'files' ? 'picture storage' : 'storage'} is ${l.pct}% full (${l.mb} of ${l.limitMb} MB).`;
+    return [line(`${l.space}-${l.level}`, l.level === 80 ? 'bad' : 'warn', `${start}${end}${l.level === 80 && since ? ` Last checked: ${since}.` : ''}`)];
+  });
+}
+
+/** The lines under the storage bar on System, from /api/system room: none before a check worked. PURE. */
+export function roomSystemLines(record) {
+  const at = when(record && record.at);
+  if (!at) return [];
+  const files = Number.isFinite(record.fileMb) && Number.isFinite(record.fileLimitMb);
+  return [`Checked every hour. Last good check: ${at}.`, ...(files ? [`Pictures: ${record.fileMb} of ${record.fileLimitMb} MB.`] : [])];
+}
+
 /**
  * The red number on the menu: only what needs the owner to DO something (reply, call, check, confirm).
  * New feedback to read is listed on Needs you but not counted (fresh eyes, 8 Nov 2026: 51 messages to read
@@ -896,7 +938,7 @@ export function backupLine(a) {
 export function needsTotal(d) {
   if (!d) return 0;
   return [d.helpNeedsReply, d.leadsNew, d.gymsNew, d.paymentsWaiting, d.paymentsToCheck, usageLine(d.usageAlert) ? 1 : 0, backupLine(d.backupAlert) ? 1 : 0,
-    [...whatsappLines(d.whatsapp), ...readLogLines(d.readLog)].filter((l) => l.n > 0).length].reduce((a, n) => a + (Number(n) || 0), 0);
+    [...whatsappLines(d.whatsapp), ...readLogLines(d.readLog)].filter((l) => l.n > 0).length, roomLines(d.room).length].reduce((a, n) => a + (Number(n) || 0), 0);
 }
 
 /** "(3) MettleUp HQ" - the number first in the browser tab, nothing when 0. PURE. */
@@ -909,7 +951,9 @@ export function titleWithCount(base, n) {
 /** Which counts went UP since the last look (for the sound and the pop-up). First look: none. PURE. */
 export function needsRose(before, now) {
   if (!before || !now) return [];
-  const was = (key) => (['usage', 'backup', 'readlog', 'readlog-key', 'whatsapp', 'whatsapp-replies'].includes(key) ? (needsLines(before).some((l) => l.key === key) ? 1 : 0)
+  // R-1187: each storage level has its own key, so 60% to 80% rings; 80% down to 60% is no new line.
+  const same = (key, k) => k === key || (/^room-(store|files)-60$/.test(key) && k === key.replace('60', '80'));
+  const was = (key) => (['usage', 'backup', 'readlog', 'readlog-key', 'whatsapp', 'whatsapp-replies', 'room-store-60', 'room-store-80', 'room-files-60', 'room-files-80', 'room-blind', 'room-unreadable'].includes(key) ? (needsLines(before).some((l) => same(key, l.key)) ? 1 : 0)
     : Number(before[{ help: 'helpNeedsReply', leads: 'leadsNew', gyms: 'gymsNew', feedback: 'feedbackNew', payments: 'paymentsWaiting', checks: 'paymentsToCheck' }[key]]) || 0);
   return needsLines(now).filter((l) => l.n > was(l.key));
 }
