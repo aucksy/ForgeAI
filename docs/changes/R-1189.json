@@ -73,7 +73,7 @@
     },
     "G3_tests_first": {
       "done": false,
-      "evidence": "Section 1 (the tap), 23 Dec 2026, each run on the old code first: webPush.test.ts 11 of 41 red, alertTaps.test.ts 7 of 14 red on the missing wiring and words, openRequest.test.ts 2 of 39 red. Section 2 (the form) is not written yet"
+      "evidence": "Section 1 (the tap), 23 Dec 2026, each run on the old code first: webPush.test.ts 11 of 41 red, alertTaps.test.ts 7 of 14 red on the missing wiring and words, openRequest.test.ts 2 of 39 red. Section 2 and the words, 24 Dec 2026, also red first: r995Steps.test.ts 14 of 31, r978OneForm.test.ts 2 of 35 and 1 of 36, whatsNew.test.ts 2 of 28; all green after. The browser test of task 3.2 is not written yet"
     },
     "G4_build": {
       "done": false,
