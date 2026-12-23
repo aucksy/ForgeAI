@@ -1,0 +1,28 @@
+[
+ {
+  "test": "apps/mobile",
+  "kind": "typecheck",
+  "profile": "",
+  "verdict": "clean",
+  "faults": 0,
+  "first_step": "",
+  "file_ids": [
+   "35759d51b0340f0526b98ab42a2ea10e2c30ec2c"
+  ],
+  "app_key": "",
+  "maestro": "",
+  "image": "",
+  "runtime": "",
+  "branch": "lab/f378-design",
+  "sha": "920a48192fc3f72b84b77258d226da455b63eeb3",
+  "run_id": 51339171996,
+  "round": 1,
+  "minutes": {
+   "build": 0.0,
+   "setup": 0.1,
+   "tests": 2.4,
+   "wait": 0.2
+  },
+  "date": "2026-12-23"
+ }
+]
