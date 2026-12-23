@@ -1,20 +1,20 @@
 # R-1220 F480, one-time proof on a cloud phone (openspec/changes/phone-in-computer-mode, tasks 1.4 and section 4).
-# Lives on the branch try/f480-proof only. Never on land/ or main.
+# Lives on the branches try/f480-proof and try/f480-scan only. Never on land/ or main.
 name: F480 proof (gym QR page on a cloud phone)
 on:
   push:
-    branches: [try/f480-proof]
+    branches: [try/f480-scan]
 permissions:
   contents: read
 concurrency:
-  group: f480-proof
+  group: f480-scan
   cancel-in-progress: true
 jobs:
   phone:
     strategy:
       fail-fast: false
       matrix:
-        api: [34, 28, 36]
+        api: [29, 30, 31, 32, 33]
     name: Android API ${{ matrix.api }} with Google Play
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -22,6 +22,7 @@ jobs:
       OUT: ${{ github.workspace }}/proof-out
       API: ${{ matrix.api }}
       PROOF: openspec/changes/phone-in-computer-mode/proof
+      ROUND: scan
     steps:
       - uses: actions/checkout@v4
         with:

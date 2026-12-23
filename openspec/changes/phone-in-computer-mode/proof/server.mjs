@@ -23,18 +23,23 @@ let row = 'start';
 const events = [];
 const note = (e) => { const x = { at: Date.now(), row, ...e }; events.push(x); fs.appendFileSync(path.join(OUT, 'server.jsonl'), JSON.stringify(x) + '\n'); };
 
-const PROBE = `<script>(function(){
+// Round 2: the cloud phone has a computer's chip (x86), so its WebView says "Linux x86_64". A real phone says "Linux aarch64"
+// or "Linux armv8l"; CHIP=phone gives the page that value. Chrome 113+ says "Linux armv81" by itself and is not touched.
+const CHIP = process.env.CHIP === 'phone' ? "if(!/arm|aarch/.test(navigator.platform)){window.__realChip=navigator.platform;Object.defineProperty(Navigator.prototype,'platform',{get:function(){return 'Linux aarch64'}})}" : '';
+const PROBE = `<script>(function(){${CHIP}
 var id=Math.random().toString(36).slice(2,8);
-function send(o){o.id=id;o.href=location.href;var b=JSON.stringify(o);try{if(navigator.sendBeacon&&navigator.sendBeacon('/probe',b))return;}catch(e){}try{fetch('/probe',{method:'POST',body:b,keepalive:true});}catch(e){}}
+var t0=0;function send(o){o.id=id;if(t0)o.ms=Date.now()-t0;o.href=location.href;var b=JSON.stringify(o);try{if(navigator.sendBeacon&&navigator.sendBeacon('/probe',b))return;}catch(e){}try{fetch('/probe',{method:'POST',body:b,keepalive:true});}catch(e){}}
 window.__send=send;
 function mm(q){try{return matchMedia(q).matches}catch(e){return null}}
 function vals(){var u=navigator.userAgentData;return{ua:navigator.userAgent,platform:navigator.platform,touch:navigator.maxTouchPoints,coarse:mm('(pointer: coarse)'),anyFine:mm('(any-pointer: fine)'),hover:mm('(hover: hover)'),screen:screen.width+'x'+screen.height,inner:window.innerWidth+'x'+window.innerHeight,dpr:window.devicePixelRatio,chrome:typeof window.chrome,chromeKeys:window.chrome?Object.keys(window.chrome).join(','):null,uaData:u?{mobile:u.mobile,platform:u.platform,brands:(u.brands||[]).map(function(b){return b.brand+' '+b.version}).join('; ')}:null,secure:window.isSecureContext}}
-window.addEventListener('load',function(){send({kind:'load',vals:vals()})});
+window.addEventListener('load',function(){send({kind:'load',vals:vals()});setTimeout(function(){var r={};['open','play','download'].forEach(function(i){var n=document.getElementById(i);if(n){var b=n.getBoundingClientRect();if(b.width)r[i]=[b.left+b.width/2,b.top+b.height/2]}});send({kind:'rects',rects:r,w:window.innerWidth})},700)});
+window.addEventListener('pageshow',function(){send({kind:'pageshow'})});
 document.addEventListener('visibilitychange',function(){send({kind:'vis',vis:document.visibilityState,focus:document.hasFocus()})});
 window.addEventListener('pagehide',function(){send({kind:'pagehide'})});
 window.addEventListener('blur',function(){send({kind:'blur'})});
 window.addEventListener('focus',function(){send({kind:'focus'})});
-document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a,button'):null;send({kind:'tap',on:a?(a.id||a.textContent.slice(0,40)):'page',link:a&&a.href||null});
+document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a,button'):null;t0=Date.now();send({kind:'tap',focus:document.hasFocus(),vis:document.visibilityState,on:a?(a.id||a.textContent.slice(0,40)):'page',link:a&&a.href||null});
+[300,1500].forEach(function(w){setTimeout(function(){send({kind:'at'+w,vis:document.visibilityState,focus:document.hasFocus()})},w)});
 var n=0,t=setInterval(function(){n++;send({kind:'tick',n:n,vis:document.visibilityState,focus:document.hasFocus()});if(n>=7)clearInterval(t)},700)},true);
 })();</script>`;
 

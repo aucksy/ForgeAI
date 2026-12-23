@@ -169,19 +169,31 @@ def after(row, since, wait):
     row["bar"] = bar_of(nodes)
     row["log"] = starts()
     row["front"], row["intents"] = comp, intents[:8]
-    row["seen_text"] = [n["text"] or n["desc"] for n in nodes if (n["text"] or n["desc"])][:25]
+    row["seen_text"] = [n["text"] or n["desc"] for n in nodes if (n["text"] or n["desc"])][:45]
     row["result"] = verdict(comp, intents, row["log"], row["bar"], nodes)
     ev = events(since)
-    row["page_events"] = [{k: e.get(k) for k in ("at", "kind", "on", "link", "to", "vis", "focus", "path", "answer", "location") if e.get(k) is not None} for e in ev]
+    row["page_events"] = [{k: e.get(k) for k in ("at", "kind", "on", "link", "to", "ms", "vis", "focus", "path", "answer", "location") if e.get(k) is not None} for e in ev]
 
 
-def tap_page(kind, since, tries=3):
+def spot_of(button):
+    """Where the page says its button is, when the phone's own list does not show it (Chrome 133 sometimes)."""
+    seen = [e for e in events(0) if e.get("kind") == "rects" and (e.get("rects") or {}).get(button)]
+    boxes = [n for n in dump() if "WebView" in n["cls"] or n["text"] == "Web View"]
+    if not seen or not boxes:
+        return None
+    b = max(boxes, key=lambda n: (n["b"][2] - n["b"][0]) * (n["b"][3] - n["b"][1]))["b"]
+    x, y = seen[-1]["rects"][button]
+    k = (b[2] - b[0]) / seen[-1]["w"]
+    return (int(b[0] + x * k), int(b[1] + y * k))
+
+
+def tap_page(kind, since, tries=3, button="open"):
     """Tap the page's button and make sure that the page felt the tap."""
     for _ in range(tries):
         if kind == "big":
             tap((W // 2, H // 2))
         else:
-            n = wait_find(kind, None, 12)
+            n = wait_find(kind, None, 6) or spot_of(button)
             if not n:
                 continue
             tap(n)
@@ -436,6 +448,133 @@ def global_desktop(row):
     row["result"] = "User-Agent of a site with no choice of its own: " + ua_of(e)
 
 
+def code_kept(row):
+    """Is the gym's code in what the app in front got?"""
+    got = [x for x in row.get("log", []) if re.search(r"START u|create_activity|started ", x) and re.search(r"vending|qa\.store|mettleup", x)]
+    got += row.get("intents", []) + [x for x in row.get("seen_text", []) if x.startswith("MettleUp_dummy")]
+    return any("QA0002" in x for x in got)
+
+
+def focus_line(row):
+    out = []
+    for e in row.get("page_events", []):
+        k = e["kind"] if "kind" in e else ""
+        if k in ("tap", "at300", "at1500"):
+            out.append(f"{k}={'focus' if e.get('focus') else 'NO focus'}")
+        elif k in ("blur", "focus", "pagehide") and e.get("ms"):
+            out.append(f"{k} {e['ms']}ms")
+        elif k == "vis" and e.get("ms"):
+            out.append(f"{e['vis']} {e['ms']}ms")
+    return ", ".join(out)
+
+
+NEW_BTN = {"j": (r"^join in the app", "open"), "app": (r"google play$", "play"), "c": (r"^check in with the mettleup app", "open")}
+
+
+def new_page(where, page, then=None, wait=7):
+    """where: normal | desktop | T | <mode> | <mode>pc. then: back | late | download."""
+    path = "/app" if page == "app" else f"/{page}/QA0002"
+
+    def f(row):
+        t = now()
+        if where == "normal":
+            open_nav(path)
+            t = follow(row, path)
+        elif where == "desktop":
+            desktop_tab(path, row)
+            t = follow(row, path)
+        else:
+            scanner(BASE + path, where[0], "pc" if where.endswith("pc") else "own")
+        e = loaded(t, path, 15)
+        if not e:
+            after(row, t, 1)
+            row["result"] = "no page (302); " + row["result"]
+            return
+        row["vals"] = e["vals"]
+        time.sleep(1.5)
+        row["shot_before"] = shot(row["name"] + "-1before")
+        sh("logcat -c; logcat -b events -c")
+        t = now()
+        row["tap"] = tap_page(NEW_BTN[page][0], t, 3, NEW_BTN[page][1])
+        after(row, t, wait)
+        if not row["tap"]:
+            row["result"] = "THE TAP DID NOT REACH THE PAGE; " + row["result"]
+            return
+        if not then:
+            return
+        first = {k: row.get(k) for k in ("result", "front", "log", "intents", "seen_text", "page_events")}
+        row["first"] = first
+        sh("logcat -c; logcat -b events -c")
+        t = now()
+        if then == "back":
+            for _ in range(3):
+                sh("input keyevent 4")
+                time.sleep(1.5)
+                if not re.search(r"vending|gms", front()[0]):
+                    break
+        else:
+            n = wait_find(r"^get it on google play", None, 6)
+            if not n:
+                raise RuntimeError("no Get it on Google Play on the page")
+            tap(n)
+        os.replace(os.path.join(OUT, row["shot_after"]), os.path.join(OUT, row["name"] + "-2first.png"))
+        after(row, t, 2 if then == "back" else 9)
+        row["result"] = f"{first['result']}; then {then}: {row['result']}"
+    return f
+
+
+def plan2():
+    run("new-normal-j", new_page("normal", "j"))
+    run("new-normal-c", new_page("normal", "c"))
+    for page in ("j", "app", "c"):
+        run(f"new-desktop-{page}", new_page("desktop", page))
+    run("new-desktop-j-back", new_page("desktop", "j", "back"))
+    run("new-customtab-j", new_page("T", "j"))
+    for m in "ABCIJL":
+        run(f"new-{m}-j", new_page(m, "j"))
+        run(f"new-{m}pc-j", new_page(m + "pc", "j"))
+        run(f"new-{m}-c", new_page(m, "c"))
+    run("new-A-j-back", new_page("A", "j", "back"))
+    for w in ("A", "Apc", "B", "Bpc", "C", "I", "L"):
+        run(f"new-{w}-app", new_page(w, "app"))
+    run("new-B-j-then-weblink", new_page("B", "j", "late"))
+    run("new-Bpc-j-then-weblink", new_page("Bpc", "j", "late"))
+    for m in "ABCI":
+        run(f"new-{m}-c-then-download", new_page(m, "c", "download"))
+    print(subprocess.run(["adb", "install", "-r", f"{HERE}/apk/store.apk"], capture_output=True, text=True).stdout)
+    run("store2-A-j", new_page("A", "j"))
+    run("store2-A-app", new_page("A", "app"))
+    run("store2-desktop-j", new_page("desktop", "j"))
+    run("store2-desktop-app", new_page("desktop", "app"))
+    sh("pm uninstall qa.store")
+    print(subprocess.run(["adb", "install", "-r", f"{HERE}/apk/mettleup.apk"], capture_output=True, text=True).stdout)
+    for w in ("normal", "desktop", "A", "Apc", "B", "C", "I", "Ipc", "J", "L"):
+        for page in ("j", "c"):
+            if (w, page) != ("normal", "j"):
+                run(f"installed-{w}-{page}", new_page(w, page))
+    sh("pm uninstall com.mettleup.app")
+
+
+def live_scan(row):
+    """The live /app address (no gym in it), as the camera opens it."""
+    t = now()
+    view("https://app.mettleup.fit/app")
+    after(row, t, 10)
+
+
+def plan_scan():
+    """Chrome in normal mode, a scan with no tap: does our 302 open the Play app or Play's web page?"""
+    for n in (1, 2):
+        run(f"scan-j-{n}", chrome_scan("/j/QA0002"))
+        run(f"scan-app-{n}", chrome_scan("/app"))
+    run("scan-live-app", live_scan)
+    for page in ("j", "app"):
+        sh(f"am force-stop {CHROME}")  # Chrome was closed before the scan
+        run(f"scan-closed-chrome-{page}", chrome_scan("/j/QA0002" if page == "j" else "/app"))
+    run("scan-customtab-j", scan_page("/j/QA0002", "T", "own"))
+    run("link-tap-j", chrome_link("/j/QA0002", False))
+
+
 def plan():
     J = "/j/QA0002"
     run("chrome-normal-scan-j", chrome_scan(J))
@@ -505,10 +644,10 @@ if __name__ == "__main__":
     print("first run finished:", first_run(), flush=True)
     close_boxes()
     try:
-        plan()
+        {"2": plan2, "scan": plan_scan}.get(os.environ.get("ROUND"), plan)()
     except Exception:
         traceback.print_exc()
-    lines = [f"## API {API}, Chrome {info[CHROME]}, Play {info[PLAY]}", "", "| Row | What the phone showed | App in front |", "|---|---|---|"]
-    lines += [f"| {r['name']} | {esc(r['result'])} | {esc(r.get('front'))} |" for r in ROWS]
+    lines = [f"## API {API}, Chrome {info[CHROME]}, Play {info[PLAY]}", "", "| Row | What the phone showed | Gym code in the address | Focus | App in front |", "|---|---|---|---|---|"]
+    lines += [f"| {r['name']} | {esc(r['result'])} | {'yes' if code_kept(r) else 'no'} | {focus_line(r)} | {esc((r.get('front') or '').split('/')[0])} |" for r in ROWS]
     open(os.path.join(OUT, "table.md"), "w").write("\n".join(lines) + "\n")
     print("\n".join(lines))
