@@ -396,6 +396,11 @@ export interface CrmData {
    * its notes. Days only move forward here; a mistake is fixed by cancelling and selling again.
    */
   extendMembership(id: string, days: number, reason: string): Promise<Membership>;
+  /**
+   * R-1182: the desk says the days it gave by hand were this pause request: one line in the plan's notes with the
+   * request's mark (the server and a retry find it). The days do not change. Given twice: one line.
+   */
+  markPauseByHand(membershipId: string, requestId: string): Promise<Membership>;
   /** R-250: a plan that has not started yet starts on [newStart]; it keeps its length. */
   moveMembershipStart(id: string, newStart: DateISO): Promise<Membership>;
   /**

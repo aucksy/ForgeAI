@@ -1400,8 +1400,12 @@ export class CloudCrmData implements CrmData {
   }
   /** Step 3: offline, a plan sold (with its payment and this desk's receipt number) is kept here. */
   sellMembership(input: SellMembershipInput): Promise<SellMembershipResult> {
+    const online = () => this.run((d) => d.sellMembership(input), { moneyFor: input.collectNowP > 0 ? input.memberId : undefined });
+    // R-1182: Approve needs the server for its answer, and an old copy cannot know what another desk sold: with no
+    // internet nothing is sold and nothing is kept to send later.
+    if (input.forRequest) return online();
     return this.orKeep(
-      () => this.run((d) => d.sellMembership(input), { moneyFor: input.collectNowP > 0 ? input.memberId : undefined }),
+      online,
       () =>
         this.keepOffline('sale', input.memberId, (d) => d.sellMembership(input), {
           numbered: input.collectNowP > 0,
@@ -1471,6 +1475,9 @@ export class CloudCrmData implements CrmData {
   }
   extendMembership(id: string, days: number, reason: string) {
     return this.run((d) => d.extendMembership(id, days, reason));
+  }
+  markPauseByHand(membershipId: string, requestId: string) {
+    return this.run((d) => d.markPauseByHand(membershipId, requestId));
   }
 
   moveMembershipStart(id: string, newStart: DateISO) {

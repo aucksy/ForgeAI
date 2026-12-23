@@ -26,6 +26,8 @@ import type { CrmSnapshot } from './adapter';
 import type { CrmRecord } from './cloud';
 import { findDuplicatePhone } from '../logic/members';
 import { formatINR } from '../logic/money';
+import { twoPlansNote } from '../logic/planRequests';
+import { isPtMembership } from '../logic/pt';
 import type { Member, MemberDraft, Membership, Payment, Visit } from '../types';
 
 /**
@@ -440,6 +442,21 @@ export function isRemovedRefusal(msg: string): boolean {
   return /(^|[^A-Z_])MEMBER_REMOVED($|[^A-Z_])/.test(msg);
 }
 
+/**
+ * R-1182 (D10): another gym plan of the same member on the server whose days overlap the plan `mine` this desk sold
+ * with no internet (of several, the one that ends last), or null. A cancelled plan and a pack never count. PURE.
+ */
+export function overlappingPlan(mine: Membership, server: CrmSnapshot): Membership | null {
+  if (mine.cancelled || isPtMembership(mine)) return null;
+  let best: Membership | null = null;
+  for (const m of server.memberships) {
+    if (m.id === mine.id || m.memberId !== mine.memberId || m.cancelled || isPtMembership(m)) continue;
+    if (m.startsOn > mine.endsOn || m.endsOn < mine.startsOn) continue;
+    if (!best || m.endsOn > best.endsOn) best = m;
+  }
+  return best;
+}
+
 /** Same value, as the server keeps it (JSON). */
 function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -472,7 +489,8 @@ function rec<T extends { id: string }>(k: CrmRecord['k'], d: T): CrmRecord {
  *  - member change: newest wins. Nobody else changed the member: sent. Someone did: the change made
  *    later (by its time) is kept, and the desk gets one line saying which.
  *  - payment / sale: always sent as made (the same id and receipt number that were printed). Only a
- *    record already on the server is left out (sent before).
+ *    record already on the server is left out (sent before). R-1182: a plan sold here while another desk sold one for
+ *    the same days is sent too (it was really sold), and the desk is told.
  */
 export function replayRecords(item: OutboxItem, server: CrmSnapshot, opts: { renumber?: (p: Payment, server: CrmSnapshot) => string } = {}): Replay {
   const members = new Map(server.members.map((m) => [m.id, m]));
@@ -554,6 +572,10 @@ export function replayRecords(item: OutboxItem, server: CrmSnapshot, opts: { ren
       const ms = item.records.find((x) => x.k === 'membership')?.d as Membership | undefined;
       const made = item.records.find((x) => x.k === 'payment')?.d as Payment | undefined;
       const out: CrmRecord[] = [];
+      // As the server has it when it got there before (its answer was lost, and the desk was not told yet).
+      const mine = ms ? (server.memberships.find((x) => x.id === ms.id) ?? ms) : undefined;
+      const other = mine ? overlappingPlan(mine, server) : null;
+      const twoPlans = mine && other ? twoPlansNote(members.get(mine.memberId)?.fullName ?? 'This member', other) : null;
       if (ms && !server.memberships.some((x) => x.id === ms.id)) out.push(rec('membership', ms));
       if (made && !server.payments.some((x) => x.id === made.id)) {
         // A push that got no answer was proven never saved (STALE); its normal-series number may have
@@ -580,11 +602,11 @@ export function replayRecords(item: OutboxItem, server: CrmSnapshot, opts: { ren
           const who = members.get(pay.memberId)?.fullName ?? 'This member';
           return {
             records: out,
-            note: `${who} has now paid ${formatINR(over)} too much: another desk also took money for the same plan. Please ask the owner to check.`,
+            note: [`${who} has now paid ${formatINR(over)} too much: another desk also took money for the same plan. Please ask the owner to check.`, twoPlans].filter(Boolean).join(' '),
           };
         }
       }
-      return { records: out };
+      return { records: out, ...(twoPlans ? { note: twoPlans } : {}) };
     }
     default:
       return { records: [], drop: 'unknown kind' };
