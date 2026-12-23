@@ -1,7 +1,7 @@
 /**
  * R-1224 (F552): the words about MettleUp's access to a gym's records are true, and the same, wherever an owner reads
  * them. HQ can open the records itself in an emergency, for up to one hour (supabase 0028 hq_open_emergency); the owner
- * then gets an alert at once (0179). Before, the card, Settings and the home page said "only when you let them".
+ * then gets an alert at once (0179). Before, the card, Settings and the home page left the emergency out.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -36,7 +36,7 @@ describe('R-1224: what an owner reads about MettleUp opening the records', () =>
     expect(agreement).toContain('In an emergency, such as a fault that stops your desk, we open it for up to 1 hour and write down why.');
   });
 
-  it('no place says "only when you let them" any more', () => {
+  it('no place still says that the owner is the only one who can open the records', () => {
     for (const t of [card, settings]) expect(t).not.toMatch(/only (?:when|if) you let them/);
     expect(home).not.toContain('unless you let them in');
     expect(home).not.toContain('जब तक आप उन्हें 1 घंटे');
