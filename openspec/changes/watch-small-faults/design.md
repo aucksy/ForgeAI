@@ -33,24 +33,32 @@ fun sameEnd(startedAt: Long, endsAt: Long, overStart: Long, overEnd: Long): Bool
 /** The middle between 0 (the answer to "-15") and 15 s ("+15 s"). */
 const val SAME_END_MS = 7_500L
 ```
-4. **The kept set on the storage.** In WEAR/SetSender.kt `internal object HeldStore` with `save(ctx, held: HeldSet)`, `read(ctx, now): HeldSet?` and `drop(ctx, at: Long? = null)`, which deletes only a set with this Done time (null = any). Own preferences "forgeai_watch_done", one text key "held": a JSONObject with `row`, `at`, `w`, `r`, `wMine`, `rMine` and the boxes under the names of `WatchState.readEntry` (`eWOn` to `eWNeed`); an empty number is left out; written with `commit()`. `read` takes `key` and `workout` from the row (`LogMath.setKeyOf`, `workoutOf`) and gives null, and deletes what it refuses, for a text that does not read back, a time after `now`, or one older than `LogMath.DONE_AT_MAX_MS` (10 minutes: after that the phone would start a new rest from now).
+4. **The kept set on the storage.** In WEAR/SetSender.kt `internal object HeldStore` with `save(ctx, held: HeldSet)`, `read(ctx, now): HeldSet?` and `drop(ctx, at: Long? = null)`, which deletes only a set with this Done time (null = any). Own preferences "forgeai_watch_done", one text key "held": a JSONObject with `row`, `at`, `w`, `r`, `wMine`, `rMine` and the boxes under the names of `WatchState.readEntry` (`eWOn` to `eWNeed`); an empty number is left out; written with `commit()`. `read` takes `key` and `workout` from the row (`LogMath.setKeyOf`, `workoutOf`) and gives null, and deletes what it refuses, for a text that does not read back, a time more than 60 seconds after `now`, or one older than `LogMath.DONE_AT_MAX_MS` (10 minutes: after that the phone would start a new rest from now).
+   A Done up to 60 seconds after `now` is a watch clock that was set back a little: `send` then takes now as its time.
 5. **SetSender** gets two last parameters, `private val keep: (HeldSet) -> Unit = {}` and `private val drop: (Long) -> Unit = {}`. `doneTapped`: `keep(held)` just before `awake(true)`. `send`: `drop(held.at)` in the branch "its workout is closed", and `if (ok) drop(held.at)` as the first line of the answer of `transmit`. A failure (`ok` false: no phone) is an answer too and deletes nothing: the set stays until it has reached the phone, he taps OK on "Not saved", or 10 minutes are over. A set that goes twice changes nothing (`decideRestDone` "already", `OfflineTick` ALREADY). New:
 ```kotlin
 /** R-1170: the app was ended during the effort question: the set kept on the storage goes now, without an effort. */
 fun resume(held: HeldSet?) {
   if (held == null || ui().phase != LogPhase.IDLE) return
+  val snap = snapshot()
+  if (LogFlow.sameWorkout(held, snap) && !LogFlow.stillAsked(held, snap)) {
+    Log.i(TAG, "kept set not sent: the phone asks for another set")
+    drop(held.at)
+    return
+  }
   Log.i(TAG, "set sent without effort: the app was ended during the question")
   setUi(ui().copy(held = held))
   send(null)
 }
 ```
+   `LogFlow.stillAsked`: the newest item names the row of the kept set (`setKeyOf`), and no rest that began after Done runs. Else he went on with the phone (logged it, deleted it, or left it open), and the kept set is deleted.
 6. **MainActivity:** `keep = { HeldStore.save(applicationContext, it) }`, `drop = { HeldStore.drop(applicationContext, it) }`, and `onOk` also calls `HeldStore.drop(this)`. The set goes only after the phone's stored items are read, because the watch's own copy can still show a workout that is closed. `WatchSync.refresh(ctx, onDone: () -> Unit = {})` calls `onDone` one time: after the `finally` of its success, after its failure, and in its `catch`. In `onStart`, in place of `WatchSync.refresh(this)`:
 ```kotlin
 val main = Handler(Looper.getMainLooper())
 WatchSync.refresh(this) { main.post { resumeHeld() } } // posted, so it runs after the snapshot that the items posted
 if (!heldRead) main.postDelayed({ resumeHeld() }, 2_000L) // no answer from the Data Layer
 ```
-   `private fun resumeHeld() { if (heldRead || isDestroyed) return; heldRead = true; sender.resume(HeldStore.read(applicationContext, System.currentTimeMillis())) }`, with `private var heldRead = false` in the companion: one time for each start of the app, and only when it really runs.
+   `private fun resumeHeld() { if (heldRead || isDestroyed) return; heldRead = true; sender.resume(HeldStore.read(applicationContext, System.currentTimeMillis())) }`, with `private var heldRead = false` in the activity, not in the companion: one time for each screen, because the process lives on when he swipes MettleUp away in a workout. A screen that is only rebuilt looks again too; the phase (question, sending, "Not saved") then stops `resume`.
 7. **The phone.** In JS/restDoneRun.ts, inside `startRestDone`; `restCard.ts` and `activeWorkoutStore.ts` do not change:
 ```ts
 /** R-1170: a new workout is open: a Done that waits for an older one is let go, so its note no longer hides this workout's card. */
@@ -65,7 +73,7 @@ const letOldGo = (startedAt: number): void => {
 
 **Source of truth:** the phone, for the list, the sets and the rest. The watch keeps one set for at most 10 minutes. No key of the link changes.
 
-**Known limits:** a watch that is not opened again within 10 minutes does not send the set; it is still open on both screens. A set with no effort question goes at once and is not kept on the storage. The 7.5 seconds: when the phone's answer to "-15" gives an end more than 7.5 seconds after the watch's own, the second buzz comes as today; when the phone's rest ended more than 7.5 seconds before the watch's (two clocks apart), a "+15 s" on the phone is taken for the same end and the watch stays at "Rest over".
+**Known limits:** a watch that is not opened again within 10 minutes does not send the set; it is still open on both screens. A set with no effort question goes at once and is not kept on the storage. A kept set is let go with no word when the phone names another set or a rest that began after Done runs (also when he only ticked an earlier set, or the partner of a superset): it is still open on both screens, or logged. The watch judges by its newest stored item: when the phone went on while out of reach and that item has not come yet, the set can still go, with the old Done time. When he logs a failed set on the phone and unticks it again, the watch can send it at a start within 10 minutes. That a new screen looks again after a swipe away is read in the code (`watchContract.test.ts`), not run: no test here starts MainActivity. The 7.5 seconds: when the phone's answer to "-15" gives an end more than 7.5 seconds after the watch's own, the second buzz comes as today; when the phone's rest ended more than 7.5 seconds before the watch's (two clocks apart), a "+15 s" on the phone is taken for the same end and the watch stays at "Rest over".
 
 ## Who sees what
 | Who | What he sees | What he can do |
@@ -97,7 +105,7 @@ const letOldGo = (startedAt: number): void => {
 - **T3 (X3):** `WatchLinkTest.minusFifteenNearTheEndBuzzesOnce`: a rest with 10 s left, `shiftRest(-15_000)`, its alarm (`endRestNow` with the start kept: write only `endsAt`), then `phone.rest` with the same start and an end 800 ms ahead, then `restGone(ended = true)`: one buzz, no rest. Red on the old code (2). The same with an end 300 ms ago, and with an end 7 s after the watch's own.
 - **T4 (X4, negative):** after that end, the same start with an end 8 s and 15 s after the watch's own, and another start: a rest runs, and its end buzzes.
 - **T5 (X5):** `SetSenderTest.theAppIsEndedDuringTheQuestion`: `askedOnSetTwo()`, `ui = LogUi()`, 60 s later a new sender: `resume(HeldStore.read(...))`; one message for set 2, no effort, the time of Done; `HeldStore` is empty; with 137.5 lb and with an empty box of the phone too. With no phone: "Not saved", his numbers in the boxes, the set is still kept, one more start sends it again, and it is gone after `HeldStore.drop(ctx)` (OK). `aFailureKeepsTheSet`: no phone, the arm goes down (`onStop`), a new start with the phone near: it goes. The red proof on the old app is `K-done-killed`: a unit test of code that is not there proves nothing.
-- **T6 (X6, negative):** 10 minutes and 1 ms later; the workout closed; another workout; an effort picked before the end; a set that he ticked on the phone (the phone ignores it, no rest); a late answer for set 2 does not delete the kept set 3; what `read` refuses is deleted. The closing item comes only with the refresh: the watch's copy says "open", `phone.close()`, then `resume`: nothing is sent. `watchContract.test.ts` (f) reads the order in the text: `sender.resume(` stands only in `resumeHeld`, and `onStart` calls that only from the end of `WatchSync.refresh` and after 2 seconds.
+- **T6 (X6, negative):** 10 minutes and 1 ms later; the workout closed; another workout; an effort picked before the end; `aKeptSetIsLetGoWhenThePhoneWentOn` (he logged that set on the phone, he logged a later one and left this one open, he deleted the row: nothing is sent, no "Saved"); `aKeptSetNeverTouchesANewerRest`; a clock that went back 5 seconds (it goes) and more than 60 (deleted); a late answer for set 2 does not delete the kept set 3; what `read` refuses is deleted. The closing item comes only with the refresh: the watch's copy says "open", `phone.close()`, then `resume`: nothing is sent. `watchContract.test.ts` (f) reads the order in the text: `sender.resume(` stands only in `resumeHeld`, and `onStart` calls that only from the end of `WatchSync.refresh` and after 2 seconds.
 - **T7 (X7):** `restDone.test.ts`: as the case "K10: a watch set still waits when a second workout is open", without `frontListener`: nothing waits, no set is ticked, nothing opens. Red on the old code. Negative: an edit or a past log opens, or the same workout is paused and goes on: it still waits.
 
 **User states.** Workout open, closed, paused: X5, X6, X7 (a pause changes nothing on the watch). Phone away: X5, still works: the rest buttons. Phone app closed: X1. Old phone app or old watch app: X1 and "Who sees what". Dim screen: X2, X3. kg and lb: X1, X5. Locked, signed out, no gym: no, the watch names no set there.

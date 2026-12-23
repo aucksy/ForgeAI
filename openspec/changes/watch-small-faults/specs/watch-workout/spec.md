@@ -25,14 +25,15 @@ When a rest ended on the watch, the phone's answer for the same rest (the same s
 - **THEN** the rest gets shorter, longer or ends at once, and a rest that runs out buzzes once
 
 ### Requirement: A set outlives the watch app
-A set with the effort question SHALL be kept on the watch's storage from Done until it has reached the phone or he taps OK on "Not saved". When the app starts again within 10 minutes of Done and the same workout is open, the watch SHALL send it once, without an effort, with the numbers and the time of Done.
+A set with the effort question SHALL be kept on the watch's storage from Done until it has reached the phone or he taps OK on "Not saved". When the app starts again within 10 minutes of Done, the same workout is open and the phone still asks for that set, the watch SHALL send it once, without an effort, with the numbers and the time of Done.
 #### Scenario: X5 the app is ended during the question
 - **WHEN** the system ends the watch app while it asks "How hard was it?", and he opens MettleUp on the watch 1 minute later
 - **THEN** the set goes to the phone with his numbers (kg or lb), the watch says "Saved" or shows the rest that is left, and no question comes back
 - **AND** when the phone is away, the watch says "Not saved", his numbers are in the boxes, and the set stays kept until he taps OK; the same when the phone was away as his arm went down and the app was ended after that
 #### Scenario: X6 nothing is sent twice or in the wrong workout
 - **WHEN** the app starts again after 10 minutes, or the workout is closed or another one is open (also when the watch hears of it only at this start), or the set went already
-- **THEN** nothing is sent; and when he ticked the set on the phone meanwhile, the phone changes nothing and no rest starts
+- **THEN** nothing is sent
+- **AND** when he went on with the phone meanwhile (he logged that set, logged a later one and left this one open, or deleted the row), nothing is sent, the watch does not say "Saved", and a rest that runs is left alone
 #### Scenario: still works: the screen closes or is built again during the question
 - **WHEN** he leaves MettleUp, lets his arm go down, or the watch builds the screen again while it asks
 - **THEN** the set goes once, as in D8, D11 and D12 of `watch-and-phone-agree`

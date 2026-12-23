@@ -287,6 +287,11 @@ k_log() { # the watch app's log lines after the last mark, each with its time in
   adb logcat -d -v epoch -s ForgeWear:V ForgeUat:V 2>/dev/null | tr -d '\r' \
     | awk -v m="k-mark-$KMARK-end" 'on { print } index($0, m) { on = 1 }'
 }
+k_stop() { # the app is ended before a new case or try. The cloud has no phone, so a set of the case before is still kept:
+  # without the rm the next start would send it first, and its late log line would count for the new case (R-1170).
+  adb shell am force-stop $PKG
+  adb shell rm -f $DATA/shared_prefs/forgeai_watch_done.xml || true
+}
 k_count() { # pattern: how many of these lines
   local n
   n="$(k_log | grep -cE "$1")" || true
@@ -537,7 +542,7 @@ k_in() { # pattern: how many lines of K_LOG, one saved copy of the log, so that 
 }
 K_DONE=0
 for PAUSE in 1.5 1 0.8; do
-  adb shell am force-stop $PKG
+  k_stop
   sleep 1
   K_WHY="MettleUp did not come to the front before the case"
   k_bring || continue
@@ -588,7 +593,7 @@ log "K-done-killed"
 K_BACK='set sent without effort: the app was ended during the question'
 K_DONE=0
 for PAUSE in 1.5 1 0.8; do
-  adb shell am force-stop $PKG
+  k_stop
   sleep 1
   K_WHY="MettleUp did not come to the front before the case"
   k_bring || continue
@@ -609,7 +614,7 @@ for PAUSE in 1.5 1 0.8; do
   if [ "$K_GAP" -lt 700 ] || [ "$K_GAP" -gt 4300 ]; then continue; fi
   K_WHY="MettleUp did not come to the front again after it was ended"
   k_bring || continue
-  k_wait 15 k_line "$K_BACK"
+  if k_wait 15 k_line "$K_BACK"; then k_wait 15 k_line "$K_MSG"; fi # its answer can come some seconds later
   sleep 4 # the set must not go a second time
   K_LOG="$(k_log)"
   K_N="$(k_in "$K_BACK")"
@@ -627,7 +632,7 @@ else
   result K-done-killed FAIL "the app was ended $K_GAP ms after the item, inside the effort question: at its next start the line for the kept set is there $K_N times and the message /forge/act/done $K_SENT times (both have to be 1), \"set not sent\" $K_NOT times (it has to be 0). $(k_seen)"
 fi
 k_log > "$OUT/K-done-killed-log.txt" || true
-k_close || true # the next start then drops the set that is still kept: its workout is closed
+k_close || true
 
 # The watch rebuilds MettleUp's screen while it asks "How hard was it?" (scenario D8). A small step of the watch's text
 # size makes that rebuild on every version (the same path as a new language, or as the app's own repair of a black
@@ -642,7 +647,7 @@ K_STEP=1.1
 [ "$K_FONT" != "1.1" ] || K_STEP=1.0
 K_DONE=0
 for PAUSE in 1 0.7 0.4; do
-  adb shell am force-stop $PKG
+  k_stop
   adb shell settings put system font_scale "$K_FONT" || true
   sleep 2
   K_WHY="MettleUp did not come to the front before the case"
@@ -709,7 +714,7 @@ kf_in() { # pattern: how many lines of KF_LOG
   n="$(grep -cE "$1" <<< "$KF_LOG")" || true
   echo "${n:-0}"
 }
-adb shell am force-stop $PKG
+k_stop
 adb emu sensor set acceleration 0:1.2:9.7 >/dev/null 2>&1 || true # face up: a wrist that hangs down dims the screen
 KF_COMPS="$(adb shell pm query-services --components -a $KF_GMS.wearable.BIND 2>/dev/null | tr -d '\r' | grep "^$KF_GMS/")" || true
 [ -n "$KF_COMPS" ] || KF_COMPS="$(adb shell dumpsys package $KF_GMS 2>/dev/null | tr -d '\r' | grep -A4 "$KF_GMS.wearable.BIND" \
@@ -730,7 +735,7 @@ KF_GAP=0
 K_WHY="the phone check could not be switched off, so \"Phone not connected\" would hide the set"
 for i in 1 2 3; do
   [ "$KF_OFF" = "1" ] || break
-  adb shell am force-stop $PKG
+  k_stop
   sleep 1
   K_WHY="MettleUp did not come to the front before the case"
   k_bring || continue
@@ -796,7 +801,7 @@ else
   result K-first-set FAIL "after 60 kg and 8 reps with the crown and Done: effort question on the screen=$KF_OPEN, message /forge/act/done=$KF_SENT, refused by the watch=$KF_NOT (each has to be 1, 1, 0; the screen closed $KF_GAP ms after the item). $(k_seen)"
 fi
 k_log > "$OUT/K-first-set-log.txt" || true
-adb shell am force-stop $PKG
+k_stop
 for c in $KF_COMPS; do
   log "phone check on: $c -> $(adb shell pm enable "$c" 2>&1 | tr -d '\r')"
 done
@@ -806,7 +811,7 @@ sleep 3
 
 # Check A's workout back, with its old end time, for check B. When less than 45 s of it are left (a case needed more
 # tries), it ends 45 s from now: B needs a workout that is really open first.
-adb shell am force-stop $PKG
+k_stop
 sleep 1
 T="$(k_now)"
 if [ $((END_BY - T)) -lt 45000 ]; then

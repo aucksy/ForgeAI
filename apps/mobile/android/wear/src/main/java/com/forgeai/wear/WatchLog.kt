@@ -484,6 +484,13 @@ object LogFlow {
   fun startsOwnRest(held: HeldSet, snap: WatchState.Snapshot): Boolean =
     !LogMath.confirmed(held.key, snap.row, snap.workoutActive) && (snap.rest == null || snap.rest.startedAt < held.at)
 
+  /**
+   * R-1170: does the phone still ask for the kept set, minutes after Done? It names the same row, and no rest that began
+   * after Done runs. Else he went on (logged it, deleted it, or left it open for another one). PURE.
+   */
+  fun stillAsked(held: HeldSet, snap: WatchState.Snapshot): Boolean =
+    LogMath.setKeyOf(snap.row) == held.key && (snap.rest == null || snap.rest.startedAt <= held.at)
+
   /** R-1160: the kept set's workout is closed: the question goes, nothing was sent. */
   fun closed(ui: LogUi, now: Long): LogUi =
     ui.copy(adjust = Adjust.NONE, phase = LogPhase.IDLE, phaseAt = now, sentKey = "", held = null, edited = false, sentSet = null)

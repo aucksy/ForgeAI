@@ -647,7 +647,14 @@ class MainActivity : ComponentActivity() {
   }
 
   /**
-   * R-1170: the set that was on its way when the app was ended ([HeldStore]) goes, once for each start of the app. Only
+   * R-1170: this screen has looked for a kept set. Not in the companion: the app's process lives on when he swipes
+   * MettleUp away in a workout, and the next screen has to look again. A screen that was only rebuilt looks too; an open
+   * question, a set on its way or "Not saved" then stops [SetSender.resume].
+   */
+  private var heldRead = false
+
+  /**
+   * R-1170: the set that was on its way when the app was ended ([HeldStore]) goes, once for each screen. Only
    * after the phone's stored items were read: the watch's own copy can still show a workout that is closed.
    */
   private fun resumeHeld() {
@@ -1404,9 +1411,6 @@ class MainActivity : ComponentActivity() {
 
     /** R-353: the logging flow's state, carried across one rebuild. */
     private var keptLogUi: LogUi? = null
-
-    /** R-1170: this start of the app has looked for a kept set ([resumeHeld]). */
-    private var heldRead = false
 
     /**
      * R-442: [AmbientDiag.workoutCount] of the workout that had a black screen while the Always-on setting could

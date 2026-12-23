@@ -54,7 +54,13 @@ internal object HeldStore {
     prefs(ctx).edit().putString(KEY, j.toString()).commit()
   }
 
-  /** The kept set; null = none. A text that does not read back, a Done after [now] and one that is too old are deleted. */
+  /** A Done this far after now is a watch clock that was set back a little: it counts as now ([SetSender.send]). */
+  private const val AHEAD_MS = 60_000L
+
+  /**
+   * The kept set; null = none. Deleted: a text that does not read back, a Done more than [AHEAD_MS] after [now], and one
+   * that is too old.
+   */
   fun read(ctx: Context, now: Long): HeldSet? {
     val text = prefs(ctx).getString(KEY, null) ?: return null
     val held = try {
@@ -62,7 +68,7 @@ internal object HeldStore {
     } catch (e: JSONException) {
       null
     }
-    if (held != null && held.key.isNotEmpty() && now - held.at in 0L..LogMath.DONE_AT_MAX_MS) return held
+    if (held != null && held.key.isNotEmpty() && now - held.at in -AHEAD_MS..LogMath.DONE_AT_MAX_MS) return held
     drop(ctx)
     return null
   }
@@ -148,9 +154,18 @@ internal class SetSender(
     }
   }
 
-  /** R-1170: the app was ended during the effort question: the set kept on the storage goes now, without an effort. */
+  /**
+   * R-1170: the app was ended during the effort question: the set kept on the storage goes now, without an effort. Up to
+   * 10 minutes have passed since Done, so it goes only while the phone still asks for it ([LogFlow.stillAsked]).
+   */
   fun resume(held: HeldSet?) {
     if (held == null || ui().phase != LogPhase.IDLE) return
+    val snap = snapshot()
+    if (LogFlow.sameWorkout(held, snap) && !LogFlow.stillAsked(held, snap)) {
+      Log.i(TAG, "kept set not sent: the phone asks for another set")
+      drop(held.at)
+      return
+    }
     Log.i(TAG, "set sent without effort: the app was ended during the question")
     setUi(ui().copy(held = held))
     send(null)

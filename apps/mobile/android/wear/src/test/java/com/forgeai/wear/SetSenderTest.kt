@@ -805,7 +805,7 @@ class SetSenderTest {
     assertFalse(phone.set("squat-1").ticked)
   }
 
-  /** X6: a set that went already does not go again, and one that he ticked on the phone changes nothing there. */
+  /** X6: a set that went already does not go again. */
   @Test
   fun nothingGoesTwice() {
     askedOnSetTwo()
@@ -814,16 +814,55 @@ class SetSenderTest {
     assertFalse("it reached the phone", onStorage())
     startAgain(60_000L)
     assertSentOnce("bench-2", 60.0, 8, 8.0)
+  }
 
-    startOver()
+  /** The phone names [s] next, whatever is open before it (the real phone goes on after the newest tick). */
+  private fun phoneNames(s: FakePhone.PhoneSet) {
+    val entry = SetEntry(wOn = true, rOn = true, w = s.w, r = s.r, unit = "kg", step = 2.5, warm = false, rpe = true, rest = 60, wNeed = true)
+    phone.workout(title = s.exercise, text = s.label, done = phone.row(s), lines = NextSet(s.label, "", ""), entry = entry)
+  }
+
+  /** X6: he went on with the phone before the app started again, so the phone asks for another set: the kept one goes away. */
+  @Test
+  fun aKeptSetIsLetGoWhenThePhoneWentOn() {
+    val wentOn = mapOf<String, () -> Unit>(
+      "he logged that set on the phone" to { phone.tick("bench-2") },
+      "he logged set 3 and left this one open" to {
+        phone.set("bench-3").ticked = true
+        phoneNames(phone.set("bench-4"))
+      },
+      "he deleted the row" to {
+        phone.sets = phone.sets.filter { it.setKey != "bench-2" }
+        phone.name()
+      },
+    )
+    for ((what, act) in wentOn) {
+      startOver()
+      askedOnSetTwo()
+      act()
+      startAgain(60_000L)
+      assertNothingWent(what)
+      assertEquals("$what: no \"Saved\"", 0L, ui.savedAt)
+    }
+  }
+
+  /** X6: the phone still names the set (a superset can do that), but a rest that began after Done runs: it is left alone. */
+  @Test
+  fun aKeptSetNeverTouchesANewerRest() {
     askedOnSetTwo()
-    phone.tick("bench-2")
-    startAgain(60_000L)
-    assertEquals("the phone ignores it", listOf("bench-2"), phone.ignored.map { keyOf(it) })
-    assertFalse("set 3 stays open", phone.set("bench-3").ticked)
-    assertTrue("no rest", rests.isEmpty())
-    assertTrue("no \"Not saved\"", whyNot.isEmpty())
-    assertFalse(onStorage())
+    phone.rest(startedAt = t0 + 2_000L, endsAt = t0 + 62_000L)
+    startAgain(30_000L)
+    assertNothingWent("a newer rest runs")
+    assertEquals("the rest runs on", t0 + 62_000L, WatchState.rest(ctx)?.endsAt)
+
+    // The rest before this set, and the rest that the watch started itself at this Done, do not stop it.
+    for (startedAt in listOf(t0 - 30_000L, t0)) {
+      startOver()
+      askedOnSetTwo()
+      phone.rest(startedAt = startedAt, endsAt = t0 + 62_000L)
+      startAgain(30_000L)
+      assertSentOnce("bench-2", 60.0, 8, null)
+    }
   }
 
   /** X6: the answer for set 2 comes when set 3 is kept already. A question that is open is left alone at a start. */
@@ -844,6 +883,17 @@ class SetSenderTest {
     assertEquals(1, phone.sent.size)
   }
 
+  /** X5: the watch's clock went back 5 seconds between Done and the next start: the set goes, with the time of now. */
+  @Test
+  fun aClockThatWentBackALittleLosesNothing() {
+    askedOnSetTwo()
+    startAgain(-5_000L)
+    assertEquals(listOf("bench-2"), phone.sent.map { keyOf(it) })
+    assertEquals("the time of now", clock, logOf(phone.sent[0]).getLong("at"))
+    assertEquals(listOf(60 to clock), rests)
+    assertFalse(onStorage())
+  }
+
   /** The storage gives back the set as it was, and deletes what it refuses. */
   @Test
   fun whatTheStorageKeeps() {
@@ -851,7 +901,9 @@ class SetSenderTest {
     val held = ui.held!!.copy(wMine = true)
     HeldStore.save(ctx, held)
     assertEquals(held, HeldStore.read(ctx, t0 + LogMath.DONE_AT_MAX_MS))
-    assertNull("a Done after now", HeldStore.read(ctx, t0 - 1L))
+    // The watch's clock was set back: up to a minute it is the same Done, beyond that it is deleted.
+    assertEquals(held, HeldStore.read(ctx, t0 - 60_000L))
+    assertNull("a Done more than a minute after now", HeldStore.read(ctx, t0 - 60_001L))
     assertFalse(onStorage())
     val empty = held.copy(weight = null, entry = held.entry!!.copy(w = null, r = null))
     HeldStore.save(ctx, empty)
