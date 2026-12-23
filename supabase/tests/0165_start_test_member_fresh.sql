@@ -405,6 +405,28 @@ begin
       (select count(*) from public.gym_members where member_id in (b1, b2)) + (select count(*) from auth.users where id = v1))::text, '3');
   checks := checks + 2;
 
+  -- c31 (review, 23 Dec) a signed-in member with no number typed a test person's number at the poster and the desk said
+  -- no: starting the test person as new keeps the member and the account. c32 no number in the app, but the desk's record
+  -- of them (appMemberId), or their request joined to that record, has a real number: refused with p_sure too.
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (gid, 'member', 'm-typed', '{"fullName":"Typed Person","phone":"+919811116531"}', 1);
+  b1 := pg_temp.t165_app(gid, 'Typer', null, null, false);
+  v1 := pg_temp.t165_user('typer.t165@example.com', 'google', now()); perform pg_temp.t165_link(b1, v1);
+  insert into public.gym_phone_links(gym_id, app_member, roster_id, phone, status, decided_at)
+    values (gid, b1, 'm-typed', '+919811116531', 'declined', now());
+  r := pg_temp.t165_go(kop, 'm-typed');
+  fails := fails || pg_temp.t165_is('c31 the test person goes, the member and the account stay', coalesce(r->>'err', 'ok') || '/' ||
+    (select count(*) from public.gym_members where member_id = b1)::text || '/' || (select count(*) from auth.users where id = v1)::text, 'ok/1/1');
+  b1 := pg_temp.t165_app(gid, 'Seeta', null, null, false);
+  b2 := pg_temp.t165_app(gid, 'Tara', null, null, false);
+  insert into public.crm_records(gym_id, kind, id, data, version) values
+    (gid, 'member', 'm-seeta', jsonb_build_object('fullName', 'Seeta', 'phone', '+919811116595', 'appMemberId', b1::text), 1),
+    (gid, 'enquiry', 'ask-t165-tara', jsonb_build_object('name', 'Tara', 'phone', '+919811116594', 'status', 'joined',
+       'memberId', 'm-i', 'deskAsk', jsonb_build_object('at', 1, 'appMember', b2::text)), 1);
+  t := coalesce(pg_temp.t165_go(kop, null, b1, null, true)->>'err', 'ok') || '/' || coalesce(pg_temp.t165_go(kop, null, b2, null, true)->>'err', 'ok');
+  fails := fails || pg_temp.t165_is('c32 a real number on the record or the joined request', t, 'NOT_TEST_PERSON/NOT_TEST_PERSON');
+  checks := checks + 2;
+
   -- c28 an empty code list, and c29 no secret: nobody with a number is a test person.
   select member_id into b2 from public.gym_members where key_hash = public._hash_key('t165-veer');
   update public.phone_code_settings set owner_test_codes = '{}';
