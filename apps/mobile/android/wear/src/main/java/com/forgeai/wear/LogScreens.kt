@@ -859,7 +859,8 @@ private fun RestScreen(
   // F378 (owner, 23 Dec 2026: "Remove skip button and use that to show heart rate on left and steps on right"): the
   // orange line ([WatchCopy.restLine]) ends the rest, as Skip did. Bright, an arrow at its end says so. Dim, "End rest"
   // does not show: a tap there only wakes the watch.
-  val line = WatchCopy.restLine(card, warmNext, nextKnown, now - ui.sentAt)?.takeIf { !ambient || it != WatchCopy.END_REST }
+  val said = WatchCopy.restLine(card, warmNext, nextKnown, now - ui.sentAt)
+  val line = said?.takeIf { !ambient || it != WatchCopy.END_REST }
   val finger = remember { MutableInteractionSource() }
   val pressed by finger.collectIsPressedAsState()
   if (line != null) {
@@ -881,6 +882,8 @@ private fun RestScreen(
   }
   // When the line first showed in this rest (0 = not yet); a plain holder, so writing it draws nothing again.
   val lineAt = remember(rest.startedAt) { longArrayOf(0L) }
+  // Gone while the phone names no set: when it comes back in the same rest, it waits its second again.
+  if (said == null) lineAt[0] = 0L
   if (line != null && lineAt[0] == 0L) lineAt[0] = LogLayout.lineShownAt(rest.startedAt, wallClock())
   if (!ambient && line != null && LogLayout.lineTaps(lineAt[0], wallClock())) EndRestArea(px, finger, actions.onSkipRest)
   RestVitals(px, heart, steps, LogLayout.vitalPlaces(heartCan, stepsCan), ambient, ink)
