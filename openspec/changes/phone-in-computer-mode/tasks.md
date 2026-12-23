@@ -35,10 +35,10 @@ A helper that builds changes only the files named here; an open question goes in
 
 ## 4. A real cloud phone (one-time proof, not a new check)
 
-- [ ] 4.1 FIRST with today's three pages (git show 9ab1ea55e:...), then with the new ones: write down for each tap if the Google Play APP or a web page opens. Print window.chrome, User-Agent, platform, touch points, pointer and screen size in Chrome and in the WebView. Proof files in openspec/changes/phone-in-computer-mode/proof/ and one workflow on the branch try/f480-proof only (never on land/): a small server that serves the three pages through appLink.js (deviceOf, inAppBrowser, appBoot) with a made-up gym QA0002; an emulator with the Google Play Store image (API 34) and one older image (API 28 with Play Store); Chrome opens /j/QA0002; "Desktop site" is switched on by the real Chrome menu; pictures and navigator values before and after; a real tap on the button; then `dumpsys activity` must show com.android.vending with id=com.mettleup.app and referrer gym%3DQA0002. The same for /app. Proof: run id and pictures.
-- [ ] 4.2 The same run with a tiny scanner app made in the workflow (one WebView activity, modes: A opens other apps, B blocks other apps, C opens other apps only from the main page and not from an iframe; A and B again with the computer User-Agent) and a dummy second store app that answers market://: A ends in the Google Play app (never the dummy store) with the referrer; B and C keep the page and show the help with the code. Proof: run id and pictures.
-- [ ] 4.3 (once, a real iPad) Computer mode, scan the gym QR: if the TestFlight APP opens over the page, write down what the person sees on coming back (today: a title and a language button that does nothing).
-- [ ] 4.4 (only a real phone) An Android phone with a Google account and without MettleUp scans the gym QR in normal mode: the Google Play APP opens. The cloud phones have no account; Google's own page makes the last jump and it looks at the account. One real phone joined by the QR on 22 Dec. If it fails: every Android phone gets the page with one button (this changes his choice of 6 Dec, so it goes on the yes list). Proof: his answer or a picture.
+- [x] 4.1 (.github, one-time; runs 51337929530 today's pages, 51344913397 the new pages) FIRST with today's three pages (git show 9ab1ea55e:...), then with the new ones: write down for each tap if the Google Play APP or a web page opens. Print window.chrome, User-Agent, platform, touch points, pointer and screen size in Chrome and in the WebView. Proof files in openspec/changes/phone-in-computer-mode/proof/ and one workflow on the branch try/f480-proof only (never on land/): a small server that serves the three pages through appLink.js (deviceOf, inAppBrowser, appBoot) with a made-up gym QA0002; an emulator with the Google Play Store image (API 34) and one older image (API 28 with Play Store); Chrome opens /j/QA0002; "Desktop site" is switched on by the real Chrome menu; pictures and navigator values before and after; a real tap on the button; then `dumpsys activity` must show com.android.vending with id=com.mettleup.app and referrer gym%3DQA0002. The same for /app. Proof: run id and pictures.
+- [x] 4.2 (.github/workflows/f480-proof.yml and proof/run.py on try/f480-round2 only; same runs) The same run with a tiny scanner app made in the workflow (one WebView activity, modes: A opens other apps, B blocks other apps, C opens other apps only from the main page and not from an iframe; A and B again with the computer User-Agent) and a dummy second store app that answers market://: A ends in the Google Play app (never the dummy store) with the referrer; B and C keep the page and show the help with the code. Proof: run id and pictures.
+- [ ] 4.3 (once, a real iPad; no code; the result goes into openspec/changes/phone-in-computer-mode/verify.md; proof: a picture there) Computer mode, scan the gym QR: if the TestFlight APP opens over the page, write down what the person sees on coming back (today: a title and a language button that does nothing).
+- [ ] 4.4 (only a real phone; no code; the result goes into openspec/changes/phone-in-computer-mode/verify.md; proof: his words with date and time) An Android phone with a Google account and without MettleUp scans the gym QR in normal mode: the Google Play APP opens. The cloud phones have no account; Google's own page makes the last jump and it looks at the account. One real phone joined by the QR on 22 Dec. If it fails: every Android phone gets the page with one button (this changes his choice of 6 Dec, so it goes on the yes list). Proof: his answer or a picture.
 
 ## 5. Land and check
 
@@ -53,19 +53,15 @@ Found in the pictures of round 2 (r2-api28-05, r2-api34-05): the right page came
 and on Android 9 the button was cut by the lower edge.
 - [x] 6.1 `keepPhoneSize` in the PHONE block of join.html, get-app.html and checkin.html: when a phone draws the page more than 1.4 times wider than its screen, `main` is drawn bigger by that number and its least height is the screen's. Proof: linkPages.test.mjs "Desktop site" (7 rows: a phone, turned, own size, iPhone, iPhone turned, iPad, computer).
 - [ ] 6.2 Three browser tests in r911-uat.spec.mjs: button at least 44 px high on the phone, almost as wide as the phone, on the screen. Proof: the CI run and its pictures.
-- [ ] 6.3 One round of the cloud phones (Android 9 and 14), "Desktop site" on, /j/, /app, /c/. Proof: the pictures.
+- [ ] 6.3 (.github/workflows/f480-proof.yml and openspec/changes/phone-in-computer-mode/proof/run.py, `plan_size`, on the branch try/f480-round2 only) One round of the cloud phones (Android 9 and 14), "Desktop site" on, /j/, /app, /c/. Proof: the pictures.
 
 ## Open from build
 
 Built as small additions to the plan's text (say no, and they change):
-- The PHONE block holds two more functions than task 2.2 names: `inOwnView` (the rule of D4, so that the test runs the page's own rule) and `playAppLinks` (the two Play addresses of D5).
-  Answer: yes (Websites chat, 23 Dec 2026).
-- D6, more than one step waits for the focus: the first runs 600 ms after the focus, the others keep their distance to it. Without this, both Play addresses and the help would run in the same moment.
-  Answer: yes (Websites chat, 23 Dec 2026).
-- D8: an iPhone in computer mode goes to TestFlight only when the address holds a code of 6 letters or numbers. For other addresses (/j/ABC) an iPhone gets "Link not found" today, and still does.
-  Answer: yes (Websites chat, 23 Dec 2026).
-- D9: when the person comes back to /app after the tap, the busy look ends (the plan names this only for /j/).
-  Answer: yes (Websites chat, 23 Dec 2026).
+- The PHONE block holds two more functions than task 2.2 names: `inOwnView` (the rule of D4, so that the test runs the page's own rule) and `playAppLinks` (the two Play addresses of D5). Answer: yes (Websites chat, 23 Dec 2026).
+- D6, more than one step waits for the focus: the first runs 600 ms after the focus, the others keep their distance to it. Without this, both Play addresses and the help would run in the same moment. Answer: yes (Websites chat, 23 Dec 2026).
+- D8: an iPhone in computer mode goes to TestFlight only when the address holds a code of 6 letters or numbers. For other addresses (/j/ABC) an iPhone gets "Link not found" today, and still does. Answer: yes (Websites chat, 23 Dec 2026).
+- D9: when the person comes back to /app after the tap, the busy look ends (the plan names this only for /j/). Answer: yes (Websites chat, 23 Dec 2026).
 
 Questions:
 1. D6: a scanner's view that never says it has the focus (document.hasFocus() is always false) would get no second address and no help after the tap. Task 4.2 must print document.hasFocus() at the tap in the WebView. If it is false there, may the page skip the wait when it had no focus at the tap?
