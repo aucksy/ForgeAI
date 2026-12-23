@@ -215,7 +215,7 @@ begin
   checks := checks + 1; fails := fails || pg_temp.t189_is('9ticket', pg_temp.t189_how(m) || ' ' || pg_temp.t189_round(g) || ' ' || pg_temp.t189_round(g), 'no row Neha sent the form. nothing');
   -- Two persons with one number both opened the form: the row of the one who sent it goes, the other's stays.
   m := pg_temp.t189_join(g, 'Lakshmi', interval '3 minutes', '9000189041');
-  m2 := pg_temp.t189_join(g, 'A member', interval '3 minutes', '9000189041');
+  m2 := pg_temp.t189_join(g, 'Ravindra', interval '3 minutes', '9000189041');
   perform pg_temp.t189_ticket(g, m, '9000189041', interval '2 minutes', true);
   perform pg_temp.t189_ticket(g, m2, '9000189041', interval '1 minute', true);
   perform pg_temp.t189_form(g, 't189-form-minu', 'Minu Das', '9000189041', interval '0');
