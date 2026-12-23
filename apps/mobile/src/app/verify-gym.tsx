@@ -52,11 +52,11 @@ export default function VerifyGymScreen() {
    * tab with the plan, no card.
    */
   const leave = (found = false): void => {
-    // F475: on the "no longer joined" card the phone lets that gym go first.
+    // F475: on the "no longer joined" card the phone lets that gym go first, and the Workout tab opens.
     leavingUntil = Date.now() + LEAVING_MS;
-    letGoIfGone();
+    const gone = letGoIfGone();
     restartVerify();
-    const next = link ? afterJoinPath(link.joinCode, params.then) : '/shop';
+    const next = gone ? '/workout' : link ? afterJoinPath(link.joinCode, params.then) : '/shop';
     const fromGym = (Array.isArray(params.from) ? params.from[0] : params.from) === 'gym';
     const to = found && fromGym && next === '/workout' ? '/shop' : next;
     // Found on the Gym tab: "My gym" with the plan, not the Shop a gym with products opens on.

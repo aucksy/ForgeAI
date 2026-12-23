@@ -82,12 +82,11 @@ import { requestGymSection } from './gymSectionRequest';
 
 type Look = { state: 'loading' } | { state: 'found'; gym: GymPreview } | { state: 'none' } | { state: 'failed'; words: string };
 
-/** F477: an account that the gym deleted with the join is forgotten, behind the page (cloud/account; it never throws). */
-const forgetDeadAccount = (): void => {
+/** F477: an account that the gym deleted with the join is forgotten (cloud/account; it never throws). */
+const forgetDeadAccount = (): Promise<unknown> =>
   import('@/cloud/account')
     .then((m) => m.forgetDeadAccount())
     .catch((e: unknown) => console.warn('[ForgeErr] invite page: the stored account could not be looked up', e));
-};
 
 /** One word of the page's link (`then`, `from`). */
 const routeWord = (v: string | string[] | undefined): string | undefined => (Array.isArray(v) ? v[0] : v);
@@ -278,12 +277,13 @@ export function InviteScreen() {
    * Gym tab with a verify ask), or the check-in it came for. Opened from the Gym tab's card (`fromDoor`): back there.
    */
   const toGym = (): void => {
-    // F475: on the "no longer joined" card the phone lets that gym go first.
-    letGoIfGone();
+    // F475: on the "no longer joined" card the phone lets that gym go first, and the Workout tab opens.
+    const gone = letGoIfGone();
     clearJoined();
     showBackupNoteOnce();
     leaving.current = true;
     void clearPendingGym();
+    if (gone) return router.replace('/workout');
     if (fromDoor) {
       requestGymSection('gym');
       return router.replace('/shop');
@@ -411,15 +411,25 @@ export function InviteScreen() {
       },
     );
     // Meanwhile she left the page, another reader let the gym go, or a join is on the screen: that one goes on.
-    if (closed.current || leaving.current || openedFor.current !== code) return;
-    if (useGymShop.getState().link?.memberKey !== key || useGymFirst.getState().held) return;
-    // A page that was opened on top of this one stays where it is, with its own check.
-    if (!navigation.isFocused()) return;
+    const stillHere = (): boolean => {
+      if (closed.current || leaving.current || openedFor.current !== code) return false;
+      if (useGymShop.getState().link?.memberKey !== key || useGymFirst.getState().held) return false;
+      // A page that was opened on top of this one stays where it is, with its own check.
+      return navigation.isFocused();
+    };
+    if (!stillHere()) return;
     if (end === 'joinAgain') {
-      // The gym's colours go, and the app draws this page again: it is the join form of the same gym now.
-      gymLetGo(key);
-      forgetDeadAccount();
-      clearJoined();
+      // The spinner stays until the dead account is forgotten, so nothing that she types is lost.
+      setOpening(true);
+      try {
+        await forgetDeadAccount();
+        if (!stillHere()) return;
+        // The gym's colours go, and the app draws this page again: it is the join form of the same gym now.
+        gymLetGo(key);
+        clearJoined();
+      } finally {
+        setOpening(false);
+      }
       return;
     }
     if (end === 'verified') {

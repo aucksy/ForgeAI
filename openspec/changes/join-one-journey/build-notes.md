@@ -20,6 +20,11 @@
   - Test names on the pages: `verify-membership-gone`, `verify-membership-join-again`, `verify-membership-skip`, `invite-screen-button` ("Check in now"), `gym-desk-ask-card`.
   - Where a join ends is in shop/inviteLanding.ts (`openInvite`, `verifiedMeanwhile`). A saved finished join goes only when she is told that she is in (`forgetJoinedHeld`), leaves the page, or the gym removed the join; never on offline or no answer.
   - `verifiedShown(gym)` is memory only: a flow that wants the verified card twice for one gym needs a new app start.
+- Group C, repairs after the review (24 Dec 2026), what they add to 6.4 to 6.6:
+  - "Request sent to {gym}" on a failed read needs a request that was really sent, or one that the gym said is waiting (`requestSent`). A call to the desk is not a request. It lives in memory, as the card itself; after a restart the gym's own answer shows the waiting card on the Gym tab.
+  - The gym removed the join while the app was closed on the welcome: the next tap on the join button joins again. Removed later, while the number form is open: the "no longer joined" card, after the number is verified.
+  - "Skip for now" on that card always opens the Workout tab, also from the Gym tab's card and after a check-in poster.
+  - The invite page keeps its spinner until the dead account is forgotten, and only then lets the gym go.
 - Task 6.7, built (24 Dec 2026), no phone run yet:
   - `deskNext=` is an addition to the plan: the answer from the NEXT start of the app. With only `desk=`, the answer is in memory, so it is lost when the app closes, or the open card shows it before the app closes.
   - With a made-up desk answer, the Gym tab shows the card that belongs to it: her waiting request (also for `gone`, until she taps "Refresh"), or a test plan for `in`. So `desk=sent` alone now shows the waiting card there too; uat-lab-1b-desk.yaml does not open that tab.

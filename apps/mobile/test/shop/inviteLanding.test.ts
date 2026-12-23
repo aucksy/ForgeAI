@@ -211,7 +211,11 @@ describe('InviteScreen.tsx (source: no screen renderer in these tests)', () => {
   it('a: each end does what the design says', () => {
     expect(S).toMatch(/end === 'verified'\) \{?[\s\S]{0,120}toVerified\(\)/);
     expect(S).toMatch(/end === 'gymTab'\) \{[\s\S]{0,200}clearJoined\(\);[\s\S]{0,80}requestGymSection\('gym'\);[\s\S]{0,80}router\.replace\('\/shop'\)/);
-    expect(S).toMatch(/end === 'joinAgain'\) \{[\s\S]{0,300}gymLetGo\(key\);[\s\S]{0,120}forgetDeadAccount\(\);[\s\S]{0,80}clearJoined\(\)/);
+    // The page's own wrapper gives the promise back: without it the wait above it would be no wait.
+    expect(S).toMatch(/const forgetDeadAccount = \(\): Promise<unknown> =>\s*import\('@\/cloud\/account'\)/);
+    // The spinner stays while the dead account is forgotten, so she never types in a form that is drawn again; an answer
+    // that comes when she left, or joined another gym, lets no gym go.
+    expect(S).toMatch(/end === 'joinAgain'\) \{[\s\S]{0,200}setOpening\(true\);\s*try \{\s*await forgetDeadAccount\(\);\s*if \(!stillHere\(\)\) return;[\s\S]{0,160}gymLetGo\(key\);\s*clearJoined\(\);\s*\} finally \{\s*setOpening\(false\);/);
   });
   it('b: the page finishes its own code; the finished join too', () => {
     expect(S).toContain('finishInvite(code)');
@@ -227,8 +231,10 @@ describe('InviteScreen.tsx (source: no screen renderer in these tests)', () => {
     const look = S.slice(S.indexOf('const lookOnce = '), S.indexOf('const openedFor = '));
     const ends = look.indexOf("if (end === 'joinAgain')");
     const guards = look.slice(0, ends);
-    expect(guards).toContain('if (closed.current || leaving.current || openedFor.current !== code) return;');
-    expect(guards).toContain('if (useGymShop.getState().link?.memberKey !== key || useGymFirst.getState().held) return;');
+    expect(guards).toContain('if (closed.current || leaving.current || openedFor.current !== code) return false;');
+    expect(guards).toContain('if (useGymShop.getState().link?.memberKey !== key || useGymFirst.getState().held) return false;');
+    expect(guards).toContain('return navigation.isFocused();');
+    expect(guards.trimEnd().endsWith('if (!stillHere()) return;')).toBe(true);
     expect(guards).not.toMatch(/clearJoined|gymLetGo\(key|saveHeld/);
     expect(look).not.toMatch(/end === 'stay'/);
     // The spinner is the one that the page has; it is never an empty page.
