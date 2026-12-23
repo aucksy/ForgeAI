@@ -59,6 +59,9 @@ class RestTapTest {
   private var snap by mutableStateOf(resting)
   private var ui by mutableStateOf(LogUi())
   private var now by mutableStateOf(start)
+
+  /** The real clock, when it is ahead of the time that the screen was drawn with (null = the same). */
+  private var wall by mutableStateOf<Long?>(null)
   private var dim by mutableStateOf(false)
   private var heartOn by mutableStateOf(true)
   private var stepsOn by mutableStateOf(true)
@@ -112,6 +115,7 @@ class RestTapTest {
         ),
         steps = if (stepsOn) 6420L else null,
         stepsCan = stepsOn,
+        wallClock = { wall ?: now },
       )
     }
     controller.start().postCreate(null).resume().visible()
@@ -261,6 +265,26 @@ class RestTapTest {
     at(start + 2_000L)
     tap(228f, 270f)
     assertEquals(1, ended)
+  }
+
+  /** Red when the line's first second is measured with the time on the screen, not with the real clock. */
+  @Test
+  fun aRestThatComesLateFromThePhoneWaitsItsWholeSecond() {
+    snap = resting.copy(rest = null)
+    pass(50L)
+    // The rest began 2 seconds before it reaches the watch, and its first draw still has a time 1.3 seconds old.
+    wall = start + 1_300L
+    snap = resting.copy(rest = WatchState.Rest(startedAt = start - 700L, endsAt = start + 119_300L, next = ""))
+    pass(50L)
+    tap(228f, 270f)
+    assertEquals("at the first draw", 0, ended)
+    wall = null
+    at(start + 1_500L)
+    tap(228f, 270f)
+    assertEquals("200 ms after the line first showed", 0, ended)
+    at(start + 2_400L)
+    tap(228f, 270f)
+    assertEquals("1,100 ms after", 1, ended)
   }
 
   /** Red when there is something to tap while no line shows, or when a rest the phone left unnamed cannot be ended. */

@@ -171,6 +171,9 @@ class WatchLayoutTest {
     for (ms in listOf(-500L, 0L, 1_000L, 2_999L)) assertNull("$ms ms", WatchCopy.restLine(old, warm = false, nextKnown = false, waitedMs = ms))
     for (ms in listOf(3_000L, 60_000L)) assertEquals("$ms ms", "End rest", WatchCopy.restLine(old, warm = false, nextKnown = false, waitedMs = ms))
     assertEquals("End rest", WatchCopy.restLine(old, warm = true, nextKnown = false, waitedMs = 3_000L))
+    // The watch's clock went back after the set was sent: up to 3 seconds it still waits, more counts as waited.
+    for (ms in listOf(-2_999L, -3_000L)) assertNull("$ms ms", WatchCopy.restLine(old, warm = false, nextKnown = false, waitedMs = ms))
+    for (ms in listOf(-3_001L, -3_600_000L)) assertEquals("$ms ms", "End rest", WatchCopy.restLine(old, warm = false, nextKnown = false, waitedMs = ms))
   }
 
   // ---------------------------------------------------------------- R-269: workout saved

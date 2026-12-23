@@ -9,7 +9,8 @@ import java.io.File
 /**
  * F378 (R-1173): the member's step count stays in the memory of the open watch screen. The privacy notice promises that
  * MettleUp does not save or send it, so this test reads the source files as text and goes red when somebody saves,
- * sends or logs the number.
+ * sends or logs the number. The last tests read, in the same way, rules of the listener and of the question that need a
+ * real watch to run.
  */
 class StepsPrivateTest {
   private val dir = "src/main/java/com/forgeai/wear"
@@ -109,6 +110,12 @@ class StepsPrivateTest {
     val screen = source("MainActivity.kt")
     assertTrue("no log lines found in MainActivity.kt", logged(screen).size >= 20)
     assertEquals(emptyList<String>(), leaks(screen))
+    // The two files that draw the number get it under the name "steps".
+    for (name in listOf("LogScreens.kt", "WatchScreens.kt")) {
+      val code = source(name)
+      assertTrue("$name does not get the number as \"steps\" any more: this test looks for the wrong word", code.contains("steps: Long?"))
+      assertEquals("a log line of $name holds the steps", emptyList<String>(), leaks(code))
+    }
     // StepCount.kt: each log line has fixed words, and at most the error beside them.
     val lines = logged(source("StepCount.kt"))
     assertTrue("no log lines found in StepCount.kt", lines.size >= 4)
@@ -127,6 +134,8 @@ class StepsPrivateTest {
     assertEquals(1, leaks("AmbientDiag.note(this, \"count \$steps\")").size)
     assertEquals(1, leaks("Log.i(TAG, \"count \" + it.steps)").size)
     assertEquals(1, leaks("Log.w(\n  TAG,\n  \"count\",\n  Exception(daySteps.toString()),\n)").size)
+    // As LogScreens.kt writes the number on the screen.
+    assertEquals(1, leaks("Log.d(\"ForgeWear\", \"rest \" + String.format(java.util.Locale.US, \"%,d\", steps))").size)
     assertEquals(0, leaks("Log.i(TAG, \"steps: listening\")\nval n = daySteps").size)
     assertEquals(1, numberLines("prefs().edit().putLong(\"n\", daySteps!!.steps).apply()").size)
     assertEquals(0, numberLines("// daySteps lives here only").size)
@@ -139,6 +148,42 @@ class StepsPrivateTest {
     assertTrue(code.contains("prefs().getBoolean(KEY_ASKED_STEPS, false)"))
     // asked(key) also counts the old key "asked", which was given before the steps existed.
     assertFalse("the old key counts for steps", code.contains("asked(KEY_ASKED_STEPS)"))
+  }
+
+  /** The code of a file without its comment lines, each run of spaces and new lines as one space. */
+  private fun flat(name: String): String =
+    source(name).lines().map { it.trim() }
+      .filterNot { it.startsWith("//") || it.startsWith("*") || it.startsWith("/*") }
+      .joinToString(" ").replace(Regex("""\s+"""), " ")
+
+  /** Red when a double tap on the screen before can press "Not now" (for ever), or one on "Not now" can press Done. */
+  @Test
+  fun noTouchCountsWhenTheQuestionComesAndWhenItGoes() {
+    val code = flat("MainActivity.kt")
+    assertTrue(
+      code.contains("DisposableEffect(stepsQuestion) { if (stepsQuestion) dropTouches() onDispose { if (stepsQuestion) dropTouches() } }"),
+    )
+    assertTrue(code.contains("fun dropTouches() { dropTouchUntil = SystemClock.uptimeMillis() + STEPS_NO_TOUCH_MS }"))
+  }
+
+  /** Red when the "no" of a second tap on "Allow" stays after the member allowed it, or when coming back asks again. */
+  @Test
+  fun backInFrontThePermissionItselfCounts() {
+    val resume = flat("MainActivity.kt").substringAfter("override fun onResume()", "").substringBefore("override fun onPause()")
+    assertTrue(resume.contains("if (!stepsAllowed && hasStepsPermission()) { stepsAllowed = true stepsAnswered() }"))
+    assertFalse(resume.contains("askSteps") || resume.contains("askStepsPermission") || resume.contains("allowSteps()"))
+  }
+
+  /**
+   * Health Services keeps one callback for the whole app. Red when a late answer for a screen that is gone clears it (it
+   * can belong to the next screen), or when a stop does not send the clear itself.
+   */
+  @Test
+  fun onlyAStopClearsTheListener() {
+    val code = flat("StepCount.kt")
+    assertTrue(code.contains("override fun onRegistered() { if (!wanted) return registered = true"))
+    assertTrue(code.contains("fun stop() { if (!wanted) return wanted = false registered = false clear() }"))
+    assertEquals("calls of clear()", 1, Regex("""(?<!fun )\bclear\(\)""").findAll(code).count())
   }
 
   @Test

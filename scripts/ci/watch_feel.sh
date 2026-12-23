@@ -1136,7 +1136,7 @@ d_link() { # K-steps-link: the phone's link opened the app and no workout comes:
 }
 
 d_tap_safe() { # K-steps-tap: a workout comes while the question is up, and a tap falls at once where Done is
-  local i t a b after why="" x y start
+  local i t a b after why="" x y start key
   if [ "$D_ASKED" = "0" ]; then
     result K-steps-tap INFO "not decided: this run never saw the question (this image counts steps: $D_CAN)"
     return
@@ -1166,6 +1166,10 @@ d_tap_safe() { # K-steps-tap: a workout comes while the question is up, and a ta
       return
     fi
     if [ "$after" != "set" ]; then why="the set screen could not be read after the tap ($after)"; D_IS="?"; continue; fi
+    # The tap proves something only when the question was gone already: a tap on its "Not now" saves the answer.
+    key="$(d_key)"
+    if [ "$key" = "1" ]; then why="the tap hit the old question (its answer \"askedSteps\" is saved)"; D_IS="?"; continue; fi
+    if [ "$key" != "0" ]; then why="the watch did not say whether the tap hit the old question"; D_IS="?"; continue; fi
     # The same tap now, long after the 500 ms: it has to press Done, or this check tapped beside it.
     adb shell input tap "$x" "$y"
     if d_until 8 d-tap-control logged rest; then
@@ -1176,6 +1180,11 @@ d_tap_safe() { # K-steps-tap: a workout comes while the question is up, and a ta
     return
   done
   result K-steps-tap INFO "not decided: $why"
+}
+
+d_sum() { # the last word on part D: how many of each, and the name of each check that is not PASS (INFO is not red)
+  awk '/^(PASS|INFO|FAIL) / { n[$1]++; sub(/:$/, "", $2); if ($1 != "PASS") rest = rest (rest ? ", " : "") $2 " (" $1 ")" }
+    END { printf "Part D: %d PASS, %d INFO, %d FAIL\n", n["PASS"], n["INFO"], n["FAIL"]; print "Not PASS: " (rest ? rest : "none") }' "$RES"
 }
 
 if [ "$F378" = "0" ]; then
@@ -1221,6 +1230,7 @@ log "done: $PICTURES pictures"
 ls -la "$F" | tail -5
 echo "---- results of part D ----"
 cat "$RES"
+d_sum
 if [ "$FAILS" -gt 0 ]; then
   echo "::error::Watch rest screen: $FAILS check(s) failed (see results.txt)"
   exit 1

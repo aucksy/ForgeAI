@@ -243,6 +243,8 @@ internal fun WatchScreen(
   /** F378: the steps to show now ([StepsRule.shown]; null = no number), and whether this watch can show them at all. */
   steps: Long? = null,
   stepsCan: Boolean = false,
+  /** F378: the real time at a draw, for the first second of the rest's orange line ([now] can be a second old). */
+  wallClock: () -> Long = { now },
 ) {
   val px = rememberPx()
   val pal = remember(ambient, snap.accent) { paletteFor(ambient, snap.accent) }
@@ -275,6 +277,7 @@ internal fun WatchScreen(
         heartCan = hrAllowed && hrStatus != HeartRate.Status.NO_SENSOR,
         stepsCan = stepsCan,
         steps = steps,
+        wallClock = wallClock,
       )
       return@Box
     }

@@ -500,16 +500,14 @@ class MainActivity : ComponentActivity() {
         }
       }
       // F378: for a moment after the question about steps goes (an answer, or a workout that opens), no new touch
-      // counts: a tap meant for "Not now" must not press Done.
+      // counts: a tap meant for "Not now" must not press Done. The same when it comes: the second tap on the card or
+      // question before it must not press "Not now", which is for ever.
       val stepsQuestion = askSteps && ScreenSelector.select(
         snap, askHeartRate, askAlerts, phoneConnected, phoneAppMissing, now, news = news.isNotEmpty(), askSteps = true,
       ) == WatchScreenKind.PERMISSION_STEPS
       DisposableEffect(stepsQuestion) {
-        onDispose {
-          if (stepsQuestion) {
-            dropTouchUntil = SystemClock.uptimeMillis() + STEPS_NO_TOUCH_MS
-          }
-        }
+        if (stepsQuestion) dropTouches()
+        onDispose { if (stepsQuestion) dropTouches() }
       }
       WatchScreen(
         snap,
@@ -552,6 +550,8 @@ class MainActivity : ComponentActivity() {
         // Allowed, and the watch has not said that it cannot count: never "there is a number now", or the heart rate
         // would jump between the middle and the left.
         stepsCan = qaSteps != null || (stepsAllowed && stepsCan != false),
+        // [now] can be a second old at a draw; the first second of the rest's bottom line needs the real time.
+        wallClock = { System.currentTimeMillis() },
       )
     }
   }
@@ -670,6 +670,12 @@ class MainActivity : ComponentActivity() {
     // workout gets WorkoutService, which keeps MettleUp up instead of the watch face to the end.
     WorkoutLive.onScreenUp(this)
     AmbientDiag.note(this, "resume", AmbientDiag.state(this))
+    // F378: two taps on "Allow" send two requests, and the second one comes back as "no" at once. Back from the watch's
+    // own question, the permission itself says what the member chose. This only switches the steps on; it never asks.
+    if (!stepsAllowed && hasStepsPermission()) {
+      stepsAllowed = true
+      stepsAnswered()
+    }
     // R-442: back in front: bright, and the app dims itself again if Always-on display is off.
     // R-636: the resume that follows a test-only workout push (qaWorkout) is not a watch input.
     if (SystemClock.uptimeMillis() - qaPushAt > QA_PUSH_RESUME_MS) inputAt = System.currentTimeMillis()
@@ -1039,7 +1045,8 @@ class MainActivity : ComponentActivity() {
     }
     // Battery guard: a touch also holds a let-go ("idle") screen again.
     if ((selfDimOn || released != null) && ev.actionMasked == MotionEvent.ACTION_DOWN) input("touch")
-    // F378: the question about steps has just gone: this touch was meant for it, so it is eaten to its end.
+    // F378: the question about steps has just come or gone: this touch was meant for the screen before, so it is
+    // eaten to its end.
     if (ev.actionMasked == MotionEvent.ACTION_DOWN && ev.eventTime < dropTouchUntil) {
       swallowTouch = true
       return true
@@ -1236,6 +1243,11 @@ class MainActivity : ComponentActivity() {
     askSteps = false
   }
 
+  /** The question about steps comes or goes: no touch that begins in the next moment counts ([dispatchTouchEvent]). */
+  private fun dropTouches() {
+    dropTouchUntil = SystemClock.uptimeMillis() + STEPS_NO_TOUCH_MS
+  }
+
   /** "Allow": the watch's own question; its answer comes back in [askStepsPermission]. */
   private fun allowSteps() {
     try {
@@ -1339,7 +1351,7 @@ class MainActivity : ComponentActivity() {
     /** F378: the question about steps was answered (or steps were allowed already). */
     private const val KEY_ASKED_STEPS = "askedSteps"
 
-    /** F378: how long no new touch counts after the question about steps goes. */
+    /** F378: how long no new touch counts after the question about steps comes or goes. */
     private const val STEPS_NO_TOUCH_MS = 500L
 
     /** The scheme of the link the phone opens this app with (AndroidManifest.xml, WearSync.WATCH_OPEN_URI). */

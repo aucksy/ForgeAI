@@ -153,12 +153,14 @@ internal fun LogScreens(
   heartCan: Boolean = false,
   stepsCan: Boolean = false,
   steps: Long? = null,
+  /** F378: the real time at a draw ([now] can be a second old); without it, [now]. */
+  wallClock: () -> Long = { now },
 ) {
   Box(Modifier.fillMaxSize()) {
     when (screen) {
       LogScreen.NEXT_SET -> NextSetScreen(snap, card, heart, ambient, px, now, ui, actions, dialTip)
       LogScreen.EFFORT -> EffortScreen(snap, card, heart, ambient, px, now, ui, actions)
-      LogScreen.REST -> snap.rest?.let { RestScreen(it, card, heart, ambient, px, now, ui, actions, status, snap.entry?.warm == true, LogMath.nextKnown(ui.sentKey, snap.row), heartCan, stepsCan, steps) }
+      LogScreen.REST -> snap.rest?.let { RestScreen(it, card, heart, ambient, px, now, ui, actions, status, snap.entry?.warm == true, LogMath.nextKnown(ui.sentKey, snap.row), heartCan, stepsCan, steps, wallClock) }
       LogScreen.REST_OVER -> RestOverScreen(snap, card, ambient, px, now, status)
       LogScreen.EXERCISE_DONE -> ExerciseDoneScreen(snap, card, heart, ambient, px, now, ui, actions)
       LogScreen.NOT_SAVED -> NotSavedScreen(heart, ambient, px, now, actions)
@@ -331,9 +333,9 @@ internal object LogLayout {
   const val LINE_TAP_WAIT_MS = 1_000L
 
   /**
-   * F378: when the orange line first showed, at the draw of [now]. The first draw of a rest can carry a time up to one
-   * second old (the screens before it draw once a second); the rest's own start ([startedAt]) is later then and
-   * counts, at most [LINE_TAP_WAIT_MS] later (the phone's clock can differ). PURE.
+   * F378: when the orange line first showed. [now] is the real clock at that draw, not the time that the screen shows:
+   * that one can be a second old (the screens before a rest draw once a second). A rest that starts later than [now]
+   * ([startedAt]) counts from its start, at most [LINE_TAP_WAIT_MS] later (the phone's clock can differ). PURE.
    */
   fun lineShownAt(startedAt: Long, now: Long): Long = startedAt.coerceIn(now, now + LINE_TAP_WAIT_MS)
 
@@ -781,6 +783,7 @@ private fun RestScreen(
   heartCan: Boolean = false,
   stepsCan: Boolean = false,
   steps: Long? = null,
+  wallClock: () -> Long = { now },
 ) {
   val ink = logInk(ambient)
   Ring(RingMath.RADIUS, if (ambient) RingMath.AMBIENT_STROKE else RingMath.STROKE, ink.track, ink.acc, RestText.fractionLeft(now, rest.startedAt, rest.endsAt), "ring")
@@ -858,8 +861,8 @@ private fun RestScreen(
   }
   // When the line first showed in this rest (0 = not yet); a plain holder, so writing it draws nothing again.
   val lineAt = remember(rest.startedAt) { longArrayOf(0L) }
-  if (line != null && lineAt[0] == 0L) lineAt[0] = LogLayout.lineShownAt(rest.startedAt, now)
-  if (!ambient && line != null && LogLayout.lineTaps(lineAt[0], now)) EndRestArea(px, finger, actions.onSkipRest)
+  if (line != null && lineAt[0] == 0L) lineAt[0] = LogLayout.lineShownAt(rest.startedAt, wallClock())
+  if (!ambient && line != null && LogLayout.lineTaps(lineAt[0], wallClock())) EndRestArea(px, finger, actions.onSkipRest)
   RestVitals(px, heart, steps, LogLayout.vitalPlaces(heartCan, stepsCan), ambient, ink)
 }
 

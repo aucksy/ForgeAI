@@ -55,3 +55,16 @@ steps from the phone fall away with that.
 | P7 | `healthConnect.ts:156` says "stop reading your ... steps" | No change: that sentence stands in the Health Connect question on the phone, and it is true for Health Connect. The watch count never reaches the phone |
 | P8 | "Free on Wear OS watches" on the website and "MettleUp Plus adds the watch app" in the help | Not this change. The help article is marked `unreleased`: Plus is not on sale. One line to the main manager for the Websites chat |
 | P9 | "The steps stay on the watch" promises too much, because the watch's own health app can sync its count | The words speak only for MettleUp: "MettleUp does not save or send your steps" |
+
+## Review of the built code (fresh reviewer, 23 Dec 2026): 0 serious, 3 P3, 5 P4; all 8 repaired, tests not run yet (cloud)
+
+| # | Find, in short | What was done |
+|---|---|---|
+| P3-1 | A double tap on the card before the steps question can press "Not now" for ever | The 500 ms with no touch also start when the question comes; StepsPrivateTest |
+| P3-2 | A late answer for the old screen clears the listener of the new screen | The late answer only returns; `stop()` has always sent the clear already; StepsPrivateTest |
+| P3-3 | Part D can be green with little proven | Its last lines count PASS, INFO and FAIL and name each check that is not PASS |
+| P4-4 | Clock set back: no line and no way out | A wait under -3 s counts as waited; WatchLayoutTest |
+| P4-5 | A late rest from the phone: the first second of the line is too short | Measured on the real clock (`wallClock`; the picture tests keep `now`); RestTapTest |
+| P4-6 | Two taps on "Allow": the second answer is "no" | `onResume` reads the permission and can only switch the steps on; StepsPrivateTest |
+| P4-7 | The log check does not read the two files that draw the number | It reads LogScreens.kt and WatchScreens.kt too |
+| P4-8 | K-steps-tap can say PASS for a tap that hit the old question | PASS only when "askedSteps" is not saved after the tap; else INFO |

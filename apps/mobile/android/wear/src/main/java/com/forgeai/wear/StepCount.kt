@@ -34,11 +34,9 @@ class StepCount(
 
   private val callback = object : PassiveListenerCallback {
     override fun onRegistered() {
-      if (!wanted) {
-        // Stopped before Health Services answered: never leave a listener behind.
-        clear()
-        return
-      }
+      // A late answer: [stop] has already sent the clear, after this registration. Never clear here: Health Services
+      // keeps one callback for the whole app, and by now it can belong to the next screen (MainActivity.recreate).
+      if (!wanted) return
       registered = true
       Log.i(TAG, "steps: listening")
       flush()

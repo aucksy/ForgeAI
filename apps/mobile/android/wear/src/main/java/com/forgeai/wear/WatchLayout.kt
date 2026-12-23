@@ -407,10 +407,11 @@ object WatchCopy {
    * the next set has numbers; without numbers its place in the exercise ("Next: warm-up", "Next: final set", "Next:
    * set 1 of 3"); [END_REST] when no set is left or its place is unknown. While the phone has not named the next
    * set ([nextKnown] false) the card still holds the set just done: null, then [END_REST] once [waitedMs] (since the
-   * set was sent) reaches [REST_LINE_WAIT_MS]. PURE.
+   * set was sent) reaches [REST_LINE_WAIT_MS]. More than that below 0 (the watch's clock went back) counts as waited
+   * too, so a rest can always be ended. PURE.
    */
   fun restLine(card: SetCard, warm: Boolean, nextKnown: Boolean, waitedMs: Long): String? {
-    if (!nextKnown) return if (waitedMs >= REST_LINE_WAIT_MS) END_REST else null
+    if (!nextKnown) return if (waitedMs in -REST_LINE_WAIT_MS until REST_LINE_WAIT_MS) null else END_REST
     return restNext(card, warm) ?: when {
       warm -> "Next: warm-up"
       card.setCount > 0 && card.setIndex == card.setCount -> "Next: final set"
