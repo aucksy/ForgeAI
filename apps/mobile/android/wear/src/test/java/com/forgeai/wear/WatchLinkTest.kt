@@ -717,13 +717,11 @@ class WatchLinkTest {
 
   // ------------------------------------------------------------------ the phone app is gone
 
-  /** What the watch says after two empty answers in a row (the count itself is MainActivity's). */
-  private fun goneAfterTwoEmptyAnswers(): Boolean = PhoneApp.missing(
-    connected = true,
-    hasCapability = false,
-    seenBefore = WatchState.phoneAppSeen(ctx),
-    declared = WatchState.phoneAppDeclared(ctx),
-  )
+  /** What the watch says after [empty] empty answers in a row, as MainActivity.checkPhoneApp asks it. */
+  private fun goneAfter(empty: Int): Boolean =
+    PhoneApp.missingAfter(empty, seenBefore = WatchState.phoneAppSeen(ctx), declared = WatchState.phoneAppDeclared(ctx))
+
+  private fun goneAfterTwoEmptyAnswers(): Boolean = goneAfter(2)
 
   private fun aCheckSawThePhoneApp() {
     WatchState.markPhoneAppSeen(ctx)
@@ -748,6 +746,24 @@ class WatchLinkTest {
       WatchScreenKind.PHONE_APP_MISSING,
       ScreenSelector.select(snap(), askHeartRate = false, askAlerts = false, phoneConnected = true, phoneAppMissing = true),
     )
+  }
+
+  /** P2: the answers come one by one, and each one goes through the count of MainActivity.checkPhoneApp. */
+  @Test
+  fun oneEmptyAnswerIsNotARemovedPhoneApp() {
+    aCheckSawThePhoneApp()
+    var empty = 0
+    fun answer(has: Boolean): Boolean {
+      empty = PhoneApp.emptyInARow(empty, has)
+      return goneAfter(empty)
+    }
+    assertFalse("the phone app is there", answer(true))
+    assertFalse("one empty answer", answer(false))
+    assertFalse("the next answer names the app again", answer(true))
+    assertFalse("one empty answer again: the count began anew", answer(false))
+    assertTrue("two empty answers in a row", answer(false))
+    assertTrue("and it stays", answer(false))
+    assertFalse("the app is back", answer(true))
   }
 
   /** P5 */

@@ -21,8 +21,8 @@
 #   B  workout over: the service and the notice must be gone; screen off for HOLD_S, wake: what is
 #      in front (recorded).
 # Required (exit 1 if not): A-service, A-notice, A-screen-off, A-front, K-start-off, K-start-on,
-# K-start-same, K-over-card, K-done-home (these five: INFO when their own set-up failed 3 times or the
-# watch gave no answer),
+# K-start-same, K-over-card, K-done-home, K-done-rebuild (these six: INFO when their own set-up failed 3 times
+# or the watch gave no answer),
 # B-service, B-notice, and K-first-set (R-1164: a set with no numbers on the phone is set with the crown and
 # logged; INFO when its own set-up failed 3 times; pictures K-first-set-1 to -3 are read by a person).
 #
@@ -572,6 +572,62 @@ else
   result K-done-home FAIL "HOME during the effort question ($K_GAP ms after the item):$K_MISS $(k_seen)"
 fi
 k_log > "$OUT/K-done-home-log.txt" || true
+
+# The watch rebuilds MettleUp's screen while it asks "How hard was it?" (scenario D8). A small step of the watch's text
+# size makes that rebuild on every version (the same path as a new language, or as the app's own repair of a black
+# screen); it is no test of large text, and it is put back after the case. The question must live on in the new screen
+# and close by itself, 4 s after Done: the set goes one time, not at the rebuild and not two times. Without the
+# hand-over (keptLogUi, onStop's "rebuild") the set is lost, or goes at once with the line "the screen closed".
+log "K-done-rebuild"
+K_MADE='diag .* create restored'
+K_FONT="$(adb shell settings get system font_scale | tr -d '\r')" || true
+grep -qE '^[0-9.]+$' <<< "$K_FONT" || K_FONT=1.0
+K_STEP=1.1
+[ "$K_FONT" != "1.1" ] || K_STEP=1.0
+K_DONE=0
+for PAUSE in 1 0.7 0.4; do
+  adb shell am force-stop $PKG
+  adb shell settings put system font_scale "$K_FONT" || true
+  sleep 2
+  K_WHY="MettleUp did not come to the front before the case"
+  k_bring || continue
+  sleep 3
+  K_WHY="the item that closes the workout was not taken"
+  k_close || continue
+  K_LAST=$(($(k_now) + KSEQ))
+  k_mark
+  k_item "\"active\":true,\"text\":\"Set 3 of 4\",\"set\":\"Set 3 of 4\",\"workoutStart\":$K_LAST,\"openOnWatch\":true,\"done\":\"{\\\"setKey\\\":\\\"qa-set-$KSEQ\\\",\\\"workout\\\":$K_LAST}\",\"eOn\":true,\"qaDone\":true"
+  K_WHY="the pushed item did not reach the app"
+  k_wait 10 k_line 'diag .* new-intent' || continue
+  sleep "$PAUSE"
+  adb shell settings put system font_scale "$K_STEP" || true
+  K_WHY="the watch did not rebuild MettleUp's screen"
+  k_wait 12 k_line "$K_MADE" || continue
+  shot "K-done-rebuild"
+  k_wait 20 k_line "$K_MSG"
+  sleep 5 # a second timer must not send the set again
+  K_LOG="$(k_log)"
+  K_N="$(k_in 'set sent without effort: the screen closed')"
+  K_SENT="$(k_in "$K_MSG")"
+  K_NOT="$(k_in 'ForgeWear *: set not sent')"
+  K_FROM="$(k_ms 'diag .* new-intent')"
+  K_GAP=$(($(k_ms "$K_MADE") - K_FROM))
+  K_WHY="the rebuild did not land inside the question (the new screen came $K_GAP ms after the item; it has to be 700 to 4000)"
+  if [ "$K_GAP" -ge 700 ] && [ "$K_GAP" -le 4000 ]; then K_DONE=1; break; fi
+done
+adb shell settings put system font_scale "$K_FONT" || true
+if [ "$K_DONE" = "0" ]; then
+  k_undecided K-done-rebuild "SetSenderTest theKeptSetSurvivesARebuild"
+else
+  K_AT=0
+  if [ "$K_SENT" != "0" ]; then K_AT=$(($(grep -E "$K_MSG" <<< "$K_LOG" | awk 'NR == 1 { printf "%.0f", $1 * 1000 }') - K_FROM)); fi
+  if [ "$K_N" = "0" ] && [ "$K_SENT" = "1" ] && [ "$K_NOT" = "0" ] && [ "$K_AT" -ge 4300 ]; then
+    result K-done-rebuild PASS "the screen was rebuilt $K_GAP ms after the item, inside the effort question: the question went on, and the set went once, $K_AT ms after the item"
+  else
+    result K-done-rebuild FAIL "the screen was rebuilt $K_GAP ms after the item, inside the effort question: the set went $K_SENT times (it has to be once), $K_AT ms after the item (it has to be 4300 or more), the line \"the screen closed\" is there $K_N times and \"set not sent\" $K_NOT times (both have to be 0). $(k_seen)"
+  fi
+fi
+k_log > "$OUT/K-done-rebuild-log.txt" || true
 
 # ---- K-first-set (R-1164; openspec watch-first-sets, design.md section 8, list L): a set with no numbers on the phone.
 # Push 1: empty boxes, a grey Done, "Set weight and reps first" (picture 1). Push 2: the crown sets 60 kg and 8 reps
