@@ -29,6 +29,11 @@ stays here, marked "tagged, not live yet". A release run's last step prints what
   What's new draft (in whatsNew.ts as the draft entry 0.87.0, hidden until app.json has that version): "On your watch, the
   rest screen can show your heart rate and your daily steps." and "Watch: To see your steps, tap Allow when your watch
   asks. To end a rest, tap the bottom line."
+- R-1170 watch-small-faults (openspec/changes/watch-small-faults; Wear OS watch, and the old note on the Android phone; NOT on main yet):
+  "The watch now has 9.5 for how hard a set was."
+  (The release task runs these words through the member-words skill before a member reads them.)
+  Also in it, with no line for members: one buzz after -15s near the end of a rest; a set outlives the watch app for 10 minutes;
+  a new workout takes away the note of an older watch set.
 - R-1164 watch-first-sets (openspec/changes/watch-first-sets; Android phone app and Wear OS watch):
   "You can now log a new exercise from your watch. Set the weight and reps with the crown, then tap Done. It also works
   when MettleUp is closed on your phone."

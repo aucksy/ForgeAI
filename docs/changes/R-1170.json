@@ -52,6 +52,7 @@
   "apps/mobile/test/tracker/watchContract.test.ts",
   "apps/mobile/test/tracker/restDone.test.ts",
   "scripts/ci/watch_keep_screen_uat.sh",
+  "scripts/ci/watch_feel.sh",
   "openspec/changes/watch-small-faults/",
   "docs/system-map/features.json",
   "docs/system-map/FIX-QUEUE.md",
@@ -74,11 +75,11 @@
   },
   "G3_tests_first": {
    "done": false,
-   "evidence": ""
+   "evidence": "613d74ded (K-done-killed in the watch check) and e06fc2091 (T1, T3, T7): red on the old code by reading; the cloud runs are still to do"
   },
   "G4_build": {
    "done": false,
-   "evidence": ""
+   "evidence": "Built on build/watch-small-faults, tasks 2.1 to 3.1; no cloud run yet"
   },
   "G5_review": {
    "done": false,
