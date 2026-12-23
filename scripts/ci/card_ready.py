@@ -367,6 +367,256 @@ def _readiness(head, cards_ref, iphone, runs, fetch_run):
     return {"ok": not missing, "missing": missing, "code_ids": code_ids, "notes": notes, "sha": sha}
 
 
+# ------------------------------------------------------------------------------------------------ the release's items
+# R-1099 faster-release-check D16: every item picked for a release works. An item = a card whose code is in the release;
+# its own tests and its open bugs block the release, in must_pass.json or not.
+
+REVERTS = re.compile(r"This reverts commit ([0-9a-f]{7,40})")
+SHARED_PARTS = 5  # a flow that more parts than this start themselves is a tool of the whole round, not one card's test
+PLUS_LOOP = re.compile(r"\bfor f in ([^;]*\bplus-monthly\b[^;]*);")  # ios.yml: the flows of the name ios-r899-plus
+HERE_ONLY = "none yet: hold/"  # a row's `fix`: the fault is on a parked branch, so it is in no version
+
+
+def same_sha(a, b):
+    """PURE. Two commit ids, short or long, name the same commit."""
+    return bool(a and b) and (a.startswith(b) or b.startswith(a))
+
+
+def live_commits(commits):
+    """PURE. `commits` (newest first) without each commit that a later one takes back ("This reverts commit <sha>") and
+    without those reverts. A revert that is itself taken back does nothing. A revert of older code stays: it is a change."""
+    gone, out = [], []
+    for sha, msg, files in commits or []:
+        if any(same_sha(sha, g) for g in gone):
+            continue
+        back = [b for b in REVERTS.findall(msg or "") if any(same_sha(b, s) for s, _m, _f in commits)]
+        if back:
+            gone += back
+        else:
+            out.append((sha, msg, files))
+    return out
+
+
+def fixed_in(row, sha, is_ancestor=None, subjects=None):
+    """Is the fix of this fault row in the version `sha`? A commit the land robot rebased is found by its subject."""
+    fix = str(row.get("fix") or "")
+    if not re.fullmatch(r"[0-9a-f]{7,40}", fix):
+        return False
+    if (is_ancestor or git_is_ancestor)(fix, sha):
+        return True
+    return (subjects or _subject_in)(fix, sha)
+
+
+def _subject_in(fix, sha):
+    subject = git("log", "-1", "--format=%s", fix)
+    since = git("log", "-1", "--format=%as", fix)
+    return bool(subject and since) and subject in _subjects(sha, since)
+
+
+@functools.lru_cache(maxsize=None)
+def _subjects(sha, since):
+    return frozenset(git("log", "--format=%s", f"--since={since} 00:00", sha).splitlines())
+
+
+def bug_in(row, sha, fixed=None):
+    """A real app bug that this version still has: not fixed, or fixed by a commit that is not in it. Rows written
+    before test_faults.BUG_FIELDS_START name lab commits that main holds squashed: those count as fixed."""
+    import test_faults as tf
+    if row.get("verdict") != "APP_BUG":
+        return False
+    fix = str(row.get("fix") or "")
+    if not tf.SHA_RE.match(fix):
+        return not fix.startswith(HERE_ONLY)
+    return str(row.get("date", "")) >= tf.BUG_FIELDS_START and not (fixed or fixed_in)(row, sha)
+
+
+def row_names(row, card_id, findings=()):
+    """PURE. The fault row names the card (its fix, headline or story) or a tracker row that the card lists."""
+    text = " ".join(str(row.get(k) or "") for k in ("fix", "signature", "what"))
+    ids = {card_id} | {f for x in findings or () for f in re.findall(r"\bF\d+\b", str(x))}
+    return any(re.search(rf"\b{re.escape(i)}\b", text) for i in ids)
+
+
+def named_in(name, text):
+    """PURE. [(line number, line)] where a script names this flow file, also as "uat-x-$f.yaml"; comments left out."""
+    stem = name[:-5]
+    out = []
+    for i, ln in enumerate(text.splitlines()):
+        if ln.lstrip().startswith("#"):
+            continue
+        for tok in re.findall(r"[A-Za-z0-9_${}%*.-]+\.yaml", ln):
+            if "$" not in tok:
+                hit = tok == name
+            else:
+                bits = re.split(r"\$\{[^}]*\}|\$\w+", tok[:-5])
+                hit = len(max(bits, key=len)) >= 6 and re.fullmatch(".+".join(map(re.escape, bits)), stem)
+            if hit:
+                out.append((i, ln))
+                break
+    return out
+
+
+def parts_in_text(name, text, known):
+    """PURE. The parts whose block names the flow, for the flows part_map cannot see (`if ! qa_runs br; then ... else`,
+    part_uf in uat-wp4b.sh, a name made in a loop): the nearest `part_X() {` or `qa_runs X` above each line."""
+    lines, out = text.splitlines(), set()
+    for i, _ln in named_in(name, text):
+        for up in range(i, -1, -1):
+            m = re.match(r"part_(\w+)\(\)", lines[up]) or re.match(r"(?:if\s+)?(?:!\s+)?qa_runs (\w+)", lines[up])
+            if m:
+                out |= {m.group(1)} & known
+                break
+    return out
+
+
+class Flows:
+    """Which test runs a flow file: read once from the runner scripts, ios.yml and flows_to_check's own maps."""
+
+    def __init__(self):
+        import flows_to_check as ftc
+        import qa_shards
+        self.f = ftc
+        self.direct, self.all = ftc.part_map(False), ftc.part_map()
+        self.journeys = set().union(*(j["flows"] for j in ftc.journey_map().values()))
+        self.runner = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in ftc.RUNNERS if p.is_file())
+        self.known = {p for names in qa_shards.script_lists() for p in names} - {"uat"}
+        ios = os.path.join(ROOT, ".github", "workflows", "ios.yml")
+        with open(ios, encoding="utf-8") as fh:
+            self.plus = {f"{n}.yaml" for m in PLUS_LOOP.findall(fh.read()) for n in m.split()}
+        self.called = {}
+        for flow in (p.name for p in ftc.QA.glob("*.yaml")):
+            for sub in ftc.sub_flows(flow):
+                self.called.setdefault(sub, set()).add(flow)
+        self.memo = {}
+        self.others = ""
+        for folder, ends in ((".github/workflows", (".yml",)), ("apps/mobile/qa", (".sh",)), ("scripts", (".sh",))):
+            for d, _dirs, names in os.walk(os.path.join(ROOT, folder)):
+                for n in names:
+                    if n.endswith(ends):
+                        with open(os.path.join(d, n), encoding="utf-8", errors="replace") as fh:
+                            self.others += fh.read() + "\n"
+
+    def callers(self, name):
+        return self.called.get(name, set())
+
+    def of(self, path):
+        if path not in self.memo:
+            self.memo[path] = self._of(path)
+        return self.memo[path]
+
+    def _of(self, path):
+        """(parts, iPhone names, journeys?, does anything run it?) of ONE flow file. A step file that several parts or
+        names share gives none of them (D16: a part a card only touches through a shared file is not its item)."""
+        name = path.rsplit("/", 1)[-1]
+        callers = self.callers(name)
+        parts = self.direct.get(name, set()) - {"uat"}
+        if not parts:
+            parts = self.all.get(name, set()) - {"uat"}
+            if callers and len(parts) > 1:
+                return set(), set(), False, True
+        parts = parts or parts_in_text(name, self.runner, self.known)
+        if len(parts) > SHARED_PARTS:
+            return set(), set(), False, True
+        own = self.f.ios_trial_name(name) or ("ios-r899-plus" if name in self.plus else None)
+        ios = {own} if own else {n for n in map(self.f.ios_trial_name, callers) if n}
+        shared = not own and len(ios) > 1
+        ios = set() if shared else ios
+        journeys = name in self.journeys
+        word = re.compile(rf"(?<![\w.-]){re.escape(name[:-5])}(?![\w-])")
+        run = bool(parts or ios or shared or journeys or callers or named_in(name, self.others)
+                   or any(word.search(ln) for ln in self.others.splitlines() if not ln.lstrip().startswith("#")))
+        return parts, ios, journeys, run
+
+
+def is_flow(path):
+    """PURE. A phone-test flow: not the list of screens, not the try-out robot's samples."""
+    return (path.startswith(("apps/mobile/qa/", ".maestro/ios/")) and path.endswith(".yaml")
+            and "/tryout-samples/" not in path and not path.endswith("/scrollable-screens.yaml"))
+
+
+def item_of(cid, card, files, rows, flows, exists=None, new=None):
+    """One release item from its card (None = unreadable), the files its own commits changed and the fault rows this
+    version still has. exists(path): the file is in the release; new(path): it was not in the last release."""
+    exists = exists or (lambda p: os.path.isfile(os.path.join(ROOT, p)))
+    item = {"id": cid, "title": "", "parts": set(), "journeys": False, "ios": set(), "bugs": [], "problem": None}
+    why = []
+    if not isinstance(card, dict):
+        why.append(f"the card of {cid} could not be read, so its tests and bugs are not known")
+        card = {}
+    item["title"] = str(card.get("title") or cid)
+    for path in sorted(files):
+        if path.startswith("apps/dashboard/e2e-live/") and path.endswith(".live.mjs"):
+            item["journeys"] = True
+        if not is_flow(path) or not exists(path):
+            continue
+        parts, ios, journeys, run = flows.of(path)
+        item["parts"] |= parts
+        item["ios"] |= ios
+        item["journeys"] = item["journeys"] or journeys
+        name = path.rsplit("/", 1)[-1]
+        if not run:
+            why.append(f"no test run includes its test {name}")
+        elif not (parts or ios or journeys or flows.callers(name) or flows.direct.get(name)) and new and new(path):
+            why.append(f"its new test {name} is in no part that the release check reads")
+    item["bugs"] = [r.get("id") for r in rows if row_names(r, cid, card.get("findings"))]
+    if item["bugs"]:
+        why.append(f"it has an open app bug ({', '.join(map(str, item['bugs']))}) in docs/qa/test-faults.jsonl")
+    item["problem"] = "; ".join(why) or None
+    return item
+
+
+def blocked_item(cid, title, problem):
+    return {"id": cid, "title": title, "parts": set(), "journeys": False, "ios": set(), "bugs": [], "problem": problem}
+
+
+def release_items(sha, base=None, cards_ref="origin/main", rows=None):
+    """R-1099 D16. The items of the release `sha` (cards with code since the last release tag, minus reverted cards and
+    cards switched off by a proven switch): [{"id", "title", "parts": set, "journeys": bool, "ios": set,
+    "bugs": [fault row ids], "problem": str or None}]. A `problem` blocks the release with that text. Cards and fault
+    rows come from `cards_ref` (fetch it first); the flow maps come from the checked-out folder."""
+    cwd = os.getcwd()
+    os.chdir(ROOT)
+    try:
+        return _release_items(sha, base, cards_ref, rows)
+    finally:
+        os.chdir(cwd)
+
+
+def _release_items(sha, base, cards_ref, rows):
+    import test_faults as tf
+    base = base or cc.last_release_tag_before_head(sha)
+    commits = cc.release_commits(base, sha) if base else None
+    if commits is None:
+        return [blocked_item("release", "This release", "the commits of this release could not be read, so its items "
+                             "are not known")]
+    out = []
+    rows = tf.log_rows(cards_ref) if rows is None else rows
+    if not rows:
+        out.append(blocked_item("fault log", "The list of known faults", "the fault log could not be read, so open "
+                                "bugs could be missed"))
+    got = cc.load_cards(ROOT, cards_ref)
+    cards, bad = got if got else cc.load_cards(ROOT)
+    broken = {m.group(1) for m in (re.match(r"(R-\d+)\.json: not valid JSON", str(p)) for p in bad or []) if m}
+    live = live_commits(commits)
+    scope = cc.release_scope(cards, base, sha, live)
+    touched, was = cc.files_by_card(live, cards), cc.files_by_card(commits, cards)
+    ids = (scope["code_ids"] or set()) - set(scope["dark_ok"])
+    ids = {c for c in ids if c in touched or c not in was}  # every commit of it taken back = no item
+    # An id with no card file counts only when no carded id stands beside it (card_check's own rule for a commit).
+    carded = {c for c in ids if c in cards or c in broken}
+    claims, disowned, opn = cc.claimed_commits(cards), cc.disowned_commits(cards), cc.open_claims(cards)
+    for csha, msg, files in live:
+        named = cc.commit_ids(csha, (msg or "").strip().split("\n")[0], claims, disowned, opn) & ids
+        if any(is_code(f) for f in files) and not named & (carded | set(cards)):
+            carded |= {c for c in named if int(c[2:]) >= cc.START}
+    bugs = [r for r in rows if bug_in(r, sha)]
+    flows = Flows()
+    new = lambda p: not git("ls-tree", base, "--", p)  # noqa: E731
+    for cid in sorted(carded, key=lambda c: int(c[2:])):
+        out.append(item_of(cid, cards.get(cid), touched.get(cid, ()), bugs, flows, new=new))
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="R-1050 D1: are the release's cards finished?")
     ap.add_argument("--head", default="origin/main", help="the release commit (default origin/main)")
