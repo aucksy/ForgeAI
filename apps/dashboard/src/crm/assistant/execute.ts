@@ -13,7 +13,7 @@ import { enquiriesFindPath, validateEnquiry } from '../logic/enquiries';
 import { validateMember } from '../logic/members';
 import { dietPayload, type DietPayload } from '../logic/dietPlans';
 import type { MessageDraft, SentMessage } from '../shop/messages';
-import { messageErrorWords, sendAtFromLocal } from '../shop/messages';
+import { messageErrorWords, sendAtFromLocal, whenWords } from '../shop/messages';
 import { onceHash, onceIdOf } from '../../lib/onceId';
 import type { EnquiryDraft, ExpenseDraft, MemberDraft, MemberView, WorkoutPlanDraft } from '../types';
 import type { RecordPaymentInput, SellMembershipInput } from '../data/adapter';
@@ -67,8 +67,8 @@ export type ExecuteResult =
   | { ok: true; taskId: string; credits: number; balance: number | null; steps: StepResult[] }
   /** Nothing ran: a draft has a problem, or there are no credits. */
   | { ok: false; taskId: string; reason: 'invalid' | 'no_credits' | 'already' | 'spend_failed'; words: Line; steps: StepResult[] }
-  /** Something ran and something failed; the credits were given back when `refunded`. */
-  | { ok: false; taskId: string; reason: 'failed'; words: Line; steps: StepResult[]; refunded: boolean };
+  /** Something ran and something failed; the credits were given back when `refunded`. `paid`: they were not, and the same task id again takes none. */
+  | { ok: false; taskId: string; reason: 'failed'; words: Line; steps: StepResult[]; refunded: boolean; paid: boolean };
 
 // ------------------------------------------------------------------ once only
 
@@ -76,12 +76,21 @@ const inFlight = new Map<string, Promise<ExecuteResult>>();
 const finished = new Map<string, ExecuteResult>();
 /** Steps that saved, by the draft's requestId (and its part): a retry never saves them twice. */
 const savedSteps = new Map<string, string>();
+/**
+ * R-1235 E (F571): tasks whose credits are taken while the work is not finished (the internet dropped, and the credits
+ * could not be given back). The same task again finishes the work and takes no new credits.
+ */
+const paidTasks = new Set<string>();
+/** Tasks whose spend got no answer: the server may have taken the credits. */
+const maybePaid = new Set<string>();
 
 /** For tests: forget every task. */
 export function resetExecuteMemory(): void {
   inFlight.clear();
   finished.clear();
   savedSteps.clear();
+  paidTasks.clear();
+  maybePaid.clear();
 }
 
 async function once(stepKey: string, run: () => Promise<string>): Promise<string> {
@@ -229,6 +238,18 @@ async function runStep(dr: Draft, d: PlanData, deps: ExecuteDeps): Promise<StepR
       // Members without the app: the WhatsApp queue, the same as the Messages page.
       const queue = reach.whatsapp;
       if (queue.length > 0) deps.queueWhatsApp(queue, `${draft.title}\n\n${draft.body}`);
+      // R-1235 D (F570): a message for later has not been sent, so the words name its time, as the Messages page does. The
+      // WhatsApp copies cannot wait by themselves: a person sends them.
+      const goes = when && when.ok ? whenWords(when.at) : null;
+      if (goes) {
+        const words =
+          queue.length === 0
+            ? line('Goes out {when} to {app} in the app.', { when: goes, app: inApp })
+            : queue.length === 1
+              ? line('Goes out {when} to {app} in the app. 1 member does not have the app: send them the WhatsApp message yourself that day.', { when: goes, app: inApp })
+              : line('Goes out {when} to {app} in the app. {wa} members do not have the app: send them the WhatsApp message yourself that day.', { when: goes, app: inApp, wa: queue.length });
+        return { tool: dr.tool, ok: true, words, path: '/messages' };
+      }
       const words =
         queue.length > 0
           ? queue.length === 1
@@ -269,7 +290,7 @@ async function run(task: Task, d: PlanData, deps: ExecuteDeps): Promise<ExecuteR
 
   // 2. Spend first. Nothing runs without the credits.
   let balance: number | null = null;
-  if (credits > 0) {
+  if (credits > 0 && !paidTasks.has(taskId)) {
     try {
       const r = await deps.rpc<{ balance?: number } | null>('owner_ai_spend', { p_key: deps.key, p_task_id: taskId, p_credits: credits, p_result: resultOf(task) });
       balance = typeof r?.balance === 'number' ? r.balance : null;
@@ -277,8 +298,10 @@ async function run(task: Task, d: PlanData, deps: ExecuteDeps): Promise<ExecuteR
       const code = errorCode(err);
       console.warn('[assistant] spend failed', taskId, err);
       if (code === 'NO_CREDITS') return { ok: false, taskId, reason: 'no_credits', words: line('You have no AI credits left. Ask MettleUp for credits to send this.'), steps: [] };
-      if (code === 'ALREADY_SPENT') return { ok: false, taskId, reason: 'already', words: line('This was done already.'), steps: [] };
-      return { ok: false, taskId, reason: 'spend_failed', words: line('The AI credits could not be checked. Check the internet and try again.'), steps: [] };
+      const ours = code === 'ALREADY_SPENT' && maybePaid.has(taskId);
+      if (code === 'ALREADY_SPENT' && !ours) return { ok: false, taskId, reason: 'already', words: line('This was done already.'), steps: [] };
+      if (code === '') maybePaid.add(taskId);
+      if (!ours) return { ok: false, taskId, reason: 'spend_failed', words: line('The AI credits could not be checked. Check the internet and try again.'), steps: [] };
     }
   }
 
@@ -296,16 +319,23 @@ async function run(task: Task, d: PlanData, deps: ExecuteDeps): Promise<ExecuteR
       // 4. Give the credits back (once, within 10 minutes: the server's rule).
       let refunded = false;
       if (credits > 0) {
+        paidTasks.add(taskId);
         try {
           await deps.rpc('owner_ai_refund', { p_key: deps.key, p_task_id: taskId });
           refunded = true;
+          paidTasks.delete(taskId);
         } catch (err) {
-          console.warn('[assistant] refund failed', taskId, err);
+          // The answer of an earlier give-back was lost: the credits are back all the same.
+          if (errorCode(err) === 'ALREADY_REFUNDED') {
+            refunded = true;
+            paidTasks.delete(taskId);
+          } else console.warn('[assistant] refund failed', taskId, err);
         }
       }
-      return { ok: false, taskId, reason: 'failed', words: step.words, steps, refunded };
+      return { ok: false, taskId, reason: 'failed', words: step.words, steps, refunded, paid: paidTasks.has(taskId) };
     }
   }
+  paidTasks.delete(taskId);
   return { ok: true, taskId, credits, balance, steps };
 }
 
@@ -322,7 +352,8 @@ export function executeTask(task: Task, d: PlanData, deps: ExecuteDeps): Promise
     (r) => {
       inFlight.delete(task.id);
       // A task that never reached the server (no credits, a problem, no internet) may be tried again.
-      if (r.ok || r.reason === 'failed' || r.reason === 'already') finished.set(task.id, r);
+      // So may one that failed with its credits still taken: the next run finishes it.
+      if (r.ok || (r.reason === 'failed' && r.refunded) || r.reason === 'already') finished.set(task.id, r);
       return r;
     },
     (err: unknown) => {

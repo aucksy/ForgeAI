@@ -425,8 +425,8 @@ export function replyListOf(raw, reply = '', replyAt = '') {
           .filter((x) => x && typeof x.text === 'string' && x.text.trim())
           .map((x) => ({ text: x.text.trim(), at: typeof x.at === 'string' ? x.at : '' }));
       }
-    } catch (e) {
-      console.warn('[help] a saved reply list is not JSON; using the one reply', e instanceof Error ? e.message : e);
+    } catch {
+      console.warn(`[help] a saved reply list is not JSON (${raw.length} characters); using the one reply`);
     }
   }
   const one = String(reply || '').trim();

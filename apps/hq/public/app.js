@@ -35,9 +35,12 @@ import {
   indiaDayOf,
   matchesSearch,
   needsLines,
+  logRows,
   needsRose,
   needsTotal,
   readLogLines,
+  faultRows,
+  roomSystemLines,
   NOT_CHECKED_WORDS,
   PAY_STATUS_CHOICES,
   CHECK_LIST_CHOICES,
@@ -692,19 +695,40 @@ function renderAccess(box, g, id) {
   const minutes = select([['15', '15 minutes'], ['30', '30 minutes'], ['60', '60 minutes']], '30');
   box.replaceChildren(h('div', { class: 'card' },
     h('h2', {}, 'Support access'),
-    h('p', { class: 'muted' }, 'Closed. Normally the gym opens it (Settings → Your data → “Let MettleUp support look”). Open it yourself only in an emergency: it is read-only, it ends by itself, and the gym owner sees it with your reason.'),
+    h('p', { class: 'muted' }, 'Closed. Normally the gym opens it (Help and feedback → “Let MettleUp support look”). Open it yourself only in an emergency: it is read-only, it ends by itself, and the gym owner gets an alert at once and sees your reason.'),
     field('Reason', kind), field('What happened', reason), field('For how long', minutes),
     action('Open in an emergency', async () => {
       await api('/api/access/open', { gymId: id, reasonKind: kind.value, reason: reason.value, minutes: Number(minutes.value) });
       await gymPage(id);
-    }, { tone: 'danger', out, sure: 'Open support access in an emergency? It is read-only, it ends by itself, and the gym owner sees it with your reason.' }),
+    }, { tone: 'danger', out, sure: 'Open support access in an emergency? It is read-only, it ends by itself, and the gym owner gets an alert at once and sees your reason.' }),
     out));
 }
 
 // ------------------------------------------------------------------ System
+/** R-1231 F561: a lost phone. The Google step comes first: a phone still in the Google account can sign in to HQ again. */
+function signInCard() {
+  const out = h('div');
+  return h('div', { class: 'card' }, h('h2', {}, 'Your sign-in to HQ'),
+    h('p', {}, 'Lost a phone or a computer? First remove it from ', h('a', { href: 'https://myaccount.google.com/device-activity', target: '_blank', rel: 'noopener noreferrer' }, 'your Google account'), ', or it can sign in to HQ again.'),
+    h('p', { class: 'muted' }, 'Then sign out of HQ on all devices, this one too. The others are out in a minute or two. To sign in again, our gym server must work.'),
+    action('Sign out of all devices', async () => {
+      await api('/api/sign-out-all', {});
+      location.href = '/signed-out?all=1';
+    }, { tone: 'danger', out, sure: 'Sign out of HQ on all devices, this one too?' }),
+    out);
+}
+
 async function systemPage() {
   loading();
-  const d = await api('/api/system');
+  let d;
+  try {
+    d = await api('/api/system');
+  } catch (e) {
+    // R-1231: a lost phone can be signed out also while the gym server is down.
+    fail(main, e);
+    main.append(signInCard());
+    return;
+  }
   const s = d.system;
   const mb = megabytes(s.dbBytes);
   const limitMb = megabytes(s.dbLimitBytes);
@@ -712,7 +736,15 @@ async function systemPage() {
     h('h1', {}, 'System'),
     h('div', { class: 'card' }, h('h2', {}, 'Gym server storage'),
       h('p', {}, `${mb} MB of the free ${limitMb} MB`),
-      h('div', { class: 'bar', role: 'img', 'aria-label': `${mb} of ${limitMb} MB used` }, h('span', { class: mb / limitMb > 0.8 ? 'bad' : '', style: null, 'data-pct': String(Math.min(100, Math.round((mb / limitMb) * 100))) }))),
+      h('div', { class: 'bar', role: 'img', 'aria-label': `${mb} of ${limitMb} MB used` }, h('span', { class: mb / limitMb > 0.8 ? 'bad' : '', style: null, 'data-pct': String(Math.min(100, Math.round((mb / limitMb) * 100))) })),
+      // R-1187 HQ: storage line: when HQ last checked by itself (deploy/hq/room.js).
+      roomSystemLines(d.room).map((words) => h('p', { class: 'muted' }, words))),
+    // R-1234: only when there are any (deploy/hq/room.js, once an hour).
+    faultRows(d.room).length
+      ? h('div', { class: 'card' }, h('h2', {}, 'Small jobs that failed on the gym server'),
+        h('p', { class: 'muted' }, 'In the last 7 days. Tell Claude: failed jobs.'),
+        h('ul', {}, faultRows(d.room).map((r) => h('li', {}, `${r.name}: ${r.times}`))))
+      : null,
     h('div', { class: 'stats' },
       stat('Gyms', `${s.gyms}`, `${s.gymsNew7} new this week, test gyms included`),
       stat('Members in registers', `${s.membersRegister}`, 'test gyms included'),
@@ -737,6 +769,7 @@ async function systemPage() {
       h('p', { class: 'muted' }, 'Not connected yet. App errors and site outages will show here.')),
     h('div', { class: 'card' }, h('h2', {}, 'Which app version members use'),
       h('p', { class: 'muted' }, 'Shows here once a later member app reports its version.')),
+    signInCard(),
   );
   // The bar's width, set from code (the page's strict rules allow no inline style in the markup).
   const fill = main.querySelector('.bar > span');
@@ -958,7 +991,7 @@ async function needsPage(withLoading = true) {
     needsData && [needsData.leadsNew, needsData.feedbackNew, needsData.helpNeedsReply, needsData.gymsNew].some((v) => v === null)
       ? note('One part of this list could not be counted right now. The rest is up to date.', 'warn') : null,
     h('div', { class: 'card' }, h('h2', {}, 'Alerts'), alertsControl(),
-      h('p', { class: 'muted' }, 'When HQ is closed, no alert comes to your phone yet.')),
+      h('p', { class: 'muted' }, 'When HQ is closed, you get an email when something new comes in: at most one an hour, and none from 10 pm to 8 am.')),
   );
 }
 
@@ -1265,7 +1298,8 @@ async function payDetailsCard(box) {
 async function logPage(before = null, list = null) {
   if (!list) loading();
   const d = await api(`/api/audit${before ? `?before=${before}` : ''}`);
-  const rows = d.rows.map((r) => h('tr', {},
+  // R-1187: the hourly storage check's own rows are not drawn. "Show older" below still counts every row.
+  const rows = logRows(d.rows).map((r) => h('tr', {},
     h('td', {}, when(r.at)), h('td', { 'data-label': 'What' }, actionWords(r.action)), h('td', { 'data-label': 'Gym' }, r.gymName || ''), h('td', { 'data-label': 'Reason' }, r.reason || ''), h('td', { class: 'muted', 'data-label': 'Who' }, r.actor), h('td', { class: 'muted', 'data-label': 'From' }, r.ip || '')));
   if (list) {
     list.append(...rows);
@@ -1274,6 +1308,7 @@ async function logPage(before = null, list = null) {
     show(
       h('h1', {}, 'Log'),
       h('p', { class: 'lead' }, 'Everything done in HQ, and every look at a gym. Nobody can change or delete a line. Kept 2 years.'),
+      h('p', { class: 'muted' }, 'The hourly storage check is not listed.'),
       h('div', { class: 'table-wrap' }, h('table', { class: 'stack-table' }, h('thead', {}, h('tr', {}, ['When', 'What', 'Gym', 'Reason', 'Who', 'From'].map((t) => h('th', {}, t)))), list)),
       h('div', { id: 'more' }));
   }

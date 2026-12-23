@@ -20,8 +20,10 @@ const MIGRATIONS = join(__dirname, '../../../../supabase/migrations');
  * App says news, server says job, on purpose. pin_reset: as news the server would move it to History after 7 days
  * even if nobody opened it, and call it done; a security notice must not vanish unseen (docs/designs/R-1003.md s4).
  * The notifications redesign gives it real buttons and a done rule, and then removes it from here.
+ * support_open (R-1224, 0179): the same reason; the server takes it off a person's list once that person opened it.
+ * plan_payment_refused (R-1235, 0192): the same reason; the server closes it when the owner sends the payment again.
  */
-const KNOWN_APP_INFO_SERVER_ACTION = ['pin_reset'];
+const KNOWN_APP_INFO_SERVER_ACTION = ['pin_reset', 'support_open', 'plan_payment_refused'];
 
 /** The body of the last `_alert_needs` definition, from the highest-numbered migration that has one. */
 function newestAlertNeeds(): { file: string; body: string } {

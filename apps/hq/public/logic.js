@@ -202,6 +202,8 @@ const ERRORS = {
   AI_NOT_READY: 'AI credits need the database update 0071 (waiting for your yes).',
   PAGE_NOT_READY: 'The web page switch for one gym needs the database update 0090 (waiting for your yes).',
   NOT_ENOUGH: 'The gym does not have that many credits to take back.',
+  SIGN_OUT_FAILED: 'You are not signed out: HQ could not save it. Try again in a minute.',
+  NOT_HERE: 'This works only with the Google sign-in.',
   BAD_LINK: 'A button needs both: words for the button, and an admin app page like /plans or an https:// address.',
 };
 
@@ -212,6 +214,7 @@ export function errorWords(code) {
 /** The audit log's action names, in plain words. */
 const ACTIONS = {
   sign_in: 'Signed in to HQ',
+  sign_out_all: 'Signed out of HQ on all devices',
   view_all_gyms: 'Looked at all gyms',
   view_gym: 'Looked at a gym',
   view_system: 'Looked at the System page',
@@ -731,7 +734,7 @@ export function newGymsToCheck(gyms, now = Date.now()) {
  * The lines of HQ's "Needs you" list, from /api/needs: { leadsNew, gymsNew, helpNeedsReply, feedbackNew }
  * (a part that could not be read is null and left out). Each line: { key, n, words, href }. PURE.
  */
-export function needsLines(d) {
+export function needsLines(d, now = Date.now()) {
   const lines = [
     ['help', d && d.helpNeedsReply, (n) => `${count(n, 'help question')} waiting for your reply`, '#feedback/needs-reply'],
     ['leads', d && d.leadsNew, (n) => `${count(n, 'new lead')} to call`, '#leads'],
@@ -743,7 +746,7 @@ export function needsLines(d) {
   const out = lines.filter(([, n]) => Number(n) > 0).map(([key, n, words, href]) => ({ key, n: Number(n), words: words(Number(n)), href }));
   const u = usageLine(d && d.usageAlert);
   const b = backupLine(d && d.backupAlert);
-  return [...out, ...(u ? [u] : []), ...(b ? [b] : []), ...[...whatsappLines(d && d.whatsapp), ...readLogLines(d && d.readLog)].filter((l) => l.n > 0)];
+  return [...out, ...(u ? [u] : []), ...(b ? [b] : []), ...[...whatsappLines(d && d.whatsapp), ...readLogLines(d && d.readLog)].filter((l) => l.n > 0), ...roomLines(d && d.room), ...faultLines(d && d.faults, now), ...pushDownLines(d && d.pushDown)];
 }
 
 // F551 (R-1223): "Verify with WhatsApp" stopped (deploy/hq/whatsappAlarm.js, which also emails the owner).
@@ -872,6 +875,8 @@ export function backupLine(a) {
   }
   // G5 review (10 Dec 2026): no night has written its record for over 30 hours (the run never finished).
   if (a.kind === 'night-late') return line('bad', `The nightly backup has not run ${a.day ? `since ${longDay(a.day)}` : 'for over a day'}, so no newer copy is saved. Ask Claude now.`);
+  // R-1229: the copy in pieces (0188) did not work last night; the old way did, but it stops when the gyms grow.
+  if (a.kind === 'old-way') return line('warn', 'Last night’s backup is good, but it was made the old way. The old way will stop working when the gyms grow. Ask Claude to look at it this week.');
   if (a.kind === 'drill-failed') return line('bad', `The last restore check failed on ${longDay(a.day)}. The backup may not bring the data back. Ask Claude now.`);
   if (a.kind === 'keeping-long') return line('bad', 'Old backup copies are not being deleted. They may be kept longer than the 7 days the privacy notice promises. Ask Claude now.');
   if (a.kind === 'full' && a.limit === 'time' && Number(a.level) >= 80) return line('bad', 'The nightly backup now takes 80% of its time limit. Nothing is lost yet, but a night’s copy will soon fail. Ask Claude for the next step now.');
@@ -886,15 +891,104 @@ export function backupLine(a) {
   return null;
 }
 
+// R-1187 HQ: storage line (deploy/hq/room.js judges once an hour; these are the words).
+const ROOM_WORDS = {
+  store: {
+    60: ' Nothing is lost. Ask Claude to plan more space before it reaches 80%.',
+    80: ' When it is full, nothing new can be saved. Ask Claude for more space now.',
+  },
+  files: {
+    60: ' Ask Claude to plan more space.',
+    80: ' When it is full, new pictures cannot be saved. Ask Claude for more space now.',
+  },
+};
+
+/** Who the hourly storage check is in the HQ log (deploy/hq/room.js asks with this name). */
+export const STORAGE_CHECK_ACTOR = 'storage-check@mettleup.fit';
+
+/** The rows the Log page draws: all but the hourly storage check's own (24 a day). PURE. */
+export function logRows(rows) {
+  return rows.filter((r) => r.actor !== STORAGE_CHECK_ACTOR);
+}
+
+/** The storage lines for Needs you, from /api/needs room. Each { key, n, tone, words, href }; odd values give none. PURE. */
+export function roomLines(list) {
+  const line = (key, tone, words) => ({ key: `room-${key}`, n: 1, tone, words, href: '#system' });
+  return (Array.isArray(list) ? list : []).flatMap((l) => {
+    const since = when(l && l.since);
+    if (l && l.kind === 'blind' && since) return [line('blind', 'bad', `HQ has not been able to check how full our storage is since ${since}. Ask Claude to look at it now.`)];
+    if (l && l.kind === 'unreadable') return [line('unreadable', 'bad', 'HQ could not read its last storage check. Ask Claude to look at it now.')];
+    const end = l && l.kind === 'full' && ROOM_WORDS[l.space] && ROOM_WORDS[l.space][l.level];
+    if (!end || ![l.pct, l.mb, l.limitMb].every(Number.isFinite)) return [];
+    const start = `Our ${l.space === 'files' ? 'picture storage' : 'storage'} is ${l.pct}% full (${l.mb} of ${l.limitMb} MB).`;
+    return [line(`${l.space}-${l.level}`, l.level === 80 ? 'bad' : 'warn', `${start}${end}${l.level === 80 && since ? ` Last checked: ${since}.` : ''}`)];
+  });
+}
+
+// R-1234 (F567): jobs that the gym server could not finish (0191). The line stays 48 hours after the last one.
+const FAULT_SHOWN_MS = 48 * 60 * 60 * 1000;
+
+/** The gym server writes down at most 200 of one job in an hour (0191), so a big number is "or more". PURE. */
+const times = (n) => (n >= 200 ? `${n.toLocaleString('en-IN')} times or more` : count(n, 'time'));
+
+/** From /api/needs faults { day, last, week }. `subject`: the short words for the email (deploy/hq/needsMail.js). PURE. */
+export function faultLines(f, now = Date.now()) {
+  const last = when(f && f.last);
+  if (!last || now - Date.parse(f.last) > FAULT_SHOWN_MS) return [];
+  return [{
+    key: 'faults',
+    n: 1,
+    tone: 'warn',
+    words: `The gym server could not finish a small job, for example an alert to a gym or a member. Last time: ${last}${f.day > 0 ? ` (${times(f.day)} in 24 hours)` : ''}. `
+      + 'What people saved is safe, but that job was not done. Tell Claude: failed jobs.',
+    subject: 'a small job failed on the gym server',
+    href: '#system',
+  }];
+}
+
+/** The names of the failed jobs for System, from /api/system room: [] when there are none. PURE. */
+export function faultRows(record) {
+  const week = record && record.faults && record.faults.week;
+  return (Array.isArray(week) ? week : []).map((x) => ({ name: `${x.fn} (${x.state})`, times: times(x.n) }));
+}
+
+// R-1234 (F568): pop-ups for members' phones do not leave (deploy/hq/pushHealth.js).
+const PUSH_WHY = {
+  key: 'our key for Google is missing or broken',
+  google: 'Google does not accept our key, or Google is down',
+  refused: 'Google does not let our key send pop-ups',
+};
+
+/** From /api/needs pushDown { since, why }. PURE. */
+export function pushDownLines(p) {
+  if (!p || !Object.hasOwn(PUSH_WHY, p.why) || !when(p.since)) return [];
+  return [{
+    key: 'push-down',
+    n: 1,
+    tone: 'bad',
+    words: `Pop-ups do not reach members\u2019 phones since ${when(p.since)}: ${PUSH_WHY[p.why]}. The app still looks for news by itself, about every 15 minutes. Tell Claude: phone pop-ups, ${p.why}.`,
+    subject: 'pop-ups do not reach members\u2019 phones',
+    href: '#needs',
+  }];
+}
+
+/** The lines under the storage bar on System, from /api/system room: none before a check worked. PURE. */
+export function roomSystemLines(record) {
+  const at = when(record && record.at);
+  if (!at) return [];
+  const files = Number.isFinite(record.fileMb) && Number.isFinite(record.fileLimitMb);
+  return [`Checked every hour. Last good check: ${at}.`, ...(files ? [`Pictures: ${record.fileMb} of ${record.fileLimitMb} MB.`] : [])];
+}
+
 /**
  * The red number on the menu: only what needs the owner to DO something (reply, call, check, confirm).
  * New feedback to read is listed on Needs you but not counted (fresh eyes, 8 Nov 2026: 51 messages to read
  * buried the 6 real jobs in "57"). PURE.
  */
-export function needsTotal(d) {
+export function needsTotal(d, now = Date.now()) {
   if (!d) return 0;
   return [d.helpNeedsReply, d.leadsNew, d.gymsNew, d.paymentsWaiting, d.paymentsToCheck, usageLine(d.usageAlert) ? 1 : 0, backupLine(d.backupAlert) ? 1 : 0,
-    [...whatsappLines(d.whatsapp), ...readLogLines(d.readLog)].filter((l) => l.n > 0).length].reduce((a, n) => a + (Number(n) || 0), 0);
+    [...whatsappLines(d.whatsapp), ...readLogLines(d.readLog)].filter((l) => l.n > 0).length, roomLines(d.room).length, faultLines(d.faults, now).length, pushDownLines(d.pushDown).length].reduce((a, n) => a + (Number(n) || 0), 0);
 }
 
 /** "(3) MettleUp HQ" - the number first in the browser tab, nothing when 0. PURE. */
@@ -907,7 +1001,9 @@ export function titleWithCount(base, n) {
 /** Which counts went UP since the last look (for the sound and the pop-up). First look: none. PURE. */
 export function needsRose(before, now) {
   if (!before || !now) return [];
-  const was = (key) => (['usage', 'backup', 'readlog', 'readlog-key', 'whatsapp', 'whatsapp-replies'].includes(key) ? (needsLines(before).some((l) => l.key === key) ? 1 : 0)
+  // R-1187: each storage level has its own key, so 60% to 80% rings; 80% down to 60% is no new line.
+  const same = (key, k) => k === key || (/^room-(store|files)-60$/.test(key) && k === key.replace('60', '80'));
+  const was = (key) => (['usage', 'backup', 'readlog', 'readlog-key', 'whatsapp', 'whatsapp-replies', 'room-store-60', 'room-store-80', 'room-files-60', 'room-files-80', 'room-blind', 'room-unreadable', 'faults', 'push-down'].includes(key) ? (needsLines(before).some((l) => same(key, l.key)) ? 1 : 0)
     : Number(before[{ help: 'helpNeedsReply', leads: 'leadsNew', gyms: 'gymsNew', feedback: 'feedbackNew', payments: 'paymentsWaiting', checks: 'paymentsToCheck' }[key]]) || 0);
   return needsLines(now).filter((l) => l.n > was(l.key));
 }
