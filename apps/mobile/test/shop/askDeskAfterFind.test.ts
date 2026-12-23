@@ -131,6 +131,12 @@ describe('"Ask the desk to add me" after a search', () => {
     }
     expect(st.calls.filter((c) => c === 'membership k-1')).toHaveLength(3);
   });
+  it('F475: the gym removed the join before that link: gone, as for the request itself', async () => {
+    st.notOnList = { ok: false, problem: 'CLAIMABLE' };
+    st.claim = { ok: false, problem: 'GONE' };
+    expect(await askDeskAfterFind()).toEqual({ ok: false, problem: 'GONE' });
+    expect(st.kept).not.toBeNull();
+  });
   it('that link is answered: no membership read', async () => {
     st.notOnList = { ok: false, problem: 'CLAIMABLE' };
     for (const claim of [{ ok: true }, { ok: false, problem: 'OTHER' }]) {

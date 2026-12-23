@@ -22,6 +22,9 @@ const srv = vi.hoisted(() => ({
   /** What "My membership" answers, and what happens on the phone while it is asked. */
   membership: { ok: false, error: { kind: 'offline' } } as unknown,
   duringMembership: (): void => undefined,
+  letGo: [] as (string | null)[],
+  /** The app comes to the front: the last listener of AppState. */
+  front: (_state: string): void => undefined,
 }));
 
 vi.mock('@/shop/gymApi', () => ({
@@ -58,7 +61,12 @@ vi.mock('@/shop/gymActions', async () => {
     useGymShop.setState({ link: { gymId: `gym-${code}`, gymName: 'Iron Paradise', memberId: `m-${code}`, memberKey: `k-${code}`, joinCode: code, name } as never });
     return null;
   };
-  return { joinGym: join, joinFromInvite: join };
+  // The real rule of gymActions.gymLetGo: only the gym that holds this key goes.
+  const gymLetGo = (key: string | null): void => {
+    srv.letGo.push(key);
+    if (key && useGymShop.getState().link?.memberKey === key) useGymShop.setState({ link: null });
+  };
+  return { joinGym: join, joinFromInvite: join, gymLetGo };
 });
 vi.mock('@/shop/leaveFlow', () => ({ settleSwitchOrders: async () => true }));
 vi.mock('@/shop/termsTickRun', () => ({ sendPendingTick: async () => undefined }));
@@ -83,7 +91,13 @@ vi.mock('react-native', async () => {
   const { fakeNative } = await import('./eraseFakes');
   const fixed: Record<string, unknown> = {
     ...fakeNative,
-    AppState: { currentState: 'active', addEventListener: () => ({ remove: () => undefined }) },
+    AppState: {
+      currentState: 'active',
+      addEventListener: (_event: string, f: (state: string) => void) => {
+        srv.front = f;
+        return { remove: () => undefined };
+      },
+    },
     Linking: { openURL: async () => undefined, canOpenURL: async () => true },
     Platform: { OS: 'test', select: (o: Record<string, unknown>) => o.default },
   };
@@ -107,6 +121,7 @@ import {
   dropBackFind,
   dropHeldJoin,
   forgetGymFirst,
+  GYM_HELD_KEY,
   holdSwitch,
   joinAsksWhatsApp,
   joinBackFound,
@@ -115,6 +130,7 @@ import {
   keptProof,
   keptProofEnds,
   openVerify,
+  resumeHeld,
   setVerifyNumber,
   startBackFind,
   startJoinVerify,
@@ -149,7 +165,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-12-23T10:00:00Z'));
   resetFakes();
   forgetGymFirst();
-  Object.assign(srv, { checks: [], joins: [], joinWords: null, claims: [], claim: { ok: true }, taken: 'free', under18: false, found: [], search: [], membership: { ok: false, error: { kind: 'offline' } }, duringMembership: () => undefined });
+  Object.assign(srv, { checks: [], joins: [], joinWords: null, claims: [], claim: { ok: true }, taken: 'free', under18: false, found: [], search: [], membership: { ok: false, error: { kind: 'offline' } }, duringMembership: () => undefined, letGo: [] });
   useGymShop.setState({ link: null });
   signedInAs('u1');
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -587,6 +603,116 @@ describe('Back just after "Join": nothing goes on with the page closed', () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(change).toContain("return a === 'go' || stayed ? null : a;");
     expect(change).toContain("if (stayed || standing !== 'other') return;");
+  });
+});
+
+describe('F475: the gym removed the join, and she verifies her number', () => {
+  const NUMBER = '9876500101';
+  const removed = { ok: false, error: { kind: 'BAD_KEY' } };
+  const savedJoin = (): { joined?: boolean } | null => JSON.parse(mem.get(GYM_HELD_KEY) ?? 'null') as { joined?: boolean } | null;
+  /** The join is made on the welcome, the app is closed, and the welcome opens again with it. */
+  const reopened = async (): Promise<void> => {
+    srv.claim = { ok: false, problem: 'OFFLINE' };
+    keepLooseProof('p1', NUMBER);
+    await join(NUMBER, {}, 'welcome');
+    const kept = mem.get(GYM_HELD_KEY) ?? '';
+    const link = useGymShop.getState().link;
+    forgetGymFirst();
+    mem.set(GYM_HELD_KEY, kept);
+    useGymShop.setState({ link });
+    expect(await resumeHeld()).toMatchObject({ code: 'IRONPA', joined: true });
+    expect(srv.joins).toHaveLength(1);
+    srv.claim = { ok: true };
+  };
+  /** She comes back from WhatsApp: the app reads its answer (`verified`), and the join goes on to the link with the gym's list. */
+  const whatsAppAnswers = async (): Promise<void> => {
+    srv.front('active');
+    await vi.waitFor(() => expect(srv.claims).toContain('wa-chk-1'));
+  };
+  it('removed while the app was closed on the welcome: the same tap makes a fresh join', async () => {
+    await reopened();
+    srv.membership = removed;
+    await join(NUMBER, {}, 'welcome');
+    expect(srv.letGo).toEqual(['k-IRONPA']);
+    expect(useGymShop.getState().link).toBeNull();
+    expect(useGymFirst.getState()).toMatchObject({ step: 'waiting', error: null, held: { code: 'IRONPA', joined: false } });
+    expect(savedJoin()).toMatchObject({ code: 'IRONPA', joined: false });
+    expect(srv.checks).toEqual([NUMBER]);
+    await whatsAppAnswers();
+    expect(srv.joins).toHaveLength(2);
+    expect(useGymShop.getState().link).toMatchObject({ memberKey: 'k-IRONPA' });
+    expect(useGymFirst.getState().error).toBeNull();
+  });
+  it('another reader let the gym go before her tap: a fresh join too', async () => {
+    await reopened();
+    useGymShop.setState({ link: null });
+    await join(NUMBER, {}, 'welcome');
+    await whatsAppAnswers();
+    expect(srv.joins).toHaveLength(2);
+    expect(useGymShop.getState().link).toMatchObject({ memberKey: 'k-IRONPA' });
+    expect(useGymFirst.getState().error).toBeNull();
+  });
+  it('negative: offline, too slow, an error, an old server and an odd answer never let the gym go', async () => {
+    for (const membership of [
+      { ok: false, error: { kind: 'offline' }, unreached: true },
+      { ok: false, error: { kind: 'timeout' } },
+      { ok: false, error: { kind: 'other' } },
+      { ok: false, missing: true },
+      { ok: true, data: { ok: false, problem: 'NO_PHONE' } },
+      null,
+    ]) {
+      forgetGymFirst();
+      Object.assign(srv, { joins: [], checks: [], membership: { ok: false, error: { kind: 'offline' } } });
+      useGymShop.setState({ link: null });
+      await reopened();
+      srv.membership = membership;
+      await join(NUMBER, {}, 'welcome');
+      expect(srv.letGo).toEqual([]);
+      expect(useGymShop.getState().link).toMatchObject({ memberKey: 'k-IRONPA' });
+      expect(useGymFirst.getState()).toMatchObject({ step: 'waiting', held: { joined: true } });
+      expect(savedJoin()).toMatchObject({ joined: true });
+    }
+  });
+  it('negative: she went Back while it was read: nothing goes on', async () => {
+    await reopened();
+    Object.assign(srv, { membership: removed, duringMembership: clearJoined });
+    await join(NUMBER, {}, 'welcome');
+    expect(srv.letGo).toEqual([]);
+    expect(srv.checks).toEqual([]);
+    expect(useGymFirst.getState().held).toBeNull();
+  });
+  it('removed after that read, or while the form of /verify-gym is open: the card says so, never "try again"', async () => {
+    oldGym();
+    openVerify('Old Gym', 'Asha', 'AAAAAA');
+    keepLooseProof('p2', NUMBER);
+    setVerifyNumber(NUMBER);
+    srv.claim = { ok: false, problem: 'GONE' };
+    await startVerify();
+    expect(useGymFirst.getState()).toMatchObject({ step: 'notOnList', comeBack: 'gone', goneKey: 'k-old', error: null, proof: null });
+    // The gym stays until she taps "Join again" or "Skip for now".
+    expect(srv.letGo).toEqual([]);
+  });
+  it('the link gets no answer, and the membership says that the join is gone: the same card', async () => {
+    oldGym();
+    openVerify('Old Gym', 'Asha', 'AAAAAA');
+    keepLooseProof('p2', NUMBER);
+    setVerifyNumber(NUMBER);
+    Object.assign(srv, { claim: { ok: false, problem: 'OFFLINE' }, membership: removed });
+    await startVerify();
+    expect(useGymFirst.getState()).toMatchObject({ step: 'notOnList', comeBack: 'gone', goneKey: 'k-old' });
+  });
+  it('negative: no answer at all, and any other error, keep "Please try again" on the form', async () => {
+    for (const problem of ['OFFLINE', 'OTHER', 'BAD_PROOF']) {
+      forgetGymFirst();
+      oldGym();
+      openVerify('Old Gym', 'Asha', 'AAAAAA');
+      keepLooseProof('p2', NUMBER);
+      setVerifyNumber(NUMBER);
+      srv.claim = { ok: false, problem };
+      await startVerify();
+      expect(useGymFirst.getState()).toMatchObject({ step: 'form', comeBack: null });
+      expect(useGymFirst.getState().error).not.toBeNull();
+    }
   });
 });
 

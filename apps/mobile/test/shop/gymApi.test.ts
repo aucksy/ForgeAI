@@ -22,7 +22,7 @@ vi.mock('@/cloud/client', () => ({
   }),
 }));
 
-import { apiAskDesk, apiDeskRead, apiRelink, apiRelinkRead } from '@/shop/gymApi';
+import { apiAskDesk, apiClaimPhone, apiDeskRead, apiRelink, apiRelinkRead } from '@/shop/gymApi';
 import { classifyRpcError } from '@/shop/gym';
 import { membershipFromRow, membershipToRow } from '@/shop/membership';
 
@@ -50,6 +50,23 @@ const PLAN = {
 beforeEach(() => {
   h.calls.length = 0;
   h.answers.length = 0;
+});
+
+describe('apiClaimPhone: the join is gone (F475)', () => {
+  it('the gym does not know this phone any more: GONE', async () => {
+    h.answers.push(removed);
+    expect(await apiClaimPhone('key-a', 'proof-a')).toEqual({ ok: false, problem: 'GONE' });
+  });
+  it('negative: no signal, a slow gym, a missing function and any other error are never GONE', async () => {
+    for (const a of [lost, statementTimeout, stopped]) {
+      h.answers.push(a);
+      expect(await apiClaimPhone('key-a', 'proof-a')).toEqual({ ok: false, problem: 'OFFLINE' });
+    }
+    for (const a of [noFunction, broken, ok(null), ok({ error: 'BAD_KEY' })]) {
+      h.answers.push(a);
+      expect(await apiClaimPhone('key-a', 'proof-a')).toEqual({ ok: false, problem: 'OTHER' });
+    }
+  });
 });
 
 describe('apiAskDesk: each answer of member_ask_desk', () => {

@@ -616,11 +616,25 @@ export async function startJoinVerify(
       const m = link ? await apiMembership(link.memberKey) : null;
       if (mine !== verifyRun) return;
       if (m && afterMembershipRead(m.ok ? m.data : null) === 'found') return onFound();
+      // F475: the gym removed this join meanwhile (or another reader let it go): this tap joins again. Any other answer,
+      // also none, changes nothing.
+      if (link && membershipGone(m)) gymLetGo(link.memberKey);
+      if (useGymShop.getState().link == null) {
+        const again: HeldJoin = { ...held, joined: false };
+        useGymFirst.setState({ held: again });
+        await saveHeld(again);
+        if (mine !== verifyRun) return;
+      }
     }
     await startChecked(n.mobile, mine);
   } finally {
     if (mine === verifyRun) verifying = false;
   }
+}
+
+/** F475: a membership read that says clearly that the gym does not know this phone any more. */
+function membershipGone(m: Awaited<ReturnType<typeof apiMembership>> | null): boolean {
+  return m != null && !m.ok && !('missing' in m) && failedRead(m) === 'gone';
 }
 
 /**
@@ -1035,6 +1049,8 @@ async function onProof(proof: string): Promise<void> {
   useGymFirst.setState({ step: 'checking' });
   const link = useGymShop.getState().link;
   if (!link) {
+    // F475: she had joined, and another reader let the gym go meanwhile: the card says so.
+    if (s.held?.joined) return goneAfterProof(null);
     useGymFirst.setState({ ...START, error: GYM_FIRST_WORDS.verifyError });
     return;
   }
@@ -1042,6 +1058,7 @@ async function onProof(proof: string): Promise<void> {
   heldProof = null;
   let outcome = verifyOutcome(await apiClaimPhone(link.memberKey, proof));
   if (outcome === 'found') return onFound();
+  if (outcome === 'gone') return goneAfterProof(link.memberKey);
   if (outcome === 'notOnList') {
     // R-950: the desk and "Become a member". A NOT_ON_ROSTER claim never uses the proof, so the same proof asks.
     const adult = !(await under18Now());
@@ -1050,6 +1067,7 @@ async function onProof(proof: string): Promise<void> {
       // The desk added the number a moment ago: link it as usual (once).
       outcome = verifyOutcome(await apiClaimPhone(link.memberKey, proof));
       if (outcome === 'found') return onFound();
+      if (outcome === 'gone') return goneAfterProof(link.memberKey);
     }
     useGymFirst.setState({ step: 'notOnList', proof: adult ? proof : null, proofAt: adult ? at : null, notOnList: a.ok ? a : null, comeBack: null });
     return;
@@ -1058,8 +1076,15 @@ async function onProof(proof: string): Promise<void> {
     // G2 A1: the claim may have landed: read the membership once.
     const m = await apiMembership(link.memberKey);
     if (afterMembershipRead(m.ok ? m.data : null) === 'found') return onFound();
+    if (membershipGone(m)) return goneAfterProof(link.memberKey);
   }
   useGymFirst.setState({ ...START, error: GYM_FIRST_WORDS.verifyError });
+}
+
+/** F475: her number is verified, and the gym no longer knows this phone: the "no longer joined" card, with "Join again". */
+function goneAfterProof(key: string | null): void {
+  useGymFirst.setState({ ...START, step: 'notOnList' });
+  showGone(key);
 }
 
 /** The profile's age (copySync). Unknown counts as under 18: "Become a member" then stays hidden (never wrongly shown). */

@@ -776,11 +776,15 @@ export async function apiPhoneAccountClaim(key: string): Promise<AddedClaimAnswe
   return r.error.kind === 'offline' || r.error.kind === 'timeout' ? { ok: false, problem: 'OFFLINE' } : { ok: false, problem: r.error.kind };
 }
 
-/** After joining a found gym: the same proof links the gym's list member to this app member (0068). */
-export async function apiClaimPhone(key: string, proof: string): Promise<ClaimAnswer | { ok: false; problem: 'OFFLINE' }> {
+/**
+ * After joining a found gym: the same proof links the gym's list member to this app member (0068). 'GONE' (F475): the
+ * gym no longer knows this phone.
+ */
+export async function apiClaimPhone(key: string, proof: string): Promise<ClaimAnswer | { ok: false; problem: 'OFFLINE' | 'GONE' }> {
   const r = await call('member_claim_phone', { p_key: key, p_proof: proof }, WRITE_MS);
   if (!r.ok) {
     console.warn('[gym] number link after the join failed', r.error.kind);
+    if (r.error.kind === 'BAD_KEY') return { ok: false, problem: 'GONE' };
     return r.error.kind === 'offline' || r.error.kind === 'timeout' ? { ok: false, problem: 'OFFLINE' } : { ok: false, problem: 'OTHER' };
   }
   return claimAnswerFrom(r.data);

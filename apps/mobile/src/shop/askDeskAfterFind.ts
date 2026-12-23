@@ -49,5 +49,7 @@ async function linkNow(key: string, proof: string, here: () => boolean): Promise
   if ((outcome === 'found' || outcome === 'error') && looseProof()?.proof === proof) keepLooseProof(proof, null);
   if (!here()) return null;
   if (outcome === 'found') return { ok: true, linked: true };
+  // F475: the gym removed this join: the page lets the gym go, as for the request itself.
+  if (outcome === 'gone') return { ok: false, problem: 'GONE' };
   return { ok: false, problem: outcome === 'checkMembership' ? 'OFFLINE' : 'OTHER' };
 }
