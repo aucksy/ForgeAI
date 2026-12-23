@@ -56,8 +56,8 @@
       "evidence": "The new tests were red on the old code and are green now; the reviewer's own script on the built code gives the same answer. Cloud runs 51366849971 and 51371219482: Forgot PIN (r448-uat) and the number check on the join page (r658) green in the browser parts. The live check follows the deploy."
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "Live since 23 Dec 2026, 22:20 IST (gym panel deploy 1). Live reads at 22:22: openspec/changes/archive/2026-12-23-pin-code-tries/live-checks.md. No user notice: nobody can see the change."
     }
   }
 }

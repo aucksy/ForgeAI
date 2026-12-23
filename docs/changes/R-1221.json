@@ -65,8 +65,8 @@
       "evidence": "openspec/changes/caller-address-is-real/verify.md (fresh verifier, 23 Dec 2026): 29 of 32 scenarios and 13 of 14 neighbours PASS, 2 live-only, 1 not proven (the restore drill holds no sign-in row; the backup copies whole rows). Live database part: 19 of 19 people still signed in, self-test RESULT PASS (83 checks)"
     },
     "G7_delivered": {
-      "done": false,
-      "evidence": ""
+      "done": true,
+      "evidence": "database 0178 live 2026-12-23 21:09 IST; panel live 22:20:57 IST and HQ live 22:25 IST from main 4d0f0f2b6 (Worker versions 9b9ecd3f and 9a69eba1); live address test 22:26 IST in openspec/changes/caller-address-is-real/verify.md; the nightly log line (task 5.5) is read on 24 Dec"
     }
   },
   "escapes": []
