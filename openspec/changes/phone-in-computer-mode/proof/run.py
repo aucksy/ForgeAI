@@ -477,7 +477,9 @@ def new_page(where, page, then=None, wait=7):
 
     def f(row):
         t = now()
-        if where == "normal":
+        if where == "scan":  # as the camera opens it, no tap before
+            view(BASE + path)
+        elif where == "normal":
             open_nav(path)
             t = follow(row, path)
         elif where == "desktop":
@@ -524,6 +526,8 @@ def new_page(where, page, then=None, wait=7):
 
 
 def plan2():
+    for page in ("j", "app", "c"):
+        run(f"new-scan-{page}", new_page("scan", page))
     run("new-normal-j", new_page("normal", "j"))
     run("new-normal-c", new_page("normal", "c"))
     for page in ("j", "app", "c"):
@@ -535,11 +539,11 @@ def plan2():
         run(f"new-{m}pc-j", new_page(m + "pc", "j"))
         run(f"new-{m}-c", new_page(m, "c"))
     run("new-A-j-back", new_page("A", "j", "back"))
-    for w in ("A", "Apc", "B", "Bpc", "C", "I", "L"):
+    for w in ("A", "Apc", "B", "Bpc", "C", "I", "J", "L"):
         run(f"new-{w}-app", new_page(w, "app"))
-    run("new-B-j-then-weblink", new_page("B", "j", "late"))
-    run("new-Bpc-j-then-weblink", new_page("Bpc", "j", "late"))
-    for m in "ABCI":
+    run("new-Apc-c", new_page("Apc", "c"))
+    run("new-Bpc-c", new_page("Bpc", "c"))
+    for m in ("A", "Apc", "B", "Bpc", "C", "I", "J", "L"):
         run(f"new-{m}-c-then-download", new_page(m, "c", "download"))
     print(subprocess.run(["adb", "install", "-r", f"{HERE}/apk/store.apk"], capture_output=True, text=True).stdout)
     run("store2-A-j", new_page("A", "j"))

@@ -1,20 +1,20 @@
 # R-1220 F480, one-time proof on a cloud phone (openspec/changes/phone-in-computer-mode, tasks 1.4 and section 4).
-# Lives on the branches try/f480-proof and try/f480-scan only. Never on land/ or main.
+# Lives on try/f480 branches only. Never on land/ or main.
 name: F480 proof (gym QR page on a cloud phone)
 on:
   push:
-    branches: [try/f480-scan]
+    branches: [try/f480-round2]
 permissions:
   contents: read
 concurrency:
-  group: f480-scan
+  group: f480-round2
   cancel-in-progress: true
 jobs:
   phone:
     strategy:
       fail-fast: false
       matrix:
-        api: [29, 30, 31, 32, 33]
+        api: [34, 28, 36]
     name: Android API ${{ matrix.api }} with Google Play
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -22,7 +22,9 @@ jobs:
       OUT: ${{ github.workspace }}/proof-out
       API: ${{ matrix.api }}
       PROOF: openspec/changes/phone-in-computer-mode/proof
-      ROUND: scan
+      ROUND: 2
+      CHIP: phone
+      PAGES: 7dd760d0aa01001d3fa6e4cd5f617695d596116d  # the new pages (lab/f480-phone-links)
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,6 +34,11 @@ jobs:
             /apps/dashboard/public/
             /openspec/changes/phone-in-computer-mode/
             /apps/mobile/android/app/debug.keystore
+      - name: Round 2, the new pages
+        run: |
+          git fetch -q --depth 1 origin "$PAGES"
+          git checkout -q "$PAGES" -- deploy/panel/appLink.js apps/dashboard/public/join.html apps/dashboard/public/get-app.html apps/dashboard/public/checkin.html
+          grep -c "PHONE" apps/dashboard/public/join.html
       - uses: actions/setup-node@v4
         with:
           node-version: 22
