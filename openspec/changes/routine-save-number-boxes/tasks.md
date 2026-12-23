@@ -41,5 +41,5 @@ Open after review 2 (23 Dec 2026):
 - O7 (D1): "Try again" is grey for at least 0.4 seconds, so a retry that fails at once is seen. Pick: keep. Answer: keep.
 
 Asked by the phone-test helper (23 Dec 2026):
-- Folder (D1): for a member who follows a plan, a new "My routines" folder is shut on the Workout tab, so after "Save routine" she saw only "My routines, 1 routine". Should "Save routine" open the folder of the saved routine? Answer: yes, built. Only that folder opens, with the store that the Workout tab uses (`folderOpenStore`); what she chose for every other folder stays.
+- Folder (D1): for a member who follows a plan, a new "My routines" folder is shut on the Workout tab, so after "Save routine" she saw only "My routines, 1 routine". Should "Save routine" open the folder of the saved routine? Answer: yes, built. Only that folder opens, with the store that the Workout tab uses (`folderOpenStore`); what she chose for every other folder stays. A folder that the member shut herself earlier opens too: she must see the routine that she saved. Answer: yes.
 - Number pad (D3): on iPhone a tick lets go of the set boxes, but not of the Speed, Incline or Level box, so the number pad may stay open. Should the tick let go of these too? Answer: yes, built, on both phones (`machineBoxCursor.ts`). A number is saved with each key, so nothing typed is lost.
