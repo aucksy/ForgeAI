@@ -203,7 +203,7 @@ test.describe('Members not on your list', () => {
       id: 'da1',
       kind: 'desk_ask',
       ref: 'ask-mohan',
-      line: 'Mohan says they are a member, but their number is not on your list. Open "Today" to see the request.',
+      line: 'Mohan asked your gym to add them as a member. Their phone number is not on your list. You can add them or close the request.',
       route: '/',
       at,
     });

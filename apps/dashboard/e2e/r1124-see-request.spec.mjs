@@ -48,7 +48,7 @@ function asksToJoin(server, box, { n, id, name, phone, at, trial = null }) {
 /** "Ask the desk to add me" (0167 member_ask_desk), and its alert. */
 function asksDesk(server, box, { n, id, name, phone, at }) {
   put(server, { id, name, phone, interest: 'Says they are a member. Their number is not on your list.', createdAt: at, updatedAt: at, deskAsk: { at, appMember: `app-${id}`, name, oldRecord: null } });
-  box.list.push({ id: uuid(n), kind: 'desk_ask', ref: id, line: `${name.split(' ')[0]} says they are a member, but their number is not on your list. Open "Today" to see the request.`, route: '/', urgent: true, at });
+  box.list.push({ id: uuid(n), kind: 'desk_ask', ref: id, line: `${name.split(' ')[0]} asked your gym to add them as a member. Their phone number is not on your list. You can add them or close the request.`, route: '/', urgent: true, at });
 }
 
 /** The bell, open, on any width (it is mounted twice; the role query keeps the one on screen). */
