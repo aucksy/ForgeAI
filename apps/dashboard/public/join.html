@@ -16,6 +16,9 @@
   WITH the app, Android opens the app instead and this page is never seen. R-1013: once the Worker var JOIN_LINK_PLAY is on,
   an Android phone's real browser never sees it either (straight to Google Play with the gym code); on Android it stays for
   in-app browsers (Instagram, Facebook, the Google app), a wrong code, and while the switch is off.
+  F480 (R-1220, 23 Dec 2026): also for an Android phone whose browser asks for computer pages. The Worker sees a computer; the
+  page asks the phone itself (the PHONE block) and shows the Android button, never the QR code. In a scanner's own view the
+  button never replaces the page. When Google Play did not open, the page says what to do by hand.
   R-911 (5 Dec 2026), the owner's minimal design (board https://claude.ai/artifact/PrceXXGstz6nuWrwqdGCqx, "Yes, build it"):
   ONE language at a time (the button top right; the member site's saved choice 'mettleup.site.lang'; with none, Hinglish when
   the phone's language is Hindi). Android: one button "Join in the app": the app's "Join <gym>" screen, or without the app
@@ -86,6 +89,9 @@
     <p class="help" id="help" data-t="help"></p>
     <!-- R-911 G2 A5: still on this page ~2 s after the tap (a browser that ignores the app link): Google Play with the gym. -->
     <p class="late center hide" id="play-late-wrap"><a class="link" id="play-late" href="#" data-t="playLate"></a></p>
+    <!-- F480: Google Play did not open (by hand); the member comes back because Google Play refused an old phone. -->
+    <p class="late center hide" id="by-hand" data-t="byHand"></p>
+    <p class="late center hide" id="old-phone" data-t="oldPhone"></p>
     <!-- R-911 (owner yes, 5 Dec 2026 ~13:30 IST): the gym code only after this tap. -->
     <div class="codehelp" id="codehelp">
       <button class="link" type="button" id="codehelp-toggle" aria-expanded="false" aria-controls="codehelp-panel" data-t="trouble"></button>
@@ -149,10 +155,13 @@
       title: 'Join {gym} on MettleUp',
       sub: 'A free app to track your workouts, see your progress every week and send feedback or questions to your trainers.',
       join: 'Join in the app',
+      opening: 'Opening...',
       help: 'No app yet? This button opens Google Play first. After you install it, your gym opens in the app by itself.',
       playLate: 'Get it on Google Play',
+      byHand: 'Google Play did not open? Open the Play Store app on your phone, search for "MettleUp" and install it.',
+      oldPhone: "If the Play Store says the app does not work on your phone, ask your gym's front desk to add you as a member.",
       trouble: 'Gym not showing in the app?',
-      codeHow: 'Open the MettleUp app, tap "Gym", type this code, and tap "Join":',
+      codeHow: 'Open the MettleUp app and finish the first steps. Tap "Gym", tap "Type a gym code", type this code, and tap "Next":',
       copy: 'Copy', copied: 'Copied',
       notMember: 'Not a member yet?', become: 'Become a member',
       iTitle: 'iPhone app coming soon',
@@ -171,10 +180,13 @@
       title: 'MettleUp par {gym} join karein',
       sub: 'Yeh ek free app hai jisme aap apne workouts track kar sakte hain, har hafte apni progress dekh sakte hain, aur apne trainers ko feedback ya sawaal bhej sakte hain.',
       join: 'App mein join karein',
+      opening: 'Khul raha hai...',
       help: 'Phone mein app nahi hai? Yeh button pehle Google Play kholega. Ise install karne ke baad aapka gym app mein apne aap khul jayega.',
       playLate: 'Google Play se app download karein',
+      byHand: 'Google Play nahi khula? Apne phone mein Play Store app kholein, "MettleUp" search karein aur install karein.',
+      oldPhone: 'Agar Play Store kahe ki app aapke phone par kaam nahi karta, to apne gym ke front desk se kahein ki aapko member ke taur par add karein.',
       trouble: 'App mein aapka gym nahi dikh raha?',
-      codeHow: 'MettleUp app kholein, "Gym" par tap karein, yeh code type karein, aur "Join" par tap karein:',
+      codeHow: 'MettleUp app kholein aur shuru ke steps poore karein. "Gym" par tap karein, "Type a gym code" par tap karein, yeh code type karein, aur "Next" par tap karein:',
       copy: 'Copy karein',
       copied: 'Copy ho gaya',
       notMember: 'Abhi member nahi hain?',
@@ -198,16 +210,138 @@
     return 'intent://j/' + code + '#Intent;scheme=mettleup;package=com.mettleup.app;S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end';
   }
   /* /LINKS */
+  /* PHONE */
+  // F480 (R-1220): which phone is this, and what a tap on an app button does. The same text in join.html, get-app.html and
+  // checkin.html (deploy/panel/linkPages.test.mjs compares them). The name that a browser sends can be a computer's name
+  // ("Desktop site"), so the phone itself is asked too: touch, the pointer, the chip, the size. Every kind of phone and its
+  // answer: deploy/panel/phoneVisitors.mjs.
+  function phoneKind(nav, coarse, shortSide) {
+    var ua = nav.userAgent || '';
+    if (/Android/i.test(ua)) return 'android';
+    if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
+    // A computer has no touch screen; a Chromebook has one and stays a computer.
+    if (!(nav.maxTouchPoints > 0) || /CrOS/.test(ua)) return 'computer';
+    // Android in computer mode keeps the name of its chip. A small computer with that chip has a mouse and a big screen.
+    if (/^Linux (arm|aarch)/i.test(nav.platform || '') && (coarse || shortSide < 600)) return 'android';
+    // An iPhone or iPad in computer mode says "Macintosh", and no Mac has a touch screen: navigator.maxTouchPoints > 1.
+    if (/Macintosh/.test(ua) && nav.maxTouchPoints > 1) return 'ios';
+    // The main pointer is a finger (on a laptop with a touch screen it is the mouse).
+    if (coarse && (/Linux/.test(ua) || shortSide < 500)) return 'android';
+    return 'computer';
+  }
+  // A scanner (or another app) on Android that shows this page itself: the Worker saw it (app.inApp), or it calls itself a
+  // computer and has no window.chrome, which every real Chrome has.
+  function inOwnView(app, kind, ua, hasChrome) {
+    if (kind !== 'android') return false;
+    return app.inApp === true || (!/Android|Firefox|SamsungBrowser|EdgA?\/|OPR\//i.test(ua) && !hasChrome);
+  }
+  // Google Play's app on MettleUp, with the gym when there is one. The first address names the Google Play app, so a phone
+  // maker's own store cannot take it.
+  function playAppLinks(code) {
+    var about = 'details?id=com.mettleup.app' + (code ? '&referrer=' + encodeURIComponent('gym=' + code) : '');
+    return ['intent://' + about + '#Intent;scheme=market;package=com.android.vending;end', 'market://' + about];
+  }
+  // What happens after a tap, one step after the other. A new tap ends the older tap's steps. Once the person left the page
+  // (another app opened) no step runs any more. While the phone asks "Open with?" the page loses the focus (blur): the next
+  // step waits for the focus, and for 600 ms after it no step runs, so Google Play never opens over the question or over the
+  // app that starts. A page that never had the focus gets no blur: it does not wait, so its steps and its help still come.
+  var tap = { on: false, left: false, blurred: false, focusAt: 0, timer: 0, at: 0, steps: [] };
+  function newTap() {
+    clearTimeout(tap.timer);
+    tap = { on: true, left: false, blurred: false, focusAt: 0, timer: 0, at: 0, steps: [] };
+  }
+  function runStep(mine) {
+    if (mine !== tap || mine.left) return;
+    if (mine.blurred && !document.hasFocus()) {
+      window.addEventListener('focus', function back() {
+        window.removeEventListener('focus', back);
+        if (mine === tap && !mine.left) mine.timer = setTimeout(function () { runStep(mine); }, 600);
+      });
+      return;
+    }
+    var rest = mine.focusAt ? mine.focusAt + 600 - Date.now() : 0;
+    if (rest > 0) { mine.timer = setTimeout(function () { runStep(mine); }, rest); return; }
+    var step = mine.steps.shift();
+    mine.at = step[0];
+    step[1]();
+    nextStep(mine);
+  }
+  function nextStep(mine) {
+    if (mine !== tap || mine.left || !mine.steps.length) return;
+    mine.timer = setTimeout(function () { runStep(mine); }, mine.steps[0][0] - mine.at);
+  }
+  // `ms` after the tap, run `fn`. Call newTap() first, then this in the order of the times.
+  function afterTap(ms, fn) {
+    tap.steps.push([ms, fn]);
+    if (tap.steps.length === 1) nextStep(tap);
+  }
+  function leftPage() {
+    tap.left = true;
+    clearTimeout(tap.timer);
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') leftPage(); });
+  window.addEventListener('pagehide', leftPage);
+  window.addEventListener('blur', function () { tap.blurred = true; });
+  window.addEventListener('focus', function () { if (tap.blurred) { tap.blurred = false; tap.focusAt = Date.now(); } });
+  // In an app's own view: each address goes into one hidden frame, so an address that the app refuses never replaces the
+  // page. steps = [[address, ms], ...]; `late` runs when the page is still in front after lateMs.
+  function openInApp(steps, lateMs, late) {
+    var frame = document.getElementById('app-frame');
+    if (!frame) {
+      frame = document.createElement('iframe');
+      frame.id = 'app-frame';
+      frame.style.display = 'none';
+      frame.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(frame);
+    }
+    newTap();
+    steps.forEach(function (s) {
+      if (s[1] === 0) frame.src = s[0];
+      else afterTap(s[1], function () { frame.src = s[0]; });
+    });
+    afterTap(lateMs, late);
+  }
+  // "Desktop site" draws the page for a wide screen and then shrinks it to the phone: the words get too small to read, and the
+  // button goes below the screen. This draws the page as big as on the phone. A computer, and a phone that shows the page in
+  // its own size, get no change.
+  function phoneSize(kind, main) {
+    var wide = document.documentElement.clientWidth;
+    // Android turns screen.width with the phone. An iPhone always gives its upright width, so the page's own shape says which
+    // side is across there. (On Android the shape can be wrong: Chrome 113 gives the wide page first and its height later.)
+    var turned = kind === 'ios' && wide > window.innerHeight;
+    var across = kind === 'ios' ? (turned ? Math.max : Math.min)(screen.width, screen.height) : screen.width;
+    var by = kind === 'computer' ? 1 : wide / across;
+    main.style.zoom = by > 1.4 ? by : '';
+    main.style.minHeight = by > 1.4 ? Math.floor(window.innerHeight / by) + 'px' : '';
+  }
+  function keepPhoneSize(kind) {
+    var main = document.querySelector('main');
+    var fit = function () { phoneSize(kind, main); };
+    fit();
+    // A newer Chrome gives the page its wide size after this line, and then sends no 'resize'. So the page is watched too.
+    window.addEventListener('resize', fit);
+    window.addEventListener('load', fit);
+    window.addEventListener('pageshow', fit);
+    if (window.ResizeObserver) new window.ResizeObserver(fit).observe(document.documentElement);
+  }
+  /* /PHONE */
 
   var m = /^\/j\/([A-Za-z0-9]{6})\/?$/.exec(location.pathname);
   var code = m ? m[1].toUpperCase() : null;
   var $ = function (id) { return document.getElementById(id); };
   var show = function (id, on) { $(id).classList.toggle('hide', !on); };
-  var android = /Android/i.test(navigator.userAgent);
+  var kind = phoneKind(navigator, !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches, Math.min(screen.width, screen.height));
+  keepPhoneSize(kind);
+  var android = kind === 'android';
+  var ios = kind === 'ios';
   var APP = window.__APP__ || {};
+  var inApp = inOwnView(APP, kind, navigator.userAgent, !!window.chrome);
   var STORE = typeof APP.appStore === 'string' && /^https:\/\/apps\.apple\.com\//.test(APP.appStore) ? APP.appStore : '';
-  // An iPad asking for the computer site says "Macintosh" but has a touch screen.
-  var ios = !android && (/iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+  // F480: where the Worker sends every iPhone (TestFlight now, the App Store once it is set). An iPhone that calls itself a
+  // computer gets the page, so the page sends it there. Only Apple's own addresses count.
+  var IPHONE = typeof APP.iphone === 'string' && /^https:\/\/(apps\.apple\.com\/|testflight\.apple\.com\/join\/)/.test(APP.iphone) ? APP.iphone : '';
+  // Before the gym is asked, as the Worker does it: also when the gym server is down.
+  if (ios && IPHONE && code) { location.replace(IPHONE); return; }
 
   // One language at a time: the saved choice, else Hinglish when the phone's first language is Hindi, else English.
   var LANG = 'mettleup.site.lang';
@@ -289,16 +423,55 @@
       .catch(function () { /* quiet: no answer = the line stays hidden; Join still works */ });
   }
 
+  // F480: the button answers the tap at once ("Opening..."), and goes back when the help shows or the person comes back.
+  function opening(on) {
+    $('open').setAttribute('data-t', on ? 'opening' : 'join');
+    $('open').textContent = t(on ? 'opening' : 'join');
+    if (on) $('open').setAttribute('aria-busy', 'true');
+    else $('open').removeAttribute('aria-busy');
+  }
+  // Google Play on the web. Never in a scanner's own view: Google's page itself jumps to an intent:// address, and a scanner
+  // that blocks other apps then shows an error page (cloud phones, run 51337929530).
+  function offerPlay() { if (!inApp) show('play-late-wrap', true); }
+  // The tap opened nothing: Google Play on the web, how to install by hand, and the gym code. The tap is over: a person who
+  // now leaves to install by hand and comes back still finds these steps (cameBack does nothing).
+  function tapFailed() {
+    tap.on = false;
+    opening(false);
+    offerPlay();
+    show('by-hand', true);
+    show('old-phone', true);
+    openCodeHelp();
+  }
+  // The person left after the tap and is back: something did open, so no "did not open" line, and the gym code stays closed.
+  function cameBack() {
+    if (!tap.on || !tap.left || document.visibilityState !== 'visible') return;
+    opening(false);
+    offerPlay();
+    show('by-hand', false);
+    show('old-phone', true);
+  }
+
   // Android's Join button for a code: the app, else Google Play with the gym. A tap that leaves the page in front for ~2 s
-  // (a browser that ignores the app link) shows the Google Play link (R-911 G2 A5).
+  // (a browser that ignores the app link) shows the help (R-911 G2 A5, F480).
   function armJoin(c) {
     $('open').href = joinIntent(c, playForGym(c));
-    $('play-late').href = playForGym(c);
-    var left = false;
-    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') left = true; });
-    $('open').addEventListener('click', function () {
-      left = false;
-      setTimeout(function () { if (!left && document.visibilityState === 'visible') show('play-late-wrap', true); }, 2000);
+    if (inApp) $('open').href = 'mettleup://j/' + c;
+    else $('play-late').href = playForGym(c);
+    document.addEventListener('visibilitychange', cameBack);
+    window.addEventListener('pageshow', cameBack);
+    $('open').addEventListener('click', function (e) {
+      opening(true);
+      if (inApp) {
+        // mettleup:// first and not intent://: many scanners answer a missing app in intent:// with a plain Google Play link,
+        // and that loses the gym.
+        e.preventDefault();
+        var play = playAppLinks(c);
+        openInApp([['mettleup://j/' + c, 0], [play[0], 1200], [play[1], 1800]], 2500, tapFailed);
+        return;
+      }
+      newTap();
+      afterTap(2000, tapFailed);
     });
   }
 
@@ -340,18 +513,25 @@
     drawQr(location.origin + '/j/' + g.joinCode);
   }
 
-  // "Gym not showing in the app?": the code and how to type it, only after this tap (owner yes, 5 Dec 2026 ~13:30 IST).
+  // The code and how to type it. It only opens the block. With the gym server down, the code is the one in the address.
+  function openCodeHelp() {
+    $('code').textContent = gym ? gym.joinCode : code;
+    show('codehelp', true);
+    show('codehelp-panel', true);
+    show('code', true);
+    $('codehelp-toggle').setAttribute('aria-expanded', 'true');
+  }
+  // "Gym not showing in the app?": the code only after this tap (owner yes, 5 Dec 2026 ~13:30 IST), or when Join opened
+  // nothing (F480).
   $('codehelp-toggle').addEventListener('click', function () {
-    if (!gym) return;
-    var open = $('codehelp-panel').classList.contains('hide');
-    if (open) $('code').textContent = gym.joinCode;
-    show('codehelp-panel', open);
-    show('code', open);
-    $('codehelp-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+    if ($('codehelp-panel').classList.contains('hide')) { openCodeHelp(); return; }
+    show('codehelp-panel', false);
+    show('code', false);
+    $('codehelp-toggle').setAttribute('aria-expanded', 'false');
   });
   $('copy').addEventListener('click', function () {
-    if (!gym || !navigator.clipboard) return;
-    navigator.clipboard.writeText(gym.joinCode).then(function () { copied = true; drawWords(); }).catch(function () { /* quiet: the code is on screen to type */ });
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(gym ? gym.joinCode : code).then(function () { copied = true; drawWords(); }).catch(function () { /* quiet: the code is on screen to type */ });
   });
   $('retry').addEventListener('click', function () { location.reload(); });
 

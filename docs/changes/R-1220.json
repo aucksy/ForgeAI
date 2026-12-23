@@ -1,0 +1,87 @@
+{
+  "id": "R-1220",
+  "title": "The gym QR works on every phone, also when the phone's browser asks for computer pages (F480)",
+  "lane": "full",
+  "family": "The gym links took the name that a browser sends as the truth about the phone; no shared list of phones existed (PLAN-STATE-MISSING)",
+  "findings": [
+    "openspec/changes/phone-in-computer-mode",
+    "F480"
+  ],
+  "approved_by": "\"This message is my yes to plan, build and put into the main code every fix for the audit list, the launch problems (F480 to F483), the join problems (F474 to F479), the open data problems, and the other issues in START-HERE.md.\" (owner, 23 Dec 2026, 17:23 IST)",
+  "status": "active",
+  "session_id": "a0ba3353-c77b-4dc1-82e6-4af4abebe935",
+  "dark": false,
+  "file_boundary": [
+    "docs/changes/R-1220.json",
+    "docs/legal/data-flows.json",
+    "deploy/panel/phoneVisitors.mjs",
+    "deploy/panel/appLink.js",
+    "deploy/panel/worker.js",
+    "deploy/panel/appLink.test.mjs",
+    "deploy/panel/linkPages.test.mjs",
+    "deploy/panel/helpArticles.js",
+    "apps/dashboard/public/join.html",
+    "apps/dashboard/public/get-app.html",
+    "apps/dashboard/public/checkin.html",
+    "apps/dashboard/src/crm/logic/whatsNew.ts",
+    "apps/dashboard/test/crm/whatsNew.test.ts",
+    "apps/dashboard/e2e/r911-uat.spec.mjs",
+    "docs/system-map/journeys/F-web-105.json",
+    "docs/system-map/journeys/F-web-108.json",
+    "docs/system-map/journeys/F-web-109.json",
+    "docs/system-map/features.json",
+    "openspec/changes/phone-in-computer-mode"
+  ],
+  "screens": [
+    "Website > Gym link page (/j/)",
+    "Website > App page (/app)",
+    "Website > Check-in poster page (/c/)"
+  ],
+  "neighbour_screens": [
+    "Website > Become a member (/m/)"
+  ],
+  "touches": [],
+  "iphone": {
+    "machine_tag": "",
+    "tag": "n/a",
+    "why": "web pages and the panel Worker only; no member app file changes",
+    "parity": "",
+    "real_iphone": []
+  },
+  "gates": {
+    "G0_family": {
+      "done": true,
+      "evidence": "openspec/changes/phone-in-computer-mode/proposal.md, Root cause; deploy/panel/phoneVisitors.mjs lists every kind of phone for every gym link"
+    },
+    "G1_design": {
+      "done": true,
+      "evidence": "openspec/changes/phone-in-computer-mode/design.md (D1 to D12); no new design, the page with one button exists since 5 Dec 2026"
+    },
+    "G2_goldfish": {
+      "done": true,
+      "evidence": "openspec/changes/phone-in-computer-mode/review.md (goldfish-critic, 23 Dec 2026: 3 serious, 11 A, 4 B, 2 C, each answered)"
+    },
+    "G3_tests_first": {
+      "done": true,
+      "evidence": "deploy/panel/appLink.test.mjs \"F480 every kind of phone x every gym link\": red on 5d9d8ec56 (old pages), green on eab3c933f; the red line is in openspec/changes/phone-in-computer-mode/tasks.md 1.3"
+    },
+    "G4_build": {
+      "done": false,
+      "evidence": "eab3c933f, ac2348875, 7fdd634e8 (tasks 1.1 to 1.3, 2.1 to 2.7, 3.1); the browser tests have not run yet"
+    },
+    "G5_review": {
+      "done": false,
+      "evidence": "",
+      "feel_findings": []
+    },
+    "G6_proven": {
+      "done": false,
+      "evidence": ""
+    },
+    "G7_delivered": {
+      "done": false,
+      "evidence": ""
+    }
+  },
+  "escapes": []
+}
