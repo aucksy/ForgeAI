@@ -3,7 +3,7 @@
 Commit subjects: `R-1224 F552: <what>`. Tests first; write the red line under the task. Nothing heavy on the laptop.
 Start only when 0175 and 0178 are on main; merge main first.
 
-- [x] 1.1 `supabase/tests/0179_records_stay_guarded.sql`, and the changed lines of `supabase/tests/0052_hq_backup.sql` and `0169_backup_in_time.sql`: every scenario that the database can show, and B2. Proof: red without 0179, green with it (one-time run on a try/ branch, as the proof of R-1221).
+- [x] 1.1 `supabase/tests/0179_records_stay_guarded.sql`, and the changed lines of `supabase/tests/0052_hq_backup.sql` and `0169_backup_in_time.sql`: every scenario that the database can show, and B2. Proof: red without 0179, green with it (one-time run on the branch try/look-is-told-db with `.github/workflows/db-proof.yml`, never on land/ or main).
   - Red: not run yet (no database on the laptop). By reading, without 0179 the new test fails checks 1, 3, 5, 6 and 8 to 12, 0052 fails "2:not left out", 0169 fails 2f.
   - Green: not run yet (the main chat starts the cloud run, after 0175 and 0178 are joined in).
 - [x] 1.2 `supabase/migrations/0179_records_stay_guarded.sql`: design A1 to A4, B1, B8. Proof: the same run, two times in a row, and all database tests.

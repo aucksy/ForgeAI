@@ -5,8 +5,12 @@
 //
 // Passed through as it is: method, path after /sb, query, body (streamed), apikey and
 // Authorization. Dropped: cookies (ours, never Supabase's business) and Cloudflare's own headers.
+// Added (F550, R-1221): x-mu-caller, the caller's address signed by us, on calls to the gym server's
+// functions and tables (/sb/rest/). Without it the gym server sees this Worker's address for every gym.
 // No caching here: answers carry Supabase's own Cache-Control. The apps fall back to the direct
 // address by themselves if this one ever fails (mobile cloud/address.ts, panel lib/supabase.ts).
+
+import { hmacHex } from './phoneCode.js';
 
 export const SUPABASE = 'https://hdxzqbdiokjklnypfisq.supabase.co';
 export const PREFIX = '/sb';
@@ -28,7 +32,11 @@ export function targetUrl(url) {
   return SUPABASE + path + url.search;
 }
 
-const DROP = ['host', 'cookie', 'cf-connecting-ip', 'cf-ipcountry', 'cf-ray', 'cf-visitor', 'cf-worker', 'x-forwarded-proto', 'x-real-ip'];
+/** F550: "v1|<ip>|<unix seconds>|<sig>". The gym server reads it in _caller_ip (supabase 0178). */
+const CALLER = 'x-mu-caller';
+
+// CALLER is dropped too: one that a caller typed in never goes on.
+const DROP = ['host', 'cookie', 'cf-connecting-ip', 'cf-ipcountry', 'cf-ray', 'cf-visitor', 'cf-worker', 'x-forwarded-proto', 'x-real-ip', CALLER];
 
 /** The headers sent on to Supabase. PURE (a new Headers). */
 export function forwardHeaders(h) {
@@ -37,15 +45,42 @@ export function forwardHeaders(h) {
   return out;
 }
 
-export async function handleProxy(request, url, fetchImpl = fetch) {
+/**
+ * F550: the caller's address (as Cloudflare saw it) with our signature, or null. The secret is the one that
+ * migration 0061 already shares with the gym server (phone_code_settings); nobody else can make this header.
+ * Never throws: without it the call goes on and counts as before. The warning never holds the address.
+ */
+async function signedCaller(request, env) {
+  try {
+    const secret = env && env.PHONE_CODE_SECRET;
+    const ip = (request.headers.get('CF-Connecting-IP') || '').trim();
+    if (!secret || !ip) {
+      console.warn(`[sb proxy] caller address not signed: ${secret ? 'no address' : 'no PHONE_CODE_SECRET'}`);
+      return null;
+    }
+    const at = Math.floor(Date.now() / 1000);
+    return `v1|${ip}|${at}|${await hmacHex(secret, `caller|${ip}|${at}`)}`;
+  } catch (e) {
+    console.warn('[sb proxy] caller address not signed:', e instanceof Error ? e.name : 'error');
+    return null;
+  }
+}
+
+export async function handleProxy(request, url, env, fetchImpl = fetch) {
   const target = targetUrl(url);
-  // A WebSocket (Supabase realtime; neither app uses it today) goes through as the same request.
-  if ((request.headers.get('Upgrade') || '').toLowerCase() === 'websocket') return fetchImpl(new Request(target, request));
+  const headers = forwardHeaders(request.headers);
+  if (url.pathname.startsWith(`${PREFIX}/rest/`)) {
+    const caller = await signedCaller(request, env);
+    if (caller) headers.set(CALLER, caller);
+  }
+  // A WebSocket (Supabase realtime; neither app uses it today) goes through as the same request, with the same headers
+  // as every other call.
+  if ((request.headers.get('Upgrade') || '').toLowerCase() === 'websocket') return fetchImpl(new Request(target, { method: request.method, headers }));
   const hasBody = request.method !== 'GET' && request.method !== 'HEAD';
   try {
     const res = await fetchImpl(target, {
       method: request.method,
-      headers: forwardHeaders(request.headers),
+      headers,
       body: hasBody ? request.body : undefined,
       redirect: 'manual',
     });
