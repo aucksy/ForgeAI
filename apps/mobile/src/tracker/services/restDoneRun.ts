@@ -170,11 +170,14 @@ export function startRestDone(deps: RestDoneDeps): () => void {
         openOrNote(step.exKey, step.setKey, step.missing);
         return;
       case 'tick': {
-        const missing = step.log ? tickFromWatch(step.exKey, step.setKey, step.log, step.fill) : w.toggleDone(step.exKey, step.setKey, step.fill);
+        // R-1164: a late watch set keeps its own moment (when Done reached the phone), as a queued tick does.
+        const at = step.late ? req.at : undefined;
+        const missing = step.log ? tickFromWatch(step.exKey, step.setKey, step.log, step.fill, at) : w.toggleDone(step.exKey, step.setKey, step.fill, at);
         if (missing) {
           openOrNote(step.exKey, step.setKey, missing);
           return;
         }
+        if (step.late) return; // its rest is over: no rest, no record pop-up, as for a queued tick
         deps.afterTick(step.exKey, step.setKey, step.log?.at);
         return;
       }

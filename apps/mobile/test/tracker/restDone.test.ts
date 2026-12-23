@@ -212,17 +212,19 @@ describe('Done ticks, or opens the app when the row has nothing to save', () => 
   });
 
   // R-764 (D-46 row 1): a Done tapped with the app closed and read over 10 minutes later used to vanish
-  // with no word. It is never ticked late (the numbers may be wrong by now), but the set is opened with a
-  // short note so the member knows it was not saved.
+  // with no word. With no numbers of its own it is never ticked late (the numbers may be wrong by now), but
+  // the set is opened with a short note so the member knows it was not saved (K6 of watch-first-sets).
   it('R-764: a tap 10 minutes to 3 hours old on the same set says "late" instead of nothing', () => {
     const late = 20 * 60_000;
     const later = 4 * 3_600_000; // older than 3 hours: silent, as today
     const big = 1_000_000_000;
     const w = { ...live([bench]), startedAt: big - later - 60_000 };
     const r = (p: Partial<Parameters<typeof decideRestDone>[0]>) => req({ workout: w.startedAt, ...p });
-    expect(decideRestDone(r({ at: big - late }), w, noTarget, big)).toEqual({ do: 'late', exKey: 'a', setKey: 's2' });
+    expect(decideRestDone(r({ at: big - late, values: null }), w, noTarget, big)).toEqual({ do: 'late', exKey: 'a', setKey: 's2' });
+    // A Done that only asks to open the set has nothing to save either.
+    expect(decideRestDone(r({ at: big - late, open: true }), w, noTarget, big)).toEqual({ do: 'late', exKey: 'a', setKey: 's2' });
     // The set was ticked meanwhile (in the app): quiet, as a second tap is.
-    expect(decideRestDone(r({ at: big - late, setKey: 's1' }), w, noTarget, big)).toEqual({ do: 'already' });
+    expect(decideRestDone(r({ at: big - late, setKey: 's1', values: null }), w, noTarget, big)).toEqual({ do: 'already' });
   });
 
   it('R-764: older than 3 hours, stamped in the future, or another workout stays silent', () => {
@@ -232,18 +234,47 @@ describe('Done ticks, or opens the app when the row has nothing to save', () => 
     expect(decideRestDone(r({ at: big - 3 * 3_600_000 - 1 }), w, noTarget, big).do).toBe('ignore');
     expect(decideRestDone(r({ at: big + 5 * 60_000 }), w, noTarget, big).do).toBe('ignore');
     expect(['ignore', 'stale']).toContain(decideRestDone(r({ at: big - 20 * 60_000, workout: 42 }), w, noTarget, big).do);
-    // A late watch-logged set is not "late" here (its own card, later): never ticked late either.
-    expect(decideRestDone(r({ at: big - 20 * 60_000, log: { w: 80, r: 8, rpe: null, unit: 'kg' } }), w, noTarget, big).do).not.toBe('tick');
   });
 
-  // R-1164 (openspec watch-first-sets, list C): the fault as it is today. Task 1.4 turns this into "saved with its own Done time".
-  it('K1 as it is today: a watch set 20 minutes late, or exactly 3 hours, is lost without a word', () => {
-    const big = 1_000_000_000;
-    const w = { ...live([bench]), startedAt: big - 4 * 3_600_000 - 60_000 };
-    const L = { w: 82.5, r: 7, rpe: 8, unit: 'kg' as const };
-    const r = (p: Partial<Parameters<typeof decideRestDone>[0]>) => req({ workout: w.startedAt, log: L, ...p });
-    expect(decideRestDone(r({ at: big - 20 * 60_000 }), w, noTarget, big)).toEqual({ do: 'ignore' });
-    expect(decideRestDone(r({ at: big - 3 * 3_600_000 }), w, noTarget, big)).toEqual({ do: 'ignore' });
+  // R-1164 (openspec watch-first-sets, list C). Before it, a watch set read more than 10 minutes late was lost without a word.
+  const big = 1_000_000_000;
+  const lateW = { ...live([bench]), startedAt: big - 4 * 3_600_000 - 60_000 };
+  const L = { w: 82.5, r: 7, rpe: 8, unit: 'kg' as const };
+  const lateReq = (p: Partial<Parameters<typeof decideRestDone>[0]>) => req({ workout: lateW.startedAt, at: big - 20 * 60_000, log: L, ...p });
+
+  it('K1: a watch set 20 minutes late, or exactly 3 hours, is saved with the numbers of the watch', () => {
+    const saved = { do: 'tick', exKey: 'a', setKey: 's2', fill: { weightKg: 82.5, reps: 7 }, log: L, late: true };
+    expect(decideRestDone(lateReq({}), lateW, noTarget, big)).toEqual(saved);
+    expect(decideRestDone(lateReq({ at: big - 3 * 3_600_000 }), lateW, noTarget, big)).toEqual(saved);
+    // 10 minutes to the millisecond is not late yet; one more is.
+    expect('late' in decideRestDone(lateReq({ at: big - DONE_MAX_AGE_MS }), lateW, noTarget, big)).toBe(false);
+    expect(decideRestDone(lateReq({ at: big - DONE_MAX_AGE_MS - 1 }), lateW, noTarget, big)).toEqual(saved);
+    const soon = decideRestDone(lateReq({ at: big - 5 * 60_000 }), lateW, noTarget, big);
+    expect(soon).toMatchObject({ do: 'tick', setKey: 's2', log: L });
+    expect('late' in soon).toBe(false);
+  });
+
+  it('K4: 3 hours and 1 ms is too old', () => {
+    expect(decideRestDone(lateReq({ at: big - 3 * 3_600_000 - 1 }), lateW, noTarget, big)).toEqual({ do: 'ignore' });
+  });
+
+  it('K2: late, and another workout, an edit, a past log, or a removed set', () => {
+    expect(decideRestDone(lateReq({ workout: 42 }), lateW, noTarget, big)).toEqual({ do: 'ignore' });
+    expect(decideRestDone(lateReq({}), { ...lateW, editingSessionId: 'x' }, noTarget, big)).toEqual({ do: 'ignore' });
+    expect(decideRestDone(lateReq({}), { ...lateW, pastLog: true }, noTarget, big)).toEqual({ do: 'ignore' });
+    expect(decideRestDone(lateReq({ setKey: 'gone' }), lateW, noTarget, big)).toEqual({ do: 'ignore' });
+  });
+
+  it('K3: late, and ticked already', () => {
+    expect(decideRestDone(lateReq({ setKey: 's1' }), lateW, noTarget, big)).toEqual({ do: 'already' });
+  });
+
+  it('K5: a missing weight comes from what the watch showed, never from the hint of now', () => {
+    const noWeight = { w: null, r: 7, rpe: null, unit: 'kg' as const };
+    // The set above says 80 kg now; the watch showed no weight.
+    expect(decideRestDone(lateReq({ log: noWeight, values: null }), lateW, noTarget, big)).toMatchObject({ do: 'open', setKey: 's2', missing: 'weight' });
+    // The watch showed 77.5 kg: that one is saved.
+    expect(decideRestDone(lateReq({ log: noWeight, values: '77.5|8||' }), lateW, noTarget, big)).toMatchObject({ do: 'tick', fill: { weightKg: 77.5 }, late: true });
   });
 
   it('a stale card (workout ended or changed, set gone) saves nothing', () => {
@@ -304,12 +335,15 @@ describe('the request kept for the app', () => {
     opens.length = 0;
     notes.length = 0;
     appState = 'background';
+    pending = null;
     useActiveWorkout.setState({
       hydrated: false,
       active: true,
       startedAt: 1_000_000,
       editingSessionId: null,
       pastLog: false,
+      pausedAt: null,
+      pausedAuto: false,
       exercises: [card('a', 'Bench Press', [row('s1', { done: true, weightKg: 80, reps: 8 }), row('s2'), row('s3')])],
     });
   });
@@ -388,7 +422,7 @@ describe('the request kept for the app', () => {
     appState = 'active';
     useActiveWorkout.setState({ hydrated: true });
     start();
-    pending = { workout: 1_000_000, exKey: 'a', setKey: 's2', endsAt: 3_700_000, at: 5_000_000 - 20 * 60_000, open: false, label: 'Bench Press, set 2', values: '80|8||' };
+    pending = { workout: 1_000_000, exKey: 'a', setKey: 's2', endsAt: 3_700_000, at: 5_000_000 - 20 * 60_000, open: false, label: 'Bench Press, set 2' };
     doneListener?.({ kind: 'done' });
     expect(sets()[1].done).toBe(false);
     expect(ticks).toEqual([]);
@@ -400,7 +434,7 @@ describe('the request kept for the app', () => {
     expect(run.LATE_DONE_TEXT).toBe('The app opened more than 10 minutes after you tapped "Complete set", so this set was not saved. Tick it to save it.');
     useActiveWorkout.setState({ hydrated: true });
     start();
-    pending = { workout: 1_000_000, exKey: 'a', setKey: 's2', endsAt: 3_700_000, at: 5_000_000 - 20 * 60_000, open: false, label: 'Bench Press, set 2', values: '80|8||' };
+    pending = { workout: 1_000_000, exKey: 'a', setKey: 's2', endsAt: 3_700_000, at: 5_000_000 - 20 * 60_000, open: false, label: 'Bench Press, set 2' };
     doneListener?.({ kind: 'done' });
     expect(opens).toEqual([]);
     expect(notes).toEqual([]);
@@ -410,32 +444,116 @@ describe('the request kept for the app', () => {
     expect(sets()[1].done).toBe(false);
   });
 
-  // R-1164 (openspec watch-first-sets, list C): the fault as it is today. Task 1.4 puts the right results here.
-  it('K1 as it is today: a watch set read 20 minutes late is taken from the phone and not saved', () => {
-    appState = 'active';
-    pending = { workout: 1_000_000, exKey: 'a', setKey: 's2', endsAt: 0, at: 3_800_000, open: false, label: 'Bench Press, set 2', log: '{"w":82.5,"r":7,"rpe":8,"unit":"kg"}' };
-    start();
-    useActiveWorkout.setState({ hydrated: true });
-    expect(pending).toBeNull(); // taken, so it cannot come back
-    expect(sets()[1]).toMatchObject({ done: false, weightKg: null, reps: null });
+  // R-1164 (openspec watch-first-sets, list C). The clock is 5,000,000; this Done reached the phone 20 minutes earlier.
+  const LATE_AT = 3_800_000;
+  const lateSet = (p: Record<string, unknown> = {}): Record<string, unknown> => ({
+    workout: 1_000_000,
+    exKey: 'a',
+    setKey: 's2',
+    endsAt: 0,
+    at: LATE_AT,
+    open: false,
+    label: 'Bench Press, set 2',
+    log: '{"w":82.5,"r":7,"rpe":8,"unit":"kg"}',
+    ...p,
+  });
+  const nothingShown = () => {
     expect(ticks).toEqual([]);
     expect(opens).toEqual([]);
     expect(notes).toEqual([]);
+  };
+
+  it('K1: a watch set read 20 minutes late is saved once, with its numbers, its effort and its own time; no rest starts', () => {
+    appState = 'active';
+    pending = lateSet();
+    start();
+    useActiveWorkout.setState({ hydrated: true });
+    expect(pending).toBeNull(); // taken, so it cannot come back
+    expect(sets()[1]).toMatchObject({ done: true, weightKg: 82.5, reps: 7, rpe: 8, doneAt: LATE_AT });
+    expect(sets()[2].done).toBe(false);
+    nothingShown();
+    const after = JSON.stringify(sets());
+    doneListener?.({ kind: 'done' }); // a second read
+    pending = lateSet({ log: '{"w":90,"r":3,"rpe":10,"unit":"kg"}' }); // and a second copy with other numbers
+    doneListener?.({ kind: 'done' });
+    expect(JSON.stringify(sets())).toBe(after);
+    nothingShown();
   });
 
-  it('K8 as it is today: a plank from the watch, 20 minutes late, only opens the set with the "late" note', () => {
+  it('K2, K3: late, and another workout, an edit, a past log, a removed set, or ticked already: no set changes, nothing is shown', () => {
+    appState = 'active';
+    const cases: [Partial<ReturnType<typeof useActiveWorkout.getState>>, Record<string, unknown>][] = [
+      [{ startedAt: 2_000_000 }, {}],
+      [{ editingSessionId: 'x' }, {}],
+      [{ pastLog: true }, {}],
+      [{}, { setKey: 'gone' }],
+      [{}, { setKey: 's1' }],
+    ];
+    const before = JSON.stringify(sets());
+    for (const [state, request] of cases) {
+      useActiveWorkout.setState({ hydrated: false, startedAt: 1_000_000, editingSessionId: null, pastLog: false, ...state });
+      pending = lateSet(request);
+      start();
+      useActiveWorkout.setState({ hydrated: true });
+      doneListener?.({ kind: 'done' });
+      stop();
+      expect(JSON.stringify(sets())).toBe(before);
+      nothingShown();
+    }
+    expect(sets()[0]).toMatchObject({ done: true, weightKg: 80, reps: 8 });
+    expect(sets()[0].rpe ?? null).toBeNull();
+  });
+
+  it('K5: a late watch set with no weight opens the set; the weight of the set above is not taken', () => {
+    appState = 'active';
+    pending = lateSet({ log: '{"w":null,"r":7,"rpe":null,"unit":"kg"}' });
+    start();
+    useActiveWorkout.setState({ hydrated: true });
+    expect(sets()[1]).toMatchObject({ done: false, weightKg: null });
+    expect(opens).toEqual([['a', 's2', 'weight']]);
+    expect(ticks).toEqual([]);
+    expect(notes).toEqual([]);
+  });
+
+  it("K7: a late watch set from before the app's own pause leaves that pause alone", () => {
+    appState = 'active';
+    useActiveWorkout.setState({ pausedAt: 3_900_000, pausedAuto: true });
+    pending = lateSet();
+    start();
+    useActiveWorkout.setState({ hydrated: true });
+    expect(sets()[1]).toMatchObject({ done: true, doneAt: LATE_AT });
+    expect(useActiveWorkout.getState()).toMatchObject({ pausedAt: 3_900_000, pausedAuto: true });
+    nothingShown();
+  });
+
+  it('K7: a late watch set from after the start of that pause ends it', () => {
+    appState = 'active';
+    useActiveWorkout.setState({ pausedAt: 3_900_000, pausedAuto: true });
+    pending = lateSet({ at: 3_950_000 });
+    start();
+    useActiveWorkout.setState({ hydrated: true });
+    expect(sets()[1]).toMatchObject({ done: true, doneAt: 3_950_000 });
+    expect(useActiveWorkout.getState().pausedAt).toBeNull();
+    nothingShown();
+  });
+
+  it('K8: a plank from the watch, 20 minutes late, is saved with the seconds that the watch showed', () => {
     appState = 'active';
     // The watch showed the Target (65 s). After a cold start the Targets are not back, so the row hints the previous 60 s.
     const plank: DraftExercise = { ...card('a', 'Plank', [row('s2')]), logType: 'time', previousSets: [{ weightKg: 0, reps: 0, durationSec: 60 }] };
     expect(hintSignature(noTarget(plank, 's2'))).toBe('0|0|60|');
-    pending = { workout: 1_000_000, exKey: 'a', setKey: 's2', endsAt: 0, at: 3_800_000, open: false, label: 'Plank, set 1', values: '0|0|65|' };
+    const request = { workout: 1_000_000, exKey: 'a', setKey: 's2', endsAt: 0, at: LATE_AT, open: false, label: 'Plank, set 1', values: '0|0|65|' };
+    pending = request;
     useActiveWorkout.setState({ exercises: [plank] });
     start();
     useActiveWorkout.setState({ hydrated: true });
-    expect(opens).toEqual([['a', 's2', null, 'late']]);
-    expect(sets()[0].done).toBe(false);
-    expect(ticks).toEqual([]);
-    expect(notes).toEqual([]);
+    expect(sets()[0]).toMatchObject({ done: true, durationSec: 65, doneAt: LATE_AT });
+    nothingShown();
+    // The same with the Target back: the hint of now is 65.
+    const target = (ex: DraftExercise, k: string) => fillForSet(ex, k, { weightKg: 0, reps: 0, durationSec: 65 });
+    expect(hintSignature(target(plank, 's2'))).toBe('0|0|65|');
+    const w = { active: true, startedAt: 1_000_000, editingSessionId: null, pastLog: false, exercises: [plank] };
+    expect(decideRestDone(parsePendingDone(request)!, w, target, 5_000_000)).toMatchObject({ do: 'tick', fill: { durationSec: 65 }, late: true });
   });
 
   it('a stale request in the app on screen just opens the app; nothing is ticked', () => {
