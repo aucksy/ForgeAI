@@ -1,0 +1,492 @@
+From b1ae33b18005e0a87c2434a5b2898b3f29a3af3f Mon Sep 17 00:00:00 2001
+From: Aakash Pahuja <simpleapps108@gmail.com>
+Date: Mon, 21 Dec 2026 21:29:34 +0530
+Subject: [PATCH 2/3] R-1123: F420 phone tests join the runs (Android part
+ u420, iPhone trial)
+
+- Android: part u420 runs uat-f420-save-routine.yaml from the demo (only=u420),
+  joins GATE_PARTS, the chain and shard 6-uat-c (about 4 minutes). Its
+  whole-run allow-list line is gone.
+- iPhone: ios-f420-save-routine.yaml is back as trial ios-f420-save-routine
+  (ios.yml step f420, big and small phone; TRIAL lists in flows_to_check,
+  test_r874_test_guards and test_tryout_ios). The iPhone allow-list line is added.
+- The testing chat asked for both on this branch (21 Dec 2026): the feature's
+  own tests, not a framework change.
+
+Checks: test_r874_test_guards, test_whole_run_flows, test_tryout_ios,
+test_qa_shards, test_test_faults, test_flows_gate all OK; card_check 0 problems.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .github/workflows/ios.yml                 |  64 +++++++++-
+ apps/mobile/qa/ios-f420-save-routine.yaml | 145 ++++++++++++++++++++++
+ apps/mobile/qa/run-device-qa.sh           |  17 ++-
+ docs/changes/R-1123.json                  |   6 +
+ scripts/ci/flows_to_check.py              |   1 +
+ scripts/ci/qa_shards.py                   |   4 +-
+ scripts/ci/test_r874_test_guards.py       |   3 +-
+ scripts/ci/test_tryout_ios.py             |   6 +-
+ scripts/ci/whole-run-allowlist.json       |   4 +-
+ 9 files changed, 236 insertions(+), 14 deletions(-)
+ create mode 100644 apps/mobile/qa/ios-f420-save-routine.yaml
+
+diff --git a/.github/workflows/ios.yml b/.github/workflows/ios.yml
+index 88ffdda8e..b304464ae 100644
+--- a/.github/workflows/ios.yml
++++ b/.github/workflows/ios.yml
+@@ -32,7 +32,7 @@ on:
+     # whole run, unchanged. A trial never stands in for a whole run (its name says "iPhone trial").
+     inputs:
+       only:
+-        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023/R-1059: the iPhone draws the Quiet join screen). Empty = the whole run."
++        description: "Trial: run only these flows, comma separated: ios-first-screens, ios-full-workout, ios-save-to-gallery, ios-rest-alert, ios-gate-qr, ios-share-r858, ios-r783-cards (with ios-gate-qr), ios-r862-help, ios-r878-camera, ios-r866, ios-r917 (R-917 gym join on small and big iPhone), ios-r942 (R-942 backup card and Sign in again, small and big iPhone), ios-r951 (R-951 active workout: the exercise doing now and the one-line box, small and big iPhone), ios-r899-plus (R-899 MettleUp Plus with Apple), ios-store-shots (R-902 App Store pictures, about 75 min), ios-r950 (R-950 'not on the list' card, big and small iPhone; alone), ios-r1014 (R-1014 the declined join request card and No plan yet, big and small iPhone; alone), ios-r791 (R-791 rep ranges of a new routine's curl and raise, big and small iPhone), ios-r998 (R-998 the returning member's backup-file link, big and small iPhone, normal text), ios-r985 (R-985 Exercises title and exercise tabs keep whole words: big and small iPhone, normal text), ios-r1023 (R-1023/R-1059: the iPhone draws the Quiet join screen), ios-f420-save-routine (F420: a new routine shows Save routine first, big and small iPhone). Empty = the whole run."
+         required: false
+         default: ''
+       store_wait_min:
+@@ -105,7 +105,7 @@ jobs:
+         env:
+           TRYOUT_FLOWS: ${{ inputs.tryout_flows }}
+         run: |
+-          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950 ios-r1014 ios-r791 ios-r998 ios-r985 ios-r1023"
++          TRIAL_NAMES="ios-first-screens ios-full-workout ios-save-to-gallery ios-rest-alert ios-gate-qr ios-share-r858 ios-r783-cards ios-r862-help ios-r878-camera ios-r866 ios-r917 ios-r942 ios-r951 ios-r899-plus ios-store-shots ios-r950 ios-r1014 ios-r791 ios-r998 ios-r985 ios-r1023 ios-f420-save-routine"
+           only=$(printf '%s' "$ONLY_RAW" | tr -d ' ')
+           bad=0
+           [ -n "$only" ] || bad=1
+@@ -150,14 +150,14 @@ jobs:
+           import json, os
+           groups = [
+               ("launch", ["ios-first-screens", "ios-save-to-gallery", "ios-rest-alert", "ios-store-shots"]),
+-              ("workout", ["ios-full-workout", "ios-r791", "ios-r985"]),
++              ("workout", ["ios-full-workout", "ios-r791", "ios-r985", "ios-f420-save-routine"]),
+               ("gym", ["ios-gate-qr", "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera"]),
+               ("plus", ["ios-r899-plus"]),
+               ("join", ["ios-r917", "ios-r942", "ios-r951", "ios-r998", "ios-r866", "ios-r950", "ios-r1014", "ios-r1023"]),
+               # R-1099 12a A1.4: a try-out round's flows with no trial name (trial only, never in a whole run).
+               ("tryout", ["ios-tryout"]),
+           ]
+-          trial_only = {"ios-tryout", "ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023"}
++          trial_only = {"ios-tryout", "ios-store-shots", "ios-r917", "ios-r942", "ios-r951", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985", "ios-r1023", "ios-f420-save-routine"}
+           trial = os.environ.get("TRIAL") == "1"
+           asked = [n for n in os.environ.get("ONLY", "").split(",") if n]
+           out = []
+@@ -1836,6 +1836,57 @@ jobs:
+           xcrun simctl bootstatus "$UDID" -b || true
+           exit $bad
+ 
++      # F420 (first-day-fixes, R-1123, 21 Dec 2026): a new routine shows "Save routine" first, with "Start routine" under
++      # it; an existing routine still shows only Start. Big and small iPhone, ios-f420-save-routine.yaml. No server call.
++      # Trial only.
++      - name: F420 Save routine on the small and big iPhone (Maestro)
++        id: f420
++        if: steps.maestro.outcome == 'success' && env.CRASHED != '1' && contains(env.MINE, ',ios-f420-save-routine,')
++        continue-on-error: true
++        timeout-minutes: 50
++        working-directory: ${{ env.OUT }}/shots
++        run: |
++          export MAESTRO_CLI_NO_ANALYTICS=1
++          rt=$(xcrun simctl list runtimes -j | python3 -c "
++          import json, sys
++          rs = [r for r in json.load(sys.stdin)['runtimes'] if r.get('isAvailable') and r['name'].startswith('iOS')]
++          rs.sort(key=lambda r: [int(x) for x in r['version'].split('.')])
++          print(rs[-1]['identifier'] if rs else '')")
++          SMALL=""
++          for t in "iPhone SE (3rd generation)" "iPhone 16e" "iPhone 13 mini" "iPhone SE (2nd generation)"; do
++            SMALL=$(xcrun simctl create "F420 small" "$t" "$rt" 2>/dev/null) && { echo "small iPhone: $t ($rt)"; break; }
++            SMALL=""
++          done
++          [ -n "$SMALL" ] || { echo "::error::no small iPhone simulator could be made"; exit 1; }
++          bad=0
++          set +e
++          run_f420() {  # $1 device, $2 tag
++            maestro --device "$1" test -e TAG="$2" "$GITHUB_WORKSPACE/apps/mobile/qa/ios-f420-save-routine.yaml" \
++              --test-output-dir "$OUT/maestro-f420-$2" --debug-output "$OUT/maestro-f420-$2" > "$OUT/maestro-f420-$2.log" 2>&1
++            if [ $? -eq 0 ]; then echo "ok      ios-f420-save-routine ($2)"; else echo "::error::ios-f420-save-routine ($2) failed, see maestro-f420-$2.log"; bad=1; fi
++            tail -25 "$OUT/maestro-f420-$2.log"
++          }
++          xcrun simctl ui "$UDID" content_size large || true
++          run_f420 "$UDID" big
++          pkill -f "maestro-driver-ios" 2>/dev/null || true
++          xcrun simctl terminate "$UDID" dev.mobile.maestro-driver-iosUITests.xctrunner 2>/dev/null || true
++          xcrun simctl shutdown "$UDID" 2>/dev/null || true
++          xcrun simctl boot "$SMALL"
++          xcrun simctl bootstatus "$SMALL" -b
++          xcrun simctl ui "$SMALL" appearance light || true
++          xcrun simctl ui "$SMALL" content_size large || true
++          xcrun simctl status_bar "$SMALL" override --time "9:41" --batteryState charged --batteryLevel 100 || true
++          xcrun simctl install "$SMALL" "$APP"
++          run_f420 "$SMALL" small
++          set -e
++          find "$GITHUB_WORKSPACE" "$HOME/.maestro" "$OUT"/maestro-f420-* -name 'ios-f420-*.png' \
++            -not -path "$OUT/shots/*" -exec cp {} "$OUT/shots/" \; 2>/dev/null || true
++          ls -la "$OUT/shots" | grep "ios-f420" || true
++          xcrun simctl shutdown "$SMALL" || true
++          xcrun simctl boot "$UDID" 2>/dev/null || true
++          xcrun simctl bootstatus "$UDID" -b || true
++          exit $bad
++
+       # R-985 G5 (11 Dec 2026): the Exercises title and an exercise page's tabs keep whole words, on the big iPhone at
+       # normal text and the small iPhone at normal text, both light (R-1050: no largest-text runs),
+       # ios-r985-whole-words.yaml. No server call. Trial only.
+@@ -2428,6 +2479,7 @@ jobs:
+           O_R998: ${{ steps.r998.outcome }}
+           O_R985: ${{ steps.r985.outcome }}
+           O_R1023: ${{ steps.r1023.outcome }}
++          O_F420: ${{ steps.f420.outcome }}
+           O_TRYOUT: ${{ steps.tryout_run.outcome }}
+           O_R899: ${{ steps.r899_plus.outcome }}
+           O_STORE: ${{ steps.store_shots.outcome }}
+@@ -2436,7 +2488,7 @@ jobs:
+           for pair in "ios-first-screens:$O_FIRST" "ios-full-workout:$O_WORKOUT" "ios-save-to-gallery:$O_GALLERY" \
+                       "ios-rest-alert:$O_REST" "ios-gate-qr:$O_GATE" "ios-share-r858:$O_SHARE" \
+                       "ios-r783-cards:$O_R783" "ios-r862-help:$O_R862" "ios-r878-camera:$O_R878" "ios-r866:$O_R866" \
+-                      "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" "ios-r950:$O_R950" "ios-r1014:$O_R1014" "ios-r791:$O_R791" "ios-r998:$O_R998" "ios-r985:$O_R985" "ios-r1023:$O_R1023" "ios-tryout:$O_TRYOUT" \
++                      "ios-r917:$O_R917" "ios-r942:$O_R942" "ios-r951:$O_R951" "ios-r950:$O_R950" "ios-r1014:$O_R1014" "ios-r791:$O_R791" "ios-r998:$O_R998" "ios-r985:$O_R985" "ios-r1023:$O_R1023" "ios-f420-save-routine:$O_F420" "ios-tryout:$O_TRYOUT" \
+                       "ios-r899-plus:$O_R899" "ios-store-shots:$O_STORE"; do
+             n=${pair%%:*}; o=${pair#*:}
+             [ "$n" = ios-full-workout ] && [ "$o" = success ] && [ "$O_R731" != success ] && o="sizes run: ${O_R731:-did not run}"
+@@ -2485,6 +2537,7 @@ jobs:
+           F_R950: ${{ steps.r950.outcome }}
+           F_R1014: ${{ steps.r1014.outcome }}
+           F_R1023: ${{ steps.r1023.outcome }}
++          F_F420: ${{ steps.f420.outcome }}
+           F_TRYOUT: ${{ steps.tryout_run.outcome }}
+           F_R998: ${{ steps.r998.outcome }}
+           F_R866: ${{ steps.r866.outcome }}
+@@ -2521,6 +2574,7 @@ jobs:
+                    "r950|ios-r950|maestro-r950-*.log|$F_R950" \
+                    "r1014|ios-r1014|maestro-r1014-*.log|$F_R1014" \
+                    "r1023|ios-r1023|maestro-r1023-*.log|$F_R1023" \
++                   "f420|ios-f420-save-routine|maestro-f420-*.log|$F_F420" \
+                    "tryout_run|ios-tryout|maestro-tryout-*.log|$F_TRYOUT" \
+                    "r998|ios-r998|maestro-r998-*.log|$F_R998" \
+                    "r866|ios-r866|maestro-r866-*.log, maestro-r878-*-small.log|$F_R866"; do
+diff --git a/apps/mobile/qa/ios-f420-save-routine.yaml b/apps/mobile/qa/ios-f420-save-routine.yaml
+new file mode 100644
+index 000000000..d6682f585
+--- /dev/null
++++ b/apps/mobile/qa/ios-f420-save-routine.yaml
+@@ -0,0 +1,145 @@
++# iPhone F420 (first-day-fixes, tasks.md 7.3; owner test 17 Dec 2026, seen on iPhone): a new routine shows
++# "Save routine" first, with "Start routine" under it. The iPhone twin of uat-f420-save-routine.yaml.
++# Fresh install -> demo data -> "New routine" (in "My routines") -> negative: both buttons greyed with no exercises ->
++# Dumbbell Curl added -> happy path: "Save routine" goes back to the Workout tab, the routine is listed ->
++# regression: Push Day A's editor still shows only "Start routine". Pictures ios-f420-${TAG}-*.png. Run by .github/workflows/ios.yml (trial name
++# ios-f420-save-routine) on the big and the small iPhone at normal text. TAG = big | small.
++# No `env:` default here (trap 22).
++appId: com.mettleup.app
++---
++- launchApp:
++    clearState: true
++# in-view: the first screen just opened; its own words sit at the top.
++- extendedWaitUntil:
++    visible: "^Skip$|Start fresh|Get stronger every week|Welcome to MettleUp|Step 1 of 3|Restore from a backup|Load demo data instead"
++    timeout: 120000
++# in-view: the first screen just opened and its Skip sits at the top
++- tapOn:
++    text: "^Skip$"
++    optional: true
++- extendedWaitUntil:
++    visible: "Get stronger every week|Start fresh|Welcome to MettleUp|Load demo data instead"
++    timeout: 60000
++    optional: true
++- runFlow: sub-other-ways.yaml
++- scrollUntilVisible:
++    element: "Load demo data instead"
++    timeout: 30000
++- tapOn: "Load demo data instead"
++- extendedWaitUntil:
++    visible: "(?i)load demo"
++    timeout: 60000
++- tapOn: "(?i)^load demo$"
++# in-view: the Workout tab just opened at its top.
++- extendedWaitUntil:
++    visible: "Start empty workout"
++    timeout: 90000
++# in-view: the home screen offer is a pop-up over the page and does not scroll
++- runFlow:
++    when:
++      visible: "Put .* on your home screen"
++    commands:
++      # in-view: the home screen offer is a pop-up over the page and does not scroll
++      - tapOn:
++          text: "^Not now$"
++          index: 0
++# ---------------------------------------------------------------- a new routine, empty
++- runFlow:
++    file: sub-find.yaml
++    env:
++      FIND: "^New routine$"
++- tapOn: "^New routine$"
++# The demo follows its plan, so the app asks where the routine goes: "My routines" (not the plan).
++- extendedWaitUntil:
++    visible: "Where should the routine go[?]"
++    timeout: 10000
++    optional: true
++# in-view: the folder picker sheet just opened over the page and does not scroll
++- runFlow:
++    when:
++      visible: "Where should the routine go[?]"
++    commands:
++      # in-view: the folder picker is a sheet over the page, so its rows never scroll away
++      - tapOn:
++          text: "^My routines.*"
++          index: 0
++# in-view: the new routine's page opens at its top with nothing in it.
++- extendedWaitUntil:
++    visible: "No exercises yet"
++    timeout: 30000
++- runFlow:
++    file: sub-find.yaml
++    env:
++      FIND: "^Save routine$"
++# in-view: sub-find just above centred Save routine, the button this check reads
++- assertVisible:
++    id: "routines-save-routine"
++    enabled: false
++# in-view: Start routine sits right under the centred Save routine, both on screen
++- assertVisible:
++    id: "routines-start-routine"
++    enabled: false
++    below:
++      id: "routines-save-routine"
++- takeScreenshot: ios-f420-${TAG}-01-new-routine-empty
++# ---------------------------------------------------------------- happy path: one exercise, then Save routine
++- runFlow:
++    file: ios-sub-r791-add.yaml
++    env:
++      SEARCH: "dumbbell curl"
++      EX: "Dumbbell Curl"
++- runFlow:
++    file: sub-find.yaml
++    env:
++      FIND: "^Save routine$"
++# in-view: sub-find just above centred Save routine, the button this check reads
++- assertVisible:
++    id: "routines-save-routine"
++    enabled: true
++# in-view: Start routine sits right under the centred Save routine, both on screen
++- assertVisible:
++    id: "routines-start-routine"
++    enabled: true
++    below:
++      id: "routines-save-routine"
++- takeScreenshot: ios-f420-${TAG}-02-new-routine-save-first
++# in-view: sub-find centred Save routine and the checks after it never scroll
++- tapOn:
++    id: "routines-save-routine"
++# in-view: the Workout tab opens at its top after the save.
++- extendedWaitUntil:
++    visible: "Start empty workout"
++    timeout: 20000
++- assertNotVisible: "No exercises yet"
++- runFlow:
++    file: sub-find.yaml
++    env:
++      FIND: "Start routine New routine"
++- takeScreenshot: ios-f420-${TAG}-03-saved-on-workout-tab
++# ---------------------------------------------------------------- regression: an existing routine is unchanged
++# Back to the Workout tab's top first, so the downward look for the demo's Push Day A starts above it.
++- runFlow: sub-uat-r721-top.yaml
++- runFlow:
++    file: sub-find.yaml
++    env:
++      FIND: "^Push Day A$"
++- tapOn: "^Push Day A$"
++# in-view: the routine's preview page opened at its top.
++- extendedWaitUntil:
++    visible: "Start routine"
++    timeout: 20000
++- runFlow:
++    file: sub-find.yaml
++    env:
++      FIND: "^Edit routine$"
++- tapOn: "^Edit routine$"
++- runFlow:
++    file: sub-find.yaml
++    env:
++      FIND: "^Start routine$"
++# in-view: sub-find just above centred Start routine, the button this check reads
++- assertVisible:
++    id: "routines-start-routine"
++- assertNotVisible:
++    id: "routines-save-routine"
++- takeScreenshot: ios-f420-${TAG}-04-existing-routine-start-only
+diff --git a/apps/mobile/qa/run-device-qa.sh b/apps/mobile/qa/run-device-qa.sh
+index 12be479cf..a355c5a43 100755
+--- a/apps/mobile/qa/run-device-qa.sh
++++ b/apps/mobile/qa/run-device-qa.sh
+@@ -334,7 +334,7 @@ OLD_PARTS="a b c d e f g h h3 p1 p2 i link i2 j j2 j3 k l n p9 r br inv invf p0
+ # R-123: ubk = a fresh install restores a backup FILE from the welcome screen (routines in order,
+ # settings, profile), then saves a new one from Settings -> Back up and restore (qa/uat-bk.yaml).
+ UAT_PARTS="uh ur un ud ue ubk ub uf ua uv ug uk"
+-GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u791 utour feel lbl"
++GATE_PARTS="w dnd longrest anim mk clip uat uatc u701 u355 u344 u358 u366 usel ugym u15 u76 u198 u194 u401 u199 u404 u438 u444 ulook uage u439 u436 u336 u61 upic u452 u501 u456 u458 u454 u576 u673 u858 u638 u461 u702 u721 u420 u727 u951 u957 u952 u729 u731 u792 u698 u750 u781 u782 u782b u891 u917 u1014 u795 u878 u788 u862 u862m u775 u763 u482 u484 u517 u203 u239 u630 u637 u690 u705 u725 u728 u634 u632 u704 u709 u942 u1011 u1023 u791 utour feel lbl"
+ qa_list() { echo "$1" | tr ',;' '  ' | tr '[:upper:]' '[:lower:]' | xargs; }
+ QA_ONLY_LIST=$(qa_list "${QA_ONLY:-}")
+ QA_EXTRA_LIST=$(qa_list "${QA_EXTRA:-}")
+@@ -2338,6 +2338,7 @@ part_uat() {
+   # u701 stays out: a whole run runs it in shard 1 (qa_shards.GATE_SPLIT); it seeds its own demo since TF-031.
+   part_u702
+   part_u721
++  part_u420
+   part_u727
+   part_u951
+   part_u957
+@@ -4120,6 +4121,19 @@ part_u721() {
+   [ "$rc" = 0 ] || status=1
+   return $rc
+ }
++# R-1123 (F420, first-day-fixes, 21 Dec 2026): a new routine shows "Save routine" first, with "Start routine" under
++# it. Both are off with no exercise; after one exercise, "Save routine" goes back to the Workout tab and the routine
++# is listed. Then an old routine (Push Day A) shows only "Start routine". Starts from the demo. Runs alone with
++# only=u420. Pictures f420-*.png.
++part_u420() {
++  local rc=0
++  gate_flow u420_seed gate-demo.yaml || { status=1; return 1; }
++  uat_flow uatf420 uat-f420-save-routine.yaml || rc=1
++  mkdir -p "$OUT/uat-release"
++  { find "$OUT" -path "$OUT/uat-release" -prune -o -name "f420-*.png" -print 2>/dev/null; find "$PWD" -maxdepth 1 -name "f420-*.png" 2>/dev/null; } | while read -r f; do cp "$f" "$OUT/uat-release/" 2>/dev/null; done
++  [ "$rc" = 0 ] || status=1
++  return $rc
++}
+ # R-727 (F285, 30 Nov 2026): with "Same routine", an exercise new to a routine reads the latest time anywhere and
+ # names it. A routine file puts "R727 Arms" (Barbell Curl, done in the demo's Pull Day A) on a fresh demo.
+ # Also runs alone with only=u727. Pictures rel-r727-*.png.
+@@ -5659,6 +5673,7 @@ qa_runs u458 && ! qa_runs uat && { upart u458 part_u458; }
+ qa_runs u461 && ! qa_runs uat && { upart u461 part_u461; }
+ qa_runs u702 && ! qa_runs uat && { upart u702 part_u702; }
+ qa_runs u721 && ! qa_runs uat && { upart u721 part_u721; }
++qa_runs u420 && ! qa_runs uat && { upart u420 part_u420; }
+ qa_runs u727 && ! qa_runs uat && { upart u727 part_u727; }
+ qa_runs u951 && ! qa_runs uat && { upart u951 part_u951; }
+ qa_runs u957 && ! qa_runs uat && { upart u957 part_u957; }
+diff --git a/docs/changes/R-1123.json b/docs/changes/R-1123.json
+index a8672fa7e..683c17eae 100644
+--- a/docs/changes/R-1123.json
++++ b/docs/changes/R-1123.json
+@@ -14,6 +14,7 @@
+   "session_id": "9b9bdb96-aa96-44b8-836b-56f6f7c912e7",
+   "dark": false,
+   "file_boundary": [
++    ".github/workflows/ios.yml",
+     "apps/dashboard/src/crm/auth/AuthProvider.tsx",
+     "apps/dashboard/src/crm/logic/feedback.ts",
+     "apps/dashboard/src/crm/logic/signOutClean.ts",
+@@ -23,6 +24,7 @@
+     "apps/dashboard/test/crm/signOutClean.test.ts",
+     "apps/dashboard/test/crm/whatsNew.test.ts",
+     "apps/mobile/qa/ios-f420-save-routine.yaml",
++    "apps/mobile/qa/run-device-qa.sh",
+     "apps/mobile/qa/uat-f420-save-routine.yaml",
+     "apps/mobile/src/app/routines/[id].tsx",
+     "apps/mobile/src/shop/findGym.ts",
+@@ -43,6 +45,10 @@
+     "openspec/changes/first-day-fixes/proposal.md",
+     "openspec/changes/first-day-fixes/specs/first-day/spec.md",
+     "openspec/changes/first-day-fixes/tasks.md",
++    "scripts/ci/flows_to_check.py",
++    "scripts/ci/qa_shards.py",
++    "scripts/ci/test_r874_test_guards.py",
++    "scripts/ci/test_tryout_ios.py",
+     "scripts/ci/whole-run-allowlist.json"
+   ],
+   "screens": [
+diff --git a/scripts/ci/flows_to_check.py b/scripts/ci/flows_to_check.py
+index 5059c593d..cd7d9e157 100644
+--- a/scripts/ci/flows_to_check.py
++++ b/scripts/ci/flows_to_check.py
+@@ -360,6 +360,7 @@ IOS_TRIAL = {
+     "ios-r951": ["ios-r951-active.yaml"],
+     "ios-r791": ["ios-r791-ranges.yaml"],
+     "ios-r985": ["ios-r985-whole-words.yaml"],
++    "ios-f420-save-routine": ["ios-f420-save-routine.yaml"],
+     "ios-r950": ["ios-r950-not-on-list.yaml"],
+     "ios-r1014": ["ios-r1014-declined.yaml"],
+     "ios-r1023": ["ios-r1023-join.yaml"],
+diff --git a/scripts/ci/qa_shards.py b/scripts/ci/qa_shards.py
+index 1b074f886..9949e7fe9 100644
+--- a/scripts/ci/qa_shards.py
++++ b/scripts/ci/qa_shards.py
+@@ -62,7 +62,7 @@ UAT_SPLIT = {
+     "3-uat-a": "u788 u792 u366 u952 usel u517 uage u484",                    # 66 + 64 = ~130
+     "4-workout": "uatc u763 u461 u630 u239 u444 u401",                       # W 16 + uatc 72 + 41 = ~129
+     "5-uat-b": "u725 ulook u917 u951 u438 u456 u862m u690 u501",             # ~129
+-    "6-uat-c": "u673 u576 u782 u194 u957 u1011 u775 u721 u198 u404",         # ~129
++    "6-uat-c": "u673 u576 u782 u194 u957 u1011 u775 u721 u420 u198 u404",         # ~129
+     "7-uat-d": "u454 u891 u638 u637 u634 u791 u355 u1023 u632 u76",          # ~129
+     "8-uat-e": "u482 u709 u344 u436 u858 u878 u203 u729 u705 upic",          # ~127
+     "9-uat-f": "u781 u750 u702 u439 u731 u795 u698 u452 u199 u942",          # + clip 10 = ~130
+@@ -97,7 +97,7 @@ PART_MINUTES = {
+     # u917 + R-966 (10 Dec 2026): three more flows (Profile number, stale and fresh Play code), ~3 min more.
+     "u673": 41.0, "u750": 23.2, "u702": 19.1, "u782": 17.8, "u788": 16.5, "u792": 11.4, "u731": 10.8,
+     "u763": 10.2, "u878": 9.9, "u917": 12.0, "u727": 8.5, "u775": 6.9, "u698": 6.6, "u891": 20.4, "u862": 4.0,
+-    "u862m": 5.0, "u795": 8.0, "u701": 8.0, "u76": 4.0, "u858": 12.0, "u721": 5.0, "u729": 6.0, "u781": 25.0,
++    "u862m": 5.0, "u795": 8.0, "u701": 8.0, "u76": 4.0, "u858": 12.0, "u721": 5.0, "u420": 4.0, "u729": 6.0, "u781": 25.0,
+     "u782b": 10.0, "u791": 9.0, "u951": 10.0, "u957": 10.0, "u952": 8.0, "u1014": 7.0, "dnd": 6.0, "longrest": 10.0, "anim": 4.0, "clip": 10.0,
+ }
+ SHARD_BASE = {"1-history-routines": 122.0, "2-gym-backup": 57.0, "3-uat-a": 66.0, "4-workout": 16.0,
+diff --git a/scripts/ci/test_r874_test_guards.py b/scripts/ci/test_r874_test_guards.py
+index 99bcc2fb1..91a293905 100644
+--- a/scripts/ci/test_r874_test_guards.py
++++ b/scripts/ci/test_r874_test_guards.py
+@@ -152,7 +152,8 @@ TRIAL = ["ios-r951", "ios-r942", "ios-first-screens", "ios-full-workout", "ios-s
+          "ios-r1014",  # R-1014: the declined and no-plan cards (trial only, alone)
+          "ios-r998",  # R-998: the returning member's backup-file link (trial only)
+          "ios-r985",  # R-985: whole-word titles and tabs at large text (trial only)
+-         "ios-r1023"]  # R-1023/R-1059: the iPhone draws the Quiet join screen (trial only)
++         "ios-r1023",  # R-1023/R-1059: the iPhone draws the Quiet join screen (trial only)
++         "ios-f420-save-routine"]  # F420 (R-1123): a new routine shows Save routine first (trial only)
+ 
+ 
+ class Workflow(unittest.TestCase):
+diff --git a/scripts/ci/test_tryout_ios.py b/scripts/ci/test_tryout_ios.py
+index 512476685..43bfad8c8 100644
+--- a/scripts/ci/test_tryout_ios.py
++++ b/scripts/ci/test_tryout_ios.py
+@@ -20,11 +20,11 @@ import flows_to_check as F  # noqa: E402
+ 
+ IOS_YML = os.path.join(ROOT, ".github", "workflows", "ios.yml")
+ 
+-# The 21 trial names test_r874_test_guards.py pins (still works).
++# The trial names test_r874_test_guards.py pins (still works): 21, then 22 with R-1123 (ios-f420-save-routine).
+ TRIAL21 = ["ios-first-screens", "ios-full-workout", "ios-save-to-gallery", "ios-rest-alert", "ios-gate-qr",
+            "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera", "ios-r866", "ios-r917", "ios-r942",
+            "ios-r951", "ios-r899-plus", "ios-store-shots", "ios-r950", "ios-r1014", "ios-r791", "ios-r998", "ios-r985",
+-           "ios-r1023"]
++           "ios-r1023", "ios-f420-save-routine"]
+ 
+ 
+ def wf_text():
+@@ -129,7 +129,7 @@ class TrialNames(unittest.TestCase):
+     def test_trial_names_value_holds_exactly_21_and_no_tryout(self):
+         m = re.search(r'TRIAL_NAMES="([^"]+)"', self.text)
+         names = m.group(1).split()
+-        self.assertEqual(len(names), 21)
++        self.assertEqual(len(names), len(TRIAL21))  # 22 since R-1123 added ios-f420-save-routine
+         self.assertEqual(sorted(names), sorted(TRIAL21))
+         self.assertNotIn("ios-tryout", names)
+ 
+diff --git a/scripts/ci/whole-run-allowlist.json b/scripts/ci/whole-run-allowlist.json
+index 67bbef7e9..d05137303 100644
+--- a/scripts/ci/whole-run-allowlist.json
++++ b/scripts/ci/whole-run-allowlist.json
+@@ -2,6 +2,7 @@
+   "_about": "R-932 (owner, 6 Dec 2026: fix this for good without compromising on accuracy of releases). Android phone-test flows (apps/mobile/qa/*.yaml) that must NOT run in the whole phone run, one reason each. scripts/ci/whole_run_flows.py (ci.yml) fails on a flow in neither the whole run nor this list, on an entry the whole run runs after all, and on an entry whose flow is gone.",
+   "flows": {
+     "feel-start.yaml": "Feel picture pass (part feel, only=feel, R-654): opens a workout for the feel reviewers' pictures and never fails the run (part_feel returns 0), so it proves nothing in a release run.",
++    "ios-f420-save-routine.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml trial only=ios-f420-save-routine); it drives the iPhone build and cannot run on the Android emulator.",
+     "ios-first-screens.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml and the iPhone release gate); it drives the iPhone build and cannot run on the Android emulator.",
+     "ios-full-workout.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml and the iPhone release gate); it drives the iPhone build and cannot run on the Android emulator.",
+     "ios-gate-qr.yaml": "iPhone flow (iOS simulator, .github/workflows/ios.yml and the iPhone release gate); it drives the iPhone build and cannot run on the Android emulator.",
+@@ -141,7 +142,6 @@
+     "uat-rel-night-d-comeback.yaml": "Onboarding night build proof (R-1059 pictures, 15 Dec 2026): run only by part unight (only=unight, ALONE_PARTS) in light and dark for the prototype comparison; the same screens are proven in the whole run by parts u1023, u891 and u1011.",
+     "uat-rel-night-g-found-join.yaml": "Onboarding night build proof (R-1059 pictures, 15 Dec 2026): run only by part unight (only=unight, ALONE_PARTS) in light and dark for the prototype comparison; the same screens are proven in the whole run by parts u1023, u891 and u1011.",
+     "uat-rel-night-upgrade.yaml": "Onboarding night build proof (R-1059 pictures, 15 Dec 2026): run only by part unight (only=unight, ALONE_PARTS) in light and dark for the prototype comparison; the same screens are proven in the whole run by parts u1023, u891 and u1011.",
+-    "sub-join-name-box.yaml": "R-1059 (D1): the old join form's name box step. The Quiet join screen replaced that form in every whole-run flow (sub-join-link-quiet.yaml, sub-join-quiet-form.yaml); only store-d.yaml (store pictures, not in the whole run) still calls it.",
+-    "uat-f420-save-routine.yaml": "New Android UAT flow (F420, R-1123) in its try-out round on lab/first-day-w1; run-device-qa.sh is frozen for other chats until the launch release, so the testing chat adds its part (part_uat, qa_shards.py UAT_SPLIT) and removes this line."
++    "sub-join-name-box.yaml": "R-1059 (D1): the old join form's name box step. The Quiet join screen replaced that form in every whole-run flow (sub-join-link-quiet.yaml, sub-join-quiet-form.yaml); only store-d.yaml (store pictures, not in the whole run) still calls it."
+   }
+ }
+-- 
+2.53.0.windows.2
+

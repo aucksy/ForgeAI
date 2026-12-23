@@ -1,0 +1,33 @@
+From 126b92a7f042f82914240e4bc4344d368167a9e1 Mon Sep 17 00:00:00 2001
+From: Aakash Pahuja <simpleapps108@gmail.com>
+Date: Mon, 21 Dec 2026 22:57:59 +0530
+Subject: [PATCH 3/3] R-1123: routines help article back under 120 words (step
+ 4 shorter)
+
+The F420 step 4 made the routines article 125 words; helpArticles.test.mjs
+allows 120. Step 4 now reads: "4. Changes save as you go. On a new routine,
+tap "Save routine" to finish, or "Start routine" to start now." (116 words).
+Found after the panel land failed the same test on find-my-gym-by-number.
+Old tests read: deploy/panel/helpArticles.test.mjs (rules unchanged)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ deploy/panel/helpArticles.js | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/deploy/panel/helpArticles.js b/deploy/panel/helpArticles.js
+index 6bf164eb3..ae949dce0 100644
+--- a/deploy/panel/helpArticles.js
++++ b/deploy/panel/helpArticles.js
+@@ -747,7 +747,7 @@ export const ALL_HELP_ARTICLES = [
+       '1. Open the Workout tab and tap "New routine". ' +
+       '2. Type the routine name, tap "Add exercise" and pick exercises. ' +
+       '3. For each exercise, set the "Sets", "Rep min" and "Rep max". You can add "Warm-up sets", a rest time, a note, or "Superset with next". ' +
+-      '4. Your changes save as you go. On a new routine, tap "Save routine" to go back to the Workout tab, or tap "Start routine" to start a workout now. ' +
++      '4. Changes save as you go. On a new routine, tap "Save routine" to finish, or "Start routine" to start now. ' +
+       'Tap a routine on the Workout tab to see it; "Edit routine" changes it. ' +
+       'The Up next card shows your next routine. Tap "See exercises" to check it before you tap Start. ' +
+       'The ⋯ menu on a routine can share it, move it to a folder, or delete it.',
+-- 
+2.53.0.windows.2
+

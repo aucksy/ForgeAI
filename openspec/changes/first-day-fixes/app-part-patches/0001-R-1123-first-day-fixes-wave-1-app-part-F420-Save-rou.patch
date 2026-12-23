@@ -1,0 +1,618 @@
+From ec55eaa66e5c5a76c213b7e7452d640ccdd33042 Mon Sep 17 00:00:00 2001
+From: Aakash Pahuja <simpleapps108@gmail.com>
+Date: Mon, 21 Dec 2026 21:03:22 +0530
+Subject: [PATCH 1/3] R-1123 first-day-fixes wave 1 (app part): F420 Save
+ routine, F465 app words
+
+Sits on the panel part (build/first-day-w1-panel); lands after 1a and F438 (testing chat, 21 Dec 2026).
+
+F420: a routine made by "New routine" shows "Save routine" (PrimaryButton, testID routines-save-routine) and a
+quiet "Start routine" under it (same testID routines-start-routine). The editor draws that quiet button itself
+(a Pressable styled like GhostButton, greyed with 0 exercises), so the shared GhostButton is unchanged and the
+whole Android set is not needed. Save commits typed notes and the name, waits for the saves, stays on a failed
+save, else goes back to the Workout tab. The "new" mark is forgotten on every way out. Task 4.5: no qa flow taps
+the editor's Start right after New routine (qa flows tap "Start routine <name>" on the Workout tab cards).
+
+F465 app words: CheckProblem 'BUSY_HERE' -> "Too many people tried to verify on this network in the last hour.
+Switch to mobile data and try again, or wait a few minutes." (member-words + Gemini).
+
+Phone flow (Full-lane UAT, try-out first): apps/mobile/qa/uat-f420-save-routine.yaml (Android; allow-listed
+from the whole run until the testing chat adds its part). The iPhone twin waits for an ios.yml trial (frozen file,
+testing chat). Was: and
+apps/mobile/qa/ios-f420-save-routine.yaml (iPhone): negative (both greyed with no exercises), happy path
+(Save routine goes back, routine listed), regression (Push Day A's editor shows only Start routine).
+Help: routines step 4. System map row F420.
+Proof here: BUSY_HERE words TRY_AGAIN on the old findGym.ts, right on the new (plain Node); routineNew order and
+failed-save checks (plain Node). Mobile vitest and the type check run in GitHub Actions.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ apps/mobile/qa/uat-f420-save-routine.yaml   | 128 ++++++++++++++++++++
+ apps/mobile/src/app/routines/[id].tsx       | 116 ++++++++++++++++--
+ apps/mobile/src/shop/findGym.ts             |   6 +-
+ apps/mobile/src/tracker/lib/routineNew.ts   |  47 +++++++
+ apps/mobile/test/shop/findGym.test.ts       |  11 +-
+ apps/mobile/test/tracker/routineNew.test.ts |  76 ++++++++++++
+ deploy/panel/helpArticles.js                |   2 +-
+ docs/OWNER-INBOX.md                         |   2 +-
+ docs/changes/R-1123.json                    |   3 +-
+ docs/system-map/features.json               |   3 +-
+ scripts/ci/whole-run-allowlist.json         |   3 +-
+ 11 files changed, 377 insertions(+), 20 deletions(-)
+ create mode 100644 apps/mobile/qa/uat-f420-save-routine.yaml
+ create mode 100644 apps/mobile/src/tracker/lib/routineNew.ts
+ create mode 100644 apps/mobile/test/tracker/routineNew.test.ts
+
+diff --git a/apps/mobile/qa/uat-f420-save-routine.yaml b/apps/mobile/qa/uat-f420-save-routine.yaml
+new file mode 100644
+index 000000000..48ca8e13d
+--- /dev/null
++++ b/apps/mobile/qa/uat-f420-save-routine.yaml
+@@ -0,0 +1,128 @@
++# Part UAT, F420 (owner test 17 Dec 2026; first-day-fixes, tasks.md 7.3): a new routine shows "Save routine" first.
++# Types: negative (a new routine with no exercises: "Save routine" and "Start routine" are both greyed), happy path
++# ("New routine" -> one exercise -> "Save routine" is the main button with "Start routine" under it -> the tap goes
++# back to the Workout tab and the routine is listed), regression (an existing routine's editor still shows only
++# "Start routine"). Pictures f420-*.png. Starts from a fresh install with the demo (gate-demo.yaml), so it runs alone.
++appId: com.mettleup.app
++---
++- runFlow: gate-demo.yaml
++- tapOn:
++    text: "^Workout$"
++    index: 0
++# ---------------------------------------------------------------- a new routine, empty
++- runFlow:
++    file: sub-find.yaml
++    env:
++      FIND: "^New routine$"
++- tapOn: "^New routine$"
++# in-view: either the folder picker sheet or the top of the editor just opened.
++- extendedWaitUntil:
++    visible: 'Where should the routine go\?|^Edit routine$'
++    timeout: 10000
++# in-view: the folder picker sheet just opened over the page and does not scroll
++- runFlow:
++    when:
++      visible: 'Where should the routine go\?'
++    commands:
++      # in-view: the folder picker is a sheet over the page, so its rows never scroll away
++      - tapOn:
++          text: "^My routines.*"
++          index: 0
++# in-view: the routine editor's title is the top of the page just opened.
++- extendedWaitUntil:
++    visible: "^Edit routine$"
++    timeout: 15000
++- runFlow:
++    file: sub-find.yaml
++    env:
++      FIND: "^Save routine$"
++# Negative: with no exercises both buttons are greyed, and "Start routine" sits under "Save routine".
++# in-view: sub-find just above centred Save routine, the button this check reads
++- assertVisible:
++    id: "routines-save-routine"
++    enabled: false
++# in-view: Start routine sits right under the centred Save routine, both on screen
++- assertVisible:
++    id: "routines-start-routine"
++    enabled: false
++    below:
++      id: "routines-save-routine"
++- takeScreenshot: f420-01-new-routine-empty
++# ---------------------------------------------------------------- happy path: one exercise, then Save routine
++- runFlow:
++    file: sub-find.yaml
++    env:
++      FIND: "^Add exercise$"
++- tapOn: "^Add exercise$"
++# in-view: the search box is the top of the picker page just opened.
++- extendedWaitUntil:
++    visible: "Search exercises"
++    timeout: 20000
++- tapOn: "Search exercises"
++- inputText: " Leg Extension"
++- runFlow:
++    file: sub-see.yaml
++    env:
++      FIND: "^Add Leg Extension$"
++- tapOn:
++    text: "^Add Leg Extension$"
++    index: 0
++# in-view: the editor is back on top with the one exercise just added.
++- extendedWaitUntil:
++    visible: "^Edit routine$"
++    timeout: 15000
++- runFlow:
++    file: sub-find.yaml
++    env:
++      FIND: "^Save routine$"
++# in-view: sub-find just above centred Save routine, the button this check reads
++- assertVisible:
++    id: "routines-save-routine"
++    enabled: true
++# in-view: Start routine sits right under the centred Save routine, both on screen
++- assertVisible:
++    id: "routines-start-routine"
++    enabled: true
++    below:
++      id: "routines-save-routine"
++- takeScreenshot: f420-02-new-routine-save-first
++# in-view: sub-find centred Save routine and the checks after it never scroll
++- tapOn:
++    id: "routines-save-routine"
++# in-view: the Workout tab opens at its top after the save.
++- extendedWaitUntil:
++    visible: "Start empty workout"
++    timeout: 20000
++- assertNotVisible: "^Edit routine$"
++- runFlow:
++    file: sub-see.yaml
++    env:
++      FIND: "Start routine New routine"
++- takeScreenshot: f420-03-saved-on-workout-tab
++# ---------------------------------------------------------------- regression: an existing routine is unchanged
++# Back to the Workout tab's top first, so the downward look for the demo's Push Day A starts above it.
++- runFlow: sub-uat-r721-top.yaml
++- runFlow:
++    file: sub-find.yaml
++    env:
++      FIND: "^Push Day A$"
++- tapOn: "^Push Day A$"
++# in-view: the routine's preview page opened at its top; its Edit button sits below the exercises.
++- extendedWaitUntil:
++    visible: "^Edit routine$"
++    timeout: 20000
++- runFlow:
++    file: sub-find.yaml
++    env:
++      FIND: "^Edit routine$"
++- tapOn: "^Edit routine$"
++- runFlow:
++    file: sub-find.yaml
++    env:
++      FIND: "^Start routine$"
++# in-view: sub-find just above centred Start routine, the button this check reads
++- assertVisible:
++    id: "routines-start-routine"
++- assertNotVisible:
++    id: "routines-save-routine"
++- takeScreenshot: f420-04-existing-routine-start-only
+diff --git a/apps/mobile/src/app/routines/[id].tsx b/apps/mobile/src/app/routines/[id].tsx
+index 1eb011b6d..cf338e0ef 100644
+--- a/apps/mobile/src/app/routines/[id].tsx
++++ b/apps/mobile/src/app/routines/[id].tsx
+@@ -58,6 +58,7 @@ import { getTrackerExercisesByIds } from '@/tracker/db/exerciseInfo';
+ import { getExerciseRestSecs } from '@/tracker/db/exercisePrefs';
+ import { hasReps, type LogType } from '@/tracker/engine/logTypes';
+ import { routineUsualRest } from '@/tracker/lib/restButton';
++import { forgetNewRoutine, isNewRoutine, looksNew, markNewRoutine, saveNewRoutine } from '@/tracker/lib/routineNew';
+ import { alternativesFor, type Alternative } from '@/tracker/plans/builder';
+ import { ROUTINE_NAME_MAX } from '@/tracker/plans/routineFile';
+ import {
+@@ -130,6 +131,12 @@ export default function RoutineEditorScreen() {
+   });
+   /** Notes being typed, by routine row (saved when the field is left). */
+   const [notes, setNotes] = useState<Record<string, string>>({});
++  /** F420: a routine just made by "New routine" shows "Save routine" first (routineNew.ts). */
++  const [isNew, setIsNew] = useState(false);
++  const [savingNew, setSavingNew] = useState(false);
++  /** F420: saves still running, and whether the latest one failed ("Save routine" waits for them). */
++  const pendingSaves = useRef(new Set<Promise<void>>());
++  const lastSaveFailed = useRef(false);
+   // Seed the name field once per routine id — refocus (e.g. returning from
+   // Add-exercise) must NOT clobber an in-progress, not-yet-committed rename.
+   // Keyed by id so a duplicate (router.replace to a new id) reseeds correctly.
+@@ -146,6 +153,9 @@ export default function RoutineEditorScreen() {
+             setName(r.name);
+             seededId.current = r.id;
+           }
++          // F420: the mark survives going to "Add exercise" and back (same app run).
++          if (r && looksNew(r)) markNewRoutine(r.id);
++          setIsNew(r ? isNewRoutine(r.id) : false);
+           setLoading(false);
+           setLoadFailed(false);
+           if (r) {
+@@ -213,7 +223,18 @@ export default function RoutineEditorScreen() {
+   /** RP-15: run a save; a failure says so and keeps the change on screen, with Try again. */
+   const save = (job: () => Promise<void>): void => {
+     setSaveError(null);
+-    job().catch(() => setSaveError({ retry: () => save(job) }));
++    // F420: "Save routine" waits for every save still running and stays when the latest one failed.
++    const run = job().then(
++      () => {
++        lastSaveFailed.current = false;
++      },
++      () => {
++        lastSaveFailed.current = true;
++        setSaveError({ retry: () => save(job) });
++      },
++    );
++    pendingSaves.current.add(run);
++    void run.finally(() => pendingSaves.current.delete(run));
+   };
+ 
+   // RP-24: a rename still in the field is saved however the editor is left (back gesture,
+@@ -225,6 +246,8 @@ export default function RoutineEditorScreen() {
+       const { typed, saved } = pendingName.current;
+       const trimmed = typed.trim();
+       if (id && saved != null && trimmed && trimmed !== saved) void updateRoutine(id, { name: trimmed }).catch(() => undefined);
++      // F420: every way out (Back, swipe-back, Android Back, Start) forgets the "new" mark; each change is saved.
++      if (id) forgetNewRoutine(id);
+     },
+     [id],
+   );
+@@ -253,6 +276,35 @@ export default function RoutineEditorScreen() {
+     if (trimmed !== name) setName(trimmed);
+   };
+ 
++  /** A typed note is saved when its field is left, and by "Save routine" (F420). */
++  const commitNote = (peId: string): void => {
++    const pe = routine?.exercises.find((x) => x.id === peId);
++    const typed = notes[peId];
++    if (!pe || typed == null || typed.trim() === (pe.note ?? '')) return;
++    patchExercise(peId, { note: typed.trim() || null });
++  };
++
++  /** F420: "Save routine" finishes the open edits, waits for the saves, and goes back to the Workout tab. */
++  const onSaveNew = async (): Promise<void> => {
++    if (savingNew) return;
++    setSavingNew(true);
++    try {
++      const outcome = await saveNewRoutine({
++        commitNotes: () => Object.keys(notes).forEach(commitNote),
++        commitName,
++        pending: () => [...pendingSaves.current],
++        failed: () => lastSaveFailed.current,
++        leave: () => {
++          forgetNewRoutine(id);
++          goBack(router, '/workout');
++        },
++      });
++      if (outcome === 'stayed') setSavingNew(false);
++    } catch {
++      setSavingNew(false);
++    }
++  };
++
+   const onDayType = (dayType: DayType): void => {
+     if (!routine || dayType === routine.dayType) return;
+     setRoutine({ ...routine, dayType });
+@@ -734,11 +786,7 @@ export default function RoutineEditorScreen() {
+                   <TextInput
+                     value={notes[pe.id] ?? pe.note ?? ''}
+                     onChangeText={(t) => setNotes((n) => ({ ...n, [pe.id]: t }))}
+-                    onBlur={() => {
+-                      const typed = notes[pe.id];
+-                      if (typed == null || typed.trim() === (pe.note ?? '')) return;
+-                      patchExercise(pe.id, { note: typed.trim() || null });
+-                    }}
++                    onBlur={() => commitNote(pe.id)}
+                     placeholder="Note (optional)"
+                     placeholderTextColor={color.inkFaint}
+                     accessibilityLabel={`Note for ${pe.exercise.name}`}
+@@ -772,13 +820,55 @@ export default function RoutineEditorScreen() {
+           />
+ 
+           <View style={{ gap: space.md, marginTop: space.sm }}>
+-            <PrimaryButton
+-              label="Start routine"
+-              icon="dumbbell"
+-              disabled={routine.exercises.length === 0}
+-              onPress={() => void onStart()}
+-              testID="routines-start-routine"
+-            />
++            {isNew ? (
++              <>
++                {/* F420: a new routine is saved first; Start is the second choice. */}
++                <PrimaryButton
++                  label="Save routine"
++                  icon="check"
++                  loading={savingNew}
++                  disabled={routine.exercises.length === 0}
++                  onPress={() => void onSaveNew()}
++                  testID="routines-save-routine"
++                />
++                {/* The quiet second choice, drawn like GhostButton but greyed with no exercises (GhostButton has no
++                    disabled state; the shared ui part stays unchanged, testing chat 21 Dec 2026). */}
++                <Pressable
++                  onPress={() => void onStart()}
++                  disabled={routine.exercises.length === 0}
++                  accessibilityRole="button"
++                  accessibilityState={{ disabled: routine.exercises.length === 0 }}
++                  testID="routines-start-routine"
++                  style={({ pressed }) => ({
++                    minHeight: 50,
++                    paddingVertical: space.sm,
++                    paddingHorizontal: space.xl,
++                    borderRadius: radius.pill,
++                    borderWidth: 1,
++                    borderColor: color.borderStrong,
++                    backgroundColor: 'rgba(255, 255, 255, 0.03)',
++                    flexDirection: 'row',
++                    alignItems: 'center',
++                    justifyContent: 'center',
++                    gap: space.sm,
++                    opacity: routine.exercises.length === 0 ? 0.45 : pressed ? 0.8 : 1,
++                  })}
++                >
++                  <Icon name="dumbbell" size={18} color={color.accent} />
++                  <Text style={{ fontFamily: type.bodySemi, fontSize: type.size.body, color: color.ink, textAlign: 'center', flexShrink: 1 }}>
++                    Start routine
++                  </Text>
++                </Pressable>
++              </>
++            ) : (
++              <PrimaryButton
++                label="Start routine"
++                icon="dumbbell"
++                disabled={routine.exercises.length === 0}
++                onPress={() => void onStart()}
++                testID="routines-start-routine"
++              />
++            )}
+             <InlineError message={startError} />
+           </View>
+           <BubbleRoom />
+diff --git a/apps/mobile/src/shop/findGym.ts b/apps/mobile/src/shop/findGym.ts
+index a371e196f..9632ecd4a 100644
+--- a/apps/mobile/src/shop/findGym.ts
++++ b/apps/mobile/src/shop/findGym.ts
+@@ -32,7 +32,8 @@ export interface CheckStatus {
+ }
+ 
+ /** Why a start was refused (the Worker's error words; NOT_AVAILABLE = this check is not switched on yet). */
+-export type CheckProblem = 'BAD_PHONE' | 'TOO_SOON' | 'TOO_MANY' | 'NOT_AVAILABLE' | 'OFFLINE' | 'TRY_AGAIN';
++// BUSY_HERE (F465, 21 Dec 2026): 60 verify starts an hour came from this network (a busy gym Wi-Fi), not this number.
++export type CheckProblem = 'BAD_PHONE' | 'TOO_SOON' | 'TOO_MANY' | 'BUSY_HERE' | 'NOT_AVAILABLE' | 'OFFLINE' | 'TRY_AGAIN';
+ 
+ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+ 
+@@ -71,6 +72,7 @@ export function checkProblemFrom(status: number, raw: unknown): CheckProblem {
+   if (e === 'BAD_PHONE') return 'BAD_PHONE';
+   if (e === 'TOO_SOON') return 'TOO_SOON';
+   if (e === 'TOO_MANY') return 'TOO_MANY';
++  if (e === 'BUSY_HERE') return 'BUSY_HERE';
+   if (e === 'NOT_AVAILABLE' || e === 'BAD_REQUEST' || status === 404 || status === 503) return 'NOT_AVAILABLE';
+   return 'TRY_AGAIN';
+ }
+@@ -218,6 +220,8 @@ export function checkProblemWords(p: CheckProblem): string {
+       return 'You asked a moment ago. Wait a minute, then try again.';
+     case 'TOO_MANY':
+       return 'This number was tried too many times today. Try again tomorrow.';
++    case 'BUSY_HERE':
++      return 'Too many people tried to verify on this network in the last hour. Switch to mobile data and try again, or wait a few minutes.';
+     case 'NOT_AVAILABLE':
+       return 'Finding your gym by number is not open yet. Ask your gym for its 6-letter code and type it on the Gym tab.';
+     case 'OFFLINE':
+diff --git a/apps/mobile/src/tracker/lib/routineNew.ts b/apps/mobile/src/tracker/lib/routineNew.ts
+new file mode 100644
+index 000000000..10b1b07d5
+--- /dev/null
++++ b/apps/mobile/src/tracker/lib/routineNew.ts
+@@ -0,0 +1,47 @@
++/**
++ * F420 (owner test 17 Dec 2026, first-day-fixes): a routine made by "New routine" shows "Save routine" as its main
++ * button, with "Start routine" under it. Every change in the editor is already saved at once (RP-15), so the button
++ * only finishes the open edits (typed notes, the name), waits for the saves, and goes back to the Workout tab.
++ *
++ * The "new" mark lives for this app run only: it survives going to "Add exercise" and back, and every way out of the
++ * editor forgets it (the editor's unmount clean-up). Editing an existing routine is unchanged.
++ */
++
++const marked = new Set<string>();
++
++export function markNewRoutine(id: string): void {
++  marked.add(id);
++}
++
++export function isNewRoutine(id: string): boolean {
++  return marked.has(id);
++}
++
++export function forgetNewRoutine(id: string): void {
++  marked.delete(id);
++}
++
++/** A routine just made by "New routine": that exact name and no exercises yet. PURE. */
++export function looksNew(r: { name: string; exercises: readonly unknown[] }): boolean {
++  return r.name === 'New routine' && r.exercises.length === 0;
++}
++
++/**
++ * "Save routine": (a) save every typed note, (b) save a typed name, (c) wait for every save still running, then
++ * (d) stay when one failed (the editor already shows "Couldn't save your last change", with Try again) or
++ * (e) leave. Returns what happened.
++ */
++export async function saveNewRoutine(d: {
++  commitNotes: () => void;
++  commitName: () => void;
++  pending: () => Promise<unknown>[];
++  failed: () => boolean;
++  leave: () => void;
++}): Promise<'left' | 'stayed'> {
++  d.commitNotes();
++  d.commitName();
++  await Promise.allSettled(d.pending());
++  if (d.failed()) return 'stayed';
++  d.leave();
++  return 'left';
++}
+diff --git a/apps/mobile/test/shop/findGym.test.ts b/apps/mobile/test/shop/findGym.test.ts
+index 664a3e25c..a0dda1f05 100644
+--- a/apps/mobile/test/shop/findGym.test.ts
++++ b/apps/mobile/test/shop/findGym.test.ts
+@@ -46,6 +46,15 @@ describe('the WhatsApp check', () => {
+     expect(checkProblemFrom(500, {})).toBe('TRY_AGAIN');
+     expect(checkProblemWords('NOT_AVAILABLE')).toMatch(/^Finding your gym by number is not open yet\. /);
+   });
++  it('F465: a busy network (61st verify start in an hour from one gym Wi-Fi) has its own words', () => {
++    expect(checkProblemFrom(429, { error: 'BUSY_HERE' })).toBe('BUSY_HERE');
++    expect(checkProblemWords('BUSY_HERE')).toBe(
++      'Too many people tried to verify on this network in the last hour. Switch to mobile data and try again, or wait a few minutes.',
++    );
++    // Negative: the per-number limit keeps its words.
++    expect(checkProblemFrom(429, { error: 'TOO_MANY' })).toBe('TOO_MANY');
++    expect(checkProblemWords('TOO_MANY')).toBe('This number was tried too many times today. Try again tomorrow.');
++  });
+   it('the WhatsApp link and the number', () => {
+     expect(whatsAppLink({ waNumber: '919000099999', waText: 'MettleUp code 1 & 2' })).toBe('https://wa.me/919000099999?text=MettleUp%20code%201%20%26%202');
+     expect(showWaNumber('919000099999')).toBe('+91 90000 99999');
+@@ -107,7 +116,7 @@ describe('R-1060 found, not found (approved prototype; D24 removals)', () => {
+     const all = [
+       ...(Object.values(FIND_GYM) as unknown[]).filter((v): v is string => typeof v === 'string'),
+       FIND_GYM.noneBody('98765 43210'),
+-      ...(['BAD_PHONE', 'TOO_SOON', 'TOO_MANY', 'NOT_AVAILABLE', 'OFFLINE', 'TRY_AGAIN'] as const).map(checkProblemWords),
++      ...(['BAD_PHONE', 'TOO_SOON', 'TOO_MANY', 'BUSY_HERE', 'NOT_AVAILABLE', 'OFFLINE', 'TRY_AGAIN'] as const).map(checkProblemWords),
+     ].join(' ');
+     for (const b of BANNED_MEMBER_WORDS) expect(b.re.test(all), b.word).toBe(false);
+   });
+diff --git a/apps/mobile/test/tracker/routineNew.test.ts b/apps/mobile/test/tracker/routineNew.test.ts
+new file mode 100644
+index 000000000..ec5ddd4f3
+--- /dev/null
++++ b/apps/mobile/test/tracker/routineNew.test.ts
+@@ -0,0 +1,76 @@
++/** F420 (first-day-fixes, 21 Dec 2026): a new routine shows "Save routine" first. */
++import { describe, expect, it } from 'vitest';
++
++import { forgetNewRoutine, isNewRoutine, looksNew, markNewRoutine, saveNewRoutine } from '@/tracker/lib/routineNew';
++
++describe('F420: which routine counts as new', () => {
++  it('a routine just made by "New routine" (that name, no exercises) is new', () => {
++    expect(looksNew({ name: 'New routine', exercises: [] })).toBe(true);
++  });
++  it('negative: a named routine is not new', () => {
++    expect(looksNew({ name: 'Push day', exercises: [] })).toBe(false);
++  });
++  it('negative: "New routine" with 1 exercise (an existing routine) is not new', () => {
++    expect(looksNew({ name: 'New routine', exercises: [{}] })).toBe(false);
++  });
++  it('the mark survives a re-read (Add exercise and back) and goes when forgotten (Swipe back clears the new mark)', () => {
++    expect(isNewRoutine('r1')).toBe(false);
++    markNewRoutine('r1');
++    expect(isNewRoutine('r1')).toBe(true);
++    expect(isNewRoutine('r2')).toBe(false);
++    forgetNewRoutine('r1');
++    expect(isNewRoutine('r1')).toBe(false);
++  });
++});
++
++describe('F420: Save routine', () => {
++  function rig(opts: { fail?: boolean } = {}) {
++    const calls: string[] = [];
++    const pending: Promise<unknown>[] = [];
++    let failed = false;
++    return {
++      calls,
++      deps: {
++        commitNotes: () => {
++          calls.push('notes');
++          // A typed note's save starts here, before the pending list is read.
++          pending.push(
++            new Promise<void>((resolve) =>
++              setTimeout(() => {
++                calls.push('note saved');
++                if (opts.fail) failed = true;
++                resolve();
++              }, 5),
++            ),
++          );
++        },
++        commitName: () => calls.push('name'),
++        pending: () => {
++          calls.push('wait');
++          return [...pending];
++        },
++        failed: () => failed,
++        leave: () => calls.push('leave'),
++      },
++    };
++  }
++
++  it('Save a new routine: notes, name, wait for the saves, then go back', async () => {
++    const r = rig();
++    expect(await saveNewRoutine(r.deps)).toBe('left');
++    expect(r.calls).toEqual(['notes', 'name', 'wait', 'note saved', 'leave']);
++  });
++
++  it('A typed note is kept by Save: its save is waited for before leaving', async () => {
++    const r = rig();
++    await saveNewRoutine(r.deps);
++    expect(r.calls.indexOf('notes')).toBeLessThan(r.calls.indexOf('wait'));
++    expect(r.calls.indexOf('note saved')).toBeLessThan(r.calls.indexOf('leave'));
++  });
++
++  it('Save fails: the editor stays (its "Couldn\'t save" line shows) and does not go back', async () => {
++    const r = rig({ fail: true });
++    expect(await saveNewRoutine(r.deps)).toBe('stayed');
++    expect(r.calls).not.toContain('leave');
++  });
++});
+diff --git a/deploy/panel/helpArticles.js b/deploy/panel/helpArticles.js
+index 266365c16..6bf164eb3 100644
+--- a/deploy/panel/helpArticles.js
++++ b/deploy/panel/helpArticles.js
+@@ -747,7 +747,7 @@ export const ALL_HELP_ARTICLES = [
+       '1. Open the Workout tab and tap "New routine". ' +
+       '2. Type the routine name, tap "Add exercise" and pick exercises. ' +
+       '3. For each exercise, set the "Sets", "Rep min" and "Rep max". You can add "Warm-up sets", a rest time, a note, or "Superset with next". ' +
+-      '4. Tap "Start routine" to begin. ' +
++      '4. Your changes save as you go. On a new routine, tap "Save routine" to go back to the Workout tab, or tap "Start routine" to start a workout now. ' +
+       'Tap a routine on the Workout tab to see it; "Edit routine" changes it. ' +
+       'The Up next card shows your next routine. Tap "See exercises" to check it before you tap Start. ' +
+       'The ⋯ menu on a routine can share it, move it to a folder, or delete it.',
+diff --git a/docs/OWNER-INBOX.md b/docs/OWNER-INBOX.md
+index 6e5d21845..67572f953 100644
+--- a/docs/OWNER-INBOX.md
++++ b/docs/OWNER-INBOX.md
+@@ -504,7 +504,7 @@ work (owner, 22 Oct). On the page: the "Feature backlog" tab, with a Comment box
+ | F15 Pause and forgotten-finish | Live | Pause a workout; after an hour with no sets the timer pauses itself and asks before counting that time. |
+ | F393 A reminder when you forget to tap "Finish workout" | Idea | Your idea, 14 Dec 2026 (R-1054): "If they finish all their sets and it has been more than, for example, 10 minutes and they have not finished it, then let us send them a notification." Parked by you the same day: "not urgent". The first design (a bar right after the last set) was dropped, because members may want to look at other exercises first. Card R-1054 holds the notes. | When every set is ticked and about 10 minutes pass without "Finish workout", the phone sends one notification: you forgot to finish your workout. Tapping it opens the Finish screen, where you can also change the workout length. Today the app only pauses the timer after 1 hour with no sets (F15). |
+ | F394 The welcome-back screen can spin forever if your account does not load | Idea | Code review of R-1054, 15 Dec 2026 (finding B, not seen by a member yet). | When you sign in again and the app cannot load your account, the welcome-back screen keeps its spinner with no time limit. Fix: after about 15 seconds, show "We could not load your account" with "Try again" and "Other ways to start", on Android and iPhone. |
+-| F420 Making a routine: a "Save" button, not only "Start" | Planned | [Fix] Your test, 17 Dec 2026 (R-1080 #1), seen on iPhone, maybe on Android too. Group 5 (routine save). | When you make a new routine, the main button saves it to your routines. You can still start it after it is saved. Checked on Android and iPhone. |
++| F420 Making a routine: a "Save" button, not only "Start" | Built in first-day-fixes (R-1123, app part); waiting for cloud tests and the preview | [Fix] Your test, 17 Dec 2026 (R-1080 #1), seen on iPhone, maybe on Android too. Group 5 (routine save). | When you make a new routine, the main button saves it to your routines. You can still start it after it is saved. Checked on Android and iPhone. |
+ | F438 First routine from the first workout: pick body parts, then save it as a routine at Finish | Planned | Your idea, 17 Dec 2026 (R-1080). Plan ready 17 Dec: 2 OpenSpec changes (pick-exercises-by-body-part, first-workout-to-routine), reviewed by 2 fresh critics, every gap fixed. Your yes, all 4 picks A, 18 Dec (#106); building now, preview build first. The row under "Up next" says "Pick body parts for a different workout"; "Next" stays grey until the first tap. Design board: https://claude.ai/artifact/Sfi12ftceLsEXnVcdkF6gw | The Workout tab asks "Which body parts do you want to train?" from the first open. The member taps body parts, then exercises (most common first), and starts. At Finish they tap "Save as routine and finish" or "Just finish". Members who mostly start from routines or follow a plan see "Up next" on top and the body parts as one slim row. |
+ | F16 Plate calculator, your gym's plates and bars | Live | Shows which plates to load, using only the plates and bars your gym really has. |
+ | F17 Targets (progressive overload) | Live | Each exercise suggests the next weight and reps from your history, using your weight-jump and rep-range settings. |
+diff --git a/docs/changes/R-1123.json b/docs/changes/R-1123.json
+index 4e519c3d1..a8672fa7e 100644
+--- a/docs/changes/R-1123.json
++++ b/docs/changes/R-1123.json
+@@ -42,7 +42,8 @@
+     "openspec/changes/first-day-fixes/design.md",
+     "openspec/changes/first-day-fixes/proposal.md",
+     "openspec/changes/first-day-fixes/specs/first-day/spec.md",
+-    "openspec/changes/first-day-fixes/tasks.md"
++    "openspec/changes/first-day-fixes/tasks.md",
++    "scripts/ci/whole-run-allowlist.json"
+   ],
+   "screens": [
+     "Routine editor (new routine)",
+diff --git a/docs/system-map/features.json b/docs/system-map/features.json
+index c13ebb5c0..39604860e 100644
+--- a/docs/system-map/features.json
++++ b/docs/system-map/features.json
+@@ -1319,5 +1319,6 @@
+ {"kind":"feature","id":"F-web-4003","surface":"web","area":"unknown","name":"Switching offer for gyms leaving their old software: records moved free, desk set up in person, nothing to pay until the old software's paid year ends (up to 6 months)","roles":["prospect","gym owner"],"switch":"unknown","tier":"unknown","entry":["unknown"],"status":"not-a-feature","sources":["file#docs/system-map/_sources/owner-inbox-redacted-part04.md"],"wi":"A3-inbox-4","patch_fields":{"status":"not-a-feature"},"patched_by":["A4b-1"]},
+ {"kind":"feature","id":"F-phone-preview-1","surface":"phone","area":"phone/preview","name":"MettleUp Preview: a separate Android test app (com.mettleup.app.preview, blue icon, no update card, own Drive folder) built from a preview/ branch for the owner's test phones; download on the GitHub pre-release 'preview'","roles":["owner"],"switch":"app.json extra.preview (set only by preview.yml in its runner)","tier":"free","entry":[".github/workflows/preview.yml","scripts/ci/preview_build.py","apps/mobile/android/app/build.gradle","apps/mobile/android/app/src/preview/AndroidManifest.xml","apps/mobile/src/lib/installSource.ts","apps/mobile/src/lib/updateStore.ts","apps/mobile/src/cloud/drive.ts","apps/mobile/android/app/google-services.json"],"status":"live","sources":["openspec/changes/preview-phone-builds"],"wi":"F408"},
+ {"kind":"feature","id":"F-server-verify-busy-network","surface":"server","area":"server/phone-code","name":"Verify with WhatsApp limit per network address: 60 starts an hour for members (app 'member', web 'join'; about 20-30 members on one gym Wi-Fi), 10 for owner PIN reset and gym sign-up; the app's 61st start answers BUSY_HERE with its own words; a loud log at 30+ member starts from one address; web Become a member sends 100 a day per address","roles":["member","visitor"],"switch":"PHONE_CODES (existing)","tier":"free","entry":["deploy/panel/phoneCode.js","deploy/panel/phoneInbound.js","deploy/panel/selfJoin.js","apps/mobile/src/shop/findGym.ts"],"status":"live","sources":["openspec/changes/first-day-fixes"],"wi":"F465"},
+-{"kind":"feature","id":"F-panel-help-per-person","surface":"panel","area":"panel/help","name":"Help and feedback \"Your questions\", reply secrets and the sender id are kept per gym and signed-in person (browser-only gym: 'local'; demo: this tab only); every sign-out, dead key, removed person or lost shop key clears them; old browser-wide lists are dropped unread","roles":["owner","staff"],"switch":"none","tier":"free","entry":["apps/dashboard/src/crm/logic/feedback.ts","apps/dashboard/src/crm/logic/signOutClean.ts","apps/dashboard/src/crm/auth/AuthProvider.tsx","apps/dashboard/src/crm/shop/ShopProvider.tsx"],"status":"live","sources":["openspec/changes/first-day-fixes"],"wi":"R-850"}
++{"kind":"feature","id":"F-panel-help-per-person","surface":"panel","area":"panel/help","name":"Help and feedback \"Your questions\", reply secrets and the sender id are kept per gym and signed-in person (browser-only gym: 'local'; demo: this tab only); every sign-out, dead key, removed person or lost shop key clears them; old browser-wide lists are dropped unread","roles":["owner","staff"],"switch":"none","tier":"free","entry":["apps/dashboard/src/crm/logic/feedback.ts","apps/dashboard/src/crm/logic/signOutClean.ts","apps/dashboard/src/crm/auth/AuthProvider.tsx","apps/dashboard/src/crm/shop/ShopProvider.tsx"],"status":"live","sources":["openspec/changes/first-day-fixes"],"wi":"R-850"},
++{"kind":"feature","id":"F-phone-routine-save-new","surface":"phone","area":"phone/routines","name":"A routine just made by \"New routine\" shows \"Save routine\" first (saves open notes and the name, waits for the saves, goes back to the Workout tab; stays on a failed save) and a quieter \"Start routine\" under it; an existing routine shows only \"Start routine\"","roles":["member"],"switch":"none","tier":"free","entry":["apps/mobile/src/app/routines/[id].tsx","apps/mobile/src/tracker/lib/routineNew.ts"],"status":"live","sources":["openspec/changes/first-day-fixes"],"wi":"F420"}
+ ]
+diff --git a/scripts/ci/whole-run-allowlist.json b/scripts/ci/whole-run-allowlist.json
+index 8f5cd0c77..67bbef7e9 100644
+--- a/scripts/ci/whole-run-allowlist.json
++++ b/scripts/ci/whole-run-allowlist.json
+@@ -141,6 +141,7 @@
+     "uat-rel-night-d-comeback.yaml": "Onboarding night build proof (R-1059 pictures, 15 Dec 2026): run only by part unight (only=unight, ALONE_PARTS) in light and dark for the prototype comparison; the same screens are proven in the whole run by parts u1023, u891 and u1011.",
+     "uat-rel-night-g-found-join.yaml": "Onboarding night build proof (R-1059 pictures, 15 Dec 2026): run only by part unight (only=unight, ALONE_PARTS) in light and dark for the prototype comparison; the same screens are proven in the whole run by parts u1023, u891 and u1011.",
+     "uat-rel-night-upgrade.yaml": "Onboarding night build proof (R-1059 pictures, 15 Dec 2026): run only by part unight (only=unight, ALONE_PARTS) in light and dark for the prototype comparison; the same screens are proven in the whole run by parts u1023, u891 and u1011.",
+-    "sub-join-name-box.yaml": "R-1059 (D1): the old join form's name box step. The Quiet join screen replaced that form in every whole-run flow (sub-join-link-quiet.yaml, sub-join-quiet-form.yaml); only store-d.yaml (store pictures, not in the whole run) still calls it."
++    "sub-join-name-box.yaml": "R-1059 (D1): the old join form's name box step. The Quiet join screen replaced that form in every whole-run flow (sub-join-link-quiet.yaml, sub-join-quiet-form.yaml); only store-d.yaml (store pictures, not in the whole run) still calls it.",
++    "uat-f420-save-routine.yaml": "New Android UAT flow (F420, R-1123) in its try-out round on lab/first-day-w1; run-device-qa.sh is frozen for other chats until the launch release, so the testing chat adds its part (part_uat, qa_shards.py UAT_SPLIT) and removes this line."
+   }
+ }
+-- 
+2.53.0.windows.2
+
