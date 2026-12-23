@@ -16,6 +16,7 @@
 | F476 | A reset leaves the request to the desk. You may see no result. | The request and its alert go too. A pop-up shows the result and the next step for the phone. |
 | F479 | The alert ends with: Open "Today" to see the request. | It says who asks, why, and what the desk can do. No "Today". |
 | "Welcome back" journey | Nobody planned it as one journey. I found 7 more faults in it. | One table holds each way in, each button and each end. All 7 are fixed. |
+| F482, desk | The gym hears about a new member in the summary of the next day. | An alert within about 2 minutes. It says if the number is on the member list. |
 | F478 | A tap on a "Needs you" line only scrolls. | One person waits: their form opens. Several wait: the list opens with a ring around it. |
 
 **Who sees what**
@@ -72,6 +73,9 @@ What he saw: "Welcome back" on a new install. Stage: user states of start-as-new
 ### F479: the alert says "Open Today"
 What he saw: "Even for the notification, I think it was not appropriate." Stage: words. Why: the alert's words were copied from older alerts, and nobody read them as a desk person who sees only the notification. Type: COPIED-WORDS (new). Stage fix: a plan that sends a notification shows its full text and answers three questions: who, why, what can I do. Re-run: "Open Today" does not answer the third question, so it is flagged.
 
+### F482, desk side: no alert that someone joined
+What he saw: "the admin app did not receive any sort of notification about anyone joining the app". Cause (read in code): the alert is made, but as news for the daily summary at 11:00. Stage: plan. The audit note R-509 of 14 Nov put joins in the summary. The plan of 17 Dec (onboarding-signup-fixes, design line 207) wrote "as today (bell) | unchanged" where a time must stand, and nobody looked how fast "today" was. The old test 0075 "1joined" held the wrong speed. Why: rule skipped. Type: HANDOFF-UNTIMED (third time). Stage fix: the plan check refuses "as today" or "unchanged" with no number in "Other side" (draft: aisd-proof/otherside_time_check.py; the guard waits for his yes), and a database test holds the agreed speed of every alert kind. Re-run: the draft refuses the exact old line.
+
 ### "Welcome back" was never planned as a journey
 What he said: "because I entered this welcome back journey, we did not plan it, we did not work on it". Stage: user states. Why: its two ways in came from two older plans (R-1054 and R-1061), and each plan covered only its own part. Type: JOURNEY-NOT-WALKED (new). Stage fix: one table with every way in, button and end (design D6). Re-run: neither old plan has it, so it is flagged.
 
@@ -95,7 +99,7 @@ Out of scope: receipts, the words of other alerts (joins, check-in numbers, orde
 
 Removals: none. "Start as a new member" stays visible; it now refuses a person with a number that is not a test number.
 
-Groups: **A** (tasks 1 to 4: F476, F478, F479) goes live alone and needs no app version. **B** (tasks 5 to 7: F475, F477) and **C** (task 8: "Welcome back" with F474) ship in the next app version, with one proof (task 9). The server part of C is in A's database change, so that the owner clicks Run once. No app uses it before C ships, so it changes nothing until then.
+Groups: **A** (tasks 1 to 4: F476, F478, F479, and the desk side of F482) goes live alone and needs no app version. **B** (tasks 5 to 7: F475, F477) and **C** (task 8: "Welcome back" with F474) ship in the next app version, with one proof (task 9). The server part of C is in A's database change, so that the owner clicks Run once. No app uses it before C ships, so it changes nothing until then.
 
 ## Gate
 
