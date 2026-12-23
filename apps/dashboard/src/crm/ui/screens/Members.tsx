@@ -212,7 +212,7 @@ function RosterSection({
     // and a dues figure that quietly drops when you archive is a way to lose money.
     for (const v of allMemberViews) {
       if (!inB(v)) continue;
-      if (v.outstandingP > 0) c.dues += 1;
+      if (v.dueNowP > 0) c.dues += 1;
       if (v.member.archived) c.archived += 1;
     }
     return c;
@@ -226,7 +226,7 @@ function RosterSection({
       if (filter === 'app-only') return false;
       if (!matchesQuery(v.member, query)) return false;
       if (filter === 'all') return true;
-      if (filter === 'dues') return v.outstandingP > 0;
+      if (filter === 'dues') return v.dueNowP > 0;
       if (filter === 'archived') return v.member.archived;
       if (filter === 'pt-ending') return ptEnding.has(v.member.id);
       if (tile) return inTile(v, tile, today);
@@ -498,7 +498,9 @@ function MemberRow({
         {expiresOn ? (
           <>
             <div style={{ color: color.ink }}>{formatDay(expiresOn)}</div>
-            <div style={{ color: color.inkMuted, fontSize: 12 }}>{relativeDay(expiresOn, today)}</div>
+            <div style={{ color: color.inkMuted, fontSize: 12 }}>
+              {view.renewsOn ? t('Renewed, starts {day}', { day: formatDay(view.renewsOn) }) : relativeDay(expiresOn, today)}
+            </div>
           </>
         ) : (
           <span style={{ color: color.inkMuted }}>—</span>
@@ -513,9 +515,9 @@ function MemberRow({
         </td>
       )}
       <td style={{ ...cell, textAlign: 'right' }}>
-        {view.outstandingP > 0 ? (
+        {view.dueNowP > 0 ? (
           <span style={{ color: color.warning, fontFamily: font.mono, fontWeight: 700, fontSize: 14 }}>
-            {formatINR(view.outstandingP)}
+            {formatINR(view.dueNowP)}
           </span>
         ) : (
           <span style={{ color: color.inkFaint }}>—</span>
@@ -566,15 +568,17 @@ function MemberCardBody({ view, today, appText }: { view: MemberView; today: str
               {view.state === 'pass'
                 ? t('Comes with {company}', { company: passCompanyOf(member) ?? '' })
                 : current
-                ? `${current.planName} · ${view.state === 'expired' ? 'ended' : 'ends'} ${relativeDay(
+                ? view.renewsOn
+                  ? `${current.planName} · ${t('Renewed, starts {day}', { day: formatDay(view.renewsOn) })}`
+                  : `${current.planName} · ${view.state === 'expired' ? 'ended' : 'ends'} ${relativeDay(
                     view.coversUntil ?? current.endsOn,
                     today,
                   )}`
                 : t('No membership')}
-              {view.outstandingP > 0 && (
+              {view.dueNowP > 0 && (
                 <span style={{ color: color.warning, fontWeight: 700 }}>
                   {' '}
-                  · {t('{amount} due', { amount: formatINR(view.outstandingP) })}
+                  · {t('{amount} due', { amount: formatINR(view.dueNowP) })}
                 </span>
               )}
             </div>

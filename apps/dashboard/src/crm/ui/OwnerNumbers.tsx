@@ -49,6 +49,7 @@ import {
   type NumbersRange,
   type TrendPoint,
 } from '../logic/ownerNumbers';
+import { owedSince } from '../logic/membership';
 import { countOf } from '../logic/plural';
 import { useCrm } from '../store';
 import { asksForMoney, type MessageKind } from '../logic/whatsapp';
@@ -581,7 +582,7 @@ export function NumbersScreen({ which, rangeSeg }: { which: string | undefined; 
               p.member.fullName,
               phoneForExport(p.member.phone),
               p.terms.length,
-              p.terms.reduce((a, t) => (t.membership.startsOn < a ? t.membership.startsOn : a), p.terms[0].membership.startsOn),
+              p.terms.map((t) => owedSince(t.membership, w.to)).reduce((a, d) => (d < a ? d : a)),
               Math.max(0, p.oldestAgeDays),
               paiseToRupees(p.totalP),
               p.member.archived ? 'Yes' : 'No',

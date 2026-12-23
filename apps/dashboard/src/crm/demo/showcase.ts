@@ -277,7 +277,7 @@ export function buildShowcase(today: DateISO): DemoShowcase {
     pay(m.id, ms.id, ms.priceP, today, i === 0 ? 'upi' : 'cash', i === 0 ? DEMO_STAFF.desk : DEMO_STAFF.owner);
   }
   // A fee that was owed, paid today.
-  const owing = covered.find((m) => (views.get(m.id)?.outstandingP ?? 0) > 0 && !endingSoon.includes(m));
+  const owing = covered.find((m) => (views.get(m.id)?.dueNowP ?? 0) > 0 && !endingSoon.includes(m));
   if (owing) {
     const due = snap.memberships
       .filter((x) => x.memberId === owing.id)
