@@ -116,6 +116,10 @@ D13 An old Chrome in normal mode. appLink.js: `SKIP_FROM_CHROME = 100`. An Andro
   without the "ask your gym's front desk" line. Nothing is saved on the phone, so the page cannot know about the tap.
 - In a scanner's own view no blur comes, so the page cannot see an "Open with?" question there: only leaving the page stops the
   steps. MettleUp starting slower than 1.2 seconds, or an open question, can get Google Play on top. The other way would be no help.
+- A scanner that loads every address as its own page (test scanner L, cloud phones, run 51344913397) ends on "Webpage not available" after
+  the tap, on /j/, /app and /c/. A page cannot stop that: it cannot see this kind of scanner. How many real scanners do this is not known.
+- In a scanner that opens only intent addresses, a member who has MettleUp gets Google Play from "Join in the app" (3 cloud phones).
+  Google Play shows "Open" there.
 - Not proven until his phone check: Google gives the app the tap time on this new way (installReferrer.ts needs it to trust
   the gym code). Without it the member sees the app's welcome and joins with the gym code.
 
