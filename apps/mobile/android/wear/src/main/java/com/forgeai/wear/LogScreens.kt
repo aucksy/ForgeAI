@@ -278,6 +278,17 @@ internal object LogLayout {
   const val STEP_CENTRE_Y = 165f + REST_SHIFT
   const val STEP_CIRCLE = 84f
   const val STEP_TAP = 116f
+
+  /**
+   * F378 rest screen: the middles (px) of the heart rate and of the steps; null = no place. Decided by what this
+   * watch can show at all ([heartCan], [stepsCan]), never by the reading of the moment, so nothing jumps.
+   */
+  fun vitalPlaces(heartCan: Boolean, stepsCan: Boolean): Pair<Float?, Float?> = when {
+    heartCan && stepsCan -> Pair(152f, 300f)
+    heartCan -> Pair(228f, null)
+    stepsCan -> Pair(null, 228f)
+    else -> Pair(null, null)
+  }
 }
 
 /** A box at the design's (left, top), [w] x [h] px. */
