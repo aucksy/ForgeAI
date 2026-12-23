@@ -28,7 +28,11 @@
     "apps/mobile/src/tracker/lib/measuresView.ts",
     "apps/mobile/src/app/measures/add.tsx",
     "apps/mobile/src/app/measures/index.tsx",
-    "apps/mobile/test/tracker/phase3Progress.test.ts"
+    "apps/mobile/test/tracker/phase3Progress.test.ts",
+    "deploy/panel/helpArticles.js",
+    "docs/system-map/features.json",
+    "PROGRESS.md",
+    "openspec/changes/routine-save-number-boxes/tasks.md"
   ],
   "screens": [
     "Edit routine",
