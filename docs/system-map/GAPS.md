@@ -9,7 +9,7 @@ The map (`features.json`, `journeys/`) was made by people and helpers: they name
 
 How to close a gap: add the file to the `entry` list of the feature it serves (or add a new feature with its journeys). The next run drops it from this page. These counts use more folders than COVERAGE.md (shared code, server functions, build plugins, Worker settings and robot actions too).
 
-**1,868 app code files: 1,459 in the map, 347 linked, 62 need a person; 4 map entries name a file that is gone.**
+**1,869 app code files: 1,460 in the map, 347 linked, 62 need a person; 4 map entries name a file that is gone.**
 
 | Area | Code files | In the map | Linked | Needs a person |
 |---|---|---|---|---|
@@ -25,11 +25,11 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 | Panel server | 47 | 39 | 8 | 0 |
 | HQ server | 24 | 22 | 1 | 1 |
 | Gate server | 2 | 2 | 0 | 0 |
-| Database changes (Supabase) | 159 | 103 | 48 | 8 |
+| Database changes (Supabase) | 160 | 104 | 48 | 8 |
 | Server functions (Supabase) | 6 | 0 | 6 | 0 |
 | Shared code | 12 | 0 | 12 | 0 |
 | Build and test robots | 42 | 27 | 0 | 15 |
-| All | 1868 | 1459 | 347 | 62 |
+| All | 1869 | 1460 | 347 | 62 |
 
 ## Needs a person (62)
 
@@ -453,7 +453,7 @@ How to close a gap: add the file to the `entry` list of the feature it serves (o
 - `supabase/migrations/0126_fee_due_day.sql`: F-server-516 Gym alerts list (the bell): one alert for each thing a…; F-server-302 Gym shop: add, edit, hide, delete products and add stock; F-server-303 Gym shop: upload a product photo; F-server-307 Gym branding: brand colour, background tone, logo and…; F-server-308 Gym details: load the gym (name, code, brand) in the panel…; and 5 more. Shares function _alert_visible, function _auto_reminders_clean, function _staff_write_ok, function owner_save_auto_reminders with `supabase/migrations/0018_staff_and_owner_rules.sql`, `supabase/migrations/0019_staff_discount_and_taker.sql`, `supabase/migrations/0029_auto_reminders.sql` and 3 more.
 - `supabase/migrations/0127_fee_due_desk_trainers.sql`: F-server-516 Gym alerts list (the bell): one alert for each thing a…; F-server-508 Message your gym (member sends a question, feedback or…; F-server-509 Member picks who reads the message (gym owner, one trainer…. Shares function _alert_visible with `supabase/migrations/0075_gym_alerts.sql`, `supabase/migrations/0087_feedback_owner_desk.sql`, `supabase/migrations/0096_message_recipient.sql`.
 - `supabase/migrations/0132_remove_test_member.sql`: F-panel-3903 Test gym tools on a member page and the Joined in the app…; F-panel-505 Gym alerts: the bell's to-do list, 'Needs you' with a ring…; F-server-316 Receipt rules and receipt change history: amounts and…; F-server-410 Receipt printed at a desk with no internet is accepted even…. Shares function _receipt_ok, function owner_remove_test_member with `supabase/migrations/0021_receipt_rules.sql`, `supabase/migrations/0041_offline_desk_receipts.sql`, `supabase/migrations/0134_remove_one_person_only.sql` and 1 more.
-- `supabase/migrations/0136_keep_rules.sql`: F-server-421 Nightly backup: one full copy of every table for the HQ…; F-server-625 Desk request on the server: member_ask_desk keeps the…. Shares function hq_keep_rules_run with `supabase/migrations/0167_desk_ask.sql`, `supabase/migrations/0169_backup_in_time.sql`.
+- `supabase/migrations/0136_keep_rules.sql`: F-server-421 Nightly backup: one full copy for the HQ Worker, of every…; F-server-625 Desk request on the server: member_ask_desk keeps the…. Shares function hq_keep_rules_run with `supabase/migrations/0167_desk_ask.sql`, `supabase/migrations/0169_backup_in_time.sql`.
 - `supabase/migrations/0137_talk_waiting.sql`: F-server-508 Message your gym (member sends a question, feedback or…. Shares function owner_talk_count, function owner_talk_list with `supabase/migrations/0069_member_messages.sql`, `supabase/migrations/0087_feedback_owner_desk.sql`.
 - `supabase/migrations/0138_billing_link_seen.sql`: F-server-503 HQ 'Payments to check': list plan payments that could not…. Shares function hq_billing_open_links with `supabase/migrations/0064_billing_checks.sql`.
 - `supabase/migrations/0139_once_keys.sql`: F-server-508 Message your gym (member sends a question, feedback or…. Shares function owner_talk_reply with `supabase/migrations/0069_member_messages.sql`.

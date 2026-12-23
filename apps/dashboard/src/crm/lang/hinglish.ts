@@ -1766,6 +1766,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
     'Abhi aapke liye kuch baaki nahi hai. Members ke naye messages aur requests yahan dikhenge.',
   'Removed from your list.': 'Aapki list se hata diya.',
   Opened: 'Khol liya',
+  Seen: 'Dekh liya',
   'Removed · Not done yet': 'Hataya · Abhi hua nahi',
   'Not opened': 'Khola nahi gaya',
   // R-1003 G5 (12 Dec 2026): the card that still counts in the bell number (R-1007: now the bell's groups).
@@ -1790,6 +1791,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Confirm number': 'Number confirm karo',
   'Fees were due on {day}. Open Dues on Money to see who still has to pay.': '{day} ko fees due thi. Kaun abhi baaki hai, Money ke Dues mein dekho.',
   'Check staff': 'Staff check karo',
+  'See why': 'Kyun, dekho',
   'See order': 'Order dekho',
   'Open enquiry': 'Enquiry kholo',
   '{verb}: {line}': '{verb}: {line}',
@@ -1798,6 +1800,7 @@ export const HINGLISH: Readonly<Record<string, string>> = {
   'Done {when}': 'Kiya gaya: {when}',
   'Opened {when}': 'Khola gaya: {when}',
   'Removed {when}': 'Hataya gaya: {when}',
+  'Seen {when}': 'Dekha gaya: {when}',
   'Came in {when}': 'Aaya: {when}',
   'What was done, opened or removed in the last 7 days, and older news you did not open. Tap a line to open it.':
     'Pichhle 7 din mein jo ho gaya, khola gaya ya hataya gaya, aur purani khabar jo aapne kholi nahi. Kholne ke liye line par tap karein.',

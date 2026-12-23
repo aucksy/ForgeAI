@@ -57,6 +57,12 @@ Every function below: `security definer`, `set search_path = public`, `create or
 - New kind `old-way`, right after `night-late`: last night's copy is good but `how` is not 'pieces' although 0188 answered before (`status.piecesSince` is set at the first good night with pieces). Words in `apps/hq/public/logic.js`, next to the other kinds:
   "Last night's safety copy is good, but it was made the old way. The old way stops when the gyms grow. Tell Claude: backup, old way."
 
+## E. Together with records-stay-guarded (0179, R-1224)
+
+0179 takes the desk PINs and the sign-in codes out of the copy. 0188 was written from 0169, so live after 0179 it would have put them back. Found on 24 Dec 2026 when both were joined. Now
+`_hq_backup_pieces` leaves out the same two tables and names them under `leftOut`; the test of 0188 compares it with `_hq_backup_build()`, so a difference is red. The restore in batches keeps the
+two safety steps of 0179: a left-out table with rows stops it before the first write, and it ends every open sign-in. The two changes land together. Live order: 0179, 0188, panel, HQ.
+
 ## D. Tests
 
 - `supabase/tests/0188_backup_in_pieces.sql` (ends in an error, keeps nothing): with `p_size` 2,000 the pieces joined and cast to jsonb equal `_hq_backup_build()` of the same transaction, table by table as sorted rows; more than 1 piece; a table longer than one piece is split between two rows; a row longer than

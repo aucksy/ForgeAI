@@ -14,7 +14,9 @@
 //   - every table must be EMPTY first (a restore never mixes with live rows; it stops otherwise);
 //   - sign-in accounts first (auth.users, auth.identities), then every public table in the copy;
 //   - counters (identity columns) are moved past the restored rows;
-//   - each table's restored row count must equal the count stored in the copy, or NOTHING is kept.
+//   - each table's restored row count must equal the count stored in the copy, or NO row is kept (a counter may have moved);
+//   - a copy with "leftOut" (since 0179: no staff PINs, no sign-in codes): those tables must be empty too, and every
+//     open sign-in ends (an open desk tablet could set a PIN without the old one). Then follow the printed steps.
 // The target must have the same migrations applied as the database the copy came from.
 // Full drill: docs/BACKUP-RESTORE.md. CI proves the round trip on every push: scripts/backup/ci_drill.sh.
 import { randomBytes } from 'node:crypto';
@@ -41,6 +43,8 @@ export function readCopy(buffers) {
   for (const [t, rows] of Object.entries(snap.tables)) {
     if (!Array.isArray(rows) || rows.length !== snap.counts[t]) throw new Error(`Table ${t}: ${rows?.length} rows but the copy says ${snap.counts[t]}.`);
   }
+  for (const t of Object.keys(snap.counts)) if (!(t in snap.tables)) throw new Error(`The copy counts table ${t} but does not hold it.`);
+  for (const k of ['authUsers', 'authIdentities']) if (k in snap && !Array.isArray(snap[k])) throw new Error(`The copy's ${k} is not a list.`);
   return { text, snap };
 }
 
@@ -58,6 +62,20 @@ export function summary(snap) {
   return [
     `Copy taken ${snap.takenAt}: ${Object.keys(snap.tables).length} tables, ${rows} rows, ${snap.authUsers?.length ?? 0} sign-in accounts.`,
     ...Object.entries(snap.counts).filter(([, n]) => n > 0).map(([t, n]) => `  ${t}: ${n}`),
+  ].join('\n');
+}
+
+/** What the person must know and do after a restore (0179, R-1224). '' for a copy that leaves nothing out. PURE. */
+export function afterRestore(snap) {
+  if (!Array.isArray(snap.leftOut)) return '';
+  return [
+    `After the restore (this copy leaves out: ${snap.leftOut.join(', ')}):`,
+    '  1. Nobody has a PIN and nobody is signed in. Each person uses "Forgot PIN" and the WhatsApp code to make a new PIN.',
+    '     A very old owner key (gym_owner_keys) still opens its gym.',
+    "  2. Never change the secret in phone_code_settings. It came back with the copy, and it finds each phone member's",
+    '     account: with another secret each of them gets a new, empty account. The Worker secret PHONE_CODE_SECRET must',
+    '     be the same value.',
+    '  3. Pop-ups for owners stop until each owner signs in and switches alerts on again.',
   ].join('\n');
 }
 
@@ -161,8 +179,25 @@ create temp table mu_copy(j jsonb) on commit drop;
 insert into mu_copy values (${tag}${head}${tag}::jsonb);
 create temp table mu_done(sch text, tab text, n int) on commit drop;
 
-do $$ begin
-  if (select j->>'format' from mu_copy) not in (${FORMATS.map((f) => `'${f}'`).join(', ')}) then raise exception 'RESTORE: not a MettleUp backup copy'; end if;
+do $$
+declare s jsonb; t text; has boolean; not_empty text[] := '{}';
+begin
+  select j into s from mu_copy;
+  if s->>'format' not in (${FORMATS.map((f) => `'${f}'`).join(', ')}) then raise exception 'RESTORE: not a MettleUp backup copy'; end if;
+
+  -- 0. Tables that the copy leaves out (0179): they must be empty here, else old PINs or codes would open the restored
+  --    gyms. A copy from before 0179 has no "leftOut": nothing to check.
+  for t in select jsonb_array_elements_text(s->'leftOut') loop
+    if to_regclass(format('public.%I', t)) is null then
+      raise exception 'RESTORE: table public.% is not on this database (apply every migration first)', t;
+    end if;
+    execute format('select exists (select 1 from public.%I)', t) into has;
+    if has then not_empty := array_append(not_empty, format('public.%I', t)); end if;
+  end loop;
+  if cardinality(not_empty) > 0 then
+    raise exception 'RESTORE: % already has rows, and this copy leaves that out. Nothing was written. Make sure that this is the new database and never the live one, then empty it: truncate table %;',
+      array_to_string(not_empty, ', '), array_to_string(not_empty, ', ');
+  end if;
 end $$;
 
 -- The table must exist here and be empty.
@@ -244,7 +279,7 @@ ${tables.map((t) => table('public', t.key, t.start)).join('\n')}
 
 -- 3. Each count checked against the copy's own count, or nothing is kept.
 do $$
-declare s jsonb; bad text; total bigint;
+declare s jsonb; bad text; total bigint; n int;
 begin
   select j into s from mu_copy;
   select string_agg(format(' %s: %s of %s', w.tab, w.got, w.want), '' order by w.tab) into bad from (
@@ -255,6 +290,14 @@ begin
     select c.key, (select coalesce(sum(d.n), 0) from mu_done d where d.sch = 'public' and d.tab = c.key), c.value::bigint from jsonb_each_text(s->'counts') c
   ) w where w.got <> w.want;
   if bad is not null then raise exception 'RESTORE FAILED, nothing kept:%', bad; end if;
+
+  -- 4. The copy holds no PIN (0179): end every open sign-in, or an open desk tablet could set one without the old PIN.
+  --    last_seen_at stays: "Forgot PIN" needs it (0123).
+  if s ? 'leftOut' then
+    update public.gym_sessions set ended_at = now() where ended_at is null;
+    get diagnostics n = row_count;
+    raise notice 'RESTORE: % open sign-ins ended (the copy holds no PINs; next steps: docs/BACKUP-RESTORE.md)', n;
+  end if;
   select coalesce(sum(n), 0) into total from mu_done where sch = 'public';
   raise notice 'RESTORE OK: % tables, % rows, % sign-in accounts (copy taken %)', ${tables.length}, total, ${listLength('authUsers')}, s->>'takenAt';
 end $$;
@@ -291,7 +334,8 @@ export function sqliteValue(v) {
 /**
  * The SQL that puts a web-database copy back into an EMPTY D1 database that already has every panel migration
  * (deploy/panel/migrations) applied: `npx wrangler d1 execute <throwaway> --remote --file web.sql`. The table of
- * applied migrations (d1_migrations) is not restored: the target has its own. PURE.
+ * applied migrations (d1_migrations) is not restored: the target has its own. A copy with "leftOut" (since R-1224: no
+ * sign-in codes, they live 10 minutes) leaves those tables empty; an older copy that holds them goes back whole. PURE.
  */
 export function webRestoreSql(snap) {
   const out = ['-- MettleUp web-database restore (scripts/backup/restore.mjs --web). Into an EMPTY D1 database with every',
@@ -309,7 +353,8 @@ export function webRestoreSql(snap) {
 /** One line per web table, for the drill record. PURE. */
 export function webSummary(snap) {
   const rows = Object.values(snap.counts).reduce((a, b) => a + Number(b), 0);
-  return [`Web copy taken ${snap.takenAt}: ${Object.keys(snap.tables).length} tables, ${rows} rows.`,
+  const leftOut = Array.isArray(snap.leftOut) && snap.leftOut.length ? [`Not in this copy, so empty after the restore: ${snap.leftOut.join(', ')}.`] : [];
+  return [`Web copy taken ${snap.takenAt}: ${Object.keys(snap.tables).length} tables, ${rows} rows.`, ...leftOut,
     ...Object.entries(snap.counts).filter(([, n]) => n > 0).map(([t, n]) => `  ${t}: ${n}`)].join('\n');
 }
 
@@ -379,6 +424,8 @@ async function main(argv) {
   writeFileSync(file, restoreSql(text));
   console.log(summary(snap));
   console.log(`Wrote ${file}. Next: psql "<STAGING connection string>" -v ON_ERROR_STOP=1 -f ${file}`);
+  const steps = afterRestore(snap);
+  if (steps) console.log(steps);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

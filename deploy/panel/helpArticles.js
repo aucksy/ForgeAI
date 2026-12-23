@@ -483,7 +483,7 @@ export const ALL_HELP_ARTICLES = [
       '"Gym": Language (English or Hinglish), the card to put the admin app on your phone or computer, then under "Gym details" your gym name, phone, address, GSTIN and UPI ID. Tap "Save details". ' +
       '"Member app": your gym code, and links to branding, gym timings, challenges and busy machines. ' +
       '"Sign-in & data": "Staff & sign-in", "Download a backup" (an Excel file of all your gym data), "Your gym’s records" (how many members, memberships sold, payments and check-ins are saved), "Clear offline copy" and "Delete our gym from MettleUp". ' +
-      '"MettleUp access" is on Help and feedback.',
+      '"MettleUp access" is on Help and feedback. In an emergency, MettleUp can open your records itself for up to one hour, only to read them, and you get an alert in the bell at once.',
     screens: ['apps/dashboard/src/crm/ui/screens/Settings.tsx'],
   },
   {
@@ -1079,7 +1079,7 @@ export const ALL_HELP_ARTICLES = [
       'To hide the round button, turn off "Show the feedback button on every screen" on that page. You can also drag it up or down. ' +
       'Admin app: tap More, then "Help and feedback", type your message, then tap Send. ' +
       'A question may get an answer at once. Tap Yes or No to say if it helped. Every message is read. ' +
-      'Owners: "MettleUp access", lower on that page, lets MettleUp support read your records for one hour, and lists every time they looked.',
+      'Owners: "MettleUp access", lower on that page, lets MettleUp support read your records for one hour, and lists every time they looked. In an emergency, MettleUp can open them itself for up to one hour, only to read them, and you get an alert in the bell at once.',
     screens: ['apps/mobile/src/app/settings/feedback.tsx', 'apps/dashboard/src/crm/ui/screens/Feedback.tsx'],
   },
   {

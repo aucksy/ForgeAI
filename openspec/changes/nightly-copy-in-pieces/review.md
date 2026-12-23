@@ -39,3 +39,17 @@ Verified right by the critic: STABLE with `for r in execute` reads on the snapsh
 | 11 | "No call comes near 8 seconds" was false for the make | Spec text |
 
 Not proven before the first live night: the CPU time of the Worker over 15.2 MB.
+
+## Second review: the restore in batches (fresh helper, 24 Dec 2026 00:55): PASS, 1 to improve, 6 small
+
+| # | Find | Answer |
+|---|---|---|
+| 1 | The size test held its photos as text; real ones are bytes, and those take another way back | The photos are `bytea` now |
+| 2 | `authUsers` that is not a list was accepted as 0 accounts | readCopy refuses it; test |
+| 3 | A count without its table was refused only at the very end | readCopy refuses it; test |
+| 4 | No test looked at the counters after a restore | The drill compares each counter with its last row; the wipe sets them to 1 |
+| 5 | The restore text as one argument has a limit of 128 kB | psql reads it from a file |
+| 6 | "CI proves this way too" said too much | "the `do` block part" |
+| 7 | A refused restore can leave a counter moved | Said in the header of restore.mjs |
+
+30,000 made-up lists were cut and joined with no difference. 103 MB took 0.8 s. Not seen by the reviewer: a real database (that is the cloud proof, task 1.8).
