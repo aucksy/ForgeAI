@@ -54,7 +54,18 @@ Full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-admin.md; the orders of
 - The 3 plans are in worktree wt-watch-plan, not committed. The 11 watch items of FIX-QUEUE.md, by reading only: 219 fixed, 54 fixed in code (needs one watch picture), 56 / 218 / 271 partly, 53 / 55 / 57 / 58 / 59 / 220 open.
 - Next: pictures to him; fix the critic's finds; commit the plans to main; build batch 1 in a fresh worktree; Apple Watch slice 0; critic for F378 after his pick; F353 plan last.
 
-## Mobile Apps lane (sub-manager chat ad838a12): state, 23 Dec 2026, 20:48 IST (newest; full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md, laptop only)
+## Mobile Apps lane (sub-manager chat ad838a12): state, 23 Dec 2026, 22:49 IST (newest; full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md updates 22 to 29, laptop only)
+Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
+- Nothing of this lane is on main yet. Night rule: Aakash sleeps, the main manager decides builds; a release, money, a removal and live steps wait for Aakash.
+- "Previous" words (R-1112): lab run 51352721241, 25 good, 11 run, no red. Then a look at the pictures, then land.
+- Join part A (R-1131): lab run 51371648266 was stopped twice for live fixes (no fault). Start again with "gh run rerun 51371648266 --failed" when "Previous" has under 5 jobs left. Its 9 good jobs and the built apps are kept.
+- Night landing: branch land/night-apps, 4e63f1bca, folder wt-mobile-night, NOT pushed: main + join part A + "Previous" + watch batch 1 (8c60fade3). Push only when join part A is green; one FULL phone round; goal on main before 07:00. 4daf25208 comes in when the WhatsApp alarm is on main. wear-build.yml by hand once.
+- Preview build on 24 Dec: a fresh helper proves it with pictures, then the link and at most 5 things to try before 09:45. At 09:15 the morning list in STATE-mobile.md.
+- Join group B (R-1131): folder wt-mobile-join-b, head 7d87016fd: 4.1 to 4.4 and all 7 review points built; a helper writes the phone tests 5.1 and the help text 5.2. Then a fresh review of 2b26417e5..HEAD, main in, CI.
+- Save routine (R-1133): da5057ac2 ready, not pushed. First-day wave 2: da5d6236b ready, not pushed. Saved workout (R-1132): d775355cd, flows not written. Pushes go one chat at a time (Websites, Admin, Watch, Mobile).
+- His new notes of 23 Dec 22:39 (main code after join part A): F580 "Verify with WhatsApp" must show at once what happens (pictures of today first, root cause first, built on group B); F584 photo step in "Add me to the list" (new screen: real pictures for his yes; a member can skip); F590 two WhatsApps; F589 the gym name switch in Share goes away (his order is the yes).
+
+## Mobile Apps lane (sub-manager chat ad838a12): state, 23 Dec 2026, 20:48 IST (older; full state: D:/Brain/Handoffs/2026-12-23-new-setup/STATE-mobile.md, laptop only)
 - Chat compacts at 40% now; after it, read these notes before saying we never discussed or he never approved something.
 - His newest order (23 Dec, 19:05 IST), his words: "All issues will be fixed in priority of what is most likely to happen, and the rare ones come last, unless it's an extreme data or security issue that should go first." Order for this lane: join part A, first-day wave 2, "Previous" words, Save routine and number boxes (R-1133), join groups B and C (P1), then the P2 audit items. No new saved-data part before join part A is on main. Payments stay off until F462 is on main. He has typed nothing in this chat himself.
 - Preview build: for the 10 AM report on 24 Dec, after "Previous" words and join part A are on main; first a fresh helper proves each scenario on the built app with pictures; then the link and at most 5 things to try. Not ready at 9:45: one line why. No release, no tag.
