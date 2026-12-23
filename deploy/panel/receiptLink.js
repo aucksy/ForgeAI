@@ -20,6 +20,9 @@ const HEADERS = {
   'X-Frame-Options': 'DENY',
 };
 
+/** The page only: public/_headers sets this on every page of the panel, and the new header list below would lose it. */
+const HSTS = 'max-age=31536000';
+
 /** The page's own security policy: no visit counter, no crash report and no other site ever runs on it. */
 export const RECEIPT_CSP =
   "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://hdxzqbdiokjklnypfisq.supabase.co; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
@@ -44,7 +47,12 @@ export async function receiptPage(request, env) {
   const page = await env.ASSETS.fetch(new Request(new URL('/receipt', request.url)));
   return new Response(request.method === 'HEAD' ? null : page.body, {
     status: 200,
-    headers: { ...HEADERS, 'Content-Type': page.headers.get('Content-Type') || 'text/html; charset=utf-8', 'Content-Security-Policy': RECEIPT_CSP },
+    headers: {
+      ...HEADERS,
+      'Strict-Transport-Security': HSTS,
+      'Content-Type': page.headers.get('Content-Type') || 'text/html; charset=utf-8',
+      'Content-Security-Policy': RECEIPT_CSP,
+    },
   });
 }
 

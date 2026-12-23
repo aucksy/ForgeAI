@@ -72,7 +72,7 @@ The link still opens and shows "Cancelled: this receipt does not count", so nobo
 - **No limit on wrong links.** Thousands of phones in India share one mobile address, so a limit would lock out members with good links, and 192 random bits already stop every guess. Text that is not 48 hex characters never reaches the database.
 - Headers of page and answer (`receiptPage` makes a NEW header list and copies only `Content-Type` from ASSETS, because `public/_headers` already sets a policy on every page; exactly one Content-Security-Policy may go out): `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow, noarchive`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`. The page also has `RECEIPT_CSP`:
   `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://hdxzqbdiokjklnypfisq.supabase.co; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`.
-  So no visit counter, no crash report and no other site ever runs on this page.
+  So no visit counter, no crash report and no other site ever runs on this page. The page also keeps the site-wide `Strict-Transport-Security: max-age=31536000` of `public/_headers`.
 - Logs: only `[receipt] 404 ENDED` and the like. Never the secret, a name, a number or an amount.
 
 ### D8 The page (`apps/dashboard/receipt.html`, `src/receipt/`)

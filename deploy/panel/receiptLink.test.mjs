@@ -107,9 +107,10 @@ function checkPage(res, what) {
   assert.equal(res.headers.get('Content-Type'), 'text/html; charset=utf-8', what);
   // Two policies would be read back joined by a comma: exactly one goes out, ours.
   assert.equal(res.headers.get('Content-Security-Policy'), RECEIPT_CSP, `${what}: one security policy`);
+  assert.equal(res.headers.get('Strict-Transport-Security'), 'max-age=31536000', `${what}: as public/_headers sets it on every page`);
   assert.deepEqual(
     [...res.headers.keys()].sort(),
-    ['cache-control', 'content-security-policy', 'content-type', 'referrer-policy', 'x-content-type-options', 'x-frame-options', 'x-robots-tag'],
+    ['cache-control', 'content-security-policy', 'content-type', 'referrer-policy', 'strict-transport-security', 'x-content-type-options', 'x-frame-options', 'x-robots-tag'],
     `${what}: nothing else is copied from the static file`,
   );
 }
