@@ -10,7 +10,8 @@ R-1099 (openspec/changes/faster-release-check; owner, 23 Dec 2026). The verdict 
     "Go with known problems: ..." when that list is not empty.
 Each phone starts from its NEWEST finished whole round on an ancestor, green or red. Its unproven parts, and the parts
 the changes since it touch, run again in partial runs on the release commit (or on a commit with only paperwork after
-it). A red must-pass or item part needs a cause row in docs/qa/test-faults.jsonl (read from origin/main), also when it
+it). The iPhone check does the same for each name of ios.yml, from its newest result (judge_ios).
+A red must-pass or item part needs a cause row in docs/qa/test-faults.jsonl (read from origin/main), also when it
 then passed. Manual runs may skip the gate (skip_phone_gate=true); a tag never can.
 The gate waits for a build check or a phone run that is going on (R-898), and PHONE_GATE_REPORT=<file> gets what is
 still missing, as JSON, for release_preflight.py --dispatch.
@@ -172,7 +173,7 @@ def tag_commit(tag, fallback):
 # 38921849919 (+ Monkey), default 38921852434. The default stays too: two parallel free runs.
 PHONES = ("default", "owner")
 def workflow_of(kind):
-    return JOURNEY_WORKFLOW if kind == "journeys" else QA_WORKFLOW
+    return JOURNEY_WORKFLOW if kind == "journeys" else "ios.yml" if kind == "iphone" else QA_WORKFLOW
 
 
 def run_kind(title):
@@ -471,18 +472,23 @@ RED_END = ("failure", "timed_out", "startup_failure")
 LANE_PAGES = int(os.environ.get("LANE_PAGES", "5"))
 
 
-def lane_runs(lane):
-    """Whole runs of this lane on main, newest first, read page by page (plan review A3: not just the newest 100)."""
-    _here()
-    import nightly
+def main_runs(kind):
+    """Every run of this workflow on main, read page by page (plan review A3: not just the newest 100)."""
     out = []
     for page in range(1, LANE_PAGES + 1):
-        rs = api(f"/repos/{REPO}/actions/workflows/{workflow_of(lane)}/runs?branch=main&per_page=100&page={page}"
+        rs = api(f"/repos/{REPO}/actions/workflows/{workflow_of(kind)}/runs?branch=main&per_page=100&page={page}"
                  ).get("workflow_runs", [])
-        out += [r for r in rs if nightly.lane_of(r) == lane and r.get("head_branch") == "main"]
+        out += [r for r in rs if r.get("head_branch") == "main"]
         if len(rs) < 100:
             break
-    return sorted(out, key=lambda r: r.get("created_at") or "", reverse=True)
+    return out
+
+
+def lane_runs(lane):
+    """Whole runs of this lane on main, newest first."""
+    _here()
+    import nightly
+    return sorted((r for r in main_runs(lane) if nightly.lane_of(r) == lane), key=lambda r: r.get("created_at") or "", reverse=True)
 
 
 _ANC = {}
@@ -907,11 +913,11 @@ def round_records(run, info):
     return recs, set() if explained or run.get("conclusion") == "success" else None
 
 
-def soft(lane, part, rec):
-    return {"platform": "android", "phone": lane, "part": part, "run": rec["run"], "url": rec["url"]}
+def soft(lane, part, rec, platform="android"):
+    return {"platform": platform, "phone": lane, "part": part, "run": rec["run"], "url": rec["url"]}
 
 
-def judge_records(lane, recs, strict, rows, sha):
+def judge_records(lane, recs, strict, rows, sha, platform="android"):
     """The reds of all records: (blocks that need a row or a fix, soft reds, {part: the run whose crash find it must
     pass after}). A network or other find makes the piece's strict parts red until a CLOUD row names the run (D5)."""
     fix, softs, crashed, blocking = [], [], {}, must_pass("scan")
@@ -929,14 +935,14 @@ def judge_records(lane, recs, strict, rows, sha):
             r["states"].update({p: "red" for p in hit})
             say(f"{lane}: run {r['run']}: the scan found {other[0][:160]} (a CLOUD row that names the run clears it)")
             if not hit:
-                softs.append(soft(lane, "scan", r))
+                softs.append(soft(lane, "scan", r, platform))
         for p, state in sorted(r["states"].items()):
             if p in strict and (state in ("red", "flaky") or r["again"] and state != "none"):
                 why = cause_missing(rows, r["run"], p)
                 if why:
                     fix.append(f"{lane}: {p} was red in run {r['run']}: {why}")
             elif p not in strict and state == "red":
-                softs.append(soft(lane, p, r))
+                softs.append(soft(lane, p, r, platform))
     return fix, softs, crashed
 
 
@@ -1119,61 +1125,6 @@ def android_verdict(sha):
     return lanes, fix + [b for v in lanes.values() for b in v["fix"]], rows, today
 
 
-def ios_fixme_blocks():
-    """R-1075: the iPhone part of the fix list (kind iphone): its lines are printed and its blockers stop the
-    TestFlight upload (an iPhone entry older than 7 days; a protected iPhone flow red then green twice in 7 days).
-    The Android and panel parts never block TestFlight."""
-    _here()
-    import fix_me
-    data = fix_me.load()
-    today = fix_me.today_ist()
-    for l in fix_me.report_lines(data, today, "iphone"):
-        if not l.startswith("BLOCKS: "):  # each block is said once, as the error line below
-            say("iPhone: " + l)
-    out = fix_me.blockers(data, today, "iphone")
-    for b in out:
-        say("::error::iPhone: " + b)
-    if out:
-        say("iPhone: " + fix_me.FIX_STEPS)
-    return out
-
-
-def ios_gate(sha):
-    """R-1050, R-1069, before TestFlight: the newest finished iPhone whole run (ios.yml) on an ancestor on main, red
-    or green (was: green on its first try, and any red after it blocked: "fix it first"). Its red names, and every
-    name the changes since it reach, need an iPhone trial green on its first try on the release commit (or a
-    paperwork-only commit just before it); shared or native code needs a whole iPhone run there. Exit 0 = pass."""
-    _here()
-    import flows_to_check as ftc
-    import nightly
-    blocks = ios_fixme_blocks()  # R-1075: printed first; they block whatever the runs below say
-    runs = []
-    for page in range(1, LANE_PAGES + 1):
-        got = api(f"/repos/{REPO}/actions/workflows/{nightly.IOS_WORKFLOW}/runs?branch=main&per_page=100&page={page}"
-                  ).get("workflow_runs", [])
-        runs += [r for r in got if nightly.lane_of(r) == "iphone"]
-        if len(got) < 100:
-            break
-    base, red, notes = ios_round(runs, sha, is_ancestor, ios_reader)
-    for n in notes[:6]:
-        say(f"iPhone: passed over {n}")
-    if not base:
-        say(f"::error::iPhone: no finished iPhone whole run on main covers {sha[:12]}")
-        return 1
-    if isinstance(red, str):
-        say(f"::error::iPhone: whole run {base['id']} on main could not be read ({red}); run the check again")
-        return 1
-    red = set(red) | {ftc.IOS_NEEDS[n] for n in red if n in ftc.IOS_NEEDS}
-    say(f"iPhone: newest finished whole run {base['id']} on {base['head_sha'][:12]}: "
-        + ("red names " + ", ".join(sorted(red)) if red else "nothing red"))
-    # G5 review: no unchecked code to TestFlight. What changed after that run decides what must run again.
-    heads = paperwork_heads(sha)
-    sc = release_scope_of(base["head_sha"], sha)
-    ok, why = ios_cover(sc, heads, runs, ios_trials(heads), red)
-    say(("" if ok else "::error::") + why)
-    return 0 if ok and not blocks else 1
-
-
 IOS_GROUP_LINE = re.compile(r"^([a-z0-9-]+) ,([A-Za-z0-9,_-]*),\s*$")
 STAMP = re.compile(r"^\d{4}-\d\d-\d\dT[\d:.]+Z ")
 
@@ -1188,110 +1139,177 @@ def ios_groups_from_log(text):
     return out
 
 
-def ios_round_red(jobs, groups, logs):
-    """PURE. (why the run says nothing, or None; the names to run again) for a finished iPhone whole run. It says
-    nothing when its build job did not pass (the 15-minute set-up failures) or a group has no job or ended another
-    way. A group that did not pass, or ran again, needs ALL its names (1 to 5 names; critic 11: a name can miss its
-    verdict line when an earlier step it leans on failed)."""
-    by = {j.get("name"): j for j in jobs}
-    if (by.get("build") or {}).get("conclusion") != "success":
-        return "its build job did not pass", set()
-    if not groups:
-        return "its build job's log does not show the check groups", set()
-    need = set()
-    for g, names in groups.items():
-        job = by.get(f"checks ({g})") or {}
-        c = job.get("conclusion")
-        if c not in ("success", "failure", "cancelled", "timed_out"):
-            return f"group {g} " + (f"ended '{c}'" if c else "has no job"), set()
-        again = int(job.get("run_attempt") or 1) > 1
-        if c == "success" and not again:
-            continue
-        need |= set(names)  # critic 11: a name can fail to run without a verdict line, so the whole group
-    return None, need
-
-
-def ios_round(runs, sha, anc, read):
-    """(base run or None, red names / the error text when it could not be read, notes): the newest iPhone whole run
-    (round_order) on an ancestor of `sha` that ended green, red or timed out and says something (ios_round_red).
-    read(run) -> (jobs, groups, {group: log})."""
-    notes = []
-    for r in sorted(runs, key=round_order, reverse=True):
-        if r.get("status") != "completed" or r.get("conclusion") not in ("success",) + RED_END:
-            continue
-        if not anc(r.get("head_sha"), sha):
-            continue
-        if plain_green(r):
-            return r, set(), notes
-        try:
-            jobs, groups, logs = read(r)
-        except Exception as e:  # noqa: BLE001 the newest run cannot be skipped unread: the gate blocks, naming it
-            return r, f"{type(e).__name__}: {e}", notes
-        why, red = ios_round_red(jobs, groups, logs)
-        if why:
-            notes.append(f"run {r.get('id')}: {why}")
-            continue
-        return r, red, notes
-    return None, set(), notes
-
-
-def ios_reader(run):
-    """(jobs, groups, {group: log}) of a finished iPhone whole run: the logs of its groups that did not pass."""
-    jobs = run_jobs(run["id"])
-    build = next((j for j in jobs if j.get("name") == "build"), None)
-    # Build find (17 Dec 2026, run 50024339001): a build job that did not pass may have no log at all (cancelled
-    # early: HTTP 404). Such a run says nothing (ios_round_red), so its log is never read; reading it blocked the
-    # check for good.
-    ok = bool(build) and build.get("conclusion") == "success"
-    groups = ios_groups_from_log(job_log(build["id"])) if ok else {}
-    if not ok:
-        return jobs, groups, {}
-    logs = {}
-    for j in jobs:
-        m = re.match(r"^checks \((.+)\)$", j.get("name") or "")
-        if m and j.get("conclusion") != "success":
-            logs[m.group(1)] = job_log_or_none(j)
-    return jobs, groups, logs
-
-
 # R-1067: a trial the landing robot started ends with " [land <key>]"; the names never include it.
 IOS_TRIAL_TITLE = re.compile(r"^iPhone trial only=(.+?)(?: \[land [0-9a-f]{12}\])?$")
+# The lines of a group job (ios.yml). Its verdict step prints one line for each name after its own title. An "ok" line
+# before that title is one flow FILE (run 50984956156: "ok      ios-rest-alert", and the name was red): it proves nothing.
+IOS_VERDICT = "### Verdict (every flow), group "
+IOS_OK = re.compile(r"^ok      (\S+)$")
+IOS_RED = re.compile(r"^- FAILED: (\S+) \(")
+IOS_FLOW = re.compile(r"^(FLAKY|FAILED TWICE) (\S+)$")
+IOS_CRASH = re.compile(r"^(?:##\[error\])?(MettleUp (?:crashed|is not running 40 s after launch).*)")
 
 
-def ios_trials(heads):
-    """Finished iPhone trial runs (ios.yml with `only`) on these commits, any branch."""
+def read_ios_group(names, log, concl="success", again=False):
+    """PURE. read_piece for one iPhone group job: (why it proves nothing or None, {name: state}, finds). FLAKY and
+    FAILED TWICE carry the name of a flow file: a file that no name of this group runs counts for every name of it."""
     _here()
-    import nightly
+    import flows_to_check as ftc
+    ok, red, flows, finds, ended = set(), set(), {"FLAKY": set(), "FAILED TWICE": set()}, [], False
+    for raw in (log or "").splitlines():
+        line = STAMP.sub("", raw.strip())
+        ended = ended or line.startswith(IOS_VERDICT)
+        for rx, into in ((IOS_OK, ok if ended else set()), (IOS_RED, red)):
+            into.update(rx.findall(line))
+        for word, flow in IOS_FLOW.findall(line):
+            name = ftc.ios_trial_name(flow + ".yaml")
+            flows[word] |= {name} if name in names else set(names)
+        finds += [("crash", t) for t in IOS_CRASH.findall(line)]
+    red |= set() if red else flows["FAILED TWICE"]
+    why = (f"it ended {concl}" if concl not in ("success", "failure") else
+           "it ran again" if again else
+           "it has no log" if log is None else
+           "its verdict step never ran" if not ended else
+           "it failed with every name green" if concl == "failure" and not finds and set(names) <= ok - red else None)
+    return why, {n: "none" if why else "red" if n in red else "none" if n not in ok else
+                 "flaky" if n in flows["FLAKY"] else "green" for n in names}, finds
+
+
+_IOS = {}
+
+
+def ios_records(run, whole):
+    """(why the run says nothing, or None; one record for each of its group jobs). A whole run or a trial with no
+    built app, or with a group that got no Mac, says nothing. A group of a whole run that ran again proves nothing; a
+    trial that ran again needs a row (as partial_records). A build that did not pass may have no log: never read."""
+    key = (run["id"], int(run.get("run_attempt") or 1))
+    if key not in _IOS:
+        jobs = {j.get("name"): j for j in run_jobs(run["id"])}
+        build = jobs.get("build") or {}
+        groups = ios_groups_from_log(job_log(build["id"])) if build.get("conclusion") == "success" else None
+        lost = [g for g in groups or {} if (jobs.get(f"checks ({g})") or {}).get("conclusion")
+                not in ("success", "failure", "cancelled", "timed_out")]
+        why = ("its build job did not pass" if groups is None else "its build job's log does not show the check groups"
+               if not groups else f"group {lost[0]} did not run" if lost else None)
+        _IOS[key] = why, [] if why else [(ns, jobs[f"checks ({g})"], job_log_or_none(jobs[f"checks ({g})"]))
+                                         for g, ns in groups.items()]
+    why, got = _IOS[key]
     out = []
-    for h in heads:
-        out += [r for r in api(f"/repos/{REPO}/actions/workflows/{nightly.IOS_WORKFLOW}/runs?head_sha={h}&per_page=50"
-                               ).get("workflow_runs", []) if r.get("head_sha") == h]
-    return out
+    for names, j, log in got:
+        again = int(j.get("run_attempt") or 1) > 1
+        no, states, finds = read_ios_group(names, log, j.get("conclusion"), again and whole)
+        out.append(record(run, states, finds, no, again=again))
+    return why, out
 
 
-def ios_cover(sc, heads, whole_runs, trials, red=()):
-    """PURE. (ok, why) for the iPhone. Shared or native code, a file off the map, or an iPhone flow no trial name
-    runs (sc['ios_whole']) needs an iPhone whole run green on its first attempt on the release commit or a
-    paperwork-only commit just before it; otherwise every trial name the changes reach (sc['ios']) and every red name
-    of the base run (`red`, R-1069) needs a trial run green on its first attempt there."""
-    if sc.get("ios_whole"):
-        w = [r for r in whole_runs if r.get("head_sha") in heads and plain_green(r)]
-        if w:
-            return True, f"iPhone: whole run {w[0]['id']} green on {w[0]['head_sha'][:12]} covers the changes"
-        return False, ("iPhone: the changes need a whole iPhone run on this commit (" + "; ".join(sc["ios_whole"][:3])
-                       + f"): run ios.yml on {heads[0][:12]} with `only` empty")
-    ran = set()
-    for r in trials:
-        m = IOS_TRIAL_TITLE.match(r.get("display_title") or "")
-        if m and r.get("status") == "completed" and plain_green(r):
-            ran |= set(m.group(1).replace(",", " ").split())
-    want = set(sc.get("ios") or []) | set(red)
-    left = sorted(want - ran)
-    if left:
-        return False, (f"iPhone: no iPhone trial green on its first try on {heads[0][:12]} ran {', '.join(left)}: run "
-                       f"ios.yml with `only` = {','.join(left)}")
-    return True, ("iPhone: trial runs on this commit ran " + ", ".join(sorted(want)) if want
-                  else "iPhone: the changes reach no iPhone flow")
+def ios_asks(names):
+    """PURE. The `only` lists that run these names: a name that ios.yml runs alone gets its own run, and the names
+    that ios.yml wants beside another one come with it."""
+    import flows_to_check as ftc
+    import nightly
+    want = set(names) | {ftc.IOS_NEEDS[n] for n in names if n in ftc.IOS_NEEDS}
+    if {"ios-r862-help", "ios-gate-qr"} <= want:  # R-1060
+        want.add("ios-share-r858")
+    alone = sorted(want & {n for n in nightly.IOS_NIGHT if "," not in n})
+    rest = sorted(want - set(alone))
+    return alone + ([",".join(rest)] if rest else [])
+
+
+def judge_ios(sha, strict, rows):
+    """The verdict of the iPhone, in the shape of judge(). Each name starts from its newest result: the newest whole
+    run on main, the newest run of each night trial (nightly.IOS_NIGHT) and every run on the release commit."""
+    _here()
+    import flows_to_check as ftc
+    import nightly
+    v = {"fix": [], "need": [], "runs": [], "soft": []}
+    heads, recs, bases, scopes, main_whole = paperwork_heads(sha), [], {}, {}, None
+    here = runs_on(heads, "iphone")
+    runs = sorted({r["id"]: r for r in main_runs("iphone") + here if finished(r)}.values(), key=round_order,
+                  reverse=True)
+
+    def read(r, whole):
+        why, got = ios_records(r, whole)
+        if why:
+            say(f"iPhone: passed over run {r['id']}: {why}")
+            return False
+        for x in got:
+            if x["why"]:
+                say(f"iPhone: run {r['id']}: the group with {', '.join(sorted(x['states'])[:6])} proves nothing: "
+                    f"{x['why']}")
+        recs.extend(got)
+        for p in {p for x in got for p in x["states"]}:
+            if p not in bases or round_order(r) > round_order(bases[p]):
+                bases[p] = r
+        return True
+
+    try:
+        for title in (nightly.IOS_WHOLE_TITLE, *(f"iPhone trial only={n}" for n in nightly.IOS_NIGHT)):
+            whole = title == nightly.IOS_WHOLE_TITLE
+            base = next((r for r in runs if r.get("display_title") == title and is_ancestor(r.get("head_sha"), sha)
+                         and read(r, whole)), None)
+            if base:
+                say(f"iPhone: newest finished run of '{title}': {base['id']} on {base['head_sha'][:12]} "
+                    f"({base.get('html_url')})")
+                main_whole = base if whole else main_whole
+        for r in here:
+            t = r.get("display_title") or ""
+            if r["id"] not in {x["run"] for x in recs} and (t == nightly.IOS_WHOLE_TITLE or IOS_TRIAL_TITLE.match(t)):
+                read(r, t == nightly.IOS_WHOLE_TITLE)
+    except Exception as e:  # noqa: BLE001 a run that cannot be read is never skipped: the check blocks, naming why
+        v["need"].append(f"iPhone: a run on main or on this commit could not be read ({type(e).__name__}: {e}); run the "
+                         "check again")
+        return v
+    recs.sort(key=lambda r: r["at"])
+    v["fix"], v["soft"], crashed = judge_records("iphone", recs, strict, rows, sha, "iphone")
+    for b in [main_whole] * bool(main_whole) + list(bases.values()):
+        if b["id"] not in scopes:
+            scopes[b["id"]] = {} if b["head_sha"] in heads else release_scope_of(b["head_sha"], sha)
+    first = scopes[main_whole["id"]] if main_whole else {}
+    whole = first.get("ios_whole") or [] if main_whole else ["no finished whole run on main covers this commit"]
+    in_whole = {p for r in recs if main_whole and r["run"] == main_whole["id"] for p in r["states"]}
+    ask = {}
+    for p in sorted(strict | (set(bases) | set(first.get("ios") or [])) & set(ftc.IOS_TRIAL)):
+        base = bases.get(p)
+        sc = scopes[base["id"]] if base else first
+        touched = {p} if sc.get("ios_whole") or p in (sc.get("ios") or []) else set()
+        why = part_open(p, recs, base and base["id"], heads, strict, touched, set(), crashed)
+        if why and (p in strict or p in touched or p in crashed):
+            ask.setdefault(why, []).append(p)
+        elif why:
+            v["soft"].append(soft("iphone", p, next(r for r in recs if r["run"] == base["id"] and p in r["states"]),
+                                  "iphone"))
+    if whole:
+        v["runs"].append("")
+        v["need"].append(f"iPhone: a whole iPhone run on {sha[:12]} is needed: {'; '.join(whole[:3])}: run "
+                         f"{workflow_of('iphone')} with `only` empty")
+        ask = {w: left for w, ps in ask.items() for left in [[p for p in ps if p not in in_whole]] if left}
+    if ask:
+        packed = ios_asks([p for ps in ask.values() for p in ps])
+        v["runs"] += packed
+        v["need"].append("iPhone: " + "; ".join(f"{', '.join(ps)} {why}" for why, ps in ask.items())
+                         + f"; run {workflow_of('iphone')} on {sha[:12]} with "
+                         + "; ".join(f"`only` = {x}" for x in packed))
+    return v
+
+
+def ios_gate(sha, on_tag=False):
+    """The check before TestFlight: exit code 0 = pass. It never waits for a run and never starts one."""
+    _here()
+    import database_job
+    import fix_me
+    today = fix_me.today_ist()
+    for l in fix_me.report_lines(fix_me.load(), today, "iphone"):  # report lines only: the list no longer blocks
+        say("iPhone: " + l)
+    rows, _, strict, stops = bugs_and_items(sha, today, "ios")
+    if rows is not None:
+        v = judge_ios(sha, strict, rows)
+        stops += v["fix"] + v["need"] + [w for w in (owner_go(sha, v["soft"], rows, today, on_tag),) if w]
+    stops += [w for w in (database_job.check(sha),) if w]  # D14: gym privacy has the same proof on both phones
+    for s in stops:
+        say("::error::" + s)
+    if not stops:
+        say("iPhone: every must-pass name and every name of the release's own items is proven")
+    return 1 if stops else 0
 
 
 _ORDER = {}
@@ -1325,7 +1343,7 @@ def main():
     say(f"commit under release: {sha[:12]} ({ref_type} {ref_name})")
 
     if "--ios" in sys.argv[1:]:
-        return ios_gate(sha)
+        return ios_gate(sha, on_tag=ref_type == "tag")
     rc = gate(sha, on_tag=ref_type == "tag")
     write_report(sha)
     return rc

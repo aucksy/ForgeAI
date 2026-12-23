@@ -13,7 +13,8 @@
 ## 2. The verdict (scripts/ci)
 - [x] 2.1 Fail-first tests from real rounds: 51010032162 (only u1014 asked), 50950348325 (red then green: asks for a row,
       not a run), a piece with no scan line, a database find, journeys red, a touched watch part not run.
-- [ ] 2.2 phone_gate.py D2 to D6 and D10 for Android (done, 23 Dec 2026); then the same functions in ios_gate (open).
+- [x] 2.2 phone_gate.py D2 to D6 and D10 for Android, then for the iPhone (judge_ios; ios.yml now prints one line for
+      each green name and one for each crash report, so the first iPhone check needs runs made after this change).
 - [x] 2.3 test_faults.py: `serious` on APP_BUG rows, `fix: "open:R-<n>"`.
 - [ ] 2.4 nightly.py: the 3 extra iPhone runs (D7).
 - [ ] 2.7 scripts/ci/not_working.py and its test (D13); the fields member_sees, phone, reach in test_faults.py; the F472 row;

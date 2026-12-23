@@ -15,6 +15,8 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import phone_gate as pg  # noqa: E402
 
+MUST_PASS = pg.must_pass  # the real list; the Android verdict tests use a fake one
+
 
 def setUpModule():
     """R-1070 back-fill (17 Dec 2026): docs/qa/fix-me.json now holds real blocks (uat-r1014-declined.yaml,
@@ -342,82 +344,79 @@ class RoundParts(unittest.TestCase):
 
 
 class IosRound(unittest.TestCase):
-    """R-1069 on the iPhone: the newest finished whole run counts; its red names need a trial on the release."""
+    """What one iPhone run proves (R-1099 2.2). The lines are those of real run 50984956156 (22 Dec 2026) and of the
+    verdict step of ios.yml, which prints one line for each name."""
 
     LOG = ("2026-12-16T01:00:00.1234567Z launch ,ios-first-screens,ios-save-to-gallery,ios-rest-alert,\n"
            "2026-12-16T01:00:00.2234567Z gym ,ios-gate-qr,ios-share-r858,ios-r783-cards,ios-r862-help,ios-r878-camera,\n"
            "2026-12-16T01:00:00.3234567Z plus ,ios-r899-plus,\n")
-
-    def jobs(self, **c):
-        return [{"name": "build", "conclusion": "success"}] + [
-            {"name": f"checks ({g})", "conclusion": c.get(g, "success")} for g in ("launch", "gym", "plus")]
 
     def test_groups_are_read_from_the_build_log(self):
         g = pg.ios_groups_from_log(self.LOG)
         self.assertEqual(sorted(g), ["gym", "launch", "plus"])
         self.assertEqual(g["plus"], ["ios-r899-plus"])
 
-    def test_a_red_group_reruns_all_its_names(self):
-        groups = pg.ios_groups_from_log(self.LOG)
-        log = "2026-12-16T02:00:00.1Z - FAILED: ios-share-r858 (step share_r858), log maestro-r858.log\n"
-        self.assertEqual(pg.ios_round_red(self.jobs(gym="failure"), groups, {"gym": log}), (None, set(groups["gym"])))
-        self.assertEqual(pg.ios_round_red(self.jobs(gym="timed_out"), groups, {"gym": log})[1], set(groups["gym"]))
-        jobs = self.jobs()
-        jobs[2]["run_attempt"] = 2
-        self.assertEqual(pg.ios_round_red(jobs, groups, {})[1], set(groups["gym"]))
+    def test_the_verdict_lines_say_what_each_name_did(self):
+        names = ["ios-first-screens", "ios-rest-alert", "ios-save-to-gallery"]
+        real = ("2026-12-22T07:28:26.9963680Z ok      ios-rest-alert\n"  # one of the four files of the name
+                "2026-12-22T07:33:24.4470550Z ##[error]ios-rest-alert-closed failed (exit 1), see maestro-x.log\n"
+                "2026-12-22T07:37:38.8714290Z ### Verdict (every flow), group launch\n"
+                "2026-12-22T07:37:38.8715480Z - FAILED: ios-rest-alert (step rest_alert_flows), log maestro-x*.log\n")
+        why, states, finds = pg.read_ios_group(names, real + "ok      ios-first-screens\n", "failure")
+        self.assertEqual((why, finds), (None, []))
+        self.assertEqual(states, {"ios-first-screens": "green", "ios-rest-alert": "red", "ios-save-to-gallery": "none"},
+                         "no line = not proven")
+        cut = real.splitlines()[0]  # the job stopped after the first file
+        for c in ("timed_out", "failure"):
+            why, states, _ = pg.read_ios_group(names, cut, c)
+            self.assertTrue(why)
+            self.assertEqual(set(states.values()), {"none"})
 
-    def test_a_failed_build_or_a_missing_group_says_nothing(self):
-        groups = pg.ios_groups_from_log(self.LOG)
-        jobs = self.jobs()
-        jobs[0]["conclusion"] = "failure"
-        self.assertIsNotNone(pg.ios_round_red(jobs, groups, {})[0])
-        self.assertIsNotNone(pg.ios_round_red(self.jobs()[:2], groups, {})[0])
-        self.assertIsNotNone(pg.ios_round_red(self.jobs(), {}, {})[0])
+    def test_a_flow_file_counts_for_its_name(self):
+        def read(names, word, flow, c="success"):
+            return pg.read_ios_group(names, ios_log(names, extra=f"{word} {flow}\n"), c)[1]
+        self.assertEqual(read(["ios-r866", "ios-r917"], "FLAKY", "ios-r866-verify"),
+                         {"ios-r866": "flaky", "ios-r917": "green"})
+        self.assertEqual(read(["ios-r866", "ios-r917"], "FAILED TWICE", "ios-r917-join"),
+                         {"ios-r866": "green", "ios-r917": "red"})
+        self.assertEqual(read(["ios-r899-plus"], "FLAKY", "f438b-routine"), {"ios-r899-plus": "flaky"},
+                         "a file on no list is never lost")
 
-    def test_the_newest_complete_run_is_the_base(self):
-        def run(i, ts, c):
-            return {"id": i, "head_sha": "S%d" % i, "conclusion": c, "run_attempt": 1, "status": "completed",
-                    "head_commit": {"timestamp": ts}}
-        groups = pg.ios_groups_from_log(self.LOG)
+    def test_a_group_that_proves_nothing(self):
+        for log, c, again in ((None, "cancelled", False), (ios_log(["ios-r866"]), "cancelled", False),
+                              (ios_log(["ios-r866"]), "failure", False), (ios_log(["ios-r866"]), "success", True)):
+            why, states, _ = pg.read_ios_group(["ios-r866"], log, c, again)
+            self.assertTrue(why)
+            self.assertEqual(states, {"ios-r866": "none"})
 
-        def read(r):
-            if r["id"] == 3:  # the 15-minute set-up failure
-                return [{"name": "build", "conclusion": "failure"}], {}, {}
-            return self.jobs(gym="failure"), groups, {"gym": "- FAILED: ios-gate-qr (step gate_qr), log x\n"}
+    def test_a_crash_line_is_found_and_the_printed_script_is_not(self):
+        def finds(line):
+            return pg.read_ios_group(["ios-r866"], ios_log(["ios-r866"], extra=line + "\n"))[2]
+        at = "2026-12-22T07:00:00.1Z "
+        for line in ("##[error]MettleUp crashed: crash report MettleUp-2026-12-22-070000.ips",
+                     "##[error]MettleUp crashed during Save to phone gallery: x (crash reports in the artifact).",
+                     "MettleUp crashed after launch: the flows after it did not run (crash reports in the artifact).",
+                     "##[error]MettleUp is not running 40 s after launch (crash?). See crash reports in the artifact."):
+            self.assertEqual([k for k, _ in finds(at + line)], ["crash"], line)
+        self.assertEqual(finds(at + '\x1b[36;1m[ "${CRASHED:-0}" = 1 ] && { echo "::error::MettleUp crashed (x)"; }\x1b[0m'), [])
+        self.assertEqual(finds(at + "##[warning]MettleUp is not running after Save to phone gallery, but there is no "
+                                    "crash report"), [])
 
-        runs = [run(1, "2026-12-01", "success"), run(2, "2026-12-02", "failure"), run(3, "2026-12-03", "failure")]
-        base, red, notes = pg.ios_round(runs, "T", lambda a, b: True, read)
-        self.assertEqual((base["id"], red), (2, set(groups["gym"])))
-        self.assertTrue(any("build" in n for n in notes))
-        self.assertEqual(pg.ios_round(runs[:1], "T", lambda a, b: True, read)[:2], (runs[0], set()))
-
-    def test_a_cancelled_build_with_no_log_is_passed_over(self):
-        # Build find, 17 Dec 2026 (task 4.3): run 50024339001's build job was cancelled and has no log (HTTP 404
-        # "The specified blob does not exist"). Reading it blocked the iPhone check for good ("run the check again"
-        # can never help); a build that did not pass says nothing, so its log is never read.
-        names = ("run_jobs", "job_log")
-        saved = {n: getattr(pg, n) for n in names}
-        self.addCleanup(lambda: [setattr(pg, n, v) for n, v in saved.items()])
-        groups = pg.ios_groups_from_log(self.LOG)
-        jobs = {3: [{"id": 30, "name": "build", "conclusion": "cancelled"},
-                    {"id": 31, "name": "screens", "conclusion": "success"}],
-                2: [dict(j, id=20 + i) for i, j in enumerate(self.jobs(gym="failure"))]}
-        pg.run_jobs = lambda run_id: jobs[run_id]
-
-        def job_log(job_id):
-            if job_id == 30:
-                raise OSError("HTTP Error 404: The specified blob does not exist.")
-            return self.LOG if job_id == 20 else "- FAILED: ios-gate-qr (step gate_qr), log x\n"
-        pg.job_log = job_log
-        runs = [{"id": i, "head_sha": "S%d" % i, "conclusion": "failure", "run_attempt": 1, "status": "completed",
-                 "head_commit": {"timestamp": "2026-12-0%d" % i}} for i in (2, 3)]
-        base, red, notes = pg.ios_round(runs, "T", lambda a, b: True, pg.ios_reader)
-        self.assertEqual((base["id"], red), (2, set(groups["gym"])))
-        self.assertTrue(any("run 3: its build job did not pass" in n for n in notes), notes)
+    def test_ios_yml_prints_the_lines_the_check_reads(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".github", "workflows", "ios.yml"), encoding="utf-8") as f:
+            text = f.read()
+        verdict = text[text.index("- name: Verdict (every flow)"):text.index("\n  screens:")]
+        self.assertIn('echo "### Verdict (every flow), group ${{ matrix.group }}"', verdict)
+        self.assertIn('echo "- FAILED: $flow (step $sid), log $log"', verdict)
+        self.assertIn('echo "ok      $n"', verdict)
+        self.assertIn('echo "::error::MettleUp crashed: crash report $(basename "$f")"', text)
+        import flows_to_check as ftc
+        for n in ftc.IOS_TRIAL:
+            self.assertRegex(verdict, r'"\w+\|' + n + r"\|", "every name has its row in the verdict step")
 
     def test_a_cancelled_job_with_no_log_counts_as_unread(self):
         # Build find, 17 Dec 2026 (run 49818635680): four check groups cancelled before a runner took them have no
-        # log. A cancelled or skipped job's missing log is None (all its names or parts run again); a failed job's
+        # log. A cancelled or skipped job's missing log is None (its names or parts run again); a failed job's
         # missing log still blocks (critic 9: the gate names the round as unreadable).
         import io
         import urllib.error
@@ -431,40 +430,13 @@ class IosRound(unittest.TestCase):
         self.assertIsNone(pg.job_log_or_none({"id": 1, "conclusion": "skipped"}))
         with self.assertRaises(urllib.error.HTTPError):
             pg.job_log_or_none({"id": 1, "conclusion": "failure"})
-        groups = pg.ios_groups_from_log(self.LOG)
-        jobs = self.jobs(gym="cancelled")
-        self.assertEqual(pg.ios_round_red(jobs, groups, {"gym": None}), (None, set(groups["gym"])))
         self.assertEqual(rerun(["u1", "u2"], "cancelled", False, None), {"u1", "u2"})
 
-    def test_red_names_need_a_green_first_try_trial(self):
-        sc = {"ios_whole": [], "ios": []}
-        t = {"display_title": "iPhone trial only=ios-gate-qr,ios-r783-cards", "status": "completed",
-             "conclusion": "success", "run_attempt": 1}
-        self.assertFalse(pg.ios_cover(sc, ["R"], [], [], {"ios-gate-qr"})[0])
-        self.assertTrue(pg.ios_cover(sc, ["R"], [], [t], {"ios-gate-qr"})[0])
-        self.assertFalse(pg.ios_cover(sc, ["R"], [], [dict(t, run_attempt=2)], {"ios-gate-qr"})[0])
 
-    def test_ios_gate_asks_for_a_trial_of_the_red_group(self):
-        names = ("api", "is_ancestor", "ios_reader", "paperwork_heads", "release_scope_of", "ios_trials", "say")
-        saved = {n: getattr(pg, n) for n in names}
-        self.addCleanup(lambda: [setattr(pg, n, v) for n, v in saved.items()])
-        said = []
-        red = {"id": 2, "head_sha": "B", "conclusion": "failure", "run_attempt": 1, "status": "completed",
-               "path": ".github/workflows/ios.yml", "display_title": "iPhone build (simulator)"}
-        groups = pg.ios_groups_from_log(self.LOG)
-        pg.api = lambda path: {"workflow_runs": [red]}
-        pg.is_ancestor = lambda a, b: True
-        pg.ios_reader = lambda r: (self.jobs(gym="failure"), groups, {"gym": "- FAILED: ios-r783-cards (step r783)\n"})
-        pg.paperwork_heads = lambda sha: [sha]
-        pg.release_scope_of = lambda base, sha: {"ios_whole": [], "ios": []}
-        pg.ios_trials = lambda heads: []
-        pg.say = said.append
-        self.assertEqual(pg.ios_gate("R"), 1)
-        gym = ",".join(sorted(groups["gym"]))
-        self.assertTrue(any("`only` = " + gym in s for s in said), said)
-        pg.ios_trials = lambda heads: [{"display_title": "iPhone trial only=" + gym,
-                                        "status": "completed", "conclusion": "success", "run_attempt": 1}]
-        self.assertEqual(pg.ios_gate("R"), 0)
+def ios_log(ok=(), red=(), extra=""):
+    """A group job's log: `extra` (what the flows print), then the verdict step."""
+    return (extra + "### Verdict (every flow), group g\n" + "".join(f"- FAILED: {n} (step s), log x\n" for n in red)
+            + "".join(f"ok      {n}\n" for n in ok))
 
 
 RUNNER_OLD = """#!/bin/bash
@@ -853,23 +825,6 @@ class G5Review(unittest.TestCase):
         pg.only_paperwork = lambda base, head, build_check=False: build_check and base in ("V",)
         self.assertEqual(pg.paperwork_heads("R"), ["R", "V"])
 
-    def test_ios_whole_reasons_need_a_whole_iphone_run_on_the_release(self):
-        sc = {"ios_whole": ["apps/mobile/src/db/x.ts is shared"], "ios": []}
-        good = {"id": 4, "head_sha": "P", "conclusion": "success", "run_attempt": 1}
-        self.assertFalse(pg.ios_cover(sc, ["R", "P"], [dict(good, head_sha="OLD")], [])[0])
-        self.assertFalse(pg.ios_cover(sc, ["R", "P"], [dict(good, run_attempt=2)], [])[0])
-        self.assertTrue(pg.ios_cover(sc, ["R", "P"], [good], [])[0])
-
-    def test_ios_trial_names_the_changes_reach_must_run_green(self):
-        sc = {"ios_whole": [], "ios": ["ios-r917", "ios-pay"]}
-        t = {"display_title": "iPhone trial only=ios-r917,ios-pay", "status": "completed", "conclusion": "success",
-             "run_attempt": 1}
-        self.assertTrue(pg.ios_cover(sc, ["R"], [], [t])[0])
-        ok, why = pg.ios_cover(sc, ["R"], [], [dict(t, display_title="iPhone trial only=ios-r917")])
-        self.assertFalse(ok)
-        self.assertIn("ios-pay", why)
-        self.assertFalse(pg.ios_cover(sc, ["R"], [], [dict(t, conclusion="failure")])[0])
-        self.assertTrue(pg.ios_cover({"ios_whole": [], "ios": []}, ["R"], [], [])[0])
 
 class PlansArePaperwork(unittest.TestCase):
     """R-1076 (openspec/changes/plans-are-paperwork): a plan saved after a run never asks the release for a new run."""
@@ -945,8 +900,8 @@ def row(verdict, run, what, **more):
     return {"id": "TF-900", "date": "2026-12-23", "verdict": verdict, "runs": [run], "signature": "", "what": what, **more}
 
 
-class Verdict(unittest.TestCase):
-    """judge(), judge_journeys() and gate() against fake runs. Commit R = the round's, S = the release."""
+class Fakes(unittest.TestCase):
+    """Fake runs, rows, items and lists. Commit R = the round's, S = the release."""
 
     PIECES = {"2-gym-backup": SHARD2 + " longrest u782b u704 u1014", "9-uat-f": "u942 clip u439", "1-chain": SHARD1}
 
@@ -1012,6 +967,10 @@ class Verdict(unittest.TestCase):
         self.partials[rid] = (c, log)
         self.here.append({"id": rid, "head_sha": sha, "conclusion": c, "status": "completed", "created_at": at,
                           "display_title": partial(only, "default"), **more})
+
+
+class Verdict(Fakes):
+    """judge(), judge_journeys() and gate()."""
 
     def judge(self):
         pg._PARTIALS.clear()
@@ -1243,6 +1202,197 @@ class Verdict(unittest.TestCase):
         self.assertEqual((self.gate()[0], naps), (1, []), "a row is owed: stop at once")
         self.rows = [row("WRONG_TEST", 51010032162, "u1014 too early")]
         self.assertEqual((self.gate()[0], len(naps)), (0, 1))
+
+
+class IosVerdict(Fakes):
+    """ios_gate() with fake runs: the whole run on R, the three night trials on R, the release is S."""
+
+    WHOLE = {"launch": ["ios-first-screens", "ios-save-to-gallery", "ios-rest-alert"], "workout": ["ios-full-workout"],
+             "gym": ["ios-gate-qr", "ios-share-r858", "ios-r783-cards", "ios-r862-help", "ios-r878-camera"],
+             "plus": ["ios-r899-plus"], "join": ["ios-r866"]}
+    NIGHT = ("ios-r950", "ios-r1014", "ios-r998,ios-r917,ios-r1023,ios-r951,ios-r942")
+
+    def setUp(self):
+        super().setUp()
+        import nightly
+        self.addCleanup(setattr, nightly, "IOS_NIGHT", nightly.IOS_NIGHT)
+        nightly.IOS_NIGHT = self.NIGHT
+        self.ios = {}
+        self.run_ios(80, None, {g: ios_log(ns) for g, ns in self.WHOLE.items()}, groups=self.WHOLE)
+        for i, only in enumerate(self.NIGHT, 81):
+            self.run_ios(i, only)
+        self.scope = {"ios_whole": [], "ios": []}
+        fakes = {"must_pass": MUST_PASS, "main_runs": lambda kind: [r["run"] for r in self.ios.values() if r["main"]],
+                 "runs_on": lambda heads, kind: [r["run"] for r in self.ios.values() if r["run"]["head_sha"] in heads],
+                 "run_jobs": lambda rid: self.ios[rid]["jobs"], "job_log": self.ios_job_log, "_IOS": {}}
+        for name, fake in fakes.items():
+            self.addCleanup(setattr, pg, name, getattr(pg, name))
+            setattr(pg, name, fake)
+
+    def ios_job_log(self, job_id):
+        rid, g = job_id
+        if g != "build":
+            return self.ios[rid]["logs"][g]
+        return "".join(f"{n} ,{','.join(ns)},\n" for n, ns in self.ios[rid]["groups"].items())
+
+    def run_ios(self, rid, only, logs=None, groups=None, sha="R", at="2026-12-22T09:00:00Z", main=True, attempt=1,
+                build="success", **ends):
+        groups = groups or {"join": only.split(",")}
+        logs = logs or {g: ios_log(ns) for g, ns in groups.items()}
+        ends = {g: ends.get(g, "failure" if "- FAILED" in logs[g] else "success") for g in groups}
+        self.ios[rid] = {"main": main, "groups": groups, "logs": logs, "run": {
+            "id": rid, "head_sha": sha, "status": "completed", "created_at": at, "html_url": f"u/{rid}", "run_attempt": attempt,
+            "head_branch": "main", "conclusion": "failure" if "failure" in ends.values() else "success",
+            "display_title": f"iPhone trial only={only}" if only else "iPhone build (simulator)"},
+            "jobs": [{"id": (rid, "build"), "name": "build", "conclusion": build}] + [
+                {"id": (rid, g), "name": f"checks ({g})", "conclusion": c, "run_attempt": attempt}
+                for g, c in ends.items()]}
+
+    def red_in_whole(self, group, name, **more):
+        self.ios[80]["logs"][group] = ios_log([n for n in self.WHOLE[group] if n != name], [name], **more)
+        self.ios[80]["jobs"] = [dict(j, conclusion="failure") if j["name"] == f"checks ({group})" else j
+                                for j in self.ios[80]["jobs"]]
+
+    def trial(self, rid, only, red=(), at="2026-12-23T01:00:00Z", **more):
+        ns = only.split(",")
+        self.run_ios(rid, only, {"g": ios_log([n for n in ns if n not in red], red)}, {"g": ns}, "S", at, False, **more)
+
+    def check(self, on_tag=False, tag=""):
+        pg._IOS.clear()
+        pg.TAG["message"], self.softs = tag, None
+        self.said.clear()
+        rc = pg.ios_gate("S", on_tag)
+        return rc, " | ".join(s for s in self.said if s.startswith("::error::"))
+
+    def reds(self):
+        return sorted((s["platform"], s["phone"], s["part"], s["run"]) for s in self.softs)
+
+    def test_a_clean_release_passes(self):
+        self.assertEqual(self.check(), (0, ""))
+        self.assertEqual(self.softs, [])
+
+    def test_a_must_pass_red_blocks(self):
+        self.red_in_whole("join", "ios-r866")
+        rc, said = self.check()
+        self.assertEqual(rc, 1)
+        self.assertIn("ios-r866 is red", said)
+        self.assertIn("`only` = ios-r866", said)
+        self.assertEqual(self.softs, [])
+
+    def test_red_then_green_blocks_without_its_row_and_passes_with_it(self):
+        self.red_in_whole("join", "ios-r866")
+        self.trial(90, "ios-r866")
+        rc, said = self.check()
+        self.assertEqual((rc, "write a cause row that names run 80 and part ios-r866" in said), (1, True), said)
+        self.rows = [row("UNKNOWN", 80, "ios-r866")]
+        self.assertIn("still UNKNOWN", self.check()[1])
+        self.rows = [row("WRONG_TEST", 80, "ios-gate-qr")]
+        self.assertEqual(self.check()[0], 1, "a row for another name does not clear it")
+        self.rows = [row("WRONG_TEST", 80, "ios-r866 tapped too early")]
+        self.assertEqual(self.check(), (0, ""))
+        self.trial(91, "ios-r866", red=["ios-r866"], at="2026-12-23T02:00:00Z")
+        self.rows.append(row("WRONG_TEST", 91, "ios-r866"))
+        self.assertIn("ios-r866 is red", self.check()[1], "the newest result counts")
+
+    def test_a_second_try_and_a_rerun_need_a_row(self):
+        self.ios[80]["logs"]["workout"] = ios_log(["ios-full-workout"], extra="FLAKY ios-full-workout\n")
+        self.assertIn("part ios-full-workout", self.check()[1])
+        self.rows = [row("CLOUD", 80, "ios-full-workout")]
+        self.assertEqual(self.check()[0], 0)
+        self.trial(90, "ios-r951", attempt=2)
+        self.assertIn("run 90 and part ios-r951", self.check()[1])
+
+    def test_another_red_is_soft_and_goes_to_the_owner(self):
+        self.red_in_whole("gym", "ios-r862-help")
+        self.assertEqual(self.check(), (0, ""))
+        self.assertEqual(self.reds(), [("iphone", "iphone", "ios-r862-help", 80)])
+        self.list = {"items": ["x"], "text": "The help page did not open."}
+        self.assertEqual(self.check()[0], 0, "before the tag the list is printed, not demanded")
+        self.assertIn("The help page did not open.", self.said)
+        self.assertIn("Go with known problems", self.check(on_tag=True)[1])
+        self.assertEqual(self.check(on_tag=True, tag='Go with known problems: "yes" (x)')[0], 0)
+
+    def test_a_red_name_of_a_release_item_blocks(self):
+        self.items = [{"id": "R-1", "title": "help", "parts": set(), "journeys": False, "ios": {"ios-r862-help"},
+                       "bugs": [], "problem": None}]
+        self.assertEqual(self.check(), (0, ""))
+        self.red_in_whole("gym", "ios-r862-help")
+        self.assertIn("ios-r862-help is red", self.check()[1])
+        self.items[0]["ios"] = {"ios-new"}
+        self.assertIn("ios-new is not proven", self.check()[1], "a name no run ever ran")
+
+    def test_a_name_with_no_result_line(self):
+        self.ios[80]["logs"]["gym"] = ios_log(["ios-gate-qr"])
+        self.assertEqual(self.check(), (0, ""))
+        self.assertEqual([r[2] for r in self.reds()], ["ios-r783-cards", "ios-r862-help", "ios-r878-camera", "ios-share-r858"])
+        self.ios[80]["logs"]["gym"] = ios_log(["ios-share-r858"])
+        self.assertIn("ios-gate-qr is not proven", self.check()[1])
+        del self.ios[83]
+        self.assertIn("ios-r1023, ios-r917, ios-r942, ios-r951, ios-r998", self.check()[1], "a night trial never ran")
+
+    def test_a_crash_blocks_until_a_fix_and_a_green_run(self):
+        crash = "##[error]MettleUp crashed: crash report MettleUp-1.ips\n"
+        self.ios[80]["logs"]["gym"] = ios_log(self.WHOLE["gym"], extra=crash)
+        self.assertIn("run 80 (u/80) found crash", self.check()[1])
+        self.trial(90, ",".join(self.WHOLE["gym"]))
+        self.rows = [row("APP_BUG", 80, "ios-gate-qr", fix="abcdef1")]
+        self.fixes = {"abcdef1": {"S"}}
+        self.assertEqual(self.check()[0], 1, "the row of a red name clears no crash")
+        self.rows = [row("APP_BUG", 80, "SCAN FOUND crash on the gym page", fix="abcdef1")]
+        self.assertEqual(self.check(), (0, ""))
+        del self.ios[90]
+        self.assertIn("ran in the piece of a crash", self.check()[1])
+
+    def test_a_changed_file_asks_for_its_names_again(self):
+        self.scope = {"ios_whole": [], "ios": ["ios-r950", "ios-r862-help"]}
+        said = self.check()[1]
+        self.assertIn("ios-r950 was touched", said)
+        self.assertIn("ios-r862-help was touched and has not finished", said)
+        self.assertIn("`only` = ios-r950; `only` = ios-r862-help", said, "ios-r950 runs alone")
+        self.trial(90, "ios-r950")
+        self.trial(91, "ios-r862-help", red=["ios-r862-help"])
+        self.assertEqual(self.check(), (0, ""))
+        self.assertEqual(self.reds(), [("iphone", "iphone", "ios-r862-help", 91)])
+
+    def test_shared_code_needs_a_whole_run_and_the_night_names(self):
+        self.scope = {"ios_whole": ["apps/mobile/src/db/x.ts is shared"], "ios": []}
+        said = self.check()[1]
+        self.assertIn("x.ts is shared: run ios.yml with `only` empty", said)
+        self.assertIn("`only` = ios-r1014; `only` = ios-r950; `only` = ios-r1023,ios-r917", said)
+        self.assertNotIn("ios-r866", said, "the whole run runs it")
+        self.run_ios(90, None, {g: ios_log(ns) for g, ns in self.WHOLE.items()}, self.WHOLE, "S", "2026-12-23T01:00:00Z")
+        for i, only in enumerate(self.NIGHT, 91):
+            self.run_ios(i, only, sha="S", at="2026-12-23T01:00:00Z")
+        self.assertEqual(self.check(), (0, ""))
+
+    def test_no_whole_run_a_failed_build_and_an_unreadable_run(self):
+        # 17 Dec 2026, run 50024339001: a build that did not pass has no log (HTTP 404); the run is passed over.
+        self.run_ios(95, None, {g: ios_log() for g in self.WHOLE}, self.WHOLE, at="2026-12-22T20:00:00Z", build="cancelled")
+        self.assertEqual(self.check(), (0, ""))
+        self.assertTrue(any("passed over run 95: its build job did not pass" in s for s in self.said))
+        del self.ios[80]
+        self.assertIn("no finished whole run on main covers this commit", self.check()[1])
+        pg.job_log = lambda jid: (_ for _ in ()).throw(OSError("HTTP Error 500"))
+        self.assertIn("could not be read (OSError: HTTP Error 500)", self.check()[1])
+
+    def test_bugs_the_database_job_and_the_fault_log(self):
+        self.db = "the database job was red"
+        self.assertIn("the database job was red", self.check()[1])
+        self.db = None
+        self.rows = [row("APP_BUG", 3, "x", fix="open:R-5", serious=True, member_sees="a lost workout")]
+        self.assertIn("a lost workout", self.check()[1])
+        self.rows = [row("UNKNOWN", 3, "ios-r942"), row("UNKNOWN", 4, "ios-r942 again")]
+        self.assertIn("ios-r942 has two UNKNOWN rows", self.check()[1])
+        self.rows = []
+        self.assertIn("could not be read from main", self.check()[1])
+
+    def test_the_fix_list_is_printed_and_never_blocks(self):
+        import fix_me
+        saved = fix_me.report_lines
+        self.addCleanup(setattr, fix_me, "report_lines", saved)
+        fix_me.report_lines = lambda data, today, kind: [f"BLOCKS: an old {kind} entry"]
+        self.assertEqual(self.check(), (0, ""))
+        self.assertIn("iPhone: BLOCKS: an old iphone entry", self.said)
 
 
 class ScopeD6(unittest.TestCase):
