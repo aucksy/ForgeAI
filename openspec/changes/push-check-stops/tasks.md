@@ -11,4 +11,6 @@
 - [x] 1.5 `docs/qa/test-faults.jsonl` or `D:/Brain/Dev-Framework/misses-log.md`: one line for the fault; one row in `D:/Brain/Dev-Framework/gap-register.md` that names push-check-stops. Proof: the lines.
   Both written.
 
+- [x] 2.1 (23 Dec 2026, after the red landing 51347890756) `scripts/ci/tryout_plan.py`, `scripts/ci/test_tryout_plan.py`: the try-out runs `apps/dashboard/test/legal/dataFlows.test.ts` with every change of a file that this test reads (`read_by_it`): it reads all files of the apps and the Workers, so no import leads to it. Proof: test_the_test_that_reads_every_file_runs_with_a_worker_change; 35 tests OK in 45 s.
+
 ## Open from build
