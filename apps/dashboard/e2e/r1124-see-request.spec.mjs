@@ -3,7 +3,7 @@
 // Every tap is on the real screen of the gym panel, against the fake gym server:
 //  - phone: two "Become a member" requests wait; "See request" on the OLDER one opens her form, twice; nothing is saved;
 //    then another desk finishes it: "This request is already finished.";
-//  - computer: three desk requests wait; the tapped one's row has the ring and no form opens;
+//  - computer: three desk requests wait; the tapped one is clean, so his own Add member form opens (F478) and saves nothing;
 //  - a paid join opens Approve (locked); one with an online payment still open, and a running free trial, only their row;
 //  - an alert on the phone with the panel closed (/#/request/<id>) opens the request, and a reload does not open it again;
 //  - not found, no internet and a failed read each say so, with a next step;
@@ -278,7 +278,7 @@ test.describe('on a phone', () => {
 });
 
 test.describe('on a computer', () => {
-  test('R-1124 computer: a desk request rings its own row; a paid join opens Approve; an open payment and a free trial only their row', async ({ page }) => {
+  test('R-1124 computer: a clean desk request opens its own form; a paid join opens Approve; an open payment and a free trial only their row', async ({ page }) => {
     // The gym is set up on the phone's bottom bar (support.mjs open()); the desk then works on a computer.
     await page.context().route('**/api/switches', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ gymPages: false, joinPay: true, aiCharge: false }) }));
     await page.setViewportSize({ width: 390, height: 844 });
@@ -299,8 +299,10 @@ test.describe('on a computer', () => {
     await page.reload();
     await expect(page.getByTestId('bell-button').and(page.getByRole('button', { name: /^Notifications, 6 waiting/ }))).toHaveCount(1, { timeout: 15_000 });
     const anyForm = page.locator('[aria-modal="true"]');
+    const pushes = server.pushes.length;
 
-    // Three desk requests wait: Mohan's row, and only his, has the ring; no form.
+    // Three desk requests wait. Mohan's is clean (no old record, no same name): his own Add member form opens (F478,
+    // join-answer-fixes), and behind it only his row has the ring.
     await tapVerb(page, 2, 'See request');
     await expect(row(page, 'ask-mohan')).toHaveAttribute('data-found-ring', '', { timeout: 8_000 });
     await expect(row(page, 'ask-mohan')).toBeInViewport(); // in-view: the tap lands here
@@ -308,8 +310,16 @@ test.describe('on a computer', () => {
     await expect(row(page, 'ask-mohan').getByTestId('desk-ask-add')).toBeEnabled();
     // The ring stands outside the row, so it covers no letter of it.
     await expect(row(page, 'ask-mohan')).toHaveCSS('outline-offset', '5px');
-    await expect(anyForm).toHaveCount(0);
+    const add = sheet(page, 'Add member');
+    await see(add);
+    await expect(anyForm).toHaveCount(1);
+    await expect(add.getByLabel('Mobile number')).toHaveValue(/98765\s?43211/);
     await shot(page, '9-computer-desk-request');
+    // Closed before the next steps: an open form keeps every later request waiting.
+    await add.getByTestId('member-form-close').click();
+    await expect(add).toBeHidden();
+    expect(server.pushes.length).toBe(pushes);
+    expect(enquiryOf(server, 'ask-mohan').status).toBe('open');
 
     // An online payment is still open: the row, no form, and the payment is not closed.
     await tapVerb(page, 5, 'See request');
